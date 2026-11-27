@@ -1,4 +1,4 @@
-> Measured from the laptop mockups on 2026-11-27. In this folder, `../laptop.html` is the built L2 (it contains everything in L1); L1 and P2 are not kept. Design decisions are in `../../2026-11-27-game-screens-design.md`, which overrides these notes wherever they differ.
+> Measured on 2026-11-27 from the laptop mockup as first approved (L2, which contains everything in L1; L1 and P2 are not kept). `../laptop.html` has since been updated with Game day, the week's loop and the design's visible changes, which these notes do not cover; the design document describes them. Design decisions are in `../../2026-11-27-game-screens-design.md`, which overrides these notes wherever they differ.
 
 # Laptop mockups: what they specify
 

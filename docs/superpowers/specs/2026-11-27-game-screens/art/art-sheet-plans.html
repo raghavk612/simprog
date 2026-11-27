@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Game plan art sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0b0f;color:#cfd0da;font:600 12px/1.2 system-ui,sans-serif;padding:20px}
+.row{display:flex;align-items:flex-start;gap:18px;margin-bottom:22px}
+.key{width:92px;font:800 15px "Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.key small{display:block;margin-top:4px;font:600 11px system-ui,sans-serif;color:#8a8b96;text-transform:none;letter-spacing:0}
+.col{display:flex;flex-direction:column;gap:6px}
+.lbl{font:600 10px system-ui,sans-serif;color:#6f7080}
+.f{position:relative;overflow:hidden;background:#000;flex:none;border-radius:8px}
+.f>svg{position:absolute;inset:0;width:100%;height:100%}
+.w{width:300px;height:150px}.t{width:170px;height:260px}.q{width:220px;height:220px}.s{width:150px;height:96px}
+.sl{clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%);border-radius:0}
+.guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+</style><script src="./kangs-art-plans.js"></script></head><body>
+<script>
+const A = window.KANGS_ART;
+const st = document.createElement('style'); st.textContent = A.css; document.head.append(st);
+/* crop guides on the full frame: the phone card (300x150 -> y 100..300) and the laptop card (170x260 -> x 69..331) */
+const guide = '<svg class="guide" viewBox="0 0 400 400"><rect x="1" y="100" width="398" height="200" fill="none" stroke="#5ee0ff" stroke-width="2" stroke-dasharray="6 5"/><rect x="69" y="1" width="262" height="398" fill="none" stroke="#ffd34d" stroke-width="2" stroke-dasharray="6 5"/></svg>';
+const cell = (cls, svg, lbl, extra = '') => `<div class="col"><div class="f ${cls}">${svg}${extra}</div><div class="lbl">${lbl}</div></div>`;
+for (const k of Object.keys(A.plans)) {
+  const s = A.plans[k], r = document.createElement('div');
+  r.className = 'row'; r.id = 'row-' + k;
+  r.innerHTML = `<div class="key">${k}<small>${(s.length / 1024).toFixed(1)} KB</small></div>` +
+    cell('w', s, 'phone card 300×150') + cell('t', s, 'laptop card 170×260') + cell('q', s, 'full frame + crops', guide) +
+    cell('w sl', s, 'slanted 300×150') + cell('s', s, 'small 150×96');
+  document.body.append(r);
+}
+</script></body></html>

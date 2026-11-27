@@ -1,4 +1,4 @@
-> Measured from the phone mockups and the art files on 2026-11-27. In this folder, `../phone.html` is the built v3 (it contains everything in v2), and the art files are in `../art/`. Design decisions are in `../../2026-11-27-game-screens-design.md`, which overrides these notes wherever they differ.
+> Measured on 2026-11-27 from the phone mockup as first approved (v3, which contains everything in v2) and the first 38 drawings. `../phone.html` has since been updated with Game day, the week's loop and the design's visible changes, and `../art/kangs-art-plans.js` adds 6 game-plan drawings; these notes do not cover them, and the design document describes them. Design decisions are in `../../2026-11-27-game-screens-design.md`, which overrides these notes wherever they differ.
 
 # KANGS phone mockups and art library: implementation extract
 

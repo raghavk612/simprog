@@ -4,8 +4,10 @@ Draft for approval, 2026-11-27. Branch `game-screens`.
 
 The mockups this design comes from are in `docs/superpowers/specs/2026-11-27-game-screens/`: open `phone.html` and
 `laptop.html` in a browser (both are self-contained). `art/` holds the drawings and a preview sheet for each set, and
-`notes/` holds the measured details of every mockup screen (sizes, timings, states, strings). Where this document and
-the mockups disagree, this document wins: several places below deliberately change what a mockup does.
+`notes/` holds the measured details of every mockup screen (sizes, timings, states, strings). After the review, both
+mockups were updated with Game day, the week's full loop and this document's visible changes, so they now match it
+closely; the notes describe the earlier versions the owner approved. Where this document and a mockup still disagree,
+this document wins.
 
 ## Why
 
@@ -52,8 +54,11 @@ What success looks like:
 5. **Skill tree** as animated badges with hold-to-unlock.
 6. **Roster** as player cards on a half court, and **full-screen player profiles**.
 7. The **Locker room** comes back, under Team.
-8. One shared **art library** of 38 drawings: 18 scenes (the four Home panels and the section pages), 7 practice
-   sessions, 13 move badges.
+8. One shared **art library** of 44 drawings: 18 scenes (the four Home panels and the section pages), 7 practice
+   sessions, 13 move badges and 6 game plans.
+9. **Game day before tip-off** as a matchup screen: the opponent, how ready the team is, the starting five, the game
+   plan picked on big cards, and Tip off. (Added after the review, when the owner asked where you play against the
+   other teams and answered "Do whatever fits.")
 
 **Non-goals:**
 
@@ -62,9 +67,9 @@ What success looks like:
   opening view too zoomed out, the camera cut when Home appears) stay with that session.
 - Game rules and balance. Costs, effects, the three prep slots, unlock rules and the economy stay as they are; the new
   screens call the same `E.*` functions.
-- Page bodies outside this round keep their current content and get the new way in and out: Overview, Game day (before
-  tip-off and live), Journal, Bracket, Standings, Real Kangs data, Tryouts, Staff, Gear, Jerseys, the title screen,
-  the result dialog, the press room, Settings and Help.
+- Page bodies outside this round keep their current content and get the new way in and out: Overview, the live game
+  (Game day after tip-off), Journal, Bracket, Standings, Real Kangs data, Tryouts, Staff, Gear, Jerseys, the title
+  screen, the result dialog, the press room, Settings and Help.
 - New features beyond the Locker room's return.
 - The presentation's slides and demo guide, which will show the old screens until someone updates them.
 
@@ -376,6 +381,62 @@ apply nothing.)
 **Screen readers** hear the new totals once after each change. The mockups rewrite their live region on every frame of
 the 420 ms count.
 
+**After the run**, the board stays filled and locked, and Prep's purple becomes the next step ("Go to Game day ›").
+
+### Game day before tip-off
+
+Added after the review, when the owner asked where you play against the other teams. The live game after tip-off
+stays as it is today. Both mockups now carry this screen and the loop around it (Home → Prep → Game day → Tip off → a
+labelled stand-in for the live game and the final → Home with the record and the next opponent).
+
+**Where it is:** the third of This week's tabs, and where Home's This week panel leads once the week's prep is done
+(`tipoff` in the way-forward table).
+
+**Layout:**
+
+- Laptop: a matchup slab across the top. Under it, the tale of the tape on the left, and on the right the starting
+  five, the game plan and the tempo, with Tip off at the bottom right.
+- Phone upright: the matchup slab, the tale of the tape, the starting five as a sideways row, the game plan as a 2×2
+  grid and the tempo pair, scrolling, with Tip off docked at the bottom. Phone sideways: the matchup and the tale of the
+  tape on the left with Tip off docked under them; the five, the plan and the tempo on the right.
+
+**The matchup slab:** both crests (the Kangs logo, and the opponent's from `opponentLogo`, or `crestText` when there is
+none), the Kangs record, the opponent's strength and its level, "VS" with home or away, and one line such as "Game 1 of
+17 · Conference · Tue, Dec 1 · 5:40 PM · Bothell HS". Its drawing is `pages.gameday`. The crests slide in once on
+arrival.
+
+**The tale of the tape ("Ready?"):** today's readiness figures as bars, from the same functions (`readyFigures`,
+`E.modelSnapshot`, `matchupLevel`, `E.tipoffPreview`):
+
+- team skill against the opponent's strength, with the odds word (Favoured, Even, Underdog);
+- rotation energy and morale, with their words;
+- chemistry;
+- their style, or "Not scouted" with a way to Prep's film;
+- travel or home, and the timeouts;
+- the tip-off preview's modifiers as chips, when there are any.
+
+**The starting five:** small player cards (the Roster's card) with OVR and energy, a warning on a starter who can't
+play, and "Adjust lineup" (secondary) to Roster.
+
+**The game plan** (my call). Today the coach can set the system and the tempo only with two dropdowns during the live
+game. Here they pick them before tip-off, on cards with drawings (`plans.*`):
+
+- the system: Balanced, Zone / closeouts, Pressure defense, Spread / shoot threes;
+- the tempo: Steady or Fast break.
+
+Balanced and Steady are the defaults, as the match's are today (`tactic: 'balanced'`, `pace: 'steady'`). The picks
+become the match's starting tactic and pace, the same values the sideline menu sets, so no rule changes, and the
+sideline can still change them during play. Once the opponent is scouted, the counter to their style carries a badge
+(the engine's `COUNTER`: perimeter → Zone, paint → Pressure, transition → Balanced). Each card has one plain line on
+what it does, true to the engine: Pressure raises the steal chance, Fast break drains energy faster, Spread draws from
+the perimeter moves. Where the pick waits until tip-off is the builder's call; a `ui` flag is enough, and it need not
+survive a reload.
+
+**Tip off** is the screen's purple, with today's rules (`tipoffAction`). When another step comes first (the press
+room, say, or a lineup problem), that step is the purple, and Tip off is secondary with the line saying what tipping off
+now skips. When tip-off can't happen, Tip off is disabled with its reason. "How the model works" stays, as a secondary
+button. Tip off goes straight into the live game, with nothing animating on the way.
+
 ### Skill tree
 
 From `notes/laptop.md` §5 and `notes/phone-and-art.md` A5.
@@ -502,15 +563,18 @@ gets its own one-time tip.
 
 ### The art library
 
-**What it is:** 38 drawings, as inline SVG.
+**What it is:** 44 drawings, as inline SVG.
 
 - `sections`: 4 (week, team, season, shop).
 - `pages`: 14 (overview, prep, gameday, roster, locker, journal, bracket, standings, data, tryouts, staff, skills,
   gear, jerseys).
 - `sessions`: 7.
 - `moves`: 13.
+- `plans`: 6 (balanced, zone, pressure, perimeter, steady, fast), drawn for Game day after the review, with their
+  classes, keyframes and IDs namespaced from the start.
 
-With their CSS they come to about 250 KB raw and 38 KB gzipped. `notes/phone-and-art.md` Part B describes each one.
+The first 38, with their CSS, come to about 250 KB raw and 38 KB gzipped. `notes/phone-and-art.md` Part B describes
+each of them.
 
 **How they go in:**
 
@@ -578,7 +642,8 @@ On top of what each screen above says:
 
 - **Every new string** is in all seven locales. `notes/phone-and-art.md` A9 lists them; the laptop adds a few.
 - **Today's keys are reused** where they say the same thing: `nav.*`, `plan.*.name` and `desc`, `shot.*`, `prep.*`,
-  `captain.*`, `lk.*`, and the toasts. The mockups' session and move names are already the game's.
+  `captain.*`, `lk.*`, `tactic.*`, `pace.*`, `style.*`, `game.*`, `tipoff.*`, and the toasts. The mockups' session,
+  move and game-plan names are already the game's; the game plans' one-line descriptions and the counter badge are new.
 - **Case and italics:** uppercase comes from CSS `text-transform`, never `toUpperCase()` in script, so Japanese,
   Chinese and Hindi keep their own case. Italic and uppercase turn off for those three and for the Modern and Readable
   fonts, and Hindi gets no letter-spacing.
@@ -589,9 +654,10 @@ On top of what each screen above says:
 ### Lessons, the judge demo and the tests
 
 - **Lessons:** every spot and glow moves to the new elements. The week-1 lesson starts on Home's This week panel,
-  Prep's lessons point at the card board and the days, and the break lessons point at the break's way forward. There
-  are two new tips, for Home (the four panels and the Next step badge) and for the Locker room, and the Skill tree tip
-  gains a line on holding to unlock.
+  Prep's lessons point at the card board and the days, the tip-off lesson points at the new Tip off, and the break
+  lessons point at the break's way forward. There are two new tips, for Home (the four panels and the Next step badge)
+  and for the Locker room. The Skill tree tip gains a line on holding to unlock, and the tip-off lesson a line on
+  picking the game plan.
 - **Judge demo:** it starts on Home (`hub`) instead of Overview, so the judges see the panels first, and its step text
   is updated in all locales (my call).
 - **Tests that change:** `nav.test.js` (routes, groups, the way forward), `lessons.test.js` (spots),
@@ -611,6 +677,7 @@ On top of what each screen above says:
 | Home | none | a new screen, and a model for its lines |
 | Overview | `screens/home.js` | unchanged, as This week's first tab |
 | Prep | `screens/prep.js`, `src/prepPlan.js` | a new board; the same data and drills |
+| Game day before tip-off | the pre-game half of `game()` in `screens/game.js` (`readyFacts`, `fiveTable`, `tipoffAction`, `tipoffCard`) | the matchup screen and the game-plan pick; the live half stays |
 | Skill tree | `src/skillsView.js`, `skillsView()` in `screens/breaks.js` | a new tree; the rail goes |
 | Roster and profile | `screens/roster.js` | the court, the bench and the full-screen profile |
 | Locker room | `lockerBody({ part: 'lockers' })` in `src/locker.js` | wired in as Team → Locker room |
@@ -627,6 +694,11 @@ settled as calls, and their answers are written in above:
 3. **Where Continue lands** and whether Home shows the gym (After Continue).
 4. **The live game's top of screen** (During a live game).
 5. **The purple during a break** on Shop pages: it stays as today (The way forward).
+
+Afterwards the owner asked where you actually play against the other teams, since neither mockup had Game day, and
+answered "Do whatever fits." Game day before tip-off joined this round (its section above), and both mockups were
+updated to carry it, together with this document's visible changes: Home's purple next-step strip, the laptop's
+inverted open tab, the hold button in its branch's colour, "Drawings loop, UI pulses once", and 260 ms screen changes.
 
 ## Building it
 
@@ -648,9 +720,10 @@ site stays as it is until then.
 
 1. Foundation and art library.
 2. Prep card board.
-3. Skill tree.
-4. Roster and player profiles.
-5. Home, the bar, the section screens, the Locker room and rotation everywhere. The nav comes last, right after pulling
+3. Game day before tip-off.
+4. Skill tree.
+5. Roster and player profiles.
+6. Home, the bar, the section screens, the Locker room and rotation everywhere. The nav comes last, right after pulling
    the other session's latest changes, because that session rebuilt the nav and headers most recently.
 
 **Each slice is checked** with `npm test`, `npm run check:ui -- --shots`, and screenshots at 390×844 (phone upright),
