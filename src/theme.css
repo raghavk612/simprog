@@ -3482,7 +3482,6 @@ dialog:has(.huddle) .modal-content {
 }
 .huddle-quote {
   font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
-  font-style: italic;
   color: var(--ink-2);
 }
 .huddle-stat {
