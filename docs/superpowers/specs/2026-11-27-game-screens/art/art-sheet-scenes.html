@@ -1,0 +1,29 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Kangs art scenes</title>
+<style>
+body{margin:0;background:#0b0b0f;color:#ddd;font:12px/1.2 system-ui,sans-serif;padding:16px}
+h2{margin:18px 0 8px;color:#f5b82e;font-size:14px}
+.grid{display:flex;flex-wrap:wrap;gap:14px}
+.card{display:flex;gap:10px;padding:10px;background:#14151b;border-radius:8px;width:640px;box-sizing:border-box}
+.col{display:flex;flex-direction:column;gap:8px}
+.f{position:relative;overflow:hidden;background:#000;flex:none}
+.f svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.wide{width:380px;height:190px;clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%)}
+.tall{width:200px;height:360px;clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%)}
+.tiny{width:110px;height:86px}
+b{display:block;margin-bottom:4px;color:#fff;font-size:13px}
+</style></head><body>
+<div id="root"></div>
+<script src="./kangs-art-scenes.js"></script>
+<script>
+const A = window.KANGS_ART;
+const st = document.createElement('style'); st.textContent = A.css; document.head.appendChild(st);
+const root = document.getElementById('root');
+for (const [title, set] of [['Sections', A.sections], ['Pages', A.pages]]) {
+  root.insertAdjacentHTML('beforeend', `<h2>${title}</h2>`);
+  const g = document.createElement('div'); g.className = 'grid'; root.appendChild(g);
+  for (const [k, svg] of Object.entries(set)) {
+    g.insertAdjacentHTML('beforeend', `<div class="card"><div class="f tall">${svg}</div><div class="col"><div><b>${k} <span style="color:#888;font-weight:400">${svg.length} B</span></b><div class="f wide">${svg}</div></div><div class="f tiny">${svg}</div></div></div>`);
+  }
+}
+</script></body></html>

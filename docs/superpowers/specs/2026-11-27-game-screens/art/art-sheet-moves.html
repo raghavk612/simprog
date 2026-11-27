@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Move badges sheet</title>
+<style>
+body{margin:0;background:#0b0b0f;color:#cfd0da;font:600 12px/1.2 system-ui,sans-serif;padding:16px}
+.row{display:flex;align-items:center;gap:18px;margin-bottom:14px}
+.key{width:74px;font:800 14px "Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.b72{width:72px;height:72px}.b120{width:120px;height:120px}.b240{width:240px;height:240px}
+.lock{filter:grayscale(1) brightness(.45)}
+.b72 svg,.b120 svg,.b240 svg{width:100%;height:100%}
+</style><script src="./kangs-art-moves.js"></script></head><body>
+<script>
+const A=window.KANGS_ART;const st=document.createElement('style');st.textContent=A.css;document.head.append(st);
+for(const k of Object.keys(A.moves)){const r=document.createElement('div');r.className='row';r.id='row-'+k;
+const s=A.moves[k];
+r.innerHTML='<div class="key">'+k+'<br>'+s.length+' B</div><div class="b72">'+s+'</div><div class="b120">'+s+'</div><div class="b240">'+s+'</div><div class="b120 lock">'+s+'</div>';document.body.append(r);}
+</script></body></html>
