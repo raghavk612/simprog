@@ -150,6 +150,25 @@ test('timeout capped and preparation disallowed during live games', () => {
   for (let i = 0; i < 3; i++) E.timeout(s, 'calm');
   assert.throws(() => E.timeout(s, 'calm'), /No timeouts/);
 });
+test('huddlePreview shows timeouts left and what each message moves; timeout applies exactly that', () => {
+  // Arrange
+  const s = game();
+  E.startMatch(s);
+  s.players.forEach(p => {
+    p.energy = 50;
+    p.morale = 99;
+  });
+  // Act
+  const h = E.huddlePreview(s);
+  // Assert
+  assert.equal(h.left, E.TIMEOUTS);
+  assert.equal(h.boost, E.HUDDLE.boost);
+  assert.equal(h.calm.after - h.calm.now, E.HUDDLE.calm.gain);
+  assert.ok(h.belief.after <= 100 && h.belief.after - h.belief.now < E.HUDDLE.belief.gain, 'morale caps at 100');
+  E.timeout(s, 'calm');
+  assert.equal(E.huddlePreview(s).left, E.TIMEOUTS - 1);
+  assert.equal(E.huddlePreview(s).calm.now, h.calm.after);
+});
 test('every level plays its own real season to the end; seeded campaigns can win', () => {
   for (const [diff, level] of [
     ['rookie', 'c'],

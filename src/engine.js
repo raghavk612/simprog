@@ -706,15 +706,17 @@ export function startMatch(s) {
   };
   log(s, `Tip-off vs ${opponent(s).opponent}.`, 'tipoff', { opp: opponent(s).opponent });
 }
+// A timeout huddle: calm adds energy, belief adds morale, to every player; either lifts the next possessions.
+export const HUDDLE = { calm: { stat: 'energy', gain: 4 }, belief: { stat: 'morale', gain: 3 }, boost: 8 };
 export function timeout(s, message) {
   const m = s.match;
   if (!m || m.timeouts <= 0) throw Error('No timeouts remaining.');
   m.timeouts--;
-  m.boost = 8;
-  if (message === 'calm') s.players.forEach(p => (p.energy = cap(p.energy + 4)));
-  else s.players.forEach(p => (p.morale = cap(p.morale + 3)));
+  m.boost = HUDDLE.boost;
+  const h = message === 'calm' ? HUDDLE.calm : HUDDLE.belief;
+  s.players.forEach(p => (p[h.stat] = cap(p[h.stat] + h.gain)));
   m.feed.unshift(
-    `TIMEOUT · ${message === 'calm' ? 'Breathe. Settle. Execute. Energy +4.' : 'Trust each other. Morale +3.'}`,
+    `TIMEOUT · ${message === 'calm' ? `Breathe. Settle. Execute. Energy +${HUDDLE.calm.gain}.` : `Trust each other. Morale +${HUDDLE.belief.gain}.`}`,
   );
   m.feedMeta?.unshift({ t: 't', m: message === 'calm' ? 'calm' : 'belief' });
 }
@@ -1923,6 +1925,27 @@ export function roadmap(s, count = 4) {
     ahead.push({ id: 'post' });
   }
   return (ahead.length < count ? [...ahead, { id: 'end' }] : ahead).slice(0, count);
+}
+// What the timeout dialog shows: timeouts left, and the rotation's average energy and morale now and after each message.
+export function huddlePreview(s) {
+  const m = s.match,
+    act = s.players.filter(p => p.minutes > 0),
+    pool = act.length ? act : s.players;
+  const avg = (stat, gain = 0) =>
+    Math.round(
+      mean(
+        pool.map(p => ({ [stat]: effectiveStat(s, { ...p, [stat]: cap(p[stat] + gain) }, stat) })),
+        stat,
+      ),
+    );
+  const side = h => ({ stat: h.stat, gain: h.gain, now: avg(h.stat), after: avg(h.stat, h.gain) });
+  return {
+    left: m?.timeouts ?? 0,
+    total: TIMEOUTS,
+    boost: HUDDLE.boost,
+    calm: side(HUDDLE.calm),
+    belief: side(HUDDLE.belief),
+  };
 }
 /* ---- Tip-off preview: what the coach knows before the game starts. ---- */
 export function tipoffPreview(s) {

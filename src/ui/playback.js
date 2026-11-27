@@ -9,7 +9,7 @@ import { speak } from '../speech.js';
 import { getSound, getA11y } from '../settings.js';
 import { announce } from '../a11y.js';
 import { state, view, save, ui } from './store.js';
-import { issueText, esc, fgPct, html, btn, shot, phase, speedLabel } from './markup.js';
+import { issueText, esc, fgPct, html, btn, shot, phase, speedLabel, svg, kbd } from './markup.js';
 import { arena, modal, $ } from './page.js';
 import { setCamera, render, applyArena, go } from './shell.js';
 import { show } from './dialogs.js';
@@ -292,15 +292,51 @@ export function setSpeed(n) {
   render();
   announce(t('a11y.speed', { speed: speedLabel(n) }));
 }
+// Line icons for the two huddle messages: a bolt for energy, a flame for morale.
+const HUDDLE_ICONS = {
+  calm: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',
+  belief:
+    '<path d="M12 21.5c-4 0-7-2.8-7-6.6 0-3.9 3.3-5.6 3.9-9.4 2.5 1.6 3.4 3.8 3.4 5.7 1-.6 1.7-1.8 1.9-3 2.6 2 4.8 4.4 4.8 6.9 0 3.7-3 6.4-7 6.4z"/>',
+};
+// One message as a choice card: its icon, name, the words said, and the team average it moves (now → after).
+function huddleOption(id, n, side) {
+  return html`
+    <button type="button" class="huddle-option ${id}" data-action="huddle" data-message="${id}" data-pick ${n === 1 ? 'autofocus' : ''}>
+      <span class="huddle-icon">${svg(HUDDLE_ICONS[id])}</span>
+      <span class="huddle-text">
+        <strong>${t(`timeout.${id}Name`)}</strong>
+        <span class="huddle-quote">${t(`timeout.${id}Quote`)}</span>
+        <span class="huddle-stat">
+          <span>${t(`timeout.${side.stat}`)}</span>
+          <b>${side.now}</b><span aria-hidden="true">→</span><b class="up">${side.after}</b>
+          <span class="chip good">+${side.gain}</span>
+        </span>
+      </span>
+      ${kbd(String(n))}
+    </button>`;
+}
 export function askTimeout() {
   ui.auto = false;
+  const h = E.huddlePreview(state);
+  const pips = Array.from(
+    { length: h.total },
+    (_, i) => `<span class="pip${i < h.left ? ' on' : ''}"></span>`,
+  ).join('');
   show(
     html`
-      <span class="eyebrow">${tu('timeout.kicker')}</span>
-      <h1>${t('timeout.title')}</h1>
-      <p>${t('timeout.body')}</p>
-      ${btn(t('timeout.calm'), 'huddle', 'secondary wide', 'data-message="calm"')}
-      ${btn(t('timeout.belief'), 'huddle', 'secondary wide', 'data-message="belief"')}`,
+      <div class="huddle">
+        <div class="huddle-head">
+          <span class="eyebrow">${tu('timeout.kicker')}</span>
+          <span class="huddle-left" aria-label="${esc(t('timeout.left', { n: h.left, total: h.total }))}">
+            <span class="pips" aria-hidden="true">${pips}</span>${t('timeout.left', { n: h.left, total: h.total })}
+          </span>
+        </div>
+        <h1>${t('timeout.title')}</h1>
+        <p class="huddle-sub">${t('timeout.pick', { n: h.boost })}</p>
+        <div class="huddle-options">
+          ${huddleOption('calm', 1, h.calm)} ${huddleOption('belief', 2, h.belief)}
+        </div>
+      </div>`,
   );
 }
 // Quarter break: "Keep going", or one of the suggested adjustments.

@@ -825,7 +825,6 @@ export default {
   timeout: {
     kicker: 'Riunione',
     title: 'Timeout',
-    body: 'Tre timeout a partita. Entrambi gli approcci migliorano i prossimi otto possessi.',
     calm: 'Calmare la squadra · +4 di energia',
     belief: 'Mostrare fiducia · +3 di morale',
     feedPrefix: 'Timeout',
@@ -833,6 +832,14 @@ export default {
       calm: 'Respirate. Calmatevi. Eseguite. Energia +4.',
       belief: 'Fidatevi gli uni degli altri. Morale +3.',
     },
+    calmName: 'Calmare la squadra',
+    beliefName: 'Mostrare fiducia',
+    calmQuote: 'Respirate. Calma. Eseguite.',
+    beliefQuote: 'Fidatevi l’uno dell’altro.',
+    energy: 'Energia della squadra',
+    morale: 'Morale della squadra',
+    left: '{{n}} su {{total}} rimasti',
+    pick: 'Scegli un messaggio. Migliora i prossimi {{n}} possessi.',
   },
   credits: {
     kicker: 'Creato per amore del gioco',

@@ -3372,3 +3372,164 @@ body[data-view='game'] .page-action {
     display: none; /* its picture also has a blank source here, so a phone never downloads it */
   }
 }
+
+/* ---- Timeout huddle: two messages as choice cards, the timeouts left as pips, each card's team average now → after. ---- */
+dialog:has(.huddle) {
+  width: min(620px, calc(100vw - 30px));
+}
+dialog:has(.huddle) .modal-content {
+  padding: 28px 28px 30px;
+}
+.huddle-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-right: 36px; /* clear of the close button */
+}
+.huddle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) var(--display);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.huddle .pips {
+  display: inline-flex;
+  gap: 4px;
+}
+.huddle .pip {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-2);
+}
+.huddle .pip.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.modal-content .huddle h1 {
+  margin: 6px 0 4px;
+}
+.modal-content .huddle-sub {
+  margin: 0 0 20px;
+  color: var(--ink-3);
+}
+.huddle-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.huddle-option {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 14px;
+  padding: 18px 16px 16px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--panel-2);
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.15s;
+}
+.huddle-option:hover,
+.huddle-option:focus-visible {
+  border-color: var(--accent-ink);
+  background: var(--accent-soft);
+  transform: translateY(-2px);
+}
+.huddle-option:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.huddle-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.huddle-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.huddle-option.belief .huddle-icon {
+  background: var(--warn-soft);
+  color: var(--score);
+}
+.huddle-text {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.huddle-text strong {
+  font: 700 calc(20px * var(--ts, 1) * var(--ls, 1)) var(--display);
+  color: var(--ink);
+}
+.huddle-quote {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  font-style: italic;
+  color: var(--ink-2);
+}
+.huddle-stat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  color: var(--ink-3);
+}
+.huddle-stat > span:first-child {
+  flex-basis: 100%;
+}
+.huddle-stat b {
+  font: 700 calc(18px * var(--ts, 1) * var(--ls, 1)) var(--display);
+  color: var(--ink-2);
+}
+.huddle-stat b.up {
+  color: var(--good);
+}
+.huddle-stat .chip {
+  margin-left: auto;
+}
+.huddle-option kbd.key {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  margin: 0;
+}
+@media (max-width: 520px) {
+  .huddle-options {
+    grid-template-columns: 1fr;
+  }
+  .huddle-option {
+    grid-template-columns: auto 1fr;
+    grid-template-rows: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .huddle-option {
+    transition: none;
+  }
+  .huddle-option:hover,
+  .huddle-option:focus-visible {
+    transform: none;
+  }
+}

@@ -441,6 +441,19 @@ export function replayLesson(id) {
     coachTick();
   } else notify(t('tutorial.armed'), { title: t('tutorial.who') });
 }
+// The 100 ms tick alone lets a scrolled page outrun the card, which then snaps back (it shook up and down on the Shop
+// and other tabs). Scrolling or resizing (Safari's toolbars resize the viewport mid-scroll) re-places it every frame.
+let placeQueued = false;
+export function followPage() {
+  if (placeQueued) return;
+  placeQueued = true;
+  requestAnimationFrame(() => {
+    placeQueued = false;
+    const r = openRun();
+    const card = $('.coach-card');
+    if (r?.open === 'card' && card && !card.hidden) place(r);
+  });
+}
 // Escape answers the card like Got it, even from a field on the live game's bar (a dialog keeps its own Escape).
 export function onCoachKey(e) {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
