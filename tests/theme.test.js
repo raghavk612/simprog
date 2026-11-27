@@ -93,3 +93,15 @@ test('Devanagari is never tracked: letter-spacing breaks its conjuncts, so Hindi
   // the theme does track the navigation's type, which is what the rule undoes
   assert.ok(/letter-spacing:\s*0\.0[1-9]em/.test(theme));
 });
+test('the title menu column leaves with the menu: it fades out during the fly-in instead of vanishing when Home renders', () => {
+  // Arrange: both stylesheets, as the page loads them
+  const css = read('../src/style.css') + read('../src/theme.css');
+  // Act: the leaving rule for the solid column and the keyframes it plays
+  const rule = /\.landing\.leaving::before\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+  const name = /animation:\s*([\w-]+)/.exec(rule)?.[1];
+  const frames = name ? (new RegExp(`@keyframes ${name}\\s*\\{([\\s\\S]*?)\\n\\}`).exec(css)?.[1] ?? '') : '';
+  // Assert
+  assert.ok(name, '.landing.leaving::before plays an exit animation');
+  assert.match(frames, /opacity:\s*0\b/, `${name} ends transparent`);
+  assert.match(rule, /\bforwards\b/, 'and stays gone until Home renders');
+});

@@ -646,6 +646,17 @@ body[data-view='home'] #arena.home-arena {
   width: calc(8vw + var(--tl-col));
   background: var(--page);
 }
+/* Continue / Start: the column leaves with the menu while the camera flies in (900 ms). Without this it stayed solid
+   through the fly-in and vanished in one frame when Home rendered. Reduced motion skips the fly-in, so it never plays. */
+.landing.leaving::before {
+  animation: tl-col-out 0.6s cubic-bezier(0.4, 0, 0.6, 1) 0.2s forwards;
+}
+@keyframes tl-col-out {
+  to {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
 .landing > footer {
   flex-direction: column;
   align-items: flex-start;
