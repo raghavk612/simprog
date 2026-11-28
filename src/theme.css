@@ -45,6 +45,32 @@ body.live-match .content,
   --deep: var(--panel-2);
   --muted: var(--ink-2);
   --border: var(--line);
+  /* The four sections, the skill tree's three branches and the seven Prep sessions: each colour has an -ink for text on it (4.5:1 or better). */
+  --sec-week: #7c4dff;
+  --sec-week-ink: #ffffff;
+  --sec-team: #f5b82e;
+  --sec-team-ink: #17181c;
+  --sec-season: #3d8bff;
+  --sec-season-ink: #17181c;
+  --sec-shop: #2fd08a;
+  --sec-shop-ink: #17181c;
+  --br-shooter: #ff9f1c;
+  --br-shooter-ink: #17181c;
+  --br-slasher: #ff4d5e;
+  --br-slasher-ink: #17181c;
+  --br-post: #3d8bff;
+  --br-post-ink: #17181c;
+  --ses-shooting: #ff9f1c;
+  --ses-defense: #3d8bff;
+  --ses-recovery: #19c3a3;
+  --ses-study: #9b7bff;
+  --ses-bond: #ff5fa2;
+  --ses-fundraise: #7bd94a;
+  --ses-film: #ff4d5e;
+  /* Player card tiers: the cards stay dark in both themes, so light mode keeps these as they are. */
+  --tier-gold: #f2b233;
+  --tier-silver: #c8b6ff;
+  --tier-base: #9aa0b0;
 }
 html.theme-light:not(.a11y-high-contrast) {
   color-scheme: light;
@@ -78,6 +104,32 @@ html.theme-light:not(.a11y-high-contrast) {
   --bad-soft: #f9e2e0;
   --warn-soft: #fbeed2;
   --shade: #17181c14;
+  /* The four sections, the skill tree's three branches and the seven Prep sessions: each colour has an -ink for text on it (4.5:1 or better). */
+  --sec-week: #7c4dff;
+  --sec-week-ink: #ffffff;
+  --sec-team: #f5b82e;
+  --sec-team-ink: #17181c;
+  --sec-season: #3d8bff;
+  --sec-season-ink: #17181c;
+  --sec-shop: #2fd08a;
+  --sec-shop-ink: #17181c;
+  --br-shooter: #ff9f1c;
+  --br-shooter-ink: #17181c;
+  --br-slasher: #ff4d5e;
+  --br-slasher-ink: #17181c;
+  --br-post: #3d8bff;
+  --br-post-ink: #17181c;
+  --ses-shooting: #ff9f1c;
+  --ses-defense: #3d8bff;
+  --ses-recovery: #19c3a3;
+  --ses-study: #9b7bff;
+  --ses-bond: #ff5fa2;
+  --ses-fundraise: #7bd94a;
+  --ses-film: #ff4d5e;
+  /* Player card tiers: the cards stay dark in both themes, unchanged. */
+  --tier-gold: #f2b233;
+  --tier-silver: #c8b6ff;
+  --tier-base: #9aa0b0;
 }
 html.a11y-high-contrast {
   --page: #000;

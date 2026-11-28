@@ -186,3 +186,63 @@ test('motion limits are tokens with the design’s values', () => {
     assert.match(g, new RegExp(`--t-${k}:\\s*${v};`), k);
   assert.match(g, /--ease-game:\s*cubic-bezier\(0?\.2,\s*0?\.8,\s*0?\.2,\s*1\);/);
 });
+
+const darkBlock = /:root,\s*#arena[^{]*\{([^}]*)\}/.exec(theme)[1];
+const lightBlock = /html\.theme-light:not\(\.a11y-high-contrast\)\s*\{([^}]*)\}/.exec(theme)[1];
+const a11y = read('../src/a11y.css');
+const hcBlock = /\.a11y-high-contrast\s*\{([^}]*)\}/.exec(a11y)[1];
+const hex = (block, name) => {
+  const m = new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})\\b`).exec(block);
+  assert.ok(m, `${name} is a #rrggbb colour`);
+  return m[1];
+};
+const luminance = h => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  const lin = c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+const INKED = ['sec-week', 'sec-team', 'sec-season', 'sec-shop', 'br-shooter', 'br-slasher', 'br-post'];
+const SESSIONS = ['shooting', 'defense', 'recovery', 'study', 'bond', 'fundraise', 'film'];
+
+test('each section and branch colour carries readable text in dark and light', () => {
+  for (const block of [darkBlock, lightBlock])
+    for (const g of INKED) assert.ok(contrast(hex(block, `--${g}-ink`), hex(block, `--${g}`)) >= 4.5, g);
+});
+test('dark section, branch, session and tier colours are the pinned values', () => {
+  const pinned = {
+    'sec-week': '#7c4dff',
+    'sec-team': '#f5b82e',
+    'sec-season': '#3d8bff',
+    'sec-shop': '#2fd08a',
+    'br-shooter': '#ff9f1c',
+    'br-slasher': '#ff4d5e',
+    'br-post': '#3d8bff',
+    'ses-shooting': '#ff9f1c',
+    'ses-defense': '#3d8bff',
+    'ses-recovery': '#19c3a3',
+    'ses-study': '#9b7bff',
+    'ses-bond': '#ff5fa2',
+    'ses-fundraise': '#7bd94a',
+    'ses-film': '#ff4d5e',
+    'tier-gold': '#f2b233',
+    'tier-silver': '#c8b6ff',
+    'tier-base': '#9aa0b0',
+  };
+  for (const [k, v] of Object.entries(pinned)) assert.equal(hex(darkBlock, `--${k}`), v, k);
+});
+test('light mode keeps the card tiers and redefines every section, branch and session colour', () => {
+  for (const t of ['tier-gold', 'tier-silver', 'tier-base'])
+    assert.equal(hex(lightBlock, `--${t}`), hex(darkBlock, `--${t}`), t);
+  for (const g of [...INKED, ...SESSIONS.map(s => `ses-${s}`)]) hex(lightBlock, `--${g}`);
+});
+test('high contrast maps every section, branch and session colour to 7:1 on black', () => {
+  for (const g of [...INKED, ...SESSIONS.map(s => `ses-${s}`)]) {
+    assert.ok(contrast(hex(hcBlock, `--${g}`), '#000000') >= 7, g);
+  }
+  for (const g of INKED)
+    assert.ok(contrast(hex(hcBlock, `--${g}-ink`), hex(hcBlock, `--${g}`)) >= 7, `${g}-ink`);
+});

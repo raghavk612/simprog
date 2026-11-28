@@ -182,6 +182,28 @@ kbd {
   --muted: #ece6f5;
   --border: #fff;
   --purple: #e0cdff;
+  /* High contrast: every section, branch and session colour is 7:1 or better on the black page, and its ink is black. */
+  --sec-week: #b9a3ff;
+  --sec-week-ink: #000000;
+  --sec-team: #ffd24d;
+  --sec-team-ink: #000000;
+  --sec-season: #80b3ff;
+  --sec-season-ink: #000000;
+  --sec-shop: #2fd08a;
+  --sec-shop-ink: #000000;
+  --br-shooter: #ff9f1c;
+  --br-shooter-ink: #000000;
+  --br-slasher: #ff8f9b;
+  --br-slasher-ink: #000000;
+  --br-post: #80b3ff;
+  --br-post-ink: #000000;
+  --ses-shooting: #ff9f1c;
+  --ses-defense: #80b3ff;
+  --ses-recovery: #19c3a3;
+  --ses-study: #b9a3ff;
+  --ses-bond: #ff8cbd;
+  --ses-fundraise: #7bd94a;
+  --ses-film: #ff8f9b;
 }
 .a11y-high-contrast body {
   background: #000;
