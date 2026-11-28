@@ -70,3 +70,11 @@ Task 4: Ruling: accept the view-ray silhouette rim at its current strength altho
 Task 4: Ruling: rim stays on the far mesh (LOD1) against the brief — 23 of 25 Auto-camera samples are LOD1, so LOD1-off means no effect; off on Low/Lite, fades out within 5–11 units; Medium frame time flat — cost if wrong: a small shader cost on far players
 Task 4: Ruling: home-vs-visitor shoe distance 9.9→8.2 after darkening the Kangs upper is accepted (was 0.7 before Task 2) — cost if wrong: none visible
 Task 4: review dispatched (package review-fdf9f51..ba6e178.diff), reviewer opus
+Task 4: review — spec ✅ (two ruled deviations), quality needs fixes: Critical 0, Important 1, Minor 6
+Task 4: minor (deferred): court sizes copied into the rim constants (materials.js) instead of taken from the gym
+Task 4: minor (deferred): wordmark width measured without its letter spacing
+Task 4: minor (deferred): normals not recomputed after clothFit.fitKitEdges moves the kit edges
+Task 4: minor (deferred): clothFit CPU guard has little headroom (230–340 ms under load vs 400 budget)
+Task 4: minor (deferred): the rim acts more as an overall darkening than an outline
+Task 4: minor (deferred): the 9 px phone contrast ring not flagged as a deviation from the 6 px method
+Task 4: ⚠️ trace identity, perf and contrast numbers rest on the implementer's runs (coordinator accepts: same scripts as Tasks 1–3, outputs saved in ba6e178); drills not pictured → added to fix round 1
