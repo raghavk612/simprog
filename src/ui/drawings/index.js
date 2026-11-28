@@ -4,10 +4,10 @@
 // syncDrawings() keeps each loop's phase across a redraw. Nothing here touches the DOM until it is called.
 import { PREP } from '../../prepPlan.js';
 import { BASIC_MOVES, SKILL_TREE } from '../../skills.js';
-import { sections, pages, css as scenesCss } from './scenes.js';
-import { sessions, stillPoses, css as sessionsCss } from './sessions.js';
-import { moves, css as movesCss } from './moves.js';
-import { plans, css as plansCss } from './plans.js';
+import { sections, pages, quiet as scenesQuiet, css as scenesCss } from './scenes.js';
+import { sessions, stillPoses, quiet as sessionsQuiet, css as sessionsCss } from './sessions.js';
+import { moves, quiet as movesQuiet, css as movesCss } from './moves.js';
+import { plans, quiet as plansQuiet, css as plansCss } from './plans.js';
 
 const GROUPS = { sections, pages, sessions, moves, plans };
 
@@ -67,7 +67,22 @@ const STILL = [
 ].join('\n');
 const BOX = '.ka-art{position:absolute;inset:0;content-visibility:auto}.ka-art>svg{width:100%;height:100%}';
 
-export const drawingCss = () => [scenesCss, sessionsCss, movesCss, plansCss, STILL, BOX].join('\n');
+// Fewer flashes and Simplified interface (the design's Motion settings), from what each group lists next to its CSS:
+// Fewer flashes removes the bursts, flashes and glints (FLASHES) and holds every twinkle, pulse, flicker and blink
+// steady (TWINKLES); Simplified interface hides the sheens and particles (EXTRAS).
+const QUIET = [scenesQuiet, sessionsQuiet, movesQuiet, plansQuiet];
+export const FLASHES = QUIET.flatMap(q => q.flashes);
+export const TWINKLES = QUIET.flatMap(q => q.twinkles);
+export const EXTRAS = QUIET.flatMap(q => q.extras);
+const under = (setting, parts, declaration) =>
+  `${parts.map(p => `${setting} ${p}`).join(',')}{${declaration}}`;
+const CALM = [
+  under('.a11y-no-flash', FLASHES, 'display:none'),
+  under('.a11y-no-flash', TWINKLES, 'animation:none!important'),
+  under('.a11y-simple', EXTRAS, 'display:none'),
+].join('\n');
+
+export const drawingCss = () => [scenesCss, sessionsCss, movesCss, plansCss, STILL, CALM, BOX].join('\n');
 
 // Adds the drawings' stylesheet to the page, once.
 export function installDrawings(doc = document) {

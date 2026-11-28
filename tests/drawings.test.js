@@ -1,14 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { PREP } from '../src/prepPlan.js';
 import { BASIC_MOVES, SKILL_TREE } from '../src/skills.js';
 import {
   DRAWING_KEYS,
+  EXTRAS,
+  FLASHES,
+  TWINKLES,
   drawing,
   drawingCss,
   installDrawings,
   syncDrawings,
 } from '../src/ui/drawings/index.js';
+
+const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 
 const ids = s => [...s.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
 const refs = s => [...s.matchAll(/url\(#([^)]+)\)|href="#([^"]+)"/g)].map(m => m[1] || m[2]);
@@ -93,4 +99,45 @@ test('a redraw pins every loop to the timeline’s start, a drawing’s own too,
   syncDrawings({ getAnimations: () => [page, once], querySelectorAll: () => [svg] });
   assert.deepEqual([page.startTime, art.startTime, once.startTime], [0, 0, 900]);
   for (const root of [undefined, null, {}]) assert.doesNotThrow(() => syncDrawings(root));
+});
+test('Fewer flashes removes every burst, flash and glint and holds every twinkle steady; Simplified interface hides the sheens and particles', () => {
+  const rules = [...drawingCss().matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({
+    sels: m[1].split(',').map(s => s.trim()),
+    decl: m[2],
+  }));
+  const ruled = (sel, decl) => rules.some(r => r.sels.includes(sel) && r.decl.includes(decl));
+  for (const p of FLASHES) assert.ok(ruled(`.a11y-no-flash ${p}`, 'display:none'), p);
+  for (const p of TWINKLES) assert.ok(ruled(`.a11y-no-flash ${p}`, 'animation:none!important'), p);
+  for (const p of EXTRAS) assert.ok(ruled(`.a11y-simple ${p}`, 'display:none'), p);
+  // every listed part is drawn somewhere, so a list cannot name a class the art no longer has
+  const art = Object.entries(DRAWING_KEYS)
+    .flatMap(([g, keys]) => keys.map(k => drawing(g, k)))
+    .join('');
+  for (const p of [...FLASHES, ...TWINKLES, ...EXTRAS]) {
+    const cls = /\.([\w-]+)/.exec(p)[1];
+    assert.match(art, new RegExp(`class="([^"]* )?${cls}( [^"]*)?"`), p);
+  }
+  // what the review found still moving: each badge's star burst, the shooting rim's flash, the badge sheen, the sparkles
+  for (const k of DRAWING_KEYS.moves) assert.ok(FLASHES.includes(`.ka-mv-${k}-bu`), k);
+  for (const p of ['.ka-se-sh-fl', '.ka-mv-sh']) assert.ok(FLASHES.includes(p), p);
+  for (const p of ['.ka-sc-tw', '.ka-mv-tw']) assert.ok(TWINKLES.includes(p) && EXTRAS.includes(p), p);
+  assert.ok(EXTRAS.includes('.ka-mv-sh'));
+});
+test('Low graphics holds the drawings still wherever Auto steps down: the class follows the setting and the gym on every settings change, render and 100 ms tick, and never changes the gym', () => {
+  const shell = read('../src/ui/shell.js'),
+    main = read('../src/main.js');
+  const body = (src, head) => {
+    const at = src.indexOf(head);
+    assert.ok(at >= 0, head);
+    return src.slice(at, src.indexOf('\n}\n', at));
+  };
+  const sync = body(shell, 'export function syncGfxClass()');
+  assert.match(
+    sync,
+    /classList\.toggle\('gfx-low', getA11y\(\)\.graphics === 'low' \|\| arena\.level === 'low'\)/,
+  );
+  assert.doesNotMatch(sync, /arena\.\w+\s*=(?!=)|arena\.\w+\(/, 'the gym is read, never changed');
+  for (const f of ['export function applyArena()', 'export function render()'])
+    assert.match(body(shell, f), /\bsyncGfxClass\(\);/, f);
+  assert.match(/setInterval\(\(\) => \{([\s\S]*?)\}, 100\);/.exec(main)[1], /\bsyncGfxClass\(\);/);
 });

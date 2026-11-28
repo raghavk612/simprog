@@ -54,6 +54,15 @@ export const css = `
 @keyframes ka-sc-pen{0%,100%{transform:translate(-45px,106px);opacity:1}50%,85%{transform:translate(0,0);opacity:1}95%{transform:translate(0,0);opacity:0}99%{transform:translate(-45px,106px);opacity:0}}
 `;
 
+// What Fewer flashes and Simplified interface change here (index.js applies it). The scenes have no bursts, flashes or
+// glints. Fewer flashes holds steady the sparkles (tw), the glows and spotlight beams that pulse (pulse) and the clock
+// digits that blink (tk); Simplified interface hides the sparkles, the scenes' particles.
+export const quiet = {
+  flashes: [],
+  twinkles: ['.ka-sc-tw', '.ka-sc-pulse', '.ka-sc-tk'],
+  extras: ['.ka-sc-tw'],
+};
+
 /* ---------- shared pieces ---------- */
 /* S(group, key, colour, fn, o): the frame every scene shares (background, glow, stripes, dots); fn(id, u) gives the
    scene's [defs, body] */

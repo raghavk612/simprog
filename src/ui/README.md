@@ -98,9 +98,10 @@ write templates over as many lines as you like. Put text from the save or the da
   moves take theirs from `PREP` and the skill tree). Its classes and keyframes start with the group's prefix (`ka-sc-`,
   `ka-se-`, `ka-mv-`, `ka-pl-`), its ids carry its key (`drawing()` gives each copy its own), and any text in it is
   digits only, so nothing needs translating. It loops on a 3–6 s cycle and has a still pose for when the loops stop
-  (reduced motion, Low graphics): a piece seen only mid-move carries `opacity="0"`. A screen shows it with
-  `drawing(group, key)` in a positioned box. `tests/drawings.test.js` checks the keys, the names, the copies' ids and
-  the text.
+  (reduced motion, Low graphics): a piece seen only mid-move carries `opacity="0"`. Its bursts, flashes and glints, its
+  twinkles, and its sheens and particles go in its group's `quiet` lists, which Fewer flashes and Simplified interface
+  use. A screen shows it with `drawing(group, key)` in a positioned box. `tests/drawings.test.js` checks the keys, the
+  names, the copies' ids, the text and those lists.
 
 Run `npm test`, and `npm run format` before committing.
 

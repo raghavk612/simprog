@@ -1185,3 +1185,24 @@ export const plans = Object.fromEntries(
   Object.entries({ balanced, zone, pressure, perimeter, steady, fast }).map(([key, svg]) => [key, tidy(svg)]),
 );
 export const css = tidy(CSS);
+
+/* What Fewer flashes and Simplified interface change here (index.js applies it). Fewer flashes removes the bursts,
+   flashes and ripples: the rings at each catch (balanced-rg), the poke's burst and the steal's flash (pressure-bu,
+   pressure-sf), the rim's flash and the net's ripples on the three (perimeter-fl, perimeter-rp), and the dunk's burst
+   and ripples (fast-bu, fast-rp). It holds steady the sparkles (<key>-tw), the three-point arc that lights up on the
+   make (perimeter-ar) and the clock dial's glow on each beat (steady-tk). Simplified interface hides the sparkles, the
+   boards' particles. */
+const sparkles = Object.keys(plans).map(k => `.ka-pl-${k}-tw`);
+export const quiet = {
+  flashes: [
+    '.ka-pl-balanced-rg',
+    '.ka-pl-pressure-bu',
+    '.ka-pl-pressure-sf',
+    '.ka-pl-perimeter-fl',
+    '.ka-pl-perimeter-rp',
+    '.ka-pl-fast-bu',
+    '.ka-pl-fast-rp',
+  ],
+  twinkles: [...sparkles, '.ka-pl-perimeter-ar', '.ka-pl-steady-tk'],
+  extras: sparkles,
+};

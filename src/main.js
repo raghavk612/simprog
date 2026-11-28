@@ -13,7 +13,15 @@ import { data, view, ui, setData, setView, restoreSave } from './ui/store.js';
 import { html } from './ui/markup.js';
 import { installGlyphFallback } from './ui/art.js';
 import { installDrawings } from './ui/drawings/index.js';
-import { render, applyArena, syncCrowd, keepNavTabInView, syncCameraButtons, fitGhost } from './ui/shell.js';
+import {
+  render,
+  applyArena,
+  syncCrowd,
+  keepNavTabInView,
+  syncCameraButtons,
+  fitGhost,
+  syncGfxClass,
+} from './ui/shell.js';
 import { onAction, onChange } from './ui/actions.js';
 import { onShortcut, pickWithNumberKeys } from './ui/keyboard.js';
 import { fpHud, reportPlay, syncPresentation, watchTick } from './ui/playback.js';
@@ -83,10 +91,12 @@ document.addEventListener('keydown', onShortcut);
 addEventListener('scroll', followPage, { capture: true, passive: true });
 addEventListener('resize', followPage, { passive: true });
 visualViewport?.addEventListener('resize', followPage, { passive: true });
-// Every 100 ms: the assistant coach's lessons, then Watch live. A lesson that throws closes its card, gives the game
-// back and stops the lessons until the page is reloaded; play goes on.
+// Every 100 ms: whether Auto has stepped the gym down to Low graphics (the drawings then hold still), the assistant
+// coach's lessons, then Watch live. A lesson that throws closes its card, gives the game back and stops the lessons
+// until the page is reloaded; play goes on.
 const lessonTick = guardTick(coachTick, lessonFailed);
 setInterval(() => {
+  syncGfxClass();
   lessonTick();
   watchTick();
 }, 100);

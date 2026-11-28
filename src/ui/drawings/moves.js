@@ -1660,3 +1660,14 @@ const BASIC = '#7c4dff';
 
 export const moves = M;
 export const css = CSS;
+
+// What Fewer flashes and Simplified interface change here (index.js applies it). Fewer flashes removes each badge's star
+// burst on the make (<key>-bu, one per badge), the white ring that flashes round the dunk's rim (dunk-rg) and the sheen
+// that sweeps the badge (sh), and holds steady the twinkling dots (tw, tw2) and the ring that pulses under the shooter in
+// the corner three and the catch-and-shoot (corner-sp, catch-sp; the Spin badge's sp is its spinning figure, not a ring).
+// Simplified interface hides the sheen and the twinkling dots, the badges' particles.
+export const quiet = {
+  flashes: [...Object.keys(M).map(k => `.ka-mv-${k}-bu`), '.ka-mv-dunk-rg', '.ka-mv-sh'],
+  twinkles: ['.ka-mv-tw', '.ka-mv-tw2', '.ka-mv-corner-sp', '.ka-mv-catch-sp'],
+  extras: ['.ka-mv-sh', '.ka-mv-tw', '.ka-mv-tw2'],
+};

@@ -62,8 +62,7 @@ const PAGES = {
   standings: standingsView,
   data: dataView,
 };
-// Settings that the 3D gym, the jerseys and the drawings follow. Low graphics, chosen or where Auto has settled, holds
-// the drawings still (gfx-low, drawings/index.js); the gym's level is only read here.
+// Settings that the 3D gym, the jerseys and the drawings follow.
 export function applyArena() {
   const a = getA11y();
   setJerseyMotion(!a.reducedMotion);
@@ -72,7 +71,14 @@ export function applyArena() {
   arena.setQuality(a.graphics);
   arena.setPlayers(a.players);
   arena.speed = ui.playbackSpeed * a.playbackSpeed;
-  document.documentElement.classList.toggle('gfx-low', a.graphics === 'low' || arena.level === 'low');
+  syncGfxClass();
+}
+// Low graphics holds the drawings still (gfx-low, drawings/index.js), whether the coach chose it or Auto stepped the gym
+// down to it. Auto can step down whenever the gym measures its frames (Home's gym too), not only when a setting changes,
+// so render() and main.js's 100 ms tick ask as well; setting the class it already has changes nothing. The gym's level
+// is only read here, never changed.
+export function syncGfxClass() {
+  document.documentElement.classList.toggle('gfx-low', getA11y().graphics === 'low' || arena.level === 'low');
 }
 // The 3D gym's frame on a page: the venue tag, and on Game day the camera buttons.
 export function stage(cls = '', { controls = true } = {}) {
@@ -300,6 +306,7 @@ export function render() {
   }
   if (enter) $('.page-head')?.classList.add('enter');
   fitGhost();
+  syncGfxClass();
   syncDrawings(app);
   for (const k of flash.keys) $(`.scorebug .sb-${k} dd`)?.classList.add('sb-flash');
   const target = $('#arena');
