@@ -148,6 +148,14 @@ export function visitorKit(opponent, home = KITS.home.body) {
   return [ROAD_WHITE, ink];
 }
 
+/* The visitors' side panel (down the sides of the jersey and shorts): their school's second colour, or their first on a
+   road white; whichever of the school's colours (or the lettering) stands out from the jersey. */
+export function visitorPanel(opponent, [jersey, ink] = visitorKit(opponent)) {
+  const team = TEAM_COLORS[logoSlug(opponent)],
+    pick = [team?.secondary, team?.primary, ink, DARK_INK].find(c => c && colorDistance(c, jersey) > 25);
+  return String(pick).toLowerCase();
+}
+
 /* ---- Socks and shoes: the team's socks and three shoe colourways; each player wears one (src/players.js feetFor) ---- */
 // A colourway is [upper, accent, midsole band, outsole]: the upper and toe box in the first, the heel counter and side
 // panel in the second, a band round the midsole in the third (src/clothFit.js shoeZones), and gum or dark rubber below.
@@ -155,15 +163,18 @@ export const GUM = '#a0683c',
   OUTSOLE_DARK = '#1c1b20';
 const K_WHITE = '#f2f0f5',
   K_PURPLE = KITS.home.body,
+  // the purple shoe's upper: the kit's dark purple (the kit's own purple sat near the maple floor's luminance on the
+  // Auto camera)
+  K_DEEP = KITS.home.dark,
   K_GOLD = KITS.home.accent,
   K_BLACK = KITS.alternate.body,
   K_BRIGHT = KITS.alternate.trim;
 /* Every colour the Kangs' socks and shoes are made from (white, purple, gold, black). */
-export const KANGS_FEET_COLORS = [K_WHITE, K_PURPLE, K_GOLD, K_BLACK, K_BRIGHT, KITS.away.trim];
+export const KANGS_FEET_COLORS = [K_WHITE, K_PURPLE, K_DEEP, K_GOLD, K_BLACK, K_BRIGHT, KITS.away.trim];
 // the Kangs: white, purple and gold; purple and gold; or black and purple. Socks in white, black or purple, by kit.
 const KANGS_SHOES = [
   [K_WHITE, K_PURPLE, K_GOLD, GUM],
-  [K_PURPLE, K_GOLD, K_WHITE, OUTSOLE_DARK],
+  [K_DEEP, K_GOLD, K_WHITE, OUTSOLE_DARK],
   [K_BLACK, K_BRIGHT, K_WHITE, OUTSOLE_DARK],
 ];
 const KANGS_SOCKS = {

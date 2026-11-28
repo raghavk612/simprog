@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { KITS, homeFeet } from './kits.js';
 import {
   skinMaterial,
@@ -24,6 +25,7 @@ import {
   setShoeColours,
   KIT_INFLATE,
   TRIM_INFLATE,
+  rimFor,
 } from './materials.js';
 import { AthleteMaps, ATLAS_OF, mapsOn, setMaterialMaps } from './playerMaps.js';
 import { prepareCloth, PANEL_WIDTH } from './clothFit.js';
@@ -35,11 +37,90 @@ export const variantFor = position => {
   return p.includes('guard') ? 'guard' : p.includes('center') ? 'center' : 'forward';
 };
 
-/* The sock lines on the classic figure's shin (heights of its capsule's own geometry, -0.195 to 0.195; the shoe's top is
-   at -0.11): crew, mid and ankle. */
+/* The sock lines on the classic figure's shin (heights of its limb's own geometry, -0.17 to 0.195; the shoe's top is at
+   -0.11): crew, mid and ankle. */
 const CLASSIC_SOCKS = { crew: 0.03, mid: -0.03, ankle: -0.075 };
-/* The original figure (moved here from arena.js), with a sock band and shoe colours (setFeet).
-   kit = {mat(color,extra), textTexture(...), capMat}. */
+/* The classic figure's shapes (Low, and the Classic players setting), each in its part's own frame, so the parts keep the
+   places, pivots and sizes they had (the Arena poses the same pivots; the Low batch draws one instanced mesh per part).
+   A limb: a capsule turned on a lathe, wider at the top (r0) than at the bottom (r1), `length` between the caps' centres. */
+function limbShape(r0, r1, length, radial = 10) {
+  const pts = [];
+  for (let k = 0; k <= 4; k++) {
+    const a = -Math.PI / 2 + (k / 4) * (Math.PI / 2);
+    pts.push(new THREE.Vector2(r1 * Math.cos(a), -length / 2 + r1 * Math.sin(a)));
+  }
+  for (let k = 0; k <= 4; k++) {
+    const a = (k / 4) * (Math.PI / 2);
+    pts.push(new THREE.Vector2(r0 * Math.cos(a), length / 2 + r0 * Math.sin(a)));
+  }
+  pts[0].x = pts[pts.length - 1].x = 0;
+  return new THREE.LatheGeometry(pts, radial);
+}
+/* A profile [radius, height] turned on a lathe, then scaled (sx, sz) across. */
+const turned = (profile, radial, sx = 1, sz = 1) =>
+  new THREE.LatheGeometry(
+    profile.map(([r, y]) => new THREE.Vector2(r, y)),
+    radial,
+  ).scale(sx, 1, sz);
+const CLASSIC_SHAPES = {
+  // chest broader than the waist, the shoulders rounded off, a little flare at the hips (the number sits on the chest
+  // at its old depth)
+  torso: () =>
+    turned(
+      [
+        [0, -0.33],
+        [0.205, -0.33],
+        [0.228, -0.29],
+        [0.214, -0.17],
+        [0.228, -0.05],
+        [0.252, 0.06],
+        [0.27, 0.17],
+        [0.266, 0.245],
+        [0.236, 0.3],
+        [0.17, 0.332],
+        [0.085, 0.345],
+        [0, 0.345],
+      ],
+      16,
+    ),
+  // the head a little longer than wide, with the neck down into the torso (the neck hides with the head in Player view)
+  head: () =>
+    mergeGeometries([
+      new THREE.SphereGeometry(0.205, 14, 12).scale(0.93, 1.06, 0.98),
+      new THREE.CylinderGeometry(0.078, 0.09, 0.2, 10, 1, true).translate(0, -0.19, -0.01),
+    ]),
+  hair: () => new THREE.SphereGeometry(0.21, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.95, 1.04, 1.0),
+  // a leg of the shorts: round, a little deeper than wide, narrowing to the hem
+  shorts: () =>
+    turned(
+      [
+        [0, 0.135],
+        [0.128, 0.135],
+        [0.14, 0.105],
+        [0.142, -0.08],
+        [0.134, -0.135],
+        [0, -0.135],
+      ],
+      12,
+      0.9,
+      1.07,
+    ),
+  // a shoe: a rounded box along the foot with a flat sole (the sole band below -0.035 of its own height)
+  shoe: () => {
+    const g = new THREE.CapsuleGeometry(0.095, 0.17, 4, 10).rotateX(Math.PI / 2).scale(1, 0.74, 1),
+      p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, Math.max(p.getY(i), -0.062));
+    g.computeVertexNormals();
+    return g;
+  },
+  // a hand: flatter across the palm than the old ball, longer down the fingers
+  hand: () => new THREE.SphereGeometry(0.075, 10, 8).scale(0.62, 1.3, 0.95).translate(0, -0.02, 0),
+};
+/* The classic figure's hair cap in the person's hair colour: its plain material has no sheen or environment light, so a
+   near-black is lifted a little (as CLASSIC_SKIN lifts the skin). */
+export const classicHair = hex => new THREE.Color(hex).lerp(new THREE.Color(0x3a3230), 0.25).getHex();
+/* The original figure (moved here from arena.js), shaped (CLASSIC_SHAPES), with a sock band and shoe colours (setFeet),
+   the person's skin (setSkin) and hair colour (setHair). kit = {mat(color,extra), textTexture(...), capMat}. */
 export function classicBody(kit, i, color) {
   const g = new THREE.Group(),
     parts = { legs: [], arms: [] },
@@ -47,24 +128,22 @@ export function classicBody(kit, i, color) {
   const skin = [0x9c6946, 0xe4b58b, 0x66432d, 0xb67e57, 0xd39871][i % 5];
   const jersey = kit.mat(color),
     skins = [];
-  const limb = (radius, length, c) => {
-    const m = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 4, 8), kit.mat(c));
+  const limb = (geo, c) => {
+    const m = new THREE.Mesh(geo, kit.mat(c));
+    m.name = 'limb';
     if (c === skin) skins.push(m.material);
     return m;
   };
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.22, 0.65, 8), jersey);
+  const body = new THREE.Mesh(CLASSIC_SHAPES.torso(), jersey);
   body.position.y = 1.18;
   g.add(body);
   parts.jersey = jersey;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.205, 12, 10), kit.mat(skin));
+  const head = new THREE.Mesh(CLASSIC_SHAPES.head(), kit.mat(skin));
   skins.push(head.material);
   head.position.y = 1.78;
   g.add(head);
   parts.head = head;
-  const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.21, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5),
-    kit.mat(0x242025),
-  );
+  const hair = new THREE.Mesh(CLASSIC_SHAPES.hair(), kit.mat(classicHair(0x161210)));
   hair.position.y = 1.82;
   g.add(hair);
   parts.hair = hair;
@@ -113,19 +192,19 @@ export function classicBody(kit, i, color) {
     const hip = new THREE.Group();
     hip.position.set(side * 0.15, 0.86, 0);
     g.add(hip);
-    const thigh = limb(0.105, 0.21, skin);
+    const thigh = limb(limbShape(0.114, 0.086, 0.21), skin);
     thigh.position.y = -0.18;
     hip.add(thigh);
-    const shorts = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.27, 0.3), jersey);
+    const shorts = new THREE.Mesh(CLASSIC_SHAPES.shorts(), jersey);
     shorts.position.y = -0.06;
     hip.add(shorts);
     const knee = new THREE.Group();
     knee.position.y = -0.38;
     hip.add(knee);
-    const shin = limb(0.085, 0.22, skin);
+    const shin = limb(limbShape(0.086, 0.058, 0.22), skin);
     shin.position.y = -0.16;
     knee.add(shin);
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.36), kit.mat(0xffffff));
+    const shoe = new THREE.Mesh(CLASSIC_SHAPES.shoe(), kit.mat(0xffffff));
     shoe.position.set(0, -0.34, 0.07);
     knee.add(shoe);
     // the sock and the sole: a band of colour below a height of the part's own geometry, drawn by the Low batch
@@ -138,16 +217,17 @@ export function classicBody(kit, i, color) {
     const shoulder = new THREE.Group();
     shoulder.position.set(side * 0.3, 1.46, 0);
     g.add(shoulder);
-    const upper = limb(0.075, 0.18, skin);
+    const upper = limb(limbShape(0.08, 0.06, 0.18), skin);
     upper.position.y = -0.14;
     shoulder.add(upper);
     const elbow = new THREE.Group();
     elbow.position.y = -0.29;
     shoulder.add(elbow);
-    const forearm = limb(0.065, 0.17, skin);
+    const forearm = limb(limbShape(0.063, 0.046, 0.17), skin);
     forearm.position.y = -0.12;
     elbow.add(forearm);
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), kit.mat(skin));
+    const hand = new THREE.Mesh(CLASSIC_SHAPES.hand(), kit.mat(skin));
+    hand.name = 'hand';
     skins.push(hand.material);
     hand.position.y = -0.27;
     elbow.add(hand);
@@ -159,6 +239,7 @@ export function classicBody(kit, i, color) {
   });
   // the person's skin tone (the figure is not rebuilt when the player in it changes)
   const setSkin = hex => skins.forEach(m => m.color.setHex(hex));
+  const setHair = hex => hair.material.color.setHex(classicHair(hex));
   // his socks (colour and height) and his shoes (the upper's colour, the midsole band's on the sole): see feetFor
   const setFeet = f => {
     for (const { shin, shoe } of feetParts) {
@@ -169,7 +250,17 @@ export function classicBody(kit, i, color) {
     }
   };
   setFeet(feetFor(homeFeet(), { socks: 'crew', shoe: i }));
-  return { root: g, parts, style: 'classic', variant: 'classic', key: 'classic', setSkin, setFeet };
+  return {
+    root: g,
+    parts,
+    style: 'classic',
+    variant: 'classic',
+    key: 'classic',
+    setSkin,
+    setHair,
+    classicHair,
+    setFeet,
+  };
 }
 
 /* Puts a body into a player's outer group, replacing the previous one, and points the player's userData at the new parts.
@@ -294,6 +385,32 @@ export const feetFor = (team, look) => ({
   socks: SOCK_HEIGHTS.includes(look?.socks) ? look.socks : 'crew',
   shoe: team.colourways[(look?.shoe ?? 0) % team.colourways.length],
 });
+/* The colourways the five of one team on the floor wear: each his own pick (lookFor), except that if all five picked the
+   same one, the one of them whose hash of who he is comes first wears the team's next colourway: so a team on the floor
+   always shows two (of its three) and a floor of ten at least three. By who is on the floor, never by slot or order.
+   seeds: personSeed of each; picks: lookFor(seed).shoe of each; n: how many colourways the team has. */
+export function floorShoes(seeds, picks, n = 3) {
+  if (n < 2 || picks.length < 2 || new Set(picks.map(p => p % n)).size > 1) return [...picks];
+  let first = 0;
+  seeds.forEach((s, k) => {
+    if (hash(`${s}|shoe2`) < hash(`${seeds[first]}|shoe2`)) first = k;
+  });
+  return picks.map((p, k) => (k === first ? (p + 1) % n : p));
+}
+/* Builds: shoulder and arm girth (the deltoid and upper arm; the forearm), each within 4%, per person from his own hash
+   (never a random stream the simulation draws from). Drawn in the skinned meshes' vertex shader about each arm's bone
+   axis (materials.js girth): the bones keep their lengths and the IK its targets. Three builds on three variants: about
+   nine. */
+export const BUILDS = [
+  { shoulder: 0.965, arm: 0.97 },
+  { shoulder: 1, arm: 1 },
+  { shoulder: 1.04, arm: 1.035 },
+];
+export const buildFor = seed => BUILDS[hash(`${seed}|build`) % BUILDS.length];
+/* A body's key (the Arena keeps a body while the person it is drawn for has the same key): the variant, the look and,
+   unless it is the regular one, the build. */
+export const bodyKey = (variant, look, build = BUILDS[1]) =>
+  `${variant}|${lookKey(look)}${build === BUILDS[1] ? '' : `|b${BUILDS.indexOf(build)}`}`;
 export const lookKey = l =>
   l
     ? `${l.hair}${l.facialHair ? `.${l.facialHair}` : ''}${l.headband ? '+band' : ''}${l.armSleeve ? '+arm' : ''}${l.legSleeve ? '+leg' : ''}${l.socks ? `|${l.socks}${l.shoe ?? 0}` : ''}${l.skin != null ? `|s${l.skin}f${l.face ?? 0}` : ''}`
@@ -365,6 +482,58 @@ export function loadAthletes(level = 'high') {
 const SCRIPT = '"Yellowtail","Brush Script MT","Segoe Script",cursive',
   BLOCK = '"Barlow Condensed","Arial Narrow",Arial,sans-serif';
 export const KIT_DECAL = { w: 512, h: 460, top: 128, face: 640 };
+/* The visitors' wordmark: the school's name across the chest, in capitals ("Mount Si" -> "MOUNT SI"); none without one. */
+export const wordmarkFor = school =>
+  String(school || '')
+    .replace(/\s+(high school|high|hs)\s*$/i, '')
+    .trim()
+    .toUpperCase();
+/* Where the front lettering of a plain (visitor) kit goes, in the print's pixels (KIT_DECAL w x h): the wordmark (if the
+   kit has one) across the chest in the plain block lettering, sized down to fit WORDMARK.w of the width, and the number
+   below it. Each item: kind, text, size (px), baseline y, and its box (x0, y0, x1, y1). measure(text, px): the text's
+   width at that size (the canvas's measureText in the game). The Kangs' own kits (script lettering) list their parts
+   with no boxes. */
+export const WORDMARK = {
+  size: 66,
+  min: 34,
+  w: 0.8,
+  base: 102,
+  number: 228,
+  numberBase: 318,
+  plainNumber: 250,
+};
+export function frontLayout(kit, num, measure) {
+  const { w: W, h: H, top, face: F } = KIT_DECAL,
+    box = (text, px, base, cap) => {
+      const w = measure(text, px);
+      return { x0: (W - w) / 2, x1: (W + w) / 2, y0: base - cap * px, y1: Math.min(H, base + 0.08 * px) };
+    };
+  if (!kit.plain)
+    return [
+      { kind: 'script', text: 'Lake' },
+      { kind: 'number', text: num },
+      { kind: 'script', text: 'Washington' },
+    ];
+  const text = kit.wordmark || '';
+  if (!text) {
+    const size = WORDMARK.plainNumber,
+      base = F * 0.66 - top;
+    return [{ kind: 'number', text: num, size, base, ...box(num, size, base, 0.74) }];
+  }
+  let size = WORDMARK.size;
+  const wide = measure(text, size);
+  if (wide > W * WORDMARK.w) size = Math.max(WORDMARK.min, Math.floor((size * W * WORDMARK.w) / wide));
+  return [
+    { kind: 'wordmark', text, size, base: WORDMARK.base, ...box(text, size, WORDMARK.base, 0.74) },
+    {
+      kind: 'number',
+      text: num,
+      size: WORDMARK.number,
+      base: WORDMARK.numberBase,
+      ...box(num, WORDMARK.number, WORDMARK.numberBase, 0.74),
+    },
+  ];
+}
 export function kitLettering(kitKey, side, number, name) {
   if (typeof document === 'undefined') return new THREE.Texture(); // tests run without a page
   const kit = typeof kitKey === 'object' && kitKey ? kitKey : KITS[kitKey] || KITS.home,
@@ -394,12 +563,23 @@ export function kitLettering(kitKey, side, number, name) {
       x.fillText(text, W / 2, y);
     };
     if (side === 'front' && kit.plain) {
-      x.font = `italic 900 250px ${BLOCK}`;
-      x.lineWidth = 20;
-      x.strokeStyle = kit.numLine;
-      x.strokeText(num, W / 2, F * 0.66);
-      x.fillStyle = kit.ink;
-      x.fillText(num, W / 2, F * 0.66);
+      // the visitors: the school across the chest (if they have a wordmark) and the number, in the block lettering
+      const fontOf = (kind, px) => `italic ${kind === 'number' ? 900 : 800} ${px}px ${BLOCK}`;
+      for (const it of frontLayout(
+        kit,
+        num,
+        (text, px) => ((x.font = fontOf('wordmark', px)), x.measureText(text).width),
+      )) {
+        x.font = fontOf(it.kind, it.size);
+        if ('letterSpacing' in x)
+          x.letterSpacing = it.kind === 'wordmark' ? `${Math.round(it.size * 0.04)}px` : '0px';
+        x.lineWidth = it.kind === 'number' ? 20 : Math.max(6, it.size * 0.12);
+        x.strokeStyle = kit.numLine;
+        x.strokeText(it.text, W / 2, it.base + top);
+        x.fillStyle = kit.ink;
+        x.fillText(it.text, W / 2, it.base + top);
+      }
+      if ('letterSpacing' in x) x.letterSpacing = '0px';
     } else if (side === 'front') {
       const script = (text, size, y, maxW, rot) => {
         x.save();
@@ -453,7 +633,15 @@ export function kitLettering(kitKey, side, number, name) {
    swings work exactly as on the classic figure; legs and arms are listed in the same order (x<0 side first).
    Geometry stays shared with the template (only materials and decals belong to the body).
    level: the graphics level the body starts at ('medium' / 'high' put the baked detail maps on; setDetail changes it). */
-export function athleteBody(template, kit, i, color, variant, look = lookFor(i), { level = null } = {}) {
+export function athleteBody(
+  template,
+  kit,
+  i,
+  color,
+  variant,
+  look = lookFor(i),
+  { level = null, build = BUILDS[1] } = {},
+) {
   prepareCloth(template); // the flat bindings and the skin under the clothes (src/clothFit.js), once per variant
   const root = cloneSkinned(template.scene),
     bones = {},
@@ -523,9 +711,23 @@ export function athleteBody(template, kit, i, color, variant, look = lookFor(i),
     sole = soleMaterial(shoeU),
     hairMat = hairMaterial(look.hairColor ?? 0x161210, { skin: tone, style: look.hair }),
     band = fabricMaterial(0xffffff),
-    sleeve = fabricMaterial(0x111114, 0.01, { cut: true }),
-    legSleeve = fabricMaterial(0x111114, 0.01, { cut: true }),
-    trim = fabricMaterial(0xe9b858, TRIM_INFLATE, { push: true, sway: true });
+    sleeve = fabricMaterial(0x111114, 0.01, { cut: true, girth: true }),
+    legSleeve = fabricMaterial(0x111114, 0.01, { cut: true, girth: true }),
+    trim = fabricMaterial(0xe9b858, TRIM_INFLATE, { push: true, sway: true, girth: true });
+  // his build (buildFor): the shoulder and arm girth, about each arm's axis (materials.js girth); the bones are not touched
+  {
+    const names = (objs.body_mesh?.skeleton?.bones || []).map(b => b.name),
+      at = n => names.indexOf(n);
+    root.updateMatrixWorld(true);
+    const R = bones.shoulder_R?.getWorldPosition(new THREE.Vector3()) || new THREE.Vector3(),
+      L = bones.shoulder_L?.getWorldPosition(new THREE.Vector3()) || new THREE.Vector3();
+    for (const m of [skin, jersey, sleeve, legSleeve, trim]) {
+      const G = m.userData.girth;
+      G.kGirth.value.set(build.shoulder, build.arm);
+      G.kGirthIdx.value.set(at('shoulder_R'), at('shoulder_L'), at('elbow_R'), at('elbow_L'));
+      G.kGirthAxis.value.set(R.x, R.z, L.x, L.z);
+    }
+  }
   // the hair's head-local heights (the fade): the head origin, midway between the ear canals, is 35 mm above the head
   // joint (scripts/build_players.py HEAD_JOINT), in the bind pose
   if (bones.head && hairMat.userData.hair) {
@@ -647,6 +849,9 @@ export function athleteBody(template, kit, i, color, variant, look = lookFor(i),
     detail = { level, lod: 0 },
     body = {};
   const applyMaps = () => {
+    // the rim on the kit and the skin (materials.js rimFor): Medium and High, near and far
+    const rim = rimFor(detail.level);
+    for (const m of [jersey, skin]) m.userData.rim?.kRim.value.set(...rim);
     store?.use(detail.level);
     const on = !!store && mapsOn(detail.level) && detail.lod === 0;
     for (const [key, m] of [...Object.entries(pick), ['sleeve', legSleeve]]) {
@@ -692,19 +897,26 @@ export function athleteBody(template, kit, i, color, variant, look = lookFor(i),
     U.kPrintBC.value.set(C.x + bk[0], C.y + bk[1] - 0.32 * ph - 0.035 * ds);
     U.kPrintSize.value.set(pw, ph);
     U.kPrintMinY.value = HT * 0.588;
+    // the side panel runs up to the armpit (a little below the shoulder joint)
+    if (bones.shoulder_R)
+      U.kPanelAt.value.y = bones.shoulder_R.getWorldPosition(new THREE.Vector3()).y - 0.06 * HT;
   } // above the shorts' waistband (jersey and shorts share the kit material)
   for (const m of [number, nameplate]) m.visible = false;
-  const setLettering = (num, name, bg, fg, kitKey = null) => {
+  // the visitors (no kitKey): their school's wordmark across the chest and a side panel in their second colour
+  // (extra: {wordmark, panel}); the Kangs wear their locker-room design
+  const setLettering = (num, name, bg, fg, kitKey = null, { wordmark = '', panel = null } = {}) => {
     let kit;
     if (kitKey) {
       kit = KITS[kitKey] || KITS.home;
       trim.color.set(kit.trim);
     } else {
       const stroke = lum(fg) > 0.45 ? shade(bg, lum(bg) > 0.6 ? 0.55 : 0.45) : '#ffffff';
-      kit = { ink: fg, trim: stroke, numLine: stroke, plain: true };
+      kit = { ink: fg, trim: stroke, numLine: stroke, plain: true, wordmark };
       trim.color.set(fg);
     }
     if (!U) return;
+    const pc = new THREE.Color(panel && !kitKey ? panel : 0xffffff);
+    U.kPanel.value.set(pc.r, pc.g, pc.b, panel && !kitKey ? 1 : 0);
     for (const [k, side] of [
       ['kPrintF', 'front'],
       ['kPrintB', 'back'],
@@ -720,7 +932,8 @@ export function athleteBody(template, kit, i, color, variant, look = lookFor(i),
     parts: { jersey, head: objs.head_mesh, hair, number, nameplate, capBadge, legs, arms },
     style: 'athletes',
     variant,
-    key: `${variant}|${lookKey(look)}`,
+    key: bodyKey(variant, look, build),
+    build,
     look,
     height: info.height,
     sharedGeometry: true,

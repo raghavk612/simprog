@@ -144,6 +144,21 @@ float kFan(vec3 p){
  return 0.0;
  #endif
 }`;
+/* The build's girth (patch, girth): the vertex's weight on the upper arm bones (the deltoid and upper arm) and on the
+   forearm bones, scaled out from that arm's vertical axis in the bind pose. */
+const GIRTH_GLSL = `
+ #ifdef USE_SKINNING
+ {
+  float kWs = 0.0, kWe = 0.0;
+  for (int k = 0; k < 4; k++) {
+   float b = skinIndex[k], w = skinWeight[k];
+   if (abs(b - kGirthIdx.x) < 0.5 || abs(b - kGirthIdx.y) < 0.5) kWs += w;
+   else if (abs(b - kGirthIdx.z) < 0.5 || abs(b - kGirthIdx.w) < 0.5) kWe += w;
+  }
+  float kG = (kGirth.x - 1.0) * kWs + (kGirth.y - 1.0) * kWe;
+  if (kG != 0.0) { vec2 kAx = transformed.x < 0.0 ? kGirthAxis.xy : kGirthAxis.zw; transformed.xz += (transformed.xz - kAx) * kG; }
+ }
+ #endif`;
 /* Baked detail maps (src/playerMaps.js) hold the normal in RGB and the ambient occlusion in A of one texture, which is both
    normalMap and aoMap; three's aomap_fragment reads R, so every athlete material reads A instead. kAoFade (0..1) lets the
    painted face take over from the baked AO where it already paints the shadows. */
@@ -162,6 +177,46 @@ const aoAlpha = frag =>
    through when joints bend (the rest-pose gap is only about a centimetre). push: along a direction of its own instead
    (attribute kPush, src/clothFit.js trimPush): the binding is a tube, whose own normals point every way round it, so
    pushing along them made it fatter rather than lifting it off the body. */
+/* rim: an outline on the kit and the skin that keeps a player readable at gym distance (the purple Kangs stood on the
+   maple and the purple paint and in front of the purple stands with little light or dark between them). Toward the
+   silhouette (a Fresnel falloff of the smooth normal, before the baked normal map) the surface goes away from what lies
+   behind it along the view ray: against the maple, a surface darker than the maple darkens (a dark contour) and one much
+   lighter (a white kit) lights up; against the painted lanes and centre logo, the apron and the stands, it lights up (a
+   rim of the gym lights' warm white). What lies behind is worked out from the court's layout (RIM_SCENE, world units of
+   the gym: the court's half length and width, where the lanes start and their half width, the centre logo's radius,
+   the floor's height and the maple's albedo luminance): no extra light, pass or texture. It fades in with distance
+   (RIM_NEAR to RIM_FAR units from the camera): close cameras see the player as lit. kRim (per material, rimFor): the
+   darkening, the light and the Fresnel power; [0, 0, 1] is off. */
+export const RIM_SCENE = {
+  kRimCourt: { value: new THREE.Vector4(13.89, 8.27, 13.89 - 19 * 0.3306, 6 * 0.3306) },
+  kRimFloor: { value: new THREE.Vector3(3.4, 0.08, 0.4) },
+};
+export const RIM_COLOR = [1, 0.95, 0.88], // the gym lights' warm white
+  RIM_NEAR = 5,
+  RIM_FAR = 11;
+const RIM_GLSL = `
+uniform vec3 kRim; uniform vec4 kRimCourt; uniform vec3 kRimFloor;
+vec3 kRimLight(vec3 col, vec3 n, vec3 albedo) {
+ if (kRim.x + kRim.y <= 0.0) return col;
+ float far = smoothstep(${RIM_NEAR.toFixed(1)}, ${RIM_FAR.toFixed(1)}, length(vViewPosition));
+ if (far <= 0.0) return col;
+ float f = far * pow(1.0 - clamp(dot(n, normalize(vViewPosition)), 0.0, 1.0), kRim.z);
+ // the point in the world, and where the view ray through it meets the floor beyond it
+ vec3 w = (vec4(-vViewPosition - viewMatrix[3].xyz, 0.0) * viewMatrix).xyz, d = normalize(w - cameraPosition);
+ float maple = 0.0;
+ if (d.y < -1e-3) {
+  vec2 h = w.xz + d.xz * ((kRimFloor.y - w.y) / d.y), a = abs(h);
+  if (a.x < kRimCourt.x && a.y < kRimCourt.y && !(a.x > kRimCourt.z && a.y < kRimCourt.w) && length(h) > kRimFloor.x) maple = 1.0;
+ }
+ // in front of the maple: darker unless the surface is much lighter than the maple
+ float dark = maple * (1.0 - smoothstep(1.2 * kRimFloor.z, 1.6 * kRimFloor.z, dot(albedo, vec3(0.2126, 0.7152, 0.0722))));
+ return col * (1.0 - kRim.x * f * dark) + kRim.y * f * (1.0 - dark) * vec3(${RIM_COLOR.map(v => v.toFixed(2)).join(', ')});
+}`;
+/* The rim's [darkening, light, Fresnel power] for a graphics level: on Medium and High (the broadcast look), near and far
+   (the Auto camera shows nearly everyone on the far mesh); off on Low and Lite. */
+export const RIM_LEVELS = { medium: [0.9, 0.12, 0.6], high: [0.9, 0.12, 0.6] };
+export const RIM_OFF = [0, 0, 1];
+export const rimFor = level => RIM_LEVELS[level] || RIM_OFF;
 /* print: lettering printed into the fabric. Two textures (front and back) projected in the rest pose, so the print moves
    and folds with the jersey and can never sink into the body. material.userData.print holds the uniforms to update. */
 function patch(
@@ -184,6 +239,8 @@ function patch(
     cut = false,
     sock = false,
     hair = false,
+    rim = false,
+    girth = false,
   } = {},
 ) {
   // sway: the loose shorts lag and flutter (a spring motion.js drives from the body's acceleration, kSway, in the body's
@@ -226,6 +283,18 @@ function patch(
       kHairFade: { value: new THREE.Vector4(0.01, 0, 1, 0) }, // edge width; the fade's low and high head-local heights, on
       kHeadY: { value: 0 }, // the head-local origin's height in the bind pose
     };
+  // rim: the outline at gym distance (rimFor; off until the body asks for it). kRim: how far the outline darkens against
+  // the maple and lights up against everything else (the paint, the apron, the stands)
+  if (rim) material.userData.rim = { kRim: { value: new THREE.Vector3(0, 0, 1) } };
+  // girth: the build's shoulder and arm girth (src/players.js buildFor), about each arm's bone axis in the bind pose
+  // (the arms hang straight down in it), before skinning: kGirth (shoulder, arm), kGirthIdx (the bones shoulder_R,
+  // shoulder_L, elbow_R, elbow_L), kGirthAxis (x, z of the right and the left shoulder joints). 1, 1: as modelled.
+  if (girth)
+    material.userData.girth = {
+      kGirth: { value: new THREE.Vector2(1, 1) },
+      kGirthIdx: { value: new THREE.Vector4(-9, -9, -9, -9) },
+      kGirthAxis: { value: new THREE.Vector4() },
+    };
   // cut: a sleeve drawn only between two heights of the bind pose (the same planes the skin is hidden between)
   if (cut) material.userData.cut = { value: new THREE.Vector2(9, -9) };
   if (print)
@@ -237,6 +306,9 @@ function patch(
       kPrintSize: { value: new THREE.Vector2(1, 1) },
       kPrintMinY: { value: 0 },
       kPrintOn: { value: 0 },
+      // the visitors' side panel: colour and on (w), and how far round the side it reaches and how high (setLettering)
+      kPanel: { value: new THREE.Vector4(1, 1, 1, 0) },
+      kPanelAt: { value: new THREE.Vector2(PANEL_SIDE, 9) },
     };
   // bumpU is live: the baked detail maps (src/playerMaps.js) scale it down where they carry the same detail
   const bumpU = { value: bump };
@@ -264,6 +336,8 @@ function patch(
     if (cut) shader.uniforms.kCut = material.userData.cut;
     if (sock) Object.assign(shader.uniforms, material.userData.sock);
     if (hair) Object.assign(shader.uniforms, material.userData.hair);
+    if (rim) Object.assign(shader.uniforms, material.userData.rim, RIM_SCENE);
+    if (girth) Object.assign(shader.uniforms, material.userData.girth);
     if (hands) Object.assign(shader.uniforms, material.userData.hands);
     if (sway) Object.assign(shader.uniforms, material.userData.sway);
     shader.vertexShader = shader.vertexShader
@@ -275,6 +349,7 @@ function patch(
           (hands ? HAND_CURL : '') +
           (sway ? ' uniform vec3 kSway; uniform vec2 kSwayRange;' : '') +
           (push ? ' attribute vec3 kPush;' : '') +
+          (girth ? ' uniform vec2 kGirth; uniform vec4 kGirthIdx; uniform vec4 kGirthAxis;' : '') +
           (hair ? ' attribute float kHairEdge; varying float vKHairEdge;' : ''),
       )
       .replace(
@@ -307,6 +382,7 @@ function patch(
             ? '\n { transformed.z += kFan(position); vec3 kPiv; float kA = kCurl(position, kPiv); if (kA != 0.0) transformed = kPiv + kRotZ(transformed - kPiv, kA); }'
             : '') +
           '\nvKRest = transformed;' +
+          (girth ? GIRTH_GLSL : '') +
           (sway
             ? '\n { float kW = clamp((kSwayRange.x - position.y) / max(kSwayRange.x - kSwayRange.y, 1e-3), 0.0, 1.0); transformed += kSway * kW * kW; }'
             : '') +
@@ -324,13 +400,14 @@ function patch(
             ? '\nvarying vec3 vKCover; uniform vec3 kCoverOn; uniform vec2 kArmRim; uniform vec2 kLegRim;'
             : '') +
           (cut ? '\nuniform vec2 kCut;' : '') +
+          (rim ? RIM_GLSL : '') +
           (sock ? '\nuniform vec4 kSockC; uniform vec2 kSockY;' : '') +
           (hair
             ? '\nvarying float vKHairEdge; uniform vec3 kHairSkin; uniform vec4 kHairFade; uniform float kHeadY;'
             : '') +
           (face ? '\nuniform sampler2D kFaceMap; uniform vec3 kFaceCenter; uniform vec2 kFaceSize;' : '') +
           (print
-            ? '\nuniform sampler2D kPrintF; uniform sampler2D kPrintB; uniform vec2 kPrintFC; uniform vec2 kPrintBC; uniform vec2 kPrintSize; uniform float kPrintMinY; uniform float kPrintOn;'
+            ? '\nuniform sampler2D kPrintF; uniform sampler2D kPrintB; uniform vec2 kPrintFC; uniform vec2 kPrintBC; uniform vec2 kPrintSize; uniform float kPrintMinY; uniform float kPrintOn; uniform vec4 kPanel; uniform vec2 kPanelAt;'
             : ''),
       )
       .replace(
@@ -404,6 +481,9 @@ function patch(
  material.roughness = mix(0.55, material.roughness, kHairDensity);
  #ifdef USE_ANISOTROPY
  material.anisotropy *= kHairDensity;
+ // three works alphaT out inside lights_physical_fragment, from the roughness and anisotropy as they were: again, so the
+ // direct lights see the hairline's thinning too (not only the environment)
+ material.alphaT = mix(pow2(material.roughness), 1.0, pow2(material.anisotropy));
  #endif
  #ifdef USE_SHEEN
  material.sheenColor *= kHairDensity;
@@ -458,6 +538,12 @@ function patch(
   vec2 bu = vec2(-(vKRest.x - kPrintBC.x) / kPrintSize.x + 0.5, (vKRest.y - kPrintBC.y) / kPrintSize.y + 0.5);
   float bm = smoothstep(0.05, 0.35, -rn.z) * step(0.0, bu.x) * step(bu.x, 1.0) * step(0.0, bu.y) * step(bu.y, 1.0);
   if (bm > 0.0) { vec4 f = texture2D(kPrintB, bu); diffuseColor.rgb = mix(diffuseColor.rgb, f.rgb, f.a * bm); }
+ }
+ // the side panel: where the rest-pose surface faces out to his own side (the jersey's sides below the armpit, the
+ // shorts' outer legs), with an antialiased edge
+ if (kPanel.w > 0.5 && vKRest.y < kPanelAt.y) {
+  float side = normalize(vKRestN).x * sign(vKRest.x), e = max(fwidth(side), 1e-3);
+  diffuseColor.rgb = mix(diffuseColor.rgb, kPanel.rgb, smoothstep(kPanelAt.x - e, kPanelAt.x + e, side));
  }`,
       );
     if (strands)
@@ -489,6 +575,11 @@ function patch(
         `#include <clipping_planes_fragment>
  if (vKRest.y > kCut.x || vKRest.y < kCut.y) discard;`,
       );
+    if (rim)
+      frag = frag.replace(
+        '#include <opaque_fragment>',
+        ' outgoingLight = kRimLight(outgoingLight, nonPerturbedNormal, diffuseColor.rgb);\n#include <opaque_fragment>',
+      );
     frag = aoAlpha(frag);
     if (wrap > 0)
       frag = frag.replace(
@@ -505,7 +596,7 @@ function patch(
     shader.fragmentShader = frag;
   };
   material.customProgramCacheKey = () =>
-    `kangs-${map.uuid}-${wrap}-${face ? 1 : 0}-${inflate}-${print ? 1 : 0}-${strands ? 1 : 0}-${cover ? 1 : 0}-${hands ? 1 : 0}-${sway ? 1 : 0}-${push ? 1 : 0}-${cut ? 1 : 0}-${sock ? 1 : 0}-${hair ? 1 : 0}`;
+    `kangs-${map.uuid}-${wrap}-${face ? 1 : 0}-${inflate}-${print ? 1 : 0}-${strands ? 1 : 0}-${cover ? 1 : 0}-${hands ? 1 : 0}-${sway ? 1 : 0}-${push ? 1 : 0}-${cut ? 1 : 0}-${sock ? 1 : 0}-${hair ? 1 : 0}-${rim ? 1 : 0}-${girth ? 1 : 0}`;
   return material;
 }
 
@@ -534,10 +625,13 @@ export function skinMaterial(color, face = null) {
       cover: true,
       hands: true,
       sock: true,
+      rim: true,
+      girth: true,
     },
   );
 }
 export const KIT_INFLATE = 0.012; // how far the jersey and shorts are pushed off the skin (decals sit on top of it)
+export const PANEL_SIDE = 0.86; // the side panel: where the surface faces within about 30 degrees of straight out
 // Jersey and shorts: soft cloth sheen and the perforated athletic mesh.
 export function clothMaterial(color) {
   return patch(
@@ -550,7 +644,17 @@ export function clothMaterial(color) {
       specularIntensity: 0.3,
       name: 'kit',
     }),
-    { map: MAPS.mesh(), scale: 22, bump: 0.18, fadeFar: 3.2, inflate: KIT_INFLATE, print: true, sway: true },
+    {
+      map: MAPS.mesh(),
+      scale: 22,
+      bump: 0.18,
+      fadeFar: 3.2,
+      inflate: KIT_INFLATE,
+      print: true,
+      sway: true,
+      rim: true,
+      girth: true,
+    },
   );
 }
 // Shoes: smooth leather-like upper with a little gloss, matte rubber below; coloured by zone from a colourway (src/kits.js)
@@ -673,7 +777,11 @@ export function hairMaterial(color, { skin = 0x6b4a33, style = null } = {}) {
 // lifted off the body a little further than the jersey (KIT_INFLATE) along the body's normal (push), so it rides on the
 // cloth's edge, at the width it was modelled, instead of dipping under it.
 export const TRIM_INFLATE = 0.014;
-export const fabricMaterial = (color, inflate = 0.01, { push = false, sway = false, cut = false } = {}) =>
+export const fabricMaterial = (
+  color,
+  inflate = 0.01,
+  { push = false, sway = false, cut = false, girth = false } = {},
+) =>
   patch(
     new THREE.MeshPhysicalMaterial({
       color,
@@ -682,7 +790,7 @@ export const fabricMaterial = (color, inflate = 0.01, { push = false, sway = fal
       sheenRoughness: 0.35,
       name: 'sleeve',
     }),
-    { map: MAPS.mesh(), scale: 30, bump: 0.15, fadeFar: 3, inflate, push, sway, cut },
+    { map: MAPS.mesh(), scale: 30, bump: 0.15, fadeFar: 3, inflate, push, sway, cut, girth },
   );
 // Ball: pebbled orange leather.
 export function ballMaterial() {

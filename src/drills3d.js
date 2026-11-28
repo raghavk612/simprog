@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { getA11y } from './settings.js';
 import { qualityProfile, lowerLevel, autoDowngrade, probeDone, PROBE, effectivePlayers } from './graphics.js';
-import { athleteBody, lookFor, loadAthletes, loadedAthletes } from './players.js';
+import { athleteBody, lookFor, buildFor, loadAthletes, loadedAthletes } from './players.js';
 import { RIM_H, RIM_R, BALL_R, BOARD_Z, BOARD, BASELINE_Z } from './shotphysics.js';
 
 export const PURPLE = 0x6832ab,
@@ -1321,7 +1321,7 @@ function toAthlete(S, rig, { jersey, skin, number, numberBg, numberFg, name, sca
     jersey,
     'guard',
     lookFor(`${name}|${number}`),
-    { level: S.level || 'high' },
+    { level: S.level || 'high', build: buildFor(`${name}|${number}`) },
   );
   body.setLod?.(0);
   S.onLevel?.push(() => !S.dead && body.setDetail?.(S.level)); // detail maps follow an Auto downgrade

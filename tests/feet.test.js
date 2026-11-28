@@ -102,7 +102,7 @@ test('Kangs feet: socks in white, black or the team colour; shoes in white, purp
     'a white shoe',
   );
   assert.ok(
-    homeFeet('home').colourways.some(c => norm(c[0]) === norm(KITS.home.body)),
+    homeFeet('home').colourways.some(c => norm(c[0]) === norm(KITS.home.dark)),
     'a purple shoe',
   );
   assert.ok(
