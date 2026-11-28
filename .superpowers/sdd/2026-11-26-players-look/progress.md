@@ -64,3 +64,4 @@ Task 3: minor (deferred → Task 4): anisotropy *= kHairDensity only reaches the
 Task 3: minor (deferred): twists pierce the headband (~1 in 30); twists LOD1 730–765 tris; Medium downloads +4.6% (High +1.9% within budget); stubble faint at distance; ears reddish (kept wrap light); head-origin offset hard-coded players.js:534; hair-luminance.mjs duplicates shot defs; players-t3.json records commit be98e2c
 Task 3: complete (commits c3a2f8e..94a23e6, review clean)
 Ruling: the broken V-neck binding at close range (fragments, jagged edges; present since Task 1 — before half of t3-live-visitor-face.jpg) is a visible defect and goes into Task 4's dispatch as an extra item — cost if wrong: Task 4 grows; a GLB rebuild may be needed
+Task 4: dispatched (BASE fdf9f51), implementer opus; extras: V-neck binding, Kangs purple shoe upper, ≥3 colourways by construction, hair alphaT
