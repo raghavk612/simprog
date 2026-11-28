@@ -334,7 +334,7 @@ test('looks: the same player always gets the same hair and options, and players 
     hair.add(l.hair);
     assert.ok(HAIR_STYLES.includes(l.hair));
   }
-  assert.equal(hair.size, 4, 'every hair style is used');
+  assert.equal(hair.size, HAIR_STYLES.length, 'every hair style is used');
   assert.ok(keys.size > 8, 'plenty of different looks');
 });
 test('athlete hands: rigid on the wrist, and the fingers stay off the ball when dribbling, holding and shooting', async () => {

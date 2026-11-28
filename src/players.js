@@ -246,11 +246,17 @@ export function validBody(body) {
 
 /* ---- Athletes: the rigged bodies built in Houdini (assets-src/players) and rigged by scripts/build_players.py ---- */
 export const BODY_VARIANTS = ['guard', 'forward', 'center'];
-export const SKIN_TONES = [0x8a5a3c, 0xc99a7a, 0x5a3825, 0xa8754f, 0xbf8a63, 0x3f2a1e, 0xdcb59b];
+/* Seven skin tones, deep to light. Hue 25-31 deg and HSL saturation about .3 (measured skin sits at hue 20-35 deg, less
+   saturated than the red-brown these were before); the lightness of each is as it was, so the range is the same. */
+export const SKIN_TONES = [0x836143, 0xc1a282, 0x543d2b, 0xa17a56, 0xb5916d, 0x3c2c21, 0xd5bca2];
 /* The same seven tones for the classic figure's plain material (no skin shading or environment light on Low, so it needs
-   lighter values to read as the same person; the first five are the figure's original tones). */
-export const CLASSIC_SKIN = [0x9c6946, 0xe4b58b, 0x66432d, 0xb67e57, 0xd39871, 0x55392a, 0xf0c9ae];
-export const HAIR_STYLES = ['buzz', 'crop', 'afro', 'rows'];
+   lighter values to read as the same person): each the hue of its athlete tone, at the lightness it had before. */
+export const CLASSIC_SKIN = [0x946f4e, 0xdbb894, 0x604633, 0xae855f, 0xc9a27b, 0x503d2f, 0xe9d0b5];
+/* The hair styles (one mesh each in the GLB; a player keeps one). The fade (a high top) and the twists are the cloud-meshed
+   short styles (assets-src/players/cloudmesh/hair.py). */
+export const HAIR_STYLES = ['buzz', 'crop', 'afro', 'rows', 'fade', 'twists'];
+/* Facial hair, painted on the face (materials.js faceFeatures): about one player in four wears one. */
+export const FACIAL_HAIR = ['stubble', 'goatee', 'moustache'];
 const HAIR_COLORS = [0x161210, 0x161210, 0x221813, 0x2e2118, 0x161210, 0x4a3424];
 const hash = s => {
   let h = 2166136261;
@@ -258,15 +264,18 @@ const hash = s => {
   return h >>> 0;
 };
 export const SOCK_HEIGHTS = ['crew', 'mid', 'ankle'];
-/* A player's look (hair style and colour, headband, arm and leg sleeves, skin tone and the face's small differences, how
-   high his socks reach and which of his team's shoe colourways he wears), the same every time for the same player,
-   whichever body slot he is drawn in. A hash of who he is: never a random stream the simulation draws from. */
+/* A player's look (hair style and colour, headband, arm and leg sleeves, skin tone and the face's small differences and
+   facial hair, how high his socks reach and which of his team's shoe colourways he wears), the same every time for the
+   same player, whichever body slot he is drawn in. A hash of who he is: never a random stream the simulation draws from. */
 export function lookFor(seed) {
   const h = hash(seed),
     h2 = hash(`${seed}|face`),
-    h3 = hash(`${seed}|feet`); // its own hash, so the older parts of the look stay as they were
+    h3 = hash(`${seed}|feet`), // its own hash, so the older parts of the look stay as they were
+    h4 = hash(`${seed}|hair`),
+    h5 = hash(`${seed}|beard`);
   return {
-    hair: HAIR_STYLES[h % 4],
+    // one in three moves to the two newer styles (so each of the six is about one in six); the rest keep the one they had
+    hair: h4 % 3 === 0 ? HAIR_STYLES[4 + ((h4 >>> 2) % 2)] : HAIR_STYLES[h % 4],
     hairColor: HAIR_COLORS[(h >>> 4) % HAIR_COLORS.length],
     headband: (h >>> 8) % 5 === 0,
     armSleeve: (h >>> 11) % 4 === 0,
@@ -275,6 +284,7 @@ export function lookFor(seed) {
     face: (h2 >>> 4) % 997,
     socks: SOCK_HEIGHTS[h3 % 3],
     shoe: (h3 >>> 5) % 3, // which of his team's colourways (src/kits.js)
+    facialHair: h5 % 100 < 25 ? FACIAL_HAIR[(h5 >>> 8) % 3] : null,
   };
 }
 /* What a player wears on his feet: his team's socks (src/kits.js homeFeet / visitorFeet) at his height, and his pick of
@@ -286,7 +296,7 @@ export const feetFor = (team, look) => ({
 });
 export const lookKey = l =>
   l
-    ? `${l.hair}${l.headband ? '+band' : ''}${l.armSleeve ? '+arm' : ''}${l.legSleeve ? '+leg' : ''}${l.socks ? `|${l.socks}${l.shoe ?? 0}` : ''}${l.skin != null ? `|s${l.skin}f${l.face ?? 0}` : ''}`
+    ? `${l.hair}${l.facialHair ? `.${l.facialHair}` : ''}${l.headband ? '+band' : ''}${l.armSleeve ? '+arm' : ''}${l.legSleeve ? '+leg' : ''}${l.socks ? `|${l.socks}${l.shoe ?? 0}` : ''}${l.skin != null ? `|s${l.skin}f${l.face ?? 0}` : ''}`
     : '';
 /* Who a player is, for his look: the Kangs by roster id; visitors by name (their ids are only their slot on the floor). */
 export const personSeed = (person, slot = 0) =>
@@ -496,7 +506,12 @@ export function athleteBody(template, kit, i, color, variant, look = lookFor(i),
     const c = bones.head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3().fromArray(info.face));
     const [fw, fh] = info.faceSize || [0.156, 0.2];
     face = {
-      map: faceTexture(tone, look.face ?? i, { ...(info.faceMarks || {}), aspect: fw / fh }),
+      map: faceTexture(
+        tone,
+        look.face ?? i,
+        { ...(info.faceMarks || {}), aspect: fw / fh },
+        { facialHair: look.facialHair, hairColor: look.hairColor },
+      ),
       center: c,
       size: new THREE.Vector2(fw, fh),
     };
@@ -506,11 +521,18 @@ export function athleteBody(template, kit, i, color, variant, look = lookFor(i),
     shoeU = shoeUniforms(),
     shoes = shoeMaterial(shoeU),
     sole = soleMaterial(shoeU),
-    hairMat = hairMaterial(look.hairColor ?? 0x161210),
+    hairMat = hairMaterial(look.hairColor ?? 0x161210, { skin: tone, style: look.hair }),
     band = fabricMaterial(0xffffff),
     sleeve = fabricMaterial(0x111114, 0.01, { cut: true }),
     legSleeve = fabricMaterial(0x111114, 0.01, { cut: true }),
     trim = fabricMaterial(0xe9b858, TRIM_INFLATE, { push: true, sway: true });
+  // the hair's head-local heights (the fade): the head origin, midway between the ear canals, is 35 mm above the head
+  // joint (scripts/build_players.py HEAD_JOINT), in the bind pose
+  if (bones.head && hairMat.userData.hair) {
+    root.updateMatrixWorld(true);
+    hairMat.userData.hair.kHeadY.value =
+      bones.head.getWorldPosition(new THREE.Vector3()).y + 0.035 * (0.3306 / 0.3048);
+  }
   const pick = { kit: jersey, skin, shoes, sole, hair: hairMat, band, sleeve, trim }; // trim: the binding round the neck, armholes and hems
   // keep one hair style and the chosen options; drop the rest
   const keep = new Set(

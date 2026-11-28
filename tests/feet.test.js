@@ -73,7 +73,11 @@ test('looks: socks and shoes come from who he is (a hash of his seed), and the o
   };
   for (const [s, w] of Object.entries(was)) {
     const l = lookFor(s === '42' ? 42 : s);
-    for (const k of Object.keys(w)) assert.equal(l[k], w[k], `${s} ${k}`);
+    for (const k of Object.keys(w))
+      if (k === 'hair')
+        // the heads task added two styles: one player in three moved to them (tests/heads.test.js), the rest kept theirs
+        assert.ok(l.hair === w.hair || l.hair === 'fade' || l.hair === 'twists', `${s} hair ${l.hair}`);
+      else assert.equal(l[k], w[k], `${s} ${k}`);
   }
   // the key names them, and still ends with skin and face
   const k = lookKey(lookFor(42));

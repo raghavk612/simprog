@@ -61,7 +61,10 @@ test('looks: six hair styles and facial hair for about one in four, from who he 
     const was = ['buzz', 'crop', 'afro', 'rows'][fnv(s) % 4];
     assert.ok(l.hair === was || l.hair === 'fade' || l.hair === 'twists', `${s}: ${was} -> ${l.hair}`);
   }
-  assert.ok(beards >= 0.15 * SEEDS.length && beards <= 0.35 * SEEDS.length, `${beards} of 500 with facial hair`);
+  assert.ok(
+    beards >= 0.15 * SEEDS.length && beards <= 0.35 * SEEDS.length,
+    `${beards} of 500 with facial hair`,
+  );
   assert.deepEqual([...kinds].sort(), [...FACIAL_HAIR].sort(), 'stubble, goatee and moustache all worn');
   for (const [s, n] of Object.entries(count))
     assert.ok(n >= 0.08 * SEEDS.length && n <= 0.26 * SEEDS.length, `${s}: ${n} of 500`);
@@ -81,7 +84,10 @@ test('skin: tones re-graded toward measured skin (hue 20-35 deg, less saturated)
     const a = hsl(t),
       c = hsl(CLASSIC_SKIN[i]);
     assert.ok(a.h >= 20 && a.h <= 35, `tone ${i} hue ${a.h.toFixed(1)}`);
-    assert.ok(a.s < before[i].s - 0.03, `tone ${i} saturation ${a.s.toFixed(2)} (was ${before[i].s.toFixed(2)})`);
+    assert.ok(
+      a.s < before[i].s - 0.03,
+      `tone ${i} saturation ${a.s.toFixed(2)} (was ${before[i].s.toFixed(2)})`,
+    );
     assert.ok(Math.abs(a.l - before[i].l) < 0.01, `tone ${i} lightness kept`);
     // the classic figure's tone: the same hue, its own (lighter) value as before
     assert.ok(Math.abs(c.h - a.h) < 2, `classic ${i} hue ${c.h.toFixed(1)} vs ${a.h.toFixed(1)}`);
@@ -103,7 +109,7 @@ test('face: every painted mark (brows, eyes, lips, facial hair) stays inside the
     for (let seed = 0; seed < 997; seed += 7)
       for (const facialHair of [null, ...FACIAL_HAIR]) {
         const f = faceFeatures(seed, marks, { facialHair });
-        assert.ok(f.marks.length >= 8, 'brows, eyes, lips at least');
+        assert.ok(f.marks.length >= 7, 'two brows, eyes and irises, the lips at least');
         for (const m of f.marks) {
           const where = `${seed} ${facialHair} ${m.name} [${[m.x0, m.y0, m.x1, m.y1].map(n => n.toFixed(1))}]`;
           assert.ok(m.x0 >= 0 && m.x1 <= f.W && m.y0 >= 0 && m.y1 <= f.H, `${where} outside ${f.W}x${f.H}`);
@@ -117,7 +123,8 @@ test('face: every painted mark (brows, eyes, lips, facial hair) stays inside the
         if (!facialHair) assert.equal(fh.length, 0);
         else {
           assert.ok(fh.length > 0, `${seed} ${facialHair}`);
-          for (const m of fh) assert.ok(m.y0 >= f.noseY - 1, `${seed} ${facialHair} ${m.name} above the nose`);
+          for (const m of fh)
+            assert.ok(m.y0 >= f.noseY - 1, `${seed} ${facialHair} ${m.name} above the nose`);
         }
       }
 });
@@ -140,7 +147,12 @@ test('hair: the two new styles in every variant, under 900 triangles each, one s
     const counts = new Set();
     let worst = 0;
     for (const hair of HAIR_STYLES) {
-      const b = athleteBody(gltf, kit, 3, 0x6832ab, v, { hair, headband: true, armSleeve: true, legSleeve: true });
+      const b = athleteBody(gltf, kit, 3, 0x6832ab, v, {
+        hair,
+        headband: true,
+        armSleeve: true,
+        legSleeve: true,
+      });
       let meshes = 0,
         tris = 0;
       b.root.traverse(o => {
@@ -176,7 +188,10 @@ test('hair material: dark, the skin under the hairline, the fade only on the fad
   assert.equal('#' + U.kHairSkin.value.getHexString(), '#' + new THREE.Color(SKIN_TONES[2]).getHexString());
   assert.equal(U.kHairFade.value.w, 0);
   assert.equal(fade.userData.hair.kHairFade.value.w, 1);
-  assert.ok(plain.sheen <= 0.1 && plain.specularIntensity <= 0.6, 'little sheen and specular: near black stays dark');
+  assert.ok(
+    plain.sheen <= 0.1 && plain.specularIntensity <= 0.6,
+    'little sheen and specular: near black stays dark',
+  );
   assert.ok(plain.envMapIntensity <= 0.5, 'less of the environment');
   // the patched shaders compile from three's own chunks: every patch point is found
   const compile = m => {

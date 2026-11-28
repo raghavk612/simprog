@@ -383,5 +383,38 @@ class ShortHair(unittest.TestCase):
             self.assertLess(np.abs(L[:, 0]).max(), HW + .012, v)
 
 
+def glb_mesh(path, name):
+    """Positions (game units) and triangles of one mesh's primitives in a GLB (the build's own layout: float32 VEC3 and
+    uint16/uint32 indices)."""
+    import json, struct
+    data = open(path, 'rb').read()
+    jl = struct.unpack_from('<I', data, 12)[0]; js = json.loads(data[20:20 + jl]); bin0 = 20 + jl + 8
+    def acc(i):
+        a = js['accessors'][i]; v = js['bufferViews'][a['bufferView']]
+        dt = {5126: np.float32, 5123: np.uint16, 5125: np.uint32}[a['componentType']]
+        n = {'SCALAR': 1, 'VEC3': 3}[a['type']]
+        return np.frombuffer(data, dt, a['count'] * n, bin0 + v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, n)
+    m = next(m for m in js['meshes'] if m['name'] == name)
+    V, F = [], []
+    for pr in m['primitives']:
+        F.append(acc(pr['indices']).reshape(-1, 3).astype(np.int64) + sum(len(x) for x in V))
+        V.append(acc(pr['attributes']['POSITION']).astype(float))
+    return np.vstack(V), np.vstack(F)
+
+
+class ShortHairInTheGlb(unittest.TestCase):
+    """The built bodies (public/models/players): the fade and the twists are in every variant, within 900 triangles, with
+    no face buried in the skull (the rule build_players drops faces by)."""
+    def test_built(self):
+        for v in VARIANTS:
+            path = os.path.join(ROOT, 'public', 'models', 'players', v + '.glb')
+            for name in hair.STYLES:
+                V, F = glb_mesh(path, name)
+                V = V / UNITS_PER_M
+                self.assertTrue(600 <= len(F) <= 900, '%s %s %d triangles' % (v, name, len(F)))
+                buried = cm.buried_mask(V, F, lambda P: afro.head_sdf(v, P))
+                self.assertEqual(int(buried.sum()), 0, '%s %s: faces buried in the skull' % (v, name))
+
+
 if __name__ == '__main__':
     unittest.main()

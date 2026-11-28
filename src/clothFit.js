@@ -9,6 +9,8 @@
 //          (sleeveRims), so a bending elbow or hip can never push it through and a sleeve's edge is straight.
 //   feet: the shoe's zones (upper, toe box, heel counter, side panel, midsole band, outsole) and the sock lines
 //          (shoeZones), for the shoe shader and the sock the skin shader draws
+//   kHairEdge (a vertex attribute on each hair style): how far the vertex is from the hair's edge (its hairline, where the
+//          cut through the skull was dropped), for the soft hairline the hair shader draws (materials.js hairMaterial)
 // The meshes' vertices are split along their UV seams, so positions are welded within a small tolerance, in the template's
 // rest pose.
 import * as THREE from 'three';
@@ -427,6 +429,46 @@ export function shoeZoneAt(z, p, n, sole = false) {
 }
 export const PANEL_WIDTH = PANEL_W;
 
+/* kHairEdge on a hair mesh: the rest-pose distance (game units) from each vertex to the nearest vertex on the mesh's open
+   edge, which is its hairline (the hair is a closed solid whose cut through the skull was dropped; build_players.py). The
+   UV seams split vertices, so positions are welded first, or every seam would count as an edge. */
+export function hairEdge(mesh) {
+  const g = mesh.geometry,
+    pos = worldPositions(mesh),
+    n = pos.length / 3,
+    weld = new Int32Array(n),
+    key = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = `${Math.round(pos[i * 3] * 2e4)},${Math.round(pos[i * 3 + 1] * 2e4)},${Math.round(pos[i * 3 + 2] * 2e4)}`;
+    if (!key.has(k)) key.set(k, i);
+    weld[i] = key.get(k);
+  }
+  const idx = triIndex(g),
+    uses = new Map();
+  for (let t = 0; t < idx.length; t += 3)
+    for (let e = 0; e < 3; e++) {
+      const a = weld[idx[t + e]],
+        b = weld[idx[t + ((e + 1) % 3)]],
+        k = a < b ? `${a},${b}` : `${b},${a}`;
+      uses.set(k, (uses.get(k) || 0) + 1);
+    }
+  const rim = new Set();
+  for (const [k, c] of uses) if (c === 1) for (const v of k.split(',')) rim.add(+v);
+  const edge = [...rim],
+    out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let best = Infinity;
+    for (const j of edge)
+      best = Math.min(
+        best,
+        Math.hypot(pos[i * 3] - pos[j * 3], pos[i * 3 + 1] - pos[j * 3 + 1], pos[i * 3 + 2] - pos[j * 3 + 2]),
+      );
+    out[i] = rim.has(weld[i]) ? 0 : best;
+  }
+  g.setAttribute('kHairEdge', new THREE.BufferAttribute(out, 1));
+  return edge.length;
+}
+
 /* Works the attributes out for a loaded athlete template (gltf), once. Every level of detail gets its own. */
 export function prepareCloth(template) {
   template.userData ??= {};
@@ -474,6 +516,14 @@ export function prepareCloth(template) {
     }
   }
   if (named.body_mesh) out.hands = handFit(named.body_mesh);
+  // the soft hairline of every hair style (the far mesh keeps the near one's vertices: it shares the attribute)
+  for (const [name, m] of Object.entries(named)) {
+    if (!/^hair_[a-z]+_mesh$/.test(name)) continue;
+    hairEdge(m);
+    const far = named[`${name}_lod1`];
+    if (far && sameVerts(m, far)) far.geometry.setAttribute('kHairEdge', m.geometry.attributes.kHairEdge);
+    else if (far) hairEdge(far);
+  }
   // the shoe's zones and the sock lines (the near meshes; the far ones share their vertices)
   const shoeMesh = name => Object.values(named).find(o => o.material?.name === name && !/_lod1/.test(o.name));
   out.feet = shoeZones(shoeMesh('shoes'), shoeMesh('sole'), named.body_mesh);
