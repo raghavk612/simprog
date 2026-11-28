@@ -3,6 +3,7 @@
 //
 //   <button data-view="roster">     opens that page
 //   <button data-action="recruit">  runs ACTIONS.recruit or SEASON_ACTIONS.recruit, with the button as `el`
+//   <button data-hold="skill-unlock">  the same through runAction, once held to the end (hold.js)
 //
 // ACTIONS handle everything themselves. SEASON_ACTIONS change the season: afterwards the game plays the action's
 // sound (CUES), saves, redraws, and for the ones in TOASTS shows what it cost or earned. One returns false to skip that.
@@ -279,7 +280,12 @@ export async function onAction(e) {
     else go(el.dataset.view);
     return;
   }
-  const a = el.dataset.action;
+  return runAction(el.dataset.action, el);
+}
+
+// Runs the ACTIONS or SEASON_ACTIONS entry `a`, with `el` as its button: a data-action click (onAction), or a
+// press-and-hold button reaching its end (hold.js runs its data-hold this way).
+export async function runAction(a, el) {
   const was = state ? { tokens: state.tokens, actions: state.actions, chemistry: state.chemistry } : null;
   try {
     if (ACTIONS[a]) {

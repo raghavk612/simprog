@@ -29,11 +29,14 @@ write templates over as many lines as you like. Put text from the save or the da
 | `scorebug.js`        | what the band's scorebug shows (next game, record, tokens, slots, track)      |
 | `pageHead.js`        | what a page header holds (ghost word, group render, stat chips), its entrance |
 | `navMotion.js`       | when the open tab's plate morphs and when the record or tokens flash          |
+| `uiMotion.js`        | motion limits (`MOTION_MS`), play once, flight, count, finish on any input    |
 | `seasonModel.js`     | the Journal's game strip, the Bracket's seed, what the context rail holds     |
 | `rail.js`            | the context rail beside Journal, Bracket, Standings and Skills                |
 | `renderKeep.js`      | what `render()` keeps from the DOM: open drawers, tables' side scroll         |
 | `actions.js`         | what every `data-action` button and form field does                           |
 | `keyboard.js`        | shortcut keys                                                                 |
+| `hold.js`            | press-and-hold buttons (`data-hold`): the fill, its drain, the shake, the ask |
+| `drag.js`            | dragging a card onto a target (`bindDrag`): the ghost, `.drop-ok`, the drop   |
 | `screens/home.js`    | Home: the next step and the week's timeline                                   |
 | `screens/prep.js`    | Prep: picking the week and running the drills (data: `src/prepPlan.js`)       |
 | `screens/game.js`    | Game day page (before tip-off, live, replays)                                 |

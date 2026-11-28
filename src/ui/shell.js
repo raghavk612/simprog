@@ -39,6 +39,7 @@ import { NAV, navGroup, subTabs, breakFoot, subnavGo, tabNumber } from './nav.js
 import { scorebugData } from './scorebug.js';
 import { headEnters, ghostFit, ghostSplit } from './pageHead.js';
 import { tabMorphs, scoreFlash } from './navMotion.js';
+import { reducedMotion } from './uiMotion.js';
 import { game } from './screens/game.js';
 import { journal, bracketView, standingsView, dataView } from './screens/season.js';
 import { demo, renderDemoGuide, leaveDemo } from './demo.js';
@@ -207,9 +208,6 @@ let viaWay = false;
 export const wayClick = on => {
   viaWay = !!on;
 };
-const reducedMotion = () =>
-  document.documentElement.classList.contains('a11y-reduced-motion') ||
-  !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 // The record and tokens the scorebug last showed (navMotion.js scoreFlash): a change flashes once on the next render.
 let scoreMemo = null;
 // On a phone the page's .page-action is a bar docked above the tab bar: its height goes into --action-bar-h, so the

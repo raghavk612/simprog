@@ -22,7 +22,10 @@ import {
   fitGhost,
   syncGfxClass,
 } from './ui/shell.js';
-import { onAction, onChange } from './ui/actions.js';
+import { onAction, onChange, runAction } from './ui/actions.js';
+import { confirmDialog } from './ui/dialogs.js';
+import { installFinishOnInput } from './ui/uiMotion.js';
+import { bindHold } from './ui/hold.js';
 import { onShortcut, pickWithNumberKeys } from './ui/keyboard.js';
 import { fpHud, reportPlay, syncPresentation, watchTick } from './ui/playback.js';
 import { coachTick, followPage, lessonFailed, onCoachKey } from './ui/tutorial.js';
@@ -82,6 +85,10 @@ for (const ev of ['pointerdown', 'keydown'])
     () => document.querySelector('.landing:not(.entered)')?.classList.add('entered'),
     true,
   );
+// Any press or key ends every motion at its end state (uiMotion.js). A press-and-hold button runs its action once held
+// to the end, and a click on one without a press (assistive tech) asks first (hold.js).
+installFinishOnInput(document);
+bindHold(document, { run: runAction, confirm: q => confirmDialog(q) });
 document.addEventListener('change', onChange);
 document.addEventListener('click', onAction);
 // Escape answers an assistant coach card before the shortcut keys see it (even from a field on the live game's bar).
