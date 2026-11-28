@@ -81,3 +81,11 @@ Task 4: ⚠️ trace identity, perf and contrast numbers rest on the implementer
 Task 4: fix round 1/5 (2 addressed, 0 open — rim off in drills via athleteBody rim option + test; drill before/after t4-drill-defense.jpg; commits 20a3286..8f4e5b3)
 Task 4: complete (commits fdf9f51..8f4e5b3, review clean after 1 fix round)
 Prep (motion:qa): dispatched before Task 5 per the motion:qa Ruling; brief task-prep-motionqa-brief.md
+Prep (motion:qa): implementer DONE (9fd04b3); motion:qa 971 → 0 failures, also clean on Node 24.22.3; npm test 471/471
+Prep (motion:qa): review — spec ✅, quality approved, Critical 0, Important 0, Minor 4
+Prep: minor (deferred): NaN/Infinity/null all hash as null (pre-existing; NaN failed separately)
+Prep: minor (deferred): baseline anchors also refreshed (stale pre-M2 values; 211 clips gain ballAtEnd) — report said "only hashes"; nothing reads anchors
+Prep: minor (deferred): v3 sampling-order determinism checks (motion-qa.mjs:81, tests/playsim.test.js) now ignore differences below 1e-6 — golden already ignores below 1e-5
+Prep: minor (deferred): a value on a rounding boundary could still flip between Node builds (negligible)
+Prep (motion:qa): complete (commits 0dc0bd4..9fd04b3, review clean)
+Task 5: dispatched (BASE 9fd04b3), implementer opus; carried: no-draw trace method from Task 4, motion:qa rounding, girth build for collision radii, title-scene moves fix allowed
