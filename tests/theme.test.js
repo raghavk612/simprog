@@ -246,3 +246,10 @@ test('high contrast maps every section, branch and session colour to 7:1 on blac
   for (const g of INKED)
     assert.ok(contrast(hex(hcBlock, `--${g}-ink`), hex(hcBlock, `--${g}`)) >= 7, `${g}-ink`);
 });
+test('each section and branch text colour reads on the page in dark and light (4.5:1)', () => {
+  for (const block of [darkBlock, lightBlock])
+    for (const g of INKED) assert.ok(contrast(hex(block, `--${g}-text`), hex(block, '--page')) >= 4.5, g);
+});
+test('each section and branch text colour reads on the black page in high contrast (7:1)', () => {
+  for (const g of INKED) assert.ok(contrast(hex(hcBlock, `--${g}-text`), '#000000') >= 7, g);
+});

@@ -197,6 +197,14 @@ kbd {
   --br-slasher-ink: #000000;
   --br-post: #80b3ff;
   --br-post-ink: #000000;
+  /* Text: 7:1 or better on the black page. */
+  --sec-week-text: #b9a3ff;
+  --sec-team-text: #ffd24d;
+  --sec-season-text: #80b3ff;
+  --sec-shop-text: #2fd08a;
+  --br-shooter-text: #ff9f1c;
+  --br-slasher-text: #ff8f9b;
+  --br-post-text: #80b3ff;
   --ses-shooting: #ff9f1c;
   --ses-defense: #80b3ff;
   --ses-recovery: #19c3a3;

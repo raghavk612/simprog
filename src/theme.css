@@ -60,6 +60,14 @@ body.live-match .content,
   --br-slasher-ink: #17181c;
   --br-post: #3d8bff;
   --br-post-ink: #17181c;
+  /* The same colours as text on the dark page (4.5:1 or better); the fills above can't be text. */
+  --sec-week-text: #a68bff;
+  --sec-team-text: #f5b82e;
+  --sec-season-text: #6ba5ff;
+  --sec-shop-text: #2fd08a;
+  --br-shooter-text: #ff9f1c;
+  --br-slasher-text: #ff6b79;
+  --br-post-text: #6ba5ff;
   --ses-shooting: #ff9f1c;
   --ses-defense: #3d8bff;
   --ses-recovery: #19c3a3;
@@ -119,6 +127,14 @@ html.theme-light:not(.a11y-high-contrast) {
   --br-slasher-ink: #17181c;
   --br-post: #3d8bff;
   --br-post-ink: #17181c;
+  /* The same colours as text on the light page (4.5:1 or better). */
+  --sec-week-text: #5a2fd0;
+  --sec-team-text: #855400;
+  --sec-season-text: #1c5bc4;
+  --sec-shop-text: #0f6e47;
+  --br-shooter-text: #9a5800;
+  --br-slasher-text: #c4162c;
+  --br-post-text: #1c5bc4;
   --ses-shooting: #ff9f1c;
   --ses-defense: #3d8bff;
   --ses-recovery: #19c3a3;
