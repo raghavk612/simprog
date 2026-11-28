@@ -1,0 +1,128 @@
+{
+ "what": "scripts/hair-luminance.mjs at Medium: face-handler and visitor-face (players-shots cameras); before = c3a2f8e, after = this branch",
+ "before": {
+  "level": "medium",
+  "rows": [
+   {
+    "size": "desktop",
+    "shot": "face-handler",
+    "hairPixels": 2570,
+    "hairY": 0.0656,
+    "skinPixels": 8781,
+    "skinLab": [
+     22.5,
+     16.8,
+     16.1
+    ],
+    "skinChroma": 23.3,
+    "skinHue": 43.6
+   },
+   {
+    "size": "desktop",
+    "shot": "visitor-face",
+    "hairPixels": 1441,
+    "hairY": 0.0809,
+    "skinPixels": 7513,
+    "skinLab": [
+     23.3,
+     16,
+     11.5
+    ],
+    "skinChroma": 19.7,
+    "skinHue": 35.8
+   },
+   {
+    "size": "phone",
+    "shot": "face-handler",
+    "hairPixels": 1516,
+    "hairY": 0.0609,
+    "skinPixels": 4462,
+    "skinLab": [
+     22,
+     17.2,
+     16.4
+    ],
+    "skinChroma": 23.7,
+    "skinHue": 43.6
+   },
+   {
+    "size": "phone",
+    "shot": "visitor-face",
+    "hairPixels": 980,
+    "hairY": 0.0802,
+    "skinPixels": 5124,
+    "skinLab": [
+     23.1,
+     16.2,
+     11.9
+    ],
+    "skinChroma": 20.1,
+    "skinHue": 36.3
+   }
+  ],
+  "meanHair": 0.0719
+ },
+ "after": {
+  "level": "medium",
+  "rows": [
+   {
+    "size": "desktop",
+    "shot": "face-handler",
+    "hairPixels": 2683,
+    "hairY": 0.0212,
+    "skinPixels": 8893,
+    "skinLab": [
+     22.5,
+     11.9,
+     14
+    ],
+    "skinChroma": 18.4,
+    "skinHue": 49.7
+   },
+   {
+    "size": "desktop",
+    "shot": "visitor-face",
+    "hairPixels": 2093,
+    "hairY": 0.0187,
+    "skinPixels": 7342,
+    "skinLab": [
+     23.8,
+     11.6,
+     9.8
+    ],
+    "skinChroma": 15.2,
+    "skinHue": 40.3
+   },
+   {
+    "size": "phone",
+    "shot": "face-handler",
+    "hairPixels": 1540,
+    "hairY": 0.0203,
+    "skinPixels": 4486,
+    "skinLab": [
+     21.8,
+     12.1,
+     14
+    ],
+    "skinChroma": 18.5,
+    "skinHue": 49.2
+   },
+   {
+    "size": "phone",
+    "shot": "visitor-face",
+    "hairPixels": 1408,
+    "hairY": 0.0184,
+    "skinPixels": 4998,
+    "skinLab": [
+     23.6,
+     11.7,
+     10.1
+    ],
+    "skinChroma": 15.4,
+    "skinHue": 40.7
+   }
+  ],
+  "meanHair": 0.0197
+ },
+ "hairDrop": 0.726
+}
