@@ -99,11 +99,18 @@ export function samples(clip, sample = B.sampleClip) {
   for (let f = 0; f < FRAMES; f++) out[f] = sample(clip, f / FPS);
   return out;
 }
-/* A hash of everything a clip's samples hold, for bit-identical comparisons (FNV-1a over the JSON text). */
+/* Rounds a number to 1e-6 (and -0 to 0) so a hash does not depend on the last bits of a double, which differ between
+   Node/V8 builds; anything that is not a number is returned as it is. */
+export function roundSample(x) {
+  if (typeof x !== 'number' || !Number.isFinite(x)) return x;
+  return Math.round(x * 1e6) / 1e6 + 0;
+}
+/* A hash of everything a clip's samples hold, for bit-identical comparisons (FNV-1a over the JSON text, every number
+   rounded to 1e-6 first, so the frozen old-version hashes hold on any Node build). */
 export function hashSamples(S) {
   let h = 2166136261 >>> 0;
   for (const p of S) {
-    const s = JSON.stringify(p);
+    const s = JSON.stringify(p, (_k, v) => roundSample(v));
     for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
   }
   return h.toString(16);
