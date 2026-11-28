@@ -58,3 +58,9 @@ Coordinator: WIP commit 72c957a pushed at user's request (share with another CLI
 Task 3: implementer DONE_WITH_CONCERNS (8b8de22, 07aa0e9, 94a23e6 on top of WIP 72c957a, be98e2c); hair luminance −72.6%; draw calls unchanged; Medium downloads +4.6%, High +1.9%; concerns: twists LOD1 ~750 tris, hairline uses distance-to-edge, twists through headband, stubble faint at distance, ears reddish
 Task 3: review dispatched (package review-c3a2f8e..94a23e6.diff), reviewer opus
 Coordinator note: in t3-lineup-looks.jpg the V-neck binding shows as broken blue fragments with jagged white edges at the neckline and shoulders (all five players) — check whether this is Task 1's binding at this camera or new; raise in the fix round if the review doesn't
+Task 3: review — spec ✅, quality approved, no Critical/Important
+Task 3: Ruling: hairline fade uses distance to the hair mesh's edge, not head-local height — the hairline spans −4 to +10 cm so one height cut can't follow it; verified on 6 styles × 3 variants — cost if wrong: none visible
+Task 3: minor (deferred → Task 4): anisotropy *= kHairDensity only reaches the env term (three r180 computes alphaT earlier) — recompute alphaT
+Task 3: minor (deferred): twists pierce the headband (~1 in 30); twists LOD1 730–765 tris; Medium downloads +4.6% (High +1.9% within budget); stubble faint at distance; ears reddish (kept wrap light); head-origin offset hard-coded players.js:534; hair-luminance.mjs duplicates shot defs; players-t3.json records commit be98e2c
+Task 3: complete (commits c3a2f8e..94a23e6, review clean)
+Ruling: the broken V-neck binding at close range (fragments, jagged edges; present since Task 1 — before half of t3-live-visitor-face.jpg) is a visible defect and goes into Task 4's dispatch as an extra item — cost if wrong: Task 4 grows; a GLB rebuild may be needed
