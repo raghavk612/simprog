@@ -90,3 +90,17 @@ Prep: minor (deferred): a value on a rounding boundary could still flip between 
 Prep (motion:qa): complete (commits 0dc0bd4..9fd04b3, review clean)
 Task 5: dispatched (BASE 9fd04b3), implementer opus; carried: no-draw trace method from Task 4, motion:qa rounding, girth build for collision radii, title-scene moves fix allowed
 Task 5: reported DONE_WITH_CONCERNS (9fd04b3..10fca63); 6 concerns (high hand beside not in front of face; 8 moves fixed not 2; dribble push large/jumps 0.4%; step-back set wrist 0.10 from head; npm test +10 s; planted feet slide 6.6%); push lives in motion.js clearBall not dribbleWrist/stage.js; ea2f60e (controller commit of early JPGs) superseded by b799049; review dispatched
+Task 5: review (9fd04b3..10fca63): spec ❌ (high hand beside face; toe drift test only on locked frames), quality needs fixes; Important 3, Minor 8
+Task 5: Ruling: high hand in front of the face — the brief's acceptance wins over my dispatch-time resolution (e) "keep reach within 0.02", which made it impossible; for v4 only, change the DEFEND high target so the hand rises in front of the face toward the man — cost if wrong: v4 defend looks change again in Task 6, golden v4 bodies regenerated (named)
+Task 5: Ruling: trace differences in the two `drive` scenes accepted as title-derived (control run with title moves and idle bodyVersion restored is identical on all 22 scenes; drive starts from the title's end state) — cost if wrong: a v2/v3 first play after the title starts from a slightly different pose
+Task 5: Ruling: perf cannot-verify — fix round re-measures with --repeat 3 back to back against the baseline; trace re-run after the fixes by the same no-draw method
+Task 5: Ruling: sprint heel picture is acceptance, not polish — fix round adds the `locomotion` sprint frame
+Task 5: minor (deferred): golden.test.js keeps its own kit/loadTemplate/shotPerform/driveFrames copies; bodyHarness comment claims they are shared
+Task 5: minor (deferred): hand/wrist girth x arm build not in torso/head clearance radii (hand can sit 2-3 cm into the surface)
+Task 5: minor (deferred): knee-over-foot test scoped to defend arms, bend > 0.35, ankle < 0.2 only
+Task 5: minor (deferred): idle gym dribbler posed v4 but gets no ball clearance
+Task 5: minor (deferred): clearCapsule allocates a Vector3 per call (src/motion.js:333)
+Task 5: minor (deferred): performance branch uses m.crouch not crouchNow (src/motion.js:701)
+Task 5: minor (deferred): npm test wall time 30 s -> 39-44 s (bodies.test.js ~13 s); CLAUDE.md says ~2 s
+Task 5: minor (deferred): title step-back jumper set wrist 0.10 from head (performance ball-hand exemption; pre-existing)
+Task 5: fix round 1 dispatched (FIX_BASE 10fca63): ball jump, toe drift, high hand, sprint picture, perf x3, trace re-run
