@@ -26,6 +26,7 @@ import {
   KIT_INFLATE,
   TRIM_INFLATE,
   rimFor,
+  RIM_OFF,
 } from './materials.js';
 import { AthleteMaps, ATLAS_OF, mapsOn, setMaterialMaps } from './playerMaps.js';
 import { prepareCloth, PANEL_WIDTH } from './clothFit.js';
@@ -632,7 +633,9 @@ export function kitLettering(kitKey, side, number, name) {
 /* template = a loaded glTF (public/models/players/<variant>.glb). Bones rest unrotated, so the Arena's hip/knee/shoulder/elbow
    swings work exactly as on the classic figure; legs and arms are listed in the same order (x<0 side first).
    Geometry stays shared with the template (only materials and decals belong to the body).
-   level: the graphics level the body starts at ('medium' / 'high' put the baked detail maps on; setDetail changes it). */
+   level: the graphics level the body starts at ('medium' / 'high' put the baked detail maps on; setDetail changes it).
+   build: his build (buildFor). rim: false keeps the rim (materials.js rimFor) off at every level: it reads the gym's
+   court layout in the gym's units, which a scene of another size (the drills) does not have. */
 export function athleteBody(
   template,
   kit,
@@ -640,7 +643,7 @@ export function athleteBody(
   color,
   variant,
   look = lookFor(i),
-  { level = null, build = BUILDS[1] } = {},
+  { level = null, build = BUILDS[1], rim = true } = {},
 ) {
   prepareCloth(template); // the flat bindings and the skin under the clothes (src/clothFit.js), once per variant
   const root = cloneSkinned(template.scene),
@@ -849,9 +852,10 @@ export function athleteBody(
     detail = { level, lod: 0 },
     body = {};
   const applyMaps = () => {
-    // the rim on the kit and the skin (materials.js rimFor): Medium and High, near and far
-    const rim = rimFor(detail.level);
-    for (const m of [jersey, skin]) m.userData.rim?.kRim.value.set(...rim);
+    // the rim on the kit and the skin (materials.js rimFor): Medium and High, near and far; never on a body made with
+    // rim: false (the practice drills, whose scenes are not the gym's court)
+    const r = rim ? rimFor(detail.level) : RIM_OFF;
+    for (const m of [jersey, skin]) m.userData.rim?.kRim.value.set(...r);
     store?.use(detail.level);
     const on = !!store && mapsOn(detail.level) && detail.lod === 0;
     for (const [key, m] of [...Object.entries(pick), ['sleeve', legSleeve]]) {

@@ -424,3 +424,37 @@ test('classic figure: shaped parts on the same pivots, one instanced mesh per pa
   batch.update(people);
   assert.equal(batch.meshes.length, CLASSIC_PARTS.length - 2, 'number and nameplate keep their own meshes');
 });
+
+test("rim: off on the practice drills' athletes (their scenes are in feet, not the gym's court), at every level", async () => {
+  const { drillAthleteOptions } = await import('../src/drills3d.js');
+  for (const level of ['medium', 'high', undefined]) {
+    const o = drillAthleteOptions({ level }, 'Rivera', 23);
+    assert.equal(o.rim, false, `${level}: no rim`);
+    assert.equal(o.level, level || 'high');
+  }
+  // a body made without the rim keeps it off whatever its level and level of detail
+  const g = await loadGlb('guard'),
+    b = athleteBody(
+      g,
+      kit,
+      3,
+      0x6832ab,
+      'guard',
+      lookFor(7),
+      drillAthleteOptions({ level: 'medium' }, 'Rivera', 23),
+    ),
+    rims = () =>
+      [b.parts.jersey, b.root.getObjectByName('body_mesh').material].map(m =>
+        m.userData.rim.kRim.value.toArray(),
+      );
+  for (const r of rims()) assert.deepEqual(r, RIM_OFF, 'Medium');
+  for (const step of [
+    () => b.setDetail('high'),
+    () => b.setLod(1),
+    () => b.setLod(0),
+    () => b.setDetail('medium'),
+  ]) {
+    step();
+    for (const r of rims()) assert.deepEqual(r, RIM_OFF);
+  }
+});

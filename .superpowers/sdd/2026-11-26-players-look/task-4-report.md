@@ -220,3 +220,42 @@ numbers the gym reads. Scratch copies and the baseline worktree removed afterwar
 4. A few tiny triangles at the shoulder strap tops fold (at most 12, < 2.5 cm2, inside the bindings); not visible in
    the close-ups.
 5. Home-vs-visitor shoe colour distance on desktop went down a little (9.9 -> 8.2 a*b*) with the darker purple.
+
+## Fix round 1
+
+Important 1 (review): the rim was on at full strength in the practice drills, whose scenes are built in feet with
+cameras 16-21 ft away, so its gym-unit fade (5-11) and court layout did not apply there.
+
+Fix:
+- `athleteBody(..., { rim = true })`: with `rim: false` the body's kit and skin keep `kRim = RIM_OFF` at every level and
+  on both meshes (`applyMaps` uses `RIM_OFF` instead of `rimFor(level)`).
+- `drills3d.js drillAthleteOptions(S, name, number)` (exported, used by `toAthlete`): `{ level, build, rim: false }`.
+
+TDD: new test in `tests/look.test.js`, "rim: off on the practice drills' athletes ...": `drillAthleteOptions` gives
+`rim: false` at Medium, High and the default, and a body made with those options keeps `RIM_OFF` through
+`setDetail('high')`, `setLod(1)`, `setLod(0)` and `setDetail('medium')`.
+- RED (before the fix): `node --test tests/look.test.js` -> `not ok 9 - rim: off on the practice drills' athletes ...
+  error: 'drillAthleteOptions is not a function'`, `# pass 8`, `# fail 1`.
+- GREEN: see below.
+
+Covering tests:
+```
+$ node --test tests/look.test.js tests/players.test.js tests/drills3d.test.js
+# tests 35
+# pass 35
+# fail 0
+$ npm test
+# tests 468
+# pass 468
+# fail 0
+```
+Prettier clean on src/players.js, src/drills3d.js, tests/look.test.js.
+
+Drill picture (Medium, the defense drill "Close-out timing" with a Kangs shooter and a visitor defender as athletes,
+mounted through `drills.js mountDrill` in the game page, the page captured after 25 s; scratch script
+`ui-shots/t4/drill-shot.mjs`, run on a fresh fdf9f51 worktree and on this branch):
+`docs/players/after/t4-drill-defense.jpg`, fdf9f51 above, this branch below. The drill plays in real time, so the moment
+is close but not identical. The players look as they did: the shooter's mean grey level 112.8 -> 113.3, the defender's
+124.4 -> 123.9, the whole frame 75.8 -> 75.8 (mean absolute difference 0.22; 6.2 on the shooter, from the slightly
+different moment of his pose). Remaining differences are the intended ones (the kit's edges in the binding, his build,
+the new visitor kit details where visible). The temporary fdf9f51 worktree was removed afterwards.
