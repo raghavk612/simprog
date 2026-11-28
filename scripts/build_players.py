@@ -23,7 +23,7 @@ What is in each .glb (one scene, game units, y up, +z forward, feet at y=0):
   * a skeleton whose bones rest with no rotation (so the game's hip/knee/shoulder/elbow swings work unchanged):
     pelvis > spine > chest > neck > head, chest > shoulder > elbow > wrist (per side), pelvis > hip > knee > ankle (per side)
   * skinned meshes sharing that skeleton: "body_mesh" and "head_mesh" (skin), "jersey_mesh" and "shorts_mesh" (kit, recoloured
-    per team), "shoes_mesh" (shoes, sole), four hair styles "hair_buzz/crop/afro/rows_mesh", and the options "headband_mesh",
+    per team), "shoes_mesh" (shoes, sole), six hair styles "hair_buzz/crop/afro/rows/fade/twists_mesh", and the options "headband_mesh",
     "sleeve_arm_mesh" (right arm) and "sleeve_leg_mesh" (left leg). The game keeps one hair style and the options it wants.
   * every primitive has POSITION, NORMAL, TANGENT, TEXCOORD_0 (the atlas of its material: skin, kit or gear), JOINTS_0, WEIGHTS_0
   * scene extras: decal anchors (chest number, back nameplate, captain badge) relative to the chest bone, and the height;
@@ -33,8 +33,9 @@ What is in each .glb (one scene, game units, y up, +z forward, feet at y=0):
     half-widths as fractions of its width), measured on the head SDF (assets-src/players/head_landmarks.py)
   * head rig: the head joint sits at the top of the spine, head-local (0, -35, -10) mm, the neck joint at the base of the
     neck; the head mesh is the fine Houdini head piece (above the H2 seam plane) and moves rigidly above the jaw line
-  * hands, sneakers and the afro are not Houdini's: they come from assets-src/players/cloudmesh (SDFs meshed here; needs
-    scikit-image and fast-simplification). The Houdini shoes and afro groups are replaced, the paddle hand is cut off and
+  * hands, sneakers, the afro and the high-top fade and short twists are not Houdini's: they come from
+    assets-src/players/cloudmesh (SDFs meshed here; needs scikit-image and fast-simplification). The Houdini shoes and afro
+    groups are replaced, the paddle hand is cut off and
     the forearm reshaped into the new wrist, and faces buried inside another part (feet in the shoes, the short-hair caps
     and the afro's cut inside the skull, the headband's cut caps) are dropped
 """
@@ -57,9 +58,11 @@ BI = {b[0]: i for i, b in enumerate(BONES)}
 # Clothing and hair from Houdini (OBJ group -> body part its skin weights are copied from, material).
 GARMENTS = {'jersey': ('core', 'kit'), 'shorts': ('core', 'kit'), 'shoes': ('core', 'shoes'),
             'hair_buzz': ('core', 'hair'), 'hair_crop': ('core', 'hair'), 'hair_afro': ('core', 'hair'), 'hair_rows': ('core', 'hair'),
+            'hair_fade': ('core', 'hair'), 'hair_twists': ('core', 'hair'),
             'headband': ('core', 'band'), 'sleeve_arm': ('arm_R', 'sleeve'), 'sleeve_leg': ('core', 'sleeve'),
             'shoes_sole': ('core', 'sole')}   # the sneaker's midsole: drawn in the shoes mesh with the sole material
-CLOUD = ('shoe_L', 'shoe_R', 'hair_afro')   # cloud-meshed parts that replace an OBJ group (the hands come after the rig)
+CLOUD = ('shoe_L', 'shoe_R', 'hair_afro', 'hair_fade', 'hair_twists')   # cloud-meshed parts: they replace an OBJ group
+# (REPLACED) or are new (the fade and twists); the hands come after the rig
 REPLACED = ('shoes', 'hair_afro')
 
 def read_obj(path):
@@ -717,7 +720,7 @@ def geometry(name, spec, objpath):
     # cut caps, the hand's cap inside the forearm and the forearm's end under the hand
     low = np.where(P[:, 1] < .2 * H)[0]; covered = np.zeros(len(P), bool); covered[low] = cm.shoe_covers(name, P[low])
     drop = {ti for ti, (tri, g) in enumerate(tris) if g == 'core' and covered[tri].all()}
-    rules = {g: S.core for g in ('hair_buzz', 'hair_crop', 'hair_rows', 'hair_afro', 'headband')}
+    rules = {g: S.core for g in ('hair_buzz', 'hair_crop', 'hair_rows', 'hair_afro', 'hair_fade', 'hair_twists', 'headband')}
     for side in ('L', 'R'):
         rules['hand_' + side] = lambda X, side=side: cm.arm_sdf(name, side, X)
         rules['arm_' + side] = lambda X, side=side: cm.hand_sdf(name, side, X)

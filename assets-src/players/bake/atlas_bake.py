@@ -9,7 +9,7 @@ scripts/build_players.py calls this; it is not run on its own:
 Atlases (one RGBA PNG each: normal in RGB, OpenGL / glTF green up, AO in A; 8 px padding between charts):
     skin  2048 (High) and a 1024 copy (_1k, Medium): body, head, arms, hands
     kit   1024: jersey, shorts, sleeves, headband, the binding trim
-    gear  1024: sneakers (upper and midsole) and all four hair styles
+    gear  1024: sneakers (upper and midsole) and all six hair styles
 The normal is baked at the atlas size, the AO at half of it and upsampled (it is low-frequency). Tangents are computed
 once, here, on the final triangles, and written to the GLB as they are: the map is only right for the frame it was baked
 in, so nothing may recompute them afterwards (scripts/player_lods.mjs reuses the vertex buffers).
@@ -31,7 +31,7 @@ import detail as dt  # noqa: E402
 MAPS = os.path.join(ROOT, 'public', 'models', 'players', 'maps')
 ATLASES = {'skin': ('core', 'arm_L', 'arm_R', 'hand_L', 'hand_R'),
            'kit': ('jersey', 'shorts', 'sleeve_arm', 'sleeve_leg', 'headband', 'trim'),
-           'gear': ('shoes', 'shoes_sole', 'hair_buzz', 'hair_crop', 'hair_afro', 'hair_rows')}
+           'gear': ('shoes', 'shoes_sole', 'hair_buzz', 'hair_crop', 'hair_afro', 'hair_rows', 'hair_fade', 'hair_twists')}
 ATLAS_NAMES = tuple(ATLASES)
 SIZE = {'skin': 2048, 'kit': 1024, 'gear': 1024}
 SMALL = {'skin': 1024}       # extra downsampled copies (<variant>_<atlas>_1k.png) for Medium
@@ -197,7 +197,8 @@ def player_sdf(variant, trim_tubes=None, use_detail=True):
         o, R = cm.part_frame(variant, name)
         S.add_local_part(name, lambda Q: cm.shoe.shoe_local_sdf(Q, H), o, R.T, layout=sl)
     O, _ = cm.part_frame(variant, 'hair_afro')
-    S.add_local_part('hair_afro', lambda Q: cm.part_sdf(variant, 'hair_afro', Q + O), O, np.eye(3))
+    for name in ('hair_afro',) + cm.hair.STYLES:   # in the head-local frame, like the other hair (detail.py)
+        S.add_local_part(name, lambda Q, name=name: cm.part_sdf(variant, name, Q + O), O, np.eye(3))
     S.add_override('shoes', lambda P: np.minimum(S.sdf('shoe_L', P), S.sdf('shoe_R', P)))
     S.add_override('legs', lambda P: np.maximum(S.core(P), FOOT_CUT * H - np.asarray(P)[..., 1]))
     for side, sg in (('L', 1), ('R', -1)):   # one side of the body (x >= 0 is the player's left): see ao_side

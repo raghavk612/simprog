@@ -1,0 +1,56 @@
+# SDD ledger — plan: docs/superpowers/plans/2026-11-26-players-look.md
+Spec: the user's request ("improve the design of the players and their animations") + the audit docs/superpowers/reports/2026-11-26-players-audit.md (no separate spec; rulings provisional against the audit). Branch players-look (worktree /home/claude/wt/players).
+
+## Pre-flight
+| Pair / task | Produces → consumes | Finding |
+|---|---|---|
+| T0 → T1 | kit-topology loop counter → T1's "exactly 4 and 3 loops" test | consistent |
+| T0 → all | sheets --fast, players-shots.mjs → every task's before/after sheets | consistent |
+| T1 → T2/T3/T4 | rebuilt GLBs (build_players.py) → materials/textures on the same meshes | sequential; each later task rebuilds on T1's GLBs |
+| T2/T3/T4 | all touch cast.js materials / atlases | sequential order 2→3→4 avoids conflicts |
+| T5 → T6 | MOTION_VERSION 4 gate + v3 freeze → v4 body language | T6 depends on T5's gate; consistent |
+| T0 self | acceptance includes an M1 pixel-identity check | Ruling below |
+| T1 self | needs pip install xatlas fast-simplification | allowed (standard registry) |
+| T5 self | freeze v3 before bump | consistent with CLAUDE.md |
+| Coordinator H1–H3 | Houdini fallbacks | only on request from T1/T3 reports |
+
+Ruling: M1 (user's Mac) checks in acceptance criteria are optional — implementers can't reach the Mac; the coordinator runs them only if the user's machine is free — costs: High-level visuals verified only by trace/tests + Medium screenshots.
+Task 0: dispatched (BASE c3f51ca), implementer sonnet
+Task 0: implementer DONE_WITH_CONCERNS (b21aed8); trace proven identical with a no-draw arena-trace copy against a clean c3f51ca baseline (drawn trace >72 min under llvmpipe); --fast unverified on M1/High — proceeding to review
+Task 0: review dispatched (package review-c3f51ca..b21aed8.diff), reviewer sonnet
+Task 0: review — spec ✅, quality approved; trace evidence (no-draw compare vs clean baseline) accepted
+Task 0: minor (deferred): unused FOV const scripts/sheet-cams.mjs:31
+Task 0: minor (deferred): kit-topology.mjs main-guard fragile with spaces/symlinks
+Task 0: minor (deferred): GLB test asserts only >= 3 loops
+Task 0: minor (deferred): --fast verified on closeups only, not aa
+Task 0: complete (commits c3f51ca..b21aed8, review clean)
+Task 1: Ruling: trace identity proven with the T0 no-draw compare method (drawn trace >70 min here); M1 checks skipped; H1 Houdini fallback stays with the coordinator — implementer reports BLOCKED if the weld distorts — cost if wrong: High-only visual defects caught late
+Task 1: dispatched (BASE b21aed8), implementer opus
+Task 1: implementer DONE_WITH_CONCERNS (b7c787a, 7402c1e); loops jersey 4 / shorts 3 on all variants + LODs; perf same draw calls, tris ±0.25%; trace identical (no-draw compare)
+Task 1: Ruling: inseam slits (0.45–0.98 units) closed with thigh-following patches beyond the brief's "<0.2 unit fan" rule — accepted: the brief's goal is exactly 3 shorts loops and no skin through the shorts; the 0.2 rule was a means — cost if wrong: patches visible at extreme stances
+Task 1: Ruling: "kit triangles within ±10% of now" is read as the kit total (jersey+shorts), not per mesh — the cap exists for perf, which is per player — cost if wrong: none for perf
+Task 1: Ruling: inner-thigh streaks with skin slivers in the wide stance (closeups defender-front 1.00 s) fail the acceptance "no skin through the shorts" — a correctness concern, addressed before review (resume implementer: fix the skinning across the long crotch-to-thigh triangles, e.g. subdivide/blend weights across that band)
+Task 1: pre-review fix DONE (0b2ce73): shorts weights from the skin's weight function, inter-thigh skin dropped, inner-thigh AO 0.12→0.33–0.41; kitStance test; trace identical
+Task 1: review dispatched (package review-b21aed8..0b2ce73.diff), reviewer opus
+Task 1: review — spec ✅ (with the two rulings; glTF bones/skins/meshes/primitives/materials identical, only maps.uvHash changed), quality approved
+Task 1: minor (deferred): shorts_weights docstring says 1.5 cm, code blends ~4 cm (.02 H)
+Task 1: minor (deferred): small cloth blemishes at Medium — grey crumple inner thigh (visitor-face), hard shading line below crotch, dark fold at legs' meeting (front 1.00 s)
+Task 1: minor (deferred): kitStance STRETCH=4 close to measured worst 3.8
+Task 1: minor (deferred): remaining minors in task-1-review.md
+Task 1: complete (commits b21aed8..0b2ce73, review clean)
+Task 2: Ruling: appearance picks (sock height, colourway) hash from player identity, never from a sim/sampleClip RNG stream — keeps trace and golden identical — cost if wrong: none
+Task 2: dispatched (BASE 0b2ce73), implementer opus
+Task 2: implementer DONE_WITH_CONCERNS (a4a9517, c3a2f8e); trace identical; draw calls unchanged; shoe-floor contrast desktop 0.1562→0.1565 (barely), phone 0.1225→0.1721; home-vs-visitor shoe a*b* 0.7→10.6
+Task 2: Ruling: `npm run motion:qa` "old version changed" (971) is pre-existing — it fails identically on main 7221a83 (coordinator ran it) and on 0b2ce73; not a gate for Tasks 2–4 (no motion code); must be root-caused before Task 5 (MOTION_VERSION 4), which depends on it — cost if wrong: a real old-version drift goes unnoticed until T5
+Task 2: review dispatched (package review-0b2ce73..c3a2f8e.diff), reviewer opus
+Task 2: review — spec ✅, quality approved, no Critical/Important
+Task 2: minor (deferred → Task 4 readability/variety): desktop Auto shoe contrast barely ≥ before (Kangs purple upper near floor luminance; darken it); ≥3 colourways per floor holds by chance (~1 in 6,500 shows 2) — make it by construction + test
+Task 2: minor (deferred): shoe zone rules duplicated in GLSL (materials.js:520) and JS (clothFit.js:413), only JS tested
+Task 2: minor (deferred): sock ribs a new sine (comment 6 mm vs 0.0055 units), possible shimmer in motion
+Task 2: minor (deferred): PANEL_WIDTH passed separately, 0.13 duplicated
+Task 2: complete (commits 0b2ce73..c3a2f8e, review clean)
+Task 3: Ruling: new hair styles must reuse the existing hair switching (no new draw calls); skin re-grade keeps the full tone range and Low tones matched one-for-one; appearance picks hash from identity — cost if wrong: perf regression or narrower variety
+Task 3: dispatched (BASE c3a2f8e), implementer opus
+motion:qa root cause (investigator): no code regression — main's v1/v2 output is bit-identical to pre-motion (7efceea) on all 1032 clips; the frozen docs/motion/qa-baseline.json (f5beae1, bcr8v3) hashes full-precision doubles and is tied to the author's Node/V8 build (922 v2 mismatches on Node 22, 881 on Node 24 for the same code); golden.test.js rounds to 5 decimals so it never noticed; motion:qa is not in CI
+Ruling: before Task 5, a prep task on players-look rounds numbers (1e-6) before hashing in scripts/motion-lib.mjs for the frozen v1/v2 comparison, deletes and re-freezes qa-baseline.json once — today's code matches pre-motion bit for bit, so re-freezing is safe — cost if wrong: a real sub-1e-6 drift goes unseen (golden already ignores below 1e-5)
+Task 3: implementer stopped on the usage limit (work uncommitted: cloudmesh hair.py + tests); resumed same agent 2026-11-28
