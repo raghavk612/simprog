@@ -4,7 +4,7 @@ Branch `players-look`, BASE c3a2f8e. The coordinator committed my work in progre
 wiring, build_players) and be98e2c (the heads test file as it then stood); my commits go on top:
 - 8b8de22 Heads: hair that reads as hair, skin re-graded toward measured skin, faces with variety (code, tests, rebuilt GLBs
   and gear maps, the measuring script)
-- (evidence commit) Heads evidence: before/after captures, hair luminance, perf, this report
+- 07aa0e9 Heads evidence: before/after captures, hair luminance, perf, the task report
 
 Status: DONE_WITH_CONCERNS (concerns at the end).
 
