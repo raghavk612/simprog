@@ -132,16 +132,45 @@ test('interface keyframes move only transform and opacity', () => {
 test('the interface plays once: no infinite animation outside the drawings', () => {
   for (const f of UI_CSS) assert.doesNotMatch(read(f), /\binfinite\b/, f);
 });
-test('laptop and phone layouts stay in their own files', () => {
-  for (const f of UI_CSS.filter(f => /\.(full|compact)\.css$/.test(f))) {
-    const mode = f.endsWith('.full.css') ? 'full' : 'compact';
-    for (const [, sel] of rules(read(f)))
-      for (const s of sel
-        .split(',')
-        .map(x => x.trim())
-        .filter(x => x && !/^(from|to|\d+%)$/.test(x)))
-        assert.ok(s.startsWith(`:root[data-mode='${mode}']`), `${f}: ${s}`);
+// selectors split on top-level commas only, so `:is(.a, .b)` stays whole
+const topLevelSelectors = sel => {
+  const out = [];
+  let depth = 0,
+    cur = '';
+  for (const ch of sel) {
+    if (ch === '(' || ch === '[') depth++;
+    if (ch === ')' || ch === ']') depth--;
+    if (ch === ',' && depth === 0) {
+      out.push(cur);
+      cur = '';
+    } else cur += ch;
   }
+  return [...out, cur].map(x => x.trim()).filter(Boolean);
+};
+// selectors in `css` that do not start with the mode's prefix (either quote style: the formatter writes double)
+const strayModeSelectors = (css, mode) =>
+  rules(css)
+    .flatMap(([, sel]) => topLevelSelectors(sel))
+    .filter(x => !/^(from|to|[\d.]+%)$/.test(x))
+    .filter(x => !new RegExp(`^:root\\[data-mode=(['"])${mode}\\1\\]`).test(x));
+test('laptop and phone layouts stay in their own files', () => {
+  for (const f of UI_CSS.filter(f => /\.(full|compact)\.css$/.test(f)))
+    assert.deepEqual(strayModeSelectors(read(f), f.endsWith('.full.css') ? 'full' : 'compact'), [], f);
+});
+test('the layout-file check accepts either quote, grouped pseudo-classes and fractional keyframe stops', () => {
+  assert.deepEqual(strayModeSelectors(`:root[data-mode="full"] .a { color: red; }`, 'full'), []);
+  assert.deepEqual(strayModeSelectors(`:root[data-mode='full'] .a { color: red; }`, 'full'), []);
+  assert.deepEqual(strayModeSelectors(`:root[data-mode='full'] :is(.a, .b) { color: red; }`, 'full'), []);
+  assert.deepEqual(
+    strayModeSelectors(`@keyframes k { 12.5% { opacity: 0; } to { opacity: 1; } }`, 'full'),
+    [],
+  );
+  assert.deepEqual(strayModeSelectors(`:root[data-mode="full"] .a, .stray { color: red; }`, 'full'), [
+    '.stray',
+  ]);
+  assert.deepEqual(strayModeSelectors(`:root[data-mode="compact"] .a { color: red; }`, 'full'), [
+    ':root[data-mode="compact"] .a',
+  ]);
 });
 test('motion limits are tokens with the design’s values', () => {
   const g = read('../src/ui/css/game.css');
