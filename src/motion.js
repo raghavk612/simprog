@@ -272,8 +272,8 @@ export const DEFEND = {
    - head: a sphere of 0.15 round the head bone (the skull's base: it holds the face and the jaw)
    - torso: a capsule from the spine bone to the neck bone, the jersey's depth (0.56 x: 0.130-0.159; the jersey's front
      and back lie at 0.125-0.143 at the 90th percentile; the strong build widens only the shoulders and arms)
-   - legs: the thigh (hip to knee, 0.45 x: 0.105-0.128, the skin's 90th percentile) and the shin (knee to ankle, 0.37 x:
-     0.086-0.105), with the ball kept SELF.ballGap clear of them
+   - legs: the thigh (hip to knee, 0.39 x: 0.091-0.111) and the shin (knee to ankle, 0.31 x: 0.072-0.088), the skin's
+     girth between its median and its 90th percentile (the loose shorts give), with the ball kept SELF.ballGap clear
    - toe: the ball of the foot, where the shoe's toe box starts (src/clothFit.js shoeZones toeBox), on the floor: the
      point a rolling foot pivots on, in the ankle bone's own space */
 export const SELF = {
@@ -281,7 +281,7 @@ export const SELF = {
   ballGap: 0.02,
   half: body => Math.abs(body.bones.shoulder_R?.position.x || 0.25),
   torso: body => 0.56 * SELF.half(body),
-  legs: body => ({ thigh: 0.45 * SELF.half(body), shin: 0.37 * SELF.half(body) }),
+  legs: body => ({ thigh: 0.39 * SELF.half(body), shin: 0.31 * SELF.half(body) }),
   toe(body, side, out) {
     const R = rest(body),
       F = body.feet,
@@ -289,6 +289,143 @@ export const SELF = {
     return F ? out.set(0, -F.ankle[1], F.toeBox - F.ankle[2]) : out.set(0, -ankleY, 0.17);
   },
 };
+/* Motion version 4 on: the body fixes (SELF, plantFoot, keepHandsOut, clearBall). A play of an older version is posed
+   exactly as it always was: none of this runs, and nothing it keeps is read by the old path. */
+export const bodyFixes = v => (v ?? 0) >= 4;
+const _cw3 = new THREE.Vector3(),
+  _co = new THREE.Vector3(),
+  _cp = new THREE.Vector3(),
+  _cs = new THREE.Vector3(),
+  _cq = new THREE.Vector3(),
+  _cn = new THREE.Vector3();
+/* Moves p (changed in place) out of the sphere (c, r) the shortest way, to its surface. With keep (a unit vector) it moves
+   only across keep, so its distance along keep stays as it was (a hand reaching toward the man keeps its reach). Returns
+   whether it moved. */
+export function clearSphere(p, c, r, keep = null) {
+  const v = _cs.copy(p).sub(c);
+  if (keep) {
+    const along = v.dot(keep),
+      rr = r * r - along * along;
+    if (rr <= 0) return false;
+    v.addScaledVector(keep, -along); // from the circle's centre (the sphere's cut through p across keep) to p
+    const l = v.length(),
+      R = Math.sqrt(rr);
+    if (l >= R) return false;
+    if (l < 1e-9) v.set(0, 1, 0).addScaledVector(keep, -keep.y); // dead centre: up, across keep
+    p.addScaledVector(v.normalize(), R - l);
+    return true;
+  }
+  const d = v.length();
+  if (d >= r) return false;
+  if (d < 1e-9) v.set(0, 0, 1);
+  p.copy(c).addScaledVector(v.normalize(), r);
+  return true;
+}
+/* The nearest point to p on the segment ab (into out). */
+const _cab = new THREE.Vector3();
+function nearestOnSegment(p, a, b, out) {
+  const ab = _cab.copy(b).sub(a),
+    t = Math.max(0, Math.min(1, _cn.copy(p).sub(a).dot(ab) / Math.max(1e-12, ab.lengthSq())));
+  return out.copy(a).addScaledVector(ab, t);
+}
+/* clearSphere for a capsule (the segment ab, radius r). */
+export function clearCapsule(p, a, b, r, keep = null) {
+  return clearSphere(p, nearestOnSegment(p, a, b, _cq).clone(), r, keep);
+}
+/* The dribbled ball (centre, radius r; changed in place) moved out of the legs (caps: [{a, b, r}], the thigh and shin
+   capsules) to `gap` clear of them, on the level (its height, the bounce, stays the play's) and outward along the line
+   from his body's axis (axis: a point on the vertical through his hips) through the ball: out to the side beside a shin,
+   on ahead in front of a thigh, never in toward his body. Along that line each capsule rules out an interval; the ball
+   goes to the nearest point beyond them, at most `max` out. Returns how far it moved. */
+export function clearOfLegs(ball, caps, r, gap, axis, max = 0.6) {
+  const u = _cw3.set(ball.x - axis.x, 0, ball.z - axis.z);
+  if (u.lengthSq() < 1e-8) return 0;
+  u.normalize();
+  const f = (c, s) => {
+      _co.copy(ball).addScaledVector(u, s);
+      return _co.distanceTo(nearestOnSegment(_co, c.a, c.b, _cp)) - c.r - r - gap;
+    },
+    cuts = [];
+  for (const c of caps) {
+    if (f(c, 0) >= 0 && f(c, -0.02) >= 0 && f(c, 0.02) >= 0) continue;
+    // the distance from a point on the line to a segment is convex: its least value, then where it crosses the gap
+    let lo = -max,
+      hi = max;
+    for (let k = 0; k < 40; k++) {
+      const m1 = lo + (hi - lo) / 3,
+        m2 = hi - (hi - lo) / 3;
+      if (f(c, m1) < f(c, m2)) hi = m2;
+      else lo = m1;
+    }
+    const sm = (lo + hi) / 2;
+    if (f(c, sm) >= 0) continue;
+    const edge = (a, b) => {
+      // a inside, b outside (or the end of the range)
+      if (f(c, b) < 0) return b;
+      for (let k = 0; k < 40; k++) {
+        const m = (a + b) / 2;
+        if (f(c, m) < 0) a = m;
+        else b = m;
+      }
+      return b;
+    };
+    cuts.push([edge(sm, -max), edge(sm, max)]);
+  }
+  if (!cuts.length) return 0;
+  // the nearest point to where it is outside every interval
+  cuts.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const c of cuts)
+    if (merged.length && c[0] <= merged.at(-1)[1]) merged.at(-1)[1] = Math.max(merged.at(-1)[1], c[1]);
+    else merged.push([...c]);
+  const hit = merged.find(([a, b]) => a < 0 && b > 0);
+  if (!hit) return 0;
+  ball.addScaledVector(u, hit[1]);
+  return hit[1];
+}
+/* How far the heel is up (0 flat .. 1 at toe-off) at phase p of the stride (footAt's cycle: planted for duty x 2pi): flat
+   through the first half of the stance, rising as the body passes over the foot, all the way up as it leaves the floor,
+   and flat again by a third of the way through the swing. */
+export function heelLift(p, duty) {
+  const T = 2 * Math.PI,
+    q = ((p % T) + T) % T,
+    st = duty * T;
+  if (q < st) return smooth01((q / st - 0.5) / 0.5);
+  return 1 - smooth01((q - st) / (T - st) / 0.35);
+}
+/* The leg that puts the ankle exactly at t (the hip's own space: +x his left, +y up, +z forward) with the knee bent toward
+   `pole` (where the foot points: the knee goes out over the toes). thigh, shin: the bone lengths; u0: the thigh's rest
+   direction (straight down). Returns {q: the hip's rotation, knee: the knee's bend}; out of reach, the leg straight at t.
+   (q is reused by the next call.) */
+const DOWN = new THREE.Vector3(0, -1, 0),
+  _lb0 = new THREE.Vector3(),
+  _lq = new THREE.Quaternion(),
+  _lo = { q: _lq, knee: 0 };
+export function legIK(t, thigh, shin, pole, u0 = DOWN) {
+  // the knee's way out of the hip-ankle line, level with the pole: the pole lifted or lowered until it is square to the line
+  const tl = t.length(),
+    ly = tl > 1e-9 ? t.y / tl : -1,
+    lift = Math.abs(ly) > 1e-3 ? -(pole.dot(t) / Math.max(1e-9, tl)) / ly : 0,
+    p = _lp.copy(pole).addScaledVector(UP, lift).normalize(),
+    sol = solveArm(_lzero, t, thigh, shin, p);
+  if (!sol) return null;
+  // at rest a bent knee sends the shin back (-z): the thigh's rest frame is (u0, back)
+  const b0 = _lb0.set(0, 0, -1).addScaledVector(u0, u0.z).normalize();
+  quatFrom(u0, b0, sol.u, sol.b, _lq);
+  _lo.knee = sol.bend;
+  return _lo;
+}
+const _lzero = new THREE.Vector3(),
+  _lp = new THREE.Vector3();
+/* The defensive stance for a body (half: the shoulder joint's distance from the spine, hipX: the hip joint's, drop: hip
+   to ankle height in the crouch): the hip's abduction that puts the ankles 1.3 x the shoulder width apart, and the toes a
+   little out (the hip turns the whole leg, so the knee goes out over the foot). */
+export function defenseStance(half, hipX, drop) {
+  return {
+    abduct: Math.asin(Math.max(0, Math.min(0.6, (1.3 * half - hipX) / Math.max(0.2, drop)))),
+    toeOut: 0.15,
+  };
+}
 const quatFrom = (() => {
   const m0 = new THREE.Matrix4(),
     m1 = new THREE.Matrix4(),
@@ -375,7 +512,9 @@ export function animateAthlete(player, pose, ctx) {
       headYaw: 0,
       t: Math.random() * 10,
     }),
-    dt = Math.min(ctx.dt || 0, 0.05);
+    dt = Math.min(ctx.dt || 0, 0.05),
+    fix = bodyFixes(ctx.version); // motion version 4 on: the body keeps out of itself (SELF)
+  m.frame = (m.frame || 0) + 1;
   // measured ground speed from the pose positions (teleports are ignored)
   const here = player.position;
   let moved = 0,
@@ -481,6 +620,9 @@ export function animateAthlete(player, pose, ctx) {
   m.crouch = damp(m.crouch, crouchT, 7, dt);
   m.wide = damp(m.wide, wideT, 7, dt);
   m.lean = damp(m.lean, leanT, 6, dt);
+  // version 4: the defensive stance lower and its feet set wider (its own channel, which the old path never reads)
+  m.def4 = damp(m.def4 ?? 0, defend && airborne === 0 ? 1 : 0, 7, dt);
+  const crouchNow = fix ? m.crouch + m.def4 * 0.035 : m.crouch;
   const still = 1 - run;
   // a slow weight shift from foot to foot when standing, never quite periodic
   m.sway = (0.7 * Math.sin(m.t * 0.9) + 0.3 * Math.sin(m.t * 2.3 + 1.7)) * still * (ctx.motion ? 1 : 0);
@@ -490,7 +632,7 @@ export function animateAthlete(player, pose, ctx) {
   const pdrop = (pb.drop || 0) * pw;
   b.pelvis.position.set(
     R.pelvis.x + m.sway * 0.025 * (1 - pw),
-    R.pelvis.y - m.crouch * h + bob - pdrop,
+    R.pelvis.y - crouchNow * h + bob - pdrop,
     R.pelvis.z,
   );
   b.pelvis.rotation.set(0, ctx.motion ? -Math.sin(m.phase) * (0.06 + 0.08 * g.run) * gw : 0, -m.sway * 0.03);
@@ -519,7 +661,7 @@ export function animateAthlete(player, pose, ctx) {
       rz = foot.forward * Math.cos(dir) + hipX * sn,
       fwd = rx * sn + rz * ct,
       side = rx * ct - rz * sn;
-    const hipWorldY = L.hipY - m.crouch * h + bob - pdrop,
+    const hipWorldY = L.hipY - crouchNow * h + bob - pdrop,
       drop = hipWorldY - L.ankleY - foot.up + (s === 'L' ? -1 : 1) * m.sway * 0.012;
     let sol = solveLeg(
       L.thigh,
@@ -537,6 +679,15 @@ export function animateAthlete(player, pose, ctx) {
     }
     let abduct = (s === 'L' ? 1 : -1) * m.wide + Math.asin(Math.max(-0.6, Math.min(0.6, side / drop))),
       twist = 0;
+    // version 4 on defence: the feet 1.3 x the shoulder width apart, the toes a little out and the knees over them (the
+    // hip turns the whole leg)
+    if (fix && m.def4 > 1e-4) {
+      const out = s === 'L' ? 1 : -1,
+        d4 = defenseStance(SELF.half(body), Math.abs(hipX), drop),
+        k4 = m.def4 * (1 - airborne);
+      abduct += out * (d4.abduct - m.wide) * k4;
+      twist += out * d4.toeOut * k4;
+    }
     // performing: the leg reaches the move's planted foot (world target -> this player's space), the foot turned its way
     if (PF && !PF.gait && pw > 0 && PF.feet?.[s]) {
       const F = PF.feet[s],
@@ -566,6 +717,14 @@ export function animateAthlete(player, pose, ctx) {
       0,
       -abduct * (1 - airborne),
     ); // flat on the floor; toes point in the air
+    // version 4: the planted foot stays where it was put down and rolls onto the ball of the foot as he leaves it
+    if (fix)
+      plantFoot(player, body, s, j, m, R, ctx, {
+        gw,
+        ground: (1 - airborne) * (1 - (PF && !PF.gait && PF.feet?.[s] ? pw : 0)),
+        g,
+        dir,
+      });
   }
   // torso: lean into the run, shoulders counter-twist against the hips
   // banking: into a turn (his left is +x; turning left tilts the trunk left), more the faster he runs
@@ -583,7 +742,6 @@ export function animateAthlete(player, pose, ctx) {
     (ctx.motion ? Math.sin(m.phase) * (0.05 + 0.06 * g.run) * gw : 0) + (pb.twist || 0) * 0.6 * pw,
     0,
   );
-  animateArms(player, pose, ctx, m, R, run, dt, PF, pw, g, gw);
   // head: turn toward the ball (limited), eyes level against the torso lean
   if (b.head) {
     let yaw = 0;
@@ -614,6 +772,8 @@ export function animateAthlete(player, pose, ctx) {
     b.head.rotation.set(-leanAll * 0.6 - pitch * 0.7, m.headYaw * 0.7, 0);
     if (b.neck) b.neck.rotation.set(-pitch * 0.3, m.headYaw * 0.3, 0);
   }
+  // (the head first: version 4 keeps the hands out of it where it is this frame)
+  animateArms(player, pose, ctx, m, R, run, dt, PF, pw, g, gw, fix);
 }
 
 /* Leg shapes in the air for the finishes (src/finishes.js names one per moment; lead = the side of the knee that drives
@@ -640,11 +800,36 @@ function jumpLegs(arms, family, side, air = null, lead = 'R') {
    holding, gathering and shooting. When the ball leaves (a shot or pass), the IK fades and the follow-through takes over.
    The dribbling hand leads the ball rather than chasing it: it follows the dribble's hand height (ctx.dribbleHand), the
    forearm turns the palm down onto the ball and the wrist works on the dribble's beat (dribbleWrist). */
-function animateArms(player, pose, ctx, m, R, run, dt, PF = null, pw = 0, g = gaitFor(0), gw = 0) {
+function animateArms(
+  player,
+  pose,
+  ctx,
+  m,
+  R,
+  run,
+  dt,
+  PF = null,
+  pw = 0,
+  g = gaitFor(0),
+  gw = 0,
+  fix = false,
+) {
   const u = player.userData,
     b = u.body.bones,
     chest = b.chest;
   if (!chest) return;
+  // version 4: the head and the torso in the chest's space, where they are this frame (keepHandOut)
+  let self = null;
+  if (fix && b.head && b.neck && b.spine) {
+    b.head.updateWorldMatrix(true, false);
+    self = {
+      head: chest.worldToLocal(_sh.setFromMatrixPosition(b.head.matrixWorld)),
+      neck: chest.worldToLocal(_sn.setFromMatrixPosition(b.neck.matrixWorld)),
+      spine: chest.worldToLocal(_ss.setFromMatrixPosition(b.spine.matrixWorld)),
+      rH: SELF.head,
+      rT: SELF.torso(u.body),
+    };
+  }
   let arms = pose.arms || 'relax';
   if (arms === 'run') arms = 'relax';
   m.high ??= (u.slot ?? 0) % 2;
@@ -797,6 +982,18 @@ function animateArms(player, pose, ctx, m, R, run, dt, PF = null, pw = 0, g = ga
       }
       if (wrist) wrist.rotation.z += (-side * (H.flex ?? 0) - wrist.rotation.z) * wt;
     }
+    // version 4: a hand that ended up in his head or his torso comes out of it (the on-ball high hand keeps its reach).
+    // A move's hand on the ball stays on it: where its ball goes is the move's to keep clear (src/moves/check.js)
+    if (self && rest && !(H && wt > 0.5 && (H.onBall ?? 0) > 0.5)) {
+      const high =
+        arms === 'defend' && ctx.ball && m.defW > 0.5 && j !== m.lowHand && (m.onBall ?? 0) > 0.05
+          ? (() => {
+              const B = chest.worldToLocal(_hb.copy(ctx.ball)).setY(0);
+              return B.lengthSq() > 1e-6 ? B.normalize() : null;
+            })()
+          : null;
+      keepHandOut(a, side, rest, S, chest, wrist, self, high);
+    }
     // the fingers (materials.js finger curl): relaxed, open on defence, spread on the dribble, wrapped round a ball he
     // holds, or as a performance says (a fist, a clap)
     const grip =
@@ -818,6 +1015,195 @@ function animateArms(player, pose, ctx, m, R, run, dt, PF = null, pw = 0, g = ga
   });
   u.body.setGrip?.(m.grip[0], m.grip[1]);
   u.body.setSpread?.(m.spread[0], m.spread[1]);
+}
+/* ---- Motion version 4: the body keeps out of itself ---- */
+const _sh = new THREE.Vector3(),
+  _sn = new THREE.Vector3(),
+  _ss = new THREE.Vector3(),
+  _hb = new THREE.Vector3(),
+  _hw = new THREE.Vector3(),
+  _ht = new THREE.Vector3(),
+  _ha = new THREE.Vector3(),
+  _he = new THREE.Vector3();
+/* A wrist inside the head's sphere or the torso's capsule (self: their places in the chest's space, SELF's radii) is
+   taken out the shortest way (across `keep` when given: the on-ball high hand keeps its reach toward the man) and the arm
+   solved to it, its elbow kept on the side it was. The forearm's turn puts the real wrist a little off the solver's line,
+   so a second pass aims past the target by the miss. */
+function keepHandOut(a, side, rest, S, chest, wrist, self, keep) {
+  const pad = 0.004,
+    out = p => {
+      let moved = clearCapsule(p, self.spine, self.neck, self.rT + pad, keep);
+      moved = clearSphere(p, self.head, self.rH + pad, keep) || moved;
+      return clearCapsule(p, self.spine, self.neck, self.rT + pad, keep) || moved;
+    };
+  wrist.updateWorldMatrix(true, false);
+  const W = chest.worldToLocal(_hw.setFromMatrixPosition(wrist.matrixWorld)),
+    T = _ht.copy(W);
+  if (!out(T)) return;
+  const aim = _ha.copy(T);
+  for (let pass = 0; pass < 2; pass++) {
+    const el = a.userData.elbow;
+    el.updateWorldMatrix(true, false);
+    const pole = chest.worldToLocal(_he.setFromMatrixPosition(el.matrixWorld)).sub(S);
+    if (pole.lengthSq() < 1e-8) pole.set(side * 0.3, -0.2, -1);
+    const sol = solveArm(S, aim, rest.L1, rest.L2, pole.normalize());
+    if (!sol) return;
+    quatFrom(rest.u0, rest.b0, sol.u, sol.b, a.quaternion);
+    el.rotation.x = -sol.bend;
+    if (pass) return;
+    wrist.updateWorldMatrix(true, false);
+    const got = chest.worldToLocal(_hw.setFromMatrixPosition(wrist.matrixWorld));
+    if (got.distanceTo(T) < 1e-3) return;
+    aim.add(T).sub(got); // aim past the target by the miss
+  }
+}
+const _fa = new THREE.Vector3(),
+  _fo = new THREE.Vector3(),
+  _fp = new THREE.Vector3(),
+  _ft = new THREE.Vector3(),
+  _fe = new THREE.Vector3(),
+  _fv = new THREE.Vector3(),
+  _fg = new THREE.Vector3(),
+  _fq = new THREE.Quaternion(),
+  _fl = new THREE.Quaternion(),
+  _fx = new THREE.Quaternion(),
+  _fk = new THREE.Quaternion(),
+  _fw2 = new THREE.Quaternion(),
+  _fq2 = new THREE.Quaternion(),
+  _fh = new THREE.Quaternion(),
+  _fu = new THREE.Vector3(),
+  _fd = new THREE.Vector3(),
+  X_AXIS = new THREE.Vector3(1, 0, 0);
+/* One leg's planted foot (after the old path has posed it: the "free" leg). While the gait has the foot in its stance the
+   ball of the foot (SELF.toe) stays where it touched down and the foot keeps the way it pointed; late in the stance the
+   heel lifts (heelLift, up to 17-43 degrees from a walk to a sprint, running forward only) and the foot pivots on that
+   point; early in the swing it eases back into the free leg. The lock's weight is the gait's (gw) on the floor (ground: not
+   in the air, not in a move's footwork), so a standing player and a jumper are posed as before. The leg is solved exactly
+   to the ankle this puts (legIK, aimed once more by the bones' real offsets) and the ankle carries the foot's turn.
+   m.feet[s] keeps the lock: {P (world), psi (yaw), planted, w (weight this frame), roll (radians), reach (the lock's
+   ankle from the hip, in leg lengths), frame}. */
+function plantFoot(player, body, s, j, m, R, ctx, { gw, ground, g, dir }) {
+  const b = body.bones,
+    hip = b['hip_' + s],
+    knee = b['knee_' + s],
+    ankle = b['ankle_' + s],
+    pel = b.pelvis,
+    L = R.legs[s];
+  ankle.updateWorldMatrix(true, false);
+  const freeA = _fa.setFromMatrixPosition(ankle.matrixWorld),
+    freeQ = ankle.getWorldQuaternion(_fq),
+    f0 = _fv.set(0, 0, 1).applyQuaternion(freeQ),
+    psiFree = Math.atan2(f0.x, f0.z),
+    k = player.scale.x || 1,
+    o = SELF.toe(body, s, _fo);
+  m.feet ??= {};
+  const F = (m.feet[s] ??= { P: new THREE.Vector3(), psi: 0, planted: false, frame: -9, w: 0, roll: 0 }),
+    valid = F.frame === m.frame - 1,
+    T = 2 * Math.PI,
+    ph = (((m.phase + (j ? Math.PI : 0)) % T) + T) % T,
+    st = g.duty * T,
+    roll0 = heelLift(ph, g.duty) * (0.3 + 0.45 * g.run) * Math.max(0, Math.cos(dir)) ** 2,
+    // a foot left further behind than the leg reaches (a hard turn, a stop) lets go of the floor rather than pull the leg
+    // straight: the lock fades over the last 2.5% of the reach and the foot slides to where the leg can have it
+    reachK = valid
+      ? _ft
+          .copy(o)
+          .multiplyScalar(-k)
+          .applyQuaternion(
+            _fl.setFromAxisAngle(UP, F.psi).multiply(_fx.setFromAxisAngle(X_AXIS, roll0 * gw * ground)),
+          )
+          .add(F.P)
+          .distanceTo(_fd.setFromMatrixPosition(hip.matrixWorld)) /
+        ((L.thigh + L.shin) * k)
+      : 0,
+    lockW = ctx.motion ? gw * ground * (1 - smooth01((reachK - 0.975) / 0.02)) : 0,
+    roll = roll0 * lockW;
+  // the ball of the free foot, laid flat the way it points
+  const Pfree = _fp.copy(o).multiplyScalar(k).applyQuaternion(_fl.setFromAxisAngle(UP, psiFree)).add(freeA);
+  let aw;
+  if (ph < st) {
+    if (!valid || !F.planted) {
+      F.P.copy(Pfree);
+      F.psi = psiFree;
+    } else if (lockW < 1) {
+      F.P.lerp(Pfree, 1 - lockW);
+      F.psi = mixAngle(F.psi, psiFree, 1 - lockW);
+    }
+    F.planted = true;
+    aw = lockW;
+  } else {
+    if (!valid) {
+      F.P.copy(Pfree);
+      F.psi = psiFree;
+    }
+    F.planted = false;
+    aw = valid ? lockW * (1 - smooth01((ph - st) / (T - st) / 0.35)) : 0;
+  }
+  F.frame = m.frame;
+  F.w = aw;
+  F.roll = roll;
+  F.reach = reachK;
+  if (ground < 1e-4) return;
+  // the foot as the lock has it: its way, the heel up by roll about the ball of the foot; blended with the free foot
+  const QL = _fl.setFromAxisAngle(UP, F.psi).multiply(_fx.setFromAxisAngle(X_AXIS, roll)),
+    A = _ft
+      .copy(o)
+      .multiplyScalar(-k)
+      .applyQuaternion(QL)
+      .add(F.P)
+      .lerp(freeA, 1 - aw),
+    Q = _fq2
+      .copy(freeQ)
+      .slerp(QL, aw)
+      .slerp(freeQ, 1 - ground);
+  // the leg solved to that ankle with the knee bent the way the foot points (in the pelvis's space), blended into the
+  // free leg off the floor (ground)
+  const pq = pel.getWorldQuaternion(_fw2).invert(),
+    pole = _fg.set(0, 0, 1).applyQuaternion(Q).setY(0).normalize().applyQuaternion(pq),
+    want = pel.worldToLocal(_fe.copy(A)).sub(hip.position),
+    aimAt = _fv.copy(want),
+    u0 = _fu.copy(knee.position).normalize(),
+    hip0 = _fh.copy(hip.quaternion),
+    knee0 = knee.rotation.x;
+  for (let pass = 0; pass < 2; pass++) {
+    const sol = legIK(aimAt, L.thigh, L.shin, pole, u0);
+    if (!sol) break;
+    hip.quaternion.copy(hip0).slerp(sol.q, ground);
+    knee.rotation.set(knee0 + (sol.knee - knee0) * ground, 0, 0);
+    if (pass || ground < 1) break;
+    ankle.updateWorldMatrix(true, false);
+    const got = pel.worldToLocal(_fd.setFromMatrixPosition(ankle.matrixWorld)).sub(hip.position);
+    aimAt.add(want).sub(got); // the bones are not quite straight: aim past the target by the miss
+  }
+  knee.updateWorldMatrix(true, false);
+  ankle.quaternion.copy(knee.getWorldQuaternion(_fk).invert().multiply(Q));
+}
+/* The ball a version 4 dribbler bounces, as the gym draws it (ball: the play's ball, changed in place; radius r): out of
+   his legs, the thigh and the shin capsules as they are posed this frame (SELF.legs), SELF.ballGap clear (clearOfLegs,
+   twice: a second leg it was pushed toward). The Arena calls it after posing him, every frame he dribbles; nothing for
+   an older play, the classic figure or a player without legs. Returns how far it moved. */
+const _lc = Array.from({ length: 4 }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0 })),
+  _lax = new THREE.Vector3();
+export function clearBall(player, ball, r = 0.13, { version } = {}) {
+  const body = player?.userData.body,
+    b = body?.bones;
+  if (!bodyFixes(version) || !b?.ankle_R || !b.ankle_L || !b.knee_R || !b.hip_R) return 0;
+  const k = player.scale.x || 1,
+    R = SELF.legs(body);
+  let n = 0;
+  for (const s of ['R', 'L']) {
+    b['ankle_' + s].updateWorldMatrix(true, false);
+    const kn = _lc[n].b.setFromMatrixPosition(b['knee_' + s].matrixWorld);
+    _lc[n].a.setFromMatrixPosition(b['hip_' + s].matrixWorld);
+    _lc[n++].r = R.thigh * k;
+    _lc[n].a.copy(kn);
+    _lc[n].b.setFromMatrixPosition(b['ankle_' + s].matrixWorld);
+    _lc[n++].r = R.shin * k;
+  }
+  // his body's axis: the vertical through the middle of his hips
+  _lax.copy(_lc[0].a).add(_lc[2].a).multiplyScalar(0.5);
+  const gap = SELF.ballGap + 0.002;
+  return clearOfLegs(ball, _lc, r, gap, _lax) + clearOfLegs(ball, _lc, r, gap, _lax);
 }
 /* One arm of the defensive stance (DEFEND): the wrist target eases (so hands never snap between stances), then arm IK.
    m.onBall: 1 near the ball, 0 in help; m.lowHand: which hand traces the ball (the ball's side, with some hysteresis). */

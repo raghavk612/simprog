@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import * as THREE from 'three';
 import { SHOTS, sampleClip, CLIP_SECONDS, dribbleAt, family } from '../src/basketball.js';
+import { GOLDEN_SCENES } from './bodyHarness.js';
 
 const FILE = new URL('./golden/poses.json', import.meta.url),
   UPDATE = !!process.env.UPDATE_GOLDEN;
@@ -170,31 +171,12 @@ function driveFrames(animateAthlete, body, player, clip, idx) {
   }
   return frames;
 }
+// the body scenes (tests/bodyHarness.js GOLDEN_SCENES: plays without a version), also as plays of motion version 3 (posed
+// as the Arena poses them; frozen before version 4) and 4 (the body fixes: src/motion.js SELF)
 export const BODY_SCENES = [
-  ['guard', { kind: 'pullup', team: 'home', lane: 1, contest: 'contested', outcome: 'made', points: 2 }, 0],
-  ['guard', { kind: 'pullup', team: 'home', lane: 1, contest: 'contested', outcome: 'made', points: 2 }, 5],
-  ['forward', { kind: 'drive', team: 'home', lane: 1, contest: 'contested', outcome: 'made', points: 2 }, 0],
-  ['center', { kind: 'dunk', team: 'away', lane: -1, contest: 'open', outcome: 'made', points: 2 }, 5],
-  ['center', { kind: 'hook', team: 'home', lane: 1, contest: 'tight', outcome: 'miss', points: 0 }, 9],
-  [
-    'forward',
-    {
-      kind: 'catch',
-      team: 'home',
-      lane: -1,
-      contest: 'contested',
-      outcome: 'block',
-      points: 0,
-      recovery: 'offense',
-      putback: 'made',
-    },
-    5,
-  ],
-  ['guard', { kind: 'euro', team: 'away', lane: 1, contest: 'contested', outcome: 'steal', points: 0 }, 0],
-  ['guard', { kind: 'roll', team: 'home', lane: 1, contest: 'contested', outcome: 'miss', points: 0 }, 1],
+  ...GOLDEN_SCENES,
+  ...[3, 4].flatMap(v4 => GOLDEN_SCENES.map(([v, clip, idx]) => [v, { ...clip, v: v4 }, idx])),
 ];
-// the same scenes as plays of motion version 3 (posed as the Arena poses them; frozen before version 4)
-BODY_SCENES.push(...BODY_SCENES.map(([v, clip, idx]) => [v, { ...clip, v: 3 }, idx]));
 export async function bodiesSnapshot() {
   const { athleteBody, attachBody } = await import('../src/players.js');
   const { animateAthlete } = await import('../src/motion.js');

@@ -19,7 +19,7 @@ import {
   flightPath,
   motionOf,
 } from '../basketball.js';
-import { keepApart, SPACE } from '../motion.js';
+import { keepApart, SPACE, clearBall } from '../motion.js';
 import { finishFrame, putbackFrame } from '../finishes.js';
 import { actionFrames } from '../actions.js';
 import { reactionsFor, reactionFrame } from '../reactions.js';
@@ -219,6 +219,9 @@ export const playbackMethods = {
     if (pose.ballModel === 'physical' && !tr) {
       const b = this.blendBall(pose.ball, clipTime);
       this.ball.position.set(b.x, b.y, b.z);
+      // version 4: the dribbled ball drawn clear of the dribbler's legs as he is posed this frame (motion.js clearBall)
+      if (pose.dribble && this.holder && this.bodyVersion)
+        clearBall(this.holder, this.ball.position, pose.ballRadius || 0.13, { version: this.bodyVersion });
       return;
     }
     const u = clipTime / CLIP_SECONDS;

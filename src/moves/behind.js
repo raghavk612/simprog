@@ -35,7 +35,7 @@ export const behindBack = {
       ],
       flex: -0.45, // wrist cocked back the whole way (a push), so it never snaps as the palm turns
     },
-    { free: true, until: 0.88, bounce: [0.5, 0.05] },
+    { free: true, until: 0.88, bounce: [0.5, -0.06] }, // well behind the left heel: clear of the leg
     { hold: 'L', until: 0.88, keys: [{ t: 0, p: L1 }], n: [0, 1, 0] },
   ],
   hands: {

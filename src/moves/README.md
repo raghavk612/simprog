@@ -122,7 +122,8 @@ in the hand the ball is in (`behindBackCross`, `tweenBack`). Moves built from a 
   hand; feet in `STANCE`, body square, off hand at `GUARD`.
 - No ball through the floor; every bounce keeps 65-95% of its speed (82% is real); a held ball stays exactly in the hand.
 - No hand sent beyond his reach (104% of arm length); no hand faster than 12 units/s (a jump shot's release is about 10).
-- The ball does not pass through his legs or torso (clearance > −0.03).
+- The ball keeps clear of his legs and torso (clearance ≥ 0.02, `CLEARANCE`; the gym keeps a dribbled ball as far off the
+  legs, src/motion.js SELF.ballGap).
 - The last catch is soft (under 1.6 units/s).
 
 Passing the checks is necessary, not enough: look at the sheets. A move looks real when the hand leads the ball, the

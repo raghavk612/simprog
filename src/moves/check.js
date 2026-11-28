@@ -12,6 +12,9 @@ export const BODY = {
   torso: { y0: 0.98, y1: 1.5, r: 0.17 },
 };
 const CROUCH = 0.135;
+/* The least gap between the drawn ball and his legs or torso (units): as the gym keeps a dribbled ball off the legs
+   (src/motion.js SELF.ballGap). */
+export const CLEARANCE = 0.02;
 
 /* Distance from point p to segment ab. */
 function segDist(p, a, b) {
@@ -166,8 +169,10 @@ export function analyse(move, { ctx = null, dt = 1 / 480 } = {}) {
     P_.push(`a hand slips off the ball while holding it (${out.maxContactError.toFixed(3)})`);
   if (out.maxReach > 1.04)
     P_.push(`a hand is sent out of reach (${(out.maxReach * 100).toFixed(0)}% of arm length)`);
-  if (out.minClearance < -0.03)
-    P_.push(`the ball passes through his body at ${out.clearanceAt}s (${out.minClearance.toFixed(3)})`);
+  if (out.minClearance < CLEARANCE)
+    P_.push(
+      `the ball comes within ${CLEARANCE} of his legs or torso at ${out.clearanceAt}s (${out.minClearance.toFixed(3)})`,
+    );
   if (out.arriveSpeed > 1.6)
     P_.push(
       `the last catch is hard (${out.arriveSpeed.toFixed(2)} units/s; a dribble arrives at ${DRIBBLE.arrive})`,
