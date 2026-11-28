@@ -1,0 +1,12 @@
+/* The game screens: shared motion limits. Each screen's <screen>.css, <screen>.full.css (laptop) and
+   <screen>.compact.css (phone) load after this file. */
+:root {
+  --t-hover: 120ms;
+  --t-screen: 260ms;
+  --t-flight: 460ms;
+  --t-feedback: 600ms;
+  --t-reveal: 900ms;
+  --t-celebrate: 2000ms;
+  --t-hold: 700ms;
+  --ease-game: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

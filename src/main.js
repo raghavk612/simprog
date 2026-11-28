@@ -2,6 +2,7 @@
 // src/ui/README.md says where everything lives.
 import './style.css';
 import './theme.css';
+import './ui/css/game.css';
 import './a11y.css';
 import { onSettingsChange } from './settings.js';
 import { perfWanted } from './perfHud.js';
