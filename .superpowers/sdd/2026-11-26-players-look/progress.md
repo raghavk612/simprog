@@ -89,3 +89,4 @@ Prep: minor (deferred): v3 sampling-order determinism checks (motion-qa.mjs:81, 
 Prep: minor (deferred): a value on a rounding boundary could still flip between Node builds (negligible)
 Prep (motion:qa): complete (commits 0dc0bd4..9fd04b3, review clean)
 Task 5: dispatched (BASE 9fd04b3), implementer opus; carried: no-draw trace method from Task 4, motion:qa rounding, girth build for collision radii, title-scene moves fix allowed
+Task 5: reported DONE_WITH_CONCERNS (9fd04b3..10fca63); 6 concerns (high hand beside not in front of face; 8 moves fixed not 2; dribble push large/jumps 0.4%; step-back set wrist 0.10 from head; npm test +10 s; planted feet slide 6.6%); push lives in motion.js clearBall not dribbleWrist/stage.js; ea2f60e (controller commit of early JPGs) superseded by b799049; review dispatched
