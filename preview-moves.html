@@ -19,7 +19,7 @@
       import { athleteBody, attachBody } from './src/players.js';
       import { ballMaterial } from './src/materials.js';
       import { animateAthlete } from './src/motion.js';
-      import { ballDrop } from './src/basketball.js';
+      import { ballDrop, MOTION_VERSION } from './src/basketball.js';
       import { prepare, sample, mirrorMove, dribbleMove } from './src/moves/core.js';
       import { MOVES, Routine } from './src/moves/index.js';
       import { rootPose, worldFrame, toWorld } from './src/moves/stage.js';
@@ -167,7 +167,7 @@
         hero.position.set(root.x, root.y, root.z);
         hero.rotation.set(0, root.yaw, 0);
         hero.updateMatrixWorld(true);
-        animateAthlete(hero, { y: root.y, arms: 'dribble' }, { dt, motion: true, ball: W.ball, ballRadius: 0.13, holder: false, perform: W });
+        animateAthlete(hero, { y: root.y, arms: 'dribble' }, { dt, motion: true, ball: W.ball, ballRadius: 0.13, holder: false, perform: W, version: MOTION_VERSION });
         ballGroup.position.copy(W.ball);
         spinner.position.y = -ballDrop(W.ball.y);
         // spin: the move's own, or rolling with how it moves (a little while held)
@@ -183,7 +183,7 @@
           feeder.position.set(fp.x, 0, fp.z);
           feeder.rotation.set(0, toHero, 0);
           feeder.updateMatrixWorld(true);
-          animateAthlete(feeder, { y: 0, arms: f.extra?.feeder || 'relax' }, { dt, motion: true, ball: W.ball, ballRadius: 0.13, holder: near });
+          animateAthlete(feeder, { y: 0, arms: f.extra?.feeder || 'relax' }, { dt, motion: true, ball: W.ball, ballRadius: 0.13, holder: near, version: MOTION_VERSION });
         }
         return root;
       }

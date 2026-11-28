@@ -21,8 +21,14 @@ export const CLIP_SECONDS = 4.4; // one side's play; the run between plays happe
                catch-and-shoot's defender sags into help and closes out (a sprint, then chopping steps)
      3         physical movement (src/playsim.js): version 2's movement becomes what each player intends, and he follows it
                with a body's limits (speed, acceleration, braking, turning, reaction time); the play's promises (the
-               release spot and moment, the ball at the rim, the block, the rebound, who has the ball) are kept exactly */
-export const MOTION_VERSION = 3;
+               release spot and moment, the ball at the rim, the block, the rebound, who has the ball) are kept exactly
+     4         version 3's movement exactly (the same seeded bodies: the play's key reads min(v, 3)); the pose says so
+               (bodyVersion 4) and the gym's bodies keep to themselves: hands out of the head and torso, knees over the
+               feet in a defensive stance, the dribbled ball clear of the legs, the heel lifting late in a stride
+               (src/motion.js; a play of version 1 to 3 is posed bit-identically as before) */
+export const MOTION_VERSION = 4;
+/* The version whose movement a play has (version 4 moves as version 3: only the pose changes). */
+const moveV = c => Math.min(c.v ?? 0, 3);
 export const SHOTS = {
   catch: { label: 'Catch-and-shoot three', three: true, base: -0.035, finish: [4.2, 5.5], arc: 3.8 },
   pullup: { label: 'Pull-up jumper', three: false, base: 0.015, finish: [7, 2.7], arc: 3 },
@@ -737,7 +743,7 @@ const PLANS = new Map(),
       c.putback,
       c.afterSteal ? 1 : 0,
       c.points,
-      c.v ?? 0,
+      moveV(c),
     ].join('|');
 const remember = (cache, key, value) => {
   if (cache.size > 64) cache.delete(cache.keys().next().value);
@@ -916,8 +922,10 @@ function shooterRoute(c) {
 /* A play at a moment (seconds into it). Motion versions 1 and 2 are the authored play itself (sampleAuthored); from version 3
    the players move physically (src/playsim.js), worked out once per play. Same play + time always gives the same pose. */
 export function sampleClip(c, time) {
-  const p = sampleAuthored(c, time);
-  return (c.v ?? 1) >= 3 ? physical(c, time, p) : p;
+  const p = sampleAuthored(c, time),
+    q = (c.v ?? 1) >= 3 ? physical(c, time, p) : p;
+  if ((c.v ?? 1) >= 4) q.bodyVersion = c.v; // the pose reads it (src/motion.js); older plays have no such field
+  return q;
 }
 function sampleAuthored(c, time) {
   const fam = family(c.kind),

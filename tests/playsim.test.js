@@ -6,8 +6,25 @@ import * as L from '../scripts/motion-lib.mjs';
 // a spread of plays: every shot kind, each outcome, both teams (the full set is npm run motion:qa)
 const SAMPLE = L.clipSet().filter((_, i) => i % 23 === 0);
 
-test('motion version 3 is the current one; versions 1 and 2 are unchanged by it', () => {
-  assert.equal(B.MOTION_VERSION, 3);
+test("motion version 4 is the current one: version 3's movement exactly, flagged for the body fixes the pose reads", () => {
+  assert.equal(B.MOTION_VERSION, 4);
+  // every player and the ball where version 3 puts them (the seeded bodies too), and only the flag added
+  for (const { id, clip } of SAMPLE.slice(0, 16)) {
+    const S3 = L.samples({ ...clip, v: 3 }),
+      S4 = L.samples({ ...clip, v: 4 });
+    assert.ok(
+      S3.every(p => p.bodyVersion === undefined),
+      `${id}: no flag on version 3`,
+    );
+    assert.ok(
+      S4.every(p => p.bodyVersion === 4),
+      `${id}: version 4 says so`,
+    );
+    assert.equal(L.hashSamples(S4.map(({ bodyVersion, ...p }) => p)), L.hashSamples(S3), id);
+  }
+});
+
+test('motion version 3 adds the simulated fields to version 2; versions 1 and 2 are unchanged by it', () => {
   const c = L.clipOf('drive', { outcome: 'made' }, 'contested', 'home', 1);
   // version 2 has no simulated fields; version 3 adds them without changing the shape
   const p2 = B.sampleClip({ ...c, v: 2 }, 1.2),

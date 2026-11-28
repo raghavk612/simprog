@@ -266,6 +266,29 @@ export const DEFEND = {
   // elbows down, a little out; the high one under the hand, toward the man (out to the side it is a chicken wing)
   pole: { low: [0.35, -0.8, -0.3], high: [0.15, -0.8, 0.4], help: [0.25, -0.8, -0.5] },
 };
+/* The body's own space (motion version 4: hands, the ball and the planted foot keep out of the body), in the skeleton's
+   units. Radii are measured on the three templates (public/models/players), as parts of the shoulder joint's distance
+   from the spine (0.233 guard, 0.260 forward, 0.284 center), so one rule fits every variant:
+   - head: a sphere of 0.15 round the head bone (the skull's base: it holds the face and the jaw)
+   - torso: a capsule from the spine bone to the neck bone, the jersey's depth (0.56 x: 0.130-0.159; the jersey's front
+     and back lie at 0.125-0.143 at the 90th percentile; the strong build widens only the shoulders and arms)
+   - legs: the thigh (hip to knee, 0.45 x: 0.105-0.128, the skin's 90th percentile) and the shin (knee to ankle, 0.37 x:
+     0.086-0.105), with the ball kept SELF.ballGap clear of them
+   - toe: the ball of the foot, where the shoe's toe box starts (src/clothFit.js shoeZones toeBox), on the floor: the
+     point a rolling foot pivots on, in the ankle bone's own space */
+export const SELF = {
+  head: 0.15,
+  ballGap: 0.02,
+  half: body => Math.abs(body.bones.shoulder_R?.position.x || 0.25),
+  torso: body => 0.56 * SELF.half(body),
+  legs: body => ({ thigh: 0.45 * SELF.half(body), shin: 0.37 * SELF.half(body) }),
+  toe(body, side, out) {
+    const R = rest(body),
+      F = body.feet,
+      ankleY = R.legs[side].ankleY;
+    return F ? out.set(0, -F.ankle[1], F.toeBox - F.ankle[2]) : out.set(0, -ankleY, 0.17);
+  },
+};
 const quatFrom = (() => {
   const m0 = new THREE.Matrix4(),
     m1 = new THREE.Matrix4(),

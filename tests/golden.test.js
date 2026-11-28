@@ -139,8 +139,11 @@ function driveFrames(animateAthlete, body, player, clip, idx) {
     player.position.set(a.x, a.y, a.z);
     player.rotation.set(0, a.yaw, 0);
     ballV.set(pose.ball.x, pose.ball.y, pose.ball.z);
-    const d = dribbleAt(pose.bounce),
-      holder = Math.hypot(a.x - ballV.x, a.z - ballV.z) < 0.85 && ballV.y < 2.9,
+    // from version 3 the play says who has the ball and where the dribbling hand is, as the Arena reads them
+    // (src/arena/playback.js); older plays: the nearest player, and the dribble on the play's beat
+    const arena = (clip.v ?? 1) >= 3,
+      d = (arena && pose.dribble) || dribbleAt(pose.bounce),
+      holder = arena ? pose.holder === idx : Math.hypot(a.x - ballV.x, a.z - ballV.z) < 0.85 && ballV.y < 2.9,
       perform =
         idx === off && pose.shotHands
           ? shotPerform(pose.shotHands)
@@ -160,6 +163,7 @@ function driveFrames(animateAthlete, body, player, clip, idx) {
         dribble: d,
         perform,
         family: family(clip.kind),
+        ...(arena ? { version: pose.bodyVersion } : {}),
       },
     );
     if (f % 12 === 0) frames.push(digest(boneState(body)));
@@ -189,6 +193,8 @@ export const BODY_SCENES = [
   ['guard', { kind: 'euro', team: 'away', lane: 1, contest: 'contested', outcome: 'steal', points: 0 }, 0],
   ['guard', { kind: 'roll', team: 'home', lane: 1, contest: 'contested', outcome: 'miss', points: 0 }, 1],
 ];
+// the same scenes as plays of motion version 3 (posed as the Arena poses them; frozen before version 4)
+BODY_SCENES.push(...BODY_SCENES.map(([v, clip, idx]) => [v, { ...clip, v: 3 }, idx]));
 export async function bodiesSnapshot() {
   const { athleteBody, attachBody } = await import('../src/players.js');
   const { animateAthlete } = await import('../src/motion.js');
@@ -251,4 +257,6 @@ test('golden bodies: animateAthlete poses every bone as recorded', async () => {
     else if (i >= 0) bad.push(`${k} at frame ${i * 12}`);
   }
   assert.deepEqual(bad, [], `animateAthlete changed:\n${bad.join('\n')}`);
+  const unrecorded = Object.keys(now).filter(k => !GOLD.bodies[k]);
+  assert.deepEqual(unrecorded, [], 'every body scene is recorded (npm run golden:update)');
 });

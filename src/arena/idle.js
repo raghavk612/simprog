@@ -3,7 +3,7 @@
 // and passes the ball to the dribbler. On the title the dribbler (people[2]) plays a show to the camera: a Routine of
 // ball-handling moves from src/moves (titleShow), with a teammate rebounding his jumpers (titleCtx). Reduced motion and
 // the title's pause hold everything still.
-import { guardSpot, dribbleAt, DRIBBLE } from '../basketball.js';
+import { guardSpot, dribbleAt, DRIBBLE, MOTION_VERSION } from '../basketball.js';
 import { heroYaw, HERO } from '../title.js';
 import { MOVES, Routine } from '../moves/index.js';
 import { rootPose, worldFrame } from '../moves/stage.js';
@@ -16,6 +16,7 @@ export const idleMethods = {
      its pause (WCAG 2.2.2) holds everything where it is. */
   idleFrame(dt, titled, still) {
     this.ballPhysical = false; // the idle gym's ball is the old dribble (Arena.settleBall)
+    this.bodyVersion = MOTION_VERSION; // no play here: the bodies pose as the newest plays do (motion.js)
     // Idle gym: dribbling and movement only. No invisible automatic shot loop.
     // Players jog back to their spots and the ball is passed to the dribbler; nothing snaps unless motion is off.
     // On the title screen the dribbler (people[2]) plays to the camera at HERO instead of his usual spot.

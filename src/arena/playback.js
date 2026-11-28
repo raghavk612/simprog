@@ -297,6 +297,8 @@ export const playbackMethods = {
     } else if (this.motion !== this.blendMotion) this.snapshot(clipTime);
     this.blendMotion = this.motion;
     const pose = sampleClip(clip, this.motion ? clipTime : presentation.resolved ? CLIP_SECONDS : 0);
+    // the play's motion version for the bodies (motion.js: from version 4 they keep out of themselves); older plays none
+    this.bodyVersion = pose.bodyVersion || 0;
     if (!this.transit) {
       // in a play the hand keeps the play's beat; motion version 3 dribbles a real bounce (src/ballsim.js) and says
       // where the hand is

@@ -939,6 +939,7 @@ export function athleteBody(
     key: bodyKey(variant, look, build),
     build,
     look,
+    feet: feetFit || null, // the shoe's zones (src/clothFit.js shoeZones): motion.js rolls the foot on its toe box
     height: info.height,
     sharedGeometry: true,
     setLettering,
