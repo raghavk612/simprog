@@ -1453,3 +1453,14 @@ dialog:has(.settings) .modal-content {
     border: 1px solid CanvasText;
   }
 }
+
+/* ---- The drawings (src/ui/drawings) in high contrast and forced colours: their colours are their own and never follow
+   the theme, so they go, and the panel's words and outlines carry the screen. ---- */
+.a11y-high-contrast .ka-art {
+  display: none;
+}
+@media (forced-colors: active) {
+  .ka-art {
+    display: none;
+  }
+}

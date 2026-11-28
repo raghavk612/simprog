@@ -31,7 +31,7 @@ const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 // The interface: main.js and everything in src/ui/.
 const UI = [
   '../src/main.js',
-  ...['../src/ui/', '../src/ui/screens/'].flatMap(d =>
+  ...['../src/ui/', '../src/ui/screens/', '../src/ui/drawings/'].flatMap(d =>
     fs
       .readdirSync(new URL(d, import.meta.url))
       .filter(n => n.endsWith('.js'))

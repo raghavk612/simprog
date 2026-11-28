@@ -28,6 +28,7 @@ import {
   NAV_GLYPHS,
 } from './markup.js';
 import { glyphImage, isLiveMatch } from './art.js';
+import { syncDrawings } from './drawings/index.js';
 import { state, view, setView, ui } from './store.js';
 import { landing, titlePreview, syncTitlePause } from './screens/landing.js';
 import { home, nextStepButton } from './screens/home.js';
@@ -61,7 +62,8 @@ const PAGES = {
   standings: standingsView,
   data: dataView,
 };
-// Settings that the 3D gym and the jerseys follow.
+// Settings that the 3D gym, the jerseys and the drawings follow. Low graphics, chosen or where Auto has settled, holds
+// the drawings still (gfx-low, drawings/index.js); the gym's level is only read here.
 export function applyArena() {
   const a = getA11y();
   setJerseyMotion(!a.reducedMotion);
@@ -70,6 +72,7 @@ export function applyArena() {
   arena.setQuality(a.graphics);
   arena.setPlayers(a.players);
   arena.speed = ui.playbackSpeed * a.playbackSpeed;
+  document.documentElement.classList.toggle('gfx-low', a.graphics === 'low' || arena.level === 'low');
 }
 // The 3D gym's frame on a page: the venue tag, and on Game day the camera buttons.
 export function stage(cls = '', { controls = true } = {}) {
@@ -297,6 +300,7 @@ export function render() {
   }
   if (enter) $('.page-head')?.classList.add('enter');
   fitGhost();
+  syncDrawings(app);
   for (const k of flash.keys) $(`.scorebug .sb-${k} dd`)?.classList.add('sb-flash');
   const target = $('#arena');
   if (target) {

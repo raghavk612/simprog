@@ -12,6 +12,7 @@ import { arena, modal, app } from './ui/page.js';
 import { data, view, ui, setData, setView, restoreSave } from './ui/store.js';
 import { html } from './ui/markup.js';
 import { installGlyphFallback } from './ui/art.js';
+import { installDrawings } from './ui/drawings/index.js';
 import { render, applyArena, syncCrowd, keepNavTabInView, syncCameraButtons, fitGhost } from './ui/shell.js';
 import { onAction, onChange } from './ui/actions.js';
 import { onShortcut, pickWithNumberKeys } from './ui/keyboard.js';
@@ -27,6 +28,7 @@ import { onSkillKey } from './ui/screens/breaks.js';
 // The 3D gym follows the settings, shows the first-person player tag, and reports each play as it resolves.
 watchLayoutMode(); // before the first render: every stylesheet keys off data-mode and data-facing
 installGlyphFallback(); // before the first render: a coin or whistle that fails to load shows its SVG instead
+installDrawings(); // before the first render: the drawings' loops and their still frame
 applyArena();
 setInterval(fpHud, 150);
 // dev builds, or any build opened with ?perf (scripts/perf.mjs measures the built game): the gym for checking plays by
