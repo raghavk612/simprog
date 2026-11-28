@@ -5,7 +5,7 @@ Branch `players-look`, BASE 5af2a50. Commits (mine):
 - ae2c399 Motion version 4: version 3's movement, flagged for the pose
 - 50794db Poses that respect the body (motion version 4)
 - e20378d Defensive stance: the feet really 1.3 x the shoulders apart, toes out by the foot's turn
-- the evidence commit that adds this report (pictures, perf, realism-log)
+- b799049 Task 5 evidence (pictures, perf, realism-log, this report)
 
 Note: ea2f60e ("Task 5 check pictures ...") on the branch is not mine: someone committed my in-progress JPGs (taken
 before e20378d's stance fix) while I worked. The evidence commit replaces them with the post-fix pictures and drops
