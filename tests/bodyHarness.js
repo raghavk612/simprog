@@ -71,7 +71,7 @@ const segDist = (p, a, b) => {
 };
 /* One frame's measurements of a posed body (world matrices updated). SELF: motion.js SELF (the radii). ball: the drawn
    ball's centre when this player dribbles it, else null. */
-export function measure(body, player, SELF, ball = null) {
+export function measure(body, player, SELF, ball = null, drawn = null) {
   player.updateMatrixWorld(true);
   const b = body.bones,
     head = W(b.head),
@@ -85,6 +85,7 @@ export function measure(body, player, SELF, ball = null) {
       ball: Infinity,
       toe: {},
       drawn: ball ? ball.clone() : null,
+      ballAt: drawn ? drawn.clone() : null, // the ball as drawn, dribbled or not
     };
   for (const s of ['R', 'L']) {
     const w = W(b['wrist_' + s]);
@@ -123,7 +124,8 @@ export async function drive(clip, idx, v, each, { every = 1, keep = false } = {}
   const { body, player } = await newPlayer(v, idx, { keep });
   const off = clip.team === 'home' ? 0 : 5,
     mk = 5 - off,
-    ballV = new THREE.Vector3();
+    ballV = new THREE.Vector3(),
+    clear = {};
   seeded(() => {
     for (let f = 0; f <= Math.round(CLIP_SECONDS * 60); f++) {
       const pose = sampleClip(clip, f / 60),
@@ -158,9 +160,19 @@ export async function drive(clip, idx, v, each, { every = 1, keep = false } = {}
           version: pose.bodyVersion,
         },
       );
+      // the Arena (playback.js placePlayBall) draws the play's ball through clearBall every frame of a physical ball
       const dribbling = holder && a.arms === 'dribble' && !!pose.dribble;
-      if (dribbling && clearBall) clearBall(player, ballV, 0.13, { version: pose.bodyVersion });
-      if (f % every === 0) each(f, measure(body, player, SELF, dribbling ? ballV : null), a, pose, player);
+      if (pose.ballModel === 'physical')
+        clearBall(player, ballV, 0.13, {
+          version: pose.bodyVersion,
+          state: clear,
+          dribbling: holder && !!pose.dribble,
+        });
+      if (f % every === 0) {
+        const out = measure(body, player, SELF, dribbling ? ballV : null, ballV);
+        out.lag = clear.lag || 0; // how far the drawn ball is still behind its clear spot (clearBall's rate limit)
+        each(f, out, a, pose, player);
+      }
     }
   });
 }

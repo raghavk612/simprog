@@ -263,6 +263,9 @@ export const DEFEND = {
   high: [0.12, 0.4, 0.82], // up in the passing lane, reaching out at the ball handler (a hand by the head reads as idle)
   help: [0.06, -0.62, 0.48], // pistols: hands in front at the hips, just outside the shoulders
   onBall: [2.0, 3.2], // distance to the ball (units): fully on-ball inside the first, help beyond the second
+  // version 4: the on-ball high hand's wrist from the head bone: up level with the eyes, 0.36 out toward the man (the face
+  // is about 0.13 in front of the bone), turned his way up to 0.9 rad off straight ahead
+  face: [0, 0.03, 0.36],
   // elbows down, a little out; the high one under the hand, toward the man (out to the side it is a chicken wing)
   pole: { low: [0.35, -0.8, -0.3], high: [0.15, -0.8, 0.4], help: [0.25, -0.8, -0.5] },
 };
@@ -279,6 +282,11 @@ export const DEFEND = {
 export const SELF = {
   head: 0.15,
   ballGap: 0.02,
+  // how fast the drawn dribble ball may leave the play's ball, or come back to it (units a frame): ballStep (3 u/s at 60
+  // fps) or up to ballFast for the two together, the fastest a version 3 dribble moves in a frame (0.222 units: 13 u/s,
+  // over the 200 seeded plays and the golden scenes)
+  ballStep: 0.05,
+  ballFast: 0.222,
   half: body => Math.abs(body.bones.shoulder_R?.position.x || 0.25),
   torso: body => 0.56 * SELF.half(body),
   legs: body => ({ thigh: 0.39 * SELF.half(body), shin: 0.31 * SELF.half(body) }),
@@ -832,7 +840,16 @@ function animateArms(
       spine: chest.worldToLocal(_ss.setFromMatrixPosition(b.spine.matrixWorld)),
       rH: SELF.head,
       rT: SELF.torso(u.body),
+      face: null,
     };
+    // the on-ball defender's high hand: up in front of his face, between it and the man (the ball), pointed at him
+    if (ctx.ball && (pose.arms || '') === 'defend') {
+      const B = chest.worldToLocal(_sf2.copy(ctx.ball)).sub(self.head).setY(0),
+        ang = Math.max(-0.9, Math.min(0.9, Math.atan2(B.x, B.z)));
+      self.face = _sf3
+        .set(Math.sin(ang) * DEFEND.face[2], DEFEND.face[1], Math.cos(ang) * DEFEND.face[2])
+        .add(self.head);
+    }
   }
   let arms = pose.arms || 'relax';
   if (arms === 'run') arms = 'relax';
@@ -936,7 +953,7 @@ function animateArms(
     if (dribbling) a.userData.elbow.rotation.y = -side * 1.35 * dribbling; // pronation (palms face the body at rest)
     // the defensive stance: hands placed in front of the body by IK, between the on-ball and the help stance
     m.defW = damp(m.defW ?? 0, arms === 'defend' ? 1 : 0, 8, dt);
-    if (m.defW > 0.01 && rest) defendArm(player, a, j, side, rest, m, ctx, t, S);
+    if (m.defW > 0.01 && rest) defendArm(player, a, j, side, rest, m, ctx, t, S, self?.face);
     // going up to block: the high hand goes for the ball when it is close (a swat when the play is a block, a swipe that
     // misses when it is not), its arm reaching straight at it when it is just out of reach
     if (arms === 'block' && ball && !holder && j === m.high && rest) {
@@ -1021,7 +1038,9 @@ function animateArms(
   u.body.setSpread?.(m.spread[0], m.spread[1]);
 }
 /* ---- Motion version 4: the body keeps out of itself ---- */
-const _sh = new THREE.Vector3(),
+const _sf2 = new THREE.Vector3(),
+  _sf3 = new THREE.Vector3(),
+  _sh = new THREE.Vector3(),
   _sn = new THREE.Vector3(),
   _ss = new THREE.Vector3(),
   _hb = new THREE.Vector3(),
@@ -1084,8 +1103,8 @@ const _fa = new THREE.Vector3(),
    point; early in the swing it eases back into the free leg. The lock's weight is the gait's (gw) on the floor (ground: not
    in the air, not in a move's footwork), so a standing player and a jumper are posed as before. The leg is solved exactly
    to the ankle this puts (legIK, aimed once more by the bones' real offsets) and the ankle carries the foot's turn.
-   m.feet[s] keeps the lock: {P (world), psi (yaw), planted, w (weight this frame), roll (radians), reach (the lock's
-   ankle from the hip, in leg lengths), frame}. */
+   m.feet[s] keeps the lock: {P (world), psi (yaw), planted, held, lock, w (its weight this frame), g (the gait's weight
+   on the floor), roll (radians), reach (the lock's ankle from the hip, in leg lengths), frame}. */
 function plantFoot(player, body, s, j, m, R, ctx, { gw, ground, g, dir, toeOut = 0 }) {
   const b = body.bones,
     hip = b['hip_' + s],
@@ -1120,31 +1139,57 @@ function plantFoot(player, body, s, j, m, R, ctx, { gw, ground, g, dir, toeOut =
           .distanceTo(_fd.setFromMatrixPosition(hip.matrixWorld)) /
         ((L.thigh + L.shin) * k)
       : 0,
-    lockW = ctx.motion ? gw * ground * (1 - smooth01((reachK - 0.975) / 0.02)) : 0,
-    roll = roll0 * lockW;
+    fade = 1 - smooth01((reachK - 0.975) / 0.02),
+    g0 = ctx.motion ? gw * ground : 0;
   // the ball of the free foot, laid flat the way it points
   const Pfree = _fp.copy(o).multiplyScalar(k).applyQuaternion(_fl.setFromAxisAngle(UP, psiFree)).add(freeA);
+  // the lock (F.lock 0..1): it takes hold when the gait has the foot planted and carries his weight (g0, the gait's weight
+  // on the floor, 0.3 or more: walking or running, not standing or in the air), from where the foot is drawn then, and
+  // holds in full until the foot leaves the floor, whatever the gait's weight does meanwhile (a start, a stop); only if he
+  // stops (g0 under 0.15) does it let go, over 0.15 s. Out of the leg's reach (fade) the spot slides to where it can be.
+  F.lock ??= 0;
   let aw;
+  if (!valid) {
+    F.P.copy(Pfree);
+    F.psi = psiFree;
+    F.lock = 0;
+    F.held = false;
+  }
   if (ph < st) {
-    if (!valid || !F.planted) {
-      F.P.copy(Pfree);
-      F.psi = psiFree;
-    } else if (lockW < 1) {
-      F.P.lerp(Pfree, 1 - lockW);
-      F.psi = mixAngle(F.psi, psiFree, 1 - lockW);
+    if (!F.planted) {
+      // touch-down: a new stance (the swing has eased the foot back into the free leg)
+      F.held = false;
+      F.lock = 0;
+    }
+    if (!F.held && g0 >= 0.3) {
+      // take hold from where the foot is drawn now (the free foot, or the last lock letting go)
+      F.P.lerp(Pfree, 1 - F.lock);
+      F.psi = mixAngle(psiFree, F.psi, F.lock);
+      F.lock = 1;
+      F.held = true;
+    } else if (F.held && g0 < 0.15) F.held = false;
+    if (!F.held) {
+      F.lock = Math.max(0, F.lock - (ctx.dt || 0) / 0.15);
+      if (F.lock === 0) {
+        F.P.copy(Pfree);
+        F.psi = psiFree;
+      }
+    }
+    if (fade < 1) {
+      F.P.lerp(Pfree, 1 - fade);
+      F.psi = mixAngle(F.psi, psiFree, 1 - fade);
     }
     F.planted = true;
-    aw = lockW;
+    aw = F.lock * fade;
   } else {
-    if (!valid) {
-      F.P.copy(Pfree);
-      F.psi = psiFree;
-    }
     F.planted = false;
-    aw = valid ? lockW * (1 - smooth01((ph - st) / (T - st) / 0.35)) : 0;
+    F.held = false;
+    aw = F.lock * fade * (1 - smooth01((ph - st) / (T - st) / 0.35));
   }
+  const roll = roll0 * gw * aw;
   F.frame = m.frame;
   F.w = aw;
+  F.g = g0;
   F.roll = roll;
   F.reach = reachK;
   if (ground < 1e-4) return;
@@ -1184,36 +1229,68 @@ function plantFoot(player, body, s, j, m, R, ctx, { gw, ground, g, dir, toeOut =
 }
 /* The ball a version 4 dribbler bounces, as the gym draws it (ball: the play's ball, changed in place; radius r): out of
    his legs, the thigh and the shin capsules as they are posed this frame (SELF.legs), SELF.ballGap clear (clearOfLegs,
-   twice: a second leg it was pushed toward). The Arena calls it after posing him, every frame he dribbles; nothing for
-   an older play, the classic figure or a player without legs. Returns how far it moved. */
+   twice: a second leg it was pushed toward). That target has no memory, so it decides no side of a leg by where the ball
+   was; it can jump where the nearest clear point jumps past a leg. With `state` (the caller's: the Arena keeps one for
+   the play's ball) the drawn offset from the play's ball follows the target at most SELF.ballStep a frame, so the drawn
+   ball never moves more than that faster than the play's own; when he is not dribbling (dribbling false, or no legs, or
+   an older play) the target is no offset and it eases back. The Arena calls it after posing him, every frame of a play's
+   physical ball. Returns the offset's length. */
 const _lc = Array.from({ length: 4 }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0 })),
-  _lax = new THREE.Vector3();
-export function clearBall(player, ball, r = 0.13, { version } = {}) {
+  _lax = new THREE.Vector3(),
+  _lraw = new THREE.Vector3(),
+  _ltg = new THREE.Vector3();
+export function clearBall(player, ball, r = 0.13, { version, state = null, dribbling = true } = {}) {
   const body = player?.userData.body,
-    b = body?.bones;
-  if (!bodyFixes(version) || !b?.ankle_R || !b.ankle_L || !b.knee_R || !b.hip_R) return 0;
-  const k = player.scale.x || 1,
-    R = SELF.legs(body);
-  let n = 0;
-  for (const s of ['R', 'L']) {
-    b['ankle_' + s].updateWorldMatrix(true, false);
-    const kn = _lc[n].b.setFromMatrixPosition(b['knee_' + s].matrixWorld);
-    _lc[n].a.setFromMatrixPosition(b['hip_' + s].matrixWorld);
-    _lc[n++].r = R.thigh * k;
-    _lc[n].a.copy(kn);
-    _lc[n].b.setFromMatrixPosition(b['ankle_' + s].matrixWorld);
-    _lc[n++].r = R.shin * k;
+    b = body?.bones,
+    raw = _lraw.copy(ball),
+    target = _ltg.set(0, 0, 0);
+  if (!bodyFixes(version)) {
+    if (state) state.off?.set(0, 0, 0);
+    return 0;
   }
-  // his body's axis: the vertical through the middle of his hips
-  _lax.copy(_lc[0].a).add(_lc[2].a).multiplyScalar(0.5);
-  const gap = SELF.ballGap + 0.002;
-  return clearOfLegs(ball, _lc, r, gap, _lax) + clearOfLegs(ball, _lc, r, gap, _lax);
+  if (dribbling && b?.ankle_R && b.ankle_L && b.knee_R && b.hip_R) {
+    const k = player.scale.x || 1,
+      R = SELF.legs(body);
+    let n = 0;
+    for (const s of ['R', 'L']) {
+      b['ankle_' + s].updateWorldMatrix(true, false);
+      const kn = _lc[n].b.setFromMatrixPosition(b['knee_' + s].matrixWorld);
+      _lc[n].a.setFromMatrixPosition(b['hip_' + s].matrixWorld);
+      _lc[n++].r = R.thigh * k;
+      _lc[n].a.copy(kn);
+      _lc[n].b.setFromMatrixPosition(b['ankle_' + s].matrixWorld);
+      _lc[n++].r = R.shin * k;
+    }
+    // his body's axis: the vertical through the middle of his hips
+    _lax.copy(_lc[0].a).add(_lc[2].a).multiplyScalar(0.5);
+    const gap = SELF.ballGap + 0.002;
+    clearOfLegs(ball, _lc, r, gap, _lax);
+    clearOfLegs(ball, _lc, r, gap, _lax);
+    target.copy(ball).sub(raw);
+  }
+  if (!state) return target.length();
+  // the offset may change by SELF.ballStep a frame, or more while the play's ball itself moves slowly, so long as the
+  // drawn ball moves no further in a frame than SELF.ballFast (the fastest a version 3 dribble moves)
+  const off = (state.off ??= new THREE.Vector3()),
+    moved = state.raw ? raw.distanceTo(state.raw) : 0;
+  (state.raw ??= new THREE.Vector3()).copy(raw);
+  stepToward(off, target, Math.max(SELF.ballStep, SELF.ballFast - moved));
+  state.lag = _cs.copy(target).sub(off).length(); // how far it is still behind where it should be
+  ball.copy(raw).add(off);
+  return off.length();
+}
+/* Moves v (changed in place) toward target by at most `step`. */
+export function stepToward(v, target, step) {
+  const d = _cs.copy(target).sub(v),
+    l = d.length();
+  if (l <= step) return v.copy(target);
+  return v.addScaledVector(d, step / l);
 }
 /* One arm of the defensive stance (DEFEND): the wrist target eases (so hands never snap between stances), then arm IK.
    m.onBall: 1 near the ball, 0 in help; m.lowHand: which hand traces the ball (the ball's side, with some hysteresis). */
 const _d = new THREE.Vector3(),
   _p = new THREE.Vector3();
-function defendArm(player, a, j, side, rest, m, ctx, t, S) {
+function defendArm(player, a, j, side, rest, m, ctx, t, S, face = null) {
   const reach = rest.L1 + rest.L2;
   if (j === 0) {
     // once per frame (the right arm comes first): how close the ball is, and which side it is on
@@ -1244,10 +1321,27 @@ function defendArm(player, a, j, side, rest, m, ctx, t, S) {
   want[1] += beat;
   const pole = [0, 1, 2].map(k => DEFEND.pole.help[k] + (poleOn[k] - DEFEND.pole.help[k]) * ob);
   m.defT ??= [null, null];
-  const T = (m.defT[j] ??= new THREE.Vector3()),
-    goal = _d.set(S.x + want[0], S.y + want[1], S.z + want[2]);
+  let T = (m.defT[j] ??= new THREE.Vector3());
+  const goal = _d.set(S.x + want[0], S.y + want[1], S.z + want[2]);
   if (m.defT[j].lengthSq() === 0) T.copy(goal);
   else T.lerp(goal, 1 - Math.exp(-12 * (ctx.dt || 0)));
+  // version 4 (face: the high hand's on-ball spot, chest space): the high hand eases to it from the help stance instead;
+  // its own eased target, so the old one above goes on as it always did
+  if (face && !low) {
+    m.defT4 ??= [null, null];
+    const T4 = (m.defT4[j] ??= new THREE.Vector3()),
+      h = DEFEND.help,
+      g4 = _d.set(
+        S.x + h[0] * reach * side + (face.x - S.x - h[0] * reach * side) * ob,
+        S.y + h[1] * reach + (face.y - S.y - h[1] * reach) * ob + beat,
+        S.z + h[2] * reach + (face.z - S.z - h[2] * reach) * ob,
+      );
+    m.defT4F ??= [-9, -9];
+    if (m.defT4F[j] !== m.frame - 1) T4.copy(T); // (again) the high hand: from where the hand's target was
+    T4.lerp(g4, 1 - Math.exp(-12 * (ctx.dt || 0)));
+    m.defT4F[j] = m.frame;
+    T = T4;
+  }
   const sol = solveArm(S, T, rest.L1, rest.L2, _p.set(pole[0] * side, pole[1], pole[2]).normalize());
   if (!sol) return;
   quatFrom(rest.u0, rest.b0, sol.u, sol.b, _q);

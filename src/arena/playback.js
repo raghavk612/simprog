@@ -219,11 +219,16 @@ export const playbackMethods = {
     if (pose.ballModel === 'physical' && !tr) {
       const b = this.blendBall(pose.ball, clipTime);
       this.ball.position.set(b.x, b.y, b.z);
-      // version 4: the dribbled ball drawn clear of the dribbler's legs as he is posed this frame (motion.js clearBall)
-      if (pose.dribble && this.holder && this.bodyVersion)
-        clearBall(this.holder, this.ball.position, pose.ballRadius || 0.13, { version: this.bodyVersion });
+      // version 4: the dribbled ball drawn clear of the dribbler's legs as he is posed this frame (motion.js clearBall),
+      // its offset from the play's ball changing no faster than SELF.ballStep a frame (this.ballClear keeps it)
+      clearBall(this.holder, this.ball.position, pose.ballRadius || 0.13, {
+        version: this.bodyVersion,
+        state: (this.ballClear ??= {}),
+        dribbling: !!pose.dribble && !!this.holder,
+      });
       return;
     }
+    this.ballClear = null; // the version 4 dribble offset (above) starts afresh with the next physical ball
     const u = clipTime / CLIP_SECONDS;
     // While a player is still easing into place the ball stays in his hands (the handler, or the defender after a steal).
     const sm = x => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x)),

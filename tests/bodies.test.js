@@ -202,54 +202,135 @@ test('the defensive stance as posed: ankles 1.2-1.4 x the shoulders apart, knees
 
 /* ---- the bodies in plays ---- */
 const VARIANT = i => ['guard', 'guard', 'forward', 'forward', 'center'][i % 5];
-async function check(name, clip, idx, v, bad) {
-  const toe = {};
+/* The checks on one actor of a play, every frame. bad: lists of failures by kind; stats: counts the tests bound. */
+async function check(name, clip, idx, v, bad, stats) {
+  const toe = {},
+    ball = { raw: null, drawn: null },
+    hand = { low: null, since: 0, steady: 0 };
   await drive(clip, idx, v, (f, m, a, pose, player) => {
-    const at = `${name} f${f}`;
+    const at = `${name} f${f}`,
+      st = player.userData.motionState;
     if (m.head < M.SELF.head - 1e-3) bad.head.push(`${at}: ${m.head.toFixed(3)} (${a.arms})`);
     if (m.torso < -1e-3) bad.torso.push(`${at}: ${m.torso.toFixed(3)} inside (${a.arms})`);
     if (a.arms === 'defend' && a.y < 0.01)
       for (const k of m.knee)
         if (k.bend > 0.35 && k.y < 0.2 && k.angle > 15 * DEG)
           bad.knee.push(`${at} ${k.side}: ${(k.angle / DEG).toFixed(1)} deg`);
-    if (m.ball < M.SELF.ballGap - 1e-3) bad.ball.push(`${at}: ${m.ball.toFixed(3)}`);
-    // a foot the gait has planted (full weight on the lock) stays where it was put down, its toe on the floor
-    const feet = player.userData.motionState.feet || {};
+    // the dribbled ball: clear of the legs, except while the drawn ball is still catching up with its clear spot
+    if (Number.isFinite(m.ball)) {
+      stats.dribble++;
+      if (m.lag > 1e-4) stats.catchUp++;
+      else if (m.ball < M.SELF.ballGap - 1e-3) bad.ball.push(`${at}: ${m.ball.toFixed(3)}`);
+    }
+    // and the drawn ball never moves further in a frame than the play's ball does plus SELF.ballStep, nor than the
+    // fastest version 3 dribble frame (SELF.ballFast) when that is more
+    if (pose.ballModel === 'physical' && m.ballAt) {
+      const raw = new THREE.Vector3(pose.ball.x, pose.ball.y, pose.ball.z);
+      if (ball.raw) {
+        const step = m.ballAt.distanceTo(ball.drawn),
+          rawStep = raw.distanceTo(ball.raw),
+          cap = Math.max(rawStep + M.SELF.ballStep, M.SELF.ballFast);
+        if (Number.isFinite(m.ball) && ball.dribbled) stats.maxStep = Math.max(stats.maxStep, step);
+        if (step > cap + 1e-6)
+          bad.step.push(`${at}: ${step.toFixed(3)} (the play's ball ${rawStep.toFixed(3)})`);
+      }
+      ball.raw = raw;
+      ball.drawn = m.ballAt.clone();
+      ball.dribbled = Number.isFinite(m.ball);
+    } else ball.raw = ball.drawn = null;
+    // on the ball (steady: the same high hand and on-ball for 0.3 s), the high hand is up in front of his face, between
+    // it and the man (the way to him, turned at most 0.9 rad off his facing, as motion.js DEFEND.face)
+    if (st.lowHand !== hand.low) {
+      hand.low = st.lowHand;
+      hand.since = 0;
+    } else hand.since++;
+    const onBall =
+      a.arms === 'defend' &&
+      a.y < 0.01 &&
+      (st.onBall ?? 0) > 0.9 &&
+      (st.defW ?? 0) > 0.95 &&
+      (st.def4 ?? 0) > 0.9;
+    hand.steady = onBall ? hand.steady + 1 : 0;
+    if (onBall && hand.steady >= 18 && hand.since >= 18) {
+      stats.onBall++;
+      const b = player.userData.body.bones,
+        w = new THREE.Vector3().setFromMatrixPosition(
+          b[st.lowHand === 1 ? 'wrist_R' : 'wrist_L'].matrixWorld,
+        ),
+        h = new THREE.Vector3().setFromMatrixPosition(b.head.matrixWorld),
+        yaw = player.rotation.y,
+        bearing = Math.atan2(pose.ball.x - h.x, pose.ball.z - h.z),
+        ang =
+          yaw + Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(bearing - yaw), Math.cos(bearing - yaw)))),
+        d = new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang)),
+        o = w.sub(h),
+        along = o.dot(d),
+        across = Math.hypot(o.x - d.x * along, o.z - d.z * along);
+      if (!(along >= 0.2 && Math.abs(o.y) <= 0.2 && across <= 0.2)) {
+        stats.handOff++;
+        stats.handOffEg ??= `${at}: out ${along.toFixed(2)}, up ${o.y.toFixed(2)}, across ${across.toFixed(2)}`;
+      }
+    }
+    // a planted foot that carries his weight (the gait's weight on the floor 0.3 or more: walking or running, starting
+    // or stopping, not standing, not in the air) stays where it was put down, within the leg's reach
+    const feet = st.feet || {};
     for (const s of ['R', 'L']) {
       const F = feet[s];
-      if (F?.planted && F.w >= 0.999) {
+      if (F?.planted && (F.g ?? F.w) >= 0.3 && a.y < 1e-6 && (F.reach ?? 0) <= 0.975) {
+        stats.planted++;
         const t0 = (toe[s] ??= m.toe[s].clone()),
-          d = m.toe[s].distanceTo(t0);
-        if (d > 0.01) bad.toe.push(`${at} ${s}: ${d.toFixed(4)}`);
+          dd = m.toe[s].distanceTo(t0);
+        if (dd > 0.01) bad.toe.push(`${at} ${s}: ${dd.toFixed(4)} (gait weight ${(F.g ?? F.w).toFixed(2)})`);
       } else toe[s] = null;
     }
   });
 }
+const newStats = () => ({ dribble: 0, catchUp: 0, maxStep: 0, onBall: 0, handOff: 0, planted: 0 });
 const report = bad =>
   Object.entries(bad)
     .filter(([, v]) => v.length)
     .map(([k, v]) => `${k}: ${v.length} frames, e.g. ${v.slice(0, +(process.env.SHOW || 4)).join('; ')}`)
     .join('\n');
 
+/* The bounds on the counts (see each assertion), shared by both tests. */
+function bounds(stats, what) {
+  // dribbled from one frame to the next: no faster than 0.25 a frame (15 u/s; the play's own dribble at most 0.222)
+  assert.ok(stats.maxStep <= 0.25, `${what}: the dribbled ball moved ${stats.maxStep.toFixed(3)} in a frame`);
+  // catching up (inside the gap for a few frames) in at most 2% of dribble frames
+  assert.ok(
+    stats.catchUp <= 0.02 * stats.dribble,
+    `${what}: the drawn ball catching up in ${stats.catchUp} of ${stats.dribble} dribble frames`,
+  );
+  assert.ok(
+    stats.handOff <= 0.02 * stats.onBall,
+    `${what}: the high hand off its spot in ${stats.handOff} of ${stats.onBall} on-ball frames (${stats.handOffEg})`,
+  );
+}
+
 test('version 4 bodies keep to themselves in every golden body scene', async () => {
-  const bad = { head: [], torso: [], knee: [], ball: [], toe: [] };
+  const bad = { head: [], torso: [], knee: [], ball: [], step: [], toe: [] },
+    stats = newStats();
   for (const [v, clip, idx] of GOLDEN_SCENES)
-    await check(`${v} ${clip.kind}/${clip.outcome} actor${idx}`, { ...clip, v: 4 }, idx, v, bad);
+    await check(`${v} ${clip.kind}/${clip.outcome} actor${idx}`, { ...clip, v: 4 }, idx, v, bad, stats);
   assert.equal(report(bad), '');
+  bounds(stats, 'golden scenes');
 });
 
 test('version 4 bodies keep to themselves in 200 seeded plays (the shooter, his man and one more each)', async () => {
   const r = L.rng(4),
     all = L.clipSet(),
-    bad = { head: [], torso: [], knee: [], ball: [], toe: [] };
+    bad = { head: [], torso: [], knee: [], ball: [], step: [], toe: [] },
+    stats = newStats();
   for (let n = 0; n < 200; n++) {
     const { id, clip } = all[Math.floor(r() * all.length)],
       off = clip.team === 'home' ? 0 : 5,
       other = (off + 1 + n) % 10 === 5 - off ? (off + 2) % 10 : (off + 1 + n) % 10;
     for (const i of [off, 5 - off, other])
-      await check(`${id} actor${i}`, { ...clip, v: 4 }, i, VARIANT(i), bad);
+      await check(`${id} actor${i}`, { ...clip, v: 4 }, i, VARIANT(i), bad, stats);
   }
   assert.equal(report(bad), '');
+  bounds(stats, '200 plays');
+  if (process.env.SHOW) console.log(JSON.stringify(stats));
 });
 
 test('the planted foot rolls onto the ball of the foot late in a stride, its toe staying put (a run and a sprint)', async () => {
