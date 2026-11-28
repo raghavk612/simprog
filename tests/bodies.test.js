@@ -140,18 +140,63 @@ test('the leg reaches any ankle target exactly, its knee bent toward the way the
 });
 
 test('the defensive stance: feet 1.2-1.4 x the shoulder width, toes a little out', () => {
-  for (const [half, hipX, drop] of [
+  // [shoulder half-width, hip joint, the leg's length down its own plane with the knee bent]
+  for (const [half, hipX, leg] of [
     [0.233, 0.102, 0.78],
     [0.26, 0.107, 0.82],
     [0.284, 0.112, 0.86],
   ]) {
-    const s = M.defenseStance(half, hipX, drop),
-      width = 2 * (hipX + drop * Math.sin(s.abduct));
+    const s = M.defenseStance(half, hipX, leg),
+      width = 2 * (hipX + leg * Math.sin(s.abduct));
     assert.ok(
       width >= 1.2 * 2 * half && width <= 1.4 * 2 * half,
       `width ${(width / (2 * half)).toFixed(2)}x`,
     );
     assert.ok(s.toeOut > 3 * DEG && s.toeOut < 15 * DEG, `toe-out ${(s.toeOut / DEG).toFixed(1)} deg`);
+  }
+});
+
+test('the defensive stance as posed: ankles 1.2-1.4 x the shoulders apart, knees no wider, toes out, hips lower', async () => {
+  for (const v of ['guard', 'forward', 'center']) {
+    const { body, player } = await newPlayer(v, 1),
+      W = n => new THREE.Vector3().setFromMatrixPosition(body.bones[n].matrixWorld),
+      pose = version => {
+        player.userData.motionState = undefined;
+        player.position.set(0, 0, 0);
+        player.rotation.set(0, 0, 0);
+        seeded(() => {
+          for (let f = 0; f < 120; f++)
+            M.animateAthlete(
+              player,
+              { arms: 'defend', y: 0 },
+              { dt: 1 / 60, motion: true, ball: V(0.3, 1, 1.2), holder: false, version },
+            );
+        });
+        player.updateMatrixWorld(true);
+        const toe = s => new THREE.Vector3(0, 0, 1).transformDirection(body.bones['ankle_' + s].matrixWorld);
+        return {
+          ankles: (W('ankle_L').x - W('ankle_R').x) / (2 * M.SELF.half(body)),
+          knees: (W('knee_L').x - W('knee_R').x) / (2 * M.SELF.half(body)),
+          hips: W('pelvis').y,
+          toeR: Math.atan2(toe('R').x, toe('R').z),
+          toeL: Math.atan2(toe('L').x, toe('L').z),
+        };
+      },
+      old = pose(3),
+      now = pose(4);
+    assert.ok(
+      now.ankles >= 1.2 && now.ankles <= 1.4,
+      `${v}: ankles ${now.ankles.toFixed(2)} x the shoulders`,
+    );
+    assert.ok(now.knees <= now.ankles, `${v}: knees ${now.knees.toFixed(2)} x, no wider than the feet`);
+    assert.ok(
+      now.toeR < -3 * DEG && now.toeL > 3 * DEG,
+      `${v}: toes out (${now.toeR.toFixed(2)}, ${now.toeL.toFixed(2)})`,
+    );
+    assert.ok(
+      now.hips < old.hips - 0.02,
+      `${v}: hips lower (${old.hips.toFixed(3)} -> ${now.hips.toFixed(3)})`,
+    );
   }
 });
 

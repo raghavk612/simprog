@@ -417,12 +417,13 @@ export function legIK(t, thigh, shin, pole, u0 = DOWN) {
 }
 const _lzero = new THREE.Vector3(),
   _lp = new THREE.Vector3();
-/* The defensive stance for a body (half: the shoulder joint's distance from the spine, hipX: the hip joint's, drop: hip
-   to ankle height in the crouch): the hip's abduction that puts the ankles 1.3 x the shoulder width apart, and the toes a
-   little out (the hip turns the whole leg, so the knee goes out over the foot). */
-export function defenseStance(half, hipX, drop) {
+/* The defensive stance for a body (half: the shoulder joint's distance from the spine, hipX: the hip joint's, leg: the
+   leg's length down its own plane, thigh + shin x cos(knee), which turning the hip out to the side swings): the hip's
+   abduction that puts the ankles 1.3 x the shoulder width apart, and the toes a little out (plantFoot turns the foot;
+   the knee goes out over it). */
+export function defenseStance(half, hipX, leg) {
   return {
-    abduct: Math.asin(Math.max(0, Math.min(0.6, (1.3 * half - hipX) / Math.max(0.2, drop)))),
+    abduct: Math.asin(Math.max(0, Math.min(0.6, (1.3 * half - hipX) / Math.max(0.2, leg)))),
     toeOut: 0.15,
   };
 }
@@ -679,14 +680,16 @@ export function animateAthlete(player, pose, ctx) {
     }
     let abduct = (s === 'L' ? 1 : -1) * m.wide + Math.asin(Math.max(-0.6, Math.min(0.6, side / drop))),
       twist = 0;
-    // version 4 on defence: the feet 1.3 x the shoulder width apart, the toes a little out and the knees over them (the
-    // hip turns the whole leg)
+    // version 4 on defence: the feet 1.3 x the shoulder width apart (the hip out to the side); the toes a little out is
+    // the foot's turn (plantFoot), and the knee goes out over them with it
+    let toeOut = 0;
     if (fix && m.def4 > 1e-4) {
       const out = s === 'L' ? 1 : -1,
-        d4 = defenseStance(SELF.half(body), Math.abs(hipX), drop),
+        // the leg's length down its own plane, which the hip's turn out to the side swings (the knee bent)
+        d4 = defenseStance(SELF.half(body), Math.abs(hipX), L.thigh + L.shin * Math.cos(sol.knee)),
         k4 = m.def4 * (1 - airborne);
       abduct += out * (d4.abduct - m.wide) * k4;
-      twist += out * d4.toeOut * k4;
+      toeOut = out * d4.toeOut * k4; // a turn about +y: the right foot's toes go to -x, the left's to +x
     }
     // performing: the leg reaches the move's planted foot (world target -> this player's space), the foot turned its way
     if (PF && !PF.gait && pw > 0 && PF.feet?.[s]) {
@@ -720,6 +723,7 @@ export function animateAthlete(player, pose, ctx) {
     // version 4: the planted foot stays where it was put down and rolls onto the ball of the foot as he leaves it
     if (fix)
       plantFoot(player, body, s, j, m, R, ctx, {
+        toeOut,
         gw,
         ground: (1 - airborne) * (1 - (PF && !PF.gait && PF.feet?.[s] ? pw : 0)),
         g,
@@ -1082,7 +1086,7 @@ const _fa = new THREE.Vector3(),
    to the ankle this puts (legIK, aimed once more by the bones' real offsets) and the ankle carries the foot's turn.
    m.feet[s] keeps the lock: {P (world), psi (yaw), planted, w (weight this frame), roll (radians), reach (the lock's
    ankle from the hip, in leg lengths), frame}. */
-function plantFoot(player, body, s, j, m, R, ctx, { gw, ground, g, dir }) {
+function plantFoot(player, body, s, j, m, R, ctx, { gw, ground, g, dir, toeOut = 0 }) {
   const b = body.bones,
     hip = b['hip_' + s],
     knee = b['knee_' + s],
@@ -1093,7 +1097,7 @@ function plantFoot(player, body, s, j, m, R, ctx, { gw, ground, g, dir }) {
   const freeA = _fa.setFromMatrixPosition(ankle.matrixWorld),
     freeQ = ankle.getWorldQuaternion(_fq),
     f0 = _fv.set(0, 0, 1).applyQuaternion(freeQ),
-    psiFree = Math.atan2(f0.x, f0.z),
+    psiFree = Math.atan2(f0.x, f0.z) + toeOut * ground,
     k = player.scale.x || 1,
     o = SELF.toe(body, s, _fo);
   m.feet ??= {};
