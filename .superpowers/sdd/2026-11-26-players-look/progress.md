@@ -78,3 +78,6 @@ Task 4: minor (deferred): clothFit CPU guard has little headroom (230–340 ms u
 Task 4: minor (deferred): the rim acts more as an overall darkening than an outline
 Task 4: minor (deferred): the 9 px phone contrast ring not flagged as a deviation from the 6 px method
 Task 4: ⚠️ trace identity, perf and contrast numbers rest on the implementer's runs (coordinator accepts: same scripts as Tasks 1–3, outputs saved in ba6e178); drills not pictured → added to fix round 1
+Task 4: fix round 1/5 (2 addressed, 0 open — rim off in drills via athleteBody rim option + test; drill before/after t4-drill-defense.jpg; commits 20a3286..8f4e5b3)
+Task 4: complete (commits fdf9f51..8f4e5b3, review clean after 1 fix round)
+Prep (motion:qa): dispatched before Task 5 per the motion:qa Ruling; brief task-prep-motionqa-brief.md
