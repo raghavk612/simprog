@@ -34,6 +34,7 @@ const playing = new Set(); // the finish() of every motion playing now
 const plays = new WeakMap(); // element → Map(class → its play's finish)
 const counts = new WeakMap(); // element → the count on it
 const flights = new WeakMap(); // target → its flight's landing
+let copies = 0; // flight copies and drag ghosts made, each one's id suffix
 
 // cubic-bezier(x1, y1, x2, y2) as a function of progress. Newton's method finds the curve's t for a progress x; the
 // game's curve rises steadily in x (its slope never drops below 0.48), so six steps settle it.
@@ -64,6 +65,13 @@ export function holdOutcome({ pressed, elapsed }) {
 
 // Whether a press has travelled far enough to be a drag.
 export const dragStarted = (dx, dy) => Math.hypot(dx, dy) >= DRAG_PX;
+
+// Whether a pointer press is a screen reader's or a switch's, sent just before its click, rather than a person's (React
+// Aria's usePress tells them apart this way): it has no size at all, or it is TalkBack's 1 × 1 mouse with no pressure
+// and no click count. A person's mouse presses at 0.5 (Safari's at 0, but with a click count), and a finger has a size.
+export const isVirtualPointer = e =>
+  (e.width === 0 && e.height === 0) ||
+  (e.width === 1 && e.height === 1 && e.pressure === 0 && e.detail === 0 && e.pointerType === 'mouse');
 
 // Calls step(p) every frame with p, the eased progress, from 0 up to 1 over ms, and step(1) at the end. finish() jumps
 // to the end at once, and so does finishAll().
@@ -147,9 +155,11 @@ const decimals = n => (String(n).split('.')[1] ?? '').length;
 
 // A still copy of `el` over the viewport box `rect`, outside #app (so a render() mid-motion leaves it be), which pointers
 // and assistive tech pass through. It looks like `el` through the component's own classes and the page's :root and
-// <body>, so a component that flies or is dragged must not take its look from an ancestor inside #app.
+// <body>, so a component that flies or is dragged must not take its look from an ancestor inside #app. Its ids are its
+// own (ownIds), so the page never holds two elements with one id.
 export function floatingCopy(el, rect, cls) {
   const copy = el.cloneNode(true);
+  ownIds(copy);
   copy.classList.add(cls);
   copy.setAttribute('aria-hidden', 'true');
   copy.inert = true;
@@ -171,13 +181,35 @@ export function floatingCopy(el, rect, cls) {
   el.ownerDocument.body.append(copy);
   return copy;
 }
+// Every id in the copy gets the copy's own suffix, and so does every url(#…) and href="#…" in it that points at one, as
+// drawing() does for each copy of a drawing. The copy's drawings then paint from their own gradients, even once a
+// render() has taken the original away.
+const REF = /(url\(["']?#|^#)([\w-]+)/g;
+function ownIds(copy) {
+  const tag = `-copy${++copies}`,
+    ids = new Set();
+  for (const n of [copy, ...copy.querySelectorAll('[id]')])
+    if (n.id) {
+      ids.add(n.id);
+      n.id += tag;
+    }
+  if (!ids.size) return;
+  for (const n of [copy, ...copy.querySelectorAll('*')])
+    for (const a of n.attributes)
+      if (a.value.includes('#'))
+        a.value = a.value.replace(REF, (m, head, id) => (ids.has(id) ? head + id + tag : m));
+}
 
 // Flies a copy of toEl from fromRect (a viewport box, such as a card's getBoundingClientRect() taken before the render)
-// into toEl's box over ms, rising `hop` px at the middle. toEl stays hidden until the copy lands; under reduced motion
-// it lands at once. One flight per target: a new one lands the one before. Turning or resizing the window lands it at
-// once, since the target's box has moved. A render() mid-flight does not cut it short: the copy lives outside #app and
-// lands on the box it measured, and the element render() built in toEl's place shows already (the hide was an inline
-// style on the old one). No copy outlives its flight.
+// into toEl's box over ms, rising `hop` px at the middle. Until the copy lands toEl is see-through (opacity 0, as
+// important, so no rule or animation of its own shows it), not visibility:hidden: it stays there to be pressed and keeps
+// any focus inside it, so the flight never takes input away; a press lands it at once (installFinishOnInput). Landing
+// puts toEl's own inline opacity back exactly. (A transition on toEl's opacity would still fade it out and back, so a
+// target should not transition its opacity.) Under reduced motion it lands at once. One flight per target: a new one
+// lands the one before. Turning or resizing the window lands it at once, since the target's box has moved. A render()
+// mid-flight does not cut it short: the copy lives outside #app and lands on the box it measured, and the element
+// render() built in toEl's place shows already (the hide was an inline style on the old one). No copy outlives its
+// flight.
 export function flight(fromRect, toEl, { ms = MOTION_MS.flight, hop = 24 } = {}) {
   const landed = { finish() {} };
   if (!toEl?.isConnected || !isBox(fromRect)) return landed;
@@ -188,8 +220,8 @@ export function flight(fromRect, toEl, { ms = MOTION_MS.flight, hop = 24 } = {})
   if (!(ms > 0) || !to.width || !to.height || reducedMotion(doc)) return landed;
   const copy = floatingCopy(toEl, to, 'flight-clone'),
     anim = copy.animate(hopFrames(fromRect, to, hop), { duration: ms, easing: EASE }),
-    shown = toEl.style.visibility;
-  toEl.style.visibility = 'hidden';
+    own = [toEl.style.getPropertyValue('opacity'), toEl.style.getPropertyPriority('opacity')];
+  toEl.style.setProperty('opacity', '0', 'important');
   const land = () => {
     if (!playing.delete(land)) return;
     clearTimeout(late);
@@ -198,7 +230,8 @@ export function flight(fromRect, toEl, { ms = MOTION_MS.flight, hop = 24 } = {})
     anim.onfinish = anim.oncancel = null;
     anim.cancel();
     copy.remove();
-    toEl.style.visibility = shown;
+    if (own[0]) toEl.style.setProperty('opacity', ...own);
+    else toEl.style.removeProperty('opacity');
   };
   const late = setTimeout(land, ms + MOTION_MS.feedback); // a backstop, should no finish or cancel ever come
   anim.onfinish = anim.oncancel = land;

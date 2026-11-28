@@ -4,18 +4,32 @@
 // run(btn.dataset.hold, btn). Letting go early, leaving the button, Escape, turning or resizing the window, or the
 // window losing focus drains the fill with nothing run. A blocked button (aria-disabled="true", which keeps it
 // pressable) shakes once on a press and does nothing else; its reason sits next to it, which is the screen's job. A
-// click with no press before it (assistive tech, switch access, a script's .click()) asks first:
-// await confirm(btn.dataset.holdAsk), then run.
+// disabled one (the disabled attribute) does nothing at all, though the browser still hands it pointer presses. A
+// click that no person's press owns asks first: await confirm(btn.dataset.holdAsk), then run. That is assistive tech,
+// switch access or a script's .click(), and a screen reader's pointer press too (isVirtualPointer), which starts no
+// hold, so its click asks.
 //
 // A hold button's clicks all belong here, never to onAction: the native click a key would make is stopped at the key,
-// and any click that follows a press is swallowed. A held key's auto-repeat never starts the hold again, and never
-// activates whatever has focus after it: the key belongs to its press until it comes up. Delegated on the document in
-// the capture phase, so a render() never needs to re-attach it. Browser only.
-import { MOTION_MS, holdFraction, holdOutcome, playOnce, reducedMotion, tween } from './uiMotion.js';
+// and the click a person's press brings is swallowed, a touch's too, though it can trail the release by a moment. A
+// held key's auto-repeat never starts the hold again, and never activates whatever has focus after it: the key belongs
+// to its press until it comes up. Delegated on the document in the capture phase, so a render() never needs to
+// re-attach it. Browser only.
+import {
+  MOTION_MS,
+  holdFraction,
+  holdOutcome,
+  isVirtualPointer,
+  playOnce,
+  reducedMotion,
+  tween,
+} from './uiMotion.js';
 
-const HOLD = 'button[data-hold]';
+const HOLD = 'button[data-hold]:not(:disabled)';
 const KEYS = [' ', 'Enter'];
 const DRAIN_MS = MOTION_MS.screen; // a full fill drains in 260 ms, part of one in its share of that
+// A touch's click comes a moment after its release, in a later task: at once on a page sized width=device-width, as
+// this one is, and after the 300 ms double-tap wait on one that isn't. This is ample for either.
+const TAP_CLICK_MS = 500;
 
 export function bindHold(doc, { run, confirm }) {
   if (typeof run !== 'function' || typeof confirm !== 'function')
@@ -23,7 +37,8 @@ export function bindHold(doc, { run, confirm }) {
   const win = doc.defaultView,
     drains = new WeakMap(); // button → its drain
   let owner = null, // the pointer ({ pointer: id }) or the key ({ key }) pressing a hold button, until it comes up
-    hold = null; // the fill under way: { btn, start, frame }
+    hold = null, // the fill under way: { btn, start, frame }
+    upAt = -Infinity; // when a person's pointer press last came up; the first click after it is that press's
 
   const holdButton = el => el?.closest?.(HOLD) ?? null;
   const blocked = btn => btn.getAttribute('aria-disabled') === 'true';
@@ -49,7 +64,7 @@ export function bindHold(doc, { run, confirm }) {
   function tick() {
     if (!hold) return;
     const elapsed = performance.now() - hold.start;
-    if (!hold.btn.isConnected) return stop(); // a render() replaced the button, and the press went with it
+    if (!hold.btn.isConnected || !hold.btn.matches(HOLD)) return stop(); // replaced by a render(), or disabled
     if (holdOutcome({ pressed: true, elapsed }) === 'confirm') return confirmed();
     fill(hold.btn, holdFraction(elapsed));
     hold.frame = requestAnimationFrame(tick);
@@ -96,14 +111,20 @@ export function bindHold(doc, { run, confirm }) {
   const onPointerDown = e => {
     if (owner && owner.pointer === e.pointerId) missed();
     const btn = holdButton(e.target);
-    if (btn && !owner && e.button === 0) begin(btn, { pointer: e.pointerId });
+    // A screen reader's press starts nothing, so the click it sends next takes the ask.
+    if (btn && !owner && e.button === 0 && !isVirtualPointer(e)) begin(btn, { pointer: e.pointerId });
   };
   const onPointerMove = e => {
     if (!hold || owner?.pointer !== e.pointerId) return;
     if (!hold.btn.contains(doc.elementFromPoint(e.clientX, e.clientY))) stop(); // it left the button
   };
   const onPointerUp = e => {
-    if (owner?.pointer === e.pointerId) release();
+    if (owner?.pointer !== e.pointerId) return;
+    try {
+      release();
+    } finally {
+      upAt = performance.now(); // after the action a release may run, so its work never eats the click's moment
+    }
   };
   const onPointerCancel = e => {
     if (owner?.pointer !== e.pointerId) return;
@@ -133,12 +154,17 @@ export function bindHold(doc, { run, confirm }) {
     release();
   };
   const onClick = e => {
+    // The first click after a person's pointer press comes up is that press's, wherever it lands: a mouse's comes at
+    // once, a touch's a moment later.
+    const trailing = performance.now() - upAt <= TAP_CLICK_MS;
+    upAt = -Infinity;
     const btn = holdButton(e.target);
     if (!btn) return;
     e.preventDefault();
     e.stopPropagation();
-    // A pointer's click (detail 1 or more) always follows its press, and a key's comes while the key still owns it.
-    if (holdOutcome({ pressed: !!owner || e.detail > 0, elapsed: 0 }) !== 'ask') return;
+    // A person's press owns its click: while it is down, a key's until its release's task ends, a pointer's as it
+    // trails. Any other click asks.
+    if (holdOutcome({ pressed: !!owner || trailing, elapsed: 0 }) !== 'ask') return;
     if (blocked(btn)) playOnce(btn, 'shake');
     else ask(btn);
   };
