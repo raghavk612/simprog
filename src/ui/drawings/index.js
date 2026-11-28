@@ -80,10 +80,11 @@ export function installDrawings(doc = document) {
 
 // render() rebuilds the page, and a rebuilt drawing would start every loop again from its first frame. Pinning each
 // infinite animation under `root` to the document's timeline (start time 0) keeps it at the phase it had, as if the
-// drawing had never been redrawn. A new drawing's box skips its contents until the browser has placed it on screen
-// (content-visibility: auto), and skipped contents start no animation, so the root alone reports none of a drawing's
-// loops: each drawing is asked as well, which makes the browser style it now (off screen too) so its loops can be
-// pinned before they are first painted. Where the browser has no getAnimations, nothing happens.
+// drawing had never been redrawn. Asking the root alone is not enough: a new drawing's box (content-visibility: auto)
+// skips its contents until the browser's next frame has placed it on screen, and skipped contents have no style, so no
+// animations yet; root.getAnimations({ subtree: true }) finds none of the drawings' loops, even after a layout. Asking
+// each drawing's svg makes the browser style that drawing at once (off screen too), so its loops exist and are pinned
+// before they are first painted. Where the browser has no getAnimations, nothing happens.
 export function syncDrawings(root) {
   if (typeof root?.getAnimations !== 'function') return;
   const loops = [root, ...root.querySelectorAll('.ka-art > svg')].flatMap(el =>

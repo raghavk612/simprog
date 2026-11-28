@@ -53,6 +53,8 @@ write templates over as many lines as you like. Put text from the save or the da
 | `toast.js`           | notifications                                                                 |
 | `files.js`           | export and import of the season file                                          |
 | `avatar.js`          | player portraits                                                              |
+| `drawings/index.js`  | the 44 inline drawings: `drawing()`, `drawingCss()`, `syncDrawings()`         |
+| `drawings/*.js`      | the art by group, and its still frame for reduced motion and Low graphics     |
 
 ## Adding things
 
@@ -91,6 +93,14 @@ write templates over as many lines as you like. Put text from the save or the da
   `theme.css` and `a11y.css`. Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
   `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the
   interface plays once and holds, so no `infinite` in these files. `tests/theme.test.js` checks all of this.
+- **A drawing:** add it to its group's file in `drawings/` (`scenes.js` for sections and pages, `sessions.js`,
+  `moves.js` or `plans.js`) under the game's key, and the key to `DRAWING_KEYS` in `drawings/index.js` (sessions and
+  moves take theirs from `PREP` and the skill tree). Its classes and keyframes start with the group's prefix (`ka-sc-`,
+  `ka-se-`, `ka-mv-`, `ka-pl-`), its ids carry its key (`drawing()` gives each copy its own), and any text in it is
+  digits only, so nothing needs translating. It loops on a 3–6 s cycle and has a still pose for when the loops stop
+  (reduced motion, Low graphics): a piece seen only mid-move carries `opacity="0"`. A screen shows it with
+  `drawing(group, key)` in a positioned box. `tests/drawings.test.js` checks the keys, the names, the copies' ids and
+  the text.
 
 Run `npm test`, and `npm run format` before committing.
 
