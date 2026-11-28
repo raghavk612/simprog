@@ -7,7 +7,8 @@
 //             rotation of every bone and the pelvis position at fixed frames.
 // A change that is meant to alter motion regenerates the file on purpose and says why in its commit:
 //   UPDATE_GOLDEN=1 node --test tests/golden.test.js     (npm run golden:update)
-// The clips section for unversioned plays must never be regenerated: old events would replay differently.
+// The clips section must never be regenerated for a version older than the current one (no v, v2, v3): old events would
+// replay differently. An update may add plays; it refuses to change one already recorded.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -56,8 +57,8 @@ export function goldenClips() {
     out.push({ kind, team: 'home', lane: 1, contest: 'open', outcome: 'made', points: 2, afterSteal: true });
   for (const contest of ['open', 'tight'])
     out.push({ kind: 'pullup', team: 'home', lane: -1, contest, outcome: 'miss', points: 0 });
-  // plays recorded with motion version 2 (purposeful off-ball movement): their own snapshot
-  return [...out, ...out.map(c => ({ ...c, v: 2 }))];
+  // plays recorded with motion version 2 (purposeful off-ball movement) and 3 (physical movement): their own snapshots
+  return [...out, ...out.map(c => ({ ...c, v: 2 })), ...out.map(c => ({ ...c, v: 3 }))];
 }
 const clipName = c =>
   [
@@ -230,11 +231,16 @@ test('golden clips: every unversioned play samples exactly as recorded (old save
     else if (i >= 0) bad.push(`${k} at ${TIMES[i]} s`);
   }
   assert.deepEqual(bad, [], `sampleClip changed for recorded plays:\n${bad.slice(0, 20).join('\n')}`);
-  assert.ok(Object.keys(GOLD.clips).length >= 320);
+  assert.ok(Object.keys(GOLD.clips).length >= 480);
   assert.ok(
-    Object.keys(GOLD.clips).filter(k => !k.endsWith(':v2')).length >= 160,
+    Object.keys(GOLD.clips).filter(k => !/:v\d+$/.test(k)).length >= 160,
     'the unversioned plays are all there',
   );
+  for (const v of [2, 3])
+    assert.ok(
+      Object.keys(GOLD.clips).filter(k => k.endsWith(`:v${v}`)).length >= 160,
+      `the version ${v} plays are all there`,
+    );
 });
 test('golden bodies: animateAthlete poses every bone as recorded', async () => {
   const now = await bodiesSnapshot(),

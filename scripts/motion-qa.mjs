@@ -4,9 +4,10 @@
 //   npm run motion:qa -- --freeze             # write docs/motion/qa-baseline.json (old versions' hashes and anchors);
 //                                             # refuses to change an existing hash (old plays must replay bit-identical)
 // Clips: every shot kind x outcome x contest x team x lane (936, scripts/motion-lib.mjs) plus 120 plays of seeded engine
-// games. Each is sampled as motion version 1 (no v), 2, and the current MOTION_VERSION.
-// Always checked: no NaN; determinism (the current version sampled again backwards in time gives the same frames); v1 and
-// v2 bit-identical to the frozen baseline. For the current version from 3 on (the physical motion): speed, acceleration
+// games. Each is sampled as motion version 1 (no v), 2, 3, and the current MOTION_VERSION.
+// Always checked: no NaN; determinism (the current version sampled again backwards in time gives the same frames); v1, v2
+// and v3 bit-identical to the frozen baseline (OLD: each version's hash, h1 h2 h3; a baseline frozen before a version
+// existed has no hash for it, and --freeze adds it). For the current version from 3 on (the physical motion): speed, acceleration
 // and jerk caps; no two players closer than they may be (motion.js SPACE, or a contact the pose declares: a screen, a
 // box-out); the ball never jumps, never below the floor or through the backboard, within reach of the hand that holds it;
 // floor bounces keep 0.78-0.92 of their speed; the anchors (phases, resolved and flying frames, the shooter's release
@@ -47,32 +48,32 @@ const t0 = performance.now(),
   },
   rows = { v2: [], cur: [] },
   frozen = { version: CUR, clips: {} };
+// the versions whose plays are frozen (bit-identical forever): 1 (no v), 2 and 3
+const OLD = [1, 2, 3];
 let sampled = 0;
 for (const { id, clip } of set) {
-  const v1 = L.samples({ ...clip }),
-    v2 = L.samples({ ...clip, v: 2 }),
-    h1 = L.hashSamples(v1),
-    h2 = L.hashSamples(v2),
-    a2 = L.anchors(clip, v2);
-  sampled += 2 * L.FRAMES;
-  for (const [v, S] of [
-    [1, v1],
-    [2, v2],
-  ]) {
-    const m = L.metrics(clip, S);
+  const S_ = {},
+    h = {};
+  for (const v of OLD) {
+    S_[v] = L.samples(v === 1 ? { ...clip } : { ...clip, v });
+    h[`h${v}`] = L.hashSamples(S_[v]);
+    sampled += L.FRAMES;
+    const m = L.metrics(clip, S_[v]);
     if (m.nan) fail(id, `v${v}: ${m.nan} NaN values`);
     if (v === 2) rows.v2.push({ id, clip, m });
   }
-  const b = base.clips[id];
-  if (b && (b.h1 !== h1 || b.h2 !== h2))
+  const a2 = L.anchors(clip, S_[2]),
+    b = base.clips[id],
+    changed = b ? OLD.filter(v => b[`h${v}`] !== undefined && b[`h${v}`] !== h[`h${v}`]) : [];
+  if (changed.length)
     fail(
       id,
-      `old version changed (v1 ${b.h1 === h1 ? 'same' : 'differs'}, v2 ${b.h2 === h2 ? 'same' : 'differs'})`,
+      `old version changed (${OLD.map(v => `v${v} ${changed.includes(v) ? 'differs' : 'same'}`).join(', ')})`,
     );
-  frozen.clips[id] = { h1, h2, anchors: a2 };
+  frozen.clips[id] = { ...h, anchors: a2 };
   if (CUR >= 3) {
     const c = { ...clip, v: CUR },
-      S = L.samples(c),
+      S = CUR === 3 ? S_[3] : L.samples(c),
       back = Array.from({ length: L.FRAMES }, (_, k) =>
         B.sampleClip(c, (L.FRAMES - 1 - k) / L.FPS),
       ).reverse(),
@@ -164,10 +165,10 @@ if (opt('label')) {
   console.log(`saved ${path.relative(root, file)}`);
 }
 if (opt('freeze')) {
-  const changed = Object.keys(frozen.clips).filter(
-    id =>
-      base.clips[id] &&
-      (base.clips[id].h1 !== frozen.clips[id].h1 || base.clips[id].h2 !== frozen.clips[id].h2),
+  const changed = Object.keys(frozen.clips).filter(id =>
+    OLD.some(
+      v => base.clips[id]?.[`h${v}`] !== undefined && base.clips[id][`h${v}`] !== frozen.clips[id][`h${v}`],
+    ),
   );
   if (changed.length) {
     console.error(
