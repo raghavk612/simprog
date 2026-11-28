@@ -4,6 +4,7 @@ import './style.css';
 import './theme.css';
 import './ui/css/game.css';
 import './a11y.css';
+import { watchLayoutMode } from './ui/layoutMode.js';
 import { onSettingsChange } from './settings.js';
 import { perfWanted } from './perfHud.js';
 import { t } from './i18n/index.js';
@@ -24,6 +25,7 @@ import { renamePlayer, onRosterKey, onRosterRowClick } from './ui/screens/roster
 import { onSkillKey } from './ui/screens/breaks.js';
 
 // The 3D gym follows the settings, shows the first-person player tag, and reports each play as it resolves.
+watchLayoutMode(); // before the first render: every stylesheet keys off data-mode and data-facing
 installGlyphFallback(); // before the first render: a coin or whistle that fails to load shows its SVG instead
 applyArena();
 setInterval(fpHud, 150);
