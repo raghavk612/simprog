@@ -371,7 +371,11 @@ Version 4 moves every player and the ball exactly as version 3 (the play's key, 
 reads `min(v, 3)`; `tests/playsim.test.js` checks every sample bit for bit). Only the pose changes, and only for plays
 of version 4 (the pose's `bodyVersion`; the gym passes it to `animateAthlete` as `ctx.version`) and in the idle gym and
 on the title, which have no play version. Versions 1 to 3 run none of it (`bodyFixes`) and read nothing it keeps: their
-golden bodies, motion:qa hashes and gym traces are unchanged. `src/motion.js SELF` holds the body's own space, measured
+golden bodies and motion:qa hashes are unchanged. Their gym traces (`npm run trace -- --v 2` and `--v 3`) are not: the
+title and the idle gym between plays change on purpose (version 4 posing and title moves in Task 5; the accelerating
+run back in Task 6), and that state (every player's gait phase, where he stands) carries into each scene after the
+title, so as shipped every scene of the v2 and v3 traces differs. With the title moves, the idle run back and the side
+sign reverted (the control), every frame of every scene is identical, so the plays themselves are posed as before. `src/motion.js SELF` holds the body's own space, measured
 on the three templates as parts of the shoulder joint's distance from the spine:
 
 - **Hands out of the head and torso** (`keepHandOut`): after an arm is posed (the play's arm pose, the dribble, the

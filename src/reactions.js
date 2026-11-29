@@ -37,7 +37,7 @@ export const REACTIONS = {
 /* The two-player reactions: the moment of contact (seconds into the reaction), how far apart they stand for it (centre
    to centre: at least SPACE.contest), and how high the hands meet (a five; units, scaled with the player). */
 export const PAIR = {
-  five: { contact: 0.38, gap: SPACE.contest, hand: 2.0, side: 0.22 }, // hands meet 0.22 to one side of the line
+  five: { contact: 0.38, gap: SPACE.min, hand: 2.0, side: 0.22 }, // hands meet 0.22 to one side of the line
   bump: { contact: 0.42, gap: SPACE.contest },
 };
 /* How far a teammate comes from to the scorer (units): from 4 at most, whatever he comes for (a dunk with nobody that close
@@ -45,7 +45,42 @@ export const PAIR = {
 const MATES = 4;
 /* How a teammate comes over and goes back: a jog, from a standstill up to `top` (units/s: 4.2 m/s) at `accel` (units/s^2:
    5 m/s^2), braking as hard into the spot. */
-export const COME = { top: 4.5, accel: 5.4 };
+export const COME = { top: 4.5, accel: 5.4, limit: 5.2, brake: 6.2 }; // limit, brake: the drawn come-over's caps (4.8 m/s, 5.8 m/s^2)
+/* One frame (dt seconds) of a come-over as the gym draws it: state s = {x, z, vx, vz} (his offset from where the play puts
+   him, units, world; created by the caller as zeros) follows the offset reactionPlace wants (tx, tz) at no more than a
+   jog: its speed at most COME.limit and its change of speed at most COME.brake a second, whatever the two players' own
+   running does to the line between them. fresh: the wanted offset jumped (the come-over was called off): do not take its
+   jump for a speed. Changes s in place. */
+export function comeStep(s, tx, tz, dt, fresh = false) {
+  if (!(dt > 0)) return s;
+  const vtx = fresh || s.tx == null ? 0 : (tx - s.tx) / dt,
+    vtz = fresh || s.tz == null ? 0 : (tz - s.tz) / dt;
+  s.tx = tx;
+  s.tz = tz;
+  // the wanted offset's own pace, plus closing what he is behind it as fast as he can still stop on it (never past it)
+  const ex = tx - s.x,
+    ez = tz - s.z,
+    e = Math.hypot(ex, ez),
+    close = e > 1e-9 ? Math.min(COME.limit, Math.sqrt(1.6 * COME.brake * e), 8 * e) / e : 0;
+  let wx = vtx + ex * close,
+    wz = vtz + ez * close;
+  const w = Math.hypot(wx, wz);
+  if (w > COME.limit) [wx, wz] = [(wx / w) * COME.limit, (wz / w) * COME.limit];
+  let ax = (wx - s.vx) / dt,
+    az = (wz - s.vz) / dt;
+  const a = Math.hypot(ax, az);
+  if (a > COME.brake) [ax, az] = [(ax / a) * COME.brake, (az / a) * COME.brake];
+  s.vx += ax * dt;
+  s.vz += az * dt;
+  s.x += s.vx * dt;
+  s.z += s.vz * dt;
+  return s;
+}
+/* The longest trip he can jog in t seconds (comeTime's inverse). */
+export function comeReach(t) {
+  const { top: V, accel: A } = COME;
+  return t <= 0 ? 0 : t <= (2 * V) / A ? A * (t / 2) ** 2 : V * (t - V / A);
+}
 /* Seconds a trip of L units takes at that jog. */
 export function comeTime(L) {
   const { top: V, accel: A } = COME;
