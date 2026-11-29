@@ -138,3 +138,4 @@ Task 6: minor (deferred): come-over speed test uses static end-of-play positions
 Task 6: minor (deferred): double cross, hesitation, spin, figure eight side flip described in realism-log only, no committed pictures
 Task 6: minor (deferred): only 2/24 seeded dunks get a chest bump under the 4-unit ruling
 Task 6: complete (commits ff44275..8fc530a, review clean after fix round 1)
+Final: whole-branch review dispatched (opus) on final-review-d8596d8..a8c1be3.diff (filtered: no ledger, generated JSON or images); pointed at rulings, deferred minors and five cross-task risks
