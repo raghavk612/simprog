@@ -364,3 +364,50 @@ possession's first play when it starts and the second in idle time.
 
 Gate: tests 335, build, motion:qa passed on 1,032 plays, golden unchanged, trace `--v 2` identical to the pre-motion
 reference on all 9,280 frames. No phase gate failed three times; nothing was added to docs/OPEN-QUESTIONS.md.
+
+## Version 4: bodies that keep to themselves (players-look, Task 5)
+
+Version 4 moves every player and the ball exactly as version 3 (the play's key, which seeds the bodies and the ball,
+reads `min(v, 3)`; `tests/playsim.test.js` checks every sample bit for bit). Only the pose changes, and only for plays
+of version 4 (the pose's `bodyVersion`; the gym passes it to `animateAthlete` as `ctx.version`) and in the idle gym and
+on the title, which have no play version. Versions 1 to 3 run none of it (`bodyFixes`) and read nothing it keeps: their
+golden bodies and motion:qa hashes are unchanged. Their gym traces (`npm run trace -- --v 2` and `--v 3`) are not: the
+title and the idle gym between plays change on purpose (version 4 posing and title moves in Task 5; the accelerating run
+back in Task 6), and that state (every player's gait phase, where he stands) carries into each scene after the title, so
+as shipped every scene of the v2 and v3 traces differs. With the title moves, the idle run back and the side sign
+reverted (the control), every frame of every scene is identical, so the plays themselves are posed as before.
+`src/motion.js SELF` holds the body's own space, measured on the three templates as parts of the shoulder joint's
+distance from the spine:
+
+- **Hands out of the head and torso** (`keepHandOut`): after an arm is posed (the play's arm pose, the dribble, the
+  defensive stance, a swat, a performance), a wrist inside a 0.15 sphere round the head bone or the torso's capsule
+  (spine to neck, the jersey's depth) is taken out the shortest way and the arm solved to it, the elbow kept where it was.
+  A performance's hand on the ball stays on it (the move's ball path is the move's to keep clear).
+- **The on-ball high hand** (`DEFEND.face`): it rises in front of the defender's face, 0.36 from the head bone toward the
+  man (turned at most 0.9 rad off his facing) at eye level, between his face and the man, eased from the help stance as
+  the old target is (its own eased target, `m.defT4`; the old one goes on unread).
+- **Defensive stance**: the feet 1.3 x the shoulder width apart (`defenseStance`: the hip's abduction for it), the toes
+  turned out 0.15 rad, the hips 0.035 of the hip height lower; the knees go out over the toes because every leg on the
+  floor is solved with its knee bent the way its foot points (`legIK`: a pole IK, the pole lifted square to the
+  hip-ankle line so the knee's level offset lies exactly along the foot).
+- **Planted feet and the foot roll** (`plantFoot`): when the gait has a foot in its stance and carries his weight on it
+  (the gait's weight on the floor 0.3 or more), the ball of the foot (the shoe's toe box, `clothFit` shoeZones, on the
+  floor) takes hold where it is drawn and holds in full until the foot leaves the floor, whatever the gait's weight does
+  meanwhile (starting, stopping); only a stop (weight under 0.15) lets it go, over 0.15 s. Late in the stance the heel
+  lifts (`heelLift`, up to 17-43 degrees from a walk to a sprint, running forward only) and the foot pivots on that
+  point, the ankle carrying the rotation; early in the swing it eases into the free leg. A foot left further behind
+  than the leg reaches (a hard turn) slides over the last 2.5% of the reach instead of pulling the leg straight.
+- **The dribbled ball clear of the legs** (`clearBall`, called by the Arena after posing the dribbler): the drawn ball
+  is moved on the level, outward along the line from his body's axis through the ball, to 0.02 clear of the thigh and
+  shin capsules (`clearOfLegs`: the nearest point beyond every capsule's interval on that line). That target has no
+  memory and can jump past a leg; the drawn offset follows it at most 0.05 a frame (`SELF.ballStep`), or more while the
+  play's ball moves slowly, as long as the drawn ball moves no more than 0.222 a frame (`SELF.ballFast`, the fastest
+  frame of a version 3 dribble). While it catches up (under 1% of dribble frames) it can be inside the gap.
+
+Tests (`tests/bodies.test.js`): the pure pieces, then the golden body scenes and 200 seeded plays as version 4 driven as
+the Arena drives them (`tests/bodyHarness.js`): no wrist within 0.15 of the head bone or inside the torso capsule, the
+knee within 15 degrees of the foot in a defensive stance, the dribbled ball 0.02 clear of the legs except while catching
+up (at most 2% of dribble frames), the drawn ball's step per frame at most the play's plus 0.05 (or 0.222) and the
+dribbled ball's at most 0.25, the high hand in front of the face in at least 98% of steady on-ball frames, the toe of
+every planted foot carrying weight (gait weight 0.3 or more, on the floor, in reach) within 0.01 of where it took hold;
+and a version 3 play posed bit-identically after version 4 frames.

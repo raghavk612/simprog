@@ -813,9 +813,9 @@ def strands(p, across, along, seed):
     norm = sum(kernel((need - b) / 1.0) for b in range(3, 10))
     return out / np.maximum(norm, 1e-6) * smooth(.12, .3, th)
 
-@register(('hair_buzz', 'hair_crop'), ([-.2, -.15, -.25], [.2, .3, .25]), .8, 'hair')
+@register(('hair_buzz', 'hair_crop', 'hair_fade'), ([-.2, -.15, -.25], [.2, .3, .25]), .8, 'hair')
 def hair_strands(part, p, n, S):
-    """Strand direction for the buzz (fine) and the crop (coarser), clumped by a slow noise."""
+    """Strand direction for the buzz (fine) and the crop and the high-top fade (coarser), clumped by a slow noise."""
     if part == 'hair_buzz':
         a, across, along = .6 * MM, 2.6 * MM, 9 * MM
     else:
@@ -862,10 +862,10 @@ def cornrows(part, p, n, S):
     part_ = groove(np.abs(u) - .5 * W, 1.2 * MM, 2.3 * MM)
     return plait * smooth(.5 * W, .38 * W, np.abs(u)) + part_
 
-@register(('hair_afro',), ([-.25, -.15, -.3], [.25, .32, .3]), 3.0, 'hair')
+@register(('hair_afro', 'hair_twists'), ([-.25, -.15, -.3], [.25, .32, .3]), 3.0, 'hair')
 def afro_curl(part, p, n, S):
     """Afro texture on the dome: coarse coil clumps (about 22 mm, 1.8 mm high, soft creases between them) and fine
-    curl (ridged noise at 4.8 mm, the coils, plus a 2.6 mm octave)."""
+    curl (ridged noise at 4.8 mm, the coils, plus a 2.6 mm octave). The short twists wear the same coils."""
     coarse = 1.8 * MM * (clumps(p / .022, 91) - .55) / .55
     f1 = noise(92, p / (4.8 * MM)); f2 = noise(93, p / (2.6 * MM) + 7.1)
     fine = .8 * MM * (.6 - np.sqrt(f1 * f1 + .02)) / .6 + .2 * MM * f2      # ridged: worm-like coils

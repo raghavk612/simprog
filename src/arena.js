@@ -231,6 +231,7 @@ export class Arena {
           this.people[i],
           starters[i] || { id: i, number: [0, 2, 3, 11, 20][i], name: 'Kangs' },
         );
+      this.dressShoes(true);
       this.castVisitors();
     }
     if (!this.event) {

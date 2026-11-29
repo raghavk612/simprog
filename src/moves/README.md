@@ -108,7 +108,9 @@ never slide. The ready stance is `STANCE` (square, a little wider than the hips)
 
 `body: [{t, x, y, z, yaw, drop, lean, twist, side}]`: `x, z` shift his hips over the feet (weight shifts, a step back);
 `y` jumps him; `yaw` turns him (a spin: the feet must pivot with it, written in the base frame); `drop` crouches lower
-(units); `lean` bends forward (radians); `twist` turns the shoulders; `side` bends sideways (+ toward his left). Every move
+(units); `lean` bends forward (radians); `twist` turns the shoulders; `side` bends sideways (+ toward his left: the left
+shoulder goes down; the gym bends him so from motion version 4, the title included; older plays keep the rig's opposite
+sign they were recorded with, src/motion.js SIDE). Every move
 starts and ends square (all zero).
 
 ## Combos
@@ -116,13 +118,26 @@ starts and ends square (all zero).
 `combo({id, label, family}, [moveA, moveB])` (core.js) plays moves back to back as one set piece, mirroring each to start
 in the hand the ball is in (`behindBackCross`, `tweenBack`). Moves built from a context (`build`) cannot be chained.
 
+## Moves in a game
+
+A move with `play` (`'crossover'`, `'between the legs'`, `'behind the back'`: the changes of hands `src/ballsim.js` picks)
+is what a play's ball handler performs from motion version 4 (`gameMove(kind)`, `stage.js` `changePerform`). The ball
+stays the play's: the move's time is stretched so its first release lands on the play's release and its first catch in
+the other hand on the play's catch. His legs keep their gait (the play moves him, 1.6 to 4.7 units a second when a change
+comes); the move gives the hips' drop, the lean, the shoulders' twist and dip, the off arm guarding, and the hand that
+let go of the ball (the hand on it is the dribble's). Its feet (the push-off) show where it plays in place: the title.
+`check.js` holds these moves to body language that reads from the Auto camera (`BODY_LANGUAGE`): the hips drop at least
+0.06, the outside foot (the start hand's) steps out at least 0.15 from the stance, the shoulders dip toward the new side
+at least 0.05 (their height difference), the eyes stay up (no look lower than 0.15 rad below level).
+
 ## The rules every move keeps (`check.js`, `tests/moves.test.js`)
 
 - Starts with the ball arriving at the top of a dribble in its start hand (`topOf(start)`), ends the same way in its end
   hand; feet in `STANCE`, body square, off hand at `GUARD`.
 - No ball through the floor; every bounce keeps 65-95% of its speed (82% is real); a held ball stays exactly in the hand.
 - No hand sent beyond his reach (104% of arm length); no hand faster than 12 units/s (a jump shot's release is about 10).
-- The ball does not pass through his legs or torso (clearance > −0.03).
+- The ball keeps clear of his legs and torso (clearance ≥ 0.02, `CLEARANCE`; the gym keeps a dribbled ball as far off the
+  legs, src/motion.js SELF.ballGap).
 - The last catch is soft (under 1.6 units/s).
 
 Passing the checks is necessary, not enough: look at the sheets. A move looks real when the hand leads the ball, the

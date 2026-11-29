@@ -95,6 +95,7 @@ export const poseMethods = {
         family: this.clipFamily || '',
         airLegs: pose.airLegs || null,
         airLead: pose.airLead || 'R',
+        version: this.bodyVersion || 0, // the play's motion version (idle and title: the current one)
       });
   },
   /* The way a player's body faces: the play's facing, turned toward where he is running by facingWeight (motion.js), and

@@ -7,13 +7,16 @@
 //             rotation of every bone and the pelvis position at fixed frames.
 // A change that is meant to alter motion regenerates the file on purpose and says why in its commit:
 //   UPDATE_GOLDEN=1 node --test tests/golden.test.js     (npm run golden:update)
-// The clips section for unversioned plays must never be regenerated: old events would replay differently.
+// The clips section must never be regenerated for a version older than the current one (no v, v2, v3): old events would
+// replay differently. An update may add plays; it refuses to change one already recorded.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import * as THREE from 'three';
 import { SHOTS, sampleClip, CLIP_SECONDS, dribbleAt, family } from '../src/basketball.js';
+import { GOLDEN_SCENES } from './bodyHarness.js';
+import { changePerform } from '../src/moves/stage.js';
 
 const FILE = new URL('./golden/poses.json', import.meta.url),
   UPDATE = !!process.env.UPDATE_GOLDEN;
@@ -56,8 +59,8 @@ export function goldenClips() {
     out.push({ kind, team: 'home', lane: 1, contest: 'open', outcome: 'made', points: 2, afterSteal: true });
   for (const contest of ['open', 'tight'])
     out.push({ kind: 'pullup', team: 'home', lane: -1, contest, outcome: 'miss', points: 0 });
-  // plays recorded with motion version 2 (purposeful off-ball movement): their own snapshot
-  return [...out, ...out.map(c => ({ ...c, v: 2 }))];
+  // plays recorded with motion version 2 (purposeful off-ball movement) and 3 (physical movement): their own snapshots
+  return [...out, ...out.map(c => ({ ...c, v: 2 })), ...out.map(c => ({ ...c, v: 3 }))];
 }
 const clipName = c =>
   [
@@ -138,14 +141,18 @@ function driveFrames(animateAthlete, body, player, clip, idx) {
     player.position.set(a.x, a.y, a.z);
     player.rotation.set(0, a.yaw, 0);
     ballV.set(pose.ball.x, pose.ball.y, pose.ball.z);
-    const d = dribbleAt(pose.bounce),
-      holder = Math.hypot(a.x - ballV.x, a.z - ballV.z) < 0.85 && ballV.y < 2.9,
+    // from version 3 the play says who has the ball and where the dribbling hand is, as the Arena reads them
+    // (src/arena/playback.js); older plays: the nearest player, and the dribble on the play's beat
+    const arena = (clip.v ?? 1) >= 3,
+      d = (arena && pose.dribble) || dribbleAt(pose.bounce),
+      holder = arena ? pose.holder === idx : Math.hypot(a.x - ballV.x, a.z - ballV.z) < 0.85 && ballV.y < 2.9,
       perform =
         idx === off && pose.shotHands
           ? shotPerform(pose.shotHands)
           : idx === mk && pose.blockHands
             ? shotPerform(pose.blockHands)
-            : null;
+            : // version 4: the handler performs a change of hands (playback.js, src/moves/stage.js changePerform)
+              changePerform(pose.changes, idx, t, { x: a.x, z: a.z, yaw: a.yaw }, 1, ballV);
     animateAthlete(
       player,
       { ...a, perform },
@@ -159,34 +166,18 @@ function driveFrames(animateAthlete, body, player, clip, idx) {
         dribble: d,
         perform,
         family: family(clip.kind),
+        ...(arena ? { version: pose.bodyVersion } : {}),
       },
     );
     if (f % 12 === 0) frames.push(digest(boneState(body)));
   }
   return frames;
 }
+// the body scenes (tests/bodyHarness.js GOLDEN_SCENES: plays without a version), also as plays of motion version 3 (posed
+// as the Arena poses them; frozen before version 4) and 4 (the body fixes: src/motion.js SELF)
 export const BODY_SCENES = [
-  ['guard', { kind: 'pullup', team: 'home', lane: 1, contest: 'contested', outcome: 'made', points: 2 }, 0],
-  ['guard', { kind: 'pullup', team: 'home', lane: 1, contest: 'contested', outcome: 'made', points: 2 }, 5],
-  ['forward', { kind: 'drive', team: 'home', lane: 1, contest: 'contested', outcome: 'made', points: 2 }, 0],
-  ['center', { kind: 'dunk', team: 'away', lane: -1, contest: 'open', outcome: 'made', points: 2 }, 5],
-  ['center', { kind: 'hook', team: 'home', lane: 1, contest: 'tight', outcome: 'miss', points: 0 }, 9],
-  [
-    'forward',
-    {
-      kind: 'catch',
-      team: 'home',
-      lane: -1,
-      contest: 'contested',
-      outcome: 'block',
-      points: 0,
-      recovery: 'offense',
-      putback: 'made',
-    },
-    5,
-  ],
-  ['guard', { kind: 'euro', team: 'away', lane: 1, contest: 'contested', outcome: 'steal', points: 0 }, 0],
-  ['guard', { kind: 'roll', team: 'home', lane: 1, contest: 'contested', outcome: 'miss', points: 0 }, 1],
+  ...GOLDEN_SCENES,
+  ...[3, 4].flatMap(v4 => GOLDEN_SCENES.map(([v, clip, idx]) => [v, { ...clip, v: v4 }, idx])),
 ];
 export async function bodiesSnapshot() {
   const { athleteBody, attachBody } = await import('../src/players.js');
@@ -230,11 +221,16 @@ test('golden clips: every unversioned play samples exactly as recorded (old save
     else if (i >= 0) bad.push(`${k} at ${TIMES[i]} s`);
   }
   assert.deepEqual(bad, [], `sampleClip changed for recorded plays:\n${bad.slice(0, 20).join('\n')}`);
-  assert.ok(Object.keys(GOLD.clips).length >= 320);
+  assert.ok(Object.keys(GOLD.clips).length >= 480);
   assert.ok(
-    Object.keys(GOLD.clips).filter(k => !k.endsWith(':v2')).length >= 160,
+    Object.keys(GOLD.clips).filter(k => !/:v\d+$/.test(k)).length >= 160,
     'the unversioned plays are all there',
   );
+  for (const v of [2, 3])
+    assert.ok(
+      Object.keys(GOLD.clips).filter(k => k.endsWith(`:v${v}`)).length >= 160,
+      `the version ${v} plays are all there`,
+    );
 });
 test('golden bodies: animateAthlete poses every bone as recorded', async () => {
   const now = await bodiesSnapshot(),
@@ -245,4 +241,6 @@ test('golden bodies: animateAthlete poses every bone as recorded', async () => {
     else if (i >= 0) bad.push(`${k} at frame ${i * 12}`);
   }
   assert.deepEqual(bad, [], `animateAthlete changed:\n${bad.join('\n')}`);
+  const unrecorded = Object.keys(now).filter(k => !GOLD.bodies[k]);
+  assert.deepEqual(unrecorded, [], 'every body scene is recorded (npm run golden:update)');
 });

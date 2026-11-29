@@ -1,12 +1,12 @@
 {
  "center": {
   "files": {
-   "center_gear.png": 1408992,
-   "center_kit.png": 790243,
-   "center_skin.png": 2021313,
-   "center_skin_1k.png": 812982,
-   "center_kit_512.png": 342751,
-   "center_gear_512.png": 507887
+   "center_gear.png": 1379290,
+   "center_kit.png": 833129,
+   "center_skin.png": 1924288,
+   "center_skin_1k.png": 791221,
+   "center_kit_512.png": 354356,
+   "center_gear_512.png": 515123
   },
   "sizes": {
    "gear": 1024,
@@ -18,16 +18,16 @@
    "kit": 512,
    "gear": 512
   },
-  "uvHash": "728d674f854fbdcc"
+  "uvHash": "d2310ce6fe1209a4"
  },
  "forward": {
   "files": {
-   "forward_gear.png": 1397151,
-   "forward_kit.png": 811960,
-   "forward_skin.png": 2034729,
-   "forward_skin_1k.png": 820062,
-   "forward_kit_512.png": 349297,
-   "forward_gear_512.png": 506508
+   "forward_gear.png": 1338161,
+   "forward_kit.png": 791483,
+   "forward_skin.png": 1978063,
+   "forward_skin_1k.png": 813429,
+   "forward_kit_512.png": 336601,
+   "forward_gear_512.png": 507633
   },
   "sizes": {
    "gear": 1024,
@@ -39,16 +39,16 @@
    "kit": 512,
    "gear": 512
   },
-  "uvHash": "6975e5506569ae75"
+  "uvHash": "36cafd62f9bc5bf9"
  },
  "guard": {
   "files": {
-   "guard_gear.png": 1412085,
-   "guard_kit.png": 812562,
-   "guard_skin.png": 2078857,
-   "guard_skin_1k.png": 829109,
-   "guard_kit_512.png": 344599,
-   "guard_gear_512.png": 513488
+   "guard_gear.png": 1420333,
+   "guard_kit.png": 808159,
+   "guard_skin.png": 2007038,
+   "guard_skin_1k.png": 817015,
+   "guard_kit_512.png": 341814,
+   "guard_gear_512.png": 534365
   },
   "sizes": {
    "gear": 1024,
@@ -60,6 +60,6 @@
    "kit": 512,
    "gear": 512
   },
-  "uvHash": "0c005c2e1969f41d"
+  "uvHash": "38478971484a3c61"
  }
 }

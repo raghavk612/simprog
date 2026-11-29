@@ -198,7 +198,8 @@ function build(ctx) {
       until: PUSH - 0.12,
       keys: [
         { t: 0, p: [0, 1.22, 0.42] },
-        { t: 0.1, p: [0, 1.18, 0.34] },
+        { t: 0.1, p: [0, 1.18, 0.37] },
+        { t: 0.2, p: [-0.17, 1.09, 0.36] }, // round the front of his belly, not into it
         { t: PUSH - 0.12 - HCATCH, p: [-0.3, 1.0, 0.27] },
       ],
       nR: [

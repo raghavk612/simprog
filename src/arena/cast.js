@@ -1,7 +1,8 @@
 // Who is on the floor (Arena methods, mixed into Arena.prototype by src/arena.js: `this` is the Arena). Ten player groups
 // (people; 0-4 the Kangs, 5-9 the visitors) each carry a body from src/players.js, classic figures or the rigged athletes
 // per the Players setting and graphics level (applyPlayers, styleBody), dressed as a person (setIdentity): kit colours,
-// name and number, captain's badge, and the body, height, skin and face that person has wherever he is drawn.
+// name and number, captain's badge, socks and shoes, and the body, height, skin and face that person has wherever he is
+// drawn.
 // Contract with the rest of the gym: a player's identity is p.userData.identity, a key whose first field is the person's
 // id (cast() keeps a body on the person who wears it when a play re-orders people); p.userData.person and p.userData.slot
 // say who and which slot; bodies are swapped, never re-dressed per frame. updateLods picks each athlete's level of detail
@@ -11,7 +12,7 @@ import { boardGame } from '../scoreboard.js';
 import { oppRoster } from '../engine.js';
 import { visitorCast, rosterRecord } from '../identities.js';
 import { arenaPlayers, bodyPixels, lodFor } from '../graphics.js';
-import { gymColors, visitorKit } from '../kits.js';
+import { gymColors, visitorKit, visitorPanel, homeFeet, visitorFeet } from '../kits.js';
 import {
   classicBody,
   attachBody,
@@ -19,10 +20,14 @@ import {
   validBody,
   athleteBody,
   lookFor,
-  lookKey,
   loadAthletes,
   bodyFor,
   personSeed,
+  feetFor,
+  floorShoes,
+  wordmarkFor,
+  buildFor,
+  bodyKey,
   CLASSIC_SKIN,
 } from '../players.js';
 import { KANGS_PURPLE } from '../kits.js';
@@ -81,13 +86,17 @@ export const castMethods = {
       seed = personSeed(u.person, i),
       want = this.playerStyle === 'athletes' && this.templates ? bodyFor(u.person, seed).variant : 'classic',
       look = want === 'classic' ? null : lookFor(seed),
-      key = want === 'classic' ? 'classic' : `${want}|${lookKey(look)}`;
+      build = buildFor(seed),
+      key = want === 'classic' ? 'classic' : bodyKey(want, look, build);
     if (u.body?.key === key) return false;
     const color = u.jersey?.color?.getHex?.() ?? (i < 5 ? KANGS_PURPLE : 0xf1e9df);
     const body =
       want === 'classic'
         ? classicBody(this.bodyKit(), i, color)
-        : athleteBody(this.templates[want], this.bodyKit(), i, color, want, look, { level: this.level });
+        : athleteBody(this.templates[want], this.bodyKit(), i, color, want, look, {
+            level: this.level,
+            build,
+          });
     return this.swapBody(p, body);
   },
   /* Swaps one player's body (see src/players.js) and re-applies his name, number and kit colours to the new one. */
@@ -97,7 +106,10 @@ export const castMethods = {
       who = p.userData.person;
     if (old && old !== body && !old.shared) disposeBody(old, new Set([this.capMat]));
     p.userData.identity = null;
-    if (who) this.setIdentity(p, { ...who, plate: p.userData.plate }, who.home);
+    if (who) {
+      this.setIdentity(p, { ...who, plate: p.userData.plate }, who.home);
+      this.dressShoes(who.home);
+    }
     return true;
   },
   /* Athletes far from the camera draw their simplified meshes (about a third of the triangles). Chosen by how tall the player
@@ -142,7 +154,14 @@ export const castMethods = {
     );
     p.scale.setScalar(fit.scale);
     if (this.playerStyle === 'athletes' && this.templates && this.styleBody(p)) return;
-    p.userData.body?.setSkin?.(CLASSIC_SKIN[lookFor(personSeed(p.userData.person, p.userData.slot)).skin]);
+    const look = lookFor(personSeed(p.userData.person, p.userData.slot));
+    p.userData.body?.setSkin?.(CLASSIC_SKIN[look.skin]);
+    p.userData.body?.setHair?.(look.hairColor);
+    // the team's socks and his pick of its shoes (src/kits.js; the visitors' from their school colours), with the floor's
+    // rule that a team shows two colourways (dressShoes)
+    p.userData.body?.setFeet?.(
+      feetFor(this.teamFeet(home, [vb, vf]), { ...look, shoe: this.floorShoe(p, home) }),
+    );
     const cap = home && person?.id != null && person.id === this.state?.captain,
       key = [
         person?.id,
@@ -153,6 +172,7 @@ export const castMethods = {
         cap ? 'C' : '',
         person?.plate || '',
         fit.scale,
+        home ? '' : `${this.visitorWordmark || ''}/${this.visitorPanelColor || ''}`,
       ].join('|');
     if (p.userData.identity === key) return;
     p.userData.identity = key;
@@ -160,7 +180,11 @@ export const castMethods = {
     const num = String(person?.number ?? 11),
       plate = (person?.plate || (person?.name || 'VISITORS').split(' ').at(-1)).toUpperCase();
     if (p.userData.body?.setLettering)
-      p.userData.body.setLettering(num, plate, bg, fg, home ? this.state?.kit || 'home' : null); // the Kangs wear the locker-room design
+      // the Kangs wear the locker-room design; the visitors their school across the chest and a side panel
+      p.userData.body.setLettering(num, plate, bg, fg, home ? this.state?.kit || 'home' : null, {
+        wordmark: home ? '' : this.visitorWordmark,
+        panel: home ? null : this.visitorPanelColor,
+      });
     else {
       const n = p.userData.number.material;
       n.map.dispose();
@@ -177,9 +201,39 @@ export const castMethods = {
     if (!s) return;
     const opp = boardGame(s, this.event).opponent;
     this.visitorColors = visitorKit(opp, gymColors(s.kit || 'home', s.trim || '#ffffff')[0]);
+    this.visitorTeamFeet = visitorFeet(opp, this.visitorColors);
+    this.visitorWordmark = wordmarkFor(opp);
+    this.visitorPanelColor = visitorPanel(opp, this.visitorColors);
     visitorCast(oppRoster(s, opp), this.clips?.[1], opp).forEach((v, i) =>
       this.setIdentity(this.people[i + 5], v, false, this.visitorColors),
     );
+    this.dressShoes(false);
+  },
+  /* A team's socks and shoes (src/kits.js): the Kangs' by their kit; the visitors' from their school colours. */
+  teamFeet(home, colors = this.visitorColors || ['#db7536', '#ffffff']) {
+    return home ? homeFeet(this.state?.kit || 'home') : this.visitorTeamFeet || visitorFeet('', colors);
+  },
+  /* The colourway a player wears on this floor: his own pick, unless his whole team on the floor picked the same one
+     (src/players.js floorShoes: then one of them wears the next). */
+  floorShoe(p, home) {
+    const team = this.people.slice(home ? 0 : 5, home ? 5 : 10).filter(q => q.userData.person),
+      seeds = team.map(q => personSeed(q.userData.person, q.userData.slot)),
+      picks = floorShoes(
+        seeds,
+        seeds.map(s => lookFor(s).shoe),
+        this.teamFeet(home).colourways.length,
+      ),
+      k = team.indexOf(p);
+    return k < 0 ? lookFor(personSeed(p.userData.person, p.userData.slot)).shoe : picks[k];
+  },
+  /* Once a team is on the floor: everyone's shoes again, by the floor's rule (a player dressed before his teammates
+     arrived could not know what they wear). */
+  dressShoes(home) {
+    for (const p of this.people.slice(home ? 0 : 5, home ? 5 : 10)) {
+      if (!p.userData.person) continue;
+      const look = lookFor(personSeed(p.userData.person, p.userData.slot));
+      p.userData.body?.setFeet?.(feetFor(this.teamFeet(home), { ...look, shoe: this.floorShoe(p, home) }));
+    }
   },
   // Put the home bodies in pose order without moving them: a body that already wears a player's jersey keeps it.
   cast(list, identify) {
@@ -193,5 +247,6 @@ export const castMethods = {
       this.people[i] = own[i] || pool.shift();
       if (identify) this.setIdentity(this.people[i], list[i] || { number: i + 1, name: 'Kangs' }, true);
     }
+    if (identify) this.dressShoes(true);
   },
 };

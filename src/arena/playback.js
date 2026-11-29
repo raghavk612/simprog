@@ -19,15 +19,34 @@ import {
   flightPath,
   motionOf,
 } from '../basketball.js';
-import { keepApart, SPACE } from '../motion.js';
+import { keepApart, SPACE, clearBall, mixAngle } from '../motion.js';
 import { finishFrame, putbackFrame } from '../finishes.js';
 import { actionFrames } from '../actions.js';
-import { reactionsFor, reactionFrame } from '../reactions.js';
+import {
+  reactionsFor,
+  reactionFrame,
+  reactionPlace,
+  PAIR,
+  REACTIONS,
+  comeStep,
+  comeTime,
+  comeReach,
+  COME,
+} from '../reactions.js';
+import { changePerform } from '../moves/stage.js';
+
+/* Where the play has put a player, without a version 4 come-over's offset (reactionPlaces): what the run between plays and
+   the ease into the next play start from, so the offset is never counted twice. */
+const ownSpot = p => {
+  const c = p.userData.come;
+  return c ? { x: p.position.x - c.x, z: p.position.z - c.z } : p.position;
+};
 
 export const playbackMethods = {
   play(event, { replay = false } = {}) {
     this.event = event;
     this.reactions = null;
+    this.dropComeOvers();
     this.replaying = replay;
     this.director?.reset();
     this.run++;
@@ -81,6 +100,7 @@ export const playbackMethods = {
   clear() {
     this.endFly();
     this.reactions = null;
+    this.dropComeOvers();
     this.transit = null;
     this.event = null;
     this.replaying = false;
@@ -137,18 +157,19 @@ export const playbackMethods = {
       MAX = 4.2;
     let longest = 0;
     this.people.forEach((p, i) => {
-      if (start[i])
-        longest = Math.max(longest, Math.hypot(start[i].x - p.position.x, start[i].z - p.position.z));
+      const q = ownSpot(p);
+      if (start[i]) longest = Math.max(longest, Math.hypot(start[i].x - q.x, start[i].z - q.z));
     });
     if (longest < 1.5) return false; // close enough: the usual quick ease
     const dur = Math.min(MAX, longest / RUN) + 0.2;
     this.people.forEach((p, i) => {
       const a = start[i],
-        d = a ? Math.hypot(a.x - p.position.x, a.z - p.position.z) : 0;
+        q = ownSpot(p),
+        d = a ? Math.hypot(a.x - q.x, a.z - q.z) : 0;
       p.userData.from = {
-        x: p.position.x,
+        x: q.x,
         y: p.position.y,
-        z: p.position.z,
+        z: q.z,
         yaw: p.rotation.y,
         t0: 0,
         dur: Math.min(dur - 0.2, Math.max(0.35, d / RUN)),
@@ -162,9 +183,10 @@ export const playbackMethods = {
   // Remember where everything is drawn right now; the next poses ease out of it instead of jumping.
   snapshot(t0) {
     if (!this.posed) return;
-    this.people.forEach(
-      p => (p.userData.from = { x: p.position.x, y: p.position.y, z: p.position.z, yaw: p.rotation.y, t0 }),
-    );
+    this.people.forEach(p => {
+      const q = ownSpot(p);
+      p.userData.from = { x: q.x, y: p.position.y, z: q.z, yaw: p.rotation.y, t0 };
+    });
     const b = this.ball.position;
     this.ballFrom = { x: b.x, y: b.y, z: b.z, t0 };
   },
@@ -200,15 +222,82 @@ export const playbackMethods = {
           ? this.people[blockPlan(clip, this.releasePoint(clip)).win.i]
           : null,
     };
-    this.reactions = reactionsFor(clip)
-      .map(r => ({ player: roles[r.role], kind: r.kind, t: 0 }))
-      .filter(r => r.player);
+    // version 4 sends teammates over to the scorer and pairs them up: the ones near him where the play ends (by slot;
+    // the five comes after the end), from wherever they are then
+    const who = r => (!r ? null : r.role === 'mate' ? this.people[r.slot] : roles[r.role]),
+      end = (clip.v ?? 1) >= 4 ? sampleClip(clip, CLIP_SECONDS).actors : null;
+    this.reactions = reactionsFor(clip, end && { pos: end, o })
+      .map(r => ({
+        player: who(r),
+        kind: r.kind,
+        t: 0,
+        delay: r.delay || 0,
+        partner: who(r.partner),
+        comes: r.role === 'mate', // he goes over to his partner (reactionPlace), this far
+        reach: r.reach ?? null,
+      }))
+      .filter(r => r.player && (!r.partner || r.partner !== r.player));
     // the home crowd jumps up for a Kangs basket (longest for a three or a dunk) and for a stop on defence
     const big = SHOTS[clip.kind]?.three || isDunk(clip.kind);
     if (clip.points && clip.team === 'home') this.cheer = big ? 1.6 : 1;
     else if (clip.team === 'away' && (clip.outcome === 'block' || clip.outcome === 'steal')) this.cheer = 1;
     if (isDunk(clip.kind) && clip.points) this.shake = 0.24;
     else if (clip.outcome === 'block') this.shake = 0.18;
+  },
+  /* Version 4 reactions that bring a teammate over to the scorer (src/reactions.js reactionPlace): his wanted spot (changed
+     in place) taken toward his partner's. Returns the pairs [i, j, gap] that keepApart lets come as close as the
+     reaction stands them (a chest bump: SPACE.contest). */
+  reactionPlaces(wanted) {
+    const pairs = [],
+      dt = this.frameDt || 0;
+    this.people.forEach((p, i) => {
+      const r = this.reactions?.find(x => x.comes && x.partner && x.player === p),
+        j = r ? this.people.indexOf(r.partner) : -1,
+        c = p.userData.come;
+      if (!r && !c) return;
+      // the offset the come-over wants now (none once it is over or called off), followed at a jog (comeStep): kept
+      // apart from where the play puts him, so the run between plays starts from his own spot (startTransit, snapshot)
+      const at = j >= 0 ? reactionPlace(r.kind, r.t, r.delay, wanted[i], wanted[j], r.reach) : wanted[i],
+        s = (p.userData.come ??= { x: 0, z: 0, vx: 0, vz: 0, clip: this.clipIndex }), // (the play it started in)
+        fresh = s.on !== !!r && s.tx != null;
+      s.on = !!r;
+      // in the run between plays, never further off his own run than he can jog back from before the next play starts
+      let tx = at.x - wanted[i].x,
+        tz = at.z - wanted[i].z;
+      if (this.transit) {
+        // (less the time to stop and turn round if he is moving: his offset's own speed over the jog's braking)
+        const most = comeReach(this.transit.dur - this.transit.t - 0.5 - Math.hypot(s.vx, s.vz) / COME.brake),
+          l = Math.hypot(tx, tz);
+        if (l > most) [tx, tz] = [(tx / l) * most, (tz / l) * most];
+      }
+      comeStep(s, tx, tz, dt, fresh);
+      wanted[i] = { ...wanted[i], x: wanted[i].x + s.x, z: wanted[i].z + s.z };
+      // a pair that stands closer than SPACE.min (the chest bump) keeps that allowance until he is back on his spot
+      if (r) [s.partner, s.gap] = [r.partner, PAIR[r.kind]?.gap ?? SPACE.min];
+      const k = s.partner ? this.people.indexOf(s.partner) : -1;
+      if (k >= 0 && s.gap < SPACE.min) pairs.push([i, k, s.gap]);
+      // back on his spot and still: done
+      if (!r && Math.hypot(s.x, s.z) < 1e-4 && Math.hypot(s.vx, s.vz) < 1e-3) p.userData.come = null;
+    });
+    return pairs;
+  },
+  /* A possession over (play, clear): a come-over still under way stays where it is drawn, and nothing of it is carried
+     into the next possession (its start, and the idle gym, take everyone from where they are drawn). */
+  dropComeOvers() {
+    for (const p of this.people || []) if (p.userData.come) p.userData.come = null;
+  },
+  /* At the start of the next play: a come-over (and the scorer's half of it) that cannot be over and back before that play
+     begins (`avail` seconds of the run between them, 0 without one) is called off; he jogs back to his own run at once. */
+  trimReactions(avail) {
+    const late = new Set();
+    for (const r of this.reactions || [])
+      if (
+        r.comes &&
+        r.t < r.delay + (REACTIONS[r.kind] || 0) + comeTime(r.reach ?? 0) &&
+        r.delay + (REACTIONS[r.kind] || 0) - r.t + comeTime(r.reach ?? 0) > avail - 0.4
+      )
+        late.add(r.player);
+    if (late.size) this.reactions = this.reactions.filter(r => !late.has(r.player) && !late.has(r.partner));
   },
   /* Where the ball is drawn in a play (playFrame): the play's ball, but held by the handler (or the stealer) while he is
      still easing into his spot, carried up the floor in the run between plays, on a finish's own path, and scaled with a
@@ -219,8 +308,16 @@ export const playbackMethods = {
     if (pose.ballModel === 'physical' && !tr) {
       const b = this.blendBall(pose.ball, clipTime);
       this.ball.position.set(b.x, b.y, b.z);
+      // version 4: the dribbled ball drawn clear of the dribbler's legs as he is posed this frame (motion.js clearBall),
+      // its offset from the play's ball changing no faster than SELF.ballStep a frame (this.ballClear keeps it)
+      clearBall(this.holder, this.ball.position, pose.ballRadius || 0.13, {
+        version: this.bodyVersion,
+        state: (this.ballClear ??= {}),
+        dribbling: !!pose.dribble && !!this.holder,
+      });
       return;
     }
+    this.ballClear = null; // the version 4 dribble offset (above) starts afresh with the next physical ball
     const u = clipTime / CLIP_SECONDS;
     // While a player is still easing into place the ball stays in his hands (the handler, or the defender after a steal).
     const sm = x => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x)),
@@ -294,9 +391,13 @@ export const playbackMethods = {
         clipTime = 0;
         presentation = this.presentation();
       } else this.snapshot(clipTime);
+      // version 4: a teammate coming over is back on his own spot before the next play starts
+      this.trimReactions(this.transit ? this.transit.dur : 0); // (game seconds, as the reactions' clock)
     } else if (this.motion !== this.blendMotion) this.snapshot(clipTime);
     this.blendMotion = this.motion;
     const pose = sampleClip(clip, this.motion ? clipTime : presentation.resolved ? CLIP_SECONDS : 0);
+    // the play's motion version for the bodies (motion.js: from version 4 they keep out of themselves); older plays none
+    this.bodyVersion = pose.bodyVersion || 0;
     if (!this.transit) {
       // in a play the hand keeps the play's beat; motion version 3 dribbles a real bounce (src/ballsim.js) and says
       // where the hand is
@@ -318,14 +419,23 @@ export const playbackMethods = {
           tr ? tr.t : clipTime,
         ),
       ),
+      pairs = this.reactionPlaces(wanted),
+      // a teammate coming over keeps SPACE.min from everyone through the play he started in and the run after it; once
+      // the next play starts, its own allowances (a contest, a screen) hold again
+      coming = p => p.userData.come && (this.transit || p.userData.come.clip === this.clipIndex),
       mk = 5 - o,
       kept = keepApart((this.spacing ??= {}), wanted, {
         pinned: new Set([o]),
         dt: this.motion ? this.frameDt : 0,
         // motion version 3 keeps players apart itself and says which pairs may come closer (pose.contacts: a contest,
         // a block, a steal's reach, a screen); this frame-by-frame push only covers the ease from the last play's spots
+        // (a teammate coming over to the scorer is not in the play's contacts: he keeps his distance from everyone, so no
+        // allowance runs out under him when the next play starts)
         gap: (i, j) =>
-          pose.contacts?.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2] ??
+          pairs.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2] ??
+          (coming(this.people[i]) || coming(this.people[j])
+            ? SPACE.min
+            : pose.contacts?.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2]) ??
           ((i === o && j === mk) || (i === mk && j === o)
             ? clip.outcome === 'block'
               ? SPACE.block
@@ -372,12 +482,38 @@ export const playbackMethods = {
         if (act.legs) q.airLegs = act.legs;
         if (act.arms) q.arms = act.arms;
       }
-      // a reaction to the last play (src/reactions.js), when nothing else is moving his arms: it plays over his jog
-      const re = !q.perform && this.reactions?.find(r => r.player === this.people[i]);
-      if (re) {
-        const rf = reactionFrame(re.kind, re.t, { x: q.x, z: q.z, y: q.y, yaw: this.people[i].rotation.y });
-        if (rf) q.perform = this.finishPerform(rf);
+      // version 4: the ball handler's body performs the change of hands the play's ball makes (src/moves/stage.js)
+      if (!q.perform && !tr && pose.changes) {
+        const P = this.people[i],
+          cp = changePerform(
+            pose.changes,
+            i,
+            clipTime,
+            { x: q.x, z: q.z, yaw: P.rotation.y },
+            P.scale.x,
+            this.ball.position,
+          );
+        if (cp) q.perform = cp;
       }
+      // a reaction to the last play (src/reactions.js), when nothing else is moving his arms: it plays over his jog
+      // (version 4: a player can have two, one after the other: the scorer's own moment, then the five with a teammate)
+      if (!q.perform)
+        for (const re of this.reactions || []) {
+          if (re.player !== this.people[i]) continue;
+          const P = this.people[i],
+            pp = re.partner?.position,
+            rf = reactionFrame(
+              re.kind,
+              re.t - re.delay,
+              { x: q.x, z: q.z, y: q.y, yaw: P.rotation.y, scale: P.scale.x },
+              pp ? { x: pp.x, z: pp.z, y: pp.y, scale: re.partner.scale.x } : null,
+            );
+          if (!rf) continue;
+          q.perform = this.finishPerform(rf);
+          if (rf.face != null) q.yaw = mixAngle(q.yaw, rf.face, rf.weight); // the two turn to each other
+          q.y += rf.lift || 0;
+          break;
+        }
       if (f)
         Object.assign(q, {
           perform: this.finishPerform(f),

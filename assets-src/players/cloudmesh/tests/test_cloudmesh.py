@@ -1,4 +1,4 @@
-"""Tests for the cloud-meshed hands, sneakers and afro (assets-src/players/cloudmesh).
+"""Tests for the cloud-meshed hands, sneakers, afro and the short styles (assets-src/players/cloudmesh).
 
     python3 -m unittest discover assets-src/players/cloudmesh/tests        (about a minute: it meshes every part)
 """
@@ -10,8 +10,8 @@ PLAYERS = os.path.dirname(os.path.dirname(HERE))
 ROOT = os.path.dirname(os.path.dirname(PLAYERS))
 sys.path.insert(0, PLAYERS)
 import cloudmesh as cm  # noqa: E402
-from cloudmesh import hand, shoe, afro, mesher  # noqa: E402
-from cloudmesh.prims import capsule, to_local  # noqa: E402
+from cloudmesh import hand, shoe, afro, hair, mesher  # noqa: E402
+from cloudmesh.prims import capsule, gradient, to_local  # noqa: E402
 
 VARIANTS = ('guard', 'forward', 'center')
 UNITS_PER_M = 0.3306 / 0.3048
@@ -311,6 +311,109 @@ class Afro(unittest.TestCase):
     def test_fixed_layout(self):
         a = afro.clumps('guard'); afro.clumps.cache_clear(); b = afro.clumps('guard')
         self.assertTrue(np.array_equal(a[0], b[0]))
+
+
+class ShortHair(unittest.TestCase):
+    """The high-top fade and the short twists (hair.py): within the triangle budget, nothing inside the skull, a layer
+    2-4 mm off it, the other styles' hairline."""
+    def test_triangles(self):
+        for v in VARIANTS:
+            for name in hair.STYLES:
+                n = len(cm.part_mesh(v, name)['F'])
+                self.assertTrue(700 <= n <= 900, '%s %s %d triangles' % (v, name, n))
+
+    def test_closed_before_the_drop(self):
+        for v in VARIANTS:
+            for name in hair.STYLES:
+                V, F, N = cm._short_mesh(v, name, cm._short_target(v, name))
+                self.assertTrue(mesher.is_watertight(F), '%s %s watertight' % (v, name))
+                self.assertGreater(mesher.signed_volume(V, F), 0, '%s %s faces point outward' % (v, name))
+
+    def test_nothing_buried_in_the_skull(self):
+        """No face lies wholly inside the scalp (build_players' rule: corners and centroid more than BURIED in), and the
+        inner wall is gone: every vertex is within the cut's few millimetres of the scalp or outside it."""
+        for v in VARIANTS:
+            for name in hair.STYLES:
+                m = cm.part_mesh(v, name)
+                self.assertEqual(int(cm.buried_mask(m['V'], m['F'], lambda P: afro.head_sdf(v, P)).sum()), 0, '%s %s' % (v, name))
+                d = afro.head_sdf(v, m['V'][np.unique(m['F'])])
+                self.assertGreater(d.min(), -hair.INNER - .0012, '%s %s vertex %.4f m inside the scalp' % (v, name, d.min()))
+
+    def test_layer_fits_the_skull(self):
+        """Where the hair is only the layer (the fade's sides and back below its walls, the twists' base between the
+        twists), it stands 2-4 mm off the scalp."""
+        for v in VARIANTS:
+            O = cm.head_origin(v)
+            for name in hair.STYLES:
+                m = cm.part_mesh(v, name); used = np.unique(m['F'])
+                V = m['V'][used]; L = V - O
+                # the outer surface only (facing the way the scalp does), not the rim at the hairline and ear cuts
+                g = gradient(lambda P: afro.head_sdf(v, P), V)
+                thin = (hair.hairline(L) < -.006) & ((m['N'][used] * g).sum(1) > .8)
+                if name == 'hair_fade':
+                    thin &= L[:, 1] < hair.WALL - .02
+                else:
+                    a, b, ra, rb = hair.twist_layout(v)
+                    for p, q, r0, r1 in zip(a, b, ra, rb):
+                        thin &= capsule(L, p, q, r0 + .004, r1 + .004) > 0
+                d = afro.head_sdf(v, V[thin])
+                self.assertGreater(len(d), 20, '%s %s: %d layer vertices' % (v, name, len(d)))
+                lo, hi = np.percentile(d, [5, 95])
+                self.assertTrue(.002 <= lo and hi <= .004, '%s %s layer %.1f-%.1f mm off the scalp' % (v, name, lo * 1000, hi * 1000))
+
+    def test_hairline(self):
+        """The fade keeps the short styles' hairline (forehead, temples, over the ears, nape); the twists grow from
+        inside it."""
+        for v in VARIANTS:
+            O = cm.head_origin(v)
+            L = cm.part_mesh(v, 'hair_fade')['V'] - O
+            self.assertLess(hair.hairline(L).max(), .004, v)
+            roots = hair.twist_layout(v)[0]
+            self.assertLess(hair.hairline(roots).max(), -.01, v)
+            self.assertTrue(30 <= len(roots) <= 50, '%s %d twists' % (v, len(roots)))
+
+    def test_high_top(self):
+        """The fade's top stands about 2-3 cm over the crown and its walls do not overhang the sides of the head."""
+        for v in VARIANTS:
+            O = cm.head_origin(v)
+            L = cm.part_mesh(v, 'hair_fade')['V'] - O
+            crown = cm.head_mesh(v)[0][:, 1].max()
+            self.assertTrue(.018 <= L[:, 1].max() - crown <= .03, '%s top %.3f over the crown' % (v, L[:, 1].max() - crown))
+            HW = afro._head(v)[2]
+            self.assertLess(np.abs(L[:, 0]).max(), HW + .012, v)
+
+
+def glb_mesh(path, name):
+    """Positions (game units) and triangles of one mesh's primitives in a GLB (the build's own layout: float32 VEC3 and
+    uint16/uint32 indices)."""
+    import json, struct
+    data = open(path, 'rb').read()
+    jl = struct.unpack_from('<I', data, 12)[0]; js = json.loads(data[20:20 + jl]); bin0 = 20 + jl + 8
+    def acc(i):
+        a = js['accessors'][i]; v = js['bufferViews'][a['bufferView']]
+        dt = {5126: np.float32, 5123: np.uint16, 5125: np.uint32}[a['componentType']]
+        n = {'SCALAR': 1, 'VEC3': 3}[a['type']]
+        return np.frombuffer(data, dt, a['count'] * n, bin0 + v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, n)
+    m = next(m for m in js['meshes'] if m['name'] == name)
+    V, F = [], []
+    for pr in m['primitives']:
+        F.append(acc(pr['indices']).reshape(-1, 3).astype(np.int64) + sum(len(x) for x in V))
+        V.append(acc(pr['attributes']['POSITION']).astype(float))
+    return np.vstack(V), np.vstack(F)
+
+
+class ShortHairInTheGlb(unittest.TestCase):
+    """The built bodies (public/models/players): the fade and the twists are in every variant, within 900 triangles, with
+    no face buried in the skull (the rule build_players drops faces by)."""
+    def test_built(self):
+        for v in VARIANTS:
+            path = os.path.join(ROOT, 'public', 'models', 'players', v + '.glb')
+            for name in hair.STYLES:
+                V, F = glb_mesh(path, name)
+                V = V / UNITS_PER_M
+                self.assertTrue(600 <= len(F) <= 900, '%s %s %d triangles' % (v, name, len(F)))
+                buried = cm.buried_mask(V, F, lambda P: afro.head_sdf(v, P))
+                self.assertEqual(int(buried.sum()), 0, '%s %s: faces buried in the skull' % (v, name))
 
 
 if __name__ == '__main__':

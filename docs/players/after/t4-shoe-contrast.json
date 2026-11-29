@@ -1,0 +1,191 @@
+{
+ "before": {
+  "commit": "fdf9f51",
+  "sizes": {
+   "desktop": {
+    "all": {
+     "samples": 48,
+     "pixels": 90,
+     "contrast": 0.1558,
+     "shoeY": 0.3376,
+     "floorY": 0.3306,
+     "lab": [
+      63.1,
+      8.9,
+      -8.1
+     ],
+     "chroma": 12,
+     "hue": 317.9
+    },
+    "home": {
+     "samples": 23,
+     "pixels": 76,
+     "contrast": 0.145,
+     "shoeY": 0.2405,
+     "floorY": 0.3268,
+     "lab": [
+      55,
+      13.8,
+      -9.8
+     ],
+     "chroma": 16.9,
+     "hue": 324.6
+    },
+    "visitors": {
+     "samples": 25,
+     "pixels": 104,
+     "contrast": 0.1657,
+     "shoeY": 0.4269,
+     "floorY": 0.3341,
+     "lab": [
+      70.6,
+      4.5,
+      -6.5
+     ],
+     "chroma": 7.9,
+     "hue": 304.6
+    },
+    "teamColourDistance": 9.9
+   },
+   "phone": {
+    "all": {
+     "samples": 46,
+     "pixels": 53,
+     "contrast": 0.1703,
+     "shoeY": 0.3315,
+     "floorY": 0.3796,
+     "lab": [
+      62.4,
+      10.1,
+      -8.8
+     ],
+     "chroma": 13.4,
+     "hue": 318.8
+    },
+    "home": {
+     "samples": 22,
+     "pixels": 42,
+     "contrast": 0.194,
+     "shoeY": 0.2194,
+     "floorY": 0.375,
+     "lab": [
+      53.1,
+      16.1,
+      -11.1
+     ],
+     "chroma": 19.6,
+     "hue": 325.4
+    },
+    "visitors": {
+     "samples": 24,
+     "pixels": 63,
+     "contrast": 0.1485,
+     "shoeY": 0.4343,
+     "floorY": 0.3838,
+     "lab": [
+      70.9,
+      4.5,
+      -6.7
+     ],
+     "chroma": 8.1,
+     "hue": 304
+    },
+    "teamColourDistance": 12.4
+   }
+  }
+ },
+ "after": {
+  "sizes": {
+   "desktop": {
+    "all": {
+     "samples": 47,
+     "pixels": 93,
+     "contrast": 0.164,
+     "shoeY": 0.3329,
+     "floorY": 0.3304,
+     "lab": [
+      62.7,
+      8.4,
+      -7.2
+     ],
+     "chroma": 11.1,
+     "hue": 319.3
+    },
+    "home": {
+     "samples": 22,
+     "pixels": 79,
+     "contrast": 0.1593,
+     "shoeY": 0.2267,
+     "floorY": 0.3283,
+     "lab": [
+      53.7,
+      12.8,
+      -7.7
+     ],
+     "chroma": 14.9,
+     "hue": 328.8
+    },
+    "visitors": {
+     "samples": 25,
+     "pixels": 105,
+     "contrast": 0.1682,
+     "shoeY": 0.4264,
+     "floorY": 0.3323,
+     "lab": [
+      70.6,
+      4.6,
+      -6.8
+     ],
+     "chroma": 8.2,
+     "hue": 303.9
+    },
+    "teamColourDistance": 8.2
+   },
+   "phone": {
+    "all": {
+     "samples": 46,
+     "pixels": 53,
+     "contrast": 0.1812,
+     "shoeY": 0.3293,
+     "floorY": 0.3788,
+     "lab": [
+      61.9,
+      9,
+      -7.1
+     ],
+     "chroma": 11.5,
+     "hue": 322
+    },
+    "home": {
+     "samples": 22,
+     "pixels": 43,
+     "contrast": 0.2079,
+     "shoeY": 0.2071,
+     "floorY": 0.3765,
+     "lab": [
+      51.6,
+      14,
+      -7.5
+     ],
+     "chroma": 15.9,
+     "hue": 331.8
+    },
+    "visitors": {
+     "samples": 24,
+     "pixels": 63,
+     "contrast": 0.1567,
+     "shoeY": 0.4414,
+     "floorY": 0.3809,
+     "lab": [
+      71.4,
+      4.4,
+      -6.6
+     ],
+     "chroma": 8,
+     "hue": 303.9
+    },
+    "teamColourDistance": 9.6
+   }
+  }
+ }
+}
