@@ -119,3 +119,16 @@ Task 6: dispatched (opus), BASE recorded after this ledger commit; carries point
 Task 6: implementer launched (BASE 9334894)
 Task 6: implementer reported DONE_WITH_CONCERNS (commits ff44275..f04df94; 489/489, build, motion:qa, moves:check ok; control trace identical); concerns: v4 side-bend sign fix also changes v4 finishes/steal reach (unpictured), in-game push-off hidden by running gait, 22/22 v2/v3 trace scenes differ via idle gait phase (control identical), only 12% of makes have a teammate within 4 at resolve (chest bump reaches 6.5), larger hands-on-hips/head shake barely visible at sheet scale
 Task 6: task review dispatched (opus) on review-9334894..f04df94.diff
+Task 6: review — spec ❌, quality needs fixes (Critical 0, Important 2, Minor 8); task-6-review.md
+Task 6: Ruling (⚠️ trace): accept all 22 v2/v3 trace scenes differing — the idle run-back changes the gait phase every later scene inherits on the title; the control run (idle.js, the three move files and SIDE restored) is identical on all 22, which is what ruling 116 asks for — cost if wrong: a real v2/v3 drift hidden in the gait phase; the final review re-runs the control
+Task 6: Ruling (⚠️ dunk reach): every come-over (five, bump, dunk) is limited to a teammate within 4 units (the brief's number); a dunk with nobody that close gets the flex alone — the brief asks for a jog, and 6.5 units in the play's remaining time is a sprint — cost if wrong: fewer dunks with a teammate
+Task 6: Ruling (⚠️ selection): keep choosing teammates by where the play ends (they meet after the play), but the come-over offset becomes speed- and acceleration-limited (Important 1), so the clip's own motion closes most of the gap — cost if wrong: a five can land late or be cut off by the next play; revisit if the fix makes them rare
+Task 6: minor (deferred): tests/bodies.test.js deep check asserts the input drop, not the pelvis going down
+Task 6: minor (deferred): tests/bodies.test.js copies motion-qa's handDist 0.26 instead of importing CAPS
+Task 6: minor (deferred): moves/check.js step uses Math.abs, so an inward step passes as a push-off
+Task 6: minor (deferred): moves/check.js lookPitch vacuous for crossover and behind the back (no look track; in games look: null)
+Task 6: minor (deferred): golden.test.js poses the change with the play's yaw, the Arena uses the drawn rotation.y
+Task 6: minor (deferred): playback.js changePerform reads last frame's ball position (one frame late)
+Task 6: minor (deferred): chest bump stops at SPACE.contest so chests never meet; hipsBig/shakeBig barely visible at sheet scale
+Task 6: minor (deferred): void at in reactions.test.js; magic 12.96 (3.6²) in contact-sheet.mjs
+Task 6: fix round 1/5 dispatched (resume implementer) — Important 1 teammate speed, Important 2 SIDE flip pictures, dunk reach ≤ 4; FIX_BASE f04df94
