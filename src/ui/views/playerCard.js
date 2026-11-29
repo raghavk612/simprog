@@ -1,0 +1,87 @@
+// The player card (the Roster's court and bench, Game day's five, the Locker room), as markup only: no DOM, so node's
+// tests render it, and game.css draws it. The portrait comes in through ctx.avatar, because avatar.js reads the store and
+// runs only in the browser. A card is two buttons over one drawing: the hit area, which carries the card's name and
+// what pressing it does, and with the stats strip the profile button. The drawing itself is hidden from screen readers.
+import * as E from '../../engine.js';
+import { t, formatNumber } from '../../i18n/index.js';
+import { tv } from '../../narrative.js';
+import { esc, html } from '../html.js';
+
+// The rim's tier, by overall: gold from 80, silver-violet from 72 to 79, grey below.
+export const cardTier = ovr => (ovr >= 80 ? 'gold' : ovr >= 72 ? 'silver' : 'base');
+
+const PORTRAIT_PX = { big: 144, small: 104, mini: 64 }; // the portrait's drawn size; game.css fits it to the card
+const STATS = ['ppg', 'rpg', 'apg'];
+const OPEN_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+const WARN_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"/></svg>';
+let warnings = 0; // each warning gets its own id, as each copy of a drawing does
+
+// Why a player can't play, in the order E.lineupIssues gives the reasons.
+const outWord = p =>
+  t(p.injury > 0 ? 'status.injured' : p.gpa < 2 ? 'status.ineligible' : 'status.exhausted');
+// What pressing the hit area does: swap with the picked bench player, pick this bench player, or open the profile.
+const thenWord = ({ role, action, pending }) =>
+  pending
+    ? t('pc.swapFor', { name: pending })
+    : role === 'bench' && action !== 'player'
+      ? t('pc.pick')
+      : t('pc.opens');
+// A bar's fill, from 0 to 1.
+const share = v => Math.min(1, Math.max(0, (Number(v) || 0) / 100)).toFixed(2);
+const stat = v => formatNumber(Math.round((Number(v) || 0) * 10) / 10);
+
+// One player's card. `size` is big, small or mini and `role` starter or bench. `action` is the hit area's data-action,
+// `picked` marks the bench player picked for a swap, `pending` is that player's name on every starter while the pick
+// is on, and `stats` adds the stats strip and the profile button.
+export function playerCardHtml(
+  p,
+  { state, avatar },
+  { size, role, action = 'player', picked = false, pending = '', stats = true },
+) {
+  const r = E.ratings(p),
+    id = esc(p.id),
+    pos = tv(E.bio(p).position),
+    words = String(p.name).trim().split(/\s+/),
+    last = words.pop() ?? '',
+    first = words.join(' '),
+    out = !E.eligible(p),
+    warnId = out ? `pc-warn-${++warnings}` : '',
+    line = stats ? E.statLine(state, p) : null;
+  const name = t('pc.aria', {
+    name: p.name,
+    pos,
+    ovr: formatNumber(r.ovr),
+    role: t(`status.${role}`),
+    then: thenWord({ role, action, pending }),
+  });
+  const classes = ['pc', `pc-${size}`, `pc-${cardTier(r.ovr)}`, picked && 'pc-picked', out && 'pc-out'];
+  return html`
+    <div class="${classes.filter(Boolean).join(' ')}" data-id="${id}" data-role="${role}">
+      <button class="pc-main" data-action="${esc(action)}" data-id="${id}" aria-label="${esc(name)}"${warnId ? ` aria-describedby="${warnId}"` : ''}></button>
+      ${stats ? `<button class="pc-open" data-action="player" data-id="${id}" aria-label="${esc(t('pc.open', { name: p.name }))}">${OPEN_ICON}</button>` : ''}
+      <span class="pc-rim" aria-hidden="true">
+        <span class="pc-face">
+          <span class="pc-num">${esc(p.number)}</span>
+          <span class="pc-ovr"><b>${formatNumber(r.ovr)}</b><span>${esc(pos)}</span><i>#${esc(p.number)}</i></span>
+          ${state?.captain === p.id ? `<b class="pc-cap">${t('captain.c')}</b>` : ''}
+          <span class="pc-plate">
+            <span class="pc-port">${avatar(p, PORTRAIT_PX[size] ?? PORTRAIT_PX.big)}</span>
+            ${
+              line
+                ? `<span class="pc-stats">${STATS.map(k => `<span><b>${stat(line[k])}</b><i>${t(`stat.${k}`)}</i></span>`).join('')}</span>`
+                : ''
+            }
+            ${out ? `<span class="pc-warn" id="${warnId}">${WARN_ICON}${esc(outWord(p))}</span>` : ''}
+            <span class="pc-first">${esc(first)}</span><b class="pc-last">${esc(last)}</b>
+            <span class="pc-arch">${esc(tv(r.archetype))}</span>
+            <span class="pc-bars">
+              <span class="pc-bar pc-energy"><i>${t('roster.energy')}</i><s style="--v:${share(p.energy)}"></s></span>
+              <span class="pc-bar pc-morale"><i>${t('roster.morale')}</i><s style="--v:${share(p.morale)}"></s></span>
+            </span>
+          </span>
+        </span>
+      </span>
+    </div>`;
+}

@@ -79,6 +79,19 @@ body.live-match .content,
   --tier-gold: #f2b233;
   --tier-silver: #c8b6ff;
   --tier-base: #9aa0b0;
+  /* The drawn panels and the player cards (game.css) stay dark in both themes too: the plate under a drawing, its
+     darkest tone (scrims, shadows, ink on gold) and its white; the card's purple face, name plate, second ink and its
+     energy and morale bars. */
+  --art-plate: #15161b;
+  --art-dark: #0b0c10;
+  --art-ink: #ffffff;
+  --pc-face-1: #8d57dd;
+  --pc-face-2: #5b34a0;
+  --pc-face-3: #2a1650;
+  --pc-plate: #110d1b;
+  --pc-ink-2: #e0d6ff;
+  --pc-energy: #62cc90;
+  --pc-morale: #9bc4ff;
 }
 html.theme-light:not(.a11y-high-contrast) {
   color-scheme: light;
@@ -146,6 +159,17 @@ html.theme-light:not(.a11y-high-contrast) {
   --tier-gold: #f2b233;
   --tier-silver: #c8b6ff;
   --tier-base: #9aa0b0;
+  /* The drawn panels and the player cards stay dark, unchanged. */
+  --art-plate: #15161b;
+  --art-dark: #0b0c10;
+  --art-ink: #ffffff;
+  --pc-face-1: #8d57dd;
+  --pc-face-2: #5b34a0;
+  --pc-face-3: #2a1650;
+  --pc-plate: #110d1b;
+  --pc-ink-2: #e0d6ff;
+  --pc-energy: #62cc90;
+  --pc-morale: #9bc4ff;
 }
 html.a11y-high-contrast {
   --page: #000;

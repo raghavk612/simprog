@@ -2285,4 +2285,11 @@ export default {
   strip: {
     title: 'Partita per partita',
   },
+  pc: {
+    aria: '{{name}}, {{pos}}, generale {{ovr}}, {{role}}. {{then}}',
+    opens: 'Apre il profilo',
+    pick: 'Sceglilo per farlo entrare',
+    swapFor: 'Scambia con {{name}}',
+    open: 'Apri il profilo: {{name}}',
+  },
 };

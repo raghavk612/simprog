@@ -6,20 +6,10 @@ import { opponentLogo } from '../logos.js';
 import { keys, state, ui, view } from './store.js';
 import { glyphImage, isLiveMatch, logoMark, uiPicture } from './art.js';
 import { headModel } from './pageHead.js';
+import { esc, html } from './html.js';
 
-// ---- Escaping and templates ----
-export const esc = s =>
-  String(s ?? '').replace(
-    /[&<>"']/g,
-    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
-  );
-// html`...` lets markup be written over several indented lines: a line break and the indent after it are dropped,
-// so the page gets exactly the same HTML as a one-line template. Spaces inside a line are kept.
-export const html = (parts, ...values) =>
-  parts.reduce(
-    (out, part, i) => out + part.replace(/\n\s*/g, '') + (i < values.length ? String(values[i]) : ''),
-    '',
-  );
+// ---- Escaping and templates (html.js, where the views take them from) ----
+export { esc, html };
 
 // ---- Building blocks ----
 // A button that runs ACTIONS[action] in actions.js.

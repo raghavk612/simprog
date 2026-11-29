@@ -2046,4 +2046,11 @@ export default {
   strip: {
     title: '逐场赛程',
   },
+  pc: {
+    aria: '{{name}}，{{pos}}，综合 {{ovr}}，{{role}}。{{then}}',
+    opens: '打开资料',
+    pick: '选中后换上场',
+    swapFor: '与 {{name}} 互换',
+    open: '打开资料：{{name}}',
+  },
 };

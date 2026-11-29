@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as E from '../src/engine.js';
+import { t } from '../src/i18n/index.js';
+import { cardTier, playerCardHtml } from '../src/ui/views/playerCard.js';
+
+const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
+const season = () => {
+  const s = E.createGame(data, 'Card', 'standard', 7);
+  E.autoLineup(s);
+  return s;
+};
+
+test('the rim shows the tier by overall: gold from 80, silver 72 to 79, grey below', () => {
+  assert.deepEqual([80, 79, 72, 71].map(cardTier), ['gold', 'silver', 'silver', 'base']);
+});
+test('a card names the player, position, overall and role, and what pressing it does', () => {
+  const s = season(),
+    p = s.players.find(x => x.starter);
+  const h = playerCardHtml(p, { state: s, avatar: () => '<svg></svg>' }, { size: 'big', role: 'starter' });
+  const label = /aria-label="([^"]*)"/.exec(h)[1];
+  for (const part of [p.name, String(E.ratings(p).ovr), t('pc.opens')]) assert.ok(label.includes(part), part);
+  assert.match(h, /data-action="player"/);
+});
+test('the captain carries a C, an ineligible player a warning, and the stats strip is optional', () => {
+  const s = season(),
+    p = s.players.find(x => x.starter),
+    ctx = { state: s, avatar: () => '' };
+  s.captain = p.id;
+  p.injury = 2;
+  const h = playerCardHtml(p, ctx, { size: 'small', role: 'starter' });
+  assert.match(h, new RegExp(`class="pc-cap"[^>]*>${t('captain.c')}<`));
+  assert.match(h, /class="pc-warn"/);
+  assert.match(h, /class="pc-stats"/);
+  assert.match(h, /class="pc-open" data-action="player"/);
+  const bare = playerCardHtml(p, ctx, { size: 'small', role: 'starter', stats: false });
+  assert.doesNotMatch(bare, /class="pc-(stats|open)"/);
+});
+
+// Beyond the brief's three: the other two things pressing a card can do, and text from the save kept as text.
+test('a bench card says it picks the player to swap in, and every starter names the pending swap', () => {
+  const s = season(),
+    ctx = { state: s, avatar: () => '' },
+    bench = s.players.find(x => !x.starter),
+    starter = s.players.find(x => x.starter);
+  const label = h => /class="pc-main"[^>]*aria-label="([^"]*)"/.exec(h)[1];
+  assert.ok(
+    label(playerCardHtml(bench, ctx, { size: 'small', role: 'bench', action: 'rv-card' })).endsWith(
+      t('pc.pick'),
+    ),
+  );
+  const swap = playerCardHtml(starter, ctx, {
+    size: 'big',
+    role: 'starter',
+    action: 'rv-card',
+    pending: 'Faris Alamran',
+  });
+  assert.ok(label(swap).endsWith(t('pc.swapFor', { name: 'Faris Alamran' })));
+  assert.match(swap, /data-action="rv-card"/);
+  assert.match(swap, /data-id="\d+" data-role="starter"/);
+});
+test('a name from the save is escaped in the card’s names and on its plate', () => {
+  const s = season(),
+    p = { ...s.players.find(x => x.starter), name: 'Ana "<b>" O\'Neil' };
+  const h = playerCardHtml(p, { state: s, avatar: () => '' }, { size: 'big', role: 'starter' });
+  assert.doesNotMatch(h, /<b>"/);
+  assert.match(h, /aria-label="Ana &quot;&lt;b&gt;&quot; O&#39;Neil, /);
+  assert.match(h, /class="pc-last">O&#39;Neil</);
+});

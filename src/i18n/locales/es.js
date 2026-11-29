@@ -2267,4 +2267,11 @@ export default {
   strip: {
     title: 'Partido a partido',
   },
+  pc: {
+    aria: '{{name}}, {{pos}}, general {{ovr}}, {{role}}. {{then}}',
+    opens: 'Abre el perfil',
+    pick: 'Elegir para que entre',
+    swapFor: 'Cambia con {{name}}',
+    open: 'Abrir perfil: {{name}}',
+  },
 };

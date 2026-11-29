@@ -36,6 +36,19 @@ import { startSeason, syncTitlePause, clearPreviews } from './ui/screens/landing
 import { renamePlayer, onRosterKey, onRosterRowClick } from './ui/screens/roster.js';
 import { onSkillKey } from './ui/screens/breaks.js';
 
+// Dev only: /?sheet draws the component sheet (src/ui/sheet.js) in place of the title screen, and a hold that completes
+// there is recorded in window.__held (its actions, in order) instead of run, for the browser checks. A production build
+// has neither: import.meta.env.DEV is false there, and the literal guard around the import keeps the sheet out of the
+// bundle altogether.
+const sheetWanted = import.meta.env.DEV && new URLSearchParams(location.search).get('sheet') !== null;
+const recordHeld = action => {
+  (window.__held ??= []).push(action);
+  document.getElementById('sheet-held')?.replaceChildren(String(window.__held.length));
+};
+async function showSheet() {
+  if (import.meta.env.DEV) (await import('./ui/sheet.js')).showSheet();
+}
+
 // The 3D gym follows the settings, shows the first-person player tag, and reports each play as it resolves.
 watchLayoutMode(); // before the first render: every stylesheet keys off data-mode and data-facing
 installGlyphFallback(); // before the first render: a coin or whistle that fails to load shows its SVG instead
@@ -88,7 +101,7 @@ for (const ev of ['pointerdown', 'keydown'])
 // Any press or key ends every motion at its end state (uiMotion.js). A press-and-hold button runs its action once held
 // to the end, and a click on one without a press (assistive tech) asks first (hold.js).
 installFinishOnInput(document);
-bindHold(document, { run: runAction, confirm: q => confirmDialog(q) });
+bindHold(document, { run: sheetWanted ? recordHeld : runAction, confirm: q => confirmDialog(q) });
 document.addEventListener('change', onChange);
 document.addEventListener('click', onAction);
 // Escape answers an assistant coach card before the shortcut keys see it (even from a field on the live game's bar).
@@ -114,7 +127,7 @@ onSettingsChange(type => {
   if (type === 'sound') syncCrowd();
 });
 window.addEventListener('kangs-language-changed', () => {
-  if (data) render();
+  if (data) sheetWanted ? showSheet() : render();
 });
 
 // Load the team data and any saved season, then show the title screen.
@@ -126,9 +139,12 @@ try {
     }),
   );
   restoreSave();
-  setView('landing');
-  render();
-  arena.setView('title');
+  if (sheetWanted) await showSheet();
+  else {
+    setView('landing');
+    render();
+    arena.setView('title');
+  }
 } catch (error) {
   app.innerHTML = html`
     <div class="error-screen">

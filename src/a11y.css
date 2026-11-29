@@ -55,7 +55,18 @@
     .bracket-seed small,
     .sc-num,
     .sc-next,
-    .bracket-seed strong
+    .bracket-seed strong,
+    .gp-title,
+    .gp-badge,
+    .gp-panel > .gp-way,
+    .pc-num,
+    .pc-ovr b,
+    .pc-ovr span,
+    .pc-ovr i,
+    .pc-last,
+    .pc-arch,
+    .pc-bar i,
+    .pc-stats b
   ) {
   font-style: normal;
   font-synthesis-style: none;
@@ -1463,4 +1474,151 @@ dialog:has(.settings) .modal-content {
   .ka-art {
     display: none;
   }
+}
+
+/* ---- The drawn panels, slabs and player cards (src/ui/css/game.css) in high contrast and forced colours: the drawing,
+   the scrim, the sheens and the card's metal go, and each shows its colour edge, icon and words on a solid plate. High
+   contrast rings each plate in white at the same slant (the slabs' device); forced colours drop the plates and keep the
+   buttons' own outlines. ---- */
+.a11y-high-contrast .gp-panel::before,
+.a11y-high-contrast .gp-slab::before {
+  background: var(--ink);
+}
+.a11y-high-contrast .gp-panel::after {
+  --si: calc(100cqh * var(--slant));
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--page);
+  clip-path: polygon(var(--si) 0, 100% 0, calc(100% - var(--si)) 100%, 0 100%);
+}
+.a11y-high-contrast .gp-slab::after {
+  --si: calc(var(--s) - 4px * var(--slant));
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  background: var(--page);
+  clip-path: polygon(var(--si) 0, 100% 0, calc(100% - var(--si)) 100%, 0 100%);
+}
+.a11y-high-contrast .gp-panel > .ka-scrim,
+.a11y-high-contrast .pc-face::before,
+.a11y-high-contrast .pc-face::after,
+.a11y-high-contrast .pc-num {
+  display: none;
+}
+.a11y-high-contrast :is(.gp-title, .gp-line) {
+  text-shadow: none;
+}
+.a11y-high-contrast .gp-badge::before,
+.a11y-high-contrast .pc-arch::before,
+.a11y-high-contrast .pc-cap {
+  background: var(--score);
+}
+.a11y-high-contrast .gp-badge,
+.a11y-high-contrast .pc-arch,
+.a11y-high-contrast .pc-cap {
+  color: var(--on-score);
+}
+.a11y-high-contrast .gp-panel > .gp-way,
+.a11y-high-contrast .gp-panel:is(:hover, :focus-visible) > .gp-way {
+  background: var(--ink);
+  color: var(--page);
+}
+.a11y-high-contrast .gp-panel:is(:hover, :focus-visible) > .gp-way {
+  text-decoration: underline;
+}
+.a11y-high-contrast .pc-rim {
+  filter: none;
+}
+.a11y-high-contrast .pc-rim::before {
+  background: var(--ink);
+}
+.a11y-high-contrast .pc-picked .pc-rim::before,
+.a11y-high-contrast .pc.drop-ok .pc-rim::before {
+  background: var(--score);
+}
+.a11y-high-contrast :is(.pc-face, .pc-stats, .pc-ovr span) {
+  background: var(--page);
+}
+.a11y-high-contrast .pc-plate::before {
+  background: var(--page);
+  border-top-color: var(--ink);
+}
+.a11y-high-contrast :is(.pc-ovr b, .pc-stats i) {
+  color: var(--score);
+  text-shadow: none;
+}
+.a11y-high-contrast :is(.pc-ovr i, .pc-first, .pc-bar i, .pc-energy, .pc-morale) {
+  color: var(--ink);
+}
+.a11y-high-contrast .pc-bar s {
+  background: var(--page);
+  outline: 1px solid var(--ink);
+}
+.a11y-high-contrast .pc-warn {
+  background: var(--page);
+  color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.a11y-high-contrast .pc-open {
+  background: var(--page);
+  border-color: var(--ink);
+}
+@media (forced-colors: active) {
+  .gp-panel::before,
+  .gp-panel > .ka-scrim,
+  .gp-panel > .gp-bar,
+  .gp-badge::before,
+  .gp-slab::before,
+  .pc-face::before,
+  .pc-face::after,
+  .pc-num,
+  .pc-arch::before {
+    display: none;
+  }
+  .gp-panel > .gp-disc,
+  .gp-badge,
+  .gp-panel > .gp-way,
+  .pc-ovr span,
+  .pc-arch,
+  .pc-cap,
+  .pc-warn,
+  .pc-bar s,
+  .pc-plate {
+    border: 1px solid CanvasText;
+  }
+  .gp-panel > .gp-way {
+    clip-path: none;
+  }
+  .gp-slab {
+    border: 1px solid CanvasText;
+  }
+  .pc-rim::before,
+  .pc-face {
+    clip-path: none;
+  }
+  .pc-rim {
+    filter: none;
+  }
+  .pc-bar s::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .pc-picked .pc-main {
+    border-color: Highlight;
+  }
+}
+
+/* ---- Simplified interface: no sheens, halftone, giant numbers or sparks on the panels and cards. Fewer flashes: no
+   bursts (uiMotion.js playOnce skips them too). ---- */
+.a11y-simple .gp-panel > .ka-scrim::after,
+.a11y-simple .pc-face::before,
+.a11y-simple .pc-face::after,
+.a11y-simple .pc-num,
+.a11y-simple .burst::after,
+.a11y-no-flash .burst::after {
+  display: none;
 }

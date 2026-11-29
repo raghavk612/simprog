@@ -2194,4 +2194,11 @@ export default {
   strip: {
     title: '試合ごとの記録',
   },
+  pc: {
+    aria: '{{name}}、{{pos}}、総合{{ovr}}、{{role}}。{{then}}',
+    opens: 'プロフィールを開く',
+    pick: '選んで交代で入れる',
+    swapFor: '{{name}}と交代',
+    open: 'プロフィールを開く：{{name}}',
+  },
 };

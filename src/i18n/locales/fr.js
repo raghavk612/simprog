@@ -2335,4 +2335,11 @@ export default {
   strip: {
     title: 'Match par match',
   },
+  pc: {
+    aria: '{{name}}, {{pos}}, général {{ovr}}, {{role}}. {{then}}',
+    opens: 'Ouvre le profil',
+    pick: 'Choisir pour le faire entrer',
+    swapFor: 'Échange avec {{name}}',
+    open: 'Ouvrir le profil : {{name}}',
+  },
 };

@@ -2056,4 +2056,11 @@ export default {
   strip: {
     title: 'Game by game',
   },
+  pc: {
+    aria: '{{name}}, {{pos}}, {{ovr}} overall, {{role}}. {{then}}',
+    opens: 'Opens profile',
+    pick: 'Pick to swap in',
+    swapFor: 'Swaps with {{name}}',
+    open: 'Open profile: {{name}}',
+  },
 };

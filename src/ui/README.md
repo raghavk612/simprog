@@ -19,45 +19,49 @@ write templates over as many lines as you like. Put text from the save or the da
 
 ## Where things live
 
-| File                 | What                                                                          |
-| -------------------- | ----------------------------------------------------------------------------- |
-| `store.js`           | `state`, `data`, `view` and their setters, `save()`, the live-game `ui` flags |
-| `page.js`            | `#app`, `#modal`, the 3D `arena`                                              |
-| `markup.js`          | `html`, `esc`, `btn`, `header`, icons, small text helpers                     |
-| `nav.js`             | routes (`NAV`) and their tabs, what a Shop page shows during a break          |
-| `shell.js`           | `PAGES`, top bar, the band under it, `render()`, `go()`, camera buttons       |
-| `scorebug.js`        | what the band's scorebug shows (next game, record, tokens, slots, track)      |
-| `pageHead.js`        | what a page header holds (ghost word, group render, stat chips), its entrance |
-| `navMotion.js`       | when the open tab's plate morphs and when the record or tokens flash          |
-| `uiMotion.js`        | motion limits (`MOTION_MS`), play once, flight, count, finish on any input    |
-| `seasonModel.js`     | the Journal's game strip, the Bracket's seed, what the context rail holds     |
-| `rail.js`            | the context rail beside Journal, Bracket, Standings and Skills                |
-| `renderKeep.js`      | what `render()` keeps from the DOM: open drawers, tables' side scroll         |
-| `actions.js`         | what every `data-action` button and form field does                           |
-| `keyboard.js`        | shortcut keys                                                                 |
-| `hold.js`            | press-and-hold buttons (`data-hold`): the fill, its drain, the shake, the ask |
-| `drag.js`            | dragging a card onto a target (`bindDrag`): the ghost, `.drop-ok`, the drop   |
-| `screens/home.js`    | Home: the next step and the week's timeline                                   |
-| `screens/prep.js`    | Prep: picking the week and running the drills (data: `src/prepPlan.js`)       |
-| `screens/game.js`    | Game day page (before tip-off, live, replays)                                 |
-| `playback.js`        | the live game: possessions, Watch live, timeouts, quarter breaks, replays     |
-| `screens/results.js` | the result dialog after a game, and its "What changed" (`src/recap.js`)       |
-| `postgame.js`        | press room and coach's inbox                                                  |
-| `screens/roster.js`  | Team: lineup, full stats, player profile                                      |
-| `screens/breaks.js`  | Shop: Tryouts, Staff, Skill tree, Gear                                        |
-| `screens/locker.js`  | Shop: Locker room, 3D jerseys, captain                                        |
-| `screens/season.js`  | Season tab: journal, bracket, standings, data, report card                    |
-| `screens/landing.js` | title screen, starting and continuing a season                                |
-| `lessons.js`         | the assistant coach's lessons as data (`LESSONS`), progress, levels; no DOM   |
-| `tutorial.js`        | shows the lessons: cards, ring, Got it / Hide tips / Show me, holding play    |
-| `demo.js`            | the judge demo (`DEMO_VIEWS`)                                                 |
-| `handbook.js`        | Help                                                                          |
-| `dialogs.js`         | the dialog, confirm, Settings, credits                                        |
-| `toast.js`           | notifications                                                                 |
-| `files.js`           | export and import of the season file                                          |
-| `avatar.js`          | player portraits                                                              |
-| `drawings/index.js`  | the 44 inline drawings: `drawing()`, `drawingCss()`, `syncDrawings()`         |
-| `drawings/*.js`      | the art by group, and its still frame for reduced motion and Low graphics     |
+| File                  | What                                                                          |
+| --------------------- | ----------------------------------------------------------------------------- |
+| `store.js`            | `state`, `data`, `view` and their setters, `save()`, the live-game `ui` flags |
+| `page.js`             | `#app`, `#modal`, the 3D `arena`                                              |
+| `html.js`             | `html` and `esc` with no imports, for the views (`markup.js` re-exports them) |
+| `markup.js`           | `html`, `esc`, `btn`, `header`, icons, small text helpers                     |
+| `nav.js`              | routes (`NAV`) and their tabs, what a Shop page shows during a break          |
+| `shell.js`            | `PAGES`, top bar, the band under it, `render()`, `go()`, camera buttons       |
+| `scorebug.js`         | what the band's scorebug shows (next game, record, tokens, slots, track)      |
+| `pageHead.js`         | what a page header holds (ghost word, group render, stat chips), its entrance |
+| `navMotion.js`        | when the open tab's plate morphs and when the record or tokens flash          |
+| `uiMotion.js`         | motion limits (`MOTION_MS`), play once, flight, count, finish on any input    |
+| `seasonModel.js`      | the Journal's game strip, the Bracket's seed, what the context rail holds     |
+| `rail.js`             | the context rail beside Journal, Bracket, Standings and Skills                |
+| `renderKeep.js`       | what `render()` keeps from the DOM: open drawers, tables' side scroll         |
+| `actions.js`          | what every `data-action` button and form field does                           |
+| `keyboard.js`         | shortcut keys                                                                 |
+| `hold.js`             | press-and-hold buttons (`data-hold`): the fill, its drain, the shake, the ask |
+| `drag.js`             | dragging a card onto a target (`bindDrag`): the ghost, `.drop-ok`, the drop   |
+| `screens/home.js`     | Home: the next step and the week's timeline                                   |
+| `screens/prep.js`     | Prep: picking the week and running the drills (data: `src/prepPlan.js`)       |
+| `screens/game.js`     | Game day page (before tip-off, live, replays)                                 |
+| `playback.js`         | the live game: possessions, Watch live, timeouts, quarter breaks, replays     |
+| `screens/results.js`  | the result dialog after a game, and its "What changed" (`src/recap.js`)       |
+| `postgame.js`         | press room and coach's inbox                                                  |
+| `screens/roster.js`   | Team: lineup, full stats, player profile                                      |
+| `screens/breaks.js`   | Shop: Tryouts, Staff, Skill tree, Gear                                        |
+| `screens/locker.js`   | Shop: Locker room, 3D jerseys, captain                                        |
+| `screens/season.js`   | Season tab: journal, bracket, standings, data, report card                    |
+| `screens/landing.js`  | title screen, starting and continuing a season                                |
+| `lessons.js`          | the assistant coach's lessons as data (`LESSONS`), progress, levels; no DOM   |
+| `tutorial.js`         | shows the lessons: cards, ring, Got it / Hide tips / Show me, holding play    |
+| `demo.js`             | the judge demo (`DEMO_VIEWS`)                                                 |
+| `handbook.js`         | Help                                                                          |
+| `dialogs.js`          | the dialog, confirm, Settings, credits                                        |
+| `toast.js`            | notifications                                                                 |
+| `files.js`            | export and import of the season file                                          |
+| `avatar.js`           | player portraits                                                              |
+| `drawings/index.js`   | the 44 inline drawings: `drawing()`, `drawingCss()`, `syncDrawings()`         |
+| `drawings/*.js`       | the art by group, and its still frame for reduced motion and Low graphics     |
+| `views/panel.js`      | the drawn panel (`panelHtml`) and the broadcast slab (`slabHtml`); no DOM     |
+| `views/playerCard.js` | the player card (`playerCardHtml`) and its rim’s tier (`cardTier`); no DOM    |
+| `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
 
 ## Adding things
 
@@ -96,6 +100,13 @@ write templates over as many lines as you like. Put text from the save or the da
   `theme.css` and `a11y.css`. Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
   `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the
   interface plays once and holds, so no `infinite` in these files. `tests/theme.test.js` checks all of this.
+- **The shared components** (`views/`, drawn by `game.css`; check them at `/?sheet` in `npm run dev`): a screen builds
+  its panels with `panelHtml` (one button that fills the box its layout gives it, slanted at `--slant` on its own height,
+  its words arranged for a tall or a wide box), its broadcast strips with `slabHtml`, and its players with
+  `playerCardHtml` (the portrait comes in through `ctx.avatar`; `--pc-w` sizes a card, which grows with the text size).
+  Views run under node: no DOM at import and no `store.js`, `markup.js` or `avatar.js` (take `html` and `esc` from
+  `html.js`). Feedback that plays once is a class for `playOnce`: `shake`, `pop` and `burst` (a burst's sparks are its
+  element's `::after`, in `--burst`). The scrim (`.ka-scrim`) and the card's rim and face are the only gradients here.
 - **A drawing:** add it to its group's file in `drawings/` (`scenes.js` for sections and pages, `sessions.js`,
   `moves.js` or `plans.js`) under the game's key, and the key to `DRAWING_KEYS` in `drawings/index.js` (sessions and
   moves take theirs from `PREP` and the skill tree). Its classes and keyframes start with the group's prefix (`ka-sc-`,
