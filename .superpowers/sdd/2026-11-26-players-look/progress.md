@@ -104,3 +104,4 @@ Task 5: minor (deferred): performance branch uses m.crouch not crouchNow (src/mo
 Task 5: minor (deferred): npm test wall time 30 s -> 39-44 s (bodies.test.js ~13 s); CLAUDE.md says ~2 s
 Task 5: minor (deferred): title step-back jumper set wrist 0.10 from head (performance ball-hand exemption; pre-existing)
 Task 5: fix round 1 dispatched (FIX_BASE 10fca63): ball jump, toe drift, high hand, sprint picture, perf x3, trace re-run
+Task 5: fix round 1 implemented (DONE_WITH_CONCERNS; commits 10fca63..9af1cb9). 483/483 tests, build ok, motion:qa ok. Concerns: ball catching up sits inside 0.02 in 0.86% of dribble frames (test allows 2%); high hand off its spot in 0.8% of steady on-ball frames (test allows 2%); 1dfa672 message says 98.6%, measured 99.2%. Scoped re-review dispatched (sonnet), package review-10fca63..9af1cb9.diff.
