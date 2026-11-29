@@ -132,3 +132,4 @@ Task 6: minor (deferred): playback.js changePerform reads last frame's ball posi
 Task 6: minor (deferred): chest bump stops at SPACE.contest so chests never meet; hipsBig/shakeBig barely visible at sheet scale
 Task 6: minor (deferred): void at in reactions.test.js; magic 12.96 (3.6²) in contact-sheet.mjs
 Task 6: fix round 1/5 dispatched (resume implementer) — Important 1 teammate speed, Important 2 SIDE flip pictures, dunk reach ≤ 4; FIX_BASE f04df94
+Task 6: fix round 1 reported (commit 8fc530a; 490/490, motion:qa ok, control trace identical; mates ≤ 4.5 u/s, 5 m/s²; side flip pictured, no data changed); concern: only 2/24 seeded dunks get a chest bump under the 4-unit ruling (accepted, per ruling cost); re-review dispatched (sonnet) on review-f04df94..8fc530a.diff

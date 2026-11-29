@@ -156,3 +156,84 @@ In `docs/players/after/`, each with before above and after below. The full sheet
 6. **The bigger hips and shake are subtle at sheet scale.**
 7. **Large files.** `src/motion.js` (~1360 lines) and `playback.js` were already large. I added focused helpers
    (`reactionPlaces`, `changePerform` in stage.js) rather than restructuring.
+
+## Fix round 1 (commit 8fc530a, on ae7ba41)
+
+### Important 1: teammates come over and go back at a jog
+
+- **Changes**
+  - `src/reactions.js`: the jog itself.
+    - `COME` = top speed 4.5 u/s (4.2 m/s), accel and brake 5.4 u/s² (5.0 m/s²).
+    - `comeTime(L)` gives the duration of a trip of L units.
+    - `reactionPlace(kind, since, delay, me, partner, reach)` moves him along that profile, both over and back.
+  - The trip length `reach` comes from the play's end positions (reactionsFor). The share of the trip covered is
+    applied to the line between the two players as it is at that moment.
+  - The pair meets at `delay = max(the scorer's own moment, comeTime(reach) − contact)`. The clap teammate gets his own
+    delay the same way.
+  - `playback.js` carries `reach` through to reactionPlace.
+- **Ruling applied.** `MATES` = 4 for every come-over (five, bump, clap). A dunk with nobody within 4 gets the flex
+  alone; that case is tested. The sheet's dunk row now uses a tight dunk, whose teammate is 3.9 away.
+- **New test** (`tests/reactions.test.js`, "a teammate jogs over and back…"). It runs every seeded v4 made play from
+  `L.clipSet()` at the play's end positions and checks:
+  - he starts on his spot;
+  - top speed ≤ 5 m/s;
+  - acceleration ≤ 6 m/s²;
+  - he is exactly his reaction's distance from the scorer at the contact;
+  - he is back on his spot at the end.
+- **RED** on f04df94 (`node --test --test-name-pattern="jogs over and back" tests/reactions.test.js`):
+  `error: 'top speed 11.36 m/s'`, `# fail 1`.
+- **GREEN**: `# pass 5`, `# fail 0` for all of reactions.test.js.
+- **New speeds** (scratch measurement over the same plays):
+
+  | reaction | count | peak speed, median | peak speed, max | acceleration max | delay, median | delay, max |
+  |---|---|---|---|---|---|---|
+  | five | 74 | 3.54 m/s | 3.76 m/s | 5.02 m/s² | 1.04 s | 1.30 s |
+  | clap | 7 | 3.37 m/s | 3.43 m/s | 5.02 m/s² | 1.05 s | — |
+  | bump | 2 | 3.76 m/s | 3.76 m/s | — | 1.20 s | — |
+
+  Before the fix: five peaks up to 7.1 m/s, bumps up to 11.4 m/s.
+
+### Important 2: the v4 side-bend sign, pictured
+
+Renders, at `--level medium --fast` through the browser lock:
+- `contact-sheet --only finishes,passes`;
+- `moves-sheet` for inAndOut, hesiCross, doubleCross, spinMove and figure8;
+- each once with `SIDE` forced to 1 (the rig's old sign, a temporary edit that is reverted) and once as committed.
+
+Pixel differences: the finishes rows that change are the euro step and the hook; all four passes rows change (the
+steal, plus the v4 handler's change performances).
+
+Evidence (before above, after below):
+- `docs/players/after/t6-fix-side-euro-hook.jpg`
+- `docs/players/after/t6-fix-side-steal.jpg`
+- `docs/players/after/t6-fix-side-inandout.jpg` (before left, after right)
+
+Critique, also in `docs/realism-log.md`:
+- The hook now leans away from the shooting arm at take-off, which is a hook's shape; before, it bent toward the arm.
+- The euro step and the steal's reach change only slightly.
+- The in-and-out's sell now takes the shoulders left with the weight, as its data says.
+- The other moves bend by 0.06 or less. I opened them and nothing looks wrong.
+- No data was corrected.
+
+`t6-reactions.jpg` and `t6-live-highfive.jpg` were recaptured. The live picture is the Auto track shot 1.46 s after a
+visitors' floater, the moment of the contact.
+
+### Checks
+
+| Check | Result |
+|---|---|
+| `npm test` | 490 pass, 0 fail |
+| `npm run build` | ok |
+| `npm run motion:qa` | passed |
+| prettier | clean |
+| Trace, no-draw copies, 8fc530a against a fresh 9334894 worktree | `--v 3` and `--v 2`: all 22 scenes differ, from the idle run-back's carried gait phase, as before |
+| Control: idle.js and the three move files at 9334894, `SIDE` forced to 1 | `--v 3` and `--v 2`: identical, every frame of every scene |
+
+Worktrees and scratch scripts are removed.
+
+### Concerns
+
+- The run-back and the title still change all v2/v3 trace scenes; the control proves that.
+- Under the 4-unit ruling, only 2 of the 24 seeded made dunks now get a chest bump.
+- The before half of `t6-reactions.jpg`'s pair rows was not re-rendered, because the base had no come-over. Those rows
+  are shown after only.
