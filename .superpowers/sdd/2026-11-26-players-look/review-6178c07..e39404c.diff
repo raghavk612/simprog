@@ -1,0 +1,981 @@
+# Review package: 6178c07..HEAD
+
+## Commits
+e39404c Task 6 follow-up batch 1: come-overs at any playback speed, none left over, the next play's allowances
+9169614 Ledger: follow-up fix batch 1 dispatched
+
+## Files changed
+ .../sdd/2026-11-26-players-look/progress.md        |   2 +
+ docs/motion-log.md                                 |  11 +-
+ scripts/contact-sheet.mjs                          |  10 +-
+ scripts/motion-lib.mjs                             |   9 +
+ scripts/motion-qa.mjs                              |  13 +-
+ src/arena/playback.js                              |  22 +-
+ src/moves/check.js                                 |   5 +-
+ tests/bodies.test.js                               |  26 ++-
+ tests/bodyHarness.js                               |  23 +-
+ tests/comeover.test.js                             | 231 ++++++++++++++++-----
+ tests/moves.test.js                                |  13 ++
+ tests/reactions.test.js                            |   6 +-
+ 12 files changed, 278 insertions(+), 93 deletions(-)
+
+## Diff
+diff --git a/.superpowers/sdd/2026-11-26-players-look/progress.md b/.superpowers/sdd/2026-11-26-players-look/progress.md
+index 738cd7d..1e320c0 100644
+--- a/.superpowers/sdd/2026-11-26-players-look/progress.md
++++ b/.superpowers/sdd/2026-11-26-players-look/progress.md
+@@ -147,10 +147,12 @@ Final: fix wave reported (commit f537f3b; 491 pass, motion:qa ok, control trace
+ Final: re-review — Important 1 ADDRESSED, doc ADDRESSED; speed concern judged pre-existing (the run between plays has no human cap: 14.5–15 m/s, 88–105 m/s² with no reactions); NEW Important: playback.js:268 and :392 divide game-time left by speed, so at 2×/4× every come-over is called off (39/39) and the five/clap are lost; 6 minors; final-rereview.md
+ Final: parked — come-over called off at 2×/4× playback (divide by this.speed at playback.js:268/:392) — Ruling: real and not load-bearing for any later task; no second fix wave, so it goes to the user with the two-line fix (drop the division, add a 2× test case) recommended before merge — cost if wrong: at 2×/4× no high fives or claps until fixed
+ Final: minor (deferred): come-over offset survives play()/clear(): a later v1–v3 replay can draw a player up to 0.96 u off his path for ~1 s (trace can't see it) — recommend fixing with the parked item
+ Final: minor (deferred): comeover.test.js checks speed/accel/back-on-spot on the offset state, not the drawn path; report's pre-fix row doesn't match what the committed test prints
+ Final: minor (deferred): comeover.test.js 0.15 thresholds exceeded at 150 plays (fragile to clip-set or seed changes)
+ Final: minor (deferred): come-over spacing overrides the on-ball defender's closer allowance ~0.5 s into the next play
+ Final: minor (deferred): total speed in the run between plays rises slightly with the come-over
+ Final: minor (deferred): a docs/motion-log.md line runs past the 120-column wrap
+ Final: follow-up (out of scope): the run between plays has no human limits (14.5–15 m/s, 88–105 m/s² with no reactions)
+ Final: done — branch ready for the user's decision; workspace kept (user wants the other CLI agent to see it)
++User (2026-11-29): "just push and commit but continue fixing" — Ruling: read as keep players-look committed and pushed (option 3, no merge to main, nothing live) and keep fixing — merging deploys live, and the standing instruction is branch-only until the user says merge — cost if wrong: the user wanted main and has to say so again
++Follow-up batch 1 (BASE 6178c07): parked 2×/4× come-over cancel; come-over offset reset in play()/clear(); comeover test on the drawn path, robust at 150 plays; come-over spacing vs the on-ball allowance at the next play; Task 6 review minors 3, 4, 5, 10; motion-log wrap — dispatched (resume Task 6 implementer)
+diff --git a/docs/motion-log.md b/docs/motion-log.md
+index 6936b61..ac93662 100644
+--- a/docs/motion-log.md
++++ b/docs/motion-log.md
+@@ -365,25 +365,26 @@ possession's first play when it starts and the second in idle time.
+ Gate: tests 335, build, motion:qa passed on 1,032 plays, golden unchanged, trace `--v 2` identical to the pre-motion
+ reference on all 9,280 frames. No phase gate failed three times; nothing was added to docs/OPEN-QUESTIONS.md.
+ 
+ ## Version 4: bodies that keep to themselves (players-look, Task 5)
+ 
+ Version 4 moves every player and the ball exactly as version 3 (the play's key, which seeds the bodies and the ball,
+ reads `min(v, 3)`; `tests/playsim.test.js` checks every sample bit for bit). Only the pose changes, and only for plays
+ of version 4 (the pose's `bodyVersion`; the gym passes it to `animateAthlete` as `ctx.version`) and in the idle gym and
+ on the title, which have no play version. Versions 1 to 3 run none of it (`bodyFixes`) and read nothing it keeps: their
+ golden bodies and motion:qa hashes are unchanged. Their gym traces (`npm run trace -- --v 2` and `--v 3`) are not: the
+-title and the idle gym between plays change on purpose (version 4 posing and title moves in Task 5; the accelerating
+-run back in Task 6), and that state (every player's gait phase, where he stands) carries into each scene after the
+-title, so as shipped every scene of the v2 and v3 traces differs. With the title moves, the idle run back and the side
+-sign reverted (the control), every frame of every scene is identical, so the plays themselves are posed as before. `src/motion.js SELF` holds the body's own space, measured
+-on the three templates as parts of the shoulder joint's distance from the spine:
++title and the idle gym between plays change on purpose (version 4 posing and title moves in Task 5; the accelerating run
++back in Task 6), and that state (every player's gait phase, where he stands) carries into each scene after the title, so
++as shipped every scene of the v2 and v3 traces differs. With the title moves, the idle run back and the side sign
++reverted (the control), every frame of every scene is identical, so the plays themselves are posed as before.
++`src/motion.js SELF` holds the body's own space, measured on the three templates as parts of the shoulder joint's
++distance from the spine:
+ 
+ - **Hands out of the head and torso** (`keepHandOut`): after an arm is posed (the play's arm pose, the dribble, the
+   defensive stance, a swat, a performance), a wrist inside a 0.15 sphere round the head bone or the torso's capsule
+   (spine to neck, the jersey's depth) is taken out the shortest way and the arm solved to it, the elbow kept where it was.
+   A performance's hand on the ball stays on it (the move's ball path is the move's to keep clear).
+ - **The on-ball high hand** (`DEFEND.face`): it rises in front of the defender's face, 0.36 from the head bone toward the
+   man (turned at most 0.9 rad off his facing) at eye level, between his face and the man, eased from the help stance as
+   the old target is (its own eased target, `m.defT4`; the old one goes on unread).
+ - **Defensive stance**: the feet 1.3 x the shoulder width apart (`defenseStance`: the hip's abduction for it), the toes
+   turned out 0.15 rad, the hips 0.035 of the hip height lower; the knees go out over the toes because every leg on the
+diff --git a/scripts/contact-sheet.mjs b/scripts/contact-sheet.mjs
+index b899ce8..6766b7a 100644
+--- a/scripts/contact-sheet.mjs
++++ b/scripts/contact-sheet.mjs
+@@ -57,46 +57,50 @@ function sheets(base) {
+     };
+   };
+   const finish = (label, kind, o = {}, cam = {}) => row(label, HOME(kind, o), 0, 0, shotMoments(kind), cam);
+   const pair = (label, kind, moments, o = {}) => {
+     const plays = [
+       { kind: 'pullup', outcome: 'miss', points: 0, lane: 1, contest: 'contested' },
+       { kind, outcome: 'made', points: 2, lane: -1, contest: 'contested', ...o }, // (a teammate within 4 when it ends)
+     ];
+     return row(label, plays, 1, 5, moments, null, { after: true, camera: pairCam(clipOf(plays, 1, base)) });
+   };
++  const PAIR_CAM = 3.6; // the pair camera's distance from where they meet (units)
+   /* A camera side-on to the scorer and the teammate who comes to him (where the play ends), the two side by side: from the
+      side of the line between them with fewer players near the line of sight. */
+   const pairCam = clip => {
+     const A = sampleClip(clip, S).actors,
+       o = clip.team === 'home' ? 0 : 5,
+       mate = reactionsFor(clip, { pos: A, o }).find(r => r.role === 'mate'),
+       a = A[o],
+       b = A[mate?.slot ?? o + 1],
+       d = Math.hypot(b.x - a.x, b.z - a.z) || 1,
+       // where they meet: a step from the scorer toward him
+       m = [a.x + ((b.x - a.x) / d) * 0.5, a.z + ((b.z - a.z) / d) * 0.5],
+       n = [-(b.z - a.z) / d, (b.x - a.x) / d],
+       clear = sg => {
+-        const c = [m[0] + n[0] * sg * 3.6, m[1] + n[1] * sg * 3.6];
++        const c = [m[0] + n[0] * sg * PAIR_CAM, m[1] + n[1] * sg * PAIR_CAM];
+         return Math.min(
+           ...A.filter((_, i) => i !== o && i !== mate?.slot).map(p => {
+             const t = Math.max(
+               0,
+-              Math.min(1, ((p.x - c[0]) * (m[0] - c[0]) + (p.z - c[1]) * (m[1] - c[1])) / 12.96),
++              Math.min(1, ((p.x - c[0]) * (m[0] - c[0]) + (p.z - c[1]) * (m[1] - c[1])) / PAIR_CAM ** 2),
+             );
+             return Math.hypot(p.x - (c[0] + (m[0] - c[0]) * t), p.z - (c[1] + (m[1] - c[1]) * t));
+           }),
+         );
+       },
+       sg = clear(1) >= clear(-1) ? 1 : -1;
+-    return { position: [m[0] + n[0] * sg * 3.6, 1.7, m[1] + n[1] * sg * 3.6], target: [m[0], 1.25, m[1]] };
++    return {
++      position: [m[0] + n[0] * sg * PAIR_CAM, 1.7, m[1] + n[1] * sg * PAIR_CAM],
++      target: [m[0], 1.25, m[1]],
++    };
+   };
+   const out = {};
+   out.finishes = [
+     finish('Layup (drive)', 'drive'),
+     finish('Euro step', 'euro'),
+     finish('Floater', 'floater'),
+     finish('Hook', 'hook'),
+     finish('Spin move', 'spin'),
+     finish('Dunk (fast break)', 'dunk', {}, { dist: 5.4, aimY: 1.4 }),
+     finish('Alley-oop', 'alley', {}, { dist: 5.4, aimY: 1.4 }),
+diff --git a/scripts/motion-lib.mjs b/scripts/motion-lib.mjs
+index 2a00c76..909668b 100644
+--- a/scripts/motion-lib.mjs
++++ b/scripts/motion-lib.mjs
+@@ -1,19 +1,28 @@
+ // Shared by the motion QA (scripts/motion-qa.mjs) and the motion renderers (scripts/motion-render.mjs): the clip set,
+ // sampling a clip at 60 Hz, and the metrics, so both read the plays the same way.
+ //
+ // Units: game units (1 ft = 0.328, so 1 unit = 0.929 m; BALL in src/basketball.js). Speeds below are reported in m/s.
+ import fs from 'node:fs';
+ import * as B from '../src/basketball.js';
+ import { SPACE } from '../src/motion.js';
+ 
+ export const M = 0.929; // metres per game unit
++/* The caps motion:qa holds the physical motion (version 3 on) to, in metres and seconds (scripts/motion-qa.mjs). */
++export const CAPS = {
++  speed: 9.5, // m/s: a sprint is 7-9
++  accel: 12, // m/s^2 (99.9th percentile of every player's frames): starts 4-6, plants 6-9, a contact's shove a little more
++  jerk: 900, // m/s^3 (99.9th percentile): the authored motion runs to tens of thousands at its corners
++  ballJump: 0.45, // game units in one frame (27 u/s, faster than any pass or shot)
++  handDist: 0.26, // game units from the hand to the ball's centre while held (the palm sits 0.2 off it)
++  restitution: [0.78, 0.92],
++};
+ export const FPS = 60;
+ export const FRAMES = Math.round(B.CLIP_SECONDS * FPS) + 1; // 265: 0 .. 4.4 s
+ export const KINDS = Object.keys(B.SHOTS);
+ export const FAMILIES = [...new Set(KINDS.map(B.family))];
+ 
+ /* A small seeded RNG (mulberry32). */
+ export function rng(seed) {
+   let a = seed >>> 0;
+   return () => {
+     a = (a + 0x6d2b79f5) >>> 0;
+diff --git a/scripts/motion-qa.mjs b/scripts/motion-qa.mjs
+index ab1a95f..7b3cbb6 100644
+--- a/scripts/motion-qa.mjs
++++ b/scripts/motion-qa.mjs
+@@ -18,30 +18,23 @@ import * as B from '../src/basketball.js';
+ import * as L from './motion-lib.mjs';
+ 
+ const root = new URL('..', import.meta.url).pathname,
+   argv = process.argv.slice(2),
+   opt = k => {
+     const i = argv.indexOf(`--${k}`);
+     return i < 0 ? null : argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true;
+   },
+   BASE = path.join(root, 'docs/motion/qa-baseline.json'),
+   CUR = B.MOTION_VERSION;
+-// the caps for the physical motion (version 3 on), in metres and seconds
+-export const CAPS = {
+-  speed: 9.5, // m/s: a sprint is 7-9
+-  accel: 12, // m/s^2 (99.9th percentile of every player's frames): starts 4-6, plants 6-9, a contact's shove a little more
+-  jerk: 900, // m/s^3 (99.9th percentile): the authored motion runs to tens of thousands at its corners
+-  ballJump: 0.45, // game units in one frame (27 u/s, faster than any pass or shot)
+-  handDist: 0.26, // game units from the hand to the ball's centre while held (the palm sits 0.2 off it)
+-  restitution: [0.78, 0.92],
+-};
+-
++// the caps for the physical motion (version 3 on): scripts/motion-lib.mjs CAPS (tests/bodies.test.js holds the gym's hand
++// to the same limit)
++export const CAPS = L.CAPS;
+ const t0 = performance.now(),
+   set = [...L.clipSet(), ...(await L.engineClips(120))],
+   base = fs.existsSync(BASE) ? JSON.parse(fs.readFileSync(BASE, 'utf8')) : { clips: {} },
+   fails = [],
+   allFails = [],
+   failClips = [],
+   fail = (id, what) => {
+     allFails.push(what.replace(/[-\d.]+/g, 'N'));
+     failClips.push(id);
+     if (fails.length < 400) fails.push(`${id}: ${what}`);
+diff --git a/src/arena/playback.js b/src/arena/playback.js
+index 3962e98..61865ab 100644
+--- a/src/arena/playback.js
++++ b/src/arena/playback.js
+@@ -39,20 +39,21 @@ import { changePerform } from '../moves/stage.js';
+    the ease into the next play start from, so the offset is never counted twice. */
+ const ownSpot = p => {
+   const c = p.userData.come;
+   return c ? { x: p.position.x - c.x, z: p.position.z - c.z } : p.position;
+ };
+ 
+ export const playbackMethods = {
+   play(event, { replay = false } = {}) {
+     this.event = event;
+     this.reactions = null;
++    this.dropComeOvers();
+     this.replaying = replay;
+     this.director?.reset();
+     this.run++;
+     this.playTime = 0;
+     this.paused = false;
+     this.clipIndex = -1;
+     this.presentKey = '';
+     this.transit = null;
+     // Previous saves still replay; old events have no detailed action record.
+     this.clips =
+@@ -92,20 +93,21 @@ export const playbackMethods = {
+     if ((clips[0]?.v ?? 1) >= 3) {
+       motionOf(clips[0]);
+       const later = () => this.clips === clips && motionOf(clips[1]);
+       if (typeof requestIdleCallback === 'function') requestIdleCallback(later, { timeout: 1500 });
+       else setTimeout(later, 200);
+     }
+   },
+   clear() {
+     this.endFly();
+     this.reactions = null;
++    this.dropComeOvers();
+     this.transit = null;
+     this.event = null;
+     this.replaying = false;
+     this.director?.reset();
+     this.clips = null;
+     this.playTime = 0;
+     this.paused = false;
+     this.clipIndex = -1;
+     this.ballFrom = null;
+     this.focusRing && (this.focusRing.visible = false);
+@@ -249,47 +251,48 @@ export const playbackMethods = {
+     const pairs = [],
+       dt = this.frameDt || 0;
+     this.people.forEach((p, i) => {
+       const r = this.reactions?.find(x => x.comes && x.partner && x.player === p),
+         j = r ? this.people.indexOf(r.partner) : -1,
+         c = p.userData.come;
+       if (!r && !c) return;
+       // the offset the come-over wants now (none once it is over or called off), followed at a jog (comeStep): kept
+       // apart from where the play puts him, so the run between plays starts from his own spot (startTransit, snapshot)
+       const at = j >= 0 ? reactionPlace(r.kind, r.t, r.delay, wanted[i], wanted[j], r.reach) : wanted[i],
+-        s = (p.userData.come ??= { x: 0, z: 0, vx: 0, vz: 0 }),
++        s = (p.userData.come ??= { x: 0, z: 0, vx: 0, vz: 0, clip: this.clipIndex }), // (the play it started in)
+         fresh = s.on !== !!r && s.tx != null;
+       s.on = !!r;
+       // in the run between plays, never further off his own run than he can jog back from before the next play starts
+       let tx = at.x - wanted[i].x,
+         tz = at.z - wanted[i].z;
+       if (this.transit) {
+         // (less the time to stop and turn round if he is moving: his offset's own speed over the jog's braking)
+-        const most = comeReach(
+-            (this.transit.dur - this.transit.t) / Math.max(1, this.speed || 1) -
+-              0.5 -
+-              Math.hypot(s.vx, s.vz) / COME.brake,
+-          ),
++        const most = comeReach(this.transit.dur - this.transit.t - 0.5 - Math.hypot(s.vx, s.vz) / COME.brake),
+           l = Math.hypot(tx, tz);
+         if (l > most) [tx, tz] = [(tx / l) * most, (tz / l) * most];
+       }
+       comeStep(s, tx, tz, dt, fresh);
+       wanted[i] = { ...wanted[i], x: wanted[i].x + s.x, z: wanted[i].z + s.z };
+       // a pair that stands closer than SPACE.min (the chest bump) keeps that allowance until he is back on his spot
+       if (r) [s.partner, s.gap] = [r.partner, PAIR[r.kind]?.gap ?? SPACE.min];
+       const k = s.partner ? this.people.indexOf(s.partner) : -1;
+       if (k >= 0 && s.gap < SPACE.min) pairs.push([i, k, s.gap]);
+       // back on his spot and still: done
+       if (!r && Math.hypot(s.x, s.z) < 1e-4 && Math.hypot(s.vx, s.vz) < 1e-3) p.userData.come = null;
+     });
+     return pairs;
+   },
++  /* A possession over (play, clear): a come-over still under way stays where it is drawn, and nothing of it is carried
++     into the next possession (its start, and the idle gym, take everyone from where they are drawn). */
++  dropComeOvers() {
++    for (const p of this.people || []) if (p.userData.come) p.userData.come = null;
++  },
+   /* At the start of the next play: a come-over (and the scorer's half of it) that cannot be over and back before that play
+      begins (`avail` seconds of the run between them, 0 without one) is called off; he jogs back to his own run at once. */
+   trimReactions(avail) {
+     const late = new Set();
+     for (const r of this.reactions || [])
+       if (
+         r.comes &&
+         r.t < r.delay + (REACTIONS[r.kind] || 0) + comeTime(r.reach ?? 0) &&
+         r.delay + (REACTIONS[r.kind] || 0) - r.t + comeTime(r.reach ?? 0) > avail - 0.4
+       )
+@@ -382,21 +385,21 @@ export const playbackMethods = {
+         home.sort((a, b) => (a.id === clip.defenderId ? -1 : b.id === clip.defenderId ? 1 : 0));
+       this.cast(home, true);
+       this.castVisitors();
+       this.trail.forEach(d => (d.visible = false));
+       if (this.startTransit(clip, index)) {
+         this.playTime = index * CLIP_SECONDS;
+         clipTime = 0;
+         presentation = this.presentation();
+       } else this.snapshot(clipTime);
+       // version 4: a teammate coming over is back on his own spot before the next play starts
+-      this.trimReactions(this.transit ? this.transit.dur / Math.max(1, this.speed || 1) : 0);
++      this.trimReactions(this.transit ? this.transit.dur : 0); // (game seconds, as the reactions' clock)
+     } else if (this.motion !== this.blendMotion) this.snapshot(clipTime);
+     this.blendMotion = this.motion;
+     const pose = sampleClip(clip, this.motion ? clipTime : presentation.resolved ? CLIP_SECONDS : 0);
+     // the play's motion version for the bodies (motion.js: from version 4 they keep out of themselves); older plays none
+     this.bodyVersion = pose.bodyVersion || 0;
+     if (!this.transit) {
+       // in a play the hand keeps the play's beat; motion version 3 dribbles a real bounce (src/ballsim.js) and says
+       // where the hand is
+       this.dribble = pose.dribble ?? dribbleAt(pose.bounce);
+       this.dribbleHand = this.dribble.hand;
+@@ -410,31 +413,34 @@ export const playbackMethods = {
+     // where the play wants everyone, then personal space (motion.js keepApart): about 3 ft apart, going round each other
+     // instead of through; the ball handler is never pushed, and the defender contesting him may come a little closer
+     const wanted = pose.actors.map((p, i) =>
+         this.blend(
+           this.people[i].userData.from,
+           tr ? { ...p, arms: i === o ? 'dribble' : 'run' } : p,
+           tr ? tr.t : clipTime,
+         ),
+       ),
+       pairs = this.reactionPlaces(wanted),
++      // a teammate coming over keeps SPACE.min from everyone through the play he started in and the run after it; once
++      // the next play starts, its own allowances (a contest, a screen) hold again
++      coming = p => p.userData.come && (this.transit || p.userData.come.clip === this.clipIndex),
+       mk = 5 - o,
+       kept = keepApart((this.spacing ??= {}), wanted, {
+         pinned: new Set([o]),
+         dt: this.motion ? this.frameDt : 0,
+         // motion version 3 keeps players apart itself and says which pairs may come closer (pose.contacts: a contest,
+         // a block, a steal's reach, a screen); this frame-by-frame push only covers the ease from the last play's spots
+         // (a teammate coming over to the scorer is not in the play's contacts: he keeps his distance from everyone, so no
+         // allowance runs out under him when the next play starts)
+         gap: (i, j) =>
+           pairs.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2] ??
+-          (this.people[i].userData.come || this.people[j].userData.come
++          (coming(this.people[i]) || coming(this.people[j])
+             ? SPACE.min
+             : pose.contacts?.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2]) ??
+           ((i === o && j === mk) || (i === mk && j === o)
+             ? clip.outcome === 'block'
+               ? SPACE.block
+               : SPACE.contest
+             : SPACE.min),
+       });
+     // a jump shooter's arms take the shot's form (basketball.js shotHands: the title jumper's), his legs their own jump
+     const feet = (this.shooterFeet ??= new THREE.Vector3()).set(kept[o].x, pose.actors[o].y, kept[o].z),
+diff --git a/src/moves/check.js b/src/moves/check.js
+index 561b544..7b8568f 100644
+--- a/src/moves/check.js
++++ b/src/moves/check.js
+@@ -56,21 +56,21 @@ export function analyse(move, { ctx = null, dt = 1 / 480 } = {}) {
+       maxBallSpeed: 0,
+       maxHandSpeed: 0,
+       bounces: [],
+       maxContactError: 0,
+       maxReach: 0,
+       minClearance: Infinity,
+       clearanceAt: null,
+       minBallY: Infinity,
+       arriveSpeed: 0,
+       drop: 0, // the deepest the hips go (body.drop)
+-      step: 0, // how far the outside foot (the start hand's) steps out sideways from the stance
++      step: 0, // how far the outside foot (the start hand's) steps out sideways from the stance, away from the other foot
+       dip: 0, // the most the shoulder on the end hand's side is below the other (from the side bend)
+       lookPitch: 0, // the lowest the eyes go (0: level, straight up the floor, as motion.js holds them without a look)
+       problems: [],
+     };
+   // bounces and their restitution, straight from the solved flights
+   for (const s of P.segs)
+     if (s.flight?.hit != null)
+       out.bounces.push({
+         t: +(s.t0 + s.flight.hit).toFixed(3),
+         e: +s.flight.e.toFixed(3),
+@@ -83,21 +83,22 @@ export function analyse(move, { ctx = null, dt = 1 / 480 } = {}) {
+       b = f.body,
+       Tb = p => add(yawRot(p, b.yaw), [b.x, b.y, b.z]),
+       _c = (crouch += ((b.y > 0 ? 0.02 * 1.036 : CROUCH) - crouch) * (1 - Math.exp(-7 * dt))),
+       drop = b.drop || 0;
+     out.minBallY = Math.min(out.minBallY, f.ball[1]);
+     // body language: the hips, the outside foot's push-off, the shoulders' dip toward the new side (+ side bends him
+     // toward his left: +x), the eyes
+     const outside = P.start,
+       toward = P.end === 'L' ? 1 : -1;
+     out.drop = Math.max(out.drop, drop);
+-    out.step = Math.max(out.step, Math.abs(f.feet[outside].p[0] - STANCE[outside][0]));
++    // outward only: the right foot to his right (-x), the left to his left (+x)
++    out.step = Math.max(out.step, (outside === 'R' ? -1 : 1) * (f.feet[outside].p[0] - STANCE[outside][0]));
+     out.dip = Math.max(out.dip, 2 * BODY.shoulder.x * Math.sin(toward * (b.side || 0)));
+     if (f.look) {
+       const eye = Tb([0, EYE - drop, 0]),
+         d = sub(f.look, eye);
+       out.lookPitch = Math.min(out.lookPitch, Math.atan2(d[1], Math.hypot(d[0], d[2])));
+     }
+     if (prev) {
+       out.maxBallSpeed = Math.max(out.maxBallSpeed, len(sub(f.ball, prev.ball)) / dt);
+       for (const h of ['R', 'L'])
+         out.maxHandSpeed = Math.max(out.maxHandSpeed, len(sub(f.hands[h].p, prev.hands[h].p)) / dt);
+diff --git a/tests/bodies.test.js b/tests/bodies.test.js
+index b4eec66..bfa7d10 100644
+--- a/tests/bodies.test.js
++++ b/tests/bodies.test.js
+@@ -329,67 +329,85 @@ test('version 4 bodies keep to themselves in 200 seeded plays (the shooter, his
+       await check(`${id} actor${i}`, { ...clip, v: 4 }, i, VARIANT(i), bad, stats);
+   }
+   assert.equal(report(bad), '');
+   bounds(stats, '200 plays');
+   if (process.env.SHOW) console.log(JSON.stringify(stats));
+ });
+ 
+ test('in version 4 plays the handler performs the change of hands src/ballsim.js picks, his hand on the ball while he holds it', async () => {
+   const { changeAt } = await import('../src/moves/stage.js'),
+     { sampleClip } = await import('../src/basketball.js'),
+-    { CAPS } = { CAPS: { handDist: 0.26 } }, // scripts/motion-qa.mjs CAPS.handDist: the hand to the ball's centre, held
++    { CAPS } = L, // motion:qa's caps: CAPS.handDist, the hand to the ball's centre while held
+     all = L.clipSet(),
+     plays = all.filter(({ clip }) => sampleClip({ ...clip, v: 4 }, 0).changes?.length),
+     r = L.rng(6),
+     kinds = {},
+     far = [];
+   let held = 0,
+     performed = 0,
+     deep = 0;
+   for (let n = 0; n < 60; n++) {
+     const { id, clip } = plays[Math.floor(r() * plays.length)],
+       c = { ...clip, v: 4 },
+       who = sampleClip(c, 0).changes[0].who,
+       W = new THREE.Vector3();
+     let got = null;
++    const hips = new Map();
+     await drive(c, who, VARIANT(who), (f, m, a, pose, player) => {
+       const at = changeAt(pose.changes, who, f / 60);
+       if (!at) return;
+       const st = player.userData.motionState;
+       if ((st.perfW ?? 0) > 0.5) performed++;
+       kinds[at.c.kind] = (kinds[at.c.kind] || 0) + 1;
+-      // the hips go down with the move (its drop, on top of the dribbling crouch)
+-      if (at.u > 0 && (st.lastPerf?.body?.drop ?? 0) > 0.06) deep++;
++      // (where his hips are in the move: compared below with the same play posed without it)
++      if (n < 12 && at.u > 0)
++        hips.set(f, W.setFromMatrixPosition(player.userData.body.bones.pelvis.matrixWorld).y);
+       if (pose.holder !== who) got = null;
+       else got ??= f;
+       // held, his hand on it: from 0.2 s after he got it (the dribble's hand takes it over a few frames, with or without
+       // a move: a catch, a steal, the play's start)
+       if (pose.holder !== who || !pose.hand || f - got < 12) return;
+       held++;
+       // to the play's ball, as motion-qa measures it (the hand's target; the drawn ball may stand a little off a leg)
+       const b = player.userData.body.bones,
+         B = new THREE.Vector3(pose.ball.x, pose.ball.y, pose.ball.z),
+         d = Math.min(
+           ...['wrist_R', 'wrist_L'].map(w => W.setFromMatrixPosition(b[w].matrixWorld).distanceTo(B)),
+         );
+       if (d > CAPS.handDist)
+         far.push(
+           `${id} f${f} ${at.c.kind} ${(f / 60 - at.c.ts).toFixed(2)}/${(at.c.tr - at.c.ts).toFixed(2)}/${(at.c.te - at.c.ts).toFixed(2)}: ${d.toFixed(3)}`,
+         );
+     });
++    // the hips go down with the move: at least 4 cm lower than the same frame posed without it
++    if (hips.size)
++      await drive(
++        c,
++        who,
++        VARIANT(who),
++        (f, m, a, pose, player) => {
++          const y = hips.get(f);
++          if (
++            y != null &&
++            y < W.setFromMatrixPosition(player.userData.body.bones.pelvis.matrixWorld).y - 0.04 / L.M
++          )
++            deep++;
++        },
++        { changes: false },
++      );
+   }
+   assert.ok(Object.keys(kinds).length === 3, `every kind of change seen: ${JSON.stringify(kinds)}`);
++  assert.ok(deep > 20, `the hips go down with the move (4 cm lower than without it): ${deep} frames`);
+   assert.ok(
+     performed > 0.8 * Object.values(kinds).reduce((a, b) => a + b, 0),
+     `performed in ${performed} frames`,
+   );
+-  assert.ok(deep > 0, 'the hips drop with the move');
+   assert.ok(held > 150, `held frames ${held}`);
+   assert.deepEqual(
+     far.slice(0, +(process.env.SHOW || 8)),
+     [],
+     `${far.length} of ${held} held frames with the hand off the ball`,
+   );
+ });
+ 
+ test('the planted foot rolls onto the ball of the foot late in a stride, its toe staying put (a run and a sprint)', async () => {
+   for (const v of ['guard', 'center']) {
+diff --git a/tests/bodyHarness.js b/tests/bodyHarness.js
+index f668ea6..b02b493 100644
+--- a/tests/bodyHarness.js
++++ b/tests/bodyHarness.js
+@@ -112,22 +112,23 @@ export function measure(body, player, SELF, ball = null, drawn = null) {
+         segDist(ball, hip, knee) - r.thigh - 0.13,
+         segDist(ball, knee, ankle) - r.shin - 0.13,
+       );
+     }
+   }
+   return out;
+ }
+ 
+ /* Drives actor idx of a play from 0 to its end at 1/60 s, like the Arena: the play's pose, its holder, dribble and shot
+    hands, the ball drawn where the Arena draws it (motion.js clearBall for version 4). each(f, m) gets every frame's
+-   measurements, the actor's pose, the play's pose and the player. keep: carry on from the motion state he has. */
+-export async function drive(clip, idx, v, each, { every = 1, keep = false } = {}) {
++   measurements, the actor's pose, the play's pose and the player. keep: carry on from the motion state he has. changes:
++   the handler performs a version 4 change of hands (false: posed without it, to compare). */
++export async function drive(clip, idx, v, each, { every = 1, keep = false, changes = true } = {}) {
+   const { animateAthlete, clearBall, SELF } = await import('../src/motion.js');
+   const { body, player } = await newPlayer(v, idx, { keep });
+   const off = clip.team === 'home' ? 0 : 5,
+     mk = 5 - off,
+     ballV = new THREE.Vector3(),
+     clear = {};
+   seeded(() => {
+     for (let f = 0; f <= Math.round(CLIP_SECONDS * 60); f++) {
+       const pose = sampleClip(clip, f / 60),
+         a = pose.actors[idx];
+@@ -138,28 +139,30 @@ export async function drive(clip, idx, v, each, { every = 1, keep = false } = {}
+         holder =
+           pose.holder !== undefined
+             ? pose.holder === idx
+             : Math.hypot(a.x - ballV.x, a.z - ballV.z) < 0.85 && ballV.y < 2.9,
+         perform =
+           idx === off && pose.shotHands
+             ? shotPerform(pose.shotHands)
+             : idx === mk && pose.blockHands
+               ? shotPerform(pose.blockHands)
+               : // version 4: the handler performs a change of hands (playback.js, src/moves/stage.js changePerform)
+-                changePerform(
+-                  pose.changes,
+-                  idx,
+-                  f / 60,
+-                  { x: a.x, z: a.z, yaw: player.rotation.y },
+-                  1,
+-                  ballV,
+-                );
++                changes
++                ? changePerform(
++                    pose.changes,
++                    idx,
++                    f / 60,
++                    { x: a.x, z: a.z, yaw: player.rotation.y },
++                    1,
++                    ballV,
++                  )
++                : null;
+       animateAthlete(
+         player,
+         { ...a, perform },
+         {
+           dt: f ? 1 / 60 : 0,
+           motion: true,
+           ball: ballV.clone(),
+           ballRadius: 0.13,
+           holder,
+           dribbleHand: d.hand,
+diff --git a/tests/comeover.test.js b/tests/comeover.test.js
+index d775c07..67cdf05 100644
+--- a/tests/comeover.test.js
++++ b/tests/comeover.test.js
+@@ -1,41 +1,42 @@
+ // Motion version 4: a teammate who comes over to the scorer (src/reactions.js), as the Arena draws him through the end of
+ // the play, the run to the next play's spots (playback.js startTransit / blend) and into the next play. The Arena's
+ // playback methods run here on ten plain bodies (no drawing, no skeleton): his drawn path with the reactions on, less his
+ // drawn path with them off, is the come-over alone.
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import * as THREE from 'three';
+ import { playbackMethods } from '../src/arena/playback.js';
+ import { poseMethods } from '../src/arena/pose.js';
+-import { CLIP_SECONDS } from '../src/basketball.js';
++import { CLIP_SECONDS, sampleClip } from '../src/basketball.js';
++import { SPACE } from '../src/motion.js';
+ import * as L from '../scripts/motion-lib.mjs';
+ 
+ const dt = 1 / 60,
+   M = L.M; // metres per game unit
+ 
+ /* The Arena's playback on ten bodies: posePlayer puts each where the frame wants him. */
+-function gym(reactions = true) {
++function gym(reactions = true, speed = 1) {
+   const g = Object.assign(Object.create({ ...playbackMethods, ...poseMethods }), {
+     people: Array.from({ length: 10 }, () => {
+       const p = new THREE.Group();
+       p.userData = {};
+       return p;
+     }),
+     ball: new THREE.Group(),
+     trail: [],
+     nets: [],
+     focusRing: { visible: false, position: new THREE.Vector3() },
+     motion: true,
+     posed: true,
+-    speed: 1,
+-    frameDt: dt,
++    speed,
++    frameDt: dt * speed, // as the Arena's: game seconds a frame (the reactions' clock and the run between plays run on it)
+     gait: 0,
+     run: 0,
+     state: null,
+     cast() {},
+     castVisitors() {},
+     score() {},
+     spinBall() {},
+     endFly() {},
+     placePlayBall({ pose }) {
+       this.ball.position.set(pose.ball.x, pose.ball.y, pose.ball.z);
+@@ -49,86 +50,222 @@ function gym(reactions = true) {
+   if (!reactions) {
+     const resolve = g.resolvePlay;
+     g.resolvePlay = function (clip, o) {
+       resolve.call(this, clip, o);
+       this.reactions = [];
+     };
+   }
+   return g;
+ }
+ /* Every frame of a possession: each body's drawn spot, the clip, whether the run between plays is on, the come-overs. */
+-function run(event, reactions) {
+-  const g = gym(reactions),
+-    out = [];
++function run(event, reactions, speed = 1, g = gym(reactions, speed)) {
++  const out = [];
+   g.play(event);
+   for (let f = 0; f < 60 * (2 * CLIP_SECONDS + 6) && g.playTime < 2 * CLIP_SECONDS; f++) {
+     g.playFrame(dt);
+     out.push({
+       at: g.people.map(p => [p.position.x, p.position.z]),
+       clip: g.clipIndex,
+       transit: !!g.transit,
+       comes: (g.reactions || []).filter(r => r.comes).map(r => g.people.indexOf(r.player)),
+       come: g.people.map(p => (p.userData.come ? [p.userData.come.x, p.userData.come.z] : [0, 0])),
++      time: g.playTime,
++      // where the play (with the come-over) wants him: drawn less keepApart's push this frame (spacing.off)
++      want: g.people.map((p, i) => {
++        const o = g.spacing?.off?.[i];
++        return [p.position.x - (o?.x || 0), p.position.z - (o?.z || 0)];
++      }),
+     });
+   }
++  out.gym = g;
+   return out;
+ }
++/* A made Kangs play and the visitors' next one, seeded. */
++const MADE = L.clipSet().filter(x => x.clip.outcome === 'made' && x.clip.team === 'home'),
++  NEXT = L.clipSet().filter(x => x.clip.team === 'away');
++const possession = (r, made = MADE, next = NEXT) => {
++  const { clip } = made[Math.floor(r() * made.length)];
++  return {
++    home: 10,
++    visitor: 10,
++    points: clip.points,
++    away: 0,
++    lineup: [],
++    plays: [
++      { ...clip, v: 4 },
++      { ...next[Math.floor(r() * next.length)].clip, v: 4 },
++    ],
++  };
++};
++/* Each frame of `on` with the frame of `off` at the same moment: in a play by the play clock, in the run between plays by
++   the frames since it started (null where the other has none). */
++const pairUp = (on, off) => {
++  const key = (f, k, frames) =>
++      f.transit
++        ? `t${f.clip}:${k - frames.findIndex(g => g.transit && g.clip === f.clip)}`
++        : `p${f.clip}:${Math.round(f.time * 6000)}`,
++    at = new Map(off.map((f, k) => [key(f, k, off), f]));
++  return on.map((f, k) => [f, at.get(key(f, k, on)) || null]);
++};
++/* Which come-overs are still on when the next play's run starts (each by the slot that comes over). */
++const kept = frames => {
++  const k = frames.findIndex(f => f.clip === 1);
++  return k < 0 ? [] : [...new Set(frames[k].comes)].sort();
++};
+ 
+ test('version 4: a teammate comes over and back at a jog through the end of the play and the run to the next one', () => {
+-  const made = L.clipSet().filter(x => x.clip.outcome === 'made' && x.clip.team === 'home'),
+-    next = L.clipSet().filter(x => x.clip.team === 'away'),
++  // seeded made Kangs plays with a teammate coming over (the bounds hold on PLAYS=160 too: see the report)
++  const want = +(process.env.PLAYS || 24),
+     r = L.rng(11),
+-    stats = { plays: 0, jump: 0, speed: 0, accel: 0, left: 0 };
+-  for (let n = 0; n < 40 && stats.plays < 14; n++) {
+-    const { clip } = made[Math.floor(r() * made.length)],
+-      event = {
+-        home: 10,
+-        visitor: 10,
+-        points: clip.points,
+-        away: 0,
+-        lineup: [],
+-        plays: [
+-          { ...clip, v: 4 },
+-          { ...next[Math.floor(r() * next.length)].clip, v: 4 },
+-        ],
+-      },
++    S = { plays: 0, jump: 0, drawn: [], speed: 0, accel: 0, left: 0, leftDrawn: 0 };
++  for (let n = 0; n < want * 4 && S.plays < want; n++) {
++    const event = possession(r),
+       on = run(event, true);
+     const mates = new Set(on.flatMap(f => f.comes));
+     if (!mates.size) continue;
+-    stats.plays++;
+-    const off = run(event, false);
++    S.plays++;
++    const pairs = pairUp(on, run(event, false));
+     for (const i of mates) {
+-      // where he is drawn less where he would be drawn without it: no jump from one frame to the next (keepApart's
+-      // pushes off the others he passes are in it too: a fraction of a metre at most, never a pop)
+-      const o = on.map((f, k) => [f.at[i][0] - off[k].at[i][0], f.at[i][1] - off[k].at[i][1]]);
+-      for (let k = 1; k < o.length; k++)
+-        stats.jump = Math.max(stats.jump, Math.hypot(o[k][0] - o[k - 1][0], o[k][1] - o[k - 1][1]));
+-      // the come-over itself (his offset from his own run): a jog
++      // his drawn path with the come-over less his drawn path without it: the come-over on top of his own run, and
++      // keepApart's pushes off the players he comes up against (instant, a frame at a time, as for anyone)
++      const d = pairs.map(([a, b]) => (b ? [a.at[i][0] - b.at[i][0], a.at[i][1] - b.at[i][1]] : null));
++      for (let k = 1; k < pairs.length; k++) {
++        if (!d[k] || !d[k - 1]) continue;
++        const j = Math.hypot(d[k][0] - d[k - 1][0], d[k][1] - d[k - 1][1]);
++        S.jump = Math.max(S.jump, j);
++        S.drawn.push((j / dt) * M);
++      }
++      // the come-over itself (the offset the gym adds to where the play wants him, userData.come): a jog
+       let v0 = null;
+       for (let k = 1; k < on.length; k++) {
+         const a = on[k - 1].come[i],
+           b = on[k].come[i],
+           v = [(b[0] - a[0]) / dt, (b[1] - a[1]) / dt];
+-        stats.speed = Math.max(stats.speed, Math.hypot(...v) * M);
+-        if (v0) stats.accel = Math.max(stats.accel, (Math.hypot(v[0] - v0[0], v[1] - v0[1]) / dt) * M);
++        S.speed = Math.max(S.speed, Math.hypot(...v) * M);
++        if (v0) S.accel = Math.max(S.accel, (Math.hypot(v[0] - v0[0], v[1] - v0[1]) / dt) * M);
+         v0 = v;
+       }
+-      // back on his own run by the time the next play starts (its first frame after the run between plays), and drawn
+-      // within keepApart's give of where he would be without the come-over
++      // when the next play starts (its first frame after the run between plays): the come-over over, and he is drawn
++      // within keepApart's give of where he is drawn without it
+       const start = on.findIndex(f => f.clip === 1 && !f.transit);
+-      stats.left = Math.max(stats.left, Math.hypot(...on[start].come[i]));
+-      stats.drawn = Math.max(stats.drawn ?? 0, Math.hypot(...o[start]));
++      if (start >= 0) {
++        S.left = Math.max(S.left, Math.hypot(...on[start].come[i]));
++        if (d[start]) S.leftDrawn = Math.max(S.leftDrawn, Math.hypot(...d[start]));
++      }
+     }
+   }
+-  if (process.env.SHOW) console.log(JSON.stringify(stats));
+-  assert.ok(stats.plays >= 8, `plays with a teammate coming over: ${stats.plays}`);
+-  // no pop (it was 0.24-0.88 in a frame): the jog itself moves him at most 0.08 a frame; keepApart's pushes off the
+-  // others he passes add a little
+-  assert.ok(stats.jump < 0.15, `no jump: at most ${stats.jump.toFixed(3)} in a frame`);
+-  assert.ok(stats.speed <= 5, `his come-over at most 5 m/s (${stats.speed.toFixed(2)})`);
+-  assert.ok(stats.accel <= 6, `and 6 m/s^2 (${stats.accel.toFixed(2)})`);
++  const p99 = [...S.drawn].sort((x, y) => x - y)[Math.floor(S.drawn.length * 0.99)];
++  if (process.env.SHOW) console.log(JSON.stringify({ ...S, drawn: p99 }));
++  assert.ok(S.plays >= Math.min(want, 20), `plays with a teammate coming over: ${S.plays}`);
++  // drawn: no pop (the pops were 0.24-0.88 in a frame; the jog moves him at most 0.08 a frame and a keepApart push off
++  // a player he comes up against up to about as much again: 0.17 at most in 160 plays), and in 99% of frames no more
++  // than a jog on top of his own run
++  assert.ok(S.jump < 0.2, `no jump: at most ${S.jump.toFixed(3)} in a frame`);
++  assert.ok(p99 <= 5, `99% of frames at most 5 m/s on top of his run (${p99.toFixed(2)})`);
++  // the come-over itself: a jog (COME: 4.8 m/s, 5.8 m/s^2 at most)
++  assert.ok(S.speed <= 5, `the come-over at most 5 m/s (${S.speed.toFixed(2)})`);
++  assert.ok(S.accel <= 6, `and 6 m/s^2 (${S.accel.toFixed(2)})`);
++  assert.ok(S.left < 0.02, `over when the next play starts (${S.left.toFixed(3)} left)`);
+   assert.ok(
+-    stats.left < 0.02,
+-    `back on his own run when the next play starts (${stats.left.toFixed(3)} off)`,
++    S.leftDrawn < 0.3,
++    `drawn within ${S.leftDrawn.toFixed(3)} of his path without it (keepApart's give)`,
+   );
+-  assert.ok(stats.drawn < 0.15, `drawn where he would be without it (${stats.drawn.toFixed(3)} off)`);
++});
++
++test('version 4: the same teammates come over at 2x and 4x playback as at 1x (the clocks are all game time)', () => {
++  const r = L.rng(5),
++    seen = { 1: 0, 2: 0, 4: 0 },
++    diff = [];
++  for (let n = 0; n < 24; n++) {
++    const e = possession(r),
++      at = { 1: kept(run(e, true, 1)), 2: kept(run(e, true, 2)), 4: kept(run(e, true, 4)) };
++    for (const s of [1, 2, 4]) seen[s] += at[s].length;
++    for (const s of [2, 4])
++      if (String(at[s]) !== String(at[1])) diff.push(`${n} x${s}: ${at[s]} vs ${at[1]}`);
++  }
++  assert.ok(seen[1] >= 5, `come-overs still on at the next play at 1x: ${seen[1]}`);
++  assert.deepEqual(diff, [], JSON.stringify(seen));
++});
++
++test('version 4: nothing of a come-over is left once the possession is over (a later play is drawn as it would be alone)', () => {
++  const all = L.clipSet(),
++    awayMade = all.filter(x => x.clip.outcome === 'made' && x.clip.team === 'away'),
++    home = all.filter(x => x.clip.team === 'home'),
++    old = all.filter(x => x.clip.team === 'home'),
++    r = L.rng(9);
++  let checked = 0,
++    worst = 0;
++  for (let n = 0; n < 24; n++) {
++    // a possession that ends with a visitors' basket (a teammate may still be coming over as it ends), then a v3 one
++    const first = possession(r, home, awayMade),
++      later = {
++        home: 10,
++        visitor: 10,
++        points: 0,
++        away: 0,
++        lineup: [],
++        plays: [
++          { ...old[Math.floor(r() * old.length)].clip, v: 3 },
++          { ...NEXT[Math.floor(r() * NEXT.length)].clip, v: 3 },
++        ],
++      },
++      a = run(first, true);
++    if (!a.gym.people.some(p => p.userData.come)) continue;
++    checked++;
++    // the same bodies, drawn where they stand, with nothing else carried over
++    const fresh = gym(true);
++    fresh.people.forEach((p, i) => {
++      p.position.copy(a.gym.people[i].position);
++      p.rotation.copy(a.gym.people[i].rotation);
++    });
++    a.gym.clear();
++    const x = run(later, true, 1, a.gym),
++      y = run(later, true, 1, fresh);
++    for (let k = 0; k < x.length; k++)
++      for (let i = 0; i < 10; i++)
++        worst = Math.max(worst, Math.hypot(x[k].at[i][0] - y[k].at[i][0], x[k].at[i][1] - y[k].at[i][1]));
++  }
++  assert.ok(checked >= 5, `possessions ending with a teammate still coming over: ${checked}`);
++  assert.equal(worst, 0, `the later play is drawn off its path by ${worst.toFixed(3)}`);
++});
++
++test('version 4: the next play keeps its own allowances (a contest, a screen) whatever a come-over did before it', () => {
++  const r = L.rng(13),
++    bad = [];
++  let checked = 0;
++  for (let n = 0; n < 50; n++) {
++    // the teammate who came over is the visitors' ball handler's man in the next play (the Arena re-orders the bodies
++    // so that he is slot 0, as cast does for the play's defender)
++    const e = possession(r),
++      first = run(e, true),
++      mate = kept(first)[0];
++    if (mate == null) continue;
++    const swap = g => {
++        g.cast = function () {
++          if (this.clipIndex === 1) [this.people[0], this.people[mate]] = [this.people[mate], this.people[0]];
++        };
++        return g;
++      },
++      on = run(e, true, 1, swap(gym(true))),
++      off = run(e, false, 1, swap(gym(false)));
++    for (let k = 0; k < on.length; k++) {
++      if (on[k].clip !== 1 || on[k].transit || off[k].clip !== 1 || off[k].transit) continue;
++      // the pairs the play lets come closer than SPACE.min now: where it has them closer, so does the gym
++      // (and the ball handler and his man: SPACE.contest, the visitors' play: slots 5 and 0)
++      const allowed = [
++        ...(sampleClip(e.plays[1], on[k].time - CLIP_SECONDS).contacts || []),
++        [5, 0, SPACE.contest],
++      ];
++      for (const [i, j, g] of allowed) {
++        const d = f => Math.hypot(f.at[i][0] - f.at[j][0], f.at[i][1] - f.at[j][1]);
++        if (d(off[k]) > SPACE.min - 0.02) continue;
++        checked++;
++        if (d(on[k]) > d(off[k]) + 0.01)
++          bad.push(
++            `${n} f${k} ${i}-${j}: ${d(on[k]).toFixed(3)} against ${d(off[k]).toFixed(3)} (allowed ${g.toFixed(2)})`,
++          );
++      }
++    }
++  }
++  assert.ok(checked > 30, `close pairs checked: ${checked}`);
++  assert.deepEqual(bad.slice(0, 6), [], `${bad.length} frames`);
+ });
+diff --git a/tests/moves.test.js b/tests/moves.test.js
+index 8f829e0..cfef3e8 100644
+--- a/tests/moves.test.js
++++ b/tests/moves.test.js
+@@ -155,10 +155,23 @@ test('a change of hands in a game has a move with body language: the hips drop,
+       const a = analyse(mm, { ctx }),
+         B = BODY_LANGUAGE;
+       assert.ok(a.drop >= B.drop, `${m.id} ${mm.start}: hips drop ${a.drop.toFixed(3)}`);
+       assert.ok(a.step >= B.step, `${m.id} ${mm.start}: outside foot steps ${a.step.toFixed(3)}`);
+       assert.ok(a.dip >= B.dip, `${m.id} ${mm.start}: shoulders dip ${a.dip.toFixed(3)}`);
+       assert.ok(a.lookPitch >= B.look, `${m.id} ${mm.start}: eyes at ${a.lookPitch.toFixed(2)}`);
+     }
+   }
+   assert.deepEqual([BODY_LANGUAGE.drop, BODY_LANGUAGE.step], [0.06, 0.15]);
+ });
++
++test('the push-off is a step outward: the outside foot stepping in toward the other does not count', () => {
++  const { crossover } = MOVES.reduce((o, m) => ({ ...o, [m.id]: m }), {}),
++    inward = {
++      ...crossover,
++      feet: crossover.feet.map(k =>
++        k.R && k.t > 0 && k.t < 0.5 ? { ...k, R: [STANCE.R[0] + 0.17, k.R[1], 0] } : k,
++      ),
++    };
++  for (const mm of [crossover, mirrorMove(crossover)]) assert.ok(analyse(mm, { ctx }).step >= 0.15, mm.start);
++  for (const mm of [inward, mirrorMove(inward)])
++    assert.ok(analyse(mm, { ctx }).step < 0.01, `${mm.start}: an inward step is no push-off`);
++});
+diff --git a/tests/reactions.test.js b/tests/reactions.test.js
+index 741d607..c0ad55c 100644
+--- a/tests/reactions.test.js
++++ b/tests/reactions.test.js
+@@ -106,27 +106,26 @@ test('version 4: after a make the nearest teammate within 4 units jogs over for
+     reactionsFor(c({ kind: 'catch', points: 3, assisted: true }), spots()).map(r => r.kind),
+     ['three', 'clap', 'hips'],
+   );
+ });
+ 
+ test('version 4: the high five and the chest bump keep the two bodies apart, and their hands meet', () => {
+   for (const kind of ['five', 'bump']) {
+     const shooter = { x: 8, z: 1, yaw: 0 },
+       from = { x: 6.5, z: 3.5 },
+       delay = REACTIONS.fist;
+-    let closest = Infinity,
+-      at = null;
++    let closest = Infinity;
+     for (let t = 0; t <= delay + REACTIONS[kind] + 1; t += 1 / 60) {
+       const me = reactionPlace(kind, t, delay, from, shooter);
+       const d = Math.hypot(me.x - shooter.x, me.z - shooter.z);
+       assert.ok(d >= SPACE.contest - 1e-9, `${kind} at ${t.toFixed(2)} s: ${d.toFixed(3)} apart`);
+-      if (d < closest) [closest, at] = [d, t];
++      closest = Math.min(closest, d);
+     }
+     assert.ok(closest <= PAIR[kind].gap + 0.02, `${kind}: he comes all the way (${closest.toFixed(3)})`);
+     // at the contact both are there and their hands (the five: the right hands; the bump: the chests) meet
+     const tc = delay + PAIR[kind].contact,
+       me = { ...reactionPlace(kind, tc, delay, from, shooter), yaw: 0, y: 0 },
+       sh = { ...shooter, y: 0 },
+       a = reactionFrame(kind, PAIR[kind].contact, me, sh),
+       b = reactionFrame(kind, PAIR[kind].contact, sh, me);
+     assert.ok(a.weight > 0.95 && b.weight > 0.95, `${kind} at full weight at the contact`);
+     if (kind === 'five') {
+@@ -149,21 +148,20 @@ test('version 4: the high five and the chest bump keep the two bodies apart, and
+             1.52,
+             p.z - Math.sin(f) * out + Math.cos(f) * 0.05,
+           ],
+           r = Math.hypot(...A.map((v, i) => v - S[i]));
+         assert.ok(r < 0.65, `within reach of his ${h} shoulder (${r.toFixed(3)})`);
+       }
+     } else assert.ok(a.lift > 0.1 && b.lift > 0.1 && a.body.lean > 0.2, 'both hop and lean in');
+     // each faces the other
+     const face = (p, q) => Math.atan2(q.x - p.x, q.z - p.z);
+     assert.ok(Math.abs(a.face - face(me, sh)) < 1e-9 && Math.abs(b.face - face(sh, me)) < 1e-9);
+-    void at;
+   }
+ });
+ 
+ test('version 4: the beaten defender and the missed shot hold their reaction about 0.8 s, bigger than before', () => {
+   const me = { x: 0, z: 0, yaw: 0, y: 0 },
+     held = kind => {
+       let n = 0;
+       for (let t = 0; t <= REACTIONS[kind]; t += 1 / 60) if (reactionFrame(kind, t, me).weight > 0.97) n++;
+       return n / 60;
+     };

@@ -310,3 +310,50 @@ Worktrees and scratch scripts are removed.
   can reach about 10.7 m/s when a teammate jogs alongside the scorer while both run to the other end, and there are a
   few more frames over 8 m/s than before (349 against 294). If total speed must also stay under the run's own cap, the
   jog would need to give way to his run speed in the run between plays.
+
+## Follow-up batch 1 (commit e39404c, on 9169614)
+
+| # | Item | RED (before the fix) | Fix | GREEN |
+|---|---|---|---|---|
+| 1 | Come-overs called off at 2× and 4× | `node --test --test-name-pattern="2x and 4x" tests/comeover.test.js`: `{"1":17,"2":0,"4":0}` (every come-over called off at 2× and 4×) | `playback.js` no longer divides the time left in the run between plays by `speed`, in the cap or in `trimReactions`. It is game time, like the reactions' clock and `frameDt`. The test gym's `frameDt` is `dt·speed`, as the Arena's. | pass: 24 possessions keep the same come-overs at 1×, 2× and 4× |
+| 2 | Offset left after a possession | "nothing of a come-over is left…": `the later play is drawn off its path by 0.594` | `dropComeOvers()` in `play()` and `clear()` | pass: a v4 possession ending with a visitors' basket, then a v3 possession, draws the v3 one identically (0) to the same bodies fresh |
+| 3 | Test measured the offset, not the drawn path | — | `tests/comeover.test.js` main test rewritten (see below) | pass |
+| 4 | Mate overrode the next play's allowances | "the next play keeps its own allowances", with the teammate who came over made the next play's on-ball man (as cast does): `86 frames` held off the allowance | `coming(p)`: the SPACE.min rule holds only through the play the come-over started in and the run after it (`userData.come.clip`) | pass |
+| 5a | `deep` check measured the input drop | with `changePerform`'s drop forced to 0: `the hips go down with the move (4 cm lower than without it): 0 frames` | The pelvis bone's world height is compared with the same frame driven without the move (`drive(..., {changes: false})`) | pass (> 20 frames) |
+| 5b | `handDist` copied in bodies.test.js | — | `CAPS` moved to `scripts/motion-lib.mjs`; `motion-qa.mjs` re-exports it and `bodies.test.js` imports it | — |
+| 5c | `step` counted inward steps | "the push-off is a step outward": `R: an inward step is no push-off` | `check.js` `step` is signed outward | pass; `moves:check` clean |
+| 5d | Cleanups | — | `void at` dropped; `PAIR_CAM` named in contact-sheet.mjs | — |
+| 6 | Long line in the motion log | — | The paragraph is rewrapped at 120 columns | — |
+
+**Item 3, the main come-over test.** It measures the come-over on the drawn path: the path with the come-over less the
+path without it, frame by frame in the play by the play clock, and in the run between plays from its start. The two
+runs' run-between-plays can differ by a frame. Each bound says what it measures.
+
+| Bound (default 24 plays) | What it measures | At 160 plays (`PLAYS=160 SHOW=1`) |
+|---|---|---|
+| no jump over 0.2 u in a frame | the pops were 0.24–0.88; the jog moves him at most 0.08 a frame, and keepApart's push off a player he comes up against adds about as much again | 0.173 |
+| 99% of frames ≤ 5 m/s on top of his run | the drawn come-over | 4.35 m/s |
+| ≤ 0.3 u at the next play's start | keepApart's give between the two runs | 0.24 |
+| offset ≤ 5 m/s, ≤ 6 m/s², and < 0.02 at the next play | the offset the gym adds to his wanted spot (`userData.come`) | 4.83 m/s, 5.76 m/s², 0.011 |
+
+Single drawn frames still reach about 9.7 m/s, and the drawn path's acceleration is not bounded. Both come from
+keepApart's instant pushes, which every player gets in every version.
+
+### Gates
+
+| Gate | Result |
+|---|---|
+| `npm test` | 495 pass, 0 fail. One earlier run failed once on the clothFit CPU guard: 401 ms against its limit, a timing check under load; it passes alone and on the rerun. |
+| `npm run build` | ok |
+| `npm run motion:qa` | passed |
+| `npm run moves:check` | clean |
+| prettier | clean |
+| Trace, no-draw, e39404c against a fresh 9334894 | `--v 3` and `--v 2`: 22 scenes differ (title and idle carried state, as before) |
+| Control (idle, three moves, `SIDE` reverted) | `--v 3` and `--v 2`: identical on every frame of every scene |
+
+Worktrees and scratch scripts are removed.
+
+### Concerns
+
+- The suite is slower: comeover.test.js takes about 13 s. The whole suite took 68 s here under load.
+- keepApart's instant pushes remain in the drawn path, as described above.
