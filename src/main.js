@@ -3,6 +3,7 @@
 import './style.css';
 import './theme.css';
 import './ui/css/game.css';
+import './ui/css/card.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
 import { onSettingsChange } from './settings.js';

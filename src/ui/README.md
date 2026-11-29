@@ -100,10 +100,11 @@ write templates over as many lines as you like. Put text from the save or the da
   `theme.css` and `a11y.css`. Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
   `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the
   interface plays once and holds, so no `infinite` in these files. `tests/theme.test.js` checks all of this.
-- **The shared components** (`views/`, drawn by `game.css`; check them at `/?sheet` in `npm run dev`): a screen builds
-  its panels with `panelHtml` (one button that fills the box its layout gives it, slanted at `--slant` on its own height,
-  its words arranged for a tall or a wide box), its broadcast strips with `slabHtml`, and its players with
-  `playerCardHtml` (the portrait comes in through `ctx.avatar`; `--pc-w` sizes a card, which grows with the text size).
+- **The shared components** (`views/`, drawn by `game.css`, and the card by `card.css`, which loads right after it;
+  check them at `/?sheet` in `npm run dev`): a screen builds its panels with `panelHtml` (one button that fills the box
+  its layout gives it, slanted at `--slant` on its own height, its words arranged for a tall or a wide box), its
+  broadcast strips with `slabHtml`, and its players with `playerCardHtml` (the portrait comes in through `ctx.avatar`;
+  `--pc-w` sizes a card, which grows with the text size).
   Views run under node: no DOM at import and no `store.js`, `markup.js` or `avatar.js` (take `html` and `esc` from
   `html.js`). Feedback that plays once is a class for `playOnce`: `shake`, `pop` and `burst` (a burst's sparks are its
   element's `::after`, in `--burst`). The scrim (`.ka-scrim`) and the card's rim and face are the only gradients here.

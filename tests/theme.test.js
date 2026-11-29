@@ -256,7 +256,7 @@ test('each section and branch text colour reads on the black page in high contra
   for (const g of INKED) assert.ok(contrast(hex(hcBlock, `--${g}-text`), '#000000') >= 7, g);
 });
 
-// The shared components (game.css): type that follows its box, focus on drawn surfaces, and forced colours.
+// The shared components (game.css, card.css): type that follows its box, focus on drawn surfaces, and forced colours.
 // A size taken from min(), container units or the card's unit (--pc-u) as a declaration's value, with its whitespace
 // closed up after "(" and before ")", so a formatted clamp() reads the same as a one-line one.
 const sizeValues = css =>
@@ -283,11 +283,11 @@ test('the floor check reads formatted and shorthand sizes', () => {
   assert.deepEqual(sizeValues('.a { font-family: var(--body); font-weight: 700; }'), []);
 });
 test('a focus ring on a drawn surface is gold in both themes, and high contrast keeps its own', () => {
-  const game = read('../src/ui/css/game.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const ui = UI_CSS.map(f => read(f).replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
   assert.equal(hex(darkBlock, '--art-focus'), hex(lightBlock, '--art-focus'));
   assert.ok(contrast(hex(darkBlock, '--art-focus'), hex(darkBlock, '--art-dark')) >= 3);
   assert.match(/html\.a11y-high-contrast\s*\{([^}]*)\}/.exec(theme)[1], /--art-focus:\s*var\(--focus\)/);
-  const rings = [...game.matchAll(/([^{}]*:focus-visible[^{}]*)\{([^{}]*outline:[^{}]*)\}/g)];
+  const rings = [...ui.matchAll(/([^{}]*:focus-visible[^{}]*)\{([^{}]*outline:[^{}]*)\}/g)];
   assert.ok(rings.length >= 3, 'the panel, the hit area and the profile button');
   for (const [, sel, body] of rings) assert.match(body, /outline:[^;]*var\(--art-focus\)/, sel.trim());
 });

@@ -1476,10 +1476,10 @@ dialog:has(.settings) .modal-content {
   }
 }
 
-/* ---- The drawn panels, slabs and player cards (src/ui/css/game.css) in high contrast and forced colours: the drawing,
-   the scrim, the sheens and the card's metal go, and each shows its colour edge, icon and words on a solid plate. High
-   contrast rings each plate in white at the same slant (the slabs' device); forced colours drop the plates and keep the
-   buttons' own outlines. ---- */
+/* ---- The drawn panels, slabs and player cards (src/ui/css/game.css and card.css) in high contrast and forced colours:
+   the drawing, the scrim, the sheens and the card's metal go, and each shows its colour edge, icon and words on a solid
+   plate. High contrast rings each plate in white at the same slant (the slabs' device); forced colours drop the plates
+   and keep the buttons' own outlines. ---- */
 .a11y-high-contrast .gp-panel::before,
 .a11y-high-contrast .gp-slab::before {
   background: var(--ink);

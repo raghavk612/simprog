@@ -79,9 +79,10 @@ body.live-match .content,
   --tier-gold: #f2b233;
   --tier-silver: #c8b6ff;
   --tier-base: #9aa0b0;
-  /* The drawn panels and the player cards (game.css) stay dark in both themes too: the plate under a drawing, its
-     darkest tone (scrims, shadows, ink on gold), its white and the focus ring drawn on it (light mode's purple --focus
-     would vanish on the dark art); the card's purple face, name plate, second ink and its energy and morale bars. */
+  /* The drawn panels and the player cards (game.css, card.css) stay dark in both themes too: the plate under a
+     drawing, its darkest tone (scrims, shadows, ink on gold), its white and the focus ring drawn on it (light mode's
+     purple --focus would vanish on the dark art); the card's purple face, name plate, second ink and its energy and
+     morale bars. */
   --art-plate: #15161b;
   --art-dark: #0b0c10;
   --art-ink: #ffffff;

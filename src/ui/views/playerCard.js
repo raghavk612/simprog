@@ -1,5 +1,5 @@
 // The player card (the Roster's court and bench, Game day's five, the Locker room), as markup only: no DOM, so node's
-// tests render it, and game.css draws it. The portrait comes in through ctx.avatar, because avatar.js reads the store and
+// tests render it, and card.css draws it. The portrait comes in through ctx.avatar, because avatar.js reads the store and
 // runs only in the browser. A card is two buttons over one drawing: the hit area, which carries the card's name and
 // what pressing it does, and with the stats strip the profile button. The drawing itself is hidden from screen readers.
 import * as E from '../../engine.js';
@@ -10,7 +10,7 @@ import { esc, html } from '../html.js';
 // The rim's tier, by overall: gold from 80, silver-violet from 72 to 79, grey below.
 export const cardTier = ovr => (ovr >= 80 ? 'gold' : ovr >= 72 ? 'silver' : 'base');
 
-const PORTRAIT_PX = { big: 144, small: 104, mini: 64 }; // the portrait's drawn size; game.css fits it to the card
+const PORTRAIT_PX = { big: 144, small: 104, mini: 64 }; // the portrait's drawn size; card.css fits it to the card
 const STATS = ['ppg', 'rpg', 'apg'];
 const OPEN_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17L17 7M9 7h8v8"/></svg>';
