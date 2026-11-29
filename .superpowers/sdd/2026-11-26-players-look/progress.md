@@ -117,3 +117,5 @@ Task 6: Ruling: trace differences allowed only in title/idle-derived scenes, pro
 Task 6: Ruling: perf measured with --repeat 3 back to back (Task 5 lesson) — cost: longer runs
 Task 6: dispatched (opus), BASE recorded after this ledger commit; carries pointers to Task 5 deferred minors on m.crouch in the performance branch and no ball clearance for the idle dribbler (both touched by Task 6)
 Task 6: implementer launched (BASE 9334894)
+Task 6: implementer reported DONE_WITH_CONCERNS (commits ff44275..f04df94; 489/489, build, motion:qa, moves:check ok; control trace identical); concerns: v4 side-bend sign fix also changes v4 finishes/steal reach (unpictured), in-game push-off hidden by running gait, 22/22 v2/v3 trace scenes differ via idle gait phase (control identical), only 12% of makes have a teammate within 4 at resolve (chest bump reaches 6.5), larger hands-on-hips/head shake barely visible at sheet scale
+Task 6: task review dispatched (opus) on review-9334894..f04df94.diff
