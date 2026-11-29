@@ -116,3 +116,4 @@ Task 6: Ruling: v4 ball path stays v3's (ballsim decides where the ball goes); t
 Task 6: Ruling: trace differences allowed only in title/idle-derived scenes, proven by a control run with idle.js run-back and title moves restored (Task 5 method) — cost if wrong: a real v2/v3 drift hidden among idle diffs
 Task 6: Ruling: perf measured with --repeat 3 back to back (Task 5 lesson) — cost: longer runs
 Task 6: dispatched (opus), BASE recorded after this ledger commit; carries pointers to Task 5 deferred minors on m.crouch in the performance branch and no ball clearance for the idle dribbler (both touched by Task 6)
+Task 6: implementer launched (BASE 9334894)
