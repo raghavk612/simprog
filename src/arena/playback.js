@@ -437,7 +437,7 @@ export const playbackMethods = {
               re.kind,
               re.t - re.delay,
               { x: q.x, z: q.z, y: q.y, yaw: P.rotation.y, scale: P.scale.x },
-              pp ? { x: pp.x, z: pp.z, y: pp.y } : null,
+              pp ? { x: pp.x, z: pp.z, y: pp.y, scale: re.partner.scale.x } : null,
             );
           if (!rf) continue;
           q.perform = this.finishPerform(rf);

@@ -717,3 +717,27 @@ in git-ignored `ui-shots/players-t5/`). Critique:
 - **Title moves** (`t5-move-betweenlegs`): between the legs now steps into a wider split and catches the ball further
   behind the left hip; it still reads as the move. The step-back jumper's set brings the shooting wrist 0.10 from the
   head bone (the held path dips toward his face before the release); that hand is left on the ball (left as it is).
+
+### Task 6: body language with the ball and after the play (motion version 4)
+
+Pictures: `docs/players/after/t6-*.jpg` (each before above, after below; Medium; the full sheets in git-ignored
+`ui-shots/players-t6/`). Critique:
+
+- **Crossover** (`t6-move-crossover`, 0.08 / 0.24 / 0.32 s, front and left): the right foot now plants wide as he sells
+  right (0.17 out from the stance) and he pushes off it; at 0.32 s the left shoulder is down with the ball. Before, the
+  feet never moved and the side bend went the wrong way (the rig bent him right for a + "toward his left"; fixed from
+  version 4, `motion.js SIDE`). It reads as a push-off rather than a weight shift, but the dip is still modest at this
+  size (0.063 between the shoulders).
+- **Between the legs** (`t6-move-betweenlegs`): a wider split (the right foot 0.16 out and back), hips 10 cm down instead
+  of 17 (the brief's 6-10 cm); the ball still has 0.042 of gap through the legs. The shoulders come round to the left
+  as it is caught behind the hip.
+- **Behind the back** (`t6-move-behindback`): the right foot steps out as the ball goes back past the hip; at 0.56 s the
+  left shoulder dips as he goes left with the ball, where before he stayed square.
+- **Reactions** (`t6-reactions`): the high five reads at sheet scale (both arms up, hands meeting above the heads at
+  1.28-1.45 s after the make, the teammate having jogged 2.9 units); the chest bump reads as two players hopping into
+  each other but not as clearly (they stop SPACE.contest apart, so the chests do not touch). The bigger hands-on-hips and
+  head shake are only a little more visible than before at this camera distance: deeper slump and head lower, the same
+  pose otherwise.
+- **Live** (`t6-live-highfive`): the Auto camera's track shot after a visitors' floater, 1.28 s after it goes in: the
+  scorer and the teammate who came over, hands together above their heads. After a Kangs basket in the first play the
+  five happens in the run to the other end, on the wide shot, where it is too small to see.

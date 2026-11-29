@@ -127,9 +127,28 @@ test('version 4: the high five and the chest bump keep the two bodies apart, and
       b = reactionFrame(kind, PAIR[kind].contact, sh, me);
     assert.ok(a.weight > 0.95 && b.weight > 0.95, `${kind} at full weight at the contact`);
     if (kind === 'five') {
-      const d = Math.hypot(...a.hands.R.p.map((v, i) => v - b.hands.R.p[i]));
-      assert.ok(d < 0.05, `the right hands meet (${d.toFixed(3)})`);
-      assert.ok(a.hands.R.p[1] > 1.8, 'up high');
+      // one hand each (his right, the other's left: the same side), at one point up high
+      assert.deepEqual([a.hand, b.hand].sort(), ['L', 'R']);
+      const A = a.hands[a.hand].p,
+        Bp = b.hands[b.hand].p,
+        d = Math.hypot(...A.map((v, i) => v - Bp[i]));
+      assert.ok(d < 0.02, `the hands meet (${d.toFixed(3)})`);
+      assert.ok(A[1] > 1.9, 'up high');
+      // within reach of each (from a shoulder at about 1.52, out 0.24, 0.05 forward: under 0.65 with the hand)
+      for (const [p, q, h] of [
+        [me, sh, a.hand],
+        [sh, me, b.hand],
+      ]) {
+        const f = Math.atan2(q.x - p.x, q.z - p.z),
+          out = h === 'L' ? 0.24 : -0.24,
+          S = [
+            p.x + Math.cos(f) * out + Math.sin(f) * 0.05,
+            1.52,
+            p.z - Math.sin(f) * out + Math.cos(f) * 0.05,
+          ],
+          r = Math.hypot(...A.map((v, i) => v - S[i]));
+        assert.ok(r < 0.65, `within reach of his ${h} shoulder (${r.toFixed(3)})`);
+      }
     } else assert.ok(a.lift > 0.1 && b.lift > 0.1 && a.body.lean > 0.2, 'both hop and lean in');
     // each faces the other
     const face = (p, q) => Math.atan2(q.x - p.x, q.z - p.z);

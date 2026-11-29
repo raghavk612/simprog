@@ -26,6 +26,7 @@ import {
 } from './gym-harness.mjs';
 import { sampleClip, shotTiming, blockHit, SHOTS } from '../src/basketball.js';
 import { S, HOME, shotMoments, even, sideCam } from './sheet-cams.mjs';
+import { reactionsFor } from '../src/reactions.js';
 
 const argv = process.argv.slice(2),
   opt = (k, d) => {
@@ -61,10 +62,34 @@ function sheets(base) {
       { kind: 'pullup', outcome: 'miss', points: 0, lane: 1, contest: 'contested' },
       { kind, outcome: 'made', points: 2, lane: -1, contest: 'contested' },
     ];
-    return row(label, plays, 1, 5, moments, null, {
-      after: true,
-      camera: sideCam(clipOf(plays, 1, base), 5, [S - 0.3, S], { dist: 6.2, angle: 35, aimY: 1.2 }),
-    });
+    return row(label, plays, 1, 5, moments, null, { after: true, camera: pairCam(clipOf(plays, 1, base)) });
+  };
+  /* A camera side-on to the scorer and the teammate who comes to him (where the play ends), the two side by side: from the
+     side of the line between them with fewer players near the line of sight. */
+  const pairCam = clip => {
+    const A = sampleClip(clip, S).actors,
+      o = clip.team === 'home' ? 0 : 5,
+      mate = reactionsFor(clip, { pos: A, o }).find(r => r.role === 'mate'),
+      a = A[o],
+      b = A[mate?.slot ?? o + 1],
+      d = Math.hypot(b.x - a.x, b.z - a.z) || 1,
+      // where they meet: a step from the scorer toward him
+      m = [a.x + ((b.x - a.x) / d) * 0.5, a.z + ((b.z - a.z) / d) * 0.5],
+      n = [-(b.z - a.z) / d, (b.x - a.x) / d],
+      clear = sg => {
+        const c = [m[0] + n[0] * sg * 3.6, m[1] + n[1] * sg * 3.6];
+        return Math.min(
+          ...A.filter((_, i) => i !== o && i !== mate?.slot).map(p => {
+            const t = Math.max(
+              0,
+              Math.min(1, ((p.x - c[0]) * (m[0] - c[0]) + (p.z - c[1]) * (m[1] - c[1])) / 12.96),
+            );
+            return Math.hypot(p.x - (c[0] + (m[0] - c[0]) * t), p.z - (c[1] + (m[1] - c[1]) * t));
+          }),
+        );
+      },
+      sg = clear(1) >= clear(-1) ? 1 : -1;
+    return { position: [m[0] + n[0] * sg * 3.6, 1.7, m[1] + n[1] * sg * 3.6], target: [m[0], 1.25, m[1]] };
   };
   const out = {};
   out.finishes = [

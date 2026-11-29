@@ -1,0 +1,197 @@
+{
+ "label": "players-t6",
+ "date": "2026-11-29T01:49:02.616Z",
+ "commit": "ff44275",
+ "chunks": {
+  "main": {
+   "file": "index-DpAo8Xxe.js",
+   "bytes": 568852,
+   "gzip": 211512
+  },
+  "all": [
+   {
+    "file": "players-Cbs8eo6u.js",
+    "bytes": 679744,
+    "gzip": 185041
+   },
+   {
+    "file": "index-DpAo8Xxe.js",
+    "bytes": 568852,
+    "gzip": 211512
+   },
+   {
+    "file": "hi-T4IHcqLZ.js",
+    "bytes": 150940,
+    "gzip": 37134
+   },
+   {
+    "file": "en-BzB0o6vj.js",
+    "bytes": 125997,
+    "gzip": 51033
+   },
+   {
+    "file": "ja-B2i0LD1z.js",
+    "bytes": 98258,
+    "gzip": 35028
+   },
+   {
+    "file": "fr-DKLv3SPq.js",
+    "bytes": 88692,
+    "gzip": 32467
+   },
+   {
+    "file": "es-B0Jngwwb.js",
+    "bytes": 84766,
+    "gzip": 31592
+   },
+   {
+    "file": "it-DpIwzBmk.js",
+    "bytes": 83792,
+    "gzip": 31245
+   },
+   {
+    "file": "zh-BWEw9hZ-.js",
+    "bytes": 74945,
+    "gzip": 32848
+   },
+   {
+    "file": "drillscenes-BxHiuae5.js",
+    "bytes": 57090,
+    "gzip": 22539
+   }
+  ],
+  "totalJs": 2013076
+ },
+ "runs": {
+  "laptop/low": {
+   "title": {
+    "frames": 300,
+    "medianMs": 137.30000000074506,
+    "p95Ms": 167.19999999925494,
+    "calls": 118,
+    "callsMax": 119,
+    "triangles": 29694,
+    "trianglesMax": 29696,
+    "heapMB": 16.24271011352539,
+    "level": "low",
+    "players": "classic",
+    "pixelRatio": 1,
+    "canvas": [
+     1366,
+     768
+    ]
+   },
+   "live": {
+    "frames": 600,
+    "medianMs": 148.39999999850988,
+    "p95Ms": 172.20000000298023,
+    "calls": 169,
+    "callsMax": 190,
+    "triangles": 39626,
+    "trianglesMax": 40946,
+    "heapMB": 18.638870239257812,
+    "level": "low",
+    "players": "classic",
+    "pixelRatio": 1,
+    "canvas": [
+     1366,
+     768
+    ]
+   },
+   "replay": {
+    "frames": 60,
+    "medianMs": 45.80000000074506,
+    "p95Ms": 107.19999999925494,
+    "calls": 74,
+    "callsMax": 95,
+    "triangles": 15858,
+    "trianglesMax": 22966,
+    "heapMB": 19.47926139831543,
+    "level": "low",
+    "players": "classic",
+    "pixelRatio": 1,
+    "canvas": [
+     1366,
+     768
+    ],
+    "shot": null
+   },
+   "bytes": {
+    "total": 1690972,
+    "other": 999,
+    "fonts": 224638,
+    "css": 32919,
+    "js": 449720,
+    "images": 913340,
+    "props": 61947,
+    "data": 7409
+   }
+  },
+  "laptop/medium": {
+   "title": {
+    "frames": 300,
+    "medianMs": 613.5,
+    "p95Ms": 671.0999999977648,
+    "calls": 343,
+    "callsMax": 343,
+    "triangles": 611506,
+    "trianglesMax": 611506,
+    "heapMB": 29.784510612487793,
+    "level": "medium",
+    "players": "athletes",
+    "pixelRatio": 1,
+    "canvas": [
+     1366,
+     768
+    ]
+   },
+   "live": {
+    "frames": 600,
+    "medianMs": 595.6999999992549,
+    "p95Ms": 705.0999999977648,
+    "calls": 406,
+    "callsMax": 410,
+    "triangles": 470463,
+    "trianglesMax": 641097,
+    "heapMB": 32.75204372406006,
+    "level": "medium",
+    "players": "athletes",
+    "pixelRatio": 1,
+    "canvas": [
+     1366,
+     768
+    ]
+   },
+   "replay": {
+    "frames": 60,
+    "medianMs": 601.3000000007451,
+    "p95Ms": 690.0999999977648,
+    "calls": 350,
+    "callsMax": 350,
+    "triangles": 640283,
+    "trianglesMax": 640283,
+    "heapMB": 35.12685680389404,
+    "level": "medium",
+    "players": "athletes",
+    "pixelRatio": 1,
+    "canvas": [
+     1366,
+     768
+    ],
+    "shot": "replayClose"
+   },
+   "bytes": {
+    "total": 10103479,
+    "other": 842,
+    "fonts": 243267,
+    "css": 32919,
+    "js": 449720,
+    "images": 913340,
+    "props": 61947,
+    "playerModels": 3380057,
+    "data": 7409,
+    "playerMaps": 5013978
+   }
+  }
+ }
+}

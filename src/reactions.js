@@ -37,7 +37,7 @@ export const REACTIONS = {
 /* The two-player reactions: the moment of contact (seconds into the reaction), how far apart they stand for it (centre
    to centre: at least SPACE.contest), and how high the hands meet (a five; units, scaled with the player). */
 export const PAIR = {
-  five: { contact: 0.38, gap: SPACE.min, hand: 1.86 },
+  five: { contact: 0.38, gap: SPACE.contest, hand: 2.0, side: 0.22 }, // hands meet 0.22 to one side of the line
   bump: { contact: 0.42, gap: SPACE.contest },
 };
 /* How far a teammate comes from to the scorer (units): a five and a clap from 4; a dunk's chest bump from 6.5 (on the fast
@@ -184,7 +184,7 @@ export function reactionFrame(kind, since, me, partner = null) {
     hands = { R: big([-0.3, 0.98, -0.03], [-1, 0.1, -0.35]), L: big([0.3, 0.98, -0.03], [1, 0.1, -0.35]) };
     const turn = kind === 'shakeBig' ? Math.sin(clamp((since - 0.15) / HOLD) * Math.PI * 3) * 1.0 : 0;
     look = W([turn, 0.05, 1.5]);
-    body = { lean: 0.16, drop: 0.03 };
+    body = { lean: 0.22, drop: 0.04 };
     return { hands, body, look, weight: k };
   } else if (kind === 'five' || kind === 'bump') {
     // two players: the partner (or, without one, a man a step ahead) and the way to him
@@ -194,23 +194,46 @@ export function reactionFrame(kind, since, me, partner = null) {
       face = Math.atan2(px - me.x, pz - me.z),
       tc = PAIR[kind].contact;
     if (kind === 'five') {
-      // the right hands meet up high between them, the arm nearly straight; the left arm stays down
+      // one hand each, up high: both reach for the same point, beside the line between them (the side of the pair
+      // nearer -x first, whichever of the two works it out), each with the hand on that side: his right and the other's
+      // left, so both arms go up the same side and straight up between them
       const k = sm(since / 0.3) * (1 - sm((since - tc - 0.1) / (dur - tc - 0.1))),
-        sc = me.scale || 1,
-        mid = [(me.x + px) / 2, (me.y || 0) + PAIR.five.hand * sc, (me.z + pz) / 2];
+        sc = ((me.scale || 1) + (q.scale || me.scale || 1)) / 2,
+        first = me.x < px || (me.x === px && me.z <= pz),
+        [ax, az, bx, bz] = first ? [me.x, me.z, px, pz] : [px, pz, me.x, me.z],
+        d = Math.hypot(bx - ax, bz - az) || 1,
+        n = [-(bz - az) / d, (bx - ax) / d],
+        C = [
+          (ax + bx) / 2 + n[0] * PAIR.five.side,
+          (me.y || 0) + PAIR.five.hand * sc,
+          (az + bz) / 2 + n[1] * PAIR.five.side,
+        ],
+        // his left, facing the partner: (cos face, -sin face)
+        h = (C[0] - me.x) * Math.cos(face) - (C[2] - me.z) * Math.sin(face) > 0 ? 'L' : 'R',
+        out = h === 'L' ? 1 : -1;
       hands = {
-        R: { p: mid, pole: D([-1, -0.4, -0.2]), flex: -0.2, pron: 0.1, grip: 0.05, spread: 0.6, w: k },
+        [h]: {
+          p: C,
+          pole: D([out, -0.3, -0.3]),
+          flex: -0.25,
+          pron: 0.1,
+          grip: 0.05,
+          spread: 0.7,
+          w: k,
+        },
       };
-      look = [px, (me.y || 0) + 1.9 * sc, pz];
-      return { hands, body: { lean: -0.04 * k }, look, weight: k, face, lift: 0 };
+      look = [C[0], C[1], C[2]];
+      return { hands, body: { lean: -0.06 * k }, look, weight: k, face, lift: 0, hand: h };
     }
     // the chest bump: a hop into each other at the contact, chests out, arms back and out
     const k = sm(since / 0.25) * (1 - sm((since - (dur - 0.3)) / 0.3)),
       hop = Math.max(0, Math.sin(clamp((since - tc + 0.2) / 0.4) * Math.PI)),
       back = (p, pole) => ({ p: W(p), pole: D(pole), flex: -0.3, pron: 0.4, grip: 0.9, w: k });
-    hands = { R: back([-0.45, 1.05, -0.22], [-1, 0, -0.5]), L: back([0.45, 1.05, -0.22], [1, 0, -0.5]) };
+    hands = { R: back([-0.42, 1.0, -0.34], [-1, 0, -0.6]), L: back([0.42, 1.0, -0.34], [1, 0, -0.6]) };
     look = [px, (me.y || 0) + 1.8, pz];
-    return { hands, body: { lean: 0.28 * hop * k }, look, weight: k, face, lift: 0.18 * hop * k };
+    return { hands, body: { lean: 0.36 * hop * k }, look, weight: k, face, lift: 0.22 * hop * k };
   }
+  // a teammate who came over (the clap) turns to the scorer
+  if (partner) return { hands, body, look, weight, face: Math.atan2(partner.x - me.x, partner.z - me.z) };
   return { hands, body, look, weight };
 }
