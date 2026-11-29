@@ -133,3 +133,8 @@ Task 6: minor (deferred): chest bump stops at SPACE.contest so chests never meet
 Task 6: minor (deferred): void at in reactions.test.js; magic 12.96 (3.6²) in contact-sheet.mjs
 Task 6: fix round 1/5 dispatched (resume implementer) — Important 1 teammate speed, Important 2 SIDE flip pictures, dunk reach ≤ 4; FIX_BASE f04df94
 Task 6: fix round 1 reported (commit 8fc530a; 490/490, motion:qa ok, control trace identical; mates ≤ 4.5 u/s, 5 m/s²; side flip pictured, no data changed); concern: only 2/24 seeded dunks get a chest bump under the 4-unit ruling (accepted, per ruling cost); re-review dispatched (sonnet) on review-f04df94..8fc530a.diff
+Task 6: fix round 1/5 (3 addressed, 0 open — teammate jog limits, SIDE flip pictured, 4-unit come-over incl. dunk; commits f04df94..8fc530a)
+Task 6: minor (deferred): come-over speed test uses static end-of-play positions; during the transit run (playback.js wanted positions ~354-361) drawn speed = run + offset, unmeasured — final review should look
+Task 6: minor (deferred): double cross, hesitation, spin, figure eight side flip described in realism-log only, no committed pictures
+Task 6: minor (deferred): only 2/24 seeded dunks get a chest bump under the 4-unit ruling
+Task 6: complete (commits ff44275..8fc530a, review clean after fix round 1)
