@@ -105,3 +105,14 @@ Task 5: minor (deferred): npm test wall time 30 s -> 39-44 s (bodies.test.js ~13
 Task 5: minor (deferred): title step-back jumper set wrist 0.10 from head (performance ball-hand exemption; pre-existing)
 Task 5: fix round 1 dispatched (FIX_BASE 10fca63): ball jump, toe drift, high hand, sprint picture, perf x3, trace re-run
 Task 5: fix round 1 implemented (DONE_WITH_CONCERNS; commits 10fca63..9af1cb9). 483/483 tests, build ok, motion:qa ok. Concerns: ball catching up sits inside 0.02 in 0.86% of dribble frames (test allows 2%); high hand off its spot in 0.8% of steady on-ball frames (test allows 2%); 1dfa672 message says 98.6%, measured 99.2%. Scoped re-review dispatched (sonnet), package review-10fca63..9af1cb9.diff.
+Task 5: fix round 1/5 (6 addressed, 0 open — dribble pop rate-limited, toe lock held through start/stop with test on every weighted frame, v4 high hand in front of face, sprint heels pictured, perf --repeat 3 within spread, trace title×2+drive×2 only; commits 10fca63..9af1cb9). Re-review: task-5-rereview-1.md.
+Task 5: minor (deferred): clearBall cap max(0.05, 0.222 - moved) lets the drawn offset change ~0.22 in one frame when the play's ball is slow; tested only as absolute step, not offset change.
+Task 5: minor (deferred): clearBall computes state.lag with scratch _cs that stepToward also uses (safe by order, fragile).
+Task 5: minor (deferred): bodies.test.js bounds() 2% allowances (catch-up, hand-off) are ~2x measured rates (0.86%, 0.8%).
+Task 5: minor (deferred): 1dfa672 message says 98.6% high hand on spot; measured 99.2% (report correct).
+Task 5: minor (deferred): ball catching up after a leg push sits inside the 0.02 gap in 0.86% of dribble frames (worst 0.18 into a leg), visible a few frames in steals/backpedals.
+Task 5: complete (commits 9fd04b3..9af1cb9, review clean after fix round 1)
+Task 6: Ruling: v4 ball path stays v3's (ballsim decides where the ball goes); the body is posed to the move's timing so the hand meets the ball. Only if motion:qa ball-to-hand cannot be met that way may v4 clips change, named in the commit — cost if wrong: a less exact move-to-ball match, or golden v4 clips regenerated
+Task 6: Ruling: trace differences allowed only in title/idle-derived scenes, proven by a control run with idle.js run-back and title moves restored (Task 5 method) — cost if wrong: a real v2/v3 drift hidden among idle diffs
+Task 6: Ruling: perf measured with --repeat 3 back to back (Task 5 lesson) — cost: longer runs
+Task 6: dispatched (opus), BASE recorded after this ledger commit; carries pointers to Task 5 deferred minors on m.crouch in the performance branch and no ball clearance for the idle dribbler (both touched by Task 6)

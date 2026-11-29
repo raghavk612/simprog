@@ -1,0 +1,26 @@
+### Finding Verdicts
+
+1. **Drawn dribble ball teleports up to 0.51 in one frame** — ADDRESSED. The rate limit is in `src/motion.js` clearBall (about lines 1055-1063, `stepToward(off, target, max(SELF.ballStep, SELF.ballFast - moved))`) with the state kept in `this.ballClear` (`src/arena/playback.js:224-231`) and reset when the ball is no longer physical (`playback.js:233`). It is a rate-limited offset on the stateless target, which is the fix the review proposed. The reported largest dribbled-ball step is 0.243 (was 0.577) against v3's own 0.222, and `tests/bodies.test.js` asserts the step cap on every physical-ball frame plus `maxStep <= 0.25`. Two residual tolerances remain; neither restores the original pop.
+   - Catch-up: while the offset catches up, the ball can sit inside the 0.02 gap (0.86% of dribble frames, 1.9% in the golden scenes, worst 0.18 into a leg). The test allows 2%. A viewer could see a few frames of ball-in-shin in steal and backpedal plays. This is the trade for no teleport, and it is far below the earlier 26%.
+   - Slow-ball frames: the allowance is `max(0.05, 0.222 - moved)`, so when the play's ball is nearly still (apex of a bounce) the drawn offset may still change by up to about 0.22 in one frame. The test bounds only the drawn ball's absolute step, not the offset's change, and the report does not re-measure the old ">0.12 offset change" count. Rare, but not proven gone (Minor).
+2. **Toe-drift requirement met only where the test looks** — ADDRESSED. `plantFoot` (`src/motion.js` about 1139-1195) now takes the lock in full when `g0 >= 0.3` and holds it until the foot leaves the floor. Only a stop (`g0 < 0.15`) releases it, over 0.15 s. The weight is no longer `gw * ground * fade`, so starting and stopping do not slide a locked toe. The test (`tests/bodies.test.js` about 1228) now covers every planted frame with `(F.g ?? F.w) >= 0.3`, on the floor and within reach 0.975, instead of `w >= 0.999`. The report claims 104,331 foot-frames all within 0.01, and RED on the old code. The exclusions (airborne, past 97.5% of reach, `g < 0.3`) are stated and sensible.
+3. **High hand not in front of the face** — ADDRESSED. For v4 only, `DEFEND.face = [0, 0.03, 0.36]` from the head bone is turned toward the ball at most 0.9 rad off the chest's forward, with its own eased target `m.defT4` (`src/motion.js` about 806-813 and 1105-1121). The older `defT` path is untouched, so v1-v3 are unchanged and the golden v1/v3 hashes did not change. `t5-defense-onball.jpg` at 2.20 s shows the on-ball defender's hand up at face height reaching toward the man, no longer on the cheek or at the shoulder. The test checks along >= 0.2, within 0.2 of eye height and across <= 0.2, and `st.def4` does exist (`motion.js:633`), so the test is not vacuous. Tolerance: the hand misses its spot in 0.8% of steady frames (the test allows 2%), which is not visible as a defect.
+4. **Sprint heels not pictured** — ADDRESSED. `docs/players/after/t5-sprint-heels.jpg` is a low-camera before/after at 1.05 s and 1.10 s. After, the rear shoe is clearly up on its toe box with the heel lifted, and before it is flat. The ball is beside the shin.
+5. **Perf measured with one repeat** — ADDRESSED. `docs/perf/players-t5-base-r3.json` and `players-t5-r3.json` are `--repeat 3` runs of the same scenes. Draw calls and triangles are identical in all six scenes. Medians differ by -4% to +2.4%. Medium p95 is up 2-9%, which is within the median-to-p95 spread on llvmpipe. Downloads are unchanged within 0.3%.
+6. **Trace identity unverified** — ADDRESSED on the report's word. The report says the no-draw `--v 3` and `--v 2` compares against a fresh 5af2a50 baseline differ only in title ×2 and drive ×2, which matches the coordinator's ruling. No trace output is pasted. The diff shows golden changes only for the eight v4 body entries in `tests/golden/poses.json`, the commit names them, and the v1/v3 entries are unchanged in the diff.
+
+### New Breakage in the Fix Diff
+
+- **Minor** — `src/motion.js` clearBall: the rate-limit cap formula allows up to a 0.22 offset change in one frame when the play's ball is slow (see finding 1). It is not measured or tested as an offset change.
+- **Minor** — `src/motion.js` clearBall: `state.lag` is computed with the shared scratch `_cs` and `stepToward` reuses `_cs` too. This is safe today because `lag` is computed after `stepToward` returns, but it is fragile.
+- **Minor** — The 2% allowances in `tests/bodies.test.js` `bounds()` (catch-up, hand-off) are about twice the measured rates (0.86%, 0.8%). Regressions up to 2x would pass.
+- **Minor** — The commit message of 1dfa672 states 98.6% where 99.2% was measured. The report discloses this and the docs are right.
+- Report coverage: it names the covering tests (`node --test tests/bodies.test.js tests/golden.test.js tests/moves.test.js`, 21 pass; `npm test` 483 pass; build; `motion:qa`). The output shown is a summary, not a raw log. I did not re-run it.
+
+### Out-of-Scope Observations
+
+None.
+
+### Verdict
+
+**Fix round:** All findings addressed, no new Critical/Important breakage. The residual risks are the ball-in-leg catch-up frames (under 1%) and the unmeasured slow-ball offset change, both Minor.
