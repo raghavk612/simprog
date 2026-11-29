@@ -386,19 +386,23 @@
   }
   /* the title takes one line at the size that fits it whole (--gp-tw, its width in em, over the text's width: 1.5
      slants and 102px in), never above a 4.6em title's fit, as before it said its width; under the 12px floor it ends in
-     an ellipsis (its full text is in the panel's name). The ellipsis needs a clip, and the clip reaches 40px past its
-     edges, beyond its tall marks, its italic overhang, a headline bar's end and its shadow (0 4px 24px), so they stay
-     whole; past an ellipsis nothing is painted to show. (Chrome honours the margin only with clip on both axes, and
-     only as a plain length.) */
+     an ellipsis (its full text is in the panel's name). The ellipsis needs a sideways clip, and a clip falls at the
+     padding's edge, so the title is padded 40px each side and at least half its size above and below, with the same
+     margins taken back: its words stand where they did, the ellipsis still falls at the words' edge, and its tall
+     marks, its italic overhang, a headline bar's end and its shadow (0 4px 24px) lie inside the box that clips. Nothing
+     clips it up or down; where a browser lacks overflow: clip, hidden clips both ways at that same padded box. */
   .gp-title {
     font-size: clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
       min(30cqh, calc((100cqw - 1.5 * var(--gp-s) - 102px) / max(var(--gp-tw, 0) * var(--gp-face, 1), 4.6))),
       calc(50px * var(--ts, 1) * var(--ls, 1))
     );
+    box-sizing: content-box;
+    margin: calc(-1 * max(0.5em, 32px)) -40px;
+    padding: max(0.5em, 32px) 40px;
     white-space: nowrap;
-    overflow: clip;
-    overflow-clip-margin: 40px;
+    overflow: hidden;
+    overflow: clip visible;
     text-overflow: ellipsis;
   }
   /* with the way forward along its foot, a wide panel's plate is slimmer and its words take one line each */

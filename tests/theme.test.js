@@ -363,3 +363,23 @@ test('forced colours keep the panel’s colour edge, in a system colour', () => 
   assert.ok(!hidden.includes('.gp-panel > .gp-bar'), 'the bar is not hidden');
   assert.match(forced, /\.gp-panel > \.gp-bar\s*\{[^}]*border-top-color:\s*CanvasText/);
 });
+
+test('no clip leans on overflow-clip-margin, which Safari lacks: the wide panel title pads its box and clips sideways only', () => {
+  for (const f of CSS_FILES)
+    assert.ok(
+      !read(f)
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .includes('overflow-clip-margin'),
+      f,
+    );
+  const wide = read('../src/ui/css/game.css').split('@container gp-panel (aspect-ratio > 1.4) {')[1];
+  const title = rules(wide).find(m => m[1].trim() === '.gp-title')[2];
+  assert.match(title, /text-overflow:\s*ellipsis/);
+  assert.match(title, /overflow:\s*clip visible/);
+  const side = /padding:\s*(.+?)\s+(\d+px);/.exec(title);
+  assert.ok(side, 'the title is padded past its words');
+  assert.ok(
+    title.includes(`margin: calc(-1 * ${side[1]}) -${side[2]};`),
+    'the margins take the padding back',
+  );
+});
