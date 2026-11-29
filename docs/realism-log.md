@@ -707,15 +707,13 @@ in git-ignored `ui-shots/players-t5/`). Critique:
 - **Defence** (`t5-defense-onball`, `-contest`, `-help`, `-slide`): the clearest change. Before, defenders stood tall with
   the feet about shoulder width (0.80-0.88 x) and the knees bowed out past them; after, the feet are 1.24 x the
   shoulders, the hips lower and the knees track over the turned-out toes; the slide reads as a slide. The on-ball
-  defender's high hand no longer sits on his cheek (2.20 s; the contest at 1.45 s): it is taken out of the head across
-  the line to the man, so it ends beside the face at shoulder height, not out in front of it. Keeping its reach toward
-  the man (the ruling) is what leaves it there; "out in front of the face" would need the reach to grow, which is a
-  change to DEFEND's targets, not a collision fix.
+  defender's high hand (fix round 1) no longer rests on his cheek or out to the side: it is up in front of his face,
+  pointed at the man (2.20 s on the drive, 2.07 s on the contest).
 - **Dribble** (`t5-dribble-run`): at 0.80 s the ball no longer sits on the left shin; it bounces beside the leg. In the
   200-play measure, 26% of dribble frames had the ball within 0.02 of a leg (worst 0.21 into it); none now.
-- **Heel lift** (`t5-walk-heel`, the title walk-up from the side): the rear shoe tips onto its toe box late in the step
-  instead of sliding flat; small at a walk (17 degrees), up to 43 at a sprint. The gym's sheets are too far away to show
-  it; the numbers are in tests/bodies.test.js.
+- **Heel lift** (`t5-sprint-heels`, the fast-break sprint from a low camera at the feet; `t5-walk-heel`, the title
+  walk-up): at 1.10 s the rear shoe is up on its toe box as it leaves the floor, where before it stayed flat; at a walk
+  the lift is small (17 degrees). In the same frame the dribbled ball is beside the shin, not in it.
 - **Title moves** (`t5-move-betweenlegs`): between the legs now steps into a wider split and catches the ball further
   behind the left hip; it still reads as the move. The step-back jumper's set brings the shooting wrist 0.10 from the
   head bone (the held path dips toward his face before the release); that hand is left on the ball (left as it is).
