@@ -389,18 +389,27 @@ const flightsAndDrags = [
       h.check(await profileOpen(page), 'the press reaches the target: the card’s profile opens');
       await closeProfile(page);
 
-      // A drawing flies with its own gradients, lands by itself, and a target replaced mid-flight leaves nothing behind.
-      await page.evaluate(async () => {
-        const { flight } = await import('/src/ui/uiMotion.js');
-        const [from, to] = document.querySelectorAll('#app .sh-pair .sh-art');
-        flight(from.getBoundingClientRect(), to);
-      });
-      const stray = (await page.evaluate(strayRefs, 'body > .flight-clone')).flat(),
-        copied = await page.locator('body > .flight-clone .ka-art').count();
+      // A drawing flies with its own gradients and ids; a key lands it at once.
+      const fly = ms =>
+        page.evaluate(async ms => {
+          const { flight } = await import('/src/ui/uiMotion.js');
+          const [from, to] = document.querySelectorAll('#app .sh-pair .sh-art');
+          flight(from.getBoundingClientRect(), to, ms ? { ms } : undefined);
+        }, ms);
+      await fly(3000); // slow, so the three looks below are mid-flight
+      const copied = await page.locator('body > .flight-clone .ka-art').count(),
+        stray = (await page.evaluate(strayRefs, 'body > .flight-clone')).flat(),
+        twice = await page.evaluate(repeatedIds);
       h.check(
         copied === 1 && stray.length === 0,
         `the flying drawing paints from its own gradients (${stray})`,
       );
+      h.check(twice.length === 0, `and its ids are its own: none is on the page twice (${twice.join(', ')})`);
+      await page.keyboard.press('Shift');
+      h.check((await page.locator('.flight-clone').count()) === 0, 'a key lands it at once');
+
+      // It lands by itself, and a target redrawn mid-flight leaves nothing behind.
+      await fly();
       const landed = await page
         .waitForFunction(() => !document.querySelector('.flight-clone'), null, { timeout: 3000 })
         .then(
