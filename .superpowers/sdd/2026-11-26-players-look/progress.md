@@ -154,3 +154,5 @@ Final: minor (deferred): total speed in the run between plays rises slightly wit
 Final: minor (deferred): a docs/motion-log.md line runs past the 120-column wrap
 Final: follow-up (out of scope): the run between plays has no human limits (14.5–15 m/s, 88–105 m/s² with no reactions)
 Final: done — branch ready for the user's decision; workspace kept (user wants the other CLI agent to see it)
+User (2026-11-29): "just push and commit but continue fixing" — Ruling: read as keep players-look committed and pushed (option 3, no merge to main, nothing live) and keep fixing — merging deploys live, and the standing instruction is branch-only until the user says merge — cost if wrong: the user wanted main and has to say so again
+Follow-up batch 1 (BASE 6178c07): parked 2×/4× come-over cancel; come-over offset reset in play()/clear(); comeover test on the drawn path, robust at 150 plays; come-over spacing vs the on-ball allowance at the next play; Task 6 review minors 3, 4, 5, 10; motion-log wrap — dispatched (resume Task 6 implementer)
