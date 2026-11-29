@@ -80,11 +80,12 @@ body.live-match .content,
   --tier-silver: #c8b6ff;
   --tier-base: #9aa0b0;
   /* The drawn panels and the player cards (game.css) stay dark in both themes too: the plate under a drawing, its
-     darkest tone (scrims, shadows, ink on gold) and its white; the card's purple face, name plate, second ink and its
-     energy and morale bars. */
+     darkest tone (scrims, shadows, ink on gold), its white and the focus ring drawn on it (light mode's purple --focus
+     would vanish on the dark art); the card's purple face, name plate, second ink and its energy and morale bars. */
   --art-plate: #15161b;
   --art-dark: #0b0c10;
   --art-ink: #ffffff;
+  --art-focus: #f2b233;
   --pc-face-1: #8d57dd;
   --pc-face-2: #5b34a0;
   --pc-face-3: #2a1650;
@@ -163,6 +164,7 @@ html.theme-light:not(.a11y-high-contrast) {
   --art-plate: #15161b;
   --art-dark: #0b0c10;
   --art-ink: #ffffff;
+  --art-focus: #f2b233;
   --pc-face-1: #8d57dd;
   --pc-face-2: #5b34a0;
   --pc-face-3: #2a1650;
@@ -192,6 +194,7 @@ html.a11y-high-contrast {
   --on-score: #000;
   --tab-edge: #ffe28a;
   --focus: #ffe28a;
+  --art-focus: var(--focus);
 }
 /* Layout and shape, the same in every theme: the page's grid (the top bar and the band line up with the content at
    --shell-pad), the one slant angle (tan 12°) and the stripes of the empty stretches (decoration, never under text). */

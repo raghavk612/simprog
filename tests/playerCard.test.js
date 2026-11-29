@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { t } from '../src/i18n/index.js';
 import { cardTier, playerCardHtml } from '../src/ui/views/playerCard.js';
+import { tv } from '../src/narrative.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 const season = () => {
@@ -67,4 +68,13 @@ test('a name from the save is escaped in the card’s names and on its plate', (
   assert.doesNotMatch(h, /<b>"/);
   assert.match(h, /aria-label="Ana &quot;&lt;b&gt;&quot; O&#39;Neil, /);
   assert.match(h, /class="pc-last">O&#39;Neil</);
+});
+// R24: the archetype chip can end in an ellipsis on a small card, so the card's name carries it whole.
+test('a card’s name carries its archetype, which the chip may cut short', () => {
+  const s = season(),
+    p = s.players.find(x => !x.starter),
+    arch = tv(E.ratings(p).archetype);
+  const h = playerCardHtml(p, { state: s, avatar: () => '' }, { size: 'small', role: 'bench' });
+  assert.ok(/class="pc-main"[^>]*aria-label="([^"]*)"/.exec(h)[1].includes(`, ${arch}, `), arch);
+  assert.match(h, new RegExp(`class="pc-arch">${arch}<`));
 });

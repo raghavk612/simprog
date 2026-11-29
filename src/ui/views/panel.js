@@ -1,6 +1,6 @@
 // The drawn panel (Home's four sections, the section hubs' pages) and the broadcast slab, as markup only: no DOM, so
-// node's tests render them, and game.css draws them. A panel is one button with one name (its title, line and badge);
-// everything visible inside it is decoration for that name.
+// node's tests render them, and game.css draws them. A panel is one button with one name (its title, line, badge and
+// way forward); everything visible inside it is decoration for that name.
 import { esc, html } from '../html.js';
 import { drawing } from '../drawings/index.js';
 
@@ -24,7 +24,7 @@ export function panelHtml({
   attrs = '',
   cls = '',
 }) {
-  const name = [title, line, badge].filter(Boolean).join('. '),
+  const name = [title, line, badge, way].filter(Boolean).join('. '),
     go = view ? `data-view="${esc(view)}"` : action ? `data-action="${esc(action)}"` : '';
   return html`
     <button class="gp-panel gp-${group}${cls ? ` ${cls}` : ''}" ${go} data-group="${group}" aria-label="${esc(name)}"${attrs ? ` ${attrs}` : ''}>

@@ -1570,7 +1570,6 @@ dialog:has(.settings) .modal-content {
 @media (forced-colors: active) {
   .gp-panel::before,
   .gp-panel > .ka-scrim,
-  .gp-panel > .gp-bar,
   .gp-badge::before,
   .gp-slab::before,
   .pc-face::before,
@@ -1592,6 +1591,11 @@ dialog:has(.settings) .modal-content {
   }
   .gp-panel > .gp-way {
     clip-path: none;
+  }
+  /* The panel's colour edge stays, drawn in the system's text colour along the slanted top (the user's palette shows
+     in every contrast theme; the title names the section). */
+  .gp-panel > .gp-bar {
+    border-top-color: CanvasText;
   }
   .gp-slab {
     border: 1px solid CanvasText;

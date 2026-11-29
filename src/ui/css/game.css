@@ -117,7 +117,12 @@
      read the panel's size, so the panel itself never uses these two */
   --gp-s: calc((100cqh + 4px) * var(--slant));
   --gp-clip: polygon(var(--gp-s) 0, 100% 0, calc(100% - var(--gp-s)) 100%, 0 100%);
-  --gp-way-h: min(calc(48px * var(--ts, 1) * var(--ls, 1)), 15cqh);
+  /* the way's height: its share of the panel, but always room for its words, which its slanted clip would cut */
+  --gp-way-h: clamp(
+    calc(20px * var(--ts, 1) * var(--ls, 1)),
+    15cqh,
+    calc(48px * var(--ts, 1) * var(--ls, 1))
+  );
   container: gp-panel / size;
   position: relative;
   isolation: isolate;
@@ -133,6 +138,9 @@
   box-shadow: none;
   color: var(--art-ink);
   font-family: var(--body);
+  /* the text size, as the panel's em: its container queries ask how tall it is in lines of text (every word inside
+     sets its own size) */
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
   text-align: left;
   cursor: pointer;
   transition: transform var(--t-hover) var(--ease-game);
@@ -208,8 +216,9 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* The words stand at the foot and never reach the disc: at the largest text sizes they end in an ellipsis instead (each
-   size is also capped at its share of the panel, so a phone's row keeps the whole line). */
+/* The words stand at the foot. Nothing clips them, so no letter is ever cut through: each size is capped at its share of
+   the panel (never under 12px), the line ends in an ellipsis, and where the panel is short for the text size the badge
+   steps aside (the container queries below), so they keep clear of the disc and the way. */
 .gp-panel > .gp-text {
   position: absolute;
   left: 0;
@@ -220,23 +229,25 @@
   justify-content: flex-end;
   align-items: flex-start;
   gap: 10px;
-  max-height: calc(100% - 92px);
-  overflow: hidden;
   padding: 24px calc(var(--gp-s) + 18px) 26px calc(var(--gp-s) * 0.3 + 26px);
   transition: transform var(--t-hover) var(--ease-game);
 }
 .gp-panel:has(> .gp-way) > .gp-text {
   bottom: var(--gp-way-h);
-  max-height: calc(100% - 92px - var(--gp-way-h));
   padding-bottom: 20px;
 }
 /* The title's size: its own, or less where the panel is narrow, so a six-letter word fits between the slanted edges
-   (the text's padding is 1.3 slants plus 44px) and a long one hyphenates rather than breaking anywhere. */
+   (the text's padding is 1.3 slants plus 44px) and a long one hyphenates rather than breaking anywhere; never under the
+   12px floor. */
 .gp-title {
   display: block;
   max-width: 100%;
   font: italic 800
-    min(calc(76px * var(--ts, 1) * var(--ls, 1)), calc((100cqw - 1.3 * var(--gp-s) - 44px) / 3.3), 12cqh) /
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      min(calc((100cqw - 1.3 * var(--gp-s) - 44px) / 3.3), 12cqh),
+      calc(76px * var(--ts, 1) * var(--ls, 1))
+    ) /
     0.88 var(--display);
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -249,7 +260,9 @@
   flex: none;
   max-width: 100%;
   overflow: hidden;
-  font: 600 min(calc(16px * var(--ts, 1) * var(--ls, 1)), 9cqh) / 1.3 var(--body);
+  /* a line tall enough for every script's marks, so the two-line clamp cuts between lines, never through them */
+  font: 600 clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 9cqh, calc(16px * var(--ts, 1) * var(--ls, 1))) /
+    1.45 var(--body);
   text-shadow: 0 2px 8px var(--art-dark);
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -264,7 +277,8 @@
   overflow: hidden;
   padding: 0.3em calc(var(--s) + 0.6em);
   color: var(--art-dark);
-  font: 800 min(calc(13px * var(--ts, 1) * var(--ls, 1)), 6cqh) / 1.1 var(--display);
+  font: 800 clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 6cqh, calc(13px * var(--ts, 1) * var(--ls, 1))) /
+    1.1 var(--display);
   text-overflow: ellipsis;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -293,7 +307,9 @@
   padding: 0 calc(var(--gp-s) + 16px) 0 calc(var(--wl) + 18px);
   background: var(--accent);
   color: var(--on-accent);
-  font: italic 800 min(calc(18px * var(--ts, 1) * var(--ls, 1)), 7cqh) / 1 var(--display);
+  font: italic 800
+    clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 7cqh, calc(18px * var(--ts, 1) * var(--ls, 1))) / 1
+    var(--display);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -337,51 +353,84 @@
     top: 0;
     justify-content: center;
     gap: 6px;
-    max-height: none;
     padding: 8px calc(var(--gp-s) + 14px) 8px calc(var(--gp-s) * 0.5 + 88px);
   }
   .gp-panel:has(> .gp-way) > .gp-disc {
     top: calc((100% - var(--gp-way-h)) / 2 - 28px);
   }
+  /* above the way the words stand on it, so anything that could not fit would rise, never slide under the way */
   .gp-panel:has(> .gp-way) > .gp-text {
-    max-height: none;
+    justify-content: flex-end;
     padding-bottom: 6px;
   }
   .gp-line {
-    font-size: min(calc(16px * var(--ts, 1) * var(--ls, 1)), 13cqh);
+    font-size: clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      13cqh,
+      calc(16px * var(--ts, 1) * var(--ls, 1))
+    );
   }
   .gp-badge {
-    font-size: min(calc(13px * var(--ts, 1) * var(--ls, 1)), 9cqh);
+    font-size: clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      9cqh,
+      calc(13px * var(--ts, 1) * var(--ls, 1))
+    );
   }
   .gp-title {
-    font-size: min(
-      calc(50px * var(--ts, 1) * var(--ls, 1)),
-      30cqh,
-      calc((100cqw - 1.5 * var(--gp-s) - 102px) / 4.6)
+    font-size: clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      min(30cqh, calc((100cqw - 1.5 * var(--gp-s) - 102px) / 4.6)),
+      calc(50px * var(--ts, 1) * var(--ls, 1))
     );
   }
   /* with the way forward along its foot, a wide panel's plate is slimmer and its words take one line each */
   .gp-panel > :is(.gp-disc, .gp-text, .gp-way) {
-    --gp-way-h: min(calc(36px * var(--ts, 1) * var(--ls, 1)), 26cqh);
+    --gp-way-h: clamp(
+      calc(20px * var(--ts, 1) * var(--ls, 1)),
+      26cqh,
+      calc(36px * var(--ts, 1) * var(--ls, 1))
+    );
   }
   .gp-panel > .gp-way {
-    font-size: min(calc(16px * var(--ts, 1) * var(--ls, 1)), 12cqh);
+    font-size: clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      12cqh,
+      calc(16px * var(--ts, 1) * var(--ls, 1))
+    );
   }
   .gp-panel:has(> .gp-way) .gp-title {
-    font-size: min(
-      calc(42px * var(--ts, 1) * var(--ls, 1)),
-      24cqh,
-      calc((100cqw - 1.5 * var(--gp-s) - 102px) / 5)
+    font-size: clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      min(24cqh, calc((100cqw - 1.5 * var(--gp-s) - 102px) / 5)),
+      calc(42px * var(--ts, 1) * var(--ls, 1))
     );
   }
   .gp-panel:has(> .gp-way) .gp-line {
     -webkit-line-clamp: 1;
   }
 }
+/* Where a panel is short for the text size (its height in lines of text: the panel's em is the text size), the badge
+   steps aside before the words could reach the disc or the way. The way and the panel's name still say it holds the
+   next step. Tall panels need 19 lines for the badge, the title, the line and the way; wide ones 7.5. */
+@container gp-panel (aspect-ratio <= 1.4) and (max-height: 19em) {
+  .gp-badge {
+    display: none;
+  }
+}
+@container gp-panel (aspect-ratio > 1.4) and (max-height: 7.5em) {
+  .gp-badge {
+    display: none;
+  }
+}
+/* Focus on a drawn surface: a gold ring (--art-focus, the same in both themes; light mode's purple --focus would vanish
+   on the art) on a dark halo, so it shows over a neighbouring drawing and over the light page alike. High contrast
+   draws its own ring (a11y.css). */
 .gp-panel:focus-visible {
   z-index: 2;
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--art-focus);
   outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--art-dark);
 }
 /* Hover and focus: the drawing leans in, the words lift and the sheen crosses once. None of it under reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
@@ -427,11 +476,12 @@
    ::before, because the face and its words sit inside it. Its lean is the one angle set on the name plate's height (the
    bottom 34% of the card) and carried up the card, so a tall card leans as the approved card does and its plate keeps
    room for the names; the two buttons over it stay rectangles with whole focus rings.
-   Type has its own sizes per card size, never under 12px, and the card grows with the text size as a whole (--pc-w is
-   its width at 1× times --ts and --ls), so the words keep their room. A layout may set --pc-w to anything: each type
-   size is also capped at its share of the card (--pc-u is one pixel of the card at its 1× width), so a narrower card
-   shrinks its words with it rather than overlapping them. The card stays dark in light mode. Its own opacity never
-   transitions: a card can be a flight's target, which hides it with opacity until the copy lands. */
+   Type has its own sizes per card size, and the card grows with the text size as a whole (--pc-w is its width at 1×
+   times --ts and --ls), so the words keep their room. A layout that narrows the card (a smaller --pc-w; keep the text
+   size factor) shrinks its words with it: each size is capped at its share of the card (--pc-u is one pixel of the
+   card at its 1× width), but never under the 12px floor, and the names and the archetype end in an ellipsis where the
+   room runs out. The card stays dark in light mode. Its own opacity never transitions: a card can be a flight's target,
+   which hides it with opacity until the copy lands. */
 .pc {
   --pc-w: calc(196px * var(--ts, 1) * var(--ls, 1));
   --pc-u: calc(100cqw / 196);
@@ -447,6 +497,9 @@
   aspect-ratio: 7 / 10;
   color: var(--art-ink);
   font-family: var(--body);
+  /* the text size, as the card's em: its container queries ask how big it is in lines of text (every word inside sets
+     its own size) */
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
   transition: transform var(--t-hover) var(--ease-game);
 }
 .pc-small {
@@ -531,7 +584,9 @@
   left: 0;
   right: 0;
   color: color-mix(in srgb, var(--art-ink) 8%, transparent);
-  font: italic 800 62cqw / 0.8 var(--display);
+  font: italic 800
+    clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 62cqw, calc(122px * var(--ts, 1) * var(--ls, 1))) / 0.8
+    var(--display);
   text-align: center;
   -webkit-text-stroke: 0.4cqw color-mix(in srgb, var(--art-ink) 25%, transparent);
 }
@@ -570,19 +625,37 @@
 }
 .pc-ovr b {
   color: var(--tier-gold);
-  font: italic 800 min(calc(52px * var(--ts, 1) * var(--ls, 1)), calc(52 * var(--pc-u))) / 0.85 var(--display);
+  font: italic 800
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(52 * var(--pc-u)),
+      calc(52px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    0.85 var(--display);
   text-shadow: 0 2px 10px var(--art-dark);
 }
 .pc-ovr span {
   padding: calc(2 * var(--pc-u)) calc(6 * var(--pc-u));
   background: color-mix(in srgb, var(--art-dark) 80%, transparent);
-  font: 800 min(calc(13px * var(--ts, 1) * var(--ls, 1)), calc(13 * var(--pc-u))) / 1.1 var(--display);
+  font: 800
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(13 * var(--pc-u)),
+      calc(13px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    1.1 var(--display);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 .pc-ovr i {
   color: color-mix(in srgb, var(--art-ink) 85%, transparent);
-  font: italic 800 min(calc(16px * var(--ts, 1) * var(--ls, 1)), calc(16 * var(--pc-u))) / 1 var(--display);
+  font: italic 800
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(16 * var(--pc-u)),
+      calc(16px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    1 var(--display);
 }
 .pc-cap {
   position: absolute;
@@ -591,28 +664,39 @@
   z-index: 3;
   display: grid;
   place-items: center;
-  width: min(calc(30px * var(--ts, 1) * var(--ls, 1)), calc(30 * var(--pc-u)));
-  height: min(calc(30px * var(--ts, 1) * var(--ls, 1)), calc(30 * var(--pc-u)));
+  width: clamp(
+    calc(18px * var(--ts, 1) * var(--ls, 1)),
+    calc(30 * var(--pc-u)),
+    calc(30px * var(--ts, 1) * var(--ls, 1))
+  );
+  height: clamp(
+    calc(18px * var(--ts, 1) * var(--ls, 1)),
+    calc(30 * var(--pc-u)),
+    calc(30px * var(--ts, 1) * var(--ls, 1))
+  );
   border-radius: 50%;
   background: var(--tier-gold);
   box-shadow: 0 0 0 2px var(--art-dark);
   color: var(--art-dark);
-  font: 800 min(calc(18px * var(--ts, 1) * var(--ls, 1)), calc(18 * var(--pc-u))) / 1 var(--display);
+  font: 800
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(18 * var(--pc-u)),
+      calc(18px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    1 var(--display);
 }
-/* A player who can't play: a red tag across the plate's top edge, and a grey portrait. */
+/* A player who can't play: a red tag heading the plate (in its flow, so it never covers a name), and a grey portrait. */
 .pc-warn {
-  position: absolute;
-  top: calc(-11 * var(--pc-u));
-  left: calc(var(--fs) * 0.3 + 10 * var(--pc-u));
-  z-index: 1;
   display: flex;
   align-items: center;
   gap: calc(4 * var(--pc-u));
-  max-width: 80%;
+  max-width: 100%;
+  margin-bottom: calc(4 * var(--pc-u));
   padding: calc(3 * var(--pc-u)) calc(8 * var(--pc-u)) calc(3 * var(--pc-u)) calc(6 * var(--pc-u));
   background: var(--bad-solid);
   color: var(--on-accent);
-  font: 700 min(calc(12px * var(--ts, 1) * var(--ls, 1)), calc(12 * var(--pc-u))) / 1.1 var(--body);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--body);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -660,10 +744,22 @@
 }
 .pc-first {
   color: var(--pc-ink-2);
-  font: 600 min(calc(14px * var(--ts, 1) * var(--ls, 1)), calc(14 * var(--pc-u))) / 1.15 var(--body);
+  font: 600
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(14 * var(--pc-u)),
+      calc(14px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    1.15 var(--body);
 }
 .pc-last {
-  font: italic 800 min(calc(26px * var(--ts, 1) * var(--ls, 1)), calc(26 * var(--pc-u))) / 1 var(--display);
+  font: italic 800
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(26 * var(--pc-u)),
+      calc(26px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    1 var(--display);
   letter-spacing: 0.01em;
   text-transform: uppercase;
 }
@@ -674,7 +770,7 @@
   margin-top: calc(4 * var(--pc-u));
   padding: calc(2 * var(--pc-u)) calc(var(--s) + 5 * var(--pc-u));
   color: var(--art-dark);
-  font: 800 min(calc(12px * var(--ts, 1) * var(--ls, 1)), calc(12 * var(--pc-u))) / 1.15 var(--display);
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.15 var(--display);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -703,7 +799,7 @@
   width: 4.6em;
   overflow: hidden;
   color: var(--pc-ink-2);
-  font: 700 min(calc(12px * var(--ts, 1) * var(--ls, 1)), calc(12 * var(--pc-u))) / 1.1 var(--display);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
   font-style: normal;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -757,11 +853,17 @@
   line-height: 1;
 }
 .pc-stats b {
-  font: italic 800 min(calc(20px * var(--ts, 1) * var(--ls, 1)), calc(20 * var(--pc-u))) / 1 var(--display);
+  font: italic 800
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(20 * var(--pc-u)),
+      calc(20px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    1 var(--display);
 }
 .pc-stats i {
   color: var(--tier-gold);
-  font: 700 min(calc(12px * var(--ts, 1) * var(--ls, 1)), calc(12 * var(--pc-u))) / 1 var(--display);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
   font-style: normal;
   letter-spacing: 0.1em;
 }
@@ -780,8 +882,9 @@
   -webkit-tap-highlight-color: transparent;
 }
 .pc-main:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--art-focus);
   outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--art-dark);
 }
 .pc-open {
   position: absolute;
@@ -817,8 +920,9 @@
   color: var(--art-dark);
 }
 .pc-open:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--art-focus);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--art-dark);
 }
 .pc:is(:hover, :focus-within, .pc-picked) .pc-stats {
   opacity: 1;
@@ -851,27 +955,55 @@
 /* Smaller cards: the bench's keep every part at smaller type; the mini card (a phone's sideways court) keeps the
    overall, the portrait and the last name (its name says the rest). */
 .pc-small .pc-ovr b {
-  font-size: min(calc(38px * var(--ts, 1) * var(--ls, 1)), calc(38 * var(--pc-u)));
+  font-size: clamp(
+    calc(12px * var(--ts, 1) * var(--ls, 1)),
+    calc(38 * var(--pc-u)),
+    calc(38px * var(--ts, 1) * var(--ls, 1))
+  );
 }
 .pc-small .pc-ovr span {
-  font-size: min(calc(12px * var(--ts, 1) * var(--ls, 1)), calc(12 * var(--pc-u)));
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
 }
 .pc-small .pc-ovr i {
-  font-size: min(calc(13px * var(--ts, 1) * var(--ls, 1)), calc(13 * var(--pc-u)));
+  font-size: clamp(
+    calc(12px * var(--ts, 1) * var(--ls, 1)),
+    calc(13 * var(--pc-u)),
+    calc(13px * var(--ts, 1) * var(--ls, 1))
+  );
 }
 .pc-small .pc-cap {
-  width: min(calc(24px * var(--ts, 1) * var(--ls, 1)), calc(24 * var(--pc-u)));
-  height: min(calc(24px * var(--ts, 1) * var(--ls, 1)), calc(24 * var(--pc-u)));
-  font-size: min(calc(14px * var(--ts, 1) * var(--ls, 1)), calc(14 * var(--pc-u)));
+  width: clamp(
+    calc(18px * var(--ts, 1) * var(--ls, 1)),
+    calc(24 * var(--pc-u)),
+    calc(24px * var(--ts, 1) * var(--ls, 1))
+  );
+  height: clamp(
+    calc(18px * var(--ts, 1) * var(--ls, 1)),
+    calc(24 * var(--pc-u)),
+    calc(24px * var(--ts, 1) * var(--ls, 1))
+  );
+  font-size: clamp(
+    calc(12px * var(--ts, 1) * var(--ls, 1)),
+    calc(14 * var(--pc-u)),
+    calc(14px * var(--ts, 1) * var(--ls, 1))
+  );
 }
 .pc-small .pc-first {
-  font-size: min(calc(12px * var(--ts, 1) * var(--ls, 1)), calc(12 * var(--pc-u)));
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
 }
 .pc-small .pc-last {
-  font-size: min(calc(19px * var(--ts, 1) * var(--ls, 1)), calc(19 * var(--pc-u)));
+  font-size: clamp(
+    calc(12px * var(--ts, 1) * var(--ls, 1)),
+    calc(19 * var(--pc-u)),
+    calc(19px * var(--ts, 1) * var(--ls, 1))
+  );
 }
 .pc-small .pc-stats b {
-  font-size: min(calc(15px * var(--ts, 1) * var(--ls, 1)), calc(15 * var(--pc-u)));
+  font-size: clamp(
+    calc(12px * var(--ts, 1) * var(--ls, 1)),
+    calc(15 * var(--pc-u)),
+    calc(15px * var(--ts, 1) * var(--ls, 1))
+  );
 }
 .pc-small .pc-plate {
   padding: calc(8 * var(--pc-u)) calc(var(--fs) + 6 * var(--pc-u)) calc(7 * var(--pc-u))
@@ -894,12 +1026,24 @@
   top: 5cqh;
 }
 .pc-mini .pc-ovr b {
-  font-size: min(calc(26px * var(--ts, 1) * var(--ls, 1)), calc(26 * var(--pc-u)));
+  font-size: clamp(
+    calc(12px * var(--ts, 1) * var(--ls, 1)),
+    calc(26 * var(--pc-u)),
+    calc(26px * var(--ts, 1) * var(--ls, 1))
+  );
 }
 .pc-mini .pc-cap {
-  width: min(calc(20px * var(--ts, 1) * var(--ls, 1)), calc(20 * var(--pc-u)));
-  height: min(calc(20px * var(--ts, 1) * var(--ls, 1)), calc(20 * var(--pc-u)));
-  font-size: min(calc(12px * var(--ts, 1) * var(--ls, 1)), calc(12 * var(--pc-u)));
+  width: clamp(
+    calc(18px * var(--ts, 1) * var(--ls, 1)),
+    calc(20 * var(--pc-u)),
+    calc(20px * var(--ts, 1) * var(--ls, 1))
+  );
+  height: clamp(
+    calc(18px * var(--ts, 1) * var(--ls, 1)),
+    calc(20 * var(--pc-u)),
+    calc(20px * var(--ts, 1) * var(--ls, 1))
+  );
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
 }
 .pc-mini .pc-port {
   left: 30%;
@@ -912,9 +1056,26 @@
     calc(var(--fs) * 0.25 + 6 * var(--pc-u));
 }
 .pc-mini .pc-last {
-  font-size: min(calc(14px * var(--ts, 1) * var(--ls, 1)), calc(14 * var(--pc-u)));
+  font-size: clamp(
+    calc(12px * var(--ts, 1) * var(--ls, 1)),
+    calc(14 * var(--pc-u)),
+    calc(14px * var(--ts, 1) * var(--ls, 1))
+  );
 }
 .pc-mini .pc-open {
   top: auto;
   bottom: 26cqh;
+}
+/* A card squeezed for its text size (its size in lines of text: the card's em is the text size) keeps its words whole:
+   short of 11 lines it drops the stats strip, which would rise over the overall (the profile has them), and narrower
+   than 8.5 it drops the position chip, which the profile button would cover (the card's name says it). */
+@container pc (max-height: 11em) {
+  .pc-stats {
+    display: none;
+  }
+}
+@container pc (max-width: 8.5em) {
+  .pc-ovr span {
+    display: none;
+  }
 }

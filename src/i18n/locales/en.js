@@ -2057,7 +2057,7 @@ export default {
     title: 'Game by game',
   },
   pc: {
-    aria: '{{name}}, {{pos}}, {{ovr}} overall, {{role}}. {{then}}',
+    aria: '{{name}}, {{pos}}, {{ovr}} overall, {{arch}}, {{role}}. {{then}}',
     opens: 'Opens profile',
     pick: 'Pick to swap in',
     swapFor: 'Swaps with {{name}}',

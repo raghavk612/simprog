@@ -18,10 +18,16 @@ test('a panel is one button whose name carries its line and badge; the drawing i
   assert.match(h, /<span class="ka-art[^"]*" aria-hidden="true">/);
 });
 test('a panel with a way forward carries the purple plate inside its one button', () => {
-  assert.match(
-    panelHtml({ group: 'week', art: ['sections', 'week'], title: 'x', line: 'y', way: 'Prep for Bothell' }),
-    /<span class="gp-way"[^>]*>Prep for Bothell/,
-  );
+  const h = panelHtml({
+    group: 'week',
+    art: ['sections', 'week'],
+    title: 'x',
+    line: 'y',
+    way: 'Prep for Bothell',
+  });
+  assert.match(h, /<span class="gp-way"[^>]*>Prep for Bothell/);
+  // R23: the way forward is part of the panel's name too
+  assert.match(h, /aria-label="x\. y\. Prep for Bothell"/);
 });
 
 // Beyond the brief's two: the panel's text is escaped, it runs an action when it has no view, and the slab and the

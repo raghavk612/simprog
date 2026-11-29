@@ -2286,7 +2286,7 @@ export default {
     title: 'Partita per partita',
   },
   pc: {
-    aria: '{{name}}, {{pos}}, generale {{ovr}}, {{role}}. {{then}}',
+    aria: '{{name}}, {{pos}}, generale {{ovr}}, {{arch}}, {{role}}. {{then}}',
     opens: 'Apre il profilo',
     pick: 'Sceglilo per farlo entrare',
     swapFor: 'Scambia con {{name}}',

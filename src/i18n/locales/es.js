@@ -2268,7 +2268,7 @@ export default {
     title: 'Partido a partido',
   },
   pc: {
-    aria: '{{name}}, {{pos}}, general {{ovr}}, {{role}}. {{then}}',
+    aria: '{{name}}, {{pos}}, general {{ovr}}, {{arch}}, {{role}}. {{then}}',
     opens: 'Abre el perfil',
     pick: 'Elegir para que entre',
     swapFor: 'Cambia con {{name}}',

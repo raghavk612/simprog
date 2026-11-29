@@ -2206,7 +2206,7 @@ export default {
     title: 'मैच दर मैच',
   },
   pc: {
-    aria: '{{name}}, {{pos}}, कुल {{ovr}}, {{role}}। {{then}}',
+    aria: '{{name}}, {{pos}}, कुल {{ovr}}, {{arch}}, {{role}}। {{then}}',
     opens: 'प्रोफ़ाइल खोलता है',
     pick: 'अंदर लाने के लिए चुनें',
     swapFor: '{{name}} से अदला-बदली',

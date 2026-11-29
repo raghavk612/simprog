@@ -2195,7 +2195,7 @@ export default {
     title: '試合ごとの記録',
   },
   pc: {
-    aria: '{{name}}、{{pos}}、総合{{ovr}}、{{role}}。{{then}}',
+    aria: '{{name}}、{{pos}}、総合{{ovr}}、{{arch}}、{{role}}。{{then}}',
     opens: 'プロフィールを開く',
     pick: '選んで交代で入れる',
     swapFor: '{{name}}と交代',

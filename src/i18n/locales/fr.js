@@ -2336,7 +2336,7 @@ export default {
     title: 'Match par match',
   },
   pc: {
-    aria: '{{name}}, {{pos}}, général {{ovr}}, {{role}}. {{then}}',
+    aria: '{{name}}, {{pos}}, général {{ovr}}, {{arch}}, {{role}}. {{then}}',
     opens: 'Ouvre le profil',
     pick: 'Choisir pour le faire entrer',
     swapFor: 'Échange avec {{name}}',

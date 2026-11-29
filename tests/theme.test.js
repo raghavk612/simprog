@@ -255,3 +255,49 @@ test('each section and branch text colour reads on the page in dark and light (4
 test('each section and branch text colour reads on the black page in high contrast (7:1)', () => {
   for (const g of INKED) assert.ok(contrast(hex(hcBlock, `--${g}-text`), '#000000') >= 7, g);
 });
+
+// The shared components (game.css): type that follows its box, focus on drawn surfaces, and forced colours.
+// A size taken from min(), container units or the card's unit (--pc-u) as a declaration's value, with its whitespace
+// closed up after "(" and before ")", so a formatted clamp() reads the same as a one-line one.
+const sizeValues = css =>
+  [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:^|[;{])\s*font(?:-size)?\s*:\s*([^;{}]*)/g)].map(m =>
+    m[1].replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim(),
+  );
+const FLOOR = /clamp\(calc\(12px \* var\(--ts, 1\) \* var\(--ls, 1\)\),/;
+test('type that follows its box never drops under 12 px: a size from min(), cq units or --pc-u has a 12 px floor', () => {
+  const missing = [];
+  for (const f of UI_CSS)
+    for (const v of sizeValues(read(f)))
+      if (/\bmin\(|cq(?:w|h|i|b|min|max)\b|--pc-u/.test(v) && !FLOOR.test(v)) missing.push(`${f}: ${v}`);
+  assert.deepEqual(missing, []);
+});
+test('the floor check reads formatted and shorthand sizes', () => {
+  assert.deepEqual(
+    sizeValues('.a { font: italic 800 min(calc(20px * var(--ts, 1)), 9cqh) / 1 var(--display); }'),
+    ['italic 800 min(calc(20px * var(--ts, 1)), 9cqh) / 1 var(--display)'],
+  );
+  const ok = sizeValues(
+    `.a {\n  font-size: clamp(\n    calc(12px * var(--ts, 1) * var(--ls, 1)),\n    9cqh,\n    calc(16px * var(--ts, 1) * var(--ls, 1))\n  );\n}`,
+  );
+  assert.match(ok[0], FLOOR);
+  assert.deepEqual(sizeValues('.a { font-family: var(--body); font-weight: 700; }'), []);
+});
+test('a focus ring on a drawn surface is gold in both themes, and high contrast keeps its own', () => {
+  const game = read('../src/ui/css/game.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.equal(hex(darkBlock, '--art-focus'), hex(lightBlock, '--art-focus'));
+  assert.ok(contrast(hex(darkBlock, '--art-focus'), hex(darkBlock, '--art-dark')) >= 3);
+  assert.match(/html\.a11y-high-contrast\s*\{([^}]*)\}/.exec(theme)[1], /--art-focus:\s*var\(--focus\)/);
+  const rings = [...game.matchAll(/([^{}]*:focus-visible[^{}]*)\{([^{}]*outline:[^{}]*)\}/g)];
+  assert.ok(rings.length >= 3, 'the panel, the hit area and the profile button');
+  for (const [, sel, body] of rings) assert.match(body, /outline:[^;]*var\(--art-focus\)/, sel.trim());
+});
+test('forced colours keep the panel’s colour edge, in a system colour', () => {
+  const forced = [...a11y.matchAll(/@media \(forced-colors: active\) \{([\s\S]*?)\n\}/g)]
+    .map(m => m[1])
+    .join('\n');
+  const hidden = [...forced.matchAll(/([^{}]*)\{\s*display:\s*none;?\s*\}/g)].flatMap(m =>
+    m[1].split(',').map(s => s.trim()),
+  );
+  assert.ok(!hidden.includes('.gp-panel > .gp-bar'), 'the bar is not hidden');
+  assert.match(forced, /\.gp-panel > \.gp-bar\s*\{[^}]*border-top-color:\s*CanvasText/);
+});

@@ -43,6 +43,7 @@ export function playerCardHtml(
   const r = E.ratings(p),
     id = esc(p.id),
     pos = tv(E.bio(p).position),
+    arch = tv(r.archetype),
     words = String(p.name).trim().split(/\s+/),
     last = words.pop() ?? '',
     first = words.join(' '),
@@ -53,6 +54,7 @@ export function playerCardHtml(
     name: p.name,
     pos,
     ovr: formatNumber(r.ovr),
+    arch,
     role: t(`status.${role}`),
     then: thenWord({ role, action, pending }),
   });
@@ -75,7 +77,7 @@ export function playerCardHtml(
             }
             ${out ? `<span class="pc-warn" id="${warnId}">${WARN_ICON}${esc(outWord(p))}</span>` : ''}
             <span class="pc-first">${esc(first)}</span><b class="pc-last">${esc(last)}</b>
-            <span class="pc-arch">${esc(tv(r.archetype))}</span>
+            <span class="pc-arch">${esc(arch)}</span>
             <span class="pc-bars">
               <span class="pc-bar pc-energy"><i>${t('roster.energy')}</i><s style="--v:${share(p.energy)}"></s></span>
               <span class="pc-bar pc-morale"><i>${t('roster.morale')}</i><s style="--v:${share(p.morale)}"></s></span>
