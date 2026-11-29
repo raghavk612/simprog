@@ -78,3 +78,14 @@ test('a card’s name carries its archetype, which the chip may cut short', () =
   assert.ok(/class="pc-main"[^>]*aria-label="([^"]*)"/.exec(h)[1].includes(`, ${arch}, `), arch);
   assert.match(h, new RegExp(`class="pc-arch">${arch}<`));
 });
+// F6: the warning's words are their own element beside the icon, so they can end in an ellipsis.
+test('an ineligible player’s warning keeps its words in their own span, which the hit area names', () => {
+  const s = season(),
+    p = { ...s.players.find(x => x.starter), injury: 2 };
+  const h = playerCardHtml(p, { state: s, avatar: () => '' }, { size: 'big', role: 'starter' });
+  const id = /aria-describedby="([^"]+)"/.exec(h)[1];
+  assert.match(
+    h,
+    new RegExp(`<span class="pc-warn" id="${id}"><svg[^]*?</svg><span>${t('status.injured')}</span></span>`),
+  );
+});

@@ -9,8 +9,9 @@ const CHEVRON =
 
 // One section's panel: `group` (week, team, season or shop) colours its bar and disc, and `art` names its drawing
 // ([group, key] for drawing()). It opens `view` (data-view) or runs `action` (data-action). `badge` is the gold tag
-// above the title ("Next step"), and `way` the purple plate along its foot that says where it leads; only the screen's
-// way forward has one. `icon` is the disc's SVG, `attrs` more attributes for the button and `cls` more classes.
+// above the title ("Next step"), and `way` the purple plate along its foot that says where it leads (its words are the
+// plate's own text, so the plate can end them in an ellipsis); only the screen's way forward has one, and its panel
+// carries gp-has-way. `icon` is the disc's SVG, `attrs` more attributes for the button and `cls` more classes.
 export function panelHtml({
   group,
   art,
@@ -25,9 +26,10 @@ export function panelHtml({
   cls = '',
 }) {
   const name = [title, line, badge, way].filter(Boolean).join('. '),
-    go = view ? `data-view="${esc(view)}"` : action ? `data-action="${esc(action)}"` : '';
+    go = view ? `data-view="${esc(view)}"` : action ? `data-action="${esc(action)}"` : '',
+    classes = ['gp-panel', `gp-${group}`, way && 'gp-has-way', cls].filter(Boolean).join(' ');
   return html`
-    <button class="gp-panel gp-${group}${cls ? ` ${cls}` : ''}" ${go} data-group="${group}" aria-label="${esc(name)}"${attrs ? ` ${attrs}` : ''}>
+    <button class="${classes}" ${go} data-group="${group}" aria-label="${esc(name)}"${attrs ? ` ${attrs}` : ''}>
       ${drawing(...art)}<span class="ka-scrim" aria-hidden="true"></span><i class="gp-bar" aria-hidden="true"></i>
       <span class="gp-disc" aria-hidden="true">${icon}</span>
       <span class="gp-text" aria-hidden="true">

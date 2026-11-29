@@ -257,38 +257,88 @@ test('each section and branch text colour reads on the black page in high contra
 });
 
 // The shared components (game.css, card.css): type that follows its box, focus on drawn surfaces, and forced colours.
-// A size taken from min(), container units or the card's unit (--pc-u) as a declaration's value, with its whitespace
-// closed up after "(" and before ")", so a formatted clamp() reads the same as a one-line one.
+// Every font size as written in a stylesheet: each font-size and font value, plus the values of the custom properties
+// (from every interface stylesheet) that it reads, with whitespace closed up after "(" and before ")", so a formatted
+// clamp() reads the same as a one-line one.
+const tidy = v => v.replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim();
+const customProps = css => {
+  const props = new Map();
+  for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+)\s*:\s*([^;{}]*)/g))
+    props.set(m[1], [...(props.get(m[1]) ?? []), tidy(m[2])]);
+  return props;
+};
 const sizeValues = css =>
   [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:^|[;{])\s*font(?:-size)?\s*:\s*([^;{}]*)/g)].map(m =>
-    m[1].replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim(),
+    tidy(m[1]),
   );
-const FLOOR = /clamp\(calc\(12px \* var\(--ts, 1\) \* var\(--ls, 1\)\),/;
-test('type that follows its box never drops under 12 px: a size from min(), cq units or --pc-u has a 12 px floor', () => {
-  const missing = [];
+// A size with the 12px floor is clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), …, …). Each one is removed whole (its
+// brackets balanced), and so is the font shorthand's line height; whatever is left must not follow the box (min(),
+// container units, the card's unit --pc-u), the window (vw, vh) or the parent (em), here or in a custom property it reads.
+const FLOOR = 'clamp(calc(12px * var(--ts, 1) * var(--ls, 1)),';
+const withoutFloors = v => {
+  let out = v;
+  for (let i = out.indexOf(FLOOR); i >= 0; i = out.indexOf(FLOOR)) {
+    let depth = 0,
+      j = i;
+    for (; j < out.length; j++) {
+      if (out[j] === '(') depth++;
+      if (out[j] === ')' && --depth === 0) break;
+    }
+    out = out.slice(0, i) + out.slice(j + 1);
+  }
+  return out.replace(/\/\s*[\d.]+[a-z%]*/g, '');
+};
+const FOLLOWS = /\bmin\(|\d(?:\.\d+)?(?:cq(?:w|h|i|b|min|max)|v(?:w|h|min|max)|em)\b|--pc-u/;
+const unfloored = (v, props = new Map(), seen = new Set()) => {
+  const rest = withoutFloors(v);
+  if (FOLLOWS.test(rest)) return true;
+  return [...rest.matchAll(/var\((--[\w-]+)/g)].some(
+    ([, name]) =>
+      !seen.has(name) && (props.get(name) ?? []).some(x => unfloored(x, props, new Set([...seen, name]))),
+  );
+};
+test('type that follows its box never drops under 12 px: every such size is a floored clamp(), here or in a custom property', () => {
+  const props = customProps(UI_CSS.map(read).join('\n')),
+    missing = [];
   for (const f of UI_CSS)
-    for (const v of sizeValues(read(f)))
-      if (/\bmin\(|cq(?:w|h|i|b|min|max)\b|--pc-u/.test(v) && !FLOOR.test(v)) missing.push(`${f}: ${v}`);
+    for (const v of sizeValues(read(f))) if (unfloored(v, props)) missing.push(`${f}: ${v}`);
   assert.deepEqual(missing, []);
 });
-test('the floor check reads formatted and shorthand sizes', () => {
+test('the floor check reads formatted, shorthand and custom-property sizes, and catches a floor hidden in min() or a vw size', () => {
+  const floored =
+    'clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 9cqh, calc(16px * var(--ts, 1) * var(--ls, 1)))';
   assert.deepEqual(
     sizeValues('.a { font: italic 800 min(calc(20px * var(--ts, 1)), 9cqh) / 1 var(--display); }'),
     ['italic 800 min(calc(20px * var(--ts, 1)), 9cqh) / 1 var(--display)'],
   );
-  const ok = sizeValues(
+  assert.deepEqual(sizeValues('.a { font-family: var(--body); font-weight: 700; }'), []);
+  const wrapped = sizeValues(
     `.a {\n  font-size: clamp(\n    calc(12px * var(--ts, 1) * var(--ls, 1)),\n    9cqh,\n    calc(16px * var(--ts, 1) * var(--ls, 1))\n  );\n}`,
   );
-  assert.match(ok[0], FLOOR);
-  assert.deepEqual(sizeValues('.a { font-family: var(--body); font-weight: 700; }'), []);
+  assert.equal(unfloored(wrapped[0]), false, 'a formatted floored clamp passes');
+  assert.equal(unfloored(`italic 800 ${floored} / 0.88 var(--display)`), false, 'so does a shorthand one');
+  assert.equal(unfloored('calc(16px * var(--ts, 1) * var(--ls, 1))'), false, 'a plain text size passes');
+  assert.equal(unfloored(`min(${floored}, 4cqh)`), true, 'a floor wrapped in min() is caught');
+  assert.equal(unfloored('5vw'), true, 'a vw size is caught');
+  assert.equal(unfloored('calc(2vw + 4px)'), true, 'so is one inside calc()');
+  assert.equal(unfloored('1.2em'), true, 'an em size is caught');
+  assert.equal(unfloored('min(calc(26px * var(--ts, 1) * var(--ls, 1)), calc(26 * var(--pc-u)))'), true);
+  const viaProp = customProps(`.a { --s: min(9cqh, 20px); font-size: var(--s); } .b { --t: ${floored}; }`);
+  assert.equal(unfloored('var(--s)', viaProp), true, 'a size passed through a custom property is caught');
+  assert.equal(unfloored('var(--t)', viaProp), false, 'a floored one passes');
 });
+// R28: the rings on drawn art (the panel and the card's two buttons). A later screen may ring a light surface with
+// --focus, which reads there.
 test('a focus ring on a drawn surface is gold in both themes, and high contrast keeps its own', () => {
   const ui = UI_CSS.map(f => read(f).replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
   assert.equal(hex(darkBlock, '--art-focus'), hex(lightBlock, '--art-focus'));
   assert.ok(contrast(hex(darkBlock, '--art-focus'), hex(darkBlock, '--art-dark')) >= 3);
   assert.match(/html\.a11y-high-contrast\s*\{([^}]*)\}/.exec(theme)[1], /--art-focus:\s*var\(--focus\)/);
-  const rings = [...ui.matchAll(/([^{}]*:focus-visible[^{}]*)\{([^{}]*outline:[^{}]*)\}/g)];
-  assert.ok(rings.length >= 3, 'the panel, the hit area and the profile button');
+  const art = /\.(gp-panel|pc-main|pc-open)\b[^,{]*:focus-visible/;
+  const rings = [...ui.matchAll(/([^{}]*:focus-visible[^{}]*)\{([^{}]*outline:[^{}]*)\}/g)].filter(
+    ([, sel]) => art.test(sel),
+  );
+  assert.deepEqual(rings.map(([, sel]) => art.exec(sel)[1]).sort(), ['gp-panel', 'pc-main', 'pc-open']);
   for (const [, sel, body] of rings) assert.match(body, /outline:[^;]*var\(--art-focus\)/, sel.trim());
 });
 test('forced colours keep the panel’s colour edge, in a system colour', () => {

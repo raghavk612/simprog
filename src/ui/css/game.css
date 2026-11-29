@@ -232,20 +232,20 @@
   padding: 24px calc(var(--gp-s) + 18px) 26px calc(var(--gp-s) * 0.3 + 26px);
   transition: transform var(--t-hover) var(--ease-game);
 }
-.gp-panel:has(> .gp-way) > .gp-text {
+.gp-panel.gp-has-way > .gp-text {
   bottom: var(--gp-way-h);
   padding-bottom: 20px;
 }
-/* The title's size: its own, or less where the panel is narrow, so a six-letter word fits between the slanted edges
-   (the text's padding is 1.3 slants plus 44px) and a long one hyphenates rather than breaking anywhere; never under the
-   12px floor. */
+/* The title's size: its own, or less where the panel is narrow, so a six-letter word of wide capitals fits between the
+   slanted edges (the text's padding is 1.3 slants plus 44px) and a long one hyphenates rather than breaking anywhere;
+   never under the 12px floor. */
 .gp-title {
   display: block;
   max-width: 100%;
   font: italic 800
     clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      min(calc((100cqw - 1.3 * var(--gp-s) - 44px) / 3.3), 12cqh),
+      min(calc((100cqw - 1.3 * var(--gp-s) - 44px) / 3.6), 12cqh),
       calc(76px * var(--ts, 1) * var(--ls, 1))
     ) /
     0.88 var(--display);
@@ -292,7 +292,9 @@
   background: var(--tier-gold);
   clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
 }
-/* The way forward along the panel's foot: the screen's one purple, ending in a chevron. Its edges carry on the panel's. */
+/* The way forward along the panel's foot: the screen's one purple, ending in a chevron. Its edges carry on the panel's.
+   It is one line of its own text (a block, so its ellipsis works) with the chevron inline after the words: where they
+   don't fit, they end in an ellipsis and the chevron is left out whole, never cut. */
 .gp-panel > .gp-way {
   --h: var(--gp-way-h);
   --wl: calc(var(--h) * var(--slant));
@@ -300,9 +302,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  display: block;
   height: var(--h);
   padding: 0 calc(var(--gp-s) + 16px) 0 calc(var(--wl) + 18px);
   background: var(--accent);
@@ -310,6 +310,7 @@
   font: italic 800
     clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 7cqh, calc(18px * var(--ts, 1) * var(--ls, 1))) / 1
     var(--display);
+  line-height: var(--h); /* the line fills the plate, so the words sit in its middle */
   letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -323,9 +324,11 @@
   );
 }
 .gp-way svg {
-  flex: none;
+  display: inline-block;
   width: 1.1em;
   height: 1.1em;
+  margin-left: 0.3em;
+  vertical-align: middle;
   fill: none;
   stroke: currentColor;
   stroke-width: 3;
@@ -355,11 +358,11 @@
     gap: 6px;
     padding: 8px calc(var(--gp-s) + 14px) 8px calc(var(--gp-s) * 0.5 + 88px);
   }
-  .gp-panel:has(> .gp-way) > .gp-disc {
+  .gp-panel.gp-has-way > .gp-disc {
     top: calc((100% - var(--gp-way-h)) / 2 - 28px);
   }
   /* above the way the words stand on it, so anything that could not fit would rise, never slide under the way */
-  .gp-panel:has(> .gp-way) > .gp-text {
+  .gp-panel.gp-has-way > .gp-text {
     justify-content: flex-end;
     padding-bottom: 6px;
   }
@@ -377,12 +380,17 @@
       calc(13px * var(--ts, 1) * var(--ls, 1))
     );
   }
+  /* the title takes one line and ends in an ellipsis (its full text is in the panel's name), clipped only sideways so
+     no tall mark is cut */
   .gp-title {
     font-size: clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
       min(30cqh, calc((100cqw - 1.5 * var(--gp-s) - 102px) / 4.6)),
       calc(50px * var(--ts, 1) * var(--ls, 1))
     );
+    white-space: nowrap;
+    overflow-x: clip;
+    text-overflow: ellipsis;
   }
   /* with the way forward along its foot, a wide panel's plate is slimmer and its words take one line each */
   .gp-panel > :is(.gp-disc, .gp-text, .gp-way) {
@@ -399,26 +407,39 @@
       calc(16px * var(--ts, 1) * var(--ls, 1))
     );
   }
-  .gp-panel:has(> .gp-way) .gp-title {
+  .gp-panel.gp-has-way .gp-title {
     font-size: clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
       min(24cqh, calc((100cqw - 1.5 * var(--gp-s) - 102px) / 5)),
       calc(42px * var(--ts, 1) * var(--ls, 1))
     );
   }
-  .gp-panel:has(> .gp-way) .gp-line {
+  .gp-panel.gp-has-way .gp-line {
     -webkit-line-clamp: 1;
   }
 }
 /* Where a panel is short for the text size (its height in lines of text: the panel's em is the text size), the badge
-   steps aside before the words could reach the disc or the way. The way and the panel's name still say it holds the
-   next step. Tall panels need 19 lines for the badge, the title, the line and the way; wide ones 7.5. */
+   steps aside before the words could reach the disc or the way, and in a tall panel the disc steps aside too, since a
+   title wrapped over several lines climbs towards it. The way and the panel's name still say it holds the next step.
+   The lines it needs, with the badge, the title and the line: a tall panel 19 with the way along its foot and 11
+   without; a wide one 8 with the way and 7.25 without (without the way its line takes two lines). The browser checks
+   measured these over six languages and three text sizes. */
 @container gp-panel (aspect-ratio <= 1.4) and (max-height: 19em) {
-  .gp-badge {
+  .gp-has-way :is(.gp-badge, .gp-disc) {
     display: none;
   }
 }
-@container gp-panel (aspect-ratio > 1.4) and (max-height: 7.5em) {
+@container gp-panel (aspect-ratio <= 1.4) and (max-height: 11em) {
+  .gp-panel :is(.gp-badge, .gp-disc) {
+    display: none;
+  }
+}
+@container gp-panel (aspect-ratio > 1.4) and (max-height: 8em) {
+  .gp-has-way .gp-badge {
+    display: none;
+  }
+}
+@container gp-panel (aspect-ratio > 1.4) and (max-height: 7.25em) {
   .gp-badge {
     display: none;
   }

@@ -218,20 +218,33 @@
     ) /
     1 var(--display);
 }
-/* A player who can't play: a red tag heading the plate (in its flow, so it never covers a name), and a grey portrait. */
+/* A player who can't play: a red tag across the plate's top edge, and a grey portrait. The tag is out of the plate's
+   flow, so the plate, the portrait and the stats strip stand where a fit player's do; its foot stops 6 units into the
+   plate, short of the first name (the plate's padding is 8 to 10 units). Its words end in an ellipsis beside the icon.
+   Such a card has no stats strip: the tag sits where the strip would rise, and the profile has the stats. On a narrow
+   card the tag heads the plate instead (the container queries at the end). */
 .pc-warn {
+  position: absolute;
+  bottom: calc(100% - 6 * var(--pc-u));
+  left: calc(var(--fs) * 0.3 + 10 * var(--pc-u));
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: calc(4 * var(--pc-u));
-  max-width: 100%;
-  margin-bottom: calc(4 * var(--pc-u));
+  max-width: calc(100% - var(--fs) * 1.3 - 20 * var(--pc-u));
   padding: calc(3 * var(--pc-u)) calc(8 * var(--pc-u)) calc(3 * var(--pc-u)) calc(6 * var(--pc-u));
   background: var(--bad-solid);
   color: var(--on-accent);
   font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--body);
   white-space: nowrap;
+}
+.pc-warn > span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.pc-out .pc-stats {
+  display: none;
 }
 .pc-warn svg {
   flex: none;
@@ -598,16 +611,35 @@
   top: auto;
   bottom: 26cqh;
 }
-/* A card squeezed for its text size (its size in lines of text: the card's em is the text size) keeps its words whole:
-   short of 11 lines it drops the stats strip, which would rise over the overall (the profile has them), and narrower
-   than 8.5 it drops the position chip, which the profile button would cover (the card's name says it). */
-@container pc (max-height: 11em) {
+/* A card squeezed for its text size (its size in lines of text: the card's em is the text size) keeps its words whole;
+   whatever steps aside is in the card's name or its profile.
+   Shorter than 14 lines (the bench's small card, or a narrowed big one) it has no stats strip, which would rise over the
+   overall. Narrower than 8.5 lines: the plate drops the first name (the last name carries the card) and the portrait
+   shrinks, so the plate clears the overall's column and the head stays on the card; the position chip steps aside while
+   the profile button shows, which would cover it; and an ineligible player's tag heads the plate in its flow, in place
+   of the archetype chip, so the plate keeps about its height. */
+@container pc (max-height: 14em) {
   .pc-stats {
     display: none;
   }
 }
 @container pc (max-width: 8.5em) {
-  .pc-ovr span {
+  .pc-first {
+    display: none;
+  }
+  .pc-port {
+    left: 38%;
+    width: 52%;
+  }
+  .pc:is(:hover, :focus-within, .pc-picked) .pc-ovr span {
+    display: none;
+  }
+  .pc-warn {
+    position: static;
+    max-width: 100%;
+    padding: calc(2 * var(--pc-u)) calc(6 * var(--pc-u)) calc(2 * var(--pc-u)) calc(4 * var(--pc-u));
+  }
+  .pc-out .pc-arch {
     display: none;
   }
 }

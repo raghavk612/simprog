@@ -75,7 +75,7 @@ export function playerCardHtml(
                 ? `<span class="pc-stats">${STATS.map(k => `<span><b>${stat(line[k])}</b><i>${t(`stat.${k}`)}</i></span>`).join('')}</span>`
                 : ''
             }
-            ${out ? `<span class="pc-warn" id="${warnId}">${WARN_ICON}${esc(outWord(p))}</span>` : ''}
+            ${out ? `<span class="pc-warn" id="${warnId}">${WARN_ICON}<span>${esc(outWord(p))}</span></span>` : ''}
             <span class="pc-first">${esc(first)}</span><b class="pc-last">${esc(last)}</b>
             <span class="pc-arch">${esc(arch)}</span>
             <span class="pc-bars">

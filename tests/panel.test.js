@@ -61,3 +61,15 @@ test('markup.js hands out the esc and html the views import, and defines neither
   assert.equal(esc(`<a href="x">'&'</a>`), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;');
   assert.equal(html`<p>\n    ${1}\n  </p>`, '<p>1</p>');
 });
+// R29: a panel with a way forward says so in a class, so the stylesheet can give it its own room.
+test('only a panel with a way forward carries gp-has-way', () => {
+  const opts = {
+    group: 'team',
+    art: ['sections', 'team'],
+    title: 'Team',
+    line: '12/15 players',
+    badge: 'Next step',
+  };
+  assert.match(panelHtml({ ...opts, way: 'Fix the lineup' }), /<button class="gp-panel gp-team gp-has-way"/);
+  assert.match(panelHtml(opts), /<button class="gp-panel gp-team" /);
+});
