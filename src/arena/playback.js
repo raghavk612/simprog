@@ -212,7 +212,8 @@ export const playbackMethods = {
         t: 0,
         delay: r.delay || 0,
         partner: who(r.partner),
-        comes: r.role === 'mate', // he goes over to his partner (reactionPlace)
+        comes: r.role === 'mate', // he goes over to his partner (reactionPlace), this far
+        reach: r.reach ?? null,
       }))
       .filter(r => r.player && (!r.partner || r.partner !== r.player));
     // the home crowd jumps up for a Kangs basket (longest for a three or a dunk) and for a stop on defence
@@ -232,7 +233,7 @@ export const playbackMethods = {
       const i = this.people.indexOf(r.player),
         j = this.people.indexOf(r.partner);
       if (i < 0 || j < 0) continue;
-      const at = reactionPlace(r.kind, r.t, r.delay, wanted[i], wanted[j]);
+      const at = reactionPlace(r.kind, r.t, r.delay, wanted[i], wanted[j], r.reach);
       wanted[i] = { ...wanted[i], x: at.x, z: at.z };
       const gap = PAIR[r.kind]?.gap;
       if (gap != null && gap < SPACE.min) pairs.push([i, j, gap]);

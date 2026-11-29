@@ -88,9 +88,12 @@ test('version 4: after a make the nearest teammate within 4 units jogs over for 
     ['shooter', 'mate'],
   );
   assert.ok(dunk.find(x => x.kind === 'bump').delay >= REACTIONS.flex);
-  // the fast break's trailer comes from further for the chest bump (5.5 away); nobody that far comes for a five
+  // nobody within 4 units (the fast break's trailer 5.5 away): the dunk gets the flex alone, a basket no five
   const trail = spots({ 1: { x: 2.5, z: 1 }, 3: { x: 1, z: -5 } });
-  assert.equal(reactionsFor(v4({ kind: 'dunk' }), trail).find(x => x.role === 'mate')?.slot, 1);
+  assert.deepEqual(
+    reactionsFor(v4({ kind: 'dunk' }), trail).map(x => x.kind),
+    ['flex', 'hipsBig'],
+  );
   assert.ok(!reactionsFor(v4({}), trail).some(x => x.role === 'mate'));
   // the visitors' scorer: his own teammates (slots 5-9)
   const away = reactionsFor(v4({ team: 'away' }), { ...spots(), o: 5 });
@@ -186,4 +189,49 @@ test('version 4: the beaten defender and the missed shot hold their reaction abo
     return hi - lo;
   };
   assert.ok(swing('shakeBig') > swing('shake') * 1.4);
+});
+
+test('version 4: a teammate jogs over and back: at most 5 m/s, accelerating and braking at most 6 m/s^2 (seeded made plays)', async () => {
+  const B = await import('../src/basketball.js'),
+    L = await import('../scripts/motion-lib.mjs'),
+    M = L.M, // metres per game unit
+    dt = 1 / 60,
+    made = L.clipSet().filter(x => x.clip.outcome === 'made'),
+    seen = {};
+  let top = 0,
+    acc = 0;
+  for (const { id, clip } of made) {
+    const c4 = { ...clip, v: 4 },
+      o = c4.team === 'home' ? 0 : 5,
+      end = B.sampleClip(c4, B.CLIP_SECONDS).actors;
+    for (const r of reactionsFor(c4, { pos: end, o }).filter(x => x.role === 'mate')) {
+      seen[r.kind] = (seen[r.kind] || 0) + 1;
+      const me = end[r.slot],
+        sh = end[o],
+        P = t => reactionPlace(r.kind, t, r.delay, me, sh, r.reach);
+      assert.deepEqual(P(0), { x: me.x, z: me.z }, `${id}: he starts from his spot`);
+      let prev = P(0),
+        v0 = 0;
+      for (let t = dt; t <= r.delay + REACTIONS[r.kind] + 3; t += dt) {
+        const p = P(t),
+          v = Math.hypot(p.x - prev.x, p.z - prev.z) / dt;
+        top = Math.max(top, v);
+        acc = Math.max(acc, Math.abs(v - v0) / dt);
+        prev = p;
+        v0 = v;
+      }
+      // there at the contact (his reaction's distance from the scorer), and back on his spot at the end
+      const at = P(r.delay + (PAIR[r.kind]?.contact ?? 0.3)),
+        gap = Math.hypot(at.x - sh.x, at.z - sh.z),
+        want = Math.min(PAIR[r.kind]?.gap ?? 1.4, Math.hypot(me.x - sh.x, me.z - sh.z));
+      assert.ok(
+        Math.abs(gap - want) < 1e-6,
+        `${id} ${r.kind}: ${gap.toFixed(3)} from the scorer at the contact`,
+      );
+      assert.ok(Math.hypot(prev.x - me.x, prev.z - me.z) < 1e-9, `${id}: back on his spot`);
+    }
+  }
+  assert.ok(seen.five > 20, `fives: ${JSON.stringify(seen)}`);
+  assert.ok(top * M <= 5 + 1e-9, `top speed ${(top * M).toFixed(2)} m/s`);
+  assert.ok(acc * M <= 6 + 1e-6, `acceleration ${(acc * M).toFixed(2)} m/s^2`);
 });

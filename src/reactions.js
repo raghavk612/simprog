@@ -7,7 +7,7 @@
 //   shake  a shake of the head, hands on hips (a miss)
 // Motion version 4 (team reactions, big enough to read at the Auto camera):
 //   five      after a make the nearest teammate within 4 units jogs over and the two high-five (right hands, up high)
-//   bump      after a dunk, a chest bump instead (from up to 6.5 units: the fast break's trailer): both hop and lean in
+//   bump      after a dunk, a chest bump instead (from within 4 units too): both hop and lean in
 //   clap      the next teammate within 4 units comes over too and claps
 //   hipsBig   the beaten defender's hands on hips: slumped, head down, held about 0.8 s
 //   shakeBig  the miss: a bigger shake of the head, held about 0.8 s
@@ -40,9 +40,30 @@ export const PAIR = {
   five: { contact: 0.38, gap: SPACE.contest, hand: 2.0, side: 0.22 }, // hands meet 0.22 to one side of the line
   bump: { contact: 0.42, gap: SPACE.contest },
 };
-/* How far a teammate comes from to the scorer (units): a five and a clap from 4; a dunk's chest bump from 6.5 (on the fast
-   break the trailers are further back). */
-const MATES = { five: 4, bump: 6.5, clap: 4 };
+/* How far a teammate comes from to the scorer (units): from 4 at most, whatever he comes for (a dunk with nobody that close
+   gets the flex alone). */
+const MATES = 4;
+/* How a teammate comes over and goes back: a jog, from a standstill up to `top` (units/s: 4.2 m/s) at `accel` (units/s^2:
+   5 m/s^2), braking as hard into the spot. */
+export const COME = { top: 4.5, accel: 5.4 };
+/* Seconds a trip of L units takes at that jog. */
+export function comeTime(L) {
+  const { top: V, accel: A } = COME;
+  return L <= 0 ? 0 : L < (V * V) / A ? 2 * Math.sqrt(L / A) : L / V + V / A;
+}
+/* How far into a trip of L units he is `tau` seconds after setting off: speeding up, at the jog, slowing down. */
+function comeAt(L, tau) {
+  const A = COME.accel,
+    T = comeTime(L);
+  if (tau <= 0 || L <= 0) return 0;
+  if (tau >= T) return L;
+  const t1 = Math.min(COME.top / A, T / 2),
+    vp = A * t1;
+  if (tau < t1) return 0.5 * A * tau * tau;
+  if (tau < T - t1) return 0.5 * A * t1 * t1 + vp * (tau - t1);
+  return L - 0.5 * A * (T - tau) ** 2;
+}
+const CLAP = { contact: 0.3, gap: 1.4 }; // a teammate who comes over to clap: from a step further off
 const HOLD = 0.8; // seconds the version 4 defender's and missed shooter's reaction is held at full
 
 /* Who reacts to a resolved play, as [{role, kind}] with role 'shooter' | 'helper' | 'marker' | 'winner' (the putback's).
@@ -92,18 +113,29 @@ function reactionsV4(clip, at) {
           .map(slot => ({ slot, d: Math.hypot(at.pos[slot].x - me.x, at.pos[slot].z - me.z) }))
           .sort((a, b) => a.d - b.d)
       : [],
-    mates = [near[0]?.d <= MATES[pair] ? near[0] : null, near[1]?.d <= MATES.clap ? near[1] : null],
-    delay = REACTIONS[own];
-  if (!mates[0]) mates[1] = null; // the clap goes with a five
+    mates = near.filter(m => m.d <= MATES).slice(0, 2),
+    // how far each comes (to his reaction's distance from the scorer), and when the pair meets: after the scorer's own
+    // moment, and once the teammate has had time to jog over (he sets off as the play resolves)
+    reach = (m, kind) => Math.max(0, m.d - (PAIR[kind] || CLAP).gap),
+    delay = mates[0]
+      ? Math.max(REACTIONS[own], comeTime(reach(mates[0], pair)) - PAIR[pair].contact)
+      : REACTIONS[own];
   if (mates[0]) {
     const slot = mates[0].slot;
     out.push(
       { role: 'shooter', kind: pair, delay, partner: { role: 'mate', slot } },
-      { role: 'mate', slot, kind: pair, delay, partner: { role: 'shooter' } },
+      { role: 'mate', slot, kind: pair, delay, partner: { role: 'shooter' }, reach: reach(mates[0], pair) },
     );
   }
   if (mates[1])
-    out.push({ role: 'mate', slot: mates[1].slot, kind: 'clap', delay, partner: { role: 'shooter' } });
+    out.push({
+      role: 'mate',
+      slot: mates[1].slot,
+      kind: 'clap',
+      delay: Math.max(delay, comeTime(reach(mates[1], 'clap')) - CLAP.contact),
+      partner: { role: 'shooter' },
+      reach: reach(mates[1], 'clap'),
+    });
   // the passer claps where he is (unless he is one of those coming over)
   if (clip.assisted && !mates.some(m => m?.slot === o + 1)) out.push({ role: 'helper', kind: 'clap' });
   out.push({ role: 'marker', kind: 'hipsBig' });
@@ -112,16 +144,22 @@ function reactionsV4(clip, at) {
 
 /* Where a teammate coming over is drawn (two-player reactions and the teammate who claps; units, world), `since` seconds
    after the play resolved: from his own spot (me = {x, z}, where the play puts him) toward the scorer (partner = {x, z}),
-   arriving at the contact `delay + contact` and stopping `gap` from him, then back to his own spot over the half second
-   after his reaction ends. Along the line from the scorer to him, so he is never nearer the scorer than `gap`. */
-export function reactionPlace(kind, since, delay, me, partner) {
-  const P = PAIR[kind] || { contact: 0.3, gap: 1.4 }, // a clap: from a step further off
-    end = delay + (REACTIONS[kind] || 0),
-    w = sm(since / (delay + P.contact)) * (1 - sm((since - end) / 0.6)),
+   stopping `gap` from him at the contact (`delay + contact`), and back to his own spot after his reaction ends, at a jog
+   (COME) both ways. reach: the length of the trip (reactionsFor works it out from where the play ends); the share of it
+   he has covered is applied to the way between them now. Along the line from the scorer to him, so he is never nearer
+   the scorer than `gap`. */
+export function reactionPlace(kind, since, delay, me, partner, reach = null) {
+  const P = PAIR[kind] || CLAP,
     dx = me.x - partner.x,
     dz = me.z - partner.z,
     d = Math.hypot(dx, dz);
-  if (d <= P.gap || w <= 0) return { x: me.x, z: me.z };
+  if (d <= P.gap) return { x: me.x, z: me.z };
+  const L = reach ?? d - P.gap,
+    T = comeTime(L),
+    arrive = delay + P.contact,
+    back = delay + (REACTIONS[kind] || 0), // he sets off back when his reaction ends
+    w = L <= 0 ? 0 : (since < back ? comeAt(L, since - (arrive - T)) : L - comeAt(L, since - back)) / L;
+  if (w <= 0) return { x: me.x, z: me.z };
   const k = 1 - (w * (d - P.gap)) / d;
   return { x: partner.x + dx * k, z: partner.z + dz * k };
 }

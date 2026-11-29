@@ -57,10 +57,10 @@ function sheets(base) {
     };
   };
   const finish = (label, kind, o = {}, cam = {}) => row(label, HOME(kind, o), 0, 0, shotMoments(kind), cam);
-  const pair = (label, kind, moments) => {
+  const pair = (label, kind, moments, o = {}) => {
     const plays = [
       { kind: 'pullup', outcome: 'miss', points: 0, lane: 1, contest: 'contested' },
-      { kind, outcome: 'made', points: 2, lane: -1, contest: 'contested' },
+      { kind, outcome: 'made', points: 2, lane: -1, contest: 'contested', ...o }, // (a teammate within 4 when it ends)
     ];
     return row(label, plays, 1, 5, moments, null, { after: true, camera: pairCam(clipOf(plays, 1, base)) });
   };
@@ -190,7 +190,7 @@ function sheets(base) {
     // version 4: a teammate comes over (after the play ends: the visitors' play, the last of the possession, so they stay
     // put); moments are seconds after the play resolves, the camera framed on the scorer where the play ends
     pair('Made basket: a teammate jogs over, the high five', 'drive', [0.3, 0.7, 1.0, 1.28, 1.45, 1.8]),
-    pair('Dunk: the flex, then a chest bump', 'dunk', [0.5, 1.0, 1.35, 1.62, 1.8, 2.2]),
+    pair('Dunk: the flex, then a chest bump', 'dunk', [0.5, 1.0, 1.35, 1.62, 1.8, 2.2], { contest: 'tight' }),
   ];
   out.broadcast = [
     row('Auto camera, live: drive', HOME('drive'), 0, 0, even(0.3, 4.3), 'director', { mode: 'auto' }),

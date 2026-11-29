@@ -741,3 +741,21 @@ Pictures: `docs/players/after/t6-*.jpg` (each before above, after below; Medium;
 - **Live** (`t6-live-highfive`): the Auto camera's track shot after a visitors' floater, 1.28 s after it goes in: the
   scorer and the teammate who came over, hands together above their heads. After a Kangs basket in the first play the
   five happens in the run to the other end, on the wide shot, where it is too small to see.
+
+Task 6 fix round 1:
+
+- **The come-over is a jog.** A teammate jogs over and back at 4.5 u/s at most (4.2 m/s), speeding up and braking at
+  5.4 u/s² (5.0 m/s²). Before, it took a fixed time whatever the distance (up to 13 m/s on the way back). The pair
+  meets once he has had time to arrive. Every come-over is now limited to a teammate within 4 units, so a dunk with
+  nobody that close gets the flex alone; the sheet's dunk row is a tight dunk, with a teammate 3.9 away. In
+  `t6-reactions` (last two rows, after only) the five still meets above the heads at 1.28-1.45 s. The bump is a hop
+  and lean into each other at 1.62 s.
+- **The side-bend sign from version 4** (`t6-fix-side-euro-hook`, `t6-fix-side-steal`, `t6-fix-side-inandout`; each
+  before, with the rig's old sign, above after):
+  - The hook now leans away from the shooting arm at take-off (2.86-3.03 s), which is a hook's shape; before, it bent
+    toward the arm.
+  - The euro step's steps change only slightly, and so does the steal's reach toward the ball side.
+  - The in-and-out's sell (0.3 s) now takes the shoulders left with the weight, as its data says; before, they went
+    right. The double crossover, the hesitation crossover, the spin move and the figure eight bend by 0.06 or less;
+    they were opened and show nothing wrong.
+  - No data needed correcting.
