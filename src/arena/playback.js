@@ -46,6 +46,7 @@ export const playbackMethods = {
   play(event, { replay = false } = {}) {
     this.event = event;
     this.reactions = null;
+    this.dropComeOvers();
     this.replaying = replay;
     this.director?.reset();
     this.run++;
@@ -99,6 +100,7 @@ export const playbackMethods = {
   clear() {
     this.endFly();
     this.reactions = null;
+    this.dropComeOvers();
     this.transit = null;
     this.event = null;
     this.replaying = false;
@@ -256,7 +258,7 @@ export const playbackMethods = {
       // the offset the come-over wants now (none once it is over or called off), followed at a jog (comeStep): kept
       // apart from where the play puts him, so the run between plays starts from his own spot (startTransit, snapshot)
       const at = j >= 0 ? reactionPlace(r.kind, r.t, r.delay, wanted[i], wanted[j], r.reach) : wanted[i],
-        s = (p.userData.come ??= { x: 0, z: 0, vx: 0, vz: 0 }),
+        s = (p.userData.come ??= { x: 0, z: 0, vx: 0, vz: 0, clip: this.clipIndex }), // (the play it started in)
         fresh = s.on !== !!r && s.tx != null;
       s.on = !!r;
       // in the run between plays, never further off his own run than he can jog back from before the next play starts
@@ -264,11 +266,7 @@ export const playbackMethods = {
         tz = at.z - wanted[i].z;
       if (this.transit) {
         // (less the time to stop and turn round if he is moving: his offset's own speed over the jog's braking)
-        const most = comeReach(
-            (this.transit.dur - this.transit.t) / Math.max(1, this.speed || 1) -
-              0.5 -
-              Math.hypot(s.vx, s.vz) / COME.brake,
-          ),
+        const most = comeReach(this.transit.dur - this.transit.t - 0.5 - Math.hypot(s.vx, s.vz) / COME.brake),
           l = Math.hypot(tx, tz);
         if (l > most) [tx, tz] = [(tx / l) * most, (tz / l) * most];
       }
@@ -282,6 +280,11 @@ export const playbackMethods = {
       if (!r && Math.hypot(s.x, s.z) < 1e-4 && Math.hypot(s.vx, s.vz) < 1e-3) p.userData.come = null;
     });
     return pairs;
+  },
+  /* A possession over (play, clear): a come-over still under way stays where it is drawn, and nothing of it is carried
+     into the next possession (its start, and the idle gym, take everyone from where they are drawn). */
+  dropComeOvers() {
+    for (const p of this.people || []) if (p.userData.come) p.userData.come = null;
   },
   /* At the start of the next play: a come-over (and the scorer's half of it) that cannot be over and back before that play
      begins (`avail` seconds of the run between them, 0 without one) is called off; he jogs back to his own run at once. */
@@ -389,7 +392,7 @@ export const playbackMethods = {
         presentation = this.presentation();
       } else this.snapshot(clipTime);
       // version 4: a teammate coming over is back on his own spot before the next play starts
-      this.trimReactions(this.transit ? this.transit.dur / Math.max(1, this.speed || 1) : 0);
+      this.trimReactions(this.transit ? this.transit.dur : 0); // (game seconds, as the reactions' clock)
     } else if (this.motion !== this.blendMotion) this.snapshot(clipTime);
     this.blendMotion = this.motion;
     const pose = sampleClip(clip, this.motion ? clipTime : presentation.resolved ? CLIP_SECONDS : 0);
@@ -417,6 +420,9 @@ export const playbackMethods = {
         ),
       ),
       pairs = this.reactionPlaces(wanted),
+      // a teammate coming over keeps SPACE.min from everyone through the play he started in and the run after it; once
+      // the next play starts, its own allowances (a contest, a screen) hold again
+      coming = p => p.userData.come && (this.transit || p.userData.come.clip === this.clipIndex),
       mk = 5 - o,
       kept = keepApart((this.spacing ??= {}), wanted, {
         pinned: new Set([o]),
@@ -427,7 +433,7 @@ export const playbackMethods = {
         // allowance runs out under him when the next play starts)
         gap: (i, j) =>
           pairs.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2] ??
-          (this.people[i].userData.come || this.people[j].userData.come
+          (coming(this.people[i]) || coming(this.people[j])
             ? SPACE.min
             : pose.contacts?.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2]) ??
           ((i === o && j === mk) || (i === mk && j === o)

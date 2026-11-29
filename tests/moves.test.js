@@ -162,3 +162,16 @@ test('a change of hands in a game has a move with body language: the hips drop, 
   }
   assert.deepEqual([BODY_LANGUAGE.drop, BODY_LANGUAGE.step], [0.06, 0.15]);
 });
+
+test('the push-off is a step outward: the outside foot stepping in toward the other does not count', () => {
+  const { crossover } = MOVES.reduce((o, m) => ({ ...o, [m.id]: m }), {}),
+    inward = {
+      ...crossover,
+      feet: crossover.feet.map(k =>
+        k.R && k.t > 0 && k.t < 0.5 ? { ...k, R: [STANCE.R[0] + 0.17, k.R[1], 0] } : k,
+      ),
+    };
+  for (const mm of [crossover, mirrorMove(crossover)]) assert.ok(analyse(mm, { ctx }).step >= 0.15, mm.start);
+  for (const mm of [inward, mirrorMove(inward)])
+    assert.ok(analyse(mm, { ctx }).step < 0.01, `${mm.start}: an inward step is no push-off`);
+});

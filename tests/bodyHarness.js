@@ -119,8 +119,9 @@ export function measure(body, player, SELF, ball = null, drawn = null) {
 
 /* Drives actor idx of a play from 0 to its end at 1/60 s, like the Arena: the play's pose, its holder, dribble and shot
    hands, the ball drawn where the Arena draws it (motion.js clearBall for version 4). each(f, m) gets every frame's
-   measurements, the actor's pose, the play's pose and the player. keep: carry on from the motion state he has. */
-export async function drive(clip, idx, v, each, { every = 1, keep = false } = {}) {
+   measurements, the actor's pose, the play's pose and the player. keep: carry on from the motion state he has. changes:
+   the handler performs a version 4 change of hands (false: posed without it, to compare). */
+export async function drive(clip, idx, v, each, { every = 1, keep = false, changes = true } = {}) {
   const { animateAthlete, clearBall, SELF } = await import('../src/motion.js');
   const { body, player } = await newPlayer(v, idx, { keep });
   const off = clip.team === 'home' ? 0 : 5,
@@ -145,14 +146,16 @@ export async function drive(clip, idx, v, each, { every = 1, keep = false } = {}
             : idx === mk && pose.blockHands
               ? shotPerform(pose.blockHands)
               : // version 4: the handler performs a change of hands (playback.js, src/moves/stage.js changePerform)
-                changePerform(
-                  pose.changes,
-                  idx,
-                  f / 60,
-                  { x: a.x, z: a.z, yaw: player.rotation.y },
-                  1,
-                  ballV,
-                );
+                changes
+                ? changePerform(
+                    pose.changes,
+                    idx,
+                    f / 60,
+                    { x: a.x, z: a.z, yaw: player.rotation.y },
+                    1,
+                    ballV,
+                  )
+                : null;
       animateAthlete(
         player,
         { ...a, perform },

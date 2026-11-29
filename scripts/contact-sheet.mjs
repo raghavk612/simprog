@@ -64,6 +64,7 @@ function sheets(base) {
     ];
     return row(label, plays, 1, 5, moments, null, { after: true, camera: pairCam(clipOf(plays, 1, base)) });
   };
+  const PAIR_CAM = 3.6; // the pair camera's distance from where they meet (units)
   /* A camera side-on to the scorer and the teammate who comes to him (where the play ends), the two side by side: from the
      side of the line between them with fewer players near the line of sight. */
   const pairCam = clip => {
@@ -77,19 +78,22 @@ function sheets(base) {
       m = [a.x + ((b.x - a.x) / d) * 0.5, a.z + ((b.z - a.z) / d) * 0.5],
       n = [-(b.z - a.z) / d, (b.x - a.x) / d],
       clear = sg => {
-        const c = [m[0] + n[0] * sg * 3.6, m[1] + n[1] * sg * 3.6];
+        const c = [m[0] + n[0] * sg * PAIR_CAM, m[1] + n[1] * sg * PAIR_CAM];
         return Math.min(
           ...A.filter((_, i) => i !== o && i !== mate?.slot).map(p => {
             const t = Math.max(
               0,
-              Math.min(1, ((p.x - c[0]) * (m[0] - c[0]) + (p.z - c[1]) * (m[1] - c[1])) / 12.96),
+              Math.min(1, ((p.x - c[0]) * (m[0] - c[0]) + (p.z - c[1]) * (m[1] - c[1])) / PAIR_CAM ** 2),
             );
             return Math.hypot(p.x - (c[0] + (m[0] - c[0]) * t), p.z - (c[1] + (m[1] - c[1]) * t));
           }),
         );
       },
       sg = clear(1) >= clear(-1) ? 1 : -1;
-    return { position: [m[0] + n[0] * sg * 3.6, 1.7, m[1] + n[1] * sg * 3.6], target: [m[0], 1.25, m[1]] };
+    return {
+      position: [m[0] + n[0] * sg * PAIR_CAM, 1.7, m[1] + n[1] * sg * PAIR_CAM],
+      target: [m[0], 1.25, m[1]],
+    };
   };
   const out = {};
   out.finishes = [

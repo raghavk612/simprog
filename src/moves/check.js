@@ -63,7 +63,7 @@ export function analyse(move, { ctx = null, dt = 1 / 480 } = {}) {
       minBallY: Infinity,
       arriveSpeed: 0,
       drop: 0, // the deepest the hips go (body.drop)
-      step: 0, // how far the outside foot (the start hand's) steps out sideways from the stance
+      step: 0, // how far the outside foot (the start hand's) steps out sideways from the stance, away from the other foot
       dip: 0, // the most the shoulder on the end hand's side is below the other (from the side bend)
       lookPitch: 0, // the lowest the eyes go (0: level, straight up the floor, as motion.js holds them without a look)
       problems: [],
@@ -90,7 +90,8 @@ export function analyse(move, { ctx = null, dt = 1 / 480 } = {}) {
     const outside = P.start,
       toward = P.end === 'L' ? 1 : -1;
     out.drop = Math.max(out.drop, drop);
-    out.step = Math.max(out.step, Math.abs(f.feet[outside].p[0] - STANCE[outside][0]));
+    // outward only: the right foot to his right (-x), the left to his left (+x)
+    out.step = Math.max(out.step, (outside === 'R' ? -1 : 1) * (f.feet[outside].p[0] - STANCE[outside][0]));
     out.dip = Math.max(out.dip, 2 * BODY.shoulder.x * Math.sin(toward * (b.side || 0)));
     if (f.look) {
       const eye = Tb([0, EYE - drop, 0]),

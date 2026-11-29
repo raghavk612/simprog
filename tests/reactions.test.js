@@ -113,13 +113,12 @@ test('version 4: the high five and the chest bump keep the two bodies apart, and
     const shooter = { x: 8, z: 1, yaw: 0 },
       from = { x: 6.5, z: 3.5 },
       delay = REACTIONS.fist;
-    let closest = Infinity,
-      at = null;
+    let closest = Infinity;
     for (let t = 0; t <= delay + REACTIONS[kind] + 1; t += 1 / 60) {
       const me = reactionPlace(kind, t, delay, from, shooter);
       const d = Math.hypot(me.x - shooter.x, me.z - shooter.z);
       assert.ok(d >= SPACE.contest - 1e-9, `${kind} at ${t.toFixed(2)} s: ${d.toFixed(3)} apart`);
-      if (d < closest) [closest, at] = [d, t];
+      closest = Math.min(closest, d);
     }
     assert.ok(closest <= PAIR[kind].gap + 0.02, `${kind}: he comes all the way (${closest.toFixed(3)})`);
     // at the contact both are there and their hands (the five: the right hands; the bump: the chests) meet
@@ -156,7 +155,6 @@ test('version 4: the high five and the chest bump keep the two bodies apart, and
     // each faces the other
     const face = (p, q) => Math.atan2(q.x - p.x, q.z - p.z);
     assert.ok(Math.abs(a.face - face(me, sh)) < 1e-9 && Math.abs(b.face - face(sh, me)) < 1e-9);
-    void at;
   }
 });
 

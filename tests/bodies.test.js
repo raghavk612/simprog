@@ -336,7 +336,7 @@ test('version 4 bodies keep to themselves in 200 seeded plays (the shooter, his 
 test('in version 4 plays the handler performs the change of hands src/ballsim.js picks, his hand on the ball while he holds it', async () => {
   const { changeAt } = await import('../src/moves/stage.js'),
     { sampleClip } = await import('../src/basketball.js'),
-    { CAPS } = { CAPS: { handDist: 0.26 } }, // scripts/motion-qa.mjs CAPS.handDist: the hand to the ball's centre, held
+    { CAPS } = L, // motion:qa's caps: CAPS.handDist, the hand to the ball's centre while held
     all = L.clipSet(),
     plays = all.filter(({ clip }) => sampleClip({ ...clip, v: 4 }, 0).changes?.length),
     r = L.rng(6),
@@ -351,14 +351,16 @@ test('in version 4 plays the handler performs the change of hands src/ballsim.js
       who = sampleClip(c, 0).changes[0].who,
       W = new THREE.Vector3();
     let got = null;
+    const hips = new Map();
     await drive(c, who, VARIANT(who), (f, m, a, pose, player) => {
       const at = changeAt(pose.changes, who, f / 60);
       if (!at) return;
       const st = player.userData.motionState;
       if ((st.perfW ?? 0) > 0.5) performed++;
       kinds[at.c.kind] = (kinds[at.c.kind] || 0) + 1;
-      // the hips go down with the move (its drop, on top of the dribbling crouch)
-      if (at.u > 0 && (st.lastPerf?.body?.drop ?? 0) > 0.06) deep++;
+      // (where his hips are in the move: compared below with the same play posed without it)
+      if (n < 12 && at.u > 0)
+        hips.set(f, W.setFromMatrixPosition(player.userData.body.bones.pelvis.matrixWorld).y);
       if (pose.holder !== who) got = null;
       else got ??= f;
       // held, his hand on it: from 0.2 s after he got it (the dribble's hand takes it over a few frames, with or without
@@ -376,13 +378,29 @@ test('in version 4 plays the handler performs the change of hands src/ballsim.js
           `${id} f${f} ${at.c.kind} ${(f / 60 - at.c.ts).toFixed(2)}/${(at.c.tr - at.c.ts).toFixed(2)}/${(at.c.te - at.c.ts).toFixed(2)}: ${d.toFixed(3)}`,
         );
     });
+    // the hips go down with the move: at least 4 cm lower than the same frame posed without it
+    if (hips.size)
+      await drive(
+        c,
+        who,
+        VARIANT(who),
+        (f, m, a, pose, player) => {
+          const y = hips.get(f);
+          if (
+            y != null &&
+            y < W.setFromMatrixPosition(player.userData.body.bones.pelvis.matrixWorld).y - 0.04 / L.M
+          )
+            deep++;
+        },
+        { changes: false },
+      );
   }
   assert.ok(Object.keys(kinds).length === 3, `every kind of change seen: ${JSON.stringify(kinds)}`);
+  assert.ok(deep > 20, `the hips go down with the move (4 cm lower than without it): ${deep} frames`);
   assert.ok(
     performed > 0.8 * Object.values(kinds).reduce((a, b) => a + b, 0),
     `performed in ${performed} frames`,
   );
-  assert.ok(deep > 0, 'the hips drop with the move');
   assert.ok(held > 150, `held frames ${held}`);
   assert.deepEqual(
     far.slice(0, +(process.env.SHOW || 8)),

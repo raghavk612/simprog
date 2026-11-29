@@ -7,6 +7,15 @@ import * as B from '../src/basketball.js';
 import { SPACE } from '../src/motion.js';
 
 export const M = 0.929; // metres per game unit
+/* The caps motion:qa holds the physical motion (version 3 on) to, in metres and seconds (scripts/motion-qa.mjs). */
+export const CAPS = {
+  speed: 9.5, // m/s: a sprint is 7-9
+  accel: 12, // m/s^2 (99.9th percentile of every player's frames): starts 4-6, plants 6-9, a contact's shove a little more
+  jerk: 900, // m/s^3 (99.9th percentile): the authored motion runs to tens of thousands at its corners
+  ballJump: 0.45, // game units in one frame (27 u/s, faster than any pass or shot)
+  handDist: 0.26, // game units from the hand to the ball's centre while held (the palm sits 0.2 off it)
+  restitution: [0.78, 0.92],
+};
 export const FPS = 60;
 export const FRAMES = Math.round(B.CLIP_SECONDS * FPS) + 1; // 265: 0 .. 4.4 s
 export const KINDS = Object.keys(B.SHOTS);
