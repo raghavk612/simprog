@@ -62,10 +62,52 @@ export function fillPlan(s, plan, picks) {
   const out = [...plan];
   for (const k of picks) {
     if (out.length >= planCap(s)) break;
-    if (PREP.includes(k) && !out.includes(k) && !prepBlock(s, k)) out.push(k);
+    if (canPick(s, out, k)) out.push(k);
   }
   return out;
 }
+
+// A pick can join a plan when it is known, not already in it and not blocked.
+const canPick = (s, placed, key) => PREP.includes(key) && !placed.includes(key) && !prepBlock(s, key);
+
+// The week as three day slots (a key or null each). The first 3 - cap days are already done this week, so only the
+// last cap days can hold a card. Every function returns a new array.
+const WEEK_DAYS = 3;
+const openDays = (slots, cap) =>
+  slots.map((k, i) => (k === null && i >= WEEK_DAYS - cap ? i : -1)).filter(i => i >= 0);
+
+// Puts a card in day `at` (0-based) when that day is open, else in the first open day. Null when no day is open; a
+// card already placed comes back as an unchanged copy.
+export function placeCard(slots, key, cap, at = null) {
+  if (slots.includes(key)) return [...slots];
+  const open = openDays(slots, cap);
+  if (!open.length) return null;
+  const day = open.includes(at) ? at : open[0];
+  return slots.map((k, i) => (i === day ? key : k));
+}
+
+// Empties the day that holds the card; the other days stay where they are.
+export const takeCard = (slots, key) => slots.map(k => (k === key ? null : k));
+
+// Fills the open days in order with picks fillPlan would accept. Cards already placed never move.
+export function fillSlots(s, slots, picks) {
+  const out = [...slots],
+    open = openDays(out, planCap(s));
+  for (const k of picks) {
+    if (!open.length) break;
+    if (canPick(s, out, k)) out[open.shift()] = k;
+  }
+  return out;
+}
+
+// After a run used some days: the cards still to play, in order, go into the last `cap` days.
+export function reseat(slots, cap) {
+  const cards = slots.filter(Boolean).slice(0, cap);
+  return Array.from({ length: WEEK_DAYS }, (_, i) => cards[i - (WEEK_DAYS - cap)] ?? null);
+}
+
+// The filled keys in day order: what Run the week plays.
+export const slotsPlan = slots => slots.filter(Boolean);
 
 // What ran last week, in the order it ran, read from the decision trail (so it survives a reload).
 // The trail numbers weeks from 1 at the time of writing, so last week's entries carry the current week index.

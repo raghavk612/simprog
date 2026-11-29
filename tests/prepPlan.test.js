@@ -11,6 +11,11 @@ import {
   lastWeekPlan,
   suggestedPlan,
   prepPrimary,
+  placeCard,
+  takeCard,
+  fillSlots,
+  reseat,
+  slotsPlan,
 } from '../src/prepPlan.js';
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
 const game = () => {
@@ -133,4 +138,38 @@ test('Prep’s purple button is Home’s next step: Run the week only when plann
   E.autoLineup(s);
   assert.equal(E.nextStep(s).id, 'tipoff');
   assert.equal(prepPrimary(s), 'game', 'no slot left: Go to the game');
+});
+
+const season = game;
+test('a card goes to the first open day, or to the day it is dropped on; a full week refuses it', () => {
+  assert.deepEqual(placeCard([null, null, null], 'shooting', 3), ['shooting', null, null]);
+  assert.deepEqual(placeCard([null, null, null], 'shooting', 3, 2), [null, null, 'shooting']);
+  assert.deepEqual(placeCard(['shooting', null, 'film'], 'bond', 3), ['shooting', 'bond', 'film']);
+  assert.equal(placeCard(['a', 'b', 'c'], 'film', 3), null);
+  assert.equal(placeCard([null, null, null], 'film', 0), null);
+  assert.deepEqual(
+    placeCard([null, null, null], 'film', 1),
+    [null, null, 'film'],
+    'days used this week come first',
+  );
+  const was = ['shooting', null, null],
+    again = placeCard(was, 'shooting', 3);
+  assert.deepEqual(again, was);
+  assert.notEqual(again, was);
+});
+test('taking a card back leaves a gap, and the next card fills the first gap', () => {
+  const gap = takeCard(['shooting', 'bond', 'film'], 'shooting');
+  assert.deepEqual(gap, [null, 'bond', 'film']);
+  assert.deepEqual(placeCard(gap, 'study', 3), ['study', 'bond', 'film']);
+});
+test('one-click weeks deal into the gaps only, by Prep\u2019s usual rules', () => {
+  const s = season(),
+    out = fillSlots(s, [null, 'bond', null], suggestedPlan(s));
+  assert.equal(out[1], 'bond');
+  assert.equal(new Set(out.filter(Boolean)).size, out.filter(Boolean).length);
+  for (const k of out.filter(Boolean)) assert.equal(prepBlock(s, k), null);
+});
+test('after a run, cards still to play move into the days still open, and Run plays day order', () => {
+  assert.deepEqual(reseat([null, 'bond', null], 1), [null, null, 'bond']);
+  assert.deepEqual(slotsPlan([null, 'bond', 'film']), ['bond', 'film']);
 });
