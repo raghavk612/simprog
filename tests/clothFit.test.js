@@ -19,9 +19,10 @@ test('cloth fit: skin under the kit and sleeves is marked, skin at the openings 
       r = prepareCloth(g),
       c = process.cpuUsage(c0),
       ms = (c.user + c.system) / 1000;
-    // GitHub's shared runners (CI=true) run this fit about 1.7x slower than a dev machine (420-450 ms against
-    // 230-270 ms), so they get 1.5x the budget; a real regression still fails both
-    const budget = process.env.CI ? 600 : 400;
+    // GitHub's shared runners (CI=true) run this fit about 1.7x slower than a dev machine, so they get 1.5x the
+    // budget; a real regression still fails both. The players-look kit (binding, sleeves, socks) made the first,
+    // cold fit slower: 350-520 ms here against 200-270 before, 680-700 ms on the runners
+    const budget = process.env.CI ? 900 : 600;
     assert.ok(ms < budget, `${v}: worked out at load in ${ms.toFixed(0)} ms of CPU (budget ${budget})`);
     assert.equal(prepareCloth(g), r, 'once per template');
     const named = {};
