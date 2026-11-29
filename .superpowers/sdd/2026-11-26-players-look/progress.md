@@ -144,3 +144,13 @@ Final: Important 1 — come-over pull is stateless and baked into from/snapshot 
 Final: Ruling: the fix wave carries Important 1 (rate-limited offset kept out of from/snapshot, test on the drawn path through play end and transit) and the docs/motion-log.md:374 wording; other minors stay deferred for the merge notes — cost if wrong: a minor the user wanted fixed waits for a follow-up
 Final: fix wave dispatched (resume Task 6 implementer, opus); FIX_BASE 861a391
 Final: fix wave reported (commit f537f3b; 491 pass, motion:qa ok, control trace identical; pop 48.9→2.9 m/s at play end, come-over ≤ 4.83 m/s, 5.76 m/s², back within 0.007 u at next play; concern: total drawn speed alongside the scorer in transit up to ~10.7 m/s, frames > 8 m/s 294→349); scoped re-review dispatched (opus) on review-861a391..f537f3b.diff
+Final: re-review — Important 1 ADDRESSED, doc ADDRESSED; speed concern judged pre-existing (the run between plays has no human cap: 14.5–15 m/s, 88–105 m/s² with no reactions); NEW Important: playback.js:268 and :392 divide game-time left by speed, so at 2×/4× every come-over is called off (39/39) and the five/clap are lost; 6 minors; final-rereview.md
+Final: parked — come-over called off at 2×/4× playback (divide by this.speed at playback.js:268/:392) — Ruling: real and not load-bearing for any later task; no second fix wave, so it goes to the user with the two-line fix (drop the division, add a 2× test case) recommended before merge — cost if wrong: at 2×/4× no high fives or claps until fixed
+Final: minor (deferred): come-over offset survives play()/clear(): a later v1–v3 replay can draw a player up to 0.96 u off his path for ~1 s (trace can't see it) — recommend fixing with the parked item
+Final: minor (deferred): comeover.test.js checks speed/accel/back-on-spot on the offset state, not the drawn path; report's pre-fix row doesn't match what the committed test prints
+Final: minor (deferred): comeover.test.js 0.15 thresholds exceeded at 150 plays (fragile to clip-set or seed changes)
+Final: minor (deferred): come-over spacing overrides the on-ball defender's closer allowance ~0.5 s into the next play
+Final: minor (deferred): total speed in the run between plays rises slightly with the come-over
+Final: minor (deferred): a docs/motion-log.md line runs past the 120-column wrap
+Final: follow-up (out of scope): the run between plays has no human limits (14.5–15 m/s, 88–105 m/s² with no reactions)
+Final: done — branch ready for the user's decision; workspace kept (user wants the other CLI agent to see it)
