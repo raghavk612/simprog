@@ -139,3 +139,7 @@ Task 6: minor (deferred): double cross, hesitation, spin, figure eight side flip
 Task 6: minor (deferred): only 2/24 seeded dunks get a chest bump under the 4-unit ruling
 Task 6: complete (commits ff44275..8fc530a, review clean after fix round 1)
 Final: whole-branch review dispatched (opus) on final-review-d8596d8..a8c1be3.diff (filtered: no ledger, generated JSON or images); pointed at rulings, deferred minors and five cross-task risks
+Final: review — With fixes (Critical 0, Important 1, Minor 9); final-review.md. Trace control vs main re-run: v2/v3 identical on all 22 scenes (v1 one 1-ULP camera diff, minor)
+Final: Important 1 — come-over pull is stateless and baked into from/snapshot at the play's end, so it is applied twice: 0.24–0.88 u one-frame pop on 44/49 come-overs, ~10 m/s in the run between plays, up to 1.9 u off his spot into the next play; ruling 125's condition not met in the gym
+Final: Ruling: the fix wave carries Important 1 (rate-limited offset kept out of from/snapshot, test on the drawn path through play end and transit) and the docs/motion-log.md:374 wording; other minors stay deferred for the merge notes — cost if wrong: a minor the user wanted fixed waits for a follow-up
+Final: fix wave dispatched (resume Task 6 implementer, opus); FIX_BASE 861a391
