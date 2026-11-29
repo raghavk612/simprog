@@ -637,6 +637,25 @@ const savesAndHarness = [
   },
 ];
 
+// The harness testing itself: each of these must fail, with the words in `fails`. The second is the mistake a layout
+// probe could make: a scope that matches a wrapper with nothing to press in it.
+const mustFail = [
+  onSheet('harness: a scenario that makes no checks fails', async () => {}, { fails: 'made no checks' }),
+  onSheet(
+    'harness: targets() fails on a scope that holds no controls',
+    async (page, h) => {
+      await page.evaluate(() => {
+        const empty = document.createElement('div');
+        empty.id = 'e2e-empty';
+        empty.innerHTML = '<p>Nothing to press</p><button disabled>Off</button>';
+        document.querySelector('#app').append(empty);
+      });
+      h.check((await h.targets('#e2e-empty')).length === 0, 'no control here is under 44 px');
+    },
+    { fails: 'holds no control' },
+  ),
+];
+
 const frames = onSheet('frames', async (page, h) => {
   for (const graphics of ['medium', 'low']) {
     await h.settings({ graphics });
@@ -648,4 +667,4 @@ const frames = onSheet('frames', async (page, h) => {
   }
 });
 
-export const scenarios = [...drawings, ...holds, ...flightsAndDrags, ...savesAndHarness, frames];
+export const scenarios = [...drawings, ...holds, ...flightsAndDrags, ...savesAndHarness, ...mustFail, frames];

@@ -25,10 +25,14 @@
 // Playwright names it: { reducedMotion: 'reduce' }, { forcedColors: 'active' }), tips ('off'; 'lessons' or 'tips' lets
 // the assistant coach's cards open) and full (true: only with --full).
 //
+// A scenario that makes no check fails ("made no checks"): an empty run, a loop over nothing or an early return proves
+// nothing. One more key is for the harness's own tests: fails ('words'), a scenario that must fail with those words.
+//
 // Find elements inside #app: while a card flies or is dragged, its copy in <body> repeats its attributes.
 //
 // The helpers, h:
-//   check(cond, msg)   the scenario fails with msg unless cond; returns cond. A scenario also fails on a script error.
+//   check(cond, msg)   the scenario fails with msg unless cond; returns cond. A scenario also fails on a script error,
+//                      and when it never calls this.
 //   log(msg)           a line printed under the scenario's result (a measurement)
 //   open(view)         opens a page as a data-view button would; true once it shows
 //   rotate()           turns the window (swaps its width and height); returns the new layout()
@@ -37,6 +41,8 @@
 //   idle()             waits until no motion that ends is still playing (the drawings loop, so they never count)
 //   targets(scope)     every control that can be pressed and is under 44 × 44 px, as text ('button.x "Name" 40×32');
 //                      looks in the open dialog, or else #app, or in `scope` (a selector). A phone layout wants [].
+//                      It throws when the scope matches nothing or holds no control a person can press, so a mistyped
+//                      scope never passes as "nothing too small".
 //   settings(patch)    changes Settings now, as the Settings dialog would: { graphics: 'low' }
 //   touchPress(x, y, ms), touchDrag([x, y], [x, y])   a finger, in touch scenarios
 import fs from 'node:fs';
@@ -137,12 +143,14 @@ function smallTargets([min, scope]) {
     });
   };
   const small = [];
+  let looked = 0;
   for (const el of rootEl.querySelectorAll(CONTROLS)) {
     if (el.disabled || el.closest('[inert], [aria-hidden="true"]')) continue;
     if (!el.checkVisibility({ visibilityProperty: true })) continue;
     if (getComputedStyle(el).pointerEvents === 'none') continue;
     const r = el.getBoundingClientRect();
     if (r.width <= 1 || r.height <= 1) continue; // nothing, or clipped to a dot for screen readers
+    looked++;
     const box = [...pseudoBoxes(el, r), ...[...(el.labels ?? [])].map(l => l.getBoundingClientRect())].reduce(
         grow,
         r,
@@ -154,6 +162,7 @@ function smallTargets([min, scope]) {
       cls = [...el.classList].map(c => `.${c}`).join('');
     small.push(`${el.tagName.toLowerCase()}${cls} "${name}" ${w}×${h}`);
   }
+  if (!looked) throw Error(`targets: ${scope ?? '#app'} holds no control a person can press`);
   return small;
 }
 
@@ -196,7 +205,7 @@ const twoFrames = () => new Promise(r => requestAnimationFrame(() => requestAnim
 
 // ---- The helpers a scenario gets ----
 
-function helpers(page, failures, notes) {
+function helpers(page, { failures, notes, tally }) {
   let cdp = null;
   const touch = async (type, points) => {
     cdp ??= await page.context().newCDPSession(page);
@@ -209,6 +218,7 @@ function helpers(page, failures, notes) {
     }));
   return {
     check(cond, msg) {
+      tally.checks++;
       if (!cond) failures.push(msg);
       return !!cond;
     },
@@ -291,6 +301,8 @@ function scenarioProblem(sc, saves, names) {
     return `"${sc.name}": at is one of ${PLACES.join(', ')}`;
   if (sc.at === 'season' && sc.save == null) return `"${sc.name}" starts in the season, so it needs a save`;
   if (!LANGUAGES.some(l => l.code === sc.lang)) return `"${sc.name}": no language "${sc.lang}"`;
+  if (sc.fails !== undefined && (typeof sc.fails !== 'string' || !sc.fails))
+    return `"${sc.name}": fails is the words its failure must hold`;
   return '';
 }
 
@@ -326,6 +338,7 @@ function saveText(sc, saves) {
 async function play(browser, base, sc, saves) {
   const failures = [],
     notes = [],
+    tally = { checks: 0 }, // how many times the scenario called h.check
     [width, height] = sc.viewport,
     at = sc.at ?? (sc.save == null ? 'title' : 'season');
   let context = null,
@@ -356,7 +369,8 @@ async function play(browser, base, sc, saves) {
       await page.waitForFunction(() => (document.body.dataset.view ?? 'landing') !== 'landing');
     }
     await page.evaluate(() => document.fonts.ready.then(() => null));
-    await sc.run(page, helpers(page, failures, notes));
+    await sc.run(page, helpers(page, { failures, notes, tally }));
+    if (!tally.checks) failures.push('made no checks');
   };
   const late = new Promise((_, reject) => {
     let seconds = 0;
@@ -373,6 +387,14 @@ async function play(browser, base, sc, saves) {
     await context?.close().catch(() => {});
   }
   return { failures, notes };
+}
+
+// A scenario that is meant to fail (the harness's own tests): what is wrong unless a failure holds the words.
+function notFailedAsMeant(words, failures) {
+  if (failures.some(f => f.includes(words))) return [];
+  return [
+    `was meant to fail with "${words}", but ${failures.length ? `failed with: ${failures.join('; ')}` : 'passed'}`,
+  ];
 }
 
 const saves = buildSaves(root);
@@ -398,9 +420,10 @@ const started = Date.now();
 let failed = 0;
 try {
   for (const sc of wanted) {
-    const { failures, notes } = await play(browser, base, sc, saves);
-    if (failures.length) failed++;
-    console.log(failures.length ? `FAIL ${sc.name}: ${failures.join('; ')}` : `ok   ${sc.name}`);
+    const { failures, notes } = await play(browser, base, sc, saves),
+      wrong = sc.fails === undefined ? failures : notFailedAsMeant(sc.fails, failures);
+    if (wrong.length) failed++;
+    console.log(wrong.length ? `FAIL ${sc.name}: ${wrong.join('; ')}` : `ok   ${sc.name}`);
     for (const note of notes) console.log(`       ${note}`);
   }
 } finally {

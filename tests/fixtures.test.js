@@ -70,6 +70,6 @@ test('rich has 5,000 tokens and knows every move in the tree', () => {
 test('each call builds its own saves, so a check that changes one changes no other', () => {
   const again = buildSaves(root);
   assert.notEqual(again.pre, saves.pre);
-  assert.deepEqual(again.mid, saves.mid);
+  assert.deepEqual(again, saves); // and the same seven, every time
   assert.notEqual(saves.hurt.players, saves.mid.players);
 });
