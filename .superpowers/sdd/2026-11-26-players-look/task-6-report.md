@@ -237,3 +237,76 @@ Worktrees and scratch scripts are removed.
 - Under the 4-unit ruling, only 2 of the 24 seeded made dunks now get a chest bump.
 - The before half of `t6-reactions.jpg`'s pair rows was not re-rendered, because the base had no come-over. Those rows
   are shown after only.
+
+## Final fix wave (commit f537f3b, on e581121)
+
+### Important 1: the come-over popped at the play's end and was not speed-limited
+
+**Cause.** The run between plays (`startTransit`) and the ease into a play (`snapshot`) took their start from the drawn
+position. The drawn position already held the stateless come-over pull, and `reactionPlaces` applied it a second time,
+so the mate jumped in one frame. The pull also scaled with the live distance between two running players.
+
+**Fix** (`src/arena/playback.js`, `src/reactions.js`):
+- **Its own offset.** The come-over is an offset per player (`userData.come`). It follows reactionPlace's wanted offset
+  through `comeStep`:
+  - feed-forward of the target's pace;
+  - closing at no more than he can stop from;
+  - speed at most `COME.limit` 5.2 u/s (4.8 m/s), change of speed at most `COME.brake` 6.2 u/s² (5.8 m/s²).
+- **Own-spot starts.** `startTransit` and `snapshot` start from `ownSpot` (drawn less the offset), so the offset is
+  never counted twice.
+- **A cap in the run between plays.** The offset is capped at `comeReach` of the time left before the next play, less
+  0.5 s and the time to stop.
+- **Calling off.** At the next play, `trimReactions` calls off a come-over that cannot finish in that run, with the
+  scorer's half of it.
+- **Spacing.** A teammate with an offset keeps `SPACE.min` from everyone instead of the play's contact allowance, which
+  used to run out under him at the play boundary. The five now stands at `SPACE.min`. The bump keeps its allowance
+  until he is back.
+- **Unchanged for v1–v3:** no offset, so ownSpot is p.position, and the gap order is the same.
+
+**New test:** `tests/comeover.test.js`. The Arena's real playback methods (play, playFrame, startTransit, blend,
+snapshot, keepApart, reactions) run on ten plain bodies. It uses 14 seeded made v4 plays, each followed by a visitors'
+play, run once with reactions and once without.
+
+| Run | Command | Result |
+|---|---|---|
+| RED (before the fix) | `SHOW=1 node --test tests/comeover.test.js` | `{"plays":14,"jump":0.877,"speed":48.9,"accel":2915,"left":0.825}`, `error: 'no jump: at most 0.877 in a frame'` |
+| GREEN | same | `{"plays":14,"jump":0.134,"speed":4.83,"accel":5.76,"left":0.007,"drawn":0.111}`, `# pass 1` |
+
+What GREEN means:
+- No frame moves more than 0.134 u, where the pops were 0.24–0.88. That is the jog plus keepApart's pushes off others.
+- The offset itself stays at or under 4.83 m/s and 5.76 m/s².
+- He is back on his own run within 0.007 when the next play starts, and drawn within 0.11 of where he would be without
+  the come-over (keepApart's give).
+
+**Real gym** (the reviewer's `headraw-comeover.mjs`, no-draw, 78 plays, 40 with a come-over, 49 boundary frames):
+
+| Measure | Before (e581121) | After (f537f3b) |
+|---|---|---|
+| Fastest boundary frame | 48.9 m/s | 2.93 m/s |
+| Fastest frame overall | 48.9 m/s (the pop) | 10.75 m/s (an alley-oop's bump, mid-run, the run's own pace plus the jog) |
+| Frames over 8 m/s | 294 | 349 |
+
+### Doc
+
+`docs/motion-log.md` (Task 5 section): it now says the v2/v3 gym traces differ as shipped, through the title and
+idle-gym state carried into later scenes, and that the control is identical.
+
+### Gates
+
+| Gate | Result |
+|---|---|
+| `npm test` | 491 pass, 0 fail |
+| `npm run build` | ok |
+| `npm run motion:qa` | passed |
+| prettier | clean |
+| Trace, no-draw, f537f3b against a fresh 9334894 | `--v 3` and `--v 2`: 22 scenes differ (title and idle carried state) |
+| Control: idle.js and the three moves at 9334894, `SIDE` forced to 1 | `--v 3` and `--v 2`: identical on every frame of every scene |
+
+Worktrees and scratch scripts are removed.
+
+### Concerns
+
+- The bound is on the come-over **on top of** his own run, as asked. During the run between plays the total drawn speed
+  can reach about 10.7 m/s when a teammate jogs alongside the scorer while both run to the other end, and there are a
+  few more frames over 8 m/s than before (349 against 294). If total speed must also stay under the run's own cap, the
+  jog would need to give way to his run speed in the run between plays.
