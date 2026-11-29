@@ -7,16 +7,24 @@
 //   npm run check:ui -- --shots      # also save screenshots to ui-shots/ (git-ignored)
 //   npm run check:ui -- --only=light # only the runs whose name contains "light" (e.g. phone, desktop, dark, pre)
 //
+// A run is one window size, theme, language and save, named <viewport>-<theme>-<save>, with -<lang> and -ts<n> added
+// when they are not English and 1. With no options it is desktop and phone, dark and light, the pre and mid saves:
+//
+//   --viewports=phone,side   # desktop, laptop, tablet, phone, side (a phone turned sideways), or all
+//   --themes=dark,light,hc   # hc is high contrast, where text needs 7:1 (large text 4.5:1) rather than 4.5:1 (3:1)
+//   --langs=es,ja,hi         # any of the game's languages
+//   --ts=1.8                 # the text size setting, 0.7 to 1.8
+//   --saves=pre,full         # which saves (scripts/fixtures.mjs): pre, mid, live, finished, full, hurt, rich
+//   --views=home,roster      # only these pages; the title screen's form and the dialogs are then left out
+//
 // It starts its own Vite server and builds its saves from the engine, so nothing needs to be running. It drives
 // the installed Google Chrome through playwright-core (no browser download).
 import fs from 'node:fs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
-import * as E from '../src/engine.js';
+import { LANGUAGES } from '../src/i18n/index.js';
+import { buildSaves } from './fixtures.mjs';
 
-const args = process.argv.slice(2),
-  shots = args.includes('--shots'),
-  only = args.find(a => a.startsWith('--only='))?.slice(7);
 const root = new URL('..', import.meta.url).pathname,
   out = `${root}ui-shots`;
 const VIEWS = [
@@ -34,22 +42,72 @@ const VIEWS = [
   'gear',
   'locker',
 ];
-const VIEWPORTS = { desktop: [1440, 900], phone: [390, 844] };
-const MIN_CONTRAST = 4.5; // WCAG AA for normal text; large text needs 3 (see required() in lowContrast)
+const VIEWPORTS = {
+  desktop: [1440, 900],
+  laptop: [1280, 800],
+  tablet: [820, 1180],
+  phone: [390, 844],
+  side: [844, 390],
+};
+// What each theme adds to the saved settings.
+const THEMES = { dark: {}, light: { lightTheme: true }, hc: { highContrast: true } };
+// The contrast text needs: WCAG AA (4.5:1, large text 3:1), and in high contrast AAA (7:1, large text 4.5:1). What
+// counts as large is in required(), in lowContrast.
+const MIN_CONTRAST = { normal: 4.5, large: 3 },
+  MIN_CONTRAST_HC = { normal: 7, large: 4.5 };
+const TEXT_SIZE = { min: 0.7, max: 1.8 }; // the Settings slider's ends (TEXT_SCALE in src/settings.js)
+const DEFAULTS = {
+  viewports: ['desktop', 'phone'],
+  themes: ['dark', 'light'],
+  langs: ['en'],
+  saves: ['pre', 'mid'],
+};
 
-// Saves to open: preseason (a break is open), and one game into the season.
-function fixtures() {
-  const data = JSON.parse(fs.readFileSync(`${root}public/data/kangs.json`, 'utf8'));
-  const pre = E.createGame(data, 'Taylor', 'standard', 7);
-  E.autoLineup(pre);
-  const mid = structuredClone(pre);
-  E.endBreak(mid);
-  E.startMatch(mid);
-  while (mid.match) E.possession(mid);
-  return { pre, mid };
+const args = process.argv.slice(2),
+  shots = args.includes('--shots'),
+  flag = name => args.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3),
+  only = flag('only');
+function usage(message) {
+  console.error(`ui-check: ${message}`);
+  process.exit(2);
 }
+const OPTIONS = ['only', 'viewports', 'themes', 'langs', 'ts', 'saves', 'views'],
+  unknown = args.filter(a => a !== '--shots' && !OPTIONS.some(o => a.startsWith(`--${o}=`)));
+if (unknown.length)
+  usage(`unknown option ${unknown.join(' ')} (it takes --shots and --${OPTIONS.join('=, --')}=)`);
+// A comma-separated option: the names chosen, each one of `known`.
+function chosen(name, known, fallback) {
+  const value = flag(name);
+  if (value === undefined) return fallback;
+  const names = value === 'all' && name === 'viewports' ? known : value.split(',').filter(Boolean),
+    unknown = names.filter(n => !known.includes(n));
+  if (!names.length || unknown.length)
+    usage(`--${name}=${value}: ${unknown.join(', ') || 'nothing'} is not one of ${known.join(', ')}`);
+  return names;
+}
+function textSize() {
+  const value = flag('ts');
+  if (value === undefined) return 1;
+  const ts = Number(value);
+  if (!(ts >= TEXT_SIZE.min && ts <= TEXT_SIZE.max))
+    usage(`--ts=${value}: ${TEXT_SIZE.min} to ${TEXT_SIZE.max}`);
+  return ts;
+}
+const saves = buildSaves(root);
+const viewports = chosen('viewports', Object.keys(VIEWPORTS), DEFAULTS.viewports),
+  themes = chosen('themes', Object.keys(THEMES), DEFAULTS.themes),
+  // a language is saved for the page only when one is asked for; otherwise the page picks its own, as before
+  langs = chosen(
+    'langs',
+    LANGUAGES.map(l => l.code),
+    DEFAULTS.langs,
+  ),
+  saveNames = chosen('saves', Object.keys(saves), DEFAULTS.saves),
+  views = chosen('views', VIEWS, VIEWS),
+  wholeApp = flag('views') === undefined, // with --views, only those pages: no title form, no dialogs
+  ts = textSize();
 
-// Runs in the page: visible text under MIN_CONTRAST against the nearest opaque background behind it.
+// Runs in the page: visible text under `min` ({ normal, large }) against the nearest opaque background behind it.
 function lowContrast(min) {
   const parse = c => {
     // color-mix() computes to color(srgb r g b / a) with channels from 0 to 1.
@@ -95,11 +153,11 @@ function lowContrast(min) {
     return parse(getComputedStyle(document.body).backgroundColor);
   };
   // The contrast a piece of text needs, from its computed style (cs.fontSize is like '14px', cs.fontWeight like '700').
-  // WCAG AA: large text (24px, or 18.66px bold) needs 3:1; anything smaller needs `min` (4.5:1 for full AA).
+  // WCAG: large text (24px, or 18.66px bold) needs min.large; anything smaller needs min.normal.
   const required = cs => {
     const px = parseFloat(cs.fontSize),
       bold = +cs.fontWeight >= 700;
-    return px >= 24 || (bold && px >= 18.66) ? 3 : min;
+    return px >= 24 || (bold && px >= 18.66) ? min.large : min.normal;
   };
   const found = new Map();
   for (const el of document.querySelectorAll('main *, .subnav *, .topbar *, dialog[open] *, .coach-card *')) {
@@ -146,15 +204,17 @@ function purpleButtons() {
       .map(el => el.textContent.trim().slice(0, 30))
   );
 }
+// Not in high contrast: its palette has no purple (--accent is the page's own black there), so a fill says nothing.
 async function onePurple(page, run, what) {
+  if (run.includes('-hc-')) return;
   const found = await page.evaluate(purpleButtons);
   if (found.length > 1) problems.push(`${run}/${what}: ${found.length} purple buttons: ${found.join(' | ')}`);
 }
 // Contrast, width and (with --shots) a screenshot of what is on screen now, named after `what`.
-async function check(page, run, what) {
+async function check(page, run, what, min) {
   await page.waitForTimeout(250);
   await onePurple(page, run, what);
-  for (const p of await page.evaluate(lowContrast, MIN_CONTRAST)) problems.push(`${run}/${what}: ${p}`);
+  for (const p of await page.evaluate(lowContrast, min)) problems.push(`${run}/${what}: ${p}`);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   if (wide > 1) problems.push(`${run}/${what}: page is ${wide}px wider than the screen`);
   if (shots) await page.screenshot({ path: `${out}/${run}-${what}.png` });
@@ -173,61 +233,71 @@ try {
   process.exit(2);
 }
 if (shots) fs.mkdirSync(out, { recursive: true });
-const saves = fixtures(),
-  problems = [];
-for (const [device, [w, h]] of Object.entries(VIEWPORTS))
-  for (const theme of ['dark', 'light'])
-    for (const [name, save] of Object.entries(saves)) {
-      const run = `${device}-${theme}-${name}`;
-      if (only && !run.includes(only)) continue;
-      const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: 'reduce' });
-      page.on('pageerror', e => problems.push(`${run}: script error: ${e.message}`));
-      await page.addInitScript(
-        ([s, light]) => {
-          localStorage.setItem('kangs-three-season-v2', s);
-          localStorage.setItem(
-            'kangs_accessibility',
-            JSON.stringify({ lightTheme: light, reducedMotion: true }),
-          );
-        },
-        [JSON.stringify(save), theme === 'light'],
-      );
-      await page.goto(url);
-      await page.waitForSelector('[data-action="continue"]');
-      // The title screen with the start form open (its question about coaching before).
-      await page.click('[data-action="new-season-form"]');
-      await check(page, run, 'start-form');
-      await page.click('[data-action="continue"]');
-      for (const v of VIEWS) {
-        // Open the page the way a data-view button would.
-        await page.evaluate(v => {
-          const b = document.createElement('button');
-          b.dataset.view = v;
-          document.querySelector('#app').append(b);
-          b.click();
-        }, v);
-        await page.waitForTimeout(200);
-        const shown = await page.evaluate(() => document.body.dataset.view);
-        if (shown !== v) continue;
-        await onePurple(page, run, v);
-        for (const p of await page.evaluate(lowContrast, MIN_CONTRAST)) problems.push(`${run}/${v}: ${p}`);
-        const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-        if (wide > 1) problems.push(`${run}/${v}: page is ${wide}px wider than the screen`);
-        if (shots) await page.screenshot({ path: `${out}/${run}-${v}.png`, fullPage: true });
-      }
-      // Dialogs: Help's Lessons tab and Settings > Game (the assistant coach's tips).
-      await page.evaluate(() => document.querySelector('.top-tools [data-action="rules"]').click());
-      await page.waitForSelector('#modal[open]');
-      await page.evaluate(() => document.querySelector('.rule-tabs [role="tab"]:last-child').click());
-      await check(page, run, 'help-lessons');
-      await page.keyboard.press('Escape');
-      await page.evaluate(() => document.querySelector('.top-tools [data-action="settings"]').click());
-      await page.waitForSelector('#modal[open] [data-s-tab="game"]');
-      await page.click('#modal [data-s-tab="game"]');
-      await check(page, run, 'settings-game');
-      await page.keyboard.press('Escape');
-      await page.close();
-    }
+const problems = [];
+const runs = viewports.flatMap(device =>
+  themes.flatMap(theme => langs.flatMap(lang => saveNames.map(name => ({ device, theme, lang, name })))),
+);
+for (const { device, theme, lang, name } of runs) {
+  const run = `${device}-${theme}-${name}${lang === 'en' ? '' : `-${lang}`}${ts === 1 ? '' : `-ts${ts}`}`;
+  if (only && !run.includes(only)) continue;
+  const [w, h] = VIEWPORTS[device],
+    min = theme === 'hc' ? MIN_CONTRAST_HC : MIN_CONTRAST,
+    settings = {
+      lightTheme: false,
+      reducedMotion: true,
+      ...THEMES[theme],
+      ...(ts === 1 ? {} : { textScale: ts }),
+    };
+  const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: 'reduce' });
+  page.on('pageerror', e => problems.push(`${run}: script error: ${e.message}`));
+  await page.addInitScript(
+    ([s, settings, lang]) => {
+      localStorage.setItem('kangs-three-season-v2', s);
+      localStorage.setItem('kangs_accessibility', JSON.stringify(settings));
+      if (lang) localStorage.setItem('kangs-language', lang);
+    },
+    [JSON.stringify(saves[name]), settings, flag('langs') === undefined ? null : lang],
+  );
+  await page.goto(url);
+  await page.waitForSelector('[data-action="continue"]');
+  if (wholeApp) {
+    // The title screen with the start form open (its question about coaching before).
+    await page.click('[data-action="new-season-form"]');
+    await check(page, run, 'start-form', min);
+  }
+  await page.click('[data-action="continue"]');
+  for (const v of views) {
+    // Open the page the way a data-view button would.
+    await page.evaluate(v => {
+      const b = document.createElement('button');
+      b.dataset.view = v;
+      document.querySelector('#app').append(b);
+      b.click();
+    }, v);
+    await page.waitForTimeout(200);
+    const shown = await page.evaluate(() => document.body.dataset.view);
+    if (shown !== v) continue;
+    await onePurple(page, run, v);
+    for (const p of await page.evaluate(lowContrast, min)) problems.push(`${run}/${v}: ${p}`);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (wide > 1) problems.push(`${run}/${v}: page is ${wide}px wider than the screen`);
+    if (shots) await page.screenshot({ path: `${out}/${run}-${v}.png`, fullPage: true });
+  }
+  if (wholeApp) {
+    // Dialogs: Help's Lessons tab and Settings > Game (the assistant coach's tips).
+    await page.evaluate(() => document.querySelector('.top-tools [data-action="rules"]').click());
+    await page.waitForSelector('#modal[open]');
+    await page.evaluate(() => document.querySelector('.rule-tabs [role="tab"]:last-child').click());
+    await check(page, run, 'help-lessons', min);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => document.querySelector('.top-tools [data-action="settings"]').click());
+    await page.waitForSelector('#modal[open] [data-s-tab="game"]');
+    await page.click('#modal [data-s-tab="game"]');
+    await check(page, run, 'settings-game', min);
+    await page.keyboard.press('Escape');
+  }
+  await page.close();
+}
 await browser.close();
 await server.close();
 console.log(problems.length ? problems.join('\n') : 'ui-check: no problems found');

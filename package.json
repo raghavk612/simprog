@@ -12,6 +12,7 @@
     "format": "prettier --write \"src/**/*.{js,css}\" \"tests/*.js\" \"scripts/*.mjs\"",
     "format:check": "prettier --check \"src/**/*.{js,css}\" \"tests/*.js\" \"scripts/*.mjs\"",
     "check:ui": "node scripts/ui-check.mjs",
+    "e2e:screens": "node scripts/screens-e2e.mjs",
     "moves:check": "node scripts/moves-check.mjs",
     "moves:sheet": "node scripts/moves-sheet.mjs",
     "perf": "node scripts/perf.mjs",
