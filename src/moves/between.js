@@ -12,6 +12,7 @@ export const betweenLegs = {
   id: 'betweenLegs',
   label: 'Between the legs',
   family: 'handle',
+  play: 'between the legs', // as src/ballsim.js calls it
   weight: 1.5, // between the legs comes up a little more often than the other handles
   start: 'R',
   end: 'L',
@@ -63,17 +64,18 @@ export const betweenLegs = {
   },
   feet: [
     { t: 0, R: STANCE.R, L: STANCE.L },
-    // left foot forward and the right a touch back into the split: the gap is as wide as the ball needs, low down
-    { t: 0.2, R: [-0.22, -0.06, -0.1], L: [0.28, 0.5, 0.12] },
-    { t: 0.5, R: [-0.22, -0.06, -0.1], L: [0.28, 0.5, 0.12] },
+    // left foot forward and the right out wide and a touch back into the split: the gap is as wide as the ball needs, low
+    // down, and the outside (right) foot is set to push him off to the left
+    { t: 0.2, R: [-0.33, -0.07, -0.14], L: [0.28, 0.5, 0.12] },
+    { t: 0.5, R: [-0.33, -0.07, -0.14], L: [0.28, 0.5, 0.12] },
     { t: 0.76, R: STANCE.R, L: STANCE.L }, // and back
   ],
   body: [
     { t: 0, x: 0, z: 0, drop: 0, lean: 0, twist: 0, side: 0 },
-    { t: 0.14, x: -0.01, z: 0.1, drop: 0.11, lean: 0.1, twist: -0.08, side: -0.02 }, // loads over the ball as he steps
-    { t: 0.27, x: 0.01, z: 0.14, drop: 0.17, lean: 0.14, twist: 0, side: 0 }, // lowest as it bounces through
-    { t: 0.42, x: 0.03, z: 0.13, drop: 0.18, lean: 0.12, twist: 0.14, side: 0.03 }, // weight follows it left, low
-    { t: 0.6, x: 0.02, z: 0.08, drop: 0.1, lean: 0.07, twist: 0.05, side: 0.02 },
+    { t: 0.14, x: -0.02, z: 0.1, drop: 0.1, lean: 0.1, twist: -0.08, side: -0.03 }, // loads over the ball as he steps
+    { t: 0.27, x: 0.01, z: 0.14, drop: 0.1, lean: 0.08, twist: 0.02, side: 0.04 }, // lowest as it bounces through
+    { t: 0.42, x: 0.04, z: 0.13, drop: 0.1, lean: 0.07, twist: 0.14, side: 0.12 }, // pushed off left: the left shoulder dips
+    { t: 0.6, x: 0.02, z: 0.08, drop: 0.07, lean: 0.07, twist: 0.05, side: 0.05 },
     { t: 0.8, x: 0, z: 0, drop: 0.02, lean: 0.01, twist: 0, side: 0 },
     { t: 0.95, x: 0, z: 0, drop: 0, lean: 0, twist: 0, side: 0 },
   ],

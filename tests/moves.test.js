@@ -1,9 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BALL } from '../src/basketball.js';
-import { MOVES, Routine, mirrorMove, dribbleMove, prepare, sample, topOf } from '../src/moves/index.js';
+import {
+  MOVES,
+  Routine,
+  mirrorMove,
+  dribbleMove,
+  prepare,
+  sample,
+  topOf,
+  gameMove,
+} from '../src/moves/index.js';
 import { track, freeFlight, STANCE, PALM } from '../src/moves/core.js';
-import { analyse, summary } from '../src/moves/check.js';
+import { analyse, summary, BODY_LANGUAGE } from '../src/moves/check.js';
+import { CHANGES } from '../src/ballsim.js';
 import { courtContext } from '../src/moves/context.js';
 import { HERO, heroYaw } from '../src/title.js';
 
@@ -135,4 +145,20 @@ test('every move begins and ends in the canonical dribble state', () => {
     for (const h of ['R', 'L'])
       assert.ok(Math.hypot(z.feet[h].p[0] - STANCE[h][0], z.feet[h].p[2] - STANCE[h][1]) < 0.02, m.id);
   }
+});
+
+test('a change of hands in a game has a move with body language: the hips drop, the outside foot pushes off, the shoulders dip toward the new side, the eyes stay up', () => {
+  for (const kind of CHANGES) {
+    const m = gameMove(kind);
+    assert.ok(m, `a move plays the ${kind}`);
+    for (const mm of [m, mirrorMove(m)]) {
+      const a = analyse(mm, { ctx }),
+        B = BODY_LANGUAGE;
+      assert.ok(a.drop >= B.drop, `${m.id} ${mm.start}: hips drop ${a.drop.toFixed(3)}`);
+      assert.ok(a.step >= B.step, `${m.id} ${mm.start}: outside foot steps ${a.step.toFixed(3)}`);
+      assert.ok(a.dip >= B.dip, `${m.id} ${mm.start}: shoulders dip ${a.dip.toFixed(3)}`);
+      assert.ok(a.lookPitch >= B.look, `${m.id} ${mm.start}: eyes at ${a.lookPitch.toFixed(2)}`);
+    }
+  }
+  assert.deepEqual([BODY_LANGUAGE.drop, BODY_LANGUAGE.step], [0.06, 0.15]);
 });

@@ -56,6 +56,16 @@ function sheets(base) {
     };
   };
   const finish = (label, kind, o = {}, cam = {}) => row(label, HOME(kind, o), 0, 0, shotMoments(kind), cam);
+  const pair = (label, kind, moments) => {
+    const plays = [
+      { kind: 'pullup', outcome: 'miss', points: 0, lane: 1, contest: 'contested' },
+      { kind, outcome: 'made', points: 2, lane: -1, contest: 'contested' },
+    ];
+    return row(label, plays, 1, 5, moments, null, {
+      after: true,
+      camera: sideCam(clipOf(plays, 1, base), 5, [S - 0.3, S], { dist: 6.2, angle: 35, aimY: 1.2 }),
+    });
+  };
   const out = {};
   out.finishes = [
     finish('Layup (drive)', 'drive'),
@@ -152,6 +162,10 @@ function sheets(base) {
       dist: 4.2,
       angle: 35,
     }),
+    // version 4: a teammate comes over (after the play ends: the visitors' play, the last of the possession, so they stay
+    // put); moments are seconds after the play resolves, the camera framed on the scorer where the play ends
+    pair('Made basket: a teammate jogs over, the high five', 'drive', [0.3, 0.7, 1.0, 1.28, 1.45, 1.8]),
+    pair('Dunk: the flex, then a chest bump', 'dunk', [0.5, 1.0, 1.35, 1.62, 1.8, 2.2]),
   ];
   out.broadcast = [
     row('Auto camera, live: drive', HOME('drive'), 0, 0, even(0.3, 4.3), 'director', { mode: 'auto' }),
@@ -289,9 +303,11 @@ try {
           const y0 = ri * (ch + RH + LH);
           x.fillStyle = '#e9e4ff';
           x.fillText(r.label, 8, y0 + 20);
+          if (r.after) g.until(x => x.presentation()?.resolved && x.clipIndex === r.clipIndex, 3000, fast);
           r.moments.forEach((m, mi) => {
-            if (r.transit) {
-              // the run between the two plays: the play clock waits, so step by wall time from its start
+            if (r.transit || r.after) {
+              // the run between the two plays (the play clock waits) or after the play resolves (the reactions run on
+              // the wall clock): step by wall time from its start
               const n = Math.round((m - (mi ? r.moments[mi - 1] : 0)) * 60);
               if (n > 0) g.until(() => false, n, fast);
             } else g.until(x => !x.transit && x.playTime >= clipStart + m, 3000, fast);

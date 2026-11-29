@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { sampleClip, dribbleAt, family, CLIP_SECONDS } from '../src/basketball.js';
+import { changePerform } from '../src/moves/stage.js';
 
 export const kit = {
   mat: (c, e = {}) => new THREE.MeshStandardMaterial({ color: c, ...e }),
@@ -143,7 +144,15 @@ export async function drive(clip, idx, v, each, { every = 1, keep = false } = {}
             ? shotPerform(pose.shotHands)
             : idx === mk && pose.blockHands
               ? shotPerform(pose.blockHands)
-              : null;
+              : // version 4: the handler performs a change of hands (playback.js, src/moves/stage.js changePerform)
+                changePerform(
+                  pose.changes,
+                  idx,
+                  f / 60,
+                  { x: a.x, z: a.z, yaw: player.rotation.y },
+                  1,
+                  ballV,
+                );
       animateAthlete(
         player,
         { ...a, perform },

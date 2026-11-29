@@ -1637,6 +1637,8 @@ function physical(c, time, p) {
   p.ballModel = 'physical';
   p.ballRadius = BALL_R;
   if (B.throwAt != null) p.passThrow = B.throwAt; // the pass leaves the passer's hands (seconds): his arms follow it
+  // version 4: the changes of hands (src/ballsim.js moves), so the handler's body performs them (src/moves/stage.js)
+  if ((c.v ?? 1) >= 4) p.changes = B.moves;
   p.holder = B.holder[near];
   p.hand = B.held[near] ? [B.handX[near], B.handY[near], B.handZ[near]] : null;
   if (B.dribbling[near]) {

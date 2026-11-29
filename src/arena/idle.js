@@ -10,6 +10,16 @@ import { rootPose, worldFrame } from '../moves/stage.js';
 import { yawRot } from '../moves/core.js';
 import { courtContext } from '../moves/context.js';
 
+/* The run back to the spots between plays: from a standstill up to a run (top, units/s), getting going at `accel` (units/s^2:
+   about 4.8 m/s^2) and braking into the spot no harder than `brake` (he slows on the speed he can stop from). */
+export const RUN_BACK = { top: 5, accel: 5.2, brake: 4.6 };
+/* A runner's speed this frame (units/s): from v last frame, `d` from his spot, dt seconds on. */
+export function runBackSpeed(v, d, dt) {
+  const R = RUN_BACK,
+    want = Math.min(R.top, Math.sqrt(2 * R.brake * Math.max(0, d)));
+  return Math.max(v - R.accel * dt, Math.min(want, v + R.accel * dt), 0);
+}
+
 export const idleMethods = {
   /* One frame of the idle gym (frame): between plays and on the title. Players jog back to their spots, the title hero
      plays his show (titleShow) to the camera, the ball goes to the dribbler. titled: the title screen is showing; still:
@@ -57,7 +67,10 @@ export const idleMethods = {
         dx = tx - p.position.x,
         dz = tz - p.position.z,
         d = Math.hypot(dx, dz),
-        v = Math.min(5, d * 2.2),
+        // the run back: from a standstill (each play starts him afresh), up to a run and braking into the spot
+        rb = (p.userData.runBack =
+          p.userData.runBack?.run === this.run ? p.userData.runBack : { run: this.run, v: 0 }),
+        v = live ? (rb.v = runBackSpeed(rb.v, d, idt)) : (rb.v = 0),
         step = !live || d < 0.02 ? d : Math.min(d, v * idt);
       if (performing) {
         this.posePlayer(

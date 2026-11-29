@@ -5,17 +5,53 @@
 //   clap   a teammate claps twice (an assisted basket)
 //   hips   hands on hips, eyes down (scored on, or blocked)
 //   shake  a shake of the head, hands on hips (a miss)
+// Motion version 4 (team reactions, big enough to read at the Auto camera):
+//   five      after a make the nearest teammate within 4 units jogs over and the two high-five (right hands, up high)
+//   bump      after a dunk, a chest bump instead (from up to 6.5 units: the fast break's trailer): both hop and lean in
+//   clap      the next teammate within 4 units comes over too and claps
+//   hipsBig   the beaten defender's hands on hips: slumped, head down, held about 0.8 s
+//   shakeBig  the miss: a bigger shake of the head, held about 0.8 s
 // A reaction is a performance for animateAthlete (hands in world space, a look target), worked out each frame from where
-// the player is now, so it plays over his jog (the legs keep their gait). reactionsFor() picks who reacts to a play.
+// the player is now, so it plays over his jog (the legs keep their gait). reactionsFor() picks who reacts to a play. A
+// two-player reaction (five, bump) also places the teammate: reactionPlace() takes him from his own spot to the scorer,
+// stopping PAIR.gap from him (never closer than motion.js SPACE.contest), and back; both turn to face each other (face).
+// They play in the time the play already has after it resolves (and the run back that follows): nothing waits for them.
 import { SHOTS, isDunk } from './basketball.js';
+import { SPACE } from './motion.js';
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
   sm = x => ((x = clamp(x)), x * x * (3 - 2 * x));
-export const REACTIONS = { fist: 0.9, three: 1.3, flex: 1.2, clap: 1.1, hips: 1.5, shake: 1.2 }; // seconds
+export const REACTIONS = {
+  fist: 0.9,
+  three: 1.3,
+  flex: 1.2,
+  clap: 1.1,
+  hips: 1.5,
+  shake: 1.2,
+  // version 4
+  five: 0.9,
+  bump: 1.0,
+  hipsBig: 1.25,
+  shakeBig: 1.25,
+}; // seconds
+/* The two-player reactions: the moment of contact (seconds into the reaction), how far apart they stand for it (centre
+   to centre: at least SPACE.contest), and how high the hands meet (a five; units, scaled with the player). */
+export const PAIR = {
+  five: { contact: 0.38, gap: SPACE.min, hand: 1.86 },
+  bump: { contact: 0.42, gap: SPACE.contest },
+};
+/* How far a teammate comes from to the scorer (units): a five and a clap from 4; a dunk's chest bump from 6.5 (on the fast
+   break the trailers are further back). */
+const MATES = { five: 4, bump: 6.5, clap: 4 };
+const HOLD = 0.8; // seconds the version 4 defender's and missed shooter's reaction is held at full
 
 /* Who reacts to a resolved play, as [{role, kind}] with role 'shooter' | 'helper' | 'marker' | 'winner' (the putback's).
-   Pure, so it is tested without the gym. */
-export function reactionsFor(clip) {
+   Version 4 adds teammates ({role: 'mate', slot}) who come over to the scorer, given where everyone is drawn as the play
+   resolves or where the play leaves them (at = {pos: [{x, z}] by slot, o: the offence's first slot, the scorer's}); a two-player reaction names its
+   partner ({role} or {role: 'mate', slot}) and when it starts (delay, seconds after the play resolves: after the scorer's
+   own moment). Pure, so it is tested without the gym. */
+export function reactionsFor(clip, at = null) {
+  if ((clip.v ?? 1) >= 4) return reactionsV4(clip, at);
   const made = clip.points > 0,
     out = [];
   if (clip.outcome === 'block') {
@@ -33,8 +69,66 @@ export function reactionsFor(clip) {
   return out;
 }
 
-/* One reaction at `since` seconds, for a player at me = {x, z, yaw, y}: {hands, body, look, weight} or null when over. */
-export function reactionFrame(kind, since, me) {
+function reactionsV4(clip, at) {
+  const made = clip.points > 0,
+    out = [];
+  if (clip.outcome === 'block') {
+    if (clip.putback === 'made')
+      out.push({ role: 'winner', kind: 'fist' }, { role: 'marker', kind: 'hipsBig' });
+    else out.push({ role: 'marker', kind: 'fist' }, { role: 'shooter', kind: 'hipsBig' });
+    return out;
+  }
+  if (clip.outcome === 'steal') return [{ role: 'shooter', kind: 'hipsBig' }];
+  if (!made) return [{ role: 'shooter', kind: 'shakeBig' }];
+  const own = SHOTS[clip.kind]?.three ? 'three' : isDunk(clip.kind) ? 'flex' : 'fist';
+  out.push({ role: 'shooter', kind: own });
+  // the teammates near the scorer, nearest first: the first for the five (a dunk's chest bump), the next claps
+  const o = at?.o ?? 0,
+    me = at?.pos?.[o],
+    pair = own === 'flex' ? 'bump' : 'five',
+    near = me
+      ? [1, 2, 3, 4]
+          .map(k => o + k)
+          .map(slot => ({ slot, d: Math.hypot(at.pos[slot].x - me.x, at.pos[slot].z - me.z) }))
+          .sort((a, b) => a.d - b.d)
+      : [],
+    mates = [near[0]?.d <= MATES[pair] ? near[0] : null, near[1]?.d <= MATES.clap ? near[1] : null],
+    delay = REACTIONS[own];
+  if (!mates[0]) mates[1] = null; // the clap goes with a five
+  if (mates[0]) {
+    const slot = mates[0].slot;
+    out.push(
+      { role: 'shooter', kind: pair, delay, partner: { role: 'mate', slot } },
+      { role: 'mate', slot, kind: pair, delay, partner: { role: 'shooter' } },
+    );
+  }
+  if (mates[1])
+    out.push({ role: 'mate', slot: mates[1].slot, kind: 'clap', delay, partner: { role: 'shooter' } });
+  // the passer claps where he is (unless he is one of those coming over)
+  if (clip.assisted && !mates.some(m => m?.slot === o + 1)) out.push({ role: 'helper', kind: 'clap' });
+  out.push({ role: 'marker', kind: 'hipsBig' });
+  return out;
+}
+
+/* Where a teammate coming over is drawn (two-player reactions and the teammate who claps; units, world), `since` seconds
+   after the play resolved: from his own spot (me = {x, z}, where the play puts him) toward the scorer (partner = {x, z}),
+   arriving at the contact `delay + contact` and stopping `gap` from him, then back to his own spot over the half second
+   after his reaction ends. Along the line from the scorer to him, so he is never nearer the scorer than `gap`. */
+export function reactionPlace(kind, since, delay, me, partner) {
+  const P = PAIR[kind] || { contact: 0.3, gap: 1.4 }, // a clap: from a step further off
+    end = delay + (REACTIONS[kind] || 0),
+    w = sm(since / (delay + P.contact)) * (1 - sm((since - end) / 0.6)),
+    dx = me.x - partner.x,
+    dz = me.z - partner.z,
+    d = Math.hypot(dx, dz);
+  if (d <= P.gap || w <= 0) return { x: me.x, z: me.z };
+  const k = 1 - (w * (d - P.gap)) / d;
+  return { x: partner.x + dx * k, z: partner.z + dz * k };
+}
+
+/* One reaction at `since` seconds, for a player at me = {x, z, yaw, y} (and the partner of a two-player reaction, at
+   {x, z, y}): {hands, body, look, weight, face, lift} or null when over. face: the yaw toward the partner; lift: a hop. */
+export function reactionFrame(kind, since, me, partner = null) {
   const dur = REACTIONS[kind];
   if (!dur || since < 0 || since > dur) return null;
   const c = Math.cos(me.yaw),
@@ -83,6 +177,40 @@ export function reactionFrame(kind, since, me) {
     const turn = kind === 'shake' ? Math.sin(clamp((since - 0.15) / 0.8) * Math.PI * 3) * 0.6 : 0;
     look = W([turn, 0.4, 2.2]); // eyes down at the floor, shaking his head on a miss
     body = { lean: 0.05 };
+  } else if (kind === 'hipsBig' || kind === 'shakeBig') {
+    // version 4: held HOLD at full; elbows out wide, shoulders slumped, the head right down (and shaken hard on a miss)
+    const k = sm(since / 0.15) * (1 - sm((since - 0.15 - HOLD) / 0.3)),
+      big = (p, pole) => ({ p: W(p), pole: D(pole), flex: -0.7, pron: 1.2, grip: 0.55, w: k });
+    hands = { R: big([-0.3, 0.98, -0.03], [-1, 0.1, -0.35]), L: big([0.3, 0.98, -0.03], [1, 0.1, -0.35]) };
+    const turn = kind === 'shakeBig' ? Math.sin(clamp((since - 0.15) / HOLD) * Math.PI * 3) * 1.0 : 0;
+    look = W([turn, 0.05, 1.5]);
+    body = { lean: 0.16, drop: 0.03 };
+    return { hands, body, look, weight: k };
+  } else if (kind === 'five' || kind === 'bump') {
+    // two players: the partner (or, without one, a man a step ahead) and the way to him
+    const q = partner || W([0, 0, PAIR[kind].gap]),
+      px = q.x ?? q[0],
+      pz = q.z ?? q[2],
+      face = Math.atan2(px - me.x, pz - me.z),
+      tc = PAIR[kind].contact;
+    if (kind === 'five') {
+      // the right hands meet up high between them, the arm nearly straight; the left arm stays down
+      const k = sm(since / 0.3) * (1 - sm((since - tc - 0.1) / (dur - tc - 0.1))),
+        sc = me.scale || 1,
+        mid = [(me.x + px) / 2, (me.y || 0) + PAIR.five.hand * sc, (me.z + pz) / 2];
+      hands = {
+        R: { p: mid, pole: D([-1, -0.4, -0.2]), flex: -0.2, pron: 0.1, grip: 0.05, spread: 0.6, w: k },
+      };
+      look = [px, (me.y || 0) + 1.9 * sc, pz];
+      return { hands, body: { lean: -0.04 * k }, look, weight: k, face, lift: 0 };
+    }
+    // the chest bump: a hop into each other at the contact, chests out, arms back and out
+    const k = sm(since / 0.25) * (1 - sm((since - (dur - 0.3)) / 0.3)),
+      hop = Math.max(0, Math.sin(clamp((since - tc + 0.2) / 0.4) * Math.PI)),
+      back = (p, pole) => ({ p: W(p), pole: D(pole), flex: -0.3, pron: 0.4, grip: 0.9, w: k });
+    hands = { R: back([-0.45, 1.05, -0.22], [-1, 0, -0.5]), L: back([0.45, 1.05, -0.22], [1, 0, -0.5]) };
+    look = [px, (me.y || 0) + 1.8, pz];
+    return { hands, body: { lean: 0.28 * hop * k }, look, weight: k, face, lift: 0.18 * hop * k };
   }
   return { hands, body, look, weight };
 }

@@ -333,6 +333,64 @@ test('version 4 bodies keep to themselves in 200 seeded plays (the shooter, his 
   if (process.env.SHOW) console.log(JSON.stringify(stats));
 });
 
+test('in version 4 plays the handler performs the change of hands src/ballsim.js picks, his hand on the ball while he holds it', async () => {
+  const { changeAt } = await import('../src/moves/stage.js'),
+    { sampleClip } = await import('../src/basketball.js'),
+    { CAPS } = { CAPS: { handDist: 0.26 } }, // scripts/motion-qa.mjs CAPS.handDist: the hand to the ball's centre, held
+    all = L.clipSet(),
+    plays = all.filter(({ clip }) => sampleClip({ ...clip, v: 4 }, 0).changes?.length),
+    r = L.rng(6),
+    kinds = {},
+    far = [];
+  let held = 0,
+    performed = 0,
+    deep = 0;
+  for (let n = 0; n < 60; n++) {
+    const { id, clip } = plays[Math.floor(r() * plays.length)],
+      c = { ...clip, v: 4 },
+      who = sampleClip(c, 0).changes[0].who,
+      W = new THREE.Vector3();
+    let got = null;
+    await drive(c, who, VARIANT(who), (f, m, a, pose, player) => {
+      const at = changeAt(pose.changes, who, f / 60);
+      if (!at) return;
+      const st = player.userData.motionState;
+      if ((st.perfW ?? 0) > 0.5) performed++;
+      kinds[at.c.kind] = (kinds[at.c.kind] || 0) + 1;
+      // the hips go down with the move (its drop, on top of the dribbling crouch)
+      if (at.u > 0 && (st.lastPerf?.body?.drop ?? 0) > 0.06) deep++;
+      if (pose.holder !== who) got = null;
+      else got ??= f;
+      // held, his hand on it: from 0.2 s after he got it (the dribble's hand takes it over a few frames, with or without
+      // a move: a catch, a steal, the play's start)
+      if (pose.holder !== who || !pose.hand || f - got < 12) return;
+      held++;
+      // to the play's ball, as motion-qa measures it (the hand's target; the drawn ball may stand a little off a leg)
+      const b = player.userData.body.bones,
+        B = new THREE.Vector3(pose.ball.x, pose.ball.y, pose.ball.z),
+        d = Math.min(
+          ...['wrist_R', 'wrist_L'].map(w => W.setFromMatrixPosition(b[w].matrixWorld).distanceTo(B)),
+        );
+      if (d > CAPS.handDist)
+        far.push(
+          `${id} f${f} ${at.c.kind} ${(f / 60 - at.c.ts).toFixed(2)}/${(at.c.tr - at.c.ts).toFixed(2)}/${(at.c.te - at.c.ts).toFixed(2)}: ${d.toFixed(3)}`,
+        );
+    });
+  }
+  assert.ok(Object.keys(kinds).length === 3, `every kind of change seen: ${JSON.stringify(kinds)}`);
+  assert.ok(
+    performed > 0.8 * Object.values(kinds).reduce((a, b) => a + b, 0),
+    `performed in ${performed} frames`,
+  );
+  assert.ok(deep > 0, 'the hips drop with the move');
+  assert.ok(held > 150, `held frames ${held}`);
+  assert.deepEqual(
+    far.slice(0, +(process.env.SHOW || 8)),
+    [],
+    `${far.length} of ${held} held frames with the hand off the ball`,
+  );
+});
+
 test('the planted foot rolls onto the ball of the foot late in a stride, its toe staying put (a run and a sprint)', async () => {
   for (const v of ['guard', 'center']) {
     const { body, player } = await newPlayer(v, 0);

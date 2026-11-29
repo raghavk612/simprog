@@ -9,12 +9,19 @@ export const BODY = {
   reach: 0.65, // shoulder to wrist with the arm straight (upper arm 0.344 + forearm 0.306)
   hip: { x: 0.102, y: 1.036 - 0.135 },
   thigh: 0.075, // leg radius for clearance
+  spineUp: 0.37, // shoulders above the spine bone the side bend turns about (a bend of 0.15 moves them 0.055 sideways)
   torso: { y0: 0.98, y1: 1.5, r: 0.17 },
 };
 const CROUCH = 0.135;
 /* The least gap between the drawn ball and his legs or torso (units): as the gym keeps a dribbled ball off the legs
    (src/motion.js SELF.ballGap). */
 export const CLEARANCE = 0.02;
+/* The body language a change of hands in a game shows (moves with `play`: the one src/ballsim.js picks): the hips drop
+   (units, about 6 cm), the outside foot pushes off sideways (how far it steps out from the stance), the shoulders dip
+   toward the new side (the height between them, units: about 5 cm) and the eyes stay up (the look's pitch, radians: no
+   lower than a glance down the floor). */
+export const BODY_LANGUAGE = { drop: 0.06, step: 0.15, dip: 0.05, look: -0.15 };
+const EYE = 1.75; // eye height in his stance (motion.js measures a look's pitch from it)
 
 /* Distance from point p to segment ab. */
 function segDist(p, a, b) {
@@ -55,6 +62,10 @@ export function analyse(move, { ctx = null, dt = 1 / 480 } = {}) {
       clearanceAt: null,
       minBallY: Infinity,
       arriveSpeed: 0,
+      drop: 0, // the deepest the hips go (body.drop)
+      step: 0, // how far the outside foot (the start hand's) steps out sideways from the stance
+      dip: 0, // the most the shoulder on the end hand's side is below the other (from the side bend)
+      lookPitch: 0, // the lowest the eyes go (0: level, straight up the floor, as motion.js holds them without a look)
       problems: [],
     };
   // bounces and their restitution, straight from the solved flights
@@ -74,6 +85,18 @@ export function analyse(move, { ctx = null, dt = 1 / 480 } = {}) {
       _c = (crouch += ((b.y > 0 ? 0.02 * 1.036 : CROUCH) - crouch) * (1 - Math.exp(-7 * dt))),
       drop = b.drop || 0;
     out.minBallY = Math.min(out.minBallY, f.ball[1]);
+    // body language: the hips, the outside foot's push-off, the shoulders' dip toward the new side (+ side bends him
+    // toward his left: +x), the eyes
+    const outside = P.start,
+      toward = P.end === 'L' ? 1 : -1;
+    out.drop = Math.max(out.drop, drop);
+    out.step = Math.max(out.step, Math.abs(f.feet[outside].p[0] - STANCE[outside][0]));
+    out.dip = Math.max(out.dip, 2 * BODY.shoulder.x * Math.sin(toward * (b.side || 0)));
+    if (f.look) {
+      const eye = Tb([0, EYE - drop, 0]),
+        d = sub(f.look, eye);
+      out.lookPitch = Math.min(out.lookPitch, Math.atan2(d[1], Math.hypot(d[0], d[2])));
+    }
     if (prev) {
       out.maxBallSpeed = Math.max(out.maxBallSpeed, len(sub(f.ball, prev.ball)) / dt);
       for (const h of ['R', 'L'])
@@ -88,12 +111,16 @@ export function analyse(move, { ctx = null, dt = 1 / 480 } = {}) {
       }
       // reach from the shoulder: lowered by the drop, tilted forward about the hips by the lean and turned by the twist
       // (motion.js bends the spine and chest by them), then moved with the body
+      // and bent sideways by the side bend (+ toward his left: the left shoulder goes down and out to the left)
       const pivot = BODY.hip.y + CROUCH - crouch - drop,
         up = BODY.shoulder.y - BODY.hip.y,
         lean = b.lean || 0,
+        sd = b.side || 0,
+        sx = h === 'L' ? BODY.shoulder.x : -BODY.shoulder.x,
+        k = BODY.spineUp, // the side bend turns the chest about the spine, this far below the shoulders
         sh0 = [
-          h === 'L' ? BODY.shoulder.x : -BODY.shoulder.x,
-          pivot + up * Math.cos(lean),
+          sx * Math.cos(sd) + k * Math.sin(sd),
+          pivot + up * Math.cos(lean) - k * (1 - Math.cos(sd)) - sx * Math.sin(sd),
           BODY.shoulder.z + up * Math.sin(lean),
         ],
         sh = Tb(yawRot(sh0, b.twist || 0));
@@ -179,10 +206,22 @@ export function analyse(move, { ctx = null, dt = 1 / 480 } = {}) {
     );
   if (out.maxHandSpeed > 12)
     P_.push(`a hand moves implausibly fast (${out.maxHandSpeed.toFixed(1)} units/s)`);
+  // a game's change of hands (src/ballsim.js) is seen from the Auto camera: its body language has to read
+  if (P.move.play) {
+    const B = BODY_LANGUAGE;
+    if (out.drop < B.drop) P_.push(`the hips drop only ${out.drop.toFixed(3)} (at least ${B.drop})`);
+    if (out.step < B.step)
+      P_.push(
+        `the outside foot (${P.start}) steps out only ${out.step.toFixed(3)} (a push-off is ${B.step})`,
+      );
+    if (out.dip < B.dip)
+      P_.push(`the shoulders dip toward the ${P.end} side only ${out.dip.toFixed(3)} (at least ${B.dip})`);
+    if (out.lookPitch < B.look) P_.push(`the eyes go down to ${out.lookPitch.toFixed(2)} rad (keep them up)`);
+  }
   return out;
 }
 
 /* A one-line summary for reports. */
 export const summary = a =>
-  `${a.id} ${a.start}->${a.end} ${a.duration.toFixed(2)}s | ball max ${a.maxBallSpeed.toFixed(1)} u/s, hand max ${a.maxHandSpeed.toFixed(1)} | bounces ${a.bounces.map(b => `${b.t}s e=${b.e}`).join(', ') || 'none'} | reach ${(a.maxReach * 100).toFixed(0)}% @${a.reachAt} | clearance ${a.minClearance.toFixed(3)} @${a.clearanceAt}s | catch ${a.arriveSpeed.toFixed(2)} u/s` +
+  `${a.id} ${a.start}->${a.end} ${a.duration.toFixed(2)}s | drop ${a.drop.toFixed(3)} step ${a.step.toFixed(3)} dip ${a.dip.toFixed(3)} look ${a.lookPitch.toFixed(2)} | ball max ${a.maxBallSpeed.toFixed(1)} u/s, hand max ${a.maxHandSpeed.toFixed(1)} | bounces ${a.bounces.map(b => `${b.t}s e=${b.e}`).join(', ') || 'none'} | reach ${(a.maxReach * 100).toFixed(0)}% @${a.reachAt} | clearance ${a.minClearance.toFixed(3)} @${a.clearanceAt}s | catch ${a.arriveSpeed.toFixed(2)} u/s` +
   (a.problems.length ? `\n  PROBLEMS: ${a.problems.join('; ')}` : '\n  ok');

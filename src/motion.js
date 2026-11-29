@@ -300,6 +300,9 @@ export const SELF = {
 /* Motion version 4 on: the body fixes (SELF, plantFoot, keepHandsOut, clearBall). A play of an older version is posed
    exactly as it always was: none of this runs, and nothing it keeps is read by the old path. */
 export const bodyFixes = v => (v ?? 0) >= 4;
+/* The way a performance's side bend (body.side: + toward his left, as src/moves, finishes.js and actions.js write it) turns
+   the spine: version 4 on bends him the way it says; older plays keep the rig's opposite sign they were recorded with. */
+export const SIDE = fix => (fix ? -1 : 1);
 const _cw3 = new THREE.Vector3(),
   _co = new THREE.Vector3(),
   _cp = new THREE.Vector3(),
@@ -706,7 +709,7 @@ export function animateAthlete(player, pose, ctx) {
         hip = hipBone.position,
         hx = R.pelvis.x + hip.x,
         hz = R.pelvis.z + hip.z,
-        hy = L.hipY - m.crouch * h - (pb.drop || 0), // the hip where the move puts it (the blend is on the angles)
+        hy = L.hipY - crouchNow * h - (pb.drop || 0), // the hip where the move puts it (the blend is on the angles)
         fs = lf.x - hx,
         dp = Math.max(0.2, hy - L.ankleY - lf.y),
         sp = solveLeg(L.thigh, L.shin, lf.z - hz, Math.sqrt(Math.max(dp * dp - fs * fs, dp * dp * 0.5))),
@@ -747,7 +750,7 @@ export function animateAthlete(player, pose, ctx) {
   b.spine.rotation.set(
     m.lean * 0.55 + (pb.lean || 0) * 0.6 * pw,
     (ctx.motion ? Math.sin(m.phase) * (0.08 + 0.08 * g.run) * gw : 0) + (pb.twist || 0) * 0.4 * pw,
-    m.sway * 0.025 * (1 - pw) + bank * (1 - pw) + (pb.side || 0) * pw,
+    m.sway * 0.025 * (1 - pw) + bank * (1 - pw) + (pb.side || 0) * SIDE(fix) * pw,
   );
   b.chest.rotation.set(
     m.lean * 0.35 + (pb.lean || 0) * 0.4 * pw - breath,

@@ -16,6 +16,7 @@ import crypto from 'node:crypto';
 import * as THREE from 'three';
 import { SHOTS, sampleClip, CLIP_SECONDS, dribbleAt, family } from '../src/basketball.js';
 import { GOLDEN_SCENES } from './bodyHarness.js';
+import { changePerform } from '../src/moves/stage.js';
 
 const FILE = new URL('./golden/poses.json', import.meta.url),
   UPDATE = !!process.env.UPDATE_GOLDEN;
@@ -150,7 +151,8 @@ function driveFrames(animateAthlete, body, player, clip, idx) {
           ? shotPerform(pose.shotHands)
           : idx === mk && pose.blockHands
             ? shotPerform(pose.blockHands)
-            : null;
+            : // version 4: the handler performs a change of hands (playback.js, src/moves/stage.js changePerform)
+              changePerform(pose.changes, idx, t, { x: a.x, z: a.z, yaw: a.yaw }, 1, ballV);
     animateAthlete(
       player,
       { ...a, perform },
