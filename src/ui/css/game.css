@@ -236,16 +236,18 @@
   bottom: var(--gp-way-h);
   padding-bottom: 20px;
 }
-/* The title's size: its own, or less where the panel is narrow, so a six-letter word of wide capitals fits between the
-   slanted edges (the text's padding is 1.3 slants plus 44px) and a long one hyphenates rather than breaking anywhere;
-   never under the 12px floor. */
+/* The title's size: its own, or less where the panel is narrow, so its longest word fits between the slanted edges (the
+   text's padding is 1.3 slants plus 44px). panel.js gives that word's width in em (--gp-ww, which a11y.css's --gp-face
+   scales for the Modern and Readable fonts); the size is never above a six-letter word's fit (3.6em), as it was before
+   the title said its width, and never under the 12px floor, where a long word still hyphenates rather than breaking
+   anywhere. */
 .gp-title {
   display: block;
   max-width: 100%;
   font: italic 800
     clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      min(calc((100cqw - 1.3 * var(--gp-s) - 44px) / 3.6), 12cqh),
+      min(calc((100cqw - 1.3 * var(--gp-s) - 44px) / max(var(--gp-ww, 0) * var(--gp-face, 1), 3.6)), 12cqh),
       calc(76px * var(--ts, 1) * var(--ls, 1))
     ) /
     0.88 var(--display);
@@ -264,6 +266,8 @@
   font: 600 clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 9cqh, calc(16px * var(--ts, 1) * var(--ls, 1))) /
     1.45 var(--body);
   text-shadow: 0 2px 8px var(--art-dark);
+  overflow-wrap: normal; /* the page's break-word (a11y.css) would split a word; one wider than the panel ends in … */
+  text-overflow: ellipsis;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
@@ -380,16 +384,21 @@
       calc(13px * var(--ts, 1) * var(--ls, 1))
     );
   }
-  /* the title takes one line and ends in an ellipsis (its full text is in the panel's name), clipped only sideways so
-     no tall mark is cut */
+  /* the title takes one line at the size that fits it whole (--gp-tw, its width in em, over the text's width: 1.5
+     slants and 102px in), never above a 4.6em title's fit, as before it said its width; under the 12px floor it ends in
+     an ellipsis (its full text is in the panel's name). The ellipsis needs a clip, and the clip reaches 40px past its
+     edges, beyond its tall marks, its italic overhang, a headline bar's end and its shadow (0 4px 24px), so they stay
+     whole; past an ellipsis nothing is painted to show. (Chrome honours the margin only with clip on both axes, and
+     only as a plain length.) */
   .gp-title {
     font-size: clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      min(30cqh, calc((100cqw - 1.5 * var(--gp-s) - 102px) / 4.6)),
+      min(30cqh, calc((100cqw - 1.5 * var(--gp-s) - 102px) / max(var(--gp-tw, 0) * var(--gp-face, 1), 4.6))),
       calc(50px * var(--ts, 1) * var(--ls, 1))
     );
     white-space: nowrap;
-    overflow-x: clip;
+    overflow: clip;
+    overflow-clip-margin: 40px;
     text-overflow: ellipsis;
   }
   /* with the way forward along its foot, a wide panel's plate is slimmer and its words take one line each */
@@ -410,7 +419,7 @@
   .gp-panel.gp-has-way .gp-title {
     font-size: clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      min(24cqh, calc((100cqw - 1.5 * var(--gp-s) - 102px) / 5)),
+      min(24cqh, calc((100cqw - 1.5 * var(--gp-s) - 102px) / max(var(--gp-tw, 0) * var(--gp-face, 1), 5))),
       calc(42px * var(--ts, 1) * var(--ls, 1))
     );
   }

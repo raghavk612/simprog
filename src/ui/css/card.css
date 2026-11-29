@@ -555,7 +555,8 @@
     calc(var(--fs) * 0.25 + 8 * var(--pc-u));
 }
 .pc-small .pc-bar i,
-.pc-small .pc-arch {
+.pc-small .pc-arch,
+.pc-small .pc-stats i {
   letter-spacing: 0.04em;
 }
 .pc-mini .pc-num,
@@ -607,18 +608,31 @@
     calc(14px * var(--ts, 1) * var(--ls, 1))
   );
 }
-.pc-mini .pc-open {
-  top: auto;
-  bottom: 26cqh;
-}
 /* A card squeezed for its text size (its size in lines of text: the card's em is the text size) keeps its words whole;
    whatever steps aside is in the card's name or its profile.
-   Shorter than 14 lines (the bench's small card, or a narrowed big one) it has no stats strip, which would rise over the
-   overall. Narrower than 8.5 lines: the plate drops the first name (the last name carries the card) and the portrait
-   shrinks, so the plate clears the overall's column and the head stays on the card; the position chip steps aside while
-   the profile button shows, which would cover it; and an ineligible player's tag heads the plate in its flow, in place
-   of the archetype chip, so the plate keeps about its height. */
+   Shorter than 14 lines (the bench's small card, the mini card, a narrowed big one) the profile button has no room
+   between the words, so while it shows it takes the top corner, where the captain's C steps aside, and the position
+   chip steps aside too (neither on a card without the button). Between 12.5 and 14 lines the stats strip rises over
+   the chip's and the number's place, so while it shows the number steps aside as well; under 12.5 lines (the mini card,
+   or a card narrowed below the small card's 12.77) there is no room for the strip under the overall, and the card has
+   none. Narrower than 8.5 lines: the plate drops the first name (the last name carries the card) and the portrait
+   shrinks, so the plate clears the overall's column and the head stays on the card; and an ineligible player's tag
+   heads the plate in its flow, in place of the archetype chip, so the plate keeps about its height. */
 @container pc (max-height: 14em) {
+  .pc-open {
+    top: 4cqh;
+    right: calc(4cqw + 3px);
+  }
+  .pc:has(.pc-open):is(:hover, :focus-within, .pc-picked) :is(.pc-cap, .pc-ovr span) {
+    display: none;
+  }
+}
+@container pc (12.5em < height <= 14em) {
+  .pc:not(.pc-out):has(.pc-stats):is(:hover, :focus-within, .pc-picked) .pc-ovr i {
+    display: none;
+  }
+}
+@container pc (max-height: 12.5em) {
   .pc-stats {
     display: none;
   }
@@ -630,9 +644,6 @@
   .pc-port {
     left: 38%;
     width: 52%;
-  }
-  .pc:is(:hover, :focus-within, .pc-picked) .pc-ovr span {
-    display: none;
   }
   .pc-warn {
     position: static;

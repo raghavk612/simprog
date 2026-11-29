@@ -89,6 +89,15 @@
 .a11y-font-readable body {
   word-spacing: 0.12em;
 }
+/* A drawn panel's title fits itself to the panel (game.css) by its width in the display face (views/panel.js). These
+   faces set Latin text wider, by up to these ratios over the section titles (measured in Chrome, with Verdana standing
+   in for Atkinson Hyperlegible where it isn't installed); Chinese, Japanese and Hindi titles keep their own faces. */
+.a11y-font-modern:not(:lang(ja), :lang(zh), :lang(hi)) {
+  --gp-face: 1.35;
+}
+.a11y-font-readable:not(:lang(ja), :lang(zh), :lang(hi)) {
+  --gp-face: 1.6;
+}
 .a11y-font-readable h1,
 .a11y-font-readable h2,
 .a11y-font-readable h3 {

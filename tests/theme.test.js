@@ -327,19 +327,31 @@ test('the floor check reads formatted, shorthand and custom-property sizes, and 
   assert.equal(unfloored('var(--s)', viaProp), true, 'a size passed through a custom property is caught');
   assert.equal(unfloored('var(--t)', viaProp), false, 'a floored one passes');
 });
-// R28: the rings on drawn art (the panel and the card's two buttons). A later screen may ring a light surface with
-// --focus, which reads there.
+// R28, R32: the rings on drawn art (the panel and the card's two buttons), as a set: a combined selector or a second rule
+// for one of them counts too. A later screen may ring a light surface with --focus, which reads there.
+const ART_RING = /\.(gp-panel|pc-main|pc-open)\b[^,{]*:focus-visible/g;
+const artRings = css =>
+  [...css.matchAll(/([^{}]*:focus-visible[^{}]*)\{([^{}]*outline:[^{}]*)\}/g)].flatMap(([, sel, body]) =>
+    [...sel.matchAll(ART_RING)].map(m => [m[1], body, sel.trim()]),
+  );
 test('a focus ring on a drawn surface is gold in both themes, and high contrast keeps its own', () => {
   const ui = UI_CSS.map(f => read(f).replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
   assert.equal(hex(darkBlock, '--art-focus'), hex(lightBlock, '--art-focus'));
   assert.ok(contrast(hex(darkBlock, '--art-focus'), hex(darkBlock, '--art-dark')) >= 3);
   assert.match(/html\.a11y-high-contrast\s*\{([^}]*)\}/.exec(theme)[1], /--art-focus:\s*var\(--focus\)/);
-  const art = /\.(gp-panel|pc-main|pc-open)\b[^,{]*:focus-visible/;
-  const rings = [...ui.matchAll(/([^{}]*:focus-visible[^{}]*)\{([^{}]*outline:[^{}]*)\}/g)].filter(
-    ([, sel]) => art.test(sel),
+  const rings = artRings(ui);
+  assert.deepEqual(new Set(rings.map(([c]) => c)), new Set(['gp-panel', 'pc-main', 'pc-open']));
+  for (const [, body, sel] of rings) assert.match(body, /outline:[^;]*var\(--art-focus\)/, sel);
+});
+test('the ring check counts a combined selector and a second rule for one component', () => {
+  const rings = artRings(
+    '.pc-main:focus-visible, .pc-open:focus-visible { outline: 3px solid var(--art-focus); } ' +
+      '.gp-panel:focus-visible { outline: 3px solid var(--art-focus); } ' +
+      ':root[data-mode="full"] .gp-panel:focus-visible { outline: 4px solid var(--art-focus); } ' +
+      '.gp-panel:focus-visible { outline-offset: 5px; }',
   );
-  assert.deepEqual(rings.map(([, sel]) => art.exec(sel)[1]).sort(), ['gp-panel', 'pc-main', 'pc-open']);
-  for (const [, sel, body] of rings) assert.match(body, /outline:[^;]*var\(--art-focus\)/, sel.trim());
+  assert.deepEqual(new Set(rings.map(([c]) => c)), new Set(['gp-panel', 'pc-main', 'pc-open']));
+  assert.equal(rings.length, 4, 'an outline-offset rule alone is not a ring');
 });
 test('forced colours keep the panel’s colour edge, in a system colour', () => {
   const forced = [...a11y.matchAll(/@media \(forced-colors: active\) \{([\s\S]*?)\n\}/g)]

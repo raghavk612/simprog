@@ -73,3 +73,37 @@ test('only a panel with a way forward carries gp-has-way', () => {
   assert.match(panelHtml({ ...opts, way: 'Fix the lineup' }), /<button class="gp-panel gp-team gp-has-way"/);
   assert.match(panelHtml(opts), /<button class="gp-panel gp-team" /);
 });
+// R36: a part that ends in a full stop doesn't double it when the parts are joined into the name.
+test('a panel’s name never doubles a full stop: each part’s own stop is trimmed before the parts are joined', () => {
+  const name = o =>
+    /aria-label="([^"]*)"/.exec(panelHtml({ group: 'week', art: ['sections', 'week'], ...o }))[1];
+  assert.equal(
+    name({
+      title: 'This week',
+      line: 'Plan your week for Bothell.',
+      badge: 'Next step',
+      way: 'Plan practice',
+    }),
+    'This week. Plan your week for Bothell. Next step. Plan practice',
+  );
+  assert.equal(name({ title: '今週', line: '週の計画を立てよう。' }), '今週. 週の計画を立てよう');
+  assert.equal(name({ title: 'इस सप्ताह', line: 'हफ़्ता तय करें।' }), 'इस सप्ताह. हफ़्ता तय करें');
+});
+// R35: the title says how wide it is (in em of its own face), so the stylesheet can fit it: the whole title on one line
+// in a wide panel, its longest word on a line in a tall one.
+test('a panel’s title carries its width and its longest word’s, in em, for the stylesheet to fit it', () => {
+  const hints = title => {
+    const m = /<b class="gp-title" style="--gp-tw:([\d.]+);--gp-ww:([\d.]+)">/.exec(
+      panelHtml({ group: 'week', art: ['sections', 'week'], title, line: 'y' }),
+    );
+    assert.ok(m, title);
+    return [+m[1], +m[2]];
+  };
+  const [whole, word] = hints('Questa settimana');
+  assert.ok(whole > word && word > 4 && whole < 9, `${whole} ${word}`);
+  const [team, teamWord] = hints('Team');
+  assert.equal(team, teamWord);
+  assert.ok(team >= 1.985 && team < 2.5, String(team)); // measured 1.985em in the face
+  assert.ok(hints('ショップ')[0] >= 4.04, 'a kana or CJK character is a full em'); // measured 4.04em
+  assert.ok(hints('इस सप्ताह')[0] >= 3.92); // measured 3.91em
+});
