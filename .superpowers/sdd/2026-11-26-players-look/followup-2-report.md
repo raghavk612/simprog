@@ -488,3 +488,35 @@ planned together under the body's caps. That is a larger planner than this round
 | Control (idle.js, three moves at 9334894, `SIDE` = 1) against 9334894 | identical, every frame of all 22 scenes |
 | Default (v4) trace against 87ee423 | 20 play scenes differ; both titles identical; no page errors |
 | Human caps (transit test) | 9.30 m/s and 11.50 m/s² over 0.1 s windows |
+
+## Fix round 1b (ruling on Important 2: the duration bound)
+
+The ruling: in a v4 run, no pair may stay below its own allowance for more than about 0.41 s of game time, at 1× and
+4×. That applies to every pair, come-over bodies included. The allowance is SPACE.min, or the pair's reaction allowance
+where one applies (`PAIR[kind].gap`: the five's SPACE.min, the bump's SPACE.contest). Below the allowance means under
+the allowance − 0.02, the same 0.02 that motion:qa uses for play bodies.
+
+**Result: the current run does not meet it.** As instructed, I did no further planner tuning. Because a test that fails
+must not be committed, `apart >= 0.25` stays in `tests/transit.test.js` and no code changed in 1b.
+
+Measured over the transit test's own seeds: `chains(speed)` with `L.rng(21)`, 6 chains × 3 made or missed possessions,
+on 52f7d07. Time below the allowance is counted in game time (the sum of `frameDt` over consecutive frames below it):
+
+| Speed | Longest below allowance | Pair (slots) | Where | Closest |
+|---|---|---|---|---|
+| 1× | 0.450 s | 1–3 | chain 3, possession 2 (0-based), the run into play 1 (the visitors' dunk, made) | 0.925 (allowance 0.95) |
+| 4× | 0.800 s | 1–6 | same run | 0.866 (allowance 0.95) |
+
+- Both pairs involve a body with a come-over on (`userData.come`). Neither pair is a reaction pair: the allowance is
+  SPACE.min.
+- Using the gym's own allowances instead (the play's contacts, contest or block) gives the same two worst cases.
+- For comparison, the 40-possession come-over pool used in fix round 1 (made Kangs plays, `L.rng(11)`) reached 0.92 s at
+  1×. That pool is not part of the transit test.
+
+Commands:
+- Probe: a scratch script that steps `tests/playbackHarness.js` over those chains and tracks each pair's consecutive game
+  time below the allowance (not committed).
+- `node --test tests/transit.test.js`: 2 pass, 0 fail.
+- `npm test`: 500 pass, 0 fail, 55.5 s.
+
+No commit was made in 1b: nothing in the repository changed. This section is in the report file, for your ledger commit.
