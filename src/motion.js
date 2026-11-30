@@ -121,12 +121,20 @@ export const SPACE = { min: 0.95, contest: 0.85, block: 0.5 }; // game units cen
    Each player is drawn at desired + an offset that eases back to zero. Two players too close are separated along the line
    between where they were drawn last frame (they were apart then, so the push never flips side as it would if taken from
    this frame's positions alone), and a player the play sends straight through another slides round him on the side he is
-   heading for. Without a previous frame (or with dt 0) it is a plain push apart. */
-export function keepApart(state, desired, { pinned = new Set(), gap = () => SPACE.min, dt = 0 } = {}) {
+   heading for. Without a previous frame (or with dt 0) it is a plain push apart.
+   pace ({limit, brake}: units a second, and a second squared; the run between plays of version 4 on,
+   src/arena/playback.js): each player's offset follows the push no faster than that (follow), so an overlap is resolved
+   over a few frames instead of in one push; `fade` (0..1) takes that much of it off again (the end of the run, which is
+   the next play's own way in: the play starts from its own spots whatever came before). */
+export function keepApart(
+  state,
+  desired,
+  { pinned = new Set(), gap = () => SPACE.min, dt = 0, pace = null, fade = 0 } = {},
+) {
   const n = desired.length,
     prev = state.drawn?.length === n ? state.drawn : null,
     off = state.off?.length === n ? state.off : desired.map(() => ({ x: 0, z: 0 })),
-    relax = Math.exp(-3 * dt),
+    relax = pace ? 0 : Math.exp(-3 * dt), // (paced: the push this frame alone, which the offsets follow)
     q = desired.map((d, i) => ({ x: d.x + off[i].x * relax, z: d.z + off[i].z * relax }));
   for (let round = 0; round < 3; round++)
     for (let i = 0; i < n; i++)
@@ -172,9 +180,114 @@ export function keepApart(state, desired, { pinned = new Set(), gap = () => SPAC
         q[j].x += (tx / tl) * push * kj;
         q[j].z += (tz / tl) * push * kj;
       }
+  if (pace && dt > 0) {
+    const ps = (state.pace =
+      state.pace?.length === n ? state.pace : off.map(o => ({ x: o.x, z: o.z, vx: 0, vz: 0 })));
+    for (let i = 0; i < n; i++) {
+      follow(ps[i], q[i].x - desired[i].x, q[i].z - desired[i].z, dt, pace);
+      q[i].x = desired[i].x + ps[i].x * (1 - fade);
+      q[i].z = desired[i].z + ps[i].z * (1 - fade);
+    }
+  }
   state.drawn = q.map(p => ({ ...p }));
   state.off = q.map((p, i) => ({ x: p.x - desired[i].x, z: p.z - desired[i].z }));
   return q;
+}
+/* One frame (dt seconds) of a point that follows a moving target (tx, tz) the way a body can: its speed at most
+   caps.limit and its change of speed at most caps.brake a second (units), keeping up with the target's own pace and closing
+   what it is behind as fast as it can still stop on it (never past it). s = {x, z, vx, vz} changes in place (it remembers
+   the target, tx and tz, and its pace, tvx and tvz); fresh: the target jumped, do not take its jump for a speed. land: on
+   the target once caught up (closing what is left after keeping its pace this frame); without it a point keeping up is
+   drawn a frame of the target's pace ahead of it (the come-over offset, src/reactions.js comeStep, as it always was). */
+export function follow(s, tx, tz, dt, caps, fresh = false, land = false) {
+  if (!(dt > 0)) return s;
+  const vtx = fresh || s.tx == null ? 0 : (tx - s.tx) / dt,
+    vtz = fresh || s.tz == null ? 0 : (tz - s.tz) / dt;
+  [s.tx, s.tz, s.tvx, s.tvz] = [tx, tz, vtx, vtz];
+  const ex = tx - s.x - (land ? vtx * dt : 0),
+    ez = tz - s.z - (land ? vtz * dt : 0),
+    e = Math.hypot(ex, ez),
+    close = e > 1e-9 ? Math.min(caps.limit, Math.sqrt(1.6 * caps.brake * e), 8 * e) / e : 0;
+  let wx = vtx + ex * close,
+    wz = vtz + ez * close;
+  const w = Math.hypot(wx, wz);
+  if (w > caps.limit) [wx, wz] = [(wx / w) * caps.limit, (wz / w) * caps.limit];
+  let ax = (wx - s.vx) / dt,
+    az = (wz - s.vz) / dt;
+  const a = Math.hypot(ax, az);
+  if (a > caps.brake) [ax, az] = [(ax / a) * caps.brake, (az / a) * caps.brake];
+  s.vx += ax * dt;
+  s.vz += az * dt;
+  s.x += s.vx * dt;
+  s.z += s.vz * dt;
+  return s;
+}
+/* ---- The run between plays, version 4 on (src/arena/playback.js startTransit): a run a body can make ---- */
+// units and seconds (1 unit = 0.929 m). plan, planAccel: what each player's trip keeps to (8.3 m/s, 9 m/s^2); limit,
+// brake: the drawn body, whatever the trip, a come-over and keepApart add to it (9.3 m/s, 11.5 m/s^2: just under
+// motion:qa's caps for the plays' bodies, 9.5 m/s and 12 m/s^2); keep: how keepApart's push follows in it (units a second
+// and a second squared); lead: seconds of each trip's end on the play's own way in.
+export const TRANSIT = {
+  plan: 8.3 / 0.929,
+  planAccel: 9 / 0.929,
+  limit: 9.3 / 0.929,
+  brake: 11.5 / 0.929,
+  keep: { limit: 2.5, brake: 5 },
+  lead: 0.8,
+};
+/* Where a trip is `tau` seconds after setting off: from a to b ({x, z}) in T seconds, going on from the way he was moving
+   (v0 = [vx, vz], units a second) and coming onto b moving as v1: a cubic Hermite curve (its speed and acceleration change
+   smoothly) to where the play would have had him TRANSIT.lead seconds before it starts, then on the play's own way in. */
+export function runAt(a, b, v0, v1, T, tau) {
+  const L = Math.min(TRANSIT.lead, T / 2),
+    T1 = T - L,
+    e = { x: b.x - v1[0] * L, z: b.z - v1[1] * L };
+  if (tau >= T1) {
+    const k = Math.min(tau, T) - T1;
+    return { x: e.x + v1[0] * k, z: e.z + v1[1] * k };
+  }
+  const w = Math.max(0, tau / T1),
+    w2 = w * w,
+    w3 = w2 * w,
+    h = 3 * w2 - 2 * w3, // the share of the way from a to e
+    h0 = T1 * (w3 - 2 * w2 + w),
+    h1 = T1 * (w3 - w2);
+  return {
+    x: a.x + (e.x - a.x) * h + v0[0] * h0 + v1[0] * h1,
+    z: a.z + (e.z - a.z) * h + v0[1] * h0 + v1[1] * h1,
+  };
+}
+/* Whether every trip [{a, b, v0, v1}] taking T seconds keeps to TRANSIT.plan and planAccel, looked at about every
+   1/30 s. */
+function runKeeps(trips, T) {
+  const n = Math.ceil(T * 30),
+    h = T / n;
+  return trips.every(({ a, b, v0, v1 }) => {
+    let p = runAt(a, b, v0, v1, T, 0),
+      v = null;
+    for (let k = 1; k <= n; k++) {
+      const q = runAt(a, b, v0, v1, T, k * h),
+        u = [(q.x - p.x) / h, (q.z - p.z) / h];
+      if (Math.hypot(...u) > TRANSIT.plan) return false;
+      if (v && Math.hypot(u[0] - v[0], u[1] - v[1]) / h > TRANSIT.planAccel) return false;
+      [p, v] = [q, u];
+    }
+    return true;
+  });
+}
+/* The shortest time from T0 (seconds; at most 4 more) in which every trip keeps to them (runKeeps), to a thousandth of a
+   second: it changes no more than the trips do (the same run at any playback speed, whatever frame it starts on). */
+export function runFits(trips, T0) {
+  if (runKeeps(trips, T0)) return T0;
+  let lo = T0,
+    hi = T0 + 4;
+  if (!runKeeps(trips, hi)) return hi;
+  while (hi - lo > 1e-3) {
+    const mid = (lo + hi) / 2;
+    if (runKeeps(trips, mid)) hi = mid;
+    else lo = mid;
+  }
+  return hi;
 }
 
 /* ---- Facing: where a player's body points while the play moves him (both player models) ---- */

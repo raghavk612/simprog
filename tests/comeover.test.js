@@ -4,98 +4,15 @@
 // drawn path with them off, is the come-over alone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as THREE from 'three';
-import { playbackMethods } from '../src/arena/playback.js';
-import { poseMethods } from '../src/arena/pose.js';
 import { CLIP_SECONDS, sampleClip } from '../src/basketball.js';
 import { SPACE } from '../src/motion.js';
 import * as L from '../scripts/motion-lib.mjs';
+import { gym, run, possession as play, CLIPS, dt, M } from './playbackHarness.js';
 
-const dt = 1 / 60,
-  M = L.M; // metres per game unit
-
-/* The Arena's playback on ten bodies: posePlayer puts each where the frame wants him. */
-function gym(reactions = true, speed = 1) {
-  const g = Object.assign(Object.create({ ...playbackMethods, ...poseMethods }), {
-    people: Array.from({ length: 10 }, () => {
-      const p = new THREE.Group();
-      p.userData = {};
-      return p;
-    }),
-    ball: new THREE.Group(),
-    trail: [],
-    nets: [],
-    focusRing: { visible: false, position: new THREE.Vector3() },
-    motion: true,
-    posed: true,
-    speed,
-    frameDt: dt * speed, // as the Arena's: game seconds a frame (the reactions' clock and the run between plays run on it)
-    gait: 0,
-    run: 0,
-    state: null,
-    cast() {},
-    castVisitors() {},
-    score() {},
-    spinBall() {},
-    endFly() {},
-    placePlayBall({ pose }) {
-      this.ball.position.set(pose.ball.x, pose.ball.y, pose.ball.z);
-    },
-    blendBall: b => b,
-    posePlayer(p, q) {
-      p.position.set(q.x, q.y, q.z);
-      p.rotation.set(0, q.yaw, 0);
-    },
-  });
-  if (!reactions) {
-    const resolve = g.resolvePlay;
-    g.resolvePlay = function (clip, o) {
-      resolve.call(this, clip, o);
-      this.reactions = [];
-    };
-  }
-  return g;
-}
-/* Every frame of a possession: each body's drawn spot, the clip, whether the run between plays is on, the come-overs. */
-function run(event, reactions, speed = 1, g = gym(reactions, speed)) {
-  const out = [];
-  g.play(event);
-  for (let f = 0; f < 60 * (2 * CLIP_SECONDS + 6) && g.playTime < 2 * CLIP_SECONDS; f++) {
-    g.playFrame(dt);
-    out.push({
-      at: g.people.map(p => [p.position.x, p.position.z]),
-      clip: g.clipIndex,
-      transit: !!g.transit,
-      comes: (g.reactions || []).filter(r => r.comes).map(r => g.people.indexOf(r.player)),
-      come: g.people.map(p => (p.userData.come ? [p.userData.come.x, p.userData.come.z] : [0, 0])),
-      time: g.playTime,
-      // where the play (with the come-over) wants him: drawn less keepApart's push this frame (spacing.off)
-      want: g.people.map((p, i) => {
-        const o = g.spacing?.off?.[i];
-        return [p.position.x - (o?.x || 0), p.position.z - (o?.z || 0)];
-      }),
-    });
-  }
-  out.gym = g;
-  return out;
-}
 /* A made Kangs play and the visitors' next one, seeded. */
-const MADE = L.clipSet().filter(x => x.clip.outcome === 'made' && x.clip.team === 'home'),
-  NEXT = L.clipSet().filter(x => x.clip.team === 'away');
-const possession = (r, made = MADE, next = NEXT) => {
-  const { clip } = made[Math.floor(r() * made.length)];
-  return {
-    home: 10,
-    visitor: 10,
-    points: clip.points,
-    away: 0,
-    lineup: [],
-    plays: [
-      { ...clip, v: 4 },
-      { ...next[Math.floor(r() * next.length)].clip, v: 4 },
-    ],
-  };
-};
+const MADE = CLIPS.filter(x => x.clip.outcome === 'made' && x.clip.team === 'home'),
+  NEXT = CLIPS.filter(x => x.clip.team === 'away');
+const possession = (r, made = MADE, next = NEXT) => play(r, made, next);
 /* Each frame of `on` with the frame of `off` at the same moment: in a play by the play clock, in the run between plays by
    the frames since it started (null where the other has none). */
 const pairUp = (on, off) => {
@@ -187,7 +104,7 @@ test('version 4: the same teammates come over at 2x and 4x playback as at 1x (th
 });
 
 test('version 4: nothing of a come-over is left once the possession is over (a later play is drawn as it would be alone)', () => {
-  const all = L.clipSet(),
+  const all = CLIPS,
     awayMade = all.filter(x => x.clip.outcome === 'made' && x.clip.team === 'away'),
     home = all.filter(x => x.clip.team === 'home'),
     old = all.filter(x => x.clip.team === 'home'),
@@ -247,21 +164,22 @@ test('version 4: the next play keeps its own allowances (a contest, a screen) wh
       },
       on = run(e, true, 1, swap(gym(true))),
       off = run(e, false, 1, swap(gym(false)));
-    for (let k = 0; k < on.length; k++) {
-      if (on[k].clip !== 1 || on[k].transit || off[k].clip !== 1 || off[k].transit) continue;
+    // (each frame of the next play with the same moment of it without the reactions: pairUp)
+    for (const [k, [a, b]] of pairUp(on, off).entries()) {
+      if (a.clip !== 1 || a.transit || !b || b.clip !== 1) continue;
       // the pairs the play lets come closer than SPACE.min now: where it has them closer, so does the gym
       // (and the ball handler and his man: SPACE.contest, the visitors' play: slots 5 and 0)
       const allowed = [
-        ...(sampleClip(e.plays[1], on[k].time - CLIP_SECONDS).contacts || []),
+        ...(sampleClip(e.plays[1], a.time - CLIP_SECONDS).contacts || []),
         [5, 0, SPACE.contest],
       ];
       for (const [i, j, g] of allowed) {
         const d = f => Math.hypot(f.at[i][0] - f.at[j][0], f.at[i][1] - f.at[j][1]);
-        if (d(off[k]) > SPACE.min - 0.02) continue;
+        if (d(b) > SPACE.min - 0.02) continue;
         checked++;
-        if (d(on[k]) > d(off[k]) + 0.01)
+        if (d(a) > d(b) + 0.01)
           bad.push(
-            `${n} f${k} ${i}-${j}: ${d(on[k]).toFixed(3)} against ${d(off[k]).toFixed(3)} (allowed ${g.toFixed(2)})`,
+            `${n} f${k} ${i}-${j}: ${d(a).toFixed(3)} against ${d(b).toFixed(3)} (allowed ${g.toFixed(2)})`,
           );
       }
     }

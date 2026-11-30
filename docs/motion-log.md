@@ -411,3 +411,31 @@ up (at most 2% of dribble frames), the drawn ball's step per frame at most the p
 dribbled ball's at most 0.25, the high hand in front of the face in at least 98% of steady on-ball frames, the toe of
 every planted foot carrying weight (gait weight 0.3 or more, on the floor, in reach) within 0.01 of where it took hold;
 and a version 3 play posed bit-identically after version 4 frames.
+
+### Version 4: the run between plays (players-look, follow-up batch 2)
+
+The run between plays (`playback.js startTransit`) took everyone to the next play's spots along a smoothstep in a time
+set by the longest trip, capped at 4.2 s; with keepApart's one-frame pushes on top, the drawn bodies reached about 15
+m/s and 100 m/s^2 over 0.1 s windows. From version 4 (of the play the run leads into; v1-v3 runs are drawn as before) it
+is a run a body can make:
+
+- **Each trip** (`motion.js runAt`) is a cubic Hermite curve from where he is, moving as he was drawn moving (less a
+  come-over's own pace, which goes on on top), to where the play would have had him `TRANSIT.lead` (0.8 s) before it
+  starts, then the play's own way in, so he reaches his spot moving as the play starts him (every body starts its play
+  on the move). Every trip ends as the play starts; the run lasts the old time or, if a trip needs it, the shortest
+  time in which every trip keeps to 8.3 m/s and 9 m/s^2 (`runFits`).
+- **keepApart in the run** (`pace`): each body's push follows that frame's push at no more than 2.5 units/s and 5
+  units/s^2 (`follow`), and fades out over the way in (`fade`), so the play starts from its own spots whatever came
+  before. During plays keepApart is as it was.
+- **The drawn body** (`playback.js paced`) follows where the frame puts him at no more than 9.3 m/s and 11.5 m/s^2
+  (just under motion:qa's caps), from the speed he was drawn moving at; it lands on the target once it has caught up.
+  If anyone is not quite on the play's path when it starts, he goes on following it into the play until he has caught
+  up.
+- **The come-over** is back on his run before the way in (the cap leaves `TRANSIT.lead` instead of 0.5 s), and he
+  keeps SPACE.min from everyone only while he is off his run.
+
+Tests: `tests/transit.test.js` (seeded made and missed possessions played one after another, so the run goes both ways,
+at 1x and 4x: every body's drawn speed and acceleration over 0.1 s windows from the last frame of a play through the run
+and 0.5 s into the next play within motion:qa's caps, taken over from the play at no more than 12 m/s^2, and nobody
+behind his run when the next play starts) and `tests/comeover.test.js` (the come-overs on top of it). Both run the
+Arena's playback on ten plain bodies (`tests/playbackHarness.js`).

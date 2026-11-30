@@ -17,7 +17,7 @@
 // stopping PAIR.gap from him (never closer than motion.js SPACE.contest), and back; both turn to face each other (face).
 // They play in the time the play already has after it resolves (and the run back that follows): nothing waits for them.
 import { SHOTS, isDunk } from './basketball.js';
-import { SPACE } from './motion.js';
+import { SPACE, follow } from './motion.js';
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
   sm = x => ((x = clamp(x)), x * x * (3 - 2 * x));
@@ -52,29 +52,7 @@ export const COME = { top: 4.5, accel: 5.4, limit: 5.2, brake: 6.2 }; // limit, 
    running does to the line between them. fresh: the wanted offset jumped (the come-over was called off): do not take its
    jump for a speed. Changes s in place. */
 export function comeStep(s, tx, tz, dt, fresh = false) {
-  if (!(dt > 0)) return s;
-  const vtx = fresh || s.tx == null ? 0 : (tx - s.tx) / dt,
-    vtz = fresh || s.tz == null ? 0 : (tz - s.tz) / dt;
-  s.tx = tx;
-  s.tz = tz;
-  // the wanted offset's own pace, plus closing what he is behind it as fast as he can still stop on it (never past it)
-  const ex = tx - s.x,
-    ez = tz - s.z,
-    e = Math.hypot(ex, ez),
-    close = e > 1e-9 ? Math.min(COME.limit, Math.sqrt(1.6 * COME.brake * e), 8 * e) / e : 0;
-  let wx = vtx + ex * close,
-    wz = vtz + ez * close;
-  const w = Math.hypot(wx, wz);
-  if (w > COME.limit) [wx, wz] = [(wx / w) * COME.limit, (wz / w) * COME.limit];
-  let ax = (wx - s.vx) / dt,
-    az = (wz - s.vz) / dt;
-  const a = Math.hypot(ax, az);
-  if (a > COME.brake) [ax, az] = [(ax / a) * COME.brake, (az / a) * COME.brake];
-  s.vx += ax * dt;
-  s.vz += az * dt;
-  s.x += s.vx * dt;
-  s.z += s.vz * dt;
-  return s;
+  return follow(s, tx, tz, dt, COME, fresh);
 }
 /* The longest trip he can jog in t seconds (comeTime's inverse). */
 export function comeReach(t) {
