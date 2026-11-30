@@ -49,11 +49,12 @@ export const unpack = text =>
   });
 
 if (process.env.KANGS_MOTION_STORE !== '0') {
-  const base = path.join(root, 'node_modules/.cache/kangs-motion'),
-    hash = codeHash(),
-    dir = path.join(base, hash),
-    file = key => path.join(dir, `${crypto.createHash('sha1').update(key).digest('hex')}.json`);
   try {
+    // (a source tree that cannot be read, like a folder that cannot be written, leaves the store off)
+    const base = path.join(root, 'node_modules/.cache/kangs-motion'),
+      hash = codeHash(),
+      dir = path.join(base, hash),
+      file = key => path.join(dir, `${crypto.createHash('sha1').update(key).digest('hex')}.json`);
     fs.mkdirSync(dir, { recursive: true });
     for (const old of fs.readdirSync(base))
       if (old !== hash) fs.rmSync(path.join(base, old), { recursive: true, force: true });

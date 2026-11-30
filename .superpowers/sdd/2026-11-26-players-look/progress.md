@@ -193,3 +193,34 @@ Follow-up batch 2: minor (deferred): motionStore.test proves little on a warm st
 Follow-up batch 2: minor (deferred): codeHash() outside the try in tests/motionStore.js:53 (a path with a space would abort instead of falling back)
 Follow-up batch 2: minor (deferred): comeOverPath approximates (ignores partner detour/push and the fresh flag) — batch 3's joint planner should make it exact
 Follow-up batch 2: complete (commits 87ee423..1cfc28b, 1 parked to batch 3 — 4x body-width overlap, todo in transit.test.js)
+Deploy: players-look bccda07 (follow-up batch 2) merged to main as a7a4933; npm test 607 pass 1 todo, build, motion:qa clean, title loads with no errors; Pages run 46340534078 success.
+Follow-up batch 3 (joint run planner, the 4x body-width todo, the batch-2 minors in that area): dispatched, BASE 6a22fce, brief followup-3-brief.md.
+Follow-up 3: implementer DONE_WITH_CONCERNS (commits d537eb5..0557531). Concerns: 8d22f13/abc366f crash the browser gym alone (fixed in b175d8c); wider sample 54/60 runs above body width (3 possessions 0.12-0.2 s where a come-over jog meets the held ball handler); run length within one 4x frame on the test's 12 runs, up to 0.10 s across all 31 come-over runs; come-over left margin 0.0099 vs 0.02; many tuned settings; live check headless at ~20 fps. Median run 4.4 s. Suite ~59 s.
+Follow-up 3: review dispatched (review-d537eb5..0557531.diff)
+Follow-up 3: review Needs fixes — spec ❌ (Req 1 body width fails ~10% of wider come-over sample; Req 2 frame independence 0.099 s off-seed and 0.3 s first runs; runFits comment untrue), Important: (1) body width on wider sample, (2) frame independence + runFits comment + first-run gap, (3) eased keepApart disables the safety net where the plan is weakest (τ<1 s).
+Follow-up 3: minor (deferred): TRANSIT.handoff exempts first 0.5 s from both accel budgets in runKeeps; motion-log.md:426 stale; no bound on the largest follower lag during the run
+Follow-up 3: minor (deferred): named cases found only by position under seed 21; kind/outcome not asserted; drawn vs planned windows differ
+Follow-up 3: minor (deferred): `need` in startTransit duplicates playFrame's keepApart gap rule
+Follow-up 3: minor (deferred): stale comment src/motion.js:282 (first three control points are tied, not zero)
+Follow-up 3: minor (deferred): comePlan duplicates the `fresh` rule (c.grid?.tx vs s.grid.tx)
+Follow-up 3: minor (deferred): hand-indexed packed arrays (trail, comePlan S); playback.js +475 lines
+Follow-up 3: minor (deferred): PLAN.reach drops far pairs from the problem permanently
+Follow-up 3: minor (deferred): harness has no THREE.Clock stub; 8d22f13 and abc366f not bisect-safe (note in merge)
+Follow-up 3: minor (deferred): margins near bounds (come-over left 0.0099, suite 59 s, many tuned PLAN knobs)
+Follow-up 3: fix round 1/5 dispatched (resumed implementer) with Important 1-3; FIX_BASE 0557531
+Follow-up 3: fix round 1 implemented (commits a1f2072, 0c4938b); re-review dispatched on review-0557531..0c4938b.diff. Implementer concerns: blocks/steals as next play 5/120 runs below body width 0.15-0.33 s; first-run follower trails plan up to 0.87 (test allows 1.0); suite ~65 s.
+Follow-up 3: fix round 1/5 (2 addressed, 2 open — I2 first-run fix brings back the 2(A) follower lag (0.87 under a new 1.0 bound; can occur live: watchTick steps the next possession on the next frame unless timing assist); NEW Important: block/steal next play, come-over follower lags up to 1.39 and drawn bodies go below body width up to 0.33 s, plan accel exceeds follower's 11.5 cap; commits 0557531..0c4938b)
+Follow-up 3: minor (deferred): suite ~65 s vs ~60 s target (runFits linear scan)
+Follow-up 3: minor (deferred): live game not rechecked after in-play come-over change; reactionPlaces samples sampleClip per 1/60 s step (~64 calls/frame at 64x)
+Follow-up 3: minor (deferred): runFits comment says 60-possession sample (uses 40); calls back-to-back first runs "not the same"
+Follow-up 3: minor (deferred, out of scope): keepApart in the run pushes on targets, not drawn bodies, so it can't catch follower-lag closeness
+Follow-up 3: fix round 2/5 dispatched (resumed implementer): I2 first-run 2(A) lag, new Important block/steal follower lag; FIX_BASE 0c4938b
+- Follow-up batch 3: fix round 2 handed back (a7efd80, 07c8371; report 4f? see git log). Re-review dispatched on 0c4938b..07c8371 with the 2 open findings (followup-3-findings-r2.md) -> followup-3-rereview-2.md.
+- Follow-up batch 3: implementer concerns to weigh at the re-review: suite 66.1 s (target ~60); plan start depends on the frame (length does not); next play's ball handler no longer held to his line in the plan; new solver knobs (hinge 0.3, step 2 u/s², 40 sweeps, stillness 0.002); review minors 3, 5, 6 still open.
+- Follow-up batch 3: fix round 2/5 (2 addressed, 0 open — I2 first-run follower lag now <=0.19 under 0.3 via followPath; block/steal follower lag 0.000 on 40/32/6, plan hard-projected to 9 m/s, 11 m/s²; commits 0c4938b..07c8371)
+- Follow-up batch 3: minor (deferred): duplicated statement in place, src/motion.js:490-491
+- Follow-up batch 3: minor (deferred): 'same plan at any playback speed' (tests/transit.test.js:7, docs/motion-log.md:539) is true of the plan's length only; hand-off up to 1.42 units at 4x on fresh first runs
+- Follow-up batch 3: minor (deferred): final followPath plan's spacing not checked at run time (tests and keepApart only)
+- Follow-up batch 3: minor (deferred): suite 66 s against ~60 s
+- Follow-up batch 3: minor (deferred): pool test asserts no end gap and no 2x run (probe clean)
+- Follow-up batch 3: complete (commits 6a22fce..07c8371, review clean after 2 fix rounds). 8d22f13 and abc366f not bisect-safe (browser gym crash fixed in b175d8c).
