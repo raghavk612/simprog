@@ -520,3 +520,35 @@ Commands:
 - `npm test`: 500 pass, 0 fail, 55.5 s.
 
 No commit was made in 1b: nothing in the repository changed. This section is in the report file, for your ledger commit.
+
+## Fix round 1c (ruling: body-width hard bound and personal-space soft bound)
+
+The hard bound fails at 4×, so per the ruling nothing was committed and I did no planner tuning.
+
+What I tested:
+- **Hard bound:** no pair closer than 0.5 units (a body's width) for more than 0.1 s of game time in a row.
+- **Soft bound:** no pair below its own allowance − 0.02 (SPACE.min, or the reaction's PAIR gap) for more than 1.0 s in
+  a row.
+- **Scope:** every pair, come-over bodies included, over transit.test.js's own seeds (`L.rng(21)`, 6 chains × 3
+  possessions), counted in game time (the sum of `frameDt`).
+
+Measured on 52f7d07:
+
+| Speed | Hard bound (< 0.5 units), longest | Soft bound (< allowance − 0.02), longest |
+|---|---|---|
+| 1× | 0.067 s: pair 0–8, chain 0, the run into the visitors' floater (missed), run frames 1319–1583 | 0.450 s: pair 1–3, chain 3, the run into the visitors' dunk (made), run frames 2425–2654 |
+| 4× | **0.333 s**: pair 1–6, chain 3, the run into the visitors' dunk (made), run frames 607–665 (from frame 659) | 0.800 s: pair 1–6, the same run (from frame 664) |
+
+Both bounds pass at 1×. At 4× the soft bound passes and the hard bound fails, on the same chain 3 run as in round 1b.
+
+Commands:
+- `SHOW=1 node --test tests/transit.test.js`, with the two bounds in place of `apart >= 0.25`:
+  `not ok 1 ... error: "closer than a body's width for 0.333 s (4x dunk/made 1-6 f659)"`. The fast-start test passed.
+- `npm test`, with that change: 499 pass, 1 fail (that test), 54.8 s.
+
+The change was reverted, so the tree stays at 52f7d07. The diff is kept outside the repository at
+`/tmp/claude-0/-home-claude/cb80eacb-e80a-585a-a0c4-d5d0d4758d8e/scratchpad/fu2/round1c-bounds.diff`. It contains:
+- the `closeness()` helper, the `BODY` constant and the derivation comment in `tests/transit.test.js`;
+- the `partners` field in `tests/playbackHarness.js`, which now also records the reaction's PAIR gap.
+
+The motion-log paragraph was not written, since nothing is committed.
