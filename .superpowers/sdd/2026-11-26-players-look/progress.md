@@ -215,3 +215,5 @@ Follow-up 3: minor (deferred): live game not rechecked after in-play come-over c
 Follow-up 3: minor (deferred): runFits comment says 60-possession sample (uses 40); calls back-to-back first runs "not the same"
 Follow-up 3: minor (deferred, out of scope): keepApart in the run pushes on targets, not drawn bodies, so it can't catch follower-lag closeness
 Follow-up 3: fix round 2/5 dispatched (resumed implementer): I2 first-run 2(A) lag, new Important block/steal follower lag; FIX_BASE 0c4938b
+- Follow-up batch 3: fix round 2 handed back (a7efd80, 07c8371; report 4f? see git log). Re-review dispatched on 0c4938b..07c8371 with the 2 open findings (followup-3-findings-r2.md) -> followup-3-rereview-2.md.
+- Follow-up batch 3: implementer concerns to weigh at the re-review: suite 66.1 s (target ~60); plan start depends on the frame (length does not); next play's ball handler no longer held to his line in the plan; new solver knobs (hinge 0.3, step 2 u/s², 40 sweeps, stillness 0.002); review minors 3, 5, 6 still open.
