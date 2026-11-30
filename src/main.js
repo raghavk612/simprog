@@ -4,6 +4,9 @@ import './style.css';
 import './theme.css';
 import './ui/css/game.css';
 import './ui/css/card.css';
+import './ui/css/prep.css';
+import './ui/css/prep.full.css';
+import './ui/css/prep.compact.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
 import { onSettingsChange } from './settings.js';
@@ -27,12 +30,13 @@ import { onAction, onChange, runAction } from './ui/actions.js';
 import { confirmDialog } from './ui/dialogs.js';
 import { installFinishOnInput } from './ui/uiMotion.js';
 import { bindHold } from './ui/hold.js';
+import { bindDrag } from './ui/drag.js';
 import { onShortcut, pickWithNumberKeys } from './ui/keyboard.js';
 import { fpHud, reportPlay, syncPresentation, watchTick } from './ui/playback.js';
 import { coachTick, followPage, lessonFailed, onCoachKey } from './ui/tutorial.js';
 import { guardTick } from './ui/lessons.js';
 import { pressClosed, postGame } from './ui/postgame.js';
-import { endPracticeRun } from './ui/screens/prep.js';
+import { endPracticeRun, onPrepKey, dropCard } from './ui/screens/prep.js';
 import { startSeason, syncTitlePause, clearPreviews } from './ui/screens/landing.js';
 import { renamePlayer, onRosterKey, onRosterRowClick } from './ui/screens/roster.js';
 import { onSkillKey } from './ui/screens/breaks.js';
@@ -103,10 +107,18 @@ for (const ev of ['pointerdown', 'keydown'])
 // to the end, and a click on one without a press (assistive tech) asks first (hold.js).
 installFinishOnInput(document);
 bindHold(document, { run: sheetWanted ? recordHeld : runAction, confirm: q => confirmDialog(q) });
+// A Prep session dragged onto a day is played there.
+bindDrag(app, {
+  source: '.pb-card',
+  target: '.pb-day',
+  onDrop: (card, day) => dropCard(card.dataset.plan, +day.dataset.day),
+});
 document.addEventListener('change', onChange);
 document.addEventListener('click', onAction);
 // Escape answers an assistant coach card before the shortcut keys see it (even from a field on the live game's bar).
 document.addEventListener('keydown', onCoachKey);
+// Prep's number keys play its sessions, before the shortcut keys see them (Digit1–5 are the cameras there).
+document.addEventListener('keydown', onPrepKey);
 document.addEventListener('keydown', onShortcut);
 // The coach card follows the page every frame while it scrolls or resizes (capture: inner scrolling panes too).
 addEventListener('scroll', followPage, { capture: true, passive: true });

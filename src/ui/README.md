@@ -39,7 +39,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `hold.js`             | press-and-hold buttons (`data-hold`): the fill, its drain, the shake, the ask |
 | `drag.js`             | dragging a card onto a target (`bindDrag`): the ghost, `.drop-ok`, the drop   |
 | `screens/home.js`     | Home: the next step and the week's timeline                                   |
-| `screens/prep.js`     | Prep: picking the week and running the drills (data: `src/prepPlan.js`)       |
+| `screens/prep.js`     | Prep: playing sessions into the week's days, the motion, running the drills   |
 | `screens/game.js`     | Game day page (before tip-off, live, replays)                                 |
 | `playback.js`         | the live game: possessions, Watch live, timeouts, quarter breaks, replays     |
 | `screens/results.js`  | the result dialog after a game, and its "What changed" (`src/recap.js`)       |
@@ -61,6 +61,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `drawings/*.js`       | the art by group, and its still frame for reduced motion and Low graphics     |
 | `views/panel.js`      | the drawn panel (`panelHtml`) and the broadcast slab (`slabHtml`); no DOM     |
 | `views/playerCard.js` | the player card (`playerCardHtml`) and its rim’s tier (`cardTier`); no DOM    |
+| `views/prepBoard.js`  | Prep's card board: its model (`boardModel`) and markup (`boardHtml`); no DOM  |
 | `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
 
 ## Adding things

@@ -66,7 +66,17 @@
     .pc-last,
     .pc-arch,
     .pc-bar i,
-    .pc-stats b
+    .pc-stats b,
+    .pb-day-n,
+    .pb-day-t,
+    .pb-day-s,
+    .pb-name,
+    .pb-tag,
+    .pb-meter-l,
+    .pb-total > dt,
+    .pb-meter-v,
+    .pb-total > dd,
+    .week-done > h1
   ) {
   font-style: normal;
   font-synthesis-style: none;
@@ -375,16 +385,6 @@ button.small,
   gap: 10px;
 }
 /* Screens added later (roster viewer, practice planner, drills, score bug, handbook): dimmed states stay readable, and high contrast gets the same black, white and gold treatment. */
-.plan-slot.used {
-  opacity: 1;
-  background: transparent;
-}
-.plan-slot.used b {
-  color: var(--ink-2);
-}
-.plan-slot.open b {
-  color: var(--ink-2);
-}
 .rv-table tr.out td {
   opacity: 0.8;
 }
@@ -399,26 +399,6 @@ button.small,
   background: #000 !important;
   border: 2px solid #fff !important;
   box-shadow: none !important;
-}
-.a11y-high-contrast .plan-slot {
-  background: #000 !important;
-  border: 2px solid #fff !important;
-  opacity: 1 !important;
-}
-.a11y-high-contrast .plan-slot.open {
-  border-style: dashed !important;
-}
-.a11y-high-contrast .plan-slot span,
-.a11y-high-contrast .plan-slot b,
-.a11y-high-contrast .plan-slot small,
-.a11y-high-contrast .plan-x {
-  color: #fff !important;
-}
-.a11y-high-contrast .plan-slot.filled {
-  background: #fff !important;
-}
-.a11y-high-contrast .plan-slot.filled * {
-  color: #000 !important;
 }
 .a11y-high-contrast .rv-num {
   display: none;
@@ -1622,6 +1602,96 @@ dialog:has(.settings) .modal-content {
   }
   .pc-picked .pc-main {
     border-color: Highlight;
+  }
+}
+
+/* ---- Prep's card board (src/ui/css/prep.css) in high contrast and forced colours: the drawings and the scrim go, and
+   the slants with them. A day and a card are plain boxes in the button's own outline, so each state shows in its
+   border: dashed for the next open day and for a card that is played, the session's colour (7:1 on black) on a day
+   that holds one. ---- */
+.a11y-high-contrast :is(.pb-day, .pb-card)::before,
+.a11y-high-contrast .pb-day > .ka-scrim {
+  display: none;
+}
+.a11y-high-contrast :is(.pb-day, .pb-card, .pb-meter, .pb-total) {
+  border: 2px solid var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast .pb-day.next {
+  border-style: dashed;
+  border-color: var(--score);
+}
+.a11y-high-contrast .pb-day[data-ses] {
+  border-color: var(--ses);
+  color: var(--ink);
+}
+.a11y-high-contrast .pb-day.running {
+  border-width: 5px;
+  filter: none;
+}
+.a11y-high-contrast .pb-day.drop-ok:is(.next, .open) {
+  border-color: var(--score);
+  border-style: solid;
+}
+.a11y-high-contrast .pb-card[aria-pressed='true'] {
+  border-style: dashed;
+}
+.a11y-high-contrast .pb-art {
+  margin: 0;
+  background: var(--page);
+  clip-path: none;
+  opacity: 1;
+  filter: none;
+}
+.a11y-high-contrast :is(.pb-key, .pb-tag, .pb-x) {
+  background: var(--page);
+  color: var(--ink);
+  outline: 1px solid var(--ink);
+}
+.a11y-high-contrast .pb-bar {
+  background: var(--page);
+  outline: 1px solid var(--ink);
+}
+.a11y-high-contrast .pb-bar-base {
+  background: var(--ink);
+}
+.a11y-high-contrast .pb-bar-delta:is(.pb-gain, .pb-loss) {
+  background: var(--score);
+}
+@media (forced-colors: active) {
+  .pb-day::before,
+  .pb-card::before,
+  .pb-day > .ka-scrim,
+  .pb-art::after {
+    display: none;
+  }
+  .pb-art {
+    clip-path: none;
+  }
+  .pb-meter,
+  .pb-total,
+  .pb-key,
+  .pb-tag,
+  .pb-bar {
+    border: 1px solid CanvasText;
+  }
+  .pb-day.next,
+  .pb-card[aria-pressed='true'] {
+    border-style: dashed;
+  }
+  .pb-day.running {
+    border-width: 5px;
+    filter: none;
+  }
+  .pb-day.drop-ok:is(.next, .open) {
+    border-color: Highlight;
+  }
+  .pb-bar > i {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .pb-bar > .pb-bar-delta:is(.pb-gain, .pb-loss) {
+    background: Highlight;
   }
 }
 

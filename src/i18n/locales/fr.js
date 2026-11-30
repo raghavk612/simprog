@@ -275,11 +275,8 @@ export default {
       'Des joueurs fatigués réussissent moins de tirs. Une équipe soudée crée de meilleures occasions. La salle d’étude garde votre cinq éligible.',
     planP2:
       'Chaque séance débloquée est consignée dans votre journal de décisions et dans le bilan d’après-match.',
-    slot: 'Créneau {{n}}',
     used: 'Utilisé cette semaine',
-    open: 'Libre',
     pick: 'Choisissez une séance ci-dessous',
-    removeAria: 'Retirer {{name}} du plan',
     planned: '{{n}} / {{cap}} prévus',
     start: 'Commencer l’entraînement',
     startOne: 'Commencer l’entraînement: 1 exercice',
@@ -290,9 +287,6 @@ export default {
     cardKicker: '1 créneau · épreuve d’adresse',
     perfectSkill: 'Exercice parfait : +1 adresse, +2 moral',
     perfectMorale: 'Exercice parfait : +2 moral',
-    inPlan: '✓ Dans le plan · retirer',
-    planFull: 'Plan complet',
-    add: 'Ajouter au plan',
     unlockedMsg: 'Séance débloquée : {{name}}. {{log}}',
     unlockedPerfect: 'Séance débloquée avec le bonus d’exercice parfait : {{name}}. {{log}}',
     missMsg: '{{made}} sur {{total}}. Pas assez pour débloquer {{name}} ; le créneau reste libre.',
@@ -303,10 +297,8 @@ export default {
     finish: 'Terminer l’entraînement',
     session: 'Entraînement · {{name}}',
     more: '{{n}} de plus après celui-ci',
-    doneUnlocked: 'Débloqué : {{names}}.',
     doneMissed: 'Les exercices manqués restent dans votre plan pour réessayer.',
     doneNone: 'Aucune séance débloquée. Vos créneaux sont toujours libres, réessayez.',
-    titleWon: 'Entraînement terminé · {{won}} sur {{total}} débloqués',
     titleNone: 'Entraînement non débloqué',
     fxUpTo: 'jusqu’à {{n}}',
     focusNote:
@@ -766,7 +758,7 @@ export default {
     },
     c: {
       week: {
-        plan: 'Vous avez trois choix par semaine. {{name}} est un bon début, mais ça les fatigue, alors équilibrez.',
+        plan: 'Vous avez trois jours par semaine. Jouez une carte dans un jour : {{name}} est un bon début, mais ça les fatigue, alors équilibrez.',
         home: 'On commence par {{opp}}. Chaque semaine se passe pareil : préparer, jouer, après-match. Commencez ici.',
         run: 'Bien. Maintenant, il faut le mériter sur le terrain.',
         retry: 'Raté. Recommencez, ou gardez le créneau libre pour le match.',
@@ -823,8 +815,10 @@ export default {
     tip: {
       lineup: 'Un joueur de votre cinq ne peut pas jouer. Corrigez-le avant l’entre-deux.',
       inbox: 'Chaque réponse change le moral, la cohésion ou les jetons. Les pastilles disent de combien.',
-      scout: '{{name}} montre comment ils jouent, et mes conseils entre les quarts-temps s’affinent.',
-      drill: 'Un exercice raté n’use pas son créneau. Recommencez, ou gardez le créneau pour autre chose.',
+      scout:
+        'Jouez {{name}} dans un jour. Elle montre comment ils jouent, et mes conseils entre les quarts-temps s’affinent.',
+      drill:
+        'Un exercice raté n’use pas son jour. Recommencez, ou reprenez la carte et jouez-en une autre ce jour-là.',
       tokens:
         'Chaque match rapporte des jetons, une victoire davantage. « {{clinic}} » en Préparation aussi.',
     },
@@ -2215,15 +2209,28 @@ export default {
     filmDone: 'Vidéo étudiée',
     practiceDone: 'Entraînement fait',
     allPlanned: 'Tous les créneaux sont prévus',
-    pickFirst: 'Ajoutez au moins une séance au plan.',
+    pickFirst: 'Jouez au moins une séance dans un jour.',
     seasonOver: 'La saison est terminée.',
     clinicDesc:
       'Vos joueurs entraînent des enfants du quartier pendant une matinée. Cela finance le programme et attire du public.',
     filmFree: 'Gratuit avec la salle vidéo',
     suggest: 'Plan suggéré',
     repeat: 'Reprendre la semaine dernière',
-    fillNote: 'Remplit seulement les créneaux libres. Vos choix restent.',
     afterStep: 'L’étape suivante de la semaine passe d’abord.',
+    day: 'Jour {{n}}',
+    nextOpen: 'Prochain libre',
+    dayAria: 'Jour {{n}} : {{name}}. La reprendre.',
+    dayEmptyAria: 'Jour {{n}} : vide',
+    weekPlan: 'Plan de la semaine',
+    once: 'Chaque séance sert une fois par semaine.',
+    hintPlay: 'Jouez une séance au Jour {{n}} : cliquez, faites-la glisser ou appuyez sur 1–7.',
+    hintPlanned: '{{n}} jours prévus sur {{cap}}. Appuyez sur un jour pour reprendre sa carte.',
+    hintDone: 'Tous les jours de la semaine sont utilisés. Le jour de match arrive.',
+    weekFull: 'Tous les jours sont pris. Reprenez d’abord une carte.',
+    totalsAria: '{{n}} jours prévus sur {{cap}}. Énergie de la rotation : de {{from}} à {{to}}. {{changes}}',
+    weekDone: 'Semaine terminée',
+    playedOne: '1 séance jouée',
+    playedMany: '{{n}} séances jouées',
   },
   nudge: {
     btn: {

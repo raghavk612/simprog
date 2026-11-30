@@ -274,11 +274,8 @@ export default {
       'I giocatori stanchi segnano meno. Una squadra affiatata crea tiri migliori. La sala studio mantiene idoneo il tuo quintetto.',
     planP2:
       'Ogni sessione sbloccata viene registrata nel tuo diario delle decisioni e nell’analisi post-partita.',
-    slot: 'Slot {{n}}',
     used: 'Usato questa settimana',
-    open: 'Libero',
     pick: 'Scegli una sessione qui sotto',
-    removeAria: 'Rimuovi {{name}} dal piano',
     planned: '{{n}} / {{cap}} pianificati',
     start: 'Inizia l’allenamento',
     startOne: 'Inizia l’allenamento: 1 esercizio',
@@ -289,9 +286,6 @@ export default {
     cardKicker: '1 slot · prova di abilità',
     perfectSkill: 'Esercizio perfetto: +1 abilità, +2 morale',
     perfectMorale: 'Esercizio perfetto: +2 morale',
-    inPlan: '✓ Nel piano · rimuovi',
-    planFull: 'Piano completo',
-    add: 'Aggiungi al piano',
     unlockedMsg: 'Sessione sbloccata: {{name}}. {{log}}',
     unlockedPerfect: 'Sessione sbloccata con il bonus per esercizio perfetto: {{name}}. {{log}}',
     missMsg: '{{made}} su {{total}}. Non basta per sbloccare {{name}}; lo slot resta libero.',
@@ -302,10 +296,8 @@ export default {
     finish: 'Termina l’allenamento',
     session: 'Allenamento · {{name}}',
     more: '{{n}} dopo questo',
-    doneUnlocked: 'Sbloccato: {{names}}.',
     doneMissed: 'Gli esercizi falliti restano nel piano per riprovare.',
     doneNone: 'Nessuna sessione sbloccata. I tuoi slot sono ancora liberi: riprova.',
-    titleWon: 'Allenamento completato · {{won}} su {{total}} sbloccati',
     titleNone: 'Allenamento non sbloccato',
     fxUpTo: 'fino a {{n}}',
     focusNote:
@@ -763,7 +755,7 @@ export default {
     },
     c: {
       week: {
-        plan: 'Hai tre scelte a settimana. {{name}} è un buon inizio, ma li stanca, quindi bilancia.',
+        plan: 'Hai tre giorni a settimana. Gioca una carta in un giorno: {{name}} è un buon inizio, ma li stanca, quindi bilancia.',
         home: 'Si parte da {{opp}}. Ogni settimana va allo stesso modo: prepara, gioca, dopopartita. Inizia da qui.',
         run: 'Bene. Ora bisogna guadagnarselo in campo.',
         retry: 'Non è andata. Riprova, o porta lo slot libero alla partita.',
@@ -817,8 +809,10 @@ export default {
     tip: {
       lineup: 'Qualcuno nel tuo quintetto non può giocare. Sistemalo prima della palla a due.',
       inbox: 'Ogni risposta cambia morale, chimica o gettoni. Le etichette dicono di quanto.',
-      scout: '{{name}} mostra come giocano, e i miei consigli tra i quarti diventano più precisi.',
-      drill: 'Un esercizio fallito non consuma il suo slot. Riprova, o tieni lo slot per altro.',
+      scout:
+        'Gioca {{name}} in un giorno. Mostra come giocano, e i miei consigli tra i quarti diventano più precisi.',
+      drill:
+        'Un esercizio fallito non consuma il suo giorno. Riprova, o riprendi la carta e giocane un’altra in quel giorno.',
       tokens: 'Ogni partita dà gettoni, una vittoria di più. Anche «{{clinic}}» in Preparazione.',
     },
   },
@@ -2168,15 +2162,29 @@ export default {
     filmDone: 'Video studiato',
     practiceDone: 'Allenamento fatto',
     allPlanned: 'Tutti gli slot sono pianificati',
-    pickFirst: 'Aggiungi almeno una sessione al piano.',
+    pickFirst: 'Gioca almeno una sessione in un giorno.',
     seasonOver: 'La stagione è finita.',
     clinicDesc:
       'I tuoi giocatori allenano i ragazzi del quartiere per una mattina. Finanzia il programma e porta pubblico.',
     filmFree: 'Gratis con la sala video',
     suggest: 'Piano suggerito',
     repeat: 'Ripeti la settimana scorsa',
-    fillNote: 'Riempie solo gli slot liberi. Le tue scelte restano.',
     afterStep: 'Prima il prossimo passo della settimana.',
+    day: 'Giorno {{n}}',
+    nextOpen: 'Prossimo libero',
+    dayAria: 'Giorno {{n}}: {{name}}. Riprendila.',
+    dayEmptyAria: 'Giorno {{n}}: vuoto',
+    weekPlan: 'Piano della settimana',
+    once: 'Ogni sessione si usa una volta a settimana.',
+    hintPlay: 'Gioca una sessione nel Giorno {{n}}: cliccala, trascinala o premi 1–7.',
+    hintPlanned: '{{n}} giorni pianificati su {{cap}}. Premi un giorno per riprendere la sua carta.',
+    hintDone: 'Tutti i giorni di questa settimana sono usati. Poi c’è il giorno della partita.',
+    weekFull: 'Tutti i giorni sono pieni. Riprendi prima una carta.',
+    totalsAria:
+      '{{n}} giorni pianificati su {{cap}}. Energia della rotazione: da {{from}} a {{to}}. {{changes}}',
+    weekDone: 'Settimana completata',
+    playedOne: '1 sessione giocata',
+    playedMany: '{{n}} sessioni giocate',
   },
   nudge: {
     btn: {

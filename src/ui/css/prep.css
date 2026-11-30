@@ -1,0 +1,533 @@
+/* Prep's card board (src/ui/views/prepBoard.js, src/ui/screens/prep.js): what the laptop and the phone layouts share.
+   The components' look (the session cards, the days and their states, the meters, the foot), their motion, and a plain
+   one-column flow that works at any width: the days, the meters, the sessions, then the hint and the way forward.
+   prep.full.css and prep.compact.css lay the same markup out for a laptop and a phone.
+
+   A card that flies or is dragged is a copy of it in <body> (uiMotion.js), so a card and a day take their look from
+   their own classes and attributes, never from an ancestor inside the board. A day and a card are flight targets, which
+   are hidden through their opacity while the copy flies: neither has a transition on opacity. High contrast and forced
+   colours for the board are at the end of a11y.css. */
+
+/* ---- The flow ----
+   The page holds the sessions first and the days after them, so the keyboard goes pick, check, run. On screen the days
+   come first: the days-and-action column (.prep-side) spans the board's four rows as a subgrid, with the sessions laid
+   in its third. */
+.pb {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(4, auto);
+  gap: 14px;
+}
+.pb > .prep-side {
+  grid-area: 1 / 1 / 5 / 2;
+  display: grid;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+.pb > .prep-list {
+  grid-area: 3 / 1;
+  position: relative;
+  z-index: 1; /* over the column's empty third row, so the cards take the presses */
+  min-width: 0;
+}
+.pb-days {
+  grid-row: 1;
+}
+.pb-meters {
+  grid-row: 2;
+}
+.pb-foot {
+  grid-row: 4;
+}
+
+/* ---- The days ----
+   One button each, a rectangle with its focus ring whole; the slanted plate is its ::before, at the one angle on the
+   day's height (--h). Its ::after stays free for the burst (game.css), in the session's colour. */
+.pb-days {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pb-day {
+  --h: calc(88px * var(--ts, 1) * var(--ls, 1));
+  --s: calc(var(--h) * var(--slant));
+  --plate: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  --burst: var(--ses, var(--tier-gold));
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  min-height: var(--h);
+  margin: 0;
+  padding: 8px calc(var(--s) * 0.6 + 10px) 8px calc(var(--s) * 0.8 + 10px);
+  border: 2px solid transparent; /* forced colours draw it as the button's outline */
+  border-radius: 0;
+  background: none;
+  color: var(--ink-2);
+  font-family: var(--body);
+  text-align: left;
+  transition: transform var(--t-hover) var(--ease-game);
+}
+.pb-day::before,
+.pb-day > .ka-art,
+.pb-day > .ka-scrim {
+  position: absolute;
+  inset: -2px;
+  clip-path: var(--plate);
+}
+.pb-day::before {
+  content: '';
+  z-index: -2;
+  border-top: 4px solid var(--line-2);
+  background: var(--panel-2);
+}
+.pb-day > .ka-art,
+.pb-day > .ka-scrim {
+  z-index: -1;
+}
+.pb-day[aria-disabled='true'] {
+  cursor: default;
+}
+.pb-day[aria-disabled='true']:hover {
+  filter: none;
+}
+.pb-day-n {
+  font: 800 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.pb-day-t {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  overflow-wrap: normal; /* a word wider than the day ends in …, never splits */
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.pb-day-s {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.pb-day-s svg,
+.pb-x svg {
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pb-day-why {
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.3;
+}
+/* The next open day: where the next card goes. */
+.pb-day.next {
+  color: var(--score);
+}
+.pb-day.next::before {
+  border-top-color: var(--score);
+  background: color-mix(in srgb, var(--score) 16%, var(--panel-2));
+}
+/* A day holding a session (planned, running or run): its drawing under a scrim that keeps the words readable, with the
+   session's colour along the top and on the day's number. Like every drawn surface it stays dark in light mode. */
+.pb-day[data-ses] {
+  color: var(--art-ink);
+}
+.pb-day[data-ses]::before {
+  background: var(--art-plate);
+}
+.pb-day > .ka-scrim {
+  border-top: 4px solid var(--ses);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--art-dark) 94%, transparent) 0,
+    color-mix(in srgb, var(--art-dark) 82%, transparent) 45%,
+    color-mix(in srgb, var(--art-dark) 38%, transparent) 100%
+  );
+}
+.pb-day[data-ses] > .pb-day-n {
+  color: var(--ses);
+}
+.pb-day > .pb-x {
+  position: absolute;
+  top: 8px;
+  right: calc(var(--s) * 0.4 + 8px);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--art-dark);
+  color: var(--art-ink);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  opacity: 0.7;
+  transition: opacity var(--t-hover) var(--ease-game);
+}
+.pb-day:is(:hover, :focus-visible) > .pb-x {
+  opacity: 1;
+}
+/* Running (its drill is on screen): lit. A day that has run carries a tick. */
+.pb-day.running {
+  filter: brightness(1.25);
+}
+.pb-day.running > .ka-scrim {
+  border-top-width: 8px;
+}
+/* A card being dragged can land on any day that is open. */
+.pb-day.drop-ok:is(.next, .open)::before {
+  border-top-color: var(--score);
+  background: color-mix(in srgb, var(--score) 26%, var(--panel-2));
+}
+/* A dealt card's day until its turn to fly (screens/prep.js). */
+.pb-day.pb-wait {
+  opacity: 0;
+}
+
+/* ---- The sessions ----
+   A card is one button: the drawing's window with the number key, the name and line, the effect chips, and once
+   played the day it is in. Its slanted plate is its ::before; the window carries the session's colour, on its dark
+   drawing, so nothing in that colour sits on the light page. The window takes a share of the card's width, and the
+   chips go under the words where the card is too narrow for both, so the card fits any column it is given. */
+.pb-cards {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.prep-row {
+  min-width: 0;
+}
+.pb-card {
+  --h: calc(96px * var(--ts, 1) * var(--ls, 1));
+  --s: calc(var(--h) * var(--slant));
+  --plate: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: clamp(84px, 24%, 132px) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
+  width: 100%;
+  min-height: var(--h);
+  margin: 0;
+  padding: 0 calc(var(--s) + 12px) 0 0;
+  border: 2px solid transparent; /* forced colours draw it as the button's outline */
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--body);
+  text-align: left;
+  touch-action: none; /* a finger drags the card to a day (drag.js) */
+  transition: transform var(--t-hover) var(--ease-game);
+}
+.pb-card::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: var(--panel-2);
+  clip-path: var(--plate);
+}
+.pb-art {
+  position: relative;
+  align-self: stretch;
+  min-height: var(--h);
+  margin: -2px 0 -2px -2px;
+  overflow: hidden;
+  background: var(--art-plate);
+  clip-path: var(--plate);
+}
+.pb-art::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--ses);
+}
+.pb-key {
+  position: absolute;
+  top: 8px;
+  left: calc(var(--s) + 6px);
+  z-index: 1;
+  min-width: 1.7em;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: var(--art-dark);
+  color: var(--art-ink);
+  font: 800 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--display);
+  text-align: center;
+}
+.pb-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  min-width: 0;
+  padding: 10px 0;
+}
+.pb-text {
+  flex: 1 1 230px;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.pb-name {
+  font: italic 800 calc(24px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.pb-line {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-2);
+  font: 400 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+/* Why a card can't be played, in place of its line. */
+.pb-line.pb-why {
+  color: var(--ink);
+  font-weight: 600;
+}
+.pb-fx {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 220px;
+}
+.pb-fx > .chip {
+  padding: 2px 7px;
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+/* The day a played card is in, on its window (the drawing under it has faded). */
+.pb-tag {
+  position: absolute;
+  bottom: 12px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--art-dark);
+  color: var(--art-ink);
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+@media (hover: hover) {
+  .pb-card:not([aria-disabled='true'], [aria-pressed='true']):hover {
+    transform: translateX(6px);
+  }
+}
+.pb-card:not([aria-disabled='true'], [aria-pressed='true']):focus-visible {
+  transform: translateX(6px);
+}
+/* Played, or not playable now: the drawing fades and the words stay readable. */
+.pb-card:is([aria-pressed='true'], [aria-disabled='true']) > .pb-art {
+  opacity: 0.45;
+  filter: grayscale(0.7);
+}
+.pb-card:is([aria-pressed='true'], [aria-disabled='true']) .pb-name {
+  color: var(--ink-2);
+}
+.pb-card[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+.pb-card[aria-disabled='true']:hover {
+  filter: none;
+}
+/* The copy that follows the pointer while a card is dragged. */
+.pb-card.drag-ghost {
+  filter: drop-shadow(0 10px 18px var(--shade));
+}
+.pb-once {
+  margin: 10px 0 0;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+
+/* ---- The meters ----
+   The rotation's energy now and after the planned days, with a bar (its two strips are full width and only their
+   transforms change), and what the plan changes besides. */
+.pb-meters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+}
+.pb-meter,
+.pb-total {
+  min-width: 0;
+  padding: 8px 14px;
+  background: var(--panel-2);
+}
+.pb-meter {
+  flex: 1 1 220px;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+}
+.pb-totals {
+  flex: 3 1 320px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.pb-total {
+  flex: 1 1 84px;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+}
+.pb-meter-l,
+.pb-total > dt {
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.pb-meter-v,
+.pb-total > dd {
+  margin: 0;
+  font: italic 800 calc(24px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pb-meter-v {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.pb-from,
+.pb-arrow {
+  color: var(--ink-2);
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+}
+.pb-to.up,
+.pb-total.up > dd {
+  color: var(--good);
+}
+.pb-to.down,
+.pb-total.down > dd {
+  color: var(--bad);
+}
+.pb-total.zero > dd {
+  color: var(--ink-2);
+}
+.pb-bar {
+  position: relative;
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--panel-3);
+}
+.pb-bar > i {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+}
+.pb-bar-base {
+  background: var(--ink-2);
+}
+.pb-bar-delta.pb-gain {
+  background: var(--good-solid);
+}
+.pb-bar-delta.pb-loss {
+  background: var(--bad-solid);
+}
+
+/* ---- The foot: what to do next, the two one-click plans, and the way forward (the page's one purple) ---- */
+.pb-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.pb-hint {
+  flex: 1 1 260px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+}
+.pb-fill {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pb-fill > button,
+.pb-foot > button {
+  min-height: 44px;
+}
+.pb-foot > .page-action > button {
+  min-width: 220px;
+  min-height: 52px;
+}
+/* The plan's count is in the hint; a layout that hides the hint can show it. */
+.pb-foot .page-status {
+  display: none;
+}
+
+/* ---- Motion that plays once (uiMotion.js playOnce; the shake, pop and burst are game.css's) ---- */
+/* The next open day's words slide in when the next open day changes. */
+@keyframes pb-cue {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+.pb-day.pb-cue > .pb-day-t {
+  animation: pb-cue var(--t-feedback) var(--ease-game);
+}
+
+/* ---- "Week complete", the card that ends a run in the dialog ---- */
+@keyframes pb-done {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+.week-done {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px 12px 16px;
+  text-align: center;
+}
+.week-done > h1 {
+  color: var(--score);
+  font: italic 800 calc(44px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  animation: pb-done var(--t-feedback) var(--ease-game);
+}
+.week-done.fail > h1 {
+  color: var(--ink);
+}
+.week-done > .chips {
+  justify-content: center;
+}
+.week-done > button {
+  min-width: 200px;
+  min-height: 48px;
+  margin-top: 6px;
+}

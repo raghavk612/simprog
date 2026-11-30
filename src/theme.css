@@ -2230,167 +2230,10 @@ body:has(#modal[open]) .coach-glow:not(#modal *) {
   font-weight: 700;
 }
 
-/* ---- Prep: one list of picks on the left, the week's three slots and the way forward on the right ---- */
-.prep-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 16px;
-  align-items: start;
-}
-.card.prep-list {
-  padding: 4px 16px;
-}
-.prep-list ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.prep-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 -16px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--line);
-}
-.prep-row:first-child {
-  border-top: 0;
-}
-/* A pick in the plan is a selected row (soft accent and a bar at its edge), not a purple button. */
-.prep-row.on {
-  background: var(--selected-bg, var(--accent-soft));
-  box-shadow: inset 3px 0 0 var(--selected-line, var(--accent));
-}
-.prep-main {
-  flex: 1;
-  min-width: 0;
-}
-.prep-main strong {
-  display: block;
-  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
-}
-.prep-main small {
-  display: block;
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-  line-height: 1.35;
-}
-.prep-fx {
-  flex: none;
-  width: 260px;
-  gap: 4px;
-}
-.prep-fx .chip {
-  padding: 2px 7px;
-  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
-}
-/* "Suggested plan" and "Repeat last week", above the list. */
-.prep-fill {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-.prep-fill small {
-  color: var(--ink-2);
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-}
-.prep-fill + ul .prep-row:first-child {
-  border-top: 0;
-}
-/* Why Run the week is disabled, and (phones only, where the slots are hidden) how many picks are in the plan. */
-.prep-side .page-action {
-  display: grid;
-  gap: 6px;
-}
-.prep-side .page-action > button {
-  min-height: 52px;
-}
+/* ---- Prep's card board is src/ui/css/prep.css. Why its way forward can't be pressed yet, beside it: ---- */
 .page-why {
   color: var(--ink-2);
   font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-}
-.prep-side .page-status {
-  display: none;
-}
-/* On a phone the plan's count sits in the page's action bar (.page-action) and the picked rows are highlighted, so the
-   three slot boxes, which would push Run the week below the fold, are left out. The side column itself sticks above the
-   tab bar: a sticky .page-action can't leave its parent, and the column is otherwise below the list. "Go to the game"
-   is the Game day tab at the top of the page, so the bar holds only the way forward. */
-@media (max-width: 620px) {
-  .prep-grid > .prep-side {
-    position: sticky;
-    top: auto;
-    bottom: calc(var(--tabh) + 8px);
-    z-index: 20;
-  }
-  .prep-side .plan-slots,
-  .prep-side > .prep-go {
-    display: none;
-  }
-  /* Another step comes first (prepPrimary): it is the docked bar, and Run the week waits at the foot of the list. */
-  .prep-grid > .prep-side.waits {
-    position: static;
-  }
-  .prep-side .page-status {
-    display: block;
-    color: var(--ink-2);
-    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-  }
-}
-.prep-row button {
-  flex: none;
-  min-width: 104px;
-}
-.prep-icon {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  color: var(--ink-3);
-}
-.prep-icon svg {
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.prep-row .office-icon {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  margin: 0;
-  padding: 0;
-  background: none;
-  border: 0;
-  color: var(--ink-3);
-}
-.prep-row .office-icon svg {
-  width: 100%;
-  height: 100%;
-}
-.prep-side {
-  position: sticky;
-  top: 12px;
-  display: grid;
-  gap: 10px;
-}
-.prep-side .plan-slots {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-.prep-side .plan-slot {
-  min-height: 64px;
-  padding: 10px 14px;
-}
-.prep-side .plan-slot b {
-  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
-}
-.prep-side > button {
-  min-height: 52px;
 }
 
 /* ---- Roster: the five first, the table behind a button ---- */
@@ -2971,28 +2814,17 @@ body[data-view='game'] .page-action {
   body.live-match .demo-guide.collapsed {
     right: 190px;
   }
-  .prep-grid,
   .gear-layout,
   .standings-grid,
   .lockers-grid,
   .data-cols {
     grid-template-columns: minmax(0, 1fr);
   }
-  .prep-side,
   .gear-layout > .gear-loadout {
     position: static;
   }
   .squad.starters {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (max-width: 760px) {
-  .prep-row {
-    flex-wrap: wrap;
-  }
-  .prep-fx {
-    width: 100%;
-    order: 3;
   }
 }
 @media (max-width: 620px) {

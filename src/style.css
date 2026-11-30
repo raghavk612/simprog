@@ -3289,62 +3289,6 @@ dialog.confirm-dlg {
 /* softer glow on selected nav + game tracker */
 
 /* ---- practice plan + skill drills ---- */
-.plan-slots {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-.plan-slot {
-  position: relative;
-  min-height: 84px;
-  padding: 12px 14px;
-  border-radius: 4px;
-  border: 1.5px dashed var(--line);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-}
-.plan-slot span {
-  font: 700 calc(11px * var(--ts, 1) * var(--ls, 1)) var(--display);
-  color: var(--ink-2);
-}
-.plan-slot b {
-  font: 800 calc(20px * var(--ts, 1) * var(--ls, 1))/1.05 var(--display);
-  color: var(--ink);
-}
-.plan-slot small {
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-  color: var(--ink-2);
-}
-.plan-slot.filled {
-  border: 1.5px solid var(--accent-ink);
-  background: var(--accent-soft);
-}
-.plan-x {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
-  display: grid;
-  place-items: center;
-  color: var(--ink-2);
-  background: var(--panel-2);
-}
-.plan-x:hover {
-  background: var(--bad-soft);
-  color: var(--ink);
-}
-.plan-x svg {
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
 dialog:has(.drill-shell) {
   width: min(960px, calc(100vw - 24px));
 }
@@ -3514,9 +3458,6 @@ dialog:has(.drill-shell) {
   color: var(--ink);
 }
 @media (max-width: 620px) {
-  .plan-slots {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .drill-head {
     flex-direction: column;
   }

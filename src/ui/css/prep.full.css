@@ -1,0 +1,2 @@
+/* Prep's card board on a laptop or a tablet (full mode): the layout only. prep.css holds what both layouts share. Every
+   selector here starts with :root[data-mode='full'] (tests/theme.test.js checks). */

@@ -1,0 +1,2 @@
+/* Prep's card board on a phone, upright and sideways (compact mode): the layout only. prep.css holds what both layouts
+   share. Every selector here starts with :root[data-mode='compact'] (tests/theme.test.js checks). */

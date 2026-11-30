@@ -1,0 +1,288 @@
+// Prep's card board, as a model and markup only: no DOM, so node's tests build it, and prep.css draws it. The week is
+// three days; a session is a card that is played into a day. screens/prep.js holds the days (slots, a key or null each),
+// changes them through src/prepPlan.js and runs the week; this file says what the board shows for them.
+import * as E from '../../engine.js';
+import { t, formatNumber, localeTag } from '../../i18n/index.js';
+import {
+  PREP,
+  planCap,
+  planEffects,
+  prepBlock,
+  fillSlots,
+  suggestedPlan,
+  lastWeekPlan,
+} from '../../prepPlan.js';
+import { readyFigures } from '../pageHead.js';
+import { drawing } from '../drawings/index.js';
+import { esc, html } from '../html.js';
+
+const TOTALS = ['skill', 'morale', 'chem', 'gpa', 'tokens', 'fans']; // the meters beside the energy, in this order
+const FIGURES = ['energy', ...TOTALS]; // and Week complete's chips
+const ENERGY_MAX = 100;
+const GPA_PLACES = 2;
+const CROSS =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const TICK =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+
+const r2 = n => Math.round(n * 100) / 100;
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+const why = reason => (reason ? t(reason.key, { n: reason.n }) : '');
+
+export const sessionName = key =>
+  E.plans[key] ? t(`plan.${key}.name`) : key === 'film' ? t('prep.film') : t('office.fundraise');
+const sessionLine = (key, opp) =>
+  E.plans[key]
+    ? t(`plan.${key}.desc`)
+    : key === 'film'
+      ? t('prep.filmFx', { opp: esc(opp) })
+      : t('prep.clinicDesc');
+
+// ---- The model ----
+
+// What the board shows for the days in `slots`. `run` is the week being run: { used, now, passed }, the days that were
+// already used when it started (the engine spends a day as each session passes, so the count is taken then), the
+// session on screen and the ones passed so far. `last` is the last run that ended: { week, ran, missed }.
+//
+//   days[i]      { n, state, key, reason }: done (used, by something the board did not run), ran (used, showing the
+//                session that ran there this week), locked (with the reason), next (the first open day), open, filled,
+//                running (its drill is on screen)
+//   sessions[j]  { key, n, played, block, fx } in Prep's order: its number key, the day it is in (or null), why it
+//                can't be played (or null) and what it changes
+//   energy       the rotation's energy now, and after the cards still to be run
+//   totals       what those cards change besides, summed
+//   full         no day is open
+//   locked       nothing can be played or taken back: a game is live, the season is over, the week is running, or
+//                every day has been used
+export function boardModel(s, slots, { run = null, last = null } = {}) {
+  const cap = planCap(s),
+    used = run ? run.used : slots.length - cap,
+    stop = s.finished ? { key: 'prep.seasonOver' } : s.match ? { key: 'notify.finishFirst' } : null,
+    ranHere = last?.week === s.week ? last.ran : [],
+    placed = slots.map((k, i) => (i >= used && !stop ? k : null)),
+    passed = run?.passed ?? [];
+  let next = placed.findIndex((k, i) => i >= used && !k);
+  if (run || stop) next = -1;
+  const days = placed.map((key, i) => {
+    const n = i + 1;
+    if (i < used)
+      return ranHere[i]
+        ? { n, state: 'ran', key: ranHere[i], reason: null }
+        : { n, state: 'done', key: null, reason: null };
+    if (stop) return { n, state: 'locked', key: null, reason: stop };
+    if (!key) return { n, state: i === next ? 'next' : 'open', key: null, reason: null };
+    const state = key === run?.now ? 'running' : passed.includes(key) ? 'ran' : 'filled';
+    return { n, state, key, reason: null };
+  });
+  const toRun = placed.filter(k => k && !passed.includes(k)),
+    effects = toRun.flatMap(k => planEffects(s, k)),
+    sum = k => r2(effects.filter(c => c.k === k).reduce((a, c) => a + c.v, 0)),
+    now = readyFigures(s).energy;
+  return {
+    cap,
+    used,
+    days,
+    sessions: PREP.map((key, j) => ({
+      key,
+      n: j + 1,
+      played: placed.includes(key) ? placed.indexOf(key) + 1 : null,
+      block: prepBlock(s, key),
+      fx: planEffects(s, key),
+    })),
+    energy: { now, after: clamp(Math.round(now + sum('energy')), 0, ENERGY_MAX) },
+    totals: Object.fromEntries(TOTALS.map(k => [k, sum(k)])),
+    full: !days.some(d => d.state === 'next' || d.state === 'open'),
+    locked: !!stop || !!run || cap === 0,
+  };
+}
+
+// The season's real figures, for what a run of the week changed: the rotation's energy and morale as Game day counts
+// them, the team's average skill (one decimal) and GPA, chemistry, tokens and fans.
+export function runFigures(s) {
+  const ready = readyFigures(s);
+  return {
+    energy: ready.energy,
+    skill: Math.round(E.mean(s.players, 'skill') * 10) / 10,
+    morale: ready.morale,
+    chem: Math.round(s.chemistry),
+    gpa: r2(E.mean(s.players, 'gpa')),
+    tokens: s.tokens,
+    fans: s.fans,
+  };
+}
+// What changed between two runFigures, as chips ({ k, v }); zero changes are left out.
+export const runChanges = (before, after) =>
+  FIGURES.map(k => ({ k, v: r2(after[k] - before[k]) })).filter(c => c.v);
+
+// ---- The markup ----
+
+// A number as the board writes it: GPA to two decimals, everything else as it is, in the locale's digits.
+const figure = (k, v) =>
+  k === 'gpa'
+    ? Number(v).toLocaleString(localeTag(), {
+        minimumFractionDigits: GPA_PLACES,
+        maximumFractionDigits: GPA_PLACES,
+      })
+    : formatNumber(v);
+const sign = v => (v > 0 ? '+' : v < 0 ? '−' : '');
+// One change as a chip, green when it helps (the press room's chips, with the number in the locale's digits).
+const chip = c =>
+  `<span class="chip ${c.v > 0 ? 'good' : 'bad'}">${sign(c.v)}${figure(c.k, Math.abs(c.v))} ${t(`chip.${c.k}`)}</span>`;
+export const chipsHtml = list => list.map(chip).join('');
+// The same change in words, for a screen reader: "+3 skill".
+export const changeText = c => `${sign(c.v)}${figure(c.k, Math.abs(c.v))} ${t(`chip.${c.k}`)}`;
+
+// The energy bar's two pieces as transforms of full-width strips (only transform moves): the base up to the lower of
+// now and after, and the change beside it, a gain or a loss. screens/prep.js slides it with the same function.
+export function barParts(now, after) {
+  const lo = Math.min(now, after) / ENERGY_MAX,
+    span = Math.abs(after - now) / ENERGY_MAX;
+  return {
+    base: `scaleX(${lo.toFixed(3)})`,
+    delta: `translateX(${(lo * 100).toFixed(1)}%) scaleX(${span.toFixed(3)})`,
+    kind: after > now ? 'pb-gain' : after < now ? 'pb-loss' : '',
+  };
+}
+
+function dayHtml(d) {
+  const name = d.key ? sessionName(d.key) : '',
+    label = `<span class="pb-day-n">${t('prep.day', { n: d.n })}</span>`,
+    take = d.state === 'filled',
+    aria = take
+      ? t('prep.dayAria', { n: d.n, name })
+      : ['next', 'open'].includes(d.state)
+        ? t('prep.dayEmptyAria', { n: d.n })
+        : '';
+  const body = d.key
+    ? html`
+        ${drawing('sessions', d.key)}<span class="ka-scrim" aria-hidden="true"></span>
+        ${label}<b class="pb-day-t">${name}</b>
+        ${d.state === 'ran' ? `<span class="pb-day-s">${TICK}${t('flow.doneBadge')}</span>` : ''}
+        ${take ? `<span class="pb-x" aria-hidden="true">${CROSS}</span>` : ''}`
+    : d.state === 'next'
+      ? `${label}<b class="pb-day-t">${t('prep.nextOpen')}</b>`
+      : d.state === 'done'
+        ? `${label}<span class="pb-day-s">${TICK}${t('flow.doneBadge')}</span>`
+        : d.state === 'locked'
+          ? `${label}<span class="pb-day-why">${why(d.reason)}</span>`
+          : label;
+  return html`
+    <button class="pb-day ${d.state}" data-action="plan-day" data-day="${d.n}"
+      ${d.key ? ` data-ses="${d.key}" style="--ses:var(--ses-${d.key})"` : ''}
+      ${aria ? ` aria-label="${esc(aria)}"` : ''}${take ? '' : ' aria-disabled="true"'}>${body}</button>`;
+}
+
+function cardHtml(x, { opp, locked }) {
+  const on = x.played !== null,
+    no = why(x.block),
+    fx = x.fx.length
+      ? chipsHtml(x.fx)
+      : x.key === 'film'
+        ? `<span class="chip">${t('prep.filmFree')}</span>`
+        : '';
+  return html`
+    <li class="prep-row${on ? ' played' : ''}${no ? ' blocked' : ''}" data-row="${x.key}">
+      <button class="pb-card" data-action="plan-toggle" data-plan="${x.key}" aria-pressed="${on}"
+        ${locked || no ? ' aria-disabled="true"' : ''} aria-keyshortcuts="${x.n}" style="--ses:var(--ses-${x.key})">
+        <span class="pb-art">${drawing('sessions', x.key)}<span class="pb-key" aria-hidden="true">${x.n}</span></span>
+        <span class="pb-body">
+          <span class="pb-text">
+            <b class="pb-name">${sessionName(x.key)}</b>
+            ${no ? `<span class="pb-line pb-why">${no}</span>` : `<span class="pb-line">${sessionLine(x.key, opp)}</span>`}
+          </span>
+          <span class="pb-fx chips">${fx}</span>
+        </span>
+        ${on ? `<span class="pb-tag">${t('prep.day', { n: x.played })}</span>` : ''}
+      </button>
+    </li>`;
+}
+
+function metersHtml(m) {
+  const { now, after } = m.energy,
+    bar = barParts(now, after),
+    dir = after > now ? ' up' : after < now ? ' down' : '';
+  const total = k => {
+    const v = m.totals[k],
+      cls = v > 0 ? 'up' : v < 0 ? 'down' : 'zero';
+    return html`
+      <div class="pb-total ${cls}" data-k="${k}">
+        <dt>${t(`chip.${k}`)}</dt>
+        <dd><span class="pb-sign">${sign(v)}</span><b data-count="${k}">${figure(k, Math.abs(v))}</b></dd>
+      </div>`;
+  };
+  return html`
+    <div class="pb-meters">
+      <div class="pb-meter">
+        <span class="pb-meter-l">${t('tipoff.energy')}</span>
+        <span class="pb-meter-v">
+          <span class="pb-from">${formatNumber(now)}</span><span class="pb-arrow">→</span>
+          <b class="pb-to${dir}" data-count="energy">${formatNumber(after)}</b>
+        </span>
+        <span class="pb-bar" aria-hidden="true">
+          <i class="pb-bar-base" style="transform:${bar.base}"></i>
+          <i class="pb-bar-delta${bar.kind ? ` ${bar.kind}` : ''}" style="transform:${bar.delta}"></i>
+        </span>
+      </div>
+      <dl class="pb-totals">${TOTALS.map(total).join('')}</dl>
+    </div>`;
+}
+
+// What to do next, under the days: why the board is locked, play a card into the next open day, or take one back.
+function hintText(s, m) {
+  const stop = m.days.find(d => d.state === 'locked');
+  if (stop) return why(stop.reason);
+  if (m.days.some(d => d.state === 'running')) return '';
+  if (m.cap === 0) return t('prep.hintDone');
+  const planned = m.days.filter(d => d.state === 'filled').length,
+    next = m.days.find(d => d.state === 'next');
+  if (planned) return t('prep.hintPlanned', { n: planned, cap: m.cap });
+  return next ? t('prep.hintPlay', { n: next.n }) : '';
+}
+
+// The two one-click plans, each offered only while it would add a card to an open day (they never replace one).
+function fillsHtml(s, slots, m) {
+  if (m.locked || m.full) return '';
+  const adds = picks => fillSlots(s, slots, picks).some((k, i) => k !== slots[i]),
+    button = (key, action) =>
+      `<button class="secondary small" data-action="${action}">${t(`prep.${key}`)}</button>`;
+  const out = [
+    adds(suggestedPlan(s)) ? button('suggest', 'plan-suggest') : '',
+    adds(lastWeekPlan(s)) ? button('repeat', 'plan-repeat') : '',
+  ].join('');
+  return out ? `<div class="pb-fill">${out}</div>` : '';
+}
+
+// The board. ctx: `opp` (the opponent's name, as the save has it), `run` and `last` for the model, and `way`, the
+// way-forward markup screens/prep.js builds (Run the week, or the week's next step). The sessions come first in the page
+// and the days after them, so the keyboard goes pick, check, run; prep.css draws the days on top.
+export function boardHtml(s, slots, { opp = '', run = null, last = null, way = '' } = {}) {
+  const m = boardModel(s, slots, { run, last }),
+    hint = hintText(s, m),
+    cls = ['pb', m.locked && 'pb-locked', m.full && 'pb-full'].filter(Boolean).join(' ');
+  return html`
+    <div class="${cls}">
+      <section class="prep-list" aria-label="${esc(t('prep.sessions'))}">
+        <ul class="pb-cards">${m.sessions.map(x => cardHtml(x, { opp, locked: m.locked })).join('')}</ul>
+        <p class="pb-once">${t('prep.once')}</p>
+      </section>
+      <section class="prep-side">
+        <div class="pb-days" role="group" aria-label="${esc(t('prep.weekPlan'))}">${m.days.map(dayHtml).join('')}</div>
+        ${metersHtml(m)}
+        <div class="pb-foot">${hint ? `<p class="pb-hint">${hint}</p>` : ''}${fillsHtml(s, slots, m)}${way}</div>
+      </section>
+    </div>`;
+}
+
+// "Week complete", the card that ends a run in the dialog: how many sessions were played, what really changed
+// (runChanges) and `next`, its button. A run that passed nothing says so instead.
+export function weekDoneHtml({ played, missed, changes, next }) {
+  const count = played === 1 ? t('prep.playedOne') : t('prep.playedMany', { n: formatNumber(played) });
+  return html`
+    <div class="week-done ${played ? 'pass' : 'fail'}" role="status">
+      <h1>${played ? t('prep.weekDone') : t('practice.titleNone')}</h1>
+      <p>${played ? count : t('practice.doneNone')}</p>
+      ${changes.length ? `<div class="chips">${chipsHtml(changes)}</div>` : ''}
+      ${played && missed ? `<p class="week-missed">${t('practice.doneMissed')}</p>` : ''}
+      ${next}
+    </div>`;
+}

@@ -47,7 +47,7 @@ import {
 } from './playback.js';
 import { toggleTitlePause, toggleStartForm, enterSeason, titlePreview } from './screens/landing.js';
 import { profile, cycleRoster, toggleFullRoster, selectPlayer, showCaptain } from './screens/roster.js';
-import { togglePlan, startPractice, nextDrill, fillFrom } from './screens/prep.js';
+import { toggleCard, takeDay, startPractice, nextDrill, fillFrom } from './screens/prep.js';
 import { unlockSkill, pickSkill, setGearPlayer, setGearFilter } from './screens/breaks.js';
 import {
   wearKit,
@@ -135,10 +135,12 @@ const ACTIONS = {
     render();
   }),
 
-  // Prep
-  'plan-toggle': select(el => togglePlan(el.dataset.plan)),
-  'plan-suggest': select(() => fillFrom('suggest')),
-  'plan-repeat': select(() => fillFrom('repeat')),
+  // Prep: a card is played into a day or taken back, a day gives its card back, and the two one-click plans deal
+  // theirs (prep.js plays the tick when the board changes)
+  'plan-toggle': el => toggleCard(el),
+  'plan-day': el => takeDay(+el.dataset.day),
+  'plan-suggest': () => fillFrom('suggest'),
+  'plan-repeat': () => fillFrom('repeat'),
   'practice-start': () => {
     play('whistle');
     startPractice();
