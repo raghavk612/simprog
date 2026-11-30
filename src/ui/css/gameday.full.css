@@ -1,2 +1,229 @@
 /* Game day before tip-off on a laptop or a tablet (full mode): the layout only. gameday.css holds what both layouts
-   share. Every selector here starts with :root[data-mode='full'] (tests/theme.test.js checks). */
+   share. Every selector here starts with :root[data-mode='full'] (tests/theme.test.js checks).
+
+   A window at least 1000 px wide has two sides under the matchup slab. On the left, the gym as a band and the tale of
+   the tape under it. On the right, the starting five (their heading beside them), then the game plan with the tempo
+   beside it, then the foot: "How the model works" at the left and the way forward at the bottom right. On a
+   1280 × 800 laptop all of it, down to Tip off, is on the first screen: the gym, the cards and the plan's drawings
+   take their height from the window's, and on a short window the slab is a slimmer band. The live game has none of
+   this markup, so nothing here reaches it.
+
+   A narrower window (an upright tablet) keeps gameday.css's one column, in the same order. */
+
+/* ---- Sizes that follow the window's height (at text size 1; each use multiplies by the text size) ---- */
+:root[data-mode='full'] {
+  --gd-gap: clamp(10px, 1.5vh, 16px);
+  --gd-stage-px: clamp(112px, 58vh - 352px, 180px); /* 112 at 800 tall, 170 at 900 */
+  --gd-five-px: clamp(108px, 28vh - 116px, 143px); /* a starter's card: 108 wide at 800 tall, 136 at 900 */
+  --gd-art-px: clamp(60px, 28vh - 148px, 104px); /* a plan card's drawing: 76 at 800 tall, 104 at 900 */
+}
+
+:root[data-mode='full'] .gd {
+  gap: var(--gd-gap);
+}
+
+/* The five's row has no scroll of its own here, so nothing clips the cards' shadows: cards that outgrow the row (large
+   text) go onto a second line. */
+:root[data-mode='full'] .gd-five-row {
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 6px 4px;
+  overflow: visible;
+}
+
+@media (min-width: 1000px) {
+  /* ---- The two sides: the left column, the plan's column and the tempo's ----
+     The gym's row is its band; the five span it and the next row, which takes what the cards need beyond the band. The
+     tape runs from under the gym to the foot's end. */
+  :root[data-mode='full'] .gd {
+    grid-template-columns: clamp(292px, 26%, 380px) minmax(0, 1fr) clamp(210px, 18%, 270px);
+    grid-template-rows: auto calc(var(--gd-stage-px) * var(--ts, 1) * var(--ls, 1)) auto auto auto;
+  }
+  :root[data-mode='full'] .gd-mu {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  :root[data-mode='full'] .gd-stage {
+    grid-area: 2 / 1;
+    height: auto;
+  }
+  :root[data-mode='full'] .gd-ready {
+    grid-area: 3 / 1 / 6 / 2;
+  }
+  :root[data-mode='full'] .gd-five {
+    grid-area: 2 / 2 / 4 / -1;
+  }
+  :root[data-mode='full'] .gd-picks-tactic {
+    grid-area: 4 / 2;
+  }
+  :root[data-mode='full'] .gd-picks-pace {
+    grid-area: 4 / 3;
+  }
+  :root[data-mode='full'] .gd-foot {
+    grid-area: 5 / 2 / 6 / -1;
+    align-self: end;
+  }
+
+  /* The band is small: the venue's name stays, and the hint about dragging and scrolling the gym gives it room. */
+  :root[data-mode='full'] .gd-stage .arena-top {
+    padding: 8px;
+  }
+  :root[data-mode='full'] .gd-stage .orbit-hint {
+    display: none;
+  }
+
+  /* ---- The tape: tighter rows, spread over the column's height ---- */
+  :root[data-mode='full'] .gd-ready {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 16px 6px;
+  }
+  :root[data-mode='full'] .gd-travel {
+    padding-top: 5px;
+  }
+  :root[data-mode='full'] .gd-tape {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin-top: 4px;
+  }
+  :root[data-mode='full'] .gd-row {
+    flex: 1 1 auto;
+    align-content: center;
+    padding: 3px 0;
+  }
+  :root[data-mode='full'] .gd-row:has(.gd-bar) {
+    padding-bottom: 12px;
+  }
+  :root[data-mode='full'] .gd-bar {
+    bottom: 4px;
+  }
+  :root[data-mode='full'] .gd-row-skill {
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+  /* The odds word goes under the two numbers when the column is too narrow for both (large text). */
+  :root[data-mode='full'] .gd-row-skill > dd {
+    flex-wrap: wrap;
+  }
+  :root[data-mode='full'] .gd-split {
+    flex-basis: 150px;
+  }
+  :root[data-mode='full'] .gd-row-style {
+    gap: 2px 8px;
+  }
+
+  /* ---- The five: the heading and its button beside the cards, which follow the window's height ---- */
+  :root[data-mode='full'] .gd-five {
+    grid-template-columns: minmax(0, calc(132px * var(--ts, 1) * var(--ls, 1))) minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 12px;
+  }
+  :root[data-mode='full'] .gd-five > .gd-head {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-top: 8px;
+  }
+  :root[data-mode='full'] .gd-five-row .pc {
+    --pc-w: calc(var(--gd-five-px) * var(--ts, 1) * var(--ls, 1));
+  }
+
+  /* ---- The plan and the tempo: four systems in a row, the two tempos one over the other beside them ---- */
+  :root[data-mode='full'] .gd-picks {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  :root[data-mode='full'] .gd-plan-row {
+    gap: 10px;
+  }
+  :root[data-mode='full'] .gd-picks-tactic > .gd-plan-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  :root[data-mode='full'] .gd-picks-pace > .gd-plan-row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 1fr);
+  }
+  :root[data-mode='full'] .gd-plan-art {
+    height: calc(var(--gd-art-px) * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='full'] .gd-plan-text {
+    padding: 8px 9px;
+  }
+  /* A tempo lies on its side: its drawing at the left, its colour between the drawing and the words. */
+  :root[data-mode='full'] .gd-picks-pace .gd-plan {
+    flex-direction: row;
+  }
+  :root[data-mode='full'] .gd-picks-pace .gd-plan-art {
+    width: clamp(48px, 26%, 72px);
+    height: auto;
+    border-right: 4px solid var(--gd-c);
+    border-bottom: 0;
+  }
+  :root[data-mode='full'] .gd-picks-pace .gd-plan-check {
+    top: 6px;
+    right: auto;
+    left: 6px;
+  }
+  :root[data-mode='full'] .gd-picks-pace .gd-plan-text {
+    justify-content: center;
+    gap: 2px;
+    padding-block: 6px;
+  }
+
+  /* ---- The foot: one row, the way forward at the right with the purple button last; the line under them ---- */
+  :root[data-mode='full'] .gd-foot {
+    flex-wrap: nowrap;
+  }
+  :root[data-mode='full'] .gd-foot > button {
+    flex: none;
+  }
+  :root[data-mode='full'] .gd-foot .tipoff-action {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px 12px;
+    min-width: 0;
+  }
+  :root[data-mode='full'] .gd-foot .tipoff-action button {
+    width: auto;
+    min-width: calc(190px * var(--ts, 1) * var(--ls, 1));
+    min-height: 48px;
+    margin-top: 0;
+  }
+  :root[data-mode='full'] .gd-foot .page-action {
+    order: 1;
+    justify-items: end;
+    gap: 6px;
+  }
+  :root[data-mode='full'] .gd-foot .tipoff-why {
+    order: 2;
+    flex-basis: 100%;
+    text-align: right;
+  }
+  :root[data-mode='full'] .gd-foot .page-action > .tipoff-why {
+    flex-basis: auto;
+  }
+}
+
+/* ---- A short two-sided window (a 1280 × 800 laptop): the slab is a slimmer band, so the foot fits under it ---- */
+@media (min-width: 1000px) and (max-height: 860px) {
+  :root[data-mode='full'] .gd-mu {
+    --h: calc(124px * var(--ts, 1) * var(--ls, 1));
+    gap: 6px 8px;
+    padding-block: 10px 8px;
+  }
+  :root[data-mode='full'] .gd-crest {
+    width: 84px;
+    height: 84px;
+  }
+  :root[data-mode='full'] .gd-crest:has(> img) {
+    padding: 12px;
+  }
+  :root[data-mode='full'] .gd-name {
+    font-size: calc(46px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='full'] .gd-vs {
+    font-size: calc(68px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='full'] .gd-plan-name {
+    font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  }
+}
