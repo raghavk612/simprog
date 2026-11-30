@@ -1,2 +1,373 @@
 /* Prep's card board on a phone, upright and sideways (compact mode): the layout only. prep.css holds what both layouts
-   share. Every selector here starts with :root[data-mode='compact'] (tests/theme.test.js checks). */
+   share. Every selector here starts with :root[data-mode='compact'] (tests/theme.test.js checks).
+
+   Upright: the days in a row, the energy meter, the totals as chips, then the sessions as a list that scrolls inside
+   itself, with the way forward docked at the bottom (theme.css docks every .page-action on a narrow window).
+   Sideways: the days stacked in a left column over the meter, the totals and the way forward; the sessions are a row of
+   tall cards on the right that scrolls sideways inside itself.
+
+   The list and the row snap to a card. That is also what keeps their place through a turn of the phone: the browser
+   snaps each axis back to the card it was on, so the list's place survives a trip sideways and back, and the row's a
+   trip upright and back, with no script. Two things keep that memory alive. The two layouts follow the window's
+   orientation (a media query, true in the same layout pass as the window's new size) rather than data-facing, which
+   the page sets a moment later: one pass of the old layout in the new window is enough to lose the card. And nothing
+   around the list changes its kind of box on the way (see the shell, below). Upright here is taller than wide or
+   square; data-facing calls a square window sideways.
+
+   A finger on a card scrolls along the list (touch-action) and drags the card across it; a tap plays it. */
+
+/* ---- Both ways up ---- */
+:root[data-mode='compact'] .pb {
+  gap: 8px;
+}
+/* A turn of the phone must not rebuild the list's box, or the browser forgets the card it was snapped to. The page's
+   shell is a block on a narrow window and a flex box on a wide one (style.css), which rebuilds everything inside it:
+   on Prep's phone layouts it is a flex box both ways up (its one child fills it either way). The list and its parent
+   are flex boxes both ways up for the same reason. */
+:root[data-mode='compact'] body[data-view='practice'] .shell {
+  display: flex;
+}
+:root[data-mode='compact'] body[data-view='practice'] .shell > .workspace {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+:root[data-mode='compact'] .pb > .prep-list {
+  display: flex;
+  flex-direction: column;
+}
+:root[data-mode='compact'] .pb-cards {
+  display: flex;
+}
+:root[data-mode='compact'] .prep-row {
+  flex: none;
+  scroll-snap-align: start;
+}
+/* The meter on one line over its bar. */
+:root[data-mode='compact'] .pb-meters {
+  gap: 6px;
+}
+:root[data-mode='compact'] .pb-meter {
+  flex: 1 1 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 6px 12px 8px;
+}
+:root[data-mode='compact'] .pb-meter-v {
+  font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] :is(.pb-from, .pb-arrow) {
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .pb-bar {
+  grid-column: 1 / -1;
+}
+/* The totals as chips: the change, then what it changes. */
+:root[data-mode='compact'] .pb-totals {
+  flex: 1 1 100%;
+  gap: 4px;
+}
+:root[data-mode='compact'] .pb-total {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-height: 26px;
+  padding: 3px 9px;
+  border-radius: 7px;
+}
+:root[data-mode='compact'] .pb-total > dd {
+  order: -1;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .pb-total > dt {
+  overflow: hidden;
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root[data-mode='compact'] .pb-total.up {
+  background: var(--good-soft);
+}
+:root[data-mode='compact'] .pb-total.down {
+  background: var(--bad-soft);
+}
+:root[data-mode='compact'] .pb-total.up > dt {
+  color: var(--good);
+}
+:root[data-mode='compact'] .pb-total.down > dt {
+  color: var(--bad);
+}
+
+/* ---- Upright ---- */
+@media (orientation: portrait) {
+  :root[data-mode='compact'] .pb-days {
+    gap: 4px;
+  }
+  :root[data-mode='compact'] .pb-day {
+    --h: calc(72px * var(--ts, 1) * var(--ls, 1));
+    padding: 6px calc(var(--s) * 0.5 + 6px) 6px calc(var(--s) * 0.7 + 8px);
+  }
+  :root[data-mode='compact'] .pb-day-t {
+    font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .pb-day > .pb-x {
+    top: 4px;
+    right: calc(var(--s) * 0.3 + 4px);
+  }
+  /* The list scrolls inside itself, in the room the window has left under the bars, the page's head and the days
+   (--pb-over: about what sits over and under the list), and never less than two cards. Its side padding keeps a
+   card's focus ring whole. */
+  :root[data-mode='compact'] .pb-cards {
+    --pb-over: calc(250px + 204px * var(--ts, 1));
+    flex-direction: column;
+    gap: 8px;
+    block-size: max(
+      calc(236px * var(--ts, 1)),
+      calc(
+        100dvh - var(--tabh, 0px) - var(--action-bar-h, 64px) - env(safe-area-inset-bottom, 0px) -
+          var(--pb-over)
+      )
+    );
+    margin-inline: -8px;
+    padding: 4px 8px;
+    overflow: hidden auto;
+    scroll-padding-block: 4px;
+    scroll-snap-type: y mandatory;
+  }
+  :root[data-mode='compact'] .pb-card {
+    column-gap: 10px;
+    touch-action: pan-y; /* the list scrolls under a finger; a drag across it lifts the card */
+  }
+  :root[data-mode='compact'] .pb-name {
+    font-size: calc(21px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .pb-line:not(.pb-why) {
+    -webkit-line-clamp: 1;
+  }
+  :root[data-mode='compact'] .pb-body {
+    padding: 8px 0;
+  }
+  :root[data-mode='compact'] .pb-fx {
+    justify-content: flex-start;
+    max-width: none;
+  }
+  :root[data-mode='compact'] .pb-once {
+    margin-top: 6px;
+  }
+}
+
+/* ---- Sideways ----
+   The days-and-action column covers the whole board as a subgrid, as in the shared flow, and its foot's parts are laid
+   straight onto the board: the way forward under the days, the one-click plans and the way to Game day under the
+   cards. The hint is left out (the way forward's own line says how many days are planned, or why it can't run). */
+@media (orientation: landscape) {
+  :root[data-mode='compact'] .pb {
+    grid-template-columns: clamp(262px, 36%, 320px) minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    gap: 6px 12px;
+    min-block-size: calc(100dvh - var(--tabh, 0px) - 16px);
+  }
+  :root[data-mode='compact'] .pb > .prep-side {
+    grid-area: 1 / 1 / -1 / -1;
+    grid-template-columns: subgrid;
+  }
+  :root[data-mode='compact'] .pb > .prep-list {
+    grid-area: 1 / 2 / 5 / 4;
+    min-height: 0;
+  }
+  :root[data-mode='compact'] .pb:not(:has(.pb-fill > button, .pb-foot > .prep-go)) > .prep-list {
+    grid-row-end: -1;
+  }
+  :root[data-mode='compact'] .pb-days {
+    grid-area: 1 / 1;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  :root[data-mode='compact'] .pb-meters {
+    grid-area: 2 / 1;
+  }
+  :root[data-mode='compact'] .pb-foot {
+    display: contents;
+  }
+  :root[data-mode='compact'] .pb-hint {
+    display: none;
+  }
+  :root[data-mode='compact'] .pb-foot .page-status {
+    display: block;
+  }
+  :root[data-mode='compact'] .pb-foot > .page-why {
+    grid-area: 3 / 1;
+    align-self: end;
+  }
+  :root[data-mode='compact'] .pb-foot > .prep-run {
+    grid-area: 4 / 1;
+  }
+  :root[data-mode='compact'] .pb-foot > .page-action {
+    grid-area: 5 / 1;
+    align-self: end;
+  }
+  :root[data-mode='compact'] .pb-foot > .page-action > button {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  :root[data-mode='compact'] .pb-fill {
+    grid-area: 5 / 2;
+    align-self: start;
+  }
+  :root[data-mode='compact'] .pb-foot > .prep-go {
+    grid-area: 5 / 3;
+    align-self: start;
+    min-height: 44px;
+  }
+  /* A window both short and narrow gets the upright dock from theme.css: here the way forward stays in its column. */
+  :root[data-mode='compact'] body:not(.live-match) .pb .page-action {
+    position: static;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  /* A day is one line: its number, then its session. */
+  :root[data-mode='compact'] .pb-day {
+    --h: calc(44px * var(--ts, 1) * var(--ls, 1));
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 2px 10px;
+    padding: 4px calc(var(--s) + 34px) 4px calc(var(--s) + 10px);
+  }
+  :root[data-mode='compact'] .pb-day-n {
+    flex: none;
+  }
+  :root[data-mode='compact'] .pb-day-t {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+    -webkit-line-clamp: 1;
+  }
+  :root[data-mode='compact'] .pb-day > .pb-x {
+    top: calc(50% - 11px);
+  }
+  /* The row of tall cards. Each leans at the one angle on its own height (the row's, a container unit), so it overlaps
+   its neighbour by that lean, as Home's tall panels do. The button's box is a rectangle, and the next card's would lie
+   over this card's top corner: only what is drawn (the plate and the drawing, both cut to the lean) takes a press, so a
+   press lands on the card it shows. */
+  :root[data-mode='compact'] .pb-cards {
+    flex: 1 1 0;
+    gap: 0;
+    min-height: calc(210px * var(--ts, 1));
+    padding: 8px;
+    overflow: auto hidden;
+    container-type: size;
+    scroll-padding-inline: 8px;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+  }
+  :root[data-mode='compact'] .prep-row {
+    --lean: calc(100cqh * var(--slant));
+  }
+  :root[data-mode='compact'] .prep-row + .prep-row {
+    margin-left: calc(8px - var(--lean));
+  }
+  :root[data-mode='compact'] .pb-card {
+    --h: 100cqh;
+    display: block;
+    width: calc(188px * var(--ts, 1) * var(--ls, 1) + var(--s) * 1.6 + 14px);
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    pointer-events: none;
+    touch-action: pan-x; /* the row scrolls under a finger; a drag up or down lifts the card */
+  }
+  :root[data-mode='compact'] .pb-card:focus-visible {
+    z-index: 2;
+  }
+  :root[data-mode='compact'] .pb-card::before,
+  :root[data-mode='compact'] .pb-art {
+    pointer-events: auto;
+  }
+  :root[data-mode='compact'] .pb-art {
+    position: absolute;
+    inset: -2px -2px auto;
+    height: 40%;
+    min-height: 0;
+    margin: 0;
+    clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s) * 0.4) 100%, calc(var(--s) * 0.6) 100%);
+  }
+  :root[data-mode='compact'] .pb-body {
+    position: absolute;
+    inset: 40% 0 0;
+    flex-flow: column nowrap;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 8px calc(var(--s) + 6px) 6px calc(var(--s) * 0.6 + 10px);
+    overflow: hidden;
+  }
+  :root[data-mode='compact'] .pb-text {
+    flex: none;
+  }
+  :root[data-mode='compact'] .pb-name {
+    font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .pb-line:not(.pb-why) {
+    display: none;
+  }
+  :root[data-mode='compact'] .pb-fx {
+    justify-content: flex-start;
+    max-width: none;
+  }
+  :root[data-mode='compact'] .pb-tag {
+    top: 8px;
+    right: 12px;
+    bottom: auto;
+    left: auto;
+  }
+  :root[data-mode='compact'] .pb-once {
+    display: none; /* a played card dims and shows its day */
+  }
+}
+
+/* High contrast and forced colours draw a card as a plain box with no lean (a11y.css), so the row's cards stand side
+   by side and the whole box takes a press. High contrast has no drawing either: its window is a strip for the number
+   key and the day. */
+@media (orientation: landscape) {
+  :root[data-mode='compact'].a11y-high-contrast .prep-row + .prep-row {
+    margin-left: 8px;
+  }
+  :root[data-mode='compact'].a11y-high-contrast .pb-card {
+    width: calc(204px * var(--ts, 1) * var(--ls, 1));
+    pointer-events: auto;
+  }
+  :root[data-mode='compact'].a11y-high-contrast .pb-art {
+    inset: 0 0 auto;
+    height: 44px;
+  }
+  :root[data-mode='compact'].a11y-high-contrast .pb-body {
+    inset: 44px 0 0;
+    padding: 8px;
+  }
+  :root[data-mode='compact'].a11y-high-contrast .pb-key {
+    left: 8px;
+  }
+}
+@media (orientation: landscape) and (forced-colors: active) {
+  :root[data-mode='compact'] .prep-row + .prep-row {
+    margin-left: 8px;
+  }
+  :root[data-mode='compact'] .pb-card {
+    width: calc(204px * var(--ts, 1) * var(--ls, 1));
+    pointer-events: auto;
+  }
+  :root[data-mode='compact'] .pb-art {
+    inset: 0 0 auto;
+    clip-path: none;
+  }
+  :root[data-mode='compact'] .pb-body {
+    padding: 8px;
+  }
+  :root[data-mode='compact'] .pb-key {
+    left: 8px;
+  }
+}
