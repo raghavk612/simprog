@@ -2186,6 +2186,7 @@ export default {
     playedOne: '1 sessione giocata',
     playedMany: '{{n}} sessioni giocate',
     hintTouch: 'Tocca una carta, o trascinala su un giorno.',
+    keys: 'Tasti 1–7',
   },
   nudge: {
     btn: {

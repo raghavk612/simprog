@@ -2232,6 +2232,7 @@ export default {
     playedOne: '1 séance jouée',
     playedMany: '{{n}} séances jouées',
     hintTouch: 'Touchez une carte, ou faites-la glisser sur un jour.',
+    keys: 'Touches 1–7',
   },
   nudge: {
     btn: {

@@ -1957,6 +1957,7 @@ export default {
     playedOne: '1 session played',
     playedMany: '{{n}} sessions played',
     hintTouch: 'Tap a card, or drag it onto a day.',
+    keys: 'Keys 1–7',
   },
   nudge: {
     btn: {

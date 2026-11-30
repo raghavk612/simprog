@@ -2,7 +2,7 @@
 // three days; a session is a card that is played into a day. screens/prep.js holds the days (slots, a key or null each),
 // changes them through src/prepPlan.js and runs the week; this file says what the board shows for them.
 import * as E from '../../engine.js';
-import { t, formatNumber, localeTag } from '../../i18n/index.js';
+import { t, formatNumber, formatDate, localeTag } from '../../i18n/index.js';
 import {
   PREP,
   planCap,
@@ -37,6 +37,10 @@ const sessionLine = (key, opp) =>
     : key === 'film'
       ? t('prep.filmFx', { opp: esc(opp) })
       : t('prep.clinicDesc');
+
+// The page header's sub-line: at or vs the opponent, and the game's date. `game` is the week's game (E.opponent).
+export const gameLine = game =>
+  `${t(game.home ? 'data.vs' : 'data.at')} ${esc(game.opponent)} · ${esc(formatDate(game.date))}`;
 
 // ---- The model ----
 
@@ -259,16 +263,19 @@ function fillsHtml(s, slots, m) {
 
 // The board. ctx: `opp` (the opponent's name, as the save has it), `run` and `last` for the model, and `way`, the
 // way-forward markup screens/prep.js builds (Run the week, or the week's next step). The sessions come first in the page
-// and the days after them, so the keyboard goes pick, check, run; prep.css draws the days on top.
+// and the days after them, so the keyboard goes pick, check, run; prep.css draws the days on top. The sessions scroll
+// inside themselves on a phone, and render() keeps that scroll (data-keep-scroll). The keys tag is for the eye only:
+// each card's name has its own key.
 export function boardHtml(s, slots, { opp = '', run = null, last = null, way = '' } = {}) {
   const m = boardModel(s, slots, { run, last }),
     hint = hintHtml(m),
+    keys = m.locked ? '' : ` <span class="pb-keys" aria-hidden="true">${t('prep.keys')}</span>`,
     cls = ['pb', m.locked && 'pb-locked', m.full && 'pb-full'].filter(Boolean).join(' ');
   return html`
     <div class="${cls}">
       <section class="prep-list" aria-label="${esc(t('prep.sessions'))}">
-        <ul class="pb-cards">${m.sessions.map(x => cardHtml(x, { opp, locked: m.locked })).join('')}</ul>
-        <p class="pb-once">${t('prep.once')}</p>
+        <ul class="pb-cards" data-keep-scroll>${m.sessions.map(x => cardHtml(x, { opp, locked: m.locked })).join('')}</ul>
+        <p class="pb-once">${t('prep.once')}${keys}</p>
       </section>
       <section class="prep-side">
         <div class="pb-days" role="group" aria-label="${esc(t('prep.weekPlan'))}">${m.days.map(dayHtml).join('')}</div>

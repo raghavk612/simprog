@@ -5,11 +5,15 @@
 import * as E from '../../src/engine.js';
 
 const DESKTOP = [1440, 900],
-  PHONE = [390, 844];
+  PHONE = [390, 844],
+  PHONE_SIDEWAYS = [844, 390];
 const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
 const TAB_LIMIT = 80; // more controls than the page has
 const DRAG_STEPS = 8;
 const CLONE_GONE_MS = 1000;
+const TAP_MS = 40;
+const SCROLL_NEAR_PX = 2;
+const SETTLE_MS = 2000; // a scroll's snap, at most
 
 const week = saves => {
   E.endBreak(saves.pre);
@@ -50,6 +54,29 @@ function watchDays() {
     window.__dayClasses.push(document.querySelector('#app .pb-days')?.className ?? ''),
   ).observe(document.querySelector('#app'), { subtree: true, attributes: true, attributeFilter: ['class'] });
 }
+// Scrolls the sessions to a card, inside their own box, and says where they came to rest.
+async function scrollCardsTo(key) {
+  const list = document.querySelector('#app .pb-cards'),
+    l = list.getBoundingClientRect(),
+    r = list.querySelector(`[data-row="${key}"]`).getBoundingClientRect();
+  list.scrollBy({ top: r.top - l.top, left: r.left - l.left, behavior: 'instant' });
+  await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  return { top: list.scrollTop, left: list.scrollLeft };
+}
+const cardsScroll = () => {
+  const list = document.querySelector('#app .pb-cards');
+  return { top: list.scrollTop, left: list.scrollLeft };
+};
+// The middle of what shows of a card inside the sessions' box.
+function shownCentre(selector) {
+  const el = document.querySelector(selector),
+    r = el.getBoundingClientRect(),
+    c = el.closest('.pb-cards').getBoundingClientRect();
+  return [
+    (Math.max(r.left, c.left) + Math.min(r.right, c.right)) / 2,
+    (Math.max(r.top, c.top) + Math.min(r.bottom, c.bottom)) / 2,
+  ];
+}
 
 // ---- Small helpers ----
 
@@ -74,6 +101,41 @@ async function tabTo(page, selector, back = false) {
   }
   return false;
 }
+// On a phone the sessions scroll inside themselves: a card played from further along leaves them where they were.
+const keepsScroll = (facing, viewport, axis) =>
+  onPrep(
+    `prep: a card played by tap leaves the sessions scrolled where they were (phone ${facing})`,
+    async (page, h) => {
+      const at = await h.layout();
+      h.check(at.mode === 'compact' && at.facing === facing, `compact and ${facing} (${JSON.stringify(at)})`);
+      await page.evaluate(() =>
+        document.querySelector('#app .pb').scrollIntoView({ block: 'start', behavior: 'instant' }),
+      );
+      const before = await page.evaluate(scrollCardsTo, 'bond');
+      h.check(before[axis] > 0, `the sessions are scrolled to Team dinner (${JSON.stringify(before)})`);
+      await page.evaluate(() => (window.__board = document.querySelector('#app .pb')));
+      await h.touchPress(...(await page.evaluate(shownCentre, card('bond'))), TAP_MS);
+      await page
+        .waitForFunction(() => document.querySelector('#app .pb-day[data-ses="bond"]'), null, {
+          timeout: SETTLE_MS,
+        })
+        .catch(() => {});
+      await h.idle();
+      const played = await board(page);
+      h.check(keys(played).join() === 'bond,,', `the tap plays Team dinner into day 1 (${keys(played)})`);
+      h.check(
+        await page.evaluate(() => window.__board !== document.querySelector('#app .pb')),
+        'and the board was redrawn',
+      );
+      const after = await page.evaluate(cardsScroll);
+      h.check(
+        Math.abs(after.top - before.top) <= SCROLL_NEAR_PX &&
+          Math.abs(after.left - before.left) <= SCROLL_NEAR_PX,
+        `the sessions are where they were, within ${SCROLL_NEAR_PX} px (${JSON.stringify(after)} of ${JSON.stringify(before)})`,
+      );
+    },
+    { viewport, touch: true },
+  );
 
 export const scenarios = [
   onPrep('prep: 1, 1, 2 plays Shooting lab once and Defensive rotations next', async (page, h) => {
@@ -351,4 +413,6 @@ export const scenarios = [
       );
     },
   ),
+  keepsScroll('upright', PHONE, 'top'),
+  keepsScroll('sideways', PHONE_SIDEWAYS, 'left'),
 ];

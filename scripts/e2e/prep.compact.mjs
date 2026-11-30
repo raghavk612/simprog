@@ -15,6 +15,7 @@ const LIFT_PX = 40; // a finger's travel across the list before it heads for a d
 const SWIPE_PX = 160;
 const SETTLE_MS = 2000; // a scroll's snap, at most
 const NEAR_PX = 2;
+const TARGET_PX = 44; // the smallest box a finger's target may have
 // The board: the bar and the tabs over it are the shell's, with their own scenarios.
 const BOARD = '#app .pb';
 
@@ -90,6 +91,18 @@ async function scrollListTo(key) {
   list.scrollBy({ top: r.top - l.top, left: r.left - l.left, behavior: 'instant' });
   await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
   return { top: Math.round(list.scrollTop), left: Math.round(list.scrollLeft) };
+}
+
+// The cards whose box is under 44 × 44, and how many cards there are.
+function smallCards(min) {
+  const cards = [...document.querySelectorAll('#app .pb-card')];
+  return {
+    count: cards.length,
+    small: cards
+      .map(c => ({ key: c.dataset.plan, r: c.getBoundingClientRect() }))
+      .filter(x => x.r.width < min || x.r.height < min)
+      .map(x => `${x.key} ${Math.round(x.r.width)}×${Math.round(x.r.height)}`),
+  };
 }
 
 // ---- Small helpers ----
@@ -177,6 +190,11 @@ export const scenarios = [
     );
     const small = await h.targets(BOARD);
     h.check(small.length === 0, `no control on the board is under 44 × 44 (${small.join('; ')})`);
+    const cards = await page.evaluate(smallCards, TARGET_PX);
+    h.check(
+      cards.count > 0 && cards.small.length === 0,
+      `every card’s box is at least ${TARGET_PX} × ${TARGET_PX} (${cards.count} cards; ${cards.small.join('; ')})`,
+    );
   }),
   onPhone('prep layout: phone sideways', SIDEWAYS, async (page, h) => {
     const at = await h.layout();
@@ -218,11 +236,17 @@ export const scenarios = [
     h.check(after.days.left === b.days.left, 'and the days stay where they were');
     const small = await h.targets(BOARD);
     h.check(small.length === 0, `no control on the board is under 44 × 44 (${small.join('; ')})`);
+    const cards = await page.evaluate(smallCards, TARGET_PX);
+    h.check(
+      cards.count > 0 && cards.small.length === 0,
+      `every card’s box is at least ${TARGET_PX} × ${TARGET_PX} (${cards.count} cards; ${cards.small.join('; ')})`,
+    );
     // The cards lean over each other: a press on what shows of a card is that card's, to its corners.
     await page.evaluate(scrollListTo, 'shooting');
     await showBoard(page);
     const hits = await page.evaluate(() => {
       const wrong = [];
+      let tested = 0;
       for (const c of document.querySelectorAll('#app .pb-card')) {
         const r = c.getBoundingClientRect(),
           list = c.closest('.pb-cards').getBoundingClientRect(),
@@ -234,14 +258,16 @@ export const scenarios = [
           ];
         for (const [x, y] of points) {
           if (x < list.left || x > list.right) continue;
+          tested++;
           const hit = document.elementFromPoint(x, y)?.closest('.pb-card');
           if (hit !== c)
             wrong.push(`${c.dataset.plan} at ${Math.round(x)},${Math.round(y)}: ${hit?.dataset.plan}`);
         }
       }
-      return wrong;
+      return { wrong, tested };
     });
-    h.check(hits.length === 0, `a press on a card’s corner is that card’s (${hits.join('; ')})`);
+    h.check(hits.tested > 0, `corners inside the row were pressed (${hits.tested})`);
+    h.check(hits.wrong.length === 0, `a press on a card’s corner is that card’s (${hits.wrong.join('; ')})`);
   }),
   onPhone(
     'prep touch: a tap plays a card; a touch drag onto day 2 plays it there',

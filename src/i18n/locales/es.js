@@ -2166,6 +2166,7 @@ export default {
     playedOne: '1 sesión jugada',
     playedMany: '{{n}} sesiones jugadas',
     hintTouch: 'Toca una carta, o arrástrala a un día.',
+    keys: 'Teclas 1–7',
   },
   nudge: {
     btn: {

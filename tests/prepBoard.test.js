@@ -2,9 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
-import { t } from '../src/i18n/index.js';
+import { t, formatDate } from '../src/i18n/index.js';
 import { PREP, planEffects } from '../src/prepPlan.js';
-import { boardModel, boardHtml, runFigures, runChanges, weekDoneHtml } from '../src/ui/views/prepBoard.js';
+import {
+  boardModel,
+  boardHtml,
+  gameLine,
+  runFigures,
+  runChanges,
+  weekDoneHtml,
+} from '../src/ui/views/prepBoard.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 // A new season after the first break: three open days.
@@ -324,4 +331,25 @@ test('Week complete says how many sessions were played and lists the changes; a 
   assert.ok(none.includes(t('practice.titleNone')));
   assert.ok(none.includes(t('practice.doneNone')));
   assert.ok(!none.includes(t('prep.weekDone')));
+});
+
+test('the header’s sub-line says at or vs the opponent and the game’s date, escaped', () => {
+  const away = gameLine({ opponent: 'Bothell', home: false, date: '12/1/2026' });
+  assert.equal(away, `${t('data.at')} Bothell · ${formatDate('12/1/2026')}`);
+  assert.match(away, /^at Bothell · Dec 1, 2026$/);
+  const home = gameLine({ opponent: 'A&M <b>', home: true, date: '12/4/2026' });
+  assert.equal(home, `${t('data.vs')} A&amp;M &lt;b&gt; · ${formatDate('12/4/2026')}`);
+});
+test('the keys tag is decorative, and is left out while the board is locked', () => {
+  const s = week(),
+    tag = `<span class="pb-keys" aria-hidden="true">${t('prep.keys')}</span>`;
+  assert.equal(t('prep.keys'), 'Keys 1–7');
+  assert.ok(boardHtml(s, [null, null, null], ctx).includes(tag), 'on an open board');
+  s.match = {};
+  const locked = boardHtml(s, [null, null, null], ctx);
+  assert.ok(boardModel(s, [null, null, null]).locked, 'a game in progress locks the board');
+  assert.ok(!locked.includes('pb-keys'), 'no keys while no card can be played');
+});
+test('the sessions keep their scroll across a redraw', () => {
+  assert.match(boardHtml(week(), [null, null, null], ctx), /<ul class="pb-cards" data-keep-scroll>/);
 });

@@ -2095,6 +2095,7 @@ export default {
     playedOne: '1セッションを実施',
     playedMany: '{{n}}セッションを実施',
     hintTouch: 'カードをタップするか、日にドラッグしましょう。',
+    keys: 'キー 1〜7',
   },
   nudge: {
     btn: {

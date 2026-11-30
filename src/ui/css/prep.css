@@ -361,6 +361,20 @@
   color: var(--ink-2);
   font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
 }
+/* "Keys 1–7", beside the note: for the eye only (each card's name has its key), and a phone has no keys.
+   prep.full.css places it. */
+.pb-keys {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  white-space: nowrap;
+}
+:root[data-mode='compact'] .pb-keys {
+  display: none;
+}
 
 /* ---- The meters ----
    The rotation's energy now and after the planned days, with a bar (its two strips are full width and only their

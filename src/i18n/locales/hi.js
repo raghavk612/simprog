@@ -2107,6 +2107,7 @@ export default {
     playedOne: '1 सत्र खेला गया',
     playedMany: '{{n}} सत्र खेले गए',
     hintTouch: 'किसी कार्ड पर टैप करें, या उसे किसी दिन पर खींचें।',
+    keys: 'कुंजियाँ 1–7',
   },
   nudge: {
     btn: {

@@ -22,6 +22,7 @@ import {
   boardModel,
   boardHtml,
   barParts,
+  gameLine,
   changeText,
   runFigures,
   runChanges,
@@ -87,7 +88,8 @@ export function practice() {
   noteWeek(state);
   if (!practiceRun) setSlots(seated(slots, planCap()));
   const cap = planCap(),
-    opp = state.finished ? '' : E.opponent(state).opponent;
+    game = state.finished ? null : E.opponent(state),
+    opp = game ? game.opponent : '';
   // The way forward, the same as Home's (prepPrimary): Run the week while planning is the next step, with why it can't
   // run yet or else the plan's count; with no day open, Game day. When another step comes first (the press room, a
   // break, the lineup), that step is purple and Run the week waits as a secondary button with one line saying so.
@@ -118,7 +120,7 @@ export function practice() {
         <button class="secondary wide prep-go" data-view="game">${t('flow.toGame')}</button>`
           : `<div class="page-action"><button class="primary wide prep-go" data-view="game">${t('flow.toGame')}</button></div>`;
   return html`
-    ${header(state.finished ? t('nav.practice') : t('prep.title', { opp: esc(opp) }))}
+    ${game ? header(t('prep.title', { opp: esc(opp) }), gameLine(game)) : header(t('nav.practice'))}
     ${boardHtml(state, slots, { opp, run: runNow(), last: lastRun, way: action })}`;
 }
 
