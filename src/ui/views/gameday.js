@@ -160,9 +160,11 @@ function gameLine(s, o) {
 }
 
 // The matchup slab. The heading is the page's title, for screen readers and the focus; the big names and "VS" repeat
-// it for the eye. Both sides slide in once, when the screen is arrived at (ctx.arrive).
+// it for the eye. Both sides slide in once, when the screen is arrived at (ctx.arrive). The opponent's strength is the
+// model's (next-game modifiers in), the figure the tape sets against the Kangs' skill, so the screen shows one.
 function matchupHtml(s, o, ctx) {
-  const level = strengthLevel(o.rating),
+  const strength = Math.round(E.modelSnapshot(s).rating),
+    level = strengthLevel(strength),
     theirs = ctx.crest
       ? `<img src="${esc(ctx.crest)}" alt="" decoding="async">`
       : `<span class="gd-crest-text">${esc(ctx.crestText)}</span>`;
@@ -187,7 +189,7 @@ function matchupHtml(s, o, ctx) {
         <div class="gd-id">
           <b class="gd-name" aria-hidden="true">${esc(o.opponent)}</b>
           <span class="gd-sub">
-            ${t('gameday.strength', { n: `<b>${formatNumber(Math.round(o.rating))}</b>` })} · ${t(`game.strengthLevel.${level}`)}
+            ${t('gameday.strength', { n: `<b>${formatNumber(strength)}</b>` })} · ${t(`game.strengthLevel.${level}`)}
           </span>
         </div>
       </div>

@@ -1,7 +1,8 @@
 // Scenarios for Game day before tip-off (src/ui/views/gameday.js, src/ui/screens/game.js): picking the game plan and
 // seeing it on the sideline, the way from "Not scouted" to Prep's film, Tip off as a secondary while another step comes
-// first, an opponent with no crest, and nothing moving on the way into play. Each starts on the first week of the
-// season with the break ended, unless it says otherwise. The laptop and phone layouts get their own files beside this
+// first, an opponent with no crest, nothing moving on the way into play, a card whose key is not a plan, and Tip off
+// held back by an injured starter. Each starts on the first week of the season with the break ended, unless it says
+// otherwise. The laptop and phone layouts get their own files beside this
 // one (gameday.full.mjs, gameday.compact.mjs).
 import * as E from '../../src/engine.js';
 
@@ -69,6 +70,65 @@ async function tipOffAndWatch(frames) {
     await new Promise(done => requestAnimationFrame(done));
   }
   return { live: document.body.classList.contains('live-match'), moved: [...seen] };
+}
+
+// Tip off and the lineup fix as the page has them: Tip off's classes, whether it is disabled, the line it is described
+// by (its words, and whether a person can see it), and which buttons are purple.
+function wayForward() {
+  const tip = document.querySelector('#app [data-action="start-match"]'),
+    why = tip && document.getElementById(tip.getAttribute('aria-describedby')),
+    fix = document.querySelector('#app [data-action="auto-lineup"]'),
+    box = why?.getBoundingClientRect();
+  return {
+    tip: tip ? [...tip.classList] : null,
+    disabled: !!tip?.disabled,
+    why: why?.textContent.trim() ?? '',
+    whyShows: !!why?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && box.height > 0,
+    fix: fix ? [...fix.classList] : null,
+    purple: [...document.querySelectorAll('#app .content .primary')].map(
+      b => b.dataset.action ?? b.dataset.view,
+    ),
+  };
+}
+// Tip off held back by an injured starter: disabled, with a line a person can see saying who, and a press on it
+// changes nothing. `fixIsPurple` says which of today's two rules applies to the lineup fix (tipoffAction).
+async function tipOffHeldBack(page, h, fixIsPurple) {
+  const at = await page.evaluate(wayForward),
+    injured = await page.evaluate(() => {
+      const card = document.querySelector('#app .gd-five .pc-out'),
+        part = cls => card?.querySelector(cls)?.textContent.trim() ?? '';
+      return [part('.pc-first'), part('.pc-last')].filter(Boolean).join(' ');
+    });
+  h.check(at.fix?.includes(fixIsPurple ? 'primary' : 'secondary'), `Fix lineup is here (${at.fix})`);
+  h.check(
+    at.purple.join() === (fixIsPurple ? 'auto-lineup' : 'press-open'),
+    `the screen’s one purple button is ${fixIsPurple ? 'Fix lineup' : 'the press room'} (${at.purple})`,
+  );
+  h.check(
+    at.fix && !(at.fix.includes('primary') && at.fix.includes('secondary')),
+    `Fix lineup is one or the other (${at.fix})`,
+  );
+  h.check(at.disabled, 'Tip off is disabled');
+  h.check(at.tip?.includes('secondary') && !at.tip.includes('primary'), `and is not purple (${at.tip})`);
+  h.check(at.whyShows && at.why.length > 0, `a visible line says why (“${at.why}”)`);
+  h.check(!!injured && at.why.includes(injured), `and names the injured starter (${injured})`);
+
+  const tip = page.locator('#app [data-action="start-match"]');
+  await tip.scrollIntoViewIfNeeded();
+  const box = await tip.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const after = await page.evaluate(() => ({
+    live: document.body.classList.contains('live-match'),
+    matchup: !!document.querySelector('#app .gd'),
+    sideline: !!document.querySelector('#app #tactic'),
+  }));
+  h.check(
+    !after.live && after.matchup && !after.sideline,
+    `pressing it does nothing (${JSON.stringify(after)})`,
+  );
+  const still = await page.evaluate(wayForward);
+  h.check(still.disabled && still.why === at.why, 'and it stays disabled with the same line');
 }
 
 const LESSON_MS = 4000; // the assistant coach's card opens a moment after the page
@@ -222,6 +282,50 @@ export const scenarios = [
       save: saves => {
         const s = week(saves);
         s.actions = 0; // the week's prep is done, so Tip off is the way forward
+        return s;
+      },
+    },
+  ),
+  onGameDay('gameday: a card whose key is not a plan leaves the pick as it was', async (page, h) => {
+    await page.click('#app .gd-plan[data-key="pressure"]');
+    await page.click('#app .gd-plan[data-key="fast"]');
+    const doctor = key =>
+      document.querySelector(`#app .gd-plan[data-key="${key}"]`).setAttribute('data-key', 'nope');
+    for (const [kind, key] of [
+      ['tactic', 'zone'],
+      ['pace', 'steady'],
+    ]) {
+      await page.evaluate(doctor, key);
+      await page.click(`#app .gd-plan[data-kind="${kind}"][data-key="nope"]`);
+      const picked = await page.evaluate(pickedPlan);
+      h.check(
+        picked.tactic === 'pressure' && picked.pace === 'fast',
+        `an unknown ${kind} changes nothing (${JSON.stringify(picked)})`,
+      );
+    }
+    await page.click('#app [data-action="start-match"]');
+    await page.waitForSelector('#app #tactic');
+    const sideline = await page.evaluate(() => ({
+      tactic: document.querySelector('#tactic').value,
+      pace: document.querySelector('#pace').value,
+    }));
+    h.check(
+      sideline.tactic === 'pressure' && sideline.pace === 'fast',
+      `the game starts on the pick (${JSON.stringify(sideline)})`,
+    );
+  }),
+  onGameDay(
+    'gameday: an injured starter with the press room pending: Fix lineup is secondary and Tip off is disabled with its reason',
+    (page, h) => tipOffHeldBack(page, h, false),
+    { save: 'hurt' },
+  ),
+  onGameDay(
+    'gameday: an injured starter as the next step: Fix lineup is the purple and Tip off is disabled with its reason',
+    (page, h) => tipOffHeldBack(page, h, true),
+    {
+      save: saves => {
+        const s = saves.hurt;
+        s.press = { week: s.week, questions: [], done: true }; // the press room is done, so the lineup comes next
         return s;
       },
     },

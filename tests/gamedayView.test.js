@@ -147,6 +147,27 @@ test('next-game modifiers are in the figures and show as chips', () => {
   assert.ok(tape.includes(`−4 ${t('chip.oppRating')}`));
   assert.ok(tape.includes(`+3 ${t('chip.morale')}`));
 });
+test('with an opponent-strength modifier the slab and the tape show one strength, the model’s', () => {
+  const s = week();
+  s.schedule[s.week] = { ...s.schedule[s.week], rating: 72 }; // near a level's edge, so the modifier crosses it
+  s.nextMods = { oppRating: -4 };
+  const raw = Math.round(E.opponent(s).rating),
+    model = Math.round(E.modelSnapshot(s).rating),
+    h = gamedayHtml(s, ctx()),
+    slab = words(/<div class="gd-team gd-them">[\s\S]*?<p class="gd-info">/.exec(h)[0]),
+    theirs = words(/<b class="gd-them-n">[\s\S]*?<\/b>/.exec(h)[0]);
+  assert.equal(model, raw - 4);
+  assert.notEqual(strengthLevel(model), strengthLevel(raw), 'the two figures sit in different levels');
+  assert.equal(row(tapeRows(s), 'skill').them, model);
+  assert.ok(theirs.includes(formatNumber(model)), 'the tape has the model’s figure');
+  assert.ok(slab.includes(formatNumber(model)), `the slab has it too (${slab})`);
+  assert.ok(!slab.includes(formatNumber(raw)), 'and not the schedule’s');
+  assert.ok(
+    slab.includes(t(`game.strengthLevel.${strengthLevel(model)}`)),
+    'with the level of the figure shown',
+  );
+  assert.ok(!slab.includes(t(`game.strengthLevel.${strengthLevel(raw)}`)));
+});
 test('unscouted: Not scouted with a way to Prep’s film while prep days remain; scouted: their style', () => {
   const s = week(),
     tape = h => /<section class="gd-ready"[\s\S]*?<\/section>/.exec(h)[0];

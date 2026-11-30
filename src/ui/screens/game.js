@@ -290,10 +290,11 @@ function tipoffAction(lineupBad) {
     </div>`;
 }
 // The plan picked before tip-off (ui.gamePlan; tipOff() copies it onto the match). Picking a card presses it and pops
-// it once; the same card again, or anything that is not a system or a tempo, changes nothing.
-const PLAN_KINDS = ['tactic', 'pace'];
+// it once; the same card again, or anything that is not a system or a tempo, changes nothing (an unknown key must not
+// fall back to the default and so undo a pick).
+const PLAN_KEYS = { tactic: TACTICS, pace: PACES };
 export function pickGamePlan(kind, key) {
-  if (!PLAN_KINDS.includes(kind)) return;
+  if (!Object.hasOwn(PLAN_KEYS, kind) || !PLAN_KEYS[kind].includes(key)) return;
   const next = startingPlan({ ...ui.gamePlan, [kind]: key });
   if (next[kind] === ui.gamePlan[kind]) return;
   ui.gamePlan = next;
