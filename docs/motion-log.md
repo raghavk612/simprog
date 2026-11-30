@@ -449,12 +449,42 @@ is a run a body can make:
 Tests: `tests/transit.test.js` (seeded made and missed possessions played one after another, so the run goes both ways,
 at 1x and 4x: every body's drawn speed and acceleration over 0.1 s windows from the last frame of a play through the run
 and 0.5 s into the next play within motion:qa's caps, taken over from the play at no more than 12 m/s^2, nobody behind
-his run when the next play starts, and no two bodies closer than 0.25 in the run but a reaction's pair and the next
-play's own contacts: 0.45 at 1x and 0.30 at 4x at the closest, where the old run kept 0.91 by pushing them aside within
-a frame; with a teammate coming over on top, bodies come closer still: an open issue) and `tests/comeover.test.js` (the
+his run when the next play starts, and the two spacing bounds below) and `tests/comeover.test.js` (the
 come-overs on top of it, two pinned plays where a come-over rides a fast trip, and in slow motion). Both run the Arena's
 playback on ten plain bodies (`tests/playbackHarness.js`). The runs take longer than the old 4.4 s at most when a trip
 needs it: 3.7-5.1 s, median 4.4 s, in the test's 30 runs.
+
+**Spacing in the run.** `tests/transit.test.js` holds every pair (a teammate coming over too) to two bounds, measured
+in game time (the frames' `frameDt`):
+- **Body width.** No pair is closer than 0.5 units for more than 0.1 s in a row. 0.5 is twice the shoulder joint's
+  half-width (`SELF.half`, 0.233-0.284 for the three builds), so this allows a brush, never one body through another.
+- **Personal space.** No pair is below its allowance less 0.02 for more than 1.0 s in a row. The allowance is
+  SPACE.min, or a reaction's PAIR gap; less 0.02 is how motion:qa measures it. 1.0 s is how long two jogging bodies
+  passing at 2 units/s take to cross each other's 1.9 units (twice SPACE.min).
+
+Both bounds hold at 1x (0.07 s and 0.45 s at the longest over the test's runs), and the personal-space bound holds at
+4x (0.80 s). The body-width bound at 4x is a `todo` subtest. It fails at 0.333 s, pair 1-6, in the run into a visitors'
+made dunk: a teammate coming over to the scorer crosses another player's trip.
+- `runApart` plans the trips only. It never plans against the come-over paths (`comeOverPath` is budgeted for speed and
+  acceleration in `runFits`, not for spacing), so the come-over and the trip meet below body width in the plan, at
+  both speeds (0.42 at 1x, 0.20 at 4x).
+- keepApart is left to part them. Its paced push (2.5 units/s) lags behind the conflict: at 4x it moves the crossed
+  body up to 1.46 units off his trip, and still 1.26 after the conflict is over, and that shoves him into a third body
+  on his trip.
+- At 1x the same conflict happens to be shallower and resolves with a 0.29 push.
+
+Why the same run differs between 1x and 4x: the run's starting state depends on the frame rate.
+- **Starting speed.** A trip sets off at the drawn speed (`drawnSpeed`), a difference over one frame that includes
+  in-play keepApart's per-frame push. When that push starts on the play's last frames, a 1/60 s frame catches it
+  whole and a 1/15 s frame averages it.
+- **Come-over.** The come-over is integrated frame by frame (`comeStep` at the frame's `dt`).
+- **Clock.** The run's clock starts a frame behind the reactions' clock: its first frame is drawn at t = 0 after the
+  reactions have advanced by `frameDt`.
+
+Taking the starting speed from the play itself makes the trip plans identical at both speeds, but it only moves the
+failure to other runs, at 1x as well. A body is then drawn moving differently from his plan, and the come-over still
+crosses unplanned. The planned fix is a joint planner of trips, come-overs and detours, which keeps the run above body
+width.
 
 The test files that simulate many plays keep them in `tests/motionStore.js` (a store `basketball.js setMotionStore`
 reads and fills: each play's simulated bodies and ball, by its key, under a hash of every source file and the Node

@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { playbackMethods } from '../src/arena/playback.js';
 import { poseMethods } from '../src/arena/pose.js';
 import { CLIP_SECONDS, sampleClip } from '../src/basketball.js';
+import { SPACE } from '../src/motion.js';
+import { PAIR } from '../src/reactions.js';
 import * as L from '../scripts/motion-lib.mjs';
 
 export const dt = 1 / 60,
@@ -75,11 +77,11 @@ const RECORD = {
   transit: g => !!g.transit,
   comes: g => (g.reactions || []).filter(r => r.comes).map(r => g.people.indexOf(r.player)),
   come: g => g.people.map(p => (p.userData.come ? [p.userData.come.x, p.userData.come.z] : [0, 0])),
-  // the two of each reaction that brings them together (a high five, a chest bump), by slot
+  // the two of each reaction that brings them together (a high five, a chest bump), by slot, and how close it lets them
   partners: g =>
     (g.reactions || [])
       .filter(r => r.partner)
-      .map(r => [g.people.indexOf(r.player), g.people.indexOf(r.partner)]),
+      .map(r => [g.people.indexOf(r.player), g.people.indexOf(r.partner), PAIR[r.kind]?.gap ?? SPACE.min]),
   time: g => g.playTime,
   dt: g => g.frameDt,
   dur: g => g.transit?.dur ?? null, // (how long the run between plays is planned to last, game seconds)
