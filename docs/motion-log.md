@@ -433,9 +433,11 @@ is a run a body can make:
   up.
 - **The come-over** is back on his run before the way in (the cap leaves `TRANSIT.lead` instead of 0.5 s), and he
   keeps SPACE.min from everyone only while he is off his run.
+- **One clock**: the version 4 run's clock is the game clock (`frameDt`, the reactions' and keepApart's), so in slow
+  motion the run, the come-overs and the play slow down together.
 
 Tests: `tests/transit.test.js` (seeded made and missed possessions played one after another, so the run goes both ways,
 at 1x and 4x: every body's drawn speed and acceleration over 0.1 s windows from the last frame of a play through the run
 and 0.5 s into the next play within motion:qa's caps, taken over from the play at no more than 12 m/s^2, and nobody
-behind his run when the next play starts) and `tests/comeover.test.js` (the come-overs on top of it). Both run the
-Arena's playback on ten plain bodies (`tests/playbackHarness.js`).
+behind his run when the next play starts) and `tests/comeover.test.js` (the come-overs on top of it, and in slow motion).
+Both run the Arena's playback on ten plain bodies (`tests/playbackHarness.js`).

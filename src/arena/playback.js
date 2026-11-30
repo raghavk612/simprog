@@ -165,10 +165,10 @@ export const playbackMethods = {
   /* Before a play, if anyone is far from his starting spot (the other end after a basket or a rebound), the play clock waits
     while everyone runs there at a game pace: about 5.5 units a second on average (a run, quicker in the middle of the trip),
     each player at his own distance, the new ball handler dribbling it up. Presentation only: the play itself is unchanged.
-    From motion version 4 (of the play the run leads into) it is a run a body can make (motion.js TRANSIT): it lasts as
-    long as the longest trip needs at a body's pace, and every trip goes on from the way he was moving (drawn) and comes
-    onto his spot as the play starts, moving as the play starts him (each body starts its play on the move); he is drawn
-    following his trip at no more than a sprint (paced). */
+    From motion version 4 (of the play the run leads into) it is a run a body can make (motion.js TRANSIT), on the game
+    clock (frameDt, as the reactions and keepApart): it lasts as long as the longest trip needs at a body's pace, and
+    every trip goes on from the way he was moving (drawn) and comes onto his spot as the play starts, moving as the play
+    starts him (each body starts its play on the move); he is drawn following his trip at no more than a sprint (paced). */
   startTransit(clip, index) {
     if (!this.motion || !this.posed) return false;
     const start = sampleClip(clip, 0).actors,
@@ -429,7 +429,8 @@ export const playbackMethods = {
     if (!this.paused) {
       const tr = this.transit;
       if (tr) {
-        tr.t += dt * this.speed;
+        // (version 4: on the game clock, frameDt, the reactions' and keepApart's: in slow motion too)
+        tr.t += tr.human ? this.frameDt || 0 : dt * this.speed;
         if (tr.t >= tr.dur) {
           this.transit = null;
           this.people.forEach(p => (p.userData.from = null));

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { CLIP_SECONDS, sampleClip } from '../src/basketball.js';
 import { SPACE } from '../src/motion.js';
 import * as L from '../scripts/motion-lib.mjs';
-import { gym, run, possession as play, CLIPS, dt, M } from './playbackHarness.js';
+import { gym, run, onFirstSpots, possession as play, CLIPS, dt, M } from './playbackHarness.js';
 
 /* A made Kangs play and the visitors' next one, seeded. */
 const MADE = CLIPS.filter(x => x.clip.outcome === 'made' && x.clip.team === 'home'),
@@ -101,6 +101,37 @@ test('version 4: the same teammates come over at 2x and 4x playback as at 1x (th
   }
   assert.ok(seen[1] >= 5, `come-overs still on at the next play at 1x: ${seen[1]}`);
   assert.deepEqual(diff, [], JSON.stringify(seen));
+});
+
+test('version 4: in slow motion the run between plays and the come-overs keep one game clock', () => {
+  // the gym's slow motion (Arena.slowMo, a block's) held at a quarter for the whole possession: the run between plays, the
+  // come-overs and the play clock all slow down together, so the run lasts as many game seconds and the same teammates are
+  // back on their runs as the next play starts
+  const r = L.rng(5),
+    slow = e => onFirstSpots(Object.assign(gym(true), { slowMo: () => 0.25 }), e),
+    toPlay = g => g.clipIndex === 1 && !g.transit,
+    game = frames => frames.filter(f => f.clip === 1 && f.transit).reduce((t, f) => t + f.dt, 0),
+    bad = [];
+  let checked = 0;
+  for (let n = 0; n < 24 && checked < 6; n++) {
+    const e = possession(r),
+      at = run(e, true, 1, null, toPlay);
+    if (!kept(at).length) continue;
+    checked++;
+    const sl = run(e, true, 1, slow(e), toPlay);
+    if (String(kept(sl)) !== String(kept(at))) bad.push(`${n}: come-overs ${kept(sl)} against ${kept(at)}`);
+    // (to a tenth of a second: how fast everyone was drawn moving as the run starts, what it is planned from, is measured
+    // over a game frame four times shorter in slow motion)
+    if (Math.abs(game(sl) - game(at)) > 0.1)
+      bad.push(`${n}: the run lasts ${game(sl).toFixed(2)} game s against ${game(at).toFixed(2)}`);
+    for (const i of kept(at))
+      if (Math.hypot(...sl.at(-1).come[i]) > 0.02)
+        bad.push(
+          `${n}: ${Math.hypot(...sl.at(-1).come[i]).toFixed(3)} of ${i}'s come-over left at the next play`,
+        );
+  }
+  assert.ok(checked >= 4, `possessions with a come-over still on at the next play: ${checked}`);
+  assert.deepEqual(bad, []);
 });
 
 test('version 4: nothing of a come-over is left once the possession is over (a later play is drawn as it would be alone)', () => {
