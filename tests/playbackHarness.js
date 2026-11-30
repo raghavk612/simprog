@@ -67,13 +67,19 @@ export function onFirstSpots(g, event) {
   return g;
 }
 /* What run records of each frame, by name: each body's drawn spot, the clip, whether the run between plays is on, the
-   come-overs, the play clock and the frame's game seconds, keepApart's push and how far a body is drawn behind his run. */
+   come-overs (and the pairs a reaction brings together), the play clock and the frame's game seconds, keepApart's push and
+   how far a body is drawn behind his run. */
 const RECORD = {
   at: g => g.people.map(p => [p.position.x, p.position.z]),
   clip: g => g.clipIndex,
   transit: g => !!g.transit,
   comes: g => (g.reactions || []).filter(r => r.comes).map(r => g.people.indexOf(r.player)),
   come: g => g.people.map(p => (p.userData.come ? [p.userData.come.x, p.userData.come.z] : [0, 0])),
+  // the two of each reaction that brings them together (a high five, a chest bump), by slot
+  partners: g =>
+    (g.reactions || [])
+      .filter(r => r.partner)
+      .map(r => [g.people.indexOf(r.player), g.people.indexOf(r.partner)]),
   time: g => g.playTime,
   dt: g => g.frameDt,
   // keepApart's push this frame (spacing.off): drawn less this is where the play (with the come-over) wants him

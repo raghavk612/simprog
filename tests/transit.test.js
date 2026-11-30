@@ -2,10 +2,11 @@
 // possessions are played one after another on the Arena's playback (tests/playbackHarness.js), so the run goes to both
 // ends: to the visitors' play after the Kangs' one, and back to the next possession's Kangs play. Every body's drawn path
 // is measured over 0.1 s windows of game time, from the end of one play through the run to 0.5 s into the next, against
-// motion:qa's caps for the plays' own bodies (scripts/motion-lib.mjs CAPS).
+// motion:qa's caps for the plays' own bodies (scripts/motion-lib.mjs CAPS), and nobody runs through anybody.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../scripts/motion-lib.mjs';
+import { sampleClip } from '../src/basketball.js';
 import { run, gym, onFirstSpots, M, CLIPS, possession } from './playbackHarness.js';
 
 const PLAIN = CLIPS.filter(x => ['made', 'miss'].includes(x.clip.outcome)),
@@ -21,7 +22,7 @@ function chains(speed, n = 6, length = 3, seed = 21) {
       g = onFirstSpots(gym(true, speed), events[0]),
       frames = [];
     for (const e of events)
-      for (const f of run(e, true, speed, g, null, ['at', 'clip', 'transit', 'dt', 'lag']))
+      for (const f of run(e, true, speed, g, null, ['at', 'clip', 'transit', 'dt', 'lag', 'partners']))
         frames.push({ ...f, event: e });
     out.push(frames);
   }
@@ -74,6 +75,23 @@ function pace(frames, from, to) {
     }
   return { speed, accel };
 }
+/* The closest any two bodies come in the run between plays (units), but the two of a reaction (a high five) and the pairs
+   the play lets come closer as it starts (its contacts at its start, the ball handler and his man). */
+function apart(frames, from, to, clip) {
+  const o = clip.team === 'home' ? 0 : 5,
+    near = [...(sampleClip(clip, 0).contacts || []), [o, 5 - o]],
+    allowed = (pairs, i, j) => pairs.some(([a, b]) => (a === i && b === j) || (a === j && b === i));
+  let most = Infinity;
+  for (let k = from; k < to; k++)
+    for (let i = 0; i < 10; i++)
+      for (let j = i + 1; j < 10; j++)
+        if (!allowed(near, i, j) && !allowed(frames[k].partners, i, j))
+          most = Math.min(
+            most,
+            Math.hypot(frames[k].at[i][0] - frames[k].at[j][0], frames[k].at[i][1] - frames[k].at[j][1]),
+          );
+  return most;
+}
 /* The change of drawn speed (m/s^2) of any body from the last frame of the play before to the first of the run (frame k):
    the run takes him over moving as he was. */
 function entry(frames, k) {
@@ -101,6 +119,7 @@ test('version 4: the run between plays is a run a body can make: at most 9.5 m/s
     accel: 0,
     entry: 0,
     gap: 0,
+    apart: Infinity,
     worst: '',
   };
   for (const speed of [1, 4])
@@ -118,6 +137,7 @@ test('version 4: the run between plays is a run a body can make: at most 9.5 m/s
         S.entry = Math.max(S.entry, entry(frames, s.start));
         // when the next play begins (the run's last frame), everyone is drawn where the run puts him (lag: behind it)
         if (s.transit) S.gap = Math.max(S.gap, ...frames[s.play - 1].lag);
+        S.apart = Math.min(S.apart, apart(frames, s.start, s.play, s.clip));
       }
     }
   if (process.env.SHOW) console.log(JSON.stringify({ ...S, ends: [...S.ends] }));
@@ -126,5 +146,9 @@ test('version 4: the run between plays is a run a body can make: at most 9.5 m/s
   assert.ok(S.speed <= L.CAPS.speed, `drawn speed ${S.speed.toFixed(2)} m/s (${S.worst})`);
   assert.ok(S.accel <= L.CAPS.accel, `drawn acceleration ${S.accel.toFixed(2)} m/s^2 (${S.worst})`);
   assert.ok(S.entry <= L.CAPS.accel, `taken over at ${S.entry.toFixed(1)} m/s^2 as the run starts`);
+  // nobody runs through anybody: the trips step round each other at a body's pace (motion.js runApart), keepApart
+  // following on top; at the closest in these plays 0.45 at 1x and 0.30 at 4x (the old run kept 0.91, by pushing bodies
+  // aside within a frame; without runApart the paced run let them through each other, 0.01)
+  assert.ok(S.apart >= 0.25, `two bodies ${S.apart.toFixed(3)} apart in the run`);
   assert.ok(S.gap < 0.02, `short of his spot by ${S.gap.toFixed(3)} when the next play begins`);
 });

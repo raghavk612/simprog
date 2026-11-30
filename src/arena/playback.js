@@ -20,7 +20,17 @@ import {
   flightPath,
   motionOf,
 } from '../basketball.js';
-import { keepApart, SPACE, clearBall, mixAngle, follow, TRANSIT, runAt, runFits } from '../motion.js';
+import {
+  keepApart,
+  SPACE,
+  clearBall,
+  mixAngle,
+  follow,
+  TRANSIT,
+  runAt,
+  runFits,
+  runApart,
+} from '../motion.js';
 import { finishFrame, putbackFrame } from '../finishes.js';
 import { actionFrames } from '../actions.js';
 import {
@@ -210,11 +220,25 @@ export const playbackMethods = {
       });
     });
     // version 4: every trip ends as the play starts, and the run lasts as long as the longest needs at a body's pace
+    // and the trips keep out of each other's way (motion.js runApart: as keepApart would keep them, less the reactions)
     if (human) {
-      const trips = this.people
-        .map(({ userData: { from: f } }, i) => f.human && { a: f, b: start[i], v0: f.v0, v1: f.v1 })
-        .filter(Boolean);
+      const o = clip.team === 'home' ? 0 : 5,
+        contacts = sampleClip(clip, 0).contacts || [],
+        trips = this.people
+          .map(({ userData: { from: f } }, i) => {
+            if (!f.human) return null;
+            return { a: f, b: start[i], v0: f.v0, v1: f.v1, slot: i, pinned: i === o, from: f };
+          })
+          .filter(Boolean);
       dur = runFits(trips, dur);
+      runApart(trips, dur, (i, j) =>
+        (i === o && j === 5 - o) || (i === 5 - o && j === o)
+          ? clip.outcome === 'block'
+            ? SPACE.block
+            : SPACE.contest
+          : (contacts.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2] ?? SPACE.min),
+      );
+      for (const r of trips) r.from.detour = r.detour;
       for (const p of this.people) if (p.userData.from.human) p.userData.from.dur = dur;
     }
     const b = this.ball.position;
@@ -263,7 +287,7 @@ export const playbackMethods = {
     const s = w * w * (3 - 2 * w),
       turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k,
       trip = Math.min(1, d / 2) * Math.sin(w * Math.PI),
-      at = from.human ? runAt(from, pose, from.v0, from.v1, from.dur, t - from.t0) : null;
+      at = from.human ? runAt(from, pose, from.v0, from.v1, from.dur, t - from.t0, from.detour) : null;
     return {
       ...pose,
       x: at ? at.x : from.x + dx * s,

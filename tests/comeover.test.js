@@ -46,7 +46,10 @@ const POOL = [],
   };
 
 test('version 4: a teammate comes over and back at a jog through the end of the play and the run to the next one', () => {
-  // seeded made Kangs plays with a teammate coming over (the bounds hold on PLAYS=160 too: see the report)
+  // seeded made Kangs plays with a teammate coming over (on PLAYS=160 every bound holds but the last, leftDrawn: in 2 of
+  // the 160 the teammate is still 0.47 and 0.84 behind his run as the next play starts, his come-over and his run's
+  // detour round the others more than a sprint together, and catches up with it in the play at a body's pace: see
+  // .superpowers/sdd/2026-11-26-players-look/followup-2-report.md)
   const want = +(process.env.PLAYS || 24),
     S = { plays: 0, jump: 0, drawn: [], speed: 0, accel: 0, left: 0, leftDrawn: 0 };
   for (const event of pool(want * 4)) {

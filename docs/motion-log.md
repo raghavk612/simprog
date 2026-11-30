@@ -424,6 +424,10 @@ is a run a body can make:
   starts, then the play's own way in, so he reaches his spot moving as the play starts him (every body starts its play
   on the move). Every trip ends as the play starts; the run lasts the old time or, if a trip needs it, the shortest
   time in which every trip keeps to 8.3 m/s and 9 m/s^2 (`runFits`).
+- **The trips keep out of each other's way** (`runApart`): at every moment of the trips (15 a second) the pairs that
+  would come closer than keepApart's gap (+ 0.15) are pushed apart as keepApart would, and each trip takes the
+  strongest push within 0.6 s as a detour eased in and out over 0.6 s either side (none at the run's start, eased out
+  over its last second), three rounds; so a sidestep at a body's pace starts in time instead of a push within a frame.
 - **keepApart in the run** (`pace`): each body's push follows that frame's push at no more than 2.5 units/s and 5
   units/s^2 (`follow`), and fades out over the way in (`fade`), so the play starts from its own spots whatever came
   before. During plays keepApart is as it was.
@@ -438,6 +442,9 @@ is a run a body can make:
 
 Tests: `tests/transit.test.js` (seeded made and missed possessions played one after another, so the run goes both ways,
 at 1x and 4x: every body's drawn speed and acceleration over 0.1 s windows from the last frame of a play through the run
-and 0.5 s into the next play within motion:qa's caps, taken over from the play at no more than 12 m/s^2, and nobody
-behind his run when the next play starts) and `tests/comeover.test.js` (the come-overs on top of it, and in slow motion).
-Both run the Arena's playback on ten plain bodies (`tests/playbackHarness.js`).
+and 0.5 s into the next play within motion:qa's caps, taken over from the play at no more than 12 m/s^2, nobody behind
+his run when the next play starts, and no two bodies closer than 0.25 in the run but a reaction's pair and the next
+play's own contacts: 0.45 at 1x and 0.30 at 4x at the closest, where the old run kept 0.91 by pushing them aside within
+a frame) and `tests/comeover.test.js` (the come-overs on top of it, and in slow motion). Both run the Arena's playback
+on ten plain bodies (`tests/playbackHarness.js`). The runs take longer than the old 4.4 s at most when a trip needs it:
+3.7-5.1 s, median 4.4 s, in the test's 30 runs.
