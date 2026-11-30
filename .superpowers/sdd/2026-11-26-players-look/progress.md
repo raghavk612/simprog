@@ -217,3 +217,10 @@ Follow-up 3: minor (deferred, out of scope): keepApart in the run pushes on targ
 Follow-up 3: fix round 2/5 dispatched (resumed implementer): I2 first-run 2(A) lag, new Important block/steal follower lag; FIX_BASE 0c4938b
 - Follow-up batch 3: fix round 2 handed back (a7efd80, 07c8371; report 4f? see git log). Re-review dispatched on 0c4938b..07c8371 with the 2 open findings (followup-3-findings-r2.md) -> followup-3-rereview-2.md.
 - Follow-up batch 3: implementer concerns to weigh at the re-review: suite 66.1 s (target ~60); plan start depends on the frame (length does not); next play's ball handler no longer held to his line in the plan; new solver knobs (hinge 0.3, step 2 u/s², 40 sweeps, stillness 0.002); review minors 3, 5, 6 still open.
+- Follow-up batch 3: fix round 2/5 (2 addressed, 0 open — I2 first-run follower lag now <=0.19 under 0.3 via followPath; block/steal follower lag 0.000 on 40/32/6, plan hard-projected to 9 m/s, 11 m/s²; commits 0c4938b..07c8371)
+- Follow-up batch 3: minor (deferred): duplicated statement in place, src/motion.js:490-491
+- Follow-up batch 3: minor (deferred): 'same plan at any playback speed' (tests/transit.test.js:7, docs/motion-log.md:539) is true of the plan's length only; hand-off up to 1.42 units at 4x on fresh first runs
+- Follow-up batch 3: minor (deferred): final followPath plan's spacing not checked at run time (tests and keepApart only)
+- Follow-up batch 3: minor (deferred): suite 66 s against ~60 s
+- Follow-up batch 3: minor (deferred): pool test asserts no end gap and no 2x run (probe clean)
+- Follow-up batch 3: complete (commits 6a22fce..07c8371, review clean after 2 fix rounds). 8d22f13 and abc366f not bisect-safe (browser gym crash fixed in b175d8c).
