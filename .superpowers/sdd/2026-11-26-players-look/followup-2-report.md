@@ -652,3 +652,48 @@ Any start state makes one of these fail somewhere. Holding the hard bound needs 
 
 Tree: f621e4d, clean apart from this report. No commit, no push. The two-tier bounds are still only in
 `/tmp/claude-0/-home-claude/cb80eacb-e80a-585a-a0c4-d5d0d4758d8e/scratchpad/fu2/round1c-bounds.diff`.
+
+## Fix round 2b (closing step for Important 2: commit the bounds; the joint planner is batch 3)
+
+Commit 1cfc28b on dd92080, pushed to players-look.
+
+**tests/transit.test.js**
+- The round 1c `closeness()` bounds replace `apart >= 0.25`, with the longest duration and its place kept per playback
+  speed.
+- Asserted:
+  - at 1×, the body-width bound (≤ 0.1 s below 0.5 units) and the personal-space bound (≤ 1.0 s below the
+    allowance − 0.02);
+  - at 4×, the personal-space bound.
+- The body-width bound at 4× is a node:test `todo` subtest. Its limit is still 0.1 s. It reports its measurement with
+  `diagnostic`, and the todo reason names the joint planner.
+- The derivation comment is in place (body width is twice `SELF.half`, 0.233–0.284; 1.0 s is two bodies jogging at
+  2 u/s crossing 1.9 units).
+- The duplicate `motion.js` import is merged, and the unused `sampleClip` import is removed.
+
+**tests/playbackHarness.js**: `partners` now also records each reaction pair's PAIR gap.
+
+**docs/motion-log.md**: a "Spacing in the run" paragraph in the version 4 run section covers:
+- the two bounds and where they come from;
+- the 4× gap: 0.333 s, pair 1–6, where a come-over crosses a trip, because `runApart` never plans against come-over
+  paths and keepApart's paced push then shoves the crossed body into a third;
+- the three 1×/4× input differences: the one-frame drawn `v0`, which includes the in-play push; the per-frame come-over
+  integration; the one-frame clock offset;
+- the joint planner as the planned fix.
+
+The old "0.25 / open issue" sentence in the tests paragraph now points to the bounds. There are no .superpowers paths in
+the docs or the tests.
+
+Measured (`SHOW=1`):
+
+| Speed | Body width (< 0.5 units), longest | Personal space, longest |
+|---|---|---|
+| 1× | 0.067 s: floater/miss, pair 0–8 | 0.45 s: dunk/made, pair 1–3 |
+| 4× | 0.333 s: dunk/made, pair 1–6 (the todo) | 0.80 s: dunk/made, pair 1–6 |
+
+Gates:
+- transit.test.js: 2 pass, 1 todo, 0 fail.
+- `npm test`: 500 pass, 0 fail, 1 todo, 58.8 s.
+- `npm run format:check`: clean.
+- `npx prettier --check docs/motion-log.md` reports a warning. The same warning was already there at HEAD, and docs are
+  outside the format glob.
+- No source files changed, so the traces, golden, motion:qa, moves:check and build are unaffected.
