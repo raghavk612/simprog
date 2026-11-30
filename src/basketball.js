@@ -1309,6 +1309,13 @@ function sampleAuthored(c, time) {
    Worked out once per play (cached: the last plays by their key, and per clip object), then read at any moment. */
 const MOTIONS = new Map(),
   BY_CLIP = new WeakMap();
+/* A store for worked-out plays ({get(key), set(key, {sim, ball})}: the arrays of playsim's bodies and ballsim's ball, by
+   playsim playKey), or null (the game: none). The tests set one that keeps them on disk for the code they were worked
+   out with (tests/motionStore.js), so a play is simulated once, not once per test file. */
+let STORE = null;
+export function setMotionStore(store) {
+  STORE = store;
+}
 /* Where the play's ball leaves the shooter's hands (the release point sampleAuthored computes), for the block's plan. */
 export function releaseOf(c) {
   const T = shotTiming(c.kind),
@@ -1479,27 +1486,31 @@ export function motionOf(c) {
           return 0.6;
         return GAP;
       };
-    const sim = simulatePlay({
-      duration: S,
-      authored: t => sampleAuthored(c, t),
-      shooter: off,
-      shooterAt,
-      // a steal: he stops running his play when the ball is taken and chases the man who took it
-      ...(c.outcome === 'steal'
-        ? { shooterUntil: sec(0.3), chase: { who: off, target: def, from: sec(0.3) } }
-        : {}),
-      // a block: once he lands he is a free player (often he goes after his own blocked shot)
-      ...(c.outcome === 'block' ? { shooterUntil: sec(T.land) } : {}),
-      offense: off,
-      players,
-      anchors,
-      gapOf,
-      // the ball screen (src/choreo.js): the screener holds his spot as the handler comes off it
-      screens: (() => {
-        const sc = choreoPlan(choreoCtx(c)).screen;
-        return sc ? [[off + 1, sec(sc.u0 - 0.08), sec(sc.u1 + 0.02)]] : [];
-      })(),
-    });
+    // (a store of worked-out plays, when one is set: setMotionStore)
+    const stored = STORE?.get(key) || null;
+    const sim =
+      stored?.sim ??
+      simulatePlay({
+        duration: S,
+        authored: t => sampleAuthored(c, t),
+        shooter: off,
+        shooterAt,
+        // a steal: he stops running his play when the ball is taken and chases the man who took it
+        ...(c.outcome === 'steal'
+          ? { shooterUntil: sec(0.3), chase: { who: off, target: def, from: sec(0.3) } }
+          : {}),
+        // a block: once he lands he is a free player (often he goes after his own blocked shot)
+        ...(c.outcome === 'block' ? { shooterUntil: sec(T.land) } : {}),
+        offense: off,
+        players,
+        anchors,
+        gapOf,
+        // the ball screen (src/choreo.js): the screener holds his spot as the handler comes off it
+        screens: (() => {
+          const sc = choreoPlan(choreoCtx(c)).screen;
+          return sc ? [[off + 1, sec(sc.u0 - 0.08), sec(sc.u1 + 0.02)]] : [];
+        })(),
+      });
     // the ball (src/ballsim.js), on the simulated players
     const fr = SIM_FPS,
       at = (arr, i, t) => {
@@ -1510,57 +1521,59 @@ export function motionOf(c) {
       },
       plan = c.outcome === 'block' ? blockPlan(c, releaseOf(c)) : null,
       pr = seedOf(playKey(c) + '|pass');
-    const ball = simulateBall({
-      duration: S,
-      g: BALL.g,
-      off,
-      def,
-      lane: c.lane || 1,
-      pos: (i, t) => [at(sim.x, i, t), at(sim.z, i, t)],
-      vel: (i, t) => [at(sim.vx, i, t), at(sim.vz, i, t)],
-      yaw: (i, t) => sim.authoredAt.yaw(i, t),
-      authoredBall: t => sim.authoredAt.ball(t),
-      // exact, for the gather into the shot pocket (the 30 Hz table smooths over the release)
-      exactBall: t => {
-        const b = sampleAuthored(c, t).ball;
-        return [b.x, b.y, b.z];
-      },
-      authoredPos: (i, t) => sim.authoredAt.pos(i, t),
-      pass: c.afterSteal
-        ? null
-        : fam === 'catch'
-          ? { from: off + 1, at: sec(0.3), kind: pr % 10 < 3 ? 'bounce' : 'chest' }
-          : fam === 'dunk'
-            ? { from: off + 1, at: sec(0.2), kind: 'overhead' }
-            : null,
-      gather: sec(T.gather),
-      release: sec(T.release),
-      arrive: sec(BALL.arrive),
-      releasePoint: releaseOf(c),
-      flightT: T.flight,
-      rim: { x: 12.15 * side, y: BALL.rim, z: 0 },
-      outcome: c.outcome,
-      points: c.points,
-      land: { x: 9 * side, y: BALL.rim - 1.8, z: -2 * (c.lane || 1) },
-      rebounder: def + (c.team === 'home' ? 4 : 0),
-      steal: c.outcome === 'steal' ? { poke: sec(0.3), secure: sec(0.37) } : null,
-      block: plan
-        ? {
-            hit: sec(blockHit(c.kind)),
-            catch: sec(plan.CATCH),
-            win: plan.win.i,
-            kept: !!plan.kept,
-            go: plan.putback ? sec(plan.putback.GO) : 0,
-            arr: plan.putback ? sec(plan.putback.ARR) : 0,
-            made: c.putback === 'made',
-          }
-        : null,
-      board: 12.15 + 1.25 * 0.328,
-      boardHalf: 3 * 0.328,
-      boardLo: BALL.rim - 0.328,
-      boardHi: BALL.rim + 2.5 * 0.328,
-      seed: seedOf(playKey(c) + '|ball'),
-    });
+    const ball =
+      stored?.ball ??
+      simulateBall({
+        duration: S,
+        g: BALL.g,
+        off,
+        def,
+        lane: c.lane || 1,
+        pos: (i, t) => [at(sim.x, i, t), at(sim.z, i, t)],
+        vel: (i, t) => [at(sim.vx, i, t), at(sim.vz, i, t)],
+        yaw: (i, t) => sim.authoredAt.yaw(i, t),
+        authoredBall: t => sim.authoredAt.ball(t),
+        // exact, for the gather into the shot pocket (the 30 Hz table smooths over the release)
+        exactBall: t => {
+          const b = sampleAuthored(c, t).ball;
+          return [b.x, b.y, b.z];
+        },
+        authoredPos: (i, t) => sim.authoredAt.pos(i, t),
+        pass: c.afterSteal
+          ? null
+          : fam === 'catch'
+            ? { from: off + 1, at: sec(0.3), kind: pr % 10 < 3 ? 'bounce' : 'chest' }
+            : fam === 'dunk'
+              ? { from: off + 1, at: sec(0.2), kind: 'overhead' }
+              : null,
+        gather: sec(T.gather),
+        release: sec(T.release),
+        arrive: sec(BALL.arrive),
+        releasePoint: releaseOf(c),
+        flightT: T.flight,
+        rim: { x: 12.15 * side, y: BALL.rim, z: 0 },
+        outcome: c.outcome,
+        points: c.points,
+        land: { x: 9 * side, y: BALL.rim - 1.8, z: -2 * (c.lane || 1) },
+        rebounder: def + (c.team === 'home' ? 4 : 0),
+        steal: c.outcome === 'steal' ? { poke: sec(0.3), secure: sec(0.37) } : null,
+        block: plan
+          ? {
+              hit: sec(blockHit(c.kind)),
+              catch: sec(plan.CATCH),
+              win: plan.win.i,
+              kept: !!plan.kept,
+              go: plan.putback ? sec(plan.putback.GO) : 0,
+              arr: plan.putback ? sec(plan.putback.ARR) : 0,
+              made: c.putback === 'made',
+            }
+          : null,
+        board: 12.15 + 1.25 * 0.328,
+        boardHalf: 3 * 0.328,
+        boardLo: BALL.rim - 0.328,
+        boardHi: BALL.rim + 2.5 * 0.328,
+        seed: seedOf(playKey(c) + '|ball'),
+      });
     // the pairs that can ever come closer than SPACE.min (the rest never do: checked once here)
     const contactPairs = [];
     for (let i = 0; i < 10; i++)
@@ -1581,6 +1594,7 @@ export function motionOf(c) {
       gapOf,
       ms: (typeof performance !== 'undefined' ? performance.now() : 0) - t0,
     };
+    if (!stored) STORE?.set(key, { sim, ball });
     if (MOTIONS.size > 48) MOTIONS.delete(MOTIONS.keys().next().value);
     MOTIONS.set(key, m);
   }

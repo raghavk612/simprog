@@ -82,6 +82,7 @@ const RECORD = {
       .map(r => [g.people.indexOf(r.player), g.people.indexOf(r.partner)]),
   time: g => g.playTime,
   dt: g => g.frameDt,
+  dur: g => g.transit?.dur ?? null, // (how long the run between plays is planned to last, game seconds)
   // keepApart's push this frame (spacing.off): drawn less this is where the play (with the come-over) wants him
   off: g =>
     g.people.map((p, i) => {

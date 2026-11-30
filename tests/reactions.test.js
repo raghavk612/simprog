@@ -1,3 +1,4 @@
+import './motionStore.js'; // (each play simulated once for this code: tests/motionStore.js)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { reactionsFor, reactionFrame, REACTIONS } from '../src/reactions.js';

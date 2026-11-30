@@ -230,14 +230,23 @@ export const playbackMethods = {
             return { a: f, b: start[i], v0: f.v0, v1: f.v1, slot: i, pinned: i === o, from: f };
           })
           .filter(Boolean);
+      // a teammate still coming over to the scorer: his come-over, as the run will draw it on top of his trip (towards
+      // the scorer on his own trip, at a jog, back on his run before the way in: reactionPlaces), is budgeted into it
+      for (const r of trips) {
+        const p = this.people[r.slot],
+          re = this.reactions?.find(x => x.comes && x.partner && x.player === p),
+          c = p.userData.come,
+          mate = re && trips.find(q => this.people[q.slot] === re.partner);
+        if (mate) r.offset = (T, n) => this.comeOverPath(re, c, r, mate, T, n);
+      }
       dur = runFits(trips, dur);
-      runApart(trips, dur, (i, j) =>
+      const need = (i, j) =>
         (i === o && j === 5 - o) || (i === 5 - o && j === o)
           ? clip.outcome === 'block'
             ? SPACE.block
             : SPACE.contest
-          : (contacts.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2] ?? SPACE.min),
-      );
+          : (contacts.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2] ?? SPACE.min);
+      runApart(trips, dur, need);
       for (const r of trips) r.from.detour = r.detour;
       for (const p of this.people) if (p.userData.from.human) p.userData.from.dur = dur;
     }
@@ -255,6 +264,29 @@ export const playbackMethods = {
       s = (u.pace ??= { x: p.position.x, z: p.position.z, vx: v[0], vz: v[1] });
     follow(s, at.x, at.z, this.frameDt || 0, TRANSIT, false, true);
     return { x: s.x, z: s.z };
+  },
+  /* A come-over's offset at n + 1 even moments of a run T seconds long (version 4, [[x, z]]), worked out as reactionPlaces
+     draws it: toward his partner on the partner's trip, followed at the jog (comeStep), never further off his trip than
+     he can jog back from before the way in. re: the reaction; c: his come-over as it is now (or none); me, mate: the two
+     trips. */
+  comeOverPath(re, c, me, mate, T, n) {
+    const s = { x: c?.x || 0, z: c?.z || 0, vx: c?.vx || 0, vz: c?.vz || 0 },
+      h = T / n,
+      out = [[s.x, s.z]];
+    for (let k = 1; k <= n; k++) {
+      const tau = k * h,
+        a = runAt(me.a, me.b, me.v0, me.v1, T, tau, me.detour),
+        b = runAt(mate.a, mate.b, mate.v0, mate.v1, T, tau, mate.detour),
+        at = reactionPlace(re.kind, re.t + tau, re.delay, a, b, re.reach),
+        most = comeReach(T - tau - TRANSIT.lead - Math.hypot(s.vx, s.vz) / COME.brake);
+      let tx = at.x - a.x,
+        tz = at.z - a.z;
+      const l = Math.hypot(tx, tz);
+      if (l > most) [tx, tz] = [(tx / l) * most, (tz / l) * most];
+      comeStep(s, tx, tz, h);
+      out.push([s.x, s.z]);
+    }
+    return out;
   },
   /* Everyone drawn by paced is on the spot the frame puts him, moving as it moves him. */
   caughtUp() {

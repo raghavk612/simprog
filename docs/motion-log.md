@@ -423,7 +423,9 @@ is a run a body can make:
   come-over's own pace, which goes on on top), to where the play would have had him `TRANSIT.lead` (0.8 s) before it
   starts, then the play's own way in, so he reaches his spot moving as the play starts him (every body starts its play
   on the move). Every trip ends as the play starts; the run lasts the old time or, if a trip needs it, the shortest
-  time in which every trip keeps to 8.3 m/s and 9 m/s^2 (`runFits`).
+  time in which every trip keeps to 8.3 m/s and 9 m/s^2 (`runFits`). A trip sets off at 8.3 m/s at most: a body drawn
+  moving faster (up to the drawn body's 9.3 m/s: an in-play push on the play's last frame, a replay restarted in the
+  middle of a play) brakes into it, and the run is not made longer for it.
 - **The trips keep out of each other's way** (`runApart`): at every moment of the trips (15 a second) the pairs that
   would come closer than keepApart's gap (+ 0.15) are pushed apart as keepApart would, and each trip takes the
   strongest push within 0.6 s as a detour eased in and out over 0.6 s either side (none at the run's start, eased out
@@ -436,7 +438,11 @@ is a run a body can make:
   If anyone is not quite on the play's path when it starts, he goes on following it into the play until he has caught
   up.
 - **The come-over** is back on his run before the way in (the cap leaves `TRANSIT.lead` instead of 0.5 s), and he
-  keeps SPACE.min from everyone only while he is off his run.
+  keeps SPACE.min from everyone only while he is off his run. It is budgeted into his trip: `playback.js comeOverPath`
+  works out the come-over as the run will draw it on top of the trip (toward the scorer on the scorer's trip, at the
+  jog, back in time), and `runFits` keeps the trip and the come-over together to 9 m/s and 11 m/s^2 (`TRANSIT.carry`,
+  what the drawn body can follow), so he is on his spot when the next play starts. Runs with a come-over take a little
+  longer: in 60 seeded made Kangs possessions, 3.6-5.8 s, median 4.7 s.
 - **One clock**: the version 4 run's clock is the game clock (`frameDt`, the reactions' and keepApart's), so in slow
   motion the run, the come-overs and the play slow down together.
 
@@ -445,6 +451,12 @@ at 1x and 4x: every body's drawn speed and acceleration over 0.1 s windows from 
 and 0.5 s into the next play within motion:qa's caps, taken over from the play at no more than 12 m/s^2, nobody behind
 his run when the next play starts, and no two bodies closer than 0.25 in the run but a reaction's pair and the next
 play's own contacts: 0.45 at 1x and 0.30 at 4x at the closest, where the old run kept 0.91 by pushing them aside within
-a frame) and `tests/comeover.test.js` (the come-overs on top of it, and in slow motion). Both run the Arena's playback
-on ten plain bodies (`tests/playbackHarness.js`). The runs take longer than the old 4.4 s at most when a trip needs it:
-3.7-5.1 s, median 4.4 s, in the test's 30 runs.
+a frame; with a teammate coming over on top, bodies come closer still: an open issue) and `tests/comeover.test.js` (the
+come-overs on top of it, two pinned plays where a come-over rides a fast trip, and in slow motion). Both run the Arena's
+playback on ten plain bodies (`tests/playbackHarness.js`). The runs take longer than the old 4.4 s at most when a trip
+needs it: 3.7-5.1 s, median 4.4 s, in the test's 30 runs.
+
+The test files that simulate many plays keep them in `tests/motionStore.js` (a store `basketball.js setMotionStore`
+reads and fills: each play's simulated bodies and ball, by its key, under a hash of every source file and the Node
+version, in `node_modules/.cache/kangs-motion`), so each play is simulated once for a version of the code instead of
+once per file; `tests/motionStore.test.js` checks a play reads back exactly.

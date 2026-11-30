@@ -227,13 +227,16 @@ export function follow(s, tx, tz, dt, caps, fresh = false, land = false) {
   return s;
 }
 /* ---- The run between plays, version 4 on (src/arena/playback.js startTransit): a run a body can make ---- */
-// units and seconds (1 unit = 0.929 m). plan, planAccel: what each player's trip keeps to (8.3 m/s, 9 m/s^2); limit,
+// units and seconds (1 unit = 0.929 m). plan, planAccel: what each player's trip keeps to (8.3 m/s, 9 m/s^2); carry,
+// carryAccel: a trip and a come-over on top of it, together (9 m/s, 11 m/s^2: what the drawn body can follow); limit,
 // brake: the drawn body, whatever the trip, a come-over and keepApart add to it (9.3 m/s, 11.5 m/s^2: just under
 // motion:qa's caps for the plays' bodies, 9.5 m/s and 12 m/s^2); keep: how keepApart's push follows in it (units a second
 // and a second squared); lead: seconds of each trip's end on the play's own way in.
 export const TRANSIT = {
   plan: 8.3 / 0.929,
   planAccel: 9 / 0.929,
+  carry: 9 / 0.929,
+  carryAccel: 11 / 0.929,
   limit: 9.3 / 0.929,
   brake: 11.5 / 0.929,
   keep: { limit: 2.5, brake: 5 },
@@ -244,6 +247,9 @@ export const TRANSIT = {
    smoothly) to where the play would have had him TRANSIT.lead seconds before it starts, then on the play's own way in.
    detour: its way round the others ({n, x, z}: offsets at n + 1 even moments of the trip, runApart). */
 export function runAt(a, b, v0, v1, T, tau, detour = null) {
+  // (set off at the plan speed at most: a body drawn moving faster, up to the drawn caps, brakes into it, paced)
+  const f0 = Math.hypot(v0[0], v0[1]);
+  if (f0 > TRANSIT.plan) v0 = [(v0[0] / f0) * TRANSIT.plan, (v0[1] / f0) * TRANSIT.plan];
   const L = Math.min(TRANSIT.lead, T / 2),
     T1 = T - L,
     e = { x: b.x - v1[0] * L, z: b.z - v1[1] * L };
@@ -288,61 +294,64 @@ export function runAt(a, b, v0, v1, T, tau, detour = null) {
 export function runApart(trips, T, need) {
   const n = Math.max(4, Math.ceil(T * 15)),
     W = Math.round(0.6 * (n / T)), // (samples in 0.6 s)
-    m = trips.length;
+    m = trips.length,
+    want = trips.map(a => trips.map(b => need(a.slot, b.slot) + 0.15)),
+    bell = Array.from({ length: 2 * W + 1 }, (_, j) => Math.cos(((j - W) / (W + 1)) * (Math.PI / 2)) ** 2),
+    sum = bell.reduce((a, b) => a + b, 0);
   for (const r of trips) r.detour = { n, x: new Float64Array(n + 1), z: new Float64Array(n + 1) };
   for (let pass = 0; pass < 3; pass++) {
     const P = trips.map(r =>
         Array.from({ length: n + 1 }, (_, k) => runAt(r.a, r.b, r.v0, r.v1, T, (k * T) / n, r.detour)),
       ),
-      push = trips.map(() => Array.from({ length: n + 1 }, () => [0, 0]));
+      PX = trips.map(() => new Float64Array(n + 1)), // (the pushes, x and z, at every moment)
+      PZ = trips.map(() => new Float64Array(n + 1));
     let any = false;
     for (let k = 0; k <= n; k++)
       for (let round = 0; round < 3; round++)
         for (let i = 0; i < m; i++)
           for (let j = i + 1; j < m; j++) {
-            const want = need(trips[i].slot, trips[j].slot) + 0.15,
-              qi = [P[i][k].x + push[i][k][0], P[i][k].z + push[i][k][1]],
-              qj = [P[j][k].x + push[j][k][0], P[j][k].z + push[j][k][1]];
-            const now = Math.hypot(qj[0] - qi[0], qj[1] - qi[1]);
-            if (now >= want) continue;
-            // (apart along the line between them; on top of each other, a fixed way)
-            const [dx, dz, d] =
-                now < 1e-3
-                  ? [Math.cos(i * 7 + j), Math.sin(i * 7 + j), 1]
-                  : [qj[0] - qi[0], qj[1] - qi[1], now],
-              pi = trips[i].pinned,
+            const w = want[i][j],
+              ex = P[j][k].x + PX[j][k] - (P[i][k].x + PX[i][k]),
+              ez = P[j][k].z + PZ[j][k] - (P[i][k].z + PZ[i][k]),
+              now = Math.hypot(ex, ez);
+            if (now >= w) continue;
+            const pi = trips[i].pinned,
               pj = trips[j].pinned;
             if (pi && pj) continue;
-            const ki = pi ? 0 : pj ? 1 : 0.5,
-              g = (want - now) / d;
-            push[i][k][0] -= dx * g * ki;
-            push[i][k][1] -= dz * g * ki;
-            push[j][k][0] += dx * g * (1 - ki);
-            push[j][k][1] += dz * g * (1 - ki);
+            // (apart along the line between them; on top of each other, a fixed way)
+            const far = now >= 1e-3,
+              dx = far ? ex : Math.cos(i * 7 + j),
+              dz = far ? ez : Math.sin(i * 7 + j),
+              g = (w - now) / (far ? now : 1),
+              ki = pi ? 0 : pj ? 1 : 0.5;
+            PX[i][k] -= dx * g * ki;
+            PZ[i][k] -= dz * g * ki;
+            PX[j][k] += dx * g * (1 - ki);
+            PZ[j][k] += dz * g * (1 - ki);
             any = true;
           }
     if (!any) return;
     for (let i = 0; i < m; i++) {
       // the strongest push within W samples, then eased over W either side (a cos^2 bell, summing to one)
-      const top = push[i].map((_, k) => {
-          let best = [0, 0];
+      const X = PX[i],
+        Z = PZ[i],
+        mag = Array.from({ length: n + 1 }, (_, k) => Math.hypot(X[k], Z[k])),
+        top = Array.from({ length: n + 1 }, (_, k) => {
+          let best = -1,
+            most = 0;
           for (let j = Math.max(0, k - W); j <= Math.min(n, k + W); j++)
-            if (Math.hypot(...push[i][j]) > Math.hypot(...best)) best = push[i][j];
+            if (mag[j] > most) [best, most] = [j, mag[j]];
           return best;
         }),
-        bell = Array.from(
-          { length: 2 * W + 1 },
-          (_, j) => Math.cos(((j - W) / (W + 1)) * (Math.PI / 2)) ** 2,
-        ),
-        sum = bell.reduce((a, b) => a + b, 0),
         D = trips[i].detour;
       for (let k = 0; k <= n; k++) {
         let x = 0,
           z = 0;
         for (let j = -W; j <= W; j++) {
           const q = top[Math.max(0, Math.min(n, k + j))];
-          x += q[0] * bell[j + W];
-          z += q[1] * bell[j + W];
+          if (q < 0) continue;
+          x += X[q] * bell[j + W];
+          z += Z[q] * bell[j + W];
         }
         // (none at the run's start, where he is, nor at its end, the play's own way in)
         const edge = Math.min(1, k / W, (n - k) / Math.round(n / T)), // (over the last second)
@@ -354,19 +363,28 @@ export function runApart(trips, T, need) {
   }
 }
 
-/* Whether every trip [{a, b, v0, v1}] taking T seconds keeps to TRANSIT.plan and planAccel, looked at about every
-   1/30 s. */
+/* Whether every trip [{a, b, v0, v1, offset}] taking T seconds keeps to TRANSIT.plan and planAccel, looked at about every
+   1/30 s (a trip sets off at the plan speed at most: runAt). offset(T, n): what goes on top of the trip at those n + 1
+   moments ([[x, z]]: a come-over, src/arena/playback.js comeOverPath): the two together keep to TRANSIT.carry and
+   carryAccel instead. */
 function runKeeps(trips, T) {
   const n = Math.ceil(T * 30),
     h = T / n;
-  return trips.every(({ a, b, v0, v1 }) => {
-    let p = runAt(a, b, v0, v1, T, 0),
+  return trips.every(({ a, b, v0, v1, detour, offset }) => {
+    const off = offset ? offset(T, n) : null,
+      at = k => {
+        const q = runAt(a, b, v0, v1, T, k * h, detour);
+        if (off) [q.x, q.z] = [q.x + off[k][0], q.z + off[k][1]];
+        return q;
+      };
+    let p = at(0),
       v = null;
     for (let k = 1; k <= n; k++) {
-      const q = runAt(a, b, v0, v1, T, k * h),
+      const q = at(k),
         u = [(q.x - p.x) / h, (q.z - p.z) / h];
-      if (Math.hypot(...u) > TRANSIT.plan) return false;
-      if (v && Math.hypot(u[0] - v[0], u[1] - v[1]) / h > TRANSIT.planAccel) return false;
+      if (Math.hypot(...u) > (off ? TRANSIT.carry : TRANSIT.plan)) return false;
+      if (v && Math.hypot(u[0] - v[0], u[1] - v[1]) / h > (off ? TRANSIT.carryAccel : TRANSIT.planAccel))
+        return false;
       [p, v] = [q, u];
     }
     return true;

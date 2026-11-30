@@ -3,9 +3,11 @@
 // ends: to the visitors' play after the Kangs' one, and back to the next possession's Kangs play. Every body's drawn path
 // is measured over 0.1 s windows of game time, from the end of one play through the run to 0.5 s into the next, against
 // motion:qa's caps for the plays' own bodies (scripts/motion-lib.mjs CAPS), and nobody runs through anybody.
+import './motionStore.js'; // (each play simulated once for this code: tests/motionStore.js)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../scripts/motion-lib.mjs';
+import { runFits } from '../src/motion.js';
 import { sampleClip } from '../src/basketball.js';
 import { run, gym, onFirstSpots, M, CLIPS, possession } from './playbackHarness.js';
 
@@ -151,4 +153,17 @@ test('version 4: the run between plays is a run a body can make: at most 9.5 m/s
   // aside within a frame; without runApart the paced run let them through each other, 0.01)
   assert.ok(S.apart >= 0.25, `two bodies ${S.apart.toFixed(3)} apart in the run`);
   assert.ok(S.gap < 0.02, `short of his spot by ${S.gap.toFixed(3)} when the next play begins`);
+});
+
+test('version 4: a run that starts faster than the plan speed takes about as long as one that starts at it', () => {
+  // (a replay restarted in the middle of a play, or an in-play push on its last frame, can leave a body drawn moving at up
+  // to the drawn body's cap, 9.3 m/s, faster than a trip is planned at, 8.3 m/s: he brakes into his trip)
+  const trip = ms => ({ a: { x: 0, z: 0 }, b: { x: 30, z: 0 }, v0: [ms / L.M, 0], v1: [0, 0] }),
+    at = ms => runFits([trip(ms)], 4.4),
+    base = at(8.3);
+  for (const ms of [8.6, 9.0, 9.3])
+    assert.ok(
+      Math.abs(at(ms) - base) < 0.3,
+      `from ${ms} m/s: ${at(ms).toFixed(2)} s against ${base.toFixed(2)} s at 8.3`,
+    );
 });

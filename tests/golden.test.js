@@ -9,6 +9,7 @@
 //   UPDATE_GOLDEN=1 node --test tests/golden.test.js     (npm run golden:update)
 // The clips section must never be regenerated for a version older than the current one (no v, v2, v3): old events would
 // replay differently. An update may add plays; it refuses to change one already recorded.
+import './motionStore.js'; // (each play simulated once for this code: tests/motionStore.js)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

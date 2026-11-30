@@ -2,6 +2,7 @@
 // and 200 seeded plays as version 4, driven as the Arena drives them (tests/bodyHarness.js) and measured: the wrists
 // clear of the head and the torso, the knees over the feet in a defensive stance, the dribbled ball clear of the legs,
 // the planted toe where it was put down.
+import './motionStore.js'; // (each play simulated once for this code: tests/motionStore.js)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
