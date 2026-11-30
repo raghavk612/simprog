@@ -209,3 +209,8 @@ Follow-up 3: minor (deferred): harness has no THREE.Clock stub; 8d22f13 and abc3
 Follow-up 3: minor (deferred): margins near bounds (come-over left 0.0099, suite 59 s, many tuned PLAN knobs)
 Follow-up 3: fix round 1/5 dispatched (resumed implementer) with Important 1-3; FIX_BASE 0557531
 Follow-up 3: fix round 1 implemented (commits a1f2072, 0c4938b); re-review dispatched on review-0557531..0c4938b.diff. Implementer concerns: blocks/steals as next play 5/120 runs below body width 0.15-0.33 s; first-run follower trails plan up to 0.87 (test allows 1.0); suite ~65 s.
+Follow-up 3: fix round 1/5 (2 addressed, 2 open — I2 first-run fix brings back the 2(A) follower lag (0.87 under a new 1.0 bound; can occur live: watchTick steps the next possession on the next frame unless timing assist); NEW Important: block/steal next play, come-over follower lags up to 1.39 and drawn bodies go below body width up to 0.33 s, plan accel exceeds follower's 11.5 cap; commits 0557531..0c4938b)
+Follow-up 3: minor (deferred): suite ~65 s vs ~60 s target (runFits linear scan)
+Follow-up 3: minor (deferred): live game not rechecked after in-play come-over change; reactionPlaces samples sampleClip per 1/60 s step (~64 calls/frame at 64x)
+Follow-up 3: minor (deferred): runFits comment says 60-possession sample (uses 40); calls back-to-back first runs "not the same"
+Follow-up 3: minor (deferred, out of scope): keepApart in the run pushes on targets, not drawn bodies, so it can't catch follower-lag closeness
