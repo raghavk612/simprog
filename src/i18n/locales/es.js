@@ -429,7 +429,7 @@ export default {
     ready: '¿Listo para el salto inicial?',
     minShort: '{{n}} min',
     assigned: '{{n}} / 160 minutos asignados',
-    adjust: 'Ajustar rotación',
+    adjust: 'Ajustar alineación',
     tipOff: 'Salto inicial',
     look: '{{player}} · {{phase}} · {{contest}}',
     eliminationGame: '{{run}} · partido eliminatorio simulado',
@@ -803,7 +803,7 @@ export default {
           'Llega la fase final: ganar o irse a casa. Es el último parón, así que gasta lo que necesites ahora.',
       },
       tipoff: {
-        five: 'Estos son tus cinco. Quien esté lesionado, agotado o suspendiendo se sienta. Salta a la cancha.',
+        five: 'Estos son tus cinco. Quien esté lesionado, agotado o suspendiendo se sienta. Elige tu plan de juego y el ritmo, y salta a la cancha.',
         watch: 'Pulsa {{btn}}. Te paro si te necesito.',
         shot: '{{player}} tiró con un {{n}} %. El descanso, la moral y la química mueven ese número.',
       },
@@ -2281,5 +2281,25 @@ export default {
     pick: 'Elegir para que entre',
     swapFor: 'Cambia con {{name}}',
     open: 'Abrir perfil: {{name}}',
+  },
+  gameday: {
+    record: 'Récord {{r}}',
+    strength: 'Fuerza {{n}}',
+    vs: 'VS',
+    ready: '¿Listos?',
+    theirStyle: 'Su estilo',
+    film: 'Ver el video en {{prep}}',
+  },
+  gameplan: {
+    title: 'Plan de juego',
+    counter: 'Contrarresta: {{style}}',
+    line: {
+      balanced: 'Orden en ambos lados. Lo mejor contra equipos de transición.',
+      zone: 'Cierra sobre los tiradores. Lo mejor contra equipos de perímetro.',
+      pressure: 'Sube la probabilidad de robo. Lo mejor contra equipos de pintura.',
+      perimeter: 'Tus tiros salen de las jugadas de perímetro.',
+      steady: 'Jugadas de media cancha. La energía baja despacio.',
+      fast: 'Mates y bandejas a la carrera. La energía baja más rápido.',
+    },
   },
 };

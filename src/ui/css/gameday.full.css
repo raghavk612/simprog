@@ -1,0 +1,2 @@
+/* Game day before tip-off on a laptop or a tablet (full mode): the layout only. gameday.css holds what both layouts
+   share. Every selector here starts with :root[data-mode='full'] (tests/theme.test.js checks). */

@@ -1,0 +1,617 @@
+/* Game day before tip-off (src/ui/views/gameday.js builds its markup; screens/game.js holds the plan picked on it): what
+   the laptop and phone layouts share, laid out here as one plain column that works at any width. gameday.full.css and
+   gameday.compact.css arrange it. Its high contrast and forced colours are at the end of a11y.css.
+
+   From the top: the matchup slab, the 3D gym as a band, the tale of the tape, the starting five, the game plan, the
+   tempo, and the foot with "How the model works" and the way forward. The slab is drawn art and stays dark in light
+   mode, as the player cards and the plan cards' drawings do; everything else sits on the page and follows the theme.
+   Nothing here moves on Tip off: the two sides of the matchup slide in once, when the screen is arrived at. */
+.gd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* ---- The matchup slab ----
+   A broadcast slab (game.css .gp-slab) and a size container, so its sides stack on a narrow slab and sit in a row on a
+   wide one. The drawing is a square behind a scrim, and each team has a flat slanted plate over it at the slab's own
+   angle. The page's heading is in it for screen readers; the big names and "VS" repeat it for the eye, and a long
+   name ends in an ellipsis. */
+.gd-mu {
+  --h: calc(150px * var(--ts, 1) * var(--ls, 1));
+  container: gd-mu / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 8px;
+  padding-block: 14px 10px;
+  color: var(--art-ink);
+}
+.gd-mu::before {
+  background: var(--art-plate);
+}
+.gd-mu-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.gd-mu-art > .ka-art {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: max(74%, 360px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -61%);
+}
+.gd-mu-art > .ka-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--art-dark) 94%, transparent) 0,
+    color-mix(in srgb, var(--art-dark) 50%, transparent) 34%,
+    color-mix(in srgb, var(--art-dark) 15%, transparent) 72%,
+    color-mix(in srgb, var(--art-dark) 40%, transparent) 100%
+  );
+}
+.gd-mu-art::before,
+.gd-mu-art::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 41%;
+}
+.gd-mu-art::before {
+  left: 0;
+  background: color-mix(in srgb, var(--sec-week) 74%, transparent);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.gd-mu-art::after {
+  right: 0;
+  background: color-mix(in srgb, var(--tier-base) 36%, transparent);
+  clip-path: polygon(var(--s) 0, 100% 0, 100% 100%, 0 100%);
+}
+.gd-team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+}
+.gd-crest {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+}
+.gd-crest > img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+/* A school's logo is drawn for a light page, so it sits on a white disc; the Kangs' white logo on a dark one. */
+.gd-crest:has(> img) {
+  padding: 9px;
+  border-radius: 50%;
+  background: var(--pc-face-3);
+  box-shadow: inset 0 0 0 3px var(--tier-silver);
+}
+.gd-them > .gd-crest:has(> img) {
+  background: var(--art-ink);
+  box-shadow: inset 0 0 0 3px var(--tier-base);
+}
+/* An opponent with no logo: its letters on a plain disc. */
+.gd-crest-text {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 3px solid var(--art-ink);
+  border-radius: 50%;
+  background: var(--art-plate);
+  font: 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.04em;
+}
+.gd-id {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+.gd-name {
+  max-width: 100%;
+  overflow: hidden;
+  padding-inline: 0.1em; /* the italic's overhang stays inside the clip */
+  font: italic 800 calc(26px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.gd-sub {
+  color: color-mix(in srgb, var(--art-ink) 86%, transparent);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.25 var(--body);
+}
+.gd-sub b {
+  color: var(--art-ink);
+  font-weight: 800;
+}
+.gd-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.gd-vs {
+  font: italic 800 calc(46px * var(--ts, 1) * var(--ls, 1)) / 0.85 var(--display);
+}
+.gd-where {
+  padding: 4px 10px;
+  background: var(--tier-gold);
+  color: var(--art-dark);
+  font: 800 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.gd-info {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: color-mix(in srgb, var(--art-ink) 84%, transparent);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.4 var(--body);
+  text-align: center;
+}
+.gd-info > span {
+  display: inline-block;
+  white-space: nowrap;
+}
+.gd-info > i {
+  font-style: normal;
+}
+@container gd-mu (min-width: 720px) {
+  .gd-team {
+    flex-direction: row;
+    gap: 20px;
+    text-align: left;
+  }
+  .gd-us {
+    justify-self: start;
+  }
+  .gd-them {
+    flex-direction: row-reverse;
+    justify-self: end;
+    text-align: right;
+  }
+  .gd-us .gd-id {
+    align-items: flex-start;
+  }
+  .gd-them .gd-id {
+    align-items: flex-end;
+  }
+  .gd-crest {
+    width: 100px;
+    height: 100px;
+  }
+  .gd-crest:has(> img) {
+    padding: 14px;
+  }
+  .gd-crest-text {
+    font-size: calc(30px * var(--ts, 1) * var(--ls, 1));
+  }
+  .gd-name {
+    font-size: calc(54px * var(--ts, 1) * var(--ls, 1));
+  }
+  .gd-sub b {
+    font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
+  }
+  .gd-vs {
+    font-size: calc(84px * var(--ts, 1) * var(--ls, 1));
+  }
+  .gd-mid {
+    padding-inline: 24px;
+  }
+}
+/* Arrival: each side slides in from its own edge, once. A redraw (a picked card) leaves them where they are, because
+   only the first draw carries gd-arrive; reduced motion and Fewer flashes show them at rest (a11y.css). */
+@keyframes gd-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-70px);
+  }
+}
+@keyframes gd-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(70px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gd-arrive > .gd-us {
+    animation: gd-from-left var(--t-flight) var(--ease-game) backwards;
+  }
+  .gd-arrive > .gd-them {
+    animation: gd-from-right var(--t-flight) var(--ease-game) backwards;
+  }
+}
+
+/* ---- The gym: a band, with the frame filling whatever box a layout gives it ---- */
+.gd-stage {
+  position: relative;
+  height: clamp(180px, 26vh, 260px);
+}
+.gd-stage > .game-arena {
+  height: 100% !important; /* over style.css's fixed heights for the live game */
+}
+
+/* ---- Headings, and a heading with a button beside it ---- */
+.gd-h {
+  margin: 0;
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.gd-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.gd-head > button {
+  min-height: 44px;
+}
+.gd-five,
+.gd-picks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+/* ---- The tale of the tape ----
+   A row per figure: its label, the number with its word, and a bar under them (decoration: the number is printed).
+   Team skill is two numbers either side of a bar split between the teams, with the odds word after it. */
+.gd-ready {
+  padding: 14px 18px;
+  border-top: 4px solid var(--sec-week-text);
+  background: var(--panel);
+}
+.gd-tape {
+  margin: 8px 0 0;
+}
+.gd-row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.gd-row:has(.gd-bar) {
+  padding-bottom: 20px;
+}
+.gd-row > dt {
+  color: var(--ink-2);
+  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.gd-row > dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px 10px;
+  margin: 0;
+}
+.gd-n,
+.gd-style {
+  font: italic 800 calc(26px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+.gd-style {
+  text-transform: uppercase;
+}
+.gd-w {
+  color: var(--ink-2);
+  font: 800 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.gd-w.good {
+  color: var(--good);
+}
+.gd-w.bad {
+  color: var(--bad);
+}
+.gd-bar {
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+  left: 0;
+  height: 6px;
+  overflow: hidden;
+  background: var(--panel-3);
+}
+.gd-bar > i {
+  position: absolute;
+  inset: 0;
+  background: var(--sec-week-text);
+  transform: scaleX(var(--v));
+  transform-origin: 0 50%;
+}
+.gd-w.good ~ .gd-bar > i {
+  background: var(--good);
+}
+.gd-w.bad ~ .gd-bar > i {
+  background: var(--bad);
+}
+.gd-row-skill {
+  flex-direction: column;
+  align-items: stretch;
+}
+.gd-row-skill > dd {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.gd-split {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.gd-us-n,
+.gd-them-n {
+  font: italic 800 calc(28px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+.gd-us-n {
+  color: var(--sec-week-text);
+}
+.gd-sb {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  height: 12px;
+  min-width: 40px;
+}
+.gd-us-b {
+  background: var(--sec-week-text);
+}
+.gd-them-b {
+  background: var(--ink-3);
+}
+.gd-odds {
+  flex: none;
+  padding: 4px 10px;
+  border: 2px solid currentColor;
+  color: var(--ink-2);
+  font: 800 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.gd-odds.favoured {
+  background: var(--good-soft);
+  color: var(--good);
+}
+.gd-odds.underdog {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.gd-row-style {
+  align-items: center;
+}
+.gd-row-style > dd {
+  align-items: center;
+}
+.gd-row-style button {
+  min-height: 44px;
+}
+.gd-travel {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.4;
+}
+.gd-mods {
+  margin-top: 8px;
+}
+.gd-mods > h3 {
+  margin: 0 0 6px;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+
+/* ---- The starting five: the player card at its small size, in a row that scrolls inside itself when it must ---- */
+.gd-five-row {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 4px 4px 14px;
+  overflow-x: auto;
+  list-style: none;
+}
+.gd-five-row > li {
+  flex: none;
+}
+
+/* ---- The game plan and the tempo: cards that are pressed ----
+   A card is one button: its drawing in a dark window with the plan's colour under it, then its name and one line.
+   Each plan borrows a session colour of the same hue (the approved look's values). The words end in an ellipsis where
+   the card runs out of room; the button's name has them whole. Pressed is the selected tokens and a gold tick on the
+   drawing, never the purple fill. The counter to a scouted opponent's style carries a gold badge on its drawing. */
+.gd-plan-row {
+  --gd-card: calc(150px * var(--ts, 1) * var(--ls, 1));
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--gd-card)), 1fr));
+  gap: 12px;
+}
+.gd-plan {
+  --gd-c: var(--ses-study);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 3px solid var(--line-2);
+  border-radius: 0;
+  background: var(--panel-2);
+  color: var(--ink);
+  font-family: var(--body);
+  text-align: left;
+  transition: transform var(--t-hover) var(--ease-game);
+}
+.gd-plan[data-key='zone'] {
+  --gd-c: var(--ses-defense);
+}
+.gd-plan[data-key='pressure'] {
+  --gd-c: var(--ses-film);
+}
+.gd-plan[data-key='perimeter'] {
+  --gd-c: var(--ses-shooting);
+}
+.gd-plan[data-key='steady'] {
+  --gd-c: var(--ses-recovery);
+}
+.gd-plan[data-key='fast'] {
+  --gd-c: var(--ses-bond);
+}
+.gd-plan-art {
+  position: relative;
+  flex: none;
+  display: block;
+  height: 104px;
+  overflow: hidden;
+  border-bottom: 4px solid var(--gd-c);
+  background: var(--art-plate);
+}
+.gd-plan-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--tier-gold);
+  color: var(--art-dark);
+  opacity: 0;
+}
+.gd-plan-check > svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gd-plan-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  left: 6px;
+  overflow: hidden;
+  padding: 4px 8px;
+  background: var(--tier-gold);
+  color: var(--art-dark);
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.15 var(--display);
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.gd-plan-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px 12px;
+}
+.gd-plan-name {
+  font: italic 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1.15 var(--display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+/* Two lines of the name and three of the line at most, then an ellipsis; a word is never split. */
+.gd-plan-name,
+.gd-plan-line {
+  display: -webkit-box;
+  overflow: hidden;
+  padding-inline-end: 0.1em; /* the italic's overhang stays inside the clip */
+  overflow-wrap: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.gd-plan-line {
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.3;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.gd-plan[aria-pressed='true'] {
+  border-color: var(--selected-line);
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+}
+.gd-plan[aria-pressed='true'] .gd-plan-line {
+  color: var(--selected-ink);
+}
+.gd-plan[aria-pressed='true'] .gd-plan-check {
+  opacity: 1;
+}
+.gd-plan:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .gd-plan:hover {
+    transform: translateY(-4px);
+  }
+}
+
+/* ---- The foot: "How the model works", then the way forward ----
+   Tip off and the week's next step; the line under them says what tipping off now skips, or why it can't happen yet.
+   Only the purple button is in .page-action (a phone docks it above the tab bar, theme.css), so a secondary Tip off and
+   its line stay in the flow. */
+.gd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.gd-foot > button {
+  min-height: 48px;
+}
+.gd-foot .wide {
+  margin-top: 0;
+}
+.tipoff-action {
+  display: grid;
+  gap: 8px;
+  min-width: min(100%, 300px);
+}
+.gd-foot .page-action {
+  display: grid;
+  gap: 8px;
+}
+.tipoff-why {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.4;
+}

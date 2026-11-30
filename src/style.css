@@ -3176,19 +3176,13 @@ dialog:has(.rule-tabs) {
   width: min(820px, calc(100vw - 30px));
 }
 
-/* ---- bigger stadium on HQ / pre-game ---- */
+/* ---- bigger stadium on Home ---- */
 body[data-view='home'] #arena {
   height: clamp(540px, 68vh, 780px);
-}
-body:not(.live-match) .game-arena {
-  height: clamp(520px, 66vh, 760px) !important;
 }
 @media (max-width: 620px) {
   body[data-view='home'] #arena {
     height: 420px;
-  }
-  body:not(.live-match) .game-arena {
-    height: 420px !important;
   }
 }
 
@@ -4387,14 +4381,7 @@ img.opp-badge:not(.ph) {
   margin: 6px 0;
 }
 
-/* ---- token economy, "what now" nudge, tip-off preview, season code, model panel ---- */
-.tipoff-card h3 {
-  margin: 14px 0 8px;
-  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
-}
-.tipoff-card p {
-  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
-}
+/* ---- token economy, "what now" nudge, season code, model panel ---- */
 .code-row {
   display: flex;
   flex-wrap: wrap;

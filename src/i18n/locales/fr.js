@@ -429,7 +429,7 @@ export default {
     ready: 'Prêt pour l’entre-deux ?',
     minShort: '{{n}} min',
     assigned: '{{n}} / 160 minutes attribuées',
-    adjust: 'Ajuster la rotation',
+    adjust: 'Ajuster le cinq',
     tipOff: 'Entre-deux',
     look: '{{player}} · {{phase}} · {{contest}}',
     eliminationGame: '{{run}} · match à élimination simulé',
@@ -807,7 +807,7 @@ export default {
           'La phase finale arrive : gagner ou rentrer. C’est la dernière pause, alors dépensez maintenant ce qu’il faut.',
       },
       tipoff: {
-        five: 'Voici vos cinq. Un joueur blessé, épuisé ou en échec scolaire reste assis. Lancez le match.',
+        five: 'Voici vos cinq. Un joueur blessé, épuisé ou en échec scolaire reste assis. Choisissez votre plan de jeu et le tempo, puis lancez le match.',
         watch: 'Cliquez sur {{btn}}. Je vous arrête si besoin.',
         shot: '{{player}} a tiré à {{n}} %. Le repos, le moral et la cohésion font bouger ce chiffre.',
       },
@@ -2350,5 +2350,25 @@ export default {
     pick: 'Choisir pour le faire entrer',
     swapFor: 'Échange avec {{name}}',
     open: 'Ouvrir le profil : {{name}}',
+  },
+  gameday: {
+    record: 'Bilan {{r}}',
+    strength: 'Force {{n}}',
+    vs: 'VS',
+    ready: 'Prêts ?',
+    theirStyle: 'Leur style',
+    film: 'Voir la vidéo dans {{prep}}',
+  },
+  gameplan: {
+    title: 'Plan de jeu',
+    counter: 'Contre : {{style}}',
+    line: {
+      balanced: 'Organisé des deux côtés. Idéal contre les équipes de transition.',
+      zone: 'Sort sur les tireurs. Idéal contre les équipes de périmètre.',
+      pressure: 'Augmente vos chances d’interception. Idéal contre les équipes de raquette.',
+      perimeter: 'Vos tirs viennent des actions de périmètre.',
+      steady: 'Jeu placé sur demi-terrain. L’énergie baisse lentement.',
+      fast: 'Dunks et lay-ups en course. L’énergie baisse plus vite.',
+    },
   },
 };

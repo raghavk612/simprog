@@ -114,6 +114,9 @@ test('every key built at run time resolves to a string for each value it can tak
   for (const v of ['favoured', 'even', 'underdog']) need.push(`game.odds.${v}`); // matchupLevel()
   for (const v of ['balanced', 'zone', 'pressure', 'perimeter']) need.push(`tactic.${v}`);
   for (const v of ['steady', 'fast']) need.push(`pace.${v}`);
+  // Game day's plan cards: one line each on what the system or tempo does.
+  for (const v of ['balanced', 'zone', 'pressure', 'perimeter', 'steady', 'fast'])
+    need.push(`gameplan.line.${v}`);
   for (const v of ['home', 'away', 'alternate']) need.push(`locker.${v}`);
   for (const v of ['throwback', 'seniornight', 'blackout']) need.push(`lk.kit.${v}`, `lk.how.${v}`);
   for (const v of ['injured', 'gpa', 'energy', 'bench']) need.push(`lk.flag.${v}`);

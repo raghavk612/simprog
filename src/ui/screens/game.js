@@ -1,15 +1,15 @@
-// Game day: before tip-off (scouting, tip-off preview, the starting five) and the live game (score bug, controls,
-// play-by-play, box score, "Why that shot?"). Replays of a past possession use the same page. The playing itself is in playback.js.
+// Game day: before tip-off (the matchup screen: views/gameday.js draws it, and this file holds the plan picked on it and
+// the way forward) and the live game (score bug, controls, play-by-play, box score, "Why that shot?"). Replays of a past
+// possession use the same page. The playing itself is in playback.js.
 import { t, tu, up, formatDate, has } from '../../i18n/index.js';
 import * as E from '../../engine.js';
-import { strengthLevel, energyLevel, moraleLevel, matchupLevel, energyBar } from '../../teamLabels.js';
+import { opponentLogo } from '../../logos.js';
 import { tv, feedLines } from '../../narrative.js';
-import { state, plan, stages, teamLabel, hasScore, ui } from '../store.js';
+import { state, plan, stages, teamLabel, ui } from '../store.js';
 import {
   html,
   esc,
   capBadge,
-  chipHtml,
   btn,
   hint,
   speedLabel,
@@ -21,11 +21,13 @@ import {
   issueText,
 } from '../markup.js';
 import { show } from '../dialogs.js';
-import { arena } from '../page.js';
-import { stage } from '../shell.js';
+import { app, arena } from '../page.js';
+import { render, stage } from '../shell.js';
+import { avatar } from '../avatar.js';
+import { playOnce } from '../uiMotion.js';
+import { gamedayHtml, startingPlan, TACTICS, PACES } from '../views/gameday.js';
 import { endscreen } from './season.js';
 import { nextStepButton } from './home.js';
-import { readyFigures } from '../pageHead.js';
 
 // The play-by-play is the game's story, so on a desktop it starts open; once the coach closes it (or opens another
 // drawer, which closes it) it stays as they left it. Kept here, not in the DOM, because render() rebuilds the drawers.
@@ -92,22 +94,7 @@ export function boxTable(line, title, compact = false, links = compact) {
       </table>
     </div>`;
 }
-// Tip-off preview on Game day, before the game starts, and the "How the model works" panel it opens.
-function tipoffCard() {
-  const v = E.tipoffPreview(state);
-  return html`
-    <section class="card tipoff-card">
-      <span class="eyebrow">${tu('tipoff.kicker')}</span>
-      <div class="effect-list">
-        <span class="strength-badge ${strengthLevel(v.rating)}">${t('game.strength')} <b>${Math.round(v.rating)} · ${t(`game.strengthLevel.${strengthLevel(v.rating)}`)}</b></span><span>${t('game.style')} <b>${v.style ? t(`style.${v.style}`) : t('game.unscouted')}</b></span><span>${t('tipoff.energy')} <b>${v.energy}</b></span><span>${t('tipoff.morale')} <b>${v.morale}</b></span><span>${t('metrics.chemistry')} <b>${v.chemistry}</b></span><span>${t('tipoff.timeouts')} <b>${v.timeouts}</b></span>
-      </div>
-      ${v.effective !== v.rating ? `<p>${t('tipoff.effective', { n: v.effective })}</p>` : ''}
-      <p>${v.away ? t('tipoff.travel', { n: v.travel }) : t('tipoff.homeGame')}</p>
-      <h3>${t('tipoff.mods')}</h3>
-      ${v.mods.length ? `<div class="chips">${v.mods.map(([k, x]) => chipHtml({ k, v: x, who: 'next' })).join('')}</div>` : `<p class="muted">${t('tipoff.none')}</p>`}
-      ${btn(t('tipoff.model'), 'model', 'secondary small')}
-    </section>`;
-}
+// "How the model works", the panel Game day's button opens before tip-off and during the game.
 export function modelPanel() {
   const M = E.modelSnapshot(state),
     f = n => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}`,
@@ -258,57 +245,6 @@ function scoreBug(m, o) {
       <span class="bug-slogan">${tu('bug.slogan')}</span>
     </div>`;
 }
-// Before tip-off, what a coach needs to judge readiness without opening a drawer: who is stronger on the model's own
-// scale (the rotation's average skill against the opponent's strength, labelled team skill so it is not read as OVR,
-// with favoured / even / underdog), the rotation's energy and morale (pageHead.js readyFigures, as Prep's meter), and the
-// opponent's style, or a way to scout it while a prep slot is left.
-function readyFacts(o) {
-  const v = readyFigures(state),
-    M = E.modelSnapshot(state),
-    them = Math.round(M.rating),
-    odds = matchupLevel(M.skill, M.rating);
-  const row = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
-  return html`
-    <dl class="ready-facts">
-      ${row(t('game.teamSkill'), `${esc(t('game.kangs'))} <b>${Math.round(M.skill)}</b> · ${esc(o.opponent)} <b>${them}</b> · <span class="odds-word ${odds}">${t(`game.odds.${odds}`)}</span>`)}
-      ${row(t('tipoff.energy'), `<b>${v.energy}</b> · ${t(`rv.energy.${energyLevel(v.energy)}`)}`)}
-      ${row(t('tipoff.morale'), `<b>${v.morale}</b> · ${t(`rv.morale.${moraleLevel(v.morale)}`)}`)}
-      ${row(t('game.style'), state.scouted ? `<b>${t(`style.${o.style}`)}</b>` : `${t('game.unscouted')}${state.actions > 0 ? ` · <button class="text-button" data-view="practice">${t('prep.film')}</button>` : ''}`)}
-    </dl>`;
-}
-// The starting five with each player's overall and energy (number and a bar coloured as on Team; a tired player's
-// word in red).
-function fiveTable(lineupBad) {
-  return html`
-    <table class="five-table">
-      <caption class="sr-only">${esc(t('game.startingFive'))}</caption>
-      <thead>
-        <tr>
-          <th scope="col" colspan="2"><span class="sr-only">${t('rv.name')}</span></th><th scope="col">${t('rv.ovr')}</th><th scope="col">${t('roster.energy')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${state.players
-          .filter(p => p.starter)
-          .map(p => {
-            const why = lineupBad.find(x => x.id === p.id)?.reason,
-              e = Math.round(p.energy),
-              lv = energyLevel(e),
-              low = lv === 'tired' || lv === 'exhausted';
-            return html`
-              <tr>
-                <td><span class="jersey">${p.number}</span></td>
-                <th scope="row">${esc(p.name)}${why ? ` <span class="pill warn">${t(`lineup.${why}`)}</span>` : ''}</th>
-                <td class="five-ovr">${E.ratings(p).ovr}</td>
-                <td class="five-energy ${low ? 'low' : ''}">
-                  ${energyBar(e)}${e}${low ? ` <small>${t(`rv.energy.${lv}`)}</small>` : ''}
-                </td>
-              </tr>`;
-          })
-          .join('')}
-      </tbody>
-    </table>`;
-}
 // The way forward before tip-off. When the week's next step is something else, that step is the one purple button
 // (the same as Home's; an ineligible starter is fixed right here), and Tip off is secondary with one line saying what
 // tipping off now skips. When tip-off cannot happen yet, Tip off is disabled and the line says why.
@@ -346,127 +282,119 @@ function tipoffAction(lineupBad) {
     ${btn(t('game.tipOff'), 'start-match', `${primary ? 'secondary' : 'primary'} wide`, `${line ? `aria-describedby="${why}"` : ''} ${blocked ? 'disabled' : ''}`)}
     ${line ? `<p class="tipoff-why" id="${why}">${line}</p>` : ''}`;
   // .page-action holds only the purple button (a phone docks it above the tab bar); a secondary Tip off and its line
-  // stay in the rail's flow, under it on a desktop.
+  // stay in the page's flow, under it on a desktop.
   return html`
-    ${fixHere}
     <div class="tipoff-action">
+      ${fixHere}
       ${primary ? `<div class="page-action">${primary}</div>${tip}` : `<div class="page-action">${tip}</div>`}
+    </div>`;
+}
+// The plan picked before tip-off (ui.gamePlan; tipOff() copies it onto the match). Picking a card presses it and pops
+// it once; the same card again, or anything that is not a system or a tempo, changes nothing.
+const PLAN_KINDS = ['tactic', 'pace'];
+export function pickGamePlan(kind, key) {
+  if (!PLAN_KINDS.includes(kind)) return;
+  const next = startingPlan({ ...ui.gamePlan, [kind]: key });
+  if (next[kind] === ui.gamePlan[kind]) return;
+  ui.gamePlan = next;
+  render();
+  playOnce(app.querySelector(`.gd-plan[data-kind="${kind}"][data-key="${next[kind]}"]`), 'pop');
+}
+// Before tip-off: the matchup screen. render() calls this before it swaps the page, so the screen is being arrived at
+// (and its crests slide in) when the matchup is not what is on screen now; a pick or any other redraw leaves it still.
+function matchup() {
+  const o = E.opponent(state);
+  return gamedayHtml(state, {
+    avatar,
+    crest: opponentLogo(o.opponent),
+    crestText: crestText(o.opponent),
+    kangsLogo: LOGO_WHITE,
+    record: `${state.wins}–${state.losses}`,
+    stage: stage('game-arena'),
+    action: tipoffAction(E.lineupIssues(state)),
+    pick: ui.gamePlan,
+    arrive: !app.querySelector('.gd'),
+  });
+}
+// The live game: the gym with the score bug and the drawers under it, and the sideline's controls beside it.
+function liveGame(m) {
+  const o = ui.closingMatch ? state.results.at(-1) : E.opponent(state),
+    P = plan(),
+    names = stages();
+  return html`
+    ${header(t('game.liveTitle'), `${esc(formatDate(o.date))} · ${esc(o.venue)} · ${state.week >= P.cut ? t('game.eliminationGame', { run: names.run }) : t('game.matchup', { type: esc(o.type ? tv(o.type) : t('game.typeDefault')) })}`)}
+    <div class="game-layout">
+      <div class="court-panel">
+        ${stage('game-arena')} ${scoreBug(m, o)}
+        <p class="play-call" aria-live="polite"> ${esc(arena.presentation()?.clip ? shot(arena.presentation().clip) : t('game.choosePlay'))}
+        </p>
+        <div class="court-drawers">
+          <details class="court-drawer commentary-drawer" name="court-drawers" ${feedStartsOpen() ? 'open' : ''}>
+            <summary>${t('game.playByPlay')}</summary>
+            <div class="drawer-body play-feed">
+              ${(arena.isPlaying() ? feedLines(m).slice(2) : feedLines(m)).map((x, i) => `<p class="${i === 0 ? 'new' : ''}">${esc(x)}</p>`).join('') || `<p>${t('game.crowdReady')}</p>`}
+            </div>
+          </details>
+          <details class="court-drawer box-drawer" name="court-drawers">
+            <summary>${t('game.boxScore')}</summary>
+            <div class="drawer-body">
+              ${teamStats(m.stats, o.opponent)}
+              ${boxTable(m.line, up(t('game.kangs')), true)}
+            </div>
+          </details>
+          <details class="court-drawer why-drawer" name="court-drawers">
+            <summary>${t('game.why')}</summary>
+            <div class="drawer-body">
+              <p class="muted">${t('result.whyBody')}</p>
+              ${btn(t('tipoff.model'), 'model', 'secondary small')}
+              <div id="why-body" aria-live="polite">${ui.lastWhy || `<p>${t('game.whyNone')}</p>`}</div>
+            </div>
+          </details>
+        </div>
+      </div>
+      <aside class="right-rail" aria-label="${esc(t('game.controls'))}">
+        <section class="card">
+          <span class="eyebrow">${tu('game.sideline')}</span>
+          <h2>${t('game.callPlay')}</h2>
+          <label>
+            ${tu('game.system')}
+            <select id="tactic">
+              ${TACTICS.map(v => `<option value="${v}" ${m.tactic === v ? 'selected' : ''}>${t(`tactic.${v}`)}</option>`).join('')}
+            </select>
+          </label>
+          <label>
+            ${tu('game.tempo')}
+            <select id="pace">
+              ${PACES.map(v => `<option value="${v}" ${m.pace === v ? 'selected' : ''}>${t(`pace.${v}`)}</option>`).join('')}
+            </select>
+          </label>
+          ${speedControls()}
+          ${btn(
+            ui.closingMatch
+              ? arena.paused
+                ? t('game.resumeFinal')
+                : t('game.pauseFinal')
+              : ui.auto
+                ? t('game.pause')
+                : arena.paused
+                  ? t('game.resume')
+                  : t('game.watch'),
+            'auto',
+            'primary wide',
+            hint('playPause'),
+          )}
+          ${btn(t('game.next'), 'step', 'secondary wide', `${hint('nextPlay')} ${arena.isPlaying() || ui.closingMatch ? 'disabled' : ''}`)}
+          ${btn(t('game.timeout', { n: m.timeouts }), 'timeout', 'secondary wide', `${hint('timeout')} ${m.timeouts && !ui.closingMatch ? '' : 'disabled'}`)}
+        </section>
+      </aside>
     </div>`;
 }
 // A replay, the end of the season, or the next game (before tip-off or live).
 export function game() {
   if (ui.replayEvent) return replayView();
   if (state.finished && !ui.closingMatch) return endscreen();
-  const lineupBad = E.lineupIssues(state),
-    o = ui.closingMatch ? state.results.at(-1) : E.opponent(state),
-    m = state.match || ui.closingMatch,
-    P = plan(),
-    names = stages();
-  return html`
-    ${header(m ? t('game.liveTitle') : t('game.vs', { opp: esc(o.opponent) }), `${esc(formatDate(o.date))} · ${esc(o.venue)} · ${state.week >= P.cut ? t('game.eliminationGame', { run: names.run }) : t('game.matchup', { type: esc(o.type ? tv(o.type) : t('game.typeDefault')) })}`)}
-    <div class="game-layout">
-      <div class="court-panel">
-        ${stage('game-arena')} ${
-          m
-            ? html`
-              ${scoreBug(m, o)}
-              <p class="play-call" aria-live="polite"> ${esc(arena.presentation()?.clip ? shot(arena.presentation().clip) : t('game.choosePlay'))}
-              </p>
-              <div class="court-drawers">
-                <details class="court-drawer commentary-drawer" name="court-drawers" ${feedStartsOpen() ? 'open' : ''}>
-                  <summary>${t('game.playByPlay')}</summary>
-                  <div class="drawer-body play-feed">
-                    ${(arena.isPlaying() ? feedLines(m).slice(2) : feedLines(m)).map((x, i) => `<p class="${i === 0 ? 'new' : ''}">${esc(x)}</p>`).join('') || `<p>${t('game.crowdReady')}</p>`}
-                  </div>
-                </details>
-                <details class="court-drawer box-drawer" name="court-drawers">
-                  <summary>${t('game.boxScore')}</summary>
-                  <div class="drawer-body">
-                    ${teamStats(m.stats, o.opponent)}
-                    ${boxTable(m.line, up(t('game.kangs')), true)}
-                  </div>
-                </details>
-                <details class="court-drawer why-drawer" name="court-drawers">
-                  <summary>${t('game.why')}</summary>
-                  <div class="drawer-body">
-                    <p class="muted">${t('result.whyBody')}</p>
-                    ${btn(t('tipoff.model'), 'model', 'secondary small')}
-                    <div id="why-body" aria-live="polite">${ui.lastWhy || `<p>${t('game.whyNone')}</p>`}</div>
-                  </div>
-                </details>
-              </div>`
-            : html`
-              <div class="court-drawers">
-                <details class="court-drawer" name="court-drawers">
-                  <summary>${tu('game.scouting')}</summary>
-                  <section class="drawer-body card">
-                    <p> ${hasScore(o) ? t('game.reference', { a: o.points, b: o.against }) : t('game.upcoming', { when: `${esc(formatDate(o.date))}${o.time ? ` · ${esc(o.time)}` : ''}`, where: t(o.home ? 'game.homeGame' : 'game.awayGame'), venue: esc(o.venue) })}
-                    </p> <div class="effect-list">
-                      <span class="strength-badge ${strengthLevel(o.rating)}">${t('game.strength')} <b>${Math.round(o.rating)} · ${t(`game.strengthLevel.${strengthLevel(o.rating)}`)}</b></span><span>${t('game.style')} <b>${state.scouted ? t(`style.${o.style}`) : t('game.unscouted')}</b></span>
-                    </div>
-                    ${state.scouted ? `<p class="notice">${t(`game.advice.${o.style}`)} ${t('game.adviceNote')}</p>` : `<button class="secondary small" data-view="practice">${t('nudge.btn.scout')}</button>`}
-                  </section>
-                </details>
-                <details class="court-drawer" name="court-drawers">
-                  <summary>${tu('tipoff.kicker')}</summary>
-                  <div class="drawer-body">${tipoffCard()}</div>
-                </details>
-              </div>`
-        }
-      </div>
-      <aside class="right-rail" aria-label="${esc(t('game.controls'))}">
-        <section class="card">
-          ${
-            m
-              ? `<span class="eyebrow">${tu('game.sideline')}</span>`
-              : html`
-                <div class="ready-top">
-                  <span class="eyebrow">${tu('game.startingFive')}</span>${btn(t('game.adjust'), 'rotation', 'secondary small')}
-                </div>`
-          }${
-            m
-              ? html`
-                <h2>${t('game.callPlay')}</h2>
-                <label>
-                  ${tu('game.system')}
-                  <select id="tactic">
-                    ${['balanced', 'zone', 'pressure', 'perimeter'].map(v => `<option value="${v}" ${m.tactic === v ? 'selected' : ''}>${t(`tactic.${v}`)}</option>`).join('')}
-                  </select>
-                </label>
-                <label>
-                  ${tu('game.tempo')}
-                  <select id="pace">
-                    ${['steady', 'fast'].map(v => `<option value="${v}" ${m.pace === v ? 'selected' : ''}>${t(`pace.${v}`)}</option>`).join('')}
-                  </select>
-                </label>
-                ${speedControls()}
-                ${btn(
-                  ui.closingMatch
-                    ? arena.paused
-                      ? t('game.resumeFinal')
-                      : t('game.pauseFinal')
-                    : ui.auto
-                      ? t('game.pause')
-                      : arena.paused
-                        ? t('game.resume')
-                        : t('game.watch'),
-                  'auto',
-                  'primary wide',
-                  hint('playPause'),
-                )}
-                ${btn(t('game.next'), 'step', 'secondary wide', `${hint('nextPlay')} ${arena.isPlaying() || ui.closingMatch ? 'disabled' : ''}`)}
-                ${btn(t('game.timeout', { n: m.timeouts }), 'timeout', 'secondary wide', `${hint('timeout')} ${m.timeouts && !ui.closingMatch ? '' : 'disabled'}`)}`
-              : html`
-                <div class="ready-body">
-                  <h2>${t('game.ready')}</h2>
-                  ${readyFacts(o)}
-                  ${fiveTable(lineupBad)}
-                </div>
-                ${tipoffAction(lineupBad)}`
-          }
-        </section>
-      </aside>
-    </div>`;
+  const m = state.match || ui.closingMatch;
+  return m ? liveGame(m) : matchup();
 }
 // "Why that shot?": how each factor moved the chance of the latest resolved play, in percentage points. The bars are decoration; the numbers carry the meaning.
 export function whyHtml(c) {

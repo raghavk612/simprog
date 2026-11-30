@@ -389,7 +389,7 @@ export default {
     ready: '准备好跳球了吗？',
     minShort: '{{n}} 分钟',
     assigned: '已分配 {{n}} / 160 分钟',
-    adjust: '调整轮换',
+    adjust: '调整阵容',
     tipOff: '跳球',
     look: '{{player}} · {{phase}} · {{contest}}',
     eliminationGame: '{{run}} · 模拟淘汰赛',
@@ -737,7 +737,7 @@ export default {
         stakes: '接下来是最后阶段：输了就回家。这是最后一次休整，需要的就现在买。',
       },
       tipoff: {
-        five: '这就是你的五人。受伤、过度疲劳或成绩不及格的球员不能上场。开球吧。',
+        five: '这就是你的五人。受伤、过度疲劳或成绩不及格的球员不能上场。选好比赛计划和节奏，然后开球吧。',
         watch: '点击{{btn}}。需要你的时候我会叫停。',
         shot: '{{player}}这次出手的命中率是{{n}}%。休息、士气和默契都会影响这个数字。',
       },
@@ -2059,5 +2059,25 @@ export default {
     pick: '选中后换上场',
     swapFor: '与 {{name}} 互换',
     open: '打开资料：{{name}}',
+  },
+  gameday: {
+    record: '战绩 {{r}}',
+    strength: '强度 {{n}}',
+    vs: 'VS',
+    ready: '准备好了吗？',
+    theirStyle: '对手风格',
+    film: '在{{prep}}看录像',
+  },
+  gameplan: {
+    title: '比赛计划',
+    counter: '克制{{style}}',
+    line: {
+      balanced: '攻防两端都有条理。最适合对付转换型球队。',
+      zone: '扑防射手。最适合对付外线型球队。',
+      pressure: '提高抢断几率。最适合对付内线型球队。',
+      perimeter: '你的出手来自外线动作。',
+      steady: '半场动作。体能消耗慢。',
+      fast: '跑起来扣篮和上篮。体能消耗更快。',
+    },
   },
 };

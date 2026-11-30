@@ -8,7 +8,7 @@ const CHEVRON =
   '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>';
 
 // A part of the panel's name without its own full stop (the lines end in one), so joining the parts never doubles it.
-const sentence = s => String(s ?? '').replace(/[\s.。．।]+$/u, '');
+export const sentence = s => String(s ?? '').replace(/[\s.。．।]+$/u, '');
 
 // The title's width in em, so game.css can fit it to the panel: the whole title on one line in a wide panel (--gp-tw),
 // its longest word on a line in a tall one (--gp-ww). The widths are Barlow Condensed's 800 italic capitals with the

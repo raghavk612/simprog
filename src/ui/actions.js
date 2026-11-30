@@ -56,7 +56,7 @@ import {
   toggleCaptainPick,
   setJerseyPlayer,
 } from './screens/locker.js';
-import { modelPanel } from './screens/game.js';
+import { modelPanel, pickGamePlan } from './screens/game.js';
 import { result, noteWeek } from './screens/results.js';
 import { copyCode, refresh, saveReportCard, pickDataLevel } from './screens/season.js';
 
@@ -161,6 +161,7 @@ const ACTIONS = {
   camera: click(el => setCamera(el.dataset.camera)),
   step: click(() => nextPlay()),
   timeout: click(() => askTimeout()),
+  'gp-pick': select(el => pickGamePlan(el.dataset.kind, el.dataset.key)),
   speed: select(el => setSpeed(Number(el.dataset.speed))),
   'break-go': click(() => closeBreak()),
   'break-adjust': el => applyBreakAdjust(el.dataset.id),

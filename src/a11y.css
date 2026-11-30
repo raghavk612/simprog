@@ -76,7 +76,20 @@
     .pb-total > dt,
     .pb-meter-v,
     .pb-total > dd,
-    .week-done > h1
+    .week-done > h1,
+    .gd-name,
+    .gd-vs,
+    .gd-where,
+    .gd-h,
+    .gd-row > dt,
+    .gd-n,
+    .gd-style,
+    .gd-w,
+    .gd-us-n,
+    .gd-them-n,
+    .gd-odds,
+    .gd-plan-badge,
+    .gd-plan-name
   ) {
   font-style: normal;
   font-synthesis-style: none;
@@ -1691,6 +1704,87 @@ dialog:has(.settings) .modal-content {
     background: CanvasText;
   }
   .pb-bar > .pb-bar-delta:is(.pb-gain, .pb-loss) {
+    background: Highlight;
+  }
+}
+
+/* ---- Game day before tip-off (src/ui/css/gameday.css) in high contrast and forced colours: the drawings, the scrim
+   and the plates go. The matchup, the tape and a plan card are plain boxes in an outline; a pressed card shows in a
+   thicker border and its tick, and the bars are ink on the page. ---- */
+.a11y-high-contrast .gd-mu::before,
+.a11y-high-contrast :is(.gd-mu-art, .gd-plan-art > .ka-art) {
+  display: none;
+}
+.a11y-high-contrast :is(.gd-mu, .gd-ready, .gd-plan) {
+  border: 2px solid var(--ink);
+  background: var(--page);
+  color: var(--ink);
+}
+.a11y-high-contrast :is(.gd-sub, .gd-sub b, .gd-info) {
+  color: var(--ink);
+}
+.a11y-high-contrast .gd-odds {
+  background: var(--page);
+}
+.a11y-high-contrast :is(.gd-where, .gd-plan-badge, .gd-plan-check) {
+  background: var(--page);
+  color: var(--ink);
+  outline: 1px solid var(--ink);
+}
+.a11y-high-contrast .gd-crest-text {
+  border-color: var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast .gd-plan-art {
+  height: 44px; /* its drawing is gone: room for the tick and the badge */
+  border-bottom-color: var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast .gd-plan[aria-pressed='true'] {
+  border-width: 5px;
+  border-color: var(--score);
+}
+.a11y-high-contrast .gd-plan[aria-pressed='true'] .gd-plan-line {
+  color: var(--ink);
+}
+.a11y-high-contrast :is(.gd-bar, .gd-sb) {
+  background: var(--page);
+  outline: 1px solid var(--ink);
+}
+.a11y-high-contrast :is(.gd-bar > i, .gd-us-b) {
+  background: var(--ink);
+}
+.a11y-high-contrast .gd-them-b {
+  background: var(--score);
+}
+@media (forced-colors: active) {
+  .gd-mu::before,
+  .gd-mu-art,
+  .gd-plan-art > .ka-art {
+    display: none;
+  }
+  .gd-mu,
+  .gd-ready,
+  .gd-where,
+  .gd-plan-badge,
+  .gd-plan-check,
+  .gd-bar,
+  .gd-sb {
+    border: 1px solid CanvasText;
+  }
+  .gd-plan-art {
+    height: 44px;
+  }
+  .gd-plan[aria-pressed='true'] {
+    border-width: 5px;
+    border-color: Highlight;
+  }
+  .gd-bar > i,
+  .gd-sb > i {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .gd-sb > .gd-them-b {
     background: Highlight;
   }
 }

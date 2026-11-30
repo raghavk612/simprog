@@ -62,6 +62,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/panel.js`      | the drawn panel (`panelHtml`) and the broadcast slab (`slabHtml`); no DOM     |
 | `views/playerCard.js` | the player card (`playerCardHtml`) and its rim’s tier (`cardTier`); no DOM    |
 | `views/prepBoard.js`  | Prep's card board: its model (`boardModel`) and markup (`boardHtml`); no DOM  |
+| `views/gameday.js`    | Game day before tip-off: the plan, the tape and `gamedayHtml`; no DOM         |
 | `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
 
 ## Adding things

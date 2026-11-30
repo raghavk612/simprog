@@ -15,6 +15,7 @@ import {
 } from '../src/ui/pageHead.js';
 import * as P from '../src/press.js';
 import { boardModel } from '../src/ui/views/prepBoard.js';
+import { tapeRows } from '../src/ui/views/gameday.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 const season = () => {
@@ -109,11 +110,10 @@ test("after a press-room answer that changes the next game's energy, Prep's mete
     E.tipoffPreview(s).energy,
     'the preview leaves the modifier out; the row does not',
   );
-  // game.js draws the row from readyFigures, not from the preview
-  const game = fs.readFileSync(new URL('../src/ui/screens/game.js', import.meta.url), 'utf8'),
-    ready = /function readyFacts[\s\S]*?\n}\n/.exec(game)[0];
-  assert.match(ready, /readyFigures\(state\)/);
-  assert.doesNotMatch(ready, /tipoffPreview/);
+  // Game day's tape (views/gameday.js tapeRows) draws its rows from the same figures, not from the preview
+  const tape = Object.fromEntries(tapeRows(s).map(r => [r.id, r.value]));
+  assert.equal(tape.energy, meter);
+  assert.equal(tape.morale, row.morale);
 });
 
 test('the header enters only when the view changes, never on the way to play or under reduced motion', () => {

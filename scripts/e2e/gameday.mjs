@@ -1,0 +1,243 @@
+// Scenarios for Game day before tip-off (src/ui/views/gameday.js, src/ui/screens/game.js): picking the game plan and
+// seeing it on the sideline, the way from "Not scouted" to Prep's film, Tip off as a secondary while another step comes
+// first, an opponent with no crest, and nothing moving on the way into play. Each starts on the first week of the
+// season with the break ended, unless it says otherwise. The laptop and phone layouts get their own files beside this
+// one (gameday.full.mjs, gameday.compact.mjs).
+import * as E from '../../src/engine.js';
+
+const DESKTOP = [1440, 900];
+const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
+const NO_CREST = 'Mercer Island'; // a school with no logo in public/images/opponents
+
+const week = saves => {
+  E.endBreak(saves.pre);
+  return saves.pre;
+};
+const onGameDay = (name, run, extra = {}) => ({
+  name,
+  viewport: DESKTOP,
+  save: week,
+  settings: MOVING,
+  run: async (page, h) => {
+    h.check(await h.open('game'), 'Game day opens');
+    await run(page, h);
+  },
+  ...extra,
+});
+
+// ---- In the page ----
+
+// The plan cards that are pressed, by kind.
+function pickedPlan() {
+  const key = kind =>
+    document.querySelector(`#app .gd-plan[data-kind="${kind}"][aria-pressed="true"]`)?.dataset.key ?? null;
+  return { tactic: key('tactic'), pace: key('pace') };
+}
+// Every animation or transition running on something in #app, as text. The drawings loop, so they never count.
+function moving() {
+  const app = document.querySelector('#app');
+  return document
+    .getAnimations()
+    .filter(a => {
+      const el = a.effect?.target;
+      return a.playState === 'running' && el && app.contains(el) && !el.closest('.ka-art');
+    })
+    .map(a => {
+      const el = a.effect.target;
+      return `${a.animationName || a.transitionProperty || 'animation'} on ${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`;
+    });
+}
+// Notes each side of the matchup whose slide starts from now on ('gd-us', 'gd-them').
+function watchSlides() {
+  window.__slides = [];
+  document.addEventListener(
+    'animationstart',
+    e => {
+      const side = e.target.closest?.('.gd-team');
+      if (side) window.__slides.push(side.classList.contains('gd-us') ? 'gd-us' : 'gd-them');
+    },
+    true,
+  );
+}
+// Presses Tip off and says what moves in #app from then on: as the click returns, and on each of the next frames.
+async function tipOffAndWatch(frames) {
+  const fn = new Function(`return (${window.__moving})()`),
+    seen = new Set();
+  document.querySelector('#app [data-action="start-match"]').click();
+  for (let i = 0; i <= frames; i++) {
+    for (const m of fn()) seen.add(m);
+    await new Promise(done => requestAnimationFrame(done));
+  }
+  return { live: document.body.classList.contains('live-match'), moved: [...seen] };
+}
+
+const LESSON_MS = 4000; // the assistant coach's card opens a moment after the page
+const WATCH_FRAMES = 20; // a third of a second: longer than a screen change may take
+
+export const scenarios = [
+  onGameDay(
+    'gameday: pick Pressure and Fast break, Tip off, and the sideline shows them',
+    async (page, h) => {
+      const start = await page.evaluate(pickedPlan);
+      h.check(
+        start.tactic === 'balanced' && start.pace === 'steady',
+        `Balanced and Steady to begin with (${JSON.stringify(start)})`,
+      );
+      await page.click('#app .gd-plan[data-key="pressure"]');
+      await page.click('#app .gd-plan[data-key="fast"]');
+      const picked = await page.evaluate(pickedPlan);
+      h.check(
+        picked.tactic === 'pressure' && picked.pace === 'fast',
+        `the picked cards are pressed (${JSON.stringify(picked)})`,
+      );
+      h.check(
+        await page.evaluate(() => document.activeElement?.dataset?.key === 'fast'),
+        'the focus stays on the card just picked',
+      );
+      await page.click('#app [data-action="start-match"]');
+      await page.waitForSelector('#app #tactic');
+      const sideline = await page.evaluate(() => ({
+        tactic: document.querySelector('#tactic').value,
+        pace: document.querySelector('#pace').value,
+      }));
+      h.check(
+        sideline.tactic === 'pressure' && sideline.pace === 'fast',
+        `the sideline starts on them (${JSON.stringify(sideline)})`,
+      );
+    },
+  ),
+  onGameDay('gameday: Not scouted opens Prep', async (page, h) => {
+    const film = page.locator('#app .gd-ready [data-view="practice"]');
+    h.check((await film.count()) === 1, 'the tape has one way to Prep’s film');
+    await film.click();
+    await page.waitForFunction(() => document.body.dataset.view === 'practice').catch(() => {});
+    h.check(
+      await page.evaluate(
+        () => document.body.dataset.view === 'practice' && !!document.querySelector('#app .pb'),
+      ),
+      'Prep’s board is open',
+    );
+  }),
+  onGameDay(
+    'gameday: with the press room pending, Tip off is secondary with the skip line',
+    async (page, h) => {
+      const at = await page.evaluate(() => {
+        const tip = document.querySelector('#app [data-action="start-match"]'),
+          why = tip && document.getElementById(tip.getAttribute('aria-describedby'));
+        return {
+          tip: tip ? [...tip.classList] : null,
+          disabled: !!tip?.disabled,
+          why: why?.textContent.trim() ?? '',
+          purple: [...document.querySelectorAll('#app .content .primary')].map(
+            b => b.dataset.action ?? b.dataset.view,
+          ),
+        };
+      });
+      h.check(
+        at.tip?.includes('secondary') && !at.tip.includes('primary'),
+        `Tip off is secondary (${at.tip})`,
+      );
+      h.check(!at.disabled, 'and can still be pressed');
+      h.check(/press room/.test(at.why), `its line says what tipping off now skips (“${at.why}”)`);
+      h.check(
+        at.purple.join() === 'press-open',
+        `the press room is the screen’s one purple button (${at.purple})`,
+      );
+    },
+    { save: 'mid' },
+  ),
+  onGameDay(
+    'gameday: an opponent without a crest shows its letters',
+    async (page, h) => {
+      const crest = await page.evaluate(() => {
+        const them = document.querySelector('#app .gd-them .gd-crest');
+        return { text: them?.textContent.trim() ?? null, img: !!them?.querySelector('img') };
+      });
+      h.check(crest.text === 'MI' && !crest.img, `the crest is the letters MI (${JSON.stringify(crest)})`);
+      h.check(
+        await page.evaluate(() => !!document.querySelector('#app .gd-us .gd-crest img')),
+        'the Kangs keep their logo',
+      );
+    },
+    {
+      save: saves => {
+        const s = week(saves);
+        s.schedule[s.week] = { ...s.schedule[s.week], opponent: NO_CREST };
+        return s;
+      },
+    },
+  ),
+  onGameDay('gameday: nothing in #app animates on Tip off', async (page, h) => {
+    await page.click('#app .gd-plan[data-key="zone"]');
+    await h.idle();
+    await page.evaluate(fn => (window.__moving = fn), moving.toString());
+    const after = await page.evaluate(tipOffAndWatch, WATCH_FRAMES);
+    h.check(after.live, 'Tip off goes straight into the live game');
+    h.check(after.moved.length === 0, `nothing moves on the way (${after.moved.join('; ') || 'nothing'})`);
+  }),
+  {
+    name: 'gameday: the crests slide in on arrival, and a pick does not play them again',
+    viewport: DESKTOP,
+    save: week,
+    settings: MOVING,
+    run: async (page, h) => {
+      await page.evaluate(watchSlides);
+      h.check(await h.open('game'), 'Game day opens');
+      await h.idle();
+      const arrived = await page.evaluate(() => window.__slides.splice(0));
+      h.check(
+        arrived.sort().join() === 'gd-them,gd-us',
+        `both sides slide in as the screen opens (${arrived.join() || 'none'})`,
+      );
+      await page.click('#app .gd-plan[data-key="zone"]');
+      await h.idle();
+      const again = await page.evaluate(() => window.__slides.splice(0));
+      h.check(again.length === 0, `and stay put when a card is picked (${again.join() || 'none'})`);
+    },
+  },
+  onGameDay(
+    'gameday: the tip-off lesson rings the tape and lights Tip off',
+    async (page, h) => {
+      await page.waitForSelector('.coach-ring', { timeout: LESSON_MS }).catch(() => {});
+      const at = await page.evaluate(() => {
+        const box = el => el?.getBoundingClientRect(),
+          ring = box(document.querySelector('.coach-ring')),
+          tape = box(document.querySelector('#app .gd-ready'));
+        return {
+          ring: !!ring,
+          around:
+            !!ring &&
+            ring.left <= tape.left &&
+            ring.right >= tape.right &&
+            ring.top <= tape.top &&
+            ring.bottom >= tape.bottom,
+          glow: document.querySelector('.coach-glow')?.dataset.action ?? null,
+        };
+      });
+      h.check(at.ring && at.around, `the ring is around the tape (${JSON.stringify(at)})`);
+      h.check(at.glow === 'start-match', `Tip off is the lit button (${at.glow})`);
+    },
+    {
+      tips: 'lessons',
+      save: saves => {
+        const s = week(saves);
+        s.actions = 0; // the week's prep is done, so Tip off is the way forward
+        return s;
+      },
+    },
+  ),
+  onGameDay(
+    'gameday: reduced motion shows the matchup at rest',
+    async (page, h) => {
+      h.check(
+        await page.evaluate(() => !!document.querySelector('#app .gd-team')),
+        'the matchup is on screen',
+      );
+      h.check(
+        (await page.evaluate(moving)).length === 0,
+        `nothing moves (${(await page.evaluate(moving)).join('; ') || 'nothing'})`,
+      );
+    },
+    { media: { reducedMotion: 'reduce' } },
+  ),
+];

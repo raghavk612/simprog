@@ -160,7 +160,7 @@ export const LESSONS = [
     steps: [
       {
         id: 'five',
-        spot: '.right-rail',
+        spot: '.gd-ready',
         act: '[data-action="start-match"]',
         // only while Tip off is the purple button: before that, Game day's way forward is the week's next step
         on: c => c.view === 'game' && free(c) && !c.state.match && E.nextStep(c.state).id === 'tipoff',

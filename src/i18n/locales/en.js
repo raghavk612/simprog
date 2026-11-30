@@ -393,7 +393,7 @@ export default {
     strength: 'Game opponent strength',
     strengthLevel: { low: 'Moderate', medium: 'Strong', high: 'Elite' },
     style: 'Style',
-    unscouted: 'Unscouted',
+    unscouted: 'Not scouted',
     advice: {
       perimeter: 'Close out on shooters. Zone is the recommended defensive response.',
       paint: 'Protect the interior. Pressure can disrupt their entry passes.',
@@ -418,7 +418,7 @@ export default {
     ready: 'Ready for tip-off?',
     minShort: '{{n}}m',
     assigned: '{{n}} / 160 minutes assigned',
-    adjust: 'Adjust rotation',
+    adjust: 'Adjust lineup',
     tipOff: 'Tip off',
     look: '{{player}} · {{phase}} · {{contest}}',
     eliminationGame: '{{run}} · simulated elimination game',
@@ -781,7 +781,7 @@ export default {
         stakes: 'The final run is next: win or go home. This is the last break, so spend what you need now.',
       },
       tipoff: {
-        five: 'These are your five. Anyone hurt, exhausted or failing a class has to sit. Tip it off.',
+        five: 'These are your five. Anyone hurt, exhausted or failing a class has to sit. Pick your game plan and tempo, then tip it off.',
         watch: 'Hit {{btn}}. I’ll stop you if I need you.',
         shot: '{{player}} took that at {{n}}%. Rest, morale and chemistry all move that number.',
       },
@@ -2071,5 +2071,25 @@ export default {
     pick: 'Pick to swap in',
     swapFor: 'Swaps with {{name}}',
     open: 'Open profile: {{name}}',
+  },
+  gameday: {
+    record: 'Record {{r}}',
+    strength: 'Strength {{n}}',
+    vs: 'VS',
+    ready: 'Ready?',
+    theirStyle: 'Their style',
+    film: 'Watch film in {{prep}}',
+  },
+  gameplan: {
+    title: 'Game plan',
+    counter: 'Counters {{style}}',
+    line: {
+      balanced: 'Organised at both ends. Best against transition teams.',
+      zone: 'Closes out on shooters. Best against perimeter teams.',
+      pressure: 'Raises your chance of a steal. Best against paint teams.',
+      perimeter: 'Your shots come from the perimeter moves.',
+      steady: 'Half-court moves. Energy drains slowly.',
+      fast: 'Dunks and layups on the run. Energy drains faster.',
+    },
   },
 };

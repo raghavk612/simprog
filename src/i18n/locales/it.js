@@ -426,7 +426,7 @@ export default {
     ready: 'Pronto per la palla a due?',
     minShort: '{{n}} min',
     assigned: '{{n}} / 160 minuti assegnati',
-    adjust: 'Modifica la rotazione',
+    adjust: 'Modifica il quintetto',
     tipOff: 'Palla a due',
     look: '{{player}} · {{phase}} · {{contest}}',
     eliminationGame: '{{run}} · partita a eliminazione simulata',
@@ -801,7 +801,7 @@ export default {
           'Arriva la fase finale: vinci o vai a casa. È l’ultima pausa, quindi spendi ora quello che serve.',
       },
       tipoff: {
-        five: 'Ecco i tuoi cinque. Chi è infortunato, esausto o insufficiente a scuola resta fuori. Palla a due.',
+        five: 'Ecco i tuoi cinque. Chi è infortunato, esausto o insufficiente a scuola resta fuori. Scegli il piano partita e il ritmo, poi palla a due.',
         watch: 'Premi {{btn}}. Ti fermo se serve.',
         shot: '{{player}} ha tirato con il {{n}}%. Riposo, morale e chimica muovono quel numero.',
       },
@@ -2301,5 +2301,25 @@ export default {
     pick: 'Sceglilo per farlo entrare',
     swapFor: 'Scambia con {{name}}',
     open: 'Apri il profilo: {{name}}',
+  },
+  gameday: {
+    record: 'Bilancio {{r}}',
+    strength: 'Forza {{n}}',
+    vs: 'VS',
+    ready: 'Pronti?',
+    theirStyle: 'Il loro stile',
+    film: 'Guarda il video in {{prep}}',
+  },
+  gameplan: {
+    title: 'Piano partita',
+    counter: 'Contrasta: {{style}}',
+    line: {
+      balanced: 'Ordine su entrambi i lati. Ideale contro le squadre di transizione.',
+      zone: 'Chiude sui tiratori. Ideale contro le squadre perimetrali.',
+      pressure: 'Aumenta la probabilità di palla rubata. Ideale contro le squadre d’area.',
+      perimeter: 'I tuoi tiri nascono dalle giocate perimetrali.',
+      steady: 'Giocate a metà campo. L’energia cala piano.',
+      fast: 'Schiacciate e terzi tempi in corsa. L’energia cala più in fretta.',
+    },
   },
 };
