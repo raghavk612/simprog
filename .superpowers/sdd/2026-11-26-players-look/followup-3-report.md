@@ -421,3 +421,229 @@ have since been removed. I did not look at the live game again in this round.
 - **Bisect safety.** `8d22f13` and `abc366f` are not bisect-safe.
 - **Suite time.** About 65 s, against the brief's 60 s. `transit.test.js` takes about 7.4 s (5.5 s before this round) and
   `comeover.test.js` about 11–14 s.
+
+## Fix round 2
+
+Commits, both pushed to `players-look`:
+- `a7efd80`: code and tests;
+- `07c8371`: motion log.
+
+### What changed
+
+- **The plan is a path the drawn body can follow** (`motion.js followPath`; both findings).
+  - How it is built: every body's plan is his own follower run on a 1/120 s game-time grid. It uses `follow`, landing on
+    the spot, as `paced` draws him, at `TRANSIT.carry` and `carryAccel` (9 m/s, 11 m/s², a little under the drawn body's
+    9.3 m/s and 11.5 m/s²). It runs:
+    - from where and how he was drawn on the last frame;
+    - first toward his trip and come-over;
+    - then toward those with his detour on top.
+  - This is a hard projection: the planned path never asks more than 9 m/s and 11 m/s², whatever the trip's start, the
+    come-over and the detour add up to.
+  - The gym draws the plan exactly. What it asks beyond the trip, the come-over and the detour is his hand-off,
+    `from.hand`, added in `blend`.
+  - `paced` now starts from the spot he was drawn at, so the follower's first frame reads the plan's pace instead of
+    taking a standing target.
+- **Finding 1, first runs.** The plan for a back-to-back first run starts from how the body was drawn on the last frame:
+  the stopped-short velocity. The brief's remedy, following his plan from where he is, is now built into the plan.
+  - Its length is unchanged and frame-independent: `runFits` still fits the trips taken from the last play's own end.
+  - The follower is at most 0.0024 behind his plan at 1× and 0.19 at 4× (keepApart's push on top), against 0.87 in
+    fix round 1.
+  - The `runFits` comment is corrected: "40 possessions", not 60. What differs by frame is how he was drawn, which the
+    plan takes over; the length does not differ.
+- **Finding 2, the detours.**
+  - Why the old descent failed: gradient descent with momentum could not weigh the speed and acceleration hinges strongly.
+    - At weight 0.04 it gave up the spacing (3-5 planned 0.09 apart in possession 32).
+    - At the original 0.004 it planned 15–17 m/s². The follower path then rode at its cap and keepApart pushed up to
+      1.4 units.
+  - The replacement, `runPlan`: a body at a time, with damped Gauss-Newton steps (Levenberg-Marquardt).
+    - It solves with a banded Cholesky over the free B-spline points.
+    - No step changes any moment's acceleration by more than `PLAN.reshape` (2 units/s²), because the hinge's cap is not
+      in the step's model until it is crossed.
+    - Hinges are weighted 0.3. It runs at most 40 sweeps, and a body whose step gains less than `PLAN.still` waits for
+      a neighbour to move.
+  - The next play's ball handler is no longer held to his line in the plan (keepApart still never pushes him).
+    - Why: in 6, 32 and 40, body 3 starts about 2 units from body 5 (the visitors' ball handler, previously pinned)
+      and runs at him at about 3.3 units/s. His trip and his come-over toward the scorer behind 5 both drive him there.
+    - Within a body's caps he cannot get round 5 alone in about 0.5 s; the two together can.
+    - Pinned, with the new solver, 3-5 was planned 0.10–0.17 apart. Unpinned, it is 0.75–0.94.
+  - The motion log's claim that "trip and come-over keep to the carry caps together" is corrected. The come-over's yield
+    rules (its floor of 3, the jog rate before the hand-off) are unchanged; `followPath` is what guarantees the caps.
+- **Tests** (`tests/transit.test.js`, `tests/playbackHarness.js`).
+  - `lag.first ≤ 0.3` (was 1.0).
+  - The plan's speed ≤ 9.3 m/s and acceleration ≤ 11.5 m/s² (`planCaps`, on the recorded plan's 30 Hz moments).
+  - A new test covers every run into the visitors' play of the first 41 possessions of the any-outcome pool (40, 32
+    and 6 named, at least 70 runs), at 1× and 4×. For each run:
+    - lag ≤ 0.3;
+    - the plan is within the caps;
+    - nobody is drawn below body width for more than 0.1 s or inside personal space for more than 1 s;
+    - nobody is planned below body width.
+  - The gap when the next play starts now counts the hand-off: `lag + |hand|` on the run's last frame.
+  - The frame-independence test takes its 1× and 4× runs from that pool, so it costs less.
+
+### Tests (TDD)
+
+RED, the new and changed tests on 0c4938b's code (`fu3/red-r2-saved.log`):
+
+```
+not ok 1 - version 4: the run between plays is a run a body can make: at most 9.5 m/s and 12 m/s^2, everyone on his spot
+  error: "drawn 0.867 behind his plan in a possession's first run"
+  (and, from the same run: the plan at 9.32 m/s and 12.68 m/s^2, 1x hook/miss body 0)
+not ok 4 - version 4: every body follows his plan through the run, a block or a steal next too (the any-outcome pool)
+    +   '6 1x euro/block: drawn 0.761 behind his plan (3 f128)',
+    +   '6 1x euro/block: planned at 15.70 m/s^2 (3 k7)',
+    +   '6 1x euro/block: drawn below body width 0.333 s (3-8 f87)',
+    +   '32 1x fadeaway/steal: drawn 1.052 behind his plan (3 f127)',
+    +   '32 1x fadeaway/steal: planned at 15.73 m/s^2 (3 k6)',
+    +   '32 1x fadeaway/steal: drawn below body width 0.283 s (3-8 f87)',
+    +   '40 1x corner/steal: drawn 1.386 behind his plan (3 f138)',
+    +   '40 1x corner/steal: planned at 16.70 m/s^2 (3 k11)',
+    +   '40 1x corner/steal: drawn below body width 0.150 s (3-5 f51)',
+    +   '6 4x euro/block: drawn 0.741 behind his plan (3 f10)', ... '32 4x fadeaway/steal: drawn 1.039 behind his plan',
+    +   (and planned over 11.5 m/s^2 in 14, 17, 25, 27, 28, 29, 34: 11.6-14.6 m/s^2)
+ok 2, 3, 5, 6
+```
+
+GREEN, the covering tests:
+
+| Test | Result |
+|---|---|
+| `node --test tests/transit.test.js` | 6/6 pass, 11.3 s |
+| `node --test tests/comeover.test.js` | 6/6 pass, 12.9 s: jump 0.085, speed 4.15 m/s, accel 5.76 m/s², left 0.0063, leftDrawn 0.0063 |
+| `PLAYS=160 node --test tests/comeover.test.js` | 6/6 pass, 35.1 s: jump 0.091, speed 4.27 m/s, accel 5.76 m/s², left 0.0068 |
+| `node --test tests/bodies.test.js` | 12/12 pass |
+| `node --test tests/golden.test.js` | 2/2 pass |
+
+Transit diagnostics: 60 seams, 1× and 4×.
+
+| Measure | Value |
+|---|---|
+| Lag between plays | 0.029 |
+| Lag on first runs | 0.188 (4×; 1×: 0.0024) |
+| Gap, lag plus hand-off | 0.0004 |
+| Planned speed, most | 9.00 m/s |
+| Planned acceleration, most | 11.02 m/s² |
+| Drawn speed, most | 9.01 m/s |
+| Drawn acceleration, most | 11.50 m/s² |
+| Entry | 8.9 m/s² |
+| Body width, drawn and planned | 0 s |
+| Personal space, longest | 0.53 s |
+| Plan closest pair | 0.577 |
+| keepApart pushes | 1×: 246/78,370 (0.31%); 4×: 170/19,540 (0.87%) |
+| Pushes into a third | none |
+
+Named chain cases, pair distance in units (drawn, then planned):
+
+| Case | Pair | 1× drawn | 1× planned | 4× drawn | 4× planned |
+|---|---|---|---|---|---|
+| Chain 3 dunk | 1-6 | 0.590 | 0.582 | 0.597 | 0.582 |
+| Chain 5 euro | 2-9 | 1.051 | 1.051 | 1.047 | 1.047 |
+| Chain 5 hook | 3-5 | 1.055 | 1.056 | 1.057 | 1.053 |
+| Chain 5 floater | 0-8 | 1.069 | 1.069 | 1.069 | 1.068 |
+
+The any-outcome pool, 82 runs:
+- Lag at most 0.044.
+- Plan at most 9.00 m/s and 11.02 m/s².
+- No body-width failures.
+
+The reviewer's runs, measured by `fu3/r2/measure.mjs` (closest pair in units):
+
+| Possession | Next play | Lag, 1× and 4× | Below body width | Closest, 1× | Closest, 4× | Fix round 1 lag |
+|---|---|---|---|---|---|---|
+| 6 | euro/block | 0.000 | 0 s | 0.943 | 0.960 | 0.76 |
+| 32 | fadeaway/steal | 0.000 | 0 s | 0.795 | 0.794 | 1.05 |
+| 40 | corner/steal | 0.000 | 0 s | 0.753 | 0.753 | 1.39 |
+
+Run lengths are unchanged, since `runFits` and the trips are unchanged:
+
+| Sample | Range | Median |
+|---|---|---|
+| Transit chains (30 runs) | 3.73–4.82 s | 4.40 s |
+| Any-outcome pool (60 possessions) | 3.63–4.98 s | 4.38 s |
+
+Both medians are within 4.7 + 0.3 s.
+
+Frame independence (`fu3/r2/chains.mjs`, `measure.mjs`):
+
+| Runs | 2× against 1× | 4× against 1× | Slow motion against 1× |
+|---|---|---|---|
+| Chain runs | 0.0004 s | 0.028 s | |
+| Come-over runs of the first 40 pool possessions | | 0.0007 s | 0.0007 s |
+
+Planning a run (`startTransit`) takes about 29 ms, against 31 ms at 0c4938b (82 pool runs: 2.39 s against 2.57 s).
+
+### Invariants
+
+| Command | Result |
+|---|---|
+| `npm test` (a7efd80) | 611 pass, 0 fail, 0 todo, 66.1 s (load average 0.9 at the start) |
+| `npm run motion:qa` | passed: 1032 clips, 86.7 s, v1–v3 exact |
+| `npm run moves:check` | exit 0 |
+| `npm run build` | ok |
+| `npm run format:check` | only `tests/engine.test.js`, as on main |
+| No-draw trace `--v 2`, 07c8371 against 87ee423 | identical, every frame of 22 scenes (9,280 frames) |
+| No-draw trace `--v 3`, 07c8371 against 87ee423 | identical, every frame of 22 scenes |
+| Control, 07c8371 with idle.js and behind/between/crossovers at 9334894 and `SIDE = fix => 1`, against 9334894, `--v 2` | identical, every frame of 22 scenes |
+| Same control, `--v 3` | identical, every frame of 22 scenes |
+| Default (v4) no-draw trace | 22 scenes, 9,280 frames, no page errors |
+
+The traces ran through `flock /tmp/kangs-browser.lock` from scratch worktrees (`fu3/tr-fin`, `fu3/tr-ctl`), since
+removed.
+
+Suite time:
+- `npm test` at a7efd80 took 66.1 s, with a warm motion store and load average 0.9.
+- Before the solver's last speed-ups (same tests), it took 82.8 s cold and 75.7 s warm, at load average 0.7–1.5.
+- This machine has 2 cores, so `node --test` runs the files one after another. Each file timed alone, at the same load:
+  - all files together: 73.8 s at 0c4938b, 79.3 s before those speed-ups;
+  - `transit.test.js`: 8.5 s → 11.5 s. The new pool test adds about 4 s; taking the frame test's 1× and 4× runs from it
+    saves about 1.4 s;
+  - `comeover.test.js`: 13.7 s → 14.8 s in that loop. Timed separately, at 0c4938b 12.7 s and now 12.9–13.2 s.
+- The `runFits` scan is not the cost: `runKeeps` totals 146 ms over 82 runs.
+- The suite is not back to 60 s. On this machine it was already about 65–74 s at 0c4938b.
+
+### The live game
+
+How I ran it (`fu3/live2.mjs`):
+- `npm run dev`'s server (vite through `scripts/gym-harness.mjs`), in headless Chrome at medium graphics, through
+  `flock /tmp/kangs-browser.lock`.
+- Through the UI: the title, then Continue, then the hub, then Game day's replay.
+- I staged two possessions through `window.__kangsArena.play` (dev only), each watched on the page's own frame loop at
+  1× and 4×. The speed was set with `arena.speed`, so the screenshots show 1× highlighted.
+- Headless, the page ran at about 20 fps, so a frame is 0.05 s of game time at 1× and 0.2 s at 4×.
+
+The two possessions:
+1. A made Kangs roll, then a visitors' roll that misses. Teammate 3 comes over: 0.64 units off his run as it starts,
+   1.66 at most.
+2. Possession 40 of the any-outcome pool: a made hook, then a corner three that is stolen.
+
+Measured on the page's frames of the run:
+
+| Run | Planned | Closest pair | Below 0.5 | Below 0.93 | Drawn behind plan | keepApart pushes | Fastest frame |
+|---|---|---|---|---|---|---|---|
+| Roll, 1× | 4.60 s | 0.96 | 0 | 0 | 0.0006 | 10/910 | 8.8 m/s |
+| Roll, 4× | 4.60 s | 0.96 | 0 | 0 | 0.0000 | 2/220 | 8.6 m/s |
+| Stolen corner (40), 1× | 4.39 s | 0.75 | 0 | 0.45 s | 0.0000 | 4/860 | 9.0 m/s |
+| Stolen corner (40), 4× | 4.39 s | 0.81 | 0 | 0.40 s | 0.0000 | 2/210 | 8.9 m/s |
+
+No page errors.
+
+Screenshots are in `ui-shots/run-between-plays/`, which git ignores:
+- the roll: `1x-*`, `4x-*`;
+- the stolen corner: `steal40-*`.
+
+Each set has the end of the play, then moments 0.3, 1, 2, 3 and 4 s into the run.
+
+What I saw:
+- The teammate jogs over to the scorer and back while everyone runs to the other end.
+- In the stolen corner, the come-over teammate and the visitors' ball handler pass each other near the lane at the start
+  without touching.
+- The bodies stay spaced on the way up the floor, and nobody passes through anybody.
+
+### Left over
+
+- **The hand-off is part of the plan now.** A first run's plan, and slightly any run's, starts from how the body was
+  drawn, which depends on the frame (the length does not). The tests' plan checks run on that plan.
+- **Review minors not done:**
+  - 3, a shared helper for `need`;
+  - 5, the `fresh` rule written twice;
+  - 6, packed arrays.
+- **Bisect safety.** `8d22f13` and `abc366f` are not bisect-safe.
