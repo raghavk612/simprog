@@ -1,2 +1,393 @@
 /* Game day before tip-off on a phone (compact mode), upright and sideways: the layout only. gameday.css holds what both
-   layouts share. Every selector here starts with :root[data-mode='compact'] (tests/theme.test.js checks). */
+   layouts share. Every selector here starts with :root[data-mode='compact'] (tests/theme.test.js checks), and every
+   one names a part of the matchup screen (.gd…), so nothing here reaches the live game.
+
+   Upright: the shared column (the slab, the gym as a band, the tape, the five as a row that scrolls sideways inside
+   itself, the plan as a 2 × 2 grid and the tempo pair) with Tip off docked at the bottom (theme.css docks every
+   .page-action on a narrow window).
+   Sideways: the slab and the tape on the left with Tip off under them, and the five, the plan and the tempo down the
+   right. The gym is the backdrop of the slab's box: it lies over the slab's plate, in place of its drawing, and under
+   its scrim. The screen is as tall as the window, so the tape scrolls inside itself.
+
+   The two layouts follow the window's orientation (a media query, R44), as Prep's do. Upright here is taller than wide
+   or square.
+
+   Touch: nothing on this screen is dragged, so the five's row and the plan cards take touch-action: manipulation. A
+   finger that goes down on a card and moves up or down scrolls the page, along the row it scrolls the row, and a
+   pinch still zooms; only the double-tap zoom is off, so a tap picks a card at once. No axis is held back, so neither
+   the row nor the grid can trap the page's scroll. */
+
+/* ---- Both ways up ---- */
+:root[data-mode='compact'] .gd {
+  gap: 12px;
+}
+:root[data-mode='compact'] .gd-plan-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+:root[data-mode='compact'] :is(.gd-five-row, .gd-plan) {
+  touch-action: manipulation;
+}
+/* The row snaps to a card, and a swipe that reaches its end stays in the row (no page going back). */
+:root[data-mode='compact'] .gd-five-row {
+  gap: 8px;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+}
+:root[data-mode='compact'] .gd-five-row > li {
+  scroll-snap-align: start;
+}
+
+/* ---- Upright ---- */
+@media (orientation: portrait) {
+  :root[data-mode='compact'] .gd-stage {
+    height: clamp(150px, 24dvh, 220px);
+  }
+  :root[data-mode='compact'] .gd-ready {
+    padding: 12px 14px;
+  }
+  /* The row runs to the window's edges, so a card slides out of sight under them, and three cards show at once. */
+  :root[data-mode='compact'] .gd-five-row {
+    margin-inline: -12px;
+    padding-inline: 12px;
+    scroll-padding-inline: 12px;
+  }
+  :root[data-mode='compact'] .gd-five-row .pc {
+    --pc-w: calc(118px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .gd-plan-art {
+    height: 92px;
+  }
+  :root[data-mode='compact'] .gd-plan-text {
+    padding: 8px 10px 10px;
+  }
+  :root[data-mode='compact'] .gd-plan-name {
+    font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .gd-foot > :is(button, .tipoff-action) {
+    flex: 1 1 100%;
+  }
+}
+
+/* ---- Sideways ----
+   Two columns over four rows. Left: the slab over the gym (row 1), the tape (rows 2 and 3) and the way forward
+   (row 4). Right: the five (row 1), the plan (row 2) and the tempo (rows 3 and 4). The tape takes no height of its
+   own (contain: size): it fills what the right column's rows leave and scrolls inside itself, under its heading. The
+   foot's parts are laid straight onto the grid: "How the model works" sits in the tape's heading, as in the approved
+   look, and the way forward under the tape. */
+@media (orientation: landscape) {
+  :root[data-mode='compact'] .gd {
+    grid-template-columns: clamp(272px, 40%, 330px) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    gap: 6px 12px;
+    min-block-size: calc(100dvh - var(--tabh, 0px) - 16px);
+    isolation: isolate; /* the slab's layers and the gym stack inside the screen (below) */
+  }
+  :root[data-mode='compact'] .gd-h {
+    font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+  }
+
+  /* The gym in the slab's box, between the slab's layers: over its dark plate (which shows until the gym has drawn, and
+     wherever it can't) and under its scrim, its team plates and its words. The slab stops being a stacking context of
+     its own for that, and its drawing steps aside. The gym takes no size of its own, or its canvas would set the row's
+     height; its labels and camera buttons would lie under the slab, out of reach, so they go. */
+  :root[data-mode='compact'] .gd-stage {
+    grid-area: 1 / 1;
+    height: auto;
+    contain: size;
+  }
+  :root[data-mode='compact'] .gd-stage :is(.arena-top, .arena-bottom) {
+    display: none;
+  }
+  :root[data-mode='compact'] .gd-mu {
+    --h: calc(150px * var(--ts, 1) * var(--ls, 1));
+    grid-area: 1 / 1;
+    isolation: auto;
+    align-content: space-between;
+    gap: 4px 6px;
+    padding: 8px calc(var(--s) * 0.5 + 10px) 6px;
+  }
+  :root[data-mode='compact'] .gd-mu-art {
+    z-index: 1;
+  }
+  :root[data-mode='compact'] .gd-mu-art > .ka-art {
+    display: none;
+  }
+  :root[data-mode='compact'] .gd-mu > :is(.gd-team, .gd-mid, .gd-info) {
+    position: relative;
+    z-index: 2;
+  }
+  :root[data-mode='compact'] .gd-team {
+    gap: 3px;
+  }
+  :root[data-mode='compact'] .gd-crest {
+    width: 44px;
+    height: 44px;
+  }
+  :root[data-mode='compact'] .gd-crest:has(> img) {
+    padding: 6px;
+  }
+  :root[data-mode='compact'] .gd-crest-text {
+    font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .gd-name {
+    font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] :is(.gd-sub, .gd-info, .gd-where) {
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .gd-info {
+    line-height: 1.25;
+  }
+  :root[data-mode='compact'] .gd-vs {
+    font-size: calc(34px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .gd-mid {
+    gap: 4px;
+  }
+
+  /* The tape: a box that scrolls, with its heading held at the top and room in it for "How the model works". */
+  :root[data-mode='compact'] .gd-ready {
+    grid-area: 2 / 1 / 4 / 2;
+    z-index: 1;
+    min-block-size: calc(104px * var(--ts, 1));
+    padding: 8px 14px;
+    overflow: hidden auto;
+    contain: size;
+    overscroll-behavior-y: auto; /* at its end the page scrolls on */
+  }
+  :root[data-mode='compact'] .gd-ready > .gd-h {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    margin: -8px -14px 0;
+    padding: 4px 14px;
+    background: var(--panel);
+  }
+  :root[data-mode='compact'] .gd-tape {
+    margin-top: 0;
+  }
+  :root[data-mode='compact'] .gd-row {
+    padding: 5px 0;
+  }
+  :root[data-mode='compact'] .gd-row:has(.gd-bar) {
+    padding-bottom: 14px;
+  }
+  :root[data-mode='compact'] .gd-bar {
+    bottom: 5px;
+  }
+  :root[data-mode='compact'] :is(.gd-n, .gd-style, .gd-us-n, .gd-them-n) {
+    font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] :is(.gd-row > dt, .gd-w, .gd-odds) {
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .gd-travel {
+    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .gd-foot {
+    display: contents;
+  }
+  :root[data-mode='compact'] .gd-foot > button {
+    grid-area: 2 / 1;
+    z-index: 2;
+    align-self: start;
+    justify-self: end;
+    max-width: 62%;
+    min-height: 44px;
+    margin: 8px 8px 0 0;
+    padding: 0 12px;
+    overflow: hidden;
+    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+    text-align: start; /* a name too long for the heading is cut at its end, not at both */
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The way forward, under the tape: the purple button, with a secondary Tip off beside it while another step comes
+     first, and the line that says why under them. */
+  :root[data-mode='compact'] .tipoff-action {
+    grid-area: 4 / 1;
+    align-self: end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    min-width: 0;
+  }
+  :root[data-mode='compact'] .tipoff-action > * {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  :root[data-mode='compact'] .tipoff-action > .page-action:not(:last-child) {
+    flex: 1.5 1 0;
+  }
+  :root[data-mode='compact'] .tipoff-action > .page-action ~ button {
+    flex: 1 1 0;
+    width: auto;
+  }
+  :root[data-mode='compact'] .gd .page-action {
+    gap: 4px;
+  }
+  :root[data-mode='compact'] .tipoff-action button {
+    min-height: 48px;
+    margin: 0;
+  }
+  :root[data-mode='compact'] .tipoff-why {
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+    line-height: 1.25;
+  }
+  /* A window both short and narrow gets the upright dock from theme.css: here the way forward stays in its column. */
+  :root[data-mode='compact'] body:not(.live-match) .gd .page-action {
+    position: static;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* The five: small cards in one row. */
+  :root[data-mode='compact'] .gd-five {
+    grid-area: 1 / 2;
+    align-content: start;
+    gap: 0;
+    min-width: 0;
+  }
+  :root[data-mode='compact'] .gd-head {
+    flex-wrap: nowrap;
+  }
+  :root[data-mode='compact'] .gd-five-row {
+    padding: 8px 4px;
+  }
+  /* A card this small keeps its overall, its position, its last name and its energy; its name says the rest. */
+  :root[data-mode='compact'] .gd-five-row .pc {
+    --pc-w: calc(82px * var(--ts, 1) * var(--ls, 1));
+    aspect-ratio: 8 / 9;
+  }
+  :root[data-mode='compact'] .gd-five-row :is(.pc-arch, .pc-morale, .pc-ovr i) {
+    display: none;
+  }
+  /* The energy's word over its bar: side by side the bar had no width left. */
+  :root[data-mode='compact'] .gd-five-row .pc-bars {
+    margin-top: 2px;
+  }
+  :root[data-mode='compact'] .gd-five-row .pc-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  :root[data-mode='compact'] .gd-five-row .pc-bar > i {
+    width: auto;
+  }
+  :root[data-mode='compact'] .gd-five-row .pc-bar > s {
+    flex: none;
+    height: 4px;
+  }
+
+  /* The plan: the 2 × 2 grid again, each card on its side (its drawing, then its words). */
+  :root[data-mode='compact'] .gd-picks {
+    gap: 4px;
+    min-width: 0;
+  }
+  :root[data-mode='compact'] .gd-picks-tactic {
+    grid-area: 2 / 2;
+  }
+  :root[data-mode='compact'] .gd-plan-row {
+    gap: 6px;
+  }
+  :root[data-mode='compact'] .gd-plan {
+    flex-direction: row;
+    border-width: 2px;
+  }
+  :root[data-mode='compact'] .gd-plan-art {
+    width: 84px;
+    height: auto;
+    border-right: 4px solid var(--gd-c);
+    border-bottom: 0;
+  }
+  :root[data-mode='compact'] .gd-plan-check {
+    top: 4px;
+    right: 4px;
+    width: 22px;
+    height: 22px;
+  }
+  :root[data-mode='compact'] .gd-plan-badge {
+    right: 4px;
+    bottom: 4px;
+    left: 4px;
+    display: -webkit-box;
+    padding: 3px 5px;
+    letter-spacing: 0.04em;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  :root[data-mode='compact'] .gd-plan-text {
+    justify-content: center;
+    gap: 2px;
+    padding: 3px 10px;
+  }
+  :root[data-mode='compact'] .gd-plan-name {
+    font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  :root[data-mode='compact'] .gd-plan-line {
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+    line-height: 1.25;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  /* The tempo: its heading as a plate beside the pair. */
+  :root[data-mode='compact'] .gd-picks-pace {
+    grid-area: 3 / 2 / 5 / 3;
+    grid-template-columns: minmax(0, calc(72px * var(--ts, 1) * var(--ls, 1))) minmax(0, 1fr);
+    align-self: start;
+    gap: 6px;
+  }
+  :root[data-mode='compact'] .gd-picks-pace > .gd-h {
+    display: grid;
+    place-items: center;
+    padding: 4px;
+    overflow: hidden;
+    border-inline-start: 4px solid var(--sec-week-text);
+    background: var(--panel);
+    font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+}
+
+/* Sideways on a window that is narrow as well as short: the right column is too thin for pairs, so the plan cards and
+   the tempo's go one to a row, and the tempo's heading goes back over its cards. */
+@media (orientation: landscape) and (max-width: 620px) {
+  :root[data-mode='compact'] .gd-plan-row,
+  :root[data-mode='compact'] .gd-picks-pace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-mode='compact'] .gd-picks-pace > .gd-h {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+    text-align: start;
+  }
+}
+
+/* High contrast and forced colours draw the slab as a plain box with no plate and no scrim (a11y.css), so sideways the
+   gym would lie bare under its words: it is left out there. */
+@media (orientation: landscape) {
+  :root[data-mode='compact'].a11y-high-contrast .gd-stage {
+    visibility: hidden;
+  }
+}
+@media (orientation: landscape) and (forced-colors: active) {
+  :root[data-mode='compact'] .gd-stage {
+    visibility: hidden;
+  }
+}
