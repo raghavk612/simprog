@@ -1,2 +1,190 @@
 /* Prep's card board on a laptop or a tablet (full mode): the layout only. prep.css holds what both layouts share. Every
-   selector here starts with :root[data-mode='full'] (tests/theme.test.js checks). */
+   selector here starts with :root[data-mode='full'] (tests/theme.test.js checks).
+
+   From the top: the meters, the three days in a row, the seven sessions as slabs in two columns (1–4, then 5–7 with
+   the once-a-week note in the eighth place), and the foot with the hint on the left and the way forward on the right.
+   On a 1280 × 800 laptop the whole board, down to Run the week, is on the first screen: the slabs and the days take
+   their height from the window's, and on a short window Prep's page header is a slimmer band. An upright tablet keeps
+   the same blocks in the same order; its slabs are narrower, so their chips go under their words.
+
+   A card that flies or is dragged is a copy in <body>, so the card's and the day's own sizes are set on .pb-card and
+   .pb-day themselves, from properties on the root. Neither has a transition on its opacity (they are flight targets). */
+
+/* ---- Sizes that follow the window's height (at text size 1; each use multiplies by the text size) ---- */
+:root[data-mode='full'] {
+  --pb-card-px: clamp(76px, 20vh - 84px, 100px); /* 76 at 800 tall, 96 at 900 */
+  --pb-day-px: clamp(72px, 9vh, 96px);
+  --pb-gap: clamp(8px, 1.2vh, 14px);
+}
+
+/* ---- Prep's page header on a short window: a slimmer band, so the board fits under it ---- */
+@media (max-height: 960px) {
+  :root[data-mode='full'] body[data-view='practice'] .page-head {
+    --ph-pad: 14px;
+    --ph-art-h: 92px;
+    min-height: 0;
+    margin-bottom: 12px;
+  }
+  /* The ghost word follows the band's height (shell.js fitGhost only ever shrinks it from here). */
+  :root[data-mode='full'] body[data-view='practice'] .ph-ghost {
+    font-size: clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      8vw,
+      calc(120px * var(--ts, 1) * var(--ls, 1))
+    );
+  }
+}
+
+/* ---- The flow: the meters, the days, the sessions, the foot ---- */
+:root[data-mode='full'] .pb {
+  gap: var(--pb-gap);
+}
+:root[data-mode='full'] .pb-meters {
+  grid-row: 1;
+}
+:root[data-mode='full'] .pb-days {
+  grid-row: 2;
+}
+
+/* ---- The meters: one row, the energy's bar beside its figures ---- */
+:root[data-mode='full'] .pb-meter,
+:root[data-mode='full'] .pb-total {
+  padding: 6px 14px;
+}
+:root[data-mode='full'] .pb-meter {
+  flex: 1 1 280px;
+  grid-template-columns: auto minmax(72px, 1fr);
+  align-items: center;
+  gap: 2px 16px;
+}
+:root[data-mode='full'] .pb-meter-l {
+  grid-column: 1 / -1;
+}
+:root[data-mode='full'] .pb-totals {
+  flex: 3 1 420px;
+}
+/* Each change keeps room for its label at any text size; they go onto a second row when the text is large. */
+:root[data-mode='full'] .pb-total {
+  flex-basis: calc(84px * var(--ts, 1) * var(--ls, 1));
+}
+
+/* ---- The days ---- */
+:root[data-mode='full'] .pb-day {
+  --h: calc(var(--pb-day-px) * var(--ts, 1) * var(--ls, 1));
+  padding-block: 4px;
+}
+
+/* ---- The sessions: two columns, filled downwards ---- */
+:root[data-mode='full'] .pb-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
+  gap: 8px 14px;
+}
+:root[data-mode='full'] .pb-card {
+  --h: calc(var(--pb-card-px) * var(--ts, 1) * var(--ls, 1));
+  grid-template-columns: clamp(84px, 17%, 132px) minmax(0, 1fr);
+  height: 100%; /* the two slabs of a row are one height */
+}
+:root[data-mode='full'] .pb-body {
+  padding: 4px 0;
+}
+/* The chips sit beside the words while the words keep this much room, and go under them otherwise (a tablet's
+   narrower slab, large text). */
+:root[data-mode='full'] .pb-text {
+  flex-basis: calc(190px * var(--ts, 1) * var(--ls, 1));
+  gap: 3px;
+}
+/* A name too long for its slab ends in …; the card's accessible name has it whole. The end padding keeps the last
+   italic letter's overhang inside the clip. */
+:root[data-mode='full'] .pb-name {
+  overflow: hidden;
+  padding-right: 0.15em;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root[data-mode='full'] .pb-fx {
+  max-width: calc(210px * var(--ts, 1) * var(--ls, 1));
+}
+@media (max-height: 860px) {
+  :root[data-mode='full'] .pb-line {
+    -webkit-line-clamp: 1;
+  }
+}
+/* The once-a-week note takes the eighth place, under the seventh session. */
+:root[data-mode='full'] .pb-once {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: calc(50% - 7px);
+  min-height: calc(var(--pb-card-px) * var(--ts, 1) * var(--ls, 1));
+  margin: 0;
+  padding: 0 16px 0 20px;
+  border-left: 2px solid var(--line-2);
+}
+
+/* ---- The foot: one row, the hint taking what the buttons leave; the purple button last, at the right ---- */
+:root[data-mode='full'] .pb-foot {
+  justify-content: flex-end;
+  padding-top: var(--pb-gap);
+}
+:root[data-mode='full'] .pb-hint {
+  flex: 1 1 0;
+  min-width: 200px;
+}
+:root[data-mode='full'] .pb-foot > button,
+:root[data-mode='full'] .pb-foot > .page-action > button {
+  width: auto;
+  margin-top: 0;
+}
+:root[data-mode='full'] .pb-foot > .prep-go {
+  order: 1;
+}
+:root[data-mode='full'] .pb-foot > .page-why {
+  order: 2;
+  flex: 0 1 auto;
+  max-width: 200px;
+  text-align: right;
+}
+:root[data-mode='full'] .pb-foot > .prep-run {
+  order: 3;
+}
+/* Why Run the week can't be pressed yet sits to the left of it. */
+:root[data-mode='full'] .pb-foot > .page-action {
+  order: 4;
+  flex-flow: row-reverse nowrap;
+}
+:root[data-mode='full'] .pb-foot > .page-action > .page-why {
+  max-width: 200px;
+  text-align: right;
+}
+/* ---- A window too narrow for the rows above (an upright tablet) ----
+   The energy meter takes a row and the six changes share the next; a slab's chips, now under its words, start at
+   the left like them; the hint has its own line, with the buttons under it. */
+@media (max-width: 1099px) {
+  :root[data-mode='full'] .pb-meter {
+    flex-basis: 100%;
+  }
+  :root[data-mode='full'] .pb-totals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(calc(100px * var(--ts, 1) * var(--ls, 1)), 1fr));
+  }
+  :root[data-mode='full'] .pb-total {
+    padding-inline: 10px;
+  }
+  /* A narrow slab has the height for a name on two lines. */
+  :root[data-mode='full'] .pb-name {
+    white-space: normal;
+  }
+  :root[data-mode='full'] .pb-fx {
+    justify-content: flex-start;
+    max-width: none;
+  }
+  :root[data-mode='full'] .pb-hint {
+    flex-basis: 100%;
+  }
+}
