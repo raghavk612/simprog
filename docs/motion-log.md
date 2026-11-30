@@ -423,7 +423,7 @@ is a run a body can make:
   come-over's own pace, which goes on on top), to where the play would have had him `TRANSIT.lead` (0.8 s) before it
   starts, then the play's own way in, so he reaches his spot moving as the play starts him (every body starts its play
   on the move). Every trip ends as the play starts; the run lasts the old time or, if a trip needs it, the shortest
-  time in which every trip keeps to 8.3 m/s and 9 m/s^2 (`runFits`). A trip sets off at 8.3 m/s at most: a body drawn
+  time in which every trip keeps to 8.3 m/s and 9 m/s^2 (`runFits`; batch 3: its acceleration from 0.5 s on). A trip sets off at 8.3 m/s at most: a body drawn
   moving faster (up to the drawn body's 9.3 m/s: an in-play push on the play's last frame, a replay restarted in the
   middle of a play) brakes into it, and the run is not made longer for it.
 - **The trips keep out of each other's way**: batch 2's `runApart` (pushes at 15 moments a second, the strongest within
@@ -500,57 +500,64 @@ follower have next to nothing left to do.
 
 - **The planner** (`runPlan`). Each detour is a uniform cubic B-spline over the run (a span every 0.2 s). Its last
   three control points are zero, so it rejoins the trip with no speed or acceleration of its own; its first three move
-  together (c0 = c2 = a, c1 = -a/2), so it leaves where he is with no speed of its own but may turn at once. Gradient descent with momentum on the control points, a little at a time (at most 0.04 a round), minimises: the
-  squared shortfall of every pair below its allowance, looked at 30 times a second (keepApart's gap at that moment, as
-  playFrame works it out: a reaction's two their PAIR gap with no margin, a teammate off his run SPACE.min from
-  everyone, the next play's contacts, its ball handler and his man; everyone else 0.12 over it); every planned path's
-  speed and acceleration over `TRANSIT.carry` / `carryAccel` (what the drawn body follows), squared; and a little of
-  each detour's bend and size. The ball handler is held to his line. It stops when every pair is within 0.03 of its want
-  and within the caps, or after 80 rounds without gain (300 at most). Where a detour can do little the allowance eases:
-  over the run's first second to no nearer than the play before left the pair (a reaction's two excepted), and on the
-  way in to no further than the next play itself has them.
-- **keepApart in the run** eases each pair's gap the same way (`planEase`), toward how far apart the plan has them: it
-  backs the plan up and never undoes it. On the transit test's seeds it pushes in 0.3% of the bodies' frames at 1x and
-  0.5% at 4x (6.6% and 7.5% with batch 2's planner), at most 0.04 units, and never a body into a third.
-- **The come-over in the run** (`comePlan`) is the jog of a play (`comeStep`), stepped at the moments of a 1/60 s grid
-  of its reaction's clock, toward the scorer on the scorer's trip and back in time for the way in. While he comes over
-  his wanted offset keeps SPACE.min and 0.15 from everyone else's trip, more while he closes on one (by the jog's
-  stopping distance), as keepApart held him off them in the play. He takes no more speed than his own trip leaves him
-  (`TRANSIT.carry` less the trip's speed) and, after the hand-off, brakes no harder than it leaves (`carryAccel` less
-  the trip's acceleration, 3 units/s^2 at least). `runFits` budgets trip and come-over together to `carry` and
-  `carryAccel`, from `TRANSIT.handoff` (0.5 s) on: before that it is how he was moving, which the drawn body takes over
-  at its own caps.
+  together (c0 = c2 = a, c1 = -a/2), so it leaves where he is with no speed of its own but may turn at once. Gradient
+  descent with momentum on the control points, a little at a time (at most 0.04 a round), minimises: the squared
+  shortfall of every pair below its allowance, looked at 30 times a second (keepApart's gap at that moment, as playFrame
+  works it out: a reaction's two their PAIR gap with no margin, a teammate off his run SPACE.min from everyone, the next
+  play's contacts, its ball handler and his man; everyone else 0.12 over it); every planned path's speed and acceleration
+  over `TRANSIT.carry` / `carryAccel` (what the drawn body follows), squared; and a little of each detour's bend and
+  size. The ball handler is held to his line. It stops when every pair is within 0.03 of its want and within the caps,
+  or after 60 rounds without gain (200 at most). Where a detour can do little the allowance eases, but never below
+  `PLAN.body` (0.56: a body's width and a little): over the run's first second toward how far apart the play before
+  left the pair (a reaction's two excepted), and on the way in toward how far apart the next play itself has them.
+- **keepApart in the run** eases each pair's gap the same way (`planEase`): at the start toward the pair's distance as
+  the run began, on the way in toward the plan's, never below `PLAN.body`, a reaction's two not at the start. It backs
+  the plan up, holds the body-width line wherever the plan does not, and never undoes the plan. On the transit test's
+  seeds it pushes in 0.4% of the bodies' frames at 1x and 0.6% at 4x (6.6% and 7.5% with batch 2's planner), at most
+  0.06 units, and never a body into a third.
+- **The come-over** (`comePlan` in the run, `comeGrid` in a play) is the jog of a play (`comeStep`), stepped at the
+  moments of a 1/60 s grid of its reaction's clock, toward the scorer and back in time for the way in. While he comes
+  over his wanted offset keeps clear of everyone else (`steerClear`): SPACE.min and 0.15 from each, more while he closes
+  on one, by the jog's stopping distance. In a play it reads everyone from the play itself at each grid moment, in the
+  run from their trips, so he turns before the run starts, at any frame rate. In the run he takes no more speed than his
+  own trip leaves him (`TRANSIT.carry` less 0.1 less the trip's speed) and, after the hand-off, brakes no harder than it
+  leaves (`carryAccel` less 0.3 less the trip's acceleration, 3 units/s^2 at least), so trip and come-over keep to the
+  carry caps together and `runFits` fits the trips alone (to `plan` and `planAccel`, from `TRANSIT.handoff`, 0.5 s, on:
+  before that it is how he was moving, which the drawn body takes over at its own caps). It takes the first tenth of a
+  second that keeps, then a thousandth within it, so a nearly equal run is planned nearly as long.
 - **The plan does not depend on the frame rate.** Its inputs are taken in game time:
   - one game clock (`Arena.gameClock`, frameDt) for the reactions and the run. A reaction's clock starts at the moment
     the play resolved (found between the last frame and this one), the run's at the moment the play before ended;
   - the come-over is stepped on its 1/60 s grid in plays too (`comeGrid`: the offset it wants is taken between frames in a
     straight line), and drawn on the straight line between two grid moments, so its state at the run's start is the
     same at any speed;
-  - the run starts from the play's own end: his spot and speed in the play at its end, plus what keepApart drew on top
-    of it, its pace over 0.2 s of game time that end 4/60 s before the play (the last frame any speed draws), carried on
-    to the play's end (`ownPace`). The drawn follower starts from how he was drawn moving, so a push on the last frame
-    is covered at the follower's caps (the largest lag in a run on the test's seeds: 0.16 at 1x, 0.13 at 4x).
+  - every run starts from the play before's own end: his spot and speed in the play at its end, plus what keepApart drew
+    on top of it, its pace over 0.2 s of game time that end 4/60 s before the play (the last frame any speed draws),
+    carried on to the play's end (`ownPace`). For a possession's first run that is the end of the last possession's
+    play, when its last frame was drawn then (`Arena.ended`); when everyone has stood still since (as in the game,
+    where the next possession starts on a later tick), from where they stand, standing.
 
-  A possession's first run is planned from where the last frame left everyone, as he was drawn moving. In the game the
-  next possession starts on a later tick, so everyone has stood still since the last one ended, at any speed; in the
-  tests' back-to-back chains the possession's last frame is partly a standstill (its play clock stops at the end), and
-  those runs differ between speeds by up to 0.3 s, as with batch 2.
+  The drawn follower starts from how he was drawn moving. A push on the last frame is covered at the follower's caps: at
+  most 0.09 units behind his plan in a run between a possession's plays on the test's seeds. A possession's first run
+  started back to back with the last one (as the tests chain them) is drawn from a last frame that stopped short at the
+  end, so the follower catches the plan up: up to 0.87 units behind it, within both spacing bounds.
 
 Named runs (`transit.test.js`): the chain 3 run into the visitors' made dunk (pair 1-6, where batch 2's come-over
 crossed a trip at 4x) and the three runs a frame-independent start broke in batch 2 (chain 5: the euro, 2-9; the hook,
-3-5; the floater, 0-8), drawn and planned, at 1x and 4x, within both bounds.
+3-5; the floater, 0-8), drawn and planned, at 1x and 4x, within both bounds. And a wider sample: the first 30 made Kangs
+possessions followed by a plain visitors' play whose run has a teammate still coming over (among them 6, 12 and 29,
+where he jogs straight at the visitors' held ball handler as the run starts), at 1x and 4x.
 
-Measured (`tests/transit.test.js`, 30 runs a speed): no pair closer than a body's width at 1x or at 4x; inside personal
-space for at most 0.53 s at both; the plan itself, up to the way in, never below body width and at the closest 0.74.
-Run lengths: 3.7-4.8 s, median 4.4 s, in the test's 30 runs; in 60 seeded made Kangs possessions (the runs into the
-visitors' play, any outcome) 3.6-5.3 s, median 4.4 s (4.7 s with batch 2). Of those, the 31 runs with a come-over are
-planned as long at 4x as at 1x to within 0.10 s (0.48 s with batch 2; the test's 12 within a 4x frame, 4/60 s) and in
-slow motion to 0.015 s.
+Measured (`tests/transit.test.js`, 30 runs a speed): no pair closer than a body's width at 1x or at 4x, as drawn or as
+planned (the plan at the closest 0.57); inside personal space for at most 0.58 s at 1x and 0.47 s at 4x. The wider
+sample: all 60 runs above body width (batch 2's planner: 37 of 60). Run lengths: 3.7-4.8 s, median 4.4 s, in the test's
+30 runs; in 60 seeded made Kangs possessions (the runs into the visitors' play, any outcome) 3.6-5.0 s, median 4.4 s
+(4.7 s with batch 2). Every run of the test's chains is planned as long at 2x and 4x as at 1x to 0.03 s and in slow
+motion to 0.001 s; the 31 come-over runs of the 60 possessions at 4x and in slow motion to 0.001 s.
 
-What is left: on a wider sample (30 made Kangs possessions followed by a plain visitors' play, 1x and 4x), 54 of 60 runs
-keep every pair above body width; in the other three possessions a teammate jogging over at full pace runs straight
-at the next play's ball handler, who is held to his line, as the run starts, and the two are below 0.5 units for
-0.13-0.2 s about 0.2 s into the run, before a jog can stop (batch 2's planner: 37 of 60, up to 0.45 s).
+What is left: with a block or a steal as the visitors' play (any outcome, 60 possessions, 120 runs), 5 runs in three
+possessions still go below body width for 0.15-0.33 s, 0.7-1.3 s into the run, a teammate coming over against a player
+the next play lets come closer (its contacts) or where the detours ask more than the drawn body can follow.
 
 The test files that simulate many plays keep them in `tests/motionStore.js` (a store `basketball.js setMotionStore`
 reads and fills: each play's simulated bodies and ball, by its key, under a hash of every source file and the Node
