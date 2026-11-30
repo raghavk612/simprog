@@ -330,7 +330,7 @@ export const playbackMethods = {
             r.offset =
               mate || c
                 ? T => {
-                    if (!made.has(T)) made.set(T, this.comePlan(mate ? re : null, c, r, mate, T, rt0));
+                    if (!made.has(T)) made.set(T, this.comePlan(mate ? re : null, c, r, mate, T, rt0, trips));
                     return made.get(T).at;
                   }
                 : null;
@@ -414,7 +414,7 @@ export const playbackMethods = {
      him off); me, mate: the two trips; rt0: his reaction's clock as the play before ended (the run's clock starts there).
      Returns {at(tau): his offset [x, z] tau seconds into the run, coming(tau): off his run then, put(s, tau): his
      come-over state s as it is then, to draw him and go on from after the run}. */
-  comePlan(re, c, me, mate, T, rt0) {
+  comePlan(re, c, me, mate, T, rt0, others = []) {
     // (from the last moment of it worked out, and the next one, already set: comeGrid)
     const B0 = c?.back || c?.grid || { x: 0, z: 0, vx: 0, vz: 0, k: 0, t: 0 },
       G = c?.back ? { ...c.grid } : { ...B0 },
@@ -431,23 +431,48 @@ export const playbackMethods = {
         tau = tg - rt0;
       let tx = 0,
         tz = 0;
-      // (on top of his trip, no faster than a body has left over it: TRANSIT.carry less the trip's own speed then)
+      // (on top of his trip, no faster than a body has left over it, TRANSIT.carry less the trip's own speed then; and
+      // after the hand-off no harder either, carryAccel less the trip's acceleration, but always a little)
       const [p0, p1, p2] = [-COME_H, 0, COME_H].map(d => runAt(me.a, me.b, me.v0, me.v1, T, tau + d)),
+        trip = Math.hypot(p2.x - 2 * p1.x + p0.x, p2.z - 2 * p1.z + p0.z) / (COME_H * COME_H),
         caps = {
           limit: Math.min(
             COME.limit,
             Math.max(0.5, TRANSIT.carry - Math.hypot(p2.x - p0.x, p2.z - p0.z) / (2 * COME_H)),
           ),
-          brake: COME.brake,
+          brake:
+            tau > TRANSIT.handoff ? Math.min(COME.brake, Math.max(3, TRANSIT.carryAccel - trip)) : COME.brake,
         };
+      // (never further off his trip than he can jog back from before the way in)
+      const most = comeReach(T - tau - TRANSIT.lead - Math.hypot(G.vx, G.vz) / COME.brake);
       if (re) {
         const b = runAt(mate.a, mate.b, mate.v0, mate.v1, T, tau),
-          at = reactionPlace(re.kind, tg, re.delay, p1, b, re.reach),
-          most = comeReach(T - tau - TRANSIT.lead - Math.hypot(G.vx, G.vz) / COME.brake);
+          at = reactionPlace(re.kind, tg, re.delay, p1, b, re.reach);
         [tx, tz] = [at.x - p1.x, at.z - p1.z];
-        const l = Math.hypot(tx, tz);
-        if (l > most) [tx, tz] = [(tx / l) * most, (tz / l) * most];
+        // (never through anyone else on the way: SPACE.min and a little from everyone's trip, as keepApart holds him in
+        // the play, and further while he closes on him, by as far as the jog needs to stop)
+        if (Math.hypot(tx, tz) > 0.01)
+          for (const q of others) {
+            if (q === me || q === mate) continue;
+            const o = runAt(q.a, q.b, q.v0, q.v1, T, tau),
+              ex = p1.x + G.x - o.x,
+              ez = p1.z + G.z - o.z,
+              d = Math.hypot(ex, ez);
+            if (d > SPACE.min + 4 || d < 1e-6) continue;
+            const o2 = runAt(q.a, q.b, q.v0, q.v1, T, tau + COME_H),
+              closing = -(
+                (((p2.x - p0.x) / (2 * COME_H) + G.vx - (o2.x - o.x) / COME_H) * ex) / d +
+                (((p2.z - p0.z) / (2 * COME_H) + G.vz - (o2.z - o.z) / COME_H) * ez) / d
+              ),
+              R = SPACE.min + 0.15 + (closing > 0 ? (closing * closing) / (2 * COME.brake) : 0),
+              fx = p1.x + tx - o.x,
+              fz = p1.z + tz - o.z,
+              f = Math.hypot(fx, fz);
+            if (f < R && f > 1e-6) [tx, tz] = [tx + (fx / f) * (R - f), tz + (fz / f) * (R - f)];
+          }
       }
+      const l = Math.hypot(tx, tz);
+      if (l > most) [tx, tz] = [(tx / l) * most, (tz / l) * most];
       follow(G, tx, tz, tg - S[(k - 1) * 7 + 6], caps, fresh);
       fresh = false;
       put(k, { ...G, tx, tz, t: tg });

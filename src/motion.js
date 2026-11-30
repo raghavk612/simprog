@@ -539,6 +539,18 @@ export function runPlan(trips, T, need, exact = () => false) {
         CX[i][k] += mx;
         CZ[i][k] += mz;
       }
+      // (its start: no offset and no speed of its own, but it may turn at once: c0 = c2 = a, c1 = -a / 2)
+      const ax = GX[i][0] + GX[i][2] - GX[i][1] / 2,
+        az = GZ[i][0] + GZ[i][2] - GZ[i][1] / 2;
+      let mx = PLAN.momentum * MX[i][0] - PLAN.step * ax,
+        mz = PLAN.momentum * MZ[i][0] - PLAN.step * az;
+      const l = Math.hypot(mx, mz);
+      if (l > PLAN.most) [mx, mz] = [(mx / l) * PLAN.most, (mz / l) * PLAN.most];
+      [MX[i][0], MZ[i][0]] = [mx, mz];
+      const a = CX[i][0] + mx,
+        b = CZ[i][0] + mz;
+      [CX[i][0], CX[i][1], CX[i][2]] = [a, -a / 2, a];
+      [CZ[i][0], CZ[i][1], CZ[i][2]] = [b, -b / 2, b];
     }
   }
   trips.forEach((r, i) => moves[i] && (r.detour = { h, x: CX[i], z: CZ[i] }));
