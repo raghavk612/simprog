@@ -117,6 +117,7 @@ test('version 4: the same teammates come over at 2x and 4x playback as at 1x (th
     for (const s of [2, 4])
       if (String(at[s]) !== String(at[1])) diff.push(`${n} x${s}: ${at[s]} vs ${at[1]}`);
   }
+  if (process.env.SHOW) console.log(JSON.stringify(seen));
   assert.ok(seen[1] >= 5, `come-overs still on at the next play at 1x: ${seen[1]}`);
   assert.deepEqual(diff, [], JSON.stringify(seen));
 });

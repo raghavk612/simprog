@@ -465,7 +465,9 @@ export const playbackMethods = {
         presentation = this.presentation();
       } else this.snapshot(clipTime);
       // version 4: a teammate coming over is back on his own spot before the next play starts
-      this.trimReactions(this.transit ? this.transit.dur : 0); // (game seconds, as the reactions' clock)
+      // (game seconds, as the reactions' clock; version 4's run ends on the next play's way in, which he is back before)
+      const tr = this.transit;
+      this.trimReactions(tr ? tr.dur - (tr.human ? TRANSIT.lead - 0.5 : 0) : 0);
     } else if (this.motion !== this.blendMotion) this.snapshot(clipTime);
     this.blendMotion = this.motion;
     // (as a rule the moment presentation() sampled this frame: basketball.js sampleClip is pure, so once is enough)
