@@ -192,7 +192,7 @@ export const playbackMethods = {
     this.settling = false;
     for (const p of this.people || [])
       [p.userData.pace, p.userData.drawn, p.userData.trail] = [null, null, null];
-    [this.clock, this.drawnAt, this.endClip] = [0, null, null];
+    [this.gameClock, this.drawnAt, this.endClip] = [0, null, null];
     this.event = null;
     this.replaying = false;
     this.director?.reset();
@@ -258,7 +258,7 @@ export const playbackMethods = {
       // `over` of this frame came after it, and the last frame was drawn `back` before it), so it is the same run
       // whatever frame it starts on. A possession's first run starts from where its last frame left everyone, as he was
       // drawn moving (the play before it is over: in the game they have stood since, as a rule)
-      clock = this.clock || 0,
+      clock = this.gameClock || 0,
       drawn = this.drawnAt ?? clock - (this.frameDt || 0), // (the game moment last drawn)
       ended = index ? clock - Math.max(0, this.playTime - index * CLIP_SECONDS) : drawn,
       over = human ? clock - ended : 0,
@@ -392,7 +392,9 @@ export const playbackMethods = {
     const b = this.ball.position;
     this.ballFrom = { x: b.x, y: b.y, z: b.z, t0: 0 };
     // (version 4: its clock is the game clock, from the moment the play before ended)
-    this.transit = human ? { t: over, c0: (this.clock || 0) - over, dur, human, come: plans } : { t: 0, dur };
+    this.transit = human
+      ? { t: over, c0: (this.gameClock || 0) - over, dur, human, come: plans }
+      : { t: 0, dur };
     return true;
   },
   /* Version 4's run between plays and the start of the play after it: where player p is drawn, following where the frame
@@ -576,7 +578,7 @@ export const playbackMethods = {
         else lo = mid;
       }
       for (const r of this.reactions)
-        [r.t0, r.t, r.start] = [(this.clock || 0) - (clipTime - hi), clipTime - hi, clipTime - hi];
+        [r.t0, r.t, r.start] = [(this.gameClock || 0) - (clipTime - hi), clipTime - hi, clipTime - hi];
     }
     // the home crowd jumps up for a Kangs basket (longest for a three or a dunk) and for a stop on defence
     const big = SHOTS[clip.kind]?.three || isDunk(clip.kind);
@@ -629,7 +631,7 @@ export const playbackMethods = {
       if (plan)
         plan.put(s, tr.t); // (version 4's run between plays: as it was planned, startTransit)
       else {
-        const now = (this.clock || 0) - s.t0,
+        const now = (this.gameClock || 0) - s.t0,
           at = j >= 0 ? reactionPlace(r.kind, now, r.delay, wanted[i], wanted[j], r.reach) : wanted[i];
         let tx = at.x - wanted[i].x,
           tz = at.z - wanted[i].z;
@@ -734,14 +736,14 @@ export const playbackMethods = {
   playFrame(dt) {
     // the game clock (game seconds: frameDt, the playback speed and slow motion): version 4's reactions and its run
     // between plays keep time by it
-    this.clock = (this.clock || 0) + (this.frameDt || 0);
-    for (const r of this.reactions || []) if (r.t0 != null) r.t = this.clock - r.t0;
+    this.gameClock = (this.gameClock || 0) + (this.frameDt || 0);
+    for (const r of this.reactions || []) if (r.t0 != null) r.t = this.gameClock - r.t0;
     // Between clips the play clock waits while everyone runs to the next play at a game pace (see startTransit).
     if (!this.paused) {
       const tr = this.transit;
       if (tr) {
         // (version 4: on the game clock, the reactions' and keepApart's: in slow motion too)
-        if (tr.human) tr.t = this.clock - tr.c0;
+        if (tr.human) tr.t = this.gameClock - tr.c0;
         else tr.t += dt * this.speed;
         if (tr.t >= tr.dur) {
           this.transit = null;
@@ -975,17 +977,17 @@ export const playbackMethods = {
         at = tr ? ownSpot(p) : pose.actors[i],
         t = (p.userData.trail ??= []),
         e = [p.position.x, p.position.z, c?.x || 0, c?.z || 0, at.x, at.z];
-      if (k > 0 || !t.length) t.push(this.clock, ...e);
+      if (k > 0 || !t.length) t.push(this.gameClock, ...e);
       else t.splice(t.length - 6, 6, ...e);
       // (what is older than twice PACE_BACK goes, a few at a time)
-      if (t[0] < this.clock - 2 * PACE_BACK && t.length > 70) {
+      if (t[0] < this.gameClock - 2 * PACE_BACK && t.length > 70) {
         let k = 0;
-        while (k < t.length - 14 && t[k] < this.clock - 2 * PACE_BACK) k += 7;
+        while (k < t.length - 14 && t[k] < this.gameClock - 2 * PACE_BACK) k += 7;
         t.splice(0, k);
       }
       p.userData.slot = i;
     });
-    [this.drawnAt, this.endClip] = [this.clock, tr ? null : clip];
+    [this.drawnAt, this.endClip] = [this.gameClock, tr ? null : clip];
     const impact = `${this.run}|${index}`;
     for (const r of this.reactions || []) if (r.t0 == null) r.t += this.frameDt || 0;
     if (presentation.resolved && this.impactKey !== impact) {

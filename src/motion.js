@@ -331,7 +331,7 @@ export const PLAN = {
   momentum: 0.5,
   most: 0.04, // units a round
   enough: 0.03, // units short of a want (of the margin) that is near enough
-  stall: 40, // rounds
+  stall: 80, // rounds
   hinge: { accel: 0.004, speed: 0.01 },
   bend: 0.02,
   size: 0.002,
