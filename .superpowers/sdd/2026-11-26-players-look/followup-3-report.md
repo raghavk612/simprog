@@ -269,3 +269,155 @@ Measured on the page's own frames of the run:
 6. **Not committed.** ui-shots are git-ignored; the scratch probes are in
    `/tmp/claude-0/-home-claude/cb80eacb-e80a-585a-a0c4-d5d0d4758d8e/scratchpad/fu3/` (`base.mjs`, `livesim2.mjs`,
    `live.mjs`, `planview.mjs`, ...).
+
+## Fix round 1
+
+Commits: `a1f2072` (code and tests), `0c4938b` (motion log). Both are pushed to `players-look`.
+
+### What changed
+
+- **I1, body width.**
+  - Cause: a teammate's come-over headed straight at the next play's held ball handler during the play. In the run,
+    the planner could not undo it in time: `runPlan` eased those pairs to their start distance, which was below body
+    width.
+  - In plays: the come-over now keeps clear of everyone else (`steerClear`) at each moment of its 1/60 s grid, as it
+    already did in the run. It reads the play itself at those moments (`sampleClip`, cached per play).
+  - The plan: `runPlan` never eases a pair's allowance below `PLAN.body` (0.56), at the start or on the way in. Tight
+    pairs (a reaction's two) are still not eased at the start.
+  - The tests: `planMoments` now covers the whole plan, way-in included. The test asserts the plan's closest pair is at
+    least `BODY`, not that it is below body width for 0.1 s at most.
+- **I2, frame independence.**
+  - `runFits` fits the trips alone, from the hand-off (`TRANSIT.handoff`, 0.5 s) on. The come-over takes only what the
+    trip leaves of the carry caps, less 0.1 m/s and 0.3 m/s². It scans up in 0.1 s steps to the first length that keeps,
+    then bisects to 1 ms. The run's length no longer rests on a flat margin a frame's drift can tip.
+  - Its comment says what is guaranteed: the same length at any speed to the bisection's 1 ms, given the same start.
+    The one exception is a first run started back to back with the possession's last frame.
+  - A possession's first run, when the last play's final frame was drawn at its end (`Arena.ended`), plans from that
+    play's own end and velocity (`endClip`), not from the drawn standstill.
+    - Cost: the drawn body catches up with the plan. The lag is up to 0.87 units on those runs, and 0.09 between plays.
+    - Planning those runs from a standstill instead gave a lag of 1.44 and a body-width failure, so I reverted it.
+- **I3, keepApart in the run.**
+  - The eased gap goes toward min(g, max(start distance, `PLAN.body`)) at the start, and toward
+    max(plan distance, `PLAN.body`) on the way in, so it never eases below body width.
+  - A reaction's two are not eased at the start, as in `runPlan`.
+- **The harness gym** has a frame clock (`clock.getDelta`), as the Arena does.
+
+### Tests (TDD)
+
+RED, before the change (`fu3/red-r1.txt`):
+
+```
+not ok 1 - ... at most 9.5 m/s and 12 m/s^2, everyone on his spot
+  error: "planned 0.471 apart (4x dunk/made ), closer than a body's width"
+not ok 2 - ... keep them apart (named cases)
+    +   '1x chain 3 dunk: planned 0.472 apart, 0.099 s below body width',
+    +   '4x chain 3 dunk: planned 0.474 apart, 0.099 s below body width'
+not ok 3 - ... a teammate coming over keeps out of everyone on the run, the next play's ball handler too (wider sample)
+    +   '6 1x: drawn below body width 0.183 s (3-5 f287)',      '6 4x: drawn below body width 0.200 s (3-5 f71)',
+    +   '12 1x: drawn below body width 0.133 s (3-5 f281)',     '12 4x: drawn below body width 0.133 s (3-5 f69)',
+    +   '29 1x: drawn below body width 0.167 s (3-5 f284)',     '29 4x: drawn below body width 0.200 s (3-5 f70)',
+    +   (and planned 0.265–0.493 apart in each)
+not ok 4 - ... planned the same at 1x, 2x, 4x and in slow motion (to a frame of game time)
+    +   'chain run 16 2x: 4.434 s against 4.728 s',
+    +   'chain run 16 4x: 4.601 s against 4.728 s',
+    +   'chain run 29 4x: 4.471 s against 4.367 s',
+    +   '44 4x: 5.204 s against 5.303 s at 1x'
+ok 5 - a run that starts faster than the plan speed takes about as long as one that starts at it
+```
+
+The new and changed tests in `tests/transit.test.js`:
+
+- **Main test**
+  - The plan's closest pair is at least `BODY`, over the whole plan.
+  - Lag bounds: between plays at most 0.3, a first run at most 1.0.
+- **Named cases**: each now also checks that its play is the one named (dunk/made, euro/made, hook/miss,
+  floater/miss).
+- **Wider sample** (new): the come-over runs of the first 30 plain possessions, at 1× and 4×. Possessions 6, 12 and 29
+  must be among them, and there must be at least 12 runs. Each pair:
+  - is drawn below body width for 0.1 s at most;
+  - is never planned below body width.
+- **Frame independence** (new, named as a sample):
+  - every chain run at 2× and 4× is within speed/60 s of game time;
+  - the come-over runs in the first 40 possessions of the any-outcome pool are within 4/60 s at 4×, and half of them
+    within 1/60 s in slow motion;
+  - at least 18 runs are checked.
+
+GREEN, the covering tests:
+
+| Test | Result |
+|---|---|
+| `node --test tests/transit.test.js` | 5/5 pass, 7.4 s |
+| `node --test tests/comeover.test.js` | 6/6 pass, 11.3 s: jump 0.105, speed 4.15 m/s, accel 5.76 m/s², left 0.0063, leftDrawn 0.0063 |
+| `PLAYS=160 node --test tests/comeover.test.js` | 6/6 pass, 25.9 s: jump 0.106, speed 4.27 m/s, accel 5.76 m/s², left 0.0068 |
+| `node --test tests/bodies.test.js` | 12/12 pass |
+| `node --test tests/golden.test.js` | 2/2 pass |
+
+Transit diagnostics, 60 seams:
+
+| Measure | 1× | 4× |
+|---|---|---|
+| Body width (s below 0.5) | 0 | 0 |
+| Personal space, longest | 0.58 s | 0.47 s |
+| keepApart pushes | 288 of 78,370 body-frames | 108 of 19,540 body-frames |
+
+- Plan: never below body width; personal space 0.50 s at most; closest pair 0.569.
+- No push into a third.
+- Lag: 0.094 between plays, 0.867 on first runs.
+- Gap: 1e-9.
+- Fastest: 9.30 m/s, 11.50 m/s², entry 11.5 m/s².
+
+The named cases:
+
+| Case | 1× drawn | 1× planned | 4× drawn | 4× planned |
+|---|---|---|---|---|
+| chain 3 dunk | 0.585 | 0.574 | 0.591 | 0.574 |
+| chain 5 euro | 0.921 | 1.030 | 1.022 | 1.043 |
+| chain 5 hook | 0.986 | 0.986 | 0.982 | 0.976 |
+| chain 5 floater | 1.069 | 1.070 | 1.013 | 1.073 |
+
+Measured with scratch probes (`fu3/pool.mjs`, `fu3/planpool.mjs`):
+
+- **Wider plain sample**: 60 of 60 come-over runs stay above body width at 1× and 4×. Before the fix it was 54 of 60.
+- **Frame independence**:
+
+  | Runs | 2× | 4× | Slow motion |
+  |---|---|---|---|
+  | Chain runs | within 0.000 s | within 0.028 s | within 0.001 s |
+  | Pool come-over runs | | within 0.001 s | within 0.001 s |
+
+  Before the fix, the pool's come-over runs were up to 0.099 s apart at 4×, and first runs up to 0.3 s.
+- **Run lengths**:
+  - transit seeds: 3.73–4.82 s, median 4.40 s;
+  - pool: 3.63–4.98 s, median 4.38 s (before the fix 4.39 s; batch 2 4.73 s).
+
+### Invariants
+
+| Command | Result |
+|---|---|
+| `npm test` (on 0c4938b) | 610 pass, 0 fail, 0 todo, 64.7 s (load average 1.3–1.9 at the start; an earlier run gave 64.7 s warm and 65.1 s cold) |
+| `npm run motion:qa` | passed: 1032 clips, 113.4 s, v1–v3 exact |
+| `npm run moves:check` | exit 0 |
+| `npm run build` | ok |
+| `npm run format:check` | only `tests/engine.test.js`, as on main |
+| No-draw trace `--v 2`, 0c4938b against 87ee423 | identical, every frame of 22 scenes (9,280 frames) |
+| No-draw trace `--v 3`, 0c4938b against 87ee423 | identical, every frame of 22 scenes |
+| Control, 0c4938b with idle.js and behind/between/crossovers at 9334894 and `SIDE = fix => 1`, against 9334894, `--v 2` | identical, every frame of 22 scenes |
+| Same control, `--v 3` | identical, every frame of 22 scenes |
+| Default (v4) no-draw trace | 22 scenes, 9,280 frames, no page errors |
+
+All traces were run through `flock /tmp/kangs-browser.lock` from scratch worktrees (`fu3/tr-fin`, `fu3/tr-ctl`) that
+have since been removed. I did not look at the live game again in this round.
+
+### Left over
+
+- **The any-outcome pool.** It includes blocks and steals as the next play. 5 of its 120 come-over runs (1× and 4×) are
+  drawn below body width for 0.15–0.33 s, 0.7–1.3 s into the run. They are not in the brief's samples or in the tests.
+- **First runs started back to back.** The drawn body lags the plan by up to 0.87 units while it catches up. This
+  happens only in the tests' chains; in the game the next possession starts on a later UI tick.
+- **Review minors not done:**
+  - 3, a shared helper for `need`;
+  - 5, the `fresh` rule written twice;
+  - 6, packed arrays.
+- **Bisect safety.** `8d22f13` and `abc366f` are not bisect-safe.
+- **Suite time.** About 65 s, against the brief's 60 s. `transit.test.js` takes about 7.4 s (5.5 s before this round) and
+  `comeover.test.js` about 11–14 s.
