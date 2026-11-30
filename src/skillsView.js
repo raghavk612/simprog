@@ -1,37 +1,31 @@
-// The skill tree (its own break page): three branches (Shooter, Slasher, Post), each a column of moves from tier 1 down,
-// joined by connectors that turn solid once both ends are learned, and a detail panel for the selected move with its Unlock
-// button. Every move is a real button whose name says the move, its state (learned, ready, blocked and why, locked and what
-// it needs) and its cost, so colour is never the only signal. The five basic moves are listed under the tree.
+// The skill tree (its own Shop page), as markup only: no DOM, so node's tests build it, and the screen
+// (ui/screens/breaks.js) and its stylesheets lay it out. Three lanes (Shooter, Slasher, Post) grow from a base plate that
+// holds the five basic moves. Each move is a drawn badge (the moves.* drawings) on a button whose name says the move, its
+// state (learned, ready, blocked and why, locked and what it needs) and its cost, so colour is never the only signal.
+// Paths join the moves, and a detail panel shows the selected move with its action: press and hold to unlock (ui/hold.js).
+// In the DOM a lane runs from tier 1 up, the order the moves are learned in; the stylesheets put tier 1 at the bottom, or
+// on the left on a sideways phone.
 import { BASIC_MOVES, SKILL_TREE, unlockedMoves, canUnlock } from './skills.js';
-import { t, tu } from './i18n/index.js';
+import { t, formatNumber } from './i18n/index.js';
 import { shortText } from './shopFit.js';
-import { emptyArt, emptyPicture } from './ui/art.js';
+import { drawing } from './ui/drawings/index.js';
+import { esc, html } from './ui/html.js';
+
 const BRANCHES = Object.keys(SKILL_TREE),
   ALL = Object.values(SKILL_TREE).flat(),
   TOTAL = BASIC_MOVES.length + ALL.length,
+  TIERS = Math.max(...BRANCHES.map(b => SKILL_TREE[b].length)),
+  BASE = 'base', // where a lane's first path starts: the base plate, whose moves are always known
   move = k => t(`shot.${k}`);
-const esc = s =>
-  String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-// Line icons (24×24, stroked in the state colour): what each move looks like on court.
-const ICONS = {
-  corner: '<path d="M4 3v17h17"/><path d="M4 8a12 12 0 0 1 12 12"/><circle cx="8" cy="16" r="1.8"/>',
-  stepback:
-    '<circle cx="15" cy="4.5" r="1.8"/><path d="M15 7.5l-1 6 2.5 6.5M14 13.5l-3.5 6M15 9l4 2.5"/><path d="M8 7H3m0 0l2.5-2.5M3 7l2.5 2.5"/>',
-  fadeaway:
-    '<circle cx="11" cy="5" r="1.8"/><path d="M11.5 8l2 6-1.5 6.5M13.5 14l3.5 5M12 9.5l6-5"/><circle cx="19.5" cy="3.5" r="1.6"/><path d="M5 20h4"/>',
-  euro: '<path d="M5 21l5-5-4-4 6-6"/><path d="M8 6h4v4"/><circle cx="17.5" cy="16.5" r="2.5"/>',
-  dunk: '<circle cx="12" cy="4" r="2.4"/><path d="M12 7.5v3"/><path d="M4 12h16"/><path d="M6.5 12l2 7h7l2-7M9.5 12l1 7M14.5 12l-1 7"/>',
-  alley:
-    '<circle cx="4.5" cy="18" r="2"/><path d="M6 15.5C8 7 14 4 18 9.5" stroke-dasharray="2 2.5"/><path d="M15 13h7M16.2 13l1 5.5h2.6l1-5.5"/>',
-  hook: '<path d="M5 21v-6l3-4"/><path d="M8 11c0-5 4-8 9-7"/><circle cx="18.5" cy="4.5" r="2.2"/><circle cx="7" cy="7" r="1.7"/>',
-  spin: '<path d="M19 9a7.5 7.5 0 1 0 1 6"/><path d="M19.5 3.5V9H14"/><circle cx="12" cy="12" r="2"/>',
-};
-const icon = (k, cls = '') =>
-  `<svg class="st-icon${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[k] || '<circle cx="12" cy="12" r="6"/>'}</svg>`;
-const LOCK =
-  '<svg class="st-badge lock" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-const CHECK =
-  '<svg class="st-badge check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const mark = (cls, path) =>
+  `<svg class="st-mark ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${path}</svg>`;
+const LOCK = mark(
+    'lock',
+    '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  ),
+  CHECK = mark('check', '<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  COIN = '<span class="st-coin" aria-hidden="true"></span>';
+
 // Why a move cannot be learned now, in the same words the other shops use.
 const why = (s, n, reason) =>
   reason === 'locked'
@@ -43,14 +37,14 @@ const why = (s, n, reason) =>
         : reason === 'inbox'
           ? t('office.inboxFirst')
           : t('office.seasonDone');
-// owned: learned · open: can be bought now · blocked: next in line but tokens, a game, the inbox or the season's end stop it · locked: the previous move is missing.
+// owned: learned · open: can be bought now · blocked: next in line but tokens, a game, the inbox or the season's end stop
+// it · locked: the previous move is missing. `text` is the state in words, as the move's button shows and names it.
 const info = (s, n) => {
   const c = canUnlock(s, n.key),
     state = c.ok ? 'open' : c.reason === 'owned' ? 'owned' : c.reason === 'locked' ? 'locked' : 'blocked';
   return {
     state,
     short: c.reason === 'tokens',
-    why: state === 'blocked' || state === 'locked' ? why(s, n, c.reason) : '',
     text:
       state === 'owned' ? t('skills.owned') : state === 'open' ? t('skills.stateOpen') : why(s, n, c.reason),
   };
@@ -77,68 +71,204 @@ export function selectedSkill(s) {
   const by = st => ALL.find(n => info(s, n).state === st)?.key;
   return by('open') || by('blocked') || by('locked') || ALL.at(-1).key;
 }
-/* Arrow keys on the tree: down and up walk a branch (tier 1 is at the top), left and right step to the neighbouring branch on the same tier. */
-export function skillNeighbour(key, dir) {
-  const w = where(key);
-  if (!w) return null;
-  if (dir === 'ArrowUp' || dir === 'ArrowDown')
-    return SKILL_TREE[w.b][w.i + (dir === 'ArrowDown' ? 1 : -1)]?.key || null;
-  if (dir !== 'ArrowLeft' && dir !== 'ArrowRight') return null;
-  return SKILL_TREE[BRANCHES[BRANCHES.indexOf(w.b) + (dir === 'ArrowRight' ? 1 : -1)]]?.[w.i]?.key || null;
+
+/* Arrow keys on the tree follow what the layout shows. Each key steps along a lane (to the next tier, +1, or the one
+   before) or across to the neighbouring lane on the same tier. `axis` is the way the lanes grow: 'up', or 'right' on a
+   sideways phone, where the lanes are rows from the top down. */
+const STEPS = {
+  up: { ArrowUp: ['tier', 1], ArrowDown: ['tier', -1], ArrowRight: ['lane', 1], ArrowLeft: ['lane', -1] },
+  right: { ArrowRight: ['tier', 1], ArrowLeft: ['tier', -1], ArrowDown: ['lane', 1], ArrowUp: ['lane', -1] },
+};
+export function skillNeighbour(key, dir, axis = 'up') {
+  const w = where(key),
+    steps = Object.hasOwn(STEPS, axis) ? STEPS[axis] : STEPS.up;
+  if (!w || !Object.hasOwn(steps, dir)) return null;
+  const [along, by] = steps[dir];
+  if (along === 'tier') return SKILL_TREE[w.b][w.i + by]?.key ?? null;
+  return SKILL_TREE[BRANCHES[BRANCHES.indexOf(w.b) + by]]?.[w.i]?.key ?? null;
 }
 
-// One move: icon, name, and its cost (or "Unlocked") on a tile. The text is hidden from screen readers; aria-label says it all.
-function nodeButton(s, n, sel) {
+// ---- The markup ----
+
+// A move's drawn badge, with a tick once it is known and a lock while the move before it is missing.
+const badge = (key, state, cls = 'st-badge') =>
+  `<span class="${cls}" aria-hidden="true">${drawing('moves', key)}${state === 'owned' ? CHECK : state === 'locked' ? LOCK : ''}</span>`;
+
+// One move on its lane: the badge, a pip per tier of its branch (lit up to its own), its cost until it is known, its
+// name and its state. The button's name says all of it in one sentence.
+function nodeButton(s, n, tier, tiers, sel) {
   const { state, text } = info(s, n),
-    on = n.key === sel;
-  const label = t('skills.nodeLabel', {
-    move: move(n.key),
-    state: text,
-    cost: t('skills.cost', { cost: n.cost }),
-  });
-  return (
-    `<button class="st-node ${state}" id="skill-${n.key}" data-action="skill-select" data-key="${n.key}" aria-pressed="${on}" tabindex="${on ? 0 : -1}" aria-label="${esc(label)}"${on ? ' aria-describedby="st-detail-hint"' : ''}>` +
-    `<span class="st-medal" aria-hidden="true">${icon(n.key)}${state === 'locked' ? LOCK : state === 'owned' ? CHECK : ''}</span>` +
-    `<span class="st-text" aria-hidden="true"><span class="st-name">${esc(move(n.key))}</span>` +
-    `<span class="st-meta">${state === 'owned' ? t('skills.owned') : `<span class="st-coin"></span>${t('skills.cost', { cost: n.cost })}`}</span></span></button>`
+    on = n.key === sel,
+    cost = formatNumber(n.cost);
+  const label = t('skills.nodeLabel', { move: move(n.key), state: text, cost: t('skills.cost', { cost }) });
+  const pips = Array.from({ length: tiers }, (_, i) => (i < tier ? '<i class="on"></i>' : '<i></i>')).join(
+    '',
   );
+  // The html tag drops a line break and its indent, so a tag's attributes are joined here, never split over lines.
+  const attrs = [
+    `class="st-node ${state}"`,
+    `id="skill-${n.key}"`,
+    'data-action="skill-select"',
+    `data-key="${n.key}"`,
+    `aria-pressed="${on}"`,
+    `tabindex="${on ? 0 : -1}"`,
+    `aria-label="${esc(label)}"`,
+    ...(on ? ['aria-describedby="st-detail-hint"'] : []),
+  ].join(' ');
+  return html`
+    <button ${attrs}>
+      ${badge(n.key, state)}
+      <span class="st-pips" aria-hidden="true">${pips}</span>
+      ${state === 'owned' ? '' : `<span class="st-cost">${COIN}${cost}</span>`}
+      <span class="st-name">${esc(move(n.key))}</span>
+      <span class="st-line">${esc(text)}</span>
+    </button>`;
 }
-// The connector between two moves: solid once both ends are learned, dashed in the accent when it leads to the next move in line, dim otherwise.
-function link(own, from, to) {
-  const st = own.includes(from) && own.includes(to) ? 'lit' : own.includes(from) ? 'next' : 'locked';
-  return `<span class="st-link ${st}" data-from="${from}" data-to="${to}" aria-hidden="true"></span>`;
+// The path into a move, from the move before it or from the base plate: lit once both ends are learned, `next` when it
+// leads to the next move in line, locked otherwise.
+function path(own, from, to) {
+  const reached = from === BASE || own.includes(from),
+    st = reached && own.includes(to) ? 'lit' : reached ? 'next' : 'locked';
+  return `<span class="st-path ${st}" data-from="${from}" data-to="${to}" aria-hidden="true"></span>`;
 }
-// A branch: its name, what it adds, how much of it is learned (a segment per move), then its moves top to bottom.
-function branch(s, b, sel) {
-  const nodes = SKILL_TREE[b],
-    own = unlockedMoves(s),
-    done = nodes.filter(n => own.includes(n.key)).length;
-  return (
-    `<div class="st-branch" role="group" aria-labelledby="skill-branch-${b}"><div class="st-branch-head">` +
-    `<h3 id="skill-branch-${b}">${t(`skills.branch.${b}`)}</h3><p>${t(`skills.branchHint.${b}`)}</p>` +
-    `<div class="st-meter" aria-hidden="true">${nodes.map(n => `<i${own.includes(n.key) ? ' class="on"' : ''}></i>`).join('')}<span>${done}/${nodes.length}</span></div></div>` +
-    nodes.map((n, i) => (i ? link(own, nodes[i - 1].key, n.key) : '') + nodeButton(s, n, sel)).join('') +
-    `</div><!--/${b}-->`
-  );
+// A branch: its name and what it adds, then its moves from tier 1, each after the path into it. A branch shorter than
+// the tallest ends in a placeholder.
+function lane(s, b, sel, own) {
+  const nodes = SKILL_TREE[b];
+  return html`
+    <div class="st-lane" data-branch="${b}" role="group" aria-labelledby="skill-branch-${b}">
+      <div class="st-lane-head">
+        <h3 id="skill-branch-${b}">${t(`skills.branch.${b}`)}</h3>
+        <p>${t(`skills.branchHint.${b}`)}</p>
+      </div>
+      <div class="st-moves">
+        ${nodes
+          .map(
+            (n, i) =>
+              path(own, i ? nodes[i - 1].key : BASE, n.key) + nodeButton(s, n, i + 1, nodes.length, sel),
+          )
+          .join('')}
+        ${nodes.length < TIERS ? `<p class="st-soon">${t('skills.moreSoon')}</p>` : ''}
+      </div>
+    </div><!--/${b}-->`;
+}
+// The base plate: the five moves every team knows from the start.
+const basePlate = () => html`
+  <div class="st-base" role="group" aria-labelledby="skill-basics">
+    <h3 id="skill-basics">${t('skills.basic')}</h3>
+    <ul class="st-base-moves">
+      ${BASIC_MOVES.map(
+        k => html`
+          <li class="st-basic">
+            ${badge(k, 'owned')}
+            <span class="st-name"><span class="sr-only">${t('skills.owned')}: </span>${esc(move(k))}</span>
+          </li>`,
+      ).join('')}
+    </ul>
+  </div><!--/base-->`;
+
+// How much of the tree is known: a segment per move (the basics, then each branch), and the count in words. The tokens
+// are here as well, since a phone has no bar to show them.
+function head(s, own) {
+  const group = (branch, keys) =>
+    `<span data-branch="${branch}">${keys.map(k => `<i${own.includes(k) ? ' class="on"' : ''} data-key="${k}"></i>`).join('')}</span>`;
+  const segs =
+    group('basic', BASIC_MOVES) +
+    BRANCHES.map(b =>
+      group(
+        b,
+        SKILL_TREE[b].map(n => n.key),
+      ),
+    ).join('');
+  const known = `<b class="st-n">${formatNumber(own.length)}</b>`;
+  return html`
+    <div class="st-head">
+      <div class="st-progress">
+        <span class="st-segs" aria-hidden="true">${segs}</span>
+        <p class="st-count">${t('skills.progressN', { n: known, total: formatNumber(TOTAL) })}</p>
+      </div>
+      <p class="st-tokens">${COIN}${t('scorebug.tokens')} <b class="st-tokens-n">${formatNumber(s.tokens)}</b></p>
+    </div><!--/head-->`;
 }
 
+// The hold button, in words: the move and its cost are in its name, and in the question a click with no press behind it
+// asks first. A blocked one stays pressable (aria-disabled, so a press shakes it) and points at its reason.
+function holdButton(n, blocked) {
+  const names = { move: move(n.key), cost: formatNumber(n.cost) };
+  const attrs = [
+    'class="st-hold"',
+    'data-hold="skill-unlock"',
+    `data-key="${n.key}"`,
+    `data-hold-ask="${esc(t('skills.ask', names))}"`,
+    `aria-label="${esc(t('skills.holdAria', names))}"`,
+    ...(blocked ? ['aria-disabled="true"', 'aria-describedby="st-detail-why"'] : []),
+  ].join(' ');
+  return html`
+    <button ${attrs}>
+      <span class="st-hold-ring" aria-hidden="true"></span>
+      <span class="st-hold-fill" aria-hidden="true"></span>
+      <span class="st-hold-label">${t('skills.hold')}</span>
+      <span class="st-hold-cost">${COIN}${names.cost}</span>
+    </button>`;
+}
+// What the panel offers for the selected move. A move that can be unlocked, or is next in line, gets the hold button,
+// with what blocks it next to it. A known move and a locked one get their state instead: a locked move's is the move it
+// needs first.
+function action(n, { state, text, short }) {
+  if (state === 'owned') return `<p class="st-state owned">${CHECK}${esc(text)}</p>`;
+  if (state === 'locked') return `<p class="st-state locked">${LOCK}${esc(text)}</p>`;
+  if (state === 'open') return holdButton(n, false);
+  return (
+    holdButton(n, true) +
+    `<small class="st-why${short ? ' need-tokens' : ''}" id="st-detail-why">${esc(text)}</small>`
+  );
+}
+// The selected move: its branch and tier, a tag while it is ready or cannot be unlocked yet (a known move says so where
+// its action would be), the big badge, its name, what it adds, why every move helps, its cost, the move it needed, and the
+// action.
 function detail(s, sel) {
   const { b, i } = where(sel),
     n = SKILL_TREE[b][i],
-    { state, why: w, short } = info(s, n),
-    cost = t('skills.cost', { cost: n.cost });
-  const body =
-    state === 'owned'
-      ? `<p class="skill-state"><span aria-hidden="true">✓</span> ${t('skills.owned')}</p>`
-      : state === 'locked'
-        ? `<p class="skill-state"><b>${t('skills.locked')}</b> · ${esc(w)}</p><small class="st-price">${cost}</small>`
-        : `<button class="secondary wide${state === 'blocked' ? ' locked-action' : ''}" data-action="skill-unlock" data-key="${n.key}" aria-describedby="st-detail-name${state === 'blocked' ? ' st-detail-why' : ''}" ${state === 'blocked' ? 'disabled' : ''}>${t('skills.unlock', { cost: n.cost })}</button>${state === 'blocked' ? `<small id="st-detail-why"${short ? ' class="need-tokens"' : ''}>${esc(w)}</small>` : ''}`;
-  return `<div class="st-detail ${state}" role="region" aria-labelledby="st-detail-name"><div class="st-detail-top"><span class="st-medal" aria-hidden="true">${icon(n.key)}</span><div><span class="eyebrow">${esc(tu(`skills.branch.${b}`))} · ${t('skills.tier', { n: i + 1, total: SKILL_TREE[b].length })}</span><h3 id="st-detail-name">${esc(move(n.key))}</h3></div></div><p class="skill-hint" id="st-detail-hint">${t(`skills.hint.${n.key}`, { tactic: t('tactic.perimeter') })}</p>${body}</div><!--/detail-->`;
+    st = info(s, n),
+    tag = st.state === 'owned' ? '' : t(st.state === 'open' ? 'skills.stateOpen' : 'skills.locked'),
+    met = n.requires && st.state !== 'locked';
+  // Joined with spaces, so the line reads as words ("Shooter Tier 1 of 3 Ready to unlock") whatever the stylesheet does.
+  const top = [
+    `<span class="st-detail-branch">${t(`skills.branch.${b}`)}</span>`,
+    `<span class="st-detail-tier">${t('skills.tier', { n: i + 1, total: SKILL_TREE[b].length })}</span>`,
+    ...(tag ? [`<span class="st-tag">${tag}</span>`] : []),
+  ].join(' ');
+  return html`
+    <div class="st-detail ${st.state}" role="region" aria-labelledby="st-detail-name" data-branch="${b}" data-key="${n.key}">
+      <p class="st-detail-top">${top}</p>
+      ${badge(n.key, st.state, 'st-badge st-badge-big')}
+      <h3 id="st-detail-name">${esc(move(n.key))}</h3>
+      <p class="st-adds" id="st-detail-hint">${t(`skills.hint.${n.key}`, { tactic: t('tactic.perimeter') })}</p>
+      <p class="st-note">${t('skills.intro')}</p>
+      <ul class="st-facts">
+        <li class="st-fact st-price">${COIN}${t('skills.cost', { cost: formatNumber(n.cost) })}</li>
+        ${
+          met
+            ? `<li class="st-fact st-req">${CHECK}<span class="sr-only">${t('skills.owned')}: </span>${esc(move(n.requires))}</li>`
+            : ''
+        }
+      </ul>
+      ${action(n, st)}
+    </div><!--/detail-->`;
 }
 
 export function skillTreeCard(s) {
-  const sel = selectedSkill(s);
-  return `<section class="card skill-tree" aria-label="${t('skills.title')}"><div class="skill-head"><p class="skill-intro">${t('skills.intro')}</p><span class="pill">${t('skills.progress', { n: unlockedMoves(s).length, total: TOTAL })}</span>${emptyPicture(emptyArt('skills', s), 'empty-art skills-art')}</div>
- <div class="st-board"><div class="st-tree">${BRANCHES.map(b => branch(s, b, sel)).join('')}</div>${detail(s, sel)}</div>
- <div class="st-basics"><h3 class="skill-sub">${t('skills.basic')}</h3><ul class="skill-chips">${BASIC_MOVES.map(k => `<li class="skill-chip"><span class="sr-only">${t('skills.owned')}: </span><span aria-hidden="true">✓</span> ${move(k)}</li>`).join('')}</ul></div></section>`;
+  const sel = selectedSkill(s),
+    own = unlockedMoves(s);
+  return html`
+    <section class="skill-tree" aria-label="${esc(t('skills.title'))}">
+      ${head(s, own)}
+      <div class="st-board">
+        <div class="st-tree">
+          ${BRANCHES.map(b => lane(s, b, sel, own)).join('')}
+          ${basePlate()}
+        </div>
+        ${detail(s, sel)}
+      </div>
+    </section>`;
 }

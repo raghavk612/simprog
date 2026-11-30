@@ -5,7 +5,6 @@ export default {
     title: 'スキルツリー',
     intro:
       '選手は5つの基本技から始めます。プログラムトークンで新しい技を解放しましょう。技を1つ覚えるごとに、試合でチームが使えるプレーが増えます。技の少ないチームは守備に読まれやすいため、解放するたびにシュートも少し安定します。',
-    progress: '{{n}} / {{total}} の技を習得',
     basic: '基本技',
     branch: { shooter: 'シューター', slasher: 'スラッシャー', post: 'ポスト' },
     hint: {
@@ -22,7 +21,6 @@ export default {
     locked: 'ロック中',
     needs: '先に{{move}}が必要',
     cost: '{{cost}} トークン',
-    unlock: '{{cost}} トークンで解放',
     unlockedTitle: '新しい技を解放',
     unlockedMsg: '{{move}}がプレーブックに加わりました。今すぐ試合で使えます。',
     stateOpen: '解放できます',
@@ -33,6 +31,11 @@ export default {
       slasher: 'ドライブ、レイアップ、ダンク',
       post: 'ゴール下',
     },
+    hold: '長押しで解放',
+    holdAria: '長押しで解放：{{move}}（{{cost}} トークン）',
+    ask: '{{move}}を {{cost}} トークンで解放しますか？',
+    progressN: '{{n}} / {{total}} の技を習得',
+    moreSoon: '新しい技を準備中',
   },
   gear: {
     intro: 'プログラムトークンで選手を装備。実際のお金は使いません。',

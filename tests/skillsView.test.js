@@ -1,3 +1,5 @@
+// The skill tree as markup (src/skillsView.js): drawn badges on three lanes with paths between them, a base plate of
+// basic moves, and a detail panel whose action is the hold-to-unlock button (src/ui/hold.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -5,16 +7,17 @@ import * as E from '../src/engine.js';
 import { skillTreeCard, selectSkill, selectedSkill, skillNeighbour } from '../src/skillsView.js';
 import { gearBody } from '../src/gearView.js';
 import { BASIC_MOVES, SKILL_TREE } from '../src/skills.js';
-import { setLanguage, LANGUAGES, t } from '../src/i18n/index.js';
+import { setLanguage, LANGUAGES, t, formatNumber } from '../src/i18n/index.js';
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
 const game = () => {
   const s = E.createGame(data, 'Skills', 'standard', 42);
   E.autoLineup(s);
   return s;
 };
-const KEYS = Object.values(SKILL_TREE)
-  .flat()
-  .map(n => n.key);
+const NODES = Object.values(SKILL_TREE).flat();
+const KEYS = NODES.map(n => n.key);
+// A translated string inside a RegExp: its question marks, brackets and full stops are text, not syntax.
+const re = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // One node button on the tree, and the detail panel for the selected move.
 const nodeHtml = (html, key) => {
   const m = html.match(new RegExp(`<button class="st-node[^"]*" id="skill-${key}"[\\s\\S]*?</button>`));
@@ -28,34 +31,41 @@ const detail = html => {
   assert.ok(m, 'detail panel');
   return m[0];
 };
+// The lane of one branch, from its opening tag to its closing comment.
+const laneHtml = (html, b) => {
+  const m = html.match(
+    new RegExp(
+      `<div class="st-lane" data-branch="${b}" role="group" aria-labelledby="skill-branch-${b}">[\\s\\S]*?<!--/${b}-->`,
+    ),
+  );
+  assert.ok(m, `lane ${b} rendered`);
+  return m[0];
+};
+const pathState = (html, from, to) =>
+  html.match(new RegExp(`<span class="st-path (\\w+)" data-from="${from}" data-to="${to}"`))?.[1];
+const count = (html, piece) => html.split(piece).length - 1;
 test.beforeEach(() => {
   setLanguage('en', { persist: false });
 });
 
-test('a new season shows the five basic moves and three branches in order, roots ready to unlock and the rest locked', () => {
+test('a new season shows the five basic moves and three lanes in order, roots ready to unlock and the rest locked', () => {
   const s = game(),
     html = skillTreeCard(s);
-  assert.match(html, new RegExp(t('skills.title')));
+  assert.match(html, new RegExp(re(t('skills.title'))));
   assert.match(html, /defenses read a team with few moves/i);
-  for (const k of BASIC_MOVES)
-    assert.match(
-      html,
-      new RegExp(
-        `<li class="skill-chip"><span class="sr-only">${t('skills.owned')}: </span><span aria-hidden="true">✓</span> ${t(`shot.${k}`)}</li>`,
-      ),
-      k,
-    );
+  assert.deepEqual(
+    [...html.matchAll(/<div class="st-lane" data-branch="(\w+)"/g)].map(m => m[1]),
+    Object.keys(SKILL_TREE),
+    'lanes in tree order',
+  );
   for (const [b, nodes] of Object.entries(SKILL_TREE)) {
-    const branch = html.match(
-      new RegExp(
-        `<div class="st-branch" role="group" aria-labelledby="skill-branch-${b}">[\\s\\S]*?id="skill-branch-${b}"[^>]*>${t(`skills.branch.${b}`)}<[\\s\\S]*?<!--/${b}-->`,
-      ),
-    );
-    assert.ok(branch, b);
+    const lane = laneHtml(html, b);
+    assert.match(lane, new RegExp(`id="skill-branch-${b}"[^>]*>${re(t(`skills.branch.${b}`))}<`), b);
+    assert.ok(lane.includes(t(`skills.branchHint.${b}`)), `${b} hint`);
     assert.deepEqual(
-      [...branch[0].matchAll(/id="skill-(\w+)"/g)].map(m => m[1]),
+      [...lane.matchAll(/<button class="st-node[^"]*" id="skill-(\w+)"/g)].map(m => m[1]),
       nodes.map(n => n.key),
-      `${b} order`,
+      `${b}: tier 1 first`,
     );
     const [root, ...rest] = nodes;
     assert.equal(stateOf(html, root.key), 'open');
@@ -65,24 +75,90 @@ test('a new season shows the five basic moves and three branches in order, roots
       assert.ok(label(html, n.key).includes(t('skills.needs', { move: t(`shot.${n.requires}`) })), n.key);
     }
   }
-  for (const k of KEYS) {
-    const h = nodeHtml(html, k);
+  for (const n of NODES) {
+    const h = nodeHtml(html, n.key);
     assert.match(h, /data-action="skill-select"/);
-    assert.ok(label(html, k).startsWith(t(`shot.${k}`)), k);
-    assert.ok(
-      label(html, k).includes(
-        t('skills.cost', {
-          cost: SKILL_TREE[Object.keys(SKILL_TREE).find(b => SKILL_TREE[b].some(n => n.key === k))].find(
-            n => n.key === k,
-          ).cost,
-        }),
-      ),
+    assert.match(h, new RegExp(`data-key="${n.key}"`));
+    assert.ok(label(html, n.key).startsWith(t(`shot.${n.key}`)), n.key);
+    assert.ok(label(html, n.key).includes(t('skills.cost', { cost: n.cost })), n.key);
+  }
+});
+test('the base plate holds the five basic moves, each drawn and marked as known', () => {
+  const html = skillTreeCard(game()),
+    base = html.match(/<div class="st-base"[\s\S]*?<!--\/base-->/);
+  assert.ok(base, 'base plate');
+  assert.ok(base[0].includes(t('skills.basic')));
+  const items = [...base[0].matchAll(/<li class="st-basic">[\s\S]*?<\/li>/g)].map(m => m[0]);
+  assert.equal(items.length, BASIC_MOVES.length);
+  BASIC_MOVES.forEach((k, i) => {
+    assert.match(items[i], /class="ka-art ka-art-moves"/, `${k} is drawn`);
+    assert.match(
+      items[i],
+      new RegExp(`<span class="sr-only">${re(t('skills.owned'))}: </span>${re(t(`shot.${k}`))}<`),
       k,
     );
-  }
-  assert.ok(html.includes(t('skills.progress', { n: 5, total: 13 })));
+  });
+  assert.doesNotMatch(base[0], /<button/, 'the basics are not buttons');
 });
-test('the detail panel starts on the first move you can unlock and offers its Unlock button', () => {
+test('every move is a drawn badge with its tier, cost, name and state, and the line icons are gone', () => {
+  const s = game();
+  E.unlockSkill(s, 'corner');
+  const html = skillTreeCard(s);
+  for (const [b, nodes] of Object.entries(SKILL_TREE))
+    nodes.forEach((n, i) => {
+      const h = nodeHtml(html, n.key),
+        state = stateOf(html, n.key);
+      assert.match(h, /<span class="st-badge" aria-hidden="true"><span class="ka-art ka-art-moves"/, n.key);
+      const pips = h.match(/<span class="st-pips" aria-hidden="true">(.*?)<\/span>/);
+      assert.ok(pips, `${n.key} pips`);
+      assert.equal(count(pips[1], '<i'), nodes.length, `${b} has ${nodes.length} tiers`);
+      assert.equal(count(pips[1], 'class="on"'), i + 1, `${n.key} is tier ${i + 1}`);
+      assert.ok(h.includes(`<span class="st-name">${t(`shot.${n.key}`)}</span>`), `${n.key} name`);
+      const text =
+        state === 'owned'
+          ? t('skills.owned')
+          : state === 'open'
+            ? t('skills.stateOpen')
+            : t('skills.needs', { move: t(`shot.${n.requires}`) });
+      assert.ok(h.includes(`<span class="st-line">${text}</span>`), `${n.key} state line`);
+      // A known move's cost is spent, so only the others show one.
+      assert.equal(/<span class="st-cost">/.test(h), state !== 'owned', `${n.key} cost`);
+      if (state !== 'owned') assert.ok(h.includes(`</span>${formatNumber(n.cost)}</span>`), `${n.key} cost`);
+      assert.equal(/st-mark check/.test(h), state === 'owned', `${n.key} tick`);
+      assert.equal(/st-mark lock/.test(h), state === 'locked', `${n.key} lock`);
+    });
+  assert.doesNotMatch(html, /st-icon|st-medal/);
+});
+test('Post has no third tier yet: a placeholder says more moves are coming', () => {
+  const html = skillTreeCard(game()),
+    soon = `<p class="st-soon">${t('skills.moreSoon')}</p>`;
+  assert.ok(laneHtml(html, 'post').includes(soon));
+  assert.equal(count(html, 'class="st-soon"'), 1, 'only the short lane has one');
+});
+test('the header counts the known moves on 13 segments and shows the tokens', () => {
+  const s = game();
+  s.tokens = 1250;
+  const head = h => h.match(/<div class="st-head">[\s\S]*?<!--\/head-->/)[0];
+  let h = head(skillTreeCard(s));
+  assert.ok(h.includes(t('skills.progressN', { n: '<b class="st-n">5</b>', total: 13 })));
+  const segs = h.match(/<span class="st-segs" aria-hidden="true">([\s\S]*?)<\/span><p/)[1];
+  assert.equal(count(segs, '<i'), 13);
+  assert.equal(count(segs, 'class="on"'), 5);
+  assert.deepEqual(
+    [...segs.matchAll(/<span data-branch="(\w+)">/g)].map(m => m[1]),
+    ['basic', ...Object.keys(SKILL_TREE)],
+    'the basics, then each branch',
+  );
+  assert.ok(h.includes(t('scorebug.tokens')));
+  assert.ok(h.includes(`<b class="st-tokens-n">${formatNumber(1250)}</b>`));
+  E.unlockSkill(s, 'euro');
+  h = head(skillTreeCard(s));
+  assert.ok(h.includes(t('skills.progressN', { n: '<b class="st-n">6</b>', total: 13 })));
+  assert.match(h, /<i class="on" data-key="euro"><\/i>/);
+  assert.match(h, /<i data-key="dunk"><\/i>/);
+  assert.ok(h.includes(`<b class="st-tokens-n">${formatNumber(1100)}</b>`));
+});
+test('the detail panel starts on the first move you can unlock and offers its hold button', () => {
   const s = game(),
     html = skillTreeCard(s),
     d = detail(html),
@@ -90,14 +166,33 @@ test('the detail panel starts on the first move you can unlock and offers its Un
   assert.equal(selectedSkill(s), root.key);
   assert.match(nodeHtml(html, root.key), /aria-pressed="true"/);
   assert.ok(d.includes(t(`shot.${root.key}`)) && d.includes(t(`skills.hint.${root.key}`)));
+  assert.ok(d.includes(t('skills.branch.shooter')) && d.includes(t('skills.tier', { n: 1, total: 3 })));
+  assert.ok(d.includes(`<span class="st-tag">${t('skills.stateOpen')}</span>`));
+  assert.match(d, /<span class="st-badge st-badge-big" aria-hidden="true"><span class="ka-art ka-art-moves"/);
+  assert.ok(d.includes(t('skills.cost', { cost: root.cost })));
+  const hold = d.match(/<button class="st-hold"[\s\S]*?<\/button>/)[0];
   assert.match(
-    d,
+    hold,
     new RegExp(
-      `<button class="secondary wide" data-action="skill-unlock" data-key="${root.key}"[^>]*>${t('skills.unlock', { cost: root.cost })}</button>`,
+      `^<button class="st-hold" data-hold="skill-unlock" data-key="${root.key}"[^>]*aria-label="${re(t('skills.holdAria', { move: t(`shot.${root.key}`), cost: root.cost }))}">`,
+    ),
+  );
+  assert.match(hold, /<span class="st-hold-ring" aria-hidden="true"><\/span>/);
+  assert.match(hold, /<span class="st-hold-fill" aria-hidden="true"><\/span>/);
+  assert.ok(hold.includes(t('skills.hold')));
+  assert.doesNotMatch(hold, /aria-disabled|aria-describedby| disabled/);
+  assert.doesNotMatch(html, /data-action="skill-unlock"/, 'unlocking is a hold now, never a plain click');
+});
+test('the hold button carries the question assistive tech gets before unlocking', () => {
+  const h = skillTreeCard(game());
+  assert.match(
+    h,
+    new RegExp(
+      `data-hold="skill-unlock" data-key="corner"[^>]*data-hold-ask="${re(t('skills.ask', { move: t('shot.corner'), cost: 150 }))}"`,
     ),
   );
 });
-test('selecting a locked move explains what it needs and offers no Unlock button', () => {
+test('selecting a locked move explains what it needs and offers no hold button', () => {
   const s = game();
   selectSkill('dunk', s);
   const html = skillTreeCard(s),
@@ -106,27 +201,52 @@ test('selecting a locked move explains what it needs and offers no Unlock button
   assert.match(nodeHtml(html, 'corner'), /aria-pressed="false"/);
   assert.ok(d.includes(t('skills.needs', { move: t('shot.euro') })));
   assert.ok(d.includes(t('skills.locked')));
-  assert.doesNotMatch(d, /data-action="skill-unlock"/);
+  assert.doesNotMatch(d, /data-hold/);
+  assert.ok(d.includes(`<span class="st-tag">${t('skills.locked')}</span>`));
+  assert.match(
+    d,
+    new RegExp(
+      `<p class="st-state locked"><svg[^>]*>.*?</svg>${re(t('skills.needs', { move: t('shot.euro') }))}</p>`,
+    ),
+  );
   assert.ok(d.includes(t('tactic.perimeter').replace(/&/g, '&amp;')), 'dunk hint names the tactic');
 });
-test('an unlocked move shows as learned, lights its link and opens the next move in its branch', () => {
+test('an unlocked move shows as learned, lights its path and opens the next move in its lane', () => {
   const s = game();
+  assert.equal(pathState(skillTreeCard(s), 'base', 'euro'), 'next', 'the base plate leads to tier 1');
   E.unlockSkill(s, 'euro');
   const html = skillTreeCard(s);
   assert.equal(stateOf(html, 'euro'), 'owned');
   assert.ok(label(html, 'euro').includes(t('skills.owned')));
   assert.equal(stateOf(html, 'dunk'), 'open');
   assert.equal(stateOf(html, 'alley'), 'locked');
-  assert.match(html, /<span class="st-link next" data-from="euro" data-to="dunk"/);
-  assert.match(html, /<span class="st-link locked" data-from="dunk" data-to="alley"/);
+  assert.equal(pathState(html, 'base', 'euro'), 'lit');
+  assert.equal(pathState(html, 'euro', 'dunk'), 'next');
+  assert.equal(pathState(html, 'dunk', 'alley'), 'locked');
+  assert.equal(pathState(html, 'base', 'corner'), 'next');
+  assert.match(
+    html,
+    /<span class="st-path next" data-from="euro" data-to="dunk" aria-hidden="true"><\/span>/,
+  );
+  // Each path sits in the DOM between the two moves it joins.
+  assert.match(laneHtml(html, 'slasher'), /id="skill-euro"[\s\S]*data-to="dunk"[\s\S]*id="skill-dunk"/);
   E.unlockSkill(s, 'dunk');
-  assert.match(skillTreeCard(s), /<span class="st-link lit" data-from="euro" data-to="dunk"/);
+  assert.equal(pathState(skillTreeCard(s), 'euro', 'dunk'), 'lit');
   assert.equal(selectedSkill(s), 'corner', 'still the first move you can unlock');
   selectSkill('euro', s);
-  assert.ok(detail(skillTreeCard(s)).includes(t('skills.owned')));
-  assert.ok(skillTreeCard(s).includes(t('skills.progress', { n: 7, total: 13 })));
+  const d = detail(skillTreeCard(s));
+  assert.ok(d.includes(t('skills.owned')));
+  assert.doesNotMatch(d, /data-hold/, 'a known move has nothing to unlock');
+  assert.match(d, new RegExp(`<p class="st-state owned"><svg[^>]*>.*?</svg>${re(t('skills.owned'))}</p>`));
+  assert.doesNotMatch(d, /class="st-tag"/, 'its state is said once');
+  selectSkill('dunk', s);
+  assert.match(
+    detail(skillTreeCard(s)),
+    new RegExp(`<li class="st-fact st-req">[\\s\\S]*?${re(t('shot.euro'))}</li>`),
+    'a met requirement is listed with the move it was',
+  );
 });
-test('a move blocked by tokens, a live game, the inbox or a finished season keeps a disabled button and says why', () => {
+test('a move blocked by tokens, a live game, the inbox or a finished season keeps its hold button, blocked, and says why', () => {
   const cases = [
     [
       s => {
@@ -161,30 +281,87 @@ test('a move blocked by tokens, a live game, the inbox or a finished season keep
       d = detail(html);
     assert.equal(stateOf(html, 'corner'), 'blocked');
     assert.ok(label(html, 'corner').includes(why), why);
+    // Blocked, not disabled: it stays pressable, so the hold can shake it (hold.js).
+    const hold = d.match(/<button class="st-hold"[^>]*>/)[0];
     assert.match(
-      d,
-      /<button class="secondary wide locked-action" data-action="skill-unlock" data-key="corner"[^>]*disabled/,
+      hold,
+      /^<button class="st-hold" data-hold="skill-unlock" data-key="corner"[^>]*aria-disabled="true" aria-describedby="st-detail-why">$/,
     );
-    assert.ok(d.includes(why), why);
+    assert.doesNotMatch(hold, / disabled/);
+    assert.ok(d.includes(`<span class="st-tag">${t('skills.locked')}</span>`));
+    assert.match(d, new RegExp(`<small class="st-why[^"]*" id="st-detail-why">${re(why)}</small>`), why);
   }
+  const short = game();
+  short.tokens = 100;
+  assert.match(detail(skillTreeCard(short)), /<small class="st-why need-tokens" id="st-detail-why">/);
 });
 test('when every move is learned the panel shows the last one, and unknown selections are ignored', () => {
   const s = game();
   s.skills = [...KEYS];
   selectSkill('nonsense', s);
   assert.equal(selectedSkill(s), KEYS.at(-1));
-  assert.ok(skillTreeCard(s).includes(t('skills.progress', { n: 13, total: 13 })));
+  const html = skillTreeCard(s);
+  assert.ok(html.includes(t('skills.progressN', { n: '<b class="st-n">13</b>', total: 13 })));
+  assert.doesNotMatch(html, /data-hold/);
 });
-test('arrow keys walk up and down a branch and across branches on the same tier', () => {
-  assert.equal(skillNeighbour('corner', 'ArrowDown'), 'stepback');
-  assert.equal(skillNeighbour('stepback', 'ArrowUp'), 'corner');
-  assert.equal(skillNeighbour('corner', 'ArrowUp'), null);
+test('arrow keys walk up and down a lane and across lanes on the same tier', () => {
+  assert.equal(skillNeighbour('corner', 'ArrowUp'), 'stepback');
+  assert.equal(skillNeighbour('stepback', 'ArrowUp'), 'fadeaway');
+  assert.equal(skillNeighbour('fadeaway', 'ArrowUp'), null);
+  assert.equal(skillNeighbour('stepback', 'ArrowDown'), 'corner');
+  assert.equal(skillNeighbour('corner', 'ArrowDown'), null);
   assert.equal(skillNeighbour('corner', 'ArrowRight'), 'euro');
   assert.equal(skillNeighbour('euro', 'ArrowRight'), 'hook');
   assert.equal(skillNeighbour('hook', 'ArrowRight'), null);
   assert.equal(skillNeighbour('alley', 'ArrowRight'), null, 'no post move on tier 3');
   assert.equal(skillNeighbour('alley', 'ArrowLeft'), 'fadeaway');
   assert.equal(skillNeighbour('spin', 'ArrowLeft'), 'dunk');
+  assert.equal(skillNeighbour('corner', 'Enter'), null);
+  assert.equal(skillNeighbour('nonsense', 'ArrowUp'), null);
+});
+test('arrow keys follow the layout: lanes grow upward, and run rightward on a sideways phone', () => {
+  assert.equal(skillNeighbour('corner', 'ArrowUp'), 'stepback');
+  assert.equal(skillNeighbour('stepback', 'ArrowDown'), 'corner');
+  assert.equal(skillNeighbour('corner', 'ArrowRight'), 'euro');
+  assert.equal(skillNeighbour('corner', 'ArrowRight', 'right'), 'stepback');
+  assert.equal(skillNeighbour('corner', 'ArrowDown', 'right'), 'euro');
+  assert.equal(skillNeighbour('corner', 'ArrowDown'), null);
+  assert.equal(skillNeighbour('stepback', 'ArrowLeft', 'right'), 'corner');
+  assert.equal(skillNeighbour('euro', 'ArrowUp', 'right'), 'corner');
+  assert.equal(skillNeighbour('corner', 'ArrowUp', 'right'), null);
+  assert.equal(skillNeighbour('corner', 'ArrowLeft', 'right'), null);
+  assert.equal(
+    skillNeighbour('corner', 'ArrowUp', 'sideways'),
+    'stepback',
+    'an unknown axis is the upward one',
+  );
+});
+test('the markup is well formed in every state: no attribute runs into the one before it', () => {
+  const states = [
+    s => s,
+    s => {
+      s.tokens = 0;
+    },
+    s => selectSkill('alley', s),
+    s => {
+      s.skills = [...KEYS];
+    },
+  ];
+  for (const set of states) {
+    const s = game();
+    set(s);
+    // The drawings are checked by their own tests (tests/drawings.test.js).
+    const html = skillTreeCard(s).replace(/<svg class="ka[\s\S]*?<\/svg>/g, '');
+    assert.doesNotMatch(html, /"[a-z][a-z-]*=/, 'a space between attributes');
+    assert.doesNotMatch(html, /<[a-z][a-z0-9]*[a-z-]+="/, 'a space after the tag name');
+    assert.equal(count(html, '<button'), count(html, '</button>'));
+    assert.equal(count(html, '<span'), count(html, '</span>'));
+    // Every id is used once, so labels and descriptions point at one element.
+    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+    assert.equal(new Set(ids).size, ids.length, 'ids are unique');
+    for (const [, refs] of html.matchAll(/aria-(?:labelledby|describedby)="([^"]+)"/g))
+      for (const id of refs.split(' ')) assert.ok(ids.includes(id), `#${id} exists`);
+  }
 });
 test('gear and the skill tree are separate shop tabs', () => {
   const html = gearBody(game(), 0);
@@ -194,25 +371,31 @@ test('gear and the skill tree are separate shop tabs', () => {
 test('the skill tree renders in every language without missing keys', async () => {
   const s = game();
   E.unlockSkill(s, 'corner');
-  const english = skillTreeCard(s);
+  const english = skillTreeCard(s),
+    en = { hold: t('skills.hold'), soon: t('skills.moreSoon') },
+    note = h => h.match(/<p class="st-note">([^<]*)/)[1];
   for (const { code } of LANGUAGES) {
     await setLanguage(code, { persist: false });
     for (const k of [null, 'stepback', 'fadeaway', 'corner']) {
       selectSkill(k, s);
       const html = skillTreeCard(s);
-      assert.doesNotMatch(html, /skills\.|shot\.|office\.|tactic\.|\{\{/, `${code} ${k}`);
+      assert.doesNotMatch(html, /skills\.|shot\.|office\.|tactic\.|scorebug\.|\{\{/, `${code} ${k}`);
     }
+    // What the button shows is in the name a screen reader or voice control hears.
+    const aria = t('skills.holdAria', { move: t('shot.stepback'), cost: 250 });
+    assert.ok(aria.includes(t('skills.hold')), `${code}: the hold label is in its name`);
     if (code !== 'en') {
       const html = skillTreeCard(s);
-      assert.ok(
-        !html.includes(english.match(/<p class="skill-intro">([^<]*)/)[1]),
-        `${code} intro is translated`,
-      );
+      assert.notEqual(note(html), note(english), `${code} note is translated`);
       selectSkill('stepback', s);
       assert.ok(
         !label(skillTreeCard(s), 'stepback').includes('Ready to unlock'),
         `${code} state is translated`,
       );
+      const open = skillTreeCard(s);
+      assert.match(open, /data-hold="skill-unlock" data-key="stepback"/);
+      assert.ok(!open.includes(en.hold), `${code} hold label is translated`);
+      assert.ok(!open.includes(en.soon), `${code} placeholder is translated`);
     }
   }
   await setLanguage('en', { persist: false });
@@ -222,7 +405,8 @@ test('the tree is one Tab stop: only the selected move is tabbable, and the pane
   selectSkill('dunk', s);
   const html = skillTreeCard(s);
   for (const k of KEYS) assert.match(nodeHtml(html, k), new RegExp(`tabindex="${k === 'dunk' ? 0 : -1}"`), k);
-  assert.match(html, /<div class="st-detail[^"]*" role="region" aria-labelledby="st-detail-name">/);
+  assert.match(html, /<div class="st-detail[^"]*" role="region" aria-labelledby="st-detail-name"[^>]*>/);
+  assert.match(html, /<h3 id="st-detail-name">/);
   assert.doesNotMatch(html, /<aside/);
 });
 test('a picked move belongs to its own game: a new season starts on its first move you can unlock', () => {

@@ -5,7 +5,6 @@ export default {
     title: 'Arbre de compétences',
     intro:
       'Vos joueurs commencent avec cinq gestes de base. Débloquez de nouveaux gestes avec les jetons du programme : chacun ajoute des actions que votre équipe peut jouer en match. Les défenses lisent facilement une équipe aux gestes limités, donc chaque déblocage stabilise aussi un peu votre adresse.',
-    progress: '{{n}} / {{total}} gestes maîtrisés',
     basic: 'Gestes de base',
     branch: { shooter: 'Shooteur', slasher: 'Pénétrateur', post: 'Poste' },
     hint: {
@@ -22,7 +21,6 @@ export default {
     locked: 'Verrouillé',
     needs: 'Nécessite d’abord {{move}}',
     cost: '{{cost}} jetons',
-    unlock: 'Débloquer pour {{cost}} jetons',
     unlockedTitle: 'Nouveau geste débloqué',
     unlockedMsg:
       '{{move}} rejoint votre cahier de jeu. Votre équipe peut l’utiliser en match dès maintenant.',
@@ -34,6 +32,11 @@ export default {
       slasher: 'Pénétrations, lay-ups et dunks',
       post: 'Près du panier',
     },
+    hold: 'Maintenir pour débloquer',
+    holdAria: 'Maintenir pour débloquer {{move}} ({{cost}} jetons)',
+    ask: 'Débloquer {{move}} pour {{cost}} jetons ?',
+    progressN: '{{n}} / {{total}} gestes maîtrisés',
+    moreSoon: 'D’autres gestes bientôt',
   },
   gear: {
     intro: 'Équipez chaque joueur avec des jetons du programme, jamais de l’argent réel.',

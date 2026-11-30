@@ -5,7 +5,6 @@ export default {
     title: '技能树',
     intro:
       '你的球员一开始掌握五个基础招式。用球队代币解锁新招式——每个招式都会为球队增加比赛中可用的战术。招式少的球队容易被防守看穿，所以每次解锁也会让你的投篮稍微更稳。',
-    progress: '已掌握 {{n}} / {{total}} 个招式',
     basic: '基础招式',
     branch: { shooter: '射手', slasher: '突破手', post: '低位' },
     hint: {
@@ -22,7 +21,6 @@ export default {
     locked: '未解锁',
     needs: '需要先解锁{{move}}',
     cost: '{{cost}} 代币',
-    unlock: '用 {{cost}} 代币解锁',
     unlockedTitle: '解锁新招式',
     unlockedMsg: '{{move}}已加入你的战术手册。球队现在就能在比赛中使用。',
     stateOpen: '可以解锁',
@@ -33,6 +31,11 @@ export default {
       slasher: '突破、上篮和扣篮',
       post: '篮下进攻',
     },
+    hold: '按住解锁',
+    holdAria: '按住解锁{{move}}（{{cost}} 代币）',
+    ask: '要用 {{cost}} 代币解锁{{move}}吗？',
+    progressN: '已掌握 {{n}} / {{total}} 个招式',
+    moreSoon: '更多招式即将推出',
   },
   gear: {
     intro: '使用球队代币为每位球员搭配装备，无需真实货币。',

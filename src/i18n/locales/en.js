@@ -314,7 +314,6 @@ export default {
     title: 'Skill tree',
     intro:
       'Your players start with five basic moves. Unlock new moves with program tokens — each one adds plays your team can run in games. Defenses read a team with few moves, so every unlock also steadies your shooting a little.',
-    progress: '{{n}} / {{total}} moves known',
     basic: 'Basic moves',
     branch: { shooter: 'Shooter', slasher: 'Slasher', post: 'Post' },
     hint: {
@@ -331,7 +330,6 @@ export default {
     locked: 'Locked',
     needs: 'Needs {{move}} first',
     cost: '{{cost}} tokens',
-    unlock: 'Unlock for {{cost}} tokens',
     unlockedTitle: 'New move unlocked',
     unlockedMsg: '{{move}} is in your playbook. Your team can run it in games now.',
     stateOpen: 'Ready to unlock',
@@ -342,6 +340,11 @@ export default {
       slasher: 'Drives, layups and dunks',
       post: 'Close to the basket',
     },
+    hold: 'Hold to unlock',
+    holdAria: 'Hold to unlock {{move}} for {{cost}} tokens',
+    ask: 'Unlock {{move}} for {{cost}} tokens?',
+    progressN: '{{n}} / {{total}} moves known',
+    moreSoon: 'More moves soon',
   },
   office: {
     inboxFirst: 'Answer the coach’s inbox first.',

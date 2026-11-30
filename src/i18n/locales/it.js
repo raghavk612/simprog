@@ -5,7 +5,6 @@ export default {
     title: 'Albero delle abilità',
     intro:
       'I tuoi giocatori partono con cinque mosse di base. Sblocca nuove mosse con i gettoni del programma: ognuna aggiunge giocate che la squadra può usare in partita. Le difese leggono facilmente una squadra con poche mosse, quindi ogni sblocco rende anche un po’ più sicuro il tuo tiro.',
-    progress: '{{n}} / {{total}} mosse imparate',
     basic: 'Mosse di base',
     branch: { shooter: 'Tiratore', slasher: 'Penetratore', post: 'Post' },
     hint: {
@@ -22,7 +21,6 @@ export default {
     locked: 'Bloccata',
     needs: 'Serve prima {{move}}',
     cost: '{{cost}} gettoni',
-    unlock: 'Sblocca per {{cost}} gettoni',
     unlockedTitle: 'Nuova mossa sbloccata',
     unlockedMsg: '{{move}} entra nel tuo playbook. La squadra può usarla in partita da subito.',
     stateOpen: 'Pronta da sbloccare',
@@ -33,6 +31,11 @@ export default {
       slasher: 'Penetrazioni, terzi tempi e schiacciate',
       post: 'Vicino al canestro',
     },
+    hold: 'Tieni premuto per sbloccare',
+    holdAria: 'Tieni premuto per sbloccare {{move}} ({{cost}} gettoni)',
+    ask: 'Sbloccare {{move}} per {{cost}} gettoni?',
+    progressN: '{{n}} / {{total}} mosse imparate',
+    moreSoon: 'Altre mosse in arrivo',
   },
   gear: {
     intro: 'Equipaggia ogni giocatore con gettoni del programma, mai denaro reale.',

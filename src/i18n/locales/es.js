@@ -5,7 +5,6 @@ export default {
     title: 'Árbol de habilidades',
     intro:
       'Tus jugadores empiezan con cinco movimientos básicos. Desbloquea movimientos nuevos con fichas del programa: cada uno añade jugadas que tu equipo puede usar en los partidos. Las defensas leen con facilidad a un equipo con pocos movimientos, así que cada desbloqueo también afina un poco tu tiro.',
-    progress: '{{n}} / {{total}} movimientos aprendidos',
     basic: 'Movimientos básicos',
     branch: { shooter: 'Tirador', slasher: 'Penetrador', post: 'Poste' },
     hint: {
@@ -22,7 +21,6 @@ export default {
     locked: 'Bloqueado',
     needs: 'Primero necesitas {{move}}',
     cost: '{{cost}} fichas',
-    unlock: 'Desbloquear por {{cost}} fichas',
     unlockedTitle: 'Nuevo movimiento desbloqueado',
     unlockedMsg:
       '{{move}} ya está en tu libro de jugadas. Tu equipo puede usarlo en los partidos desde ahora.',
@@ -34,6 +32,11 @@ export default {
       slasher: 'Penetraciones, bandejas y mates',
       post: 'Cerca del aro',
     },
+    hold: 'Mantén pulsado para desbloquear',
+    holdAria: 'Mantén pulsado para desbloquear {{move}} por {{cost}} fichas',
+    ask: '¿Desbloquear {{move}} por {{cost}} fichas?',
+    progressN: '{{n}} / {{total}} movimientos aprendidos',
+    moreSoon: 'Pronto habrá más movimientos',
   },
   gear: {
     intro: 'Personaliza a cada jugador con fichas del programa, nunca dinero real.',
