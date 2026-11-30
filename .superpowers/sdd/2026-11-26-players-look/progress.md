@@ -208,3 +208,4 @@ Follow-up 3: minor (deferred): PLAN.reach drops far pairs from the problem perma
 Follow-up 3: minor (deferred): harness has no THREE.Clock stub; 8d22f13 and abc366f not bisect-safe (note in merge)
 Follow-up 3: minor (deferred): margins near bounds (come-over left 0.0099, suite 59 s, many tuned PLAN knobs)
 Follow-up 3: fix round 1/5 dispatched (resumed implementer) with Important 1-3; FIX_BASE 0557531
+Follow-up 3: fix round 1 implemented (commits a1f2072, 0c4938b); re-review dispatched on review-0557531..0c4938b.diff. Implementer concerns: blocks/steals as next play 5/120 runs below body width 0.15-0.33 s; first-run follower trails plan up to 0.87 (test allows 1.0); suite ~65 s.
