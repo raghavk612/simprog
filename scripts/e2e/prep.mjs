@@ -4,7 +4,8 @@
 // layouts have their own files beside this one (prep.full.mjs, prep.compact.mjs).
 import * as E from '../../src/engine.js';
 
-const DESKTOP = [1440, 900];
+const DESKTOP = [1440, 900],
+  PHONE = [390, 844];
 const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
 const TAB_LIMIT = 80; // more controls than the page has
 const DRAG_STEPS = 8;
@@ -320,6 +321,34 @@ export const scenarios = [
       h.check(back.played.length === 0, 'and the card can be played again');
       const onDay = await focused(page);
       h.check(onDay.onBoard && onDay.day === '1', `the focus stays on the board (${JSON.stringify(onDay)})`);
+    },
+  ),
+  onPrep(
+    'prep: the hint speaks to a mouse and keys on a laptop, and to a finger on a phone',
+    async (page, h) => {
+      const shown = () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('#app .pb-hint > span')]
+            .filter(x => x.getClientRects().length)
+            .map(x => x.className),
+        );
+      h.check((await h.layout()).mode === 'full', 'a laptop is full mode');
+      const laptop = await shown();
+      h.check(
+        laptop.join() === 'pb-hint-pointer',
+        `full mode shows the click, drag and keys hint (${laptop})`,
+      );
+      await page.setViewportSize({ width: PHONE[0], height: PHONE[1] });
+      await page.waitForFunction(() => document.documentElement.dataset.mode === 'compact');
+      const phone = await shown();
+      h.check(phone.join() === 'pb-hint-touch', `compact mode shows the tap and drag hint (${phone})`);
+      const text = await page.locator('#app .pb-hint-touch').textContent();
+      h.check(/tap/i.test(text) && !/1–7/.test(text), `which names no keys (${text})`);
+      await page.keyboard.press('1');
+      h.check(
+        (await page.locator('#app .pb-hint > span').count()) === 0,
+        'once a day is planned the hint is about taking a card back, in one wording',
+      );
     },
   ),
 ];

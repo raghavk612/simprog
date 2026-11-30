@@ -9,18 +9,17 @@ export const HERO_GROUPS = ['week', 'team', 'season', 'shop'];
 // body.live-match hides (theme.css), so the page keeps its h1.
 const NO_HEAD = ['home', 'landing'];
 
-// Up to three numbers of the page's own, never one the scorebug shows (record, tokens, slots, the game count). Each has
-// a translation key for its label. Prep: the numbers the game model uses (E.modelSnapshot), so they match Game day:
-// the rotation's energy (buffs and next-game modifiers in, the bench out) and the next opponent's strength.
+// Up to three numbers of the page's own, never one the scorebug shows (record, tokens, slots, the game count), nor one
+// the page itself shows. Each has a translation key for its label. Prep: the next opponent's strength as the game
+// model counts it (E.modelSnapshot), so it matches Game day. The rotation's energy is on Prep's board, before and
+// after the planned days (views/prepBoard.js), so the header does not say it again.
 export function headChips(v, s) {
-  if (v !== 'practice') return [];
-  const chips = [{ id: 'energy', label: 'tipoff.energy', value: readyFigures(s).energy }];
-  if (!s.finished) chips.push({ id: 'opp', label: 'head.opp', value: Math.round(E.modelSnapshot(s).rating) });
-  return chips;
+  if (v !== 'practice' || s.finished) return [];
+  return [{ id: 'opp', label: 'head.opp', value: Math.round(E.modelSnapshot(s).rating) }];
 }
 // The rotation's energy and morale for the next game as the game model counts them (E.modelSnapshot: buffs and pending
-// next-game modifiers in, such as a press-room answer). Prep's chip and Game day's readiness rows both show these, so the
-// same label never carries two numbers.
+// next-game modifiers in, such as a press-room answer; the bench out). Prep's energy meter and Game day's readiness
+// rows both show these, so the same label never carries two numbers.
 export function readyFigures(s) {
   const M = E.modelSnapshot(s);
   return { energy: Math.round(M.energy), morale: Math.round(M.morale) };

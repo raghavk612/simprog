@@ -2094,6 +2094,7 @@ export default {
     weekDone: '今週は完了',
     playedOne: '1セッションを実施',
     playedMany: '{{n}}セッションを実施',
+    hintTouch: 'カードをタップするか、日にドラッグしましょう。',
   },
   nudge: {
     btn: {

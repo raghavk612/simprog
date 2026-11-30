@@ -260,7 +260,7 @@ function scoreBug(m, o) {
 }
 // Before tip-off, what a coach needs to judge readiness without opening a drawer: who is stronger on the model's own
 // scale (the rotation's average skill against the opponent's strength, labelled team skill so it is not read as OVR,
-// with favoured / even / underdog), the rotation's energy and morale (pageHead.js readyFigures, as Prep's chip), and the
+// with favoured / even / underdog), the rotation's energy and morale (pageHead.js readyFigures, as Prep's meter), and the
 // opponent's style, or a way to scout it while a prep slot is left.
 function readyFacts(o) {
   const v = readyFigures(state),

@@ -1956,6 +1956,7 @@ export default {
     weekDone: 'Week complete',
     playedOne: '1 session played',
     playedMany: '{{n}} sessions played',
+    hintTouch: 'Tap a card, or drag it onto a day.',
   },
   nudge: {
     btn: {

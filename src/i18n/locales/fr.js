@@ -2231,6 +2231,7 @@ export default {
     weekDone: 'Semaine terminée',
     playedOne: '1 séance jouée',
     playedMany: '{{n}} séances jouées',
+    hintTouch: 'Touchez une carte, ou faites-la glisser sur un jour.',
   },
   nudge: {
     btn: {

@@ -228,7 +228,9 @@ function metersHtml(m) {
 }
 
 // What to do next, under the days: why the board is locked, play a card into the next open day, or take one back.
-function hintText(s, m) {
+// How a card is played is said twice, for a mouse and keys and for a finger; prep.css shows the one that fits the
+// layout mode.
+function hintHtml(m) {
   const stop = m.days.find(d => d.state === 'locked');
   if (stop) return why(stop.reason);
   if (m.days.some(d => d.state === 'running')) return '';
@@ -236,7 +238,10 @@ function hintText(s, m) {
   const planned = m.days.filter(d => d.state === 'filled').length,
     next = m.days.find(d => d.state === 'next');
   if (planned) return t('prep.hintPlanned', { n: planned, cap: m.cap });
-  return next ? t('prep.hintPlay', { n: next.n }) : '';
+  if (!next) return '';
+  return html`
+    <span class="pb-hint-pointer">${t('prep.hintPlay', { n: next.n })}</span>
+    <span class="pb-hint-touch">${t('prep.hintTouch')}</span>`;
 }
 
 // The two one-click plans, each offered only while it would add a card to an open day (they never replace one).
@@ -257,7 +262,7 @@ function fillsHtml(s, slots, m) {
 // and the days after them, so the keyboard goes pick, check, run; prep.css draws the days on top.
 export function boardHtml(s, slots, { opp = '', run = null, last = null, way = '' } = {}) {
   const m = boardModel(s, slots, { run, last }),
-    hint = hintText(s, m),
+    hint = hintHtml(m),
     cls = ['pb', m.locked && 'pb-locked', m.full && 'pb-full'].filter(Boolean).join(' ');
   return html`
     <div class="${cls}">

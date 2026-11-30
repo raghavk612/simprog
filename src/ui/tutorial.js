@@ -162,7 +162,7 @@ function place(r) {
   // Below first, then to the left; where neither fits, the page header's free middle (over the ghost word, never on the
   // title or sub-line) before the space above the spot, which is the page's own content; the bottom right as a last
   // resort (the top right is where notifications appear). Any place that would cover the header's text moves into the
-  // header's free middle too, or, where the header has none left (Prep's stat chips fill it at 1440), to that last resort.
+  // header's free middle too, or, where the header has none left (a page's stat chips can fill it), to that last resort.
   const headText = $('.page-head .ph-text')?.getBoundingClientRect(),
     head = L.headRoom({
       head: $('.page-head')?.getBoundingClientRect(),

@@ -259,7 +259,16 @@ test('the meters: the energy before and after with its bar, and each total with 
 });
 test('the hint says what to do next: play a card, take one back, or that the week is used', () => {
   const s = week();
-  assert.ok(boardHtml(s, [null, null, null], ctx).includes(t('prep.hintPlay', { n: 1 })));
+  const empty = boardHtml(s, [null, null, null], ctx);
+  assert.ok(
+    empty.includes(`<span class="pb-hint-pointer">${t('prep.hintPlay', { n: 1 })}</span>`),
+    'for a mouse and keys',
+  );
+  assert.ok(
+    empty.includes(`<span class="pb-hint-touch">${t('prep.hintTouch')}</span>`),
+    'and for a finger: prep.css shows one of the two',
+  );
+  assert.notEqual(t('prep.hintTouch'), 'prep.hintTouch', 'the touch hint is a string');
   assert.ok(
     boardHtml(s, [null, 'film', null], ctx).includes(t('prep.hintPlanned', { n: 1, cap: 3 })),
     'the count is of the days still open this week',

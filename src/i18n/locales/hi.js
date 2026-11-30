@@ -2106,6 +2106,7 @@ export default {
     weekDone: 'हफ़्ता पूरा',
     playedOne: '1 सत्र खेला गया',
     playedMany: '{{n}} सत्र खेले गए',
+    hintTouch: 'किसी कार्ड पर टैप करें, या उसे किसी दिन पर खींचें।',
   },
   nudge: {
     btn: {

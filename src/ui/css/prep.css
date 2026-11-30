@@ -469,6 +469,15 @@
   color: var(--ink-2);
   font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
 }
+/* How a card is played, in two wordings: for a mouse and keys, and on a phone for a finger. (A swap of words, not a
+   layout, so it is here and not in prep.compact.css.) */
+.pb-hint-touch,
+:root[data-mode='compact'] .pb-hint-pointer {
+  display: none;
+}
+:root[data-mode='compact'] .pb-hint-touch {
+  display: inline;
+}
 .pb-fill {
   display: flex;
   flex-wrap: wrap;

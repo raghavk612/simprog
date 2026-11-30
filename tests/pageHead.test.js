@@ -14,6 +14,7 @@ import {
   readyFigures,
 } from '../src/ui/pageHead.js';
 import * as P from '../src/press.js';
+import { boardModel } from '../src/ui/views/prepBoard.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 const season = () => {
@@ -51,41 +52,44 @@ test("the ghost word is the page's own name, and the render is its group's", () 
       assert.ok(fs.existsSync(new URL(`../public/images/ui/hero-${f}`, import.meta.url)), f);
 });
 
-test("Prep's chips are the rotation's energy and the opponent's strength the game model uses, never a scorebug number", () => {
+test("Prep's chip is the opponent's strength the game model uses: never a scorebug number, nor the energy its board's meter shows", () => {
   const s = season();
   const chips = headChips('practice', s),
     M = E.modelSnapshot(s);
   assert.deepEqual(
     chips.map(c => [c.id, c.label]),
-    [
-      ['energy', 'tipoff.energy'],
-      ['opp', 'head.opp'],
-    ],
+    [['opp', 'head.opp']],
+    'the board says the rotation’s energy (before and after), so the header does not say it again',
   );
-  assert.equal(chips[0].value, Math.round(M.energy), "the figure Game day's rotation energy comes from");
-  assert.equal(chips[1].value, Math.round(M.rating));
+  assert.equal(chips[0].value, Math.round(M.rating));
   assert.ok(chips.length <= 3);
   for (const v of routes)
     for (const c of headChips(v, s))
       assert.ok(!['record', 'wins', 'losses', 'tokens', 'slots', 'game'].includes(c.id), `${v}: ${c.id}`);
-  // the bench does not count: tiring a player outside the rotation leaves the chip alone
-  const bench = s.players.find(p => !(p.minutes > 0));
-  bench.energy = 0;
-  assert.equal(headChips('practice', s)[0].value, chips[0].value, 'bench energy is not in it');
-  const five = s.players.find(p => p.minutes > 0);
-  five.energy -= 40;
-  assert.equal(headChips('practice', s)[0].value, Math.round(E.modelSnapshot(s).energy), 'read live');
-  assert.ok(headChips('practice', s)[0].value < chips[0].value);
   assert.deepEqual(headChips('roster', s), [], 'other pages have none for now');
   s.finished = true;
-  assert.deepEqual(
-    headChips('practice', s).map(c => c.id),
-    ['energy'],
-    'no opponent once the season is over',
-  );
+  assert.deepEqual(headChips('practice', s), [], 'no opponent once the season is over');
 });
 
-test("after a press-room answer that changes the next game's energy, Prep's chip and Game day's row say the same", () => {
+test("the rotation's energy is the game model's: the bench does not count, and it is read live", () => {
+  const s = season(),
+    before = readyFigures(s).energy;
+  assert.equal(
+    before,
+    Math.round(E.modelSnapshot(s).energy),
+    "the figure Game day's rotation energy comes from",
+  );
+  // tiring a player outside the rotation leaves it alone
+  const bench = s.players.find(p => !(p.minutes > 0));
+  bench.energy = 0;
+  assert.equal(readyFigures(s).energy, before, 'bench energy is not in it');
+  const five = s.players.find(p => p.minutes > 0);
+  five.energy -= 40;
+  assert.equal(readyFigures(s).energy, Math.round(E.modelSnapshot(s).energy), 'read live');
+  assert.ok(readyFigures(s).energy < before);
+});
+
+test("after a press-room answer that changes the next game's energy, Prep's meter and Game day's row say the same", () => {
   const s = season();
   E.endBreak(s);
   E.startMatch(s);
@@ -95,9 +99,9 @@ test("after a press-room answer that changes the next game's energy, Prep's chip
   s.press.questions = [{ id: 'tired', answer: null }];
   P.answerPress(s, 0, 'rest'); // energy +4 for the next game
   assert.equal(s.nextMods.energy, 4, 'a next-game energy modifier is pending');
-  const chip = headChips('practice', s).find(c => c.id === 'energy').value,
+  const meter = boardModel(s, [null, null, null]).energy.now,
     row = readyFigures(s);
-  assert.equal(row.energy, chip, "Game day's Rotation energy row is Prep's chip");
+  assert.equal(row.energy, meter, "Game day's Rotation energy row is the energy Prep's board starts from");
   assert.equal(row.energy, Math.round(E.modelSnapshot(s).energy));
   assert.equal(row.morale, Math.round(E.modelSnapshot(s).morale), 'morale from the same model');
   assert.notEqual(

@@ -1946,6 +1946,7 @@ export default {
     weekDone: '本周完成',
     playedOne: '完成 1 项训练',
     playedMany: '完成 {{n}} 项训练',
+    hintTouch: '点一张卡，或把它拖到某一天。',
   },
   nudge: {
     btn: {
