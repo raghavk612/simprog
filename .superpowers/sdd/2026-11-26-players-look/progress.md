@@ -214,3 +214,4 @@ Follow-up 3: minor (deferred): suite ~65 s vs ~60 s target (runFits linear scan)
 Follow-up 3: minor (deferred): live game not rechecked after in-play come-over change; reactionPlaces samples sampleClip per 1/60 s step (~64 calls/frame at 64x)
 Follow-up 3: minor (deferred): runFits comment says 60-possession sample (uses 40); calls back-to-back first runs "not the same"
 Follow-up 3: minor (deferred, out of scope): keepApart in the run pushes on targets, not drawn bodies, so it can't catch follower-lag closeness
+Follow-up 3: fix round 2/5 dispatched (resumed implementer): I2 first-run 2(A) lag, new Important block/steal follower lag; FIX_BASE 0c4938b
