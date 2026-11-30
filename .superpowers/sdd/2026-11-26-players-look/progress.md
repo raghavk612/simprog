@@ -193,3 +193,4 @@ Follow-up batch 2: minor (deferred): motionStore.test proves little on a warm st
 Follow-up batch 2: minor (deferred): codeHash() outside the try in tests/motionStore.js:53 (a path with a space would abort instead of falling back)
 Follow-up batch 2: minor (deferred): comeOverPath approximates (ignores partner detour/push and the fresh flag) — batch 3's joint planner should make it exact
 Follow-up batch 2: complete (commits 87ee423..1cfc28b, 1 parked to batch 3 — 4x body-width overlap, todo in transit.test.js)
+Deploy: players-look bccda07 (follow-up batch 2) merged to main as a7a4933; npm test 607 pass 1 todo, build, motion:qa clean, title loads with no errors; Pages run 46340534078 success.
