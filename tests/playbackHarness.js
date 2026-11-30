@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { playbackMethods } from '../src/arena/playback.js';
 import { poseMethods } from '../src/arena/pose.js';
 import { CLIP_SECONDS, sampleClip } from '../src/basketball.js';
-import { SPACE } from '../src/motion.js';
+import { SPACE, runAt } from '../src/motion.js';
 import { PAIR } from '../src/reactions.js';
 import * as L from '../scripts/motion-lib.mjs';
 
@@ -68,6 +68,28 @@ export function onFirstSpots(g, event) {
   g.people.forEach((p, i) => p.position.set(at[i].x, 0, at[i].z));
   return g;
 }
+/* Version 4's run between plays as it is planned (playback.js startTransit; motion.js runAt, runPlan; the come-overs'
+   comePlan): every body's planned spot `rate` times a game second, from where the play before ended to the next play's
+   start: {dur, at: [[[x, z] by body] by moment]}; null when no such run is on. */
+export function planned(g, rate = 30) {
+  const tr = g.transit;
+  if (!tr?.human) return null;
+  const start = sampleClip(g.clips[g.clipIndex], 0).actors,
+    n = Math.ceil(tr.dur * rate),
+    at = [];
+  for (let k = 0; k <= n; k++) {
+    const tau = (k * tr.dur) / n;
+    at.push(
+      g.people.map((p, i) => {
+        const f = p.userData.from,
+          q = runAt(f, start[i], f.v0, f.v1, tr.dur, tau, f.detour),
+          c = tr.come?.get(p)?.at(tau) || [0, 0];
+        return [q.x + c[0], q.z + c[1]];
+      }),
+    );
+  }
+  return { dur: tr.dur, at };
+}
 /* What run records of each frame, by name: each body's drawn spot, the clip, whether the run between plays is on, the
    come-overs (and the pairs a reaction brings together), the play clock and the frame's game seconds, keepApart's push and
    how far a body is drawn behind his run. */
@@ -85,12 +107,16 @@ const RECORD = {
   time: g => g.playTime,
   dt: g => g.frameDt,
   dur: g => g.transit?.dur ?? null, // (how long the run between plays is planned to last, game seconds)
+  // (the run's plan, on its first frame only: planned)
+  plan: g => (g.transit?.human && !g.transit.recorded ? ((g.transit.recorded = true), planned(g)) : null),
   // keepApart's push this frame (spacing.off): drawn less this is where the play (with the come-over) wants him
   off: g =>
     g.people.map((p, i) => {
       const o = g.spacing?.off?.[i];
       return [o?.x || 0, o?.z || 0];
     }),
+  // where keepApart puts him this frame (spacing.drawn): less its push, where the play (or the run's plan) wants him
+  kept: g => g.spacing?.drawn?.map(q => [q.x, q.z]) ?? null,
   // how far he is drawn behind where the run between plays (or the start of the play after it) puts him (paced)
   lag: g =>
     g.people.map(p => {

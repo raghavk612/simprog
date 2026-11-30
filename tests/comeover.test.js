@@ -162,9 +162,10 @@ test('version 4: the same teammates come over at 2x and 4x playback as at 1x (th
 
 test('version 4: in slow motion the run between plays and the come-overs keep one game clock', () => {
   // the gym's slow motion (Arena.slowMo, a block's) held at a quarter for the whole possession: the run between plays, the
-  // come-overs and the play clock all slow down together: the run lasts the game seconds it is planned for (to two game
-  // frames), in slow motion as at full speed, the same teammates are kept, and they are back on their runs as the next
-  // play starts
+  // come-overs and the play clock all slow down together: the run is planned as long in slow motion as at full speed (to
+  // a frame of game time at full speed: its plan does not depend on the frame rate, motion.js runPlan) and lasts the game
+  // seconds it is planned for (to two game frames), the same teammates are kept, and they are back on their runs as the
+  // next play starts
   const slow = e => onFirstSpots(Object.assign(gym(true), { slowMo: () => 0.25 }), e),
     toPlay = g => g.clipIndex === 1 && !g.transit,
     game = frames => frames.filter(f => f.clip === 1 && f.transit).reduce((t, f) => t + f.dt, 0),
@@ -177,6 +178,10 @@ test('version 4: in slow motion the run between plays and the come-overs keep on
     const at = run(e, true, 1, null, toPlay, [...KEEP, 'transit', 'dt', 'dur']),
       sl = run(e, true, 1, slow(e), toPlay, [...KEEP, 'transit', 'dt', 'dur', 'come']);
     if (String(kept(sl)) !== String(kept(at))) bad.push(`${n}: come-overs ${kept(sl)} against ${kept(at)}`);
+    if (Math.abs(planned(sl) - planned(at)) > 1 / 60)
+      bad.push(
+        `${n}: planned ${planned(sl).toFixed(3)} game s in slow motion, ${planned(at).toFixed(3)} at full speed`,
+      );
     for (const [what, f, step] of [
       ['in slow motion', sl, 0.25 / 60],
       ['at full speed', at, 1 / 60],

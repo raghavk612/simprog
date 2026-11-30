@@ -2,32 +2,50 @@
 // possessions are played one after another on the Arena's playback (tests/playbackHarness.js), so the run goes to both
 // ends: to the visitors' play after the Kangs' one, and back to the next possession's Kangs play. Every body's drawn path
 // is measured over 0.1 s windows of game time, from the end of one play through the run to 0.5 s into the next, against
-// motion:qa's caps for the plays' own bodies (scripts/motion-lib.mjs CAPS), and nobody runs through anybody.
+// motion:qa's caps for the plays' own bodies (scripts/motion-lib.mjs CAPS), and nobody runs through anybody: neither as
+// drawn nor in the run's plan (motion.js runPlan: the trips, the come-overs on top of them and the ways round each other,
+// planned together), which keepApart only backs up, and which is the same plan at any playback speed.
 import './motionStore.js'; // (each play simulated once for this code: tests/motionStore.js)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../scripts/motion-lib.mjs';
-import { SPACE, runFits } from '../src/motion.js';
+import { SPACE, runFits, TRANSIT } from '../src/motion.js';
 import { run, gym, onFirstSpots, M, CLIPS, possession } from './playbackHarness.js';
+import { sampleClip, CLIP_SECONDS } from '../src/basketball.js';
+import { reactionsFor } from '../src/reactions.js';
 
 const BODY = 0.5; // (units: a body's width, below)
 const PLAIN = CLIPS.filter(x => ['made', 'miss'].includes(x.clip.outcome)),
   HOME = PLAIN.filter(x => x.clip.team === 'home'),
   AWAY = PLAIN.filter(x => x.clip.team === 'away');
 
-/* Chains of seeded possessions, each chain played on one gym at `speed`: the frames of the whole chain, and the events. */
+/* Chains of seeded possessions, each chain played on one gym at `speed`: the frames of the whole chain, and the events
+   (each frame's `event`, and `n`: its place in the chain). Worked out once per speed for the file's tests. */
+const CHAINS = new Map();
 function chains(speed, n = 6, length = 3, seed = 21) {
+  if (CHAINS.has(speed)) return CHAINS.get(speed);
   const r = L.rng(seed),
     out = [];
   for (let c = 0; c < n; c++) {
     const events = Array.from({ length }, () => possession(r, HOME, AWAY)),
       g = onFirstSpots(gym(true, speed), events[0]),
       frames = [];
-    for (const e of events)
-      for (const f of run(e, true, speed, g, null, ['at', 'clip', 'transit', 'dt', 'lag', 'partners']))
-        frames.push({ ...f, event: e });
+    for (const [k, e] of events.entries())
+      for (const f of run(e, true, speed, g, null, [
+        'at',
+        'clip',
+        'transit',
+        'dt',
+        'lag',
+        'partners',
+        'plan',
+        'off',
+        'kept',
+      ]))
+        frames.push({ ...f, event: e, n: k });
     out.push(frames);
   }
+  CHAINS.set(speed, out);
   return out;
 }
 /* Every run between plays in a chain (and every start of a play without one), but the chain's first play: its first
@@ -80,26 +98,65 @@ function pace(frames, from, to) {
 /* How long (game seconds in a row, the frames' frameDt) any two bodies stay closer than `body` units, and below their own
    allowance less 0.02 (SPACE.min, or a reaction's PAIR gap for its two), in the frames from..to of a run: {body, space},
    the longest of each, and where. */
-function closeness(frames, from, to) {
-  const out = { body: 0, space: 0, at: {} },
+function closeness(frames, from, to, only = null) {
+  return apart(
+    frames.slice(from, to).map(f => ({ at: f.at, dt: f.dt })),
+    frames[from].partners,
+    only,
+    from,
+  );
+}
+/* The same over moments [{at: [[x, z] by body], dt}] (a run's frames, or its plan), with the reactions' pairs (partners);
+   only: [i, j], that pair alone. */
+function apart(moments, partners, only = null, first = 0) {
+  const out = { body: 0, space: 0, closest: Infinity, at: {} },
     under = { body: new Map(), space: new Map() };
-  for (let k = from; k < to; k++) {
-    const f = frames[k];
+  moments.forEach((f, k) => {
     for (let i = 0; i < 10; i++)
       for (let j = i + 1; j < 10; j++) {
+        if (only && !(only[0] === i && only[1] === j)) continue;
         const d = Math.hypot(f.at[i][0] - f.at[j][0], f.at[i][1] - f.at[j][1]),
-          pair = f.partners.find(([a, b]) => (a === i && b === j) || (a === j && b === i)),
+          pair = partners.find(([a, b]) => (a === i && b === j) || (a === j && b === i)),
           allow = pair ? pair[2] : SPACE.min,
           key = i * 10 + j;
+        out.closest = Math.min(out.closest, d);
         for (const [what, below] of [
           ['body', d < BODY],
           ['space', d < allow - 0.02],
         ]) {
           const t = below ? (under[what].get(key) || 0) + f.dt : 0;
           under[what].set(key, t);
-          if (t > out[what]) [out[what], out.at[what]] = [t, `${i}-${j} f${k}`];
+          if (t > out[what]) [out[what], out.at[what]] = [t, `${i}-${j} f${first + k}`];
         }
       }
+  });
+  return out;
+}
+/* The plan recorded on a run's first frame (tests/playbackHarness.js planned), as moments for apart, up to the way in (the
+   last TRANSIT.lead seconds: the next play's own path to its start, which the plan does not change). */
+const planMoments = plan => {
+  const h = plan.dur / (plan.at.length - 1);
+  return plan.at.filter((at, k) => k * h <= plan.dur - TRANSIT.lead).map(at => ({ at, dt: h }));
+};
+/* keepApart in a run, the plan's safety net: how many body-frames it pushes (its offset over 0.01), and the frames where
+   it pushes one into a third (nearer him than the plan has them, by 0.02, and inside SPACE.min less 0.02, the third not
+   pushed himself). */
+function pushes(frames, from, to) {
+  const out = { pushed: 0, bodyFrames: 0, third: [] };
+  for (let k = from; k < to; k++) {
+    const { off, kept } = frames[k];
+    if (!kept) continue;
+    for (let i = 0; i < 10; i++) {
+      out.bodyFrames++;
+      if (Math.hypot(...off[i]) <= 0.01) continue;
+      out.pushed++;
+      for (let j = 0; j < 10; j++) {
+        if (j === i || Math.hypot(...off[j]) > 0.01) continue;
+        const now = Math.hypot(kept[i][0] - kept[j][0], kept[i][1] - kept[j][1]),
+          plan = Math.hypot(kept[i][0] - off[i][0] - kept[j][0], kept[i][1] - off[i][1] - kept[j][1]);
+        if (now < plan - 0.02 && now < SPACE.min - 0.02) out.third.push(`${i}->${j} f${k} ${now.toFixed(3)}`);
+      }
+    }
   }
   return out;
 }
@@ -132,7 +189,11 @@ test('version 4: the run between plays is a run a body can make: at most 9.5 m/s
     gap: 0,
     body: { 1: 0, 4: 0 }, // (by playback speed)
     space: { 1: 0, 4: 0 },
-    where: { body: {}, space: {} },
+    plan: { body: 0, space: 0, closest: Infinity },
+    where: { body: {}, space: {}, plan: {} },
+    pushed: { 1: 0, 4: 0 },
+    bodyFrames: { 1: 0, 4: 0 },
+    third: [],
     worst: '',
   };
   for (const speed of [1, 4])
@@ -150,13 +211,21 @@ test('version 4: the run between plays is a run a body can make: at most 9.5 m/s
         S.entry = Math.max(S.entry, entry(frames, s.start));
         // when the next play begins (the run's last frame), everyone is drawn where the run puts him (lag: behind it)
         if (s.transit) S.gap = Math.max(S.gap, ...frames[s.play - 1].lag);
-        const c = closeness(frames, s.start, s.play);
+        if (!s.transit) continue;
+        const c = closeness(frames, s.start, s.play),
+          name = `${speed}x ${s.clip.kind}/${s.clip.outcome}`;
         for (const what of ['body', 'space'])
           if (c[what] > S[what][speed])
-            [S[what][speed], S.where[what][speed]] = [
-              c[what],
-              `${speed}x ${s.clip.kind}/${s.clip.outcome} ${c.at[what]}`,
-            ];
+            [S[what][speed], S.where[what][speed]] = [c[what], `${name} ${c.at[what]}`];
+        // the plan itself (recorded on the run's first frame)
+        const q = apart(planMoments(frames[s.start].plan), frames[s.start].partners);
+        for (const what of ['body', 'space', 'closest'])
+          if (what === 'closest' ? q[what] < S.plan[what] : q[what] > S.plan[what])
+            [S.plan[what], S.where.plan[what]] = [q[what], `${name} ${q.at[what] || ''}`];
+        const k = pushes(frames, s.start, s.play);
+        S.pushed[speed] += k.pushed;
+        S.bodyFrames[speed] += k.bodyFrames;
+        S.third.push(...k.third.map(x => `${name} ${x}`));
       }
     }
   if (process.env.SHOW) console.log(JSON.stringify({ ...S, ends: [...S.ends] }));
@@ -170,24 +239,108 @@ test('version 4: the run between plays is a run a body can make: at most 9.5 m/s
   //   three builds) for at most 0.1 s in a row: a brush, never through each other;
   // - inside his personal space (below the allowance less 0.02, as motion:qa: SPACE.min, or a reaction's PAIR gap) for at
   //   most 1.0 s in a row: two jogging bodies passing at 2 units/s cross each other's 1.9 units (twice SPACE.min) in that.
-  // Keeping the run above body width entirely is for a joint planner of trips, come-overs and detours (docs/motion-log.md):
-  // at 4x a come-over that crosses a trip still brings two bodies closer than that for longer (the subtest below, todo).
+  // The same two bounds hold for the plan itself (every body's trip, his come-over and his way round the others, up to the
+  // next play's own way in), and keepApart, which backs the plan up, seldom has
+  // anything to do (at most 2% of the bodies' frames in the run) and never pushes anyone into a third.
   const body = speed =>
       `closer than a body's width for ${S.body[speed].toFixed(3)} s (${S.where.body[speed]})`,
     space = speed => `inside personal space for ${S.space[speed].toFixed(3)} s (${S.where.space[speed]})`;
-  assert.ok(S.body[1] <= 0.1, body(1));
-  for (const speed of [1, 4]) assert.ok(S.space[speed] <= 1.0, space(speed));
-  assert.ok(S.gap < 0.02, `short of his spot by ${S.gap.toFixed(3)} when the next play begins`);
-  await t.test(
-    'at 4x, closer than a body width for at most 0.1 s in a row',
-    {
-      todo: 'a joint planner of trips, come-overs and detours: runApart plans no come-over paths (docs/motion-log.md)',
-    },
-    st => {
-      st.diagnostic(body(4));
-      assert.ok(S.body[4] <= 0.1, body(4));
-    },
+  for (const speed of [1, 4]) {
+    assert.ok(S.body[speed] <= 0.1, body(speed));
+    assert.ok(S.space[speed] <= 1.0, space(speed));
+    const share = S.pushed[speed] / S.bodyFrames[speed];
+    assert.ok(
+      share <= 0.02,
+      `${speed}x: keepApart pushes in ${(share * 100).toFixed(2)}% of the bodies' frames`,
+    );
+  }
+  assert.ok(
+    S.plan.body <= 0.1,
+    `planned closer than a body's width for ${S.plan.body.toFixed(3)} s (${S.where.plan.body})`,
   );
+  assert.ok(
+    S.plan.space <= 1.0,
+    `planned inside personal space for ${S.plan.space.toFixed(3)} s (${S.where.plan.space})`,
+  );
+  assert.deepEqual(
+    S.third.slice(0, 5),
+    [],
+    `keepApart pushes a body into a third (${S.third.length} frames)`,
+  );
+  assert.ok(S.gap < 0.02, `short of his spot by ${S.gap.toFixed(3)} when the next play begins`);
+});
+
+test('version 4: the runs that brought two bodies together before the joint planner keep them apart (named cases)', () => {
+  // the transit chains' runs where a come-over crossed a trip (chain 3, the run into the visitors' made dunk, 1-6) and
+  // where a plan from the play's own start went wrong (chain 5: the euro, 2-9; the hook, 3-5; the floater, 0-8): that
+  // pair as drawn and as planned, at 1x and 4x, against the bounds above
+  const CASES = [
+      ['chain 3 dunk', 3, 2, 1, [1, 6]],
+      ['chain 5 euro', 5, 2, 0, [2, 9]],
+      ['chain 5 hook', 5, 2, 1, [3, 5]],
+      ['chain 5 floater', 5, 1, 0, [0, 8]],
+    ],
+    bad = [],
+    seen = [];
+  for (const speed of [1, 4])
+    for (const [name, c, n, clip, pair] of CASES) {
+      const frames = chains(speed)[c],
+        start = frames.findIndex(f => f.n === n && f.clip === clip),
+        end = frames.findIndex((f, k) => k > start && !f.transit),
+        kind = frames[start].event.plays[clip].kind,
+        drawn = closeness(frames, start, end, pair),
+        plan = apart(planMoments(frames[start].plan), frames[start].partners, pair);
+      seen.push(
+        `${speed}x ${name} (${kind}) ${pair.join('-')}: drawn ${drawn.closest.toFixed(3)}, planned ${plan.closest.toFixed(3)}`,
+      );
+      for (const [what, q] of [
+        ['drawn', drawn],
+        ['planned', plan],
+      ]) {
+        if (q.body > 0.1)
+          bad.push(`${speed}x ${name}: ${what} closer than a body's width for ${q.body.toFixed(3)} s`);
+        if (q.space > 1.0)
+          bad.push(`${speed}x ${name}: ${what} inside personal space for ${q.space.toFixed(3)} s`);
+      }
+    }
+  if (process.env.SHOW) console.log(seen.join('\n'));
+  assert.deepEqual(bad, []);
+});
+
+test('version 4: a run with a come-over is planned the same at 1x, 4x and in slow motion (to a frame of game time)', () => {
+  // made Kangs possessions where a teammate is still coming over to the scorer as the run to the visitors' play starts:
+  // the run's planned length (game seconds) at 4x within a 4x frame of game time (4/60 s) of 1x, and in slow motion (a
+  // quarter, held for the whole possession; half of them) within a 1x frame (1/60 s)
+  const MADE = CLIPS.filter(x => x.clip.outcome === 'made' && x.clip.team === 'home'),
+    NEXT = CLIPS.filter(x => x.clip.team === 'away'),
+    r = L.rng(11),
+    toRun = g => g.clipIndex === 1 && !!g.transit,
+    planned = (e, speed, slow = false) => {
+      const g = onFirstSpots(gym(true, speed), e);
+      if (slow) g.slowMo = () => 0.25;
+      const f = run(e, true, speed, g, toRun, ['dur', 'come']).at(-1);
+      return { dur: f.dur, coming: f.come.some(c => Math.hypot(...c) > 0.01) };
+    },
+    bad = [];
+  let checked = 0;
+  for (let n = 0; n < 60 && checked < 12; n++) {
+    const e = possession(r, MADE, NEXT);
+    // (a play whose reactions send nobody over has no come-over in its run)
+    const end = sampleClip(e.plays[0], CLIP_SECONDS).actors;
+    if (!reactionsFor(e.plays[0], { pos: end, o: 0 }).some(x => x.role === 'mate')) continue;
+    const at1 = planned(e, 1);
+    if (!at1.coming || at1.dur == null) continue;
+    checked++;
+    for (const [what, q, frame] of [
+      ['4x', planned(e, 4), 4 / 60],
+      // (slow motion draws four times the frames: half of them)
+      ...(checked % 2 ? [['slow motion', planned(e, 1, true), 1 / 60]] : []),
+    ])
+      if (Math.abs(q.dur - at1.dur) > frame)
+        bad.push(`${n} ${what}: ${q.dur.toFixed(3)} s against ${at1.dur.toFixed(3)} s at 1x`);
+  }
+  assert.ok(checked >= 12, `runs with a come-over: ${checked}`);
+  assert.deepEqual(bad, []);
 });
 
 test('version 4: a run that starts faster than the plan speed takes about as long as one that starts at it', () => {
