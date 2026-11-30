@@ -552,3 +552,103 @@ The change was reverted, so the tree stays at 52f7d07. The diff is kept outside 
 - the `partners` field in `tests/playbackHarness.js`, which now also records the reaction's PAIR gap.
 
 The motion-log paragraph was not written, since nothing is committed.
+
+## Fix round 2 (ruling: why the same run differs between 1× and 4×)
+
+Result: the planner doesn't avoid the pair. Per the ruling I stopped there: nothing is committed, and the tree is back
+at f621e4d. The frame-rate dependence is real, and section 1 shows where it comes from. But it only decides *which* run
+ends up overlapping. Every overlap comes from a conflict the run's plan never contained, and a frame-independent start
+moves the failure to other runs, at 1× as well (sections 2 and 3).
+
+The run: chain 3 (`L.rng(21)`, events 9–11), the run into the visitors' made dunk (seam 4). The probes are in
+`/tmp/claude-0/-home-claude/cb80eacb-e80a-585a-a0c4-d5d0d4758d8e/scratchpad/fu2/`: `probe60`–`probe66.mjs`. Each one
+lines up the planned position (`runAt` with its detour, plus the current come-over offset), keepApart's offset, the
+follower's lag and the drawn position, frame by frame in game time.
+
+### 1. Where 1× and 4× part ways: the run's starting state
+
+**The plans already differ when they are made.** At 1× and 4× respectively:
+
+| | 1× | 4× |
+|---|---|---|
+| `dur` | 3.803 | 3.833 |
+| slot 1 `v0` | (0.852, 1.648) | (0.133, 1.505) |
+| slot 6 `v0` | (0.422, −1.574) | (0.399, −1.181) |
+| slot 1 largest detour | 0.868 | 1.214 |
+
+The follower is not the cause: its lag stays at 0 at both speeds through the whole run.
+
+**`v0` is a one-frame difference of the drawn body, minus the come-over's velocity** (`drawnSpeed(u)` from
+`userData.drawn`). In the last 0.05 s of the play before, in-play keepApart starts pushing bodies 1 and 6 apart. This is
+the per-frame push, which the round 0 ruling keeps as it is.
+- **1×:** the push enters a single 1/60 s frame. Body 1's drawn vx jumps from −0.891 to +0.195 between game times 4.334
+  and 4.351, and the run takes over at +0.411.
+- **4×:** the last frame spans 1/15 s, so the same push is averaged out. The run takes over at −0.292.
+- The play's own velocity at that moment is about (−0.51, 1.35) at both speeds.
+
+**The come-over's state is also frame-dependent.** It is integrated by `comeStep` at the frame's `dt`, and the run's
+clock starts one frame late: the first frame of the run is drawn at `t = 0`, while `r.t` has already advanced by
+`frameDt`. When the run starts, teammate 3's come-over is (0.405, −0.864) moving (1.591, −1.824) at 1×, and
+(0.398, −0.794) moving (1.569, −1.817) at 4×. During the run its offset drifts further apart between the two speeds: at
+t = 1.0 it is 2.875 at 1× against 2.280 at 4×.
+
+### 2. Why 4× overlaps: a conflict the plan never had, and keepApart shoving body 6 into body 1
+
+`runApart` plans the trips only. The come-over offsets are budgeted into `runKeeps` (speed and acceleration) but not into
+the spacing. In this run, teammate 3 comes over to slot 0 (clap) across slot 6's trip:
+
+| Speed | 3–6, trips only | 3–6, trips + come-over | keepApart's push on 6, at most | 1–6 drawn, closest |
+|---|---|---|---|---|
+| 1× | 1.099 | **0.416** | 0.291 | 0.653 |
+| 4× | 1.136 | **0.198** | **1.455** | **0.393** |
+
+- At both speeds the planned 3–6 distance is below a body's width. The planner leaves it to keepApart.
+- keepApart is paced at 2.5 u/s in the run. At 4× the conflict is deeper, so keepApart pushes 6 up to 1.46 units off his
+  trip, and the push is still 1.26 at t = 3.2, after the conflict is over.
+- That puts 6 on slot 1's trip. Planned 1–6 is 1.60 at t = 3.2 while drawn 1–6 is 0.47, then 0.39 from t = 3.27.
+- At 1× the same unplanned conflict happened to resolve with a 0.29 push.
+
+### 3. Frame-independent inputs do not fix it
+
+I tried both changes behind env flags; both are reverted.
+
+| Change | Effect |
+|---|---|
+| (A) `v0` from the play's own velocity (`sampleClip` of the body's last play, at its last drawn moment), instead of the drawn finite difference | Trip plans become identical at both speeds: same `dur` 3.801 and `v0` in this run. The largest 1×/4× difference in `dur` over the 30 runs drops from 0.146 to 0.070 s. |
+| (B) `comeStep` sub-stepped at 1/60 s, with the target interpolated, on top of (A) | The come-over state still drifts between speeds, through the one-frame clock offset and the target sampled per frame. |
+
+Bounds over transit.test.js's own seeds, as `closeness()` from round 1c:
+
+| Variant | Hard bound (< 0.5 units), longest | Soft bound, longest |
+|---|---|---|
+| Base (f621e4d) | 0.333 s: 4× chain 3 dunk, 1–6 | 0.80 s |
+| (A) | 0.233 s: **1×** chain 5 euro/made, 2–9 | 0.53 s |
+| (B) alone | 0.333 s: 4× chain 5 hook/miss, 0–3 | 0.67 s |
+| (A) + (B) | 0.267 s: 4× chain 5 hook/miss, 3–5 | 0.48 s |
+
+What fails in each case once the start is frame-independent:
+- **1× chain 5 euro, 2–9.** Body 9 is drawn moving differently from his play: in-play keepApart's push is part of how he
+  moves, and it can't come out of his plan. Planned 2–9 stays ≥ 0.68, keepApart's offsets stay ≤ 0.18, but the
+  follower falls 0.89 behind the plan, and drawn 2–9 reaches 0.12. A plan has to start from how the body is drawn
+  moving, and that includes the frame-stepped push.
+- **4× chain 5 hook, 3–5.** Come-over 3 runs into 5, the shooter, who is pinned. Trips only, the pair is 1.47; trips plus
+  the come-over, 0.197. This is the same gap in the plan as section 2.
+- **4× chain 5 floater, 0–8.** `runApart`'s own plan leaves 0–8 at 0.151, with 0 pinned.
+
+### Conclusion
+
+1× and 4× part ways at the run's start, through three frame-rate-dependent inputs:
+- the drawn finite-difference velocity, which carries in-play keepApart's per-frame push;
+- the come-over state, integrated per frame;
+- the one-frame offset between the run's clock and the reactions' clock.
+
+The overlaps, though, all come from the plan:
+- `runApart` never sees the come-over offsets, so a come-over crossing a trip is left to keepApart. keepApart's paced push
+  lags behind the conflict and moves the pushed body into a third one.
+- With a pinned body, `runApart`'s three passes can leave a pair under body width.
+
+Any start state makes one of these fail somewhere. Holding the hard bound needs the joint planner (trips + come-overs
++ detours) that round 1c already named, which is planner work outside this round.
+
+Tree: f621e4d, clean apart from this report. No commit, no push. The two-tier bounds are still only in
+`/tmp/claude-0/-home-claude/cb80eacb-e80a-585a-a0c4-d5d0d4758d8e/scratchpad/fu2/round1c-bounds.diff`.
