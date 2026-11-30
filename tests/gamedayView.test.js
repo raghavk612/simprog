@@ -149,13 +149,15 @@ test('next-game modifiers are in the figures and show as chips', () => {
 });
 test('with an opponent-strength modifier the slab and the tape show one strength, the model’s', () => {
   const s = week();
-  s.schedule[s.week] = { ...s.schedule[s.week], rating: 72 }; // near a level's edge, so the modifier crosses it
+  // a level game on record rates the opponent 72 (E.opponentRating), near a level's edge, so the modifier crosses it
+  s.schedule[s.week] = { ...s.schedule[s.week], points: 60, against: 60 };
   s.nextMods = { oppRating: -4 };
   const raw = Math.round(E.opponent(s).rating),
     model = Math.round(E.modelSnapshot(s).rating),
     h = gamedayHtml(s, ctx()),
     slab = words(/<div class="gd-team gd-them">[\s\S]*?<p class="gd-info">/.exec(h)[0]),
     theirs = words(/<b class="gd-them-n">[\s\S]*?<\/b>/.exec(h)[0]);
+  assert.equal(raw, 72);
   assert.equal(model, raw - 4);
   assert.notEqual(strengthLevel(model), strengthLevel(raw), 'the two figures sit in different levels');
   assert.equal(row(tapeRows(s), 'skill').them, model);
