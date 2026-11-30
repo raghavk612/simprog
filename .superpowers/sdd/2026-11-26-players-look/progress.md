@@ -224,3 +224,4 @@ Follow-up 3: fix round 2/5 dispatched (resumed implementer): I2 first-run 2(A) l
 - Follow-up batch 3: minor (deferred): suite 66 s against ~60 s
 - Follow-up batch 3: minor (deferred): pool test asserts no end gap and no 2x run (probe clean)
 - Follow-up batch 3: complete (commits 6a22fce..07c8371, review clean after 2 fix rounds). 8d22f13 and abc366f not bisect-safe (browser gym crash fixed in b175d8c).
+- Follow-up batch 3: merged to main as eaa10af (on top of 07bacf1, Game day layouts); npm test 652/652, build ok, motion:qa passed, title smoke clean; Pages run 46366915048 success.
