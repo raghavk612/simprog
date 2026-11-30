@@ -15,6 +15,7 @@ import { setCamera, render, applyArena, go } from './shell.js';
 import { show } from './dialogs.js';
 import { whyHtml } from './screens/game.js';
 import { result } from './screens/results.js';
+import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
 
 let cued = ''; // the last play read out, so each is read once
@@ -22,6 +23,8 @@ export function tipOff() {
   const bad = E.lineupIssues(state);
   if (bad.length) throw Error(issueText(bad));
   E.startMatch(state);
+  Object.assign(state.match, startingPlan(ui.gamePlan));
+  ui.gamePlan = { ...DEFAULT_PLAN };
   ui.lastWhy = '';
   ui.auto = false;
   arena.clear();

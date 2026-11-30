@@ -722,7 +722,7 @@ export function timeout(s, message) {
 }
 /* ---- quarter breaks: a pause in the interface after possessions 16, 32 and 48. Nothing here touches the simulation; applying a suggestion only sets the same tactic or pace the sideline menu sets. ---- */
 export const BREAKS = [16, 32, 48];
-const COUNTER = { perimeter: 'zone', paint: 'pressure', transition: 'balanced' };
+export const COUNTER = { perimeter: 'zone', paint: 'pressure', transition: 'balanced' };
 const sideStats = (m, i) => {
   const r = { fgm: 0, fga: 0, tpm: 0, tpa: 0 };
   for (const e of m.events || []) {
