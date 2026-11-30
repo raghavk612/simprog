@@ -194,3 +194,4 @@ Follow-up batch 2: minor (deferred): codeHash() outside the try in tests/motionS
 Follow-up batch 2: minor (deferred): comeOverPath approximates (ignores partner detour/push and the fresh flag) — batch 3's joint planner should make it exact
 Follow-up batch 2: complete (commits 87ee423..1cfc28b, 1 parked to batch 3 — 4x body-width overlap, todo in transit.test.js)
 Deploy: players-look bccda07 (follow-up batch 2) merged to main as a7a4933; npm test 607 pass 1 todo, build, motion:qa clean, title loads with no errors; Pages run 46340534078 success.
+Follow-up batch 3 (joint run planner, the 4x body-width todo, the batch-2 minors in that area): dispatched, BASE 6a22fce, brief followup-3-brief.md.
