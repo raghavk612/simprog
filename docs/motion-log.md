@@ -364,3 +364,129 @@ possession's first play when it starts and the second in idle time.
 
 Gate: tests 335, build, motion:qa passed on 1,032 plays, golden unchanged, trace `--v 2` identical to the pre-motion
 reference on all 9,280 frames. No phase gate failed three times; nothing was added to docs/OPEN-QUESTIONS.md.
+
+## Version 4: bodies that keep to themselves (players-look, Task 5)
+
+Version 4 moves every player and the ball exactly as version 3 (the play's key, which seeds the bodies and the ball,
+reads `min(v, 3)`; `tests/playsim.test.js` checks every sample bit for bit). Only the pose changes, and only for plays
+of version 4 (the pose's `bodyVersion`; the gym passes it to `animateAthlete` as `ctx.version`) and in the idle gym and
+on the title, which have no play version. Versions 1 to 3 run none of it (`bodyFixes`) and read nothing it keeps: their
+golden bodies and motion:qa hashes are unchanged. Their gym traces (`npm run trace -- --v 2` and `--v 3`) are not: the
+title and the idle gym between plays change on purpose (version 4 posing and title moves in Task 5; the accelerating run
+back in Task 6), and that state (every player's gait phase, where he stands) carries into each scene after the title, so
+as shipped every scene of the v2 and v3 traces differs. With the title moves, the idle run back and the side sign
+reverted (the control), every frame of every scene is identical, so the plays themselves are posed as before.
+`src/motion.js SELF` holds the body's own space, measured on the three templates as parts of the shoulder joint's
+distance from the spine:
+
+- **Hands out of the head and torso** (`keepHandOut`): after an arm is posed (the play's arm pose, the dribble, the
+  defensive stance, a swat, a performance), a wrist inside a 0.15 sphere round the head bone or the torso's capsule
+  (spine to neck, the jersey's depth) is taken out the shortest way and the arm solved to it, the elbow kept where it was.
+  A performance's hand on the ball stays on it (the move's ball path is the move's to keep clear).
+- **The on-ball high hand** (`DEFEND.face`): it rises in front of the defender's face, 0.36 from the head bone toward the
+  man (turned at most 0.9 rad off his facing) at eye level, between his face and the man, eased from the help stance as
+  the old target is (its own eased target, `m.defT4`; the old one goes on unread).
+- **Defensive stance**: the feet 1.3 x the shoulder width apart (`defenseStance`: the hip's abduction for it), the toes
+  turned out 0.15 rad, the hips 0.035 of the hip height lower; the knees go out over the toes because every leg on the
+  floor is solved with its knee bent the way its foot points (`legIK`: a pole IK, the pole lifted square to the
+  hip-ankle line so the knee's level offset lies exactly along the foot).
+- **Planted feet and the foot roll** (`plantFoot`): when the gait has a foot in its stance and carries his weight on it
+  (the gait's weight on the floor 0.3 or more), the ball of the foot (the shoe's toe box, `clothFit` shoeZones, on the
+  floor) takes hold where it is drawn and holds in full until the foot leaves the floor, whatever the gait's weight does
+  meanwhile (starting, stopping); only a stop (weight under 0.15) lets it go, over 0.15 s. Late in the stance the heel
+  lifts (`heelLift`, up to 17-43 degrees from a walk to a sprint, running forward only) and the foot pivots on that
+  point, the ankle carrying the rotation; early in the swing it eases into the free leg. A foot left further behind
+  than the leg reaches (a hard turn) slides over the last 2.5% of the reach instead of pulling the leg straight.
+- **The dribbled ball clear of the legs** (`clearBall`, called by the Arena after posing the dribbler): the drawn ball
+  is moved on the level, outward along the line from his body's axis through the ball, to 0.02 clear of the thigh and
+  shin capsules (`clearOfLegs`: the nearest point beyond every capsule's interval on that line). That target has no
+  memory and can jump past a leg; the drawn offset follows it at most 0.05 a frame (`SELF.ballStep`), or more while the
+  play's ball moves slowly, as long as the drawn ball moves no more than 0.222 a frame (`SELF.ballFast`, the fastest
+  frame of a version 3 dribble). While it catches up (under 1% of dribble frames) it can be inside the gap.
+
+Tests (`tests/bodies.test.js`): the pure pieces, then the golden body scenes and 200 seeded plays as version 4 driven as
+the Arena drives them (`tests/bodyHarness.js`): no wrist within 0.15 of the head bone or inside the torso capsule, the
+knee within 15 degrees of the foot in a defensive stance, the dribbled ball 0.02 clear of the legs except while catching
+up (at most 2% of dribble frames), the drawn ball's step per frame at most the play's plus 0.05 (or 0.222) and the
+dribbled ball's at most 0.25, the high hand in front of the face in at least 98% of steady on-ball frames, the toe of
+every planted foot carrying weight (gait weight 0.3 or more, on the floor, in reach) within 0.01 of where it took hold;
+and a version 3 play posed bit-identically after version 4 frames.
+
+### Version 4: the run between plays (players-look, follow-up batch 2)
+
+The run between plays (`playback.js startTransit`) took everyone to the next play's spots along a smoothstep in a time
+set by the longest trip, capped at 4.2 s; with keepApart's one-frame pushes on top, the drawn bodies reached about 15
+m/s and 100 m/s^2 over 0.1 s windows. From version 4 (of the play the run leads into; v1-v3 runs are drawn as before) it
+is a run a body can make:
+
+- **Each trip** (`motion.js runAt`) is a cubic Hermite curve from where he is, moving as he was drawn moving (less a
+  come-over's own pace, which goes on on top), to where the play would have had him `TRANSIT.lead` (0.8 s) before it
+  starts, then the play's own way in, so he reaches his spot moving as the play starts him (every body starts its play
+  on the move). Every trip ends as the play starts; the run lasts the old time or, if a trip needs it, the shortest
+  time in which every trip keeps to 8.3 m/s and 9 m/s^2 (`runFits`). A trip sets off at 8.3 m/s at most: a body drawn
+  moving faster (up to the drawn body's 9.3 m/s: an in-play push on the play's last frame, a replay restarted in the
+  middle of a play) brakes into it, and the run is not made longer for it.
+- **The trips keep out of each other's way** (`runApart`): at every moment of the trips (15 a second) the pairs that
+  would come closer than keepApart's gap (+ 0.15) are pushed apart as keepApart would, and each trip takes the
+  strongest push within 0.6 s as a detour eased in and out over 0.6 s either side (none at the run's start, eased out
+  over its last second), three rounds; so a sidestep at a body's pace starts in time instead of a push within a frame.
+- **keepApart in the run** (`pace`): each body's push follows that frame's push at no more than 2.5 units/s and 5
+  units/s^2 (`follow`), and fades out over the way in (`fade`), so the play starts from its own spots whatever came
+  before. During plays keepApart is as it was.
+- **The drawn body** (`playback.js paced`) follows where the frame puts him at no more than 9.3 m/s and 11.5 m/s^2
+  (just under motion:qa's caps), from the speed he was drawn moving at; it lands on the target once it has caught up.
+  If anyone is not quite on the play's path when it starts, he goes on following it into the play until he has caught
+  up.
+- **The come-over** is back on his run before the way in (the cap leaves `TRANSIT.lead` instead of 0.5 s), and he
+  keeps SPACE.min from everyone only while he is off his run. It is budgeted into his trip: `playback.js comeOverPath`
+  works out the come-over as the run will draw it on top of the trip (toward the scorer on the scorer's trip, at the
+  jog, back in time), and `runFits` keeps the trip and the come-over together to 9 m/s and 11 m/s^2 (`TRANSIT.carry`,
+  what the drawn body can follow), so he is on his spot when the next play starts. Runs with a come-over take a little
+  longer: in 60 seeded made Kangs possessions, 3.6-5.8 s, median 4.7 s.
+- **One clock**: the version 4 run's clock is the game clock (`frameDt`, the reactions' and keepApart's), so in slow
+  motion the run, the come-overs and the play slow down together.
+
+Tests: `tests/transit.test.js` (seeded made and missed possessions played one after another, so the run goes both ways,
+at 1x and 4x: every body's drawn speed and acceleration over 0.1 s windows from the last frame of a play through the run
+and 0.5 s into the next play within motion:qa's caps, taken over from the play at no more than 12 m/s^2, nobody behind
+his run when the next play starts, and the two spacing bounds below) and `tests/comeover.test.js` (the
+come-overs on top of it, two pinned plays where a come-over rides a fast trip, and in slow motion). Both run the Arena's
+playback on ten plain bodies (`tests/playbackHarness.js`). The runs take longer than the old 4.4 s at most when a trip
+needs it: 3.7-5.1 s, median 4.4 s, in the test's 30 runs.
+
+**Spacing in the run.** `tests/transit.test.js` holds every pair (a teammate coming over too) to two bounds, measured
+in game time (the frames' `frameDt`):
+- **Body width.** No pair is closer than 0.5 units for more than 0.1 s in a row. 0.5 is twice the shoulder joint's
+  half-width (`SELF.half`, 0.233-0.284 for the three builds), so this allows a brush, never one body through another.
+- **Personal space.** No pair is below its allowance less 0.02 for more than 1.0 s in a row. The allowance is
+  SPACE.min, or a reaction's PAIR gap; less 0.02 is how motion:qa measures it. 1.0 s is how long two jogging bodies
+  passing at 2 units/s take to cross each other's 1.9 units (twice SPACE.min).
+
+Both bounds hold at 1x (0.07 s and 0.45 s at the longest over the test's runs), and the personal-space bound holds at
+4x (0.80 s). The body-width bound at 4x is a `todo` subtest. It fails at 0.333 s, pair 1-6, in the run into a visitors'
+made dunk: a teammate coming over to the scorer crosses another player's trip.
+- `runApart` plans the trips only. It never plans against the come-over paths (`comeOverPath` is budgeted for speed and
+  acceleration in `runFits`, not for spacing), so the come-over and the trip meet below body width in the plan, at
+  both speeds (0.42 at 1x, 0.20 at 4x).
+- keepApart is left to part them. Its paced push (2.5 units/s) lags behind the conflict: at 4x it moves the crossed
+  body up to 1.46 units off his trip, and still 1.26 after the conflict is over, and that shoves him into a third body
+  on his trip.
+- At 1x the same conflict happens to be shallower and resolves with a 0.29 push.
+
+Why the same run differs between 1x and 4x: the run's starting state depends on the frame rate.
+- **Starting speed.** A trip sets off at the drawn speed (`drawnSpeed`), a difference over one frame that includes
+  in-play keepApart's per-frame push. When that push starts on the play's last frames, a 1/60 s frame catches it
+  whole and a 1/15 s frame averages it.
+- **Come-over.** The come-over is integrated frame by frame (`comeStep` at the frame's `dt`).
+- **Clock.** The run's clock starts a frame behind the reactions' clock: its first frame is drawn at t = 0 after the
+  reactions have advanced by `frameDt`.
+
+Taking the starting speed from the play itself makes the trip plans identical at both speeds, but it only moves the
+failure to other runs, at 1x as well. A body is then drawn moving differently from his plan, and the come-over still
+crosses unplanned. The planned fix is a joint planner of trips, come-overs and detours, which keeps the run above body
+width.
+
+The test files that simulate many plays keep them in `tests/motionStore.js` (a store `basketball.js setMotionStore`
+reads and fills: each play's simulated bodies and ball, by its key, under a hash of every source file and the Node
+version, in `node_modules/.cache/kangs-motion`), so each play is simulated once for a version of the code instead of
+once per file; `tests/motionStore.test.js` checks a play reads back exactly.

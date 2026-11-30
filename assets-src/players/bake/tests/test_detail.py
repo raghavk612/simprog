@@ -63,7 +63,7 @@ class Fixture:
 class Registry(unittest.TestCase):
     def test_every_visible_part_has_detail(self):
         for part in ('core', 'arm_L', 'arm_R', 'jersey', 'shorts', 'sleeve_arm', 'sleeve_leg', 'headband', 'shoes',
-                     'hair_buzz', 'hair_crop', 'hair_rows', 'hair_afro', 'hand_L', 'hand_R', 'shoe_L', 'shoe_R'):
+                     'hair_buzz', 'hair_crop', 'hair_rows', 'hair_afro', 'hair_fade', 'hair_twists', 'hand_L', 'hand_R', 'shoe_L', 'shoe_R'):
             self.assertTrue(dt.DETAILS.get(part), part)
 
     def test_metadata(self):

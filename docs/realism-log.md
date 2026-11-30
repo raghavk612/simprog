@@ -696,3 +696,66 @@ harness's resolution); the High runs are `polish-*-hi.json` (double-sided), `exp
 (after the revert). The final full run is `docs/perf/polish-before.json` / `polish-after.json`: every scene within −1% to
 +1% (the table in the
 final summary). The binding is about 240 triangles lighter per player (no scraps); nothing else in the polish draws more.
+
+## Players look (branch players-look)
+
+### Task 5: poses that respect the body (motion version 4)
+
+Pictures: `docs/players/after/t5-*.jpg` (each before above, after below; Medium, contact sheets `--fast`, the full sheets
+in git-ignored `ui-shots/players-t5/`). Critique:
+
+- **Defence** (`t5-defense-onball`, `-contest`, `-help`, `-slide`): the clearest change. Before, defenders stood tall with
+  the feet about shoulder width (0.80-0.88 x) and the knees bowed out past them; after, the feet are 1.24 x the
+  shoulders, the hips lower and the knees track over the turned-out toes; the slide reads as a slide. The on-ball
+  defender's high hand (fix round 1) no longer rests on his cheek or out to the side: it is up in front of his face,
+  pointed at the man (2.20 s on the drive, 2.07 s on the contest).
+- **Dribble** (`t5-dribble-run`): at 0.80 s the ball no longer sits on the left shin; it bounces beside the leg. In the
+  200-play measure, 26% of dribble frames had the ball within 0.02 of a leg (worst 0.21 into it); none now.
+- **Heel lift** (`t5-sprint-heels`, the fast-break sprint from a low camera at the feet; `t5-walk-heel`, the title
+  walk-up): at 1.10 s the rear shoe is up on its toe box as it leaves the floor, where before it stayed flat; at a walk
+  the lift is small (17 degrees). In the same frame the dribbled ball is beside the shin, not in it.
+- **Title moves** (`t5-move-betweenlegs`): between the legs now steps into a wider split and catches the ball further
+  behind the left hip; it still reads as the move. The step-back jumper's set brings the shooting wrist 0.10 from the
+  head bone (the held path dips toward his face before the release); that hand is left on the ball (left as it is).
+
+### Task 6: body language with the ball and after the play (motion version 4)
+
+Pictures: `docs/players/after/t6-*.jpg` (each before above, after below; Medium; the full sheets in git-ignored
+`ui-shots/players-t6/`). Critique:
+
+- **Crossover** (`t6-move-crossover`, 0.08 / 0.24 / 0.32 s, front and left): the right foot now plants wide as he sells
+  right (0.17 out from the stance) and he pushes off it; at 0.32 s the left shoulder is down with the ball. Before, the
+  feet never moved and the side bend went the wrong way (the rig bent him right for a + "toward his left"; fixed from
+  version 4, `motion.js SIDE`). It reads as a push-off rather than a weight shift, but the dip is still modest at this
+  size (0.063 between the shoulders).
+- **Between the legs** (`t6-move-betweenlegs`): a wider split (the right foot 0.16 out and back), hips 10 cm down instead
+  of 17 (the brief's 6-10 cm); the ball still has 0.042 of gap through the legs. The shoulders come round to the left
+  as it is caught behind the hip.
+- **Behind the back** (`t6-move-behindback`): the right foot steps out as the ball goes back past the hip; at 0.56 s the
+  left shoulder dips as he goes left with the ball, where before he stayed square.
+- **Reactions** (`t6-reactions`): the high five reads at sheet scale (both arms up, hands meeting above the heads at
+  1.28-1.45 s after the make, the teammate having jogged 2.9 units); the chest bump reads as two players hopping into
+  each other but not as clearly (they stop SPACE.contest apart, so the chests do not touch). The bigger hands-on-hips and
+  head shake are only a little more visible than before at this camera distance: deeper slump and head lower, the same
+  pose otherwise.
+- **Live** (`t6-live-highfive`): the Auto camera's track shot after a visitors' floater, 1.28 s after it goes in: the
+  scorer and the teammate who came over, hands together above their heads. After a Kangs basket in the first play the
+  five happens in the run to the other end, on the wide shot, where it is too small to see.
+
+Task 6 fix round 1:
+
+- **The come-over is a jog.** A teammate jogs over and back at 4.5 u/s at most (4.2 m/s), speeding up and braking at
+  5.4 u/s² (5.0 m/s²). Before, it took a fixed time whatever the distance (up to 13 m/s on the way back). The pair
+  meets once he has had time to arrive. Every come-over is now limited to a teammate within 4 units, so a dunk with
+  nobody that close gets the flex alone; the sheet's dunk row is a tight dunk, with a teammate 3.9 away. In
+  `t6-reactions` (last two rows, after only) the five still meets above the heads at 1.28-1.45 s. The bump is a hop
+  and lean into each other at 1.62 s.
+- **The side-bend sign from version 4** (`t6-fix-side-euro-hook`, `t6-fix-side-steal`, `t6-fix-side-inandout`; each
+  before, with the rig's old sign, above after):
+  - The hook now leans away from the shooting arm at take-off (2.86-3.03 s), which is a hook's shape; before, it bent
+    toward the arm.
+  - The euro step's steps change only slightly, and so does the steal's reach toward the ball side.
+  - The in-and-out's sell (0.3 s) now takes the shoulders left with the weight, as its data says; before, they went
+    right. The double crossover, the hesitation crossover, the spin move and the figure eight bend by 0.06 or less;
+    they were opened and show nothing wrong.
+  - No data needed correcting.

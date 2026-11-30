@@ -67,7 +67,7 @@ export const playKey = c =>
     c.putback,
     c.afterSteal ? 1 : 0,
     c.points,
-    c.v ?? 0,
+    Math.min(c.v ?? 0, 3), // version 4 moves exactly as version 3 (src/basketball.js MOTION_VERSION)
   ].join('|');
 
 /* Each player's limits for a play, in units: slot body, seeded +-5% top speed and +-8% acceleration, and a reaction lag for

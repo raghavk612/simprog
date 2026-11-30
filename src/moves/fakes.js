@@ -260,7 +260,7 @@ export const rocker = {
     },
     { free: true, until: 0.97, bounce: [-0.4, 0.44] }, // the second jab: low and hard again
     { hold: 'R', until: 1.04, frame: 'base', keys: pullBack, n: pullN },
-    { free: true, until: 1.44, bounce: [-0.395, 0.31] },
+    { free: true, until: 1.44, bounce: [-0.42, 0.31] }, // out a little: clear of the jab foot coming back
     { hold: 'R', until: 1.44, frame: 'base', keys: [{ t: 0, p: R0 }], n: TOP },
   ],
   hands: {

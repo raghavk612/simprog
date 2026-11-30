@@ -3,6 +3,9 @@ import { GUARD, PALM, STANCE, topOf } from './core.js';
 
 const R0 = topOf('R'),
   L1 = topOf('L');
+/* The outside foot planted wide for the push-off (base frame [x, z, yaw]): a step out to the right of the stance, toes
+   turned out a little. */
+const PUSH = { R: [STANCE.R[0] - 0.17, 0.06, -0.12] };
 /* The wrist on top of a ball at p (palm down). */
 const onTop = p => [p[0], p[1] + PALM, p[2]];
 
@@ -12,6 +15,7 @@ export const crossover = {
   id: 'crossover',
   label: 'Crossover',
   family: 'handle',
+  play: 'crossover', // the change of hands src/ballsim.js calls a crossover (check.js holds its body language)
   start: 'R',
   end: 'L',
   duration: 0.55,
@@ -47,13 +51,19 @@ export const crossover = {
       { t: 0.5, p: [L1[0] + 0.01, L1[1] + PALM + 0.01, L1[2]], flex: -0.6, pron: 1.35 }, // on top as it arrives
     ],
   },
-  feet: [{ t: 0, R: STANCE.R, L: STANCE.L }],
+  // the outside (right) foot plants wide as he sells right and pushes him off it to the left; it comes back in under him
+  feet: [
+    { t: 0, R: STANCE.R, L: STANCE.L },
+    { t: 0.12, R: PUSH.R },
+    { t: 0.3, R: PUSH.R },
+    { t: 0.5, R: STANCE.R, L: STANCE.L },
+  ],
   body: [
     { t: 0, x: 0, drop: 0, side: 0, twist: 0, lean: 0 },
-    { t: 0.07, x: -0.03, drop: 0.05, side: -0.04, twist: -0.1, lean: 0.06 }, // sells right
-    { t: 0.15, x: -0.01, drop: 0.09, side: -0.02, twist: -0.04, lean: 0.1 }, // low as it goes
-    { t: 0.32, x: 0.04, drop: 0.09, side: 0.06, twist: 0.12, lean: 0.09 }, // weight goes left with it
-    { t: 0.45, x: 0.03, drop: 0.05, side: 0.03, twist: 0.06, lean: 0.05 },
+    { t: 0.07, x: -0.04, drop: 0.06, side: -0.05, twist: -0.1, lean: 0.06 }, // sells right, over the planted foot
+    { t: 0.15, x: -0.02, drop: 0.09, side: -0.02, twist: -0.04, lean: 0.1 }, // low as it goes
+    { t: 0.32, x: 0.05, drop: 0.09, side: 0.13, twist: 0.12, lean: 0.09 }, // pushed off left: the left shoulder dips with it
+    { t: 0.45, x: 0.03, drop: 0.05, side: 0.05, twist: 0.06, lean: 0.05 },
     { t: 0.55, x: 0, drop: 0, side: 0, twist: 0, lean: 0 },
   ],
 };

@@ -10,7 +10,8 @@ import atlas_bake as ab, raster  # noqa: E402
 import cloudmesh as cm  # noqa: E402  (atlas_bake puts assets-src/players on the path)
 
 GLB_GROUPS = ('core', 'arm_L', 'arm_R', 'hand_L', 'hand_R', 'jersey', 'shorts', 'sleeve_arm', 'sleeve_leg', 'headband',
-              'trim', 'shoes', 'shoes_sole', 'hair_buzz', 'hair_crop', 'hair_afro', 'hair_rows')
+              'trim', 'shoes', 'shoes_sole', 'hair_buzz', 'hair_crop', 'hair_afro', 'hair_rows',
+              'hair_fade', 'hair_twists')
 
 
 class Atlases(unittest.TestCase):

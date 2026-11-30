@@ -1,0 +1,830 @@
+# Review package: 861a391..HEAD
+
+## Commits
+f537f3b Task 6 final fix: the come-over never pops and is a jog in the run between plays
+e581121 Ledger: final review, fix wave dispatched
+
+## Files changed
+ .../sdd/2026-11-26-players-look/final-review.md    | 308 +++++++++++++++++++++
+ .../sdd/2026-11-26-players-look/progress.md        |   4 +
+ docs/motion-log.md                                 |   6 +-
+ src/arena/playback.js                              | 104 +++++--
+ src/reactions.js                                   |  39 ++-
+ tests/comeover.test.js                             | 134 +++++++++
+ 6 files changed, 571 insertions(+), 24 deletions(-)
+
+## Diff
+diff --git a/.superpowers/sdd/2026-11-26-players-look/final-review.md b/.superpowers/sdd/2026-11-26-players-look/final-review.md
+new file mode 100644
+index 0000000..3f2af40
+--- /dev/null
++++ b/.superpowers/sdd/2026-11-26-players-look/final-review.md
+@@ -0,0 +1,308 @@
++# Final whole-branch review: players-look (d8596d8..a8c1be3)
++
++Reviewer: final whole-branch seat (read-only; no edits, commits or pushes on this checkout; HEAD not moved).
++Inputs: the packaged diff `final-review-d8596d8..a8c1be3.diff` (read in passes: motion and gym code first, then
++reactions, moves, players, kits, classic batch, drills, tests and scripts; materials.js, clothFit.js and the Python
++build were skimmed), the plan's Global constraints, CLAUDE.md, and every Ruling, minor (deferred) and parked line of
++progress.md. HEAD of the checkout is 861a391 (a8c1be3 plus one ledger line and the diff package; no code change).
++
++What I ran myself. The checkout itself was left untouched. Builds and browser runs went into scratch copies made with
++`git archive`, each with its own copy of node_modules, so the shared `.vite` cache was not touched either. Browser
++runs were serialised with `flock /tmp/kangs-browser.lock`.
++
++- `npm test`: 490/490 pass, 45.0 s wall. Main (d8596d8, the same command in an archive copy): 436/436, 20.2 s.
++- `node scripts/motion-qa.mjs`: passed, 1,032 clips, 66 s.
++- `node scripts/moves-check.mjs`: ok for every move. Crossover, between the legs and behind the back meet
++  BODY_LANGUAGE.
++- `prettier --check`: clean. `vite build` in a copy of a8c1be3: ok.
++- Golden data. The clips and bodies of v1–v3 are byte-identical between d8596d8 and a8c1be3: 0 changed, 162 v3 clips
++  and 16 v3/v4 bodies added. Since the freeze (e4b55eb), no clip or body has changed and `docs/motion/qa-baseline.json`
++  is byte-identical.
++- The whole-branch trace control, a no-draw trace (`__gym.step(1, true)`, the Task 0 method):
++  - Setup: main (d8596d8, with the Task 0 harness copied in) against a8c1be3, with `src/arena/idle.js` and the six
++    move data files (crossovers, between, behind, fakes, jumper, waist) taken from main. There is no SIDE patch: with
++    main's idle the bodies never get version 4.
++  - `--v 3`: identical, every frame of all 22 scenes.
++  - `--v 2`: identical.
++  - `--v 1`: one scene differs, `low/classic dunk replay`, at its last frame (399). It is a 1-ULP difference in
++    camera.position.x and is deterministic over two runs on each side. See Minor 5.
++  - a8c1be3 as shipped, `--v 3`: all 22 scenes differ from frame 0 or 1, as Ruling 123 says.
++- A come-over measurement in the real gym (no draw, a8c1be3 as shipped): 78 staged made plays (13 kinds × 2 lanes ×
++  3 contests). For every teammate who comes over, it records his drawn position each frame. See Important 1.
++- An emulation of the same path in Node: `reactionsFor` / `reactionPlace` with the real code, and `blend` /
++  `startTransit` re-implemented from `playback.js`. It ran on 108 sequences of a made play followed by the next play.
++
++Scratch scripts: `/tmp/claude-0/-home-claude/cb80eacb-e80a-585a-a0c4-d5d0d4758d8e/scratchpad/headraw-comeover.mjs` (the
++gym measurement; it runs from `scripts/` of a copy of a8c1be3) and
++`/tmp/claude-0/-home-claude/cb80eacb-e80a-585a-a0c4-d5d0d4758d8e/scratchpad/comeover4.mjs` (the Node emulation).
++
++## Strengths
++
++- **The version 4 gate is clean and complete.**
++  - `bodyFixes(v)` (`src/motion.js`) guards every new body rule.
++  - The new state has its own channels (`m.def4`, `m.defT4`, `m.feet`), so the old path reads nothing new.
++  - `SIDE(fix)` keeps the old sign for v1–v3.
++  - `reactionsFor` branches on `clip.v >= 4` and leaves the old list untouched.
++  - `p.changes` and `bodyVersion` are added only for v4, and `moveV` / `playKey` read `min(v, 3)`, so v4 moves
++    exactly as v3. `tests/playsim.test.js` hashes the v3 and v4 samples bit for bit.
++  - The old reaction loop in `playback.js` adds `+0` lift and no `face` for old kinds.
++  - My whole-branch control confirms the gate on v2 and v3 for every frame. That is a stronger check than the per-task
++    controls, which each ran against the previous task's base.
++- **The freeze discipline held.**
++  - v3 golden clips and bodies were added before the bump, and no older entry changed afterwards.
++  - The update path refuses to change a recorded play, and `tests/golden.test.js` now also fails on an unrecorded
++    scene.
++  - The motion:qa root cause (V8 builds hash full-precision doubles) was found and fixed properly (round to 1e-6,
++    `tests/motionQaHash.test.js`). No baseline was papered over.
++- **Appearance is hashed from identity.** Hair, socks, shoes, build and facial hair (`lookFor`, `buildFor`) come from
++  hashes of who the player is, never from a simulation RNG stream. `floorShoes` gives at least 3 colourways by
++  construction, by person and not by slot.
++- **Performance held** (risk c):
++  - Draw calls are identical at every measured level: Low 118/169/74, Medium 343/406/350 (title/live/replay).
++  - Low's instanced count stays at 169 live.
++  - Low triangles grew 11.4k (title) and 14.2k (live), within Task 4's 20k budget. Medium triangles grew 0.3%.
++  - Median frame times are equal or better.
++  - Downloads: Low +0.9%, Medium +2.7% (`docs/perf/players-t6.json` against `players-before-cloud.json`). High from
++    file sizes (GLBs plus full maps): −0.1%.
++  - The 15k per-player cap is still asserted, and so is the CPU guard for `prepareCloth` (200–290 ms here, as on main).
++- **The tests measure real behaviour**, not mocks. `bodyHarness.drive` poses bodies the way the Arena does.
++  `bodies.test.js` covers 200 seeded plays plus the golden scenes for head, torso, knee, ball gap, ball step, high-hand
++  placement and toe drift, and states its allowances against measured rates. The moves body-language test fails on the
++  old data, as TDD asks.
++- **The documentation is good.** `motion-log.md` has a v4 section, `realism-log.md` has per-task critiques, and the
++  moves README covers `play` and the side sign. Module headers were updated wherever behaviour changed.
++
++## Issues
++
++### Critical (Must Fix)
++
++None.
++
++### Important (Should Fix)
++
++1. **A teammate who comes over pops at the end of the play and is not speed-limited in the gym** (risk b; this is
++   deferred minor 137, and it is real).
++   - Files: `src/arena/playback.js:150` and `:167` (`startTransit` and `snapshot` take `from` from `p.position`, the
++     *drawn* spot), `:229-237` and `:361` (`reactionPlaces` re-applies the come-over to `wanted`), and
++     `src/reactions.js:151-163` (`reactionPlace`).
++   - **What's wrong: the offset is applied twice at the play boundary.**
++     - The come-over is a mapping of the mate's wanted spot toward the scorer's: `k = 1 - w(d-gap)/d`. It has no
++       state.
++     - At the end of the play, `startTransit` (or `snapshot`) records `from` = the drawn position, which already
++       contains the offset. On the next frame `wanted ≈ from`, and `reactionPlaces` applies the offset again.
++     - The resulting jump is `w(1-w)(d-gap)` in one frame. The play resolves about 0.62 s before it ends, and the five
++       is usually mid-trip at that moment, so the jump lands on most fives.
++   - **What's wrong: the offset scales with the live distance.**
++     - During the run between plays, `d` is the live distance between two players who are both running, and the share
++       `w` is timed on `reach`, the length of the trip at the end of the play.
++     - So the drawn speed is the run plus `w'·(d-gap)`. It is not capped by `COME`.
++   - **Measured in the real gym** (a8c1be3, 78 made plays, 40 with a come-over, 11,620 mate-frames):
++     - At the play's end, 44 of 49 come-overs jump between 0.24 and 0.88 units in a single frame (median about 0.64
++       units, about 60 cm). That is 36–49 m/s for one frame.
++     - Away from that frame: p95 7.6 m/s and max 9.95 m/s in the run between plays (`clap`, euro). 294 frames are
++       above 8 m/s. The max inside the play itself is 5.95 m/s, against the 4.2 m/s jog in `COME`.
++     - The Node emulation agrees: median jump 0.64 units, against 0.055 units when `from` is taken without the offset.
++       In 16% of sequences it also leaves the mate up to 1.9 units off his spot after the next play has started,
++       against the plan's "in the time the play already has".
++   - **Why it matters:**
++     - `realism-log.md` says the five after a Kangs basket "happens in the run to the other end, on the wide shot". So
++       this teleport and the fast slide are what a viewer sees on most made baskets with a teammate within 4 units.
++     - Ruling 125 accepted end-of-play selection only on condition that the offset be speed- and
++       acceleration-limited. In the gym that condition is not met, and no test measures the drawn path
++       (`tests/reactions.test.js:194` uses static end-of-play positions).
++   - **How to fix:**
++     - Do not bake the offset into `from`. Keep each person's un-offset wanted spot from the last frame and use it in
++       `startTransit` and `snapshot`, or subtract the current offset.
++     - Better still, make the come-over an explicit offset state per reaction that changes by at most `COME.top·dt`
++       (and `COME.accel`) a frame, as `clearBall` does for the ball.
++     - Add a test that drives `playFrame`'s wanted, blend and transit path, or the harness measurement above, and
++       asserts the drawn speed of the mate minus his own run through the play's end, the run between plays and into
++       the next play.
++
++### Minor (Nice to Have)
++
++1. **Test suite time** (risk d).
++   - `npm test` takes 45 s against 20 s on main (+25 s; 436 → 490 tests).
++   - `tests/bodies.test.js` alone is 15.6 s (200 plays × 3 actors at 60 fps with full IK). Golden is 3.6 s, reactions
++     1.7 s (the seeded made plays) and playsim 2.1 s.
++   - CLAUDE.md:11 says "~2 s", which was already wrong on main (20 s).
++   - Fix: subsample the 200-play test in `npm test`, for example 50 plays, and run the full 200 under an env flag or
++     in `motion:qa`, which is already a gate. Correct the CLAUDE.md number.
++2. **A test name overclaims.** `tests/bodies.test.js:432` says "posed exactly as before, whatever came before it (no
++   state carried over)".
++   - `keepHandOut` writes `a.quaternion` and the elbow absolutely (`src/motion.js:1058-1077`), and the old path eases
++     from the previous arm pose (`a.quaternion.slerp`, `:943`, `:1002`, `:1351`).
++   - So a v3 play that follows v4 frames (the title or the idle gym) carries the v4 arm state for its first frames.
++   - The test uses `ball: null`, so neither `keepHandOut` nor the face target fires. It passes without exercising the
++     case.
++   - This is inside Ruling 123's acceptance (idle and title carry-over), but the name should say what is proven, or
++     the test should use a ball and a hand inside the head.
++3. **The motion log is out of date.** `docs/motion-log.md:374` says the v1–v3 "gym traces are unchanged".
++   - As shipped, every v2/v3 trace scene differs, through the title's gait and arm state. Only the control is
++     identical.
++   - Document the control method there: idle.js plus the move data files from the base, then `--v 2` and `--v 3`.
++     Future refactors cannot use the plain trace against an old baseline.
++4. **The in-game push-off is not shown.** `src/moves/stage.js:131` (`gait: true, feet: {}`): in games the handler's
++   legs keep their gait, so the plan's "pushes off sideways with the outside foot ... in games whenever ballsim.js
++   picks a change of hands" shows only on the title.
++   - The reason (planted move feet would slide at 1.6–4.7 u/s) is sound and is documented in the moves README.
++   - It is a plan deviation that no Ruling line covers. Ask for an explicit ruling.
++5. **The v1 trace was never gated.**
++   - `--v 1`, Low, dunk replay, last frame: camera.position.x differs by 1 ULP (7.996100401167231 → …232).
++   - Swapping only `src/classicBatch.js` back to main makes it identical.
++   - Likely cause: the banded geometry clone (`classicBatch.js:63`) draws from `Math.random` for three.js UUIDs. That
++     shifts the trace's seeded random stream, and the camera shake's `x += jx … x -= jx` (`src/arena.js:318`) leaves a
++     rounding residue.
++   - Nothing visible changes and no v1 behaviour changes. But the plan's gates trace only `--v 2` and `--v 3`, so v1
++     was never checked in the gym. Consider adding `--v 1` to the gate list.
++6. **Merge hygiene** (risk e).
++   - The branch commits `.superpowers/`: 27 files, 577 KB at a8c1be3, including several review diff packages. 18
++     commits touch only the ledger.
++   - It also commits about 12.4 MB of JPG evidence under `docs/players/` and `docs/superpowers/`. The plan asked only
++     for the before crops in the repo, with after-sheets in the git-ignored `ui-shots/`.
++   - Decide before merge whether the ledger goes to main (squash, or drop `.superpowers/`) and whether all the after
++     JPGs should stay.
++7. **Duplicated harness and measurement code** (risk e).
++   - `scripts/hair-luminance.mjs`, `shoe-contrast.mjs` and `player-contrast.mjs` each carry their own `lab()`,
++     mask-render and measure loops.
++   - `tests/golden.test.js` keeps its own `kit`, `loadTemplate`, `shotPerform` and `driveFrames` beside
++     `tests/bodyHarness.js`, whose header says it is shared with the golden scenes. Only `GOLDEN_SCENES` is shared.
++   - `tests/bodies.test.js:90` copies `CAPS.handDist`.
++   - No dead code, unused imports or stray `console.log` were found in `src/`. `docs/perf/tmp.json` predates the
++     branch.
++8. **The readability target was missed and stays open.** Kangs contrast is +10.9% against the plan's +25% (Ruling
++   69). The ruling said to revisit through lighting in Task 6 or later, and Task 6 did not. Carry it as a known gap in
++   the merge notes.
++9. **The dunk's teammate is rare and the bump does not touch.**
++   - Under the 4-unit rule (Ruling 124) only 2 of 24 seeded dunks get a chest bump, so the plan's "a dunk gets the
++     flex plus a teammate" is rarely delivered.
++   - The bump stops at `SPACE.contest`, so the chests never meet.
++   - Both are accepted costs. Recording them so they are not lost.
++
++## Rulings weighed
++
++| Ruling (progress.md line) | Verdict |
++|---|---|
++| 17 M1 checks optional | Accept. High (M1) visuals, perf and the rim on High remain unverified at merge. Worth one M1 pass before release. |
++| 27 / T1 trace by the no-draw compare | Accept. I used the same method; draw and no-draw were shown equivalent in Task 0. |
++| 30 T1 inseam patches beyond the 0.2 rule | Accept. The goal (3 loops, no skin) is met and tested. |
++| 31 T1 kit ±10% as the kit total | Accept. `tests/kitTopology.test.js` asserts it. |
++| 32 T1 inner-thigh fix before review | Accept. `kitStance.test.js` was added. |
++| 41 appearance from identity hashes | Accept. This is why look work never touched trace or golden. |
++| 44 / 54 / 55 motion:qa pre-existing failure, then the prep task | Accept. The root cause is convincing (V8 last bits); golden already ignores below 1e-5. |
++| 52 T3 hair reuses switching; skin range kept | Accept. Draw calls are unchanged. |
++| 62 hairline by distance to the edge | Accept. |
++| 66 V-neck into Task 4 | Accept. It was fixed at load (`fitKitEdges`). |
++| 69 rim at +10.9%, not +25% | Accept the reasoning, but the acceptance criterion is unmet and the promised revisit did not happen (Minor 8). |
++| 70 rim on LOD1 | Accept. |
++| 71 shoe distance 9.9 → 8.2 | Accept. |
++| 94 v4 high hand in front of the face | Accept. Measured in bodies.test (2% allowance against 0.8%). |
++| 95 T5 drive trace differences title-derived | Accept. My whole-branch control is identical on v2 and v3. |
++| 96 / 117 perf with --repeat 3 | Accept. |
++| 97 sprint heel picture | Accept. |
++| 115 v4 ball path stays v3's | Accept. playsim hashes v4 against v3. |
++| 116 / 123 trace differences only through title/idle, proven by a control | Accept. Re-run here against main (not the per-task bases): v2 and v3 identical. But Minor 2, 3 and 5 qualify "bit-identical" and the docs should say so. |
++| 124 every come-over within 4 units, including the dunk | Accept as a design call (Minor 9 records the cost). |
++| 125 end-of-play selection with a speed- and acceleration-limited offset | Its premise does not hold in the gym (Important 1). It needs the fix, or a new ruling. |
++
++## Deferred minors triage
++
++**Must fix before merge**
++
++- **137** (Task 6): the come-over speed during the run between plays is unmeasured. It is real, and it comes with a
++  one-frame pop of 0.24–0.88 units on most fives. This is Important 1.
++
++**Can stay deferred** (reason in brief)
++
++- Task 0
++  - 22, the unused FOV constant (`scripts/sheet-cams.mjs:31`, still there): cosmetic.
++  - 23, the fragile main-guard: tooling only.
++  - 24, "GLB test only ≥ 3 loops": superseded, since `kitTopology.test.js` now asserts exactly 4 and 3 near and far.
++  - 25, --fast verified on closeups only: no M1, and the trace uses no-draw anyway.
++- Task 1
++  - 36, the docstring 1.5 cm vs 4 cm: doc only. Fix it with any next build_players.py touch.
++  - 37, cloth blemishes: visual polish, not regressions.
++  - 38, STRETCH 4 against a measured 3.8: a margin risk only when the GLBs are rebuilt.
++  - 39, the rest of task-1-review.md: the weaker cover floor, no unit tests for the geometry helpers, the coupling,
++    and dead legacy bake code (`inside_body`, `smooth_openings`). These are Python pipeline hygiene, best done with
++    the next pipeline task.
++- Task 2
++  - 48, shoe zones duplicated in GLSL and JS: a drift risk only, and the JS side is tested.
++  - 49, possible sock rib shimmer: visual.
++  - 50, PANEL_WIDTH / 0.13 duplicated: cosmetic.
++- Task 3
++  - 63, alphaT: done in Task 4 (`materials.js` recomputes alphaT).
++  - 64, the rest: twists through the headband (1 in 30), twists LOD1 tris, Medium downloads (+2.7% total in the
++    t6 run), faint stubble, reddish ears, the hard-coded head offset, hair-luminance shot definitions (see Minor 7),
++    and players-t3.json's commit field. None affects correctness.
++- Task 4
++  - 74, court sizes copied into `RIM_SCENE`: a drift risk if the court changes. Import from the gym when next
++    touched.
++  - 75, wordmark measured without its letter spacing: worst case still inside the 512 px decal.
++  - 76, normals after `fitKitEdges`: a few-mm edge move.
++  - 77, the CPU guard: re-measured at 200–290 ms of CPU, the same as main.
++  - 78, the rim darkens rather than outlines: see Minor 8.
++  - 79, the 9 px phone ring: a reporting nuance.
++- Prep
++  - 86–89 (NaN as null, anchors refreshed, determinism below 1e-6, the rounding boundary): all negligible and
++    documented.
++- Task 5
++  - 98, the golden copies and the bodyHarness comment: Minor 7. Fix the comment when convenient.
++  - 99, the girth build not in the clearance radii: 2–3 cm with the strong build.
++  - 100, the narrow scope of the knee-over-foot test.
++  - 101, no clearance for the idle dribbler: idle and title only.
++  - 102, the Vector3 per `clearCapsule` call: a few allocations a frame.
++  - 103, `m.crouch` in the performance branch: fixed in Task 6, since `src/motion.js` now uses `crouchNow` there.
++  - 104, test time: Minor 1. Recommended, not blocking.
++  - 105, the title step-back wrist 0.10 from the head: pre-existing, title only.
++  - 109–113 (the clearBall cap, the shared `_cs` scratch, the 2× allowances, the commit-message percentage,
++    catch-up frames): bounded by tests or history-only.
++- Task 6
++  - 126, the deep check asserts the input drop.
++  - 127, handDist copied: Minor 7.
++  - 128, `Math.abs` lets an inward step pass: today's moves step outward.
++  - 129, the vacuous `lookPitch`.
++  - 130, the golden yaw against the drawn yaw.
++  - 131, one frame late.
++  - 132, the bump never touches: Minor 9.
++  - 133, `void at` and 12.96.
++  - 138, side-flip pictures for the other moves: described and bounded at 0.06 rad.
++  - 139, 2 of 24 dunk bumps: Minor 9.
++
++No "parked" lines are in the ledger.
++
++## Recommendations
++
++- Fix Important 1 with an explicit, rate-limited come-over offset that is never baked into `from`, and a test that
++  measures the drawn path through the play's end and the run between plays. Then re-measure with the harness script
++  above.
++- Add `--v 1` to the trace gate, and write the control method (idle and move data files from the base) into
++  `docs/motion-log.md`. Re-take the `trace-v2` and `trace-v3` baselines at merge, so later work compares against this
++  branch.
++- Subsample `bodies.test.js` in `npm test` and fix CLAUDE.md's "~2 s".
++- Before merging: decide on `.superpowers/` and the after JPGs, and carry the open gaps (High unverified, readability
++  +10.9% against +25%, the push-off on the title only) in the merge notes.
++
++## Declined to judge
++
++- The art itself (hair shells, skin grade, faces, kit cloth, shoes): I did not open the before/after images. The
++  per-task reviews judged these from the pictures, and I relied on them.
++- The Python build and bake pipeline (`scripts/build_players.py`, `assets-src/players/**`): skimmed only. It is offline
++  tooling, the per-task reviews covered it, and its outputs are covered by the GLB tests.
++- Shader internals in `src/materials.js` (rim, girth, sock, hair fade, shoe zones): skimmed for draw-call and
++  program-count effects only, not for correctness per pixel.
++- High level and the M1: these cannot be checked here (llvmpipe does not draw High). Ruling 17 covers it.
++- The drills and the UI (`check:ui`): no UI change on the branch. The drills only gained `rim: false` and a build,
++  which Task 4's fix round pictured.
++- Whether the v4 side-bend flip looks right on every finish and steal: pictured in Task 6's fix round for euro, hook,
++  steal and in-and-out. Others are described only (deferred 138).
++
++## Assessment
++
++**Ready to merge?** With fixes
++
++**Reasoning:** The version 4 gate is sound: v1–v3 clips, bodies and qa hashes are unchanged, and a whole-branch trace
++control against main is identical on v2 and v3. The look work stays within every performance budget. One real
++presentation bug remains in Task 6's team reactions: the teammate who comes over pops 0.24–0.88 units in one frame at
++the play's end and runs up to about 10 m/s in the run between plays. It should be fixed, with a test of the drawn path,
++before merge. Everything else is minor or an accepted, recorded cost.
+diff --git a/.superpowers/sdd/2026-11-26-players-look/progress.md b/.superpowers/sdd/2026-11-26-players-look/progress.md
+index 811c6a6..20fbc7c 100644
+--- a/.superpowers/sdd/2026-11-26-players-look/progress.md
++++ b/.superpowers/sdd/2026-11-26-players-look/progress.md
+@@ -132,10 +132,14 @@ Task 6: minor (deferred): playback.js changePerform reads last frame's ball posi
+ Task 6: minor (deferred): chest bump stops at SPACE.contest so chests never meet; hipsBig/shakeBig barely visible at sheet scale
+ Task 6: minor (deferred): void at in reactions.test.js; magic 12.96 (3.6²) in contact-sheet.mjs
+ Task 6: fix round 1/5 dispatched (resume implementer) — Important 1 teammate speed, Important 2 SIDE flip pictures, dunk reach ≤ 4; FIX_BASE f04df94
+ Task 6: fix round 1 reported (commit 8fc530a; 490/490, motion:qa ok, control trace identical; mates ≤ 4.5 u/s, 5 m/s²; side flip pictured, no data changed); concern: only 2/24 seeded dunks get a chest bump under the 4-unit ruling (accepted, per ruling cost); re-review dispatched (sonnet) on review-f04df94..8fc530a.diff
+ Task 6: fix round 1/5 (3 addressed, 0 open — teammate jog limits, SIDE flip pictured, 4-unit come-over incl. dunk; commits f04df94..8fc530a)
+ Task 6: minor (deferred): come-over speed test uses static end-of-play positions; during the transit run (playback.js wanted positions ~354-361) drawn speed = run + offset, unmeasured — final review should look
+ Task 6: minor (deferred): double cross, hesitation, spin, figure eight side flip described in realism-log only, no committed pictures
+ Task 6: minor (deferred): only 2/24 seeded dunks get a chest bump under the 4-unit ruling
+ Task 6: complete (commits ff44275..8fc530a, review clean after fix round 1)
+ Final: whole-branch review dispatched (opus) on final-review-d8596d8..a8c1be3.diff (filtered: no ledger, generated JSON or images); pointed at rulings, deferred minors and five cross-task risks
++Final: review — With fixes (Critical 0, Important 1, Minor 9); final-review.md. Trace control vs main re-run: v2/v3 identical on all 22 scenes (v1 one 1-ULP camera diff, minor)
++Final: Important 1 — come-over pull is stateless and baked into from/snapshot at the play's end, so it is applied twice: 0.24–0.88 u one-frame pop on 44/49 come-overs, ~10 m/s in the run between plays, up to 1.9 u off his spot into the next play; ruling 125's condition not met in the gym
++Final: Ruling: the fix wave carries Important 1 (rate-limited offset kept out of from/snapshot, test on the drawn path through play end and transit) and the docs/motion-log.md:374 wording; other minors stay deferred for the merge notes — cost if wrong: a minor the user wanted fixed waits for a follow-up
++Final: fix wave dispatched (resume Task 6 implementer, opus); FIX_BASE 861a391
+diff --git a/docs/motion-log.md b/docs/motion-log.md
+index bc5aaee..6936b61 100644
+--- a/docs/motion-log.md
++++ b/docs/motion-log.md
+@@ -364,21 +364,25 @@ possession's first play when it starts and the second in idle time.
+ 
+ Gate: tests 335, build, motion:qa passed on 1,032 plays, golden unchanged, trace `--v 2` identical to the pre-motion
+ reference on all 9,280 frames. No phase gate failed three times; nothing was added to docs/OPEN-QUESTIONS.md.
+ 
+ ## Version 4: bodies that keep to themselves (players-look, Task 5)
+ 
+ Version 4 moves every player and the ball exactly as version 3 (the play's key, which seeds the bodies and the ball,
+ reads `min(v, 3)`; `tests/playsim.test.js` checks every sample bit for bit). Only the pose changes, and only for plays
+ of version 4 (the pose's `bodyVersion`; the gym passes it to `animateAthlete` as `ctx.version`) and in the idle gym and
+ on the title, which have no play version. Versions 1 to 3 run none of it (`bodyFixes`) and read nothing it keeps: their
+-golden bodies, motion:qa hashes and gym traces are unchanged. `src/motion.js SELF` holds the body's own space, measured
++golden bodies and motion:qa hashes are unchanged. Their gym traces (`npm run trace -- --v 2` and `--v 3`) are not: the
++title and the idle gym between plays change on purpose (version 4 posing and title moves in Task 5; the accelerating
++run back in Task 6), and that state (every player's gait phase, where he stands) carries into each scene after the
++title, so as shipped every scene of the v2 and v3 traces differs. With the title moves, the idle run back and the side
++sign reverted (the control), every frame of every scene is identical, so the plays themselves are posed as before. `src/motion.js SELF` holds the body's own space, measured
+ on the three templates as parts of the shoulder joint's distance from the spine:
+ 
+ - **Hands out of the head and torso** (`keepHandOut`): after an arm is posed (the play's arm pose, the dribble, the
+   defensive stance, a swat, a performance), a wrist inside a 0.15 sphere round the head bone or the torso's capsule
+   (spine to neck, the jersey's depth) is taken out the shortest way and the arm solved to it, the elbow kept where it was.
+   A performance's hand on the ball stays on it (the move's ball path is the move's to keep clear).
+ - **The on-ball high hand** (`DEFEND.face`): it rises in front of the defender's face, 0.36 from the head bone toward the
+   man (turned at most 0.9 rad off his facing) at eye level, between his face and the man, eased from the help stance as
+   the old target is (its own eased target, `m.defT4`; the old one goes on unread).
+ - **Defensive stance**: the feet 1.3 x the shoulder width apart (`defenseStance`: the hip's abduction for it), the toes
+diff --git a/src/arena/playback.js b/src/arena/playback.js
+index 7135b52..3962e98 100644
+--- a/src/arena/playback.js
++++ b/src/arena/playback.js
+@@ -15,23 +15,40 @@ import {
+   dribbleAt,
+   DRIBBLE,
+   blockHit,
+   blockPlan,
+   flightPath,
+   motionOf,
+ } from '../basketball.js';
+ import { keepApart, SPACE, clearBall, mixAngle } from '../motion.js';
+ import { finishFrame, putbackFrame } from '../finishes.js';
+ import { actionFrames } from '../actions.js';
+-import { reactionsFor, reactionFrame, reactionPlace, PAIR } from '../reactions.js';
++import {
++  reactionsFor,
++  reactionFrame,
++  reactionPlace,
++  PAIR,
++  REACTIONS,
++  comeStep,
++  comeTime,
++  comeReach,
++  COME,
++} from '../reactions.js';
+ import { changePerform } from '../moves/stage.js';
+ 
++/* Where the play has put a player, without a version 4 come-over's offset (reactionPlaces): what the run between plays and
++   the ease into the next play start from, so the offset is never counted twice. */
++const ownSpot = p => {
++  const c = p.userData.come;
++  return c ? { x: p.position.x - c.x, z: p.position.z - c.z } : p.position;
++};
++
+ export const playbackMethods = {
+   play(event, { replay = false } = {}) {
+     this.event = event;
+     this.reactions = null;
+     this.replaying = replay;
+     this.director?.reset();
+     this.run++;
+     this.playTime = 0;
+     this.paused = false;
+     this.clipIndex = -1;
+@@ -131,48 +148,50 @@ export const playbackMethods = {
+   /* Before a play, if anyone is far from his starting spot (the other end after a basket or a rebound), the play clock waits
+     while everyone runs there at a game pace: about 5.5 units a second on average (a run, quicker in the middle of the trip),
+     each player at his own distance, the new ball handler dribbling it up. Presentation only: the play itself is unchanged. */
+   startTransit(clip, index) {
+     if (!this.motion || !this.posed) return false;
+     const start = sampleClip(clip, 0).actors,
+       RUN = 5.5,
+       MAX = 4.2;
+     let longest = 0;
+     this.people.forEach((p, i) => {
+-      if (start[i])
+-        longest = Math.max(longest, Math.hypot(start[i].x - p.position.x, start[i].z - p.position.z));
++      const q = ownSpot(p);
++      if (start[i]) longest = Math.max(longest, Math.hypot(start[i].x - q.x, start[i].z - q.z));
+     });
+     if (longest < 1.5) return false; // close enough: the usual quick ease
+     const dur = Math.min(MAX, longest / RUN) + 0.2;
+     this.people.forEach((p, i) => {
+       const a = start[i],
+-        d = a ? Math.hypot(a.x - p.position.x, a.z - p.position.z) : 0;
++        q = ownSpot(p),
++        d = a ? Math.hypot(a.x - q.x, a.z - q.z) : 0;
+       p.userData.from = {
+-        x: p.position.x,
++        x: q.x,
+         y: p.position.y,
+-        z: p.position.z,
++        z: q.z,
+         yaw: p.rotation.y,
+         t0: 0,
+         dur: Math.min(dur - 0.2, Math.max(0.35, d / RUN)),
+       };
+     });
+     const b = this.ball.position;
+     this.ballFrom = { x: b.x, y: b.y, z: b.z, t0: 0 };
+     this.transit = { t: 0, dur };
+     return true;
+   },
+   // Remember where everything is drawn right now; the next poses ease out of it instead of jumping.
+   snapshot(t0) {
+     if (!this.posed) return;
+-    this.people.forEach(
+-      p => (p.userData.from = { x: p.position.x, y: p.position.y, z: p.position.z, yaw: p.rotation.y, t0 }),
+-    );
++    this.people.forEach(p => {
++      const q = ownSpot(p);
++      p.userData.from = { x: q.x, y: p.position.y, z: q.z, yaw: p.rotation.y, t0 };
++    });
+     const b = this.ball.position;
+     this.ballFrom = { x: b.x, y: b.y, z: b.z, t0 };
+   },
+   blend(from, pose, t) {
+     if (!from || !this.motion) return pose;
+     const dx = pose.x - from.x,
+       dz = pose.z - from.z,
+       d = Math.hypot(dx, dz, pose.y - from.y);
+     from.dur ??= Math.min(1.35, Math.max(0.3, d / 8));
+     const w = Math.max(0, (t - from.t0) / from.dur);
+@@ -220,33 +239,70 @@ export const playbackMethods = {
+     const big = SHOTS[clip.kind]?.three || isDunk(clip.kind);
+     if (clip.points && clip.team === 'home') this.cheer = big ? 1.6 : 1;
+     else if (clip.team === 'away' && (clip.outcome === 'block' || clip.outcome === 'steal')) this.cheer = 1;
+     if (isDunk(clip.kind) && clip.points) this.shake = 0.24;
+     else if (clip.outcome === 'block') this.shake = 0.18;
+   },
+   /* Version 4 reactions that bring a teammate over to the scorer (src/reactions.js reactionPlace): his wanted spot (changed
+      in place) taken toward his partner's. Returns the pairs [i, j, gap] that keepApart lets come as close as the
+      reaction stands them (a chest bump: SPACE.contest). */
+   reactionPlaces(wanted) {
+-    const pairs = [];
+-    for (const r of this.reactions || []) {
+-      if (!r.comes || !r.partner) continue;
+-      const i = this.people.indexOf(r.player),
+-        j = this.people.indexOf(r.partner);
+-      if (i < 0 || j < 0) continue;
+-      const at = reactionPlace(r.kind, r.t, r.delay, wanted[i], wanted[j], r.reach);
+-      wanted[i] = { ...wanted[i], x: at.x, z: at.z };
+-      const gap = PAIR[r.kind]?.gap;
+-      if (gap != null && gap < SPACE.min) pairs.push([i, j, gap]);
+-    }
++    const pairs = [],
++      dt = this.frameDt || 0;
++    this.people.forEach((p, i) => {
++      const r = this.reactions?.find(x => x.comes && x.partner && x.player === p),
++        j = r ? this.people.indexOf(r.partner) : -1,
++        c = p.userData.come;
++      if (!r && !c) return;
++      // the offset the come-over wants now (none once it is over or called off), followed at a jog (comeStep): kept
++      // apart from where the play puts him, so the run between plays starts from his own spot (startTransit, snapshot)
++      const at = j >= 0 ? reactionPlace(r.kind, r.t, r.delay, wanted[i], wanted[j], r.reach) : wanted[i],
++        s = (p.userData.come ??= { x: 0, z: 0, vx: 0, vz: 0 }),
++        fresh = s.on !== !!r && s.tx != null;
++      s.on = !!r;
++      // in the run between plays, never further off his own run than he can jog back from before the next play starts
++      let tx = at.x - wanted[i].x,
++        tz = at.z - wanted[i].z;
++      if (this.transit) {
++        // (less the time to stop and turn round if he is moving: his offset's own speed over the jog's braking)
++        const most = comeReach(
++            (this.transit.dur - this.transit.t) / Math.max(1, this.speed || 1) -
++              0.5 -
++              Math.hypot(s.vx, s.vz) / COME.brake,
++          ),
++          l = Math.hypot(tx, tz);
++        if (l > most) [tx, tz] = [(tx / l) * most, (tz / l) * most];
++      }
++      comeStep(s, tx, tz, dt, fresh);
++      wanted[i] = { ...wanted[i], x: wanted[i].x + s.x, z: wanted[i].z + s.z };
++      // a pair that stands closer than SPACE.min (the chest bump) keeps that allowance until he is back on his spot
++      if (r) [s.partner, s.gap] = [r.partner, PAIR[r.kind]?.gap ?? SPACE.min];
++      const k = s.partner ? this.people.indexOf(s.partner) : -1;
++      if (k >= 0 && s.gap < SPACE.min) pairs.push([i, k, s.gap]);
++      // back on his spot and still: done
++      if (!r && Math.hypot(s.x, s.z) < 1e-4 && Math.hypot(s.vx, s.vz) < 1e-3) p.userData.come = null;
++    });
+     return pairs;
+   },
++  /* At the start of the next play: a come-over (and the scorer's half of it) that cannot be over and back before that play
++     begins (`avail` seconds of the run between them, 0 without one) is called off; he jogs back to his own run at once. */
++  trimReactions(avail) {
++    const late = new Set();
++    for (const r of this.reactions || [])
++      if (
++        r.comes &&
++        r.t < r.delay + (REACTIONS[r.kind] || 0) + comeTime(r.reach ?? 0) &&
++        r.delay + (REACTIONS[r.kind] || 0) - r.t + comeTime(r.reach ?? 0) > avail - 0.4
++      )
++        late.add(r.player);
++    if (late.size) this.reactions = this.reactions.filter(r => !late.has(r.player) && !late.has(r.partner));
++  },
+   /* Where the ball is drawn in a play (playFrame): the play's ball, but held by the handler (or the stealer) while he is
+      still easing into his spot, carried up the floor in the run between plays, on a finish's own path, and scaled with a
+      player drawn taller or shorter than his model; passed along an arc when it changes hands (blendBall). o: the
+      offence's first slot; fin: the shooter's finish frame (src/finishes.js) or null; tr: the run between plays or null. */
+   placePlayBall({ pose, clip, o, clipTime, fin, tr }) {
+     // motion version 3: the ball is where its own physics puts it (src/ballsim.js), from where it was as the play began
+     if (pose.ballModel === 'physical' && !tr) {
+       const b = this.blendBall(pose.ball, clipTime);
+       this.ball.position.set(b.x, b.y, b.z);
+       // version 4: the dribbled ball drawn clear of the dribbler's legs as he is posed this frame (motion.js clearBall),
+@@ -325,20 +381,22 @@ export const playbackMethods = {
+       if (index === 1 && clip.defenderId !== undefined)
+         home.sort((a, b) => (a.id === clip.defenderId ? -1 : b.id === clip.defenderId ? 1 : 0));
+       this.cast(home, true);
+       this.castVisitors();
+       this.trail.forEach(d => (d.visible = false));
+       if (this.startTransit(clip, index)) {
+         this.playTime = index * CLIP_SECONDS;
+         clipTime = 0;
+         presentation = this.presentation();
+       } else this.snapshot(clipTime);
++      // version 4: a teammate coming over is back on his own spot before the next play starts
++      this.trimReactions(this.transit ? this.transit.dur / Math.max(1, this.speed || 1) : 0);
+     } else if (this.motion !== this.blendMotion) this.snapshot(clipTime);
+     this.blendMotion = this.motion;
+     const pose = sampleClip(clip, this.motion ? clipTime : presentation.resolved ? CLIP_SECONDS : 0);
+     // the play's motion version for the bodies (motion.js: from version 4 they keep out of themselves); older plays none
+     this.bodyVersion = pose.bodyVersion || 0;
+     if (!this.transit) {
+       // in a play the hand keeps the play's beat; motion version 3 dribbles a real bounce (src/ballsim.js) and says
+       // where the hand is
+       this.dribble = pose.dribble ?? dribbleAt(pose.bounce);
+       this.dribbleHand = this.dribble.hand;
+@@ -358,23 +416,27 @@ export const playbackMethods = {
+           tr ? tr.t : clipTime,
+         ),
+       ),
+       pairs = this.reactionPlaces(wanted),
+       mk = 5 - o,
+       kept = keepApart((this.spacing ??= {}), wanted, {
+         pinned: new Set([o]),
+         dt: this.motion ? this.frameDt : 0,
+         // motion version 3 keeps players apart itself and says which pairs may come closer (pose.contacts: a contest,
+         // a block, a steal's reach, a screen); this frame-by-frame push only covers the ease from the last play's spots
++        // (a teammate coming over to the scorer is not in the play's contacts: he keeps his distance from everyone, so no
++        // allowance runs out under him when the next play starts)
+         gap: (i, j) =>
+-          pose.contacts?.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2] ??
+           pairs.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2] ??
++          (this.people[i].userData.come || this.people[j].userData.come
++            ? SPACE.min
++            : pose.contacts?.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2]) ??
+           ((i === o && j === mk) || (i === mk && j === o)
+             ? clip.outcome === 'block'
+               ? SPACE.block
+               : SPACE.contest
+             : SPACE.min),
+       });
+     // a jump shooter's arms take the shot's form (basketball.js shotHands: the title jumper's), his legs their own jump
+     const feet = (this.shooterFeet ??= new THREE.Vector3()).set(kept[o].x, pose.actors[o].y, kept[o].z),
+       shooterArms =
+         pose.shotHands && !tr ? this.shotPerform(pose.shotHands, feet, this.people[o].scale.x) : null,
+diff --git a/src/reactions.js b/src/reactions.js
+index bae9268..1aff9f0 100644
+--- a/src/reactions.js
++++ b/src/reactions.js
+@@ -30,29 +30,64 @@ export const REACTIONS = {
+   shake: 1.2,
+   // version 4
+   five: 0.9,
+   bump: 1.0,
+   hipsBig: 1.25,
+   shakeBig: 1.25,
+ }; // seconds
+ /* The two-player reactions: the moment of contact (seconds into the reaction), how far apart they stand for it (centre
+    to centre: at least SPACE.contest), and how high the hands meet (a five; units, scaled with the player). */
+ export const PAIR = {
+-  five: { contact: 0.38, gap: SPACE.contest, hand: 2.0, side: 0.22 }, // hands meet 0.22 to one side of the line
++  five: { contact: 0.38, gap: SPACE.min, hand: 2.0, side: 0.22 }, // hands meet 0.22 to one side of the line
+   bump: { contact: 0.42, gap: SPACE.contest },
+ };
+ /* How far a teammate comes from to the scorer (units): from 4 at most, whatever he comes for (a dunk with nobody that close
+    gets the flex alone). */
+ const MATES = 4;
+ /* How a teammate comes over and goes back: a jog, from a standstill up to `top` (units/s: 4.2 m/s) at `accel` (units/s^2:
+    5 m/s^2), braking as hard into the spot. */
+-export const COME = { top: 4.5, accel: 5.4 };
++export const COME = { top: 4.5, accel: 5.4, limit: 5.2, brake: 6.2 }; // limit, brake: the drawn come-over's caps (4.8 m/s, 5.8 m/s^2)
++/* One frame (dt seconds) of a come-over as the gym draws it: state s = {x, z, vx, vz} (his offset from where the play puts
++   him, units, world; created by the caller as zeros) follows the offset reactionPlace wants (tx, tz) at no more than a
++   jog: its speed at most COME.limit and its change of speed at most COME.brake a second, whatever the two players' own
++   running does to the line between them. fresh: the wanted offset jumped (the come-over was called off): do not take its
++   jump for a speed. Changes s in place. */
++export function comeStep(s, tx, tz, dt, fresh = false) {
++  if (!(dt > 0)) return s;
++  const vtx = fresh || s.tx == null ? 0 : (tx - s.tx) / dt,
++    vtz = fresh || s.tz == null ? 0 : (tz - s.tz) / dt;
++  s.tx = tx;
++  s.tz = tz;
++  // the wanted offset's own pace, plus closing what he is behind it as fast as he can still stop on it (never past it)
++  const ex = tx - s.x,
++    ez = tz - s.z,
++    e = Math.hypot(ex, ez),
++    close = e > 1e-9 ? Math.min(COME.limit, Math.sqrt(1.6 * COME.brake * e), 8 * e) / e : 0;
++  let wx = vtx + ex * close,
++    wz = vtz + ez * close;
++  const w = Math.hypot(wx, wz);
++  if (w > COME.limit) [wx, wz] = [(wx / w) * COME.limit, (wz / w) * COME.limit];
++  let ax = (wx - s.vx) / dt,
++    az = (wz - s.vz) / dt;
++  const a = Math.hypot(ax, az);
++  if (a > COME.brake) [ax, az] = [(ax / a) * COME.brake, (az / a) * COME.brake];
++  s.vx += ax * dt;
++  s.vz += az * dt;
++  s.x += s.vx * dt;
++  s.z += s.vz * dt;
++  return s;
++}
++/* The longest trip he can jog in t seconds (comeTime's inverse). */
++export function comeReach(t) {
++  const { top: V, accel: A } = COME;
++  return t <= 0 ? 0 : t <= (2 * V) / A ? A * (t / 2) ** 2 : V * (t - V / A);
++}
+ /* Seconds a trip of L units takes at that jog. */
+ export function comeTime(L) {
+   const { top: V, accel: A } = COME;
+   return L <= 0 ? 0 : L < (V * V) / A ? 2 * Math.sqrt(L / A) : L / V + V / A;
+ }
+ /* How far into a trip of L units he is `tau` seconds after setting off: speeding up, at the jog, slowing down. */
+ function comeAt(L, tau) {
+   const A = COME.accel,
+     T = comeTime(L);
+   if (tau <= 0 || L <= 0) return 0;
+diff --git a/tests/comeover.test.js b/tests/comeover.test.js
+new file mode 100644
+index 0000000..d775c07
+--- /dev/null
++++ b/tests/comeover.test.js
+@@ -0,0 +1,134 @@
++// Motion version 4: a teammate who comes over to the scorer (src/reactions.js), as the Arena draws him through the end of
++// the play, the run to the next play's spots (playback.js startTransit / blend) and into the next play. The Arena's
++// playback methods run here on ten plain bodies (no drawing, no skeleton): his drawn path with the reactions on, less his
++// drawn path with them off, is the come-over alone.
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import * as THREE from 'three';
++import { playbackMethods } from '../src/arena/playback.js';
++import { poseMethods } from '../src/arena/pose.js';
++import { CLIP_SECONDS } from '../src/basketball.js';
++import * as L from '../scripts/motion-lib.mjs';
++
++const dt = 1 / 60,
++  M = L.M; // metres per game unit
++
++/* The Arena's playback on ten bodies: posePlayer puts each where the frame wants him. */
++function gym(reactions = true) {
++  const g = Object.assign(Object.create({ ...playbackMethods, ...poseMethods }), {
++    people: Array.from({ length: 10 }, () => {
++      const p = new THREE.Group();
++      p.userData = {};
++      return p;
++    }),
++    ball: new THREE.Group(),
++    trail: [],
++    nets: [],
++    focusRing: { visible: false, position: new THREE.Vector3() },
++    motion: true,
++    posed: true,
++    speed: 1,
++    frameDt: dt,
++    gait: 0,
++    run: 0,
++    state: null,
++    cast() {},
++    castVisitors() {},
++    score() {},
++    spinBall() {},
++    endFly() {},
++    placePlayBall({ pose }) {
++      this.ball.position.set(pose.ball.x, pose.ball.y, pose.ball.z);
++    },
++    blendBall: b => b,
++    posePlayer(p, q) {
++      p.position.set(q.x, q.y, q.z);
++      p.rotation.set(0, q.yaw, 0);
++    },
++  });
++  if (!reactions) {
++    const resolve = g.resolvePlay;
++    g.resolvePlay = function (clip, o) {
++      resolve.call(this, clip, o);
++      this.reactions = [];
++    };
++  }
++  return g;
++}
++/* Every frame of a possession: each body's drawn spot, the clip, whether the run between plays is on, the come-overs. */
++function run(event, reactions) {
++  const g = gym(reactions),
++    out = [];
++  g.play(event);
++  for (let f = 0; f < 60 * (2 * CLIP_SECONDS + 6) && g.playTime < 2 * CLIP_SECONDS; f++) {
++    g.playFrame(dt);
++    out.push({
++      at: g.people.map(p => [p.position.x, p.position.z]),
++      clip: g.clipIndex,
++      transit: !!g.transit,
++      comes: (g.reactions || []).filter(r => r.comes).map(r => g.people.indexOf(r.player)),
++      come: g.people.map(p => (p.userData.come ? [p.userData.come.x, p.userData.come.z] : [0, 0])),
++    });
++  }
++  return out;
++}
++
++test('version 4: a teammate comes over and back at a jog through the end of the play and the run to the next one', () => {
++  const made = L.clipSet().filter(x => x.clip.outcome === 'made' && x.clip.team === 'home'),
++    next = L.clipSet().filter(x => x.clip.team === 'away'),
++    r = L.rng(11),
++    stats = { plays: 0, jump: 0, speed: 0, accel: 0, left: 0 };
++  for (let n = 0; n < 40 && stats.plays < 14; n++) {
++    const { clip } = made[Math.floor(r() * made.length)],
++      event = {
++        home: 10,
++        visitor: 10,
++        points: clip.points,
++        away: 0,
++        lineup: [],
++        plays: [
++          { ...clip, v: 4 },
++          { ...next[Math.floor(r() * next.length)].clip, v: 4 },
++        ],
++      },
++      on = run(event, true);
++    const mates = new Set(on.flatMap(f => f.comes));
++    if (!mates.size) continue;
++    stats.plays++;
++    const off = run(event, false);
++    for (const i of mates) {
++      // where he is drawn less where he would be drawn without it: no jump from one frame to the next (keepApart's
++      // pushes off the others he passes are in it too: a fraction of a metre at most, never a pop)
++      const o = on.map((f, k) => [f.at[i][0] - off[k].at[i][0], f.at[i][1] - off[k].at[i][1]]);
++      for (let k = 1; k < o.length; k++)
++        stats.jump = Math.max(stats.jump, Math.hypot(o[k][0] - o[k - 1][0], o[k][1] - o[k - 1][1]));
++      // the come-over itself (his offset from his own run): a jog
++      let v0 = null;
++      for (let k = 1; k < on.length; k++) {
++        const a = on[k - 1].come[i],
++          b = on[k].come[i],
++          v = [(b[0] - a[0]) / dt, (b[1] - a[1]) / dt];
++        stats.speed = Math.max(stats.speed, Math.hypot(...v) * M);
++        if (v0) stats.accel = Math.max(stats.accel, (Math.hypot(v[0] - v0[0], v[1] - v0[1]) / dt) * M);
++        v0 = v;
++      }
++      // back on his own run by the time the next play starts (its first frame after the run between plays), and drawn
++      // within keepApart's give of where he would be without the come-over
++      const start = on.findIndex(f => f.clip === 1 && !f.transit);
++      stats.left = Math.max(stats.left, Math.hypot(...on[start].come[i]));
++      stats.drawn = Math.max(stats.drawn ?? 0, Math.hypot(...o[start]));
++    }
++  }
++  if (process.env.SHOW) console.log(JSON.stringify(stats));
++  assert.ok(stats.plays >= 8, `plays with a teammate coming over: ${stats.plays}`);
++  // no pop (it was 0.24-0.88 in a frame): the jog itself moves him at most 0.08 a frame; keepApart's pushes off the
++  // others he passes add a little
++  assert.ok(stats.jump < 0.15, `no jump: at most ${stats.jump.toFixed(3)} in a frame`);
++  assert.ok(stats.speed <= 5, `his come-over at most 5 m/s (${stats.speed.toFixed(2)})`);
++  assert.ok(stats.accel <= 6, `and 6 m/s^2 (${stats.accel.toFixed(2)})`);
++  assert.ok(
++    stats.left < 0.02,
++    `back on his own run when the next play starts (${stats.left.toFixed(3)} off)`,
++  );
++  assert.ok(stats.drawn < 0.15, `drawn where he would be without it (${stats.drawn.toFixed(3)} off)`);
++});

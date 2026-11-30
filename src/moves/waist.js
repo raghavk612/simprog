@@ -16,7 +16,7 @@ const mul = (a, k) => a.map(v => v * k);
    0 in front, -pi/2 at his right hip, -pi behind; the ball goes front -> right -> back -> left -> front (phi falling). */
 const Y = 1.03,
   RX = 0.36,
-  RZ = 0.33,
+  RZ = 0.35,
   CZ = 0.01;
 const ring = phi => [RX * Math.sin(phi), Y, CZ + RZ * Math.cos(phi)];
 

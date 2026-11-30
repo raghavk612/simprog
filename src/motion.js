@@ -121,8 +121,16 @@ export const SPACE = { min: 0.95, contest: 0.85, block: 0.5 }; // game units cen
    Each player is drawn at desired + an offset that eases back to zero. Two players too close are separated along the line
    between where they were drawn last frame (they were apart then, so the push never flips side as it would if taken from
    this frame's positions alone), and a player the play sends straight through another slides round him on the side he is
-   heading for. Without a previous frame (or with dt 0) it is a plain push apart. */
-export function keepApart(state, desired, { pinned = new Set(), gap = () => SPACE.min, dt = 0 } = {}) {
+   heading for. Without a previous frame (or with dt 0) it is a plain push apart.
+   pace ({limit, brake}: units a second, and a second squared; the run between plays of version 4 on,
+   src/arena/playback.js): each player's offset follows the push no faster than that (follow), so an overlap is resolved
+   over a few frames instead of in one push; `fade` (0..1) takes that much of it off again (the end of the run, which is
+   the next play's own way in: the play starts from its own spots whatever came before). */
+export function keepApart(
+  state,
+  desired,
+  { pinned = new Set(), gap = () => SPACE.min, dt = 0, pace = null, fade = 0 } = {},
+) {
   const n = desired.length,
     prev = state.drawn?.length === n ? state.drawn : null,
     off = state.off?.length === n ? state.off : desired.map(() => ({ x: 0, z: 0 })),
@@ -132,7 +140,11 @@ export function keepApart(state, desired, { pinned = new Set(), gap = () => SPAC
     for (let i = 0; i < n; i++)
       for (let j = i + 1; j < n; j++) {
         const need = gap(i, j),
-          d = Math.hypot(q[j].x - q[i].x, q[j].z - q[i].z);
+          dx = q[j].x - q[i].x,
+          dz = q[j].z - q[i].z;
+        // (well apart: skipped before the exact distance, which decides only near the gap)
+        if (dx * dx + dz * dz > need * need * (1 + 1e-9)) continue;
+        const d = Math.hypot(dx, dz);
         if (d >= need) continue;
         // separation direction: from last frame's drawn positions when they were apart, else from now, else fixed
         let nx = q[j].x - q[i].x,
@@ -172,9 +184,225 @@ export function keepApart(state, desired, { pinned = new Set(), gap = () => SPAC
         q[j].x += (tx / tl) * push * kj;
         q[j].z += (tz / tl) * push * kj;
       }
+  if (pace && dt > 0) {
+    const ps = (state.pace =
+      state.pace?.length === n ? state.pace : off.map(o => ({ x: o.x, z: o.z, vx: 0, vz: 0 })));
+    for (let i = 0; i < n; i++) {
+      follow(ps[i], q[i].x - desired[i].x, q[i].z - desired[i].z, dt, pace);
+      q[i].x = desired[i].x + ps[i].x * (1 - fade);
+      q[i].z = desired[i].z + ps[i].z * (1 - fade);
+    }
+  }
   state.drawn = q.map(p => ({ ...p }));
   state.off = q.map((p, i) => ({ x: p.x - desired[i].x, z: p.z - desired[i].z }));
   return q;
+}
+/* One frame (dt seconds) of a point that follows a moving target (tx, tz) the way a body can: its speed at most
+   caps.limit and its change of speed at most caps.brake a second (units), keeping up with the target's own pace and closing
+   what it is behind as fast as it can still stop on it (never past it). s = {x, z, vx, vz} changes in place (it remembers
+   the target, tx and tz, and its pace, tvx and tvz); fresh: the target jumped, do not take its jump for a speed. land: on
+   the target once caught up (closing what is left after keeping its pace this frame); without it a point keeping up is
+   drawn a frame of the target's pace ahead of it (the come-over offset, src/reactions.js comeStep, as it always was). */
+export function follow(s, tx, tz, dt, caps, fresh = false, land = false) {
+  if (!(dt > 0)) return s;
+  const vtx = fresh || s.tx == null ? 0 : (tx - s.tx) / dt,
+    vtz = fresh || s.tz == null ? 0 : (tz - s.tz) / dt;
+  [s.tx, s.tz, s.tvx, s.tvz] = [tx, tz, vtx, vtz];
+  const ex = tx - s.x - (land ? vtx * dt : 0),
+    ez = tz - s.z - (land ? vtz * dt : 0),
+    e = Math.hypot(ex, ez),
+    close = e > 1e-9 ? Math.min(caps.limit, Math.sqrt(1.6 * caps.brake * e), 8 * e) / e : 0;
+  let wx = vtx + ex * close,
+    wz = vtz + ez * close;
+  const w = Math.hypot(wx, wz);
+  if (w > caps.limit) [wx, wz] = [(wx / w) * caps.limit, (wz / w) * caps.limit];
+  let ax = (wx - s.vx) / dt,
+    az = (wz - s.vz) / dt;
+  const a = Math.hypot(ax, az);
+  if (a > caps.brake) [ax, az] = [(ax / a) * caps.brake, (az / a) * caps.brake];
+  s.vx += ax * dt;
+  s.vz += az * dt;
+  s.x += s.vx * dt;
+  s.z += s.vz * dt;
+  return s;
+}
+/* ---- The run between plays, version 4 on (src/arena/playback.js startTransit): a run a body can make ---- */
+// units and seconds (1 unit = 0.929 m). plan, planAccel: what each player's trip keeps to (8.3 m/s, 9 m/s^2); carry,
+// carryAccel: a trip and a come-over on top of it, together (9 m/s, 11 m/s^2: what the drawn body can follow); limit,
+// brake: the drawn body, whatever the trip, a come-over and keepApart add to it (9.3 m/s, 11.5 m/s^2: just under
+// motion:qa's caps for the plays' bodies, 9.5 m/s and 12 m/s^2); keep: how keepApart's push follows in it (units a second
+// and a second squared); lead: seconds of each trip's end on the play's own way in.
+export const TRANSIT = {
+  plan: 8.3 / 0.929,
+  planAccel: 9 / 0.929,
+  carry: 9 / 0.929,
+  carryAccel: 11 / 0.929,
+  limit: 9.3 / 0.929,
+  brake: 11.5 / 0.929,
+  keep: { limit: 2.5, brake: 5 },
+  lead: 0.8,
+};
+/* Where a trip is `tau` seconds after setting off: from a to b ({x, z}) in T seconds, going on from the way he was moving
+   (v0 = [vx, vz], units a second) and coming onto b moving as v1: a cubic Hermite curve (its speed and acceleration change
+   smoothly) to where the play would have had him TRANSIT.lead seconds before it starts, then on the play's own way in.
+   detour: its way round the others ({n, x, z}: offsets at n + 1 even moments of the trip, runApart). */
+export function runAt(a, b, v0, v1, T, tau, detour = null) {
+  // (set off at the plan speed at most: a body drawn moving faster, up to the drawn caps, brakes into it, paced)
+  const f0 = Math.hypot(v0[0], v0[1]);
+  if (f0 > TRANSIT.plan) v0 = [(v0[0] / f0) * TRANSIT.plan, (v0[1] / f0) * TRANSIT.plan];
+  const L = Math.min(TRANSIT.lead, T / 2),
+    T1 = T - L,
+    e = { x: b.x - v1[0] * L, z: b.z - v1[1] * L };
+  let p;
+  if (tau >= T1) {
+    const k = Math.min(tau, T) - T1;
+    p = { x: e.x + v1[0] * k, z: e.z + v1[1] * k };
+  } else {
+    const w = Math.max(0, tau / T1),
+      w2 = w * w,
+      w3 = w2 * w,
+      h = 3 * w2 - 2 * w3, // the share of the way from a to e
+      h0 = T1 * (w3 - 2 * w2 + w),
+      h1 = T1 * (w3 - w2);
+    p = {
+      x: a.x + (e.x - a.x) * h + v0[0] * h0 + v1[0] * h1,
+      z: a.z + (e.z - a.z) * h + v0[1] * h0 + v1[1] * h1,
+    };
+  }
+  if (detour) {
+    // (the detour's samples, a Catmull-Rom curve through them: it turns as smoothly as they do)
+    const { n, x, z } = detour,
+      f = Math.max(0, Math.min(n, (tau / T) * n)),
+      k = Math.min(n - 1, Math.floor(f)),
+      u = f - k,
+      c = (q, a, b, d, e) =>
+        0.5 *
+        (2 * b + (d - a) * u + (2 * a - 5 * b + 4 * d - e) * u * u + (3 * b - a - 3 * d + e) * u * u * u),
+      at = (q, j) => q[Math.max(0, Math.min(n, j))];
+    p.x += c(x, at(x, k - 1), at(x, k), at(x, k + 1), at(x, k + 2));
+    p.z += c(z, at(z, k - 1), at(z, k), at(z, k + 1), at(z, k + 2));
+  }
+  return p;
+}
+/* Trips that keep out of each other's way, planned: at every moment of the trips (15 a second) the pairs that would come
+   closer than need(i, j) (+ a little) are pushed apart as keepApart pushes them (one held to his line, `pinned`, leaves
+   it all to the other), and each trip takes the push it gets as a detour (the strongest push within 0.6 s, eased in and
+   out over 0.6 s either side; none at the run's start and eased out over its last second): so a sidestep at a body's
+   pace starts in time. A few
+   rounds, each on the trips with their detours so far. trips: [{a, b, v0, v1, slot, pinned}], all T seconds; each gets
+   its detour. */
+export function runApart(trips, T, need) {
+  const n = Math.max(4, Math.ceil(T * 15)),
+    W = Math.round(0.6 * (n / T)), // (samples in 0.6 s)
+    m = trips.length,
+    want = trips.map(a => trips.map(b => need(a.slot, b.slot) + 0.15)),
+    bell = Array.from({ length: 2 * W + 1 }, (_, j) => Math.cos(((j - W) / (W + 1)) * (Math.PI / 2)) ** 2),
+    sum = bell.reduce((a, b) => a + b, 0);
+  for (const r of trips) r.detour = { n, x: new Float64Array(n + 1), z: new Float64Array(n + 1) };
+  for (let pass = 0; pass < 3; pass++) {
+    const P = trips.map(r =>
+        Array.from({ length: n + 1 }, (_, k) => runAt(r.a, r.b, r.v0, r.v1, T, (k * T) / n, r.detour)),
+      ),
+      PX = trips.map(() => new Float64Array(n + 1)), // (the pushes, x and z, at every moment)
+      PZ = trips.map(() => new Float64Array(n + 1));
+    let any = false;
+    for (let k = 0; k <= n; k++)
+      for (let round = 0; round < 3; round++)
+        for (let i = 0; i < m; i++)
+          for (let j = i + 1; j < m; j++) {
+            const w = want[i][j],
+              ex = P[j][k].x + PX[j][k] - (P[i][k].x + PX[i][k]),
+              ez = P[j][k].z + PZ[j][k] - (P[i][k].z + PZ[i][k]),
+              now = Math.hypot(ex, ez);
+            if (now >= w) continue;
+            const pi = trips[i].pinned,
+              pj = trips[j].pinned;
+            if (pi && pj) continue;
+            // (apart along the line between them; on top of each other, a fixed way)
+            const far = now >= 1e-3,
+              dx = far ? ex : Math.cos(i * 7 + j),
+              dz = far ? ez : Math.sin(i * 7 + j),
+              g = (w - now) / (far ? now : 1),
+              ki = pi ? 0 : pj ? 1 : 0.5;
+            PX[i][k] -= dx * g * ki;
+            PZ[i][k] -= dz * g * ki;
+            PX[j][k] += dx * g * (1 - ki);
+            PZ[j][k] += dz * g * (1 - ki);
+            any = true;
+          }
+    if (!any) return;
+    for (let i = 0; i < m; i++) {
+      // the strongest push within W samples, then eased over W either side (a cos^2 bell, summing to one)
+      const X = PX[i],
+        Z = PZ[i],
+        mag = Array.from({ length: n + 1 }, (_, k) => Math.hypot(X[k], Z[k])),
+        top = Array.from({ length: n + 1 }, (_, k) => {
+          let best = -1,
+            most = 0;
+          for (let j = Math.max(0, k - W); j <= Math.min(n, k + W); j++)
+            if (mag[j] > most) [best, most] = [j, mag[j]];
+          return best;
+        }),
+        D = trips[i].detour;
+      for (let k = 0; k <= n; k++) {
+        let x = 0,
+          z = 0;
+        for (let j = -W; j <= W; j++) {
+          const q = top[Math.max(0, Math.min(n, k + j))];
+          if (q < 0) continue;
+          x += X[q] * bell[j + W];
+          z += Z[q] * bell[j + W];
+        }
+        // (none at the run's start, where he is, nor at its end, the play's own way in)
+        const edge = Math.min(1, k / W, (n - k) / Math.round(n / T)), // (over the last second)
+          e = edge * edge * (3 - 2 * edge);
+        D.x[k] += (x / sum) * e;
+        D.z[k] += (z / sum) * e;
+      }
+    }
+  }
+}
+
+/* Whether every trip [{a, b, v0, v1, offset}] taking T seconds keeps to TRANSIT.plan and planAccel, looked at about every
+   1/30 s (a trip sets off at the plan speed at most: runAt). offset(T, n): what goes on top of the trip at those n + 1
+   moments ([[x, z]]: a come-over, src/arena/playback.js comeOverPath): the two together keep to TRANSIT.carry and
+   carryAccel instead. */
+function runKeeps(trips, T) {
+  const n = Math.ceil(T * 30),
+    h = T / n;
+  return trips.every(({ a, b, v0, v1, detour, offset }) => {
+    const off = offset ? offset(T, n) : null,
+      at = k => {
+        const q = runAt(a, b, v0, v1, T, k * h, detour);
+        if (off) [q.x, q.z] = [q.x + off[k][0], q.z + off[k][1]];
+        return q;
+      };
+    let p = at(0),
+      v = null;
+    for (let k = 1; k <= n; k++) {
+      const q = at(k),
+        u = [(q.x - p.x) / h, (q.z - p.z) / h];
+      if (Math.hypot(...u) > (off ? TRANSIT.carry : TRANSIT.plan)) return false;
+      if (v && Math.hypot(u[0] - v[0], u[1] - v[1]) / h > (off ? TRANSIT.carryAccel : TRANSIT.planAccel))
+        return false;
+      [p, v] = [q, u];
+    }
+    return true;
+  });
+}
+/* The shortest time from T0 (seconds; at most 4 more) in which every trip keeps to them (runKeeps), to a thousandth of a
+   second: it changes no more than the trips do (the same run at any playback speed, whatever frame it starts on). */
+export function runFits(trips, T0) {
+  if (runKeeps(trips, T0)) return T0;
+  let lo = T0,
+    hi = T0 + 4;
+  if (!runKeeps(trips, hi)) return hi;
+  while (hi - lo > 1e-3) {
+    const mid = (lo + hi) / 2;
+    if (runKeeps(trips, mid)) hi = mid;
+    else lo = mid;
+  }
+  return hi;
 }
 
 /* ---- Facing: where a player's body points while the play moves him (both player models) ---- */
@@ -263,9 +491,181 @@ export const DEFEND = {
   high: [0.12, 0.4, 0.82], // up in the passing lane, reaching out at the ball handler (a hand by the head reads as idle)
   help: [0.06, -0.62, 0.48], // pistols: hands in front at the hips, just outside the shoulders
   onBall: [2.0, 3.2], // distance to the ball (units): fully on-ball inside the first, help beyond the second
+  // version 4: the on-ball high hand's wrist from the head bone: up level with the eyes, 0.36 out toward the man (the face
+  // is about 0.13 in front of the bone), turned his way up to 0.9 rad off straight ahead
+  face: [0, 0.03, 0.36],
   // elbows down, a little out; the high one under the hand, toward the man (out to the side it is a chicken wing)
   pole: { low: [0.35, -0.8, -0.3], high: [0.15, -0.8, 0.4], help: [0.25, -0.8, -0.5] },
 };
+/* The body's own space (motion version 4: hands, the ball and the planted foot keep out of the body), in the skeleton's
+   units. Radii are measured on the three templates (public/models/players), as parts of the shoulder joint's distance
+   from the spine (0.233 guard, 0.260 forward, 0.284 center), so one rule fits every variant:
+   - head: a sphere of 0.15 round the head bone (the skull's base: it holds the face and the jaw)
+   - torso: a capsule from the spine bone to the neck bone, the jersey's depth (0.56 x: 0.130-0.159; the jersey's front
+     and back lie at 0.125-0.143 at the 90th percentile; the strong build widens only the shoulders and arms)
+   - legs: the thigh (hip to knee, 0.39 x: 0.091-0.111) and the shin (knee to ankle, 0.31 x: 0.072-0.088), the skin's
+     girth between its median and its 90th percentile (the loose shorts give), with the ball kept SELF.ballGap clear
+   - toe: the ball of the foot, where the shoe's toe box starts (src/clothFit.js shoeZones toeBox), on the floor: the
+     point a rolling foot pivots on, in the ankle bone's own space */
+export const SELF = {
+  head: 0.15,
+  ballGap: 0.02,
+  // how fast the drawn dribble ball may leave the play's ball, or come back to it (units a frame): ballStep (3 u/s at 60
+  // fps) or up to ballFast for the two together, the fastest a version 3 dribble moves in a frame (0.222 units: 13 u/s,
+  // over the 200 seeded plays and the golden scenes)
+  ballStep: 0.05,
+  ballFast: 0.222,
+  half: body => Math.abs(body.bones.shoulder_R?.position.x || 0.25),
+  torso: body => 0.56 * SELF.half(body),
+  legs: body => ({ thigh: 0.39 * SELF.half(body), shin: 0.31 * SELF.half(body) }),
+  toe(body, side, out) {
+    const R = rest(body),
+      F = body.feet,
+      ankleY = R.legs[side].ankleY;
+    return F ? out.set(0, -F.ankle[1], F.toeBox - F.ankle[2]) : out.set(0, -ankleY, 0.17);
+  },
+};
+/* Motion version 4 on: the body fixes (SELF, plantFoot, keepHandsOut, clearBall). A play of an older version is posed
+   exactly as it always was: none of this runs, and nothing it keeps is read by the old path. */
+export const bodyFixes = v => (v ?? 0) >= 4;
+/* The way a performance's side bend (body.side: + toward his left, as src/moves, finishes.js and actions.js write it) turns
+   the spine: version 4 on bends him the way it says; older plays keep the rig's opposite sign they were recorded with. */
+export const SIDE = fix => (fix ? -1 : 1);
+const _cw3 = new THREE.Vector3(),
+  _co = new THREE.Vector3(),
+  _cp = new THREE.Vector3(),
+  _cs = new THREE.Vector3(),
+  _cq = new THREE.Vector3(),
+  _cn = new THREE.Vector3();
+/* Moves p (changed in place) out of the sphere (c, r) the shortest way, to its surface. With keep (a unit vector) it moves
+   only across keep, so its distance along keep stays as it was (a hand reaching toward the man keeps its reach). Returns
+   whether it moved. */
+export function clearSphere(p, c, r, keep = null) {
+  const v = _cs.copy(p).sub(c);
+  if (keep) {
+    const along = v.dot(keep),
+      rr = r * r - along * along;
+    if (rr <= 0) return false;
+    v.addScaledVector(keep, -along); // from the circle's centre (the sphere's cut through p across keep) to p
+    const l = v.length(),
+      R = Math.sqrt(rr);
+    if (l >= R) return false;
+    if (l < 1e-9) v.set(0, 1, 0).addScaledVector(keep, -keep.y); // dead centre: up, across keep
+    p.addScaledVector(v.normalize(), R - l);
+    return true;
+  }
+  const d = v.length();
+  if (d >= r) return false;
+  if (d < 1e-9) v.set(0, 0, 1);
+  p.copy(c).addScaledVector(v.normalize(), r);
+  return true;
+}
+/* The nearest point to p on the segment ab (into out). */
+const _cab = new THREE.Vector3();
+function nearestOnSegment(p, a, b, out) {
+  const ab = _cab.copy(b).sub(a),
+    t = Math.max(0, Math.min(1, _cn.copy(p).sub(a).dot(ab) / Math.max(1e-12, ab.lengthSq())));
+  return out.copy(a).addScaledVector(ab, t);
+}
+/* clearSphere for a capsule (the segment ab, radius r). */
+export function clearCapsule(p, a, b, r, keep = null) {
+  return clearSphere(p, nearestOnSegment(p, a, b, _cq).clone(), r, keep);
+}
+/* The dribbled ball (centre, radius r; changed in place) moved out of the legs (caps: [{a, b, r}], the thigh and shin
+   capsules) to `gap` clear of them, on the level (its height, the bounce, stays the play's) and outward along the line
+   from his body's axis (axis: a point on the vertical through his hips) through the ball: out to the side beside a shin,
+   on ahead in front of a thigh, never in toward his body. Along that line each capsule rules out an interval; the ball
+   goes to the nearest point beyond them, at most `max` out. Returns how far it moved. */
+export function clearOfLegs(ball, caps, r, gap, axis, max = 0.6) {
+  const u = _cw3.set(ball.x - axis.x, 0, ball.z - axis.z);
+  if (u.lengthSq() < 1e-8) return 0;
+  u.normalize();
+  const f = (c, s) => {
+      _co.copy(ball).addScaledVector(u, s);
+      return _co.distanceTo(nearestOnSegment(_co, c.a, c.b, _cp)) - c.r - r - gap;
+    },
+    cuts = [];
+  for (const c of caps) {
+    if (f(c, 0) >= 0 && f(c, -0.02) >= 0 && f(c, 0.02) >= 0) continue;
+    // the distance from a point on the line to a segment is convex: its least value, then where it crosses the gap
+    let lo = -max,
+      hi = max;
+    for (let k = 0; k < 40; k++) {
+      const m1 = lo + (hi - lo) / 3,
+        m2 = hi - (hi - lo) / 3;
+      if (f(c, m1) < f(c, m2)) hi = m2;
+      else lo = m1;
+    }
+    const sm = (lo + hi) / 2;
+    if (f(c, sm) >= 0) continue;
+    const edge = (a, b) => {
+      // a inside, b outside (or the end of the range)
+      if (f(c, b) < 0) return b;
+      for (let k = 0; k < 40; k++) {
+        const m = (a + b) / 2;
+        if (f(c, m) < 0) a = m;
+        else b = m;
+      }
+      return b;
+    };
+    cuts.push([edge(sm, -max), edge(sm, max)]);
+  }
+  if (!cuts.length) return 0;
+  // the nearest point to where it is outside every interval
+  cuts.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const c of cuts)
+    if (merged.length && c[0] <= merged.at(-1)[1]) merged.at(-1)[1] = Math.max(merged.at(-1)[1], c[1]);
+    else merged.push([...c]);
+  const hit = merged.find(([a, b]) => a < 0 && b > 0);
+  if (!hit) return 0;
+  ball.addScaledVector(u, hit[1]);
+  return hit[1];
+}
+/* How far the heel is up (0 flat .. 1 at toe-off) at phase p of the stride (footAt's cycle: planted for duty x 2pi): flat
+   through the first half of the stance, rising as the body passes over the foot, all the way up as it leaves the floor,
+   and flat again by a third of the way through the swing. */
+export function heelLift(p, duty) {
+  const T = 2 * Math.PI,
+    q = ((p % T) + T) % T,
+    st = duty * T;
+  if (q < st) return smooth01((q / st - 0.5) / 0.5);
+  return 1 - smooth01((q - st) / (T - st) / 0.35);
+}
+/* The leg that puts the ankle exactly at t (the hip's own space: +x his left, +y up, +z forward) with the knee bent toward
+   `pole` (where the foot points: the knee goes out over the toes). thigh, shin: the bone lengths; u0: the thigh's rest
+   direction (straight down). Returns {q: the hip's rotation, knee: the knee's bend}; out of reach, the leg straight at t.
+   (q is reused by the next call.) */
+const DOWN = new THREE.Vector3(0, -1, 0),
+  _lb0 = new THREE.Vector3(),
+  _lq = new THREE.Quaternion(),
+  _lo = { q: _lq, knee: 0 };
+export function legIK(t, thigh, shin, pole, u0 = DOWN) {
+  // the knee's way out of the hip-ankle line, level with the pole: the pole lifted or lowered until it is square to the line
+  const tl = t.length(),
+    ly = tl > 1e-9 ? t.y / tl : -1,
+    lift = Math.abs(ly) > 1e-3 ? -(pole.dot(t) / Math.max(1e-9, tl)) / ly : 0,
+    p = _lp.copy(pole).addScaledVector(UP, lift).normalize(),
+    sol = solveArm(_lzero, t, thigh, shin, p);
+  if (!sol) return null;
+  // at rest a bent knee sends the shin back (-z): the thigh's rest frame is (u0, back)
+  const b0 = _lb0.set(0, 0, -1).addScaledVector(u0, u0.z).normalize();
+  quatFrom(u0, b0, sol.u, sol.b, _lq);
+  _lo.knee = sol.bend;
+  return _lo;
+}
+const _lzero = new THREE.Vector3(),
+  _lp = new THREE.Vector3();
+/* The defensive stance for a body (half: the shoulder joint's distance from the spine, hipX: the hip joint's, leg: the
+   leg's length down its own plane, thigh + shin x cos(knee), which turning the hip out to the side swings): the hip's
+   abduction that puts the ankles 1.3 x the shoulder width apart, and the toes a little out (plantFoot turns the foot;
+   the knee goes out over it). */
+export function defenseStance(half, hipX, leg) {
+  return {
+    abduct: Math.asin(Math.max(0, Math.min(0.6, (1.3 * half - hipX) / Math.max(0.2, leg)))),
+    toeOut: 0.15,
+  };
+}
 const quatFrom = (() => {
   const m0 = new THREE.Matrix4(),
     m1 = new THREE.Matrix4(),
@@ -352,7 +752,9 @@ export function animateAthlete(player, pose, ctx) {
       headYaw: 0,
       t: Math.random() * 10,
     }),
-    dt = Math.min(ctx.dt || 0, 0.05);
+    dt = Math.min(ctx.dt || 0, 0.05),
+    fix = bodyFixes(ctx.version); // motion version 4 on: the body keeps out of itself (SELF)
+  m.frame = (m.frame || 0) + 1;
   // measured ground speed from the pose positions (teleports are ignored)
   const here = player.position;
   let moved = 0,
@@ -458,6 +860,9 @@ export function animateAthlete(player, pose, ctx) {
   m.crouch = damp(m.crouch, crouchT, 7, dt);
   m.wide = damp(m.wide, wideT, 7, dt);
   m.lean = damp(m.lean, leanT, 6, dt);
+  // version 4: the defensive stance lower and its feet set wider (its own channel, which the old path never reads)
+  m.def4 = damp(m.def4 ?? 0, defend && airborne === 0 ? 1 : 0, 7, dt);
+  const crouchNow = fix ? m.crouch + m.def4 * 0.035 : m.crouch;
   const still = 1 - run;
   // a slow weight shift from foot to foot when standing, never quite periodic
   m.sway = (0.7 * Math.sin(m.t * 0.9) + 0.3 * Math.sin(m.t * 2.3 + 1.7)) * still * (ctx.motion ? 1 : 0);
@@ -467,7 +872,7 @@ export function animateAthlete(player, pose, ctx) {
   const pdrop = (pb.drop || 0) * pw;
   b.pelvis.position.set(
     R.pelvis.x + m.sway * 0.025 * (1 - pw),
-    R.pelvis.y - m.crouch * h + bob - pdrop,
+    R.pelvis.y - crouchNow * h + bob - pdrop,
     R.pelvis.z,
   );
   b.pelvis.rotation.set(0, ctx.motion ? -Math.sin(m.phase) * (0.06 + 0.08 * g.run) * gw : 0, -m.sway * 0.03);
@@ -496,7 +901,7 @@ export function animateAthlete(player, pose, ctx) {
       rz = foot.forward * Math.cos(dir) + hipX * sn,
       fwd = rx * sn + rz * ct,
       side = rx * ct - rz * sn;
-    const hipWorldY = L.hipY - m.crouch * h + bob - pdrop,
+    const hipWorldY = L.hipY - crouchNow * h + bob - pdrop,
       drop = hipWorldY - L.ankleY - foot.up + (s === 'L' ? -1 : 1) * m.sway * 0.012;
     let sol = solveLeg(
       L.thigh,
@@ -514,6 +919,17 @@ export function animateAthlete(player, pose, ctx) {
     }
     let abduct = (s === 'L' ? 1 : -1) * m.wide + Math.asin(Math.max(-0.6, Math.min(0.6, side / drop))),
       twist = 0;
+    // version 4 on defence: the feet 1.3 x the shoulder width apart (the hip out to the side); the toes a little out is
+    // the foot's turn (plantFoot), and the knee goes out over them with it
+    let toeOut = 0;
+    if (fix && m.def4 > 1e-4) {
+      const out = s === 'L' ? 1 : -1,
+        // the leg's length down its own plane, which the hip's turn out to the side swings (the knee bent)
+        d4 = defenseStance(SELF.half(body), Math.abs(hipX), L.thigh + L.shin * Math.cos(sol.knee)),
+        k4 = m.def4 * (1 - airborne);
+      abduct += out * (d4.abduct - m.wide) * k4;
+      toeOut = out * d4.toeOut * k4; // a turn about +y: the right foot's toes go to -x, the left's to +x
+    }
     // performing: the leg reaches the move's planted foot (world target -> this player's space), the foot turned its way
     if (PF && !PF.gait && pw > 0 && PF.feet?.[s]) {
       const F = PF.feet[s],
@@ -521,7 +937,7 @@ export function animateAthlete(player, pose, ctx) {
         hip = hipBone.position,
         hx = R.pelvis.x + hip.x,
         hz = R.pelvis.z + hip.z,
-        hy = L.hipY - m.crouch * h - (pb.drop || 0), // the hip where the move puts it (the blend is on the angles)
+        hy = L.hipY - crouchNow * h - (pb.drop || 0), // the hip where the move puts it (the blend is on the angles)
         fs = lf.x - hx,
         dp = Math.max(0.2, hy - L.ankleY - lf.y),
         sp = solveLeg(L.thigh, L.shin, lf.z - hz, Math.sqrt(Math.max(dp * dp - fs * fs, dp * dp * 0.5))),
@@ -543,6 +959,15 @@ export function animateAthlete(player, pose, ctx) {
       0,
       -abduct * (1 - airborne),
     ); // flat on the floor; toes point in the air
+    // version 4: the planted foot stays where it was put down and rolls onto the ball of the foot as he leaves it
+    if (fix)
+      plantFoot(player, body, s, j, m, R, ctx, {
+        toeOut,
+        gw,
+        ground: (1 - airborne) * (1 - (PF && !PF.gait && PF.feet?.[s] ? pw : 0)),
+        g,
+        dir,
+      });
   }
   // torso: lean into the run, shoulders counter-twist against the hips
   // banking: into a turn (his left is +x; turning left tilts the trunk left), more the faster he runs
@@ -553,14 +978,13 @@ export function animateAthlete(player, pose, ctx) {
   b.spine.rotation.set(
     m.lean * 0.55 + (pb.lean || 0) * 0.6 * pw,
     (ctx.motion ? Math.sin(m.phase) * (0.08 + 0.08 * g.run) * gw : 0) + (pb.twist || 0) * 0.4 * pw,
-    m.sway * 0.025 * (1 - pw) + bank * (1 - pw) + (pb.side || 0) * pw,
+    m.sway * 0.025 * (1 - pw) + bank * (1 - pw) + (pb.side || 0) * SIDE(fix) * pw,
   );
   b.chest.rotation.set(
     m.lean * 0.35 + (pb.lean || 0) * 0.4 * pw - breath,
     (ctx.motion ? Math.sin(m.phase) * (0.05 + 0.06 * g.run) * gw : 0) + (pb.twist || 0) * 0.6 * pw,
     0,
   );
-  animateArms(player, pose, ctx, m, R, run, dt, PF, pw, g, gw);
   // head: turn toward the ball (limited), eyes level against the torso lean
   if (b.head) {
     let yaw = 0;
@@ -591,6 +1015,8 @@ export function animateAthlete(player, pose, ctx) {
     b.head.rotation.set(-leanAll * 0.6 - pitch * 0.7, m.headYaw * 0.7, 0);
     if (b.neck) b.neck.rotation.set(-pitch * 0.3, m.headYaw * 0.3, 0);
   }
+  // (the head first: version 4 keeps the hands out of it where it is this frame)
+  animateArms(player, pose, ctx, m, R, run, dt, PF, pw, g, gw, fix);
 }
 
 /* Leg shapes in the air for the finishes (src/finishes.js names one per moment; lead = the side of the knee that drives
@@ -617,11 +1043,45 @@ function jumpLegs(arms, family, side, air = null, lead = 'R') {
    holding, gathering and shooting. When the ball leaves (a shot or pass), the IK fades and the follow-through takes over.
    The dribbling hand leads the ball rather than chasing it: it follows the dribble's hand height (ctx.dribbleHand), the
    forearm turns the palm down onto the ball and the wrist works on the dribble's beat (dribbleWrist). */
-function animateArms(player, pose, ctx, m, R, run, dt, PF = null, pw = 0, g = gaitFor(0), gw = 0) {
+function animateArms(
+  player,
+  pose,
+  ctx,
+  m,
+  R,
+  run,
+  dt,
+  PF = null,
+  pw = 0,
+  g = gaitFor(0),
+  gw = 0,
+  fix = false,
+) {
   const u = player.userData,
     b = u.body.bones,
     chest = b.chest;
   if (!chest) return;
+  // version 4: the head and the torso in the chest's space, where they are this frame (keepHandOut)
+  let self = null;
+  if (fix && b.head && b.neck && b.spine) {
+    b.head.updateWorldMatrix(true, false);
+    self = {
+      head: chest.worldToLocal(_sh.setFromMatrixPosition(b.head.matrixWorld)),
+      neck: chest.worldToLocal(_sn.setFromMatrixPosition(b.neck.matrixWorld)),
+      spine: chest.worldToLocal(_ss.setFromMatrixPosition(b.spine.matrixWorld)),
+      rH: SELF.head,
+      rT: SELF.torso(u.body),
+      face: null,
+    };
+    // the on-ball defender's high hand: up in front of his face, between it and the man (the ball), pointed at him
+    if (ctx.ball && (pose.arms || '') === 'defend') {
+      const B = chest.worldToLocal(_sf2.copy(ctx.ball)).sub(self.head).setY(0),
+        ang = Math.max(-0.9, Math.min(0.9, Math.atan2(B.x, B.z)));
+      self.face = _sf3
+        .set(Math.sin(ang) * DEFEND.face[2], DEFEND.face[1], Math.cos(ang) * DEFEND.face[2])
+        .add(self.head);
+    }
+  }
   let arms = pose.arms || 'relax';
   if (arms === 'run') arms = 'relax';
   m.high ??= (u.slot ?? 0) % 2;
@@ -724,7 +1184,7 @@ function animateArms(player, pose, ctx, m, R, run, dt, PF = null, pw = 0, g = ga
     if (dribbling) a.userData.elbow.rotation.y = -side * 1.35 * dribbling; // pronation (palms face the body at rest)
     // the defensive stance: hands placed in front of the body by IK, between the on-ball and the help stance
     m.defW = damp(m.defW ?? 0, arms === 'defend' ? 1 : 0, 8, dt);
-    if (m.defW > 0.01 && rest) defendArm(player, a, j, side, rest, m, ctx, t, S);
+    if (m.defW > 0.01 && rest) defendArm(player, a, j, side, rest, m, ctx, t, S, self?.face);
     // going up to block: the high hand goes for the ball when it is close (a swat when the play is a block, a swipe that
     // misses when it is not), its arm reaching straight at it when it is just out of reach
     if (arms === 'block' && ball && !holder && j === m.high && rest) {
@@ -774,6 +1234,18 @@ function animateArms(player, pose, ctx, m, R, run, dt, PF = null, pw = 0, g = ga
       }
       if (wrist) wrist.rotation.z += (-side * (H.flex ?? 0) - wrist.rotation.z) * wt;
     }
+    // version 4: a hand that ended up in his head or his torso comes out of it (the on-ball high hand keeps its reach).
+    // A move's hand on the ball stays on it: where its ball goes is the move's to keep clear (src/moves/check.js)
+    if (self && rest && !(H && wt > 0.5 && (H.onBall ?? 0) > 0.5)) {
+      const high =
+        arms === 'defend' && ctx.ball && m.defW > 0.5 && j !== m.lowHand && (m.onBall ?? 0) > 0.05
+          ? (() => {
+              const B = chest.worldToLocal(_hb.copy(ctx.ball)).setY(0);
+              return B.lengthSq() > 1e-6 ? B.normalize() : null;
+            })()
+          : null;
+      keepHandOut(a, side, rest, S, chest, wrist, self, high);
+    }
     // the fingers (materials.js finger curl): relaxed, open on defence, spread on the dribble, wrapped round a ball he
     // holds, or as a performance says (a fist, a clap)
     const grip =
@@ -796,11 +1268,260 @@ function animateArms(player, pose, ctx, m, R, run, dt, PF = null, pw = 0, g = ga
   u.body.setGrip?.(m.grip[0], m.grip[1]);
   u.body.setSpread?.(m.spread[0], m.spread[1]);
 }
+/* ---- Motion version 4: the body keeps out of itself ---- */
+const _sf2 = new THREE.Vector3(),
+  _sf3 = new THREE.Vector3(),
+  _sh = new THREE.Vector3(),
+  _sn = new THREE.Vector3(),
+  _ss = new THREE.Vector3(),
+  _hb = new THREE.Vector3(),
+  _hw = new THREE.Vector3(),
+  _ht = new THREE.Vector3(),
+  _ha = new THREE.Vector3(),
+  _he = new THREE.Vector3();
+/* A wrist inside the head's sphere or the torso's capsule (self: their places in the chest's space, SELF's radii) is
+   taken out the shortest way (across `keep` when given: the on-ball high hand keeps its reach toward the man) and the arm
+   solved to it, its elbow kept on the side it was. The forearm's turn puts the real wrist a little off the solver's line,
+   so a second pass aims past the target by the miss. */
+function keepHandOut(a, side, rest, S, chest, wrist, self, keep) {
+  const pad = 0.004,
+    out = p => {
+      let moved = clearCapsule(p, self.spine, self.neck, self.rT + pad, keep);
+      moved = clearSphere(p, self.head, self.rH + pad, keep) || moved;
+      return clearCapsule(p, self.spine, self.neck, self.rT + pad, keep) || moved;
+    };
+  wrist.updateWorldMatrix(true, false);
+  const W = chest.worldToLocal(_hw.setFromMatrixPosition(wrist.matrixWorld)),
+    T = _ht.copy(W);
+  if (!out(T)) return;
+  const aim = _ha.copy(T);
+  for (let pass = 0; pass < 2; pass++) {
+    const el = a.userData.elbow;
+    el.updateWorldMatrix(true, false);
+    const pole = chest.worldToLocal(_he.setFromMatrixPosition(el.matrixWorld)).sub(S);
+    if (pole.lengthSq() < 1e-8) pole.set(side * 0.3, -0.2, -1);
+    const sol = solveArm(S, aim, rest.L1, rest.L2, pole.normalize());
+    if (!sol) return;
+    quatFrom(rest.u0, rest.b0, sol.u, sol.b, a.quaternion);
+    el.rotation.x = -sol.bend;
+    if (pass) return;
+    wrist.updateWorldMatrix(true, false);
+    const got = chest.worldToLocal(_hw.setFromMatrixPosition(wrist.matrixWorld));
+    if (got.distanceTo(T) < 1e-3) return;
+    aim.add(T).sub(got); // aim past the target by the miss
+  }
+}
+const _fa = new THREE.Vector3(),
+  _fo = new THREE.Vector3(),
+  _fp = new THREE.Vector3(),
+  _ft = new THREE.Vector3(),
+  _fe = new THREE.Vector3(),
+  _fv = new THREE.Vector3(),
+  _fg = new THREE.Vector3(),
+  _fq = new THREE.Quaternion(),
+  _fl = new THREE.Quaternion(),
+  _fx = new THREE.Quaternion(),
+  _fk = new THREE.Quaternion(),
+  _fw2 = new THREE.Quaternion(),
+  _fq2 = new THREE.Quaternion(),
+  _fh = new THREE.Quaternion(),
+  _fu = new THREE.Vector3(),
+  _fd = new THREE.Vector3(),
+  X_AXIS = new THREE.Vector3(1, 0, 0);
+/* One leg's planted foot (after the old path has posed it: the "free" leg). While the gait has the foot in its stance the
+   ball of the foot (SELF.toe) stays where it touched down and the foot keeps the way it pointed; late in the stance the
+   heel lifts (heelLift, up to 17-43 degrees from a walk to a sprint, running forward only) and the foot pivots on that
+   point; early in the swing it eases back into the free leg. The lock's weight is the gait's (gw) on the floor (ground: not
+   in the air, not in a move's footwork), so a standing player and a jumper are posed as before. The leg is solved exactly
+   to the ankle this puts (legIK, aimed once more by the bones' real offsets) and the ankle carries the foot's turn.
+   m.feet[s] keeps the lock: {P (world), psi (yaw), planted, held, lock, w (its weight this frame), g (the gait's weight
+   on the floor), roll (radians), reach (the lock's ankle from the hip, in leg lengths), frame}. */
+function plantFoot(player, body, s, j, m, R, ctx, { gw, ground, g, dir, toeOut = 0 }) {
+  const b = body.bones,
+    hip = b['hip_' + s],
+    knee = b['knee_' + s],
+    ankle = b['ankle_' + s],
+    pel = b.pelvis,
+    L = R.legs[s];
+  ankle.updateWorldMatrix(true, false);
+  const freeA = _fa.setFromMatrixPosition(ankle.matrixWorld),
+    freeQ = ankle.getWorldQuaternion(_fq),
+    f0 = _fv.set(0, 0, 1).applyQuaternion(freeQ),
+    psiFree = Math.atan2(f0.x, f0.z) + toeOut * ground,
+    k = player.scale.x || 1,
+    o = SELF.toe(body, s, _fo);
+  m.feet ??= {};
+  const F = (m.feet[s] ??= { P: new THREE.Vector3(), psi: 0, planted: false, frame: -9, w: 0, roll: 0 }),
+    valid = F.frame === m.frame - 1,
+    T = 2 * Math.PI,
+    ph = (((m.phase + (j ? Math.PI : 0)) % T) + T) % T,
+    st = g.duty * T,
+    roll0 = heelLift(ph, g.duty) * (0.3 + 0.45 * g.run) * Math.max(0, Math.cos(dir)) ** 2,
+    // a foot left further behind than the leg reaches (a hard turn, a stop) lets go of the floor rather than pull the leg
+    // straight: the lock fades over the last 2.5% of the reach and the foot slides to where the leg can have it
+    reachK = valid
+      ? _ft
+          .copy(o)
+          .multiplyScalar(-k)
+          .applyQuaternion(
+            _fl.setFromAxisAngle(UP, F.psi).multiply(_fx.setFromAxisAngle(X_AXIS, roll0 * gw * ground)),
+          )
+          .add(F.P)
+          .distanceTo(_fd.setFromMatrixPosition(hip.matrixWorld)) /
+        ((L.thigh + L.shin) * k)
+      : 0,
+    fade = 1 - smooth01((reachK - 0.975) / 0.02),
+    g0 = ctx.motion ? gw * ground : 0;
+  // the ball of the free foot, laid flat the way it points
+  const Pfree = _fp.copy(o).multiplyScalar(k).applyQuaternion(_fl.setFromAxisAngle(UP, psiFree)).add(freeA);
+  // the lock (F.lock 0..1): it takes hold when the gait has the foot planted and carries his weight (g0, the gait's weight
+  // on the floor, 0.3 or more: walking or running, not standing or in the air), from where the foot is drawn then, and
+  // holds in full until the foot leaves the floor, whatever the gait's weight does meanwhile (a start, a stop); only if he
+  // stops (g0 under 0.15) does it let go, over 0.15 s. Out of the leg's reach (fade) the spot slides to where it can be.
+  F.lock ??= 0;
+  let aw;
+  if (!valid) {
+    F.P.copy(Pfree);
+    F.psi = psiFree;
+    F.lock = 0;
+    F.held = false;
+  }
+  if (ph < st) {
+    if (!F.planted) {
+      // touch-down: a new stance (the swing has eased the foot back into the free leg)
+      F.held = false;
+      F.lock = 0;
+    }
+    if (!F.held && g0 >= 0.3) {
+      // take hold from where the foot is drawn now (the free foot, or the last lock letting go)
+      F.P.lerp(Pfree, 1 - F.lock);
+      F.psi = mixAngle(psiFree, F.psi, F.lock);
+      F.lock = 1;
+      F.held = true;
+    } else if (F.held && g0 < 0.15) F.held = false;
+    if (!F.held) {
+      F.lock = Math.max(0, F.lock - (ctx.dt || 0) / 0.15);
+      if (F.lock === 0) {
+        F.P.copy(Pfree);
+        F.psi = psiFree;
+      }
+    }
+    if (fade < 1) {
+      F.P.lerp(Pfree, 1 - fade);
+      F.psi = mixAngle(F.psi, psiFree, 1 - fade);
+    }
+    F.planted = true;
+    aw = F.lock * fade;
+  } else {
+    F.planted = false;
+    F.held = false;
+    aw = F.lock * fade * (1 - smooth01((ph - st) / (T - st) / 0.35));
+  }
+  const roll = roll0 * gw * aw;
+  F.frame = m.frame;
+  F.w = aw;
+  F.g = g0;
+  F.roll = roll;
+  F.reach = reachK;
+  if (ground < 1e-4) return;
+  // the foot as the lock has it: its way, the heel up by roll about the ball of the foot; blended with the free foot
+  const QL = _fl.setFromAxisAngle(UP, F.psi).multiply(_fx.setFromAxisAngle(X_AXIS, roll)),
+    A = _ft
+      .copy(o)
+      .multiplyScalar(-k)
+      .applyQuaternion(QL)
+      .add(F.P)
+      .lerp(freeA, 1 - aw),
+    Q = _fq2
+      .copy(freeQ)
+      .slerp(QL, aw)
+      .slerp(freeQ, 1 - ground);
+  // the leg solved to that ankle with the knee bent the way the foot points (in the pelvis's space), blended into the
+  // free leg off the floor (ground)
+  const pq = pel.getWorldQuaternion(_fw2).invert(),
+    pole = _fg.set(0, 0, 1).applyQuaternion(Q).setY(0).normalize().applyQuaternion(pq),
+    want = pel.worldToLocal(_fe.copy(A)).sub(hip.position),
+    aimAt = _fv.copy(want),
+    u0 = _fu.copy(knee.position).normalize(),
+    hip0 = _fh.copy(hip.quaternion),
+    knee0 = knee.rotation.x;
+  for (let pass = 0; pass < 2; pass++) {
+    const sol = legIK(aimAt, L.thigh, L.shin, pole, u0);
+    if (!sol) break;
+    hip.quaternion.copy(hip0).slerp(sol.q, ground);
+    knee.rotation.set(knee0 + (sol.knee - knee0) * ground, 0, 0);
+    if (pass || ground < 1) break;
+    ankle.updateWorldMatrix(true, false);
+    const got = pel.worldToLocal(_fd.setFromMatrixPosition(ankle.matrixWorld)).sub(hip.position);
+    aimAt.add(want).sub(got); // the bones are not quite straight: aim past the target by the miss
+  }
+  knee.updateWorldMatrix(true, false);
+  ankle.quaternion.copy(knee.getWorldQuaternion(_fk).invert().multiply(Q));
+}
+/* The ball a version 4 dribbler bounces, as the gym draws it (ball: the play's ball, changed in place; radius r): out of
+   his legs, the thigh and the shin capsules as they are posed this frame (SELF.legs), SELF.ballGap clear (clearOfLegs,
+   twice: a second leg it was pushed toward). That target has no memory, so it decides no side of a leg by where the ball
+   was; it can jump where the nearest clear point jumps past a leg. With `state` (the caller's: the Arena keeps one for
+   the play's ball) the drawn offset from the play's ball follows the target at most SELF.ballStep a frame, so the drawn
+   ball never moves more than that faster than the play's own; when he is not dribbling (dribbling false, or no legs, or
+   an older play) the target is no offset and it eases back. The Arena calls it after posing him, every frame of a play's
+   physical ball. Returns the offset's length. */
+const _lc = Array.from({ length: 4 }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0 })),
+  _lax = new THREE.Vector3(),
+  _lraw = new THREE.Vector3(),
+  _ltg = new THREE.Vector3();
+export function clearBall(player, ball, r = 0.13, { version, state = null, dribbling = true } = {}) {
+  const body = player?.userData.body,
+    b = body?.bones,
+    raw = _lraw.copy(ball),
+    target = _ltg.set(0, 0, 0);
+  if (!bodyFixes(version)) {
+    if (state) state.off?.set(0, 0, 0);
+    return 0;
+  }
+  if (dribbling && b?.ankle_R && b.ankle_L && b.knee_R && b.hip_R) {
+    const k = player.scale.x || 1,
+      R = SELF.legs(body);
+    let n = 0;
+    for (const s of ['R', 'L']) {
+      b['ankle_' + s].updateWorldMatrix(true, false);
+      const kn = _lc[n].b.setFromMatrixPosition(b['knee_' + s].matrixWorld);
+      _lc[n].a.setFromMatrixPosition(b['hip_' + s].matrixWorld);
+      _lc[n++].r = R.thigh * k;
+      _lc[n].a.copy(kn);
+      _lc[n].b.setFromMatrixPosition(b['ankle_' + s].matrixWorld);
+      _lc[n++].r = R.shin * k;
+    }
+    // his body's axis: the vertical through the middle of his hips
+    _lax.copy(_lc[0].a).add(_lc[2].a).multiplyScalar(0.5);
+    const gap = SELF.ballGap + 0.002;
+    clearOfLegs(ball, _lc, r, gap, _lax);
+    clearOfLegs(ball, _lc, r, gap, _lax);
+    target.copy(ball).sub(raw);
+  }
+  if (!state) return target.length();
+  // the offset may change by SELF.ballStep a frame, or more while the play's ball itself moves slowly, so long as the
+  // drawn ball moves no further in a frame than SELF.ballFast (the fastest a version 3 dribble moves)
+  const off = (state.off ??= new THREE.Vector3()),
+    moved = state.raw ? raw.distanceTo(state.raw) : 0;
+  (state.raw ??= new THREE.Vector3()).copy(raw);
+  stepToward(off, target, Math.max(SELF.ballStep, SELF.ballFast - moved));
+  state.lag = _cs.copy(target).sub(off).length(); // how far it is still behind where it should be
+  ball.copy(raw).add(off);
+  return off.length();
+}
+/* Moves v (changed in place) toward target by at most `step`. */
+export function stepToward(v, target, step) {
+  const d = _cs.copy(target).sub(v),
+    l = d.length();
+  if (l <= step) return v.copy(target);
+  return v.addScaledVector(d, step / l);
+}
 /* One arm of the defensive stance (DEFEND): the wrist target eases (so hands never snap between stances), then arm IK.
    m.onBall: 1 near the ball, 0 in help; m.lowHand: which hand traces the ball (the ball's side, with some hysteresis). */
 const _d = new THREE.Vector3(),
   _p = new THREE.Vector3();
-function defendArm(player, a, j, side, rest, m, ctx, t, S) {
+function defendArm(player, a, j, side, rest, m, ctx, t, S, face = null) {
   const reach = rest.L1 + rest.L2;
   if (j === 0) {
     // once per frame (the right arm comes first): how close the ball is, and which side it is on
@@ -831,10 +1552,27 @@ function defendArm(player, a, j, side, rest, m, ctx, t, S) {
   want[1] += beat;
   const pole = [0, 1, 2].map(k => DEFEND.pole.help[k] + (poleOn[k] - DEFEND.pole.help[k]) * ob);
   m.defT ??= [null, null];
-  const T = (m.defT[j] ??= new THREE.Vector3()),
-    goal = _d.set(S.x + want[0], S.y + want[1], S.z + want[2]);
+  let T = (m.defT[j] ??= new THREE.Vector3());
+  const goal = _d.set(S.x + want[0], S.y + want[1], S.z + want[2]);
   if (m.defT[j].lengthSq() === 0) T.copy(goal);
   else T.lerp(goal, 1 - Math.exp(-12 * (ctx.dt || 0)));
+  // version 4 (face: the high hand's on-ball spot, chest space): the high hand eases to it from the help stance instead;
+  // its own eased target, so the old one above goes on as it always did
+  if (face && !low) {
+    m.defT4 ??= [null, null];
+    const T4 = (m.defT4[j] ??= new THREE.Vector3()),
+      h = DEFEND.help,
+      g4 = _d.set(
+        S.x + h[0] * reach * side + (face.x - S.x - h[0] * reach * side) * ob,
+        S.y + h[1] * reach + (face.y - S.y - h[1] * reach) * ob + beat,
+        S.z + h[2] * reach + (face.z - S.z - h[2] * reach) * ob,
+      );
+    m.defT4F ??= [-9, -9];
+    if (m.defT4F[j] !== m.frame - 1) T4.copy(T); // (again) the high hand: from where the hand's target was
+    T4.lerp(g4, 1 - Math.exp(-12 * (ctx.dt || 0)));
+    m.defT4F[j] = m.frame;
+    T = T4;
+  }
   const sol = solveArm(S, T, rest.L1, rest.L2, _p.set(pole[0] * side, pole[1], pole[2]).normalize());
   if (!sol) return;
   quatFrom(rest.u0, rest.b0, sol.u, sol.b, _q);

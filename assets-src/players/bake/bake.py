@@ -143,7 +143,7 @@ def run_tasks(kind, parts_of_texel, P0, N0, pool):
 # --- the bake -------------------------------------------------------------------------------------------------------
 PALETTE = {'core': (196, 140, 110), 'arm_L': (220, 170, 130), 'arm_R': (170, 120, 95), 'jersey': (120, 70, 190),
            'shorts': (80, 60, 160), 'shoes': (235, 235, 235), 'hair_buzz': (60, 50, 45), 'hair_crop': (90, 70, 50),
-           'hair_afro': (40, 35, 30), 'hair_rows': (110, 90, 60), 'headband': (250, 250, 120), 'sleeve_arm': (40, 160, 160),
+           'hair_afro': (40, 35, 30), 'hair_rows': (110, 90, 60), 'hair_fade': (50, 40, 35), 'hair_twists': (70, 55, 45), 'headband': (250, 250, 120), 'sleeve_arm': (40, 160, 160),
            'sleeve_leg': (40, 120, 200)}
 
 def maxrss_mb():

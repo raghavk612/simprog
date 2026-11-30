@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { getA11y } from './settings.js';
 import { qualityProfile, lowerLevel, autoDowngrade, probeDone, PROBE, effectivePlayers } from './graphics.js';
-import { athleteBody, lookFor, loadAthletes, loadedAthletes } from './players.js';
+import { athleteBody, lookFor, buildFor, loadAthletes, loadedAthletes } from './players.js';
 import { RIM_H, RIM_R, BALL_R, BOARD_Z, BOARD, BASELINE_Z } from './shotphysics.js';
 
 export const PURPLE = 0x6832ab,
@@ -1310,6 +1310,14 @@ export function makeRig(
   return rig;
 }
 
+/* The options a drill's athlete is made with: the drill's level, his build, and no rim (materials.js rimFor works out the
+   floor behind a player from the gym's court in the gym's units; the drill scenes are built in feet, their cameras 16-21
+   ft away, so it would darken or light the whole figure). */
+export const drillAthleteOptions = (S, name, number) => ({
+  level: S.level || 'high',
+  build: buildFor(`${name}|${number}`),
+  rim: false,
+});
 /* Swaps a rig's simple figure for a 3D athlete: same root, place(), pose() and hands, so the drill scenes are unchanged. */
 function toAthlete(S, rig, { jersey, skin, number, numberBg, numberFg, name, scale }) {
   const T = loadedAthletes();
@@ -1321,7 +1329,7 @@ function toAthlete(S, rig, { jersey, skin, number, numberBg, numberFg, name, sca
     jersey,
     'guard',
     lookFor(`${name}|${number}`),
-    { level: S.level || 'high' },
+    drillAthleteOptions(S, name, number),
   );
   body.setLod?.(0);
   S.onLevel?.push(() => !S.dead && body.setDetail?.(S.level)); // detail maps follow an Auto downgrade

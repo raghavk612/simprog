@@ -1,15 +1,20 @@
 // Clean bindings and no skin through the clothes, worked out once per body variant from the meshes themselves (the
 // Houdini source is not needed):
 //   the binding tube (trim_mesh round the neck, armholes and hems) is smoothed (smoothTrim): as modelled it kinked into
-//          flaps at the shoulders; its scraps on seam gaps are dropped (trimOpenings); kPush, the direction to lift it
-//          off the body (trimPush: the normal of the torso or thigh skin under it, not the tube's own normals)
+//          flaps at the shoulders; kPush, the direction to lift it off the body (trimPush: the normal of the torso or
+//          thigh skin under it, not the tube's own normals)
 //   kCover (a vertex attribute on the body skin) x: the skin vertex is under the kit (jersey or shorts), well away from
 //          any opening; y, z: it belongs to the limb an arm or leg sleeve follows. The skin shader (materials.js patch,
 //          cover) does not draw skin wholly under the kit, nor the sleeved limb's skin between the sleeve's two planes
 //          (sleeveRims), so a bending elbow or hip can never push it through and a sleeve's edge is straight.
-// The meshes' own topology is not trusted (their panels meet with gaps and their edges split into fragments): positions
-// are welded within a small tolerance, in the template's rest pose.
+//   feet: the shoe's zones (upper, toe box, heel counter, side panel, midsole band, outsole) and the sock lines
+//          (shoeZones), for the shoe shader and the sock the skin shader draws
+//   kHairEdge (a vertex attribute on each hair style): how far the vertex is from the hair's edge (its hairline, where the
+//          cut through the skull was dropped), for the soft hairline the hair shader draws (materials.js hairMaterial)
+// The meshes' vertices are split along their UV seams, so positions are welded within a small tolerance, in the template's
+// rest pose.
 import * as THREE from 'three';
+import { KIT_INFLATE, TRIM_INFLATE } from './materials.js';
 
 function worldPositions(mesh) {
   mesh.updateWorldMatrix(true, false);
@@ -116,56 +121,6 @@ export function smoothTrim(mesh, { steps = 6, lambda = 0.5, tol = 0.002 } = {}) 
   return cur.length;
 }
 
-/* The binding's real openings (neck, armholes, waist, leg hems) and its scraps: the build also swept a tube along a few
-   short open edges where the kit's panels meet with gaps, which came out as crumpled bits 2 to 16 cm across (a white Y on
-   the hip; the real openings are 26 cm and more). They are not drawn; the skin near them stays drawn (they sit on holes
-   in the kit). Pieces are found by welding within 2 mm; a piece under `minSize` across is a scrap. Returns a flag per
-   vertex, 1 for a real opening. */
-export function trimOpenings(trim, minSize = 0.2) {
-  const a = trim.geometry.attributes.position,
-    n = a.count,
-    id = new Int32Array(n),
-    weld = new Map();
-  for (let i = 0; i < n; i++) {
-    const k = `${Math.round(a.getX(i) / 0.002)},${Math.round(a.getY(i) / 0.002)},${Math.round(a.getZ(i) / 0.002)}`;
-    if (!weld.has(k)) weld.set(k, weld.size);
-    id[i] = weld.get(k);
-  }
-  const up = Int32Array.from({ length: weld.size }, (_, i) => i),
-    root = x => {
-      while (up[x] !== x) x = up[x] = up[up[x]];
-      return x;
-    },
-    idx = triIndex(trim.geometry);
-  for (let t = 0; t < idx.length; t += 3) {
-    const r = root(id[idx[t]]);
-    up[root(id[idx[t + 1]])] = r;
-    up[root(id[idx[t + 2]])] = r;
-  }
-  const box = new Map();
-  for (let i = 0; i < n; i++) {
-    const r = root(id[i]);
-    if (!box.has(r)) box.set(r, new THREE.Box3());
-    box.get(r).expandByPoint(new THREE.Vector3(a.getX(i), a.getY(i), a.getZ(i)));
-  }
-  const real = new Map(
-      [...box].map(([r, b]) => [r, Math.max(...b.getSize(new THREE.Vector3()).toArray()) >= minSize]),
-    ),
-    out = new Uint8Array(n);
-  for (let i = 0; i < n; i++) out[i] = real.get(root(id[i])) ? 1 : 0;
-  return out;
-}
-/* Drops the triangles of a mesh that touch a vertex not kept. */
-function keepTriangles(mesh, keep) {
-  const g = mesh.geometry,
-    idx = triIndex(g),
-    out = [];
-  for (let t = 0; t < idx.length; t += 3)
-    if (keep[idx[t]] && keep[idx[t + 1]] && keep[idx[t + 2]]) out.push(idx[t], idx[t + 1], idx[t + 2]);
-  g.setIndex(out);
-  return (idx.length - out.length) / 3;
-}
-
 /* Whether a skin vertex follows the torso or a thigh most (the skin the kit can lie on). */
 function torsoSkin(body) {
   const g = body.geometry,
@@ -238,6 +193,245 @@ export function trimPush(trim, body) {
   }
   trim.geometry.setAttribute('kPush', new THREE.BufferAttribute(out, 3));
   return out;
+}
+
+/* The binding tube's rings, as modelled (before smoothTrim, which bends them): its vertices joined by its short edges
+   (round a ring the edges are about a centimetre, along the tube about six), the seams' doubles included. Ring id per
+   vertex; kept on the mesh's userData.tubeRings for fitKitEdges. */
+export function tubeRings(trim) {
+  const g = trim.geometry,
+    a = g.attributes.position,
+    n = a.count,
+    up = Array.from({ length: n }, (_, i) => i),
+    find = x => (up[x] === x ? x : (up[x] = find(up[x]))),
+    d = (i, j) => Math.hypot(a.getX(i) - a.getX(j), a.getY(i) - a.getY(j), a.getZ(i) - a.getZ(j)),
+    idx = triIndex(g),
+    edges = [];
+  for (let t = 0; t < idx.length; t += 3)
+    for (let e = 0; e < 3; e++) edges.push([idx[t + e], idx[t + ((e + 1) % 3)]]);
+  const len = edges.map(([i, j]) => d(i, j)).sort((x, y) => x - y),
+    short = 2.5 * len[Math.floor(len.length * 0.25)];
+  for (const [i, j] of edges) if (d(i, j) < short) up[find(i)] = find(j);
+  // the seams' doubles: one position, one ring
+  const at = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = `${Math.round(a.getX(i) * 1e4)},${Math.round(a.getY(i) * 1e4)},${Math.round(a.getZ(i) * 1e4)}`;
+    if (at.has(k)) up[find(i)] = find(at.get(k));
+    else at.set(k, i);
+  }
+  const ring = Int32Array.from({ length: n }, (_, i) => find(i));
+  trim.userData.tubeRings = ring;
+  return ring;
+}
+/* The binding as drawn, as a centre line: each ring's centre and radius (tubeRings), and the segments between the
+   rings a face joins, by tube (one closed tube per opening). tp: the tube's vertex positions (flat xyz). */
+function tubeLines(tp, idx, ringOf) {
+  const n = tp.length / 3,
+    edges = [];
+  for (let t = 0; t < idx.length; t += 3)
+    for (let e = 0; e < 3; e++) edges.push([idx[t + e], idx[t + ((e + 1) % 3)]]);
+  const find = i => ringOf[i];
+  const ring = new Map();
+  for (let i = 0; i < n; i++) {
+    const r = find(i);
+    if (!ring.has(r)) ring.set(r, { c: new THREE.Vector3(), pts: [], r: 0 });
+    const R = ring.get(r),
+      p = new THREE.Vector3(tp[i * 3], tp[i * 3 + 1], tp[i * 3 + 2]);
+    if (!R.pts.some(q => q.distanceToSquared(p) < 1e-8)) R.pts.push(p); // the seams' doubles once
+  }
+  for (const R of ring.values()) {
+    for (const p of R.pts) R.c.addScaledVector(p, 1 / R.pts.length);
+    for (const p of R.pts) R.r += p.distanceTo(R.c) / R.pts.length;
+  }
+  // segments between rings, and the tube each belongs to (rings joined by segments)
+  const seen = new Set(),
+    segs = [],
+    tup = new Map(),
+    tf = x => (tup.get(x) === x ? x : (tup.set(x, tf(tup.get(x))), tup.get(x)));
+  for (const r of ring.keys()) tup.set(r, r);
+  for (const [i, j] of edges) {
+    const a = find(i),
+      b = find(j);
+    if (a === b) continue;
+    const k = a < b ? `${a},${b}` : `${b},${a}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    segs.push({ a: ring.get(a), b: ring.get(b), ra: a });
+    tup.set(tf(a), tf(b));
+  }
+  for (const s of segs) s.tube = tf(s.ra);
+  return segs;
+}
+/* The kit's open edges into the binding. The build sweeps the binding along each opening's cut edge after smoothing that
+   edge's line (scripts/build_players.py add_trim), so where the cut wanders the fabric's edge runs up to 4 cm outside
+   the tube: a ragged rim of kit beyond the binding at the neck and armholes, and the binding showing only in pieces
+   where the fabric lies over it. Each edge vertex outside the tube (as drawn: the kit pushed out KIT_INFLATE along its
+   normal, the binding TRIM_INFLATE along kPush) moves toward the tube's centre line until it is EDGE_DEPTH inside the
+   tube's five flat sides (inside the circle they touch, 0.81 of the radius); the fabric near the edge follows (the moves
+   of the nearest edge vertices, fading out over a band at least 2.5 times as wide as the move, so no triangle folds
+   over). Edges whose own tube is not within 2 cm (the jersey's hem, tucked into the shorts) stay. Bind pose, in place on
+   the mesh's positions (the far mesh shares them in the GLB). Returns the edge vertices moved and the largest move. */
+export const EDGE_DEPTH = 0.0045;
+const INSCRIBED = Math.cos(Math.PI / 5); // a five-sided tube's flat sides, as a fraction of its radius
+export function fitKitEdges(cloth, trim, opts = {}) {
+  const { clothInflate = KIT_INFLATE, trimInflate = TRIM_INFLATE, pass = 0 } = opts;
+  const g = cloth.geometry,
+    a = g.attributes.position,
+    cn = g.attributes.normal,
+    n = a.count,
+    cp = worldPositions(cloth),
+    tp = worldPositions(trim),
+    tpush = trim.geometry.attributes.kPush || trim.geometry.attributes.normal,
+    toWorldN = new THREE.Matrix3().getNormalMatrix(cloth.matrixWorld),
+    trimN = new THREE.Matrix3().getNormalMatrix(trim.matrixWorld),
+    toLocal = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().copy(cloth.matrixWorld).invert()),
+    v = new THREE.Vector3();
+  // as drawn: both pushed out
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(cn, i).applyMatrix3(toWorldN).normalize();
+    for (let k = 0; k < 3; k++) cp[i * 3 + k] += v.getComponent(k) * clothInflate;
+  }
+  for (let i = 0; i < tp.length / 3; i++) {
+    v.fromBufferAttribute(tpush, i).applyMatrix3(trimN).normalize();
+    for (let k = 0; k < 3; k++) tp[i * 3 + k] += v.getComponent(k) * trimInflate;
+  }
+  // the cloth's vertices welded across UV seams (1 mm), its open edges (welded edges used by one triangle)
+  const id = new Int32Array(n),
+    rep = [],
+    wg = new Map(),
+    cell = 0.001,
+    wk = (x, y, z) => `${Math.round(x / cell)},${Math.round(y / cell)},${Math.round(z / cell)}`;
+  for (let i = 0; i < n; i++) {
+    const k = wk(a.getX(i), a.getY(i), a.getZ(i));
+    if (!wg.has(k)) wg.set(k, rep.push(i) - 1);
+    id[i] = wg.get(k);
+  }
+  const uses = new Map(),
+    idx = triIndex(g);
+  for (let t = 0; t < idx.length; t += 3)
+    for (let e = 0; e < 3; e++) {
+      const p = id[idx[t + e]],
+        q = id[idx[t + ((e + 1) % 3)]];
+      if (p === q) continue;
+      const k = p < q ? p * n + q : q * n + p;
+      uses.set(k, (uses.get(k) || 0) + 1);
+    }
+  // the open edges' loops (welded vertex -> loop)
+  const loopOf = new Map(),
+    up = [],
+    find = x => (up[x] === x ? x : (up[x] = find(up[x])));
+  for (const [k, c] of uses) {
+    if (c !== 1) continue;
+    const p = Math.floor(k / n),
+      q = k % n;
+    for (const x of [p, q]) if (!loopOf.has(x)) loopOf.set(x, up.push(up.length) - 1);
+    up[find(loopOf.get(p))] = find(loopOf.get(q));
+  }
+  const edge = new Set(loopOf.keys()),
+    segs = tubeLines(tp, triIndex(trim.geometry), trim.userData.tubeRings || tubeRings(trim)),
+    P = new THREE.Vector3(),
+    C = new THREE.Vector3(),
+    S = new THREE.Line3();
+  // the nearest point of a tube's centre line (of one tube, or of any) to P: {c, r (the radius there), d, tube}
+  for (const s of segs) {
+    s.mid = s.a.c.clone().add(s.b.c).multiplyScalar(0.5);
+    s.half = s.a.c.distanceTo(s.b.c) / 2;
+  }
+  const nearest = (tube = null) => {
+    let best = null,
+      bd = Infinity;
+    for (const s of segs) {
+      if ((tube != null && s.tube !== tube) || s.mid.distanceTo(P) - s.half >= bd) continue;
+      S.set(s.a.c, s.b.c);
+      const t = S.closestPointToPointParameter(P, true);
+      S.at(t, C);
+      const d = C.distanceTo(P);
+      if (d < bd) {
+        bd = d;
+        best = { c: C.clone(), r: s.a.r + (s.b.r - s.a.r) * t, d, tube: s.tube };
+      }
+    }
+    return best;
+  };
+  const at = w => P.set(cp[rep[w] * 3], cp[rep[w] * 3 + 1], cp[rep[w] * 3 + 2]);
+  // each loop's own binding: the tube most of its vertices lie nearest, if they lie close to its surface (median under
+  // 2 cm; the jersey's hem, tucked into the shorts, passes near the waist's binding only here and there)
+  const tubeOf = new Map(),
+    near = new Map();
+  for (const w of edge) {
+    at(w);
+    const L = find(loopOf.get(w)),
+      b = nearest();
+    if (!near.has(L)) near.set(L, []);
+    near.get(L).push(b);
+  }
+  for (const [L, list] of near) {
+    const votes = new Map();
+    for (const b of list) votes.set(b.tube, (votes.get(b.tube) || 0) + 1);
+    const tube = [...votes].sort((x, y) => y[1] - x[1])[0][0],
+      ds = list.map(b => (b.tube === tube ? b.d - b.r : Infinity)).sort((x, y) => x - y);
+    if (ds[ds.length >> 1] < 0.02) tubeOf.set(L, tube);
+  }
+  // each edge vertex of a bound loop: its move toward the centre line if it lies outside the tube's flat sides
+  const moves = [];
+  let worst = 0;
+  for (const w of edge) {
+    const tube = tubeOf.get(find(loopOf.get(w)));
+    if (tube == null) continue;
+    at(w);
+    const b = nearest(tube),
+      inner = Math.max(0.001, b.r * INSCRIBED - EDGE_DEPTH);
+    if (b.d <= inner + 1e-6) continue; // already inside
+    const d = P.clone()
+      .sub(b.c)
+      .multiplyScalar(inner / b.d - 1);
+    moves.push({ w, p: P.clone(), d, reach: Math.max(0.015, 2.5 * d.length()) });
+    worst = Math.max(worst, d.length());
+  }
+  if (!moves.length) return { moved: 0, worst: 0 };
+  // every cloth vertex (welded): the moves of the nearest edge vertices (inverse square distance), faded out with the
+  // distance to the nearest of them over their reach; an edge vertex takes its own move
+  const own = new Map(moves.map(m => [m.w, m])),
+    shift = new Map();
+  for (let w = 0; w < rep.length; w++) {
+    const m = own.get(w);
+    if (m) {
+      shift.set(w, m.d);
+      continue;
+    }
+    // (an edge vertex already inside the tube moves with its neighbours, so the fabric between them does not fold)
+    const i = rep[w];
+    P.set(cp[i * 3], cp[i * 3 + 1], cp[i * 3 + 2]);
+    let sw = 0,
+      dmin = Infinity,
+      reach = 0;
+    const sum = new THREE.Vector3();
+    for (const mv of moves) {
+      const d2 = mv.p.distanceToSquared(P);
+      if (d2 > 0.0144) continue; // 12 cm: too far to matter
+      const k = 1 / (d2 + 1e-6);
+      sw += k;
+      sum.addScaledVector(mv.d, k);
+      reach += k * mv.reach;
+      dmin = Math.min(dmin, Math.sqrt(d2));
+    }
+    if (!sw) continue;
+    reach /= sw;
+    const t = Math.min(1, dmin / reach),
+      fade = 1 - t * t * (3 - 2 * t);
+    if (fade > 0) shift.set(w, sum.multiplyScalar(fade / sw));
+  }
+  for (let i = 0; i < n; i++) {
+    const d = shift.get(id[i]);
+    if (!d) continue;
+    v.copy(d).applyMatrix3(toLocal);
+    a.setXYZ(i, a.getX(i) + v.x, a.getY(i) + v.y, a.getZ(i) + v.z);
+  }
+  a.needsUpdate = true;
+  g.computeBoundingSphere();
+  // once more for the few an edge vertex's neighbours carried back out
+  if (pass === 0) fitKitEdges(cloth, trim, { ...opts, pass: 1 });
+  return { moved: moves.length, worst };
 }
 
 /* kCover on the body skin: which clothing (slot 0 kit, 1 arm sleeve, 2 leg sleeve) is over each skin vertex. A short ray
@@ -399,6 +593,122 @@ export function handFit(body) {
   return out;
 }
 
+/* ---- Feet: the shoe's zones and the sock lines, in the bind pose (the feet stand flat, the toes forward, +z) ---- */
+// Zones of the shoe, coloured by the shoe shader (materials.js shoeMaterial) from a colourway (src/kits.js): the upper
+// and toe box in its first colour, the heel counter and side panel in its accent, a band round the midsole, the outsole.
+export const SHOE_ZONES = ['upper', 'toe', 'heel', 'panel', 'midsole', 'outsole'];
+// how far up the shin each sock reaches above the ankle joint, as a part of the shin (ankle to knee): a crew sock
+// 0.13-0.15 units on the three variants
+export const SOCK_LINE = { crew: 0.27, mid: 0.16, ankle: 0.09 };
+// the side panel: a stripe across the side of the upper, from high at the heel end (h0 of the way from the midsole band
+// to the collar, at t0 of the way from heel to toe) down to h1 at t1, narrowing as it goes (width PANEL_W)
+const PANEL = { t0: 0.3, t1: 0.74, h0: 0.62, h1: 0.22 },
+  PANEL_W = 0.13;
+/* The zones of one variant's shoes (upper: the 'shoes' primitive, sole: the 'sole' one) and its sock lines, from the
+   meshes and the body's ankle and knee joints. Heights and lengths in the bind pose (the floor is y = 0). */
+export function shoeZones(upper, sole, body) {
+  const sk = body?.skeleton;
+  if (!upper || !sole || !sk) return null;
+  const joint = name => {
+    const i = sk.bones.findIndex(b => b.name === name);
+    return i < 0 ? null : new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert());
+  };
+  const ankle = joint('ankle_R'),
+    knee = joint('knee_R');
+  if (!ankle || !knee) return null;
+  const range = (mesh, k) => {
+    const a = mesh.geometry.attributes.position;
+    let lo = Infinity,
+      hi = -Infinity;
+    for (let i = 0; i < a.count; i++) {
+      const v = a.getComponent(i, k);
+      lo = Math.min(lo, v);
+      hi = Math.max(hi, v);
+    }
+    return [lo, hi];
+  };
+  const [uz0, uz1] = range(upper, 2),
+    [sz0, sz1] = range(sole, 2),
+    [floor, soleTop] = range(sole, 1),
+    heel = Math.min(uz0, sz0),
+    toe = Math.max(uz1, sz1),
+    len = toe - heel,
+    collar = range(upper, 1)[1],
+    shin = knee.y - ankle.y,
+    sh = soleTop - floor;
+  return {
+    ankle: [Math.abs(ankle.x), ankle.y, ankle.z],
+    heel,
+    toe,
+    collar,
+    // the heel counter: the cup round the heel, to just behind the ankle
+    counter: Math.min(ankle.z - 0.012, heel + 0.26 * len),
+    toeBox: heel + 0.74 * len,
+    // the midsole band, between the outsole and the upper (from 28% to 66% of the sole's height: 0.011-0.030 units)
+    band: [floor + 0.28 * sh, floor + 0.66 * sh],
+    panel: PANEL,
+    socks: Object.fromEntries(Object.entries(SOCK_LINE).map(([k, f]) => [k, ankle.y + f * shin])),
+  };
+}
+/* Which zone a point of the shoe (bind pose position p and normal n) is in; the shoe shader does the same per pixel
+   (materials.js SHOE_ZONE_GLSL, keep the two alike). sole: the point is on the sole primitive. */
+export function shoeZoneAt(z, p, n, sole = false) {
+  const [, y, pz] = p;
+  if (y < z.band[0]) return 'outsole';
+  if (y < z.band[1] || sole) return 'midsole';
+  const t = (pz - z.heel) / (z.toe - z.heel),
+    h = (y - z.band[1]) / (z.collar - z.band[1]);
+  if (pz < z.counter && h < 0.85) return 'heel';
+  if (pz > z.toeBox) return 'toe';
+  const P = z.panel;
+  if (Math.abs(n[0]) > 0.4 && t > P.t0 && t < P.t1) {
+    const s = (t - P.t0) / (P.t1 - P.t0);
+    if (Math.abs(h - (P.h0 + (P.h1 - P.h0) * s)) < PANEL_W * (1 - 0.55 * s)) return 'panel';
+  }
+  return 'upper';
+}
+export const PANEL_WIDTH = PANEL_W;
+
+/* kHairEdge on a hair mesh: the rest-pose distance (game units) from each vertex to the nearest vertex on the mesh's open
+   edge, which is its hairline (the hair is a closed solid whose cut through the skull was dropped; build_players.py). The
+   UV seams split vertices, so positions are welded first, or every seam would count as an edge. */
+export function hairEdge(mesh) {
+  const g = mesh.geometry,
+    pos = worldPositions(mesh),
+    n = pos.length / 3,
+    weld = new Int32Array(n),
+    key = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = `${Math.round(pos[i * 3] * 2e4)},${Math.round(pos[i * 3 + 1] * 2e4)},${Math.round(pos[i * 3 + 2] * 2e4)}`;
+    if (!key.has(k)) key.set(k, i);
+    weld[i] = key.get(k);
+  }
+  const idx = triIndex(g),
+    uses = new Map();
+  for (let t = 0; t < idx.length; t += 3)
+    for (let e = 0; e < 3; e++) {
+      const a = weld[idx[t + e]],
+        b = weld[idx[t + ((e + 1) % 3)]],
+        k = a < b ? `${a},${b}` : `${b},${a}`;
+      uses.set(k, (uses.get(k) || 0) + 1);
+    }
+  const rim = new Set();
+  for (const [k, c] of uses) if (c === 1) for (const v of k.split(',')) rim.add(+v);
+  const edge = [...rim],
+    out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let best = Infinity;
+    for (const j of edge)
+      best = Math.min(
+        best,
+        Math.hypot(pos[i * 3] - pos[j * 3], pos[i * 3 + 1] - pos[j * 3 + 1], pos[i * 3 + 2] - pos[j * 3 + 2]),
+      );
+    out[i] = rim.has(weld[i]) ? 0 : best;
+  }
+  g.setAttribute('kHairEdge', new THREE.BufferAttribute(out, 1));
+  return edge.length;
+}
+
 /* Works the attributes out for a loaded athlete template (gltf), once. Every level of detail gets its own. */
 export function prepareCloth(template) {
   template.userData ??= {};
@@ -409,15 +719,21 @@ export function prepareCloth(template) {
   scene.traverse(o => {
     if (o.isMesh && o.name) named[o.name] = o;
   });
-  const out = { covered: {} },
-    openings = named.trim_mesh ? trimOpenings(named.trim_mesh) : null;
-  if (openings) out.scraps = openings.length - openings.reduce((s, v) => s + v, 0);
+  const out = { covered: {}, edges: {} };
   // the far mesh (scripts/player_lods.mjs) keeps the near mesh's vertices and only drops triangles: copy, do not redo
   const sameVerts = (a, b) =>
     a &&
     b &&
     a.geometry.attributes.position.array.length === b.geometry.attributes.position.array.length &&
     a.geometry.attributes.position.array.every((x, i) => x === b.geometry.attributes.position.array[i]);
+
+  // the binding's rings as modelled, before it is smoothed below (the far binding shares its vertices)
+  if (named.trim_mesh) {
+    tubeRings(named.trim_mesh);
+    const far = named.trim_mesh_lod1;
+    if (far?.geometry.attributes.position === named.trim_mesh.geometry.attributes.position)
+      far.userData.tubeRings = named.trim_mesh.userData.tubeRings;
+  }
   for (const lod of ['', '_lod1']) {
     const trim = named[`trim_mesh${lod}`],
       jersey = named[`jersey_mesh${lod}`],
@@ -437,21 +753,39 @@ export function prepareCloth(template) {
           arm && { mesh: arm, slot: 1 },
           leg && { mesh: leg, slot: 2 },
         ].filter(Boolean),
-        // every piece of the binding counts as an opening, the scraps too: they sit on holes in the kit, where the skin
-        // under them must stay drawn or the hole would show through the body (the scraps themselves are not drawn)
+        // the binding marks the openings (neck, armholes, waist, legs), where the skin stays drawn
         named.trim_mesh,
       ).reduce((c, v, i) => ((c[i % 3] += v), c), [0, 0, 0]);
     if (trim) {
-      // the scraps go (the far mesh keeps the near mesh's vertices, so the same flags fit it)
-      if (openings && trim.geometry.attributes.position.count === openings.length)
-        keepTriangles(trim, openings);
       smoothTrim(trim); // after the coverage, which reads where the openings are from the tube as modelled
       if (lod && sameVerts(named.trim_mesh, trim) && named.trim_mesh.geometry.attributes.kPush)
         trim.geometry.setAttribute('kPush', named.trim_mesh.geometry.attributes.kPush);
       else if (body) trimPush(trim, body);
     }
   }
+  // the kit's open edges into the binding, once the binding is as drawn (the far meshes share the near ones' vertex
+  // positions in the GLB, so the binding is smoothed again above and the far kit moves with the near one)
+  for (const name of ['jersey', 'shorts'])
+    for (const lod of ['', '_lod1']) {
+      const cloth = named[`${name}_mesh${lod}`],
+        trim = named[`trim_mesh${lod}`];
+      if (!cloth || !trim) continue;
+      if (lod && cloth.geometry.attributes.position === named[`${name}_mesh`]?.geometry.attributes.position)
+        continue;
+      out.edges[`${name}${lod}`] = fitKitEdges(cloth, trim);
+    }
   if (named.body_mesh) out.hands = handFit(named.body_mesh);
+  // the soft hairline of every hair style (the far mesh keeps the near one's vertices: it shares the attribute)
+  for (const [name, m] of Object.entries(named)) {
+    if (!/^hair_[a-z]+_mesh$/.test(name)) continue;
+    hairEdge(m);
+    const far = named[`${name}_lod1`];
+    if (far && sameVerts(m, far)) far.geometry.setAttribute('kHairEdge', m.geometry.attributes.kHairEdge);
+    else if (far) hairEdge(far);
+  }
+  // the shoe's zones and the sock lines (the near meshes; the far ones share their vertices)
+  const shoeMesh = name => Object.values(named).find(o => o.material?.name === name && !/_lod1/.test(o.name));
+  out.feet = shoeZones(shoeMesh('shoes'), shoeMesh('sole'), named.body_mesh);
   // the sleeves' planes (bind pose heights)
   out.sleeves = {};
   if (named.sleeve_arm_mesh) out.sleeves.arm = sleeveRims(named.sleeve_arm_mesh);

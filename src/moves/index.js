@@ -20,5 +20,8 @@ export const MOVES = [
   ...finger,
   ...jumper,
 ];
+/* The move a play's ball handler performs for a change of hands src/ballsim.js picks ('crossover', 'between the legs',
+   'behind the back'): the one that says it plays it (move.play). */
+export const gameMove = kind => MOVES.find(m => m.play === kind) || null;
 export { Routine, seeded, walkUpMove } from './routine.js';
 export { prepare, sample, mirrorMove, dribbleMove, topOf } from './core.js';

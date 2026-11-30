@@ -10,7 +10,7 @@ import { HERO, heroYaw } from '../src/title.js';
 const argv = process.argv.slice(2),
   fi = argv.indexOf('--file'),
   file = fi >= 0 ? argv[fi + 1] : null,
-  names = argv.filter((a, i) => !a.startsWith('--') && i !== fi + 1);
+  names = argv.filter((a, i) => !a.startsWith('--') && !(fi >= 0 && i === fi + 1)); // (the first name is not --file's)
 const lib = file
   ? (await import(new URL(`../src/moves/${file}.js?t=${Date.now()}`, import.meta.url).href)).default
   : MOVES;

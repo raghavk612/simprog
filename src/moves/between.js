@@ -12,6 +12,7 @@ export const betweenLegs = {
   id: 'betweenLegs',
   label: 'Between the legs',
   family: 'handle',
+  play: 'between the legs', // as src/ballsim.js calls it
   weight: 1.5, // between the legs comes up a little more often than the other handles
   start: 'R',
   end: 'L',
@@ -30,12 +31,12 @@ export const betweenLegs = {
         { t: 0.15, v: [-0.45, 0.8, 0.4] }, // the palm on the top-front-outside of the ball, pushing it back and in
       ],
     },
-    { free: true, until: 0.42, bounce: [0.02, 0.19] }, // through the gap: one bounce between his feet
+    { free: true, until: 0.42, bounce: [0.02, 0.19] }, // through the gap: one bounce between his feet, low where it is wide
     {
       hold: 'L',
       until: 0.53,
       keys: [
-        { t: 0, p: [0.38, 0.66, -0.19] }, // caught behind the left hip, low
+        { t: 0, p: [0.43, 0.66, -0.26] }, // caught behind and outside the left hip, low (clear of the leg)
         { t: 0.11, p: [0.42, 0.66, 0.0] }, // pumped forward and down into a dribble
       ],
       n: [
@@ -43,7 +44,7 @@ export const betweenLegs = {
         { t: 0.53, v: [0.05, 0.85, -0.5] },
       ],
     },
-    { free: true, until: 0.95, bounce: [0.44, 0.2] },
+    { free: true, until: 0.95, bounce: [0.47, 0.2] }, // outside the left foot as it steps back
     { hold: 'L', until: 0.95, keys: [{ t: 0, p: L1 }], n: [0, 1, 0] },
   ],
   hands: {
@@ -56,23 +57,25 @@ export const betweenLegs = {
     L: [
       { t: 0, p: GUARD.L, flex: 0, pron: 0.2 },
       { t: 0.18, p: [0.4, 1.0, 0.06], flex: -0.2, pron: 0.6 }, // drops back to wait behind the hip
-      { t: 0.36, p: [0.37, 0.85, -0.24], flex: -0.4, pron: 1.1 },
+      { t: 0.36, p: [0.41, 0.85, -0.3], flex: -0.4, pron: 1.1 },
       { t: 0.7, p: [0.36, 1.05, 0.22], flex: -0.4, pron: 1.2 },
       { t: 0.9, p: [L1[0], L1[1] + PALM, L1[2]], flex: -0.6, pron: 1.35 },
     ],
   },
   feet: [
     { t: 0, R: STANCE.R, L: STANCE.L },
-    { t: 0.2, L: [0.23, 0.44, 0.08] }, // left foot forward into the split
-    { t: 0.5, L: [0.23, 0.44, 0.08] },
-    { t: 0.76, L: STANCE.L }, // and back
+    // left foot forward and the right out wide and a touch back into the split: the gap is as wide as the ball needs, low
+    // down, and the outside (right) foot is set to push him off to the left
+    { t: 0.2, R: [-0.33, -0.07, -0.14], L: [0.28, 0.5, 0.12] },
+    { t: 0.5, R: [-0.33, -0.07, -0.14], L: [0.28, 0.5, 0.12] },
+    { t: 0.76, R: STANCE.R, L: STANCE.L }, // and back
   ],
   body: [
     { t: 0, x: 0, z: 0, drop: 0, lean: 0, twist: 0, side: 0 },
-    { t: 0.14, x: -0.01, z: 0.1, drop: 0.11, lean: 0.1, twist: -0.08, side: -0.02 }, // loads over the ball as he steps
-    { t: 0.27, x: 0.01, z: 0.14, drop: 0.17, lean: 0.14, twist: 0, side: 0 }, // lowest as it bounces through
-    { t: 0.42, x: 0.03, z: 0.13, drop: 0.15, lean: 0.12, twist: 0.08, side: 0.03 }, // weight follows it left
-    { t: 0.6, x: 0.02, z: 0.08, drop: 0.1, lean: 0.07, twist: 0.05, side: 0.02 },
+    { t: 0.14, x: -0.02, z: 0.1, drop: 0.1, lean: 0.1, twist: -0.08, side: -0.03 }, // loads over the ball as he steps
+    { t: 0.27, x: 0.01, z: 0.14, drop: 0.1, lean: 0.08, twist: 0.02, side: 0.04 }, // lowest as it bounces through
+    { t: 0.42, x: 0.04, z: 0.13, drop: 0.1, lean: 0.07, twist: 0.14, side: 0.12 }, // pushed off left: the left shoulder dips
+    { t: 0.6, x: 0.02, z: 0.08, drop: 0.07, lean: 0.07, twist: 0.05, side: 0.05 },
     { t: 0.8, x: 0, z: 0, drop: 0.02, lean: 0.01, twist: 0, side: 0 },
     { t: 0.95, x: 0, z: 0, drop: 0, lean: 0, twist: 0, side: 0 },
   ],
@@ -91,16 +94,16 @@ export const tweenBack = combo(
    quick low dribbles: in front of the right leg, back through the legs to the left hand behind the left leg, round the
    outside of the left leg to the front, back through the legs to the right hand behind the right leg, round the outside of
    the right leg and up into the dribble as his feet come back in. Chest up, eyes up, butt down. */
-const WIDE = { R: [-0.38, 0.03, -0.12], L: [0.38, 0.03, 0.12] }; // toes turned out a little
+const WIDE = { R: [-0.42, 0.03, -0.12], L: [0.42, 0.03, 0.12] }; // toes turned out a little; wide: the gap fits the ball
 const UP = [0, 1, 0],
   BACK = [0, 0.8, 0.6], // the palm on the top-front of the ball, pushing it back
   FWD = [0, 0.92, -0.4]; // the palm on the top-back of the ball, pushing it forward
 const on = (p, n) => [p[0] + n[0] * PALM, p[1] + n[1] * PALM, p[2] + n[2] * PALM]; // the wrist on a ball at p
 // where the ball is caught and let go at each beat (right side; the left side is the same with x flipped)
 const FRONT = [-0.34, 0.66, 0.34], // caught in front of the leg
-  THRU = [-0.07, 0.56, 0.24], // let go into the gap, pushed back
-  BEHIND = [-0.32, 0.62, -0.22], // caught just behind the calf
-  ROUND = [-0.46, 0.55, 0.02]; // let go round the outside of the leg, pushed forward
+  THRU = [-0.01, 0.54, 0.24], // let go into the middle of the gap, low (where it is wide), pushed back
+  BEHIND = [-0.33, 0.62, -0.24], // caught just behind the calf
+  ROUND = [-0.5, 0.55, 0.02]; // let go round the outside of the leg, pushed forward
 const flip = p => [-p[0], p[1], p[2]];
 export const figure8 = {
   id: 'figure8',
@@ -132,7 +135,7 @@ export const figure8 = {
       ],
       n: BACK,
     },
-    { free: true, until: 0.78, bounce: [0.0, -0.18] }, // under him, behind his heels: it comes up behind the legs
+    { free: true, until: 0.78, bounce: [0, -0.2] }, // under him, behind his heels: it comes up behind the legs
     // behind the left leg: the left hand takes it and pushes it forward round the outside of the left leg
     {
       hold: 'L',
@@ -143,7 +146,7 @@ export const figure8 = {
       ],
       n: FWD,
     },
-    { free: true, until: 1.12, bounce: [0.5, 0.22] },
+    { free: true, until: 1.12, bounce: [0.55, 0.22] },
     // in front of the left leg: back through the legs
     {
       hold: 'L',
@@ -154,7 +157,7 @@ export const figure8 = {
       ],
       n: BACK,
     },
-    { free: true, until: 1.5, bounce: [0.0, -0.18] },
+    { free: true, until: 1.5, bounce: [0, -0.2] },
     // behind the right leg: forward round the outside of the right leg, and up into the dribble
     {
       hold: 'R',
@@ -165,7 +168,7 @@ export const figure8 = {
       ],
       n: FWD,
     },
-    { free: true, until: 2.0, bounce: [-0.48, 0.24] },
+    { free: true, until: 2.0, bounce: [-0.53, 0.24] },
     { hold: 'R', until: 2.0, keys: [{ t: 0, p: R0 }], n: UP },
   ],
   hands: {
@@ -207,11 +210,11 @@ export const figure8 = {
   ],
   body: [
     { t: 0, drop: 0, lean: 0, side: 0, twist: 0, x: 0 },
-    { t: 0.35, drop: 0.2, lean: 0.16, side: 0, twist: 0 },
-    { t: 0.62, drop: 0.22, lean: 0.18, side: 0.04, twist: 0.06, x: 0.02 }, // with the ball as it goes left
-    { t: 0.95, drop: 0.22, lean: 0.18, side: 0.05, twist: 0.08, x: 0.03 },
-    { t: 1.3, drop: 0.22, lean: 0.18, side: -0.04, twist: -0.06, x: -0.02 }, // and right
-    { t: 1.6, drop: 0.2, lean: 0.16, side: -0.05, twist: -0.08, x: -0.03 },
+    { t: 0.35, drop: 0.23, lean: 0.16, side: 0, twist: 0 },
+    { t: 0.62, drop: 0.25, lean: 0.18, side: 0.04, twist: 0.06, x: 0.01 }, // with the ball as it goes left
+    { t: 0.95, drop: 0.25, lean: 0.18, side: 0.05, twist: 0.08, x: 0.015 },
+    { t: 1.3, drop: 0.25, lean: 0.18, side: -0.04, twist: -0.06, x: -0.01 }, // and right
+    { t: 1.6, drop: 0.23, lean: 0.16, side: -0.05, twist: -0.08, x: -0.015 },
     { t: 1.88, drop: 0.04, lean: 0.04, side: 0, twist: 0, x: 0 },
     { t: 2.0, drop: 0, lean: 0, side: 0, twist: 0, x: 0 },
   ],

@@ -21,8 +21,14 @@ export const CLIP_SECONDS = 4.4; // one side's play; the run between plays happe
                catch-and-shoot's defender sags into help and closes out (a sprint, then chopping steps)
      3         physical movement (src/playsim.js): version 2's movement becomes what each player intends, and he follows it
                with a body's limits (speed, acceleration, braking, turning, reaction time); the play's promises (the
-               release spot and moment, the ball at the rim, the block, the rebound, who has the ball) are kept exactly */
-export const MOTION_VERSION = 3;
+               release spot and moment, the ball at the rim, the block, the rebound, who has the ball) are kept exactly
+     4         version 3's movement exactly (the same seeded bodies: the play's key reads min(v, 3)); the pose says so
+               (bodyVersion 4) and the gym's bodies keep to themselves: hands out of the head and torso, knees over the
+               feet in a defensive stance, the dribbled ball clear of the legs, the heel lifting late in a stride
+               (src/motion.js; a play of version 1 to 3 is posed bit-identically as before) */
+export const MOTION_VERSION = 4;
+/* The version whose movement a play has (version 4 moves as version 3: only the pose changes). */
+const moveV = c => Math.min(c.v ?? 0, 3);
 export const SHOTS = {
   catch: { label: 'Catch-and-shoot three', three: true, base: -0.035, finish: [4.2, 5.5], arc: 3.8 },
   pullup: { label: 'Pull-up jumper', three: false, base: 0.015, finish: [7, 2.7], arc: 3 },
@@ -737,7 +743,7 @@ const PLANS = new Map(),
       c.putback,
       c.afterSteal ? 1 : 0,
       c.points,
-      c.v ?? 0,
+      moveV(c),
     ].join('|');
 const remember = (cache, key, value) => {
   if (cache.size > 64) cache.delete(cache.keys().next().value);
@@ -916,8 +922,10 @@ function shooterRoute(c) {
 /* A play at a moment (seconds into it). Motion versions 1 and 2 are the authored play itself (sampleAuthored); from version 3
    the players move physically (src/playsim.js), worked out once per play. Same play + time always gives the same pose. */
 export function sampleClip(c, time) {
-  const p = sampleAuthored(c, time);
-  return (c.v ?? 1) >= 3 ? physical(c, time, p) : p;
+  const p = sampleAuthored(c, time),
+    q = (c.v ?? 1) >= 3 ? physical(c, time, p) : p;
+  if ((c.v ?? 1) >= 4) q.bodyVersion = c.v; // the pose reads it (src/motion.js); older plays have no such field
+  return q;
 }
 function sampleAuthored(c, time) {
   const fam = family(c.kind),
@@ -1301,6 +1309,13 @@ function sampleAuthored(c, time) {
    Worked out once per play (cached: the last plays by their key, and per clip object), then read at any moment. */
 const MOTIONS = new Map(),
   BY_CLIP = new WeakMap();
+/* A store for worked-out plays ({get(key), set(key, {sim, ball})}: the arrays of playsim's bodies and ballsim's ball, by
+   playsim playKey), or null (the game: none). The tests set one that keeps them on disk for the code they were worked
+   out with (tests/motionStore.js), so a play is simulated once, not once per test file. */
+let STORE = null;
+export function setMotionStore(store) {
+  STORE = store;
+}
 /* Where the play's ball leaves the shooter's hands (the release point sampleAuthored computes), for the block's plan. */
 export function releaseOf(c) {
   const T = shotTiming(c.kind),
@@ -1471,27 +1486,31 @@ export function motionOf(c) {
           return 0.6;
         return GAP;
       };
-    const sim = simulatePlay({
-      duration: S,
-      authored: t => sampleAuthored(c, t),
-      shooter: off,
-      shooterAt,
-      // a steal: he stops running his play when the ball is taken and chases the man who took it
-      ...(c.outcome === 'steal'
-        ? { shooterUntil: sec(0.3), chase: { who: off, target: def, from: sec(0.3) } }
-        : {}),
-      // a block: once he lands he is a free player (often he goes after his own blocked shot)
-      ...(c.outcome === 'block' ? { shooterUntil: sec(T.land) } : {}),
-      offense: off,
-      players,
-      anchors,
-      gapOf,
-      // the ball screen (src/choreo.js): the screener holds his spot as the handler comes off it
-      screens: (() => {
-        const sc = choreoPlan(choreoCtx(c)).screen;
-        return sc ? [[off + 1, sec(sc.u0 - 0.08), sec(sc.u1 + 0.02)]] : [];
-      })(),
-    });
+    // (a store of worked-out plays, when one is set: setMotionStore)
+    const stored = STORE?.get(key) || null;
+    const sim =
+      stored?.sim ??
+      simulatePlay({
+        duration: S,
+        authored: t => sampleAuthored(c, t),
+        shooter: off,
+        shooterAt,
+        // a steal: he stops running his play when the ball is taken and chases the man who took it
+        ...(c.outcome === 'steal'
+          ? { shooterUntil: sec(0.3), chase: { who: off, target: def, from: sec(0.3) } }
+          : {}),
+        // a block: once he lands he is a free player (often he goes after his own blocked shot)
+        ...(c.outcome === 'block' ? { shooterUntil: sec(T.land) } : {}),
+        offense: off,
+        players,
+        anchors,
+        gapOf,
+        // the ball screen (src/choreo.js): the screener holds his spot as the handler comes off it
+        screens: (() => {
+          const sc = choreoPlan(choreoCtx(c)).screen;
+          return sc ? [[off + 1, sec(sc.u0 - 0.08), sec(sc.u1 + 0.02)]] : [];
+        })(),
+      });
     // the ball (src/ballsim.js), on the simulated players
     const fr = SIM_FPS,
       at = (arr, i, t) => {
@@ -1502,57 +1521,59 @@ export function motionOf(c) {
       },
       plan = c.outcome === 'block' ? blockPlan(c, releaseOf(c)) : null,
       pr = seedOf(playKey(c) + '|pass');
-    const ball = simulateBall({
-      duration: S,
-      g: BALL.g,
-      off,
-      def,
-      lane: c.lane || 1,
-      pos: (i, t) => [at(sim.x, i, t), at(sim.z, i, t)],
-      vel: (i, t) => [at(sim.vx, i, t), at(sim.vz, i, t)],
-      yaw: (i, t) => sim.authoredAt.yaw(i, t),
-      authoredBall: t => sim.authoredAt.ball(t),
-      // exact, for the gather into the shot pocket (the 30 Hz table smooths over the release)
-      exactBall: t => {
-        const b = sampleAuthored(c, t).ball;
-        return [b.x, b.y, b.z];
-      },
-      authoredPos: (i, t) => sim.authoredAt.pos(i, t),
-      pass: c.afterSteal
-        ? null
-        : fam === 'catch'
-          ? { from: off + 1, at: sec(0.3), kind: pr % 10 < 3 ? 'bounce' : 'chest' }
-          : fam === 'dunk'
-            ? { from: off + 1, at: sec(0.2), kind: 'overhead' }
-            : null,
-      gather: sec(T.gather),
-      release: sec(T.release),
-      arrive: sec(BALL.arrive),
-      releasePoint: releaseOf(c),
-      flightT: T.flight,
-      rim: { x: 12.15 * side, y: BALL.rim, z: 0 },
-      outcome: c.outcome,
-      points: c.points,
-      land: { x: 9 * side, y: BALL.rim - 1.8, z: -2 * (c.lane || 1) },
-      rebounder: def + (c.team === 'home' ? 4 : 0),
-      steal: c.outcome === 'steal' ? { poke: sec(0.3), secure: sec(0.37) } : null,
-      block: plan
-        ? {
-            hit: sec(blockHit(c.kind)),
-            catch: sec(plan.CATCH),
-            win: plan.win.i,
-            kept: !!plan.kept,
-            go: plan.putback ? sec(plan.putback.GO) : 0,
-            arr: plan.putback ? sec(plan.putback.ARR) : 0,
-            made: c.putback === 'made',
-          }
-        : null,
-      board: 12.15 + 1.25 * 0.328,
-      boardHalf: 3 * 0.328,
-      boardLo: BALL.rim - 0.328,
-      boardHi: BALL.rim + 2.5 * 0.328,
-      seed: seedOf(playKey(c) + '|ball'),
-    });
+    const ball =
+      stored?.ball ??
+      simulateBall({
+        duration: S,
+        g: BALL.g,
+        off,
+        def,
+        lane: c.lane || 1,
+        pos: (i, t) => [at(sim.x, i, t), at(sim.z, i, t)],
+        vel: (i, t) => [at(sim.vx, i, t), at(sim.vz, i, t)],
+        yaw: (i, t) => sim.authoredAt.yaw(i, t),
+        authoredBall: t => sim.authoredAt.ball(t),
+        // exact, for the gather into the shot pocket (the 30 Hz table smooths over the release)
+        exactBall: t => {
+          const b = sampleAuthored(c, t).ball;
+          return [b.x, b.y, b.z];
+        },
+        authoredPos: (i, t) => sim.authoredAt.pos(i, t),
+        pass: c.afterSteal
+          ? null
+          : fam === 'catch'
+            ? { from: off + 1, at: sec(0.3), kind: pr % 10 < 3 ? 'bounce' : 'chest' }
+            : fam === 'dunk'
+              ? { from: off + 1, at: sec(0.2), kind: 'overhead' }
+              : null,
+        gather: sec(T.gather),
+        release: sec(T.release),
+        arrive: sec(BALL.arrive),
+        releasePoint: releaseOf(c),
+        flightT: T.flight,
+        rim: { x: 12.15 * side, y: BALL.rim, z: 0 },
+        outcome: c.outcome,
+        points: c.points,
+        land: { x: 9 * side, y: BALL.rim - 1.8, z: -2 * (c.lane || 1) },
+        rebounder: def + (c.team === 'home' ? 4 : 0),
+        steal: c.outcome === 'steal' ? { poke: sec(0.3), secure: sec(0.37) } : null,
+        block: plan
+          ? {
+              hit: sec(blockHit(c.kind)),
+              catch: sec(plan.CATCH),
+              win: plan.win.i,
+              kept: !!plan.kept,
+              go: plan.putback ? sec(plan.putback.GO) : 0,
+              arr: plan.putback ? sec(plan.putback.ARR) : 0,
+              made: c.putback === 'made',
+            }
+          : null,
+        board: 12.15 + 1.25 * 0.328,
+        boardHalf: 3 * 0.328,
+        boardLo: BALL.rim - 0.328,
+        boardHi: BALL.rim + 2.5 * 0.328,
+        seed: seedOf(playKey(c) + '|ball'),
+      });
     // the pairs that can ever come closer than SPACE.min (the rest never do: checked once here)
     const contactPairs = [];
     for (let i = 0; i < 10; i++)
@@ -1573,6 +1594,7 @@ export function motionOf(c) {
       gapOf,
       ms: (typeof performance !== 'undefined' ? performance.now() : 0) - t0,
     };
+    if (!stored) STORE?.set(key, { sim, ball });
     if (MOTIONS.size > 48) MOTIONS.delete(MOTIONS.keys().next().value);
     MOTIONS.set(key, m);
   }
@@ -1629,6 +1651,8 @@ function physical(c, time, p) {
   p.ballModel = 'physical';
   p.ballRadius = BALL_R;
   if (B.throwAt != null) p.passThrow = B.throwAt; // the pass leaves the passer's hands (seconds): his arms follow it
+  // version 4: the changes of hands (src/ballsim.js moves), so the handler's body performs them (src/moves/stage.js)
+  if ((c.v ?? 1) >= 4) p.changes = B.moves;
   p.holder = B.holder[near];
   p.hand = B.held[near] ? [B.handX[near], B.handY[near], B.handZ[near]] : null;
   if (B.dribbling[near]) {

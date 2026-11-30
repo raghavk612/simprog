@@ -1,0 +1,1430 @@
+# Review package: 10fca63..HEAD
+
+## Commits
+9af1cb9 Task 5 fix round 1 evidence: the high hand and the sprint's heels pictured, perf --repeat 3, the report
+1dfa672 Task 5 fix round 1: the high hand in front of the face, a dribble ball that never pops, feet that hold
+703a615 Ledger: Task 5 review, rulings, fix round 1
+38b3325 Ledger: Task 5 reported, review dispatched
+
+## Files changed
+ .../sdd/2026-11-26-players-look/progress.md        |  15 ++
+ .../sdd/2026-11-26-players-look/task-5-report.md   | 120 +++++++++++++
+ docs/motion-log.md                                 |  29 +--
+ docs/perf/players-t5-base-r3.json                  | 197 +++++++++++++++++++++
+ docs/perf/players-t5-r3.json                       | 197 +++++++++++++++++++++
+ docs/players/after/t5-defense-contest.jpg          | Bin 138648 -> 136374 bytes
+ docs/players/after/t5-defense-help.jpg             | Bin 132966 -> 130331 bytes
+ docs/players/after/t5-defense-onball.jpg           | Bin 127453 -> 125073 bytes
+ docs/players/after/t5-defense-slide.jpg            | Bin 153159 -> 151513 bytes
+ docs/players/after/t5-dribble-run.jpg              | Bin 130082 -> 127028 bytes
+ docs/players/after/t5-sprint-heels.jpg             | Bin 0 -> 155954 bytes
+ docs/realism-log.md                                |  12 +-
+ src/arena/playback.js                              |  11 +-
+ src/motion.js                                      | 178 ++++++++++++++-----
+ tests/bodies.test.js                               | 107 +++++++++--
+ tests/bodyHarness.js                               |  20 ++-
+ tests/golden/poses.json                            |  16 +-
+ 17 files changed, 815 insertions(+), 87 deletions(-)
+
+## Diff
+diff --git a/.superpowers/sdd/2026-11-26-players-look/progress.md b/.superpowers/sdd/2026-11-26-players-look/progress.md
+index 2c6d214..c6f938d 100644
+--- a/.superpowers/sdd/2026-11-26-players-look/progress.md
++++ b/.superpowers/sdd/2026-11-26-players-look/progress.md
+@@ -82,10 +82,25 @@ Task 4: fix round 1/5 (2 addressed, 0 open — rim off in drills via athleteBody
+ Task 4: complete (commits fdf9f51..8f4e5b3, review clean after 1 fix round)
+ Prep (motion:qa): dispatched before Task 5 per the motion:qa Ruling; brief task-prep-motionqa-brief.md
+ Prep (motion:qa): implementer DONE (9fd04b3); motion:qa 971 → 0 failures, also clean on Node 24.22.3; npm test 471/471
+ Prep (motion:qa): review — spec ✅, quality approved, Critical 0, Important 0, Minor 4
+ Prep: minor (deferred): NaN/Infinity/null all hash as null (pre-existing; NaN failed separately)
+ Prep: minor (deferred): baseline anchors also refreshed (stale pre-M2 values; 211 clips gain ballAtEnd) — report said "only hashes"; nothing reads anchors
+ Prep: minor (deferred): v3 sampling-order determinism checks (motion-qa.mjs:81, tests/playsim.test.js) now ignore differences below 1e-6 — golden already ignores below 1e-5
+ Prep: minor (deferred): a value on a rounding boundary could still flip between Node builds (negligible)
+ Prep (motion:qa): complete (commits 0dc0bd4..9fd04b3, review clean)
+ Task 5: dispatched (BASE 9fd04b3), implementer opus; carried: no-draw trace method from Task 4, motion:qa rounding, girth build for collision radii, title-scene moves fix allowed
++Task 5: reported DONE_WITH_CONCERNS (9fd04b3..10fca63); 6 concerns (high hand beside not in front of face; 8 moves fixed not 2; dribble push large/jumps 0.4%; step-back set wrist 0.10 from head; npm test +10 s; planted feet slide 6.6%); push lives in motion.js clearBall not dribbleWrist/stage.js; ea2f60e (controller commit of early JPGs) superseded by b799049; review dispatched
++Task 5: review (9fd04b3..10fca63): spec ❌ (high hand beside face; toe drift test only on locked frames), quality needs fixes; Important 3, Minor 8
++Task 5: Ruling: high hand in front of the face — the brief's acceptance wins over my dispatch-time resolution (e) "keep reach within 0.02", which made it impossible; for v4 only, change the DEFEND high target so the hand rises in front of the face toward the man — cost if wrong: v4 defend looks change again in Task 6, golden v4 bodies regenerated (named)
++Task 5: Ruling: trace differences in the two `drive` scenes accepted as title-derived (control run with title moves and idle bodyVersion restored is identical on all 22 scenes; drive starts from the title's end state) — cost if wrong: a v2/v3 first play after the title starts from a slightly different pose
++Task 5: Ruling: perf cannot-verify — fix round re-measures with --repeat 3 back to back against the baseline; trace re-run after the fixes by the same no-draw method
++Task 5: Ruling: sprint heel picture is acceptance, not polish — fix round adds the `locomotion` sprint frame
++Task 5: minor (deferred): golden.test.js keeps its own kit/loadTemplate/shotPerform/driveFrames copies; bodyHarness comment claims they are shared
++Task 5: minor (deferred): hand/wrist girth x arm build not in torso/head clearance radii (hand can sit 2-3 cm into the surface)
++Task 5: minor (deferred): knee-over-foot test scoped to defend arms, bend > 0.35, ankle < 0.2 only
++Task 5: minor (deferred): idle gym dribbler posed v4 but gets no ball clearance
++Task 5: minor (deferred): clearCapsule allocates a Vector3 per call (src/motion.js:333)
++Task 5: minor (deferred): performance branch uses m.crouch not crouchNow (src/motion.js:701)
++Task 5: minor (deferred): npm test wall time 30 s -> 39-44 s (bodies.test.js ~13 s); CLAUDE.md says ~2 s
++Task 5: minor (deferred): title step-back jumper set wrist 0.10 from head (performance ball-hand exemption; pre-existing)
++Task 5: fix round 1 dispatched (FIX_BASE 10fca63): ball jump, toe drift, high hand, sprint picture, perf x3, trace re-run
+diff --git a/.superpowers/sdd/2026-11-26-players-look/task-5-report.md b/.superpowers/sdd/2026-11-26-players-look/task-5-report.md
+index 1574693..2d0f050 100644
+--- a/.superpowers/sdd/2026-11-26-players-look/task-5-report.md
++++ b/.superpowers/sdd/2026-11-26-players-look/task-5-report.md
+@@ -155,10 +155,130 @@ on-ball high hand is off the face but ends **beside** it at shoulder height rath
+ 3. The dribble push: in the 200 plays, 6,714 of 25,491 dribble frames (26%) need a push (p90 0.064, p99 0.24, max 0.51
+    units), because version 3's ball path often runs through the legs; the offset is stateless and continuous except
+    where the nearest clear point jumps past a leg: 107 frames (0.4%) change the offset by more than 0.12 in one frame
+    (max 0.51), mostly steal plays where the stealer backpedals at speed. A warm-started version had fewer jumps but trapped
+    the ball behind the player; I chose the stateless one.
+ 4. The step-back jumper's set (title) brings the shooting wrist 0.10 from the head bone (its held path dips toward his
+    face before the release because the release key sits behind the key before it against the launch velocity); v4
+    leaves a hand on the ball where it is. Not fixed (pre-existing, title only).
+ 5. npm test is ~10 s slower in wall time (bodies.test.js ~13 s).
+ 6. The reach fade lets 6.6% of moving planted foot-frames slide a little (hard turns, backpedals), as the old IK lifted.
++
++## Fix round 1
++
++Starting from 10fca63 (the ledger commits 38b3325 and 703a615 on top). Code commit: 1dfa672 "Task 5 fix round 1: the
++high hand in front of the face, a dribble ball that never pops, feet that hold". Evidence commit: see below. All version 4
++only (`bodyFixes`); v1/v3 golden bodies and every golden clip unchanged.
++
++### Review 3: the on-ball high hand in front of the face (the keep-the-reach ruling withdrawn)
++
++`DEFEND.face = [0, 0.03, 0.36]`: the high hand's on-ball wrist spot from the head bone, 0.36 toward the man (the level
++direction from the head to the ball, turned at most 0.9 rad off the chest's forward), level with the eyes. That is up in
++front of the face (about 0.23 in front of it), between the face and the man, pointed at him. `defendArm` eases to it from
++the help stance with its own target (`m.defT4`; the old `m.defT` is still updated as before and is never read in v4,
++so a later v3 play is posed as if those frames had been v3: the guard test passes). Over the 200 seeded plays, in
++8,718 steady on-ball frames (the same high hand and on-ball for 0.3 s), the wrist is at least 0.2 toward the man from
++the head bone, within 0.2 of eye height and within 0.2 of the line to him in 8,652 (99.2%; the commit message says 98.6%,
++which is wrong). The rest are frames where the man swings round him faster than the hand eases. Pictures:
++`t5-defense-onball.jpg` (2.20 s: the hand up in front of the face toward #15; before, on the cheek) and
++`t5-defense-contest.jpg` (2.07 s).
++
++### Review 1: the dribble ball's pops
++
++`clearBall` keeps its stateless target (`clearOfLegs`: no memory, so no side of a leg is decided by memory). The drawn
++offset follows that target at most `SELF.ballStep` = 0.05 a frame (3 u/s), or more while the play's ball moves slowly,
++as long as the drawn ball moves no more than `SELF.ballFast` = 0.222 a frame. The Arena keeps the offset for the play's
++physical ball (`this.ballClear`) and calls `clearBall` every frame of it; when no one dribbles, the target is no offset
++and it eases back. A non-physical ball (the run between plays) resets it. Older plays get no offset.
++
++Bound and why: 0.222 is the fastest frame of the version 3 dribbled ball itself (`ui-shots/t5/f1.mjs` over the golden
++scenes and the 200 plays: 28,005 frames, p50 0.089, p99.9 0.180, max 0.222). So the drawn ball moves no more in a frame
++than the play's ball plus 0.05, or 0.222, whichever is more. The test checks that on every physical-ball frame and checks
++that the dribbled ball's step stays under 0.25 (15 u/s).
++
++Measured (200 plays, 3 actors each):
++- the dribbled ball's largest step went from 0.577 (stateless) to 0.243. v3's own largest is 0.222.
++- it catches up in 239 of 27,710 dribble frames (0.86%). In those frames it can be inside the 0.02 gap (worst -0.18, in a
++  steal's backpedal).
++- golden scenes: 10 of 523 (1.9%).
++
++The test checks clearance at 0.02 on every frame that is not catching up and bounds catch-up at 2% of dribble frames.
++Variants tried: a step of 0.05 alone gave 2.4% catch-up; 0.08 gave 0.9% with a step max of 0.273; 0.2 gave 0.13% with a
++step max of 0.341. Picking the side by last frame's offset during contact made it worse (2.4%).
++
++### Review 2: the planted toe in weighted stance frames
++
++`plantFoot` now holds the lock in full once it takes hold:
++- It takes hold when the gait has the foot in its stance and carries his weight on it (`g` = gait weight on the floor ≥
++  0.3), from where the foot is drawn at that moment.
++- It holds until the foot leaves the floor, whatever the gait weight does in between (starting, stopping).
++- Only a stop (weight < 0.15) lets it go, over 0.15 s. A touch-down starts afresh.
++- Out of reach (> 97.5%), the spot slides to where the leg can have it.
++
++The test now covers every planted frame with `g ≥ 0.3`, on the floor (`y = 0`) and in reach, not only `w ≥ 0.999`. That
++is 104,331 foot-frames in the 200 plays, and every one keeps its toe within 0.01 of where it took hold, so the 0.01 limit
++holds. Excluded:
++- the foot coming off the floor in a jump (the toe follows the takeoff: e.g. 0.024 at y = 0.02);
++- frames past 97.5% of the leg's reach.
++
++RED on 10fca63's motion.js with the new test: golden 226 frames, 200 plays 25,805 frames (e.g. spin/made actor0 f14 R
++0.080 at gait weight 0.70). GREEN on 1dfa672.
++
++### Acceptance gaps
++
++- The sprint's heels: `docs/players/after/t5-sprint-heels.jpg`, from a scratch contact sheet (a fast-break row with a
++  low camera 1.9 from the feet, before at 5af2a50 above, after below). At 1.10 s the rear shoe is up on its toe box as it
++  leaves the floor; before, it stays flat. In the same frame the ball is beside the shin, not in it.
++- Trace (no-draw, scratch copies, a fresh clean 5af2a50 worktree whose traces were recorded anew):
++  `--v 3 --compare` and `--v 2 --compare` both show 4 scenes differing (high/athletes title and drive, low/classic title
++  from frame 156 and drive) and no others.
++- Perf `--repeat 3`, back to back: see below.
++
++### Covering tests and gates
++
++```
++$ node --test tests/bodies.test.js tests/golden.test.js tests/moves.test.js
++# pass 21   # fail 0
++$ npm test
++# tests 483  # pass 483  # fail 0
++$ npm run build
++✓ built in 3.45s
++$ npm run motion:qa
++1032 clips ... current motion version 4
++motion:qa passed
++```
++
++Golden: the eight v4 body scenes were regenerated in 1dfa672 for the lock and the high hand, and the message names them.
++No other scene changed, and no clip changed.
++
++### Perf, `--repeat 3`, back to back
++
++Command: `node scripts/perf.mjs --levels low,medium --configs laptop --repeat 3`, first in a clean 5af2a50 worktree
++(`docs/perf/players-t5-base-r3.json`), then at 1dfa672 (`docs/perf/players-t5-r3.json`). Results (llvmpipe; draw calls
++and triangles are medians):
++
++| config | scene | draw calls | triangles | median ms | p95 ms |
++|---|---|---|---|---|---|
++| low | title | 118 = | 29,694 = | 137.1 -> 138.7 | 164 -> 166 |
++| low | live | 169 = | 39,626 = | 144.0 -> 142.6 | 174 -> 164 |
++| low | replay | 74 = | 15,858 = | 45.7 -> 43.7 | 103 -> 118 |
++| medium | title | 343 = | 611,506 = | 621.8 -> 622.3 | 678 -> 689 |
++| medium | live | 406 = | 470,463 = | 586.8 -> 597.8 | 698 -> 720 |
++| medium | replay | 350 = | 640,283 = | 601.1 -> 615.7 | 649 -> 709 |
++
++- Draw calls, triangles and Low's instanced count are unchanged.
++- Downloads: Low 1.686 -> 1.689 MB; Medium 10.106 -> 10.101 MB.
++- Medians are within -4% to +2.4%. Low replay is now faster than base (45.7 -> 43.7), so the earlier single-run +15% was
++  noise.
++- Medium p95 went up 2-9% (replay 649 -> 709). That is the tail on a software renderer, inside each run's
++  median-to-p95 gap (48-122 ms).
++
++The baseline worktree, the scratch trace and sheet scripts in it, and the comparison traces are removed.
++
++### Concerns after fix round 1
++
++1. **The ball can be inside the gap while catching up.** This happens in 0.86% of dribble frames in the 200 plays (1.9%
++   in the golden scenes), worst 0.18 into a leg. It is the price of bounding the drawn ball's step (max 0.243, against
++   v3's 0.222).
++2. **The high hand is off its spot in 0.8% of steady on-ball frames.** These are frames where the man swings round the
++   defender faster than the eased hand follows.
++3. **A small error in a commit message.** 1dfa672's message says 98.6% for the high hand; the measured figure is 99.2%.
+diff --git a/docs/motion-log.md b/docs/motion-log.md
+index 359c50b..bc5aaee 100644
+--- a/docs/motion-log.md
++++ b/docs/motion-log.md
+@@ -370,30 +370,39 @@ reference on all 9,280 frames. No phase gate failed three times; nothing was add
+ Version 4 moves every player and the ball exactly as version 3 (the play's key, which seeds the bodies and the ball,
+ reads `min(v, 3)`; `tests/playsim.test.js` checks every sample bit for bit). Only the pose changes, and only for plays
+ of version 4 (the pose's `bodyVersion`; the gym passes it to `animateAthlete` as `ctx.version`) and in the idle gym and
+ on the title, which have no play version. Versions 1 to 3 run none of it (`bodyFixes`) and read nothing it keeps: their
+ golden bodies, motion:qa hashes and gym traces are unchanged. `src/motion.js SELF` holds the body's own space, measured
+ on the three templates as parts of the shoulder joint's distance from the spine:
+ 
+ - **Hands out of the head and torso** (`keepHandOut`): after an arm is posed (the play's arm pose, the dribble, the
+   defensive stance, a swat, a performance), a wrist inside a 0.15 sphere round the head bone or the torso's capsule
+   (spine to neck, the jersey's depth) is taken out the shortest way and the arm solved to it, the elbow kept where it was.
+-  The on-ball defender's high hand moves only across the line to the ball, so its reach toward the man is kept exactly.
+   A performance's hand on the ball stays on it (the move's ball path is the move's to keep clear).
++- **The on-ball high hand** (`DEFEND.face`): it rises in front of the defender's face, 0.36 from the head bone toward the
++  man (turned at most 0.9 rad off his facing) at eye level, between his face and the man, eased from the help stance as
++  the old target is (its own eased target, `m.defT4`; the old one goes on unread).
+ - **Defensive stance**: the feet 1.3 x the shoulder width apart (`defenseStance`: the hip's abduction for it), the toes
+   turned out 0.15 rad, the hips 0.035 of the hip height lower; the knees go out over the toes because every leg on the
+   floor is solved with its knee bent the way its foot points (`legIK`: a pole IK, the pole lifted square to the
+   hip-ankle line so the knee's level offset lies exactly along the foot).
+-- **Planted feet and the foot roll** (`plantFoot`): while the gait has a foot in its stance, the ball of the foot (the
+-  shoe's toe box, `clothFit` shoeZones, on the floor) stays where it touched down and the foot keeps its way; late in the
+-  stance the heel lifts (`heelLift`, up to 17-43 degrees from a walk to a sprint, running forward only) and the foot
+-  pivots on that point, the ankle carrying the rotation; early in the swing it eases into the free leg. The lock's weight
+-  is the gait's on the floor (none standing, in the air or in a move's footwork). A foot left further behind than the leg
+-  reaches (a hard turn) lets go over the last 2.5% of the reach instead of pulling the leg straight.
++- **Planted feet and the foot roll** (`plantFoot`): when the gait has a foot in its stance and carries his weight on it
++  (the gait's weight on the floor 0.3 or more), the ball of the foot (the shoe's toe box, `clothFit` shoeZones, on the
++  floor) takes hold where it is drawn and holds in full until the foot leaves the floor, whatever the gait's weight does
++  meanwhile (starting, stopping); only a stop (weight under 0.15) lets it go, over 0.15 s. Late in the stance the heel
++  lifts (`heelLift`, up to 17-43 degrees from a walk to a sprint, running forward only) and the foot pivots on that
++  point, the ankle carrying the rotation; early in the swing it eases into the free leg. A foot left further behind
++  than the leg reaches (a hard turn) slides over the last 2.5% of the reach instead of pulling the leg straight.
+ - **The dribbled ball clear of the legs** (`clearBall`, called by the Arena after posing the dribbler): the drawn ball
+   is moved on the level, outward along the line from his body's axis through the ball, to 0.02 clear of the thigh and
+-  shin capsules (`clearOfLegs`: the nearest point beyond every capsule's interval on that line).
++  shin capsules (`clearOfLegs`: the nearest point beyond every capsule's interval on that line). That target has no
++  memory and can jump past a leg; the drawn offset follows it at most 0.05 a frame (`SELF.ballStep`), or more while the
++  play's ball moves slowly, as long as the drawn ball moves no more than 0.222 a frame (`SELF.ballFast`, the fastest
++  frame of a version 3 dribble). While it catches up (under 1% of dribble frames) it can be inside the gap.
+ 
+ Tests (`tests/bodies.test.js`): the pure pieces, then the golden body scenes and 200 seeded plays as version 4 driven as
+ the Arena drives them (`tests/bodyHarness.js`): no wrist within 0.15 of the head bone or inside the torso capsule, the
+-knee within 15 degrees of the foot in a defensive stance, the dribbled ball 0.02 clear of the legs, a fully planted toe
+-within 0.01 of where it was put down; and a version 3 play posed bit-identically after version 4 frames.
++knee within 15 degrees of the foot in a defensive stance, the dribbled ball 0.02 clear of the legs except while catching
++up (at most 2% of dribble frames), the drawn ball's step per frame at most the play's plus 0.05 (or 0.222) and the
++dribbled ball's at most 0.25, the high hand in front of the face in at least 98% of steady on-ball frames, the toe of
++every planted foot carrying weight (gait weight 0.3 or more, on the floor, in reach) within 0.01 of where it took hold;
++and a version 3 play posed bit-identically after version 4 frames.
+diff --git a/docs/perf/players-t5-base-r3.json b/docs/perf/players-t5-base-r3.json
+new file mode 100644
+index 0000000..f0177fc
+--- /dev/null
++++ b/docs/perf/players-t5-base-r3.json
+@@ -0,0 +1,197 @@
++{
++ "label": "players-t5-base-r3",
++ "date": "2026-11-28T22:41:20.860Z",
++ "commit": "5af2a50",
++ "chunks": {
++  "main": {
++   "file": "index-BY7gyKaS.js",
++   "bytes": 554895,
++   "gzip": 206365
++  },
++  "all": [
++   {
++    "file": "players-T3SoCFqw.js",
++    "bytes": 679731,
++    "gzip": 185034
++   },
++   {
++    "file": "index-BY7gyKaS.js",
++    "bytes": 554895,
++    "gzip": 206365
++   },
++   {
++    "file": "hi-BmxV0OLy.js",
++    "bytes": 150940,
++    "gzip": 37134
++   },
++   {
++    "file": "en-CKsfmfVk.js",
++    "bytes": 125805,
++    "gzip": 50937
++   },
++   {
++    "file": "ja-lrlk6g10.js",
++    "bytes": 98258,
++    "gzip": 35027
++   },
++   {
++    "file": "fr-CpdwSd8q.js",
++    "bytes": 88692,
++    "gzip": 32466
++   },
++   {
++    "file": "es-D0ix-DZj.js",
++    "bytes": 84766,
++    "gzip": 31592
++   },
++   {
++    "file": "it-CWBws69z.js",
++    "bytes": 83792,
++    "gzip": 31244
++   },
++   {
++    "file": "zh-C9vjblHe.js",
++    "bytes": 74945,
++    "gzip": 32846
++   },
++   {
++    "file": "drillscenes-KjC1241U.js",
++    "bytes": 57090,
++    "gzip": 22540
++   }
++  ],
++  "totalJs": 1998914
++ },
++ "runs": {
++  "laptop/low": {
++   "title": {
++    "frames": 300,
++    "medianMs": 137.09999999776483,
++    "p95Ms": 164,
++    "calls": 118,
++    "callsMax": 120,
++    "triangles": 29694,
++    "trianglesMax": 29698,
++    "heapMB": 15.927597045898438,
++    "level": "low",
++    "players": "classic",
++    "pixelRatio": 1,
++    "canvas": [
++     1366,
++     768
++    ]
++   },
++   "live": {
++    "frames": 600,
++    "medianMs": 144,
++    "p95Ms": 174.10000000149012,
++    "calls": 169,
++    "callsMax": 190,
++    "triangles": 39626,
++    "trianglesMax": 40946,
++    "heapMB": 18.37551498413086,
++    "level": "low",
++    "players": "classic",
++    "pixelRatio": 1,
++    "canvas": [
++     1366,
++     768
++    ]
++   },
++   "replay": {
++    "frames": 60,
++    "medianMs": 45.70000000298023,
++    "p95Ms": 102.5,
++    "calls": 74,
++    "callsMax": 95,
++    "triangles": 15858,
++    "trianglesMax": 22966,
++    "heapMB": 19.6558837890625,
++    "level": "low",
++    "players": "classic",
++    "pixelRatio": 1,
++    "canvas": [
++     1366,
++     768
++    ],
++    "shot": null
++   },
++   "bytes": {
++    "total": 1685714,
++    "other": 999,
++    "fonts": 224638,
++    "css": 32919,
++    "js": 444462,
++    "images": 913340,
++    "props": 61947,
++    "data": 7409
++   }
++  },
++  "laptop/medium": {
++   "title": {
++    "frames": 300,
++    "medianMs": 621.8000000007451,
++    "p95Ms": 678.3999999985099,
++    "calls": 343,
++    "callsMax": 343,
++    "triangles": 611506,
++    "trianglesMax": 611506,
++    "heapMB": 27.629569053649902,
++    "level": "medium",
++    "players": "athletes",
++    "pixelRatio": 1,
++    "canvas": [
++     1366,
++     768
++    ]
++   },
++   "live": {
++    "frames": 600,
++    "medianMs": 586.8000000007451,
++    "p95Ms": 698.3000000007451,
++    "calls": 406,
++    "callsMax": 410,
++    "triangles": 470463,
++    "trianglesMax": 641097,
++    "heapMB": 32.579298973083496,
++    "level": "medium",
++    "players": "athletes",
++    "pixelRatio": 1,
++    "canvas": [
++     1366,
++     768
++    ]
++   },
++   "replay": {
++    "frames": 60,
++    "medianMs": 601.0999999977648,
++    "p95Ms": 649.1999999992549,
++    "calls": 350,
++    "callsMax": 350,
++    "triangles": 640283,
++    "trianglesMax": 640283,
++    "heapMB": 34.54687023162842,
++    "level": "medium",
++    "players": "athletes",
++    "pixelRatio": 1,
++    "canvas": [
++     1366,
++     768
++    ],
++    "shot": "replayClose"
++   },
++   "bytes": {
++    "total": 10105630,
++    "other": 842,
++    "fonts": 243267,
++    "css": 32919,
++    "js": 444462,
++    "images": 913340,
++    "props": 61947,
++    "playerModels": 3380057,
++    "data": 14818,
++    "playerMaps": 5013978
++   }
++  }
++ }
++}
+diff --git a/docs/perf/players-t5-r3.json b/docs/perf/players-t5-r3.json
+new file mode 100644
+index 0000000..fd0767a
+--- /dev/null
++++ b/docs/perf/players-t5-r3.json
+@@ -0,0 +1,197 @@
++{
++ "label": "players-t5-r3",
++ "date": "2026-11-28T23:32:11.688Z",
++ "commit": "1dfa672",
++ "chunks": {
++  "main": {
++   "file": "index-B2wiBQPR.js",
++   "bytes": 563338,
++   "gzip": 209503
++  },
++  "all": [
++   {
++    "file": "players-B4fham0_.js",
++    "bytes": 679744,
++    "gzip": 185040
++   },
++   {
++    "file": "index-B2wiBQPR.js",
++    "bytes": 563338,
++    "gzip": 209503
++   },
++   {
++    "file": "hi-C1EbSK9r.js",
++    "bytes": 150940,
++    "gzip": 37134
++   },
++   {
++    "file": "en-DJ7Vubgn.js",
++    "bytes": 125878,
++    "gzip": 50971
++   },
++   {
++    "file": "ja-D7XSRX0u.js",
++    "bytes": 98258,
++    "gzip": 35027
++   },
++   {
++    "file": "fr-BAblX3PJ.js",
++    "bytes": 88692,
++    "gzip": 32466
++   },
++   {
++    "file": "es-D-5lJqtF.js",
++    "bytes": 84766,
++    "gzip": 31592
++   },
++   {
++    "file": "it-OTdsp6Ai.js",
++    "bytes": 83792,
++    "gzip": 31245
++   },
++   {
++    "file": "zh-bzk-ShY0.js",
++    "bytes": 74945,
++    "gzip": 32847
++   },
++   {
++    "file": "drillscenes-B5TRBsBO.js",
++    "bytes": 57090,
++    "gzip": 22540
++   }
++  ],
++  "totalJs": 2007443
++ },
++ "runs": {
++  "laptop/low": {
++   "title": {
++    "frames": 300,
++    "medianMs": 138.70000000298023,
++    "p95Ms": 165.69999999925494,
++    "calls": 118,
++    "callsMax": 119,
++    "triangles": 29694,
++    "trianglesMax": 29696,
++    "heapMB": 15.692376136779785,
++    "level": "low",
++    "players": "classic",
++    "pixelRatio": 1,
++    "canvas": [
++     1366,
++     768
++    ]
++   },
++   "live": {
++    "frames": 600,
++    "medianMs": 142.60000000149012,
++    "p95Ms": 163.89999999850988,
++    "calls": 169,
++    "callsMax": 190,
++    "triangles": 39626,
++    "trianglesMax": 40946,
++    "heapMB": 20.796883583068848,
++    "level": "low",
++    "players": "classic",
++    "pixelRatio": 1,
++    "canvas": [
++     1366,
++     768
++    ]
++   },
++   "replay": {
++    "frames": 60,
++    "medianMs": 43.69999999925494,
++    "p95Ms": 117.90000000223517,
++    "calls": 74,
++    "callsMax": 95,
++    "triangles": 15858,
++    "trianglesMax": 22966,
++    "heapMB": 19.16884136199951,
++    "level": "low",
++    "players": "classic",
++    "pixelRatio": 1,
++    "canvas": [
++     1366,
++     768
++    ],
++    "shot": null
++   },
++   "bytes": {
++    "total": 1688900,
++    "other": 1002,
++    "fonts": 224638,
++    "css": 32919,
++    "js": 447645,
++    "images": 913340,
++    "props": 61947,
++    "data": 7409
++   }
++  },
++  "laptop/medium": {
++   "title": {
++    "frames": 300,
++    "medianMs": 622.2999999970198,
++    "p95Ms": 689.3000000007451,
++    "calls": 343,
++    "callsMax": 343,
++    "triangles": 611506,
++    "trianglesMax": 611506,
++    "heapMB": 27.68121337890625,
++    "level": "medium",
++    "players": "athletes",
++    "pixelRatio": 1,
++    "canvas": [
++     1366,
++     768
++    ]
++   },
++   "live": {
++    "frames": 600,
++    "medianMs": 597.8000000007451,
++    "p95Ms": 720,
++    "calls": 406,
++    "callsMax": 410,
++    "triangles": 470463,
++    "trianglesMax": 641097,
++    "heapMB": 32.8050422668457,
++    "level": "medium",
++    "players": "athletes",
++    "pixelRatio": 1,
++    "canvas": [
++     1366,
++     768
++    ]
++   },
++   "replay": {
++    "frames": 60,
++    "medianMs": 615.6999999992549,
++    "p95Ms": 708.6000000014901,
++    "calls": 350,
++    "callsMax": 350,
++    "triangles": 640283,
++    "trianglesMax": 640283,
++    "heapMB": 33.838544845581055,
++    "level": "medium",
++    "players": "athletes",
++    "pixelRatio": 1,
++    "canvas": [
++     1366,
++     768
++    ],
++    "shot": "replayClose"
++   },
++   "bytes": {
++    "total": 10101407,
++    "other": 845,
++    "css": 32919,
++    "fonts": 243267,
++    "js": 447645,
++    "images": 913340,
++    "props": 61947,
++    "playerModels": 3380057,
++    "data": 7409,
++    "playerMaps": 5013978
++   }
++  }
++ }
++}
+diff --git a/docs/players/after/t5-defense-contest.jpg b/docs/players/after/t5-defense-contest.jpg
+index d58f850..e9de41e 100644
+Binary files a/docs/players/after/t5-defense-contest.jpg and b/docs/players/after/t5-defense-contest.jpg differ
+diff --git a/docs/players/after/t5-defense-help.jpg b/docs/players/after/t5-defense-help.jpg
+index e5514bc..1b39665 100644
+Binary files a/docs/players/after/t5-defense-help.jpg and b/docs/players/after/t5-defense-help.jpg differ
+diff --git a/docs/players/after/t5-defense-onball.jpg b/docs/players/after/t5-defense-onball.jpg
+index 0ed12f8..0ff9c51 100644
+Binary files a/docs/players/after/t5-defense-onball.jpg and b/docs/players/after/t5-defense-onball.jpg differ
+diff --git a/docs/players/after/t5-defense-slide.jpg b/docs/players/after/t5-defense-slide.jpg
+index 533a49e..c0113a2 100644
+Binary files a/docs/players/after/t5-defense-slide.jpg and b/docs/players/after/t5-defense-slide.jpg differ
+diff --git a/docs/players/after/t5-dribble-run.jpg b/docs/players/after/t5-dribble-run.jpg
+index 22a47fa..5c4dc1c 100644
+Binary files a/docs/players/after/t5-dribble-run.jpg and b/docs/players/after/t5-dribble-run.jpg differ
+diff --git a/docs/players/after/t5-sprint-heels.jpg b/docs/players/after/t5-sprint-heels.jpg
+new file mode 100644
+index 0000000..eba62b1
+Binary files /dev/null and b/docs/players/after/t5-sprint-heels.jpg differ
+diff --git a/docs/realism-log.md b/docs/realism-log.md
+index dd7edbd..3118662 100644
+--- a/docs/realism-log.md
++++ b/docs/realism-log.md
+@@ -700,22 +700,20 @@ final summary). The binding is about 240 triangles lighter per player (no scraps
+ ## Players look (branch players-look)
+ 
+ ### Task 5: poses that respect the body (motion version 4)
+ 
+ Pictures: `docs/players/after/t5-*.jpg` (each before above, after below; Medium, contact sheets `--fast`, the full sheets
+ in git-ignored `ui-shots/players-t5/`). Critique:
+ 
+ - **Defence** (`t5-defense-onball`, `-contest`, `-help`, `-slide`): the clearest change. Before, defenders stood tall with
+   the feet about shoulder width (0.80-0.88 x) and the knees bowed out past them; after, the feet are 1.24 x the
+   shoulders, the hips lower and the knees track over the turned-out toes; the slide reads as a slide. The on-ball
+-  defender's high hand no longer sits on his cheek (2.20 s; the contest at 1.45 s): it is taken out of the head across
+-  the line to the man, so it ends beside the face at shoulder height, not out in front of it. Keeping its reach toward
+-  the man (the ruling) is what leaves it there; "out in front of the face" would need the reach to grow, which is a
+-  change to DEFEND's targets, not a collision fix.
++  defender's high hand (fix round 1) no longer rests on his cheek or out to the side: it is up in front of his face,
++  pointed at the man (2.20 s on the drive, 2.07 s on the contest).
+ - **Dribble** (`t5-dribble-run`): at 0.80 s the ball no longer sits on the left shin; it bounces beside the leg. In the
+   200-play measure, 26% of dribble frames had the ball within 0.02 of a leg (worst 0.21 into it); none now.
+-- **Heel lift** (`t5-walk-heel`, the title walk-up from the side): the rear shoe tips onto its toe box late in the step
+-  instead of sliding flat; small at a walk (17 degrees), up to 43 at a sprint. The gym's sheets are too far away to show
+-  it; the numbers are in tests/bodies.test.js.
++- **Heel lift** (`t5-sprint-heels`, the fast-break sprint from a low camera at the feet; `t5-walk-heel`, the title
++  walk-up): at 1.10 s the rear shoe is up on its toe box as it leaves the floor, where before it stayed flat; at a walk
++  the lift is small (17 degrees). In the same frame the dribbled ball is beside the shin, not in it.
+ - **Title moves** (`t5-move-betweenlegs`): between the legs now steps into a wider split and catches the ball further
+   behind the left hip; it still reads as the move. The step-back jumper's set brings the shooting wrist 0.10 from the
+   head bone (the held path dips toward his face before the release); that hand is left on the ball (left as it is).
+diff --git a/src/arena/playback.js b/src/arena/playback.js
+index 5cc4151..afec462 100644
+--- a/src/arena/playback.js
++++ b/src/arena/playback.js
+@@ -212,25 +212,30 @@ export const playbackMethods = {
+   },
+   /* Where the ball is drawn in a play (playFrame): the play's ball, but held by the handler (or the stealer) while he is
+      still easing into his spot, carried up the floor in the run between plays, on a finish's own path, and scaled with a
+      player drawn taller or shorter than his model; passed along an arc when it changes hands (blendBall). o: the
+      offence's first slot; fin: the shooter's finish frame (src/finishes.js) or null; tr: the run between plays or null. */
+   placePlayBall({ pose, clip, o, clipTime, fin, tr }) {
+     // motion version 3: the ball is where its own physics puts it (src/ballsim.js), from where it was as the play began
+     if (pose.ballModel === 'physical' && !tr) {
+       const b = this.blendBall(pose.ball, clipTime);
+       this.ball.position.set(b.x, b.y, b.z);
+-      // version 4: the dribbled ball drawn clear of the dribbler's legs as he is posed this frame (motion.js clearBall)
+-      if (pose.dribble && this.holder && this.bodyVersion)
+-        clearBall(this.holder, this.ball.position, pose.ballRadius || 0.13, { version: this.bodyVersion });
++      // version 4: the dribbled ball drawn clear of the dribbler's legs as he is posed this frame (motion.js clearBall),
++      // its offset from the play's ball changing no faster than SELF.ballStep a frame (this.ballClear keeps it)
++      clearBall(this.holder, this.ball.position, pose.ballRadius || 0.13, {
++        version: this.bodyVersion,
++        state: (this.ballClear ??= {}),
++        dribbling: !!pose.dribble && !!this.holder,
++      });
+       return;
+     }
++    this.ballClear = null; // the version 4 dribble offset (above) starts afresh with the next physical ball
+     const u = clipTime / CLIP_SECONDS;
+     // While a player is still easing into place the ball stays in his hands (the handler, or the defender after a steal).
+     const sm = x => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x)),
+       off = j => [this.people[j].position.x - pose.actors[j].x, this.people[j].position.z - pose.actors[j].z],
+       a = off(o),
+       b = off(5 - o),
+       st = clip.outcome === 'steal' ? sm((u - 0.27) / 0.09) : 0,
+       hold = 1 - sm((u - shotTiming(clip.kind).release + 0.06) / 0.06);
+     // in transition the new ball handler dribbles it up the floor (after a short pass to him if it is elsewhere)
+     const h = this.people[o],
+diff --git a/src/motion.js b/src/motion.js
+index 40be28e..aca9a57 100644
+--- a/src/motion.js
++++ b/src/motion.js
+@@ -256,36 +256,44 @@ const ARM = {
+ /* The defensive stance, as wrist targets from each shoulder in the chest's space (+x his left, +y up, +z forward), with
+    side = +1 for the left arm. On the ball: the hand on the ball's side low and out front to trace the dribble, the other
+    up at face height in the passing lane, elbows bent and in front of the body. Help (off the ball): both hands up in
+    front at chest height, a little wider than the shoulders ("pistols"). Never the arms straight out to the side.
+    Scaled by the arm's length (rest L1 + L2), so the same stance fits the guard and the center. */
+ export const DEFEND = {
+   low: [0.16, -0.66, 0.55], // traces the dribble
+   high: [0.12, 0.4, 0.82], // up in the passing lane, reaching out at the ball handler (a hand by the head reads as idle)
+   help: [0.06, -0.62, 0.48], // pistols: hands in front at the hips, just outside the shoulders
+   onBall: [2.0, 3.2], // distance to the ball (units): fully on-ball inside the first, help beyond the second
++  // version 4: the on-ball high hand's wrist from the head bone: up level with the eyes, 0.36 out toward the man (the face
++  // is about 0.13 in front of the bone), turned his way up to 0.9 rad off straight ahead
++  face: [0, 0.03, 0.36],
+   // elbows down, a little out; the high one under the hand, toward the man (out to the side it is a chicken wing)
+   pole: { low: [0.35, -0.8, -0.3], high: [0.15, -0.8, 0.4], help: [0.25, -0.8, -0.5] },
+ };
+ /* The body's own space (motion version 4: hands, the ball and the planted foot keep out of the body), in the skeleton's
+    units. Radii are measured on the three templates (public/models/players), as parts of the shoulder joint's distance
+    from the spine (0.233 guard, 0.260 forward, 0.284 center), so one rule fits every variant:
+    - head: a sphere of 0.15 round the head bone (the skull's base: it holds the face and the jaw)
+    - torso: a capsule from the spine bone to the neck bone, the jersey's depth (0.56 x: 0.130-0.159; the jersey's front
+      and back lie at 0.125-0.143 at the 90th percentile; the strong build widens only the shoulders and arms)
+    - legs: the thigh (hip to knee, 0.39 x: 0.091-0.111) and the shin (knee to ankle, 0.31 x: 0.072-0.088), the skin's
+      girth between its median and its 90th percentile (the loose shorts give), with the ball kept SELF.ballGap clear
+    - toe: the ball of the foot, where the shoe's toe box starts (src/clothFit.js shoeZones toeBox), on the floor: the
+      point a rolling foot pivots on, in the ankle bone's own space */
+ export const SELF = {
+   head: 0.15,
+   ballGap: 0.02,
++  // how fast the drawn dribble ball may leave the play's ball, or come back to it (units a frame): ballStep (3 u/s at 60
++  // fps) or up to ballFast for the two together, the fastest a version 3 dribble moves in a frame (0.222 units: 13 u/s,
++  // over the 200 seeded plays and the golden scenes)
++  ballStep: 0.05,
++  ballFast: 0.222,
+   half: body => Math.abs(body.bones.shoulder_R?.position.x || 0.25),
+   torso: body => 0.56 * SELF.half(body),
+   legs: body => ({ thigh: 0.39 * SELF.half(body), shin: 0.31 * SELF.half(body) }),
+   toe(body, side, out) {
+     const R = rest(body),
+       F = body.feet,
+       ankleY = R.legs[side].ankleY;
+     return F ? out.set(0, -F.ankle[1], F.toeBox - F.ankle[2]) : out.set(0, -ankleY, 0.17);
+   },
+ };
+@@ -825,21 +833,30 @@ function animateArms(
+   // version 4: the head and the torso in the chest's space, where they are this frame (keepHandOut)
+   let self = null;
+   if (fix && b.head && b.neck && b.spine) {
+     b.head.updateWorldMatrix(true, false);
+     self = {
+       head: chest.worldToLocal(_sh.setFromMatrixPosition(b.head.matrixWorld)),
+       neck: chest.worldToLocal(_sn.setFromMatrixPosition(b.neck.matrixWorld)),
+       spine: chest.worldToLocal(_ss.setFromMatrixPosition(b.spine.matrixWorld)),
+       rH: SELF.head,
+       rT: SELF.torso(u.body),
++      face: null,
+     };
++    // the on-ball defender's high hand: up in front of his face, between it and the man (the ball), pointed at him
++    if (ctx.ball && (pose.arms || '') === 'defend') {
++      const B = chest.worldToLocal(_sf2.copy(ctx.ball)).sub(self.head).setY(0),
++        ang = Math.max(-0.9, Math.min(0.9, Math.atan2(B.x, B.z)));
++      self.face = _sf3
++        .set(Math.sin(ang) * DEFEND.face[2], DEFEND.face[1], Math.cos(ang) * DEFEND.face[2])
++        .add(self.head);
++    }
+   }
+   let arms = pose.arms || 'relax';
+   if (arms === 'run') arms = 'relax';
+   m.high ??= (u.slot ?? 0) % 2;
+   m.arm ??= [
+     [0, 0.1, -0.25],
+     [0, 0.1, -0.25],
+   ];
+   m.ik ??= [0, 0];
+   m.grip ??= [0.35, 0.35];
+@@ -929,21 +946,21 @@ function animateArms(
+     // the dribbling hand: forearm turned palm-down, wrist cocked to receive and snapping down through the push
+     const wrist = b[j ? 'wrist_L' : 'wrist_R'],
+       dribbling = arms === 'dribble' && n && ctx.dribble ? m.ik[j] : 0;
+     if (wrist) {
+       wrist.rotation.order = 'YZX';
+       wrist.rotation.set(0, 0, dribbling ? -side * dribbleWrist(ctx.dribble) * dribbling : 0);
+     }
+     if (dribbling) a.userData.elbow.rotation.y = -side * 1.35 * dribbling; // pronation (palms face the body at rest)
+     // the defensive stance: hands placed in front of the body by IK, between the on-ball and the help stance
+     m.defW = damp(m.defW ?? 0, arms === 'defend' ? 1 : 0, 8, dt);
+-    if (m.defW > 0.01 && rest) defendArm(player, a, j, side, rest, m, ctx, t, S);
++    if (m.defW > 0.01 && rest) defendArm(player, a, j, side, rest, m, ctx, t, S, self?.face);
+     // going up to block: the high hand goes for the ball when it is close (a swat when the play is a block, a swipe that
+     // misses when it is not), its arm reaching straight at it when it is just out of reach
+     if (arms === 'block' && ball && !holder && j === m.high && rest) {
+       chest.updateWorldMatrix(true, false);
+       const B = chest.worldToLocal(_bb.copy(ball)),
+         reach = rest.L1 + rest.L2,
+         toBall = _tb.copy(B).sub(S),
+         dist = toBall.length(),
+         near = Math.max(0, Math.min(1, (reach * 1.9 - dist) / (reach * 0.7)));
+       m.swat = damp(m.swat ?? 0, near, 12, dt);
+@@ -1014,21 +1031,23 @@ function animateArms(
+     // and spread: wide on defence and when a performance shows an open hand (a target for the pass, a contest, a reach
+     // for the rebound), a little on the dribble, together otherwise (a fist, round the ball, relaxed)
+     const spread =
+       H && wt > 0.3 ? (H.spread ?? 0) : arms === 'defend' ? 0.8 : dribbling > 0.5 && m.ik[j] <= 0.3 ? 0.3 : 0;
+     m.spread[j] = damp(m.spread[j], spread, 12, dt);
+   });
+   u.body.setGrip?.(m.grip[0], m.grip[1]);
+   u.body.setSpread?.(m.spread[0], m.spread[1]);
+ }
+ /* ---- Motion version 4: the body keeps out of itself ---- */
+-const _sh = new THREE.Vector3(),
++const _sf2 = new THREE.Vector3(),
++  _sf3 = new THREE.Vector3(),
++  _sh = new THREE.Vector3(),
+   _sn = new THREE.Vector3(),
+   _ss = new THREE.Vector3(),
+   _hb = new THREE.Vector3(),
+   _hw = new THREE.Vector3(),
+   _ht = new THREE.Vector3(),
+   _ha = new THREE.Vector3(),
+   _he = new THREE.Vector3();
+ /* A wrist inside the head's sphere or the torso's capsule (self: their places in the chest's space, SELF's radii) is
+    taken out the shortest way (across `keep` when given: the on-ball high hand keeps its reach toward the man) and the arm
+    solved to it, its elbow kept on the side it was. The forearm's turn puts the real wrist a little off the solver's line,
+@@ -1077,22 +1096,22 @@ const _fa = new THREE.Vector3(),
+   _fh = new THREE.Quaternion(),
+   _fu = new THREE.Vector3(),
+   _fd = new THREE.Vector3(),
+   X_AXIS = new THREE.Vector3(1, 0, 0);
+ /* One leg's planted foot (after the old path has posed it: the "free" leg). While the gait has the foot in its stance the
+    ball of the foot (SELF.toe) stays where it touched down and the foot keeps the way it pointed; late in the stance the
+    heel lifts (heelLift, up to 17-43 degrees from a walk to a sprint, running forward only) and the foot pivots on that
+    point; early in the swing it eases back into the free leg. The lock's weight is the gait's (gw) on the floor (ground: not
+    in the air, not in a move's footwork), so a standing player and a jumper are posed as before. The leg is solved exactly
+    to the ankle this puts (legIK, aimed once more by the bones' real offsets) and the ankle carries the foot's turn.
+-   m.feet[s] keeps the lock: {P (world), psi (yaw), planted, w (weight this frame), roll (radians), reach (the lock's
+-   ankle from the hip, in leg lengths), frame}. */
++   m.feet[s] keeps the lock: {P (world), psi (yaw), planted, held, lock, w (its weight this frame), g (the gait's weight
++   on the floor), roll (radians), reach (the lock's ankle from the hip, in leg lengths), frame}. */
+ function plantFoot(player, body, s, j, m, R, ctx, { gw, ground, g, dir, toeOut = 0 }) {
+   const b = body.bones,
+     hip = b['hip_' + s],
+     knee = b['knee_' + s],
+     ankle = b['ankle_' + s],
+     pel = b.pelvis,
+     L = R.legs[s];
+   ankle.updateWorldMatrix(true, false);
+   const freeA = _fa.setFromMatrixPosition(ankle.matrixWorld),
+     freeQ = ankle.getWorldQuaternion(_fq),
+@@ -1113,45 +1132,71 @@ function plantFoot(player, body, s, j, m, R, ctx, { gw, ground, g, dir, toeOut =
+       ? _ft
+           .copy(o)
+           .multiplyScalar(-k)
+           .applyQuaternion(
+             _fl.setFromAxisAngle(UP, F.psi).multiply(_fx.setFromAxisAngle(X_AXIS, roll0 * gw * ground)),
+           )
+           .add(F.P)
+           .distanceTo(_fd.setFromMatrixPosition(hip.matrixWorld)) /
+         ((L.thigh + L.shin) * k)
+       : 0,
+-    lockW = ctx.motion ? gw * ground * (1 - smooth01((reachK - 0.975) / 0.02)) : 0,
+-    roll = roll0 * lockW;
++    fade = 1 - smooth01((reachK - 0.975) / 0.02),
++    g0 = ctx.motion ? gw * ground : 0;
+   // the ball of the free foot, laid flat the way it points
+   const Pfree = _fp.copy(o).multiplyScalar(k).applyQuaternion(_fl.setFromAxisAngle(UP, psiFree)).add(freeA);
++  // the lock (F.lock 0..1): it takes hold when the gait has the foot planted and carries his weight (g0, the gait's weight
++  // on the floor, 0.3 or more: walking or running, not standing or in the air), from where the foot is drawn then, and
++  // holds in full until the foot leaves the floor, whatever the gait's weight does meanwhile (a start, a stop); only if he
++  // stops (g0 under 0.15) does it let go, over 0.15 s. Out of the leg's reach (fade) the spot slides to where it can be.
++  F.lock ??= 0;
+   let aw;
++  if (!valid) {
++    F.P.copy(Pfree);
++    F.psi = psiFree;
++    F.lock = 0;
++    F.held = false;
++  }
+   if (ph < st) {
+-    if (!valid || !F.planted) {
+-      F.P.copy(Pfree);
+-      F.psi = psiFree;
+-    } else if (lockW < 1) {
+-      F.P.lerp(Pfree, 1 - lockW);
+-      F.psi = mixAngle(F.psi, psiFree, 1 - lockW);
++    if (!F.planted) {
++      // touch-down: a new stance (the swing has eased the foot back into the free leg)
++      F.held = false;
++      F.lock = 0;
++    }
++    if (!F.held && g0 >= 0.3) {
++      // take hold from where the foot is drawn now (the free foot, or the last lock letting go)
++      F.P.lerp(Pfree, 1 - F.lock);
++      F.psi = mixAngle(psiFree, F.psi, F.lock);
++      F.lock = 1;
++      F.held = true;
++    } else if (F.held && g0 < 0.15) F.held = false;
++    if (!F.held) {
++      F.lock = Math.max(0, F.lock - (ctx.dt || 0) / 0.15);
++      if (F.lock === 0) {
++        F.P.copy(Pfree);
++        F.psi = psiFree;
++      }
++    }
++    if (fade < 1) {
++      F.P.lerp(Pfree, 1 - fade);
++      F.psi = mixAngle(F.psi, psiFree, 1 - fade);
+     }
+     F.planted = true;
+-    aw = lockW;
++    aw = F.lock * fade;
+   } else {
+-    if (!valid) {
+-      F.P.copy(Pfree);
+-      F.psi = psiFree;
+-    }
+     F.planted = false;
+-    aw = valid ? lockW * (1 - smooth01((ph - st) / (T - st) / 0.35)) : 0;
++    F.held = false;
++    aw = F.lock * fade * (1 - smooth01((ph - st) / (T - st) / 0.35));
+   }
++  const roll = roll0 * gw * aw;
+   F.frame = m.frame;
+   F.w = aw;
++  F.g = g0;
+   F.roll = roll;
+   F.reach = reachK;
+   if (ground < 1e-4) return;
+   // the foot as the lock has it: its way, the heel up by roll about the ball of the foot; blended with the free foot
+   const QL = _fl.setFromAxisAngle(UP, F.psi).multiply(_fx.setFromAxisAngle(X_AXIS, roll)),
+     A = _ft
+       .copy(o)
+       .multiplyScalar(-k)
+       .applyQuaternion(QL)
+       .add(F.P)
+@@ -1177,50 +1222,82 @@ function plantFoot(player, body, s, j, m, R, ctx, { gw, ground, g, dir, toeOut =
+     if (pass || ground < 1) break;
+     ankle.updateWorldMatrix(true, false);
+     const got = pel.worldToLocal(_fd.setFromMatrixPosition(ankle.matrixWorld)).sub(hip.position);
+     aimAt.add(want).sub(got); // the bones are not quite straight: aim past the target by the miss
+   }
+   knee.updateWorldMatrix(true, false);
+   ankle.quaternion.copy(knee.getWorldQuaternion(_fk).invert().multiply(Q));
+ }
+ /* The ball a version 4 dribbler bounces, as the gym draws it (ball: the play's ball, changed in place; radius r): out of
+    his legs, the thigh and the shin capsules as they are posed this frame (SELF.legs), SELF.ballGap clear (clearOfLegs,
+-   twice: a second leg it was pushed toward). The Arena calls it after posing him, every frame he dribbles; nothing for
+-   an older play, the classic figure or a player without legs. Returns how far it moved. */
++   twice: a second leg it was pushed toward). That target has no memory, so it decides no side of a leg by where the ball
++   was; it can jump where the nearest clear point jumps past a leg. With `state` (the caller's: the Arena keeps one for
++   the play's ball) the drawn offset from the play's ball follows the target at most SELF.ballStep a frame, so the drawn
++   ball never moves more than that faster than the play's own; when he is not dribbling (dribbling false, or no legs, or
++   an older play) the target is no offset and it eases back. The Arena calls it after posing him, every frame of a play's
++   physical ball. Returns the offset's length. */
+ const _lc = Array.from({ length: 4 }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0 })),
+-  _lax = new THREE.Vector3();
+-export function clearBall(player, ball, r = 0.13, { version } = {}) {
++  _lax = new THREE.Vector3(),
++  _lraw = new THREE.Vector3(),
++  _ltg = new THREE.Vector3();
++export function clearBall(player, ball, r = 0.13, { version, state = null, dribbling = true } = {}) {
+   const body = player?.userData.body,
+-    b = body?.bones;
+-  if (!bodyFixes(version) || !b?.ankle_R || !b.ankle_L || !b.knee_R || !b.hip_R) return 0;
+-  const k = player.scale.x || 1,
+-    R = SELF.legs(body);
+-  let n = 0;
+-  for (const s of ['R', 'L']) {
+-    b['ankle_' + s].updateWorldMatrix(true, false);
+-    const kn = _lc[n].b.setFromMatrixPosition(b['knee_' + s].matrixWorld);
+-    _lc[n].a.setFromMatrixPosition(b['hip_' + s].matrixWorld);
+-    _lc[n++].r = R.thigh * k;
+-    _lc[n].a.copy(kn);
+-    _lc[n].b.setFromMatrixPosition(b['ankle_' + s].matrixWorld);
+-    _lc[n++].r = R.shin * k;
++    b = body?.bones,
++    raw = _lraw.copy(ball),
++    target = _ltg.set(0, 0, 0);
++  if (!bodyFixes(version)) {
++    if (state) state.off?.set(0, 0, 0);
++    return 0;
++  }
++  if (dribbling && b?.ankle_R && b.ankle_L && b.knee_R && b.hip_R) {
++    const k = player.scale.x || 1,
++      R = SELF.legs(body);
++    let n = 0;
++    for (const s of ['R', 'L']) {
++      b['ankle_' + s].updateWorldMatrix(true, false);
++      const kn = _lc[n].b.setFromMatrixPosition(b['knee_' + s].matrixWorld);
++      _lc[n].a.setFromMatrixPosition(b['hip_' + s].matrixWorld);
++      _lc[n++].r = R.thigh * k;
++      _lc[n].a.copy(kn);
++      _lc[n].b.setFromMatrixPosition(b['ankle_' + s].matrixWorld);
++      _lc[n++].r = R.shin * k;
++    }
++    // his body's axis: the vertical through the middle of his hips
++    _lax.copy(_lc[0].a).add(_lc[2].a).multiplyScalar(0.5);
++    const gap = SELF.ballGap + 0.002;
++    clearOfLegs(ball, _lc, r, gap, _lax);
++    clearOfLegs(ball, _lc, r, gap, _lax);
++    target.copy(ball).sub(raw);
+   }
+-  // his body's axis: the vertical through the middle of his hips
+-  _lax.copy(_lc[0].a).add(_lc[2].a).multiplyScalar(0.5);
+-  const gap = SELF.ballGap + 0.002;
+-  return clearOfLegs(ball, _lc, r, gap, _lax) + clearOfLegs(ball, _lc, r, gap, _lax);
++  if (!state) return target.length();
++  // the offset may change by SELF.ballStep a frame, or more while the play's ball itself moves slowly, so long as the
++  // drawn ball moves no further in a frame than SELF.ballFast (the fastest a version 3 dribble moves)
++  const off = (state.off ??= new THREE.Vector3()),
++    moved = state.raw ? raw.distanceTo(state.raw) : 0;
++  (state.raw ??= new THREE.Vector3()).copy(raw);
++  stepToward(off, target, Math.max(SELF.ballStep, SELF.ballFast - moved));
++  state.lag = _cs.copy(target).sub(off).length(); // how far it is still behind where it should be
++  ball.copy(raw).add(off);
++  return off.length();
++}
++/* Moves v (changed in place) toward target by at most `step`. */
++export function stepToward(v, target, step) {
++  const d = _cs.copy(target).sub(v),
++    l = d.length();
++  if (l <= step) return v.copy(target);
++  return v.addScaledVector(d, step / l);
+ }
+ /* One arm of the defensive stance (DEFEND): the wrist target eases (so hands never snap between stances), then arm IK.
+    m.onBall: 1 near the ball, 0 in help; m.lowHand: which hand traces the ball (the ball's side, with some hysteresis). */
+ const _d = new THREE.Vector3(),
+   _p = new THREE.Vector3();
+-function defendArm(player, a, j, side, rest, m, ctx, t, S) {
++function defendArm(player, a, j, side, rest, m, ctx, t, S, face = null) {
+   const reach = rest.L1 + rest.L2;
+   if (j === 0) {
+     // once per frame (the right arm comes first): how close the ball is, and which side it is on
+     let near = 0,
+       lateral = 0;
+     if (ctx.ball) {
+       const dx = ctx.ball.x - player.position.x,
+         dz = ctx.ball.z - player.position.z,
+         y = player.rotation.y;
+       lateral = dx * Math.cos(y) - dz * Math.sin(y); // + = his left
+@@ -1237,24 +1314,41 @@ function defendArm(player, a, j, side, rest, m, ctx, t, S) {
+     on = low ? DEFEND.low : DEFEND.high,
+     poleOn = low ? DEFEND.pole.low : DEFEND.pole.high,
+     // active hands: the low hand drifts toward the ball and works on a quick beat, the high hand moves a little
+     lean = low ? Math.max(-0.12, Math.min(0.12, (m.ballSide || 0) * 0.15)) * ob : 0,
+     beat = ctx.motion ? (low ? Math.sin(t * 6.3 + j) * 0.035 : Math.sin(t * 2.9 + 1) * 0.025) : 0,
+     want = [0, 1, 2].map(k => (DEFEND.help[k] + (on[k] - DEFEND.help[k]) * ob) * reach);
+   want[0] = want[0] * side + lean;
+   want[1] += beat;
+   const pole = [0, 1, 2].map(k => DEFEND.pole.help[k] + (poleOn[k] - DEFEND.pole.help[k]) * ob);
+   m.defT ??= [null, null];
+-  const T = (m.defT[j] ??= new THREE.Vector3()),
+-    goal = _d.set(S.x + want[0], S.y + want[1], S.z + want[2]);
++  let T = (m.defT[j] ??= new THREE.Vector3());
++  const goal = _d.set(S.x + want[0], S.y + want[1], S.z + want[2]);
+   if (m.defT[j].lengthSq() === 0) T.copy(goal);
+   else T.lerp(goal, 1 - Math.exp(-12 * (ctx.dt || 0)));
++  // version 4 (face: the high hand's on-ball spot, chest space): the high hand eases to it from the help stance instead;
++  // its own eased target, so the old one above goes on as it always did
++  if (face && !low) {
++    m.defT4 ??= [null, null];
++    const T4 = (m.defT4[j] ??= new THREE.Vector3()),
++      h = DEFEND.help,
++      g4 = _d.set(
++        S.x + h[0] * reach * side + (face.x - S.x - h[0] * reach * side) * ob,
++        S.y + h[1] * reach + (face.y - S.y - h[1] * reach) * ob + beat,
++        S.z + h[2] * reach + (face.z - S.z - h[2] * reach) * ob,
++      );
++    m.defT4F ??= [-9, -9];
++    if (m.defT4F[j] !== m.frame - 1) T4.copy(T); // (again) the high hand: from where the hand's target was
++    T4.lerp(g4, 1 - Math.exp(-12 * (ctx.dt || 0)));
++    m.defT4F[j] = m.frame;
++    T = T4;
++  }
+   const sol = solveArm(S, T, rest.L1, rest.L2, _p.set(pole[0] * side, pole[1], pole[2]).normalize());
+   if (!sol) return;
+   quatFrom(rest.u0, rest.b0, sol.u, sol.b, _q);
+   a.quaternion.slerp(_q, m.defW);
+   const el = a.userData.elbow.rotation;
+   el.x += (-sol.bend - el.x) * m.defW;
+ }
+ /* Wrist flex while dribbling (radians, + = toward the palm), from a dribbleAt result. The wrist stays cocked back so the
+    palm lies on the ball, with a small flick (about 15 degrees) through the push, easing back while the ball bounces. */
+ export function dribbleWrist(d) {
+diff --git a/tests/bodies.test.js b/tests/bodies.test.js
+index 65ab14e..19c2536 100644
+--- a/tests/bodies.test.js
++++ b/tests/bodies.test.js
+@@ -195,68 +195,149 @@ test('the defensive stance as posed: ankles 1.2-1.4 x the shoulders apart, knees
+     );
+     assert.ok(
+       now.hips < old.hips - 0.02,
+       `${v}: hips lower (${old.hips.toFixed(3)} -> ${now.hips.toFixed(3)})`,
+     );
+   }
+ });
+ 
+ /* ---- the bodies in plays ---- */
+ const VARIANT = i => ['guard', 'guard', 'forward', 'forward', 'center'][i % 5];
+-async function check(name, clip, idx, v, bad) {
+-  const toe = {};
++/* The checks on one actor of a play, every frame. bad: lists of failures by kind; stats: counts the tests bound. */
++async function check(name, clip, idx, v, bad, stats) {
++  const toe = {},
++    ball = { raw: null, drawn: null },
++    hand = { low: null, since: 0, steady: 0 };
+   await drive(clip, idx, v, (f, m, a, pose, player) => {
+-    const at = `${name} f${f}`;
++    const at = `${name} f${f}`,
++      st = player.userData.motionState;
+     if (m.head < M.SELF.head - 1e-3) bad.head.push(`${at}: ${m.head.toFixed(3)} (${a.arms})`);
+     if (m.torso < -1e-3) bad.torso.push(`${at}: ${m.torso.toFixed(3)} inside (${a.arms})`);
+     if (a.arms === 'defend' && a.y < 0.01)
+       for (const k of m.knee)
+         if (k.bend > 0.35 && k.y < 0.2 && k.angle > 15 * DEG)
+           bad.knee.push(`${at} ${k.side}: ${(k.angle / DEG).toFixed(1)} deg`);
+-    if (m.ball < M.SELF.ballGap - 1e-3) bad.ball.push(`${at}: ${m.ball.toFixed(3)}`);
+-    // a foot the gait has planted (full weight on the lock) stays where it was put down, its toe on the floor
+-    const feet = player.userData.motionState.feet || {};
++    // the dribbled ball: clear of the legs, except while the drawn ball is still catching up with its clear spot
++    if (Number.isFinite(m.ball)) {
++      stats.dribble++;
++      if (m.lag > 1e-4) stats.catchUp++;
++      else if (m.ball < M.SELF.ballGap - 1e-3) bad.ball.push(`${at}: ${m.ball.toFixed(3)}`);
++    }
++    // and the drawn ball never moves further in a frame than the play's ball does plus SELF.ballStep, nor than the
++    // fastest version 3 dribble frame (SELF.ballFast) when that is more
++    if (pose.ballModel === 'physical' && m.ballAt) {
++      const raw = new THREE.Vector3(pose.ball.x, pose.ball.y, pose.ball.z);
++      if (ball.raw) {
++        const step = m.ballAt.distanceTo(ball.drawn),
++          rawStep = raw.distanceTo(ball.raw),
++          cap = Math.max(rawStep + M.SELF.ballStep, M.SELF.ballFast);
++        if (Number.isFinite(m.ball) && ball.dribbled) stats.maxStep = Math.max(stats.maxStep, step);
++        if (step > cap + 1e-6)
++          bad.step.push(`${at}: ${step.toFixed(3)} (the play's ball ${rawStep.toFixed(3)})`);
++      }
++      ball.raw = raw;
++      ball.drawn = m.ballAt.clone();
++      ball.dribbled = Number.isFinite(m.ball);
++    } else ball.raw = ball.drawn = null;
++    // on the ball (steady: the same high hand and on-ball for 0.3 s), the high hand is up in front of his face, between
++    // it and the man (the way to him, turned at most 0.9 rad off his facing, as motion.js DEFEND.face)
++    if (st.lowHand !== hand.low) {
++      hand.low = st.lowHand;
++      hand.since = 0;
++    } else hand.since++;
++    const onBall =
++      a.arms === 'defend' &&
++      a.y < 0.01 &&
++      (st.onBall ?? 0) > 0.9 &&
++      (st.defW ?? 0) > 0.95 &&
++      (st.def4 ?? 0) > 0.9;
++    hand.steady = onBall ? hand.steady + 1 : 0;
++    if (onBall && hand.steady >= 18 && hand.since >= 18) {
++      stats.onBall++;
++      const b = player.userData.body.bones,
++        w = new THREE.Vector3().setFromMatrixPosition(
++          b[st.lowHand === 1 ? 'wrist_R' : 'wrist_L'].matrixWorld,
++        ),
++        h = new THREE.Vector3().setFromMatrixPosition(b.head.matrixWorld),
++        yaw = player.rotation.y,
++        bearing = Math.atan2(pose.ball.x - h.x, pose.ball.z - h.z),
++        ang =
++          yaw + Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(bearing - yaw), Math.cos(bearing - yaw)))),
++        d = new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang)),
++        o = w.sub(h),
++        along = o.dot(d),
++        across = Math.hypot(o.x - d.x * along, o.z - d.z * along);
++      if (!(along >= 0.2 && Math.abs(o.y) <= 0.2 && across <= 0.2)) {
++        stats.handOff++;
++        stats.handOffEg ??= `${at}: out ${along.toFixed(2)}, up ${o.y.toFixed(2)}, across ${across.toFixed(2)}`;
++      }
++    }
++    // a planted foot that carries his weight (the gait's weight on the floor 0.3 or more: walking or running, starting
++    // or stopping, not standing, not in the air) stays where it was put down, within the leg's reach
++    const feet = st.feet || {};
+     for (const s of ['R', 'L']) {
+       const F = feet[s];
+-      if (F?.planted && F.w >= 0.999) {
++      if (F?.planted && (F.g ?? F.w) >= 0.3 && a.y < 1e-6 && (F.reach ?? 0) <= 0.975) {
++        stats.planted++;
+         const t0 = (toe[s] ??= m.toe[s].clone()),
+-          d = m.toe[s].distanceTo(t0);
+-        if (d > 0.01) bad.toe.push(`${at} ${s}: ${d.toFixed(4)}`);
++          dd = m.toe[s].distanceTo(t0);
++        if (dd > 0.01) bad.toe.push(`${at} ${s}: ${dd.toFixed(4)} (gait weight ${(F.g ?? F.w).toFixed(2)})`);
+       } else toe[s] = null;
+     }
+   });
+ }
++const newStats = () => ({ dribble: 0, catchUp: 0, maxStep: 0, onBall: 0, handOff: 0, planted: 0 });
+ const report = bad =>
+   Object.entries(bad)
+     .filter(([, v]) => v.length)
+     .map(([k, v]) => `${k}: ${v.length} frames, e.g. ${v.slice(0, +(process.env.SHOW || 4)).join('; ')}`)
+     .join('\n');
+ 
++/* The bounds on the counts (see each assertion), shared by both tests. */
++function bounds(stats, what) {
++  // dribbled from one frame to the next: no faster than 0.25 a frame (15 u/s; the play's own dribble at most 0.222)
++  assert.ok(stats.maxStep <= 0.25, `${what}: the dribbled ball moved ${stats.maxStep.toFixed(3)} in a frame`);
++  // catching up (inside the gap for a few frames) in at most 2% of dribble frames
++  assert.ok(
++    stats.catchUp <= 0.02 * stats.dribble,
++    `${what}: the drawn ball catching up in ${stats.catchUp} of ${stats.dribble} dribble frames`,
++  );
++  assert.ok(
++    stats.handOff <= 0.02 * stats.onBall,
++    `${what}: the high hand off its spot in ${stats.handOff} of ${stats.onBall} on-ball frames (${stats.handOffEg})`,
++  );
++}
++
+ test('version 4 bodies keep to themselves in every golden body scene', async () => {
+-  const bad = { head: [], torso: [], knee: [], ball: [], toe: [] };
++  const bad = { head: [], torso: [], knee: [], ball: [], step: [], toe: [] },
++    stats = newStats();
+   for (const [v, clip, idx] of GOLDEN_SCENES)
+-    await check(`${v} ${clip.kind}/${clip.outcome} actor${idx}`, { ...clip, v: 4 }, idx, v, bad);
++    await check(`${v} ${clip.kind}/${clip.outcome} actor${idx}`, { ...clip, v: 4 }, idx, v, bad, stats);
+   assert.equal(report(bad), '');
++  bounds(stats, 'golden scenes');
+ });
+ 
+ test('version 4 bodies keep to themselves in 200 seeded plays (the shooter, his man and one more each)', async () => {
+   const r = L.rng(4),
+     all = L.clipSet(),
+-    bad = { head: [], torso: [], knee: [], ball: [], toe: [] };
++    bad = { head: [], torso: [], knee: [], ball: [], step: [], toe: [] },
++    stats = newStats();
+   for (let n = 0; n < 200; n++) {
+     const { id, clip } = all[Math.floor(r() * all.length)],
+       off = clip.team === 'home' ? 0 : 5,
+       other = (off + 1 + n) % 10 === 5 - off ? (off + 2) % 10 : (off + 1 + n) % 10;
+     for (const i of [off, 5 - off, other])
+-      await check(`${id} actor${i}`, { ...clip, v: 4 }, i, VARIANT(i), bad);
++      await check(`${id} actor${i}`, { ...clip, v: 4 }, i, VARIANT(i), bad, stats);
+   }
+   assert.equal(report(bad), '');
++  bounds(stats, '200 plays');
++  if (process.env.SHOW) console.log(JSON.stringify(stats));
+ });
+ 
+ test('the planted foot rolls onto the ball of the foot late in a stride, its toe staying put (a run and a sprint)', async () => {
+   for (const v of ['guard', 'center']) {
+     const { body, player } = await newPlayer(v, 0);
+     for (const speed of [3, 7]) {
+       player.position.set(0, 0, 0);
+       player.rotation.set(0, 0, 0);
+       player.userData.motionState = undefined;
+       let lifted = 0,
+diff --git a/tests/bodyHarness.js b/tests/bodyHarness.js
+index 5885c8e..1067751 100644
+--- a/tests/bodyHarness.js
++++ b/tests/bodyHarness.js
+@@ -64,34 +64,35 @@ export function seeded(fn) {
+ }
+ 
+ const W = (o, out = new THREE.Vector3()) => out.setFromMatrixPosition(o.matrixWorld);
+ const segDist = (p, a, b) => {
+   const ab = b.clone().sub(a),
+     t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / Math.max(1e-9, ab.lengthSq())));
+   return p.distanceTo(a.clone().addScaledVector(ab, t));
+ };
+ /* One frame's measurements of a posed body (world matrices updated). SELF: motion.js SELF (the radii). ball: the drawn
+    ball's centre when this player dribbles it, else null. */
+-export function measure(body, player, SELF, ball = null) {
++export function measure(body, player, SELF, ball = null, drawn = null) {
+   player.updateMatrixWorld(true);
+   const b = body.bones,
+     head = W(b.head),
+     spine = W(b.spine),
+     neck = W(b.neck),
+     torsoR = SELF.torso(body),
+     out = {
+       head: Infinity,
+       torso: Infinity,
+       knee: [],
+       ball: Infinity,
+       toe: {},
+       drawn: ball ? ball.clone() : null,
++      ballAt: drawn ? drawn.clone() : null, // the ball as drawn, dribbled or not
+     };
+   for (const s of ['R', 'L']) {
+     const w = W(b['wrist_' + s]);
+     out.head = Math.min(out.head, w.distanceTo(head));
+     out.torso = Math.min(out.torso, segDist(w, spine, neck) - torsoR);
+     // the knee over the foot: the way the knee points (out of the hip-ankle line, level) against the way the toes point
+     const hip = W(b['hip_' + s]),
+       knee = W(b['knee_' + s]),
+       ankle = W(b['ankle_' + s]),
+       line = ankle.clone().sub(hip),
+@@ -116,21 +117,22 @@ export function measure(body, player, SELF, ball = null) {
+ }
+ 
+ /* Drives actor idx of a play from 0 to its end at 1/60 s, like the Arena: the play's pose, its holder, dribble and shot
+    hands, the ball drawn where the Arena draws it (motion.js clearBall for version 4). each(f, m) gets every frame's
+    measurements, the actor's pose, the play's pose and the player. keep: carry on from the motion state he has. */
+ export async function drive(clip, idx, v, each, { every = 1, keep = false } = {}) {
+   const { animateAthlete, clearBall, SELF } = await import('../src/motion.js');
+   const { body, player } = await newPlayer(v, idx, { keep });
+   const off = clip.team === 'home' ? 0 : 5,
+     mk = 5 - off,
+-    ballV = new THREE.Vector3();
++    ballV = new THREE.Vector3(),
++    clear = {};
+   seeded(() => {
+     for (let f = 0; f <= Math.round(CLIP_SECONDS * 60); f++) {
+       const pose = sampleClip(clip, f / 60),
+         a = pose.actors[idx];
+       player.position.set(a.x, a.y, a.z);
+       player.rotation.set(0, a.yaw, 0);
+       ballV.set(pose.ball.x, pose.ball.y, pose.ball.z);
+       const d = pose.dribble ?? dribbleAt(pose.bounce),
+         holder =
+           pose.holder !== undefined
+@@ -151,23 +153,33 @@ export async function drive(clip, idx, v, each, { every = 1, keep = false } = {}
+           ball: ballV.clone(),
+           ballRadius: 0.13,
+           holder,
+           dribbleHand: d.hand,
+           dribble: d,
+           perform,
+           family: family(clip.kind),
+           version: pose.bodyVersion,
+         },
+       );
++      // the Arena (playback.js placePlayBall) draws the play's ball through clearBall every frame of a physical ball
+       const dribbling = holder && a.arms === 'dribble' && !!pose.dribble;
+-      if (dribbling && clearBall) clearBall(player, ballV, 0.13, { version: pose.bodyVersion });
+-      if (f % every === 0) each(f, measure(body, player, SELF, dribbling ? ballV : null), a, pose, player);
++      if (pose.ballModel === 'physical')
++        clearBall(player, ballV, 0.13, {
++          version: pose.bodyVersion,
++          state: clear,
++          dribbling: holder && !!pose.dribble,
++        });
++      if (f % every === 0) {
++        const out = measure(body, player, SELF, dribbling ? ballV : null, ballV);
++        out.lag = clear.lag || 0; // how far the drawn ball is still behind its clear spot (clearBall's rate limit)
++        each(f, out, a, pose, player);
++      }
+     }
+   });
+ }
+ 
+ /* The golden body scenes (tests/golden.test.js): [variant, play without a version, actor]. */
+ export const GOLDEN_SCENES = [
+   ['guard', { kind: 'pullup', team: 'home', lane: 1, contest: 'contested', outcome: 'made', points: 2 }, 0],
+   ['guard', { kind: 'pullup', team: 'home', lane: 1, contest: 'contested', outcome: 'made', points: 2 }, 5],
+   ['forward', { kind: 'drive', team: 'home', lane: 1, contest: 'contested', outcome: 'made', points: 2 }, 0],
+   ['center', { kind: 'dunk', team: 'away', lane: -1, contest: 'open', outcome: 'made', points: 2 }, 5],
+diff --git a/tests/golden/poses.json b/tests/golden/poses.json
+index 84ffb3b..114d4cb 100644
+--- a/tests/golden/poses.json
++++ b/tests/golden/poses.json
+@@ -492,18 +492,18 @@
+ "guard:euro:away:steal:contested:1:actor0":["ad9f8dcd97eb","076c38f6ac4f","1ce20a26da4c","daefde3c2473","ab11fe941782","0e3bd4667c5a","f03e4fb1721a","ea8cbc0614b4","87f19f633c33","8af6f497c794","b784ae49446e","420ea064c422","ffebf18f65f2","d4b0269e26bd","d4a5f4b052ae","c012fee1d0ee","4bb6e18801bf","3bcb0819b33a","bcca99a9aafd","3f4d5aa90849","6dd0afd7cffd","05201a349996","5a7869fdf390"],
+ "guard:roll:home:miss:contested:1:actor1":["ad9f8dcd97eb","1b4ef46877ac","7f4f4f22b3bd","501c0dc8bc33","327d3a40192c","5dade50d8a28","73634b9bc35c","dd5160719419","b7a628c6cd90","6dc0b018f6fa","17b13bc773ad","19473478ce58","a46b4aa793a6","5b3294d50d6b","8bee70249001","ff2b6bed1296","d9538fc0307c","4456da1d9abc","00f3ffc2046b","56a9a3c90870","c71086b74ba1","f0c09bdd80c9","3ce9d09f5464"],
+ "guard:pullup:home:made:contested:1:v3:actor0":["ad9f8dcd97eb","ab528ac37631","1e7aa59e21d3","5797dd24ddbf","33b312a27c1d","f48db78af45d","cc697606d2dd","53737cdbca35","abe33ea66d0a","c3929ebda4c5","b0f0c7b31e64","9cd2ee28e336","8ec743216de9","629607963400","8153ab25893b","fc3c9007ff8e","50dc4eb5547a","2a611e32b5c0","958f6e22edfb","6e9b9b2df750","2305d0bc08a1","c827dcccce34","24ae5825d687"],
+ "guard:pullup:home:made:contested:1:v3:actor5":["ad9f8dcd97eb","65eb2f869d6e","e38a10b9e01a","04d8eca32228","22e5c50001c9","fffb7b6b0fe8","effd10006239","0dbae40a8bac","0e510d9f7ffd","06a29ad95324","41dbed47b1d6","64b9207fd0dd","49f66261fb73","6ba6ff01ff8a","23411db60d42","ff7eb3ecb159","caf7846642e7","4602dc6e06fb","1a8a83a29e68","d74c01b61560","505cf930cb22","6210d145e7bf","627469dd83e4"],
+ "forward:drive:home:made:contested:1:v3:actor0":["ed74c8d89ad0","747f3fcf2c81","b9a8c521c2db","30e79455e0b5","bf2257d20ea6","068710fab2c9","afce608ea37f","caecde865684","f0cb323f33f0","7649b2521d0d","8a7cf42a48a1","6c39812c5768","4d2ec8bcf13e","1c20781653bd","ef4c76041d02","6c3a117324ae","c626a830702e","5628a0ae43a6","64440a4a9a28","faed9741e2fa","36a7cb2c90b1","0231e47e0266","8e927eb06ec8"],
+ "center:dunk:away:made:open:-1:v3:actor5":["ba601b3fcf10","647e6bba7e1e","79ac776271e3","d40e06aa3605","2ed24686556e","9ad7d1a8c201","0a9d838da249","045f7256c6fb","701975ff6872","f429815c5d82","317b8ce73689","2066984d8911","8dc85a04b738","7c13af6798f1","4ca9dea931af","dd3b751759e1","b1be31f1995c","f199ad0e0dfc","d2d3fb7d69fd","4b65a13fedf7","72b517f08ee2","ac735daa570e","ca7a8784e969"],
+ "center:hook:home:miss:tight:1:v3:actor9":["ba601b3fcf10","cd21a366e3b7","cd64b16717f5","cce01e1d836e","ee135a2d7ab2","562c0f6a039b","56650463987f","aa4701e3437a","5f37224e723c","50c3a10c7376","a522729ec263","3302e337f742","a1d5e83b89b2","171951b34ae0","66f15b6380ba","644b82ea623a","288a19f76c33","af8debea9cf7","18af7ae12710","55c0845b9b72","cf85297319c9","a3b5a6e61092","1ff7faf501b4"],
+ "forward:catch:home:block:offense:made:contested:-1:v3:actor5":["ed74c8d89ad0","1d4ed8625b83","e42da563596a","7c45f3275314","8b0027469531","ead8aa49f8df","eab86052abe0","5265e164f510","6acda73af127","bd38b2eeda87","824e9db58392","9c0b4eaa3599","989deb9264f8","c026d6ed26c7","150a4a65bd8d","9e5a3e400d4a","070c64acf501","cfcb42fb24d2","c473636eaf8c","a0e3f156dce7","a29d11ba6bb6","0221b1c719a3","4c100edacbf7"],
+ "guard:euro:away:steal:contested:1:v3:actor0":["ad9f8dcd97eb","51b9894852ce","cfac53f0db7d","80cf4bd9ba89","443c2b965f64","e5691fb80e9f","b2bfb8171401","b09869e288cc","7eebe678fcd8","24d7b7b97475","7db7472d9215","49d27b1de0e3","8fd2f745148c","72e5a26eee16","1d0165cb19d8","f97070c08e37","f71406342e12","c2b028004d5f","0f3a49a66e59","5b3cfa92e3e2","a47223ab58f1","e40e70aeb711","de76eb15dfc5"],
+ "guard:roll:home:miss:contested:1:v3:actor1":["ad9f8dcd97eb","639e540d8ae9","53725cebd8dd","a6ed2cfef485","ae260c1d024c","b97d9231dd19","be31a0c24212","0517add44ccd","7b01088d81db","c6e6cb7dacad","ac1b91499a18","ebc41484afcc","f36ef9acc521","8debcddd6fac","67f250102ff1","c81878426133","58eba70b25f2","97971558e01c","5f7a41b33130","1d1b26980e16","f7f498830483","7da2304a4e47","b0b93abd0337"],
+-"guard:pullup:home:made:contested:1:v4:actor0":["5098fd01cbea","b29e59aedbe8","ff05a6c5deff","ef74f99659a8","aba7b66aaa93","eef4a80383f0","88324384fcca","bccdaf9632b6","5190e9d57d05","edbbabf6ccf5","d52c12263c05","207c5936150d","55fb9dd10f8a","af885d300bcf","8153ab25893b","ed6e577d8be4","3c2fd2427b6e","574eae566647","347a5910e697","646598f6cee8","49f80687549d","d2697aae9dcc","649297aa5800"],
+-"guard:pullup:home:made:contested:1:v4:actor5":["5098fd01cbea","cc76a63f2c3a","d7b2fd987d79","a297e1c8d690","8293560ecfa2","70b7df4bca91","846748116cf1","463f8c5e0700","0d78f5eeafc7","685d575a3c05","3ec08ec3f97b","5568a1999bfa","96eca46940fb","9ee542777d1e","23411db60d42","c8136cfd654a","65e8a07a6f11","d1eead930577","62fc70fe7c06","b9ec279de763","c70e0a519dc6","3a3a448cbb2a","0b97f3fd4271"],
+-"forward:drive:home:made:contested:1:v4:actor0":["48a5409600a6","c053ccbab07f","269b279d909e","77cb7b611180","f23663ac3d64","816cb1bfe175","bc32e55e8c54","05e5db49ea27","4edc64251b2d","cd03cb447657","74f77a1a23bb","178e313a5a7d","8cc0bc89de61","632e0385cb3a","f836f3f792db","6c3a117324ae","c626a830702e","5628a0ae43a6","cf11825cb82f","67f481c3dac0","b4b9805ee3a5","2ad1a8a8ed39","4b3a15141e38"],
+-"center:dunk:away:made:open:-1:v4:actor5":["c01a03ee3ce9","ccf832cd445d","f1eda8ef209e","0af47482bb6d","63ac5125debb","ad15ecfe320f","cda897996f41","ef43cea90337","54f260154246","98451235b281","f934e7c44a95","2f1e5115ab90","11bb3d7e6a54","12039632c40c","cff38b5469be","dd3b751759e1","c1f0fca24448","f199ad0e0dfc","d2d3fb7d69fd","4b65a13fedf7","426fc33ac1e3","f51a42a62316","9f618336cdec"],
+-"center:hook:home:miss:tight:1:v4:actor9":["c01a03ee3ce9","39556e93c552","1a75098cdc92","2b541e036eb7","900af5a0a239","05cd9aa1dacf","dd154c8456e0","b011e72392c3","40d851bf29d0","ec9daeb17db2","f0c9d124ad33","885e892f7c30","547bf897920c","1e3c0da24a3e","957950208356","f1ea69320c84","777be2d5edc7","e59ddd9dfda0","28c77da9f7f0","5088f85803e0","d7011d287532","f5418cff9704","2e6bd33fc42d"],
+-"forward:catch:home:block:offense:made:contested:-1:v4:actor5":["48a5409600a6","254ee73fc815","ea1f3bdab56e","48b8fe248839","c6d91cdefe13","89ab40019b17","7e27a5a84c25","06e78b81a3da","f98c33356552","7affa9dc08b0","8d4ee7cfc95e","a0a83e875f1d","23e9a8adac03","c929328f890f","a6ee20ae4dc8","9d405a3ad2e6","9c3d302ade91","4494b0eaec1d","de8dace7dc2b","38a469f2eae1","a9269bd656c3","2fcb3ead9bca","cedcc7860eb2"],
+-"guard:euro:away:steal:contested:1:v4:actor0":["5098fd01cbea","66976f07d0a8","75ba37e42950","0a0c9dfe6134","2f424221b179","413f8d8c2f31","24a22ec3e0c2","ce1c442e0ee8","b804c7586916","9827a4ec7f8b","d88b0d042248","e08d86cbeb24","699c441bdc01","b2e099d7b2ae","e8e0de3d529c","03c1d640f5b2","5b3a3f9226a7","d6d8ca723ea0","c5dc4d912c7d","92857fec686a","939909f2378c","ca785624d046","4c0f0b717040"],
+-"guard:roll:home:miss:contested:1:v4:actor1":["5098fd01cbea","9bb777e4d3a6","9c0e521411f4","7efa09d92293","5b256c75fd45","321afcb2f19e","e6d8e8c89f52","a9c2853e0d81","a28e2a71b8fa","5c81d0e616ac","3d074b00a043","3b922c2dfcb3","28fec149bccd","5dcaac7a7b4c","39248342ce3f","e1eaabc588de","09f817dfaa96","e7436c715fb9","42681a801714","0c05027476bc","23db8a492547","e05b781f9d0d","43b13f04d9b8"]}}
++"guard:pullup:home:made:contested:1:v4:actor0":["5098fd01cbea","428819bd3101","c35b6705594e","ef74f99659a8","aba7b66aaa93","eef4a80383f0","88324384fcca","bccdaf9632b6","5190e9d57d05","edbbabf6ccf5","d52c12263c05","0a9815ea9c89","55fb9dd10f8a","af885d300bcf","8153ab25893b","ed6e577d8be4","3c2fd2427b6e","574eae566647","347a5910e697","646598f6cee8","49f80687549d","d2697aae9dcc","649297aa5800"],
++"guard:pullup:home:made:contested:1:v4:actor5":["5098fd01cbea","a3f3fe775417","c5645ebe58a3","0531af0d68b6","43516132a597","5730b38e9165","2465d3b8d9e4","f260bef0937a","1b654980f224","7c8f15ad2c5c","24a7b2d1222d","5568a1999bfa","96eca46940fb","9ee542777d1e","23411db60d42","c8136cfd654a","abd1602c128c","c729d98a091d","62fc70fe7c06","6c3bfc39aa92","c37e66c802e0","7a04da506a25","e2b688014631"],
++"forward:drive:home:made:contested:1:v4:actor0":["48a5409600a6","6076b628962f","a7f40f790a6d","77cb7b611180","87bf29e3a6c8","816cb1bfe175","bc32e55e8c54","05e5db49ea27","a0e0f513de54","cd03cb447657","74f77a1a23bb","178e313a5a7d","8cc0bc89de61","632e0385cb3a","f836f3f792db","6c3a117324ae","c626a830702e","5628a0ae43a6","cf11825cb82f","67f481c3dac0","b4b9805ee3a5","2ad1a8a8ed39","4b3a15141e38"],
++"center:dunk:away:made:open:-1:v4:actor5":["c01a03ee3ce9","ccf832cd445d","f1eda8ef209e","040f7fe9db25","63ac5125debb","ad15ecfe320f","51b39d6781db","ef43cea90337","54f260154246","98451235b281","f934e7c44a95","2f1e5115ab90","11bb3d7e6a54","12039632c40c","cff38b5469be","dd3b751759e1","c1f0fca24448","f199ad0e0dfc","d2d3fb7d69fd","4b65a13fedf7","426fc33ac1e3","f51a42a62316","9f618336cdec"],
++"center:hook:home:miss:tight:1:v4:actor9":["c01a03ee3ce9","97535a9837b1","2d6ba574122e","2b541e036eb7","900af5a0a239","05cd9aa1dacf","dd154c8456e0","a94d03883b78","40d851bf29d0","ec9daeb17db2","f0c9d124ad33","885e892f7c30","2ac9f9af18da","1e3c0da24a3e","957950208356","f1ea69320c84","777be2d5edc7","e59ddd9dfda0","28c77da9f7f0","5088f85803e0","d7011d287532","f5418cff9704","2e6bd33fc42d"],
++"forward:catch:home:block:offense:made:contested:-1:v4:actor5":["48a5409600a6","220e68c72a6d","169146804ec0","67acf42796d3","4f582117a28a","3b83498a4015","7e27a5a84c25","e4a3628d679e","b9de2131f493","72c8335e7ee2","a008ed4cc42f","a0a83e875f1d","23e9a8adac03","c929328f890f","a6ee20ae4dc8","9d405a3ad2e6","9c3d302ade91","2de8b75cf53f","d44e56d3f8a5","5838fbe63137","a529192a1454","2d8f3b221e18","dc67427ca061"],
++"guard:euro:away:steal:contested:1:v4:actor0":["5098fd01cbea","154889225c68","539a34c2b692","d048f11eeb63","9cea808e4259","40b7923fb94d","a456ef79b486","1cc200316687","b804c7586916","9827a4ec7f8b","d88b0d042248","e08d86cbeb24","6e5d6949e1d2","b2e099d7b2ae","e8e0de3d529c","03c1d640f5b2","5b3a3f9226a7","d6d8ca723ea0","c5dc4d912c7d","92857fec686a","939909f2378c","ca785624d046","4c0f0b717040"],
++"guard:roll:home:miss:contested:1:v4:actor1":["5098fd01cbea","444524159f10","c373867de428","7efa09d92293","5b256c75fd45","6272a3048b88","d766db737811","8fb557dd9e81","37ca3e7be85f","dd08045157e3","a26990e72d22","3b922c2dfcb3","28fec149bccd","5dcaac7a7b4c","39248342ce3f","e1eaabc588de","09f817dfaa96","e7436c715fb9","42681a801714","0c05027476bc","23db8a492547","e05b781f9d0d","378531f40dd1"]}}

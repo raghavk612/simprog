@@ -19,9 +19,10 @@ test('cloth fit: skin under the kit and sleeves is marked, skin at the openings 
       r = prepareCloth(g),
       c = process.cpuUsage(c0),
       ms = (c.user + c.system) / 1000;
-    // GitHub's shared runners (CI=true) run this fit about 1.7x slower than a dev machine (420-450 ms against
-    // 230-270 ms), so they get 1.5x the budget; a real regression still fails both
-    const budget = process.env.CI ? 600 : 400;
+    // GitHub's shared runners (CI=true) run this fit about 1.7x slower than a dev machine, so they get 1.5x the
+    // budget; a real regression still fails both. The players-look kit (binding, sleeves, socks) made the first,
+    // cold fit slower: 350-520 ms here against 200-270 before, 680-700 ms on the runners
+    const budget = process.env.CI ? 900 : 600;
     assert.ok(ms < budget, `${v}: worked out at load in ${ms.toFixed(0)} ms of CPU (budget ${budget})`);
     assert.equal(prepareCloth(g), r, 'once per template');
     const named = {};
@@ -39,7 +40,8 @@ test('cloth fit: skin under the kit and sleeves is marked, skin at the openings 
       const b = bones[skin.getX(i)];
       if (at(i, 0) && /wrist|elbow|head|neck/.test(b)) wrongly++;
     }
-    assert.ok(kit > 300, `${v}: the torso and hips under the kit (${kit})`);
+    // (the build drops the skin wholly under the kit, so what is left to mark is the skin near its openings: 250-550)
+    assert.ok(kit > 200, `${v}: the torso and hips under the kit (${kit})`);
     assert.equal(wrongly, 0, `${v}: no arm, hand or head skin is hidden by the kit`);
     void pos;
     assert.ok(named.body_mesh_lod1.geometry.attributes.kCover, 'the far mesh has it too');
@@ -60,15 +62,38 @@ test('hand fit: each wrist, its knuckle line part-way down the hand, and the fin
   }
 });
 
-test('binding: lifted off the body along the skin (not fattened), only real openings kept, scraps gone', async () => {
-  const { trimOpenings } = await import('../src/clothFit.js');
+test('binding: one tube per opening (neck, armholes, waist, legs), lifted off the body along the skin (not fattened)', async () => {
   for (const v of ['guard', 'forward', 'center']) {
     const g = await load(v),
       named = {};
     g.scene.traverse(o => o.isMesh && (named[o.name] = o));
-    const before = trimOpenings(named.trim_mesh),
-      scraps = before.length - before.reduce((s, x) => s + x, 0);
-    assert.ok(scraps > 0 && scraps < before.length * 0.3, `${v}: a few scraps (${scraps} vertices)`);
+    {
+      // the binding's pieces (welded at 2 mm): one closed tube per opening, each 0.2 units across or more (no scraps)
+      const a = named.trim_mesh.geometry.attributes.position,
+        idx = named.trim_mesh.geometry.index.array,
+        id = new Map(),
+        up = [],
+        root = x => (up[x] === x ? x : (up[x] = root(up[x]))),
+        vid = i => {
+          const k = [0, 1, 2].map(c => Math.round(a.getComponent(i, c) / 0.002)).join();
+          if (!id.has(k)) id.set(k, up.push(up.length) - 1);
+          return id.get(k);
+        };
+      for (let t = 0; t < idx.length; t += 3) {
+        const r = root(vid(idx[t]));
+        up[root(vid(idx[t + 1]))] = r;
+        up[root(vid(idx[t + 2]))] = r;
+      }
+      const box = new Map();
+      for (let i = 0; i < a.count; i++) {
+        const r = root(vid(i));
+        if (!box.has(r)) box.set(r, new THREE.Box3());
+        box.get(r).expandByPoint(new THREE.Vector3().fromBufferAttribute(a, i));
+      }
+      const sizes = [...box.values()].map(b => Math.max(...b.getSize(new THREE.Vector3()).toArray()));
+      assert.equal(sizes.length, 6, `${v}: binding pieces ${sizes.map(s => s.toFixed(2)).join(', ')}`);
+      assert.ok(Math.min(...sizes) >= 0.2, `${v}: no scrap of binding (${Math.min(...sizes).toFixed(3)})`);
+    }
     prepareCloth(g);
     const trim = named.trim_mesh,
       push = trim.geometry.attributes.kPush,
@@ -92,7 +117,6 @@ test('binding: lifted off the body along the skin (not fattened), only real open
     let away = 0,
       n = 0;
     for (const i of used) {
-      assert.equal(before[i], 1, `${v}: vertex ${i} of a scrap still drawn`);
       if (n >= 200 || i % 3) continue; // a sample is enough
       const p = new THREE.Vector3().fromBufferAttribute(pos, i),
         d = new THREE.Vector3().fromBufferAttribute(push, i),
@@ -141,5 +165,58 @@ test('sleeves: one plane at each end, the sleeve whole between them; the skin of
     }
     assert.ok(arm > 100 && wrongArm === 0, `${v}: arm skin marked (${arm}, ${wrongArm} elsewhere)`);
     assert.ok(leg > 100 && wrongLeg === 0, `${v}: leg skin marked (${leg}, ${wrongLeg} elsewhere)`);
+  }
+});
+test('kit edges: the neck, armholes, waist and legs end inside their binding (no rim of kit beyond it), without folds', async () => {
+  const { fitKitEdges } = await import('../src/clothFit.js');
+  for (const v of ['guard', 'forward', 'center']) {
+    const g = await load(v),
+      named = {};
+    g.scene.traverse(o => o.isMesh && (named[o.name] = o));
+    const raw = named.jersey_mesh.geometry.attributes.position.array.slice(),
+      { edges } = prepareCloth(g);
+    // the GLB's cut edges run outside the tube in many places, up to about 4.5 cm (the shoulder straps' flaps)
+    for (const k of ['jersey', 'shorts']) {
+      assert.ok(edges[k].moved > 80, `${v} ${k}: ${edges[k].moved} edge vertices into the binding`);
+      assert.ok(edges[k].worst < 0.05, `${v} ${k}: largest move ${edges[k].worst.toFixed(3)}`);
+    }
+    // the far kit shares the near one's vertices
+    assert.equal(
+      named.jersey_mesh_lod1.geometry.attributes.position,
+      named.jersey_mesh.geometry.attributes.position,
+    );
+    // done: asked again, nothing is outside (at most a vertex or two by under a millimetre: an edge vertex already in
+    // the tube moves with its neighbours)
+    for (const k of ['jersey', 'shorts']) {
+      const again = fitKitEdges(named[`${k}_mesh`], named.trim_mesh);
+      assert.ok(
+        again.moved <= 3 && again.worst < 0.001,
+        `${v} ${k}: ${again.moved} outside, by ${again.worst}`,
+      );
+    }
+    // the fabric followed without folding over: at most a few small triangles at the top of the shoulder straps,
+    // squeezed between the neck's and the armhole's bindings, turn by more than about 80 degrees
+    const J = named.jersey_mesh.geometry,
+      idx = J.index.array,
+      now = J.attributes.position.array,
+      tri = (A, t) =>
+        new THREE.Triangle(...[0, 1, 2].map(e => new THREE.Vector3().fromArray(A, idx[t + e] * 3))),
+      n0 = new THREE.Vector3(),
+      n1 = new THREE.Vector3();
+    let folded = 0;
+    for (let t = 0; t < idx.length; t += 3) {
+      const a = tri(raw, t),
+        b = tri(now, t);
+      if (a.getArea() < 1e-9) continue;
+      if (a.getNormal(n0).dot(b.getNormal(n1)) < 0.2) {
+        folded++;
+        assert.ok(a.getArea() < 2.5e-4, `${v}: a folded triangle of ${(a.getArea() * 1e4).toFixed(2)} cm2`);
+        assert.ok(
+          b.getMidpoint(n0).y > 0.8 * Math.max(...now.filter((_, i) => i % 3 === 1)),
+          `${v}: fold at the shoulder`,
+        );
+      }
+    }
+    assert.ok(folded <= 12, `${v}: ${folded} triangles folded`);
   }
 });

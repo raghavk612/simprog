@@ -18,6 +18,8 @@
 //   floor    bounces keep 0.85 of the speed; rolling, it slows
 // The pose then says who holds the ball (holder), where the hand on it is (hand), and the dribbling hand's height.
 
+/* The changes of hands the dribble can make (src/moves gameMove has a move for each, the handler's body in version 4). */
+export const CHANGES = ['crossover', 'between the legs', 'behind the back'];
 export const BALL_R = 0.13, // the ball's radius (game units: 24 cm across)
   E_FLOOR = 0.85; // the speed a bounce off hardwood keeps
 const FPS = 60,
@@ -85,7 +87,9 @@ export function dribbleFlight(flight, g, rel = DRIB.release, cat = DRIB.catch) {
      gather, release, arrive (seconds), releasePoint {x, y, z}, flightT (seconds), rim {x, y, z},
      outcome, points, land {x, y, z} (a miss's rebound spot), rebounder,
      steal: {poke, secure} | null, block: {hit, catch, win, go, arr, kept, made} | null, seed }
-   Returns {frames, x, y, z, holder, held, handX, handY, handZ, dribbleY, dribbling, moves}. */
+   Returns {frames, x, y, z, holder, held, handX, handY, handZ, dribbleY, dribbling, moves}: moves are the changes of
+   hands, {t, kind, who, hand (the one it starts in), ts (the catch it starts from), tr (the release), te (= t, the catch in
+   the other hand)}, in seconds. */
 export function simulateBall(o) {
   const N = Math.round(o.duration * FPS) + 1,
     X = new Float32Array(N),
@@ -172,10 +176,20 @@ export function simulateBall(o) {
       if (k > 0 && want !== side && k - lastSwitch >= 2 && near(tk) < 2.2) {
         const roll = r(),
           tight = near(tk) < 1.5;
-        kind = !tight || roll < 0.5 ? 'crossover' : roll < 0.8 ? 'between the legs' : 'behind the back';
+        kind = CHANGES[!tight || roll < 0.5 ? 0 : roll < 0.8 ? 1 : 2];
+        // its timing (the cycle it happens on): the catch it starts from, the release, the catch in the other hand
+        const c = cyc[k - 1];
+        moves.push({
+          t: tk,
+          kind,
+          who: i,
+          hand: side > 0 ? 'L' : 'R',
+          ts: c.ts,
+          tr: c.ts + c.contact,
+          te: tk,
+        });
         side = want;
         lastSwitch = k;
-        moves.push({ t: tk, kind, who: i });
       }
       sides.push(side);
       kinds.push(kind);

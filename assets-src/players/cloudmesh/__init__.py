@@ -1,4 +1,5 @@
-"""Cloud-meshed player parts: the anatomical hands, the basketball sneakers and the clumped afro, defined as SDFs in numpy
+"""Cloud-meshed player parts: the anatomical hands, the basketball sneakers, the clumped afro and two short styles (a
+high-top fade and short twists), defined as SDFs in numpy
 and meshed here (marching cubes + quadric decimation), with no Houdini.
 
 Interface (fixed; the bake's detail functions are written against it):
@@ -8,14 +9,15 @@ Interface (fixed; the bake's detail functions are written against it):
     part_mesh(variant, name)    -> dict V (n x 3), F (m x 3, CCW seen from outside), N (n x 3, SDF gradient), group
                                    (the OBJ group build_players.py files it under), mat (per face: the glTF material),
                                    weight ('wrist_L' etc. for rigid parts, None = copy the skin's weights)
-Names: hand_L, hand_R, shoe_L, shoe_R, hair_afro. Local frames:
+Names: hand_L, hand_R, shoe_L, shoe_R, hair_afro, hair_fade, hair_twists. Local frames:
     hand: origin at the wrist joint centre; +y toward the fingertips along the hand's straight axis; +z dorsal; +x toward
           the thumb (both hands, so the right hand's R is a mirror, det -1)
     shoe: origin on the ground under the back of the heel; +z toward the toe; +y up; +x lateral (outward, both feet)
-    hair_afro: the head-local frame (origin midway between the ear canals, axes = body axes; body_shapes.json head_about)
+    hair_*: the head-local frame (origin midway between the ear canals, axes = body axes; body_shapes.json head_about)
 Meshes: the hand is meshed closed, with a cap inside the forearm behind HAND_START, which is dropped (buried); the
 sneaker is an upper (material 'shoes') and a midsole ('sole'), each meshed closed, minus the faces buried in the other;
-the afro is closed, its cut through the skull is dropped by build_players as buried in the head.
+the afro is closed, its cut through the skull is dropped by build_players as buried in the head; the fade and the twists
+are a layer over the scalp (hair.py) whose inner wall, under the scalp, is dropped here (buried in the scalp).
 Extras: part_sdf(..., component='sole'|'upper') for the sneaker's midsole or upper alone; local_sdf(variant, name, Q) in
 the part's own frame; arm_sdf(variant, side, P), the forearm as the GLB has it near the wrist (the bake needs it for arm
 texels past ARM_BLEND); shoe_covers(variant, P), the body points a sneaker hides; head_mesh(variant) for renders.
@@ -28,14 +30,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PLAYERS = os.path.dirname(HERE)
 if PLAYERS not in sys.path: sys.path.insert(0, PLAYERS)
 
-from . import hand, shoe, afro, mesher  # noqa: E402
+from . import hand, shoe, afro, hair, mesher  # noqa: E402
 from .prims import to_local, to_world, smax, smooth, gradient  # noqa: E402
 
-PARTS = ('hand_L', 'hand_R', 'shoe_L', 'shoe_R', 'hair_afro')
+PARTS = ('hand_L', 'hand_R', 'shoe_L', 'shoe_R', 'hair_afro') + hair.STYLES
 SPEC_PATH = os.path.join(PLAYERS, 'body_shapes.json')
 # Mesh settings: voxel (metres) and the target triangle count per part (decimation).
-VOXEL = {'hand': .0012, 'shoe': .002, 'hair_afro': .003}
-TRIS = {'hand': 630, 'shoe_upper': 300, 'shoe_sole': 140, 'hair_afro': 1380}   # shoes: faces kept (after the overlap)
+VOXEL = {'hand': .0012, 'shoe': .002, 'hair_afro': .003, 'hair_short': .0022}
+TRIS = {'hand': 630, 'shoe_upper': 300, 'shoe_sole': 140, 'hair_afro': 1380,   # shoes: faces kept (after the overlap)
+        'hair_fade': 880, 'hair_twists': 880}                                  # faces kept (after the inner wall goes)
 # The wrist. Hands are rigid on wrist_<side>; the forearm's mesh blends from elbow to wrist over +-.0075 H round the joint.
 # So the hand may only reach back to where the forearm is (almost) all wrist, or a wrist flex would open a crack. The
 # Houdini forearm swells into a paddle hand there, so build_players reshapes the forearm's vertices from ARM_BLEND on onto
@@ -87,7 +90,7 @@ def part_frame(variant, name):
         sd = 1.0 if name[-1] == 'L' else -1.0
         o = np.array([sd * shoe.FOOT_X * H, 0.0, shoe.HEEL_Z * H])
         return o, np.diag([sd, 1.0, 1.0])
-    if name == 'hair_afro':
+    if name == 'hair_afro' or name in hair.STYLES:
         return head_origin(variant), np.eye(3)
     raise KeyError(name)
 
@@ -173,6 +176,7 @@ def part_sdf(variant, name, P, component=None):
     if name in ('hand_L', 'hand_R'): return hand_sdf(variant, name[-1], P)
     if name in ('shoe_L', 'shoe_R'): return _shoe_world(variant, name, P, component)
     if name == 'hair_afro': return afro.afro_sdf(variant, P)
+    if name in hair.STYLES: return hair.hair_sdf(variant, name, P)
     raise KeyError(name)
 
 
@@ -264,6 +268,35 @@ def _afro_mesh(variant):
     return mesher.mesh(f, lo, hi, VOXEL['hair_afro'], TRIS['hair_afro'])
 
 
+@functools.lru_cache(maxsize=None)
+def _short_mesh(variant, name, target):
+    lo, hi = hair.bounds(variant, name)
+    return mesher.mesh(lambda P: hair.hair_sdf(variant, name, P), lo, hi, VOXEL['hair_short'], target)
+
+
+def _scalp(variant):
+    return lambda P: afro.head_sdf(variant, P)
+
+
+@functools.lru_cache(maxsize=None)
+def _short_target(variant, name):
+    """Decimation target such that about TRIS[name] faces remain once the inner wall (buried in the scalp) is dropped."""
+    want = TRIS[name]; target = want
+    for _ in range(5):
+        V, F, N = _short_mesh(variant, name, target)
+        kept = int((~buried_mask(V, F, _scalp(variant))).sum())
+        if abs(kept - want) <= .02 * want: break
+        target = int(round(target * want / max(kept, 1)))
+    return target
+
+
+@functools.lru_cache(maxsize=None)
+def _short_part(variant, name):
+    """A short style without its inner wall (the faces buried in the scalp)."""
+    V, F, N = _short_mesh(variant, name, _short_target(variant, name))
+    return V, F[~buried_mask(V, F, _scalp(variant))], N
+
+
 def part_mesh(variant, name):
     """Mesh of one part in body space (see the module doc)."""
     o, R = part_frame(variant, name)
@@ -282,6 +315,9 @@ def part_mesh(variant, name):
     if name == 'hair_afro':
         V, F, N = _afro_mesh(variant)
         return {'V': V.copy(), 'F': F.copy(), 'N': N.copy(), 'group': 'hair_afro', 'mat': np.array(['hair'] * len(F)), 'weight': None}
+    if name in hair.STYLES:
+        V, F, N = _short_part(variant, name)
+        return {'V': V.copy(), 'F': F.copy(), 'N': N.copy(), 'group': name, 'mat': np.array(['hair'] * len(F)), 'weight': None}
     raise KeyError(name)
 
 
