@@ -411,3 +411,82 @@ up (at most 2% of dribble frames), the drawn ball's step per frame at most the p
 dribbled ball's at most 0.25, the high hand in front of the face in at least 98% of steady on-ball frames, the toe of
 every planted foot carrying weight (gait weight 0.3 or more, on the floor, in reach) within 0.01 of where it took hold;
 and a version 3 play posed bit-identically after version 4 frames.
+
+### Version 4: the run between plays (players-look, follow-up batch 2)
+
+The run between plays (`playback.js startTransit`) took everyone to the next play's spots along a smoothstep in a time
+set by the longest trip, capped at 4.2 s; with keepApart's one-frame pushes on top, the drawn bodies reached about 15
+m/s and 100 m/s^2 over 0.1 s windows. From version 4 (of the play the run leads into; v1-v3 runs are drawn as before) it
+is a run a body can make:
+
+- **Each trip** (`motion.js runAt`) is a cubic Hermite curve from where he is, moving as he was drawn moving (less a
+  come-over's own pace, which goes on on top), to where the play would have had him `TRANSIT.lead` (0.8 s) before it
+  starts, then the play's own way in, so he reaches his spot moving as the play starts him (every body starts its play
+  on the move). Every trip ends as the play starts; the run lasts the old time or, if a trip needs it, the shortest
+  time in which every trip keeps to 8.3 m/s and 9 m/s^2 (`runFits`). A trip sets off at 8.3 m/s at most: a body drawn
+  moving faster (up to the drawn body's 9.3 m/s: an in-play push on the play's last frame, a replay restarted in the
+  middle of a play) brakes into it, and the run is not made longer for it.
+- **The trips keep out of each other's way** (`runApart`): at every moment of the trips (15 a second) the pairs that
+  would come closer than keepApart's gap (+ 0.15) are pushed apart as keepApart would, and each trip takes the
+  strongest push within 0.6 s as a detour eased in and out over 0.6 s either side (none at the run's start, eased out
+  over its last second), three rounds; so a sidestep at a body's pace starts in time instead of a push within a frame.
+- **keepApart in the run** (`pace`): each body's push follows that frame's push at no more than 2.5 units/s and 5
+  units/s^2 (`follow`), and fades out over the way in (`fade`), so the play starts from its own spots whatever came
+  before. During plays keepApart is as it was.
+- **The drawn body** (`playback.js paced`) follows where the frame puts him at no more than 9.3 m/s and 11.5 m/s^2
+  (just under motion:qa's caps), from the speed he was drawn moving at; it lands on the target once it has caught up.
+  If anyone is not quite on the play's path when it starts, he goes on following it into the play until he has caught
+  up.
+- **The come-over** is back on his run before the way in (the cap leaves `TRANSIT.lead` instead of 0.5 s), and he
+  keeps SPACE.min from everyone only while he is off his run. It is budgeted into his trip: `playback.js comeOverPath`
+  works out the come-over as the run will draw it on top of the trip (toward the scorer on the scorer's trip, at the
+  jog, back in time), and `runFits` keeps the trip and the come-over together to 9 m/s and 11 m/s^2 (`TRANSIT.carry`,
+  what the drawn body can follow), so he is on his spot when the next play starts. Runs with a come-over take a little
+  longer: in 60 seeded made Kangs possessions, 3.6-5.8 s, median 4.7 s.
+- **One clock**: the version 4 run's clock is the game clock (`frameDt`, the reactions' and keepApart's), so in slow
+  motion the run, the come-overs and the play slow down together.
+
+Tests: `tests/transit.test.js` (seeded made and missed possessions played one after another, so the run goes both ways,
+at 1x and 4x: every body's drawn speed and acceleration over 0.1 s windows from the last frame of a play through the run
+and 0.5 s into the next play within motion:qa's caps, taken over from the play at no more than 12 m/s^2, nobody behind
+his run when the next play starts, and the two spacing bounds below) and `tests/comeover.test.js` (the
+come-overs on top of it, two pinned plays where a come-over rides a fast trip, and in slow motion). Both run the Arena's
+playback on ten plain bodies (`tests/playbackHarness.js`). The runs take longer than the old 4.4 s at most when a trip
+needs it: 3.7-5.1 s, median 4.4 s, in the test's 30 runs.
+
+**Spacing in the run.** `tests/transit.test.js` holds every pair (a teammate coming over too) to two bounds, measured
+in game time (the frames' `frameDt`):
+- **Body width.** No pair is closer than 0.5 units for more than 0.1 s in a row. 0.5 is twice the shoulder joint's
+  half-width (`SELF.half`, 0.233-0.284 for the three builds), so this allows a brush, never one body through another.
+- **Personal space.** No pair is below its allowance less 0.02 for more than 1.0 s in a row. The allowance is
+  SPACE.min, or a reaction's PAIR gap; less 0.02 is how motion:qa measures it. 1.0 s is how long two jogging bodies
+  passing at 2 units/s take to cross each other's 1.9 units (twice SPACE.min).
+
+Both bounds hold at 1x (0.07 s and 0.45 s at the longest over the test's runs), and the personal-space bound holds at
+4x (0.80 s). The body-width bound at 4x is a `todo` subtest. It fails at 0.333 s, pair 1-6, in the run into a visitors'
+made dunk: a teammate coming over to the scorer crosses another player's trip.
+- `runApart` plans the trips only. It never plans against the come-over paths (`comeOverPath` is budgeted for speed and
+  acceleration in `runFits`, not for spacing), so the come-over and the trip meet below body width in the plan, at
+  both speeds (0.42 at 1x, 0.20 at 4x).
+- keepApart is left to part them. Its paced push (2.5 units/s) lags behind the conflict: at 4x it moves the crossed
+  body up to 1.46 units off his trip, and still 1.26 after the conflict is over, and that shoves him into a third body
+  on his trip.
+- At 1x the same conflict happens to be shallower and resolves with a 0.29 push.
+
+Why the same run differs between 1x and 4x: the run's starting state depends on the frame rate.
+- **Starting speed.** A trip sets off at the drawn speed (`drawnSpeed`), a difference over one frame that includes
+  in-play keepApart's per-frame push. When that push starts on the play's last frames, a 1/60 s frame catches it
+  whole and a 1/15 s frame averages it.
+- **Come-over.** The come-over is integrated frame by frame (`comeStep` at the frame's `dt`).
+- **Clock.** The run's clock starts a frame behind the reactions' clock: its first frame is drawn at t = 0 after the
+  reactions have advanced by `frameDt`.
+
+Taking the starting speed from the play itself makes the trip plans identical at both speeds, but it only moves the
+failure to other runs, at 1x as well. A body is then drawn moving differently from his plan, and the come-over still
+crosses unplanned. The planned fix is a joint planner of trips, come-overs and detours, which keeps the run above body
+width.
+
+The test files that simulate many plays keep them in `tests/motionStore.js` (a store `basketball.js setMotionStore`
+reads and fills: each play's simulated bodies and ball, by its key, under a hash of every source file and the Node
+version, in `node_modules/.cache/kangs-motion`), so each play is simulated once for a version of the code instead of
+once per file; `tests/motionStore.test.js` checks a play reads back exactly.

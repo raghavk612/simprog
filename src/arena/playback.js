@@ -2,8 +2,9 @@
 // play(event) takes a possession from the engine: two plays (event.plays, home then away; an old save's event without
 // them gets two plain plays, so old saves still replay). The play clock (playTime, 0 to 2 x CLIP_SECONDS) runs at the
 // playback speed, slowed around a block's contact (slowMo); between the plays, if anyone is far from his spot, the clock
-// waits while everyone runs there (startTransit). snapshot and blend ease everyone from where they are drawn into the
-// next pose instead of jumping. presentation() is what the UI is told: which play, its phase, the score shown, resolved.
+// waits while everyone runs there (startTransit; from motion version 4 a run a body can make, motion.js TRANSIT). snapshot
+// and blend ease everyone from where they are drawn into the next pose instead of jumping. presentation() is what the UI
+// is told: which play, its phase, the score shown, resolved.
 // playFrame is the per-frame body of a play (called by Arena.frame).
 import * as THREE from 'three';
 import {
@@ -19,7 +20,17 @@ import {
   flightPath,
   motionOf,
 } from '../basketball.js';
-import { keepApart, SPACE, clearBall, mixAngle } from '../motion.js';
+import {
+  keepApart,
+  SPACE,
+  clearBall,
+  mixAngle,
+  follow,
+  TRANSIT,
+  runAt,
+  runFits,
+  runApart,
+} from '../motion.js';
 import { finishFrame, putbackFrame } from '../finishes.js';
 import { actionFrames } from '../actions.js';
 import {
@@ -42,6 +53,16 @@ const ownSpot = p => {
   return c ? { x: p.position.x - c.x, z: p.position.z - c.z } : p.position;
 };
 
+const smooth01 = x => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
+/* How fast a player was drawn moving last frame ([vx, vz], units a game second; Arena drawn, kept by playFrame), at most a
+   sprint (a body put down somewhere new has no speed to carry). */
+const drawnSpeed = u => {
+  const d = u.drawn,
+    v = d ? Math.hypot(d.vx, d.vz) : 0,
+    k = v > TRANSIT.limit ? TRANSIT.limit / v : 1;
+  return d ? [d.vx * k, d.vz * k] : [0, 0];
+};
+
 export const playbackMethods = {
   play(event, { replay = false } = {}) {
     this.event = event;
@@ -55,6 +76,8 @@ export const playbackMethods = {
     this.clipIndex = -1;
     this.presentKey = '';
     this.transit = null;
+    this.settling = false;
+    for (const p of this.people || []) p.userData.pace = null;
     // Previous saves still replay; old events have no detailed action record.
     this.clips =
       event.plays?.length === 2
@@ -102,6 +125,8 @@ export const playbackMethods = {
     this.reactions = null;
     this.dropComeOvers();
     this.transit = null;
+    this.settling = false;
+    for (const p of this.people || []) [p.userData.pace, p.userData.drawn] = [null, null];
     this.event = null;
     this.replaying = false;
     this.director?.reset();
@@ -123,6 +148,7 @@ export const playbackMethods = {
       time = Math.min(CLIP_SECONDS, this.playTime - index * CLIP_SECONDS),
       pose = sampleClip(clip, time),
       e = this.event;
+    this.presented = { clip, time, pose }; // (playFrame draws this moment too: sampled once)
     return {
       index,
       clip,
@@ -149,24 +175,32 @@ export const playbackMethods = {
   },
   /* Before a play, if anyone is far from his starting spot (the other end after a basket or a rebound), the play clock waits
     while everyone runs there at a game pace: about 5.5 units a second on average (a run, quicker in the middle of the trip),
-    each player at his own distance, the new ball handler dribbling it up. Presentation only: the play itself is unchanged. */
+    each player at his own distance, the new ball handler dribbling it up. Presentation only: the play itself is unchanged.
+    From motion version 4 (of the play the run leads into) it is a run a body can make (motion.js TRANSIT), on the game
+    clock (frameDt, as the reactions and keepApart): it lasts as long as the longest trip needs at a body's pace, and
+    every trip goes on from the way he was moving (drawn) and comes onto his spot as the play starts, moving as the play
+    starts him (each body starts its play on the move); he is drawn following his trip at no more than a sprint (paced). */
   startTransit(clip, index) {
     if (!this.motion || !this.posed) return false;
     const start = sampleClip(clip, 0).actors,
       RUN = 5.5,
-      MAX = 4.2;
+      MAX = 4.2,
+      human = (clip.v ?? 1) >= 4,
+      STEP = 0.02, // (seconds of the play: how it starts him moving)
+      next = human ? sampleClip(clip, STEP).actors : null;
     let longest = 0;
     this.people.forEach((p, i) => {
       const q = ownSpot(p);
       if (start[i]) longest = Math.max(longest, Math.hypot(start[i].x - q.x, start[i].z - q.z));
     });
     if (longest < 1.5) return false; // close enough: the usual quick ease
-    const dur = Math.min(MAX, longest / RUN) + 0.2;
+    let dur = Math.min(MAX, longest / RUN) + 0.2;
     this.people.forEach((p, i) => {
       const a = start[i],
         q = ownSpot(p),
-        d = a ? Math.hypot(a.x - q.x, a.z - q.z) : 0;
-      p.userData.from = {
+        d = a ? Math.hypot(a.x - q.x, a.z - q.z) : 0,
+        u = p.userData;
+      u.from = {
         x: q.x,
         y: p.position.y,
         z: q.z,
@@ -174,11 +208,94 @@ export const playbackMethods = {
         t0: 0,
         dur: Math.min(dur - 0.2, Math.max(0.35, d / RUN)),
       };
+      u.pace = null;
+      if (!human || !a) return;
+      // (his own way of moving, as ownSpot: without a come-over's, which goes on on top of his run)
+      const c = u.come,
+        v = drawnSpeed(u);
+      Object.assign(u.from, {
+        human,
+        v0: [v[0] - (c?.vx || 0), v[1] - (c?.vz || 0)],
+        v1: [(next[i].x - a.x) / STEP, (next[i].z - a.z) / STEP],
+      });
     });
+    // version 4: every trip ends as the play starts, and the run lasts as long as the longest needs at a body's pace
+    // and the trips keep out of each other's way (motion.js runApart: as keepApart would keep them, less the reactions)
+    if (human) {
+      const o = clip.team === 'home' ? 0 : 5,
+        contacts = sampleClip(clip, 0).contacts || [],
+        trips = this.people
+          .map(({ userData: { from: f } }, i) => {
+            if (!f.human) return null;
+            return { a: f, b: start[i], v0: f.v0, v1: f.v1, slot: i, pinned: i === o, from: f };
+          })
+          .filter(Boolean);
+      // a teammate still coming over to the scorer: his come-over, as the run will draw it on top of his trip (towards
+      // the scorer on his own trip, at a jog, back on his run before the way in: reactionPlaces), is budgeted into it
+      for (const r of trips) {
+        const p = this.people[r.slot],
+          re = this.reactions?.find(x => x.comes && x.partner && x.player === p),
+          c = p.userData.come,
+          mate = re && trips.find(q => this.people[q.slot] === re.partner);
+        if (mate) r.offset = (T, n) => this.comeOverPath(re, c, r, mate, T, n);
+      }
+      dur = runFits(trips, dur);
+      const need = (i, j) =>
+        (i === o && j === 5 - o) || (i === 5 - o && j === o)
+          ? clip.outcome === 'block'
+            ? SPACE.block
+            : SPACE.contest
+          : (contacts.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2] ?? SPACE.min);
+      runApart(trips, dur, need);
+      for (const r of trips) r.from.detour = r.detour;
+      for (const p of this.people) if (p.userData.from.human) p.userData.from.dur = dur;
+    }
     const b = this.ball.position;
     this.ballFrom = { x: b.x, y: b.y, z: b.z, t0: 0 };
-    this.transit = { t: 0, dur };
+    this.transit = human ? { t: 0, dur, human } : { t: 0, dur };
     return true;
+  },
+  /* Version 4's run between plays and the start of the play after it: where player p is drawn, following where the frame
+     puts him (at: keepApart's spot for him) at no more than TRANSIT's sprint, from the way he was drawn moving as the run
+     began. */
+  paced(p, at) {
+    const u = p.userData,
+      v = u.pace ? null : drawnSpeed(u),
+      s = (u.pace ??= { x: p.position.x, z: p.position.z, vx: v[0], vz: v[1] });
+    follow(s, at.x, at.z, this.frameDt || 0, TRANSIT, false, true);
+    return { x: s.x, z: s.z };
+  },
+  /* A come-over's offset at n + 1 even moments of a run T seconds long (version 4, [[x, z]]), worked out as reactionPlaces
+     draws it: toward his partner on the partner's trip, followed at the jog (comeStep), never further off his trip than
+     he can jog back from before the way in. re: the reaction; c: his come-over as it is now (or none); me, mate: the two
+     trips. */
+  comeOverPath(re, c, me, mate, T, n) {
+    const s = { x: c?.x || 0, z: c?.z || 0, vx: c?.vx || 0, vz: c?.vz || 0 },
+      h = T / n,
+      out = [[s.x, s.z]];
+    for (let k = 1; k <= n; k++) {
+      const tau = k * h,
+        a = runAt(me.a, me.b, me.v0, me.v1, T, tau, me.detour),
+        b = runAt(mate.a, mate.b, mate.v0, mate.v1, T, tau, mate.detour),
+        at = reactionPlace(re.kind, re.t + tau, re.delay, a, b, re.reach),
+        most = comeReach(T - tau - TRANSIT.lead - Math.hypot(s.vx, s.vz) / COME.brake);
+      let tx = at.x - a.x,
+        tz = at.z - a.z;
+      const l = Math.hypot(tx, tz);
+      if (l > most) [tx, tz] = [(tx / l) * most, (tz / l) * most];
+      comeStep(s, tx, tz, h);
+      out.push([s.x, s.z]);
+    }
+    return out;
+  },
+  /* Everyone drawn by paced is on the spot the frame puts him, moving as it moves him. */
+  caughtUp() {
+    return this.people.every(p => {
+      const s = p.userData.pace;
+      return (
+        !s || (Math.hypot(s.tx - s.x, s.tz - s.z) < 0.005 && Math.hypot(s.tvx - s.vx, s.tvz - s.vz) < 0.05)
+      );
+    });
   },
   // Remember where everything is drawn right now; the next poses ease out of it instead of jumping.
   snapshot(t0) {
@@ -198,14 +315,16 @@ export const playbackMethods = {
     from.dur ??= Math.min(1.35, Math.max(0.3, d / 8));
     const w = Math.max(0, (t - from.t0) / from.dur);
     if (w >= 1 || d < 1e-4) return pose;
+    // (version 4's run between plays: a body's trip, motion.js runAt)
     const s = w * w * (3 - 2 * w),
       turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k,
-      trip = Math.min(1, d / 2) * Math.sin(w * Math.PI);
+      trip = Math.min(1, d / 2) * Math.sin(w * Math.PI),
+      at = from.human ? runAt(from, pose, from.v0, from.v1, from.dur, t - from.t0, from.detour) : null;
     return {
       ...pose,
-      x: from.x + dx * s,
+      x: at ? at.x : from.x + dx * s,
       y: from.y + (pose.y - from.y) * s,
-      z: from.z + dz * s,
+      z: at ? at.z : from.z + dz * s,
       yaw: turn(turn(from.yaw, pose.yaw, s), Math.atan2(dx, dz), trip * 0.9),
       run: Math.max(pose.run, trip),
     };
@@ -265,8 +384,12 @@ export const playbackMethods = {
       let tx = at.x - wanted[i].x,
         tz = at.z - wanted[i].z;
       if (this.transit) {
-        // (less the time to stop and turn round if he is moving: his offset's own speed over the jog's braking)
-        const most = comeReach(this.transit.dur - this.transit.t - 0.5 - Math.hypot(s.vx, s.vz) / COME.brake),
+        // (less the time to stop and turn round if he is moving: his offset's own speed over the jog's braking; version 4's
+        // run between plays ends on the next play's own way in: he is back on his run before that, TRANSIT.lead)
+        const tr = this.transit,
+          most = comeReach(
+            tr.dur - tr.t - (tr.human ? TRANSIT.lead : 0.5) - Math.hypot(s.vx, s.vz) / COME.brake,
+          ),
           l = Math.hypot(tx, tz);
         if (l > most) [tx, tz] = [(tx / l) * most, (tz / l) * most];
       }
@@ -361,13 +484,18 @@ export const playbackMethods = {
   playFrame(dt) {
     // Between clips the play clock waits while everyone runs to the next play at a game pace (see startTransit).
     if (!this.paused) {
-      if (this.transit) {
-        this.transit.t += dt * this.speed;
-        if (this.transit.t >= this.transit.dur) {
+      const tr = this.transit;
+      if (tr) {
+        // (version 4: on the game clock, frameDt, the reactions' and keepApart's: in slow motion too)
+        tr.t += tr.human ? this.frameDt || 0 : dt * this.speed;
+        if (tr.t >= tr.dur) {
           this.transit = null;
           this.people.forEach(p => (p.userData.from = null));
           const b = this.ball.position;
           this.ballFrom = { x: b.x, y: b.y, z: b.z, t0: 0 };
+          // version 4: the play starts where the run leaves off (its clock takes the part of this frame after the run), and
+          // anyone not quite on its path yet catches up with it at the run's pace (paced, until caughtUp)
+          if (tr.human) [this.playTime, this.settling] = [this.playTime + tr.t - tr.dur, true];
         }
       } else this.playTime = Math.min(CLIP_SECONDS * 2, this.playTime + dt * this.speed * this.slowMo());
     }
@@ -379,6 +507,7 @@ export const playbackMethods = {
     if (index !== this.clipIndex) {
       this.spacing = {}; // bodies are re-ordered for the new play; it starts from where everyone is drawn
       this.clipIndex = index;
+      this.settling = false;
       const lineup = this.event.lineup || this.state?.players.filter(p => p.starter) || [];
       let home = [...lineup];
       if (index === 1 && clip.defenderId !== undefined)
@@ -392,10 +521,15 @@ export const playbackMethods = {
         presentation = this.presentation();
       } else this.snapshot(clipTime);
       // version 4: a teammate coming over is back on his own spot before the next play starts
-      this.trimReactions(this.transit ? this.transit.dur : 0); // (game seconds, as the reactions' clock)
+      // (game seconds, as the reactions' clock; version 4's run ends on the next play's way in, which he is back before)
+      const tr = this.transit;
+      this.trimReactions(tr ? tr.dur - (tr.human ? TRANSIT.lead - 0.5 : 0) : 0);
     } else if (this.motion !== this.blendMotion) this.snapshot(clipTime);
     this.blendMotion = this.motion;
-    const pose = sampleClip(clip, this.motion ? clipTime : presentation.resolved ? CLIP_SECONDS : 0);
+    // (as a rule the moment presentation() sampled this frame: basketball.js sampleClip is pure, so once is enough)
+    const when = this.motion ? clipTime : presentation.resolved ? CLIP_SECONDS : 0,
+      seen = this.presented,
+      pose = seen?.clip === clip && seen.time === when ? seen.pose : sampleClip(clip, when);
     // the play's motion version for the bodies (motion.js: from version 4 they keep out of themselves); older plays none
     this.bodyVersion = pose.bodyVersion || 0;
     if (!this.transit) {
@@ -420,13 +554,24 @@ export const playbackMethods = {
         ),
       ),
       pairs = this.reactionPlaces(wanted),
-      // a teammate coming over keeps SPACE.min from everyone through the play he started in and the run after it; once
-      // the next play starts, its own allowances (a contest, a screen) hold again
-      coming = p => p.userData.come && (this.transit || p.userData.come.clip === this.clipIndex),
+      // a teammate coming over keeps SPACE.min from everyone through the play he started in and the run after it, until
+      // he is back on his own run (offset and its speed next to nothing: the end of the run is the next play's own way in);
+      // once the next play starts, its own allowances (a contest, a screen) hold again
+      coming = p => {
+        const c = p.userData.come;
+        return (
+          !!c &&
+          (Math.hypot(c.x, c.z) > 0.01 || Math.hypot(c.vx, c.vz) > 0.05) &&
+          (!!this.transit || c.clip === this.clipIndex)
+        );
+      },
       mk = 5 - o,
-      kept = keepApart((this.spacing ??= {}), wanted, {
+      spaced = keepApart((this.spacing ??= {}), wanted, {
         pinned: new Set([o]),
         dt: this.motion ? this.frameDt : 0,
+        // (version 4's run between plays: over a few frames, and none by its end, on the next play's own way in)
+        pace: tr?.human ? TRANSIT.keep : null,
+        fade: tr?.human ? smooth01((tr.t - tr.dur + TRANSIT.lead) / TRANSIT.lead) : 0,
         // motion version 3 keeps players apart itself and says which pairs may come closer (pose.contacts: a contest,
         // a block, a steal's reach, a screen); this frame-by-frame push only covers the ease from the last play's spots
         // (a teammate coming over to the scorer is not in the play's contacts: he keeps his distance from everyone, so no
@@ -441,7 +586,13 @@ export const playbackMethods = {
               ? SPACE.block
               : SPACE.contest
             : SPACE.min),
-      });
+      }),
+      // version 4's run between plays and the start of the play after it: everyone drawn where a body can be (paced)
+      kept = tr?.human || this.settling ? spaced.map((k, i) => this.paced(this.people[i], k)) : spaced;
+    if (this.settling && (this.caughtUp() || clipTime > 1)) {
+      this.settling = false;
+      for (const p of this.people) p.userData.pace = null;
+    }
     // a jump shooter's arms take the shot's form (basketball.js shotHands: the title jumper's), his legs their own jump
     const feet = (this.shooterFeet ??= new THREE.Vector3()).set(kept[o].x, pose.actors[o].y, kept[o].z),
       shooterArms =
@@ -544,6 +695,13 @@ export const playbackMethods = {
       }
     });
     this.score(presentation.home, presentation.away);
+    // how fast everyone is drawn moving (units a game second): what version 4's run between plays starts from
+    const k = this.frameDt || 0;
+    for (const p of this.people) {
+      const d = (p.userData.drawn ??= { x: p.position.x, z: p.position.z, vx: 0, vz: 0 });
+      if (k > 0) [d.vx, d.vz] = [(p.position.x - d.x) / k, (p.position.z - d.z) / k];
+      [d.x, d.z] = [p.position.x, p.position.z];
+    }
     const impact = `${this.run}|${index}`;
     for (const r of this.reactions || []) r.t += this.frameDt || 0;
     if (presentation.resolved && this.impactKey !== impact) {
