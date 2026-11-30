@@ -279,9 +279,10 @@ export function runAt(a, b, v0, v1, T, tau, detour = null) {
   return p;
 }
 /* A trip's detour, its way round the others (runPlan): a uniform cubic B-spline over the trip ({h, x, z}: n + 3 control
-   points for n spans of h seconds; x.length is n + 3). Its first three and last three control points are zero, so it
-   leaves and rejoins the trip with no speed and no acceleration of its own. Its offset at tau ([x, z]), and the
-   B-spline's weights there: of the offset, of its first and of its second derivative (per span, per span squared). */
+   points for n spans of h seconds; x.length is n + 3). Its last three control points are zero, so it rejoins the trip
+   with no speed and no acceleration of its own; its first three move together (a, -a/2, a), so it leaves where he is
+   with no speed of its own but may turn at once. Its offset at tau ([x, z]), and the B-spline's weights there: of the
+   offset, of its first and of its second derivative (per span, per span squared). */
 const SPLINE = [
   u => [
     (1 - u) ** 3 / 6,
@@ -315,32 +316,37 @@ export function detourAt(d, tau) {
    two excepted), and on the way in (the last TRANSIT.lead) to no further than the next play itself has them.
    It is one smooth problem, solved by gradient descent with momentum on the detours' control points, a little at a time
    (PLAN.most a round), until near enough or no better (deterministic: the same inputs give the same detours):
-   - the shortfall of every close pair, squared, looked at 30 times a second (the ones the paths could reach);
+   - the shortfall of every close pair, squared, looked at PLAN.rate times a second (the ones the paths could reach);
    - every planned path's speed and acceleration above TRANSIT.carry and carryAccel (what the drawn body follows), squared;
    - a little of each detour's bend and size, so it is as gentle and as small as the others leave it.
    A detour is only a way round: it starts and ends at zero, so every trip still leaves where he is and comes onto the
    play's way in as before. Returns how far short of its allowance the closest pair is left in the plan (0: none). */
 export const PLAN = {
   margin: 0.12, // units over keepApart's gap: keepApart, which is the safety net, has nothing to do
+  body: 0.56, // units: what every pair keeps however the allowance eases (a body's width, 0.5, and a little)
   span: 0.2, // seconds per span of a detour's B-spline
   start: 1.0, // seconds at the start of the run in which a detour can do little (it sets off with no speed of its own)
   rate: 30, // the moments a second the pairs are looked at
   reach: 1.5, // units: the pairs further apart than allowance + this in the trips alone are left out
-  rounds: 300, // at most
+  rounds: 200, // at most
   step: 0.08,
   momentum: 0.5,
   most: 0.04, // units a round
   enough: 0.03, // units short of a want (of the margin) that is near enough
-  stall: 80, // rounds
+  stall: 60, // rounds
   hinge: { accel: 0.004, speed: 0.01 },
   bend: 0.02,
   size: 0.002,
 };
-/* How much of a pair's allowance a detour can do little about, tau seconds into a run T long (0..1): as it starts (where
-   the play before left them) and on the way in (the play's own). keepApart in the run (playback.js) eases a pair's gap
-   that much toward how far apart the plan has them then: it backs the plan up, and does not undo it. */
-export const planEase = (tau, T) =>
-  Math.max(1 - smooth01(tau / PLAN.start), smooth01((tau - T + TRANSIT.lead) / TRANSIT.lead));
+/* How much of a pair's allowance a detour can do little about, tau seconds into a run T long ([start, wayIn], 0..1 each):
+   as it starts, where the play before left them, and on the way in, the play's own. runPlan eases a pair's allowance that
+   much (as the run starts toward how far apart the play before left them, on the way in toward how far apart the trips
+   have them, never below PLAN.body, and a reaction's two not at the start), and so does keepApart in the run
+   (playback.js eased): it backs the plan up, and holds the body-width line wherever the plan does not. */
+export const planEase = (tau, T) => [
+  1 - smooth01(tau / PLAN.start),
+  smooth01((tau - T + TRANSIT.lead) / TRANSIT.lead),
+];
 export function runPlan(trips, T, need, exact = () => false) {
   const m = trips.length,
     N = Math.max(4, Math.ceil(T * PLAN.rate)),
@@ -385,11 +391,12 @@ export function runPlan(trips, T, need, exact = () => false) {
       for (let s = 0; s <= N; s++) {
         const full = need(trips[i].slot, trips[j].slot, s * dt) + (tight ? 0 : PLAN.margin),
           d = Math.hypot(BX[i][s] - BX[j][s], BZ[i][s] - BZ[j][s]),
-          // (as the run starts no nearer than the play before left them; on the way in, no further than the play has them)
-          ks = tight ? 0 : 1 - smooth01((s * dt) / PLAN.start),
-          kw = smooth01((s * dt - T + TRANSIT.lead) / TRANSIT.lead),
-          a = full + (Math.min(full, d0) - full) * ks,
-          w = a + (Math.min(a, d) - a) * kw;
+          // (as the run starts no nearer than the play before left them; on the way in, no further than the play has them;
+          // never nearer than a body's width, PLAN.body)
+          [k0, kw] = planEase(s * dt, T),
+          ks = tight ? 0 : k0,
+          a = full + (Math.min(full, Math.max(d0, PLAN.body)) - full) * ks,
+          w = a + (Math.min(a, Math.max(d, PLAN.body)) - a) * kw;
         if (d < w + PLAN.reach) close.push(i, j, s, w);
         if (d < w) short = Math.max(short, w - d);
       }
@@ -557,52 +564,44 @@ export function runPlan(trips, T, need, exact = () => false) {
   return worst;
 }
 
-/* Whether every trip [{a, b, v0, v1, offset}] taking T seconds keeps to TRANSIT.plan and planAccel, looked at about every
-   1/30 s (a trip sets off at the plan speed at most: runAt). offset(T): what goes on top of the trip in a run that long
-   (tau => [x, z]: a come-over, src/arena/playback.js comePlan, which takes only what the trip leaves of them): the two
-   together keep to TRANSIT.carry and carryAccel too, and it is over before the way in (TRANSIT.lead). */
+/* Whether every trip [{a, b, v0, v1}] taking T seconds keeps to TRANSIT.plan and planAccel, looked at about every 1/30 s
+   (a trip sets off at the plan speed at most: runAt), its acceleration from TRANSIT.handoff on (before that it is how he
+   was moving, which the drawn body takes over at its own caps, src/arena/playback.js paced). A come-over on top of a trip
+   (playback.js comePlan) takes only what the trip leaves of TRANSIT.carry and carryAccel, so the two keep to those
+   together without its asking more time of the run. */
 function runKeeps(trips, T) {
   const n = Math.ceil(T * 30),
-    h = T / n,
-    keeps = (at, top, most) => {
-      let p = at(0),
-        v = null;
-      for (let k = 1; k <= n; k++) {
-        const q = at(k),
-          u = [(q.x - p.x) / h, (q.z - p.z) / h];
-        if (Math.hypot(...u) > top) return false;
-        // (its acceleration from TRANSIT.handoff on: before that it is how he was moving, which the drawn body takes
-        // over at its own caps, src/arena/playback.js paced)
-        if (v && k * h > TRANSIT.handoff && Math.hypot(u[0] - v[0], u[1] - v[1]) / h > most) return false;
-        [p, v] = [q, u];
-      }
-      return true;
-    };
-  return trips.every(({ a, b, v0, v1, detour, offset }) => {
-    const trip = k => runAt(a, b, v0, v1, T, k * h, detour);
-    if (!keeps(trip, TRANSIT.plan, TRANSIT.planAccel)) return false;
-    if (!offset) return true;
-    // (and with his come-over on top)
-    const off = offset(T);
-    return keeps(
-      k => {
-        const q = trip(k),
-          c = off(k * h);
-        return { x: q.x + c[0], z: q.z + c[1] };
-      },
-      TRANSIT.carry,
-      TRANSIT.carryAccel,
-    );
+    h = T / n;
+  return trips.every(({ a, b, v0, v1, detour }) => {
+    let p = runAt(a, b, v0, v1, T, 0, detour),
+      v = null;
+    for (let k = 1; k <= n; k++) {
+      const q = runAt(a, b, v0, v1, T, k * h, detour),
+        u = [(q.x - p.x) / h, (q.z - p.z) / h];
+      if (Math.hypot(...u) > TRANSIT.plan) return false;
+      if (v && k * h > TRANSIT.handoff && Math.hypot(u[0] - v[0], u[1] - v[1]) / h > TRANSIT.planAccel)
+        return false;
+      [p, v] = [q, u];
+    }
+    return true;
   });
 }
 /* The shortest time from T0 (seconds; at most 4 more) in which every trip keeps to them (runKeeps), to a thousandth of a
-   second. It is a function of the trips and their come-overs alone, and those are taken in game time (playback.js
-   startTransit: from the moment the play before ended, ownPace, comePlan), so a run is planned the same at any playback
-   speed and in slow motion, to within a frame of game time (tests/transit.test.js). */
+   second. It depends on the trips alone, which are taken in game time from the moment the play before ended
+   (playback.js startTransit, ownPace), so the same run is planned as long at 1x, 2x, 4x and in slow motion to within a
+   frame of game time: tests/transit.test.js checks every run of its chains and the come-over runs of a sample of 60
+   possessions. Where it is not the same: a possession's first run when the last one ended within the frame before it
+   (back to back, as the tests play them; in the game everyone stands still first), planned from the play's own end,
+   drawn from the frame's (the follower covers the difference). */
 export function runFits(trips, T0) {
   if (runKeeps(trips, T0)) return T0;
+  // (the first tenth of a second that keeps, then to a thousandth within it: a later run that keeps is not taken for the
+  // shortest, as halving the whole range could, so a nearly equal run is planned nearly as long)
   let lo = T0,
-    hi = T0 + 4;
+    hi = T0;
+  do {
+    [lo, hi] = [hi, Math.min(T0 + 4, hi + 0.1)];
+  } while (hi < T0 + 4 && !runKeeps(trips, hi));
   if (!runKeeps(trips, hi)) return hi;
   while (hi - lo > 1e-3) {
     const mid = (lo + hi) / 2;

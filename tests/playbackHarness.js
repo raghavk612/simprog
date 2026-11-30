@@ -27,6 +27,12 @@ export function gym(reactions = true, speed = 1) {
     focusRing: { visible: false, position: new THREE.Vector3() },
     motion: true,
     posed: true,
+    // (the Arena's own frame clock, a THREE.Clock: playback keeps its game time elsewhere, gameClock)
+    clock: {
+      getDelta() {
+        return 1 / 60;
+      },
+    },
     speed,
     frameDt: dt * speed,
     gait: 0,
@@ -60,6 +66,8 @@ export function gym(reactions = true, speed = 1) {
 export function step(g) {
   g.frameDt = g.paused ? 0 : dt * (g.speed || 1) * g.slowMo();
   g.playFrame(dt);
+  // (as Arena.frame reads it every frame: playback must leave it a clock)
+  g.clock.getDelta();
 }
 /* The bodies of a gym put on the first spots of a possession's first play (where a gym that has played before has them,
    instead of all on one spot: a run from there is no run between plays). */
