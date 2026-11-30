@@ -32,6 +32,8 @@ import {
   runPlan,
   planEase,
   PLAN,
+  followPath,
+  detourAt,
 } from '../motion.js';
 import { finishFrame, putbackFrame } from '../finishes.js';
 import { actionFrames } from '../actions.js';
@@ -268,7 +270,8 @@ export const playbackMethods = {
     From motion version 4 (of the play the run leads into) it is a run a body can make (motion.js TRANSIT), on the game
     clock (frameDt, as the reactions and keepApart): it lasts as long as the longest trip needs at a body's pace, and
     every trip goes on from the way he was moving (drawn) and comes onto his spot as the play starts, moving as the play
-    starts him (each body starts its play on the move); he is drawn following his trip at no more than a sprint (paced). */
+    starts him (each body starts its play on the move). His plan is the path he can follow toward his trip from how he was
+    drawn on the last frame (motion.js followPath), and he is drawn following it at no more than a sprint (paced). */
   startTransit(clip, index) {
     if (!this.motion || !this.posed) return false;
     const start = sampleClip(clip, 0).actors,
@@ -339,7 +342,7 @@ export const playbackMethods = {
         trips = this.people
           .map(({ userData: { from: f } }, i) => {
             if (!f.human) return null;
-            return { a: f, b: start[i], v0: f.v0, v1: f.v1, slot: i, pinned: i === o, from: f };
+            return { a: f, b: start[i], v0: f.v0, v1: f.v1, slot: i, from: f };
           })
           .filter(Boolean),
         // a teammate still coming over to the scorer, or on his way back: his come-over, as the run will draw it on top of
@@ -410,8 +413,48 @@ export const playbackMethods = {
               : SPACE.min)
           );
         };
+      // every body's own path toward his trip and come-over (motion.js followPath): from where and how he was drawn on
+      // the last frame, at what a body can do, so the plan takes him over as he was (a possession's first run too, its
+      // trips from the play's own end: his last frame there may have stopped short) and asks no more of him than he can
+      const last = drawn - ended; // (the moment last drawn, seconds of the run)
+      for (const r of trips) {
+        const u = this.people[r.slot].userData,
+          v = drawnSpeed(u),
+          p = this.people[r.slot].position;
+        r.own = tau => {
+          const q = runAt(r.a, r.b, r.v0, r.v1, dur, tau),
+            c = r.come?.(tau);
+          return [q.x + (c ? c[0] : 0), q.z + (c ? c[1] : 0)];
+        };
+        r.s0 = { x: p.x, z: p.z, vx: v[0], vz: v[1] };
+        r.path = followPath(r.own, r.s0, last, dur);
+      }
       runPlan(trips, dur, need, (i, j) => !!pairGap(i, j));
-      for (const r of trips) r.from.detour = r.detour;
+      // and his way round the others on top of it, kept to what he can do too: the plan is that path (motion.js
+      // followPath); what it asks of him beyond his trip, his come-over and his detour is his hand-off (from.hand)
+      for (const r of trips) {
+        const d = r.detour,
+          way = d ? tau => detourAt(d, tau) : () => [0, 0],
+          path = d
+            ? followPath(
+                tau => {
+                  const [x, z] = r.path(tau),
+                    [dx, dz] = way(tau);
+                  return [x + dx, z + dz];
+                },
+                r.s0,
+                last,
+                dur,
+              )
+            : r.path;
+        r.from.detour = d;
+        r.from.hand = tau => {
+          const [x, z] = path(tau),
+            [ox, oz] = r.own(tau),
+            [dx, dz] = way(tau);
+          return [x - ox - dx, z - oz - dz];
+        };
+      }
       for (const p of this.people) if (p.userData.from.human) p.userData.from.dur = dur;
     }
     const b = this.ball.position;
@@ -436,7 +479,15 @@ export const playbackMethods = {
   paced(p, at) {
     const u = p.userData,
       v = u.pace ? null : drawnSpeed(u),
-      s = (u.pace ??= { x: p.position.x, z: p.position.z, vx: v[0], vz: v[1] });
+      // (the spot he followed last frame: where he was drawn, as his plan starts, startTransit)
+      s = (u.pace ??= {
+        x: p.position.x,
+        z: p.position.z,
+        vx: v[0],
+        vz: v[1],
+        tx: p.position.x,
+        tz: p.position.z,
+      });
     follow(s, at.x, at.z, this.frameDt || 0, TRANSIT, false, true);
     return { x: s.x, z: s.z };
   },
@@ -581,6 +632,11 @@ export const playbackMethods = {
       turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k,
       trip = Math.min(1, d / 2) * Math.sin(w * Math.PI),
       at = from.human ? runAt(from, pose, from.v0, from.v1, from.dur, t - from.t0, from.detour) : null;
+    // (and his hand-off: on his plan, the path he can follow, startTransit)
+    if (at && from.hand) {
+      const [hx, hz] = from.hand(t - from.t0);
+      [at.x, at.z] = [at.x + hx, at.z + hz];
+    }
     return {
       ...pose,
       x: at ? at.x : from.x + dx * s,

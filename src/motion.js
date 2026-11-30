@@ -309,18 +309,24 @@ export function detourAt(d, tau) {
 }
 /* The run's planner (version 4: src/arena/playback.js startTransit). Every body's planned path is his trip (runAt) and,
    for a teammate coming over to the scorer, his come-over on top of it (trip.come(tau): [x, z], worked out in game time:
-   playback.js comePlan); this plans each body's detour (trip.detour) so that the planned paths of every pair keep their
-   allowance (need(slotI, slotJ, tau): keepApart's gap for them at that moment, + PLAN.margin; a reaction's own two,
-   exact(slotI, slotJ), their PAIR gap and no more), the ball handler (pinned) held to his line. Where a detour can do
-   little the allowance eases: over the first PLAN.start seconds to no nearer than the play before left them (a reaction's
-   two excepted), and on the way in (the last TRANSIT.lead) to no further than the next play itself has them.
-   It is one smooth problem, solved by gradient descent with momentum on the detours' control points, a little at a time
-   (PLAN.most a round), until near enough or no better (deterministic: the same inputs give the same detours):
-   - the shortfall of every close pair, squared, looked at PLAN.rate times a second (the ones the paths could reach);
-   - every planned path's speed and acceleration above TRANSIT.carry and carryAccel (what the drawn body follows), squared;
+   playback.js comePlan), or the path he can follow toward them from how he was drawn (trip.path(tau): followPath); this
+   plans each body's detour (trip.detour) so that the planned paths of every pair keep their allowance (need(slotI, slotJ,
+   tau): keepApart's gap for them at that moment, + PLAN.margin; a reaction's own two, exact(slotI, slotJ), their PAIR gap
+   and no more), the ball handler too (keepApart never pushes him; his plan may take him round a teammate jogging at
+   him). Where a detour can do little the allowance eases: over the first PLAN.start seconds to no nearer than the play
+   before left them (a reaction's two excepted), and on the way in (the last TRANSIT.lead) to no further than the next
+   play itself has them.
+   It is one smooth least-squares problem in the detours' control points, solved a body at a time with the others as they
+   are (a damped Gauss-Newton step each, Levenberg-Marquardt, no step changing any moment's acceleration by more than
+   PLAN.reshape), over every body PLAN.sweeps times at most, until near enough or no better (deterministic: the same
+   inputs give the same detours):
+   - the shortfall of every close pair, looked at PLAN.rate times a second (the ones the paths could reach);
+   - every planned path's speed and acceleration above TRANSIT.carry and carryAccel (what the drawn body follows: the
+     hinges, weighed PLAN.hinge);
    - a little of each detour's bend and size, so it is as gentle and as small as the others leave it.
-   A detour is only a way round: it starts and ends at zero, so every trip still leaves where he is and comes onto the
-   play's way in as before. Returns how far short of its allowance the closest pair is left in the plan (0: none). */
+   The hinges only steer it: startTransit keeps the path with its detour to what a body can do (followPath), and that is
+   the plan. A detour is only a way round: it starts and ends at zero, so every trip still leaves where he is and comes
+   onto the play's way in as before. Returns how far short of its allowance the closest pair is left (0: none). */
 export const PLAN = {
   margin: 0.12, // units over keepApart's gap: keepApart, which is the safety net, has nothing to do
   body: 0.56, // units: what every pair keeps however the allowance eases (a body's width, 0.5, and a little)
@@ -328,13 +334,11 @@ export const PLAN = {
   start: 1.0, // seconds at the start of the run in which a detour can do little (it sets off with no speed of its own)
   rate: 30, // the moments a second the pairs are looked at
   reach: 1.5, // units: the pairs further apart than allowance + this in the trips alone are left out
-  rounds: 200, // at most
-  step: 0.08,
-  momentum: 0.5,
-  most: 0.04, // units a round
+  sweeps: 40, // at most, over every body
   enough: 0.03, // units short of a want (of the margin) that is near enough
-  stall: 60, // rounds
-  hinge: { accel: 0.004, speed: 0.01 },
+  still: 0.002, // a step that gains less of a body's cost than this: he waits for the others
+  reshape: 2, // units a second squared: a step's change of any moment's acceleration, at most
+  hinge: { accel: 0.3, speed: 0.3 }, // (a unit a second, or a second squared, over: as a unit short)
   bend: 0.02,
   size: 0.002,
 };
@@ -355,15 +359,20 @@ export function runPlan(trips, T, need, exact = () => false) {
     h = T / n,
     K = n + 3;
   for (const r of trips) r.detour = null;
-  // where each trip (and its come-over) has him at every moment, and the B-spline's weights there
+  // where each trip (and its come-over) has him at every moment (or his own path toward them, trip.path: followPath), and
+  // the B-spline's weights there
   const BX = [],
     BZ = [];
   for (const r of trips) {
     const X = new Float64Array(N + 1),
       Z = new Float64Array(N + 1);
     for (let s = 0; s <= N; s++) {
-      const tau = s * dt,
-        p = runAt(r.a, r.b, r.v0, r.v1, T, tau),
+      const tau = s * dt;
+      if (r.path) {
+        [X[s], Z[s]] = r.path(tau);
+        continue;
+      }
+      const p = runAt(r.a, r.b, r.v0, r.v1, T, tau),
         c = r.come ? r.come(tau) : null;
       [X[s], Z[s]] = [p.x + (c ? c[0] : 0), p.z + (c ? c[1] : 0)];
     }
@@ -385,7 +394,6 @@ export function runPlan(trips, T, need, exact = () => false) {
   let short = 0;
   for (let i = 0; i < m; i++)
     for (let j = i + 1; j < m; j++) {
-      if (trips[i].pinned && trips[j].pinned) continue;
       const tight = exact(trips[i].slot, trips[j].slot),
         d0 = Math.hypot(BX[i][0] - BX[j][0], BZ[i][0] - BZ[j][0]);
       for (let s = 0; s <= N; s++) {
@@ -407,18 +415,15 @@ export function runPlan(trips, T, need, exact = () => false) {
     CJ = new Int32Array(C),
     CS = new Int32Array(C),
     CW = new Float64Array(C);
-  for (let k = 0; k < C; k++) [CI[k], CJ[k], CS[k], CW[k]] = close.slice(k * 4, k * 4 + 4);
-  const moves = trips.map(r => !r.pinned),
+  for (let k = 0; k < C; k++)
+    [CI[k], CJ[k], CS[k], CW[k]] = [close[4 * k], close[4 * k + 1], close[4 * k + 2], close[4 * k + 3]];
+  const moves = trips.map(() => false),
     CX = trips.map(() => new Float64Array(K)),
     CZ = trips.map(() => new Float64Array(K)),
-    MX = trips.map(() => new Float64Array(K)),
-    MZ = trips.map(() => new Float64Array(K)),
-    GX = trips.map(() => new Float64Array(K)),
-    GZ = trips.map(() => new Float64Array(K)),
     DX = trips.map(() => new Float64Array(N + 1)),
     DZ = trips.map(() => new Float64Array(N + 1));
-  for (let i = 0; i < m; i++) moves[i] &&= CI.includes(i) || CJ.includes(i);
-  // (the trips' own speed and acceleration, at every moment: x and z)
+  for (let k = 0; k < C; k++) moves[CI[k]] = moves[CJ[k]] = true;
+  // (the paths' own speed and acceleration, at every moment: x and z)
   const V = trips.map(() => new Float64Array(2 * (N + 1))),
     A = trips.map(() => new Float64Array(2 * (N + 1)));
   for (let i = 0; i < m; i++)
@@ -432,143 +437,294 @@ export function runPlan(trips, T, need, exact = () => false) {
         A[i][2 * s] = (BX[i][k + 1] - 2 * BX[i][k] + BX[i][k - 1]) / (dt * dt);
         A[i][2 * s + 1] = (BZ[i][k + 1] - 2 * BZ[i][k] + BZ[i][k - 1]) / (dt * dt);
       }
-  const spread = (s, w, gx, gz, i) => {
-    const j = SJ[s],
-      X = GX[i],
-      Z = GZ[i];
-    for (let q = 0; q < 4; q++) {
-      X[j + q] += w[s * 4 + q] * gx;
-      Z[j + q] += w[s * 4 + q] * gz;
-    }
-  };
-  let worst = short,
-    best = Infinity,
-    since = 0;
-  for (let round = 0; round < PLAN.rounds; round++) {
-    for (let i = 0; i < m; i++) {
-      if (!moves[i]) continue;
-      GX[i].fill(0);
-      GZ[i].fill(0);
-      const X = CX[i],
-        Z = CZ[i],
-        W = SW[0];
+  // a detour's free points (its start, a, and the points between its tied start and its zero end) and, at each moment,
+  // what each of them weighs in its offset, its speed and its acceleration (per second, per second squared)
+  const F = K - 5,
+    varOf = k => (k <= 2 ? [0, k === 1 ? -0.5 : 1] : k <= K - 4 ? [k - 2, 1] : null),
+    ROW = [0, 1, 2].map(o => {
+      const R = new Float64Array((N + 1) * F),
+        unit = o === 0 ? 1 : o === 1 ? 1 / h : 1 / (h * h);
+      for (let s = 0; s <= N; s++)
+        for (let q = 0; q < 4; q++) {
+          const v = varOf(SJ[s] + q);
+          if (v) R[s * F + v[0]] += SW[o][s * 4 + q] * v[1] * unit;
+        }
+      return R;
+    }),
+    // (each sample's first and last free point it weighs: a span touches four)
+    LO = new Int32Array(N + 1),
+    HI = new Int32Array(N + 1);
+  for (let s = 0; s <= N; s++) {
+    let lo = F,
+      hi = -1;
+    for (let f = 0; f < F; f++)
+      if (ROW[0][s * F + f] || ROW[1][s * F + f] || ROW[2][s * F + f]) [lo, hi] = [Math.min(lo, f), f];
+    [LO[s], HI[s]] = [lo, hi];
+  }
+  // (the detour's bend and size, the same for every one: their part of the normal equations, once)
+  const BB = new Float64Array(F * F);
+  {
+    const point = k => {
+      const out = new Float64Array(F),
+        v = varOf(k);
+      if (v) out[v[0]] = v[1];
+      return out;
+    };
+    const P = Array.from({ length: K }, (_, k) => point(k));
+    for (let k = 1; k < K - 1; k++)
+      for (let a = 0; a < F; a++) {
+        const ra = P[k + 1][a] - 2 * P[k][a] + P[k - 1][a];
+        if (!ra) continue;
+        for (let b = 0; b < F; b++)
+          BB[a * F + b] += PLAN.bend * ra * (P[k + 1][b] - 2 * P[k][b] + P[k - 1][b]);
+      }
+    for (let k = 0; k < K; k++)
+      for (let a = 0; a < F; a++)
+        if (P[k][a]) for (let b = 0; b < F; b++) BB[a * F + b] += PLAN.size * P[k][a] * P[k][b];
+  }
+  const X = trips.map(() => new Float64Array(2 * F)), // (each detour's free points, x and z side by side)
+    place = i => {
+      const x = X[i],
+        cx = CX[i],
+        cz = CZ[i];
+      [cx[0], cx[1], cx[2]] = [x[0], -x[0] / 2, x[0]];
+      [cx[0], cx[1], cx[2]] = [x[0], -x[0] / 2, x[0]];
+      [cz[0], cz[1], cz[2]] = [x[1], -x[1] / 2, x[1]];
+      for (let k = 3; k <= K - 4; k++) [cx[k], cz[k]] = [x[2 * (k - 2)], x[2 * (k - 2) + 1]];
       for (let s = 0; s <= N; s++) {
         const j = SJ[s],
-          o = s * 4;
-        DX[i][s] = W[o] * X[j] + W[o + 1] * X[j + 1] + W[o + 2] * X[j + 2] + W[o + 3] * X[j + 3];
-        DZ[i][s] = W[o] * Z[j] + W[o + 1] * Z[j + 1] + W[o + 2] * Z[j + 2] + W[o + 3] * Z[j + 3];
+          o = s * 4,
+          W = SW[0];
+        DX[i][s] = W[o] * cx[j] + W[o + 1] * cx[j + 1] + W[o + 2] * cx[j + 2] + W[o + 3] * cx[j + 3];
+        DZ[i][s] = W[o] * cz[j] + W[o + 1] * cz[j + 1] + W[o + 2] * cz[j + 2] + W[o + 3] * cz[j + 3];
       }
+    },
+    // (each body's close pairs, by the other one)
+    mine = trips.map(() => []);
+  for (let k = 0; k < C; k++) [mine[CI[k]], mine[CJ[k]]].forEach(l => l.push(k));
+  /* One body's part of the problem with the others' detours as they are: its cost, and (grad) the normal equations of
+     its Gauss-Newton step (H, g: the free points' x and z side by side). */
+  const nv = 2 * F,
+    H = new Float64Array(nv * nv),
+    g = new Float64Array(nv),
+    wA = PLAN.hinge.accel,
+    wV = PLAN.hinge.speed;
+  function part(i, grad) {
+    if (grad) {
+      H.fill(0);
+      g.fill(0);
     }
-    // each pair's shortfall
-    worst = 0;
+    let cost = 0;
+    const add = (s, R, w, rx, rz, r) => {
+      // a residual r whose gradient is (rx, rz) times row R of moment s, weighed w
+      cost += w * r * r;
+      if (!grad) return;
+      const o = s * F,
+        lo = LO[s],
+        hi = HI[s],
+        xx = w * rx * rx,
+        xz = w * rx * rz,
+        zz = w * rz * rz;
+      for (let a = lo; a <= hi; a++) {
+        const ga = R[o + a];
+        g[2 * a] += w * r * rx * ga;
+        g[2 * a + 1] += w * r * rz * ga;
+        for (let b = lo; b <= hi; b++) {
+          const q = ga * R[o + b],
+            o2 = 2 * a * nv + 2 * b;
+          H[o2] += q * xx;
+          H[o2 + 1] += q * xz;
+          H[o2 + nv] += q * xz;
+          H[o2 + nv + 1] += q * zz;
+        }
+      }
+    };
+    for (const k of mine[i]) {
+      const s = CS[k],
+        w = CW[k],
+        j = CI[k] === i ? CJ[k] : CI[k],
+        ex = BX[i][s] + DX[i][s] - BX[j][s] - DX[j][s],
+        ez = BZ[i][s] + DZ[i][s] - BZ[j][s] - DZ[j][s];
+      if (ex * ex + ez * ez >= w * w) continue;
+      const d = Math.sqrt(ex * ex + ez * ez),
+        far = d > 1e-6,
+        ux = far ? ex / d : Math.cos(i * 7 + j),
+        uz = far ? ez / d : Math.sin(i * 7 + j);
+      add(s, ROW[0], 1, -ux, -uz, w - d);
+    }
+    const cx = CX[i],
+      cz = CZ[i],
+      W1 = SW[1],
+      W2 = SW[2],
+      Vi = V[i],
+      Ai = A[i];
+    for (let s = 0; s <= N; s++) {
+      const j = SJ[s],
+        o = s * 4,
+        vx =
+          Vi[2 * s] +
+          (W1[o] * cx[j] + W1[o + 1] * cx[j + 1] + W1[o + 2] * cx[j + 2] + W1[o + 3] * cx[j + 3]) / h,
+        vz =
+          Vi[2 * s + 1] +
+          (W1[o] * cz[j] + W1[o + 1] * cz[j + 1] + W1[o + 2] * cz[j + 2] + W1[o + 3] * cz[j + 3]) / h,
+        v = Math.sqrt(vx * vx + vz * vz),
+        ax =
+          Ai[2 * s] +
+          (W2[o] * cx[j] + W2[o + 1] * cx[j + 1] + W2[o + 2] * cx[j + 2] + W2[o + 3] * cx[j + 3]) / (h * h),
+        az =
+          Ai[2 * s + 1] +
+          (W2[o] * cz[j] + W2[o + 1] * cz[j + 1] + W2[o + 2] * cz[j + 2] + W2[o + 3] * cz[j + 3]) / (h * h),
+        a = Math.sqrt(ax * ax + az * az);
+      if (v > TRANSIT.carry) add(s, ROW[1], wV, vx / v, vz / v, v - TRANSIT.carry);
+      if (a > TRANSIT.carryAccel) add(s, ROW[2], wA, ax / a, az / a, a - TRANSIT.carryAccel);
+    }
+    // (bend and size: quadratic in the free points, BB)
+    const x = X[i];
+    for (let a = 0; a < F; a++)
+      for (let b = Math.max(0, a - 3); b <= Math.min(F - 1, a + 3); b++) {
+        const q = BB[a * F + b];
+        cost += q * (x[2 * a] * x[2 * b] + x[2 * a + 1] * x[2 * b + 1]);
+        if (!grad) continue;
+        g[2 * a] += q * x[2 * b];
+        g[2 * a + 1] += q * x[2 * b + 1];
+        H[2 * a * nv + 2 * b] += q;
+        H[(2 * a + 1) * nv + 2 * b + 1] += q;
+      }
+    return cost;
+  }
+  // (H + lambda diag) step = -g, by Cholesky: false if it is not positive definite)
+  const L = new Float64Array(nv * nv),
+    step = new Float64Array(nv);
+  function solve(lambda) {
+    // (banded: a moment weighs four control points, three free ones apart at most, x and z side by side)
+    const B = 7;
+    for (let a = 0; a < nv; a++)
+      for (let b = Math.max(0, a - B); b <= a; b++) {
+        let v = H[a * nv + b] + (a === b ? lambda * (H[a * nv + a] + 1e-6) : 0);
+        for (let c = Math.max(0, a - B); c < b; c++) v -= L[a * nv + c] * L[b * nv + c];
+        if (a === b) {
+          if (!(v > 0)) return false;
+          L[a * nv + a] = Math.sqrt(v);
+        } else L[a * nv + b] = v / L[b * nv + b];
+      }
+    for (let a = 0; a < nv; a++) {
+      let v = -g[a];
+      for (let c = Math.max(0, a - B); c < a; c++) v -= L[a * nv + c] * step[c];
+      step[a] = v / L[a * nv + a];
+    }
+    for (let a = nv - 1; a >= 0; a--) {
+      let v = step[a];
+      for (let c = a + 1; c <= Math.min(nv - 1, a + B); c++) v -= L[c * nv + a] * step[c];
+      step[a] = v / L[a * nv + a];
+    }
+    return true;
+  }
+  const worstOf = () => {
+    let w = 0;
     for (let k = 0; k < C; k++) {
       const i = CI[k],
         j = CJ[k],
         s = CS[k],
-        w = CW[k],
         ex = BX[i][s] + DX[i][s] - BX[j][s] - DX[j][s],
         ez = BZ[i][s] + DZ[i][s] - BZ[j][s] - DZ[j][s];
-      if (ex * ex + ez * ez >= w * w) continue;
-      const d = Math.hypot(ex, ez);
-      if (w - d > worst) worst = w - d;
-      const far = d > 1e-6,
-        f = (2 * (w - d)) / (far ? d : 1),
-        ux = far ? ex : Math.cos(i * 7 + j),
-        uz = far ? ez : Math.sin(i * 7 + j);
-      if (moves[i]) spread(s, SW[0], -f * ux, -f * uz, i);
-      if (moves[j]) spread(s, SW[0], f * ux, f * uz, j);
+      w = Math.max(w, CW[k] - Math.sqrt(ex * ex + ez * ez));
     }
-    // each path's speed and acceleration over what the drawn body follows, and the detours' bend and size
-    let over = 0;
+    return w;
+  };
+  // every body in turn (the others as they are), a damped Gauss-Newton step each (Levenberg-Marquardt), until near
+  // enough or no better: a body whose step gained next to nothing waits until one of the bodies he is close to moves
+  const lambda = trips.map(() => 1e-3),
+    near = trips.map(() => new Set()),
+    on = moves.slice();
+  for (let k = 0; k < C; k++) {
+    near[CI[k]].add(CI[k]).add(CJ[k]);
+    near[CJ[k]].add(CJ[k]).add(CI[k]);
+  }
+  let worst = short;
+  for (let sweep = 0; sweep < PLAN.sweeps && on.some(Boolean); sweep++) {
+    const now = on.slice();
+    on.fill(false);
     for (let i = 0; i < m; i++) {
-      if (!moves[i]) continue;
-      const X = CX[i],
-        Z = CZ[i],
-        W1 = SW[1],
-        W2 = SW[2];
-      for (let s = 0; s <= N; s++) {
-        const j = SJ[s],
-          o = s * 4,
-          vx =
-            V[i][2 * s] +
-            (W1[o] * X[j] + W1[o + 1] * X[j + 1] + W1[o + 2] * X[j + 2] + W1[o + 3] * X[j + 3]) / h,
-          vz =
-            V[i][2 * s + 1] +
-            (W1[o] * Z[j] + W1[o + 1] * Z[j + 1] + W1[o + 2] * Z[j + 2] + W1[o + 3] * Z[j + 3]) / h,
-          ax =
-            A[i][2 * s] +
-            (W2[o] * X[j] + W2[o + 1] * X[j + 1] + W2[o + 2] * X[j + 2] + W2[o + 3] * X[j + 3]) / (h * h),
-          az =
-            A[i][2 * s + 1] +
-            (W2[o] * Z[j] + W2[o + 1] * Z[j + 1] + W2[o + 2] * Z[j + 2] + W2[o + 3] * Z[j + 3]) / (h * h),
-          v = Math.hypot(vx, vz),
-          a = Math.hypot(ax, az);
-        if (v > TRANSIT.carry) {
-          const f = (2 * PLAN.hinge.speed * (v - TRANSIT.carry)) / v / h;
-          spread(s, W1, f * vx, f * vz, i);
-          over = Math.max(over, v - TRANSIT.carry);
+      if (!now[i]) continue;
+      const before = part(i, true),
+        keep = X[i].slice();
+      if (!(before > 1e-9)) continue; // (nothing asked of him)
+      let gain = 0;
+      for (let tries = 0; tries < 6; tries++) {
+        if (solve(lambda[i])) {
+          // (a little at a time: no moment's acceleration changes by more than PLAN.reshape, where the caps it nears are
+          // not in the step's model yet)
+          let most = 0;
+          const R2 = ROW[2];
+          for (let s2 = 0; s2 <= N; s2++) {
+            let ax = 0,
+              az = 0;
+            for (let a = LO[s2], o = s2 * F; a <= HI[s2]; a++) {
+              ax += R2[o + a] * step[2 * a];
+              az += R2[o + a] * step[2 * a + 1];
+            }
+            most = Math.max(most, ax * ax + az * az);
+          }
+          most = Math.sqrt(most);
+          const k = most > PLAN.reshape ? PLAN.reshape / most : 1;
+          for (let a = 0; a < nv; a++) X[i][a] = keep[a] + step[a] * k;
+          place(i);
+          const after = part(i, false);
+          if (after < before) {
+            gain = (before - after) / before;
+            lambda[i] = Math.max(1e-6, lambda[i] / 3);
+            break;
+          }
         }
-        if (a > TRANSIT.carryAccel) {
-          const f = (2 * PLAN.hinge.accel * (a - TRANSIT.carryAccel)) / a / (h * h);
-          spread(s, W2, f * ax, f * az, i);
-          over = Math.max(over, (a - TRANSIT.carryAccel) / 10);
-        }
+        // (no better: back where it was, a shorter step; its normal equations are still those of there)
+        lambda[i] *= 4;
+        X[i].set(keep);
+        place(i);
       }
-      for (let k = 1; k < K - 1; k++) {
-        const bx = 2 * PLAN.bend * (X[k + 1] - 2 * X[k] + X[k - 1]),
-          bz = 2 * PLAN.bend * (Z[k + 1] - 2 * Z[k] + Z[k - 1]);
-        GX[i][k - 1] += bx;
-        GX[i][k] -= 2 * bx;
-        GX[i][k + 1] += bx;
-        GZ[i][k - 1] += bz;
-        GZ[i][k] -= 2 * bz;
-        GZ[i][k + 1] += bz;
-      }
-      for (let k = 0; k < K; k++) {
-        GX[i][k] += 2 * PLAN.size * X[k];
-        GZ[i][k] += 2 * PLAN.size * Z[k];
-      }
+      if (gain > PLAN.still) for (const j of near[i]) on[j] = moves[j];
     }
-    // (enough: near enough to every want and within the caps; or no nearer for PLAN.stall rounds: what the trips leave
-    // can be done no better, keepApart backs it up)
-    if (worst < PLAN.enough && over < 0.01 && round > 20) break;
-    if (worst + over < best - 0.002) [best, since] = [worst + over, round];
-    else if (round - since > PLAN.stall) break;
-    for (let i = 0; i < m; i++) {
-      if (!moves[i]) continue;
-      for (let k = 3; k < K - 3; k++) {
-        let mx = PLAN.momentum * MX[i][k] - PLAN.step * GX[i][k],
-          mz = PLAN.momentum * MZ[i][k] - PLAN.step * GZ[i][k];
-        const l = Math.hypot(mx, mz);
-        // (a little at a time: no point moves more than PLAN.most a round, so no detour overshoots what it needs)
-        if (l > PLAN.most) [mx, mz] = [(mx / l) * PLAN.most, (mz / l) * PLAN.most];
-        [MX[i][k], MZ[i][k]] = [mx, mz];
-        CX[i][k] += mx;
-        CZ[i][k] += mz;
-      }
-      // (its start: no offset and no speed of its own, but it may turn at once: c0 = c2 = a, c1 = -a / 2)
-      const ax = GX[i][0] + GX[i][2] - GX[i][1] / 2,
-        az = GZ[i][0] + GZ[i][2] - GZ[i][1] / 2;
-      let mx = PLAN.momentum * MX[i][0] - PLAN.step * ax,
-        mz = PLAN.momentum * MZ[i][0] - PLAN.step * az;
-      const l = Math.hypot(mx, mz);
-      if (l > PLAN.most) [mx, mz] = [(mx / l) * PLAN.most, (mz / l) * PLAN.most];
-      [MX[i][0], MZ[i][0]] = [mx, mz];
-      const a = CX[i][0] + mx,
-        b = CZ[i][0] + mz;
-      [CX[i][0], CX[i][1], CX[i][2]] = [a, -a / 2, a];
-      [CZ[i][0], CZ[i][1], CZ[i][2]] = [b, -b / 2, b];
-    }
+    worst = worstOf();
+    if (worst < PLAN.enough) break;
   }
   trips.forEach((r, i) => moves[i] && (r.detour = { h, x: CX[i], z: CZ[i] }));
   return worst;
 }
 
+/* A path the drawn body can follow (version 4's run between plays, src/arena/playback.js startTransit): a point that
+   follows target(tau) ([x, z], tau seconds into the run) as the drawn body follows the frame's spot (follow, landing on
+   it), at no more than TRANSIT.carry and carryAccel (a little under the drawn body's limit and brake, which keepApart's
+   push on top may take), from where and how he was drawn (s0 = {x, z, vx, vz} at tau0 seconds of the run; one drawn
+   before the run's moment 0 goes on as he was moving to it), at the moments of FOLLOW_H to T. Returns its spot at tau
+   ([x, z]): on the straight line between two moments, and before the first going on as he was moving. Where the target
+   asks more than a body can (the start of a trip, a come-over and a detour together), this is what he can do of it. */
+const FOLLOW_H = 1 / 120,
+  FOLLOW = { limit: TRANSIT.carry, brake: TRANSIT.carryAccel };
+export function followPath(target, s0, tau0, T) {
+  const t0 = Math.max(0, tau0),
+    n = Math.max(1, Math.ceil((T - t0) / FOLLOW_H)),
+    X = new Float64Array(n + 1),
+    Z = new Float64Array(n + 1),
+    s = { x: s0.x + s0.vx * (t0 - tau0), z: s0.z + s0.vz * (t0 - tau0), vx: s0.vx, vz: s0.vz };
+  [s.tx, s.tz] = target(t0);
+  [X[0], Z[0]] = [s.x, s.z];
+  for (let k = 1; k <= n; k++) {
+    const [tx, tz] = target(t0 + k * FOLLOW_H);
+    follow(s, tx, tz, FOLLOW_H, FOLLOW, false, true);
+    [X[k], Z[k]] = [s.x, s.z];
+  }
+  return tau => {
+    if (tau <= t0) return [X[0] + s0.vx * (tau - t0), Z[0] + s0.vz * (tau - t0)];
+    const f = Math.min(n, (tau - t0) / FOLLOW_H),
+      k = Math.min(n - 1, Math.floor(f)),
+      w = f - k;
+    return [X[k] + (X[k + 1] - X[k]) * w, Z[k] + (Z[k + 1] - Z[k]) * w];
+  };
+}
 /* Whether every trip [{a, b, v0, v1}] taking T seconds keeps to TRANSIT.plan and planAccel, looked at about every 1/30 s
    (a trip sets off at the plan speed at most: runAt), its acceleration from TRANSIT.handoff on (before that it is how he
-   was moving, which the drawn body takes over at its own caps, src/arena/playback.js paced). A come-over on top of a trip
-   (playback.js comePlan) takes only what the trip leaves of TRANSIT.carry and carryAccel, so the two keep to those
-   together without its asking more time of the run. */
+   was moving, which the drawn body takes over at its own caps). It looks at the trips alone: a come-over on top of a trip
+   (playback.js comePlan) takes what the trip leaves of TRANSIT.carry and carryAccel, a little at least, and the plan of
+   them together, with the detours, is kept to what a body can do by followPath (startTransit), not by the run's length. */
 function runKeeps(trips, T) {
   const n = Math.ceil(T * 30),
     h = T / n;
@@ -588,11 +744,11 @@ function runKeeps(trips, T) {
 }
 /* The shortest time from T0 (seconds; at most 4 more) in which every trip keeps to them (runKeeps), to a thousandth of a
    second. It depends on the trips alone, which are taken in game time from the moment the play before ended
-   (playback.js startTransit, ownPace), so the same run is planned as long at 1x, 2x, 4x and in slow motion to within a
-   frame of game time: tests/transit.test.js checks every run of its chains and the come-over runs of a sample of 60
-   possessions. Where it is not the same: a possession's first run when the last one ended within the frame before it
-   (back to back, as the tests play them; in the game everyone stands still first), planned from the play's own end,
-   drawn from the frame's (the follower covers the difference). */
+   (playback.js startTransit, ownPace: a possession's first run too, from the last one's end when its last frame was
+   drawn then), so the same run is planned as long at 1x, 2x, 4x and in slow motion to within a frame of game time:
+   tests/transit.test.js checks every run of its chains and the come-over runs of 40 possessions of comeover.test.js's
+   pool. What does differ by frame is how he was drawn on the last frame (a possession's last frame can stop short at its
+   end), and the plan takes him over from there (followPath), within the same length. */
 export function runFits(trips, T0) {
   if (runKeeps(trips, T0)) return T0;
   // (the first tenth of a second that keeps, then to a thousandth within it: a later run that keeps is not taken for the

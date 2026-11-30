@@ -91,8 +91,9 @@ export function planned(g, rate = 30) {
       g.people.map((p, i) => {
         const f = p.userData.from,
           q = runAt(f, start[i], f.v0, f.v1, tr.dur, tau, f.detour),
-          c = tr.come?.get(p)?.at(tau) || [0, 0];
-        return [q.x + c[0], q.z + c[1]];
+          c = tr.come?.get(p)?.at(tau) || [0, 0],
+          h = f.hand?.(tau) || [0, 0]; // (his hand-off: the path he can follow, startTransit)
+        return [q.x + c[0] + h[0], q.z + c[1] + h[1]];
       }),
     );
   }
@@ -125,6 +126,12 @@ const RECORD = {
     }),
   // where keepApart puts him this frame (spacing.drawn): less its push, where the play (or the run's plan) wants him
   kept: g => g.spacing?.drawn?.map(q => [q.x, q.z]) ?? null,
+  // how far his plan in the run between plays is off his trip, come-over and detour (his hand-off, startTransit)
+  hand: g =>
+    g.people.map(p => {
+      const h = g.transit?.human && p.userData.from?.hand?.(g.transit.t);
+      return h ? Math.hypot(...h) : 0;
+    }),
   // how far he is drawn behind where the run between plays (or the start of the play after it) puts him (paced)
   lag: g =>
     g.people.map(p => {
