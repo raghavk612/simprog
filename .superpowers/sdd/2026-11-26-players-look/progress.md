@@ -197,3 +197,13 @@ Deploy: players-look bccda07 (follow-up batch 2) merged to main as a7a4933; npm 
 Follow-up batch 3 (joint run planner, the 4x body-width todo, the batch-2 minors in that area): dispatched, BASE 6a22fce, brief followup-3-brief.md.
 Follow-up 3: implementer DONE_WITH_CONCERNS (commits d537eb5..0557531). Concerns: 8d22f13/abc366f crash the browser gym alone (fixed in b175d8c); wider sample 54/60 runs above body width (3 possessions 0.12-0.2 s where a come-over jog meets the held ball handler); run length within one 4x frame on the test's 12 runs, up to 0.10 s across all 31 come-over runs; come-over left margin 0.0099 vs 0.02; many tuned settings; live check headless at ~20 fps. Median run 4.4 s. Suite ~59 s.
 Follow-up 3: review dispatched (review-d537eb5..0557531.diff)
+Follow-up 3: review Needs fixes — spec ❌ (Req 1 body width fails ~10% of wider come-over sample; Req 2 frame independence 0.099 s off-seed and 0.3 s first runs; runFits comment untrue), Important: (1) body width on wider sample, (2) frame independence + runFits comment + first-run gap, (3) eased keepApart disables the safety net where the plan is weakest (τ<1 s).
+Follow-up 3: minor (deferred): TRANSIT.handoff exempts first 0.5 s from both accel budgets in runKeeps; motion-log.md:426 stale; no bound on the largest follower lag during the run
+Follow-up 3: minor (deferred): named cases found only by position under seed 21; kind/outcome not asserted; drawn vs planned windows differ
+Follow-up 3: minor (deferred): `need` in startTransit duplicates playFrame's keepApart gap rule
+Follow-up 3: minor (deferred): stale comment src/motion.js:282 (first three control points are tied, not zero)
+Follow-up 3: minor (deferred): comePlan duplicates the `fresh` rule (c.grid?.tx vs s.grid.tx)
+Follow-up 3: minor (deferred): hand-indexed packed arrays (trail, comePlan S); playback.js +475 lines
+Follow-up 3: minor (deferred): PLAN.reach drops far pairs from the problem permanently
+Follow-up 3: minor (deferred): harness has no THREE.Clock stub; 8d22f13 and abc366f not bisect-safe (note in merge)
+Follow-up 3: minor (deferred): margins near bounds (come-over left 0.0099, suite 59 s, many tuned PLAN knobs)
