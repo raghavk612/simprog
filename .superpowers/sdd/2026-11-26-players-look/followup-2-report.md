@@ -290,3 +290,201 @@ No page errors were recorded in any trace. The same results held at c95820a befo
 7. **Not checked by eye.** I did not watch the live game. CLAUDE.md asks for a hand check in `npm run dev`, and only the
    trace (no errors) and the harness tests cover it. Running a few possessions at 1× in the dev gym is worthwhile, to
    look at the detours, the lead-in and the come-over with them.
+
+## Fix round 1 (commit 52f7d07, on a556529)
+
+Status: Important 1, 3 and 4 are addressed. Important 1 got the suite to about 58 s, not 40 s; per-file numbers are below.
+**Important 2 is not met and needs a ruling** (details at the end).
+
+### Important 4: the `runFits` cliff
+
+- **Change.** `motion.js runAt` sets a trip off at no more than `TRANSIT.plan`. A body drawn moving faster (up to the
+  follower's 9.3 m/s) brakes into the trip under `paced`, so `runKeeps` no longer meets a first sample it can never pass.
+- **New test (RED first).** `transit.test.js` "a run that starts faster than the plan speed takes about as long as one
+  that starts at it" plans one 30-unit trip with v0 at 8.6, 9.0 and 9.3 m/s, and requires each to land within 0.3 s of
+  v0 = 8.3 m/s.
+
+RED on 00760a7: `node --test --test-name-pattern="faster than the plan" tests/transit.test.js`
+
+```
+not ok 1 - version 4: a run that starts faster than the plan speed takes about as long as one that starts at it
+  error: 'from 8.6 m/s: 8.40 s against 5.83 s at 8.3'
+```
+
+GREEN (52f7d07): `ok 1`.
+
+`runFits` by starting speed: 0 → 5.84, 8.0 → 5.48, 8.3 → 5.83, 8.6 → 5.83, 9.0 → 5.83, 9.3 → 5.83 s.
+
+### Important 3: the come-over budgeted into the plan
+
+- **Changes.**
+  - `playback.js comeOverPath` works out a come-over that is still on as the run will draw it on top of his trip: toward
+    the scorer on the scorer's trip (`reactionPlace`), followed at the jog (`comeStep`), within the run's own cap.
+  - `startTransit` gives that path to the trip (`offset`). `runKeeps` then holds trip and come-over together to
+    `TRANSIT.carry`/`carryAccel` (9 m/s, 11 m/s², just under what the drawn body follows).
+  - `runApart` is unchanged.
+- **Cost in run length.** In 60 seeded made Kangs possessions, runs take 3.6–5.8 s (median 4.7, p90 5.5).
+  - Holding the pair to the plan caps instead (8.3 m/s, 9 m/s²) made runs up to 7.5 s.
+  - Calling a come-over off when it added more than 0.6 s made the kept come-overs differ between 1×, 2× and 4×,
+    because the cut-off depends on the frame step. Both were dropped.
+- **Pinned test (RED first).** `comeover.test.js` "a teammate coming over on a fast run is back on his run as the next
+  play starts (pinned plays)" uses the file's pool, possessions 253 and 270: the two `PLAYS=160` failures. For each
+  teammate that comes over it requires, at the start of the next play: ≤ 0.02 behind his run, ≤ 0.02 of come-over left,
+  and ≤ 0.3 from his path without the reactions.
+
+RED on 00760a7 (the new test file copied in):
+
+```
+not ok 1 - version 4: a teammate coming over on a fast run is back on his run as the next play starts (pinned plays)
+    +   '253 4: 0.911 behind his run, 0.000 come-over left, 0.841 off',
+    +   '270 3: 0.520 behind his run, 0.000 come-over left, 0.466 off'
+```
+
+GREEN: `ok 1`.
+
+`PLAYS=160 SHOW=1 node --test --test-name-pattern="comes over and back" tests/comeover.test.js`:
+
+```
+# {"plays":160,"jump":0.116,"drawn":4.57,"speed":4.8308,"accel":5.7598,"left":0.0010,"leftDrawn":0.0022}
+ok 1 - version 4: a teammate comes over and back at a jog through the end of the play and the run to the next one
+```
+
+- Every bound holds at 160 plays, so the batch-1 comment is back to "(the bounds hold on PLAYS=160 too)", with no
+  `.superpowers` path.
+- Default 24 plays: jump 0.098, drawn p99 4.50 m/s, left 0.0001, leftDrawn 0.0001; 14 come-overs kept at 1×, 2× and 4×
+  alike.
+- Across the 40-possession come-over pool, nobody is behind his run when the next play starts (≤ 0.0001).
+
+**The slow-motion test was reformulated.** The run's length now depends on where the come-over is and how fast it moves
+as the run starts. A game frame four times shorter shifts those slightly, so the slow-motion run's planned length differs
+from full speed by 0.1–0.2 s. That is a planning effect, not a clock fault.
+- The test now checks what the clock fix is about: each run lasts the game seconds it is planned for, to two game frames,
+  in slow motion and at full speed.
+- It still checks the same come-overs are kept, and that they are over at the next play.
+
+RED, with the transit clock put back to `dt * speed`:
+
+```
++   '1 in slow motion: the run lasts 1.300 game s, planned 5.199',
++   "1: 2.545 of 3's come-over left at the next play",
+```
+
+GREEN on 52f7d07. To support this, the harness records a `dur` field.
+
+### Important 1: suite time
+
+Changes:
+- **A store of simulated plays.**
+  - `basketball.js setMotionStore`: when a store is set, `motionOf` reads each play's simulated bodies and ball from it,
+    and fills it on a miss. The game sets none, and the result is exact.
+  - `tests/motionStore.js` keeps the store in `node_modules/.cache/kangs-motion/<hash>`. The hash covers every file
+    under `src/` plus the Node version, so any code change starts an empty store. Older folders are removed, entries
+    are written under a temporary name then renamed, and `KANGS_MOTION_STORE=0` turns it off.
+  - Users: bodies, comeover, transit, reactions and golden. The simulation's own unit tests (playsim, ballsim) do not
+    use it: playsim times a fresh simulation.
+  - `tests/motionStore.test.js` checks that a played-back play is exactly the computed one: every array, its type and
+    every value, for v4 and v3 plays. golden also passes on a cold store and a warm one.
+- **comeover.test.js** skips possessions whose reactions send nobody over, decided by the pure `reactionsFor` on the
+  play's end, as `resolvePlay` asks it. Same plays and counts as before: test 1 has 24 plays and identical stats, test 2
+  keeps 14, test 3 checks 16 (checked with and without the skip).
+- **runApart**: the same arithmetic without per-pair arrays or repeated `need` lookups. transit results are identical.
+- **Not done: `every > 1` in bodies.** That test's per-frame checks (the ball's step, the planted toe, the steady high hand)
+  need consecutive frames, and `measure` is about 1.1 s of the file's 8 s.
+
+Per-file times, each file alone on this machine. "Batch" is 87ee423 → 00760a7, so the third column is the state after
+the batch and before this round. This round's numbers were taken with load average 1.5.
+
+| File | 87ee423 | 00760a7 | 52f7d07 | main |
+|---|---|---|---|---|
+| comeover | 13.44 | 11.40 | 8.06 | - |
+| bodies | 21.05 | 10.04 | 7.93 | - |
+| engine | 3.40 | 3.30 | 3.16 | 3.22 |
+| playsim | 2.66 | 2.88 | 2.92 | 2.79 |
+| golden | 4.96 | 4.98 | 2.82 | 1.68 |
+| hostile-saves | 2.40 | 2.52 | 2.47 | 2.49 |
+| transit | - | 3.21 | 2.21 | - |
+| inbox | 1.94 | 2.17 | 1.97 | 2.11 |
+| clothFit | 1.84 | 1.92 | 1.79 | 1.49 |
+| moves | 1.70 | 1.60 | 1.70 | 1.86 |
+| ballsim | 1.87 | 1.77 | 1.66 | 1.75 |
+| players | 1.38 | 1.60 | 1.55 | 1.43 |
+| reactions | 2.18 | 2.34 | ~0.7 | 0.09 |
+| (the other 47 files) | 12.4 | 12.4 | 11.4 | 10.0 |
+| **Sum** | **74.4** | **65.3** | **54.5** | **30.1** |
+
+`npm test` wall time:
+
+| Run | Time | Result |
+|---|---|---|
+| 52f7d07, warm store | 58.1 s | 500/500 |
+| 52f7d07, cold store (deleted first) | 59.7 s | 500/500 |
+| 87ee423 | 74.6 s | 495 |
+
+The cold run is close to the warm one because later files reuse plays that earlier files stored in the same run. The 40 s
+target was not reached. What is left:
+- bodies' 539 actor-plays of `animateAthlete` (about 3.3 s) plus its frame sampling;
+- comeover's full-possession runs (keepApart and `sampleClip` every frame);
+- main's own files: about 30 s with their 0.1–0.3 s start-up each.
+
+### Important 2: bodies closer than their allowance in the run (not met)
+
+**Bounds I would use, derived from the body.**
+- Floor: 0.5 units, twice the average shoulder half-width (`SELF.half`: 0.233, 0.26 and 0.284 units for the three
+  builds). Above it, two bodies can brush but not pass into each other.
+- Duration: no pair below its own allowance − 0.02 for more than about 0.41 s at a time. The allowance is SPACE.min, the
+  play's contact gap, or contest/block; this is the same 0.02 that motion:qa uses. 0.41 s is how long `TRANSIT.keep`'s
+  paced correction (2.5 u/s, 5 u/s²) needs to open the floor's worst case (0.93 − 0.5, so 0.215 units each):
+  2·√(0.215/5).
+
+**What the run does.** Measured over the transit test's chains at 1× and 4×, plus 40 come-over possessions
+(rng 11 pool). Reaction pairs are excluded.
+
+| Version | 1× floor / longest | 4× floor / longest | come-over pool floor / longest |
+|---|---|---|---|
+| 00760a7 | 0.449 / 0.45 s | 0.304 / 0.80 s | 0.040 / 0.90 s |
+| 52f7d07 | 0.449 / 0.45 s | 0.304 / 0.80 s | 0.019 / 0.92 s |
+| 52f7d07, pairs with a come-over body left out | 0.449 / 0.40 s | 0.393 / 0.80 s | 0.297 / 0.65 s |
+
+- The old transit test never draws a come-over that is still on in the run. A teammate coming over on top of his trip,
+  up to 4.7 units off it, is what takes bodies within 0.02. Most deep overlaps are a come-over teammate meeting an
+  opponent mid-run.
+- Without come-overs, the floor is 0.30–0.45. The cause is the way in: the play's start is extrapolated back in a
+  straight line for 0.8 s, so pairs that move apart as the play starts were close before it.
+
+**Tried, and why each fails:**
+- `TRANSIT.keep` at 4 u/s and 12 u/s². Floors were 0.26 at 1×, 0.21 at 4× and 0.03 in the pool, and the follower lag at
+  the next play rose to 0.03.
+- `runApart` at 30 Hz with a 0.25 margin. Floors were 0.06, 0.27 and 0.18, and the lag rose to 0.08.
+- `runApart` planning trip plus come-over path together.
+  - With 3 rounds: floors 0.11 / 0.47 / 0.05, and 0.23 behind his run in the pool.
+  - With 15 rounds: the planned paths keep 0.82 apart. But the detours are then too fast for a body: 0.6–2 units behind
+    his run, and floors 0.03–0.08.
+  - Refitting the run's length to the detours makes the detours misfit, and runs go to 8–12 s.
+- keepApart looking 0.35 s ahead (the push needed then starts now). Floors were 0.23, 0.24 and 0.07; with a faster keep,
+  0.7–1.9 units behind his run.
+
+The outcome is chaotic: a small change in any setting reshuffles which pairs meet. A reactive correction at a body's pace
+cannot separate paths that are planned to cross. Meeting the bounds needs the trips, the come-over paths and the detours
+planned together under the body's caps. That is a larger planner than this round. So `transit.test.js` keeps
+`apart >= 0.25` for now (no new test was committed that fails).
+
+**Options for a ruling:**
+- (a) Write that joint planner as its own task.
+- (b) In a v4 run, call off a come-over still under way at the run's start (as `trimReactions` does), with a short way
+  in. This removes the deep overlaps but empties batch 1's 2×/4× test (`seen[1] >= 5`): a coverage change that needs
+  your yes.
+- (c) Take the duration bound only (no pair below its allowance for more than about 0.4–0.9 s), with the floor waived
+  for a come-over teammate.
+
+### Gates (52f7d07)
+
+| Gate | Result |
+|---|---|
+| `npm test` | 500 / 500 pass, 58.1 s warm, 59.7 s cold |
+| transit, comeover (default and `PLAYS=160`), bodies, golden, motionStore | all pass |
+| `npm run motion:qa` | passed (motionOf's store is not set there; v1–v3 hashes match) |
+| `npm run moves:check`, `npm run build`, `npm run format:check` | clean |
+| No-draw trace `--v 2` and `--v 3` against 87ee423 | identical, every frame of all 22 scenes |
+| Control (idle.js, three moves at 9334894, `SIDE` = 1) against 9334894 | identical, every frame of all 22 scenes |
+| Default (v4) trace against 87ee423 | 20 play scenes differ; both titles identical; no page errors |
+| Human caps (transit test) | 9.30 m/s and 11.50 m/s² over 0.1 s windows |
