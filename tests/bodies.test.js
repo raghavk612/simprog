@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import * as M from '../src/motion.js';
 import * as L from '../scripts/motion-lib.mjs';
-import { drive, newPlayer, seeded, GOLDEN_SCENES } from './bodyHarness.js';
+import { drive, driveAll, newPlayer, seeded, GOLDEN_SCENES } from './bodyHarness.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z),
   DEG = Math.PI / 180;
@@ -202,12 +202,13 @@ test('the defensive stance as posed: ankles 1.2-1.4 x the shoulders apart, knees
 
 /* ---- the bodies in plays ---- */
 const VARIANT = i => ['guard', 'guard', 'forward', 'forward', 'center'][i % 5];
-/* The checks on one actor of a play, every frame. bad: lists of failures by kind; stats: counts the tests bound. */
-async function check(name, clip, idx, v, bad, stats) {
+/* The checks on one actor of a play, every frame (drive's each). bad: lists of failures by kind; stats: counts the tests
+   bound. */
+function checker(name, bad, stats) {
   const toe = {},
     ball = { raw: null, drawn: null },
     hand = { low: null, since: 0, steady: 0 };
-  await drive(clip, idx, v, (f, m, a, pose, player) => {
+  return (f, m, a, pose, player) => {
     const at = `${name} f${f}`,
       st = player.userData.motionState;
     if (m.head < M.SELF.head - 1e-3) bad.head.push(`${at}: ${m.head.toFixed(3)} (${a.arms})`);
@@ -283,7 +284,7 @@ async function check(name, clip, idx, v, bad, stats) {
         if (dd > 0.01) bad.toe.push(`${at} ${s}: ${dd.toFixed(4)} (gait weight ${(F.g ?? F.w).toFixed(2)})`);
       } else toe[s] = null;
     }
-  });
+  };
 }
 const newStats = () => ({ dribble: 0, catchUp: 0, maxStep: 0, onBall: 0, handOff: 0, planted: 0 });
 const report = bad =>
@@ -311,44 +312,67 @@ test('version 4 bodies keep to themselves in every golden body scene', async () 
   const bad = { head: [], torso: [], knee: [], ball: [], step: [], toe: [] },
     stats = newStats();
   for (const [v, clip, idx] of GOLDEN_SCENES)
-    await check(`${v} ${clip.kind}/${clip.outcome} actor${idx}`, { ...clip, v: 4 }, idx, v, bad, stats);
+    await drive(
+      { ...clip, v: 4 },
+      idx,
+      v,
+      checker(`${v} ${clip.kind}/${clip.outcome} actor${idx}`, bad, stats),
+    );
   assert.equal(report(bad), '');
   bounds(stats, 'golden scenes');
 });
 
-test('version 4 bodies keep to themselves in 200 seeded plays (the shooter, his man and one more each)', async () => {
+/* The seeded version 4 plays this file's play tests share, each simulated once (the clips are kept, so basketball.js
+   motionOf keeps their motion): [{n, id, clip}]. */
+const SEEDED = (() => {
   const r = L.rng(4),
     all = L.clipSet(),
-    bad = { head: [], torso: [], knee: [], ball: [], step: [], toe: [] },
-    stats = newStats();
-  for (let n = 0; n < 200; n++) {
-    const { id, clip } = all[Math.floor(r() * all.length)],
-      off = clip.team === 'home' ? 0 : 5,
-      other = (off + 1 + n) % 10 === 5 - off ? (off + 2) % 10 : (off + 1 + n) % 10;
-    for (const i of [off, 5 - off, other])
-      await check(`${id} actor${i}`, { ...clip, v: 4 }, i, VARIANT(i), bad, stats);
+    v4 = new Map(); // (a play drawn twice is the same clip, simulated once)
+  return Array.from({ length: 200 }, (_, n) => {
+    const { id, clip } = all[Math.floor(r() * all.length)];
+    if (!v4.has(id)) v4.set(id, { ...clip, v: 4 });
+    return { n, id, clip: v4.get(id) };
+  });
+})();
+
+test('version 4 bodies keep to themselves in 200 seeded plays (the shooter, his man and one more each)', async () => {
+  const bad = { head: [], torso: [], knee: [], ball: [], step: [], toe: [] },
+    stats = newStats(),
+    done = new Set(); // (an actor of a play drawn again is posed exactly as the first time: once is enough)
+  for (const { n, id, clip } of SEEDED) {
+    const off = clip.team === 'home' ? 0 : 5,
+      other = (off + 1 + n) % 10 === 5 - off ? (off + 2) % 10 : (off + 1 + n) % 10,
+      actors = [off, 5 - off, other].filter(i => !done.has(`${id}|${i}`) && done.add(`${id}|${i}`)),
+      checks = actors.map(i => checker(`${id} actor${i}`, bad, stats));
+    if (!actors.length) continue;
+    // (the three driven together, the play sampled once a frame: each exactly as driven alone)
+    await driveAll(
+      clip,
+      actors.map(i => [i, VARIANT(i)]),
+      (k, ...frame) => checks[k](...frame),
+    );
   }
   assert.equal(report(bad), '');
   bounds(stats, '200 plays');
-  if (process.env.SHOW) console.log(JSON.stringify(stats));
+  if (process.env.SHOW) console.log(JSON.stringify({ ...stats, actors: done.size }));
 });
 
 test('in version 4 plays the handler performs the change of hands src/ballsim.js picks, his hand on the ball while he holds it', async () => {
   const { changeAt } = await import('../src/moves/stage.js'),
     { sampleClip } = await import('../src/basketball.js'),
     { CAPS } = L, // motion:qa's caps: CAPS.handDist, the hand to the ball's centre while held
-    all = L.clipSet(),
-    plays = all.filter(({ clip }) => sampleClip({ ...clip, v: 4 }, 0).changes?.length),
-    r = L.rng(6),
+    plays = [],
     kinds = {},
     far = [];
+  // the first 60 different plays of the file's seeded ones with a change of hands
+  for (const p of SEEDED)
+    if (plays.length < 60 && !plays.some(q => q.id === p.id) && sampleClip(p.clip, 0).changes?.length)
+      plays.push(p);
   let held = 0,
     performed = 0,
     deep = 0;
-  for (let n = 0; n < 60; n++) {
-    const { id, clip } = plays[Math.floor(r() * plays.length)],
-      c = { ...clip, v: 4 },
-      who = sampleClip(c, 0).changes[0].who,
+  for (const [n, { id, clip: c }] of plays.entries()) {
+    const who = sampleClip(c, 0).changes[0].who,
       W = new THREE.Vector3();
     let got = null;
     const hips = new Map();
@@ -395,6 +419,7 @@ test('in version 4 plays the handler performs the change of hands src/ballsim.js
         { changes: false },
       );
   }
+  if (process.env.SHOW) console.log(JSON.stringify({ plays: plays.length, kinds, deep, performed, held }));
   assert.ok(Object.keys(kinds).length === 3, `every kind of change seen: ${JSON.stringify(kinds)}`);
   assert.ok(deep > 20, `the hips go down with the move (4 cm lower than without it): ${deep} frames`);
   assert.ok(

@@ -28,19 +28,35 @@ const kept = frames => {
   const k = frames.findIndex(f => f.clip === 1);
   return k < 0 ? [] : [...new Set(frames[k].comes)].sort();
 };
+const toNext = g => g.clipIndex === 1, // (a run stopped there has all kept needs)
+  KEEP = ['clip', 'comes'], // (what kept reads of a run's frames, and pairUp and the drawn paths)
+  PATH = ['at', 'clip', 'transit', 'time'];
+/* The file's seeded possessions, in the order the first test draws them: the first n. And which come-overs each has still
+   on at the next play at 1x, worked out once for the tests that share them. */
+const POOL = [],
+  poolRng = L.rng(11),
+  pool = n => {
+    while (POOL.length < n) POOL.push(possession(poolRng));
+    return POOL.slice(0, n);
+  },
+  KEPT = new Map(),
+  keptAt1 = e => {
+    if (!KEPT.has(e)) KEPT.set(e, kept(run(e, true, 1, null, toNext, KEEP)));
+    return KEPT.get(e);
+  };
 
 test('version 4: a teammate comes over and back at a jog through the end of the play and the run to the next one', () => {
   // seeded made Kangs plays with a teammate coming over (the bounds hold on PLAYS=160 too: see the report)
   const want = +(process.env.PLAYS || 24),
-    r = L.rng(11),
     S = { plays: 0, jump: 0, drawn: [], speed: 0, accel: 0, left: 0, leftDrawn: 0 };
-  for (let n = 0; n < want * 4 && S.plays < want; n++) {
-    const event = possession(r),
-      on = run(event, true);
+  for (const event of pool(want * 4)) {
+    if (S.plays >= want) break;
+    const on = run(event, true, 1, null, null, [...PATH, 'comes', 'come']);
+    KEPT.set(event, kept(on));
     const mates = new Set(on.flatMap(f => f.comes));
     if (!mates.size) continue;
     S.plays++;
-    const pairs = pairUp(on, run(event, false));
+    const pairs = pairUp(on, run(event, false, 1, null, null, PATH));
     for (const i of mates) {
       // his drawn path with the come-over less his drawn path without it: the come-over on top of his own run, and
       // keepApart's pushes off the players he comes up against (instant, a frame at a time, as for anyone)
@@ -89,12 +105,14 @@ test('version 4: a teammate comes over and back at a jog through the end of the 
 });
 
 test('version 4: the same teammates come over at 2x and 4x playback as at 1x (the clocks are all game time)', () => {
-  const r = L.rng(5),
-    seen = { 1: 0, 2: 0, 4: 0 },
+  const seen = { 1: 0, 2: 0, 4: 0 },
     diff = [];
-  for (let n = 0; n < 24; n++) {
-    const e = possession(r),
-      at = { 1: kept(run(e, true, 1)), 2: kept(run(e, true, 2)), 4: kept(run(e, true, 4)) };
+  for (const [n, e] of pool(24).entries()) {
+    const at = {
+      1: keptAt1(e),
+      2: kept(run(e, true, 2, null, toNext, KEEP)),
+      4: kept(run(e, true, 4, null, toNext, KEEP)),
+    };
     for (const s of [1, 2, 4]) seen[s] += at[s].length;
     for (const s of [2, 4])
       if (String(at[s]) !== String(at[1])) diff.push(`${n} x${s}: ${at[s]} vs ${at[1]}`);
@@ -107,18 +125,16 @@ test('version 4: in slow motion the run between plays and the come-overs keep on
   // the gym's slow motion (Arena.slowMo, a block's) held at a quarter for the whole possession: the run between plays, the
   // come-overs and the play clock all slow down together, so the run lasts as many game seconds and the same teammates are
   // back on their runs as the next play starts
-  const r = L.rng(5),
-    slow = e => onFirstSpots(Object.assign(gym(true), { slowMo: () => 0.25 }), e),
+  const slow = e => onFirstSpots(Object.assign(gym(true), { slowMo: () => 0.25 }), e),
     toPlay = g => g.clipIndex === 1 && !g.transit,
     game = frames => frames.filter(f => f.clip === 1 && f.transit).reduce((t, f) => t + f.dt, 0),
     bad = [];
   let checked = 0;
-  for (let n = 0; n < 24 && checked < 6; n++) {
-    const e = possession(r),
-      at = run(e, true, 1, null, toPlay);
-    if (!kept(at).length) continue;
+  for (const [n, e] of pool(24).entries()) {
+    if (checked >= 6 || !keptAt1(e).length) continue;
     checked++;
-    const sl = run(e, true, 1, slow(e), toPlay);
+    const at = run(e, true, 1, null, toPlay, [...KEEP, 'transit', 'dt']),
+      sl = run(e, true, 1, slow(e), toPlay, [...KEEP, 'transit', 'dt', 'come']);
     if (String(kept(sl)) !== String(kept(at))) bad.push(`${n}: come-overs ${kept(sl)} against ${kept(at)}`);
     // (to a tenth of a second: how fast everyone was drawn moving as the run starts, what it is planned from, is measured
     // over a game frame four times shorter in slow motion)
@@ -156,7 +172,7 @@ test('version 4: nothing of a come-over is left once the possession is over (a l
           { ...NEXT[Math.floor(r() * NEXT.length)].clip, v: 3 },
         ],
       },
-      a = run(first, true);
+      a = run(first, true, 1, null, null, []);
     if (!a.gym.people.some(p => p.userData.come)) continue;
     checked++;
     // the same bodies, drawn where they stand, with nothing else carried over
@@ -166,8 +182,8 @@ test('version 4: nothing of a come-over is left once the possession is over (a l
       p.rotation.copy(a.gym.people[i].rotation);
     });
     a.gym.clear();
-    const x = run(later, true, 1, a.gym),
-      y = run(later, true, 1, fresh);
+    const x = run(later, true, 1, a.gym, null, ['at']),
+      y = run(later, true, 1, fresh, null, ['at']);
     for (let k = 0; k < x.length; k++)
       for (let i = 0; i < 10; i++)
         worst = Math.max(worst, Math.hypot(x[k].at[i][0] - y[k].at[i][0], x[k].at[i][1] - y[k].at[i][1]));
@@ -177,24 +193,22 @@ test('version 4: nothing of a come-over is left once the possession is over (a l
 });
 
 test('version 4: the next play keeps its own allowances (a contest, a screen) whatever a come-over did before it', () => {
-  const r = L.rng(13),
-    bad = [];
+  const bad = [];
   let checked = 0;
-  for (let n = 0; n < 50; n++) {
+  for (const [n, e] of pool(50).entries()) {
     // the teammate who came over is the visitors' ball handler's man in the next play (the Arena re-orders the bodies
     // so that he is slot 0, as cast does for the play's defender)
-    const e = possession(r),
-      first = run(e, true),
-      mate = kept(first)[0];
+    const mate = keptAt1(e)[0];
     if (mate == null) continue;
     const swap = g => {
+        onFirstSpots(g, e);
         g.cast = function () {
           if (this.clipIndex === 1) [this.people[0], this.people[mate]] = [this.people[mate], this.people[0]];
         };
         return g;
       },
-      on = run(e, true, 1, swap(gym(true))),
-      off = run(e, false, 1, swap(gym(false)));
+      on = run(e, true, 1, swap(gym(true)), null, PATH),
+      off = run(e, false, 1, swap(gym(false)), null, PATH);
     // (each frame of the next play with the same moment of it without the reactions: pairUp)
     for (const [k, [a, b]] of pairUp(on, off).entries()) {
       if (a.clip !== 1 || a.transit || !b || b.clip !== 1) continue;

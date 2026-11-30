@@ -140,7 +140,11 @@ export function keepApart(
     for (let i = 0; i < n; i++)
       for (let j = i + 1; j < n; j++) {
         const need = gap(i, j),
-          d = Math.hypot(q[j].x - q[i].x, q[j].z - q[i].z);
+          dx = q[j].x - q[i].x,
+          dz = q[j].z - q[i].z;
+        // (well apart: skipped before the exact distance, which decides only near the gap)
+        if (dx * dx + dz * dz > need * need * (1 + 1e-9)) continue;
+        const d = Math.hypot(dx, dz);
         if (d >= need) continue;
         // separation direction: from last frame's drawn positions when they were apart, else from now, else fixed
         let nx = q[j].x - q[i].x,

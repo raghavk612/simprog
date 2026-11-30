@@ -20,10 +20,11 @@ export async function loadTemplate(v) {
     new GLTFLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '', res, rej),
   ));
 }
-/* A plain athlete of variant v in a player group (slot idx); one per variant and slot, reused (drive starts him afresh). */
+/* A plain athlete of variant v in a player group (slot idx); one per variant and slot, reused (drive starts him afresh).
+   copy: another one for the same variant and slot (an actor listed twice in driveAll). */
 const players = new Map();
-export async function newPlayer(v, idx, { keep = false } = {}) {
-  const key = `${v}|${idx}`;
+export async function newPlayer(v, idx, { keep = false, copy = 0 } = {}) {
+  const key = `${v}|${idx}|${copy}`;
   if (!players.has(key)) players.set(key, await makePlayer(v, idx));
   const P = players.get(key);
   if (!keep) P.player.userData.motionState = undefined;
@@ -53,10 +54,13 @@ export function shotPerform(hands) {
   return out;
 }
 /* The motion.js idle clock is seeded with Math.random: the same numbers every run. */
-export function seeded(fn) {
+const lcg =
+  (seed = 99) =>
+  () =>
+    (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+export function seeded(fn, random = lcg()) {
   const rnd = Math.random;
-  let seed = 99;
-  Math.random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  Math.random = random;
   try {
     return fn();
   } finally {
@@ -121,72 +125,86 @@ export function measure(body, player, SELF, ball = null, drawn = null) {
    hands, the ball drawn where the Arena draws it (motion.js clearBall for version 4). each(f, m) gets every frame's
    measurements, the actor's pose, the play's pose and the player. keep: carry on from the motion state he has. changes:
    the handler performs a version 4 change of hands (false: posed without it, to compare). */
-export async function drive(clip, idx, v, each, { every = 1, keep = false, changes = true } = {}) {
+export async function drive(clip, idx, v, each, opts = {}) {
+  await driveAll(clip, [[idx, v]], (k, ...rest) => each(...rest), opts);
+}
+/* drive for several actors of the same play at once ([[idx, variant]], each a different slot), sampling the play once a
+   frame: each actor is posed exactly as drive poses him alone (his own random numbers too). each(k, f, m, a, pose,
+   player): k, the actor's place in the list. */
+export async function driveAll(clip, actors, each, { every = 1, keep = false, changes = true } = {}) {
   const { animateAthlete, clearBall, SELF } = await import('../src/motion.js');
-  const { body, player } = await newPlayer(v, idx, { keep });
   const off = clip.team === 'home' ? 0 : 5,
     mk = 5 - off,
-    ballV = new THREE.Vector3(),
-    clear = {};
-  seeded(() => {
-    for (let f = 0; f <= Math.round(CLIP_SECONDS * 60); f++) {
-      const pose = sampleClip(clip, f / 60),
-        a = pose.actors[idx];
-      player.position.set(a.x, a.y, a.z);
-      player.rotation.set(0, a.yaw, 0);
-      ballV.set(pose.ball.x, pose.ball.y, pose.ball.z);
-      const d = pose.dribble ?? dribbleAt(pose.bounce),
-        holder =
-          pose.holder !== undefined
-            ? pose.holder === idx
-            : Math.hypot(a.x - ballV.x, a.z - ballV.z) < 0.85 && ballV.y < 2.9,
-        perform =
-          idx === off && pose.shotHands
-            ? shotPerform(pose.shotHands)
-            : idx === mk && pose.blockHands
-              ? shotPerform(pose.blockHands)
-              : // version 4: the handler performs a change of hands (playback.js, src/moves/stage.js changePerform)
-                changes
-                ? changePerform(
-                    pose.changes,
-                    idx,
-                    f / 60,
-                    { x: a.x, z: a.z, yaw: player.rotation.y },
-                    1,
-                    ballV,
-                  )
-                : null;
-      animateAthlete(
-        player,
-        { ...a, perform },
-        {
-          dt: f ? 1 / 60 : 0,
-          motion: true,
-          ball: ballV.clone(),
-          ballRadius: 0.13,
-          holder,
-          dribbleHand: d.hand,
-          dribble: d,
-          perform,
-          family: family(clip.kind),
-          version: pose.bodyVersion,
-        },
-      );
-      // the Arena (playback.js placePlayBall) draws the play's ball through clearBall every frame of a physical ball
-      const dribbling = holder && a.arms === 'dribble' && !!pose.dribble;
-      if (pose.ballModel === 'physical')
-        clearBall(player, ballV, 0.13, {
-          version: pose.bodyVersion,
-          state: clear,
-          dribbling: holder && !!pose.dribble,
-        });
-      if (f % every === 0) {
-        const out = measure(body, player, SELF, dribbling ? ballV : null, ballV);
-        out.lag = clear.lag || 0; // how far the drawn ball is still behind its clear spot (clearBall's rate limit)
-        each(f, out, a, pose, player);
-      }
-    }
-  });
+    cast = [];
+  for (const [idx, v] of actors)
+    cast.push({
+      idx,
+      ...(await newPlayer(v, idx, { keep, copy: cast.filter(c => c.idx === idx).length })),
+      ballV: new THREE.Vector3(),
+      clear: {},
+      random: lcg(),
+    });
+  for (let f = 0; f <= Math.round(CLIP_SECONDS * 60); f++) {
+    const pose = sampleClip(clip, f / 60),
+      d = pose.dribble ?? dribbleAt(pose.bounce);
+    cast.forEach(({ idx, body, player, ballV, clear, random }, k) =>
+      seeded(() => {
+        const a = pose.actors[idx];
+        player.position.set(a.x, a.y, a.z);
+        player.rotation.set(0, a.yaw, 0);
+        ballV.set(pose.ball.x, pose.ball.y, pose.ball.z);
+        const holder =
+            pose.holder !== undefined
+              ? pose.holder === idx
+              : Math.hypot(a.x - ballV.x, a.z - ballV.z) < 0.85 && ballV.y < 2.9,
+          perform =
+            idx === off && pose.shotHands
+              ? shotPerform(pose.shotHands)
+              : idx === mk && pose.blockHands
+                ? shotPerform(pose.blockHands)
+                : // version 4: the handler performs a change of hands (playback.js, src/moves/stage.js changePerform)
+                  changes
+                  ? changePerform(
+                      pose.changes,
+                      idx,
+                      f / 60,
+                      { x: a.x, z: a.z, yaw: player.rotation.y },
+                      1,
+                      ballV,
+                    )
+                  : null;
+        animateAthlete(
+          player,
+          { ...a, perform },
+          {
+            dt: f ? 1 / 60 : 0,
+            motion: true,
+            ball: ballV.clone(),
+            ballRadius: 0.13,
+            holder,
+            dribbleHand: d.hand,
+            dribble: d,
+            perform,
+            family: family(clip.kind),
+            version: pose.bodyVersion,
+          },
+        );
+        // the Arena (playback.js placePlayBall) draws the play's ball through clearBall every frame of a physical ball
+        const dribbling = holder && a.arms === 'dribble' && !!pose.dribble;
+        if (pose.ballModel === 'physical')
+          clearBall(player, ballV, 0.13, {
+            version: pose.bodyVersion,
+            state: clear,
+            dribbling: holder && !!pose.dribble,
+          });
+        if (f % every === 0) {
+          const out = measure(body, player, SELF, dribbling ? ballV : null, ballV);
+          out.lag = clear.lag || 0; // how far the drawn ball is still behind its clear spot (clearBall's rate limit)
+          each(k, f, out, a, pose, player);
+        }
+      }, random),
+    );
+  }
 }
 
 /* The golden body scenes (tests/golden.test.js): [variant, play without a version, actor]. */

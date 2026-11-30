@@ -138,6 +138,7 @@ export const playbackMethods = {
       time = Math.min(CLIP_SECONDS, this.playTime - index * CLIP_SECONDS),
       pose = sampleClip(clip, time),
       e = this.event;
+    this.presented = { clip, time, pose }; // (playFrame draws this moment too: sampled once)
     return {
       index,
       clip,
@@ -467,7 +468,10 @@ export const playbackMethods = {
       this.trimReactions(this.transit ? this.transit.dur : 0); // (game seconds, as the reactions' clock)
     } else if (this.motion !== this.blendMotion) this.snapshot(clipTime);
     this.blendMotion = this.motion;
-    const pose = sampleClip(clip, this.motion ? clipTime : presentation.resolved ? CLIP_SECONDS : 0);
+    // (as a rule the moment presentation() sampled this frame: basketball.js sampleClip is pure, so once is enough)
+    const when = this.motion ? clipTime : presentation.resolved ? CLIP_SECONDS : 0,
+      seen = this.presented,
+      pose = seen?.clip === clip && seen.time === when ? seen.pose : sampleClip(clip, when);
     // the play's motion version for the bodies (motion.js: from version 4 they keep out of themselves); older plays none
     this.bodyVersion = pose.bodyVersion || 0;
     if (!this.transit) {
