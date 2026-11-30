@@ -196,3 +196,4 @@ Follow-up batch 2: complete (commits 87ee423..1cfc28b, 1 parked to batch 3 — 4
 Deploy: players-look bccda07 (follow-up batch 2) merged to main as a7a4933; npm test 607 pass 1 todo, build, motion:qa clean, title loads with no errors; Pages run 46340534078 success.
 Follow-up batch 3 (joint run planner, the 4x body-width todo, the batch-2 minors in that area): dispatched, BASE 6a22fce, brief followup-3-brief.md.
 Follow-up 3: implementer DONE_WITH_CONCERNS (commits d537eb5..0557531). Concerns: 8d22f13/abc366f crash the browser gym alone (fixed in b175d8c); wider sample 54/60 runs above body width (3 possessions 0.12-0.2 s where a come-over jog meets the held ball handler); run length within one 4x frame on the test's 12 runs, up to 0.10 s across all 31 come-over runs; come-over left margin 0.0099 vs 0.02; many tuned settings; live check headless at ~20 fps. Median run 4.4 s. Suite ~59 s.
+Follow-up 3: review dispatched (review-d537eb5..0557531.diff)
