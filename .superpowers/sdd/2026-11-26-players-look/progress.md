@@ -207,3 +207,4 @@ Follow-up 3: minor (deferred): hand-indexed packed arrays (trail, comePlan S); p
 Follow-up 3: minor (deferred): PLAN.reach drops far pairs from the problem permanently
 Follow-up 3: minor (deferred): harness has no THREE.Clock stub; 8d22f13 and abc366f not bisect-safe (note in merge)
 Follow-up 3: minor (deferred): margins near bounds (come-over left 0.0099, suite 59 s, many tuned PLAN knobs)
+Follow-up 3: fix round 1/5 dispatched (resumed implementer) with Important 1-3; FIX_BASE 0557531
