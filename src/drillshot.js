@@ -288,15 +288,16 @@ export const shoulders = (halfWidth = SHOULDER_X) => [
    Pure: spot {x, z} in feet (shotphysics.js); returns {pos, look, fov (vertical degrees on a 16:9 stage), angle, dist}. */
 export const CAMERA = {
   dist: 30, // camera to the shooter at most, feet (free throw: ftDist)
-  ftDist: 26,
+  ftDist: 30,
   minDist: 17, // never closer (he must fit)
   side: 20, // degrees round to his shooting side from straight behind
   up: 6, // camera height
   overBleachers: { x: 27, up: 7.2 }, // beyond this |x| the side bleachers are between him and the camera
   lookAt: 0.52, // the camera looks at this fraction of the way to the rim...
-  lookY: 4.6, // ...at this height
-  fov: 21, // at `dist`; a nearer camera widens it so he still fits
+  lookY: 4.4, // ...at this height
+  fov: 19.5, // at `dist`; a nearer camera widens it so he still fits
   room: { x: 44, zMin: -11, zMax: 56 }, // inside the gym's walls
+  minAspect: 0.8, // the stage keeps this lens down to a 4:5 phone stage (drills3d.js createStage), so the hoop stays big
 };
 // below this angle from straight behind the guide's arc flattens into a line again
 const MIN_ANGLE = 14;
@@ -332,7 +333,8 @@ export function shotCamera(spot, { ft = false, hand = 'R' } = {}) {
     fov = (2 * Math.atan((Math.tan((C.fov * Math.PI) / 360) * C.dist) / best.dist) * 180) / Math.PI;
   return {
     pos: [x, up, z],
-    look: [spot.x + fx * d * C.lookAt, C.lookY, spot.z + fz * d * C.lookAt],
+    // (a raised camera looks a little further down, so his feet stay in the picture)
+    look: [spot.x + fx * d * C.lookAt, C.lookY - (up - C.up) * 0.6, spot.z + fz * d * C.lookAt],
     fov,
     angle: best.a,
     dist: best.dist,

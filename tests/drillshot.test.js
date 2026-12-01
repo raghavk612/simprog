@@ -220,10 +220,12 @@ const PINNED = '5079dd8a0adf524e7dfe415742e5d4aa937de2411e8e5fcadce242b56dcc098d
 
 /* ---- The camera and the aim guide ---- */
 import * as THREE from 'three';
-// a stage's camera for a shot camera (drills3d.js createStage fit(): a stage narrower than square widens the lens)
+// a stage's camera for a shot camera (drills3d.js createStage fit(): a stage narrower than its minAspect, the shot's
+// D.CAMERA.minAspect, widens the lens)
 function stageCamera(c, aspect) {
-  const fov =
-    aspect < 1 ? (2 * Math.atan(Math.tan((c.fov * Math.PI) / 360) / aspect) * 180) / Math.PI : c.fov;
+  const m = D.CAMERA.minAspect,
+    fov =
+      aspect < m ? (2 * Math.atan((Math.tan((c.fov * Math.PI) / 360) * m) / aspect) * 180) / Math.PI : c.fov;
   const cam = new THREE.PerspectiveCamera(fov, aspect, 0.5, 400);
   cam.position.set(...c.pos);
   cam.lookAt(...c.look);
@@ -247,7 +249,7 @@ test('the camera: over the shooting shoulder, inside the gym, the whole shooter 
       const feet = pr([p.x, 0, p.z]),
         top = pr([p.x + f[0], 6 + D.JUMP + D.BALL.release[1] + 0.4, p.z + f[1]]),
         rim = pr([0, P.RIM_H, 0]),
-        board = pr([0, P.BOARD.y1, P.BOARD_Z]);
+        board = pr([0, P.BOARD.y0, P.BOARD_Z]); // the bottom of the glass (its top may be cut off)
       for (const [n, q] of Object.entries({ feet, top, rim, board }))
         assert.ok(
           Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.97,

@@ -404,12 +404,24 @@ try {
       await page.keyboard.down(' ');
       await page.waitForTimeout(Math.round(hold * 1000));
       await page.keyboard.up(' ');
-      await page.waitForTimeout(1900);
+      // the result shows when the ball has finished its flight
+      await page.waitForSelector('.d3-banner.show', { timeout: 8000 }).catch(() => {});
       const banner = await page.evaluate(() => document.querySelector('.d3-banner')?.textContent || '');
       await page.screenshot({ path: path.join(outDir, `live-${kind}-${shot}-${label}.png`) });
       lines.push(`shot ${shot + 1}: held ${hold.toFixed(2)} s -> "${banner}"`);
-      await page.waitForTimeout(1600);
+      // the next spot (or the drill's result)
+      await page
+        .waitForFunction(
+          () => !document.querySelector('.d3-banner.show') || document.querySelector('.drill-result'),
+          null,
+          {
+            timeout: 8000,
+          },
+        )
+        .catch(() => {});
+      await page.waitForTimeout(400);
     }
+    await page.waitForSelector('.drill-result', { timeout: 8000 }).catch(() => {});
     const result = await page.evaluate(
       () => document.querySelector('.drill-result')?.textContent?.trim() || '(no result yet)',
     );

@@ -5,7 +5,14 @@ import { getA11y } from './settings.js';
 import { play } from './audio.js';
 import * as P from './shotphysics.js';
 import * as TM from './drilltiming.js';
-import { shotFrame, shotCamera, guideDot, GUIDE, RISE as SHOT_RISE } from './drillshot.js';
+import {
+  shotFrame,
+  shotCamera,
+  guideDot,
+  GUIDE,
+  CAMERA as SHOT_CAMERA,
+  RISE as SHOT_RISE,
+} from './drillshot.js';
 import {
   THREE,
   v3,
@@ -278,7 +285,7 @@ function shot3d(kit, root, spec, onDone) {
    <p class="drill-msg muted" aria-live="polite"></p><p class="sr-only d3-sr" aria-live="polite"></p></div>`;
   const $ = s => root.querySelector(s),
     stageEl = $('.d3-stage');
-  const S = createStage(stageEl, { fov: 30, minAspect: 1.0 });
+  const S = createStage(stageEl, { fov: 30, minAspect: SHOT_CAMERA.minAspect });
   if (!S) {
     root.innerHTML = '';
     return null;
