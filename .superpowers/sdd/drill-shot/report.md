@@ -134,3 +134,102 @@ After:
 - `live-shooting-*-final3.png` (the real-time keyboard run)
 
 Note that `scripts/drill-sheet.mjs` itself is committed; it is the harness that made all of these.
+
+---
+
+**Status:** DONE_WITH_CONCERNS
+
+**Commits:** 6fcb7da on drill-shot ("Drill shot, review round 1: the follow-through and the Low figure from the drill camera, the spot chip, the frame"), pushed.
+
+**Tests:** 671 of 671 pass in `npm test`; the drill shot's own tests (tests/drillshot.test.js and tests/drillshotRig.test.js) 17 of 17; `npm run check:ui` found no problems.
+
+**Concerns:**
+- **The hoop is smaller than it was before any of this work.** Fixing finding 4 needed a wider lens, which costs hoop size if the whole shooter stays in frame. On desktop the rim is 29–41 px against 41 before (54 → 41 on the free throw). On a phone it is 22–31 px against 25 before (32 → 31 on the free throw). The owner's "hoop larger in frame" is not met. A larger hoop would mean cropping the shooter's legs or a camera that pushes in while he aims.
+- **A few guide dots still leave the frame.** At the three-point spots the last 2–4 of the 24 guide dots (the faintest) go above the top edge at 55°, and more at a 66° arc. The free throw and the right corner keep the whole guide.
+- **From behind, the follow-through is now two separate arms up, not an arch.** The shooting arm reaches up and forward and the guide hand stays at head height out to the left. Because the camera looks along the direction of the reach, the forward lean mostly shows in the side view; from behind it reads as "arms up, apart".
+- **On a 390 px phone the spot chip shows the spot's name only.** The distance is still in the message under the stage.
+
+## Fix report, round 1
+
+### 1. Medium and free-throw follow-through from the drill camera
+- **Shooting hand:** now in line with the shooting shoulder and further forward. Its target moved from x −0.30, z 0.82 to x −0.50, z 1.25 (landing: x −0.50, z 1.35); the shoulder is at x −0.715.
+- **Wrist bend:** the forearm now turns 1.25 rad (it was 0.5) over the first 0.08 s after the release, so the palm faces the rim before the wrist bends. The bend (1.1) then shows as fingers over toward the rim, not a hand curling over his head. I chose these values with a new close-up probe of six forearm-turn/wrist-bend combinations from the drill camera and the side.
+- **Guide hand:** out beside his head at eye height (x 1.30 from his midline, against the shoulder at 0.715), with the elbow down so the forearm stands up and the wrist straight.
+
+### 2. Low figure
+- The figure now has its own places, `FIGURE_PLACES`:
+  - set point well in front of its big head and a little to its right;
+  - release higher and further forward;
+  - follow-through out over its right shoulder.
+- Its short guide arm lets go of the ball sooner (at 60% of the rise instead of 80%).
+- `drillscenes.js` uses these whenever the rig is the simple figure: always on Low, and until the athlete model loads on higher levels.
+- From the drill camera, the ball at the set point is now beside and in front of the head, and the follow-through arm is clear of the head.
+
+### 3. Phone spot chip covering the aim guide
+- New pure function `chipPlace` puts the chip in whichever top corner the guide's projected dots leave clear (left first), and fades it to 0.3 when neither is.
+- `drillscenes.js placeSpotChip` re-runs it only when aim, arc, spot, stage size or camera change.
+- Below 620 px the chip drops the distance (it is in the message under the stage). That makes it narrow enough for the top-right corner, which the guide never reaches on a phone.
+
+### 4. Desktop framing
+- The lens is 23.5° (was 19.5°) at 30 ft, the camera is 7 ft up (was 6), and it looks at 5.45 ft, 45% of the way to the rim.
+- The backboard now keeps 42–99 px of margin above it, the feet 13–23 px below them, and 155–214 px of guide is visible.
+
+### Per-spot numbers (55° arc, aim 0; before → after)
+Before = the original camera at eaa10af. Feet margin is negative when the feet are off the bottom of the stage.
+
+| stage | spot | rim px | board margin px | guide px in frame (dots out) | feet margin px |
+|---|---|---|---|---|---|
+| desktop 900×506 | top, slotL | 41 → 36 | 36–40 → 76–77 | 258 (9) → 211 (3) | −177 → 19 |
+| desktop | slotR, wingL | 41 → 36 | 35–36 → 68–70 | 258 (9) → 206 (4) | −177 → 21 |
+| desktop | wingR | 41 → 34 | 35 → 76 | 258 (9) → 214 (2) | −177 → 20 |
+| desktop | cornerL | 41 → 33 | 36 → 84 | 259 (9) → 212 (2) | −177 → 19 |
+| desktop | cornerR | 41 → 29 | 36 → 99 | 259 (9) → 206 (0) | −177 → 17 |
+| desktop | free throw | 54 → 41 | −15 → 55 | 223 (8) → 169 (0) | −207 → 23 |
+| phone 306×383 | top, slots, wings | 25 → 26–27 | 60–63 → 51–58 | 196 (2) → 156–162 (2–4) | −68 → 15–16 |
+| phone | cornerL | 25 → 25 | 60 → 64 | 196 (2) → 160 (2) | −68 → 15 |
+| phone | cornerR | 25 → 22 | 60 → 75 | 196 (2) → 155 (0) | −68 → 13 |
+| phone | free throw | 32 → 31 | 30 → 42 | 172 (0) → 128 (0) | −87 → 18 |
+
+The old guide's length came from it being a straight column seen from behind, with the shooter cut off at the waist.
+
+### Tests
+**New pure tests:**
+- Follow-through: shooting hand within 0.3 ft of the shooting shoulder's line and more than 1 ft forward; guide hand more than 0.3 ft outside the left shoulder; forearm turned more than 1 rad; guide wrist straight. Run against the code before this round it fails: `0.36: shooting hand -0.30 in line with the right shoulder`.
+- Frame margins: board margin over 40 px (desktop) and 30 px (phone); feet margin over 10 px; guide over 160 / 120 px in frame; at most 4 dots out.
+- Spot chip: no guide dot under it for every spot, desktop and phone, aims −5.5 to +5.5 and arcs 40, 55 and 66; the fade case is checked too.
+
+**New rig test:** the Low figure's hands stay in front of its head's centre and off its head, from the set point to the landing, jump shot and free throw. With the athlete's places it fails: `jump u=0.20 R hand on the head`.
+
+**Updated existing tests:**
+- The reach and set-point tests use the figure's own places for the figure rig.
+- "Guide hand still up" now means above eye height (over 0.55 ft above the shoulders) instead of above 1.0.
+
+The rules pin and all earlier tests stay green.
+
+### Played and rendered
+**Live play through the UI, no console errors:**
+- Three-point drill: Rattled in · Long by 1 ft · Rattled in · Long by 1.1 ft → unlocked.
+- Free throws: Swish · Rattled in · Swish → perfect.
+
+**Stepped play:** a make ("Swish!") and a miss.
+
+**Files are in /home/claude/wt/drillshot/ui-shots/drill-shot/:**
+- Sheets:
+  - `sheet-shooting-medium-r1.png`
+  - `sheet-shooting-low-r1.png`
+  - `sheet-bond-medium-r1.png`
+  - `sheet-bond-low-r1.png`
+  - `sheet-shooting-medium-390x844-r1.png`
+  - `sheet-shooting-low-390x844-r1.png`
+- Screenshots:
+  - `r1-shooting-{1280x800,390x844}-{dark,light}-{low,medium}.png`
+  - `r1-bond-{1280x800,390x844}-dark-medium.png`
+- Make and miss: `play-shooting-medium-{make,miss}-r1.png`
+- Live play: `live-{shooting,bond}-*-r1.png`
+- Close-up probes: `probe-shooting-medium-pron.png`, `probe-shooting-medium-pron2.png`, `probe-bond-medium-f3.png`, `probe-bond-medium-f4.png`
+
+I judged every fix in the drill-camera column at Medium and Low, jump shot and free throw, desktop and 390 px.
+
+**Time to first frame:** 129–326 ms (Low 129–189 ms), the same as before.
+
+**Harness:** `--mode probe` shows one moment close up with the forearm turn and wrist bend overridden, and `--size` renders a sheet at a phone size.
