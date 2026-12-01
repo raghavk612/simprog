@@ -233,3 +233,66 @@ I judged every fix in the drill-camera column at Medium and Low, jump shot and f
 **Time to first frame:** 129–326 ms (Low 129–189 ms), the same as before.
 
 **Harness:** `--mode probe` shows one moment close up with the forearm turn and wrist bend overridden, and `--size` renders a sheet at a phone size.
+
+---
+
+**Status:** DONE_WITH_CONCERNS
+
+**Commits:** a34820d on drill-shot ("Drill shot, review round 2: the Low figure's set point and release clear of its head from the drill camera"), fetched and pushed.
+
+**Tests:** `npm test` reports `# tests 672`, `# pass 672`, `# fail 0`. tests/drillshot.test.js plus tests/drillshotRig.test.js: 18 of 18 pass.
+
+**Concerns:**
+- **The Low figure's set point is not a textbook one.** Its arms are too short to hold a ball above its 0.6 ft head with the elbow at 90°. Ball and guide hand both above the head was out of reach, so I took your other option: the ball goes up over the right of the head and the guide hand stays out beside it. That means:
+  - the elbow is more open, about 110–125°;
+  - the guide hand only helps the ball up to the chin, then lets go and stays beside the head.
+
+  The athlete (Medium and High) keeps the full set point with the guide hand on the ball's side.
+- **The Medium follow-through still looks like both arms up.** From behind it is now two separate raised arms rather than an arch. Raising the guide hand to 0.88–0.95 ft (your optional change) puts both hands at or just above head height.
+- **I did not re-run `check:ui`.** This round changed no CSS or HTML.
+
+## Fix report, round 2
+
+### Finding 2: the Low figure at the set point and release, seen from the drill camera
+
+**Change (src/drillshot.js).** The figure's own `FIGURE_PLACES` now take the ball up its right side and over the right of its head. The values below are in the athlete's units; `poseShot` multiplies them by about 0.855 for the figure's shorter arm, giving the figure-size values in brackets.
+
+| place | athlete units | on the figure (ft) | what it does |
+|---|---|---|---|
+| chest (new) | −0.62, 0.50, 1.20 | | ball rises well in front of the face |
+| set | −0.88, 2.05, 0.58 | −0.75, 1.75, 0.50 | 0.75 ft right of its middle, level with the top of its head, in front |
+| release | −0.64, 2.28, 0.88 | −0.55, 1.95, 0.75 | shooting arm close to straight, at 95% of its reach |
+| guide hand off the ball | | 1.15, 0.86, 0.45 | leaves the ball at the chin (35% of the way up) and stays beside the head |
+
+`FIGURE_ROOM`, the old offset that pushed the figure's ball clear of its head, is no longer needed and is now zero.
+
+**What I saw.** I checked the drill-camera set point and release cells in sheet-shooting-low-r2.png and sheet-bond-low-r2.png:
+- Set point: the ball sits above and to the right of the head with the shooting hand under it, and the guide hand is visible beside the left of the head.
+- Release: the ball is higher, above the right of the head, and the arm is extended.
+- Free throw: the same, without the jump.
+- Side view: the release arm is now nearly straight (about 150°), no longer bent at 90°.
+- Phone stage (r2-shooting-390x844-dark-low.png) and desktop (r2-shooting-1280x800-dark-low.png): the frame is unchanged and the spot chip still clears the guide.
+
+### New test, failing first
+
+In tests/drillshotRig.test.js: the simple figure is posed and seen from `shotCamera` at four spots (top, wingL, cornerR, free throw). It runs for both the jump shot and the free throw, at the set point and at the release. The head (0.615 ft radius), the ball (0.39) and both hands (0.24) are projected as discs on the screen. Each of the ball and the two hands must be at least half outside the head's disc.
+
+Against the code before this fix it fails: `top jump shot set point: the ball is behind the head`.
+
+### Existing tests adjusted
+
+- **"Hands never behind or on the head" (rig test).** The ball now rises beside the head rather than straight in front of it. The check is now "not behind the head's centre and not touching the head", and the new projected test covers what the drill camera actually sees.
+- **Set-point elbow angle (pure test).** For the figure only, the upper limit is now 135° instead of 115°, for the reason in the concerns above.
+- **"Guide hand still up" (optional item, taken).** The guide hand after the release is now 0.95 ft above the shoulders, and 0.88 ft at landing (was 0.75 and 0.6). The test threshold is 0.85.
+
+### Renders
+
+All in /home/claude/wt/drillshot/ui-shots/drill-shot/:
+- `sheet-shooting-low-r2.png`
+- `sheet-bond-low-r2.png`
+- `sheet-shooting-medium-r2.png` (re-rendered because the guide-hand height is shared)
+- `sheet-bond-medium-r2.png`
+- `r2-shooting-1280x800-dark-low.png`
+- `r2-shooting-390x844-dark-low.png`
+
+Time to first frame on Low: 138–145 ms.
