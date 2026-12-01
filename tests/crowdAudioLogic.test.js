@@ -1,4 +1,4 @@
-// The crowd's decisions (src/crowdLogic.js): how loud the gym is, which reaction a play gets, what each playback
+// The crowd's decisions (src/crowdAudioLogic.js): how loud the gym is, which reaction a play gets, what each playback
 // speed lets through, and the variety rules that keep two reactions in a row from sounding the same.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ import {
   ReactionPicker,
   layerPlan,
   rngFrom,
-} from '../src/crowdLogic.js';
+} from '../src/crowdAudioLogic.js';
 
 const late = { played: 62, total: 64 };
 const early = { played: 2, total: 64 };

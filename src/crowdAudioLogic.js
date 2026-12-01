@@ -1,7 +1,8 @@
-// The crowd's decisions, as pure functions (no Web Audio here; tests/crowdLogic.test.js covers them): how loud the gym is
-// (crowdTarget, smoothed and held to six bed levels with hysteresis), which reaction a play gets (crowdReaction), what each
-// playback speed lets through, and the variety rules (ReactionPicker, layerPlan) that keep two reactions in a row from
-// sounding the same. src/crowd.js plays what these decide. The numbers are tuning starting points set by ear
+// What the crowd's sound does (the seated fans you see are src/crowd.js), as pure functions (no Web Audio here;
+// tests/crowdAudioLogic.test.js covers them): how loud the gym is (crowdTarget, smoothed and held to six bed levels
+// with hysteresis), which reaction a play gets (crowdReaction), what each playback speed lets through, and the variety
+// rules (ReactionPicker, layerPlan) that keep two reactions in a row from sounding the same. src/crowdAudio.js plays
+// what these decide. The numbers are tuning starting points set by ear
 // (docs/superpowers/reports/2026-11-30-crowd-audio-research.md), not measurements.
 //
 // "Fans" are the crowd's own team: the venue's. At home that is the Kangs ('home' in the clips); at an away game it is the
