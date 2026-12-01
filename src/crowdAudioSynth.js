@@ -87,13 +87,15 @@ function polyblep(t, dt) {
 /* One voice added into out from sample `at` for n samples. ctl(t) (seconds from the voice's start, called once per 32
    samples) gives {f0, f: [F1, F2, F3], amp, fric}: pitch, formant targets, loudness and a fricative hiss (f, s, h).
    opt: breath (0 voiced .. 1 whispered), tilt (Hz: the source's low-pass, darker below), lp (Hz: distance), scale
-   (formant scale for the voice's size), gain. */
+   (formant scale for the voice's size), bw (formant bandwidth scale: shouting voices are wider), gain. */
 function voice(out, at, n, ctl, rng, rate, opt) {
   const fa = new Biquad(),
     fb = new Biquad(),
     fc = new Biquad(),
     tiltK = onePole(opt.tilt, rate),
     lpK = onePole(opt.lp, rate),
+    hissK = onePole(Math.min(rate * 0.4, opt.lp * 1.4), rate),
+    bw = opt.bw || 1,
     voiced = (1 - opt.breath) * 2.2,
     breath = opt.breath * 2.4,
     gain = opt.gain;
@@ -102,6 +104,7 @@ function voice(out, at, n, ctl, rng, rate, opt) {
     lpY = 0,
     lp2 = 0,
     lastNoise = 0,
+    hiss = 0,
     amp0 = 0,
     fric0 = 0,
     F = null;
@@ -111,9 +114,9 @@ function voice(out, at, n, ctl, rng, rate, opt) {
       target = c.f;
     if (!F) F = target.map(v => v * opt.scale);
     else for (let k = 0; k < 3; k++) F[k] += (target[k] * opt.scale - F[k]) * 0.18;
-    fa.bandpass(F[0], F[0] / 85, rate);
-    fb.bandpass(F[1], F[1] / 115, rate);
-    fc.bandpass(F[2], F[2] / 165, rate);
+    fa.bandpass(F[0], F[0] / (85 * bw), rate);
+    fb.bandpass(F[1], F[1] / (115 * bw), rate);
+    fc.bandpass(F[2], F[2] / (165 * bw), rate);
     const dt = Math.min(0.45, c.f0 / rate),
       stop = Math.min(end, b + BLOCK),
       amp1 = c.amp,
@@ -130,7 +133,9 @@ function voice(out, at, n, ctl, rng, rate, opt) {
         y = fa.run(src) + 0.55 * fb.run(src) + 0.28 * fc.run(src);
       lpY += lpK * (y - lpY);
       lp2 += lpK * (lpY - lp2);
-      out[at + i] += gain * (lp2 * a + fr * 0.35 * (noise - lastNoise));
+      // the hiss is high-passed noise (a first difference), low-passed by the voice's distance like the rest of it
+      hiss += hissK * (noise - lastNoise - hiss);
+      out[at + i] += gain * (lp2 * a + fr * 0.07 * hiss);
       lastNoise = noise;
     }
     amp0 = amp1;
@@ -147,13 +152,16 @@ function wash(
   env,
   rng,
   rate,
-  { centres = [650, 1500], q = 1.2, drift = 0.15, gain = 1, low = 0 } = {},
+  { centres = [650, 1500], q = 1.2, drift = 0.15, gain = 1, low = 0, top = 3500 } = {},
 ) {
   const f1 = new Biquad(),
     f2 = new Biquad(),
-    lowK = onePole(260, rate);
+    lowK = onePole(260, rate),
+    topK = onePole(top, rate);
   let brown = 0,
     lowY = 0,
+    t1 = 0,
+    t2 = 0,
     e0 = 0;
   const p1 = rng() * TAU,
     p2 = rng() * TAU,
@@ -169,7 +177,9 @@ function wash(
     for (let i = b; i < stop; i++) {
       const e = e0 + ((e1 - e0) * (i - b)) / BLOCK,
         x = rng() * 2 - 1;
-      let y = f1.run(x) + 0.7 * f2.run(x);
+      t1 += topK * (f1.run(x) + 0.7 * f2.run(x) - t1);
+      t2 += topK * (t1 - t2); // a crowd's mass rolls off above a few kHz
+      let y = t2 * 1.4;
       if (low) {
         brown = (brown + 0.02 * x) / 1.02;
         lowY += lowK * (brown - lowY);
@@ -253,7 +263,7 @@ function babbler(rng, seconds, spec) {
       f0: s.f0 * (1 + 0.015 * Math.sin(vibPhase + TAU * vib * tt)) * (1 - 0.06 * u),
       f: s.vowel,
       amp: s.amp * env,
-      fric: u < 0.12 ? s.fric * (1 - u / 0.12) : 0,
+      fric: u < 0.14 ? s.fric * Math.sin((Math.PI * u) / 0.14) : 0,
     };
   };
 }
@@ -364,6 +374,7 @@ export function renderBedLoop({ level, seed = 1, seconds = BED_LOOPS[0], rate = 
       tilt: 500 + 900 * (level / 5) + between(rng, -100, 200),
       lp: spec.lp * (0.45 + 0.55 * (1 - d)),
       scale: scaleFor(f0) * between(rng, 0.95, 1.05),
+      bw: 1.2 + 0.1 * level,
       gain: (0.25 + 0.75 * (1 - d) ** 2) * (near ? 1 : 0.8),
     });
   }
@@ -397,7 +408,8 @@ export function renderBedLoop({ level, seed = 1, seconds = BED_LOOPS[0], rate = 
    0..1 life), holds, and dies away. */
 function shouter(rng, { f0, path, contour, dur, attack, release, tremolo = 0 }) {
   const vib = between(rng, 4.5, 7),
-    vph = rng() * TAU;
+    vph = rng() * TAU,
+    h = rng() < 0.3 ? between(rng, 0.3, 0.8) : 0; // some start with a breathy h ("hey", "ha")
   return t => {
     const u = Math.min(1, Math.max(0, t / dur)),
       seg = u * (path.length - 1),
@@ -415,7 +427,7 @@ function shouter(rng, { f0, path, contour, dur, attack, release, tremolo = 0 }) 
       f0: f0 * contour(u) * (1 + 0.02 * Math.sin(vph + TAU * vib * t)),
       f: [0, 1, 2].map(i => A[i] + (B[i] - A[i]) * w),
       amp: t > dur ? 0 : env * (1 + tremolo * Math.sin(vph + TAU * 6 * t)),
-      fric: t < 0.04 ? 0.4 : 0,
+      fric: h && t < 0.07 ? h * Math.sin((Math.PI * t) / 0.07) : 0,
     };
   };
 }
@@ -460,11 +472,12 @@ const SHOUTS = {
     ],
     contour: rng => contours.rise(between(rng, 0.1, 0.25), between(rng, 0.1, 0.3)),
     attack: [0.04, 0.12],
-    breath: 0.3,
+    breath: 0.22,
     tilt: 1600,
     lp: 4500,
-    mass: 0.9,
+    mass: 0.6,
     massCentres: [900, 2100],
+    top: 4000,
     whistles: 0.4,
     db: -24,
     tail: 0.6,
@@ -482,11 +495,12 @@ const SHOUTS = {
     ],
     contour: rng => contours.rise(between(rng, 0.15, 0.3), between(rng, 0.15, 0.35)),
     attack: [0.06, 0.2],
-    breath: 0.3,
+    breath: 0.22,
     tilt: 1800,
     lp: 5000,
-    mass: 1.4,
+    mass: 1,
     massCentres: [800, 2000],
+    top: 4500,
     whistles: 0.8,
     db: -22,
     tail: 1.2,
@@ -503,11 +517,12 @@ const SHOUTS = {
     ],
     contour: rng => contours.fall(between(rng, 0.22, 0.4)),
     attack: [0.1, 0.3],
-    breath: 0.45,
+    breath: 0.3,
     tilt: 700,
     lp: 1900,
     mass: 0.6,
     massCentres: [450, 950],
+    top: 1600,
     whistles: 0,
     db: -26,
     tail: 0.4,
@@ -528,6 +543,7 @@ const SHOUTS = {
     lp: 2600,
     mass: 0.5,
     massCentres: [400, 900],
+    top: 2000,
     whistles: 0,
     db: -25,
     tail: 0.4,
@@ -548,6 +564,7 @@ const SHOUTS = {
     lp: 2400,
     mass: 0.5,
     massCentres: [600, 1200],
+    top: 2200,
     whistles: 0,
     db: -26,
     tail: 0.3,
@@ -586,6 +603,7 @@ function renderShout(key, rng, rate) {
         tilt: s.tilt * between(rng, 0.8, 1.25),
         lp: s.lp * between(rng, 0.6, 1),
         scale: scaleFor(f0),
+        bw: between(rng, 1.5, 2.1),
         gain: between(rng, 0.45, 1),
       },
     );
@@ -602,7 +620,7 @@ function renderShout(key, rng, rate) {
     t => s.mass * (t < swellIn ? t / swellIn : t < hold ? 1 : Math.max(0, 1 - (t - hold) / fade) ** 1.5),
     rng,
     rate,
-    { centres: s.massCentres, q: 1, drift: key === 'groan' ? 0 : 0.1, gain: 0.16 },
+    { centres: s.massCentres, q: 1, drift: key === 'groan' ? 0 : 0.1, gain: 0.16, top: s.top },
   );
   if (rng() < s.whistles)
     whistle(out, Math.round(between(rng, 0.1, 0.6) * rate), rate, rng, between(rng, 0.03, 0.06));
@@ -683,7 +701,7 @@ function renderChant(rng, rate) {
         }),
         rng,
         rate,
-        { breath: 0.3, tilt: 1500, lp: 4000, scale: scaleFor(f0), gain },
+        { breath: 0.3, tilt: 1500, lp: 4000, scale: scaleFor(f0), bw: 1.6, gain },
       );
       const t1 = t0 + beat,
         sing = shouter(rng, {
@@ -709,7 +727,7 @@ function renderChant(rng, rate) {
         },
         rng,
         rate,
-        { breath: 0.3, tilt: 1400, lp: 4500, scale: scaleFor(f0), gain },
+        { breath: 0.3, tilt: 1400, lp: 4500, scale: scaleFor(f0), bw: 1.6, gain },
       );
     }
   }
