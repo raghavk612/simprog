@@ -26,8 +26,14 @@ import {
   layerPlan,
   rngFrom,
 } from './crowdAudioLogic.js';
-import { SYNTH_RATE, LIMITER_THRESHOLD_DB } from './crowdAudioSynth.js';
+import { SYNTH_RATE, LIMITER_THRESHOLD_DB, renderJob } from './crowdAudioSynth.js';
 import { CROWD_RECORDINGS } from './crowdAudioRecordings.js';
+
+// The worker, bundled into the page as a blob (Vite's ?worker&inline): no file of its own to download. Vite replaces this
+// call when it builds; node (the tests) has no import.meta.env, skips it, and renders on its own thread.
+const INLINE_WORKER = import.meta.env
+  ? import.meta.glob('./crowdAudioWorker.js', { query: '?worker&inline', import: 'default', eager: true })
+  : {};
 
 export const MAX_VOICES = 12;
 const POOL = 6, // pre-rendered variants per reaction; each is re-rendered with a new seed after REUSE plays
@@ -58,14 +64,14 @@ export function workerRunner() {
       globalThis.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 500 }) : setTimeout(r, 30),
     );
   const local = async job => {
-    const { renderJob } = await import('./crowdAudioSynth.js');
     await idle();
     return renderJob(job);
   };
   const boot = (async () => {
     try {
       if (typeof Worker !== 'function') return;
-      const { default: CrowdWorker } = await import('./crowdAudioWorker.js?worker&inline');
+      const CrowdWorker = Object.values(INLINE_WORKER)[0];
+      if (!CrowdWorker) return;
       worker = new CrowdWorker();
       worker.onmessage = e => {
         const w = waiting.get(e.data.id);

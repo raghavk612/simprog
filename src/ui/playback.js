@@ -3,7 +3,7 @@
 import * as E from '../engine.js';
 import { up, t, tu, localeTag } from '../i18n/index.js';
 import { isDunk, CLIP_SECONDS } from '../basketball.js';
-import { play } from '../audio.js';
+import { play, crowdEvent } from '../audio.js';
 import { commentaryText as commentary, feedLines, logText, tv } from '../narrative.js';
 import { speak } from '../speech.js';
 import { getSound, getA11y } from '../settings.js';
@@ -19,6 +19,24 @@ import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
 
 let cued = ''; // the last play read out, so each is read once
+let chanted = ''; // the last visitors' possession the student section was offered
+let shown = null; // the score the gym last showed ({seed, margin}): the match's own score runs a play ahead of it
+// What the crowd needs to know about the game on screen (src/crowdAudio.js): the venue, the score shown, how far the
+// game has gone, the playback speed, reduced motion, and whether a dialog is open over it.
+export function crowdInfo(extra = {}) {
+  const m = state?.match || ui.closingMatch,
+    game = ui.closingMatch ? state?.results?.at(-1) : state?.schedule?.[state?.week],
+    margin = m && shown?.seed === m.seedStart ? shown.margin : m ? m.home - m.away : 0;
+  return {
+    venueHome: game?.home !== false,
+    margin,
+    played: m?.possession ?? 0,
+    speed: arena.speed || 1,
+    reduced: !!getA11y().reducedMotion,
+    dialog: !!modal.open,
+    ...extra,
+  };
+}
 export function tipOff() {
   const bad = E.lineupIssues(state);
   if (bad.length) throw Error(issueText(bad));
@@ -58,6 +76,7 @@ function quarterBreak() {
   breakSeen = `${m.seedStart}|${m.possession}`;
   breakAuto = ui.auto;
   ui.auto = false;
+  crowdEvent({ type: 'quarterEnd' }, crowdInfo());
   const o = E.opponent(state),
     H = r.teams.home,
     A = r.teams.away,
@@ -96,6 +115,7 @@ function quarterBreak() {
       <h3>${t('break.suggested')}</h3>
       ${sg || `<p>${t('break.none')}</p>`}
       ${btn(t('break.keep'), 'break-go', 'primary wide break-go')}`,
+    { crowd: 'dip' },
   );
   releaseToasts(); // what waited during the quarter shows over the break
 }
@@ -111,12 +131,25 @@ export function resumeBreak() {
 function cueFor(c) {
   return c.outcome === 'made' ? (c.three ? 'three' : 'swish') : c.outcome === 'miss' ? 'rim' : c.outcome;
 }
-// The crowd reacts to big plays: it roars for the Kangs' threes, dunks and blocks, and groans for the visitors'.
-function crowdReaction(c) {
-  const big = c.outcome === 'made' && (c.three || isDunk(c.kind));
-  if (c.team === 'home' && (big || c.outcome === 'steal')) play('cheer');
-  else if (c.team === 'away' && big) play('groan');
-  else if (c.outcome === 'block') play(c.team === 'away' ? 'cheer' : 'groan');
+// The crowd reacts to each play (src/crowdAudioLogic.js crowdReaction decides how: a clip's team is the offence, so an
+// away clip that ends in a steal is a Kangs steal). Replays have no crowd.
+function crowdReaction(p) {
+  const c = p.clip,
+    m = state?.match || ui.closingMatch;
+  if (m) shown = { seed: m.seedStart, margin: p.home - p.away };
+  crowdEvent(
+    {
+      type: 'play',
+      team: c.team,
+      outcome: c.outcome,
+      three: !!c.three,
+      dunk: isDunk(c.kind),
+      andOne: !!c.andOne,
+      putback: c.putback,
+      points: c.points || 0,
+    },
+    crowdInfo(),
+  );
 }
 // Each resolved play once: its sound, the crowd, the commentary (spoken if speech is on), and the score read out
 // for screen-reader users who cannot follow the 3D scene.
@@ -125,7 +158,7 @@ export function reportPlay(p) {
   if (cued === id) return;
   cued = id;
   play(cueFor(p.clip));
-  crowdReaction(p.clip);
+  crowdReaction(p);
   const line = commentary(p.clip);
   const spoke = speak(line, {
     tag: localeTag(),
@@ -140,6 +173,10 @@ export function reportPlay(p) {
 }
 export function syncPresentation(p) {
   if (!p) return;
+  if (p.index === 1 && !p.resolved && !ui.replayEvent && chanted !== `${arena.run}`) {
+    chanted = `${arena.run}`;
+    crowdEvent({ type: 'defense' }, crowdInfo()); // the student section, when the gym is loud
+  }
   if ($('#live-home')) $('#live-home').textContent = p.home;
   if ($('#live-away')) $('#live-away').textContent = p.away;
   const banner = $('.live-action');
@@ -184,6 +221,11 @@ export function syncPresentation(p) {
     ui.pendingResult = null;
     ui.closingMatch = null;
     ui.auto = false;
+    const r = state.results[index];
+    crowdEvent(
+      { type: 'final' },
+      crowdInfo({ margin: r.home - r.away, played: Math.max(64, r.events?.at(-1)?.number ?? 64) }),
+    );
     // The game is over and Game day already shows the next opponent, so the result and the postgame open over Home.
     go('home');
     play(state.results[index].won ? 'victory' : 'defeat');
@@ -320,6 +362,7 @@ function huddleOption(id, n, side) {
 }
 export function askTimeout() {
   ui.auto = false;
+  crowdEvent({ type: 'timeout' }, crowdInfo({ dialog: true }));
   const h = E.huddlePreview(state);
   const pips = Array.from(
     { length: h.total },
@@ -340,6 +383,7 @@ export function askTimeout() {
           ${huddleOption('calm', 1, h.calm)} ${huddleOption('belief', 2, h.belief)}
         </div>
       </div>`,
+    { crowd: 'dip' },
   );
 }
 // Quarter break: "Keep going", or one of the suggested adjustments.

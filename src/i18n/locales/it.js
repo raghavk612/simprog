@@ -1237,17 +1237,22 @@ export default {
         uiClick: { name: 'Clic dell’interfaccia', desc: 'Clic quando usi pulsanti e menu' },
         cheer: {
           name: 'Boato del pubblico',
-          desc: 'Il pubblico ruggisce per triple, schiacciate e stoppate',
+          desc: 'Il pubblico esulta e applaude le belle giocate della sua squadra',
         },
         groan: {
           name: 'Lamento del pubblico',
-          desc: 'Un lamento quando gli ospiti segnano o un tiro viene stoppato',
+          desc: 'Lamenti, «uuuh» e sospiri quando un’azione va male per la sua squadra',
         },
-        crowd: { name: 'Ambiente del pubblico', desc: 'Un lieve brusio del pubblico durante la partita' },
+        crowd: {
+          name: 'Ambiente del pubblico',
+          desc: 'Il pubblico durante la partita, più forte quando il punteggio è in bilico. Disattivato: nessun pubblico',
+        },
       },
       commentary: 'Commento parlato in diretta',
       commentaryDesc:
         'Una voce legge ogni azione nella tua lingua, con le voci del tuo dispositivo. Funziona solo con l’audio attivo. Disattivala se usi uno screen reader.',
+      crowdVolume: 'Volume del pubblico',
+      crowdVolumeDesc: 'Quanto è forte il pubblico durante la partita, in proporzione al volume generale',
     },
     accessibility: {
       visual: 'Visivo',

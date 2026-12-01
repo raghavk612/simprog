@@ -30,6 +30,17 @@ test('sound settings fall back to safe defaults and clamp bad values', () => {
   assert.equal(normalizeSound({ volume: -3 }).volume, 0);
   assert.equal(normalizeSound({ volume: 'loud' }).volume, SOUND_DEFAULTS.volume);
 });
+test('the crowd has its own volume, saved and clamped like the master volume', () => {
+  assert.equal(SOUND_DEFAULTS.crowdVolume, 0.6);
+  assert.equal(normalizeSound({ crowdVolume: 0.25 }).crowdVolume, 0.25);
+  assert.equal(normalizeSound({ crowdVolume: 4 }).crowdVolume, 1);
+  assert.equal(normalizeSound({ crowdVolume: 'roar' }).crowdVolume, SOUND_DEFAULTS.crowdVolume);
+  assert.equal(
+    normalizeSound({ volume: 0.5 }).crowdVolume,
+    SOUND_DEFAULTS.crowdVolume,
+    'older saves get the default',
+  );
+});
 test('accessibility settings are validated field by field', () => {
   assert.deepEqual(normalizeA11y(null), A11Y_DEFAULTS);
   const a = normalizeA11y({

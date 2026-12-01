@@ -1,4 +1,6 @@
 // Synthesized sound effects: no audio files. The AudioContext is created on first use so the browser autoplay policy is respected.
+// The live game's crowd (its bed and its reactions to plays) is src/crowdAudio.js, started and fed from here.
+import { createCrowd, reactionSwitch } from './crowdAudio.js';
 export const SOUND_KEYS = [
   'swish',
   'three',
@@ -20,14 +22,17 @@ export const SOUND_KEYS = [
 ];
 let ctx = null,
   volume = 0.35,
+  crowdVolume = 0.6,
   muted = true,
   bypass = false;
 const enabled = Object.fromEntries(SOUND_KEYS.map(k => [k, true]));
-export function configureAudio({ volume: v, muted: m, toggles } = {}) {
+export function configureAudio({ volume: v, crowdVolume: cv, muted: m, toggles } = {}) {
   if (typeof v === 'number') volume = Math.max(0, Math.min(1, v));
+  if (typeof cv === 'number') crowdVolume = Math.max(0, Math.min(1, cv));
   if (typeof m === 'boolean') muted = m;
   if (toggles) for (const k of SOUND_KEYS) if (typeof toggles[k] === 'boolean') enabled[k] = toggles[k];
-  if (bed && (muted || !enabled.crowd)) stopCrowd();
+  crowd?.setVolume(volume * crowdVolume);
+  if (crowd && (muted || !enabled.crowd)) crowd.stop({ hard: muted });
 }
 function context() {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
@@ -214,63 +219,51 @@ export function preview(key = 'swish') {
     bypass = false;
   }
 }
-// Ambient crowd for a live game: looping low noise that swells a little now and then. It follows the master mute and the 'crowd' switch.
-let bed = null,
-  bedBuffer = null;
-function brownNoise(c, seconds = 4) {
-  const buffer = c.createBuffer(1, Math.ceil(c.sampleRate * seconds), c.sampleRate),
-    d = buffer.getChannelData(0);
-  let last = 0;
-  for (let i = 0; i < d.length; i++) {
-    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
-    d[i] = last * 3.5;
-  }
-  return buffer;
-}
-export function startCrowd() {
-  if (bed || muted || !enabled.crowd) return;
+/* The live game's crowd. info (all optional): venueHome, margin (Kangs minus visitors), played (possessions), speed
+   (playback), reduced (reduced motion: smaller swings, no sudden roars), dialog (a timeout or quarter break is open over
+   the game: the bed dips). It follows the master mute and the 'crowd' switch; reactions also follow 'cheer' (the good
+   ones) and 'groan' (the sighs). startCrowd on a running crowd only passes the new info on. */
+let crowd = null;
+function crowdEngine() {
+  if (crowd) return crowd;
   const c = context();
-  if (!c) return;
+  if (!c) return null;
   try {
-    const src = c.createBufferSource(),
-      low = c.createBiquadFilter(),
-      g = c.createGain(),
-      lfo = c.createOscillator(),
-      depth = c.createGain();
-    bedBuffer ??= brownNoise(c);
-    src.buffer = bedBuffer;
-    src.loop = true;
-    low.type = 'lowpass';
-    low.frequency.value = 650;
-    g.gain.value = Math.max(0.09 * volume, 0.0005);
-    // The slow swell is its own stage in series, so fading the master really fades everything.
-    const swell = c.createGain();
-    swell.gain.value = 1;
-    lfo.frequency.value = 0.12;
-    depth.gain.value = 0.3;
-    lfo.connect(depth).connect(swell.gain);
-    src.connect(low).connect(swell).connect(g).connect(c.destination);
-    src.start();
-    lfo.start();
-    bed = { src, lfo, g, swell };
+    crowd = createCrowd(c);
+    crowd.setVolume(volume * crowdVolume);
+    if (import.meta.env?.DEV) globalThis.__kangsCrowd = crowd; // dev: its log of what each play got
   } catch {
-    bed = null;
+    crowd = null;
   }
+  return crowd;
 }
-export function stopCrowd() {
-  if (!bed) return;
-  const b = bed;
-  bed = null;
+export function startCrowd(info = {}) {
+  if (muted || !enabled.crowd) return;
   try {
-    b.g.gain.cancelScheduledValues(0);
-    b.g.gain.setTargetAtTime(0.0001, b.g.context.currentTime, 0.12);
-    setTimeout(() => {
-      try {
-        b.src.stop();
-        b.lfo.stop();
-        b.g.disconnect();
-      } catch {}
-    }, 900);
+    crowdEngine()?.start(info);
   } catch {}
 }
-export const crowdRunning = () => !!bed;
+export function updateCrowd(info = {}) {
+  if (crowd?.running) crowd.update(info);
+}
+export function stopCrowd() {
+  try {
+    crowd?.stop();
+  } catch {}
+}
+// A game event for the crowd to react to (src/crowdAudioLogic.js crowdReaction lists them); nothing if it is not running.
+export function crowdEvent(ev, info = {}) {
+  if (!crowd?.running || muted || !enabled.crowd) return null;
+  try {
+    return crowd.event(ev, info, { allow: key => enabled[reactionSwitch(key)] });
+  } catch {
+    return null;
+  }
+}
+// A crowd reaction even when muted, so the crowd volume can be checked before sound is switched on.
+export function previewCrowd(key = 'cheer') {
+  try {
+    crowdEngine()?.preview(key);
+  } catch {}
+}
+export const crowdRunning = () => !!crowd?.running;

@@ -1118,13 +1118,24 @@ export default {
         victory: { name: '胜利', desc: '获胜后的号角声' },
         defeat: { name: '失利', desc: '失利后轻柔下行的乐句' },
         uiClick: { name: '界面点击声', desc: '使用按钮和菜单时的点击声' },
-        cheer: { name: '观众欢呼', desc: '三分、扣篮和盖帽时观众欢呼' },
-        groan: { name: '观众叹息', desc: '客队命中关键球或投篮被盖帽时叹息' },
-        crowd: { name: '场内氛围声', desc: '比赛进行时轻柔的人群嘈杂声' },
+        cheer: {
+          name: '观众欢呼',
+          desc: '观众为所支持球队的好球欢呼鼓掌',
+        },
+        groan: {
+          name: '观众叹息',
+          desc: '比赛对所支持球队不利时观众的叹息和“哦”声',
+        },
+        crowd: {
+          name: '场内氛围声',
+          desc: '比赛进行时的观众声，比分越接近越响。关闭：没有观众声',
+        },
       },
       commentary: '语音实况解说',
       commentaryDesc:
         '用你设备上的语音，以你的语言朗读每个回合。仅在声音开启时有效。如果你使用屏幕阅读器，请关闭它。',
+      crowdVolume: '观众音量',
+      crowdVolumeDesc: '比赛进行时观众声音的大小（占总音量的比例）',
     },
     accessibility: {
       visual: '视觉',

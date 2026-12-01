@@ -25,9 +25,11 @@ export const COLOR_MODES = ['none', 'deuteranopia', 'protanopia', 'tritanopia'];
 export const FONT_FAMILIES = ['default', 'modern', 'readable'];
 export const PLAYBACK_SPEEDS = [0.5, 0.75, 1];
 export const TEXT_SCALE = { min: 0.7, max: 1.8, step: 0.05 };
-// Sound effects start off, as before; volume and the individual sounds are remembered.
+// Sound effects start off, as before; volume and the individual sounds are remembered. crowdVolume scales the live game's
+// crowd under the master volume.
 export const SOUND_DEFAULTS = {
   volume: 0.35,
+  crowdVolume: 0.6,
   muted: true,
   commentary: true,
   toggles: Object.fromEntries(SOUND_KEYS.map(k => [k, true])),
@@ -61,6 +63,7 @@ export function normalizeSound(raw) {
     t = r.toggles && typeof r.toggles === 'object' ? r.toggles : {};
   return {
     volume: num(r.volume, 0, 1, SOUND_DEFAULTS.volume),
+    crowdVolume: num(r.crowdVolume, 0, 1, SOUND_DEFAULTS.crowdVolume),
     muted: bool(r.muted, SOUND_DEFAULTS.muted),
     commentary: bool(r.commentary, SOUND_DEFAULTS.commentary),
     toggles: Object.fromEntries(SOUND_KEYS.map(k => [k, bool(t[k], true)])),

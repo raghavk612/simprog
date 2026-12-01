@@ -1233,16 +1233,24 @@ export default {
         victory: { name: 'Victoria', desc: 'Una fanfarria tras ganar' },
         defeat: { name: 'Derrota', desc: 'Una frase suave y descendente tras perder' },
         uiClick: { name: 'Clics de la interfaz', desc: 'Clics al usar botones y menús' },
-        cheer: { name: 'Ovación del público', desc: 'El público ruge con triples, mates y tapones' },
+        cheer: {
+          name: 'Ovación del público',
+          desc: 'El público aclama y aplaude las buenas jugadas de su equipo',
+        },
         groan: {
           name: 'Lamento del público',
-          desc: 'Un lamento cuando anotan los visitantes o tapan un tiro',
+          desc: 'Lamentos, «uuuh» y suspiros cuando una jugada sale mal para su equipo',
         },
-        crowd: { name: 'Ambiente del público', desc: 'Un suave murmullo del público durante el partido' },
+        crowd: {
+          name: 'Ambiente del público',
+          desc: 'El público durante el partido, más fuerte cuando el marcador está ajustado. Desactivado: sin público',
+        },
       },
       commentary: 'Comentarios hablados en directo',
       commentaryDesc:
         'Una voz lee cada jugada en tu idioma con las voces de tu dispositivo. Solo funciona con el sonido activado. Desactívalo si usas un lector de pantalla.',
+      crowdVolume: 'Volumen del público',
+      crowdVolumeDesc: 'Qué tan fuerte suena el público durante el partido, en proporción al volumen general',
     },
     accessibility: {
       visual: 'Visual',

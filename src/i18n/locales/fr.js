@@ -1253,17 +1253,22 @@ export default {
         },
         cheer: {
           name: 'Acclamations du public',
-          desc: 'Le public rugit pour les trois points, dunks et contres',
+          desc: 'Le public acclame et applaudit les belles actions de son équipe',
         },
         groan: {
           name: 'Gémissement du public',
-          desc: 'Un gémissement quand les visiteurs marquent gros ou qu’un tir est contré',
+          desc: 'Grognements, « oooh » et soupirs quand une action tourne mal pour son équipe',
         },
-        crowd: { name: 'Ambiance du public', desc: 'Un doux murmure du public pendant le match' },
+        crowd: {
+          name: 'Ambiance du public',
+          desc: 'Le public pendant le match, plus fort quand le score est serré. Désactivé : aucun public',
+        },
       },
       commentary: 'Commentaire parlé en direct',
       commentaryDesc:
         'Une voix lit chaque action à voix haute dans votre langue, avec les voix de votre appareil. Fonctionne uniquement quand le son est activé. Désactivez-la si vous utilisez un lecteur d’écran.',
+      crowdVolume: 'Volume du public',
+      crowdVolumeDesc: 'Le volume du public pendant le match, en proportion du volume général',
     },
     accessibility: {
       visual: 'Visuel',

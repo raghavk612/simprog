@@ -18,7 +18,7 @@ import {
   FONT_FAMILIES,
   PLAYBACK_SPEEDS,
 } from './settings.js';
-import { SOUND_KEYS, preview } from './audio.js';
+import { SOUND_KEYS, preview, previewCrowd } from './audio.js';
 import { ACTIONS, DEFAULT_KEYS, loadKeys, saveKeys, keyLabel, findConflict } from './keys.js';
 import { announce } from './a11y.js';
 const esc = s =>
@@ -87,6 +87,20 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
             text: pct,
           },
         ) +
+          rangeRow(
+            'sound.crowdVolume',
+            t('settings.sound.crowdVolume'),
+            t('settings.sound.crowdVolumeDesc'),
+            s.crowdVolume,
+            {
+              min: 0,
+              max: 1,
+              step: 0.05,
+              low: t('settings.sound.quiet'),
+              high: t('settings.sound.loud'),
+              text: pct,
+            },
+          ) +
           toggleRow(
             'sound.enabled',
             t('settings.sound.sfxEnabled'),
@@ -414,6 +428,7 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
       pct = `${Math.round(value * 100)}%`,
       key = el.dataset.sRange;
     if (key === 'sound.volume') setSound({ volume: value });
+    else if (key === 'sound.crowdVolume') setSound({ crowdVolume: value });
     else setByPath(key, value);
     const out = modal.querySelector(`#o-${CSS.escape(key)}`);
     if (out) out.textContent = pct;
@@ -423,6 +438,7 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
     const range = e.target.closest?.('[data-s-range]');
     if (range && modal.contains(range)) {
       if (range.dataset.sRange === 'sound.volume') preview('swish');
+      if (range.dataset.sRange === 'sound.crowdVolume') previewCrowd('cheer');
       return;
     }
     const el = e.target.closest?.('[data-s-select]');

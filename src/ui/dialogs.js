@@ -1,6 +1,6 @@
 // The dialog (show), the yes/no confirm, Settings, the sound toggle and the credits.
 import { t, tu } from '../i18n/index.js';
-import { stopCrowd, play } from '../audio.js';
+import { stopCrowd, updateCrowd, play } from '../audio.js';
 import { stopSpeech } from '../speech.js';
 import { createSettingsDialog } from '../settingsDialog.js';
 import { getSound, setSound } from '../settings.js';
@@ -57,9 +57,17 @@ export function confirmDialog(
     d.querySelector('[data-no]').focus();
   });
 }
-export function show(content) {
+// crowd: 'dip' keeps the live game's crowd going, quieter, under the dialog (a timeout huddle, a quarter break);
+// any other dialog stops it.
+export function show(content, { crowd } = {}) {
   arena.paused = true;
-  stopCrowd();
+  if (crowd === 'dip') {
+    modal.dataset.crowd = 'dip';
+    updateCrowd({ dialog: true });
+  } else {
+    delete modal.dataset.crowd;
+    stopCrowd();
+  }
   stopSpeech();
   modal.innerHTML = html`
     ${btn('×', 'close', 'close', `aria-label="${esc(t('a11y.closeDialog'))}"`)}

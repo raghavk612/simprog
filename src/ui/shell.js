@@ -43,7 +43,7 @@ import { reducedMotion } from './uiMotion.js';
 import { game } from './screens/game.js';
 import { journal, bracketView, standingsView, dataView } from './screens/season.js';
 import { demo, renderDemoGuide, leaveDemo } from './demo.js';
-import { syncPresentation } from './playback.js';
+import { syncPresentation, crowdInfo } from './playback.js';
 import { notify } from './toast.js';
 import { nthKeys, scrollPlaces, restoreScroll } from './renderKeep.js';
 
@@ -386,9 +386,10 @@ export function goFromNav(v) {
   if (morph) document.startViewTransition(() => go(v));
   else go(v);
 }
-// The ambient crowd runs only during a live game.
+// The crowd runs only during a live game (on, quieter, under a timeout or quarter-break dialog: dialogs.js show).
 export function syncCrowd() {
-  if (view === 'game' && state?.match && !ui.replayEvent && !modal.open) startCrowd();
+  const dip = modal.open && modal.dataset.crowd === 'dip';
+  if (view === 'game' && state?.match && !ui.replayEvent && (!modal.open || dip)) startCrowd(crowdInfo());
   else stopCrowd();
 }
 const pageName = v => (v === 'landing' ? t('meta.title') : t(`nav.${v}`));

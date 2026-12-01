@@ -1061,13 +1061,24 @@ export default {
         victory: { name: 'Victory', desc: 'A fanfare after a win' },
         defeat: { name: 'Defeat', desc: 'A gentle falling phrase after a loss' },
         uiClick: { name: 'Interface clicks', desc: 'Clicks when you use buttons and menus' },
-        cheer: { name: 'Crowd cheer', desc: 'The crowd roars for threes, dunks and blocks' },
-        groan: { name: 'Crowd groan', desc: 'A groan when the visitors score big or a shot is blocked' },
-        crowd: { name: 'Crowd ambience', desc: 'A soft murmur of the crowd during a live game' },
+        cheer: {
+          name: 'Crowd cheer',
+          desc: 'The crowd cheers and applauds its team’s good plays',
+        },
+        groan: {
+          name: 'Crowd groan',
+          desc: 'Groans, oohs and sighs when a play goes against the crowd’s team',
+        },
+        crowd: {
+          name: 'Crowd ambience',
+          desc: 'The crowd during a live game, louder as the game gets close. Off: no crowd at all',
+        },
       },
       commentary: 'Spoken live commentary',
       commentaryDesc:
         'A voice reads each play aloud in your language, using your device’s voices. Works only while sound is on. Turn it off if you use a screen reader.',
+      crowdVolume: 'Crowd volume',
+      crowdVolumeDesc: 'How loud the crowd is during a live game, as a share of the master volume',
     },
     accessibility: {
       visual: 'Visual',
