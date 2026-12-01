@@ -199,18 +199,12 @@ test('fouls, free throws, timeouts and buzzers', () => {
   assert.ok(won.buzzer && lost.buzzer);
 });
 
-test('the student section chants only when the home gym is loud', () => {
-  const quiet = crowdReaction({ type: 'defense' }, { ...ctx, level: 2 }),
-    loud = crowdReaction({ type: 'defense' }, { ...ctx, level: 4 }),
-    awayGym = crowdReaction({ type: 'defense' }, { ...ctx, venueHome: false, level: 5 });
-  assert.equal(quiet, null);
-  assert.deepEqual(keys(loud), ['chant']);
-  assert.equal(loud.size, 'chant');
-  assert.equal(awayGym, null);
+test('no student-section chant: the visitors bringing the ball up gets nothing, however loud the gym', () => {
+  for (const level of [2, 4, 5]) assert.equal(crowdReaction({ type: 'defense' }, { ...ctx, level }), null);
 });
 
 test('every reaction in the table has a known key, a size and a gain at or under a full roar', () => {
-  const known = ['cheer', 'roar', 'groan', 'oooh', 'aww', 'applause', 'chant'];
+  const known = ['cheer', 'roar', 'groan', 'oooh', 'aww', 'applause'];
   const events = [
     ...['made', 'miss', 'block', 'steal'].flatMap(o =>
       ['home', 'away'].flatMap(team => [
@@ -228,7 +222,7 @@ test('every reaction in the table has a known key, a size and a gain at or under
       for (const e of events) {
         const r = crowdReaction(e, { ...c, venueHome, level: 5 });
         if (!r) continue;
-        assert.ok(['small', 'medium', 'big', 'chant'].includes(r.size), JSON.stringify(e));
+        assert.ok(['small', 'medium', 'big'].includes(r.size), JSON.stringify(e));
         for (const l of r.layers || []) {
           assert.ok(known.includes(l.key), l.key);
           assert.ok(l.gainDb <= 0, `${l.key} ${l.gainDb}`);
@@ -237,7 +231,7 @@ test('every reaction in the table has a known key, a size and a gain at or under
 });
 
 test('playback speed: 1x everything, 2x medium and big, 4x big only, 64x nothing but buzzers', () => {
-  const sizes = ['small', 'medium', 'big', 'chant'];
+  const sizes = ['small', 'medium', 'big'];
   const at = s => sizes.filter(z => allowedAtSpeed(z, s));
   assert.deepEqual(at(1), sizes);
   assert.deepEqual(at(0.5), sizes);
@@ -258,6 +252,9 @@ test('reaction gain follows intensity, never above a full roar, and reduced caps
   assert.ok(reactionGainDb(0, 1) <= 0);
   assert.ok(reactionGainDb(0, 1, true) <= -6);
   assert.ok(reactionGainDb(-8, 0.5, true) <= -8);
+  // the table's spread is squeezed: with the loudest kept modest, a small cheer still has to clear the bed
+  assert.ok(reactionGainDb(-10, 0.5) >= -6.5, `${reactionGainDb(-10, 0.5)}`);
+  assert.ok(reactionGainDb(-10, 0.5) < reactionGainDb(-4, 0.5));
 });
 
 test('picker: a cooldown per kind, and no variant again within the no-repeat window', () => {

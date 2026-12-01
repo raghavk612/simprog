@@ -127,11 +127,13 @@ Run `npm test`, and `npm run format` before committing.
 The live game's crowd is synthesized (`src/crowdAudio*.js`; the seated fans you see are `src/crowd.js`).
 `crowdAudioLogic.js` decides (how loud the gym is, which reaction a play gets, what each playback speed lets through),
 `crowdAudioSynth.js` makes the buffers (in a worker), `crowdAudio.js` plays them, and `playback.js` reports each play to
-it through `crowdEvent` in `audio.js`. Listen to it with `node scripts/crowd-samples.mjs` (WAV files in
+it through `crowdEvent` in `audio.js`. It is crowd noise, not voices: thousands of short noise grains and broadband
+swells, never a vowel or a pitch (an earlier build with formant voices was heard as single people saying "ay", "us");
+`tests/crowdAudioSynth.test.js` checks every window for the peaks speech would leave. Listen to it with `node scripts/crowd-samples.mjs` (WAV files in
 `ui-shots/crowd/`, including the old sounds to compare).
 
 **Crowd recordings.** A recording can replace any synthesized reaction (`cheer`, `roar`, `groan`, `oooh`, `aww`,
-`applause`, `chant`) or bed level (`bed.0` hush to `bed.5` frenzy), one key at a time:
+`applause`) or bed level (`bed.0` hush to `bed.5` frenzy), one key at a time:
 
 1. Trim and compress it: mono OGG (Vorbis or Opus) at 48–64 kbps; a bed loop 20–30 s with its ends crossfaded so it
    loops without a click (not MP3: its padding leaves a gap in a loop). Keep the whole set under about 1 MB.

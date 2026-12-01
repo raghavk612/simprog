@@ -20,7 +20,6 @@ import { announceKits, notify, releaseToasts } from './toast.js';
 
 let cued = ''; // the last play read out, so each is read once
 let closed = null; // the match that just ended, while its final buzzer is reported
-let chanted = ''; // the last visitors' possession the student section was offered
 let shown = null; // the score the gym last showed ({seed, margin}): the match's own score runs a play ahead of it
 let venue = null; // the live match's venue ({seed, home}), kept for its last possession and buzzer, when the season
 // has already moved on to next week's game (and a result's home is its score, not its venue)
@@ -177,10 +176,6 @@ export function reportPlay(p) {
 }
 export function syncPresentation(p) {
   if (!p) return;
-  if (p.index === 1 && !p.resolved && !ui.replayEvent && chanted !== `${arena.run}`) {
-    chanted = `${arena.run}`;
-    crowdEvent({ type: 'defense' }, crowdInfo()); // the student section, when the gym is loud
-  }
   if ($('#live-home')) $('#live-home').textContent = p.home;
   if ($('#live-away')) $('#live-away').textContent = p.away;
   const banner = $('.live-action');

@@ -39,13 +39,14 @@ export const MAX_VOICES = 12;
 const POOL = 6, // pre-rendered variants per reaction; each is re-rendered with a new seed after REUSE plays
   REUSE = 3,
   BED_TRIM_DB = -7, // the bed sits under the reactions
-  FX_TRIM_DB = -10, // a late-game roar peaks around -11 dBFS at the default volumes (the old cheer: -28)
+  FX_TRIM_DB = -17, // a late-game roar peaks about 10 dB over the old cheer (-28 dBFS) at the default volumes
   DIALOG_DUCK_DB = -8, // a timeout huddle or a quarter break open over the game
   BED_FADE = 1.5, // seconds of equal-power crossfade between bed levels (longer with reduced dynamics)
-  RELEASE = 0.35; // seconds a reaction fades when its planned length is up
+  RELEASE = 0.35, // seconds a reaction fades when its planned length is up
+  FAIL_LIMIT = 3;
 // At the default volumes (master 35 %, crowd 60 %) the crowd plays at unity; the other volumes scale from there.
 export const CROWD_MAKEUP = 1 / (0.35 * 0.6);
-const POSITIVE = new Set(['cheer', 'roar', 'applause', 'chant']);
+const POSITIVE = new Set(['cheer', 'roar', 'applause']);
 // Which per-sound switch governs a reaction: the good ones follow "Crowd cheer", the sighs follow "Crowd groan".
 export const reactionSwitch = key => (POSITIVE.has(key) ? 'cheer' : 'groan');
 const dbToGain = db => 10 ** (db / 20);
@@ -178,6 +179,13 @@ export function createCrowd(
     timer = 0,
     impulse = null;
 
+  // A stereo pan, or a plain gain where the browser has no StereoPannerNode (Safari before 14.1): centred, but playing.
+  const panner = value => {
+    if (!ctx.createStereoPanner) return ctx.createGain();
+    const p = ctx.createStereoPanner();
+    p.pan.value = value;
+    return p;
+  };
   const toBuffer = (arrays, rate = SYNTH_RATE) => {
     const b = ctx.createBuffer(arrays.length, arrays[0].length, rate);
     arrays.forEach((a, i) => b.copyToChannel(a, i));
@@ -203,25 +211,36 @@ export function createCrowd(
       .catch(() => {});
     return impulse;
   }
+  // A render that keeps failing is not asked for again (FAIL_LIMIT tries): the crowd plays what it has.
+  const failed = {},
+    giveUp = key => (failed[key] || 0) >= FAIL_LIMIT,
+    fail = key => (failed[key] = (failed[key] || 0) + 1);
   function ensureBed(level) {
     if (beds[level]) return beds[level].promise;
+    if (giveUp(`bed.${level}`)) return Promise.resolve();
     const entry = (beds[level] = { buffers: null });
     if (hasRecording(`bed.${level}`)) recording(`bed.${level}`);
     entry.promise = Promise.all(
       [0, 1].map(part => run({ kind: 'bed', level, part, seed: seed + level * 13 + part })),
     )
       .then(parts => (entry.buffers = parts.map(p => toBuffer(p))))
-      .catch(() => (beds[level] = null));
+      .catch(() => {
+        beds[level] = null;
+        fail(`bed.${level}`);
+      });
     return entry.promise;
   }
   function ensureVariant(key, i) {
     const pool = (pools[key] ??= []);
-    if (pool[i]?.pending) return;
+    if (pool[i]?.pending || giveUp(key)) return;
     const slot = (pool[i] ??= { buffer: null, uses: 0 });
     slot.pending = true;
     run({ kind: 'reaction', key, seed: ++jobSeed * 7 + i })
       .then(([a]) => Object.assign(slot, { buffer: toBuffer([a]), uses: 0, pending: false }))
-      .catch(() => (slot.pending = false));
+      .catch(() => {
+        slot.pending = false;
+        fail(key);
+      });
   }
   const ensurePool = (key, count = POOL) => {
     for (let i = 0; i < count; i++) if (!pools[key]?.[i]?.buffer) ensureVariant(key, i);
@@ -234,7 +253,6 @@ export function createCrowd(
     for (const l of [S.level + 1, S.level - 1]) if (l >= 0 && l < BED_LEVELS) ensureBed(l);
     for (const k of ['cheer', 'groan', 'aww', 'oooh', 'roar', 'applause']) ensurePool(k);
     for (let l = 0; l < BED_LEVELS; l++) ensureBed(l);
-    ensurePool('chant', 3);
   }
 
   function bedSources(level) {
@@ -254,10 +272,9 @@ export function createCrowd(
       g = ctx.createGain(),
       sources = buffers.map((buf, i) => {
         const src = ctx.createBufferSource(),
-          pan = ctx.createStereoPanner();
+          pan = panner(buffers.length > 1 ? (i ? 0.35 : -0.35) : 0);
         src.buffer = buf;
         src.loop = true;
-        pan.pan.value = buffers.length > 1 ? (i ? 0.35 : -0.35) : 0;
         src.connect(pan).connect(g);
         src.start(now, rng() * buf.duration);
         return src;
@@ -319,9 +336,9 @@ export function createCrowd(
 
   const liveCount = (at = ctx.currentTime) => [...voices].filter(v => v.end > at).length;
   /* Room for n more voices (the cap counts everything sounding, the bed's loops too): the oldest reactions fade out in
-     40 ms if needed, and the new ones start once they have. Returns how many may start, and from when. */
+     65 ms if needed, and the new ones start once they have. Returns how many may start, and from when. */
   function makeRoom(n, now) {
-    const soon = now + 0.05;
+    const soon = now + 0.07;
     for (const v of voices) if (v.end <= now) voices.delete(v);
     const sounding = [...voices].filter(v => v.end > soon),
       evictable = sounding.filter(v => !v.bed).sort((a, b) => a.start - b.start);
@@ -331,7 +348,7 @@ export function createCrowd(
       const v = evictable.shift();
       count--;
       after = soon;
-      v.end = now + 0.045;
+      v.end = now + 0.065; // five time constants of the fade below: silent when it stops
       try {
         v.gain.gain.cancelScheduledValues(now);
         v.gain.gain.setTargetAtTime(0, now, 0.012);
@@ -343,12 +360,11 @@ export function createCrowd(
   function voice(buffer, at, gainDb, length, attack) {
     const src = ctx.createBufferSource(),
       g = ctx.createGain(),
-      pan = ctx.createStereoPanner(),
+      pan = panner((rng() * 2 - 1) * 0.45),
       peak = dbToGain(gainDb),
       cut = length < buffer.duration - RELEASE,
       end = at + (cut ? length + RELEASE : buffer.duration);
     src.buffer = buffer;
-    pan.pan.value = (rng() * 2 - 1) * 0.45;
     g.gain.setValueAtTime(0, at);
     g.gain.linearRampToValueAtTime(peak, at + attack);
     if (cut) {
@@ -450,7 +466,12 @@ export function createCrowd(
     S.level = mode.follow ? nextLevel(S.intensity, 0) : mode.level;
     prepare();
     tick(now);
-    if (autoTick) timer = setInterval(() => tick(ctx.currentTime), 250);
+    if (autoTick)
+      timer = setInterval(() => {
+        try {
+          tick(ctx.currentTime);
+        } catch {} // the game goes on without the crowd rather than throwing four times a second
+      }, 250);
   }
   // The bed fades out (as the old ambience did); reactions already playing ring out unless hard (the sound was muted).
   function stop({ hard = false } = {}) {
@@ -503,7 +524,7 @@ export function createCrowd(
           pooled = ['cheer', 'groan', 'aww', 'oooh', 'roar', 'applause'].every(k =>
             Array.from({ length: POOL }, (_, j) => pools[k]?.[j]?.buffer).every(Boolean),
           );
-        if (beds_.every(Boolean) && pooled && pools.chant?.slice(0, 3).every(s => s?.buffer)) return;
+        if (beds_.every(Boolean) && pooled) return;
         await new Promise(r => setTimeout(r, 25));
       }
     },

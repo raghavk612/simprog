@@ -2,13 +2,16 @@
 // the listening samples in scripts/crowd-samples.mjs) and in the browser's worker (src/crowdAudioWorker.js), off the main
 // thread. Every sound is a seeded recipe, so a seed always gives the same buffer.
 //
-// A "voice" is a sawtooth (the vocal folds) mixed with breath noise, through three band-pass filters at vowel formants
-// (F1-F3, from a standard formant table), with a syllable envelope and a drifting pitch. The bed is a dozen or more such
-// voices babbling (most of them distant: quiet and low-passed), a broad "walla" of noise for the mass of the crowd, and a
-// low room rumble, folded into a seamless loop. Reactions are short groups of voices shouting together (cheer, roar,
-// groan, "oooh", "aww"), a population of independent clappers (applause: each clap a short noise burst through its own
-// resonance, after the ClaPD model), and the student section's "DE-FENSE" with claps. Buffers are normalised to a
-// loudness per kind and softly held under the crowd limiter's threshold, so no single buffer can make it act.
+// Nothing here is a voice. An earlier version built voices (a sawtooth through vowel formants with syllable envelopes),
+// and they were heard as single people saying "ay", "say", "us". A gym full of people is made instead of what never
+// resolves into one person: hundreds of very short, heavily overlapped noise grains a second, each through its own broad
+// band-pass somewhere between about 200 Hz and 3 kHz (no two-peak formant pattern, no pitch), over a pink-noise mass
+// whose band drifts slowly, and a low room rumble. Reactions are broadband swells of the same material: a cheer or a roar
+// is pink noise whose band-pass rises and whose top end lifts as it swells (with a few finger whistles), a groan, "oooh"
+// or "aww" is a swell whose band falls or bends, darker. Applause is a population of independent clappers (each clap a
+// short noise burst through its own resonance, after the ClaPD model). tests/crowdAudioSynth.test.js checks that every
+// window is smooth noise (no harmonics, no formants). Buffers are normalised to a loudness per kind and softly held under
+// the crowd limiter's threshold, so no single buffer can make it act.
 import { rngFrom, BED_LEVELS } from './crowdAudioLogic.js';
 
 export const SYNTH_RATE = 24000; // the crowd lives between about 100 Hz and 6 kHz; 24 kHz keeps the fill cheap
@@ -33,19 +36,6 @@ export const peak = a => {
 // Roughly normal random numbers (the sum of four uniforms), mean 0, deviation 1.
 const gauss = rng => (rng() + rng() + rng() + rng() - 2) * Math.sqrt(3);
 const between = (rng, lo, hi) => lo + (hi - lo) * rng();
-const pickOne = (rng, list) => list[Math.floor(rng() * list.length)];
-
-// Vowel formants (Hz, F1-F3) for an adult male voice; higher voices scale them up.
-const VOWELS = {
-  a: [730, 1090, 2440],
-  e: [530, 1840, 2480],
-  i: [300, 2200, 2950],
-  o: [570, 840, 2410],
-  u: [320, 870, 2240],
-  ae: [660, 1720, 2410],
-  uh: [640, 1190, 2390],
-};
-const BABBLE_VOWELS = ['a', 'e', 'i', 'o', 'u', 'ae', 'uh', 'uh', 'e', 'a'];
 
 class Biquad {
   constructor() {
@@ -72,125 +62,6 @@ class Biquad {
   }
 }
 const onePole = (f, rate) => 1 - Math.exp((-TAU * f) / rate);
-function polyblep(t, dt) {
-  if (t < dt) {
-    t /= dt;
-    return t + t - t * t - 1;
-  }
-  if (t > 1 - dt) {
-    t = (t - 1) / dt;
-    return t * t + t + t + 1;
-  }
-  return 0;
-}
-
-/* One voice added into out from sample `at` for n samples. ctl(t) (seconds from the voice's start, called once per 32
-   samples) gives {f0, f: [F1, F2, F3], amp, fric}: pitch, formant targets, loudness and a fricative hiss (f, s, h).
-   opt: breath (0 voiced .. 1 whispered), tilt (Hz: the source's low-pass, darker below), lp (Hz: distance), scale
-   (formant scale for the voice's size), bw (formant bandwidth scale: shouting voices are wider), gain. */
-function voice(out, at, n, ctl, rng, rate, opt) {
-  const fa = new Biquad(),
-    fb = new Biquad(),
-    fc = new Biquad(),
-    tiltK = onePole(opt.tilt, rate),
-    lpK = onePole(opt.lp, rate),
-    hissK = onePole(Math.min(rate * 0.4, opt.lp * 1.4), rate),
-    bw = opt.bw || 1,
-    voiced = (1 - opt.breath) * 2.2,
-    breath = opt.breath * 2.4,
-    gain = opt.gain;
-  let phase = rng(),
-    tiltY = 0,
-    lpY = 0,
-    lp2 = 0,
-    lastNoise = 0,
-    hiss = 0,
-    amp0 = 0,
-    fric0 = 0,
-    F = null;
-  const end = Math.min(n, out.length - at);
-  for (let b = 0; b < end; b += BLOCK) {
-    const c = ctl(b / rate),
-      target = c.f;
-    if (!F) F = target.map(v => v * opt.scale);
-    else for (let k = 0; k < 3; k++) F[k] += (target[k] * opt.scale - F[k]) * 0.18;
-    fa.bandpass(F[0], F[0] / (85 * bw), rate);
-    fb.bandpass(F[1], F[1] / (115 * bw), rate);
-    fc.bandpass(F[2], F[2] / (165 * bw), rate);
-    const dt = Math.min(0.45, c.f0 / rate),
-      stop = Math.min(end, b + BLOCK),
-      amp1 = c.amp,
-      fric1 = c.fric || 0;
-    for (let i = b; i < stop; i++) {
-      const k = (i - b) / BLOCK,
-        a = amp0 + (amp1 - amp0) * k,
-        fr = fric0 + (fric1 - fric0) * k;
-      phase += dt;
-      if (phase >= 1) phase -= 1;
-      tiltY += tiltK * (2 * phase - 1 - polyblep(phase, dt) - tiltY);
-      const noise = rng() * 2 - 1,
-        src = voiced * tiltY + breath * noise,
-        y = fa.run(src) + 0.55 * fb.run(src) + 0.28 * fc.run(src);
-      lpY += lpK * (y - lpY);
-      lp2 += lpK * (lpY - lp2);
-      // the hiss is high-passed noise (a first difference), low-passed by the voice's distance like the rest of it
-      hiss += hissK * (noise - lastNoise - hiss);
-      out[at + i] += gain * (lp2 * a + fr * 0.07 * hiss);
-      lastNoise = noise;
-    }
-    amp0 = amp1;
-    fric0 = fric1;
-  }
-}
-
-/* Broad noise for the mass of a crowd: noise through two wide band-passes whose centres drift, under an envelope env(t).
-   Also the room's rumble (a low-passed brown noise) when low is set. */
-function wash(
-  out,
-  at,
-  n,
-  env,
-  rng,
-  rate,
-  { centres = [650, 1500], q = 1.2, drift = 0.15, gain = 1, low = 0, top = 3500 } = {},
-) {
-  const f1 = new Biquad(),
-    f2 = new Biquad(),
-    lowK = onePole(260, rate),
-    topK = onePole(top, rate);
-  let brown = 0,
-    lowY = 0,
-    t1 = 0,
-    t2 = 0,
-    e0 = 0;
-  const p1 = rng() * TAU,
-    p2 = rng() * TAU,
-    r1 = between(rng, 0.07, 0.2),
-    r2 = between(rng, 0.05, 0.17),
-    end = Math.min(n, out.length - at);
-  for (let b = 0; b < end; b += BLOCK) {
-    const t = b / rate,
-      e1 = env(t);
-    f1.bandpass(centres[0] * (1 + drift * Math.sin(p1 + TAU * r1 * t)), q, rate);
-    f2.bandpass(centres[1] * (1 + drift * Math.sin(p2 + TAU * r2 * t)), q, rate);
-    const stop = Math.min(end, b + BLOCK);
-    for (let i = b; i < stop; i++) {
-      const e = e0 + ((e1 - e0) * (i - b)) / BLOCK,
-        x = rng() * 2 - 1;
-      t1 += topK * (f1.run(x) + 0.7 * f2.run(x) - t1);
-      t2 += topK * (t1 - t2); // a crowd's mass rolls off above a few kHz
-      let y = t2 * 1.4;
-      if (low) {
-        brown = (brown + 0.02 * x) / 1.02;
-        lowY += lowK * (brown - lowY);
-        y += low * 14 * lowY;
-      }
-      out[at + i] += gain * e * y;
-    }
-    e0 = e1;
-  }
-}
-
 // Loudness: scale to an RMS (dBFS) or until the peaks reach -7.5 dBFS, whichever is quieter, then hold any peak softly under
 // the limiter threshold (linear to -9 dBFS, then a tanh curve that never reaches the ceiling).
 function finish(a, db) {
@@ -220,140 +91,115 @@ function edges(a, rate, fadeIn = 0.01, fadeOut = 0.05) {
   return a;
 }
 
-/* A babbling voice: syllables at about rate per second in phrases, with pauses, falling pitch over each phrase, random
-   vowels and a consonant hiss at some onsets. Excited levels hold vowels longer and throw in shouts. */
-function babbler(rng, seconds, spec) {
-  const segs = [],
-    f0 = between(rng, spec.f0[0], spec.f0[1]);
-  let t = -between(rng, 0, 2); // already mid-sentence when the loop starts
-  while (t < seconds + 0.5) {
-    const words = 2 + Math.floor(rng() * 7),
-      shout = rng() < spec.shout;
-    for (let w = 0; w < words; w++) {
-      const dur = (between(rng, 0.6, 1.4) / spec.rate) * (shout ? spec.hold * 1.5 : spec.hold),
-        decl = 1 - (0.15 * w) / words;
-      segs.push({
-        t,
-        dur,
-        vowel: VOWELS[shout ? pickOne(rng, ['a', 'e', 'o']) : pickOne(rng, BABBLE_VOWELS)],
-        f0: f0 * decl * (shout ? between(rng, 1.25, 1.5) : between(rng, 0.92, 1.1)),
-        amp: (shout ? 2 : 1) * between(rng, 0.55, 1),
-        fric: rng() < 0.35 ? between(rng, 0.3, 1) : 0,
-      });
-      t += dur;
-    }
-    if (rng() < spec.pause) t += between(rng, 0.25, 1.4);
-    else t += between(rng, 0.02, 0.12);
-  }
-  let k = 0;
-  const vib = between(rng, 4.5, 6.5),
-    vibPhase = rng() * TAU;
-  return tt => {
-    while (k < segs.length - 1 && segs[k + 1].t <= tt) k++;
-    const s = segs[k];
-    if (!s || tt < s.t || tt > s.t + s.dur) return { f0, f: (s || segs[0]).vowel, amp: 0, fric: 0 };
-    const u = (tt - s.t) / s.dur,
-      env =
-        u < 0.25
-          ? 0.5 - 0.5 * Math.cos((Math.PI * u) / 0.25)
-          : u > 0.6
-            ? 0.5 + 0.5 * Math.cos((Math.PI * (u - 0.6)) / 0.4)
-            : 1;
-    return {
-      f0: s.f0 * (1 + 0.015 * Math.sin(vibPhase + TAU * vib * tt)) * (1 - 0.06 * u),
-      f: s.vowel,
-      amp: s.amp * env,
-      fric: u < 0.14 ? s.fric * Math.sin((Math.PI * u) / 0.14) : 0,
-    };
+// Pink noise (Paul Kellet's economy filter): equal energy per octave, as a crowd's mass roughly is.
+function pinkSource(rng) {
+  let b0 = 0,
+    b1 = 0,
+    b2 = 0;
+  return () => {
+    const w = rng() * 2 - 1;
+    b0 = 0.99765 * b0 + w * 0.099046;
+    b1 = 0.963 * b1 + w * 0.2965164;
+    b2 = 0.57 * b2 + w * 1.0526913;
+    return (b0 + b1 + b2 + w * 0.1848) * 0.25;
   };
 }
 
-// The six bed levels: hush, murmur, buzz, loud, roar, frenzy. n voices, their pitch range, syllables per second, chance of
-// a pause after a phrase, breathiness, distance low-pass, chance of a shout, how long vowels are held, the mass of noise,
-// the room's rumble, and the level's loudness (dBFS RMS).
-const BED = [
-  {
-    n: 8,
-    f0: [95, 190],
-    rate: 3.6,
-    pause: 0.5,
-    breath: 0.55,
-    lp: 1400,
-    shout: 0,
-    hold: 1,
-    mass: 0.12,
-    rumble: 0.5,
-    db: -47,
-  },
-  {
-    n: 10,
-    f0: [100, 210],
-    rate: 4,
-    pause: 0.4,
-    breath: 0.5,
-    lp: 1900,
-    shout: 0,
-    hold: 1,
-    mass: 0.2,
-    rumble: 0.45,
-    db: -42,
-  },
-  {
-    n: 12,
-    f0: [105, 235],
-    rate: 4.3,
-    pause: 0.3,
-    breath: 0.45,
-    lp: 2500,
-    shout: 0.02,
-    hold: 1.1,
-    mass: 0.3,
-    rumble: 0.4,
-    db: -38,
-  },
-  {
-    n: 14,
-    f0: [115, 260],
-    rate: 4.6,
-    pause: 0.2,
-    breath: 0.4,
-    lp: 3200,
-    shout: 0.05,
-    hold: 1.25,
-    mass: 0.45,
-    rumble: 0.35,
-    db: -34.5,
-  },
-  {
-    n: 16,
-    f0: [130, 300],
-    rate: 4.4,
-    pause: 0.12,
-    breath: 0.35,
-    lp: 4000,
-    shout: 0.1,
-    hold: 1.6,
-    mass: 0.65,
-    rumble: 0.3,
-    db: -31.5,
-  },
-  {
-    n: 18,
-    f0: [150, 340],
-    rate: 4,
-    pause: 0.06,
-    breath: 0.3,
-    lp: 4800,
-    shout: 0.16,
-    hold: 2.2,
-    mass: 0.85,
-    rumble: 0.25,
-    db: -29,
-  },
-];
-const scaleFor = f0 => 1 + (0.2 * Math.max(0, f0 - 100)) / 220;
+/* Grains: from `from` to `to` seconds, a Poisson stream at density(t) a second; each grain is white noise through its own
+   broad band-pass (centre spread evenly in octaves from lo to hi, Q from q), shaped by a Hann window len seconds long, at
+   amp(t) with a random (lognormal) gain. Hundreds a second overlap into the hum of many people with nobody in it. */
+function grains(
+  out,
+  rate,
+  rng,
+  { from = 0, to, density, lo = 220, hi = 2800, q = [0.7, 1.5], len = [0.03, 0.12], amp },
+) {
+  const f = new Biquad();
+  let t = from;
+  for (;;) {
+    t += -Math.log(1 - rng() * 0.999999) / Math.max(1, density(t));
+    if (t >= to) break;
+    const n = Math.round(between(rng, len[0], len[1]) * rate),
+      at = Math.round(t * rate),
+      a = amp(t) * Math.exp(0.5 * gauss(rng));
+    f.bandpass(lo * (hi / lo) ** rng(), between(rng, q[0], q[1]), rate);
+    f.x1 = f.x2 = f.y1 = f.y2 = 0;
+    for (let i = 0; i < n && at + i < out.length; i++)
+      out[at + i] += a * (0.5 - 0.5 * Math.cos((TAU * i) / n)) * f.run(rng() * 2 - 1);
+  }
+}
 
-/* One of a bed level's two loops (part 0 or 1: different voices, different lengths), seconds long, seamless: the render
+/* A swell of pink noise from sample `at` for n samples under env(t): through a broad band-pass whose centre follows
+   centre(t), low-passed at top, with a high-shelf lift (a share of its own top end, shelf(t) from 0 to 1) and, if low is
+   set, the room's rumble (a low-passed brown noise) under it. */
+function swell(
+  out,
+  at,
+  n,
+  env,
+  rng,
+  rate,
+  { centre, q = 0.8, top = 3500, shelf = () => 0, low = 0, gain = 1 },
+) {
+  const bp = new Biquad(),
+    pink = pinkSource(rng),
+    topK = onePole(top, rate),
+    hiK = onePole(1800, rate),
+    lowK = onePole(260, rate);
+  let t1 = 0,
+    t2 = 0,
+    hp = 0,
+    brown = 0,
+    lowY = 0,
+    e0 = env(0),
+    s0 = shelf(0);
+  const end = Math.min(n, out.length - at);
+  for (let b = 0; b < end; b += BLOCK) {
+    const t = b / rate,
+      e1 = env(t),
+      s1 = shelf(t);
+    bp.bandpass(centre(t), q, rate);
+    const stop = Math.min(end, b + BLOCK);
+    for (let i = b; i < stop; i++) {
+      const k = (i - b) / BLOCK,
+        x = pink();
+      t1 += topK * (bp.run(x) - t1);
+      t2 += topK * (t1 - t2);
+      hp += hiK * (t2 - hp); // t2 - hp: the part above about 1.8 kHz
+      let y = t2 + (s0 + (s1 - s0) * k) * 1.5 * (t2 - hp);
+      if (low) {
+        brown = (brown + 0.02 * (rng() * 2 - 1)) / 1.02;
+        lowY += lowK * (brown - lowY);
+        y += low * 14 * lowY;
+      }
+      out[at + i] += gain * (e0 + (e1 - e0) * k) * y;
+    }
+    e0 = e1;
+    s0 = s1;
+  }
+}
+// Slow random movement: a sum of three slow sines, about -1..1.
+function drift(rng, rate = 0.15) {
+  const w = [0, 1, 2].map(() => [between(rng, 0.4, 1.6) * rate * TAU, rng() * TAU]);
+  return t =>
+    (Math.sin(w[0][1] + w[0][0] * t) +
+      0.6 * Math.sin(w[1][1] + w[1][0] * t) +
+      0.4 * Math.sin(w[2][1] + w[2][0] * t)) /
+    2;
+}
+
+// The six bed levels: hush, murmur, buzz, loud, roar, frenzy. Grains a second, their top band edge, the mass of pink noise
+// (its share and how high its band sits), the room's rumble, and the level's loudness (dBFS RMS).
+const BED = [
+  { density: 160, hi: 1500, mass: 0.5, centre: 450, top: 1300, rumble: 0.5, db: -47 },
+  { density: 240, hi: 1900, mass: 0.55, centre: 550, top: 1700, rumble: 0.45, db: -42 },
+  { density: 340, hi: 2300, mass: 0.6, centre: 650, top: 2200, rumble: 0.4, db: -38 },
+  { density: 460, hi: 2600, mass: 0.7, centre: 750, top: 2700, rumble: 0.35, db: -34.5 },
+  { density: 620, hi: 2900, mass: 0.85, centre: 850, top: 3200, rumble: 0.3, db: -31.5 },
+  { density: 820, hi: 3000, mass: 1, centre: 950, top: 3600, rumble: 0.25, db: -29 },
+];
+
+/* One of a bed level's two loops (part 0 or 1: different seeds, different lengths), seconds long, seamless: the render
    runs XFADE seconds past the end, and that tail is crossfaded (equal power) into the head, so the last sample leads
    straight into the first. */
 export function renderBedLoop({ level, seed = 1, seconds = BED_LOOPS[0], rate = SYNTH_RATE, part = 0 }) {
@@ -362,40 +208,22 @@ export function renderBedLoop({ level, seed = 1, seconds = BED_LOOPS[0], rate = 
     n = Math.round(seconds * rate),
     x = Math.min(Math.round(XFADE * rate), Math.floor(n / 2)),
     buf = new Float32Array(n + x),
-    total = seconds + x / rate;
-  const voices = Math.ceil(spec.n / 2);
-  for (let v = 0; v < voices; v++) {
-    const near = v < 1 + (level >= 3 ? 1 : 0), // a voice or two close by; the rest across the gym
-      d = near ? between(rng, 0, 0.3) : between(rng, 0.45, 1),
-      ctl = babbler(rng, total, spec),
-      f0 = ctl(0).f0;
-    voice(buf, 0, buf.length, ctl, rng, rate, {
-      breath: Math.min(0.9, spec.breath + between(rng, -0.1, 0.15)),
-      tilt: 500 + 900 * (level / 5) + between(rng, -100, 200),
-      lp: spec.lp * (0.45 + 0.55 * (1 - d)),
-      scale: scaleFor(f0) * between(rng, 0.95, 1.05),
-      bw: 1.2 + 0.1 * level,
-      gain: (0.25 + 0.75 * (1 - d) ** 2) * (near ? 1 : 0.8),
-    });
-  }
-  // the mass: a broad walla that breathes slowly, louder and brighter as the level rises; and the room's rumble
-  const swell = between(rng, 0.11, 0.2),
-    ph = rng() * TAU,
-    flutter = between(rng, 2.5, 4);
-  wash(
-    buf,
-    0,
-    buf.length,
-    t => spec.mass * (0.8 + 0.2 * Math.sin(ph + TAU * swell * t)) * (0.9 + 0.1 * Math.sin(TAU * flutter * t)),
-    rng,
-    rate,
-    {
-      centres: [550 + 60 * level, 1300 + 120 * level],
-      q: 0.9,
-      gain: 0.05,
-      low: spec.rumble,
-    },
-  );
+    total = (n + x) / rate,
+    talk = drift(rng, 0.25), // the room's conversation rises and falls a little
+    move = drift(rng, 0.08);
+  grains(buf, rate, rng, {
+    to: total,
+    density: t => spec.density * (1 + 0.25 * talk(t)),
+    hi: spec.hi,
+    amp: t => 0.5 * (1 + 0.2 * talk(t)),
+  });
+  swell(buf, 0, buf.length, t => spec.mass * (0.85 + 0.15 * talk(t)), rng, rate, {
+    centre: t => spec.centre * (1 + 0.25 * move(t)),
+    q: 0.6,
+    top: spec.top,
+    low: spec.rumble,
+    gain: 0.35,
+  });
   const out = buf.slice(0, n);
   for (let i = 0; i < x; i++) {
     const k = (i / x) * (Math.PI / 2);
@@ -404,33 +232,120 @@ export function renderBedLoop({ level, seed = 1, seconds = BED_LOOPS[0], rate = 
   return finish(out, spec.db);
 }
 
-/* A shouted voice in a reaction: it comes in at onset, follows a vowel path and a pitch contour (multipliers over its
-   0..1 life), holds, and dies away. */
-function shouter(rng, { f0, path, contour, dur, attack, release, tremolo = 0 }) {
-  const vib = between(rng, 4.5, 7),
-    vph = rng() * TAU,
-    h = rng() < 0.3 ? between(rng, 0.3, 0.8) : 0; // some start with a breathy h ("hey", "ha")
-  return t => {
-    const u = Math.min(1, Math.max(0, t / dur)),
-      seg = u * (path.length - 1),
-      j = Math.min(path.length - 2, Math.floor(seg)),
-      w = seg - j,
-      A = VOWELS[path[j]],
-      B = VOWELS[path[j + 1]] || A,
-      env =
-        t < attack
-          ? 0.5 - 0.5 * Math.cos((Math.PI * t) / attack)
-          : t > dur - release
-            ? Math.max(0, 0.5 + 0.5 * Math.cos((Math.PI * (t - dur + release)) / release))
-            : 1;
-    return {
-      f0: f0 * contour(u) * (1 + 0.02 * Math.sin(vph + TAU * vib * t)),
-      f: [0, 1, 2].map(i => A[i] + (B[i] - A[i]) * w),
-      amp: t > dur ? 0 : env * (1 + tremolo * Math.sin(vph + TAU * 6 * t)),
-      fric: h && t < 0.07 ? h * Math.sin((Math.PI * t) / 0.07) : 0,
-    };
-  };
+/* The swelling reactions. len: seconds the swell holds and fades over; attack: seconds to its peak; centre(u, rng): its
+   band's centre over its life (u 0..1): rising for the good ones, falling or bending for the sighs; top: how bright it can
+   get; shelf: the top end's lift at the peak; grains: the crowd's texture inside it (a second, band edges); flutter: a
+   little amplitude wobble; whistles: the chance of a finger whistle; db: loudness. */
+const rise = (from, to) => u =>
+  from + (to - from) * Math.min(1, u / 0.35) - (to - from) * 0.25 * Math.max(0, (u - 0.35) / 0.65);
+const fall = (from, to) => u => from * (to / from) ** Math.min(1, u * 1.2);
+const bend = (from, peak, to) => u =>
+  u < 0.35 ? from + (peak - from) * (u / 0.35) : peak * (to / peak) ** ((u - 0.35) / 0.65);
+const SWELLS = {
+  cheer: {
+    len: [1.2, 2.2],
+    attack: [0.12, 0.3],
+    centre: rng => rise(between(rng, 550, 700), between(rng, 1300, 1700)),
+    q: 0.8,
+    top: 4200,
+    shelf: 0.6,
+    grains: [600, 500, 3200],
+    flutter: 0.05,
+    whistles: 0.4,
+    db: -24,
+    tail: 0.5,
+  },
+  roar: {
+    len: [2.4, 3.6],
+    attack: [0.2, 0.4],
+    centre: rng => rise(between(rng, 500, 650), between(rng, 1400, 1800)),
+    q: 0.7,
+    top: 4800,
+    shelf: 0.8,
+    grains: [900, 450, 3400],
+    flutter: 0.08,
+    whistles: 0.8,
+    db: -22,
+    tail: 0.9,
+  },
+  groan: {
+    len: [1, 1.6],
+    attack: [0.2, 0.4],
+    centre: rng => fall(between(rng, 800, 1000), between(rng, 300, 400)),
+    q: 0.9,
+    top: 1500,
+    shelf: 0,
+    grains: [300, 200, 1200],
+    flutter: 0,
+    whistles: 0,
+    db: -26,
+    tail: 0.4,
+  },
+  oooh: {
+    len: [0.9, 1.4],
+    attack: [0.15, 0.3],
+    centre: rng => bend(between(rng, 400, 480), between(rng, 650, 780), between(rng, 340, 420)),
+    q: 0.9,
+    top: 1800,
+    shelf: 0,
+    grains: [350, 250, 1400],
+    flutter: 0,
+    whistles: 0,
+    db: -25,
+    tail: 0.4,
+  },
+  aww: {
+    len: [0.6, 0.9],
+    attack: [0.08, 0.15],
+    centre: rng => fall(between(rng, 850, 1000), between(rng, 400, 500)),
+    q: 0.9,
+    top: 2000,
+    shelf: 0,
+    grains: [300, 250, 1600],
+    flutter: 0,
+    whistles: 0,
+    db: -26,
+    tail: 0.3,
+  },
+};
+function renderSwell(key, rng, rate) {
+  const s = SWELLS[key],
+    len = between(rng, s.len[0], s.len[1]),
+    attack = between(rng, s.attack[0], s.attack[1]),
+    hold = len * between(rng, 0.3, 0.5),
+    centre = s.centre(rng),
+    wob = between(rng, 3.5, 6),
+    ph = rng() * TAU,
+    total = len + s.tail,
+    out = new Float32Array(Math.round((total + 0.2) * rate)),
+    env = t =>
+      (t < attack
+        ? 0.5 - 0.5 * Math.cos((Math.PI * t) / attack)
+        : t < hold
+          ? 1
+          : Math.max(0, 1 - (t - hold) / (total - hold)) ** 1.6) *
+      (1 + s.flutter * Math.sin(ph + TAU * wob * t));
+  swell(out, 0, out.length, env, rng, rate, {
+    centre: t => centre(Math.min(1, t / len)),
+    q: s.q,
+    top: s.top,
+    shelf: t =>
+      s.shelf * Math.min(1, t / (attack + 0.2)) * Math.max(0, 1 - Math.max(0, t - hold) / (total - hold)),
+    gain: 1,
+  });
+  // the crowd's texture inside the swell, so it is people and not wind
+  grains(out, rate, rng, {
+    to: total,
+    density: t => s.grains[0] * Math.max(0.05, env(t)),
+    lo: s.grains[1],
+    hi: s.grains[2],
+    amp: t => 0.45 * env(t),
+  });
+  if (rng() < s.whistles)
+    whistle(out, Math.round(between(rng, 0.1, 0.6) * rate), rate, rng, between(rng, 0.02, 0.04));
+  return edges(finish(out, s.db), rate);
 }
+
 // A finger whistle: a quick upward glide then a held note, a second chirp sometimes.
 function whistle(out, at, rate, rng, gain) {
   const f0 = between(rng, 1900, 2900),
@@ -451,183 +366,6 @@ function whistle(out, at, rate, rng, gain) {
     out[at + i] += gain * env * (Math.sin(ph) + 0.08 * (rng() * 2 - 1));
   }
 }
-const contours = {
-  rise: (a, b) => u => (u < 0.3 ? 1 + (a * u) / 0.3 : 1 + a - b * ((u - 0.3) / 0.7)),
-  fall: a => u => 1 - a * u,
-  arch: (a, b) => u => (u < 0.4 ? 1 + (a * u) / 0.4 : 1 + a - (a + b) * ((u - 0.4) / 0.6)),
-};
-
-// The voiced reactions: how many voices, their onsets, length, vowel paths, pitch contours and colour.
-const SHOUTS = {
-  cheer: {
-    voices: [4, 6],
-    len: [0.8, 1.6],
-    onset: 0.25,
-    f0: [160, 380],
-    paths: [
-      ['e', 'a', 'a'],
-      ['e', 'e'],
-      ['u', 'o', 'o'],
-      ['ae', 'a'],
-    ],
-    contour: rng => contours.rise(between(rng, 0.1, 0.25), between(rng, 0.1, 0.3)),
-    attack: [0.04, 0.12],
-    breath: 0.22,
-    tilt: 1600,
-    lp: 4500,
-    mass: 0.6,
-    massCentres: [900, 2100],
-    top: 4000,
-    whistles: 0.4,
-    db: -24,
-    tail: 0.6,
-  },
-  roar: {
-    voices: [6, 8],
-    len: [1.8, 3.4],
-    onset: 0.3,
-    f0: [170, 400],
-    paths: [
-      ['a', 'a', 'a'],
-      ['e', 'a', 'a'],
-      ['u', 'o', 'a'],
-      ['ae', 'a', 'uh'],
-    ],
-    contour: rng => contours.rise(between(rng, 0.15, 0.3), between(rng, 0.15, 0.35)),
-    attack: [0.06, 0.2],
-    breath: 0.22,
-    tilt: 1800,
-    lp: 5000,
-    mass: 1,
-    massCentres: [800, 2000],
-    top: 4500,
-    whistles: 0.8,
-    db: -22,
-    tail: 1.2,
-  },
-  groan: {
-    voices: [4, 6],
-    len: [0.9, 1.5],
-    onset: 0.35,
-    f0: [130, 280],
-    paths: [
-      ['o', 'u'],
-      ['a', 'o', 'u'],
-      ['uh', 'o'],
-    ],
-    contour: rng => contours.fall(between(rng, 0.22, 0.4)),
-    attack: [0.1, 0.3],
-    breath: 0.3,
-    tilt: 700,
-    lp: 1900,
-    mass: 0.6,
-    massCentres: [450, 950],
-    top: 1600,
-    whistles: 0,
-    db: -26,
-    tail: 0.4,
-  },
-  oooh: {
-    voices: [5, 7],
-    len: [0.9, 1.3],
-    onset: 0.15,
-    f0: [140, 320],
-    paths: [
-      ['u', 'u', 'o'],
-      ['u', 'o', 'o'],
-    ],
-    contour: rng => contours.arch(between(rng, 0.12, 0.22), between(rng, 0.25, 0.4)),
-    attack: [0.08, 0.2],
-    breath: 0.35,
-    tilt: 900,
-    lp: 2600,
-    mass: 0.5,
-    massCentres: [400, 900],
-    top: 2000,
-    whistles: 0,
-    db: -25,
-    tail: 0.4,
-  },
-  aww: {
-    voices: [4, 6],
-    len: [0.5, 0.9],
-    onset: 0.2,
-    f0: [140, 300],
-    paths: [
-      ['a', 'o', 'uh'],
-      ['ae', 'a', 'o'],
-    ],
-    contour: rng => contours.fall(between(rng, 0.18, 0.32)),
-    attack: [0.05, 0.15],
-    breath: 0.4,
-    tilt: 900,
-    lp: 2400,
-    mass: 0.5,
-    massCentres: [600, 1200],
-    top: 2200,
-    whistles: 0,
-    db: -26,
-    tail: 0.3,
-  },
-};
-
-function renderShout(key, rng, rate) {
-  const s = SHOUTS[key],
-    count = s.voices[0] + Math.floor(rng() * (s.voices[1] - s.voices[0] + 1)),
-    longest = s.len[1] + s.onset + s.tail,
-    out = new Float32Array(Math.round((longest + 0.3) * rate));
-  let last = 0;
-  for (let v = 0; v < count; v++) {
-    const onset = v === 0 ? between(rng, 0, 0.05) : between(rng, 0, s.onset),
-      dur = between(rng, s.len[0], s.len[1]),
-      f0 = between(rng, s.f0[0], s.f0[1]),
-      at = Math.round(onset * rate),
-      n = Math.round(dur * rate);
-    voice(
-      out,
-      at,
-      n,
-      shouter(rng, {
-        f0,
-        path: pickOne(rng, s.paths),
-        contour: s.contour(rng),
-        dur,
-        attack: between(rng, s.attack[0], s.attack[1]),
-        release: Math.min(dur * 0.5, between(rng, 0.25, 0.6)),
-        tremolo: key === 'roar' ? 0.08 : 0,
-      }),
-      rng,
-      rate,
-      {
-        breath: Math.min(0.85, s.breath + between(rng, -0.1, 0.15)),
-        tilt: s.tilt * between(rng, 0.8, 1.25),
-        lp: s.lp * between(rng, 0.6, 1),
-        scale: scaleFor(f0),
-        bw: between(rng, 1.5, 2.1),
-        gain: between(rng, 0.45, 1),
-      },
-    );
-    last = Math.max(last, onset + dur);
-  }
-  // the many voices behind the few: a swell of noise under them
-  const swellIn = between(rng, 0.08, 0.25),
-    hold = last * between(rng, 0.45, 0.7),
-    fade = Math.max(0.3, last - hold + s.tail * 0.6);
-  wash(
-    out,
-    0,
-    out.length,
-    t => s.mass * (t < swellIn ? t / swellIn : t < hold ? 1 : Math.max(0, 1 - (t - hold) / fade) ** 1.5),
-    rng,
-    rate,
-    { centres: s.massCentres, q: 1, drift: key === 'groan' ? 0 : 0.1, gain: 0.16, top: s.top },
-  );
-  if (rng() < s.whistles)
-    whistle(out, Math.round(between(rng, 0.1, 0.6) * rate), rate, rng, between(rng, 0.03, 0.06));
-  const end = Math.min(out.length, Math.round((last + s.tail) * rate));
-  return edges(finish(out.slice(0, end), s.db), rate);
-}
-
 /* Applause: a population of clappers, each with its own hands (a resonance: centre 450-2600 Hz, Q 3-10, gain), its own
    tempo (3-5.5 claps a second, a little uneven) and its own moment to join and to stop. Each clap is a 5-30 ms noise
    burst through that clapper's resonance plus a little of the raw burst. */
@@ -670,77 +408,12 @@ function renderApplause(rng, rate) {
   return edges(finish(out, -25), rate, 0.005);
 }
 
-/* The student section: "DE-FENSE" and two claps, three times, a dozen voices not quite together. DE is short and higher,
-   FENSE starts with an f, sits lower and ends in an s. */
-function renderChant(rng, rate) {
-  const beat = between(rng, 0.46, 0.52),
-    bars = 3,
-    out = new Float32Array(Math.round((bars * 4 * beat + 0.8) * rate)),
-    voices = 10 + Math.floor(rng() * 5),
-    claps = [];
-  for (let bar = 0; bar < bars; bar++) claps.push((bar * 4 + 2) * beat, (bar * 4 + 3) * beat);
-  for (let v = 0; v < voices; v++) {
-    const f0 = between(rng, 120, 300),
-      lag = 0.03 * gauss(rng),
-      gain = between(rng, 0.5, 1);
-    for (let bar = 0; bar < bars; bar++) {
-      const t0 = Math.max(0, bar * 4 * beat + lag + 0.05),
-        de = beat * 0.42,
-        fense = beat * 0.85;
-      voice(
-        out,
-        Math.round(t0 * rate),
-        Math.round(de * rate),
-        shouter(rng, {
-          f0: f0 * 1.12,
-          path: ['e', 'i'],
-          contour: () => 1,
-          dur: de,
-          attack: 0.02,
-          release: 0.06,
-        }),
-        rng,
-        rate,
-        { breath: 0.3, tilt: 1500, lp: 4000, scale: scaleFor(f0), bw: 1.6, gain },
-      );
-      const t1 = t0 + beat,
-        sing = shouter(rng, {
-          f0: f0 * 0.92,
-          path: ['e', 'e', 'uh'],
-          contour: u => 1 - 0.05 * u,
-          dur: fense,
-          attack: 0.05,
-          release: 0.12,
-        });
-      voice(
-        out,
-        Math.round(t1 * rate),
-        Math.round((fense + 0.15) * rate),
-        t => {
-          const c = sing(Math.max(0, t - 0.06));
-          // f at the start, s at the end
-          return {
-            ...c,
-            amp: t < 0.06 ? 0 : c.amp,
-            fric: t < 0.07 ? 0.9 : t > fense - 0.02 && t < fense + 0.12 ? 1.6 : 0,
-          };
-        },
-        rng,
-        rate,
-        { breath: 0.3, tilt: 1400, lp: 4500, scale: scaleFor(f0), bw: 1.6, gain },
-      );
-    }
-  }
-  clappers(out, rate, rng, { count: 22, sync: claps });
-  return edges(finish(out, -25), rate);
-}
-
-// One reaction's buffer (a group of voices), from its seed.
+// One reaction's buffer, from its seed.
 export function renderReaction(key, seed = 1, rate = SYNTH_RATE) {
   const rng = rngFrom(seed * 2654435761 + key.length * 97 + key.charCodeAt(0));
   if (key === 'applause') return renderApplause(rng, rate);
-  if (key === 'chant') return renderChant(rng, rate);
-  return renderShout(key, rng, rate);
+  if (SWELLS[key]) return renderSwell(key, rng, rate);
+  throw Error(`unknown crowd reaction ${key}`);
 }
 
 /* The gym: a hard-walled room. A few early reflections (walls and floor, 11-70 ms), then a decaying noise tail (about

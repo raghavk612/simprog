@@ -1,7 +1,7 @@
 // Listening samples of the crowd's sound, rendered in Chrome through the game's own engine (src/crowdAudio.js on an
 // OfflineAudioContext: the same buffers, reverb, limiter and crossfades as a live game) to WAV files in ui-shots/crowd/:
-//   bed-<n>-<name>.wav        each bed level, 10 s (0 hush ... 5 frenzy)
-//   <reaction>-<1..3>.wav     each reaction three times, each from a different seed (a different crowd)
+//   bed-<n>-<name>.wav        the lowest, middle and top bed levels, 10 s (0 hush, 2 buzz, 5 frenzy)
+//   <reaction>-<1..2>.wav     each reaction twice, each from a different seed (a different crowd)
 //   close-game-last-minute.wav   30 s: a tied game's last possessions, the bed rising, reactions to each play
 //   midgame-1x.wav, midgame-4x.wav, midgame-64x.wav   20 s of the same mid-game plays at three playback speeds
 //   old-bed.wav, old-cheer.wav, old-groan.wav   the sounds this replaced (src/audio.js as of eaa10af), to compare
@@ -99,15 +99,15 @@ async function render(name, fnSrc) {
 
 const LEVELS = ['hush', 'murmur', 'buzz', 'loud', 'roar', 'frenzy'];
 console.log(`Rendering to ${OUT}`);
-for (let level = 0; level < 6; level++)
+for (const level of [0, 2, 5])
   await render(
     `bed-${level}-${LEVELS[level]}`,
     `renderNew(10, 11, [], c => { c.forceLevel(${level}); c.start({ venueHome: true }); })`,
   );
 
-for (const key of ['cheer', 'roar', 'groan', 'oooh', 'aww', 'applause', 'chant'])
-  for (const seed of [1, 2, 3]) {
-    const seconds = key === 'chant' ? 8 : key === 'roar' || key === 'applause' ? 6 : 4;
+for (const key of ['cheer', 'roar', 'groan', 'oooh', 'aww', 'applause'])
+  for (const seed of [1, 2]) {
+    const seconds = key === 'roar' || key === 'applause' ? 6 : 4;
     // on silence (the bed muted by forcing nothing), with the gym reverb, as a big reaction at full gain
     await render(
       `${key}-${seed}`,

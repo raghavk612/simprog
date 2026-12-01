@@ -10,7 +10,7 @@
 
 export const BED_LEVELS = 6; // hush, murmur, buzz, loud, roar, frenzy
 export const LEVEL_NAMES = ['hush', 'murmur', 'buzz', 'loud', 'roar', 'frenzy'];
-export const REACTION_KEYS = ['cheer', 'roar', 'groan', 'oooh', 'aww', 'applause', 'chant'];
+export const REACTION_KEYS = ['cheer', 'roar', 'groan', 'oooh', 'aww', 'applause'];
 export const GAME_POSSESSIONS = 64; // engine.js possession(): the game ends after possession 64 (more if tied)
 
 const clamp01 = v => Math.min(1, Math.max(0, v));
@@ -87,11 +87,11 @@ const reaction = (size, layers, extra = {}) => ({ size, spike: 0, layers, ...ext
    playback speed (allowedAtSpeed); spike lifts the bed for a few seconds; bed.duckDb dips the bed (seconds 0: until the
    game resumes); buzzer marks the quarter and game ends, which play at any speed.
    Events: play {team (the offence), outcome made|miss|block|steal, three, dunk, andOne, putback, points},
-   foul {team (who fouled)}, freeThrowStart {team}, freeThrow {team, made}, timeout, quarterEnd, final, defense (the
-   visitors bring the ball up: the student section's moment).
-   ctx: {venueHome, margin (Kangs' score minus visitors', after the event), played, total, level (bed level)}. */
+   foul {team (who fouled)}, freeThrowStart {team}, freeThrow {team, made}, timeout, quarterEnd, final.
+   ctx: {venueHome, margin (Kangs' score minus visitors', after the event), played, total}. (No student-section chant:
+   words, and a synthesized one sounded like speech; see crowdAudioSynth.js.) */
 export function crowdReaction(ev, ctx = {}) {
-  const { venueHome = true, margin = 0, played = 0, total = GAME_POSSESSIONS, level = 0 } = ctx;
+  const { venueHome = true, margin = 0, played = 0, total = GAME_POSSESSIONS } = ctx;
   const fanMargin = venueHome ? margin : -margin,
     ours = team => (team === 'home') === venueHome,
     lateClose = played / total >= 0.875 && Math.abs(margin) <= 3,
@@ -156,19 +156,16 @@ export function crowdReaction(ev, ctx = {}) {
       return fanMargin > 0
         ? reaction('big', [layer('roar', -2), layer('applause', -3, 0.5)], { buzzer: true, spike: 1 })
         : reaction('big', [layer('groan', -4), layer('applause', -14, 1.2)], { buzzer: true });
-    case 'defense':
-      return venueHome && level >= 4 ? reaction('chant', [layer('chant', -8)]) : null;
     default:
       return null;
   }
 }
 
 /* Playback speed: at 1x (or slower) everything plays; at 2x medium and big reactions; at 4x big ones; above that none,
-   only the buzzers. The student section is a 1x touch. Nothing is ever pitch-shifted or stretched to match a speed. */
+   only the buzzers. Nothing is ever pitch-shifted or stretched to match a speed. */
 export function allowedAtSpeed(size, speed = 1, buzzer = false) {
   if (buzzer) return true;
   if (speed <= 1) return true;
-  if (size === 'chant') return false;
   if (speed <= 2) return size === 'medium' || size === 'big';
   if (speed <= 4) return size === 'big';
   return false;
@@ -177,17 +174,18 @@ export function allowedAtSpeed(size, speed = 1, buzzer = false) {
 export const bedAtSpeed = speed =>
   speed > 4 ? { follow: false, level: 1, gainDb: -12 } : { follow: true, level: null, gainDb: 0 };
 
-// A reaction's gain: its table gain, a little louder in an excited gym (never above a full roar); reduced dynamics caps
-// it at -6 dB and narrows the swing.
+// A reaction's gain: its table gain with the spread squeezed (x0.6: the loudest are kept modest, so the quiet ones must
+// still clear the bed), a little louder in an excited gym, never above a full roar; reduced dynamics caps it at -6 dB and
+// narrows the swing.
 export function reactionGainDb(baseDb, intensity, reduced = false) {
   if (reduced) {
     const cap = Math.min(baseDb, -6);
     return Math.min(cap, cap + (intensity - 0.5) * 3);
   }
-  return Math.min(0, baseDb + (intensity - 0.5) * 6);
+  return Math.min(0, baseDb * 0.6 + (intensity - 0.5) * 6);
 }
 
-const COOLDOWNS = { cheer: 0.9, roar: 2.5, groan: 1.2, oooh: 1.2, aww: 1.2, applause: 1.5, chant: 45 };
+const COOLDOWNS = { cheer: 0.9, roar: 2.5, groan: 1.2, oooh: 1.2, aww: 1.2, applause: 1.5 };
 /* Which pre-rendered variants of a reaction play: never one of the last few used, and each kind waits its cooldown
    (seconds) before it plays again. */
 export class ReactionPicker {
@@ -216,18 +214,16 @@ export class ReactionPicker {
   }
 }
 
-const LENGTHS = { cheer: 1.6, roar: 3.2, groan: 1.4, oooh: 1.2, aww: 0.9, applause: 3, chant: 6.5 };
+const LENGTHS = { cheer: 1.6, roar: 3.2, groan: 1.4, oooh: 1.2, aww: 0.9, applause: 3 };
 /* How one reaction is voiced: how many pre-rendered groups of voices (layers) sound together, each starting 0-250 ms
    apart, a little quieter or louder, and held for its own length before it fades. */
 export function layerPlan(key, size, rng = Math.random) {
   const n =
-    key === 'chant'
-      ? 1
-      : size === 'big'
-        ? 2 + (rng() < 0.5 ? 1 : 0)
-        : size === 'medium'
-          ? 1 + (rng() < 0.7 ? 1 : 0)
-          : 1 + (rng() < 0.35 ? 1 : 0);
+    size === 'big'
+      ? 2 + (rng() < 0.5 ? 1 : 0)
+      : size === 'medium'
+        ? 1 + (rng() < 0.7 ? 1 : 0)
+        : 1 + (rng() < 0.35 ? 1 : 0);
   return Array.from({ length: n }, (_, i) => ({
     delay: i === 0 ? rng() * 0.08 : rng() * 0.25,
     gainDb: -(i === 0 ? rng() * 2 : 1 + rng() * 5),
