@@ -104,8 +104,8 @@ const WRIST = {
   follow: [-0.5, 1.45, 1.25], // shooting arm long and up at the rim, above his head (just short of straight)
   followLand: [-0.5, 1.25, 1.35], // still up as he lands
   guideOff: 0.14, // the guide hand comes off the ball this far to his left...
-  guideHold: [1.3, 0.75, 0.6], // ...and stays up at his side, out of the ball's way
-  guideLand: [1.32, 0.6, 0.6],
+  guideHold: [1.3, 0.95, 0.6], // ...and stays up at his side, out of the ball's way
+  guideLand: [1.32, 0.88, 0.6],
   rest: [-0.78, -1.86, 0.25], // arms hanging, no ball (after the shot until the next one)
 };
 // the body: ready stance, gathered (the dip), in the air, landed
@@ -166,7 +166,7 @@ function rightShot(u, crouch, c0, set, Q) {
     if (u < RISE) {
       // one motion: the ball speeds up all the way to the release (no stop at the set point)
       k = (u / RISE) ** 2.4;
-      ball = curve([BALL.pocket, BALL.chest, Q.set, Q.release], k);
+      ball = curve([BALL.pocket, Q.chest, Q.set, Q.release], k);
       const w = sm((k - 0.35) / 0.5);
       nS = unit(
         mix(NORMAL.shoot.pocket, mix(NORMAL.shoot.set, NORMAL.shoot.release, sm((k - 0.7) / 0.3)), w),
@@ -264,18 +264,23 @@ const guideUp = (set, release, offK) =>
     [WRIST.guideOff, -0.04, -0.06],
   );
 /* The places that depend on the body. The athlete's are BALL's and WRIST's. The simple figure (Low graphics) has a head a
-   ball 0.6 ft round and a short arm: from behind, the athlete's set point would hide the ball behind its head with both
-   hands at the back of it. Its ball goes up well in front of its face and a little more to its right, and its
-   follow-through reaches out in front of its head. (In the athlete's units: poseShot scales them to the figure's arm.) */
+   ball 0.6 ft round and arms too short to hold a ball above it with the elbow bent: seen from behind (the drill camera),
+   the athlete's set point hides the ball and both hands behind that head. Its ball goes up its right side and over the
+   right of its head, the shooting arm extending as it goes; its guide hand helps the ball up to the chin and then lets go
+   to stay up beside its head (guideUp), where it can be seen; its follow-through reaches out over its right shoulder.
+   (In the athlete's units: poseShot scales them by the figure's arm, 1.71 / REACH.) */
 export const FIGURE_PLACES = {
-  set: [-0.34, 1.18, 1.2],
-  release: [-0.26, 1.72, 1.48],
+  chest: [-0.62, 0.5, 1.2], // up its right side, well in front of its face
+  set: [-0.88, 2.05, 0.58], // on the figure: 0.75 ft right of its middle, its head's top level, in front
+  release: [-0.64, 2.28, 0.88],
   follow: [-1.0, 1.5, 1.35], // out over its right shoulder, clear of its head from behind
   followLand: [-1.0, 1.35, 1.4],
-  offK: 0.6, // its short guide arm lets go of the ball sooner, as it passes the set point
+  offK: 0.35, // its short guide arm lets go of the ball at the chin...
+  guideUp: [1.35, 1.0, 0.53], // ...and stays up beside its head
 };
 const PLACES = {
   athlete: {
+    chest: BALL.chest,
     set: BALL.set,
     release: BALL.release,
     follow: WRIST.follow,
@@ -284,7 +289,7 @@ const PLACES = {
   },
   figure: FIGURE_PLACES,
 };
-for (const q of Object.values(PLACES)) q.guideUp = guideUp(q.set, q.release, q.offK);
+for (const q of Object.values(PLACES)) q.guideUp ??= guideUp(q.set, q.release, q.offK);
 function mixBody(a, b, k) {
   return { lean: mix(a.lean, b.lean, k), hip: mix(a.hip, b.hip, k), knee: mix(a.knee, b.knee, k) };
 }

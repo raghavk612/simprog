@@ -162,15 +162,55 @@ test('the simple figure (Low): its hands never go behind or onto its big head, f
       for (const [j, h] of rig.hands.entries()) {
         const p = W(h);
         if (p.y < head.y - 0.6) continue; // a hand still low in front of his body
-        // in front of the head's centre (forward is -z here) and clear of the head ball (0.615 ft round, the hand 0.24)
+        // not behind the head's centre (forward is -z here) and clear of the head ball (0.615 ft round, the hand 0.24);
+        // whether the head hides it from the drill camera is the next test's
         assert.ok(
-          head.z - p.z > 0.25,
-          `${set ? 'set' : 'jump'} u=${u.toFixed(2)} ${'RL'[j]} hand ${(head.z - p.z).toFixed(2)} ft in front of the head`,
+          head.z - p.z > -0.05,
+          `${set ? 'set' : 'jump'} u=${u.toFixed(2)} ${'RL'[j]} hand ${(p.z - head.z).toFixed(2)} ft behind the head`,
         );
         assert.ok(
           p.distanceTo(head) > 0.615 + 0.2,
           `${set ? 'set' : 'jump'} u=${u.toFixed(2)} ${'RL'[j]} hand on the head`,
         );
+      }
+    }
+});
+
+test('the simple figure seen from the drill camera: at the set point and the release the ball and both hands show clear of its big head', async () => {
+  const P = await import('../src/shotphysics.js'),
+    rig = figure(),
+    ball = new THREE.Object3D(),
+    cam = new THREE.PerspectiveCamera(30, 16 / 9, 0.5, 400),
+    // a sphere seen from the camera: its centre and radius on a screen one unit away
+    disc = (c, r) => {
+      const v = c.clone().applyMatrix4(cam.matrixWorldInverse);
+      return { x: v.x / -v.z, y: v.y / -v.z, r: r / -v.z };
+    },
+    HEAD = 0.205 * 3,
+    HAND = 0.08 * 3;
+  for (const id of ['top', 'wingL', 'cornerR', 'line'])
+    for (const set of [false, true]) {
+      const sp = id === 'line' ? P.FT_SPOT : P.THREE_SPOTS.find(s => s.id === id),
+        p = P.placeShooter({ spot: sp }),
+        c = D.shotCamera(sp, { ft: id === 'line' });
+      rig.place(p.x, p.z, p.faceYaw);
+      cam.position.set(...c.pos);
+      cam.lookAt(...c.look);
+      cam.updateMatrixWorld();
+      let uSet = 0;
+      while (D.shotFrame(uSet, { figure: true, set }).ball[1] < D.FIGURE_PLACES.set[1]) uSet += 1 / 240;
+      for (const [moment, u] of [
+        ['set point', uSet],
+        ['release', D.RISE - 1e-3],
+      ]) {
+        poseShot(rig, D.shotFrame(u, { c0: 1, set, figure: true }), ball);
+        const head = disc(W(rig.head), HEAD),
+          apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) - (a.r + b.r * 0.5),
+          tag = `${id} ${set ? 'free throw' : 'jump shot'} ${moment}`;
+        // the ball and each hand at least half out of the head's disc
+        assert.ok(apart(head, disc(ball.position, 0.39)) > 0, `${tag}: the ball is behind the head`);
+        for (const [j, h] of rig.hands.entries())
+          assert.ok(apart(head, disc(W(h), HAND)) > 0, `${tag}: the ${'RL'[j]} hand is behind the head`);
       }
     }
 });

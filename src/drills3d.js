@@ -1596,7 +1596,7 @@ export function applyPose(rig, p) {
 }
 
 /* ------------------------------------------------------------------ the jump shot on a rig (src/drillshot.js) */
-export const FIGURE_ROOM = [0, 0.1, 0.2];
+export const FIGURE_ROOM = [0, 0, 0]; // the figure's own set point (drillshot.js FIGURE_PLACES) clears its head now
 // The arms a rig is shot with: each one's shoulder pivot, elbow and wrist (the simple figure's hand ball), their lengths,
 // and the rest directions of the upper arm (u0) and of the elbow's bend (b0), as motion.js measures an athlete's.
 function rigArms(rig) {

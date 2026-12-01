@@ -67,7 +67,11 @@ test('the set point: ball above and in front of the forehead, shooting elbow nea
       L1 = (rig.reach * 1.06) / 2,
       L2 = rig.reach - L1,
       a = elbowAngle(D.shoulders(rig.half)[0], g.R, L1, L2);
-    assert.ok(a > 70 && a < 115, `${name}: elbow ${a.toFixed(0)} degrees at the set point`);
+    // (the simple figure's short arms hold the ball above its big head with the elbow more open: up to 135 degrees)
+    assert.ok(
+      a > 70 && a < (rig.figure ? 135 : 115),
+      `${name}: elbow ${a.toFixed(0)} degrees at the set point`,
+    );
   }
 });
 
@@ -127,7 +131,7 @@ test('the follow-through is held: wrist flexed down, guide hand up, until he has
     assert.ok(f.R.flex > 0.8, `${u}: goose neck`);
     assert.ok(f.R.p[1] > 1.1, `${u}: shooting arm up (${f.R.p[1]})`);
     assert.ok(f.R.p[2] > 0.5, `${u}: reaching toward the rim`);
-    assert.ok(f.L.p[1] > 0.55, `${u}: guide hand still up (about his eyes)`);
+    assert.ok(f.L.p[1] > 0.85, `${u}: guide hand still up (about his eyes)`);
   }
   // the guide hand does not push: after it comes off the ball it does not follow the ball toward the rim (forward) but
   // moves out of its way, to his left, while the shooting hand goes through
