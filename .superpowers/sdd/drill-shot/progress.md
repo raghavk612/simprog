@@ -11,3 +11,7 @@ Task drill-shot: fix round 1/5 (3 addressed, 1 open — Low figure set point/rel
 minor (deferred): figure:!shooter.athlete read per frame — one-frame jump if the athlete loads mid-shot
 minor (deferred): pre-existing: meter "Power" label overlaps banners top right on phone and FT desktop
 Ruling: Req 2 "hoop larger in frame" not met (desktop rim 41 -> 29-41 px) — whole shooter + board margin at ~30 ft fixes the span (reviewer probe: retuning gains <=3 px and cuts the board); the bigger hoop needs a push-in or a leg crop — owner told and asked — cost if wrong: a CAMERA change (~1 h)
+Task drill-shot: fix round 2/5 (1 addressed, 0 open; commits 6ab8a85..8569235)
+Task drill-shot: complete (commits eaa10af..8569235, review clean after 2 fix rounds)
+minor (deferred): Medium follow-through from behind reads as two raised arms (goalpost-ish)
+minor (deferred): FIGURE_ROOM zeroed, not removed
