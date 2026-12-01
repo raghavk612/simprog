@@ -1,2 +1,545 @@
-/* The Roster's court on a phone (compact mode), upright and sideways: the layout only. roster.css holds what both
-   layouts share. Every selector here starts with :root[data-mode='compact'] (tests/theme.test.js checks). */
+/* The Roster's court and the player profile on a phone (compact mode), upright and sideways: the layout only.
+   roster.css and roster-profile.css hold what both layouts share. Every selector here starts with
+   :root[data-mode='compact'] (tests/theme.test.js checks).
+
+   The court, upright: the starters are a carousel of big cards that snaps to a card, with the dots under it (the base
+   layout's, with a wider card), and the bench is a grid of two columns. Sideways: a half court on its side, the basket
+   on the right, with the five as mini cards on it, and the bench as one row that scrolls sideways inside itself.
+
+   The profile, upright: the hero on top, then the name, the chips and the cards, which the stage scrolls (the base
+   layout). Sideways: the hero on the left over the name and the buttons, and the details on the right, all in the
+   window with nothing to scroll.
+
+   The two layouts follow the window's orientation (a media query, true in the same layout pass as the window's new
+   size) rather than data-facing, which the page sets a moment later (R44). Upright here is taller than wide or square;
+   data-facing calls a square window sideways.
+
+   A card that flies or is dragged is a copy in <body> (uiMotion.js floatingCopy), so a card's own look is keyed on
+   <body>'s page and the card's own classes, never on the court around it. */
+
+/* ---- The court, both ways up ---- */
+:root[data-mode='compact'] .ct {
+  gap: 10px;
+}
+:root[data-mode='compact'] .ct-head {
+  gap: 8px 12px;
+}
+:root[data-mode='compact'] .ct-meter {
+  gap: 2px 10px;
+  padding: 4px 12px;
+}
+:root[data-mode='compact'] .ct-avg {
+  font-size: calc(28px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .ct-tools > button {
+  flex: 1 1 auto;
+}
+
+/* ---- The bench card: short and wide, as in the approved look ----
+   The portrait on the left; beside it, on the dark plate, the overall and the position, the last name (which ends in
+   an ellipsis) and the energy bar. The first name, the number, the archetype, morale and the stats strip step aside:
+   the card's name says them, and its profile shows them. The card fills its seat and is as tall as three lines of its
+   own type, so it grows with the text size; its units are plain pixels at the text size, not shares of its width. */
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] {
+  --pc-u: calc(1px * var(--ts, 1) * var(--ls, 1));
+  --pc-k: var(--slant);
+  --bn-port: calc(42 * var(--pc-u));
+  width: 100%;
+  height: calc(84px * var(--ts, 1) * var(--ls, 1));
+  aspect-ratio: auto;
+}
+:root[data-mode='compact']
+  body[data-view='roster']
+  .pc-small[data-role='bench']
+  :is(.pc-num, .pc-ovr i, .pc-first, .pc-arch, .pc-stats, .pc-morale) {
+  display: none;
+}
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-ovr {
+  top: calc(6 * var(--pc-u));
+  right: calc(5 * var(--pc-u));
+  left: calc(var(--fs) + var(--bn-port) + 5 * var(--pc-u));
+  flex-direction: row;
+  align-items: center;
+  gap: calc(5 * var(--pc-u));
+}
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench']:has(.pc-cap) .pc-ovr {
+  right: calc(34 * var(--pc-u));
+}
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-ovr b {
+  font-size: calc(26px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-ovr span {
+  display: block;
+  min-width: 0;
+  padding: calc(2 * var(--pc-u)) calc(4 * var(--pc-u));
+  overflow: hidden;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-cap {
+  top: calc(6 * var(--pc-u));
+  right: calc(7 * var(--pc-u));
+  display: grid;
+}
+/* The plate is the card's right part, its edge leaning as the card does; the portrait stands left of it. */
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-plate {
+  top: 0;
+  left: var(--bn-port);
+  justify-content: flex-end;
+  min-height: 0;
+  padding: 0 calc(8 * var(--pc-u)) calc(7 * var(--pc-u)) calc(var(--fs) * 0.6 + 6 * var(--pc-u));
+}
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-plate::before {
+  border-top: 0;
+  clip-path: polygon(var(--fs) 0, 100% 0, 100% 100%, 0 100%);
+}
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-port {
+  right: calc(100% - var(--fs) * 0.7);
+  bottom: 0;
+  left: auto;
+  width: calc(var(--bn-port) + 12 * var(--pc-u));
+}
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-last {
+  font-size: calc(19px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-bars {
+  margin-top: calc(3 * var(--pc-u));
+}
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-bar i {
+  width: auto;
+  max-width: 60%;
+}
+/* A player who can't play: the tag heads the plate's words, in place of the energy bar. */
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-warn {
+  position: static;
+  max-width: 100%;
+  margin-bottom: calc(2 * var(--pc-u));
+  padding: calc(1 * var(--pc-u)) calc(6 * var(--pc-u)) calc(1 * var(--pc-u)) calc(4 * var(--pc-u));
+}
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'].pc-out .pc-bars {
+  display: none;
+}
+/* The profile button, while it shows (the card is picked or has the focus), lies over the portrait, so it covers no
+   words, and the position and the captain's C stay (on other narrow cards they step aside for it). */
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-open {
+  top: calc(50% - 22px);
+  right: auto;
+  left: calc(var(--pc-s) * 0.5 + 4px);
+}
+
+/* ---- Upright: the carousel of big cards, the bench in two columns ---- */
+@media (orientation: portrait) {
+  /* A starter's card takes most of the court's width, and the next one shows at the edge. Larger text widens it, up
+     to what the court holds. */
+  :root[data-mode='compact'] .ct-court {
+    --ct-card: min(calc(max(196px, min(62cqw, 250px)) * var(--ts, 1) * var(--ls, 1)), calc(100cqw - 28px));
+  }
+  :root[data-mode='compact'] .ct-spot .pc {
+    --pc-w: 100%;
+  }
+  :root[data-mode='compact'] .ct-tools {
+    flex: 1 1 100%;
+  }
+  :root[data-mode='compact'] .bn {
+    padding: 10px 12px 12px;
+  }
+  /* Two columns where two bench cards fit at the text's size, else one. */
+  :root[data-mode='compact'] .bn-grid {
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(100%, calc(150px * var(--ts, 1) * var(--ls, 1))), 1fr)
+    );
+    justify-items: stretch;
+    gap: 10px 8px;
+    padding: 6px 0 2px;
+  }
+}
+
+/* ---- Sideways: the half court on its side with mini cards, the bench in one row ---- */
+@media (orientation: landscape) {
+  /* A mini card is 100 px wide at the text size 1 and never more than a sixth of the court, so the two that share a
+     column of the court never meet their neighbours'. The court is as tall as two of them. */
+  :root[data-mode='compact'] .ct-court::before,
+  :root[data-mode='compact'] .ct-court > * {
+    --ct-s: 22px;
+    --ct-mini: min(calc(100px * var(--ts, 1) * var(--ls, 1)), 17cqw);
+    --ct-mini-h: calc(var(--ct-mini) * 1.08);
+    --ct-high: calc(2 * var(--ct-mini-h) + 34px);
+  }
+  :root[data-mode='compact'] .ct-h {
+    top: 8px;
+  }
+  /* The five stand where the approved look has them: one out by the centre line, two side by side across the court at
+     the three-point line, one at the top of the key and one under the basket. Reading order is left to right. They
+     are placed on the court itself, not in the row, so the row has nothing to scroll and clips none of a card's lift
+     or glow; it only gives the court its height, and shows no dots.
+     The row stays the scroller it is upright, and its box is the court's left end, centred on the first spot. So
+     when the phone turns, the row's scroll goes back to its start and roster.js, told of that scroll, lights the
+     first dot: turned upright again, the carousel and its dots both begin at the first card. */
+  :root[data-mode='compact'] .ct-row {
+    position: static;
+    box-sizing: border-box;
+    width: 30%;
+    height: var(--ct-high);
+    padding: 14px 0;
+  }
+  :root[data-mode='compact'] .ct-spot {
+    position: absolute;
+    top: calc(17px + var(--ct-mini-h) / 2);
+    width: var(--ct-mini);
+    aspect-ratio: 25 / 27;
+  }
+  :root[data-mode='compact'] .ct-spot[data-spot='0'] {
+    left: calc(15% - var(--ct-mini) / 2);
+  }
+  :root[data-mode='compact'] .ct-spot:is([data-spot='1'], [data-spot='2']) {
+    left: calc(38% - var(--ct-mini) / 2);
+  }
+  :root[data-mode='compact'] .ct-spot[data-spot='1'] {
+    top: 14px;
+  }
+  :root[data-mode='compact'] .ct-spot[data-spot='2'] {
+    top: calc(20px + var(--ct-mini-h));
+  }
+  :root[data-mode='compact'] .ct-spot[data-spot='3'] {
+    left: calc(58% - var(--ct-mini) / 2);
+  }
+  :root[data-mode='compact'] .ct-spot[data-spot='4'] {
+    left: calc(82% - var(--ct-mini) / 2);
+  }
+  :root[data-mode='compact'] .ct-ring {
+    bottom: -7px;
+    height: 14%;
+  }
+  :root[data-mode='compact'] .ct-dots {
+    display: none;
+  }
+  /* The court's lines are drawn with the basket at the top: turned a quarter, the basket is at the court's right end,
+     and the drawing takes the right part of the court, under twice as long as the court is tall. Its clip is the
+     court's slanted right edge, as seen from the turned drawing. The centre circle at the left end is the court's
+     ::after. */
+  :root[data-mode='compact'] .ct-lines {
+    inset: 0 auto auto 0;
+    width: var(--ct-high);
+    height: min(100cqw, calc(1.7 * var(--ct-high)));
+    clip-path: polygon(0 0, 100% var(--ct-s), 100% 100%, 0 100%);
+    transform: translateX(100cqw) rotate(90deg);
+    transform-origin: 0 0;
+  }
+  :root[data-mode='compact'] .ct-court::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 36px);
+    left: -25px;
+    z-index: -1;
+    box-sizing: border-box;
+    width: 72px;
+    height: 72px;
+    border: 2.5px solid color-mix(in srgb, var(--tier-gold) 50%, transparent);
+    border-radius: 50%;
+    clip-path: inset(0 0 0 50%);
+    pointer-events: none;
+  }
+  :root[data-mode='compact'].a11y-high-contrast .ct-court::after {
+    display: none;
+  }
+
+  /* A starter's card on this court is the mini card: the overall, the portrait and the last name, which ends in an
+     ellipsis (its name says the rest, and a press opens the profile, so its profile button shows only to the keyboard). */
+  :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] {
+    --pc-w: 100%;
+    --pc-u: calc(100cqw / 100);
+    aspect-ratio: 25 / 27;
+  }
+  :root[data-mode='compact']
+    body[data-view='roster']
+    .pc-big[data-role='starter']
+    :is(.pc-num, .pc-ovr span, .pc-ovr i, .pc-first, .pc-arch, .pc-bars, .pc-stats) {
+    display: none;
+  }
+  /* The profile button stays a button (R22): it is not drawn, and a finger passes through it to the card, until the
+     keyboard's focus is on it; then it shows in the card's corner with its ring. */
+  :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] .pc-open {
+    opacity: 0;
+    pointer-events: none;
+  }
+  :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] .pc-open:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] .pc-ovr {
+    top: 5cqh;
+  }
+  :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] .pc-ovr b {
+    font-size: clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(26 * var(--pc-u)),
+      calc(26px * var(--ts, 1) * var(--ls, 1))
+    );
+  }
+  :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] .pc-cap {
+    display: grid;
+    width: clamp(
+      calc(18px * var(--ts, 1) * var(--ls, 1)),
+      calc(20 * var(--pc-u)),
+      calc(20px * var(--ts, 1) * var(--ls, 1))
+    );
+    height: clamp(
+      calc(18px * var(--ts, 1) * var(--ls, 1)),
+      calc(20 * var(--pc-u)),
+      calc(20px * var(--ts, 1) * var(--ls, 1))
+    );
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] .pc-port {
+    bottom: calc(100% - 6 * var(--pc-u));
+    left: 30%;
+    width: 56%;
+  }
+  :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] .pc-plate {
+    min-height: 0;
+    padding: calc(6 * var(--pc-u)) calc(var(--fs) + 4 * var(--pc-u)) calc(4 * var(--pc-u))
+      calc(var(--fs) * 0.25 + 6 * var(--pc-u));
+  }
+  :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] .pc-last {
+    font-size: clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(14 * var(--pc-u)),
+      calc(14px * var(--ts, 1) * var(--ls, 1))
+    );
+  }
+
+  /* The bench: its heading over one row of cards, which scrolls sideways inside itself and keeps room above and below
+     for a lifted card, its glow and its focus ring. */
+  :root[data-mode='compact'] .bn {
+    padding: 8px 0 0;
+  }
+  :root[data-mode='compact'] .bn-h {
+    margin: 0 14px;
+    font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .bn-grid {
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px 14px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 14px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  :root[data-mode='compact'] .bn-grid > li {
+    flex: none;
+    width: calc(172px * var(--ts, 1) * var(--ls, 1));
+    scroll-snap-align: start;
+  }
+  :root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] {
+    height: calc(76px * var(--ts, 1) * var(--ls, 1));
+  }
+
+  /* What a finger does, sideways (roster.css has the upright court's reasons). No card traps a scroll.
+     - A starter: the court scrolls nowhere, so only the page's up and down is kept for the browser (pan-y), and a
+       finger that moves sideways first drags the card.
+     - A bench card: the row takes sideways and the page takes up and down, so both are the browser's (manipulation)
+       and a bench card is not dragged by touch here; a tap picks it, and a starter can still be dragged onto it.
+     A locked court has no drags (roster.css). */
+  :root[data-mode='compact'] .ct:not(.ct-locked) .ct-spot .pc {
+    touch-action: pan-y pinch-zoom;
+  }
+  :root[data-mode='compact'] .bn-grid .pc {
+    touch-action: manipulation;
+  }
+}
+@media (orientation: landscape) and (forced-colors: active) {
+  :root[data-mode='compact'] .ct-court::after {
+    display: none;
+  }
+}
+
+/* ---- The profile, sideways: the hero on the left, the details on the right, nothing to scroll ----
+   The profile's parts are laid straight onto one grid (the body and the name's group step out of the way). Left: the
+   hero, over the name, its note and the buttons. Right: the chips; energy, morale, GPA and the injury risk on one
+   line; then the ratings beside the season figures, with the development arc under the figures. The rows are shared:
+   the figures stand beside the hero's foot and the name, and the arc beside the note and the buttons. Where the window is
+   too short for it all, the stage scrolls the whole profile, as upright. */
+@media (orientation: landscape) {
+  :root[data-mode='compact'] #modal.full > .close {
+    top: 0;
+    right: 4px;
+  }
+  :root[data-mode='compact'] .pf {
+    --pf-side: min(276px, 34cqw); /* the hero's column */
+    --pf-foot: calc(134px * var(--ts, 1) * var(--ls, 1)); /* about what stands under the hero */
+    --pf-hero-h: calc(100cqh - var(--pf-foot)); /* for the arrows, which stand at the hero's mid-height */
+  }
+  :root[data-mode='compact'] .pf-bar {
+    min-height: 48px;
+    padding-block: 0;
+  }
+  :root[data-mode='compact'] .pf-flip {
+    grid-template-columns: var(--pf-side) minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+    gap: 6px 8px;
+    padding: 0 8px 8px 0;
+  }
+  :root[data-mode='compact'] :is(.pf-body, .pf-id) {
+    display: contents;
+  }
+  :root[data-mode='compact'] .pf-hero {
+    grid-area: 1 / 1 / 4 / 2;
+    height: auto;
+    min-height: 120px;
+  }
+  /* The overall stands a step in from the edge, clear of the Previous arrow's column at any text size and in any
+     script, wherever on the hero's height the arrows are. */
+  :root[data-mode='compact'] .pf .pf-ovr {
+    top: 8px;
+    left: 52px;
+  }
+  :root[data-mode='compact'] .pf-ovr > b {
+    font-size: calc(44px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .pf-arrow {
+    width: 44px;
+    height: 56px;
+  }
+  :root[data-mode='compact'] .pf-next {
+    right: auto;
+    left: calc(var(--pf-side) - 44px);
+  }
+  :root[data-mode='compact'] .pf-name {
+    grid-area: 4 / 1;
+    padding-left: 12px;
+  }
+  :root[data-mode='compact'] .pf .pf-name > input {
+    min-height: 44px;
+    font-size: calc(24px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .pf .pf-note {
+    display: -webkit-box;
+    grid-area: 5 / 1;
+    padding-left: 12px;
+    overflow: hidden;
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+    line-height: 1.3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  :root[data-mode='compact'] .pf-actions {
+    grid-area: 6 / 1;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding-left: 12px;
+  }
+  :root[data-mode='compact'] .pf-actions > button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 4px 6px;
+    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+    line-height: 1.15;
+  }
+  :root[data-mode='compact'] .pf-chips {
+    grid-area: 1 / 2 / 2 / 4;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  :root[data-mode='compact'] .pf .pf-chip {
+    padding: 5px 8px;
+    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .pf-chip > small {
+    margin-right: 6px;
+  }
+  :root[data-mode='compact'] .pf-card {
+    padding: 6px 10px;
+  }
+  :root[data-mode='compact'] .pf .pf-card > h2 {
+    margin-bottom: 4px;
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  }
+  /* Energy, morale and GPA side by side, then the injury risk; the line about an injury shows only for one. */
+  :root[data-mode='compact'] .pf-vitals {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: 2 / 2 / 3 / 4;
+    align-items: center;
+    gap: 4px 14px;
+    padding-block: 5px;
+  }
+  :root[data-mode='compact'] .pf-bars {
+    flex: 1 1 300px;
+    grid-template-columns: repeat(3, auto minmax(20px, 1fr) auto);
+    gap: 4px 8px;
+  }
+  :root[data-mode='compact'] .pf-vital b {
+    min-width: 0;
+    font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .pf-vital b:not(:last-child) {
+    margin-right: 8px;
+  }
+  :root[data-mode='compact'] .pf .pf-risk {
+    margin: 0;
+    padding: 2px 8px;
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .pf .pf-health {
+    display: none;
+  }
+  :root[data-mode='compact'] .pf .pf-risk-injured + .pf-health {
+    display: block;
+  }
+  :root[data-mode='compact'] .pf-ratings {
+    display: flex;
+    flex-direction: column;
+    grid-area: 3 / 2 / 7 / 3;
+  }
+  :root[data-mode='compact'] .pf-hex {
+    grid-template-columns: auto minmax(96px, 120px) auto;
+    gap: 2px 6px;
+    margin-block: auto;
+  }
+  :root[data-mode='compact'] .pf-ax > i {
+    letter-spacing: 0.02em;
+  }
+  :root[data-mode='compact'] .pf-ax > b {
+    font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .pf .pf-legend {
+    gap: 2px 12px;
+    margin-top: 4px;
+  }
+  :root[data-mode='compact'] .pf-figures {
+    grid-area: 3 / 3 / 5 / 4;
+  }
+  :root[data-mode='compact'] .pf-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  :root[data-mode='compact'] .pf-tile {
+    gap: 2px;
+    padding: 5px 4px 4px;
+  }
+  :root[data-mode='compact'] .pf-tile > dd {
+    font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .pf :is(.pf-est, .pf-trend) {
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+    line-height: 1.3;
+  }
+  /* The arc keeps its line and the sentence that reads it; the growth room and a tag's note are upright's. */
+  :root[data-mode='compact'] .pf-arc {
+    grid-area: 5 / 3 / 7 / 4;
+  }
+  :root[data-mode='compact'] .pf-spark {
+    margin-bottom: 2px;
+  }
+  :root[data-mode='compact'] .pf-spark svg {
+    max-height: 36px;
+  }
+  :root[data-mode='compact'] .pf :is(.pf-room, .pf-trend ~ .pf-trend) {
+    display: none;
+  }
+}
