@@ -83,7 +83,7 @@ test('the shooting hand stays on the ball from the gather to the release, on bot
         rig.place(x, z, yaw);
         let worst = 0;
         for (const [u, crouch] of frames(set)) {
-          const f = D.shotFrame(u, { crouch, c0: 1, set });
+          const f = D.shotFrame(u, { crouch, c0: 1, set, figure: !rig.athlete });
           poseShot(rig, f, ball);
           const hand = W(rig.hands[0]),
             gap = Math.abs(hand.distanceTo(ball.position) - rig.palm);
@@ -113,9 +113,11 @@ test('on the rigs the guide hand is on the side of the ball and the shooting han
       ball = new THREE.Object3D();
     rig.place(0, 20, Math.PI); // facing the rim: his right is +x in the world, forward is -z
     // the set point: the moment the ball passes the set point's height
+    const figure = !rig.athlete,
+      setY = figure ? D.FIGURE_PLACES.set[1] : D.BALL.set[1];
     let u = 0;
-    while (D.shotFrame(u).ball[1] < D.BALL.set[1]) u += 1 / 240;
-    const f = D.shotFrame(u, { c0: 1 });
+    while (D.shotFrame(u, { figure }).ball[1] < setY) u += 1 / 240;
+    const f = D.shotFrame(u, { c0: 1, figure });
     poseShot(rig, f, ball);
     const R = W(rig.hands[0]),
       L = W(rig.hands[1]),
@@ -147,4 +149,28 @@ test('on the rigs the guide hand is on the side of the ball and the shooting han
     assert.ok(eR.y < b.y - 0.6 && Math.abs(eR.x - b.x) < 0.8, `${name}: shooting elbow under the ball`);
     assert.ok(eL.x < L.x - 0.1, `${name}: guide elbow out`);
   }
+});
+
+test('the simple figure (Low): its hands never go behind or onto its big head, from the set point to the landing', () => {
+  const rig = figure(),
+    ball = new THREE.Object3D();
+  rig.place(0, 20, Math.PI); // facing -z
+  for (const set of [false, true])
+    for (let u = 0.12; u < D.LAND + 0.2; u += 1 / 60) {
+      poseShot(rig, D.shotFrame(u, { c0: 1, set, figure: true }), ball);
+      const head = W(rig.head);
+      for (const [j, h] of rig.hands.entries()) {
+        const p = W(h);
+        if (p.y < head.y - 0.6) continue; // a hand still low in front of his body
+        // in front of the head's centre (forward is -z here) and clear of the head ball (0.615 ft round, the hand 0.24)
+        assert.ok(
+          head.z - p.z > 0.25,
+          `${set ? 'set' : 'jump'} u=${u.toFixed(2)} ${'RL'[j]} hand ${(head.z - p.z).toFixed(2)} ft in front of the head`,
+        );
+        assert.ok(
+          p.distanceTo(head) > 0.615 + 0.2,
+          `${set ? 'set' : 'jump'} u=${u.toFixed(2)} ${'RL'[j]} hand on the head`,
+        );
+      }
+    }
 });

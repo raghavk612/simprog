@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import * as D from '../src/drillshot.js';
 import * as P from '../src/shotphysics.js';
 import * as TM from '../src/drilltiming.js';
+import { FIGURE_ROOM } from '../src/drills3d.js';
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const sub = (a, b) => a.map((v, i) => v - b[i]);
@@ -13,8 +14,8 @@ const times = (a, b, step = 1 / 120) =>
 // the rigs the shot is put on, in the shot's frame (feet, from the shoulders' midpoint): the athlete's arm and shoulders,
 // and the simple figure's (drills3d.js makeRig at scale 3: shoulders 0.3 out, arm 0.29 + 0.28 to the hand's centre)
 const RIGS = {
-  athlete: { reach: D.REACH, half: D.SHOULDER_X, room: [0, 0, 0] },
-  figure: { reach: (0.29 + 0.28) * 3, half: 0.9, room: [0, 0.1, 0.2] }, // drills3d.js FIGURE_ROOM
+  athlete: { reach: D.REACH, half: D.SHOULDER_X, room: [0, 0, 0], figure: false },
+  figure: { reach: (0.29 + 0.28) * 3, half: 0.9, room: FIGURE_ROOM, figure: true },
 };
 // the shot's frame scaled to a rig's arm, as poseShot does: about the pivot (the ball while it is held, so the palm keeps
 // its size)
@@ -56,7 +57,13 @@ test('the set point: ball above and in front of the forehead, shooting elbow nea
   assert.ok(f.ball[0] < 0 && f.ball[0] > -0.4, 'just right of the middle');
   assert.ok(f.R.flex < -0.5, 'wrist cocked back');
   for (const [name, rig] of Object.entries(RIGS)) {
-    const g = onRig(f, rig),
+    const fr = rig.figure
+        ? D.shotFrame(
+            ts.find(t => D.shotFrame(t, { figure: true }).ball[1] >= D.FIGURE_PLACES.set[1]),
+            { figure: true },
+          )
+        : f,
+      g = onRig(fr, rig),
       L1 = (rig.reach * 1.06) / 2,
       L2 = rig.reach - L1,
       a = elbowAngle(D.shoulders(rig.half)[0], g.R, L1, L2);
@@ -77,7 +84,7 @@ test('the ball stays in the shooting hand until the release: every wrist target 
           `${u}: shooting hand a palm from the ball`,
         );
         for (const [name, rig] of Object.entries(RIGS)) {
-          const g = onRig(f, rig),
+          const g = onRig(rig.figure ? D.shotFrame(u, { crouch, set, hand, figure: true }) : f, rig),
             sh = D.shoulders(rig.half);
           // the shooting hand always reaches (it holds the ball); the simple figure's short guide arm may just stretch
           // (its IK straightens the arm: the hand stays by the ball's side)
@@ -120,7 +127,7 @@ test('the follow-through is held: wrist flexed down, guide hand up, until he has
     assert.ok(f.R.flex > 0.8, `${u}: goose neck`);
     assert.ok(f.R.p[1] > 1.1, `${u}: shooting arm up (${f.R.p[1]})`);
     assert.ok(f.R.p[2] > 0.5, `${u}: reaching toward the rim`);
-    assert.ok(f.L.p[1] > 1.0, `${u}: guide hand still up (about his head)`);
+    assert.ok(f.L.p[1] > 0.55, `${u}: guide hand still up (about his eyes)`);
   }
   // the guide hand does not push: after it comes off the ball it does not follow the ball toward the rim (forward) but
   // moves out of its way, to his left, while the shooting hand goes through
@@ -131,6 +138,21 @@ test('the follow-through is held: wrist flexed down, guide hand up, until he has
   // and then he relaxes: the arms come down
   const rest = D.shotFrame(2);
   assert.ok(rest.R.p[1] < -1 && rest.L.p[1] < -1);
+});
+
+test('seen from behind the follow-through reaches at the rim, not over the head: the shooting hand in line with its shoulder and well forward, the guide hand out beside the head', () => {
+  for (const set of [false, true])
+    for (const u of times(D.RISE + 0.1, D.LAND + 0.1, 0.02)) {
+      const f = D.shotFrame(u, { set });
+      assert.ok(
+        Math.abs(f.R.p[0] + D.SHOULDER_X) < 0.3,
+        `${u}: shooting hand ${f.R.p[0].toFixed(2)} in line with the right shoulder`,
+      );
+      assert.ok(f.R.p[2] > 1.0, `${u}: shooting hand reaching forward (${f.R.p[2].toFixed(2)})`);
+      assert.ok(f.L.p[0] > D.SHOULDER_X + 0.3, `${u}: guide hand out to his left (${f.L.p[0].toFixed(2)})`);
+      assert.ok(f.R.pron > 1, `${u}: the palm turned to the rim before the wrist bends`);
+      assert.equal(f.L.flex, 0, 'the guide wrist straight');
+    }
 });
 
 test('the motion is continuous: no jumps in the ball, the wrists or the body from the gather to the end', () => {
@@ -293,4 +315,92 @@ test('the aim guide tapers: its dots get smaller and fainter along the flight', 
   const d = Array.from({ length: D.GUIDE.dots }, (_, i) => D.guideDot(i));
   for (let i = 1; i < d.length; i++) assert.ok(d[i].r < d[i - 1].r && d[i].opacity < d[i - 1].opacity);
   assert.ok(d[0].r <= 0.14 && d.at(-1).r < d[0].r * 0.5 + 1e-9 && d.at(-1).opacity < 0.3);
+});
+
+/* ---- Round 1 of the review: the frame from the drill camera ---- */
+// a stage W x H px: a point of the gym in px (y down)
+const stagePx = (c, W, H) => {
+  const pr = stageCamera(c, W / H);
+  return p => {
+    const v = pr(p);
+    return { x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * H };
+  };
+};
+const STAGES = { desktop: [900, 506], phone: [306, 383] }; // the drill's stage at 1280x800 and 390x844
+
+test('the frame keeps a margin above the backboard and below his feet, and most of the aim guide in the picture', () => {
+  for (const sp of SPOTS)
+    for (const [kind, [W, H]] of Object.entries(STAGES)) {
+      const ft = sp.id === 'line',
+        px = stagePx(D.shotCamera(sp, { ft }), W, H),
+        p = P.placeShooter({ spot: sp }),
+        id = `${sp.id} ${kind}`;
+      const board = Math.min(
+        px([-3 * (p.z / p.dist), P.BOARD.y1, P.BOARD_Z]).y,
+        px([3 * (p.z / p.dist), P.BOARD.y1, P.BOARD_Z]).y,
+      );
+      assert.ok(board > (kind === 'phone' ? 30 : 40), `${id}: ${board.toFixed(0)} px above the backboard`);
+      assert.ok(
+        H - px([p.x, 0, p.z]).y > 10,
+        `${id}: his feet ${(H - px([p.x, 0, p.z]).y).toFixed(0)} px off the bottom`,
+      );
+      const g = P.guidePoints({
+          spot: sp,
+          angle: 55,
+          power: P.idealPower(p.dist, 55),
+          steps: D.GUIDE.dots - 1,
+        }).map(px),
+        inside = q => q.x >= 0 && q.x <= W && q.y >= 0 && q.y <= H;
+      let len = 0;
+      for (let i = 1; i < g.length; i++)
+        if (inside(g[i - 1]) && inside(g[i])) len += Math.hypot(g[i].x - g[i - 1].x, g[i].y - g[i - 1].y);
+      assert.ok(
+        len > (kind === 'phone' ? 120 : 160),
+        `${id}: ${len.toFixed(0)} px of the guide in the picture`,
+      );
+      assert.ok(
+        g.filter(q => !inside(q)).length <= 4,
+        `${id}: at most the last few (faintest) dots above the picture`,
+      );
+    }
+});
+
+test('the spot chip never covers the aim guide: it takes the top corner the guide leaves clear, at every spot, aim and arc', () => {
+  // the chip's size: the name and distance on a wide stage, the name only on a phone's
+  const CHIPS = { desktop: [180, 32], phone: [110, 32] };
+  for (const sp of SPOTS)
+    for (const [kind, [W, H]] of Object.entries(STAGES)) {
+      const px = stagePx(D.shotCamera(sp, { ft: sp.id === 'line' }), W, H),
+        p = P.placeShooter({ spot: sp }),
+        [w, h] = CHIPS[kind];
+      for (const aim of [-5.5, -2, 0, 2, 5.5])
+        for (const angle of [P.ARC_MIN, 55, P.ARC_MAX]) {
+          const pts = P.guidePoints({
+              spot: sp,
+              angle,
+              aim,
+              power: P.idealPower(p.dist, angle),
+              steps: D.GUIDE.dots - 1,
+            }).map(px),
+            where = D.chipPlace(w, h, W, pts);
+          assert.notEqual(
+            where,
+            'fade',
+            `${sp.id} ${kind} aim ${aim} arc ${angle}: neither top corner is clear`,
+          );
+          const x0 = where === 'left' ? D.CHIP.inset : W - D.CHIP.inset - w;
+          assert.ok(
+            !pts.some(q => q.x > x0 && q.x < x0 + w && q.y > D.CHIP.top && q.y < D.CHIP.top + h),
+            'no dot under the chip',
+          );
+        }
+    }
+  // and it says so when no corner is clear
+  assert.equal(
+    D.chipPlace(100, 30, 300, [
+      { x: 50, y: 20 },
+      { x: 250, y: 20 },
+    ]),
+    'fade',
+  );
 });

@@ -9,6 +9,7 @@ import {
   shotFrame,
   shotCamera,
   guideDot,
+  chipPlace,
   GUIDE,
   CAMERA as SHOT_CAMERA,
   RISE as SHOT_RISE,
@@ -384,7 +385,10 @@ function shot3d(kit, root, spec, onDone) {
     lastSr = 0;
   const joinGap = v3();
   const aimEff = () => (assist && Math.abs(aim) < 0.8 ? 0 : aim);
-  const spotName = sp => `${t(`drill.d3.spots.${sp.id}`)} · ${t('drill.dist', { d: sp.dist.toFixed(1) })}`;
+  // the spot's name, then its distance (a narrow stage shows the name only: style.css .d3-dist; the distance is also in
+  // the message under the stage)
+  const spotName = sp =>
+    `<span>${esc(t(`drill.d3.spots.${sp.id}`))}</span><span class="d3-dist"> · ${esc(t('drill.dist', { d: sp.dist.toFixed(1) }))}</span>`;
 
   // over the shooting shoulder (drillshot.js shotCamera)
   const camPose = sp => {
@@ -406,7 +410,7 @@ function shot3d(kit, root, spec, onDone) {
     cam.loff.set(0, 0, 0);
     ring.position.set(place.x, 0, place.z);
     ring2.position.set(place.x, 0, place.z);
-    el.spot.textContent = spotName(sp);
+    el.spot.innerHTML = spotName(sp);
     trail.visible = false;
     refreshGuide();
     refreshMeterBands();
@@ -448,7 +452,9 @@ function shot3d(kit, root, spec, onDone) {
 
   /* ---- shooting animation (src/drillshot.js: a one-motion jump shot, or a set shot from the line) ---- */
   // u: seconds from letting go (negative while he gathers, `crouch` deep into the dip)
-  const frameAt = (u, crouch) => shotFrame(u, { crouch, c0: chargeCrouch, set: !three });
+  // (the simple figure of Low graphics, until or unless the athlete swaps in, has its own set point and follow-through)
+  const frameAt = (u, crouch) =>
+    shotFrame(u, { crouch, c0: chargeCrouch, set: !three, figure: !shooter.athlete });
   function beginCharge(src) {
     if (phase !== 'idle' || ended || disposed) return;
     phase = 'charge';
@@ -578,6 +584,22 @@ function shot3d(kit, root, spec, onDone) {
     }, 1250);
   }
 
+  // The guide's dots on the stage, and the spot chip moved off them; worked out again only when the aim, the arc, the
+  // spot, the stage's size or the camera has changed.
+  let chipKey = '';
+  const dotPx = v3();
+  function placeSpotChip() {
+    const c = S.camera.position,
+      key = `${aim}|${arc}|${spot?.id}|${S.size.w}x${S.size.h}|${c.x.toFixed(2)},${c.y.toFixed(2)},${c.z.toFixed(2)}`;
+    if (key === chipKey) return;
+    chipKey = key;
+    S.camera.updateMatrixWorld();
+    const pts = dots.map(d => S.project(dotPx.copy(d.position))),
+      where = chipPlace(el.spot.offsetWidth, el.spot.offsetHeight, S.size.w, pts);
+    el.spot.classList.toggle('d3-right', where === 'right');
+    el.spot.classList.toggle('d3-faint', where === 'fade');
+  }
+
   /* ---- per-frame ---- */
   S.ticks.push((now, dt) => {
     gym.update(now);
@@ -657,6 +679,8 @@ function shot3d(kit, root, spec, onDone) {
     // the arc readout sits in the stage's bottom right corner (style.css .d3-arc), clear of the rim and the guide
     el.arc.style.opacity = phase === 'idle' || phase === 'charge' ? '1' : '0';
     cam.update(now);
+    // the spot chip takes whichever top corner the guide leaves clear (drillshot.js chipPlace)
+    if (phase === 'idle' || phase === 'charge') placeSpotChip();
   });
 
   /* ---- input: drag to aim, hold to charge, release to shoot; keys; tap-tap button ---- */

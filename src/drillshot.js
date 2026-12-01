@@ -94,15 +94,18 @@ const NORMAL = {
 // where the elbows point: the shooting elbow under the ball toward the rim, the guide elbow out to the side
 const POLE = {
   shoot: { low: [-0.5, -0.3, -0.6], high: [-0.12, -0.55, 1] },
-  guide: { low: [0.6, -0.3, -0.5], high: [1, -0.25, 0.25] },
+  guide: { low: [0.6, -0.3, -0.5], high: [1, -0.25, 0.25], after: [0.35, -1, 0.15] },
 };
+// the follow-through's wrist: the forearm turned so the palm faces the rim, then bent (radians)
+export const FOLLOW_PRON = 1.25,
+  FOLLOW_FLEX = 1.1;
 // the wrists off the ball (from the shoulders' midpoint): the follow-through and the arms let down
 const WRIST = {
-  follow: [-0.3, 1.74, 0.82], // shooting arm long and up at the rim, above his head (just short of straight)
-  followLand: [-0.34, 1.56, 0.95], // still up as he lands
+  follow: [-0.5, 1.45, 1.25], // shooting arm long and up at the rim, above his head (just short of straight)
+  followLand: [-0.5, 1.25, 1.35], // still up as he lands
   guideOff: 0.14, // the guide hand comes off the ball this far to his left...
-  guideHold: [0.86, 1.15, 0.85], // ...and stays up at his side, out of the ball's way
-  guideLand: [0.88, 1.05, 0.85],
+  guideHold: [1.3, 0.75, 0.6], // ...and stays up at his side, out of the ball's way
+  guideLand: [1.32, 0.6, 0.6],
   rest: [-0.78, -1.86, 0.25], // arms hanging, no ball (after the shot until the next one)
 };
 // the body: ready stance, gathered (the dip), in the air, landed
@@ -120,11 +123,11 @@ const BODY = {
    once it is away), R, L: {p: the wrist (shoulder frame), pole, flex (+ toward the palm), pron, on (the hand is on the
    ball), pv (1: placed from the pivot, keeping its distance to it; 0: from his shoulders)}, pivot (the point a smaller
    arm's frame is scaled about: the ball while held), clear (0..1: the room round his head the ball takes as it passes) }. c0: how far into the dip he was when he let go (so the rise starts from there). */
-export function shotFrame(u, { crouch = 0, c0 = 1, set = false, hand = 'R' } = {}) {
-  const f = rightShot(u, crouch, c0, set);
+export function shotFrame(u, { crouch = 0, c0 = 1, set = false, hand = 'R', figure = false } = {}) {
+  const f = rightShot(u, crouch, c0, set, figure ? PLACES.figure : PLACES.athlete);
   return hand === 'L' ? mirror(f) : f;
 }
-function rightShot(u, crouch, c0, set) {
+function rightShot(u, crouch, c0, set, Q) {
   const dipK = set ? 0.7 : 1; // a free throw dips less
   const bodyAt = c => {
     const d = mixBody(BODY.ready, BODY.dip, c * dipK);
@@ -163,7 +166,7 @@ function rightShot(u, crouch, c0, set) {
     if (u < RISE) {
       // one motion: the ball speeds up all the way to the release (no stop at the set point)
       k = (u / RISE) ** 2.4;
-      ball = curve([BALL.pocket, BALL.chest, BALL.set, BALL.release], k);
+      ball = curve([BALL.pocket, BALL.chest, Q.set, Q.release], k);
       const w = sm((k - 0.35) / 0.5);
       nS = unit(
         mix(NORMAL.shoot.pocket, mix(NORMAL.shoot.set, NORMAL.shoot.release, sm((k - 0.7) / 0.3)), w),
@@ -176,7 +179,7 @@ function rightShot(u, crouch, c0, set) {
   const head = -0.14 - body.lean * 0.8; // eyes on the rim
   // the wrists
   let R, L;
-  const relS = add(BALL.release, unit(NORMAL.shoot.release), PALM);
+  const relS = add(Q.release, unit(NORMAL.shoot.release), PALM);
   if (held) {
     const hi = sm((k - 0.2) / 0.5);
     R = {
@@ -188,9 +191,9 @@ function rightShot(u, crouch, c0, set) {
       pv: 1,
     };
     // the guide hand comes off the ball as the shooting arm extends past the set point, and stays where it was
-    const off = u >= 0 ? sm((k - GUIDE_OFF_K) / 0.1) : 0;
+    const off = u >= 0 ? sm((k - Q.offK) / 0.1) : 0;
     L = {
-      p: mix(add(ball, nG, PALM), GUIDE_UP, off),
+      p: mix(add(ball, nG, PALM), Q.guideUp, off),
       pole: unit(mix(POLE.guide.low, POLE.guide.high, hi)),
       flex: 0.15 * hi,
       pron: 0,
@@ -207,29 +210,33 @@ function rightShot(u, crouch, c0, set) {
       down = sm((v - hold) / 0.6),
       r =
         v < 0.1
-          ? mix(relS, WRIST.follow, sm(v / 0.1))
+          ? mix(relS, Q.follow, sm(v / 0.1))
           : v < hold
-            ? mix(WRIST.follow, WRIST.followLand, sm((v - 0.1) / (hold - 0.1)))
-            : mix(WRIST.followLand, WRIST.rest, down),
+            ? mix(Q.follow, Q.followLand, sm((v - 0.1) / (hold - 0.1)))
+            : mix(Q.followLand, WRIST.rest, down),
       l =
         v < 0.12
-          ? mix(GUIDE_UP, WRIST.guideHold, sm(v / 0.12))
+          ? mix(Q.guideUp, WRIST.guideHold, sm(v / 0.12))
           : v < hold
             ? mix(WRIST.guideHold, WRIST.guideLand, sm((v - 0.12) / (hold - 0.12)))
             : mix(WRIST.guideLand, [-WRIST.rest[0], WRIST.rest[1], WRIST.rest[2]], down),
       high = p => sm((p[1] + 0.3) / 0.8);
+    // the wrist snaps about the palm's own axis: the forearm turns the palm to face the rim (FOLLOW_PRON) as it goes
+    // through, so the bend shows as fingers reaching over toward the rim, not as the hand curling in over his head
+    const snap = sm(v / 0.08);
     R = {
       p: r,
       pole: unit(mix(POLE.shoot.low, POLE.shoot.high, high(r))),
-      flex: 1.0 * (1 - down) + 0.1 * down, // the goose neck, then the wrist relaxes
-      pron: 0.5 * (1 - down),
+      flex: FOLLOW_FLEX * (1 - down) + 0.1 * down, // the goose neck, then the wrist relaxes
+      pron: mix(0.5, FOLLOW_PRON, snap) * (1 - down),
       on: false,
       pv: 1,
     };
     L = {
       p: l,
-      pole: unit(mix(POLE.guide.low, POLE.guide.high, high(l))),
-      flex: 0.15 * (1 - down),
+      // the guide elbow down and out, the forearm up: the hand beside his head, fingers up, not across it
+      pole: unit(mix(POLE.guide.low, POLE.guide.after, high(l))),
+      flex: 0, // the guide wrist straight (a bend would turn the hand in over his head)
       pron: 0,
       on: false,
       pv: 0,
@@ -238,7 +245,7 @@ function rightShot(u, crouch, c0, set) {
   // the point the frame is scaled about on a rig whose arm is not REACH (drills3d.js poseShot): the ball while it is held,
   // so the palm keeps its size, then the release point, moving to the shoulders as the arms come down
   const down = held ? 0 : sm((u - LAND - 0.25) / 0.55),
-    pivot = held ? ball : mix(BALL.release, [0, 0, 0], down);
+    pivot = held ? ball : mix(Q.release, [0, 0, 0], down);
   // clear: how much of a rig's room round its head (drills3d.js FIGURE_ROOM) the shot takes: all of it while the ball
   // passes his head on the way up, none in the pocket or at the release
   const clear = held && u >= 0 ? sm((k - 0.15) / 0.3) * (1 - sm((k - 0.78) / 0.22)) : 0;
@@ -246,15 +253,38 @@ function rightShot(u, crouch, c0, set) {
 }
 // where the guide hand comes off the ball (how far up the ball is, 0..1) and where it then stays: on the ball's side there,
 // a little out to his left
-const GUIDE_OFF_K = 0.8,
-  GUIDE_UP = add(
+const GUIDE_OFF_K = 0.8;
+const guideUp = (set, release, offK) =>
+  add(
     add(
-      curve([BALL.pocket, BALL.chest, BALL.set, BALL.release], GUIDE_OFF_K + 0.05),
-      unit(mix(NORMAL.guide.set, NORMAL.guide.release, sm((GUIDE_OFF_K + 0.05 - 0.7) / 0.3))),
+      curve([BALL.pocket, BALL.chest, set, release], offK + 0.05),
+      unit(mix(NORMAL.guide.set, NORMAL.guide.release, sm((offK + 0.05 - 0.7) / 0.3))),
       PALM,
     ),
     [WRIST.guideOff, -0.04, -0.06],
   );
+/* The places that depend on the body. The athlete's are BALL's and WRIST's. The simple figure (Low graphics) has a head a
+   ball 0.6 ft round and a short arm: from behind, the athlete's set point would hide the ball behind its head with both
+   hands at the back of it. Its ball goes up well in front of its face and a little more to its right, and its
+   follow-through reaches out in front of its head. (In the athlete's units: poseShot scales them to the figure's arm.) */
+export const FIGURE_PLACES = {
+  set: [-0.34, 1.18, 1.2],
+  release: [-0.26, 1.72, 1.48],
+  follow: [-1.0, 1.5, 1.35], // out over its right shoulder, clear of its head from behind
+  followLand: [-1.0, 1.35, 1.4],
+  offK: 0.6, // its short guide arm lets go of the ball sooner, as it passes the set point
+};
+const PLACES = {
+  athlete: {
+    set: BALL.set,
+    release: BALL.release,
+    follow: WRIST.follow,
+    followLand: WRIST.followLand,
+    offK: GUIDE_OFF_K,
+  },
+  figure: FIGURE_PLACES,
+};
+for (const q of Object.values(PLACES)) q.guideUp = guideUp(q.set, q.release, q.offK);
 function mixBody(a, b, k) {
   return { lean: mix(a.lean, b.lean, k), hip: mix(a.hip, b.hip, k), knee: mix(a.knee, b.knee, k) };
 }
@@ -282,7 +312,9 @@ export const shoulders = (halfWidth = SHOULDER_X) => [
    Behind the shooter and round to his shooting side, far enough back that he is in the picture from his feet to the ball
    at the release, and looking past him at the rim, so the hoop sits beside him rather than behind his head and the aim
    guide's arc is seen a little from the side (a curve, not a straight line of dots). The farther back it stands the
-   narrower its lens and the bigger the hoop next to him, so it goes as far back as the gym allows; on the wings and in the
+   narrower its lens and the bigger the hoop next to him, so it goes as far back as the gym allows; the lens is still wide
+   enough for the backboard to keep a margin above it and for the guide to climb through the picture (all but its last
+   few, faintest dots at a three-point spot). On the wings and in the
    corners, where the side wall is close behind him, it comes in closer (with a wider lens) or swings round toward the
    middle of the court. Behind the side bleachers it rises to see over them.
    Pure: spot {x, z} in feet (shotphysics.js); returns {pos, look, fov (vertical degrees on a 16:9 stage), angle, dist}. */
@@ -291,11 +323,11 @@ export const CAMERA = {
   ftDist: 30,
   minDist: 17, // never closer (he must fit)
   side: 20, // degrees round to his shooting side from straight behind
-  up: 6, // camera height
+  up: 7, // camera height
   overBleachers: { x: 27, up: 7.2 }, // beyond this |x| the side bleachers are between him and the camera
-  lookAt: 0.52, // the camera looks at this fraction of the way to the rim...
-  lookY: 4.4, // ...at this height
-  fov: 19.5, // at `dist`; a nearer camera widens it so he still fits
+  lookAt: 0.45, // the camera looks at this fraction of the way to the rim...
+  lookY: 5.45, // ...at this height
+  fov: 23.5, // at `dist`; a nearer camera widens it so the frame stays the same
   room: { x: 44, zMin: -11, zMax: 56 }, // inside the gym's walls
   minAspect: 0.8, // the stage keeps this lens down to a 4:5 phone stage (drills3d.js createStage), so the hoop stays big
 };
@@ -352,4 +384,18 @@ export function guideDot(i, n = GUIDE.dots) {
     r: GUIDE.r * (1 - (1 - GUIDE.rEnd) * k),
     opacity: GUIDE.alpha + (GUIDE.alphaEnd - GUIDE.alpha) * k ** 1.3,
   };
+}
+
+/* ---- Where the spot chip goes ----
+   The spot's name sits in a top corner of the stage. The aim guide climbs through the top of the picture, on a phone
+   right through the top left corner: the chip goes to whichever top corner the guide's dots leave clear (the left one
+   if both are), and fades when neither is. w, h: the chip's size; W: the stage's width; pts: the dots on the stage
+   ({x, y} in px, y down); pad: the gap kept round each dot. Returns 'left', 'right' or 'fade'. */
+export const CHIP = { inset: 12, top: 10, pad: 6 };
+export function chipPlace(w, h, W, pts, pad = CHIP.pad) {
+  const clear = x0 =>
+    !pts.some(p => p.x > x0 - pad && p.x < x0 + w + pad && p.y > CHIP.top - pad && p.y < CHIP.top + h + pad);
+  if (clear(CHIP.inset)) return 'left';
+  if (clear(W - CHIP.inset - w)) return 'right';
+  return 'fade';
 }

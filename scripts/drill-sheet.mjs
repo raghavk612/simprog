@@ -206,9 +206,14 @@ async function centreAim(page) {
 try {
   if (mode === 'sheet') {
     const level = args.level || 'medium',
-      out = args.out || path.join(outDir, `sheet-${kind}-${level}-${label}.png`),
+      [vw, vh] = String(args.size || '1280x800')
+        .split('x')
+        .map(Number),
+      out =
+        args.out ||
+        path.join(outDir, `sheet-${kind}-${level}${args.size ? '-' + args.size : ''}-${label}.png`),
       tmp = fs.mkdtempSync(path.join(outDir, '.cells-'));
-    const { page, errors } = await openDrill({ level, plan: kind });
+    const { page, errors } = await openDrill({ level, plan: kind, w: vw, h: vh });
     await centreAim(page);
     const hold = await spotHold(page);
     // moments: [name, seconds to step before the picture, key event before stepping]
@@ -317,6 +322,89 @@ try {
       );
       await page.close();
     }
+  } else if (mode === 'probe') {
+    // one moment of the shot (--u seconds after letting go), close up from the drill camera's side and from his right,
+    // with the shooting forearm's turn and wrist bend overridden (--variants '[{"pron":0.5,"flex":1},...]')
+    const level = args.level || 'medium',
+      u = +(args.u ?? 0.45),
+      variants = JSON.parse(args.variants || '[{}]'),
+      tmp = fs.mkdtempSync(path.join(outDir, '.cells-')),
+      { page, errors } = await openDrill({ level, plan: kind });
+    await centreAim(page);
+    const hold = await spotHold(page);
+    await page.evaluate(() => window.__d.key('keydown', ' '));
+    await page.evaluate(s => window.__d.step(s), hold);
+    await page.evaluate(() => window.__d.key('keyup', ' '));
+    await page.evaluate(s => window.__d.step(s), u);
+    const shots = await page.evaluate(variants => {
+      const S = window.__kangsStage,
+        rig = S.cast.shooter,
+        A = rig.athlete,
+        sh = rig.root,
+        yaw = sh.rotation.y,
+        p = sh.position,
+        out = [],
+        cam = S.camera,
+        pos0 = cam.position.clone(),
+        q0 = cam.quaternion.clone(),
+        fov0 = cam.fov;
+      const els = A ? [A.b.elbow_R, A.b.elbow_L] : rig.elbows,
+        wrs = A ? [A.b.wrist_R, A.b.wrist_L] : [null, null],
+        base = els.map((e, j) => [e.rotation.y, wrs[j]?.rotation.z ?? 0]);
+      for (const v of variants) {
+        els.forEach((e, j) => {
+          const k = j ? 'L' : 'R';
+          e.rotation.y = v['pron' + k] ?? base[j][0];
+          if (wrs[j]) {
+            wrs[j].rotation.order = 'YZX';
+            wrs[j].rotation.z = v['flex' + k] ?? base[j][1];
+            if (v['flexX' + k] != null) wrs[j].rotation.x = v['flexX' + k];
+          }
+        });
+        rig.root.updateMatrixWorld(true);
+        // the drill camera, zoomed on him
+        cam.position.copy(pos0);
+        cam.fov = 6;
+        cam.updateProjectionMatrix();
+        cam.lookAt(p.x, 5.6, p.z);
+        out.push([`drill cam ${JSON.stringify(v)}`, window.__d.snap()]);
+        // from his right
+        cam.fov = 30;
+        cam.updateProjectionMatrix();
+        cam.position.set(p.x - Math.cos(yaw) * 11, 5.5, p.z + Math.sin(yaw) * 11);
+        cam.lookAt(p.x, 5.5, p.z);
+        out.push([`right ${JSON.stringify(v)}`, window.__d.snap()]);
+      }
+      cam.position.copy(pos0);
+      cam.quaternion.copy(q0);
+      cam.fov = fov0;
+      cam.updateProjectionMatrix();
+      return out;
+    }, variants);
+    const files = [];
+    shots.forEach(([n, d], i) => {
+      const f = path.join(tmp, `${String(i).padStart(2, '0')}.png`);
+      writeData(f, d);
+      files.push('-label', n, f);
+    });
+    const out = args.out || path.join(outDir, `probe-${kind}-${level}-${label}.png`);
+    execFileSync('montage', [
+      ...files,
+      '-tile',
+      '4x',
+      '-geometry',
+      '360x225+3+3',
+      '-background',
+      '#222',
+      '-fill',
+      '#eee',
+      '-pointsize',
+      '11',
+      out,
+    ]);
+    fs.rmSync(tmp, { recursive: true, force: true });
+    if (errors.length) console.log('Page errors:\n' + errors.join('\n'));
+    console.log(`Probe: ${out}`);
   } else if (mode === 'closeup') {
     // the jersey's binding up close, from behind and from his right, with the shadows on and off (--level)
     const level = args.level || 'medium',

@@ -3501,6 +3501,15 @@ dialog:has(.drill-shell) {
   border: 1px solid var(--line);
   font: 800 calc(15px * var(--ts, 1) * var(--ls, 1)) var(--display);
 }
+/* the guide climbs through a top corner (on a phone, the left one): the chip moves to the other (drillscenes.js
+   placeSpotChip), or fades when the guide crosses both */
+.d3-chip.d3-right {
+  left: auto;
+  right: 12px;
+}
+.d3-chip.d3-faint {
+  opacity: 0.3;
+}
 .d3-meter {
   position: absolute;
   right: 12px;
@@ -3705,6 +3714,10 @@ dialog:has(.drill-shell) {
   }
   .d3-banner {
     font-size: calc(24px * var(--ts, 1) * var(--ls, 1));
+  }
+  /* a narrow stage's spot chip shows the spot's name only, so it fits in the top corner the guide leaves clear */
+  .d3-spot .d3-dist {
+    display: none;
   }
   .d3-meter {
     width: 34px;
