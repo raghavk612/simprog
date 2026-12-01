@@ -91,6 +91,27 @@ function treeNow(lean) {
     page: { wide: document.documentElement.scrollWidth, window: innerWidth, x: scrollX },
   };
 }
+// With the page scrolled to its bottom: the basic moves' labels (the heading and each name) that a bar fixed to the
+// bottom of the window still covers, and where the highest of those bars begins.
+function basicsAtPageBottom() {
+  scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+  const shown = el => !!el.checkVisibility({ visibilityProperty: true }),
+    bars = [...document.querySelectorAll('body *')]
+      .filter(el => getComputedStyle(el).position === 'fixed' && shown(el) && !el.closest('dialog'))
+      .map(el => el.getBoundingClientRect())
+      .filter(r => r.width > 0 && r.height > 0 && r.top >= innerHeight / 2),
+    floor = Math.min(innerHeight, ...bars.map(r => r.top)),
+    labels = [...document.querySelectorAll('#app .st-base h3, #app .st-basic > .st-name')].filter(shown);
+  return {
+    bars: bars.length,
+    floor,
+    labels: labels.length,
+    atBottom: Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight,
+    covered: labels
+      .filter(el => el.getBoundingClientRect().bottom > floor)
+      .map(el => `“${el.textContent.trim()}” ${Math.round(el.getBoundingClientRect().bottom)}`),
+  };
+}
 // Everything in the tree's board that scrolls inside itself, and those with less than `min` px clear above or below.
 function scrollers(min) {
   const all = [...document.querySelectorAll('#app .st-board, #app .st-board *')].filter(el => {
@@ -178,6 +199,17 @@ export const scenarios = [
     );
     h.check(!t.panel.shown, 'the page shows no detail panel of its own');
     await checkFits(h, t);
+    // Scrolled to the bottom, the docked way forward and the tab bar cover none of the basic moves.
+    const end = await page.evaluate(basicsAtPageBottom);
+    h.check(
+      end.atBottom && end.bars > 0 && end.labels === BASICS + 1,
+      `the page scrolls to its bottom, over ${end.bars} fixed bars (${end.labels} labels)`,
+    );
+    h.check(
+      end.covered.length === 0,
+      `there, every basic move's label is above the bars, which start at ${Math.round(end.floor)} (${end.covered.join('; ')})`,
+    );
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
 
     // The detail is the bottom sheet.
     await page.tap(node('euro'));
