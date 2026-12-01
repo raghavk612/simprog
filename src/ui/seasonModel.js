@@ -9,15 +9,18 @@ import { seasonTrack } from './scorebug.js';
 
 // One card per scheduled game: its number ("01"), the opponent, home or away, the date, and its state as on the
 // scorebug's track ('played', 'next', 'left'). A played game carries its result: won, and the Kangs' score first.
+// The next game's card names no opponent, venue or date: the rail's "Next game" card beside the strip says them with
+// the record, the scouting and the link to Game day, so Journal says the next opponent once (besides the scorebug).
 export function seasonStrip(s) {
   const track = seasonTrack(s);
   return s.schedule.map((g, i) => {
-    const r = track[i] === 'played' ? s.results[i] : null;
+    const r = track[i] === 'played' ? s.results[i] : null,
+      next = track[i] === 'next';
     return {
       n: String(i + 1).padStart(2, '0'),
-      opponent: g.opponent,
-      home: !!g.home,
-      date: g.date,
+      opponent: next ? null : g.opponent,
+      home: next ? null : !!g.home,
+      date: next ? null : g.date,
       status: track[i],
       result: r ? { won: r.won, for: r.home, against: r.away } : null,
     };

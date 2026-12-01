@@ -22,7 +22,7 @@ const playOne = s => {
   return s;
 };
 
-test('the season strip has one card per scheduled game, numbered 01.., with the opponent and home or away', () => {
+test('the season strip has one card per scheduled game, numbered 01.., with the opponent and home or away (but the next one)', () => {
   const s = season();
   const strip = seasonStrip(s);
   assert.equal(strip.length, s.schedule.length);
@@ -32,6 +32,7 @@ test('the season strip has one card per scheduled game, numbered 01.., with the 
     s.schedule.map((_, i) => String(i + 1).padStart(2, '0')),
   );
   strip.forEach((c, i) => {
+    if (c.status === 'next') return; // the rail names it (next test)
     assert.equal(c.opponent, s.schedule[i].opponent);
     assert.equal(c.home, !!s.schedule[i].home);
     assert.equal(c.date, s.schedule[i].date);
@@ -43,6 +44,17 @@ test('before a game is played the first card is next and every other is still to
   assert.equal(strip[0].status, 'next');
   assert.ok(strip.slice(1).every(c => c.status === 'left'));
   assert.ok(strip.every(c => c.result === null));
+});
+test('the next card names no opponent, venue or date: the rail beside it says them (once, with the scouting)', () => {
+  const s = season(),
+    next = seasonStrip(s).find(c => c.status === 'next');
+  assert.deepEqual([next.opponent, next.home, next.date], [null, null, null]);
+  assert.equal(
+    railModel(s, 'season').next.name,
+    s.schedule[s.week].opponent,
+    'the rail carries it on Journal',
+  );
+  assert.ok(railModel(s, 'season').next.time !== undefined && 'record' in railModel(s, 'season').next);
 });
 test('a played game shows its result (won, the Kangs score first)', () => {
   const s = playOne(season());
