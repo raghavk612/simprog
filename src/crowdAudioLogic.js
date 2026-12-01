@@ -106,7 +106,7 @@ export function crowdReaction(ev, ctx = {}) {
           if (lateClose && before <= 0 && fanMargin >= 0)
             return reaction('big', [layer('roar', 0), layer('applause', -3, 0.3)], { spike: 1 }); // go-ahead or tying
           if (big) return reaction('big', [layer('roar', -1), layer('applause', -6, 0.4)], { spike: 0.6 });
-          return reaction('small', [layer('cheer', -8)], { spike: 0.15 });
+          return reaction('small', [layer('cheer', -6)], { spike: 0.15 });
         }
         if (big) {
           const r = reaction('medium', [layer('groan', -8)]);
@@ -134,8 +134,8 @@ export function crowdReaction(ev, ctx = {}) {
       }
       if (outcome === 'steal')
         return ours(team)
-          ? reaction('small', [layer('aww', -8)])
-          : reaction('medium', [layer('cheer', -5)], { spike: 0.35 });
+          ? reaction('small', [layer('aww', -6)])
+          : reaction('medium', [layer('cheer', -4)], { spike: 0.35 });
       return null;
     }
     case 'foul': // a call against the fans' team is jeered

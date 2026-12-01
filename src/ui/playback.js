@@ -19,16 +19,20 @@ import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
 
 let cued = ''; // the last play read out, so each is read once
+let closed = null; // the match that just ended, while its final buzzer is reported
 let chanted = ''; // the last visitors' possession the student section was offered
 let shown = null; // the score the gym last showed ({seed, margin}): the match's own score runs a play ahead of it
+let venue = null; // the live match's venue ({seed, home}), kept for its last possession and buzzer, when the season
+// has already moved on to next week's game (and a result's home is its score, not its venue)
 // What the crowd needs to know about the game on screen (src/crowdAudio.js): the venue, the score shown, how far the
 // game has gone, the playback speed, reduced motion, and whether a dialog is open over it.
 export function crowdInfo(extra = {}) {
-  const m = state?.match || ui.closingMatch,
-    game = ui.closingMatch ? state?.results?.at(-1) : state?.schedule?.[state?.week],
+  const m = state?.match || ui.closingMatch || closed,
     margin = m && shown?.seed === m.seedStart ? shown.margin : m ? m.home - m.away : 0;
+  if (state?.match) venue = { seed: m.seedStart, home: state.schedule?.[state.week]?.home !== false };
   return {
-    venueHome: game?.home !== false,
+    venueHome:
+      venue && venue.seed === m?.seedStart ? venue.home : state?.schedule?.[state?.week]?.home !== false,
     margin,
     played: m?.possession ?? 0,
     speed: arena.speed || 1,
@@ -218,6 +222,7 @@ export function syncPresentation(p) {
   if (next) next.disabled = arena.isPlaying() || !!ui.closingMatch;
   if (p.done && ui.pendingResult !== null) {
     const index = ui.pendingResult;
+    closed = ui.closingMatch; // for the final buzzer's crowd (crowdInfo)
     ui.pendingResult = null;
     ui.closingMatch = null;
     ui.auto = false;
@@ -226,6 +231,7 @@ export function syncPresentation(p) {
       { type: 'final' },
       crowdInfo({ margin: r.home - r.away, played: Math.max(64, r.events?.at(-1)?.number ?? 64) }),
     );
+    closed = null;
     // The game is over and Game day already shows the next opponent, so the result and the postgame open over Home.
     go('home');
     play(state.results[index].won ? 'victory' : 'defeat');
