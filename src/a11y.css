@@ -89,7 +89,19 @@
     .gd-them-n,
     .gd-odds,
     .gd-plan-badge,
-    .gd-plan-name
+    .gd-plan-name,
+    .st-count,
+    .st-tokens,
+    .st-n,
+    .st-tokens-n,
+    .st-lane-head h3,
+    .st-node > .st-name,
+    .st-soon,
+    .st-base h3,
+    .st-basic > .st-name,
+    .st-detail .st-detail-top,
+    .st-detail .st-detail-name,
+    .st-hold
   ) {
   font-style: normal;
   font-synthesis-style: none;
@@ -1789,6 +1801,145 @@ dialog:has(.settings) .modal-content {
   }
 }
 
+/* ---- The Skill tree (src/ui/css/skills.css) in high contrast and forced colours: the drawings go, so a move is a
+   plain box in an outline with its tick or lock, its name and its state in words. Known moves have a solid edge in the
+   branch's colour (7:1 on black), ready ones a thick solid edge, and the rest a dashed one; the selected move's ring
+   is thicker. The hold button keeps its fill, which is how far the press has come. ---- */
+.a11y-high-contrast .st-lane {
+  background: none;
+}
+.a11y-high-contrast .st-node {
+  color: var(--ink);
+}
+.a11y-high-contrast .st-node::before {
+  border-color: var(--ink);
+  background: var(--page);
+  clip-path: none;
+}
+.a11y-high-contrast .st-node.owned::before {
+  border-color: var(--br);
+}
+.a11y-high-contrast .st-node.open::before {
+  border-color: var(--score);
+}
+.a11y-high-contrast .st-node[aria-pressed='true'] {
+  box-shadow: 0 0 0 4px var(--selected-line);
+}
+.a11y-high-contrast .st-node > :is(.st-name, .st-line, .st-cost),
+.a11y-high-contrast .st-node.locked > .st-cost {
+  color: var(--ink);
+}
+.a11y-high-contrast .st-pips i {
+  background: var(--page);
+  outline: 1px solid var(--ink);
+}
+.a11y-high-contrast .st-pips i.on {
+  background: var(--ink);
+}
+/* With no drawing, a badge is only as tall as its tick or lock. */
+.a11y-high-contrast .st-badge {
+  width: 100%;
+  height: 30px;
+  aspect-ratio: auto;
+  background: none;
+}
+.a11y-high-contrast .st-badge::before {
+  display: none;
+}
+.a11y-high-contrast .st-badge > .st-mark {
+  position: static;
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: 3px auto;
+  padding: 3px;
+  background: var(--page);
+  stroke: var(--ink);
+}
+.a11y-high-contrast :is(.st-base, .st-detail, .st-tokens, .st-fact, .st-state) {
+  border: 1px solid var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast .st-segs i {
+  background: var(--page);
+  outline: 1px solid var(--ink);
+}
+.a11y-high-contrast .st-segs i.on {
+  background: var(--ink);
+}
+.a11y-high-contrast .st-hold-fill {
+  background: var(--ink);
+  opacity: 0.45;
+}
+.a11y-high-contrast .st-hold[aria-disabled='true'] {
+  border: 2px dashed var(--ink);
+  color: var(--ink);
+}
+.a11y-high-contrast .st-hold[aria-disabled='true']::before {
+  background: var(--page);
+}
+@media (forced-colors: active) {
+  .st-node::before {
+    display: none;
+  }
+  .st-node:is(.locked, .blocked) {
+    border-style: dashed;
+  }
+  .st-node[aria-pressed='true'] {
+    border-width: 5px;
+    border-color: Highlight;
+  }
+  .st-badge {
+    width: 100%;
+    height: 30px;
+    aspect-ratio: auto;
+  }
+  .st-badge::before {
+    display: none;
+  }
+  .st-badge > .st-mark {
+    position: static;
+    display: block;
+    width: 24px;
+    height: 24px;
+    margin: 3px auto;
+    stroke: CanvasText;
+  }
+  .st-base,
+  .st-detail,
+  .st-tokens,
+  .st-fact,
+  .st-state,
+  .st-detail-branch {
+    border: 1px solid CanvasText;
+  }
+  .st-segs i,
+  .st-pips i {
+    border: 1px solid CanvasText;
+  }
+  .st-segs i.on,
+  .st-pips i.on,
+  .st-path::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .st-hold::before {
+    display: none;
+  }
+  .st-hold-fill {
+    forced-color-adjust: none;
+    background: Highlight;
+    opacity: 0.5;
+  }
+  .st-hold-ring {
+    display: none;
+  }
+  .st-hold[aria-disabled='true'] {
+    border-style: dashed;
+    color: GrayText;
+  }
+}
+
 /* ---- Simplified interface: no sheens, halftone, giant numbers or sparks on the panels and cards. Fewer flashes: no
    bursts (uiMotion.js playOnce skips them too). ---- */
 .a11y-simple .gp-panel > .ka-scrim::after,
@@ -1796,6 +1947,8 @@ dialog:has(.settings) .modal-content {
 .a11y-simple .pc-face::after,
 .a11y-simple .pc-num,
 .a11y-simple .burst::after,
-.a11y-no-flash .burst::after {
+.a11y-no-flash .burst::after,
+.a11y-simple .st-burst::after,
+.a11y-no-flash .st-burst::after {
   display: none;
 }

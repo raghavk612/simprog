@@ -312,8 +312,6 @@ export default {
   },
   skills: {
     title: 'Skill tree',
-    intro:
-      'Your players start with five basic moves. Unlock new moves with program tokens — each one adds plays your team can run in games. Defenses read a team with few moves, so every unlock also steadies your shooting a little.',
     basic: 'Basic moves',
     branch: { shooter: 'Shooter', slasher: 'Slasher', post: 'Post' },
     hint: {
@@ -345,6 +343,9 @@ export default {
     ask: 'Unlock {{move}} for {{cost}} tokens?',
     progressN: '{{n}} / {{total}} moves known',
     moreSoon: 'More moves soon',
+    note: 'Defenses read a team with few moves, so every unlock also steadies your shooting a little.',
+    requires: 'Requires {{move}}',
+    requiresNone: 'Requires nothing',
   },
   office: {
     inboxFirst: 'Answer the coach’s inbox first.',
@@ -773,7 +774,8 @@ export default {
         recruit: 'Tryouts: sign a player for tokens, or scout one first to learn more.',
         locker: 'Pick the jerseys your team wears. Special ones unlock as the season goes.',
         staff: 'One assistant at a time, and they help every week. The upgrades below are one-time buys.',
-        skills: 'New moves add plays your team runs in games. Pick one to see what it does.',
+        skills:
+          'New moves add plays your team runs in games. Pick one to see what it does, then press and hold its button to unlock it.',
         gear: 'Gear gives one player a boost to skill, energy or morale. Buy a piece, then pick who wears it.',
       },
       mid: {

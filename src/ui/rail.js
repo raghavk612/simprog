@@ -1,4 +1,4 @@
-// The context rail beside Journal, Bracket, Standings and Skills (seasonModel.js railModel says what it holds): the next
+// The context rail beside Journal, Bracket and Standings (seasonModel.js railModel says what it holds): the next
 // game, the last result and the top four. From 1440 px it is a 320 px column to the right of the page; below that it
 // follows the page. Information and secondary links only: the purple way forward stays in the band.
 import { t, formatDate } from '../i18n/index.js';

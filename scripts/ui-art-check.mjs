@@ -102,7 +102,8 @@ for (const theme of ['dark', 'light']) {
   });
   expect(has(r, 'season', /^empty-journal\.avif$/), `${theme}: Journal empty render not fetched`);
   expect(has(r, 'bracket', /^empty-bracket\.avif$/), `${theme}: Bracket render not fetched`);
-  expect(has(r, 'skills', /^empty-skills\.avif$/), `${theme}: Skills render not fetched`);
+  // the Skill tree is drawn badges now, so it shows no empty-state render and must not download one
+  expect(!has(r, 'skills', /^empty-skills/), `${theme}: Skills fetched the render it no longer shows`);
   expect(has(r, 'practice', /^hero-week\.avif$/), `${theme}: header render not fetched`);
   expect(
     r.season.glyphs.length === 2 && r.season.glyphs.every(g => g.img && !g.svg && g.loaded),

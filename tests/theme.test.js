@@ -40,13 +40,14 @@ test('every theme colour used in the stylesheets is defined', () => {
     for (const m of read(file).matchAll(/var\((--[a-z0-9-]+)/g))
       if (names.some(n => m[1].startsWith(n))) assert.ok(defined.has(m[1]), `${file}: ${m[1]}`);
 });
-test('no fading gradients: only flat colour blocks on jerseys, the whiteboard tray, the timing ruler, the high-contrast stripes, the navigation’s empty stretches, the page header’s band, the scrim under words on drawings and the player card’s metal', () => {
+test('no fading gradients: only flat colour blocks on jerseys, the whiteboard tray, the timing ruler, the high-contrast stripes, the navigation’s empty stretches, the page header’s band, the scrim under words on drawings, the player card’s metal and the hold button’s fill', () => {
   // .bar-fill / .band-fill: the nav design's stripes, faded at their ends, in stretches with no text (decoration only);
   // .page-head / .ph-hero: the header band's purple tint and the render's fade into it;
   // .ka-scrim: the scrim that keeps a panel's words readable over its drawing (readability);
-  // .pc-rim / .pc-face: the player card's metallic rim and face (the approved card look)
+  // .pc-rim / .pc-face: the player card's metallic rim and face (the approved card look);
+  // .st-hold: the hold-to-unlock button's fill and its ring, which show how far the press has come (progress)
   const allowed =
-    /\.shirt|\.mb-|\.timing-bar|a11y-high-contrast|\.bar-fill|\.band-fill|\.page-head|\.ph-hero|\.ka-scrim|\.pc-rim|\.pc-face/;
+    /\.shirt|\.mb-|\.timing-bar|a11y-high-contrast|\.bar-fill|\.band-fill|\.page-head|\.ph-hero|\.ka-scrim|\.pc-rim|\.pc-face|\.st-hold/;
   for (const file of CSS_FILES) {
     const found = [...read(file).matchAll(/([^{}]*)\{([^{}]*gradient\([^{}]*)\}/g)].filter(
       m => !allowed.test(m[1]),

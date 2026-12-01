@@ -3,8 +3,6 @@ import en from './en.js';
 export default {
   skills: {
     title: 'Árbol de habilidades',
-    intro:
-      'Tus jugadores empiezan con cinco movimientos básicos. Desbloquea movimientos nuevos con fichas del programa: cada uno añade jugadas que tu equipo puede usar en los partidos. Las defensas leen con facilidad a un equipo con pocos movimientos, así que cada desbloqueo también afina un poco tu tiro.',
     basic: 'Movimientos básicos',
     branch: { shooter: 'Tirador', slasher: 'Penetrador', post: 'Poste' },
     hint: {
@@ -37,6 +35,9 @@ export default {
     ask: '¿Desbloquear {{move}} por {{cost}} fichas?',
     progressN: '{{n}} / {{total}} movimientos aprendidos',
     moreSoon: 'Pronto habrá más movimientos',
+    note: 'Las defensas leen con facilidad a un equipo con pocos movimientos, así que cada desbloqueo también afina un poco tu tiro.',
+    requires: 'Requiere {{move}}',
+    requiresNone: 'No requiere nada',
   },
   gear: {
     intro: 'Personaliza a cada jugador con fichas del programa, nunca dinero real.',
@@ -793,7 +794,7 @@ export default {
         locker: 'Elige las camisetas de tu equipo. Las especiales se desbloquean durante la temporada.',
         staff: 'Un asistente a la vez, y te ayuda cada semana. Las mejoras de abajo se compran una sola vez.',
         skills:
-          'Los movimientos nuevos añaden jugadas que tu equipo usa en los partidos. Elige uno para ver qué hace.',
+          'Los movimientos nuevos añaden jugadas que tu equipo usa en los partidos. Elige uno para ver qué hace y mantén pulsado su botón para desbloquearlo.',
         gear: 'El equipamiento da a un jugador un extra de habilidad, energía o moral. Compra una pieza y elige quién la lleva.',
       },
       mid: {

@@ -70,6 +70,7 @@ export const ui = {
   replayOpp: '',
   lastWhy: '', // "Why that shot?" for the latest resolved play
   gamePlan: { tactic: 'balanced', pace: 'steady' }, // the plan picked on Game day, applied at tip-off
+  skillFx: null, // the move whose unlock celebration is playing on the Skill tree
   flowPending: false, // a result dialog is open; closing it starts the postgame
   // "Watch live" waits while a field has focus so a drop-down is not rebuilt under the cursor, but only while it is in use:
   // a pointer user's choice blurs it, and a keyboard user's focus stops mattering after a few idle seconds.

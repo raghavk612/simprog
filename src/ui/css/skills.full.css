@@ -1,0 +1,2 @@
+/* The Skill tree on a laptop (data-mode='full'): the laptop team's layout of the markup that skills.css draws. Every
+   selector here starts with :root[data-mode='full'] (tests/theme.test.js). */

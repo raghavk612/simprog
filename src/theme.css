@@ -2360,9 +2360,6 @@ body[data-view='recruit'] .card h2 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
-.card.skill-tree {
-  padding: 14px 18px;
-}
 
 /* ---- Team and Season: one job per tab ---- */
 .lk-stage-row {
@@ -3066,7 +3063,7 @@ body[data-view='game'] .court-panel {
   margin-top: 4px;
 }
 /* The empty-state renders (art.js emptyArt; 400 × 300 files shown at half size, sharp on a 2x screen): the Journal's
-   scorebook, the Bracket's plinth, the Skills locker. Decorative; high contrast and forced colours hide them. */
+   scorebook and the Bracket's plinth. Decorative; high contrast and forced colours hide them. */
 .empty-art {
   display: block;
 }
@@ -3078,13 +3075,6 @@ body[data-view='game'] .court-panel {
 .journal-art {
   margin: 0 auto 8px;
   width: 200px;
-}
-.skills-art img {
-  width: 140px;
-  height: 105px;
-}
-.skills-art {
-  margin-left: auto;
 }
 .bracket-card.skeleton .bracket .round.upcoming {
   border-style: dashed;

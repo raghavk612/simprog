@@ -74,10 +74,21 @@ test('your seed if the season ended today is the Standings page’s own place, s
   assert.equal(bracketSeed(done), null);
 });
 
-test('the context rail is on Journal, Bracket, Skills and Standings only', () => {
-  assert.deepEqual(RAIL_VIEWS, ['season', 'bracket', 'standings', 'skills']);
+test('the context rail is on Journal, Bracket and Standings only: on Skills the detail panel has its place', () => {
+  assert.deepEqual(RAIL_VIEWS, ['season', 'bracket', 'standings']);
   const s = season();
-  for (const v of ['home', 'practice', 'game', 'roster', 'data', 'recruit', 'staff', 'gear', 'locker'])
+  for (const v of [
+    'home',
+    'practice',
+    'game',
+    'roster',
+    'data',
+    'recruit',
+    'staff',
+    'skills',
+    'gear',
+    'locker',
+  ])
     assert.equal(railModel(s, v), null, v);
   for (const v of RAIL_VIEWS) assert.ok(railModel(s, v), v);
 });

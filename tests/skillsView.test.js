@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
-import { skillTreeCard, selectSkill, selectedSkill, skillNeighbour } from '../src/skillsView.js';
+import { skillTreeCard, skillSheet, selectSkill, selectedSkill, skillNeighbour } from '../src/skillsView.js';
 import { gearBody } from '../src/gearView.js';
 import { BASIC_MOVES, SKILL_TREE } from '../src/skills.js';
 import { setLanguage, LANGUAGES, t, formatNumber } from '../src/i18n/index.js';
@@ -80,7 +80,7 @@ test('a new season shows the five basic moves and three lanes in order, roots re
     assert.match(h, /data-action="skill-select"/);
     assert.match(h, new RegExp(`data-key="${n.key}"`));
     assert.ok(label(html, n.key).startsWith(t(`shot.${n.key}`)), n.key);
-    assert.ok(label(html, n.key).includes(t('skills.cost', { cost: n.cost })), n.key);
+    assert.ok(label(html, n.key).includes(t('skills.cost', { cost: formatNumber(n.cost) })), n.key);
   }
 });
 test('the base plate holds the five basic moves, each drawn and marked as known', () => {
@@ -169,12 +169,12 @@ test('the detail panel starts on the first move you can unlock and offers its ho
   assert.ok(d.includes(t('skills.branch.shooter')) && d.includes(t('skills.tier', { n: 1, total: 3 })));
   assert.ok(d.includes(`<span class="st-tag">${t('skills.stateOpen')}</span>`));
   assert.match(d, /<span class="st-badge st-badge-big" aria-hidden="true"><span class="ka-art ka-art-moves"/);
-  assert.ok(d.includes(t('skills.cost', { cost: root.cost })));
+  assert.ok(d.includes(t('skills.cost', { cost: formatNumber(root.cost) })));
   const hold = d.match(/<button class="st-hold"[\s\S]*?<\/button>/)[0];
   assert.match(
     hold,
     new RegExp(
-      `^<button class="st-hold" data-hold="skill-unlock" data-key="${root.key}"[^>]*aria-label="${re(t('skills.holdAria', { move: t(`shot.${root.key}`), cost: root.cost }))}">`,
+      `^<button class="st-hold" data-hold="skill-unlock" data-key="${root.key}"[^>]*aria-label="${re(t('skills.holdAria', { move: t(`shot.${root.key}`), cost: formatNumber(root.cost) }))}">`,
     ),
   );
   assert.match(hold, /<span class="st-hold-ring" aria-hidden="true"><\/span>/);
@@ -188,7 +188,7 @@ test('the hold button carries the question assistive tech gets before unlocking'
   assert.match(
     h,
     new RegExp(
-      `data-hold="skill-unlock" data-key="corner"[^>]*data-hold-ask="${re(t('skills.ask', { move: t('shot.corner'), cost: 150 }))}"`,
+      `data-hold="skill-unlock" data-key="corner"[^>]*data-hold-ask="${re(t('skills.ask', { move: t('shot.corner'), cost: formatNumber(150) }))}"`,
     ),
   );
 });
@@ -242,8 +242,10 @@ test('an unlocked move shows as learned, lights its path and opens the next move
   selectSkill('dunk', s);
   assert.match(
     detail(skillTreeCard(s)),
-    new RegExp(`<li class="st-fact st-req">[\\s\\S]*?${re(t('shot.euro'))}</li>`),
-    'a met requirement is listed with the move it was',
+    new RegExp(
+      `<li class="st-fact st-req met"><svg class="st-mark check"[^>]*>.*?</svg>${re(t('skills.requires', { move: t('shot.euro') }))}</li>`,
+    ),
+    'a met requirement is ticked and names the move',
   );
 });
 test('a move blocked by tokens, a live game, the inbox or a finished season keeps its hold button, blocked, and says why', () => {
@@ -288,7 +290,8 @@ test('a move blocked by tokens, a live game, the inbox or a finished season keep
       /^<button class="st-hold" data-hold="skill-unlock" data-key="corner"[^>]*aria-disabled="true" aria-describedby="st-detail-why">$/,
     );
     assert.doesNotMatch(hold, / disabled/);
-    assert.ok(d.includes(`<span class="st-tag">${t('skills.locked')}</span>`));
+    // R50: "Locked" is for a missing previous move only; here the reason line carries the cause.
+    assert.doesNotMatch(d, /class="st-tag"/, why);
     assert.match(d, new RegExp(`<small class="st-why[^"]*" id="st-detail-why">${re(why)}</small>`), why);
   }
   const short = game();
@@ -382,7 +385,7 @@ test('the skill tree renders in every language without missing keys', async () =
       assert.doesNotMatch(html, /skills\.|shot\.|office\.|tactic\.|scorebug\.|\{\{/, `${code} ${k}`);
     }
     // What the button shows is in the name a screen reader or voice control hears.
-    const aria = t('skills.holdAria', { move: t('shot.stepback'), cost: 250 });
+    const aria = t('skills.holdAria', { move: t('shot.stepback'), cost: formatNumber(250) });
     assert.ok(aria.includes(t('skills.hold')), `${code}: the hold label is in its name`);
     if (code !== 'en') {
       const html = skillTreeCard(s);
@@ -406,7 +409,7 @@ test('the tree is one Tab stop: only the selected move is tabbable, and the pane
   const html = skillTreeCard(s);
   for (const k of KEYS) assert.match(nodeHtml(html, k), new RegExp(`tabindex="${k === 'dunk' ? 0 : -1}"`), k);
   assert.match(html, /<div class="st-detail[^"]*" role="region" aria-labelledby="st-detail-name"[^>]*>/);
-  assert.match(html, /<h3 id="st-detail-name">/);
+  assert.match(html, /<h3 class="st-detail-name" id="st-detail-name">/);
   assert.doesNotMatch(html, /<aside/);
 });
 test('a picked move belongs to its own game: a new season starts on its first move you can unlock', () => {
@@ -416,4 +419,61 @@ test('a picked move belongs to its own game: a new season starts on its first mo
   const b = game();
   assert.equal(selectedSkill(b), 'corner');
   assert.equal(selectedSkill(a), 'dunk');
+});
+test('the panel always says what a move requires: the move before it, or nothing', () => {
+  const s = game(),
+    req = h => detail(h).match(/<li class="st-fact st-req[^"]*">[\s\S]*?<\/li>/)[0];
+  // Tier 1: nothing, and that is met.
+  assert.equal(
+    req(skillTreeCard(s)).replace(/<svg[\s\S]*?<\/svg>/, '<svg/>'),
+    `<li class="st-fact st-req met"><svg/>${t('skills.requiresNone')}</li>`,
+  );
+  // A locked move: the move it needs, with no tick.
+  selectSkill('stepback', s);
+  assert.equal(
+    req(skillTreeCard(s)),
+    `<li class="st-fact st-req">${t('skills.requires', { move: t('shot.corner') })}</li>`,
+  );
+  // Known, ready and blocked moves all keep the line.
+  E.unlockSkill(s, 'corner');
+  for (const k of ['corner', 'stepback']) {
+    selectSkill(k, s);
+    assert.match(req(skillTreeCard(s)), /class="st-fact st-req met"/, k);
+  }
+  s.tokens = 0;
+  selectSkill('stepback', s);
+  assert.ok(req(skillTreeCard(s)).includes(t('skills.requires', { move: t('shot.corner') })), 'blocked');
+});
+test('the panel’s note is one sentence on why every move helps, not the whole introduction', () => {
+  const d = detail(skillTreeCard(game())),
+    note = d.match(/<p class="st-note">([^<]*)<\/p>/)[1];
+  assert.equal(note, t('skills.note'));
+  assert.equal(note.match(/[.!?](\s|$)/g).length, 1, 'one sentence');
+  assert.equal(t('skills.intro'), 'skills.intro', 'the long introduction is gone');
+});
+test('the phone’s sheet shows the selected move as a dialog’s content, sharing no id with the page', () => {
+  const s = game();
+  s.tokens = 100; // blocked, so the reason and the button that points at it are both there
+  selectSkill('corner', s);
+  const page = skillTreeCard(s),
+    sheet = skillSheet(s),
+    ids = h => [...h.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+  assert.match(sheet, /^<div class="st-detail blocked" data-branch="shooter" data-key="corner">/);
+  assert.doesNotMatch(sheet, /role="region"|aria-labelledby/, 'the dialog is the landmark');
+  // dialogs.js show() names the dialog after its <h1>.
+  assert.ok(sheet.includes(`<h1 class="st-detail-name">${t('shot.corner')}</h1>`));
+  assert.match(sheet, /<button class="st-hold"[^>]*aria-disabled="true" aria-describedby="st-sheet-why">/);
+  assert.match(sheet, /<small class="st-why need-tokens" id="st-sheet-why">/);
+  assert.deepEqual(
+    ids(sheet).filter(id => ids(page).includes(id)),
+    [],
+    'no id is in both',
+  );
+  assert.equal(new Set(ids(sheet)).size, ids(sheet).length, 'and the sheet’s own are unique');
+  // The same facts as the page's panel.
+  for (const piece of [t('skills.hint.corner'), t('skills.note'), t('skills.requiresNone'), t('skills.hold')])
+    assert.ok(sheet.includes(piece), piece);
+  E.unlockSkill(Object.assign(s, { tokens: 500 }), 'corner');
+  assert.match(skillSheet(s), /<p class="st-state owned">/);
+  assert.doesNotMatch(skillSheet(s), /data-hold/);
 });

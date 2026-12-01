@@ -57,10 +57,23 @@ export function confirmDialog(
     d.querySelector('[data-no]').focus();
   });
 }
-export function show(content) {
+// What had focus when the dialog opened. Its id is kept too: a render() while the dialog is open replaces the page, so
+// the element is then found again by its id.
+let opener = null;
+const openerNow = () => {
+  const el = document.activeElement;
+  return el && el !== document.body && !modal.contains(el) ? { el, id: el.id } : null;
+};
+// Shows `content` in the page's one dialog. `sheet` makes it a bottom sheet (a phone's detail: skills.css draws it) and
+// `full` a full-screen one; both are classes on #modal, gone again when it closes. Closing gives focus back to
+// whatever opened it.
+export function show(content, { sheet = false, full = false } = {}) {
   arena.paused = true;
   stopCrowd();
   stopSpeech();
+  if (!modal.open) opener = openerNow();
+  modal.classList.toggle('sheet', sheet);
+  modal.classList.toggle('full', full);
   modal.innerHTML = html`
     ${btn('×', 'close', 'close', `aria-label="${esc(t('a11y.closeDialog'))}"`)}
     <div class="modal-content">${content}</div>`;
@@ -71,6 +84,26 @@ export function show(content) {
   }
   if (!modal.open) modal.showModal();
 }
+modal.addEventListener('close', () => {
+  modal.classList.remove('sheet', 'full');
+  const from = opener;
+  opener = null;
+  if (!from) return;
+  const el = from.el.isConnected ? from.el : from.id ? document.getElementById(from.id) : null;
+  el?.focus({ preventScroll: true });
+});
+// A tap on a sheet's scrim closes it (the dialog has no padding, so a click on the dialog itself is on its backdrop).
+// The press must start there too: the click a press brings when what it pressed is redrawn mid-press lands on the
+// dialog as well.
+let scrimPressed = false;
+modal.addEventListener('pointerdown', e => {
+  scrimPressed = e.target === modal;
+});
+modal.addEventListener('click', e => {
+  const onScrim = scrimPressed && e.target === modal;
+  scrimPressed = false;
+  if (onScrim && modal.classList.contains('sheet')) modal.close();
+});
 const settings = createSettingsDialog({
   modal,
   show,

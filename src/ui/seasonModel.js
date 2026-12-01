@@ -1,5 +1,5 @@
 // What the Season pages and the context rail show besides their own lists: the Journal's game-by-game strip, the
-// Bracket's "your seed if the season ended today", and the rail beside Journal, Bracket, Standings and Skills on a wide
+// Bracket's "your seed if the season ended today", and the rail beside Journal, Bracket and Standings on a wide
 // screen. No DOM here, so tests import it; season.js and rail.js draw it. The standings and the place in them are the
 // Standings page's own (lists.js standingsRows, recap.js standingsRank), so every page agrees.
 import * as E from '../engine.js';
@@ -33,7 +33,7 @@ export function bracketSeed(s) {
 }
 
 // The pages with the context rail (320 px beside the page from 1440 px wide, under it below that).
-export const RAIL_VIEWS = ['season', 'bracket', 'standings', 'skills'];
+export const RAIL_VIEWS = ['season', 'bracket', 'standings'];
 const TOP = 4;
 
 // The rail: the next game, the last result and the top four. Each card is left out on the page that already shows it

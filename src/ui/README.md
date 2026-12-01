@@ -32,7 +32,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `navMotion.js`        | when the open tab's plate morphs and when the record or tokens flash          |
 | `uiMotion.js`         | motion limits (`MOTION_MS`), play once, flight, count, finish on any input    |
 | `seasonModel.js`      | the Journal's game strip, the Bracket's seed, what the context rail holds     |
-| `rail.js`             | the context rail beside Journal, Bracket, Standings and Skills                |
+| `rail.js`             | the context rail beside Journal, Bracket and Standings                        |
 | `renderKeep.js`       | what `render()` keeps from the DOM: open drawers, tables' side scroll         |
 | `actions.js`          | what every `data-action` button and form field does                           |
 | `keyboard.js`         | shortcut keys                                                                 |
@@ -53,7 +53,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `tutorial.js`         | shows the lessons: cards, ring, Got it / Hide tips / Show me, holding play    |
 | `demo.js`             | the judge demo (`DEMO_VIEWS`)                                                 |
 | `handbook.js`         | Help                                                                          |
-| `dialogs.js`          | the dialog, confirm, Settings, credits                                        |
+| `dialogs.js`          | the dialog (also as a phone's bottom sheet), confirm, Settings, credits       |
 | `toast.js`            | notifications                                                                 |
 | `files.js`            | export and import of the season file                                          |
 | `avatar.js`           | player portraits                                                              |
@@ -85,7 +85,7 @@ write templates over as many lines as you like. Put text from the save or the da
   The ghost word is sized after each render to show whole beside the render (`fitGhost` in `shell.js`, `ghostFit` in
   `pageHead.js`).
 - **The layout** (`theme.css`, "Layout that fills the screen"): everything sits on one 1600 px grid (`--shell-max`);
-  beyond it a wide screen shows the floor texture in the margins. Journal, Bracket, Standings and Skills wrap their body
+  beyond it a wide screen shows the floor texture in the margins. Journal, Bracket and Standings wrap their body
   in `withRail()` (`rail.js`): a 320 px rail from 1440 px, under the page below that, with information and secondary
   links only (never the way forward, never a scorebug number; `seasonModel.js railModel`). Where two columns differ in
   height, the shorter one is `position: sticky; top: 16px`.

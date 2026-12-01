@@ -2,18 +2,20 @@
 // (preseason, midseason, playoffs) walk through them.
 import { tu, t } from '../../i18n/index.js';
 import { tv } from '../../narrative.js';
-import { skillTreeCard, selectSkill, skillNeighbour } from '../../skillsView.js';
+import { skillTreeCard, skillSheet, selectSkill, skillNeighbour } from '../../skillsView.js';
 import { gearBody } from '../../gearView.js';
 import * as E from '../../engine.js';
 import { play } from '../../audio.js';
 import { announce } from '../../a11y.js';
 import { html, header, pill, esc, btn, officeIcon, signed } from '../markup.js';
-import { state, save } from '../store.js';
+import { state, save, ui } from '../store.js';
 import { render } from '../shell.js';
 import { notify } from '../toast.js';
-import { $ } from '../page.js';
+import { $, modal } from '../page.js';
+import { show } from '../dialogs.js';
+import { layoutMode } from '../layoutMode.js';
+import { MOTION_MS, countTo, playOnce, tween } from '../uiMotion.js';
 import { prospectFit, fitLine, teamNeeds, needsLine, shortText } from '../../shopFit.js';
-import { withRail } from '../rail.js';
 
 // Tryouts. Each card's buttons are secondary: the page's one primary action is top right (leaving the break, or the
 // week's next step). The line at the top says what the team needs; each card shows the prospect's OVR on the roster's
@@ -83,27 +85,54 @@ export function setGearFilter(f) {
   gearFilter = f === 'owned' ? 'owned' : 'all';
   render();
 }
-// The skill tree: unlock new moves with tokens (the tree itself is drawn by skillsView.js).
+// The skill tree: unlock new moves with tokens (the tree itself is drawn by skillsView.js, and laid out by skills.css).
 export function skillsView() {
-  return withRail('skills', header(t('nav.skills')), skillTreeCard(state));
+  return `${header(t('nav.skills'))}${skillTreeCard(state)}`;
 }
+// A phone held upright has no room for the detail panel, so a move's detail opens as a bottom sheet; a phone on its
+// side lays the lanes out as rows. Read from the window, as layoutMode.js does for <html>'s data-mode and data-facing,
+// so it is right inside a resize too.
+const layoutNow = () => layoutMode({ width: window.innerWidth, height: window.innerHeight });
+const sheetLayout = () => {
+  const { mode, facing } = layoutNow();
+  return mode === 'compact' && facing === 'upright';
+};
+const lanesAxis = () => {
+  const { mode, facing } = layoutNow();
+  return mode === 'compact' && facing === 'sideways' ? 'right' : 'up';
+};
+const skillSheetOpen = () =>
+  modal.open && modal.classList.contains('sheet') && !!modal.querySelector('.st-detail');
+const showSkillSheet = () => show(skillSheet(state), { sheet: true });
+// Turning the phone onto its side puts the panel back on the page, so the sheet goes.
+window.addEventListener('resize', () => {
+  if (skillSheetOpen() && !sheetLayout()) modal.close();
+});
 // Selecting a move shows it in the detail panel; focus follows so the tree stays one Tab stop.
-export function pickSkill(key) {
+function selectMove(key) {
   selectSkill(key, state);
   render();
   $(`#skill-${key}`)?.focus({ preventScroll: true });
 }
-// Arrow keys walk the tree from the focused move (roving focus).
+// A click or tap on a move selects it, and on an upright phone opens its sheet (which gives focus back to the move when
+// it closes: dialogs.js).
+export function pickSkill(key) {
+  selectMove(key);
+  if (sheetLayout()) showSkillSheet();
+}
+// Arrow keys walk the tree from the focused move (roving focus), along the lanes as the layout shows them.
 export function onSkillKey(e) {
   const n = e.target.closest?.('.st-node');
   if (!n || e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = skillNeighbour(n.dataset.key, e.key);
+  const k = skillNeighbour(n.dataset.key, e.key, lanesAxis());
   if (!k) return;
   e.preventDefault();
-  pickSkill(k);
+  selectMove(k);
 }
 export function unlockSkill(key) {
-  const node = E.skillNode(key);
+  const node = E.skillNode(key),
+    before = state.tokens,
+    inSheet = skillSheetOpen();
   E.unlockSkill(state, key);
   selectSkill(key, state);
   save();
@@ -116,10 +145,48 @@ export function unlockSkill(key) {
     chips: [signed(-node.cost, t('toast.tokens'))],
   });
   announce(`${t('skills.unlockedTitle')}: ${name}`);
+  ui.skillFx = key;
   render();
-  const n = $(`#skill-${key}`);
-  n?.classList.add('st-burst');
-  n?.focus({ preventScroll: true });
+  // The hold button is gone, so focus goes to the move; in the sheet, which now shows the move as known, to its close
+  // button until the sheet closes and hands focus to the move.
+  if (inSheet) {
+    showSkillSheet();
+    modal.querySelector('.close')?.focus({ preventScroll: true });
+  } else $(`#skill-${key}`)?.focus({ preventScroll: true });
+  celebrate(key, before, inSheet);
+}
+// The unlock celebration, on the page render() has just drawn in its end state: a burst at the move's badge and the
+// badge flipping to full colour (on the tree, and on the panel or the sheet), its segment of the progress ticking, the
+// count popping, the tokens counting down, then the path to the next move drawing and that move popping to available.
+// skills.css times the pieces inside --t-celebrate. Every piece is a class that plays once (playOnce) or a count, so
+// none blocks input, any input ends them all at their end state, and reduced motion shows that state at once.
+// On an upright phone the sheet hides the tree, so it closes once the badge has flipped, unless the coach has touched
+// anything by then.
+const SHEET_CLOSE_MS = 900;
+function celebrate(key, tokensBefore, inSheet) {
+  const next = Object.values(E.SKILL_TREE)
+    .flat()
+    .find(n => n.requires === key)?.key;
+  for (const badge of document.querySelectorAll(`#skill-${key} .st-badge, .st-badge-big`)) {
+    playOnce(badge, 'st-burst');
+    playOnce(badge, 'st-flip');
+  }
+  playOnce($(`.st-segs i[data-key="${key}"]`), 'st-tick');
+  playOnce($('.st-n'), 'pop');
+  countTo($('.st-tokens-n'), tokensBefore, state.tokens);
+  playOnce($(`.st-path[data-from="${key}"]`), 'draw');
+  if (next) playOnce($(`#skill-${next}`), 'st-pop');
+  const closeSheet = inSheet
+    ? setTimeout(() => {
+        if (ui.skillFx === key && skillSheetOpen()) modal.close();
+      }, SHEET_CLOSE_MS)
+    : 0;
+  // Over: at its natural end, or at once on any input (uiMotion.js finishAll ends this tween with the rest).
+  tween(MOTION_MS.celebrate, p => {
+    if (p < 1 || ui.skillFx !== key) return;
+    ui.skillFx = null;
+    clearTimeout(closeSheet);
+  });
 }
 // The reason under a greyed-out purchase: what blocks it, or the missing tokens and how many the coach has (the assistant
 // coach's tip on a .need-tokens line says where to earn them).

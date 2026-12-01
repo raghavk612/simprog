@@ -192,8 +192,8 @@ function head(s, own) {
 }
 
 // The hold button, in words: the move and its cost are in its name, and in the question a click with no press behind it
-// asks first. A blocked one stays pressable (aria-disabled, so a press shakes it) and points at its reason.
-function holdButton(n, blocked) {
+// asks first. A blocked one stays pressable (aria-disabled, so a press shakes it) and points at its reason (`whyId`).
+function holdButton(n, whyId) {
   const names = { move: move(n.key), cost: formatNumber(n.cost) };
   const attrs = [
     'class="st-hold"',
@@ -201,7 +201,7 @@ function holdButton(n, blocked) {
     `data-key="${n.key}"`,
     `data-hold-ask="${esc(t('skills.ask', names))}"`,
     `aria-label="${esc(t('skills.holdAria', names))}"`,
-    ...(blocked ? ['aria-disabled="true"', 'aria-describedby="st-detail-why"'] : []),
+    ...(whyId ? ['aria-disabled="true"', `aria-describedby="${whyId}"`] : []),
   ].join(' ');
   return html`
     <button ${attrs}>
@@ -214,46 +214,56 @@ function holdButton(n, blocked) {
 // What the panel offers for the selected move. A move that can be unlocked, or is next in line, gets the hold button,
 // with what blocks it next to it. A known move and a locked one get their state instead: a locked move's is the move it
 // needs first.
-function action(n, { state, text, short }) {
+function action(n, { state, text, short }, ids) {
   if (state === 'owned') return `<p class="st-state owned">${CHECK}${esc(text)}</p>`;
   if (state === 'locked') return `<p class="st-state locked">${LOCK}${esc(text)}</p>`;
-  if (state === 'open') return holdButton(n, false);
+  if (state === 'open') return holdButton(n, '');
   return (
-    holdButton(n, true) +
-    `<small class="st-why${short ? ' need-tokens' : ''}" id="st-detail-why">${esc(text)}</small>`
+    holdButton(n, `${ids}-why`) +
+    `<small class="st-why${short ? ' need-tokens' : ''}" id="${ids}-why">${esc(text)}</small>`
   );
 }
-// The selected move: its branch and tier, a tag while it is ready or cannot be unlocked yet (a known move says so where
-// its action would be), the big badge, its name, what it adds, why every move helps, its cost, the move it needed, and the
-// action.
-function detail(s, sel) {
+// The selected move: its branch and tier, a tag while it is ready or the move before it is missing (a known move says so
+// where its action would be, and a blocked one in the reason beside its button), the big badge, its name, what it adds,
+// why every move helps, its cost, what it requires, and the action.
+// On the page it is a named region whose ids start with st-detail. In the phone's bottom sheet (`sheet`) the dialog is
+// the landmark and its <h1> the dialog's title (dialogs.js show), and the ids start with st-sheet, so the page's own
+// panel, which stays in the page under the sheet, never shares one.
+function detail(s, sel, { sheet = false } = {}) {
   const { b, i } = where(sel),
     n = SKILL_TREE[b][i],
     st = info(s, n),
-    tag = st.state === 'owned' ? '' : t(st.state === 'open' ? 'skills.stateOpen' : 'skills.locked'),
-    met = n.requires && st.state !== 'locked';
+    ids = sheet ? 'st-sheet' : 'st-detail',
+    tag = st.state === 'open' ? t('skills.stateOpen') : st.state === 'locked' ? t('skills.locked') : '',
+    met = !n.requires || st.state !== 'locked',
+    requires = n.requires ? t('skills.requires', { move: esc(move(n.requires)) }) : t('skills.requiresNone');
   // Joined with spaces, so the line reads as words ("Shooter Tier 1 of 3 Ready to unlock") whatever the stylesheet does.
   const top = [
     `<span class="st-detail-branch">${t(`skills.branch.${b}`)}</span>`,
     `<span class="st-detail-tier">${t('skills.tier', { n: i + 1, total: SKILL_TREE[b].length })}</span>`,
     ...(tag ? [`<span class="st-tag">${tag}</span>`] : []),
   ].join(' ');
+  const attrs = [
+    `class="st-detail ${st.state}"`,
+    ...(sheet ? [] : ['role="region"', `aria-labelledby="${ids}-name"`]),
+    `data-branch="${b}"`,
+    `data-key="${n.key}"`,
+  ].join(' ');
+  const name = sheet
+    ? `<h1 class="st-detail-name">${esc(move(n.key))}</h1>`
+    : `<h3 class="st-detail-name" id="${ids}-name">${esc(move(n.key))}</h3>`;
   return html`
-    <div class="st-detail ${st.state}" role="region" aria-labelledby="st-detail-name" data-branch="${b}" data-key="${n.key}">
+    <div ${attrs}>
       <p class="st-detail-top">${top}</p>
       ${badge(n.key, st.state, 'st-badge st-badge-big')}
-      <h3 id="st-detail-name">${esc(move(n.key))}</h3>
-      <p class="st-adds" id="st-detail-hint">${t(`skills.hint.${n.key}`, { tactic: t('tactic.perimeter') })}</p>
-      <p class="st-note">${t('skills.intro')}</p>
+      ${name}
+      <p class="st-adds" id="${ids}-hint">${t(`skills.hint.${n.key}`, { tactic: t('tactic.perimeter') })}</p>
+      <p class="st-note">${t('skills.note')}</p>
       <ul class="st-facts">
         <li class="st-fact st-price">${COIN}${t('skills.cost', { cost: formatNumber(n.cost) })}</li>
-        ${
-          met
-            ? `<li class="st-fact st-req">${CHECK}<span class="sr-only">${t('skills.owned')}: </span>${esc(move(n.requires))}</li>`
-            : ''
-        }
+        <li class="st-fact st-req${met ? ' met' : ''}">${met ? CHECK : ''}${requires}</li>
       </ul>
-      ${action(n, st)}
+      ${action(n, st, ids)}
     </div><!--/detail-->`;
 }
 
@@ -272,3 +282,5 @@ export function skillTreeCard(s) {
       </div>
     </section>`;
 }
+// The selected move's detail for the phone's bottom sheet (ui/screens/breaks.js shows it through dialogs.js).
+export const skillSheet = s => detail(s, selectedSkill(s), { sheet: true });

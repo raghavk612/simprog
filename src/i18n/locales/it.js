@@ -3,8 +3,6 @@ import en from './en.js';
 export default {
   skills: {
     title: 'Albero delle abilità',
-    intro:
-      'I tuoi giocatori partono con cinque mosse di base. Sblocca nuove mosse con i gettoni del programma: ognuna aggiunge giocate che la squadra può usare in partita. Le difese leggono facilmente una squadra con poche mosse, quindi ogni sblocco rende anche un po’ più sicuro il tuo tiro.',
     basic: 'Mosse di base',
     branch: { shooter: 'Tiratore', slasher: 'Penetratore', post: 'Post' },
     hint: {
@@ -36,6 +34,9 @@ export default {
     ask: 'Sbloccare {{move}} per {{cost}} gettoni?',
     progressN: '{{n}} / {{total}} mosse imparate',
     moreSoon: 'Altre mosse in arrivo',
+    note: 'Le difese leggono facilmente una squadra con poche mosse, quindi ogni sblocco rende anche un po’ più sicuro il tuo tiro.',
+    requires: 'Richiede {{move}}',
+    requiresNone: 'Non richiede nulla',
   },
   gear: {
     intro: 'Equipaggia ogni giocatore con gettoni del programma, mai denaro reale.',
@@ -791,7 +792,7 @@ export default {
         staff:
           'Un assistente alla volta, e aiuta ogni settimana. I potenziamenti qui sotto si comprano una volta sola.',
         skills:
-          'Le nuove mosse aggiungono giocate che la tua squadra usa in partita. Scegline una per vedere cosa fa.',
+          'Le nuove mosse aggiungono giocate che la tua squadra usa in partita. Scegline una per vedere cosa fa, poi tieni premuto il suo pulsante per sbloccarla.',
         gear: 'L’equipaggiamento dà a un giocatore un bonus di abilità, energia o morale. Compra un pezzo, poi scegli chi lo indossa.',
       },
       mid: {

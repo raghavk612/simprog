@@ -3,8 +3,6 @@ import en from './en.js';
 export default {
   skills: {
     title: 'Arbre de compétences',
-    intro:
-      'Vos joueurs commencent avec cinq gestes de base. Débloquez de nouveaux gestes avec les jetons du programme : chacun ajoute des actions que votre équipe peut jouer en match. Les défenses lisent facilement une équipe aux gestes limités, donc chaque déblocage stabilise aussi un peu votre adresse.',
     basic: 'Gestes de base',
     branch: { shooter: 'Shooteur', slasher: 'Pénétrateur', post: 'Poste' },
     hint: {
@@ -37,6 +35,9 @@ export default {
     ask: 'Débloquer {{move}} pour {{cost}} jetons ?',
     progressN: '{{n}} / {{total}} gestes maîtrisés',
     moreSoon: 'D’autres gestes bientôt',
+    note: 'Les défenses lisent facilement une équipe aux gestes limités, donc chaque déblocage stabilise aussi un peu votre adresse.',
+    requires: 'Nécessite {{move}}',
+    requiresNone: 'Ne nécessite rien',
   },
   gear: {
     intro: 'Équipez chaque joueur avec des jetons du programme, jamais de l’argent réel.',
@@ -796,7 +797,7 @@ export default {
         staff:
           'Un assistant à la fois, et il aide chaque semaine. Les améliorations en dessous s’achètent une seule fois.',
         skills:
-          'Chaque nouveau geste ajoute des actions que votre équipe joue en match. Choisissez-en un pour voir ce qu’il fait.',
+          'Chaque nouveau geste ajoute des actions que votre équipe joue en match. Choisissez-en un pour voir ce qu’il fait, puis maintenez son bouton pour le débloquer.',
         gear: 'L’équipement donne à un joueur un bonus de compétence, d’énergie ou de moral. Achetez une pièce, puis choisissez qui la porte.',
       },
       mid: {
