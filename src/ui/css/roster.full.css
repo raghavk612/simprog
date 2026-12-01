@@ -1,2 +1,210 @@
-/* The Roster's court on a laptop or a tablet (full mode): the layout only. roster.css holds what both layouts share.
-   Every selector here starts with :root[data-mode='full'] (tests/theme.test.js checks). */
+/* The Roster's court and the player profile on a laptop or a tablet (full mode): the layout only. roster.css and
+   roster-profile.css hold what both layouts share. Every selector here starts with :root[data-mode='full']
+   (tests/theme.test.js checks).
+
+   The court, from the top: the row with the count, the meter and the tools; the half court with the five on their
+   spots in the arc; the bench, its title beside its cards. On a 1280 × 800 laptop the court and the bench's first row
+   are on the first screen: the cards take their size from the window's height, and on a short window the Roster's page
+   header is a slimmer band. While a bench player is picked the hint stands in the court's free corner, under the last
+   spot, so it covers no card and moves nothing. A window narrower than 760 px keeps roster.css's row that scrolls
+   sideways, and its hint stands in the bench's title row.
+
+   A card that flies or is dragged is a copy in <body> with its target's own size, so the sizes are set on the spots
+   and the bench's cards themselves, from properties on the root. Neither has a transition on its opacity (they are
+   flight targets). */
+
+/* ---- Sizes that follow the window's height (at text size 1; each use multiplies by the text size) ---- */
+:root[data-mode='full'] {
+  --ct-card-px: clamp(158px, 32vh - 98px, 196px); /* a starter's card: 158 at 800 tall, 190 at 900 */
+  --bn-card-px: clamp(114px, 24vh - 78px, 143px); /* a bench card: 114 at 800 tall, 138 at 900 */
+  --ct-arc-px: 50px; /* each step of the arc */
+  --ct-top-px: 8px; /* the end spots' tops */
+  --ct-foot-px: 28px; /* under the middle spot: its floor ring */
+}
+
+/* ---- The Roster's page header on a short window: a slimmer band, so the bench's first row fits under the court ---- */
+@media (max-height: 1000px) {
+  :root[data-mode='full'] body[data-view='roster'] .page-head {
+    --ph-pad: 8px;
+    --ph-art-h: 64px;
+    min-height: 0;
+    margin-bottom: 10px;
+  }
+  :root[data-mode='full'] body[data-view='roster'] .page-head h1 {
+    font-size: calc(34px * var(--ts, 1) * var(--ls, 1));
+  }
+  /* The ghost word follows the band's height (shell.js fitGhost only ever shrinks it from here). */
+  :root[data-mode='full'] body[data-view='roster'] .ph-ghost {
+    font-size: clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 6vw, calc(84px * var(--ts, 1) * var(--ls, 1)));
+  }
+  :root[data-mode='full'] .ct {
+    gap: 10px;
+  }
+}
+
+@media (min-width: 760px) {
+  /* ---- The half court: the five on their spots, centred at 11, 30.5, 50, 69.5 and 89% of its width ----
+     A card is as wide as the window's height allows and never wider than its share of the court, so no two touch. The
+     row no longer scrolls, so it clips nothing: a lifted card, its glow and its focus ring show whole. */
+  :root[data-mode='full'] .ct-court::before,
+  :root[data-mode='full'] .ct-court > * {
+    --ct-s: 40px;
+  }
+  :root[data-mode='full'] .ct-row {
+    --ct-card: min(calc(var(--ct-card-px) * var(--ts, 1) * var(--ls, 1)), 17.6cqi);
+    display: block;
+    position: relative;
+    height: calc(var(--ct-top-px) + 2 * var(--ct-arc-px) + var(--ct-card) * 10 / 7 + var(--ct-foot-px));
+    padding: 0;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  :root[data-mode='full'] .ct-spot {
+    --ct-x: 50%;
+    --ct-step: 2;
+    position: absolute;
+    top: calc(var(--ct-top-px) + var(--ct-step) * var(--ct-arc-px));
+    left: calc(var(--ct-x) - var(--ct-card) / 2);
+    margin: 0;
+  }
+  :root[data-mode='full'] .ct-spot[data-spot='0'] {
+    --ct-x: 11%;
+    --ct-step: 0;
+  }
+  :root[data-mode='full'] .ct-spot[data-spot='1'] {
+    --ct-x: 30.5%;
+    --ct-step: 1;
+  }
+  :root[data-mode='full'] .ct-spot[data-spot='3'] {
+    --ct-x: 69.5%;
+    --ct-step: 1;
+  }
+  :root[data-mode='full'] .ct-spot[data-spot='4'] {
+    --ct-x: 89%;
+    --ct-step: 0;
+  }
+  /* Nothing scrolls sideways here, so a finger that moves sideways first drags a starter, as on the bench. */
+  :root[data-mode='full'] .ct:not(.ct-locked) .ct-spot .pc {
+    touch-action: pan-y pinch-zoom;
+  }
+  :root[data-mode='full'] .ct-dots {
+    display: none;
+  }
+  /* The court's title stands in the free corner under the first spot. */
+  :root[data-mode='full'] .ct-h {
+    top: auto;
+    bottom: 10px;
+  }
+
+  /* ---- The hint: in the court's other free corner, under the last spot ----
+     It shares the court's place in the column (the row after the tools, or after the notice when there is one) and
+     stands at its foot, so the page is no taller for it and it covers no card. */
+  :root[data-mode='full'] .ct > .ct-court,
+  :root[data-mode='full'] .ct > .ct-hint {
+    grid-area: 2 / 1;
+  }
+  :root[data-mode='full'] .ct:has(> .notice) > .ct-court,
+  :root[data-mode='full'] .ct:has(> .notice) > .ct-hint {
+    grid-area: 3 / 1;
+  }
+  :root[data-mode='full'] .ct-hint {
+    position: relative;
+    bottom: auto;
+    align-self: end;
+    justify-self: end;
+    /* its room: from the middle spot's floor ring to the court's slanted end */
+    max-width: calc(50% - var(--ct-card-px) * var(--ts, 1) * var(--ls, 1) * 0.62 - 56px);
+    margin: 0 52px 6px 0;
+  }
+
+  /* ---- The bench: its title beside its cards, which take as many columns as fit ----
+     Nine or ten take two even rows of five, rather than a full row and a short one. */
+  :root[data-mode='full'] .bn {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0 16px;
+    padding: 4px 16px 10px;
+  }
+  :root[data-mode='full'] .bn-h {
+    margin: 14px 0 0;
+  }
+  :root[data-mode='full'] .bn-n {
+    display: block;
+    margin: 4px 0 0;
+  }
+  :root[data-mode='full'] .bn-grid {
+    --bn-card: calc(var(--bn-card-px) * var(--ts, 1) * var(--ls, 1));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--bn-card)), 1fr));
+    gap: 14px 10px;
+    padding: 4px 0;
+  }
+  /* a seat is its column's width, so a card in a narrow column narrows with it */
+  :root[data-mode='full'] .bn-grid > li {
+    display: flex;
+    justify-content: center;
+    justify-self: stretch;
+  }
+  :root[data-mode='full'] .bn-grid:has(> :nth-child(9)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  :root[data-mode='full'] .bn-grid .pc {
+    --pc-w: var(--bn-card);
+  }
+}
+
+/* ---- Narrower than the arc needs: the hint beside the bench's title, which keeps room for it ----
+   It shares the bench's place in the column (the row after the court), so here too it covers no card and moves
+   nothing, where the window's foot would put it over a bench card's name. */
+@media (max-width: 759px) {
+  :root[data-mode='full'] .bn-h {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    margin: 0;
+  }
+  :root[data-mode='full'] .ct > .bn,
+  :root[data-mode='full'] .ct > .ct-hint {
+    grid-area: 3 / 1;
+  }
+  :root[data-mode='full'] .ct:has(> .notice) > .bn,
+  :root[data-mode='full'] .ct:has(> .notice) > .ct-hint {
+    grid-area: 4 / 1;
+  }
+  :root[data-mode='full'] .ct-hint {
+    position: relative;
+    bottom: auto;
+    align-self: start;
+    justify-self: end;
+    max-width: calc(100% - 150px * var(--ts, 1) * var(--ls, 1));
+    margin: 12px 16px 0 0;
+  }
+}
+
+/* ---- The player profile: the hero on the left, the details on the right, on one screen ----
+   roster-profile.css stands the hero on the left from 960 px. On a short window the details draw closer together, so
+   they end with their buttons above the window's foot on a 1280 × 800 laptop instead of scrolling. */
+@media (max-height: 860px) {
+  :root[data-mode='full'] .pf-bar {
+    min-height: 56px;
+  }
+  :root[data-mode='full'] .pf-body {
+    gap: 10px;
+    padding-bottom: 10px;
+  }
+  :root[data-mode='full'] .pf-id {
+    gap: 6px;
+  }
+  :root[data-mode='full'] .pf-card {
+    padding: 10px 14px;
+  }
+  :root[data-mode='full'] .pf .pf-card > h2 {
+    margin-bottom: 6px;
+  }
+  :root[data-mode='full'] .pf-spark svg {
+    max-height: 72px;
+  }
+  :root[data-mode='full'] .pf .pf-risk {
+    margin: 10px 0 6px;
+  }
+}
