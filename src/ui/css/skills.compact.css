@@ -1,2 +1,308 @@
 /* The Skill tree on a phone (data-mode='compact'): the phone team's layout of the markup that skills.css draws, upright
-   and sideways. Every selector here starts with :root[data-mode='compact'] (tests/theme.test.js). */
+   and sideways. Every selector here starts with :root[data-mode='compact'] (tests/theme.test.js).
+
+   Upright: the three lanes as columns, tier 1 at the bottom, over the basic moves in a row; small enough that every
+   tier shows with the basics between the bars. The selected move's detail is the bottom sheet (breaks.js opens it).
+   Sideways: the basic moves in a column on the left, the three lanes as rows running rightward from tier 1, and the
+   detail panel on the right. A lane's row scrolls inside itself when the window is too narrow for its moves.
+
+   The two layouts follow the window's orientation (a media query, true in the same layout pass as the window's new
+   size) rather than data-facing, which the page sets a moment later (R44). Upright here is taller than wide or square;
+   data-facing calls a square window sideways. */
+
+/* ---- Both ways up ---- */
+:root[data-mode='compact'] .skill-tree {
+  gap: 8px;
+  margin-bottom: 12px;
+}
+/* The header: the count and the tokens on one line, and a segment per move across the width. */
+:root[data-mode='compact'] .st-head {
+  display: grid;
+  grid-template: 'count tokens' auto 'segs segs' auto / minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+}
+:root[data-mode='compact'] .st-progress {
+  display: contents;
+}
+:root[data-mode='compact'] .st-count {
+  grid-area: count;
+}
+:root[data-mode='compact'] .st-tokens {
+  grid-area: tokens;
+  padding: 4px 10px;
+}
+:root[data-mode='compact'] .st-segs {
+  grid-area: segs;
+  gap: 6px;
+  padding-inline: 3px; /* the segments lean */
+}
+:root[data-mode='compact'] .st-segs > span {
+  flex: 1 1 0;
+}
+:root[data-mode='compact'] .st-segs > span[data-branch='basic'] {
+  flex-grow: 5;
+}
+:root[data-mode='compact'] .st-segs > span:is([data-branch='shooter'], [data-branch='slasher']) {
+  flex-grow: 3;
+}
+:root[data-mode='compact'] .st-segs > span[data-branch='post'] {
+  flex-grow: 2;
+}
+:root[data-mode='compact'] .st-segs i {
+  flex: 1 1 0;
+  width: auto;
+  height: 10px;
+}
+:root[data-mode='compact'] .st-n {
+  font-size: calc(24px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .st-tokens-n {
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .st-lane-head p {
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.2;
+}
+:root[data-mode='compact'] .st-node {
+  gap: 3px;
+  max-width: none;
+}
+:root[data-mode='compact'] .st-node:hover {
+  transform: none; /* a finger has no hover; a tap must not leave the move lifted */
+}
+:root[data-mode='compact'] .st-soon {
+  max-width: none;
+}
+:root[data-mode='compact'] .st-basic > .st-name {
+  letter-spacing: 0.02em;
+  hyphens: auto; /* five across a phone: a long name breaks at a syllable where the language allows */
+}
+
+/* ---- Upright: three columns over the basic moves ---- */
+@media (orientation: portrait) {
+  :root[data-mode='compact'] .st-tree {
+    gap: 0 4px;
+  }
+  :root[data-mode='compact'] .st-lane-head {
+    padding: 6px 6px 4px;
+  }
+  :root[data-mode='compact'] .st-lane-head h3 {
+    font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .st-moves {
+    padding: 0 4px;
+  }
+  :root[data-mode='compact'] .st-path {
+    height: 12px;
+  }
+  :root[data-mode='compact'] .st-node {
+    padding: 5px 4px;
+  }
+  :root[data-mode='compact'] .st-node > .st-badge {
+    width: min(100%, 56px);
+  }
+  :root[data-mode='compact'] .st-node > .st-name {
+    font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .st-soon {
+    margin: 6px 0 12px; /* a path's height under it, where the next move's path would be */
+    padding: 14px 4px;
+  }
+  /* The basic moves: their label over one row of five. */
+  :root[data-mode='compact'] .st-base {
+    display: grid;
+    gap: 6px;
+    padding: 6px 6px 8px;
+  }
+  :root[data-mode='compact'] .st-base h3 {
+    font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .st-base-moves {
+    gap: 4px;
+  }
+  :root[data-mode='compact'] .st-basic {
+    gap: 3px;
+  }
+  :root[data-mode='compact'] .st-basic > .st-badge {
+    width: min(100%, 44px);
+  }
+}
+
+/* ---- Sideways: the basic moves, then three rows, then the detail panel ---- */
+@media (orientation: landscape) {
+  :root[data-mode='compact'] .st-head {
+    grid-template: 'segs count tokens' auto / minmax(0, 1fr) auto auto;
+  }
+  :root[data-mode='compact'] .st-board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 258px);
+    align-items: start;
+    gap: 12px;
+  }
+  :root[data-mode='compact'] .st-tree {
+    /* the basics' column widens with the text size, so a long name breaks between words */
+    grid-template-columns: clamp(78px, calc(62px * var(--ts, 1)), 112px) minmax(0, 1fr);
+    gap: 4px 0;
+  }
+  /* The basic moves: a column down the left edge, its rule facing the lanes. Its label stays for a screen reader. */
+  :root[data-mode='compact'] .st-base {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    align-self: stretch;
+    display: block;
+    padding: 6px 4px;
+    border-top: 0;
+    border-right: 4px solid var(--line-2);
+  }
+  :root[data-mode='compact'] .st-base h3 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :root[data-mode='compact'] .st-base-moves {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-around;
+    gap: 6px;
+    height: 100%;
+  }
+  :root[data-mode='compact'] .st-basic {
+    gap: 2px;
+  }
+  :root[data-mode='compact'] .st-basic > .st-badge {
+    width: 40px;
+  }
+  /* A lane: its name and what it adds on one line, over its moves from tier 1 rightward. */
+  :root[data-mode='compact'] .st-lane {
+    grid-column: 2;
+  }
+  :root[data-mode='compact'] .st-lane-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 10px;
+    padding: 4px 10px 0;
+  }
+  :root[data-mode='compact'] .st-lane-head h3 {
+    font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .st-lane-head p {
+    margin: 0;
+  }
+  :root[data-mode='compact'] .st-moves {
+    flex-direction: row;
+    align-items: stretch;
+    padding: 8px 8px 8px 0; /* room for a move's ring inside the scroller; its first path starts at the edge */
+    overflow-x: auto;
+  }
+  :root[data-mode='compact'] .st-path {
+    width: 14px;
+    height: auto;
+  }
+  :root[data-mode='compact'] .st-path::before,
+  :root[data-mode='compact'] .st-path::after {
+    inset: 50% 0 auto;
+  }
+  :root[data-mode='compact'] .st-path::before {
+    margin: -1.5px 0 0;
+    border-top: 3px dashed var(--line-2);
+    border-left: 0;
+  }
+  :root[data-mode='compact'] .st-path::after {
+    width: auto;
+    height: 5px;
+    margin: -2.5px 0 0;
+    transform-origin: 0 50%;
+  }
+  :root[data-mode='compact'] .st-path.draw::after {
+    animation-name: st-draw-across;
+  }
+  /* A move: its badge beside its name, over its tier and cost, over its state in words. */
+  :root[data-mode='compact'] .st-node {
+    flex: 1 0 104px;
+    grid-template: 'badge name' auto 'pips cost' auto 'line line' auto / 48px minmax(0, 1fr);
+    align-content: start;
+    justify-items: start;
+    gap: 3px 6px;
+    width: auto;
+    padding: 5px 6px;
+    text-align: left;
+  }
+  :root[data-mode='compact'] .st-node > .st-badge {
+    align-self: start;
+    width: 48px;
+  }
+  :root[data-mode='compact'] .st-node .st-mark.check {
+    top: -3px;
+    right: -3px;
+    width: 18px;
+    height: 18px; /* clear of the name beside the badge */
+  }
+  :root[data-mode='compact'] .st-pips {
+    justify-self: center;
+    padding-left: 0;
+  }
+  :root[data-mode='compact'] .st-cost {
+    justify-self: end;
+  }
+  :root[data-mode='compact'] .st-node > .st-name {
+    align-self: start;
+    min-height: 0;
+    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+    overflow-wrap: anywhere;
+  }
+  :root[data-mode='compact'] .st-node > .st-line {
+    min-height: 0;
+  }
+  :root[data-mode='compact'] .st-soon {
+    flex: 1 0 104px;
+    display: grid;
+    place-items: center;
+    width: auto;
+    margin: 0 0 0 14px; /* a path's width before it, where the next move's path would be */
+    padding: 6px;
+  }
+  /* The detail panel: the same parts as the sheet, smaller. */
+  :root[data-mode='compact'] .st-board > .st-detail {
+    gap: 6px;
+    padding: 10px 12px 12px;
+    border-top-width: 4px;
+  }
+  :root[data-mode='compact'] .st-board .st-badge-big {
+    height: 72px;
+  }
+  :root[data-mode='compact'] .st-board .st-detail-name {
+    margin: 0;
+    font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .st-board .st-adds {
+    font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+    line-height: 1.25;
+  }
+  :root[data-mode='compact'] .st-board .st-note {
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+    line-height: 1.35;
+  }
+  :root[data-mode='compact'] .st-board .st-fact {
+    padding: 4px 8px;
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .st-board .st-hold {
+    --h: calc(48px * var(--ts, 1) * var(--ls, 1));
+    margin: 2px 0 0;
+    font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='compact'] .st-board .st-state {
+    margin: 2px 0 0;
+    padding: 8px 10px;
+    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  }
+}
+@keyframes st-draw-across {
+  from {
+    transform: scaleX(0);
+  }
+}
