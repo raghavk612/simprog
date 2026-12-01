@@ -1,0 +1,383 @@
+// Looks at the shooting drill (src/drillscenes.js shot3d) the way a player does: opens it through the game (title ->
+// Continue -> Prep -> a Shooting card -> Run the week) in Google Chrome, then stops its clock and steps it by hand, so every
+// picture is of an exact moment. Three modes:
+//
+//   node scripts/drill-sheet.mjs --mode sheet [--kind shooting|bond] [--level medium] [--out ui-shots/drill-shot/x.png]
+//        a contact sheet of one shot: rows are moments (idle, dip, gather, rise, set point, release, follow-through,
+//        landing), columns the drill camera and a side camera
+//   node scripts/drill-sheet.mjs --mode shots [--out ui-shots/drill-shot] [--label after]
+//        the drill at 1280x800 and 390x844, dark and light, Low and Medium graphics (and the free throw)
+//   node scripts/drill-sheet.mjs --mode play [--kind shooting|bond]
+//        a make and a miss, each from the release to the end of the flight in frames, with the hand-to-ball gap measured
+//        every frame before the release, and the time to the first frame
+//
+// Needs Google Chrome (playwright-core, channel "chrome"); starts its own Vite server and builds its own save
+// (scripts/fixtures.mjs). The dev build's window.__kangsStage (src/drills3d.js createStage) is the drill's stage.
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createServer } from 'vite';
+import { chromium } from 'playwright-core';
+import { buildSaves } from './fixtures.mjs';
+import * as P from '../src/shotphysics.js';
+
+const args = Object.fromEntries(
+  process.argv
+    .slice(2)
+    .reduce(
+      (a, v, i, all) =>
+        v.startsWith('--')
+          ? [...a, [v.slice(2), all[i + 1]?.startsWith('--') || all[i + 1] == null ? true : all[i + 1]]]
+          : a,
+      [],
+    ),
+);
+const root = new URL('..', import.meta.url).pathname,
+  mode = args.mode || 'sheet',
+  kind = args.kind || 'shooting',
+  label = args.label || 'now',
+  outDir = path.join(root, 'ui-shots', 'drill-shot');
+fs.mkdirSync(outDir, { recursive: true });
+const saves = buildSaves(root);
+
+const server = await createServer({ root, logLevel: 'error', server: { port: 0, host: '127.0.0.1' } });
+await server.listen();
+const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
+const browser = await chromium.launch({
+  channel: 'chrome',
+  args: ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
+});
+
+/* Opens the drill through the game's own pages and returns the page with the drill's clock stopped (window.__d). */
+async function openDrill({
+  w = 1280,
+  h = 800,
+  theme = 'dark',
+  level = 'medium',
+  plan = kind,
+  seed = 7,
+  spot = args.spot || 'slotR',
+  freeze = true,
+} = {}) {
+  const page = await browser.newPage({ viewport: { width: w, height: h } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  await page.addInitScript(
+    ([s, settings, seed, spot]) => {
+      window.__kangsDrillSpot = spot;
+      localStorage.setItem('kangs-three-season-v2', s);
+      localStorage.setItem('kangs_accessibility', JSON.stringify(settings));
+      localStorage.setItem('kangs_prefs', JSON.stringify({ tips: 'off' }));
+      // the same spots and the same aim every run
+      let x = seed >>> 0;
+      Math.random = () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296;
+    },
+    [
+      JSON.stringify(saves.pre),
+      { lightTheme: theme === 'light', graphics: level, modelsVersion: 2 },
+      seed,
+      spot,
+    ],
+  );
+  await page.goto(url);
+  await page.waitForSelector('[data-action="continue"]');
+  await page.click('[data-action="continue"]');
+  // open Prep the way a data-view button does (again until it shows: the first click can land before the app is ready)
+  for (let i = 0; i < 40; i++) {
+    const shown = await page.evaluate(() => {
+      if (document.body.dataset.view === 'practice') return true;
+      const b = document.createElement('button');
+      b.dataset.view = 'practice';
+      document.querySelector('#app').append(b);
+      b.click();
+      return false;
+    });
+    if (shown) break;
+    await page.waitForTimeout(500);
+  }
+  await page.waitForSelector(`[data-plan="${plan}"]`, { timeout: 90000 }).catch(async e => {
+    await page.screenshot({ path: path.join(outDir, 'failed-open.png') });
+    throw e;
+  });
+  await page.click(`[data-plan="${plan}"]`);
+  // time to the first frame: from the click on Run the week to the drill's first drawn frame
+  await page.evaluate(() => {
+    const b = document.querySelector('[data-action="practice-start"]');
+    window.__clickAt = performance.now();
+    b.click();
+  });
+  await page.waitForFunction(() => window.__kangsStage?.firstFrameAt);
+  const firstFrame = Math.round(
+    await page.evaluate(() => window.__kangsStage.firstFrameAt - window.__clickAt),
+  );
+  // the athletes (Medium and High) swap in when their models have loaded
+  if (level !== 'low')
+    await page
+      .waitForFunction(
+        () => {
+          let n = 0;
+          window.__kangsStage.scene.traverse(o => (n += o.isSkinnedMesh ? 1 : 0));
+          return n > 0;
+        },
+        null,
+        { timeout: 20000 },
+      )
+      .catch(() => errors.push('no athlete after 20 s'));
+  await page.waitForTimeout(600);
+  if (!freeze) return { page, errors, firstFrame };
+  await page.evaluate(() => {
+    const S = window.__kangsStage;
+    S.renderer.setAnimationLoop(null);
+    let T = S.now();
+    S.now = () => T;
+    window.__d = {
+      S,
+      get t() {
+        return T;
+      },
+      // steps the drill's ticks on its own clock at 60 frames a second, then draws
+      step(sec) {
+        const n = Math.round(sec * 60);
+        for (let i = 0; i < n; i++) {
+          T += 1 / 60;
+          for (const f of S.ticks) f(T, 1 / 60);
+        }
+        S.renderer.render(S.scene, S.camera);
+      },
+      key(type, key) {
+        window.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+      },
+      snap() {
+        S.renderer.render(S.scene, S.camera);
+        return S.canvas.toDataURL('image/png');
+      },
+      // a side camera: square on to the shooter's right at his chest (his left when the right is off the court)
+      side() {
+        const sh = window.__d.shooter();
+        const yaw = sh.rotation.y,
+          p = sh.position;
+        let s = 1,
+          x = p.x - Math.cos(yaw) * 13,
+          z = p.z + Math.sin(yaw) * 13;
+        if (Math.abs(x) > 26 || z < -4 || z > 40) {
+          s = -1;
+          x = p.x + Math.cos(yaw) * 13;
+          z = p.z - Math.sin(yaw) * 13;
+        }
+        S.camera.position.set(x, 4.6, z);
+        S.camera.lookAt(p.x + Math.sin(yaw) * 1.0, 4.6, p.z + Math.cos(yaw) * 1.0);
+        return s;
+      },
+      shooter() {
+        return S.cast.shooter.root;
+      },
+    };
+  });
+  return { page, errors, firstFrame };
+}
+const writeData = (file, dataUrl) => fs.writeFileSync(file, Buffer.from(dataUrl.split(',')[1], 'base64'));
+const spotHold = async page => {
+  // hold time that puts the meter on the sweet spot: the ideal power for this spot at the shown arc (55 degrees)
+  const txt = await page.evaluate(() => document.querySelector('.d3-spot')?.textContent || '');
+  const d = +(txt.match(/([\d.]+)\s*ft/)?.[1] || txt.match(/([\d.]+)/g)?.at(-1) || 20.6);
+  return (P.idealPower(d, 55) / 100) * 1.3;
+};
+/* Brings the aim onto the line (the screen reader's aim sentence says where it is). */
+async function centreAim(page) {
+  const s = await page.evaluate(() => document.querySelector('.d3-sr')?.textContent || '');
+  const m = s.match(/([\d.]+)\s+degrees\s+(left|right)/);
+  if (!m) return;
+  const n = Math.round(+m[1] / 0.25),
+    k = m[2] === 'left' ? 'ArrowRight' : 'ArrowLeft';
+  for (let i = 0; i < n; i++)
+    await page.evaluate(k => {
+      window.__d.key('keydown', k);
+      window.__d.key('keyup', k);
+    }, k);
+}
+
+try {
+  if (mode === 'sheet') {
+    const level = args.level || 'medium',
+      out = args.out || path.join(outDir, `sheet-${kind}-${level}-${label}.png`),
+      tmp = fs.mkdtempSync(path.join(outDir, '.cells-'));
+    const { page, errors } = await openDrill({ level, plan: kind });
+    await centreAim(page);
+    const hold = await spotHold(page);
+    // moments: [name, seconds to step before the picture, key event before stepping]
+    const moments = [
+      ['idle', 0.3, null],
+      ['dip (hold 0.15 s)', 0.15, 'down'],
+      ['gather (hold 0.5 s)', 0.35, null],
+      ['held', hold - 0.5, null],
+      ['let go', 1 / 60, 'up'],
+      ['rise 0.1 s', 0.1 - 1 / 60, null],
+      ['set point 0.18 s', 0.08, null],
+      ['release 0.26 s', 0.08, null],
+      ['follow 0.4 s', 0.14, null],
+      ['follow 0.6 s', 0.2, null],
+      ['landed 0.85 s', 0.25, null],
+      ['relax 1.3 s', 0.45, null],
+    ];
+    const cells = [];
+    for (const [name, sec, ev] of moments) {
+      if (ev === 'down') await page.evaluate(() => window.__d.key('keydown', ' '));
+      if (ev === 'up') await page.evaluate(() => window.__d.key('keyup', ' '));
+      await page.evaluate(s => window.__d.step(Math.max(0, s)), sec);
+      const a = await page.evaluate(() => window.__d.snap());
+      const b = await page.evaluate(() => {
+        const S = window.__kangsStage,
+          pos = S.camera.position.clone(),
+          q = S.camera.quaternion.clone();
+        window.__d.side();
+        const u = window.__d.snap();
+        S.camera.position.copy(pos);
+        S.camera.quaternion.copy(q);
+        return u;
+      });
+      const i = cells.length;
+      writeData(path.join(tmp, `${String(i).padStart(2, '0')}a.png`), a);
+      writeData(path.join(tmp, `${String(i).padStart(2, '0')}b.png`), b);
+      cells.push(name);
+    }
+    const files = cells.flatMap((n, i) => [
+      '-label',
+      `${n} (drill camera)`,
+      path.join(tmp, `${String(i).padStart(2, '0')}a.png`),
+      '-label',
+      `${n} (side)`,
+      path.join(tmp, `${String(i).padStart(2, '0')}b.png`),
+    ]);
+    execFileSync('montage', [
+      ...files,
+      '-tile',
+      '4x',
+      '-geometry',
+      '480x300+4+4',
+      '-background',
+      '#222',
+      '-fill',
+      '#eee',
+      '-pointsize',
+      '14',
+      out,
+    ]);
+    fs.rmSync(tmp, { recursive: true, force: true });
+    if (errors.length) console.log('Page errors:\n' + errors.join('\n'));
+    console.log(`Sheet: ${out}`);
+  } else if (mode === 'shots') {
+    const runs = [];
+    for (const [w, h] of [
+      [1280, 800],
+      [390, 844],
+    ])
+      for (const theme of ['dark', 'light'])
+        for (const level of ['low', 'medium']) runs.push({ w, h, theme, level, plan: 'shooting' });
+    runs.push({ w: 1280, h: 800, theme: 'dark', level: 'medium', plan: 'bond' });
+    runs.push({ w: 390, h: 844, theme: 'dark', level: 'medium', plan: 'bond' });
+    for (const r of runs) {
+      const { page, errors, firstFrame } = await openDrill(r);
+      await page.evaluate(() => window.__d.step(0.5));
+      const file = path.join(outDir, `${label}-${r.plan}-${r.w}x${r.h}-${r.theme}-${r.level}.png`);
+      await page.evaluate(() => window.__d.snap()); // the canvas holds this frame for the page's screenshot
+      await page.evaluate(
+        () =>
+          new Promise(res => {
+            const S = window.__kangsStage;
+            requestAnimationFrame(() => {
+              S.renderer.render(S.scene, S.camera);
+              res();
+            });
+          }),
+      );
+      await page.screenshot({ path: file });
+      console.log(
+        `${path.relative(root, file)}  first frame ${firstFrame} ms${errors.length ? '  ERRORS ' + errors.join(' | ') : ''}`,
+      );
+      await page.close();
+    }
+  } else if (mode === 'perf') {
+    // time to the first frame (5 openings, the first one with a cold module cache) and frame time on a level
+    const level = args.level || 'medium',
+      firsts = [];
+    let frame = null;
+    for (let i = 0; i < 5; i++) {
+      const { page, errors, firstFrame } = await openDrill({ level, freeze: false });
+      firsts.push(firstFrame);
+      if (i === 4) {
+        frame = await page.evaluate(
+          () =>
+            new Promise(res => {
+              const S = window.__kangsStage,
+                gl = S.renderer.getContext(),
+                render = S.renderer.render.bind(S.renderer),
+                cost = [],
+                gaps = [];
+              let last = 0;
+              S.renderer.render = (sc, cam) => {
+                const a = performance.now();
+                render(sc, cam);
+                gl.finish();
+                cost.push(performance.now() - a);
+                if (last) gaps.push(a - last);
+                last = a;
+              };
+              setTimeout(() => {
+                const med = v => [...v].sort((x, y) => x - y)[Math.floor(v.length / 2)];
+                res({
+                  frames: cost.length,
+                  renderMs: med(cost),
+                  frameMs: med(gaps),
+                  calls: S.renderer.info.render.calls,
+                });
+              }, 4000);
+            }),
+        );
+      }
+      if (errors.length) console.log('Page errors: ' + errors.join(' | '));
+      await page.close();
+    }
+    console.log(JSON.stringify({ level, firstFrameMs: firsts, ...frame }));
+  } else if (mode === 'play') {
+    const level = args.level || 'medium';
+    for (const [name, powerErr] of [
+      ['make', 0],
+      ['miss', 0.5],
+    ]) {
+      const { page, errors, firstFrame } = await openDrill({ level, plan: kind });
+      await centreAim(page);
+      const hold = (await spotHold(page)) + powerErr * (powerErr ? 1 : 0) * 0.35;
+      await page.evaluate(() => window.__d.key('keydown', ' '));
+      await page.evaluate(s => window.__d.step(s), hold);
+      await page.evaluate(() => window.__d.key('keyup', ' '));
+      const tmp = fs.mkdtempSync(path.join(outDir, '.play-'));
+      for (let i = 0; i < 24; i++) {
+        await page.evaluate(() => window.__d.step(0.1));
+        writeData(
+          path.join(tmp, `${String(i).padStart(2, '0')}.png`),
+          await page.evaluate(() => window.__d.snap()),
+        );
+      }
+      const banner = await page.evaluate(() => document.querySelector('.d3-banner')?.textContent);
+      const out = path.join(outDir, `play-${kind}-${level}-${name}-${label}.png`);
+      execFileSync('montage', [
+        ...fs.readdirSync(tmp).map(f => path.join(tmp, f)),
+        '-tile',
+        '6x',
+        '-geometry',
+        '320x200+2+2',
+        '-background',
+        '#222',
+        out,
+      ]);
+      fs.rmSync(tmp, { recursive: true, force: true });
+      console.log(`${name}: "${banner}"  first frame ${firstFrame} ms  ${path.relative(root, out)}`);
+      if (errors.length) console.log('Page errors:\n' + errors.join('\n'));
+      await page.close();
+    }
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}

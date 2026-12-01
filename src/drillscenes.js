@@ -269,6 +269,7 @@ function shot3d(kit, root, spec, onDone) {
   const shooter = makeRig(S, { number: '2', skin: SKINS[1] }),
     ball = makeBall(S);
   ball.rotation.order = 'YXZ';
+  S.cast = { shooter, ball }; // for scripts/drill-sheet.mjs
   const ballBlob = blob(S, 1.1);
   // aim guide: a dotted arc (first 30% of the flight at the sweet-spot power) and a dashed line on the floor
   const guide = new THREE.Group();
@@ -323,6 +324,9 @@ function shot3d(kit, root, spec, onDone) {
   };
 
   const queue = three ? shuffle(P.THREE_SPOTS).slice(0, total) : Array(total).fill(P.FT_SPOT);
+  // dev only: scripts/drill-sheet.mjs --spot puts every shot on one spot
+  const devSpot = import.meta.env?.DEV && P.THREE_SPOTS.find(s => s.id === window.__kangsDrillSpot);
+  if (three && devSpot) queue.fill(devSpot);
   let shot = 0,
     made = 0,
     ended = false,

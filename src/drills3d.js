@@ -172,6 +172,7 @@ export function createStage(host, { fov = 38, minAspect = 1.0 } = {}) {
       }
     }
     lastT = raw;
+    S.firstFrameAt ??= raw; // when the drill was first drawn (scripts/drill-sheet.mjs --mode perf)
     const now = S.now();
     for (const f of S.ticks) f(now, dt);
     renderer.render(scene, camera);
@@ -216,6 +217,8 @@ export function createStage(host, { fov = 38, minAspect = 1.0 } = {}) {
     return t;
   };
   lastStage = S;
+  // dev only: the newest stage, for scripts/drill-sheet.mjs (it stops the loop and steps S.ticks on its own clock)
+  if (import.meta.env?.DEV) window.__kangsStage = S;
   return S;
 }
 
