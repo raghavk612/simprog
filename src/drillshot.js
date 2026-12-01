@@ -98,8 +98,8 @@ const POLE = {
 };
 // the wrists off the ball (from the shoulders' midpoint): the follow-through and the arms let down
 const WRIST = {
-  follow: [-0.3, 1.66, 0.95], // shooting arm long and up at the rim, above his head (just short of straight)
-  followLand: [-0.36, 1.45, 1.05], // still up as he lands
+  follow: [-0.3, 1.74, 0.82], // shooting arm long and up at the rim, above his head (just short of straight)
+  followLand: [-0.34, 1.56, 0.95], // still up as he lands
   guideOff: 0.14, // the guide hand comes off the ball this far to his left...
   guideHold: [0.86, 1.15, 0.85], // ...and stays up at his side, out of the ball's way
   guideLand: [0.88, 1.05, 0.85],
