@@ -3494,7 +3494,7 @@ dialog:has(.drill-shell) {
   position: absolute;
   left: 12px;
   top: 10px;
-  max-width: calc(100% - 132px); /* leaves the top right corner to the arc chip */
+  max-width: calc(100% - 80px);
   padding: 5px 12px;
   border-radius: 999px;
   background: var(--panel);
@@ -3504,7 +3504,7 @@ dialog:has(.drill-shell) {
 .d3-meter {
   position: absolute;
   right: 12px;
-  top: 52px; /* under the arc chip in the corner */
+  top: 48px;
   bottom: 14px;
   width: 38px;
   display: flex;
@@ -3562,10 +3562,11 @@ dialog:has(.drill-shell) {
   box-shadow: none;
 }
 .d3-arc {
-  /* the arc readout: a chip in the stage's top right corner (above the power meter), clear of the rim and the guide */
+  /* the arc readout: a chip in the stage's bottom right corner, beside the foot of the power meter, on the floor in
+     front of the camera: never over the rim (high in the picture) or the guide (above the shooter) */
   position: absolute;
-  right: 12px;
-  top: 10px;
+  right: 60px;
+  bottom: 14px;
   display: flex;
   align-items: baseline;
   gap: 6px;

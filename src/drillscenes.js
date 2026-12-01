@@ -654,7 +654,7 @@ function shot3d(kit, root, spec, onDone) {
         ball.position.set(q.x, q.y, q.z);
       }
     }
-    // the arc readout sits in the stage's top right corner (style.css .d3-arc), clear of the rim and the guide
+    // the arc readout sits in the stage's bottom right corner (style.css .d3-arc), clear of the rim and the guide
     el.arc.style.opacity = phase === 'idle' || phase === 'charge' ? '1' : '0';
     cam.update(now);
   });
