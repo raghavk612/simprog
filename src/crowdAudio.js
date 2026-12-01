@@ -39,7 +39,7 @@ export const MAX_VOICES = 12;
 const POOL = 6, // pre-rendered variants per reaction; each is re-rendered with a new seed after REUSE plays
   REUSE = 3,
   BED_TRIM_DB = -7, // the bed sits under the reactions
-  FX_TRIM_DB = -2,
+  FX_TRIM_DB = -6, // a full roar peaks about 10 dB over a swish at the default volumes
   DIALOG_DUCK_DB = -8, // a timeout huddle or a quarter break open over the game
   BED_FADE = 1.5, // seconds of equal-power crossfade between bed levels (longer with reduced dynamics)
   RELEASE = 0.35; // seconds a reaction fades when its planned length is up
@@ -432,8 +432,8 @@ export function createCrowd(
         if (n) done.played.push(`${key}×${n}`);
       }
     } else if (r) done.gated = `${r.size} at ${S.info.speed}x`;
-    log.push(done);
-    if (log.length > 60) log.shift();
+    if (r) log.push(done); // what the crowd did (or was held back from) for each event it reacts to
+    if (log.length > 200) log.shift();
     if (S.running) tick(now);
     return done;
   }

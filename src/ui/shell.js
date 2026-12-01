@@ -389,7 +389,9 @@ export function goFromNav(v) {
 // The crowd runs only during a live game (on, quieter, under a timeout or quarter-break dialog: dialogs.js show).
 export function syncCrowd() {
   const dip = modal.open && modal.dataset.crowd === 'dip';
-  if (view === 'game' && state?.match && !ui.replayEvent && (!modal.open || dip)) startCrowd(crowdInfo());
+  // (the last possession plays with the match already over: closingMatch keeps the crowd for it and its buzzer)
+  const live = state?.match || ui.closingMatch;
+  if (view === 'game' && live && !ui.replayEvent && (!modal.open || dip)) startCrowd(crowdInfo());
   else stopCrowd();
 }
 const pageName = v => (v === 'landing' ? t('meta.title') : t(`nav.${v}`));
