@@ -2,7 +2,7 @@
 // model: where the starting five stand on the half court, who is on the bench, the order profiles flip through, how the
 // starting five rates, and what the tools above it say. screens/roster.js holds the pick and makes the swaps.
 import * as E from '../../engine.js';
-import { t, formatNumber } from '../../i18n/index.js';
+import { t, formatNumber, localeTag } from '../../i18n/index.js';
 import { captainPick, positionBalance } from '../lists.js';
 import { esc, html } from '../html.js';
 import { playerCardHtml, lastName } from './playerCard.js';
@@ -14,6 +14,9 @@ const FILL_ORDER = [2, 1, 3, 0, 4];
 const BARS = 10; // the meter's bars: one lit per BAR_STEP of mean OVR from BAR_FROM up
 const BAR_FROM = 60;
 const BAR_STEP = 3;
+const MIN_GAP = 0.1; // five that are not the best always read as below it
+const PLUS =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>';
 const CROSS =
   '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 // The half court's lines, basket at the top: the key and its arc, the three-point line, the backboard, the rim and the
@@ -25,6 +28,9 @@ const LINES = html`
     <circle class="ct-rim" cx="500" cy="34" r="9"/><path class="ct-faint" d="M455 8V76M545 8V76"/>
   </svg>`;
 const oneDecimal = n => Math.round(n * 10) / 10;
+// The meter's numbers as text: always one decimal ("79.0", "−0.1"), in the language's own digits and separator.
+const oneDecimalText = n =>
+  Number(n).toLocaleString(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const avgOvr = players => (players.length ? players.reduce((sum, p) => sum + ovr(p), 0) / players.length : 0);
 
 /* Nothing on the court can change during a live game or once the season is over (the engine's open() throws). */
@@ -65,28 +71,35 @@ export function bestFiveStands(s) {
     (p, i) => p.starter === !!s.players[i].starter && p.minutes === s.players[i].minutes,
   );
 }
-/* The starters' mean OVR, whether they are what autoLineup would pick, and how far below that best mean they sit; null
-   while the court is locked, when autoLineup can't be asked. */
+/* The starters' mean OVR, whether they are what autoLineup would pick, and how far below that best mean they sit: 0
+   for the best five, and at least MIN_GAP for any other (autoLineup ranks by skill and energy, so its five can rate
+   no higher by OVR, and five that are not the best never read as level with it). Null while the court is locked, when
+   autoLineup can't be asked. */
 export function lineupRating(s) {
   if (courtLocked(s)) return null;
   const mine = s.players.filter(p => p.starter);
   const picked = autoPicked(s).filter(p => p.starter);
   const pickedIds = new Set(picked.map(p => p.id));
   const avg = oneDecimal(avgOvr(mine));
+  const best = mine.length === picked.length && mine.every(p => pickedIds.has(p.id));
   return {
     avg,
-    best: mine.length === picked.length && mine.every(p => pickedIds.has(p.id)),
-    gap: Math.max(0, oneDecimal(oneDecimal(avgOvr(picked)) - avg)),
+    best,
+    gap: best ? 0 : Math.max(MIN_GAP, oneDecimal(oneDecimal(avgOvr(picked)) - avg)),
   };
 }
 
-/* Sit one starter and start another. Nothing changes during a live game, nor unless both are on the roster. */
+/* Sit one starter and start another, who takes the minutes the starter held, so a rotation that added up still does
+   when the incoming player already held some (the engine keeps a new starter's own minutes, and has no setter for
+   them). Nothing changes during a live game, nor unless both are on the roster. */
 export function swapStarter(s, outId, inId) {
   if (s.match) throw Error('Finish the current game first.');
   const onRoster = id => s.players.some(p => p.id === +id);
   if (!onRoster(outId) || !onRoster(inId)) throw Error('Choose a player');
+  const held = s.players.find(p => p.id === +outId).minutes;
   E.setStarter(s, outId, false);
-  E.setStarter(s, inId, true);
+  const incoming = E.setStarter(s, inId, true);
+  if (held > 0) incoming.minutes = held;
 }
 
 /* What the tools above the court and above Full stats say: the captain (or null), the player the captain button opens
@@ -109,7 +122,7 @@ export function teamTools(s) {
 // ---- The markup ----
 
 // The "Starting five rating" meter: the mean OVR as bars and a number, then "Best" or how far below the best five it
-// is. Five that differ from autoLineup's without rating lower (it ranks by skill and energy, not OVR) get neither.
+// is, both numbers to one decimal.
 function meterHtml(s) {
   const rating = lineupRating(s);
   if (!rating) return '';
@@ -117,13 +130,11 @@ function meterHtml(s) {
     bars = Array.from({ length: BARS }, (_, i) => `<i${i < lit ? ' class="on"' : ''}></i>`).join(''),
     delta = rating.best
       ? `<span class="ct-delta best">${t('roster.ratingBest')}</span>`
-      : rating.gap > 0
-        ? `<span class="ct-delta down">−${formatNumber(rating.gap)}</span>`
-        : '';
+      : `<span class="ct-delta down">−${oneDecimalText(rating.gap)}</span>`;
   return html`
     <dl class="ct-meter">
       <dt>${t('roster.rating')}</dt>
-      <dd><span class="ct-bars" aria-hidden="true">${bars}</span><b class="ct-avg">${formatNumber(rating.avg)}</b>${delta}</dd>
+      <dd><span class="ct-bars" aria-hidden="true">${bars}</span><b class="ct-avg">${oneDecimalText(rating.avg)}</b>${delta}</dd>
     </dl>`;
 }
 // The row above the court: the roster's count, the meter, then today's tools. "Pick my best five" is the purple only
@@ -147,7 +158,7 @@ function headHtml(s) {
 }
 
 // The Roster's court: the row above it, the half court with the starting five on its spots (a spot is never Prep's
-// .slot), the bench, and while a bench player is picked the hint that says what a starter's press will do. ctx is what
+// .slot; one with no starter is .ct-empty, which a bench card can be dropped on), the bench, and while a bench player is picked the hint that says what a starter's press will do. ctx is what
 // the screen knows and a view can't: `avatar` (a player's portrait) and `notice` (who in the rotation can't play, as
 // markup, or ''). `pick` is the picked bench player's id; anyone else's is no pick. While the court is locked every
 // card opens its profile, and there is no pick and no meter.
@@ -158,10 +169,14 @@ export function courtHtml(s, ctx, { pick = null } = {}) {
     cards = { state: s, avatar: ctx.avatar },
     action = locked ? 'player' : 'rv-card',
     pending = picked?.name ?? '';
+  // an empty spot (fewer than five starters) is a button while a bench player is picked: it starts him
+  const open = picked
+    ? `<button class="ct-open" data-action="rv-spot" aria-label="${esc(t('roster.startAria', { name: picked.name }))}">${PLUS}</button>`
+    : '';
   const spot = (p, i) => html`
-    <li class="ct-spot" data-spot="${i}">
+    <li class="ct-spot${p ? '' : ' ct-empty'}" data-spot="${i}">
       <span class="ct-ring" aria-hidden="true"></span>
-      ${p ? playerCardHtml(p, cards, { size: 'big', role: 'starter', action, pending }) : ''}
+      ${p ? playerCardHtml(p, cards, { size: 'big', role: 'starter', action, pending }) : picked ? open : ''}
     </li>`;
   const seat = p =>
     `<li>${playerCardHtml(p, cards, { size: 'small', role: 'bench', action, picked: p === picked })}</li>`;

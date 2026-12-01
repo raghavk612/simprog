@@ -243,6 +243,7 @@ export default {
     swapHint: '换上 {{last}}：选一名首发',
     rating: '首发五人评分',
     ratingBest: '最佳',
+    started: '{{name}} 首发',
   },
   status: {
     injured: '受伤',

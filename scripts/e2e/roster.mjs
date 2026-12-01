@@ -19,6 +19,14 @@ const week = saves => {
   E.endBreak(saves.pre);
   return saves.pre;
 };
+// The first week with one starter sat: four on the court and an empty spot (a starter released leaves this).
+const fourStart = saves => {
+  const s = week(saves),
+    sat = s.players.find(p => p.starter);
+  sat.starter = false;
+  sat.minutes = 0;
+  return s;
+};
 const onRoster = (name, run, extra = {}) => ({
   name,
   viewport: DESKTOP,
@@ -148,6 +156,13 @@ export const scenarios = [
       `every starter's name says the swap is pending (${labels[0]})`,
     );
     h.check(same(picked.starters, start.starters), 'and nothing has changed yet');
+    const pressed = await page.evaluate(() =>
+      [...document.querySelectorAll('#app .bn-grid .pc-main')].map(b => b.getAttribute('aria-pressed')),
+    );
+    h.check(
+      pressed[0] === 'true' && pressed.slice(1).every(v => v === 'false'),
+      `his card says it is pressed, and the other bench cards that they are not (${pressed})`,
+    );
     await page.evaluate(watchClasses, '.ct-ring');
     const flying = await page.evaluate(pressCards, [[out], 0]);
     h.check(flying[0] >= 2, `both cards fly to their new places (${flying[0]} in flight)`);
@@ -337,6 +352,7 @@ export const scenarios = [
         (await toasts(page)).at(-1) === `${last(names[inn])} in for ${last(names[out])}`,
         'and the toast names both',
       );
+      await page.waitForTimeout(CLONE_GONE_MS); // a burst would come when a flight lands
       h.check(!(await page.evaluate(() => window.__classes.length)), 'no ring bursts');
     },
     { media: { reducedMotion: 'reduce' } },
@@ -353,6 +369,117 @@ export const scenarios = [
       h.check(!(await page.evaluate(() => window.__classes.length)), 'and no ring bursts');
     },
     { settings: { ...MOVING, flashReduction: true } },
+  ),
+  onRoster(
+    'roster: the rings pulse once when a pick begins, for no more than 600 ms, and not again on a redraw',
+    async (page, h) => {
+      const pulses = () =>
+        document
+          .getAnimations()
+          .filter(a => a.animationName === 'ct-ring')
+          .map(a => {
+            const t = a.effect.getComputedTiming();
+            return { ms: t.endTime, times: t.iterations, on: a.effect.target.className };
+          });
+      const [inn, other] = (await court(page)).bench;
+      // a script click, so the pulse is read in the same task as the press that starts it
+      const first = await page.evaluate(
+        `(() => { document.querySelector('${main(inn)}').click(); return (${pulses})(); })()`,
+      );
+      h.check(first.length === 5, `the five rings pulse when he is picked (${first.length})`);
+      h.check(
+        first.every(a => a.times === 1 && a.ms <= 600),
+        `once, for no more than 600 ms (${JSON.stringify(first[0])})`,
+      );
+      const redrawn = await page.evaluate(async fn => {
+        (await import('/src/ui/shell.js')).render();
+        return {
+          pulses: new Function(`return (${fn})()`)().length,
+          picked: !!document.querySelector('#app .pc-picked'),
+        };
+      }, String(pulses));
+      h.check(redrawn.picked, 'a redraw keeps the pick');
+      h.check(redrawn.pulses === 0, `and does not pulse the rings again (${redrawn.pulses})`);
+      // any input ends a pulse at once, and picking another player is a change, so it pulses again
+      const again = await page.evaluate(
+        `(() => { document.querySelector('${main(other)}').click(); return (${pulses})().length; })()`,
+      );
+      h.check(again === 5, `picking another player pulses them again (${again})`);
+      await page.keyboard.press('Shift');
+      h.check((await page.evaluate(pulses)).length === 0, 'and a key press ends the pulse');
+      h.check((await court(page)).picked.join() === String(other), 'with the pick still on');
+    },
+  ),
+  onRoster(
+    'roster (four starters): an empty spot takes the picked bench player at a press',
+    async (page, h) => {
+      const start = await court(page),
+        { names } = await season(page),
+        [inn] = start.bench,
+        empty = '#app .ct-spot.ct-empty';
+      h.check(start.starters.length === 4, `four on the court (${start.starters})`);
+      h.check((await page.locator(empty).count()) === 1, 'and one empty spot');
+      h.check(
+        (await page.locator(`${empty} button`).count()) === 0,
+        'which is no button while nobody is picked',
+      );
+      await page.click(main(inn));
+      const name = await page.locator(`${empty} [data-action="rv-spot"]`).getAttribute('aria-label');
+      h.check(name === `Start ${names[inn]}`, `with him picked, the spot is a button that says so (${name})`);
+      await page.focus(`${empty} [data-action="rv-spot"]`);
+      await page.keyboard.press('Enter');
+      const after = await court(page),
+        saved = await season(page);
+      h.check(
+        after.starters.length === 5 && after.starters.includes(inn) && !after.bench.includes(inn),
+        `he starts (${after.starters})`,
+      );
+      h.check(after.picked.length === 0 && after.hint === null, 'and the pick is over');
+      h.check(
+        (await toasts(page)).at(-1) === `${last(names[inn])} starts`,
+        `the toast says he starts (${JSON.stringify(await toasts(page))})`,
+      );
+      h.check(saved.stands && same(saved.saved, after.starters), 'the lineup stands and is saved');
+      h.check((await page.locator(empty).count()) === 0, 'no spot is empty now');
+      h.check(
+        await page.evaluate(id => document.activeElement?.matches(`.pc-main[data-id="${id}"]`), inn),
+        'the focus goes to his card, since the spot’s button is gone',
+      );
+    },
+    { save: fourStart },
+  ),
+  onRoster(
+    'roster (four starters): a bench card dropped on the empty spot starts him',
+    async (page, h) => {
+      const start = await court(page),
+        [inn] = start.bench,
+        empty = '#app .ct-spot.ct-empty';
+      await drag(page, main(inn), empty);
+      const mid = await page.evaluate(() => ({
+        ghost: document.querySelectorAll('.drag-ghost').length,
+        empty: document.querySelectorAll('#app .ct-spot.ct-empty.drop-ok').length,
+        cards: document.querySelectorAll('#app .ct-spot .pc.drop-ok').length,
+      }));
+      h.check(
+        mid.ghost === 1 && mid.empty === 1 && mid.cards === 4,
+        `the empty spot and the four starters can take him (${JSON.stringify(mid)})`,
+      );
+      await page.mouse.up();
+      const after = await court(page);
+      h.check(
+        after.starters.length === 5 && after.starters.includes(inn),
+        `dropped on the empty spot, he starts (${after.starters})`,
+      );
+      h.check(
+        same(
+          after.bench,
+          start.bench.filter(id => id !== inn),
+        ),
+        'and nobody sat for him',
+      );
+      h.check((await season(page)).stands, 'the lineup stands');
+    },
+    { save: fourStart },
   ),
   onRoster(
     'roster (full): ten bench cards with no sideways scroll at 1280×800',

@@ -159,7 +159,8 @@ test('the meter says Best or how far below, and hides during a game and after th
   swapStarter(s, top.id, sub.id);
   const below = courtHtml(s, ctx, { pick: null });
   assert.doesNotMatch(below, new RegExp(t('roster.ratingBest')));
-  assert.match(below, /class="ct-delta down">−\d/);
+  assert.match(below, /class="ct-delta down">−\d+\.\d</);
+  assert.match(below, /class="ct-avg">\d+\.\d</, 'the mean keeps its one decimal too');
   E.endBreak(s);
   E.autoLineup(s);
   E.startMatch(s);
@@ -210,4 +211,54 @@ test('the best five stand only when Pick my best five would change nothing: the 
   assert.equal(lineupRating(s).best, true);
   assert.equal(bestFiveStands(s), false, 'minutes it would take back');
   assert.equal(bestFiveStands({ ...season(), finished: true }), false, 'a locked court is never asked');
+});
+
+// ---- Fix round 1: R57, R58, R59 ----
+
+// R57: with fewer than five starters, an empty spot takes the picked bench player.
+test('an empty spot is a button that starts the picked bench player, and only while one is picked', () => {
+  const s = season();
+  s.players.find(p => p.starter).starter = false;
+  const picked = courtOrder(s).bench[0],
+    on = courtHtml(s, ctx, { pick: picked.id }),
+    off = courtHtml(s, ctx, { pick: null }),
+    label = t('roster.startAria', { name: picked.name });
+  assert.equal(on.match(/<li class="ct-spot ct-empty" data-spot="\d">/g).length, 1, 'one empty spot');
+  assert.equal(
+    off.match(/<li class="ct-spot ct-empty" data-spot="\d">/g).length,
+    1,
+    'a drop target either way',
+  );
+  assert.match(on, new RegExp(`<button class="ct-open" data-action="rv-spot" aria-label="${label}">`));
+  assert.doesNotMatch(off, /data-action="rv-spot"/);
+  assert.doesNotMatch(
+    courtHtml(season(), ctx, { pick: courtOrder(season()).bench[0].id }),
+    /ct-empty|rv-spot/,
+  );
+});
+// R58: five that are not autoLineup's are always "−{gap}", one decimal, at least 0.1.
+test('five that are not the best always show how far below, to one decimal and never under 0.1', () => {
+  const s = season();
+  E.endBreak(s);
+  s.players.find(p => p.starter).injury = 2; // autoLineup's five then rate lower than these, so the true gap is 0
+  const rating = lineupRating(s);
+  assert.equal(rating.best, false);
+  assert.equal(rating.gap, 0.1);
+  const h = courtHtml(s, ctx, { pick: null });
+  assert.match(h, /class="ct-delta down">−0\.1</);
+  assert.doesNotMatch(h, new RegExp(t('roster.ratingBest')));
+  assert.equal(lineupRating(season()).gap, 0, 'and the best five are no gap at all');
+});
+// R59: the incoming player takes the outgoing starter's minutes, so the rotation still adds up.
+test('a swap for a bench player who already holds minutes leaves a lineup that stands', () => {
+  const s = season();
+  E.endBreak(s);
+  const out = s.players.find(p => p.starter),
+    inn = s.players.find(p => !p.starter && E.eligible(p)),
+    held = out.minutes;
+  inn.minutes = 4;
+  swapStarter(s, out.id, inn.id);
+  assert.equal(inn.minutes, held, 'he takes the starter’s minutes');
+  assert.equal(out.minutes, 0);
+  assert.equal(E.validateLineup(s), true);
 });

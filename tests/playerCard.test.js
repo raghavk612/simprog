@@ -101,3 +101,20 @@ test('the captain’s card says so in its name, and nobody else’s does', () =>
   assert.ok(label(cap).includes(`${t('status.starter')}${t('pc.cap')}`), label(cap));
   assert.ok(!label(other).includes(t('pc.cap')), label(other));
 });
+// Fix round 1: the pick is a state, so the bench card's hit area is a toggle that says whether it is pressed.
+test('a bench card that can be picked says whether it is, and no other card is a toggle', () => {
+  const s = season(),
+    ctx = { state: s, avatar: () => '' },
+    bench = s.players.find(x => !x.starter),
+    starter = s.players.find(x => x.starter),
+    main = h => /<button class="pc-main"[^>]*>/.exec(h)[0];
+  const card = picked =>
+    playerCardHtml(bench, ctx, { size: 'small', role: 'bench', action: 'rv-card', picked });
+  assert.match(main(card(true)), /aria-pressed="true"/);
+  assert.match(main(card(false)), /aria-pressed="false"/);
+  assert.doesNotMatch(main(playerCardHtml(bench, ctx, { size: 'small', role: 'bench' })), /aria-pressed/);
+  assert.doesNotMatch(
+    main(playerCardHtml(starter, ctx, { size: 'big', role: 'starter', action: 'rv-card' })),
+    /aria-pressed/,
+  );
+});

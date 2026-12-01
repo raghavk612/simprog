@@ -329,7 +329,7 @@ export function rosterCardClick(id) {
   if (courtLocked(state)) return profile(id);
   const { starters, bench } = courtOrder(state),
     pick = pickedId();
-  if (starters.some(p => p?.id === id)) return pick === null ? profile(id) : swap(id, pick);
+  if (starters.some(p => p?.id === id)) return pick === null ? profile(id) : seat(pick, id);
   if (!bench.some(p => p.id === id)) return;
   if (pick !== id) return pickCard(id);
   if (isPhone()) return profile(id);
@@ -338,6 +338,7 @@ export function rosterCardClick(id) {
 function pickCard(id) {
   ui.rosterPick = id;
   render();
+  playOnce(app.querySelector('.ct-row'), 'ct-cue'); // the floor rings pulse once: every starter is now a target
   announce(t('roster.swapHint', { last: lastName(state.players.find(p => p.id === id).name) }));
 }
 // Drops the pick; false when there was none. The focus goes back to the card when its own button (the hint's) is gone.
@@ -349,19 +350,29 @@ export function cancelPick() {
   if (!app.contains(document.activeElement)) mainEl(id)?.focus({ preventScroll: true });
   return true;
 }
-// A card dropped on one in the other group (drag.js): the starter of the two sits and the other starts. The dropped
-// card is already where it was let go, so it does not fly.
-export function dropOnCard(from, onto) {
-  const [starter, sub] = from.dataset.role === 'starter' ? [from, onto] : [onto, from];
-  play('select');
-  swap(+starter.dataset.id, +sub.dataset.id, +from.dataset.id);
+// A press on an empty spot (fewer than five starters): the picked bench player starts.
+export function startPicked() {
+  const pick = pickedId();
+  if (pick !== null && courtOrder(state).starters.includes(null)) seat(pick);
 }
-// Sits `outId` and starts `inId`, then says so; `dropped` is the card a drag has already carried there.
-function swap(outId, inId, dropped = null) {
+// A card dropped (drag.js) on one in the other group: the starter of the two sits and the other starts. A bench card
+// dropped on an empty spot starts with nobody sitting. The dropped card is already where it was let go, so it does
+// not fly.
+export function dropOnCard(from, onto) {
+  const id = +from.dataset.id;
+  play('select');
+  if (onto.matches('.ct-empty')) return seat(id, null, id);
+  const [starter, sub] = from.dataset.role === 'starter' ? [from, onto] : [onto, from];
+  seat(+sub.dataset.id, +starter.dataset.id, id);
+}
+// Starts `inId`, in place of `outId` or (null) in an empty spot, then says so; `dropped` is the card a drag has
+// already carried there. The focus follows him when the button that was pressed (an empty spot's) is gone.
+function seat(inId, outId = null, dropped = null) {
   const last = id => lastName(state.players.find(p => p.id === id)?.name ?? ''),
     before = cardPlaces();
   try {
-    swapStarter(state, outId, inId);
+    if (outId === null) E.setStarter(state, inId, true);
+    else swapStarter(state, outId, inId);
   } catch (err) {
     play('error');
     notify(translateError(err.message), { type: 'error' });
@@ -370,10 +381,15 @@ function swap(outId, inId, dropped = null) {
   ui.rosterPick = null;
   save();
   render();
-  notify(t('roster.swapped', { in: last(inId), out: last(outId) }), { type: 'success' });
+  if (!app.contains(document.activeElement)) mainEl(inId)?.focus({ preventScroll: true });
+  const said =
+    outId === null
+      ? t('roster.started', { name: last(inId) })
+      : t('roster.swapped', { in: last(inId), out: last(outId) });
+  notify(said, { type: 'success' });
   flyCards(before, inId, dropped);
 }
-// After the render: every card that changed places (the two that swapped, and any starter the new five moved to
+// After the render: every card that changed places (the one or two that moved, and any starter the new five moved to
 // another spot) flies there from where it was, and once they have landed on their own the floor ring under the new
 // starter bursts. An input mid-flight lands them at once, with no burst. Under reduced motion nothing flies.
 function flyCards(before, inId, dropped) {
@@ -383,9 +399,12 @@ function flyCards(before, inId, dropped) {
       was = before.get(id);
     if (was && id !== dropped && was.place !== placeOf(el)) flight(was.rect, el);
   }
-  const from = performance.now();
+  // Frame time, which is the clock tween() counts on: the wall clock can read a few ms short when the flights land on
+  // their own, since the frame that starts them may begin before this line runs.
+  const frameTime = () => document.timeline.currentTime,
+    from = frameTime();
   tween(MOTION_MS.flight, p => {
-    if (p < 1 || performance.now() - from < MOTION_MS.flight) return;
+    if (p < 1 || frameTime() - from < MOTION_MS.flight) return;
     playOnce(mainEl(inId)?.closest('.ct-spot')?.querySelector('.ct-ring'), 'burst');
   });
 }

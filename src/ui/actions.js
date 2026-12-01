@@ -54,6 +54,7 @@ import {
   selectPlayer,
   showCaptain,
   rosterCardClick,
+  startPicked,
   cancelPick,
 } from './screens/roster.js';
 import { bestFiveStands } from './views/court.js';
@@ -138,8 +139,10 @@ const ACTIONS = {
   player: click(el => profile(el.dataset.id)),
   'roster-full': click(() => toggleFullRoster()),
   'rv-select': select(el => selectPlayer(+el.dataset.id)),
-  // the court: a card is picked, swapped or opened (roster.js decides which), and the hint's button drops the pick
+  // the court: a card is picked, swapped or opened (roster.js decides which), an empty spot takes the picked player,
+  // and the hint's button drops the pick
   'rv-card': select(el => rosterCardClick(+el.dataset.id)),
+  'rv-spot': select(() => startPicked()),
   'rv-cancel': click(() => cancelPick()),
   'roster-captain': click(el => showCaptain(+el.dataset.id)),
   'rv-cycle': el => cycleRoster(+el.dataset.step),

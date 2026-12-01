@@ -129,18 +129,15 @@ bindDrag(app, {
   target: '.pb-day',
   onDrop: (card, day) => dropCard(card.dataset.plan, +day.dataset.day),
 });
-// On the Roster's court a card dragged onto one in the other group swaps the two: a bench card onto a starter, or a
-// starter onto a bench card. One binding each way, so only the other group's cards show as drop targets; none while the
-// court is locked (a live game, or the season over).
-for (const [source, target] of [
-  ['.bn-grid .pc', '.ct-spot .pc'],
-  ['.ct-spot .pc', '.bn-grid .pc'],
+// On the Roster's court a card dragged onto one in the other group swaps the two: a bench card onto a starter (or onto
+// an empty spot, where it starts with nobody sitting), or a starter onto a bench card. One binding each way, so only
+// the other group shows as drop targets; none while the court is locked (a live game, or the season over).
+const onCourt = selectors => selectors.map(s => `.ct:not(.ct-locked) ${s}`).join(', ');
+for (const [source, targets] of [
+  ['.bn-grid .pc', ['.ct-spot .pc', '.ct-empty']],
+  ['.ct-spot .pc', ['.bn-grid .pc']],
 ])
-  bindDrag(app, {
-    source: `.ct:not(.ct-locked) ${source}`,
-    target: `.ct:not(.ct-locked) ${target}`,
-    onDrop: dropOnCard,
-  });
+  bindDrag(app, { source: onCourt([source]), target: onCourt(targets), onDrop: dropOnCard });
 document.addEventListener('change', onChange);
 document.addEventListener('click', onAction);
 // Escape answers an assistant coach card before the shortcut keys see it (even from a field on the live game's bar).

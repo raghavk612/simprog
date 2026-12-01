@@ -252,6 +252,7 @@ export default {
     swapHint: '{{last}}を入れる：先発を選んでください',
     rating: '先発5人の評価',
     ratingBest: 'ベスト',
+    started: '{{name}}が先発',
   },
   status: {
     injured: '負傷中',

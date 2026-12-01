@@ -254,6 +254,7 @@ export default {
     swapHint: 'Entra {{last}}: scegli un titolare',
     rating: 'Valutazione del quintetto base',
     ratingBest: 'Il migliore',
+    started: '{{name}} è titolare',
   },
   status: {
     injured: 'Infortunato',

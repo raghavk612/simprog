@@ -254,6 +254,7 @@ export default {
     swapHint: '{{last}} को अंदर लाएँ: एक स्टार्टर चुनें',
     rating: 'शुरुआती पाँच की रेटिंग',
     ratingBest: 'सबसे अच्छा',
+    started: '{{name}} स्टार्टर है',
   },
   status: {
     injured: 'घायल',

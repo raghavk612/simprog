@@ -62,10 +62,12 @@ export function playerCardHtml(
     cap: captain ? t('pc.cap') : '', // the drawn C is hidden from screen readers, and steps aside on a small card
     then: thenWord({ role, action, pending }),
   });
+  // a bench card that is picked to swap in is a toggle, and says whether it is pressed
+  const pressed = role === 'bench' && action !== 'player' ? ` aria-pressed="${!!picked}"` : '';
   const classes = ['pc', `pc-${size}`, `pc-${cardTier(r.ovr)}`, picked && 'pc-picked', out && 'pc-out'];
   return html`
     <div class="${classes.filter(Boolean).join(' ')}" data-id="${id}" data-role="${role}">
-      <button class="pc-main" data-action="${esc(action)}" data-id="${id}" aria-label="${esc(name)}"${warnId ? ` aria-describedby="${warnId}"` : ''}></button>
+      <button class="pc-main" data-action="${esc(action)}" data-id="${id}" aria-label="${esc(name)}"${pressed}${warnId ? ` aria-describedby="${warnId}"` : ''}></button>
       ${stats ? `<button class="pc-open" data-action="player" data-id="${id}" aria-label="${esc(t('pc.open', { name: p.name }))}">${OPEN_ICON}</button>` : ''}
       <span class="pc-rim" aria-hidden="true">
         <span class="pc-face">

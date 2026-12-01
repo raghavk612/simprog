@@ -255,6 +255,7 @@ export default {
     swapHint: 'Faire entrer {{last}} : choisissez un titulaire',
     rating: 'Note du cinq de départ',
     ratingBest: 'Le meilleur',
+    started: '{{name}} est titulaire',
   },
   status: {
     injured: 'Blessé',

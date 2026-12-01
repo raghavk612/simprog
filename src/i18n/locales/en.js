@@ -184,6 +184,7 @@ export default {
     swapHint: 'Swap in {{last}}: pick a starter',
     rating: 'Starting five rating',
     ratingBest: 'Best',
+    started: '{{name}} starts',
   },
   status: {
     injured: 'Injured',

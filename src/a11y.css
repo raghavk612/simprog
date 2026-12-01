@@ -1994,6 +1994,14 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .ct-cancel {
   color: var(--ink);
 }
+.a11y-high-contrast .ct-open {
+  border-color: var(--ink);
+  background: var(--page);
+  color: var(--ink);
+}
+.a11y-high-contrast .ct-empty.drop-ok {
+  outline: 4px solid var(--score);
+}
 @media (forced-colors: active) {
   .ct-court::before,
   .ct-lines {
@@ -2008,6 +2016,14 @@ dialog:has(.settings) .modal-content {
   .ct-h,
   .ct-cancel {
     color: CanvasText;
+  }
+  .ct-open {
+    border-color: ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+  .ct-empty.drop-ok {
+    outline: 4px solid Highlight;
   }
   .ct-ring {
     border-color: CanvasText;

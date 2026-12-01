@@ -255,6 +255,7 @@ export default {
     swapHint: 'Entra {{last}}: elige un titular',
     rating: 'Valoración del quinteto titular',
     ratingBest: 'El mejor',
+    started: '{{name}} es titular',
   },
   status: {
     injured: 'Lesionado',

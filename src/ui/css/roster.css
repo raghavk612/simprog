@@ -7,8 +7,9 @@
    surface and stays dark in light mode, as the player cards on it do; everything else sits on the page and follows the
    theme. A spot is .ct-spot, never Prep's .slot.
 
-   Nothing here moves on its own: the rings under the spots pulse once when a pick begins, and a swap's flights, its
-   burst and the court's shake are played by roster.js and actions.js (uiMotion.js). */
+   Nothing here moves on its own: the rings' pulse when a pick begins, a swap's flights, its burst and the court's
+   shake are all played once by roster.js and actions.js (uiMotion.js), so any input ends them and a redraw never
+   replays them. */
 .ct {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -177,8 +178,9 @@
   scroll-snap-align: center;
 }
 /* The floor ring under a spot: an ellipse at the card's foot, drawn before the card and so behind it. It turns gold
-   while a bench player is picked (every starter is then a target), and its ::after is the burst's (game.css .burst),
-   which shows over the card's foot. It carries no transform of its own, so the pulse can use it. */
+   while a bench player is picked (every spot is then a target), and its ::after is the burst's (game.css .burst),
+   which shows over the card's foot. It carries no transform of its own, so the pulse can use it: when a pick begins
+   roster.js puts .ct-cue on the row (uiMotion.js playOnce), and the rings pulse once, for the feedback time. */
 .ct-ring {
   position: absolute;
   bottom: -14px;
@@ -201,10 +203,48 @@
     transform: scale(1.07);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  :root:not(.a11y-reduced-motion) .ct-picking .ct-ring {
-    animation: ct-ring var(--t-feedback) var(--ease-game) 2;
-  }
+.ct-cue .ct-ring {
+  animation: ct-ring var(--t-feedback) var(--ease-game);
+}
+/* A spot with no starter (fewer than five start). While a bench player is picked it holds a button that fills it and
+   starts him; a bench card can be dropped on it at any time (drag.js .drop-ok). An outline in the court's gold with a
+   plus, not Prep's dashed day. */
+.ct-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 2px solid color-mix(in srgb, var(--tier-gold) 60%, transparent);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--tier-gold) 10%, transparent);
+  color: var(--tier-gold);
+  cursor: pointer;
+}
+.ct-open:hover {
+  background: color-mix(in srgb, var(--tier-gold) 22%, transparent);
+}
+.ct-open:focus-visible {
+  outline: 3px solid var(--art-focus);
+  outline-offset: 3px;
+}
+.ct-open svg {
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.ct-empty.drop-ok {
+  outline: 2px solid var(--tier-gold);
+}
+.ct-empty.drop-ok .ct-ring {
+  border-color: var(--tier-gold);
+  background: color-mix(in srgb, var(--tier-gold) 30%, transparent);
 }
 .ct-dots {
   display: flex;
