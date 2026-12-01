@@ -25,10 +25,21 @@ test('the open tab morphs only when a nav button is clicked', () => {
   assert.equal(tabMorphs({ ...click, to: 'season' }), false, 'the tab that is already open: nothing moves');
 });
 
-test('no morph on the way to play: Continue from the title, the purple way forward, Game day, Tip off', () => {
+test('Game day morphs like every other tab, going to it and from it', () => {
+  assert.equal(tabMorphs({ ...click, to: 'game' }), true, 'the tab, from Journal');
+  assert.equal(tabMorphs({ ...click, from: 'home', to: 'game' }), true, 'from its own group');
+  assert.equal(tabMorphs({ ...click, from: 'game', to: 'home' }), true, 'away from it');
+  assert.equal(tabMorphs({ ...click, to: 'game', reduced: true }), false, 'reduced motion still skips it');
+  assert.equal(
+    tabMorphs({ ...click, to: 'game', nav: false }),
+    false,
+    'the purple way forward still does not morph',
+  );
+});
+
+test('no morph on the way to play: Continue from the title, the purple way forward, Tip off', () => {
   assert.equal(tabMorphs({ ...click, from: 'landing', to: 'home' }), false, 'Continue');
   assert.equal(tabMorphs({ ...click, from: null, to: 'home' }), false, 'the first paint');
-  assert.equal(tabMorphs({ ...click, to: 'game' }), false, "Game day's tab: Tip off is there");
   assert.equal(
     tabMorphs({ ...click, nav: false, from: 'game', to: 'game' }),
     false,

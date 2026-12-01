@@ -6,12 +6,11 @@
 export const NAV_BUTTONS = '.main-nav .nav-item, .subnav .sub-item';
 
 // The open tab's plate morphs into its new place (a View Transition, 180 ms) only when a nav button is clicked: never
-// on the way to play (Continue from the title, the purple way forward, Game day where Tip off is), never on the tab
-// already open or the first paint, never under reduced motion, and only where the browser has View Transitions.
+// on the way to play (Continue from the title, the purple way forward), never on the tab already open or the first
+// paint (Game day's tab morphs like every other), never under reduced motion, and only where the browser has View Transitions.
 export function tabMorphs({ nav = false, from, to, supported = false, reduced = false }) {
   if (!nav || !supported || reduced) return false;
-  if (!from || from === 'landing' || from === to) return false;
-  return to !== 'game';
+  return !!from && from !== 'landing' && from !== to;
 }
 
 // What the flash compares: the record and the tokens, the scorebug's two numbers that change by the coach's doing.
