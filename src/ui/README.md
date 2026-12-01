@@ -122,6 +122,27 @@ write templates over as many lines as you like. Put text from the save or the da
 
 Run `npm test`, and `npm run format` before committing.
 
+## The crowd's sound
+
+The live game's crowd is synthesized (`src/crowdAudio*.js`; the seated fans you see are `src/crowd.js`).
+`crowdAudioLogic.js` decides (how loud the gym is, which reaction a play gets, what each playback speed lets through),
+`crowdAudioSynth.js` makes the buffers (in a worker), `crowdAudio.js` plays them, and `playback.js` reports each play to
+it through `crowdEvent` in `audio.js`. Listen to it with `node scripts/crowd-samples.mjs` (WAV files in
+`ui-shots/crowd/`, including the old sounds to compare).
+
+**Crowd recordings.** A recording can replace any synthesized reaction (`cheer`, `roar`, `groan`, `oooh`, `aww`,
+`applause`, `chant`) or bed level (`bed.0` hush to `bed.5` frenzy), one key at a time:
+
+1. Trim and compress it: mono OGG (Vorbis or Opus) at 48–64 kbps; a bed loop 20–30 s with its ends crossfaded so it
+   loops without a click (not MP3: its padding leaves a gap in a loop). Keep the whole set under about 1 MB.
+2. Put it under `public/audio/crowd/` and add its path to `CROWD_RECORDINGS` in `src/crowdAudioRecordings.js`, e.g.
+   `cheer: ['audio/crowd/cheer-1.ogg', 'audio/crowd/cheer-2.ogg']` (one of a list is picked each time).
+3. Add it to `public/audio/crowd/CREDITS.md`: title, author, URL, licence (CC0 preferred; CC BY needs the credit
+   shown in the game's credits too) and the date it was downloaded. A file without a line there does not go in.
+
+A recording plays at its own speed (never pitch-shifted) with a small random gain change, and loops if it is a bed. If
+it fails to load, the synthesized sound plays instead. With the map empty the game asks for no audio files.
+
 ## The assistant coach's lessons
 
 Nine short chapters (one to three steps each) and a few one-time tips, each opening the first time its moment comes:

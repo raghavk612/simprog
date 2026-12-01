@@ -517,6 +517,9 @@ export function createCrowd(
     get running() {
       return S.running;
     },
+    get audioState() {
+      return ctx.state;
+    },
     get state() {
       return { ...S, info: { ...S.info }, voices: liveCount(), bedLevel: bed?.level ?? null };
     },
