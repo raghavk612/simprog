@@ -158,15 +158,17 @@ async function openDrill({
         const yaw = sh.rotation.y,
           p = sh.position;
         let s = 1,
-          x = p.x - Math.cos(yaw) * 13,
-          z = p.z + Math.sin(yaw) * 13;
+          x = p.x - Math.cos(yaw) * 15,
+          z = p.z + Math.sin(yaw) * 15;
         if (Math.abs(x) > 26 || z < -4 || z > 40) {
           s = -1;
-          x = p.x + Math.cos(yaw) * 13;
-          z = p.z - Math.sin(yaw) * 13;
+          x = p.x + Math.cos(yaw) * 15;
+          z = p.z - Math.sin(yaw) * 15;
         }
-        S.camera.position.set(x, 4.6, z);
-        S.camera.lookAt(p.x + Math.sin(yaw) * 1.0, 4.6, p.z + Math.cos(yaw) * 1.0);
+        S.camera.fov = 36;
+        S.camera.updateProjectionMatrix();
+        S.camera.position.set(x, 4.3, z);
+        S.camera.lookAt(p.x + Math.sin(yaw) * 0.8, 4.3, p.z + Math.cos(yaw) * 0.8);
         return s;
       },
       shooter() {
@@ -212,14 +214,17 @@ try {
       ['gather (hold 0.5 s)', 0.35, null],
       ['held', hold - 0.5, null],
       ['let go', 1 / 60, 'up'],
-      ['rise 0.1 s', 0.1 - 1 / 60, null],
-      ['set point 0.18 s', 0.08, null],
-      ['release 0.26 s', 0.08, null],
-      ['follow 0.4 s', 0.14, null],
-      ['follow 0.6 s', 0.2, null],
+      ['rise 0.10 s', 0.1 - 1 / 60, null],
+      ['rise 0.17 s', 0.07, null],
+      ['set point 0.22 s', 0.05, null],
+      ['release 0.255 s', 0.035, null],
+      ['follow 0.35 s', 0.095, null],
+      ['follow 0.5 s', 0.15, null],
+      ['landing 0.6 s', 0.1, null],
       ['landed 0.85 s', 0.25, null],
       ['relax 1.3 s', 0.45, null],
     ];
+
     const cells = [];
     for (const [name, sec, ev] of moments) {
       if (ev === 'down') await page.evaluate(() => window.__d.key('keydown', ' '));
@@ -229,11 +234,14 @@ try {
       const b = await page.evaluate(() => {
         const S = window.__kangsStage,
           pos = S.camera.position.clone(),
-          q = S.camera.quaternion.clone();
+          q = S.camera.quaternion.clone(),
+          fov = S.camera.fov;
         window.__d.side();
         const u = window.__d.snap();
         S.camera.position.copy(pos);
         S.camera.quaternion.copy(q);
+        S.camera.fov = fov;
+        S.camera.updateProjectionMatrix();
         return u;
       });
       const i = cells.length;
@@ -277,6 +285,14 @@ try {
     runs.push({ w: 1280, h: 800, theme: 'dark', level: 'medium', plan: 'bond' });
     runs.push({ w: 390, h: 844, theme: 'dark', level: 'medium', plan: 'bond' });
     for (const r of runs) {
+      const name = `${r.plan}-${r.w}x${r.h}-${r.theme}-${r.level}`;
+      if (
+        args.only &&
+        !String(args.only)
+          .split(',')
+          .some(o => name.includes(o))
+      )
+        continue;
       const { page, errors, firstFrame } = await openDrill(r);
       await page.evaluate(() => window.__d.step(0.5));
       const file = path.join(outDir, `${label}-${r.plan}-${r.w}x${r.h}-${r.theme}-${r.level}.png`);
@@ -297,6 +313,72 @@ try {
       );
       await page.close();
     }
+  } else if (mode === 'closeup') {
+    // the jersey's binding up close, from behind and from his right, with the shadows on and off (--level)
+    const level = args.level || 'medium',
+      tmp = fs.mkdtempSync(path.join(outDir, '.cells-')),
+      { page, errors } = await openDrill({ level });
+    await page.evaluate(() => window.__d.step(0.3));
+    const shots = await page.evaluate(() => {
+      const S = window.__kangsStage,
+        sh = window.__d.shooter(),
+        yaw = sh.rotation.y,
+        p = sh.position,
+        out = [];
+      const view = (back, side, y, fov) => {
+        S.camera.fov = fov;
+        S.camera.updateProjectionMatrix();
+        S.camera.position.set(
+          p.x - Math.sin(yaw) * back - Math.cos(yaw) * side,
+          y,
+          p.z - Math.cos(yaw) * back + Math.sin(yaw) * side,
+        );
+        S.camera.lookAt(p.x, y - 0.3, p.z);
+      };
+      const sun = S.sun,
+        nb = sun.shadow.normalBias;
+      // the shadows as the drill has them, with more normal bias, and off
+      for (const [name, on, bias] of [
+        ['shadows', true, nb],
+        ['normalBias 0.1', true, 0.1],
+        ['normalBias 0.16', true, 0.16],
+        ['no shadows', false, nb],
+      ]) {
+        sun.castShadow = on && S.profile.shadows;
+        sun.shadow.normalBias = bias;
+        for (const [n, b, sd] of [
+          ['back', 7, 0],
+          ['right', 1.5, 6],
+        ]) {
+          view(b, sd, 4.6, 30);
+          out.push([`${n}: ${name}`, window.__d.snap()]);
+        }
+      }
+      sun.shadow.normalBias = nb;
+      return out;
+    });
+    const files = [];
+    shots.forEach(([n, d], i) => {
+      const f = path.join(tmp, `${i}.png`);
+      writeData(f, d);
+      files.push('-label', n, f);
+    });
+    const out = path.join(outDir, `closeup-${level}-${label}.png`);
+    execFileSync('montage', [
+      ...files,
+      '-tile',
+      '2x',
+      '-geometry',
+      '+4+4',
+      '-background',
+      '#222',
+      '-fill',
+      '#eee',
+      out,
+    ]);
+    fs.rmSync(tmp, { recursive: true, force: true });
+    if (errors.length) console.log('Page errors:\n' + errors.join('\n'));
+    console.log(`Close-up: ${out}`);
   } else if (mode === 'perf') {
     // time to the first frame (5 openings, the first one with a cold module cache) and frame time on a level
     const level = args.level || 'medium',
@@ -347,12 +429,12 @@ try {
     ]) {
       const { page, errors, firstFrame } = await openDrill({ level, plan: kind });
       await centreAim(page);
-      const hold = (await spotHold(page)) + powerErr * (powerErr ? 1 : 0) * 0.35;
+      const hold = (await spotHold(page)) + powerErr; // half a second late: well past the sweet spot
       await page.evaluate(() => window.__d.key('keydown', ' '));
       await page.evaluate(s => window.__d.step(s), hold);
       await page.evaluate(() => window.__d.key('keyup', ' '));
       const tmp = fs.mkdtempSync(path.join(outDir, '.play-'));
-      for (let i = 0; i < 24; i++) {
+      for (let i = 0; i < 30; i++) {
         await page.evaluate(() => window.__d.step(0.1));
         writeData(
           path.join(tmp, `${String(i).padStart(2, '0')}.png`),

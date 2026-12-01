@@ -6,6 +6,8 @@ import { getA11y } from './settings.js';
 import { qualityProfile, lowerLevel, autoDowngrade, probeDone, PROBE, effectivePlayers } from './graphics.js';
 import { athleteBody, lookFor, buildFor, loadAthletes, loadedAthletes } from './players.js';
 import { RIM_H, RIM_R, BALL_R, BOARD_Z, BOARD, BASELINE_Z } from './shotphysics.js';
+import { solveArm } from './motion.js';
+import { REACH, PALM } from './drillshot.js';
 
 export const PURPLE = 0x6832ab,
   GOLD = 0xe9b858,
@@ -580,7 +582,22 @@ export function buildGym(S) {
     scene.add(m);
     return m;
   };
-  wall(170, 30, 0x2c1d3d, 0, 15, -17, 0);
+  // the end wall behind the basket is lit from above: brighter where the lights wash it, darker toward the roof
+  const endWall = wall(170, 30, 0xffffff, 0, 15, -17, 0);
+  endWall.material.map = textTexture(
+    S,
+    (x, w, h) => {
+      const g = x.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#120c1d');
+      g.addColorStop(0.42, '#2a1b40');
+      g.addColorStop(0.62, '#3a2558');
+      g.addColorStop(1, '#2c1d3d');
+      x.fillStyle = g;
+      x.fillRect(0, 0, w, h);
+    },
+    4,
+    128,
+  );
   wall(150, 30, 0x2c1d3d, -48, 15, 25, Math.PI / 2);
   wall(150, 30, 0x2c1d3d, 48, 15, 25, -Math.PI / 2);
   box(S, 170, 7.5, 0.4, 0x3d2467, 0, 3.75, -16.8, { cast: false });
@@ -656,6 +673,52 @@ export function buildGym(S) {
             emissiveIntensity: 2,
           });
       }
+  // behind the basket: three rows of the gym's bleachers (src/arena/gym.js stands: purple risers, a lit rail along the
+  // front), a row of championship banners and wall pads, so the wall behind the hoop is not an empty dark field. Boxes
+  // and two small canvases: nothing to download.
+  for (let r = 0; r < 3; r++) {
+    const h = 1.25 + r * 1.25,
+      z = -11.2 - r * 1.9;
+    box(S, 34, h, 1.9, r % 2 ? 0x7e51b1 : 0x4e2b78, 0, h / 2, z, { cast: false });
+    // the seat boards: a lighter step on each row
+    box(S, 34, 0.18, 0.7, 0x9a76c8, 0, h + 0.09, z + 0.45, { cast: false });
+  }
+  box(S, 34.2, 0.2, 0.25, 0xa76aff, 0, 1.36, -10.2, {
+    cast: false,
+    emissive: 0x8e43ed,
+    emissiveIntensity: 2.2,
+  });
+  for (const sx of [-1, 1]) box(S, 0.25, 5.2, 6, 0x3d2467, sx * 17.1, 2.6, -13.1, { cast: false });
+  const pennant = (label, year) =>
+    textTexture(
+      S,
+      (x, w, h) => {
+        x.fillStyle = '#562494';
+        x.fillRect(0, 0, w, h);
+        x.fillStyle = '#e9b858';
+        x.fillRect(0, h * 0.06, w, h * 0.04);
+        x.fillRect(0, h * 0.9, w, h * 0.04);
+        x.fillStyle = '#fff';
+        x.textAlign = 'center';
+        x.textBaseline = 'middle';
+        x.font = FONT(900, h * 0.15);
+        x.fillText(label, w / 2, h * 0.3);
+        x.font = FONT(900, h * 0.24);
+        x.fillStyle = '#e9b858';
+        x.fillText(year, w / 2, h * 0.58);
+      },
+      192,
+      288,
+    );
+  const years = ['2019', '2021', '2022', '2024'];
+  [-21.5, -16, 16, 21.5].forEach((bx, i) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.6, 5.4),
+      new THREE.MeshBasicMaterial({ map: pennant('KANGS', years[i]), toneMapped: false, color: 0xd8d0e6 }),
+    );
+    m.position.set(bx, 11.6, -16.7);
+    scene.add(m);
+  });
   // the basket: padded stanchion, arm, glass backboard with shooter's square, rim, net
   const hoop = new THREE.Group();
   scene.add(hoop);
@@ -1321,9 +1384,14 @@ export const drillAthleteOptions = (S, name, number) => ({
   build: buildFor(`${name}|${number}`),
   rim: false,
 });
-/* Swaps a rig's simple figure for a 3D athlete: same root, place(), pose() and hands, so the drill scenes are unchanged. */
-function toAthlete(S, rig, { jersey, skin, number, numberBg, numberFg, name, scale }) {
-  const T = loadedAthletes();
+/* Swaps a rig's simple figure for a 3D athlete: same root, place(), pose() and hands, so the drill scenes are unchanged.
+   T: the loaded bodies (the tests pass their own). */
+export function toAthlete(
+  S,
+  rig,
+  { jersey, skin, number, numberBg, numberFg, name, scale },
+  T = loadedAthletes(),
+) {
   if (!T) return;
   const body = athleteBody(
     T.guard,
@@ -1367,6 +1435,7 @@ function toAthlete(S, rig, { jersey, skin, number, numberBg, numberFg, name, sca
     }));
   rig.inner = inner;
   rig.athlete = { body, b, legs, s };
+  rig.arms = null; // measured again for the athlete's arms (poseShot)
   rig.hands = [b.wrist_R, b.wrist_L];
   rig.handMid = out => {
     const v = new THREE.Vector3(),
@@ -1523,6 +1592,119 @@ export function applyPose(rig, p) {
   // bent knees shorten the legs: lower the figure by what the longer leg lost so a foot stays on the floor, then add the jump (feet)
   rig.inner.position.y = (reach - 0.79) * rig.scale + p.y;
 }
+
+/* ------------------------------------------------------------------ the jump shot on a rig (src/drillshot.js) */
+export const FIGURE_ROOM = [0, 0.1, 0.2];
+// The arms a rig is shot with: each one's shoulder pivot, elbow and wrist (the simple figure's hand ball), their lengths,
+// and the rest directions of the upper arm (u0) and of the elbow's bend (b0), as motion.js measures an athlete's.
+function rigArms(rig) {
+  if (rig.arms) return rig.arms;
+  const A = rig.athlete,
+    joints = A
+      ? ['R', 'L'].map(k => [A.b['shoulder_' + k], A.b['elbow_' + k], A.b['wrist_' + k]])
+      : [0, 1].map(i => [rig.shoulders[i], rig.elbows[i], rig.hands[i]]);
+  const arms = joints.map(([sh, el, wr]) => {
+    const u0 = el.position.clone().normalize(),
+      b0 = new THREE.Vector3(0, 0, 1);
+    b0.addScaledVector(u0, -b0.dot(u0)).normalize();
+    return { sh, el, wr, L1: el.position.length(), L2: wr.position.length(), u0, b0 };
+  });
+  // the arm in world feet (shoulder to wrist), from the rest lengths and the shoulder's parent's scale
+  const sc = new THREE.Vector3();
+  arms[0].sh.parent.updateWorldMatrix(true, false);
+  arms[0].sh.parent.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), sc);
+  arms.reach = (arms[0].L1 + arms[0].L2) * sc.x;
+  // the simple figure's head is a big ball (0.6 ft round): the shot passes it a little higher and farther in front
+  arms.room = A ? [0, 0, 0] : FIGURE_ROOM;
+  rig.arms = arms;
+  rig.palm = PALM; // the hand ball's centre (simple figure) and the wrist (athlete) both sit a palm from the ball
+  return arms;
+}
+const _q = new THREE.Quaternion(),
+  _m0 = new THREE.Matrix4(),
+  _m1 = new THREE.Matrix4(),
+  _c = new THREE.Vector3(),
+  _c0 = new THREE.Vector3(),
+  _a = new THREE.Vector3(),
+  _o = new THREE.Vector3(),
+  _t = new THREE.Vector3(),
+  _p = new THREE.Vector3(),
+  _e = new THREE.Vector3(),
+  _w = new THREE.Vector3();
+// the rotation that takes the rest frame (u0, b0) onto the solved one (u, b)
+const quatFrom = (u0, b0, u, b, out) => {
+  _c0.crossVectors(u0, b0);
+  _c.crossVectors(u, b);
+  _m0.makeBasis(u0, b0, _c0);
+  _m1.makeBasis(u, b, _c);
+  return out.setFromRotationMatrix(_m1.multiply(_m0.transpose()));
+};
+/* Puts a frame of the shot (drillshot.js shotFrame) on a rig: the body by pose(), then the ball (while he holds it) in
+   front of his shoulders, and each wrist where the frame says by two-bone arm IK (motion.js solveArm), the elbow where
+   it points, the forearm turned and (on the athlete) the wrist flexed. `ball` is moved only while the ball is held. The
+   frame is written for an arm of REACH; on a shorter one it is scaled about its pivot so the palm keeps its size, and the
+   simple figure's ball passes his big head with FIGURE_ROOM to spare. */
+export function poseShot(rig, f, ball) {
+  rig.pose({ ...POSE.stand, ...f.body });
+  const arms = rigArms(rig),
+    k = arms.reach / REACH,
+    yaw = rig.root.rotation.y,
+    cy = Math.cos(yaw),
+    sy = Math.sin(yaw);
+  rig.root.updateMatrixWorld(true);
+  // the shoulders' midpoint in the world, and a point of the shot's frame from there (turned with him, not leaning)
+  const anchor = W(arms[0].sh, _a).add(W(arms[1].sh, _w)).multiplyScalar(0.5),
+    // a point of the frame on this rig: scaled to its arm, keeping its distance to the pivot (the ball's palm) as far as
+    // pv says, the figure's head room added
+    at = (p, out, pv = 1) => {
+      const o = arms.room,
+        w = (f.clear ?? 0) * pv,
+        c = f.pivot,
+        q = [0, 1, 2].map(i => k * p[i] + pv * (k * c[i] + p[i] - c[i] - k * p[i]) + o[i] * w);
+      return out.set(anchor.x + q[0] * cy + q[2] * sy, anchor.y + q[1], anchor.z - q[0] * sy + q[2] * cy);
+    };
+  if (f.held && ball) at(f.ball, ball.position);
+  const A = rig.athlete;
+  arms.forEach((a, j) => {
+    const h = j ? f.L : f.R,
+      side = j ? 1 : -1,
+      P = a.sh.parent;
+    P.updateWorldMatrix(true, false);
+    const T = P.worldToLocal(at(h.p, _t, h.pv ?? 1)),
+      o = P.worldToLocal(_o.copy(anchor)),
+      pole = P.worldToLocal(
+        _p.set(
+          anchor.x + h.pole[0] * cy + h.pole[2] * sy,
+          anchor.y + h.pole[1],
+          anchor.z - h.pole[0] * sy + h.pole[2] * cy,
+        ),
+      )
+        .sub(o)
+        .normalize();
+    // the athlete's forearm is not quite in line with his upper arm, so the wrist lands a little off the solver's: aim
+    // again at the target plus the miss, twice (a few hundredths of a foot to well under one)
+    const aim = _e.copy(T);
+    for (let it = 0; it < 3; it++) {
+      const sol = solveArm(a.sh.position, aim, a.L1, a.L2, pole);
+      if (!sol) return;
+      a.sh.quaternion.copy(quatFrom(a.u0, a.b0, sol.u, sol.b, _q));
+      a.el.rotation.set(-sol.bend, -side * (h.pron ?? 0), 0);
+      if (!A || it === 2) break;
+      a.wr.updateWorldMatrix(true, false);
+      const got = P.worldToLocal(_w.setFromMatrixPosition(a.wr.matrixWorld));
+      if (got.distanceToSquared(T) < 1e-8) break;
+      aim.add(T).sub(got);
+    }
+    if (A) {
+      a.wr.rotation.order = 'YZX';
+      a.wr.rotation.set(0, 0, -side * (h.flex ?? 0));
+    }
+  });
+  // the fingers round the ball while it is held, open after the release
+  A?.body.setGrip?.(f.R.on ? 0.45 : 0.25, f.L.on ? 0.4 : 0.25);
+  rig.root.updateMatrixWorld(true);
+}
+const W = (o, out) => o.getWorldPosition(out);
 
 /* ------------------------------------------------------------------ floor rings (constant-width, redrawn per frame) */
 export function makeRing(S, color, opacity = 1) {

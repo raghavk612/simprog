@@ -3494,7 +3494,7 @@ dialog:has(.drill-shell) {
   position: absolute;
   left: 12px;
   top: 10px;
-  max-width: calc(100% - 80px);
+  max-width: calc(100% - 132px); /* leaves the top right corner to the arc chip */
   padding: 5px 12px;
   border-radius: 999px;
   background: var(--panel);
@@ -3504,7 +3504,7 @@ dialog:has(.drill-shell) {
 .d3-meter {
   position: absolute;
   right: 12px;
-  top: 48px;
+  top: 52px; /* under the arc chip in the corner */
   bottom: 14px;
   width: 38px;
   display: flex;
@@ -3562,23 +3562,25 @@ dialog:has(.drill-shell) {
   box-shadow: none;
 }
 .d3-arc {
+  /* the arc readout: a chip in the stage's top right corner (above the power meter), clear of the rim and the guide */
   position: absolute;
-  left: 0;
-  top: 0;
+  right: 12px;
+  top: 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   padding: 4px 10px 5px;
-  border-radius: 4px;
+  border-radius: 999px;
   background: var(--panel);
   border: 1px solid var(--score);
   transition: opacity 0.15s;
   white-space: nowrap;
-  will-change: transform;
 }
 .d3-arc b {
-  display: block;
-  font: 900 calc(24px * var(--ts, 1) * var(--ls, 1))/1 var(--display);
+  font: 900 calc(19px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
 }
 .d3-arc small {
-  font: 700 calc(10px * var(--ts, 1) * var(--ls, 1)) var(--display);
+  font: 700 calc(11px * var(--ts, 1) * var(--ls, 1)) var(--display);
   color: var(--score);
 }
 .d3-banner {
