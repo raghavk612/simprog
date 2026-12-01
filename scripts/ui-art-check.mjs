@@ -149,7 +149,8 @@ for (const theme of ['dark', 'light']) {
     ),
   );
 }
-// 3. The live game at 1440: the header is hidden, so its render must not be fetched. Control: Game day before tip-off asks.
+// 3. Game day at 1440, live and before tip-off: both are matchup screens with no page header (4bd8110), so neither draws
+// or fetches the header render. Control: the Practice header (checked in 1) does, so the check can still see a render.
 {
   const r = await run('live', { save: 'live', views: ['game'], shotViews: ['game'] }),
     c = await run('pretip', { save: 'pre', views: ['game'] });
@@ -158,8 +159,8 @@ for (const theme of ['dark', 'light']) {
     `live game fetched or drew the header render: ${r.game.files}`,
   );
   expect(
-    c.game.hero && has(c, 'game', /^hero-week\./),
-    `control: Game day before tip-off should fetch the render: ${c.game.files}`,
+    c.game.hero === false && !has(c, 'game', /^hero-/),
+    `Game day before tip-off fetched or drew the header render: ${c.game.files}`,
   );
   console.log(
     'live game: every image file the page asked for from load to the Game page',
@@ -167,7 +168,7 @@ for (const theme of ['dark', 'light']) {
     'header render in DOM:',
     r.game.hero,
   );
-  console.log('control (Game day before tip-off), same run', JSON.stringify(c.all));
+  console.log('Game day before tip-off, same run', JSON.stringify(c.all));
 }
 // 4. High contrast and forced colours: SVG glyphs, no render shown, and forced colours fetch no decoration.
 {
