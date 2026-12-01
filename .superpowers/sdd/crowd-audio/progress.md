@@ -7,3 +7,4 @@ Minor (deferred): no createStereoPanner (Safari <14.1) -> uncaught throw every 2
 Minor (deferred): possible clicks: stop during fade-in curve; evicted voice stopped at ~3.7 tau (use cancelAndHoldAtTime, stop at 5 tau)
 Minor (deferred): fake Param ignores automation rules (comment); report says timeout -14 dB, code gives -8 (wording); comment old SOUNDS.cheer/groan/crowd as API-only
 Gate: merge waits for the owner's listening verdict (samples sent 2026-12-01)
+Task crowd-audio: owner listen -> fix round 1 (de-voice), commits 3e4c9e5..547668e

@@ -198,3 +198,104 @@ Measured levels (RMS / peak, dBFS):
 - **Settings slider:** moving it to 30% saved `crowdVolume: 0.3` and the readout showed "30%".
 - **Errors:** no script errors. Two 404 console messages per load, not from the game's requests (see concern 6).
 - **Requests during the game:** only the existing `kangs.json` and opponent image.
+
+
+---
+
+# Fix round 1 (owner: voices sound like syllables)
+
+**Status: DONE_WITH_CONCERNS**
+
+**Commits:** 547668e on `crowd-audio`, fetched and pushed, tree clean.
+
+**Tests:** `npm test` 690/690 pass, including a new no-speech test and a new gain test. `npm run build` passes, offline cache still 123 assets. `format:check` flags only `tests/engine.test.js`, as on main.
+
+**Concerns:**
+1. **Nobody has listened to the new sound yet.** I tuned it from spectrograms and level numbers only. It may read as "noise" or "wind" rather than people; the owner said that is acceptable as long as no voice or vowel pops out.
+2. **The difference between a quiet gym and a big moment is now small.** A roar rises about 6–10 dB over the middle bed, and a home two-pointer about 3 dB.
+3. **The loudest point is about 11 dB over the old cheer,** slightly past the ~10 dB asked for. In the close-game sample the peak is -16.9 dBFS against the old cheer's -28.2; the loudest 50 ms is +10 dB. Most of that is the top bed level itself (`bed-5-frenzy` alone peaks at -16.9). If it is too loud, lower `BED_TRIM_DB` or the frenzy level.
+4. **I did not repeat the live-game browser run.** Since the last full run, only two code paths in the game changed (removing the chant event and the tick guard). The samples script still drove the real engine end to end with no errors.
+
+---
+
+## Fix report
+
+### What I removed
+- **Every voice.** No sawtooth source, no vowel table, no formant filters, no syllable envelopes, no shout contours. That code is deleted from `src/crowdAudioSynth.js`.
+- **The "DE-FENSE" chant, completely:**
+  - its render function
+  - the `chant` reaction key
+  - the `defense` case in the event table, plus its cooldown, length and speed rule
+  - its sound-switch entry and its pool in the engine
+  - the visitors'-possession trigger in `src/ui/playback.js`
+  - its mentions in the recordings comment and in `src/ui/README.md`
+
+### What replaced it (all in `src/crowdAudioSynth.js`)
+- **Bed (6 levels, two seamless loops each, same crossfade seam as before):**
+  - Many short, heavily overlapped noise grains: 160 a second at hush up to 820 at frenzy.
+  - Each grain is 30–120 ms of white noise through its own broad band-pass (Q 0.7–1.5), centred anywhere between 220 Hz and 1.5–3 kHz. There is no pitch and no two-peak formant pattern.
+  - Underneath: a pink-noise mass whose band drifts slowly, plus the room rumble, with a slow rise and fall of overall chatter.
+- **Cheer and roar:** pink noise whose band-pass rises (about 600 Hz up to 1.3–1.8 kHz) while the top end lifts as it swells, with a little flutter. Grains inside give it texture. Finger whistles are kept: they are pure tones, not voices.
+- **Groan and aww:** the same kind of swell with the band falling (about 900 down to 350 Hz), darker, with a slower attack.
+- **Oooh:** the band bends up then down (about 440 → 700 → 380 Hz).
+- **Applause:** unchanged (the population of independent clappers).
+
+### Levels
+- The engine's reaction trim is now -17 dB (it was -10).
+- Reaction gains keep 60% of the table's spread, so small reactions still clear the bed.
+
+### Reviewer's minors I fixed (in `src/crowdAudio.js`)
+- The 250 ms tick is wrapped in try/catch, so a failure no longer throws four times a second.
+- Browsers without StereoPannerNode (Safari before 14.1) now play the crowd unpanned instead of failing.
+- A bed or reaction render that fails 3 times is not asked for again.
+- An evicted voice now stops at about 5 time constants of its fade (65 ms); new voices start after it.
+
+The other minors are still open, as deferred in the ledger: about 19 MB of buffers kept after the game, possible clicks when the bed stops during a fade-in, and the wording/comment fixes.
+
+### Tests
+- **New speech-catching test (RED, then GREEN).** Every ~85 ms window is checked for peaks: the spectrum is compared with its own average over ±470 Hz, and its flatness between 250 and 1400 Hz must stay above 0.38. The test covers both loops of all 6 bed levels and every swell reaction at 3 seeds. Applause is left out because each clap rings at its clapper's resonance by design.
+  - Against the old voices it failed: `not ok 8 - no speech… error: 'bed level 0 part 0: flatness 0.121'` (the voices measured about 0.12–0.3).
+  - The new sound passes: the worst window is 0.39–0.51, and most windows are around 0.55, the same as white noise.
+- **Kept and passing:** under the limiter threshold, louder level by level, the same seed gives the same sound, the loop seam has no jump or dip, reactions start and end silent, a roar is longer and louder than an aww, groan darker than cheer, applause spikier than the swells, and the reverb decays.
+- **New gain test (RED, then GREEN):** a reaction 10 dB down in the table must play no lower than -6.5 dB. It failed with `-10` before the change.
+- **Result lines:**
+  - Crowd tests: `# pass 37`, `# fail 0`
+  - `npm test`: `# tests 690`, `# pass 690`, `# fail 0`
+
+### Levels table (dBFS at default volumes, rendered through the real engine)
+
+| Sample | RMS | Peak | Loudest 50 ms |
+|---|---|---|---|
+| old-cheer | -49.7 | -28.2 | -38.8 |
+| old-bed | -43.5 | -28.9 | -39.7 |
+| bed-0-hush | -51.3 | -33.8 | -47.1 |
+| bed-2-buzz | -42.5 | -27.5 | -39.0 |
+| bed-5-frenzy | -33.5 | -16.9 | -29.7 |
+| cheer-1 / -2 | -42.5 / -43.1 | -22.7 / -23.5 | -34.9 / -35.2 |
+| roar-1 / -2 | -42.4 / -41.5 | -22.7 / -22.5 | -35.2 / -34.3 |
+| groan-1 / -2 | -45.0 / -43.7 | -23.0 / -23.2 | -35.3 / -35.0 |
+| oooh-1 / -2 | -44.6 / -44.0 | -21.2 / -22.7 | -34.5 / -34.8 |
+| aww-1 / -2 | -47.2 / -47.2 | -23.1 / -24.4 | -36.3 / -35.9 |
+| applause-1 / -2 | -47.1 / -46.2 | -25.0 / -23.6 | -40.9 / -39.1 |
+| close-game-last-minute | -33.7 | -16.9 | -28.8 |
+| midgame-1x | -38.0 | -20.3 | -32.7 |
+| midgame-4x | -38.3 | -19.5 | -33.1 |
+| midgame-64x | -54.6 | -28.2 | -44.9 |
+
+The single reaction samples are played at full gain on silence. Each one peaks 3.5–7 dB over the old cheer's peak.
+
+### Samples in `ui-shots/crowd/v2/` (not in git)
+- `bed-0-hush.wav`, `bed-2-buzz.wav`, `bed-5-frenzy.wav` (10 s each)
+- `cheer-1.wav`, `cheer-2.wav`
+- `roar-1.wav`, `roar-2.wav`
+- `groan-1.wav`, `groan-2.wav`
+- `oooh-1.wav`, `oooh-2.wav`
+- `aww-1.wav`, `aww-2.wav`
+- `applause-1.wav`, `applause-2.wav`
+- `close-game-last-minute.wav` (30 s)
+- `midgame-1x.wav`
+- Extras: `midgame-4x.wav`, `midgame-64x.wav`, `old-bed.wav`, `old-cheer.wav`, `old-groan.wav`, and `samples.json` (what the engine did for each event)
+
+The engine logs in the samples match the event table and the speed rules. `close-game-last-minute` goes groan, roar + applause, cheer, oooh, cheer + applause, roar + applause, applause, then roar + applause at the final. In `midgame-4x` only the big plays and the quarter buzzer play; in `midgame-64x` only the quarter buzzer.
+
+The previous (voice) samples are still in `ui-shots/crowd/` for comparison.
