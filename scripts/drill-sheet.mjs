@@ -62,7 +62,11 @@ async function openDrill({
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  page.on(
+    'console',
+    m => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(m.text()),
+  );
+  page.on('response', r => r.status() >= 400 && errors.push(`${r.status()} ${new URL(r.url()).pathname}`));
   await page.addInitScript(
     ([s, settings, seed, spot]) => {
       window.__kangsDrillSpot = spot;
@@ -379,6 +383,40 @@ try {
     fs.rmSync(tmp, { recursive: true, force: true });
     if (errors.length) console.log('Page errors:\n' + errors.join('\n'));
     console.log(`Close-up: ${out}`);
+  } else if (mode === 'live') {
+    // played in real time with the keyboard, the drill's own clock running: a make, a miss, and the rest of the drill
+    // until its result shows (--kind bond: the free throws)
+    const { page, errors, firstFrame } = await openDrill({ level: args.level || 'medium', freeze: false });
+    const lines = [`first frame ${firstFrame} ms`];
+    for (let shot = 0; shot < 4; shot++) {
+      const done = await page.evaluate(
+        () => !document.querySelector('.d3-stage') || !!document.querySelector('.drill-result'),
+      );
+      if (done) break;
+      await page.evaluate(() => document.querySelector('.drill-go')?.focus());
+      // aim straight (the screen reader's sentence says where), then hold Space for the sweet spot, or too long
+      const sr = await page.evaluate(() => document.querySelector('.d3-sr')?.textContent || '');
+      const m = sr.match(/([\d.]+)\s+degrees\s+(left|right)/);
+      if (m)
+        for (let i = 0; i < Math.round(+m[1] / 0.25); i++)
+          await page.keyboard.press(m[2] === 'left' ? 'ArrowRight' : 'ArrowLeft');
+      const hold = (await spotHold(page)) + (shot % 2 ? 0.45 : 0);
+      await page.keyboard.down(' ');
+      await page.waitForTimeout(Math.round(hold * 1000));
+      await page.keyboard.up(' ');
+      await page.waitForTimeout(1900);
+      const banner = await page.evaluate(() => document.querySelector('.d3-banner')?.textContent || '');
+      await page.screenshot({ path: path.join(outDir, `live-${kind}-${shot}-${label}.png`) });
+      lines.push(`shot ${shot + 1}: held ${hold.toFixed(2)} s -> "${banner}"`);
+      await page.waitForTimeout(1600);
+    }
+    const result = await page.evaluate(
+      () => document.querySelector('.drill-result')?.textContent?.trim() || '(no result yet)',
+    );
+    lines.push(`result: ${result.replace(/\s+/g, ' ')}`);
+    console.log(lines.join('\n'));
+    console.log(errors.length ? 'Console errors:\n' + errors.join('\n') : 'No console errors.');
+    await page.close();
   } else if (mode === 'perf') {
     // time to the first frame (5 openings, the first one with a cold module cache) and frame time on a level
     const level = args.level || 'medium',

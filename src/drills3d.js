@@ -552,7 +552,9 @@ export function buildGym(S) {
   scene.add(sun, sun.target);
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 32, bottom: -22, near: 5, far: 120 });
   sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.04;
+  // the jersey's binding is a tube about an inch across lying on the cloth: with less normal bias than this its own
+  // shadow speckles it (the shadow map's texels are 0.03-0.06 ft here) and the binding reads as torn at the armholes
+  sun.shadow.normalBias = 0.12;
   sun.shadow.radius = 3;
   S.sun = sun;
   S.applyLevel();
