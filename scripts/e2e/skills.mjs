@@ -18,6 +18,7 @@ const TOO_LATE_MS = 600; // a release that a busy machine lands this late is not
 const SETTLE_MS = 600; // a drain, a shake or a close, with room to spare
 const NEAR_PX = 40; // a reason is "next to" its button within this
 const TAP_Y = 30; // a point on the scrim, above the sheet
+const SHEET_CLOSE_MS = 900; // how long after a hold's unlock the sheet closes itself (breaks.js)
 
 const onSkills = (name, run, extra = {}) => ({
   name,
@@ -46,6 +47,7 @@ function treeNow() {
     selected: app.querySelector('.st-node[aria-pressed="true"]')?.dataset.key ?? null,
     stops: [...app.querySelectorAll('.st-node[tabindex="0"]')].map(n => n.dataset.key),
     focus: document.activeElement?.id || document.activeElement?.className || '',
+    focusInSheet: !!document.activeElement?.closest('#modal'),
     tokens: digits(app.querySelector('.st-tokens-n')),
     known: digits(app.querySelector('.st-n')),
     lit: app.querySelectorAll('.st-segs i.on').length,
@@ -110,6 +112,17 @@ const centre = async (page, selector) => {
   const box = await page.locator(selector).boundingBox();
   return [box.x + box.width / 2, box.y + box.height / 2];
 };
+// The sheet is closed and the dialog has let go of it: its close event has run, which is where the sheet class comes
+// off and focus goes back to the move (a moment after `open` turns false).
+const sheetGone = (page, timeout) =>
+  page.waitForFunction(
+    () => {
+      const modal = document.querySelector('#modal');
+      return !modal.open && !modal.classList.contains('sheet');
+    },
+    null,
+    timeout ? { timeout } : {},
+  );
 const tokensReach = (page, n) =>
   page.waitForFunction(
     want =>
@@ -374,7 +387,8 @@ export const scenarios = [
 
     // A phone on its side: the lanes are rows, so Right is the next tier and Down the next lane.
     await page.setViewportSize({ width: SIDEWAYS[0], height: SIDEWAYS[1] });
-    await page.waitForFunction(() => document.documentElement.dataset.facing === 'sideways');
+    // the laptop window was sideways already, so the mode is what says the resize has landed
+    await page.waitForFunction(() => document.documentElement.dataset.mode === 'compact');
     const side = await h.layout();
     h.check(
       side.mode === 'compact',
@@ -422,7 +436,7 @@ export const scenarios = [
       h.check(small.length === 0, `every control in it is 44 px or more (${small.join(', ') || 'all'})`);
 
       await page.keyboard.press('Escape');
-      await page.waitForFunction(() => !document.querySelector('#modal').open);
+      await sheetGone(page);
       const closed = await page.evaluate(treeNow);
       h.check(closed.focus === 'skill-euro', `Esc closes it and focus is back on the move (${closed.focus})`);
       h.check(
@@ -436,7 +450,7 @@ export const scenarios = [
       await h.idle();
       h.check((await page.evaluate(treeNow)).sheetKey === 'hook', 'another move opens its own sheet');
       await page.touchscreen.tap(UPRIGHT[0] / 2, TAP_Y);
-      await page.waitForFunction(() => !document.querySelector('#modal').open);
+      await sheetGone(page);
       h.check(
         (await page.evaluate(treeNow)).focus === 'skill-hook',
         'a tap on the scrim closes it, and focus is back on that move',
@@ -459,9 +473,7 @@ export const scenarios = [
         held.sheet && held.sheetKey === 'corner' && held.holds === 0,
         `the sheet shows the move as known, with no hold button (${held.sheetKey}, ${held.holds})`,
       );
-      await page.waitForFunction(() => !document.querySelector('#modal').open, null, {
-        timeout: CELEBRATE_MS + 500,
-      });
+      await sheetGone(page, CELEBRATE_MS + 500);
       await tokensReach(page, before.tokens - CORNER_COST);
       const after = await page.evaluate(treeNow);
       h.check(after.focus === 'skill-corner', `the sheet closed and focus is on the move (${after.focus})`);
@@ -473,6 +485,61 @@ export const scenarios = [
       h.check(!after.asking, 'and nothing was asked');
     },
     { viewport: UPRIGHT, touch: true },
+  ),
+  onSkills(
+    'skills (phone upright): a click answered Yes unlocks in the sheet, which stays open with focus inside it',
+    async (page, h) => {
+      const before = await page.evaluate(treeNow);
+      await page.tap('#app #skill-corner');
+      await page.waitForSelector(SHEET);
+      await h.idle();
+      // A screen reader's activation: a click with no press before it.
+      await page.evaluate(s => document.querySelector(s).click(), SHEET_HOLD);
+      await page.waitForSelector('dialog.confirm-dlg[open]');
+      await page.evaluate(() => document.querySelector('dialog.confirm-dlg [data-yes]').click());
+      await page.waitForSelector('#app #skill-corner.owned');
+      // No press and no key follows: reading on sends neither. Well past when a hold's sheet would have closed.
+      await page.waitForTimeout(SHEET_CLOSE_MS + CELEBRATE_MS);
+      const after = await page.evaluate(treeNow);
+      h.check(after.states.corner === 'owned', 'Yes unlocks Corner three');
+      h.check(
+        after.sheet && after.sheetKey === 'corner',
+        `the sheet is still open on the move, ${SHEET_CLOSE_MS + CELEBRATE_MS} ms later (${after.sheetKey})`,
+      );
+      h.check(after.focusInSheet, `and focus is inside it (${after.focus})`);
+      h.check(after.holds === 0, 'it shows the move as known, with no hold button');
+      h.check(after.tokens === before.tokens - CORNER_COST, `for ${CORNER_COST} tokens, once`);
+      await page.keyboard.press('Escape');
+      await sheetGone(page);
+      h.check(
+        (await page.evaluate(treeNow)).focus === 'skill-corner',
+        'Esc closes it, and focus goes to the move',
+      );
+    },
+    { viewport: UPRIGHT, touch: true },
+  ),
+  onSkills(
+    'skills (phone upright, reduced motion): a hold in the sheet unlocks the move and the sheet stays open',
+    async (page, h) => {
+      await page.tap('#app #skill-corner');
+      await page.waitForSelector(SHEET);
+      const [x, y] = await centre(page, SHEET_HOLD);
+      await h.touchPress(x, y, HOLD_MS + 250);
+      await page.waitForSelector('#app #skill-corner.owned');
+      const at = await page.evaluate(treeNow);
+      h.check(
+        at.fx.length === 0,
+        `nothing plays: the tree is in its end state at once (${at.fx.join(' | ')})`,
+      );
+      await page.waitForTimeout(SHEET_CLOSE_MS + CELEBRATE_MS);
+      const after = await page.evaluate(treeNow);
+      h.check(
+        after.sheet && after.sheetKey === 'corner' && after.focusInSheet,
+        `the sheet is still open on the move, with focus inside it (${after.sheetKey}, ${after.focus})`,
+      );
+      h.check(after.states.stepback === 'open', 'and Step-back three is ready behind it');
+    },
+    { viewport: UPRIGHT, touch: true, settings: { ...MOVING, reducedMotion: true } },
   ),
   onSkills(
     'skills: turning the phone mid-hold cancels the hold cleanly',

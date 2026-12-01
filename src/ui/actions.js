@@ -3,7 +3,8 @@
 //
 //   <button data-view="roster">     opens that page
 //   <button data-action="recruit">  runs ACTIONS.recruit or SEASON_ACTIONS.recruit, with the button as `el`
-//   <button data-hold="skill-unlock">  the same through runAction, once held to the end (hold.js)
+//   <button data-hold="skill-unlock">  the same through runAction, once held to the end (hold.js), which also says
+//                                      how it got there: 'held', or 'asked' after its confirm
 //
 // ACTIONS handle everything themselves. SEASON_ACTIONS change the season: afterwards the game plays the action's
 // sound (CUES), saves, redraws, and for the ones in TOASTS shows what it cost or earned. One returns false to skip that.
@@ -149,7 +150,7 @@ const ACTIONS = {
 
   // Shop: skill tree, gear and locker room
   'skill-select': el => pickSkill(el.dataset.key),
-  'skill-unlock': el => unlockSkill(el.dataset.key),
+  'skill-unlock': (el, how) => unlockSkill(el.dataset.key, { held: how === 'held' }),
   'gear-filter': select(el => setGearFilter(el.dataset.filter)),
   kit: el => wearKit(el.dataset.kit),
   'kit-locked': el => wearKit(el.dataset.kit),
@@ -288,11 +289,11 @@ export async function onAction(e) {
 
 // Runs the ACTIONS or SEASON_ACTIONS entry `a`, with `el` as its button: a data-action click (onAction), or a
 // press-and-hold button reaching its end (hold.js runs its data-hold this way).
-export async function runAction(a, el) {
+export async function runAction(a, el, how) {
   const was = state ? { tokens: state.tokens, actions: state.actions, chemistry: state.chemistry } : null;
   try {
     if (ACTIONS[a]) {
-      await ACTIONS[a](el);
+      await ACTIONS[a](el, how);
       return;
     }
     if ((await SEASON_ACTIONS[a]?.(el)) === false) return;

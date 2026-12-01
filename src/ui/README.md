@@ -99,7 +99,7 @@ write templates over as many lines as you like. Put text from the save or the da
   `--t-screen` 260 ms, `--t-flight` 460 ms, `--t-feedback` 600 ms, `--t-reveal` 900 ms, `--t-celebrate` 2 s,
   `--t-hold` 700 ms, `--ease-game`); use them, never a literal duration. Each screen has `<screen>.css` (what both
   layouts share), `<screen>.full.css` (laptop) and `<screen>.compact.css` (phone), all imported in `main.js` between
-  `theme.css` and `a11y.css`. Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
+  `theme.css` and `a11y.css` (the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
   `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the
   interface plays once and holds, so no `infinite` in these files. `tests/theme.test.js` checks all of this.
 - **The shared components** (`views/`, drawn by `game.css`, and the card by `card.css`, which loads right after it;

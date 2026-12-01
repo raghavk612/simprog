@@ -1,0 +1,126 @@
+/* The Skill tree's unlock celebration (src/ui/screens/breaks.js celebrate), split from skills.css, which draws the tree
+   and loads just before this file. Both layouts share it. */
+
+/* ---- The unlock celebration (breaks.js celebrate): classes that play once, on the page already in its end state ----
+   Inside --t-celebrate: a ring bursts from the badge, the badge flips from its gold frame to full colour with its tick,
+   the move's segment ticks, then the path to the next move draws and that move pops out from under a dark veil. Each
+   class carries motion only, so with animation off (reduced motion, Fewer flashes) nothing of it shows. */
+.st-burst::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border: 4px solid var(--br, var(--tier-gold));
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: st-ring var(--t-feedback) var(--ease-game);
+}
+.st-flip {
+  animation: st-flip calc(var(--t-feedback) * 0.9) var(--ease-game) calc(var(--t-feedback) * 0.25) backwards;
+}
+.st-flip::before {
+  border-color: var(--tier-gold);
+  opacity: 0;
+  animation: st-flip-old calc(var(--t-feedback) * 0.9) linear calc(var(--t-feedback) * 0.25) backwards;
+}
+.st-flip > .st-mark.check {
+  animation: st-flip-new calc(var(--t-feedback) * 0.9) var(--ease-game) calc(var(--t-feedback) * 0.25)
+    backwards;
+}
+.st-segs i.st-tick {
+  animation: st-tick calc(var(--t-feedback) * 0.6) var(--ease-game) calc(var(--t-feedback) * 0.4) backwards;
+}
+.st-path.draw::after {
+  animation: st-draw var(--t-flight) var(--ease-game) calc(var(--t-celebrate) * 0.35) backwards;
+}
+.st-node.st-pop {
+  animation: st-pop calc(var(--t-feedback) * 0.65) var(--ease-game) calc(var(--t-celebrate) * 0.575);
+}
+.st-node.st-pop .st-badge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--art-dark);
+  opacity: 0;
+  animation: st-veil calc(var(--t-feedback) * 0.65) linear calc(var(--t-celebrate) * 0.575) backwards;
+}
+@keyframes st-ring {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+@keyframes st-flip {
+  0% {
+    transform: perspective(420px) rotateY(0deg);
+  }
+  45% {
+    transform: perspective(420px) rotateY(90deg);
+  }
+  46% {
+    transform: perspective(420px) rotateY(-90deg);
+  }
+  100% {
+    transform: perspective(420px) rotateY(0deg);
+  }
+}
+@keyframes st-flip-old {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes st-flip-new {
+  0%,
+  45% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  75% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes st-tick {
+  0% {
+    opacity: 0.25;
+    transform: skewX(-22deg) scaleY(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: skewX(-22deg) scaleY(1.8);
+  }
+  100% {
+    opacity: 1;
+    transform: skewX(-22deg);
+  }
+}
+@keyframes st-draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes st-pop {
+  45% {
+    transform: scale(1.1);
+  }
+}
+@keyframes st-veil {
+  from {
+    opacity: 0.72;
+  }
+}

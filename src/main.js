@@ -11,6 +11,7 @@ import './ui/css/gameday.css';
 import './ui/css/gameday.full.css';
 import './ui/css/gameday.compact.css';
 import './ui/css/skills.css';
+import './ui/css/skills-fx.css';
 import './ui/css/skills.full.css';
 import './ui/css/skills.compact.css';
 import './a11y.css';

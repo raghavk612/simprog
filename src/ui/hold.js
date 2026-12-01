@@ -1,11 +1,11 @@
 // Press and hold to confirm: the skill tree's Unlock, a <button data-hold="<action>" data-hold-ask="<question>">.
 // A pointer press, or Space or Enter held down, fills the button over MOTION_MS.hold: its --hold property follows
 // holdFraction, so its CSS draws the ring and the fill from var(--hold, 0). Reaching the end runs
-// run(btn.dataset.hold, btn). Letting go early, leaving the button, Escape, turning or resizing the window, or the
+// run(btn.dataset.hold, btn, 'held'). Letting go early, leaving the button, Escape, turning or resizing the window, or the
 // window losing focus drains the fill with nothing run. A blocked button (aria-disabled="true", which keeps it
 // pressable) shakes once on a press and does nothing else; its reason sits next to it, which is the screen's job. A
 // disabled one (the disabled attribute) does nothing at all, though the browser still hands it pointer presses. A
-// click that no person's press owns asks first: await confirm(btn.dataset.holdAsk), then run. That is assistive tech,
+// click that no person's press owns asks first: await confirm(btn.dataset.holdAsk), then run(…, 'asked'). That is assistive tech,
 // switch access or a script's .click(), and a screen reader's pointer press too (isVirtualPointer), which starts no
 // hold, so its click asks.
 //
@@ -83,7 +83,7 @@ export function bindHold(doc, { run, confirm }) {
     cancelAnimationFrame(frame);
     fill(btn, 1);
     try {
-      run(btn.dataset.hold, btn);
+      run(btn.dataset.hold, btn, 'held');
     } finally {
       drain(btn); // the button is still there when the action changed nothing or failed
     }
@@ -100,7 +100,7 @@ export function bindHold(doc, { run, confirm }) {
     else stop();
   }
   async function ask(btn) {
-    if (await confirm(btn.dataset.holdAsk)) run(btn.dataset.hold, btn);
+    if (await confirm(btn.dataset.holdAsk)) run(btn.dataset.hold, btn, 'asked');
   }
 
   // A new press of the pointer or key that owns a press: its release never reached the page, so that press is over.

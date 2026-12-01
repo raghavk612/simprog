@@ -86,9 +86,12 @@ export function show(content, { sheet = false, full = false } = {}) {
 }
 modal.addEventListener('close', () => {
   modal.classList.remove('sheet', 'full');
-  const from = opener;
+  const from = opener,
+    now = document.activeElement;
   opener = null;
   if (!from) return;
+  // Whatever closed the dialog may have sent focus somewhere itself (a page it opened): that stands.
+  if (now && now !== document.body && now.isConnected && !modal.contains(now)) return;
   const el = from.el.isConnected ? from.el : from.id ? document.getElementById(from.id) : null;
   el?.focus({ preventScroll: true });
 });
