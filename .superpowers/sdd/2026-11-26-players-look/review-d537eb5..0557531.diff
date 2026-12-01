@@ -1,0 +1,2008 @@
+# Review package: d537eb5..0557531
+
+## Commits
+0557531 Motion log: the run between plays' joint planner (follow-up batch 3), the design choice and what is left
+6051d6b The come-over steers round the others and yields to the trip after the hand-off; a detour may turn at once
+b175d8c The run's game clock is the Arena's gameClock (Arena.clock is its THREE.Clock); the planner gives up after 80 rounds without gain
+abc366f Motion store: the code hash inside the try; the store test checks a freshly simulated play
+8d22f13 One planner for the run between plays (v4): trips, come-overs and the ways round each other together
+
+## Files changed
+ docs/motion-log.md        |  98 ++++++++--
+ src/arena/playback.js     | 475 ++++++++++++++++++++++++++++++++++++++--------
+ src/motion.js             | 421 +++++++++++++++++++++++++++++-----------
+ tests/comeover.test.js    |  11 +-
+ tests/motionStore.js      |   9 +-
+ tests/motionStore.test.js |   2 +
+ tests/playbackHarness.js  |  28 ++-
+ tests/transit.test.js     | 215 ++++++++++++++++++---
+ 8 files changed, 1015 insertions(+), 244 deletions(-)
+
+## Diff
+diff --git a/docs/motion-log.md b/docs/motion-log.md
+index 7312723..fda7a83 100644
+--- a/docs/motion-log.md
++++ b/docs/motion-log.md
+@@ -419,74 +419,140 @@ set by the longest trip, capped at 4.2 s; with keepApart's one-frame pushes on t
+ m/s and 100 m/s^2 over 0.1 s windows. From version 4 (of the play the run leads into; v1-v3 runs are drawn as before) it
+ is a run a body can make:
+ 
+ - **Each trip** (`motion.js runAt`) is a cubic Hermite curve from where he is, moving as he was drawn moving (less a
+   come-over's own pace, which goes on on top), to where the play would have had him `TRANSIT.lead` (0.8 s) before it
+   starts, then the play's own way in, so he reaches his spot moving as the play starts him (every body starts its play
+   on the move). Every trip ends as the play starts; the run lasts the old time or, if a trip needs it, the shortest
+   time in which every trip keeps to 8.3 m/s and 9 m/s^2 (`runFits`). A trip sets off at 8.3 m/s at most: a body drawn
+   moving faster (up to the drawn body's 9.3 m/s: an in-play push on the play's last frame, a replay restarted in the
+   middle of a play) brakes into it, and the run is not made longer for it.
+-- **The trips keep out of each other's way** (`runApart`): at every moment of the trips (15 a second) the pairs that
+-  would come closer than keepApart's gap (+ 0.15) are pushed apart as keepApart would, and each trip takes the
+-  strongest push within 0.6 s as a detour eased in and out over 0.6 s either side (none at the run's start, eased out
+-  over its last second), three rounds; so a sidestep at a body's pace starts in time instead of a push within a frame.
++- **The trips keep out of each other's way**: batch 2's `runApart` (pushes at 15 moments a second, the strongest within
++  0.6 s taken as an eased detour, three rounds) is replaced in batch 3 by one planner of trips, come-overs and detours
++  (`runPlan`, below).
+ - **keepApart in the run** (`pace`): each body's push follows that frame's push at no more than 2.5 units/s and 5
+   units/s^2 (`follow`), and fades out over the way in (`fade`), so the play starts from its own spots whatever came
+-  before. During plays keepApart is as it was.
++  before. During plays keepApart is as it was. (Batch 3: in the run it also eases with the plan, below.)
+ - **The drawn body** (`playback.js paced`) follows where the frame puts him at no more than 9.3 m/s and 11.5 m/s^2
+   (just under motion:qa's caps), from the speed he was drawn moving at; it lands on the target once it has caught up.
+   If anyone is not quite on the play's path when it starts, he goes on following it into the play until he has caught
+   up.
+ - **The come-over** is back on his run before the way in (the cap leaves `TRANSIT.lead` instead of 0.5 s), and he
+   keeps SPACE.min from everyone only while he is off his run. It is budgeted into his trip: `playback.js comeOverPath`
+-  works out the come-over as the run will draw it on top of the trip (toward the scorer on the scorer's trip, at the
++  (batch 3: `comePlan`, which the run also draws) works out the come-over as the run will draw it on top of the trip (toward the scorer on the scorer's trip, at the
+   jog, back in time), and `runFits` keeps the trip and the come-over together to 9 m/s and 11 m/s^2 (`TRANSIT.carry`,
+   what the drawn body can follow), so he is on his spot when the next play starts. Runs with a come-over take a little
+   longer: in 60 seeded made Kangs possessions, 3.6-5.8 s, median 4.7 s.
+ - **One clock**: the version 4 run's clock is the game clock (`frameDt`, the reactions' and keepApart's), so in slow
+-  motion the run, the come-overs and the play slow down together.
++  motion the run, the come-overs and the play slow down together. (Batch 3: one `Arena.gameClock` for both.)
+ 
+ Tests: `tests/transit.test.js` (seeded made and missed possessions played one after another, so the run goes both ways,
+ at 1x and 4x: every body's drawn speed and acceleration over 0.1 s windows from the last frame of a play through the run
+ and 0.5 s into the next play within motion:qa's caps, taken over from the play at no more than 12 m/s^2, nobody behind
+ his run when the next play starts, and the two spacing bounds below) and `tests/comeover.test.js` (the
+-come-overs on top of it, two pinned plays where a come-over rides a fast trip, and in slow motion). Both run the Arena's
+-playback on ten plain bodies (`tests/playbackHarness.js`). The runs take longer than the old 4.4 s at most when a trip
++come-overs on top of it, two pinned plays where a come-over rides a fast trip, and in slow motion, where the run is
++planned as long as at full speed). Both run the Arena's playback on ten plain bodies (`tests/playbackHarness.js`).
++Batch 3 adds to `transit.test.js` the bounds on the plan itself, keepApart's share and no push into a third, the named
++runs below, and the same planned length at 1x, 4x and in slow motion for runs with a come-over. The runs take longer than the old 4.4 s at most when a trip
+ needs it: 3.7-5.1 s, median 4.4 s, in the test's 30 runs.
+ 
+ **Spacing in the run.** `tests/transit.test.js` holds every pair (a teammate coming over too) to two bounds, measured
+ in game time (the frames' `frameDt`):
+ - **Body width.** No pair is closer than 0.5 units for more than 0.1 s in a row. 0.5 is twice the shoulder joint's
+   half-width (`SELF.half`, 0.233-0.284 for the three builds), so this allows a brush, never one body through another.
+ - **Personal space.** No pair is below its allowance less 0.02 for more than 1.0 s in a row. The allowance is
+   SPACE.min, or a reaction's PAIR gap; less 0.02 is how motion:qa measures it. 1.0 s is how long two jogging bodies
+   passing at 2 units/s take to cross each other's 1.9 units (twice SPACE.min).
+ 
+-Both bounds hold at 1x (0.07 s and 0.45 s at the longest over the test's runs), and the personal-space bound holds at
+-4x (0.80 s). The body-width bound at 4x is a `todo` subtest. It fails at 0.333 s, pair 1-6, in the run into a visitors'
+-made dunk: a teammate coming over to the scorer crosses another player's trip.
++With batch 2's planner both bounds held at 1x (0.07 s and 0.45 s at the longest over the test's runs), and the
++personal-space bound at 4x (0.80 s); the body-width bound at 4x failed at 0.333 s, pair 1-6, in the run into a visitors'
++made dunk: a teammate coming over to the scorer crosses another player's trip. Why, as found then:
+ - `runApart` plans the trips only. It never plans against the come-over paths (`comeOverPath` is budgeted for speed and
+   acceleration in `runFits`, not for spacing), so the come-over and the trip meet below body width in the plan, at
+   both speeds (0.42 at 1x, 0.20 at 4x).
+ - keepApart is left to part them. Its paced push (2.5 units/s) lags behind the conflict: at 4x it moves the crossed
+   body up to 1.46 units off his trip, and still 1.26 after the conflict is over, and that shoves him into a third body
+   on his trip.
+ - At 1x the same conflict happens to be shallower and resolves with a 0.29 push.
+ 
+ Why the same run differs between 1x and 4x: the run's starting state depends on the frame rate.
+ - **Starting speed.** A trip sets off at the drawn speed (`drawnSpeed`), a difference over one frame that includes
+   in-play keepApart's per-frame push. When that push starts on the play's last frames, a 1/60 s frame catches it
+   whole and a 1/15 s frame averages it.
+ - **Come-over.** The come-over is integrated frame by frame (`comeStep` at the frame's `dt`).
+ - **Clock.** The run's clock starts a frame behind the reactions' clock: its first frame is drawn at t = 0 after the
+   reactions have advanced by `frameDt`.
+ 
+-Taking the starting speed from the play itself makes the trip plans identical at both speeds, but it only moves the
+-failure to other runs, at 1x as well. A body is then drawn moving differently from his plan, and the come-over still
+-crosses unplanned. The planned fix is a joint planner of trips, come-overs and detours, which keeps the run above body
+-width.
++Taking the starting speed from the play itself made the trip plans identical at both speeds, but it only moved the
++failure to other runs, at 1x as well. A body was then drawn moving differently from his plan, and the come-over still
++crossed unplanned. Batch 3's joint planner (below) holds both bounds at 1x and 4x.
++
++### Version 4: one planner for the run (players-look, follow-up batch 3)
++
++**The design choice: the come-overs are planned as their own paths first, then the trips' detours are planned against
++the trips and the come-overs together, as one smooth problem.** A come-over is a reaction with its own timing (the
++scorer's moment, the five's contact) and its own pace (a jog, `COME`), so it is worked out on its own, on the trips
++without their detours (`playback.js comePlan`); the planner (`motion.js runPlan`) then takes every body's trip plus his
++come-over as given and finds the detours that keep every pair apart. Running the two through each other in rounds
++(batch 2's attempt) chased its own tail; planning the come-over offsets inside a pairwise push (also tried) had no way
++to keep the detours within a body's acceleration. In the run the gym draws exactly what was planned: the trip and its
++detour (`blend`, `runAt`), the come-over from its plan (`reactionPlaces` → `plan.put`), so keepApart and the drawn-body
++follower have next to nothing left to do.
++
++- **The planner** (`runPlan`). Each detour is a uniform cubic B-spline over the run (a span every 0.2 s). Its last
++  three control points are zero, so it rejoins the trip with no speed or acceleration of its own; its first three move
++  together (c0 = c2 = a, c1 = -a/2), so it leaves where he is with no speed of its own but may turn at once. Gradient descent with momentum on the control points, a little at a time (at most 0.04 a round), minimises: the
++  squared shortfall of every pair below its allowance, looked at 30 times a second (keepApart's gap at that moment, as
++  playFrame works it out: a reaction's two their PAIR gap with no margin, a teammate off his run SPACE.min from
++  everyone, the next play's contacts, its ball handler and his man; everyone else 0.12 over it); every planned path's
++  speed and acceleration over `TRANSIT.carry` / `carryAccel` (what the drawn body follows), squared; and a little of
++  each detour's bend and size. The ball handler is held to his line. It stops when every pair is within 0.03 of its want
++  and within the caps, or after 80 rounds without gain (300 at most). Where a detour can do little the allowance eases:
++  over the run's first second to no nearer than the play before left the pair (a reaction's two excepted), and on the
++  way in to no further than the next play itself has them.
++- **keepApart in the run** eases each pair's gap the same way (`planEase`), toward how far apart the plan has them: it
++  backs the plan up and never undoes it. On the transit test's seeds it pushes in 0.3% of the bodies' frames at 1x and
++  0.5% at 4x (6.6% and 7.5% with batch 2's planner), at most 0.04 units, and never a body into a third.
++- **The come-over in the run** (`comePlan`) is the jog of a play (`comeStep`), stepped at the moments of a 1/60 s grid
++  of its reaction's clock, toward the scorer on the scorer's trip and back in time for the way in. While he comes over
++  his wanted offset keeps SPACE.min and 0.15 from everyone else's trip, more while he closes on one (by the jog's
++  stopping distance), as keepApart held him off them in the play. He takes no more speed than his own trip leaves him
++  (`TRANSIT.carry` less the trip's speed) and, after the hand-off, brakes no harder than it leaves (`carryAccel` less
++  the trip's acceleration, 3 units/s^2 at least). `runFits` budgets trip and come-over together to `carry` and
++  `carryAccel`, from `TRANSIT.handoff` (0.5 s) on: before that it is how he was moving, which the drawn body takes over
++  at its own caps.
++- **The plan does not depend on the frame rate.** Its inputs are taken in game time:
++  - one game clock (`Arena.gameClock`, frameDt) for the reactions and the run. A reaction's clock starts at the moment
++    the play resolved (found between the last frame and this one), the run's at the moment the play before ended;
++  - the come-over is stepped on its 1/60 s grid in plays too (`comeGrid`: the offset it wants is taken between frames in a
++    straight line), and drawn on the straight line between two grid moments, so its state at the run's start is the
++    same at any speed;
++  - the run starts from the play's own end: his spot and speed in the play at its end, plus what keepApart drew on top
++    of it, its pace over 0.2 s of game time that end 4/60 s before the play (the last frame any speed draws), carried on
++    to the play's end (`ownPace`). The drawn follower starts from how he was drawn moving, so a push on the last frame
++    is covered at the follower's caps (the largest lag in a run on the test's seeds: 0.16 at 1x, 0.13 at 4x).
++
++  A possession's first run is planned from where the last frame left everyone, as he was drawn moving. In the game the
++  next possession starts on a later tick, so everyone has stood still since the last one ended, at any speed; in the
++  tests' back-to-back chains the possession's last frame is partly a standstill (its play clock stops at the end), and
++  those runs differ between speeds by up to 0.3 s, as with batch 2.
++
++Named runs (`transit.test.js`): the chain 3 run into the visitors' made dunk (pair 1-6, where batch 2's come-over
++crossed a trip at 4x) and the three runs a frame-independent start broke in batch 2 (chain 5: the euro, 2-9; the hook,
++3-5; the floater, 0-8), drawn and planned, at 1x and 4x, within both bounds.
++
++Measured (`tests/transit.test.js`, 30 runs a speed): no pair closer than a body's width at 1x or at 4x; inside personal
++space for at most 0.53 s at both; the plan itself, up to the way in, never below body width and at the closest 0.74.
++Run lengths: 3.7-4.8 s, median 4.4 s, in the test's 30 runs; in 60 seeded made Kangs possessions (the runs into the
++visitors' play, any outcome) 3.6-5.3 s, median 4.4 s (4.7 s with batch 2). Of those, the 31 runs with a come-over are
++planned as long at 4x as at 1x to within 0.10 s (0.48 s with batch 2; the test's 12 within a 4x frame, 4/60 s) and in
++slow motion to 0.015 s.
++
++What is left: on a wider sample (30 made Kangs possessions followed by a plain visitors' play, 1x and 4x), 54 of 60 runs
++keep every pair above body width; in the other three possessions a teammate jogging over at full pace runs straight
++at the next play's ball handler, who is held to his line, as the run starts, and the two are below 0.5 units for
++0.13-0.2 s about 0.2 s into the run, before a jog can stop (batch 2's planner: 37 of 60, up to 0.45 s).
+ 
+ The test files that simulate many plays keep them in `tests/motionStore.js` (a store `basketball.js setMotionStore`
+ reads and fills: each play's simulated bodies and ball, by its key, under a hash of every source file and the Node
+ version, in `node_modules/.cache/kangs-motion`), so each play is simulated once for a version of the code instead of
+ once per file; `tests/motionStore.test.js` checks a play reads back exactly.
+diff --git a/src/arena/playback.js b/src/arena/playback.js
+index 88a6c77..91ad99a 100644
+--- a/src/arena/playback.js
++++ b/src/arena/playback.js
+@@ -22,21 +22,22 @@ import {
+ } from '../basketball.js';
+ import {
+   keepApart,
+   SPACE,
+   clearBall,
+   mixAngle,
+   follow,
+   TRANSIT,
+   runAt,
+   runFits,
+-  runApart,
++  runPlan,
++  planEase,
+ } from '../motion.js';
+ import { finishFrame, putbackFrame } from '../finishes.js';
+ import { actionFrames } from '../actions.js';
+ import {
+   reactionsFor,
+   reactionFrame,
+   reactionPlace,
+   PAIR,
+   REACTIONS,
+   comeStep,
+@@ -47,20 +48,83 @@ import {
+ import { changePerform } from '../moves/stage.js';
+ 
+ /* Where the play has put a player, without a version 4 come-over's offset (reactionPlaces): what the run between plays and
+    the ease into the next play start from, so the offset is never counted twice. */
+ const ownSpot = p => {
+   const c = p.userData.come;
+   return c ? { x: p.position.x - c.x, z: p.position.z - c.z } : p.position;
+ };
+ 
+ const smooth01 = x => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
++/* Version 4's game-time grid (seconds): a come-over is worked out at these moments of its reaction's clock, whatever the
++   frame rate (comeGrid, comePlan); and how far back the run between plays looks for how a player was moving (ownPace). */
++const COME_H = 1 / 60,
++  PACE_BACK = 0.2,
++  PACE_SKIP = 4 / 60;
++/* How a player was moving as the play before ended, for version 4's run between plays: where his own spot (ownSpot) was
++   then ({x, z}) and how fast it moved ([vx, vz], units a game second), the same at any frame rate. The play's own motion
++   is taken at its end (end: [{x, z}] his spot in it at its end, and STEP before); what was drawn on top of it (keepApart's
++   pushes) over PACE_BACK game seconds that end PACE_SKIP before the play does (the last 4x frame), from the spots
++   playFrame keeps (userData.trail: the game clock, where he was drawn, his come-over and the play's spot), and carried on
++   for `back` seconds (from the last frame drawn to the play's end). Null if those spots are not where he is now (none
++   kept, or he was put down somewhere new). */
++const ownPace = (p, own, end, STEP, back) => {
++  const t = p.userData.trail,
++    L = t ? t.length - 7 : -1,
++    // (his own spot then: where he was drawn less his come-over, if it is still on: one called off is his own now)
++    on = p.userData.come ? 1 : 0;
++  if (L < 7 || Math.hypot(t[L + 1] - on * t[L + 3] - own.x, t[L + 2] - on * t[L + 4] - own.z) > 1e-9)
++    return null;
++  // (where he was drawn less where the play had him, at a moment of the game clock: between the spots kept)
++  const off = when => {
++      let k = L - 7;
++      while (k > 0 && t[k] > when) k -= 7;
++      const c = t[k] < when ? Math.min(1, (when - t[k]) / (t[k + 7] - t[k])) : 0,
++        at = j => t[k + j] + (t[k + 7 + j] - t[k + j]) * c;
++      return [at(0), at(1) - on * at(3) - at(5), at(2) - on * at(4) - at(6)];
++    },
++    // (the same stretch of game time at any playback speed: up to the last frame any of them draws before the end)
++    [t1, x1, z1] = off(Math.min(t[L], t[L] + back - PACE_SKIP)),
++    [t0, x0, z0] = off(t1 - PACE_BACK),
++    span = t1 - t0;
++  if (!(span > 1e-9)) return null;
++  // (the push's own pace: how he was drawn moving less how the play moved him)
++  const dx = (x1 - x0) / span,
++    dz = (z1 - z0) / span;
++  return {
++    x: own.x + end[0].x - t[L + 5] + dx * back,
++    z: own.z + end[0].z - t[L + 6] + dz * back,
++    v: [(end[0].x - end[1].x) / STEP + dx, (end[0].z - end[1].z) / STEP + dz],
++  };
++};
++/* One frame of a version 4 come-over in a play: its state goes on at the moments of COME_H on its reaction's clock (s.back
++   and s.grid: the last moment up to `now`, reaction seconds, and the next one after it), toward the offset wanted
++   between last frame's and this frame's (tx, tz, taken between them in a straight line, and carried on to the next
++   moment), and he is drawn (s.x, s.z) on the straight line between the two, as comeStep moves him. fresh: the wanted
++   offset jumped. */
++function comeGrid(s, now, tx, tz, fresh) {
++  const G = s.grid;
++  s.fresh ||= fresh;
++  const [pt, px, pz] = s.fresh || !s.prev ? [now, tx, tz] : s.prev;
++  while (G.t < now - 1e-9) {
++    const tg = (G.k + 1) * COME_H,
++      w = now > pt ? Math.max(0, (tg - pt) / (now - pt)) : 1;
++    s.back = { x: G.x, z: G.z, vx: G.vx, vz: G.vz, k: G.k, t: G.t };
++    comeStep(G, px + (tx - px) * w, pz + (tz - pz) * w, tg - G.t, s.fresh);
++    s.fresh = false;
++    [G.k, G.t] = [G.k + 1, tg];
++  }
++  s.prev = [now, tx, tz];
++  const B = s.back || G,
++    e = Math.max(0, now - B.t);
++  [s.x, s.z, s.vx, s.vz] = [B.x + G.vx * e, B.z + G.vz * e, G.vx, G.vz];
++}
+ /* How fast a player was drawn moving last frame ([vx, vz], units a game second; Arena drawn, kept by playFrame), at most a
+    sprint (a body put down somewhere new has no speed to carry). */
+ const drawnSpeed = u => {
+   const d = u.drawn,
+     v = d ? Math.hypot(d.vx, d.vz) : 0,
+     k = v > TRANSIT.limit ? TRANSIT.limit / v : 1;
+   return d ? [d.vx * k, d.vz * k] : [0, 0];
+ };
+ 
+ export const playbackMethods = {
+@@ -119,21 +183,23 @@ export const playbackMethods = {
+       if (typeof requestIdleCallback === 'function') requestIdleCallback(later, { timeout: 1500 });
+       else setTimeout(later, 200);
+     }
+   },
+   clear() {
+     this.endFly();
+     this.reactions = null;
+     this.dropComeOvers();
+     this.transit = null;
+     this.settling = false;
+-    for (const p of this.people || []) [p.userData.pace, p.userData.drawn] = [null, null];
++    for (const p of this.people || [])
++      [p.userData.pace, p.userData.drawn, p.userData.trail] = [null, null, null];
++    [this.gameClock, this.drawnAt, this.endClip] = [0, null, null];
+     this.event = null;
+     this.replaying = false;
+     this.director?.reset();
+     this.clips = null;
+     this.playTime = 0;
+     this.paused = false;
+     this.clipIndex = -1;
+     this.ballFrom = null;
+     this.focusRing && (this.focusRing.visible = false);
+     if (this.people.length === 10) this.cast(this.state?.players.filter(p => p.starter) || []);
+@@ -180,21 +246,35 @@ export const playbackMethods = {
+     clock (frameDt, as the reactions and keepApart): it lasts as long as the longest trip needs at a body's pace, and
+     every trip goes on from the way he was moving (drawn) and comes onto his spot as the play starts, moving as the play
+     starts him (each body starts its play on the move); he is drawn following his trip at no more than a sprint (paced). */
+   startTransit(clip, index) {
+     if (!this.motion || !this.posed) return false;
+     const start = sampleClip(clip, 0).actors,
+       RUN = 5.5,
+       MAX = 4.2,
+       human = (clip.v ?? 1) >= 4,
+       STEP = 0.02, // (seconds of the play: how it starts him moving)
+-      next = human ? sampleClip(clip, STEP).actors : null;
++      next = human ? sampleClip(clip, STEP).actors : null,
++      // version 4: the run between the two plays of a possession is planned from the moment the first ended (game seconds:
++      // `over` of this frame came after it, and the last frame was drawn `back` before it), so it is the same run
++      // whatever frame it starts on. A possession's first run starts from where its last frame left everyone, as he was
++      // drawn moving (the play before it is over: in the game they have stood since, as a rule)
++      clock = this.gameClock || 0,
++      drawn = this.drawnAt ?? clock - (this.frameDt || 0), // (the game moment last drawn)
++      ended = index ? clock - Math.max(0, this.playTime - index * CLIP_SECONDS) : drawn,
++      over = human ? clock - ended : 0,
++      back = human ? Math.max(0, ended - drawn) : 0,
++      // (the play before: everyone's spot in it at its end, and STEP before)
++      ends =
++        human && index && this.endClip
++          ? [CLIP_SECONDS, CLIP_SECONDS - STEP].map(t => sampleClip(this.endClip, t).actors)
++          : null;
+     let longest = 0;
+     this.people.forEach((p, i) => {
+       const q = ownSpot(p);
+       if (start[i]) longest = Math.max(longest, Math.hypot(start[i].x - q.x, start[i].z - q.z));
+     });
+     if (longest < 1.5) return false; // close enough: the usual quick ease
+     let dur = Math.min(MAX, longest / RUN) + 0.2;
+     this.people.forEach((p, i) => {
+       const a = start[i],
+         q = ownSpot(p),
+@@ -203,97 +283,252 @@ export const playbackMethods = {
+       u.from = {
+         x: q.x,
+         y: p.position.y,
+         z: q.z,
+         yaw: p.rotation.y,
+         t0: 0,
+         dur: Math.min(dur - 0.2, Math.max(0.35, d / RUN)),
+       };
+       u.pace = null;
+       if (!human || !a) return;
+-      // (his own way of moving, as ownSpot: without a come-over's, which goes on on top of his run)
+-      const c = u.come,
+-        v = drawnSpeed(u);
++      // (his own way of moving, as ownSpot: without a come-over's, which goes on on top of his run; as the play before
++      // ended: ownPace)
++      const e = u.slot != null && ends?.[0][u.slot] ? [ends[0][u.slot], ends[1][u.slot]] : null,
++        m = (e && ownPace(p, q, e, STEP, back)) || { x: q.x, z: q.z, v: drawnSpeed(u) };
+       Object.assign(u.from, {
+         human,
+-        v0: [v[0] - (c?.vx || 0), v[1] - (c?.vz || 0)],
++        x: m.x,
++        z: m.z,
++        v0: m.v,
+         v1: [(next[i].x - a.x) / STEP, (next[i].z - a.z) / STEP],
+       });
+     });
+-    // version 4: every trip ends as the play starts, and the run lasts as long as the longest needs at a body's pace
+-    // and the trips keep out of each other's way (motion.js runApart: as keepApart would keep them, less the reactions)
++    // version 4: every trip ends as the play starts, and the run lasts as long as the longest needs at a body's pace; the
++    // trips, the come-overs on top of them and the ways round each other are planned together (motion.js runPlan)
++    let plans = null;
+     if (human) {
+       const o = clip.team === 'home' ? 0 : 5,
+         contacts = sampleClip(clip, 0).contacts || [],
+         trips = this.people
+           .map(({ userData: { from: f } }, i) => {
+             if (!f.human) return null;
+             return { a: f, b: start[i], v0: f.v0, v1: f.v1, slot: i, pinned: i === o, from: f };
+           })
+-          .filter(Boolean);
+-      // a teammate still coming over to the scorer: his come-over, as the run will draw it on top of his trip (towards
+-      // the scorer on his own trip, at a jog, back on his run before the way in: reactionPlaces), is budgeted into it
+-      for (const r of trips) {
+-        const p = this.people[r.slot],
+-          re = this.reactions?.find(x => x.comes && x.partner && x.player === p),
+-          c = p.userData.come,
+-          mate = re && trips.find(q => this.people[q.slot] === re.partner);
+-        if (mate) r.offset = (T, n) => this.comeOverPath(re, c, r, mate, T, n);
+-      }
++          .filter(Boolean),
++        // a teammate still coming over to the scorer, or on his way back: his come-over, as the run will draw it on top of
++        // his trip (comePlan: towards the scorer on his own trip, at a jog, back on his run before the way in), is
++        // budgeted into it (runFits) and planned with it
++        comers = () => {
++          for (const r of trips) {
++            const p = this.people[r.slot],
++              re = this.reactions?.find(x => x.comes && x.partner && x.player === p),
++              now = p.userData.come,
++              // (as it is now: the run's frames go on changing it)
++              c = now && { ...now, grid: { ...now.grid }, prev: now.prev && [...now.prev] },
++              mate = re && trips.find(q => this.people[q.slot] === re.partner),
++              made = new Map(),
++              rt0 = clock - over - (c?.t0 ?? re?.t0 ?? 0); // (his reaction's clock as the play before ended)
++            r.offset =
++              mate || c
++                ? T => {
++                    if (!made.has(T)) made.set(T, this.comePlan(mate ? re : null, c, r, mate, T, rt0, trips));
++                    return made.get(T).at;
++                  }
++                : null;
++            r.plan = r.offset && (T => (r.offset(T), made.get(T)));
++          }
++        };
++      comers();
+       dur = runFits(trips, dur);
+-      const need = (i, j) =>
+-        (i === o && j === 5 - o) || (i === 5 - o && j === o)
+-          ? clip.outcome === 'block'
+-            ? SPACE.block
+-            : SPACE.contest
+-          : (contacts.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2] ?? SPACE.min);
+-      runApart(trips, dur, need);
++      // a teammate coming over who cannot be over and back before the next play is called off (trimReactions: game
++      // seconds, as the reactions' clock; the run ends on the next play's way in, which he is back before) and goes back
++      const kept = this.reactions?.length;
++      this.trimReactions(dur - (TRANSIT.lead - 0.5));
++      if (this.reactions?.length !== kept) {
++        comers();
++        dur = runFits(trips, dur);
++      }
++      plans = new Map();
++      for (const r of trips)
++        if (r.plan) {
++          const P = r.plan(dur);
++          r.come = P.at;
++          plans.set(this.people[r.slot], P);
++        }
++      const plan = i => plans.get(this.people[i]),
++        // keepApart's gap for two players at a moment of the run (playFrame's): a reaction's two at its PAIR gap, a
++        // teammate off his run SPACE.min from everyone, the next play's contacts, its ball handler and his man
++        partners = (i, j) => {
++          const c = this.people[i].userData.come,
++            re = this.reactions?.find(x => x.comes && x.player === this.people[i]);
++          return (
++            (re?.partner === this.people[j] && (PAIR[re.kind]?.gap ?? SPACE.min)) ||
++            (c?.partner === this.people[j] && c.gap) ||
++            0
++          );
++        },
++        gaps = new Map(),
++        pairGap = (i, j) => {
++          const key = i * 10 + j;
++          if (!gaps.has(key)) gaps.set(key, partners(i, j) || partners(j, i));
++          return gaps.get(key);
++        },
++        need = (i, j, tau) => {
++          const g = pairGap(i, j);
++          if (g && g < SPACE.min) return g;
++          if (plan(i)?.coming(tau) || plan(j)?.coming(tau)) return SPACE.min;
++          return (
++            contacts.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2] ??
++            ((i === o && j === 5 - o) || (i === 5 - o && j === o)
++              ? clip.outcome === 'block'
++                ? SPACE.block
++                : SPACE.contest
++              : SPACE.min)
++          );
++        };
++      runPlan(trips, dur, need, (i, j) => !!pairGap(i, j));
+       for (const r of trips) r.from.detour = r.detour;
+       for (const p of this.people) if (p.userData.from.human) p.userData.from.dur = dur;
+     }
+     const b = this.ball.position;
+     this.ballFrom = { x: b.x, y: b.y, z: b.z, t0: 0 };
+-    this.transit = human ? { t: 0, dur, human } : { t: 0, dur };
++    // (version 4: its clock is the game clock, from the moment the play before ended)
++    this.transit = human
++      ? { t: over, c0: (this.gameClock || 0) - over, dur, human, come: plans }
++      : { t: 0, dur };
+     return true;
+   },
+   /* Version 4's run between plays and the start of the play after it: where player p is drawn, following where the frame
+      puts him (at: keepApart's spot for him) at no more than TRANSIT's sprint, from the way he was drawn moving as the run
+      began. */
+   paced(p, at) {
+     const u = p.userData,
+       v = u.pace ? null : drawnSpeed(u),
+       s = (u.pace ??= { x: p.position.x, z: p.position.z, vx: v[0], vz: v[1] });
+     follow(s, at.x, at.z, this.frameDt || 0, TRANSIT, false, true);
+     return { x: s.x, z: s.z };
+   },
+-  /* A come-over's offset at n + 1 even moments of a run T seconds long (version 4, [[x, z]]), worked out as reactionPlaces
+-     draws it: toward his partner on the partner's trip, followed at the jog (comeStep), never further off his trip than
+-     he can jog back from before the way in. re: the reaction; c: his come-over as it is now (or none); me, mate: the two
+-     trips. */
+-  comeOverPath(re, c, me, mate, T, n) {
+-    const s = { x: c?.x || 0, z: c?.z || 0, vx: c?.vx || 0, vz: c?.vz || 0 },
+-      h = T / n,
+-      out = [[s.x, s.z]];
+-    for (let k = 1; k <= n; k++) {
+-      const tau = k * h,
+-        a = runAt(me.a, me.b, me.v0, me.v1, T, tau, me.detour),
+-        b = runAt(mate.a, mate.b, mate.v0, mate.v1, T, tau, mate.detour),
+-        at = reactionPlace(re.kind, re.t + tau, re.delay, a, b, re.reach),
+-        most = comeReach(T - tau - TRANSIT.lead - Math.hypot(s.vx, s.vz) / COME.brake);
+-      let tx = at.x - a.x,
+-        tz = at.z - a.z;
++  /* A come-over in a run between plays T seconds long (version 4), worked out at the moments of COME_H on its reaction's
++     clock as reactionPlaces draws it in a play (comeGrid): toward his partner on the partner's trip, followed at the jog
++     (comeStep), never further off his trip than he can jog back from before the way in; without a reaction (called
++     off), back onto his run. re: the reaction (or null); c: his come-over as it is now (or none: a reaction yet to set
++     him off); me, mate: the two trips; rt0: his reaction's clock as the play before ended (the run's clock starts there).
++     Returns {at(tau): his offset [x, z] tau seconds into the run, coming(tau): off his run then, put(s, tau): his
++     come-over state s as it is then, to draw him and go on from after the run}. */
++  comePlan(re, c, me, mate, T, rt0, others = []) {
++    // (from the last moment of it worked out, and the next one, already set: comeGrid)
++    const B0 = c?.back || c?.grid || { x: 0, z: 0, vx: 0, vz: 0, k: 0, t: 0 },
++      G = c?.back ? { ...c.grid } : { ...B0 },
++      k0 = B0.k,
++      from = c?.back ? 2 : 1,
++      steps = Math.max(from, Math.ceil((rt0 + T) / COME_H) - k0 + 1),
++      S = new Float64Array((steps + 1) * 7), // (x, z, vx, vz, the offset wanted, and when, at each moment)
++      put = (k, X) => S.set([X.x, X.z, X.vx, X.vz, X.tx ?? 0, X.tz ?? 0, X.t ?? (k0 + k) * COME_H], k * 7);
++    let fresh = !!c && c.on !== !!re && c.grid?.tx != null;
++    put(0, { ...B0, tx: c?.prev?.[1], tz: c?.prev?.[2] });
++    if (from === 2) put(1, G);
++    for (let k = from; k <= steps; k++) {
++      const tg = (k0 + k) * COME_H,
++        tau = tg - rt0;
++      let tx = 0,
++        tz = 0;
++      // (on top of his trip, no faster than a body has left over it, TRANSIT.carry less the trip's own speed then; and
++      // after the hand-off no harder either, carryAccel less the trip's acceleration, but always a little)
++      const [p0, p1, p2] = [-COME_H, 0, COME_H].map(d => runAt(me.a, me.b, me.v0, me.v1, T, tau + d)),
++        trip = Math.hypot(p2.x - 2 * p1.x + p0.x, p2.z - 2 * p1.z + p0.z) / (COME_H * COME_H),
++        caps = {
++          limit: Math.min(
++            COME.limit,
++            Math.max(0.5, TRANSIT.carry - Math.hypot(p2.x - p0.x, p2.z - p0.z) / (2 * COME_H)),
++          ),
++          brake:
++            tau > TRANSIT.handoff ? Math.min(COME.brake, Math.max(3, TRANSIT.carryAccel - trip)) : COME.brake,
++        };
++      // (never further off his trip than he can jog back from before the way in)
++      const most = comeReach(T - tau - TRANSIT.lead - Math.hypot(G.vx, G.vz) / COME.brake);
++      if (re) {
++        const b = runAt(mate.a, mate.b, mate.v0, mate.v1, T, tau),
++          at = reactionPlace(re.kind, tg, re.delay, p1, b, re.reach);
++        [tx, tz] = [at.x - p1.x, at.z - p1.z];
++        // (never through anyone else on the way: SPACE.min and a little from everyone's trip, as keepApart holds him in
++        // the play, and further while he closes on him, by as far as the jog needs to stop)
++        if (Math.hypot(tx, tz) > 0.01)
++          for (const q of others) {
++            if (q === me || q === mate) continue;
++            const o = runAt(q.a, q.b, q.v0, q.v1, T, tau),
++              ex = p1.x + G.x - o.x,
++              ez = p1.z + G.z - o.z,
++              d = Math.hypot(ex, ez);
++            if (d > SPACE.min + 4 || d < 1e-6) continue;
++            const o2 = runAt(q.a, q.b, q.v0, q.v1, T, tau + COME_H),
++              closing = -(
++                (((p2.x - p0.x) / (2 * COME_H) + G.vx - (o2.x - o.x) / COME_H) * ex) / d +
++                (((p2.z - p0.z) / (2 * COME_H) + G.vz - (o2.z - o.z) / COME_H) * ez) / d
++              ),
++              R = SPACE.min + 0.15 + (closing > 0 ? (closing * closing) / (2 * COME.brake) : 0),
++              fx = p1.x + tx - o.x,
++              fz = p1.z + tz - o.z,
++              f = Math.hypot(fx, fz);
++            if (f < R && f > 1e-6) [tx, tz] = [tx + (fx / f) * (R - f), tz + (fz / f) * (R - f)];
++          }
++      }
+       const l = Math.hypot(tx, tz);
+       if (l > most) [tx, tz] = [(tx / l) * most, (tz / l) * most];
+-      comeStep(s, tx, tz, h);
+-      out.push([s.x, s.z]);
++      follow(G, tx, tz, tg - S[(k - 1) * 7 + 6], caps, fresh);
++      fresh = false;
++      put(k, { ...G, tx, tz, t: tg });
+     }
+-    return out;
++    // (tau seconds into the run: the last moment up to then, k, and how far past it)
++    const idx = tau => {
++        const rt = rt0 + tau;
++        let k = Math.max(0, Math.min(steps - 1, Math.floor(rt / COME_H - k0 + 1e-9)));
++        if (k > 0 && S[k * 7 + 6] > rt) k--;
++        return [k, Math.max(0, Math.min(S[(k + 1) * 7 + 6] - S[k * 7 + 6], rt - S[k * 7 + 6]))];
++      },
++      // (on the straight line between two moments, as comeStep moves him: at the later one's pace)
++      at = tau => {
++        const [k, e] = idx(tau),
++          q = (k + 1) * 7;
++        return [S[k * 7] + S[q + 2] * e, S[k * 7 + 1] + S[q + 3] * e];
++      };
++    return {
++      at,
++      coming: tau => {
++        const [x, z] = at(tau),
++          q = (idx(tau)[0] + 1) * 7;
++        return Math.hypot(x, z) > 0.01 || Math.hypot(S[q + 2], S[q + 3]) > 0.05;
++      },
++      put(s, tau) {
++        const [k, e] = idx(tau),
++          [x, z] = at(tau),
++          [b, q] = [k * 7, (k + 1) * 7],
++          span = S[q + 6] - S[b + 6];
++        [s.x, s.z, s.vx, s.vz] = [x, z, S[q + 2], S[q + 3]];
++        s.back = { x: S[b], z: S[b + 1], vx: S[b + 2], vz: S[b + 3], k: k0 + k, t: S[b + 6] };
++        s.grid = {
++          x: S[q],
++          z: S[q + 1],
++          vx: S[q + 2],
++          vz: S[q + 3],
++          k: k0 + k + 1,
++          t: S[q + 6],
++          // (comeStep's memory of the offset it followed, and how fast that moved)
++          tx: S[q + 4],
++          tz: S[q + 5],
++          tvx: (S[q + 4] - S[b + 4]) / span,
++          tvz: (S[q + 5] - S[b + 5]) / span,
++        };
++        const w = e / span;
++        s.prev = [rt0 + tau, S[b + 4] + (S[q + 4] - S[b + 4]) * w, S[b + 5] + (S[q + 5] - S[b + 5]) * w];
++        s.fresh = false;
++      },
++    };
+   },
+   /* Everyone drawn by paced is on the spot the frame puts him, moving as it moves him. */
+   caughtUp() {
+     return this.people.every(p => {
+       const s = p.userData.pace;
+       return (
+         !s || (Math.hypot(s.tx - s.x, s.tz - s.z) < 0.005 && Math.hypot(s.tvx - s.vx, s.tvz - s.vz) < 0.05)
+       );
+     });
+   },
+@@ -324,21 +559,21 @@ export const playbackMethods = {
+       ...pose,
+       x: at ? at.x : from.x + dx * s,
+       y: from.y + (pose.y - from.y) * s,
+       z: at ? at.z : from.z + dz * s,
+       yaw: turn(turn(from.yaw, pose.yaw, s), Math.atan2(dx, dz), trip * 0.9),
+       run: Math.max(pose.run, trip),
+     };
+   },
+   /* The moment a play resolves (once per play): who reacts to it (src/reactions.js), kept by player, not by slot, since
+      bodies are re-ordered for the next play; the home crowd's cheer; the camera's impact shake. o: the offence's first slot. */
+-  resolvePlay(clip, o) {
++  resolvePlay(clip, o, clipTime = 0) {
+     const roles = {
+       shooter: this.people[o],
+       helper: this.people[o + 1],
+       marker: this.people[5 - o],
+       winner:
+         clip.outcome === 'block' && clip.recovery === 'offense'
+           ? this.people[blockPlan(clip, this.releasePoint(clip)).win.i]
+           : null,
+     };
+     // version 4 sends teammates over to the scorer and pairs them up: the ones near him where the play ends (by slot;
+@@ -349,58 +584,100 @@ export const playbackMethods = {
+       .map(r => ({
+         player: who(r),
+         kind: r.kind,
+         t: 0,
+         delay: r.delay || 0,
+         partner: who(r.partner),
+         comes: r.role === 'mate', // he goes over to his partner (reactionPlace), this far
+         reach: r.reach ?? null,
+       }))
+       .filter(r => r.player && (!r.partner || r.partner !== r.player));
++    // version 4: each reaction's clock is the game clock from the moment the play resolved (between the last frame and
++    // this one: found to a thousandth of a frame), whatever the frame rate; t: where that clock is now (a teammate is on
++    // his spot then, as he was drawn: his come-over starts there)
++    if (end) {
++      let lo = Math.max(0, clipTime - (this.frameDt || 0)),
++        hi = clipTime;
++      for (let k = 0; k < 12 && hi - lo > 1e-6; k++) {
++        const mid = (lo + hi) / 2;
++        if (sampleClip(clip, mid).resolved) hi = mid;
++        else lo = mid;
++      }
++      for (const r of this.reactions)
++        [r.t0, r.t, r.start] = [(this.gameClock || 0) - (clipTime - hi), clipTime - hi, clipTime - hi];
++    }
+     // the home crowd jumps up for a Kangs basket (longest for a three or a dunk) and for a stop on defence
+     const big = SHOTS[clip.kind]?.three || isDunk(clip.kind);
+     if (clip.points && clip.team === 'home') this.cheer = big ? 1.6 : 1;
+     else if (clip.team === 'away' && (clip.outcome === 'block' || clip.outcome === 'steal')) this.cheer = 1;
+     if (isDunk(clip.kind) && clip.points) this.shake = 0.24;
+     else if (clip.outcome === 'block') this.shake = 0.18;
+   },
+   /* Version 4 reactions that bring a teammate over to the scorer (src/reactions.js reactionPlace): his wanted spot (changed
+      in place) taken toward his partner's. Returns the pairs [i, j, gap] that keepApart lets come as close as the
+      reaction stands them (a chest bump: SPACE.contest). */
+   reactionPlaces(wanted) {
+     const pairs = [],
+-      dt = this.frameDt || 0;
++      tr = this.transit,
++      plans = tr?.human ? tr.come : null;
+     this.people.forEach((p, i) => {
+       const r = this.reactions?.find(x => x.comes && x.partner && x.player === p),
+         j = r ? this.people.indexOf(r.partner) : -1,
+         c = p.userData.come;
+       if (!r && !c) return;
+-      // the offset the come-over wants now (none once it is over or called off), followed at a jog (comeStep): kept
+-      // apart from where the play puts him, so the run between plays starts from his own spot (startTransit, snapshot)
+-      const at = j >= 0 ? reactionPlace(r.kind, r.t, r.delay, wanted[i], wanted[j], r.reach) : wanted[i],
+-        s = (p.userData.come ??= { x: 0, z: 0, vx: 0, vz: 0, clip: this.clipIndex }), // (the play it started in)
+-        fresh = s.on !== !!r && s.tx != null;
++      // the offset the come-over wants now (none once it is over or called off), followed at a jog (comeStep) at the
++      // moments of its reaction's game clock (comeGrid): kept apart from where the play puts him, so the run between plays
++      // starts from his own spot (startTransit, snapshot); (the play it started in, and its reaction's clock)
++      const s = (p.userData.come ??= {
++          x: 0,
++          z: 0,
++          vx: 0,
++          vz: 0,
++          clip: this.clipIndex,
++          t0: r.t0,
++          // (from the frame the play resolved in, where he was drawn on his spot, nothing wanted of him yet)
++          on: true,
++          prev: [r.start, 0, 0],
++          grid: {
++            x: 0,
++            z: 0,
++            vx: 0,
++            vz: 0,
++            k: Math.floor(r.start / COME_H),
++            t: r.start,
++            tx: 0,
++            tz: 0,
++            tvx: 0,
++            tvz: 0,
++          },
++        }),
++        fresh = s.on !== !!r && s.grid.tx != null,
++        plan = plans?.get(p);
+       s.on = !!r;
+-      // in the run between plays, never further off his own run than he can jog back from before the next play starts
+-      let tx = at.x - wanted[i].x,
+-        tz = at.z - wanted[i].z;
+-      if (this.transit) {
+-        // (less the time to stop and turn round if he is moving: his offset's own speed over the jog's braking; version 4's
+-        // run between plays ends on the next play's own way in: he is back on his run before that, TRANSIT.lead)
+-        const tr = this.transit,
+-          most = comeReach(
+-            tr.dur - tr.t - (tr.human ? TRANSIT.lead : 0.5) - Math.hypot(s.vx, s.vz) / COME.brake,
+-          ),
+-          l = Math.hypot(tx, tz);
+-        if (l > most) [tx, tz] = [(tx / l) * most, (tz / l) * most];
++      if (plan)
++        plan.put(s, tr.t); // (version 4's run between plays: as it was planned, startTransit)
++      else {
++        const now = (this.gameClock || 0) - s.t0,
++          at = j >= 0 ? reactionPlace(r.kind, now, r.delay, wanted[i], wanted[j], r.reach) : wanted[i];
++        let tx = at.x - wanted[i].x,
++          tz = at.z - wanted[i].z;
++        if (tr) {
++          // in a run between plays, never further off his own run than he can jog back from before the next play starts
++          // (less the time to stop and turn round if he is moving: his offset's own speed over the jog's braking)
++          const most = comeReach(
++              tr.dur - tr.t - (tr.human ? TRANSIT.lead : 0.5) - Math.hypot(s.vx, s.vz) / COME.brake,
++            ),
++            l = Math.hypot(tx, tz);
++          if (l > most) [tx, tz] = [(tx / l) * most, (tz / l) * most];
++        }
++        comeGrid(s, now, tx, tz, fresh);
+       }
+-      comeStep(s, tx, tz, dt, fresh);
+       wanted[i] = { ...wanted[i], x: wanted[i].x + s.x, z: wanted[i].z + s.z };
+       // a pair that stands closer than SPACE.min (the chest bump) keeps that allowance until he is back on his spot
+       if (r) [s.partner, s.gap] = [r.partner, PAIR[r.kind]?.gap ?? SPACE.min];
+       const k = s.partner ? this.people.indexOf(s.partner) : -1;
+       if (k >= 0 && s.gap < SPACE.min) pairs.push([i, k, s.gap]);
+       // back on his spot and still: done
+       if (!r && Math.hypot(s.x, s.z) < 1e-4 && Math.hypot(s.vx, s.vz) < 1e-3) p.userData.come = null;
+     });
+     return pairs;
+   },
+@@ -475,26 +752,31 @@ export const playbackMethods = {
+       held.y = fin.ball[1];
+       held.z = fin.ball[2];
+     }
+     const ball = this.blendBall(tr ? carried : held, tr ? tr.t : clipTime);
+     this.ball.position.set(ball.x, ball.y, ball.z);
+   },
+   /* One frame of a play (frame): the play clock and the run between plays (transit), the cast re-ordered for each play,
+      every player's pose (the play's spot kept apart, a finish, an action, a reaction), the ball, its trail and the nets,
+      the score, the reactions and the crowd when the play resolves, and onPresentation for the UI. */
+   playFrame(dt) {
++    // the game clock (game seconds: frameDt, the playback speed and slow motion): version 4's reactions and its run
++    // between plays keep time by it
++    this.gameClock = (this.gameClock || 0) + (this.frameDt || 0);
++    for (const r of this.reactions || []) if (r.t0 != null) r.t = this.gameClock - r.t0;
+     // Between clips the play clock waits while everyone runs to the next play at a game pace (see startTransit).
+     if (!this.paused) {
+       const tr = this.transit;
+       if (tr) {
+-        // (version 4: on the game clock, frameDt, the reactions' and keepApart's: in slow motion too)
+-        tr.t += tr.human ? this.frameDt || 0 : dt * this.speed;
++        // (version 4: on the game clock, the reactions' and keepApart's: in slow motion too)
++        if (tr.human) tr.t = this.gameClock - tr.c0;
++        else tr.t += dt * this.speed;
+         if (tr.t >= tr.dur) {
+           this.transit = null;
+           this.people.forEach(p => (p.userData.from = null));
+           const b = this.ball.position;
+           this.ballFrom = { x: b.x, y: b.y, z: b.z, t0: 0 };
+           // version 4: the play starts where the run leaves off (its clock takes the part of this frame after the run), and
+           // anyone not quite on its path yet catches up with it at the run's pace (paced, until caughtUp)
+           if (tr.human) [this.playTime, this.settling] = [this.playTime + tr.t - tr.dur, true];
+         }
+       } else this.playTime = Math.min(CLIP_SECONDS * 2, this.playTime + dt * this.speed * this.slowMo());
+@@ -513,24 +795,24 @@ export const playbackMethods = {
+       if (index === 1 && clip.defenderId !== undefined)
+         home.sort((a, b) => (a.id === clip.defenderId ? -1 : b.id === clip.defenderId ? 1 : 0));
+       this.cast(home, true);
+       this.castVisitors();
+       this.trail.forEach(d => (d.visible = false));
+       if (this.startTransit(clip, index)) {
+         this.playTime = index * CLIP_SECONDS;
+         clipTime = 0;
+         presentation = this.presentation();
+       } else this.snapshot(clipTime);
+-      // version 4: a teammate coming over is back on his own spot before the next play starts
+-      // (game seconds, as the reactions' clock; version 4's run ends on the next play's way in, which he is back before)
++      // version 4: a teammate coming over is back on his own spot before the next play starts (game seconds, as the
++      // reactions' clock; version 4's run trims them itself, as it plans them: startTransit)
+       const tr = this.transit;
+-      this.trimReactions(tr ? tr.dur - (tr.human ? TRANSIT.lead - 0.5 : 0) : 0);
++      if (!tr?.human) this.trimReactions(tr ? tr.dur : 0);
+     } else if (this.motion !== this.blendMotion) this.snapshot(clipTime);
+     this.blendMotion = this.motion;
+     // (as a rule the moment presentation() sampled this frame: basketball.js sampleClip is pure, so once is enough)
+     const when = this.motion ? clipTime : presentation.resolved ? CLIP_SECONDS : 0,
+       seen = this.presented,
+       pose = seen?.clip === clip && seen.time === when ? seen.pose : sampleClip(clip, when);
+     // the play's motion version for the bodies (motion.js: from version 4 they keep out of themselves); older plays none
+     this.bodyVersion = pose.bodyVersion || 0;
+     if (!this.transit) {
+       // in a play the hand keeps the play's beat; motion version 3 dribbles a real bounce (src/ballsim.js) and says
+@@ -559,40 +841,51 @@ export const playbackMethods = {
+       // once the next play starts, its own allowances (a contest, a screen) hold again
+       coming = p => {
+         const c = p.userData.come;
+         return (
+           !!c &&
+           (Math.hypot(c.x, c.z) > 0.01 || Math.hypot(c.vx, c.vz) > 0.05) &&
+           (!!this.transit || c.clip === this.clipIndex)
+         );
+       },
+       mk = 5 - o,
++      // (version 4's run between plays: where the plan eases a pair's allowance toward how far apart it has them, as the
++      // run starts and on the way in, so does keepApart: it is the plan's safety net, not a second plan)
++      eases = tr?.human ? planEase(tr.t, tr.dur) : 0,
++      eased = (i, j, g) =>
++        eases
++          ? g + (Math.min(g, Math.hypot(wanted[i].x - wanted[j].x, wanted[i].z - wanted[j].z)) - g) * eases
++          : g,
+       spaced = keepApart((this.spacing ??= {}), wanted, {
+         pinned: new Set([o]),
+         dt: this.motion ? this.frameDt : 0,
+         // (version 4's run between plays: over a few frames, and none by its end, on the next play's own way in)
+         pace: tr?.human ? TRANSIT.keep : null,
+         fade: tr?.human ? smooth01((tr.t - tr.dur + TRANSIT.lead) / TRANSIT.lead) : 0,
+         // motion version 3 keeps players apart itself and says which pairs may come closer (pose.contacts: a contest,
+         // a block, a steal's reach, a screen); this frame-by-frame push only covers the ease from the last play's spots
+         // (a teammate coming over to the scorer is not in the play's contacts: he keeps his distance from everyone, so no
+         // allowance runs out under him when the next play starts)
+         gap: (i, j) =>
+-          pairs.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2] ??
+-          (coming(this.people[i]) || coming(this.people[j])
+-            ? SPACE.min
+-            : pose.contacts?.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2]) ??
+-          ((i === o && j === mk) || (i === mk && j === o)
+-            ? clip.outcome === 'block'
+-              ? SPACE.block
+-              : SPACE.contest
+-            : SPACE.min),
++          eased(
++            i,
++            j,
++            pairs.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2] ??
++              (coming(this.people[i]) || coming(this.people[j])
++                ? SPACE.min
++                : pose.contacts?.find(([a, b]) => (a === i && b === j) || (a === j && b === i))?.[2]) ??
++              ((i === o && j === mk) || (i === mk && j === o)
++                ? clip.outcome === 'block'
++                  ? SPACE.block
++                  : SPACE.contest
++                : SPACE.min),
++          ),
+       }),
+       // version 4's run between plays and the start of the play after it: everyone drawn where a body can be (paced)
+       kept = tr?.human || this.settling ? spaced.map((k, i) => this.paced(this.people[i], k)) : spaced;
+     if (this.settling && (this.caughtUp() || clipTime > 1)) {
+       this.settling = false;
+       for (const p of this.people) p.userData.pace = null;
+     }
+     // a jump shooter's arms take the shot's form (basketball.js shotHands: the title jumper's), his legs their own jump
+     const feet = (this.shooterFeet ??= new THREE.Vector3()).set(kept[o].x, pose.actors[o].y, kept[o].z),
+       shooterArms =
+@@ -695,23 +988,41 @@ export const playbackMethods = {
+       }
+     });
+     this.score(presentation.home, presentation.away);
+     // how fast everyone is drawn moving (units a game second): what version 4's run between plays starts from
+     const k = this.frameDt || 0;
+     for (const p of this.people) {
+       const d = (p.userData.drawn ??= { x: p.position.x, z: p.position.z, vx: 0, vz: 0 });
+       if (k > 0) [d.vx, d.vz] = [(p.position.x - d.x) / k, (p.position.z - d.z) / k];
+       [d.x, d.z] = [p.position.x, p.position.z];
+     }
++    // and where everyone is drawn, his come-over and the play's spot for him at the game clock, for the last few tenths of
++    // a second, and his place in the play (version 4's run between plays: ownPace)
++    this.people.forEach((p, i) => {
++      const c = p.userData.come,
++        at = tr ? ownSpot(p) : pose.actors[i],
++        t = (p.userData.trail ??= []),
++        e = [p.position.x, p.position.z, c?.x || 0, c?.z || 0, at.x, at.z];
++      if (k > 0 || !t.length) t.push(this.gameClock, ...e);
++      else t.splice(t.length - 6, 6, ...e);
++      // (what is older than twice PACE_BACK goes, a few at a time)
++      if (t[0] < this.gameClock - 2 * PACE_BACK && t.length > 70) {
++        let k = 0;
++        while (k < t.length - 14 && t[k] < this.gameClock - 2 * PACE_BACK) k += 7;
++        t.splice(0, k);
++      }
++      p.userData.slot = i;
++    });
++    [this.drawnAt, this.endClip] = [this.gameClock, tr ? null : clip];
+     const impact = `${this.run}|${index}`;
+-    for (const r of this.reactions || []) r.t += this.frameDt || 0;
++    for (const r of this.reactions || []) if (r.t0 == null) r.t += this.frameDt || 0;
+     if (presentation.resolved && this.impactKey !== impact) {
+       this.impactKey = impact;
+-      this.resolvePlay(clip, o);
++      this.resolvePlay(clip, o, clipTime);
+     }
+     const key = `${index}|${pose.phase}|${presentation.resolved}|${presentation.done}`;
+     if (key !== this.presentKey) {
+       this.presentKey = key;
+       this.onPresentation?.(presentation);
+     }
+   },
+ };
+diff --git a/src/motion.js b/src/motion.js
+index 5158a5b..c7b3d0f 100644
+--- a/src/motion.js
++++ b/src/motion.js
+@@ -224,35 +224,37 @@ export function follow(s, tx, tz, dt, caps, fresh = false, land = false) {
+   s.vz += az * dt;
+   s.x += s.vx * dt;
+   s.z += s.vz * dt;
+   return s;
+ }
+ /* ---- The run between plays, version 4 on (src/arena/playback.js startTransit): a run a body can make ---- */
+ // units and seconds (1 unit = 0.929 m). plan, planAccel: what each player's trip keeps to (8.3 m/s, 9 m/s^2); carry,
+ // carryAccel: a trip and a come-over on top of it, together (9 m/s, 11 m/s^2: what the drawn body can follow); limit,
+ // brake: the drawn body, whatever the trip, a come-over and keepApart add to it (9.3 m/s, 11.5 m/s^2: just under
+ // motion:qa's caps for the plays' bodies, 9.5 m/s and 12 m/s^2); keep: how keepApart's push follows in it (units a second
+-// and a second squared); lead: seconds of each trip's end on the play's own way in.
++// and a second squared); lead: seconds of each trip's end on the play's own way in; handoff: seconds at the start of the
++// run whose acceleration runFits leaves to the drawn body (how he was moving, which it takes over at its own caps).
+ export const TRANSIT = {
+   plan: 8.3 / 0.929,
+   planAccel: 9 / 0.929,
+   carry: 9 / 0.929,
+   carryAccel: 11 / 0.929,
+   limit: 9.3 / 0.929,
+   brake: 11.5 / 0.929,
+   keep: { limit: 2.5, brake: 5 },
+   lead: 0.8,
++  handoff: 0.5,
+ };
+ /* Where a trip is `tau` seconds after setting off: from a to b ({x, z}) in T seconds, going on from the way he was moving
+    (v0 = [vx, vz], units a second) and coming onto b moving as v1: a cubic Hermite curve (its speed and acceleration change
+    smoothly) to where the play would have had him TRANSIT.lead seconds before it starts, then on the play's own way in.
+-   detour: its way round the others ({n, x, z}: offsets at n + 1 even moments of the trip, runApart). */
++   detour: its way round the others (runPlan, detourAt). */
+ export function runAt(a, b, v0, v1, T, tau, detour = null) {
+   // (set off at the plan speed at most: a body drawn moving faster, up to the drawn caps, brakes into it, paced)
+   const f0 = Math.hypot(v0[0], v0[1]);
+   if (f0 > TRANSIT.plan) v0 = [(v0[0] / f0) * TRANSIT.plan, (v0[1] / f0) * TRANSIT.plan];
+   const L = Math.min(TRANSIT.lead, T / 2),
+     T1 = T - L,
+     e = { x: b.x - v1[0] * L, z: b.z - v1[1] * L };
+   let p;
+   if (tau >= T1) {
+     const k = Math.min(tau, T) - T1;
+@@ -263,142 +265,347 @@ export function runAt(a, b, v0, v1, T, tau, detour = null) {
+       w3 = w2 * w,
+       h = 3 * w2 - 2 * w3, // the share of the way from a to e
+       h0 = T1 * (w3 - 2 * w2 + w),
+       h1 = T1 * (w3 - w2);
+     p = {
+       x: a.x + (e.x - a.x) * h + v0[0] * h0 + v1[0] * h1,
+       z: a.z + (e.z - a.z) * h + v0[1] * h0 + v1[1] * h1,
+     };
+   }
+   if (detour) {
+-    // (the detour's samples, a Catmull-Rom curve through them: it turns as smoothly as they do)
+-    const { n, x, z } = detour,
+-      f = Math.max(0, Math.min(n, (tau / T) * n)),
+-      k = Math.min(n - 1, Math.floor(f)),
+-      u = f - k,
+-      c = (q, a, b, d, e) =>
+-        0.5 *
+-        (2 * b + (d - a) * u + (2 * a - 5 * b + 4 * d - e) * u * u + (3 * b - a - 3 * d + e) * u * u * u),
+-      at = (q, j) => q[Math.max(0, Math.min(n, j))];
+-    p.x += c(x, at(x, k - 1), at(x, k), at(x, k + 1), at(x, k + 2));
+-    p.z += c(z, at(z, k - 1), at(z, k), at(z, k + 1), at(z, k + 2));
++    const [x, z] = detourAt(detour, tau);
++    p.x += x;
++    p.z += z;
+   }
+   return p;
+ }
+-/* Trips that keep out of each other's way, planned: at every moment of the trips (15 a second) the pairs that would come
+-   closer than need(i, j) (+ a little) are pushed apart as keepApart pushes them (one held to his line, `pinned`, leaves
+-   it all to the other), and each trip takes the push it gets as a detour (the strongest push within 0.6 s, eased in and
+-   out over 0.6 s either side; none at the run's start and eased out over its last second): so a sidestep at a body's
+-   pace starts in time. A few
+-   rounds, each on the trips with their detours so far. trips: [{a, b, v0, v1, slot, pinned}], all T seconds; each gets
+-   its detour. */
+-export function runApart(trips, T, need) {
+-  const n = Math.max(4, Math.ceil(T * 15)),
+-    W = Math.round(0.6 * (n / T)), // (samples in 0.6 s)
+-    m = trips.length,
+-    want = trips.map(a => trips.map(b => need(a.slot, b.slot) + 0.15)),
+-    bell = Array.from({ length: 2 * W + 1 }, (_, j) => Math.cos(((j - W) / (W + 1)) * (Math.PI / 2)) ** 2),
+-    sum = bell.reduce((a, b) => a + b, 0);
+-  for (const r of trips) r.detour = { n, x: new Float64Array(n + 1), z: new Float64Array(n + 1) };
+-  for (let pass = 0; pass < 3; pass++) {
+-    const P = trips.map(r =>
+-        Array.from({ length: n + 1 }, (_, k) => runAt(r.a, r.b, r.v0, r.v1, T, (k * T) / n, r.detour)),
+-      ),
+-      PX = trips.map(() => new Float64Array(n + 1)), // (the pushes, x and z, at every moment)
+-      PZ = trips.map(() => new Float64Array(n + 1));
+-    let any = false;
+-    for (let k = 0; k <= n; k++)
+-      for (let round = 0; round < 3; round++)
+-        for (let i = 0; i < m; i++)
+-          for (let j = i + 1; j < m; j++) {
+-            const w = want[i][j],
+-              ex = P[j][k].x + PX[j][k] - (P[i][k].x + PX[i][k]),
+-              ez = P[j][k].z + PZ[j][k] - (P[i][k].z + PZ[i][k]),
+-              now = Math.hypot(ex, ez);
+-            if (now >= w) continue;
+-            const pi = trips[i].pinned,
+-              pj = trips[j].pinned;
+-            if (pi && pj) continue;
+-            // (apart along the line between them; on top of each other, a fixed way)
+-            const far = now >= 1e-3,
+-              dx = far ? ex : Math.cos(i * 7 + j),
+-              dz = far ? ez : Math.sin(i * 7 + j),
+-              g = (w - now) / (far ? now : 1),
+-              ki = pi ? 0 : pj ? 1 : 0.5;
+-            PX[i][k] -= dx * g * ki;
+-            PZ[i][k] -= dz * g * ki;
+-            PX[j][k] += dx * g * (1 - ki);
+-            PZ[j][k] += dz * g * (1 - ki);
+-            any = true;
+-          }
+-    if (!any) return;
++/* A trip's detour, its way round the others (runPlan): a uniform cubic B-spline over the trip ({h, x, z}: n + 3 control
++   points for n spans of h seconds; x.length is n + 3). Its first three and last three control points are zero, so it
++   leaves and rejoins the trip with no speed and no acceleration of its own. Its offset at tau ([x, z]), and the
++   B-spline's weights there: of the offset, of its first and of its second derivative (per span, per span squared). */
++const SPLINE = [
++  u => [
++    (1 - u) ** 3 / 6,
++    (3 * u ** 3 - 6 * u * u + 4) / 6,
++    (-3 * u ** 3 + 3 * u * u + 3 * u + 1) / 6,
++    u ** 3 / 6,
++  ],
++  u => [-((1 - u) ** 2) / 2, (3 * u * u - 4 * u) / 2, (-3 * u * u + 2 * u + 1) / 2, (u * u) / 2],
++  u => [1 - u, 3 * u - 2, 1 - 3 * u, u],
++];
++function spanOf(d, tau) {
++  const n = d.x.length - 3,
++    f = Math.max(0, Math.min(n, tau / d.h)),
++    j = Math.min(n - 1, Math.floor(f));
++  return [j, f - j];
++}
++export function detourAt(d, tau) {
++  const [j, u] = spanOf(d, tau),
++    b = SPLINE[0](u);
++  let x = 0,
++    z = 0;
++  for (let q = 0; q < 4; q++) [x, z] = [x + b[q] * d.x[j + q], z + b[q] * d.z[j + q]];
++  return [x, z];
++}
++/* The run's planner (version 4: src/arena/playback.js startTransit). Every body's planned path is his trip (runAt) and,
++   for a teammate coming over to the scorer, his come-over on top of it (trip.come(tau): [x, z], worked out in game time:
++   playback.js comePlan); this plans each body's detour (trip.detour) so that the planned paths of every pair keep their
++   allowance (need(slotI, slotJ, tau): keepApart's gap for them at that moment, + PLAN.margin; a reaction's own two,
++   exact(slotI, slotJ), their PAIR gap and no more), the ball handler (pinned) held to his line. Where a detour can do
++   little the allowance eases: over the first PLAN.start seconds to no nearer than the play before left them (a reaction's
++   two excepted), and on the way in (the last TRANSIT.lead) to no further than the next play itself has them.
++   It is one smooth problem, solved by gradient descent with momentum on the detours' control points, a little at a time
++   (PLAN.most a round), until near enough or no better (deterministic: the same inputs give the same detours):
++   - the shortfall of every close pair, squared, looked at 30 times a second (the ones the paths could reach);
++   - every planned path's speed and acceleration above TRANSIT.carry and carryAccel (what the drawn body follows), squared;
++   - a little of each detour's bend and size, so it is as gentle and as small as the others leave it.
++   A detour is only a way round: it starts and ends at zero, so every trip still leaves where he is and comes onto the
++   play's way in as before. Returns how far short of its allowance the closest pair is left in the plan (0: none). */
++export const PLAN = {
++  margin: 0.12, // units over keepApart's gap: keepApart, which is the safety net, has nothing to do
++  span: 0.2, // seconds per span of a detour's B-spline
++  start: 1.0, // seconds at the start of the run in which a detour can do little (it sets off with no speed of its own)
++  rate: 30, // the moments a second the pairs are looked at
++  reach: 1.5, // units: the pairs further apart than allowance + this in the trips alone are left out
++  rounds: 300, // at most
++  step: 0.08,
++  momentum: 0.5,
++  most: 0.04, // units a round
++  enough: 0.03, // units short of a want (of the margin) that is near enough
++  stall: 80, // rounds
++  hinge: { accel: 0.004, speed: 0.01 },
++  bend: 0.02,
++  size: 0.002,
++};
++/* How much of a pair's allowance a detour can do little about, tau seconds into a run T long (0..1): as it starts (where
++   the play before left them) and on the way in (the play's own). keepApart in the run (playback.js) eases a pair's gap
++   that much toward how far apart the plan has them then: it backs the plan up, and does not undo it. */
++export const planEase = (tau, T) =>
++  Math.max(1 - smooth01(tau / PLAN.start), smooth01((tau - T + TRANSIT.lead) / TRANSIT.lead));
++export function runPlan(trips, T, need, exact = () => false) {
++  const m = trips.length,
++    N = Math.max(4, Math.ceil(T * PLAN.rate)),
++    dt = T / N,
++    n = Math.max(4, Math.round(T / PLAN.span)),
++    h = T / n,
++    K = n + 3;
++  for (const r of trips) r.detour = null;
++  // where each trip (and its come-over) has him at every moment, and the B-spline's weights there
++  const BX = [],
++    BZ = [];
++  for (const r of trips) {
++    const X = new Float64Array(N + 1),
++      Z = new Float64Array(N + 1);
++    for (let s = 0; s <= N; s++) {
++      const tau = s * dt,
++        p = runAt(r.a, r.b, r.v0, r.v1, T, tau),
++        c = r.come ? r.come(tau) : null;
++      [X[s], Z[s]] = [p.x + (c ? c[0] : 0), p.z + (c ? c[1] : 0)];
++    }
++    BX.push(X);
++    BZ.push(Z);
++  }
++  const SJ = new Int32Array(N + 1),
++    SW = [0, 1, 2].map(() => new Float64Array((N + 1) * 4));
++  for (let s = 0; s <= N; s++) {
++    const f = Math.min(n, (s * dt) / h),
++      j = Math.min(n - 1, Math.floor(f));
++    SJ[s] = j;
++    for (let o = 0; o < 3; o++) SW[o].set(SPLINE[o](f - j), s * 4);
++  }
++  // the pairs (and moments) the paths could bring too close: [i, j, s, want]. A detour starts and ends at nothing, so
++  // where it can do little the want eases to no more than the trips have them apart: as the run starts (where the play
++  // before left them, PLAN.start) and on the way in (the play's own, the last TRANSIT.lead seconds, as keepApart fades)
++  const close = [];
++  let short = 0;
++  for (let i = 0; i < m; i++)
++    for (let j = i + 1; j < m; j++) {
++      if (trips[i].pinned && trips[j].pinned) continue;
++      const tight = exact(trips[i].slot, trips[j].slot),
++        d0 = Math.hypot(BX[i][0] - BX[j][0], BZ[i][0] - BZ[j][0]);
++      for (let s = 0; s <= N; s++) {
++        const full = need(trips[i].slot, trips[j].slot, s * dt) + (tight ? 0 : PLAN.margin),
++          d = Math.hypot(BX[i][s] - BX[j][s], BZ[i][s] - BZ[j][s]),
++          // (as the run starts no nearer than the play before left them; on the way in, no further than the play has them)
++          ks = tight ? 0 : 1 - smooth01((s * dt) / PLAN.start),
++          kw = smooth01((s * dt - T + TRANSIT.lead) / TRANSIT.lead),
++          a = full + (Math.min(full, d0) - full) * ks,
++          w = a + (Math.min(a, d) - a) * kw;
++        if (d < w + PLAN.reach) close.push(i, j, s, w);
++        if (d < w) short = Math.max(short, w - d);
++      }
++    }
++  if (!short) return 0;
++  const C = close.length / 4,
++    CI = new Int32Array(C),
++    CJ = new Int32Array(C),
++    CS = new Int32Array(C),
++    CW = new Float64Array(C);
++  for (let k = 0; k < C; k++) [CI[k], CJ[k], CS[k], CW[k]] = close.slice(k * 4, k * 4 + 4);
++  const moves = trips.map(r => !r.pinned),
++    CX = trips.map(() => new Float64Array(K)),
++    CZ = trips.map(() => new Float64Array(K)),
++    MX = trips.map(() => new Float64Array(K)),
++    MZ = trips.map(() => new Float64Array(K)),
++    GX = trips.map(() => new Float64Array(K)),
++    GZ = trips.map(() => new Float64Array(K)),
++    DX = trips.map(() => new Float64Array(N + 1)),
++    DZ = trips.map(() => new Float64Array(N + 1));
++  for (let i = 0; i < m; i++) moves[i] &&= CI.includes(i) || CJ.includes(i);
++  // (the trips' own speed and acceleration, at every moment: x and z)
++  const V = trips.map(() => new Float64Array(2 * (N + 1))),
++    A = trips.map(() => new Float64Array(2 * (N + 1)));
++  for (let i = 0; i < m; i++)
++    if (moves[i])
++      for (let s = 0; s <= N; s++) {
++        const a = Math.max(0, s - 1),
++          b = Math.min(N, s + 1),
++          k = Math.max(1, Math.min(N - 1, s));
++        V[i][2 * s] = (BX[i][b] - BX[i][a]) / ((b - a) * dt);
++        V[i][2 * s + 1] = (BZ[i][b] - BZ[i][a]) / ((b - a) * dt);
++        A[i][2 * s] = (BX[i][k + 1] - 2 * BX[i][k] + BX[i][k - 1]) / (dt * dt);
++        A[i][2 * s + 1] = (BZ[i][k + 1] - 2 * BZ[i][k] + BZ[i][k - 1]) / (dt * dt);
++      }
++  const spread = (s, w, gx, gz, i) => {
++    const j = SJ[s],
++      X = GX[i],
++      Z = GZ[i];
++    for (let q = 0; q < 4; q++) {
++      X[j + q] += w[s * 4 + q] * gx;
++      Z[j + q] += w[s * 4 + q] * gz;
++    }
++  };
++  let worst = short,
++    best = Infinity,
++    since = 0;
++  for (let round = 0; round < PLAN.rounds; round++) {
++    for (let i = 0; i < m; i++) {
++      if (!moves[i]) continue;
++      GX[i].fill(0);
++      GZ[i].fill(0);
++      const X = CX[i],
++        Z = CZ[i],
++        W = SW[0];
++      for (let s = 0; s <= N; s++) {
++        const j = SJ[s],
++          o = s * 4;
++        DX[i][s] = W[o] * X[j] + W[o + 1] * X[j + 1] + W[o + 2] * X[j + 2] + W[o + 3] * X[j + 3];
++        DZ[i][s] = W[o] * Z[j] + W[o + 1] * Z[j + 1] + W[o + 2] * Z[j + 2] + W[o + 3] * Z[j + 3];
++      }
++    }
++    // each pair's shortfall
++    worst = 0;
++    for (let k = 0; k < C; k++) {
++      const i = CI[k],
++        j = CJ[k],
++        s = CS[k],
++        w = CW[k],
++        ex = BX[i][s] + DX[i][s] - BX[j][s] - DX[j][s],
++        ez = BZ[i][s] + DZ[i][s] - BZ[j][s] - DZ[j][s];
++      if (ex * ex + ez * ez >= w * w) continue;
++      const d = Math.hypot(ex, ez);
++      if (w - d > worst) worst = w - d;
++      const far = d > 1e-6,
++        f = (2 * (w - d)) / (far ? d : 1),
++        ux = far ? ex : Math.cos(i * 7 + j),
++        uz = far ? ez : Math.sin(i * 7 + j);
++      if (moves[i]) spread(s, SW[0], -f * ux, -f * uz, i);
++      if (moves[j]) spread(s, SW[0], f * ux, f * uz, j);
++    }
++    // each path's speed and acceleration over what the drawn body follows, and the detours' bend and size
++    let over = 0;
+     for (let i = 0; i < m; i++) {
+-      // the strongest push within W samples, then eased over W either side (a cos^2 bell, summing to one)
+-      const X = PX[i],
+-        Z = PZ[i],
+-        mag = Array.from({ length: n + 1 }, (_, k) => Math.hypot(X[k], Z[k])),
+-        top = Array.from({ length: n + 1 }, (_, k) => {
+-          let best = -1,
+-            most = 0;
+-          for (let j = Math.max(0, k - W); j <= Math.min(n, k + W); j++)
+-            if (mag[j] > most) [best, most] = [j, mag[j]];
+-          return best;
+-        }),
+-        D = trips[i].detour;
+-      for (let k = 0; k <= n; k++) {
+-        let x = 0,
+-          z = 0;
+-        for (let j = -W; j <= W; j++) {
+-          const q = top[Math.max(0, Math.min(n, k + j))];
+-          if (q < 0) continue;
+-          x += X[q] * bell[j + W];
+-          z += Z[q] * bell[j + W];
++      if (!moves[i]) continue;
++      const X = CX[i],
++        Z = CZ[i],
++        W1 = SW[1],
++        W2 = SW[2];
++      for (let s = 0; s <= N; s++) {
++        const j = SJ[s],
++          o = s * 4,
++          vx =
++            V[i][2 * s] +
++            (W1[o] * X[j] + W1[o + 1] * X[j + 1] + W1[o + 2] * X[j + 2] + W1[o + 3] * X[j + 3]) / h,
++          vz =
++            V[i][2 * s + 1] +
++            (W1[o] * Z[j] + W1[o + 1] * Z[j + 1] + W1[o + 2] * Z[j + 2] + W1[o + 3] * Z[j + 3]) / h,
++          ax =
++            A[i][2 * s] +
++            (W2[o] * X[j] + W2[o + 1] * X[j + 1] + W2[o + 2] * X[j + 2] + W2[o + 3] * X[j + 3]) / (h * h),
++          az =
++            A[i][2 * s + 1] +
++            (W2[o] * Z[j] + W2[o + 1] * Z[j + 1] + W2[o + 2] * Z[j + 2] + W2[o + 3] * Z[j + 3]) / (h * h),
++          v = Math.hypot(vx, vz),
++          a = Math.hypot(ax, az);
++        if (v > TRANSIT.carry) {
++          const f = (2 * PLAN.hinge.speed * (v - TRANSIT.carry)) / v / h;
++          spread(s, W1, f * vx, f * vz, i);
++          over = Math.max(over, v - TRANSIT.carry);
+         }
+-        // (none at the run's start, where he is, nor at its end, the play's own way in)
+-        const edge = Math.min(1, k / W, (n - k) / Math.round(n / T)), // (over the last second)
+-          e = edge * edge * (3 - 2 * edge);
+-        D.x[k] += (x / sum) * e;
+-        D.z[k] += (z / sum) * e;
++        if (a > TRANSIT.carryAccel) {
++          const f = (2 * PLAN.hinge.accel * (a - TRANSIT.carryAccel)) / a / (h * h);
++          spread(s, W2, f * ax, f * az, i);
++          over = Math.max(over, (a - TRANSIT.carryAccel) / 10);
++        }
++      }
++      for (let k = 1; k < K - 1; k++) {
++        const bx = 2 * PLAN.bend * (X[k + 1] - 2 * X[k] + X[k - 1]),
++          bz = 2 * PLAN.bend * (Z[k + 1] - 2 * Z[k] + Z[k - 1]);
++        GX[i][k - 1] += bx;
++        GX[i][k] -= 2 * bx;
++        GX[i][k + 1] += bx;
++        GZ[i][k - 1] += bz;
++        GZ[i][k] -= 2 * bz;
++        GZ[i][k + 1] += bz;
++      }
++      for (let k = 0; k < K; k++) {
++        GX[i][k] += 2 * PLAN.size * X[k];
++        GZ[i][k] += 2 * PLAN.size * Z[k];
++      }
++    }
++    // (enough: near enough to every want and within the caps; or no nearer for PLAN.stall rounds: what the trips leave
++    // can be done no better, keepApart backs it up)
++    if (worst < PLAN.enough && over < 0.01 && round > 20) break;
++    if (worst + over < best - 0.002) [best, since] = [worst + over, round];
++    else if (round - since > PLAN.stall) break;
++    for (let i = 0; i < m; i++) {
++      if (!moves[i]) continue;
++      for (let k = 3; k < K - 3; k++) {
++        let mx = PLAN.momentum * MX[i][k] - PLAN.step * GX[i][k],
++          mz = PLAN.momentum * MZ[i][k] - PLAN.step * GZ[i][k];
++        const l = Math.hypot(mx, mz);
++        // (a little at a time: no point moves more than PLAN.most a round, so no detour overshoots what it needs)
++        if (l > PLAN.most) [mx, mz] = [(mx / l) * PLAN.most, (mz / l) * PLAN.most];
++        [MX[i][k], MZ[i][k]] = [mx, mz];
++        CX[i][k] += mx;
++        CZ[i][k] += mz;
+       }
++      // (its start: no offset and no speed of its own, but it may turn at once: c0 = c2 = a, c1 = -a / 2)
++      const ax = GX[i][0] + GX[i][2] - GX[i][1] / 2,
++        az = GZ[i][0] + GZ[i][2] - GZ[i][1] / 2;
++      let mx = PLAN.momentum * MX[i][0] - PLAN.step * ax,
++        mz = PLAN.momentum * MZ[i][0] - PLAN.step * az;
++      const l = Math.hypot(mx, mz);
++      if (l > PLAN.most) [mx, mz] = [(mx / l) * PLAN.most, (mz / l) * PLAN.most];
++      [MX[i][0], MZ[i][0]] = [mx, mz];
++      const a = CX[i][0] + mx,
++        b = CZ[i][0] + mz;
++      [CX[i][0], CX[i][1], CX[i][2]] = [a, -a / 2, a];
++      [CZ[i][0], CZ[i][1], CZ[i][2]] = [b, -b / 2, b];
+     }
+   }
++  trips.forEach((r, i) => moves[i] && (r.detour = { h, x: CX[i], z: CZ[i] }));
++  return worst;
+ }
+ 
+ /* Whether every trip [{a, b, v0, v1, offset}] taking T seconds keeps to TRANSIT.plan and planAccel, looked at about every
+-   1/30 s (a trip sets off at the plan speed at most: runAt). offset(T, n): what goes on top of the trip at those n + 1
+-   moments ([[x, z]]: a come-over, src/arena/playback.js comeOverPath): the two together keep to TRANSIT.carry and
+-   carryAccel instead. */
++   1/30 s (a trip sets off at the plan speed at most: runAt). offset(T): what goes on top of the trip in a run that long
++   (tau => [x, z]: a come-over, src/arena/playback.js comePlan, which takes only what the trip leaves of them): the two
++   together keep to TRANSIT.carry and carryAccel too, and it is over before the way in (TRANSIT.lead). */
+ function runKeeps(trips, T) {
+   const n = Math.ceil(T * 30),
+-    h = T / n;
++    h = T / n,
++    keeps = (at, top, most) => {
++      let p = at(0),
++        v = null;
++      for (let k = 1; k <= n; k++) {
++        const q = at(k),
++          u = [(q.x - p.x) / h, (q.z - p.z) / h];
++        if (Math.hypot(...u) > top) return false;
++        // (its acceleration from TRANSIT.handoff on: before that it is how he was moving, which the drawn body takes
++        // over at its own caps, src/arena/playback.js paced)
++        if (v && k * h > TRANSIT.handoff && Math.hypot(u[0] - v[0], u[1] - v[1]) / h > most) return false;
++        [p, v] = [q, u];
++      }
++      return true;
++    };
+   return trips.every(({ a, b, v0, v1, detour, offset }) => {
+-    const off = offset ? offset(T, n) : null,
+-      at = k => {
+-        const q = runAt(a, b, v0, v1, T, k * h, detour);
+-        if (off) [q.x, q.z] = [q.x + off[k][0], q.z + off[k][1]];
+-        return q;
+-      };
+-    let p = at(0),
+-      v = null;
+-    for (let k = 1; k <= n; k++) {
+-      const q = at(k),
+-        u = [(q.x - p.x) / h, (q.z - p.z) / h];
+-      if (Math.hypot(...u) > (off ? TRANSIT.carry : TRANSIT.plan)) return false;
+-      if (v && Math.hypot(u[0] - v[0], u[1] - v[1]) / h > (off ? TRANSIT.carryAccel : TRANSIT.planAccel))
+-        return false;
+-      [p, v] = [q, u];
+-    }
+-    return true;
++    const trip = k => runAt(a, b, v0, v1, T, k * h, detour);
++    if (!keeps(trip, TRANSIT.plan, TRANSIT.planAccel)) return false;
++    if (!offset) return true;
++    // (and with his come-over on top)
++    const off = offset(T);
++    return keeps(
++      k => {
++        const q = trip(k),
++          c = off(k * h);
++        return { x: q.x + c[0], z: q.z + c[1] };
++      },
++      TRANSIT.carry,
++      TRANSIT.carryAccel,
++    );
+   });
+ }
+ /* The shortest time from T0 (seconds; at most 4 more) in which every trip keeps to them (runKeeps), to a thousandth of a
+-   second: it changes no more than the trips do (the same run at any playback speed, whatever frame it starts on). */
++   second. It is a function of the trips and their come-overs alone, and those are taken in game time (playback.js
++   startTransit: from the moment the play before ended, ownPace, comePlan), so a run is planned the same at any playback
++   speed and in slow motion, to within a frame of game time (tests/transit.test.js). */
+ export function runFits(trips, T0) {
+   if (runKeeps(trips, T0)) return T0;
+   let lo = T0,
+     hi = T0 + 4;
+   if (!runKeeps(trips, hi)) return hi;
+   while (hi - lo > 1e-3) {
+     const mid = (lo + hi) / 2;
+     if (runKeeps(trips, mid)) hi = mid;
+     else lo = mid;
+   }
+diff --git a/tests/comeover.test.js b/tests/comeover.test.js
+index 6f941d7..cfe3c70 100644
+--- a/tests/comeover.test.js
++++ b/tests/comeover.test.js
+@@ -155,35 +155,40 @@ test('version 4: the same teammates come over at 2x and 4x playback as at 1x (th
+     for (const s of [2, 4])
+       if (String(at[s]) !== String(at[1])) diff.push(`${n} x${s}: ${at[s]} vs ${at[1]}`);
+   }
+   if (process.env.SHOW) console.log(JSON.stringify(seen));
+   assert.ok(seen[1] >= 5, `come-overs still on at the next play at 1x: ${seen[1]}`);
+   assert.deepEqual(diff, [], JSON.stringify(seen));
+ });
+ 
+ test('version 4: in slow motion the run between plays and the come-overs keep one game clock', () => {
+   // the gym's slow motion (Arena.slowMo, a block's) held at a quarter for the whole possession: the run between plays, the
+-  // come-overs and the play clock all slow down together: the run lasts the game seconds it is planned for (to two game
+-  // frames), in slow motion as at full speed, the same teammates are kept, and they are back on their runs as the next
+-  // play starts
++  // come-overs and the play clock all slow down together: the run is planned as long in slow motion as at full speed (to
++  // a frame of game time at full speed: its plan does not depend on the frame rate, motion.js runPlan) and lasts the game
++  // seconds it is planned for (to two game frames), the same teammates are kept, and they are back on their runs as the
++  // next play starts
+   const slow = e => onFirstSpots(Object.assign(gym(true), { slowMo: () => 0.25 }), e),
+     toPlay = g => g.clipIndex === 1 && !g.transit,
+     game = frames => frames.filter(f => f.clip === 1 && f.transit).reduce((t, f) => t + f.dt, 0),
+     planned = frames => frames.find(f => f.clip === 1 && f.transit)?.dur ?? 0,
+     bad = [];
+   let checked = 0;
+   for (const [n, e] of pool(24).entries()) {
+     if (checked >= 6 || !keptAt1(e).length) continue;
+     checked++;
+     const at = run(e, true, 1, null, toPlay, [...KEEP, 'transit', 'dt', 'dur']),
+       sl = run(e, true, 1, slow(e), toPlay, [...KEEP, 'transit', 'dt', 'dur', 'come']);
+     if (String(kept(sl)) !== String(kept(at))) bad.push(`${n}: come-overs ${kept(sl)} against ${kept(at)}`);
++    if (Math.abs(planned(sl) - planned(at)) > 1 / 60)
++      bad.push(
++        `${n}: planned ${planned(sl).toFixed(3)} game s in slow motion, ${planned(at).toFixed(3)} at full speed`,
++      );
+     for (const [what, f, step] of [
+       ['in slow motion', sl, 0.25 / 60],
+       ['at full speed', at, 1 / 60],
+     ])
+       if (Math.abs(game(f) - planned(f)) > 2 * step)
+         bad.push(
+           `${n} ${what}: the run lasts ${game(f).toFixed(3)} game s, planned ${planned(f).toFixed(3)}`,
+         );
+     for (const i of kept(at))
+       if (Math.hypot(...sl.at(-1).come[i]) > 0.02)
+diff --git a/tests/motionStore.js b/tests/motionStore.js
+index 0721928..244433e 100644
+--- a/tests/motionStore.js
++++ b/tests/motionStore.js
+@@ -42,25 +42,26 @@ export const unpack = text =>
+   JSON.parse(text, (k, x) => {
+     if (!x || typeof x !== 'object' || !x.$a) return x;
+     const buf = Buffer.from(x.b, 'base64'),
+       A = ARRAYS[x.$a],
+       out = new A(buf.byteLength / A.BYTES_PER_ELEMENT);
+     new Uint8Array(out.buffer).set(buf);
+     return out;
+   });
+ 
+ if (process.env.KANGS_MOTION_STORE !== '0') {
+-  const base = path.join(root, 'node_modules/.cache/kangs-motion'),
+-    hash = codeHash(),
+-    dir = path.join(base, hash),
+-    file = key => path.join(dir, `${crypto.createHash('sha1').update(key).digest('hex')}.json`);
+   try {
++    // (a source tree that cannot be read, like a folder that cannot be written, leaves the store off)
++    const base = path.join(root, 'node_modules/.cache/kangs-motion'),
++      hash = codeHash(),
++      dir = path.join(base, hash),
++      file = key => path.join(dir, `${crypto.createHash('sha1').update(key).digest('hex')}.json`);
+     fs.mkdirSync(dir, { recursive: true });
+     for (const old of fs.readdirSync(base))
+       if (old !== hash) fs.rmSync(path.join(base, old), { recursive: true, force: true });
+     setMotionStore({
+       get(key) {
+         try {
+           return unpack(fs.readFileSync(file(key), 'utf8'));
+         } catch {
+           return null;
+         }
+diff --git a/tests/motionStore.test.js b/tests/motionStore.test.js
+index 0545626..ebaead7 100644
+--- a/tests/motionStore.test.js
++++ b/tests/motionStore.test.js
+@@ -1,18 +1,20 @@
+ // tests/motionStore.js: a play kept in the store reads back exactly as motionOf works it out.
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { pack, unpack } from './motionStore.js';
+ import * as B from '../src/basketball.js';
+ import * as L from '../scripts/motion-lib.mjs';
+ 
+ test('the motion store keeps a worked-out play exactly (every array, its type, every value)', () => {
++  // (each play worked out afresh, with no store to read it from: importing tests/motionStore.js turned one on)
++  B.setMotionStore(null);
+   for (const [name, clip] of [
+     ['drive', { ...L.clipOf('drive', { outcome: 'made' }, 'contested', 'home', 1), v: 4 }],
+     [
+       'block',
+       {
+         ...L.clipOf('hook', { outcome: 'block', recovery: 'offense', putback: 'made' }, 'tight', 'away', -1),
+         v: 4,
+       },
+     ],
+     ['steal', { ...L.clipOf('euro', { outcome: 'steal' }, 'open', 'home', -1), v: 3 }],
+diff --git a/tests/playbackHarness.js b/tests/playbackHarness.js
+index e7f3f33..66e7659 100644
+--- a/tests/playbackHarness.js
++++ b/tests/playbackHarness.js
+@@ -1,18 +1,18 @@
+ // The Arena's playback (src/arena/playback.js) on ten plain bodies, without drawing or skeletons: posePlayer puts each body
+ // where the frame wants him, and each frame's game clock (frameDt) is worked out as Arena.frame does. Shared by
+ // tests/comeover.test.js and tests/transit.test.js, with the seeded possessions they play.
+ import * as THREE from 'three';
+ import { playbackMethods } from '../src/arena/playback.js';
+ import { poseMethods } from '../src/arena/pose.js';
+ import { CLIP_SECONDS, sampleClip } from '../src/basketball.js';
+-import { SPACE } from '../src/motion.js';
++import { SPACE, runAt } from '../src/motion.js';
+ import { PAIR } from '../src/reactions.js';
+ import * as L from '../scripts/motion-lib.mjs';
+ 
+ export const dt = 1 / 60,
+   M = L.M; // metres per game unit
+ 
+ /* The Arena's playback on ten bodies. reactions: false drops every reaction as the play resolves (the same play without
+    them, to compare). */
+ export function gym(reactions = true, speed = 1) {
+   const g = Object.assign(Object.create({ ...playbackMethods, ...poseMethods }), {
+@@ -61,43 +61,69 @@ export function step(g) {
+   g.frameDt = g.paused ? 0 : dt * (g.speed || 1) * g.slowMo();
+   g.playFrame(dt);
+ }
+ /* The bodies of a gym put on the first spots of a possession's first play (where a gym that has played before has them,
+    instead of all on one spot: a run from there is no run between plays). */
+ export function onFirstSpots(g, event) {
+   const at = sampleClip(event.plays[0], 0).actors;
+   g.people.forEach((p, i) => p.position.set(at[i].x, 0, at[i].z));
+   return g;
+ }
++/* Version 4's run between plays as it is planned (playback.js startTransit; motion.js runAt, runPlan; the come-overs'
++   comePlan): every body's planned spot `rate` times a game second, from where the play before ended to the next play's
++   start: {dur, at: [[[x, z] by body] by moment]}; null when no such run is on. */
++export function planned(g, rate = 30) {
++  const tr = g.transit;
++  if (!tr?.human) return null;
++  const start = sampleClip(g.clips[g.clipIndex], 0).actors,
++    n = Math.ceil(tr.dur * rate),
++    at = [];
++  for (let k = 0; k <= n; k++) {
++    const tau = (k * tr.dur) / n;
++    at.push(
++      g.people.map((p, i) => {
++        const f = p.userData.from,
++          q = runAt(f, start[i], f.v0, f.v1, tr.dur, tau, f.detour),
++          c = tr.come?.get(p)?.at(tau) || [0, 0];
++        return [q.x + c[0], q.z + c[1]];
++      }),
++    );
++  }
++  return { dur: tr.dur, at };
++}
+ /* What run records of each frame, by name: each body's drawn spot, the clip, whether the run between plays is on, the
+    come-overs (and the pairs a reaction brings together), the play clock and the frame's game seconds, keepApart's push and
+    how far a body is drawn behind his run. */
+ const RECORD = {
+   at: g => g.people.map(p => [p.position.x, p.position.z]),
+   clip: g => g.clipIndex,
+   transit: g => !!g.transit,
+   comes: g => (g.reactions || []).filter(r => r.comes).map(r => g.people.indexOf(r.player)),
+   come: g => g.people.map(p => (p.userData.come ? [p.userData.come.x, p.userData.come.z] : [0, 0])),
+   // the two of each reaction that brings them together (a high five, a chest bump), by slot, and how close it lets them
+   partners: g =>
+     (g.reactions || [])
+       .filter(r => r.partner)
+       .map(r => [g.people.indexOf(r.player), g.people.indexOf(r.partner), PAIR[r.kind]?.gap ?? SPACE.min]),
+   time: g => g.playTime,
+   dt: g => g.frameDt,
+   dur: g => g.transit?.dur ?? null, // (how long the run between plays is planned to last, game seconds)
++  // (the run's plan, on its first frame only: planned)
++  plan: g => (g.transit?.human && !g.transit.recorded ? ((g.transit.recorded = true), planned(g)) : null),
+   // keepApart's push this frame (spacing.off): drawn less this is where the play (with the come-over) wants him
+   off: g =>
+     g.people.map((p, i) => {
+       const o = g.spacing?.off?.[i];
+       return [o?.x || 0, o?.z || 0];
+     }),
++  // where keepApart puts him this frame (spacing.drawn): less its push, where the play (or the run's plan) wants him
++  kept: g => g.spacing?.drawn?.map(q => [q.x, q.z]) ?? null,
+   // how far he is drawn behind where the run between plays (or the start of the play after it) puts him (paced)
+   lag: g =>
+     g.people.map(p => {
+       const s = p.userData.pace;
+       return s ? Math.hypot(s.tx - s.x, s.tz - s.z) : 0;
+     }),
+ };
+ /* Every frame of a possession, as RECORD (or only the names in `fields`). g: the gym to play it on (by default a new one,
+    its bodies on their first spots). until(g): stop after the first frame it holds for. */
+ export function run(
+diff --git a/tests/transit.test.js b/tests/transit.test.js
+index 1f11453..9a46a84 100644
+--- a/tests/transit.test.js
++++ b/tests/transit.test.js
+@@ -1,40 +1,58 @@
+ // Motion version 4: the run between plays (src/arena/playback.js startTransit) is a run a body can make. Seeded
+ // possessions are played one after another on the Arena's playback (tests/playbackHarness.js), so the run goes to both
+ // ends: to the visitors' play after the Kangs' one, and back to the next possession's Kangs play. Every body's drawn path
+ // is measured over 0.1 s windows of game time, from the end of one play through the run to 0.5 s into the next, against
+-// motion:qa's caps for the plays' own bodies (scripts/motion-lib.mjs CAPS), and nobody runs through anybody.
++// motion:qa's caps for the plays' own bodies (scripts/motion-lib.mjs CAPS), and nobody runs through anybody: neither as
++// drawn nor in the run's plan (motion.js runPlan: the trips, the come-overs on top of them and the ways round each other,
++// planned together), which keepApart only backs up, and which is the same plan at any playback speed.
+ import './motionStore.js'; // (each play simulated once for this code: tests/motionStore.js)
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import * as L from '../scripts/motion-lib.mjs';
+-import { SPACE, runFits } from '../src/motion.js';
++import { SPACE, runFits, TRANSIT } from '../src/motion.js';
+ import { run, gym, onFirstSpots, M, CLIPS, possession } from './playbackHarness.js';
++import { sampleClip, CLIP_SECONDS } from '../src/basketball.js';
++import { reactionsFor } from '../src/reactions.js';
+ 
+ const BODY = 0.5; // (units: a body's width, below)
+ const PLAIN = CLIPS.filter(x => ['made', 'miss'].includes(x.clip.outcome)),
+   HOME = PLAIN.filter(x => x.clip.team === 'home'),
+   AWAY = PLAIN.filter(x => x.clip.team === 'away');
+ 
+-/* Chains of seeded possessions, each chain played on one gym at `speed`: the frames of the whole chain, and the events. */
++/* Chains of seeded possessions, each chain played on one gym at `speed`: the frames of the whole chain, and the events
++   (each frame's `event`, and `n`: its place in the chain). Worked out once per speed for the file's tests. */
++const CHAINS = new Map();
+ function chains(speed, n = 6, length = 3, seed = 21) {
++  if (CHAINS.has(speed)) return CHAINS.get(speed);
+   const r = L.rng(seed),
+     out = [];
+   for (let c = 0; c < n; c++) {
+     const events = Array.from({ length }, () => possession(r, HOME, AWAY)),
+       g = onFirstSpots(gym(true, speed), events[0]),
+       frames = [];
+-    for (const e of events)
+-      for (const f of run(e, true, speed, g, null, ['at', 'clip', 'transit', 'dt', 'lag', 'partners']))
+-        frames.push({ ...f, event: e });
++    for (const [k, e] of events.entries())
++      for (const f of run(e, true, speed, g, null, [
++        'at',
++        'clip',
++        'transit',
++        'dt',
++        'lag',
++        'partners',
++        'plan',
++        'off',
++        'kept',
++      ]))
++        frames.push({ ...f, event: e, n: k });
+     out.push(frames);
+   }
++  CHAINS.set(speed, out);
+   return out;
+ }
+ /* Every run between plays in a chain (and every start of a play without one), but the chain's first play: its first
+    frame, the next play's first frame and the frame 0.5 s of game time into that play. */
+ function seams(frames) {
+   const out = [];
+   for (let k = 1; k < frames.length; k++) {
+     const a = frames[k - 1],
+       b = frames[k];
+     if (b.event === frames[0].event && b.clip === 0) continue;
+@@ -73,40 +91,79 @@ function pace(frames, from, to) {
+         b = v(i, k - w);
+       if (a) speed = Math.max(speed, Math.hypot(...a) * M);
+       if (a && b)
+         accel = Math.max(accel, (Math.hypot(a[0] - b[0], a[1] - b[1]) / ((T[k] - T[k - 2 * w]) / 2)) * M);
+     }
+   return { speed, accel };
+ }
+ /* How long (game seconds in a row, the frames' frameDt) any two bodies stay closer than `body` units, and below their own
+    allowance less 0.02 (SPACE.min, or a reaction's PAIR gap for its two), in the frames from..to of a run: {body, space},
+    the longest of each, and where. */
+-function closeness(frames, from, to) {
+-  const out = { body: 0, space: 0, at: {} },
++function closeness(frames, from, to, only = null) {
++  return apart(
++    frames.slice(from, to).map(f => ({ at: f.at, dt: f.dt })),
++    frames[from].partners,
++    only,
++    from,
++  );
++}
++/* The same over moments [{at: [[x, z] by body], dt}] (a run's frames, or its plan), with the reactions' pairs (partners);
++   only: [i, j], that pair alone. */
++function apart(moments, partners, only = null, first = 0) {
++  const out = { body: 0, space: 0, closest: Infinity, at: {} },
+     under = { body: new Map(), space: new Map() };
+-  for (let k = from; k < to; k++) {
+-    const f = frames[k];
++  moments.forEach((f, k) => {
+     for (let i = 0; i < 10; i++)
+       for (let j = i + 1; j < 10; j++) {
++        if (only && !(only[0] === i && only[1] === j)) continue;
+         const d = Math.hypot(f.at[i][0] - f.at[j][0], f.at[i][1] - f.at[j][1]),
+-          pair = f.partners.find(([a, b]) => (a === i && b === j) || (a === j && b === i)),
++          pair = partners.find(([a, b]) => (a === i && b === j) || (a === j && b === i)),
+           allow = pair ? pair[2] : SPACE.min,
+           key = i * 10 + j;
++        out.closest = Math.min(out.closest, d);
+         for (const [what, below] of [
+           ['body', d < BODY],
+           ['space', d < allow - 0.02],
+         ]) {
+           const t = below ? (under[what].get(key) || 0) + f.dt : 0;
+           under[what].set(key, t);
+-          if (t > out[what]) [out[what], out.at[what]] = [t, `${i}-${j} f${k}`];
++          if (t > out[what]) [out[what], out.at[what]] = [t, `${i}-${j} f${first + k}`];
+         }
+       }
++  });
++  return out;
++}
++/* The plan recorded on a run's first frame (tests/playbackHarness.js planned), as moments for apart, up to the way in (the
++   last TRANSIT.lead seconds: the next play's own path to its start, which the plan does not change). */
++const planMoments = plan => {
++  const h = plan.dur / (plan.at.length - 1);
++  return plan.at.filter((at, k) => k * h <= plan.dur - TRANSIT.lead).map(at => ({ at, dt: h }));
++};
++/* keepApart in a run, the plan's safety net: how many body-frames it pushes (its offset over 0.01), and the frames where
++   it pushes one into a third (nearer him than the plan has them, by 0.02, and inside SPACE.min less 0.02, the third not
++   pushed himself). */
++function pushes(frames, from, to) {
++  const out = { pushed: 0, bodyFrames: 0, third: [] };
++  for (let k = from; k < to; k++) {
++    const { off, kept } = frames[k];
++    if (!kept) continue;
++    for (let i = 0; i < 10; i++) {
++      out.bodyFrames++;
++      if (Math.hypot(...off[i]) <= 0.01) continue;
++      out.pushed++;
++      for (let j = 0; j < 10; j++) {
++        if (j === i || Math.hypot(...off[j]) > 0.01) continue;
++        const now = Math.hypot(kept[i][0] - kept[j][0], kept[i][1] - kept[j][1]),
++          plan = Math.hypot(kept[i][0] - off[i][0] - kept[j][0], kept[i][1] - off[i][1] - kept[j][1]);
++        if (now < plan - 0.02 && now < SPACE.min - 0.02) out.third.push(`${i}->${j} f${k} ${now.toFixed(3)}`);
++      }
++    }
+   }
+   return out;
+ }
+ /* The change of drawn speed (m/s^2) of any body from the last frame of the play before to the first of the run (frame k):
+    the run takes him over moving as he was. */
+ function entry(frames, k) {
+   const v = (i, j) => [
+     (frames[j].at[i][0] - frames[j - 1].at[i][0]) / frames[j].dt,
+     (frames[j].at[i][1] - frames[j - 1].at[i][1]) / frames[j].dt,
+   ];
+@@ -125,76 +182,172 @@ test('version 4: the run between plays is a run a body can make: at most 9.5 m/s
+     runs: 0,
+     made: 0,
+     miss: 0,
+     ends: new Set(),
+     speed: 0,
+     accel: 0,
+     entry: 0,
+     gap: 0,
+     body: { 1: 0, 4: 0 }, // (by playback speed)
+     space: { 1: 0, 4: 0 },
+-    where: { body: {}, space: {} },
++    plan: { body: 0, space: 0, closest: Infinity },
++    where: { body: {}, space: {}, plan: {} },
++    pushed: { 1: 0, 4: 0 },
++    bodyFrames: { 1: 0, 4: 0 },
++    third: [],
+     worst: '',
+   };
+   for (const speed of [1, 4])
+     for (const frames of chains(speed)) {
+       for (const s of seams(frames)) {
+         S.seams++;
+         S.runs += s.transit;
+         S[s.clip.outcome] = (S[s.clip.outcome] || 0) + 1;
+         S.ends.add(s.clip.team);
+         const p = pace(frames, s.start - 1, s.end);
+         if (p.speed > S.speed || p.accel > S.accel)
+           S.worst = `${speed}x ${s.clip.kind}/${s.clip.outcome} ${p.speed.toFixed(2)} m/s ${p.accel.toFixed(1)} m/s^2`;
+         S.speed = Math.max(S.speed, p.speed);
+         S.accel = Math.max(S.accel, p.accel);
+         S.entry = Math.max(S.entry, entry(frames, s.start));
+         // when the next play begins (the run's last frame), everyone is drawn where the run puts him (lag: behind it)
+         if (s.transit) S.gap = Math.max(S.gap, ...frames[s.play - 1].lag);
+-        const c = closeness(frames, s.start, s.play);
++        if (!s.transit) continue;
++        const c = closeness(frames, s.start, s.play),
++          name = `${speed}x ${s.clip.kind}/${s.clip.outcome}`;
+         for (const what of ['body', 'space'])
+           if (c[what] > S[what][speed])
+-            [S[what][speed], S.where[what][speed]] = [
+-              c[what],
+-              `${speed}x ${s.clip.kind}/${s.clip.outcome} ${c.at[what]}`,
+-            ];
++            [S[what][speed], S.where[what][speed]] = [c[what], `${name} ${c.at[what]}`];
++        // the plan itself (recorded on the run's first frame)
++        const q = apart(planMoments(frames[s.start].plan), frames[s.start].partners);
++        for (const what of ['body', 'space', 'closest'])
++          if (what === 'closest' ? q[what] < S.plan[what] : q[what] > S.plan[what])
++            [S.plan[what], S.where.plan[what]] = [q[what], `${name} ${q.at[what] || ''}`];
++        const k = pushes(frames, s.start, s.play);
++        S.pushed[speed] += k.pushed;
++        S.bodyFrames[speed] += k.bodyFrames;
++        S.third.push(...k.third.map(x => `${name} ${x}`));
+       }
+     }
+   if (process.env.SHOW) console.log(JSON.stringify({ ...S, ends: [...S.ends] }));
+   assert.ok(S.runs >= 40 && S.made >= 10 && S.miss >= 10, JSON.stringify(S));
+   assert.deepEqual([...S.ends].sort(), ['away', 'home'], 'runs to both ends');
+   assert.ok(S.speed <= L.CAPS.speed, `drawn speed ${S.speed.toFixed(2)} m/s (${S.worst})`);
+   assert.ok(S.accel <= L.CAPS.accel, `drawn acceleration ${S.accel.toFixed(2)} m/s^2 (${S.worst})`);
+   assert.ok(S.entry <= L.CAPS.accel, `taken over at ${S.entry.toFixed(1)} m/s^2 as the run starts`);
+   // nobody runs through anybody, every pair (a teammate coming over too), in game time:
+   // - closer than a body's width (BODY: twice the shoulder joint's half-width, motion.js SELF.half, 0.233-0.284 for the
+   //   three builds) for at most 0.1 s in a row: a brush, never through each other;
+   // - inside his personal space (below the allowance less 0.02, as motion:qa: SPACE.min, or a reaction's PAIR gap) for at
+   //   most 1.0 s in a row: two jogging bodies passing at 2 units/s cross each other's 1.9 units (twice SPACE.min) in that.
+-  // Keeping the run above body width entirely is for a joint planner of trips, come-overs and detours (docs/motion-log.md):
+-  // at 4x a come-over that crosses a trip still brings two bodies closer than that for longer (the subtest below, todo).
++  // The same two bounds hold for the plan itself (every body's trip, his come-over and his way round the others, up to the
++  // next play's own way in), and keepApart, which backs the plan up, seldom has
++  // anything to do (at most 2% of the bodies' frames in the run) and never pushes anyone into a third.
+   const body = speed =>
+       `closer than a body's width for ${S.body[speed].toFixed(3)} s (${S.where.body[speed]})`,
+     space = speed => `inside personal space for ${S.space[speed].toFixed(3)} s (${S.where.space[speed]})`;
+-  assert.ok(S.body[1] <= 0.1, body(1));
+-  for (const speed of [1, 4]) assert.ok(S.space[speed] <= 1.0, space(speed));
++  for (const speed of [1, 4]) {
++    assert.ok(S.body[speed] <= 0.1, body(speed));
++    assert.ok(S.space[speed] <= 1.0, space(speed));
++    const share = S.pushed[speed] / S.bodyFrames[speed];
++    assert.ok(
++      share <= 0.02,
++      `${speed}x: keepApart pushes in ${(share * 100).toFixed(2)}% of the bodies' frames`,
++    );
++  }
++  assert.ok(
++    S.plan.body <= 0.1,
++    `planned closer than a body's width for ${S.plan.body.toFixed(3)} s (${S.where.plan.body})`,
++  );
++  assert.ok(
++    S.plan.space <= 1.0,
++    `planned inside personal space for ${S.plan.space.toFixed(3)} s (${S.where.plan.space})`,
++  );
++  assert.deepEqual(
++    S.third.slice(0, 5),
++    [],
++    `keepApart pushes a body into a third (${S.third.length} frames)`,
++  );
+   assert.ok(S.gap < 0.02, `short of his spot by ${S.gap.toFixed(3)} when the next play begins`);
+-  await t.test(
+-    'at 4x, closer than a body width for at most 0.1 s in a row',
+-    {
+-      todo: 'a joint planner of trips, come-overs and detours: runApart plans no come-over paths (docs/motion-log.md)',
+-    },
+-    st => {
+-      st.diagnostic(body(4));
+-      assert.ok(S.body[4] <= 0.1, body(4));
++});
++
++test('version 4: the runs that brought two bodies together before the joint planner keep them apart (named cases)', () => {
++  // the transit chains' runs where a come-over crossed a trip (chain 3, the run into the visitors' made dunk, 1-6) and
++  // where a plan from the play's own start went wrong (chain 5: the euro, 2-9; the hook, 3-5; the floater, 0-8): that
++  // pair as drawn and as planned, at 1x and 4x, against the bounds above
++  const CASES = [
++      ['chain 3 dunk', 3, 2, 1, [1, 6]],
++      ['chain 5 euro', 5, 2, 0, [2, 9]],
++      ['chain 5 hook', 5, 2, 1, [3, 5]],
++      ['chain 5 floater', 5, 1, 0, [0, 8]],
++    ],
++    bad = [],
++    seen = [];
++  for (const speed of [1, 4])
++    for (const [name, c, n, clip, pair] of CASES) {
++      const frames = chains(speed)[c],
++        start = frames.findIndex(f => f.n === n && f.clip === clip),
++        end = frames.findIndex((f, k) => k > start && !f.transit),
++        kind = frames[start].event.plays[clip].kind,
++        drawn = closeness(frames, start, end, pair),
++        plan = apart(planMoments(frames[start].plan), frames[start].partners, pair);
++      seen.push(
++        `${speed}x ${name} (${kind}) ${pair.join('-')}: drawn ${drawn.closest.toFixed(3)}, planned ${plan.closest.toFixed(3)}`,
++      );
++      for (const [what, q] of [
++        ['drawn', drawn],
++        ['planned', plan],
++      ]) {
++        if (q.body > 0.1)
++          bad.push(`${speed}x ${name}: ${what} closer than a body's width for ${q.body.toFixed(3)} s`);
++        if (q.space > 1.0)
++          bad.push(`${speed}x ${name}: ${what} inside personal space for ${q.space.toFixed(3)} s`);
++      }
++    }
++  if (process.env.SHOW) console.log(seen.join('\n'));
++  assert.deepEqual(bad, []);
++});
++
++test('version 4: a run with a come-over is planned the same at 1x, 4x and in slow motion (to a frame of game time)', () => {
++  // made Kangs possessions where a teammate is still coming over to the scorer as the run to the visitors' play starts:
++  // the run's planned length (game seconds) at 4x within a 4x frame of game time (4/60 s) of 1x, and in slow motion (a
++  // quarter, held for the whole possession; half of them) within a 1x frame (1/60 s)
++  const MADE = CLIPS.filter(x => x.clip.outcome === 'made' && x.clip.team === 'home'),
++    NEXT = CLIPS.filter(x => x.clip.team === 'away'),
++    r = L.rng(11),
++    toRun = g => g.clipIndex === 1 && !!g.transit,
++    planned = (e, speed, slow = false) => {
++      const g = onFirstSpots(gym(true, speed), e);
++      if (slow) g.slowMo = () => 0.25;
++      const f = run(e, true, speed, g, toRun, ['dur', 'come']).at(-1);
++      return { dur: f.dur, coming: f.come.some(c => Math.hypot(...c) > 0.01) };
+     },
+-  );
++    bad = [];
++  let checked = 0;
++  for (let n = 0; n < 60 && checked < 12; n++) {
++    const e = possession(r, MADE, NEXT);
++    // (a play whose reactions send nobody over has no come-over in its run)
++    const end = sampleClip(e.plays[0], CLIP_SECONDS).actors;
++    if (!reactionsFor(e.plays[0], { pos: end, o: 0 }).some(x => x.role === 'mate')) continue;
++    const at1 = planned(e, 1);
++    if (!at1.coming || at1.dur == null) continue;
++    checked++;
++    for (const [what, q, frame] of [
++      ['4x', planned(e, 4), 4 / 60],
++      // (slow motion draws four times the frames: half of them)
++      ...(checked % 2 ? [['slow motion', planned(e, 1, true), 1 / 60]] : []),
++    ])
++      if (Math.abs(q.dur - at1.dur) > frame)
++        bad.push(`${n} ${what}: ${q.dur.toFixed(3)} s against ${at1.dur.toFixed(3)} s at 1x`);
++  }
++  assert.ok(checked >= 12, `runs with a come-over: ${checked}`);
++  assert.deepEqual(bad, []);
+ });
+ 
+ test('version 4: a run that starts faster than the plan speed takes about as long as one that starts at it', () => {
+   // (a replay restarted in the middle of a play, or an in-play push on its last frame, can leave a body drawn moving at up
+   // to the drawn body's cap, 9.3 m/s, faster than a trip is planned at, 8.3 m/s: he brakes into his trip)
+   const trip = ms => ({ a: { x: 0, z: 0 }, b: { x: 30, z: 0 }, v0: [ms / L.M, 0], v1: [0, 0] }),
+     at = ms => runFits([trip(ms)], 4.4),
+     base = at(8.3);
+   for (const ms of [8.6, 9.0, 9.3])
+     assert.ok(

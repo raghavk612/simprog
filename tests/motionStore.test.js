@@ -6,6 +6,8 @@ import * as B from '../src/basketball.js';
 import * as L from '../scripts/motion-lib.mjs';
 
 test('the motion store keeps a worked-out play exactly (every array, its type, every value)', () => {
+  // (each play worked out afresh, with no store to read it from: importing tests/motionStore.js turned one on)
+  B.setMotionStore(null);
   for (const [name, clip] of [
     ['drive', { ...L.clipOf('drive', { outcome: 'made' }, 'contested', 'home', 1), v: 4 }],
     [
