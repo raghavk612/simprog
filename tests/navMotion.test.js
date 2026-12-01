@@ -30,7 +30,11 @@ test('Game day morphs like every other tab, going to it and from it', () => {
   assert.equal(tabMorphs({ ...click, from: 'home', to: 'game' }), true, 'from its own group');
   assert.equal(tabMorphs({ ...click, from: 'game', to: 'home' }), true, 'away from it');
   assert.equal(tabMorphs({ ...click, to: 'game', reduced: true }), false, 'reduced motion still skips it');
-  assert.equal(tabMorphs({ ...click, to: 'game', nav: false }), false, 'the purple way forward still does not morph');
+  assert.equal(
+    tabMorphs({ ...click, to: 'game', nav: false }),
+    false,
+    'the purple way forward still does not morph',
+  );
 });
 
 test('no morph on the way to play: Continue from the title, the purple way forward, Tip off', () => {
