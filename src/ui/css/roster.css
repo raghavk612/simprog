@@ -1,6 +1,7 @@
 /* The Roster's court (src/ui/views/court.js builds its markup; screens/roster.js holds the pick and makes the swaps):
    what the laptop and phone layouts share, laid out here as one plain column that works at any width. roster.full.css
-   and roster.compact.css arrange it. Its high contrast and forced colours are at the end of a11y.css.
+   and roster.compact.css arrange it. Its high contrast and forced colours are at the end of a11y.css. The player
+   profile, which any page opens, is roster-profile.css, right after this file.
 
    From the top: the row with the roster's count, the "Starting five rating" meter and the tools; the half court with
    the starting five on its spots; the bench; and, while a bench player is picked, the hint. The court is a drawn

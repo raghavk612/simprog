@@ -1,8 +1,10 @@
 // Scenarios for the Roster's court (src/ui/views/court.js, src/ui/screens/roster.js): picking a bench player and then a
 // starter, or dragging one onto the other, swaps them; Esc cancels a pick; a starter with nothing picked opens the
-// profile; "Pick my best five" when those five already start; and what today's Roster did stays reachable. Each starts
-// on the first week of the season, the break ended, with the best five starting, unless it names another save. The
-// laptop and phone layouts have their own files beside this one (roster.full.mjs, roster.compact.mjs).
+// profile; "Pick my best five" when those five already start; and what today's Roster did stays reachable. Then the
+// full-screen player profile (src/ui/views/profile.js): it opens and closes, flips through the court and then the
+// bench, renames in place, and reveals its numbers, hexagon and arc. Each starts on the first week of the season, the
+// break ended, with the best five starting, unless it names another save. The laptop and phone layouts have their own
+// files beside this one (roster.full.mjs, roster.compact.mjs).
 import * as E from '../../src/engine.js';
 
 const DESKTOP = [1440, 900],
@@ -14,6 +16,13 @@ const QUICK_MS = 40; // between the presses of two swaps made in a hurry: well i
 const CLONE_GONE_MS = 1000;
 const WATCH_MS = 2000; // a class a motion puts on, at most
 const NEAR_PX = 1;
+const GAMES_PLAYED = 4; // enough for a development arc (it needs two)
+const TURN_OUT_MS = 230, // a flip: the old player turns out, then the new one in
+  TURN_IN_MS = 330;
+const REVEAL_MS = 900;
+const FRAME_SLACK_MS = 120; // a motion ends on the first frame after its time, and a busy machine's frames run late
+const SWIPE_PX = 50; // a swipe across the hero flips from here
+const TABS_ROUND = 12; // more Tab presses than the profile has controls
 
 const week = saves => {
   E.endBreak(saves.pre);
@@ -27,6 +36,8 @@ const fourStart = saves => {
   sat.minutes = 0;
   return s;
 };
+// Four games into the season: real figures, and a development arc to draw.
+const played = saves => E.playTo(saves.pre, GAMES_PLAYED);
 const onRoster = (name, run, extra = {}) => ({
   name,
   viewport: DESKTOP,
@@ -94,6 +105,76 @@ async function pressCards([ids, gap]) {
   return flying;
 }
 
+// The open profile: whose it is, what it says, whether it fills the window and where the focus is. Null when none is.
+function profileNow() {
+  const dialog = document.querySelector('#modal'),
+    pf = dialog.querySelector('.pf');
+  if (!dialog.open || !pf) return null;
+  const box = dialog.getBoundingClientRect(),
+    active = document.activeElement,
+    text = sel => pf.querySelector(sel)?.textContent.trim() ?? null;
+  return {
+    id: +pf.querySelector('#rename-form').dataset.id,
+    name: pf.querySelector('#rename').value,
+    label: pf.querySelector('#rename').getAttribute('aria-label'),
+    title: dialog.querySelector('h1')?.textContent.trim() ?? null,
+    labelled: dialog.getAttribute('aria-labelledby') === dialog.querySelector('h1')?.id,
+    count: text('.pf-count'),
+    ovr: text('.pf-ovr [data-count]'),
+    full: dialog.classList.contains('full'),
+    box: [box.left, box.top, box.width, box.height].map(Math.round),
+    window: [0, 0, innerWidth, innerHeight],
+    turning: pf.querySelector('.pf-flip').style.transform !== '',
+    focusIn: dialog.contains(active),
+    focusOn: active?.id || active?.dataset.action || active?.tagName.toLowerCase(),
+  };
+}
+// Presses `key` `times` times in one task, as key events on whatever has the focus, and says whose profile shows and
+// whether it is turning after each press.
+function pressKeys([key, times]) {
+  const seen = [];
+  for (let i = 0; i < times; i++) {
+    document.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+    );
+    const pf = document.querySelector('#modal .pf');
+    seen.push({
+      id: +pf.querySelector('#rename-form').dataset.id,
+      turning: pf.querySelector('.pf-flip').style.transform !== '',
+    });
+  }
+  return seen;
+}
+// Watches the profile frame by frame for `ms`: when the player shown changed, when the turn was over, what the overall
+// read from then on (from the start, if nobody else is shown), and every animation the reveal played (its name and
+// when it ends).
+function watchProfile(ms) {
+  return new Promise(done => {
+    const flip = () => document.querySelector('#modal .pf-flip'),
+      shown = () => +document.querySelector('#modal #rename-form').dataset.id,
+      first = shown(),
+      from = performance.now(),
+      seen = { swapAt: null, stillAt: null, ovr: [], motions: {}, revealing: 0 };
+    const tick = () => {
+      const now = performance.now() - from;
+      if (seen.swapAt === null && shown() !== first) {
+        seen.swapAt = Math.round(now);
+        seen.ovr = [];
+      }
+      if (seen.stillAt === null && flip().style.transform === '') seen.stillAt = Math.round(now);
+      const ovr = document.querySelector('#modal .pf-ovr [data-count]').textContent.trim();
+      if (seen.ovr.at(-1) !== ovr) seen.ovr.push(ovr);
+      if (document.querySelector('#modal .pf.pf-reveal')) seen.revealing++;
+      for (const a of document.getAnimations())
+        if (a.animationName && a.effect?.target?.closest?.('.pf'))
+          seen.motions[a.animationName] = a.effect.getComputedTiming().endTime;
+      if (now < ms) return requestAnimationFrame(tick);
+      done(seen);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
 // ---- Small helpers ----
 
 const court = page => page.evaluate(courtNow);
@@ -102,6 +183,51 @@ const toasts = page => page.evaluate(toastsNow);
 const main = id => `#app .ct .pc-main[data-id="${id}"]`;
 const last = name => name.trim().split(/\s+/).at(-1);
 const same = (a, b) => [...a].sort().join() === [...b].sort().join();
+const profile = page => page.evaluate(profileNow);
+const shows = (page, id) =>
+  page
+    .waitForFunction(want => +document.querySelector('#modal[open] #rename-form')?.dataset.id === want, id, {
+      timeout: WATCH_MS,
+    })
+    .then(
+      () => true,
+      () => false,
+    );
+// Does `act` (a function for the page, as text, with its argument) and watches the profile for `ms`, in one task, so
+// the watch begins with the act.
+const actAndWatch = (page, act, arg, ms) =>
+  page.evaluate(
+    ([doIt, given, watch, time]) => {
+      new Function(`return (${doIt})(${JSON.stringify(given)})`)();
+      return new Function(`return (${watch})(${time})`)();
+    },
+    [String(act), arg, String(watchProfile), ms],
+  );
+// Until the profile is neither turning nor revealing.
+const profileStill = page =>
+  page
+    .waitForFunction(
+      () =>
+        document.querySelector('#modal .pf-flip')?.style.transform === '' &&
+        !document.querySelector('#modal .pf.pf-reveal'),
+      null,
+      { timeout: WATCH_MS },
+    )
+    .catch(() => {});
+// Opens `id`'s profile from his card on the court, as a script click (a phone's docked bars can cover a card).
+async function openProfile(page, id) {
+  await page.evaluate(sel => {
+    const card = document.querySelector(sel);
+    card.focus();
+    card.click();
+  }, main(id));
+  await page.waitForSelector('#modal[open] .pf');
+}
+// The order profiles flip in, as the court shows it: its spots from the left, then the bench.
+const flipOrderShown = async page => {
+  const { starters, bench } = await court(page);
+  return [...starters, ...bench];
+};
 const centre = async (page, selector) => {
   const b = await page.locator(selector).boundingBox();
   return [b.x + b.width / 2, b.y + b.height / 2];
@@ -625,5 +751,414 @@ export const scenarios = [
       h.check((await on()) === 4, `after a pick redraws the page the last dot is still on (${await on()})`);
     },
     { viewport: PHONE, touch: true },
+  ),
+  onRoster('roster: a pick does not outlive a visit to another page', async (page, h) => {
+    const [inn] = (await court(page)).bench;
+    await page.click(main(inn));
+    h.check((await court(page)).picked.join() === String(inn), 'a bench card is picked');
+    h.check(await h.open('home'), 'Home opens');
+    h.check(await h.open('roster'), 'and the Roster again');
+    const back = await court(page);
+    h.check(
+      back.picked.length === 0 && back.hint === null,
+      `nobody is picked any more (${JSON.stringify(back)})`,
+    );
+  }),
+
+  // ---- The player profile ----
+  onRoster('profile: opens full screen; Esc closes it and focus returns to the card', async (page, h) => {
+    const start = await court(page),
+      { names } = await season(page),
+      who = start.starters[2];
+    await page.click(main(who));
+    await page.waitForSelector('#modal[open] .pf');
+    await profileStill(page);
+    const at = await profile(page);
+    h.check(at.id === who && at.name === names[who], `his profile opens (${JSON.stringify(at)})`);
+    h.check(
+      at.full && at.box.join() === at.window.join(),
+      `and fills the window (${at.box} of ${at.window})`,
+    );
+    h.check(at.labelled && at.title.includes(names[who]), `the dialog is named after him (${at.title})`);
+    h.check(at.focusIn, `the focus is inside it (${at.focusOn})`);
+    const stops = [];
+    for (let i = 0; i < TABS_ROUND; i++) {
+      await page.keyboard.press('Tab');
+      stops.push(await page.evaluate(() => !document.querySelector('#app').contains(document.activeElement)));
+    }
+    h.check(stops.every(Boolean), `Tab never leaves it for the page behind (${stops})`);
+    await page.keyboard.press('Escape');
+    h.check(await page.evaluate(() => !document.querySelector('#modal').open), 'Esc closes it');
+    h.check(
+      await page.evaluate(id => document.activeElement?.matches(`.pc-main[data-id="${id}"]`), who),
+      'and the focus is back on his card',
+    );
+    // its close event, which makes it an ordinary dialog again, comes a moment after it closes
+    await page
+      .waitForFunction(() => !document.querySelector('#modal').classList.contains('full'), null, {
+        timeout: WATCH_MS,
+      })
+      .catch(() => {});
+    h.check(
+      await page.evaluate(() => !document.querySelector('#modal').classList.contains('full')),
+      'the dialog is an ordinary one again for whatever opens next',
+    );
+  }),
+  onRoster(
+    'profile: ← and → flip in court-then-bench order',
+    async (page, h) => {
+      const order = await flipOrderShown(page),
+        last = order.length - 1;
+      await openProfile(page, order[0]);
+      await profileStill(page);
+      h.check(
+        (await profile(page)).count.startsWith(`1 / ${order.length}`),
+        `it opens on the first of ${order.length} (${(await profile(page)).count})`,
+      );
+      const walked = [];
+      for (let i = 1; i <= order.length; i++) {
+        await page.keyboard.press('ArrowRight');
+        await shows(page, order[i % order.length]);
+        walked.push((await profile(page)).id);
+      }
+      h.check(
+        walked.join() === [...order.slice(1), order[0]].join(),
+        `→ goes through the court, then the bench, and round to the first (${walked} of ${order})`,
+      );
+      await page.keyboard.press('ArrowLeft');
+      h.check(await shows(page, order[last]), '← from the first goes to the last');
+      h.check(
+        (await profile(page)).count.startsWith(`${order.length} / ${order.length}`),
+        `and the count says so (${(await profile(page)).count})`,
+      );
+      await page.keyboard.press('ArrowRight');
+      await shows(page, order[0]);
+      await profileStill(page);
+      // One flip, watched: the old player turns out for 230 ms, then the new one turns in for 330 ms.
+      const watched = await actAndWatch(
+        page,
+        pressKeys,
+        ['ArrowRight', 1],
+        TURN_OUT_MS + TURN_IN_MS + REVEAL_MS,
+      );
+      h.check(
+        watched.swapAt >= TURN_OUT_MS - FRAME_SLACK_MS && watched.swapAt <= TURN_OUT_MS + FRAME_SLACK_MS,
+        `the old player turns out in about ${TURN_OUT_MS} ms (${watched.swapAt})`,
+      );
+      h.check(
+        watched.stillAt - watched.swapAt >= TURN_IN_MS - FRAME_SLACK_MS &&
+          watched.stillAt - watched.swapAt <= TURN_IN_MS + FRAME_SLACK_MS,
+        `and the new one in in about ${TURN_IN_MS} ms (${watched.stillAt - watched.swapAt})`,
+      );
+      await profileStill(page);
+      // Two presses in one task: the second lands the first flip at once and starts its own.
+      const quick = await page.evaluate(pressKeys, ['ArrowRight', 2]);
+      h.check(
+        quick[0].id === order[1] && quick[0].turning,
+        `a press starts the turn with the old player still showing (${JSON.stringify(quick[0])})`,
+      );
+      h.check(
+        quick[1].id === order[2] && quick[1].turning,
+        `a second press lands it at once and turns again (${JSON.stringify(quick[1])})`,
+      );
+      h.check(await shows(page, order[3]), 'and ends two players on');
+      await profileStill(page);
+      // The arrows on the screen do the same, and keep the focus.
+      await page.click('#modal [data-action="pf-step"][data-step="-1"]');
+      h.check(await shows(page, order[2]), 'the Previous arrow flips back');
+      h.check(
+        await page.evaluate(() => document.activeElement?.dataset.step === '-1'),
+        'and keeps the focus',
+      );
+      // In the name field the arrow keys move the caret, not the profile.
+      await profileStill(page);
+      await page.focus('#modal #rename');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowLeft');
+      await page.waitForTimeout(TURN_OUT_MS + FRAME_SLACK_MS);
+      h.check((await profile(page)).id === order[2], 'in the name field ← and → do not flip');
+    },
+    { save: 'full' },
+  ),
+  onRoster(
+    'profile: click the name, type, press Enter; it saves and the profile stays open',
+    async (page, h) => {
+      const order = await flipOrderShown(page),
+        [who, next] = order;
+      await openProfile(page, who);
+      await profileStill(page);
+      await page.click('#modal #rename');
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type('Jordan Rivers');
+      await page.keyboard.press('Enter');
+      const at = await profile(page),
+        saved = await season(page);
+      h.check(at !== null && at.id === who, 'the profile stays open on him');
+      h.check(at?.name === 'Jordan Rivers', `the name is the new one (${at?.name})`);
+      h.check(saved.names[who] === 'Jordan Rivers', `in the season (${saved.names[who]})`);
+      h.check(
+        await page
+          .evaluate(
+            id =>
+              JSON.parse(localStorage.getItem('kangs-three-season-v2')).players.find(p => p.id === id).name,
+            who,
+          )
+          .then(name => name === 'Jordan Rivers'),
+        'and in the save',
+      );
+      h.check(at?.focusOn === 'rename', `the focus stays in the name (${at?.focusOn})`);
+      h.check(
+        at?.label === 'Rename Jordan Rivers' && at?.title.includes('Jordan Rivers'),
+        `its label and the dialog’s name follow (${at?.label}; ${at?.title})`,
+      );
+      h.check(
+        (await page.getAttribute(main(who), 'aria-label')).startsWith('Jordan Rivers,'),
+        'and so does his card on the court',
+      );
+      // No more than 36 characters, and an empty name keeps the old one.
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type('A'.repeat(40));
+      h.check(
+        (await profile(page)).name.length === 36,
+        `the field takes 36 characters (${(await profile(page)).name.length})`,
+      );
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.press('Backspace');
+      await page.keyboard.press('Enter');
+      h.check(
+        (await profile(page)).name === 'Jordan Rivers' && (await season(page)).names[who] === 'Jordan Rivers',
+        `an empty name keeps the old one (${(await profile(page)).name})`,
+      );
+      // Leaving the field saves too.
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type('Sam Okafor');
+      await page.keyboard.press('Tab');
+      h.check((await season(page)).names[who] === 'Sam Okafor', 'leaving the field saves');
+      h.check((await profile(page))?.focusIn, 'and the focus moves on inside the profile');
+      // ... and a press on another control while typing saves and still does what was pressed.
+      await page.click('#modal #rename');
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type('Sam Rivers');
+      await page.click('#modal [data-action="pf-step"][data-step="1"]');
+      h.check((await season(page)).names[who] === 'Sam Rivers', 'pressing Next while typing saves the name');
+      h.check(await shows(page, next), 'and still flips to the next player');
+    },
+  ),
+  onRoster('profile: Esc while renaming cancels the edit; a second Esc closes', async (page, h) => {
+    const [who] = await flipOrderShown(page),
+      { names } = await season(page);
+    await page.click(main(who));
+    await page.waitForSelector('#modal[open] .pf');
+    await profileStill(page);
+    await page.click('#modal #rename');
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('Zed');
+    h.check((await profile(page)).name === 'Zed', 'a new name is typed');
+    await page.keyboard.press('Escape');
+    const at = await profile(page);
+    h.check(at !== null, 'Esc does not close the profile');
+    h.check(at?.name === names[who], `it puts the name back (${at?.name})`);
+    h.check((await season(page)).names[who] === names[who], 'and nothing is saved');
+    h.check(at?.focusIn, `the focus is still inside (${at?.focusOn})`);
+    await page.keyboard.press('Escape');
+    h.check((await profile(page)) === null, 'a second Esc closes it');
+    h.check((await season(page)).names[who] === names[who], 'with the name as it was');
+    h.check(
+      await page.evaluate(id => document.activeElement?.matches(`.pc-main[data-id="${id}"]`), who),
+      'and the focus is back on his card',
+    );
+  }),
+  onRoster(
+    'profile (phone): a swipe across the hero flips',
+    async (page, h) => {
+      const order = await flipOrderShown(page);
+      await openProfile(page, order[0]);
+      await profileStill(page);
+      const hero = await page.locator('#modal .pf-hero').boundingBox(),
+        y = hero.y + hero.height * 0.75, // under the arrows
+        left = hero.x + hero.width * 0.25,
+        right = hero.x + hero.width * 0.75;
+      h.check(right - left > SWIPE_PX, `the hero is wide enough to swipe (${Math.round(hero.width)})`);
+      await h.touchDrag([right, y], [left, y]);
+      h.check(await shows(page, order[1]), 'a swipe to the left shows the next player');
+      await profileStill(page);
+      await h.touchDrag([left, y], [right, y]);
+      h.check(await shows(page, order[0]), 'and one to the right the one before');
+      await profileStill(page);
+      await h.touchDrag([left, y], [left + SWIPE_PX / 2, y]);
+      await page.waitForTimeout(TURN_OUT_MS + FRAME_SLACK_MS);
+      h.check((await profile(page)).id === order[0], 'a short one does nothing');
+      await h.touchDrag([left, y], [left + SWIPE_PX, hero.y + 4]);
+      await page.waitForTimeout(TURN_OUT_MS + FRAME_SLACK_MS);
+      h.check((await profile(page)).id === order[0], 'nor does one that goes more up than across');
+      const small = await h.targets();
+      h.check(small.length === 0, `no control is under 44 px (${small.join('; ')})`);
+      const wide = await page.evaluate(() => {
+        const d = document.querySelector('#modal'),
+          scroller = d.querySelector('.pf-stage');
+        return [d.scrollWidth, d.clientWidth, scroller.scrollWidth, scroller.clientWidth];
+      });
+      h.check(
+        wide[0] <= wide[1] + NEAR_PX && wide[2] <= wide[3] + NEAR_PX,
+        `nothing scrolls sideways (${wide})`,
+      );
+    },
+    { viewport: PHONE, touch: true },
+  ),
+  onRoster(
+    'profile: turning the phone keeps the same player open',
+    async (page, h) => {
+      const order = await flipOrderShown(page);
+      await openProfile(page, order[0]);
+      await profileStill(page);
+      await page.evaluate(() =>
+        document.querySelector('#modal [data-action="pf-step"][data-step="1"]').click(),
+      );
+      await shows(page, order[1]);
+      await profileStill(page);
+      const sideways = await h.rotate(),
+        turned = await profile(page);
+      h.check(sideways.facing === 'sideways', `the phone is sideways (${JSON.stringify(sideways)})`);
+      h.check(turned?.id === order[1], `the same player is open (${turned?.id} of ${order[1]})`);
+      h.check(
+        turned?.box.join() === turned?.window.join(),
+        `and still fills the window (${turned?.box} of ${turned?.window})`,
+      );
+      const upright = await h.rotate(),
+        back = await profile(page);
+      h.check(upright.facing === 'upright' && back?.id === order[1], 'and upright again it is still him');
+    },
+    { viewport: PHONE, touch: true },
+  ),
+  onRoster(
+    'profile: the numbers, the hexagon and the bars reveal within 900 ms and replay on a flip',
+    async (page, h) => {
+      const order = await flipOrderShown(page),
+        ovrOf = id =>
+          page.evaluate(async who => {
+            const [{ state }, Eng] = await Promise.all([
+              import('/src/ui/store.js'),
+              import('/src/engine.js'),
+            ]);
+            return String(Eng.ratings(state.players.find(p => p.id === who)).ovr);
+          }, id),
+        revealed = (seen, ovr, when) => {
+          const names = Object.keys(seen.motions),
+            longest = Math.max(0, ...Object.values(seen.motions));
+          h.check(
+            seen.ovr.length > 2 && seen.ovr[0] === '0' && seen.ovr.indexOf(ovr) === seen.ovr.length - 1,
+            `${when} the overall counts up from 0 to ${ovr} (${seen.ovr.slice(0, 3)} … ${seen.ovr.at(-1)})`,
+          );
+          h.check(
+            ['pf-hex-in', 'pf-bar-in'].every(n => names.includes(n)),
+            `the hexagon and the bars draw themselves (${names})`,
+          );
+          h.check(longest <= REVEAL_MS, `none for longer than ${REVEAL_MS} ms (${longest})`);
+        };
+      const opened = await actAndWatch(
+        page,
+        sel => document.querySelector(sel).click(),
+        main(order[0]),
+        REVEAL_MS + FRAME_SLACK_MS,
+      );
+      revealed(opened, await ovrOf(order[0]), 'on opening');
+      await profileStill(page);
+      h.check(
+        await page.evaluate(() => !document.querySelector('#modal .pf').classList.contains('pf-reveal')),
+        'the reveal is over within its time',
+      );
+      const flipped = await actAndWatch(
+        page,
+        pressKeys,
+        ['ArrowRight', 1],
+        TURN_OUT_MS + REVEAL_MS + 2 * FRAME_SLACK_MS,
+      );
+      h.check(flipped.swapAt !== null, 'a flip shows the next player');
+      revealed(flipped, await ovrOf(order[1]), 'after a flip');
+      // Any input ends a reveal at its end state.
+      await profileStill(page);
+      await page.keyboard.press('ArrowRight');
+      await shows(page, order[2]);
+      await page.keyboard.press('Shift');
+      const ended = await profile(page);
+      h.check(
+        ended.ovr === (await ovrOf(order[2])) && !ended.turning,
+        `a key press ends the turn and the count at once (${JSON.stringify(ended)})`,
+      );
+    },
+  ),
+  onRoster(
+    'profile: under reduced motion a flip is instant and everything shows its end state',
+    async (page, h) => {
+      const order = await flipOrderShown(page);
+      await openProfile(page, order[0]);
+      const at = await page.evaluate(() => ({
+        ovr: document.querySelector('#modal .pf-ovr [data-count]').textContent.trim(),
+        want: document.querySelector('#modal .pf-ovr [data-count]').dataset.count,
+        reveal: document.querySelector('#modal .pf').classList.contains('pf-reveal'),
+        motions: document.getAnimations().filter(a => a.effect?.target?.closest?.('#modal')).length,
+      }));
+      h.check(at.ovr === at.want, `the overall shows at once (${at.ovr} of ${at.want})`);
+      h.check(!at.reveal && at.motions === 0, `and nothing is revealed in motion (${JSON.stringify(at)})`);
+      const pressed = await page.evaluate(pressKeys, ['ArrowRight', 1]);
+      h.check(
+        pressed[0].id === order[1] && !pressed[0].turning,
+        `→ shows the next player at once, with no turn (${JSON.stringify(pressed[0])})`,
+      );
+      const tiles = await page.evaluate(() =>
+        [...document.querySelectorAll('#modal .pf-tile [data-count]')].map(
+          b => b.textContent.trim() === Number(b.dataset.count).toLocaleString('en-US'),
+        ),
+      );
+      h.check(tiles.length > 0 && tiles.every(Boolean), `his figures show their values (${tiles})`);
+    },
+    { media: { reducedMotion: 'reduce' } },
+  ),
+  onRoster(
+    'profile (played): the figures are the season’s and the arc is drawn from the games',
+    async (page, h) => {
+      const who = await page.evaluate(async () => {
+        const { state } = await import('/src/ui/store.js');
+        const p = state.players.find(x => x.starter && x.games > 1);
+        return {
+          id: p.id,
+          games: p.games,
+          weeks: p.hist.length,
+          ppg: Math.round((p.points / p.games) * 10) / 10,
+        };
+      });
+      const opened = await actAndWatch(
+        page,
+        sel => document.querySelector(sel).click(),
+        main(who.id),
+        REVEAL_MS + FRAME_SLACK_MS,
+      );
+      h.check(
+        ['pf-arc-in', 'pf-arc-hold'].every(n => opened.motions[n] <= REVEAL_MS),
+        `the arc draws itself within ${REVEAL_MS} ms (${JSON.stringify(opened.motions)})`,
+      );
+      await profileStill(page);
+      const at = await page.evaluate(() => {
+        const pf = document.querySelector('#modal .pf'),
+          spark = pf.querySelector('.pf-arc svg');
+        return {
+          ppg: pf.querySelector('.pf-tile [data-count]').textContent.trim(),
+          note: pf.querySelector('.pf-est')?.textContent.trim() ?? '',
+          arc: spark?.getAttribute('aria-label') ?? null,
+          points: spark?.querySelector('polyline')?.getAttribute('points').split(' ').length ?? 0,
+        };
+      });
+      h.check(at.ppg === String(who.ppg), `his points a game are the season’s (${at.ppg} of ${who.ppg})`);
+      h.check(
+        at.note === `Your season · ${who.games} games`,
+        `and the note says how many games (${at.note})`,
+      );
+      h.check(/^Skill (rose|fell|held)/.test(at.arc ?? ''), `the arc says what the games did (${at.arc})`);
+      h.check(
+        at.points === who.weeks + 1,
+        `a point for the start and one for each game the team has played (${at.points} of ${who.weeks + 1})`,
+      );
+    },
+    { save: played },
   ),
 ];

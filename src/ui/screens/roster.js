@@ -1,24 +1,26 @@
-import { t, tu, translateError } from '../../i18n/index.js';
+import { t, tu, translateError, formatNumber } from '../../i18n/index.js';
 import * as E from '../../engine.js';
 import { tv } from '../../narrative.js';
-import { arc, roomLevel, sparkPoints } from '../../arcs.js';
+import { sparkPoints } from '../../arcs.js';
 import { play } from '../../audio.js';
 import { announce } from '../../a11y.js';
 import { state, estSrc, teamLabel, save, sorts, ui } from '../store.js';
 import { sortRows, sortHead, columnLeaders, yearRank } from '../lists.js';
-import { esc, html, capBadge, cap1, btn, pill, issueText, header, short2, f1 } from '../markup.js';
+import { esc, html, capBadge, cap1, btn, pill, issueText, header, short2 } from '../markup.js';
 import { energyLevel, moraleLevel, energyBar } from '../../teamLabels.js';
 import { avatar } from '../avatar.js';
 import { show } from '../dialogs.js';
 import { notify } from '../toast.js';
 import { app, modal } from '../page.js';
 import { render } from '../shell.js';
-import { courtHtml, courtOrder, courtLocked, swapStarter, teamTools } from '../views/court.js';
+import { courtHtml, courtOrder, courtLocked, flipOrder, swapStarter, teamTools } from '../views/court.js';
 import { lastName } from '../views/playerCard.js';
-import { MOTION_MS, flight, playOnce, reducedMotion, tween } from '../uiMotion.js';
+import { profileHtml, arcWords, NAME_MAX } from '../views/profile.js';
+import { MOTION_MS, countTo, flight, playOnce, reducedMotion, tween } from '../uiMotion.js';
 
 // Team: the lineup as a half court (views/court.js draws it: the starting five on their spots, the bench under them)
-// or, with Full stats, one player's card over the whole roster table.
+// or, with Full stats, one player's card over the whole roster table. And the player profile, the full-screen dialog
+// any page opens (views/profile.js draws it): opening it, flipping through the players, renaming, and its reveals.
 //
 // On the court a bench player is picked and then a starter pressed, or one is dragged onto the other, and the two swap.
 // render() rebuilds the page, so nothing moves inside a render: a swap notes where every card was, and after the render
@@ -183,20 +185,12 @@ export function roster() {
     </p>
     <p class="footnote">${t('captain.note')}</p>`;
 }
-// A player's development arc: skill sparkline with a text alternative, ceiling hint, and a Breakout or Slump tag (thresholds in arcs.js).
+// A player's development arc on the Full stats card: skill sparkline with a text alternative, ceiling hint, and a
+// Breakout or Slump tag (thresholds in arcs.js). The profile draws its own from the same words (views/profile.js).
 function arcBlock(p) {
-  const a = arc(p),
-    lvl = roomLevel(E.growthRoom(p.skill, p.ceil)),
-    rf = Math.round(a.from),
-    rt = Math.round(a.to);
-  const alt = a.show
-      ? t(rt > rf ? 'arc.rose' : rt < rf ? 'arc.fell' : 'arc.flat', { from: rf, to: rt, n: a.games })
-      : '',
+  const { a, trend, room } = arcWords(p),
     pts = a.show ? sparkPoints(a.series) : '',
     end = pts.split(' ').at(-1).split(',');
-  const stars = p.work
-    ? `<span role="img" aria-label="${esc(t('scoutP.workAria', { k: p.work }))}">${[1, 2, 3, 4, 5].map(i => (i <= p.work ? '★' : '☆')).join('')}</span>`
-    : '';
   return html`
     <aside class="arc" aria-label="${esc(t('arc.title'))}">
       <div class="arc-top">
@@ -205,62 +199,14 @@ function arcBlock(p) {
       ${
         a.show
           ? html`
-            <svg class="spark" viewBox="0 0 120 32" role="img" aria-label="${esc(alt)}" focusable="false">
+            <svg class="spark" viewBox="0 0 120 32" role="img" aria-label="${esc(trend)}" focusable="false">
               <polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${end[0]}" cy="${end[1]}" r="3" fill="currentColor"/>
             </svg>
-            <small>${alt}</small>`
+            <small>${trend}</small>`
           : `<small>${t('arc.none')}</small>`
       }
-      ${a.tag ? `<small>${t(`arc.${a.tag}Note`)}</small>` : ''}<small>${p.ceil ? `${t('arc.potential', { n: p.ceil })} · ` : ''}${t('arc.room', { level: t(`arc.level.${lvl}`) })}${stars ? ` · ${t('scoutP.work')} ${stars}` : ''}</small>
+      ${a.tag ? `<small>${t(`arc.${a.tag}Note`)}</small>` : ''}<small>${room}</small>
     </aside>`;
-}
-export function profile(id) {
-  const p = state.players.find(p => p.id === +id);
-  if (!p) return;
-  const b = E.bio(p),
-    r = E.ratings(p),
-    g = E.statLine(state, p);
-  show(
-    html`
-      <div class="profile-head">
-        ${avatar(p, 96)}
-        <div>
-          <span class="eyebrow">${tu('profile.kicker', { n: esc(p.number) })}</span>
-          <h1>${esc(p.name)}${capBadge(p.id)}</h1>
-          <p>
-            ${esc(tv(b.position))} · ${esc(b.height)}${b.assigned ? ` (${t('profile.est')})` : ''} · ${esc(tv(p.year))} · ${r.ovr} ${t('rv.ovr')} · ${esc(tv(r.archetype))}
-          </p>
-        </div>
-      </div>
-      <div class="profile-stats">
-        ${[
-          [t('roster.skill'), Math.round(p.skill)],
-          [t('roster.energy'), Math.round(p.energy)],
-          [t('roster.morale'), Math.round(p.morale)],
-          [t('roster.gpa'), p.gpa.toFixed(2)],
-          [g.est ? `${t('stat.ppg')} (${t('profile.est')})` : t('stat.ppg'), f1(g.ppg)],
-          [t('stat.rpg'), f1(g.rpg)],
-          [t('stat.apg'), f1(g.apg)],
-          [t('stat.spg'), f1(g.spg)],
-          [t('stat.bpg'), f1(g.bpg)],
-          [t('stat.fgp'), f1(g.fgp)],
-          [t('profile.risk'), p.energy < 45 ? t('profile.riskHigh') : t('profile.riskLow')],
-        ]
-          .map(([a, b]) => `<div><strong>${b}</strong><span>${a}</span></div>`)
-          .join('')}
-      </div>
-      <p>${p.injury ? t('profile.injured', { n: p.injury }) : t('profile.healthy')}</p>
-      ${arcBlock(p)}
-      <form id="rename-form" data-id="${p.id}">
-        <label for="rename">${t('profile.rename')}</label>
-        <input id="rename" name="name" maxlength="36" value="${esc(p.name)}" required><button class="primary" ${state.match ? 'disabled' : ''}>${t('profile.save')}</button>
-      </form>
-      <small>${p.custom ? t('profile.custom') : t('profile.sourceName', { name: esc(p.originalName) })} ${t('profile.renameNote')}</small>
-      <div class="modal-actions">
-        ${state.captain === p.id ? '' : btn(t('flow.makeCaptain'), 'lk-captain', 'secondary', `data-id="${p.id}" ${state.match ? 'disabled' : ''}`)}
-        ${btn(t('profile.release'), 'release', 'danger-button', `data-id="${p.id}" ${state.match ? 'disabled' : ''}`)}
-      </div>`,
-  );
 }
 export function toggleFullRoster() {
   rosterFull = !rosterFull;
@@ -430,13 +376,181 @@ export function onRosterRowClick(e) {
   play('select');
   render();
 }
-// The rename form in a player's profile.
+
+// ---- The player profile: a full-screen dialog over whatever page opened it ----
+//
+// The dialog keeps its bar and its arrows; only the pieces of the profile that follow the save (data-part) are swapped,
+// on a flip and after a rename, so a button that is being pressed is still there for its click and the focus stays put.
+
+const TURN_MS = { out: 230, in: 330 }; // a flip: the old player turns away, then the new one turns in
+const TURN_DEG = 80; // how far round, edge on to the coach
+const TURN_FAINT = 0.15; // how faint at that point
+const SWIPE_PX = 50; // a sideways drag across the hero flips from here
+let profileId = null; // whose profile the dialog shows
+let turn = null; // the flip that is turning now (its tween)
+let swipeFrom = null; // where a press on the hero began
+
+const profileEl = () => (modal.open ? modal.querySelector('.pf') : null);
+function profileMarkup() {
+  const p = state?.players.find(x => x.id === profileId),
+    order = p ? flipOrder(state) : [];
+  return p ? profileHtml(p, { state, avatar }, { index: order.indexOf(p.id), total: order.length }) : '';
+}
+export function profile(id) {
+  if (!state?.players.some(p => p.id === +id)) return;
+  landTurn();
+  profileId = +id;
+  show(profileMarkup(), { full: true });
+  reveal();
+}
+// The reveals: the numbers count up, and the hexagon, the arc and the bars draw themselves (roster-profile.css, under
+// .pf-reveal), all within the reveal time. Any input ends them. Under reduced motion the markup's own end state stands.
+function reveal() {
+  const pf = profileEl();
+  if (!pf || reducedMotion()) return;
+  for (const el of pf.querySelectorAll('[data-count]')) {
+    el.textContent = formatNumber(0); // now, not a frame late: the value it will reach never shows first
+    countTo(el, 0, +el.dataset.count, MOTION_MS.reveal);
+  }
+  playOnce(pf, 'pf-reveal');
+}
+// Brings the open profile up to date with the save, and with whose it is: each piece whose markup has changed is
+// replaced and the rest is left alone. If the focus was in a piece that went, it goes to the same field or button of
+// the new one, or else to an arrow.
+function redrawProfile() {
+  const pf = profileEl();
+  if (!pf) return;
+  const fresh = document.createElement('template'),
+    active = pf.contains(document.activeElement) ? document.activeElement : null,
+    again = active?.id
+      ? `#${active.id}`
+      : active?.dataset.action
+        ? `[data-action="${active.dataset.action}"]`
+        : null;
+  fresh.innerHTML = profileMarkup();
+  for (const part of fresh.content.querySelectorAll('[data-part]')) {
+    const live = pf.querySelector(`[data-part="${part.dataset.part}"]`);
+    if (live && !live.isEqualNode(part)) live.replaceWith(part);
+  }
+  if (active && !active.isConnected)
+    ((again && pf.querySelector(again)) || pf.querySelector('.pf-arrow'))?.focus({ preventScroll: true });
+}
+// One half of a flip: draw(p) poses the profile as p goes from 0 to 1 (now, and then every frame), and then() runs
+// once at the end, or as soon as any input ends it.
+function turnPhase(ms, draw, then) {
+  let over = false;
+  draw(0);
+  return tween(ms, p => {
+    if (over) return;
+    draw(p);
+    if (p < 1) return;
+    over = true;
+    then();
+  });
+}
+// Lands a flip that is still turning, both halves of it.
+function landTurn() {
+  while (turn) {
+    const now = turn;
+    now.finish();
+    if (turn === now) turn = null;
+  }
+}
+// The arrows, ← and →, and a swipe: the next or the previous player in the order the court shows them (its five, then
+// the bench), round and round. The profile turns away and the new one turns in, replaying its reveals; a flip never
+// waits for the one before, which lands at once. Under reduced motion the new profile simply shows.
+export function profileStep(step) {
+  const pf = profileEl(),
+    order = pf ? flipOrder(state) : [];
+  if (order.length < 2) return;
+  landTurn();
+  const dir = step < 0 ? -1 : 1,
+    at = Math.max(0, order.indexOf(profileId)),
+    flip = pf.querySelector('.pf-flip');
+  profileId = order[(at + dir + order.length) % order.length];
+  play('select');
+  if (reducedMotion()) return redrawProfile();
+  const pose = (deg, shown) => {
+    flip.style.transform = `rotateY(${deg}deg)`;
+    flip.style.opacity = String(shown);
+  };
+  turn = turnPhase(
+    TURN_MS.out,
+    p => pose(-dir * TURN_DEG * p, 1 - (1 - TURN_FAINT) * p),
+    () => {
+      redrawProfile();
+      reveal();
+      turn = turnPhase(
+        TURN_MS.in,
+        p => pose(dir * TURN_DEG * (1 - p), TURN_FAINT + (1 - TURN_FAINT) * p),
+        () => {
+          flip.style.transform = flip.style.opacity = '';
+          turn = null;
+        },
+      );
+    },
+  );
+}
+// The name field. Enter (the form's submit) or leaving the field saves what it holds, trimmed, at most NAME_MAX
+// characters; an empty name or the same one changes nothing, and nor does anything during a live game. The profile
+// stays open on the renamed player.
 export function renamePlayer(form) {
-  const name = new FormData(form).get('name').trim();
-  if (!name) return;
-  state.players.find(p => p.id === +form.dataset.id).name = name.slice(0, 36);
+  const field = form.elements.name,
+    p = state.players.find(x => x.id === +form.dataset.id);
+  form.classList.remove('pf-editing');
+  if (!p) return;
+  const name = field.value.trim().slice(0, NAME_MAX);
+  if (!name || name === p.name || state.match) {
+    field.value = p.name;
+    return;
+  }
+  p.name = name;
   save();
-  modal.close();
   render();
   play('confirm');
+  redrawProfile();
 }
+const renameForm = el => (profileEl() ? el.closest?.('#rename-form') : null);
+// What the dialog hears while it holds a profile (main.js binds each to #modal).
+export const PROFILE_EVENTS = {
+  // ← and → flip, except from a field, where they move the caret. A held key is one press.
+  keydown(e) {
+    if (!profileEl() || e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || e.target.closest?.('input, select, textarea'))
+      return;
+    e.preventDefault();
+    profileStep(e.key === 'ArrowRight' ? 1 : -1);
+  },
+  // A press on the name begins an edit, and so does typing in it; a press on the hero may become a swipe.
+  pointerdown(e) {
+    const form = renameForm(e.target);
+    if (form && !form.elements.name.readOnly) form.classList.add('pf-editing');
+    swipeFrom =
+      e.isPrimary && profileEl() && e.target.closest?.('.pf-hero') ? { x: e.clientX, y: e.clientY } : null;
+  },
+  input(e) {
+    renameForm(e.target)?.classList.add('pf-editing');
+  },
+  // A drag across the hero, more sideways than up or down: to the left for the next player, to the right for the last.
+  pointerup(e) {
+    const from = swipeFrom;
+    swipeFrom = null;
+    if (!from || !profileEl()) return;
+    const dx = e.clientX - from.x,
+      dy = e.clientY - from.y;
+    if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) profileStep(dx < 0 ? 1 : -1);
+  },
+  // Leaving the name field saves it.
+  focusout(e) {
+    const form = renameForm(e.target);
+    if (form?.isConnected && e.target === form.elements.name) renamePlayer(form);
+  },
+  // Esc while renaming puts the name back and ends the edit, without closing the dialog; the next Esc closes it.
+  cancel(e) {
+    const form = e.target === modal && profileEl()?.querySelector('#rename-form.pf-editing');
+    if (!form) return;
+    e.preventDefault();
+    form.elements.name.value = form.elements.name.defaultValue;
+    form.classList.remove('pf-editing');
+  },
+};

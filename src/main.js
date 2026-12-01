@@ -15,6 +15,7 @@ import './ui/css/skills-fx.css';
 import './ui/css/skills.full.css';
 import './ui/css/skills.compact.css';
 import './ui/css/roster.css';
+import './ui/css/roster-profile.css';
 import './ui/css/roster.full.css';
 import './ui/css/roster.compact.css';
 import './a11y.css';
@@ -54,6 +55,7 @@ import {
   onRosterRowClick,
   onRosterScroll,
   dropOnCard,
+  PROFILE_EVENTS,
 } from './ui/screens/roster.js';
 import { onSkillKey } from './ui/screens/breaks.js';
 
@@ -105,6 +107,10 @@ modal.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'rename-form') renamePlayer(e.target);
 });
+// The player profile, while the dialog holds one (.pf): ← and → flip it, except from a field; a sideways swipe across
+// its hero flips it; its name field saves on Enter (the submit above) and when it is left; and Esc while renaming puts
+// the name back instead of closing the dialog.
+for (const [type, hear] of Object.entries(PROFILE_EVENTS)) modal.addEventListener(type, hear);
 new MutationObserver(keepNavTabInView).observe(app, { childList: true });
 const noteInput = viaPointer => {
   ui.viaPointer = viaPointer;

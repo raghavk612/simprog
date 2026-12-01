@@ -49,6 +49,7 @@ import {
 import { toggleTitlePause, toggleStartForm, enterSeason, titlePreview } from './screens/landing.js';
 import {
   profile,
+  profileStep,
   cycleRoster,
   toggleFullRoster,
   selectPlayer,
@@ -146,6 +147,7 @@ const ACTIONS = {
   'rv-cancel': click(() => cancelPick()),
   'roster-captain': click(el => showCaptain(+el.dataset.id)),
   'rv-cycle': el => cycleRoster(+el.dataset.step),
+  'pf-step': el => profileStep(+el.dataset.step), // the profile's arrows
   // a sortable column header (Full stats, Season data): the sort is kept in the store, so it survives every redraw
   sort: select(el => {
     setSort(el.dataset.table, el.dataset.key, el.dataset.first);

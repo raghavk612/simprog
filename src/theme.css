@@ -2230,40 +2230,7 @@ body:has(#modal[open]) .coach-glow:not(#modal *) {
   font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
 }
 
-/* ---- Roster: the five first, the table behind a button ---- */
-.card h2.squad-head,
-.squad-head {
-  margin: 10px 0 8px;
-  font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
-}
-.squad {
-  display: grid;
-  gap: 10px;
-}
-.squad.starters {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-.squad.bench {
-  grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
-}
-.sq-card {
-  position: relative;
-  display: grid;
-  gap: 6px;
-  align-content: start;
-  padding: 12px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-}
-.sq-card.out {
-  border-color: var(--bad);
-}
-.sq-face {
-  justify-self: start;
-  padding: 0;
-  line-height: 0;
-}
+/* ---- The overall on a Tryouts card, on the Team page's scale (the Roster's own court is src/ui/css/roster.css) ---- */
 .sq-ovr {
   position: absolute;
   top: 10px;
@@ -2271,41 +2238,7 @@ body:has(#modal[open]) .coach-glow:not(#modal *) {
   font: 700 calc(30px * var(--ts, 1) * var(--ls, 1))/1 var(--display);
   color: var(--score);
 }
-.bench .sq-ovr {
-  font-size: calc(24px * var(--ts, 1) * var(--ls, 1));
-}
-.sq-id strong {
-  display: block;
-  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
-  line-height: 1.2;
-}
-.sq-id small {
-  display: block;
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-  line-height: 1.3;
-}
-.sq-energy {
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-  color: var(--ink-2);
-}
-.sq-energy .bar {
-  width: 40px;
-}
-.sq-set {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.sq-set label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-  color: var(--ink-2);
-}
-/* Touch: every small control is at least 44 px tall (the live camera and speed buttons, Help's chapter pills, the roster's
-   Start box, whose whole label is the hit area). */
+/* Touch: every small control is at least 44 px tall (the live camera and speed buttons, Help's chapter pills). */
 @media (pointer: coarse), (max-width: 620px) {
   .camera-controls button,
   .playback-controls button,
@@ -2313,14 +2246,6 @@ body:has(#modal[open]) .coach-glow:not(#modal *) {
     min-width: 44px;
     min-height: 44px;
   }
-  .sq-set label {
-    min-height: 44px;
-    padding-inline: 8px;
-    cursor: pointer;
-  }
-}
-.bench .sq-card {
-  padding: 10px;
 }
 
 /* ---- Program: the shop tabs ---- */
@@ -2571,20 +2496,6 @@ body[data-view='game'] .court-panel {
   .page-head {
     --ph-art-h: 152px;
   }
-  .squad-head {
-    margin: 4px 0;
-  }
-  .sq-card {
-    gap: 3px;
-    padding: 8px 10px;
-  }
-  .starters .sq-face .avatar {
-    width: 44px;
-    height: auto;
-  }
-  .bench .sq-face {
-    display: none;
-  }
   .lockers-grid .lk-wall {
     gap: 6px;
     padding: 10px 10px 16px;
@@ -2604,14 +2515,8 @@ body[data-view='game'] .court-panel {
   .gear-layout > .gear-loadout {
     position: static;
   }
-  .squad.starters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 @media (max-width: 620px) {
-  .squad.starters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .content {
     padding: 14px 12px 24px;
   }

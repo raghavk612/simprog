@@ -107,7 +107,22 @@
     .ct-avg,
     .ct-delta,
     .ct-h,
-    .bn-h
+    .bn-h,
+    .pf .pf-kick,
+    .pf-num,
+    .pf-ovr > b,
+    .pf-ovr > span,
+    .pf .pf-name > input,
+    .pf .pf-chip,
+    .pf .pf-card > h2,
+    .pf-ax > i,
+    .pf-ax > b,
+    .pf-vital b,
+    .pf .pf-legend,
+    .pf-tile > dd,
+    .pf-tile > dt,
+    .pf-vital > dt,
+    .pf .pf-risk
   ) {
   font-style: normal;
   font-synthesis-style: none;
@@ -2045,12 +2060,106 @@ dialog:has(.settings) .modal-content {
   }
 }
 
+/* ---- The player profile (src/ui/css/roster-profile.css) in high contrast and forced colours: the hero's field and
+   its slab go, so it is a plain box in an outline, square at every edge; the arrows are buttons in an outline; the
+   chips, the bars and the injury risk are ink on the page, with the bars' fill in the one bright colour. ---- */
+.a11y-high-contrast .pf-hero::before,
+.a11y-high-contrast .pf-num {
+  display: none;
+}
+.a11y-high-contrast .pf-hero {
+  border: 2px solid var(--ink);
+  background: var(--page);
+  color: var(--ink);
+  clip-path: none;
+}
+.a11y-high-contrast .pf :is(.pf-ovr, .pf-ovr > span) {
+  color: var(--ink);
+}
+.a11y-high-contrast .pf-arrow {
+  border: 2px solid var(--ink);
+  background: var(--page);
+  color: var(--ink);
+}
+.a11y-high-contrast .pf-arrow:hover {
+  background: var(--ink);
+  color: var(--page);
+}
+.a11y-high-contrast .pf :is(.pf-chip, .pf-tile) {
+  border: 1px solid var(--ink);
+  background: var(--page);
+  color: var(--ink);
+}
+.a11y-high-contrast .pf :is(.pf-arch, .pf-cap) {
+  border-left: 6px solid var(--score);
+}
+.a11y-high-contrast .pf-card {
+  border-color: var(--ink);
+}
+.a11y-high-contrast .pf-meter {
+  outline: 1px solid var(--ink);
+}
+.a11y-high-contrast .pf-meter > i {
+  background: var(--score);
+}
+.a11y-high-contrast .pf .pf-risk {
+  background: var(--page);
+}
+@media (forced-colors: active) {
+  .pf-hero::before,
+  .pf-num {
+    display: none;
+  }
+  .pf-hero {
+    border: 2px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    clip-path: none;
+  }
+  .pf :is(.pf-ovr, .pf-ovr > span) {
+    color: CanvasText;
+  }
+  .pf-arrow {
+    border: 2px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+  .pf :is(.pf-chip, .pf-tile, .pf-risk) {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+  .pf-meter,
+  .pf-meter > i {
+    forced-color-adjust: none;
+    background: Canvas;
+    outline: 1px solid CanvasText;
+  }
+  .pf-meter > i {
+    background: Highlight;
+  }
+  .pf-hex-ring,
+  .pf-hex-spoke,
+  .pf-hex-avg {
+    stroke: CanvasText;
+  }
+  .pf-hex-me {
+    fill: none;
+    stroke: Highlight;
+  }
+  .pf-hex-dot {
+    fill: Highlight;
+    stroke: Canvas;
+  }
+}
+
 /* ---- Simplified interface: no sheens, halftone, giant numbers or sparks on the panels and cards. Fewer flashes: no
    bursts (uiMotion.js playOnce skips them too). ---- */
 .a11y-simple .gp-panel > .ka-scrim::after,
 .a11y-simple .pc-face::before,
 .a11y-simple .pc-face::after,
 .a11y-simple .pc-num,
+.a11y-simple .pf-num,
 .a11y-simple .burst::after,
 .a11y-no-flash .burst::after,
 .a11y-simple .st-burst::after,

@@ -850,29 +850,6 @@ dialog {
   line-height: 1.4 !important;
   color: var(--purple) !important;
 }
-.profile-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 15px;
-  margin: 25px 0;
-}
-.profile-stats > div {
-  background: var(--panel-2);
-  padding: 15px;
-}
-.profile-stats strong {
-  display: block;
-  font: 600 calc(30px * var(--ts, 1) * var(--ls, 1)) var(--display);
-}
-.profile-stats span {
-  display: block;
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-  color: var(--muted);
-  margin-top: 5px;
-}
-#rename-form {
-  margin: 20px 0;
-}
 .modal-actions {
   border-top: 1px solid var(--border);
   padding-top: 20px;
@@ -1128,15 +1105,6 @@ dialog {
     bottom: 15px;
     width: auto;
   }
-  .profile-stats {
-    gap: 8px;
-  }
-  .profile-stats > div {
-    padding: 12px;
-  }
-  .profile-stats strong {
-    font-size: calc(25px * var(--ts, 1) * var(--ls, 1));
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -1289,7 +1257,6 @@ select {
   min-height: 100px;
   border-left: 3px solid var(--accent-ink);
 }
-.profile-stats > div,
 .kit.selected {
   background: var(--panel-2);
 }
@@ -2792,18 +2759,6 @@ button kbd.key.kw {
 .est-key {
   font-style: italic;
   font-weight: 700;
-}
-.profile-head {
-  display: flex;
-  gap: 18px;
-  align-items: center;
-}
-.profile-head .avatar {
-  border-radius: 4px;
-  flex: none;
-}
-.profile-head h1 {
-  margin: 6px 0 6px;
 }
 @media (max-width: 1250px) {
   .rv-row {
@@ -4369,9 +4324,6 @@ img.opp-badge:not(.ph) {
 }
 .arc-tag.slump::before {
   content: '▼ ';
-}
-.profile-head ~ .arc {
-  margin: 12px 0;
 }
 .scout-hidden {
   margin: 6px 0;

@@ -400,6 +400,7 @@ export function go(v) {
     leaveDemo();
     notify(t('demo.closed'), { type: 'info', title: t('demo.jumpedTitle') });
   }
+  if (v !== 'roster') ui.rosterPick = null; // a bench player picked on the Roster's court is picked there only
   setView(v);
   ui.auto = false;
   arena.clear();
