@@ -1,0 +1,167 @@
+// Scenarios for the Skill tree's laptop and tablet layout (src/ui/css/skills.full.css): where the tree's blocks sit in
+// full mode. What the tree does is in skills.mjs. Each starts one game into the season (the `mid` save): no move bought
+// yet, tier 1 ready to unlock and Corner three selected, so the panel holds its tallest content short of a blocked hold.
+const LAPTOP = [1280, 800],
+  DESKTOP = [1440, 900],
+  TABLET = [820, 1180];
+const MIN_TEXT_PX = 12;
+const SAME_PX = 1; // two edges this close are one edge (sub-pixel rounding)
+const BRANCHES = ['shooter', 'slasher', 'post'];
+const BASICS = 5;
+const SLANT = 0.2126; // --slant in theme.css: tan 12°
+const SLANT_SLACK = 0.02; // the lean is the one angle, to within a pixel or two over a lane's height
+
+// ---- In the page ----
+
+// Where the tree's blocks are, in the window's own pixels, before anything is scrolled.
+function measure() {
+  const app = document.querySelector('#app');
+  const box = el => {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  };
+  const one = sel => box(app.querySelector(sel));
+  const all = (sel, root = app) => [...root.querySelectorAll(sel)];
+  // Every element of the tree and the panel that holds words of its own and is drawn, with the size they are drawn at.
+  const text = all(':is(.st-tree, .st-detail) *')
+    .filter(el => !el.closest('svg, .sr-only') && el.getClientRects().length)
+    .filter(el => [...el.childNodes].some(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim()))
+    .map(el => ({
+      cls: (typeof el.className === 'string' && el.className) || el.tagName,
+      px: parseFloat(getComputedStyle(el).fontSize),
+    }));
+  return {
+    scrollY: window.scrollY,
+    window: [window.innerWidth, window.innerHeight],
+    pageWidth: document.documentElement.scrollWidth,
+    tree: one('.st-tree'),
+    base: one('.st-base'),
+    detail: one('.st-detail'),
+    hold: one('.st-detail .st-hold'),
+    basics: all('.st-basic').map(box),
+    // a lane: its box, its heading, and its moves from tier 1 up (the order they are in the page)
+    lanes: all('.st-lane').map(lane => ({
+      branch: lane.dataset.branch,
+      box: box(lane),
+      head: box(lane.querySelector('.st-lane-head h3')),
+      nodes: all('.st-node', lane).map(box),
+    })),
+    text,
+  };
+}
+
+// ---- Small helpers ----
+
+const round = box => Object.fromEntries(Object.entries(box).map(([k, v]) => [k, Math.round(v)]));
+const show = box => JSON.stringify(box ? round(box) : null);
+const above = (a, b) => a.bottom <= b.top + SAME_PX;
+const leftOf = (a, b) => a.right <= b.left + SAME_PX;
+const centre = box => [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+const inWindow = (box, [width, height]) =>
+  box.top >= 0 && box.left >= 0 && box.right <= width + SAME_PX && box.bottom <= height + SAME_PX;
+
+// What every full-mode size shares: three leaning lanes side by side that grow up from the base plate, readable words,
+// no sideways scroll. Returns the measurements for the checks that differ by size, or null when a block is missing.
+async function sharedChecks(page, h) {
+  h.check(await h.open('skills'), 'the Skill tree opens');
+  h.check((await h.layout()).mode === 'full', 'the window is in full mode');
+  await h.idle();
+  const m = await page.evaluate(measure);
+  const missing = ['tree', 'base', 'detail'].filter(k => !m[k]);
+  if (!h.check(missing.length === 0, `every block is on the page (missing: ${missing})`)) return null;
+  h.check(m.scrollY === 0, 'nothing has been scrolled');
+  h.check(
+    m.lanes.map(l => l.branch).join() === BRANCHES.join() && m.basics.length === BASICS,
+    'three lanes in tree order and five basic moves are shown',
+  );
+  if (m.lanes.length !== BRANCHES.length) return null;
+
+  // The lanes: side by side, left to right.
+  const tierOne = m.lanes.map(l => l.nodes[0]);
+  h.check(
+    leftOf(tierOne[0], tierOne[1]) && leftOf(tierOne[1], tierOne[2]),
+    `the three lanes sit side by side (tier 1 at ${tierOne.map(show)})`,
+  );
+  h.check(
+    tierOne.every(n => Math.abs(n.top - tierOne[0].top) <= SAME_PX),
+    `and their first moves share one top (${tierOne.map(n => Math.round(n.top))})`,
+  );
+
+  // Each lane: grows upward, leaning right at the one angle, with its name over its last move.
+  for (const lane of m.lanes) {
+    const first = lane.nodes[0],
+      last = lane.nodes.at(-1);
+    h.check(
+      lane.nodes.every((n, i) => i === 0 || above(n, lane.nodes[i - 1])),
+      `${lane.branch}: each tier is above the one before (tops ${lane.nodes.map(n => Math.round(n.top))})`,
+    );
+    const [x0, y0] = centre(first),
+      [x1, y1] = centre(last),
+      lean = (x1 - x0) / (y0 - y1);
+    h.check(
+      Math.abs(lean - SLANT) <= SLANT_SLACK,
+      `${lane.branch}: the lane leans right at --slant (${lean.toFixed(3)}, wanted ${SLANT})`,
+    );
+    h.check(above(lane.head, last), `${lane.branch}: the lane's name is above its moves`);
+    h.check(
+      above(first, m.base) && Math.abs(lane.box.bottom - m.base.top) <= SAME_PX,
+      `${lane.branch}: the lane stands on the base plate (${show(lane.box)}, base ${show(m.base)})`,
+    );
+    h.check(
+      lane.nodes.every(n => n.left >= m.tree.left - SAME_PX && n.right <= m.tree.right + SAME_PX),
+      `${lane.branch}: every move is inside the tree (${lane.nodes.map(show)}, tree ${show(m.tree)})`,
+    );
+  }
+  h.check(
+    m.base.left <= m.lanes[0].box.left + SAME_PX && m.base.right >= m.lanes[2].box.right - SAME_PX,
+    `the base plate runs under all three lanes (${show(m.base)})`,
+  );
+
+  const small = m.text.filter(x => x.px < MIN_TEXT_PX);
+  h.check(m.text.length > 0, 'the tree and the panel hold words to measure');
+  h.check(small.length === 0, `no text is under 12 px (${JSON.stringify(small)})`);
+  h.check(
+    m.pageWidth <= m.window[0],
+    `the page is no wider than the window (${m.pageWidth} > ${m.window[0]})`,
+  );
+  return m;
+}
+
+const sideways = ([width, height]) => ({
+  name: `skills layout: laptop ${width}×${height}: three leaning lanes on the base plate, the panel on the right, all on the first screen`,
+  viewport: [width, height],
+  save: 'mid',
+  run: async (page, h) => {
+    const m = await sharedChecks(page, h);
+    if (!m) return;
+    h.check(leftOf(m.tree, m.detail), `the panel is right of the tree (${show(m.tree)}, ${show(m.detail)})`);
+    h.check(
+      m.lanes.every(l => l.nodes.every(n => leftOf(n, m.detail))),
+      'no move leans into the panel',
+    );
+    h.check(inWindow(m.tree, [width, height]), `the whole tree is on the first screen (${show(m.tree)})`);
+    h.check(inWindow(m.detail, [width, height]), `and so is the panel (${show(m.detail)})`);
+    h.check(!!m.hold && inWindow(m.hold, [width, height]), `with its hold button (${show(m.hold)})`);
+  },
+});
+
+export const scenarios = [
+  sideways(LAPTOP),
+  sideways(DESKTOP),
+  {
+    name: 'skills layout: tablet 820×1180: the same leaning lanes on the base plate, the panel under the tree',
+    viewport: TABLET,
+    save: 'mid',
+    run: async (page, h) => {
+      const m = await sharedChecks(page, h);
+      if (!m) return;
+      h.check((await h.layout()).facing === 'upright', 'the tablet is upright');
+      h.check(above(m.tree, m.detail), `the panel is under the tree (${show(m.tree)}, ${show(m.detail)})`);
+      h.check(
+        Math.abs(m.detail.left - m.tree.left) <= SAME_PX && m.detail.right >= m.base.right,
+        `and as wide as it (${show(m.detail)})`,
+      );
+    },
+  },
+];
