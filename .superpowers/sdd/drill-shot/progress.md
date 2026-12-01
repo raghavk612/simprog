@@ -7,3 +7,7 @@ minor (deferred): lower-armhole binding slightly uneven in side close-up (cloth 
 minor (deferred): normalBias 0.12 also applies to close-out: check floating contact shadows
 minor (deferred): close-out drill shooter still the two-handed heave (follow-up)
 Ruling: reports are committed with -f (reviewer minor) — session convention keeps SDD records in git for the owner's other agent — cost if wrong: drop one file
+Task drill-shot: fix round 1/5 (3 addressed, 1 open — Low figure set point/release read as hands on head from drill camera; commits 3a4c0af..e10d213)
+minor (deferred): figure:!shooter.athlete read per frame — one-frame jump if the athlete loads mid-shot
+minor (deferred): pre-existing: meter "Power" label overlaps banners top right on phone and FT desktop
+Ruling: Req 2 "hoop larger in frame" not met (desktop rim 41 -> 29-41 px) — whole shooter + board margin at ~30 ft fixes the span (reviewer probe: retuning gains <=3 px and cuts the board); the bigger hoop needs a push-in or a leg crop — owner told and asked — cost if wrong: a CAMERA change (~1 h)
