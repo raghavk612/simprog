@@ -30,7 +30,7 @@ const fullWeek = saves => {
   seat.name = LONG_NAMES[1];
   return s;
 };
-const onPhone = (name, viewport, run) => ({
+const onPhone = (name, viewport, run, extra = {}) => ({
   name,
   viewport,
   touch: true,
@@ -40,6 +40,7 @@ const onPhone = (name, viewport, run) => ({
     h.check(await h.open('roster'), 'the Roster opens');
     await run(page, h);
   },
+  ...extra,
 });
 
 // ---- In the page ----
@@ -193,6 +194,7 @@ function profileNow(minType) {
     arc: rect('.pf-arc'),
     actions: rect('.pf-actions'),
     arrows: [rect('.pf-prev'), rect('.pf-next')],
+    ovr: [rect('.pf-ovr > b'), rect('.pf-ovr > span')],
     bodyShown: shown(body),
     smallType: words.filter(el => parseFloat(getComputedStyle(el).fontSize) < minType).map(named),
     heroTouch: getComputedStyle(pf.querySelector('.pf-hero')).touchAction,
@@ -619,5 +621,86 @@ export const scenarios = [
         );
       },
     ),
+  ),
+  // The overall and its label are never under an arrow, at the largest text and in a taller script.
+  ...[
+    ['at text size 1.8', { settings: { ...MOVING, textScale: 1.8 } }],
+    ['in Hindi', { lang: 'hi' }],
+  ].map(([how, extra]) =>
+    onPhone(
+      `profile layout: phone sideways ${how}, no arrow covers the overall`,
+      SIDEWAYS,
+      async (page, h) => {
+        const c = await court(page);
+        await openProfile(page, c.starters[0].id);
+        const p = await profile(page);
+        h.check(isSidewaysProfile(p), 'the hero is on the left');
+        h.check(
+          p.ovr.every(o => o && o.width > 0 && o.height > 0),
+          'the overall and its label show',
+        );
+        h.check(
+          p.arrows.every(a => p.ovr.every(o => !overlap(a, o))),
+          `neither arrow is over the overall or its label (arrows x ${rounded(p.arrows.flatMap(a => [a.left, a.right]))}, y ${rounded(p.arrows.flatMap(a => [a.top, a.bottom]))}; overall x ${rounded(p.ovr.flatMap(o => [o.left, o.right]))}, y ${rounded(p.ovr.flatMap(o => [o.top, o.bottom]))})`,
+        );
+        h.check(
+          p.ovr.every(o => o.left >= p.hero.left && o.right <= p.hero.right),
+          'and both are on the hero',
+        );
+      },
+      extra,
+    ),
+  ),
+  onPhone(
+    'roster keys: sideways, a starter keeps its Open profile button for the keyboard',
+    SIDEWAYS,
+    async (page, h) => {
+      const c = await court(page),
+        who = c.starters[0].id,
+        open = `${COURT} .ct-spot .pc[data-id="${who}"] .pc-open`;
+      const named = await page
+        .locator(COURT)
+        .getByRole('button', { name: /^Open profile: / })
+        .count();
+      h.check(
+        named === c.starters.length + c.bench.length,
+        `every card's Open profile button is in the accessibility tree (${named} of ${c.starters.length + c.bench.length})`,
+      );
+      const rest = await page.evaluate(sel => {
+        const b = document.querySelector(sel),
+          cs = getComputedStyle(b);
+        return { opacity: cs.opacity, pointer: cs.pointerEvents, display: cs.display, tab: b.tabIndex };
+      }, open);
+      h.check(
+        rest.display !== 'none' && rest.tab === 0 && rest.opacity === '0' && rest.pointer === 'none',
+        `at rest a starter's is not drawn and lets a finger through, but can take the focus (${JSON.stringify(rest)})`,
+      );
+      await page.focus(main(who));
+      await page.keyboard.press('Tab');
+      await h.idle();
+      const on = await page.evaluate(sel => {
+        const b = document.querySelector(sel),
+          cs = getComputedStyle(b),
+          r = b.getBoundingClientRect(),
+          card = b.closest('.pc').getBoundingClientRect();
+        return {
+          focused: document.activeElement === b,
+          opacity: cs.opacity,
+          ring: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2,
+          size: [Math.round(r.width), Math.round(r.height)],
+          inCard:
+            r.left >= card.left && r.right <= card.right && r.top >= card.top && r.bottom <= card.bottom,
+        };
+      }, open);
+      h.check(on.focused, 'Tab from the card reaches it');
+      h.check(
+        on.opacity === '1' && on.ring && on.inCard && on.size.every(n => n >= 44),
+        `focused, it shows on the card with a ring, 44 px or more (${JSON.stringify(on)})`,
+      );
+      await page.keyboard.press('Enter');
+      await page.waitForSelector(PROFILE);
+      const p = await profile(page);
+      h.check(p?.id === who, `and Enter opens his profile (${p?.id})`);
+    },
   ),
 ];

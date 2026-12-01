@@ -246,7 +246,7 @@
   }
 
   /* A starter's card on this court is the mini card: the overall, the portrait and the last name, which ends in an
-     ellipsis (its name says the rest, and a press opens the profile, so it has no profile button of its own). */
+     ellipsis (its name says the rest, and a press opens the profile, so its profile button shows only to the keyboard). */
   :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] {
     --pc-w: 100%;
     --pc-u: calc(100cqw / 100);
@@ -255,8 +255,18 @@
   :root[data-mode='compact']
     body[data-view='roster']
     .pc-big[data-role='starter']
-    :is(.pc-num, .pc-ovr span, .pc-ovr i, .pc-first, .pc-arch, .pc-bars, .pc-stats, .pc-open) {
+    :is(.pc-num, .pc-ovr span, .pc-ovr i, .pc-first, .pc-arch, .pc-bars, .pc-stats) {
     display: none;
+  }
+  /* The profile button stays a button (R22): it is not drawn, and a finger passes through it to the card, until the
+     keyboard's focus is on it; then it shows in the card's corner with its ring. */
+  :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] .pc-open {
+    opacity: 0;
+    pointer-events: none;
+  }
+  :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] .pc-open:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
   }
   :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] .pc-ovr {
     top: 5cqh;
@@ -381,9 +391,11 @@
     height: auto;
     min-height: 120px;
   }
+  /* The overall stands a step in from the edge, clear of the Previous arrow's column at any text size and in any
+     script, wherever on the hero's height the arrows are. */
   :root[data-mode='compact'] .pf .pf-ovr {
     top: 8px;
-    left: 12px;
+    left: 52px;
   }
   :root[data-mode='compact'] .pf-ovr > b {
     font-size: calc(44px * var(--ts, 1) * var(--ls, 1));
