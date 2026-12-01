@@ -1,2 +1,210 @@
 /* The Skill tree on a laptop (data-mode='full'): the laptop team's layout of the markup that skills.css draws. Every
-   selector here starts with :root[data-mode='full'] (tests/theme.test.js). */
+   selector here starts with :root[data-mode='full'] (tests/theme.test.js).
+
+   Three lanes lean right at the one angle (--slant) and grow up from the base plate, which holds the five basic moves;
+   the detail panel is on the right. Nothing is a scaled picture: a lane is a column of the tree's grid, and the lean is
+   arithmetic on two lengths, a move's height (--st-h) and a path's (--st-p). Whatever sits y above the base plate is
+   moved right by y × --slant, with the `translate` property, so the hover lift and the celebration, which animate
+   `transform`, play on top of it untouched. A path is also skewed at the angle, so the three paths of a lane are one
+   straight line through its moves; the lane's tinted band is a ::before skewed the same way.
+
+   On a window 1180 px wide or wider a move is a slab (its drawing beside its words) whose height follows the window's,
+   so the whole tree and the panel are on the first screen at 1280 × 800 and 1440 × 900; on a short window the page
+   header is a slimmer band, as on Prep. Narrower, a move is the upright tile of skills.css, and under 1000 px the
+   panel goes under the tree, its drawing beside its words. */
+
+/* ---- The lengths the lean is built from (each already holds the text size) ---- */
+:root[data-mode='full'] .skill-tree {
+  --st-art: 72px;
+  --st-h: calc(var(--st-art) + 30px + 78px * var(--ts, 1) * var(--ls, 1));
+  --st-p: 22px;
+  --st-step: calc(var(--st-h) + var(--st-p));
+  --st-head-h: calc(68px * var(--ts, 1) * var(--ls, 1));
+  --st-lean: calc(
+    (var(--st-head-h) + 3 * var(--st-step)) * var(--slant)
+  ); /* how far a lane's top is right of its foot */
+}
+
+/* ---- The tree: three columns, with room on the right for the last lane's lean ---- */
+:root[data-mode='full'] .st-tree {
+  padding-right: var(--st-lean);
+}
+:root[data-mode='full'] .st-lane {
+  position: relative;
+  isolation: isolate;
+  border-top: 0;
+  background: none;
+}
+:root[data-mode='full'] .st-lane::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-top: 4px solid var(--br-text);
+  background: color-mix(in srgb, var(--br-text) 11%, transparent);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+  transform-origin: 0 100%;
+}
+:root[data-mode='full'].a11y-high-contrast .st-lane::before {
+  background: none;
+}
+:root[data-mode='full'] .st-lane-head {
+  box-sizing: border-box;
+  min-height: var(--st-head-h);
+  padding: 10px 6px 6px calc(var(--st-head-h) * var(--slant) + 10px);
+  translate: calc(3 * var(--st-step) * var(--slant)) 0;
+}
+
+/* ---- The moves: each one tier's height above the last, and that much further right ---- */
+:root[data-mode='full'] .st-moves {
+  flex: none;
+  align-items: stretch;
+  margin-top: auto; /* a lane whose name takes two lines still stands on the base plate */
+  padding: 0 6px;
+}
+:root[data-mode='full'] .st-moves > :is(.st-path, .st-node):nth-of-type(1) {
+  --st-y: 0px;
+}
+:root[data-mode='full'] .st-moves > :is(.st-path, .st-node):nth-of-type(2) {
+  --st-y: var(--st-step);
+}
+:root[data-mode='full'] .st-moves > :is(.st-path, .st-node):nth-of-type(3),
+:root[data-mode='full'] .st-soon {
+  --st-y: calc(2 * var(--st-step));
+}
+:root[data-mode='full'] .st-path {
+  height: var(--st-p);
+  translate: calc(var(--st-y) * var(--slant)) 0;
+  transform: skewX(calc(-1 * atan(var(--slant))));
+  transform-origin: 50% 100%;
+}
+/* A move's middle is on the lane's line: its foot is a path above the tier's, and its middle half its height more. */
+:root[data-mode='full'] .st-node,
+:root[data-mode='full'] .st-soon {
+  box-sizing: border-box;
+  width: auto;
+  max-width: none;
+  height: var(--st-h);
+  translate: calc((var(--st-y) + var(--st-p) + var(--st-h) / 2) * var(--slant)) 0;
+}
+:root[data-mode='full'] .st-node > .st-badge {
+  width: var(--st-art);
+}
+/* Post's placeholder stands where its third move will: the same box, a path's height above the second. */
+:root[data-mode='full'] .st-soon {
+  display: grid;
+  place-items: center;
+  margin: 0 0 var(--st-p);
+  padding: 6px;
+}
+
+/* ---- The panel: under the tree on a narrow window, its drawing beside its words ---- */
+@media (max-width: 999.98px) {
+  :root[data-mode='full'] .st-board > .st-detail {
+    flex-basis: 100%;
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+    column-gap: 18px;
+  }
+  :root[data-mode='full'] .st-board > .st-detail > * {
+    grid-column: 2;
+  }
+  :root[data-mode='full'] .st-board > .st-detail > .st-badge-big {
+    grid-column: 1;
+    grid-row: 1 / span 7;
+    height: 100%;
+    min-height: 180px;
+  }
+}
+
+/* ---- A laptop: slabs, the hint beside the lane's name, the basics in one row, the panel in a column of its own ---- */
+@media (min-width: 1180px) {
+  :root[data-mode='full'] .skill-tree {
+    --st-art: clamp(72px, 33.3vh - 186px, 116px); /* 80 at 800 tall, 114 at 900 */
+    --st-h: max(var(--st-art) + 22px, 22px + 84px * var(--ts, 1) * var(--ls, 1));
+    --st-head-h: calc(40px * var(--ts, 1) * var(--ls, 1));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  :root[data-mode='full'] .st-board {
+    flex-wrap: nowrap;
+  }
+  :root[data-mode='full'] .st-tree {
+    flex: 1 1 0;
+  }
+  :root[data-mode='full'] .st-board > .st-detail {
+    flex: 0 0 clamp(300px, 26vw, 400px);
+    gap: 8px;
+    padding: 12px 16px 14px;
+  }
+  :root[data-mode='full'] .st-board > .st-detail > .st-badge-big {
+    height: clamp(96px, 30vh - 132px, 190px);
+  }
+  :root[data-mode='full'] .st-lane-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+  }
+  :root[data-mode='full'] .st-lane-head p {
+    margin: 0;
+  }
+  :root[data-mode='full'] .st-node {
+    grid-template:
+      'badge pips cost' auto 'badge name name' 1fr 'badge line line' auto / auto minmax(0, 1fr)
+      auto;
+    justify-items: start;
+    gap: 3px 12px;
+    padding: 8px 10px;
+    text-align: left;
+  }
+  :root[data-mode='full'] .st-node > .st-name {
+    align-self: center;
+    min-height: 0;
+    font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='full'] .st-node > .st-line {
+    min-height: 0;
+  }
+  :root[data-mode='full'] .st-pips {
+    padding-left: 0;
+  }
+  :root[data-mode='full'] .st-base {
+    padding: 8px 14px;
+  }
+  /* Five in a row while each has room for its name beside its drawing; fewer to a row when the text is large. A long
+     heading (other languages) goes on a line of its own above them. */
+  :root[data-mode='full'] .st-base-moves {
+    flex-basis: 620px;
+    grid-template-columns: repeat(auto-fit, minmax(calc(50px + 56px * var(--ts, 1) * var(--ls, 1)), 1fr));
+  }
+  :root[data-mode='full'] .st-basic {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+  }
+  :root[data-mode='full'] .st-basic > .st-badge {
+    flex: none;
+    width: 40px;
+  }
+}
+
+/* ---- The page header on a short window: a slimmer band, so the tree fits under it (as Prep's does) ---- */
+@media (max-height: 960px) {
+  :root[data-mode='full'] body[data-view='skills'] .page-head {
+    --ph-pad: 10px;
+    --ph-art-h: 72px;
+    min-height: 0;
+    margin-bottom: 12px;
+  }
+  /* The ghost word follows the band's height (shell.js fitGhost only ever shrinks it from here). */
+  :root[data-mode='full'] body[data-view='skills'] .ph-ghost {
+    font-size: clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 6vw, calc(92px * var(--ts, 1) * var(--ls, 1)));
+  }
+}
+/* A tall laptop keeps the full header, so the slabs give its height back. */
+@media (min-width: 1180px) and (min-height: 960.02px) {
+  :root[data-mode='full'] .skill-tree {
+    --st-art: clamp(72px, 33.3vh - 216px, 116px);
+  }
+}
