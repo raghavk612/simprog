@@ -101,7 +101,13 @@
     .st-basic > .st-name,
     .st-detail .st-detail-top,
     .st-detail .st-detail-name,
-    .st-hold
+    .st-hold,
+    .ct-count,
+    .ct-meter > dt,
+    .ct-avg,
+    .ct-delta,
+    .ct-h,
+    .bn-h
   ) {
   font-style: normal;
   font-synthesis-style: none;
@@ -1937,6 +1943,89 @@ dialog:has(.settings) .modal-content {
   .st-hold[aria-disabled='true'] {
     border-style: dashed;
     color: GrayText;
+  }
+}
+
+/* ---- The Roster's court (src/ui/css/roster.css) in high contrast and forced colours: the court's fill and its
+   lines go, so it is a plain box in an outline with the cards on it; the floor rings are outlines, thicker while a
+   bench player is picked; the meter's bars and the hint are ink on the page. ---- */
+.a11y-high-contrast .ct-court::before,
+.a11y-high-contrast .ct-lines {
+  display: none;
+}
+.a11y-high-contrast .ct-court {
+  border: 2px solid var(--ink);
+  background: var(--page);
+  color: var(--ink);
+}
+.a11y-high-contrast .ct-h {
+  color: var(--ink);
+}
+.a11y-high-contrast .ct-ring {
+  border-color: var(--ink);
+  background: none;
+}
+.a11y-high-contrast .ct-picking .ct-ring {
+  border-width: 4px;
+  border-color: var(--score);
+}
+.a11y-high-contrast .ct-dot {
+  background: var(--page);
+  outline: 1px solid var(--ink);
+}
+.a11y-high-contrast .ct-dot.on {
+  background: var(--score);
+}
+.a11y-high-contrast :is(.ct-meter, .bn) {
+  border-color: var(--ink);
+}
+.a11y-high-contrast .ct-bars > i {
+  background: var(--page);
+  outline: 1px solid var(--ink);
+}
+.a11y-high-contrast .ct-bars > i.on {
+  background: var(--score);
+}
+.a11y-high-contrast .ct-hint {
+  border-color: var(--score);
+  background: var(--page);
+  color: var(--ink);
+}
+.a11y-high-contrast .ct-cancel {
+  color: var(--ink);
+}
+@media (forced-colors: active) {
+  .ct-court::before,
+  .ct-lines {
+    display: none;
+  }
+  .ct-court,
+  .ct-hint {
+    border: 2px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+  .ct-h,
+  .ct-cancel {
+    color: CanvasText;
+  }
+  .ct-ring {
+    border-color: CanvasText;
+    background: none;
+  }
+  .ct-picking .ct-ring {
+    border-width: 4px;
+    border-color: Highlight;
+  }
+  .ct-dot,
+  .ct-bars > i {
+    forced-color-adjust: none;
+    background: Canvas;
+    outline: 1px solid CanvasText;
+  }
+  .ct-dot.on,
+  .ct-bars > i.on {
+    background: Highlight;
   }
 }
 

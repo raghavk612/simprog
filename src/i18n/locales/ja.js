@@ -246,6 +246,12 @@ export default {
     startAria: '先発：{{name}}',
     minutesAria: '{{name}} の出場時間',
     balance: '先発: {{list}}',
+    swapped: '{{in}}が{{out}}と交代',
+    alreadyBest: 'すでにベスト5です',
+    bestFive: 'ベスト5を選びました',
+    swapHint: '{{last}}を入れる：先発を選んでください',
+    rating: '先発5人の評価',
+    ratingBest: 'ベスト',
   },
   status: {
     injured: '負傷中',
@@ -2208,11 +2214,12 @@ export default {
     title: '試合ごとの記録',
   },
   pc: {
-    aria: '{{name}}、{{pos}}、総合{{ovr}}、{{arch}}、{{role}}。{{then}}',
+    aria: '{{name}}、{{pos}}、総合{{ovr}}、{{arch}}、{{role}}{{cap}}。{{then}}',
     opens: 'プロフィールを開く',
     pick: '選んで交代で入れる',
     swapFor: '{{name}}と交代',
     open: 'プロフィールを開く：{{name}}',
+    cap: '、キャプテン',
   },
   gameday: {
     record: '成績 {{r}}',

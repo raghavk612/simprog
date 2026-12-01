@@ -44,7 +44,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `playback.js`         | the live game: possessions, Watch live, timeouts, quarter breaks, replays     |
 | `screens/results.js`  | the result dialog after a game, and its "What changed" (`src/recap.js`)       |
 | `postgame.js`         | press room and coach's inbox                                                  |
-| `screens/roster.js`   | Team: lineup, full stats, player profile                                      |
+| `screens/roster.js`   | Team: the court (pick, swap, drag, the motion), full stats, player profile    |
 | `screens/breaks.js`   | Shop: Tryouts, Staff, Skill tree, Gear                                        |
 | `screens/locker.js`   | Shop: Locker room, 3D jerseys, captain                                        |
 | `screens/season.js`   | Season tab: journal, bracket, standings, data, report card                    |
@@ -63,6 +63,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/playerCard.js` | the player card (`playerCardHtml`) and its rim’s tier (`cardTier`); no DOM    |
 | `views/prepBoard.js`  | Prep's card board: its model (`boardModel`) and markup (`boardHtml`); no DOM  |
 | `views/gameday.js`    | Game day before tip-off: the plan, the tape and `gamedayHtml`; no DOM         |
+| `views/court.js`      | the Roster's half court: who stands where, the rating, `courtHtml`; no DOM    |
 | `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
 
 ## Adding things

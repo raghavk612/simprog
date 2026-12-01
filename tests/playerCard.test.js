@@ -89,3 +89,15 @@ test('an ineligible player’s warning keeps its words in their own span, which 
     new RegExp(`<span class="pc-warn" id="${id}"><svg[^]*?</svg><span>${t('status.injured')}</span></span>`),
   );
 });
+// The C hides on a small card while its profile button shows, and it is drawn, not read: the name says it.
+test('the captain’s card says so in its name, and nobody else’s does', () => {
+  const s = season(),
+    [cap, other] = s.players.filter(x => x.starter),
+    ctx = { state: { ...s, captain: cap.id }, avatar: () => '' },
+    label = p =>
+      /class="pc-main"[^>]*aria-label="([^"]*)"/.exec(
+        playerCardHtml(p, ctx, { size: 'small', role: 'starter' }),
+      )[1];
+  assert.ok(label(cap).includes(`${t('status.starter')}${t('pc.cap')}`), label(cap));
+  assert.ok(!label(other).includes(t('pc.cap')), label(other));
+});

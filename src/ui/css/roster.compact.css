@@ -1,0 +1,2 @@
+/* The Roster's court on a phone (compact mode), upright and sideways: the layout only. roster.css holds what both
+   layouts share. Every selector here starts with :root[data-mode='compact'] (tests/theme.test.js checks). */

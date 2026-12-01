@@ -3,7 +3,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
-import { courtOrder, flipOrder, lineupRating, swapStarter } from '../src/ui/views/court.js';
+import { t } from '../src/i18n/index.js';
+import {
+  courtOrder,
+  flipOrder,
+  lineupRating,
+  swapStarter,
+  courtHtml,
+  bestFiveStands,
+} from '../src/ui/views/court.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 const season = () => {
@@ -62,4 +70,144 @@ test('a swap keeps 160 minutes, and none happens during a live game', () => {
   assert.equal(E.validateLineup(s), true);
   E.startMatch(s);
   assert.throws(() => swapStarter(s, inn.id, out.id), /Finish the current game first/);
+});
+
+// ---- The court's markup ----
+
+const ctx = { avatar: () => '', notice: '' };
+// Each card's hit area: { id, action, label }.
+const hitAreas = h =>
+  [...h.matchAll(/class="pc-main" data-action="([\w-]+)" data-id="(\d+)" aria-label="([^"]*)"/g)].map(
+    ([, action, id, label]) => ({ id: +id, action, label }),
+  );
+const spotClasses = h => [...h.matchAll(/<li class="([^"]*)" data-spot="(\d)"/g)].map(m => m[1]);
+
+test('the court’s markup names a pending swap on every starter while a bench player is picked', () => {
+  const s = season(),
+    { starters, bench } = courtOrder(s),
+    picked = bench[0],
+    swaps = t('pc.swapFor', { name: picked.name }),
+    last = picked.name.split(' ').at(-1);
+  const on = courtHtml(s, ctx, { pick: picked.id }),
+    off = courtHtml(s, ctx, { pick: null });
+  for (const p of starters) {
+    assert.ok(
+      hitAreas(on)
+        .find(a => a.id === p.id)
+        .label.endsWith(swaps),
+      p.name,
+    );
+    assert.ok(
+      hitAreas(off)
+        .find(a => a.id === p.id)
+        .label.endsWith(t('pc.opens')),
+      `${p.name}, nothing picked`,
+    );
+  }
+  assert.match(on, new RegExp(`class="pc pc-small [^"]*pc-picked[^"]*" data-id="${picked.id}"`));
+  assert.ok(on.includes(t('roster.swapHint', { last })), 'the hint bar names the picked player');
+  assert.doesNotMatch(off, /pc-picked|class="ct-hint"/);
+  assert.ok(hitAreas(on).every(a => a.action === 'rv-card'));
+  // a pick that is not on the bench (he was released, or now starts) is no pick
+  assert.doesNotMatch(courtHtml(s, ctx, { pick: starters[0].id }), /pc-picked|class="ct-hint"/);
+});
+test('no court spot carries the slot class', () => {
+  const h = courtHtml(season(), ctx, { pick: null });
+  assert.deepEqual(spotClasses(h), Array(5).fill('ct-spot'));
+  assert.doesNotMatch(h, /class="[^"]*\bslot\b/);
+  assert.equal(h.match(/class="ct-ring"/g).length, 5, 'a floor ring under every spot');
+});
+test('the court holds the five as big cards, the bench the rest as small ones, with the roster’s count', () => {
+  const s = fullRoster(),
+    { starters, bench } = courtOrder(s),
+    h = courtHtml(s, ctx, { pick: null });
+  const [court, benchPart] = h.split('class="bn-grid"');
+  assert.deepEqual(
+    hitAreas(court).map(a => a.id),
+    starters.map(p => p.id),
+  );
+  assert.deepEqual(
+    hitAreas(benchPart).map(a => a.id),
+    bench.map(p => p.id),
+  );
+  assert.equal(court.match(/class="pc pc-big /g).length, 5);
+  assert.equal(benchPart.match(/class="pc pc-small /g).length, 10);
+  assert.ok(h.includes(t('roster.spots', { n: 15 })));
+  assert.equal(h.match(/<i class="ct-dot/g).length, 5, 'a dot per starter for the carousel');
+});
+test('with four starters the fifth spot is empty, and a sixth starter waits on the bench', () => {
+  const four = season();
+  four.players.find(p => p.starter).starter = false;
+  const h = courtHtml(four, ctx, { pick: null });
+  assert.equal(spotClasses(h).length, 5);
+  assert.equal(hitAreas(h.split('class="bn-grid"')[0]).length, 4);
+  const six = season();
+  six.players.find(p => !p.starter).starter = true;
+  const { starters, bench } = courtOrder(six);
+  assert.equal(starters.length, 5);
+  assert.equal(starters.length + bench.length, six.players.length, 'nobody is left off the page');
+  assert.equal(flipOrder(six).length, six.players.length);
+});
+test('the meter says Best or how far below, and hides during a game and after the season', () => {
+  const s = season();
+  const best = courtHtml(s, ctx, { pick: null });
+  assert.ok(best.includes(t('roster.rating')) && best.includes(t('roster.ratingBest')));
+  const top = s.players.filter(p => p.starter).sort((a, b) => E.ratings(b).ovr - E.ratings(a).ovr)[0];
+  const sub = s.players
+    .filter(p => !p.starter && E.eligible(p))
+    .sort((a, b) => E.ratings(a).ovr - E.ratings(b).ovr)[0];
+  swapStarter(s, top.id, sub.id);
+  const below = courtHtml(s, ctx, { pick: null });
+  assert.doesNotMatch(below, new RegExp(t('roster.ratingBest')));
+  assert.match(below, /class="ct-delta down">−\d/);
+  E.endBreak(s);
+  E.autoLineup(s);
+  E.startMatch(s);
+  assert.equal(lineupRating(s), null);
+  const live = courtHtml(s, ctx, { pick: s.players.find(p => !p.starter).id });
+  assert.doesNotMatch(live, /class="ct-meter"|pc-picked|class="ct-hint"/);
+  assert.ok(
+    hitAreas(live).every(a => a.action === 'player'),
+    'every card opens its profile',
+  );
+  assert.equal(lineupRating({ ...season(), finished: true }), null);
+});
+test('Pick my best five is the purple only while the lineup has a problem; the other tools stay', () => {
+  const s = season();
+  E.endBreak(s);
+  const fine = courtHtml(s, ctx, { pick: null });
+  assert.match(fine, /<button class="secondary" data-action="auto-lineup"/);
+  for (const action of ['roster-full', 'roster-captain'])
+    assert.match(fine, new RegExp(`data-action="${action}"`));
+  assert.match(fine, /class="pill ct-balance"/);
+  s.players.find(p => p.starter).injury = 2;
+  const hurt = courtHtml(s, { ...ctx, notice: '<p class="notice">!</p>' }, { pick: null });
+  assert.match(hurt, /<button class="primary" data-action="auto-lineup"/);
+  assert.match(hurt, /<p class="notice">!<\/p>/);
+  assert.match(hurt, /class="pc pc-big [^"]*pc-out/);
+});
+// R55: both players are checked before either changes.
+test('a swap with a player who is not on the roster changes nothing', () => {
+  const s = season(),
+    out = s.players.find(p => p.starter),
+    inn = s.players.find(p => !p.starter);
+  assert.throws(() => swapStarter(s, out.id, 9999), /Choose a player/);
+  assert.equal(out.starter, true);
+  assert.throws(() => swapStarter(s, 9999, inn.id), /Choose a player/);
+  assert.equal(inn.starter, false);
+});
+// "Pick my best five" says "Already your best five" only when pressing it would change nothing at all.
+test('the best five stand only when Pick my best five would change nothing: the same five, on its minutes', () => {
+  const s = season();
+  assert.equal(bestFiveStands(s), true);
+  const out = s.players.find(p => p.starter),
+    inn = s.players.find(p => !p.starter && E.eligible(p));
+  swapStarter(s, out.id, inn.id);
+  assert.equal(bestFiveStands(s), false, 'another five');
+  swapStarter(s, inn.id, out.id);
+  assert.equal(bestFiveStands(s), true, 'swapped back');
+  inn.minutes = 4; // a bench player left with minutes: the five are the best, yet the button still has work to do
+  assert.equal(lineupRating(s).best, true);
+  assert.equal(bestFiveStands(s), false, 'minutes it would take back');
+  assert.equal(bestFiveStands({ ...season(), finished: true }), false, 'a locked court is never asked');
 });

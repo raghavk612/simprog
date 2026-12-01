@@ -1,0 +1,354 @@
+/* The Roster's court (src/ui/views/court.js builds its markup; screens/roster.js holds the pick and makes the swaps):
+   what the laptop and phone layouts share, laid out here as one plain column that works at any width. roster.full.css
+   and roster.compact.css arrange it. Its high contrast and forced colours are at the end of a11y.css.
+
+   From the top: the row with the roster's count, the "Starting five rating" meter and the tools; the half court with
+   the starting five on its spots; the bench; and, while a bench player is picked, the hint. The court is a drawn
+   surface and stays dark in light mode, as the player cards on it do; everything else sits on the page and follows the
+   theme. A spot is .ct-spot, never Prep's .slot.
+
+   Nothing here moves on its own: the rings under the spots pulse once when a pick begins, and a swap's flights, its
+   burst and the court's shake are played by roster.js and actions.js (uiMotion.js). */
+.ct {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+/* ---- The row above the court: the count, the meter, the tools ---- */
+.ct-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+.ct-count {
+  margin: 0 auto 0 0;
+  color: var(--sec-team-text);
+  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+/* The meter: the label over its ten bars, then the mean as a number, then "Best" or how far below the best five. The
+   <dd> is laid out through, so its three parts are the grid's own. The bars repeat the number and are decoration. */
+.ct-meter {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 6px 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.ct-meter > dt {
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ct-meter > dd {
+  display: contents;
+}
+.ct-bars {
+  display: flex;
+  grid-column: 1;
+  gap: 3px;
+  padding-inline: 2px;
+}
+.ct-bars > i {
+  width: 16px;
+  height: 8px;
+  background: var(--panel-3);
+  transform: skewX(-22deg);
+}
+.ct-bars > i.on {
+  background: var(--score);
+}
+.ct-avg {
+  grid-area: 1 / 2 / 3 / 3;
+  color: var(--score);
+  font: italic 800 calc(34px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+.ct-delta {
+  grid-area: 1 / 3 / 3 / 4;
+  font: 800 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ct-delta.best {
+  color: var(--good);
+}
+.ct-delta.down {
+  color: var(--bad);
+}
+.ct-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ct-tools > button {
+  min-height: 44px;
+}
+.ct > .notice {
+  margin: 0;
+}
+
+/* ---- The half court ----
+   A size container: wide enough for the five side by side, they stand in an arc (the ends up the court, the middle
+   spot nearest the basket's far side, as in the approved look); narrower, the row scrolls sideways inside itself, snaps
+   to a card, and the dots under it say which one is in the middle. The court's fill and its lines are slanted at the
+   one angle on a ::before plate and the drawing, so the box itself stays a rectangle and clips nothing: a lifted or
+   glowing card, a focus ring and a burst all show whole. */
+.ct-court {
+  --ct-card: calc(196px * var(--ts, 1) * var(--ls, 1)); /* a starter's card, the big card's own width */
+  --ct-drop: calc(46px * var(--ts, 1) * var(--ls, 1)); /* each step of the arc */
+  container: ct-court / inline-size;
+  position: relative;
+  isolation: isolate;
+  color: var(--art-ink);
+}
+/* The slant's run at each end: slight on the narrow court, whose cards reach its edges, and the approved 40px on the
+   wide one. It is set on the court's parts, since a container's own queries can't restyle the container. */
+.ct-court::before,
+.ct-court > * {
+  --ct-s: 14px;
+  --ct-clip: polygon(var(--ct-s) 0, 100% 0, calc(100% - var(--ct-s)) 100%, 0 100%);
+}
+.ct-court::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: color-mix(in srgb, var(--pc-face-3) 72%, var(--art-dark));
+  clip-path: var(--ct-clip);
+}
+.ct-lines {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: color-mix(in srgb, var(--tier-gold) 50%, transparent);
+  stroke-width: 2.5;
+  clip-path: var(--ct-clip);
+  pointer-events: none;
+}
+.ct-lines > * {
+  vector-effect: non-scaling-stroke;
+}
+.ct-lines > .ct-rim {
+  stroke: var(--tier-gold);
+}
+.ct-lines > .ct-faint {
+  stroke: color-mix(in srgb, var(--tier-gold) 25%, transparent);
+}
+.ct-h {
+  position: absolute;
+  top: 10px;
+  left: calc(var(--ct-s) + 16px);
+  margin: 0;
+  color: var(--tier-gold);
+  font: 800 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+/* The row keeps room above and below its cards, inside its own scroll box, for a lifted card, its glow, its focus ring
+   and the floor rings. Its ends are padded so the first and the last card can stand in the middle too. */
+.ct-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 0;
+  padding: 40px max(16px, calc(50% - var(--ct-card) / 2)) 44px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  list-style: none;
+}
+.ct-spot {
+  position: relative;
+  flex: none;
+  width: var(--ct-card);
+  aspect-ratio: 7 / 10;
+  scroll-snap-align: center;
+}
+/* The floor ring under a spot: an ellipse at the card's foot, drawn before the card and so behind it. It turns gold
+   while a bench player is picked (every starter is then a target), and its ::after is the burst's (game.css .burst),
+   which shows over the card's foot. It carries no transform of its own, so the pulse can use it. */
+.ct-ring {
+  position: absolute;
+  bottom: -14px;
+  left: -9%;
+  width: 118%;
+  height: 17%;
+  border: 2px solid color-mix(in srgb, var(--tier-gold) 40%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tier-gold) 14%, transparent);
+}
+.ct-ring.burst::after {
+  --r: 52px;
+}
+.ct-picking .ct-ring {
+  border-color: var(--tier-gold);
+  background: color-mix(in srgb, var(--tier-gold) 30%, transparent);
+}
+@keyframes ct-ring {
+  50% {
+    transform: scale(1.07);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.a11y-reduced-motion) .ct-picking .ct-ring {
+    animation: ct-ring var(--t-feedback) var(--ease-game) 2;
+  }
+}
+.ct-dots {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding-bottom: 12px;
+}
+.ct-dot {
+  width: 20px;
+  height: 6px;
+  background: color-mix(in srgb, var(--art-ink) 30%, transparent);
+  transform: skewX(-22deg);
+  transition: transform var(--t-hover) var(--ease-game);
+}
+.ct-dot.on {
+  background: var(--tier-gold);
+  transform: skewX(-22deg) scaleX(1.5);
+}
+/* Wide enough for five big cards at the text size 1 (5 × 196, the gaps and the slanted ends): the arc, and no dots.
+   Larger text widens the cards past it, and the row then scrolls as the narrow one does. */
+@container ct-court (min-width: 1120px) {
+  .ct-court::before,
+  .ct-court > * {
+    --ct-s: 40px;
+  }
+  .ct-row {
+    justify-content: space-evenly;
+    padding-inline: calc(var(--ct-s) + 12px);
+  }
+  .ct-spot:is([data-spot='1'], [data-spot='3']) {
+    margin-top: var(--ct-drop);
+  }
+  .ct-spot[data-spot='2'] {
+    margin-top: calc(2 * var(--ct-drop));
+  }
+  .ct-dots {
+    display: none;
+  }
+}
+
+/* ---- The bench ----
+   A grid of small cards that wraps: as many columns as fit (ten players take two rows on a laptop, two columns on a
+   phone), so it never scrolls sideways. */
+.bn {
+  padding: 12px 16px 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.bn-h {
+  margin: 0 0 6px;
+  font: italic 800 calc(24px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.bn-n {
+  margin-left: 4px;
+  color: var(--ink-3);
+}
+.bn-grid {
+  --bn-card: calc(143px * var(--ts, 1) * var(--ls, 1)); /* the small card's own width */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--bn-card)), 1fr));
+  justify-items: center;
+  gap: 16px 10px;
+  margin: 0;
+  padding: 10px 0 4px;
+  list-style: none;
+}
+
+/* ---- Touch: what a finger on a card does, per axis ----
+   A card is dragged with the pointer (drag.js), and a browser gives a touch to the page's scroll unless touch-action
+   keeps an axis back. Each card keeps back only an axis nothing scrolls along where it stands, so no card traps a
+   scroll; a tap picks and swaps everywhere.
+   - A bench card: the bench is in the page's flow, which scrolls up and down, so that axis stays the page's (pan-y) and
+     a finger that moves sideways first drags the card.
+   - A starter in the row that scrolls sideways (the narrow court): both axes are taken, sideways by the row and up and
+     down by the page, and these cards fill most of a phone's screen, so they are not dragged by touch (manipulation).
+     A bench card can still be dragged onto one.
+   - A starter in the arc (the wide court): nothing scrolls sideways there, so as on the bench, pan-y.
+   - A locked court (a live game, the season over) has no drags: manipulation everywhere.
+   Pinch zoom stays on throughout. */
+.bn-grid .pc {
+  touch-action: pan-y pinch-zoom;
+}
+.ct-spot .pc,
+.ct-locked .pc {
+  touch-action: manipulation;
+}
+@container ct-court (min-width: 1120px) {
+  .ct:not(.ct-locked) .ct-spot .pc {
+    touch-action: pan-y pinch-zoom;
+  }
+}
+
+/* ---- The hint, while a bench player is picked ----
+   The last thing in the column, so it moves nothing when it appears, and it sticks to the window's foot (above a
+   phone's tab bar) while the court is on screen. Dark with a gold edge in both themes, as the cards are. */
+.ct-hint {
+  position: sticky;
+  bottom: calc(var(--tabh, 0px) + 12px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  gap: 10px;
+  max-width: 100%;
+  margin: 0;
+  padding: 4px 4px 4px 18px;
+  border: 2px solid var(--tier-gold);
+  background: var(--art-plate);
+  color: var(--art-ink);
+  font: 700 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.04em;
+}
+/* A phone docks the way forward above its tab bar (theme.css), and the hint stands clear of it, as notifications do. */
+@media (max-width: 620px) {
+  body:has(.page-action) .ct-hint {
+    bottom: calc(var(--tabh) + var(--action-bar-h, 64px) + 12px);
+  }
+}
+.ct-cancel {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--art-ink);
+  cursor: pointer;
+}
+.ct-cancel:hover {
+  color: var(--tier-gold);
+}
+.ct-cancel:focus-visible {
+  outline: 3px solid var(--art-focus);
+  outline-offset: -3px;
+}
+.ct-cancel svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}

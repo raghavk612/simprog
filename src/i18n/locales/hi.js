@@ -248,6 +248,12 @@ export default {
     startAria: 'शुरुआती: {{name}}',
     minutesAria: '{{name}} के मिनट',
     balance: 'शुरुआती खिलाड़ी: {{list}}',
+    swapped: '{{out}} की जगह {{in}}',
+    alreadyBest: 'ये पहले से आपके सबसे अच्छे पाँच हैं',
+    bestFive: 'सबसे अच्छे पाँच चुने गए',
+    swapHint: '{{last}} को अंदर लाएँ: एक स्टार्टर चुनें',
+    rating: 'शुरुआती पाँच की रेटिंग',
+    ratingBest: 'सबसे अच्छा',
   },
   status: {
     injured: 'घायल',
@@ -2220,11 +2226,12 @@ export default {
     title: 'मैच दर मैच',
   },
   pc: {
-    aria: '{{name}}, {{pos}}, कुल {{ovr}}, {{arch}}, {{role}}। {{then}}',
+    aria: '{{name}}, {{pos}}, कुल {{ovr}}, {{arch}}, {{role}}{{cap}}। {{then}}',
     opens: 'प्रोफ़ाइल खोलता है',
     pick: 'अंदर लाने के लिए चुनें',
     swapFor: '{{name}} से अदला-बदली',
     open: 'प्रोफ़ाइल खोलें: {{name}}',
+    cap: ', कप्तान',
   },
   gameday: {
     record: 'रिकॉर्ड {{r}}',

@@ -14,6 +14,9 @@ import './ui/css/skills.css';
 import './ui/css/skills-fx.css';
 import './ui/css/skills.full.css';
 import './ui/css/skills.compact.css';
+import './ui/css/roster.css';
+import './ui/css/roster.full.css';
+import './ui/css/roster.compact.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
 import { onSettingsChange } from './settings.js';
@@ -45,7 +48,13 @@ import { guardTick } from './ui/lessons.js';
 import { pressClosed, postGame } from './ui/postgame.js';
 import { endPracticeRun, onPrepKey, dropCard } from './ui/screens/prep.js';
 import { startSeason, syncTitlePause, clearPreviews } from './ui/screens/landing.js';
-import { renamePlayer, onRosterKey, onRosterRowClick } from './ui/screens/roster.js';
+import {
+  renamePlayer,
+  onRosterKey,
+  onRosterRowClick,
+  onRosterScroll,
+  dropOnCard,
+} from './ui/screens/roster.js';
 import { onSkillKey } from './ui/screens/breaks.js';
 
 // Dev only: /?sheet draws the component sheet (src/ui/sheet.js) in place of the title screen, and a hold that completes
@@ -120,6 +129,18 @@ bindDrag(app, {
   target: '.pb-day',
   onDrop: (card, day) => dropCard(card.dataset.plan, +day.dataset.day),
 });
+// On the Roster's court a card dragged onto one in the other group swaps the two: a bench card onto a starter, or a
+// starter onto a bench card. One binding each way, so only the other group's cards show as drop targets; none while the
+// court is locked (a live game, or the season over).
+for (const [source, target] of [
+  ['.bn-grid .pc', '.ct-spot .pc'],
+  ['.ct-spot .pc', '.bn-grid .pc'],
+])
+  bindDrag(app, {
+    source: `.ct:not(.ct-locked) ${source}`,
+    target: `.ct:not(.ct-locked) ${target}`,
+    onDrop: dropOnCard,
+  });
 document.addEventListener('change', onChange);
 document.addEventListener('click', onAction);
 // Escape answers an assistant coach card before the shortcut keys see it (even from a field on the live game's bar).
@@ -129,6 +150,8 @@ document.addEventListener('keydown', onPrepKey);
 document.addEventListener('keydown', onShortcut);
 // The coach card follows the page every frame while it scrolls or resizes (capture: inner scrolling panes too).
 addEventListener('scroll', followPage, { capture: true, passive: true });
+// The Roster's carousel dots follow the starters' row as it scrolls (a scroll does not bubble: capture hears it).
+addEventListener('scroll', onRosterScroll, { capture: true, passive: true });
 addEventListener('resize', followPage, { passive: true });
 visualViewport?.addEventListener('resize', followPage, { passive: true });
 // Every 100 ms: whether Auto has stepped the gym down to Low graphics (the drawings then hold still), the assistant

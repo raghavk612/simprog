@@ -237,6 +237,12 @@ export default {
     startAria: '首发：{{name}}',
     minutesAria: '{{name}} 的上场分钟数',
     balance: '首发：{{list}}',
+    swapped: '{{in}} 换下 {{out}}',
+    alreadyBest: '已经是你的最强五人',
+    bestFive: '已选出最强五人',
+    swapHint: '换上 {{last}}：选一名首发',
+    rating: '首发五人评分',
+    ratingBest: '最佳',
   },
   status: {
     injured: '受伤',
@@ -2058,11 +2064,12 @@ export default {
     title: '逐场赛程',
   },
   pc: {
-    aria: '{{name}}，{{pos}}，综合 {{ovr}}，{{arch}}，{{role}}。{{then}}',
+    aria: '{{name}}，{{pos}}，综合 {{ovr}}，{{arch}}，{{role}}{{cap}}。{{then}}',
     opens: '打开资料',
     pick: '选中后换上场',
     swapFor: '与 {{name}} 互换',
     open: '打开资料：{{name}}',
+    cap: '，队长',
   },
   gameday: {
     record: '战绩 {{r}}',

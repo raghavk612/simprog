@@ -1,18 +1,28 @@
-import { t, tu } from '../../i18n/index.js';
+import { t, tu, translateError } from '../../i18n/index.js';
 import * as E from '../../engine.js';
 import { tv } from '../../narrative.js';
 import { arc, roomLevel, sparkPoints } from '../../arcs.js';
 import { play } from '../../audio.js';
-import { state, estSrc, teamLabel, save, sorts } from '../store.js';
-import { sortRows, sortHead, columnLeaders, yearRank, captainPick, positionBalance } from '../lists.js';
+import { announce } from '../../a11y.js';
+import { state, estSrc, teamLabel, save, sorts, ui } from '../store.js';
+import { sortRows, sortHead, columnLeaders, yearRank } from '../lists.js';
 import { esc, html, capBadge, cap1, btn, pill, issueText, header, short2, f1 } from '../markup.js';
 import { energyLevel, moraleLevel, energyBar } from '../../teamLabels.js';
 import { avatar } from '../avatar.js';
 import { show } from '../dialogs.js';
-import { modal } from '../page.js';
+import { notify } from '../toast.js';
+import { app, modal } from '../page.js';
 import { render } from '../shell.js';
+import { courtHtml, courtOrder, courtLocked, swapStarter, teamTools } from '../views/court.js';
+import { lastName } from '../views/playerCard.js';
+import { MOTION_MS, flight, playOnce, reducedMotion, tween } from '../uiMotion.js';
 
-// Team: the lineup (starters and bench as cards) or, with Full stats, one player's card over the whole roster table.
+// Team: the lineup as a half court (views/court.js draws it: the starting five on their spots, the bench under them)
+// or, with Full stats, one player's card over the whole roster table.
+//
+// On the court a bench player is picked and then a starter pressed, or one is dragged onto the other, and the two swap.
+// render() rebuilds the page, so nothing moves inside a render: a swap notes where every card was, and after the render
+// the cards that changed places fly there from where they were.
 let rosterFull = false;
 let rosterSel = null; // the player shown on the card in Full stats
 
@@ -110,67 +120,27 @@ function statValue({ p, r, b, g }, k) {
   if (k in r) return r[k];
   return g[k];
 }
-// One player in the lineup view: who they are, whether they can play, and whether they start.
-function squadCard(p) {
-  const r = E.ratings(p),
-    b = E.bio(p),
-    ok = E.eligible(p);
+// Who in the rotation can't play, above the court and above Full stats.
+const issuesNotice = () => {
+  const bad = E.lineupIssues(state);
+  return bad.length ? `<p class="notice" role="status">${issueText(bad, true)}</p>` : '';
+};
+// Full stats' tools: the roster's count, the starters' balance and the captain, then the way back to the lineup and
+// "Pick my best five" (the purple while it is the way forward; else the shell puts the week's next step in its slot).
+function statsTools() {
+  const { cap, capFor, balance, fix } = teamTools(state);
   return html`
-    <article class="sq-card ${ok ? '' : 'out'}">
-      <button class="sq-face" data-action="player" data-id="${p.id}" aria-label="${esc(t('rv.fullProfile'))}: ${esc(p.name)}">${avatar(p, p.starter ? 72 : 48)}</button>
-      <div class="sq-id">
-        <strong>${esc(p.name)}${capBadge(p.id)}</strong><small>#${esc(p.number)}, ${esc(tv(b.position))}${ok ? '' : `, <span class="warn-text">${esc(ineligibleWhy(p))}</span>`}</small>
-      </div>
-      <b class="sq-ovr" title="${esc(t('rv.overall'))}">${r.ovr}</b>
-      <div class="sq-energy">
-        ${energyBar(p.energy)}${t('roster.energy')} ${Math.round(p.energy)} · ${esc(energyWord(p.energy))}
-      </div>
-      <div class="sq-set">
-        <label class="sq-start">
-          <input type="checkbox" data-starter="${p.id}" ${p.starter ? 'checked' : ''} aria-label="${esc(t('roster.startAria', { name: p.name }))}" ${state.match ? 'disabled' : ''}> ${t('roster.start')}
-        </label>
-      </div>
-    </article>`;
+    <div class="toolbar">
+      <span>${pill(t('roster.spots', { n: state.players.length }))} ${balance ? pill(t('roster.balance', { list: balance })) : ''} ${capFor ? btn(cap ? t('flow.captain', { name: esc(cap.name) }) : `${t('flow.noCaptain')} · ${t('captain.name')}`, 'roster-captain', 'secondary small', `data-id="${capFor.id}"`) : ''}</span><span class="toolbar-go">${btn(t('roster.lineup'), 'roster-full', 'secondary')}${btn(t('flow.bestFive'), 'auto-lineup', fix ? 'primary' : 'secondary')}</span>
+    </div>
+    ${issuesNotice()}`;
 }
 export function roster() {
-  const cap = state.players.find(p => p.id === state.captain);
-  // the captain opens Full stats on that player's card (or, with none yet, on the best candidate), where Name captain is
-  const capFor =
-    cap ||
-    captainPick(state.players, p => E.ratings(p).ovr, E.eligible) ||
-    state.players.find(p => p.starter) ||
-    state.players[0];
-  const balance = positionBalance(state.players.filter(p => p.starter).map(p => E.bio(p).position))
-    .map(([k, n]) => `${n} ${t(`rv.short.${k}`)}`)
-    .join(' · ');
-  const tools = html`
-    <div class="toolbar">
-      <span>${pill(t('roster.spots', { n: state.players.length }))} ${balance ? pill(t('roster.balance', { list: balance })) : ''} ${capFor ? btn(cap ? t('flow.captain', { name: esc(cap.name) }) : `${t('flow.noCaptain')} · ${t('captain.name')}`, 'roster-captain', 'secondary small', `data-id="${capFor.id}"`) : ''}</span><span class="toolbar-go">${btn(t(rosterFull ? 'roster.lineup' : 'roster.fullStats'), 'roster-full', 'secondary')}${(() => {
-        // the way forward: fixing the lineup when it has a problem (or this is the step); else the week's next step,
-        // which the shell puts in the same slot as on every other page (nav.js subnavGo)
-        const fixHere = E.nextStep(state).view === 'roster' || E.lineupIssues(state).length;
-        return btn(t('flow.bestFive'), 'auto-lineup', fixHere ? 'primary' : 'secondary');
-      })()}</span>
-    </div>
-    ${(bad => (bad.length ? `<p class="notice" role="status">${issueText(bad, true)}</p>` : ''))(E.lineupIssues(state))}`;
   if (!rosterFull)
     return html`
       ${header(t('nav.roster'), t('hb.r.lead'))}
-      ${tools}
-      <h2 class="squad-head">${t('box.starters')}</h2>
-      <div class="squad starters">
-        ${state.players
-          .filter(p => p.starter)
-          .map(squadCard)
-          .join('')}
-      </div>
-      <h2 class="squad-head">${t('box.bench')}</h2>
-      <div class="squad bench">
-        ${state.players
-          .filter(p => !p.starter)
-          .map(squadCard)
-          .join('')}
-      </div>`;
+      ${courtHtml(state, { avatar, notice: issuesNotice() }, { pick: pickedId() })}`;
+  const tools = statsTools();
   if (!state.players.some(p => p.id === rosterSel))
     rosterSel = (state.players.find(p => p.starter) || state.players[0])?.id;
   const sel = state.players.find(p => p.id === rosterSel);
@@ -294,11 +264,13 @@ export function profile(id) {
 }
 export function toggleFullRoster() {
   rosterFull = !rosterFull;
+  ui.rosterPick = null;
   render();
 }
 // The captain button in the toolbar: Full stats on that player's card, with the focus on Name captain.
 export function showCaptain(id) {
   rosterFull = true;
+  ui.rosterPick = null;
   rosterSel = id;
   render();
   const b = document.querySelector('.rv-side [data-action="captain-set"]');
@@ -320,22 +292,116 @@ export function cycleRoster(step) {
   render();
   document.querySelector(`.rv-arrow.${step > 0 ? 'next' : 'prev'}`)?.focus({ preventScroll: true });
 }
-// Full stats: the left and right arrow keys step through the players.
+// The court: Esc cancels a pick. Full stats: the left and right arrow keys step through the players.
 export function onRosterKey(e) {
-  if (
-    document.body.dataset.view !== 'roster' ||
-    !rosterFull ||
-    modal.open ||
-    e.ctrlKey ||
-    e.metaKey ||
-    e.altKey
-  )
-    return;
+  if (document.body.dataset.view !== 'roster' || modal.open || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest?.('input,select,textarea')) return;
+  if (!rosterFull) {
+    if (e.key === 'Escape' && !e.defaultPrevented && cancelPick()) e.preventDefault();
+    return;
+  }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     e.preventDefault();
     cycleRoster(e.key === 'ArrowRight' ? 1 : -1);
   }
+}
+
+// ---- The court: picking, swapping and what moves after ----
+
+const isPhone = () => document.documentElement.dataset.mode === 'compact';
+const cardEls = () => [...app.querySelectorAll('.ct .pc')];
+const mainEl = id => app.querySelector(`.ct .pc-main[data-id="${id}"]`);
+// Where a card stands: its spot on the court (0–4), or the bench.
+const placeOf = el => el.closest('.ct-spot')?.dataset.spot ?? 'bench';
+// Every card's box and place, by player id, as the page shows them now.
+const cardPlaces = () =>
+  new Map(cardEls().map(el => [+el.dataset.id, { rect: el.getBoundingClientRect(), place: placeOf(el) }]));
+// The picked bench player's id, or null. A pick whose player is no longer on the bench (released, or started from Full
+// stats) is none, and there is none while the court is locked.
+function pickedId() {
+  const id = ui.rosterPick;
+  if (id == null || courtLocked(state)) return null;
+  return courtOrder(state).bench.some(p => p.id === id) ? id : null;
+}
+// A press on a card. A bench card is picked to swap in; pressed again it drops the pick on a laptop and opens its
+// profile on a phone. A starter swaps with the picked player, or with nobody picked opens its profile.
+export function rosterCardClick(id) {
+  if (courtLocked(state)) return profile(id);
+  const { starters, bench } = courtOrder(state),
+    pick = pickedId();
+  if (starters.some(p => p?.id === id)) return pick === null ? profile(id) : swap(id, pick);
+  if (!bench.some(p => p.id === id)) return;
+  if (pick !== id) return pickCard(id);
+  if (isPhone()) return profile(id);
+  cancelPick();
+}
+function pickCard(id) {
+  ui.rosterPick = id;
+  render();
+  announce(t('roster.swapHint', { last: lastName(state.players.find(p => p.id === id).name) }));
+}
+// Drops the pick; false when there was none. The focus goes back to the card when its own button (the hint's) is gone.
+export function cancelPick() {
+  const id = pickedId();
+  ui.rosterPick = null;
+  if (id === null) return false;
+  render();
+  if (!app.contains(document.activeElement)) mainEl(id)?.focus({ preventScroll: true });
+  return true;
+}
+// A card dropped on one in the other group (drag.js): the starter of the two sits and the other starts. The dropped
+// card is already where it was let go, so it does not fly.
+export function dropOnCard(from, onto) {
+  const [starter, sub] = from.dataset.role === 'starter' ? [from, onto] : [onto, from];
+  play('select');
+  swap(+starter.dataset.id, +sub.dataset.id, +from.dataset.id);
+}
+// Sits `outId` and starts `inId`, then says so; `dropped` is the card a drag has already carried there.
+function swap(outId, inId, dropped = null) {
+  const last = id => lastName(state.players.find(p => p.id === id)?.name ?? ''),
+    before = cardPlaces();
+  try {
+    swapStarter(state, outId, inId);
+  } catch (err) {
+    play('error');
+    notify(translateError(err.message), { type: 'error' });
+    return;
+  }
+  ui.rosterPick = null;
+  save();
+  render();
+  notify(t('roster.swapped', { in: last(inId), out: last(outId) }), { type: 'success' });
+  flyCards(before, inId, dropped);
+}
+// After the render: every card that changed places (the two that swapped, and any starter the new five moved to
+// another spot) flies there from where it was, and once they have landed on their own the floor ring under the new
+// starter bursts. An input mid-flight lands them at once, with no burst. Under reduced motion nothing flies.
+function flyCards(before, inId, dropped) {
+  if (reducedMotion()) return;
+  for (const el of cardEls()) {
+    const id = +el.dataset.id,
+      was = before.get(id);
+    if (was && id !== dropped && was.place !== placeOf(el)) flight(was.rect, el);
+  }
+  const from = performance.now();
+  tween(MOTION_MS.flight, p => {
+    if (p < 1 || performance.now() - from < MOTION_MS.flight) return;
+    playOnce(mainEl(inId)?.closest('.ct-spot')?.querySelector('.ct-ring'), 'burst');
+  });
+}
+// The carousel's dots: the one for the spot nearest the row's middle is on. The row tells of its scroll (main.js), and
+// render() puts the row back where it was, which scrolls it again.
+export function onRosterScroll(e) {
+  const row = e.target;
+  if (!row.classList?.contains('ct-row')) return;
+  const box = row.getBoundingClientRect(),
+    middle = box.left + box.width / 2,
+    far = [...row.children].map(spot => {
+      const r = spot.getBoundingClientRect();
+      return Math.abs(r.left + r.width / 2 - middle);
+    }),
+    near = far.indexOf(Math.min(...far));
+  app.querySelectorAll('.ct-dot').forEach((dot, i) => dot.classList.toggle('on', i === near));
 }
 // Full stats: clicking anywhere on a table row (other than its controls) shows that player.
 export function onRosterRowClick(e) {

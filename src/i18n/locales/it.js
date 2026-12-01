@@ -248,6 +248,12 @@ export default {
     startAria: 'Titolare: {{name}}',
     minutesAria: 'Minuti di {{name}}',
     balance: 'Titolari: {{list}}',
+    swapped: '{{in}} entra al posto di {{out}}',
+    alreadyBest: 'Sono già i tuoi cinque migliori',
+    bestFive: 'Cinque migliori scelti',
+    swapHint: 'Entra {{last}}: scegli un titolare',
+    rating: 'Valutazione del quintetto base',
+    ratingBest: 'Il migliore',
   },
   status: {
     injured: 'Infortunato',
@@ -2300,11 +2306,12 @@ export default {
     title: 'Partita per partita',
   },
   pc: {
-    aria: '{{name}}, {{pos}}, generale {{ovr}}, {{arch}}, {{role}}. {{then}}',
+    aria: '{{name}}, {{pos}}, generale {{ovr}}, {{arch}}, {{role}}{{cap}}. {{then}}',
     opens: 'Apre il profilo',
     pick: 'Sceglilo per farlo entrare',
     swapFor: 'Scambia con {{name}}',
     open: 'Apri il profilo: {{name}}',
+    cap: ', capitano',
   },
   gameday: {
     record: 'Bilancio {{r}}',

@@ -30,6 +30,9 @@ const thenWord = ({ role, action, pending }) =>
       : t('pc.opens');
 // A bar's fill, from 0 to 1.
 const share = v => Math.min(1, Math.max(0, (Number(v) || 0) / 100)).toFixed(2);
+// A name's words: the last one is the family name the card shows large, and the rest stand over it.
+const nameWords = name => String(name).trim().split(/\s+/);
+export const lastName = name => nameWords(name).at(-1) ?? '';
 const stat = v => formatNumber(Math.round((Number(v) || 0) * 10) / 10);
 
 // One player's card. `size` is big, small or mini and `role` starter or bench. `action` is the hit area's data-action,
@@ -44,9 +47,9 @@ export function playerCardHtml(
     id = esc(p.id),
     pos = tv(E.bio(p).position),
     arch = tv(r.archetype),
-    words = String(p.name).trim().split(/\s+/),
-    last = words.pop() ?? '',
-    first = words.join(' '),
+    last = lastName(p.name),
+    first = nameWords(p.name).slice(0, -1).join(' '),
+    captain = state?.captain === p.id,
     out = !E.eligible(p),
     warnId = out ? `pc-warn-${++warnings}` : '',
     line = stats ? E.statLine(state, p) : null;
@@ -56,6 +59,7 @@ export function playerCardHtml(
     ovr: formatNumber(r.ovr),
     arch,
     role: t(`status.${role}`),
+    cap: captain ? t('pc.cap') : '', // the drawn C is hidden from screen readers, and steps aside on a small card
     then: thenWord({ role, action, pending }),
   });
   const classes = ['pc', `pc-${size}`, `pc-${cardTier(r.ovr)}`, picked && 'pc-picked', out && 'pc-out'];
@@ -67,7 +71,7 @@ export function playerCardHtml(
         <span class="pc-face">
           <span class="pc-num">${esc(p.number)}</span>
           <span class="pc-ovr"><b>${formatNumber(r.ovr)}</b><span>${esc(pos)}</span><i>#${esc(p.number)}</i></span>
-          ${state?.captain === p.id ? `<b class="pc-cap">${t('captain.c')}</b>` : ''}
+          ${captain ? `<b class="pc-cap">${t('captain.c')}</b>` : ''}
           <span class="pc-plate">
             <span class="pc-port">${avatar(p, PORTRAIT_PX[size] ?? PORTRAIT_PX.big)}</span>
             ${

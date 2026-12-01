@@ -14,7 +14,7 @@ import { t, translateError } from '../i18n/index.js';
 import { logText } from '../narrative.js';
 import { play } from '../audio.js';
 import { state, view, save, ui, setSort } from './store.js';
-import { arena, modal } from './page.js';
+import { app, arena, modal } from './page.js';
 import { signed } from './markup.js';
 import { dismissText } from '../shopFit.js';
 import { go, goFromNav, render, setCamera, wayClick } from './shell.js';
@@ -47,7 +47,17 @@ import {
   setSpeed,
 } from './playback.js';
 import { toggleTitlePause, toggleStartForm, enterSeason, titlePreview } from './screens/landing.js';
-import { profile, cycleRoster, toggleFullRoster, selectPlayer, showCaptain } from './screens/roster.js';
+import {
+  profile,
+  cycleRoster,
+  toggleFullRoster,
+  selectPlayer,
+  showCaptain,
+  rosterCardClick,
+  cancelPick,
+} from './screens/roster.js';
+import { bestFiveStands } from './views/court.js';
+import { playOnce } from './uiMotion.js';
 import { toggleCard, takeDay, startPractice, nextDrill, fillFrom } from './screens/prep.js';
 import { unlockSkill, pickSkill, setGearPlayer, setGearFilter } from './screens/breaks.js';
 import {
@@ -128,6 +138,9 @@ const ACTIONS = {
   player: click(el => profile(el.dataset.id)),
   'roster-full': click(() => toggleFullRoster()),
   'rv-select': select(el => selectPlayer(+el.dataset.id)),
+  // the court: a card is picked, swapped or opened (roster.js decides which), and the hint's button drops the pick
+  'rv-card': select(el => rosterCardClick(+el.dataset.id)),
+  'rv-cancel': click(() => cancelPick()),
   'roster-captain': click(el => showCaptain(+el.dataset.id)),
   'rv-cycle': el => cycleRoster(+el.dataset.step),
   // a sortable column header (Full stats, Season data): the sort is kept in the store, so it survives every redraw
@@ -228,8 +241,16 @@ const SEASON_ACTIONS = {
     play('confirm');
     notify(t('captain.set', { name: p.name }), { type: 'success', icon: 'staff' });
   },
+  // "Pick my best five" (and Game day's "Fix lineup"). When those five already start, it says so and the court shakes.
   'auto-lineup': () => {
+    if (bestFiveStands(state)) {
+      notify(t('roster.alreadyBest'));
+      playOnce(app.querySelector('.ct-court'), 'shake');
+      return false;
+    }
     E.autoLineup(state);
+    ui.rosterPick = null;
+    notify(t('roster.bestFive'), { type: 'success' });
   },
   'start-match': () => {
     noteWeek(state);

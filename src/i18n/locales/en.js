@@ -178,6 +178,12 @@ export default {
     startAria: 'Start {{name}}',
     minutesAria: 'Minutes for {{name}}',
     balance: 'Starters: {{list}}',
+    swapped: '{{in}} in for {{out}}',
+    alreadyBest: 'Already your best five',
+    bestFive: 'Best five picked',
+    swapHint: 'Swap in {{last}}: pick a starter',
+    rating: 'Starting five rating',
+    ratingBest: 'Best',
   },
   status: {
     injured: 'Injured',
@@ -2071,11 +2077,12 @@ export default {
     title: 'Game by game',
   },
   pc: {
-    aria: '{{name}}, {{pos}}, {{ovr}} overall, {{arch}}, {{role}}. {{then}}',
+    aria: '{{name}}, {{pos}}, {{ovr}} overall, {{arch}}, {{role}}{{cap}}. {{then}}',
     opens: 'Opens profile',
     pick: 'Pick to swap in',
     swapFor: 'Swaps with {{name}}',
     open: 'Open profile: {{name}}',
+    cap: ', captain',
   },
   gameday: {
     record: 'Record {{r}}',

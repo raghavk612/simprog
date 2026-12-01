@@ -249,6 +249,12 @@ export default {
     startAria: 'Titular: {{name}}',
     minutesAria: 'Minutos de {{name}}',
     balance: 'Titulares: {{list}}',
+    swapped: '{{in}} entra por {{out}}',
+    alreadyBest: 'Ya son tus cinco mejores',
+    bestFive: 'Cinco mejores elegidos',
+    swapHint: 'Entra {{last}}: elige un titular',
+    rating: 'Valoración del quinteto titular',
+    ratingBest: 'El mejor',
   },
   status: {
     injured: 'Lesionado',
@@ -2280,11 +2286,12 @@ export default {
     title: 'Partido a partido',
   },
   pc: {
-    aria: '{{name}}, {{pos}}, general {{ovr}}, {{arch}}, {{role}}. {{then}}',
+    aria: '{{name}}, {{pos}}, general {{ovr}}, {{arch}}, {{role}}{{cap}}. {{then}}',
     opens: 'Abre el perfil',
     pick: 'Elegir para que entre',
     swapFor: 'Cambia con {{name}}',
     open: 'Abrir perfil: {{name}}',
+    cap: ', capitán',
   },
   gameday: {
     record: 'Récord {{r}}',
