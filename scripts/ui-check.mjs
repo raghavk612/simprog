@@ -284,7 +284,7 @@ for (const { device, theme, lang, name } of runs) {
     if (shots) await page.screenshot({ path: `${out}/${run}-${v}.png`, fullPage: true });
   }
   if (wholeApp) {
-    // Dialogs: Help's Lessons tab and Settings > Game (the assistant coach's tips).
+    // Dialogs: Help's Lessons tab, Settings > Game (the assistant coach's tips) and Settings > Sound (the volumes).
     await page.evaluate(() => document.querySelector('.top-tools [data-action="rules"]').click());
     await page.waitForSelector('#modal[open]');
     await page.evaluate(() => document.querySelector('.rule-tabs [role="tab"]:last-child').click());
@@ -294,6 +294,8 @@ for (const { device, theme, lang, name } of runs) {
     await page.waitForSelector('#modal[open] [data-s-tab="game"]');
     await page.click('#modal [data-s-tab="game"]');
     await check(page, run, 'settings-game', min);
+    await page.click('#modal [data-s-tab="sound"]');
+    await check(page, run, 'settings-sound', min);
     await page.keyboard.press('Escape');
   }
   await page.close();
