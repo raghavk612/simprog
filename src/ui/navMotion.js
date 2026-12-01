@@ -10,8 +10,7 @@ export const NAV_BUTTONS = '.main-nav .nav-item, .subnav .sub-item';
 // already open or the first paint, never under reduced motion, and only where the browser has View Transitions.
 export function tabMorphs({ nav = false, from, to, supported = false, reduced = false }) {
   if (!nav || !supported || reduced) return false;
-  if (!from || from === 'landing' || from === to) return false;
-  return to !== 'game';
+  return !!from && from !== 'landing' && from !== to;
 }
 
 // What the flash compares: the record and the tokens, the scorebug's two numbers that change by the coach's doing.
