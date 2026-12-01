@@ -167,6 +167,7 @@ export function createCrowd(
     forced: null,
     timed: { db: 0, until: 0 }, // a free throw's hush
     lastTick: 0,
+    duckDb: 0,
   };
   const beds = {},
     pools = {},
@@ -262,7 +263,7 @@ export function createCrowd(
         return src;
       }),
       entries = sources.map(src => register({ src, gain: g, start: now, end: Infinity, bed: true }));
-    g.gain.setValueAtTime(0, now);
+    g.gain.value = 0;
     g.gain.setValueCurveAtTime(FADE_IN, now, fade);
     g.connect(bedDuck);
     if (bed) retire(bed, now, fade);
@@ -290,6 +291,9 @@ export function createCrowd(
         mode.gainDb +
         Math.min(S.hold, S.info.dialog ? DIALOG_DUCK_DB : 0) +
         (now < S.timed.until ? S.timed.db : 0);
+    if (db === S.duckDb) return; // only a change is scheduled, not one event per tick
+    S.duckDb = db;
+    bedDuck.gain.cancelScheduledValues(now);
     bedDuck.gain.setTargetAtTime(dbToGain(db), now, 0.3);
   }
 
