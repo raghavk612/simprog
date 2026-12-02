@@ -1,2 +1,5 @@
 # SDD ledger — plan: .superpowers/sdd/demo-fast/brief.md
 BASE b121e74
+Task demo-fast: review 1 (b121e74..591b5bb): Needs fixes — 1 Important (ui.fastNote/keyMoments leak into the real game after leaving the demo); 4 same-area minors folded in
+minor (deferred): "real game unchanged" unit test reads game.js source, not a render (e2e covers the render)
+minor (deferred): demoClose fallback (no close game on refreshed data) loses the result's "What changed"
