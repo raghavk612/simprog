@@ -1553,7 +1553,7 @@ export default {
       },
       {
         title: 'A close finish',
-        body: 'Close 4th quarter (C) jumps into a tight fourth quarter. Call a timeout, sim to the next decision (D), set system and tempo for the last possession, and watch it decide the game.',
+        body: 'Close 4th quarter (C) jumps into a tight fourth quarter. Sim to the next decision (D): the last two minutes. Call a timeout, sim to the last possession, set system and tempo for it, and watch it decide the game.',
       },
       {
         title: 'See why it happened',

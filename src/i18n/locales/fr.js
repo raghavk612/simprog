@@ -1773,7 +1773,7 @@ export default {
       },
       {
         title: 'Une fin serrée',
-        body: '4e quart-temps serré (C) vous place dans un dernier quart-temps disputé. Demandez un temps mort, simulez jusqu’à la prochaine décision (D), choisissez système et tempo pour la dernière possession, puis regardez-la décider du match.',
+        body: '4e quart-temps serré (C) vous place dans un dernier quart-temps disputé. Simulez jusqu’à la prochaine décision (D) : les deux dernières minutes. Demandez un temps mort, simulez jusqu’à la dernière possession, choisissez système et tempo pour elle, puis regardez-la décider du match.',
       },
       {
         title: 'Voyez pourquoi',

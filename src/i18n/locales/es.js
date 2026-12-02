@@ -1737,7 +1737,7 @@ export default {
       },
       {
         title: 'Un final ajustado',
-        body: 'Cuarto cuarto ajustado (C) te lleva a un último cuarto igualado. Pide un tiempo muerto, simula hasta la próxima decisión (D), elige sistema y ritmo para la última posesión y mira cómo decide el partido.',
+        body: 'Cuarto cuarto ajustado (C) te lleva a un último cuarto igualado. Simula hasta la próxima decisión (D): los dos últimos minutos. Pide un tiempo muerto, simula hasta la última posesión, elige sistema y ritmo para ella y mira cómo decide el partido.',
       },
       {
         title: 'Mira por qué ocurrió',

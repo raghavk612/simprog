@@ -1749,7 +1749,7 @@ export default {
       },
       {
         title: 'Un finale combattuto',
-        body: 'Quarto periodo combattuto (C) ti porta in un ultimo quarto in equilibrio. Chiama un timeout, simula fino alla prossima decisione (D), scegli sistema e ritmo per l’ultimo possesso e guardalo decidere la partita.',
+        body: 'Quarto periodo combattuto (C) ti porta in un ultimo quarto in equilibrio. Simula fino alla prossima decisione (D): gli ultimi due minuti. Chiama un timeout, simula fino all’ultimo possesso, scegli sistema e ritmo per quello e guardalo decidere la partita.',
       },
       {
         title: 'Vedi perché è successo',
