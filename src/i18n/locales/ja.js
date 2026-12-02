@@ -2272,9 +2272,9 @@ export default {
   },
   fast: {
     label: '早送り',
-    decision: '次の判断までシミュレート',
+    decision: '次の判断',
     keys: '見どころのみ',
-    final: '試合終了までシミュレート',
+    final: '試合終了',
     closing: '最後のポゼッションがプレー中です。',
     simmed:
       '{{n}} ポゼッションをシミュレート：Kangs {{home}}、{{opp}} {{away}} · {{period}} 残り {{clock}}。',

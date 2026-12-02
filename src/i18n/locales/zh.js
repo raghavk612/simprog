@@ -2123,9 +2123,9 @@ export default {
   },
   fast: {
     label: '快进',
-    decision: '模拟到下一个决策',
+    decision: '下一个决策',
     keys: '关键时刻',
-    final: '模拟到终场',
+    final: '终场',
     closing: '最后一个回合正在进行。',
     simmed: '已模拟 {{n}} 个回合：Kangs {{home}}，{{opp}} {{away}} · {{period}}，剩余 {{clock}}。',
     simmedOne: '已模拟 1 个回合：Kangs {{home}}，{{opp}} {{away}} · {{period}}，剩余 {{clock}}。',

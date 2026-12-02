@@ -2,7 +2,7 @@
 // The 3D gym (arena.js) plays each possession's clip and calls syncPresentation as it goes; the numbers come from engine.js.
 import * as E from '../engine.js';
 import { up, t, tu, localeTag } from '../i18n/index.js';
-import { isDunk, CLIP_SECONDS } from '../basketball.js';
+import { CLIP_SECONDS } from '../basketball.js';
 import { play } from '../audio.js';
 import { commentaryText as commentary, feedLines, logText, tv } from '../narrative.js';
 import { speak } from '../speech.js';
@@ -17,6 +17,7 @@ import { whyHtml } from './screens/game.js';
 import { result } from './screens/results.js';
 import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
+import * as F from './fastsim.js';
 
 let cued = ''; // the last play read out, so each is read once
 export function tipOff() {
@@ -27,6 +28,8 @@ export function tipOff() {
   ui.gamePlan = { ...DEFAULT_PLAN };
   ui.lastWhy = '';
   ui.auto = false;
+  ui.keyMoments = false;
+  ui.fastNote = '';
   arena.clear();
   setCamera('auto');
 }
@@ -113,7 +116,7 @@ function cueFor(c) {
 }
 // The crowd reacts to big plays: it roars for the Kangs' threes, dunks and blocks, and groans for the visitors'.
 function crowdReaction(c) {
-  const big = c.outcome === 'made' && (c.three || isDunk(c.kind));
+  const big = F.bigShot(c);
   if (c.team === 'home' && (big || c.outcome === 'steal')) play('cheer');
   else if (c.team === 'away' && big) play('groan');
   else if (c.outcome === 'block') play(c.team === 'away' ? 'cheer' : 'groan');
@@ -179,18 +182,19 @@ export function syncPresentation(p) {
   }
   const next = $('[data-action="step"]');
   if (next) next.disabled = arena.isPlaying() || !!ui.closingMatch;
-  if (p.done && ui.pendingResult !== null) {
-    const index = ui.pendingResult;
-    ui.pendingResult = null;
-    ui.closingMatch = null;
-    ui.auto = false;
-    // The game is over and Game day already shows the next opponent, so the result and the postgame open over Home.
-    go('home');
-    play(state.results[index].won ? 'victory' : 'defeat');
-    ui.flowPending = !state.finished;
-    result(index);
-    announceKits(state.results[index].kits);
-  } else if (p.done) maybeBreak();
+  if (p.done && ui.pendingResult !== null) openResult(ui.pendingResult);
+  else if (p.done) maybeBreak();
+}
+function openResult(index) {
+  ui.pendingResult = null;
+  ui.closingMatch = null;
+  ui.auto = false;
+  // The game is over and Game day already shows the next opponent, so the result and the postgame open over Home.
+  go('home');
+  play(state.results[index].won ? 'victory' : 'defeat');
+  ui.flowPending = !state.finished;
+  result(index);
+  announceKits(state.results[index].kits);
 }
 export function fpHud() {
   try {
@@ -231,8 +235,13 @@ export function fpHud() {
 // until its clip ends; then syncPresentation opens the result.
 export function step() {
   if (!state.match || arena.isPlaying()) return;
-  ui.closingMatch = state.match;
-  const event = E.possession(state);
+  ui.fastNote = '';
+  const m = state.match;
+  playPossession(m, E.possession(state));
+}
+// Draws a possession just played (m: its match, which the game's last possession takes off the save).
+function playPossession(m, event) {
+  ui.closingMatch = m;
   arena.play(event);
   applyArena();
   save();
@@ -246,6 +255,7 @@ export function step() {
 // "Next play".
 export function nextPlay() {
   ui.auto = false;
+  ui.keyMoments = false;
   arena.paused = false;
   step();
 }
@@ -258,6 +268,7 @@ export function toggleWatch() {
     render();
     return false;
   }
+  ui.keyMoments = false; // (judge demo) Watch live draws every possession
   ui.auto = !ui.auto;
   arena.paused = !ui.auto;
   ui.gap = 0;
@@ -282,8 +293,87 @@ export function watchTick() {
     !(['SELECT', 'INPUT'].includes(document.activeElement?.tagName) && Date.now() - ui.lastInteract < 4000)
   ) {
     ui.gap += 100;
-    if (!getA11y().timingAssist || ui.gap >= 2500) step();
+    if (ui.keyMoments) {
+      if (ui.gap >= (getA11y().timingAssist ? 2500 : KEY_TICK_MS)) keyTick();
+    } else if (!getA11y().timingAssist || ui.gap >= 2500) step();
   }
+}
+
+// ---- The judge demo's fast forward (fastsim.js). Its buttons and keys exist only in the demo (views/fastBar.js). ----
+const KEY_TICK_MS = 300; // key moments: the pause after an instant possession, long enough to see the score move
+// The page after instant possessions: no clip left to play, so the gym, the score bug and the play-by-play show the game
+// as it stands; the line under the buttons and a screen reader say what was simmed; then the quarter break or the result
+// opens as it would after a watched possession. say: false keeps a screen reader for the next drawn play (key moments).
+function landFast(events, reason, say = true) {
+  arena.clear();
+  ui.gap = 0;
+  save();
+  const last = events.at(-1);
+  if (last?.plays?.[1]?.impacts) ui.lastWhy = whyHtml(last.plays[1]);
+  const m = state.match,
+    r = state.results.at(-1),
+    n = m ? m.possession : last.number,
+    o = { n: events.length, home: m ? m.home : r.home, away: m ? m.away : r.away };
+  o.opp = m ? E.opponent(state).opponent : r.opponent;
+  o.period = F.periodOf(n) ? t('bug.q', { n: F.periodOf(n) }) : t('bug.ot');
+  o.clock = F.clockOf(n);
+  ui.fastNote = m
+    ? `${t(events.length === 1 ? 'fast.simmedOne' : 'fast.simmed', o)}${reason ? ` ${t(`fast.why.${reason}`)}` : ''}`
+    : t(events.length === 1 ? 'fast.simmedFinalOne' : 'fast.simmedFinal', o);
+  if (say) announce(ui.fastNote);
+  if (!m) {
+    ui.keyMoments = false;
+    openResult(state.results.length - 1);
+    return;
+  }
+  render();
+  maybeBreak();
+}
+// "Sim to next decision" (final: "Sim to final"). A clip still on the court is cut short: its possession is already
+// played. When that clip ended a quarter, the break comes first, as it is the next decision.
+export function simFast(final = false) {
+  if (!state || modal.open) return;
+  if (ui.closingMatch && ui.pendingResult !== null) {
+    openResult(ui.pendingResult); // the game is over: only its result is left
+    return;
+  }
+  if (!state.match) return;
+  ui.auto = false;
+  ui.keyMoments = false;
+  arena.paused = false;
+  if (!final && breakPending()) {
+    arena.clear();
+    render();
+    maybeBreak();
+    return;
+  }
+  const r = final ? F.simToFinal(state) : F.simToDecision(state);
+  landFast(r.events, r.reason);
+}
+// "Key moments" on or off: watching on, the big plays and a close finish drawn, every other possession instant.
+export function toggleKeyMoments() {
+  if (!state?.match || ui.closingMatch) return;
+  const on = !(ui.auto && ui.keyMoments);
+  ui.keyMoments = on;
+  ui.auto = on;
+  ui.gap = 0;
+  arena.paused = false;
+  render();
+  announce(t(on ? 'fast.keysOn' : 'fast.keysOff'));
+}
+let skipped = []; // key moments: the instant possessions since the last drawn one
+function keyTick() {
+  const m = state.match,
+    r = F.keyStep(state);
+  if (!r.show) {
+    skipped.push(r.event);
+    landFast(skipped, r.reason, !state.match || r.reason === 'quarter');
+    if (!state.match || modal.open) skipped = [];
+    return;
+  }
+  if (skipped.length) announce(ui.fastNote);
+  skipped = [];
+  playPossession(m, r.event);
 }
 export function togglePause() {
   arena.paused = !arena.paused;

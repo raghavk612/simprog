@@ -2132,9 +2132,9 @@ export default {
   },
   fast: {
     label: 'Fast forward',
-    decision: 'Sim to next decision',
+    decision: 'Next decision',
     keys: 'Key moments',
-    final: 'Sim to final',
+    final: 'Final',
     closing: 'The last possession is on the court.',
     simmed: 'Simmed {{n}} possessions: Kangs {{home}}, {{opp}} {{away}} · {{period}}, {{clock}} left.',
     simmedOne: 'Simmed 1 possession: Kangs {{home}}, {{opp}} {{away}} · {{period}}, {{clock}} left.',

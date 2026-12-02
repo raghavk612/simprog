@@ -5,7 +5,7 @@
 //   keyMoments  key moments is playing (the toggle is pressed)
 //   closing     the game's last possession is on the court: nothing is left to sim but the result, and key moments
 //               cannot start (the line under the buttons says so)
-//   note        what the last sim did ("Simmed 12 possessions: ..."), shown under the buttons
+// What a sim did ("Simmed 12 possessions: ...") is the play-call line under the gym (ui.fastNote), not part of this group.
 import { t, tu } from '../../i18n/index.js';
 import { esc, html } from '../html.js';
 
@@ -13,7 +13,7 @@ const key = k => `<kbd class="key">${k}</kbd>`; // as markup.js kbd draws a key
 const button = (action, label, k, extra = '', cls = '') =>
   `<button class="secondary small ${cls}" data-action="${action}" data-fast aria-keyshortcuts="${k}" ${extra}>${esc(label)} ${key(k)}</button>`;
 
-export function fastBarHtml({ demo = false, keyMoments = false, closing = false, note = '' } = {}) {
+export function fastBarHtml({ demo = false, keyMoments = false, closing = false } = {}) {
   if (!demo) return '';
   const why = 'fast-why';
   return html`
@@ -25,6 +25,5 @@ export function fastBarHtml({ demo = false, keyMoments = false, closing = false,
         ${button('fast-final', t('fast.final'), 'F')}
       </div>
       ${closing ? `<p class="fast-why" id="${why}">${esc(t('fast.closing'))}</p>` : ''}
-      ${note ? `<p class="fast-note">${esc(note)}</p>` : ''}
     </div>`;
 }

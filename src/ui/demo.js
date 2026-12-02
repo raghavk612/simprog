@@ -5,14 +5,19 @@ import { stopLessons } from './tutorial.js';
 import { clearPlan } from './screens/prep.js';
 import { go, render } from './shell.js';
 import { notify } from './toast.js';
-import { arena, app } from './page.js';
+import { arena, app, modal } from './page.js';
 import { btn, html, esc, hintJ } from './markup.js';
+import { noteWeek } from './screens/results.js';
+import { demoClose as closeGame, clockOf } from './fastsim.js';
 
 // Judge demo: a repeatable mid-season save kept under its own key, so a player's own season is never overwritten.
-// It walks through DEMO_VIEWS (route names) with the steps in the locales (demo.steps); J jumps to the final run.
+// It walks through DEMO_VIEWS (route names) with the steps in the locales (demo.steps); J jumps to the final run, C to a
+// close fourth quarter (CLOSE_STEP). In a live game the demo adds fast forward (playback.js, views/fastBar.js).
 const DEMOKEY = 'kangs-demo-season-v1';
-const DEMO_TIMES = ['0:00', '0:25', '0:50', '1:20', '1:50', '2:15', '2:40', '3:00'];
-const DEMO_VIEWS = ['home', 'roster', 'practice', 'game', 'season', 'home', 'data', 'game'];
+const DEMO_TIMES = ['0:00', '0:20', '0:40', '1:00', '1:25', '2:25', '2:45', '3:05', '3:25'];
+const DEMO_VIEWS = ['home', 'roster', 'practice', 'game', 'game', 'season', 'home', 'data', 'game'];
+const CLOSE_STEP = 4,
+  SETTINGS_STEP = 6;
 export let demo = null;
 let realState = null;
 export function enterDemo() {
@@ -68,6 +73,32 @@ export function demoJump() {
   go('game');
   notify(t('demo.jumped'), { type: 'success', title: t('demo.jumpedTitle') });
 }
+// Lands in a close fourth quarter of the demo season, the same every time (fastsim.js demoClose): a fresh copy of the
+// demo save played on to its close game. Whatever the demo had done since it started is replaced.
+export function demoClose() {
+  if (!demo || modal.open) return;
+  const s = closeGame(data, noteWeek);
+  if (!s) {
+    notify(t('demo.noClose'), { type: 'error' });
+    return;
+  }
+  setState(s);
+  clearPlan();
+  Object.assign(ui, { auto: false, keyMoments: false, fastNote: '' });
+  save();
+  demo.step = CLOSE_STEP;
+  go('game');
+  const m = state.match;
+  notify(
+    t('demo.closeJumped', {
+      opp: E.opponent(state).opponent,
+      home: m.home,
+      away: m.away,
+      clock: clockOf(m.possession),
+    }),
+    { type: 'success', title: t('demo.jumpedTitle') },
+  );
+}
 // Hide or show the demo card.
 export function showDemoGuide(show) {
   demo.hidden = !show;
@@ -91,7 +122,8 @@ export function renderDemoGuide() {
     <span class="eyebrow">${esc(t('demo.kicker', { n: i + 1, total, time: DEMO_TIMES[i] }))}</span>
     <h3>${esc(S.title)}</h3>
     <p>${esc(S.body)}</p>
-    ${i === 5 ? `<div class="demo-actions">${btn(t('top.settings'), 'settings', 'secondary small')}</div>` : ''}
+    ${i === SETTINGS_STEP ? `<div class="demo-actions">${btn(t('top.settings'), 'settings', 'secondary small')}</div>` : ''}
+    ${i === CLOSE_STEP ? `<div class="demo-actions">${btn(`${t('demo.close')} · C`, 'demo-close', 'secondary small', 'aria-keyshortcuts="C"')}</div>` : ''}
     <div class="demo-nav">
       ${btn(t('demo.back'), 'demo-back', 'secondary small', i ? '' : 'disabled')}
       ${btn(i === total - 1 ? t('demo.finish') : t('demo.next'), i === total - 1 ? 'demo-exit' : 'demo-next', 'primary small')}

@@ -2341,9 +2341,9 @@ export default {
   },
   fast: {
     label: 'Avance rápido',
-    decision: 'Simular hasta la próxima decisión',
+    decision: 'Próxima decisión',
     keys: 'Momentos clave',
-    final: 'Simular hasta el final',
+    final: 'Final',
     closing: 'La última posesión está en la pista.',
     simmed: 'Simuladas {{n}} posesiones: Kangs {{home}}, {{opp}} {{away}} · {{period}}, quedan {{clock}}.',
     simmedOne: 'Simulada 1 posesión: Kangs {{home}}, {{opp}} {{away}} · {{period}}, quedan {{clock}}.',

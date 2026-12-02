@@ -2284,9 +2284,9 @@ export default {
   },
   fast: {
     label: 'फ़ास्ट फ़ॉरवर्ड',
-    decision: 'अगले फ़ैसले तक सिम करें',
+    decision: 'अगला फ़ैसला',
     keys: 'मुख्य पल',
-    final: 'अंत तक सिम करें',
+    final: 'अंत तक',
     closing: 'आख़िरी पज़ेशन कोर्ट पर है।',
     simmed: '{{n}} पज़ेशन सिम हुए: Kangs {{home}}, {{opp}} {{away}} · {{period}}, {{clock}} बाकी।',
     simmedOne: '1 पज़ेशन सिम हुआ: Kangs {{home}}, {{opp}} {{away}} · {{period}}, {{clock}} बाकी।',
