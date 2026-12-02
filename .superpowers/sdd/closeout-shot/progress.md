@@ -5,3 +5,6 @@ Task closeout-shot: review 1 (b3586a4..bfbed1f): Needs fixes — 1 Important (re
 minor (deferred): Medium shot from behind reads two-handed at set point/follow (shared shotFrame; owner's call)
 minor (deferred): shooter/board small (~150 px desktop, ~90 px phone); lever: narrower lens + higher camera
 minor (deferred): top spot: contesting defender mostly hidden behind the shooter; early-press defender crosses in front
+Task closeout-shot: fix round 1/5 (1 addressed, 0 open; commits f1dc1a2..c73a7b1)
+Task closeout-shot: complete (commits b3586a4..c73a7b1, review clean after 1 fix round)
+minor (deferred): phone result banner covers the shooter's lower legs; at 1.8x text on a phone it can reach the board
