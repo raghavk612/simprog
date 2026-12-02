@@ -6,6 +6,15 @@ import { play } from './audio.js';
 import * as P from './shotphysics.js';
 import * as TM from './drilltiming.js';
 import {
+  shotFrame,
+  shotCamera,
+  guideDot,
+  chipPlace,
+  GUIDE,
+  CAMERA as SHOT_CAMERA,
+  RISE as SHOT_RISE,
+} from './drillshot.js';
+import {
   THREE,
   v3,
   createStage,
@@ -25,6 +34,7 @@ import {
   CREAM,
   whenFonts,
   reducedMotion,
+  poseShot,
   clamp,
   lerp,
   smooth,
@@ -73,30 +83,48 @@ function cameraRig(S) {
     S.camera.position.copy(pos).add(off);
     S.camera.lookAt(look.x + loff.x, look.y + loff.y, look.z + loff.z);
   };
+  // a lens change (fov: vertical degrees on a wide stage) goes through the stage, which widens it on a narrow one
+  const lens = f => {
+    if (f && Math.abs(S.baseFov - f) > 1e-3) {
+      S.baseFov = f;
+      S.fit();
+    }
+  };
   return {
     off,
     loff,
     pos,
     look,
-    set(p, l) {
+    set(p, l, fov) {
       pos.copy(p);
       look.copy(l);
+      lens(fov);
       tw = null;
       ready = true;
       apply();
     },
-    to(p, l, dur, now) {
+    to(p, l, dur, now, fov) {
       if (!ready || dur <= 0 || reducedMotion()) {
-        this.set(p, l);
+        this.set(p, l, fov);
         return;
       }
-      tw = { t0: now, dur, fp: pos.clone(), fl: look.clone(), tp: p.clone(), tl: l.clone() };
+      tw = {
+        t0: now,
+        dur,
+        fp: pos.clone(),
+        fl: look.clone(),
+        tp: p.clone(),
+        tl: l.clone(),
+        ff: S.baseFov,
+        tf: fov,
+      };
     },
     update(now) {
       if (tw) {
         const k = smooth((now - tw.t0) / tw.dur);
         pos.lerpVectors(tw.fp, tw.tp, k);
         look.lerpVectors(tw.fl, tw.tl, k);
+        if (tw.tf) lens(lerp(tw.ff, tw.tf, k));
         if (k >= 1) tw = null;
       }
       if (ready) apply();
@@ -258,7 +286,7 @@ function shot3d(kit, root, spec, onDone) {
    <p class="drill-msg muted" aria-live="polite"></p><p class="sr-only d3-sr" aria-live="polite"></p></div>`;
   const $ = s => root.querySelector(s),
     stageEl = $('.d3-stage');
-  const S = createStage(stageEl, { fov: 30, minAspect: 1.0 });
+  const S = createStage(stageEl, { fov: 30, minAspect: SHOT_CAMERA.minAspect });
   if (!S) {
     root.innerHTML = '';
     return null;
@@ -269,23 +297,30 @@ function shot3d(kit, root, spec, onDone) {
   const shooter = makeRig(S, { number: '2', skin: SKINS[1] }),
     ball = makeBall(S);
   ball.rotation.order = 'YXZ';
+  S.cast = { shooter, ball }; // for scripts/drill-sheet.mjs
   const ballBlob = blob(S, 1.1);
   // aim guide: a dotted arc (first 30% of the flight at the sweet-spot power) and a dashed line on the floor
   const guide = new THREE.Group();
   S.scene.add(guide);
-  const dotGeo = new THREE.SphereGeometry(0.1, 10, 8),
-    dotMat = new THREE.MeshBasicMaterial({
-      color: GOLD,
-      toneMapped: false,
-      transparent: true,
-      opacity: 0.95,
+  // the dots taper and fade along the flight (drillshot.js guideDot), each with its own opacity
+  const dotGeo = new THREE.SphereGeometry(1, 10, 8),
+    dots = Array.from({ length: GUIDE.dots }, (_, i) => {
+      const g = guideDot(i),
+        m = new THREE.Mesh(
+          dotGeo,
+          new THREE.MeshBasicMaterial({
+            color: GOLD,
+            toneMapped: false,
+            transparent: true,
+            opacity: g.opacity,
+            depthWrite: false,
+          }),
+        );
+      m.scale.setScalar(g.r);
+      m.renderOrder = 4;
+      guide.add(m);
+      return m;
     });
-  const dots = Array.from({ length: 19 }, (_, i) => {
-    const m = new THREE.Mesh(dotGeo, dotMat);
-    m.scale.setScalar(1.3 - i * 0.03);
-    guide.add(m);
-    return m;
-  });
   const dashTex = dashTexture(S),
     floorLine = flat(S, 0.34, 1, GOLD, 0.55, dashTex);
   floorLine.visible = true;
@@ -323,6 +358,9 @@ function shot3d(kit, root, spec, onDone) {
   };
 
   const queue = three ? shuffle(P.THREE_SPOTS).slice(0, total) : Array(total).fill(P.FT_SPOT);
+  // dev only: scripts/drill-sheet.mjs --spot puts every shot on one spot
+  const devSpot = import.meta.env?.DEV && P.THREE_SPOTS.find(s => s.id === window.__kangsDrillSpot);
+  if (three && devSpot) queue.fill(devSpot);
   let shot = 0,
     made = 0,
     ended = false,
@@ -338,28 +376,25 @@ function shot3d(kit, root, spec, onDone) {
     launchT = 0,
     chargeT0 = 0,
     chargeSrc = '',
+    chargeCrouch = 1,
+    flightLead = 0,
     handAtRelease = v3(),
     evIdx = 0,
     afterT = 0,
     spin = 0,
     lastSr = 0;
-  const hold = v3(),
-    tmpV = v3(),
-    guideEnd = v3();
+  const joinGap = v3();
   const aimEff = () => (assist && Math.abs(aim) < 0.8 ? 0 : aim);
-  const spotName = sp => `${t(`drill.d3.spots.${sp.id}`)} · ${t('drill.dist', { d: sp.dist.toFixed(1) })}`;
+  // the spot's name, then its distance (a narrow stage shows the name only: style.css .d3-dist; the distance is also in
+  // the message under the stage)
+  const spotName = sp =>
+    `<span>${esc(t(`drill.d3.spots.${sp.id}`))}</span><span class="d3-dist"> · ${esc(t('drill.dist', { d: sp.dist.toFixed(1) }))}</span>`;
 
+  // over the shooting shoulder (drillshot.js shotCamera)
   const camPose = sp => {
-    const p = P.placeShooter({ spot: sp }),
-      fx = -p.x / p.dist,
-      fz = -p.z / p.dist,
-      back = three ? 14.5 : 12.5,
-      up = three ? 9.2 : 8.5;
-    return {
-      pos: v3(p.x - fx * back, up, p.z - fz * back),
-      look: v3(p.x + fx * p.dist * 0.62, 5.4, p.z + fz * p.dist * 0.62),
-      f: v3(fx, 0, fz),
-    };
+    const c = shotCamera(P.placeShooter({ spot: sp }), { ft: !three }),
+      p = P.placeShooter({ spot: sp });
+    return { pos: v3(...c.pos), look: v3(...c.look), f: v3(-p.x / p.dist, 0, -p.z / p.dist), fov: c.fov };
   };
   let camBase = null;
   function setSpot(sp, instant) {
@@ -370,12 +405,12 @@ function shot3d(kit, root, spec, onDone) {
     aim = sign * (2 + Math.random() * 3.5);
     ideal = P.idealPower(place.dist, arc);
     camBase = camPose(sp);
-    cam.to(camBase.pos, camBase.look, instant ? 0 : 1.0, S.now());
+    cam.to(camBase.pos, camBase.look, instant ? 0 : 1.0, S.now(), camBase.fov);
     cam.off.set(0, 0, 0);
     cam.loff.set(0, 0, 0);
     ring.position.set(place.x, 0, place.z);
     ring2.position.set(place.x, 0, place.z);
-    el.spot.textContent = spotName(sp);
+    el.spot.innerHTML = spotName(sp);
     trail.visible = false;
     refreshGuide();
     refreshMeterBands();
@@ -392,9 +427,8 @@ function shot3d(kit, root, spec, onDone) {
   }
   function refreshGuide() {
     ideal = P.idealPower(place.dist, arc);
-    const pts = P.guidePoints({ spot, angle: arc, aim: aimEff(), power: ideal, steps: 18 });
+    const pts = P.guidePoints({ spot, angle: arc, aim: aimEff(), power: ideal, steps: GUIDE.dots - 1 });
     pts.forEach((q, i) => dots[i].position.set(q[0], q[1], q[2]));
-    guideEnd.set(...pts[pts.length - 1]);
     const yaw = place.faceYaw - aimEff() * R2D,
       len = place.dist + 6;
     floorLine.position.set(place.x + (Math.sin(yaw) * len) / 2, 0.05, place.z + (Math.cos(yaw) * len) / 2);
@@ -416,19 +450,11 @@ function shot3d(kit, root, spec, onDone) {
     });
   };
 
-  /* ---- shooting animation ---- */
-  const shotPose = (u, crouch) => {
-    if (u < 0) return mixPose(POSE.ready, POSE.dip, crouch);
-    const k = u / RISE;
-    if (k < 1)
-      return k < 0.62
-        ? mixPose(POSE.dip, POSE.set, smooth(k / 0.62))
-        : mixPose(POSE.set, POSE.release, smooth((k - 0.62) / 0.38));
-    const v = u - RISE;
-    return v < 0.5
-      ? mixPose(POSE.release, POSE.follow, smooth(v / 0.5))
-      : mixPose(POSE.follow, POSE.ready, smooth((v - 0.5) / 0.45));
-  };
+  /* ---- shooting animation (src/drillshot.js: a one-motion jump shot, or a set shot from the line) ---- */
+  // u: seconds from letting go (negative while he gathers, `crouch` deep into the dip)
+  // (the simple figure of Low graphics, until or unless the athlete swaps in, has its own set point and follow-through)
+  const frameAt = (u, crouch) =>
+    shotFrame(u, { crouch, c0: chargeCrouch, set: !three, figure: !shooter.athlete });
   function beginCharge(src) {
     if (phase !== 'idle' || ended || disposed) return;
     phase = 'charge';
@@ -456,6 +482,7 @@ function shot3d(kit, root, spec, onDone) {
     }
     const meter = P.meterAt(held),
       power = P.effectivePower(meter, ideal, assist);
+    chargeCrouch = smooth(held / 0.5); // how deep the dip was: the rise starts from there
     result = P.simulateShot({ spot, angle: arc, aim: aimEff(), power });
     phase = 'rise';
     riseT0 = S.now();
@@ -472,6 +499,21 @@ function shot3d(kit, root, spec, onDone) {
     phase = 'flight';
     launchT = now;
     spin = 0;
+    // The ball leaves his hand above his head, higher than the flight's start (REL_H, the rules' release point): the flight
+    // is joined where it passes closest to the hand, in its first 0.15 s, and what is left of the gap fades out. Only the
+    // picture moves; the shot's path, its result and its sounds are the rules' own (events keep their order and spacing).
+    flightLead = 0;
+    let best = Infinity;
+    for (let t = 0; t <= 0.15; t += 1 / 240) {
+      const q = P.sampleAt(result.path, t),
+        d = Math.hypot(q.x - handAtRelease.x, q.y - handAtRelease.y, q.z - handAtRelease.z);
+      if (d < best) {
+        best = d;
+        flightLead = t;
+      }
+    }
+    const q0 = P.sampleAt(result.path, flightLead);
+    joinGap.set(handAtRelease.x - q0.x, handAtRelease.y - q0.y, handAtRelease.z - q0.z);
     trail.visible = false;
     const yaw = place.faceYaw - aimEff() * R2D;
     ball.rotation.y = yaw;
@@ -542,6 +584,22 @@ function shot3d(kit, root, spec, onDone) {
     }, 1250);
   }
 
+  // The guide's dots on the stage, and the spot chip moved off them; worked out again only when the aim, the arc, the
+  // spot, the stage's size or the camera has changed.
+  let chipKey = '';
+  const dotPx = v3();
+  function placeSpotChip() {
+    const c = S.camera.position,
+      key = `${aim}|${arc}|${spot?.id}|${S.size.w}x${S.size.h}|${c.x.toFixed(2)},${c.y.toFixed(2)},${c.z.toFixed(2)}`;
+    if (key === chipKey) return;
+    chipKey = key;
+    S.camera.updateMatrixWorld();
+    const pts = dots.map(d => S.project(dotPx.copy(d.position))),
+      where = chipPlace(el.spot.offsetWidth, el.spot.offsetHeight, S.size.w, pts);
+    el.spot.classList.toggle('d3-right', where === 'right');
+    el.spot.classList.toggle('d3-faint', where === 'fade');
+  }
+
   /* ---- per-frame ---- */
   S.ticks.push((now, dt) => {
     gym.update(now);
@@ -555,23 +613,18 @@ function shot3d(kit, root, spec, onDone) {
       el.fill.style.height = m + '%';
       el.cursor.style.bottom = m + '%';
     }
-    // shooter + ball
-    let pose;
-    if (phase === 'idle')
-      pose = mixPose(POSE.ready, POSE.dip, 0.12 + (reduced ? 0 : 0.1 * Math.sin(now * 2.2) ** 2));
-    else if (phase === 'charge') pose = shotPose(-1, smooth((now - chargeT0) / 0.5));
-    else if (phase === 'rise') pose = shotPose(now - riseT0, 1);
-    else pose = shotPose(now - launchT + RISE, 1);
-    shooter.pose(pose);
+    // shooter + ball: while he holds it the ball is placed by the shot and his hands by arm IK on it
+    let f;
+    if (phase === 'idle') f = frameAt(-1, 0.12 + (reduced ? 0 : 0.1 * Math.sin(now * 2.2) ** 2));
+    else if (phase === 'charge') f = frameAt(-1, smooth((now - chargeT0) / 0.5));
+    else if (phase === 'rise') f = frameAt(Math.min(now - riseT0, SHOT_RISE - 1e-4), 1);
+    else f = frameAt(now - launchT + SHOT_RISE, 1);
+    poseShot(shooter, f, f.held ? ball : null);
     if (phase === 'idle' || phase === 'charge' || phase === 'rise') {
-      shooter.root.updateMatrixWorld(true);
-      shooter.handMid(hold);
-      ball.position.copy(hold);
-      ball.position.y += 0.03;
       ball.rotation.x = 0;
       ball.rotation.y = place.faceYaw;
-      if (phase === 'rise' && now - riseT0 >= RISE) {
-        handAtRelease.copy(hold);
+      if (phase === 'rise' && now - riseT0 >= SHOT_RISE) {
+        handAtRelease.copy(ball.position);
         launch(now);
       }
       ballBlob.position.set(ball.position.x, 0.05, ball.position.z);
@@ -579,16 +632,12 @@ function shot3d(kit, root, spec, onDone) {
       ballBlob.visible = !S.profile.shadows;
     }
     if (phase === 'flight' || phase === 'after') {
-      const el0 = now - launchT,
+      const el0 = now - launchT + flightLead,
         ps = result.path;
       if (phase === 'flight') {
         const q = P.sampleAt(ps, el0),
-          b = smooth(el0 / 0.09);
-        ball.position.set(
-          lerp(handAtRelease.x, q.x, b),
-          lerp(handAtRelease.y, q.y, b),
-          lerp(handAtRelease.z, q.z, b),
-        );
+          gap = 1 - smooth((now - launchT) / 0.14);
+        ball.position.set(q.x + joinGap.x * gap, q.y + joinGap.y * gap, q.z + joinGap.z * gap);
         spin += dt * 9;
         ball.rotation.x = -spin;
         while (evIdx < result.events.length && result.events[evIdx].t <= el0) {
@@ -627,16 +676,11 @@ function shot3d(kit, root, spec, onDone) {
         ball.position.set(q.x, q.y, q.z);
       }
     }
-    // arc readout rides next to the end of the guide
-    if (phase === 'idle' || phase === 'charge') {
-      const q = S.project(guideEnd);
-      el.arc.style.transform = `translate(${clamp(q.x + 12, 8, S.size.w - 74)}px, ${clamp(q.y - 30, 42, S.size.h - 54)}px)`;
-      el.arc.style.opacity = '1';
-      dots.forEach((d, i) => {
-        d.visible = true;
-      });
-    } else el.arc.style.opacity = '0';
+    // the arc readout sits in the stage's bottom right corner (style.css .d3-arc), clear of the rim and the guide
+    el.arc.style.opacity = phase === 'idle' || phase === 'charge' ? '1' : '0';
     cam.update(now);
+    // the spot chip takes whichever top corner the guide leaves clear (drillshot.js chipPlace)
+    if (phase === 'idle' || phase === 'charge') placeSpotChip();
   });
 
   /* ---- input: drag to aim, hold to charge, release to shoot; keys; tap-tap button ---- */
@@ -720,7 +764,7 @@ function shot3d(kit, root, spec, onDone) {
   });
 
   setSpot(queue[0], true);
-  cam.set(camBase.pos, camBase.look);
+  cam.set(camBase.pos, camBase.look, camBase.fov);
   el.msg.textContent = t(three ? 'drill.d3.spot' : 'drill.d3.line', { d: place.dist.toFixed(1) });
   announce();
   // Global listeners go in last, so a scene that fails to start cannot leave any behind.

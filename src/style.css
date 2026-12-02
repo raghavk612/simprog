@@ -3456,6 +3456,15 @@ dialog:has(.drill-shell) {
   border: 1px solid var(--line);
   font: 800 calc(15px * var(--ts, 1) * var(--ls, 1)) var(--display);
 }
+/* the guide climbs through a top corner (on a phone, the left one): the chip moves to the other (drillscenes.js
+   placeSpotChip), or fades when the guide crosses both */
+.d3-chip.d3-right {
+  left: auto;
+  right: 12px;
+}
+.d3-chip.d3-faint {
+  opacity: 0.3;
+}
 .d3-meter {
   position: absolute;
   right: 12px;
@@ -3517,23 +3526,26 @@ dialog:has(.drill-shell) {
   box-shadow: none;
 }
 .d3-arc {
+  /* the arc readout: a chip in the stage's bottom right corner, beside the foot of the power meter, on the floor in
+     front of the camera: never over the rim (high in the picture) or the guide (above the shooter) */
   position: absolute;
-  left: 0;
-  top: 0;
+  right: 60px;
+  bottom: 14px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   padding: 4px 10px 5px;
-  border-radius: 4px;
+  border-radius: 999px;
   background: var(--panel);
   border: 1px solid var(--score);
   transition: opacity 0.15s;
   white-space: nowrap;
-  will-change: transform;
 }
 .d3-arc b {
-  display: block;
-  font: 900 calc(24px * var(--ts, 1) * var(--ls, 1))/1 var(--display);
+  font: 900 calc(19px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
 }
 .d3-arc small {
-  font: 700 calc(10px * var(--ts, 1) * var(--ls, 1)) var(--display);
+  font: 700 calc(11px * var(--ts, 1) * var(--ls, 1)) var(--display);
   color: var(--score);
 }
 .d3-banner {
@@ -3657,6 +3669,10 @@ dialog:has(.drill-shell) {
   }
   .d3-banner {
     font-size: calc(24px * var(--ts, 1) * var(--ls, 1));
+  }
+  /* a narrow stage's spot chip shows the spot's name only, so it fits in the top corner the guide leaves clear */
+  .d3-spot .d3-dist {
+    display: none;
   }
   .d3-meter {
     width: 34px;
