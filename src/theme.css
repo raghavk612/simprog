@@ -1912,7 +1912,7 @@ body.live-match .subnav {
 }
 /* ---- The page's way forward (.page-action): its one primary button, the reason when it is disabled and at most one
    short status line. In the flow on a desktop; on a phone a bar docked above the tab bar, so the way forward is on
-   screen without scrolling. One per page: the shell's next-step slot (nav.js subnavGo) or the page's own. ---- */
+   screen without scrolling. One per page: the shell's next-step slot (nav.js dockedGo) or the page's own. ---- */
 .page-action {
   display: flex;
   flex-wrap: wrap;

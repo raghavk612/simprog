@@ -4,14 +4,16 @@ import { t } from '../../i18n/index.js';
 import { state, save } from '../store.js';
 import { esc, html, btn } from '../markup.js';
 import { stage } from '../shell.js';
+import { nextStepKey, nextStepLabel } from '../nav.js';
 import { noteWeek } from './results.js';
 
-/* The one thing to do next (engine nextStep), as the screen's primary button: its label, and the action it runs or the
-   page it opens. Home shows it in its bar; other pages show it when nothing on them is the way forward. */
+/* The one thing to do next (engine nextStep), as the screen's primary button: its label (nav.js nextStepLabel), and the
+   action it runs or the page it opens. Overview shows it in its bar; other pages show it when nothing on them is the
+   way forward. */
 export function nextStepButton(cls = 'primary') {
   const n = E.nextStep(state),
-    key = n.break || (n.id === 'scout' ? 'practice' : n.id),
-    label = n.break ? t(`flow.btn.${n.break}`) : t(`nudge.btn.${key}`);
+    key = nextStepKey(n),
+    label = nextStepLabel(state);
   return {
     n,
     key,

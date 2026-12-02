@@ -35,7 +35,7 @@ import { home, nextStepButton } from './screens/home.js';
 import { roster } from './screens/roster.js';
 import { practice } from './screens/prep.js';
 import { recruit, staffView, skillsView, gear } from './screens/breaks.js';
-import { NAV, navGroup, subTabs, breakFoot, subnavGo, tabNumber } from './nav.js';
+import { NAV, navGroup, subTabs, breakFoot, dockedGo, tabNumber } from './nav.js';
 import { scorebugData } from './scorebug.js';
 import { headEnters, ghostFit, ghostSplit } from './pageHead.js';
 import { tabMorphs, scoreFlash } from './navMotion.js';
@@ -142,12 +142,12 @@ function scorebug() {
       <span class="sb-track" aria-hidden="true">${d.track.map(x => `<i class="${x}"></i>`).join('')}</span>
     </div>`;
 }
-// The band under the top bar: during a break its name as a stamp, the open group's tabs (numbered where their order is
-// real, nav.js tabNumber), the scorebug, and at its end the way forward on every page without its own (nav.js
-// subnavGo): ending the break on a Shop page during a break, otherwise the week's next step. It sits in the page's one
-// .page-action, which a phone docks above the tab bar.
+// The band under the top bar: during a break its name as a stamp, This week's tabs (numbered, nav.js tabNumber), the
+// scorebug, and at its end the way forward on every page without its own (nav.js dockedGo): ending the break on a Shop
+// page during a break, otherwise the week's next step. It sits in the page's one .page-action, which a phone docks
+// above the tab bar.
 function subnav() {
-  const go = subnavGo(state, view),
+  const go = dockedGo(state, view),
     pause = go === 'break' ? E.breakDue(state) : null,
     tabs = subTabs(view),
     label = pause ? t(`flow.step.${pause}`) : t(`nav.groups.${navGroup(view)}`),

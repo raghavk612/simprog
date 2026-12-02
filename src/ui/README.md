@@ -25,7 +25,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `page.js`             | `#app`, `#modal`, the 3D `arena`                                              |
 | `html.js`             | `html` and `esc` with no imports, for the views (`markup.js` re-exports them) |
 | `markup.js`           | `html`, `esc`, `btn`, `header`, icons, small text helpers                     |
-| `nav.js`              | routes (`NAV`) and their tabs, what a Shop page shows during a break          |
+| `nav.js`              | routes (`ROUTES`), their levels, where tabs lead, the docked way forward      |
 | `shell.js`            | `PAGES`, top bar, the band under it, `render()`, `go()`, camera buttons       |
 | `scorebug.js`         | what the band's scorebug shows (next game, record, tokens, slots, track)      |
 | `pageHead.js`         | what a page header holds (ghost word, group render, stat chips), its entrance |
@@ -76,11 +76,19 @@ write templates over as many lines as you like. Put text from the save or the da
   `SEASON_ACTIONS` if it changes the season) in `actions.js`. Keep existing `data-action` names; tests and the
   lessons use them.
 - **Text:** `t('my.key')`, with the key added to all 7 locale files.
-- **The way forward:** a screen has one purple button. Pages without their own get the week's next step in one slot,
-  the end of the row under the top bar (`subnavGo` in `nav.js` decides which pages). A page with its own primary wraps it
-  in `<div class="page-action">` (the button, its disabled reason, at most one short status line; one per page): in the
-  flow on a desktop, a bar docked above the tab bar on a phone. A selected tab, filter or toggle uses the
-  `--selected-*` tokens in `theme.css`, never the purple fill.
+- **Routes and levels** (`nav.js`): three levels, Home, then a section's hub, then a page. Home is the route `hub`
+  (`home` is the Overview page). Team, Season and Shop each have a hub (`HUBS`: `hubTeam`, `hubSeason`, `hubShop`), the
+  screen of panels that opens their pages (`NAV`); This week has none and opens on the week's current step
+  (`weekPage`: Prep, Game day or Overview). `ROUTES` lists every route. `parentOf(route)` is one level up, for the back
+  control and the browser's back: a page to its hub, a hub or a week page to Home. `tabTarget(state, group)` is what a
+  section's tab opens, and `nextPanel(state)` is Home's panel that holds the next step, with the page it opens.
+- **The way forward:** a screen has one purple button. Screens without their own get one docked (`dockedGo` in `nav.js`
+  decides which): the week's next step on the hubs and on every Team, Season and Shop page, labelled by `nextStepLabel`,
+  or ending the break on a Shop page and the Shop hub during a break. Never on This week's pages or Home, on the Roster
+  while the lineup has a problem, or on the page the step opens. Today's shell docks it at the end of the row under the
+  top bar. A page with its own primary wraps it in `<div class="page-action">` (the button, its disabled reason, at most
+  one short status line; one per page): in the flow on a desktop, a bar docked above the tab bar on a phone. A selected
+  tab, filter or toggle uses the `--selected-*` tokens in `theme.css`, never the purple fill.
 - **A page's header:** start the page with `header(title, subLine)` (`markup.js`); it draws the band, the ghost word (the
   page's `nav.<route>` name), the group's render from 1200 px and the page's stat chips (`headChips` in `pageHead.js`:
   at most three, never a number the scorebug shows). Home has none. The title slides in only when the page changes.
