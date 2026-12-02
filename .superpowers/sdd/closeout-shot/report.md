@@ -135,3 +135,78 @@ Sheet rows: pass, catch, jab, dip, let go, set point, release, follow-through, l
 | after | 149–169 ms | 170–276 ms, one outlier at 447 ms |
 
 Live runs: 299 ms (Medium), 163 ms (Low), 172 ms (reduced motion).
+
+---
+
+**Status: DONE_WITH_CONCERNS**
+
+**Commit:** 07f50c2 on `closeout-shot` ("review round 1: the result banner sits low, clear of the board and the rim"), on top of f1dc1a2. Fetched and pushed. Main untouched, no force push.
+
+**Tests:**
+- tests/closeout.test.js + tests/drillshotRig.test.js: `# tests 18`, `# pass 18`, `# fail 0`.
+- Full `npm test`: `# tests 696`, `# pass 696`, `# fail 0`.
+- `npm run build` passes. `format:check` flags only tests/engine.test.js, as on main. `npm run check:ui` (inside flock): "no problems found".
+
+**Concerns:**
+- **On a phone the banner now covers the shooter's lower legs** (and the defender's after an early close-out) for the ~1.6 s the result shows. There is no empty floor on a 4:5 stage between the board, at 23–33% of its height, and the shooter. I chose the board and rim over his feet.
+- **Very large text on a phone can still reach the board.** At the 1.8× text-size maximum, a phone banner can wrap tall enough to reach it. The test covers default text, the smallest stages, 1.5× on desktop and 1.25× on a phone.
+- **Live screenshots miss the banner under load.** On this machine a page screenshot during the real-time run (`colive`) sometimes lands after the banner has gone. The result evidence therefore comes from a new stopped-clock mode, `coresult`; `colive` now measures the banner and says when its screenshot missed.
+
+---
+
+## Fix report, round 1
+
+### The finding: the result banner covered the board and the rim
+- **CSS (src/style.css, after `.d3-banner.bad`):** a new rule `.d3-co .d3-banner { top: auto; bottom: 4%; width: max-content; }`. It adds no new colour or size tokens.
+  - `width: max-content` keeps `max-width: 84%`, but stops the centred banner from wrapping at half the stage's width. "Too early: he saw you coming and blew by." now takes 1 line on desktop instead of 2, and 2 on a phone instead of 4. That shortens the banner and covers less of the shooter.
+- **Scene:** only the close-out's stage gets the class (`d3-stage d3-co` in drillscenes.js). The shared `.d3-banner` rule is unchanged, and the shooting drill's and the recovery drill's stages don't have the class, so their banners are unchanged.
+- **Test (tests/closeout.test.js), "the result banner leaves the board, the rim and the net in sight…":**
+  - It reads where the close-out banner sits from style.css: its own rule, otherwise the shared `top: 15%`.
+  - It models the banner's height from its font, line count, padding and border, on these stages:
+    - desktop 885×414;
+    - desktop at its smallest, 391×220;
+    - phone 306×383;
+    - phone at its smallest, 224×280;
+    - desktop with 1.5× text;
+    - phone with 1.25× text.
+  - The line counts allowed are twice what was measured.
+  - It checks the projected board corners, rim and net against that band (2% margin), at every spot and every tilt the camera takes after the ball.
+  - **Failing first (old CSS):** `desktop at top: the rim at 24% under the banner (15-26%)`. With the rule disabled to test the final version, it fails with `the board at 28% under the banner (15-37%)`. It passes with the new rule.
+
+### Measured in the browser (stage px, y down)
+**Before**, rule disabled, `colive --label r1before`:
+- Desktop: banner 62–117 / 62–152 px; board, rim and net 66–122 px of 414. OVERLAP on all three verdicts.
+- Phone: banner 57–157 / 57–183 px; board, rim and net 87–128 px of 383. OVERLAP on all three.
+
+**After**, `coresult --label r1`:
+
+| stage | banner | board/rim/net | result |
+|---|---|---|---|
+| 1280×800 dark medium | 335–397 px | 66–122 of 414 | clear, all three verdicts |
+| 1280×800 light low | 335–388 px | 66–122 | clear |
+| 390×844 dark medium | 288–358 px | 87–128 of 383 | clear |
+| 390×844 light low | 288–358 px | 87–128 | clear |
+
+`colive --label r1` gave the same "clear" for every round at these sizes and themes, with no console errors and the same verdicts as before.
+
+### Evidence (ui-shots/closeout/, not committed)
+- `r1-result-{1280x800-dark-medium,1280x800-light-low,390x844-dark-medium,390x844-light-low}-{hit,early,late}.png`: page screenshots during the result, banner showing. I looked at them: the board, rim and net are visible above the banner in all four.
+- `r1-colive-*.png` and `r1before-colive-*.png`: from the real-time runs. Some of the 1280 dark-medium ones caught the screen after the banner had gone, as noted above.
+
+### Optional items (all taken)
+- **Eased dip:** the easing is now a pure function, `easeCrouch(cur, target, dt)` with `CROUCH_EASE = 18`, in drillcloseout.js, and drillscenes.js uses it. The test "as drawn, the ball is in his hands from the catch to the release…" steps the drawn values at 120 frames per second, with no press and with three early presses (one during the dip, one before it, one before the catch). It checks:
+  - the ball is held every frame;
+  - it moves less than 0.35 ft a frame;
+  - the eased depth at the moment he lets go is above 0.85, deep enough for the ball to start from the shooting pocket.
+- **`S.cast` is dev-only** (`import.meta.env?.DEV`), like the spot override. The harness runs on the dev server and still uses it.
+- **The rules pin now says its scope:** it hashes drillcloseout.js's functions; the scene's use of them is checked by playing the drill (`--mode colive`).
+
+### Harness (scripts/drill-sheet.mjs)
+- **New `--mode coresult`** (`--size`, `--theme`, `--level`, `--spot`): the result of an on-time, an early and a late close-out on the stopped clock. The drill's own timers are held back while it is looked at. It prints whether the banner overlaps the board, the rim or the net.
+- **`colive`** takes `--size` and `--theme`, measures the banner the same way, and names its screenshots `<label>-colive-<size>-<theme>-<level>-<round>-<verdict>.png`.
+
+### Timings
+- coresult: about 40 s per opening.
+- colive: about 40 s per run.
+- check:ui: 5 min 52 s.
+- npm test: about 65 s.
