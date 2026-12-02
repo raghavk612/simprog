@@ -27,11 +27,15 @@ What is wrong today:
    hand (the shooting drill's `launch()` join is the model). Keep this drill's own touches: the catch of the pass, the
    jab/bob before the shot, the pump-fake when the defender closes early (if it exists in the code), and the
    shot's result logic.
-2. **No side view.** Remove the swing to the side. Keep a view where the shot reads well: e.g. stay behind the
-   defender (the player sees the shooter's front and the contest, which is the point of a close-out), or ease up and a
-   little toward the shooter's guide-hand side so the rim and the flight stay in frame. The ball's flight, the rim
-   and the result must be visible on desktop and on a 390 px phone; the defender must not block the shooter's set point
-   or the ball at release from the camera. Your call, written down with what it costs if wrong.
+2. **From the front, no side view.** The owner, in his words: "it's like angled from the side", "like from the front".
+   The shooter's shot is seen from the front: the camera looks at the shooter's face and chest, from behind and above
+   the defender (the player's man), and stays there through the shot. Remove the swing to the side (`st.swung`,
+   `resPos`/`resLook`) entirely, including the angled result view. Keep the angle between the camera's view and the
+   shooter's facing (straight at him) within about 20° for the whole drill. Raise the camera or offset it a little to
+   the side so the defender doesn't hide the shooter's set point or the ball at release. The ball's flight, the rim and
+   the result must still be readable: the rim is behind the shooter from this view, so the camera may rise or ease
+   back a little as the ball goes up to keep the rim and the ball in frame, without turning to the side. Desktop and a
+   390 px phone.
 3. Works at every graphics level including Low (the figure's own places), and with reduced motion (no camera tween).
 4. No change to the drill's rules, timing windows, scoring, controls or difficulty: pin the drill's decision logic
    (press timing → verdict → result) for a set of inputs with a test, as the shooting drill pinned its physics.
