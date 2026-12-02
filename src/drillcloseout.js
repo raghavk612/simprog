@@ -71,6 +71,10 @@ export const DIP = 0.4,
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
   sm = k => ((k = clamp(k)), k * k * (3 - 2 * k)),
   mix = (a, b, k) => a + (b - a) * k;
+/* The drawn dip follows shooterAt's with a lag (CROUCH_EASE per second), so that when an early close-out puts the shot
+   off mid-dip he comes back up out of it rather than jumping (dt: seconds since the last frame). */
+export const CROUCH_EASE = 18;
+export const easeCrouch = (cur, target, dt) => cur + (target - cur) * (1 - Math.exp(-dt * CROUCH_EASE));
 export function shooterAt(rt, { catchT, TR }) {
   // (at TR and after it, at least RISE: the ball has gone, whatever the rounding)
   const u = rt >= TR ? Math.max(RISE, rt - TR + RISE) : rt - (TR - RISE);

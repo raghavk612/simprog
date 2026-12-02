@@ -15,6 +15,8 @@ import * as C from '../src/drillcloseout.js';
 // a press and the release it moves, what the shot does (blocked, short, or in), the shot itself from each spot, and the
 // score and the end of the drill over three rounds of presses. The digest was taken from the drill's inline code before
 // it moved to src/drillcloseout.js (b3586a4, transcribed verbatim), so the same presses give the same verdicts and scores.
+// (It hashes drillcloseout.js's functions; that drillscenes.js closeout3d calls them is checked by playing the drill:
+// scripts/drill-sheet.mjs --mode colive.)
 function rulesDigest(api) {
   const out = [];
   for (const assist of [false, true])
@@ -106,26 +108,52 @@ test('the release is at the drill release st.TR: the shot is let go RISE before 
     }
 });
 
-test('the ball is in his hands from the catch to the release, and he is fully into the dip when he lets go', () => {
-  for (const rd of rounds) {
-    const TR = rd.release;
-    let last = null;
-    for (let rt = rd.catchT; rt < TR; rt += 1 / 120) {
-      const s = C.shooterAt(rt, { catchT: rd.catchT, TR }),
-        f = D.shotFrame(s.u, { crouch: s.crouch, c0: 1 });
-      assert.ok(f.held && f.R.on, `${rt.toFixed(3)}: held in the shooting hand`);
-      if (last) {
-        const jump = Math.hypot(...f.ball.map((v, i) => v - last[i]));
-        assert.ok(
-          jump < 0.35,
-          `${rt.toFixed(3)}: the ball moves smoothly (${jump.toFixed(3)} ft in a frame)`,
-        );
-      }
-      last = f.ball;
+// the shooter as drillscenes.js draws him, at 120 frames a second: the dip eased (drillcloseout.js easeCrouch), the depth
+// he let go at kept for the rise, the frame held at the release until the ball has gone; `press` (seconds into the
+// round) moves the release the way the drill does
+function drawn(rd, press = null) {
+  let TR = rd.release,
+    crouch = null,
+    c0 = 1,
+    atLetGo = null,
+    pressed = false;
+  const out = [];
+  for (let i = 0; ; i++) {
+    const rt = rd.catchT + i / 120;
+    if (press !== null && !pressed && rt >= press) {
+      pressed = true;
+      TR = C.pressVerdict(Math.max(press, 0.1), rd).TR;
     }
-    const s0 = C.shooterAt(TR - D.RISE - 1e-6, { catchT: rd.catchT, TR });
-    assert.ok(s0.crouch > 0.97, `in the dip at the let-go (${s0.crouch})`);
+    if (rt >= TR) break;
+    const s = C.shooterAt(rt, { catchT: rd.catchT, TR });
+    if (s.u < 0) {
+      crouch = crouch === null ? s.crouch : C.easeCrouch(crouch, s.crouch, 1 / 120);
+      c0 = crouch;
+    } else atLetGo ??= c0;
+    out.push({ rt, f: D.shotFrame(s.u < 0 ? -1 : Math.min(s.u, D.RISE - 1e-4), { crouch, c0 }) });
   }
+  return { out, atLetGo };
+}
+
+test('as drawn, the ball is in his hands from the catch to the release and moves smoothly, the dip eased, an early close-out or not', () => {
+  for (const rd of rounds)
+    for (const press of [null, rd.ideal - rd.half - 0.05, rd.ideal - 0.6, 0.3]) {
+      const { out, atLetGo } = drawn(rd, press);
+      let last = null;
+      for (const { rt, f } of out) {
+        assert.ok(f.held && f.R.on, `${rt.toFixed(3)}: held in the shooting hand`);
+        if (last) {
+          const jump = Math.hypot(...f.ball.map((v, i) => v - last[i]));
+          assert.ok(
+            jump < 0.35,
+            `press ${press}, ${rt.toFixed(3)}: the ball jumps ${jump.toFixed(3)} ft in a frame`,
+          );
+        }
+        last = f.ball;
+      }
+      // deep enough that the ball is in the shooting pocket when the rise starts from it (shotFrame: from 0.8 of the dip)
+      assert.ok(atLetGo > 0.85, `press ${press}: ${atLetGo?.toFixed(2)} into the dip at the let-go`);
+    }
 });
 
 test('the catch and the jab: before the catch the hands show a target; between the catch and the dip he bobs', () => {
@@ -257,4 +285,64 @@ test('the ball stays in the picture all the way to the rim, made or short', () =
         }
       }
     }
+});
+
+/* ---- The result banner (src/style.css .d3-banner) never sits on the board or the rim ---- */
+// Where the banner goes on the close-out's stage: its own rule (`.d3-co .d3-banner`) if it has one, else the shared one.
+import fs from 'node:fs';
+function bannerPlace() {
+  const css = fs.readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'),
+    rule = sel => css.match(new RegExp(`(?:^|\\n)${sel.replace(/\./g, '\\.')}\\s*\\{([^}]*)\\}`))?.[1] ?? '',
+    pct = (body, prop) => {
+      const m = body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*([\\d.]+)%`));
+      return m ? +m[1] / 100 : null;
+    },
+    own = rule('.d3-co .d3-banner'),
+    base = rule('.d3-banner');
+  const bottom = pct(own, 'bottom');
+  return bottom !== null && /top:\s*auto/.test(own)
+    ? { bottom }
+    : { top: pct(own, 'top') ?? pct(base, 'top') };
+}
+test('the result banner leaves the board, the rim and the net in sight: desktop and phone, their smallest stages, larger text', () => {
+  const place = bannerPlace();
+  // the stages (drills3d.js createStage, style.css .d3-stage): the 1280x800 page's and the 390x844 phone's, and the
+  // smallest each can be (min-height); the banner's height: lines of its font (32 px, 24 px on a phone) at line height
+  // 1.1, padding 8 + 8 and a 2 px border. The longest message ("Too early: he saw you coming and blew by.") takes one
+  // line on the desktop stage and two on the phone's (scripts/drill-sheet.mjs --mode colive measures them); this allows
+  // twice that, and more for larger text (Settings, up to 1.5x on desktop and 1.25x on a phone).
+  const stages = [
+    { name: 'desktop', w: 885, h: 414, aspect: 16 / 9, font: 32, lines: 2 },
+    { name: 'desktop, smallest', w: 391, h: 220, aspect: 16 / 9, font: 32, lines: 2 },
+    { name: 'phone', w: 306, h: 383, aspect: 4 / 5, font: 24, lines: 4 },
+    { name: 'phone, smallest', w: 224, h: 280, aspect: 4 / 5, font: 24, lines: 4 },
+    { name: 'desktop, text x1.5', w: 885, h: 414, aspect: 16 / 9, font: 48, lines: 3 },
+    { name: 'phone, text x1.25', w: 306, h: 383, aspect: 4 / 5, font: 30, lines: 5 },
+  ];
+  for (const st of stages) {
+    const bh = (st.lines * st.font * 1.1 + 20) / st.h,
+      // the banner's band, as fractions of the stage's height from its top
+      band = place.bottom != null ? [1 - place.bottom - bh, 1 - place.bottom] : [place.top, place.top + bh];
+    for (const id of C.SPOTS) {
+      const sp = SPOT(id),
+        c = C.closeoutCamera(sp);
+      // the result shows while the ball is still in the air, at the rim or bouncing away: every tilt the view takes
+      const tilts = [c, ...C.shotResult('made', sp).path.map(q => C.closeoutView(c, [q.x, q.y, q.z], 1))];
+      for (const v of tilts) {
+        const pr = stageCamera(v, st.aspect);
+        for (const [n, q] of Object.entries({
+          'the board': [P.BOARD.halfW, P.BOARD.y0, P.BOARD_Z],
+          'the board ': [-P.BOARD.halfW, P.BOARD.y0, P.BOARD_Z],
+          'the rim': [0, P.RIM_H, P.RIM_R],
+          'the net': [0, P.RIM_H - 1.5, 0],
+        })) {
+          const y = (1 - pr(q).y) / 2; // from the top
+          assert.ok(
+            y < band[0] - 0.02 || y > band[1] + 0.02,
+            `${st.name} at ${id}: ${n.trim()} at ${(y * 100).toFixed(0)}% under the banner (${(band[0] * 100).toFixed(0)}-${(band[1] * 100).toFixed(0)}%)`,
+          );
+        }
+      }
+    }
+  }
 });

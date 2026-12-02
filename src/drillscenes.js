@@ -22,6 +22,7 @@ import {
   shotResult,
   endRound,
   shooterAt,
+  easeCrouch,
   closeoutCamera,
   closeoutView,
   CAMERA as CO_CAMERA,
@@ -812,7 +813,7 @@ function closeout3d(kit, root, spec, onDone) {
     assist = !!getA11y().timingAssist,
     reduced = reducedMotion();
   root.innerHTML = `<div class="drill timing-drill d3-drill">${header(spec, 0, 0, total, need)}
-   <div class="d3-stage" role="img" aria-label="${esc(t('drill.d3.canvasCloseout'))}"><div class="d3-hud" aria-hidden="true"><span class="d3-chip d3-round"></span><div class="d3-banner"></div></div></div>
+   <div class="d3-stage d3-co" role="img" aria-label="${esc(t('drill.d3.canvasCloseout'))}"><div class="d3-hud" aria-hidden="true"><span class="d3-chip d3-round"></span><div class="d3-banner"></div></div></div>
    <div class="drill-controls d3-controls"><button class="primary drill-go" type="button">${esc(t('drill.closeOut'))}</button><p class="d3-keys muted">${esc(t('drill.d3.coKeys'))}</p><p class="d3-tip" aria-hidden="true">${esc(t('drill.d3.tipTiming'))}</p></div>
    <p class="drill-msg muted" aria-live="polite">${esc(t('drill.d3.coHelp'))}</p></div>`;
   const $ = s => root.querySelector(s),
@@ -836,8 +837,9 @@ function closeout3d(kit, root, spec, onDone) {
   const defender = makeRig(S, { number: '3', skin: SKINS[0] }),
     ball = makeBall(S),
     ballBlob = blob(S, 1.1);
-  // for scripts/drill-sheet.mjs: the cast and the round's state
-  S.cast = { shooter, defender, ball, round: () => st, replay: () => startRound(round) };
+  // dev only, for scripts/drill-sheet.mjs: the cast and the round's state
+  if (import.meta.env?.DEV)
+    S.cast = { shooter, defender, ball, round: () => st, replay: () => startRound(round) };
   const ringMove = makeRing(S, 0xffffff, 0.95),
     ringBand = makeRing(S, 0x4ade80, 0.55),
     ringEdge = makeRing(S, 0x4ade80, 0.95);
@@ -1049,10 +1051,7 @@ function closeout3d(kit, root, spec, onDone) {
     if (s.u < 0) {
       // the dip eases toward where it should be: when an early close-out puts the shot off he comes back up out of it
       // and waits, rather than jumping
-      st.crouch =
-        rt < 0 || st.crouch === null
-          ? s.crouch
-          : st.crouch + (s.crouch - st.crouch) * (1 - Math.exp(-dt * 18));
+      st.crouch = rt < 0 || st.crouch === null ? s.crouch : easeCrouch(st.crouch, s.crouch, dt);
       st.c0 = st.crouch;
     }
     // until the ball has gone he holds it: the last frame before the release is the release itself

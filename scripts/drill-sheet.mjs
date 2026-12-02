@@ -19,9 +19,13 @@
 //        swaps the side column for the drill camera's own view through a lens N times narrower, on the shooter
 //   node scripts/drill-sheet.mjs --mode coshots [--label after]
 //        the drill at 1280x800 and 390x844, dark and light, Low and Medium graphics, as the ball goes up
-//   node scripts/drill-sheet.mjs --mode colive [--level medium]
+//   node scripts/drill-sheet.mjs --mode coresult [--size 390x844] [--theme light] [--level low] [--spot top]
+//        the result of an on-time, an early and a late close-out with its banner (page screenshots on the stopped
+//        clock), and whether the banner covers the board, the rim or the net
+//   node scripts/drill-sheet.mjs --mode colive [--level medium] [--size 390x844] [--theme light] [--reduced]
 //        the whole drill on its own clock: an on-time close-out, an early one and a late one, pressed with Space (the
-//        last with a click on the button), the banners, the result and the console errors (--reduced: reduced motion)
+//        last with a click on the button), the banners (a screenshot of each, and whether it covers the board, the rim
+//        or the net), the result and the console errors (--reduced: reduced motion)
 //
 // Needs Google Chrome (playwright-core, channel "chrome"); starts its own Vite server and builds its own save
 // (scripts/fixtures.mjs). The dev build's window.__kangsStage (src/drills3d.js createStage) is the drill's stage.
@@ -779,15 +783,91 @@ try {
           );
           await page.close();
         }
+  } else if (mode === 'coresult') {
+    // the result of a round with its banner, on the drill's stopped clock: on time, early and late, each from the
+    // round's start; the drill's own timers (the next round) are held back while it is looked at
+    const [w, h] = String(args.size || '1280x800')
+        .split('x')
+        .map(Number),
+      theme = args.theme || 'dark',
+      level = args.level || 'medium';
+    const { page, errors } = await openDrill({
+      level,
+      plan: 'defense',
+      w,
+      h,
+      theme,
+      spot: args.spot || 'slotR',
+    });
+    await page.evaluate(() => {
+      const st = window.setTimeout;
+      window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) + 600000, ...a);
+    });
+    for (const how of ['hit', 'early', 'late']) {
+      await page.evaluate(() => {
+        window.__kangsStage.cast.replay();
+        window.__d.step(0);
+      });
+      const rd = await page.evaluate(() => window.__kangsStage.cast.round().rd);
+      const at = { hit: rd.ideal, early: rd.catchT + 0.1, late: rd.ideal + rd.half + 0.08 }[how];
+      await page.evaluate(r => window.__d.to(r), at);
+      await page.evaluate(() => {
+        window.__d.key('keydown', ' ');
+        window.__d.key('keyup', ' ');
+      });
+      // to the result, and a little into it
+      await page.evaluate(() => {
+        while (window.__kangsStage.cast.round().phase === 'play') window.__d.step(1 / 60);
+        window.__d.step(0.3);
+      });
+      const clear = await page.evaluate(() => {
+        const S = window.__kangsStage,
+          st = S.canvas.getBoundingClientRect(),
+          b = document.querySelector('.d3-banner.show')?.getBoundingClientRect(),
+          V = S.camera.position.constructor;
+        if (!b) return 'no banner showing';
+        const pts = [
+            [-3, 8.75, -1.25],
+            [3, 8.75, -1.25],
+            [-3, 12.25, -1.25],
+            [3, 12.25, -1.25],
+            [0, 10, 0.75],
+            [0, 8.5, 0],
+          ].map(q => S.project(new V(...q))),
+          box = {
+            l: Math.min(...pts.map(p => p.x)),
+            r: Math.max(...pts.map(p => p.x)),
+            t: Math.min(...pts.map(p => p.y)),
+            b: Math.max(...pts.map(p => p.y)),
+          },
+          ban = { l: b.left - st.left, r: b.right - st.left, t: b.top - st.top, b: b.bottom - st.top },
+          overlap = ban.l < box.r && ban.r > box.l && ban.t < box.b && ban.b > box.t;
+        return `"${document.querySelector('.d3-banner').textContent}": banner ${Math.round(ban.t)}-${Math.round(ban.b)} px, board/rim/net ${Math.round(box.t)}-${Math.round(box.b)} px of ${Math.round(st.height)}: ${overlap ? 'OVERLAP' : 'clear'}`;
+      });
+      await page.evaluate(() => window.__d.snap());
+      const file = path.join(outDir, `${label}-result-${w}x${h}-${theme}-${level}-${how}.png`);
+      await page.screenshot({ path: file });
+      console.log(`${path.relative(root, file)}  ${clear}`);
+    }
+    if (errors.length) console.log('Page errors:\n' + errors.join('\n'));
+    await page.close();
   } else if (mode === 'colive') {
     // the drill's own clock: each round waits in the page for its moment and presses then (Space, or a click on the
     // button for the last), so the timing is the drill's and not the harness's
+    const [w, h] = String(args.size || '1280x800')
+        .split('x')
+        .map(Number),
+      theme = args.theme || 'dark',
+      level = args.level || 'medium';
     const { page, errors, firstFrame } = await openDrill({
-      level: args.level || 'medium',
+      level,
       plan: 'defense',
       freeze: false,
+      w,
+      h,
+      theme,
     });
-    const lines = [`first frame ${firstFrame} ms`];
+    const lines = [`${w}x${h} ${theme} ${level}: first frame ${firstFrame} ms`];
     for (const [r, how] of [
       [0, 'hit'],
       [1, 'early'],
@@ -831,10 +911,41 @@ try {
         how,
       );
       await page.waitForSelector('.d3-banner.show', { timeout: 8000 }).catch(() => {});
+      await page.waitForTimeout(250); // the banner's fade-in
       const banner = await page.evaluate(() => document.querySelector('.d3-banner')?.textContent || '');
-      await page.screenshot({ path: path.join(outDir, `colive-${r}-${how}-${label}.png`) });
+      // the banner against the board, the rim and the net as the camera sees them now (stage px, y down)
+      const clear = await page.evaluate(() => {
+        const S = window.__kangsStage,
+          st = S.canvas.getBoundingClientRect(),
+          el = document.querySelector('.d3-banner.show'),
+          b = el?.getBoundingClientRect(),
+          V = window.__kangsStage.camera.position.constructor,
+          pts = [
+            [-3, 8.75, -1.25],
+            [3, 8.75, -1.25],
+            [-3, 12.25, -1.25],
+            [3, 12.25, -1.25],
+            [0, 10, 0.75],
+            [0, 8.5, 0],
+          ].map(q => S.project(new V(...q)));
+        if (!b) return 'no banner showing';
+        const box = {
+            l: Math.min(...pts.map(p => p.x)),
+            r: Math.max(...pts.map(p => p.x)),
+            t: Math.min(...pts.map(p => p.y)),
+            b: Math.max(...pts.map(p => p.y)),
+          },
+          ban = { l: b.left - st.left, r: b.right - st.left, t: b.top - st.top, b: b.bottom - st.top };
+        const overlap = ban.l < box.r && ban.r > box.l && ban.t < box.b && ban.b > box.t;
+        return `banner ${Math.round(ban.t)}-${Math.round(ban.b)} px, board/rim/net ${Math.round(box.t)}-${Math.round(box.b)} px of ${Math.round(st.height)}: ${overlap ? 'OVERLAP' : 'clear'}`;
+      });
+      // (the result shows for about 1.6 s; a screenshot on a busy machine can take most of that: say if it missed it)
+      await page.screenshot({
+        path: path.join(outDir, `${label}-colive-${w}x${h}-${theme}-${level}-${r}-${how}.png`),
+      });
+      const still = await page.evaluate(() => !!document.querySelector('.d3-banner.show'));
       lines.push(
-        `round ${r + 1} (${how}): pressed at ${at.rt.toFixed(3)} s, window ${(at.ideal - at.half).toFixed(2)}-${(at.ideal + at.half).toFixed(2)} -> "${banner}"`,
+        `round ${r + 1} (${how}): pressed at ${at.rt.toFixed(3)} s, window ${(at.ideal - at.half).toFixed(2)}-${(at.ideal + at.half).toFixed(2)} -> "${banner}"; ${clear}${still ? '' : ' (the screenshot came after the banner went)'}`,
       );
       await page
         .waitForFunction(
