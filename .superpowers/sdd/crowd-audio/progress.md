@@ -8,3 +8,4 @@ Minor (deferred): possible clicks: stop during fade-in curve; evicted voice stop
 Minor (deferred): fake Param ignores automation rules (comment); report says timeout -14 dB, code gives -8 (wording); comment old SOUNDS.cheer/groan/crowd as API-only
 Gate: merge waits for the owner's listening verdict (samples sent 2026-12-01)
 Task crowd-audio: owner listen -> fix round 1 (de-voice), commits 3e4c9e5..547668e
+Parked 2026-12-01: owner said skip the crowd for now after the no-voice v2 (547668e, re-review clean; merged-to-main test 2833eef local only: 720/720, check:ui clean, live smoke ok; push to main was blocked pending the owner's ok). Branch kept; not on main.
