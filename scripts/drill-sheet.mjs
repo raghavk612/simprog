@@ -11,6 +11,22 @@
 //        a make and a miss, each from the release to the end of the flight in frames, with the hand-to-ball gap measured
 //        every frame before the release, and the time to the first frame
 //
+// The close-out drill (src/drillscenes.js closeout3d, the Defense card: --kind defense):
+//   node scripts/drill-sheet.mjs --mode cosheet [--press late|hit|early|none] [--level medium] [--spot top] [--size WxH]
+//        a contact sheet of one round: the pass, the catch, the jab, the dip, let go, the set point, the release, the
+//        follow-through, the landing, the ball rising and at the rim, and the result, from the drill camera and the side;
+//        --press says when the defender closes out (on time is a contest, early lets the shooter wait him out); --zoom N
+//        swaps the side column for the drill camera's own view through a lens N times narrower, on the shooter
+//   node scripts/drill-sheet.mjs --mode coshots [--label after]
+//        the drill at 1280x800 and 390x844, dark and light, Low and Medium graphics, as the ball goes up
+//   node scripts/drill-sheet.mjs --mode coresult [--size 390x844] [--theme light] [--level low] [--spot top]
+//        the result of an on-time, an early and a late close-out with its banner (page screenshots on the stopped
+//        clock), and whether the banner covers the board, the rim or the net
+//   node scripts/drill-sheet.mjs --mode colive [--level medium] [--size 390x844] [--theme light] [--reduced]
+//        the whole drill on its own clock: an on-time close-out, an early one and a late one, pressed with Space (the
+//        last with a click on the button), the banners (a screenshot of each, and whether it covers the board, the rim
+//        or the net), the result and the console errors (--reduced: reduced motion)
+//
 // Needs Google Chrome (playwright-core, channel "chrome"); starts its own Vite server and builds its own save
 // (scripts/fixtures.mjs). The dev build's window.__kangsStage (src/drills3d.js createStage) is the drill's stage.
 import fs from 'node:fs';
@@ -36,7 +52,11 @@ const root = new URL('..', import.meta.url).pathname,
   mode = args.mode || 'sheet',
   kind = args.kind || 'shooting',
   label = args.label || 'now',
-  outDir = path.join(root, 'ui-shots', 'drill-shot');
+  outDir = path.join(
+    root,
+    'ui-shots',
+    args.dir || (kind === 'defense' || /^co/.test(mode) ? 'closeout' : 'drill-shot'),
+  );
 fs.mkdirSync(outDir, { recursive: true });
 const saves = buildSaves(root);
 
@@ -79,7 +99,7 @@ async function openDrill({
     },
     [
       JSON.stringify(saves.pre),
-      { lightTheme: theme === 'light', graphics: level, modelsVersion: 2 },
+      { lightTheme: theme === 'light', graphics: level, modelsVersion: 2, reducedMotion: !!args.reduced },
       seed,
       spot,
     ],
@@ -177,6 +197,14 @@ async function openDrill({
       },
       shooter() {
         return S.cast.shooter.root;
+      },
+      // the close-out: seconds into the round, and stepping to a moment of it
+      rt() {
+        return T - S.cast.round().t0;
+      },
+      to(rt) {
+        const st = S.cast.round();
+        while (T - st.t0 < rt - 1e-6) this.step(1 / 60);
       },
     };
   });
@@ -596,6 +624,346 @@ try {
       if (errors.length) console.log('Page errors:\n' + errors.join('\n'));
       await page.close();
     }
+  } else if (mode === 'cosheet') {
+    // one close-out round, stepped on the drill's clock
+    const level = args.level || 'medium',
+      press = args.press || 'late',
+      [vw, vh] = String(args.size || '1280x800')
+        .split('x')
+        .map(Number),
+      out =
+        args.out ||
+        path.join(
+          outDir,
+          `cosheet-${level}-${press}${args.zoom ? '-zoom' : ''}${args.size ? '-' + args.size : ''}-${label}.png`,
+        ),
+      tmp = fs.mkdtempSync(path.join(outDir, '.cells-'));
+    const { page, errors } = await openDrill({
+      level,
+      plan: 'defense',
+      w: vw,
+      h: vh,
+      spot: args.spot || 'top',
+    });
+    // the round from its start (the drill's clock ran while the page and the athletes loaded)
+    const rd = await page.evaluate(() => {
+      window.__kangsStage.cast.replay();
+      window.__d.step(0);
+      const st = window.__kangsStage.cast.round();
+      return { ...st.rd, TR: st.TR };
+    });
+    // when the defender is sent: on time (the window's middle), early (before the catch), late (after the window)
+    const pressAt = { hit: rd.ideal, early: rd.catchT * 0.6, late: rd.ideal + rd.half + 0.05, none: null }[
+      press
+    ];
+    const cells = [];
+    let pressed = false;
+    const shoot = async name => {
+      const a = await page.evaluate(() => window.__d.snap());
+      const b = await page.evaluate(zoom => {
+        const S = window.__kangsStage,
+          pos = S.camera.position.clone(),
+          q = S.camera.quaternion.clone(),
+          fov = S.camera.fov;
+        // --zoom N: the drill camera from where it stands, its lens N times narrower on the shooter; else the side
+        if (zoom) {
+          const p = window.__d.shooter().position;
+          S.camera.fov = fov / zoom;
+          S.camera.updateProjectionMatrix();
+          S.camera.lookAt(p.x, 6, p.z);
+        } else window.__d.side();
+        const u = window.__d.snap();
+        S.camera.position.copy(pos);
+        S.camera.quaternion.copy(q);
+        S.camera.fov = fov;
+        S.camera.updateProjectionMatrix();
+        return u;
+      }, +args.zoom || 0);
+      const i = cells.length;
+      writeData(path.join(tmp, `${String(i).padStart(2, '0')}a.png`), a);
+      writeData(path.join(tmp, `${String(i).padStart(2, '0')}b.png`), b);
+      cells.push(name);
+    };
+    const to = async rt => {
+      if (!pressed && pressAt !== null && rt > pressAt) {
+        await page.evaluate(r => window.__d.to(r), pressAt);
+        await page.evaluate(() => {
+          window.__d.key('keydown', ' ');
+          window.__d.key('keyup', ' ');
+        });
+        pressed = true;
+      }
+      await page.evaluate(r => window.__d.to(r), rt);
+    };
+    // the release can move (an early press puts it off): read it again after the press
+    const TR = async () => page.evaluate(() => window.__kangsStage.cast.round().TR);
+    const steps = [
+      ['pass', () => rd.catchT * 0.5],
+      ['catch', () => rd.catchT],
+      ['jab', () => rd.catchT + 0.35],
+      ['dip', async () => (await TR()) - 0.26 - 0.2],
+      ['let go', async () => (await TR()) - 0.26],
+      ['set point', async () => (await TR()) - 0.04],
+      ['release', async () => (await TR()) + 0.005],
+      ['follow-through', async () => (await TR()) + 0.12],
+      ['landing', async () => (await TR()) + 0.3],
+      ['ball rising', async () => (await TR()) + 0.45],
+      ['ball at the rim', async () => (await TR()) + 0.95],
+      ['result', async () => (await TR()) + 1.9],
+    ];
+    for (const [name, when] of steps) {
+      // the release depends on the press: step to the press first if it comes before this moment
+      let rt = await when();
+      if (!pressed && pressAt !== null && rt > pressAt) {
+        await to(rt);
+        rt = await when();
+      }
+      await to(rt);
+      await shoot(`${name} ${(await page.evaluate(() => window.__d.rt())).toFixed(2)} s`);
+    }
+    const banner = await page.evaluate(() => document.querySelector('.d3-banner')?.textContent || '');
+    const files = cells.flatMap((n, i) => [
+      '-label',
+      `${n} (drill camera)`,
+      path.join(tmp, `${String(i).padStart(2, '0')}a.png`),
+      '-label',
+      `${n} (${args.zoom ? `drill camera x${args.zoom}` : 'side'})`,
+      path.join(tmp, `${String(i).padStart(2, '0')}b.png`),
+    ]);
+    execFileSync('montage', [
+      ...files,
+      '-tile',
+      '4x',
+      '-geometry',
+      `${vw > vh ? '480x300' : '240x300'}+4+4`,
+      '-background',
+      '#222',
+      '-fill',
+      '#eee',
+      '-pointsize',
+      '14',
+      out,
+    ]);
+    fs.rmSync(tmp, { recursive: true, force: true });
+    if (errors.length) console.log('Page errors:\n' + errors.join('\n'));
+    console.log(`Sheet: ${out}  (press ${press}, banner "${banner}")`);
+  } else if (mode === 'coshots') {
+    for (const [w, h] of [
+      [1280, 800],
+      [390, 844],
+    ])
+      for (const theme of ['dark', 'light'])
+        for (const level of ['low', 'medium']) {
+          const { page, errors, firstFrame } = await openDrill({
+            w,
+            h,
+            theme,
+            level,
+            plan: 'defense',
+            spot: args.spot || 'slotR',
+          });
+          // the ball on its way up, the defender closing out late
+          const TR = await page.evaluate(() => window.__kangsStage.cast.round().TR);
+          await page.evaluate(r => window.__d.to(r), TR + 0.4);
+          await page.evaluate(() => window.__d.snap());
+          await page.evaluate(
+            () =>
+              new Promise(res => {
+                const S = window.__kangsStage;
+                requestAnimationFrame(() => {
+                  S.renderer.render(S.scene, S.camera);
+                  res();
+                });
+              }),
+          );
+          const file = path.join(outDir, `${label}-defense-${w}x${h}-${theme}-${level}.png`);
+          await page.screenshot({ path: file });
+          console.log(
+            `${path.relative(root, file)}  first frame ${firstFrame} ms${errors.length ? '  ERRORS ' + errors.join(' | ') : ''}`,
+          );
+          await page.close();
+        }
+  } else if (mode === 'coresult') {
+    // the result of a round with its banner, on the drill's stopped clock: on time, early and late, each from the
+    // round's start; the drill's own timers (the next round) are held back while it is looked at
+    const [w, h] = String(args.size || '1280x800')
+        .split('x')
+        .map(Number),
+      theme = args.theme || 'dark',
+      level = args.level || 'medium';
+    const { page, errors } = await openDrill({
+      level,
+      plan: 'defense',
+      w,
+      h,
+      theme,
+      spot: args.spot || 'slotR',
+    });
+    await page.evaluate(() => {
+      const st = window.setTimeout;
+      window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) + 600000, ...a);
+    });
+    for (const how of ['hit', 'early', 'late']) {
+      await page.evaluate(() => {
+        window.__kangsStage.cast.replay();
+        window.__d.step(0);
+      });
+      const rd = await page.evaluate(() => window.__kangsStage.cast.round().rd);
+      const at = { hit: rd.ideal, early: rd.catchT + 0.1, late: rd.ideal + rd.half + 0.08 }[how];
+      await page.evaluate(r => window.__d.to(r), at);
+      await page.evaluate(() => {
+        window.__d.key('keydown', ' ');
+        window.__d.key('keyup', ' ');
+      });
+      // to the result, and a little into it
+      await page.evaluate(() => {
+        while (window.__kangsStage.cast.round().phase === 'play') window.__d.step(1 / 60);
+        window.__d.step(0.3);
+      });
+      const clear = await page.evaluate(() => {
+        const S = window.__kangsStage,
+          st = S.canvas.getBoundingClientRect(),
+          b = document.querySelector('.d3-banner.show')?.getBoundingClientRect(),
+          V = S.camera.position.constructor;
+        if (!b) return 'no banner showing';
+        const pts = [
+            [-3, 8.75, -1.25],
+            [3, 8.75, -1.25],
+            [-3, 12.25, -1.25],
+            [3, 12.25, -1.25],
+            [0, 10, 0.75],
+            [0, 8.5, 0],
+          ].map(q => S.project(new V(...q))),
+          box = {
+            l: Math.min(...pts.map(p => p.x)),
+            r: Math.max(...pts.map(p => p.x)),
+            t: Math.min(...pts.map(p => p.y)),
+            b: Math.max(...pts.map(p => p.y)),
+          },
+          ban = { l: b.left - st.left, r: b.right - st.left, t: b.top - st.top, b: b.bottom - st.top },
+          overlap = ban.l < box.r && ban.r > box.l && ban.t < box.b && ban.b > box.t;
+        return `"${document.querySelector('.d3-banner').textContent}": banner ${Math.round(ban.t)}-${Math.round(ban.b)} px, board/rim/net ${Math.round(box.t)}-${Math.round(box.b)} px of ${Math.round(st.height)}: ${overlap ? 'OVERLAP' : 'clear'}`;
+      });
+      await page.evaluate(() => window.__d.snap());
+      const file = path.join(outDir, `${label}-result-${w}x${h}-${theme}-${level}-${how}.png`);
+      await page.screenshot({ path: file });
+      console.log(`${path.relative(root, file)}  ${clear}`);
+    }
+    if (errors.length) console.log('Page errors:\n' + errors.join('\n'));
+    await page.close();
+  } else if (mode === 'colive') {
+    // the drill's own clock: each round waits in the page for its moment and presses then (Space, or a click on the
+    // button for the last), so the timing is the drill's and not the harness's
+    const [w, h] = String(args.size || '1280x800')
+        .split('x')
+        .map(Number),
+      theme = args.theme || 'dark',
+      level = args.level || 'medium';
+    const { page, errors, firstFrame } = await openDrill({
+      level,
+      plan: 'defense',
+      freeze: false,
+      w,
+      h,
+      theme,
+    });
+    const lines = [`${w}x${h} ${theme} ${level}: first frame ${firstFrame} ms`];
+    for (const [r, how] of [
+      [0, 'hit'],
+      [1, 'early'],
+      [2, 'late'],
+    ]) {
+      const done = await page.evaluate(() => !!document.querySelector('.drill-result'));
+      if (done) break;
+      await page.waitForFunction(
+        () => {
+          // a new round (not the one pressed last), still in play
+          const st = window.__kangsStage.cast.round();
+          return st && st !== window.__lastRound && st.phase === 'play';
+        },
+        null,
+        { timeout: 15000 },
+      );
+      await page.evaluate(() => (window.__lastRound = window.__kangsStage.cast.round()));
+      const at = await page.evaluate(
+        how =>
+          new Promise(res => {
+            const S = window.__kangsStage,
+              st = S.cast.round(),
+              rd = st.rd,
+              target = { hit: rd.ideal, early: rd.catchT + 0.1, late: rd.ideal + rd.half + 0.08 }[how];
+            const tick = () => {
+              const rt = S.now() - st.t0;
+              if (rt < target) return requestAnimationFrame(tick);
+              if (how === 'late')
+                document
+                  .querySelector('.drill-go')
+                  .dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+              else
+                window.dispatchEvent(
+                  new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }),
+                );
+              window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true }));
+              res({ rt, ideal: rd.ideal, half: rd.half });
+            };
+            tick();
+          }),
+        how,
+      );
+      await page.waitForSelector('.d3-banner.show', { timeout: 8000 }).catch(() => {});
+      await page.waitForTimeout(250); // the banner's fade-in
+      const banner = await page.evaluate(() => document.querySelector('.d3-banner')?.textContent || '');
+      // the banner against the board, the rim and the net as the camera sees them now (stage px, y down)
+      const clear = await page.evaluate(() => {
+        const S = window.__kangsStage,
+          st = S.canvas.getBoundingClientRect(),
+          el = document.querySelector('.d3-banner.show'),
+          b = el?.getBoundingClientRect(),
+          V = window.__kangsStage.camera.position.constructor,
+          pts = [
+            [-3, 8.75, -1.25],
+            [3, 8.75, -1.25],
+            [-3, 12.25, -1.25],
+            [3, 12.25, -1.25],
+            [0, 10, 0.75],
+            [0, 8.5, 0],
+          ].map(q => S.project(new V(...q)));
+        if (!b) return 'no banner showing';
+        const box = {
+            l: Math.min(...pts.map(p => p.x)),
+            r: Math.max(...pts.map(p => p.x)),
+            t: Math.min(...pts.map(p => p.y)),
+            b: Math.max(...pts.map(p => p.y)),
+          },
+          ban = { l: b.left - st.left, r: b.right - st.left, t: b.top - st.top, b: b.bottom - st.top };
+        const overlap = ban.l < box.r && ban.r > box.l && ban.t < box.b && ban.b > box.t;
+        return `banner ${Math.round(ban.t)}-${Math.round(ban.b)} px, board/rim/net ${Math.round(box.t)}-${Math.round(box.b)} px of ${Math.round(st.height)}: ${overlap ? 'OVERLAP' : 'clear'}`;
+      });
+      // (the result shows for about 1.6 s; a screenshot on a busy machine can take most of that: say if it missed it)
+      await page.screenshot({
+        path: path.join(outDir, `${label}-colive-${w}x${h}-${theme}-${level}-${r}-${how}.png`),
+      });
+      const still = await page.evaluate(() => !!document.querySelector('.d3-banner.show'));
+      lines.push(
+        `round ${r + 1} (${how}): pressed at ${at.rt.toFixed(3)} s, window ${(at.ideal - at.half).toFixed(2)}-${(at.ideal + at.half).toFixed(2)} -> "${banner}"; ${clear}${still ? '' : ' (the screenshot came after the banner went)'}`,
+      );
+      await page
+        .waitForFunction(
+          () => !document.querySelector('.d3-banner.show') || document.querySelector('.drill-result'),
+          null,
+          { timeout: 8000 },
+        )
+        .catch(() => {});
+      await page.waitForTimeout(300);
+    }
+    await page.waitForSelector('.drill-result', { timeout: 8000 }).catch(() => {});
+    const result = await page.evaluate(
+      () => document.querySelector('.drill-result')?.textContent?.trim() || '(no result yet)',
+    );
+    lines.push(`result: ${result.replace(/\s+/g, ' ')}`);
+    console.log(lines.join('\n'));
+    console.log(errors.length ? 'Console errors:\n' + errors.join('\n') : 'No console errors.');
+    await page.close();
   }
 } finally {
   await browser.close();

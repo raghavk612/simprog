@@ -1503,7 +1503,8 @@ export default {
       tipBreathe: 'Tocca all’espirazione, quando l’anello arriva al verde',
       canvasShot:
         'Campo da basket in 3D, visto da dietro il tiratore. Trascina per mirare, tieni premuto per caricare, rilascia per tirare.',
-      canvasCloseout: 'Palestra in 3D, vista da dietro il difensore che chiude su un tiratore.',
+      canvasCloseout:
+        'Palestra in 3D, vista da dietro un tiratore, di fronte al canestro, mentre il tuo difensore chiude su di lui.',
       canvasBreathe:
         'Sala allenamento in 3D: un giocatore si allunga su un tappetino mentre un anello cresce e si restringe a ogni respiro.',
       canvasFilm: 'Sala video in 3D: i giocatori guardano uno schermo che mostra la domanda.',

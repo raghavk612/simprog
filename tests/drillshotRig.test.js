@@ -214,3 +214,90 @@ test('the simple figure seen from the drill camera: at the set point and the rel
       }
     }
 });
+
+/* ---- The close-out drill (drillscenes.js closeout3d): the same shot on the same rigs, timed to its release ---- */
+test('close-out: the shooting hand stays on the ball from the catch to the release st.TR, bob and all, on both rigs', async () => {
+  const C = await import('../src/drillcloseout.js'),
+    P = await import('../src/shotphysics.js'),
+    TM = await import('../src/drilltiming.js');
+  for (const [name, make] of RIGS) {
+    const rig = await make(),
+      ball = new THREE.Object3D();
+    for (const id of C.SPOTS) {
+      const p = P.placeShooter({ spot: P.THREE_SPOTS.find(s => s.id === id) });
+      rig.place(p.x, p.z, p.faceYaw);
+      for (const r of [0, 2]) {
+        const rd = TM.closeoutRound(r),
+          TR = rd.release;
+        let worst = 0;
+        for (let rt = rd.catchT; rt < TR; rt += 1 / 60) {
+          const s = C.shooterAt(rt, { catchT: rd.catchT, TR }),
+            f = D.shotFrame(s.u < 0 ? -1 : Math.min(s.u, D.RISE - 1e-4), {
+              crouch: s.crouch,
+              c0: 1,
+              figure: !rig.athlete,
+            });
+          f.body.y += 0.06 * Math.sin(rt * 5) * s.bob;
+          poseShot(rig, f, ball);
+          worst = Math.max(worst, Math.abs(W(rig.hands[0]).distanceTo(ball.position) - rig.palm));
+        }
+        assert.ok(
+          worst < 0.03,
+          `${name} at ${id}, round ${r + 1}: the hand is ${worst.toFixed(3)} ft off the ball`,
+        );
+      }
+    }
+  }
+});
+
+test('close-out: the defender contesting at the shooter does not cover the rim from the drill camera, desktop and phone', async () => {
+  const C = await import('../src/drillcloseout.js'),
+    P = await import('../src/shotphysics.js'),
+    { POSE } = await import('../src/drills3d.js');
+  for (const [name, make] of RIGS) {
+    const def = await make();
+    for (const id of C.SPOTS) {
+      const sp = P.THREE_SPOTS.find(s => s.id === id),
+        p = P.placeShooter({ spot: sp }),
+        f = new THREE.Vector3(-p.x / p.dist, 0, -p.z / p.dist),
+        lat = new THREE.Vector3(-f.z, 0, f.x),
+        side = p.x >= 0 ? -1 : 1,
+        S0 = new THREE.Vector3(p.x, 0, p.z),
+        // where drillscenes.js sends him: from 10 ft toward the rim, 2.6 ft to the side, to 2.5 ft in front of the shooter
+        D0 = S0.clone()
+          .addScaledVector(f, 10)
+          .addScaledVector(lat, side * 2.6),
+        toS = S0.clone().sub(D0).setY(0).normalize(),
+        Dc = S0.clone()
+          .addScaledVector(toS, -2.5)
+          .addScaledVector(lat, side * -0.2);
+      def.place(Dc.x, Dc.z, Math.atan2(S0.x - D0.x, S0.z - D0.z));
+      def.pose(POSE.contest);
+      def.root.updateMatrixWorld(true);
+      const c = C.closeoutCamera(sp);
+      for (const aspect of [16 / 9, 4 / 5]) {
+        const fov =
+            aspect < C.CAMERA.minAspect
+              ? (2 * Math.atan((Math.tan((c.fov * Math.PI) / 360) * C.CAMERA.minAspect) / aspect) * 180) /
+                Math.PI
+              : c.fov,
+          cam = new THREE.PerspectiveCamera(fov, aspect, 0.5, 400);
+        cam.position.set(...c.pos);
+        cam.lookAt(...c.look);
+        cam.updateMatrixWorld();
+        cam.updateProjectionMatrix();
+        const pr = v => v.clone().project(cam),
+          rim = pr(new THREE.Vector3(0, P.RIM_H, 0)),
+          // the highest of his hands and his head (a hand's half width above the wrist)
+          top = Math.max(
+            ...[...def.hands.map(W), W(def.head ?? def.hands[0])].map(v => pr(v.setY(v.y + 0.3)).y),
+          );
+        // in screen height (the frame is 2 high): the rim at least 4% of the frame above his reach
+        assert.ok(
+          (rim.y - top) / 2 > 0.04,
+          `${name} at ${id} ${aspect.toFixed(2)}: rim ${rim.y.toFixed(3)}, his reach ${top.toFixed(3)}`,
+        );
+      }
+    }
+  }
+});
