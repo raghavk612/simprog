@@ -15,7 +15,8 @@
 //   node scripts/drill-sheet.mjs --mode cosheet [--press late|hit|early|none] [--level medium] [--spot top] [--size WxH]
 //        a contact sheet of one round: the pass, the catch, the jab, the dip, let go, the set point, the release, the
 //        follow-through, the landing, the ball rising and at the rim, and the result, from the drill camera and the side;
-//        --press says when the defender closes out (on time is a contest, early lets the shooter wait him out)
+//        --press says when the defender closes out (on time is a contest, early lets the shooter wait him out); --zoom N
+//        swaps the side column for the drill camera's own view through a lens N times narrower, on the shooter
 //   node scripts/drill-sheet.mjs --mode coshots [--label after]
 //        the drill at 1280x800 and 390x844, dark and light, Low and Medium graphics, as the ball goes up
 //   node scripts/drill-sheet.mjs --mode colive [--level medium]
@@ -628,7 +629,10 @@ try {
         .map(Number),
       out =
         args.out ||
-        path.join(outDir, `cosheet-${level}-${press}${args.size ? '-' + args.size : ''}-${label}.png`),
+        path.join(
+          outDir,
+          `cosheet-${level}-${press}${args.zoom ? '-zoom' : ''}${args.size ? '-' + args.size : ''}-${label}.png`,
+        ),
       tmp = fs.mkdtempSync(path.join(outDir, '.cells-'));
     const { page, errors } = await openDrill({
       level,
@@ -637,7 +641,10 @@ try {
       h: vh,
       spot: args.spot || 'top',
     });
+    // the round from its start (the drill's clock ran while the page and the athletes loaded)
     const rd = await page.evaluate(() => {
+      window.__kangsStage.cast.replay();
+      window.__d.step(0);
       const st = window.__kangsStage.cast.round();
       return { ...st.rd, TR: st.TR };
     });
@@ -649,19 +656,25 @@ try {
     let pressed = false;
     const shoot = async name => {
       const a = await page.evaluate(() => window.__d.snap());
-      const b = await page.evaluate(() => {
+      const b = await page.evaluate(zoom => {
         const S = window.__kangsStage,
           pos = S.camera.position.clone(),
           q = S.camera.quaternion.clone(),
           fov = S.camera.fov;
-        window.__d.side();
+        // --zoom N: the drill camera from where it stands, its lens N times narrower on the shooter; else the side
+        if (zoom) {
+          const p = window.__d.shooter().position;
+          S.camera.fov = fov / zoom;
+          S.camera.updateProjectionMatrix();
+          S.camera.lookAt(p.x, 6, p.z);
+        } else window.__d.side();
         const u = window.__d.snap();
         S.camera.position.copy(pos);
         S.camera.quaternion.copy(q);
         S.camera.fov = fov;
         S.camera.updateProjectionMatrix();
         return u;
-      });
+      }, +args.zoom || 0);
       const i = cells.length;
       writeData(path.join(tmp, `${String(i).padStart(2, '0')}a.png`), a);
       writeData(path.join(tmp, `${String(i).padStart(2, '0')}b.png`), b);
@@ -702,7 +715,7 @@ try {
         rt = await when();
       }
       await to(rt);
-      await shoot(`${name} ${rt.toFixed(2)} s`);
+      await shoot(`${name} ${(await page.evaluate(() => window.__d.rt())).toFixed(2)} s`);
     }
     const banner = await page.evaluate(() => document.querySelector('.d3-banner')?.textContent || '');
     const files = cells.flatMap((n, i) => [
@@ -710,7 +723,7 @@ try {
       `${n} (drill camera)`,
       path.join(tmp, `${String(i).padStart(2, '0')}a.png`),
       '-label',
-      `${n} (side)`,
+      `${n} (${args.zoom ? `drill camera x${args.zoom}` : 'side'})`,
       path.join(tmp, `${String(i).padStart(2, '0')}b.png`),
     ]);
     execFileSync('montage', [

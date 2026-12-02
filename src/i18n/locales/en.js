@@ -1307,7 +1307,8 @@ export default {
       tipBreathe: 'Tap on the exhale, when the ring hits green',
       canvasShot:
         'Basketball court in 3D, seen from behind the shooter. Drag to aim, hold to charge, release to shoot.',
-      canvasCloseout: 'Gym in 3D, seen from behind the defender as he closes out on a shooter.',
+      canvasCloseout:
+        'Gym in 3D, seen from behind a shooter, facing the basket, as your defender closes out on him.',
       canvasBreathe:
         'Training room in 3D: a player stretches on a mat while a ring grows and shrinks with each breath.',
       canvasFilm: 'Film room in 3D: players watch a screen that shows the question.',
