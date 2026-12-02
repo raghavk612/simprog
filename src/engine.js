@@ -1800,7 +1800,7 @@ export function estimateLines(s) {
     const pos = bio(p).position,
       r = ratings(p),
       ro = role.get(p.id),
-      h = hashStr(p.name + 'line'),
+      h = hashStr((p.originalName || p.name) + 'line'), // the player's own, so a rename keeps the figures (as bio and ratings do)
       j = k => 0.85 + pick(h, k * 4, 31) / 100,
       q = v => Math.max(0.1, Math.round(v * 10) / 10);
     const reb = { Guard: 2.4, Forward: 4.8, Center: 6.4 }[pos] * ro * (0.6 + r.insd / 150) * j(1),
