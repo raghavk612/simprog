@@ -21,7 +21,7 @@
 //        the drill at 1280x800 and 390x844, dark and light, Low and Medium graphics, as the ball goes up
 //   node scripts/drill-sheet.mjs --mode colive [--level medium]
 //        the whole drill on its own clock: an on-time close-out, an early one and a late one, pressed with Space (the
-//        last with a click on the button), the banners, the result and the console errors
+//        last with a click on the button), the banners, the result and the console errors (--reduced: reduced motion)
 //
 // Needs Google Chrome (playwright-core, channel "chrome"); starts its own Vite server and builds its own save
 // (scripts/fixtures.mjs). The dev build's window.__kangsStage (src/drills3d.js createStage) is the drill's stage.
@@ -95,7 +95,7 @@ async function openDrill({
     },
     [
       JSON.stringify(saves.pre),
-      { lightTheme: theme === 'light', graphics: level, modelsVersion: 2 },
+      { lightTheme: theme === 'light', graphics: level, modelsVersion: 2, reducedMotion: !!args.reduced },
       seed,
       spot,
     ],
