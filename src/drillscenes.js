@@ -825,11 +825,16 @@ function closeout3d(kit, root, spec, onDone) {
   const defender = makeRig(S, { number: '3', skin: SKINS[0] }),
     ball = makeBall(S),
     ballBlob = blob(S, 1.1);
+  // for scripts/drill-sheet.mjs: the cast and the round's state
+  S.cast = { shooter, defender, ball, round: () => st };
   const ringMove = makeRing(S, 0xffffff, 0.95),
     ringBand = makeRing(S, 0x4ade80, 0.55),
     ringEdge = makeRing(S, 0x4ade80, 0.95);
   const el = { chip: $('.d3-round'), banner: $('.d3-banner'), msg: $('.drill-msg'), btn: $('.drill-go') };
   const ids = shuffle(['top', 'slotL', 'slotR', 'wingL', 'wingR']).slice(0, total);
+  // dev only: scripts/drill-sheet.mjs --spot plays every round from one spot
+  if (import.meta.env?.DEV && P.THREE_SPOTS.some(s => s.id === window.__kangsDrillSpot))
+    ids.fill(window.__kangsDrillSpot);
   let round = -1,
     made = 0,
     ended = false,
