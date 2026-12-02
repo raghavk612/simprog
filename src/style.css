@@ -3577,6 +3577,14 @@ dialog:has(.drill-shell) {
   border-color: var(--bad);
   color: var(--bad);
 }
+/* the close-out's camera has the backboard and the rim in the top third of the picture: its result sits low, over the
+   floor in front of the shooter (tests/closeout.test.js keeps it off the board), as wide as its line needs (up to
+   max-width) so that it wraps as little as it can and stays short */
+.d3-co .d3-banner {
+  top: auto;
+  bottom: 4%;
+  width: max-content;
+}
 .d3-cue {
   position: absolute;
   left: 50%;

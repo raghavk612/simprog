@@ -1517,7 +1517,8 @@ export default {
       tipBreathe: 'Touche à l’expiration, quand l’anneau atteint le vert',
       canvasShot:
         'Terrain de basket en 3D, vu de derrière le tireur. Faites glisser pour viser, maintenez pour charger, relâchez pour tirer.',
-      canvasCloseout: 'Gymnase en 3D, vu de derrière le défenseur qui ferme sur un tireur.',
+      canvasCloseout:
+        'Gymnase en 3D, vu de derrière un tireur, face au panier, pendant que votre défenseur ferme sur lui.',
       canvasBreathe:
         'Salle d’entraînement en 3D : un joueur s’étire sur un tapis pendant qu’un anneau grandit et rétrécit à chaque respiration.',
       canvasFilm: 'Salle vidéo en 3D : les joueurs regardent un écran qui affiche la question.',

@@ -1349,7 +1349,7 @@ export default {
       tipTiming: '圆环到达绿色时点按',
       tipBreathe: '呼气时点按，圆环到达绿色时',
       canvasShot: '从投手身后看到的 3D 篮球场。拖动瞄准，按住蓄力，松开投篮。',
-      canvasCloseout: '从防守球员身后看到的 3D 球馆，他正向投手补防。',
+      canvasCloseout: '从投手身后、面向篮筐看到的 3D 球馆，你的防守球员正向他补防。',
       canvasBreathe: '3D 训练室：球员在垫子上拉伸，圆环随每次呼吸扩大和缩小。',
       canvasFilm: '3D 录像室：球员们正看着显示题目的屏幕。',
       keys: '按键：← → 瞄准 · ↑ ↓ 弧度 · 按住空格投篮。',

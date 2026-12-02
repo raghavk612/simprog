@@ -1491,7 +1491,8 @@ export default {
       tipBreathe: 'Toca al exhalar, cuando el aro llegue al verde',
       canvasShot:
         'Cancha de baloncesto en 3D, vista desde detrás del tirador. Arrastra para apuntar, mantén para cargar y suelta para tirar.',
-      canvasCloseout: 'Gimnasio en 3D, visto desde detrás del defensor mientras cierra sobre un tirador.',
+      canvasCloseout:
+        'Gimnasio en 3D, visto desde detrás de un tirador, de frente a la canasta, mientras tu defensor cierra sobre él.',
       canvasBreathe:
         'Sala de entrenamiento en 3D: un jugador se estira sobre una esterilla mientras un anillo crece y se encoge con cada respiración.',
       canvasFilm: 'Sala de vídeo en 3D: los jugadores miran una pantalla que muestra la pregunta.',

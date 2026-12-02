@@ -15,6 +15,19 @@ import {
   RISE as SHOT_RISE,
 } from './drillshot.js';
 import {
+  SPOTS as CO_SPOTS,
+  closeoutSpots,
+  pressVerdict,
+  launchKind,
+  shotResult,
+  endRound,
+  shooterAt,
+  easeCrouch,
+  closeoutCamera,
+  closeoutView,
+  CAMERA as CO_CAMERA,
+} from './drillcloseout.js';
+import {
   THREE,
   v3,
   createStage,
@@ -40,8 +53,7 @@ import {
   smooth,
 } from './drills3d.js';
 
-const R2D = Math.PI / 180,
-  RISE = 0.26;
+const R2D = Math.PI / 180;
 const esc = s =>
   String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -801,11 +813,11 @@ function closeout3d(kit, root, spec, onDone) {
     assist = !!getA11y().timingAssist,
     reduced = reducedMotion();
   root.innerHTML = `<div class="drill timing-drill d3-drill">${header(spec, 0, 0, total, need)}
-   <div class="d3-stage" role="img" aria-label="${esc(t('drill.d3.canvasCloseout'))}"><div class="d3-hud" aria-hidden="true"><span class="d3-chip d3-round"></span><div class="d3-banner"></div></div></div>
+   <div class="d3-stage d3-co" role="img" aria-label="${esc(t('drill.d3.canvasCloseout'))}"><div class="d3-hud" aria-hidden="true"><span class="d3-chip d3-round"></span><div class="d3-banner"></div></div></div>
    <div class="drill-controls d3-controls"><button class="primary drill-go" type="button">${esc(t('drill.closeOut'))}</button><p class="d3-keys muted">${esc(t('drill.d3.coKeys'))}</p><p class="d3-tip" aria-hidden="true">${esc(t('drill.d3.tipTiming'))}</p></div>
    <p class="drill-msg muted" aria-live="polite">${esc(t('drill.d3.coHelp'))}</p></div>`;
   const $ = s => root.querySelector(s),
-    S = createStage($('.d3-stage'), { fov: 40, minAspect: 1.0 });
+    S = createStage($('.d3-stage'), { fov: CO_CAMERA.fov, minAspect: CO_CAMERA.minAspect });
   if (!S) {
     root.innerHTML = '';
     return null;
@@ -825,11 +837,17 @@ function closeout3d(kit, root, spec, onDone) {
   const defender = makeRig(S, { number: '3', skin: SKINS[0] }),
     ball = makeBall(S),
     ballBlob = blob(S, 1.1);
+  // dev only, for scripts/drill-sheet.mjs: the cast and the round's state
+  if (import.meta.env?.DEV)
+    S.cast = { shooter, defender, ball, round: () => st, replay: () => startRound(round) };
   const ringMove = makeRing(S, 0xffffff, 0.95),
     ringBand = makeRing(S, 0x4ade80, 0.55),
     ringEdge = makeRing(S, 0x4ade80, 0.95);
   const el = { chip: $('.d3-round'), banner: $('.d3-banner'), msg: $('.drill-msg'), btn: $('.drill-go') };
-  const ids = shuffle(['top', 'slotL', 'slotR', 'wingL', 'wingR']).slice(0, total);
+  // top and the slots, where the backboard is seen straight on from behind the shooter (drillcloseout.js closeoutSpots)
+  const ids = closeoutSpots(shuffle, total);
+  // dev only: scripts/drill-sheet.mjs --spot plays every round from one spot
+  if (import.meta.env?.DEV && CO_SPOTS.includes(window.__kangsDrillSpot)) ids.fill(window.__kangsDrillSpot);
   let round = -1,
     made = 0,
     ended = false,
@@ -853,16 +871,10 @@ function closeout3d(kit, root, spec, onDone) {
     const Dc = S0.clone()
       .addScaledVector(toS, -2.5)
       .addScaledVector(lat, side * -0.2);
-    const camPos = D0.clone()
-        .addScaledVector(toS, -8.5)
-        .addScaledVector(lat, side * -3.4)
-        .setY(7.9),
-      camLook = S0.clone().addScaledVector(f, 1.5).setY(3.9);
-    const resPos = S0.clone()
-        .addScaledVector(lat, side * -17)
-        .addScaledVector(f, -2)
-        .setY(8.6),
-      resLook = S0.clone().addScaledVector(f, 9).setY(6.8);
+    // behind the shooter, the backboard straight on, for the whole round (drillcloseout.js closeoutCamera)
+    const view = closeoutCamera(sp),
+      camPos = v3(...view.pos),
+      camLook = v3(...view.look);
     const intro = r === 0 ? 0.9 : 1.2;
     st = {
       rd,
@@ -875,10 +887,9 @@ function closeout3d(kit, root, spec, onDone) {
       D0,
       Dc,
       toS,
+      view,
       camPos,
       camLook,
-      resPos,
-      resLook,
       t0: S.now() + intro,
       TR: rd.release,
       press: null,
@@ -894,14 +905,18 @@ function closeout3d(kit, root, spec, onDone) {
         .addScaledVector(f, -3)
         .setY(4.6),
       evIdx: 0,
-      swung: false,
       resultAt: 0,
+      crouch: null, // how deep into the dip he is (eased: drillcloseout.js shooterAt says where it is heading)
+      c0: 1, // ...when he let go
+      flightLead: 0,
+      joinGap: v3(),
     };
     shooter.place(p.x, p.z, p.faceYaw);
     defender.place(D0.x, D0.z, faceYaw(D0, S0));
-    shooter.pose(POSE.catch);
+    poseShot(shooter, shotFrame(-1, { crouch: 0.35, figure: !shooter.athlete }), null);
     defender.pose(POSE.stance);
-    cam.to(camPos, camLook, r === 0 ? 0 : 1.0, S.now());
+    // a cut to the new spot, not a pan: a pan between two spots would look at the board from the side on the way
+    cam.set(camPos, camLook, view.fov);
     cam.off.set(0, 0, 0);
     cam.loff.set(0, 0, 0);
     el.chip.textContent = t('drill.d3.round', { n: r + 1, total });
@@ -925,62 +940,67 @@ function closeout3d(kit, root, spec, onDone) {
     const now = S.now(),
       rt = now - st.t0;
     if (rt < 0.1) return; // still setting up
+    const pv = pressVerdict(rt, st.rd);
     st.press = rt;
-    st.verdict = rt < st.rd.catchT ? 'early' : TM.judge(rt, st.rd.ideal, st.rd.half);
+    st.verdict = pv.verdict;
     st.pressAbs = now;
-    if (st.verdict === 'early') st.TR = Math.max(st.rd.catchT + 0.85, rt + st.rd.arrive + 0.75);
+    st.TR = pv.TR; // an early close-out puts the shot off until he has gone by
     play(st.verdict === 'hit' ? 'steal' : 'uiClick');
   }
   function launchShot(now) {
     st.launched = true;
     const sp = st.sp,
-      v = st.verdict,
-      ideal = P.idealPower(sp.dist, 55);
-    if (v === 'hit') {
-      if (round % 2 === 0) {
-        // blocked at the release point
-        const start = {
-            x: st.p.x + Math.sin(st.p.faceYaw) * P.LEAD,
-            y: 7,
-            z: st.p.z + Math.cos(st.p.faceYaw) * P.LEAD,
-          },
-          out = st.lat
-            .clone()
-            .multiplyScalar(-st.side * 13)
-            .addScaledVector(st.f, -6);
-        const a = toss(start, { x: st.f.x * 5, y: 12, z: st.f.z * 5 }, 0.1),
-          last = a.path.at(-1);
-        const b = toss({ x: last.x, y: last.y, z: last.z }, { x: out.x, y: 2, z: out.z }, 1.7);
-        st.res = {
-          path: a.path.concat(b.path.map(q => ({ ...q, t: q.t + 0.1 }))),
-          flight: 1.8,
-          events: [{ type: 'block', t: 0.1 }],
-          made: false,
-        };
-        st.kind = 'block';
-      } else {
-        // short and off the iron
-        let r = null;
-        for (const d of [-9, -11, -14, -17]) {
-          r = P.simulateShot({ spot: sp, angle: 55, aim: 0.8, power: ideal + d });
-          if (!r.made) break;
-        }
-        st.res = r;
-        st.kind = 'miss';
-      }
+      kind = launchKind(st.verdict, round);
+    if (kind === 'block') {
+      // blocked at the release point
+      const start = {
+          x: st.p.x + Math.sin(st.p.faceYaw) * P.LEAD,
+          y: 7,
+          z: st.p.z + Math.cos(st.p.faceYaw) * P.LEAD,
+        },
+        out = st.lat
+          .clone()
+          .multiplyScalar(-st.side * 13)
+          .addScaledVector(st.f, -6);
+      const a = toss(start, { x: st.f.x * 5, y: 12, z: st.f.z * 5 }, 0.1),
+        last = a.path.at(-1);
+      const b = toss({ x: last.x, y: last.y, z: last.z }, { x: out.x, y: 2, z: out.z }, 1.7);
+      st.res = {
+        path: a.path.concat(b.path.map(q => ({ ...q, t: q.t + 0.1 }))),
+        flight: 1.8,
+        events: [{ type: 'block', t: 0.1 }],
+        made: false,
+      };
+      st.kind = 'block';
     } else {
-      st.res = P.simulateShot({ spot: sp, angle: 55, aim: 0, power: ideal });
-      st.kind = 'made';
+      // short and off the iron (miss), or in
+      st.res = shotResult(kind, sp);
+      st.kind = kind;
     }
     st.launchT = now;
-    st.ballFrom = ball.position.clone();
+    // The ball leaves his hand above his head, higher than the flight's start: the flight is joined where it passes
+    // closest to the hand in its first 0.15 s, and what is left of the gap fades out (shot3d's launch() does the same).
+    // Only the picture moves; the flight, its result and its sounds are the rules' own.
+    let best = Infinity;
+    st.flightLead = 0;
+    for (let t = 0; t <= 0.15; t += 1 / 240) {
+      const q = P.sampleAt(st.res.path, t),
+        d = Math.hypot(q.x - handAtRelease.x, q.y - handAtRelease.y, q.z - handAtRelease.z);
+      if (d < best) {
+        best = d;
+        st.flightLead = t;
+      }
+    }
+    const q0 = P.sampleAt(st.res.path, st.flightLead);
+    st.joinGap.set(handAtRelease.x - q0.x, handAtRelease.y - q0.y, handAtRelease.z - q0.z);
     play('select');
   }
   function finishRound(now) {
     st.phase = 'result';
-    const v = st.verdict || 'late',
-      hit = v === 'hit';
-    if (hit) made++;
+    const end = endRound(st.verdict, round, made, total, need),
+      v = end.verdict,
+      hit = end.hit;
+    made = end.made;
     setHeader(root, kit, spec, made, round + 1, total, need);
     const text = hit ? t('drill.handUp') : v === 'early' ? t('drill.d3.coEarly') : t('drill.d3.coLate');
     banner(el.banner, text, hit ? 'ok' : 'bad');
@@ -988,8 +1008,7 @@ function closeout3d(kit, root, spec, onDone) {
     lockBtn(el.btn, true);
     play(hit ? 'confirm' : 'error');
     ringMove.visible = ringBand.visible = ringEdge.visible = false;
-    const done = round + 1 >= total || total - (round + 1) + made < need;
-    if (done) {
+    if (end.done) {
       ended = true;
       T.later(() => {
         if (!disposed) finish(root, spec, made, total, need, onDone);
@@ -1001,7 +1020,8 @@ function closeout3d(kit, root, spec, onDone) {
   }
 
   const tmp = v3(),
-    handPos = v3();
+    handAtRelease = v3(),
+    handTarget = new THREE.Object3D(); // where his hands hold the ball, while the pass is on its way
   S.ticks.push((now, dt) => {
     gym.update(now);
     if (!st) return;
@@ -1024,61 +1044,43 @@ function closeout3d(kit, root, spec, onDone) {
     if (st.phase === 'play' && st.press === null && rt > st.TR + 0.55) {
       st.verdict = 'late';
     }
-    // shooter pose and ball
-    const u = rt - (st.TR - RISE);
-    let sp;
-    if (rt < rd.catchT) sp = POSE.catch;
-    else if (u < -0.4) sp = mixPose(POSE.catch, POSE.ready, smooth((rt - rd.catchT) / 0.25));
-    else if (u < 0) sp = mixPose(POSE.ready, POSE.dip, smooth((u + 0.4) / 0.4));
-    else {
-      const k = u / RISE;
-      sp =
-        k < 1
-          ? k < 0.62
-            ? mixPose(POSE.dip, POSE.set, smooth(k / 0.62))
-            : mixPose(POSE.set, POSE.release, smooth((k - 0.62) / 0.38))
-          : u - RISE < 0.5
-            ? mixPose(POSE.release, POSE.follow, smooth((u - RISE) / 0.5))
-            : mixPose(POSE.follow, POSE.ready, smooth((u - RISE - 0.5) / 0.45));
+    // the shooter: the shooting drill's jump shot (drillshot.js shotFrame), let go RISE before this round's release st.TR
+    // and released at it (drillcloseout.js shooterAt), his hands put on the ball by arm IK (drills3d.js poseShot); the
+    // simple figure of Low graphics has its own places
+    const s = shooterAt(rt, { catchT: rd.catchT, TR: st.TR });
+    if (s.u < 0) {
+      // the dip eases toward where it should be: when an early close-out puts the shot off he comes back up out of it
+      // and waits, rather than jumping
+      st.crouch = rt < 0 || st.crouch === null ? s.crouch : easeCrouch(st.crouch, s.crouch, dt);
+      st.c0 = st.crouch;
     }
-    if (rt >= rd.catchT && u < -0.4) {
-      const b = reduced ? 0 : 0.06 * Math.sin(now * 5);
-      sp = { ...sp, y: sp.y + b };
-    }
-    // early press: the shooter reads the closing defender and pump-fakes until he is past
-    shooter.pose(sp);
-    if (!st.launched && rt >= st.TR - 0.0 && st.phase === 'play') {
-      shooter.root.updateMatrixWorld(true);
-      shooter.handMid(handPos);
-      ball.position.copy(handPos);
-      launchShot(now);
-    }
-    if (!st.launched) {
+    // until the ball has gone he holds it: the last frame before the release is the release itself
+    const fu = s.u < 0 ? -1 : st.launched ? s.u : Math.min(s.u, SHOT_RISE - 1e-4),
+      fr = shotFrame(fu, { crouch: st.crouch, c0: st.c0, figure: !shooter.athlete });
+    // the jab: a bob of the knees between the catch and the shot
+    fr.body.y += (reduced ? 0 : 0.06 * Math.sin(now * 5)) * s.bob;
+    if (s.phase === 'pass') {
+      // the pass comes into his hands, held out as a target
+      poseShot(shooter, fr, handTarget);
       if (rt < 0) ball.position.copy(st.passFrom);
-      else if (rt < rd.catchT) {
-        shooter.root.updateMatrixWorld(true);
-        shooter.handMid(handPos);
-        const k = smooth(rt / rd.catchT);
-        tmp.lerpVectors(st.passFrom, handPos, k);
+      else {
+        const k = smooth(s.pass);
+        tmp.lerpVectors(st.passFrom, handTarget.position, k);
         tmp.y += Math.sin(k * Math.PI) * 1.4;
         ball.position.copy(tmp);
         ball.rotation.x += dt * 8;
-      } else {
-        shooter.root.updateMatrixWorld(true);
-        shooter.handMid(handPos);
-        ball.position.copy(handPos);
-        ball.position.y += 0.03;
       }
-    } else {
-      const el0 = now - st.launchT,
+    } else poseShot(shooter, fr, fr.held ? ball : null);
+    if (!st.launched && rt >= st.TR && st.phase === 'play') {
+      handAtRelease.copy(ball.position);
+      launchShot(now);
+    } else if (st.launched) {
+      const since = now - st.launchT,
+        el0 = since + st.flightLead,
         res = st.res,
         q = P.sampleAt(res.path, Math.min(el0, res.flight)),
-        b = smooth(el0 / 0.08);
-      ball.position.set(
-        lerp(st.ballFrom.x, q.x, b),
-        lerp(st.ballFrom.y, q.y, b),
-        lerp(st.ballFrom.z, q.z, b),
-      );
+        gap = 1 - smooth(since / 0.14);
+      ball.position.set(q.x + st.joinGap.x * gap, q.y + st.joinGap.y * gap, q.z + st.joinGap.z * gap);
       ball.rotation.x -= dt * 9;
       while (st.evIdx < res.events.length && res.events[st.evIdx].t <= el0) {
         const e = res.events[st.evIdx++];
@@ -1092,12 +1094,21 @@ function closeout3d(kit, root, spec, onDone) {
           gym.net.kick(now, 1, [-st.f.x, -st.f.z]);
         }
       }
-      if (st.kind === 'miss' && el0 > 0.1 && !st.shortPlayed) {
-        st.shortPlayed = true;
-      }
-      if (st.phase === 'play' && (el0 >= Math.min(res.flight, 1.9) || (st.kind === 'made' && el0 > 1.5))) {
+      if (
+        st.phase === 'play' &&
+        (since >= Math.min(res.flight, 1.9) || (st.kind === 'made' && since > 1.5))
+      ) {
         st.phase = 'settle';
         finishRound(now);
+      }
+      // the view tilts up after the ball, never round to the side (drillcloseout.js closeoutView)
+      if (!reduced) {
+        const v = closeoutView(
+          st.view,
+          [ball.position.x, ball.position.y, ball.position.z],
+          smooth(since / 0.9),
+        );
+        cam.loff.set(0, v.look[1] - st.view.look[1], 0);
       }
     }
     ballBlob.position.set(ball.position.x, 0.05, ball.position.z);
@@ -1144,12 +1155,7 @@ function closeout3d(kit, root, spec, onDone) {
     }
     defender.place(dpos.x, dpos.z, dyaw);
     defender.pose(dp);
-    // camera: behind the defender, swinging to a side view as the shot goes up
-    if (!st.swung && rt > st.TR - 0.12) {
-      st.swung = true;
-      if (reduced) cam.set(st.resPos, st.resLook);
-      else cam.to(st.resPos, st.resLook, 1.1, now);
-    }
+    // camera: behind the shooter, the backboard straight on, all round (set in startRound; it only tilts after the ball)
     cam.update(now);
   });
   function runPose(ph) {
@@ -1171,7 +1177,6 @@ function closeout3d(kit, root, spec, onDone) {
     press();
   });
   startRound(0);
-  cam.set(st.camPos, st.camLook);
   const unpress = bindPress(root, S, press);
   // The dialog opens with focus on its close button; hand it to the drill so Space and Enter act on the drill, and Shift+Tab still reaches the close button.
   el.btn.focus({ preventScroll: true });
