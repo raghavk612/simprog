@@ -1447,15 +1447,16 @@ test('a swap keeps 160 minutes, and none happens during a live game', () => {
 
 **Files:** Create `src/ui/views/hub.js`, `src/ui/views/sectionHub.js`, `tests/home.test.js` and `tests/hubs.test.js`;
 modify the locales (`home.line.*`, `hub.line.*`, `nav.hub`, `nav.hubTeam`, `nav.hubSeason`, `nav.hubShop`, and the
-badge "Next step").
+badge "Next step"). Modify `tests/nav.test.js`: once the four names exist, take `hub` and the three hubs off
+`TO_COME.name` (Task 25's list of routes still waiting for a name or a page; the test fails until they come off).
 
 **Interfaces:**
 - Produces:
   - `homePanels(s, { planned = 0 } = {}) → [{ group, view, line, next, way }]` for week, team, season and shop:
     - `view`: `nextPanel(s).view` on the next-step panel; otherwise `tabTarget`.
     - `next` and `way` (`nextStepLabel(s)`) are set on the next-step panel only.
-    - Week's line: `flow.now.<key>`, plus " · {planned}/{cap} days planned" while prep is the step, "Game day at
-      {opp}" at tip-off, or the break's name.
+    - Week's line: `flow.now.<key>` (the key is `nextStepKey(E.nextStep(s))` in `nav.js`), plus
+      " · {planned}/{cap} days planned" while prep is the step, "Game day at {opp}" at tip-off, or the break's name.
     - Team's line: "{n}/15 players · {k} starters", or the lineup's problem (`issueText`).
     - Season's line: "{w}–{l} · Game {n} of {N}", or the final run's stage name.
     - Shop's line: "{tokens} tokens" through `formatNumber`.
@@ -1498,7 +1499,17 @@ badge "Next step").
   - `PAGES` gains `hub`, `hubTeam`, `hubSeason`, `hubShop` and `lockers`.
   - `go(v)` pushes a history entry, and `popstate` goes to `parentOf(view)`.
   - Screen changes use a View Transition (at most `--t-screen`, with `data-dir` `forward` or `back`), never under
-    reduced motion, and never on the way into play.
+    reduced motion, and never on the way into play. The way into play is Continue, the purple way forward and Tip off
+    only: a tab or a panel that opens Game day animates like any other, as `main` decided on 2026-12-01 (f0447b9,
+    "Game day's tab morphs like the other tabs", pinned by `tests/navMotion.test.js`).
+- Modify: `src/ui/navMotion.js` and `tests/navMotion.test.js`: `NAV_BUTTONS` names the bar's tabs and This week's three
+  big tabs, in place of `.main-nav .nav-item, .subnav .sub-item`, and the test's selector check follows. `tabMorphs`
+  keeps its rule, Game day included.
+- Modify: `tests/nav.test.js`: once `PAGES` has the five new pages, delete `TO_COME` and its checks (Task 25's list of
+  routes still waiting for a name or a page; the test fails while a listed route already has one).
+- Leave `scripts/e2e/lessons.mjs` as it is: it is the other session's. Its `lessons: prep` scenarios wait for the week
+  lesson's first card on the screen Continue lands on, so they fail from this task (Continue lands on `hub`) until
+  Task 29 starts the chapter there. That is expected, and neither this task's gate nor Task 28's runs them.
 - Modify: `src/ui/screens/landing.js` (after the fly-in, Continue and a new season `go('hub')`), `src/ui/actions.js`
   (the logo's `home` action opens `hub`)
 - Modify: `scripts/ui-check.mjs`: `VIEWS` gains `hub`, `hubTeam`, `hubSeason`, `hubShop` and `lockers`. Help and
@@ -1576,18 +1587,23 @@ badge "Next step").
   - Overview's `.home-bar` and `.hb-go` stay for the press chapter.
   - New tips `home` (the four panels and the Next step badge) and `lockers`, with `tutorial.tip.<id>`.
   - `DEMO_VIEWS` starts on `'hub'`, and `demo.steps` is updated in all seven locales.
-- Create: `scripts/e2e/lessons.mjs`
+- Create: `scripts/e2e/lessons.spots.mjs`. `scripts/e2e/lessons.mjs` already exists and is the other session's
+  (db3cf52 on `main`, 2026-12-01: the lesson cards keep "Got it" on Prep and Game day, at 390 and 1440 px), so this
+  task never edits it. Its `lessons: prep` scenarios wait for the week lesson's first card on the screen Continue
+  lands on, which is Home (`hub`) once the chapter starts there, then check Prep's own card; they must pass again
+  after this task.
 
 - [ ] **Step 1: Write the test and scenarios.**
   - `tests/lessons.test.js`: `the Home and Locker room tips are one-time tips with their lines`.
-  - `scripts/e2e/lessons.mjs`:
+  - `scripts/e2e/lessons.spots.mjs`:
     - `lessons: each week-chapter step’s spot is a visible element on its page, at 390×844 and 1440×900`. Start a
       season with the walkthrough on, then follow Home → Prep → Run → Game day.
     - `lessons: the break steps’ spots are visible on a Shop page in both modes`.
     - `demo: the judge demo opens on Home`.
 - [ ] **Step 2: Run them.** Expected: FAIL.
 - [ ] **Step 3: Implement** the spot changes, the tips, the demo views and the strings.
-- [ ] **Step 4: Run them.** `npm test` and `npm run e2e:screens -- --only="lessons|demo"`. Expected: PASS.
+- [ ] **Step 4: Run them.** `npm test` and `npm run e2e:screens -- --only="lessons|demo"`, which also runs the other
+  session's scenarios in `scripts/e2e/lessons.mjs`. Expected: PASS, theirs included.
 - [ ] **Step 5: Commit.** `git commit -m "feat: lessons and the judge demo start on Home"`.
 
 ### Task 30 [laptop]: The bar, Home, the hubs and the Locker room on a laptop
