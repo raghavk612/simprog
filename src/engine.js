@@ -600,16 +600,21 @@ export function playTo(s, week) {
   while (!s.finished && s.week < stop && guard++ < s.schedule.length + 1) {
     if (s.match) while (s.match) possession(s);
     if (s.week >= stop) break;
-    if (mean(s.players, 'energy') < 70 && s.actions > 0) train(s, 'recovery');
-    if (mean(s.players, 'gpa') < 2.7 && s.actions > 0) train(s, 'study');
-    while (s.actions > 0) train(s, s.chemistry < 85 ? 'bond' : 'shooting');
-    autoLineup(s);
-    if (pressPending(s)) s.press = { week: s.week, questions: [], done: true }; // the demo coach did talk to the press
+    demoPrep(s);
     startMatch(s);
     let k = 0;
     while (s.match && k++ < 500) possession(s);
   }
   return s;
+}
+/* The week before a game as playTo prepares it: recover when tired, study when grades slip, otherwise bond or shoot;
+   the best five; the press room done. The judge demo's close fourth quarter (ui/fastsim.js) prepares the same way. */
+export function demoPrep(s) {
+  if (mean(s.players, 'energy') < 70 && s.actions > 0) train(s, 'recovery');
+  if (mean(s.players, 'gpa') < 2.7 && s.actions > 0) train(s, 'study');
+  while (s.actions > 0) train(s, s.chemistry < 85 ? 'bond' : 'shooting');
+  autoLineup(s);
+  if (pressPending(s)) s.press = { week: s.week, questions: [], done: true }; // the demo coach did talk to the press
 }
 /* The season shown in the judge demo: a Junior Varsity campaign played to the middle of the schedule. It uses the first seed whose story suits a demonstration (4–5 wins by mid-season, then qualifying for the final run and winning it with the same sensible preparation), so it stays repeatable even after the schedule data is refreshed. */
 export const DEMO = { difficulty: 'standard', week: 7, seeds: 400 };
