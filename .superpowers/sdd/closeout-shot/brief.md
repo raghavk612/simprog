@@ -52,7 +52,8 @@ What is wrong today:
   `npm run check:ui`. Browser runs inside `flock /tmp/kangs-browser.lock`. If tests/clothFit.test.js fails under CPU
   load, re-run it alone and report both.
 - TDD for anything testable (the shot's timing against `st.TR`, ball in hand until release, the rules pin, the camera
-  never at the side: e.g. the angle between the camera's view and the shooter's facing stays within a bound). Record
+  never at the side: it looks down the shooter-to-rim line within ~15° at every moment, and the backboard's normal
+  faces it within ~20°). Record
   the RED output.
 
 ## Rules
