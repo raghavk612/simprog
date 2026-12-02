@@ -120,6 +120,10 @@ export default {
       season: '赛季',
       shop: '商店',
     },
+    hub: '主页',
+    hubTeam: '球队',
+    hubSeason: '赛季',
+    hubShop: '商店',
   },
   top: {
     brand: '通往冠军之路',
@@ -221,6 +225,13 @@ export default {
     rippleTitle: '每个选择都会产生影响。',
     rippleDefault: '训练、谈话和恢复会改变赛场上发生的一切。你的决策记录从这里开始。',
     vs: '对阵',
+    line: {
+      planned: '已计划 {{n}}/{{cap}} 天',
+      gameAway: '比赛日：客场对阵{{opp}}',
+      gameHome: '比赛日：主场对阵{{opp}}',
+      team: '{{n}}/{{max}} 名球员 · {{k}} 名首发',
+      tokens: '{{n}} 代币',
+    },
   },
   roster: {
     fullStats: '完整数据',
@@ -2107,5 +2118,25 @@ export default {
     figures: '赛季数据',
     est: '比赛开打前为估算值',
     count: '{{i}} / {{n}}',
+  },
+  hub: {
+    line: {
+      roster: '{{n}}/{{max}} 名球员',
+      lockers: '士气与默契',
+      season: '赛季至今',
+      bracket: '通往冠军之路',
+      data: '真实球队的数据',
+      recruit: '寻找新球员',
+      staff: '聘请教练',
+      gear: '为球队添置装备',
+      locker: '挑选球衣',
+      place: {
+        one: '分区第 {{n}} 名',
+        two: '分区第 {{n}} 名',
+        few: '分区第 {{n}} 名',
+        many: '分区第 {{n}} 名',
+        other: '分区第 {{n}} 名',
+      },
+    },
   },
 };

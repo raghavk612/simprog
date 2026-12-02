@@ -65,6 +65,8 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/gameday.js`    | Game day before tip-off: the plan, the tape and `gamedayHtml`; no DOM         |
 | `views/court.js`      | the Roster's half court: who stands where, the rating, `courtHtml`; no DOM    |
 | `views/profile.js`    | the player profile: the ratings hexagon, the figures, `profileHtml`; no DOM   |
+| `views/hub.js`        | Home: its four panels' lines (`homePanels`), the strip, `homeHtml`; no DOM    |
+| `views/sectionHub.js` | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM      |
 | `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
 
 ## Adding things

@@ -243,7 +243,7 @@ test('the judge demo and the lessons only use screens that exist', () => {
 // Home and the hubs get their names with their lines, and the five new screens their pages with the new shell. Until
 // then they wait here. A route that has what it waits for must come off its list, so both lists end empty and go.
 const TO_COME = {
-  name: ['hub', 'hubTeam', 'hubSeason', 'hubShop'],
+  name: [],
   page: ['hub', 'hubTeam', 'hubSeason', 'hubShop', 'lockers'],
 };
 test('every screen has a page to draw and a name on its tab', () => {

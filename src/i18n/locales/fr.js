@@ -130,6 +130,10 @@ export default {
       season: 'Saison',
       shop: 'Boutique',
     },
+    hub: 'Accueil',
+    hubTeam: 'Équipe',
+    hubSeason: 'Saison',
+    hubShop: 'Boutique',
   },
   top: {
     brand: 'La route vers le championnat',
@@ -233,6 +237,13 @@ export default {
     rippleDefault:
       'Les entraînements, les discussions et la récupération changent ce qui se passe sur le terrain. Votre journal de décisions commence ici.',
     vs: 'contre',
+    line: {
+      planned: '{{n}}/{{cap}} jours planifiés',
+      gameAway: 'Jour de match à {{opp}}',
+      gameHome: 'Jour de match contre {{opp}}',
+      team: '{{n}}/{{max}} joueurs · {{k}} titulaires',
+      tokens: '{{n}} jetons',
+    },
   },
   roster: {
     fullStats: 'Statistiques complètes',
@@ -2399,5 +2410,25 @@ export default {
     figures: 'Chiffres de la saison',
     est: 'Estimation tant qu’aucun match n’est joué',
     count: '{{i}} / {{n}}',
+  },
+  hub: {
+    line: {
+      roster: '{{n}}/{{max}} joueurs',
+      lockers: 'Moral et cohésion',
+      season: 'La saison jusqu’ici',
+      bracket: 'La route vers le titre',
+      data: 'Les chiffres de la vraie équipe',
+      recruit: 'Trouvez de nouveaux joueurs',
+      staff: 'Recrutez des entraîneurs',
+      gear: 'Équipez l’équipe',
+      locker: 'Habillez l’équipe',
+      place: {
+        one: '{{n}}er de la conférence',
+        two: '{{n}}e de la conférence',
+        few: '{{n}}e de la conférence',
+        many: '{{n}}e de la conférence',
+        other: '{{n}}e de la conférence',
+      },
+    },
   },
 };

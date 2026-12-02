@@ -130,6 +130,10 @@ export default {
       season: 'Temporada',
       shop: 'Tienda',
     },
+    hub: 'Inicio',
+    hubTeam: 'Equipo',
+    hubSeason: 'Temporada',
+    hubShop: 'Tienda',
   },
   top: {
     brand: 'El camino al campeonato',
@@ -233,6 +237,13 @@ export default {
     rippleDefault:
       'Los entrenamientos, las conversaciones y la recuperación cambian lo que pasa en la cancha. Tu registro de decisiones empieza aquí.',
     vs: 'contra',
+    line: {
+      planned: '{{n}}/{{cap}} días planificados',
+      gameAway: 'Día de partido en {{opp}}',
+      gameHome: 'Día de partido contra {{opp}}',
+      team: '{{n}}/{{max}} jugadores · {{k}} titulares',
+      tokens: '{{n}} fichas',
+    },
   },
   roster: {
     fullStats: 'Estadísticas completas',
@@ -2330,5 +2341,25 @@ export default {
     figures: 'Cifras de la temporada',
     est: 'Estimación hasta que se jueguen partidos',
     count: '{{i}} / {{n}}',
+  },
+  hub: {
+    line: {
+      roster: '{{n}}/{{max}} jugadores',
+      lockers: 'Moral y química',
+      season: 'La temporada hasta ahora',
+      bracket: 'El camino al título',
+      data: 'Los números del equipo real',
+      recruit: 'Busca nuevos jugadores',
+      staff: 'Contrata entrenadores',
+      gear: 'Equipa al equipo',
+      locker: 'Viste al equipo',
+      place: {
+        one: '{{n}}.º de la conferencia',
+        two: '{{n}}.º de la conferencia',
+        few: '{{n}}.º de la conferencia',
+        many: '{{n}}.º de la conferencia',
+        other: '{{n}}.º de la conferencia',
+      },
+    },
   },
 };

@@ -1,7 +1,8 @@
 // Pure helpers for the Team and Season lists: sorting, the standings table and its percentages, the captain suggestion
 // and the starters' position balance. No DOM and no store here, so tests import it. The sort itself is kept in store.js
 // (`sorts`), because render() throws the page away after every change.
-import { localeTag } from '../i18n/index.js';
+import { localeTag, t } from '../i18n/index.js';
+import { esc } from './html.js';
 
 // The next sort after a click on column `key`: the same column flips, a new one starts its natural way
 // ('desc' for numbers, highest first; 'asc' for names).
@@ -96,3 +97,11 @@ export function sortHead(table, sort, key, label, { title = '', first = 'desc', 
     on = aria !== 'none';
   return `<th scope="col"${on ? ` aria-sort="${aria}"` : ''} class="sortable${on ? ' sorted' : ''}${cls ? ` ${cls}` : ''}"><button type="button" class="sort-btn" data-action="sort" data-table="${table}" data-key="${key}" data-first="${first}"${title ? ` title="${title}"` : ''}>${label}<span class="sort-mark" aria-hidden="true">${on ? (sort.dir === 'asc' ? '▲' : '▼') : ''}</span></button></th>`;
 }
+
+// Names every player in the rotation who cannot play and why; escape is for text that goes into the page rather than a notification.
+export const issueText = (list, escape) =>
+  t('lineup.warn', {
+    names: list
+      .map(x => t('lineup.item', { name: escape ? esc(x.name) : x.name, why: t(`lineup.${x.reason}`) }))
+      .join(', '),
+  });

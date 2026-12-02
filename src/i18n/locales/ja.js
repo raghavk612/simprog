@@ -129,6 +129,10 @@ export default {
       season: 'シーズン',
       shop: 'ショップ',
     },
+    hub: 'ホーム',
+    hubTeam: 'チーム',
+    hubSeason: 'シーズン',
+    hubShop: 'ショップ',
   },
   top: {
     brand: 'チャンピオンシップへの道',
@@ -230,6 +234,13 @@ export default {
     rippleTitle: 'すべての選択が先へ響く。',
     rippleDefault: '練習、会話、回復が、コート上の出来事を変えます。あなたの決断の記録はここから始まります。',
     vs: '対',
+    line: {
+      planned: '{{n}}/{{cap}} 日を計画済み',
+      gameAway: '試合当日：アウェーで{{opp}}戦',
+      gameHome: '試合当日：ホームで{{opp}}戦',
+      team: '選手 {{n}}/{{max}} · スターター {{k}}',
+      tokens: '{{n}} トークン',
+    },
   },
   roster: {
     fullStats: '全スタッツ',
@@ -2258,5 +2269,25 @@ export default {
     figures: 'シーズン成績',
     est: '試合をするまでは推定値',
     count: '{{i}} / {{n}}',
+  },
+  hub: {
+    line: {
+      roster: '選手 {{n}}/{{max}}',
+      lockers: '士気とケミストリー',
+      season: 'ここまでのシーズン',
+      bracket: '優勝への道',
+      data: '実在チームの数字',
+      recruit: '新しい選手を探す',
+      staff: 'コーチを雇う',
+      gear: 'チームに装備をそろえる',
+      locker: 'ユニフォームを選ぶ',
+      place: {
+        one: 'カンファレンス{{n}}位',
+        two: 'カンファレンス{{n}}位',
+        few: 'カンファレンス{{n}}位',
+        many: 'カンファレンス{{n}}位',
+        other: 'カンファレンス{{n}}位',
+      },
+    },
   },
 };

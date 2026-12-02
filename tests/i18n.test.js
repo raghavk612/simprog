@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import en from '../src/i18n/locales/en.js';
 import { GRAPHICS_LEVELS } from '../src/graphics.js';
-import { NAV } from '../src/ui/nav.js';
+import { NAV, HUBS } from '../src/ui/nav.js';
 import { LESSONS, stepKeys } from '../src/ui/lessons.js';
 import { TIP_LEVELS } from '../src/settings.js';
 import { THREE_SPOTS, FT_SPOT } from '../src/shotphysics.js';
@@ -264,6 +264,13 @@ test('every key built at run time resolves to a string for each value it can tak
     need.push(`skills.branch.${b}`);
     for (const n of nodes) need.push(`skills.hint.${n.key}`);
   }
+  // Home and the section hubs: their names, each hub page's line (the Skill tree and Standings say a live fact, and
+  // Standings falls back to the table's name), the ordinal forms of the place, and Season's line in the final run.
+  for (const v of ['hub', ...Object.values(HUBS), 'lockers', 'bracket', 'standings']) need.push(`nav.${v}`);
+  for (const g of Object.keys(HUBS))
+    for (const v of NAV[g]) if (!['skills', 'standings'].includes(v)) need.push(`hub.line.${v}`);
+  for (const v of ['one', 'two', 'few', 'many', 'other']) need.push(`hub.line.place.${v}`);
+  need.push('home.line.gameHome', 'home.line.gameAway', 'season.runState', 'season.runTitle');
   for (const k of need) assert.equal(typeof flat[k], 'string', k);
   assert.ok(
     Array.isArray(en.drill.quiz) && en.drill.quiz.length >= 6 && en.drill.quiz.every(q => q.length === 4),

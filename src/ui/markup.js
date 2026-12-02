@@ -7,9 +7,12 @@ import { keys, state, ui, view } from './store.js';
 import { glyphImage, isLiveMatch, logoMark, uiPicture } from './art.js';
 import { headModel } from './pageHead.js';
 import { esc, html } from './html.js';
+import { issueText } from './lists.js';
 
 // ---- Escaping and templates (html.js, where the views take them from) ----
 export { esc, html };
+// The lineup's problem in words (lists.js, where the views take it from).
+export { issueText };
 
 // ---- Building blocks ----
 // A button that runs ACTIONS[action] in actions.js.
@@ -82,13 +85,6 @@ export const capBadge = id =>
   state?.captain === id
     ? ` <abbr class="cap-badge" title="${esc(t('captain.badge'))}">${t('captain.c')}</abbr>`
     : '';
-// Names every player in the rotation who cannot play and why; escape is for text that goes into the page rather than a notification.
-export const issueText = (list, escape) =>
-  t('lineup.warn', {
-    names: list
-      .map(x => t('lineup.item', { name: escape ? esc(x.name) : x.name, why: t(`lineup.${x.reason}`) }))
-      .join(', '),
-  });
 // One effect of a choice (press room, inbox, tip-off), green when it helps the Kangs.
 export const chipHtml = c => {
   const v = Number.isInteger(c.v) ? c.v : Math.round(c.v * 100) / 100,

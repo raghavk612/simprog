@@ -59,6 +59,10 @@ export default {
       season: 'Season',
       shop: 'Shop',
     },
+    hub: 'Home',
+    hubTeam: 'Team',
+    hubSeason: 'Season',
+    hubShop: 'Shop',
   },
   top: {
     brand: 'Road to the Championship',
@@ -162,6 +166,13 @@ export default {
     rippleDefault:
       'Practice, conversations and recovery change what happens on court. Your decision trail starts here.',
     vs: 'vs',
+    line: {
+      planned: '{{n}}/{{cap}} days planned',
+      gameAway: 'Game day at {{opp}}',
+      gameHome: 'Game day vs {{opp}}',
+      team: '{{n}}/{{max}} players · {{k}} starters',
+      tokens: '{{n}} tokens',
+    },
   },
   roster: {
     fullStats: 'Full stats',
@@ -2121,5 +2132,25 @@ export default {
     figures: 'Season figures',
     est: 'Estimated until games are played',
     count: '{{i}} / {{n}}',
+  },
+  hub: {
+    line: {
+      roster: '{{n}}/{{max}} players',
+      lockers: 'Morale and chemistry',
+      season: 'The season so far',
+      bracket: 'Road to the title',
+      data: 'The real team’s numbers',
+      recruit: 'Find new players',
+      staff: 'Hire coaches',
+      gear: 'Equip the team',
+      locker: 'Look the part',
+      place: {
+        one: '{{n}}st in the conference',
+        two: '{{n}}nd in the conference',
+        few: '{{n}}rd in the conference',
+        many: '{{n}}th in the conference',
+        other: '{{n}}th in the conference',
+      },
+    },
   },
 };

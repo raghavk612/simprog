@@ -129,6 +129,10 @@ export default {
       season: 'Stagione',
       shop: 'Negozio',
     },
+    hub: 'Home',
+    hubTeam: 'Squadra',
+    hubSeason: 'Stagione',
+    hubShop: 'Negozio',
   },
   top: {
     brand: 'La strada verso il campionato',
@@ -232,6 +236,13 @@ export default {
     rippleDefault:
       'Allenamenti, conversazioni e recupero cambiano ciò che accade in campo. Il tuo registro delle decisioni inizia qui.',
     vs: 'contro',
+    line: {
+      planned: '{{n}}/{{cap}} giorni pianificati',
+      gameAway: 'Giorno della partita a {{opp}}',
+      gameHome: 'Giorno della partita contro {{opp}}',
+      team: '{{n}}/{{max}} giocatori · {{k}} titolari',
+      tokens: '{{n}} gettoni',
+    },
   },
   roster: {
     fullStats: 'Statistiche complete',
@@ -2350,5 +2361,25 @@ export default {
     figures: 'Cifre della stagione',
     est: 'Stima finché non si giocano partite',
     count: '{{i}} / {{n}}',
+  },
+  hub: {
+    line: {
+      roster: '{{n}}/{{max}} giocatori',
+      lockers: 'Morale e intesa',
+      season: 'La stagione finora',
+      bracket: 'La strada verso il titolo',
+      data: 'I numeri della squadra vera',
+      recruit: 'Trova nuovi giocatori',
+      staff: 'Ingaggia allenatori',
+      gear: 'Equipaggia la squadra',
+      locker: 'Vesti la squadra',
+      place: {
+        one: '{{n}}º nella conference',
+        two: '{{n}}º nella conference',
+        few: '{{n}}º nella conference',
+        many: '{{n}}º nella conference',
+        other: '{{n}}º nella conference',
+      },
+    },
   },
 };
