@@ -1745,7 +1745,11 @@ export default {
       },
       {
         title: 'Allena la partita in diretta',
-        body: 'Studia l’avversario, scegli sistema e ritmo, chiedi timeout e cambia telecamera. Ogni possesso è simulato in base ad abilità, energia, intesa e tattica.',
+        body: 'Studia l’avversario, scegli sistema e ritmo, chiedi timeout e cambia telecamera. Ogni possesso è simulato in base ad abilità, energia, intesa e tattica. Avanti veloce (solo nella demo): simula fino alla prossima decisione, guarda solo i momenti chiave o simula fino alla fine. Il risultato è lo stesso che guardando ogni azione.',
+      },
+      {
+        title: 'Un finale combattuto',
+        body: 'Quarto periodo combattuto (C) ti porta in un ultimo quarto in equilibrio. Chiama un timeout, simula fino alla prossima decisione (D), scegli sistema e ritmo per l’ultimo possesso e guardalo decidere la partita.',
       },
       {
         title: 'Vedi perché è successo',
@@ -1764,6 +1768,10 @@ export default {
         body: 'Salta alla serie finale: quattro partite, e una sconfitta chiude la stagione.',
       },
     ],
+    close: 'Quarto periodo combattuto',
+    closeJumped:
+      'Un quarto periodo combattuto: Kangs {{home}}, {{opp}} {{away}}, restano {{clock}}. Hai ancora tutti i timeout.',
+    noClose: 'Questa stagione dimostrativa non ha un quarto periodo combattuto.',
   },
   report: {
     kicker: 'Pagella della stagione',
@@ -2350,5 +2358,25 @@ export default {
     figures: 'Cifre della stagione',
     est: 'Stima finché non si giocano partite',
     count: '{{i}} / {{n}}',
+  },
+  fast: {
+    label: 'Avanti veloce',
+    decision: 'Simula fino alla prossima decisione',
+    keys: 'Momenti chiave',
+    final: 'Simula fino alla fine',
+    closing: 'L’ultimo possesso è in campo.',
+    simmed: 'Simulati {{n}} possessi: Kangs {{home}}, {{opp}} {{away}} · {{period}}, restano {{clock}}.',
+    simmedOne: 'Simulato 1 possesso: Kangs {{home}}, {{opp}} {{away}} · {{period}}, restano {{clock}}.',
+    simmedFinal: 'Simulati {{n}} possessi. Finale: Kangs {{home}}, {{opp}} {{away}}.',
+    simmedFinalOne: 'Simulato 1 possesso. Finale: Kangs {{home}}, {{opp}} {{away}}.',
+    why: {
+      quarter: 'Pausa tra i quarti.',
+      overtime: 'Parità: supplementare.',
+      final: 'Tocca all’ultimo possesso: chiama lo schema.',
+      close: 'Partita punto a punto negli ultimi due minuti.',
+      run: 'Gli ospiti sono in striscia: un timeout?',
+    },
+    keysOn: 'Momenti chiave: si vedono solo le grandi giocate e un finale punto a punto.',
+    keysOff: 'Momenti chiave disattivati.',
   },
 };
