@@ -271,6 +271,8 @@ test('every key built at run time resolves to a string for each value it can tak
     for (const v of NAV[g]) if (!['skills', 'standings'].includes(v)) need.push(`hub.line.${v}`);
   for (const v of ['one', 'two', 'few', 'many', 'other']) need.push(`hub.line.place.${v}`);
   need.push('home.line.gameHome', 'home.line.gameAway', 'season.runState', 'season.runTitle');
+  for (const k of ['starters', 'tokens', 'planned'])
+    for (const v of ['one', 'many', 'other']) need.push(`home.line.${k}.${v}`); // the counts' plural forms
   for (const k of need) assert.equal(typeof flat[k], 'string', k);
   assert.ok(
     Array.isArray(en.drill.quiz) && en.drill.quiz.length >= 6 && en.drill.quiz.every(q => q.length === 4),

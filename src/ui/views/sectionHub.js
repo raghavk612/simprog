@@ -35,12 +35,13 @@ const players = s =>
   t('hub.line.roster', { n: formatNumber(s.players.length), max: formatNumber(E.ROSTER_MAX) });
 const moves = s =>
   t('skills.progressN', { n: formatNumber(unlockedMoves(s).length), total: formatNumber(MOVES) });
-// The Kangs' place, as the Standings page ranks it; a save with no table gets the table's name.
+// The Kangs' place in the table, by the table's own name and as the Standings page ranks it; a save with no table gets
+// that name alone.
 function place(s) {
   const { rank } = standingsRank(s);
   return rank == null
     ? t('journal.table')
-    : t(`hub.line.place.${ordinalKey(rank)}`, { n: formatNumber(rank) });
+    : t(`hub.line.place.${ordinalKey(rank)}`, { n: formatNumber(rank), table: t('journal.table') });
 }
 const LIVE = { roster: players, skills: moves, standings: place };
 
@@ -65,7 +66,9 @@ export function hubPages(s, group, { visited = [] } = {}) {
 
 // A hub. ctx is what the screen knows and a view can't: `visited` (for hubPages), `way` (the docked way forward, as
 // the markup the screen builds, or none), and `icons` (markup: the section's disc icon under its group, and `home` for
-// the Home button). The title is the page's heading and takes focus after a page change; its section colours it.
+// the Home button). The title is the page's heading and takes focus after a page change; its section colours it. The
+// Home button and the title sit in .sh-own, which the phone layout hides: there the shell's header has both. The way
+// forward is outside it and stays.
 export function sectionHubHtml(s, group, ctx = {}) {
   const pages = hubPages(s, group, { visited: ctx.visited });
   if (!pages.length) return '';
@@ -83,8 +86,10 @@ export function sectionHubHtml(s, group, ctx = {}) {
   return html`
     <div class="sh sh-${group}" data-group="${group}">
       <header class="sh-head">
-        <button class="sh-home" data-view="${HOME}">${ctx.icons?.home ?? ''}<span>${t('nav.hub')}</span></button>
-        <h1 class="sh-title" tabindex="-1">${t(`nav.${HUBS[group]}`)}</h1>
+        <div class="sh-own">
+          <button class="sh-home" data-view="${HOME}">${ctx.icons?.home ?? ''}<span>${t('nav.hub')}</span></button>
+          <h1 class="sh-title" tabindex="-1">${t(`nav.${HUBS[group]}`)}</h1>
+        </div>
         ${ctx.way ?? ''}
       </header>
       <div class="sh-pages" style="--sh-n:${pages.length}">${panels.join('')}</div>

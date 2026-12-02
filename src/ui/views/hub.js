@@ -3,7 +3,7 @@
 // nextPanel) carries the gold badge and the purple plate, and is the screen's one way forward. Above them a strip with
 // the brand, the tokens, the next game, and Settings and Help.
 import * as E from '../../engine.js';
-import { t, formatDate, formatNumber } from '../../i18n/index.js';
+import { t, has, formatDate, formatNumber, localeTag } from '../../i18n/index.js';
 import { planCap } from '../../prepPlan.js';
 import { NAV, nextPanel, nextStepKey, nextStepLabel, tabTarget } from '../nav.js';
 import { issueText } from '../lists.js';
@@ -23,6 +23,13 @@ const QUESTION = icon(
 
 // ---- The lines ----
 
+// A count in its language's plural form (<key>.one, .many or .other; the seven languages use no other): `n` picks the
+// form, and `params` are the string's numbers, already formatted.
+function counted(key, n, params) {
+  const form = new Intl.PluralRules(localeTag()).select(n);
+  return t(has(`${key}.${form}`) ? `${key}.${form}` : `${key}.other`, params);
+}
+
 // This week: the break's name during a break; while planning the week is the step, the step and the days planned out
 // of the days left; at tip-off the game and where it is; otherwise the step in its own words.
 function weekLine(s, planned) {
@@ -30,8 +37,10 @@ function weekLine(s, planned) {
   if (n.break) return t(`flow.step.${n.break}`);
   const opp = s.finished ? '' : E.opponent(s).opponent,
     step = sentence(t(`flow.now.${nextStepKey(n)}`, { opp }));
-  if (PREP_STEPS.includes(n.id))
-    return `${step} · ${t('home.line.planned', { n: formatNumber(planned), cap: formatNumber(planCap(s)) })}`;
+  if (PREP_STEPS.includes(n.id)) {
+    const cap = planCap(s);
+    return `${step} · ${counted('home.line.planned', cap, { n: formatNumber(planned), cap: formatNumber(cap) })}`;
+  }
   if (n.id === 'tipoff') return t(E.opponent(s).home ? 'home.line.gameHome' : 'home.line.gameAway', { opp });
   return step;
 }
@@ -39,11 +48,9 @@ function weekLine(s, planned) {
 function teamLine(s) {
   const bad = E.lineupIssues(s);
   if (bad.length) return sentence(issueText(bad));
-  return t('home.line.team', {
-    n: formatNumber(s.players.length),
-    max: formatNumber(E.ROSTER_MAX),
-    k: formatNumber(s.players.filter(p => p.starter).length),
-  });
+  const starters = s.players.filter(p => p.starter).length,
+    players = t('hub.line.roster', { n: formatNumber(s.players.length), max: formatNumber(E.ROSTER_MAX) });
+  return `${players} · ${counted('home.line.starters', starters, { n: formatNumber(starters) })}`;
 }
 // Season: the record, then the game ("Game 7 of 17"), the final run's stage once it starts, or that it is over.
 function seasonLine(s) {
@@ -54,7 +61,7 @@ function seasonLine(s) {
     return `${record} · ${t((s.level ?? 'varsity') === 'varsity' ? 'season.runState' : 'season.runTitle')}`;
   return `${record} · ${t('landing.nextGame', { n: formatNumber(s.week + 1), total: formatNumber(total) })}`;
 }
-const shopLine = s => t('home.line.tokens', { n: formatNumber(s.tokens) });
+const shopLine = s => counted('home.line.tokens', s.tokens, { n: formatNumber(s.tokens) });
 const LINES = { week: weekLine, team: teamLine, season: seasonLine, shop: shopLine };
 
 // The four panels, in the sections' order: { group, view (the route it opens), line, next, way }. The panel holding the

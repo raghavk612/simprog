@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import en from '../src/i18n/locales/en.js';
 import * as E from '../src/engine.js';
-import { formatDate } from '../src/i18n/index.js';
+import { formatDate, setLanguage } from '../src/i18n/index.js';
 import { nextStepLabel } from '../src/ui/nav.js';
 import { homePanels, homeHtml } from '../src/ui/views/hub.js';
 
@@ -173,7 +173,64 @@ test('Home’s top strip: the brand, the tokens, the next game, and Settings and
   odd.schedule[odd.week].opponent = '<Rival & Co>';
   assert.match(homeHtml(odd, {}), /&lt;Rival &amp; Co&gt;/);
   assert.doesNotMatch(homeHtml(odd, {}), /<Rival/);
-  assert.equal(fill(en.home.line.tokens, { n: '12,345' }), homePanels(s)[3].line);
+  assert.equal(fill(en.home.line.tokens.other, { n: '12,345' }), homePanels(s)[3].line);
+});
+test('counts take their plural form: 0, 1 and 5 starters, 1 token, and a week with one day left', () => {
+  const s = Object.assign(week(), { actions: 0 });
+  const starters = k => {
+    s.players.forEach((p, i) => (p.starter = i < k));
+    return byGroup(homePanels(s)).team.line;
+  };
+  for (const p of s.players) Object.assign(p, { injury: 0, gpa: 4, energy: 100 });
+  assert.deepEqual(E.lineupIssues(s), []);
+  assert.deepEqual([0, 1, 5].map(starters), [
+    '12/15 players · 0 starters',
+    '12/15 players · 1 starter',
+    '12/15 players · 5 starters',
+  ]);
+  const shop = n => byGroup(homePanels(Object.assign(s, { tokens: n }))).shop.line;
+  assert.deepEqual([0, 1, 2].map(shop), ['0 tokens', '1 token', '2 tokens']);
+  const one = Object.assign(week(), { actions: 1, scouted: true });
+  assert.equal(E.nextStep(one).id, 'practice');
+  assert.match(homePanels(one)[0].line, / · 0\/1 day planned$/);
+  assert.match(homePanels(one, { planned: 1 })[0].line, / · 1\/1 day planned$/);
+  assert.match(
+    homePanels(week(), { planned: 1 })[0].line,
+    / · 1\/3 days planned$/,
+    'the days left decide the form',
+  );
+});
+test('counts take each language’s plural form', async () => {
+  const s = Object.assign(week(), { actions: 0 });
+  for (const p of s.players) Object.assign(p, { injury: 0, gpa: 4, energy: 100 });
+  const line = (k, tokens) => {
+    s.players.forEach((p, i) => (p.starter = i < k));
+    const p = byGroup(homePanels(Object.assign(s, { tokens })));
+    return [p.team.line.split(' · ')[1], p.shop.line];
+  };
+  try {
+    for (const code of ['es', 'zh', 'fr', 'ja', 'it', 'hi']) {
+      const pack = (await import(`../src/i18n/locales/${code}.js`)).default.home.line;
+      assert.deepEqual(Object.keys(pack.starters), ['one', 'many', 'other'], code);
+      await setLanguage(code, { persist: false });
+      assert.deepEqual(
+        line(1, 1),
+        [fill(pack.starters.one, { n: 1 }), fill(pack.tokens.one, { n: 1 })],
+        code,
+      );
+      assert.deepEqual(
+        line(5, 5),
+        [fill(pack.starters.other, { n: 5 }), fill(pack.tokens.other, { n: 5 })],
+        code,
+      );
+    }
+    await setLanguage('fr', { persist: false });
+    assert.deepEqual(line(0, 0), ['0 titulaire', '0 jeton'], 'French counts none as one');
+    await setLanguage('es', { persist: false });
+    assert.deepEqual(line(0, 2), ['0 titulares', '2 fichas']);
+  } finally {
+    await setLanguage('en', { persist: false });
+  }
 });
 test('Home and the hubs have their names', () => {
   assert.deepEqual(

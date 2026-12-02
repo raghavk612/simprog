@@ -45,11 +45,11 @@ test('the Skill tree’s line is the moves known out of 13', () => {
   s.skills = ['stepback', 'nope'];
   assert.equal(lines(s, 'shop').skills, '6 / 13 moves known', 'only real moves count');
 });
-test('the Roster’s line is the players out of 15, and Standings’ the place in the conference', () => {
+test('the Roster’s line is the players out of 15, and Standings’ the place in the League table', () => {
   const s = week();
   assert.equal(lines(s, 'team').roster, '12/15 players');
   assert.equal(lines(s, 'team').lockers, en.hub.line.lockers);
-  assert.equal(lines(s, 'season').standings, '1st in the conference');
+  assert.equal(lines(s, 'season').standings, '1st in the League table');
   const kangs = s.standings['Lake Washington'],
     others = Object.values(s.standings).filter(x => x !== kangs);
   Object.assign(kangs, { w: 0, l: 0 });
@@ -59,7 +59,7 @@ test('the Roster’s line is the players out of 15, and Standings’ the place i
   };
   assert.deepEqual(
     [2, 3, 4, 11, 12, 13].map(place),
-    ['2nd', '3rd', '4th', '11th', '12th', '13th'].map(x => `${x} in the conference`),
+    ['2nd', '3rd', '4th', '11th', '12th', '13th'].map(x => `${x} in the League table`),
   );
   delete s.standings;
   assert.equal(
@@ -85,7 +85,7 @@ test('the place is an ordinal in every language', async () => {
         assert.ok(forms.includes(form), `${code}: ${n}`);
         assert.equal(
           lines(s, 'season').standings,
-          pack.hub.line.place[form].replace('{{n}}', n),
+          pack.hub.line.place[form].replace('{{n}}', n).replace('{{table}}', pack.journal.table),
           `${code}: ${n}`,
         );
       }
@@ -113,7 +113,7 @@ test('the other pages get a plain description', () => {
   assert.deepEqual(lines(s, 'season'), {
     season: en.hub.line.season,
     bracket: en.hub.line.bracket,
-    standings: '1st in the conference',
+    standings: '1st in the League table',
     data: en.hub.line.data,
   });
   const shop = lines(s, 'shop');
@@ -149,7 +149,7 @@ test('during a break the first Shop page not yet visited carries the badge', () 
     h = sectionHubHtml(pre, 'shop', { visited: ['recruit'] }),
     staff = buttons(h).find(b => /data-view="staff"/.test(b));
   assert.equal((h.match(/class="gp-badge"/g) || []).length, 1);
-  assert.match(staff, /aria-label="Staff\. Hire coaches\. Next step"/);
+  assert.match(staff, /aria-label="Staff\. Coaches and upgrades\. Next step"/);
   assert.doesNotMatch(h, /gp-way|gp-has-way/);
 });
 test('every route has its drawing, and the seven renamed ones map as the design says', () => {
@@ -189,6 +189,10 @@ test('a hub: the Home button, the title, the docked way, then one button per pag
       /<button class="sh-home" data-view="hub"><svg id="house"\/><span>Home<\/span><\/button>/,
     );
     assert.match(head, new RegExp(`<h1 class="sh-title" tabindex="-1">${en.nav[HUBS[g]]}</h1>`));
+    // R66: the Home button and the title are in .sh-own, which the phone layout hides; the way forward is outside it.
+    const own = /<div class="sh-own">[\s\S]*?<\/div>/.exec(head)[0];
+    assert.ok(own.includes('sh-home') && own.includes('sh-title') && !own.includes('page-action'));
+    assert.ok(head.endsWith(`</div>${way}</header>`));
     assert.ok(
       head.indexOf('sh-home') < head.indexOf('sh-title') && head.indexOf('sh-title') < head.indexOf(way),
     );
