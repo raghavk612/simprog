@@ -13,6 +13,8 @@ const HOME_BUTTON_PX = 52; // the phone's Home button, either way
 const SLIM_ROW_PX = 60; // the live game's row is 46 px on a laptop; a phone's holds 44 px buttons
 const FLASH = '#app .gb-tokens .gb-flash';
 const SLOW_MS = 3000; // a screen change stretched, so a press is sure to land while it plays
+const TAB_LIMIT = 60; // presses of Shift+Tab before giving up on reaching the skip link
+const PLAY_LIMIT = 24; // plays pressed through before giving up on the lesson that holds the game
 
 // The first week of the season, the break ended: planning the week is the next step.
 const week = saves => {
@@ -71,6 +73,20 @@ function notePress() {
     { capture: true, once: true },
   );
 }
+// Whether focus is on the page's heading, where a screen change puts it.
+const onHeading = () => document.activeElement === document.querySelector('#app main h1');
+// The live game as a lesson card leaves it: whether a card is up, whether the gym is paused, the possession reached.
+async function gameNow() {
+  const { state } = await import('/src/ui/store.js');
+  return {
+    card: !!document.querySelector('.coach-card'),
+    paused: !!window.__kangsArena?.paused,
+    possession: state?.match?.possession ?? null,
+    live: document.body.classList.contains('live-match'),
+  };
+}
+// The judge demo's card: its step's title, or null when it is not on the page.
+const demoStep = () => document.querySelector('#app .demo-guide h3')?.textContent.trim() ?? null;
 // Counts every View Transition the page starts from now on.
 function countTransitions() {
   window.__transitions = 0;
@@ -130,11 +146,13 @@ export const scenarios = [
         `the header's back control leads to the Shop hub (${JSON.stringify(control)})`,
       );
       h.check(await back(page, HUBS.shop), 'back from the Skill tree shows the Shop hub');
+      h.check(await page.evaluate(onHeading), 'and focus is on the hub’s heading');
       h.check(
         !(await page.evaluate(seen, '#app .ghead .gh-back')),
         'a hub has no back control: the Home button is its way up',
       );
       h.check(await back(page, HOME), 'back from the Shop hub shows Home');
+      h.check(await page.evaluate(onHeading), 'and focus is on Home’s heading');
 
       // With a dialog open (a move's sheet), back closes the dialog and the page stays; the next back goes up.
       h.check(await h.open('skills'), 'the Skill tree opens again');
@@ -420,6 +438,129 @@ export const scenarios = [
       const pressedAt = await page.evaluate(() => window.__pressedAt);
       h.check(pressedAt === 'new', `the press began while Home was arriving (${pressedAt})`);
       h.check(await waitForView(page, HUBS.team), 'and it opened the panel under it');
+    },
+  },
+  {
+    name: 'shell: the skip link moves focus into the page, and going back is as it was',
+    viewport: DESKTOP,
+    save: 'mid',
+    settings: MOVING,
+    run: async (page, h) => {
+      h.check(await h.open('skills'), 'the Skill tree opens');
+      let presses = 0;
+      while (
+        presses < TAB_LIMIT &&
+        !(await page.evaluate(() => document.activeElement?.matches('.skip-link')))
+      ) {
+        await page.keyboard.press('Shift+Tab');
+        presses++;
+      }
+      if (!h.check(presses < TAB_LIMIT, `Shift+Tab reaches the skip link (${presses} presses)`)) return;
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => !document.activeElement?.matches('.skip-link')).catch(() => {});
+      await h.idle();
+      h.check(
+        (await page.evaluate(viewNow)) === 'skills',
+        `the screen stays (${await page.evaluate(viewNow)})`,
+      );
+      h.check(
+        await page.evaluate(() => !!document.activeElement?.closest('#main')),
+        'focus is in the page’s main part',
+      );
+      h.check(
+        await page.evaluate(() => location.hash === ''),
+        'and the address has no "#main": the link added no history entry',
+      );
+
+      // An entry the browser makes by itself (any link to a place in the page) is not a level of the game: neither
+      // making it nor taking it off changes the screen.
+      await page.evaluate(() => (location.hash = 'main'));
+      await page.waitForFunction(() => location.hash === '#main');
+      await h.idle();
+      h.check((await page.evaluate(viewNow)) === 'skills', 'a link to a place in the page leaves the screen');
+      await page.evaluate(() => history.back());
+      await page.waitForFunction(() => location.hash === '');
+      await h.idle();
+      h.check((await page.evaluate(viewNow)) === 'skills', 'and so does the back that takes its entry off');
+
+      h.check(await back(page, HUBS.shop), 'the next back still shows the Shop hub');
+      h.check(await back(page, HOME), 'and the one after it Home');
+    },
+  },
+  {
+    name: 'shell: back during a lesson that holds the live game closes its card and leaves the game to play on',
+    viewport: DESKTOP,
+    save: tipOff,
+    settings: MOVING,
+    tips: 'lessons',
+    run: async (page, h) => {
+      h.check(await h.open('game'), 'Game day opens');
+      await page.click('#app [data-action="start-match"]');
+      await page.waitForFunction(() => document.body.classList.contains('live-match'));
+      await page.keyboard.press('Backquote'); // the dev build's 64× playback, so each play is over in a moment
+      // Next play, until the lesson about a shot's chance stops the game with its card.
+      let now = await page.evaluate(gameNow);
+      for (let i = 0; i < PLAY_LIMIT && !(now.card && now.paused); i++) {
+        await page.click('#app [data-action="step"]:not(:disabled)');
+        await page.waitForTimeout(350); // the lessons look at the game every 100 ms
+        now = await page.evaluate(gameNow);
+      }
+      if (!h.check(now.card && now.paused, `a lesson card holds the game (${JSON.stringify(now)})`)) return;
+
+      // Back does what the row's Home button does: it opens Home, and the lesson takes leaving the game as playing
+      // on, so its card closes and lets go of the game. Nothing is left held.
+      h.check(await back(page, HOME), 'back shows Home');
+      await page.waitForSelector('.coach-card', { state: 'detached' }).catch(() => {});
+      const away = await page.evaluate(gameNow);
+      h.check(
+        !away.card && !away.paused,
+        `the card has closed and the game is not held (${JSON.stringify(away)})`,
+      );
+      h.check(away.possession === now.possession, `the game has not moved (${away.possession})`);
+
+      h.check(await h.open('game'), 'Game day opens again');
+      const again = await page.evaluate(gameNow);
+      h.check(again.live && !again.card, `on the live game, with no card (${JSON.stringify(again)})`);
+      await page.click('#app [data-action="step"]:not(:disabled)');
+      await page.waitForFunction(
+        async was => (await import('/src/ui/store.js')).state?.match?.possession !== was,
+        again.possession,
+      );
+      const played = await page.evaluate(gameNow);
+      h.check(
+        played.possession === null || played.possession > again.possession,
+        `and Next play plays on (${again.possession} → ${played.possession})`,
+      );
+    },
+  },
+  {
+    name: 'shell: back during the judge demo goes up a level, and the demo keeps its step and its own save',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    settings: MOVING,
+    run: async (page, h) => {
+      const mine = () => page.evaluate(() => localStorage.getItem('kangs-three-season-v2'));
+      const before = await mine();
+      await page.click('#app [data-action="demo-start"]');
+      h.check(await waitForView(page, 'home'), 'the demo opens on Overview');
+      const first = await page.evaluate(demoStep);
+      h.check(!!first, `with its card on its first step (${first})`);
+
+      h.check(await back(page, HOME), 'back shows Home');
+      h.check((await page.evaluate(demoStep)) === first, 'the demo’s card is still on its step');
+      h.check((await mine()) === before, 'the coach’s own season is untouched');
+
+      await page.click('#app .demo-guide [data-action="demo-next"]');
+      h.check(await waitForView(page, 'roster'), 'Next opens the demo’s second screen');
+      const second = await page.evaluate(demoStep);
+      h.check(!!second && second !== first, `on its second step (${second})`);
+      h.check(await back(page, HUBS.team), 'back from it shows the Team hub, still in the demo');
+      h.check((await page.evaluate(demoStep)) === second, 'on the same step');
+
+      await page.click('#app .demo-guide [data-action="demo-exit"]');
+      h.check(await waitForView(page, 'landing'), 'leaving the demo shows the title screen');
+      h.check((await mine()) === before, 'and the coach’s own season is still as it was');
     },
   },
   {

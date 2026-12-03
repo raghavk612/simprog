@@ -134,6 +134,8 @@ const keepsScroll = (facing, viewport, axis) =>
       );
       // Where they were, or at their end where that is nearer now: the first session played shortens the docked bar
       // (its "play at least one session" line goes), and on a phone upright the list takes the room it gives back.
+      // This allowance is temporary (ruling R70): it hides a real 13 px shift of the list on phones. Task 31 fixes
+      // the shift in prep.compact.css and puts back the strict check, "where they were, within SCROLL_NEAR_PX".
       const after = await page.evaluate(cardsScroll),
         kept = side => Math.abs(after[side] - Math.min(before[side], after.end[side])) <= SCROLL_NEAR_PX;
       h.check(

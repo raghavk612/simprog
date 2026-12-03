@@ -17,7 +17,7 @@ import { state, view, save, ui, setSort } from './store.js';
 import { app, arena, modal } from './page.js';
 import { signed } from './markup.js';
 import { dismissText } from '../shopFit.js';
-import { go, goByHand, render, setCamera, wayClick } from './shell.js';
+import { go, goByHand, render, setCamera, skipToMain, wayClick } from './shell.js';
 import { NAV_BUTTONS } from './navMotion.js';
 import { notify, actionToast } from './toast.js';
 import { confirmDialog, openSettings, credits } from './dialogs.js';
@@ -99,6 +99,9 @@ const ACTIONS = {
   import: click(() => importSeason()),
   refresh: () => refresh(),
   'data-level': select(el => pickDataLevel(el.dataset.key)),
+
+  // The skip link above every page
+  skip: () => skipToMain(),
 
   // Title screen and moving between pages
   title: click(() => {

@@ -447,12 +447,23 @@ export function syncCrowd() {
 const pageName = v => (v === 'landing' ? t('meta.title') : t(`nav.${v}`));
 // Going back a level with the browser's back (the Android button, an iOS edge swipe), so it never leaves the game from
 // a page: a screen with a level above it (nav.js parentOf) always has a history entry of the game's own under it, and
-// taking that off opens the level above. The entries are numbered in their state; `depth` is the number of the one the
-// browser is on, 0 for the page as loaded. A reload keeps its entries, so it starts from the browser's own.
-let depth = history.state?.kangs ?? 0;
+// taking that off opens the level above. Every entry of the game's own is numbered in its state, the page as loaded
+// too (0), so an entry the browser made by itself (a link to a place in the page) is told apart and left alone.
+// `depth` is the number of the entry the browser is on. A reload keeps its entries, so it starts from the browser's own.
+const numbered = s => typeof s?.kangs === 'number';
+let depth = numbered(history.state) ? history.state.kangs : 0;
+if (!numbered(history.state)) history.replaceState({ ...history.state, kangs: depth }, '');
 const addEntry = () => history.pushState({ kangs: ++depth }, '');
 function noteLevel(v) {
   if (v !== view && parentOf(v)) addEntry();
+}
+// The skip link (index.html, the `skip` action): focus goes to the page's main part by script. Followed as a link it
+// would add the browser's own entry for "#main", which is not a level of the game.
+export function skipToMain() {
+  const main = $('#main');
+  if (!main) return;
+  if (!main.hasAttribute('tabindex')) main.tabIndex = -1; // the title screen's main is not focusable by itself
+  main.focus();
 }
 // Escape for the dialog on top, as the browser's back means it there: true when one was open (closed or not).
 function dismissDialog() {
@@ -462,7 +473,8 @@ function dismissDialog() {
   return true;
 }
 window.addEventListener('popstate', e => {
-  const at = e.state?.kangs ?? 0,
+  if (!numbered(e.state)) return; // not an entry of the game's own: the screen and the count stay
+  const at = e.state.kangs,
     back = at < depth;
   depth = at;
   if (!back) return; // the browser's forward: the screen stays
