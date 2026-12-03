@@ -51,7 +51,6 @@ function screenBoxes() {
     },
     box = sel => rect(app.querySelector(sel)),
     cards = kind => [...app.querySelectorAll(`.gd-plan[data-kind="${kind}"]`)].map(rect),
-    bar = [...document.querySelectorAll('.main-nav')].find(n => getComputedStyle(n).position === 'fixed'),
     row = app.querySelector('.gd-five-row'),
     tip = app.querySelector('[data-action="start-match"]'),
     dock = tip?.closest('.page-action'),
@@ -70,7 +69,7 @@ function screenBoxes() {
     dock: rect(dock),
     tipIsTheWay: !!dock && tip.classList.contains('primary'),
     docked: !!dock && getComputedStyle(dock).position === 'fixed',
-    floor: bar ? bar.getBoundingClientRect().top : innerHeight, // the bottom of what the bars leave
+    floor: innerHeight, // the bottom of the window: a phone has no bar at its foot
     row: {
       across: row.scrollWidth - row.clientWidth,
       x: getComputedStyle(row).overflowX,

@@ -1,3 +1,220 @@
 /* The shell on a phone (compact mode): the header, Home and the section hubs. What both layouts share is shell.css and
    shell-hubs.css; the Locker room's phone layout is lockers.compact.css. Every selector here starts with
-   :root[data-mode='compact']. */
+   :root[data-mode='compact'].
+
+   Upright the panels are rows the window's width; sideways they are columns that lean on their own height and overlap
+   by that lean, so their slanted edges meet. The two follow the window's orientation (a media query, true in the same
+   layout pass as the window's new size) rather than data-facing, which the page sets a moment later; a square window is
+   upright here. */
+
+/* ---- The safe areas ----
+   A phone held sideways has its notch on either side, so the header, Home's strip, the docked way forward and these
+   screens keep clear of both. --sat-l and --sat-r stand in for a notch where the browser reports none (the layout
+   scenarios set them). */
+:root[data-mode='compact'] {
+  --safe-l: max(env(safe-area-inset-left, 0px), var(--sat-l, 0px));
+  --safe-r: max(env(safe-area-inset-right, 0px), var(--sat-r, 0px));
+}
+:root[data-mode='compact'] .ghead {
+  padding-left: calc(12px + var(--safe-l));
+  padding-right: calc(12px + var(--safe-r));
+}
+@media (max-width: 620px) {
+  :root[data-mode='compact'] body:not(.live-match) .page-action {
+    padding-left: calc(12px + var(--safe-l));
+    padding-right: calc(12px + var(--safe-r));
+  }
+}
+/* The way forward is a finger tall wherever it stands. */
+:root[data-mode='compact'] .g-way > .primary {
+  min-height: 44px;
+}
+
+/* ---- A page's name, once ----
+   The header above (.ghead) names the page, so the page header's own title is kept for screen readers and for focus
+   after a page change, and is not drawn: clipped, never display: none. Without it the page header is a slim band for
+   the page's line, and sideways for its way forward as well; the ghost word, the name once more, goes too. */
+:root[data-mode='compact'] .ph-title {
+  position: absolute;
+}
+:root[data-mode='compact'] .ph-title > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:root[data-mode='compact'] .page-head {
+  --ph-pad: 12px;
+  min-height: 0;
+  margin-bottom: 12px;
+  padding-block: var(--ph-pad);
+}
+:root[data-mode='compact'] .page-head:has(.ph-sub)::before {
+  margin-bottom: calc(-1 * var(--ph-pad));
+}
+:root[data-mode='compact'] .ph-sub {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+:root[data-mode='compact'] .ph-ghost {
+  display: none;
+}
+/* Upright the way forward is docked, so a page with no line has nothing in its header: no band at all. */
+@media (max-width: 620px) {
+  :root[data-mode='compact'] .page-head:not(:has(.ph-sub)) {
+    margin-bottom: 0;
+    padding-block: 6px;
+  }
+  :root[data-mode='compact'] .page-head:not(:has(.ph-sub))::before {
+    display: none;
+  }
+}
+
+/* ---- Home ----
+   The strip, then the four panels in all the room that is left: Home never scrolls on a phone of ordinary height. */
+:root[data-mode='compact'] .hm {
+  gap: 8px;
+  min-block-size: 100dvh;
+  padding: 0;
+}
+:root[data-mode='compact'] .hm-strip {
+  flex: none;
+  gap: 4px 12px;
+  padding: 8px calc(12px + var(--safe-r)) 0 calc(12px + var(--safe-l));
+}
+:root[data-mode='compact'] .hm-tokens {
+  min-height: 40px;
+  padding: 0 14px 0 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 22px;
+  background: var(--panel-2);
+}
+:root[data-mode='compact'] .hm-next {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root[data-mode='compact'] .hm-next-k {
+  color: var(--score);
+  font-weight: 700;
+}
+:root[data-mode='compact'] .hm-panels {
+  flex: 1 1 auto;
+}
+
+/* ---- A hub ----
+   The page fills the window under the header, and the panels take all of it; the hub's own Home button and title are
+   the laptop's (shell-hubs.css clips them here). */
+:root[data-mode='compact'] .content:has(> .sh) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding: 8px calc(12px + var(--safe-r)) 8px calc(12px + var(--safe-l));
+}
+:root[data-mode='compact'] .sh {
+  flex: 1 1 auto;
+  gap: 8px;
+}
+:root[data-mode='compact'] .sh-head {
+  justify-content: flex-end;
+}
+:root[data-mode='compact'] .sh-pages {
+  flex: 1 1 auto;
+}
+
+/* ---- Upright: rows ----
+   Each panel is a row as wide as its page (Home's are the window's width) and takes its share of the height; a row is
+   stretched by the grid, so its own size never waits on a percentage of a height not yet known. */
+@media (orientation: portrait) {
+  :root[data-mode='compact'] .hm {
+    min-block-size: calc(100dvh - env(safe-area-inset-bottom, 0px));
+  }
+  :root[data-mode='compact'] .hm-strip > .hm-next {
+    order: 1;
+    flex: 1 1 100%;
+  }
+  :root[data-mode='compact'] :is(.hm-panels, .sh-pages) {
+    grid-auto-flow: row;
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 8px;
+    block-size: auto;
+    min-block-size: 0;
+    padding-inline: 0;
+  }
+  :root[data-mode='compact'] :is(.hm-panels, .sh-pages) > .gp-panel {
+    height: auto;
+    min-height: calc(112px * var(--ts, 1));
+    margin-inline: 0;
+  }
+  /* Home's rows reach both edges of the window, so their focus ring is drawn inside them. */
+  :root[data-mode='compact'] .hm-panels > .gp-panel:focus-visible {
+    outline: 3px solid var(--art-focus);
+    outline-offset: -5px;
+  }
+  /* The docked way forward covers the page's foot: the rows end just above it. */
+  :root[data-mode='compact'] body:not(.live-match):has(.page-action) .content:has(> .sh) {
+    padding-bottom: max(var(--coach-h, 0px), calc(var(--action-bar-h, 64px) + 8px));
+  }
+}
+
+/* ---- Sideways: columns ----
+   The row is a size container, so each column leans on the row's height (the one angle) and the next one starts that
+   lean earlier, less the gap between them. A hub's row scrolls sideways inside itself where its columns need more than
+   the window (the Shop's five), one column at a time; Home's four always fit, and run to the bottom of the screen. */
+@media (orientation: landscape) {
+  :root[data-mode='compact'] .hm {
+    gap: 6px;
+    block-size: 100dvh; /* a known height, which the row's own container units need */
+  }
+  :root[data-mode='compact'] .hm-strip {
+    flex-wrap: nowrap;
+    padding-top: 6px;
+  }
+  :root[data-mode='compact'] .hm-strip > .hm-next {
+    flex: 1 1 0;
+  }
+  :root[data-mode='compact'] .hm-strip > .hm-tokens {
+    order: 1;
+  }
+  :root[data-mode='compact'] .hm-strip > .hm-tools {
+    order: 2;
+    margin-left: 0;
+  }
+  :root[data-mode='compact'] :is(.hm-panels, .sh-pages) {
+    display: flex;
+    gap: 0;
+    block-size: auto;
+    min-block-size: calc(180px * var(--ts, 1));
+    padding: 0;
+    container-type: size;
+  }
+  :root[data-mode='compact'] .hm-panels {
+    padding-inline: var(--safe-l) var(--safe-r);
+  }
+  :root[data-mode='compact'] :is(.hm-panels, .sh-pages) > .gp-panel {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    margin-inline: 0;
+  }
+  :root[data-mode='compact'] :is(.hm-panels, .sh-pages) > .gp-panel + .gp-panel {
+    margin-left: calc(8px - 100cqh * var(--slant));
+  }
+  :root[data-mode='compact'] .sh-pages {
+    padding-block: 8px;
+    overflow: auto hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+  }
+  :root[data-mode='compact'] .sh-pages > .gp-panel {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  :root[data-mode='compact'] .sh-pages:has(> :nth-child(5)) > .gp-panel {
+    flex: 1 0 max(calc(208px * var(--ts, 1)), 30cqw);
+  }
+}

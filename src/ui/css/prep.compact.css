@@ -115,19 +115,19 @@
     top: 4px;
     right: calc(var(--s) * 0.3 + 4px);
   }
-  /* The list scrolls inside itself, in the room the window has left under the bars, the page's head and the days
-   (--pb-over: about what sits over and under the list), and never less than two cards. Its side padding keeps a
-   card's focus ring whole. */
+  /* The list scrolls inside itself, in the room the window has left under the header, the tabs, the page's line and the
+   days (--pb-over: about what sits over the list, and a gap under it) and over the docked way forward, and never less
+   than two cards. The bar's room is a fixed one, the button and one line under it (--pb-bar), not the bar's height
+   as measured: the bar loses that line when the first session is played, and a list that grew by it would shift its
+   cards under the finger. Its side padding keeps a card's focus ring whole. */
   :root[data-mode='compact'] .pb-cards {
-    --pb-over: calc(250px + 204px * var(--ts, 1));
+    --pb-over: calc(254px + 140px * var(--ts, 1));
+    --pb-bar: calc(66px + 24px * var(--ts, 1));
     flex-direction: column;
     gap: 8px;
     block-size: max(
       calc(236px * var(--ts, 1)),
-      calc(
-        100dvh - var(--tabh, 0px) - var(--action-bar-h, 64px) - env(safe-area-inset-bottom, 0px) -
-          var(--pb-over)
-      )
+      calc(100dvh - var(--tabh, 0px) - var(--pb-bar) - env(safe-area-inset-bottom, 0px) - var(--pb-over))
     );
     margin-inline: -8px;
     padding: 4px 8px;

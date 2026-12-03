@@ -63,14 +63,9 @@ async function scrollCardsTo(key) {
   await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
   return { top: list.scrollTop, left: list.scrollLeft };
 }
-// Where the sessions are scrolled to, and how far they can scroll (`end`).
 const cardsScroll = () => {
   const list = document.querySelector('#app .pb-cards');
-  return {
-    top: list.scrollTop,
-    left: list.scrollLeft,
-    end: { top: list.scrollHeight - list.clientHeight, left: list.scrollWidth - list.clientWidth },
-  };
+  return { top: list.scrollTop, left: list.scrollLeft };
 };
 // The middle of what shows of a card inside the sessions' box.
 function shownCentre(selector) {
@@ -132,14 +127,10 @@ const keepsScroll = (facing, viewport, axis) =>
         await page.evaluate(() => window.__board !== document.querySelector('#app .pb')),
         'and the board was redrawn',
       );
-      // Where they were, or at their end where that is nearer now: the first session played shortens the docked bar
-      // (its "play at least one session" line goes), and on a phone upright the list takes the room it gives back.
-      // This allowance is temporary (ruling R70): it hides a real 13 px shift of the list on phones. Task 31 fixes
-      // the shift in prep.compact.css and puts back the strict check, "where they were, within SCROLL_NEAR_PX".
-      const after = await page.evaluate(cardsScroll),
-        kept = side => Math.abs(after[side] - Math.min(before[side], after.end[side])) <= SCROLL_NEAR_PX;
+      const after = await page.evaluate(cardsScroll);
       h.check(
-        kept('top') && kept('left'),
+        Math.abs(after.top - before.top) <= SCROLL_NEAR_PX &&
+          Math.abs(after.left - before.left) <= SCROLL_NEAR_PX,
         `the sessions are where they were, within ${SCROLL_NEAR_PX} px (${JSON.stringify(after)} of ${JSON.stringify(before)})`,
       );
     },
