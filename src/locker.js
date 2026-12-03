@@ -21,6 +21,8 @@ export const byNumber = players => [...players].sort((a, b) => a.number - b.numb
 /* The name shown on the back of a jersey and in the mood strip's flags: the last name, unless the player has a custom plate. */
 export const plateName = p => String(p.plate || String(p.name).trim().split(/\s+/).at(-1) || p.name);
 export const moodFace = m => (m >= 70 ? 'happy' : m >= 50 ? 'neutral' : 'upset');
+/* The face drawn on a locker: the player's mood, but level for an injured player, so it never smiles beside "Injured". */
+export const lockerFace = p => (p.injury > 0 ? 'neutral' : moodFace(p.morale));
 /* Eligibility tag and glow for a locker. Red: cannot play (injured, GPA under 2.0, energy under 15). Amber: tired (energy under 40) or unhappy (morale under 50). */
 export function lockerStatus(p) {
   const bad = p.injury > 0 || p.gpa < 2 || p.energy < 15,
@@ -64,10 +66,8 @@ const FACES = {
   neutral: '<path d="M8.2 15.6h7.6"/>',
   upset: '<path d="M7.8 17c1-2 2.4-2.9 4.2-2.9s3.2.9 4.2 2.9"/><path d="M7.2 8.2l2.8 1.2M16.8 8.2L14 9.4"/>',
 };
-const face = m => {
-  const k = moodFace(m);
-  return `<svg class="lr-face ${k}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fc" cx="12" cy="12" r="10.4"/><circle class="ey" cx="8.9" cy="10.6" r="1.25"/><circle class="ey" cx="15.1" cy="10.6" r="1.25"/>${FACES[k]}</svg>`;
-};
+const face = k =>
+  `<svg class="lr-face ${k}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fc" cx="12" cy="12" r="10.4"/><circle class="ey" cx="8.9" cy="10.6" r="1.25"/><circle class="ey" cx="15.1" cy="10.6" r="1.25"/>${FACES[k]}</svg>`;
 
 function kitButtons(s) {
   return ALL_KITS.map(k => {
@@ -162,10 +162,12 @@ function moodStrip(s, art) {
 }
 
 /* One locker per player, as a grid of player cards like the Roster's bench: the card opens his profile, and under it are
-   his mood face and his status. Amber marks a tired or unhappy player and red one who cannot play (lockerStatus). */
+   his mood face and his status, which the card is described by, so a screen reader says them with his name. Amber marks
+   a tired or unhappy player and red one who cannot play (lockerStatus). */
 function lockerGrid(s, avatar) {
   const locker = p => {
     const st = lockerStatus(p),
+      statusId = `lr-status-${esc(p.id)}`,
       mood = moodFace(p.morale),
       tag = t(`lk.tag.${st.tag}`),
       felt = t('lk.mood', {
@@ -173,8 +175,8 @@ function lockerGrid(s, avatar) {
         morale: Math.round(p.morale),
         energy: Math.round(p.energy),
       });
-    return `<li class="lr-locker${st.glow ? ` lr-${st.glow}` : ''}">${playerCardHtml(p, { state: s, avatar }, { size: 'small', role: p.starter ? 'starter' : 'bench', stats: false })}
-    <p class="lr-status">${face(p.morale)}<span class="sr-only">${esc(felt)}</span> <span class="lr-tag ${st.tone}">${tag}${st.tag === 'gpa' ? ` ${p.gpa.toFixed(1)}` : ''}</span></p></li>`;
+    return `<li class="lr-locker${st.glow ? ` lr-${st.glow}` : ''}">${playerCardHtml(p, { state: s, avatar }, { size: 'small', role: p.starter ? 'starter' : 'bench', stats: false, describedBy: statusId })}
+    <p class="lr-status" id="${statusId}">${face(lockerFace(p))}<span class="sr-only">${esc(felt)}</span> <span class="lr-tag ${st.tone}">${tag}${st.tag === 'gpa' ? ` ${p.gpa.toFixed(1)}` : ''}</span></p></li>`;
   };
   return `<section class="lr-wall" aria-labelledby="lr-wall"><header class="lr-wall-head"><h2 class="lr-h" id="lr-wall">${t('lk.wallTitle')} <span class="lr-n">${s.players.length}</span></h2><p class="lr-legend"><span class="lr-key lr-warn" aria-hidden="true"></span>${t('lk.legendWarn')} <span class="lr-key lr-bad" aria-hidden="true"></span>${t('lk.legendBad')}</p></header>
   <ul class="lr-grid">${byNumber(s.players).map(locker).join('')}</ul></section>`;

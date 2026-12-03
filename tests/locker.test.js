@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { CORE_KITS, SPECIAL_KITS, ALL_KITS, KITS, gymColors } from '../src/kits.js';
-import { lockerBody } from '../src/locker.js';
+import { lockerBody, lockerFace } from '../src/locker.js';
 // Locker-room upgrades: special jerseys earned in the season, the morale history behind the mood board, and the save checks that go with them.
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
 const fresh = (seed = 21, diff = 'elite') => {
@@ -352,4 +352,53 @@ test('lockers are marked amber for tired or unhappy and red for injured or ineli
   const calm = fresh(12);
   for (const p of calm.players) Object.assign(p, { morale: 80, energy: 90, injury: 0, gpa: 3.2 });
   assert.match(room(calm), /<p class="lr-clear">/);
+});
+
+test('a locker’s mood and status are read with its name: the card is described by the line under it', () => {
+  // Arrange
+  const s = fresh(12),
+    p = s.players[2];
+  p.morale = 80;
+  p.energy = 30;
+  // Act
+  const locker = lockersOf(room(s)).find(l => l.includes(`data-id="${p.id}"`)),
+    id = /<p class="lr-status" id="([\w-]+)"/.exec(locker)?.[1];
+  // Assert
+  assert.ok(id, 'the line has an id');
+  assert.match(locker, new RegExp(`<button class="pc-main"[^>]* aria-describedby="${id}"`));
+  const line = new RegExp(`<p class="lr-status" id="${id}">([\\s\\S]*?)</p>`).exec(locker)[1];
+  assert.ok(line.includes('Mood happy, morale 80, energy 30.'), 'his mood');
+  assert.ok(line.includes('Tired'), 'and his status');
+  const ids = lockersOf(room(s)).map(l => /<p class="lr-status" id="([\w-]+)"/.exec(l)[1]);
+  assert.equal(new Set(ids).size, s.players.length, 'one id a locker');
+});
+test('a player who cannot play keeps his own warning in the description, before the locker’s line', () => {
+  const s = fresh(12),
+    p = s.players[3];
+  p.injury = 2;
+  const locker = lockersOf(room(s)).find(l => l.includes(`data-id="${p.id}"`)),
+    described = /<button class="pc-main"[^>]* aria-describedby="([^"]+)"/.exec(locker)[1].split(' ');
+  assert.equal(described.length, 2);
+  assert.match(described[0], /^pc-warn-/);
+  assert.equal(described[1], `lr-status-${p.id}`);
+  for (const id of described) assert.ok(locker.includes(`id="${id}"`), id);
+});
+test('an injured player’s locker never smiles: the face is level, whatever his morale', () => {
+  // Arrange
+  const s = fresh(12),
+    [hurt, happy, upset] = s.players;
+  Object.assign(hurt, { morale: 90, injury: 2 });
+  Object.assign(happy, { morale: 90, injury: 0 });
+  Object.assign(upset, { morale: 30, injury: 0 });
+  // Act
+  const of = p => lockersOf(room(s)).find(l => l.includes(`data-id="${p.id}"`));
+  // Assert
+  assert.equal(lockerFace(hurt), 'neutral');
+  assert.equal(lockerFace(happy), 'happy');
+  assert.equal(lockerFace(upset), 'upset');
+  assert.match(of(hurt), /<svg class="lr-face neutral"/);
+  assert.doesNotMatch(of(hurt), /lr-face happy/);
+  assert.match(of(hurt), /<span class="lr-tag bad">Injured<\/span>/);
+  assert.ok(of(hurt).includes('Mood happy, morale 90'), 'the words keep his real mood');
+  assert.match(of(happy), /<svg class="lr-face happy"/);
 });

@@ -37,11 +37,12 @@ const stat = v => formatNumber(Math.round((Number(v) || 0) * 10) / 10);
 
 // One player's card. `size` is big, small or mini and `role` starter or bench. `action` is the hit area's data-action,
 // `picked` marks the bench player picked for a swap, `pending` is that player's name on every starter while the pick
-// is on, and `stats` adds the stats strip and the profile button.
+// is on, `stats` adds the stats strip and the profile button, and `describedBy` is the id of a line outside the card that
+// a screen reader says after the card's name (the Locker room's mood and status).
 export function playerCardHtml(
   p,
   { state, avatar },
-  { size, role, action = 'player', picked = false, pending = '', stats = true },
+  { size, role, action = 'player', picked = false, pending = '', stats = true, describedBy = '' },
 ) {
   const r = E.ratings(p),
     id = esc(p.id),
@@ -52,6 +53,7 @@ export function playerCardHtml(
     captain = state?.captain === p.id,
     out = !E.eligible(p),
     warnId = out ? `pc-warn-${++warnings}` : '',
+    described = [warnId, describedBy].filter(Boolean).join(' '),
     line = stats ? E.statLine(state, p) : null;
   const name = t('pc.aria', {
     name: p.name,
@@ -67,7 +69,7 @@ export function playerCardHtml(
   const classes = ['pc', `pc-${size}`, `pc-${cardTier(r.ovr)}`, picked && 'pc-picked', out && 'pc-out'];
   return html`
     <div class="${classes.filter(Boolean).join(' ')}" data-id="${id}" data-role="${role}">
-      <button class="pc-main" data-action="${esc(action)}" data-id="${id}" aria-label="${esc(name)}"${pressed}${warnId ? ` aria-describedby="${warnId}"` : ''}></button>
+      <button class="pc-main" data-action="${esc(action)}" data-id="${id}" aria-label="${esc(name)}"${pressed}${described ? ` aria-describedby="${esc(described)}"` : ''}></button>
       ${stats ? `<button class="pc-open" data-action="player" data-id="${id}" aria-label="${esc(t('pc.open', { name: p.name }))}">${OPEN_ICON}</button>` : ''}
       <span class="pc-rim" aria-hidden="true">
         <span class="pc-face">

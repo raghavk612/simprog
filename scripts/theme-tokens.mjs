@@ -4,9 +4,8 @@
 // Also flattens gradients, and removes glows, glass blur, italics and tracked capitals.
 import fs from 'node:fs';
 
-// Drawn objects that keep their own colours in both themes: jerseys, the locker wall, the whiteboard, crests.
-const ART =
-  /\.shirt|\.whiteboard|\.mb-|\.lk\b|\.lk-(?!kits)|\.prospect-jersey(?!-stage)|\.opp-crest|\.bug-crest|\.crest\b/;
+// Drawn objects that keep their own colours in both themes: jerseys and crests.
+const ART = /\.shirt|\.lk-(?!kits)|\.prospect-jersey(?!-stage)|\.opp-crest|\.bug-crest|\.crest\b/;
 const KEEP_CAPS = /bug|score-strip|\.landing h1|kbd|\.key\b/;
 const KEEP_ITALIC = /\.est\b|\.est-key/;
 const HEX = /#[0-9a-fA-F]{3,8}\b/g;
