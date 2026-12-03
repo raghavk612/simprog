@@ -112,3 +112,48 @@
 - Moments: `close-two-minutes.png`, `close-timeout.png`, `close-decision-0.png`, `close-final-play.png`, `close-result.png`, `keys-instant.png`, `keys-drawn.png`, `keys-break.png`.
 
 The container restarted twice mid-run; each time the uncommitted work was intact and was committed and pushed before going on.
+
+
+---
+
+**Status: DONE.** The demo no longer leaves anything behind in the real game, and the four smaller items are fixed.
+
+**Commit:** 5ca19ec on `demo-fast`, pushed. The working tree is clean.
+
+**Tests:** `npm test` → `# tests 733` `# pass 733` `# fail 0`. `tests/demoFast.test.js`: 10/10. Demo e2e scenarios: 5/5 (`npm run e2e:screens -- --only="demo fast"`). Prettier is clean. I didn't run `check:ui` because no CSS changed.
+
+**Concerns:**
+- The stale Key-moments count is fixed in the code but has no automated check of its own. The announcement can't be read in e2e, and in the close game Key moments draws every possession, so nothing is skipped to count. My attempt to see it in the reshoot script only showed the note from the D press.
+- Because C now refuses during a game: a presenter who tipped off in step 4 has to finish that game first (F is quickest) before C works. The message says so, and the step 5 text doesn't need to change.
+
+## Fix report
+
+### The Important item: demo state left behind after the demo
+- **RED:** a new e2e scenario starts on the title screen with a live save, enters the demo, presses C, K and D, exits, presses Continue and opens Game day. Before the fix it failed with:
+  `the play-call line is the game's own: "Simmed 10 possessions: Kangs 64, Mount Si 67 · Q4, 2:00 left. A close game in the last two minutes."`
+  It also checks that the sideline holds exactly `speed,speed,speed,auto,step,timeout` with no fast-forward controls, and that Watch live then draws the next possession. Those parts already passed before the fix, which confirms the leftover `keyMoments` did no harm.
+- **Fix:**
+  - New `resetFast()` in `playback.js` clears `keyMoments`, the `skipped` list and `fastNote`. Both `enterDemo` and `leaveDemo` call it, so the store comment "outside the demo they stay false and ''" is now true.
+  - Second safeguard: `game.js` shows the note only when the demo is on (`(demo && ui.fastNote) || t('game.choosePlay')`).
+- **GREEN:** the scenario passes.
+
+### The four smaller items
+1. **`skipped` is reset whenever Key moments stops.** A new `stopKeys()` clears both `ui.keyMoments` and `skipped`. It runs in `simFast`, `toggleKeyMoments` (before it sets the new state), tip-off (through `resetFast`), Next play, Watch live, and at the end of a game. "Key moments → D → K again" no longer announces an old count.
+2. **A drawn Key-moments possession clears `ui.fastNote`,** right after announcing the skipped summary, as `step()` already did. The old "Simmed N…" line can't reappear after the clip.
+3. **C during a game now behaves like J.** If a game is in progress, C keeps it and shows J's notice ("Finish the current game first.").
+   - RED: a new e2e scenario tips off, plays Q1 with D, clicks Keep going, then presses C. Before the fix it failed with `the game in progress is kept (possession 50, was 16)` and no notice.
+   - GREEN: the game stays at possession 16 and the notice shows.
+4. **Screenshots reshot under r1- names** in `/home/claude/wt/demofast/ui-shots/demo-fast/`:
+   - `r1-demo-close-{1280-dark,1280-light,390-dark,390-light}.png`
+   - `r1-demo-close-390-{dark,light}-noguide.png`
+   - `r1-demo-sim-{1280,390}-{dark,light}.png`
+
+   Step 5 now shows the current wording ("Sim to the next decision (D): the last two minutes. Call a timeout, …"). There is no horizontal overflow and no console errors.
+
+### Files changed
+- `src/ui/playback.js`: `skipped` moved to the top, plus `stopKeys`, `resetFast` and their call sites.
+- `src/ui/demo.js`: imports `resetFast` and calls it on enter, on leave and in `demoClose`; the busy check in `demoClose`.
+- `src/ui/screens/game.js`: the note shown only in the demo.
+- `scripts/e2e/demofast.mjs`: the two new scenarios.
+
+I left the two items the review deferred as they are.
