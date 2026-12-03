@@ -8,6 +8,10 @@ const PHONE = [390, 844];
 const LARGEST_TEXT = 1.8;
 const SAME_PX = 1;
 const INSET_PX = 44; // a notch, on either side of a phone held sideways
+const HOME_BAR_PX = 34; // an iPhone's home indicator, at the foot of the screen held upright
+const SIDEWAYS = [844, 390];
+const LESSON_MS = 4000; // a card opens a moment after its page
+const SETTLE_MS = 1200; // Home's arrival is over, and the card has been placed again on a 100 ms tick
 
 // ---- In the page ----
 
@@ -83,7 +87,71 @@ const setInset = ([side, px]) =>
 const clearInsets = () => {
   document.documentElement.style.removeProperty('--sat-l');
   document.documentElement.style.removeProperty('--sat-r');
+  document.documentElement.style.removeProperty('--sat-b');
 };
+// --sat-b stands in for the home indicator's inset at the foot (theme.css --safe-b), as --sat-l and --sat-r do for a notch.
+const setFootInset = px => document.documentElement.style.setProperty('--sat-b', `${px}px`);
+// The docked way forward on a phone: its box, its primary button's, and whether the page's last control can be scrolled
+// clear of it. null where the page's way forward is not a docked bar.
+async function dockedBarNow() {
+  const bar = document.querySelector('#app .page-action');
+  if (!bar || getComputedStyle(bar).position !== 'fixed') return null;
+  const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const root = document.scrollingElement,
+    was = root.scrollTop;
+  root.scrollTo({ top: root.scrollHeight, behavior: 'instant' });
+  await frames();
+  // a control inside a list that scrolls on its own counts as that list (what scrolls inside it is cut at its edge)
+  const scrollerOf = el => {
+    for (let up = el.parentElement; up && !up.matches('.content'); up = up.parentElement)
+      if (['auto', 'scroll'].includes(getComputedStyle(up).overflowY)) return up;
+    return el;
+  };
+  const controls = [
+    ...new Set(
+      [...document.querySelectorAll('#app .content :is(button, a[href], input, select)')]
+        .filter(
+          el => !el.closest('.page-action, .sr-only') && el.checkVisibility({ visibilityProperty: true }),
+        )
+        .map(scrollerOf),
+    ),
+  ];
+  const box = el => {
+    const r = el.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, height: r.height };
+  };
+  const boxes = controls.map(box).filter(r => r.height > 1),
+    last = boxes.reduce((a, r) => (!a || r.bottom > a.bottom ? r : a), null),
+    out = {
+      bar: box(bar),
+      primary: bar.querySelector('button') ? box(bar.querySelector('button')) : null,
+      last,
+      window: innerHeight,
+    };
+  root.scrollTo({ top: was, behavior: 'instant' });
+  await frames();
+  return out;
+}
+// The toast cards' boxes as drawn (cut at #toast's foot where it clips them) and the docked coach card's, and whether
+// any of them lap.
+function toastOnCard() {
+  const card = document.querySelector('.coach-card:not([hidden])')?.getBoundingClientRect(),
+    box = document.querySelector('#toast'),
+    foot = getComputedStyle(box).overflowY === 'clip' ? box.getBoundingClientRect().bottom : Infinity;
+  const toasts = [...box.querySelectorAll('.toast-card')]
+    .map(el => el.getBoundingClientRect())
+    .map(r => ({ left: r.left, right: r.right, top: r.top, bottom: Math.min(r.bottom, foot) }))
+    .filter(r => r.bottom > r.top);
+  return {
+    card: card && { top: card.top, bottom: card.bottom, left: card.left, right: card.right },
+    toasts: toasts.length,
+    lapped:
+      !!card &&
+      toasts.some(
+        r => r.left < card.right && card.left < r.right && r.top < card.bottom && card.top < r.bottom,
+      ),
+  };
+}
 const twoFrames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 // ---- The scenarios ----
@@ -186,6 +254,113 @@ const dialogInsets = {
   },
 };
 
+// The docked way forward on an upright phone with a home indicator: the bar reaches the screen's foot (no gap the page
+// scrolls through), its button keeps above the indicator, and the page's last control still scrolls clear of it.
+const footInsetBar = {
+  name: `access: with a ${HOME_BAR_PX} px inset at the foot, the docked way forward reaches the foot and keeps its button above it`,
+  viewport: PHONE,
+  touch: true,
+  save: 'mid',
+  run: async (page, h) => {
+    let measured = 0;
+    for (const view of ROUTES) {
+      const here = await page.evaluate(() => document.body.dataset.view);
+      if (here !== view && !(await h.open(view))) continue;
+      await h.idle();
+      await page.evaluate(clearInsets);
+      await page.evaluate(twoFrames);
+      const bare = await page.evaluate(dockedBarNow);
+      if (!bare) continue;
+      measured++;
+      await page.evaluate(setFootInset, HOME_BAR_PX);
+      await page.evaluate(twoFrames);
+      await page.waitForTimeout(100); // the bar's height reaches --action-bar-h through a ResizeObserver
+      const m = await page.evaluate(dockedBarNow);
+      await page.evaluate(clearInsets);
+      h.check(
+        Math.abs(bare.bar.bottom - bare.window) <= SAME_PX,
+        `${view}: with no inset the bar ends at the window's foot (${Math.round(bare.bar.bottom)} of ${bare.window})`,
+      );
+      h.check(
+        Math.abs(m.bar.bottom - m.window) <= SAME_PX,
+        `${view}: with the inset the bar still ends at the window's foot (${Math.round(m.bar.bottom)} of ${m.window})`,
+      );
+      h.check(
+        Math.abs(m.bar.height - bare.bar.height - HOME_BAR_PX) <= SAME_PX,
+        `${view}: the bar grows by the inset alone (${Math.round(bare.bar.height)} to ${Math.round(m.bar.height)})`,
+      );
+      h.check(
+        !!m.primary && m.primary.bottom <= m.window - HOME_BAR_PX + SAME_PX,
+        `${view}: the bar's button is wholly above the inset (its foot at ${Math.round(m.primary?.bottom)})`,
+      );
+      h.check(
+        !m.last || m.last.bottom <= m.bar.top + SAME_PX,
+        `${view}: scrolled to the end, the page's last control is clear of the bar (${show(m.last)} under ${Math.round(m.bar.top)})`,
+      );
+    }
+    h.check(measured > 0, 'some page docks its way forward');
+    h.log(`${measured} pages dock their way forward`);
+  },
+};
+// A firstWeek save (lessons.spots.mjs): the walkthrough's season, the preseason break waiting until game 1.
+const firstWeek = saves => {
+  saves.pre.deferPre = true;
+  return saves.pre;
+};
+// The coach's card docked on Home, upright: it ends above the home indicator.
+const footInsetCard = {
+  name: `access: with a ${HOME_BAR_PX} px inset at the foot, a lesson card docked on Home ends above it`,
+  viewport: PHONE,
+  touch: true,
+  save: firstWeek,
+  settings: { graphics: 'medium' },
+  tips: 'lessons',
+  run: async (page, h) => {
+    await page.evaluate(setFootInset, HOME_BAR_PX);
+    await page.waitForSelector('.coach-card[data-lesson="week"]', { timeout: LESSON_MS }).catch(() => {});
+    await page.waitForTimeout(SETTLE_MS);
+    const m = await page.evaluate(toastOnCard);
+    if (!h.check(!!m.card, 'the week card opens on Home')) return;
+    h.check(
+      m.card.bottom <= PHONE[1] - HOME_BAR_PX + SAME_PX,
+      `the card ends above the inset (its foot at ${Math.round(m.card.bottom)}, the inset from ${PHONE[1] - HOME_BAR_PX})`,
+    );
+    await page.evaluate(clearInsets);
+    await page.waitForTimeout(SETTLE_MS / 4);
+    const bare = await page.evaluate(toastOnCard);
+    h.check(
+      Math.abs(bare.card.bottom - m.card.bottom - HOME_BAR_PX) <= SAME_PX,
+      `with no inset the card sits as before, the inset lower (${Math.round(bare.card.bottom)})`,
+    );
+  },
+};
+// A phone on its side docks the card on a hub (lessons.js docksCard) though it is wider than 760 px: notifications
+// still rise above it.
+const sidewaysToast = {
+  name: 'access: on a phone held sideways (844×390), a notification never lands on a docked lesson card',
+  viewport: SIDEWAYS,
+  touch: true,
+  save: 'hurt',
+  settings: { graphics: 'medium' },
+  tips: 'tips',
+  run: async (page, h) => {
+    if (!h.check(await h.open('hubTeam'), 'the Team hub opens')) return;
+    await page.waitForSelector('.coach-card[data-lesson="lineup"]', { timeout: LESSON_MS }).catch(() => {});
+    await page.waitForTimeout(SETTLE_MS);
+    if (!h.check(!!(await page.evaluate(toastOnCard)).card, 'the lineup card opens')) return;
+    for (let n = 1; n <= 3; n++) {
+      await page.evaluate(async i => {
+        const { notify } = await import('/src/ui/toast.js');
+        notify(`A notification, number ${i}, long enough to take two lines on a phone`, { ms: 60000 });
+      }, n);
+      await page.evaluate(twoFrames);
+      await page.waitForTimeout(400);
+      const m = await page.evaluate(toastOnCard);
+      h.check(!m.lapped, `with ${m.toasts} notification(s) none lies on the card (${show(m.card)})`);
+    }
+  },
+};
+
 export const scenarios = [
   skipLink(
     'access: the skip link is off the screen until focused, and whole when focused (390×844, hi, text 1.8)',
@@ -220,4 +395,7 @@ export const scenarios = [
   insets('mid', ROUTES, 'no page’s controls or words sit under it'),
   insets('live', ['game'], 'the live game’s row and its panels keep clear of it'),
   dialogInsets,
+  footInsetBar,
+  footInsetCard,
+  sidewaysToast,
 ];

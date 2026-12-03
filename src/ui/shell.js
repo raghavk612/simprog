@@ -238,7 +238,7 @@ function watchActionBar() {
   if (!actionBar) return;
   actionBar.disconnect();
   const bar = app.querySelector('.page-action');
-  if (bar) actionBar.observe(bar);
+  if (bar) actionBar.observe(bar, { box: 'border-box' });
   else document.body.style.removeProperty('--action-bar-h');
 }
 function focusMemo() {

@@ -127,7 +127,7 @@
     gap: 8px;
     block-size: max(
       calc(236px * var(--ts, 1)),
-      calc(100dvh - var(--tabh, 0px) - var(--pb-bar) - env(safe-area-inset-bottom, 0px) - var(--pb-over))
+      calc(100dvh - var(--tabh, 0px) - var(--pb-bar) - var(--safe-b, 0px) - var(--pb-over))
     );
     margin-inline: -8px;
     padding: 4px 8px;

@@ -207,6 +207,15 @@ html.a11y-high-contrast {
   /* The room a page header takes above the content (its band plus the gap under it): pages that fit the screen
      subtract it. The band is 152px; 176px from 1200px wide, where the render sits in it, unless the screen is short. */
   --ph-room: 172px;
+  /* The inset at the screen's foot (a phone's home indicator): real once index.html asks for viewport-fit=cover, and
+     --sat-b stands in for it where the browser reports none (the layout scenarios set it, as --sat-l and --sat-r). */
+  --safe-b: max(env(safe-area-inset-bottom, 0px), var(--sat-b, 0px));
+}
+/* A length, so script reads it in px (tutorial.js docks the coach card above it). */
+@property --safe-b {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
 }
 @media (min-width: 1200px) and (min-height: 821px) {
   :root {
@@ -1227,9 +1236,10 @@ body.live-match .workspace {
     z-index: 25;
     left: 0;
     right: 0;
-    bottom: calc(var(--tabh) + env(safe-area-inset-bottom, 0px));
+    bottom: var(--tabh);
     margin: 0;
-    padding: 8px 12px;
+    /* The bar's own colour reaches the screen's foot; its button keeps above the home indicator. */
+    padding: 8px 12px calc(8px + var(--safe-b));
     background: var(--panel);
     border-top: 1px solid var(--line-2);
     box-shadow: 0 -6px 14px var(--shade);
@@ -1354,17 +1364,25 @@ body.live-match .workspace {
     border-color: color-mix(in srgb, var(--score) 55%, transparent);
   }
 }
-/* Phones: the coach card covers the bottom of the screen, so the page gets that much more room to scroll. */
-@media (max-width: 760px) {
-  html:has(.coach-card:not([hidden])) {
-    scroll-padding-bottom: var(--coach-h, 0px);
-  }
-  body:has(.coach-card:not([hidden])) main {
-    padding-bottom: var(--coach-h, 0px);
-  }
-  /* Notifications dock at the bottom too: they rise above the card instead of covering it. */
-  body:has(.coach-card:not([hidden])) #toast {
-    bottom: calc(var(--coach-h, 0px) + 8px) !important;
+/* Phones: the coach card docks at the bottom of the screen (tutorial.js sets data-docked, also on a phone held sideways
+   wider than 760 px), so the page gets that much more room to scroll. */
+html:has(.coach-card[data-docked]:not([hidden])) {
+  scroll-padding-bottom: var(--coach-h, 0px);
+}
+body:has(.coach-card[data-docked]:not([hidden])) main {
+  padding-bottom: var(--coach-h, 0px);
+}
+/* Notifications dock at the bottom too: they rise above the card instead of covering it. */
+body:has(.coach-card[data-docked]:not([hidden])) #toast {
+  bottom: calc(var(--coach-h, 0px) + 8px) !important;
+}
+/* Wider than a phone held upright, notifications hang from the top of the screen: what does not fit above the card is
+   cut just above the card (the oldest, at the foot of the stack) rather than drawn over it. The box runs from its top
+   to that foot (a popover's own height would be its content's). */
+@media (min-width: 621px) {
+  body:has(.coach-card[data-docked]:not([hidden])) #toast {
+    height: auto;
+    overflow-y: clip;
   }
 }
 .coach-card {

@@ -131,11 +131,11 @@ function place(r) {
       height: innerHeight,
       screen: $('.hm-panels') ? 'home' : panels ? 'hub' : null,
     }),
-    // a phone's way-forward bar (.page-action, docked at the bottom): the card sits above it, never over it
+    // a phone's way-forward bar (.page-action, docked at the bottom): the card sits above it, never over it. The bar
+    // holds the home indicator's inset in its own padding; with no bar the card keeps clear of that inset itself.
     bar = $('.page-action'),
-    foot =
-      (panels ? PANEL_FOOT : PAGE_FOOT) +
-      (dock && bar && getComputedStyle(bar).position === 'fixed' ? bar.offsetHeight : 0);
+    barDocked = !!bar && getComputedStyle(bar).position === 'fixed',
+    foot = (panels ? PANEL_FOOT : PAGE_FOOT) + (!dock ? 0 : barDocked ? bar.offsetHeight : footInset());
   if (ring) {
     ring.hidden = !rect;
     if (rect)
@@ -147,6 +147,7 @@ function place(r) {
       });
   }
   // the room a docked card takes at the page's foot; none when it is not docked (Home on a phone turned on its side)
+  card.toggleAttribute('data-docked', dock);
   if (dock) document.documentElement.style.setProperty('--coach-h', `${h + foot}px`);
   else document.documentElement.style.removeProperty('--coach-h');
   const aimEl = target(r),
@@ -219,6 +220,9 @@ function place(r) {
   card.style.left = `${left}px`;
   card.style.top = `${clear(left, top)}px`;
 }
+// The inset at the screen's foot (theme.css --safe-b, a length in px), or 0 where the browser cannot say.
+const footInset = () =>
+  parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-b')) || 0;
 // What Home's and the hubs' panels say, as boxes on screen: each panel's text block and its way plate.
 const panelText = () =>
   [...document.querySelectorAll(PANEL_TEXT)].map(el => el.getBoundingClientRect()).filter(r => r.width);
