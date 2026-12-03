@@ -766,6 +766,8 @@ export default {
       scout: 'Opponent film',
       drill: 'Missed drills',
       tokens: 'Short of tokens',
+      home: 'Home',
+      lockers: 'Locker room',
     },
     c: {
       week: {
@@ -825,6 +827,9 @@ export default {
       drill:
         'A missed drill doesn’t use up its day. Run it again, or take the card back and play another into that day.',
       tokens: 'Every game pays tokens, and a win pays more. “{{clinic}}” in Prep pays too.',
+      home: 'Four panels open every part of the game. The one marked “{{badge}}” is where the week goes next.',
+      lockers:
+        'One locker per player: how they feel and whether they can play. Amber is tired or unhappy, red can’t play. Press a locker for the profile.',
     },
   },
   timeout: {
@@ -1556,7 +1561,7 @@ export default {
     steps: [
       {
         title: 'Real data, real schedule',
-        body: 'This is a coaching simulation of the Lake Washington Kangs: real KingCo rosters and schedule, with fictional skills, grades and results. Opponent logos and the season tracker are on this page.',
+        body: 'This is a coaching simulation of the Lake Washington Kangs: real KingCo rosters and schedule, with fictional skills, grades and results. This is Home: four panels open every part of the game.',
       },
       {
         title: 'Set the rotation',

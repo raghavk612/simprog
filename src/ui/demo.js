@@ -9,10 +9,11 @@ import { arena, app } from './page.js';
 import { btn, html, esc, hintJ } from './markup.js';
 
 // Judge demo: a repeatable mid-season save kept under its own key, so a player's own season is never overwritten.
-// It walks through DEMO_VIEWS (route names) with the steps in the locales (demo.steps); J jumps to the final run.
+// It walks through DEMO_VIEWS (route names), from Home, with the steps in the locales (demo.steps); J jumps to the
+// final run.
 const DEMOKEY = 'kangs-demo-season-v1';
 const DEMO_TIMES = ['0:00', '0:25', '0:50', '1:20', '1:50', '2:15', '2:40', '3:00'];
-const DEMO_VIEWS = ['home', 'roster', 'practice', 'game', 'season', 'home', 'data', 'game'];
+const DEMO_VIEWS = ['hub', 'roster', 'practice', 'game', 'season', 'home', 'data', 'game'];
 export let demo = null;
 let realState = null;
 export function enterDemo() {
@@ -27,7 +28,7 @@ export function enterDemo() {
   stopLessons();
   clearPlan();
   save();
-  go('home');
+  go(DEMO_VIEWS[0]);
   notify(t('demo.entered', { w: state.wins, l: state.losses }), {
     type: 'success',
     title: t('demo.jumpedTitle'),

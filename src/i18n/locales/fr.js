@@ -785,6 +785,8 @@ export default {
       scout: 'Vidéo de l’adversaire',
       drill: 'Exercices ratés',
       tokens: 'Pas assez de jetons',
+      home: 'Accueil',
+      lockers: 'Vestiaire',
     },
     c: {
       week: {
@@ -851,6 +853,9 @@ export default {
         'Un exercice raté n’use pas son jour. Recommencez, ou reprenez la carte et jouez-en une autre ce jour-là.',
       tokens:
         'Chaque match rapporte des jetons, une victoire davantage. « {{clinic}} » en Préparation aussi.',
+      home: 'Quatre panneaux ouvrent toutes les parties du jeu. Celui marqué « {{badge}} » montre où la semaine continue.',
+      lockers:
+        'Un casier par joueur : son moral et s’il peut jouer. Orange : fatigué ou mécontent ; rouge : il ne peut pas jouer. Appuyez sur un casier pour voir son profil.',
     },
   },
   timeout: {
@@ -1776,7 +1781,7 @@ export default {
     steps: [
       {
         title: 'Données et calendrier réels',
-        body: 'Ceci est une simulation d’entraîneur des Lake Washington Kangs : effectifs et calendrier réels de KingCo, avec des compétences, des notes et des résultats fictifs. Les logos adverses et le suivi de saison se trouvent sur cette page.',
+        body: 'Ceci est une simulation d’entraîneur des Lake Washington Kangs : effectifs et calendrier réels de KingCo, avec des compétences, des notes et des résultats fictifs. Voici l’Accueil : quatre panneaux ouvrent toutes les parties du jeu.',
       },
       {
         title: 'Composez la rotation',

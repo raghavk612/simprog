@@ -785,6 +785,8 @@ export default {
       scout: 'Video del rival',
       drill: 'Ejercicios fallados',
       tokens: 'Faltan fichas',
+      home: 'Inicio',
+      lockers: 'Vestuario',
     },
     c: {
       week: {
@@ -844,6 +846,9 @@ export default {
       scout: 'Juega {{name}} en un día. Muestra cómo juegan, y mis consejos entre cuartos mejoran.',
       drill: 'Un ejercicio fallado no gasta su día. Repítelo, o retira la carta y juega otra en ese día.',
       tokens: 'Cada partido da fichas, y una victoria da más. «{{clinic}}» en Preparación también da.',
+      home: 'Cuatro paneles abren todas las partes del juego. El que lleva «{{badge}}» es por donde sigue la semana.',
+      lockers:
+        'Una taquilla por jugador: cómo se siente y si puede jugar. Ámbar es cansado o descontento; rojo, no puede jugar. Pulsa una taquilla para ver su perfil.',
     },
   },
   timeout: {
@@ -1740,7 +1745,7 @@ export default {
     steps: [
       {
         title: 'Datos y calendario reales',
-        body: 'Esto es una simulación de entrenador de los Lake Washington Kangs: plantillas y calendario reales de KingCo, con habilidades, notas y resultados ficticios. En esta página están los logotipos de los rivales y el seguimiento de la temporada.',
+        body: 'Esto es una simulación de entrenador de los Lake Washington Kangs: plantillas y calendario reales de KingCo, con habilidades, notas y resultados ficticios. Esto es Inicio: cuatro paneles abren todas las partes del juego.',
       },
       {
         title: 'Prepara la rotación',

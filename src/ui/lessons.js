@@ -16,7 +16,8 @@
 // c, the moment (built by tutorial.js every 100 ms): { view, state, dialog: null | 'huddle' | 'quarter' | 'press' |
 //   'inbox' | 'drill' | 'other', auto, playing, breakPending, shot: { player, n } | null, active (the chapter
 //   running), practice: { plan, cap, running, last: { week, missed } | null }, has(selector) }
-// Screens are named by route (nav.js), so renaming a route means updating them here too.
+// Screens are named by route (nav.js), so renaming a route means updating them here too. Home is `hub`, where a season
+// opens; `home` is Overview.
 import * as E from '../engine.js';
 import { t, formatNumber } from '../i18n/index.js';
 import { NAV } from './nav.js';
@@ -33,7 +34,12 @@ export const FALLBACK_AT = 12; // otherwise, at this possession
 const free = c => !c.dialog;
 const live = c => c.view === 'game' && !!c.state?.match && !c.dialog;
 const between = c => live(c) && !c.playing && !c.breakPending;
+const HOME = 'hub';
 const shopPage = v => NAV.shop.includes(v);
+// Where a break's chapter can begin: a Shop page, or Home, where a season opens.
+const breakPage = v => shopPage(v) || v === HOME;
+// Ending the break: the docked way forward of every Shop page during a break (markup.js wayForward).
+const BREAK_WAY = '.page-action [data-action="break-done"]';
 const symptom = c => timeoutSymptom(c.state.match, c.state.players);
 const ran = c => c.practice?.last?.week === c.state?.week;
 const missed = c =>
@@ -83,7 +89,7 @@ const breakLesson = (id, pause, steps) => ({
   kind: 'chapter',
   chapter: id,
   replay: 'arm',
-  start: c => !!c.state && E.breakDue(c.state) === pause && shopPage(c.view) && free(c),
+  start: c => !!c.state && E.breakDue(c.state) === pause && breakPage(c.view) && free(c),
   begin: c => ({ view: c.view }),
   end: c => E.breakDue(c.state) !== pause,
   steps,
@@ -104,20 +110,20 @@ export const LESSONS = [
     chapter: 'week',
     replay: 'arm',
     start: (c, armed) =>
-      c.view === 'home' &&
+      c.view === HOME &&
       free(c) &&
       !c.state.match &&
       !c.state.finished &&
-      c.state.actions === 3 &&
+      c.state.actions === E.PREP_SLOTS &&
       (armed || (c.state.week === 0 && !c.state.results.length)),
     end: c => c.view === 'game',
     steps: [
       {
         id: 'home',
-        spot: '.home-bar',
-        act: '.hb-go',
-        on: c => c.view === 'home' && free(c),
-        done: c => c.view !== 'home' || ran(c),
+        spot: '.gp-panel[data-group="week"]',
+        act: '.gp-panel[data-group="week"]',
+        on: c => c.view === HOME && free(c),
+        done: c => c.view !== HOME || ran(c),
         say: c => ({ opp: E.opponent(c.state).opponent }),
       },
       {
@@ -265,15 +271,16 @@ export const LESSONS = [
   breakLesson('mid', 'mid', [
     {
       id: 'record',
-      spot: '.scorebug',
-      on: c => shopPage(c.view) && free(c),
+      // the bar's tiles on a laptop; on a phone, which has no bar, Home's Season panel (a phone's Shop page has neither)
+      spot: '.gb-tiles, .gp-panel[data-group="season"]',
+      on: c => breakPage(c.view) && free(c),
       done: (c, m) => c.view !== m.view,
       say: record,
     },
     {
       id: 'after',
-      spot: '.subnav-end [data-action="break-done"]',
-      act: '.subnav-end [data-action="break-done"]',
+      spot: BREAK_WAY,
+      act: BREAK_WAY,
       on: c => shopPage(c.view) && free(c),
       done: () => false,
       say: c => {
@@ -285,8 +292,8 @@ export const LESSONS = [
   breakLesson('playoff', 'playoff', [
     {
       id: 'stakes',
-      spot: '.subnav-end [data-action="break-done"]',
-      act: '.subnav-end [data-action="break-done"]',
+      spot: BREAK_WAY,
+      act: BREAK_WAY,
       on: c => shopPage(c.view) && free(c),
       done: () => false,
     },
@@ -366,6 +373,39 @@ export const LESSONS = [
         on: c => shopPage(c.view) && free(c),
         done: (c, m) => c.view !== m.view || !c.has('.need-tokens'),
         say: () => ({ clinic: t('office.fundraise') }),
+      },
+    ],
+  },
+  // Home: what the four panels are, and which one the week goes to next. In a first season the week chapter speaks on
+  // Home first, so this comes on a later visit.
+  {
+    id: 'home',
+    kind: 'tip',
+    chapter: 'home',
+    replay: 'arm',
+    start: c => c.view === HOME && free(c),
+    steps: [
+      {
+        id: 'home',
+        spot: '.hm-panels',
+        on: c => c.view === HOME && free(c),
+        done: c => c.view !== HOME,
+        say: () => ({ badge: t('flow.next') }),
+      },
+    ],
+  },
+  {
+    id: 'lockers',
+    kind: 'tip',
+    chapter: 'lockers',
+    replay: 'arm',
+    start: c => c.view === 'lockers' && free(c),
+    steps: [
+      {
+        id: 'lockers',
+        spot: '.lr-grid',
+        on: c => c.view === 'lockers' && free(c),
+        done: c => c.view !== 'lockers',
       },
     ],
   },

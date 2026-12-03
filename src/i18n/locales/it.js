@@ -782,6 +782,8 @@ export default {
       scout: 'Video dell’avversario',
       drill: 'Esercizi falliti',
       tokens: 'Gettoni insufficienti',
+      home: 'Home',
+      lockers: 'Spogliatoio',
     },
     c: {
       week: {
@@ -844,6 +846,9 @@ export default {
       drill:
         'Un esercizio fallito non consuma il suo giorno. Riprova, o riprendi la carta e giocane un’altra in quel giorno.',
       tokens: 'Ogni partita dà gettoni, una vittoria di più. Anche «{{clinic}}» in Preparazione.',
+      home: 'Quattro pannelli aprono ogni parte del gioco. Quello con «{{badge}}» indica dove prosegue la settimana.',
+      lockers:
+        'Un armadietto per giocatore: come sta e se può giocare. Ambra: stanco o scontento; rosso: non può giocare. Premi un armadietto per il profilo.',
     },
   },
   timeout: {
@@ -1752,7 +1757,7 @@ export default {
     steps: [
       {
         title: 'Dati e calendario reali',
-        body: 'Questa è una simulazione da allenatore dei Lake Washington Kangs: rose e calendario reali di KingCo, con abilità, voti e risultati fittizi. In questa pagina ci sono i loghi degli avversari e il tracker della stagione.',
+        body: 'Questa è una simulazione da allenatore dei Lake Washington Kangs: rose e calendario reali di KingCo, con abilità, voti e risultati fittizi. Questa è la Home: quattro pannelli aprono ogni parte del gioco.',
       },
       {
         title: 'Imposta la rotazione',

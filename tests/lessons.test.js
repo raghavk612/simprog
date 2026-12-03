@@ -67,7 +67,7 @@ test('nine chapters and the one-time tips, each step with on, done and a line in
   ]);
   assert.deepEqual(
     LESSONS.filter(l => l.kind === 'tip').map(l => l.id),
-    ['lineup', 'inbox', 'scout', 'drill', 'tokens'],
+    ['lineup', 'inbox', 'scout', 'drill', 'tokens', 'home', 'lockers'],
   );
   assert.equal(new Set(LESSONS.map(l => l.id)).size, LESSONS.length, 'ids are unique');
   for (const l of LESSONS) {
@@ -414,10 +414,14 @@ test('a real season: the week chapter starts on Home in week 1 and its steps fol
     dialog: null,
     practice: { plan: [], cap: 3, running: false, last: null, ...practice },
   });
-  assert.equal(W.start(ctx('home'), false), true);
+  assert.equal(W.start(ctx('hub'), false), true);
+  assert.equal(W.start(ctx('home'), false), false, 'Overview is not where a season opens');
   assert.equal(W.start(ctx('roster'), false), false);
   const [home, plan, run, retry] = W.steps;
-  assert.equal(home.done(ctx('home')), false);
+  assert.equal(home.spot, '.gp-panel[data-group="week"]', 'Home’s This week panel is ringed');
+  assert.equal(home.act, home.spot, 'and it is what to press');
+  assert.equal(home.on(ctx('hub')), true);
+  assert.equal(home.done(ctx('hub')), false);
   assert.equal(home.done(ctx('practice')), true, 'left Home for practice');
   const full = ctx('practice', { plan: ['shooting', 'recovery', 'study'] });
   assert.equal(plan.done(full), true, 'filled before the card showed: skipped');
@@ -431,8 +435,8 @@ test('a real season: the week chapter starts on Home in week 1 and its steps fol
   assert.equal(retry.done(ctx('practice', { running: true })), false);
   assert.equal(W.end(ctx('game')), true, 'going to the game ends the chapter');
   s.week = 3;
-  assert.equal(W.start(ctx('home'), false), false, 'not a new season');
-  assert.equal(W.start(ctx('home'), true), true, 'armed: the next fresh practice week');
+  assert.equal(W.start(ctx('hub'), false), false, 'not a new season');
+  assert.equal(W.start(ctx('hub'), true), true, 'armed: the next fresh practice week');
 });
 
 test('the tip-off card opens only when tip-off is the week’s next step, not over a secondary Tip off', () => {
@@ -448,4 +452,64 @@ test('the tip-off card opens only when tip-off is the week’s next step, not ov
   s.scouted = true;
   assert.equal(E.nextStep(s).id, 'tipoff');
   assert.equal(five.on(ctx), true, 'Tip off is the way forward now');
+});
+
+test('the Home and Locker room tips are one-time tips with their lines', () => {
+  // Arrange
+  const s = season(),
+    ctx = view => ({ view, state: s, dialog: null });
+  for (const [id, view, elsewhere] of [
+    ['home', 'hub', 'roster'],
+    ['lockers', 'lockers', 'hubTeam'],
+  ]) {
+    // Act
+    const tip = lessonById(id),
+      [step] = tip.steps;
+    // Assert
+    assert.equal(tip.kind, 'tip', id);
+    assert.equal(tip.steps.length, 1, `${id}: one line`);
+    assert.deepEqual(stepKeys(tip, step), [`tutorial.tip.${id}`]);
+    assert.ok(get(en, `tutorial.tip.${id}`).length > 20, `${id}: its line`);
+    assert.equal(typeof get(en, `tutorial.name.${id}`), 'string', `${id}: its name in Help`);
+    assert.ok(step.spot, `${id}: it rings something`);
+    assert.equal(tip.start(ctx(view)), true, `${id}: it opens on its screen`);
+    assert.equal(tip.start(ctx(elsewhere)), false, `${id}: and nowhere else`);
+    assert.equal(tip.start({ ...ctx(view), dialog: 'other' }), false, `${id}: never under a dialog`);
+    assert.equal(step.done(ctx(view)), false);
+    assert.equal(step.done(ctx(elsewhere)), true, `${id}: leaving the screen closes it`);
+    assert.equal(allowed(tip, 'tips', {}), true, `${id}: shows at the tips level`);
+    assert.equal(allowed(tip, 'tips', { [id]: 'done' }), false, `${id}: once`);
+  }
+  assert.match(en.tutorial.tip.home, /\{\{badge\}\}/, 'the Home tip names the Next step badge');
+  assert.deepEqual(lessonById('home').steps[0].say(ctx('hub')), { badge: en.flow.next });
+});
+test('the break steps point at the docked way forward, and the record step at the tiles or Home’s Season panel', () => {
+  const WAY = '.page-action [data-action="break-done"]';
+  const [record, after] = lessonById('mid').steps,
+    [stakes] = lessonById('playoff').steps;
+  assert.equal(record.spot, '.gb-tiles, .gp-panel[data-group="season"]');
+  for (const step of [after, stakes]) {
+    assert.equal(step.spot, WAY);
+    assert.equal(step.act, WAY);
+  }
+  // the break's chapter begins on Home too, where a season opens, and its first card waits there or on a Shop page
+  const s = season();
+  s.week = E.breakWeeks(s).mid;
+  s.breaksDone = ['pre'];
+  const ctx = view => ({ view, state: s, dialog: null });
+  assert.equal(E.breakDue(s), 'mid');
+  for (const view of ['hub', 'recruit']) {
+    assert.equal(lessonById('mid').start(ctx(view)), true, view);
+    assert.equal(record.on(ctx(view)), true, view);
+  }
+  assert.equal(lessonById('mid').start(ctx('roster')), false);
+  assert.equal(after.on(ctx('hub')), false, 'the way forward is on the Shop pages');
+  assert.equal(after.on(ctx('recruit')), true);
+  for (const l of LESSONS)
+    for (const step of l.steps)
+      assert.doesNotMatch(
+        `${step.spot ?? ''} ${step.act ?? ''}`,
+        /scorebug|subnav-end/,
+        `${l.id}.${step.id}`,
+      );
 });

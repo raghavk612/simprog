@@ -653,6 +653,7 @@ const edges = EDGE_SAVES.map(save => ({
       `one locker per player (${room?.lockers.length} of ${players.length})`,
     );
     const hurt = players.filter(p => p.hurt).map(p => p.id);
+    if (save === 'hurt') h.check(hurt.length > 0, `the save has a player hurt (${hurt.length})`);
     h.check(
       hurt.every(id => room?.lockers.find(l => l.id === id)?.tone === 'lr-bad'),
       `every injured player's locker is marked (${hurt.length})`,
@@ -1079,12 +1080,9 @@ export const scenarios = [
       const mine = () => page.evaluate(() => localStorage.getItem('kangs-three-season-v2'));
       const before = await mine();
       await page.click('#app [data-action="demo-start"]');
-      h.check(await waitForView(page, 'home'), 'the demo opens on Overview');
+      h.check(await waitForView(page, HOME), 'the demo opens on Home, which has no level above it');
       const first = await page.evaluate(demoStep);
       h.check(!!first, `with its card on its first step (${first})`);
-
-      h.check(await back(page, HOME), 'back shows Home');
-      h.check((await page.evaluate(demoStep)) === first, 'the demo’s card is still on its step');
       h.check((await mine()) === before, 'the coach’s own season is untouched');
 
       await page.click('#app .demo-guide [data-action="demo-next"]');
