@@ -56,7 +56,6 @@ function boardBoxes() {
       return r && { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width };
     },
     list = app.querySelector('.pb-cards'),
-    bar = [...document.querySelectorAll('.main-nav')].find(n => getComputedStyle(n).position === 'fixed'),
     totals = [...app.querySelectorAll('.pb-total')];
   return {
     days: box('.pb-days'),
@@ -73,7 +72,7 @@ function boardBoxes() {
     },
     action: box('.page-action'),
     actionFixed: getComputedStyle(app.querySelector('.page-action')).position === 'fixed',
-    floor: bar ? bar.getBoundingClientRect().top : innerHeight, // the bottom of what the bars leave
+    floor: innerHeight, // the bottom of the window: a phone has no bar at its foot
     cardTouch: getComputedStyle(app.querySelector('.pb-card')).touchAction,
     page: { wide: document.documentElement.scrollWidth, window: innerWidth, x: scrollX },
   };
