@@ -27,6 +27,7 @@ import './ui/css/lockers.full.css';
 import './ui/css/lockers.compact.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
+import { watchTurnScroll } from './ui/turnScroll.js';
 import { onSettingsChange } from './settings.js';
 import { perfWanted } from './perfHud.js';
 import { t } from './i18n/index.js';
@@ -82,6 +83,7 @@ async function showSheet() {
 
 // The 3D gym follows the settings, shows the first-person player tag, and reports each play as it resolves.
 watchLayoutMode(); // before the first render: every stylesheet keys off data-mode and data-facing
+watchTurnScroll(); // after it: a phone turned there and back returns to where its page was scrolled
 installGlyphFallback(); // before the first render: a token coin that fails to load shows its SVG instead
 installDrawings(); // before the first render: the drawings' loops and their still frame
 applyArena();
