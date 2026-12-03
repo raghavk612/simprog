@@ -26,6 +26,8 @@ import { render, stage } from '../shell.js';
 import { avatar } from '../avatar.js';
 import { playOnce } from '../uiMotion.js';
 import { gamedayHtml, startingPlan, TACTICS, PACES } from '../views/gameday.js';
+import { fastBarHtml } from '../views/fastBar.js';
+import { demo } from '../demo.js';
 import { endscreen } from './season.js';
 import { nextStepButton } from './home.js';
 
@@ -327,7 +329,7 @@ function liveGame(m) {
     <div class="game-layout">
       <div class="court-panel">
         ${stage('game-arena')} ${scoreBug(m, o)}
-        <p class="play-call" aria-live="polite"> ${esc(arena.presentation()?.clip ? shot(arena.presentation().clip) : t('game.choosePlay'))}
+        <p class="play-call" aria-live="polite"> ${esc(arena.presentation()?.clip ? shot(arena.presentation().clip) : (demo && ui.fastNote) || t('game.choosePlay'))}
         </p>
         <div class="court-drawers">
           <details class="court-drawer commentary-drawer" name="court-drawers" ${feedStartsOpen() ? 'open' : ''}>
@@ -370,6 +372,7 @@ function liveGame(m) {
             </select>
           </label>
           ${speedControls()}
+          ${fastBarHtml({ demo: !!demo, keyMoments: ui.auto && ui.keyMoments, closing: !!ui.closingMatch })}
           ${btn(
             ui.closingMatch
               ? arena.paused

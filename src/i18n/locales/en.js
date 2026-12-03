@@ -1549,7 +1549,11 @@ export default {
       },
       {
         title: 'Coach the game live',
-        body: 'Scout, choose system and tempo, call timeouts and switch cameras. Every possession is simulated from skill, energy, chemistry and tactics.',
+        body: 'Scout, choose system and tempo, call timeouts and switch cameras. Every possession is simulated from skill, energy, chemistry and tactics. Fast forward (demo only): sim to the next decision, watch only the key moments, or sim to the final. The result is the same as watching every play.',
+      },
+      {
+        title: 'A close finish',
+        body: 'Close 4th quarter (C) jumps into a tight fourth quarter. Sim to the next decision (D): the last two minutes. Call a timeout, sim to the last possession, set system and tempo for it, and watch it decide the game.',
       },
       {
         title: 'See why it happened',
@@ -1568,6 +1572,10 @@ export default {
         body: 'Jump ahead to the final run: four games, and a loss ends the season.',
       },
     ],
+    close: 'Close 4th quarter',
+    closeJumped:
+      'A close fourth quarter: Kangs {{home}}, {{opp}} {{away}}, {{clock}} left. Every timeout is still yours.',
+    noClose: 'This demo season has no close fourth quarter.',
   },
   report: {
     kicker: 'Season report card',
@@ -2121,5 +2129,25 @@ export default {
     figures: 'Season figures',
     est: 'Estimated until games are played',
     count: '{{i}} / {{n}}',
+  },
+  fast: {
+    label: 'Fast forward',
+    decision: 'Next decision',
+    keys: 'Key moments',
+    final: 'Final',
+    closing: 'The last possession is on the court.',
+    simmed: 'Simmed {{n}} possessions: Kangs {{home}}, {{opp}} {{away}} · {{period}}, {{clock}} left.',
+    simmedOne: 'Simmed 1 possession: Kangs {{home}}, {{opp}} {{away}} · {{period}}, {{clock}} left.',
+    simmedFinal: 'Simmed {{n}} possessions. Final: Kangs {{home}}, {{opp}} {{away}}.',
+    simmedFinalOne: 'Simmed 1 possession. Final: Kangs {{home}}, {{opp}} {{away}}.',
+    why: {
+      quarter: 'Quarter break.',
+      overtime: 'Tied: overtime.',
+      final: 'The last possession is next: call the play.',
+      close: 'A close game in the last two minutes.',
+      run: 'The visitors are on a run: a timeout?',
+    },
+    keysOn: 'Key moments: only the big plays and a close finish are shown.',
+    keysOff: 'Key moments off.',
   },
 };

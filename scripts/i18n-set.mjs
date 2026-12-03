@@ -5,22 +5,32 @@
 // changes.json maps a locale to dotted keys and their text:
 //   { "en": { "recruit.full": "Roster full" }, "es": { "recruit.full": "Plantilla completa" }, ... }
 // A key that exists has its value replaced; a missing key is added at the end of its block (missing blocks are created).
-// Use null as the value to delete a key. Run `npm run format` and `npm test` afterwards (tests/i18n.test.js checks
+// Use null as the value to delete a key. A number in the path is an element of an array of blocks, as in
+// "demo.steps.4.title"; the element after the last one is added (so a new step is its title and body).
+// Run `npm run format` and `npm test` afterwards (tests/i18n.test.js checks
 // that every locale has the same keys and placeholders).
 import fs from 'node:fs';
 
 const quote = s => `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`;
 
-// Finds the line range of `key:` directly inside the block that starts at line `from` (its `{` line).
-// Locale files are Prettier-formatted: two spaces per level, one key per line, blocks close with `},`.
+// Finds the line range of `key:` directly inside the block that starts at line `from` (its `{` line), or in an array
+// of blocks (its `[` line) the key-th block. Locale files are Prettier-formatted: two spaces per level, one key per line,
+// blocks close with `},` (arrays with `],`).
 function findKey(lines, from, depth, key) {
-  const pad = ' '.repeat(depth * 2);
+  const pad = ' '.repeat(depth * 2),
+    array = /\[\s*$/.test(lines[from]);
+  let n = 0;
   for (let i = from + 1; i < lines.length; i++) {
     const l = lines[i];
-    if (l.startsWith(pad.slice(2) + '}')) return { end: i }; // the block closed without the key
+    if (l.startsWith(pad.slice(2) + '}') || l.startsWith(pad.slice(2) + ']')) return { end: i, array, n }; // closed without it
+    if (array) {
+      // an element is a block (`{` alone on its line) or a short one kept on one line (`{ title: '…', body: '…' },`)
+      if (l.startsWith(pad + '{') && n++ === +key) return { start: i, block: l === pad + '{' };
+      continue;
+    }
     if (!l.startsWith(pad + key + ':') && !l.startsWith(pad + `'${key}':`)) continue;
     // The value ends at the first line, at or after the key, that ends with `,` at this depth (or opens a block).
-    if (/\{\s*$/.test(l)) return { start: i, block: true };
+    if (/[{[]\s*$/.test(l)) return { start: i, block: true };
     let j = i;
     while (!/,\s*$/.test(lines[j])) j++;
     return { start: i, stop: j };
@@ -28,11 +38,11 @@ function findKey(lines, from, depth, key) {
   throw Error(`block at line ${from + 1} never closes`);
 }
 
-// Prettier keeps a short block on one line (`metrics: { a: 'A', b: 'B' },`). Before editing inside one, it is
-// written out one key per line, splitting at the commas that sit outside quotes and inner braces.
+// Prettier keeps a short block on one line (`metrics: { a: 'A', b: 'B' },`, or an array's `{ a: 'A' },`). Before
+// editing inside one, it is written out one key per line, splitting at the commas that sit outside quotes and inner braces.
 function expandInline(lines, i) {
   {
-    const m = /^(\s*)([\w$']+): \{(.+)\}(,?)$/.exec(lines[i]);
+    const m = /^(\s*)(?:([\w$']+): )?\{(.+)\}(,?)$/.exec(lines[i]);
     if (!m) return false;
     const [, pad, key, body, comma] = m,
       parts = [];
@@ -58,7 +68,13 @@ function expandInline(lines, i) {
       } else cur += c;
     }
     if (cur.trim()) parts.push(cur.trim());
-    lines.splice(i, 1, `${pad}${key}: {`, ...parts.map(p => `${pad}  ${p},`), `${pad}}${comma}`);
+    lines.splice(
+      i,
+      1,
+      key ? `${pad}${key}: {` : `${pad}{`,
+      ...parts.map(p => `${pad}  ${p},`),
+      `${pad}}${comma}`,
+    );
     return true;
   }
 }
@@ -74,7 +90,9 @@ function apply(file, changes) {
       if (f.start === undefined) {
         // A missing block is created empty at the end of its parent, then filled like any other.
         const pad = ' '.repeat((d + 1) * 2);
-        lines.splice(f.end, 0, `${pad}${parts[d]}: {`, `${pad}},`);
+        if (f.array && +parts[d] !== f.n)
+          throw Error(`${file}: ${parts.slice(0, d + 1).join('.')} is not the next element`);
+        lines.splice(f.end, 0, f.array ? `${pad}{` : `${pad}${parts[d]}: {`, `${pad}},`);
         Object.assign(f, { start: f.end, block: true });
       }
       if (!f.block && expandInline(lines, f.start)) f.block = true;

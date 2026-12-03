@@ -1,5 +1,7 @@
 // Keyboard shortcuts (rebindable in Settings, see keys.js). They press the visible buttons, so a disabled control
 // stays disabled. ? opens Help, J jumps ahead in the judge demo, and 1–3 pick an answer in the press room and inbox.
+// Only in the judge demo: C jumps to a close fourth quarter, and on the live game D, K and F press its fast-forward
+// buttons (fastsim.js DEMO_KEYS); outside the demo those keys do nothing.
 // In `npm run dev` only, ` (backquote) toggles 64× playback for testing whole games quickly; production builds drop it.
 import { ACTIONS } from '../keys.js';
 import { keys, view, ui } from './store.js';
@@ -8,7 +10,8 @@ import { modal, $ } from './page.js';
 import { setCamera } from './shell.js';
 import { openSettings, toggleSound } from './dialogs.js';
 import { rules } from './handbook.js';
-import { demo, demoJump } from './demo.js';
+import { demo, demoJump, demoClose } from './demo.js';
+import { demoKey } from './fastsim.js';
 import { lessonHoldsKeys } from './tutorial.js';
 
 const press = sel => {
@@ -42,6 +45,13 @@ export function onShortcut(e) {
   if (demo && e.code === 'KeyJ') {
     e.preventDefault();
     demoJump();
+    return;
+  }
+  const fast = demoKey(e.code, !!demo);
+  if (fast) {
+    e.preventDefault();
+    if (fast === 'demo-close') demoClose();
+    else press(`[data-action="${fast}"]`);
     return;
   }
   if (e.key === '?') {

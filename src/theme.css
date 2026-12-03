@@ -3150,3 +3150,51 @@ dialog:has(.huddle) .modal-content {
     transform: none;
   }
 }
+
+/* ---- The judge demo's fast forward on the live game's sideline, under the speed buttons (views/fastBar.js). It is
+   drawn only in the demo. ---- */
+.fast-controls {
+  margin: 14px 0 0;
+}
+.fast-controls > span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ink-3);
+  font-weight: 700;
+  font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
+}
+.fast-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fast-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-height: 34px;
+  margin: 0;
+}
+.fast-buttons button.selected {
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+  box-shadow: inset 0 0 0 2px var(--selected-line);
+}
+.fast-why {
+  width: 0;
+  min-width: 100%; /* wraps within the buttons' width instead of widening the group */
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+@media (pointer: coarse), (max-width: 620px) {
+  .fast-buttons button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 760px) {
+  .live-match .right-rail .fast-controls {
+    flex: 1 1 100%;
+  }
+}
