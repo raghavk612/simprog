@@ -42,7 +42,7 @@ export function uiPicture(
   }${blank ? `<source media="${blank}" srcset="${BLANK}">` : ''}<source type="image/avif" srcset="${set(files, 'avif')}"><source type="image/webp" srcset="${set(files, 'webp')}"><img${imgCls ? ` class="${imgCls}"` : ''} src="${UI_IMG}${files[0][0]}.webp" alt="" width="${w}" height="${h}" decoding="async"></picture>`;
 }
 
-// A small glyph (the token coin, the coach's whistle) in a 24 px box. Its SVG stays underneath, so the box is never empty:
+// A small glyph (the token coin) in a 24 px box. Its SVG stays underneath, so the box is never empty:
 // theme.css shows it when the image fails, a11y.css in high contrast (the render still downloads there and is hidden)
 // and in forced colours (where the render's source is blank). render() rebuilds the page after
 // every change, so a failure is remembered by asset name (failedGlyphs): later renders draw the SVG alone, with no

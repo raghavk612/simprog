@@ -2307,10 +2307,7 @@ export default {
   },
   scorebug: {
     next: 'Prossima',
-    record: 'V–S',
     tokens: 'Gettoni',
-    slots: 'Turni',
-    game: 'Gara',
     over: 'Stagione finita',
   },
   head: {
@@ -2393,5 +2390,8 @@ export default {
         other: '{{n}}º nella {{table}}',
       },
     },
+  },
+  shell: {
+    back: 'Torna a {{page}}',
   },
 };

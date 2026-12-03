@@ -2356,10 +2356,7 @@ export default {
   },
   scorebug: {
     next: 'Prochain',
-    record: 'V–D',
     tokens: 'Jetons',
-    slots: 'Créneaux',
-    game: 'Match',
     over: 'Saison terminée',
   },
   head: {
@@ -2442,5 +2439,8 @@ export default {
         other: '{{n}}e au {{table}}',
       },
     },
+  },
+  shell: {
+    back: 'Retour à {{page}}',
   },
 };

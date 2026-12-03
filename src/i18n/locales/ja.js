@@ -2215,10 +2215,7 @@ export default {
   },
   scorebug: {
     next: '次戦',
-    record: '勝敗',
     tokens: 'トークン',
-    slots: '準備枠',
-    game: '試合',
     over: 'シーズン終了',
   },
   head: {
@@ -2301,5 +2298,8 @@ export default {
         other: '{{table}} {{n}}位',
       },
     },
+  },
+  shell: {
+    back: '{{page}}に戻る',
   },
 };

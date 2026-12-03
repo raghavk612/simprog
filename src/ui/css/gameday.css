@@ -585,7 +585,7 @@
 
 /* ---- The foot: "How the model works", then the way forward ----
    Tip off and the week's next step; the line under them says what tipping off now skips, or why it can't happen yet.
-   Only the purple button is in .page-action (a phone docks it above the tab bar, theme.css), so a secondary Tip off and
+   Only the purple button is in .page-action (a phone docks it at the bottom, theme.css), so a secondary Tip off and
    its line stay in the flow. */
 .gd-foot {
   display: flex;

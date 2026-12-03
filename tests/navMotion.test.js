@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
-import { tabMorphs, scoreValues, scoreFlash, NAV_BUTTONS } from '../src/ui/navMotion.js';
+import { tabMorphs, screenMoves, scoreValues, scoreFlash, NAV_BUTTONS } from '../src/ui/navMotion.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 const season = () => {
@@ -52,9 +52,45 @@ test('no morph under reduced motion or where the browser has no View Transitions
   assert.equal(tabMorphs({ ...click, supported: false }), false);
 });
 
-test('the nav buttons are the top groups and the sub-tabs', () => {
-  assert.match(NAV_BUTTONS, /\.nav-item/);
-  assert.match(NAV_BUTTONS, /\.sub-item/);
+test('the nav buttons are the bar’s tabs and This week’s three big tabs', () => {
+  assert.deepEqual(
+    NAV_BUTTONS.split(',').map(x => x.trim()),
+    ['.gbar .gb-tab', '.wk-tabs .wk-tab'],
+  );
+});
+
+// A screen change by the coach's hand, in a browser with View Transitions and motion on.
+const move = { from: 'hubShop', to: 'skills', supported: true, reduced: false };
+
+test('a screen change moves forward, and back when it goes up a level', () => {
+  assert.equal(screenMoves(move), 'forward', 'a hub to its page');
+  assert.equal(screenMoves({ ...move, from: 'hub', to: 'hubTeam' }), 'forward', 'Home to a hub');
+  assert.equal(screenMoves({ ...move, from: 'season', to: 'bracket' }), 'forward', 'a page to its neighbour');
+  assert.equal(screenMoves({ ...move, from: 'skills', to: 'roster' }), 'forward', 'across sections');
+  assert.equal(screenMoves({ ...move, from: 'skills', to: 'hubShop' }), 'back', 'a page to its hub');
+  assert.equal(screenMoves({ ...move, from: 'hubShop', to: 'hub' }), 'back', 'a hub to Home');
+  assert.equal(screenMoves({ ...move, from: 'skills', to: 'hub' }), 'back', 'a page straight to Home');
+  assert.equal(screenMoves({ ...move, from: 'practice', to: 'hub' }), 'back', 'a week page to Home');
+});
+
+test('Game day moves like any other screen when a tab or a panel opens it', () => {
+  assert.equal(screenMoves({ ...move, from: 'home', to: 'game' }), 'forward');
+  assert.equal(screenMoves({ ...move, from: 'hub', to: 'game' }), 'forward');
+  assert.equal(screenMoves({ ...move, from: 'game', to: 'hub' }), 'back');
+});
+
+test('no screen motion on the way into play: Continue, the purple way forward, Tip off', () => {
+  assert.equal(screenMoves({ ...move, from: 'landing', to: 'hub' }), '', 'Continue');
+  assert.equal(screenMoves({ ...move, from: null, to: 'hub' }), '', 'the first paint');
+  assert.equal(screenMoves({ ...move, way: true }), '', 'the purple way forward');
+  assert.equal(screenMoves({ ...move, from: 'hub', to: 'game', way: true }), '', 'the next step’s panel');
+  assert.equal(screenMoves({ ...move, from: 'game', to: 'game' }), '', 'Tip off redraws Game day');
+  assert.equal(screenMoves({ ...move, to: 'landing' }), '', 'leaving for the title screen');
+});
+
+test('no screen motion under reduced motion or where the browser has no View Transitions', () => {
+  assert.equal(screenMoves({ ...move, reduced: true }), '');
+  assert.equal(screenMoves({ ...move, supported: false }), '');
 });
 
 test('the flash compares the record and the tokens', () => {

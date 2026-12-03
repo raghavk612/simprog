@@ -28,8 +28,13 @@ import { buildSaves } from './fixtures.mjs';
 const root = new URL('..', import.meta.url).pathname,
   out = `${root}ui-shots`;
 const VIEWS = [
+  'hub',
+  'hubTeam',
+  'hubSeason',
+  'hubShop',
   'home',
   'roster',
+  'lockers',
   'practice',
   'game',
   'season',
@@ -160,7 +165,9 @@ function lowContrast(min) {
     return px >= 24 || (bold && px >= 18.66) ? min.large : min.normal;
   };
   const found = new Map();
-  for (const el of document.querySelectorAll('main *, .subnav *, .topbar *, dialog[open] *, .coach-card *')) {
+  for (const el of document.querySelectorAll(
+    'main *, .gbar *, .ghead *, .wk-tabs *, dialog[open] *, .coach-card *',
+  )) {
     if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
     const r = el.getBoundingClientRect(),
       cs = getComputedStyle(el);
@@ -194,7 +201,7 @@ function purpleButtons() {
         // a switch's filled track is its on state, not a button (Settings)
         return r.width && r.height && !el.disabled && !el.closest('#arena, [hidden], [role="switch"]');
       })
-      // the fill can be the button's own or a slanted ::before plate (the way forward in the band)
+      // the fill can be the button's own or a slanted ::before plate (the docked way forward)
       .filter(
         el =>
           getComputedStyle(el).backgroundColor === accent ||
@@ -284,17 +291,38 @@ for (const { device, theme, lang, name } of runs) {
     if (shots) await page.screenshot({ path: `${out}/${run}-${v}.png`, fullPage: true });
   }
   if (wholeApp) {
-    // Dialogs: Help's Lessons tab and Settings > Game (the assistant coach's tips).
-    await page.evaluate(() => document.querySelector('.top-tools [data-action="rules"]').click());
-    await page.waitForSelector('#modal[open]');
-    await page.evaluate(() => document.querySelector('.rule-tabs [role="tab"]:last-child').click());
-    await check(page, run, 'help-lessons', min);
-    await page.keyboard.press('Escape');
-    await page.evaluate(() => document.querySelector('.top-tools [data-action="settings"]').click());
-    await page.waitForSelector('#modal[open] [data-s-tab="game"]');
-    await page.click('#modal [data-s-tab="game"]');
-    await check(page, run, 'settings-game', min);
-    await page.keyboard.press('Escape');
+    // Dialogs: Help's Lessons tab and Settings > Game (the assistant coach's tips), each opened from the control a
+    // person can see: the bar's in full mode, Home's strip in compact mode (a phone reaches them through Home).
+    const openFrom = async action => {
+      await page.evaluate(() => {
+        const b = document.createElement('button');
+        b.dataset.view = 'hub';
+        document.querySelector('#app').append(b);
+        b.click();
+      });
+      await page.waitForFunction(() => document.body.dataset.view === 'hub');
+      const opened = await page.evaluate(action => {
+        const b = [...document.querySelectorAll(`#app [data-action="${action}"]`)].find(e =>
+          e.checkVisibility({ visibilityProperty: true }),
+        );
+        b?.click();
+        return !!b;
+      }, action);
+      if (!opened) problems.push(`${run}: no ${action} button to be seen on Home`);
+      return opened;
+    };
+    if (await openFrom('rules')) {
+      await page.waitForSelector('#modal[open]');
+      await page.evaluate(() => document.querySelector('.rule-tabs [role="tab"]:last-child').click());
+      await check(page, run, 'help-lessons', min);
+      await page.keyboard.press('Escape');
+    }
+    if (await openFrom('settings')) {
+      await page.waitForSelector('#modal[open] [data-s-tab="game"]');
+      await page.click('#modal [data-s-tab="game"]');
+      await check(page, run, 'settings-game', min);
+      await page.keyboard.press('Escape');
+    }
   }
   await page.close();
 }

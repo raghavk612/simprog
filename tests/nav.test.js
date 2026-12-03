@@ -15,6 +15,7 @@ import {
   nextStepKey,
   nextStepLabel,
   dockedGo,
+  dockedWay,
   subTabs,
   breakFoot,
   tabNumber,
@@ -210,6 +211,28 @@ test('the docked way forward: on the hubs, the Skill tree and the Locker room; e
     assert.equal(dockedGo(pre, v), 'next', v);
   for (const v of [...NAV.week, 'hub']) assert.equal(dockedGo(pre, v), null, v);
 });
+test('the docked way forward as a button: the next step’s label with its page or its action, or ending the break', () => {
+  const s = at('practice');
+  assert.deepEqual(dockedWay(s, 'skills'), { label: nextStepLabel(s), action: null, view: 'practice' });
+  assert.equal(dockedWay(s, 'practice'), null, 'none where dockedGo has none');
+  assert.equal(dockedWay(s, 'hub'), null);
+  // The press room is a dialog: the button runs the step's action instead of opening a page.
+  const press = at('press'),
+    step = E.nextStep(press);
+  assert.ok(step.action, 'the press step has an action');
+  assert.deepEqual(dockedWay(press, 'roster'), {
+    label: nextStepLabel(press),
+    action: step.action,
+    view: null,
+  });
+  // During a break a Shop page ends the break, in the break's own words.
+  const pre = at('break');
+  assert.deepEqual(dockedWay(pre, 'hubShop'), {
+    label: en.flow.done[E.breakDue(pre)],
+    action: 'break-done',
+    view: null,
+  });
+});
 test('the Shop lessons follow the Shop tabs in order, one line each', () => {
   const shop = LESSONS.filter(l => l.chapter === 'shop');
   assert.deepEqual(
@@ -240,29 +263,15 @@ test('the judge demo and the lessons only use screens that exist', () => {
   assert.ok(tour.length >= 5, 'the lessons name their screens');
   for (const v of [...demo, ...tour]) assert.ok(ROUTES.includes(v), v);
 });
-// Home and the hubs get their names with their lines, and the five new screens their pages with the new shell. Until
-// then they wait here. A route that has what it waits for must come off its list, so both lists end empty and go.
-const TO_COME = {
-  name: [],
-  page: ['hub', 'hubTeam', 'hubSeason', 'hubShop', 'lockers'],
-};
 test('every screen has a page to draw and a name on its tab', () => {
   const drawn = /const PAGES = \{([^}]*)\}/
     .exec(shell)[1]
     .split(',')
     .map(x => x.split(':')[0].trim())
     .filter(Boolean);
-  const has = { page: v => drawn.includes(v), name: v => typeof en.nav[v] === 'string' };
-  for (const v of ROUTES)
-    for (const what of ['page', 'name']) {
-      const waits = TO_COME[what].includes(v);
-      assert.equal(
-        has[what](v),
-        !waits,
-        waits ? `${v} has its ${what} now: take it off TO_COME.${what}` : `${v} needs a ${what}`,
-      );
-    }
-  for (const v of [...TO_COME.name, ...TO_COME.page])
-    assert.ok(ROUTES.includes(v), `TO_COME: ${v} is a route`);
+  for (const v of ROUTES) {
+    assert.ok(drawn.includes(v), `${v} needs a page`);
+    assert.equal(typeof en.nav[v], 'string', `${v} needs a name`);
+  }
   for (const g of Object.keys(NAV)) assert.equal(typeof en.nav.groups[g], 'string', g);
 });

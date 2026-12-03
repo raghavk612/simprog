@@ -100,6 +100,16 @@ export function finishAll() {
   for (const finish of [...playing]) finish();
 }
 
+// Counts a motion that something else plays (a View Transition) among those any input ends: `end` is called by
+// finishAll(), once, unless the returned function was called first (the motion ended by itself).
+export function endOnInput(end) {
+  const finish = () => {
+    if (playing.delete(finish)) end();
+  };
+  playing.add(finish);
+  return () => void playing.delete(finish);
+}
+
 // Any input ends every motion at its end state, before the page handles it (capture phase). A held key's auto-repeat
 // is the same press, not new input: holding Space through an unlock leaves its celebration playing.
 export function installFinishOnInput(doc) {

@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { MOTION_MS, holdFraction, holdOutcome, dragStarted, isVirtualPointer } from '../src/ui/uiMotion.js';
+import {
+  MOTION_MS,
+  holdFraction,
+  holdOutcome,
+  dragStarted,
+  isVirtualPointer,
+  endOnInput,
+  finishAll,
+} from '../src/ui/uiMotion.js';
 
 test('a hold confirms at 700 ms, drains before it, and a click without a press asks first', () => {
   assert.equal(holdOutcome({ pressed: true, elapsed: 699 }), 'drain');
@@ -24,6 +32,17 @@ test('a screen reader’s pointer press is told from a person’s, as React Aria
 });
 test('a drag starts after 6 px of travel, so a tap stays a click', () => {
   assert.deepEqual([dragStarted(3, 4), dragStarted(6, 0), dragStarted(-4, -5)], [false, true, true]);
+});
+test('a motion played elsewhere ends on any input, once, unless it ended by itself first', () => {
+  let ended = 0;
+  endOnInput(() => ended++);
+  finishAll();
+  finishAll();
+  assert.equal(ended, 1, 'the first input ends it, and only that one');
+  const done = endOnInput(() => ended++);
+  done();
+  finishAll();
+  assert.equal(ended, 1, 'a motion that ended by itself is not ended again');
 });
 test('the motion limits in script match the stylesheet’s tokens', () => {
   const css = fs.readFileSync(new URL('../src/ui/css/game.css', import.meta.url), 'utf8');

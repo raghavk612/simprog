@@ -122,7 +122,7 @@ function place(r) {
     w = card.offsetWidth,
     h = card.offsetHeight,
     dock = phone(),
-    // a phone's way-forward bar (.page-action, docked above the tab bar): the card sits above it, never over it
+    // a phone's way-forward bar (.page-action, docked at the bottom): the card sits above it, never over it
     bar = $('.page-action'),
     foot = 84 + (dock && bar && getComputedStyle(bar).position === 'fixed' ? bar.offsetHeight : 0);
   if (ring) {

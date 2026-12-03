@@ -2287,10 +2287,7 @@ export default {
   },
   scorebug: {
     next: 'Próximo',
-    record: 'G–P',
     tokens: 'Fichas',
-    slots: 'Turnos',
-    game: 'Part.',
     over: 'Temporada terminada',
   },
   head: {
@@ -2373,5 +2370,8 @@ export default {
         other: '{{n}}.º en la {{table}}',
       },
     },
+  },
+  shell: {
+    back: 'Volver a {{page}}',
   },
 };

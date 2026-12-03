@@ -341,8 +341,8 @@
 }
 
 /* ---- The hint, while a bench player is picked ----
-   The last thing in the column, so it moves nothing when it appears, and it sticks to the window's foot (above a
-   phone's tab bar) while the court is on screen. Dark with a gold edge in both themes, as the cards are. */
+   The last thing in the column, so it moves nothing when it appears, and it sticks to the window's foot while the
+   court is on screen. Dark with a gold edge in both themes, as the cards are. */
 .ct-hint {
   position: sticky;
   bottom: calc(var(--tabh, 0px) + 12px);
@@ -360,7 +360,7 @@
   font: 700 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
   letter-spacing: 0.04em;
 }
-/* A phone docks the way forward above its tab bar (theme.css), and the hint stands clear of it, as notifications do. */
+/* A phone docks the way forward at the bottom (theme.css), and the hint stands clear of it, as notifications do. */
 @media (max-width: 620px) {
   body:has(.page-action) .ct-hint {
     bottom: calc(var(--tabh) + var(--action-bar-h, 64px) + 12px);

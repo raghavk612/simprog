@@ -34,7 +34,7 @@
 //   check(cond, msg)   the scenario fails with msg unless cond; returns cond. A scenario also fails on a script error,
 //                      and when it never calls this.
 //   log(msg)           a line printed under the scenario's result (a measurement)
-//   open(view)         opens a page as a data-view button would; true once it shows
+//   open(view)         opens a page as a data-view button would; true once it shows and its screen change has played
 //   rotate()           turns the window (swaps its width and height); returns the new layout()
 //   layout()           { mode: 'compact' | 'full', facing: 'upright' | 'sideways' }, as <html> carries them
 //   frames(ms)         watches the frames for ms: { median, p95, n }, the intervals between them in ms
@@ -232,8 +232,14 @@ function helpers(page, { failures, notes, tally }) {
         b.click();
         b.remove();
       }, view);
+      // the page, then the end of the screen change (shell.js goByHand keeps data-screen on <html> while it plays),
+      // so what a scenario measures next is the page at rest
       return page
-        .waitForFunction(v => document.body.dataset.view === v, view, { timeout: OPEN_TIMEOUT_MS })
+        .waitForFunction(
+          v => document.body.dataset.view === v && !document.documentElement.dataset.screen,
+          view,
+          { timeout: OPEN_TIMEOUT_MS },
+        )
         .then(
           () => true,
           () => false,
@@ -367,6 +373,9 @@ async function play(browser, base, sc, saves) {
     if (at === 'season') {
       await page.click('#app [data-action="continue"]');
       await page.waitForFunction(() => (document.body.dataset.view ?? 'landing') !== 'landing');
+      // The pointer leaves where Continue was, for the window's corner: left there it hovers whatever a later page
+      // lays out under that spot, and a hovered move or card sits 2 px higher than its neighbours.
+      if (!sc.touch) await page.mouse.move(0, 0);
     }
     await page.evaluate(() => document.fonts.ready.then(() => null));
     await sc.run(page, helpers(page, { failures, notes, tally }));

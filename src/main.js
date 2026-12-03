@@ -18,6 +18,10 @@ import './ui/css/roster.css';
 import './ui/css/roster-profile.css';
 import './ui/css/roster.full.css';
 import './ui/css/roster.compact.css';
+import './ui/css/shell.css';
+import './ui/css/shell-hubs.css';
+import './ui/css/shell.full.css';
+import './ui/css/shell.compact.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
 import { onSettingsChange } from './settings.js';
@@ -74,7 +78,7 @@ async function showSheet() {
 
 // The 3D gym follows the settings, shows the first-person player tag, and reports each play as it resolves.
 watchLayoutMode(); // before the first render: every stylesheet keys off data-mode and data-facing
-installGlyphFallback(); // before the first render: a coin or whistle that fails to load shows its SVG instead
+installGlyphFallback(); // before the first render: a token coin that fails to load shows its SVG instead
 installDrawings(); // before the first render: the drawings' loops and their still frame
 applyArena();
 setInterval(fpHud, 150);

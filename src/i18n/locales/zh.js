@@ -2064,10 +2064,7 @@ export default {
   },
   scorebug: {
     next: '下一场',
-    record: '胜负',
     tokens: '代币',
-    slots: '时段',
-    game: '场次',
     over: '赛季结束',
   },
   head: {
@@ -2150,5 +2147,8 @@ export default {
         other: '{{table}}第 {{n}} 名',
       },
     },
+  },
+  shell: {
+    back: '返回{{page}}',
   },
 };

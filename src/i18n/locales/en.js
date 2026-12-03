@@ -2078,10 +2078,7 @@ export default {
   },
   scorebug: {
     next: 'Next',
-    record: 'W–L',
     tokens: 'Tokens',
-    slots: 'Slots',
-    game: 'GM',
     over: 'Season over',
   },
   head: {
@@ -2164,5 +2161,8 @@ export default {
         other: '{{n}}th in the {{table}}',
       },
     },
+  },
+  shell: {
+    back: 'Back to {{page}}',
   },
 };

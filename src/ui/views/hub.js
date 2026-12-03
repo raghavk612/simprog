@@ -20,6 +20,8 @@ const GEAR = icon(
 const QUESTION = icon(
   '<circle cx="12" cy="12" r="9"/><path d="M9.3 9.4a2.8 2.8 0 115 1.8c-.9.9-2.3 1.4-2.3 3"/><path d="M12 17.4v.2"/>',
 );
+// Settings and Help as icon buttons, by their data-action: Home's strip and the shell's bar draw the same two.
+export const TOOL_ICONS = { settings: GEAR, rules: QUESTION };
 
 // ---- The lines ----
 

@@ -6,6 +6,7 @@ import { opponentLogo } from '../logos.js';
 import { keys, state, ui, view } from './store.js';
 import { glyphImage, isLiveMatch, logoMark, uiPicture } from './art.js';
 import { headModel } from './pageHead.js';
+import { dockedWay, parentOf } from './nav.js';
 import { esc, html } from './html.js';
 import { issueText } from './lists.js';
 
@@ -24,10 +25,28 @@ export const svg = (d, cls = '') =>
 export const kbd = k => `<kbd class="key${k.length > 2 ? ' kw' : ''}">${k}</kbd>`;
 export const micon = k => `<span class="mouse-icon">${svg(MOUSE[k])}</span>`;
 export const link = (href, label) => `<a href="${href}" target="_blank" rel="noreferrer">${label}</a>`;
+// The back control of a page under a hub, "‹ Shop": one level up (nav.js parentOf). Nothing on a hub or a week page,
+// where one level up is Home, which the logo or the Home button opens. `cls` says where it is drawn.
+export function backControl(page, cls) {
+  const up = parentOf(page);
+  if (!up || !parentOf(up)) return '';
+  const name = t(`nav.${up}`);
+  return `<button class="g-back ${cls}" data-view="${up}" aria-label="${esc(t('shell.back', { page: name }))}"><span class="g-back-mark" aria-hidden="true">‹</span>${name}</button>`;
+}
+// The docked way forward of a screen without its own (nav.js dockedWay), as the page's one .page-action: the week's
+// next step, or ending the break. '' where the screen has none docked.
+export function wayForward(page = view) {
+  const way = dockedWay(state, page);
+  if (!way) return '';
+  const target = way.action ? `data-action="${way.action}"` : `data-view="${way.view}"`;
+  return `<div class="page-action g-way"><button class="primary small" ${target}>${way.label}</button></div>`;
+}
 // The header at the top of every page but Home (pageHead.js says what it holds): a full-bleed band with the title, the
 // sub-line, the page's name as a giant outlined ghost word (decoration, hidden from screen readers), up to three stat
-// chips of the page's own, and from 1200 px the group's render (a phone never downloads it). shell.js render() adds
-// .enter when the page changes (pageHead.js headEnters).
+// chips of the page's own, and from 1200 px the group's render (a phone never downloads it). A page under a hub has the
+// back control before its title (a phone's header carries it instead, and css/shell.css hides this copy there), and a
+// page without a way forward of its own has the docked one at the header's end (a phone docks it at the bottom).
+// shell.js render() adds .enter when the page changes (pageHead.js headEnters).
 // The render is not emitted where the page hides the header (the live game and replays); a phone, forced colours and a
 // system's more-contrast setting get a blank source, so it is not downloaded there (art.js). The app's high contrast
 // turned on by hand still downloads it, and a11y.css hides it.
@@ -38,7 +57,7 @@ export function header(title, description = '', page = view) {
     <header class="page-head">
       <span class="ph-ghost" aria-hidden="true">${has(m.ghost) ? t(m.ghost) : ''}</span>
       <div class="ph-text">
-        <h1 tabindex="-1">${title}</h1>
+        <div class="ph-title">${backControl(page, 'ph-back')}<h1 tabindex="-1">${title}</h1></div>
         ${description ? `<p class="ph-sub">${description}</p>` : ''}
       </div>
       ${
@@ -46,6 +65,7 @@ export function header(title, description = '', page = view) {
           ? `<dl class="ph-chips">${m.chips.map(c => `<div class="ph-chip ph-${c.id}"><dt>${t(c.label)}</dt><dd>${c.value}</dd></div>`).join('')}</dl>`
           : ''
       }
+      ${wayForward(page)}
       ${hero ? uiPicture(hero, { w: 480, h: 270, cls: 'ph-hero', media: '(max-width: 1199px)' }) : ''}
     </header>`;
 }
@@ -124,19 +144,18 @@ const MOUSE = {
     '<rect x="7" y="3" width="10" height="16" rx="5"/><path d="M12 6.5v3"/><path d="M10 13.5l2 2 2-2"/>',
   tap: '<path d="M9 11V5.5a1.5 1.5 0 013 0V10l4.6 1a2 2 0 011.6 2.3L17.5 18a3 3 0 01-3 2.5H11a3 3 0 01-2.4-1.2L5.3 15a1.4 1.4 0 012.1-1.9L9 14.5"/>',
 };
-// The top bar's tabs, in order. Each opens the first page of its group in NAV (nav.js).
+// The bar's section tabs, in order. Each opens what nav.js tabTarget says: its section's hub, or the week's current step.
 export const TAB_ICONS = {
   week: '<path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.8V19h12V9.8M10 19v-5h4v5"/>',
   team: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3.3 2.7-5 5.5-5s4.9 1.7 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.8 14.2c2.4.1 4 1.6 4.7 4.8"/>',
   season: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8 14h3M8 17h6"/>',
   shop: '<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V6.5a3 3 0 016 0V10"/>',
 };
-// The navigation's own glyphs: the coach chip's whistle and the scorebug's token coin. Their renders (art.js glyphImage)
-// sit on top; these SVGs show when an image fails, in high contrast and in forced colours.
+// The shell's own glyphs: the token coin, whose render (art.js glyphImage) sits on top while this SVG shows when the
+// image fails, in high contrast and in forced colours; and the Home button's house.
 export const NAV_GLYPHS = {
-  whistle:
-    '<circle cx="9" cy="14.5" r="5.5"/><path d="M11.5 9.6L20.5 7v4.6l-5.6 1.4"/><circle cx="9" cy="14.5" r="1.6"/><path d="M5.5 9.5L3.5 5"/>',
   coin: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.2"/><path d="M12 9.2v5.6"/>',
+  home: '<path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 9.6V20h13V9.6"/><path d="M9.5 20v-6h5v6"/>',
 };
 // Prep's practice plans, in the order of E.plans.
 export const PLAN_ICONS = [

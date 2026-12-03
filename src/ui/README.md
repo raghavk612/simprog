@@ -26,10 +26,10 @@ write templates over as many lines as you like. Put text from the save or the da
 | `html.js`             | `html` and `esc` with no imports, for the views (`markup.js` re-exports them) |
 | `markup.js`           | `html`, `esc`, `btn`, `header`, icons, small text helpers                     |
 | `nav.js`              | routes (`ROUTES`), their levels, where tabs lead, the docked way forward      |
-| `shell.js`            | `PAGES`, top bar, the band under it, `render()`, `go()`, camera buttons       |
-| `scorebug.js`         | what the band's scorebug shows (next game, record, tokens, slots, track)      |
+| `shell.js`            | `PAGES`, the bar, the phone's header, `render()`, `go()`, going back a level  |
+| `scorebug.js`         | the next game, record and tokens read from the save (the bar's tiles, Home)   |
 | `pageHead.js`         | what a page header holds (ghost word, group render, stat chips), its entrance |
-| `navMotion.js`        | when the open tab's plate morphs and when the record or tokens flash          |
+| `navMotion.js`        | when a screen change moves, the open tab morphs and the tokens flash          |
 | `uiMotion.js`         | motion limits (`MOTION_MS`), play once, flight, count, finish on any input    |
 | `seasonModel.js`      | the Journal's game strip, the Bracket's seed, what the context rail holds     |
 | `rail.js`             | the context rail beside Journal, Bracket and Standings                        |
@@ -84,35 +84,49 @@ write templates over as many lines as you like. Put text from the save or the da
   (`weekPage`: Prep, Game day or Overview). `ROUTES` lists every route. `parentOf(route)` is one level up, for the back
   control and the browser's back: a page to its hub, a hub or a week page to Home. `tabTarget(state, group)` is what a
   section's tab opens, and `nextPanel(state)` is Home's panel that holds the next step, with the page it opens.
+- **The shell** (`shell.js`, `css/shell.css`): `render()` draws both the laptop's bar (`.gbar`: the logo to Home, the
+  four section tabs, the Tokens and Next game tiles, Settings and Help) and the phone's header (`.ghead`: the Home
+  button, the back control, the screen's name), and the layout mode shows one, so turning a phone never re-renders. A
+  phone has no tab bar: Home is its menu, and Settings and Help are on Home's strip. This week's pages have three big
+  tabs at their top (`.wk-tabs`). During a live game the top is one slim row (`.gb-live`) with Home, Settings and Help.
+  `go(v)` opens a page and adds a history entry when the page has a level above it, so the browser's back goes up one
+  level (`parentOf`) instead of leaving the game. A screen change by the coach's hand (`goByHand`: a tab, a panel, the
+  Home button, a back control, the browser's back) is a View Transition of the page under the bar, forward or back
+  (`navMotion.js screenMoves`); never on the way into play (Continue, the purple way forward, Tip off) and never under
+  reduced motion.
 - **The way forward:** a screen has one purple button. Screens without their own get one docked (`dockedGo` in `nav.js`
-  decides which): the week's next step on the hubs and on every Team, Season and Shop page, labelled by `nextStepLabel`,
-  or ending the break on a Shop page and the Shop hub during a break. Never on This week's pages or Home, on the Roster
-  while the lineup has a problem, or on the page the step opens. Today's shell docks it at the end of the row under the
-  top bar. A page with its own primary wraps it in `<div class="page-action">` (the button, its disabled reason, at most
-  one short status line; one per page): in the flow on a desktop, a bar docked above the tab bar on a phone. A selected
-  tab, filter or toggle uses the `--selected-*` tokens in `theme.css`, never the purple fill.
+  decides which, `wayForward()` in `markup.js` draws it): the week's next step on the hubs and on every Team, Season and
+  Shop page, labelled by `nextStepLabel`, or ending the break on a Shop page and the Shop hub during a break. Never on
+  This week's pages or Home, on the Roster while the lineup has a problem, or on the page the step opens. It stands at
+  the end of the page's header (`header()` draws it) or the hub's; a phone docks it at the bottom. A page with its own
+  primary wraps it in `<div class="page-action">` (the button, its disabled reason, at most one short status line; one
+  per page): in the flow on a desktop, a bar docked at the bottom on a phone. A selected tab, filter or toggle uses the
+  `--selected-*` tokens in `theme.css`, never the purple fill.
 - **A page's header:** start the page with `header(title, subLine)` (`markup.js`); it draws the band, the ghost word (the
   page's `nav.<route>` name), the group's render from 1200 px and the page's stat chips (`headChips` in `pageHead.js`:
-  at most three, never a number the scorebug shows). Home has none. The title slides in only when the page changes.
-  The ghost word is sized after each render to show whole beside the render (`fitGhost` in `shell.js`, `ghostFit` in
-  `pageHead.js`).
+  at most three, never a number the bar's tiles show). A page under a hub gets the back control ("‹ Shop") before its
+  title, and a page without its own way forward gets the docked one at the header's end. Home has none. The title slides
+  in only when the page changes. The ghost word is sized after each render to show whole beside the render (`fitGhost`
+  in `shell.js`, `ghostFit` in `pageHead.js`).
 - **The layout** (`theme.css`, "Layout that fills the screen"): everything sits on one 1600 px grid (`--shell-max`);
   beyond it a wide screen shows the floor texture in the margins. Journal, Bracket and Standings wrap their body
   in `withRail()` (`rail.js`): a 320 px rail from 1440 px, under the page below that, with information and secondary
-  links only (never the way forward, never a scorebug number; `seasonModel.js railModel`). Where two columns differ in
+  links only (never the way forward, never a number the bar or Home shows; `seasonModel.js railModel`). Where two columns differ in
   height, the shorter one is `position: sticky; top: 16px`.
-- **The navigation's look** (`theme.css`, "Game navigation"): slanted slabs at one angle (`--slant`), each slant on a
-  decorative `::before` so the button itself stays a rectangle with its focus ring; the open page is an inverted plate
-  with a `--tab-edge` bar. Sub-tabs carry a numeral only where their order is real (`tabNumber` in `nav.js`). High
-  contrast and forced colours for it are at the end of `a11y.css`. Motion plays once per change and never loops: a nav
-  click morphs the open plates (a View Transition, `goFromNav` in `shell.js`), and a changed record or token count
-  flashes a gold underline; `navMotion.js` decides both, and reduced motion and Fewer flashes turn them off.
+- **The navigation's look** (`css/shell.css`): slanted slabs at one angle (`--slant`), each slant on a decorative
+  `::before` so the button itself stays a rectangle with its focus ring. A section tab is tinted with its section's
+  colour and has a short bar in that colour that grows on hover; the open one is an inverted plate with the bar at full
+  width. This week's tabs carry a numeral, since their order is real (`tabNumber` in `nav.js`). High contrast and forced
+  colours for it are at the end of `a11y.css`. Motion plays once per change and never loops: a screen change moves the
+  page, a nav click also morphs the open plates, and a changed token count flashes a gold underline; `navMotion.js`
+  decides all three, and reduced motion and Fewer flashes turn them off.
 - **The game screens' stylesheets** (`src/ui/css/`): `game.css` holds the motion tokens (`--t-hover` 120 ms,
   `--t-screen` 260 ms, `--t-flight` 460 ms, `--t-feedback` 600 ms, `--t-reveal` 900 ms, `--t-celebrate` 2 s,
   `--t-hold` 700 ms, `--ease-game`); use them, never a literal duration. Each screen has `<screen>.css` (what both
   layouts share), `<screen>.full.css` (laptop) and `<screen>.compact.css` (phone), all imported in `main.js` between
-  `theme.css` and `a11y.css` (the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`, and the
-  player profile is `roster-profile.css`, right after `roster.css`). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
+  `theme.css` and `a11y.css` (the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`, the
+  player profile is `roster-profile.css`, right after `roster.css`, and Home and the hubs are `shell-hubs.css`, right
+  after `shell.css`). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
   `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the
   interface plays once and holds, so no `infinite` in these files. `tests/theme.test.js` checks all of this.
 - **The shared components** (`views/`, drawn by `game.css`, and the card by `card.css`, which loads right after it;

@@ -1,5 +1,5 @@
 // Checks the still renders in public/images/ui (src/ui/art.js) in Chrome: which image files each page asks for (a hidden
-// render must not be downloaded), that the coin and whistle fall back to their SVG when the image fails, in high contrast
+// render must not be downloaded), that the bar's token coin falls back to its SVG when the image fails, in high contrast
 // and in forced colours, and a screenshot of each place a render is wired. Prints one line per scenario and exits 1 on a
 // problem.  npm run check:art [-- --out ui-shots/game-nav-t4]
 import fs from 'node:fs';
@@ -106,8 +106,8 @@ for (const theme of ['dark', 'light']) {
   expect(!has(r, 'skills', /^empty-skills/), `${theme}: Skills fetched the render it no longer shows`);
   expect(has(r, 'practice', /^hero-week\.avif$/), `${theme}: header render not fetched`);
   expect(
-    r.season.glyphs.length === 2 && r.season.glyphs.every(g => g.img && !g.svg && g.loaded),
-    `${theme}: coin and whistle render`,
+    r.season.glyphs.length === 1 && r.season.glyphs.every(g => g.img && !g.svg && g.loaded),
+    `${theme}: the coin renders`,
   );
   console.log(
     `desk-${theme}`,
@@ -187,11 +187,11 @@ for (const theme of ['dark', 'light']) {
     shotViews: ['season', 'skills'],
   });
   expect(
-    fc.season.glyphs.length === 2 && fc.season.glyphs.every(g => g.svg && !g.img),
-    'forced colours: glyphs must be the SVG',
+    fc.season.glyphs.length === 1 && fc.season.glyphs.every(g => g.svg && !g.img),
+    'forced colours: the coin must be the SVG',
   );
   for (const v of ['season', 'bracket', 'skills'])
-    expect(!has(fc, v, /^(hero|empty|coin|whistle)/), `forced colours ${v}: fetched ${fc[v].files}`);
+    expect(!has(fc, v, /^(hero|empty|coin)/), `forced colours ${v}: fetched ${fc[v].files}`);
   console.log(
     'forced colours files',
     JSON.stringify(
@@ -206,23 +206,17 @@ for (const theme of ['dark', 'light']) {
 // 5. An image that fails: the glyph box shows its SVG, never an empty box, and a second render does not ask again.
 {
   const f = await run('broken', {
-    abort: /\/(coin|whistle)-/,
+    abort: /\/coin-/,
     views: ['season', 'bracket', 'season'],
     shotViews: ['season'],
   });
   for (const v of ['season', 'bracket'])
     expect(
-      f[v].glyphs.length === 2 && f[v].glyphs.every(g => g.svg && !g.img),
+      f[v].glyphs.length === 1 && f[v].glyphs.every(g => g.svg && !g.img),
       `broken images ${v}: ${JSON.stringify(f[v].glyphs)}`,
     );
-  expect(
-    !f.bracket.files.some(x => /^(coin|whistle)/.test(x)),
-    `a later render asked again: ${f.bracket.files}`,
-  );
-  console.log(
-    'broken: requests of the first render',
-    JSON.stringify(f.all.filter(x => /^(coin|whistle)/.test(x))),
-  );
+  expect(!f.bracket.files.some(x => /^coin/.test(x)), `a later render asked again: ${f.bracket.files}`);
+  console.log('broken: requests of the first render', JSON.stringify(f.all.filter(x => /^coin/.test(x))));
 }
 await browser.close();
 await server.close();

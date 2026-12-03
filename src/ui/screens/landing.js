@@ -190,7 +190,7 @@ export async function startSeason(form) {
     clearPlan();
     save();
     play('whistle');
-    setView('home');
+    setView('hub');
     render();
     arena.setView('broadcast');
     $('main h1')?.focus({ preventScroll: true });
@@ -202,7 +202,7 @@ export async function startSeason(form) {
     launching = false;
   }
 }
-// Continue on the title screen (with the fly-in), or the brand link back to Home.
+// Continue on the title screen (with the fly-in), or the `home` action: both open Home.
 export async function enterSeason(fromTitle) {
   if (launching) return;
   play('uiClick');
@@ -212,7 +212,7 @@ export async function enterSeason(fromTitle) {
       await leaveTitle();
     }
     formOpen = false;
-    go('home');
+    go('hub');
   } catch (err) {
     restoreTitle();
     throw err;

@@ -34,15 +34,18 @@
    theme.css belongs here (tests/theme.test.js checks). */
 :is(:lang(ja), :lang(zh), :lang(hi), .a11y-font-modern, .a11y-font-readable)
   :is(
-    .topbar .main-nav .nav-item,
-    .top-tools button,
-    .subnav .sub-item,
-    .subnav .break-name,
-    .subnav .page-action > .primary,
+    .gb-tab,
+    .gb-tile > dt,
+    .gb-val,
+    :root[data-mode='compact'] .gb-live .gb-home,
+    .wk-tab,
+    .gh-home,
+    .gh-title,
+    .g-back,
+    .g-way > .primary,
+    .sh-home,
+    .sh-title,
     body:not(.live-match) .page-action > .primary,
-    .scorebug dt,
-    .sb-next dd > span,
-    .sb-next dd b,
     .page-head h1,
     .ph-ghost,
     .ph-chip dt,
@@ -128,8 +131,8 @@
   font-synthesis-style: none;
   text-transform: none;
 }
-/* Letter-spacing breaks conjunct characters in Devanagari, so Hindi drops the tracking the navigation, headers,
-   scorebug, rail and strip add to their Latin capitals. */
+/* Letter-spacing breaks conjunct characters in Devanagari, so Hindi drops the tracking the navigation, headers, rail
+   and strip add to their Latin capitals. */
 :lang(hi) * {
   letter-spacing: normal !important;
 }
@@ -169,23 +172,8 @@
 body {
   overflow-wrap: break-word;
 }
-.topbar {
-  flex-wrap: wrap;
-  row-gap: 2px;
-}
-.topbar > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
 .quick {
   overflow-wrap: anywhere;
-}
-/* Translated menu names can be longer than the English ones: wrap instead of clipping. */
-.nav-label {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  line-height: 1.15;
 }
 
 /* ---- Skip link, screen-reader text, focus ---- */
@@ -298,7 +286,6 @@ kbd {
 .a11y-high-contrast .metrics,
 .a11y-high-contrast .season-path,
 .a11y-high-contrast .choice,
-.a11y-high-contrast .topbar,
 .a11y-high-contrast dialog,
 .a11y-high-contrast .tutorial,
 .a11y-high-contrast .result-row,
@@ -325,7 +312,6 @@ kbd {
 .a11y-high-contrast .eyebrow {
   color: #ffe28a !important;
 }
-.a11y-high-contrast .brand,
 .a11y-high-contrast summary,
 .a11y-high-contrast small {
   color: #fff !important;
@@ -337,8 +323,7 @@ kbd {
   box-shadow: none;
 }
 .a11y-high-contrast .secondary,
-.a11y-high-contrast .small,
-.a11y-high-contrast .top-tools button {
+.a11y-high-contrast .small {
   color: #fff !important;
   border: 2px solid #fff;
   background: #000 !important;
@@ -579,9 +564,9 @@ button.small,
   scroll-behavior: auto !important;
 }
 
-/* The nav's tab morph is a View Transition: its pseudo-elements hang off the root, outside the rule above, so they need
-   their own (shell.js also skips starting it). The scorebug's flash is an ::after, covered above; the media query
-   covers the system setting when the app's own is off. */
+/* A screen change and the tab morph are a View Transition: its pseudo-elements hang off the root, outside the rule
+   above, so they need their own (shell.js also skips starting it). The tokens' flash is an ::after, covered above; the
+   media query covers the system setting when the app's own is off. */
 .a11y-reduced-motion::view-transition-group(*),
 .a11y-reduced-motion::view-transition-old(*),
 .a11y-reduced-motion::view-transition-new(*) {
@@ -591,14 +576,14 @@ button.small,
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*),
-  .scorebug dd.sb-flash::after {
+  .gb-flash::after {
     animation: none !important;
   }
 }
 
 /* ---- Fewer flashes: no animation or hover brightness changes ---- */
 .a11y-no-flash *,
-.a11y-no-flash .scorebug dd.sb-flash::after {
+.a11y-no-flash .gb-flash::after {
   animation: none !important;
 }
 .a11y-no-flash button:hover:not(:disabled) {
@@ -1060,12 +1045,6 @@ dialog:has(.settings) .modal-content {
   outline: 4px solid #ffe28a;
   outline-offset: 3px;
 }
-@media (max-width: 620px) {
-  .a11y-high-contrast .topbar > div {
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-}
 .a11y-high-contrast img.bug-logo,
 .a11y-high-contrast img.opp-badge {
   filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px #fff);
@@ -1277,85 +1256,53 @@ dialog:has(.settings) .modal-content {
   transition: none !important;
 }
 
-/* ---- The game navigation in high contrast: 7:1 everywhere. The slant and the inversion stay; the stripes go. Each
-   slab without the inversion gets a 2px white ring (a white plate under a black one, inset by the button's border),
-   the open group a gold ring open at its foot, joined to the band. ---- */
-.a11y-high-contrast .bar-fill,
-.a11y-high-contrast .band-fill {
-  background: none;
+/* ---- The shell in high contrast: 7:1 everywhere. The slant and the inversion stay. A plate that is not the open one
+   becomes a 2px white ring (a white plate under a black one, inset by the button's border); a section tab, whose
+   ::after is its colour bar, is its words over that bar on the black bar, and the open one is white with black words.
+   The docked way forward is a white plate with black words. ---- */
+.a11y-high-contrast .gb-tab:not([aria-current])::before,
+.a11y-high-contrast .gb-tab:not([aria-current]):hover::before {
+  background: var(--page);
 }
-.a11y-high-contrast .topbar .main-nav .nav-item {
-  --join-hc: calc(var(--join) + 4px); /* the top bar's border is 2px here */
-  color: var(--ink);
+.a11y-high-contrast :is(.gb-tab, .wk-tab, .g-back):hover {
+  text-decoration: underline;
 }
-.a11y-high-contrast .topbar .main-nav .nav-item::before,
-.a11y-high-contrast .subnav .sub-item:not([aria-current='page'])::before,
-.a11y-high-contrast .scorebug::before {
+.a11y-high-contrast .wk-tab:not([aria-current='page'])::before,
+.a11y-high-contrast :is(.gb-tile, .g-back, .gh-home)::before {
   background: var(--ink);
 }
-.a11y-high-contrast .topbar .main-nav .nav-item::after,
-.a11y-high-contrast .subnav .sub-item:not([aria-current='page'])::after,
-.a11y-high-contrast .scorebug::after {
+.a11y-high-contrast .wk-tab:not([aria-current='page'])::after,
+.a11y-high-contrast :is(.gb-tile, .g-back, .gh-home)::after {
   --si: calc(var(--s) - 4px * var(--slant)); /* the same slant on a plate 4px shorter */
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  height: auto;
   background: var(--page);
   clip-path: polygon(var(--si) 0, 100% 0, calc(100% - var(--si)) 100%, 0 100%);
 }
-.a11y-high-contrast .scorebug::after {
+.a11y-high-contrast .gb-tile::after {
   inset: 2px;
 }
-.a11y-high-contrast .topbar .main-nav .nav-item.active::before {
-  bottom: calc(-1 * var(--join-hc));
-  background: var(--tab-edge);
+.a11y-high-contrast .g-back::after {
+  inset: 4px 0;
 }
-.a11y-high-contrast .topbar .main-nav .nav-item.active::after {
-  --si: var(--s);
-  inset: 1px 1px calc(-1 * var(--join-hc)) 1px;
-  left: 1px;
-  right: 1px;
+.a11y-high-contrast .gh-home::after {
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--si)) 100%, 0 100%);
 }
-.a11y-high-contrast .subnav .sub-item:hover {
-  text-decoration: underline;
+.a11y-high-contrast :is(.gb-tool, .hm-tool, .sh-home) {
+  border-color: var(--ink);
 }
-.a11y-high-contrast .subnav .page-action > .primary {
+.a11y-high-contrast .g-way > .primary {
   background: transparent !important;
   border-color: transparent;
   color: var(--page) !important;
 }
-.a11y-high-contrast .subnav .page-action > .primary::before {
+.a11y-high-contrast .g-way > .primary::before {
   background: var(--ink);
-}
-.a11y-high-contrast .sb-team::after {
-  display: none;
-}
-.a11y-high-contrast .sb-track i:not(.played, .next) {
-  background: transparent;
-}
-.a11y-high-contrast .sb-track i.played {
-  background: var(--ink);
-}
-.a11y-high-contrast .top-coach {
-  outline: 2px solid var(--ink);
-  outline-offset: -2px;
 }
 @media (max-width: 620px) {
-  .a11y-high-contrast body:not(.live-match) .topbar .main-nav {
-    background: var(--page);
-    border-top: 2px solid var(--ink);
-  }
-  .a11y-high-contrast body:not(.live-match) .topbar .main-nav .nav-item.active,
-  .a11y-high-contrast body:not(.live-match) .topbar .main-nav .nav-item.active .nav-label {
-    color: var(--page) !important;
-  }
-  .a11y-high-contrast body:not(.live-match) .topbar .main-nav .nav-item.active::before {
-    bottom: -2px;
-    background: var(--ink);
-  }
-  /* the docked way forward on every page: the band's white plate with black text */
+  /* the docked way forward on every page of a phone: the same white plate with black text */
   .a11y-high-contrast body:not(.live-match) .page-action > .primary {
     background: transparent !important;
     border-color: transparent;
@@ -1393,50 +1340,28 @@ dialog:has(.settings) .modal-content {
   clip-path: polygon(var(--si) 0, 100% 0, calc(100% - var(--si)) 100%, 0 100%);
 }
 
-/* ---- The game navigation in forced colours (Windows contrast themes): the system draws it. Every decorative plate,
-   edge, stripe and track goes; each slab keeps its transparent border, which shows as an outline; the open page is
-   Highlight; the scorebug gets a border. ---- */
+/* ---- The shell in forced colours (Windows contrast themes): the system draws it. Every decorative plate and bar
+   goes; each slab keeps its transparent border, which shows as an outline; the open tab is Highlight; a tile gets a
+   border. ---- */
 @media (forced-colors: active) {
-  .topbar .main-nav .nav-item::before,
-  .topbar .main-nav .nav-item::after,
-  .subnav .sub-item::before,
-  .subnav .sub-item::after,
-  .subnav .page-action > .primary::before,
-  body:not(.live-match) .page-action > .primary::before,
-  .scorebug::before,
-  .scorebug::after,
-  .scorebug dl > div + div::before,
-  .scorebug .sb-team,
-  .sb-track {
+  :is(.gb-tab, .wk-tab, .gb-tile, .g-back, .gh-home)::before,
+  :is(.gb-tab, .wk-tab, .gb-tile, .g-back, .gh-home)::after,
+  .g-way > .primary::before,
+  body:not(.live-match) .page-action > .primary::before {
     display: none;
   }
-  .top-coach {
-    clip-path: none;
-    border: 1px solid CanvasText;
-  }
-  .topbar .main-nav .nav-item.active {
-    border-color: Highlight;
-  }
-  .subnav .sub-item[aria-current='page'],
-  .subnav .sub-item[aria-current='page'] .sub-num {
+  .gb-tab[aria-current],
+  .wk-tab[aria-current='page'],
+  .wk-tab[aria-current='page'] .wk-num {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
   }
-  .scorebug {
+  .gb-tile {
     border: 1px solid CanvasText;
-    padding-left: 8px;
   }
-  .sb-pips i {
-    border-color: CanvasText;
-  }
-  .sb-pips i.on {
-    forced-color-adjust: none;
-    background: CanvasText;
-    border-color: CanvasText;
-  }
-  .coach-glyph {
-    stroke: CanvasText;
+  .gb-flash::after {
+    background: Highlight;
   }
   /* The way forward has no border of its own (its fill is the cue), so the system would draw it as bare text: a border
      gives it the button's outline. */

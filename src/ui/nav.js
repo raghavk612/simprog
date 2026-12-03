@@ -77,3 +77,13 @@ export function dockedGo(s, v) {
   if (v === 'roster' && E.lineupIssues(s).length) return null;
   return E.nextStep(s).view === v ? null : 'next';
 }
+// The docked way forward as a button's parts: what it says, and the action it runs or the page it opens. Ending the break
+// says so in the break's own words; the next step is the week's, which is a dialog's action where it has no page (the
+// press room, the inbox). null where dockedGo has none.
+export function dockedWay(s, v) {
+  const go = dockedGo(s, v);
+  if (!go) return null;
+  if (go === 'break') return { label: t(`flow.done.${E.breakDue(s)}`), action: 'break-done', view: null };
+  const n = E.nextStep(s);
+  return { label: nextStepLabel(s), action: n.action ?? null, view: n.action ? null : n.view };
+}

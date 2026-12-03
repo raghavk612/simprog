@@ -2227,10 +2227,7 @@ export default {
   },
   scorebug: {
     next: 'अगला',
-    record: 'जीत–हार',
     tokens: 'टोकन',
-    slots: 'स्लॉट',
-    game: 'मैच',
     over: 'सीज़न खत्म',
   },
   head: {
@@ -2313,5 +2310,8 @@ export default {
         other: '{{table}} में {{n}}वें स्थान पर',
       },
     },
+  },
+  shell: {
+    back: '{{page}} पर वापस जाएँ',
   },
 };

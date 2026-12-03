@@ -253,23 +253,6 @@ footer {
   display: flex;
   min-height: 100vh;
 }
-.brand {
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  font-family: var(--display);
-  font-weight: 800;
-}
-.brand span {
-  display: block;
-}
-.topbar {
-  display: flex;
-  align-items: center;
-}
-.topbar button {
-  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
-}
 .workspace > footer {
   margin: 0 32px;
 }
@@ -914,9 +897,6 @@ dialog {
   .content {
     padding: 25px 22px;
   }
-  .topbar {
-    padding: 0 22px;
-  }
   .game-layout {
     grid-template-columns: minmax(0, 1fr) 230px;
     gap: 16px;
@@ -953,9 +933,6 @@ dialog {
   }
   .metrics strong {
     font-size: calc(29px * var(--ts, 1) * var(--ls, 1));
-  }
-  .topbar {
-    justify-content: flex-end;
   }
   .cards.two {
     grid-template-columns: minmax(0, 1fr);
@@ -1015,9 +992,6 @@ dialog {
   }
   .shell {
     display: block;
-  }
-  .brand {
-    font-size: calc(24px * var(--ts, 1) * var(--ls, 1));
   }
   .workspace {
     margin: 0;
@@ -1197,12 +1171,6 @@ dialog {
 .small {
   border-color: var(--line);
 }
-.topbar {
-  border-color: var(--line);
-}
-.topbar button {
-  color: var(--ink-2);
-}
 .card,
 .table-wrap,
 .quick,
@@ -1334,12 +1302,6 @@ body[data-view='home'] #arena {
 body[data-view='home'] .right-rail .card:last-child p {
   font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
   line-height: 1.6;
-}
-body.live-match .brand {
-  font-size: calc(24px * var(--ts, 1) * var(--ls, 1));
-}
-body.live-match .brand span {
-  font-size: calc(5px * var(--ts, 1) * var(--ls, 1));
 }
 body.live-match .content {
   padding: 0;
@@ -1527,9 +1489,6 @@ body.live-match .workspace > footer {
   }
   .live-match .shell {
     display: block;
-  }
-  .live-match .topbar {
-    min-height: 38px;
   }
   .live-match .score-strip {
     top: 12px;
@@ -1820,9 +1779,6 @@ body {
 }
 
 /* brand */
-.brand span {
-  margin-top: 2px;
-}
 .brand-logo {
   height: auto;
   flex: none;
@@ -2049,31 +2005,9 @@ body.reduced .toast-card.out {
     width: auto;
   }
 }
-.topbar button {
-  font: 600 calc(14px * var(--ts, 1) * var(--ls, 1)) var(--body);
-  padding: 8px 12px;
-  border-radius: 4px;
-}
-.topbar button:hover {
-  background: var(--panel-2);
-}
 @media (max-width: 620px) {
   .quick strong {
     padding-right: 28px;
-  }
-}
-@media (max-width: 620px) {
-  .topbar {
-    height: auto;
-  }
-  .topbar > div {
-    display: flex;
-    flex-wrap: nowrap;
-    overflow: hidden;
-  }
-  .topbar button {
-    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-    padding: 6px 7px;
   }
 }
 @media (min-width: 761px) {
@@ -3182,10 +3116,12 @@ dialog.confirm-dlg {
   }
 }
 
-/* ---- phone (B8-B10): sticky bottom tab bar, compact season tracker, aligned HQ metrics, title visual flush with the screen. The live match keeps its own icon strip. ---- */
+/* ---- phone (B8-B10): compact season tracker, aligned HQ metrics, title visual flush with the screen. The phone has no
+   tab bar at its foot any more (the phone's header and Home replace it), so --tabh, the room the layouts keep for
+   one, is nothing. ---- */
 @media (max-width: 620px) {
   :root {
-    --tabh: calc(56px + 26px * var(--ts, 1) * var(--ls, 1));
+    --tabh: 0px;
   }
   body:not(.live-match) .shell {
     padding-bottom: calc(var(--tabh) + env(safe-area-inset-bottom, 0px));
@@ -3196,25 +3132,6 @@ dialog.confirm-dlg {
   }
   body:not(.live-match) .demo-guide {
     bottom: calc(var(--tabh) + 12px);
-  }
-  .topbar {
-    min-height: 0;
-    justify-content: flex-start;
-  }
-  body .topbar > div {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-right: 26px;
-  }
-  .topbar > div::-webkit-scrollbar {
-    display: none;
-  }
-  .topbar button {
-    white-space: nowrap;
-    flex: none;
   }
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5577,7 +5494,6 @@ dialog:has(.unlock-pop) {
   margin-right: 0.3em;
   flex-shrink: 0;
 }
-.brand .team-logo,
 .landing-brand .team-logo {
   width: 1em;
   height: 1em;

@@ -8,9 +8,9 @@ import { standingsRank } from '../recap.js';
 import { seasonTrack } from './scorebug.js';
 
 // One card per scheduled game: its number ("01"), the opponent, home or away, the date, and its state as on the
-// scorebug's track ('played', 'next', 'left'). A played game carries its result: won, and the Kangs' score first.
+// season's track ('played', 'next', 'left'). A played game carries its result: won, and the Kangs' score first.
 // The next game's card names no opponent, venue or date: the rail's "Next game" card beside the strip says them with
-// the record, the scouting and the link to Game day, so Journal says the next opponent once (besides the scorebug).
+// the record, the scouting and the link to Game day, so Journal says the next opponent once (besides the bar's tile).
 export function seasonStrip(s) {
   const track = seasonTrack(s);
   return s.schedule.map((g, i) => {
@@ -40,7 +40,7 @@ export const RAIL_VIEWS = ['season', 'bracket', 'standings'];
 const TOP = 4;
 
 // The rail: the next game, the last result and the top four. Each card is left out on the page that already shows it
-// (Journal lists the results, Standings is the table). It never repeats a scorebug number (the Kangs' record, tokens,
+// (Journal lists the results, Standings is the table). It never repeats a number the bar or Home shows (the Kangs' record, tokens,
 // slots, the game count), and its links are secondary: never the page the purple way forward opens, never the page
 // it is on. A card's `link` is a route or null.
 export function railModel(s, v) {
@@ -78,7 +78,7 @@ export function railModel(s, v) {
   if (v !== 'standings' && s.standings) {
     const rows = standingsRows(s.standings).slice(0, TOP);
     top = {
-      // the place, the name and the winning percentage: never the Kangs' record, which the scorebug shows
+      // the place, the name and the winning percentage: never the Kangs' record, which Home's Season line shows
       rows: rows.map(x => ({ rank: x.rank, name: x.name, you: x.you, pct: x.pct })),
       place: rows.some(x => x.you) ? null : standingsRank(s),
       link: usable('standings'),

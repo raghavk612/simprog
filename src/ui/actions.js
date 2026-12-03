@@ -17,7 +17,7 @@ import { state, view, save, ui, setSort } from './store.js';
 import { app, arena, modal } from './page.js';
 import { signed } from './markup.js';
 import { dismissText } from '../shopFit.js';
-import { go, goFromNav, render, setCamera, wayClick } from './shell.js';
+import { go, goByHand, render, setCamera, wayClick } from './shell.js';
 import { NAV_BUTTONS } from './navMotion.js';
 import { notify, actionToast } from './toast.js';
 import { confirmDialog, openSettings, credits } from './dialogs.js';
@@ -303,11 +303,12 @@ export async function onAction(e) {
   const el = e.target.closest('button[data-action],a[data-action],button[data-view]');
   if (!el) return;
   e.preventDefault();
-  wayClick(el.classList.contains('primary'));
+  // The purple way forward: a primary button, or Home's panel that holds the next step. Nothing moves on the way to play.
+  const way = el.matches('.primary, .gp-has-way');
+  wayClick(way);
   if (el.dataset.view) {
     play('uiClick');
-    if (el.matches(NAV_BUTTONS)) goFromNav(el.dataset.view);
-    else go(el.dataset.view);
+    goByHand(el.dataset.view, { nav: el.matches(NAV_BUTTONS), way });
     return;
   }
   return runAction(el.dataset.action, el);

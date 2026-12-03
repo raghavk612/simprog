@@ -1,0 +1,157 @@
+/* Home and the section hubs (ui/views/hub.js, ui/views/sectionHub.js): what both layouts share. It loads right after
+   shell.css, whose section colours (--c, --c-text) and coin it uses; the laptop's layout is shell.full.css and
+   the phone's shell.compact.css.
+
+   Until those layouts are written this is all there is: the panels side by side in a sideways window and stacked in an
+   upright one, each with room to be read. The bar has the tokens, the next game, Settings and Help on a laptop, so
+   Home's strip is the phone's; a hub's own Home button and title are the laptop's, and on a phone they stay for screen
+   readers and focus only, since its header has both. */
+.hm,
+.sh {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hm-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  color: var(--ink-2);
+  font: 600 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+}
+:root[data-mode='full'] .hm-strip > :not(h1) {
+  display: none;
+}
+.hm-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font: 900 calc(28px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+.hm-logo {
+  flex: none;
+  width: 34px;
+  height: auto;
+}
+.hm-tokens {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--score);
+  font: 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+.hm-next {
+  min-width: 0;
+}
+.hm-next b {
+  color: var(--ink);
+}
+.hm-tools {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+.hm-tool {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  color: var(--ink-2);
+}
+.hm-tool svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hm-tool:focus-visible,
+.sh-home:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.hm-panels,
+.sh-pages {
+  --gs-h: clamp(240px, 100dvh - 190px, 760px);
+  --gs-s: calc(var(--gs-h) * var(--slant)); /* how far a panel of that height leans */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  block-size: var(--gs-h);
+  padding-inline: calc(var(--gs-s) / 2);
+}
+/* Side by side, each panel reaches half its lean into its neighbours' columns, so the slanted edges meet. */
+:is(.hm-panels, .sh-pages) > .gp-panel {
+  width: auto;
+  margin-inline: calc(var(--gs-s) / -2);
+}
+:root[data-facing='upright'] :is(.hm-panels, .sh-pages) {
+  grid-auto-flow: row;
+  grid-auto-rows: minmax(132px, 1fr);
+  block-size: auto;
+  min-block-size: calc(100dvh - 190px);
+  padding-inline: 0;
+}
+:root[data-facing='upright'] :is(.hm-panels, .sh-pages) > .gp-panel {
+  margin-inline: 0;
+}
+.sh-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.sh-own {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+:root[data-mode='compact'] .sh-own {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sh-home {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
+  border: 2px solid transparent;
+  background: var(--panel-3);
+  color: var(--ink);
+  font: 800 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.sh-home svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sh-title {
+  min-width: 0;
+  margin: 0;
+  color: var(--c-text);
+  font: italic 900 calc(40px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}

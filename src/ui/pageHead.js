@@ -9,7 +9,7 @@ export const HERO_GROUPS = ['week', 'team', 'season', 'shop'];
 // body.live-match hides (theme.css), so the page keeps its h1.
 const NO_HEAD = ['home', 'landing'];
 
-// Up to three numbers of the page's own, never one the scorebug shows (record, tokens, slots, the game count), nor one
+// Up to three numbers of the page's own, never one the bar or Home shows (record, tokens, the game count), nor one
 // the page itself shows. Each has a translation key for its label. Prep: the next opponent's strength as the game
 // model counts it (E.modelSnapshot), so it matches Game day. The rotation's energy is on Prep's board, before and
 // after the planned days (views/prepBoard.js), so the header does not say it again.

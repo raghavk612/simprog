@@ -1,0 +1,676 @@
+/* The shell (ui/shell.js): the laptop's bar, the phone's header, This week's tabs, the back control, the docked way
+   forward, the live game's slim row and the motion of a screen change. What both layouts share is here (Home and the
+   section hubs in shell-hubs.css, right after this file); the laptop's layout is shell.full.css and the phone's
+   shell.compact.css. Both headers are in the page at once and the layout mode
+   shows one, so turning a phone never re-renders.
+   The navigation's rules (docs/superpowers/reports/2026-11-26-game-nav-design.md) hold: only plates slant, all at
+   --slant, each one a ::before behind a rectangular button with a 2px transparent border, so focus rings stay whole and
+   forced colours still draw an outline. The open tab is an inverted plate, never the purple fill, which is the way
+   forward's alone. Text never slants or rotates. High contrast, forced colours and the non-Latin scripts are in
+   a11y.css. */
+
+/* ---- Which header a layout mode shows ---- */
+:root[data-mode='compact'] .gbar:not(.gb-live),
+:root[data-mode='full'] .ghead {
+  display: none;
+}
+
+/* ---- The sections' colours: the fill, and the same colour as an edge or as text on the page ---- */
+:is(.gb-week, .gh-week) {
+  --c: var(--sec-week);
+  --c-text: var(--sec-week-text);
+}
+:is(.gb-team, .gh-team, .sh-team) {
+  --c: var(--sec-team);
+  --c-text: var(--sec-team-text);
+}
+:is(.gb-season, .gh-season, .sh-season) {
+  --c: var(--sec-season);
+  --c-text: var(--sec-season-text);
+}
+:is(.gb-shop, .gh-shop, .sh-shop) {
+  --c: var(--sec-shop);
+  --c-text: var(--sec-shop-text);
+}
+
+/* ---- The bar: the logo, the four section tabs, the Tokens and Next game tiles, Settings and Help. One row, 88px
+   tall; where the words outgrow the window (a long language at the largest text size) it takes a second row rather
+   than lay one part over another. ---- */
+.gbar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: 4px 16px;
+  min-height: 88px;
+  padding: 0 var(--shell-pad);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.gb-logo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 2px solid transparent;
+  color: var(--ink);
+}
+.gb-mark {
+  flex: none;
+  width: 42px;
+  height: auto;
+}
+.gb-word {
+  font: italic 900 calc(32px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.02em;
+}
+/* "Home", for screen readers; the live game's row on a phone shows it in place of the wordmark. */
+.gb-home {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.gb-logo:hover {
+  filter: none;
+}
+.gb-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+/* A tab: a plate tinted with its section's colour, and under it a short bar in that colour that grows on hover. */
+.gb-tab {
+  --h: 2.7em; /* the plate: 54px at the 20px label, in em so the slant holds under text scaling */
+  --s: calc(var(--h) * var(--slant));
+  --foot: 10px; /* under the plate: the gap and the bar */
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: calc(var(--h) + var(--foot) + 4px);
+  padding: 0 1em var(--foot);
+  border: 2px solid transparent;
+  border-radius: 0;
+  color: var(--ink);
+  font: italic 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.gb-tab::before {
+  content: '';
+  position: absolute;
+  inset: -2px -2px calc(var(--foot) - 2px);
+  z-index: -1;
+  background: color-mix(in srgb, var(--c) 22%, var(--panel-2));
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  transition: background-color var(--t-hover);
+}
+.gb-tab::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: calc(var(--s) - 2px);
+  bottom: -2px;
+  height: 5px;
+  background: var(--c-text);
+  transform: scaleX(0.18);
+  transform-origin: 0 50%;
+  transition: transform var(--t-hover) var(--ease-game);
+}
+.gb-tab:hover {
+  filter: none;
+}
+.gb-tab:hover::before {
+  background: color-mix(in srgb, var(--c) 38%, var(--panel-2));
+}
+.gb-tab:hover::after,
+.gb-tab[aria-current]::after {
+  transform: none;
+}
+/* The open section: the inverted plate, with the bar at its full width. */
+.gb-tab[aria-current] {
+  color: var(--page);
+}
+.gb-tab[aria-current]::before,
+.gb-tab[aria-current]:hover::before {
+  background: var(--ink);
+}
+.gb-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+.gb-icon svg,
+.gb-tool svg,
+.gh-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:is(.gb-logo, .gb-tab, .gb-tool, .gh-home, .g-back, .wk-tab):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+/* The tiles: a label over a value on a slanted plate. Display only. */
+.gb-tiles {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 0 auto;
+}
+.gb-tile {
+  --h: 3.75em; /* 60px at 16px */
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-height: var(--h);
+  padding: 0 calc(var(--s) + 12px);
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+  white-space: nowrap;
+}
+.gb-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--panel-3);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.gb-tile > dt {
+  margin: 0;
+  color: var(--ink-2);
+  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1 var(--body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.gb-val {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--score);
+  font: italic 800 calc(26px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.gb-next > .gb-val {
+  color: var(--ink);
+  font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
+}
+.gb-next > .gb-val > span {
+  max-width: 11em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 0.1em; /* the italic's overhang, inside the clip */
+}
+.gb-next > .gb-val > small {
+  color: var(--ink-2);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1 var(--body);
+}
+/* The coin's SVG, which shows where its render cannot (theme.css .art-glyph): the image failed, high contrast, forced
+   colours. */
+.gb-coin,
+.hm-coin {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+/* The tokens just changed: a line flashes once under the number (shell.js adds .gb-flash for one render, navMotion.js
+   scoreFlash says when). At rest the line is invisible, so with its animation off (reduced motion, Fewer flashes)
+   nothing shows. */
+.gb-flash {
+  position: relative;
+}
+.gb-flash::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 2px;
+  background: var(--tab-edge);
+  opacity: 0;
+  pointer-events: none;
+  animation: gb-flash calc(var(--t-feedback) / 2) ease-out;
+}
+@keyframes gb-flash {
+  0%,
+  35% {
+    opacity: 1;
+  }
+}
+/* Settings and Help: at the bar's end, after the tiles or, with none (the live game), pushed there. */
+.gb-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.gb-tiles + .gb-tools {
+  margin-left: 0;
+}
+.gb-tool {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  color: var(--ink-2);
+}
+.gb-tool:hover {
+  background: var(--panel-2);
+  color: var(--ink);
+  filter: none;
+}
+/* Narrower windows: the Next game tile goes first (Home and Prep say it), then the tabs keep their icons, with their
+   names for screen readers and as tooltips. */
+@media (max-width: 1099px) {
+  .gb-next {
+    display: none;
+  }
+}
+@media (max-width: 899px) {
+  .gb-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .gb-tab {
+    padding-inline: 0.9em;
+  }
+}
+
+/* ---- The live game's slim row: the bar at 46px with no tiles; on a phone the way Home, Settings and Help ---- */
+.gb-live {
+  min-height: 46px;
+}
+.gb-live .gb-mark {
+  width: 30px;
+}
+.gb-live .gb-word {
+  font-size: calc(24px * var(--ts, 1) * var(--ls, 1));
+}
+.gb-live .gb-tab {
+  --h: 2.2em;
+  --foot: 6px;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+}
+.gb-live .gb-tab::after {
+  height: 3px;
+}
+.gb-live .gb-icon {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 899px) {
+  .gb-live .gb-tab {
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+:root[data-mode='compact'] .gb-live {
+  gap: 8px;
+  padding: 2px 8px;
+}
+:root[data-mode='compact'] .gb-live :is(.gb-tabs, .gb-word) {
+  display: none;
+}
+:root[data-mode='compact'] .gb-live .gb-home {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  font: 700 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---- This week's three big tabs: Overview, Prep and Game day, at the top of every week page ---- */
+.wk-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px var(--shell-pad) 8px;
+  background: var(--band);
+  border-bottom: 1px solid var(--line);
+}
+.wk-tab {
+  --h: 2em; /* 40px at the 20px label */
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-width: 0;
+  min-height: var(--h);
+  padding: 0 1.5em;
+  border: 2px solid transparent;
+  border-radius: 0;
+  color: var(--ink-2);
+  font: 700 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.wk-tab::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: var(--page);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  transition: background-color var(--t-hover);
+}
+.wk-tab:hover {
+  color: var(--ink);
+  filter: none;
+}
+.wk-tab:hover::before {
+  background: var(--panel-2);
+}
+.wk-num {
+  color: var(--ink-3);
+  font: 800 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.wk-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The open page: an inverted plate with a gold bar under it. */
+.wk-tab[aria-current='page'],
+.wk-tab[aria-current='page'] .wk-num {
+  color: var(--page);
+}
+.wk-tab[aria-current='page']::before {
+  background: var(--ink);
+}
+.wk-tab[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: calc(var(--s) - 2px);
+  bottom: -7px;
+  height: 4px;
+  background: var(--tab-edge);
+}
+/* A phone: three equal tabs across the screen, each a finger tall. */
+:root[data-mode='compact'] .wk-tabs {
+  gap: 4px;
+  padding-inline: 10px;
+}
+:root[data-mode='compact'] .wk-tab {
+  --h: 44px;
+  flex: 1 1 0;
+  padding: 0 0.5em;
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .wk-num {
+  display: none;
+}
+
+/* ---- The phone's header: the Home button, the back control, the screen's name in its section's colour ---- */
+.ghead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.gh-home {
+  --h: 52px;
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 52px;
+  min-height: var(--h);
+  padding: 0 calc(var(--s) + 6px) 0 12px;
+  border: 2px solid transparent;
+  border-radius: 0;
+  color: var(--ink);
+  font: 800 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.gh-home::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: var(--panel-3);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.gh-home:hover {
+  filter: none;
+}
+.gh-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+.gh-title {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  padding-right: 0.1em; /* the italic's overhang, inside the clip */
+  color: var(--c-text);
+  font: italic 800 calc(24px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.03em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---- The back control, "‹ Shop": in the phone's header, and before the title of a laptop's page header ---- */
+.g-back {
+  --h: 36px;
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: 44px;
+  padding: 0 calc(var(--s) + 8px);
+  border: 2px solid transparent;
+  border-radius: 0;
+  color: var(--ink-2);
+  font: 700 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.g-back::before {
+  content: '';
+  position: absolute;
+  inset: 2px -2px;
+  z-index: -1;
+  background: var(--panel-2);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  transition: background-color var(--t-hover);
+}
+.g-back:hover {
+  color: var(--ink);
+  filter: none;
+}
+.g-back:hover::before {
+  background: var(--panel-3);
+}
+.g-back-mark {
+  font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
+  line-height: 0.8;
+}
+/* In a page header it shares the title's row, without making a slim header taller. A phone's header has the control,
+   so the page header hides its copy there. */
+.ph-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.ph-title > h1 {
+  min-width: 0;
+}
+.ph-back {
+  margin-block: -8px;
+}
+:root[data-mode='compact'] .ph-back {
+  display: none;
+}
+@media (max-width: 620px) {
+  .ph-title {
+    grid-area: 1 / 1;
+  }
+}
+
+/* ---- The docked way forward (markup.js wayForward): a purple slab with a chevron end, pointing on. Shape, place and
+   colour set it apart from the open tab, and it is the screen's only --accent fill. It stands at the end of a page's
+   header or a hub's; a phone docks it at the bottom (theme.css .page-action). ---- */
+@media (min-width: 621px) {
+  .page-head > .g-way {
+    grid-row: 1;
+    grid-column: 3;
+    justify-self: end;
+  }
+}
+/* Docked at the bottom of a phone it is still the header's child, and the header is a layer of its own: the header
+   goes above the page there, so the page never covers the bar. */
+@media (max-width: 620px) {
+  .page-head:has(> .g-way) {
+    z-index: 25;
+  }
+}
+.g-way > .primary {
+  --h: 2.5em;
+  --s: calc(var(--h) * var(--slant));
+  --c: 0.8em;
+  position: relative;
+  isolation: isolate;
+  min-height: var(--h);
+  padding: 0 calc(var(--c) + 0.9em) 0 calc(var(--s) + 0.6em);
+  border: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--on-accent);
+  font: italic 800 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.g-way > .primary::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: var(--accent);
+  clip-path: polygon(var(--s) 0, calc(100% - var(--c)) 0, 100% 50%, calc(100% - var(--c)) 100%, 0 100%);
+  transition: background-color var(--t-hover);
+}
+.g-way > .primary:hover:not(:disabled) {
+  background: transparent;
+}
+.g-way > .primary:hover:not(:disabled)::before {
+  background: var(--accent-hover);
+}
+.g-way > .primary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* ---- A screen change (shell.js goByHand), within --t-screen. The page that is left is a View Transition's picture: it
+   slides away and fades, to the left going forward and to the right going back, by a short step on a laptop and the
+   screen's width on a phone. The new page fades in under it as the page itself, never as a picture, so it takes
+   presses from its first frame, and it only fades: a transform would unpin what is docked to the window. The bar is
+   not part of it and changes at once. When a tab was clicked, the open tab's plate also morphs to its new place.
+   <html> carries data-dir, data-screen and data-morph only while it plays; reduced motion never starts it (the JS, and
+   a11y.css for the pictures). ---- */
+:root {
+  view-transition-name: none;
+  --gs-shift: 24px;
+}
+:root[data-mode='compact'] {
+  --gs-shift: 100vw;
+}
+::view-transition {
+  pointer-events: none;
+}
+:root[data-screen='old'] .content {
+  view-transition-name: screen;
+}
+::view-transition-old(screen) {
+  animation: gs-out var(--t-screen) var(--ease-game) both;
+}
+:root[data-dir='back']::view-transition-old(screen) {
+  animation-name: gs-out-back;
+}
+:root[data-screen='new'] .content {
+  animation: gs-in var(--t-screen) var(--ease-game) both;
+}
+@keyframes gs-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--gs-shift)));
+  }
+}
+@keyframes gs-out-back {
+  to {
+    opacity: 0;
+    transform: translateX(var(--gs-shift));
+  }
+}
+@keyframes gs-in {
+  from {
+    opacity: 0;
+  }
+}
+:root[data-morph] .gb-tab[aria-current] {
+  view-transition-name: current-group;
+}
+:root[data-morph] .wk-tab[aria-current='page'] {
+  view-transition-name: current-tab;
+}
+::view-transition-group(current-tab),
+::view-transition-group(current-group) {
+  animation-duration: calc(var(--t-screen) * 0.7);
+  animation-timing-function: var(--ease-game);
+}
