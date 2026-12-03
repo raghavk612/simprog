@@ -45,8 +45,9 @@ export const scenarios = [
       await page.evaluate(() => document.querySelector('[data-action="demo-exit"]').click());
       await page.waitForSelector('[data-action="continue"]', { state: 'attached' });
       await page.evaluate(() => document.querySelector('[data-action="continue"]').click());
+      // Continue lands on Home (the route `hub`); before the game screens it landed on Overview (`home`)
       await page.waitForFunction(
-        () => document.body.dataset.view === 'home' && document.querySelector('#app main'),
+        () => ['hub', 'home'].includes(document.body.dataset.view) && document.querySelector('#app main'),
       );
       await page.waitForTimeout(500); // the season's entrance
       h.check(await h.open('game'), 'Game day opens');
