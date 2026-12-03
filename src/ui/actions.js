@@ -24,7 +24,7 @@ import { confirmDialog, openSettings, credits } from './dialogs.js';
 import { rules } from './handbook.js';
 import { exportSeason, importSeason } from './files.js';
 import { lessonOk, hideLessons, showMe, replayLesson } from './tutorial.js';
-import { enterDemo, exitDemo, demoStep, demoJump, showDemoGuide } from './demo.js';
+import { enterDemo, exitDemo, demoStep, demoJump, demoClose, showDemoGuide } from './demo.js';
 import {
   showEvent,
   openPress,
@@ -45,6 +45,8 @@ import {
   togglePause,
   replayAgain,
   setSpeed,
+  simFast,
+  toggleKeyMoments,
 } from './playback.js';
 import { toggleTitlePause, toggleStartForm, enterSeason, titlePreview } from './screens/landing.js';
 import {
@@ -138,6 +140,11 @@ const ACTIONS = {
   'demo-hide': click(() => showDemoGuide(false)),
   'demo-show': click(() => showDemoGuide(true)),
   'demo-jump': click(() => demoJump()),
+  'demo-close': click(() => demoClose()),
+  // the demo's fast forward on the live game (its buttons exist only in the demo: views/fastBar.js)
+  'fast-decision': click(() => simFast()),
+  'fast-keys': click(() => toggleKeyMoments()),
+  'fast-final': click(() => simFast(true)),
 
   // Team
   player: click(el => profile(el.dataset.id)),

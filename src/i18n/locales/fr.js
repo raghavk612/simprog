@@ -1793,7 +1793,11 @@ export default {
       },
       {
         title: 'Dirigez le match en direct',
-        body: 'Observez l’adversaire, choisissez système et tempo, demandez des temps morts et changez de caméra. Chaque possession est simulée à partir du talent, de l’énergie, de la cohésion et de la tactique.',
+        body: 'Observez l’adversaire, choisissez système et tempo, demandez des temps morts et changez de caméra. Chaque possession est simulée à partir du talent, de l’énergie, de la cohésion et de la tactique. Avance rapide (démo uniquement) : simulez jusqu’à la prochaine décision, ne regardez que les moments clés, ou simulez jusqu’à la fin. Le résultat est le même qu’en regardant chaque action.',
+      },
+      {
+        title: 'Une fin serrée',
+        body: '4e quart-temps serré (C) vous place dans un dernier quart-temps disputé. Simulez jusqu’à la prochaine décision (D) : les deux dernières minutes. Demandez un temps mort, simulez jusqu’à la dernière possession, choisissez système et tempo pour elle, puis regardez-la décider du match.',
       },
       {
         title: 'Voyez pourquoi',
@@ -1812,6 +1816,10 @@ export default {
         body: 'Passez à la dernière série : quatre matchs, et une défaite met fin à la saison.',
       },
     ],
+    close: '4e quart-temps serré',
+    closeJumped:
+      'Un 4e quart-temps serré : Kangs {{home}}, {{opp}} {{away}}, il reste {{clock}}. Tous vos temps morts sont disponibles.',
+    noClose: 'Cette saison de démonstration n’a pas de 4e quart-temps serré.',
   },
   report: {
     kicker: 'Bulletin de la saison',
@@ -2443,5 +2451,25 @@ export default {
   },
   shell: {
     back: 'Retour à {{page}}',
+  },
+  fast: {
+    label: 'Avance rapide',
+    decision: 'Prochaine décision',
+    keys: 'Moments clés',
+    final: 'Fin du match',
+    closing: 'La dernière possession est en cours.',
+    simmed: '{{n}} possessions simulées : Kangs {{home}}, {{opp}} {{away}} · {{period}}, il reste {{clock}}.',
+    simmedOne: '1 possession simulée : Kangs {{home}}, {{opp}} {{away}} · {{period}}, il reste {{clock}}.',
+    simmedFinal: '{{n}} possessions simulées. Score final : Kangs {{home}}, {{opp}} {{away}}.',
+    simmedFinalOne: '1 possession simulée. Score final : Kangs {{home}}, {{opp}} {{away}}.',
+    why: {
+      quarter: 'Pause entre quarts-temps.',
+      overtime: 'Égalité : prolongation.',
+      final: 'Dernière possession à venir : annoncez le jeu.',
+      close: 'Match serré dans les deux dernières minutes.',
+      run: 'Les visiteurs enchaînent les paniers : un temps mort ?',
+    },
+    keysOn: 'Moments clés : seules les grandes actions et une fin serrée sont montrées.',
+    keysOff: 'Moments clés désactivés.',
   },
 };

@@ -78,6 +78,9 @@ export const ui = {
   // a pointer user's choice blurs it, and a keyboard user's focus stops mattering after a few idle seconds.
   lastInteract: 0,
   viaPointer: false,
+  // The judge demo's fast forward only (playback.js, fastsim.js); outside the demo they stay false and ''.
+  keyMoments: false, // with auto: "Key moments" is playing (only the big plays and a close finish are drawn)
+  fastNote: '', // what the last sim did, the play-call line under the gym until the next possession is drawn
 };
 
 // How each sortable table is sorted ({ key, dir }, or null for the list's own order). Kept here, not in the page,

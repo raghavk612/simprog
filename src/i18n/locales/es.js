@@ -1757,7 +1757,11 @@ export default {
       },
       {
         title: 'Dirige el partido en directo',
-        body: 'Ojea al rival, elige sistema y ritmo, pide tiempos muertos y cambia de cámara. Cada posesión se simula a partir de habilidad, energía, química y tácticas.',
+        body: 'Ojea al rival, elige sistema y ritmo, pide tiempos muertos y cambia de cámara. Cada posesión se simula a partir de habilidad, energía, química y tácticas. Avance rápido (solo en la demo): simula hasta la próxima decisión, mira solo los momentos clave o simula hasta el final. El resultado es el mismo que viendo cada jugada.',
+      },
+      {
+        title: 'Un final ajustado',
+        body: 'Cuarto cuarto ajustado (C) te lleva a un último cuarto igualado. Simula hasta la próxima decisión (D): los dos últimos minutos. Pide un tiempo muerto, simula hasta la última posesión, elige sistema y ritmo para ella y mira cómo decide el partido.',
       },
       {
         title: 'Mira por qué ocurrió',
@@ -1776,6 +1780,10 @@ export default {
         body: 'Salta al tramo final: cuatro partidos, y una derrota termina la temporada.',
       },
     ],
+    close: 'Cuarto cuarto ajustado',
+    closeJumped:
+      'Un cuarto cuarto ajustado: Kangs {{home}}, {{opp}} {{away}}, quedan {{clock}}. Te quedan todos los tiempos muertos.',
+    noClose: 'Esta temporada de demostración no tiene un cuarto cuarto ajustado.',
   },
   report: {
     kicker: 'Boletín de la temporada',
@@ -2374,5 +2382,25 @@ export default {
   },
   shell: {
     back: 'Volver a {{page}}',
+  },
+  fast: {
+    label: 'Avance rápido',
+    decision: 'Próxima decisión',
+    keys: 'Momentos clave',
+    final: 'Final',
+    closing: 'La última posesión está en la pista.',
+    simmed: 'Simuladas {{n}} posesiones: Kangs {{home}}, {{opp}} {{away}} · {{period}}, quedan {{clock}}.',
+    simmedOne: 'Simulada 1 posesión: Kangs {{home}}, {{opp}} {{away}} · {{period}}, quedan {{clock}}.',
+    simmedFinal: 'Simuladas {{n}} posesiones. Final: Kangs {{home}}, {{opp}} {{away}}.',
+    simmedFinalOne: 'Simulada 1 posesión. Final: Kangs {{home}}, {{opp}} {{away}}.',
+    why: {
+      quarter: 'Descanso entre cuartos.',
+      overtime: 'Empate: prórroga.',
+      final: 'Llega la última posesión: elige la jugada.',
+      close: 'Partido igualado en los dos últimos minutos.',
+      run: 'Los visitantes están en racha: ¿tiempo muerto?',
+    },
+    keysOn: 'Momentos clave: solo se muestran las grandes jugadas y un final ajustado.',
+    keysOff: 'Momentos clave desactivados.',
   },
 };
