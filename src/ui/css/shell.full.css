@@ -1,3 +1,118 @@
 /* The shell on a laptop (full mode): the bar, Home and the section hubs. What both layouts share is shell.css and
    shell-hubs.css; the Locker room's laptop layout is lockers.full.css. Every selector here starts with
-   :root[data-mode='full']. */
+   :root[data-mode='full'].
+
+   The bar stays one 88px row in English at text size 1 from 621px up. shell.css takes the Next game tile away under
+   1100px and the tabs' names under 900px; here the opponent's name takes only the room the window has left, and under
+   1280px the wordmark goes (the mark stays, and the button keeps its name) and the tabs stand closer. A longer
+   language or a larger text size may still take a second row, which shell.css allows.
+
+   Home's and the hubs' panels are a strip that fills the window under the bar. In a sideways window 1200px wide or more a
+   hovered or focused panel takes 1.32 of a share and the others 0.8, within the hover time; a click on one of Home's zooms its
+   picture once while the section opens. An upright window stacks the panels (shell-hubs.css) and nothing widens. */
+
+:root[data-mode='full'] {
+  --gb-h: 88px; /* the bar's one row */
+  --hm-pad: 16px; /* over and under Home's strip */
+  --hm-zoom: 220ms; /* the click's zoom: inside a screen change's --t-screen */
+  --gs-wide: 1.32; /* a hovered or focused panel's share of its strip */
+  --gs-narrow: 0.8; /* and each other panel's, meanwhile */
+  /* what the bar holds beside the next opponent's name, at text size 1: wide, and with the wordmark gone */
+  --gb-rest: calc(1163px * var(--ts, 1) * var(--ls, 1));
+  --gb-rest-tight: calc(998px * var(--ts, 1) * var(--ls, 1));
+}
+
+/* ---- The bar ---- */
+@media (min-width: 1100px) {
+  :root[data-mode='full'] .gb-next > .gb-val > span {
+    max-width: clamp(3em, 100vw - var(--gb-rest), 11em);
+  }
+}
+@media (max-width: 1279px) {
+  :root[data-mode='full'] .gbar:not(.gb-live) {
+    column-gap: 12px;
+  }
+  :root[data-mode='full'] .gbar:not(.gb-live) .gb-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :root[data-mode='full'] .gbar:not(.gb-live) .gb-tab {
+    padding-inline: 0.6em;
+  }
+  :root[data-mode='full'] .gb-next > .gb-val > span {
+    max-width: clamp(3em, 100vw - var(--gb-rest-tight), 11em);
+  }
+}
+
+/* ---- Home: the strip fills the window under the bar ---- */
+:root[data-mode='full'] .hm {
+  gap: 0;
+  padding-block: var(--hm-pad);
+}
+:root[data-mode='full'] .hm-panels {
+  --gs-h: clamp(320px, 100dvh - var(--gb-h) - 2 * var(--hm-pad), 920px);
+}
+:root[data-mode='full'][data-facing='upright'] .hm-panels {
+  min-block-size: calc(100dvh - var(--gb-h) - 2 * var(--hm-pad));
+}
+
+/* ---- The strip, sideways: equal shares that a hover or keyboard focus widens. The widened panel goes above its
+   neighbours, so the pointer stays on it where their boxes overlap. None of it under reduced motion, nor in a window
+   under 1200px wide, where a panel at 0.8 of its share is too narrow for its words. ---- */
+:root[data-mode='full'][data-facing='sideways'] :is(.hm-panels, .sh-pages) {
+  display: flex;
+}
+:root[data-mode='full'][data-facing='sideways'] :is(.hm-panels, .sh-pages) > .gp-panel {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 1200px) {
+  :root[data-mode='full'][data-facing='sideways']:not(.a11y-reduced-motion)
+    :is(.hm-panels, .sh-pages)
+    > .gp-panel {
+    transition:
+      flex-grow var(--t-hover) var(--ease-game),
+      transform var(--t-hover) var(--ease-game);
+  }
+  :root[data-mode='full'][data-facing='sideways']:not(.a11y-reduced-motion)
+    :is(.hm-panels, .sh-pages):has(> .gp-panel:is(:hover, :focus-visible))
+    > .gp-panel {
+    flex-grow: var(--gs-narrow);
+  }
+  :root[data-mode='full'][data-facing='sideways']:not(.a11y-reduced-motion)
+    :is(.hm-panels, .sh-pages):has(> .gp-panel:is(:hover, :focus-visible))
+    > .gp-panel:is(:hover, :focus-visible) {
+    z-index: 1;
+    flex-grow: var(--gs-wide);
+  }
+  :root[data-mode='full'][data-facing='sideways']:not(.a11y-reduced-motion)
+    :is(.hm-panels, .sh-pages)
+    > .gp-panel:focus-visible {
+    z-index: 2;
+  }
+}
+
+/* ---- A click on one of Home's panels: while the screen change plays (shell.js goByHand), the pressed panel is a
+   picture of its own that grows a little and goes, once, as its section opens under it. The pressed panel is the one
+   with focus: a click or a key leaves it there, and the pointer's hover is gone by the time the picture is taken. The
+   picture takes no presses, any input ends it with the screen change, and under reduced motion no screen change
+   starts. The purple way forward never moves. ---- */
+:root[data-mode='full'][data-screen='old'] .hm-panels > .gp-panel:focus {
+  view-transition-name: hm-zoom;
+}
+:root[data-mode='full']::view-transition-old(hm-zoom) {
+  animation: hm-zoom var(--hm-zoom) var(--ease-game) both;
+}
+@keyframes hm-zoom {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.07);
+  }
+}
