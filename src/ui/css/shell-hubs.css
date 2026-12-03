@@ -236,3 +236,14 @@ body[data-view='hub'] #arena.hub-arena {
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
+
+/* A lesson card docked at the foot of a phone (tutorial.js, which measures it into --coach-h): Home and the hubs end
+   above it, so it never covers what a panel says. The page keeps that room at its foot already (theme.css). */
+@media (max-width: 760px) {
+  body:has(.coach-card:not([hidden])) .hm {
+    min-block-size: calc(100dvh - var(--coach-h, 0px));
+  }
+  body:has(.coach-card:not([hidden])) :is(.hm-panels, .sh-pages) {
+    min-block-size: calc(100dvh - 190px - var(--coach-h, 0px));
+  }
+}

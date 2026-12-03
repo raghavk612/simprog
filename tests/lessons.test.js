@@ -26,6 +26,7 @@ import {
   FALLBACK_AT,
   guardTick,
   forgetChapters,
+  clearOfBlocks,
 } from '../src/ui/lessons.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
@@ -512,4 +513,60 @@ test('the break steps point at the docked way forward, and the record step at th
         /scorebug|subnav-end/,
         `${l.id}.${step.id}`,
       );
+});
+
+test('the lineup tip speaks on Overview when fixing it is next, and on the Team hub and the Roster whenever a starter cannot play', () => {
+  // Arrange
+  const s = season();
+  s.deferPre = true;
+  const tip = lessonById('lineup'),
+    [step] = tip.steps,
+    ctx = (view, extra = {}) => ({ view, state: s, dialog: null, ...extra });
+  // Assert: nothing wrong, no tip
+  for (const view of ['home', 'hubTeam', 'roster']) assert.equal(tip.start(ctx(view)), false, view);
+  // Act
+  s.players.find(p => p.starter).injury = 2;
+  // Assert
+  assert.equal(E.nextStep(s).id, 'issues');
+  for (const view of ['home', 'hubTeam', 'roster']) assert.equal(tip.start(ctx(view)), true, view);
+  for (const view of ['hub', 'lockers', 'practice']) assert.equal(tip.start(ctx(view)), false, view);
+  assert.equal(tip.start(ctx('roster', { dialog: 'other' })), false, 'never under a dialog');
+  for (const sel of ['.hb-go', '.gp-panel[data-view="roster"]', '[data-action="auto-lineup"]'])
+    assert.ok(step.spot.includes(sel), sel);
+  // it stays with the screen it began on, so going on from the Team hub to the Roster closes it for good
+  const memo = tip.begin(ctx('hubTeam'));
+  assert.equal(step.on(ctx('hubTeam'), memo), true);
+  assert.equal(step.done(ctx('hubTeam'), memo), false);
+  assert.equal(step.on(ctx('roster'), memo), false);
+  assert.equal(step.done(ctx('roster'), memo), true);
+  assert.equal(allowed(tip, 'tips', { lineup: 'done' }), false, 'one time');
+  // the press room first: Overview's way forward is not the fix, the Team pages still say it
+  s.results.push({ won: true });
+  assert.equal(E.nextStep(s).id, 'press');
+  assert.equal(tip.start(ctx('home')), false);
+  assert.equal(tip.start(ctx('roster')), true);
+  // fixed: the card closes where it is
+  E.autoLineup(s);
+  assert.equal(step.done(ctx('hubTeam'), memo), true);
+});
+test('a card rises clear of what the panels say, or stays where it was when there is no clear place', () => {
+  const card = { left: 1000, top: 740, w: 380, h: 150 };
+  const shop = { left: 1030, right: 1300, top: 715, bottom: 800 },
+    season = { left: 720, right: 900, top: 715, bottom: 800 };
+  assert.equal(clearOfBlocks(card, []), 740, 'nothing to avoid');
+  assert.equal(clearOfBlocks(card, [season]), 740, 'a block beside it is not touched');
+  assert.equal(clearOfBlocks(card, [shop, season]), 715 - 150 - 12, 'just above the block it lay on');
+  const badge = { left: 1030, right: 1200, top: 600, bottom: 640 };
+  assert.equal(clearOfBlocks(card, [shop, badge]), 600 - 150 - 12, 'and above the next one it would touch');
+  const stacked = [0, 1, 2, 3].map(i => ({
+    left: 60,
+    right: 380,
+    top: 120 + i * 165,
+    bottom: 220 + i * 165,
+  }));
+  assert.equal(
+    clearOfBlocks({ left: 5, top: 680, w: 380, h: 150 }, stacked),
+    null,
+    'a phone’s rows leave no gap',
+  );
 });

@@ -12,6 +12,7 @@ const SIZES = [
 const MOVING = { graphics: 'medium' };
 const HOME = 'hub';
 const LESSON_MS = 4000; // a card opens a moment after its page
+const SETTLE_MS = 1200; // Home's arrival (up to 900 ms) is over, and the card has been placed again on a 100 ms tick
 const CARD = id => `.coach-card[data-lesson="${id}"]`;
 
 const stepOf = (lesson, id) => lessonById(lesson).steps.find(s => s.id === id);
@@ -168,4 +169,90 @@ const demo = {
   },
 };
 
-export const scenarios = [...weekChapter, ...breakSteps, demo];
+// ---- Cards on Home and the hubs ----
+
+const PANEL_SIZES = [['1280×800', [1280, 800], false], ...SIZES];
+// A new coach's first week: the walkthrough's season, the preseason break waiting until game 1 is played.
+const firstWeek = saves => {
+  saves.pre.deferPre = true;
+  return saves.pre;
+};
+// What the card lies on: every panel's title, line, badge and way plate whose box the card's box crosses, as text.
+function covered() {
+  const card = document.querySelector('.coach-card')?.getBoundingClientRect();
+  if (!card) return null;
+  return [...document.querySelectorAll('#app .gp-panel :is(.gp-title, .gp-line, .gp-badge, .gp-way)')]
+    .filter(el => {
+      const r = el.getBoundingClientRect();
+      return (
+        r.width > 1 &&
+        el.checkVisibility({ visibilityProperty: true }) &&
+        card.left < r.right &&
+        r.left < card.right &&
+        card.top < r.bottom &&
+        r.top < card.bottom
+      );
+    })
+    .map(el => `${[...el.classList].join('.')} "${el.textContent.trim().slice(0, 24)}"`);
+}
+const cardInside = () => {
+  const r = document.querySelector('.coach-card')?.getBoundingClientRect();
+  return !!r && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+};
+// Waits for `lesson`'s card, lets the page settle under it (the card's ring pulses for seconds, so not h.idle), then checks it covers nothing a panel says, is whole on
+// screen, and that its ring is drawn.
+async function cardClear(page, h, lesson, where) {
+  await page.waitForSelector(CARD(lesson), { timeout: LESSON_MS }).catch(() => {});
+  const card = await page.evaluate(cardNow);
+  if (!h.check(card?.lesson === lesson, `${where}: the ${lesson} card opens (${card?.lesson ?? 'no card'})`))
+    return false;
+  await page.waitForTimeout(SETTLE_MS);
+  const on = await page.evaluate(covered);
+  h.check(on.length === 0, `${where}: the ${lesson} card covers nothing a panel says (${on.join(', ')})`);
+  h.check(await page.evaluate(cardInside), `${where}: the ${lesson} card is whole on screen`);
+  h.check((await page.evaluate(cardNow)).ringed, `${where}: the ${lesson} card's ring is drawn`);
+  return true;
+}
+
+const homeCards = PANEL_SIZES.map(([size, viewport, touch]) => ({
+  name: `lessons: a card on Home never covers a panel’s title or line, at ${size}`,
+  viewport,
+  touch,
+  save: firstWeek,
+  settings: MOVING,
+  tips: 'lessons',
+  run: async (page, h) => {
+    h.check((await page.evaluate(viewNow)) === HOME, 'Continue lands on Home');
+    if (!(await cardClear(page, h, 'week', 'Home'))) return;
+    // answering the week's card lets the Home tip speak
+    await page.click(`${CARD('week')} [data-action="lesson-ok"]`);
+    await cardClear(page, h, 'home', 'Home');
+  },
+}));
+
+const lineupTip = PANEL_SIZES.map(([size, viewport, touch]) => ({
+  name: `lessons: the lineup tip shows once from Home → Team → Roster, clear of the hub’s panels, at ${size}`,
+  viewport,
+  touch,
+  save: 'hurt',
+  settings: MOVING,
+  tips: 'tips',
+  run: async (page, h) => {
+    h.check((await page.evaluate(viewNow)) === HOME, 'Continue lands on Home');
+    await page.click('#app .hm-panels .gp-panel[data-group="team"]');
+    if (!h.check(await waitForView(page, 'hubTeam'), 'the Team panel opens the Team hub')) return;
+    if (!(await cardClear(page, h, 'lineup', 'the Team hub'))) return;
+    await page.click('#app .sh-pages .gp-panel[data-view="roster"]');
+    if (!h.check(await waitForView(page, 'roster'), 'its Roster panel opens the Roster')) return;
+    await page.waitForTimeout(LESSON_MS / 4);
+    h.check(
+      (await page.evaluate(cardNow))?.lesson !== 'lineup',
+      'the lineup tip does not open a second time on the Roster',
+    );
+    h.check(await h.open('hubTeam'), 'back on the Team hub');
+    await page.waitForTimeout(LESSON_MS / 4);
+    h.check((await page.evaluate(cardNow))?.lesson !== 'lineup', 'nor there again');
+  },
+}));
+
+export const scenarios = [...weekChapter, ...breakSteps, demo, ...homeCards, ...lineupTip];

@@ -94,6 +94,15 @@ const breakLesson = (id, pause, steps) => ({
   end: c => E.breakDue(c.state) !== pause,
   steps,
 });
+// Where the lineup tip speaks, and what it rings there: Overview's way forward, the Team hub's Roster panel, the
+// Roster's "Pick my best five". One selector, since each screen holds only its own.
+const LINEUP_SPOT = '.hb-go, .sh-pages .gp-panel[data-view="roster"], [data-action="auto-lineup"]';
+const LINEUP_PAGES = ['hubTeam', 'roster'];
+const lineupDue = c => {
+  if (!c.state || c.state.match || c.state.finished) return false;
+  if (c.view === 'home') return E.nextStep(c.state).id === 'issues';
+  return LINEUP_PAGES.includes(c.view) && E.lineupIssues(c.state).length > 0;
+};
 const record = c => ({
   w: c.state.wins,
   l: c.state.losses,
@@ -301,18 +310,21 @@ export const LESSONS = [
   // The Shop tabs come after the breaks, so a break's own lesson opens first on a Shop page.
   ...NAV.shop.map(shopLesson),
   // One-time tips: one line, the first time each comes up.
+  // A player in the rotation cannot play: on Overview while fixing it is the next step, and on the Team hub and the
+  // Roster whenever it is so (the press room or a break may come first). It speaks on the screen it began on, once.
   {
     id: 'lineup',
     kind: 'tip',
     chapter: 'lineup',
     replay: 'arm',
-    start: c => c.view === 'home' && free(c) && E.nextStep(c.state).id === 'issues',
+    start: c => free(c) && lineupDue(c),
+    begin: c => ({ view: c.view }),
     steps: [
       {
         id: 'lineup',
-        spot: '.hb-go',
-        on: c => c.view === 'home' && free(c),
-        done: c => c.view !== 'home' || E.nextStep(c.state).id !== 'issues',
+        spot: LINEUP_SPOT,
+        on: (c, m) => c.view === m.view && free(c),
+        done: (c, m) => c.view !== m.view || !lineupDue(c),
       },
     ],
   },
@@ -535,6 +547,20 @@ export function headRoom({ head, text, chips = null, card, screen }) {
     top = head.top + Math.max(8, (head.height - card.h) / 2);
   if (left + card.w > screen.w - 12 || top + card.h > screen.h - 12) return null;
   return { left, top };
+}
+// A card never covers what a panel says (Home and the hubs: each panel's title, line and badge, and its way plate). A
+// card placed at `top` that would lie on any of `blocks` rises to just above the highest one it touches, and again
+// until it is clear, so it rests over the panels' drawings. null when there is no clear place up to the screen's top.
+const CARD_GAP = 12;
+export function clearOfBlocks({ left, top, w, h }, blocks) {
+  const touched = at =>
+    blocks.filter(b => left < b.right && b.left < left + w && at < b.bottom && b.top < at + h);
+  let at = top;
+  for (let hit = touched(at); hit.length; hit = touched(at)) {
+    at = Math.min(...hit.map(b => b.top)) - h - CARD_GAP;
+    if (at < CARD_GAP) return null;
+  }
+  return at;
 }
 // A phone's card is docked at the bottom, and the page can scroll anything clear of it. It rises above its target only
 // when the target is on screen under it and scrolling cannot clear it: the page has too little left to scroll (`room`),

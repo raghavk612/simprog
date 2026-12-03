@@ -89,6 +89,7 @@ async function gameNow() {
   const { state } = await import('/src/ui/store.js');
   return {
     card: !!document.querySelector('.coach-card'),
+    lesson: document.querySelector('.coach-card')?.dataset.lesson ?? null,
     paused: !!window.__kangsArena?.paused,
     possession: state?.match?.possession ?? null,
     live: document.body.classList.contains('live-match'),
@@ -1046,16 +1047,19 @@ export const scenarios = [
 
       // Back does what the row's Home button does: it opens Home, and the lesson takes leaving the game as playing
       // on, so its card closes and lets go of the game. Nothing is left held.
+      // Home's own one-time tip may open there, so the card looked for is the game's lesson's.
       h.check(await back(page, HOME), 'back shows Home');
-      await page.waitForSelector('.coach-card', { state: 'detached' }).catch(() => {});
+      const held = `.coach-card[data-lesson="${now.lesson}"]`;
+      await page.waitForSelector(held, { state: 'detached' }).catch(() => {});
       const away = await page.evaluate(gameNow);
       h.check(
-        !away.card && !away.paused,
+        away.lesson !== now.lesson && !away.paused,
         `the card has closed and the game is not held (${JSON.stringify(away)})`,
       );
       h.check(away.possession === now.possession, `the game has not moved (${away.possession})`);
 
       h.check(await h.open('game'), 'Game day opens again');
+      await page.waitForSelector('.coach-card', { state: 'detached' }).catch(() => {}); // Home's tip, if it opened
       const again = await page.evaluate(gameNow);
       h.check(again.live && !again.card, `on the live game, with no card (${JSON.stringify(again)})`);
       await page.click('#app [data-action="step"]:not(:disabled)');

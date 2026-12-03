@@ -23,6 +23,10 @@ let runs = [];
 let logged = false;
 const FOCUSABLE = 'button,a[href],input,select,textarea,summary,[tabindex]';
 const phone = () => innerWidth <= 760;
+const PANELS = '.hm-panels, .sh-pages';
+const PANEL_TEXT = ':is(.hm-panels, .sh-pages) .gp-panel :is(.gp-text, .gp-way)';
+const PAGE_FOOT = 84, // a docked card's gap to the foot of a page
+  PANEL_FOOT = 12; // ...and of Home and the hubs, whose panels end above the card
 const openRun = () => runs.find(r => r.open);
 const step = r => r.lesson.steps[r.i];
 
@@ -124,7 +128,11 @@ function place(r) {
     dock = phone(),
     // a phone's way-forward bar (.page-action, docked at the bottom): the card sits above it, never over it
     bar = $('.page-action'),
-    foot = 84 + (dock && bar && getComputedStyle(bar).position === 'fixed' ? bar.offsetHeight : 0);
+    // Home and the hubs make room for a docked card (css/shell-hubs.css), so it sits at the very foot there
+    panels = $(PANELS),
+    foot =
+      (panels ? PANEL_FOOT : PAGE_FOOT) +
+      (dock && bar && getComputedStyle(bar).position === 'fixed' ? bar.offsetHeight : 0);
   if (ring) {
     ring.hidden = !rect;
     if (rect)
@@ -154,9 +162,14 @@ function place(r) {
   const show = card.querySelector('[data-action="lesson-show"]');
   if (show) show.hidden = !L.outOfView(aim, innerHeight, dock && !lift ? top : null);
   if (lift) top = aim.top - h - 12;
+  // On Home and the hubs the card rises clear of what the panels say, onto their drawings. A docked card stays put:
+  // the panels end above it there.
+  const clear = (left, at) =>
+    panels && !dock ? (L.clearOfBlocks({ left, top: at, w, h }, panelText()) ?? at) : at;
   if (!rect || dock || L.outOfView(rect, innerHeight)) {
-    card.style.left = `${Math.max(12, (innerWidth - w) / 2)}px`;
-    card.style.top = `${top}px`;
+    const left = Math.max(12, (innerWidth - w) / 2);
+    card.style.left = `${left}px`;
+    card.style.top = `${clear(left, top)}px`;
     return;
   }
   // Below first, then to the left; where neither fits, the page header's free middle (over the ghost word, never on the
@@ -199,8 +212,11 @@ function place(r) {
     top = Math.max(12, innerHeight - h - 12);
   }
   card.style.left = `${left}px`;
-  card.style.top = `${top}px`;
+  card.style.top = `${clear(left, top)}px`;
 }
+// What Home's and the hubs' panels say, as boxes on screen: each panel's text block and its way plate.
+const panelText = () =>
+  [...document.querySelectorAll(PANEL_TEXT)].map(el => el.getBoundingClientRect()).filter(r => r.width);
 // Whether an element stays put while the page scrolls (it or a parent is fixed or sticky).
 function pinned(el) {
   for (let e = el; e && e !== document.body; e = e.parentElement)
