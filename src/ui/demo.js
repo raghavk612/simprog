@@ -8,6 +8,7 @@ import { notify } from './toast.js';
 import { arena, app, modal } from './page.js';
 import { btn, html, esc, hintJ } from './markup.js';
 import { noteWeek } from './screens/results.js';
+import { resetFast } from './playback.js';
 import { demoClose as closeGame, clockOf } from './fastsim.js';
 
 // Judge demo: a repeatable mid-season save kept under its own key, so a player's own season is never overwritten.
@@ -29,6 +30,7 @@ export function enterDemo() {
     E.autoLineup(state);
   } catch {}
   demo = { step: 0, hidden: false };
+  resetFast();
   stopLessons();
   clearPlan();
   save();
@@ -40,6 +42,7 @@ export function enterDemo() {
 }
 export function leaveDemo() {
   demo = null;
+  resetFast();
   setSaveKey(KEY);
   setState(realState);
   realState = null;
@@ -74,9 +77,14 @@ export function demoJump() {
   notify(t('demo.jumped'), { type: 'success', title: t('demo.jumpedTitle') });
 }
 // Lands in a close fourth quarter of the demo season, the same every time (fastsim.js demoClose): a fresh copy of the
-// demo save played on to its close game. Whatever the demo had done since it started is replaced.
+// demo save played on to its close game. Whatever the demo had done since it started is replaced, but never a game in
+// progress (as J, it says to finish that first).
 export function demoClose() {
   if (!demo || modal.open) return;
+  if (state?.match || ui.closingMatch) {
+    notify(t('demo.busy'), { type: 'error' }); // as J: a game in progress is the presenter's, never replaced
+    return;
+  }
   const s = closeGame(data, noteWeek);
   if (!s) {
     notify(t('demo.noClose'), { type: 'error' });
@@ -84,7 +92,8 @@ export function demoClose() {
   }
   setState(s);
   clearPlan();
-  Object.assign(ui, { auto: false, keyMoments: false, fastNote: '' });
+  ui.auto = false;
+  resetFast();
   save();
   demo.step = CLOSE_STEP;
   go('game');

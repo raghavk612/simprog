@@ -329,7 +329,7 @@ function liveGame(m) {
     <div class="game-layout">
       <div class="court-panel">
         ${stage('game-arena')} ${scoreBug(m, o)}
-        <p class="play-call" aria-live="polite"> ${esc(arena.presentation()?.clip ? shot(arena.presentation().clip) : ui.fastNote || t('game.choosePlay'))}
+        <p class="play-call" aria-live="polite"> ${esc(arena.presentation()?.clip ? shot(arena.presentation().clip) : (demo && ui.fastNote) || t('game.choosePlay'))}
         </p>
         <div class="court-drawers">
           <details class="court-drawer commentary-drawer" name="court-drawers" ${feedStartsOpen() ? 'open' : ''}>

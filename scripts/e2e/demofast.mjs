@@ -15,7 +15,92 @@ async function enterDemo(page, h) {
 }
 const demoSave = () => page => page.evaluate(() => JSON.parse(localStorage.getItem('kangs-demo-season-v1')));
 
+// What the real live game shows that the demo could leave behind: the play-call line and the sideline's controls.
+const liveLook = page =>
+  page.evaluate(() => ({
+    call: document.querySelector('#app .play-call')?.textContent.trim(),
+    actions: [...document.querySelectorAll('#app .right-rail [data-action]')]
+      .map(b => b.dataset.action)
+      .join(),
+    fast: document.querySelectorAll('#app [data-fast], #app .fast-controls').length,
+  }));
+
 export const scenarios = [
+  {
+    name: 'demo fast: after the demo, the real live game shows nothing the demo left (its sim line, its controls)',
+    viewport: DESKTOP,
+    save: saves => saves.live,
+    at: 'title',
+    settings: LOW,
+    run: async (page, h) => {
+      await enterDemo(page, h);
+      await page.keyboard.press('c');
+      await page.waitForSelector('#app [data-action="fast-decision"]');
+      await page.keyboard.press('k'); // key moments on, then a sim: both must be gone after the demo
+      await page.waitForTimeout(400);
+      await page.keyboard.press('d');
+      await page.waitForFunction(() =>
+        /Simmed/.test(document.querySelector('#app .play-call')?.textContent || ''),
+      );
+      await page.evaluate(() => document.querySelector('[data-action="demo-exit"]').click());
+      await page.waitForSelector('[data-action="continue"]', { state: 'attached' });
+      await page.evaluate(() => document.querySelector('[data-action="continue"]').click());
+      await page.waitForFunction(
+        () => document.body.dataset.view === 'home' && document.querySelector('#app main'),
+      );
+      await page.waitForTimeout(500); // the season's entrance
+      h.check(await h.open('game'), 'Game day opens');
+      await page.waitForSelector('#app [data-action="auto"]');
+      const look = await liveLook(page);
+      h.check(
+        look.call === 'Choose a play and watch the possession develop.',
+        `the play-call line is the game's own: "${look.call}"`,
+      );
+      h.check(
+        look.actions === 'speed,speed,speed,auto,step,timeout',
+        `the sideline is the game's own: ${look.actions}`,
+      );
+      h.check(look.fast === 0, 'no fast forward');
+      // Watch live then plays every possession (key moments did not survive the demo)
+      const before = await page.evaluate(
+        () => JSON.parse(localStorage.getItem('kangs-three-season-v2')).match.possession,
+      );
+      await page.keyboard.press('w');
+      await page.waitForFunction(() => window.__kangsArena?.isPlaying());
+      const drawn = await page.evaluate(() => window.__kangsArena.event.number);
+      h.check(drawn === before + 1, `the next possession is drawn (${drawn})`);
+    },
+  },
+  {
+    name: 'demo fast: C during a game does nothing but say so, as J does',
+    viewport: DESKTOP,
+    settings: LOW,
+    run: async (page, h) => {
+      await enterDemo(page, h);
+      h.check(await h.open('game'), 'Game day opens');
+      await page.evaluate(() => document.querySelector('#app [data-action="start-match"]').click());
+      await page.waitForSelector('#app [data-action="fast-decision"]');
+      await page.keyboard.press('d'); // the coach's own progress: the first quarter
+      await page.waitForSelector('#modal[open] [data-action="break-go"]');
+      await page.evaluate(() => document.querySelector('#modal [data-action="break-go"]').click());
+      const mid = (await demoSave()(page)).match;
+      await page.keyboard.press('c');
+      await page.waitForTimeout(800);
+      const after = (await demoSave()(page)).match;
+      h.check(
+        after &&
+          after.possession === mid.possession &&
+          after.home === mid.home &&
+          after.seedStart === mid.seedStart,
+        `the game in progress is kept (possession ${after?.possession}, was ${mid.possession})`,
+      );
+      const said = await page.evaluate(() => document.querySelector('#toast')?.innerText || '');
+      h.check(
+        /Finish the current game first/.test(said),
+        `it says why: "${said.replace(/\s+/g, ' ').slice(0, 80)}"`,
+      );
+    },
+  },
   {
     name: 'demo fast: outside the demo the live game has no fast forward and D, K, F and C do nothing',
     viewport: DESKTOP,

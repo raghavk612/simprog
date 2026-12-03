@@ -20,6 +20,18 @@ import { announceKits, notify, releaseToasts } from './toast.js';
 import * as F from './fastsim.js';
 
 let cued = ''; // the last play read out, so each is read once
+// The judge demo's key moments: the instant possessions since the last drawn one (what the next line says was simmed).
+let skipped = [];
+// Key moments stops: Watch live, Next play, a sim, tip-off. Nothing is left over for the next time it starts.
+function stopKeys() {
+  ui.keyMoments = false;
+  skipped = [];
+}
+// Entering or leaving the judge demo: none of its fast forward stays behind (demo.js), so the real game is as ever.
+export function resetFast() {
+  stopKeys();
+  ui.fastNote = '';
+}
 export function tipOff() {
   const bad = E.lineupIssues(state);
   if (bad.length) throw Error(issueText(bad));
@@ -28,8 +40,7 @@ export function tipOff() {
   ui.gamePlan = { ...DEFAULT_PLAN };
   ui.lastWhy = '';
   ui.auto = false;
-  ui.keyMoments = false;
-  ui.fastNote = '';
+  resetFast();
   arena.clear();
   setCamera('auto');
 }
@@ -255,7 +266,7 @@ function playPossession(m, event) {
 // "Next play".
 export function nextPlay() {
   ui.auto = false;
-  ui.keyMoments = false;
+  stopKeys();
   arena.paused = false;
   step();
 }
@@ -268,7 +279,7 @@ export function toggleWatch() {
     render();
     return false;
   }
-  ui.keyMoments = false; // (judge demo) Watch live draws every possession
+  stopKeys(); // (judge demo) Watch live draws every possession
   ui.auto = !ui.auto;
   arena.paused = !ui.auto;
   ui.gap = 0;
@@ -322,7 +333,7 @@ function landFast(events, reason, say = true) {
     : t(events.length === 1 ? 'fast.simmedFinalOne' : 'fast.simmedFinal', o);
   if (say) announce(ui.fastNote);
   if (!m) {
-    ui.keyMoments = false;
+    stopKeys();
     openResult(state.results.length - 1);
     return;
   }
@@ -339,7 +350,7 @@ export function simFast(final = false) {
   }
   if (!state.match) return;
   ui.auto = false;
-  ui.keyMoments = false;
+  stopKeys();
   arena.paused = false;
   if (!final && breakPending()) {
     arena.clear();
@@ -354,6 +365,7 @@ export function simFast(final = false) {
 export function toggleKeyMoments() {
   if (!state?.match || ui.closingMatch) return;
   const on = !(ui.auto && ui.keyMoments);
+  stopKeys();
   ui.keyMoments = on;
   ui.auto = on;
   ui.gap = 0;
@@ -361,7 +373,6 @@ export function toggleKeyMoments() {
   render();
   announce(t(on ? 'fast.keysOn' : 'fast.keysOff'));
 }
-let skipped = []; // key moments: the instant possessions since the last drawn one
 function keyTick() {
   const m = state.match,
     r = F.keyStep(state);
@@ -373,6 +384,7 @@ function keyTick() {
   }
   if (skipped.length) announce(ui.fastNote);
   skipped = [];
+  ui.fastNote = ''; // the drawn play is the line now, and the next instant ones count afresh
   playPossession(m, r.event);
 }
 export function togglePause() {
