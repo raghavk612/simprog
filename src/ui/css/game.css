@@ -258,10 +258,11 @@
   text-shadow: 0 4px 24px color-mix(in srgb, var(--art-dark) 70%, transparent);
 }
 /* The line grows with the text size, but the title over it cannot where the panel is narrow (its size is its longest
-   word's fit, above). So the line also stays under that fit by a third (panel.js gives the line the same --gp-ww),
-   down to its 12px floor: a title is still a title at the largest text size in a phone's sideways columns, in Hindi
-   and Japanese too, which have no capitals or italic to set it apart. At text size 1 it binds only where a long word
-   has already made the title small (a six-letter title in the narrowest column, 167px, still leaves the line 16px). */
+   word's fit, above). So the line also stays under that fit, which is a third larger than it (the fit over 1.32;
+   panel.js gives the line the same --gp-ww), down to its 12px floor: a title is still a title at the largest text
+   size in a phone's sideways columns, in Hindi and Japanese too, which have no capitals or italic to set it apart. At
+   text size 1 it binds only where a long word has already made the title small (a six-letter title in the narrowest
+   column, 167px, still leaves the line 16px). */
 .gp-line {
   display: -webkit-box;
   flex: none;
