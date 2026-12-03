@@ -11,6 +11,7 @@ import { html, LOGO_WHITE, pill, btn, esc, hint } from '../markup.js';
 import { stage, render, go } from '../shell.js';
 import { startQuestionDefault, stopLessons, forgetLessonChapters } from '../tutorial.js';
 import { clearPlan } from './prep.js';
+import { arriveHome } from './hub.js';
 import { confirmDialog } from '../dialogs.js';
 import { notify, announceKits } from '../toast.js';
 import { showEvent } from '../postgame.js';
@@ -193,6 +194,7 @@ export async function startSeason(form) {
     setView('hub');
     render();
     arena.setView('broadcast');
+    arriveHome();
     $('main h1')?.focus({ preventScroll: true });
   } catch (err) {
     restoreTitle();
@@ -202,7 +204,8 @@ export async function startSeason(form) {
     launching = false;
   }
 }
-// Continue on the title screen (with the fly-in), or the `home` action: both open Home.
+// Continue on the title screen (with the fly-in, then Home's panels arriving over the court), or the `home` action: both
+// open Home.
 export async function enterSeason(fromTitle) {
   if (launching) return;
   play('uiClick');
@@ -213,6 +216,7 @@ export async function enterSeason(fromTitle) {
     }
     formOpen = false;
     go('hub');
+    if (fromTitle) arriveHome();
   } catch (err) {
     restoreTitle();
     throw err;

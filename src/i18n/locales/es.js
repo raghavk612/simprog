@@ -601,18 +601,13 @@ export default {
       energy: 'Poca energía',
       bench: 'En el banquillo y descontentos',
     },
-    boardKicker: 'Pizarra',
     boardTitle: 'Pizarra del ánimo del equipo',
     boardCaptain: 'Capitán',
-    wallKicker: 'La pared de taquillas',
     wallTitle: 'Taquillas de los jugadores',
     legendWarn: 'Cansado o descontento',
     legendBad: 'Lesionado o no apto',
     tag: { ready: 'Listo', tired: 'Cansado', injured: 'Lesionado', gpa: 'GPA' },
     face: { happy: 'contento', neutral: 'normal', upset: 'molesto' },
-    lockerLabel:
-      'N.º {{num}} {{name}}{{cap}}. Ánimo {{face}}, moral {{morale}}, energía {{energy}}. {{tag}}. Abrir perfil.',
-    capSuffix: ', capitán',
     unlockKicker: 'Cómo desbloquear',
     unlockGot: 'Entendido',
     unlockProgress: {
@@ -623,6 +618,7 @@ export default {
     },
     pickHint: 'Haz clic en una camiseta para usarla. Las bloqueadas muestran cómo conseguirlas.',
     wearing: 'Equipación: {{kit}}',
+    mood: 'Ánimo {{face}}, moral {{morale}}, energía {{energy}}.',
   },
   locker: {
     intro:

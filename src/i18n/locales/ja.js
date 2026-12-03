@@ -577,18 +577,13 @@ export default {
     flags: '警告フラグ',
     flagsNone: '問題なし。注意が必要な選手はいません。',
     flag: { injured: '負傷', gpa: 'GPA 2.3未満', energy: 'エネルギー不足', bench: 'ベンチで不満' },
-    boardKicker: 'ホワイトボード',
     boardTitle: 'チームのムードボード',
     boardCaptain: 'キャプテン',
-    wallKicker: 'ロッカーの壁',
     wallTitle: '選手ロッカー',
     legendWarn: '疲れまたは不満',
     legendBad: '負傷または出場不可',
     tag: { ready: '準備OK', tired: '疲れ', injured: '負傷', gpa: 'GPA' },
     face: { happy: '上機嫌', neutral: '普通', upset: '不機嫌' },
-    lockerLabel:
-      '背番号{{num}} {{name}}{{cap}}。機嫌は{{face}}、士気{{morale}}、エネルギー{{energy}}。{{tag}}。プロフィールを開く。',
-    capSuffix: '、キャプテン',
     unlockKicker: 'ロック解除の方法',
     unlockGot: '了解',
     unlockProgress: {
@@ -599,6 +594,7 @@ export default {
     },
     pickHint: 'ジャージをクリックして着用。ロック中のジャージは入手方法を表示します。',
     wearing: '着用中：{{kit}}',
+    mood: '機嫌は{{face}}、士気{{morale}}、エネルギー{{energy}}。',
   },
   locker: {
     intro: '3D体育館で選手が着るユニフォームを選びます。選手の名前はロスターのプロフィールから変更できます。',

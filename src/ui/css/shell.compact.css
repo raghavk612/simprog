@@ -1,2 +1,3 @@
-/* The shell on a phone (compact mode): the header, Home, the section hubs and the Locker room. What both layouts share
-   is shell.css. Every selector here starts with :root[data-mode='compact']. */
+/* The shell on a phone (compact mode): the header, Home and the section hubs. What both layouts share is shell.css and
+   shell-hubs.css; the Locker room's phone layout is lockers.compact.css. Every selector here starts with
+   :root[data-mode='compact']. */

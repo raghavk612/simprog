@@ -543,18 +543,13 @@ export default {
     flags: '警示标记',
     flagsNone: '一切正常，没有需要关注的球员。',
     flag: { injured: '受伤', gpa: 'GPA 低于 2.3', energy: '体力偏低', bench: '坐板凳且不满' },
-    boardKicker: '白板',
     boardTitle: '球队情绪板',
     boardCaptain: '队长',
-    wallKicker: '更衣柜墙',
     wallTitle: '球员更衣柜',
     legendWarn: '疲惫或不满',
     legendBad: '受伤或不合格',
     tag: { ready: '可出战', tired: '疲惫', injured: '受伤', gpa: 'GPA' },
     face: { happy: '开心', neutral: '平静', upset: '沮丧' },
-    lockerLabel:
-      '{{num}} 号 {{name}}{{cap}}。情绪{{face}}，士气 {{morale}}，体力 {{energy}}。{{tag}}。打开资料。',
-    capSuffix: '，队长',
     unlockKicker: '如何解锁',
     unlockGot: '知道了',
     unlockProgress: {
@@ -565,6 +560,7 @@ export default {
     },
     pickHint: '点击球衣即可穿上。未解锁的球衣会显示获得方法。',
     wearing: '当前球衣：{{kit}}',
+    mood: '情绪{{face}}，士气 {{morale}}，体力 {{energy}}。',
   },
   locker: {
     intro: '选择球员在 3D 球馆里穿的球衣。可在球员资料中修改球员姓名。',

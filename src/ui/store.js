@@ -72,6 +72,7 @@ export const ui = {
   gamePlan: { tactic: 'balanced', pace: 'steady' }, // the plan picked on Game day, applied at tip-off
   skillFx: null, // the move whose unlock celebration is playing on the Skill tree
   rosterPick: null, // the bench player picked on the Roster's court to swap in (his id)
+  breakVisited: [], // the Shop pages opened during the break in progress (screens/hubs.js): the hub's badge follows them
   flowPending: false, // a result dialog is open; closing it starts the postgame
   // "Watch live" waits while a field has focus so a drop-down is not rebuilt under the cursor, but only while it is in use:
   // a pointer user's choice blurs it, and a keyboard user's focus stops mattering after a few idle seconds.

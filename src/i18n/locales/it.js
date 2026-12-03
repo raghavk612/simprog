@@ -598,18 +598,13 @@ export default {
       energy: 'Poca energia',
       bench: 'In panchina e scontenti',
     },
-    boardKicker: 'Lavagna',
     boardTitle: 'Lavagna dell’umore della squadra',
     boardCaptain: 'Capitano',
-    wallKicker: 'La parete degli armadietti',
     wallTitle: 'Armadietti dei giocatori',
     legendWarn: 'Stanco o scontento',
     legendBad: 'Infortunato o non idoneo',
     tag: { ready: 'Pronto', tired: 'Stanco', injured: 'Infortunato', gpa: 'GPA' },
     face: { happy: 'felice', neutral: 'neutro', upset: 'contrariato' },
-    lockerLabel:
-      'N. {{num}} {{name}}{{cap}}. Umore {{face}}, morale {{morale}}, energia {{energy}}. {{tag}}. Apri il profilo.',
-    capSuffix: ', capitano',
     unlockKicker: 'Come sbloccarla',
     unlockGot: 'Ho capito',
     unlockProgress: {
@@ -620,6 +615,7 @@ export default {
     },
     pickHint: 'Clicca una maglia per indossarla. Quelle bloccate mostrano come ottenerle.',
     wearing: 'Divisa: {{kit}}',
+    mood: 'Umore {{face}}, morale {{morale}}, energia {{energy}}.',
   },
   locker: {
     intro:

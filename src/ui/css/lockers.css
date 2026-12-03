@@ -1,0 +1,316 @@
+/* The Locker room (src/locker.js lockerBody, part 'lockers'; ui/screens/lockers.js): what both layouts share. The
+   laptop's layout is lockers.full.css and the phone's lockers.compact.css.
+
+   The team's mood is a broadcast slab across the top (game.css .gp-slab) with the page's drawing at its start. Under
+   it is one locker per player: a small player card (card.css), which opens his profile, and below it his mood face and
+   his status. The slab and the lockers' status take the theme's colours; the drawing and the cards stay dark in both
+   themes, as everywhere. High contrast is at the end of a11y.css. */
+.lr {
+  display: grid;
+  gap: 16px;
+}
+.lr-h {
+  margin: 0;
+  font: italic 800 calc(24px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* ---- The mood strip ----
+   A size container, so the drawing stands at the strip's start where there is room and lies across its top where
+   there is not. The drawing's box carries on the slab's slant. */
+.lr-mood {
+  container: lr-mood / inline-size;
+}
+.lr-strip {
+  --h: calc(132px * var(--ts, 1) * var(--ls, 1));
+  --lr-art: min(26%, 280px);
+  display: grid;
+  gap: 10px;
+  padding-block: 14px 16px;
+  padding-left: calc(var(--lr-art) + var(--s) + 20px);
+}
+.lr-strip::before {
+  border-top: 4px solid var(--sec-team-text);
+}
+.lr-art {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  width: calc(var(--lr-art) + var(--s));
+  overflow: hidden;
+  background: var(--art-plate);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.lr-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(168px * var(--ts, 1) * var(--ls, 1))), 1fr));
+  align-items: start;
+  gap: 14px 24px;
+}
+.lr-tile {
+  min-width: 0;
+}
+.lr-tile > h3 {
+  margin: 0 0 6px;
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lr-tile p {
+  margin: 0;
+}
+.lr-note {
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.35;
+}
+/* Chemistry: the number, and a bar that fills to it. */
+.lr-big {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lr-big > b {
+  font: 800 calc(40px * var(--ts, 1) * var(--ls, 1)) / 0.9 var(--display);
+}
+.lr-bar {
+  flex: 1;
+  min-width: 48px;
+  max-width: 220px;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  background: var(--panel-3);
+}
+.lr-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--good-solid);
+  transform: scaleX(var(--v, 0));
+  transform-origin: left;
+}
+.lr-chem > .lr-note {
+  margin-top: 6px;
+}
+/* The morale trend: a line through the last games, the latest one marked, then the number and how far it moved. */
+.lr-spark > svg {
+  display: block;
+  width: 100%;
+  max-width: 230px;
+  height: auto;
+}
+.lr-spark polyline {
+  stroke: var(--ink-2);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lr-spark circle {
+  fill: var(--panel-2);
+  stroke: var(--ink-2);
+  stroke-width: 2;
+}
+.lr-spark circle.now {
+  fill: var(--score);
+  stroke: none;
+}
+.lr-spark .grid {
+  fill: none;
+  stroke: var(--line-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 5;
+}
+.lr-spark-foot {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.lr-spark-foot > b {
+  font: 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+.lr-delta {
+  color: var(--ink-2);
+  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1 var(--body);
+}
+.lr-delta.up {
+  color: var(--good);
+}
+.lr-delta.down {
+  color: var(--bad);
+}
+.lr-name {
+  font: 700 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1.25 var(--display);
+  overflow-wrap: anywhere;
+}
+/* Who needs attention: a chip per kind of flag, then the players it names. */
+.lr-flags ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lr-flags li {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.4;
+}
+.lr-flags li > b {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 1px 7px;
+  background: var(--warn-soft);
+  font-weight: 700;
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+.lr-flags li.injured > b {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.lr-flags li > span + span::before {
+  content: ' · ';
+  color: var(--ink-3);
+}
+.lr-flags em {
+  color: var(--ink-2);
+  font-style: normal;
+}
+.lr-clear {
+  color: var(--good);
+  font-weight: 600;
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.4;
+}
+/* A narrow strip: the drawing lies across its top, and the words take the whole width under it. */
+@container lr-mood (max-width: 640px) {
+  .lr-strip {
+    --lr-art: 0px;
+    --lr-band: 84px;
+    padding-top: calc(var(--lr-band) + 14px);
+  }
+  .lr-art {
+    inset: 0 0 auto 0;
+    width: auto;
+    height: var(--lr-band);
+    clip-path: polygon(var(--s) 0, 100% 0, 100% 100%, calc(var(--s) * 0.5) 100%);
+  }
+}
+
+/* ---- The lockers ----
+   A grid of small cards that wraps, as the Roster's bench does: as many columns as fit, so it never scrolls sideways.
+   Nothing is dragged here, so a finger on a card scrolls the page. */
+.lr-wall {
+  padding: 12px 16px 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.lr-wall-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 18px;
+}
+.lr-n {
+  margin-left: 4px;
+  color: var(--ink-3);
+}
+.lr-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+.lr-key {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--line-2);
+}
+.lr-key:not(:first-child) {
+  margin-left: 10px;
+}
+.lr-grid {
+  --lr-card: calc(143px * var(--ts, 1) * var(--ls, 1)); /* the small card's own width */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--lr-card)), 1fr));
+  justify-items: center;
+  gap: 18px 10px;
+  margin: 0;
+  padding: 12px 0 4px;
+  list-style: none;
+}
+.lr-locker {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: var(--lr-card);
+}
+.lr-locker .pc {
+  touch-action: manipulation;
+}
+.lr-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  margin: 0;
+  padding: 4px 8px;
+  background: var(--panel-2);
+}
+/* Amber: tired or unhappy. Red: injured or ineligible. The status and the face say it in words and shape as well. */
+.lr-key.lr-warn,
+.lr-warn > .lr-status {
+  background: var(--warn-soft);
+}
+.lr-key.lr-bad,
+.lr-bad > .lr-status {
+  background: var(--bad-soft);
+}
+.lr-tag {
+  min-width: 0;
+  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  overflow-wrap: anywhere;
+}
+.lr-tag.good {
+  color: var(--good);
+}
+.lr-tag.bad {
+  color: var(--bad);
+}
+/* The mood face: gold and smiling, grey and level, red and frowning. A drawn mark, so it keeps its colours in both
+   themes, as the cards' tiers do. */
+.lr-face {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+}
+.lr-face .fc {
+  fill: var(--tier-gold);
+  stroke: var(--art-dark);
+  stroke-width: 1;
+}
+.lr-face.neutral .fc {
+  fill: var(--tier-base);
+}
+.lr-face.upset .fc {
+  fill: var(--bad-solid);
+}
+.lr-face .ey {
+  fill: var(--art-dark);
+}
+.lr-face path {
+  fill: none;
+  stroke: var(--art-dark);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

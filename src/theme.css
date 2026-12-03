@@ -1552,24 +1552,6 @@ body[data-view='recruit'] .card h2 {
   height: calc(100dvh - 150px - var(--ph-room));
   min-height: 420px;
 }
-.lockers-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
-  gap: 14px;
-  align-items: start;
-}
-.lockers-grid .mb-grid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-}
-.lockers-grid .card {
-  padding: 14px 16px;
-}
-.lockers-grid .lk-wall {
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 10px 8px;
-  padding: 14px 12px 22px;
-}
 .standings-grid {
   align-items: start;
 }
@@ -1754,10 +1736,6 @@ body[data-view='game'] .court-panel {
   .page-head {
     --ph-art-h: 152px;
   }
-  .lockers-grid .lk-wall {
-    gap: 6px;
-    padding: 10px 10px 16px;
-  }
 }
 @media (max-width: 1150px) {
   body .demo-guide.collapsed,
@@ -1766,7 +1744,6 @@ body[data-view='game'] .court-panel {
   }
   .gear-layout,
   .standings-grid,
-  .lockers-grid,
   .data-cols {
     grid-template-columns: minmax(0, 1fr);
   }

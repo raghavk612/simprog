@@ -67,6 +67,8 @@ const setSlots = next => {
   practicePlan = slotsPlan(slots);
 };
 export const planCap = () => cap0(state);
+// How many of the week's open days hold a card: Home's This week line counts them.
+export const plannedDays = () => Math.min(practicePlan.length, planCap());
 export function clearPlan() {
   setSlots(NO_DAYS);
   lastRun = null;

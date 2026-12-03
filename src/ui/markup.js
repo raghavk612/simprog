@@ -151,6 +151,9 @@ export const TAB_ICONS = {
   season: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8 14h3M8 17h6"/>',
   shop: '<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V6.5a3 3 0 016 0V10"/>',
 };
+// The sections' icons as markup, by group: the discs on Home's panels and the hubs'.
+export const sectionIcons = () =>
+  Object.fromEntries(Object.entries(TAB_ICONS).map(([group, d]) => [group, svg(d)]));
 // The shell's own glyphs: the token coin, whose render (art.js glyphImage) sits on top while this SVG shows when the
 // image fails, in high contrast and in forced colours; and the Home button's house.
 export const NAV_GLYPHS = {

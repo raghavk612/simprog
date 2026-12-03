@@ -6,7 +6,6 @@ import { t, tu, formatNumber, formatDate } from '../i18n/index.js';
 import { startCrowd, stopCrowd } from '../audio.js';
 import { stopSpeech } from '../speech.js';
 import { announce } from '../a11y.js';
-import { lockerBody } from '../locker.js';
 import {
   locker,
   mountJerseys,
@@ -24,30 +23,29 @@ import {
   hint,
   logoPair,
   svg,
-  header,
-  wayForward,
   backControl,
   TAB_ICONS,
   NAV_GLYPHS,
 } from './markup.js';
 import { glyphImage, isLiveMatch } from './art.js';
-import { avatar } from './avatar.js';
 import { syncDrawings } from './drawings/index.js';
 import { state, view, setView, ui } from './store.js';
 import { landing, titlePreview, syncTitlePause } from './screens/landing.js';
 import { home } from './screens/home.js';
+import { hub } from './screens/hub.js';
+import { hubTeam, hubSeason, hubShop, noteBreakVisit } from './screens/hubs.js';
+import { lockers } from './screens/lockers.js';
 import { roster } from './screens/roster.js';
 import { practice } from './screens/prep.js';
 import { recruit, staffView, skillsView, gear } from './screens/breaks.js';
-import { HUBS, navGroup, parentOf, subTabs, breakFoot, tabNumber, tabTarget } from './nav.js';
+import { navGroup, parentOf, subTabs, breakFoot, tabNumber, tabTarget } from './nav.js';
 import { scorebugData } from './scorebug.js';
 import { headEnters, ghostFit, ghostSplit } from './pageHead.js';
 import { tabMorphs, screenMoves, scoreFlash } from './navMotion.js';
 import { reducedMotion, endOnInput } from './uiMotion.js';
 import { game } from './screens/game.js';
 import { journal, bracketView, standingsView, dataView } from './screens/season.js';
-import { homeHtml, TOOL_ICONS } from './views/hub.js';
-import { sectionHubHtml } from './views/sectionHub.js';
+import { TOOL_ICONS } from './views/hub.js';
 import { demo, renderDemoGuide, leaveDemo } from './demo.js';
 import { syncPresentation } from './playback.js';
 import { notify } from './toast.js';
@@ -55,31 +53,15 @@ import { nthKeys, scrollPlaces, restoreScroll } from './renderKeep.js';
 
 const HOME = 'hub';
 const GROUPS = Object.keys(TAB_ICONS);
-// Home, the three hubs and the Locker room, drawn straight from their views with what the shell has to hand: the
-// sections' icons, the brand, the coin, and for a hub its docked way forward.
-const sectionIcons = () => Object.fromEntries(GROUPS.map(g => [g, svg(TAB_ICONS[g])]));
-const homePage = () =>
-  homeHtml(state, {
-    icons: sectionIcons(),
-    brand: `${logoPair('hm-logo')}<b>KANGS</b>`,
-    coin: glyphImage('coin', NAV_GLYPHS.coin, 'hm-coin'),
-  });
-const hubPage = group => () =>
-  sectionHubHtml(state, group, {
-    way: wayForward(HUBS[group]),
-    icons: { ...sectionIcons(), home: svg(NAV_GLYPHS.home) },
-  });
-const lockersPage = () =>
-  `${header(t('nav.lockers'), t('hub.line.lockers'))}${lockerBody({ state, avatar, part: 'lockers' })}`;
 // The page each route draws (the routes and their tabs are in nav.js).
 const PAGES = {
-  hub: homePage,
-  hubTeam: hubPage('team'),
-  hubSeason: hubPage('season'),
-  hubShop: hubPage('shop'),
+  hub,
+  hubTeam,
+  hubSeason,
+  hubShop,
   home,
   roster,
-  lockers: lockersPage,
+  lockers,
   practice,
   recruit,
   staff: staffView,
@@ -310,6 +292,7 @@ export function render() {
   if (view === 'landing') {
     app.innerHTML = landing();
   } else {
+    noteBreakVisit(view);
     const foot = breakFoot(state, view);
     app.innerHTML = html`
       <div class="shell">

@@ -19,6 +19,7 @@ const press = sel => {
   }
   return false;
 };
+const FIXED_SHOT = ['landing', 'hub']; // screens whose gym is a backdrop: the camera keys leave it alone
 const CAMERA_KEYS = {
   camWide: 'broadcast',
   camCourt: 'court',
@@ -71,8 +72,8 @@ export function onShortcut(e) {
   else if (action === 'nextPlay') press('[data-action="step"]');
   else if (action === 'timeout') press('[data-action="timeout"]');
   else if (CAMERA_KEYS[action]) {
-    // the title gym keeps its own shot
-    if ($('#arena') && view !== 'landing') setCamera(CAMERA_KEYS[action]);
+    // the title gym keeps its own shot, and so does the one behind Home's panels
+    if ($('#arena') && !FIXED_SHOT.includes(view)) setCamera(CAMERA_KEYS[action]);
   } else if (action === 'speed') {
     const all = [...document.querySelectorAll('[data-action="speed"]')],
       i = all.findIndex(b => b.getAttribute('aria-pressed') === 'true');

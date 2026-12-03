@@ -1,11 +1,15 @@
 // Scenarios for the shell (src/ui/shell.js): the laptop's bar with its four section tabs, its tiles and Settings and
 // Help; the phone's header with the Home button and the back control; going back a level with the browser's back; the
-// tokens' one flash; the live game's slim row; and no screen motion on the way into play. The laptop and phone layouts
-// get their own files beside this one (shell.full.mjs, shell.compact.mjs).
+// tokens' one flash; the live game's slim row; and no screen motion on the way into play. Then the screens the shell
+// leads to (src/ui/screens/hub.js, hubs.js, lockers.js): Home's four panels over the gym, their arrow keys and their
+// arrival after Continue; the section hubs and the break's badge; and the Locker room. The laptop and phone layouts get
+// their own files beside this one (shell.full.mjs, shell.compact.mjs).
 import * as E from '../../src/engine.js';
-import { HUBS, ROUTES, parentOf } from '../../src/ui/nav.js';
+import { HUBS, NAV, ROUTES, parentOf } from '../../src/ui/nav.js';
+import { MOTION_MS } from '../../src/ui/uiMotion.js';
 
 const DESKTOP = [1440, 900],
+  TABLET = [820, 1180], // full mode, upright
   PHONE = [390, 844];
 const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
 const HOME = 'hub';
@@ -15,6 +19,11 @@ const FLASH = '#app .gb-tokens .gb-flash';
 const SLOW_MS = 3000; // a screen change stretched, so a press is sure to land while it plays
 const TAB_LIMIT = 60; // presses of Shift+Tab before giving up on reaching the skip link
 const PLAY_LIMIT = 24; // plays pressed through before giving up on the lesson that holds the game
+const SECTIONS = Object.keys(NAV); // Home's panels, in order
+const PANELS = '#app :is(.hm-panels, .sh-pages) .gp-panel';
+const FRAMES_MS = 2000; // how long the frames are watched on each screen
+const FRAME_RATIO = 1.5; // Home's p95 frame interval against Overview's, at most (the slice gate's limit)
+const EDGE_SAVES = ['finished', 'live', 'full', 'hurt'];
 
 // The first week of the season, the break ended: planning the week is the next step.
 const week = saves => {
@@ -99,6 +108,95 @@ function countTransitions() {
   return true;
 }
 
+// The panels in `row` (Home's .hm-panels, a hub's .sh-pages) as a person meets them: the section, the page each opens,
+// its name and line, the badge and the plate along its foot where they show, and whether that plate is the purple.
+function panelsNow(row) {
+  const probe = document.createElement('i');
+  probe.style.background = 'var(--accent)';
+  document.body.append(probe);
+  const accent = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  const shown = el => (el?.checkVisibility({ visibilityProperty: true }) ? el.textContent.trim() : '');
+  return [...document.querySelectorAll(`#app ${row} .gp-panel`)].map(p => {
+    const way = p.querySelector('.gp-way');
+    return {
+      group: p.dataset.group,
+      view: p.dataset.view,
+      name: p.getAttribute('aria-label') ?? '',
+      line: p.querySelector('.gp-line')?.textContent.trim() ?? '',
+      badge: shown(p.querySelector('.gp-badge')),
+      way: shown(way),
+      purple: !!way && getComputedStyle(way).backgroundColor === accent,
+    };
+  });
+}
+// The purple buttons a person can see, as text: a screen has one way forward.
+const purples = () =>
+  [...document.querySelectorAll('#app .primary')]
+    .filter(b => b.checkVisibility({ visibilityProperty: true }))
+    .map(b => `${b.dataset.action ?? b.dataset.view}: ${b.textContent.trim()}`);
+// The gym behind Home: its box, whether its canvas is drawn and running, and whether a panel covers it where one stands.
+function gymBehind() {
+  const stage = document.querySelector('#app .hm-stage #arena.hub-arena'),
+    canvas = stage?.querySelector('#scene canvas'),
+    panel = document.querySelector('#app .hm-panels .gp-panel')?.getBoundingClientRect();
+  if (!stage || !canvas || !panel) return null;
+  const r = stage.getBoundingClientRect(),
+    main = document.querySelector('#app main').getBoundingClientRect(),
+    top = document.elementFromPoint(panel.left + panel.width / 2, panel.top + panel.height / 2);
+  return {
+    left: Math.round(r.left),
+    right: Math.round(innerWidth - r.right),
+    top: Math.round(r.top - main.top),
+    bottom: Math.round(innerHeight - r.bottom),
+    drawn: canvas.width > 0 && canvas.height > 0,
+    running: window.__kangsArena?.paused === false,
+    covered: !!top?.closest('.gp-panel'),
+  };
+}
+// Which panel has the focus, counted from 0 in the row on screen; -1 when none has.
+const focusedPanel = sel => [...document.querySelectorAll(sel)].indexOf(document.activeElement);
+// The panels' arrival on Home: whether it is playing, and each of its animations' end (ms) and turns.
+function arrivalNow() {
+  const hm = document.querySelector('#app .hm-view'),
+    playing = (hm?.getAnimations({ subtree: true }) ?? []).filter(a => /^hm-/.test(a.animationName ?? '')),
+    timing = playing.map(a => a.effect.getComputedTiming());
+  return {
+    on: !!hm?.classList.contains('hm-arrive'),
+    ends: timing.map(t => Math.round(t.endTime)),
+    turns: timing.map(t => t.iterations),
+    solid: [...document.querySelectorAll('#app .hm-panels .gp-panel')].every(
+      p => getComputedStyle(p).opacity === '1',
+    ),
+  };
+}
+// The Locker room: the strip's parts, and each locker's player, mood and status.
+function lockersNow() {
+  const lr = document.querySelector('#app .lr');
+  if (!lr) return null;
+  return {
+    art: !!lr.querySelector('.lr-strip .ka-art svg'),
+    chemistry: lr.querySelector('.lr-chem b')?.textContent.trim() ?? '',
+    trend: !!lr.querySelector('.lr-trend'),
+    flags: [...lr.querySelectorAll('.lr-flags li')].map(li => li.textContent.trim()),
+    lockers: [...lr.querySelectorAll('.lr-grid > li')].map(li => {
+      const b = li.querySelector('button[data-action="player"]');
+      return {
+        id: +b?.dataset.id,
+        name: b?.getAttribute('aria-label') ?? '',
+        face: !!li.querySelector('.lr-face'),
+        status: li.querySelector('.lr-tag')?.textContent.trim() ?? '',
+        tone: ['lr-bad', 'lr-warn'].find(c => li.classList.contains(c)) ?? '',
+      };
+    }),
+  };
+}
+// The players of the season on screen, as the save has them.
+async function squad() {
+  const { state } = await import('/src/ui/store.js');
+  return state.players.map(p => ({ id: p.id, name: p.name, hurt: p.injury > 0 }));
+}
+
 // ---- Outside the page ----
 
 const waitForView = (page, view) =>
@@ -129,6 +227,444 @@ async function opensDialog(page, action) {
   await page.waitForSelector('#modal:not([open])', { state: 'attached' });
   return open;
 }
+
+// ---- Home, the hubs and the Locker room ----
+
+// Presses a key and says which panel then has the focus.
+async function pressTo(page, key) {
+  await page.keyboard.press(key);
+  return page.evaluate(focusedPanel, PANELS);
+}
+// The title screen's Continue, through the fly-in, to Home.
+async function continueToHome(page) {
+  await page.click('#app [data-action="continue"]');
+  const flying = await page.evaluate(() => ({
+    view: document.body.dataset.view,
+    leaving: !!document.querySelector('#app .landing.leaving'),
+  }));
+  return { flying, landed: await waitForView(page, HOME) };
+}
+// The profile the dialog holds: its player's id, or null when none is open.
+const profileOpen = () => {
+  const form = document.querySelector('#modal[open] #rename-form');
+  return form ? +form.dataset.id : null;
+};
+
+const home = [
+  {
+    name: 'home: four panels, the next step’s panel has the badge and the purple plate, and Enter opens it',
+    viewport: DESKTOP,
+    save: week,
+    settings: MOVING,
+    run: async (page, h) => {
+      h.check((await page.evaluate(viewNow)) === HOME, 'Continue lands on Home');
+      const panels = await page.evaluate(panelsNow, '.hm-panels');
+      h.check(
+        panels.map(p => p.group).join() === SECTIONS.join(),
+        `four panels, in the sections' order (${panels.map(p => p.group).join()})`,
+      );
+      const next = panels.filter(p => p.way)[0];
+      h.check(
+        panels.filter(p => p.way).length === 1 && next.group === 'week' && next.view === 'practice',
+        `planning the week is the next step, so This week alone has the plate and opens Prep (${JSON.stringify(panels.map(p => [p.group, p.view, p.way]))})`,
+      );
+      h.check(
+        !!next?.badge && next.purple,
+        `its badge shows and its plate is the purple (${JSON.stringify(next)})`,
+      );
+      h.check(
+        panels.filter(p => p.badge).length === 1,
+        `no other panel has a badge (${panels.map(p => p.badge).join('|')})`,
+      );
+      h.check(
+        !!next &&
+          [next.line, next.badge, next.way].every(part => next.name.includes(part.replace(/\.$/, ''))),
+        `the panel's name carries its line, the badge and the way forward (${next?.name})`,
+      );
+      h.check(
+        ['team', 'season', 'shop'].every(g => panels.find(p => p.group === g)?.view === HUBS[g]),
+        'the other three open their hubs',
+      );
+      const others = await page.evaluate(purples);
+      h.check(others.length === 0, `the plate is the screen's one purple (${others.join('; ')})`);
+
+      const gym = await page.evaluate(gymBehind);
+      h.check(!!gym?.drawn && gym.running, `the gym is drawn behind Home and runs (${JSON.stringify(gym)})`);
+      h.check(
+        gym && gym.left <= 0 && gym.right <= 0 && gym.top <= 0 && gym.bottom <= 0,
+        `it fills the window under the bar, edge to edge (${JSON.stringify(gym)})`,
+      );
+      h.check(gym?.covered, 'and the panels cover it');
+
+      await page.focus('#app .hm-panels .gp-has-way');
+      await page.keyboard.press('Enter');
+      h.check(await waitForView(page, 'practice'), 'Enter on the panel opens Prep');
+    },
+  },
+  {
+    name: 'home: This week’s line counts the days Prep has filled',
+    viewport: DESKTOP,
+    save: week,
+    settings: MOVING,
+    run: async (page, h) => {
+      const line = async () =>
+        (await page.evaluate(panelsNow, '.hm-panels')).find(p => p.group === 'week')?.line ?? '';
+      h.check(/\b0\/3\b/.test(await line()), `nothing is planned yet (${await line()})`);
+      h.check(await h.open('practice'), 'Prep opens');
+      await page.keyboard.press('1');
+      await page.waitForSelector('#app .pb-card[aria-pressed="true"]');
+      h.check(await h.open(HOME), 'Home opens');
+      h.check(/\b1\/3\b/.test(await line()), `one day is planned (${await line()})`);
+    },
+  },
+  {
+    name: 'home: arrow keys move between panels in the facing’s direction',
+    viewport: DESKTOP,
+    save: 'mid',
+    settings: MOVING,
+    run: async (page, h) => {
+      const step = async (key, want, why) => {
+        const at = await pressTo(page, key);
+        h.check(at === want, `${why}: ${key} → panel ${want} (${at})`);
+      };
+      h.check((await h.layout()).facing === 'sideways', 'a laptop stands the panels side by side');
+      await step('ArrowDown', -1, 'sideways, down moves nothing');
+      await step('ArrowRight', 0, 'from the heading, right takes the first panel');
+      await step('ArrowRight', 1, 'right is the next panel');
+      await step('ArrowUp', 1, 'up moves nothing');
+      await step('ArrowRight', 2, 'right again');
+      await step('ArrowRight', 3, 'and again');
+      await step('ArrowRight', 3, 'the last panel is the end');
+      await step('ArrowLeft', 2, 'left goes back');
+      await step('Tab', 3, 'Tab still walks the panels');
+      await step('Shift+Tab', 2, 'and Shift+Tab walks back');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      h.check(
+        await page.evaluate(() => !document.activeElement?.closest('.hm-panels')),
+        'Tab leaves the panels after the last one',
+      );
+
+      h.check(await h.open(HUBS.shop), 'the Shop hub opens');
+      await step('ArrowLeft', NAV.shop.length - 1, 'on a hub, left from the heading takes the last panel');
+      await step('ArrowLeft', NAV.shop.length - 2, 'and left again the one before');
+
+      await page.setViewportSize({ width: TABLET[0], height: TABLET[1] });
+      await page.waitForFunction(() => document.documentElement.dataset.facing === 'upright');
+      h.check(await h.open(HOME), 'Home opens in an upright window');
+      await step('ArrowRight', -1, 'upright, right moves nothing');
+      await step('ArrowDown', 0, 'down takes the first panel');
+      await step('ArrowDown', 1, 'down is the next panel');
+      await step('ArrowLeft', 1, 'left moves nothing');
+      await step('ArrowUp', 0, 'up goes back');
+    },
+  },
+  {
+    name: 'home: Continue lands on Home after the fly-in, the panels arriving once',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    settings: MOVING,
+    run: async (page, h) => {
+      const first = await continueToHome(page);
+      h.check(
+        first.flying.view === 'landing' && first.flying.leaving,
+        `the fly-in plays on the title screen first (${JSON.stringify(first.flying)})`,
+      );
+      h.check(first.landed, 'then Home shows');
+      const arriving = await page.evaluate(arrivalNow);
+      h.check(
+        arriving.on && arriving.ends.length >= SECTIONS.length,
+        `and its panels are arriving (${JSON.stringify(arriving)})`,
+      );
+      h.check(
+        arriving.ends.every(ms => ms <= MOTION_MS.reveal),
+        `within ${MOTION_MS.reveal} ms (${arriving.ends.join()})`,
+      );
+      h.check(
+        arriving.turns.every(n => n === 1),
+        `each part once (${arriving.turns.join()})`,
+      );
+      await h.idle();
+      const rest = await page.evaluate(arrivalNow);
+      h.check(
+        !rest.on && !rest.ends.length && rest.solid,
+        `it ends with the panels in place (${JSON.stringify(rest)})`,
+      );
+
+      await page.click('#app .gbar .gb-team');
+      h.check(await waitForView(page, HUBS.team), 'the Team tab opens its hub');
+      await page.click('#app .gbar .gb-logo');
+      h.check(await waitForView(page, HOME), 'and the logo opens Home again');
+      const again = await page.evaluate(arrivalNow);
+      h.check(!again.on && !again.ends.length, `with no second arrival (${JSON.stringify(again)})`);
+
+      // Any input ends it: the arrival is stretched, so the key is sure to land while it plays.
+      await page.reload();
+      await page.waitForSelector('#app .landing');
+      await page.evaluate(ms => {
+        for (const token of ['--t-reveal', '--t-feedback'])
+          document.documentElement.style.setProperty(token, `${ms}ms`);
+      }, SLOW_MS);
+      h.check((await continueToHome(page)).landed, 'Continue again, after a reload, lands on Home');
+      h.check((await page.evaluate(arrivalNow)).on, 'and the panels are arriving');
+      await page.keyboard.press('Shift');
+      const cut = await page.evaluate(arrivalNow);
+      h.check(
+        !cut.on && !cut.ends.length && cut.solid,
+        `a key ends the arrival with the panels in place (${JSON.stringify(cut)})`,
+      );
+    },
+  },
+  {
+    name: 'home: with reduced motion Continue shows the panels in place at once',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    settings: { ...MOVING, reducedMotion: true },
+    run: async (page, h) => {
+      h.check((await continueToHome(page)).landed, 'Continue lands on Home');
+      const now = await page.evaluate(arrivalNow);
+      h.check(
+        !now.on && !now.ends.length && now.solid,
+        `nothing arrives: the panels are in place (${JSON.stringify(now)})`,
+      );
+    },
+  },
+  {
+    name: 'home: frames with the gym running behind the panels',
+    viewport: DESKTOP,
+    save: 'mid',
+    settings: MOVING,
+    run: async (page, h) => {
+      await h.idle();
+      const onHome = await h.frames(FRAMES_MS);
+      h.check(await h.open('home'), 'Overview opens');
+      await h.idle();
+      const onOverview = await h.frames(FRAMES_MS);
+      h.log(
+        `p95 frame interval: Home ${onHome.p95} ms (median ${onHome.median} ms, ${onHome.n} frames), Overview ${onOverview.p95} ms (median ${onOverview.median} ms, ${onOverview.n} frames)`,
+      );
+      h.check(
+        onHome.n > 0 && onHome.p95 <= onOverview.p95 * FRAME_RATIO,
+        `Home's p95 frame interval is within ${FRAME_RATIO}× Overview's (${onHome.p95} ms against ${onOverview.p95} ms)`,
+      );
+    },
+  },
+];
+
+const hubs = [
+  {
+    name: 'hubs: every panel opens its page, and each page’s back returns to the hub',
+    viewport: DESKTOP,
+    save: 'mid',
+    settings: MOVING,
+    run: async (page, h) => {
+      for (const [group, hub] of Object.entries(HUBS)) {
+        if (!h.check(await h.open(hub), `${hub} opens`)) continue;
+        const panels = await page.evaluate(panelsNow, '.sh-pages');
+        h.check(
+          panels.map(p => p.view).join() === NAV[group].join(),
+          `${hub}: one panel per page, in the section's order (${panels.map(p => p.view).join()})`,
+        );
+        h.check(
+          panels.every(p => p.line && p.name.includes(p.line) && !p.way && !p.badge),
+          `${hub}: each has its line, and outside a break none has a plate or a badge`,
+        );
+        const way = await page.evaluate(purples);
+        h.check(way.length === 1, `${hub}: the docked next step is its one purple (${way.join('; ')})`);
+        for (const v of NAV[group]) {
+          await page.click(`#app .sh-pages .gp-panel[data-view="${v}"]`);
+          if (!h.check(await waitForView(page, v), `${hub}: the panel opens ${v}`)) {
+            await h.open(hub);
+            continue;
+          }
+          await page.click('#app .page-head .ph-back');
+          h.check(await waitForView(page, hub), `${v}: its back control returns to ${hub}`);
+        }
+      }
+    },
+  },
+  {
+    name: 'hubs (pre): the next Shop page to visit carries the badge, and Start the season is the purple',
+    viewport: DESKTOP,
+    save: 'pre',
+    settings: MOVING,
+    run: async (page, h) => {
+      const badged = async () =>
+        (await page.evaluate(panelsNow, '.sh-pages'))
+          .filter(p => p.badge)
+          .map(p => p.view)
+          .join();
+      const visit = async v => {
+        await page.click(`#app .sh-pages .gp-panel[data-view="${v}"]`);
+        h.check(await waitForView(page, v), `${v} opens from its panel`);
+        await page.click('#app .page-head .ph-back');
+        h.check(await waitForView(page, HUBS.shop), `and its back control returns to the hub`);
+      };
+      const shop = (await page.evaluate(panelsNow, '.hm-panels')).find(p => p.group === 'shop');
+      h.check(
+        !!shop?.way && shop.view === NAV.shop[0],
+        `during the preseason break Home's Shop panel holds the next step (${JSON.stringify(shop)})`,
+      );
+
+      h.check(await h.open(HUBS.shop), 'the Shop hub opens');
+      h.check(
+        (await badged()) === NAV.shop[0],
+        `nothing visited: the badge is on Tryouts (${await badged()})`,
+      );
+      const panels = await page.evaluate(panelsNow, '.sh-pages');
+      h.check(
+        panels.every(p => !p.way),
+        'no panel has the purple plate',
+      );
+      const way = await page.evaluate(purples);
+      h.check(
+        way.length === 1 && way[0] === 'break-done: Start the season',
+        `Start the season is the one purple (${way.join('; ')})`,
+      );
+
+      await visit(NAV.shop[0]);
+      h.check((await badged()) === NAV.shop[1], `after Tryouts the badge is on Staff (${await badged()})`);
+      await visit(NAV.shop[2]);
+      h.check(
+        (await badged()) === NAV.shop[1],
+        `a later page visited first leaves it there (${await badged()})`,
+      );
+      await visit(NAV.shop[1]);
+      h.check(
+        (await badged()) === NAV.shop[3],
+        `after Staff it skips the Skill tree, already seen (${await badged()})`,
+      );
+
+      h.check(await h.open(HUBS.team), 'the Team hub opens');
+      h.check((await badged()) === '', `no badge on another section's hub (${await badged()})`);
+
+      // The next break starts its own count: the season is moved to the midseason break as it stands.
+      await page.evaluate(async () => {
+        const [{ state }, engine] = await Promise.all([import('/src/ui/store.js'), import('/src/engine.js')]);
+        engine.endBreak(state);
+        state.week = engine.breakWeeks(state).mid;
+      });
+      h.check(await h.open(HUBS.shop), 'the Shop hub opens in the next break');
+      h.check((await badged()) === NAV.shop[0], `and the badge is back on Tryouts (${await badged()})`);
+
+      await page.click('#app .page-action [data-action="break-done"]');
+      h.check(await waitForView(page, 'home'), 'ending the break opens Overview');
+      h.check(await h.open(HUBS.shop), 'the Shop hub opens after the break');
+      h.check((await badged()) === '', `with no badge (${await badged()})`);
+    },
+  },
+];
+
+const lockers = [
+  {
+    name: 'lockers: a locker opens that player’s profile',
+    viewport: DESKTOP,
+    save: 'mid',
+    settings: MOVING,
+    run: async (page, h) => {
+      h.check(await h.open(HUBS.team), 'the Team hub opens');
+      await page.click('#app .sh-pages .gp-panel[data-view="lockers"]');
+      h.check(await waitForView(page, 'lockers'), 'its panel opens the Locker room');
+      const room = await page.evaluate(lockersNow),
+        players = await page.evaluate(squad);
+      if (!h.check(!!room, 'the Locker room is drawn')) return;
+      h.check(room.art, 'the strip across the top has the Locker room’s drawing');
+      h.check(
+        /^\d+$/.test(room.chemistry) && room.trend,
+        `the mood board is there: chemistry and the morale trend (${room.chemistry})`,
+      );
+      h.check(
+        room.lockers.length === players.length &&
+          room.lockers.every(l => players.some(p => p.id === l.id && l.name.includes(p.name))),
+        `one locker per player, named for him (${room.lockers.length} of ${players.length})`,
+      );
+      h.check(
+        room.lockers.every(l => l.face && l.status),
+        'each with its mood face and its status',
+      );
+      const way = await page.evaluate(purples);
+      h.check(way.length === 1, `the docked next step is the one purple (${way.join('; ')})`);
+
+      const pick = room.lockers[2];
+      await page.click(`#app .lr-grid button[data-action="player"][data-id="${pick.id}"]`);
+      await page.waitForSelector('#modal[open] #rename-form');
+      h.check(
+        (await page.evaluate(profileOpen)) === pick.id,
+        `a click on a locker opens that player's profile (${pick.name})`,
+      );
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#modal:not([open])', { state: 'attached' });
+
+      const other = room.lockers.at(-1);
+      await page.focus(`#app .lr-grid button[data-action="player"][data-id="${other.id}"]`);
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('#modal[open] #rename-form');
+      h.check((await page.evaluate(profileOpen)) === other.id, 'and so does Enter on one');
+    },
+  },
+];
+
+// Seasons at their edges: over, mid-game, a full roster, a starter hurt. Every script error fails a scenario by itself.
+const edges = EDGE_SAVES.map(save => ({
+  name: `edge saves: hub, hubs and lockers render for ${save} with no script errors`,
+  viewport: DESKTOP,
+  save,
+  settings: MOVING,
+  run: async (page, h) => {
+    const look = async where => {
+      for (const v of [HOME, ...Object.values(HUBS), 'lockers']) {
+        if (!h.check(await h.open(v), `${where}: ${v} opens`)) continue;
+        h.check(
+          await page.evaluate(() => !!document.querySelector('#app main h1')?.textContent.trim()),
+          `${where}: ${v} has its heading`,
+        );
+        if (v === 'lockers') continue;
+        const row = v === HOME ? '.hm-panels' : '.sh-pages',
+          want = v === HOME ? SECTIONS.length : NAV[Object.keys(HUBS).find(g => HUBS[g] === v)].length,
+          panels = await page.evaluate(panelsNow, row);
+        h.check(
+          panels.length === want && panels.every(p => p.line),
+          `${where}: ${v} has its ${want} panels, each with a line (${panels.map(p => p.line).join(' | ')})`,
+        );
+      }
+    };
+    h.check((await page.evaluate(viewNow)) === HOME, 'Continue lands on Home');
+    const step = (await page.evaluate(panelsNow, '.hm-panels')).find(p => p.way);
+    const want = { finished: ['season', 'season'], live: ['week', 'game'] }[save];
+    if (want)
+      h.check(
+        step?.group === want[0] && step.view === want[1],
+        `the next step is on ${want[0]} and opens ${want[1]} (${JSON.stringify(step && [step.group, step.view])})`,
+      );
+    if (save === 'hurt') {
+      const team = (await page.evaluate(panelsNow, '.hm-panels')).find(p => p.group === 'team');
+      h.check(
+        !!team?.line && !/\d\/\d/.test(team.line),
+        `Team's line says who cannot play, in place of its counts (${team?.line})`,
+      );
+    }
+    await look('laptop');
+    const room = await page.evaluate(lockersNow),
+      players = await page.evaluate(squad);
+    h.check(
+      room?.lockers.length === players.length,
+      `one locker per player (${room?.lockers.length} of ${players.length})`,
+    );
+    const hurt = players.filter(p => p.hurt).map(p => p.id);
+    h.check(
+      hurt.every(id => room?.lockers.find(l => l.id === id)?.tone === 'lr-bad'),
+      `every injured player's locker is marked (${hurt.length})`,
+    );
+    if (save === 'hurt')
+      h.check(room.flags.length > 0, `and the strip flags him (${room.flags.join(' | ')})`);
+
+    await page.setViewportSize({ width: PHONE[0], height: PHONE[1] });
+    await waitForMode(page, 'compact');
+    await look('phone');
+  },
+}));
 
 export const scenarios = [
   {
@@ -586,4 +1122,8 @@ export const scenarios = [
         h.check(await opensDialog(page, action), `phone: ${action} opens from Home's strip`);
     },
   },
+  ...home,
+  ...hubs,
+  ...lockers,
+  ...edges,
 ];

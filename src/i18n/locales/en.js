@@ -585,18 +585,13 @@ export default {
     flags: 'Warning flags',
     flagsNone: 'All clear. Nobody needs attention.',
     flag: { injured: 'Injured', gpa: 'GPA under 2.3', energy: 'Low energy', bench: 'Benched and unhappy' },
-    boardKicker: 'Whiteboard',
     boardTitle: 'Team mood board',
     boardCaptain: 'Captain',
-    wallKicker: 'The locker wall',
     wallTitle: 'Player lockers',
     legendWarn: 'Tired or unhappy',
     legendBad: 'Injured or ineligible',
     tag: { ready: 'Ready', tired: 'Tired', injured: 'Injured', gpa: 'GPA' },
     face: { happy: 'happy', neutral: 'neutral', upset: 'upset' },
-    lockerLabel:
-      '#{{num}} {{name}}{{cap}}. Mood {{face}}, morale {{morale}}, energy {{energy}}. {{tag}}. Open profile.',
-    capSuffix: ', captain',
     unlockKicker: 'How to unlock',
     unlockGot: 'Got it',
     unlockProgress: {
@@ -607,6 +602,7 @@ export default {
     },
     pickHint: 'Click a jersey to wear it. Locked jerseys show how to earn them.',
     wearing: 'Wearing: {{kit}}',
+    mood: 'Mood {{face}}, morale {{morale}}, energy {{energy}}.',
   },
   locker: {
     intro: 'Choose the kit your players wear in the 3D gym. Rename players through their roster profiles.',

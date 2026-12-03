@@ -574,18 +574,13 @@ export default {
     flags: 'चेतावनी संकेत',
     flagsNone: 'सब ठीक है। किसी पर ध्यान देने की ज़रूरत नहीं।',
     flag: { injured: 'घायल', gpa: 'GPA 2.3 से कम', energy: 'कम ऊर्जा', bench: 'बेंच पर और नाराज़' },
-    boardKicker: 'व्हाइटबोर्ड',
     boardTitle: 'टीम का मूड बोर्ड',
     boardCaptain: 'कप्तान',
-    wallKicker: 'लॉकर की दीवार',
     wallTitle: 'खिलाड़ियों के लॉकर',
     legendWarn: 'थका हुआ या नाराज़',
     legendBad: 'घायल या अयोग्य',
     tag: { ready: 'तैयार', tired: 'थका', injured: 'घायल', gpa: 'GPA' },
     face: { happy: 'खुश', neutral: 'सामान्य', upset: 'नाराज़' },
-    lockerLabel:
-      '#{{num}} {{name}}{{cap}}। मूड {{face}}, मनोबल {{morale}}, ऊर्जा {{energy}}। {{tag}}। प्रोफ़ाइल खोलें।',
-    capSuffix: ', कप्तान',
     unlockKicker: 'कैसे अनलॉक करें',
     unlockGot: 'समझ गए',
     unlockProgress: {
@@ -596,6 +591,7 @@ export default {
     },
     pickHint: 'पहनने के लिए किसी जर्सी पर क्लिक करें। लॉक जर्सी बताती हैं कि उन्हें कैसे पाएँ।',
     wearing: 'पहनी हुई: {{kit}}',
+    mood: 'मूड {{face}}, मनोबल {{morale}}, ऊर्जा {{energy}}।',
   },
   locker: {
     intro:

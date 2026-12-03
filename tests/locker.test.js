@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { CORE_KITS, SPECIAL_KITS, ALL_KITS, KITS, gymColors } from '../src/kits.js';
+import { lockerBody } from '../src/locker.js';
 // Locker-room upgrades: special jerseys earned in the season, the morale history behind the mood board, and the save checks that go with them.
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
 const fresh = (seed = 21, diff = 'elite') => {
@@ -273,4 +274,82 @@ test('changing captain costs what the locker room says it does', () => {
   assert.equal(a.morale, am - E.CAPTAIN_COST.morale);
   assert.equal(s.chemistry, c - E.CAPTAIN_COST.chem);
   assert.equal(b.morale, m);
+});
+
+// The Locker room's page (lockerBody, part 'lockers'): the team's mood as a strip, then one locker per player.
+const avatar = p => `<svg data-portrait="${p.id}"></svg>`;
+const room = (s, art = '') => lockerBody({ state: s, avatar, part: 'lockers', art });
+const lockersOf = html => html.match(/<li class="lr-locker[\s\S]*?<\/li>/g) ?? [];
+
+test('the Locker room is the mood strip across the top, then one locker per player in number order', () => {
+  // Arrange
+  const s = fresh(12);
+  E.playTo(s, 3);
+  E.setCaptain(s, s.players[0].id);
+  // Act
+  const html = room(s, '<span class="ka-art">drawing</span>'),
+    lockers = lockersOf(html);
+  // Assert
+  assert.ok(html.indexOf('lr-strip') < html.indexOf('lr-grid'), 'the strip comes first');
+  assert.match(html, /class="gp-slab lr-strip"/, 'it is a broadcast slab');
+  assert.match(html, /<span class="lr-art" aria-hidden="true"><span class="ka-art">drawing<\/span>/);
+  assert.ok(!room(s).includes('lr-art'), 'with no drawing there is no box for one');
+  assert.ok(html.includes(`<b>${Math.round(s.chemistry)}</b>`), 'chemistry');
+  assert.match(html, /class="lr-spark"/, 'the morale trend, once two games are played');
+  assert.ok(html.includes(s.players[0].name), 'the captain');
+  assert.equal(lockers.length, s.players.length);
+  const numbers = lockers.map(l => +/class="pc-num">(\d+)</.exec(l)[1]);
+  assert.deepEqual(
+    numbers,
+    [...numbers].sort((a, b) => a - b),
+  );
+});
+test('a locker is a player card that opens his profile, with his mood and status under it', () => {
+  // Arrange
+  const s = fresh(12),
+    p = s.players[4];
+  p.morale = 44;
+  p.energy = 80;
+  // Act
+  const locker = lockersOf(room(s)).find(l => l.includes(`data-id="${p.id}"`));
+  // Assert
+  assert.equal(locker.match(/<button/g).length, 1, 'one button a locker');
+  assert.match(locker, new RegExp(`<button class="pc-main" data-action="player" data-id="${p.id}"`));
+  assert.ok(locker.includes(`data-portrait="${p.id}"`), 'his portrait');
+  assert.match(locker, /<svg class="lr-face upset"/, 'the mood face');
+  assert.ok(
+    locker.includes('<span class="sr-only">Mood upset, morale 44, energy 80.</span>'),
+    'and the same in words',
+  );
+  assert.match(locker, /<span class="lr-tag good">Ready<\/span>/);
+});
+test('lockers are marked amber for tired or unhappy and red for injured or ineligible, and the strip flags them', () => {
+  // Arrange
+  const s = fresh(12),
+    [fine, unhappy, tired, hurt, failing] = s.players;
+  Object.assign(fine, { morale: 80, energy: 90, injury: 0, gpa: 3.2 });
+  unhappy.morale = 40;
+  tired.energy = 30;
+  hurt.injury = 2;
+  failing.gpa = 1.8;
+  // Act
+  const html = room(s),
+    of = p => lockersOf(html).find(l => l.includes(`data-id="${p.id}"`)),
+    tone = p => /^<li class="lr-locker(?: lr-(\w+))?"/.exec(of(p))[1] ?? '';
+  // Assert
+  assert.equal(tone(fine), '');
+  assert.equal(tone(unhappy), 'warn');
+  assert.equal(tone(tired), 'warn');
+  assert.equal(tone(hurt), 'bad');
+  assert.equal(tone(failing), 'bad');
+  assert.match(of(tired), /<span class="lr-tag warn">Tired<\/span>/);
+  assert.match(of(hurt), /<span class="lr-tag bad">Injured<\/span>/);
+  assert.match(of(failing), /<span class="lr-tag bad">GPA 1\.8<\/span>/);
+  const flags = /<div class="lr-tile lr-flags">([\s\S]*?)<\/div>/.exec(html)[1];
+  for (const kind of ['injured', 'gpa', 'energy']) assert.ok(flags.includes(`<li class="${kind}">`), kind);
+  assert.ok(!flags.includes('lr-clear'));
+  // and with nobody to flag, it says so
+  const calm = fresh(12);
+  for (const p of calm.players) Object.assign(p, { morale: 80, energy: 90, injury: 0, gpa: 3.2 });
+  assert.match(room(calm), /<p class="lr-clear">/);
 });

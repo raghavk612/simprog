@@ -1,9 +1,11 @@
-// The locker room page: kits (with the special jerseys earned in the season), the name and number on the 3D jerseys,
-// the captain's corner, the team mood board and one locker per player. Everything here builds HTML from the save;
-// main.js owns the events, the 3D showcase and the confirmation dialog.
+// The Jerseys page and the Locker room: kits (with the special jerseys earned in the season), the name and number on
+// the 3D jerseys, the captain's corner, and for the Locker room the team's mood as a broadcast strip and one locker per
+// player. Everything here builds HTML from the save; src/ui owns the events, the 3D showcase and the confirmation dialog.
 import { t, tu } from './i18n/index.js';
 import * as E from './engine.js';
 import { ALL_KITS, CORE_KITS } from './kits.js';
+import { slabHtml } from './ui/views/panel.js';
+import { playerCardHtml } from './ui/views/playerCard.js';
 
 const esc = s =>
   String(s ?? '').replace(
@@ -16,12 +18,8 @@ const LOCK = '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V
 
 /* ---- pure helpers (also used by the tests) ---- */
 export const byNumber = players => [...players].sort((a, b) => a.number - b.number || a.id - b.id);
-/* The name shown on the back of a jersey and on a locker plate: the last name, unless the player has a custom plate. */
+/* The name shown on the back of a jersey and in the mood strip's flags: the last name, unless the player has a custom plate. */
 export const plateName = p => String(p.plate || String(p.name).trim().split(/\s+/).at(-1) || p.name);
-export const givenNames = p => {
-  const parts = String(p.name).trim().split(/\s+/);
-  return parts.length > 1 ? parts.slice(0, -1).join(' ') : '';
-};
 export const moodFace = m => (m >= 70 ? 'happy' : m >= 50 ? 'neutral' : 'upset');
 /* Eligibility tag and glow for a locker. Red: cannot play (injured, GPA under 2.0, energy under 15). Amber: tired (energy under 40) or unhappy (morale under 50). */
 export function lockerStatus(p) {
@@ -68,7 +66,7 @@ const FACES = {
 };
 const face = m => {
   const k = moodFace(m);
-  return `<svg class="lk-face ${k}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fc" cx="12" cy="12" r="10.4"/><circle class="ey" cx="8.9" cy="10.6" r="1.25"/><circle class="ey" cx="15.1" cy="10.6" r="1.25"/>${FACES[k]}</svg>`;
+  return `<svg class="lr-face ${k}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fc" cx="12" cy="12" r="10.4"/><circle class="ey" cx="8.9" cy="10.6" r="1.25"/><circle class="ey" cx="15.1" cy="10.6" r="1.25"/>${FACES[k]}</svg>`;
 };
 
 function kitButtons(s) {
@@ -128,7 +126,7 @@ function sparkline(values) {
     H = 84,
     px = 14,
     py = 12;
-  if (values.length < 2) return `<div class="mb-spark empty"><p>${t('lk.trendNone')}</p></div>`;
+  if (values.length < 2) return `<p class="lr-note">${t('lk.trendNone')}</p>`;
   const lo = Math.min(...values),
     hi = Math.max(...values),
     span = Math.max(14, hi - lo),
@@ -140,53 +138,53 @@ function sparkline(values) {
     H - py - ((v - min) / (max - min)) * (H - 2 * py),
   ]);
   const delta = values.at(-1) - values[0];
-  return `<div class="mb-spark"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('lk.trendLabel', { list: values.join(', ') }))}"><path class="grid" d="M${px} ${H - py + 4}H${W - px}"/><polyline points="${pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}" fill="none"/>${pts.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i === pts.length - 1 ? 5 : 3.4}" class="${i === pts.length - 1 ? 'now' : ''}"/>`).join('')}</svg><div class="mb-spark-foot"><b>${values.at(-1)}</b><span class="mb-delta ${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}" aria-hidden="true">${delta > 0 ? '▲ +' : delta < 0 ? '▼ −' : '● ±'}${Math.abs(delta)}</span></div></div>`;
+  return `<div class="lr-spark"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('lk.trendLabel', { list: values.join(', ') }))}"><path class="grid" d="M${px} ${H - py + 4}H${W - px}"/><polyline points="${pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}" fill="none"/>${pts.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i === pts.length - 1 ? 5 : 3.4}" class="${i === pts.length - 1 ? 'now' : ''}"/>`).join('')}</svg><p class="lr-spark-foot"><b>${values.at(-1)}</b><span class="lr-delta ${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}" aria-hidden="true">${delta > 0 ? '▲ +' : delta < 0 ? '▼ −' : '● ±'}${Math.abs(delta)}</span></p></div>`;
 }
 
-function moodBoard(s) {
+/* The team's mood as a broadcast strip across the top of the Locker room: the page's drawing (`art`, markup), then
+   chemistry with the average morale, the morale trend, the captain, and who needs attention. */
+function moodStrip(s, art) {
   const chem = Math.round(s.chemistry),
     flags = moodFlags(s),
     cur = s.players.find(p => p.id === s.captain),
     avg = Math.round(s.players.reduce((a, p) => a + p.morale, 0) / Math.max(1, s.players.length));
-  return `<section class="whiteboard" aria-labelledby="mb-title"><header class="mb-head"><div><span class="mb-kicker">${tu('lk.boardKicker')}</span><h2 id="mb-title">${t('lk.boardTitle')}</h2></div><p class="mb-cap">${t('lk.boardCaptain')}: <b>${cur ? esc(cur.name) : '—'}</b>${cur ? ` <abbr class="cap-badge" title="${esc(t('captain.badge'))}">${t('captain.c')}</abbr>` : ''}</p></header>
-  <div class="mb-grid">
-   <div class="mb-block mb-chem"><h3>${t('lk.chem')}</h3><div class="mb-chem-row"><b>${chem}</b><span class="mb-bar" role="img" aria-label="${esc(t('lk.chemLabel', { n: chem }))}"><i style="width:${chem}%"></i></span></div><p class="mb-note">${t('lk.moraleAvg', { n: avg })}</p></div>
-   <div class="mb-block"><h3>${t('lk.trend')}</h3>${sparkline(moodTrend(s))}</div>
-   <div class="mb-block mb-flags"><h3>${t('lk.flags')}</h3>${flags.length ? `<ul>${flags.map(f => `<li class="${f.kind}"><b>${t(`lk.flag.${f.kind}`)}</b> ${f.list.map(x => `<span>${esc(plateName(x.p))}${f.kind === 'injured' ? '' : ` <em>${x.v}</em>`}</span>`).join('')}</li>`).join('')}</ul>` : `<p class="mb-clear">${t('lk.flagsNone')}</p>`}</div>
-  </div><div class="mb-tray" aria-hidden="true"><i class="blue"></i><i class="red"></i><i class="green"></i><u></u></div></section>`;
+  const flag = f =>
+    `<li class="${f.kind}"><b>${t(`lk.flag.${f.kind}`)}</b> ${f.list.map(x => `<span>${esc(plateName(x.p))}${f.kind === 'injured' ? '' : ` <em>${x.v}</em>`}</span>`).join('')}</li>`;
+  const body = `${art ? `<span class="lr-art" aria-hidden="true">${art}</span>` : ''}
+  <h2 class="lr-h" id="lr-mood">${t('lk.boardTitle')}</h2>
+  <div class="lr-tiles">
+   <div class="lr-tile lr-chem"><h3>${t('lk.chem')}</h3><p class="lr-big"><b>${chem}</b><span class="lr-bar" role="img" aria-label="${esc(t('lk.chemLabel', { n: chem }))}"><i style="--v:${(Math.min(100, Math.max(0, chem)) / 100).toFixed(2)}"></i></span></p><p class="lr-note">${t('lk.moraleAvg', { n: avg })}</p></div>
+   <div class="lr-tile lr-trend"><h3>${t('lk.trend')}</h3>${sparkline(moodTrend(s))}</div>
+   <div class="lr-tile lr-cap"><h3>${t('lk.boardCaptain')}</h3><p class="lr-name">${cur ? `${esc(cur.name)} <abbr class="cap-badge" title="${esc(t('captain.badge'))}">${t('captain.c')}</abbr>` : t('lk.captainNone')}</p></div>
+   <div class="lr-tile lr-flags"><h3>${t('lk.flags')}</h3>${flags.length ? `<ul>${flags.map(flag).join('')}</ul>` : `<p class="lr-clear">${t('lk.flagsNone')}</p>`}</div>
+  </div>`;
+  return `<section class="lr-mood" aria-labelledby="lr-mood">${slabHtml({ cls: 'lr-strip', body })}</section>`;
 }
 
-function wall(s) {
-  return `<section class="card lk-wall-card"><div class="lk-wall-head"><div><span class="eyebrow">${tu('lk.wallKicker')}</span><h2>${t('lk.wallTitle')}</h2></div><p class="lk-legend"><span class="warn"></span>${t('lk.legendWarn')} <span class="bad"></span>${t('lk.legendBad')}</p></div>
-  <div class="lk-wall" role="group" aria-label="${esc(t('lk.wallTitle'))}">${byNumber(s.players)
-    .map(p => {
-      const st = lockerStatus(p),
-        cap = p.id === s.captain,
-        en = Math.round(p.energy),
-        mo = Math.round(p.morale),
-        tag = t(`lk.tag.${st.tag}`);
-      const label = t('lk.lockerLabel', {
-        num: p.number,
-        name: esc(p.name),
-        cap: cap ? t('lk.capSuffix') : '',
-        face: t(`lk.face.${moodFace(p.morale)}`),
-        morale: mo,
-        energy: en,
-        tag,
+/* One locker per player, as a grid of player cards like the Roster's bench: the card opens his profile, and under it are
+   his mood face and his status. Amber marks a tired or unhappy player and red one who cannot play (lockerStatus). */
+function lockerGrid(s, avatar) {
+  const locker = p => {
+    const st = lockerStatus(p),
+      mood = moodFace(p.morale),
+      tag = t(`lk.tag.${st.tag}`),
+      felt = t('lk.mood', {
+        face: t(`lk.face.${mood}`),
+        morale: Math.round(p.morale),
+        energy: Math.round(p.energy),
       });
-      return `<button type="button" data-action="player" data-id="${p.id}" class="lk ${st.glow ? `glow ${st.glow}` : ''} ${cap ? 'captain' : ''}" aria-label="${label}">
-    ${cap ? `<span class="lk-c" aria-hidden="true">${t('captain.c')}</span>` : ''}<span class="lk-row"><b class="lk-num">${esc(p.number)}</b>${face(p.morale)}</span><span class="lk-vents" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    <span class="lk-plate"><strong>${esc(plateName(p))}</strong><small>${esc(givenNames(p)) || '&nbsp;'}</small></span>
-    <span class="lk-energy" aria-hidden="true"><span class="lk-bar"><i class="${en < 40 ? 'low' : ''}" style="width:${en}%"></i></span><em>${en}</em></span>
-    <span class="lk-tag ${st.tone}" aria-hidden="true">${tag}${st.tag === 'gpa' ? ` ${p.gpa.toFixed(1)}` : ''}</span><span class="lk-handle" aria-hidden="true"></span></button>`;
-    })
-    .join('')}</div></section>`;
+    return `<li class="lr-locker${st.glow ? ` lr-${st.glow}` : ''}">${playerCardHtml(p, { state: s, avatar }, { size: 'small', role: p.starter ? 'starter' : 'bench', stats: false })}
+    <p class="lr-status">${face(p.morale)}<span class="sr-only">${esc(felt)}</span> <span class="lr-tag ${st.tone}">${tag}${st.tag === 'gpa' ? ` ${p.gpa.toFixed(1)}` : ''}</span></p></li>`;
+  };
+  return `<section class="lr-wall" aria-labelledby="lr-wall"><header class="lr-wall-head"><h2 class="lr-h" id="lr-wall">${t('lk.wallTitle')} <span class="lr-n">${s.players.length}</span></h2><p class="lr-legend"><span class="lr-key lr-warn" aria-hidden="true"></span>${t('lk.legendWarn')} <span class="lr-key lr-bad" aria-hidden="true"></span>${t('lk.legendBad')}</p></header>
+  <ul class="lr-grid">${byNumber(s.players).map(locker).join('')}</ul></section>`;
 }
 
-/* The whole page body (below the page heading). ctx: {state, avatar(p,size), jerseyId, captainPick}. */
-export function lockerBody({ state: s, avatar, jerseyId, captainPick, part = 'jerseys' }) {
+/* The whole page body (below the page heading). ctx: {state, avatar(p,size), jerseyId, captainPick}, and for the
+   Locker room (part 'lockers') `art`, the page's drawing as markup. */
+export function lockerBody({ state: s, avatar, jerseyId, captainPick, art = '', part = 'jerseys' }) {
   if (part === 'captain') return captainCard(s, { avatar, pick: captainPick });
-  if (part === 'lockers') return `<div class="lockers-grid">${moodBoard(s)}${wall(s)}</div>`;
+  if (part === 'lockers') return `<div class="lr">${moodStrip(s, art)}${lockerGrid(s, avatar)}</div>`;
   const who = jerseyWho(s, jerseyId);
   return `<div class="lk-stage-row"><div id="jersey-stage" class="jersey-stage" role="group" tabindex="0" aria-label="${esc(t('lk.showcase'))}" aria-describedby="jersey-tip"><div class="jersey-caption" id="jersey-caption">${who ? `<b>${esc(who.number)}</b> ${esc(plateName(who))}` : ''}</div></div>
   <section class="card lk-kits"><h2>${t('locker.title')}</h2><div class="kit-options sr-only" role="group" aria-label="${esc(t('locker.kits'))}">${kitButtons(s)}</div><p class="kit-hint">${svg('<path d="M9 11V5.5a1.5 1.5 0 013 0V10l4.6 1a2 2 0 011.6 2.3L17.5 18a3 3 0 01-3 2.5H11a3 3 0 01-2.4-1.2L5.3 15a1.4 1.4 0 012.1-1.9L9 14.5"/>')}${t('lk.pickHint')}</p><p class="kit-wearing">${t('lk.wearing', { kit: `<b>${esc(kitName(s.kit))}</b>` })}</p>${jerseyPicker(s, jerseyId)}<p class="footnote">${t('locker.note')}</p></section></div>`;

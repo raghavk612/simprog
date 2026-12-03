@@ -600,18 +600,13 @@ export default {
       energy: 'Peu d’énergie',
       bench: 'Sur le banc et mécontents',
     },
-    boardKicker: 'Tableau blanc',
     boardTitle: 'Tableau d’humeur de l’équipe',
     boardCaptain: 'Capitaine',
-    wallKicker: 'Le mur des casiers',
     wallTitle: 'Casiers des joueurs',
     legendWarn: 'Fatigué ou mécontent',
     legendBad: 'Blessé ou inéligible',
     tag: { ready: 'Prêt', tired: 'Fatigué', injured: 'Blessé', gpa: 'GPA' },
     face: { happy: 'joyeux', neutral: 'neutre', upset: 'contrarié' },
-    lockerLabel:
-      'N° {{num}} {{name}}{{cap}}. Humeur {{face}}, moral {{morale}}, énergie {{energy}}. {{tag}}. Ouvrir le profil.',
-    capSuffix: ', capitaine',
     unlockKicker: 'Comment débloquer',
     unlockGot: 'Compris',
     unlockProgress: {
@@ -623,6 +618,7 @@ export default {
     pickHint:
       'Cliquez sur un maillot pour le porter. Les maillots verrouillés indiquent comment les obtenir.',
     wearing: 'Tenue : {{kit}}',
+    mood: 'Humeur {{face}}, moral {{morale}}, énergie {{energy}}.',
   },
   locker: {
     intro:

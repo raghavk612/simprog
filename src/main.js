@@ -22,6 +22,9 @@ import './ui/css/shell.css';
 import './ui/css/shell-hubs.css';
 import './ui/css/shell.full.css';
 import './ui/css/shell.compact.css';
+import './ui/css/lockers.css';
+import './ui/css/lockers.full.css';
+import './ui/css/lockers.compact.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
 import { onSettingsChange } from './settings.js';
@@ -52,6 +55,7 @@ import { coachTick, followPage, lessonFailed, onCoachKey } from './ui/tutorial.j
 import { guardTick } from './ui/lessons.js';
 import { pressClosed, postGame } from './ui/postgame.js';
 import { endPracticeRun, onPrepKey, dropCard } from './ui/screens/prep.js';
+import { onPanelKey } from './ui/screens/hub.js';
 import { startSeason, syncTitlePause, clearPreviews } from './ui/screens/landing.js';
 import {
   renamePlayer,
@@ -155,6 +159,8 @@ document.addEventListener('keydown', onCoachKey);
 // Prep's number keys play its sessions, before the shortcut keys see them (Digit1–5 are the cameras there).
 document.addEventListener('keydown', onPrepKey);
 document.addEventListener('keydown', onShortcut);
+// The arrow keys move between the panels of Home and the section hubs.
+document.addEventListener('keydown', onPanelKey);
 // The coach card follows the page every frame while it scrolls or resizes (capture: inner scrolling panes too).
 addEventListener('scroll', followPage, { capture: true, passive: true });
 // The Roster's carousel dots follow the starters' row as it scrolls (a scroll does not bubble: capture hears it).

@@ -125,7 +125,9 @@
     .pf-tile > dd,
     .pf-tile > dt,
     .pf-vital > dt,
-    .pf .pf-risk
+    .pf .pf-risk,
+    .lr-h,
+    .lr-tile > h3
   ) {
   font-style: normal;
   font-synthesis-style: none;
@@ -1116,81 +1118,13 @@ dialog:has(.settings) .modal-content {
   color: #fff;
 }
 
-/* Locker room: the whiteboard and the steel locker wall read as plain high-contrast panels in high contrast. */
-.a11y-high-contrast .lk {
-  background: #000 !important;
-  border: 2px solid #fff !important;
-  box-shadow: none !important;
-  animation: none !important;
-}
-.a11y-high-contrast .lk.glow {
-  border: 5px double #ffe28a !important;
-}
-.a11y-high-contrast .lk-wall {
-  background: #000 !important;
-  border: 2px solid #fff !important;
-  box-shadow: none !important;
-}
-.a11y-high-contrast .lk-plate {
-  background: #fff !important;
-  color: #000 !important;
-  border: 2px solid #fff;
-}
-.a11y-high-contrast .lk-plate small,
-.a11y-high-contrast .lk-energy em {
-  color: #000 !important;
-}
-.a11y-high-contrast .lk-energy em {
-  color: #fff !important;
-}
-.a11y-high-contrast .lk-tag {
-  background: #000 !important;
-  color: #fff !important;
-  border: 2px solid #fff !important;
-}
-.a11y-high-contrast .lk-num,
+/* Jerseys and the captain's corner in high contrast. */
 .a11y-high-contrast .jersey-caption b {
   color: #ffe28a !important;
 }
-.a11y-high-contrast .lk-c,
 .a11y-high-contrast .lk-chip i {
   background: #ffe28a !important;
   color: #000 !important;
-}
-.a11y-high-contrast .whiteboard {
-  background: #fff !important;
-  color: #000 !important;
-  border: 4px solid #000 !important;
-  box-shadow: none !important;
-}
-.a11y-high-contrast .whiteboard h2,
-.a11y-high-contrast .whiteboard h3,
-.a11y-high-contrast .mb-kicker,
-.a11y-high-contrast .mb-cap,
-.a11y-high-contrast .mb-cap b,
-.a11y-high-contrast .mb-note,
-.a11y-high-contrast .mb-clear,
-.a11y-high-contrast .mb-spark-foot b,
-.a11y-high-contrast .mb-delta,
-.a11y-high-contrast .mb-flags li em {
-  color: #000 !important;
-  text-shadow: none !important;
-}
-.a11y-high-contrast .mb-flags li b {
-  background: #000 !important;
-  color: #fff !important;
-}
-.a11y-high-contrast .mb-bar i {
-  background: #000 !important;
-}
-.a11y-high-contrast .mb-spark polyline {
-  stroke: #000 !important;
-}
-.a11y-high-contrast .mb-spark circle {
-  stroke: #000 !important;
-}
-.a11y-high-contrast .mb-spark circle.now {
-  fill: #000 !important;
 }
 .a11y-high-contrast .lk-chip {
   border: 2px solid #fff !important;
@@ -1212,16 +1146,6 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .kit-how,
 .a11y-high-contrast .kit-lock {
   color: #fff !important;
-}
-.a11y-high-contrast .whiteboard * {
-  color: #000 !important;
-  text-shadow: none !important;
-}
-.a11y-high-contrast .whiteboard .mb-flags li b {
-  color: #fff !important;
-}
-.a11y-high-contrast .whiteboard .cap-badge {
-  color: #000 !important;
 }
 /* 3D drills: high contrast keeps the HUD readable on top of the canvas */
 .a11y-high-contrast .d3-stage {
@@ -2075,6 +1999,64 @@ dialog:has(.settings) .modal-content {
   .pf-hex-dot {
     fill: Highlight;
     stroke: Canvas;
+  }
+}
+
+/* ---- The Locker room (src/ui/css/lockers.css) in high contrast and forced colours: the drawing goes, and the strip
+   is the slab's outlined plate. A locker's status and a flag's chip are plain boxes in an outline: dashed for tired or
+   unhappy, doubled for injured or ineligible, so the mark never rests on colour. ---- */
+.a11y-high-contrast .lr-art {
+  display: none;
+}
+.a11y-high-contrast .lr-strip {
+  --lr-art: 0px;
+  --lr-band: 0px;
+}
+.a11y-high-contrast .lr-strip::before {
+  border-top: 0;
+}
+.a11y-high-contrast :is(.lr-status, .lr-key, .lr-flags li > b) {
+  border: 2px solid var(--ink);
+  background: var(--page);
+  color: var(--ink);
+}
+.a11y-high-contrast :is(.lr-warn > .lr-status, .lr-key.lr-warn) {
+  border-style: dashed;
+}
+.a11y-high-contrast :is(.lr-bad > .lr-status, .lr-key.lr-bad) {
+  border: 5px double var(--ink);
+}
+.a11y-high-contrast .lr-bar > i {
+  background: var(--ink);
+}
+@media (forced-colors: active) {
+  .lr-art {
+    display: none;
+  }
+  .lr-strip {
+    --lr-art: 0px;
+    --lr-band: 0px;
+    border: 1px solid CanvasText;
+  }
+  .lr-status,
+  .lr-key {
+    border: 2px solid CanvasText;
+  }
+  .lr-warn > .lr-status,
+  .lr-key.lr-warn {
+    border-style: dashed;
+  }
+  .lr-bad > .lr-status,
+  .lr-key.lr-bad {
+    border: 5px double CanvasText;
+  }
+  .lr-bar,
+  .lr-bar > i {
+    forced-color-adjust: none;
+    background: Canvas;
+  }
+  .lr-bar > i {
+    background: Highlight;
   }
 }
 

@@ -1,11 +1,92 @@
-/* Home and the section hubs (ui/views/hub.js, ui/views/sectionHub.js): what both layouts share. It loads right after
-   shell.css, whose section colours (--c, --c-text) and coin it uses; the laptop's layout is shell.full.css and
-   the phone's shell.compact.css.
+/* Home and the section hubs (ui/views/hub.js, ui/views/sectionHub.js; ui/screens/hub.js, hubs.js): what both layouts
+   share. It loads right after shell.css, whose section colours (--c, --c-text) and coin it uses; the laptop's layout
+   is shell.full.css and the phone's shell.compact.css.
 
    Until those layouts are written this is all there is: the panels side by side in a sideways window and stacked in an
    upright one, each with room to be read. The bar has the tokens, the next game, Settings and Help on a laptop, so
    Home's strip is the phone's; a hub's own Home button and title are the laptop's, and on a phone they stay for screen
    readers and focus only, since its header has both. */
+
+/* ---- Home over the gym ----
+   The gym fills the page under the bar and keeps running (.hm-stage, the shell's stage()); Home's own plate
+   (.hm-view::before) and its panels cover it, so nothing of the gym shows or takes a press at rest. The page gives up
+   its own width and padding for that, and .hm takes them back. */
+body[data-view='hub'] .content {
+  display: grid;
+  flex: 1 0 auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.hm-view {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+.hm-view::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--page);
+}
+.hm-stage {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+body[data-view='hub'] #arena.hub-arena {
+  height: 100%;
+  border-radius: 0;
+}
+.hub-arena :is(.arena-top, .arena-bottom) {
+  display: none;
+}
+.hm {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--shell-max);
+  margin: 0 auto;
+  padding: 18px 28px 24px;
+}
+@media (max-width: 620px) {
+  .hm {
+    padding: 14px 12px 24px;
+  }
+}
+/* After the title screen's fly-in Home arrives over the court, once (screens/hub.js arriveHome): the panels rise in
+   one after another, then the plate and the strip close over the gym, all within --t-reveal. Any input ends it, and it
+   never plays under reduced motion (uiMotion.js playOnce). */
+.hm-arrive::before,
+.hm-arrive .hm-strip {
+  animation: hm-cover var(--t-feedback) var(--ease-game) calc(var(--t-reveal) - var(--t-feedback)) backwards;
+}
+.hm-arrive .hm-panels > .gp-panel {
+  animation: hm-rise var(--t-feedback) var(--ease-game) backwards;
+  animation-delay: calc(var(--hm-i, 0) * (var(--t-reveal) - var(--t-feedback)) / 3);
+}
+.hm-panels > .gp-panel:nth-child(2) {
+  --hm-i: 1;
+}
+.hm-panels > .gp-panel:nth-child(3) {
+  --hm-i: 2;
+}
+.hm-panels > .gp-panel:nth-child(4) {
+  --hm-i: 3;
+}
+@keyframes hm-cover {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+}
+
 .hm,
 .sh {
   display: flex;
