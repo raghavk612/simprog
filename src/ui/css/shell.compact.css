@@ -10,10 +10,36 @@
 /* ---- The safe areas ----
    A phone held sideways has its notch on either side, so the header, Home's strip, the docked way forward and these
    screens keep clear of both. --sat-l and --sat-r stand in for a notch where the browser reports none (the layout
-   scenarios set them). */
+   scenarios set them). The page draws under the notch at all because index.html asks to (viewport-fit=cover); without
+   that the browser keeps the whole page clear itself and these insets are always 0.
+
+   Home, the hubs and the Locker room pad each side by its own inset (below, and lockers.compact.css). Every other
+   page is narrowed by the wider inset on both sides (--safe-x), so it stays centred in the window: a page header's
+   band reaches from the page's centre to the window's edges (theme.css .page-head), and so still reaches both. */
 :root[data-mode='compact'] {
   --safe-l: max(env(safe-area-inset-left, 0px), var(--sat-l, 0px));
   --safe-r: max(env(safe-area-inset-right, 0px), var(--sat-r, 0px));
+  --safe-x: max(var(--safe-l), var(--safe-r));
+}
+:root[data-mode='compact'] body:not([data-view='hub'], [data-view='lockers']) .content:not(:has(> .sh)) {
+  width: calc(100% - 2 * var(--safe-x));
+  margin-inline: auto;
+}
+:root[data-mode='compact'] .wk-tabs {
+  padding-inline: calc(10px + var(--safe-l)) calc(10px + var(--safe-r));
+}
+/* The player profile is a dialog the window's width, so it pads itself (its own colour fills the padding), and its
+   close button moves in with it. Any other dialog a phone shows sideways is at most 680px wide and centred, clear of a
+   notch on any phone wide enough to have one. */
+:root[data-mode='compact'] #modal.full {
+  padding-inline: var(--safe-l) var(--safe-r);
+}
+:root[data-mode='compact'] #modal.full > .close {
+  right: calc(8px + var(--safe-r));
+}
+/* The live game's slim row, with Home at one end and Settings and Help at the other. */
+:root[data-mode='compact'] .gb-live {
+  padding-inline: calc(8px + var(--safe-l)) calc(8px + var(--safe-r));
 }
 :root[data-mode='compact'] .ghead {
   padding-left: calc(12px + var(--safe-l));
@@ -126,7 +152,11 @@
 
 /* ---- Upright: rows ----
    Each panel is a row as wide as its page (Home's are the window's width) and takes its share of the height; a row is
-   stretched by the grid, so its own size never waits on a percentage of a height not yet known. */
+   stretched by the grid, so its own size never waits on a percentage of a height not yet known. The least a row may
+   be is the grid track's floor, not the panel's own min-height: a panel held up by its min-height alone has no height
+   its container units can read, and its title falls to the 12px floor. With a lesson card docked at the foot
+   (tutorial.js, shell-hubs.css) the floor is lower, so on a small phone (375×667) the four rows still end above the
+   card; where even those do not fit, the page scrolls the last one clear. */
 @media (orientation: portrait) {
   :root[data-mode='compact'] .hm {
     min-block-size: calc(100dvh - env(safe-area-inset-bottom, 0px));
@@ -137,15 +167,18 @@
   }
   :root[data-mode='compact'] :is(.hm-panels, .sh-pages) {
     grid-auto-flow: row;
-    grid-auto-rows: minmax(0, 1fr);
+    grid-auto-rows: minmax(calc(112px * var(--ts, 1)), 1fr);
     gap: 8px;
     block-size: auto;
     min-block-size: 0;
     padding-inline: 0;
   }
+  :root[data-mode='compact'] body:has(.coach-card:not([hidden])) :is(.hm-panels, .sh-pages) {
+    grid-auto-rows: minmax(calc(92px * var(--ts, 1)), 1fr);
+  }
   :root[data-mode='compact'] :is(.hm-panels, .sh-pages) > .gp-panel {
     height: auto;
-    min-height: calc(112px * var(--ts, 1));
+    min-height: 0;
     margin-inline: 0;
   }
   /* Home's rows reach both edges of the window, so their focus ring is drawn inside them. */
@@ -203,6 +236,11 @@
   }
   :root[data-mode='compact'] :is(.hm-panels, .sh-pages) > .gp-panel + .gp-panel {
     margin-left: calc(8px - 100cqh * var(--slant));
+  }
+  /* A lesson card is docked at the foot of a hub here (lessons.js docksCard): the hub keeps the card's height clear
+     under its columns, so the page scrolls them above it. */
+  :root[data-mode='compact'] body:has(.coach-card:not([hidden])) .content:has(> .sh) {
+    padding-bottom: max(8px, var(--coach-h, 0px));
   }
   :root[data-mode='compact'] .sh-pages {
     padding-block: 8px;

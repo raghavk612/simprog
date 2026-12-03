@@ -22,7 +22,6 @@ let progress = L.loadProgress();
 let runs = [];
 let logged = false;
 const FOCUSABLE = 'button,a[href],input,select,textarea,summary,[tabindex]';
-const phone = () => innerWidth <= 760;
 const PANELS = '.hm-panels, .sh-pages';
 const PANEL_TEXT = ':is(.hm-panels, .sh-pages) .gp-panel :is(.gp-text, .gp-way)';
 const PAGE_FOOT = 84, // a docked card's gap to the foot of a page
@@ -125,11 +124,15 @@ function place(r) {
     rect = el?.getBoundingClientRect(),
     w = card.offsetWidth,
     h = card.offsetHeight,
-    dock = phone(),
-    // a phone's way-forward bar (.page-action, docked at the bottom): the card sits above it, never over it
-    bar = $('.page-action'),
     // Home and the hubs make room for a docked card (css/shell-hubs.css), so it sits at the very foot there
     panels = $(PANELS),
+    dock = L.docksCard({
+      width: innerWidth,
+      height: innerHeight,
+      screen: $('.hm-panels') ? 'home' : panels ? 'hub' : null,
+    }),
+    // a phone's way-forward bar (.page-action, docked at the bottom): the card sits above it, never over it
+    bar = $('.page-action'),
     foot =
       (panels ? PANEL_FOOT : PAGE_FOOT) +
       (dock && bar && getComputedStyle(bar).position === 'fixed' ? bar.offsetHeight : 0);
@@ -143,7 +146,9 @@ function place(r) {
         height: `${rect.height + 12}px`,
       });
   }
+  // the room a docked card takes at the page's foot; none when it is not docked (Home on a phone turned on its side)
   if (dock) document.documentElement.style.setProperty('--coach-h', `${h + foot}px`);
+  else document.documentElement.style.removeProperty('--coach-h');
   const aimEl = target(r),
     aim = aimEl?.getBoundingClientRect() ?? null;
   let top = innerHeight - h - (dock ? foot : 24);

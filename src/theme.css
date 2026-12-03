@@ -923,6 +923,8 @@ body.live-match .workspace {
    the window's edges (.workspace clips the overflow); the left half is the text's alone, so nothing readable ever sits
    on the ghost word (the chips sit on opaque plates). A phone keeps the band to the title (at most 96px) and puts the
    sub-line under it. The entrance (.enter) plays only when the page changes, never under reduced motion.
+   Beside a docked way forward (css/shell.css .g-way) the ghost word has only the room between the text and that
+   plate, never the room behind it; a word that cannot show there is left out (shell.js fitGhost, .unfit).
    High contrast and forced colours are in a11y.css. ---- */
 .workspace {
   overflow-x: clip;
@@ -992,13 +994,18 @@ body.live-match .workspace {
   grid-column: 1;
   min-width: 0;
 }
+/* The title grows with the text size as far as the window lets a long name stay whole: 6% of the window's width at
+   most (a 13-letter word then fits the text's half from 900px up), and never under its ordinary size. A word is broken
+   only when it is wider than the header itself (break-word, not anywhere, so the title's narrowest width is its
+   longest word: css/shell.css .ph-title moves it under the back control before it would be squeezed beside it). */
 .page-head h1 {
   margin: 0;
   color: var(--ink);
-  font: italic 900 calc(48px * var(--ts, 1) * var(--ls, 1)) / 0.95 var(--display);
+  font: italic 900 min(calc(48px * var(--ts, 1) * var(--ls, 1)), max(calc(48px * var(--ls, 1)), 6vw)) / 0.95
+    var(--display);
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .ph-sub {
   max-width: 60ch;
@@ -1079,8 +1086,45 @@ body.live-match .workspace {
     padding-right: 24px;
   }
 }
+/* With the way forward docked in the header, the ghost word's span is the column between the text and that plate
+   (the plate's width follows its label, so only the grid knows where it starts): no bleed and no padding of its own. */
+.page-head:has(> .g-way) .ph-ghost {
+  grid-column: 2;
+  margin-inline: 0;
+  padding-inline: 0;
+}
 .page-head .ph-ghost.squeezed {
   mask-image: linear-gradient(90deg, var(--ink) calc(100% - 140px), transparent);
+}
+/* A word that would be cut in a span too short to show any of it whole is not drawn (pageHead.js ghostHides). */
+.page-head .ph-ghost.unfit {
+  visibility: hidden;
+}
+/* A full-mode window under 900px wide (the height keeps a phone on its side, which is compact, out of this): what
+   stands at the header's end, the chips or the way forward, goes under the title, and the text's column is its half
+   or its longest word, whichever is wider. So a long name at a large text size has the header's width before any
+   word of it is broken, and the ghost word keeps whatever room the text leaves (the second column). */
+@media (min-width: 621px) and (max-width: 899px) and (min-height: 481px) {
+  .page-head {
+    grid-template-columns: minmax(min-content, calc(50% - 24px)) minmax(0, 1fr);
+    row-gap: 12px;
+  }
+  .page-head .ph-ghost {
+    grid-column: 2;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .page-head > .ph-chips {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .page-head:has(> .ph-chips, > .g-way)::before {
+    grid-row: 1 / span 2;
+  }
+  .page-head:has(> .ph-chips, > .g-way) .ph-ghost {
+    margin-bottom: 0;
+  }
 }
 /* The header's ends: beyond the 1600px grid the band runs on into the window's margins, and those empty stretches carry
    stripes (parallel to the slab edges, 2px every 14px, --stripe), faded at both ends of each. They

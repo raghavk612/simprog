@@ -171,7 +171,16 @@ const demo = {
 
 // ---- Cards on Home and the hubs ----
 
-const PANEL_SIZES = [['1280×800', [1280, 800], false], ...SIZES];
+const PANEL_SIZES = [
+  ['1280×800', [1280, 800], false],
+  ...SIZES,
+  ['375×667', [375, 667], true], // a small phone, upright
+];
+// Phones on their side: a small one (still narrow enough to dock a card) and an ordinary one.
+const SIDEWAYS_SIZES = [
+  ['667×375', [667, 375], true],
+  ['844×390', [844, 390], true],
+];
 // A new coach's first week: the walkthrough's season, the preseason break waiting until game 1 is played.
 const firstWeek = saves => {
   saves.pre.deferPre = true;
@@ -195,6 +204,35 @@ function covered() {
     })
     .map(el => `${[...el.classList].join('.')} "${el.textContent.trim().slice(0, 24)}"`);
 }
+// Whether the last panel can be read: where the page is scrolled to its end, the card lies on nothing a panel says and
+// that panel's words are on screen. (On a small phone the rows may run under a docked card; the page then scrolls.)
+async function lastPanelClear() {
+  const root = document.scrollingElement,
+    was = root.scrollTop;
+  root.scrollTo({ top: root.scrollHeight, behavior: 'instant' });
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const card = document.querySelector('.coach-card').getBoundingClientRect(),
+    words = [...document.querySelectorAll('#app .gp-panel')]
+      .at(-1)
+      .querySelector('.gp-text')
+      .getBoundingClientRect(),
+    lapped =
+      card.left < words.right &&
+      words.left < card.right &&
+      card.top < words.bottom &&
+      words.top < card.bottom,
+    out = { lapped, onScreen: words.top >= 0 && words.bottom <= innerHeight, scrolled: root.scrollTop };
+  root.scrollTo({ top: was, behavior: 'instant' });
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  return out;
+}
+// Each panel's title and line sizes: a title is a title only while it is clearly larger than the line under it.
+const TITLE_OVER_LINE = 1.25;
+const panelType = () =>
+  [...document.querySelectorAll('#app .gp-panel')].map(p => ({
+    title: parseFloat(getComputedStyle(p.querySelector('.gp-title')).fontSize),
+    line: parseFloat(getComputedStyle(p.querySelector('.gp-line')).fontSize),
+  }));
 const cardInside = () => {
   const r = document.querySelector('.coach-card')?.getBoundingClientRect();
   return !!r && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
@@ -211,10 +249,20 @@ async function cardClear(page, h, lesson, where) {
   h.check(on.length === 0, `${where}: the ${lesson} card covers nothing a panel says (${on.join(', ')})`);
   h.check(await page.evaluate(cardInside), `${where}: the ${lesson} card is whole on screen`);
   h.check((await page.evaluate(cardNow)).ringed, `${where}: the ${lesson} card's ring is drawn`);
+  const last = await page.evaluate(lastPanelClear);
+  h.check(
+    !last.lapped && last.onScreen,
+    `${where}: the last panel's words can be read with the ${lesson} card up, scrolling if need be (${JSON.stringify(last)})`,
+  );
+  const type = await page.evaluate(panelType);
+  h.check(
+    type.every(p => p.title >= p.line * TITLE_OVER_LINE),
+    `${where}: under the ${lesson} card each panel's title is still a title, ${TITLE_OVER_LINE} times its line or more (${type.map(p => `${Math.round(p.title)}/${Math.round(p.line)}`).join(', ')})`,
+  );
   return true;
 }
 
-const homeCards = PANEL_SIZES.map(([size, viewport, touch]) => ({
+const homeCards = [...PANEL_SIZES, ...SIDEWAYS_SIZES].map(([size, viewport, touch]) => ({
   name: `lessons: a card on Home never covers a panel’s title or line, at ${size}`,
   viewport,
   touch,
@@ -239,6 +287,9 @@ const lineupTip = PANEL_SIZES.map(([size, viewport, touch]) => ({
   tips: 'tips',
   run: async (page, h) => {
     h.check((await page.evaluate(viewNow)) === HOME, 'Continue lands on Home');
+    // Home's own tip opens first and, docked on a phone, shortens the rows: a person presses a panel after that
+    await page.waitForSelector(CARD('home'), { timeout: LESSON_MS }).catch(() => {});
+    await page.waitForTimeout(SETTLE_MS / 4);
     await page.click('#app .hm-panels .gp-panel[data-group="team"]');
     if (!h.check(await waitForView(page, 'hubTeam'), 'the Team panel opens the Team hub')) return;
     if (!(await cardClear(page, h, 'lineup', 'the Team hub'))) return;
@@ -255,4 +306,36 @@ const lineupTip = PANEL_SIZES.map(([size, viewport, touch]) => ({
   },
 }));
 
-export const scenarios = [...weekChapter, ...breakSteps, demo, ...homeCards, ...lineupTip];
+// On a phone held sideways a hub's columns fill the window, so a card there cannot always be clear of every word at
+// rest; what must hold is that each panel's words can be read, by scrolling where the card is docked over them.
+const hubCardSideways = SIDEWAYS_SIZES.map(([size, viewport, touch]) => ({
+  name: `lessons: with the lineup tip up on the Team hub, every panel can still be read, at ${size}`,
+  viewport,
+  touch,
+  save: 'hurt',
+  settings: MOVING,
+  tips: 'tips',
+  run: async (page, h) => {
+    h.check((await page.evaluate(viewNow)) === HOME, 'Continue lands on Home');
+    if (!h.check(await h.open('hubTeam'), 'the Team hub opens')) return;
+    await page.waitForSelector(CARD('lineup'), { timeout: LESSON_MS }).catch(() => {});
+    const card = await page.evaluate(cardNow);
+    if (!h.check(card?.lesson === 'lineup', `the lineup card opens (${card?.lesson ?? 'no card'})`)) return;
+    await page.waitForTimeout(SETTLE_MS);
+    h.check(await page.evaluate(cardInside), 'the card is whole on screen');
+    const last = await page.evaluate(lastPanelClear);
+    h.check(
+      !last.lapped && last.onScreen,
+      `the last panel's words can be read, scrolling if need be (${JSON.stringify(last)})`,
+    );
+  },
+}));
+
+export const scenarios = [
+  ...weekChapter,
+  ...breakSteps,
+  demo,
+  ...homeCards,
+  ...lineupTip,
+  ...hubCardSideways,
+];

@@ -194,11 +194,14 @@ body {
 .table-wrap {
   position: relative;
 }
+/* The skip link waits above the window, moved up by its own height (and 8px more, past its edge): at the largest text
+   size its label wraps to three lines and is taller than any fixed distance, and its foot must not show. Only its
+   arrival moves (the transition is the focused state's): it leaves at once, and nothing moves when the page loads. */
 .skip-link {
   position: fixed;
   left: 50%;
-  top: -100px;
-  transform: translateX(-50%);
+  top: 0;
+  transform: translate(-50%, calc(-100% - 8px));
   z-index: 9999;
   padding: 12px 24px;
   background: var(--accent);
@@ -207,10 +210,10 @@ body {
   text-decoration: none;
   border: 3px solid var(--line-2);
   border-radius: 6px;
-  transition: top 0.15s;
 }
 .skip-link:focus {
-  top: 10px;
+  transform: translate(-50%, 10px);
+  transition: transform 0.15s;
   outline: 3px solid var(--score);
   outline-offset: 2px;
 }

@@ -4,7 +4,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createSettingsDialog } from '../src/settingsDialog.js';
-import { escapeAnswers, holdsKeys, outOfView, headRoom, liftsDocked } from '../src/ui/lessons.js';
+import {
+  escapeAnswers,
+  holdsKeys,
+  outOfView,
+  headRoom,
+  liftsDocked,
+  docksCard,
+  DOCK_MAX_WIDTH,
+} from '../src/ui/lessons.js';
 
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 
@@ -197,4 +205,25 @@ test("a phone's docked card rises above its target only when the page cannot scr
   assert.equal(liftsDocked({ aim: box(10, 300, 380, 400), dockTop, h, vh, room: 0 }), false);
   assert.equal(liftsDocked({ aim: box(10, 100, 380, 650), dockTop, h, vh, room: 0 }), false);
   assert.equal(liftsDocked({ aim: null, dockTop, h, vh, room: 0 }), false);
+});
+
+test('a card docks at the foot of a phone; on its side, never on Home and always on a hub', () => {
+  // upright, or a narrow window: docked on every page (Home's rows end above the card there)
+  assert.equal(docksCard({ width: 390, height: 844, screen: 'home' }), true);
+  assert.equal(docksCard({ width: 390, height: 844, screen: 'hub' }), true);
+  assert.equal(docksCard({ width: 375, height: 667 }), true);
+  // a small phone on its side is still narrow enough to dock on a page that scrolls
+  assert.equal(docksCard({ width: 667, height: 375 }), true);
+  // Home's columns say their words along the foot, where the card would lie: never docked there
+  assert.equal(docksCard({ width: 667, height: 375, screen: 'home' }), false);
+  assert.equal(docksCard({ width: 844, height: 390, screen: 'home' }), false);
+  // a hub's columns leave nowhere clear, so the card docks there at any width and the page scrolls
+  assert.equal(docksCard({ width: 667, height: 375, screen: 'hub' }), true);
+  assert.equal(docksCard({ width: 844, height: 390, screen: 'hub' }), true);
+  // an ordinary page on a wider phone on its side, and anything wider than a phone: not docked
+  assert.equal(docksCard({ width: 844, height: 390 }), false);
+  assert.equal(docksCard({ width: DOCK_MAX_WIDTH + 1, height: 800, screen: 'hub' }), false);
+  assert.equal(docksCard({ width: 1280, height: 800, screen: 'home' }), false);
+  // a narrow window that is not a phone on its side (taller than the compact limit) docks as before
+  assert.equal(docksCard({ width: 700, height: 600, screen: 'home' }), true);
 });

@@ -540,15 +540,20 @@
   font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
   line-height: 0.8;
 }
-/* In a page header it shares the title's row, without making a slim header taller. A phone's header has the control,
-   so the page header hides its copy there. */
+/* In a page header it shares the title's row, without making a slim header taller. The title's own width is its
+   longest word and it takes the rest of the row, so it goes under the control only when that word does not fit beside
+   it, and is never squeezed into a column a letter wide. A phone's header has the control, so the page header hides
+   its copy there. */
 .ph-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 8px 14px;
   min-width: 0;
 }
 .ph-title > h1 {
+  flex: 1 1 auto;
+  width: min-content;
   min-width: 0;
 }
 .ph-back {
@@ -571,6 +576,14 @@
     grid-row: 1;
     grid-column: 3;
     justify-self: end;
+  }
+}
+/* A full-mode window under 900px wide: under the title, so the title has the header's width (theme.css .page-head). */
+@media (min-width: 621px) and (max-width: 899px) and (min-height: 481px) {
+  .page-head > .g-way {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: start;
   }
 }
 /* Docked at the bottom of a phone it is still the header's child, and the header is a layer of its own: the header

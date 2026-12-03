@@ -34,6 +34,8 @@ write templates over as many lines as you like. Put text from the save or the da
 | `seasonModel.js`      | the Journal's game strip, the Bracket's seed, what the context rail holds     |
 | `rail.js`             | the context rail beside Journal, Bracket and Standings                        |
 | `renderKeep.js`       | what `render()` keeps from the DOM: open drawers, tables' side scroll         |
+| `layoutMode.js`       | the layout mode and the way up, on `<html>` as `data-mode` and `data-facing`  |
+| `turnScroll.js`       | a page's scroll per layout, put back when a phone is turned there and back    |
 | `actions.js`          | what every `data-action` button and form field does                           |
 | `keyboard.js`         | shortcut keys                                                                 |
 | `hold.js`             | press-and-hold buttons (`data-hold`): the fill, its drain, the shake, the ask |
@@ -90,7 +92,11 @@ write templates over as many lines as you like. Put text from the save or the da
 - **The shell** (`shell.js`, `css/shell.css`): `render()` draws both the laptop's bar (`.gbar`: the logo to Home, the
   four section tabs, the Tokens and Next game tiles, Settings and Help) and the phone's header (`.ghead`: the Home
   button, the back control, the screen's name), and the layout mode shows one, so turning a phone never re-renders. A
-  phone has no tab bar: Home is its menu, and Settings and Help are on Home's strip. This week's pages have three big
+  phone has no tab bar: Home is its menu, and Settings and Help are on Home's strip. The page draws under a phone's
+  notch (`index.html` `viewport-fit=cover`), so in compact mode every screen keeps clear of the side insets
+  (`--safe-l`, `--safe-r` and `--safe-x` in `css/shell.compact.css`; `scripts/e2e/access.mjs` stands a notch in on
+  every route). The bar's one row is fitted per language (`css/shell.full.css` `--gb-rest`): a new language, or longer
+  tab names, needs its own figures there. This week's pages have three big
   tabs at their top (`.wk-tabs`). During a live game the top is one slim row (`.gb-live`) with Home, Settings and Help.
   `go(v)` opens a page and adds a history entry when the page has a level above it, so the browser's back goes up one
   level (`parentOf`) instead of leaving the game. A screen change by the coach's hand (`goByHand`: a tab, a panel, the
@@ -117,7 +123,11 @@ write templates over as many lines as you like. Put text from the save or the da
   at most three, never a number the bar's tiles show). A page under a hub gets the back control ("‹ Shop") before its
   title, and a page without its own way forward gets the docked one at the header's end. Home has none. The title slides
   in only when the page changes. The ghost word is sized after each render to show whole beside the render (`fitGhost`
-  in `shell.js`, `ghostFit` in `pageHead.js`).
+  in `shell.js`, `ghostFit` in `pageHead.js`); beside a docked way forward it has only the room between the text and
+  that plate, and a word that would be cut in too short a span is left out (`ghostHides`). The title keeps its words
+  whole: its size is capped by the window's width, it goes under the back control before it is squeezed beside it, and
+  in a full-mode window under 900 px the chips and the way forward go under it (`theme.css` `.page-head`,
+  `scripts/e2e/pagehead.mjs`).
 - **The layout** (`theme.css`, "Layout that fills the screen"): everything sits on one 1600 px grid (`--shell-max`);
   beyond it a wide screen shows the floor texture in the margins. Journal, Bracket and Standings wrap their body
   in `withRail()` (`rail.js`): a 320 px rail from 1440 px, under the page below that, with information and secondary

@@ -41,7 +41,7 @@ test('a panel escapes its words, and without a view it runs its action', () => {
     action: 'go-shop',
   });
   assert.match(h, /aria-label="Shop\. &lt;i&gt;1,000&lt;\/i&gt; &quot;tokens&quot;"/);
-  assert.match(h, /<span class="gp-line">&lt;i&gt;1,000/);
+  assert.match(h, /<span class="gp-line"[^>]*>&lt;i&gt;1,000/);
   assert.match(h, /data-action="go-shop"/);
   assert.doesNotMatch(h, /data-view=|class="gp-(badge|way)"/);
 });
@@ -88,6 +88,27 @@ test('a panel’s name never doubles a full stop: each part’s own stop is trim
   );
   assert.equal(name({ title: '今週', line: '週の計画を立てよう。' }), '今週. 週の計画を立てよう');
   assert.equal(name({ title: 'इस सप्ताह', line: 'हफ़्ता तय करें।' }), 'इस सप्ताह. हफ़्ता तय करें');
+});
+// The line under the title is capped under the title's own size (game.css .gp-line), which follows the title's longest
+// word; so the line carries that word's width too.
+test('a panel’s line carries its title’s longest word’s width, so it can stay under the title’s size', () => {
+  const markup = panelHtml({ group: 'season', art: ['sections', 'season'], title: 'シーズン', line: '1–0' }),
+    title = /<b class="gp-title" style="--gp-tw:[\d.]+;--gp-ww:([\d.]+)">/.exec(markup),
+    line = /<span class="gp-line" style="--gp-ww:([\d.]+)">/.exec(markup);
+  assert.ok(title && line, markup);
+  assert.equal(line[1], title[1]);
+  const css = fs.readFileSync(new URL('../src/ui/css/game.css', import.meta.url), 'utf8'),
+    rule = /\n\.gp-line \{[^}]*\}/.exec(css)[0].replace(/\s+/g, ' ');
+  assert.match(
+    rule,
+    /min\( ?9cqh, calc\( ?\(100cqw - 1\.3 \* var\(--gp-s\) - 44px\) \/ max\(var\(--gp-ww, 0\) \* var\(--gp-face, 1\), 3\.6\) \/ 1\.32 ?\) ?\)/,
+    'the title’s own fit, less a third',
+  );
+  assert.match(
+    rule,
+    /clamp\( ?calc\(12px \* var\(--ts, 1\) \* var\(--ls, 1\)\),/,
+    'and never under the 12px floor',
+  );
 });
 // R35: the title says how wide it is (in em of its own face), so the stylesheet can fit it: the whole title on one line
 // in a wide panel, its longest word on a line in a tall one.

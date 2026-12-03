@@ -14,7 +14,8 @@ export const sentence = s => String(s ?? '').replace(/[\s.。．।]+$/u, '');
 // its longest word on a line in a tall one (--gp-ww). The widths are Barlow Condensed's 800 italic capitals with the
 // title's 0.01em spacing, and the faces Chinese, Japanese and Devanagari fall back to, measured in Chrome and rounded
 // up, so the estimate errs over the real width, never under (a11y.css scales it for the Modern and Readable fonts).
-// A title it misses ends in an ellipsis or breaks, as it would without it.
+// A title it misses ends in an ellipsis or breaks, as it would without it. The line under the title carries the longest
+// word's width too: its size is capped under the title's (game.css .gp-line), so a title stays a title.
 const CAPS = {
   A: 0.51, B: 0.48, C: 0.47, D: 0.48, E: 0.44, F: 0.43, G: 0.47, H: 0.48, I: 0.24, J: 0.46, K: 0.5, L: 0.44, M: 0.56,
   N: 0.52, O: 0.48, P: 0.47, Q: 0.47, R: 0.48, S: 0.46, T: 0.48, U: 0.48, V: 0.5, W: 0.7, X: 0.49, Y: 0.49, Z: 0.42,
@@ -69,7 +70,7 @@ export function panelHtml({
       ${drawing(...art)}<span class="ka-scrim" aria-hidden="true"></span><i class="gp-bar" aria-hidden="true"></i>
       <span class="gp-disc" aria-hidden="true">${icon}</span>
       <span class="gp-text" aria-hidden="true">
-        ${badge ? `<span class="gp-badge">${esc(badge)}</span>` : ''}<b class="gp-title" style="--gp-tw:${tw};--gp-ww:${ww}">${esc(title)}</b><span class="gp-line">${esc(line)}</span>
+        ${badge ? `<span class="gp-badge">${esc(badge)}</span>` : ''}<b class="gp-title" style="--gp-tw:${tw};--gp-ww:${ww}">${esc(title)}</b><span class="gp-line" style="--gp-ww:${ww}">${esc(line)}</span>
       </span>
       ${way ? `<span class="gp-way" aria-hidden="true">${esc(way)}${CHEVRON}</span>` : ''}
     </button>`;

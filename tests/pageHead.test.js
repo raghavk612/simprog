@@ -8,7 +8,9 @@ import {
   headChips,
   headEnters,
   ghostFit,
+  ghostHides,
   ghostSplit,
+  GHOST_CUT_MIN,
   GHOST_FLOOR,
   HERO_GROUPS,
   readyFigures,
@@ -171,6 +173,43 @@ test('only a name that fits neither way is cut: at the floor, fading out at its 
   );
   // At the floor exactly it fits: not cut, whatever the rounding.
   assert.equal(ghostFit({ one: 355 * (173 / GHOST_FLOOR), room, size: 173 }).squeezed, false);
+});
+test('a name that would be cut in a span too short to show any of it whole is left out', () => {
+  // Beside the docked way forward at 1280 the span is about 108 px: JOURNAL at the floor is 218 px, so it is cut.
+  const narrow = { w: 108, h: 152 },
+    cut = ghostFit({ one: 780, room: narrow, size: 173 });
+  assert.equal(cut.squeezed, true);
+  assert.equal(ghostHides(cut, narrow), true);
+  // The same cut in a wide span (a long name in half a tablet's header) still shows, fading out at its end.
+  const wide = { w: GHOST_CUT_MIN, h: 152 };
+  assert.equal(ghostHides(ghostFit({ one: 2400, room: wide, size: 173 }), wide), false);
+  // A name that fits whole shows however short the span.
+  const short = { w: 120, h: 152 };
+  assert.equal(ghostHides(ghostFit({ one: 300, room: short, size: 173 }), short), false);
+});
+test('the header keeps the ghost word out from behind the docked way forward, and a long title whole', () => {
+  const css = fs.readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8'),
+    shell = fs.readFileSync(new URL('../src/ui/css/shell.css', import.meta.url), 'utf8'),
+    rule = (text, selector) =>
+      new RegExp(`(?:^|})\\s*${selector.replace(/[.*+?^$()[\]{}|\\]/g, '\\$&')}\\s*{([^}]*)}`, 'm').exec(
+        text,
+      )?.[1] ?? '';
+  // beside the plate the word has the column between the text and the plate, with no bleed of its own
+  const beside = rule(css, '.page-head:has(> .g-way) .ph-ghost');
+  assert.match(beside, /grid-column:\s*2;/);
+  assert.match(beside, /margin-inline:\s*0;/);
+  assert.match(beside, /padding-inline:\s*0;/);
+  assert.match(rule(css, '.page-head .ph-ghost.unfit'), /visibility:\s*hidden/);
+  // the title: capped by the window but never under its ordinary size, its words whole, under the back control
+  // before it is squeezed beside it
+  const h1 = rule(css, '.page-head h1');
+  assert.match(
+    h1,
+    /min\(calc\(48px \* var\(--ts, 1\) \* var\(--ls, 1\)\), max\(calc\(48px \* var\(--ls, 1\)\), 6vw\)\)/,
+  );
+  assert.match(h1, /overflow-wrap:\s*break-word/);
+  assert.match(rule(shell, '.ph-title'), /flex-wrap:\s*wrap/);
+  assert.match(rule(shell, '.ph-title > h1'), /width:\s*min-content/);
 });
 test('the two-line split keeps the wider line as short as it can', () => {
   // Word widths 300, 400, 200 with 40 px spaces: [REAL] [KANGS DATA] is 640 wide, [REAL KANGS] [DATA] is 740.

@@ -2,7 +2,9 @@
    share is lockers.css.
 
    The mood strip, then the lockers in a grid: two to a row upright, five sideways. The page keeps clear of a notch on
-   either side (--safe-l and --safe-r, shell.compact.css). */
+   either side (--safe-l and --safe-r, shell.compact.css). The amber and red marks have the edges they have on a laptop
+   (lockers.full.css): on the legend's swatches and on the status rows they explain, in a colour that reads on the wall
+   in both themes. High contrast and forced colours keep their own outlines (a11y.css). */
 :root[data-mode='compact'] body[data-view='lockers'] .content {
   padding-left: calc(12px + var(--safe-l));
   padding-right: calc(12px + var(--safe-r));
@@ -24,4 +26,21 @@
 :root[data-mode='compact'] .lr-grid {
   gap: 14px 8px;
   padding-top: 10px;
+}
+:root[data-mode='compact'] .lr-key {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
+:root[data-mode='compact']:not(.a11y-high-contrast) .lr-key.lr-warn {
+  border-color: var(--sec-team-text);
+}
+:root[data-mode='compact']:not(.a11y-high-contrast) .lr-key.lr-bad {
+  border-color: var(--bad);
+}
+:root[data-mode='compact']:not(.a11y-high-contrast) .lr-warn > .lr-status {
+  box-shadow: inset 0 0 0 2px var(--sec-team-text);
+}
+:root[data-mode='compact']:not(.a11y-high-contrast) .lr-bad > .lr-status {
+  box-shadow: inset 0 0 0 2px var(--bad);
 }

@@ -257,13 +257,26 @@
   hyphens: auto;
   text-shadow: 0 4px 24px color-mix(in srgb, var(--art-dark) 70%, transparent);
 }
+/* The line grows with the text size, but the title over it cannot where the panel is narrow (its size is its longest
+   word's fit, above). So the line also stays under that fit by a third (panel.js gives the line the same --gp-ww),
+   down to its 12px floor: a title is still a title at the largest text size in a phone's sideways columns, in Hindi
+   and Japanese too, which have no capitals or italic to set it apart. At text size 1 it binds only where a long word
+   has already made the title small (a six-letter title in the narrowest column, 167px, still leaves the line 16px). */
 .gp-line {
   display: -webkit-box;
   flex: none;
   max-width: 100%;
   overflow: hidden;
   /* a line tall enough for every script's marks, so the two-line clamp cuts between lines, never through them */
-  font: 600 clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 9cqh, calc(16px * var(--ts, 1) * var(--ls, 1))) /
+  font: 600
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      min(
+        9cqh,
+        calc((100cqw - 1.3 * var(--gp-s) - 44px) / max(var(--gp-ww, 0) * var(--gp-face, 1), 3.6) / 1.32)
+      ),
+      calc(16px * var(--ts, 1) * var(--ls, 1))
+    ) /
     1.45 var(--body);
   text-shadow: 0 2px 8px var(--art-dark);
   overflow-wrap: normal; /* the page's break-word (a11y.css) would split a word; one wider than the panel ends in … */

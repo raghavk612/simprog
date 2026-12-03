@@ -309,6 +309,47 @@ const barWidths = {
   },
 };
 
+// The bar's one row was fitted in English; every other language must fit it too, from the width where the bar is
+// fullest (1100, where the Next game tile arrives in English) up. A longer language gets that tile and the wordmark a
+// little later (shell.full.css); by 1200 every language has the tile and by 1380 the wordmark.
+const BAR_LANGS = ['es', 'fr', 'it', 'ja', 'zh', 'hi'];
+const BAR_LANG_WIDTHS = [1100, 1150, 1180, 1200, 1279, 1280, 1320, 1366, 1380, 1440];
+const NEXT_TILE_BY_PX = 1200,
+  WORDMARK_BY_PX = 1380;
+const wordmarkShown = () => {
+  const r = document.querySelector('#app .gbar .gb-word').getBoundingClientRect();
+  return r.width > 1 && r.height > 1;
+};
+const barInLanguage = lang => ({
+  name: `shell layout: the bar is one row with nothing lapped or outside in ${lang} from 1100 to 1440`,
+  viewport: [BAR_LANG_WIDTHS[0], LAPTOP[1]],
+  save: 'mid',
+  lang,
+  run: async (page, h) => {
+    const fit = [];
+    for (const width of BAR_LANG_WIDTHS) {
+      await resize(page, width, LAPTOP[1]);
+      for (const view of [HOME, 'season']) {
+        h.check((await h.open(view)) || view === HOME, `${view} opens`);
+        const bar = await page.evaluate(barNow),
+          word = await page.evaluate(wordmarkShown),
+          where = `${lang} at ${width}, ${view}`;
+        if (view === HOME) fit.push(`${width}: ${bar.next ? 'tile' : 'no tile'}${word ? ', wordmark' : ''}`);
+        h.check(near(bar.height, BAR_PX), `${where}: the bar is one row, ${BAR_PX} px tall (${bar.height})`);
+        h.check(bar.lapped.length === 0, `${where}: no part of the bar lies over another (${bar.lapped})`);
+        h.check(bar.outside.length === 0, `${where}: every part is inside the window (${bar.outside})`);
+        h.check(
+          bar.tokens && bar.tabs.every(t => t.shown),
+          `${where}: the tabs' names and the tokens show (${show(bar.tabs.map(t => t.text))})`,
+        );
+        if (width >= NEXT_TILE_BY_PX) h.check(bar.next, `${where}: the Next game tile shows`);
+        if (width >= WORDMARK_BY_PX) h.check(word, `${where}: the wordmark shows`);
+      }
+    }
+    h.log(`${lang}: ${fit.join('; ')}`);
+  },
+});
+
 const narrowest = {
   name: 'shell layout: nothing overflows at 621×900 in es at text size 1.8',
   viewport: NARROWEST,
@@ -527,13 +568,18 @@ const homeZoom = {
   },
 };
 
-const homeStill = {
-  name: 'home layout: with reduced motion no panel widens, lifts or zooms',
+// Reduced motion is asked for by the system or by the app's own setting (the a11y-reduced-motion class); each alone
+// must hold Home still.
+const homeStill = (name, asked) => ({
+  name,
   viewport: DESKTOP,
   save: 'mid',
-  settings: MOVING,
-  media: { reducedMotion: 'reduce' },
+  ...asked,
   run: async (page, h) => {
+    h.check(
+      await page.evaluate(async () => (await import('/src/ui/uiMotion.js')).reducedMotion()),
+      'reduced motion is on',
+    );
     h.check((await page.evaluate(viewNow)) === HOME, 'Continue lands on Home');
     await page.mouse.move(0, 0);
     const rest = await page.evaluate(stripNow, '.hm-panels');
@@ -554,7 +600,7 @@ const homeStill = {
     const z = await page.evaluate(zoomNow);
     h.check(z.screen === '' && z.zooms.length === 0, `at once, with no zoom (${show(z)})`);
   },
-};
+});
 
 // ---- The hubs ----
 
@@ -692,12 +738,23 @@ const lockerRoom = (viewport, theme, settings) => ({
 export const scenarios = [
   ...[LAPTOP, DESKTOP, TABLET].map(barHeight),
   barWidths,
+  ...BAR_LANGS.map(barInLanguage),
   narrowest,
   ...[LAPTOP, DESKTOP].map(homeStrip),
   homeUpright,
   homeNarrow,
   homeZoom,
-  homeStill,
+  homeStill('home layout: with reduced motion no panel widens, lifts or zooms', {
+    settings: MOVING,
+    media: { reducedMotion: 'reduce' },
+  }),
+  homeStill(
+    'home layout: with the app’s own reduced motion, the system’s off, no panel widens, lifts or zooms',
+    {
+      settings: { ...MOVING, reducedMotion: true },
+      media: { reducedMotion: 'no-preference' },
+    },
+  ),
   ...[LAPTOP, DESKTOP].map(hubStrip),
   hubUpright,
   lockerRoom(LAPTOP, 'dark', MOVING),

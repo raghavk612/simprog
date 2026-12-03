@@ -58,6 +58,11 @@ export function ghostFit({ one, two = null, room, size }) {
   if (double >= GHOST_FLOOR) return { size: double, lines: 2, squeezed: false };
   return { size: GHOST_FLOOR, lines: 1, squeezed: (one * GHOST_FLOOR) / size > room.w };
 }
+// A name that is cut needs room for some of it to show whole before it fades: the fade's 140 px (theme.css
+// .ph-ghost.squeezed) and 100 px of letters at full strength. In a shorter span (the room a docked way forward leaves
+// on a laptop) a cut name would be a faint part of a letter, so it is left out. `fit` is ghostFit's answer.
+export const GHOST_CUT_MIN = 240;
+export const ghostHides = (fit, room) => fit.squeezed && room.w < GHOST_CUT_MIN;
 // Where a name of `n` words breaks into two lines so the wider line is as short as it can be. `width(a, b)` is the
 // width of words a to b - 1 on one line. null for a single word.
 export function ghostSplit(n, width) {

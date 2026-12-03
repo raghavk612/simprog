@@ -21,6 +21,7 @@
 import * as E from '../engine.js';
 import { t, formatNumber } from '../i18n/index.js';
 import { NAV } from './nav.js';
+import { COMPACT_MAX } from './layoutMode.js';
 
 export const PROGRESS_KEY = 'kangs-lessons-v1';
 const STATUSES = ['done', 'dismissed', 'armed'];
@@ -561,6 +562,21 @@ export function clearOfBlocks({ left, top, w, h }, blocks) {
     if (at < CARD_GAP) return null;
   }
   return at;
+}
+// A card is docked along the foot of a phone (a window up to DOCK_MAX_WIDTH px wide): the page scrolls anything clear
+// of it. A phone on its side (wider than tall and no taller than the compact layout's limit) differs on two screens,
+// whose columns fill the window's height (`screen`):
+// - Home says its words along the foot, exactly where a docked card would lie, and keeps its drawings clear above
+//   them: the card is never docked there, and is placed as on a laptop, over the drawings (clearOfBlocks).
+// - A hub's columns can be wide, with their words across the middle and nowhere clear: the card is always docked
+//   there, whatever the width, and the hub keeps its height clear under the columns (css/shell.compact.css), so the
+//   page scrolls them above it.
+export const DOCK_MAX_WIDTH = 760;
+export function docksCard({ width, height, screen = null }) {
+  const onItsSide = width > height && height <= COMPACT_MAX.height;
+  if (onItsSide && screen === 'home') return false;
+  if (onItsSide && screen === 'hub') return true;
+  return width <= DOCK_MAX_WIDTH;
 }
 // A phone's card is docked at the bottom, and the page can scroll anything clear of it. It rises above its target only
 // when the target is on screen under it and scrolling cannot clear it: the page has too little left to scroll (`room`),

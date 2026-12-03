@@ -17,6 +17,12 @@ const SETTLE_MS = 2000; // a scroll's snap, at most
 const SECTIONS = 4;
 const HUBS = { hubTeam: 2, hubSeason: 4, hubShop: 5 }; // each hub's pages
 const HUB_ROW = '#app .sh-pages';
+const EDGE_CONTRAST = 3; // WCAG 1.4.11: a mark that is not text, against what it stands on
+const EDGE_PX = 2; // the legend's swatches and the status rows they explain, as on a laptop (lockers.full.css)
+const SWATCH_PX = 16;
+const LARGEST_TEXT = 1.8;
+const TITLE_OVER_LINE = 1.3; // a panel's title against its line, at least: under that the two read as one size
+const LINE_PX = 16; // a panel's line at text size 1
 
 const onPhone = (name, viewport, run, extra = {}) => ({
   name,
@@ -144,6 +150,43 @@ const setInset = ([side, px]) =>
 const clearInsets = () => {
   document.documentElement.style.removeProperty('--sat-l');
   document.documentElement.style.removeProperty('--sat-r');
+};
+
+// The Locker room's legend and the status rows it explains: each swatch's edge and size, what it stands on, and each
+// marked row's edge (an inset ring) with its kind.
+function legendNow() {
+  const app = document.querySelector('#app'),
+    kind = el => (el.closest('.lr-bad') ? 'bad' : 'warn');
+  return {
+    under: getComputedStyle(app.querySelector('.lr-wall')).backgroundColor,
+    keys: [...app.querySelectorAll('.lr-key')].map(k => {
+      const cs = getComputedStyle(k),
+        r = k.getBoundingClientRect();
+      return {
+        kind: kind(k),
+        edge: cs.borderTopColor,
+        edgePx: parseFloat(cs.borderTopWidth),
+        w: r.width,
+        h: r.height,
+      };
+    }),
+    rows: [...app.querySelectorAll(':is(.lr-warn, .lr-bad) > .lr-status')].map(row => ({
+      kind: kind(row),
+      ring: getComputedStyle(row).boxShadow,
+    })),
+  };
+}
+// "rgb(r, g, b)" as its relative luminance, and the contrast of two such colours.
+const luminance = rgb => {
+  const [r, g, b] = rgb.match(/[\d.]+/g).map(n => {
+    const c = Number(n) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
 };
 
 // ---- Checks shared by the scenarios ----
@@ -383,7 +426,17 @@ export const scenarios = [
     UPRIGHT,
     async (page, h) => {
       const look = async way => {
-        for (const view of ['hubTeam', 'hubShop', 'lockers', 'roster', 'skills']) {
+        // two hubs, then pages that draw markup.js header(): one of each section, Prep with its week tabs among them
+        for (const view of [
+          'hubTeam',
+          'hubShop',
+          'lockers',
+          'roster',
+          'skills',
+          'practice',
+          'season',
+          'gear',
+        ]) {
           // as a person gets there: a press on a button, after which the shell moves focus to the heading
           h.check(await h.open(view), `${view} opens ${way}`);
           const names = await page.evaluate(namesNow);
@@ -516,4 +569,93 @@ export const scenarios = [
     await h.rotate();
     await look('sideways', 4);
   }),
+  // Sideways, Home's columns are narrow: the title is as large as its longest word lets it be, whatever the text
+  // size, so the line under it must not grow up to it. Hindi shows it first (no capitals or italic to set a title
+  // apart, and the largest line).
+  ...['hi', 'ja', 'en'].map(lang =>
+    onPhone(
+      `home layout: phone sideways at text size ${LARGEST_TEXT} in ${lang}: each panel’s title stays clearly larger than its line`,
+      SIDEWAYS,
+      async (page, h) => {
+        await h.idle();
+        const at = await page.evaluate(screenNow);
+        h.log(`${lang}: title/line ${at.panels.map(p => `${round(p.title)}/${round(p.line)}`).join(', ')}`);
+        h.check(at.panels.length === SECTIONS, `four panels (${at.panels.length})`);
+        // the least a line may be: 12 px at this text size, times the language's own factor (a11y.css --ls)
+        const floor = await page.evaluate(
+          ts =>
+            12 * ts * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ls')) || 1),
+          LARGEST_TEXT,
+        );
+        h.check(
+          at.panels.every(p => p.title >= p.line * TITLE_OVER_LINE || p.line <= floor + 0.5),
+          `each title is at least ${TITLE_OVER_LINE} times its line, or its line is down at its ${round(floor)} px floor (${at.panels.map(p => `${round(p.title)}/${round(p.line)} = ${(p.title / p.line).toFixed(2)}`).join(', ')})`,
+        );
+        h.check(
+          at.panels.every(p => p.title > p.line * 1.15),
+          `and every title is larger than its line (${at.panels.map(p => (p.title / p.line).toFixed(2))})`,
+        );
+        h.check(
+          at.panels.every(p => p.line >= floor - 0.5),
+          `no line is under its floor (${at.panels.map(p => round(p.line))})`,
+        );
+      },
+      { lang, settings: { ...MOVING, textScale: LARGEST_TEXT } },
+    ),
+  ),
+  ...[SIDEWAYS, [667, 375]].map(viewport =>
+    onPhone(
+      `home layout: phone sideways at ${viewport.join('×')}: at text size 1 each panel’s line keeps its 16 px`,
+      viewport,
+      async (page, h) => {
+        await h.idle();
+        const at = await page.evaluate(screenNow);
+        h.check(
+          at.panels.length === SECTIONS && at.panels.every(p => Math.abs(p.line - LINE_PX) <= 0.5),
+          `each line is ${LINE_PX} px (${at.panels.map(p => round(p.line))})`,
+        );
+      },
+    ),
+  ),
+  ...[
+    ['dark', MOVING],
+    ['light', { ...MOVING, lightTheme: true }],
+  ].map(([theme, settings]) =>
+    onPhone(
+      `lockers layout: phone: the legend's swatches and the status rows have edges that read on the wall (${theme})`,
+      UPRIGHT,
+      async (page, h) => {
+        h.check(await h.open('lockers'), 'the Locker room opens');
+        const m = await page.evaluate(legendNow);
+        h.check(m.keys.length === 2, `the legend has its two swatches (${m.keys.length})`);
+        for (const k of m.keys) {
+          const c = contrast(k.edge, m.under);
+          h.check(
+            k.edgePx >= EDGE_PX && c >= EDGE_CONTRAST,
+            `the ${k.kind} swatch's edge reads on the wall at ${EDGE_CONTRAST}:1 or better (${c.toFixed(2)}:1, ${k.edge} on ${m.under}, ${k.edgePx} px)`,
+          );
+          h.check(
+            Math.abs(k.w - SWATCH_PX) <= NEAR_PX && Math.abs(k.h - SWATCH_PX) <= NEAR_PX,
+            `the ${k.kind} swatch is ${SWATCH_PX} px either way, as on a laptop (${round(k.w)}×${round(k.h)})`,
+          );
+        }
+        h.check(
+          m.keys.length === 2 && m.keys[0].edge !== m.keys[1].edge,
+          `the two swatches differ (${m.keys.map(k => k.edge)})`,
+        );
+        h.check(m.rows.length > 0, 'a locker here carries a marked status row (the save has a player out)');
+        for (const row of m.rows) {
+          const key = m.keys.find(k => k.kind === row.kind);
+          h.check(
+            !!key &&
+              row.ring.includes(key.edge) &&
+              row.ring.includes(`${EDGE_PX}px`) &&
+              row.ring.includes('inset'),
+            `a ${row.kind} status row has its swatch's ${EDGE_PX} px edge (${row.ring}; the swatch's is ${key?.edge})`,
+          );
+        }
+      },
+      { save: 'hurt', settings },
+    ),
+  ),
 ];
