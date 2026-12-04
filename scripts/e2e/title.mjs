@@ -244,6 +244,55 @@ async function heroIn(shot) {
     menu: box('#app .tt-menu'),
   };
 }
+// Holds the lower third up on the wide shot (its corner clear of him) and follows where it stands: put out of sight
+// ('off') it stays so for the rest of the shot; after the gym has been held still and plays again it starts from the
+// corner afresh; and a redraw of the title within the shot carries its spot to the new plate. Every value written to
+// data-spot is end, side or off.
+async function thirdPlaces() {
+  const { arena } = await import('/src/ui/page.js');
+  const { render } = await import('/src/ui/shell.js');
+  const frames = n =>
+    new Promise(done => {
+      const step = () => (n-- > 0 ? requestAnimationFrame(step) : done());
+      requestAnimationFrame(step);
+    });
+  await new Promise(done => {
+    const drawn = () =>
+      arena.titleReel && arena.people[2] && arena.titleClock > 0 ? done() : requestAnimationFrame(drawn);
+    drawn();
+  });
+  const plate = () => document.querySelector('#app .tt-third'),
+    hold = () => {
+      const el = plate();
+      el.hidden = false;
+      el.querySelector('.tt-third-move').textContent = 'Crossover';
+    },
+    spot = () => plate().dataset.spot ?? null;
+  const written = new Set(), // every value the reel writes to a plate's data-spot, even one it overwrites at once
+    watch = new MutationObserver(list => list.forEach(m => written.add(m.target.dataset.spot ?? null)));
+  watch.observe(document.querySelector('#app'), { subtree: true, attributeFilter: ['data-spot'] });
+  arena.titleReel = { ...arena.titleReel, shot: 'wide', n: arena.titleReel.n + 1, t0: arena.titleClock };
+  hold();
+  await frames(3);
+  const first = spot();
+  plate().dataset.spot = 'off';
+  await frames(3);
+  const within = spot();
+  arena.motion = false; // held still (as reduced motion or the title's pause hold it), then playing again
+  await frames(3);
+  arena.motion = true;
+  hold();
+  await frames(3);
+  const resumed = spot();
+  plate().dataset.spot = 'off'; // out of sight again, so a redraw that placed it afresh would show
+  await frames(2);
+  render(); // a redraw: a new plate, the same cut
+  hold();
+  await frames(3);
+  const redrawn = spot();
+  watch.disconnect();
+  return { first, within, resumed, redrawn, written: [...written], shot: arena.titleReel.shot };
+}
 // Puts the reel on each shot in turn for `ms` and, every frame, holds the lower third up (as a named move would put it
 // up; where it stands is titleReel.js's choice) and checks it against his box on the gym (heroOnGym, the reel's own
 // projection): per shot, the frames it showed, the frames it covered him and the first such, and the spots it took.
@@ -940,6 +989,32 @@ export const scenarios = [
       h.check(shown > 0, 'the lower third was up to be seen');
     },
   })),
+  {
+    name: 'title: the lower third starts from its corner again after the gym is held still, and keeps its spot through a redraw',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'pre',
+    settings: MOVING,
+    run: async (page, h) => {
+      await seedShow(page, SHOW_SEED);
+      const p = await page.evaluate(thirdPlaces);
+      h.check(p.shot === 'wide', `the reel stayed on the wide shot (${JSON.stringify(p)})`);
+      h.check(p.first === 'end', `on the wide shot it stands in its corner (${p.first})`);
+      h.check(p.within === 'off', `put out of sight, it waits out the shot (${p.within})`);
+      h.check(
+        p.resumed === 'end',
+        `played again after being held still, it is back in its corner (${p.resumed})`,
+      );
+      h.check(
+        p.redrawn === 'off',
+        `a redraw in the same shot keeps its spot on the new plate (${p.redrawn})`,
+      );
+      h.check(
+        p.written.every(v => ['end', 'side', 'off'].includes(v)),
+        `and no other value is ever written there (${JSON.stringify(p.written)})`,
+      );
+    },
+  },
   {
     name: 'title: the light sweep plays on the purple lead tile, and never under the Simplified interface',
     viewport: DESKTOP,

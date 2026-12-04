@@ -6,7 +6,7 @@
 // (the 'cameramode' event tells the UI).
 import * as THREE from 'three';
 import { CLIP_SECONDS } from '../basketball.js';
-import { flyIn, titleFov, reelStep, reelCamera, heroFrame, STILL } from '../title.js';
+import { flyIn, titleFov, reelStep, reelCamera, heroFrame, warnNaN, STILL } from '../title.js';
 
 export const cameraMethods = {
   setView(mode) {
@@ -179,17 +179,21 @@ export const cameraMethods = {
     const aspect = this.w > 1 && this.h > 1 ? this.w / this.h : 16 / 9,
       live = this.motion && !this.titlePaused,
       asked = this.titleFrame || heroFrame(aspect),
-      want = asked.every(Number.isFinite) ? asked : this.reelFrame || heroFrame(aspect),
+      framed = asked.every(Number.isFinite),
+      want = framed ? asked : this.reelFrame || heroFrame(aspect),
       ease = live && dt > 0 && this.reelFrame ? 1 - Math.exp(-dt * 5) : 1,
       frame = (this.reelFrame = ease < 1 ? this.reelFrame.map((v, i) => v + (want[i] - v) * ease) : want);
+    if (!framed) warnNaN('titleShot: where he sits in the frame', asked);
     if (!live) return reelCamera('wide', 0, { aspect, frame, clock: STILL });
     const clock = this.titleClock || 0,
       was = this.titleReel,
       reel = (this.titleReel = reelStep(was, { clock, move: this.titleMove() })),
       p = this.people[2]?.position,
       seen = p ? [p.x, p.y * 0.5, p.z] : undefined,
-      at = seen?.every(Number.isFinite) ? seen : seen && this.reelHero,
+      placed = !seen || seen.every(Number.isFinite),
+      at = placed ? seen : this.reelHero,
       k = dt > 0 && was && reel.n === was.n && this.reelHero ? 1 - Math.exp(-dt * 6) : 1;
+    if (!placed) warnNaN('titleShot: where he stands', seen);
     this.reelHero = at && (k < 1 ? this.reelHero.map((v, i) => v + (at[i] - v) * k) : at);
     return reelCamera(reel.shot, clock - reel.t0, { hero: this.reelHero || undefined, aspect, frame, clock });
   },

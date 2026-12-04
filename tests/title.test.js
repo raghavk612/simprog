@@ -22,6 +22,7 @@ import {
   reelStep,
   reelCamera,
   heroFrame,
+  warnNaN,
 } from '../src/title.js';
 import { guardSpot } from '../src/basketball.js';
 import { MOVES, Routine } from '../src/moves/index.js';
@@ -500,4 +501,10 @@ test('a non-finite aim or frame never reaches the title camera’s eased state: 
   gym.titleFrame = null;
   gym.aimTitle(1 / 60);
   assert.ok(gym.reelHero.every(Number.isFinite) && gym.reelFrame.every(Number.isFinite));
+});
+test('a NaN guard says nothing outside a Vite development build (here, as in production)', t => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  warnNaN('a test value', NaN);
+  reelCamera('orbit', NaN);
+  assert.equal(warn.mock.callCount(), 0);
 });

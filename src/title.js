@@ -149,6 +149,15 @@ export function reelStep(prev, { clock, move }) {
   return changed || !prev ? { ...was, move } : prev;
 }
 
+const warned = new Set();
+/** In development only (a production build drops it), says once per `what` that a guard against NaN in the title
+ *  camera caught a value that was not a number and stood a good one in, so a new NaN is seen, not quietly masked. */
+export function warnNaN(what, value) {
+  if (!import.meta.env?.DEV || warned.has(what)) return;
+  warned.add(what);
+  console.warn(`title camera: ${what} was not a number (${value}); a good value stood in`);
+}
+
 const DEG = Math.PI / 180,
   mix = ([a, b], k) => a + (b - a) * k,
   easeOut = k => 1 - (1 - k) ** 3;
@@ -189,6 +198,7 @@ export function reelCamera(
       ? { ...jib, target: aimOff(jib.position, [hero[0], 1.2, hero[2]], frame, fov, aspect), fov }
       : { ...jib, fov };
   }
+  if (!Number.isFinite(+t)) warnNaN('reelCamera: the seconds into the shot', t);
   const k = Math.min(1, Math.max(0, +t / s.over || 0)), // a shot with no time yet (NaN, undefined) is at its start, as flyIn and titleFov read theirs
     e = s.over < REEL.maxShot ? easeOut(k) : k,
     az = heroYaw() + mix(s.az, e) * DEG,
