@@ -17,8 +17,11 @@ const BAR_PX = 88,
   LIVE_BAR_PX = 46;
 const NEAR_PX = 1; // two edges this close are one edge (sub-pixel rounding)
 const NEXT_TILE_FROM_PX = 1100;
-const BAR_WIDTHS = [1100, 1150, 1200, 1279, 1280, 1366, 1440, 1600];
-const BAR_LANGS = ['en', 'es', 'ja'];
+// Every language, at the widths where the bar is fullest (1100, and 1150 and 1200 where a longer language's tile first
+// shows), around each change of form, and past the page's own grid (1920).
+const BAR_WIDTHS = [1100, 1150, 1180, 1200, 1279, 1280, 1366, 1440, 1600, 1920];
+const BAR_LANGS = ['en', 'es', 'fr', 'it', 'ja', 'zh', 'hi'];
+const MANY_TOKENS = 12345; // one more digit than a season usually has: the spare the bar's figures keep is for it
 const TICKER_MIN_PX = 160; // the least room the ticker shows in
 const MIN_TARGET_PX = 44; // a phone's controls
 const TILE = '#app .gbar .gb-next',
@@ -231,9 +234,9 @@ const onePurple = {
 };
 
 const barInLanguage = lang => ({
-  name: `nextgame: the bar is one 88 px row with nothing lapped or outside from 1100 to 1600 in ${lang}`,
+  name: `nextgame: the bar is one 88 px row with nothing lapped or outside from 1100 to 1920 in ${lang}, five-digit tokens`,
   viewport: [BAR_WIDTHS[0], LAPTOP[1]],
-  save: 'mid',
+  save: saves => ({ ...saves.mid, tokens: MANY_TOKENS }),
   lang,
   run: async (page, h) => {
     const fit = [];
@@ -450,44 +453,96 @@ const tickerRolls = {
 };
 
 const tickerPauses = {
-  name: 'nextgame ticker: it stops under the pointer, on focus, on its button and in a hidden tab, and a redraw keeps its place',
+  name: 'nextgame ticker: it stops under the pointer, on focus, on its button and in a hidden tab; Play starts it at once; a redraw keeps its place',
   viewport: WIDE,
   save: 'mid',
   settings: MOVING,
   media: { reducedMotion: 'no-preference' },
   run: async (page, h) => {
     await h.idle();
+    const BUTTON = `${TICKER} .gt-pause`;
     const stateNow = async () => (await page.evaluate(tickerNow)).rolls[0]?.state;
-    h.check((await stateNow()) === 'running', 'it rolls');
+    // whether the track is moving: its place now and a moment later
+    const moves = async () => {
+      const from = await page.evaluate(rollX);
+      await page.waitForTimeout(ROLL_MS / 2);
+      return (await page.evaluate(rollX)) !== from;
+    };
+    const focusNow = () =>
+      page.evaluate(() => ({
+        on: document.activeElement?.className ?? '',
+        ring: !!document.activeElement?.matches(':focus-visible'),
+      }));
+    h.check((await stateNow()) === 'running' && (await moves()), 'it rolls');
+
+    // the pointer
     await page.hover(`${TICKER} .gt-view`);
-    h.check((await stateNow()) === 'paused', 'the pointer over it stops it');
-    const held = await page.evaluate(rollX);
-    await page.waitForTimeout(ROLL_MS / 2);
-    h.check(near(await page.evaluate(rollX), held), 'and it stays where it stopped');
+    h.check(
+      (await stateNow()) === 'paused' && !(await moves()),
+      'the pointer over it stops it, and it stays put',
+    );
     await page.mouse.move(10, 400);
     h.check((await stateNow()) === 'running', 'the pointer gone, it rolls again');
-    await page.focus(`${TICKER} .gt-pause`);
-    h.check((await stateNow()) === 'paused', 'focus inside it stops it');
+
+    // the keyboard: Tab from the last section tab lands on the ticker's button
+    await page.focus('#app .gbar .gb-shop');
+    await page.keyboard.press('Tab');
+    const focused = await focusNow();
+    h.check(
+      /gt-pause/.test(focused.on) && focused.ring,
+      `Tab reaches its button (${JSON.stringify(focused)})`,
+    );
+    h.check((await stateNow()) === 'paused', 'the keyboard’s focus in it stops it');
     await page.keyboard.press('Enter');
     const paused = await page.evaluate(tickerNow);
     h.check(
       paused.paused && paused.button.name === 'Play headlines',
       `its button pauses it (${paused.button.name})`,
     );
-    await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.press('Enter');
+    const played = await page.evaluate(tickerNow);
+    h.check(!played.paused && played.button.name === 'Pause headlines', 'pressed again, it says Pause');
+    h.check(/gt-pause/.test((await focusNow()).on), 'focus is still on the button');
+    h.check(
+      (await stateNow()) === 'running' && (await moves()),
+      'and Play by keyboard starts the roll at once, with focus still on the button',
+    );
+    await page.keyboard.press('Tab');
+    h.check((await stateNow()) === 'running', 'focus gone, it rolls on');
+    await page.keyboard.press('Shift+Tab');
+    h.check((await stateNow()) === 'paused', 'and focus coming back stops it again, as before');
+    await page.keyboard.press('Tab');
+
+    // the mouse: pause, then Play, with the pointer still on the button
+    await page.hover(BUTTON);
+    await page.click(BUTTON);
+    h.check((await page.evaluate(tickerNow)).paused, 'a click pauses it');
+    await page.click(BUTTON);
+    const clicked = await page.evaluate(tickerNow);
+    h.check(!clicked.paused && clicked.button.name === 'Pause headlines', 'a second click says Pause');
+    h.check(
+      (await stateNow()) === 'running' && (await moves()),
+      'and Play by mouse starts the roll at once, with the pointer still on the button',
+    );
     await page.mouse.move(10, 400);
-    h.check((await stateNow()) === 'paused', 'and it stays paused with the pointer and focus elsewhere');
+    h.check((await stateNow()) === 'running', 'the pointer gone, it rolls on');
+    await page.hover(`${TICKER} .gt-view`);
+    h.check((await stateNow()) === 'paused', 'and the pointer coming back stops it again, as before');
+    await page.mouse.move(10, 400);
+
+    // the coach's pause outlasts the pointer, focus and a redraw
+    await page.click(BUTTON);
+    await page.mouse.move(10, 400);
+    h.check((await stateNow()) === 'paused', 'paused, it stays paused with the pointer elsewhere');
     const at = await page.evaluate(rollX);
     h.check(await h.open('season'), 'the Journal opens');
     const redrawn = await page.evaluate(tickerNow);
     h.check(redrawn.paused && redrawn.rolls[0]?.state === 'paused', 'a new page keeps it paused');
     h.check(near(redrawn.x, at, 2), `at the place it had rolled to (${at} then ${redrawn.x})`);
-    await page.click(`${TICKER} .gt-pause`);
+    await page.click(BUTTON);
+    h.check((await stateNow()) === 'running', 'Play on the new page starts it, the pointer still there');
     await page.mouse.move(10, 400);
-    await page.evaluate(() => document.activeElement.blur());
-    const playing = await page.evaluate(tickerNow);
-    h.check(!playing.paused && playing.button.name === 'Pause headlines', 'the button starts it again');
-    h.check((await stateNow()) === 'running', 'and it rolls');
+
     // a hidden tab: the page is told it is hidden, as the browser tells it
     await page.evaluate(() => {
       Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
@@ -503,6 +558,30 @@ const tickerPauses = {
       paused.button.width >= 24 && paused.button.height >= 24,
       `the button is a fair target (${paused.button.width} × ${paused.button.height})`,
     );
+  },
+};
+
+// A replay of an old possession plays in the gym on the live game's row: the season's headlines are not what is on
+// the court, so the row has no ticker until the replay is left.
+const replayHasNoTicker = {
+  name: 'nextgame ticker: a replay in the gym shows no ticker, and leaving it brings the ticker back',
+  viewport: DESKTOP,
+  save: 'mid',
+  run: async (page, h) => {
+    await h.idle();
+    h.check(!!(await page.evaluate(tickerNow)), 'Home’s bar has the ticker');
+    await page.evaluate(async () => (await import('/src/ui/playback.js')).watchReplay(0, 0));
+    h.check(await viewIs(page, GAME), 'the replay opens on Game day');
+    await page.waitForSelector('#app .gbar.gb-live');
+    const bar = await page.evaluate(barNow);
+    h.check((await page.evaluate(tickerNow)) === null, 'the replay’s row has no ticker');
+    h.check(
+      bar.height <= LIVE_BAR_PX + NEAR_PX && bar.lapped.length === 0,
+      `the row is ${LIVE_BAR_PX} px (${bar.height})`,
+    );
+    h.check(await h.open(HOME), 'Home opens again');
+    const back = await page.evaluate(tickerNow);
+    h.check(back?.label === 'Season', `and the ticker is back with the season’s headlines (${back?.label})`);
   },
 };
 
@@ -537,32 +616,81 @@ const tickerLive = viewport => ({
 
 // ---- A phone ----
 
-const phoneStrip = {
-  name: 'nextgame: phone Home’s strip carries the matchup as one button, Home does not scroll, and no ticker shows',
+// Home's strip on a phone: the matchup's parts, any outside its plate, any word cut short, and the page.
+function stripNow() {
+  const el = document.querySelector('#app .hm-strip .hm-next'),
+    box = n => n.getBoundingClientRect(),
+    r = box(el),
+    top = n => Math.round(box(document.querySelector(`#app .hm-strip ${n}`)).top),
+    parts = [...el.querySelectorAll('[class^="hm-nx-"]:not(.hm-nx-fx):not(.hm-nx-shine), .hm-next-k')];
+  return {
+    height: r.height,
+    top: Math.round(r.top),
+    edges: [r.left, r.right],
+    outside: parts
+      .filter(n => box(n).width > 0)
+      .filter(
+        n =>
+          box(n).left < r.left - 1 ||
+          box(n).right > r.right + 1 ||
+          box(n).top < r.top - 1 ||
+          box(n).bottom > r.bottom + 1,
+      )
+      .map(n => n.className),
+    cut: [...el.querySelectorAll('.hm-nx-name, .hm-nx-day, .hm-next-k, .hm-nx-date')]
+      .filter(n => n.scrollWidth > n.clientWidth + 1)
+      .map(n => `${n.className} "${n.textContent}"`),
+    words: el.textContent,
+    firstRow: [top('.hm-brand'), top('.hm-tokens'), top('.hm-tools')],
+    page: {
+      tall: document.scrollingElement.scrollHeight,
+      wide: document.scrollingElement.scrollWidth,
+      window: [innerWidth, innerHeight],
+    },
+    ticker: !!document.querySelector('#app .gtick')?.checkVisibility(),
+  };
+}
+const ONE_ROW_PX = 60; // the matchup is one 44 px row; two would be 88 or more
+
+// `gameDay`: the week is planned, so the day word is the longest there is ("Giorno della partita").
+const phoneStrip = (lang, { gameDay = false } = {}) => ({
+  name: `nextgame: phone Home’s strip carries the matchup as one button in ${lang}${gameDay ? ' on game day' : ''}: nothing cut or outside, one row, no scroll, no ticker`,
   viewport: PHONE,
   touch: true,
-  save: 'mid',
+  lang,
+  save: saves => (gameDay ? { ...saves.mid, actions: 0 } : saves.mid),
   run: async (page, h) => {
     await h.idle();
     const item = await page.evaluate(tileNow, STRIP),
-      page_ = await page.evaluate(() => ({
-        tall: document.scrollingElement.scrollHeight,
-        wide: document.scrollingElement.scrollWidth,
-        window: [innerWidth, innerHeight],
-        ticker: !!document.querySelector('#app .gtick')?.checkVisibility(),
-      }));
+      strip = await page.evaluate(stripNow);
+    h.log(`${lang}: ${strip.words} (${Math.round(strip.height)} px tall)`);
     h.check(
       item?.tag === 'BUTTON' && item.view === GAME,
       `the strip’s next game is a button to Game day (${item?.tag})`,
     );
-    h.check(/^Next game: .* Open Game day$/.test(item.name), `named in full (${item.name})`);
+    h.check(item.name.length > 0 && item.name.includes('Redmond'), `named in full (${item.name})`);
+    if (lang === 'en') h.check(/^Next game: .* Open Game day$/.test(item.name), `in words (${item.name})`);
     h.check(item.crest && /Redmond/.test(item.words), `with the crest and the name (${item.words})`);
-    h.check(item.height >= MIN_TARGET_PX, `${MIN_TARGET_PX} px tall or more (${item.height})`);
+    h.check(strip.outside.length === 0, `every part is inside its plate (${strip.outside})`);
+    h.check(strip.cut.length === 0, `no word is cut short (${strip.cut.join('; ')})`);
     h.check(
-      page_.tall <= page_.window[1] && page_.wide <= page_.window[0],
-      `Home scrolls neither way (${page_.wide} × ${page_.tall} in ${page_.window})`,
+      strip.edges[0] >= -NEAR_PX && strip.edges[1] <= strip.page.window[0] + NEAR_PX,
+      `the plate is inside the window (${strip.edges})`,
     );
-    h.check(!page_.ticker, 'a phone has no ticker');
+    h.check(
+      strip.height >= MIN_TARGET_PX && strip.height < ONE_ROW_PX,
+      `it is one row, ${MIN_TARGET_PX} px tall or a little more (${strip.height})`,
+    );
+    h.check(
+      Math.max(...strip.firstRow) - Math.min(...strip.firstRow) < MIN_TARGET_PX &&
+        Math.max(...strip.firstRow) < strip.top,
+      `the brand, the tokens and the tools are still one row, above it (${strip.firstRow} over ${strip.top})`,
+    );
+    h.check(
+      strip.page.tall <= strip.page.window[1] && strip.page.wide <= strip.page.window[0],
+      `Home scrolls neither way (${strip.page.wide} × ${strip.page.tall} in ${strip.page.window})`,
+    );
+    h.check(!strip.ticker, 'a phone has no ticker');
     h.check(
       (await h.targets()).length === 0,
       `no control is under ${MIN_TARGET_PX} px (${await h.targets()})`,
@@ -570,7 +698,7 @@ const phoneStrip = {
     await page.tap(STRIP);
     h.check(await viewIs(page, GAME), 'a tap opens Game day');
   },
-};
+});
 
 export const scenarios = [
   opensGameDay,
@@ -598,6 +726,8 @@ export const scenarios = [
   ),
   tickerRolls,
   tickerPauses,
+  replayHasNoTicker,
   ...[DESKTOP, LAPTOP].map(tickerLive),
-  phoneStrip,
+  ...['en', 'it', 'hi'].map(lang => phoneStrip(lang)),
+  phoneStrip('it', { gameDay: true }),
 ];

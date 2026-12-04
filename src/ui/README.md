@@ -98,11 +98,14 @@ write templates over as many lines as you like. Put text from the save or the da
   phone has no tab bar: Home is its menu, and Settings and Help are on Home's strip. The Next game tile is a matchup
   graphic and a button that opens Game day (`views/nextGame.js`; never the purple fill): the opponent's crest, a gold
   plate that says home or away, the school's colour as a stripe where it shows, and the day word: the prep days the
-  week has left ("3 prep days", never a calendar countdown), "Game day", or nothing during a break. A gold band crosses it once on arrival and when the next game changes
-  (`navMotion.js nextGlints`). Between the tabs and the tiles, in whatever room is left, is the headline ticker
-  (`views/ticker.js` reads its headlines from the save, `ticker.js` rolls it): the one motion that does not end
-  (ruling R79), so it stops under the pointer, on focus, on its button and in a hidden tab, is one still headline
-  under reduced motion or Fewer flashes, and gives screen readers a plain list that is never a live region. The page draws under a phone's
+  week has left ("3 prep days", never a calendar countdown), "Game day", or nothing during a break. A gold band
+  crosses it once on arrival and when the next game changes (`navMotion.js nextGlints`). Between the tabs and the
+  tiles, in whatever room is left, is the headline ticker (`views/ticker.js` reads its headlines from the save,
+  `ticker.js` rolls it): the one motion that does not end (ruling R79), so it stops under the pointer, with the
+  keyboard's focus on its button, on that button and in a hidden tab (Play starts it at once, though the pointer or
+  focus that pressed it is still there), is one still headline under reduced motion or Fewer flashes, and gives
+  screen readers a plain list that is never a live region. A replay in the gym has no ticker. The bar's figures in
+  `css/shell.full.css` keep 22px spare, for one more digit of tokens. The page draws under a phone's
   notch (`index.html` `viewport-fit=cover`), so in compact mode every screen keeps clear of the side insets
   (`--safe-l`, `--safe-r` and `--safe-x` in `css/shell.compact.css`; `scripts/e2e/access.mjs` stands a notch in on
   every route). The bar's one row is fitted per language (`css/shell.full.css` `--gb-rest`): a new language, or longer

@@ -125,6 +125,41 @@ test('what the screen has not shown yet stays off the live ticker', () => {
   assert.ok(!plays.some(x => x.text === tickerModel(live).items[1].text));
 });
 
+test('the quarter and the clock are the presented possession’s, with its score', () => {
+  // Arrange: the screen is still drawing an earlier possession than the save has reached
+  const { live } = saves(),
+    earlier = 3,
+    later = { ...live, match: { ...live.match, possession: 20 } };
+
+  // Act
+  const shown = tickerModel(later, { home: 2, away: 0, possession: earlier }).items[0].text,
+    saved = tickerModel(later).items[0].text;
+
+  // Assert
+  assert.match(shown, new RegExp(`^Kangs 2–0 .* · Q1 ${clockOf(earlier)}$`), shown);
+  assert.match(saved, new RegExp(` · Q2 ${clockOf(20)}$`), 'with nothing shown, the save’s own');
+});
+
+test('held-back plays are counted off the log before a play with no player is left out', () => {
+  // Arrange: the newest play names nobody (a dead ball), and the screen holds the newest two back
+  const { live } = saves(),
+    events = structuredClone(live.match.events),
+    last = events.at(-1),
+    hidden = last.plays[0].player;
+  last.plays[1] = { ...last.plays[1], player: '' };
+  const game = { ...live, match: { ...live.match, events } };
+
+  // Act
+  const plays = tickerModel(game, { held: 2 }).items.filter(x => x.id === 'play');
+
+  // Assert
+  assert.ok(
+    !plays.some(x => x.text.includes(` · ${hidden} · `)),
+    'the play still being drawn stays off the ticker',
+  );
+  assert.ok(plays[0].text.includes(` · ${events.at(-2).plays[1].player} · `), plays[0].text);
+});
+
 test('overtime is named instead of a fifth quarter', () => {
   // Arrange
   const { live } = saves(),

@@ -36,12 +36,14 @@ const perGame = v =>
 // ---- The live game ----
 
 // "Kangs 10–8 Redmond · Q1 3:00": the score as the screen shows it (`shown`, while a possession is still being drawn),
-// then the period and the clock as the scoreboard counts them (fastsim.js).
+// then the period and the clock of that same possession as the scoreboard counts them (fastsim.js), so the two never
+// disagree.
 function scoreItem(m, opp, shown) {
   const home = shown.home ?? m.home,
-    away = shown.away ?? m.away;
+    away = shown.away ?? m.away,
+    possession = shown.possession ?? m.possession;
   if (!Number.isFinite(home) || !Number.isFinite(away)) return null;
-  const n = Number.isFinite(m.possession) ? m.possession : 0,
+  const n = Number.isFinite(possession) ? possession : 0,
     quarter = periodOf(n),
     period = quarter ? t('bug.q', { n: formatNumber(quarter) }) : t('bug.ot');
   return item('score', `${t('game.kangs')} ${score(home, away)} ${opp} · ${period} ${clockOf(n)}`);
@@ -58,13 +60,15 @@ function playText(play, opp) {
   return [play.team === 'home' ? t('game.kangs') : opp, play.player, move, end].filter(Boolean).join(' · ');
 }
 // The newest plays first, as the play-by-play feed orders them: within a possession the visitors' answer is the later
-// one. `held` is how many of the newest the screen has not shown yet.
+// one. `held` is how many of the newest the screen has not shown yet: they are counted off the log as it stands,
+// before a play with no player to name is left out, so a nameless one never lets a held play through.
 function playItems(m, opp, held) {
   return rows(m.events)
     .flatMap(e => rows(e?.plays))
-    .filter(p => p?.player)
     .reverse()
-    .slice(held, held + PLAYS_SHOWN)
+    .slice(held)
+    .filter(p => p?.player)
+    .slice(0, PLAYS_SHOWN)
     .map(p => item('play', playText(p, opp)));
 }
 function liveItems(s, shown) {
@@ -192,8 +196,9 @@ function mixed(game, fbla) {
 // 'play' during a game; 'record', 'result', 'streak', 'table', 'next', 'injury', 'scorer', 'tokens', 'fbla-event',
 // 'fbla-topic' and 'fbla-independent' otherwise. Plays and injuries can come more than once.
 // `shown` is what only the screen knows while a possession is being drawn, so the ticker never says a basket before
-// the gym shows it: `home` and `away` (the score on the scoreboard) and `held` (how many of the newest plays the feed
-// is holding back). Without it the ticker reads the game as the save has it.
+// the gym shows it: `home` and `away` (the score on the scoreboard), `possession` (the possession being drawn, whose
+// quarter and clock go with that score) and `held` (how many of the newest plays the feed is holding back). Without
+// it the ticker reads the game as the save has it.
 export function tickerModel(s, shown = {}) {
   if (!s || typeof s !== 'object') return { mode: 'season', items: [] };
   const items = s.match ? liveItems(s, shown ?? {}) : mixed(seasonItems(s), fblaItems());

@@ -129,13 +129,19 @@ export function stage(cls = '', { controls = true } = {}) {
 }
 // The ticker's headlines (views/ticker.js): the game's while one is being played, as far as the screen has shown it
 // (the scoreboard's score, and the feed's newest plays held back while a possession is drawn, as playback.js holds
-// them), else the season's. A game just ended is still the game until its result is shown.
+// them, with the quarter and clock of that same possession), else the season's. A game just ended is still the game
+// until its result is shown. None while a replay plays in the gym: the row is the live game's, and the season's
+// headlines (the entry's lines among them) are not what is on the court.
 function headlines(live) {
+  if (ui.replayEvent) return null;
   const match = state.match || (live ? ui.closingMatch : null);
   if (!match) return tickerModel(state);
   const p = arena.isPlaying() ? arena.presentation() : null,
     held = !p ? 0 : p.index === 1 && p.resolved ? 0 : p.index === 0 && !p.resolved ? 2 : 1;
-  return tickerModel({ ...state, match }, { home: p?.home, away: p?.away, held });
+  return tickerModel(
+    { ...state, match },
+    { home: p?.home, away: p?.away, possession: p ? arena.event?.number : undefined, held },
+  );
 }
 // The laptop's bar (css/shell.css shows it in full mode): the logo, which opens Home; the four section tabs, each
 // opening what nav.js tabTarget says (its hub, or the week's current step), with the open section's marked and none on

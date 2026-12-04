@@ -207,27 +207,39 @@ body[data-view='hub'] #arena.hub-arena {
   --nx-crest: 32px;
   padding: 4px;
 }
+/* The label over the name, and the day word over the date, as on the bar's tile: two short columns hold the longest
+   language's words in a 390px window (Italian's "Giorno della partita"), where one line of all four did not. Where
+   even they are short of room (a small phone on its side) the name and the day word end in an ellipsis. */
 .hm-nx-id {
   flex: 1 1 auto;
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-}
-.hm-nx-name {
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
   overflow: hidden;
+}
+.hm-nx-name {
+  max-width: 100%;
+  overflow: hidden;
   padding-right: 0.1em; /* the italic's overhang, inside the clip */
-  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  font: italic 800 calc(21px * var(--ts, 1) * var(--ls, 1)) / 1.08 var(--display);
   letter-spacing: 0.02em;
   text-overflow: ellipsis;
   text-transform: uppercase;
 }
 .hm-nx-when {
-  flex: none;
+  flex: 0 1 auto;
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.hm-nx-when > .hm-nx-day {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hm-tools {
   display: flex;
