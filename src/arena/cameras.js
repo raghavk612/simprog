@@ -1,12 +1,12 @@
 // Cameras (Arena methods, mixed into Arena.prototype by src/arena.js: `this` is the Arena). Modes (setView): broadcast,
 // court (the user orbits), follow, auto, player (first person, the head hidden: firstPerson, restoreHead) and title (the
-// sweep, flyIn on leaving it). cameraFrame points the camera each frame: with the athletes' broadcast look, Auto and
+// sweep and the highlight reel's shots cut on the dribbler's moves: aimTitle, titleShot; flyIn on leaving it). cameraFrame points the camera each frame: with the athletes' broadcast look, Auto and
 // Follow hand it to the broadcast director (src/director.js); otherwise the classic follow camera and the classic auto
 // director (autoDirector: wide, track, Player view, baseline). A user dragging the view switches to court
 // (the 'cameramode' event tells the UI).
 import * as THREE from 'three';
 import { CLIP_SECONDS } from '../basketball.js';
-import { titleCamera, flyIn, titleFov, STILL } from '../title.js';
+import { flyIn, titleFov, reelStep, reelCamera, STILL } from '../title.js';
 
 export const cameraMethods = {
   setView(mode) {
@@ -22,6 +22,7 @@ export const cameraMethods = {
       return;
     }
     if (mode === 'title') {
+      this.titleReel = null; // the reel starts over on the jib each time the title opens (he walks up again)
       this.aimTitle();
       return;
     }
@@ -122,7 +123,7 @@ export const cameraMethods = {
       this.firstPerson();
     } else {
       this.restoreHead();
-      if (titled) this.aimTitle();
+      if (titled) this.aimTitle(dt);
       else if (!directed) this.controls.update();
     }
     const fov = fp
@@ -130,7 +131,7 @@ export const cameraMethods = {
       : directed
         ? this.director.fov
         : titled
-          ? titleFov(this.w / this.h, this.titleU)
+          ? titleFov(this.w / this.h, this.titleU, this.titleLens)
           : this.w / this.h < 0.8
             ? 65
             : 43;
@@ -149,19 +150,52 @@ export const cameraMethods = {
       this.camera.updateProjectionMatrix();
     }
   },
-  /* Title screen (mode 'title', shots in src/title.js): a slow jib sweep on its own clock (held while paused; one fixed shot with reduced motion), or the fly-in to the broadcast shot,
-    which holds there once it lands. The fly-in runs on wall time and resolves when it lands, when the view changes or the arena is cleared or remounted, or at the latest shortly after
-    it should have landed (a hidden tab draws no frames). */
-  aimTitle() {
+  /* Title screen (mode 'title', shots in src/title.js): the highlight reel on its own clock (titleShot: the jib sweep and
+    the shots round the dribbler, cut on his moves; the one still shot while paused or with reduced motion), or the fly-in
+    to the broadcast shot, which holds there once it lands. The fly-in starts from whichever shot is on, runs on wall time
+    and resolves when it lands, when the view changes or the arena is cleared or remounted, or at the latest shortly after
+    it should have landed (a hidden tab draws no frames). dt: this frame's seconds (none when the view is set). */
+  aimTitle(dt) {
     if (this.fly && !this.motion) this.endFly();
     /* reduced motion switched on mid-flight: no fly-in, straight to the fixed shot */ const f = this.fly,
       u = f ? (performance.now() - f.t0) / f.ms : 0,
-      s = f ? flyIn(u, f.from) : titleCamera(this.motion ? this.titleClock || 0 : STILL);
-    this.titleU = f ? u : 0;
-    /* fly-in progress, for the lens (titleFov) */ this.camera.position.set(...s.position);
+      s = f ? flyIn(u, f.from) : this.titleShot(dt);
+    this.titleU = f ? u : 0; // fly-in progress, for the lens (titleFov)
+    this.titleLens = f ? f.from.fov : s.fov; // the lens the fly-in leaves, or this shot's
+    this.camera.position.set(...s.position);
     this.controls.target.set(...s.target);
     this.camera.lookAt(this.controls.target);
     if (f && u >= 1) f.done();
+  },
+  /* The reel's shot for this frame ({ position, target, fov }). The reel (this.titleReel: { shot, n, t0, move }, which
+     the interface reads to lay its wipe and the move's name over each cut) steps on the title's clock, so the pause
+     holds it; paused or with reduced motion the shot is the still. The shot's camera is fixed to the hero's spot and
+     only its aim follows him, eased, so a hop or a step-back never shakes the frame; a cut starts on him at once. */
+  titleShot(dt) {
+    const aspect = this.w > 1 && this.h > 1 ? this.w / this.h : 16 / 9,
+      frame = this.titleFrame || undefined;
+    if (!this.motion || this.titlePaused) return reelCamera('wide', 0, { aspect, frame, clock: STILL });
+    const clock = this.titleClock || 0,
+      was = this.titleReel,
+      reel = (this.titleReel = reelStep(was, { clock, move: this.titleMove() })),
+      p = this.people[2]?.position,
+      at = p ? [p.x, p.y * 0.5, p.z] : undefined,
+      k = dt > 0 && was && reel.n === was.n && this.reelHero ? 1 - Math.exp(-dt * 6) : 1;
+    this.reelHero = at && (k < 1 ? this.reelHero.map((v, i) => v + (at[i] - v) * k) : at);
+    return reelCamera(reel.shot, clock - reel.t0, { hero: this.reelHero || undefined, aspect, frame, clock });
+  },
+  /* The move the title's dribbler is in now (a src/moves id: 'crossover', 'spinMove', 'walkUp', 'dribble'...), or null
+     when he is not performing. Read only: his Routine (idle.js titleShow) is not touched. */
+  titleMove() {
+    const show = this.mode === 'title' ? this.heroShow : null,
+      t = this.heroClock || 0;
+    return show?.items.find(i => t >= i.t0 && t < i.t1)?.id ?? null;
+  },
+  /* Where the dribbler sits in the title's frame, from the interface (it knows where its menu is): [nx, ny], -1..1 from
+     the centre, x to the right and y up; null for the default (title.js heroFrame). */
+  setTitleFrame(frame) {
+    const ok = Array.isArray(frame) && frame.length === 2 && frame.every(Number.isFinite);
+    this.titleFrame = ok ? frame.map(v => Math.min(0.7, Math.max(-0.7, v))) : null;
   },
   setTitlePaused(paused) {
     this.titlePaused = !!paused;
@@ -173,7 +207,11 @@ export const cameraMethods = {
       const f = (this.fly = {
           t0: performance.now(),
           ms: Math.max(1, ms),
-          from: { position: this.camera.position.toArray(), target: this.controls.target.toArray() },
+          from: {
+            position: this.camera.position.toArray(),
+            target: this.controls.target.toArray(),
+            fov: this.camera.fov,
+          },
         }),
         timer = setTimeout(() => f.done(), f.ms + 500);
       f.done = () => {

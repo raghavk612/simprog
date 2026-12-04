@@ -11,7 +11,20 @@ import {
   HERO,
   END,
   titleMenu,
+  titlePath,
+  REEL,
+  SHOTS,
+  FEATURE,
+  CYCLE,
+  cutDue,
+  reelShot,
+  reelStep,
+  reelCamera,
+  heroFrame,
 } from '../src/title.js';
+import { guardSpot } from '../src/basketball.js';
+import { MOVES, Routine } from '../src/moves/index.js';
+import { courtContext } from '../src/moves/context.js';
 
 const games = [
   { opponent: 'Bothell', date: '12/1/2026' },
@@ -195,11 +208,192 @@ test('the title hero faces the middle of the camera sweep', () => {
   assert.equal(heroYaw(), yaw, 'a constant: he never swivels with the sweep');
 });
 test('the title menu has one purple button: Continue with a save, the start button once the form is open', () => {
-  assert.deepEqual(titleMenu(false, true), { continue: null, demoUp: false }, 'no save: only the form');
-  assert.deepEqual(titleMenu(true, false), { continue: 'primary', demoUp: true });
+  assert.deepEqual(titleMenu(false, true), { continue: null }, 'no save: no Continue at all');
+  assert.deepEqual(titleMenu(false, false), { continue: null });
+  assert.deepEqual(titleMenu(true, false), { continue: 'primary' });
   assert.deepEqual(
     titleMenu(true, true),
-    { continue: 'secondary', demoUp: true },
+    { continue: 'secondary' },
     'New season opened the form: "Take over the Kangs" is the way forward',
   );
+});
+
+/* ---- The highlight reel (the camera's shots round the dribbler, cut on his moves) ---- */
+const SPOTS = [0, 1, 2, 3, 4].map(k => ({ x: [-6, -2, 4, 8, 1][k], z: [-4, 4, -3, 3, 0][k] }));
+// Where everyone but the hero stands in the idle gym (src/arena/idle.js): the Kangs on their spots (the hero's is his
+// title spot), each visitor guarding his man, and the rebounder under the near-left hoop during the jumper.
+const others = [
+  ...SPOTS.filter((_, k) => k !== 2),
+  ...SPOTS.map(s => guardSpot(s, 1, 1.7)),
+  {
+    x: courtContext({ x: HERO.x, z: HERO.z, yaw: heroYaw() }).feederWorld[0],
+    z: courtContext({ x: HERO.x, z: HERO.z, yaw: heroYaw() }).feederWorld[2],
+  },
+];
+const shotTimes = Array.from({ length: 29 }, (_, i) => (i * REEL.maxShot) / 28);
+
+test('the reel never cuts during the walk-up, and holds a shot at least minShot against an ordinary move', () => {
+  assert.equal(cutDue({ since: 30, changed: true, move: 'walkUp' }), false);
+  assert.equal(cutDue({ since: 30, changed: false, move: null }), false);
+  assert.equal(cutDue({ since: REEL.minShot - 0.01, changed: true, move: 'crossover' }), false);
+  assert.equal(cutDue({ since: REEL.minShot, changed: true, move: 'crossover' }), true);
+  assert.equal(
+    cutDue({ since: REEL.minShot + 1, changed: false, move: 'crossover' }),
+    false,
+    'only on a move change',
+  );
+  assert.equal(
+    cutDue({ since: REEL.minShot + 1, changed: true, move: 'dribble' }),
+    false,
+    'a plain dribble is no cue',
+  );
+});
+test('a showpiece move may cut in sooner, and no shot outlasts maxShot', () => {
+  assert.equal(cutDue({ since: REEL.showCut, changed: true, move: 'fingerSpin' }), true);
+  assert.equal(cutDue({ since: REEL.showCut - 0.01, changed: true, move: 'fingerSpin' }), false);
+  assert.equal(cutDue({ since: REEL.maxShot, changed: false, move: 'dribble' }), true);
+  assert.ok(REEL.showCut < REEL.minShot && REEL.minShot < REEL.maxShot);
+});
+test('every cut changes the angle: the next shot is never the one it leaves, and a showpiece gets its own', () => {
+  const all = ['wide', ...Object.keys(SHOTS)];
+  for (const from of all)
+    for (let n = 0; n < 20; n++)
+      for (const move of ['crossover', 'fingerSpin', 'stepbackJumper', 'aroundWaist', 'figure8'])
+        assert.notEqual(reelShot(n, move, from), from, `${move} ${n} from ${from}`);
+  assert.equal(reelShot(1, 'fingerSpin', 'wide'), 'close');
+  assert.equal(
+    reelShot(4, 'stepbackJumper', 'low'),
+    'wide',
+    'the jumper plays on the jib, where the hoop is',
+  );
+  for (const s of [...CYCLE, ...Object.values(FEATURE)]) assert.ok(all.includes(s), s);
+  assert.deepEqual(new Set(CYCLE), new Set(all), 'the cycle visits every shot');
+});
+test('the reel plays a whole show: it starts on the jib, cuts every 1.2 to 7 s once he performs, and uses every shot', () => {
+  const base = { x: HERO.x, z: HERO.z, yaw: heroYaw() },
+    c = courtContext(base),
+    show = new Routine({
+      library: MOVES,
+      seed: 11,
+      ctx: { rim: c.rim, feeder: c.feeder },
+      entrance: { from: [0.5, -3.4] },
+      dribbleChance: 0.15,
+    });
+  let reel = null,
+    last = 0;
+  const cuts = [],
+    used = new Set();
+  for (let t = 0; t < 240; t += 1 / 30) {
+    const move = show.frame(t).move,
+      next = reelStep(reel, { clock: t, move });
+    if (reel && next.n !== reel.n) {
+      assert.notEqual(next.shot, reel.shot);
+      if (cuts.length) cuts.push(t - last);
+      else cuts.push(0);
+      last = t;
+    }
+    if (move === 'walkUp') assert.equal(next.shot, 'wide', 'the walk-up plays on the jib');
+    reel = next;
+    used.add(reel.shot);
+  }
+  const gaps = cuts.slice(1);
+  assert.ok(gaps.length > 30, `${gaps.length} cuts in four minutes`);
+  assert.ok(Math.min(...gaps) >= REEL.showCut - 1e-6, `shortest shot ${Math.min(...gaps)}`);
+  assert.ok(Math.max(...gaps) <= REEL.maxShot + 0.05, `longest shot ${Math.max(...gaps)}`);
+  assert.deepEqual(used, new Set(['wide', ...Object.keys(SHOTS)]));
+});
+test('reelStep keeps its state object until something changes', () => {
+  const a = reelStep(null, { clock: 5, move: 'walkUp' });
+  assert.deepEqual(a, { shot: 'wide', n: 0, t0: 5, move: 'walkUp' });
+  assert.equal(reelStep(a, { clock: 5.1, move: 'walkUp' }), a);
+  const b = reelStep(a, { clock: 6, move: 'crossover' });
+  assert.equal(b.n, 0, 'too soon to cut');
+  assert.equal(b.move, 'crossover');
+  const c = reelStep(b, { clock: 9, move: 'spinMove' });
+  assert.deepEqual(c, { shot: reelShot(1, 'spinMove', 'wide'), n: 1, t0: 9, move: 'spinMove' });
+});
+test('every reel shot stays on the floor in front of the benches, off the ground, and clear of everyone standing in the idle gym', () => {
+  for (const shot of Object.keys(SHOTS))
+    for (const t of shotTimes) {
+      const [x, y, z] = reelCamera(shot, t).position;
+      assert.ok(z < 8.6 && z > HERO.z + 1.5, `${shot} at ${t}: z ${z}`);
+      assert.ok(Math.abs(x) < 13, `${shot} at ${t}: x ${x}`);
+      assert.ok(y >= 0.45 && y < 6, `${shot} at ${t}: y ${y}`);
+      assert.ok(Math.hypot(x - HERO.x, z - HERO.z) > 3, `${shot} at ${t}: off the hero`);
+      for (const p of others)
+        assert.ok(
+          Math.hypot(x - p.x, z - p.z) > 1.5 || y > 3.2,
+          `${shot} at ${t}: ${[x, z]} near a player at ${[p.x, p.z]}`,
+        );
+    }
+});
+test('every reel shot holds the hero where the frame asks, on a laptop, a phone upright and a phone on its side', () => {
+  for (const aspect of [1440 / 900, 390 / 844, 844 / 390])
+    for (const shot of Object.keys(SHOTS))
+      for (const t of shotTimes) {
+        const s = reelCamera(shot, t, { aspect }),
+          [fx, fy] = heroFrame(aspect),
+          [x, y] = ndc(s, s.fov, aspect, [HERO.x, SHOTS[shot].aim, HERO.z]),
+          [, head] = ndc(s, s.fov, aspect, [HERO.x, 2.0, HERO.z]);
+        assert.ok(Math.abs(x - fx) < 0.03, `${shot} at ${aspect.toFixed(2)}: x ${x}`);
+        assert.ok(Math.abs(y - fy) < 0.12, `${shot} at ${aspect.toFixed(2)}: y ${y}`);
+        assert.ok(head < 0.98, `${shot} at ${aspect.toFixed(2)}: his head is in the frame (${head})`);
+      }
+});
+test('the interface can say where the hero stands in the frame, and the aim follows him as he moves', () => {
+  const a = 1440 / 900,
+    s = reelCamera('close', 1, { aspect: a, frame: [0.45, 0.1] }),
+    [x, y] = ndc(s, s.fov, a, [HERO.x, SHOTS.close.aim, HERO.z]);
+  assert.ok(Math.abs(x - 0.45) < 0.03 && Math.abs(y - 0.1) < 0.05, `${x} ${y}`);
+  const moved = reelCamera('close', 1, { aspect: a, hero: [HERO.x + 0.5, 0.2, HERO.z - 0.3] });
+  assert.deepEqual(
+    moved.position,
+    reelCamera('close', 1, { aspect: a }).position,
+    'the camera itself stays put',
+  );
+  const [mx] = ndc(moved, moved.fov, a, [HERO.x + 0.5, 0.2 + SHOTS.close.aim, HERO.z - 0.3]);
+  assert.ok(Math.abs(mx - heroFrame(a)[0]) < 0.03);
+});
+test('on a wide screen the reel’s wide shot is the title jib untouched; on a tall one it is re-aimed to hold him in the free band', () => {
+  const wide = reelCamera('wide', 0, { aspect: 1.6, clock: 12.5 });
+  assert.deepEqual({ position: wide.position, target: wide.target }, titleCamera(12.5));
+  assert.equal(wide.fov, titleFov(1.6));
+  const a = 390 / 844,
+    tall = reelCamera('wide', 0, { aspect: a, clock: 12.5 }),
+    [x, y] = ndc(tall, tall.fov, a, [HERO.x, 1.2, HERO.z]);
+  assert.deepEqual(tall.position, titleCamera(12.5).position);
+  assert.equal(tall.fov, 65);
+  assert.ok(Math.abs(x) < 0.03 && Math.abs(y - heroFrame(a)[1]) < 0.03, `${x} ${y}`);
+});
+test('the dolly is a real push-in: it closes on him fast, then holds', () => {
+  const d = t =>
+    Math.hypot(reelCamera('dolly', t).position[0] - HERO.x, reelCamera('dolly', t).position[2] - HERO.z);
+  assert.ok(d(0) - d(SHOTS.dolly.over) > 1.5, 'it travels');
+  assert.ok(d(0) - d(0.4) > (d(0) - d(SHOTS.dolly.over)) * 0.5, 'most of it early');
+  assert.ok(Math.abs(d(SHOTS.dolly.over) - d(REEL.maxShot)) < 1e-9, 'then it holds');
+});
+test('the fly-in leaves the lens of the shot it starts from and lands on the broadcast lens', () => {
+  assert.equal(titleFov(1.6, 0, SHOTS.close.fov), SHOTS.close.fov);
+  assert.equal(titleFov(1.6, 1, SHOTS.close.fov), 43);
+  assert.equal(titleFov(0.46, 0, SHOTS.low.tall), SHOTS.low.tall);
+  assert.equal(titleFov(0.46, 1, SHOTS.low.tall), 65);
+  const mid = titleFov(1.6, 0.5, 25);
+  assert.ok(mid > 25 && mid < 43);
+});
+test('the stands are kept clear along every reel shot and the fly-in from it', () => {
+  const path = titlePath(),
+    has = p => path.some(q => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1e-9);
+  for (const shot of Object.keys(SHOTS))
+    for (const t of [0, REEL.maxShot / 2, REEL.maxShot]) {
+      const from = reelCamera(shot, t);
+      assert.ok(has(from.position), `${shot} at ${t}`);
+      assert.ok(has(flyIn(0.5, from).position), `the fly-in from ${shot} at ${t}`);
+    }
+  // the path's points are close enough together that nothing sits between two of them
+  for (const shot of Object.keys(SHOTS))
+    for (let t = 0; t <= REEL.maxShot; t += 0.05) {
+      const p = reelCamera(shot, t).position,
+        near = Math.min(...path.map(q => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])));
+      assert.ok(near < 0.4, `${shot} at ${t.toFixed(2)} is ${near.toFixed(2)} from the path`);
+    }
 });
