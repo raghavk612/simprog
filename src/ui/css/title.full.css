@@ -1,0 +1,65 @@
+/* The title screen on a laptop (title.css holds what both layouts share): the logo plate at the top left, the title and
+   the menu down the left over a scrim that fades into the gym, the start form's sheet beside the menu, the lower third
+   at the bottom right, where the dribbler is. The left column is as wide as the menu's widest row (the quiet row on
+   one line), up to about half the window; past that the quiet row wraps. */
+:root[data-mode='full'] .tt {
+  /* the title follows the window, wide or short, and never crowds the menu off a short one */
+  --tt-title: clamp(
+    calc(12px * var(--ts, 1) * var(--ls, 1)),
+    max(min(6.6vw, 13.5vh), 44px),
+    calc(112px * var(--ts, 1) * var(--ls, 1))
+  );
+  --tt-third: clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), max(3.2vw, 28px), 52px);
+  display: grid;
+  grid-template:
+    'brand .' auto 'title .' 1fr 'menu sheet' auto 'foot foot' auto / fit-content(min(700px, 52vw))
+    minmax(0, 1fr);
+  gap: clamp(10px, 2.2vh, 22px) clamp(16px, 2.4vw, 36px);
+  padding: clamp(16px, 3.4vh, 36px) var(--tt-pad) clamp(12px, 2.4vh, 24px);
+}
+:root[data-mode='full'] .tt > .ka-scrim {
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--page) 94%, transparent) 0%,
+      color-mix(in srgb, var(--page) 84%, transparent) 26%,
+      color-mix(in srgb, var(--page) 36%, transparent) 46%,
+      transparent 62%
+    ),
+    linear-gradient(0deg, color-mix(in srgb, var(--page) 78%, transparent) 0%, transparent 20%),
+    linear-gradient(180deg, color-mix(in srgb, var(--page) 55%, transparent) 0%, transparent 16%);
+}
+:root[data-mode='full'] .tt-brand {
+  grid-area: brand;
+  justify-self: start;
+}
+:root[data-mode='full'] .tt-title {
+  grid-area: title;
+  align-self: end;
+}
+:root[data-mode='full'] .tt-menu {
+  grid-area: menu;
+  align-self: end;
+}
+/* The sheet stands beside the menu, foot to foot, and may rise past the title's row. */
+:root[data-mode='full'] .tt-sheet {
+  grid-area: 2 / 2 / 4 / 3;
+  align-self: end;
+  justify-self: start;
+  width: min(430px, 100%);
+}
+:root[data-mode='full'] .tt-foot {
+  grid-area: foot;
+}
+:root[data-mode='full'] .tt-third {
+  position: fixed;
+  right: var(--tt-pad);
+  bottom: clamp(40px, 9vh, 96px);
+  justify-items: end;
+}
+:root[data-mode='full'] .tt-third-who {
+  margin: 0 1.4em -2px 0;
+}
+:root[data-mode='full'] .tt-third-move {
+  max-width: 44vw;
+}

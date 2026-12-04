@@ -34,6 +34,16 @@
    theme.css belongs here (tests/theme.test.js checks). */
 :is(:lang(ja), :lang(zh), :lang(hi), .a11y-font-modern, .a11y-font-readable)
   :is(
+    .tt-school,
+    .tt-title,
+    .tt-plate,
+    .tt-lead-name,
+    .tt-sheet-head h2,
+    .tt-opt-face > b,
+    .tt-go,
+    .tt-third-who,
+    .tt-third-move,
+    .tt-foot,
     .gb-tab,
     .gb-tile > dt,
     .gb-val,
@@ -599,10 +609,8 @@ button.small,
 
 /* ---- Simplified interface: only the essentials ---- */
 .a11y-simple .eyebrow,
-.a11y-simple .season-ticket,
 .a11y-simple .arena-top,
 .a11y-simple .workspace > footer,
-.a11y-simple .landing > footer,
 .a11y-simple .right-rail .card:last-child:not(:only-child) p,
 .a11y-simple .notice,
 .a11y-simple .quick i,
@@ -2077,4 +2085,82 @@ dialog:has(.settings) .modal-content {
 .a11y-simple .st-burst::after,
 .a11y-no-flash .st-burst::after {
   display: none;
+}
+
+/* ---- The title screen in high contrast (ui/css/title.css): 7:1 everywhere. Every word over the gym stands on its own
+   black box; a plate is a black rectangle with a white edge, the way forward and a picked choice white with black
+   words; the scrim is darker; the wipe, the light sweep and the bars under the plates go. ---- */
+.a11y-high-contrast .tt-plate::before,
+.a11y-high-contrast .tt-plate::after,
+.a11y-high-contrast .tt-opt-face::before,
+.a11y-high-contrast .tt-brand::after,
+.a11y-high-contrast :is(.tt-shine, .tt-fx) {
+  display: none;
+}
+.a11y-high-contrast .tt-plate,
+.a11y-high-contrast .tt-opt-face {
+  border-color: var(--ink);
+  background: var(--page) !important;
+  color: var(--ink) !important;
+}
+.a11y-high-contrast .tt-plate.primary,
+.a11y-high-contrast .tt-plate[aria-expanded='true'],
+.a11y-high-contrast .tt-plate[aria-pressed='true'],
+.a11y-high-contrast .tt-opt input:checked + .tt-opt-face,
+.a11y-high-contrast .tt-opt input:checked + .tt-opt-face > small {
+  background: var(--ink) !important;
+  color: var(--page) !important;
+}
+.a11y-high-contrast .tt-plate:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+.a11y-high-contrast .tt-brand::before {
+  background: var(--page);
+  clip-path: none;
+  border: 2px solid var(--ink);
+}
+.a11y-high-contrast :is(.tt-w, .tt-foot, .tt-third-move) {
+  background: var(--page);
+}
+.a11y-high-contrast .tt-foot {
+  justify-self: start;
+  padding: 2px 6px;
+}
+.a11y-high-contrast .tt-third-who {
+  background: var(--ink);
+  color: var(--page);
+}
+.a11y-high-contrast .tt-third-move {
+  clip-path: none;
+  border: 2px solid var(--ink);
+}
+.a11y-high-contrast .tt-sheet {
+  border: 2px solid var(--ink);
+}
+/* Forced colours: the system draws it. The plates' fills go and each keeps its border as an outline; the picked
+   choice and the open New season are Highlight. */
+@media (forced-colors: active) {
+  .tt-plate::before,
+  .tt-plate::after,
+  .tt-opt-face::before,
+  .tt-brand::before,
+  .tt-brand::after,
+  :is(.tt-shine, .tt-fx) {
+    display: none;
+  }
+  .tt-plate,
+  .tt-opt-face {
+    border-color: ButtonText;
+  }
+  .tt-plate[aria-expanded='true'],
+  .tt-plate[aria-pressed='true'],
+  .tt-opt input:checked + .tt-opt-face {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  :is(.tt-third-who, .tt-third-move) {
+    clip-path: none;
+    border: 1px solid CanvasText;
+  }
 }

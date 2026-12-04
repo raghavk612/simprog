@@ -92,6 +92,7 @@ const weekChapter = SIZES.map(([size, viewport, touch]) => ({
   tips: 'lessons',
   run: async (page, h) => {
     // a new season with the walkthrough on ("No, show me as I go" is the start form's first answer)
+    await page.click('#app .tt-menu [data-action="new-season-form"]'); // with no save, New season opens the start form
     await page.fill('#app #coach', 'Spots');
     await page.check('#app #start-form input[name="tips"][value="lessons"]');
     await page.click('#app #start-form button[type="submit"]');

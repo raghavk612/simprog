@@ -53,6 +53,7 @@ const placeholders = s =>
     .sort()
     .join(',');
 const codes = LANGUAGES.map(l => l.code).filter(c => c !== 'en');
+import { MOVES } from '../src/moves/index.js';
 
 test('every language is listed, supported and has a locale file', () => {
   assert.deepEqual(
@@ -157,6 +158,7 @@ test('every key built at run time resolves to a string for each value it can tak
   for (const v of ['pass', 'attack', 'gather', 'blocked', 'turnover', 'flight', 'basket', 'rebound'])
     need.push(`phase.${v}`);
   for (const v of ['assists', 'blocks', 'steals', 'rebounds']) need.push(`stats.${v}`);
+  for (const m of MOVES) need.push(`landing.move.${m.id}`); // the title's lower third names the dribbler's move
   for (const v of ['controls', 'sound', 'accessibility', 'language']) need.push(`settings.tabs.${v}`);
   for (const v of ['none', 'deuteranopia', 'protanopia', 'tritanopia'])
     need.push(`settings.accessibility.colorBlindOptions.${v}`);

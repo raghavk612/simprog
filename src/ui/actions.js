@@ -48,7 +48,13 @@ import {
   simFast,
   toggleKeyMoments,
 } from './playback.js';
-import { toggleTitlePause, toggleStartForm, enterSeason, titlePreview } from './screens/landing.js';
+import {
+  toggleTitlePause,
+  toggleStartForm,
+  closeStartForm,
+  enterSeason,
+  pickDifficulty,
+} from './screens/landing.js';
 import {
   profile,
   profileStep,
@@ -111,7 +117,8 @@ const ACTIONS = {
     go('landing');
   }),
   'title-pause': click(() => toggleTitlePause()),
-  'new-season-form': click(el => toggleStartForm(el)),
+  'new-season-form': click(() => toggleStartForm()),
+  'start-close': click(() => closeStartForm()),
   continue: () => enterSeason(true),
   home: () => enterSeason(false),
   game: click(() => go('game')),
@@ -349,8 +356,8 @@ export async function runAction(a, el, how) {
 // Fields: the title screen's difficulty, the locker's "whose jersey", whose gear, starters, and the live game's system and tempo.
 export function onChange(e) {
   const el = e.target;
-  if (el.id === 'difficulty' && view === 'landing') {
-    if (!state) arena.update(titlePreview(el.value));
+  if (el.name === 'difficulty' && view === 'landing') {
+    pickDifficulty(el.value);
     return;
   }
   if (el.id === 'jersey-player' && state) {

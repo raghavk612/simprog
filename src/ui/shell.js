@@ -30,7 +30,7 @@ import {
 import { glyphImage, isLiveMatch } from './art.js';
 import { syncDrawings } from './drawings/index.js';
 import { state, view, setView, ui } from './store.js';
-import { landing, titlePreview, syncTitlePause } from './screens/landing.js';
+import { landing, titlePreview, mountTitle } from './screens/landing.js';
 import { home } from './screens/home.js';
 import { hub } from './screens/hub.js';
 import { hubTeam, hubSeason, hubShop, noteBreakVisit } from './screens/hubs.js';
@@ -316,15 +316,12 @@ export function render() {
   const target = $('#arena');
   if (target) {
     arena.mount(target);
-    arena.update(view === 'landing' ? state || titlePreview($('#difficulty')?.value) : state);
+    arena.update(view === 'landing' ? state || titlePreview() : state);
   }
   // Home's panels and plate cover the gym, so it draws nothing there (arena.frame skips a hidden host); only Home's
   // arrival shows it, and arriveHome() (screens/hub.js) uncovers it for that.
   host.hidden = !target || view === HOME;
-  if (view === 'landing') {
-    syncTitlePause();
-    if (keep) $('.landing')?.classList.add('entered');
-  }
+  if (view === 'landing') mountTitle(!!keep);
   watchActionBar();
   if (view === 'locker') mountJerseys();
   if (view === 'recruit') mountProspectJerseys();
@@ -513,8 +510,9 @@ function show(v) {
           ? 'title'
           : 'broadcast',
     );
-  // Keyboard and screen-reader users land at the top of the new page instead of at the start of the document.
-  $('main h1')?.focus({ preventScroll: true });
+  // Keyboard and screen-reader users land at the top of the new page instead of at the start of the document; on the
+  // title, on its lead plate (mountTitle), as a game's menu opens.
+  if (v !== 'landing') $('main h1')?.focus({ preventScroll: true });
   announce(t('a11y.pageOpened', { page: pageName(v) }));
 }
 export function setCamera(mode) {

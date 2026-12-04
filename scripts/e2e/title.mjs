@@ -1,0 +1,753 @@
+// Scenarios for the title screen (src/ui/screens/landing.js, titleReel.js, titlePad.js): the gym fills the window and
+// no side panel stands beside it, on a laptop, a phone upright and a phone on its side; the lead tile is focused and is
+// the one purple plate; the arrow keys and a controller move focus between the plates; the highlight reel's wipe and
+// punch end on any input, never play with reduced motion or the pause, and the wipe never under Fewer flashes; the
+// start form opens as a sheet with rows of choice plates; and every plate still opens what it did.
+const DESKTOP = [1440, 900],
+  PHONE = [390, 844],
+  SIDE = [844, 390];
+const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
+const HOME = 'hub';
+const WATCH_MS = 2400; // how long a still gym is watched for anything that moves
+const SLOW_MS = 4000; // the title's slam stretched, so a key is sure to land while it plays
+const PANEL_SHARE = 0.2; // an opaque box over this share of the window would be a panel
+const QUIET = ['rules', 'credits', 'import', 'settings', 'title-pause'];
+
+// ---- In the page ----
+
+// The title as a person sees it: the gym's box, every opaque box that could be a panel, where the words and the
+// plates are, and whether each is inside the window.
+function titleNow(panelShare) {
+  const w = innerWidth,
+    h = innerHeight,
+    box = el => {
+      if (!el?.checkVisibility({ visibilityProperty: true })) return null;
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, w: r.width, h: r.height };
+    },
+    inside = b => !!b && b.left >= -0.5 && b.top >= -0.5 && b.right <= w + 0.5 && b.bottom <= h + 0.5,
+    alpha = c => {
+      const m = /rgba?\(([^)]+)\)/.exec(c) ?? /color\(srgb ([^)]+)\)/.exec(c);
+      if (!m) return 0;
+      const parts = m[1].split(/[ ,/]+/).filter(Boolean);
+      return parts.length > 3 ? +parts[3] : 1;
+    },
+    solid = (el, pseudo) => {
+      const cs = getComputedStyle(el, pseudo);
+      if (pseudo && cs.content === 'none') return false;
+      if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.5) return false;
+      return alpha(cs.backgroundColor) > 0.5;
+    },
+    main = document.querySelector('#app .landing'),
+    panels = [];
+  // any opaque fill over a large share of the window, on an element or its ::before / ::after, outside the gym
+  for (const el of [main, ...main.querySelectorAll('*')]) {
+    if (el.closest('#arena')) continue;
+    const r = el.getBoundingClientRect(),
+      share =
+        (Math.max(0, Math.min(r.right, w) - Math.max(r.left, 0)) *
+          Math.max(0, Math.min(r.bottom, h) - Math.max(r.top, 0))) /
+        (w * h);
+    if (share < panelShare || !el.checkVisibility({ visibilityProperty: true })) continue;
+    for (const pseudo of [undefined, '::before', '::after'])
+      if (solid(el, pseudo) && el !== main) panels.push(`${el.className || el.tagName}${pseudo ?? ''}`);
+  }
+  const plates = [...main.querySelectorAll('.tt-menu .tt-plate')].map(box).filter(Boolean);
+  return {
+    w,
+    h,
+    gym: box(main.querySelector('#arena.title-arena')),
+    canvas: box(main.querySelector('#arena #scene canvas')),
+    oldMarkup: !!main.querySelector('.landing-copy, .landing-content, .landing-visual, .season-ticket'),
+    panels,
+    scrim: getComputedStyle(main.querySelector('.ka-scrim')).backgroundImage.includes('gradient'),
+    brand: box(main.querySelector('.tt-brand')),
+    word: main.querySelector('.tt-brand .gb-word')?.textContent,
+    title: box(main.querySelector('h1')),
+    titleText: main.querySelector('h1').textContent.replace(/\s+/g, ' ').trim(),
+    lead: box(main.querySelector('.tt-lead')),
+    menu: box(main.querySelector('.tt-menu')),
+    plates,
+    foot: box(main.querySelector('footer')),
+    footText: main.querySelector('footer')?.textContent.trim(),
+    allInside: [
+      ...plates,
+      box(main.querySelector('h1')),
+      box(main.querySelector('footer')),
+      box(main.querySelector('.tt-brand')),
+    ].every(inside),
+    wide: document.documentElement.scrollWidth - w,
+    tall: document.documentElement.scrollHeight - h,
+  };
+}
+// What is focused, as its action, and the purple plates a person can see.
+function menuNow() {
+  const probe = document.createElement('i');
+  probe.style.background = 'var(--accent)';
+  document.body.append(probe);
+  const accent = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  const a = document.activeElement,
+    cs = a ? getComputedStyle(a) : null;
+  return {
+    focus: a?.dataset?.action ?? a?.id ?? a?.tagName ?? null,
+    ring: cs ? { style: cs.outlineStyle, width: parseFloat(cs.outlineWidth), color: cs.outlineColor } : null,
+    purple: [...document.querySelectorAll('#app .landing :is(button, a)')]
+      .filter(b => b.checkVisibility({ visibilityProperty: true }))
+      .filter(
+        b =>
+          getComputedStyle(b).backgroundColor === accent ||
+          (getComputedStyle(b, '::before').content !== 'none' &&
+            getComputedStyle(b, '::before').backgroundColor === accent),
+      )
+      .map(b => b.dataset.action ?? b.type),
+    primaries: [...document.querySelectorAll('#app .landing .primary')]
+      .filter(b => b.checkVisibility({ visibilityProperty: true }))
+      .map(b => b.dataset.action ?? b.type),
+    leadText: document.querySelector('#app .tt-lead')?.textContent.replace(/\s+/g, ' ').trim(),
+    view: document.body.dataset.view,
+  };
+}
+// The reel's overlays right now: any transform or animation on the gym, the wipe, the lower third, the slam.
+async function reelNow() {
+  const { arena, host } = await import('/src/ui/page.js');
+  const third = document.querySelector('#app .tt-third');
+  return {
+    transform: getComputedStyle(host).transform,
+    animations: host.getAnimations().length,
+    wipe: document.querySelector('#app .tt-fx').classList.contains('tt-cutflash'),
+    glint: document.querySelector('#app .tt-lead').classList.contains('tt-glint'),
+    slam: document.querySelector('#app .tt-title').classList.contains('tt-slam'),
+    third: third.hidden ? null : third.querySelector('.tt-third-move').textContent,
+    cut: arena.titleReel?.n ?? null,
+    shot: arena.titleReel?.shot ?? null,
+    camera: arena.camera.position.toArray().map(v => +v.toFixed(4)),
+    fov: arena.camera.fov,
+  };
+}
+// Watches the gym for `ms`: every frame's transform, animations, wipe and lower third, and where the camera was.
+async function watchReel(ms) {
+  const { arena, host } = await import('/src/ui/page.js');
+  const seen = {
+    transforms: new Set(),
+    animations: 0,
+    wipes: 0,
+    glints: 0,
+    thirds: new Set(),
+    cameras: new Set(),
+    frames: 0,
+  };
+  const end = performance.now() + ms;
+  await new Promise(done => {
+    const tick = () => {
+      seen.frames++;
+      seen.transforms.add(getComputedStyle(host).transform);
+      seen.animations = Math.max(seen.animations, host.getAnimations().length);
+      if (document.querySelector('#app .tt-fx')?.classList.contains('tt-cutflash')) seen.wipes++;
+      if (document.querySelector('#app .tt-lead')?.classList.contains('tt-glint')) seen.glints++;
+      const third = document.querySelector('#app .tt-third');
+      if (third && !third.hidden) seen.thirds.add(third.textContent);
+      seen.cameras.add(
+        arena.camera.position
+          .toArray()
+          .map(v => v.toFixed(3))
+          .join(),
+      );
+      if (performance.now() < end) requestAnimationFrame(tick);
+      else done();
+    };
+    requestAnimationFrame(tick);
+  });
+  return {
+    ...seen,
+    transforms: [...seen.transforms],
+    thirds: [...seen.thirds],
+    cameras: seen.cameras.size,
+    moving: document
+      .getAnimations()
+      .filter(a => a.playState === 'running' && a.effect?.target?.closest?.('.landing')).length,
+  };
+}
+// Makes the reel cut now, as a new move would (the gym's own state, read by titleReel.js), and waits for the frame
+// that dresses it: what plays over the gym then. With `key`, a key goes down in that same frame: what is left after it.
+async function cutNow(key) {
+  const { arena, host } = await import('/src/ui/page.js');
+  const frames = n =>
+    new Promise(done => {
+      const step = () => (n-- > 0 ? requestAnimationFrame(step) : done());
+      requestAnimationFrame(step);
+    });
+  await new Promise(done => {
+    const wait = () => (arena.titleReel && arena.people[2] ? done() : requestAnimationFrame(wait));
+    wait();
+  });
+  const was = arena.titleReel;
+  arena.titleReel = {
+    shot: was.shot === 'orbit' ? 'high' : 'orbit', // shots that hold him whole, so the punch has room
+    n: was.n + 1,
+    t0: arena.titleClock,
+    move: was.move,
+  };
+  await frames(3);
+  const fx = document.querySelector('#app .tt-fx'),
+    state = () => ({
+      animations: host.getAnimations().length,
+      wipe: fx.classList.contains('tt-cutflash'),
+      shot: arena.titleReel.shot,
+    });
+  const during = state();
+  if (key) document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  return { during, after: state(), transform: getComputedStyle(host).transform };
+}
+// A controller in the standard mapping, held by the test: window.__pad.press(name) holds a button for `ms`.
+function plugPad() {
+  const pad = {
+    buttons: Array.from({ length: 16 }, () => ({ pressed: false })),
+    axes: [0, 0, 0, 0],
+    mapping: 'standard',
+  };
+  const at = { a: 0, b: 1, up: 12, down: 13, left: 14, right: 15 };
+  navigator.getGamepads = () => [pad];
+  window.__pad = {
+    press: (name, ms = 160) =>
+      new Promise(done => {
+        pad.buttons[at[name]].pressed = true;
+        setTimeout(() => {
+          pad.buttons[at[name]].pressed = false;
+          setTimeout(done, 120);
+        }, ms);
+      }),
+  };
+  window.dispatchEvent(new Event('gamepadconnected'));
+}
+
+// ---- Helpers ----
+
+const menu = page => page.evaluate(menuNow);
+const waitForView = (page, view) =>
+  page
+    .waitForFunction(v => document.body.dataset.view === v, view)
+    .then(
+      () => true,
+      () => false,
+    );
+async function press(page, key) {
+  await page.keyboard.press(key);
+  return (await menu(page)).focus;
+}
+// Opens a dialog from its plate and closes it again: what it showed.
+async function dialogOf(page, action) {
+  await page.click(`#app .tt-menu [data-action="${action}"]`);
+  const open = await page
+    .waitForSelector('dialog[open]', { timeout: 4000 })
+    .then(d => d.evaluate(el => el.textContent.replace(/\s+/g, ' ').trim().slice(0, 60)))
+    .catch(() => null);
+  if (open !== null) {
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  }
+  return open;
+}
+
+// ---- Scenarios ----
+
+const layout = (name, viewport, touch, lay) => ({
+  name: `title: the gym fills the window and no side panel stands beside it, ${name}`,
+  viewport,
+  touch,
+  at: 'title',
+  save: 'pre',
+  settings: { reducedMotion: true }, // for measuring: nothing is mid-motion
+  run: async (page, h) => {
+    const t = await page.evaluate(titleNow, PANEL_SHARE),
+      [w, hgt] = viewport;
+    h.check(
+      t.gym &&
+        Math.round(t.gym.left) === 0 &&
+        Math.round(t.gym.top) === 0 &&
+        Math.round(t.gym.w) === w &&
+        Math.round(t.gym.h) === hgt,
+      `the gym is the whole window (${JSON.stringify(t.gym)})`,
+    );
+    h.check(
+      t.canvas && Math.round(t.canvas.w) === w && Math.round(t.canvas.h) === hgt,
+      'and so is its canvas',
+    );
+    h.check(!t.oldMarkup, 'the old side panel’s markup is gone');
+    h.check(!t.panels.length, `no opaque box covers a fifth of the window (${t.panels.join(', ')})`);
+    h.check(t.scrim, 'a scrim gradient keeps the words readable instead');
+    h.check(t.word === 'KANGS' && !!t.brand, 'the logo plate carries the wordmark');
+    h.check(/road to the championship/i.test(t.titleText), `the title is the game’s (${t.titleText})`);
+    h.check(
+      /not school-endorsed/i.test(t.footText ?? '') && !!t.foot,
+      `the disclaimer shows (${t.footText})`,
+    );
+    h.check(t.foot?.h >= 11, 'at a legible size');
+    h.check(t.allInside, 'the logo, the title, every plate and the disclaimer are inside the window');
+    h.check(t.wide <= 1 && t.tall <= 1, `nothing scrolls (${t.wide} × ${t.tall})`);
+    lay(t, h);
+    if (touch) {
+      const small = await h.targets('#app .tt-menu');
+      h.check(!small.length, `every plate is a 44 px target (${small.join(', ')})`);
+    }
+  },
+});
+
+export const scenarios = [
+  layout('on a laptop (1440 × 900)', DESKTOP, false, (t, h) => {
+    h.check(t.menu.right < t.w * 0.5, `the menu keeps to the left (${Math.round(t.menu.right)})`);
+    h.check(t.title.bottom <= t.menu.top + 1, 'under the title');
+    h.check(
+      t.plates.length === 7,
+      `seven plates: the pause is away while reduced motion holds the gym (${t.plates.length})`,
+    );
+  }),
+  layout('on a phone upright (390 × 844)', PHONE, true, (t, h) => {
+    h.check(t.menu.top > t.h * 0.5, `the plates are stacked at the foot (from ${Math.round(t.menu.top)})`);
+    h.check(t.title.bottom < t.h * 0.3, `the title sits above (to ${Math.round(t.title.bottom)})`);
+    h.check(t.menu.top - t.title.bottom > t.h * 0.3, 'and the gym shows between them');
+    h.check(t.lead.w > t.w * 0.85, 'the lead tile spans the window');
+  }),
+  layout('on a phone on its side (844 × 390)', SIDE, true, (t, h) => {
+    h.check(t.menu.right < t.w * 0.55, `the menu is a strip down one side (${Math.round(t.menu.right)})`);
+    h.check(t.title.right < t.w * 0.55, 'with the title over it');
+  }),
+  {
+    name: 'title: Continue is focused when the title opens and is the only purple plate',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'pre',
+    settings: MOVING,
+    run: async (page, h) => {
+      const m = await menu(page);
+      h.check(m.focus === 'continue', `Continue has focus (${m.focus})`);
+      h.check(m.purple.join() === 'continue', `it is the one purple plate (${m.purple})`);
+      h.check(m.primaries.join() === 'continue', `and the one primary (${m.primaries})`);
+      h.check(
+        /^Continue season Game \d+ of \d+ · vs .+ · \d+–\d+$/.test(m.leadText),
+        `it holds the next game (${m.leadText})`,
+      );
+      h.check(
+        m.ring.style === 'solid' && m.ring.width >= 2,
+        `its focus ring shows (${JSON.stringify(m.ring)})`,
+      );
+      const order = await page.evaluate(() => ({
+        menu: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,
+        gym: performance.getEntriesByName('kangs-title-gym')[0]?.startTime ?? null,
+      }));
+      h.check(
+        order.menu !== null && order.gym !== null && order.menu <= order.gym,
+        `the menu painted before the gym was let draw (${JSON.stringify(order)})`,
+      );
+    },
+  },
+  {
+    name: 'title: in high contrast the focused plate keeps a visible ring',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'pre',
+    settings: { highContrast: true },
+    run: async (page, h) => {
+      const m = await menu(page);
+      h.check(m.focus === 'continue', `Continue has focus (${m.focus})`);
+      h.check(m.ring.style === 'solid' && m.ring.width >= 2, `with a ring (${JSON.stringify(m.ring)})`);
+      await page.keyboard.press('ArrowDown');
+      const next = await menu(page);
+      h.check(next.focus === 'new-season-form' && next.ring.width >= 2, 'and so has the next plate');
+    },
+  },
+  {
+    name: 'title: the arrow keys move focus between the plates, Tab keeps its order and the skip link works',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'pre',
+    settings: MOVING,
+    run: async (page, h) => {
+      const step = async (key, want, why) => {
+        const got = await press(page, key);
+        h.check(got === want, `${why}: ${key} → ${want} (${got})`);
+      };
+      await step('ArrowDown', 'new-season-form', 'down from Continue');
+      await step('ArrowRight', 'demo-start', 'along the row');
+      await step('ArrowRight', 'demo-start', 'the row’s end holds');
+      await step('ArrowLeft', 'new-season-form', 'and back');
+      await step('ArrowDown', 'rules', 'down to the quiet row');
+      for (const a of QUIET.slice(1)) await step('ArrowRight', a, 'along the quiet row');
+      await step('ArrowDown', 'title-pause', 'the last row holds');
+      await step('ArrowUp', 'demo-start', 'up to the plate above');
+      await step('ArrowDown', 'import', 'down to the plate that starts nearest');
+      await step('ArrowUp', 'demo-start', 'and up again');
+      await step('ArrowUp', 'continue', 'and to Continue');
+      await step('ArrowUp', 'continue', 'the top holds');
+
+      for (const a of ['new-season-form', 'demo-start', ...QUIET]) await step('Tab', a, 'Tab order');
+      await page.focus('#app [data-action="continue"]');
+      await page.keyboard.press('Shift+Tab');
+      const skip = await page.evaluate(() => document.activeElement?.classList.contains('skip-link'));
+      h.check(skip, 'Shift+Tab from Continue reaches the skip link');
+      await page.keyboard.press('Enter');
+      h.check((await menu(page)).focus === 'main', 'and the skip link moves focus to the page');
+
+      await page.focus('#app [data-action="settings"]');
+      await page.keyboard.press('Enter');
+      h.check(
+        !!(await page.waitForSelector('dialog[open]').catch(() => null)),
+        'Enter presses the focused plate',
+      );
+    },
+  },
+  {
+    name: 'title: a controller moves focus, A presses and B closes the start form',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'pre',
+    settings: MOVING,
+    run: async (page, h) => {
+      await page.evaluate(plugPad);
+      const pad = (name, ms) => page.evaluate(([n, t]) => window.__pad.press(n, t), [name, ms]);
+      await pad('down');
+      h.check((await menu(page)).focus === 'new-season-form', 'the d-pad moves focus down');
+      await pad('right');
+      h.check((await menu(page)).focus === 'demo-start', 'and along the row');
+      await pad('left', 300);
+      h.check((await menu(page)).focus === 'new-season-form', 'a held press counts once (edge detection)');
+      const ring = (await menu(page)).ring;
+      h.check(
+        ring.style === 'solid' && ring.width >= 2,
+        `the plate the controller is on shows its ring (${JSON.stringify(ring)})`,
+      );
+      await pad('a');
+      await page.waitForSelector('#app .tt-sheet:not([hidden])');
+      h.check((await menu(page)).focus === 'coach', 'A opens the start form');
+      await pad('down');
+      const onChoice = await page.evaluate(() => document.activeElement?.name);
+      h.check(onChoice === 'difficulty', `down walks into the team choices (${onChoice})`);
+      await pad('right');
+      const picked = await page.evaluate(
+        () => document.querySelector('#start-form [name="difficulty"]:checked')?.value,
+      );
+      h.check(picked === 'elite', `right picks the next team (${picked})`);
+      await pad('b');
+      await page.waitForSelector('#app .tt-sheet[hidden]', { state: 'attached' });
+      h.check(
+        (await menu(page)).focus === 'new-season-form',
+        'B closes the form and focus returns to New season',
+      );
+
+      await page.focus('#app [data-action="continue"]');
+      await pad('down', 900);
+      const far = (await menu(page)).focus;
+      h.check(QUIET.includes(far), `a direction held long repeats after its delay (${far})`);
+    },
+  },
+  {
+    name: 'title: each cut plays a wipe and a light punch on the gym, and a key press ends both at once',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'pre',
+    settings: MOVING,
+    run: async (page, h) => {
+      const cut = await page.evaluate(cutNow, 'Shift');
+      h.check(cut.during.shot && cut.during.wipe, `a cut plays the wipe (${JSON.stringify(cut.during)})`);
+      h.check(cut.during.animations === 1, `and one punch on the gym (${cut.during.animations})`);
+      h.check(
+        !cut.after.wipe && cut.after.animations === 0,
+        `a key ends both (${JSON.stringify(cut.after)})`,
+      );
+      h.check(cut.transform === 'none', `and the gym is back at rest (${cut.transform})`);
+      const m = await menu(page);
+      h.check(
+        m.view === 'landing' && m.focus === 'continue',
+        'the menu is as it was: nothing waited on the reel',
+      );
+
+      // The slam, stretched so the key is sure to land while it plays.
+      await page.addInitScript(ms => {
+        addEventListener('DOMContentLoaded', () =>
+          document.documentElement.style.setProperty('--t-reveal', `${ms}ms`),
+        );
+      }, SLOW_MS);
+      await page.reload();
+      await page.waitForSelector('#app .tt-title.tt-slam');
+      h.check(
+        (await menu(page)).focus === 'continue',
+        'the menu is there, focused, while the title slams in',
+      );
+      await page.keyboard.press('Shift');
+      h.check(!(await page.evaluate(reelNow)).slam, 'and any key ends the slam');
+    },
+  },
+  {
+    name: 'title: the reel cuts between real camera shots and names the move on a lower third',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'pre',
+    settings: MOVING,
+    run: async (page, h) => {
+      const first = await page.evaluate(reelNow);
+      const cut = await page.evaluate(cutNow, null);
+      const now = await page.evaluate(reelNow);
+      h.check(
+        cut.during.shot !== first.shot,
+        `the cut changes the shot (${first.shot} → ${cut.during.shot})`,
+      );
+      h.check(
+        now.camera.some((v, i) => Math.abs(v - first.camera[i]) > 1),
+        `the camera itself has moved (${first.camera} → ${now.camera})`,
+      );
+      h.check(now.fov !== first.fov, `through another lens (${first.fov}° → ${now.fov}°)`);
+      const named = await page
+        .waitForFunction(
+          () => {
+            const t = document.querySelector('#app .tt-third');
+            return t && !t.hidden && t.querySelector('.tt-third-move').textContent;
+          },
+          null,
+          { timeout: 20000 },
+        )
+        .then(v => v.jsonValue())
+        .catch(() => null);
+      h.check(!!named, `the lower third names his move (${named})`);
+      h.check(
+        (await page.getAttribute('#app .tt-third', 'aria-hidden')) === 'true',
+        'as decoration: screen readers are not told every move',
+      );
+      const f = await h.frames(1500);
+      h.log(
+        `frames while the reel plays: median ${f.median.toFixed(1)} ms, p95 ${f.p95.toFixed(1)} ms (${f.n})`,
+      );
+    },
+  },
+  ...[
+    ['the game’s reduced motion', { reducedMotion: true }, {}],
+    ['the system’s reduced motion', MOVING, { reducedMotion: 'reduce' }],
+  ].map(([name, settings, media]) => ({
+    name: `title: with ${name} the gym holds its still shot: no transform, no wipe, no lower third, no slam`,
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'pre',
+    settings,
+    media,
+    run: async (page, h) => {
+      const seen = await page.evaluate(watchReel, WATCH_MS);
+      h.check(seen.frames > 10, `frames were watched (${seen.frames})`);
+      h.check(seen.transforms.join() === 'none', `no transform on the gym (${seen.transforms})`);
+      h.check(
+        seen.animations === 0 && seen.moving === 0,
+        `nothing animates (${seen.animations}, ${seen.moving})`,
+      );
+      h.check(seen.wipes === 0 && seen.glints === 0, 'no wipe and no light sweep');
+      h.check(!seen.thirds.length, `no lower third (${seen.thirds})`);
+      h.check(seen.cameras === 1, `the camera holds one shot (${seen.cameras})`);
+      const now = await page.evaluate(reelNow);
+      h.check(!now.slam, 'the title is in place, not slammed in');
+      const pause = await page.evaluate(
+        () => document.querySelector('#app [data-action="title-pause"]')?.hidden,
+      );
+      h.check(pause === true, 'and the pause plate is not offered: the gym is already still');
+      h.check((await menu(page)).focus === 'continue', 'Continue still has focus');
+    },
+  })),
+  {
+    name: 'title: with Fewer flashes a cut is plain: no wipe, no light sweep',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'pre',
+    settings: { ...MOVING, flashReduction: true },
+    run: async (page, h) => {
+      const cut = await page.evaluate(cutNow, null);
+      h.check(cut.during.shot && !cut.during.wipe, `the cut plays no wipe (${JSON.stringify(cut.during)})`);
+      const seen = await page.evaluate(watchReel, WATCH_MS);
+      h.check(seen.wipes === 0, `none in the frames after it either (${seen.wipes})`);
+      h.check(seen.glints === 0, 'and no light sweep on the lead plate');
+      h.check(seen.cameras > 1, 'the gym itself still plays');
+    },
+  },
+  {
+    name: 'title: Pause background stays a visible control, and holds the gym and the reel still',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'pre',
+    settings: MOVING,
+    run: async (page, h) => {
+      const plate = '#app .tt-menu [data-action="title-pause"]';
+      h.check(await page.isVisible(plate), 'the pause plate shows');
+      await page.click(plate);
+      h.check((await page.getAttribute(plate, 'aria-pressed')) === 'true', 'pressed, it says so');
+      const label = await page.textContent(plate);
+      await page.waitForTimeout(200);
+      const held = await page.evaluate(watchReel, WATCH_MS / 2);
+      h.check(held.cameras === 1, `the camera holds (${held.cameras})`);
+      h.check(held.transforms.join() === 'none' && held.wipes === 0, 'no punch and no wipe');
+      h.check(!held.thirds.length, 'and the lower third is away');
+      h.check(await page.isVisible(plate), 'the plate is still there');
+      await page.click(plate);
+      h.check((await page.textContent(plate)) !== label, 'its name turns back');
+      const again = await page.evaluate(watchReel, WATCH_MS / 2);
+      h.check(again.cameras > 1, `and the gym plays again (${again.cameras})`);
+    },
+  },
+  {
+    name: 'title: every plate still opens what it did',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    settings: MOVING,
+    run: async (page, h) => {
+      const mine = () => page.evaluate(() => localStorage.getItem('kangs-three-season-v2'));
+      const before = await mine();
+      for (const action of ['rules', 'credits', 'settings']) {
+        const text = await dialogOf(page, action);
+        h.check(!!text, `${action} opens its dialog (${text})`);
+      }
+      const [chooser] = await Promise.all([
+        page.waitForEvent('filechooser', { timeout: 4000 }).catch(() => null),
+        page.click('#app .tt-menu [data-action="import"]'),
+      ]);
+      h.check(!!chooser, 'Import season asks for a file');
+
+      await page.click('#app .tt-menu [data-action="demo-start"]');
+      h.check(await waitForView(page, HOME), 'Judge demo opens the demo on Home');
+      await page.click('#app .demo-guide [data-action="demo-exit"]');
+      h.check(await waitForView(page, 'landing'), 'and leaving it shows the title again');
+      h.check((await mine()) === before, 'with the coach’s own season untouched');
+      h.check((await menu(page)).focus === 'continue', 'Continue is focused again');
+
+      await page.click('#app [data-action="continue"]');
+      const flying = await page.evaluate(() => !!document.querySelector('#app .landing.leaving'));
+      h.check(flying, 'Continue plays the fly-in');
+      h.check(await waitForView(page, HOME), 'and lands on Home');
+      const gym = await page.evaluate(async () => {
+        const { host } = await import('/src/ui/page.js');
+        return { transform: getComputedStyle(host).transform, animations: host.getAnimations().length };
+      });
+      h.check(
+        gym.transform === 'none' && !gym.animations,
+        `the gym leaves the title with no punch on it (${JSON.stringify(gym)})`,
+      );
+    },
+  },
+  {
+    name: 'title: New season opens the start form as a sheet of choice plates, and its button is then the purple one',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    settings: MOVING,
+    run: async (page, h) => {
+      await page.click('#app .tt-menu [data-action="new-season-form"]');
+      await page.waitForSelector('#app .tt-sheet:not([hidden])');
+      const m = await menu(page);
+      h.check(m.focus === 'coach', `the name field has focus (${m.focus})`);
+      h.check(m.purple.join() === 'submit', `the form’s button is the one purple plate (${m.purple})`);
+      const form = await page.evaluate(() => {
+        const radios = name => [
+          ...document.querySelectorAll(`#start-form input[type="radio"][name="${name}"]`),
+        ];
+        return {
+          selects: document.querySelectorAll('#app .landing select').length,
+          teams: radios('difficulty').map(r => `${r.value}${r.checked ? '*' : ''}`),
+          lines: [...document.querySelectorAll('#start-form .tt-choice:first-of-type .tt-opt-face')].map(f =>
+            f.textContent.trim(),
+          ),
+          tips: radios('tips').map(r => r.value),
+          expanded: document
+            .querySelector('.tt-menu [data-action="new-season-form"]')
+            .getAttribute('aria-expanded'),
+          group: document.querySelector('#start-form .tt-choice legend')?.textContent,
+        };
+      });
+      h.check(form.selects === 0, 'no dropdown is left on the title');
+      h.check(
+        form.teams.join() === 'rookie,standard*,elite',
+        `three team plates, the middle one picked (${form.teams})`,
+      );
+      h.check(
+        form.lines.every(l => l.length > 3) && !!form.group,
+        `each with its name and line (${form.lines.join(' | ')})`,
+      );
+      h.check(form.tips.join() === 'lessons,tips', 'and the question about coaching before');
+      h.check(form.expanded === 'true', 'New season says it is open');
+
+      await page.focus('#start-form input[name="difficulty"]:checked');
+      await page.keyboard.press('ArrowRight');
+      const picked = () =>
+        page.evaluate(() => document.querySelector('#start-form [name="difficulty"]:checked')?.value);
+      h.check((await picked()) === 'elite', 'the arrow keys move between the team plates');
+      const ring = await page.evaluate(() => {
+        const cs = getComputedStyle(document.activeElement.nextElementSibling);
+        return { style: cs.outlineStyle, width: parseFloat(cs.outlineWidth) };
+      });
+      h.check(
+        ring.style === 'solid' && ring.width >= 2,
+        `the focused team plate shows its ring (${JSON.stringify(ring)})`,
+      );
+      await page.click('#start-form input[name="difficulty"][value="rookie"]');
+      h.check((await picked()) === 'rookie', 'and a press picks one');
+
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#app .tt-sheet[hidden]', { state: 'attached' });
+      const closed = await menu(page);
+      h.check(closed.focus === 'new-season-form', 'Escape closes the sheet, and focus returns to New season');
+      h.check(closed.purple.join() === 'continue', 'and Continue is purple again');
+
+      await page.click('#app .tt-menu [data-action="new-season-form"]');
+      h.check((await picked()) === 'rookie', 'reopened, the sheet remembers the team');
+      await page.fill('#app #coach', 'Reel');
+      await page.click('#app #start-form button[type="submit"]');
+      await page.click('dialog[open] [data-yes]');
+      h.check(await waitForView(page, HOME), 'Take over the Kangs starts the season on Home');
+      const season = await page.evaluate(async () => {
+        const { state } = await import('/src/ui/store.js');
+        return { coach: state.coach, difficulty: state.difficulty };
+      });
+      h.check(
+        season.coach === 'Reel' && season.difficulty === 'rookie',
+        `with the name and the team (${JSON.stringify(season)})`,
+      );
+    },
+  },
+  {
+    name: 'title: without a save New season leads, purple and focused, and the gym previews the team picked',
+    viewport: PHONE,
+    touch: true,
+    at: 'title',
+    settings: MOVING,
+    run: async (page, h) => {
+      const m = await menu(page);
+      h.check(m.focus === 'new-season-form', `New season has focus (${m.focus})`);
+      h.check(m.purple.join() === 'new-season-form', `and is the one purple plate (${m.purple})`);
+      h.check(!(await page.$('#app [data-action="continue"]')), 'there is no Continue');
+      h.check(
+        await page.isVisible('#app .tt-menu [data-action="demo-start"]'),
+        'the judge demo is one press away',
+      );
+      const first = m.leadText;
+
+      await page.click('#app .tt-menu [data-action="new-season-form"]');
+      await page.waitForSelector('#app .tt-sheet:not([hidden])');
+      h.check((await menu(page)).purple.join() === 'submit', 'the form’s button takes the purple');
+      const small = await h.targets('#app .tt-sheet');
+      h.check(!small.length, `every control of the sheet is a 44 px target (${small.join(', ')})`);
+      const sheet = await page.evaluate(() => {
+        const r = document.querySelector('#app .tt-sheet').getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, wide: document.documentElement.scrollWidth - innerWidth };
+      });
+      h.check(
+        sheet.top >= 0 && sheet.bottom <= PHONE[1] + 1 && sheet.wide <= 1,
+        `the sheet fits the phone (${JSON.stringify(sheet)})`,
+      );
+
+      await page.click('#start-form input[name="difficulty"][value="rookie"]');
+      const line = await page.evaluate(() =>
+        document.querySelector('#app .tt-lead').textContent.replace(/\s+/g, ' ').trim(),
+      );
+      h.check(line !== first, `picking a team changes the game the lead tile names (${first} → ${line})`);
+      await page.click('#app [data-action="start-close"]');
+      await page.waitForSelector('#app .tt-sheet[hidden]', { state: 'attached' });
+      h.check(
+        await page.isVisible('#app .tt-menu [data-action="new-season-form"]'),
+        'Back shows the plates again',
+      );
+    },
+  },
+];

@@ -90,9 +90,15 @@ test('the old tour is gone: no beats, no skip dialog, no old flag, no checkbox',
 });
 test('the start form asks whether the coach has coached a season before', () => {
   const landing = read('../src/ui/screens/landing.js');
-  assert.match(landing, /name="tips" value="lessons"/);
-  assert.match(landing, /name="tips" value="tips"/);
-  assert.match(landing, /t\('landing\.ask'\)/);
+  // a row of choice plates named `tips`: "No, show me as I go" (lessons) and "Yes, just tips" (tips)
+  const row = /choices\(\s*'tips',\s*t\('landing\.ask'\),([\s\S]*?)\bask,\s*\)/.exec(landing)?.[1] ?? '';
+  assert.match(row, /\['lessons', t\('landing\.askNo'\)\]/);
+  assert.match(row, /\['tips', t\('landing\.askYes'\)\]/);
+  assert.match(
+    landing,
+    /<input type="radio" name="\$\{name\}" value="\$\{value\}"/,
+    'each choice is a real radio button',
+  );
 });
 test('Help has a Lessons tab, and Settings has the tips level in its Game section', () => {
   assert.match(read('../src/ui/handbook.js'), /RULE_TABS = \[[^\]]*'lessons'/);

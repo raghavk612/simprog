@@ -1,13 +1,16 @@
-// Title screen. With a save: next game, Continue (primary), and New season beside the judge demo; New season reveals the
-// start form, whose start button then becomes the one primary. Without a save the form is shown. The season code folds
-// behind a <details>.
+// Title screen: the gym fills the window, and a game's title lies over it. A slanted logo plate, the title in big italic
+// type, and a short menu of plates: the lead tile (Continue with a save, holding the next game; New season without
+// one), the secondary plates beside it, and one quiet row for everything else. New season opens the start form as a
+// sheet, whose button is then the screen's one purple plate. views/title.js holds the menu's model, titleReel.js plays
+// the highlight reel's overlays (the wipe on each cut, the lower third naming the move) and titlePad.js moves focus
+// with the arrow keys and a controller.
 import { getA11y, setPrefs } from '../../settings.js';
 import { t, tu, translateError } from '../../i18n/index.js';
-import { titleMatchup, titleMenu } from '../../title.js';
+import { titleMatchup } from '../../title.js';
 import { play } from '../../audio.js';
 import * as E from '../../engine.js';
 import { state, data, save, setState, setView, takeLateKits } from '../store.js';
-import { html, LOGO_WHITE, pill, btn, esc, hint } from '../markup.js';
+import { html, LOGO_WHITE, btn, esc, hint } from '../markup.js';
 import { stage, render, go } from '../shell.js';
 import { startQuestionDefault, stopLessons, forgetLessonChapters } from '../tutorial.js';
 import { clearPlan } from './prep.js';
@@ -15,11 +18,17 @@ import { arriveHome } from './hub.js';
 import { confirmDialog } from '../dialogs.js';
 import { notify, announceKits } from '../toast.js';
 import { showEvent } from '../postgame.js';
-import { arena, $ } from '../page.js';
+import { arena, host, $ } from '../page.js';
+import { titlePlates, matchupLine, titleWords } from '../views/title.js';
+import { startReel } from '../titleReel.js';
+import { startPad } from '../titlePad.js';
 
+const DEFAULT_DIFFICULTY = 'standard';
 let titlePause = null; // { paused, rm } once the coach has pressed pause; rm is the reduced-motion setting at the time
 let launching = false; // true while the camera flies from the title into the gym
-let formOpen = false; // New season has opened the start form (with a save); kept here so a redraw keeps it open
+let formOpen = false; // New season has opened the start form; kept here so a redraw keeps it open
+let difficulty = DEFAULT_DIFFICULTY; // the start form's choice, kept here so a redraw keeps it
+let gymShown = false; // the gym has drawn on the title once (menuFirst)
 // The title gym shows a real season for the chosen difficulty when there is no save: built once per difficulty (seed 1), never saved.
 let previews = {};
 
@@ -29,109 +38,205 @@ const bgPaused = () => {
   const rm = !!getA11y().reducedMotion;
   return titlePause?.rm === rm ? titlePause.paused : rm;
 };
+/** Whether the title's gym is held still by its pause (titleReel.js plays nothing then). */
+export const titleBgPaused = () => bgPaused();
 const pauseLabel = () => t(bgPaused() ? 'landing.playBg' : 'landing.pauseBg');
-// With reduced motion the gym is already still: no pause button.
-const pauseAttr = () => (getA11y().reducedMotion ? 'hidden' : '');
-// The gym (with the phone layout's pause overlay) comes first in the markup, as on phones it is the picture at the top;
-// on desktop it is the full-screen backdrop and the links row holds the pause button instead.
-export function landing() {
-  const m = titleMatchup(state, data),
-    ask = startQuestionDefault(),
-    menu = titleMenu(!!state, formOpen);
+const CHEVRON =
+  '<svg class="tt-chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>';
+
+// The game the lead tile leads to: "Game 1 of 17 · vs Bothell · 0–0" (escaped: the opponent is the data's).
+const gameLine = m =>
+  esc(
+    matchupLine(m, {
+      game: t('landing.nextGame', { n: m.game, total: m.games }),
+      vs: m.opponent ? t('landing.vs', { team: m.opponent }) : '',
+    }),
+  );
+// The lead tile: the way forward and, under its name, the game it leads to.
+function leadTile(action, label, m, primary, extra = '') {
+  const line = gameLine(m);
   return html`
-    <main class="landing" id="main">
-      <div class="landing-brand">
-        <img class="brand-logo" src="${LOGO_WHITE}" alt="" width="58" height="43">
-        <div>${tu('landing.school')} <span>${tu('landing.program')}</span></div>
-        ${pill(tu('landing.badge'))}
+    <button class="tt-plate tt-lead ${primary ? 'primary' : 'secondary'}" data-action="${action}" ${extra}>
+      <span class="tt-shine" aria-hidden="true"></span>
+      <span class="tt-lead-name">${label}</span>${' '}
+      ${line ? `<span class="tt-lead-game">${line}</span>` : ''}
+      ${CHEVRON}
+    </button>`;
+}
+// A secondary or quiet plate; a start form that is open marks New season as selected (never purple).
+const plate = (label, action, cls, extra = '') => btn(label, action, `tt-plate ${cls}`, extra);
+const PLATES = {
+  'new-season-form': cls =>
+    plate(
+      t('landing.newSeason'),
+      'new-season-form',
+      cls,
+      `aria-expanded="${formOpen}" aria-controls="start-sheet"`,
+    ),
+  'demo-start': cls => plate(t('landing.demo'), 'demo-start', cls),
+  rules: cls => plate(t('landing.howTo'), 'rules', cls),
+  credits: cls => plate(t('side.credits'), 'credits', cls),
+  import: cls => plate(t('landing.import'), 'import', cls),
+  settings: cls => plate(t('top.settings'), 'settings', cls, hint('settings')),
+  // with reduced motion the gym is already still: no pause plate (syncTitlePause shows it again)
+  'title-pause': cls =>
+    plate(
+      pauseLabel(),
+      'title-pause',
+      cls,
+      `aria-pressed="${bgPaused()}"${getA11y().reducedMotion ? ' hidden' : ''}`,
+    ),
+};
+// A row of choice plates: real radio buttons, each drawn as a plate (the arrow keys move between them as in any radio
+// group). `options` are [value, name, line under it].
+const choices = (name, legend, options, picked) => html`
+  <fieldset class="tt-choice">
+    <legend>${legend}</legend>
+    <div class="tt-opts">
+      ${options
+        .map(
+          ([value, label, line]) => html`
+            <label class="tt-opt">
+              <input type="radio" name="${name}" value="${value}" ${value === picked ? 'checked' : ''}>
+              <span class="tt-opt-face"><b>${label}</b>${line ? `<small>${line}</small>` : ''}</span>
+            </label>`,
+        )
+        .join('')}
+    </div>
+  </fieldset>`;
+// The start form, as a sheet: the coach's name, the team to coach (the difficulty), a season code, and whether to be
+// walked through the first game. Its button is the purple plate while it is open.
+function startSheet(ask) {
+  return html`
+    <section class="tt-sheet" id="start-sheet" aria-labelledby="start-title" ${formOpen ? '' : 'hidden'}>
+      <header class="tt-sheet-head">
+        <h2 id="start-title">${tu('landing.newSeason')}</h2>
+        ${btn(t('landing.back'), 'start-close', 'tt-plate tt-quiet-plate')}
+      </header>
+      <form id="start-form">
+        <label class="tt-field" for="coach">${t('landing.name')}</label>
+        <input id="coach" name="coach" maxlength="32" placeholder="${esc(t('landing.namePlaceholder'))}" required autocomplete="given-name">
+        ${choices(
+          'difficulty',
+          t('landing.challenge'),
+          Object.keys(E.DIFFICULTIES).map(k => [k, t(`difficulty.${k}`), t(`tier.${k}`)]),
+          difficulty,
+        )}
+        ${choices(
+          'tips',
+          t('landing.ask'),
+          [
+            ['lessons', t('landing.askNo')],
+            ['tips', t('landing.askYes')],
+          ],
+          ask,
+        )}
+        <details class="code-toggle">
+          <summary>${t('code.toggle')}</summary>
+          <label class="tt-field" for="code">${t('code.field')}</label>
+          <input id="code" name="code" maxlength="16" placeholder="${esc(t('code.placeholder'))}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-hint"><small id="code-hint" class="code-hint">${t('code.hint')}</small>
+        </details>
+        <button class="tt-plate tt-go primary launch" type="submit">${t('landing.start')}${CHEVRON}</button>
+      </form>
+    </section>`;
+}
+// The gym comes first in the markup and fills the window; everything else lies over it. The scrim keeps the words
+// readable over whatever the camera shows; the reel's wipe and the lower third are decoration (aria-hidden).
+export function landing() {
+  const m = titleMatchup(state, data, difficulty),
+    menu = titlePlates({ hasSave: !!state, formOpen }),
+    [lineA, lineB] = titleWords(tu('landing.titleA'), tu('landing.titleB')),
+    word = (w, i, cls = '') => `<span class="tt-w${cls}" style="--i:${i}">${esc(w)}</span>`;
+  return html`
+    <main class="landing tt${formOpen ? ' tt-form' : ''}" id="main">
+      <div class="tt-stage">${stage('title-arena', { controls: false })}</div>
+      <span class="tt-scrim ka-scrim" aria-hidden="true"></span>
+      <div class="tt-fx" aria-hidden="true"><i class="tt-wipe"></i><i class="tt-wipe tt-wipe-2"></i></div>
+      <div class="tt-brand">
+        <img class="tt-mark" src="${LOGO_WHITE}" alt="" width="58" height="43">
+        <b class="gb-word">KANGS</b>
+        <span class="tt-school">${tu('landing.school')} <span>${tu('landing.program')}</span></span>
       </div>
-      <div class="landing-content">
-        <div class="landing-visual">
-          ${stage('title-arena', { controls: false })}
-          ${btn(pauseLabel(), 'title-pause', 'title-pause-over', pauseAttr())}
-          <div class="season-ticket">
-            <span>${tu('landing.ticketSeason', { season: esc((data?.season ?? '2026–27').replace('–', '—')) })}</span><strong>${tu('landing.ticketA')}<br>${tu('landing.ticketB')}</strong>
-            <div>
-              ${data?.levels ? t('landing.ticketReal', { players: Object.values(data.levels).reduce((a, x) => a + x.players.length, 0), games: Object.values(data.levels).reduce((a, x) => a + x.games.length, 0) }) : t('landing.ticketFallback')}<br>${t('landing.ticketTail')}
-            </div>
-          </div>
-        </div>
-        <div class="landing-copy">
-          <div class="eyebrow"><span class="line"></span> ${tu('landing.tagline')}</div>
-          <h1 tabindex="-1">${tu('landing.titleA')}<br><em>${tu('landing.titleB')}</em></h1>
-          <p>${t('landing.intro')}</p>
+      <h1 class="tt-title" tabindex="-1">
+        <span class="tt-line">${lineA.map((w, i) => word(w, i)).join(' ')}</span>${' '}
+        <span class="tt-line tt-line-b">${lineB.map(w => word(w, lineA.length, ' tt-w-b')).join(' ')}</span>
+      </h1>
+      <nav class="tt-menu" aria-label="${esc(t('landing.menu'))}">
+        <div class="tt-row tt-row-lead">
           ${
             state
-              ? html`
-                <div class="title-next">
-                  <p class="title-next-game">
-                    <span>${tu('landing.nextGame', { n: m.game, total: m.games })}</span>${m.opponent ? ` <span aria-hidden="true">·</span> <strong>${t('landing.vs', { team: esc(m.opponent) })}</strong>` : ''}
-                  </p>
-                  <p class="title-next-record">${t('landing.record', { w: m.wins, l: m.losses })}</p>
-                </div>
-                ${btn(t('landing.continueSeason'), 'continue', menu.continue === 'primary' ? 'primary launch' : 'secondary wide')}
-                <div class="title-alt">
-                  ${btn(t('landing.newSeason'), 'new-season-form', 'secondary', `aria-expanded="${formOpen}" aria-controls="start-form"`)}
-                  ${btn(t('landing.demo'), 'demo-start', 'secondary')}
-                </div>`
-              : ''
+              ? leadTile('continue', t('landing.continueSeason'), m, menu.primary === 'continue')
+              : leadTile(
+                  'new-season-form',
+                  t('landing.newSeason'),
+                  m,
+                  menu.primary === 'new-season-form',
+                  `aria-expanded="${formOpen}" aria-controls="start-sheet"`,
+                )
           }
-          <form id="start-form"${state && !formOpen ? ' hidden' : ''}>
-            <label for="coach">${tu('landing.name')}</label>
-            <input id="coach" name="coach" maxlength="32" placeholder="${esc(t('landing.namePlaceholder'))}" required autocomplete="given-name">
-            <div class="difficulty">
-              <label for="difficulty">${tu('landing.challenge')}</label>
-              <select id="difficulty" name="difficulty">
-                ${Object.keys(E.DIFFICULTIES)
-                  .map(
-                    k =>
-                      `<option value="${k}" ${k === 'standard' ? 'selected' : ''}>${t(`difficulty.${k}`)}</option>`,
-                  )
-                  .join('')}
-              </select>
-            </div>
-            <details class="code-toggle">
-              <summary>${t('code.toggle')}</summary>
-              <label for="code">${t('code.field')}</label>
-              <input id="code" name="code" maxlength="16" placeholder="${esc(t('code.placeholder'))}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-hint"><small id="code-hint" class="code-hint">${t('code.hint')}</small>
-            </details>
-            <fieldset class="coach-ask">
-              <legend>${t('landing.ask')}</legend>
-              <label><input type="radio" name="tips" value="lessons" ${ask === 'lessons' ? 'checked' : ''}> ${t('landing.askNo')}</label>
-              <label><input type="radio" name="tips" value="tips" ${ask === 'tips' ? 'checked' : ''}> ${t('landing.askYes')}</label>
-            </fieldset>
-            <button class="primary launch" type="submit">${t('landing.start')}</button>
-          </form>
-          <div class="landing-links">
-            ${btn(t('landing.howTo'), 'rules')}
-            ${btn(t('side.credits'), 'credits')}
-            ${btn(t('landing.import'), 'import')}
-            ${menu.demoUp ? '' : btn(t('landing.demo'), 'demo-start')}
-            ${btn(t('top.settings'), 'settings', ' ', hint('settings'))}
-            ${btn(pauseLabel(), 'title-pause', 'title-pause-link', pauseAttr())}
-          </div>
         </div>
-      </div>
-      <footer>${tu('landing.footer')} <span>${tu('landing.footerNote')}</span></footer>
+        <div class="tt-row tt-row-alt">${menu.alt.map(a => PLATES[a]('tt-alt secondary')).join('')}</div>
+        <div class="tt-row tt-row-quiet">${menu.quiet.map(a => PLATES[a]('tt-quiet-plate')).join('')}</div>
+      </nav>
+      ${startSheet(startQuestionDefault())}
+      <div class="tt-third" aria-hidden="true" hidden><span class="tt-third-who"></span><b class="tt-third-move"></b></div>
+      <footer class="tt-foot">${tu('landing.footerNote')}</footer>
     </main>`;
+}
+// After each draw of the title (shell.js render): the gym's pause, the reel's overlays and the controller start (each
+// once; they stop by themselves when the title is left), and the lead plate takes focus when the title has just opened.
+export function mountTitle(redrawn) {
+  if (!gymShown) menuFirst();
+  syncTitlePause();
+  startReel({ paused: bgPaused, opened: !redrawn });
+  startPad({ close: closeStartForm });
+  if (!redrawn) $('.tt-lead')?.focus({ preventScroll: true });
+}
+// The first time the title opens, the menu paints before the gym draws. The gym's first frame compiles its shaders,
+// and a frame's drawing runs before the page paints, so the menu would wait on it; instead the gym's host stays hidden
+// for the title's first two frames (a hidden host draws nothing: arena.frame), then shows. The mark says when.
+function menuFirst() {
+  gymShown = true;
+  host.hidden = true;
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (document.body.dataset.view === 'landing') host.hidden = false;
+      performance.mark('kangs-title-gym');
+    }),
+  );
 }
 export function syncTitlePause() {
   arena.setTitlePaused(bgPaused());
   const rm = !!getA11y().reducedMotion;
   document.querySelectorAll('[data-action="title-pause"]').forEach(b => {
     b.textContent = pauseLabel();
-    b.hidden = rm;
+    b.setAttribute('aria-pressed', String(bgPaused()));
+    b.hidden = rm; // with reduced motion the gym is already still: no pause button
   });
 }
 export function toggleTitlePause() {
   titlePause = { paused: !bgPaused(), rm: !!getA11y().reducedMotion };
   syncTitlePause();
 }
-// "New season" with a save open: shows or hides the start form (and with it, which button is purple).
+// "New season": opens the start form's sheet, or closes it (and with it, which plate is purple).
 export function toggleStartForm() {
   formOpen = !formOpen;
   render();
   if (formOpen) $('#coach')?.focus();
+  else $('.tt-menu [data-action="new-season-form"]')?.focus();
+}
+// The sheet's Back, Escape, or a controller's B.
+export function closeStartForm() {
+  if (formOpen) toggleStartForm();
+}
+// The start form's team: the title gym previews that team's first game while there is no save.
+export function pickDifficulty(value) {
+  if (!E.DIFFICULTIES[value]) return;
+  difficulty = value;
+  if (state) return;
+  arena.update(titlePreview(value));
+  const line = $('.tt-lead-game');
+  if (line) line.innerHTML = gameLine(titleMatchup(null, data, value));
 }
 // Start / Continue: with motion on, the menu slides out while the camera flies into the gym; with reduced motion there is no wait.
 async function leaveTitle() {
@@ -171,6 +276,7 @@ export async function startSeason(form) {
       return;
     await leaveTitle();
     formOpen = false;
+    difficulty = DEFAULT_DIFFICULTY;
     setState(
       E.createGame(
         data,
@@ -228,10 +334,8 @@ export async function enterSeason(fromTitle) {
   if (kits.length) announceKits(kits);
   if (state?.pendingEvent) showEvent();
 }
-export function titlePreview(difficulty = 'standard') {
-  return data && E.DIFFICULTIES[difficulty]
-    ? (previews[difficulty] ??= E.createGame(data, 'Coach', difficulty, 1))
-    : null;
+export function titlePreview(level = difficulty) {
+  return data && E.DIFFICULTIES[level] ? (previews[level] ??= E.createGame(data, 'Coach', level, 1)) : null;
 }
 // New season data arrived: the previews are rebuilt from it when next needed.
 export function clearPreviews() {

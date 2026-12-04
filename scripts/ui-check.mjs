@@ -268,9 +268,11 @@ for (const { device, theme, lang, name } of runs) {
   await page.goto(url);
   await page.waitForSelector('[data-action="continue"]');
   if (wholeApp) {
-    // The title screen with the start form open (its question about coaching before).
+    // The title screen as it opens, then with the start form open (its question about coaching before).
+    await check(page, run, 'title', min);
     await page.click('[data-action="new-season-form"]');
     await check(page, run, 'start-form', min);
+    await page.click('[data-action="start-close"]'); // on a phone the sheet covers the plates
   }
   await page.click('[data-action="continue"]');
   for (const v of views) {

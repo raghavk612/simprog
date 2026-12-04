@@ -1,0 +1,168 @@
+/* The title screen on a phone (title.css holds what both layouts share). Upright: the logo plate and the title at the
+   top, the gym between, and the plates stacked at the foot within a thumb's reach; the start form's sheet takes the
+   plates' place. Sideways: the menu is a strip down the left and the gym has the rest. Every plate is at least 44px
+   tall, and everything keeps clear of the notch and the home indicator. */
+:root[data-mode='compact'] .tt {
+  --tt-top: max(10px, env(safe-area-inset-top, 0px));
+  --tt-foot: max(10px, env(safe-area-inset-bottom, 0px));
+  --tt-l: max(12px, env(safe-area-inset-left, 0px), var(--sat-l, 0px));
+  --tt-r: max(12px, env(safe-area-inset-right, 0px), var(--sat-r, 0px));
+  display: grid;
+  padding: var(--tt-top) var(--tt-r) var(--tt-foot) var(--tt-l);
+}
+:root[data-mode='compact'] .tt-plate {
+  min-height: 44px;
+}
+:root[data-mode='compact'] .tt-brand {
+  justify-self: start;
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .tt-brand .gb-word {
+  font-size: calc(26px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .tt-school {
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .tt-lead {
+  --h: 4em;
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .tt-lead-name {
+  font-size: calc(28px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .tt-quiet-plate {
+  flex: 1 1 auto;
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  letter-spacing: 0.05em;
+}
+:root[data-mode='compact'] .tt-alt {
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .tt-sheet {
+  padding: 12px 14px 14px;
+  gap: 10px;
+}
+:root[data-mode='compact'] .tt-sheet form {
+  gap: 10px;
+}
+:root[data-mode='compact'] .tt-opt-face > b {
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .tt-sheet .code-toggle summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* The sheet covers the plates it replaces; they come back when it closes. */
+:root[data-mode='compact'] .tt-form .tt-menu {
+  visibility: hidden;
+}
+
+/* ---- Upright ---- */
+:root[data-mode='compact'][data-facing='upright'] .tt {
+  --tt-title: clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), min(15.4vw, 9vh), 96px);
+  --tt-third: clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 7.4vw, 44px);
+  grid-template: 'brand' auto 'title' auto 'band' 1fr 'menu' auto 'foot' auto / minmax(0, 1fr);
+  gap: 8px;
+}
+:root[data-mode='compact'][data-facing='upright'] .tt > .ka-scrim {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--page) 92%, transparent) 0%,
+      color-mix(in srgb, var(--page) 70%, transparent) 16%,
+      transparent 30%
+    ),
+    linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--page) 96%, transparent) 0%,
+      color-mix(in srgb, var(--page) 88%, transparent) 30%,
+      transparent 46%
+    );
+}
+:root[data-mode='compact'][data-facing='upright'] .tt-brand {
+  grid-area: brand;
+}
+:root[data-mode='compact'][data-facing='upright'] .tt-title {
+  grid-area: title;
+}
+:root[data-mode='compact'][data-facing='upright'] :is(.tt-menu, .tt-sheet) {
+  grid-area: menu;
+  align-self: end;
+}
+:root[data-mode='compact'][data-facing='upright'] .tt-third {
+  grid-area: band;
+  align-self: end;
+  justify-self: start;
+  max-width: 100%;
+  margin-bottom: 4px;
+}
+:root[data-mode='compact'][data-facing='upright'] .tt-foot {
+  grid-area: foot;
+  text-align: center;
+}
+
+/* ---- Sideways: a strip down the left ---- */
+:root[data-mode='compact'][data-facing='sideways'] .tt {
+  --tt-title: clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), min(5.6vw, 12vh), 64px);
+  --tt-third: clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 4.4vw, 40px);
+  grid-template: 'brand' auto 'title' auto 'menu' 1fr 'foot' auto / minmax(0, min(400px, 48vw));
+  gap: 6px;
+}
+:root[data-mode='compact'][data-facing='sideways'] .tt > .ka-scrim {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--page) 95%, transparent) 0%,
+    color-mix(in srgb, var(--page) 86%, transparent) 34%,
+    color-mix(in srgb, var(--page) 30%, transparent) 50%,
+    transparent 62%
+  );
+}
+:root[data-mode='compact'][data-facing='sideways'] .tt-brand {
+  grid-area: brand;
+}
+:root[data-mode='compact'][data-facing='sideways'] .tt-brand .tt-school > span {
+  display: none;
+}
+:root[data-mode='compact'][data-facing='sideways'] .tt-title {
+  grid-area: title;
+}
+:root[data-mode='compact'][data-facing='sideways'] .tt-menu {
+  grid-area: menu;
+  align-self: end;
+  gap: 6px;
+}
+:root[data-mode='compact'][data-facing='sideways'] .tt-row {
+  gap: 6px;
+}
+:root[data-mode='compact'][data-facing='sideways'] .tt-lead {
+  --h: 3.2em;
+}
+:root[data-mode='compact'][data-facing='sideways'] .tt-foot {
+  grid-area: foot;
+}
+/* The sheet is the strip while it is open, with its own scroll: a phone on its side is too short for it. */
+:root[data-mode='compact'][data-facing='sideways'] .tt-sheet {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 2;
+  width: min(440px, 56vw);
+  padding-left: var(--tt-l);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+:root[data-mode='compact'][data-facing='sideways'] .tt-form :is(.tt-brand, .tt-title, .tt-foot) {
+  visibility: hidden;
+}
+:root[data-mode='compact'][data-facing='sideways'] .tt-third {
+  position: fixed;
+  right: var(--tt-r);
+  bottom: calc(var(--tt-foot) + 6px);
+  justify-items: end;
+}
+:root[data-mode='compact'][data-facing='sideways'] .tt-third-move {
+  max-width: 44vw;
+}
+:root[data-mode='compact'][data-facing='sideways'] .tt-third-who {
+  margin: 0 1.4em -2px 0;
+}

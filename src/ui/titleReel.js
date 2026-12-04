@@ -1,0 +1,164 @@
+// The title's highlight reel, on the interface's side. The gym's camera cuts between real shots of the dribbler, timed
+// to his moves (src/title.js reelStep, played by src/arena/cameras.js); this file watches that reel and lays the
+// broadcast dressing over it: a slanted wipe and a light punch on each cut, the lower third naming the move he is in,
+// and now and then a gold light sweep along the lead plate. It also tells the gym where the menu leaves room for him
+// (arena.setTitleFrame) and slams the title in once when the screen opens.
+//
+// Nothing here blocks input, and any press or key ends what is playing at its end state (uiMotion.js). With reduced
+// motion (the game's setting or the system's) or the title's pause the gym holds its still shot and none of this
+// plays: no transform is ever put on the gym. Fewer flashes keeps each cut plain: no wipe.
+import { Vector3 } from 'three';
+import { arena, host, $ } from './page.js';
+import { tu } from '../i18n/index.js';
+import { playOnce, endOnInput, reducedMotion } from './uiMotion.js';
+import {
+  cutFx,
+  punchScale,
+  zoomAt,
+  heroFrameFor,
+  thirdStep,
+  moveKey,
+  PUNCH,
+  SWEEP_EVERY,
+} from './views/title.js';
+
+const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)'; // game.css --ease-game
+const BODY = { chest: 1.15, head: 2.05, half: 0.3 }; // metres up him: where the punch grows from, his top; his half width as a share of his height
+const point = new Vector3();
+
+let running = false,
+  paused = () => false,
+  seen = 0, // the reel's last cut this file has dressed
+  third = null, // the lower third's state (views/title.js thirdStep)
+  shown = null, // the move the lower third shows now
+  sweepDue = 0,
+  punch = null; // the punch playing now: { anim, release }
+
+const root = () => $('.landing.tt');
+const leaving = () => !!root()?.classList.contains('leaving');
+const fewerFlashes = () => document.documentElement.classList.contains('a11y-no-flash'); // Settings: Fewer flashes
+// The gym is held still: reduced motion, the title's pause, or no moving gym at all.
+const still = () => reducedMotion() || paused() || !arena.motion || !!arena.failed;
+
+/** Starts the reel's overlays for the title just drawn: `paused` says whether the title's pause is on, `opened` that
+ *  the title has just opened (not a redraw). One loop runs while the title shows and stops by itself when it is left. */
+export function startReel({ paused: isPaused, opened }) {
+  paused = isPaused;
+  frameHero();
+  if (opened) {
+    seen = arena.titleReel?.n ?? 0;
+    third = shown = null;
+    sweepDue = performance.now() + SWEEP_EVERY / 2;
+    playOnce($('.tt-title'), 'tt-slam');
+  } else showThird(shown);
+  if (running) return;
+  running = true;
+  requestAnimationFrame(tick);
+}
+function stop() {
+  running = false;
+  endPunch();
+  third = shown = null;
+}
+function tick(now) {
+  if (!root() || document.body.dataset.view !== 'landing') return stop();
+  const quiet = still() || leaving(),
+    reel = arena.titleReel;
+  if (quiet) {
+    endPunch();
+    if (shown) showThird((third = null));
+  } else if (reel) {
+    const fx = cutFx({ n: reel.n, last: seen, still: false, noFlash: fewerFlashes() });
+    if (fx.wipe) playOnce($('.tt-fx'), 'tt-cutflash');
+    if (fx.punch) punchIn();
+    const next = thirdStep(third, { move: reel.move, clock: arena.titleClock || 0 });
+    if (next !== third) {
+      third = next;
+      if (next.move !== shown) showThird(next.move, true);
+    }
+    if (now >= sweepDue) {
+      sweepDue = now + SWEEP_EVERY;
+      playOnce($('.tt-lead'), 'tt-glint');
+    }
+  }
+  seen = reel?.n ?? 0;
+  requestAnimationFrame(tick);
+}
+
+// His point on the gym, in px, for the camera as it was last drawn: where the punch grows from, with his top, his
+// feet and his half width. Null when he is behind the camera.
+function heroOnGym() {
+  const p = arena.people?.[2]?.position,
+    w = host.clientWidth,
+    h = host.clientHeight;
+  if (!p || !arena.camera || w < 1 || h < 1) return null;
+  const at = up => {
+    point.set(p.x, p.y + up, p.z).project(arena.camera);
+    return point.z < 1 ? { x: ((point.x + 1) / 2) * w, y: ((1 - point.y) / 2) * h } : null;
+  };
+  const chest = at(BODY.chest),
+    head = at(BODY.head),
+    feet = at(0);
+  if (!chest || !head || !feet) return null;
+  return {
+    hero: { ...chest, top: head.y, bottom: feet.y, half: Math.abs(feet.y - head.y) * BODY.half },
+    frame: { w, h },
+  };
+}
+// The light punch on a cut: the gym grows round him and eases back. Any input ends it; a new cut replaces it.
+function punchIn() {
+  endPunch();
+  const on = heroOnGym(),
+    scale = on ? punchScale(on) : 1;
+  if (!(scale > 1.005) || !host.animate) return;
+  const total = PUNCH.in + PUNCH.out,
+    anim = host.animate(
+      [
+        { transform: zoomAt(on.hero, 1) },
+        { transform: zoomAt(on.hero, scale), offset: PUNCH.in / total },
+        { transform: zoomAt(on.hero, 1) },
+      ],
+      { duration: total, easing: EASE },
+    ),
+    mine = { anim, release: endOnInput(() => endPunch()) };
+  punch = mine;
+  anim.finished.then(
+    () => punch === mine && endPunch(),
+    () => {},
+  );
+}
+function endPunch() {
+  const p = punch;
+  if (!p) return;
+  punch = null;
+  p.release();
+  p.anim.cancel();
+}
+
+// The lower third: the move's name (and whose move it is) on a plate, or nothing. `fresh` plays its arrival.
+function showThird(move, fresh = false) {
+  const el = $('.tt-third'),
+    key = moveKey(move);
+  shown = key ? move : null;
+  if (!el) return;
+  el.hidden = !key;
+  if (!key) return;
+  const who = arena.people?.[2]?.userData?.person;
+  el.querySelector('.tt-third-who').textContent = who?.name
+    ? `${who.number != null ? `#${who.number} ` : ''}${who.name}`
+    : '';
+  el.querySelector('.tt-third-move').textContent = tu(key);
+  if (fresh) playOnce(el, 'tt-third-in');
+}
+
+// Where the menu leaves him room, told to the gym: after each draw and whenever the window changes.
+function frameHero() {
+  const r = root(),
+    box = el => (el?.checkVisibility?.() ? el.getBoundingClientRect() : null),
+    menu = box(r?.querySelector('.tt-sheet')) ?? box(r?.querySelector('.tt-menu'));
+  if (!r || !menu) return;
+  arena.setTitleFrame?.(
+    heroFrameFor({ w: innerWidth, h: innerHeight, menu, title: box(r.querySelector('.tt-title')) }),
+  );
+}
+addEventListener('resize', frameHero, { passive: true });

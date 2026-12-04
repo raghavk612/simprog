@@ -104,17 +104,26 @@ test('Devanagari is never tracked: letter-spacing breaks its conjuncts, so Hindi
   // the theme does track the navigation's type, which is what the rule undoes
   assert.ok(/letter-spacing:\s*0\.0[1-9]em/.test(theme));
 });
-test('the title menu column leaves with the menu: it fades out during the fly-in instead of vanishing when Home renders', () => {
-  // Arrange: both stylesheets, as the page loads them
-  const css = read('../src/style.css') + read('../src/theme.css');
-  // Act: the leaving rule for the solid column and the keyframes it plays
-  const rule = /\.landing\.leaving::before\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+test('the title’s scrim leaves with the menu: it fades out during the fly-in instead of vanishing when Home renders', () => {
+  // Arrange: the title's stylesheet
+  const css = read('../src/ui/css/title.css');
+  // Act: the leaving rule for the scrim and the keyframes it plays
+  const rule = /\.landing\.leaving > \.ka-scrim\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
   const name = /animation:\s*([\w-]+)/.exec(rule)?.[1];
   const frames = name ? (new RegExp(`@keyframes ${name}\\s*\\{([\\s\\S]*?)\\n\\}`).exec(css)?.[1] ?? '') : '';
   // Assert
-  assert.ok(name, '.landing.leaving::before plays an exit animation');
+  assert.ok(name, '.landing.leaving > .ka-scrim plays an exit animation');
   assert.match(frames, /opacity:\s*0\b/, `${name} ends transparent`);
   assert.match(rule, /\bforwards\b/, 'and stays gone until Home renders');
+});
+test('the title screen has no side panel: no solid column is drawn beside the gym, and the gym fills the window', () => {
+  const css = ['../src/style.css', '../src/theme.css', '../src/ui/css/title.css'].map(read).join('\n');
+  assert.doesNotMatch(
+    css,
+    /\.landing::before|\.landing-(copy|content|visual)/,
+    'the old column and its markup are gone',
+  );
+  assert.match(css, /\.tt-stage\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0;/, 'the gym is the whole window');
 });
 test('the new stylesheets load between theme.css and a11y.css', () => {
   const order = [...read('../src/main.js').matchAll(/import '\.\/([\w./-]+\.css)'/g)].map(m => m[1]);

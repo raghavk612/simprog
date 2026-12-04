@@ -1,0 +1,664 @@
+/* The title screen (screens/landing.js): the gym fills the window and a game's title lies over it. A slanted logo
+   plate, the title in big italic type, a short menu of slanted plates led by one big tile, the start form as a sheet,
+   the highlight reel's wipe on each cut and the lower third naming the dribbler's move (titleReel.js). What both
+   layouts share is here; the laptop's layout is title.full.css and the phone's title.compact.css.
+   The navigation's rules hold: only plates slant, all at --slant, each one a ::before behind a rectangular button with
+   a 2px transparent border, so focus rings stay whole and forced colours still draw an outline; text never slants or
+   rotates; the purple fill is the way forward's alone, and a picked choice is an inverted plate. Like everything that
+   sits on the gym the title stays dark in light mode (theme.css). Only transform and opacity move, each motion plays
+   once (uiMotion.js playOnce) and any input ends it. High contrast and forced colours are at the end of a11y.css. */
+.tt {
+  --tt-pad: clamp(16px, 3.4vw, 56px);
+  --tt-skew: -12deg; /* the angle whose tangent is --slant, for the bars that cross the gym */
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--page);
+}
+/* ---- The gym: the whole window, behind everything. Its host (#scene) is punched in from its top left corner, so the
+   reel's zoom (views/title.js zoomAt) can grow it round any point. ---- */
+.tt-stage {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tt-stage #arena {
+  height: 100%;
+  border-radius: 0;
+  background: var(--page);
+}
+.tt-stage :is(.arena-top, .arena-bottom) {
+  display: none;
+}
+.tt-stage #scene {
+  transform-origin: 0 0;
+}
+/* The scrim that keeps the words readable over whatever the camera shows (each layout draws its own fade), and the
+   layer the reel's wipe crosses. Continue and Start fade both out with the menu while the camera flies in. */
+.tt > .ka-scrim,
+.tt-fx {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+.tt-fx {
+  z-index: -1;
+  overflow: hidden;
+}
+/* ---- The wipe on a cut: two flat slanted bars cross the gym once, within --t-screen. ---- */
+.tt-wipe {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 22%;
+  background: var(--score);
+  opacity: 0;
+  transform: translateX(-160%) skewX(var(--tt-skew));
+}
+.tt-wipe-2 {
+  width: 5%;
+  background: var(--ink);
+}
+@keyframes tt-wipe {
+  0% {
+    opacity: 0.7;
+    transform: translateX(-160%) skewX(var(--tt-skew));
+  }
+  70% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(520%) skewX(var(--tt-skew));
+  }
+}
+@keyframes tt-wipe-2 {
+  0% {
+    opacity: 0.8;
+    transform: translateX(-400%) skewX(var(--tt-skew));
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(2300%) skewX(var(--tt-skew));
+  }
+}
+.tt-cutflash > .tt-wipe {
+  animation: tt-wipe var(--t-screen) var(--ease-game) both;
+}
+.tt-cutflash > .tt-wipe-2 {
+  animation-name: tt-wipe-2;
+  animation-delay: calc(var(--t-screen) * 0.2);
+}
+
+/* ---- The logo plate: the mark, the wordmark and the school on one slanted plate. ---- */
+.tt-brand {
+  --h: 3.5em;
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7em;
+  min-height: var(--h);
+  padding: 0 calc(var(--s) + 0.9em) 0 0.9em;
+  color: var(--ink);
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+.tt-brand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--panel);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.tt-brand::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: var(--score);
+}
+.tt-mark {
+  flex: none;
+  width: 2.9em;
+  height: auto;
+}
+.tt-school {
+  padding-left: 0.8em;
+  border-left: 1px solid var(--line-2);
+  color: var(--ink);
+  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.25 var(--body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tt-school > span {
+  display: block;
+  color: var(--ink-2);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* ---- The title: big italic capitals, the second line the word it lands on. It slams in once when the screen opens,
+   a word at a time with an overshoot, all within --t-reveal. ---- */
+.tt-title {
+  margin: 0;
+  color: var(--ink);
+  font: italic 900 var(--tt-title, calc(72px * var(--ts, 1) * var(--ls, 1))) / 0.86 var(--display);
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+}
+.tt-title:focus {
+  outline: none;
+}
+.tt-line {
+  display: block;
+  font-size: calc(var(--tt-title, calc(72px * var(--ts, 1) * var(--ls, 1))) * 0.5);
+  line-height: 1;
+}
+.tt-line-b {
+  color: var(--score);
+  font-size: var(--tt-title, calc(72px * var(--ts, 1) * var(--ls, 1)));
+  line-height: 0.9;
+}
+.tt-w {
+  display: inline-block;
+  transform-origin: 0 100%;
+}
+@keyframes tt-slam {
+  0% {
+    opacity: 0;
+    transform: translateX(-0.4em) scale(1.4);
+  }
+  55% {
+    opacity: 1;
+    transform: translateX(0.03em) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tt-slam .tt-w {
+  animation: tt-slam calc(var(--t-reveal) * 0.5) var(--ease-game) both;
+  animation-delay: calc(var(--i, 0) * var(--t-reveal) * 0.12);
+}
+
+/* ---- The menu: rows of slanted plates. ---- */
+.tt-menu {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.tt-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.tt-plate {
+  --h: 2.8em;
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: var(--h);
+  margin: 0;
+  padding: 0.2em calc(var(--s) + 0.7em);
+  border: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: italic 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.tt-plate::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: var(--panel-2);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  transition: background-color var(--t-hover);
+}
+/* A gold bar along the plate's foot grows under the pointer and under focus. */
+.tt-plate::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: calc(var(--s) - 2px);
+  bottom: -2px;
+  height: 4px;
+  background: var(--score);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform var(--t-hover) var(--ease-game);
+}
+.tt-plate:hover:not(:disabled) {
+  background: none;
+  filter: none;
+}
+.tt-plate:is(:hover, :focus-visible)::before,
+.tt-pad .tt-plate:focus::before {
+  background: var(--panel-3);
+}
+.tt-plate:is(:hover, :focus-visible)::after,
+.tt-pad .tt-plate:focus::after {
+  transform: none;
+}
+.tt-plate:focus-visible,
+.tt-pad .tt-plate:focus {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+/* New season while its start form is open: an inverted plate, as the open tab is; never the purple fill. */
+.tt-plate[aria-expanded='true'] {
+  color: var(--page);
+}
+.tt-plate[aria-expanded='true']::before,
+.tt-plate[aria-expanded='true']:is(:hover, :focus-visible)::before {
+  background: var(--ink);
+}
+/* The way forward: the screen's one purple plate, pointed at its far end. Focus keeps its purple (the ring and the
+   gold bar show it); only the pointer brightens it. */
+.tt-plate.primary {
+  background: none;
+  color: var(--on-accent);
+}
+.tt-plate.primary::before,
+.tt-pad .tt-plate.primary:focus::before {
+  background: var(--accent);
+  clip-path: polygon(var(--s) 0, calc(100% - 0.9em) 0, 100% 50%, calc(100% - 0.9em) 100%, 0 100%);
+}
+.tt-plate.primary:hover::before {
+  background: var(--accent-hover);
+}
+.tt-plate.primary::after {
+  right: 0.9em;
+}
+.tt-plate.secondary {
+  border-color: transparent;
+}
+.tt-chev {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The lead tile: the way forward's name over the game it leads to. */
+.tt-lead {
+  --h: 4.6em;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  justify-content: stretch;
+  gap: 0.15em 0.6em;
+  width: 100%;
+  padding-right: 1.4em;
+  text-align: left;
+  font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
+}
+.tt-lead-name {
+  font: italic 900 calc(34px * var(--ts, 1) * var(--ls, 1)) / 0.95 var(--display);
+  letter-spacing: 0.02em;
+}
+.tt-lead-game {
+  grid-column: 1;
+  font: 600 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.tt-lead > .tt-chev {
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+  width: 1.5em;
+  height: 1.5em;
+}
+/* The gold light sweep along the lead plate, now and then (titleReel.js): one flat bar crossing it once. */
+.tt-shine {
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  overflow: hidden;
+  clip-path: polygon(var(--s) 0, calc(100% - 0.9em) 0, 100% 50%, calc(100% - 0.9em) 100%, 0 100%);
+  pointer-events: none;
+}
+.tt-shine::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 14%;
+  background: var(--score);
+  opacity: 0;
+  transform: translateX(-180%) skewX(var(--tt-skew));
+}
+@keyframes tt-glint {
+  0% {
+    opacity: 0;
+    transform: translateX(-180%) skewX(var(--tt-skew));
+  }
+  20% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(900%) skewX(var(--tt-skew));
+  }
+}
+.tt-glint > .tt-shine::before {
+  animation: tt-glint var(--t-feedback) var(--ease-game) both;
+}
+.tt-alt {
+  flex: 1 1 0;
+  white-space: nowrap;
+}
+/* The quiet row: small upright plates. */
+.tt-quiet-plate {
+  --h: 2.9em;
+  flex: 0 1 auto;
+  padding-inline: calc(var(--s) + 0.6em);
+  color: var(--ink);
+  font: 700 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.07em;
+}
+.tt-quiet-plate::before {
+  background: var(--panel);
+}
+.tt-quiet-plate::after {
+  height: 3px;
+}
+.tt-quiet-plate[hidden] {
+  display: none;
+}
+.tt-quiet-plate[aria-pressed='true'] {
+  color: var(--selected-ink);
+}
+.tt-quiet-plate[aria-pressed='true']::before {
+  background: var(--selected-bg);
+}
+.tt-quiet-plate[aria-pressed='true']::after {
+  background: var(--selected-line);
+  transform: none;
+}
+
+/* ---- The start form, as a sheet: a panel with a gold edge, the name, two rows of choice plates and the button. ---- */
+.tt-sheet {
+  box-sizing: border-box;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px 20px 20px;
+  border-top: 5px solid var(--score);
+  background: var(--panel);
+  color: var(--ink);
+}
+.tt-sheet[hidden] {
+  display: none;
+}
+.tt-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tt-sheet-head h2 {
+  margin: 0;
+  color: var(--ink);
+  font: italic 900 calc(30px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.tt-sheet-head .tt-quiet-plate::before {
+  background: var(--panel-3);
+}
+.tt-sheet form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+}
+.tt-field,
+.tt-choice legend,
+.tt-sheet .code-toggle summary,
+.tt-sheet .code-hint {
+  display: block;
+  margin: 0;
+  padding: 0;
+  color: var(--ink-2);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.tt-sheet input:is(#coach, #code) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  margin: -6px 0 0;
+  padding: 0 14px;
+  border: 2px solid var(--line-2);
+  border-radius: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 600 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+}
+.tt-sheet input:is(#coach, #code)::placeholder {
+  color: var(--ink-3);
+}
+.tt-sheet input:is(#coach, #code):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-color: var(--score);
+}
+.tt-choice {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tt-opts {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+/* A choice: a real radio button laid over its plate (it takes the press and the arrow keys), invisible itself. */
+.tt-opt {
+  position: relative;
+  display: block;
+  min-width: 0;
+  margin: 0;
+}
+.tt-opt input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.tt-opt-face {
+  --h: 3.4em;
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: var(--h);
+  padding: 6px calc(var(--s) * 0.6 + 6px);
+  border: 2px solid transparent;
+  color: var(--ink);
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+  text-align: center;
+}
+.tt-opt-face::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: var(--panel-3);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  transition: background-color var(--t-hover);
+}
+.tt-opt-face > b {
+  font: italic 800 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.tt-opt-face > small {
+  color: var(--ink-2);
+  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--body);
+}
+.tt-opt:hover .tt-opt-face::before {
+  background: var(--line-2);
+}
+/* The picked choice: an inverted plate. */
+.tt-opt input:checked + .tt-opt-face,
+.tt-opt input:checked + .tt-opt-face > small {
+  color: var(--page);
+}
+.tt-opt input:checked + .tt-opt-face::before {
+  background: var(--ink);
+}
+.tt-opt input:focus-visible + .tt-opt-face,
+.tt-pad .tt-opt input:focus + .tt-opt-face {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.tt-sheet .code-toggle summary {
+  display: list-item;
+  min-height: 28px;
+  cursor: pointer;
+}
+.tt-sheet .code-toggle summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.tt-sheet .code-toggle input {
+  margin-top: 4px;
+}
+.tt-sheet .code-hint {
+  margin-top: 6px;
+}
+.tt-go {
+  --h: 3.1em;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 2px;
+  padding-right: 1.5em;
+  font: italic 900 calc(24px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+
+/* ---- The lower third: whose move, and the move, on two plates. It arrives once each time the move changes. ---- */
+.tt-third {
+  display: grid;
+  justify-items: start;
+  pointer-events: none;
+}
+.tt-third[hidden] {
+  display: none;
+}
+.tt-third-who {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 -2px 1.4em;
+  padding: 3px 1.2em 3px 0.9em;
+  background: var(--score);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.5em) 100%, 0 100%);
+  color: var(--on-score);
+  font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tt-third-who:empty {
+  display: none;
+}
+.tt-third-move {
+  --s: calc(1.5em * var(--slant));
+  padding: 0.14em calc(var(--s) + 0.6em) 0.18em calc(var(--s) + 0.5em);
+  background: var(--page);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  color: var(--ink);
+  font: italic 900 var(--tt-third, calc(40px * var(--ts, 1) * var(--ls, 1))) / 1 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+/* The start form's sheet stands where the lower third does: it waits while the sheet is open. */
+.tt-form .tt-third {
+  visibility: hidden;
+}
+@keyframes tt-third-in {
+  0% {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tt-third-in {
+  animation: tt-third-in var(--t-screen) var(--ease-game) both;
+}
+
+/* ---- The disclaimer: small, always there. ---- */
+.tt-foot {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* ---- Leaving (Continue, Start): the words and the scrim go while the camera flies in; with reduced motion there is
+   no fly-in and this never plays. ---- */
+@keyframes tt-out {
+  to {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+@keyframes tt-fade {
+  to {
+    opacity: 0;
+  }
+}
+.landing.leaving :is(.tt-brand, .tt-title, .tt-menu, .tt-sheet, .tt-foot) {
+  animation: tt-out calc(var(--t-screen) * 1.6) var(--ease-game) forwards;
+}
+.landing.leaving > .ka-scrim {
+  animation: tt-fade var(--t-feedback) var(--ease-game) forwards;
+}
+.landing.leaving :is(.tt-third, .tt-fx) {
+  visibility: hidden;
+}

@@ -53,7 +53,9 @@ write templates over as many lines as you like. Put text from the save or the da
 | `screens/lockers.js`  | Team: the Locker room (the mood strip and the lockers, from `src/locker.js`)  |
 | `screens/locker.js`   | Shop: Jerseys (the 3D showcase), captain                                      |
 | `screens/season.js`   | Season tab: journal, bracket, standings, data, report card                    |
-| `screens/landing.js`  | title screen, starting and continuing a season                                |
+| `screens/landing.js`  | title screen: the plates over the gym, the start form's sheet, start/continue |
+| `titleReel.js`        | the title's reel overlays: the wipe and punch on a cut, the lower third       |
+| `titlePad.js`         | the title menu's arrow keys and controller (Gamepad API)                      |
 | `lessons.js`          | the assistant coach's lessons as data (`LESSONS`), progress, levels; no DOM   |
 | `tutorial.js`         | shows the lessons: cards, ring, Got it / Hide tips / Show me, holding play    |
 | `demo.js`             | the judge demo (`DEMO_VIEWS`)                                                 |
@@ -71,6 +73,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/court.js`      | the Roster's half court: who stands where, the rating, `courtHtml`; no DOM    |
 | `views/profile.js`    | the player profile: the ratings hexagon, the figures, `profileHtml`; no DOM   |
 | `views/hub.js`        | Home: its four panels' lines (`homePanels`), the strip, `homeHtml`; no DOM    |
+| `views/title.js`      | the title: its plates (`titlePlates`), focus and controller maths; no DOM     |
 | `views/sectionHub.js` | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM      |
 | `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
 
@@ -103,6 +106,27 @@ write templates over as many lines as you like. Put text from the save or the da
   Home button, a back control, the browser's back) is a View Transition of the page under the bar, forward or back
   (`navMotion.js screenMoves`); never on the way into play (Continue, the purple way forward, Tip off) and never under
   reduced motion.
+- **The title screen** (`screens/landing.js`, `css/title.css` with `title.full.css` and `title.compact.css`): the gym
+  fills the window (`stage('title-arena')` in `.tt-stage`) and everything else lies over it: the slanted logo plate, the
+  title, and a menu of plates in three rows (`titlePlates` in `views/title.js`): the lead tile (Continue with a save,
+  holding the next game from `titleMatchup()`; New season without one), the secondary plates, and one quiet row (How to
+  play, Credits, Import, Settings, Pause background). The lead takes focus when the title opens (`mountTitle`) and is
+  the screen's one purple plate, until New season opens the start form as a sheet (`.tt-sheet`: on a laptop beside the
+  menu, on a phone in its place), whose button is then the purple one. The form's choices are real radio buttons drawn
+  as plates (`choices()`), never a `<select>`. A phone upright stacks the plates at its foot under the gym; on its side
+  the menu is a strip down the left. **The highlight reel** is the gym's own camera: `src/title.js` holds the shots
+  round the dribbler (`SHOTS`: close, low, dolly, orbit, high, and the jib as `wide`) and when it cuts between them
+  (`reelStep`: on a new move of his `Routine`, never during the walk-up, each shot 2.6 to 7 s), and
+  `src/arena/cameras.js` plays it (`aimTitle`, `titleShot`) and exposes `arena.titleReel` (`{ shot, n, move }`).
+  `titleReel.js` watches that and dresses each cut: a slanted wipe (`tt-cutflash`), a light punch on the gym's host
+  round the dribbler's projected point (the Web Animations API; `punchScale` keeps him in the frame), the lower third
+  naming his move (`landing.move.<id>` in every locale; decoration, `aria-hidden`), and now and then a gold light sweep
+  on the lead plate (`tt-glint`). It also tells the camera where the menu leaves him room (`arena.setTitleFrame`,
+  `heroFrameFor`). Any input ends what is playing; reduced motion and Pause background hold the one still shot with
+  no overlay and no transform on the gym; Fewer flashes keeps cuts plain. `titlePad.js` moves focus with the arrow keys
+  (by the rows the window stands the plates in) and with a controller (d-pad or left stick, A presses, B closes the
+  start form or a dialog), polled only while the title shows and a controller is connected.
+  `scripts/e2e/title.mjs` checks all of it.
 - **Home** (`screens/hub.js`, `css/shell-hubs.css`): the four panels stand over the gym (`stage('hub-arena')`), which is
   hidden behind them (`render()` hides its host, so it draws nothing); it shows only while Home arrives. That
   arrival plays once, after the title screen's fly-in (`arriveHome()`, the class `hm-arrive` through `playOnce`), within
@@ -146,7 +170,7 @@ write templates over as many lines as you like. Put text from the save or the da
   layouts share), `<screen>.full.css` (laptop) and `<screen>.compact.css` (phone), all imported in `main.js` between
   `theme.css` and `a11y.css` (the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`, the
   player profile is `roster-profile.css`, right after `roster.css`, and Home and the hubs are `shell-hubs.css`, right
-  after `shell.css`; the Locker room is `lockers.css`). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
+  after `shell.css`; the Locker room is `lockers.css` and the title screen `title.css`). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
   `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the
   interface plays once and holds, so no `infinite` in these files. `tests/theme.test.js` checks all of this.
 - **The shared components** (`views/`, drawn by `game.css`, and the card by `card.css`, which loads right after it;

@@ -25,6 +25,9 @@ import './ui/css/shell.compact.css';
 import './ui/css/lockers.css';
 import './ui/css/lockers.full.css';
 import './ui/css/lockers.compact.css';
+import './ui/css/title.css';
+import './ui/css/title.full.css';
+import './ui/css/title.compact.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
 import { watchTurnScroll } from './ui/turnScroll.js';
@@ -57,6 +60,7 @@ import { guardTick } from './ui/lessons.js';
 import { pressClosed, postGame } from './ui/postgame.js';
 import { endPracticeRun, onPrepKey, dropCard } from './ui/screens/prep.js';
 import { onPanelKey } from './ui/screens/hub.js';
+import { onTitleKey } from './ui/titlePad.js';
 import { startSeason, syncTitlePause, clearPreviews } from './ui/screens/landing.js';
 import {
   renamePlayer,
@@ -128,13 +132,6 @@ const noteInput = viaPointer => {
 };
 document.addEventListener('pointerdown', () => noteInput(true), true);
 document.addEventListener('keydown', () => noteInput(false), true);
-// The first key or pointer press on the title screen ends its entrance animation at once.
-for (const ev of ['pointerdown', 'keydown'])
-  document.addEventListener(
-    ev,
-    () => document.querySelector('.landing:not(.entered)')?.classList.add('entered'),
-    true,
-  );
 // Any press or key ends every motion at its end state (uiMotion.js). A press-and-hold button runs its action once held
 // to the end, and a click on one without a press (assistive tech) asks first (hold.js).
 installFinishOnInput(document);
@@ -163,6 +160,8 @@ document.addEventListener('keydown', onPrepKey);
 document.addEventListener('keydown', onShortcut);
 // The arrow keys move between the panels of Home and the section hubs.
 document.addEventListener('keydown', onPanelKey);
+// The arrow keys move between the title menu's plates, and Escape closes its start form.
+document.addEventListener('keydown', onTitleKey);
 // The coach card follows the page every frame while it scrolls or resizes (capture: inner scrolling panes too).
 addEventListener('scroll', followPage, { capture: true, passive: true });
 // The Roster's carousel dots follow the starters' row as it scrolls (a scroll does not bubble: capture hears it).
