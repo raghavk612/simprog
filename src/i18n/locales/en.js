@@ -382,6 +382,8 @@ export default {
     note: 'Defenses read a team with few moves, so every unlock also steadies your shooting a little.',
     requires: 'Requires {{move}}',
     requiresNone: 'Requires nothing',
+    leadsTo: 'Leads to',
+    laneEnd: 'Last move in this lane',
   },
   office: {
     inboxFirst: 'Answer the coach’s inbox first.',
@@ -489,6 +491,7 @@ export default {
       even: 'Even',
       underdog: 'Underdog',
     },
+    planLocked: 'The game is over, so the system and tempo are set for the final play.',
   },
   tactic: {
     balanced: 'Balanced',

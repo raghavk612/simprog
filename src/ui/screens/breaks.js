@@ -11,6 +11,7 @@ import { html, header, pill, esc, btn, officeIcon, signed } from '../markup.js';
 import { state, save, ui } from '../store.js';
 import { render } from '../shell.js';
 import { notify } from '../toast.js';
+import { avatar } from '../avatar.js';
 import { $, app, modal } from '../page.js';
 import { show } from '../dialogs.js';
 import { layoutMode } from '../layoutMode.js';
@@ -75,7 +76,7 @@ const shopBlocked = () =>
 let gearPlayer = null,
   gearFilter = 'all';
 export function gear() {
-  return `${header(t('nav.gear'), t('gear.intro'))}${gearBody(state, gearPlayer, gearFilter)}`;
+  return `${header(t('nav.gear'), t('gear.intro'))}${gearBody(state, gearPlayer, gearFilter, { avatar })}`;
 }
 export function setGearPlayer(id) {
   gearPlayer = id;
@@ -159,6 +160,8 @@ export function unlockSkill(key, { held = false } = {}) {
 // The unlock celebration, on the page render() has just drawn in its end state: a burst at the move's badge and the
 // badge flipping to full colour (on the tree, and on the panel or the sheet), its segment of the progress ticking, the
 // count popping, the tokens counting down, then the path to the next move drawing and that move popping to available.
+// Where the page's panel shows the move's lane (a laptop), its segment there ticks too and the tile of the move it
+// leads to pops with that move.
 // skills.css times the pieces inside --t-celebrate. Every piece is a class that plays once (playOnce) or a count, so
 // none blocks input, any input ends them all at their end state, and reduced motion shows that state at once.
 // On an upright phone the sheet hides the tree, so after a hold it closes once the badge has flipped, to show the rest,
@@ -183,6 +186,13 @@ function celebrate(key, tokensBefore, { inSheet, held }) {
   countTo($('.st-tokens-n'), tokensBefore, state.tokens);
   playOnce($(`.st-path[data-from="${key}"]`), 'draw');
   if (next) playOnce($(`#skill-${next}`), 'st-pop');
+  // The panel's lane: only where it is drawn (it has boxes), so a class never waits out its time on a hidden element.
+  // Asked of its boxes, not checkVisibility(), which Safari has only from 17.4.
+  const lane = app.querySelector('.st-detail .st-more');
+  if (lane?.getClientRects().length) {
+    playOnce(lane.querySelector(`.st-meter-segs i[data-key="${key}"]`), 'st-tick');
+    if (next) playOnce(lane.querySelector(`button.st-leads[data-key="${next}"]`), 'st-pop');
+  }
   const closeSheet =
     inSheet && held && !reducedMotion()
       ? setTimeout(() => {

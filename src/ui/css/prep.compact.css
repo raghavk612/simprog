@@ -136,6 +136,8 @@
     scroll-snap-type: y mandatory;
   }
   :root[data-mode='compact'] .pb-card {
+    --kl: 0; /* each card is a row as wide as the list, so it stands straight at both of its edges */
+    --kr: 0;
     column-gap: 10px;
     touch-action: pan-y; /* the list scrolls under a finger; a drag across it lifts the card */
   }
@@ -231,6 +233,8 @@
   /* A day is one line: its number, then its session. */
   :root[data-mode='compact'] .pb-day {
     --h: calc(44px * var(--ts, 1) * var(--ls, 1));
+    --kl: 0; /* the days are stacked, each meeting both edges of its column */
+    --kr: 0;
     flex-flow: row wrap;
     align-items: center;
     justify-content: flex-start;
@@ -270,6 +274,13 @@
   :root[data-mode='compact'] .prep-row + .prep-row {
     margin-left: calc(8px - var(--lean));
   }
+  /* the row's first card stands straight at its start and the last at its end */
+  :root[data-mode='compact'] .prep-row:first-child > .pb-card {
+    --kl: 0;
+  }
+  :root[data-mode='compact'] .prep-row:last-child > .pb-card {
+    --kr: 0;
+  }
   :root[data-mode='compact'] .pb-card {
     --h: 100cqh;
     display: block;
@@ -293,7 +304,12 @@
     height: 40%;
     min-height: 0;
     margin: 0;
-    clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s) * 0.4) 100%, calc(var(--s) * 0.6) 100%);
+    clip-path: polygon(
+      calc(var(--s) * var(--kl)) 0,
+      100% 0,
+      calc(100% - var(--s) * 0.4 * var(--kr)) 100%,
+      calc(var(--s) * 0.6 * var(--kl)) 100%
+    );
   }
   :root[data-mode='compact'] .pb-body {
     position: absolute;

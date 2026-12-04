@@ -477,3 +477,65 @@ test('the phone’s sheet shows the selected move as a dialog’s content, shari
   assert.match(skillSheet(s), /<p class="st-state owned">/);
   assert.doesNotMatch(skillSheet(s), /data-hold/);
 });
+test('the lanes sit in one wrapper, in tree order, before the base plate', () => {
+  const html = skillTreeCard(game()),
+    lanes = html.match(/<div class="st-lanes">[\s\S]*?<!--\/lanes-->/);
+  assert.ok(lanes, 'the wrapper');
+  // the room the lanes are given, and inside it the box a laptop fits them to (skills.full.css)
+  assert.match(lanes[0], /^<div class="st-lanes"><div class="st-lanes-box"><div class="st-lane" /);
+  assert.match(lanes[0], /<!--\/post--><\/div><\/div><!--\/lanes-->$/);
+  assert.equal(count(lanes[0], '<div class="st-lane"'), Object.keys(SKILL_TREE).length);
+  assert.match(html, /<!--\/lanes-->\s*<div class="st-base"/, 'the base plate comes after it, outside');
+});
+test('the panel shows how far its lane has come and the move the selected one leads to', () => {
+  const s = game(),
+    more = h => {
+      const m = detail(h).match(/<div class="st-more">[\s\S]*?<!--\/more-->/);
+      assert.ok(m, 'the panel’s extra block');
+      return m[0];
+    },
+    meter = block => block.match(/<p class="st-meter">[\s\S]*?<\/p>/)[0];
+  // Tier 1 of the Shooter lane, nothing learned: no segment lit, and the next tier is a button that selects it.
+  let m = more(skillTreeCard(s));
+  assert.ok(meter(m).includes(t('skills.branch.shooter')));
+  assert.ok(meter(m).includes(t('skills.progressN', { n: 0, total: 3 })));
+  assert.equal(count(meter(m), '<i'), 3);
+  assert.equal(count(meter(m), 'class="on"'), 0);
+  const leads = m.match(/<button class="st-leads[^"]*"[\s\S]*?<\/button>/)[0];
+  assert.match(leads, /^<button class="st-leads locked" data-action="skill-select" data-key="stepback" /);
+  assert.ok(leads.includes(t('skills.leadsTo')) && leads.includes(t('shot.stepback')));
+  assert.ok(leads.includes(formatNumber(SKILL_TREE.shooter[1].cost)), 'with its cost');
+  // Its name says where it leads and, as on the tree, the move's state and cost in words.
+  const stepback = t('skills.nodeLabel', {
+    move: t('shot.stepback'),
+    state: t('skills.needs', { move: t('shot.corner') }),
+    cost: t('skills.cost', { cost: formatNumber(SKILL_TREE.shooter[1].cost) }),
+  });
+  assert.ok(leads.includes(`aria-label="${t('skills.leadsTo')}: ${stepback}"`), leads);
+  assert.match(
+    meter(m),
+    /<\/b> <span class="st-meter-segs" aria-hidden="true">.*<\/span> <span>/,
+    'read as words',
+  );
+  // One move learned: one segment, and the next move is ready.
+  E.unlockSkill(s, 'corner');
+  selectSkill('corner', s);
+  m = more(skillTreeCard(s));
+  assert.ok(meter(m).includes(t('skills.progressN', { n: 1, total: 3 })));
+  assert.equal(count(meter(m), 'class="on"'), 1);
+  assert.ok(meter(m).includes('<i class="on" data-key="corner"></i><i data-key="stepback"></i>'), 'by move');
+  assert.match(m, /<button class="st-leads open" data-action="skill-select" data-key="stepback" /);
+  // A lane's last move leads nowhere, and says so; the short lane says more is coming.
+  selectSkill('fadeaway', s);
+  m = more(skillTreeCard(s));
+  assert.doesNotMatch(m, /<button/);
+  assert.ok(m.includes(`<p class="st-leads none">${t('skills.laneEnd')}</p>`));
+  selectSkill('spin', s);
+  m = more(skillTreeCard(s));
+  assert.ok(m.includes(`<p class="st-leads none">${t('skills.moreSoon')}</p>`));
+  assert.ok(meter(m).includes(t('skills.progressN', { n: 0, total: 2 })));
+});
+test('the phone’s sheet keeps to the move: no lane meter and no next move', () => {
+  const sheet = skillSheet(game());
+  assert.doesNotMatch(sheet, /st-more|st-leads|st-meter/);
+});

@@ -21,6 +21,7 @@ import { go, goByHand, render, setCamera, skipToMain, wayClick } from './shell.j
 import { NAV_BUTTONS } from './navMotion.js';
 import { notify, actionToast } from './toast.js';
 import { confirmDialog, openSettings, credits } from './dialogs.js';
+import { pickOption, togglePicker, pickItem } from './picker.js';
 import { rules } from './handbook.js';
 import { exportSeason, importSeason } from './files.js';
 import { lessonOk, hideLessons, showMe, replayLesson } from './tutorial.js';
@@ -107,6 +108,12 @@ const ACTIONS = {
   import: click(() => importSeason()),
   refresh: () => refresh(),
   'data-level': select(el => pickDataLevel(el.dataset.key)),
+
+  // The pickers (picker.js): a plate of a segmented row, a dropdown's trigger and a row of its panel. The choice itself
+  // arrives as a change event (onChange below), which plays its sound
+  pick: el => pickOption(el),
+  'pick-open': click(el => togglePicker(el)),
+  'pick-item': el => pickItem(el),
 
   // The skip link above every page
   skip: () => skipToMain(),
@@ -353,7 +360,9 @@ export async function runAction(a, el, how) {
   }
 }
 
-// Fields: the title screen's difficulty, the locker's "whose jersey", whose gear, starters, and the live game's system and tempo.
+// Fields: the title screen's difficulty, the locker's "whose jersey", whose gear, starters, and the live game's system and
+// tempo. The pickers' values change here too: a dropdown's trigger and a segmented row's hidden input carry the id and
+// the value the native select they replaced had (picker.js).
 export function onChange(e) {
   const el = e.target;
   if (el.name === 'difficulty' && view === 'landing') {
@@ -381,7 +390,6 @@ export function onChange(e) {
       state.match[el.id] = el.value;
       save();
       play('select');
-      if (ui.viaPointer) el.blur();
     }
   } catch (err) {
     notify(translateError(err.message), { type: 'error' });

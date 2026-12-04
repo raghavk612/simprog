@@ -6,6 +6,9 @@ import * as E from './engine.js';
 import { ALL_KITS, CORE_KITS } from './kits.js';
 import { slabHtml } from './ui/views/panel.js';
 import { playerCardHtml } from './ui/views/playerCard.js';
+import { dropdownHtml } from './ui/views/picker.js';
+
+const PICKER_FACE_PX = 30; // the portrait beside a player's name in the "whose jersey" list
 
 const esc = s =>
   String(s ?? '').replace(
@@ -79,16 +82,26 @@ function kitButtons(s) {
   }).join('');
 }
 
-function jerseyPicker(s, id) {
+// Whose name and number the jerseys carry: the arrows step through the roster, and the plate between them opens it as
+// a list (ui/views/picker.js: the trigger keeps the select's id and value).
+function jerseyPicker(s, id, avatar) {
   const who = jerseyWho(s, id);
-  return `<div class="jersey-picker"><label for="jersey-player">${t('lk.jerseyPlayer')}</label><div class="jp-row">
+  const list = dropdownHtml({
+    id: 'jersey-player',
+    labelledby: 'jersey-player-label',
+    value: who?.id,
+    options: byNumber(s.players).map(p => ({
+      value: p.id,
+      label: p.name,
+      num: p.number,
+      lead: avatar ? avatar(p, PICKER_FACE_PX) : '',
+      note: p.id === s.captain ? t('captain.c') : '',
+      noteLabel: t('captain.badge'),
+    })),
+  });
+  return `<div class="jersey-picker"><label for="jersey-player" id="jersey-player-label">${t('lk.jerseyPlayer')}</label><div class="jp-row">
   <button data-action="jersey-step" data-step="-1" class="secondary small jp-arrow" aria-label="${esc(t('rv.prev'))}">${svg('<path d="M14.5 6l-6 6 6 6"/>')}</button>
-  <select id="jersey-player">${byNumber(s.players)
-    .map(
-      p =>
-        `<option value="${p.id}" ${p.id === who?.id ? 'selected' : ''}>${esc(p.number)} · ${esc(p.name)}${p.id === s.captain ? ` (${esc(t('captain.c'))})` : ''}</option>`,
-    )
-    .join('')}</select>
+  ${list}
   <button data-action="jersey-step" data-step="1" class="secondary small jp-arrow" aria-label="${esc(t('rv.next'))}">${svg('<path d="M9.5 6l6 6-6 6"/>')}</button></div>
   <p class="footnote" id="jersey-tip">${t('lk.jerseyTip')}</p></div>`;
 }
@@ -189,5 +202,5 @@ export function lockerBody({ state: s, avatar, jerseyId, captainPick, art = '', 
   if (part === 'lockers') return `<div class="lr">${moodStrip(s, art)}${lockerGrid(s, avatar)}</div>`;
   const who = jerseyWho(s, jerseyId);
   return `<div class="lk-stage-row"><div id="jersey-stage" class="jersey-stage" role="group" tabindex="0" aria-label="${esc(t('lk.showcase'))}" aria-describedby="jersey-tip"><div class="jersey-caption" id="jersey-caption">${who ? `<b>${esc(who.number)}</b> ${esc(plateName(who))}` : ''}</div></div>
-  <section class="card lk-kits"><h2>${t('locker.title')}</h2><div class="kit-options sr-only" role="group" aria-label="${esc(t('locker.kits'))}">${kitButtons(s)}</div><p class="kit-hint">${svg('<path d="M9 11V5.5a1.5 1.5 0 013 0V10l4.6 1a2 2 0 011.6 2.3L17.5 18a3 3 0 01-3 2.5H11a3 3 0 01-2.4-1.2L5.3 15a1.4 1.4 0 012.1-1.9L9 14.5"/>')}${t('lk.pickHint')}</p><p class="kit-wearing">${t('lk.wearing', { kit: `<b>${esc(kitName(s.kit))}</b>` })}</p>${jerseyPicker(s, jerseyId)}<p class="footnote">${t('locker.note')}</p></section></div>`;
+  <section class="card lk-kits"><h2>${t('locker.title')}</h2><div class="kit-options sr-only" role="group" aria-label="${esc(t('locker.kits'))}">${kitButtons(s)}</div><p class="kit-hint">${svg('<path d="M9 11V5.5a1.5 1.5 0 013 0V10l4.6 1a2 2 0 011.6 2.3L17.5 18a3 3 0 01-3 2.5H11a3 3 0 01-2.4-1.2L5.3 15a1.4 1.4 0 012.1-1.9L9 14.5"/>')}${t('lk.pickHint')}</p><p class="kit-wearing">${t('lk.wearing', { kit: `<b>${esc(kitName(s.kit))}</b>` })}</p>${jerseyPicker(s, jerseyId, avatar)}<p class="footnote">${t('locker.note')}</p></section></div>`;
 }

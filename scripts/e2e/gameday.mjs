@@ -155,7 +155,7 @@ export const scenarios = [
         'the focus stays on the card just picked',
       );
       await page.click('#app [data-action="start-match"]');
-      await page.waitForSelector('#app #tactic');
+      await page.waitForSelector('#app [data-picker="tactic"]');
       const sideline = await page.evaluate(() => ({
         tactic: document.querySelector('#tactic').value,
         pace: document.querySelector('#pace').value,
@@ -304,7 +304,7 @@ export const scenarios = [
       );
     }
     await page.click('#app [data-action="start-match"]');
-    await page.waitForSelector('#app #tactic');
+    await page.waitForSelector('#app [data-picker="tactic"]');
     const sideline = await page.evaluate(() => ({
       tactic: document.querySelector('#tactic').value,
       pace: document.querySelector('#pace').value,
