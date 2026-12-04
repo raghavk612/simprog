@@ -2,7 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
-import { tabMorphs, screenMoves, scoreValues, scoreFlash, NAV_BUTTONS } from '../src/ui/navMotion.js';
+import {
+  tabMorphs,
+  screenMoves,
+  scoreValues,
+  scoreFlash,
+  nextGlints,
+  NAV_BUTTONS,
+} from '../src/ui/navMotion.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 const season = () => {
@@ -142,4 +149,23 @@ test('no flash under reduced motion or Fewer flashes, and the value is still rem
     assert.deepEqual(r.keys, [], JSON.stringify(opt));
     assert.deepEqual(r.memo, scoreValues(s));
   }
+});
+
+test('the next game glints once on arrival and again when the next game changes', () => {
+  // Arrange: the season is opened from the title screen, which remembers nothing
+  const arrived = nextGlints(null, '1:Redmond');
+  // Assert
+  assert.deepEqual(arrived, { memo: '1:Redmond', glint: true }, 'the first paint of the season');
+  assert.equal(nextGlints(arrived.memo, '1:Redmond').glint, false, 'a redraw with the same game');
+  assert.deepEqual(nextGlints(arrived.memo, '2:Juanita'), { memo: '2:Juanita', glint: true }, 'a game later');
+});
+test('a next game changed while it was off screen glints when it shows again', () => {
+  const live = nextGlints('1:Redmond', '2:Juanita', { shown: false });
+  assert.deepEqual(live, { memo: '1:Redmond', glint: false }, 'the live game: nothing to glint');
+  assert.equal(nextGlints(live.memo, '2:Juanita').glint, true, 'back on the bar');
+});
+test('no next game forgets the last one: the title screen, a finished season', () => {
+  assert.deepEqual(nextGlints('1:Redmond', null), { memo: null, glint: false });
+  assert.deepEqual(nextGlints(null, undefined, { shown: false }), { memo: null, glint: false });
+  assert.equal(nextGlints(null, '1:Redmond').glint, true, 'so opening the season again glints');
 });

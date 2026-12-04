@@ -2346,4 +2346,23 @@ export default {
     keysOn: 'मुख्य पल: सिर्फ़ बड़े प्ले और कड़ा अंत दिखाए जाते हैं।',
     keysOff: 'मुख्य पल बंद।',
   },
+  nextgame: {
+    today: 'आज',
+    tomorrow: 'कल',
+    inDays: '{{n}} दिन में',
+    away: '@',
+    open: '{{label}}: {{where}} {{opp}}, {{date}}। {{when}}। {{page}} खोलें',
+  },
+  ticker: {
+    name: 'सुर्खियाँ',
+    live: 'लाइव',
+    season: 'सीज़न',
+    pause: 'सुर्खियाँ रोकें',
+    play: 'सुर्खियाँ चलाएँ',
+    winStreak: 'लगातार {{n}} जीत',
+    lossStreak: 'लगातार {{n}} हार',
+    scorer: 'शीर्ष स्कोरर: {{name}}, {{value}} अंक/मै',
+    tokens: 'पिछला मैच: +{{n}} टोकन',
+    topic: 'विषय: {{topic}}',
+  },
 };

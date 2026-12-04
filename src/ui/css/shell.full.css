@@ -3,10 +3,12 @@
    :root[data-mode='full'].
 
    The bar stays one 88px row in every language at text size 1 from 621px up. shell.css takes the Next game tile away
-   under 1100px and the tabs' names under 900px; here the opponent's name takes only the room the window has left, and
-   under 1280px the wordmark goes (the mark stays, and the button keeps its name) and the tabs stand closer. A language
+   under 1100px and the tabs' names under 900px; here the tile's label and name take only the room the window has
+   left, and it shows its day word and date only from the width that holds them too. Under 1280px the wordmark goes
+   (the mark stays, and the button keeps its name), the tabs stand closer and the tile's parts are smaller. A language
    with longer tab names has less room, so its tile and its wordmark arrive a little later: at 1150 and 1320 in
-   Spanish, French and Hindi, at 1200 and 1380 in Italian and Japanese. A larger text size may still take a second
+   Spanish, French and Hindi, at 1200 and 1380 in Italian and Japanese. The headline ticker has what is left after
+   all of that, and is left out where that is too little (shell.css). A larger text size may still take a second
    row, which shell.css allows.
 
    Home's and the hubs' panels are a strip that fills the window under the bar. In a sideways window 1200px wide or more a
@@ -19,45 +21,83 @@
   --hm-zoom: 220ms; /* the click's zoom: inside a screen change's --t-screen */
   --gs-wide: 1.32; /* a hovered or focused panel's share of its strip */
   --gs-narrow: 0.8; /* and each other panel's, meanwhile */
-  /* what the bar holds beside the next opponent's name, at text size 1: wide, and with the wordmark gone. Measured
-     in each language (its tabs' names set it), with 26px to spare for a longer date or one more digit of tokens. */
-  --gb-rest: calc(1163px * var(--ts, 1));
-  --gb-rest-tight: calc(998px * var(--ts, 1));
+  /* What the bar holds beside the Next game tile's label and name, at text size 1: wide, and with the wordmark gone
+     (--gb-rest, --gb-rest-tight: the tile without its day word and date). Then the window from which the tile also
+     shows the day word and the date behind its hairline (--gb-when-from: the bar, they, and 6em of the name's size
+     all fit), and the room those two take (--gb-when: the widest day word or date). Measured in each language (its
+     tabs' names, its label and its day words set them), with 16px to spare for one more digit of tokens. */
+  --gb-rest: calc(1174px * var(--ts, 1));
+  --gb-rest-tight: calc(1003px * var(--ts, 1));
+  --gb-when-from: calc(1414px * var(--ts, 1));
+  --gb-when: calc(84px * var(--ts, 1));
 }
 :root[data-mode='full']:lang(es) {
-  --gb-rest: calc(1234px * var(--ts, 1));
-  --gb-rest-tight: calc(1069px * var(--ts, 1));
+  --gb-rest: calc(1253px * var(--ts, 1));
+  --gb-rest-tight: calc(1081px * var(--ts, 1));
+  --gb-when-from: calc(1484px * var(--ts, 1));
+  --gb-when: calc(75px * var(--ts, 1));
 }
 :root[data-mode='full']:lang(fr) {
-  --gb-rest: calc(1238px * var(--ts, 1));
-  --gb-rest-tight: calc(1073px * var(--ts, 1));
+  --gb-rest: calc(1250px * var(--ts, 1));
+  --gb-rest-tight: calc(1079px * var(--ts, 1));
+  --gb-when-from: calc(1508px * var(--ts, 1));
+  --gb-when: calc(102px * var(--ts, 1));
 }
 :root[data-mode='full']:lang(it) {
-  --gb-rest: calc(1286px * var(--ts, 1));
-  --gb-rest-tight: calc(1120px * var(--ts, 1));
+  --gb-rest: calc(1304px * var(--ts, 1));
+  --gb-rest-tight: calc(1133px * var(--ts, 1));
+  --gb-when-from: calc(1556px * var(--ts, 1));
+  --gb-when: calc(96px * var(--ts, 1));
 }
 :root[data-mode='full']:lang(ja) {
-  --gb-rest: calc(1298px * var(--ts, 1));
-  --gb-rest-tight: calc(1118px * var(--ts, 1));
+  --gb-rest: calc(1285px * var(--ts, 1));
+  --gb-rest-tight: calc(1099px * var(--ts, 1));
+  --gb-when-from: calc(1527px * var(--ts, 1));
+  --gb-when: calc(70px * var(--ts, 1));
 }
 :root[data-mode='full']:lang(zh) {
-  --gb-rest: calc(1186px * var(--ts, 1));
-  --gb-rest-tight: calc(1006px * var(--ts, 1));
+  --gb-rest: calc(1173px * var(--ts, 1));
+  --gb-rest-tight: calc(987px * var(--ts, 1));
+  --gb-when-from: calc(1415px * var(--ts, 1));
+  --gb-when: calc(70px * var(--ts, 1));
 }
 :root[data-mode='full']:lang(hi) {
-  --gb-rest: calc(1222px * var(--ts, 1));
-  --gb-rest-tight: calc(1040px * var(--ts, 1));
+  --gb-rest: calc(1229px * var(--ts, 1));
+  --gb-rest-tight: calc(1041px * var(--ts, 1));
+  --gb-when-from: calc(1475px * var(--ts, 1));
+  --gb-when: calc(68px * var(--ts, 1));
 }
 
 /* ---- The bar ---- */
+/* The Next game tile's two forms. --nx-wide is far above nothing from --gb-when-from up and far below it under that,
+   so a clamp() on it is a switch that needs no media query per language: wide, the day word and the date stand behind
+   the hairline; narrower, they close and the day word takes the label's place. The label and name's column has
+   between 3em and 11em of the name's size, less what the day word and date take. */
+:root[data-mode='full'] .gb-next {
+  --nx-wide: calc((100vw - var(--gb-when-from) + 0.5px) * 999);
+  --nx-when: clamp(0px, var(--nx-wide), var(--gb-when));
+  --nx-min: 4.5em;
+  --nx-max: 17.875em;
+}
+:root[data-mode='full'] .gb-nx-when {
+  max-width: clamp(0px, var(--nx-wide), 30em);
+}
+:root[data-mode='full'] .gb-nx-k-label {
+  max-width: clamp(0px, var(--nx-wide), 30em);
+}
+:root[data-mode='full'] .gb-nx-k-day {
+  max-width: clamp(0px, -1 * var(--nx-wide), 30em);
+}
 @media (min-width: 1100px) {
-  :root[data-mode='full'] .gb-next > .gb-val > span {
-    max-width: clamp(3em, 100vw - var(--gb-rest), 11em);
+  :root[data-mode='full'] .gb-nx-id {
+    max-width: clamp(var(--nx-min), 100vw - var(--gb-rest) - var(--nx-when), var(--nx-max));
   }
 }
 @media (max-width: 1279px) {
   :root[data-mode='full'] .gbar:not(.gb-live) {
-    column-gap: 12px;
+    --gb-gap: 12px;
+    --nx-gap: 6px;
+    --nx-crest: 36px;
   }
   :root[data-mode='full'] .gbar:not(.gb-live) .gb-word {
     position: absolute;
@@ -70,15 +110,17 @@
   :root[data-mode='full'] .gbar:not(.gb-live) .gb-tab {
     padding-inline: 0.6em;
   }
-  :root[data-mode='full'] .gb-next > .gb-val > span {
-    max-width: clamp(3em, 100vw - var(--gb-rest-tight), 11em);
+  :root[data-mode='full'] .gb-nx-id {
+    max-width: clamp(var(--nx-min), 100vw - var(--gb-rest-tight) - var(--nx-when), var(--nx-max));
   }
 }
 /* The longer languages: the same closer bar without the wordmark for a little longer, and the Next game tile a little
    later. Each width is the least at which that language's bar holds the next opponent's name at its shortest (3em). */
 @media (min-width: 1280px) and (max-width: 1319px) {
   :root[data-mode='full']:is(:lang(es), :lang(fr), :lang(hi)) .gbar:not(.gb-live) {
-    column-gap: 12px;
+    --gb-gap: 12px;
+    --nx-gap: 6px;
+    --nx-crest: 36px;
   }
   :root[data-mode='full']:is(:lang(es), :lang(fr), :lang(hi)) .gbar:not(.gb-live) .gb-word {
     position: absolute;
@@ -91,13 +133,15 @@
   :root[data-mode='full']:is(:lang(es), :lang(fr), :lang(hi)) .gbar:not(.gb-live) .gb-tab {
     padding-inline: 0.6em;
   }
-  :root[data-mode='full']:is(:lang(es), :lang(fr), :lang(hi)) .gb-next > .gb-val > span {
-    max-width: clamp(3em, 100vw - var(--gb-rest-tight), 11em);
+  :root[data-mode='full']:is(:lang(es), :lang(fr), :lang(hi)) .gb-nx-id {
+    max-width: clamp(var(--nx-min), 100vw - var(--gb-rest-tight) - var(--nx-when), var(--nx-max));
   }
 }
 @media (min-width: 1280px) and (max-width: 1379px) {
   :root[data-mode='full']:is(:lang(it), :lang(ja)) .gbar:not(.gb-live) {
-    column-gap: 12px;
+    --gb-gap: 12px;
+    --nx-gap: 6px;
+    --nx-crest: 36px;
   }
   :root[data-mode='full']:is(:lang(it), :lang(ja)) .gbar:not(.gb-live) .gb-word {
     position: absolute;
@@ -110,8 +154,8 @@
   :root[data-mode='full']:is(:lang(it), :lang(ja)) .gbar:not(.gb-live) .gb-tab {
     padding-inline: 0.6em;
   }
-  :root[data-mode='full']:is(:lang(it), :lang(ja)) .gb-next > .gb-val > span {
-    max-width: clamp(3em, 100vw - var(--gb-rest-tight), 11em);
+  :root[data-mode='full']:is(:lang(it), :lang(ja)) .gb-nx-id {
+    max-width: clamp(var(--nx-min), 100vw - var(--gb-rest-tight) - var(--nx-when), var(--nx-max));
   }
 }
 @media (min-width: 1100px) and (max-width: 1149px) {

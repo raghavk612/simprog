@@ -2423,4 +2423,23 @@ export default {
     keysOn: 'Momenti chiave: si vedono solo le grandi giocate e un finale punto a punto.',
     keysOff: 'Momenti chiave disattivati.',
   },
+  nextgame: {
+    today: 'Oggi',
+    tomorrow: 'Domani',
+    inDays: 'Tra {{n}} giorni',
+    away: '@',
+    open: '{{label}}: {{where}} {{opp}}, {{date}}. {{when}}. Apri {{page}}',
+  },
+  ticker: {
+    name: 'Titoli',
+    live: 'In diretta',
+    season: 'Stagione',
+    pause: 'Metti in pausa i titoli',
+    play: 'Riprendi i titoli',
+    winStreak: '{{n}} vittorie di fila',
+    lossStreak: '{{n}} sconfitte di fila',
+    scorer: 'Miglior marcatore: {{name}}, {{value}} PT/P',
+    tokens: 'Ultima partita: +{{n}} gettoni',
+    topic: 'Tema: {{topic}}',
+  },
 };

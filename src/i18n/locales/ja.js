@@ -2335,4 +2335,23 @@ export default {
     keysOn: '見どころのみ：ビッグプレーと接戦の終盤だけを表示します。',
     keysOff: '見どころのみをオフにしました。',
   },
+  nextgame: {
+    today: '今日',
+    tomorrow: '明日',
+    inDays: '{{n}}日後',
+    away: '@',
+    open: '{{label}}：{{where}} {{opp}}、{{date}}。{{when}}。{{page}}を開く',
+  },
+  ticker: {
+    name: 'ヘッドライン',
+    live: 'ライブ',
+    season: 'シーズン',
+    pause: 'ヘッドラインを一時停止',
+    play: 'ヘッドラインを再生',
+    winStreak: '{{n}}連勝中',
+    lossStreak: '{{n}}連敗中',
+    scorer: 'チーム得点王：{{name}}、1試合平均 {{value}} 点',
+    tokens: '前の試合：+{{n}} トークン',
+    topic: 'テーマ：{{topic}}',
+  },
 };

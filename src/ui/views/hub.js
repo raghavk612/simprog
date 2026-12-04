@@ -3,12 +3,13 @@
 // nextPanel) carries the gold badge and the purple plate, and is the screen's one way forward. Above them a strip with
 // the brand, the tokens, the next game, and Settings and Help.
 import * as E from '../../engine.js';
-import { t, has, formatDate, formatNumber, localeTag } from '../../i18n/index.js';
+import { t, has, formatNumber, localeTag } from '../../i18n/index.js';
 import { planCap } from '../../prepPlan.js';
 import { NAV, nextPanel, nextStepKey, nextStepLabel, tabTarget } from '../nav.js';
 import { issueText } from '../lists.js';
 import { scorebugData } from '../scorebug.js';
 import { esc, html } from '../html.js';
+import { nextGameModel, nextGameStripHtml } from './nextGame.js';
 import { panelHtml, sentence } from './panel.js';
 
 const GROUPS = Object.keys(NAV);
@@ -87,11 +88,11 @@ export function homePanels(s, { planned = 0 } = {}) {
 
 // ---- The markup ----
 
-// The strip: the brand, the tokens, the next game (none once the season is over), and Settings and Help as icon buttons
-// named for screen readers. The heading is the page's name, for screen readers and for focus after a page change.
+// The strip: the brand, the tokens, the next game as a matchup that opens Game day (views/nextGame.js; none once the
+// season is over), and Settings and Help as icon buttons named for screen readers. The heading is the page's name, for screen readers and for focus after a page change.
 function stripHtml(s, ctx) {
   const d = scorebugData(s),
-    game = d.next ? s.schedule[s.week] : null,
+    game = nextGameModel(s),
     tool = (action, key, glyph) =>
       `<button class="hm-tool" data-action="${action}" aria-label="${esc(t(key))}" title="${esc(t(key))}">${glyph}</button>`;
   return html`
@@ -99,11 +100,7 @@ function stripHtml(s, ctx) {
       <span class="hm-brand" aria-hidden="true">${ctx.brand ?? 'KANGS'}</span>
       <h1 class="sr-only" tabindex="-1">${t('nav.hub')}</h1>
       <span class="hm-tokens">${ctx.coin ?? ''}<span class="sr-only">${t('scorebug.tokens')} </span><b>${formatNumber(d.tokens)}</b></span>
-      ${
-        game
-          ? `<span class="hm-next"><span class="hm-next-k">${t('scorebug.next')}</span> ${t(d.next.home ? 'data.vs' : 'data.at')} <b>${esc(d.next.name)}</b> · ${esc(formatDate(game.date))}</span>`
-          : ''
-      }
+      ${game ? nextGameStripHtml(game) : ''}
       <span class="hm-tools">${tool('settings', 'top.settings', GEAR)}${tool('rules', 'top.help', QUESTION)}</span>
     </header>`;
 }

@@ -57,16 +57,13 @@ export const has = key => typeof lookup(en, key) === 'string';
 export const section = key => lookup(packs[current], key) ?? lookup(en, key);
 export const formatNumber = n => Number(n).toLocaleString(localeTag());
 // Schedule dates are stored as m/d/yyyy.
-export function formatDate(text) {
+function scheduleDate(text, parts) {
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
-  return m
-    ? new Date(+m[3], +m[1] - 1, +m[2]).toLocaleDateString(localeTag(), {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-      })
-    : text;
+  return m ? new Date(+m[3], +m[1] - 1, +m[2]).toLocaleDateString(localeTag(), parts) : text;
 }
+export const formatDate = text => scheduleDate(text, { year: 'numeric', month: 'short', day: 'numeric' });
+// The same date without its year ("Dec 5"), where the season says which year it is.
+export const formatDay = text => scheduleDate(text, { month: 'short', day: 'numeric' });
 export const formatDateTime = iso => new Date(iso).toLocaleString(localeTag());
 // Engine errors are stored in English; known messages are translated for display.
 export function translateError(message) {

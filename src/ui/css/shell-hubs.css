@@ -123,11 +123,111 @@ body[data-view='hub'] #arena.hub-arena {
   color: var(--score);
   font: 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
 }
+/* The next game on Home's strip: the bar's matchup tile on one line (views/nextGame.js; the crest, the label and the
+   day word's type are shell.css's), and a button that opens Game day. A dark plate in both themes with the gold plate
+   that says home or away; the gold band crosses it once on arrival and when the next game changes (.gb-glint). */
 .hm-next {
+  --h: 2.75em; /* 44px at 16px */
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: var(--h);
+  padding: 0 calc(var(--s) + 8px) 0 0;
+  border: 2px solid transparent;
+  border-radius: 0;
+  color: var(--art-ink);
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+  text-align: left;
+  white-space: nowrap;
+}
+.hm-next::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: color-mix(
+    in srgb,
+    var(--art-ink) 9%,
+    var(--art-plate)
+  ); /* a step off the dark page it stands on */
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.hm-next:hover {
+  filter: none;
+}
+.hm-next:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.hm-nx-fx {
+  position: absolute;
+  inset: -2px;
+  z-index: 1;
+  overflow: hidden;
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  pointer-events: none;
+}
+.hm-nx-shine {
+  --band: 3.2em;
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--tier-gold) 52%, transparent);
+  clip-path: polygon(var(--s) 0, calc(var(--s) + var(--band)) 0, var(--band) 100%, 0 100%);
+  opacity: 0;
+  transform: translateX(-5em);
+}
+/* After Home's own arrival (--t-reveal), which covers the strip until then. */
+.gb-glint .hm-nx-shine {
+  animation: gb-glint var(--t-reveal) ease-in-out var(--t-reveal) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gb-glint .hm-nx-shine {
+    animation: none;
+  }
+}
+.hm-nx-where {
+  flex: none;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  min-width: calc(2 * var(--s) + 1.4em);
+  margin: -2px 0 -2px -2px;
+  padding: 0 calc(var(--s) + 4px) 0 calc(var(--s) + 6px);
+  background: var(--tier-gold);
+  color: var(--art-dark);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  font: italic 800 calc(19px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.02em;
+}
+.hm-nx-crest {
+  --nx-crest: 32px;
+  padding: 4px;
+}
+.hm-nx-id {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   min-width: 0;
 }
-.hm-next b {
-  color: var(--ink);
+.hm-nx-name {
+  min-width: 0;
+  overflow: hidden;
+  padding-right: 0.1em; /* the italic's overhang, inside the clip */
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+.hm-nx-when {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
 .hm-tools {
   display: flex;

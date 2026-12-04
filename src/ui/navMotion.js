@@ -43,3 +43,15 @@ export function scoreFlash(prev, s, { shown = true, reduced = false, noFlash = f
   const keys = prev && !reduced && !noFlash ? ['rec', 'tokens'].filter(k => prev[k] !== now[k]) : [];
   return { memo: now, keys };
 }
+
+// The next game's gold band (css/shell.css .gb-glint): the matchup glints once when it arrives on screen (the first
+// paint after the title screen) and again when the next game changes (a game has been played). `key` is views/
+// nextGame.js nextGameModel's key; none (the title screen, a finished season) forgets the last one, so a season opened
+// again glints on arrival. While the matchup is not on screen (`shown` false: the live game, a phone away from Home)
+// the last key seen is kept, so the change glints when it shows again. Reduced motion and Fewer flashes are playOnce's
+// to refuse: the class is a glint.
+export function nextGlints(prev, key, { shown = true } = {}) {
+  if (!key) return { memo: null, glint: false };
+  if (!shown) return { memo: prev ?? null, glint: false };
+  return { memo: key, glint: prev !== key };
+}

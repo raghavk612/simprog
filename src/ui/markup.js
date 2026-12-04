@@ -2,7 +2,7 @@
 // Text from the save or the team data goes through esc(); translated strings from t() are trusted.
 import { ariaKey, keyLabel } from '../keys.js';
 import { t, has, up } from '../i18n/index.js';
-import { opponentLogo } from '../logos.js';
+import { crestText, opponentLogo } from '../logos.js';
 import { keys, state, ui, view } from './store.js';
 import { glyphImage, isLiveMatch, logoMark, uiPicture } from './art.js';
 import { headModel } from './pageHead.js';
@@ -125,17 +125,8 @@ export const oppMark = (n, cls, fb) => {
   return u ? `<img class="${cls}" src="${u}" alt="" decoding="async">` : fb;
 };
 export const oppBadge = n => oppMark(n, 'opp-badge', '<span class="opp-badge ph"></span>');
-// Short letters for an opponent without a logo: "Bothell" -> BOT, "Mount Si" -> MS.
-export const crestText = n =>
-  String(n || '')
-    .replace(/\(.*?\)/g, '')
-    .trim()
-    .split(/\s+/)
-    .filter(w => /^[A-Za-z]/.test(w))
-    .slice(0, 2)
-    .map((w, i, a) => (a.length > 1 ? w[0] : w.slice(0, 3)))
-    .join('')
-    .toUpperCase() || 'OPP';
+// Short letters for an opponent without a logo: "Bothell" -> BOT, "Mount Si" -> MS (logos.js).
+export { crestText };
 
 // ---- Icons (SVG path data on a 24×24 grid) ----
 const MOUSE = {

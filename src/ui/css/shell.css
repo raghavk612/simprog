@@ -42,7 +42,10 @@
   flex-wrap: wrap;
   align-items: center;
   align-content: center;
-  gap: 4px 16px;
+  --gb-gap: 16px; /* between the bar's parts */
+  --nx-gap: 7px; /* between the Next game tile's parts, and its crest: a closer bar has them smaller */
+  --nx-crest: 40px;
+  gap: 4px var(--gb-gap);
   min-height: 88px;
   padding: 0 var(--shell-pad);
   background: var(--panel);
@@ -167,7 +170,7 @@
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
-/* The tiles: a label over a value on a slanted plate. Display only. */
+/* The tiles: a label over a value on a slanted plate. The tokens are display only; the next game is a button. */
 .gb-tiles {
   flex: none;
   display: flex;
@@ -185,6 +188,7 @@
   justify-content: center;
   gap: 5px;
   min-height: var(--h);
+  margin: 0;
   padding: 0 calc(var(--s) + 12px);
   font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
   white-space: nowrap;
@@ -214,19 +218,208 @@
   font: italic 800 calc(26px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
   font-variant-numeric: tabular-nums;
 }
-.gb-next > .gb-val {
-  color: var(--ink);
-  font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
+/* ---- The Next game tile: a matchup graphic, and a button that opens Game day (views/nextGame.js) ----
+   A dark plate in both themes, as the drawn panels are, so it stands out of the bar: a gold plate that says home ("VS")
+   or away ("@"), the school's colour as a thin stripe on white (only where it shows there: nextGame.js stripeColor;
+   never under text), the crest on a white disc, the name in the tabs' italic capitals, and the day word over the date.
+   Along its foot the Season's colour, which grows on hover as a tab's bar does. The button is a rectangle with a 2px
+   transparent border, and every slant is a clip on a part inside it. It is never the purple fill.
+   Motion: a hover lifts it within --t-hover (the effects layer reaches 2px under it, so the pointer stays on it), and a
+   gold band crosses it once when it arrives and when the next game changes (.gb-glint: shell.js plays it once through
+   playOnce, navMotion.js nextGlints says when). Neither under reduced motion; no band under Fewer flashes. */
+.gb-next {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--nx-gap);
+  padding: 0 calc(var(--s) + 4px) 0 0;
+  border: 2px solid transparent;
+  border-radius: 0;
+  color: var(--art-ink);
+  text-align: left;
 }
-.gb-next > .gb-val > span {
-  max-width: 11em;
+.gb-next::before {
+  inset: -2px;
+  background: var(--art-plate);
+}
+.gb-next:hover {
+  filter: none;
+}
+.gb-next:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+/* The effects layer, over the tile and clipped to its plate: the Season's edge and the gold band. */
+.gb-nx-fx {
+  position: absolute;
+  inset: -2px -2px -4px;
+  z-index: 1;
+  overflow: hidden;
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.gb-nx-edge {
+  position: absolute;
+  inset: auto 0 2px;
+  height: 4px;
+  background: var(--sec-season);
+  transform: scaleX(0.28);
+  transform-origin: 0 50%;
+  transition: transform var(--t-hover) var(--ease-game);
+}
+.gb-next:is(:hover, :focus-visible) .gb-nx-edge {
+  transform: none;
+}
+.gb-nx-shine {
+  --band: 3.2em;
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--tier-gold) 52%, transparent);
+  clip-path: polygon(var(--s) 0, calc(var(--s) + var(--band)) 0, var(--band) 100%, 0 100%);
+  opacity: 0;
+  transform: translateX(-5em);
+}
+.gb-glint .gb-nx-shine {
+  animation: gb-glint var(--t-reveal) ease-in-out var(--t-screen) both;
+}
+@keyframes gb-glint {
+  from {
+    opacity: 1;
+    transform: translateX(-5em);
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.a11y-reduced-motion) .gb-next {
+    transition: transform var(--t-hover) var(--ease-game);
+  }
+  :root:not(.a11y-reduced-motion) .gb-next:hover {
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gb-glint .gb-nx-shine {
+    animation: none;
+  }
+}
+/* Home or away, on gold: the plate the matchup turns on. */
+.gb-nx-where {
+  flex: none;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  margin: -2px 0 -2px -2px;
+  padding: 0 calc(var(--s) + 1px) 0 calc(var(--s) + 3px);
+  background: var(--tier-gold);
+  color: var(--art-dark);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+/* The school's colour: a stripe at the plate's angle, on white, right after the gold. */
+.gb-nx-stripe {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  width: calc(var(--s) + 10px);
+  margin: -2px -2px -2px calc(-1 * var(--s) - var(--nx-gap) + 2px);
+  background: var(--art-ink);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.gb-nx-stripe::before {
+  content: '';
+  position: absolute;
+  inset: 0 2px;
+  background: var(--opp);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+/* The crest: a school's logo is drawn for a light page, so it stands on a white disc, as on Game day; a school with no
+   logo has its letters there. */
+.gb-nx-crest,
+.hm-nx-crest {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--nx-crest, 40px);
+  height: var(--nx-crest, 40px);
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--art-ink);
+  color: var(--art-dark);
+}
+:is(.gb-nx-crest, .hm-nx-crest) > img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.gb-nx-letters,
+.hm-nx-letters {
+  font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.04em;
+}
+/* The label over the name. The column takes only the room the window has left (shell.full.css), and its words end in
+   an ellipsis there. */
+.gb-nx-id {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  max-width: 17.875em; /* 11em of the name's size */
+  overflow: hidden;
+}
+.gb-nx-k,
+.hm-next-k {
+  color: var(--tier-gold);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.gb-nx-k,
+.gb-nx-name {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-right: 0.1em; /* the italic's overhang, inside the clip */
 }
-.gb-next > .gb-val > small {
-  color: var(--ink-2);
-  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1 var(--body);
+.gb-nx-k > span {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+.gb-nx-name {
+  padding-right: 0.1em; /* the italic's overhang, inside the clip */
+  font: italic 800 calc(26px * var(--ts, 1) * var(--ls, 1)) / 1.08 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+/* The day word over the date, behind a hairline. The outer box is what a narrower window closes (shell.full.css): it
+   takes the gap before it back, so closed it leaves nothing. */
+.gb-nx-when {
+  flex: none;
+  margin-left: calc(-1 * var(--nx-gap));
+  overflow: hidden;
+}
+.gb-nx-when-in {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  margin-left: var(--nx-gap);
+  padding-left: 9px;
+  border-left: 1px solid color-mix(in srgb, var(--art-ink) 26%, transparent);
+}
+.gb-nx-day,
+.hm-nx-day {
+  font: italic 800 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gb-nx-date,
+.hm-nx-date {
+  color: color-mix(in srgb, var(--art-ink) 80%, transparent);
+  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1 var(--body);
 }
 /* The coin's SVG, which shows where its render cannot (theme.css .art-glyph): the image failed, high contrast, forced
    colours. */
@@ -261,6 +454,215 @@
   0%,
   35% {
     opacity: 1;
+  }
+}
+/* ---- The headline ticker (views/ticker.js, ticker.js): between the tabs and what follows, in the room the window has
+   left. It never asks for room: its own width is nothing, it takes back the gap it would add, and under 11em wide it
+   is left out, so the bar's one row is as it would be without it. A plate in the bar's own colours with a gold rule
+   along its top; a gold plate that says which headlines these are; then the track, whose words pass under the plate's
+   slant at one end and are cut on the same slant at the other, through a strip that dims them first (a fade in two
+   flat steps: nothing here is a gradient); then the pause button.
+   The track holds the headlines twice and rolls by one copy's width, so the roll has no seam. It is the one motion in
+   the interface that does not end (ruling R79: ambient, paused by the pointer, by focus, by its button and by a hidden
+   tab; tests/theme.test.js names it). Under reduced motion or Fewer flashes nothing rolls (.gt-still: ticker.js shows
+   one headline at a time, with no animation). A phone has no room for it. ---- */
+.gtick {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-inline-end: calc(-1 * var(--gb-gap));
+  container-type: inline-size;
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .gtick {
+  display: none;
+}
+.gt-in {
+  --h: 2.25em; /* 36px at 16px */
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  height: var(--h);
+  margin-inline-end: var(--gb-gap);
+  padding-right: calc(var(--s) / 2);
+}
+.gt-in::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--panel-2);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.gt-in::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto var(--s);
+  height: 2px;
+  background: var(--tab-edge);
+}
+.gt-label {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  padding: 0 calc(var(--s) + 6px) 0 calc(var(--s) + 8px);
+  background: var(--tier-gold);
+  color: var(--art-dark);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  font: italic 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.gt-view {
+  position: relative;
+  flex: 1 1 0;
+  align-self: stretch;
+  min-width: 0;
+  margin-left: calc(-1 * var(--s));
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.gt-view::before,
+.gt-view::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: calc(var(--s) + 22px);
+  background: color-mix(in srgb, var(--panel-2) 64%, transparent);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.gt-view::before {
+  left: 0;
+}
+.gt-view::after {
+  right: 0;
+}
+.gt-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  height: 100%;
+  animation: gt-roll var(--gt-time, 60s) linear var(--gt-from, 0s) infinite;
+}
+.gt-run {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-width: 100cqw;
+}
+@keyframes gt-roll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.gtick:is(:hover, :focus-within) .gt-track,
+:is(.gt-paused, .gt-hidden) .gt-track {
+  animation-play-state: paused;
+}
+.gt-item {
+  color: var(--ink);
+  font: italic 700 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* Between two headlines: the slant, in gold. */
+.gt-sep {
+  --sh: 0.9em;
+  flex: none;
+  width: 7px;
+  height: var(--sh);
+  margin: 0 14px;
+  background: var(--tab-edge);
+  clip-path: polygon(
+    calc(var(--sh) * var(--slant)) 0,
+    100% 0,
+    calc(100% - var(--sh) * var(--slant)) 100%,
+    0 100%
+  );
+}
+/* Motion off: one headline, still, cut with an ellipsis where the window is short of room. */
+.gt-still .gt-track {
+  width: 100%;
+  animation: none;
+}
+.gt-still .gt-run {
+  min-width: 0;
+  width: 100%;
+  padding: 0 4px 0 calc(var(--s) + 12px);
+}
+.gt-still .gt-item {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gt-still :is(.gt-run + .gt-run, .gt-sep, .gt-item:not(.gt-on)),
+.gt-still .gt-view::before,
+.gt-still .gt-view::after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gt-track {
+    animation: none;
+  }
+}
+.gt-pause {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--h);
+  height: var(--h);
+  min-width: 32px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  color: var(--ink-2);
+}
+.gt-pause:hover {
+  color: var(--ink);
+  filter: none;
+}
+.gt-pause:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.gt-pause svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gt-icon-play,
+.gt-paused .gt-icon-pause {
+  display: none;
+}
+.gt-paused .gt-icon-play {
+  display: block;
+  fill: currentColor;
+}
+/* The room it has (after the rules above, which these override): under 11em it is left out. */
+@container (max-width: 11em) {
+  .gt-in {
+    display: none;
+  }
+}
+/* With little room the label plate goes, so the headlines have the width; the track then starts on the plate's own
+   slant. */
+@container (max-width: 22em) {
+  .gt-label {
+    display: none;
+  }
+  .gt-view {
+    margin-left: 0;
+    clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
   }
 }
 /* Settings and Help: at the bar's end, after the tiles or, with none (the live game), pushed there. */
@@ -326,6 +728,12 @@
 }
 .gb-live .gb-tab::after {
   height: 3px;
+}
+.gb-live .gtick {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+}
+.gb-live .gt-item {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
 }
 .gb-live .gb-icon {
   width: 18px;
