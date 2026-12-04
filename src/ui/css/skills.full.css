@@ -29,9 +29,22 @@
   ); /* how far a lane's top is right of its foot */
 }
 
-/* ---- The tree: three columns, with room on the right for the last lane's lean ---- */
+/* ---- The tree: three columns, with room on the right for the last lane's lean ----
+   The lanes lean, but the tree is a rectangle: the first lane's plate reaches past the tree's start and the last one's
+   past its end, and the tree cuts them there (its sideways clip), so they stand straight at its edges and no page shows
+   beside them; the slants between lanes stay. The base plate under them runs to the tree's end too. */
 :root[data-mode='full'] .st-tree {
   padding-right: var(--st-lean);
+  overflow-x: clip;
+}
+:root[data-mode='full'] .st-lane:nth-child(1 of .st-lane)::before {
+  left: calc(-2 * var(--st-lean));
+}
+:root[data-mode='full'] .st-lane:nth-last-child(1 of .st-lane)::before {
+  right: calc(-2 * var(--st-lean));
+}
+:root[data-mode='full'] .st-base {
+  margin-right: calc(-1 * var(--st-lean));
 }
 :root[data-mode='full'] .st-lane {
   position: relative;

@@ -116,7 +116,13 @@
   /* the slant on the plate's height (the content box and its 2px border on each side); only the layers inside can
      read the panel's size, so the panel itself never uses these two */
   --gp-s: calc((100cqh + 4px) * var(--slant));
-  --gp-clip: polygon(var(--gp-s) 0, 100% 0, calc(100% - var(--gp-s)) 100%, 0 100%);
+  /* each side leans (1) or stands straight (0): a panel at the start or end of a strip stands straight against the
+     strip's edge, so no page shows between them (shell-hubs.css); the slants between panels stay */
+  --gp-kl: 1;
+  --gp-kr: 1;
+  --gp-sl: calc(var(--gp-s) * var(--gp-kl));
+  --gp-sr: calc(var(--gp-s) * var(--gp-kr));
+  --gp-clip: polygon(var(--gp-sl) 0, 100% 0, calc(100% - var(--gp-sr)) 100%, 0 100%);
   /* the way's height: its share of the panel, but always room for its words, which its slanted clip would cut */
   --gp-way-h: clamp(
     calc(20px * var(--ts, 1) * var(--ls, 1)),
@@ -192,7 +198,7 @@
 .gp-panel > .gp-disc {
   position: absolute;
   top: 20px;
-  left: calc(var(--gp-s) + 22px);
+  left: calc(var(--gp-sl) + 22px);
   display: grid;
   place-items: center;
   width: 56px;
@@ -335,9 +341,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   clip-path: polygon(
-    calc(var(--wl) - 2px) 0,
-    calc(100% - var(--gp-s) + var(--wl) + 2px) 0,
-    calc(100% - var(--gp-s) + 2px) 100%,
+    calc(var(--wl) * var(--gp-kl) - 2px) 0,
+    calc(100% - var(--gp-sr) + var(--wl) * var(--gp-kr) + 2px) 0,
+    calc(100% - var(--gp-sr) + 2px) 100%,
     -2px 100%
   );
 }
@@ -492,17 +498,25 @@
     transform: translateX(480%) skewX(-12deg);
     transition: transform var(--t-feedback) var(--ease-game);
   }
-  :root:not(.a11y-reduced-motion) .gp-panel:active {
-    transform: scale(0.985);
+  /* A press gives: the drawing and the words settle back a little. The panel itself never shrinks, so its straight
+     sides stay on the window's and the strip's edges. */
+  :root:not(.a11y-reduced-motion) .gp-panel:active > .ka-art > svg {
+    transform: scale(1.01);
+  }
+  :root:not(.a11y-reduced-motion) .gp-panel:active > .gp-text {
+    transform: translateY(-3px);
   }
 }
 
 /* ---- The broadcast slab (views/panel.js slabHtml) ----
    A slanted plate on its ::before at the one angle, set on its height (--h, in em so it holds under text scaling); the
-   element stays a rectangle, so nothing in it is clipped. Its padding keeps the content inside the slant. */
+   element stays a rectangle, so nothing in it is clipped. Its padding keeps the content inside the slant. A slab as wide
+   as its box stands straight at its sides (--kl and --kr to 0; 1 leans), so no page shows beside it. */
 .gp-slab {
   --h: 4em;
   --s: calc(var(--h) * var(--slant));
+  --kl: 1;
+  --kr: 1;
   position: relative;
   isolation: isolate;
   min-height: var(--h);
@@ -514,5 +528,5 @@
   inset: 0;
   z-index: -1;
   background: var(--panel-2);
-  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  clip-path: polygon(calc(var(--s) * var(--kl)) 0, 100% 0, calc(100% - var(--s) * var(--kr)) 100%, 0 100%);
 }
