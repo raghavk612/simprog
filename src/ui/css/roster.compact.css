@@ -216,14 +216,13 @@
     display: none;
   }
   /* The court's lines are drawn with the basket at the top: turned a quarter, the basket is at the court's right end,
-     and the drawing takes the right part of the court, under twice as long as the court is tall. Its clip is the
-     court's slanted right edge, as seen from the turned drawing. The centre circle at the left end is the court's
-     ::after. */
+     and the drawing takes the right part of the court, under twice as long as the court is tall. Its clip is its own
+     box, as the court's is. The centre circle at the left end is the court's ::after. */
   :root[data-mode='compact'] .ct-lines {
     inset: 0 auto auto 0;
     width: var(--ct-high);
     height: min(100cqw, calc(1.7 * var(--ct-high)));
-    clip-path: polygon(0 0, 100% var(--ct-s), 100% 100%, 0 100%);
+    clip-path: var(--ct-clip);
     transform: translateX(100cqw) rotate(90deg);
     transform-origin: 0 0;
   }

@@ -24,6 +24,8 @@
 }
 .lr-strip {
   --h: calc(132px * var(--ts, 1) * var(--ls, 1));
+  --kl: 0; /* as wide as the wall under it: straight at both ends (game.css .gp-slab) */
+  --kr: 0;
   --lr-art: min(26%, 280px);
   display: grid;
   gap: 10px;
@@ -40,7 +42,7 @@
   width: calc(var(--lr-art) + var(--s));
   overflow: hidden;
   background: var(--art-plate);
-  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  clip-path: polygon(calc(var(--s) * var(--kl)) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
 }
 .lr-tiles {
   display: grid;
@@ -193,7 +195,12 @@
     inset: 0 0 auto 0;
     width: auto;
     height: var(--lr-band);
-    clip-path: polygon(var(--s) 0, 100% 0, 100% 100%, calc(var(--s) * 0.5) 100%);
+    clip-path: polygon(
+      calc(var(--s) * var(--kl)) 0,
+      100% 0,
+      100% 100%,
+      calc(var(--s) * 0.5 * var(--kl)) 100%
+    );
   }
 }
 

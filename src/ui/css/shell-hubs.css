@@ -281,10 +281,17 @@ body[data-view='hub'] #arena.hub-arena {
   block-size: var(--gs-h);
   padding-inline: calc(var(--gs-s) / 2);
 }
-/* Side by side, each panel reaches half its lean into its neighbours' columns, so the slanted edges meet. */
+/* Side by side, each panel reaches half its lean into its neighbours' columns, so the slanted edges meet; the first and
+   the last reach the strip's own edges and stand straight there, so the strip fills its box with no page beside it. */
 :is(.hm-panels, .sh-pages) > .gp-panel {
   width: auto;
   margin-inline: calc(var(--gs-s) / -2);
+}
+:is(.hm-panels, .sh-pages) > .gp-panel:first-child {
+  --gp-kl: 0;
+}
+:is(.hm-panels, .sh-pages) > .gp-panel:last-child {
+  --gp-kr: 0;
 }
 :root[data-facing='upright'] :is(.hm-panels, .sh-pages) {
   grid-auto-flow: row;
@@ -293,7 +300,10 @@ body[data-view='hub'] #arena.hub-arena {
   min-block-size: calc(100dvh - 190px);
   padding-inline: 0;
 }
+/* Stacked, every row meets both edges of its box, so it stands straight on both. */
 :root[data-facing='upright'] :is(.hm-panels, .sh-pages) > .gp-panel {
+  --gp-kl: 0;
+  --gp-kr: 0;
   margin-inline: 0;
 }
 .sh-head {

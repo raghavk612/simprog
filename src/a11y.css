@@ -1483,7 +1483,12 @@ dialog:has(.settings) .modal-content {
   inset: 0;
   z-index: -1;
   background: var(--page);
-  clip-path: polygon(var(--si) 0, 100% 0, calc(100% - var(--si)) 100%, 0 100%);
+  clip-path: polygon(
+    calc(var(--si) * var(--gp-kl, 1)) 0,
+    100% 0,
+    calc(100% - var(--si) * var(--gp-kr, 1)) 100%,
+    0 100%
+  );
 }
 .a11y-high-contrast .gp-slab::after {
   --si: calc(var(--s) - 4px * var(--slant));
@@ -1492,7 +1497,12 @@ dialog:has(.settings) .modal-content {
   inset: 2px;
   z-index: -1;
   background: var(--page);
-  clip-path: polygon(var(--si) 0, 100% 0, calc(100% - var(--si)) 100%, 0 100%);
+  clip-path: polygon(
+    calc(var(--si) * var(--kl, 1)) 0,
+    100% 0,
+    calc(100% - var(--si) * var(--kr, 1)) 100%,
+    0 100%
+  );
 }
 .a11y-high-contrast .gp-panel > .ka-scrim,
 .a11y-high-contrast .pc-face::before,
