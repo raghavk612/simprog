@@ -19,10 +19,16 @@ let rolled = 0; // how far into the headlines the track has rolled, in px
 let turn = 0; // the still form: which headline shows
 let swapTimer = 0;
 let syncFrame = 0;
+let settleFrame = 0;
+let pointerAt = null; // where a mouse or pen last was, [x, y] in the window; null for a finger, or once it has left
 
 const ticker = () => document.querySelector('#app .gtick');
-// Whether the pointer is over the ticker or the keyboard's focus is in it: either stops it, unless Play was just pressed.
-const attended = el => el.matches(':hover') || !!el.querySelector(':focus-visible');
+// Whether the pointer rests on the ticker. A redraw puts a new ticker under a pointer that has not moved, and a new
+// element is not :hover until the pointer next moves, so the place the pointer was last seen is asked as well.
+const underPointer = el =>
+  el.matches(':hover') || (!!pointerAt && el.contains(document.elementFromPoint(...pointerAt)));
+// Whether the pointer is on the ticker or the keyboard's focus is in it: either stops it, unless Play was just pressed.
+const attended = el => underPointer(el) || !!el.querySelector(':focus-visible');
 // Whether the ticker is drawn at all: not on a phone, nor in a bar with no room for it.
 const displayed = el => {
   const inner = el.querySelector('.gt-in');
@@ -66,6 +72,7 @@ export function syncTicker() {
   el.classList.toggle('gt-still', still);
   el.classList.toggle('gt-hidden', document.hidden);
   el.classList.toggle('gt-resumed', resumed);
+  settleAfterRedraw();
   if (still) {
     showTurn(el);
     if (displayed(el)) swapTimer = setInterval(nextTurn, TICKER_SWAP_MS);
@@ -101,22 +108,48 @@ export function toggleTicker() {
   button?.setAttribute('title', name);
   return paused;
 }
-// The pointer has left the ticker, or focus has: once neither is on it, they stop it again the next time they come.
-// What has just left is known from the event; only the other is asked of the page.
+// Play's hold on the roll ends once the pointer and the keyboard's focus have both left the ticker; after that they
+// stop it again the next time they come.
+function endResume(el) {
+  resumed = false;
+  el?.classList.remove('gt-resumed');
+}
+// The pointer has left the ticker, or focus has. What has just left is known from the event; only the other is asked
+// of the page.
 function settleResume(e) {
   if (!resumed || !(e.target instanceof Element)) return;
   const el = e.target.closest('.gtick');
   if (!el || (e.relatedTarget instanceof Node && el.contains(e.relatedTarget))) return; // still inside it
-  const stillThere = e.type === 'focusout' ? el.matches(':hover') : !!el.querySelector(':focus-visible');
-  if (stillThere) return;
-  resumed = false;
-  el.classList.remove('gt-resumed');
+  const stillThere = e.type === 'focusout' ? underPointer(el) : !!el.querySelector(':focus-visible');
+  if (!stillThere) endResume(el);
+}
+// A redraw replaces the ticker, and the one it replaces takes the pointer and the focus with it without a word: no
+// pointerout, no focusout. So after a redraw, once render() has put focus back, the new ticker is asked whether
+// either is still on it; and a pointer seen moving anywhere else has left it, whatever events were lost.
+function settleAfterRedraw() {
+  cancelAnimationFrame(settleFrame);
+  if (!resumed) return;
+  settleFrame = requestAnimationFrame(() => {
+    const el = ticker();
+    if (resumed && !(el && attended(el))) endResume(el);
+  });
+}
+function notePointer(e) {
+  pointerAt = e.pointerType === 'touch' ? null : [e.clientX, e.clientY];
+  if (!resumed) return;
+  const el = ticker();
+  if (!el || !(e.target instanceof Node)) return;
+  if (!el.contains(e.target) && !el.querySelector(':focus-visible')) endResume(el);
 }
 
 window.addEventListener('resize', resync);
 document.fonts?.addEventListener?.('loadingdone', resync);
 document.addEventListener('visibilitychange', () => ticker()?.classList.toggle('gt-hidden', document.hidden));
 for (const type of ['pointerout', 'focusout']) document.addEventListener(type, settleResume);
+document.addEventListener('pointermove', notePointer, { passive: true });
+document.documentElement.addEventListener('pointerleave', () => {
+  pointerAt = null; // the pointer has left the window
+});
 onSettingsChange(type => {
   if (type === 'a11y') resync();
 });

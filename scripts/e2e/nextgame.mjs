@@ -561,6 +561,60 @@ const tickerPauses = {
   },
 };
 
+// A redraw replaces the ticker under a pointer that has not moved, and the old one need send no pointerout or
+// focusout (Chrome mostly does; a browser that does not is stood in for here by swallowing both). Play's hold on the
+// roll must still end when the pointer or the focus leaves, so that they pause it the next time.
+const resumeEndsAfterRedraw = {
+  name: 'nextgame ticker: after Play and a redraw, the pointer or focus leaving and coming back pauses it again',
+  viewport: WIDE,
+  save: 'mid',
+  settings: MOVING,
+  media: { reducedMotion: 'no-preference' },
+  run: async (page, h) => {
+    await h.idle();
+    const BUTTON = `${TICKER} .gt-pause`;
+    const stateNow = async () => (await page.evaluate(tickerNow)).rolls[0]?.state;
+    const redraw = async () => {
+      await page.evaluate(async () => (await import('/src/ui/shell.js')).render());
+      await page.evaluate(frames, 3);
+    };
+    // no pointerout and no focusout reach the page from here on, as when the element they would come from is gone
+    await page.evaluate(() => {
+      for (const type of ['pointerout', 'focusout'])
+        window.addEventListener(type, e => e.stopImmediatePropagation(), true);
+    });
+
+    // the pointer: pause, Play, then the page is drawn again with the pointer still on the button
+    await page.hover(BUTTON);
+    await page.click(BUTTON);
+    await page.click(BUTTON);
+    h.check((await stateNow()) === 'running', 'Play rolls with the pointer on the button');
+    await redraw();
+    h.check((await stateNow()) === 'running', 'a redraw under the pointer leaves it rolling');
+    await page.mouse.move(10, 400);
+    await page.evaluate(frames, 2);
+    h.check((await stateNow()) === 'running', 'the pointer gone, it rolls on');
+    await page.hover(`${TICKER} .gt-view`);
+    h.check((await stateNow()) === 'paused', 'and the pointer coming back pauses it');
+    await page.mouse.move(10, 400);
+
+    // the keyboard: Play with focus on the button, then a screen change takes the focus to the new page
+    await page.focus('#app .gbar .gb-shop');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    h.check((await stateNow()) === 'running', 'Play rolls with focus on the button');
+    h.check(await h.open('season'), 'the Journal opens, and focus goes to it');
+    await page.evaluate(frames, 3);
+    h.check((await stateNow()) === 'running', 'it rolls on the new page');
+    await page.focus('#app .gbar .gb-shop');
+    await page.keyboard.press('Tab');
+    const focused = await page.evaluate(() => document.activeElement?.className ?? '');
+    h.check(/gt-pause/.test(focused), `Tab reaches the button again (${focused})`);
+    h.check((await stateNow()) === 'paused', 'and focus coming back pauses it');
+  },
+};
+
 // A replay of an old possession plays in the gym on the live game's row: the season's headlines are not what is on
 // the court, so the row has no ticker until the replay is left.
 const replayHasNoTicker = {
@@ -726,6 +780,7 @@ export const scenarios = [
   ),
   tickerRolls,
   tickerPauses,
+  resumeEndsAfterRedraw,
   replayHasNoTicker,
   ...[DESKTOP, LAPTOP].map(tickerLive),
   ...['en', 'it', 'hi'].map(lang => phoneStrip(lang)),

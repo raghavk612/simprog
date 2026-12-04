@@ -83,7 +83,9 @@
   --nx-window: min(100vw, var(--shell-max));
 }
 :root[data-mode='full']:is(:lang(es), :lang(fr), :lang(it)) .gb-next {
-  --nx-min: 3.8em; /* their tile first shows in a window that holds it only just: 5px less column keeps the spare */
+  /* their tile first shows in a window that holds it only just: a least column of 61px, 11px under the others' 72px,
+     keeps the spare there */
+  --nx-min: 3.8em;
 }
 :root[data-mode='full'] .gb-nx-when {
   max-width: clamp(0px, var(--nx-wide), 30em);
