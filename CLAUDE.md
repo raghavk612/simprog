@@ -56,8 +56,9 @@ npm run motion:render -- --out ui-shots/motion   # path diagrams, frame strips a
 `npm test` does not render anything. For interface work run `npm run check:ui` (it needs Google Chrome; it
 starts its own server and builds its own saves), then look at the screenshots from `--shots` for the pages you
 touched. The live game and the drills are not covered by it: check those by hand in `npm run dev`, through the UI
-(title → Continue → the next-step button). The first-game walkthrough locks clicks outside its highlight, so start
-a season with "Walk me through the first game" unticked when testing something else.
+(title → Continue → the next-step button). The first-game walkthrough locks nothing, but its cards and the ring on what
+they point at open over the page and a card on the live game holds play, so start a season with "Walk me through the
+first game" unticked when testing something else.
 In `npm run dev` only, the backquote key (`` ` ``) toggles 64× playback, so a watched game takes about 30 s
 (quarter breaks still stop it); production builds drop the shortcut.
 Also in dev only, `window.__kangsArena` is the gym: during a watched game you can stage a play, e.g.

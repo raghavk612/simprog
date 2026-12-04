@@ -283,7 +283,7 @@ function tipoffAction(lineupBad) {
   const tip = html`
     ${btn(t('game.tipOff'), 'start-match', `${primary ? 'secondary' : 'primary'} wide`, `${line ? `aria-describedby="${why}"` : ''} ${blocked ? 'disabled' : ''}`)}
     ${line ? `<p class="tipoff-why" id="${why}">${line}</p>` : ''}`;
-  // .page-action holds only the purple button (a phone docks it above the tab bar); a secondary Tip off and its line
+  // .page-action holds only the purple button (a phone docks it at the screen's foot); a secondary Tip off and its line
   // stay in the page's flow, under it on a desktop.
   return html`
     <div class="tipoff-action">
