@@ -3,10 +3,26 @@
 // sweep, flyIn on leaving it). cameraFrame points the camera each frame: with the athletes' broadcast look, Auto and
 // Follow hand it to the broadcast director (src/director.js); otherwise the classic follow camera and the classic auto
 // director (autoDirector: wide, track, Player view, baseline). A user dragging the view switches to court
-// (the 'cameramode' event tells the UI).
+// (the 'cameramode' event tells the UI). In Player view another player's body right at the lens fades out (nearFade,
+// src/nearFade.js); every other view draws everyone in full (restoreHead).
 import * as THREE from 'three';
 import { CLIP_SECONDS } from '../basketball.js';
 import { titleCamera, flyIn, titleFov, STILL } from '../title.js';
+import { fadeFor, easeFade, nearestPart, addNearFade, BODY_CAPSULES } from '../nearFade.js';
+
+const JOINTS = [...new Set(BODY_CAPSULES.flatMap(([a, b]) => [a, b]))],
+  _part = new THREE.Vector3(),
+  _local = new THREE.Matrix4(),
+  _world = new THREE.Matrix4(),
+  CLASSIC_PART = 0.12; // a classic figure's part (a box or a ball), as a radius round its centre
+/* Where an object is in the world this frame, worked out from its and its parents' transforms without writing any of their
+   matrices (the frame's own matrix update stays where it was: the pose code reads them). */
+function worldPosition(o, out) {
+  _world.identity();
+  for (let x = o; x; x = x.parent)
+    _world.premultiply(x.matrixAutoUpdate ? _local.compose(x.position, x.quaternion, x.scale) : x.matrix);
+  return out.setFromMatrixPosition(_world);
+}
 
 export const cameraMethods = {
   setView(mode) {
@@ -258,16 +274,97 @@ export const cameraMethods = {
     this.camera.position.lerp(eye, kp);
     this.fpLook.lerp(look, kl);
     this.camera.lookAt(this.fpLook);
+    this.nearFade();
   },
   restoreHead() {
     if (this.camera.near !== 0.1) {
       this.camera.near = 0.1; // the first-person near-clip (see firstPerson) is only for that view
       this.camera.updateProjectionMatrix();
     }
+    if (this.nearFaded) {
+      this.nearFaded = false;
+      for (const p of this.people) this.setNearFade(p, 1);
+    }
     const o = this.fpHidden;
     if (!o) return;
     this.fpHidden = null;
     o.visible = true;
+  },
+  /* Player view, each frame: every other player's body fades by how near its nearest part is to the eye (src/nearFade.js),
+     eased frame to frame on the game clock; a body that was not faded last frame (the view just started, or he was the
+     followed player until now) takes its fade at once. The followed player is hidden, never faded. */
+  nearFade() {
+    const eye = this.camera.position,
+      dt = this.frameDt ?? 1 / 60,
+      frame = (this.nearFrame = (this.nearFrame || 0) + 1);
+    this.nearFaded = true;
+    for (const p of this.people) {
+      const u = p.userData;
+      if (p === this.fpHidden) {
+        this.setNearFade(p, 1);
+        continue;
+      }
+      // (most of the floor is metres away: no need to look at his joints)
+      const away = Math.hypot(p.position.x - eye.x, p.position.z - eye.z) > 2.5,
+        want = away ? 1 : fadeFor(this.bodyNear(p, eye) ?? Infinity),
+        fresh = u.nearFadeAt !== frame - 1;
+      u.nearFadeAt = frame;
+      this.setNearFade(p, fresh ? want : easeFade(u.nearFade ?? 1, want, dt));
+    }
+  },
+  /* How near (metres) the nearest part of a player's body is to the eye: an athlete's limbs and trunk as capsules between
+     his joints, a classic figure's parts as balls round their centres. */
+  bodyNear(p, eye) {
+    const body = p.userData.body;
+    if (!body) return null;
+    if (body.bones) {
+      const joints = {};
+      for (const n of JOINTS) {
+        const b = body.bones[n];
+        if (b) joints[n] = worldPosition(b, new THREE.Vector3());
+      }
+      return nearestPart(eye, joints);
+    }
+    let d = Infinity;
+    body.root.traverse(o => {
+      if (o.isMesh) d = Math.min(d, worldPosition(o, _part).distanceTo(eye) - CLASSIC_PART);
+    });
+    return Number.isFinite(d) ? Math.max(0, d) : null;
+  },
+  /* One player's near fade: on the player (the contact shadow, the AO pass and the classic batch read it there), on his
+     body and on each of its materials' uniform. */
+  setNearFade(p, f) {
+    const u = p.userData,
+      body = u.body;
+    if (u.nearFade === f && (!body || body.nearFade === f)) return;
+    u.nearFade = f;
+    if (!body) return;
+    body.nearFade = f;
+    for (const k of body.nearUniforms || []) k.value = f;
+  },
+  /* Gives a body's materials the near fade (once, as the body is put on, so nothing compiles later in Player view). The
+     captain badge's material is one for every player: it takes the fade of the player it is drawn on as it is drawn. */
+  prepareNearFade(body) {
+    if (!body?.root) return;
+    const uniforms = new Set();
+    body.root.traverse(o => {
+      if (!o.isMesh) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (!m) continue;
+        const k = addNearFade(m);
+        if (m === this.capMat)
+          o.onBeforeRender = function () {
+            const f = body.nearFade ?? 1;
+            if (k.value !== f) {
+              k.value = f;
+              m.uniformsNeedUpdate = true;
+            }
+          };
+        else uniforms.add(k);
+      }
+    });
+    body.nearUniforms = [...uniforms];
+    body.nearFade = 1;
   },
   /* TV director for Auto camera: wide for the setup, tracking for the drive, then a first-person look at the rim (Kangs) or a baseline angle (visitors) on the shot. Returns true when the first-person shot is active. */
   autoDirector() {
