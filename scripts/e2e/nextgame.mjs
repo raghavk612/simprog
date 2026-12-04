@@ -4,6 +4,7 @@
 // rolls in the room the bar has left, on the laptop's bar and on the live game's slim row, stops under the pointer, on
 // its button and in a hidden tab, and is still when motion is off. The bar stays one row with nothing lapped, in
 // English, Spanish and Japanese. Home's strip on a phone carries the same matchup.
+import { MOTION_MS } from '../../src/ui/uiMotion.js';
 import { TICKER_PX_PER_S, TICKER_SWAP_MS } from '../../src/ui/views/ticker.js';
 
 const WIDE = [1600, 900], // the bar at its fullest: the tile in full and the ticker beside it
@@ -29,6 +30,7 @@ const TILE = '#app .gbar .gb-next',
   TICKER = '#app .gbar .gtick';
 const SPEED_SLACK = 0.15; // on the roll's speed, measured over a few frames
 const ROLL_MS = 600; // how long the roll is watched
+const BEAT_MS = MOTION_MS.reveal; // how long a ticker just come on screen holds still before it rolls
 const near = (a, b, by = NEAR_PX) => Math.abs(a - b) <= by;
 
 // ---- In the page ----
@@ -169,6 +171,18 @@ const resize = async (page, width, height) => {
 const viewIs = (page, view) =>
   page
     .waitForFunction(v => document.body.dataset.view === v, view)
+    .then(
+      () => true,
+      () => false,
+    );
+// Waits for the ticker's roll: one that has just come on screen holds still for a beat first. False if it never rolls.
+const rolls = page =>
+  page
+    .waitForFunction(
+      () => document.querySelector('#app .gbar .gt-track')?.getAnimations()[0]?.playState === 'running',
+      null,
+      { timeout: BEAT_MS * 5 },
+    )
     .then(
       () => true,
       () => false,
@@ -404,6 +418,7 @@ const tickerRolls = {
   media: { reducedMotion: 'no-preference' },
   run: async (page, h) => {
     await h.idle();
+    h.check(await rolls(page), 'once Home has arrived, the ticker rolls');
     const t = await page.evaluate(tickerNow);
     h.check(
       t?.shown && t.width >= TICKER_MIN_PX,
@@ -460,6 +475,7 @@ const tickerPauses = {
   media: { reducedMotion: 'no-preference' },
   run: async (page, h) => {
     await h.idle();
+    await rolls(page);
     const BUTTON = `${TICKER} .gt-pause`;
     const stateNow = async () => (await page.evaluate(tickerNow)).rolls[0]?.state;
     // whether the track is moving: its place now and a moment later
@@ -572,6 +588,7 @@ const resumeEndsAfterRedraw = {
   media: { reducedMotion: 'no-preference' },
   run: async (page, h) => {
     await h.idle();
+    await rolls(page);
     const BUTTON = `${TICKER} .gt-pause`;
     const stateNow = async () => (await page.evaluate(tickerNow)).rolls[0]?.state;
     const redraw = async () => {
@@ -650,6 +667,12 @@ const tickerLive = viewport => ({
     h.check(await viewIs(page, GAME), 'This week opens the game being played');
     await page.waitForSelector('#app .gbar.gb-live');
     await page.evaluate(frames, 3);
+    const first = await page.evaluate(tickerNow);
+    h.check(
+      first?.shown && first.rolls[0]?.state === 'paused',
+      `it comes on the row holding still (${JSON.stringify(first?.rolls)})`,
+    );
+    h.check(await rolls(page), 'and rolls a beat later');
     const t = await page.evaluate(tickerNow),
       bar = await page.evaluate(barNow);
     h.check(t?.shown && t.width >= TICKER_MIN_PX, `the ticker shows in the row’s free stretch (${t?.width})`);

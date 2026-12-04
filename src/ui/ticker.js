@@ -8,9 +8,14 @@
 // there: it rolls on until both have left, and only then do they stop it again. Under reduced motion or Fewer flashes
 // nothing rolls: one headline shows at a time and the next takes its place every few seconds, with no animation,
 // under the same pauses.
+//
+// A ticker that was already rolling rolls on through a redraw, from the place it had reached. One that has only just
+// come on screen (the season opening, the live game's row at Tip off, a window made wide enough for it) appears with
+// no entrance of its own and holds still for a beat before it rolls, so its roll is never part of the way into play
+// (ruling R84): nothing moves there.
 import { t } from '../i18n/index.js';
 import { onSettingsChange } from '../settings.js';
-import { reducedMotion } from './uiMotion.js';
+import { MOTION_MS, reducedMotion } from './uiMotion.js';
 import { TICKER_PX_PER_S, TICKER_SWAP_MS } from './views/ticker.js';
 
 let paused = false; // the coach's own pause, kept for the session
@@ -21,6 +26,10 @@ let swapTimer = 0;
 let syncFrame = 0;
 let settleFrame = 0;
 let pointerAt = null; // where a mouse or pen last was, [x, y] in the window; null for a finger, or once it has left
+let wasRolling = false; // whether a track was rolling, or stopped mid-roll, just before the redraw
+let holdUntil = 0; // a ticker just come on screen holds still until then (performance.now())
+let holdTimer = 0;
+const BEAT_MS = MOTION_MS.reveal; // that beat: as long as a screen takes to arrive
 
 const ticker = () => document.querySelector('#app .gtick');
 // Whether the pointer rests on the ticker. A redraw puts a new ticker under a pointer that has not moved, and a new
@@ -42,7 +51,8 @@ const isStill = () => reducedMotion() || document.documentElement.classList.cont
 // Before render() replaces the page: remembers how far the track has rolled, so the new one carries on from there.
 export function noteTickerRoll() {
   const track = document.querySelector('#app .gt-track');
-  if (!track || !track.getAnimations().length) return;
+  wasRolling = !!track && track.getAnimations().length > 0;
+  if (!wasRolling) return;
   rolled = -new DOMMatrixReadOnly(getComputedStyle(track).transform).m41;
 }
 
@@ -83,6 +93,17 @@ export function syncTicker() {
   if (!(width > 0)) return; // not shown (a phone, or a bar with no room for it): nothing to time
   track.style.setProperty('--gt-time', `${width / TICKER_PX_PER_S}s`);
   track.style.setProperty('--gt-from', `${-(rolled % width) / TICKER_PX_PER_S}s`);
+  holdABeat(el);
+}
+// A ticker that was not rolling before this redraw has just come on screen: it holds still for a beat, then rolls. A
+// second redraw inside the beat keeps what is left of it.
+function holdABeat(el) {
+  clearTimeout(holdTimer);
+  const now = performance.now();
+  if (!wasRolling) holdUntil = now + BEAT_MS;
+  const left = holdUntil - now;
+  el.classList.toggle('gt-wait', left > 0);
+  if (left > 0) holdTimer = setTimeout(() => ticker()?.classList.remove('gt-wait'), left);
 }
 // The same, once per frame at most, keeping the roll's place: for a change that comes without a render().
 function resync() {

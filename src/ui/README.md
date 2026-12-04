@@ -118,7 +118,9 @@ write templates over as many lines as you like. Put text from the save or the da
   `ticker.js` rolls it): the one motion that does not end (ruling R79), so it stops under the pointer, with the
   keyboard's focus on its button, on that button and in a hidden tab (Play starts it at once, though the pointer or
   focus that pressed it is still there), is one still headline under reduced motion or Fewer flashes, and gives
-  screen readers a plain list that is never a live region. A replay in the gym has no ticker. The bar's figures in
+  screen readers a plain list that is never a live region. One that has only just come on screen (the season
+  opening, the live row at Tip off) holds still for a beat before it rolls, so its roll is never part of the way into
+  play (ruling R84). A replay in the gym has no ticker. The bar's figures in
   `css/shell.full.css` keep 22px spare, for one more digit of tokens. The page draws under a phone's
   notch (`index.html` `viewport-fit=cover`), so in compact mode every screen keeps clear of the side insets
   (`--safe-l`, `--safe-r` and `--safe-x` in `css/shell.compact.css`; `scripts/e2e/access.mjs` stands a notch in on

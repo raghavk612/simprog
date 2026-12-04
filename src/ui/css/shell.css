@@ -568,9 +568,10 @@
   }
 }
 /* Stopped: under the pointer or with the keyboard's focus in it, unless Play was just pressed there (.gt-resumed:
-   ticker.js keeps it until both have left); by the coach's pause; in a hidden tab. */
+   ticker.js keeps it until both have left); by the coach's pause; in a hidden tab; and for a beat when it has only
+   just come on screen (.gt-wait), so its roll never starts on the way into play. */
 .gtick:is(:hover, :has(:focus-visible)):not(.gt-resumed) .gt-track,
-:is(.gt-paused, .gt-hidden) .gt-track {
+:is(.gt-paused, .gt-hidden, .gt-wait) .gt-track {
   animation-play-state: paused;
 }
 .gt-item {
