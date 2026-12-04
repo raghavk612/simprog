@@ -587,6 +587,20 @@ const hubs = [
       h.check((await badged()) === '', `with no badge (${await badged()})`);
     },
   },
+  {
+    name: 'season (finished): the Journal’s one purple is New season, the way forward',
+    viewport: DESKTOP,
+    save: 'finished',
+    settings: MOVING,
+    run: async (page, h) => {
+      if (!h.check(await h.open('season'), 'the Journal opens')) return;
+      const way = await page.evaluate(purples);
+      h.check(
+        way.length === 1 && way[0].startsWith('new-season:'),
+        `New season is the one purple (${way.join('; ')})`,
+      );
+    },
+  },
 ];
 
 const lockers = [

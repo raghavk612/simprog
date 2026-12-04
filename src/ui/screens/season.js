@@ -164,7 +164,7 @@ export function journal() {
               <p>
                 ${t('journal.summary', { coach: esc(state.coach), w: state.wins, l: state.losses, fans: formatNumber(state.fans), chem: Math.round(state.chemistry) })}
               </p>
-              ${btn(t('journal.newSeason'), 'new-season', 'secondary')}
+              ${btn(t('journal.newSeason'), 'new-season', 'primary')}
               ${btn(t('journal.export'), 'export', 'secondary')}
             </section>
             ${reportCard()}`
