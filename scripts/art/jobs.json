@@ -86,20 +86,6 @@
   {
     "files": [
       {
-        "url": "models/locker.obj",
-        "default": "accent"
-      }
-    ],
-    "w": 800,
-    "h": 600,
-    "az": 24,
-    "el": 10,
-    "zoom": 0.85,
-    "out": "renders/empty-skills.png"
-  },
-  {
-    "files": [
-      {
         "url": "models/coin.obj",
         "default": "metal"
       }
@@ -111,20 +97,5 @@
     "zoom": 0.66,
     "ground": false,
     "out": "renders/coin.png"
-  },
-  {
-    "files": [
-      {
-        "url": "models/whistle.obj",
-        "default": "chrome"
-      }
-    ],
-    "w": 288,
-    "h": 288,
-    "az": 20,
-    "el": 24,
-    "zoom": 1.05,
-    "ground": false,
-    "out": "renders/whistle.png"
   }
 ]

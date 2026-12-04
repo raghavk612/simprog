@@ -4973,23 +4973,6 @@ dialog:has(.unlock-pop) {
   width: 1em;
   height: 1em;
 }
-.effect-list > .strength-badge {
-  border: 1px solid currentColor;
-  font-weight: 600;
-}
-.effect-list > .strength-badge.low {
-  color: var(--good);
-  background: var(--panel-2);
-}
-.effect-list > .strength-badge.medium {
-  color: var(--score);
-  background: var(--panel-2);
-}
-.effect-list > .strength-badge.high {
-  color: var(--bad);
-  background: var(--panel-2);
-}
-
 .shot-overview {
   display: grid;
   grid-template-columns: 140px 1fr;

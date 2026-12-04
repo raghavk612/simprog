@@ -23,12 +23,11 @@ const size = f => fs.statSync(new URL(`../public/images/ui/${f}`, import.meta.ur
 test('an empty state shows its render only while it is empty', () => {
   const s = season();
   assert.equal(emptyArt('season', s), 'empty-journal', 'no game played yet');
-  assert.equal(emptyArt('skills', s), 'empty-skills', 'no skill learned yet');
   assert.equal(emptyArt('bracket', s), 'empty-bracket', 'a seed to show before the run');
   s.results.push({ won: true, home: 50, away: 40, opponent: 'x', date: 'd' });
   assert.equal(emptyArt('season', s), null, 'a result is in the Journal');
   s.skills = ['corner'];
-  assert.equal(emptyArt('skills', s), null, 'a skill is learned');
+  assert.equal(emptyArt('skills', s), null, 'the Skill tree has no render');
   assert.equal(emptyArt('roster', s), null, 'no other page has one');
   s.finished = true;
   assert.equal(emptyArt('bracket', s), null, 'the bracket is real after the season');
@@ -81,13 +80,12 @@ test('every wired file exists, in both formats, within the spec budgets', () => 
     assert.ok(size(`hero-${g}@2x.avif`) <= 120 * 1024, `hero ${g} avif`);
     assert.ok(size(`hero-${g}@2x.webp`) <= 120 * 1024, `hero ${g} webp`);
   }
-  for (const e of ['journal', 'bracket', 'skills'])
+  for (const e of ['journal', 'bracket'])
     for (const f of set(`empty-${e}`, ['', '@2x'])) assert.ok(size(f) <= 80 * 1024, f);
   for (const f of ['hardwood.avif', 'hardwood.webp']) assert.ok(size(f) <= 60 * 1024, f);
   assert.ok(size('grain.webp') <= 6 * 1024, 'grain tile');
-  for (const n of ['coin', 'whistle'])
-    for (const px of [24, 48, 72])
-      for (const x of ['avif', 'webp']) assert.ok(size(`${n}-${px}.${x}`) <= 6 * 1024, `${n}-${px}.${x}`);
+  for (const px of [24, 48, 72])
+    for (const x of ['avif', 'webp']) assert.ok(size(`coin-${px}.${x}`) <= 6 * 1024, `coin-${px}.${x}`);
   for (const px of [42, 84, 126])
     for (const x of ['avif', 'webp']) assert.ok(size(`logo-${px}.${x}`) <= 10 * 1024, `logo-${px}.${x}`);
 });
@@ -104,5 +102,5 @@ test('a glyph image that failed is not emitted again: later renders draw the SVG
     assert.match(g, /art-glyph no-img/);
     assert.match(g, /<svg class="sb-coin"/);
   }
-  assert.match(glyphImage('whistle', '<path/>', 'coach-glyph'), /<img /, 'only the failed asset is dropped');
+  assert.match(glyphImage('ball', '<path/>', 'coach-glyph'), /<img /, 'only the failed asset is dropped');
 });

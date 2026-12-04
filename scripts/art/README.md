@@ -1,6 +1,6 @@
 # UI art: Houdini models rendered with Three.js
 
-The page-header and empty-state pictures, the token coin and the whistle in `public/images/ui/` were modelled
+The page-header and empty-state pictures and the token coin in `public/images/ui/` were modelled
 procedurally in Houdini 22 (scene `kangs-ui-props.hipnc`, kept with the OBJ exports in the art folder outside this repo:
 `~/coding/kangs-assets/houdini/` on the team Mac). Houdini Apprentice watermarks its renders, so Houdini is used for
 modelling only: each model is exported as OBJ with named primitive groups (`metal`, `accent`, `accent2`, `white`,

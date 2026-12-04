@@ -77,7 +77,6 @@ export function installGlyphFallback(doc = document) {
 export function emptyArt(v, s) {
   if (v === 'season') return s.results.length ? null : 'empty-journal';
   if (v === 'bracket') return bracketSeed(s) ? 'empty-bracket' : null;
-  if (v === 'skills') return s.skills?.length ? null : 'empty-skills';
   return null;
 }
 // The empty state's picture, displayed at 400 × 300 and scaled by theme.css; '' where the page has no render or it is hidden.
