@@ -11,7 +11,7 @@ import {
   BODY_CAPSULES,
 } from '../src/nearFade.js';
 import { cameraMethods } from '../src/arena/cameras.js';
-import { classicBody, attachBody } from '../src/players.js';
+import { classicBody, attachBody, disposeBody } from '../src/players.js';
 import { ClassicBatch } from '../src/classicBatch.js';
 
 test('near fade: drawn in full from NEAR_FADE.full, gone at NEAR_FADE.gone and closer, smooth between', () => {
@@ -195,30 +195,63 @@ test('Player view: leaving it draws every body in full again, and other cameras 
   assert.equal(me.visible, true);
 });
 
-test('Player view: a captain badge (one material for every player) is faded per player as it is drawn', () => {
+test('Player view: back in it, or on another followed player, a body at the lens is at its fade on the first frame', () => {
+  const a = gym(),
+    [me, close, far] = a.people;
+  a.fpHidden = me;
+  me.visible = false;
+  a.camera.position.set(0, 1.75, 0);
+  for (let i = 0; i < 5; i++) a.nearFade();
+  assert.equal(fadeOf(close), 0);
+  // (a) another camera for a while (the Auto director cuts away), then Player view again: the defender is still there
+  a.restoreHead();
+  assert.equal(fadeOf(close), 1);
+  a.fpHidden = me;
+  me.visible = false;
+  a.nearFade();
+  assert.equal(fadeOf(close), 0, 're-entry: no fade out from full');
+  // (b) the followed player changes (firstPerson puts the last one back with restoreHead, then hides the new one)
+  for (let i = 0; i < 5; i++) a.nearFade();
+  a.restoreHead();
+  a.fpHidden = far;
+  far.visible = false;
+  a.nearFade();
+  assert.equal(fadeOf(close), 0, 'a new followed player: no fade out from full');
+  assert.equal(fadeOf(me), 0, 'the one followed until now, now at the lens, is not drawn whole first');
+});
+
+test('Player view: the captain badge has a material of its own per player, sharing the shared texture, and fades with him', () => {
   const a = gym(),
     [me, close, far] = a.people,
-    shared = new THREE.MeshBasicMaterial();
+    map = new THREE.Texture(),
+    shared = new THREE.MeshBasicMaterial({ map });
   a.capMat = shared;
   const badge = b => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), shared);
     b.userData.body.root.add(m);
+    a.prepareNearFade(b.userData.body);
     return m;
   };
   const [bc, bf] = [badge(close), badge(far)];
-  a.prepareNearFade(close.userData.body);
-  a.prepareNearFade(far.userData.body);
+  assert.notEqual(bc.material, shared);
+  assert.notEqual(bc.material, bf.material);
+  assert.equal(bc.material.map, map);
+  assert.ok(!shared.userData.kNearFade, 'the shared material is left as it is');
   a.fpHidden = me;
   a.camera.position.set(0, 1.75, 0);
   a.nearFade();
-  const u = shared.userData.kNearFade;
-  bc.onBeforeRender();
-  assert.equal(u.value, 0);
-  assert.equal(shared.uniformsNeedUpdate, true);
-  shared.uniformsNeedUpdate = false;
-  bf.onBeforeRender();
-  assert.equal(u.value, 1);
-  assert.equal(shared.uniformsNeedUpdate, true);
+  assert.equal(bc.material.userData.kNearFade.value, 0);
+  assert.equal(bf.material.userData.kNearFade.value, 1);
+  // put away with the body: its own material goes, the shared texture stays
+  let gone = 0,
+    freed = 0;
+  map.addEventListener('dispose', () => gone++);
+  bc.material.addEventListener('dispose', () => freed++);
+  const keep = a.releaseNearFade(close.userData.body);
+  assert.ok(keep.has(shared) && keep.has(bc.material));
+  disposeBody(close.userData.body, keep);
+  assert.equal(gone, 0, 'the shared texture is not freed');
+  assert.equal(freed, 1, "the badge's own material is freed");
 });
 
 test('classic batch: each figure carries its near fade per instance (1 unless Player view sets it)', () => {

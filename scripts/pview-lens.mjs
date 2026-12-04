@@ -10,6 +10,7 @@
 //   node scripts/pview-lens.mjs --out ui-shots/pview/lens-before
 //   node scripts/pview-lens.mjs --out ui-shots/pview/lens-after --moments ui-shots/pview/lens-before/summary.json
 //   options: --levels high  --sizes desktop,phone  --plays 2  --measure 3 (every Nth frame)  --seconds 12  --near 0.7
+//            --keep 0.08  --dof 8 (depth of field forced on in Player view, focused 8 m ahead: a check)
 import fs from 'node:fs';
 import { serve, launch, fixture, restage, openGym, takeOver, forceLevel } from './gym-harness.mjs';
 
@@ -25,6 +26,7 @@ const out = opt('out', 'ui-shots/pview/lens'),
   seconds = +opt('seconds', 12),
   nPlays = +opt('plays', 2),
   near = +opt('near', 0.7),
+  dof = opt('dof') ? +opt('dof') : 0, // --dof 8: the depth of field forced on in Player view, focused 8 m ahead (a check)
   keepAbove = +opt('keep', 0.08),
   moments = opt('moments') ? JSON.parse(fs.readFileSync(opt('moments'), 'utf8')).saved || [] : [];
 const SIZES = { desktop: [1280, 800], phone: [390, 844] };
@@ -58,7 +60,7 @@ try {
       await forceLevel(page, level);
       await page.evaluate(() => document.querySelector('[data-camera="player"]')?.click());
       await takeOver(page);
-      await page.evaluate(installLens, near);
+      await page.evaluate(installLens, [near, dof]);
       for (let pi = 0; pi < PLAYS.length; pi++) {
         const tag = `${sz}-${level}-p${pi}`,
           want = new Set(moments.filter(m => m.tag === tag).map(m => m.f));
@@ -164,7 +166,7 @@ async function toReplay(page) {
 
 /* In the page: __pviewLens(f0, n, k, want, keep) steps n frames (numbered from f0), draws and measures every kth, and
    returns the picture of any frame in want and of any measured frame whose bodies cover more than keep. */
-async function installLens(near) {
+async function installLens([near, dof]) {
   const a = window.__kangsArena,
     r = a.renderer,
     url = performance
@@ -175,6 +177,14 @@ async function installLens(near) {
     cam = a.camera.clone(),
     size = new THREE.Vector2(),
     color = new THREE.Color();
+  if (dof && a.look?.setDof) {
+    const set = a.look.setDof.bind(a.look),
+      ahead = new THREE.Vector3();
+    a.look.setDof = (point, aperture, dt) =>
+      a.fpActive
+        ? set(a.camera.getWorldDirection(ahead).multiplyScalar(dof).add(a.camera.position), 2, 1)
+        : set(point, aperture, dt);
+  }
   let rt = null,
     buf = null;
   const cover = bodiesOnly => {

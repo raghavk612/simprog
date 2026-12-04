@@ -107,7 +107,7 @@ export const castMethods = {
     this.prepareNearFade(body); // Player view's near fade (cameras.js), compiled in from the start
     const old = attachBody(p, body),
       who = p.userData.person;
-    if (old && old !== body && !old.shared) disposeBody(old, new Set([this.capMat]));
+    if (old && old !== body && !old.shared) disposeBody(old, this.releaseNearFade(old));
     p.userData.identity = null;
     if (who) {
       this.setIdentity(p, { ...who, plate: p.userData.plate }, who.home);

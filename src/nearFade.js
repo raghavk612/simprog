@@ -94,10 +94,15 @@ export function nearestPart(eye, joints) {
 // GLSL: an ordered 4x4 (Bayer) threshold per pixel, and the test that drops a fragment of a faded body
 export const DITHER_GLSL = `
 float kNearBayer(vec2 p) {
- ivec2 q = ivec2(mod(floor(p), 4.0));
- int i = q.x + q.y * 4;
- float m[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
- return (m[i] + 0.5) / 16.0;
+ // an ordered 8x8 (Bayer) threshold, built from the 2x2 one at three scales: 64 levels, a fine even screen
+ vec2 q = mod(floor(p), 8.0);
+ float v = 0.0, s = 1.0;
+ for (int k = 0; k < 3; k++) {
+  vec2 b = mod(floor(q / s), 2.0);
+  v += (2.0 * b.x * (1.0 - b.y) + 3.0 * b.y * (1.0 - b.x) + b.x * b.y) * pow(4.0, float(2 - k));
+  s *= 2.0;
+ }
+ return (v + 0.5) / 64.0;
 }`;
 export const nearFadeTest = fade =>
   ` if (${fade} < 0.999 && kNearBayer(gl_FragCoord.xy) >= ${fade}) discard;`;
