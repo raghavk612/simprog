@@ -185,9 +185,10 @@ function celebrate(key, tokensBefore, { inSheet, held }) {
   countTo($('.st-tokens-n'), tokensBefore, state.tokens);
   playOnce($(`.st-path[data-from="${key}"]`), 'draw');
   if (next) playOnce($(`#skill-${next}`), 'st-pop');
-  // The panel's lane: only where it is drawn, so a class never waits out its time on a hidden element.
+  // The panel's lane: only where it is drawn (it has boxes), so a class never waits out its time on a hidden element.
+  // Asked of its boxes, not checkVisibility(), which Safari has only from 17.4.
   const lane = app.querySelector('.st-detail .st-more');
-  if (lane?.checkVisibility()) {
+  if (lane?.getClientRects().length) {
     playOnce(lane.querySelector(`.st-meter-segs i[data-key="${key}"]`), 'st-tick');
     if (next) playOnce(lane.querySelector(`button.st-leads[data-key="${next}"]`), 'st-pop');
   }

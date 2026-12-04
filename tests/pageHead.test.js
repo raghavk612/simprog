@@ -191,6 +191,25 @@ test('a slim band, whose own size is near the floor, lets the word shrink to thr
   // A full band's size is far above the floor, so its floor is unchanged.
   assert.equal(ghostFit({ one: 2400, room, size: 173 }).size, GHOST_FLOOR);
 });
+test('only a slim band shrinks the word under the floor: a full band at a small text size keeps two lines', () => {
+  // Text size 0.7: the full band's ghost size is 67.2 px, three quarters of which is under the floor. The band is still
+  // tall enough for two lines, so a name that fits on two at the floor goes on two, as it did, never on one smaller line.
+  const full = { w: 200, h: 152 },
+    two = ghostFit({ one: 250, two: 150, room: full, size: 67.2 });
+  assert.equal(two.lines, 2);
+  assert.ok(two.size >= GHOST_FLOOR, `${two.size}`);
+  // A single word there that needs less than the floor is left out, not shrunk.
+  assert.deepEqual(ghostFit({ one: 250, room: full, size: 67.2 }), {
+    size: GHOST_FLOOR,
+    lines: 1,
+    squeezed: true,
+  });
+  // The same name in a band too short for two lines at the floor (a slim band) does shrink, on one line.
+  const slim = ghostFit({ one: 250, two: 150, room: { w: 200, h: 72 }, size: 67.2 });
+  assert.equal(slim.lines, 1);
+  assert.equal(slim.squeezed, false);
+  assert.ok(slim.size < GHOST_FLOOR && slim.size >= 67.2 * GHOST_SHRINK, `${slim.size}`);
+});
 test('a name is whole or left out, never cut: one that cannot show whole is hidden however wide its span', () => {
   // Beside the docked way forward at 1280 the span is about 108 px: JOURNAL at the floor is 218 px.
   const narrow = { w: 108, h: 152 };
