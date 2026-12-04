@@ -2195,11 +2195,14 @@ export default {
     keysOff: 'Key moments off.',
   },
   nextgame: {
-    today: 'Today',
-    tomorrow: 'Tomorrow',
-    inDays: 'In {{n}} days',
     away: '@',
-    open: '{{label}}: {{where}} {{opp}}, {{date}}. {{when}}. Open {{page}}',
+    open: '{{label}}: {{where}} {{opp}}, {{date}}. Open {{page}}',
+    prepDays: {
+      one: '{{n}} prep day',
+      many: '{{n}} prep days',
+      other: '{{n}} prep days',
+    },
+    openWhen: '{{label}}: {{where}} {{opp}}, {{date}}. {{when}}. Open {{page}}',
   },
   ticker: {
     name: 'Headlines',

@@ -2336,11 +2336,14 @@ export default {
     keysOff: '見どころのみをオフにしました。',
   },
   nextgame: {
-    today: '今日',
-    tomorrow: '明日',
-    inDays: '{{n}}日後',
     away: '@',
-    open: '{{label}}：{{where}} {{opp}}、{{date}}。{{when}}。{{page}}を開く',
+    open: '{{label}}：{{where}} {{opp}}、{{date}}。{{page}}を開く',
+    prepDays: {
+      one: '準備{{n}}日',
+      many: '準備{{n}}日',
+      other: '準備{{n}}日',
+    },
+    openWhen: '{{label}}：{{where}} {{opp}}、{{date}}。{{when}}。{{page}}を開く',
   },
   ticker: {
     name: 'ヘッドライン',

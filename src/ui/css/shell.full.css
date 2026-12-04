@@ -28,44 +28,44 @@
      tabs' names, its label and its day words set them), with 16px to spare for one more digit of tokens. */
   --gb-rest: calc(1174px * var(--ts, 1));
   --gb-rest-tight: calc(1003px * var(--ts, 1));
-  --gb-when-from: calc(1414px * var(--ts, 1));
-  --gb-when: calc(84px * var(--ts, 1));
+  --gb-when-from: calc(1422px * var(--ts, 1));
+  --gb-when: calc(92px * var(--ts, 1));
 }
 :root[data-mode='full']:lang(es) {
   --gb-rest: calc(1253px * var(--ts, 1));
   --gb-rest-tight: calc(1081px * var(--ts, 1));
-  --gb-when-from: calc(1484px * var(--ts, 1));
-  --gb-when: calc(75px * var(--ts, 1));
+  --gb-when-from: calc(1521px * var(--ts, 1));
+  --gb-when: calc(112px * var(--ts, 1));
 }
 :root[data-mode='full']:lang(fr) {
   --gb-rest: calc(1250px * var(--ts, 1));
   --gb-rest-tight: calc(1079px * var(--ts, 1));
-  --gb-when-from: calc(1508px * var(--ts, 1));
-  --gb-when: calc(102px * var(--ts, 1));
+  --gb-when-from: calc(1532px * var(--ts, 1));
+  --gb-when: calc(126px * var(--ts, 1));
 }
 :root[data-mode='full']:lang(it) {
   --gb-rest: calc(1304px * var(--ts, 1));
   --gb-rest-tight: calc(1133px * var(--ts, 1));
-  --gb-when-from: calc(1556px * var(--ts, 1));
-  --gb-when: calc(96px * var(--ts, 1));
+  --gb-when-from: calc(1614px * var(--ts, 1));
+  --gb-when: calc(154px * var(--ts, 1));
 }
 :root[data-mode='full']:lang(ja) {
   --gb-rest: calc(1285px * var(--ts, 1));
   --gb-rest-tight: calc(1099px * var(--ts, 1));
-  --gb-when-from: calc(1527px * var(--ts, 1));
-  --gb-when: calc(70px * var(--ts, 1));
+  --gb-when-from: calc(1545px * var(--ts, 1));
+  --gb-when: calc(88px * var(--ts, 1));
 }
 :root[data-mode='full']:lang(zh) {
   --gb-rest: calc(1173px * var(--ts, 1));
   --gb-rest-tight: calc(987px * var(--ts, 1));
-  --gb-when-from: calc(1415px * var(--ts, 1));
-  --gb-when: calc(70px * var(--ts, 1));
+  --gb-when-from: calc(1424px * var(--ts, 1));
+  --gb-when: calc(79px * var(--ts, 1));
 }
 :root[data-mode='full']:lang(hi) {
   --gb-rest: calc(1229px * var(--ts, 1));
   --gb-rest-tight: calc(1041px * var(--ts, 1));
-  --gb-when-from: calc(1475px * var(--ts, 1));
-  --gb-when: calc(68px * var(--ts, 1));
+  --gb-when-from: calc(1523px * var(--ts, 1));
+  --gb-when: calc(116px * var(--ts, 1));
 }
 
 /* ---- The bar ---- */

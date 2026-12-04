@@ -97,8 +97,8 @@ write templates over as many lines as you like. Put text from the save or the da
   button, the back control, the screen's name), and the layout mode shows one, so turning a phone never re-renders. A
   phone has no tab bar: Home is its menu, and Settings and Help are on Home's strip. The Next game tile is a matchup
   graphic and a button that opens Game day (`views/nextGame.js`; never the purple fill): the opponent's crest, a gold
-  plate that says home or away, the school's colour as a stripe where it shows, and how many days off the game is on
-  the week's own clock (the prep days left). A gold band crosses it once on arrival and when the next game changes
+  plate that says home or away, the school's colour as a stripe where it shows, and the day word: the prep days the
+  week has left ("3 prep days", never a calendar countdown), "Game day", or nothing during a break. A gold band crosses it once on arrival and when the next game changes
   (`navMotion.js nextGlints`). Between the tabs and the tiles, in whatever room is left, is the headline ticker
   (`views/ticker.js` reads its headlines from the save, `ticker.js` rolls it): the one motion that does not end
   (ruling R79), so it stops under the pointer, on focus, on its button and in a hidden tab, is one still headline

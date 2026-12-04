@@ -2347,11 +2347,14 @@ export default {
     keysOff: 'मुख्य पल बंद।',
   },
   nextgame: {
-    today: 'आज',
-    tomorrow: 'कल',
-    inDays: '{{n}} दिन में',
     away: '@',
-    open: '{{label}}: {{where}} {{opp}}, {{date}}। {{when}}। {{page}} खोलें',
+    open: '{{label}}: {{where}} {{opp}}, {{date}}। {{page}} खोलें',
+    prepDays: {
+      one: 'तैयारी का {{n}} दिन',
+      many: 'तैयारी के {{n}} दिन',
+      other: 'तैयारी के {{n}} दिन',
+    },
+    openWhen: '{{label}}: {{where}} {{opp}}, {{date}}। {{when}}। {{page}} खोलें',
   },
   ticker: {
     name: 'सुर्खियाँ',

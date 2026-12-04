@@ -3,7 +3,7 @@
 // nextPanel) carries the gold badge and the purple plate, and is the screen's one way forward. Above them a strip with
 // the brand, the tokens, the next game, and Settings and Help.
 import * as E from '../../engine.js';
-import { t, has, formatNumber, localeTag } from '../../i18n/index.js';
+import { t, counted, formatNumber } from '../../i18n/index.js';
 import { planCap } from '../../prepPlan.js';
 import { NAV, nextPanel, nextStepKey, nextStepLabel, tabTarget } from '../nav.js';
 import { issueText } from '../lists.js';
@@ -25,13 +25,6 @@ const QUESTION = icon(
 export const TOOL_ICONS = { settings: GEAR, rules: QUESTION };
 
 // ---- The lines ----
-
-// A count in its language's plural form (<key>.one, .many or .other; the seven languages use no other): `n` picks the
-// form, and `params` are the string's numbers, already formatted.
-function counted(key, n, params) {
-  const form = new Intl.PluralRules(localeTag()).select(n);
-  return t(has(`${key}.${form}`) ? `${key}.${form}` : `${key}.other`, params);
-}
 
 // This week: the break's name during a break; while planning the week is the step, the step and the days planned out
 // of the days left; at tip-off the game and where it is; otherwise the step in its own words.

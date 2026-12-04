@@ -1,8 +1,7 @@
 // The headline ticker in the top bar, as a model and markup only: no DOM, so node's tests build it (ui/ticker.js
-// rolls it in the page). During a game it
-// reads the game (the score, the quarter and the clock, then the last plays); otherwise the season (the last result,
-// the streak, the record, the place in the table, the next game, who is hurt, the top scorer, the tokens the last game
-// earned) with the entry's three FBLA lines mixed in. Every headline is a fact in the save, and one the save lacks is
+// rolls it in the page). During a game it reads the game (the score, the quarter and the clock, then the last
+// plays); otherwise the season (the last result, the streak, the record, the place in the table, the next game, who
+// is hurt, the top scorer, the tokens the last game earned) with the entry's three FBLA lines mixed in. Every headline is a fact in the save, and one the save lacks is
 // left out. The season keeps only a won–lost table of the other teams (engine.js updateStandings), so there are no
 // other games' scores to show.
 import * as E from '../../engine.js';

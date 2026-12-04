@@ -2404,11 +2404,14 @@ export default {
     keysOff: 'Momentos clave desactivados.',
   },
   nextgame: {
-    today: 'Hoy',
-    tomorrow: 'Mañana',
-    inDays: 'En {{n}} días',
     away: '@',
-    open: '{{label}}: {{where}} {{opp}}, {{date}}. {{when}}. Abrir {{page}}',
+    open: '{{label}}: {{where}} {{opp}}, {{date}}. Abrir {{page}}',
+    prepDays: {
+      one: '{{n}} día de prep.',
+      many: '{{n}} días de prep.',
+      other: '{{n}} días de prep.',
+    },
+    openWhen: '{{label}}: {{where}} {{opp}}, {{date}}. {{when}}. Abrir {{page}}',
   },
   ticker: {
     name: 'Titulares',

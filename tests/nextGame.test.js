@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
+import { setLanguage } from '../src/i18n/index.js';
 import { TEAM_COLORS } from '../src/teamColors.js';
 import {
   STRIPE_CONTRAST_MIN,
@@ -28,25 +29,52 @@ const playOne = s => {
 };
 const WHITE = '#ffffff';
 
-test('the game is as many days off as the week has prep days left', () => {
-  // Arrange
+// A week of its own: the preseason break is over, so the week's prep days are what is left before the game.
+const week = () => {
   const s = season();
+  E.endBreak(s);
+  return s;
+};
+
+test('the count is the prep days the week has left before the game', () => {
+  // Arrange
+  const s = week();
   // Act and assert
   assert.equal(daysToGame({ ...s, actions: 3 }), 3);
   assert.equal(daysToGame({ ...s, actions: 1 }), 1);
-  assert.equal(daysToGame({ ...s, actions: 0 }), 0, 'the week is planned: the game is today');
+  assert.equal(daysToGame({ ...s, actions: 0 }), 0, 'the week is planned: it is game day');
   assert.equal(daysToGame({ ...s, actions: 9 }), 3, 'a week never has more than its three days');
 });
-test('a season that is over, or a game being played, has no days to count', () => {
+test('a game being played is game day', () => {
+  const s = week();
+  E.startMatch(s);
+  assert.equal(daysToGame(s), 0);
+});
+test('there is nothing to count during a break or once the season is over', () => {
   const s = season();
-  assert.equal(daysToGame({ ...s, finished: true }), null);
+  assert.ok(E.breakDue(s), 'a new season opens on the preseason break');
+  assert.equal(daysToGame(s), null, 'the break stands before the week: its prep days have not begun');
+  assert.equal(daysToGame({ ...week(), finished: true }), null);
   assert.equal(daysToGame(null), null);
 });
-test('the day word says today, tomorrow, or in how many days', () => {
-  assert.equal(dayWord(0), 'Today');
-  assert.equal(dayWord(1), 'Tomorrow');
-  assert.equal(dayWord(3), 'In 3 days');
+test('the day word counts prep days, so it is never read as a calendar countdown', () => {
+  assert.equal(dayWord(3), '3 prep days');
+  assert.equal(dayWord(2), '2 prep days');
+  assert.equal(dayWord(1), '1 prep day', 'in its singular form');
+  assert.equal(dayWord(0), 'Game day');
   assert.equal(dayWord(null), '', 'nothing to count: no word');
+  for (const days of [0, 1, 2, 3]) assert.doesNotMatch(dayWord(days), /today|tomorrow|^in \d/i);
+});
+test('the day word has its plural forms in every language', async t => {
+  t.after(() => setLanguage('en', { persist: false }));
+  for (const code of ['en', 'es', 'fr', 'it', 'hi', 'ja', 'zh']) {
+    await setLanguage(code, { persist: false });
+    for (const days of [1, 2, 3]) {
+      const word = dayWord(days);
+      assert.ok(word.includes(String(days)) && !/\{\{|nextgame\./.test(word), `${code} ${days}: ${word}`);
+    }
+    assert.ok(dayWord(0) && !/\d/.test(dayWord(0)), `${code}: ${dayWord(0)}`);
+  }
 });
 test('contrast is WCAG’s ratio, the same either way round', () => {
   assert.equal(contrastRatio('#000000', WHITE), 21);
@@ -77,7 +105,7 @@ test('the model reads the next game from the save', () => {
   assert.equal(m.name, g.opponent);
   assert.equal(m.home, !!g.home);
   assert.equal(m.days, 3, 'a new week has its three prep days');
-  assert.equal(m.when, 'In 3 days');
+  assert.equal(m.when, '3 prep days');
   assert.match(m.date, /2026|2027/, 'the date in full');
   assert.ok(m.date.startsWith(m.day), `the short date opens the full one (${m.day} / ${m.date})`);
 });
@@ -109,16 +137,17 @@ test('the bar’s tile is one button that opens Game day and says so', () => {
   assert.doesNotMatch(h, /class="[^"]*\bprimary\b/, 'never a second purple button');
 });
 test('the tile shows the crest, the plate and the day word', () => {
-  const s = season(),
+  const s = week(),
     home = nextGameTileHtml({ ...nextGameModel(s), home: true, name: 'Bothell' }),
     away = nextGameTileHtml({ ...nextGameModel(s), home: false, name: 'Bothell' });
   assert.match(home, /class="gb-nx-where"[^>]*>VS</);
   assert.match(away, /class="gb-nx-where"[^>]*>@</);
   assert.match(home, /<img[^>]+opponents\/bothell\.png/);
-  assert.match(home, /class="gb-nx-day">In 3 days</);
+  assert.match(home, /class="gb-nx-day">3 prep days</);
+  assert.match(home, /class="gb-nx-k-day">3 prep days</, 'and in the label’s place, for a narrower window');
 });
 test('the stripe is the school’s colour, and is left out where it would not show', () => {
-  const m = nextGameModel(season());
+  const m = nextGameModel(week());
   assert.match(
     nextGameTileHtml({ ...m, stripe: '#1733a1' }),
     /style="--opp:#1733a1"/,
@@ -140,4 +169,29 @@ test('Home’s strip on a phone carries the same matchup as one button', () => {
   assert.match(h, /^<button class="hm-next" data-view="game"/);
   assert.ok(h.includes(m.name) && h.includes(m.when) && h.includes(m.day));
   assert.match(/aria-label="([^"]*)"/.exec(h)[1], /Open Game day$/);
+});
+test('during a break the tile says no day word: the label stands in its place, and the name leaves it out', () => {
+  // Arrange: a new season, with the preseason break still open
+  const m = nextGameModel(season());
+  // Act
+  const tile = nextGameTileHtml(m),
+    strip = nextGameStripHtml(m);
+  // Assert
+  assert.equal(m.days, null);
+  assert.equal(m.when, '');
+  assert.doesNotMatch(tile, /gb-nx-day/, 'no day word over the date');
+  assert.match(tile, /class="gb-nx-k-day">Next game</, 'a narrower window keeps the label');
+  assert.match(tile, /class="gb-nx-date">/);
+  assert.doesNotMatch(strip, /hm-nx-day/);
+  for (const h of [tile, strip]) {
+    const label = /aria-label="([^"]*)"/.exec(h)[1];
+    assert.match(label, /^Next game: (vs|at) [^.]+, [^.]+\. Open Game day$/, label);
+  }
+});
+test('on game day the tile says so, in words and in its name', () => {
+  const m = nextGameModel({ ...week(), actions: 0 }),
+    h = nextGameTileHtml(m);
+  assert.equal(m.when, 'Game day');
+  assert.match(h, /class="gb-nx-day">Game day</);
+  assert.match(/aria-label="([^"]*)"/.exec(h)[1], /\. Game day\. Open Game day$/);
 });

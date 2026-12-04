@@ -2186,11 +2186,14 @@ export default {
     keysOff: '已关闭关键时刻。',
   },
   nextgame: {
-    today: '今天',
-    tomorrow: '明天',
-    inDays: '{{n}}天后',
     away: '@',
-    open: '{{label}}：{{where}} {{opp}}，{{date}}。{{when}}。打开{{page}}',
+    open: '{{label}}：{{where}} {{opp}}，{{date}}。打开{{page}}',
+    prepDays: {
+      one: '备战{{n}}天',
+      many: '备战{{n}}天',
+      other: '备战{{n}}天',
+    },
+    openWhen: '{{label}}：{{where}} {{opp}}，{{date}}。{{when}}。打开{{page}}',
   },
   ticker: {
     name: '头条',

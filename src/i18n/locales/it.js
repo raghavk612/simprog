@@ -2424,11 +2424,14 @@ export default {
     keysOff: 'Momenti chiave disattivati.',
   },
   nextgame: {
-    today: 'Oggi',
-    tomorrow: 'Domani',
-    inDays: 'Tra {{n}} giorni',
     away: '@',
-    open: '{{label}}: {{where}} {{opp}}, {{date}}. {{when}}. Apri {{page}}',
+    open: '{{label}}: {{where}} {{opp}}, {{date}}. Apri {{page}}',
+    prepDays: {
+      one: '{{n}} giorno di prep.',
+      many: '{{n}} giorni di prep.',
+      other: '{{n}} giorni di prep.',
+    },
+    openWhen: '{{label}}: {{where}} {{opp}}, {{date}}. {{when}}. Apri {{page}}',
   },
   ticker: {
     name: 'Titoli',

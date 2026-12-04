@@ -56,6 +56,12 @@ export const has = key => typeof lookup(en, key) === 'string';
 // A whole object from the active language (falling back to English), such as the commentary templates.
 export const section = key => lookup(packs[current], key) ?? lookup(en, key);
 export const formatNumber = n => Number(n).toLocaleString(localeTag());
+// A count in its language's plural form (<key>.one, .many or .other; the seven languages use no other): `n` picks the
+// form, and `params` are the string's numbers, already formatted.
+export function counted(key, n, params) {
+  const form = new Intl.PluralRules(localeTag()).select(n);
+  return t(has(`${key}.${form}`) ? `${key}.${form}` : `${key}.other`, params);
+}
 // Schedule dates are stored as m/d/yyyy.
 function scheduleDate(text, parts) {
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);

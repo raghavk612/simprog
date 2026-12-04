@@ -1,8 +1,10 @@
 // The next game as a matchup graphic, as a model and markup only: no DOM, so node's tests build it. The bar's tile
 // (css/shell.css .gb-next) and Home's strip on a phone (css/shell-hubs.css .hm-next) draw the same model: a gold plate
-// that says home or away, the opponent's crest on a white disc, its name, the date and how many days off the game is.
+// that says home or away, the opponent's crest on a white disc, its name, the date and the day word (the prep days the
+// week has left, or "Game day").
 // Each is one button that opens Game day, named in full for screen readers; it is never the purple way forward.
-import { t, formatDate, formatDay, formatNumber } from '../../i18n/index.js';
+import * as E from '../../engine.js';
+import { t, counted, formatDate, formatDay, formatNumber } from '../../i18n/index.js';
 import { crestText, logoSlug, opponentLogo } from '../../logos.js';
 import { planCap } from '../../prepPlan.js';
 import { TEAM_COLORS } from '../../teamColors.js';
@@ -39,19 +41,22 @@ export function stripeColor(name) {
     [colors.primary, colors.secondary].find(c => contrastRatio(c, CREST_DISC) >= STRIPE_CONTRAST_MIN) ?? null
   );
 }
-// How many days off the next game is, on the week's own clock: the prep days the week has left (the game follows the
-// last of them). null when there is no game to wait for: the season is over, or the game is being played.
+// How many prep days the week has left before the next game: 0 on game day (the week is planned, or the game is being
+// played). null where there is nothing to count: the season is over, or a break stands before the week, whose prep
+// days have not begun.
 export function daysToGame(s) {
-  return !s || s.finished || s.match ? null : planCap(s);
+  if (!s || s.finished) return null;
+  if (s.match) return 0;
+  return E.breakDue(s) ? null : planCap(s);
 }
-// The day word: "Today", "Tomorrow", "In 3 days"; nothing when there are no days to count.
+// The day word: "3 prep days", "1 prep day", "Game day"; nothing where there is nothing to count. It counts the week's
+// own prep days and says so, so beside a real date ("Dec 5") it is never read as a calendar countdown.
 export function dayWord(days) {
   if (days == null) return '';
-  if (days <= 0) return t('nextgame.today');
-  return days === 1 ? t('nextgame.tomorrow') : t('nextgame.inDays', { n: formatNumber(days) });
+  return days <= 0 ? t(`nav.${GAME_VIEW}`) : counted('nextgame.prepDays', days, { n: formatNumber(days) });
 }
 // The next game, or null once the season is over: { name, home, date (in full), day (the date without its year),
-// days, when (the day word), logo (the crest's URL, or null), letters (shown when there is no logo), stripe (the
+// days, when (the day word, or '' where there is none), logo (the crest's URL, or null), letters (shown when there is no logo), stripe (the
 // school's colour, or null) and key, which changes when the next game does }.
 export function nextGameModel(s) {
   const next = s ? scorebugData(s).next : null;
@@ -74,9 +79,10 @@ export function nextGameModel(s) {
 
 // ---- The markup ----
 
-// The button's name: "Next game: at Bothell, Dec 1, 2026. In 3 days. Open Game day".
+// The button's name: "Next game: vs Redmond, Dec 5, 2026. 3 prep days. Open Game day", without the day word where
+// there is none.
 const openLabel = m =>
-  t('nextgame.open', {
+  t(m.when ? 'nextgame.openWhen' : 'nextgame.open', {
     label: t('bracket.status.next'),
     where: t(m.home ? 'data.vs' : 'data.at'),
     opp: m.name,
@@ -95,14 +101,17 @@ const crestHtml = (m, cls) =>
   }</span>`;
 // The school's colour, as a custom property the stylesheet draws; the stripe is left out where there is none.
 const hasStripe = m => HEX.test(m.stripe ?? '');
+// The day word, left out where there is none.
+const dayHtml = (m, cls) => (m.when ? `<b class="${cls}-day">${esc(m.when)}</b>` : '');
 const stripeStyle = m => (hasStripe(m) ? ` style="--opp:${m.stripe}"` : '');
 const stripeHtml = m => (hasStripe(m) ? '<i class="gb-nx-stripe" aria-hidden="true"></i>' : '');
 
 // The bar's tile. `m` is nextGameModel's; the parts are for the eye (the button carries the whole sentence). The day word
 // is there twice: over the date in a wide window, and in the label's place in a narrower one, which has no room for
-// the date (css/shell.full.css shows one).
+// the date (css/shell.full.css shows one). With no day word the label keeps its place and the date stands alone.
 export function nextGameTileHtml(m) {
-  const label = esc(openLabel(m));
+  const label = esc(openLabel(m)),
+    kicker = t('bracket.status.next');
   return html`
     <button class="gb-tile gb-next" data-view="${GAME_VIEW}" aria-label="${label}" title="${label}"${stripeStyle(m)}>
       <span class="gb-nx-fx" aria-hidden="true"><i class="gb-nx-edge"></i><i class="gb-nx-shine"></i></span>
@@ -110,11 +119,11 @@ export function nextGameTileHtml(m) {
       ${stripeHtml(m)}
       ${crestHtml(m, 'gb-nx')}
       <span class="gb-nx-id">
-        <span class="gb-nx-k"><span class="gb-nx-k-label">${t('bracket.status.next')}</span><span class="gb-nx-k-day">${esc(m.when)}</span></span>
+        <span class="gb-nx-k"><span class="gb-nx-k-label">${kicker}</span><span class="gb-nx-k-day">${m.when ? esc(m.when) : kicker}</span></span>
         <b class="gb-nx-name">${esc(m.name)}</b>
       </span>
       <span class="gb-nx-when">
-        <span class="gb-nx-when-in"><b class="gb-nx-day">${esc(m.when)}</b><span class="gb-nx-date">${esc(m.day)}</span></span>
+        <span class="gb-nx-when-in">${dayHtml(m, 'gb-nx')}<span class="gb-nx-date">${esc(m.day)}</span></span>
       </span>
     </button>`;
 }
@@ -129,6 +138,6 @@ export function nextGameStripHtml(m) {
         <span class="hm-next-k">${t('scorebug.next')}</span>
         <b class="hm-nx-name">${esc(m.name)}</b>
       </span>
-      <span class="hm-nx-when"><b class="hm-nx-day">${esc(m.when)}</b><span class="hm-nx-date">${esc(m.day)}</span></span>
+      <span class="hm-nx-when">${dayHtml(m, 'hm-nx')}<span class="hm-nx-date">${esc(m.day)}</span></span>
     </button>`;
 }

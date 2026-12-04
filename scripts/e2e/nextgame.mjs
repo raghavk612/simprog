@@ -199,11 +199,11 @@ const opensGameDay = {
       `a button that opens Game day (${tile?.tag}, ${tile?.view})`,
     );
     h.check(
-      /^Next game: (vs|at) \S.*, .*\d{4}\. (Today|Tomorrow|In \d days)\. Open Game day$/.test(tile.name),
+      /^Next game: (vs|at) \S.*, .*\d{4}\. (\d prep days?|Game day)\. Open Game day$/.test(tile.name),
       `its name says the game, the date, the day word and where it leads (${tile.name})`,
     );
     h.check(tile.crest, 'it shows the opponent’s crest, or its letters');
-    h.check(/Redmond/.test(tile.words) && /In 3 days/.test(tile.words), `its words: ${tile.words}`);
+    h.check(/Redmond/.test(tile.words) && /3 prep days/.test(tile.words), `its words: ${tile.words}`);
     await page.click(TILE);
     h.check(await viewIs(page, GAME), 'a click opens Game day');
     await h.idle();

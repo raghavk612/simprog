@@ -2473,11 +2473,14 @@ export default {
     keysOff: 'Moments clés désactivés.',
   },
   nextgame: {
-    today: 'Aujourd’hui',
-    tomorrow: 'Demain',
-    inDays: 'Dans {{n}} jours',
     away: '@',
-    open: '{{label}} : {{where}} {{opp}}, {{date}}. {{when}}. Ouvrir {{page}}',
+    open: '{{label}} : {{where}} {{opp}}, {{date}}. Ouvrir {{page}}',
+    prepDays: {
+      one: '{{n}} jour de prépa',
+      many: '{{n}} jours de prépa',
+      other: '{{n}} jours de prépa',
+    },
+    openWhen: '{{label}} : {{where}} {{opp}}, {{date}}. {{when}}. Ouvrir {{page}}',
   },
   ticker: {
     name: 'Titres',
