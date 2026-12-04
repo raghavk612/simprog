@@ -11,6 +11,7 @@ import {
   lastWeekPlan,
   suggestedPlan,
   prepPrimary,
+  prepOffersGame,
   placeCard,
   takeCard,
   fillSlots,
@@ -138,6 +139,23 @@ test('Prep’s purple button is Home’s next step: Run the week only when plann
   E.autoLineup(s);
   assert.equal(E.nextStep(s).id, 'tipoff');
   assert.equal(prepPrimary(s), 'game', 'no slot left: Go to the game');
+});
+
+test('Prep offers a secondary Go to the game only when its purple button leads somewhere else', () => {
+  const s = game();
+  assert.equal(prepPrimary(s), 'step', 'the break comes first');
+  assert.equal(prepOffersGame(s), true, 'the break is purple, and the game waits as a secondary button');
+  s.deferPre = true;
+  assert.equal(prepPrimary(s), 'run');
+  assert.equal(prepOffersGame(s), true, 'Run the week is purple, and the game waits');
+  while (s.actions > 0) E.train(s, 'recovery');
+  E.autoLineup(s);
+  assert.equal(prepPrimary(s), 'game');
+  assert.equal(prepOffersGame(s), false, 'Go to the game is the purple button itself');
+  E.startMatch(s);
+  assert.equal(E.nextStep(s).view, 'game');
+  assert.equal(prepPrimary(s), 'step', 'the live game is the next step');
+  assert.equal(prepOffersGame(s), false, 'the purple button already goes to the game: no second one');
 });
 
 const season = game;

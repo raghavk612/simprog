@@ -15,6 +15,12 @@ export function prepPrimary(s) {
   if (n.view === 'practice' && planCap(s) > 0) return 'run';
   return n.id === 'tipoff' ? 'game' : 'step';
 }
+// Whether Prep also shows a secondary Go to the game: not when its purple button is that, or is the next step and that
+// step is on Game day (a live game), since one button there already goes to the game.
+export function prepOffersGame(s) {
+  const way = prepPrimary(s);
+  return way === 'run' || (way === 'step' && E.nextStep(s).view !== 'game');
+}
 
 const r2 = n => Math.round(n * 100) / 100;
 // What a pick changes for the whole team, as chips ({ k, v }) for chipHtml, with the hired assistant's and the

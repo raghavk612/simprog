@@ -12,6 +12,7 @@ import {
   lastWeekPlan,
   suggestedPlan,
   prepPrimary,
+  prepOffersGame,
   placeCard,
   takeCard,
   fillSlots,
@@ -111,7 +112,7 @@ export function practice() {
         <div class="page-action">${nextStepButton('primary wide').html}</div>
         ${cap ? btn(t('flow.run'), 'practice-start', 'secondary wide prep-run', `aria-describedby="run-why" ${why ? 'disabled' : ''}`) : ''}
         ${cap ? `<small class="page-why" id="run-why">${why || t('prep.afterStep')}</small>` : ''}
-        <button class="secondary wide prep-go" data-view="game">${t('flow.toGame')}</button>`
+        ${prepOffersGame(state) ? `<button class="secondary wide prep-go" data-view="game">${t('flow.toGame')}</button>` : ''}`
         : cap
           ? html`
         <div class="page-action">
