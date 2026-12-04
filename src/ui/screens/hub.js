@@ -1,10 +1,10 @@
-// Home (the route `hub`): the four section panels (views/hub.js draws them) over the gym, which keeps running behind
-// them. The panels cover the gym; it shows only while they arrive, once, after the title screen's fly-in. The arrow keys
+// Home (the route `hub`): the four section panels (views/hub.js draws them) over the gym. The panels cover the gym, so it
+// is hidden and draws nothing here; it shows and runs only while they arrive, once, after the title screen's fly-in. The arrow keys
 // move between the panels here and on the section hubs, the way the window stands them.
 import { state } from '../store.js';
 import { html, logoPair, sectionIcons, NAV_GLYPHS } from '../markup.js';
 import { glyphImage } from '../art.js';
-import { app, modal } from '../page.js';
+import { app, modal, host } from '../page.js';
 import { stage } from '../shell.js';
 import { playOnce } from '../uiMotion.js';
 import { lessonHoldsKeys } from '../tutorial.js';
@@ -33,8 +33,13 @@ export function hub() {
 }
 // After the title screen's fly-in (Continue, or a new season): Home arrives over the court, once. Any input ends it, and
 // reduced motion shows Home in place at once (uiMotion.js playOnce).
+// The gym shows for the arrival and hides at its end, unless the page has been drawn again since (render() decides then).
 export function arriveHome() {
-  playOnce(app.querySelector('.hm-view'), ARRIVE);
+  const home = app.querySelector('.hm-view'),
+    cover = () => {
+      if (home?.isConnected) host.hidden = true;
+    };
+  if (playOnce(home, ARRIVE, { onEnd: cover })) host.hidden = false;
 }
 // The arrow keys on Home and the hubs: left and right where the panels stand side by side, up and down where they are
 // stacked. From anywhere else on the page the first press takes the first panel (or the last, going back); at either

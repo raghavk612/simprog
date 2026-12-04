@@ -8,7 +8,7 @@
    readers and focus only, since its header has both. */
 
 /* ---- Home over the gym ----
-   The gym fills the page under the bar and keeps running (.hm-stage, the shell's stage()); Home's own plate
+   The gym fills the page under the bar (.hm-stage, the shell's stage()), hidden but for Home's arrival; Home's own plate
    (.hm-view::before) and its panels cover it, so nothing of the gym shows or takes a press at rest. The page gives up
    its own width and padding for that, and .hm takes them back. */
 body[data-view='hub'] .content {

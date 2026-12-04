@@ -9,6 +9,7 @@ import {
   isVirtualPointer,
   endOnInput,
   finishAll,
+  playOnce,
 } from '../src/ui/uiMotion.js';
 
 test('a hold confirms at 700 ms, drains before it, and a click without a press asks first', () => {
@@ -43,6 +44,53 @@ test('a motion played elsewhere ends on any input, once, unless it ended by itse
   done();
   finishAll();
   assert.equal(ended, 1, 'a motion that ended by itself is not ended again');
+});
+// An element for playOnce: its class list, the animations a class starts (each one's finish in `ends`), and its page
+// with or without reduced motion.
+function fakeEl({ reduced = false } = {}) {
+  const classes = new Set(),
+    anims = [],
+    ends = [];
+  const doc = {
+    documentElement: { classList: { contains: c => reduced && c === 'a11y-reduced-motion' } },
+    defaultView: { matchMedia: () => ({ matches: false }) },
+  };
+  return {
+    ends,
+    classes,
+    ownerDocument: doc,
+    classList: { add: c => (classes.add(c), anims.push(newAnim(ends))), remove: c => classes.delete(c) },
+    getAnimations: () => [...anims],
+  };
+}
+const newAnim = ends => ({ finished: new Promise(r => ends.push(r)) });
+const settle = () => new Promise(r => setTimeout(r, 0));
+test('play once calls its onEnd once when the motion ends by itself, and once when an input ends it', async () => {
+  const el = fakeEl();
+  let ended = 0;
+  assert.equal(playOnce(el, 'x-arrive', { onEnd: () => ended++ }), true, 'it plays');
+  assert.ok(el.classes.has('x-arrive'));
+  el.ends[0]();
+  await settle();
+  assert.equal(ended, 1, 'the natural end');
+  assert.ok(!el.classes.has('x-arrive'));
+  finishAll();
+  assert.equal(ended, 1, 'never again');
+
+  const el2 = fakeEl();
+  playOnce(el2, 'x-arrive', { onEnd: () => ended++ });
+  finishAll();
+  assert.equal(ended, 2, 'an input ends it');
+  el2.ends[0]();
+  await settle();
+  assert.equal(ended, 2, 'its animations ending after that call nothing more');
+});
+test('play once under reduced motion plays nothing and never calls its onEnd', async () => {
+  let ended = 0;
+  assert.equal(playOnce(fakeEl({ reduced: true }), 'x-arrive', { onEnd: () => ended++ }), false);
+  finishAll();
+  await settle();
+  assert.equal(ended, 0);
 });
 test('the motion limits in script match the stylesheet’s tokens', () => {
   const css = fs.readFileSync(new URL('../src/ui/css/game.css', import.meta.url), 'utf8');

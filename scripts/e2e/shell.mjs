@@ -136,7 +136,8 @@ const purples = () =>
   [...document.querySelectorAll('#app .primary')]
     .filter(b => b.checkVisibility({ visibilityProperty: true }))
     .map(b => `${b.dataset.action ?? b.dataset.view}: ${b.textContent.trim()}`);
-// The gym behind Home: its box, whether its canvas is drawn and running, and whether a panel covers it where one stands.
+// The gym behind Home: its box, whether its host is hidden (it draws nothing then: arena.frame), and whether a panel
+// covers it where one stands.
 function gymBehind() {
   const stage = document.querySelector('#app .hm-stage #arena.hub-arena'),
     canvas = stage?.querySelector('#scene canvas'),
@@ -150,11 +151,19 @@ function gymBehind() {
     right: Math.round(innerWidth - r.right),
     top: Math.round(r.top - main.top),
     bottom: Math.round(innerHeight - r.bottom),
-    drawn: canvas.width > 0 && canvas.height > 0,
-    running: window.__kangsArena?.paused === false,
+    hidden: canvas.closest('#scene').hidden,
     covered: !!top?.closest('.gp-panel'),
   };
 }
+// Whether the gym's host is hidden (render() hides it on Home but for the arrival; arena.frame then draws nothing).
+const gymHidden = () => document.querySelector('#scene').hidden;
+// How many frames the gym draws in `ms`.
+const gymDraws = ms =>
+  new Promise(done => {
+    const info = window.__kangsArena.renderer.info.render,
+      from = info.frame;
+    setTimeout(() => done(info.frame - from), ms);
+  });
 // Which panel has the focus, counted from 0 in the row on screen; -1 when none has.
 const focusedPanel = sel => [...document.querySelectorAll(sel)].indexOf(document.activeElement);
 // The panels' arrival on Home: whether it is playing, and each of its animations' end (ms) and turns.
@@ -289,8 +298,9 @@ const home = [
       const others = await page.evaluate(purples);
       h.check(others.length === 0, `the plate is the screen's one purple (${others.join('; ')})`);
 
+      await h.idle(); // the arrival shows the gym; it hides at its end
       const gym = await page.evaluate(gymBehind);
-      h.check(!!gym?.drawn && gym.running, `the gym is drawn behind Home and runs (${JSON.stringify(gym)})`);
+      h.check(!!gym?.hidden, `the gym behind Home is hidden, so it draws nothing (${JSON.stringify(gym)})`);
       h.check(
         gym && gym.left <= 0 && gym.right <= 0 && gym.top <= 0 && gym.bottom <= 0,
         `it fills the window under the bar, edge to edge (${JSON.stringify(gym)})`,
@@ -386,12 +396,14 @@ const home = [
         arriving.turns.every(n => n === 1),
         `each part once (${arriving.turns.join()})`,
       );
+      h.check(!(await page.evaluate(gymHidden)), 'the gym shows while they arrive');
       await h.idle();
       const rest = await page.evaluate(arrivalNow);
       h.check(
         !rest.on && !rest.ends.length && rest.solid,
         `it ends with the panels in place (${JSON.stringify(rest)})`,
       );
+      h.check(await page.evaluate(gymHidden), 'and then the gym is hidden behind them');
 
       await page.click('#app .gbar .gb-team');
       h.check(await waitForView(page, HUBS.team), 'the Team tab opens its hub');
@@ -415,6 +427,7 @@ const home = [
         !cut.on && !cut.ends.length && cut.solid,
         `a key ends the arrival with the panels in place (${JSON.stringify(cut)})`,
       );
+      h.check(await page.evaluate(gymHidden), 'and the gym hidden');
     },
   },
   {
@@ -430,22 +443,40 @@ const home = [
         !now.on && !now.ends.length && now.solid,
         `nothing arrives: the panels are in place (${JSON.stringify(now)})`,
       );
+      h.check(await page.evaluate(gymHidden), 'and the gym is hidden from the start');
     },
   },
   {
-    name: 'home: frames with the gym running behind the panels',
+    name: 'home: the gym hides behind the panels and draws nothing, and Overview and Game day show it again',
     viewport: DESKTOP,
     save: 'mid',
     settings: MOVING,
     run: async (page, h) => {
       await h.idle();
-      const onHome = await h.frames(FRAMES_MS);
+      const onHome = await h.frames(FRAMES_MS),
+        homeHidden = await page.evaluate(gymHidden),
+        homeDraws = await page.evaluate(gymDraws, FRAMES_MS);
       h.check(await h.open('home'), 'Overview opens');
       await h.idle();
-      const onOverview = await h.frames(FRAMES_MS);
+      const onOverview = await h.frames(FRAMES_MS),
+        overviewHidden = await page.evaluate(gymHidden),
+        overviewDraws = await page.evaluate(gymDraws, FRAMES_MS);
       h.log(
         `p95 frame interval: Home ${onHome.p95} ms (median ${onHome.median} ms, ${onHome.n} frames), Overview ${onOverview.p95} ms (median ${onOverview.median} ms, ${onOverview.n} frames)`,
       );
+      h.log(`gym frames drawn in ${FRAMES_MS} ms: Home ${homeDraws}, Overview ${overviewDraws}`);
+      h.check(
+        homeHidden && homeDraws === 0,
+        `on Home the gym is hidden and draws nothing (${homeDraws} frames)`,
+      );
+      h.check(
+        !overviewHidden && overviewDraws > 0,
+        `Overview shows the gym and draws it (${overviewDraws} frames)`,
+      );
+      h.check(await h.open(HOME), 'Home opens again');
+      h.check(await page.evaluate(gymHidden), 'and the gym hides again');
+      h.check(await h.open('game'), 'Game day opens');
+      h.check(!(await page.evaluate(gymHidden)), 'and shows the gym');
       h.check(
         onHome.n > 0 && onHome.p95 <= onOverview.p95 * FRAME_RATIO,
         `Home's p95 frame interval is within ${FRAME_RATIO}× Overview's (${onHome.p95} ms against ${onOverview.p95} ms)`,

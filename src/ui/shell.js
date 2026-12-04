@@ -317,8 +317,10 @@ export function render() {
   if (target) {
     arena.mount(target);
     arena.update(view === 'landing' ? state || titlePreview($('#difficulty')?.value) : state);
-  } else host.hidden = true;
-  host.hidden = !target;
+  }
+  // Home's panels and plate cover the gym, so it draws nothing there (arena.frame skips a hidden host); only Home's
+  // arrival shows it, and arriveHome() (screens/hub.js) uncovers it for that.
+  host.hidden = !target || view === HOME;
   if (view === 'landing') {
     syncTitlePause();
     if (keep) $('.landing')?.classList.add('entered');

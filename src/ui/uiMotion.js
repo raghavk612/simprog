@@ -124,8 +124,9 @@ export function installFinishOnInput(doc) {
 // started have ended, or after MOTION_MS.celebrate (the longest motion) if none can be seen (none is defined, or it
 // runs inside a drawing that content-visibility skips). So `cls` carries motion only, never a state. Nothing under
 // reduced motion, nor for a burst, flash or glint under Fewer flashes. Playing it again while it plays starts it over.
-export function playOnce(el, cls) {
-  if (!el || quiet(el.ownerDocument, cls)) return;
+// onEnd runs once when it ends, by itself or on an input (never when nothing plays). Returns whether it plays.
+export function playOnce(el, cls, { onEnd } = {}) {
+  if (!el || quiet(el.ownerDocument, cls)) return false;
   plays.get(el)?.get(cls)?.();
   const before = new Set(el.getAnimations({ subtree: true })), // this also brings el's style up to date without cls
     mine = plays.get(el) ?? new Map();
@@ -136,11 +137,13 @@ export function playOnce(el, cls) {
     clearTimeout(late);
     el.classList.remove(cls);
     mine.delete(cls);
+    onEnd?.();
   };
   const late = setTimeout(finish, MOTION_MS.celebrate);
   playing.add(finish);
   plays.set(el, mine.set(cls, finish));
   if (started.length) Promise.all(started.map(a => a.finished)).then(finish, finish);
+  return true;
 }
 const quiet = (doc, cls) =>
   reducedMotion(doc) || (FLASHY.test(cls) && doc.documentElement.classList.contains('a11y-no-flash'));

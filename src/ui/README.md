@@ -103,8 +103,8 @@ write templates over as many lines as you like. Put text from the save or the da
   Home button, a back control, the browser's back) is a View Transition of the page under the bar, forward or back
   (`navMotion.js screenMoves`); never on the way into play (Continue, the purple way forward, Tip off) and never under
   reduced motion.
-- **Home** (`screens/hub.js`, `css/shell-hubs.css`): the four panels stand over the gym (`stage('hub-arena')`), which
-  keeps running behind them; Home's own plate and the panels cover it, so it shows only while Home arrives. That
+- **Home** (`screens/hub.js`, `css/shell-hubs.css`): the four panels stand over the gym (`stage('hub-arena')`), which is
+  hidden behind them (`render()` hides its host, so it draws nothing); it shows only while Home arrives. That
   arrival plays once, after the title screen's fly-in (`arriveHome()`, the class `hm-arrive` through `playOnce`), within
   `--t-reveal`. The arrow keys move between the panels of Home and the hubs the way the window stands them
   (`onPanelKey`: left and right side by side, up and down stacked); Tab is untouched. Home's This week line counts the
