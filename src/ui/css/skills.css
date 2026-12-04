@@ -50,6 +50,11 @@
   flex: 1 1 280px;
   min-width: 0;
 }
+/* The three lanes share a wrapper that only a laptop gives a box (skills.full.css fits the lanes to its height);
+   everywhere else each lane is a column of the tree's own grid. */
+.st-lanes {
+  display: contents;
+}
 /* A phone held upright shows the selected move in the bottom sheet instead (breaks.js opens it), so the page's own
    panel steps aside. It follows what the script does, not a layout, so it is here and not in skills.compact.css. */
 :root[data-mode='compact'][data-facing='upright'] .st-board > .st-detail {
@@ -539,6 +544,12 @@
   color: var(--ink-2);
   font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
   line-height: 1.4;
+}
+
+/* ---- The panel's lane (how much of it is known, and the move the selected one leads to): a laptop has the room for
+   it, so skills.full.css shows and draws it; a phone's panel stays as it was. */
+.st-more {
+  display: none;
 }
 
 /* ---- The hold button (ui/hold.js): press and hold for --t-hold ----

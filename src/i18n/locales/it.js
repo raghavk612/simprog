@@ -37,6 +37,8 @@ export default {
     note: 'Le difese leggono facilmente una squadra con poche mosse, quindi ogni sblocco rende anche un po’ più sicuro il tuo tiro.',
     requires: 'Richiede {{move}}',
     requiresNone: 'Non richiede nulla',
+    leadsTo: 'Porta a',
+    laneEnd: 'Ultima mossa di questo ramo',
   },
   gear: {
     intro: 'Equipaggia ogni giocatore con gettoni del programma, mai denaro reale.',

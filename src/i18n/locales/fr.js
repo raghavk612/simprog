@@ -38,6 +38,8 @@ export default {
     note: 'Les défenses lisent facilement une équipe aux gestes limités, donc chaque déblocage stabilise aussi un peu votre adresse.',
     requires: 'Nécessite {{move}}',
     requiresNone: 'Ne nécessite rien',
+    leadsTo: 'Mène à',
+    laneEnd: 'Dernier geste de cette voie',
   },
   gear: {
     intro: 'Équipez chaque joueur avec des jetons du programme, jamais de l’argent réel.',

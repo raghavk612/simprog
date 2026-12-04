@@ -37,6 +37,8 @@ export default {
     note: '技の少ないチームは守備に読まれやすいため、解放するたびにシュートも少し安定します。',
     requires: '必要な技：{{move}}',
     requiresNone: '必要な技なし',
+    leadsTo: '次の技',
+    laneEnd: 'このレーンの最後の技',
   },
   gear: {
     intro: 'プログラムトークンで選手を装備。実際のお金は使いません。',
