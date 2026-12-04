@@ -1,0 +1,17 @@
+# SDD ledger — plan: .superpowers/sdd/player-view/brief.md
+BASE 8bdec33
+Part 1: implementer a74246783b086990e NEEDS_CONTEXT, no repro on llvmpipe (commit 81930a7: capture tools only).
+Controller repro on the owner's Mac (built-in browser, ANGLE Metal, Apple M5, live site 8bdec33, High, 522x700 css @2x):
+  stepped Player view replay frames read back with readPixels; no NaN-style black blocks; alpha 255 everywhere;
+  switching off GTAO, bloom, grade, SMAA one at a time changes no near-black cells (20 frames); Medium sheets clean.
+  The one "box" seen in a live capture was the glass backboard behind a defender's head.
+  What does put large dark shapes on screen at every movement: defenders' arms, heads and torsos (dark skin, dark
+  jerseys) passing within ~0.3-0.6 m of the eye (nearest other body measured 0.36 m at f312 of replay #53).
+Ruling: treat "bodies across the lens" as the leading cause and fix it as Part 2 task 1 (near fade + eye clearance),
+  while asking the owner for a screenshot — why: it is the only on-screen black shape found on his GPU and it happens
+  on any player movement, which matches his words — cost if wrong: the real artifact stays; the fade is still a
+  Player view improvement the brief asked for.
+Part 2 task 1 (near fade): implementer DONE_WITH_CONCERNS, commit 1c10808. Worst body coverage 55.7% -> 4.7%, frames >15% 35 -> 0; test 796/796, trace exact. Report: lens-report.md. Review dispatched (opus) on 5760c8a..1c10808.
+Controller looked at lens-compare.png: close bodies gone; partial fade shows a coarse 4x4 screen-door ghost (column 3). Candidate follow-up: finer/temporal dither.
+Review (opus) 5760c8a..1c10808: Needs fixes. Important: fade eases from 1 on every re-entry/player switch (restoreHead doesn't make bodies fresh). Minor: capMat badge uniform not uploaded per draw; Low distance radius; DoF on dithered depth unchecked; per-frame Vector3 alloc. Fix round 1 sent to implementer (1,2 + DoF check, 4,5, optional finer dither).
+Fix round 1: f7d3bff, 797/797, trace exact; re-entry snap, per-body badge clone, 8x8 Bayer, DoF checked clean. Scoped re-review dispatched.
