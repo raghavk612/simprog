@@ -14,3 +14,4 @@ Ruling: treat "bodies across the lens" as the leading cause and fix it as Part 2
 Part 2 task 1 (near fade): implementer DONE_WITH_CONCERNS, commit 1c10808. Worst body coverage 55.7% -> 4.7%, frames >15% 35 -> 0; test 796/796, trace exact. Report: lens-report.md. Review dispatched (opus) on 5760c8a..1c10808.
 Controller looked at lens-compare.png: close bodies gone; partial fade shows a coarse 4x4 screen-door ghost (column 3). Candidate follow-up: finer/temporal dither.
 Review (opus) 5760c8a..1c10808: Needs fixes. Important: fade eases from 1 on every re-entry/player switch (restoreHead doesn't make bodies fresh). Minor: capMat badge uniform not uploaded per draw; Low distance radius; DoF on dithered depth unchecked; per-frame Vector3 alloc. Fix round 1 sent to implementer (1,2 + DoF check, 4,5, optional finer dither).
+Fix round 1: f7d3bff, 797/797, trace exact; re-entry snap, per-body badge clone, 8x8 Bayer, DoF checked clean. Scoped re-review dispatched.
