@@ -303,6 +303,11 @@ const footInsetBar = {
         !m.last || m.last.bottom <= m.bar.top + SAME_PX,
         `${view}: scrolled to the end, the page's last control is clear of the bar (${show(m.last)} under ${Math.round(m.bar.top)})`,
       );
+      const gap = r => r.bar.top - r.last.bottom;
+      h.check(
+        !m.last || !bare.last || Math.abs(gap(m) - gap(bare)) <= SAME_PX,
+        `${view}: scrolled to the end, the last control sits as close above the bar as with no inset, with no blank space for the inset twice (${Math.round(bare.last ? gap(bare) : 0)} px, then ${Math.round(m.last ? gap(m) : 0)} px)`,
+      );
     }
     h.check(measured > 0, 'some page docks its way forward');
     h.log(`${measured} pages dock their way forward`);

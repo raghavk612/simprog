@@ -3124,7 +3124,11 @@ dialog.confirm-dlg {
     --tabh: 0px;
   }
   body:not(.live-match) .shell {
-    padding-bottom: calc(var(--tabh) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--tabh) + var(--safe-b));
+  }
+  /* A docked way forward already keeps the home indicator's inset inside its own height (--action-bar-h). */
+  body:not(.live-match):has(.page-action) .shell {
+    padding-bottom: var(--tabh);
   }
   body:not(.live-match) #toast,
   body:not(.live-match) .tutorial {
