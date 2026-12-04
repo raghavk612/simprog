@@ -56,17 +56,20 @@ export const has = key => typeof lookup(en, key) === 'string';
 // A whole object from the active language (falling back to English), such as the commentary templates.
 export const section = key => lookup(packs[current], key) ?? lookup(en, key);
 export const formatNumber = n => Number(n).toLocaleString(localeTag());
-// Schedule dates are stored as m/d/yyyy.
-export function formatDate(text) {
-  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
-  return m
-    ? new Date(+m[3], +m[1] - 1, +m[2]).toLocaleDateString(localeTag(), {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-      })
-    : text;
+// A count in its language's plural form (<key>.one, .many or .other; the seven languages use no other): `n` picks the
+// form, and `params` are the string's numbers, already formatted.
+export function counted(key, n, params) {
+  const form = new Intl.PluralRules(localeTag()).select(n);
+  return t(has(`${key}.${form}`) ? `${key}.${form}` : `${key}.other`, params);
 }
+// Schedule dates are stored as m/d/yyyy.
+function scheduleDate(text, parts) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
+  return m ? new Date(+m[3], +m[1] - 1, +m[2]).toLocaleDateString(localeTag(), parts) : text;
+}
+export const formatDate = text => scheduleDate(text, { year: 'numeric', month: 'short', day: 'numeric' });
+// The same date without its year ("Dec 5"), where the season says which year it is.
+export const formatDay = text => scheduleDate(text, { month: 'short', day: 'numeric' });
 export const formatDateTime = iso => new Date(iso).toLocaleString(localeTag());
 // Engine errors are stored in English; known messages are translated for display.
 export function translateError(message) {

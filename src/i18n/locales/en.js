@@ -376,6 +376,8 @@ export default {
     note: 'Defenses read a team with few moves, so every unlock also steadies your shooting a little.',
     requires: 'Requires {{move}}',
     requiresNone: 'Requires nothing',
+    leadsTo: 'Leads to',
+    laneEnd: 'Last move in this lane',
   },
   office: {
     inboxFirst: 'Answer the coach’s inbox first.',
@@ -483,6 +485,7 @@ export default {
       even: 'Even',
       underdog: 'Underdog',
     },
+    planLocked: 'The game is over, so the system and tempo are set for the final play.',
   },
   tactic: {
     balanced: 'Balanced',
@@ -2193,5 +2196,27 @@ export default {
     },
     keysOn: 'Key moments: only the big plays and a close finish are shown.',
     keysOff: 'Key moments off.',
+  },
+  nextgame: {
+    away: '@',
+    open: '{{label}}: {{where}} {{opp}}, {{date}}. Open {{page}}',
+    prepDays: {
+      one: '{{n}} prep day',
+      many: '{{n}} prep days',
+      other: '{{n}} prep days',
+    },
+    openWhen: '{{label}}: {{where}} {{opp}}, {{date}}. {{when}}. Open {{page}}',
+  },
+  ticker: {
+    name: 'Headlines',
+    live: 'Live',
+    season: 'Season',
+    pause: 'Pause headlines',
+    play: 'Play headlines',
+    winStreak: 'Won {{n}} in a row',
+    lossStreak: 'Lost {{n}} in a row',
+    scorer: 'Top scorer: {{name}}, {{value}} PPG',
+    tokens: 'Last game: +{{n}} tokens',
+    topic: 'Topic: {{topic}}',
   },
 };

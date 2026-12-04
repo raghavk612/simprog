@@ -157,12 +157,18 @@ test('Home’s top strip: the brand, the tokens, the next game, and Settings and
   assert.match(strip, /KANGS/);
   assert.match(strip, /class="hm-tokens"[\s\S]*?12,345/);
   assert.ok(strip.includes(g.opponent) && strip.includes(formatDate(g.date)), 'the opponent and the date');
-  assert.match(strip, new RegExp(`${g.home ? en.data.vs : en.data.at} <b>`));
-  assert.equal(tools.length, 2);
-  assert.match(tools[0], /data-action="settings"/);
-  assert.match(tools[0], /aria-label="Settings"/);
-  assert.match(tools[1], /data-action="rules"/);
-  assert.match(tools[1], /aria-label="Help"/);
+  assert.equal(tools.length, 3, 'the next game, then Settings and Help');
+  assert.match(tools[0], /class="hm-next" data-view="game"/, 'the next game opens Game day');
+  assert.match(
+    tools[0],
+    new RegExp(
+      `aria-label="Next game: ${g.home ? en.data.vs : en.data.at} ${g.opponent}, [^"]*Open Game day"`,
+    ),
+  );
+  assert.match(tools[1], /data-action="settings"/);
+  assert.match(tools[1], /aria-label="Settings"/);
+  assert.match(tools[2], /data-action="rules"/);
+  assert.match(tools[2], /aria-label="Help"/);
   assert.equal((strip.match(/<svg[^>]*aria-hidden="true"/g) || []).length, 2, 'their icons are decoration');
   assert.match(h, /<h1[^>]*tabindex="-1"[^>]*>Home<\/h1>/, 'the page’s heading, which takes focus');
   assert.match(

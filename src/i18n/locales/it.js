@@ -37,6 +37,8 @@ export default {
     note: 'Le difese leggono facilmente una squadra con poche mosse, quindi ogni sblocco rende anche un po’ più sicuro il tuo tiro.',
     requires: 'Richiede {{move}}',
     requiresNone: 'Non richiede nulla',
+    leadsTo: 'Porta a',
+    laneEnd: 'Ultima mossa di questo ramo',
   },
   gear: {
     intro: 'Equipaggia ogni giocatore con gettoni del programma, mai denaro reale.',
@@ -491,6 +493,7 @@ export default {
       even: 'Equilibrato',
       underdog: 'Sfavoriti',
     },
+    planLocked: 'La partita è finita: sistema e ritmo restano fissati per l’ultima azione.',
   },
   tactic: {
     balanced: 'Equilibrato',
@@ -2422,5 +2425,27 @@ export default {
     },
     keysOn: 'Momenti chiave: si vedono solo le grandi giocate e un finale punto a punto.',
     keysOff: 'Momenti chiave disattivati.',
+  },
+  nextgame: {
+    away: '@',
+    open: '{{label}}: {{where}} {{opp}}, {{date}}. Apri {{page}}',
+    prepDays: {
+      one: '{{n}} giorno di prep.',
+      many: '{{n}} giorni di prep.',
+      other: '{{n}} giorni di prep.',
+    },
+    openWhen: '{{label}}: {{where}} {{opp}}, {{date}}. {{when}}. Apri {{page}}',
+  },
+  ticker: {
+    name: 'Titoli',
+    live: 'In diretta',
+    season: 'Stagione',
+    pause: 'Metti in pausa i titoli',
+    play: 'Riprendi i titoli',
+    winStreak: '{{n}} vittorie di fila',
+    lossStreak: '{{n}} sconfitte di fila',
+    scorer: 'Miglior marcatore: {{name}}, {{value}} PT/P',
+    tokens: 'Ultima partita: +{{n}} gettoni',
+    topic: 'Tema: {{topic}}',
   },
 };

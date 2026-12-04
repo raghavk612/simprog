@@ -19,6 +19,8 @@
    name ends in an ellipsis. */
 .gd-mu {
   --h: calc(150px * var(--ts, 1) * var(--ls, 1));
+  --kl: 0; /* as wide as the page: straight at both sides, the slant only between the two teams */
+  --kr: 0;
   container: gd-mu / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -35,7 +37,7 @@
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  clip-path: polygon(calc(var(--s) * var(--kl)) 0, 100% 0, calc(100% - var(--s) * var(--kr)) 100%, 0 100%);
 }
 .gd-mu-art > .ka-art {
   inset: auto;

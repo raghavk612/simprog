@@ -1,6 +1,6 @@
 // Scenarios for the page header every page but Home and the hubs starts with (markup.js header(), theme.css
-// .page-head), in full mode: its ghost lettering never runs behind the docked way forward or under the title, and a
-// long title at the largest text size keeps its words whole. Compact mode has no big title and no ghost lettering
+// .page-head), in full mode: its ghost lettering never runs behind the docked way forward or under the title and is
+// whole or absent, never cut; and a long title at the largest text size keeps its words whole. Compact mode has no big title and no ghost lettering
 // (shell.compact.css); what the header says is in tests/pageHead.test.js.
 import { HUBS, ROUTES } from '../../src/ui/nav.js';
 
@@ -27,6 +27,12 @@ const LONG_TITLE_WINDOWS = [
   [1280, 800],
 ];
 const LONG_TITLE_LANGS = ['es', 'fr', 'it'];
+// Where the ghost lettering has the least room beside the docked way forward: two laptops and the owner's short window.
+const GHOST_WINDOWS = [
+  [1280, 800],
+  [1290, 615],
+  [1440, 900],
+];
 
 // ---- In the page ----
 
@@ -73,11 +79,36 @@ function headNow() {
       }
       return [...byTop.values()];
     },
+    // How far the ghost lettering, where it is drawn, runs past the box that clips it: each line's letters against
+    // the box's sides (and, on two lines, its top and bottom), and the box's own overflow.
+    spill = () => {
+      if (!drawn(ghost) || !ghost.textContent.trim()) return null;
+      const g = ghost.getBoundingClientRect(),
+        lines = ghost.children.length ? [...ghost.children] : [ghost],
+        over = [ghost.scrollWidth - ghost.clientWidth];
+      for (const line of lines) {
+        const range = document.createRange();
+        range.selectNodeContents(line);
+        const r = range.getBoundingClientRect();
+        over.push(g.left - r.left, r.right - g.right);
+        if (lines.length > 1) {
+          const b = line.getBoundingClientRect();
+          over.push(g.top - b.top, b.bottom - g.bottom);
+        }
+      }
+      return {
+        by: Math.max(0, ...over),
+        lines: lines.length,
+        px: parseFloat(getComputedStyle(ghost).fontSize),
+      };
+    },
     r = head.getBoundingClientRect();
   return {
     window: [innerWidth, innerHeight],
     head: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
     ghost: letters(),
+    ghostSpill: spill(),
+    ghostMasked: !!ghost && getComputedStyle(ghost).maskImage !== 'none',
     plate: box(head.querySelector('.g-way > .primary')),
     chips: box(head.querySelector('.ph-chips')),
     back: box(head.querySelector('.ph-back')),
@@ -156,6 +187,38 @@ const ghostClear = viewport => ({
   },
 });
 
+// The ghost lettering is decoration: where the name cannot show whole (beside the docked way forward on a laptop, or a
+// long name in another language) it is left out. A name with its end cut off or faded is the one thing it must not be.
+const ghostWhole = (viewport, save, lang = 'en') => ({
+  name: `page head: the ghost lettering is whole or absent, never cut, at ${size(viewport)} (${save} save, ${lang})`,
+  viewport,
+  save,
+  lang,
+  run: async (page, h) => {
+    h.check((await h.layout()).mode === 'full', 'the window is in full mode');
+    const shown = [];
+    let plates = 0;
+    await eachPage(page, h, (view, m) => {
+      if (m.plate) plates++;
+      if (!m.ghostSpill) return; // absent: nothing to cut
+      shown.push(`${view} ${Math.round(m.ghostSpill.px)}px${m.ghostSpill.lines > 1 ? ' on two lines' : ''}`);
+      h.check(
+        m.ghostSpill.by <= SAME_PX,
+        `${view}: the ghost lettering is inside its span, not cut (${show(m.ghostSpill)}, plate ${show(m.plate)})`,
+      );
+      h.check(!m.ghostMasked, `${view}: and none of it is faded out`);
+      if (m.plate)
+        h.check(
+          m.ghost.right <= m.plate.left + SAME_PX,
+          `${view}: it ends before the docked way forward starts (${show([m.ghost, m.plate])})`,
+        );
+    });
+    h.log(`${size(viewport)}: shown whole on ${shown.join(', ') || 'no page'}; ${plates} pages have a plate`);
+    h.check(plates > 0, 'at least one page here has the docked way forward, so the check means something');
+    h.check(shown.length > 0, 'and at least one shows its ghost lettering');
+  },
+});
+
 const longTitle = (viewport, lang) => ({
   name: `page head: a long title keeps its words whole at ${size(viewport)} in ${lang} at text size ${LARGEST_TEXT}`,
   viewport,
@@ -200,5 +263,7 @@ const longTitle = (viewport, lang) => ({
 
 export const scenarios = [
   ...WINDOWS.map(ghostClear),
+  ...GHOST_WINDOWS.flatMap(viewport => ['mid', 'pre'].map(save => ghostWhole(viewport, save))),
+  ...['es', 'ja'].map(lang => ghostWhole([1280, 800], 'mid', lang)),
   ...LONG_TITLE_WINDOWS.flatMap(viewport => LONG_TITLE_LANGS.map(lang => longTitle(viewport, lang))),
 ];

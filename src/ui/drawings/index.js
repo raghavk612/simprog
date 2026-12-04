@@ -105,5 +105,9 @@ export function syncDrawings(root) {
   const loops = [root, ...root.querySelectorAll('.ka-art > svg')].flatMap(el =>
     el.getAnimations({ subtree: true }),
   );
-  for (const a of loops) if (a.effect?.getTiming().iterations === Infinity) a.startTime = 0;
+  for (const a of loops)
+    if (a.effect?.getTiming().iterations === Infinity && !isTickerRoll(a)) a.startTime = 0;
 }
+// The bar's headline ticker rolls without end too, but it is no drawing: ticker.js keeps its place across a redraw and
+// its pause, both of which a pinned start time would undo.
+const isTickerRoll = a => !!a.effect?.target?.closest?.('.gtick');

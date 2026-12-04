@@ -26,6 +26,40 @@
   --br-text: var(--br-post-text);
 }
 
+/* ---- The lengths a laptop's leaning lanes are built from (skills.full.css), registered as lengths ----
+   So each is worked out where it is set and inherited as a plain length, not as text that every move and path under
+   it must work out again each time the lanes' box changes height. */
+@property --st-art {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --st-h {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --st-p {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --st-step {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --st-head-h {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --st-lean {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 /* ---- The flow ---- */
 .skill-tree {
   display: grid;
@@ -49,6 +83,12 @@
 .st-board > .st-detail {
   flex: 1 1 280px;
   min-width: 0;
+}
+/* The three lanes share two wrappers that only a laptop gives boxes (skills.full.css: the room the lanes have, and in
+   it the box they are fitted to); everywhere else each lane is a column of the tree's own grid. */
+.st-lanes,
+.st-lanes-box {
+  display: contents;
 }
 /* A phone held upright shows the selected move in the bottom sheet instead (breaks.js opens it), so the page's own
    panel steps aside. It follows what the script does, not a layout, so it is here and not in skills.compact.css. */
@@ -539,6 +579,12 @@
   color: var(--ink-2);
   font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
   line-height: 1.4;
+}
+
+/* ---- The panel's lane (how much of it is known, and the move the selected one leads to): a laptop has the room for
+   it, so skills.full.css shows and draws it; a phone's panel stays as it was. */
+.st-more {
+  display: none;
 }
 
 /* ---- The hold button (ui/hold.js): press and hold for --t-hold ----

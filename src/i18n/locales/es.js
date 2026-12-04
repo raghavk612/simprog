@@ -38,6 +38,8 @@ export default {
     note: 'Las defensas leen con facilidad a un equipo con pocos movimientos, así que cada desbloqueo también afina un poco tu tiro.',
     requires: 'Requiere {{move}}',
     requiresNone: 'No requiere nada',
+    leadsTo: 'Lleva a',
+    laneEnd: 'Último movimiento de esta rama',
   },
   gear: {
     intro: 'Personaliza a cada jugador con fichas del programa, nunca dinero real.',
@@ -494,6 +496,7 @@ export default {
       even: 'Parejo',
       underdog: 'En desventaja',
     },
+    planLocked: 'El partido ha terminado: el sistema y el ritmo quedan fijados para la última jugada.',
   },
   tactic: {
     balanced: 'Equilibrado',
@@ -2402,5 +2405,27 @@ export default {
     },
     keysOn: 'Momentos clave: solo se muestran las grandes jugadas y un final ajustado.',
     keysOff: 'Momentos clave desactivados.',
+  },
+  nextgame: {
+    away: '@',
+    open: '{{label}}: {{where}} {{opp}}, {{date}}. Abrir {{page}}',
+    prepDays: {
+      one: '{{n}} día de prep.',
+      many: '{{n}} días de prep.',
+      other: '{{n}} días de prep.',
+    },
+    openWhen: '{{label}}: {{where}} {{opp}}, {{date}}. {{when}}. Abrir {{page}}',
+  },
+  ticker: {
+    name: 'Titulares',
+    live: 'En vivo',
+    season: 'Temporada',
+    pause: 'Pausar titulares',
+    play: 'Reanudar titulares',
+    winStreak: '{{n}} victorias seguidas',
+    lossStreak: '{{n}} derrotas seguidas',
+    scorer: 'Máximo anotador: {{name}}, {{value}} PTS/P',
+    tokens: 'Último partido: +{{n}} fichas',
+    topic: 'Tema: {{topic}}',
   },
 };

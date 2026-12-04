@@ -295,14 +295,7 @@ export function watchTick() {
     arena.playTime = Math.min(CLIP_SECONDS * 2, arena.playTime + 0.1 * arena.speed);
     syncPresentation(arena.presentation());
   }
-  if (
-    ui.auto &&
-    view === 'game' &&
-    state?.match &&
-    !modal.open &&
-    !arena.isPlaying() &&
-    !(['SELECT', 'INPUT'].includes(document.activeElement?.tagName) && Date.now() - ui.lastInteract < 4000)
-  ) {
+  if (ui.auto && view === 'game' && state?.match && !modal.open && !arena.isPlaying()) {
     ui.gap += 100;
     if (ui.keyMoments) {
       if (ui.gap >= (getA11y().timingAssist ? 2500 : KEY_TICK_MS)) keyTick();
