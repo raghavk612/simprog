@@ -383,10 +383,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The label's two forms (shell.full.css shows one): each ends in an ellipsis after its own words, where the column
+   is short of room. */
+.gb-nx-k {
+  display: flex;
+}
 .gb-nx-k > span {
-  display: inline-block;
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
-  vertical-align: top;
+  text-overflow: ellipsis;
 }
 .gb-nx-name {
   padding-right: 0.1em; /* the italic's overhang, inside the clip */
