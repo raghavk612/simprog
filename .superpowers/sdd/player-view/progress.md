@@ -16,3 +16,4 @@ Controller looked at lens-compare.png: close bodies gone; partial fade shows a c
 Review (opus) 5760c8a..1c10808: Needs fixes. Important: fade eases from 1 on every re-entry/player switch (restoreHead doesn't make bodies fresh). Minor: capMat badge uniform not uploaded per draw; Low distance radius; DoF on dithered depth unchecked; per-frame Vector3 alloc. Fix round 1 sent to implementer (1,2 + DoF check, 4,5, optional finer dither).
 Fix round 1: f7d3bff, 797/797, trace exact; re-entry snap, per-body badge clone, 8x8 Bayer, DoF checked clean. Scoped re-review dispatched.
 Re-review: Approved. Merged to main 980712a (883/883, build OK), deployed to Pages.
+Part 2 task 2 (drive/rim camera, ball at lens) dispatched to implementer, BASE 9b1bda5.
