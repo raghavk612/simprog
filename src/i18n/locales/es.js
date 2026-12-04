@@ -38,6 +38,8 @@ export default {
     note: 'Las defensas leen con facilidad a un equipo con pocos movimientos, así que cada desbloqueo también afina un poco tu tiro.',
     requires: 'Requiere {{move}}',
     requiresNone: 'No requiere nada',
+    leadsTo: 'Lleva a',
+    laneEnd: 'Último movimiento de esta rama',
   },
   gear: {
     intro: 'Personaliza a cada jugador con fichas del programa, nunca dinero real.',

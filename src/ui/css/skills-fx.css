@@ -3,8 +3,9 @@
 
 /* ---- The unlock celebration (breaks.js celebrate): classes that play once, on the page already in its end state ----
    Inside --t-celebrate: a ring bursts from the badge, the badge flips from its gold frame to full colour with its tick,
-   the move's segment ticks, then the path to the next move draws and that move pops out from under a dark veil. Each
-   class carries motion only, so with animation off (reduced motion, Fewer flashes) nothing of it shows. */
+   the move's segment ticks (in the header, and in the panel's lane on a laptop), then the path to the next move draws
+   and that move pops out from under a dark veil, as does its tile in the panel. Each class carries motion only, so
+   with animation off (reduced motion, Fewer flashes) nothing of it shows. */
 .st-burst::after {
   content: '';
   position: absolute;
@@ -28,13 +29,15 @@
   animation: st-flip-new calc(var(--t-feedback) * 0.9) var(--ease-game) calc(var(--t-feedback) * 0.25)
     backwards;
 }
-.st-segs i.st-tick {
+.st-segs i.st-tick,
+.st-meter-segs i.st-tick {
   animation: st-tick calc(var(--t-feedback) * 0.6) var(--ease-game) calc(var(--t-feedback) * 0.4) backwards;
 }
 .st-path.draw::after {
   animation: st-draw var(--t-flight) var(--ease-game) calc(var(--t-celebrate) * 0.35) backwards;
 }
-.st-node.st-pop {
+.st-node.st-pop,
+.st-leads.st-pop {
   animation: st-pop calc(var(--t-feedback) * 0.65) var(--ease-game) calc(var(--t-celebrate) * 0.575);
 }
 .st-node.st-pop .st-badge::after {

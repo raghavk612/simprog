@@ -292,7 +292,8 @@ const skills = viewport => ({
       page,
       h,
       'the lanes',
-      { box: '#app .st-tree', items: ':scope > .st-lane', plate: '#app .st-lane', lie: 'row' },
+      // the lanes are inside the tree's two wrappers (skillsView.js .st-lanes > .st-lanes-box), not its own children
+      { box: '#app .st-tree', items: '.st-lane', plate: '#app .st-lane', lie: 'row' },
       { reach: false },
     );
   },
