@@ -10,6 +10,7 @@ import {
   endOnInput,
   finishAll,
   playOnce,
+  afterMotion,
 } from '../src/ui/uiMotion.js';
 
 test('a hold confirms at 700 ms, drains before it, and a click without a press asks first', () => {
@@ -91,6 +92,41 @@ test('play once under reduced motion plays nothing and never calls its onEnd', a
   finishAll();
   await settle();
   assert.equal(ended, 0);
+});
+test('afterMotion counts on the frame clock tween() uses: a wait that runs out is natural, one an input ends is not', () => {
+  // The frames, by hand: each requestAnimationFrame callback runs when the test says, at the frame time it gives.
+  let queued = [];
+  const clock = { currentTime: 1000 },
+    frame = now => {
+      clock.currentTime = now;
+      const run = queued;
+      queued = [];
+      for (const cb of run) cb(now);
+    };
+  const saved = [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame, globalThis.document];
+  globalThis.requestAnimationFrame = cb => queued.push(cb);
+  globalThis.cancelAnimationFrame = () => {};
+  globalThis.document = { timeline: clock };
+  try {
+    const seen = [];
+    // called inside the frame at 1000, which the wait's first tick also gets: the wall clock, read a few ms into that
+    // frame, would find the wait short when it ends
+    clock.currentTime = 1000;
+    afterMotion(MOTION_MS.flight, natural => seen.push(natural));
+    frame(1000);
+    frame(1000 + MOTION_MS.flight / 2);
+    assert.deepEqual(seen, []);
+    frame(1000 + MOTION_MS.flight);
+    assert.deepEqual(seen, [true], 'it ran its course');
+    clock.currentTime = 2000;
+    afterMotion(MOTION_MS.flight, natural => seen.push(natural));
+    frame(2000);
+    frame(2000 + MOTION_MS.flight / 2);
+    finishAll();
+    assert.deepEqual(seen, [true, false], 'an input ended it early');
+  } finally {
+    [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame, globalThis.document] = saved;
+  }
 });
 test('the motion limits in script match the stylesheet’s tokens', () => {
   const css = fs.readFileSync(new URL('../src/ui/css/game.css', import.meta.url), 'utf8');

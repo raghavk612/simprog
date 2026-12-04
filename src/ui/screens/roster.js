@@ -16,7 +16,7 @@ import { render } from '../shell.js';
 import { courtHtml, courtOrder, courtLocked, flipOrder, swapStarter, teamTools } from '../views/court.js';
 import { lastName } from '../views/playerCard.js';
 import { profileHtml, arcWords, NAME_MAX } from '../views/profile.js';
-import { MOTION_MS, countTo, flight, playOnce, reducedMotion, tween } from '../uiMotion.js';
+import { MOTION_MS, afterMotion, countTo, flight, playOnce, reducedMotion, tween } from '../uiMotion.js';
 
 // Team: the lineup as a half court (views/court.js draws it: the starting five on their spots, the bench under them)
 // or, with Full stats, one player's card over the whole roster table. And the player profile, the full-screen dialog
@@ -345,13 +345,8 @@ function flyCards(before, inId, dropped) {
       was = before.get(id);
     if (was && id !== dropped && was.place !== placeOf(el)) flight(was.rect, el);
   }
-  // Frame time, which is the clock tween() counts on: the wall clock can read a few ms short when the flights land on
-  // their own, since the frame that starts them may begin before this line runs.
-  const frameTime = () => document.timeline.currentTime,
-    from = frameTime();
-  tween(MOTION_MS.flight, p => {
-    if (p < 1 || frameTime() - from < MOTION_MS.flight) return;
-    playOnce(mainEl(inId)?.closest('.ct-spot')?.querySelector('.ct-ring'), 'burst');
+  afterMotion(MOTION_MS.flight, natural => {
+    if (natural) playOnce(mainEl(inId)?.closest('.ct-spot')?.querySelector('.ct-ring'), 'burst');
   });
 }
 // The carousel's dots: the one for the spot nearest the row's middle is on. The row tells of its scroll (main.js), and

@@ -95,6 +95,17 @@ export function tween(ms, step) {
   return { finish };
 }
 
+// Frame time, the clock tween() counts on (document.timeline). The wall clock can read a few ms short of it when a
+// motion ends by itself, since the frame that starts the motion may begin before the caller runs.
+const frameTime = () => document.timeline.currentTime;
+// Calls fn(natural) once ms have passed, or at once on any input (finishAll); natural is false when an input ended it.
+export function afterMotion(ms, fn) {
+  const from = frameTime();
+  tween(ms, p => {
+    if (p === 1) fn(frameTime() - from >= ms);
+  });
+}
+
 // Ends every flight, count, play-once and drain at its end state.
 export function finishAll() {
   for (const finish of [...playing]) finish();

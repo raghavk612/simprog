@@ -30,7 +30,7 @@ import {
   sessionName,
   weekDoneHtml,
 } from '../views/prepBoard.js';
-import { MOTION_MS, countTo, flight, playOnce, reducedMotion, tween } from '../uiMotion.js';
+import { MOTION_MS, afterMotion, countTo, flight, playOnce, reducedMotion, tween } from '../uiMotion.js';
 import { nextStepButton } from './home.js';
 import { render } from '../shell.js';
 import { app, modal } from '../page.js';
@@ -218,13 +218,6 @@ export function onPrepKey(e) {
 
 // ---- After the render: the motion a change asked for ----
 
-// Calls fn(natural) after ms; any input ends the wait early (uiMotion.js finishAll), and natural is then false.
-function after(ms, fn) {
-  const from = performance.now();
-  tween(ms, p => {
-    if (p === 1) fn(performance.now() - from >= ms);
-  });
-}
 // A card lands in its day: it flies from `from` when there is one, then the day pops and bursts in its colour. An
 // input mid-flight lands it at once, with no pop.
 function land(key, day, from) {
@@ -236,7 +229,7 @@ function land(key, day, from) {
   };
   if (!from || reducedMotion()) return hit();
   flight(from, dayEl(day));
-  after(MOTION_MS.flight, natural => natural && hit());
+  afterMotion(MOTION_MS.flight, natural => natural && hit());
 }
 function playFx() {
   const fx = boardFx;
@@ -251,7 +244,7 @@ function playFx() {
     const card = cardEl(fx.key);
     if (!card || !fx.from || reducedMotion()) return;
     flight(fx.from, card);
-    after(MOTION_MS.flight, natural => natural && playOnce(cardEl(fx.key), 'pop'));
+    afterMotion(MOTION_MS.flight, natural => natural && playOnce(cardEl(fx.key), 'pop'));
   }
   if (fx.kind === 'deal')
     fx.cards.forEach(({ key, day }, i) => {
@@ -259,7 +252,7 @@ function playFx() {
         el = dayEl(day);
       if (!i || reducedMotion()) return land(key, day, from);
       el.classList.add('pb-wait'); // not yet dealt: see-through until its turn
-      after(i * DEAL_MS, natural => {
+      afterMotion(i * DEAL_MS, natural => {
         el.classList.remove('pb-wait');
         if (natural && el.isConnected) land(key, day, from);
       });
