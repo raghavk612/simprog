@@ -206,8 +206,9 @@ export function heroFrameFor({ w, h, menu, title }) {
 
 /* ---- The lower third ---- */
 
-/** Seconds: a move's name stays up at least `min` before the next replaces it, and `hold` after his last named move. */
-export const THIRD = { min: 1.1, hold: 2.4 };
+/** Seconds: a move's name stays up at least `min` before the next replaces it, and `hold` after his last named move;
+ *  `gap`, px: how near the plate may come to him or to the menu column before it counts as covering them (thirdSpot). */
+export const THIRD = { min: 1.1, hold: 2.4, gap: 12 };
 const UNNAMED = ['walkUp', 'dribble'];
 
 /** The locale key of a move's name for the lower third, or null for the walk-up and the plain dribble. */
@@ -225,4 +226,22 @@ export function thirdStep(prev, { move, clock }) {
     return { move: named, since: clock };
   if (!named && was.move && age >= THIRD.hold) return { move: null, since: clock };
   return prev ?? was;
+}
+
+/** His box on the gym, in px, from the reel's projection (titleReel.js heroOnGym's hero: his point, head, feet and
+ *  half width): { left, top, right, bottom }. */
+export const heroBox = ({ x, half, top, bottom }) => ({ left: x - half, right: x + half, top, bottom });
+
+const near = (a, b, gap) =>
+  a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap && b.top < a.bottom + gap;
+/** Where the lower third stands: the first of `spots` (names, in order of preference) whose box, `measure(spot)`
+ *  ({ left, top, right, bottom }, or null when it cannot be laid out there), stands at least `gap` px clear of every
+ *  box in `clear` (his, and the brand, title and menu it must not cover either); null when none does, and it hides. */
+export function thirdSpot(spots, measure, clear, gap = THIRD.gap) {
+  return (
+    spots.find(spot => {
+      const box = measure(spot);
+      return !!box && !clear.some(c => near(box, c, gap));
+    }) ?? null
+  );
 }

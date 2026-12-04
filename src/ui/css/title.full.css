@@ -61,8 +61,19 @@
 :root[data-mode='full'] .tt-third-who {
   margin: 0 1.4em -2px 0;
 }
-/* Narrow enough to stand clear of the dribbler on the jib's wide shot (he is never past 0.69 of the window's width
-   there): a long name takes two lines. */
+/* A long name takes two lines rather than reach across the gym toward him. */
 :root[data-mode='full'] .tt-third-move {
   max-width: 27vw;
+}
+/* When the corner would cover him (titleReel.js placeThird), the plate stands in the menu's column under the brand,
+   where the camera never puts him, reading from the left like the column. */
+:root[data-mode='full'] .tt-third[data-spot='side'] {
+  position: static;
+  grid-area: title;
+  align-self: start;
+  justify-self: start;
+  justify-items: start;
+}
+:root[data-mode='full'] .tt-third[data-spot='side'] .tt-third-who {
+  margin: 0 0 -2px 1.4em;
 }

@@ -149,7 +149,8 @@ write templates over as many lines as you like. Put text from the save or the da
   `src/arena/cameras.js` plays it (`aimTitle`, `titleShot`) and exposes `arena.titleReel` (`{ shot, n, move }`).
   `titleReel.js` watches that and dresses each cut: a slanted wipe (`tt-cutflash`), a light punch on the gym's host
   round the dribbler's projected point (the Web Animations API; `punchScale` keeps him in the frame), the lower third
-  naming his move (`landing.move.<id>` in every locale; decoration, `aria-hidden`), and a gold light sweep on the lead
+  naming his move (`landing.move.<id>` in every locale; decoration, `aria-hidden`; it never covers him: `placeThird`
+  stands it in its corner, else beside the menu column, else hides it for the shot, by `thirdSpot`), and a gold light sweep on the lead
   plate (`tt-glint`: at most `SWEEP_MAX` times a visit, only while that plate is the purple one, never under the
   Simplified interface). It also tells the camera where the menu leaves him room (`arena.setTitleFrame`,
   `heroFrameFor`). Any input ends what is playing; reduced motion and Pause background hold the one still shot with

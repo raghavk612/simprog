@@ -3,7 +3,8 @@
 // broadcast dressing over it: a slanted wipe and a light punch on each cut, the lower third naming the move he is in,
 // and a gold light sweep along the lead plate a few times each visit (only while that plate is the purple way forward;
 // never under the Simplified interface). It also tells the gym where the menu leaves room for him
-// (arena.setTitleFrame) and slams the title in once when the screen opens.
+// (arena.setTitleFrame) and slams the title in once when the screen opens. The lower third never covers him: it stands in
+// its broadcast corner while that is clear of him, else beside the menu column, else it waits out the shot (placeThird).
 //
 // Nothing here blocks input, and any press or key ends what is playing at its end state (uiMotion.js). With reduced
 // motion (the game's setting or the system's) or the title's pause the gym holds its still shot and none of this
@@ -18,6 +19,8 @@ import {
   punchScale,
   zoomAt,
   heroFrameFor,
+  heroBox,
+  thirdSpot,
   thirdStep,
   moveKey,
   sweepPlays,
@@ -36,7 +39,8 @@ let running = false,
   shown = null, // the move the lower third shows now
   sweepDue = 0,
   sweeps = 0, // light sweeps played since the title opened
-  punch = null; // the punch playing now: { anim, release }
+  punch = null, // the punch playing now: { anim, release }
+  placedCut = -1; // the reel's cut the lower third was last placed for (-1: placed afresh when it next shows)
 
 const root = () => $('.landing.tt');
 const leaving = () => !!root()?.classList.contains('leaving');
@@ -94,6 +98,7 @@ function tick(now) {
     }
   }
   seen = reel?.n ?? 0;
+  if (!quiet) placeThird(seen);
   requestAnimationFrame(tick);
 }
 
@@ -161,6 +166,37 @@ function showThird(move, fresh = false) {
     : '';
   el.querySelector('.tt-third-move').textContent = tu(key);
   if (fresh) playOnce(el, 'tt-third-in');
+}
+
+// Where the lower third stands (its data-spot, laid out in css/title*.css): in its broadcast corner ('end'), else, on a
+// wide screen, in the menu's column under the brand ('side'), else nowhere ('off', hidden) until the next cut. Each cut,
+// and each time the plate shows, it starts again from the corner; within a shot it only steps away from him, never back,
+// so it does not hop about as he moves. Measured after the gym has drawn this frame, so it is his place as shown.
+const SPOTS = { full: ['end', 'side'], compact: ['end'] };
+const COLUMN = ['.tt-brand', '.tt-title', '.tt-menu', '.tt-sheet'];
+function placeThird(cut) {
+  const el = $('.tt-third'),
+    r = root();
+  if (!el || !r || el.hidden) return void (placedCut = -1);
+  const fresh = cut !== placedCut,
+    now = el.dataset.spot,
+    spots = SPOTS[document.documentElement.dataset.mode] ?? SPOTS.compact,
+    shown = b => !!b?.checkVisibility({ visibilityProperty: true }),
+    on = heroOnGym(),
+    clear = [
+      on && heroBox(on.hero),
+      ...COLUMN.map(sel => r.querySelector(sel))
+        .filter(shown)
+        .map(b => b.getBoundingClientRect()),
+    ].filter(Boolean),
+    measure = spot => {
+      if (el.dataset.spot !== spot) el.dataset.spot = spot;
+      return el.getClientRects().length ? el.getBoundingClientRect() : null;
+    };
+  placedCut = cut;
+  if (!fresh && (now === 'off' || thirdSpot([now], measure, clear))) return;
+  const from = fresh ? 0 : spots.indexOf(now) + 1;
+  el.dataset.spot = thirdSpot(spots.slice(from), measure, clear) ?? 'off';
 }
 
 // Where the menu leaves him room, told to the gym: after each draw and whenever the window changes. The menu's box

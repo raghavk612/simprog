@@ -2,7 +2,11 @@
 // no side panel stands beside it, on a laptop, a phone upright and a phone on its side; the lead tile is focused and is
 // the one purple plate; the arrow keys and a controller move focus between the plates; the highlight reel's wipe and
 // punch end on any input, never play with reduced motion or the pause, and the wipe never under Fewer flashes; the
-// start form opens as a sheet with rows of choice plates; and every plate still opens what it did.
+// start form opens as a sheet with rows of choice plates; the lower third never covers the dribbler, on any shot,
+// whichever moves he plays; and every plate still opens what it did.
+//
+// His moves are random on each visit; the scenarios that measure where he stands play a fixed show (SHOW_SEED, through
+// src/arena/idle.js's __kangsShowSeed), and the lower third's scenario also plays new random ones each run (logged).
 const DESKTOP = [1440, 900],
   PHONE = [390, 844],
   SIDE = [844, 390];
@@ -18,6 +22,9 @@ const LAPTOPS = [
 const SLOW_MS = 4000; // the title's slam stretched, so a key is sure to land while it plays
 const PANEL_SHARE = 0.2; // an opaque box over this share of the window would be a panel
 const QUIET = ['rules', 'credits', 'import', 'settings', 'title-pause'];
+const SHOW_SEED = 20261203; // the fixed show the measuring scenarios play
+const COVER_SEEDS = 2; // random shows the lower third's scenario plays besides the fixed one
+const COVER_MS = 1100; // how long each shot is watched for the lower third covering him
 
 // ---- In the page ----
 
@@ -183,9 +190,11 @@ async function cutNow(key) {
       const step = () => (n-- > 0 ? requestAnimationFrame(step) : done());
       requestAnimationFrame(step);
     });
+  // the first title frame drawn: the reel, him, and the title's clock running (never stamp a cut before it)
   await new Promise(done => {
-    const wait = () => (arena.titleReel && arena.people[2] ? done() : requestAnimationFrame(wait));
-    wait();
+    const drawn = () =>
+      arena.titleReel && arena.people[2] && arena.titleClock > 0 ? done() : requestAnimationFrame(drawn);
+    drawn();
   });
   const was = arena.titleReel;
   arena.titleReel = {
@@ -212,9 +221,11 @@ async function heroIn(shot) {
   const { arena } = await import('/src/ui/page.js');
   const { heroOnGym } = await import('/src/ui/titleReel.js');
   const wait = ms => new Promise(done => setTimeout(done, ms));
+  // the first title frame drawn: the reel, him, and the title's clock running (never stamp a cut before it)
   await new Promise(done => {
-    const ready = () => (arena.titleReel && arena.people[2] ? done() : requestAnimationFrame(ready));
-    ready();
+    const drawn = () =>
+      arena.titleReel && arena.people[2] && arena.titleClock > 0 ? done() : requestAnimationFrame(drawn);
+    drawn();
   });
   arena.titleReel = { shot, n: arena.titleReel.n + 1, t0: arena.titleClock, move: arena.titleReel.move };
   await wait(700);
@@ -229,8 +240,65 @@ async function heroIn(shot) {
     hero: heroOnGym()?.hero ?? null,
     sheet: box('#app .tt-sheet'),
     third: box('#app .tt-third'),
+    spot: document.querySelector('#app .tt-third')?.dataset.spot ?? null,
     menu: box('#app .tt-menu'),
   };
+}
+// Puts the reel on each shot in turn for `ms` and, every frame, holds the lower third up (as a named move would put it
+// up; where it stands is titleReel.js's choice) and checks it against his box on the gym (heroOnGym, the reel's own
+// projection): per shot, the frames it showed, the frames it covered him and the first such, and the spots it took.
+async function coverWatch(ms) {
+  const { arena } = await import('/src/ui/page.js');
+  const { heroOnGym } = await import('/src/ui/titleReel.js');
+  await new Promise(done => {
+    const drawn = () =>
+      arena.titleReel && arena.people[2] && arena.titleClock > 0 ? done() : requestAnimationFrame(drawn);
+    drawn();
+  });
+  const el = document.querySelector('#app .tt-third'),
+    hold = () => {
+      if (!el.hidden) return;
+      el.hidden = false;
+      el.querySelector('.tt-third-who').textContent = '#2 Kangs';
+      el.querySelector('.tt-third-move').textContent = 'Around the waist'; // among the longest names
+    },
+    seen = {};
+  for (const shot of ['wide', 'close', 'low', 'dolly', 'orbit', 'high']) {
+    const s = (seen[shot] = { shown: 0, covered: 0, first: null, spots: {} }),
+      end = performance.now() + ms;
+    let held = false; // the plate was held up last frame, so this frame's reel has placed it
+    await new Promise(done => {
+      const tick = () => {
+        if (held && el.checkVisibility({ visibilityProperty: true })) {
+          const b = el.getBoundingClientRect(),
+            on = heroOnGym()?.hero;
+          s.shown++;
+          s.spots[el.dataset.spot] = (s.spots[el.dataset.spot] || 0) + 1;
+          if (
+            on &&
+            on.x + on.half > b.left &&
+            on.x - on.half < b.right &&
+            on.bottom > b.top &&
+            on.top < b.bottom
+          ) {
+            s.covered++;
+            s.first ??= {
+              plate: [b.left, b.top, b.right, b.bottom].map(Math.round),
+              him: [on.x - on.half, on.top, on.x + on.half, on.bottom].map(Math.round),
+            };
+          }
+        }
+        const reel = arena.titleReel;
+        if (reel.shot !== shot || arena.titleClock - reel.t0 > 6.5)
+          arena.titleReel = { ...reel, shot, n: reel.n + 1, t0: arena.titleClock };
+        hold();
+        held = true;
+        performance.now() < end ? requestAnimationFrame(tick) : done();
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+  return seen;
 }
 // Watches where the camera is asked to hold the dribbler (arena.reelFrame) for `ms`: its first and last values and its
 // largest step between two frames.
@@ -279,6 +347,12 @@ function plugPad() {
 
 // ---- Helpers ----
 
+// Plays the dribbler's show from `seed` (a new title visit: the page reloads), so where he stands repeats run to run.
+async function seedShow(page, seed) {
+  await page.addInitScript(n => (globalThis.__kangsShowSeed = n), seed);
+  await page.reload();
+  await page.waitForSelector('#app .landing');
+}
 const menu = page => page.evaluate(menuNow);
 const waitForView = (page, view) =>
   page
@@ -540,6 +614,7 @@ export const scenarios = [
     save: 'pre',
     settings: MOVING,
     run: async (page, h) => {
+      await seedShow(page, SHOW_SEED);
       const first = await page.evaluate(reelNow);
       const cut = await page.evaluate(cutNow, null);
       const now = await page.evaluate(reelNow);
@@ -568,16 +643,19 @@ export const scenarios = [
         (await page.getAttribute('#app .tt-third', 'aria-hidden')) === 'true',
         'as decoration: screen readers are not told every move',
       );
-      // On the jib's wide shot he is whole and small: the lower third stands clear of him.
+      // On the jib's wide shot he is whole and small: the lower third, wherever it stands, is clear of him.
       const wide = await page.evaluate(heroIn, 'wide');
-      const clear =
-        wide.hero &&
-        wide.third &&
-        (wide.hero.x + wide.hero.half <= wide.third.left ||
+      const covers =
+        !!wide.third &&
+        !!wide.hero &&
+        !(
+          wide.hero.x + wide.hero.half <= wide.third.left ||
           wide.hero.bottom <= wide.third.top ||
-          wide.hero.x - wide.hero.half >= wide.third.right);
+          wide.hero.x - wide.hero.half >= wide.third.right ||
+          wide.hero.top >= wide.third.bottom
+        );
       h.check(
-        wide.shot === 'wide' && !!clear,
+        wide.shot === 'wide' && !!wide.hero && !covers,
         `on the wide shot the lower third does not cover him (${JSON.stringify(wide)})`,
       );
       const f = await h.frames(1500);
@@ -790,6 +868,7 @@ export const scenarios = [
     save: 'pre',
     settings: MOVING,
     run: async (page, h) => {
+      await seedShow(page, SHOW_SEED);
       const closed = await page.evaluate(heroIn, 'orbit');
       await page.click('#app .tt-menu [data-action="new-season-form"]');
       await page.waitForSelector('#app .tt-sheet:not([hidden])');
@@ -825,6 +904,40 @@ export const scenarios = [
         fits.wide <= 1 && fits.tall <= 1,
         `nothing scrolls with the sheet open (${JSON.stringify(fits)})`,
       );
+    },
+  })),
+  ...[
+    ['on a desktop', DESKTOP],
+    ['on a laptop', LAPTOPS[0]],
+    ['on a phone upright', PHONE],
+    ['on a phone on its side', SIDE],
+  ].map(([where, viewport]) => ({
+    name: `title: the lower third never covers the dribbler, on any shot, whichever moves he plays, ${where}`,
+    viewport,
+    at: 'title',
+    save: 'pre',
+    settings: MOVING,
+    run: async (page, h) => {
+      // the fixed show, then new random ones: the seeds are logged, so a failure can be played again
+      const seeds = [SHOW_SEED, ...Array.from({ length: COVER_SEEDS }, () => (Math.random() * 2 ** 31) | 0)];
+      h.log(`shows ${seeds.join(', ')}`);
+      let shown = 0;
+      for (const seed of seeds) {
+        await seedShow(page, seed);
+        const seen = await page.evaluate(coverWatch, COVER_MS);
+        for (const [shot, s] of Object.entries(seen)) {
+          shown += s.shown;
+          h.check(
+            s.covered === 0,
+            `show ${seed}, ${shot}: the lower third covered him in ${s.covered} of ${s.shown} frames (${JSON.stringify(s)})`,
+          );
+        }
+        h.check(
+          seen.wide.shown > 0,
+          `show ${seed}: on the wide shot it is up, beside him (${JSON.stringify(seen.wide)})`,
+        );
+      }
+      h.check(shown > 0, 'the lower third was up to be seen');
     },
   })),
   {

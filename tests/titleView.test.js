@@ -21,6 +21,8 @@ import {
   PUNCH,
   THIRD,
   SWEEP_MAX,
+  heroBox,
+  thirdSpot,
 } from '../src/ui/views/title.js';
 import { MOVES } from '../src/moves/index.js';
 import { MOTION_MS } from '../src/ui/uiMotion.js';
@@ -298,4 +300,54 @@ test('the lower third leaves a little after his last named move', () => {
     move: null,
     since: 10.5 + THIRD.hold,
   });
+});
+
+/* ---- Where the lower third stands ---- */
+// The boxes the reel measured when the plate covered him on the wide shot at 1440 x 900 (screens-e2e, seed unset).
+const corner = { left: 1002.25, top: 765.5, right: 1391.05, bottom: 878.41 },
+  side = { left: 49, top: 106, right: 438, bottom: 174 },
+  column = [
+    { left: 49, top: 31, right: 398, bottom: 87 }, // the brand
+    { left: 49, top: 482, right: 731, bottom: 615 }, // the title
+    { left: 49, top: 634, right: 731, bottom: 843 }, // the menu
+  ],
+  spotsAt = boxes => spot => boxes[spot] ?? null;
+
+test('his box on the gym runs half his width either side of his point, from his head to his feet', () => {
+  assert.deepEqual(heroBox({ x: 900, y: 650, top: 580, bottom: 800, half: 66 }), {
+    left: 834,
+    right: 966,
+    top: 580,
+    bottom: 800,
+  });
+});
+test('the lower third keeps its broadcast corner while that stands clear of him', () => {
+  const him = heroBox({ x: 880, top: 540, bottom: 700, half: 50 });
+  assert.equal(thirdSpot(['end', 'side'], spotsAt({ end: corner, side }), [him, ...column]), 'end');
+});
+test('covering him by a pixel moves the lower third to the side, clear of him and of the brand, title and menu', () => {
+  // the failing frame: his right edge at 1003.2, the plate from 1002.25
+  const him = heroBox({ x: 937.31, top: 581.96, bottom: 801.74, half: 65.93 });
+  assert.equal(thirdSpot(['end', 'side'], spotsAt({ end: corner, side }), [him, ...column]), 'side');
+});
+test('a plate within the gap of him counts as covering him', () => {
+  const him = heroBox({ x: 1002.25 - THIRD.gap + 1 - 50, top: 700, bottom: 800, half: 50 });
+  assert.equal(thirdSpot(['end'], spotsAt({ end: corner }), [him]), null);
+  const clear = heroBox({ x: 1002.25 - THIRD.gap - 1 - 50, top: 700, bottom: 800, half: 50 });
+  assert.equal(thirdSpot(['end'], spotsAt({ end: corner }), [clear]), 'end');
+});
+test('with no spot clear of him (a close shot on a phone) the lower third has none and hides', () => {
+  const big = heroBox({ x: 220, top: 90, bottom: 600, half: 160 });
+  assert.equal(
+    thirdSpot(['end'], spotsAt({ end: { left: 12, top: 522, right: 252, bottom: 580 } }), [big]),
+    null,
+  );
+});
+test('the side spot is no spot when the title or the menu stands in it (large text)', () => {
+  const him = heroBox({ x: 1100, top: 100, bottom: 900, half: 250 }),
+    crowded = { ...side, bottom: 500 };
+  assert.equal(thirdSpot(['end', 'side'], spotsAt({ end: corner, side: crowded }), [him, ...column]), null);
+});
+test('a spot that cannot be measured (not laid out) is skipped', () => {
+  assert.equal(thirdSpot(['end', 'side'], spotsAt({ side }), column), 'side');
 });

@@ -588,6 +588,10 @@
 .tt-third[hidden] {
   display: none;
 }
+/* No spot clear of the dribbler this shot (titleReel.js placeThird): the plate waits, laid out but unseen. */
+.tt-third[data-spot='off'] {
+  visibility: hidden;
+}
 .tt-third-who {
   position: relative;
   z-index: 1;
@@ -624,7 +628,8 @@
     transform: none;
   }
 }
-.tt-third-in {
+/* on the plate's parts, not the plate, so its box (where titleReel.js checks it is clear of him) never slides */
+.tt-third-in > * {
   animation: tt-third-in var(--t-screen) var(--ease-game) both;
 }
 
