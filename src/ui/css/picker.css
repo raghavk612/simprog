@@ -351,9 +351,8 @@
   gap: 12px;
   min-width: 0;
 }
-/* why the two are off (the game is over and its final play is on): one line under both */
+/* why the two are off (the game is over and its final play is on): one line under both, beside the buttons */
 .live-plan-why {
-  grid-column: 1 / -1;
   margin: 0;
   color: var(--ink-2);
   font-size: calc(12px * var(--ts, 1) * var(--ls, 1));

@@ -29,6 +29,9 @@
 :root[data-mode='full'] .live-match .right-rail .playback-controls {
   flex: none;
 }
+:root[data-mode='full'] .live-match .right-rail .live-plan-why {
+  align-self: center;
+}
 :root[data-mode='full'] .live-match .right-rail .wide {
   margin-top: 0;
 }

@@ -322,7 +322,8 @@ function matchup() {
 }
 // The sideline's system or tempo: a row of plates, each with the line Game day's plan card gives it; on a phone, a plate
 // that opens them as a sheet (`sheet`). It changes the match being played (actions.js onChange), so it is off once that
-// match is over and only its last play is on screen; the line under the two then says why (planWhy), and describes both.
+// match is over and only its last play is on screen; a line under the two then says why (planWhy), and describes both.
+// It stands at the start of the buttons' row on a laptop and under the two triggers on a phone (css/picker*.css).
 const PLAN_LABELS = { tactic: 'game.system', pace: 'game.tempo' };
 const PLAN_WHY_ID = 'live-plan-why';
 const planLocked = () => !state.match;
@@ -379,8 +380,9 @@ function liveGame(m) {
         <section class="card">
           <span class="eyebrow">${tu('game.sideline')}</span>
           <h2>${t('game.callPlay')}</h2>
-          <div class="live-plan">${planPicker('tactic', TACTICS, m)}${planPicker('pace', PACES, m)}${planWhy()}</div>
+          <div class="live-plan">${planPicker('tactic', TACTICS, m)}${planPicker('pace', PACES, m)}</div>
           ${speedControls()}
+          ${planWhy()}
           ${fastBarHtml({ demo: !!demo, keyMoments: ui.auto && ui.keyMoments, closing: !!ui.closingMatch })}
           ${btn(
             ui.closingMatch

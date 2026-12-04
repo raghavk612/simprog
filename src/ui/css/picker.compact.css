@@ -40,3 +40,11 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
+/* The line that says why they are off comes straight under them, a row of its own before the speed and the buttons. */
+:root[data-mode='compact'] .live-match .right-rail .live-plan {
+  order: -2;
+}
+:root[data-mode='compact'] .live-match .right-rail .live-plan-why {
+  order: -1;
+  flex: 1 1 100%;
+}
