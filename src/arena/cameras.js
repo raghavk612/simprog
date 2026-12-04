@@ -8,7 +8,16 @@
 import * as THREE from 'three';
 import { CLIP_SECONDS } from '../basketball.js';
 import { titleCamera, flyIn, titleFov, STILL } from '../title.js';
-import { fadeFor, easeFade, nearestPart, addNearFade, BODY_CAPSULES } from '../nearFade.js';
+import {
+  fadeFor,
+  easeFade,
+  nearestPart,
+  addNearFade,
+  BODY_CAPSULES,
+  clampLook,
+  clearHoop,
+  ballFade,
+} from '../nearFade.js';
 
 const JOINTS = [...new Set(BODY_CAPSULES.flatMap(([a, b]) => [a, b]))],
   _joints = Object.fromEntries(JOINTS.map(n => [n, new THREE.Vector3()])),
@@ -226,8 +235,9 @@ export const cameraMethods = {
         }
       : null;
     // Through his eyes: the camera sits at his eyes (his head, so it rises with a jump and dips with the crouch), looks at
-    // the rim with a glance toward the ball, never cranes more than 40 degrees up, and keeps clear of everyone's
-    // body. His own body is hidden (it would fill the lens). Smoothing is time-based.
+    // the rim with a glance toward the ball, never cranes more than 20 degrees up (src/nearFade.js PITCH: on a lay-up the
+    // view would otherwise point up the net), keeps clear of everyone's body and out of the ring, net and glass. His own
+    // body is hidden (it would fill the lens). Smoothing is time-based.
     const dir = team === 'home' ? 1 : -1;
     const rim = new THREE.Vector3(dir * 12.15, 3.28, 0);
     const a = actor.position;
@@ -240,11 +250,6 @@ export const cameraMethods = {
       : new THREE.Vector3(a.x, a.y + 1.8, a.z);
     eye.addScaledVector(flat, 0.12);
     const look = rim.clone().lerp(this.ball.position, 0.2);
-    // limit how steeply he looks up (under the rim the view would otherwise point straight up the net)
-    const up = look.y - eye.y,
-      across = Math.hypot(look.x - eye.x, look.z - eye.z),
-      maxUp = Math.tan((40 * Math.PI) / 180) * Math.max(across, 0.4);
-    if (up > maxUp) look.y = eye.y + maxUp;
     for (const o of this.people) {
       if (o === actor) continue;
       const dx = eye.x - o.position.x,
@@ -255,6 +260,9 @@ export const cameraMethods = {
         eye.z = o.position.z + (d > 0.001 ? dz / d : -flat.z) * 0.75;
       }
     }
+    for (const side of [-1, 1]) eye.copy(clearHoop(eye, side));
+    // how steeply he may look (PITCH): the point he looks at moves within it, so the view eases there and never snaps
+    look.copy(clampLook(eye, look, flat));
     if (this.fpHidden !== actor) {
       this.restoreHead();
       this.fpHidden = actor;
@@ -274,6 +282,8 @@ export const cameraMethods = {
     }
     this.camera.position.lerp(eye, kp);
     this.fpLook.lerp(look, kl);
+    // (and the eased view too: from where the camera has got to, the eased point can still be steeper than either end)
+    this.fpLook.copy(clampLook(this.camera.position, this.fpLook, flat));
     this.camera.lookAt(this.fpLook);
     this.nearFade();
   },
@@ -285,6 +295,7 @@ export const cameraMethods = {
     if (this.nearFaded) {
       this.nearFaded = false;
       for (const p of this.people) this.setNearFade(p, 1);
+      this.setBallFade(1);
       // drawn whole now: the next Player view frame (back in it, or on another followed player) takes every fade at once
       this.nearFrame = (this.nearFrame || 0) + 2;
     }
@@ -314,6 +325,24 @@ export const cameraMethods = {
       u.nearFadeAt = frame;
       this.setNearFade(p, fresh ? want : easeFade(u.nearFade ?? 1, want, dt));
     }
+    // the ball held at his face (before a shot, a pass caught at the chin) fades too, straight from its distance (it moves
+    // smoothly: no easing, so it is back the moment a shot leaves the hands); in flight it is drawn in full
+    if (this.ball) this.setBallFade(ballFade(eye.distanceTo(this.ball.position)));
+  },
+  /* The ball's near fade, on each of its materials (prepareBallFade). */
+  setBallFade(f) {
+    if (this.ballNearFade === f) return;
+    this.ballNearFade = f;
+    for (const k of this.ballUniforms || []) k.value = f;
+  },
+  /* Gives the ball's materials the near fade (styleBall: the classic and the real ball each, as it puts them on). */
+  prepareBallFade() {
+    const uniforms = new Set(this.ballUniforms || []);
+    this.ball?.traverse(o => {
+      if (o.isMesh && o.material && !Array.isArray(o.material)) uniforms.add(addNearFade(o.material));
+    });
+    this.ballUniforms = [...uniforms];
+    for (const k of this.ballUniforms) k.value = this.ballNearFade ?? 1;
   },
   /* How near (metres) the nearest part of a player's body is to the eye: an athlete's limbs and trunk as capsules between
      his joints, a classic figure's parts as their bounding spheres. */

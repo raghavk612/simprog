@@ -136,3 +136,73 @@ export function addNearFade(material) {
   material.customProgramCacheKey = () => `${base()}|near-fade`;
   return u;
 }
+
+// ---- the rest of Player view's lens: the hoop and the ball (cameras.js firstPerson) ----
+
+/* How the view may look: at most `up` degrees above level and `down` below, at a point at least `across` metres away
+   across the floor (straight up at the ring from under it, the view would spin round with every step). */
+export const PITCH = { up: 20, down: 35, across: 1.2 };
+
+/* The point to look at (plain {x, y, z}) moved within PITCH from the eye: the same heading across the floor (or `heading`,
+   {x, z}, when it is straight above or below), at least PITCH.across away, its height inside the up and down limits. */
+export function clampLook(
+  eye,
+  look,
+  heading = null,
+  { up = PITCH.up, down = PITCH.down, across = PITCH.across } = PITCH,
+) {
+  let hx = look.x - eye.x,
+    hz = look.z - eye.z,
+    h = Math.hypot(hx, hz);
+  const dy = look.y - eye.y,
+    tanUp = Math.tan((up * Math.PI) / 180),
+    tanDown = Math.tan((down * Math.PI) / 180);
+  if (h >= across && dy <= tanUp * h && dy >= -tanDown * h) return look;
+  if (h < 1e-6) {
+    const l = heading ? Math.hypot(heading.x, heading.z) : 0;
+    [hx, hz, h] = l > 1e-6 ? [heading.x / l, heading.z / l, 1] : [1, 0, 1];
+  }
+  const d = Math.max(h, across),
+    k = d / h;
+  return {
+    x: eye.x + hx * k,
+    y: eye.y + Math.max(-tanDown * d, Math.min(tanUp * d, dy)),
+    z: eye.z + hz * k,
+  };
+}
+
+/* The hoop's room (metres, from its centre at x = +-12.15, y = 3.28): above `low` the eye keeps `ring` from the ring's
+   vertical axis (the ring is 0.23 across, the net hangs about 0.4 below it), and stays on the court side of `board`, a
+   hand in front of the glass (its face at about 12.56, its bottom edge 0.17 under the ring). */
+export const HOOP_CLEAR = { low: 2.55, ring: 0.45, board: 12.35, top: 4.4, wide: 1.1 };
+
+/* The eye (plain {x, y, z}) moved out of the hoop at x = side * 12.15: back from the glass, then out from under the ring
+   toward the court (along the line from the ring's axis to the eye, or straight out from the baseline when it is on it). */
+export function clearHoop(eye, side, c = HOOP_CLEAR) {
+  if (eye.y < c.low || eye.y > c.top) return eye;
+  let { x, z } = eye;
+  const y = eye.y;
+  if (side * x > c.board && Math.abs(z) < c.wide) x = side * c.board;
+  const cx = side * 12.15,
+    dx = x - cx,
+    dz = z - 0,
+    r = Math.hypot(dx, dz);
+  if (r < c.ring) {
+    const [ux, uz] =
+      r > 1e-6 && side * dx < 0
+        ? [dx / r, dz / r]
+        : r > 1e-6
+          ? [-side * 0.6, Math.sign(dz) * 0.8]
+          : [-side, 0];
+    const l = Math.hypot(ux, uz);
+    x = cx + (ux / l) * c.ring;
+    z = 0 + (uz / l) * c.ring;
+  }
+  return x === eye.x && z === eye.z ? eye : { x, y, z };
+}
+
+/* The ball near the eye (metres from the eye to its centre): drawn in full from BALL_FADE.full, gone at BALL_FADE.gone and
+   closer. A 24 cm ball half a metre from the eye covers about a tenth of the frame (Player view's 62 degrees), so it fades
+   from there; a shot leaving the hands (6-8 m/s) is back in full within about three frames. */
+export const BALL_FADE = { gone: 0.3, full: 0.6 };
+export const ballFade = d => fadeFor(d, BALL_FADE);

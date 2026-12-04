@@ -4,8 +4,9 @@
 // (0.7) away: what is drawn there is closer than that (view depth). Two numbers per measured frame: bodies (the other
 // players only) and all (anything: players, the ball, the rim). The pass draws the bodies with their own materials, so a
 // player faded out near the lens counts only as much as he still shows.
-// Saves every measured frame where the bodies cover more than --keep (0.08) and any frame listed with --moments (the
-// summary.json of an earlier run: its saved frames, for before/after pairs).
+// Per measured frame also: the cover by kind (ball; hoop: ring, net, board, arm, stanchion; other) and the camera's pitch.
+// Saves every measured frame where the bodies or everything cover more than --keep (0.08) or the view looks up past 25
+// degrees, and any frame listed with --moments (the summary.json of an earlier run: its saved frames, for before/after).
 //
 //   node scripts/pview-lens.mjs --out ui-shots/pview/lens-before
 //   node scripts/pview-lens.mjs --out ui-shots/pview/lens-after --moments ui-shots/pview/lens-before/summary.json
@@ -88,7 +89,7 @@ try {
             if (r.png) {
               const file = `${out}/${tag}-f${String(r.f).padStart(4, '0')}.png`;
               fs.writeFileSync(file, Buffer.from(r.png.split(',')[1], 'base64'));
-              saved.push({ tag, f: r.f, file, bodies: r.bodies, all: r.all });
+              saved.push({ tag, f: r.f, file, bodies: r.bodies, all: r.all, pitch: r.pitch });
               delete r.png;
             }
             rows.push({ tag, ...r });
@@ -98,7 +99,7 @@ try {
         const w = rows.reduce((m, r) => (r.bodies > m.bodies ? r : m), rows[0]),
           over = rows.filter(r => r.bodies > 0.15).length;
         console.log(
-          `${tag}: ${rows.length} frames measured; bodies worst ${(w.bodies * 100).toFixed(1)}% (f${w.f}, nearest ${w.nearest} m), over 15%: ${over} (${((over / rows.length) * 100).toFixed(1)}%); all worst ${(Math.max(...rows.map(r => r.all)) * 100).toFixed(1)}%`,
+          `${tag}: ${rows.length} frames measured; bodies worst ${(w.bodies * 100).toFixed(1)}% (f${w.f}, nearest ${w.nearest} m), over 15%: ${over} (${((over / rows.length) * 100).toFixed(1)}%); all worst ${(Math.max(...rows.map(r => r.all)) * 100).toFixed(1)}% (ball ${(Math.max(...rows.map(r => r.ball)) * 100).toFixed(1)}, hoop ${(Math.max(...rows.map(r => r.hoop)) * 100).toFixed(1)}, other ${(Math.max(...rows.map(r => r.other)) * 100).toFixed(1)}); pitch max ${Math.max(...rows.map(r => r.pitch)).toFixed(1)} deg, over 25: ${rows.filter(r => r.pitch > 25).length}`,
         );
       }
       if (errors.length) console.warn(`${sz}/${level}: page errors\n  ${errors.join('\n  ')}`);
@@ -119,6 +120,16 @@ const total = {
   over8,
   over8Pct: +((over8 / frames.length) * 100).toFixed(2),
   meanBodies: +(frames.reduce((s, r) => s + r.bodies, 0) / frames.length).toFixed(4),
+  // everything within --near (players, ball, hoop, the rest), by kind, and how far the view looks up
+  worstAll: frames.reduce((m, r) => (r.all > m.all ? r : m), frames[0]),
+  allOver8: frames.filter(r => r.all > 0.08).length,
+  allOver15: frames.filter(r => r.all > 0.15).length,
+  worstBall: Math.max(...frames.map(r => r.ball)),
+  worstHoop: Math.max(...frames.map(r => r.hoop)),
+  worstOther: Math.max(...frames.map(r => r.other)),
+  pitchMax: Math.max(...frames.map(r => r.pitch)),
+  pitchOver25: frames.filter(r => r.pitch > 25).length,
+  pitchOver20: frames.filter(r => r.pitch > 20.5).length,
 };
 console.log(JSON.stringify(total));
 fs.writeFileSync(`${out}/summary.json`, JSON.stringify({ total, saved, frames }, null, 1) + '\n');
@@ -185,9 +196,30 @@ async function installLens([near, dof]) {
         ? set(a.camera.getWorldDirection(ahead).multiplyScalar(dof).add(a.camera.position), 2, 1)
         : set(point, aperture, dt);
   }
+  const ahead2 = new THREE.Vector3();
   let rt = null,
     buf = null;
-  const cover = bodiesOnly => {
+  // what each scene object counts as: the players, the ball, the hoop (ring, net, glass board and its painted lines, the arm,
+  // the stanchion and its pad: everything small round x = +-12 to +-15 near the court's long axis), or other
+  const kindOf = new Map(),
+    box = new THREE.Box3(),
+    bc = new THREE.Vector3(),
+    bs = new THREE.Vector3();
+  a.scene.updateMatrixWorld(true);
+  for (const o of a.scene.children) {
+    if (o.isLight) continue;
+    if (a.people.includes(o)) kindOf.set(o, 'bodies');
+    else if (o === a.ball) kindOf.set(o, 'ball');
+    else {
+      box.setFromObject(o);
+      if (box.isEmpty()) continue;
+      box.getCenter(bc);
+      box.getSize(bs);
+      if (Math.abs(bc.x) > 11 && Math.abs(bc.x) < 15.5 && Math.abs(bc.z) < 1.6 && bs.z < 2.2 && bs.x < 4)
+        kindOf.set(o, 'hoop');
+    }
+  }
+  const cover = kind => {
     r.getDrawingBufferSize(size);
     const w = Math.max(1, size.x >> 2),
       h = Math.max(1, size.y >> 2);
@@ -205,9 +237,9 @@ async function installLens([near, dof]) {
       cc = r.getClearColor(color).getHex(),
       ca = r.getClearAlpha(),
       sm = r.shadowMap.autoUpdate;
-    if (bodiesOnly)
+    if (kind !== 'all')
       for (const o of s.children)
-        if (o.visible && !o.isLight && !a.people.includes(o)) {
+        if (o.visible && !o.isLight && (kindOf.get(o) || 'other') !== kind) {
           o.visible = false;
           hidden.push(o);
         }
@@ -224,7 +256,8 @@ async function installLens([near, dof]) {
     s.background = bg;
     for (const o of hidden) o.visible = true;
     let n = 0;
-    for (let i = 3; i < buf.length; i += 4) if (buf[i] > 0) n++;
+    // (opaque enough to hide what is behind: the glass backboard, 16% opaque, does not count)
+    for (let i = 3; i < buf.length; i += 4) if (buf[i] > 127) n++;
     return n / (w * h);
   };
   // the nearest other body to the eye (metres, from the bones a body has: head, neck, chest, arms, hands)
@@ -260,11 +293,20 @@ async function installLens([near, dof]) {
         who: a.fpSubject?.number ?? null,
         fp: !!a.fpActive,
         nearest: nearest(),
-        bodies: +cover(true).toFixed(4),
-        all: +cover(false).toFixed(4),
+        bodies: +cover('bodies').toFixed(4),
+        ball: +cover('ball').toFixed(4),
+        hoop: +cover('hoop').toFixed(4),
+        other: +cover('other').toFixed(4),
+        all: +cover('all').toFixed(4),
+        // how far the view looks up (degrees above level)
+        pitch: +(
+          (Math.asin(Math.max(-1, Math.min(1, a.camera.getWorldDirection(ahead2).y))) * 180) /
+          Math.PI
+        ).toFixed(2),
       };
       // (the canvas still holds the frame: the measure draws into its own target, and nothing is shown until this returns)
-      if (pic || row.bodies > keep) row.png = r.domElement.toDataURL('image/png');
+      if (pic || row.bodies > keep || row.all > keep || row.pitch > 25)
+        row.png = r.domElement.toDataURL('image/png');
       rows.push(row);
     }
     return rows;
