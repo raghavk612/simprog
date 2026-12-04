@@ -21,6 +21,7 @@ import {
 import { SOUND_KEYS, preview } from './audio.js';
 import { ACTIONS, DEFAULT_KEYS, loadKeys, saveKeys, keyLabel, findConflict } from './keys.js';
 import { announce } from './a11y.js';
+import { segmentedHtml } from './ui/views/picker.js';
 const esc = s =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -35,8 +36,21 @@ const LISTENING_FLAG = 'data-listening';
 
 const toggleRow = (key, label, desc, on, dim = false) =>
   `<div class="srow${dim ? ' dim' : ''}"><div class="stext"><label for="s-${key}">${esc(label)}</label><small id="d-${key}">${esc(desc)}</small></div><button type="button" id="s-${key}" class="switch" role="switch" aria-checked="${on}" aria-describedby="d-${key}" data-s-toggle="${key}" data-fk="toggle:${key}"><span></span></button></div>`;
+// A choice among a few: a row of plates under its name and description (ui/views/picker.js). Its hidden input carries
+// the setting's key, as the native select did, and each plate a focus key, so the choice keeps focus when the dialog redraws.
 const selectRow = (key, label, desc, value, options) =>
-  `<div class="srow"><div class="stext"><label for="s-${key}">${esc(label)}</label><small id="d-${key}">${esc(desc)}</small></div><select id="s-${key}" aria-describedby="d-${key}" data-s-select="${key}" data-fk="select:${key}">${options.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+  `<div class="srow block"><div class="stext"><span class="slabel" id="l-${key}">${esc(label)}</span><small id="d-${key}">${esc(desc)}</small></div>${segmentedHtml(
+    {
+      id: `s-${key}`,
+      labelledby: `l-${key}`,
+      describedby: `d-${key}`,
+      value,
+      options: options.map(([v, l]) => ({ value: v, label: l })),
+      attrs: `data-s-select="${esc(key)}"`,
+      optionAttrs: o => `data-fk="${esc(selectFocusKey(key, o.value))}"`,
+    },
+  )}</div>`;
+const selectFocusKey = (key, value) => `select:${key}:${value}`;
 const rangeRow = (key, label, desc, value, { min, max, step, low, high, text }) =>
   `<div class="srow block"><div class="stext"><label for="s-${key}">${esc(label)}</label><small id="d-${key}">${esc(desc)}</small></div><output class="readout" id="o-${key}" for="s-${key}">${esc(text(value))}</output><input type="range" id="s-${key}" min="${min}" max="${max}" step="${step}" value="${value}" aria-describedby="d-${key}" aria-valuetext="${esc(text(value))}" data-s-range="${key}" data-fk="range:${key}"><div class="range-ends"><span>${esc(low)}</span><span>${esc(high)}</span></div></div>`;
 const section = (title, body) => `<section class="ssection"><h3>${esc(title)}</h3>${body}</section>`;
@@ -430,7 +444,7 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
     const key = el.dataset.sSelect,
       v = key === 'a11y.playbackSpeed' ? +el.value : el.value;
     setByPath(key, v);
-    render(el.dataset.fk);
+    render(selectFocusKey(key, el.value));
   }
   // Arrow keys move between tabs, as screen-reader users expect from a tab list. Only this dialog's own tabs: Help's
   // tabs live in the same <dialog> and follow the arrow keys through keyboard.js.

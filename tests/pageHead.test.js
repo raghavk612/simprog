@@ -10,7 +10,7 @@ import {
   ghostFit,
   ghostHides,
   ghostSplit,
-  GHOST_CUT_MIN,
+  GHOST_SHRINK,
   GHOST_FLOOR,
   HERO_GROUPS,
   readyFigures,
@@ -160,7 +160,7 @@ test('a name of several words too long for one line at the floor goes on two lin
   // One line at the floor is preferred over two when it fits there.
   assert.equal(ghostFit({ one: 900, two: 470, room, size: 173 }).lines, 1);
 });
-test('only a name that fits neither way is cut: at the floor, fading out at its end', () => {
+test('a name that fits neither way cannot show whole: it stays at the floor on one line, marked to be left out', () => {
   assert.deepEqual(ghostFit({ one: 2400, two: 1300, room, size: 173 }), {
     size: GHOST_FLOOR,
     lines: 1,
@@ -174,18 +174,53 @@ test('only a name that fits neither way is cut: at the floor, fading out at its 
   // At the floor exactly it fits: not cut, whatever the rounding.
   assert.equal(ghostFit({ one: 355 * (173 / GHOST_FLOOR), room, size: 173 }).squeezed, false);
 });
-test('a name that would be cut in a span too short to show any of it whole is left out', () => {
-  // Beside the docked way forward at 1280 the span is about 108 px: JOURNAL at the floor is 218 px, so it is cut.
-  const narrow = { w: 108, h: 152 },
-    cut = ghostFit({ one: 780, room: narrow, size: 173 });
-  assert.equal(cut.squeezed, true);
-  assert.equal(ghostHides(cut, narrow), true);
-  // The same cut in a wide span (a long name in half a tablet's header) still shows, fading out at its end.
-  const wide = { w: GHOST_CUT_MIN, h: 152 };
-  assert.equal(ghostHides(ghostFit({ one: 2400, room: wide, size: 173 }), wide), false);
-  // A name that fits whole shows however short the span.
-  const short = { w: 120, h: 152 };
-  assert.equal(ghostHides(ghostFit({ one: 300, room: short, size: 173 }), short), false);
+test('a slim band, whose own size is near the floor, lets the word shrink to three quarters of that size', () => {
+  // SKILL TREE at 1280 × 800: 320 px wide at the slim band's 76.8 px, in the 250 px before the docked way forward.
+  const slim = { w: 250, h: 72 },
+    fit = ghostFit({ one: 320, two: 190, room: slim, size: 76.8 });
+  assert.equal(fit.squeezed, false);
+  assert.equal(fit.lines, 1);
+  assert.ok(fit.size < GHOST_FLOOR && fit.size >= 76.8 * GHOST_SHRINK, `${fit.size}`);
+  assert.ok((320 * fit.size) / 76.8 <= slim.w, 'the whole name fits');
+  // Past three quarters it does not shrink further: the name cannot show whole.
+  assert.deepEqual(ghostFit({ one: 520, room: slim, size: 76.8 }), {
+    size: 76.8 * GHOST_SHRINK,
+    lines: 1,
+    squeezed: true,
+  });
+  // A full band's size is far above the floor, so its floor is unchanged.
+  assert.equal(ghostFit({ one: 2400, room, size: 173 }).size, GHOST_FLOOR);
+});
+test('only a slim band shrinks the word under the floor: a full band at a small text size keeps two lines', () => {
+  // Text size 0.7: the full band's ghost size is 67.2 px, three quarters of which is under the floor. The band is still
+  // tall enough for two lines, so a name that fits on two at the floor goes on two, as it did, never on one smaller line.
+  const full = { w: 200, h: 152 },
+    two = ghostFit({ one: 250, two: 150, room: full, size: 67.2 });
+  assert.equal(two.lines, 2);
+  assert.ok(two.size >= GHOST_FLOOR, `${two.size}`);
+  // A single word there that needs less than the floor is left out, not shrunk.
+  assert.deepEqual(ghostFit({ one: 250, room: full, size: 67.2 }), {
+    size: GHOST_FLOOR,
+    lines: 1,
+    squeezed: true,
+  });
+  // The same name in a band too short for two lines at the floor (a slim band) does shrink, on one line.
+  const slim = ghostFit({ one: 250, two: 150, room: { w: 200, h: 72 }, size: 67.2 });
+  assert.equal(slim.lines, 1);
+  assert.equal(slim.squeezed, false);
+  assert.ok(slim.size < GHOST_FLOOR && slim.size >= 67.2 * GHOST_SHRINK, `${slim.size}`);
+});
+test('a name is whole or left out, never cut: one that cannot show whole is hidden however wide its span', () => {
+  // Beside the docked way forward at 1280 the span is about 108 px: JOURNAL at the floor is 218 px.
+  const narrow = { w: 108, h: 152 };
+  assert.equal(ghostHides(ghostFit({ one: 780, room: narrow, size: 173 })), true);
+  // A wide span changes nothing: a long name in half a tablet's header would still lose its end.
+  const wide = { w: 480, h: 152 };
+  assert.equal(ghostHides(ghostFit({ one: 2400, room: wide, size: 173 })), true);
+  // A name that fits whole shows however short the span, shrunk or on two lines if it must be.
+  assert.equal(ghostHides(ghostFit({ one: 300, room: { w: 120, h: 152 }, size: 173 })), false);
+  assert.equal(ghostHides(ghostFit({ one: 780, room, size: 173 })), false);
+  assert.equal(ghostHides(ghostFit({ one: 1300, two: 870, room, size: 173 })), false);
 });
 test('the header keeps the ghost word out from behind the docked way forward, and a long title whole', () => {
   const css = fs.readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8'),

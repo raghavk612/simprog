@@ -1,0 +1,50 @@
+/* The pickers on a phone (data-mode='compact'): a row of four plates stands as two rows of two, so every label keeps
+   its room and every plate its 44px, and a dropdown opens as the dialog's bottom sheet (picker.js), whose rows stand
+   in one column. */
+:root[data-mode='compact'] .pk-seg[data-n='4'] {
+  --pk-cols: 2;
+}
+/* A row with a stand-in shows that instead: its name over a trigger that holds the choice and opens the options, each
+   with its line, as the sheet. The plates and the line under them are a laptop's. */
+:root[data-mode='compact'] .pk-swap > :is(.pk-seg, .pk-desc) {
+  display: none;
+}
+:root[data-mode='compact'] .pk-swap > .pk-drop {
+  display: block;
+}
+/* Its trigger is as wide as half a phone, so the choice's name is in the condensed face and may take two lines. */
+:root[data-mode='compact'] .pk-swap {
+  gap: 4px;
+}
+:root[data-mode='compact'] .pk-swap .pk-trigger {
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: calc(var(--pk-lean) + 6px);
+  font: 700 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.02em;
+}
+:root[data-mode='compact'] .pk-swap .pk-trigger .pk-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:root[data-mode='compact'] .pk-swap .pk-chev {
+  width: 16px;
+  height: 16px;
+}
+/* The live game's sideline: the system and the tempo side by side over the speed and the buttons, close under the
+   gym, so Watch live stays near. */
+:root[data-mode='compact'] .live-match .game-layout > .right-rail {
+  padding-top: 10px;
+}
+:root[data-mode='compact'] .live-match .right-rail .live-plan {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+/* The line that says why they are off comes straight under them, a row of its own before the speed and the buttons. */
+:root[data-mode='compact'] .live-match .right-rail .live-plan {
+  order: -2;
+}
+:root[data-mode='compact'] .live-match .right-rail .live-plan-why {
+  order: -1;
+  flex: 1 1 100%;
+}

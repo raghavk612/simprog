@@ -337,7 +337,7 @@ export const scenarios = [
     // Sideways once more, and into the game from there: the sideline starts on the plan that was picked upright.
     await h.rotate();
     await page.click('#app [data-action="start-match"]');
-    await page.waitForSelector('#app #tactic');
+    await page.waitForSelector('#app [data-picker="tactic"]', { state: 'attached' });
     const sideline = await page.evaluate(() => ({
       tactic: document.querySelector('#tactic').value,
       pace: document.querySelector('#pace').value,
@@ -351,7 +351,7 @@ export const scenarios = [
     'gameday phone: the layout leaves the live game alone',
     UPRIGHT,
     async (page, h) => {
-      await page.waitForSelector('#app #tactic');
+      await page.waitForSelector('#app [data-picker="tactic"]', { state: 'attached' });
       const live = await page.evaluate(
         () => document.body.classList.contains('live-match') && !document.querySelector('#app .gd'),
       );

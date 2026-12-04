@@ -13,6 +13,7 @@ import { arena, $, modal } from '../page.js';
 import { render } from '../shell.js';
 import { show, confirmDialog } from '../dialogs.js';
 import { notify } from '../toast.js';
+import { syncPicker } from '../picker.js';
 
 // Locker room (a break screen): the kits on rotating 3D jerseys, whose name is on them, and the captain.
 // Tryouts also show each prospect in a small 3D jersey.
@@ -82,13 +83,12 @@ function unlockPopup(k) {
       </div>`,
   );
 }
-// Name and number on all the showcase jerseys. Only the textures are repainted; the select, the caption and the 3D scene are updated in place.
+// Name and number on all the showcase jerseys. Only the textures are repainted; the player list's plate, the caption and the 3D scene are updated in place.
 export function applyJerseyPlayer() {
   const p = jerseyWho(state, jerseyId);
   if (!p) return;
   jerseys?.setPlayer({ name: plateName(p), number: p.number });
-  const sel = $('#jersey-player');
-  if (sel) sel.value = String(p.id);
+  syncPicker('jersey-player', p.id);
   const cap = $('#jersey-caption');
   if (cap) cap.innerHTML = `<b>${esc(p.number)}</b> ${esc(plateName(p))}`;
 }
@@ -119,7 +119,7 @@ export function toggleCaptainPick(id) {
   captainPick = captainPick === id ? null : id;
   render();
 }
-// The "whose jersey" select.
+// The "whose jersey" list.
 export function setJerseyPlayer(id) {
   jerseyId = id;
   play('select');

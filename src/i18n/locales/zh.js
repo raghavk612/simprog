@@ -37,6 +37,8 @@ export default {
     note: '招式少的球队容易被防守看穿，所以每次解锁也会让你的投篮稍微更稳。',
     requires: '需要{{move}}',
     requiresNone: '无需前置招式',
+    leadsTo: '下一招',
+    laneEnd: '这条路线的最后一招',
   },
   gear: {
     intro: '使用球队代币为每位球员搭配装备，无需真实货币。',
@@ -454,6 +456,7 @@ export default {
       even: '势均力敌',
       underdog: '处于下风',
     },
+    planLocked: '比赛已结束，最后一次进攻的体系和节奏不能再更改。',
   },
   tactic: { balanced: '均衡', zone: '联防 / 补防', pressure: '压迫防守', perimeter: '拉开空间 / 投三分' },
   pace: { steady: '稳健', fast: '快攻' },

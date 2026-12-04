@@ -1,0 +1,379 @@
+/* The pickers (views/picker.js, picker.js): what stands where a native select would. A short list is a segmented row of
+   slanted plates, every option on show; a long one is a dropdown, a slanted plate with a chevron that opens a panel of
+   plates (on a phone, the dialog's bottom sheet). The rules of the navigation hold: only plates slant, at the one
+   angle (--slant), each one a ::before behind a rectangular button with a 2px transparent border, so focus rings stay
+   whole and forced colours draw the border; text never slants. The choice is the gold plate (--pk-c, with --pk-on for
+   the words on it), never the purple fill, which is the way forward's alone. The highlight slides within --t-pick and
+   the panel opens within --t-drop; nothing moves under reduced motion. High contrast and forced colours are at the end
+   of a11y.css. */
+.pk-field,
+.pk,
+.pk-sheet {
+  --pk-c: var(--sec-team);
+  --pk-on: var(--sec-team-ink);
+  --pk-c-text: var(--sec-team-text);
+  /* the gold plate's edge: a paler gold on the dark page, a darker one on the light page, where gold alone would not
+     stand out from a white panel */
+  --pk-edge: color-mix(in srgb, var(--pk-c) 55%, var(--ink));
+  --pk-lean: calc(22px * var(--slant)); /* half the run of a plate 44px high */
+  --pk-skew: skewX(calc(-1 * atan(var(--slant))));
+}
+.pk-field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+.pk-cap {
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pk-field > .pk-desc {
+  display: block;
+  min-height: 1.35em; /* the row keeps its height while a choice without a line is on */
+  margin: 0;
+  color: var(--ink-2);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.35;
+}
+
+/* ---- The segmented row: a radiogroup of plates ---- */
+.pk-seg {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(var(--pk-cols, var(--pk-n)), minmax(0, 1fr));
+  grid-auto-rows: 1fr; /* every plate the same size, so the highlight only ever travels */
+  gap: 4px 0; /* side by side the plates' slanted edges stand one lean apart */
+  min-width: 0;
+  padding: 0 calc(var(--pk-lean) / 2);
+}
+:is(.pk-opt, .pk-trigger, .pk-item) {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  border: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+:is(.pk-opt, .pk-trigger, .pk-item)::before {
+  content: '';
+  position: absolute;
+  inset: -2px calc(var(--pk-lean) / 2);
+  z-index: -1;
+  border: 2px solid var(--line-2);
+  background: var(--panel-3);
+  transform: var(--pk-skew);
+  transition:
+    background-color var(--t-hover),
+    border-color var(--t-hover);
+}
+:is(.pk-opt, .pk-trigger, .pk-item):hover:not(:disabled) {
+  filter: none;
+}
+/* a pointer that hovers only: a finger's tap would leave the plate lit */
+@media (hover: hover) {
+  :is(.pk-opt, .pk-trigger):hover:not(:disabled)::before {
+    background: color-mix(in srgb, var(--ink) 12%, var(--panel-3));
+  }
+  .pk-item:hover::before {
+    border-color: var(--line-2);
+    background: var(--panel-3);
+  }
+}
+:is(.pk-opt, .pk-trigger, .pk-item):focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.pk-opt {
+  display: grid;
+  place-items: center;
+  padding: 5px calc(var(--pk-lean) + 8px);
+  font: 700 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.12 var(--display);
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+.pk-opt > .pk-label {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+/* The choice: the gold plate, over its neighbours while its fill slides in from the old one. */
+.pk-opt[aria-checked='true'] {
+  z-index: 1;
+  color: var(--pk-on);
+}
+.pk-opt[aria-checked='true']::before,
+.pk-opt[aria-checked='true']:hover:not(:disabled)::before {
+  border-color: var(--pk-edge);
+  background: var(--pk-c);
+}
+.pk-opt:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---- The dropdown: the trigger ---- */
+.pk-drop {
+  position: relative;
+  min-width: 0;
+  padding: 0 calc(var(--pk-lean) / 2);
+}
+.pk-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px calc(var(--pk-lean) + 10px);
+  font: 600 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  text-align: left;
+}
+.pk-trigger[aria-expanded='true']::before {
+  border-color: var(--pk-edge);
+}
+.pk-value {
+  flex: 1;
+  min-width: 0;
+}
+.pk-chev {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--pk-c-text);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--t-hover) var(--ease-game);
+}
+.pk-trigger[aria-expanded='true'] > .pk-chev {
+  transform: rotate(180deg);
+}
+/* A row's words, in the trigger and in the panel: the portrait, the number, the name, the tag. */
+.pk-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.pk-lead {
+  flex: none;
+  display: grid;
+}
+.pk-lead > svg {
+  width: 26px;
+  height: auto;
+  border-radius: 2px;
+}
+.pk-num {
+  flex: none;
+  min-width: 1.4em;
+  color: var(--pk-c-text);
+  font: 800 calc(19px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.pk-body > .pk-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A row with a line: its name over it. The trigger shows the name alone. */
+.pk-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.pk-text > .pk-label {
+  font-weight: 700;
+}
+.pk-line {
+  color: var(--ink-2);
+  font: 400 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+.pk-value .pk-line {
+  display: none;
+}
+.pk-item[aria-selected='true'] .pk-line {
+  color: inherit;
+}
+.pk-note {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  background: var(--pk-c);
+  color: var(--pk-on);
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+
+/* ---- The dropdown: the panel of plates, in the top layer under (or over) its trigger ---- */
+.pk-pop {
+  position: fixed;
+  inset: auto;
+  z-index: 70; /* where there is no top layer: over the page and its bars */
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--line-2);
+  border-top: 3px solid var(--pk-c);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 18px 44px var(--shade);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.pk-pop[hidden] {
+  display: none;
+}
+.pk-list {
+  display: grid;
+  gap: 4px 6px;
+  padding: 0 calc(var(--pk-lean) / 2);
+  outline: none;
+}
+/* A long list: two columns, filled down the first and then the second, so ↓ reads on. */
+.pk-pop .pk-list[data-cols='2'] {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--pk-rows), auto);
+  grid-auto-columns: minmax(calc(210px * var(--ts, 1) * var(--ls, 1)), 1fr);
+}
+.pk-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 3px calc(var(--pk-lean) + 8px);
+  font: 600 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  text-align: left;
+}
+.pk-item::before {
+  border-color: transparent;
+  background: var(--panel-2);
+}
+/* The row the keys are on: the trigger keeps the focus and points at it. */
+.pk-item.pk-active::before {
+  border-color: var(--line-2);
+  background: var(--panel-3);
+}
+.pk-item.pk-active {
+  z-index: 2;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.pk-item[aria-selected='true'] {
+  color: var(--pk-on);
+}
+.pk-item[aria-selected='true']::before,
+.pk-item[aria-selected='true']:hover::before {
+  border-color: var(--pk-edge);
+  background: var(--pk-c);
+}
+:is(.pk-item[aria-selected='true'], .pk-opt[aria-checked='true']) .pk-num {
+  color: inherit;
+}
+.pk-item[aria-selected='true'] .pk-note {
+  background: var(--pk-on);
+  color: var(--pk-c);
+}
+@keyframes pk-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes pk-drop-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pk-pop:not([hidden]) {
+    animation: pk-drop var(--t-drop) var(--ease-game);
+  }
+  .pk-pop.pk-up:not([hidden]) {
+    animation-name: pk-drop-up;
+  }
+}
+
+/* ---- The dropdown on a phone: the dialog's bottom sheet (picker.js opens it; skills.css draws the sheet) ---- */
+.pk-sheet {
+  padding: 16px 16px calc(18px + var(--safe-b, 0px));
+}
+.pk-sheet-title {
+  margin: 0 0 12px;
+  padding-right: 48px; /* clear of the close button */
+  color: var(--ink-2);
+  font: 700 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pk-sheet .pk-item {
+  min-height: 48px;
+}
+.pk-sheet .pk-item:has(.pk-line) {
+  padding-block: 8px;
+}
+/* it opens within the picker's limit, not the screen change's */
+#modal.sheet[open]:has(.pk-sheet) {
+  animation-duration: var(--t-drop);
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal.sheet[open]:has(.pk-sheet) {
+    animation: none;
+  }
+}
+
+/* ---- A row with a stand-in (segmentedHtml's sheet): the plates here, the stand-in's trigger on a phone
+   (picker.compact.css) ---- */
+.pk-swap > .pk-drop {
+  display: none;
+}
+
+/* ---- Where they stand ---- */
+
+/* The live game's sideline: the system and the tempo across the top of the bar, the speed and the buttons under
+   them. */
+.live-plan {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+/* why the two are off (the game is over and its final play is on): one line under both, beside the buttons */
+.live-plan-why {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.35;
+}
+.live-match .right-rail > .card {
+  flex-wrap: wrap;
+}
+.live-match .right-rail .live-plan {
+  flex: 1 1 100%;
+}
+/* Settings: the row of plates under the setting's name and description, each plate no wider than a label needs. */
+.srow.block > .pk-field {
+  flex: 1 1 100%;
+}
+.srow.block .pk-seg {
+  max-width: calc(var(--pk-n) * 190px * var(--ts, 1) * var(--ls, 1));
+}
+/* Jerseys and Gear: the player list between its arrows, and beside the loadout's name. */
+.gear-who {
+  display: grid;
+  gap: 6px;
+  min-width: min(calc(270px * var(--ts, 1) * var(--ls, 1)), 100%);
+}

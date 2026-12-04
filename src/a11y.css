@@ -103,6 +103,8 @@
     .gd-odds,
     .gd-plan-badge,
     .gd-plan-name,
+    .pk-cap,
+    .pk-sheet-title,
     .st-count,
     .st-tokens,
     .st-n,
@@ -115,6 +117,10 @@
     .st-detail .st-detail-top,
     .st-detail .st-detail-name,
     .st-hold,
+    :root[data-mode='full'] .st-detail .st-meter,
+    :root[data-mode='full'] .st-leads-label,
+    :root[data-mode='full'] .st-leads > .st-name,
+    :root[data-mode='full'] .st-detail .st-leads.none,
     .ct-count,
     .ct-meter > dt,
     .ct-avg,
@@ -739,12 +745,6 @@ dialog:has(.settings) .modal-content {
   line-height: 1.5;
   color: var(--ink-2);
 }
-.srow select {
-  width: auto;
-  min-width: min(240px, 100%);
-  margin: 0;
-  flex: none;
-}
 .readout {
   align-self: flex-start;
   padding: 5px 10px;
@@ -903,9 +903,6 @@ dialog:has(.settings) .modal-content {
   }
   .srow {
     flex-wrap: wrap;
-  }
-  .srow select {
-    width: 100%;
   }
   .shortcuts {
     columns: 1;
@@ -2175,6 +2172,63 @@ dialog:has(.settings) .modal-content {
   }
   .lr-bar > i {
     background: Highlight;
+  }
+}
+
+/* ---- The pickers in high contrast: the slant stays. A plate is a 2px white ring on black, the choice the white
+   plate with black words (as the open tab is), and the row the keys are on has the focus ring's gold. In forced colours
+   the system draws them: the plates go, each button's transparent border shows as its outline, and the choice is
+   Highlight. ---- */
+.a11y-high-contrast :is(.pk-opt, .pk-trigger, .pk-item)::before,
+.a11y-high-contrast :is(.pk-opt, .pk-trigger, .pk-item):hover::before {
+  border-color: var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast :is(.pk-opt, .pk-trigger, .pk-item):hover {
+  text-decoration: underline;
+}
+.a11y-high-contrast :is(.pk-opt[aria-checked='true'], .pk-item[aria-selected='true']) {
+  color: var(--page) !important;
+}
+.a11y-high-contrast :is(.pk-opt[aria-checked='true'], .pk-item[aria-selected='true'])::before,
+.a11y-high-contrast :is(.pk-opt[aria-checked='true'], .pk-item[aria-selected='true']):hover::before {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.a11y-high-contrast .pk-item[aria-selected='true'] .pk-note {
+  background: var(--page);
+  color: var(--ink);
+}
+.a11y-high-contrast .pk-item.pk-active {
+  outline: 4px solid var(--focus);
+  outline-offset: 3px;
+}
+.a11y-high-contrast .pk-pop {
+  border: 2px solid var(--ink);
+}
+@media (forced-colors: active) {
+  :is(.pk-opt, .pk-trigger, .pk-item)::before {
+    display: none;
+  }
+  .pk-opt[aria-checked='true'],
+  .pk-item[aria-selected='true'] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .pk-item[aria-selected='true'] .pk-note {
+    background: HighlightText;
+    color: Highlight;
+  }
+  .pk-item.pk-active {
+    outline: 3px solid Highlight;
+  }
+  .pk-pop {
+    border: 1px solid CanvasText;
+  }
+  .pk-chev {
+    stroke: ButtonText;
   }
 }
 

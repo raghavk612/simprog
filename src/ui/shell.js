@@ -53,6 +53,7 @@ import { demo, renderDemoGuide, leaveDemo } from './demo.js';
 import { syncPresentation } from './playback.js';
 import { notify } from './toast.js';
 import { nthKeys, scrollPlaces, restoreScroll } from './renderKeep.js';
+import { syncPickers } from './picker.js';
 
 const HOME = 'hub';
 const GROUPS = Object.keys(TAB_ICONS);
@@ -365,18 +366,19 @@ export function render() {
     if (el && !el.disabled) el.focus({ preventScroll: true });
     window.scrollTo(0, keep.y);
   }
+  syncPickers(); // a dropdown that was open opens again over the redrawn page
 }
 // The ghost word is sized to show whole in its span (pageHead.js ghostFit), on two lines where a name of several words
 // needs that: measured after each render, when the window is resized, once the fonts have loaded and when the text size
 // or font changes (main.js). Its words are measured on one line at the CSS size; the name is kept in data-word. A name
-// that would be cut in a span too short to show any of it (ghostHides) is left out: .unfit.
+// that cannot show whole (ghostHides) is left out, never cut: .unfit.
 export function fitGhost() {
   const g = $('.page-head .ph-ghost');
   if (!g) return;
   const name = (g.dataset.word ??= g.textContent);
   g.textContent = name;
   g.style.fontSize = '';
-  g.classList.remove('squeezed', 'two', 'unfit');
+  g.classList.remove('two', 'unfit');
   const cs = getComputedStyle(g),
     size = parseFloat(cs.fontSize),
     room = { w: g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h: g.clientHeight },
@@ -392,8 +394,7 @@ export function fitGhost() {
   const split = ghostSplit(words.length, width),
     fit = ghostFit({ one: width(0, words.length), two: split?.widest, room, size });
   if (fit.size !== size) g.style.fontSize = `${fit.size}px`;
-  g.classList.toggle('squeezed', fit.squeezed);
-  g.classList.toggle('unfit', ghostHides(fit, room));
+  g.classList.toggle('unfit', ghostHides(fit));
   if (fit.lines === 2) {
     // each line its own block in a column (theme.css .ph-ghost.two), so no engine has to lay out a <br> among flex items
     const at = words[split.at][0],

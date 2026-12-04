@@ -1,6 +1,9 @@
 import { GEAR, GEAR_SLOTS, gearItem, gearOwner, gearBonus, effectiveStat } from './gear.js';
 import { t, tu, formatNumber } from './i18n/index.js';
 import { shortText } from './shopFit.js';
+import { dropdownHtml } from './ui/views/picker.js';
+
+const PICKER_FACE_PX = 30; // the portrait beside a player's name in the "choose player" list
 const esc = s =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -19,14 +22,27 @@ function art(item) {
   };
   return `<svg class="gear-art ${item.key}" viewBox="0 0 100 100" aria-hidden="true">${paths[item.slot]}</svg>`;
 }
-export function gearBody(s, selected, filter = 'all') {
+// `avatar` draws a player's portrait for the "choose player" list (the screen passes it; without it the rows have none).
+export function gearBody(s, selected, filter = 'all', { avatar } = {}) {
   const p = s.players.find(p => p.id === selected) || s.players[0];
   if (!p) return '';
   const owned = s.gear?.owned || [],
     slots = s.gear?.equipped?.[p.id] || {},
     bonus = gearBonus(s, p),
     blocked = s.finished ? t('office.seasonDone') : s.match ? t('office.gameActive') : '';
-  return `<div class="gear-layout"><section class="card gear-loadout"><div class="office-heading"><div><span class="eyebrow">${tu('gear.loadout')}</span><h2>${esc(p.name)} <small>#${p.number}</small></h2></div><div><label for="gear-player">${t('gear.selectPlayer')}</label><select id="gear-player">${s.players.map(q => `<option value="${q.id}" ${q.id === p.id ? 'selected' : ''}>#${q.number} ${esc(q.name)}</option>`).join('')}</select></div></div><div class="gear-stat-strip">${['skill', 'energy', 'morale'].map(k => `<div><span>${statName(k)}</span><strong>${Math.round(effectiveStat(s, p, k) * 10) / 10}</strong><small>${bonus[k] ? t('gear.boost', { n: bonus[k] }) : t('gear.base')}</small></div>`).join('')}</div><div class="gear-slots">${GEAR_SLOTS.map(
+  return `<div class="gear-layout"><section class="card gear-loadout"><div class="office-heading"><div><span class="eyebrow">${tu('gear.loadout')}</span><h2>${esc(p.name)} <small>#${p.number}</small></h2></div><div class="gear-who"><label for="gear-player" id="gear-player-label">${t('gear.selectPlayer')}</label>${dropdownHtml(
+    {
+      id: 'gear-player',
+      labelledby: 'gear-player-label',
+      value: p.id,
+      options: s.players.map(q => ({
+        value: q.id,
+        label: q.name,
+        num: `#${q.number}`,
+        lead: avatar ? avatar(q, PICKER_FACE_PX) : '',
+      })),
+    },
+  )}</div></div><div class="gear-stat-strip">${['skill', 'energy', 'morale'].map(k => `<div><span>${statName(k)}</span><strong>${Math.round(effectiveStat(s, p, k) * 10) / 10}</strong><small>${bonus[k] ? t('gear.boost', { n: bonus[k] }) : t('gear.base')}</small></div>`).join('')}</div><div class="gear-slots">${GEAR_SLOTS.map(
     slot => {
       const item = gearItem(slots[slot]);
       return `<article class="gear-slot ${item ? 'filled' : ''}"><span class="eyebrow">${t(`gear.slots.${slot}`)}</span>${item ? `${art(item)}<h3>${t(`gear.items.${item.key}`)}</h3><p>${gearBuff(item)}</p><button class="secondary small" data-action="gear-remove" data-id="${p.id}" data-slot="${slot}" ${blocked ? 'disabled' : ''}>${t('gear.unequip')}</button>` : `<span class="gear-empty" aria-hidden="true">＋</span><h3>${t('gear.empty')}</h3><p>${t('gear.pickBelow')}</p>`}</article>`;

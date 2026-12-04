@@ -223,9 +223,52 @@ function action(n, { state, text, short }, ids) {
     `<small class="st-why${short ? ' need-tokens' : ''}" id="${ids}-why">${esc(text)}</small>`
   );
 }
+// What the panel has room for beside the move itself (the phone's sheet leaves it out): how much of the move's lane is
+// known, a segment per tier, and the move it leads to, which is a button that selects it and is named as that move is
+// on the tree (its state and cost in words). A lane's last move leads nowhere and says so; the short lane says more is
+// coming.
+function leadsTo(s, next) {
+  const { state, text } = info(s, next),
+    cost = formatNumber(next.cost),
+    name = t('skills.nodeLabel', { move: move(next.key), state: text, cost: t('skills.cost', { cost }) });
+  const attrs = [
+    `class="st-leads ${state}"`,
+    'data-action="skill-select"',
+    `data-key="${next.key}"`,
+    `aria-label="${esc(`${t('skills.leadsTo')}: ${name}`)}"`,
+  ].join(' ');
+  return html`
+    <button ${attrs}>
+      ${badge(next.key, state)}
+      <span class="st-leads-label">${t('skills.leadsTo')}</span>
+      <span class="st-name">${esc(move(next.key))}</span>
+      <span class="st-cost">${COIN}${cost}</span>
+    </button>`;
+}
+function more(s, b, i, own) {
+  const nodes = SKILL_TREE[b],
+    next = nodes[i + 1],
+    known = nodes.filter(n => own.includes(n.key)).length,
+    segs = nodes.map(n => `<i${own.includes(n.key) ? ' class="on"' : ''} data-key="${n.key}"></i>`).join('');
+  // Joined with spaces, so the line reads as words ("Shooter 1 / 3 moves known") whatever the stylesheet does.
+  const meter = [
+    `<b>${t(`skills.branch.${b}`)}</b>`,
+    `<span class="st-meter-segs" aria-hidden="true">${segs}</span>`,
+    `<span>${t('skills.progressN', { n: formatNumber(known), total: formatNumber(nodes.length) })}</span>`,
+  ].join(' ');
+  return html`
+    <div class="st-more">
+      <p class="st-meter">${meter}</p>
+      ${
+        next
+          ? leadsTo(s, next)
+          : `<p class="st-leads none">${t(nodes.length < TIERS ? 'skills.moreSoon' : 'skills.laneEnd')}</p>`
+      }
+    </div><!--/more-->`;
+}
 // The selected move: its branch and tier, a tag while it is ready or the move before it is missing (a known move says so
 // where its action would be, and a blocked one in the reason beside its button), the big badge, its name, what it adds,
-// why every move helps, its cost, what it requires, and the action.
+// why every move helps, its cost, what it requires, its lane and the move it leads to, and the action.
 // On the page it is a named region whose ids start with st-detail. In the phone's bottom sheet (`sheet`) the dialog is
 // the landmark and its <h1> the dialog's title (dialogs.js show), and the ids start with st-sheet, so the page's own
 // panel, which stays in the page under the sheet, never shares one.
@@ -263,6 +306,7 @@ function detail(s, sel, { sheet = false } = {}) {
         <li class="st-fact st-price">${COIN}${t('skills.cost', { cost: formatNumber(n.cost) })}</li>
         <li class="st-fact st-req${met ? ' met' : ''}">${met ? CHECK : ''}${requires}</li>
       </ul>
+      ${sheet ? '' : more(s, b, i, unlockedMoves(s))}
       ${action(n, st, ids)}
     </div><!--/detail-->`;
 }
@@ -275,7 +319,9 @@ export function skillTreeCard(s) {
       ${head(s, own)}
       <div class="st-board">
         <div class="st-tree">
-          ${BRANCHES.map(b => lane(s, b, sel, own)).join('')}
+          <div class="st-lanes">
+            <div class="st-lanes-box">${BRANCHES.map(b => lane(s, b, sel, own)).join('')}</div>
+          </div><!--/lanes-->
           ${basePlate()}
         </div>
         ${detail(s, sel)}
