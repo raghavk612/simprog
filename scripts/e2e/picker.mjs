@@ -1,6 +1,7 @@
 // Scenarios for the game's pickers (src/ui/views/picker.js, src/ui/picker.js), which stand where the native selects
 // did: the live game's system and tempo and Settings' choices as segmented rows of plates, and the Jerseys and Gear
-// player lists as dropdowns (a panel under the trigger on a laptop, the dialog's bottom sheet on a phone). A choice
+// player lists as dropdowns (a panel under the trigger on a laptop, the dialog's bottom sheet on a phone). On a phone
+// the live game's two rows are dropdown triggers too, side by side, so its controls stay close under the gym. A choice
 // must change what the select changed: the save, the page, the stored settings.
 const DESKTOP = [1440, 900];
 const SHORT = [1100, 620]; // a window with little room under the Jerseys trigger
@@ -9,6 +10,8 @@ const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow
 const SLIDE_MS = 160; // the highlight's limit
 const DROP_MS = 180; // the panel's
 const MIN_TARGET_PX = 44;
+const MAIN_PHONE_BAR_PX = 156; // the live controls' height at 390 × 844 when the system and tempo were native selects (main 8bdec33)
+const PHONE_BAR_ROOM_PX = 60; // how much taller the phone's controls may be than that
 const SAVE_KEY = 'kangs-three-season-v2';
 
 // ---- In the page ----
@@ -56,7 +59,7 @@ function listNow(id) {
   return {
     role: trigger.getAttribute('role'),
     value: trigger.value,
-    shown: trigger.querySelector('.pk-value').textContent.trim(),
+    shown: trigger.querySelector('.pk-value').innerText.trim(),
     expanded: trigger.getAttribute('aria-expanded'),
     popOpen: pop.checkVisibility(),
     sheetOpen: !!sheet,
@@ -94,6 +97,42 @@ function plateSizes([id, min]) {
     wide: document.documentElement.scrollWidth - innerWidth,
   };
 }
+// The live game's controls on a phone, with the page scrolled to its foot: the bar's height, whether a row of plates
+// shows, the two triggers (where they stand, their name and whether it is over them, the choice they show), and whether
+// Watch live is whole on screen with nothing over it.
+async function phoneBar() {
+  const root = document.scrollingElement;
+  root.scrollTo({ top: root.scrollHeight, behavior: 'instant' });
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const rail = document.querySelector('#app .right-rail').getBoundingClientRect(),
+    watch = document.querySelector('#app [data-action="auto"]'),
+    w = watch.getBoundingClientRect(),
+    shown = el => el.checkVisibility({ visibilityProperty: true });
+  return {
+    height: Math.round(rail.height),
+    barWhole: rail.top >= 0 && rail.bottom <= innerHeight + 1,
+    platesShown: [...document.querySelectorAll('#app .right-rail .pk-seg')].some(shown),
+    triggers: [...document.querySelectorAll('#app .right-rail .pk-trigger')].filter(shown).map(t => {
+      const r = t.getBoundingClientRect(),
+        name = document.getElementById(t.getAttribute('aria-labelledby'));
+      return {
+        id: t.id,
+        top: Math.round(r.top),
+        left: Math.round(r.left),
+        right: Math.round(r.right),
+        name: name?.textContent.trim(),
+        nameAbove: !!name && shown(name) && name.getBoundingClientRect().bottom <= r.top,
+        shown: t.querySelector('.pk-value').innerText.trim(),
+      };
+    }),
+    watch: {
+      whole: w.top >= 0 && w.bottom <= innerHeight && w.left >= 0 && w.right <= innerWidth,
+      onTop: watch.contains(document.elementFromPoint(w.left + w.width / 2, w.top + w.height / 2)),
+      height: Math.round(w.height),
+    },
+    wide: document.documentElement.scrollWidth - innerWidth,
+  };
+}
 // How a plate is drawn: its words' colour, its fill, its fill's edge, and whether the fill is drawn at all.
 function plateLook(selector) {
   const plate = document.querySelector(selector),
@@ -119,7 +158,7 @@ const openSettings = async (page, tab) => {
 };
 const liveGame = async (page, h) => {
   h.check(await h.open('game'), 'the live game opens');
-  await page.waitForSelector('#app .pk-seg[data-picker="tactic"]');
+  await page.waitForSelector('#app .pk-seg[data-picker="tactic"]', { state: 'attached' });
 };
 
 export const scenarios = [
@@ -141,6 +180,10 @@ export const scenarios = [
       h.check(
         await page.evaluate(() => !document.querySelector('#app select')),
         'no native select is left on the page',
+      );
+      h.check(
+        await page.evaluate(() => !document.querySelector('#tactic-drop').checkVisibility()),
+        'the phone’s stand-in trigger does not show on a laptop',
       );
 
       await page.click('#app .pk-opt[data-key="pressure"]');
@@ -267,31 +310,136 @@ export const scenarios = [
     },
   },
   {
-    name: 'picker: on a phone the live game’s plates are 44 px, the system stands two by two and nothing overflows',
+    name: 'picker: on a phone the live game’s system and tempo are two triggers side by side that open as a sheet, and the bar stays close under the gym',
     viewport: PHONE,
     touch: true,
     save: 'live',
     run: async (page, h) => {
       await liveGame(page, h);
-      const system = await page.evaluate(plateSizes, ['tactic', MIN_TARGET_PX]),
-        tempo = await page.evaluate(plateSizes, ['pace', MIN_TARGET_PX]);
+      const bar = await page.evaluate(phoneBar);
       h.check(
-        system.small.length === 0 && tempo.small.length === 0,
-        `every plate is 44 px or more (${[...system.small, ...tempo.small]})`,
+        bar.height <= MAIN_PHONE_BAR_PX + PHONE_BAR_ROOM_PX,
+        `the controls are at most ${PHONE_BAR_ROOM_PX} px taller than the ${MAIN_PHONE_BAR_PX} px they were with selects (${bar.height} px)`,
+      );
+      h.log(
+        `the live controls are ${bar.height} px high (${bar.height - MAIN_PHONE_BAR_PX} px more than with selects)`,
+      );
+      h.check(!bar.platesShown, 'the rows of plates are a laptop’s: none shows');
+      h.check(
+        bar.triggers.length === 2 &&
+          bar.triggers[0].top === bar.triggers[1].top &&
+          bar.triggers[0].right <= bar.triggers[1].left,
+        `the system and the tempo are two triggers side by side (${JSON.stringify(bar.triggers)})`,
       );
       h.check(
-        system.columns === 2 && system.rows === 2,
-        `the system is two rows of two (${system.columns} × ${system.rows})`,
+        bar.triggers.map(t => t.name).join() === 'System,Tempo' && bar.triggers.every(t => t.nameAbove),
+        `each has its name over it (${bar.triggers.map(t => t.name)})`,
       );
       h.check(
-        tempo.columns === 2 && tempo.rows === 1,
-        `the tempo is one row (${tempo.columns} × ${tempo.rows})`,
+        bar.triggers.map(t => t.shown).join() === 'Balanced,Steady',
+        `and shows the choice (${bar.triggers.map(t => t.shown)})`,
       );
-      h.check(system.wide <= 1, `the page is no wider than the phone (${system.wide}px)`);
-      const small = await h.targets('#app .live-plan');
-      h.check(small.length === 0, `no target under 44 px (${small.join('; ')})`);
-      await page.tap('#app .pk-opt[data-key="zone"]');
-      h.check((await page.evaluate(savedMatch, SAVE_KEY)).tactic === 'zone', 'a tap chooses and saves');
+      h.check(bar.wide <= 1, `the page is no wider than the phone (${bar.wide}px)`);
+      h.check(
+        bar.watch.whole && bar.watch.onTop && bar.watch.height >= MIN_TARGET_PX,
+        `Watch live can be reached: whole on screen with the page at its foot, nothing over it (${JSON.stringify(bar.watch)})`,
+      );
+      h.check(bar.barWhole, 'and the whole bar is on screen at once');
+      const small = await h.targets('#app .right-rail');
+      h.check(small.length === 0, `no control of the bar is under 44 px (${small.join('; ')})`);
+
+      // the system: a tap opens the sheet of plates, each with its line; a tap on one saves it
+      await page.tap('#tactic-drop');
+      await page.waitForSelector('#modal.sheet[open] .pk-sheet');
+      await h.idle();
+      let now = await page.evaluate(listNow, 'tactic-drop');
+      h.check(now.role === 'combobox' && now.named, 'the trigger is a named combobox');
+      h.check(now.sheetOpen && !now.popOpen, 'a tap opens the sheet');
+      h.check(
+        now.focusOnList && now.active === 'balanced',
+        `its list has the focus, on the choice (${now.active})`,
+      );
+      const sheet = await page.evaluate(() => ({
+        title: document.querySelector('#modal h1')?.textContent,
+        lines: [...document.querySelectorAll('#modal .pk-item')].map(
+          r => r.querySelector('.pk-line')?.textContent ?? '',
+        ),
+        heights: [...document.querySelectorAll('#modal .pk-item')].map(r =>
+          Math.round(r.getBoundingClientRect().height),
+        ),
+      }));
+      h.check(sheet.title === 'System', `the sheet is named after the row (${sheet.title})`);
+      h.check(
+        sheet.lines.length === 4 && sheet.lines.every(Boolean),
+        `each of the four plates has its line (${sheet.lines.length}: ${sheet.lines[1]})`,
+      );
+      h.check(
+        sheet.heights.every(px => px >= 48),
+        `the plates are large (${sheet.heights} px)`,
+      );
+      const rows = await h.targets();
+      h.check(rows.length === 0, `nothing in the sheet is under 44 px (${rows.join('; ')})`);
+      await page.tap('#modal .pk-item[data-key="pressure"]');
+      await page.waitForSelector('#modal', { state: 'hidden' });
+      now = await page.evaluate(listNow, 'tactic-drop');
+      h.check(
+        now.value === 'pressure' && now.shown === 'Pressure defense',
+        `the trigger shows the pick (${now.shown})`,
+      );
+      h.check(
+        (await page.evaluate(rowNow, 'tactic')).value === 'pressure',
+        'the row’s own value follows, so the game reads the same id',
+      );
+      h.check(
+        (await page.evaluate(savedMatch, SAVE_KEY)).tactic === 'pressure',
+        'and the saved match plays Pressure defense',
+      );
+
+      // the tempo, by the keys: Enter opens, ↓ moves, Enter takes, and focus is back on the trigger
+      await page.focus('#pace-drop');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('#modal.sheet[open] .pk-sheet');
+      await page.keyboard.press('ArrowDown');
+      now = await page.evaluate(listNow, 'pace-drop');
+      h.check(now.active === 'fast', `↓ moves to Fast break (${now.active})`);
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('#modal', { state: 'hidden' });
+      await page.waitForFunction(() => document.activeElement?.id === 'pace-drop');
+      now = await page.evaluate(listNow, 'pace-drop');
+      h.check(now.value === 'fast' && now.shown === 'Fast break', `Enter takes it (${now.shown})`);
+      h.check(now.focusOnTrigger, 'focus is back on the trigger');
+      const saved = await page.evaluate(savedMatch, SAVE_KEY);
+      h.check(
+        saved.pace === 'fast' && saved.tactic === 'pressure',
+        `the save has both (${saved.tactic}, ${saved.pace})`,
+      );
+
+      // Esc closes the sheet and changes nothing
+      await page.tap('#tactic-drop');
+      await page.waitForSelector('#modal.sheet[open] .pk-sheet');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#modal', { state: 'hidden' });
+      await page.waitForFunction(() => document.activeElement?.id === 'tactic-drop');
+      h.check(
+        (await page.evaluate(savedMatch, SAVE_KEY)).tactic === 'pressure',
+        'Esc closes it with focus back and the choice as it was',
+      );
+
+      // the next play redraws the bar from the save, and the phone on its side keeps the triggers
+      await page.tap('#app [data-action="step"]');
+      await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).match?.possession > 10, SAVE_KEY);
+      const after = await page.evaluate(phoneBar);
+      h.check(
+        after.triggers.map(t => t.shown).join() === 'Pressure defense,Fast break',
+        `after the next play the triggers still show them (${after.triggers.map(t => t.shown)})`,
+      );
+      const turned = await h.rotate();
+      const side = await page.evaluate(phoneBar);
+      h.check(
+        turned.mode === 'compact' && side.triggers.length === 2 && !side.platesShown && side.wide <= 1,
+        `on its side the phone keeps the two triggers (${turned.mode}, ${side.triggers.length}, ${side.wide}px wide)`,
+      );
     },
   },
   {

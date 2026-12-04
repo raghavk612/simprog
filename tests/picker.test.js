@@ -13,6 +13,7 @@ import {
   stepIndex,
   typeaheadIndex,
   TWO_COLUMNS_FROM,
+  STAND_IN,
 } from '../src/ui/views/picker.js';
 import { gearBody } from '../src/gearView.js';
 import { lockerBody } from '../src/locker.js';
@@ -230,6 +231,93 @@ test('a long list stands in two columns, filled down each', () => {
   assert.equal(attr(short, 'data-cols'), '1');
   assert.equal(attr(long, 'data-cols'), '2');
   assert.equal(attr(long, 'style'), '--pk-rows:8', '15 players: eight rows, then seven');
+});
+
+test('a row of a dropdown with a line shows its name over the line', () => {
+  const h = dropdownHtml({
+    id: 'plan',
+    labelledby: 'l',
+    value: 'zone',
+    options: [
+      { value: 'zone', label: 'Zone', desc: 'Closes out on <shooters>.' },
+      { value: 'fast', label: 'Fast break' },
+    ],
+  });
+  assert.match(
+    h,
+    /<span class="pk-text"><span class="pk-label">Zone<\/span><span class="pk-line">Closes out on &lt;shooters&gt;\.<\/span><\/span>/,
+  );
+  assert.match(
+    h,
+    /<span class="pk-body"><span class="pk-label">Fast break<\/span><\/span>/,
+    'a row without one is as before',
+  );
+});
+
+// ---- A row's stand-in for a phone ----
+
+test('a row with a sheet also draws its stand-in: a dropdown of the same options, named by the same caption', () => {
+  // Arrange, Act
+  const h = segmentedHtml({ id: 'tactic', label: 'System', value: 'zone', options: TACTICS, sheet: true });
+  // Assert: the row is whole, and keeps the id and the value
+  assert.match(h, /^<div class="pk-field pk-swap">/);
+  assert.equal(plates(h).length, 3);
+  const inputs = tags(h, 'input');
+  assert.equal(inputs.length, 1);
+  assert.equal(attr(inputs[0], 'id'), 'tactic');
+  assert.equal(attr(inputs[0], 'value'), 'zone');
+  // the stand-in: a combobox with its own id, which says whose it is
+  const trigger = tags(h, 'button').find(b => attr(b, 'role') === 'combobox');
+  assert.equal(attr(trigger, 'id'), `tactic${STAND_IN}`);
+  assert.equal(attr(trigger, 'data-for'), 'tactic');
+  assert.equal(attr(trigger, 'value'), 'zone');
+  assert.equal(attr(trigger, 'aria-labelledby'), 'tactic-label', 'the caption names both');
+  assert.equal(attr(trigger, 'aria-haspopup'), 'listbox');
+  assert.deepEqual(
+    rows(h).map(r => [attr(r, 'data-key'), attr(r, 'aria-selected')]),
+    [
+      ['balanced', 'false'],
+      ['zone', 'true'],
+      ['pressure', 'false'],
+    ],
+  );
+  assert.equal(
+    [...h.matchAll(/class="pk-line"/g)].length,
+    4,
+    'each row has its line (and the trigger its choice’s)',
+  );
+  const ids = [...h.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(new Set(ids).size, ids.length, 'no id is repeated');
+});
+test('a row without a sheet has no stand-in, and a disabled row disables its stand-in too', () => {
+  const plain = segmentedHtml({ id: 'tactic', label: 'System', value: 'zone', options: TACTICS });
+  assert.doesNotMatch(plain, /pk-swap|combobox|data-for/);
+  const off = segmentedHtml({
+    id: 'tactic',
+    label: 'System',
+    value: 'zone',
+    options: TACTICS,
+    sheet: true,
+    disabled: true,
+  });
+  assert.ok(
+    has(
+      tags(off, 'button').find(b => attr(b, 'role') === 'combobox'),
+      'disabled',
+    ),
+  );
+});
+test('the stand-in shows on a phone only, in place of the plates, and the live game asks for it', () => {
+  const base = read('src/ui/css/picker.css'),
+    compact = read('src/ui/css/picker.compact.css');
+  assert.match(base, /\.pk-swap > \.pk-drop \{\s*display: none;/);
+  assert.match(
+    compact,
+    /:root\[data-mode=['"]compact['"]\] \.pk-swap > :is\(\.pk-seg, \.pk-desc\) \{\s*display: none;/,
+  );
+  assert.match(compact, /:root\[data-mode=['"]compact['"]\] \.pk-swap > \.pk-drop \{\s*display: block;/);
+  assert.match(read('src/ui/screens/game.js'), /sheet: true/);
+  assert.match(read('src/ui/picker.js'), /trigger\.dataset\.for/, 'a choice in the sheet is the row’s own');
 });
 
 // ---- The keys ----

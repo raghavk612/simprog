@@ -5,6 +5,9 @@
 // plates under it, or on a phone the dialog's bottom sheet; the arrows, Home, End and typing move through the rows,
 // Enter, Space or a click (ACTIONS['pick-item']) takes one, and Esc closes it with focus back on the trigger.
 //
+// Where a row has a stand-in for a phone (segmentedHtml's `sheet`: a dropdown of the same options, shown in place of the
+// plates), a choice in its sheet chooses the row's plate, and a choice of a plate shows on the stand-in's trigger.
+//
 // A choice is written to the picker's value (the row's hidden input, the dropdown's trigger) and announced with a
 // `change` event from it, so the page's one change listener (actions.js onChange, the Settings dialog's own) handles it
 // as it handled the native select that stood there. Which dropdown is open is in the store (ui.picker), never only in the
@@ -15,7 +18,7 @@ import { modal } from './page.js';
 import { ui } from './store.js';
 import { show } from './dialogs.js';
 import { esc } from './html.js';
-import { stepIndex, typeaheadIndex } from './views/picker.js';
+import { stepIndex, typeaheadIndex, STAND_IN } from './views/picker.js';
 
 const TYPEAHEAD_MS = 500; // a pause this long starts a new word
 const PAGE_ROWS = 10; // PageUp and PageDown
@@ -76,6 +79,7 @@ function choose(plate) {
   input.value = plate.dataset.key;
   const desc = byId(`${id}-desc`);
   if (desc) desc.textContent = plate.dataset.desc ?? '';
+  syncPicker(`${id}${STAND_IN}`, plate.dataset.key); // the row's stand-in on a phone, where it has one
   announceChange(input);
   slide(from, checkedIn(groupOf(id)));
 }
@@ -222,7 +226,11 @@ function take(row) {
   if (!modal.open) trigger.focus({ preventScroll: true });
   if (trigger.value === value) return;
   syncPicker(id, value);
-  announceChange(trigger);
+  // a row's stand-in chooses the row's own plate, whose input holds the value and says it changed
+  const group = trigger.dataset.for ? groupOf(trigger.dataset.for) : null;
+  if (!group) return announceChange(trigger);
+  const plate = platesOf(group).find(p => p.dataset.key === value);
+  if (plate) choose(plate);
 }
 // ACTIONS['pick-open']: a click on the trigger opens its panel, or closes it.
 export function togglePicker(trigger) {

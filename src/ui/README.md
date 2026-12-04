@@ -90,7 +90,10 @@ write templates over as many lines as you like. Put text from the save or the da
   `dropdownHtml`: a plate with a chevron that opens a panel of plates under it, or the dialog's bottom sheet on a
   phone. Both keep a select's contract: the picker's `id` has a `.value` (the row's hidden input, the dropdown's
   trigger) and fires a bubbling `change`, so handle it in `onChange` (`actions.js`) by `el.id`. A page that changes
-  the choice itself without a redraw calls `syncPicker(id, value)` (`picker.js`). The choice is the gold plate
+  the choice itself without a redraw calls `syncPicker(id, value)` (`picker.js`). Where a phone has no room for a row's
+  plates, `segmentedHtml({ sheet: true })` also draws the row's stand-in, a dropdown of the same options with their
+  lines: compact mode shows its trigger in place of the plates, and a choice in its sheet is the row's own (the live
+  game's system and tempo, side by side over the buttons). The choice is the gold plate
   (`--pk-c`), the highlight slides within `--t-pick` and the panel opens within `--t-drop`; `css/picker.css` draws
   them, with the places they stand in at its end and in `picker.full.css` and `picker.compact.css`.
 - **Text:** `t('my.key')`, with the key added to all 7 locale files.

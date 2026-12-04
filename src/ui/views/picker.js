@@ -8,14 +8,20 @@
 //                   combobox pattern: the trigger is the combobox (it carries the id and the value, and fires
 //                   `change`), the panel holds its listbox.
 //
-// An option is { value, label } plus, for a plate, `desc` (the line shown under the row while it is the choice), and for
-// a dropdown row `num` (a jersey number), `lead` (trusted markup before the name: a portrait), `note` (a short tag
-// after it: the captain's C) and `noteLabel` (what the tag means, for screen readers). Text goes through esc().
+// Where a phone has no room for a row's plates, segmentedHtml({ sheet: true }) also draws the row's stand-in: a dropdown
+// (id `<id>-drop`) of the same options, each with its line. css/picker.compact.css shows the stand-in's trigger in place
+// of the plates, and a choice made in its sheet is the row's own (picker.js): the row's input still holds the value.
+//
+// An option is { value, label } plus `desc` (a plate's line, shown by the row while it is the choice; a dropdown row's
+// line, under its name), and for a dropdown row `num` (a jersey number), `lead` (trusted markup before the name: a
+// portrait), `note` (a short tag after it: the captain's C) and `noteLabel` (what the tag means, for screen readers).
+// Text goes through esc().
 import { esc, html } from '../html.js';
 
 const CHEVRON =
   '<svg class="pk-chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
 export const TWO_COLUMNS_FROM = 9; // a dropdown this long lays its plates out in two columns
+export const STAND_IN = '-drop'; // a row's stand-in dropdown is the row's id and this
 const TYPEAHEAD_SEPARATOR = '|';
 
 const same = (a, b) => String(a) === String(b);
@@ -36,7 +42,7 @@ const attributes = (pairs, written = '') =>
 
 // `id` names the picker and its hidden input; `label` draws a caption over the row (or `labelledby` names an element
 // the page already has); `describedby` adds the page's own description; `attrs` go on the hidden input and
-// `optionAttrs(option)` on each plate; `cls` on the wrapper.
+// `optionAttrs(option)` on each plate; `cls` on the wrapper; `sheet` adds the stand-in a phone shows.
 export function segmentedHtml({
   id,
   value,
@@ -48,6 +54,7 @@ export function segmentedHtml({
   cls = '',
   attrs = '',
   optionAttrs = () => '',
+  sheet = false,
 }) {
   const chosen = options.find(o => same(o.value, value)),
     first = chosen ?? options[0],
@@ -90,22 +97,31 @@ export function segmentedHtml({
       ],
       attrs,
     );
+  const standIn = sheet
+    ? dropdownHtml({ id: `${id}${STAND_IN}`, standsFor: id, labelledby: labelId, value, options, disabled })
+    : '';
   return html`
-    <div class="${classes('pk-field', cls)}">
+    <div class="${classes('pk-field', sheet && 'pk-swap', cls)}">
       ${label ? `<span class="pk-cap" id="${esc(labelId)}">${esc(label)}</span>` : ''}
       <div ${group}><input ${input}>${options.map(plate).join('')}</div>
+      ${standIn}
       ${described ? `<small class="pk-desc" id="${esc(id)}-desc">${esc(chosen?.desc ?? '')}</small>` : ''}
     </div>`;
 }
 
 // ---- The dropdown ----
 
-// What a row shows, and the trigger shows of the chosen one: the portrait, the number, the name and the tag.
+// What a row shows, and the trigger shows of the chosen one: the portrait, the number, the name (over its line, where
+// the option has one) and the tag.
+const rowName = o =>
+  o.desc
+    ? `<span class="pk-text"><span class="pk-label">${esc(o.label)}</span><span class="pk-line">${esc(o.desc)}</span></span>`
+    : `<span class="pk-label">${esc(o.label)}</span>`;
 const rowBody = o => html`
   <span class="pk-body">
     ${o.lead ? `<span class="pk-lead" aria-hidden="true">${o.lead}</span>` : ''}
     ${o.num == null || o.num === '' ? '' : `<b class="pk-num">${esc(o.num)}</b>`}
-    <span class="pk-label">${esc(o.label)}</span>
+    ${rowName(o)}
     ${o.note ? `<i class="pk-note" aria-hidden="true">${esc(o.note)}</i>` : ''}
     ${o.note && o.noteLabel ? `<span class="sr-only"> (${esc(o.noteLabel)})</span>` : ''}
   </span>`;
@@ -117,8 +133,9 @@ const searchText = o =>
     .map(searchKey)
     .join(TYPEAHEAD_SEPARATOR);
 
-// `id` is the trigger's (the combobox), which a <label for> may point at; `labelledby` is that label's id.
-export function dropdownHtml({ id, value, options, labelledby, disabled = false, cls = '' }) {
+// `id` is the trigger's (the combobox), which a <label for> may point at; `labelledby` is that label's id. `standsFor`
+// is the id of the segmented row this dropdown is the stand-in of (segmentedHtml's `sheet`).
+export function dropdownHtml({ id, value, options, labelledby, disabled = false, cls = '', standsFor = '' }) {
   const chosen = options.find(o => same(o.value, value)) ?? options[0],
     columns = options.length >= TWO_COLUMNS_FROM ? 2 : 1,
     rows = Math.ceil(options.length / columns);
@@ -148,6 +165,7 @@ export function dropdownHtml({ id, value, options, labelledby, disabled = false,
       ['aria-controls', `${id}-list`],
       ['aria-labelledby', labelledby],
       ['data-action', 'pick-open'],
+      ['data-for', standsFor],
       ['disabled', disabled],
     ]),
     list = attributes([

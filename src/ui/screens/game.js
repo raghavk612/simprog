@@ -320,8 +320,9 @@ function matchup() {
     arrive: !app.querySelector('.gd'),
   });
 }
-// The sideline's system or tempo: a row of plates, each with the line Game day's plan card gives it. It changes the
-// match being played (actions.js onChange), so it is off once that match is over and only its last play is on screen.
+// The sideline's system or tempo: a row of plates, each with the line Game day's plan card gives it; on a phone, a plate
+// that opens them as a sheet (`sheet`). It changes the match being played (actions.js onChange), so it is off once that
+// match is over and only its last play is on screen.
 const PLAN_LABELS = { tactic: 'game.system', pace: 'game.tempo' };
 const planPicker = (kind, keys, m) =>
   segmentedHtml({
@@ -329,6 +330,7 @@ const planPicker = (kind, keys, m) =>
     label: tu(PLAN_LABELS[kind]),
     value: m[kind],
     disabled: !state.match,
+    sheet: true,
     cls: `live-${kind}`,
     options: keys.map(key => ({ value: key, label: t(`${kind}.${key}`), desc: t(`gameplan.line.${key}`) })),
   });

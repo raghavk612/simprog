@@ -187,6 +187,25 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A row with a line: its name over it. The trigger shows the name alone. */
+.pk-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.pk-text > .pk-label {
+  font-weight: 700;
+}
+.pk-line {
+  color: var(--ink-2);
+  font: 400 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+.pk-value .pk-line {
+  display: none;
+}
+.pk-item[aria-selected='true'] .pk-line {
+  color: inherit;
+}
 .pk-note {
   flex: none;
   display: grid;
@@ -304,6 +323,9 @@
 .pk-sheet .pk-item {
   min-height: 48px;
 }
+.pk-sheet .pk-item:has(.pk-line) {
+  padding-block: 8px;
+}
 /* it opens within the picker's limit, not the screen change's */
 #modal.sheet[open]:has(.pk-sheet) {
   animation-duration: var(--t-drop);
@@ -312,6 +334,12 @@
   #modal.sheet[open]:has(.pk-sheet) {
     animation: none;
   }
+}
+
+/* ---- A row with a stand-in (segmentedHtml's sheet): the plates here, the stand-in's trigger on a phone
+   (picker.compact.css) ---- */
+.pk-swap > .pk-drop {
+  display: none;
 }
 
 /* ---- Where they stand ---- */
