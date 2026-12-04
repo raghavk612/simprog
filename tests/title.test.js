@@ -27,6 +27,7 @@ import { guardSpot } from '../src/basketball.js';
 import { MOVES, Routine } from '../src/moves/index.js';
 import { courtContext } from '../src/moves/context.js';
 import { seatLayout, fanBoxes, CAMERA_CLEAR } from '../src/seating.js';
+import { cameraMethods } from '../src/arena/cameras.js';
 
 const games = [
   { opponent: 'Bothell', date: '12/1/2026' },
@@ -447,4 +448,56 @@ test('past the floor the stands are kept clear along the fly-in from every reel 
         assert.ok(near < 0.3, `the fly-in from ${shot} at ${t} is ${near.toFixed(2)} from the path at ${i}`);
       }
     }
+});
+
+const finite = shot => [...shot.position, ...shot.target].every(Number.isFinite);
+test('a reel shot with no time yet (NaN or undefined seconds in) is the shot at its start, never a NaN camera', () => {
+  for (const shot of Object.keys(SHOTS))
+    for (const t of [NaN, undefined, 0 - undefined]) {
+      const s = reelCamera(shot, t, { aspect: 1440 / 900 });
+      assert.ok(finite(s), `${shot} at ${t}: ${JSON.stringify(s)}`);
+      assert.deepEqual(s, reelCamera(shot, 0, { aspect: 1440 / 900 }));
+    }
+});
+
+// The title camera on a stand-in gym: the real camera methods, a camera that records where it was put.
+function titleGym({ w = 1440, h = 900, people = [{ position: { x: HERO.x, y: 0, z: HERO.z } }] } = {}) {
+  const camera = { at: null, position: { set: (...p) => (camera.at = p) }, lookAt() {} };
+  return Object.assign(Object.create(cameraMethods), {
+    w,
+    h,
+    people,
+    camera,
+    motion: true,
+    controls: { enabled: true, target: { set: (...p) => (camera.target = p) } },
+  });
+}
+test('the title’s clock is a number from the moment the title opens, before its first frame is drawn', () => {
+  const gym = titleGym();
+  gym.setView('title');
+  assert.equal(gym.titleClock, 0, 'no frame drawn yet: the clock reads 0, not undefined');
+  assert.equal(gym.titleReel.t0, gym.titleClock, 'the reel starts on that clock');
+  // a cut stamped on the title's clock at once (as the interface or a test may) still points a real camera
+  gym.titleReel = { ...gym.titleReel, shot: 'orbit', n: 1, t0: gym.titleClock };
+  gym.aimTitle(1 / 60);
+  assert.ok([...gym.camera.at, ...gym.camera.target].every(Number.isFinite), JSON.stringify(gym.camera));
+});
+test('a non-finite aim or frame never reaches the title camera’s eased state: it keeps the last good one', () => {
+  const p = { x: HERO.x, y: 0, z: HERO.z },
+    gym = titleGym({ people: [p, p, { position: p }] });
+  gym.setView('title');
+  gym.aimTitle(1 / 60);
+  const hero = gym.reelHero,
+    frame = gym.reelFrame,
+    at = gym.camera.at;
+  p.x = NaN; // a hero with no place this frame
+  gym.titleFrame = [NaN, 0];
+  gym.aimTitle(1 / 60);
+  assert.deepEqual(gym.reelHero, hero, 'the aim holds where he last was');
+  assert.deepEqual(gym.reelFrame, frame, 'the frame holds too');
+  assert.deepEqual(gym.camera.at, at);
+  p.x = HERO.x;
+  gym.titleFrame = null;
+  gym.aimTitle(1 / 60);
+  assert.ok(gym.reelHero.every(Number.isFinite) && gym.reelFrame.every(Number.isFinite));
 });

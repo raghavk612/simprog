@@ -23,6 +23,7 @@ export const cameraMethods = {
     }
     if (mode === 'title') {
       this.titleReel = null; // the reel starts over on the jib each time the title opens (he walks up again)
+      this.titleClock ||= 0; // a number before the first frame is drawn (arena.js frame() advances it), for whoever reads it
       this.aimTitle();
       return;
     }
@@ -172,11 +173,13 @@ export const cameraMethods = {
      holds it; paused or with reduced motion the shot is the still. The shot's camera is fixed to the hero's spot and
      only its aim follows him, eased, so a hop or a step-back never shakes the frame; a cut starts on him at once.
      Where he sits in the frame (setTitleFrame, or title.js heroFrame) is eased the same way, so a menu that opens or
-     a window that is resized glides the aim instead of snapping it; the still takes it at once. */
+     a window that is resized glides the aim instead of snapping it; the still takes it at once. A frame or an aim that
+     is not a number (no place for him this frame) never enters either eased state: each keeps its last good value. */
   titleShot(dt) {
     const aspect = this.w > 1 && this.h > 1 ? this.w / this.h : 16 / 9,
       live = this.motion && !this.titlePaused,
-      want = this.titleFrame || heroFrame(aspect),
+      asked = this.titleFrame || heroFrame(aspect),
+      want = asked.every(Number.isFinite) ? asked : this.reelFrame || heroFrame(aspect),
       ease = live && dt > 0 && this.reelFrame ? 1 - Math.exp(-dt * 5) : 1,
       frame = (this.reelFrame = ease < 1 ? this.reelFrame.map((v, i) => v + (want[i] - v) * ease) : want);
     if (!live) return reelCamera('wide', 0, { aspect, frame, clock: STILL });
@@ -184,7 +187,8 @@ export const cameraMethods = {
       was = this.titleReel,
       reel = (this.titleReel = reelStep(was, { clock, move: this.titleMove() })),
       p = this.people[2]?.position,
-      at = p ? [p.x, p.y * 0.5, p.z] : undefined,
+      seen = p ? [p.x, p.y * 0.5, p.z] : undefined,
+      at = seen?.every(Number.isFinite) ? seen : seen && this.reelHero,
       k = dt > 0 && was && reel.n === was.n && this.reelHero ? 1 - Math.exp(-dt * 6) : 1;
     this.reelHero = at && (k < 1 ? this.reelHero.map((v, i) => v + (at[i] - v) * k) : at);
     return reelCamera(reel.shot, clock - reel.t0, { hero: this.reelHero || undefined, aspect, frame, clock });

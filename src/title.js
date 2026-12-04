@@ -189,7 +189,7 @@ export function reelCamera(
       ? { ...jib, target: aimOff(jib.position, [hero[0], 1.2, hero[2]], frame, fov, aspect), fov }
       : { ...jib, fov };
   }
-  const k = Math.min(1, Math.max(0, t / s.over)),
+  const k = Math.min(1, Math.max(0, +t / s.over || 0)), // a shot with no time yet (NaN, undefined) is at its start, as flyIn and titleFov read theirs
     e = s.over < REEL.maxShot ? easeOut(k) : k,
     az = heroYaw() + mix(s.az, e) * DEG,
     dist = mix(s.dist, e),
