@@ -42,7 +42,9 @@
 
 /* ---- The days ----
    One button each, a rectangle with its focus ring whole; the slanted plate is its ::before, at the one angle on the
-   day's height (--h). Its ::after stays free for the burst (game.css), in the session's colour. */
+   day's height (--h). Its ::after stays free for the burst (game.css), in the session's colour. Each side leans (--kl,
+   --kr: 1) or stands straight (0): the first day stands straight against the row's start and the last against its end,
+   so no page shows between the days and their box; the slants between days stay. */
 .pb-days {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -51,7 +53,9 @@
 .pb-day {
   --h: calc(88px * var(--ts, 1) * var(--ls, 1));
   --s: calc(var(--h) * var(--slant));
-  --plate: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  --kl: 1;
+  --kr: 1;
+  --plate: polygon(calc(var(--s) * var(--kl)) 0, 100% 0, calc(100% - var(--s) * var(--kr)) 100%, 0 100%);
   --burst: var(--ses, var(--tier-gold));
   position: relative;
   isolation: isolate;
@@ -71,6 +75,12 @@
   font-family: var(--body);
   text-align: left;
   transition: transform var(--t-hover) var(--ease-game);
+}
+.pb-day:first-child {
+  --kl: 0;
+}
+.pb-day:last-child {
+  --kr: 0;
 }
 .pb-day::before,
 .pb-day > .ka-art,
@@ -215,7 +225,11 @@
 .pb-card {
   --h: calc(96px * var(--ts, 1) * var(--ls, 1));
   --s: calc(var(--h) * var(--slant));
-  --plate: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  /* a card's outer sides lean (1) or, where they meet the list's edge, stand straight (0; prep.full.css and
+     prep.compact.css say which), as the days' do */
+  --kl: 1;
+  --kr: 1;
+  --plate: polygon(calc(var(--s) * var(--kl)) 0, 100% 0, calc(100% - var(--s) * var(--kr)) 100%, 0 100%);
   position: relative;
   isolation: isolate;
   display: grid;
@@ -250,7 +264,8 @@
   margin: -2px 0 -2px -2px;
   overflow: hidden;
   background: var(--art-plate);
-  clip-path: var(--plate);
+  /* its left side is the card's; its right, inside the card, always leans */
+  clip-path: polygon(calc(var(--s) * var(--kl)) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
 }
 .pb-art::after {
   content: '';
@@ -330,13 +345,25 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+/* Hover and focus: the words step forward and the drawing leans in, inside the card. The card itself stays put, so
+   its straight sides (the list's edges, prep.full.css and prep.compact.css) never move off the list's edge. */
+.pb-body,
+.pb-art > .ka-art > svg {
+  transition: transform var(--t-hover) var(--ease-game);
+}
 @media (hover: hover) {
-  .pb-card:not([aria-disabled='true'], [aria-pressed='true']):hover {
+  .pb-card:not([aria-disabled='true'], [aria-pressed='true']):hover > .pb-body {
     transform: translateX(6px);
   }
+  .pb-card:not([aria-disabled='true'], [aria-pressed='true']):hover > .pb-art > .ka-art > svg {
+    transform: scale(1.06);
+  }
 }
-.pb-card:not([aria-disabled='true'], [aria-pressed='true']):focus-visible {
+.pb-card:not([aria-disabled='true'], [aria-pressed='true']):focus-visible > .pb-body {
   transform: translateX(6px);
+}
+.pb-card:not([aria-disabled='true'], [aria-pressed='true']):focus-visible > .pb-art > .ka-art > svg {
+  transform: scale(1.06);
 }
 /* Played, or not playable now: the drawing fades and the words stay readable. */
 .pb-card:is([aria-pressed='true'], [aria-disabled='true']) > .pb-art {
