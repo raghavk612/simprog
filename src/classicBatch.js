@@ -8,7 +8,10 @@
 // A part with a band (userData.band: the sock on the shin, the sole on the shoe, src/players.js classicBody) is drawn in
 // its band colour below a height of its own geometry, per instance (attribute kBand: rgb and the height), on the same
 // instanced mesh: no extra draw.
+// Each instance also carries its player's near fade (attribute kFade: Player view fades a figure right at the lens,
+// src/nearFade.js; 1, drawn in full, everywhere else).
 import * as THREE from 'three';
+import { DITHER_GLSL, nearFadeTest } from './nearFade.js';
 
 export const HIDDEN_LAYER = 31; // where a batched figure's own meshes go (no camera renders it)
 const keep = m => !!m.material?.map; // textured parts (number, nameplate, badge) stay as they are
@@ -25,6 +28,25 @@ const ZERO = new THREE.Matrix4().makeScale(0, 0, 0),
   _frustum = new THREE.Frustum(),
   _pv = new THREE.Matrix4(),
   _sphere = new THREE.Sphere(new THREE.Vector3(), 1.4); // round a standing figure (about 2 units tall)
+
+/* The per-instance near fade (attribute kFade) on a batch material, after whatever it compiles before. */
+function fadedInstances(m, key) {
+  const before = m.onBeforeCompile;
+  m.onBeforeCompile = function (shader, renderer) {
+    before.call(this, shader, renderer);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float kFade; varying float vKFade;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKFade = kFade;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying float vKFade;\n${DITHER_GLSL}`)
+      .replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>\n${nearFadeTest('vKFade')}`,
+      );
+  };
+  m.customProgramCacheKey = () => key;
+  return m;
+}
 
 /* The batch's material for parts with a band: below kBand.w (the part's own y) the band colour replaces the part's. */
 function bandedMaterial() {
@@ -43,8 +65,7 @@ function bandedMaterial() {
         '#include <color_fragment>\n if (vKY < vKBand.w) diffuseColor.rgb = vKBand.rgb;',
       );
   };
-  m.customProgramCacheKey = () => 'kangs-classic-band';
-  return m;
+  return fadedInstances(m, 'kangs-classic-band');
 }
 
 export class ClassicBatch {
@@ -53,16 +74,20 @@ export class ClassicBatch {
     this.size = size;
     this.meshes = null;
     this.bodies = new WeakSet();
-    this.material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.68 });
+    this.material = fadedInstances(
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.68 }),
+      'kangs-classic-part',
+    );
     this.banded = bandedMaterial();
   }
   /* Builds the instanced meshes from the first classic body seen (every classic body has the same part shapes). */
   build(body) {
     this.meshes = partsOf(body).map(m => {
       const band = !!m.userData.band,
-        geo = band ? m.geometry.clone() : m.geometry;
+        geo = m.geometry.clone(); // its own: the instance attributes stay off the figures' meshes
       if (band)
         geo.setAttribute('kBand', new THREE.InstancedBufferAttribute(new Float32Array(this.size * 4), 4));
+      geo.setAttribute('kFade', new THREE.InstancedBufferAttribute(new Float32Array(this.size).fill(1), 1));
       const im = new THREE.InstancedMesh(geo, band ? this.banded : this.material, this.size);
       im.frustumCulled = false; // the players move every frame: bounds from the instances would go stale
       im.castShadow = true;
@@ -120,6 +145,7 @@ export class ClassicBatch {
         const b = m.userData.band,
           kb = im.geometry.attributes.kBand;
         if (b && kb) kb.setXYZW(n, b.color.r, b.color.g, b.color.b, b.y);
+        im.geometry.attributes.kFade.setX(n, p.userData.nearFade ?? 1);
       });
       n++;
     }
@@ -129,6 +155,7 @@ export class ClassicBatch {
       im.instanceMatrix.needsUpdate = true;
       im.instanceColor.needsUpdate = true;
       if (im.geometry.attributes.kBand) im.geometry.attributes.kBand.needsUpdate = true;
+      im.geometry.attributes.kFade.needsUpdate = true;
     }
   }
   /* The court mirror (src/broadcast.js) renders one layer; the instances join it when it is on. */

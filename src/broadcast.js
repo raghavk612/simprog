@@ -320,6 +320,18 @@ export class BroadcastLook {
       const ao = new GTAOPass(s, a.camera, size.x, size.y);
       ao.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.2, thickness: 1, scale: 1.1, samples: 12 });
       ao.blendIntensity = 0.85;
+      // a player faded near the lens in Player view (src/nearFade.js) casts no ambient occlusion: the pass draws every mesh
+      // whole with its own material, so his outline would darken the picture where he no longer shows
+      const aoRender = ao.render.bind(ao);
+      ao.render = (...args) => {
+        const off = a.people.filter(p => p.visible && (p.userData.nearFade ?? 1) < 0.999);
+        for (const p of off) p.visible = false;
+        try {
+          aoRender(...args);
+        } finally {
+          for (const p of off) p.visible = true;
+        }
+      };
       c.addPass(ao);
       this.ao = ao;
     }
@@ -369,7 +381,8 @@ export class BroadcastLook {
         y = p.position.y;
       b.position.set(p.position.x, FLOOR_Y + 0.004 + (globalThis.__kangsLook?.blobLift || 0), p.position.z);
       b.scale.setScalar(1.55 + y * 0.5);
-      b.material.opacity = 0.85 * Math.max(0, 1 - y / 1.4);
+      // (with his near fade in Player view: src/nearFade.js)
+      b.material.opacity = 0.85 * Math.max(0, 1 - y / 1.4) * (p.userData.nearFade ?? 1);
       b.visible = p.visible !== false;
     });
     const ball = a.ball,

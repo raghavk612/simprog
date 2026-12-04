@@ -36,7 +36,9 @@ export const castMethods = {
   player(i, color) {
     const g = new THREE.Group();
     g.userData.slot = i;
-    attachBody(g, classicBody(this.bodyKit(), i, color));
+    const body = classicBody(this.bodyKit(), i, color);
+    attachBody(g, body);
+    this.prepareNearFade(body); // Player view's near fade (cameras.js), compiled in from the start
     return g;
   },
   /* What a body builder needs from the Arena: the shared material style, crisp canvas text and the captain badge. */
@@ -102,9 +104,10 @@ export const castMethods = {
   /* Swaps one player's body (see src/players.js) and re-applies his name, number and kit colours to the new one. */
   swapBody(p, body) {
     if (!validBody(body)) return false;
+    this.prepareNearFade(body); // Player view's near fade (cameras.js), compiled in from the start
     const old = attachBody(p, body),
       who = p.userData.person;
-    if (old && old !== body && !old.shared) disposeBody(old, new Set([this.capMat]));
+    if (old && old !== body && !old.shared) disposeBody(old, this.releaseNearFade(old));
     p.userData.identity = null;
     if (who) {
       this.setIdentity(p, { ...who, plate: p.userData.plate }, who.home);
