@@ -494,6 +494,7 @@ export default {
       even: 'Équilibré',
       underdog: 'Outsiders',
     },
+    planLocked: 'Le match est terminé : le système et le tempo sont fixés pour la dernière action.',
   },
   tactic: {
     balanced: 'Équilibré',

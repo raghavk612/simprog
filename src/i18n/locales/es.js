@@ -494,6 +494,7 @@ export default {
       even: 'Parejo',
       underdog: 'En desventaja',
     },
+    planLocked: 'El partido ha terminado: el sistema y el ritmo quedan fijados para la última jugada.',
   },
   tactic: {
     balanced: 'Equilibrado',

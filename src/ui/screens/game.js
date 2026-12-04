@@ -322,14 +322,19 @@ function matchup() {
 }
 // The sideline's system or tempo: a row of plates, each with the line Game day's plan card gives it; on a phone, a plate
 // that opens them as a sheet (`sheet`). It changes the match being played (actions.js onChange), so it is off once that
-// match is over and only its last play is on screen.
+// match is over and only its last play is on screen; the line under the two then says why (planWhy), and describes both.
 const PLAN_LABELS = { tactic: 'game.system', pace: 'game.tempo' };
+const PLAN_WHY_ID = 'live-plan-why';
+const planLocked = () => !state.match;
+const planWhy = () =>
+  planLocked() ? `<p class="live-plan-why" id="${PLAN_WHY_ID}">${t('game.planLocked')}</p>` : '';
 const planPicker = (kind, keys, m) =>
   segmentedHtml({
     id: kind,
     label: tu(PLAN_LABELS[kind]),
     value: m[kind],
-    disabled: !state.match,
+    disabled: planLocked(),
+    describedby: planLocked() ? PLAN_WHY_ID : '',
     sheet: true,
     cls: `live-${kind}`,
     options: keys.map(key => ({ value: key, label: t(`${kind}.${key}`), desc: t(`gameplan.line.${key}`) })),
@@ -374,7 +379,7 @@ function liveGame(m) {
         <section class="card">
           <span class="eyebrow">${tu('game.sideline')}</span>
           <h2>${t('game.callPlay')}</h2>
-          <div class="live-plan">${planPicker('tactic', TACTICS, m)}${planPicker('pace', PACES, m)}</div>
+          <div class="live-plan">${planPicker('tactic', TACTICS, m)}${planPicker('pace', PACES, m)}${planWhy()}</div>
           ${speedControls()}
           ${fastBarHtml({ demo: !!demo, keyMoments: ui.auto && ui.keyMoments, closing: !!ui.closingMatch })}
           ${btn(

@@ -491,6 +491,7 @@ export default {
       even: 'Equilibrato',
       underdog: 'Sfavoriti',
     },
+    planLocked: 'La partita è finita: sistema e ritmo restano fissati per l’ultima azione.',
   },
   tactic: {
     balanced: 'Equilibrato',

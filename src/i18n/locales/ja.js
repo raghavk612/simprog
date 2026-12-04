@@ -476,6 +476,7 @@ export default {
       even: '互角',
       underdog: '劣勢',
     },
+    planLocked: '試合は終了しました。最後のプレーではシステムとテンポを変更できません。',
   },
   tactic: {
     balanced: 'バランス',

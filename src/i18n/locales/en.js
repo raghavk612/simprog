@@ -483,6 +483,7 @@ export default {
       even: 'Even',
       underdog: 'Underdog',
     },
+    planLocked: 'The game is over, so the system and tempo are set for the final play.',
   },
   tactic: {
     balanced: 'Balanced',

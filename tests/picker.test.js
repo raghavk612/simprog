@@ -289,6 +289,23 @@ test('a row with a sheet also draws its stand-in: a dropdown of the same options
   const ids = [...h.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
   assert.equal(new Set(ids).size, ids.length, 'no id is repeated');
 });
+test('the page’s own description (why a row is off) describes the row and its stand-in', () => {
+  const h = segmentedHtml({
+    id: 'tactic',
+    label: 'System',
+    value: 'zone',
+    options: TACTICS,
+    sheet: true,
+    disabled: true,
+    describedby: 'why',
+  });
+  const group = tags(h, 'div').find(d => attr(d, 'role') === 'radiogroup'),
+    trigger = tags(h, 'button').find(b => attr(b, 'role') === 'combobox');
+  assert.equal(attr(group, 'aria-describedby'), 'why tactic-desc');
+  assert.equal(attr(trigger, 'aria-describedby'), 'why');
+  const plain = dropdownHtml({ id: 'jp', labelledby: 'l', value: 9, options: PLAYERS });
+  assert.doesNotMatch(plain, /aria-describedby/, 'none where the page gives none');
+});
 test('a row without a sheet has no stand-in, and a disabled row disables its stand-in too', () => {
   const plain = segmentedHtml({ id: 'tactic', label: 'System', value: 'zone', options: TACTICS });
   assert.doesNotMatch(plain, /pk-swap|combobox|data-for/);
@@ -439,7 +456,14 @@ test('the live game’s system and tempo, and Settings’ choices, are segmented
     actions = read('src/ui/actions.js');
   assert.match(game, /planPicker\('tactic', TACTICS, m\)/);
   assert.match(game, /planPicker\('pace', PACES, m\)/);
-  assert.match(game, /disabled: !state\.match/, 'off once the match is over');
+  assert.match(game, /const planLocked = \(\) => !state\.match;/, 'off once the match is over');
+  assert.match(game, /disabled: planLocked\(\)/);
+  assert.match(
+    game,
+    /describedby: planLocked\(\) \? PLAN_WHY_ID : ''/,
+    'and the line that says why describes them',
+  );
+  assert.match(game, /t\('game\.planLocked'\)/);
   assert.match(settings, /segmentedHtml\(\s*\{\s*id: `s-\$\{key\}`/);
   assert.match(settings, /data-s-select="\$\{esc\(key\)\}"/);
   assert.match(
@@ -461,6 +485,20 @@ test('the pickers are wired through the action and keyboard system', () => {
     keys.indexOf('onPickerKey') < keys.indexOf('onCoachKey'),
     'and before Escape answers a coach card',
   );
+});
+test('a typed space is part of the word, a resize keeps the panel unless the width changed, and no rule waits on a select', () => {
+  const picker = read('src/ui/picker.js');
+  assert.match(picker, /e\.key === ' ' && typing\(\)\) typeTo\(e\.key\)/);
+  assert.ok(
+    picker.indexOf("e.key === ' ' && typing()") < picker.indexOf("e.key === 'Enter' || e.key === ' '"),
+    'checked before Space takes the row',
+  );
+  assert.match(
+    picker,
+    /window\.innerWidth !== openWidth[^\n]*closePicker\(\);\s*else place\(trigger, pop\);/,
+  );
+  assert.doesNotMatch(read('src/ui/playback.js'), /SELECT|lastInteract/);
+  assert.doesNotMatch(read('src/ui/store.js') + read('src/main.js'), /lastInteract/);
 });
 test('the highlight slides within 160 ms and the panel opens within 180 ms, as tokens', () => {
   const css = read('src/ui/css/picker.css').replace(/\/\*[\s\S]*?\*\//g, '');

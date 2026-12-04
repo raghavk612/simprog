@@ -28,7 +28,8 @@ const MIN_PANEL_PX = 180; // under this much room below the trigger, the panel o
 const SHEET_PREFIX = 'sheet-'; // the sheet's rows are copies: their ids must not repeat the page's
 
 let typed = '',
-  typedAt = 0;
+  typedAt = 0,
+  openWidth = 0; // the window's width when the panel opened
 
 const byId = id => document.getElementById(id);
 const sheetWanted = () =>
@@ -174,6 +175,7 @@ function openPicker(trigger, active) {
     trigger.setAttribute('aria-expanded', 'true');
     pop.hidden = false;
     if (pop.showPopover && !pop.matches(':popover-open')) pop.showPopover();
+    openWidth = window.innerWidth;
     place(trigger, pop);
   }
   setActive(active ?? Math.max(0, chosen));
@@ -266,6 +268,9 @@ function typeTo(key) {
   if (found >= 0) setActive(found);
 }
 const printable = e => e.key.length === 1 && e.key !== ' ' && !e.altKey;
+// A word is being typed: a key was typed at the list less than a pause ago. A space is then part of the word ("noah c"),
+// not the key that takes the row.
+const typing = () => typed !== '' && performance.now() - typedAt <= TYPEAHEAD_MS;
 // The keys of an open list, from the trigger or from the sheet's listbox: true when the key was one of them.
 function listKey(e) {
   const p = parts();
@@ -274,6 +279,7 @@ function listKey(e) {
     to = stepIndex(e.key, ui.picker.active, p.rows.length, { page: PAGE_ROWS, across });
   if (e.altKey && e.key === 'ArrowUp') take(p.rows[ui.picker.active]);
   else if (to !== undefined) setActive(to);
+  else if (e.key === ' ' && typing()) typeTo(e.key);
   else if (e.key === 'Enter' || e.key === ' ') take(p.rows[ui.picker.active]);
   else if (printable(e)) typeTo(e.key);
   else return false;
@@ -283,9 +289,13 @@ function comboKey(e, trigger) {
   const open = ui.picker?.id === trigger.id;
   if (open) {
     if (e.key === 'Escape') closePicker();
-    else if (e.key === 'Tab')
-      return void take(parts().rows[ui.picker.active]); // and focus moves on
-    else if (!listKey(e)) return;
+    else if (e.key === 'Tab') {
+      // Tab takes the row the keys are on, and focus moves on; a list that is gone is only closed
+      const p = parts();
+      if (p) take(p.rows[ui.picker.active]);
+      else closePicker();
+      return;
+    } else if (!listKey(e)) return;
     e.preventDefault();
     return;
   }
@@ -309,7 +319,7 @@ export function onPickerKey(e) {
 }
 
 // Wires what is not a click on a button or a key: a press outside the open panel, focus leaving its trigger, the page
-// scrolling or the window changing under it all close it; a press inside the panel leaves focus on the trigger; Space's
+// scrolling or the window's width changing under it all close it; a press inside the panel leaves focus on the trigger; Space's
 // keyup on the trigger clicks nothing; and the
 // sheet closing by itself (Esc, its scrim, its close button) is the dropdown closed.
 export function bindPickers(doc = document) {
@@ -341,8 +351,14 @@ export function bindPickers(doc = document) {
     },
     { capture: true, passive: true },
   );
+  // A window whose width changes lays the page out again, so the panel closes; one that only grows or shrinks in height
+  // (a tablet's address bar sliding away) keeps it, placed again in the room there now is
   window.addEventListener('resize', () => {
-    if (ui.picker && !ui.picker.sheet) closePicker();
+    if (!ui.picker || ui.picker.sheet) return;
+    const trigger = byId(ui.picker.id),
+      pop = byId(`${ui.picker.id}-pop`);
+    if (window.innerWidth !== openWidth || !trigger || !pop) closePicker();
+    else place(trigger, pop);
   });
   modal.addEventListener('close', () => {
     if (ui.picker?.sheet) ui.picker = null;

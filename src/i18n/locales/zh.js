@@ -454,6 +454,7 @@ export default {
       even: '势均力敌',
       underdog: '处于下风',
     },
+    planLocked: '比赛已结束，最后一次进攻的体系和节奏不能再更改。',
   },
   tactic: { balanced: '均衡', zone: '联防 / 补防', pressure: '压迫防守', perimeter: '拉开空间 / 投三分' },
   pace: { steady: '稳健', fast: '快攻' },

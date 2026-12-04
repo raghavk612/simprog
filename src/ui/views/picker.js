@@ -98,7 +98,15 @@ export function segmentedHtml({
       attrs,
     );
   const standIn = sheet
-    ? dropdownHtml({ id: `${id}${STAND_IN}`, standsFor: id, labelledby: labelId, value, options, disabled })
+    ? dropdownHtml({
+        id: `${id}${STAND_IN}`,
+        standsFor: id,
+        labelledby: labelId,
+        describedby,
+        value,
+        options,
+        disabled,
+      })
     : '';
   return html`
     <div class="${classes('pk-field', sheet && 'pk-swap', cls)}">
@@ -133,9 +141,19 @@ const searchText = o =>
     .map(searchKey)
     .join(TYPEAHEAD_SEPARATOR);
 
-// `id` is the trigger's (the combobox), which a <label for> may point at; `labelledby` is that label's id. `standsFor`
-// is the id of the segmented row this dropdown is the stand-in of (segmentedHtml's `sheet`).
-export function dropdownHtml({ id, value, options, labelledby, disabled = false, cls = '', standsFor = '' }) {
+// `id` is the trigger's (the combobox), which a <label for> may point at; `labelledby` is that label's id and
+// `describedby` the page's own description (why it is off). `standsFor` is the id of the segmented row this dropdown
+// is the stand-in of (segmentedHtml's `sheet`).
+export function dropdownHtml({
+  id,
+  value,
+  options,
+  labelledby,
+  describedby = '',
+  disabled = false,
+  cls = '',
+  standsFor = '',
+}) {
   const chosen = options.find(o => same(o.value, value)) ?? options[0],
     columns = options.length >= TWO_COLUMNS_FROM ? 2 : 1,
     rows = Math.ceil(options.length / columns);
@@ -164,6 +182,7 @@ export function dropdownHtml({ id, value, options, labelledby, disabled = false,
       ['aria-expanded', 'false'],
       ['aria-controls', `${id}-list`],
       ['aria-labelledby', labelledby],
+      ['aria-describedby', describedby],
       ['data-action', 'pick-open'],
       ['data-for', standsFor],
       ['disabled', disabled],

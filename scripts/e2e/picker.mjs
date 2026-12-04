@@ -5,11 +5,14 @@
 // must change what the select changed: the save, the page, the stored settings.
 const DESKTOP = [1440, 900];
 const SHORT = [1100, 620]; // a window with little room under the Jerseys trigger
+const ROOM_BELOW_PX = 320; // how much taller that window grows, so the list fits under the trigger
 const PHONE = [390, 844];
 const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
 const SLIDE_MS = 160; // the highlight's limit
 const DROP_MS = 180; // the panel's
 const MIN_TARGET_PX = 44;
+const TYPEAHEAD_PAUSE_MS = 650; // longer than the pause that starts a new typed word (picker.js TYPEAHEAD_MS, 500)
+const PLAN_WHY = 'The game is over, so the system and tempo are set for the final play.';
 const MAIN_PHONE_BAR_PX = 156; // the live controls' height at 390 × 844 when the system and tempo were native selects (main 8bdec33)
 const PHONE_BAR_ROOM_PX = 60; // how much taller the phone's controls may be than that
 const SAVE_KEY = 'kangs-three-season-v2';
@@ -131,6 +134,34 @@ async function phoneBar() {
       height: Math.round(w.height),
     },
     wide: document.documentElement.scrollWidth - innerWidth,
+  };
+}
+// Ends the match as its last possession does (playback.js): the match is over and only its final play is on screen.
+async function endTheMatch() {
+  const { ui, state } = await import('/src/ui/store.js'),
+    { render } = await import('/src/ui/shell.js');
+  ui.closingMatch = state.match;
+  state.match = null;
+  render();
+}
+// The line that says why the system and tempo are off: its words, whether it shows and stands under the pickers that
+// show, and whether the rows and the phone's triggers are off and described by it.
+function planWhyNow() {
+  const line = document.getElementById('live-plan-why'),
+    shown = el => el.checkVisibility({ visibilityProperty: true }),
+    groups = [...document.querySelectorAll('#app .live-plan .pk-seg')],
+    triggers = [...document.querySelectorAll('#app .live-plan .pk-trigger')],
+    describedBy = el => (el.getAttribute('aria-describedby') ?? '').split(' ').includes('live-plan-why'),
+    controls = [...groups, ...triggers].filter(shown),
+    top = line?.getBoundingClientRect().top ?? 0;
+  return {
+    text: line?.textContent ?? null,
+    shown: !!line && shown(line),
+    under: controls.length > 0 && controls.every(c => c.getBoundingClientRect().bottom <= top),
+    describes: groups.map(describedBy),
+    groupsOff: groups.every(g => g.getAttribute('aria-disabled') === 'true'),
+    triggersOff: triggers.every(t => t.disabled),
+    triggersDescribed: triggers.every(describedBy),
   };
 }
 // How a plate is drawn: its words' colour, its fill, its fill's edge, and whether the fill is drawn at all.
@@ -443,6 +474,65 @@ export const scenarios = [
     },
   },
   {
+    name: 'picker: once the match is over the system and tempo are off and one line under them says why',
+    viewport: DESKTOP,
+    save: 'live',
+    run: async (page, h) => {
+      await liveGame(page, h);
+      h.check(
+        await page.evaluate(() => !document.getElementById('live-plan-why')),
+        'while the game is on there is no such line',
+      );
+      await page.evaluate(endTheMatch);
+      const rows = [await page.evaluate(rowNow, 'tactic'), await page.evaluate(rowNow, 'pace')];
+      h.check(
+        rows[0].disabled === 4 && rows[1].disabled === 2 && rows[0].checked.join() === 'balanced',
+        `with only the final play on screen every plate is off, the choice still showing (${rows[0].disabled}, ${rows[1].disabled})`,
+      );
+      const why = await page.evaluate(planWhyNow);
+      h.check(why.text === PLAN_WHY && why.shown, `the line says why ("${why.text}")`);
+      h.check(why.under, 'under the two rows');
+      h.check(
+        why.describes.length === 2 && why.describes.every(Boolean) && why.groupsOff,
+        'and describes both rows, which say they are disabled',
+      );
+      const before = await page.evaluate(k => localStorage.getItem(k), SAVE_KEY);
+      await page.click('#app .pk-opt[data-key="zone"]', { force: true });
+      h.check(
+        (await page.evaluate(rowNow, 'tactic')).checked.join() === 'balanced' &&
+          (await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)) === before,
+        'a click on a plate changes nothing',
+      );
+    },
+  },
+  {
+    name: 'picker: on a phone the final play’s two triggers are off, with the line under them',
+    viewport: PHONE,
+    touch: true,
+    save: 'live',
+    run: async (page, h) => {
+      await liveGame(page, h);
+      await page.evaluate(endTheMatch);
+      const bar = await page.evaluate(phoneBar),
+        why = await page.evaluate(planWhyNow);
+      h.check(
+        bar.triggers.length === 2 && why.triggersOff,
+        `both triggers are disabled (${bar.triggers.map(t => t.shown)})`,
+      );
+      h.check(
+        why.text === PLAN_WHY && why.shown && why.under,
+        `the line under them says why ("${why.text}")`,
+      );
+      h.check(why.triggersDescribed, 'and describes each trigger');
+      h.check(bar.wide <= 1, `the page is no wider than the phone (${bar.wide}px)`);
+      await page.tap('#tactic-drop', { force: true });
+      h.check(
+        await page.evaluate(() => !document.querySelector('#modal[open]')),
+        'a tap on a trigger opens nothing',
+      );
+    },
+  },
+  {
     name: 'picker: the Jerseys player list opens under its trigger, takes the arrows, Home, End and typeahead, and Esc closes it with focus back',
     viewport: DESKTOP,
     save: 'mid',
@@ -489,7 +579,7 @@ export const scenarios = [
       await page.keyboard.type('no');
       now = await page.evaluate(listNow, 'jersey-player');
       h.check(now.activeText?.startsWith('no'), `typing "no" finds a Noah (${now.activeText})`);
-      await page.waitForTimeout(650);
+      await page.waitForTimeout(TYPEAHEAD_PAUSE_MS);
       await page.keyboard.type('34');
       now = await page.evaluate(listNow, 'jersey-player');
       h.check(now.activeText?.endsWith('|34'), `typing 34 finds number 34 (${now.activeText})`);
@@ -552,6 +642,39 @@ export const scenarios = [
       await page.keyboard.press('End');
       const end = await page.evaluate(listNow, 'jersey-player');
       h.check(end.activeSeen, 'and its last row can be reached');
+
+      // a window that only changes height (a tablet's address bar) keeps the panel, placed again; a new width closes it
+      const [width, height] = SHORT,
+        frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      h.check(!open.below, 'with this little room it opened over the trigger');
+      await page.setViewportSize({ width, height: height + ROOM_BELOW_PX });
+      await page.waitForFunction(h => innerHeight === h, height + ROOM_BELOW_PX);
+      await page.evaluate(frames);
+      const taller = await page.evaluate(listNow, 'jersey-player');
+      h.check(
+        taller.popOpen && taller.onScreen,
+        `a taller window keeps the panel open and whole (${taller.box})`,
+      );
+      h.check(
+        taller.below,
+        `placed again, under the trigger now there is room (${open.box} to ${taller.box})`,
+      );
+      await page.setViewportSize({ width: width - 120, height: height + ROOM_BELOW_PX });
+      await page.waitForFunction(w => innerWidth === w, width - 120);
+      await page.evaluate(frames);
+      const narrower = await page.evaluate(listNow, 'jersey-player');
+      h.check(!narrower.popOpen && narrower.expanded === 'false', 'a narrower window closes it');
+
+      // Tab with the list gone closes the panel and throws nothing
+      await page.click('#jersey-player');
+      await page.evaluate(() => document.getElementById('jersey-player-list').remove());
+      await page.keyboard.press('Tab');
+      h.check(
+        await page.evaluate(
+          () => document.getElementById('jersey-player').getAttribute('aria-expanded') === 'false',
+        ),
+        'Tab with the list gone only closes the panel (a script error would fail this scenario)',
+      );
     },
   },
   {
@@ -577,6 +700,21 @@ export const scenarios = [
       await page.keyboard.press('Space');
       now = await page.evaluate(listNow, 'gear-player');
       h.check(now.popOpen, 'Space opens it');
+      // a space typed inside a word is part of it; after a pause it takes the row again
+      await page.keyboard.type('noah c');
+      now = await page.evaluate(listNow, 'gear-player');
+      h.check(
+        now.popOpen && now.activeText?.startsWith('noah citron'),
+        `typing "noah c" goes on to Noah Citron, the space typed as part of the name (${now.activeText})`,
+      );
+      await page.waitForTimeout(TYPEAHEAD_PAUSE_MS);
+      await page.keyboard.press('Space');
+      await page.waitForFunction(() =>
+        document.querySelector('#app .gear-loadout h2')?.textContent.includes('Noah Citron'),
+      );
+      now = await page.evaluate(listNow, 'gear-player');
+      h.check(now.value === '7' && !now.popOpen, `after a pause Space takes the row (${now.shown})`);
+      await page.keyboard.press('Space');
       await page.keyboard.type('malhar');
       await page.keyboard.press('Enter');
       await page.waitForFunction(() =>
