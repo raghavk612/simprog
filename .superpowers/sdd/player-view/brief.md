@@ -6,7 +6,7 @@ Worktree /home/claude/wt/pview, branch `player-view-fix`, BASE 8bdec33 (main). R
 
 "In Player view, black rectangles keep showing up on the frames." Fix it immediately, then keep improving Player view.
 Player view is the live game camera mode `player` (the camera buttons under the gym: Auto / Wide / Courtside / Follow /
-Player view; `src/arena/cameras.js`, mode 'player', also chosen by the auto director). No screenshot was given: find it.
+Player view; `src/arena/cameras.js`, mode 'player', also chosen by the auto director). No screenshot was given: find it. The owner adds: "the moments with black rectangles happen pretty much during any opponent or player movement in player view. Fix all instances." So it is frequent and tied to movement (any player, either team), not a rare edge case: suspect something in the frame that depends on moving bodies (shadows from moving players, motion blur/TAA history, per-body render targets or impostors, culling/LOD switching, the camera passing through moving bodies).
 
 ## Part 1: the black rectangles (urgent, its own commit, shippable alone)
 
