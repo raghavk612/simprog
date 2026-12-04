@@ -153,7 +153,9 @@
     flex-wrap: nowrap;
     align-items: stretch;
   }
-  /* The tree: the lanes over the base plate, which is as wide as the tree. */
+  /* The tree: the lanes over the base plate, which is as wide as the tree. The room for the last lane's lean is in the
+     lanes' box (its ::after), not the tree's padding; the first and last lanes' plates still reach past the tree's
+     sides and are cut there (above), so the tree's own edges stand straight. */
   :root[data-mode='full'] .st-tree {
     flex: 1 1 0;
     display: flex;
@@ -277,7 +279,9 @@
   :root[data-mode='full'] .st-pips {
     padding-left: 0;
   }
+  /* The base plate is as wide as the tree here by itself: it has no lean's room to reach across. */
   :root[data-mode='full'] .st-base {
+    margin-right: 0;
     padding: 8px 14px;
   }
   /* Five in a row while each has room for its name beside its drawing; fewer to a row when the text is large. A long
