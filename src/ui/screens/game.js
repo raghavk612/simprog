@@ -27,6 +27,7 @@ import { avatar } from '../avatar.js';
 import { playOnce } from '../uiMotion.js';
 import { gamedayHtml, startingPlan, TACTICS, PACES } from '../views/gameday.js';
 import { fastBarHtml } from '../views/fastBar.js';
+import { segmentedHtml } from '../views/picker.js';
 import { demo } from '../demo.js';
 import { endscreen } from './season.js';
 import { nextStepButton } from './home.js';
@@ -319,6 +320,18 @@ function matchup() {
     arrive: !app.querySelector('.gd'),
   });
 }
+// The sideline's system or tempo: a row of plates, each with the line Game day's plan card gives it. It changes the
+// match being played (actions.js onChange), so it is off once that match is over and only its last play is on screen.
+const PLAN_LABELS = { tactic: 'game.system', pace: 'game.tempo' };
+const planPicker = (kind, keys, m) =>
+  segmentedHtml({
+    id: kind,
+    label: tu(PLAN_LABELS[kind]),
+    value: m[kind],
+    disabled: !state.match,
+    cls: `live-${kind}`,
+    options: keys.map(key => ({ value: key, label: t(`${kind}.${key}`), desc: t(`gameplan.line.${key}`) })),
+  });
 // The live game: the gym with the score bug and the drawers under it, and the sideline's controls beside it.
 function liveGame(m) {
   const o = ui.closingMatch ? state.results.at(-1) : E.opponent(state),
@@ -359,18 +372,7 @@ function liveGame(m) {
         <section class="card">
           <span class="eyebrow">${tu('game.sideline')}</span>
           <h2>${t('game.callPlay')}</h2>
-          <label>
-            ${tu('game.system')}
-            <select id="tactic">
-              ${TACTICS.map(v => `<option value="${v}" ${m.tactic === v ? 'selected' : ''}>${t(`tactic.${v}`)}</option>`).join('')}
-            </select>
-          </label>
-          <label>
-            ${tu('game.tempo')}
-            <select id="pace">
-              ${PACES.map(v => `<option value="${v}" ${m.pace === v ? 'selected' : ''}>${t(`pace.${v}`)}</option>`).join('')}
-            </select>
-          </label>
+          <div class="live-plan">${planPicker('tactic', TACTICS, m)}${planPicker('pace', PACES, m)}</div>
           ${speedControls()}
           ${fastBarHtml({ demo: !!demo, keyMoments: ui.auto && ui.keyMoments, closing: !!ui.closingMatch })}
           ${btn(

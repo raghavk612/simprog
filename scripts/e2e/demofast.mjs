@@ -15,6 +15,8 @@ async function enterDemo(page, h) {
 }
 const demoSave = () => page => page.evaluate(() => JSON.parse(localStorage.getItem('kangs-demo-season-v1')));
 
+// The sideline's own controls, in order: the system's four plates and the tempo's two, the speeds and the buttons.
+const SIDELINE = 'pick,pick,pick,pick,pick,pick,speed,speed,speed,auto,step,timeout';
 // What the real live game shows that the demo could leave behind: the play-call line and the sideline's controls.
 const liveLook = page =>
   page.evaluate(() => ({
@@ -57,10 +59,7 @@ export const scenarios = [
         look.call === 'Choose a play and watch the possession develop.',
         `the play-call line is the game's own: "${look.call}"`,
       );
-      h.check(
-        look.actions === 'speed,speed,speed,auto,step,timeout',
-        `the sideline is the game's own: ${look.actions}`,
-      );
+      h.check(look.actions === SIDELINE, `the sideline is the game's own: ${look.actions}`);
       h.check(look.fast === 0, 'no fast forward');
       // Watch live then plays every possession (key moments did not survive the demo)
       const before = await page.evaluate(
@@ -122,7 +121,7 @@ export const scenarios = [
       const before = await rail();
       h.check(before.fast === 0, `no fast-forward controls (${before.fast})`);
       h.check(
-        before.actions.join() === 'speed,speed,speed,auto,step,timeout',
+        before.actions.join() === SIDELINE,
         `the sideline holds what it always has: ${before.actions.join()}`,
       );
       for (const k of ['d', 'k', 'f', 'c']) await page.keyboard.press(k);

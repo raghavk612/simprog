@@ -1,0 +1,6 @@
+/* The pickers on a phone (data-mode='compact'): a row of four plates stands as two rows of two, so every label keeps
+   its room and every plate its 44px, and a dropdown opens as the dialog's bottom sheet (picker.js), whose rows stand
+   in one column. */
+:root[data-mode='compact'] .pk-seg[data-n='4'] {
+  --pk-cols: 2;
+}

@@ -74,10 +74,10 @@ export const ui = {
   rosterPick: null, // the bench player picked on the Roster's court to swap in (his id)
   breakVisited: [], // the Shop pages opened during the break in progress (screens/hubs.js): the hub's badge follows them
   flowPending: false, // a result dialog is open; closing it starts the postgame
-  // "Watch live" waits while a field has focus so a drop-down is not rebuilt under the cursor, but only while it is in use:
-  // a pointer user's choice blurs it, and a keyboard user's focus stops mattering after a few idle seconds.
+  picker: null, // the open dropdown (picker.js): { id, sheet, active }, its trigger's id, whether it is the phone's sheet, the row the keys are on
+  // "Watch live" waits while a field has focus, but only while it is in use: a keyboard user's focus stops mattering
+  // after a few idle seconds.
   lastInteract: 0,
-  viaPointer: false,
   // The judge demo's fast forward only (playback.js, fastsim.js); outside the demo they stay false and ''.
   keyMoments: false, // with auto: "Key moments" is playing (only the big plays and a close finish are drawn)
   fastNote: '', // what the last sim did, the play-call line under the gym until the next possession is drawn

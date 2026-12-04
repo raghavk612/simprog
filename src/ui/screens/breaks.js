@@ -11,6 +11,7 @@ import { html, header, pill, esc, btn, officeIcon, signed } from '../markup.js';
 import { state, save, ui } from '../store.js';
 import { render } from '../shell.js';
 import { notify } from '../toast.js';
+import { avatar } from '../avatar.js';
 import { $, app, modal } from '../page.js';
 import { show } from '../dialogs.js';
 import { layoutMode } from '../layoutMode.js';
@@ -75,7 +76,7 @@ const shopBlocked = () =>
 let gearPlayer = null,
   gearFilter = 'all';
 export function gear() {
-  return `${header(t('nav.gear'), t('gear.intro'))}${gearBody(state, gearPlayer, gearFilter)}`;
+  return `${header(t('nav.gear'), t('gear.intro'))}${gearBody(state, gearPlayer, gearFilter, { avatar })}`;
 }
 export function setGearPlayer(id) {
   gearPlayer = id;

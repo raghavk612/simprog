@@ -25,6 +25,9 @@ import './ui/css/shell.compact.css';
 import './ui/css/lockers.css';
 import './ui/css/lockers.full.css';
 import './ui/css/lockers.compact.css';
+import './ui/css/picker.css';
+import './ui/css/picker.full.css';
+import './ui/css/picker.compact.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
 import { watchTurnScroll } from './ui/turnScroll.js';
@@ -51,6 +54,7 @@ import { installFinishOnInput } from './ui/uiMotion.js';
 import { bindHold } from './ui/hold.js';
 import { bindDrag } from './ui/drag.js';
 import { onShortcut, pickWithNumberKeys } from './ui/keyboard.js';
+import { onPickerKey, bindPickers } from './ui/picker.js';
 import { fpHud, reportPlay, syncPresentation, watchTick } from './ui/playback.js';
 import { coachTick, followPage, lessonFailed, onCoachKey } from './ui/tutorial.js';
 import { guardTick } from './ui/lessons.js';
@@ -122,12 +126,11 @@ modal.addEventListener('submit', e => {
 // the name back instead of closing the dialog.
 for (const [type, hear] of Object.entries(PROFILE_EVENTS)) modal.addEventListener(type, hear);
 new MutationObserver(keepNavTabInView).observe(app, { childList: true });
-const noteInput = viaPointer => {
-  ui.viaPointer = viaPointer;
+const noteInput = () => {
   ui.lastInteract = Date.now();
 };
-document.addEventListener('pointerdown', () => noteInput(true), true);
-document.addEventListener('keydown', () => noteInput(false), true);
+document.addEventListener('pointerdown', noteInput, true);
+document.addEventListener('keydown', noteInput, true);
 // The first key or pointer press on the title screen ends its entrance animation at once.
 for (const ev of ['pointerdown', 'keydown'])
   document.addEventListener(
@@ -156,6 +159,10 @@ for (const [source, targets] of [
   bindDrag(app, { source: onCourt([source]), target: onCourt(targets), onDrop: dropOnCard });
 document.addEventListener('change', onChange);
 document.addEventListener('click', onAction);
+// The pickers: a segmented row's arrow keys and a dropdown's keys come first, so a letter typed at a player list finds a
+// player and is not a shortcut, and Escape closes an open list before anything else hears it.
+bindPickers(document);
+document.addEventListener('keydown', onPickerKey);
 // Escape answers an assistant coach card before the shortcut keys see it (even from a field on the live game's bar).
 document.addEventListener('keydown', onCoachKey);
 // Prep's number keys play its sessions, before the shortcut keys see them (Digit1–5 are the cameras there).

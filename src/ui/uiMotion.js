@@ -17,6 +17,8 @@ export const MOTION_MS = {
   reveal: 900,
   celebrate: 2000,
   hold: 700,
+  pick: 160, // a picker's highlight sliding to the new choice
+  drop: 180, // a dropdown's panel opening
 };
 // game.css's --ease-game: a string for the Web Animations API, and ease() for motion drawn frame by frame.
 const CURVE = [0.2, 0.8, 0.2, 1];

@@ -1,0 +1,37 @@
+/* The pickers on a laptop (data-mode='full'): where they stand in the wide layouts. */
+
+/* The live game's sideline, in two rows. The top one: the system's four plates take two thirds of it and the tempo's
+   two the rest, up to the viewing speed at its end; each row of plates has its name and the choice's line over it, on
+   one line, so the bar stays low under the gym. The row under it: the buttons, at its right end. */
+:root[data-mode='full'] .live-match .right-rail > .card {
+  align-items: flex-end;
+  row-gap: 10px;
+}
+:root[data-mode='full'] .live-match .right-rail .live-plan {
+  flex: 1 1 calc(100% - 190px * var(--ts, 1) * var(--ls, 1)); /* all of the row but the speed's room */
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 24px;
+}
+:root[data-mode='full'] .live-plan > .pk-field {
+  grid-template: 'cap desc' auto 'seg seg' auto / auto minmax(0, 1fr);
+  gap: 6px 12px;
+  align-items: baseline;
+}
+:root[data-mode='full'] .live-plan .pk-cap {
+  grid-area: cap;
+}
+:root[data-mode='full'] .live-plan .pk-seg {
+  grid-area: seg;
+}
+:root[data-mode='full'] .live-plan .pk-desc {
+  grid-area: desc;
+}
+:root[data-mode='full'] .live-match .right-rail .playback-controls {
+  flex: none;
+}
+:root[data-mode='full'] .live-match .right-rail .wide {
+  margin-top: 0;
+}
+:root[data-mode='full'] .live-match .right-rail [data-action='auto'] {
+  margin-left: auto;
+}

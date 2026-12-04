@@ -1,7 +1,8 @@
 // Dev only: the component sheet at /?sheet, every shared piece of the game screens on one page, to check by eye and for
 // the browser scenarios (scripts/e2e): the 44 drawings by group, four panels (one with the Next step badge and the way
 // forward) and a slab, player cards in three sizes and three tiers, a hold button, two copies of the Spin badge, and
-// buttons that play the shake, pop and burst. main.js loads it only in a dev build whose address has ?sheet, in place
+// buttons that play the shake, pop and burst, and the pickers (a segmented row with its lines, a disabled one, and a
+// dropdown of the roster). main.js loads it only in a dev build whose address has ?sheet, in place
 // of the title screen, so it is never a route and never in a production build; a hold that completes there is recorded
 // in window.__held (main.js) instead of run. The sheet's own words are for developers and stay in English.
 import * as E from '../engine.js';
@@ -9,6 +10,7 @@ import { t } from '../i18n/index.js';
 import { DRAWING_KEYS, drawing, syncDrawings } from './drawings/index.js';
 import { panelHtml, slabHtml } from './views/panel.js';
 import { cardTier, playerCardHtml } from './views/playerCard.js';
+import { segmentedHtml, dropdownHtml } from './views/picker.js';
 import { avatar } from './avatar.js';
 import { html, svg, TAB_ICONS } from './markup.js';
 import { app, host } from './page.js';
@@ -53,6 +55,7 @@ const STYLE = `<style>
 .sh-tools button{min-height:44px;padding:0 18px;border:2px solid var(--line-2);border-radius:4px;background:var(--panel-2);color:var(--ink);font:700 calc(15px * var(--ts,1) * var(--ls,1))/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
 .sh-hold{position:relative;overflow:hidden}
 .sh-hold::after{content:'';position:absolute;inset:0;background:var(--accent-ink);opacity:.35;transform:scaleX(var(--hold,0));transform-origin:left;pointer-events:none}
+.sh-pickers{display:grid;gap:18px;max-width:640px}
 .sh-target{position:relative;display:grid;place-items:center;width:88px;height:88px;background:var(--panel-3);color:var(--ink-2);font-size:calc(12px * var(--ts,1) * var(--ls,1))}
 </style>`;
 
@@ -94,6 +97,38 @@ function cardRows(s) {
     row('small', [gold[1] ?? gold[0], silver[0], base[1] ?? base[0]]) +
     row('mini', [gold[0], silver[1] ?? silver[0], base[0]], { stats: false })
   );
+}
+
+// The pickers: a row of plates whose choice shows its line, the same row disabled, and a dropdown of the roster with
+// the portraits and the captain's tag. Their choices change nothing but themselves.
+const SHEET_FACE_PX = 30;
+function pickers(s) {
+  const options = ['balanced', 'zone', 'pressure', 'perimeter'].map(key => ({
+    value: key,
+    label: t(`tactic.${key}`),
+    desc: t(`gameplan.line.${key}`),
+  }));
+  return html`
+    <div class="sh-pickers">
+      ${segmentedHtml({ id: 'sheet-seg', label: 'Segmented', value: 'zone', options })}
+      ${segmentedHtml({ id: 'sheet-seg-off', label: 'Disabled', value: 'steady', disabled: true, options: ['steady', 'fast'].map(key => ({ value: key, label: t(`pace.${key}`) })) })}
+      <div class="pk-field">
+        <label class="pk-cap" for="sheet-drop" id="sheet-drop-label">Dropdown</label>
+        ${dropdownHtml({
+          id: 'sheet-drop',
+          labelledby: 'sheet-drop-label',
+          value: s.players[0].id,
+          options: s.players.map(p => ({
+            value: p.id,
+            label: p.name,
+            num: p.number,
+            lead: avatar(p, SHEET_FACE_PX),
+            note: p.id === s.captain ? t('captain.c') : '',
+            noteLabel: t('captain.badge'),
+          })),
+        })}
+      </div>
+    </div>`;
 }
 
 export function sheet() {
@@ -143,6 +178,7 @@ export function sheet() {
             <span class="sh-target" id="sheet-target">target</span>
           </div>`,
       )}
+      ${section('Pickers: a segmented row, a disabled one, a dropdown', pickers(s))}
       ${section('Spin, twice: each copy paints its own gradients', `<div class="sh-pair">${box('moves', 'spin')}${box('moves', 'spin')}</div>`)}
     </div>`;
 }

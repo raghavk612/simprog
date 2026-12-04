@@ -50,6 +50,7 @@ import { demo, renderDemoGuide, leaveDemo } from './demo.js';
 import { syncPresentation } from './playback.js';
 import { notify } from './toast.js';
 import { nthKeys, scrollPlaces, restoreScroll } from './renderKeep.js';
+import { syncPickers } from './picker.js';
 
 const HOME = 'hub';
 const GROUPS = Object.keys(TAB_ICONS);
@@ -339,6 +340,7 @@ export function render() {
     if (el && !el.disabled) el.focus({ preventScroll: true });
     window.scrollTo(0, keep.y);
   }
+  syncPickers(); // a dropdown that was open opens again over the redrawn page
 }
 // The ghost word is sized to show whole in its span (pageHead.js ghostFit), on two lines where a name of several words
 // needs that: measured after each render, when the window is resized, once the fonts have loaded and when the text size

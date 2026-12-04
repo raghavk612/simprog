@@ -40,6 +40,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `keyboard.js`         | shortcut keys                                                                 |
 | `hold.js`             | press-and-hold buttons (`data-hold`): the fill, its drain, the shake, the ask |
 | `drag.js`             | dragging a card onto a target (`bindDrag`): the ghost, `.drop-ok`, the drop   |
+| `picker.js`           | the pickers' behaviour: the sliding highlight, the dropdown's panel, the keys |
 | `screens/hub.js`      | Home: the four panels over the gym, their arrival, the panels' arrow keys     |
 | `screens/hubs.js`     | the three section hubs, and the Shop pages a break has shown (the badge)      |
 | `screens/home.js`     | Overview: the next step and the week's timeline                               |
@@ -71,6 +72,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/court.js`      | the Roster's half court: who stands where, the rating, `courtHtml`; no DOM    |
 | `views/profile.js`    | the player profile: the ratings hexagon, the figures, `profileHtml`; no DOM   |
 | `views/hub.js`        | Home: its four panels' lines (`homePanels`), the strip, `homeHtml`; no DOM    |
+| `views/picker.js`     | the pickers: `segmentedHtml` (a row of plates), `dropdownHtml`; no DOM        |
 | `views/sectionHub.js` | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM      |
 | `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
 
@@ -82,6 +84,15 @@ write templates over as many lines as you like. Put text from the save or the da
 - **A button:** `btn(t('my.label'), 'my-action', 'primary')`, then add `'my-action'` to `ACTIONS` (or to
   `SEASON_ACTIONS` if it changes the season) in `actions.js`. Keep existing `data-action` names; tests and the
   lessons use them.
+- **A choice among a few, or from a list:** never a `<select>` (the title screen's is the one left;
+  `tests/picker.test.js` checks). Up to about five short options are `segmentedHtml` (`views/picker.js`): a row of
+  slanted plates, a radiogroup, with an option's `desc` shown as a line while it is the choice. A long list (players) is
+  `dropdownHtml`: a plate with a chevron that opens a panel of plates under it, or the dialog's bottom sheet on a
+  phone. Both keep a select's contract: the picker's `id` has a `.value` (the row's hidden input, the dropdown's
+  trigger) and fires a bubbling `change`, so handle it in `onChange` (`actions.js`) by `el.id`. A page that changes
+  the choice itself without a redraw calls `syncPicker(id, value)` (`picker.js`). The choice is the gold plate
+  (`--pk-c`), the highlight slides within `--t-pick` and the panel opens within `--t-drop`; `css/picker.css` draws
+  them, with the places they stand in at its end and in `picker.full.css` and `picker.compact.css`.
 - **Text:** `t('my.key')`, with the key added to all 7 locale files.
 - **Routes and levels** (`nav.js`): three levels, Home, then a section's hub, then a page. Home is the route `hub`
   (`home` is the Overview page). Team, Season and Shop each have a hub (`HUBS`: `hubTeam`, `hubSeason`, `hubShop`), the
@@ -142,11 +153,11 @@ write templates over as many lines as you like. Put text from the save or the da
   decides all three, and reduced motion and Fewer flashes turn them off.
 - **The game screens' stylesheets** (`src/ui/css/`): `game.css` holds the motion tokens (`--t-hover` 120 ms,
   `--t-screen` 260 ms, `--t-flight` 460 ms, `--t-feedback` 600 ms, `--t-reveal` 900 ms, `--t-celebrate` 2 s,
-  `--t-hold` 700 ms, `--ease-game`); use them, never a literal duration. Each screen has `<screen>.css` (what both
+  `--t-hold` 700 ms, the pickers' `--t-pick` 160 ms and `--t-drop` 180 ms, `--ease-game`); use them, never a literal duration. Each screen has `<screen>.css` (what both
   layouts share), `<screen>.full.css` (laptop) and `<screen>.compact.css` (phone), all imported in `main.js` between
   `theme.css` and `a11y.css` (the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`, the
   player profile is `roster-profile.css`, right after `roster.css`, and Home and the hubs are `shell-hubs.css`, right
-  after `shell.css`; the Locker room is `lockers.css`). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
+  after `shell.css`; the Locker room is `lockers.css`, and the pickers are `picker.css`). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
   `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the
   interface plays once and holds, so no `infinite` in these files. `tests/theme.test.js` checks all of this.
 - **The shared components** (`views/`, drawn by `game.css`, and the card by `card.css`, which loads right after it;
