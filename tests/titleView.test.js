@@ -17,8 +17,10 @@ import {
   heroFrameFor,
   thirdStep,
   moveKey,
+  sweepPlays,
   PUNCH,
   THIRD,
+  SWEEP_MAX,
 } from '../src/ui/views/title.js';
 import { MOVES } from '../src/moves/index.js';
 import { MOTION_MS } from '../src/ui/uiMotion.js';
@@ -67,6 +69,11 @@ test('the lead tile names the game: its number, the opponent and the record', ()
     'Game 1 of 17 · vs Bothell · 0–0',
   );
   assert.equal(matchupLine({ games: 17, opponent: null, wins: 3, losses: 1 }, words), 'Game 1 of 17 · 3–1');
+  assert.equal(
+    matchupLine({ games: 1200, opponent: 'Bothell', wins: 1200, losses: 0 }, words),
+    'Game 1 of 17 · vs Bothell · 1,200–0',
+    'the record is in the language’s number format',
+  );
   assert.equal(matchupLine({ games: 0 }, words), '', 'no schedule: no line');
   assert.equal(matchupLine(null, words), '');
 });
@@ -174,6 +181,20 @@ test('a cut plays the punch and the wipe once; nothing on the first frame, while
   assert.deepEqual(cutFx({ n: 0, last: 5, still: false, noFlash: false }), { punch: false, wipe: false });
   assert.deepEqual(cutFx({ n: 3, last: 2, still: true, noFlash: false }), { punch: false, wipe: false });
   assert.deepEqual(cutFx({ n: undefined, last: 0, still: false }), { punch: false, wipe: false });
+});
+test('the light sweep is bounded: only on a lead tile that is the purple way forward, a few times a visit, never while the gym is still or under the Simplified interface', () => {
+  const idle = { played: 0, lead: true, still: false, simple: false };
+  assert.equal(sweepPlays(idle), true);
+  assert.equal(sweepPlays({ ...idle, played: SWEEP_MAX - 1 }), true);
+  assert.equal(sweepPlays({ ...idle, played: SWEEP_MAX }), false, 'it stops: the interface never loops');
+  assert.equal(
+    sweepPlays({ ...idle, lead: false }),
+    false,
+    'the start form has the purple, or covers the tile',
+  );
+  assert.equal(sweepPlays({ ...idle, still: true }), false, 'the pause and reduced motion stop it');
+  assert.equal(sweepPlays({ ...idle, simple: true }), false);
+  assert.ok(SWEEP_MAX >= 1 && SWEEP_MAX <= 6);
 });
 test('Fewer flashes keeps the cut plain: the punch, but no wipe', () => {
   assert.deepEqual(cutFx({ n: 3, last: 2, still: false, noFlash: true }), { punch: true, wipe: false });

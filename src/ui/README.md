@@ -111,8 +111,8 @@ write templates over as many lines as you like. Put text from the save or the da
   title, and a menu of plates in three rows (`titlePlates` in `views/title.js`): the lead tile (Continue with a save,
   holding the next game from `titleMatchup()`; New season without one), the secondary plates, and one quiet row (How to
   play, Credits, Import, Settings, Pause background). The lead takes focus when the title opens (`mountTitle`) and is
-  the screen's one purple plate, until New season opens the start form as a sheet (`.tt-sheet`: on a laptop beside the
-  menu, on a phone in its place), whose button is then the purple one. The form's choices are real radio buttons drawn
+  the screen's one purple plate, until New season opens the start form as a sheet (`.tt-sheet`, in the menu's place on
+  every layout, so the dribbler keeps his room), whose button is then the purple one. The form's choices are real radio buttons drawn
   as plates (`choices()`), never a `<select>`. A phone upright stacks the plates at its foot under the gym; on its side
   the menu is a strip down the left. **The highlight reel** is the gym's own camera: `src/title.js` holds the shots
   round the dribbler (`SHOTS`: close, low, dolly, orbit, high, and the jib as `wide`) and when it cuts between them
@@ -120,10 +120,11 @@ write templates over as many lines as you like. Put text from the save or the da
   `src/arena/cameras.js` plays it (`aimTitle`, `titleShot`) and exposes `arena.titleReel` (`{ shot, n, move }`).
   `titleReel.js` watches that and dresses each cut: a slanted wipe (`tt-cutflash`), a light punch on the gym's host
   round the dribbler's projected point (the Web Animations API; `punchScale` keeps him in the frame), the lower third
-  naming his move (`landing.move.<id>` in every locale; decoration, `aria-hidden`), and now and then a gold light sweep
-  on the lead plate (`tt-glint`). It also tells the camera where the menu leaves him room (`arena.setTitleFrame`,
+  naming his move (`landing.move.<id>` in every locale; decoration, `aria-hidden`), and a gold light sweep on the lead
+  plate (`tt-glint`: at most `SWEEP_MAX` times a visit, only while that plate is the purple one, never under the
+  Simplified interface). It also tells the camera where the menu leaves him room (`arena.setTitleFrame`,
   `heroFrameFor`). Any input ends what is playing; reduced motion and Pause background hold the one still shot with
-  no overlay and no transform on the gym; Fewer flashes keeps cuts plain. `titlePad.js` moves focus with the arrow keys
+  no overlay and no transform on the gym; Fewer flashes keeps cuts plain. Pause background keeps one name and says its state with `aria-pressed`. `titlePad.js` moves focus with the arrow keys
   (by the rows the window stands the plates in) and with a controller (d-pad or left stick, A presses, B closes the
   start form or a dialog), polled only while the title shows and a controller is connected.
   `scripts/e2e/title.mjs` checks all of it.

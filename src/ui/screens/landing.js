@@ -5,7 +5,7 @@
 // the highlight reel's overlays (the wipe on each cut, the lower third naming the move) and titlePad.js moves focus
 // with the arrow keys and a controller.
 import { getA11y, setPrefs } from '../../settings.js';
-import { t, tu, translateError } from '../../i18n/index.js';
+import { t, tu, translateError, formatNumber } from '../../i18n/index.js';
 import { titleMatchup } from '../../title.js';
 import { play } from '../../audio.js';
 import * as E from '../../engine.js';
@@ -40,7 +40,6 @@ const bgPaused = () => {
 };
 /** Whether the title's gym is held still by its pause (titleReel.js plays nothing then). */
 export const titleBgPaused = () => bgPaused();
-const pauseLabel = () => t(bgPaused() ? 'landing.playBg' : 'landing.pauseBg');
 const CHEVRON =
   '<svg class="tt-chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>';
 
@@ -48,7 +47,7 @@ const CHEVRON =
 const gameLine = m =>
   esc(
     matchupLine(m, {
-      game: t('landing.nextGame', { n: m.game, total: m.games }),
+      game: t('landing.nextGame', { n: formatNumber(m.game), total: formatNumber(m.games) }),
       vs: m.opponent ? t('landing.vs', { team: m.opponent }) : '',
     }),
   );
@@ -78,10 +77,11 @@ const PLATES = {
   credits: cls => plate(t('side.credits'), 'credits', cls),
   import: cls => plate(t('landing.import'), 'import', cls),
   settings: cls => plate(t('top.settings'), 'settings', cls, hint('settings')),
-  // with reduced motion the gym is already still: no pause plate (syncTitlePause shows it again)
+  // The pause keeps one name and says whether it is on with aria-pressed (never both a changing name and a state).
+  // With reduced motion the gym is already still: no pause plate (syncTitlePause shows it again).
   'title-pause': cls =>
     plate(
-      pauseLabel(),
+      t('landing.pauseBg'),
       'title-pause',
       cls,
       `aria-pressed="${bgPaused()}"${getA11y().reducedMotion ? ' hidden' : ''}`,
@@ -209,7 +209,6 @@ export function syncTitlePause() {
   arena.setTitlePaused(bgPaused());
   const rm = !!getA11y().reducedMotion;
   document.querySelectorAll('[data-action="title-pause"]').forEach(b => {
-    b.textContent = pauseLabel();
     b.setAttribute('aria-pressed', String(bgPaused()));
     b.hidden = rm; // with reduced motion the gym is already still: no pause button
   });

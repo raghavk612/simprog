@@ -412,6 +412,10 @@
 .tt-sheet[hidden] {
   display: none;
 }
+/* The sheet stands in the menu's place; the plates it replaces come back when it closes. */
+.tt-form .tt-menu {
+  visibility: hidden;
+}
 .tt-sheet-head {
   display: flex;
   align-items: center;
@@ -609,10 +613,6 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
   text-wrap: balance;
-}
-/* The start form's sheet stands where the lower third does: it waits while the sheet is open. */
-.tt-form .tt-third {
-  visibility: hidden;
 }
 @keyframes tt-third-in {
   0% {

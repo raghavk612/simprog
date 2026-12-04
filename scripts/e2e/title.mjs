@@ -9,6 +9,12 @@ const DESKTOP = [1440, 900],
 const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
 const HOME = 'hub';
 const WATCH_MS = 2400; // how long a still gym is watched for anything that moves
+const SWEEP_MS = 4400; // from the title opening to past its first light sweep (half of SWEEP_EVERY, and its play)
+const SHOTS = ['wide', 'close', 'low', 'dolly', 'orbit', 'high']; // the reel's shots (src/title.js)
+const LAPTOPS = [
+  [1280, 800],
+  [1440, 900],
+];
 const SLOW_MS = 4000; // the title's slam stretched, so a key is sure to land while it plays
 const PANEL_SHARE = 0.2; // an opaque box over this share of the window would be a panel
 const QUIET = ['rules', 'credits', 'import', 'settings', 'title-pause'];
@@ -198,6 +204,56 @@ async function cutNow(key) {
   const during = state();
   if (key) document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
   return { during, after: state(), transform: getComputedStyle(host).transform };
+}
+// Puts the reel on `shot` and, once the aim has settled on him, says where the dribbler is on the gym (the reel's own
+// projection, titleReel.js heroOnGym: his point, top, feet and half width in px) with the boxes of the sheet and the
+// lower third.
+async function heroIn(shot) {
+  const { arena } = await import('/src/ui/page.js');
+  const { heroOnGym } = await import('/src/ui/titleReel.js');
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  await new Promise(done => {
+    const ready = () => (arena.titleReel && arena.people[2] ? done() : requestAnimationFrame(ready));
+    ready();
+  });
+  arena.titleReel = { shot, n: arena.titleReel.n + 1, t0: arena.titleClock, move: arena.titleReel.move };
+  await wait(700);
+  const box = sel => {
+    const el = document.querySelector(sel);
+    if (!el?.checkVisibility({ visibilityProperty: true })) return null;
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  };
+  return {
+    shot: arena.titleReel.shot,
+    hero: heroOnGym()?.hero ?? null,
+    sheet: box('#app .tt-sheet'),
+    third: box('#app .tt-third'),
+    menu: box('#app .tt-menu'),
+  };
+}
+// Watches where the camera is asked to hold the dribbler (arena.reelFrame) for `ms`: its first and last values and its
+// largest step between two frames.
+async function watchFrame(ms) {
+  const { arena } = await import('/src/ui/page.js');
+  const seen = [];
+  const end = performance.now() + ms;
+  await new Promise(done => {
+    const tick = () => {
+      if (arena.reelFrame) seen.push([...arena.reelFrame]);
+      if (performance.now() < end) requestAnimationFrame(tick);
+      else done();
+    };
+    requestAnimationFrame(tick);
+  });
+  const step = Math.max(0, ...seen.slice(1).map((f, i) => Math.hypot(f[0] - seen[i][0], f[1] - seen[i][1])));
+  return {
+    from: seen[0],
+    to: seen.at(-1),
+    step,
+    moved: Math.hypot(seen.at(-1)[0] - seen[0][0], seen.at(-1)[1] - seen[0][1]),
+    frames: seen.length,
+  };
 }
 // A controller in the standard mapping, held by the test: window.__pad.press(name) holds a button for `ms`.
 function plugPad() {
@@ -512,6 +568,18 @@ export const scenarios = [
         (await page.getAttribute('#app .tt-third', 'aria-hidden')) === 'true',
         'as decoration: screen readers are not told every move',
       );
+      // On the jib's wide shot he is whole and small: the lower third stands clear of him.
+      const wide = await page.evaluate(heroIn, 'wide');
+      const clear =
+        wide.hero &&
+        wide.third &&
+        (wide.hero.x + wide.hero.half <= wide.third.left ||
+          wide.hero.bottom <= wide.third.top ||
+          wide.hero.x - wide.hero.half >= wide.third.right);
+      h.check(
+        wide.shot === 'wide' && !!clear,
+        `on the wide shot the lower third does not cover him (${JSON.stringify(wide)})`,
+      );
       const f = await h.frames(1500);
       h.log(
         `frames while the reel plays: median ${f.median.toFixed(1)} ms, p95 ${f.p95.toFixed(1)} ms (${f.n})`,
@@ -559,8 +627,9 @@ export const scenarios = [
       h.check(cut.during.shot && !cut.during.wipe, `the cut plays no wipe (${JSON.stringify(cut.during)})`);
       const seen = await page.evaluate(watchReel, WATCH_MS);
       h.check(seen.wipes === 0, `none in the frames after it either (${seen.wipes})`);
-      h.check(seen.glints === 0, 'and no light sweep on the lead plate');
       h.check(seen.cameras > 1, 'the gym itself still plays');
+      const later = await page.evaluate(watchReel, SWEEP_MS - WATCH_MS);
+      h.check(seen.glints + later.glints === 0, 'and no light sweep on the lead plate when its time comes');
     },
   },
   {
@@ -572,9 +641,10 @@ export const scenarios = [
     run: async (page, h) => {
       const plate = '#app .tt-menu [data-action="title-pause"]';
       h.check(await page.isVisible(plate), 'the pause plate shows');
-      await page.click(plate);
-      h.check((await page.getAttribute(plate, 'aria-pressed')) === 'true', 'pressed, it says so');
       const label = await page.textContent(plate);
+      await page.click(plate).catch(() => {});
+      h.check((await page.getAttribute(plate, 'aria-pressed')) === 'true', 'pressed, it says so');
+      h.check((await page.textContent(plate)) === label, 'under the same name');
       await page.waitForTimeout(200);
       const held = await page.evaluate(watchReel, WATCH_MS / 2);
       h.check(held.cameras === 1, `the camera holds (${held.cameras})`);
@@ -582,7 +652,14 @@ export const scenarios = [
       h.check(!held.thirds.length, 'and the lower third is away');
       h.check(await page.isVisible(plate), 'the plate is still there');
       await page.click(plate);
-      h.check((await page.textContent(plate)) !== label, 'its name turns back');
+      h.check(
+        (await page.getAttribute(plate, 'aria-pressed')) === 'false',
+        'pressed again, it says it is off',
+      );
+      h.check(
+        (await page.textContent(plate)) === label,
+        `its name never changes: the state is aria-pressed (${label})`,
+      );
       const again = await page.evaluate(watchReel, WATCH_MS / 2);
       h.check(again.cameras > 1, `and the gym plays again (${again.cameras})`);
     },
@@ -706,6 +783,67 @@ export const scenarios = [
       );
     },
   },
+  ...LAPTOPS.map(viewport => ({
+    name: `title: on a laptop the start form’s sheet stands in the menu’s place and never covers the dribbler, at ${viewport.join(' × ')}`,
+    viewport,
+    at: 'title',
+    save: 'pre',
+    settings: MOVING,
+    run: async (page, h) => {
+      const closed = await page.evaluate(heroIn, 'orbit');
+      await page.click('#app .tt-menu [data-action="new-season-form"]');
+      await page.waitForSelector('#app .tt-sheet:not([hidden])');
+      await page.waitForTimeout(600);
+      for (const shot of SHOTS) {
+        const at = await page.evaluate(heroIn, shot);
+        if (
+          !h.check(at.shot === shot && !!at.hero && !!at.sheet, `the reel is on ${shot} with the sheet open`)
+        )
+          return;
+        const inside =
+          at.hero.x >= at.sheet.left &&
+          at.hero.x <= at.sheet.right &&
+          at.hero.y >= at.sheet.top &&
+          at.hero.y <= at.sheet.bottom;
+        h.check(
+          !inside && at.hero.x - at.hero.half >= at.sheet.right,
+          `${shot}: he stands clear of the sheet (his point ${Math.round(at.hero.x)}, ${Math.round(at.hero.y)}, half width ${Math.round(at.hero.half)}; the sheet ends at ${Math.round(at.sheet.right)})`,
+        );
+        h.check(!at.menu, `${shot}: the plates the sheet replaces are hidden`);
+      }
+      const open = await page.evaluate(heroIn, 'orbit');
+      h.check(
+        Math.abs(open.hero.x - closed.hero.x) < viewport[0] * 0.03,
+        `he stays where the closed menu framed him (${Math.round(closed.hero.x)} → ${Math.round(open.hero.x)})`,
+      );
+      h.check(open.sheet.left === closed.menu.left, 'the sheet starts where the menu did');
+      const fits = await page.evaluate(() => ({
+        wide: document.documentElement.scrollWidth - innerWidth,
+        tall: document.documentElement.scrollHeight - innerHeight,
+      }));
+      h.check(
+        fits.wide <= 1 && fits.tall <= 1,
+        `nothing scrolls with the sheet open (${JSON.stringify(fits)})`,
+      );
+    },
+  })),
+  {
+    name: 'title: the light sweep plays on the purple lead tile, and never under the Simplified interface',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'pre',
+    settings: MOVING,
+    run: async (page, h) => {
+      const seen = await page.evaluate(watchReel, SWEEP_MS);
+      h.check(seen.glints > 0, `the lead tile gets its light sweep (${seen.glints} frames)`);
+      await h.settings({ simplifiedUI: true });
+      await page.reload();
+      await page.waitForSelector('#app .tt-lead');
+      const simple = await page.evaluate(watchReel, SWEEP_MS);
+      h.check(simple.glints === 0, `no sweep under the Simplified interface (${simple.glints})`);
+      h.check(simple.cameras > 1, 'the gym still plays there');
+    },
+  },
   {
     name: 'title: without a save New season leads, purple and focused, and the gym previews the team picked',
     viewport: PHONE,
@@ -725,7 +863,27 @@ export const scenarios = [
 
       await page.click('#app .tt-menu [data-action="new-season-form"]');
       await page.waitForSelector('#app .tt-sheet:not([hidden])');
+      // The sheet is taller than the plates, so the dribbler's place in the frame moves up: it glides there.
+      const aim = await page.evaluate(watchFrame, 900);
+      h.check(aim.moved > 0.03, `the sheet moves where the camera holds him (${JSON.stringify(aim)})`);
+      h.check(
+        aim.step < aim.moved / 3,
+        `in small steps, never a snap (largest ${aim.step.toFixed(3)} of ${aim.moved.toFixed(3)})`,
+      );
       h.check((await menu(page)).purple.join() === 'submit', 'the form’s button takes the purple');
+      const head = await page.evaluate(() => {
+        const w = sel => document.querySelector(sel).getBoundingClientRect().width;
+        return {
+          back: w('#app .tt-sheet-head [data-action="start-close"]'),
+          head: w('#app .tt-sheet-head'),
+          summary: getComputedStyle(document.querySelector('#app .tt-sheet .code-toggle summary')).display,
+        };
+      });
+      h.check(
+        head.back < head.head / 2,
+        `Back keeps its own width in the sheet’s head (${JSON.stringify(head)})`,
+      );
+      h.check(head.summary === 'list-item', `the season code keeps its disclosure marker (${head.summary})`);
       const small = await h.targets('#app .tt-sheet');
       h.check(!small.length, `every control of the sheet is a 44 px target (${small.join(', ')})`);
       const sheet = await page.evaluate(() => {

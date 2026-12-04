@@ -74,24 +74,24 @@ export function flyIn(u, from) {
   return { position: mix(from.position, END.position), target: mix(from.target, END.target) };
 }
 
-/** Every camera position the title screen can pass through: the jib sweep (every half second), the reel's shots (each
- *  along its whole move) and the fly-in from twelve points along the jib and five along each reel shot. The stands keep these clear. */
+/** How far out (z) a camera must be before any fan could be within reach of it: the stands' nearest part to the court
+ *  is at z 10.1 and a seat is left empty within 0.8 of a station (src/seating.js), so nothing nearer the court than
+ *  this can cost a seat. The reel's shots all stay inside it, on the floor (tests/title.test.js holds both). */
+export const STANDS_Z = 9.2;
+/** Every camera position the title screen can pass through near the stands, which keep these clear: the jib sweep
+ *  (every half second), the fly-in from twelve points along it, and the fly-in from three points along each reel shot
+ *  from where it leaves the floor (STANDS_Z). The reel's shots themselves stand on the floor, out of any fan's reach,
+ *  so they are no stations: a station there would only widen what the stands have to search. */
 export function titlePath() {
   const sweep = Array.from({ length: 121 }, (_, i) => titleCamera((i * SWEEP) / 120).position),
     fly = from => Array.from({ length: 41 }, (_, i) => flyIn(i / 40, from).position),
-    // each shot along its whole hold, and more closely along a move that is over sooner (the dolly's push)
-    times = shot => [
-      ...Array.from({ length: 17 }, (_, i) => (i * REEL.maxShot) / 16),
-      ...(SHOTS[shot].over < REEL.maxShot
-        ? Array.from({ length: 11 }, (_, i) => (i * SHOTS[shot].over) / 12).slice(1)
-        : []),
-    ],
-    reel = Object.keys(SHOTS).map(shot => times(shot).map(t => reelCamera(shot, t)));
+    reel = Object.keys(SHOTS).flatMap(shot =>
+      Array.from({ length: 3 }, (_, i) => reelCamera(shot, (i * REEL.maxShot) / 2)),
+    );
   return [
     ...sweep,
     ...Array.from({ length: 12 }, (_, k) => titleCamera((k * SWEEP) / 12)).flatMap(fly),
-    ...reel.flat().map(s => s.position),
-    ...reel.flatMap(shot => shot.filter((_, i) => i < 17 && i % 4 === 0).flatMap(fly)),
+    ...reel.flatMap(fly).filter(p => p[2] > STANDS_Z),
   ];
 }
 

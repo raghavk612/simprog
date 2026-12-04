@@ -4,6 +4,7 @@
 // where he should stand in it, and what the lower third names. screens/landing.js draws the menu, titleReel.js plays
 // the reel's overlays and titlePad.js reads the controller; node's tests import this file.
 import { titleMenu, FEATURE } from '../../title.js';
+import { formatNumber } from '../../i18n/index.js';
 
 /* ---- The menu ---- */
 
@@ -28,10 +29,11 @@ export function titlePlates({ hasSave = false, formOpen = false } = {}) {
 }
 
 /** The lead tile's context line: "Game 1 of 17 · vs Bothell · 0–0" from titleMatchup() and the screen's own words
- *  (`words.game` and `words.vs` are already translated; the record is digits). */
+ *  (`words.game` and `words.vs` are already translated; the record is the two counts in the language's digits). */
 export function matchupLine(m, words) {
   if (!m?.games) return '';
-  return [words.game, m.opponent ? words.vs : '', `${m.wins}–${m.losses}`].filter(Boolean).join(' · ');
+  const record = `${formatNumber(m.wins)}–${formatNumber(m.losses)}`;
+  return [words.game, m.opponent ? words.vs : '', record].filter(Boolean).join(' · ');
 }
 
 /** A title in words for the slam-in, a line at a time: the first line's words, then the second line whole (it is the
@@ -136,8 +138,16 @@ export function padStep(prev, held, now) {
 
 /** The light punch laid over a cut: the gym grows to `scale` round the dribbler in `in` ms and eases back over `out`. */
 export const PUNCH = { scale: 1.06, in: 140, out: 420, margin: 0.05 };
-/** A gold light sweep runs along the lead plate this often (ms), never back to back. */
+/** A gold light sweep runs along the lead plate this often (ms), never back to back, and at most SWEEP_MAX times each
+ *  time the title opens: the interface's motion plays and ends, it never loops. */
 export const SWEEP_EVERY = 6500;
+export const SWEEP_MAX = 4;
+
+/** Whether the light sweep plays now: `played` so far this visit, `lead` whether the lead tile is on show as the
+ *  screen's purple way forward (not while the start form has taken the purple, or covers it), `still` the gym held
+ *  still (reduced motion, the pause), `simple` the Simplified interface. Fewer flashes is playOnce's own (uiMotion.js). */
+export const sweepPlays = ({ played, lead, still, simple }) =>
+  !!lead && !still && !simple && played >= 0 && played < SWEEP_MAX;
 
 /** What plays over the gym when the reel cuts (its nth cut, `last` the one the interface saw before): the punch and
  *  the wipe with its flash. Nothing while the gym is still (reduced motion, the pause) or on the reel's first frame;

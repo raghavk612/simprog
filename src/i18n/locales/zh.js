@@ -177,7 +177,6 @@ export default {
     footerNote: '独立学生项目 · 未获学校认可',
     demo: '评委演示',
     pauseBg: '暂停背景',
-    playBg: '播放背景',
     newSeason: '新赛季',
     continueSeason: '继续赛季',
     nextGame: '第{{n}}场，共{{total}}场',

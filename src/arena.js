@@ -285,7 +285,7 @@ export class Arena {
       this.event && this.clips
         ? family(this.clips[Math.min(1, Math.floor(this.playTime / CLIP_SECONDS))]?.kind || '')
         : '';
-    // The title screen's pause (WCAG 2.2.2) holds its camera sweep where it is and poses the gym as with reduced motion: everyone on his title spot in a still stance, gait frozen; nothing else uses it.
+    // The title screen's pause (WCAG 2.2.2) cuts its camera to the still shot (cameras.js titleShot) and poses the gym as with reduced motion: everyone on his title spot in a still stance, gait frozen; nothing else uses it.
     const titled = this.mode === 'title' && !this.event,
       still = titled && !!this.titlePaused;
     this.titleStill = still;

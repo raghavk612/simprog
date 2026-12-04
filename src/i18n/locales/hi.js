@@ -186,7 +186,6 @@ export default {
     footerNote: 'स्वतंत्र छात्र प्रोजेक्ट · स्कूल द्वारा समर्थित नहीं',
     demo: 'निर्णायक डेमो',
     pauseBg: 'पृष्ठभूमि रोकें',
-    playBg: 'पृष्ठभूमि चलाएँ',
     newSeason: 'नया सीज़न',
     continueSeason: 'सीज़न जारी रखें',
     nextGame: 'मैच {{n}} / {{total}}',

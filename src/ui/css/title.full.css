@@ -1,5 +1,5 @@
 /* The title screen on a laptop (title.css holds what both layouts share): the logo plate at the top left, the title and
-   the menu down the left over a scrim that fades into the gym, the start form's sheet beside the menu, the lower third
+   the menu down the left over a scrim that fades into the gym, the start form's sheet in the menu's place, the lower third
    at the bottom right, where the dribbler is. The left column is as wide as the menu's widest row (the quiet row on
    one line), up to about half the window; past that the quiet row wraps. */
 :root[data-mode='full'] .tt {
@@ -9,7 +9,7 @@
     max(min(6.6vw, 13.5vh), 44px),
     calc(112px * var(--ts, 1) * var(--ls, 1))
   );
-  --tt-third: clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), max(3.2vw, 28px), 52px);
+  --tt-third: clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), max(2.8vw, 26px), 44px);
   display: grid;
   grid-template:
     'brand .' auto 'title .' 1fr 'menu sheet' auto 'foot foot' auto / fit-content(min(700px, 52vw))
@@ -41,12 +41,13 @@
   grid-area: menu;
   align-self: end;
 }
-/* The sheet stands beside the menu, foot to foot, and may rise past the title's row. */
+/* The sheet stands in the menu's place while it is open (title.css hides the plates it replaces), so the dribbler
+   keeps the room the menu left him. */
 :root[data-mode='full'] .tt-sheet {
-  grid-area: 2 / 2 / 4 / 3;
+  grid-area: menu;
   align-self: end;
   justify-self: start;
-  width: min(430px, 100%);
+  width: min(460px, 100%);
 }
 :root[data-mode='full'] .tt-foot {
   grid-area: foot;
@@ -54,12 +55,14 @@
 :root[data-mode='full'] .tt-third {
   position: fixed;
   right: var(--tt-pad);
-  bottom: clamp(40px, 9vh, 96px);
+  bottom: clamp(12px, 2.4vh, 24px);
   justify-items: end;
 }
 :root[data-mode='full'] .tt-third-who {
   margin: 0 1.4em -2px 0;
 }
+/* Narrow enough to stand clear of the dribbler on the jib's wide shot (he is never past 0.69 of the window's width
+   there): a long name takes two lines. */
 :root[data-mode='full'] .tt-third-move {
-  max-width: 44vw;
+  max-width: 27vw;
 }

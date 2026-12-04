@@ -1,7 +1,8 @@
 // The title's highlight reel, on the interface's side. The gym's camera cuts between real shots of the dribbler, timed
 // to his moves (src/title.js reelStep, played by src/arena/cameras.js); this file watches that reel and lays the
 // broadcast dressing over it: a slanted wipe and a light punch on each cut, the lower third naming the move he is in,
-// and now and then a gold light sweep along the lead plate. It also tells the gym where the menu leaves room for him
+// and a gold light sweep along the lead plate a few times each visit (only while that plate is the purple way forward;
+// never under the Simplified interface). It also tells the gym where the menu leaves room for him
 // (arena.setTitleFrame) and slams the title in once when the screen opens.
 //
 // Nothing here blocks input, and any press or key ends what is playing at its end state (uiMotion.js). With reduced
@@ -11,6 +12,7 @@ import { Vector3 } from 'three';
 import { arena, host, $ } from './page.js';
 import { tu } from '../i18n/index.js';
 import { playOnce, endOnInput, reducedMotion } from './uiMotion.js';
+import { isShown } from './titlePad.js';
 import {
   cutFx,
   punchScale,
@@ -18,6 +20,7 @@ import {
   heroFrameFor,
   thirdStep,
   moveKey,
+  sweepPlays,
   PUNCH,
   SWEEP_EVERY,
 } from './views/title.js';
@@ -32,11 +35,13 @@ let running = false,
   third = null, // the lower third's state (views/title.js thirdStep)
   shown = null, // the move the lower third shows now
   sweepDue = 0,
+  sweeps = 0, // light sweeps played since the title opened
   punch = null; // the punch playing now: { anim, release }
 
 const root = () => $('.landing.tt');
 const leaving = () => !!root()?.classList.contains('leaving');
-const fewerFlashes = () => document.documentElement.classList.contains('a11y-no-flash'); // Settings: Fewer flashes
+const setting = cls => document.documentElement.classList.contains(cls);
+const fewerFlashes = () => setting('a11y-no-flash'); // Settings: Fewer flashes
 // The gym is held still: reduced motion, the title's pause, or no moving gym at all.
 const still = () => reducedMotion() || paused() || !arena.motion || !!arena.failed;
 
@@ -49,6 +54,7 @@ export function startReel({ paused: isPaused, opened }) {
     seen = arena.titleReel?.n ?? 0;
     third = shown = null;
     sweepDue = performance.now() + SWEEP_EVERY / 2;
+    sweeps = 0;
     playOnce($('.tt-title'), 'tt-slam');
   } else showThird(shown);
   if (running) return;
@@ -78,16 +84,22 @@ function tick(now) {
     }
     if (now >= sweepDue) {
       sweepDue = now + SWEEP_EVERY;
-      playOnce($('.tt-lead'), 'tt-glint');
+      // only on the lead tile while it is the purple way forward, a few times a visit, never under Simplified interface
+      const lead = $('.tt-lead.primary');
+      if (
+        sweepPlays({ played: sweeps, lead: isShown(lead), still: false, simple: setting('a11y-simple') }) &&
+        playOnce(lead, 'tt-glint')
+      )
+        sweeps++;
     }
   }
   seen = reel?.n ?? 0;
   requestAnimationFrame(tick);
 }
 
-// His point on the gym, in px, for the camera as it was last drawn: where the punch grows from, with his top, his
-// feet and his half width. Null when he is behind the camera.
-function heroOnGym() {
+/** His point on the gym, in px, for the camera as it was last drawn: where the punch grows from, with his top, his
+ *  feet and his half width ({ hero, frame }). Null when he is behind the camera. */
+export function heroOnGym() {
   const p = arena.people?.[2]?.position,
     w = host.clientWidth,
     h = host.clientHeight;
@@ -151,12 +163,21 @@ function showThird(move, fresh = false) {
   if (fresh) playOnce(el, 'tt-third-in');
 }
 
-// Where the menu leaves him room, told to the gym: after each draw and whenever the window changes.
+// Where the menu leaves him room, told to the gym: after each draw and whenever the window changes. The menu's box
+// counts while the start form's sheet stands in its place too (it is hidden then, not gone), together with the
+// sheet's: on a laptop the sheet is narrower than the menu, so he stays where the menu framed him; on a phone the
+// sheet is taller, and he moves up into the band it leaves.
 function frameHero() {
   const r = root(),
-    box = el => (el?.checkVisibility?.() ? el.getBoundingClientRect() : null),
-    menu = box(r?.querySelector('.tt-sheet')) ?? box(r?.querySelector('.tt-menu'));
-  if (!r || !menu) return;
+    box = el => (el?.getClientRects().length ? el.getBoundingClientRect() : null), // laid out, shown or not
+    boxes = [box(r?.querySelector('.tt-menu')), box(r?.querySelector('.tt-sheet'))].filter(Boolean);
+  if (!r || !boxes.length) return;
+  const menu = {
+    left: Math.min(...boxes.map(b => b.left)),
+    top: Math.min(...boxes.map(b => b.top)),
+    right: Math.max(...boxes.map(b => b.right)),
+    bottom: Math.max(...boxes.map(b => b.bottom)),
+  };
   arena.setTitleFrame?.(
     heroFrameFor({ w: innerWidth, h: innerHeight, menu, title: box(r.querySelector('.tt-title')) }),
   );

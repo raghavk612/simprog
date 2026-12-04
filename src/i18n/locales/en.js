@@ -116,7 +116,6 @@ export default {
     footerNote: 'Independent student project · Not school-endorsed',
     demo: 'Judge demo',
     pauseBg: 'Pause background',
-    playBg: 'Play background',
     newSeason: 'New season',
     continueSeason: 'Continue season',
     nextGame: 'Game {{n}} of {{total}}',

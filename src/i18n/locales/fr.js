@@ -187,7 +187,6 @@ export default {
     footerNote: 'Projet étudiant indépendant · Non approuvé par l’école',
     demo: 'Démo pour les juges',
     pauseBg: 'Mettre l’arrière-plan en pause',
-    playBg: 'Relancer l’arrière-plan',
     newSeason: 'Nouvelle saison',
     continueSeason: 'Reprendre la saison',
     nextGame: 'Match {{n}} sur {{total}}',

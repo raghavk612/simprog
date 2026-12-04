@@ -187,7 +187,6 @@ export default {
     footerNote: 'Proyecto estudiantil independiente · Sin respaldo de la escuela',
     demo: 'Demo para jueces',
     pauseBg: 'Pausar el fondo',
-    playBg: 'Reanudar el fondo',
     newSeason: 'Nueva temporada',
     continueSeason: 'Continuar temporada',
     nextGame: 'Partido {{n}} de {{total}}',

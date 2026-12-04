@@ -18,8 +18,13 @@ let polling = false,
 
 const title = () => $('.landing.tt');
 const topDialog = () => [...document.querySelectorAll('dialog[open]')].at(-1) ?? null;
-const usable = el =>
-  !el.disabled && !el.closest('[inert]') && el.checkVisibility({ visibilityProperty: true });
+/** Whether a person can see `el`. Safari before 17.4 has no checkVisibility: there, a box that is laid out and not
+ *  hidden by visibility counts. */
+export const isShown = el =>
+  !!el &&
+  (el.checkVisibility?.({ visibilityProperty: true }) ??
+    (el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden'));
+const usable = el => !el.disabled && !el.closest('[inert]') && isShown(el);
 
 // Moves focus one plate in `dir`, over the menu's plates in the rows the window stands them in (a row that wraps is
 // two); true when a plate has it afterwards.

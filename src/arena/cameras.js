@@ -6,7 +6,7 @@
 // (the 'cameramode' event tells the UI).
 import * as THREE from 'three';
 import { CLIP_SECONDS } from '../basketball.js';
-import { flyIn, titleFov, reelStep, reelCamera, STILL } from '../title.js';
+import { flyIn, titleFov, reelStep, reelCamera, heroFrame, STILL } from '../title.js';
 
 export const cameraMethods = {
   setView(mode) {
@@ -170,11 +170,16 @@ export const cameraMethods = {
   /* The reel's shot for this frame ({ position, target, fov }). The reel (this.titleReel: { shot, n, t0, move }, which
      the interface reads to lay its wipe and the move's name over each cut) steps on the title's clock, so the pause
      holds it; paused or with reduced motion the shot is the still. The shot's camera is fixed to the hero's spot and
-     only its aim follows him, eased, so a hop or a step-back never shakes the frame; a cut starts on him at once. */
+     only its aim follows him, eased, so a hop or a step-back never shakes the frame; a cut starts on him at once.
+     Where he sits in the frame (setTitleFrame, or title.js heroFrame) is eased the same way, so a menu that opens or
+     a window that is resized glides the aim instead of snapping it; the still takes it at once. */
   titleShot(dt) {
     const aspect = this.w > 1 && this.h > 1 ? this.w / this.h : 16 / 9,
-      frame = this.titleFrame || undefined;
-    if (!this.motion || this.titlePaused) return reelCamera('wide', 0, { aspect, frame, clock: STILL });
+      live = this.motion && !this.titlePaused,
+      want = this.titleFrame || heroFrame(aspect),
+      ease = live && dt > 0 && this.reelFrame ? 1 - Math.exp(-dt * 5) : 1,
+      frame = (this.reelFrame = ease < 1 ? this.reelFrame.map((v, i) => v + (want[i] - v) * ease) : want);
+    if (!live) return reelCamera('wide', 0, { aspect, frame, clock: STILL });
     const clock = this.titleClock || 0,
       was = this.titleReel,
       reel = (this.titleReel = reelStep(was, { clock, move: this.titleMove() })),

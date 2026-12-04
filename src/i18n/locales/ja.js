@@ -186,7 +186,6 @@ export default {
     footerNote: '独立した学生プロジェクト · 学校の公認ではありません',
     demo: '審査員向けデモ',
     pauseBg: '背景を一時停止',
-    playBg: '背景を再生',
     newSeason: '新しいシーズン',
     continueSeason: 'シーズンを続ける',
     nextGame: '第{{n}}戦（全{{total}}戦）',

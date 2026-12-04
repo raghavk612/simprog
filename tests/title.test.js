@@ -12,6 +12,7 @@ import {
   END,
   titleMenu,
   titlePath,
+  STANDS_Z,
   REEL,
   SHOTS,
   FEATURE,
@@ -25,6 +26,7 @@ import {
 import { guardSpot } from '../src/basketball.js';
 import { MOVES, Routine } from '../src/moves/index.js';
 import { courtContext } from '../src/moves/context.js';
+import { seatLayout, fanBoxes, CAMERA_CLEAR } from '../src/seating.js';
 
 const games = [
   { opponent: 'Bothell', date: '12/1/2026' },
@@ -380,20 +382,69 @@ test('the fly-in leaves the lens of the shot it starts from and lands on the bro
   const mid = titleFov(1.6, 0.5, 25);
   assert.ok(mid > 25 && mid < 43);
 });
-test('the stands are kept clear along every reel shot and the fly-in from it', () => {
+test('the reel’s shots stand on the floor, out of any fan’s reach, so the stands need no station there', () => {
+  const stands = seatLayout([]).seats.flatMap(s => fanBoxes(s)),
+    // the nearest any fan comes to the court: toward a sideline (z) and toward a baseline (x)
+    nearZ = Math.min(
+      ...stands
+        .filter(b => Math.abs(b[5]) > Math.abs(b[3]) || Math.abs(b[3]) < 14)
+        .map(b => Math.abs(b[5]) - b[2] / 2),
+    ),
+    nearX = Math.min(...stands.filter(b => Math.abs(b[3]) > 15).map(b => Math.abs(b[3]) - b[0] / 2));
+  assert.ok(
+    nearZ - CAMERA_CLEAR > STANDS_Z,
+    `a fan reaches z ${nearZ}, its clearance ${CAMERA_CLEAR}: past ${STANDS_Z}`,
+  );
+  for (const shot of Object.keys(SHOTS))
+    for (const t of shotTimes) {
+      const from = reelCamera(shot, t);
+      // the shot itself, and the fly-in from it until it leaves the floor
+      for (let i = 0; i <= 80; i++) {
+        const [x, , z] = flyIn(i / 80, from).position;
+        if (z > STANDS_Z) break;
+        assert.ok(
+          Math.abs(x) < nearX - CAMERA_CLEAR,
+          `${shot} at ${t}: x ${x} is in reach of a baseline stand`,
+        );
+      }
+      assert.ok(from.position[2] < STANDS_Z, `${shot} at ${t} stands on the floor`);
+    }
+});
+test('past the floor the stands are kept clear along the fly-in from every reel shot', () => {
   const path = titlePath(),
-    has = p => path.some(q => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1e-9);
+    clear = seatLayout(path).seats.flatMap(s => fanBoxes(s)),
+    gap = (b, p) => Math.hypot(...[0, 1, 2].map(a => Math.max(Math.abs(p[a] - b[a + 3]) - b[a] / 2, 0)));
+  assert.ok(path.length < 1100, `the stands search few stations (${path.length})`);
+  for (const shot of Object.keys(SHOTS))
+    for (const t of [0, REEL.maxShot / 2, REEL.maxShot])
+      assert.ok(
+        path.some(
+          q => Math.hypot(...q.map((v, i) => v - flyIn(0.6, reelCamera(shot, t)).position[i])) < 1e-9,
+        ),
+        `the fly-in from ${shot} at ${t} is on the path`,
+      );
+  // checked against a denser sampling than titlePath() (a fly-in from every quarter second of every shot, 81 points
+  // each): none comes within the clearance of a fan, and each is close to a station
+  for (const shot of Object.keys(SHOTS))
+    for (let t = 0; t <= REEL.maxShot; t += 0.25) {
+      const from = reelCamera(shot, t);
+      for (let i = 0; i <= 80; i++) {
+        const p = flyIn(i / 80, from).position;
+        if (p[2] <= STANDS_Z) continue;
+        assert.ok(
+          !clear.some(b => gap(b, p) < CAMERA_CLEAR),
+          `a fan sits on the fly-in from ${shot} at ${t}`,
+        );
+      }
+    }
   for (const shot of Object.keys(SHOTS))
     for (const t of [0, REEL.maxShot / 2, REEL.maxShot]) {
       const from = reelCamera(shot, t);
-      assert.ok(has(from.position), `${shot} at ${t}`);
-      assert.ok(has(flyIn(0.5, from).position), `the fly-in from ${shot} at ${t}`);
-    }
-  // the path's points are close enough together that nothing sits between two of them
-  for (const shot of Object.keys(SHOTS))
-    for (let t = 0; t <= REEL.maxShot; t += 0.05) {
-      const p = reelCamera(shot, t).position,
-        near = Math.min(...path.map(q => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])));
-      assert.ok(near < 0.4, `${shot} at ${t.toFixed(2)} is ${near.toFixed(2)} from the path`);
+      for (let i = 0; i <= 160; i++) {
+        const p = flyIn(i / 160, from).position;
+        if (p[2] <= STANDS_Z + 0.3) continue;
+        const near = Math.min(...path.map(q => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])));
+        assert.ok(near < 0.3, `the fly-in from ${shot} at ${t} is ${near.toFixed(2)} from the path at ${i}`);
+      }
     }
 });
