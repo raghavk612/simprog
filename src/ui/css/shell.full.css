@@ -15,7 +15,7 @@
 
 :root[data-mode='full'] {
   --gb-h: 88px; /* the bar's one row */
-  --hm-pad: 16px; /* over and under Home's strip */
+  --hm-pad: 16px; /* between the bar and Home's strip */
   --hm-zoom: 220ms; /* the click's zoom: inside a screen change's --t-screen */
   --gs-wide: 1.32; /* a hovered or focused panel's share of its strip */
   --gs-narrow: 0.8; /* and each other panel's, meanwhile */
@@ -125,16 +125,22 @@
   }
 }
 
-/* ---- Home: the strip fills the window under the bar ---- */
+/* ---- Home: the strip fills the window under the bar, from side to side and down to the window's foot, with a
+   gap under the bar only; its first and last panels stand straight at the window's edges (shell-hubs.css) ---- */
 :root[data-mode='full'] .hm {
   gap: 0;
-  padding-block: var(--hm-pad);
+  max-width: none;
+  padding: var(--hm-pad) 0 0;
 }
 :root[data-mode='full'] .hm-panels {
-  --gs-h: clamp(320px, 100dvh - var(--gb-h) - 2 * var(--hm-pad), 920px);
+  --gs-h: clamp(320px, 100dvh - var(--gb-h) - var(--hm-pad), 920px);
 }
 :root[data-mode='full'][data-facing='upright'] .hm-panels {
-  min-block-size: calc(100dvh - var(--gb-h) - 2 * var(--hm-pad));
+  min-block-size: calc(100dvh - var(--gb-h) - var(--hm-pad));
+}
+/* the panels meet the window's edges, so a focused one draws its ring inside itself */
+:root[data-mode='full'] .hm-panels > .gp-panel:focus-visible {
+  outline-offset: -5px;
 }
 
 /* ---- The strip, sideways: equal shares that a hover or keyboard focus widens. The widened panel goes above its

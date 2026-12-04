@@ -112,11 +112,13 @@
   color: var(--art-ink);
 }
 /* The slant's run at each end: slight on the narrow court, whose cards reach its edges, and the approved 40px on the
-   wide one. It is set on the court's parts, since a container's own queries can't restyle the container. */
+   wide one (it still sets how far in the court's words stand). It is set on the court's parts, since a container's own
+   queries can't restyle the container. The court is as wide as the page, so its plate and lines stand straight at both
+   ends (the clip is its own box): no page shows beside it, over the bench that is just as wide. */
 .ct-court::before,
 .ct-court > * {
   --ct-s: 14px;
-  --ct-clip: polygon(var(--ct-s) 0, 100% 0, calc(100% - var(--ct-s)) 100%, 0 100%);
+  --ct-clip: inset(0);
 }
 .ct-court::before {
   content: '';

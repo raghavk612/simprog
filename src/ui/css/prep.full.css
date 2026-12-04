@@ -81,6 +81,13 @@
   grid-auto-flow: column;
   gap: 8px 14px;
 }
+/* The first column's cards stand straight at the list's start, the second's at its end. */
+:root[data-mode='full'] .prep-row:nth-child(-n + 4) > .pb-card {
+  --kl: 0;
+}
+:root[data-mode='full'] .prep-row:nth-child(n + 5) > .pb-card {
+  --kr: 0;
+}
 :root[data-mode='full'] .pb-card {
   --h: calc(var(--pb-card-px) * var(--ts, 1) * var(--ls, 1));
   grid-template-columns: clamp(84px, 17%, 132px) minmax(0, 1fr);
