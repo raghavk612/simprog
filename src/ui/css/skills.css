@@ -26,6 +26,40 @@
   --br-text: var(--br-post-text);
 }
 
+/* ---- The lengths a laptop's leaning lanes are built from (skills.full.css), registered as lengths ----
+   So each is worked out where it is set and inherited as a plain length, not as text that every move and path under
+   it must work out again each time the lanes' box changes height. */
+@property --st-art {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --st-h {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --st-p {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --st-step {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --st-head-h {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --st-lean {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 /* ---- The flow ---- */
 .skill-tree {
   display: grid;
@@ -50,9 +84,10 @@
   flex: 1 1 280px;
   min-width: 0;
 }
-/* The three lanes share a wrapper that only a laptop gives a box (skills.full.css fits the lanes to its height);
-   everywhere else each lane is a column of the tree's own grid. */
-.st-lanes {
+/* The three lanes share two wrappers that only a laptop gives boxes (skills.full.css: the room the lanes have, and in
+   it the box they are fitted to); everywhere else each lane is a column of the tree's own grid. */
+.st-lanes,
+.st-lanes-box {
   display: contents;
 }
 /* A phone held upright shows the selected move in the bottom sheet instead (breaks.js opens it), so the page's own

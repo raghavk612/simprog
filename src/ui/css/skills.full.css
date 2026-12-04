@@ -11,7 +11,8 @@
    On a window 1180 px wide or wider the page is as tall as the window: the tree and the panel both run down to its
    foot, the base plate is as wide as the tree, and the lanes take the height the base plate leaves. A move is a slab
    (its drawing beside its words); the slabs, the paths between them and the lane's heading are fitted to the lanes'
-   height with container units, so the lean stays exact at any height. The panel's drawing takes its spare height and
+   height with container units, so the lean stays exact at any height. The box they are fitted to is out of the flow
+   inside the lanes' room, so it is laid out once (scripts/e2e/skills.fill.mjs times a re-render). The panel's drawing takes its spare height and
    its action sits at its foot. When the window is too short for the smallest slabs the page scrolls. On a short
    window the page header is a slimmer band, as on Prep. Narrower, a move is the upright tile of skills.css, and
    under 1000 px the panel goes under the tree, its drawing beside its words. */
@@ -146,14 +147,8 @@
     flex-direction: column;
     padding-right: 0;
   }
-  /* The lanes: a box of the height the base plate leaves, which the lengths below are cut from (100cqh is its height,
-     100cqw its width). Its smallest height holds a heading of two lines over three of the smallest slabs, so a short
-     window scrolls rather than squeezes. From that height: the drawing is as large as a third of the height allows, up
-     to what the slab's width leaves beside a column for its words (--st-words); the paths take what the slabs leave,
-     up to a limit; past that the slabs grow a little taller (a panel made tall by large text stretches the lanes); and
-     the heading takes what is left, so heading, slabs and paths always add up to the lane.
-     --st-col is a lane's width: the box less the lean and the two gaps, in three. A slab is 48 px narrower than its
-     lane before its drawing and its words: the lane's padding, its own edge and padding, and the gap between the two. */
+  /* The lanes' room: the height the base plate leaves, and never less than a heading of two lines over three of the
+     smallest slabs, so a short window scrolls rather than squeezes. */
   :root[data-mode='full'] .st-lanes {
     --st-head-min: calc(16px + 46px * var(--ts, 1) * var(--ls, 1));
     --st-h-min: max(
@@ -161,6 +156,36 @@
       22px + 84px * var(--ts, 1) * var(--ls, 1)
     ); /* never under the smallest drawing's slab */
     --st-p-min: 12px;
+    position: relative;
+    display: block;
+    flex: 1 0 auto;
+    min-height: calc(var(--st-head-min) + 3 * (var(--st-h-min) + var(--st-p-min)));
+  }
+  /* The lanes: a box that fills that room, which the lengths below are cut from (100cqh is its height, 100cqw its
+     width). It is out of the flow on purpose: the page works its height out in several passes (the window's, less
+     what stands above), and a box in the flow is laid out at each pass's height. Every change of height works the
+     lengths out again for all that is in the lanes, which made a re-render take over half a second. Out of the flow,
+     the box is laid out once, when its room is settled. */
+  :root[data-mode='full'] .st-lanes-box {
+    container-type: size;
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    grid-template-rows: 100%;
+    gap: 0 10px;
+  }
+  /* From the box's height: the drawing is as large as a third of the height allows, up to what the slab's width leaves
+     beside a column for its words (--st-words); the paths take what the slabs leave, up to a limit; past that the
+     slabs grow a little taller (a panel made tall by large text stretches the lanes); and the heading takes what is
+     left, so heading, slabs and paths always add up to the lane.
+     --st-col is a lane's width: the box less the lean and the two gaps, in three. A slab is 48 px narrower than its
+     lane before its drawing and its words: the lane's padding, its own edge and padding, and the gap between the two.
+     The lengths are worked out once on each lane (and on the room for the lean), where the container units mean the
+     box, and everything inside a lane inherits them as plain lengths: the six a move, a path and a heading use are
+     registered as lengths (skills.css). */
+  :root[data-mode='full'] .st-lanes-box > .st-lane,
+  :root[data-mode='full'] .st-lanes-box::after {
     --st-col: calc((100cqw - 100cqh * var(--slant) - 20px) / 3);
     --st-words: calc(118px * var(--ts, 1) * var(--ls, 1));
     --st-art: clamp(
@@ -181,16 +206,9 @@
     --st-step: calc(var(--st-h) + var(--st-p));
     --st-head-h: max(var(--st-head-min), 100cqh - 3 * var(--st-step));
     --st-lean: calc((var(--st-head-h) + 3 * var(--st-step)) * var(--slant));
-    container-type: size;
-    flex: 1 0 auto;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-    grid-template-rows: 100%;
-    gap: 0 10px;
-    min-height: calc(var(--st-head-min) + 3 * (var(--st-h-min) + var(--st-p-min)));
   }
   /* Room on the right for the last lane's lean (the gap before it is part of that room). */
-  :root[data-mode='full'] .st-lanes::after {
+  :root[data-mode='full'] .st-lanes-box::after {
     content: '';
     width: calc(var(--st-lean) - 10px);
   }
@@ -218,6 +236,10 @@
   }
   :root[data-mode='full'] .st-board > .st-detail > :is(.st-hold, .st-state) {
     margin-top: auto;
+  }
+  /* High contrast has no drawing to take the spare height, so the action stays under the lane, not at the foot. */
+  :root[data-mode='full'].a11y-high-contrast .st-board > .st-detail > :is(.st-hold, .st-state) {
+    margin-top: 4px;
   }
   :root[data-mode='full'] .st-lane-head p {
     margin: 2px 0 0; /* the hint under the name in every lane, whatever their lengths */

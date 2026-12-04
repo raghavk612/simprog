@@ -481,6 +481,9 @@ test('the lanes sit in one wrapper, in tree order, before the base plate', () =>
   const html = skillTreeCard(game()),
     lanes = html.match(/<div class="st-lanes">[\s\S]*?<!--\/lanes-->/);
   assert.ok(lanes, 'the wrapper');
+  // the room the lanes are given, and inside it the box a laptop fits them to (skills.full.css)
+  assert.match(lanes[0], /^<div class="st-lanes"><div class="st-lanes-box"><div class="st-lane" /);
+  assert.match(lanes[0], /<!--\/post--><\/div><\/div><!--\/lanes-->$/);
   assert.equal(count(lanes[0], '<div class="st-lane"'), Object.keys(SKILL_TREE).length);
   assert.match(html, /<!--\/lanes-->\s*<div class="st-base"/, 'the base plate comes after it, outside');
 });
@@ -520,6 +523,7 @@ test('the panel shows how far its lane has come and the move the selected one le
   m = more(skillTreeCard(s));
   assert.ok(meter(m).includes(t('skills.progressN', { n: 1, total: 3 })));
   assert.equal(count(meter(m), 'class="on"'), 1);
+  assert.ok(meter(m).includes('<i class="on" data-key="corner"></i><i data-key="stepback"></i>'), 'by move');
   assert.match(m, /<button class="st-leads open" data-action="skill-select" data-key="stepback" /);
   // A lane's last move leads nowhere, and says so; the short lane says more is coming.
   selectSkill('fadeaway', s);

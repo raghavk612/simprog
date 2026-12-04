@@ -249,7 +249,7 @@ function more(s, b, i, own) {
   const nodes = SKILL_TREE[b],
     next = nodes[i + 1],
     known = nodes.filter(n => own.includes(n.key)).length,
-    segs = nodes.map(n => (own.includes(n.key) ? '<i class="on"></i>' : '<i></i>')).join('');
+    segs = nodes.map(n => `<i${own.includes(n.key) ? ' class="on"' : ''} data-key="${n.key}"></i>`).join('');
   // Joined with spaces, so the line reads as words ("Shooter 1 / 3 moves known") whatever the stylesheet does.
   const meter = [
     `<b>${t(`skills.branch.${b}`)}</b>`,
@@ -320,7 +320,7 @@ export function skillTreeCard(s) {
       <div class="st-board">
         <div class="st-tree">
           <div class="st-lanes">
-            ${BRANCHES.map(b => lane(s, b, sel, own)).join('')}
+            <div class="st-lanes-box">${BRANCHES.map(b => lane(s, b, sel, own)).join('')}</div>
           </div><!--/lanes-->
           ${basePlate()}
         </div>

@@ -972,8 +972,8 @@ body.live-match .workspace {
   background: linear-gradient(90deg, var(--accent-soft), transparent 60%) var(--band);
 }
 /* The ghost word starts at the header's centre (50vw from the band's left edge) and ends by the grid's right edge (or the
-   render's slot): shell.js fitGhost sizes it so the whole word shows (pageHead.js ghostFit). Only a word too long even
-   at the floor size is cut, and it fades out (.squeezed). */
+   render's slot): shell.js fitGhost sizes it so the whole word shows (pageHead.js ghostFit). A word too long even at
+   the floor size is not drawn (.unfit): the lettering is whole or absent, never cut. */
 .ph-ghost {
   z-index: -1;
   display: flex;
@@ -1105,10 +1105,7 @@ body.live-match .workspace {
   margin-inline: 0;
   padding-inline: 0;
 }
-.page-head .ph-ghost.squeezed {
-  mask-image: linear-gradient(90deg, var(--ink) calc(100% - 140px), transparent);
-}
-/* A word that would be cut in a span too short to show any of it whole is not drawn (pageHead.js ghostHides). */
+/* A word that cannot show whole in its span is not drawn (pageHead.js ghostHides). */
 .page-head .ph-ghost.unfit {
   visibility: hidden;
 }

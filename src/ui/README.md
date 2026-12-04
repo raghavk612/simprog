@@ -124,7 +124,7 @@ write templates over as many lines as you like. Put text from the save or the da
   title, and a page without its own way forward gets the docked one at the header's end. Home has none. The title slides
   in only when the page changes. The ghost word is sized after each render to show whole beside the render (`fitGhost`
   in `shell.js`, `ghostFit` in `pageHead.js`); beside a docked way forward it has only the room between the text and
-  that plate, and a word that would be cut in too short a span is left out (`ghostHides`). The title keeps its words
+  that plate. The word is whole or absent, never cut: one that cannot fit is left out (`ghostHides`). The title keeps its words
   whole: its size is capped by the window's width, it goes under the back control before it is squeezed beside it, and
   in a full-mode window under 900 px the chips and the way forward go under it (`theme.css` `.page-head`,
   `scripts/e2e/pagehead.mjs`).

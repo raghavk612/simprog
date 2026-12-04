@@ -12,10 +12,18 @@ const NARROW = [
   [1100, 800], // full mode, under the laptop layout: upright tiles, the panel beside the tree
   [820, 1180], // a tablet: the panel under the tree
 ];
+const SHORT = [1290, 615]; // the owner's window: too short for the smallest slabs, so the page scrolls
 const SIDEWAYS_PHONE = [844, 390];
+const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
+const HOLD = '#app .st-hold';
+const LANE_FX = '#app .st-meter-segs i.st-tick, #app .st-leads.st-pop'; // the celebration's two pieces in the panel
+const RENDERS = 12; // re-renders timed each way
+const COST_LIMIT = 3; // fitting the lanes to their height may cost a re-render this many times one with no fitting
+const SETTLE_MS = 400; // long enough for a motion that an input ended to have started again, if it were going to
+const NEAR_PX = 16; // the action is "under the lane" within this of it: the panel's gap and the action's own margin
 const MIN_TEXT_PX = 12;
 const FOOT_PX = 24; // a block "reaches the foot" within this of it
-const EMPTY_RUN = 0.15; // the widest empty run allowed at the strip's right end, as a share of the page's width
+const EMPTY_RUN = 0.06; // the widest empty run allowed at the strip's right end, as a share of the page's width
 const SAME_PX = 1; // two edges this close are one edge (sub-pixel rounding)
 const DOCK_PX = 48; // the panel's action sits this close to its foot: its padding and a reason's line under the button
 const TIERS = { shooter: 3, slasher: 3, post: 2 };
@@ -69,6 +77,21 @@ function measure() {
     selected: app.querySelector('.st-detail')?.dataset.key ?? null,
     branch: app.querySelector('.st-detail')?.dataset.branch ?? null,
   };
+}
+
+// How long the page takes to draw itself again after a move is picked (the whole page is rebuilt), style and layout
+// included: the quickest of `n` goes, so a busy machine's slow ones do not count.
+async function renderMs(n) {
+  const keys = ['euro', 'hook', 'corner', 'stepback', 'dunk', 'spin', 'alley', 'fadeaway'];
+  let best = Infinity;
+  for (let i = 0; i < n; i++) {
+    const start = performance.now();
+    document.querySelector(`#app #skill-${keys[i % keys.length]}`).click();
+    void document.body.offsetHeight; // style and layout of the rebuilt page, now
+    best = Math.min(best, performance.now() - start);
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }
+  return best;
 }
 
 // ---- Small helpers ----
@@ -196,6 +219,185 @@ export const scenarios = [
         (await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)) <= SAME_PX,
         'and the page still fits the window',
       );
+    },
+  },
+  ...['mid', 'rich'].map(save => ({
+    name: `skills fill: the owner's short window ${SHORT.join('×')}, ${save} save: the page scrolls as one, nothing is blank, and the panel's action can be reached`,
+    viewport: SHORT,
+    save,
+    run: async (page, h) => {
+      const m = await opened(page, h);
+      if (!m) return;
+      const [width, height] = SHORT,
+        [pageWidth, pageHeight] = m.page;
+      h.log(`tree ${show(m.tree)} · panel ${show(m.detail)} · page ${pageWidth}×${pageHeight}`);
+      h.check(pageWidth <= width, `the page is no wider than the window (${pageWidth} > ${width})`);
+      // Nothing blank: both columns end together at the page's foot, the strip runs to the panel.
+      h.check(
+        Math.abs(m.tree.bottom - m.detail.bottom) <= SAME_PX &&
+          Math.abs(m.tree.top - m.detail.top) <= SAME_PX,
+        `the panel is as tall as the tree (${show(m.tree)}, ${show(m.detail)})`,
+      );
+      h.check(
+        pageHeight - m.detail.bottom <= FOOT_PX,
+        `and both end within ${FOOT_PX}px of the page's foot (${Math.round(m.detail.bottom)} of ${pageHeight})`,
+      );
+      h.check(m.spills.length === 0, `no lane is taller than its room (${m.spills})`);
+      h.check(
+        m.detail.left - m.stripEnd <= EMPTY_RUN * pageWidth,
+        `the strip's right end has no empty run (${Math.round(m.detail.left - m.stripEnd)}px)`,
+      );
+      // One scroll: the page's, with no box of its own scrolling inside it.
+      const inner = await page.evaluate(() =>
+        [...document.querySelectorAll('#app .skill-tree, #app .skill-tree *')]
+          .filter(
+            el => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1,
+          )
+          .map(el => el.className),
+      );
+      h.check(inner.length === 0, `nothing inside the tree scrolls on its own (${inner})`);
+      // Scrolled to its foot, the page shows the panel's action whole, and a press there lands on it.
+      const at = await page.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        const el = document.querySelector('#app .st-detail > :is(.st-hold, .st-state)'),
+          r = el.getBoundingClientRect(),
+          hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+        return {
+          top: r.top,
+          bottom: r.bottom,
+          hit: !!hit && (hit === el || el.contains(hit)),
+          scrolled: window.scrollY,
+          left: document.documentElement.scrollHeight - innerHeight - window.scrollY,
+        };
+      });
+      h.check(
+        at.left <= SAME_PX,
+        `the page scrolls to its foot (${Math.round(at.scrolled)}px down, ${Math.round(at.left)}px left)`,
+      );
+      h.check(
+        at.top >= 0 && at.bottom <= height + SAME_PX && at.hit,
+        `where the panel's action is whole in the window and nothing covers it (${show(at)})`,
+      );
+    },
+  })),
+  {
+    name: 'skills fill: unlocking a move ticks its segment in the panel’s lane and pops the next move’s tile, once, and a press ends both',
+    viewport: [1440, 900],
+    save: 'mid',
+    settings: MOVING,
+    run: async (page, h) => {
+      const m = await opened(page, h);
+      if (!m) return;
+      const [x, y] = await page.evaluate(() => {
+        const r = document.querySelector('#app #skill-euro').getBoundingClientRect();
+        return [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+      }); // found before the unlock: a scroll is not a press
+      await page.focus(HOLD);
+      await page.keyboard.down('Space');
+      await page.waitForSelector('#app #skill-corner.owned');
+      await page.keyboard.up('Space');
+      const playing = await page.evaluate(sel => {
+        const all = [...document.querySelectorAll(sel)];
+        return {
+          tick: all.filter(e => e.matches('.st-tick')).map(e => e.dataset.key),
+          pop: all.filter(e => e.matches('.st-pop')).map(e => e.dataset.key),
+          // each piece is one animation that ends: never a loop
+          loops: all
+            .flatMap(e => e.getAnimations())
+            .filter(a => !Number.isFinite(a.effect.getComputedTiming().endTime)).length,
+          lit: document.querySelectorAll('#app .st-meter-segs i.on').length,
+        };
+      }, LANE_FX);
+      h.check(
+        playing.tick.join() === 'corner',
+        `Corner three's segment in the panel's lane ticks (${playing.tick})`,
+      );
+      h.check(playing.pop.join() === 'stepback', `and the tile of Step-back three pops (${playing.pop})`);
+      h.check(playing.loops === 0, 'neither repeats');
+      h.check(playing.lit === 1, `the lane already shows one move known (${playing.lit})`);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      const pressed = await page.evaluate(sel => document.querySelectorAll(sel).length, LANE_FX);
+      await page.mouse.up();
+      h.check(pressed === 0, `a press ends both at once (${pressed} left)`);
+      await page.waitForTimeout(SETTLE_MS); // not h.idle(): the unlock's notification counts down for longer
+      h.check(
+        (await page.evaluate(sel => document.querySelectorAll(sel).length, LANE_FX)) === 0,
+        'and they do not start again',
+      );
+    },
+  },
+  {
+    name: 'skills fill (reduced motion): an unlock plays nothing in the panel’s lane, which shows its end state at once',
+    viewport: [1440, 900],
+    save: 'mid',
+    settings: { ...MOVING, reducedMotion: true },
+    run: async (page, h) => {
+      const m = await opened(page, h);
+      if (!m) return;
+      await page.focus(HOLD);
+      await page.keyboard.down('Space');
+      await page.waitForSelector('#app #skill-corner.owned');
+      const at = await page.evaluate(sel => {
+        const lane = document.querySelector('#app .st-more');
+        return {
+          fx: document.querySelectorAll(sel).length,
+          moving: lane.getAnimations({ subtree: true }).length,
+          lit: lane.querySelectorAll('.st-meter-segs i.on').length,
+          leads: lane.querySelector('button.st-leads')?.className ?? null,
+        };
+      }, LANE_FX);
+      await page.keyboard.up('Space');
+      h.check(
+        at.fx === 0 && at.moving === 0,
+        `nothing plays in the lane (${at.fx} pieces, ${at.moving} animations)`,
+      );
+      h.check(
+        at.lit === 1 && /\bopen\b/.test(at.leads ?? ''),
+        `it shows one move known and the next one ready (${at.lit}, ${at.leads})`,
+      );
+    },
+  },
+  {
+    // The lanes' lengths come from their box's height (container units). A box in the page's flow is laid out at
+    // several heights before the page settles, and each change works every length out again: that once made every
+    // re-render take over half a second. The cost is compared with the same page with the fitting switched off, on
+    // the same machine in the same moment, so a slow machine fails nothing.
+    name: 'skills fill: fitting the lanes to their height costs a re-render little, so picking a move stays quick',
+    viewport: [1440, 900],
+    save: 'mid',
+    run: async (page, h) => {
+      const m = await opened(page, h);
+      if (!m) return;
+      const fitted = await page.evaluate(renderMs, RENDERS);
+      await page.addStyleTag({ content: '#app .st-lanes-box { container-type: normal !important; }' });
+      const plain = await page.evaluate(renderMs, RENDERS);
+      h.log(`a re-render: ${fitted.toFixed(1)} ms fitted, ${plain.toFixed(1)} ms with the fitting off`);
+      h.check(plain > 0, 'both were timed');
+      h.check(
+        fitted <= plain * COST_LIMIT,
+        `a re-render with the lanes fitted costs under ${COST_LIMIT}× one without (${fitted.toFixed(1)} ms against ${plain.toFixed(1)} ms)`,
+      );
+    },
+  },
+  {
+    name: 'skills fill (high contrast): with no drawing to take the spare height, the panel’s action stays under its lane',
+    viewport: [1440, 900],
+    save: 'mid',
+    settings: { highContrast: true },
+    run: async (page, h) => {
+      const m = await opened(page, h);
+      if (!m) return;
+      const gap = m.action.top - m.more.box.bottom;
+      h.check(
+        gap >= 0 && gap <= NEAR_PX,
+        `the action is right under the lane (${Math.round(gap)}px below it; ${show(m.action)})`,
+      );
+      h.check(
+        Math.abs(m.tree.bottom - m.detail.bottom) <= SAME_PX,
+        `and the panel is still as tall as the tree (${show(m.detail)})`,
+      );
+      h.check(m.page[1] <= 900 + SAME_PX, `the page fits the window (${m.page[1]})`);
     },
   },
   ...NARROW.map(([width, height]) => ({
