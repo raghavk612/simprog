@@ -345,13 +345,25 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+/* Hover and focus: the words step forward and the drawing leans in, inside the card. The card itself stays put, so
+   its straight sides (the list's edges, prep.full.css and prep.compact.css) never move off the list's edge. */
+.pb-body,
+.pb-art > .ka-art > svg {
+  transition: transform var(--t-hover) var(--ease-game);
+}
 @media (hover: hover) {
-  .pb-card:not([aria-disabled='true'], [aria-pressed='true']):hover {
+  .pb-card:not([aria-disabled='true'], [aria-pressed='true']):hover > .pb-body {
     transform: translateX(6px);
   }
+  .pb-card:not([aria-disabled='true'], [aria-pressed='true']):hover > .pb-art > .ka-art > svg {
+    transform: scale(1.06);
+  }
 }
-.pb-card:not([aria-disabled='true'], [aria-pressed='true']):focus-visible {
+.pb-card:not([aria-disabled='true'], [aria-pressed='true']):focus-visible > .pb-body {
   transform: translateX(6px);
+}
+.pb-card:not([aria-disabled='true'], [aria-pressed='true']):focus-visible > .pb-art > .ka-art > svg {
+  transform: scale(1.06);
 }
 /* Played, or not playable now: the drawing fades and the words stay readable. */
 .pb-card:is([aria-pressed='true'], [aria-disabled='true']) > .pb-art {

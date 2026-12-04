@@ -498,8 +498,13 @@
     transform: translateX(480%) skewX(-12deg);
     transition: transform var(--t-feedback) var(--ease-game);
   }
-  :root:not(.a11y-reduced-motion) .gp-panel:active {
-    transform: scale(0.985);
+  /* A press gives: the drawing and the words settle back a little. The panel itself never shrinks, so its straight
+     sides stay on the window's and the strip's edges. */
+  :root:not(.a11y-reduced-motion) .gp-panel:active > .ka-art > svg {
+    transform: scale(1.01);
+  }
+  :root:not(.a11y-reduced-motion) .gp-panel:active > .gp-text {
+    transform: translateY(-3px);
   }
 }
 

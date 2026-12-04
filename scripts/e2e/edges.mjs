@@ -20,6 +20,11 @@ const LAPTOPS = [
 ];
 const PHONE_UPRIGHT = [390, 844];
 const PHONE_SIDEWAYS = [844, 390];
+const TALL = [
+  [1920, 1080],
+  [1920, 1200],
+];
+const PAGE_MARGIN_PX = 28; // the page's own margin round a hub, under its strip as at its sides (theme.css --shell-pad)
 const LIGHT = { lightTheme: true }; // the page is lightest there, so a gap shows most
 const HUB_VIEWS = ['hubTeam', 'hubSeason', 'hubShop'];
 const STRIP = '#app :is(.hm-panels, .sh-pages)';
@@ -99,12 +104,13 @@ function edgesNow(spec) {
       }
     return {
       items: items.length,
-      box: { left: box.left, right: box.right },
+      box: { left: box.left, right: box.right, bottom: outer.bottom },
       first: { left: rects[0].left, right: rects[0].right },
       last: { left: rects.at(-1).left, right: rects.at(-1).right },
       minLeft,
       maxRight,
       window: innerWidth,
+      windowH: innerHeight,
       probes,
       page,
     };
@@ -152,10 +158,26 @@ const homeLaptop = viewport => ({
         near(rest.box.left, 0) && near(rest.box.right, rest.window),
         `the strip meets both sides of the window (${r1(rest.box.left)}–${r1(rest.box.right)} of ${rest.window})`,
       );
+    if (rest)
+      h.check(
+        near(rest.box.bottom, rest.windowH),
+        `the strip runs to the window's foot (${r1(rest.box.bottom)} of ${rest.windowH})`,
+      );
     for (const n of [1, 2, 4]) {
       await page.hover(`#app .hm-panels > .gp-panel:nth-child(${n})`);
       await page.waitForTimeout(HOVER_SETTLE_MS);
       await expectFilled(page, h, `panel ${n} hovered`, stripSpec('row'));
+    }
+    // pressed (held, then let go off the strip, so nothing opens): the first and the last panel stay at the edges
+    for (const n of [1, 4]) {
+      await page.hover(`#app .hm-panels > .gp-panel:nth-child(${n})`);
+      await page.mouse.down();
+      await page.waitForTimeout(HOVER_SETTLE_MS);
+      const held = await page.evaluate(() => !!document.querySelector('#app .hm-panels > .gp-panel:active'));
+      h.check(held, `panel ${n} is pressed`);
+      await expectFilled(page, h, `panel ${n} pressed`, stripSpec('row'));
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
     }
   },
 });
@@ -169,7 +191,12 @@ const hubsLaptop = viewport => ({
     for (const view of HUB_VIEWS) {
       h.check(await h.open(view), `${view} opens`);
       await page.mouse.move(0, 0);
-      await expectFilled(page, h, view, stripSpec('row'));
+      const rest = await expectFilled(page, h, view, stripSpec('row'));
+      if (rest)
+        h.check(
+          rest.windowH - rest.box.bottom <= PAGE_MARGIN_PX + SAME_PX,
+          `${view}: the strip ends no further from the window's foot than the page's margin (${r1(rest.box.bottom)} of ${rest.windowH})`,
+        );
       await page.hover('#app .sh-pages > .gp-panel:last-child');
       await page.waitForTimeout(HOVER_SETTLE_MS);
       await expectFilled(page, h, `${view}, the last panel hovered`, stripSpec('row'));
@@ -195,12 +222,12 @@ const phone = (viewport, lie) => ({
 
 // Prep: the days are a row of three (a phone turned sideways stacks them) and the cards two columns on a laptop, a
 // stack upright on a phone.
-const prep = (viewport, { days, cards }) => ({
+const prep = (viewport, { days, cards }, touch = viewport[0] < 900) => ({
   name: `edges: Prep at ${size(viewport)}: its days${cards ? ' and its cards' : ''} stand straight at their box's edges`,
   viewport,
   save: 'mid',
   settings: LIGHT,
-  touch: viewport[0] < 900,
+  touch,
   run: async (page, h) => {
     h.check(await h.open('practice'), 'Prep opens');
     await expectFilled(page, h, 'the days', {
@@ -209,14 +236,33 @@ const prep = (viewport, { days, cards }) => ({
       plate: '#app .pb-day',
       lie: days,
     });
-    if (cards)
-      await expectFilled(page, h, 'the cards', {
-        box: '#app .pb-cards',
-        items: '.pb-card',
-        plate: '#app .pb-card',
-        lie: cards,
-        content: true,
-      });
+    if (!cards) return;
+    const cardSpec = {
+      box: '#app .pb-cards',
+      items: '.pb-card',
+      plate: '#app .pb-card',
+      lie: cards,
+      content: true,
+    };
+    await expectFilled(page, h, 'the cards', cardSpec);
+    // a hovered and a focused card (the first, in the left column, and the last, at the list's end on a laptop) stay
+    // on the list's edges: only their words and drawing move
+    const card = n => `#app .prep-row:nth-child(${n}) > .pb-card`;
+    const last = await page.evaluate(() => document.querySelectorAll('#app .prep-row').length);
+    for (const n of [1, last]) {
+      if (!touch) {
+        await page.hover(card(n));
+        await page.waitForTimeout(HOVER_SETTLE_MS);
+        await expectFilled(page, h, `card ${n} hovered`, cardSpec);
+        await page.mouse.move(0, 0);
+      }
+      await page.keyboard.press('Shift');
+      await page.focus(card(n));
+      await page.waitForTimeout(HOVER_SETTLE_MS);
+      const shows = await page.evaluate(s => document.querySelector(s).matches(':focus-visible'), card(n));
+      h.check(shows, `card ${n} shows its focus`);
+      await expectFilled(page, h, `card ${n} focused`, cardSpec);
+    }
   },
 });
 
@@ -253,8 +299,8 @@ const skills = viewport => ({
 });
 
 export const scenarios = [
-  ...LAPTOPS.map(homeLaptop),
-  ...[LAPTOPS[0], LAPTOPS[2]].map(hubsLaptop),
+  ...[...LAPTOPS, ...TALL].map(homeLaptop),
+  ...[LAPTOPS[0], LAPTOPS[2], ...TALL].map(hubsLaptop),
   phone(PHONE_UPRIGHT, 'stack'),
   phone(PHONE_SIDEWAYS, 'row'),
   prep(LAPTOPS[0], { days: 'row', cards: 'grid' }),

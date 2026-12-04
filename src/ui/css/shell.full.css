@@ -133,7 +133,15 @@
   padding: var(--hm-pad) 0 0;
 }
 :root[data-mode='full'] .hm-panels {
-  --gs-h: clamp(320px, 100dvh - var(--gb-h) - var(--hm-pad), 920px);
+  --gs-h: max(
+    320px,
+    100dvh - var(--gb-h) - var(--hm-pad)
+  ); /* no cap: on a tall window too it reaches the foot */
+}
+/* A hub's strip takes the window's height under the bar and the hub's header, however tall the window, so no band of
+   page is left under it beyond the page's own margin (shell-hubs.css caps it for the other layouts). */
+:root[data-mode='full'] .sh-pages {
+  --gs-h: max(240px, 100dvh - 190px);
 }
 :root[data-mode='full'][data-facing='upright'] .hm-panels {
   min-block-size: calc(100dvh - var(--gb-h) - var(--hm-pad));
