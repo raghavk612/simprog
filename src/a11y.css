@@ -47,6 +47,16 @@
     .gb-tab,
     .gb-tile > dt,
     .gb-val,
+    .gb-nx-where,
+    .gb-nx-k,
+    .hm-next-k,
+    .gb-nx-name,
+    .gb-nx-day,
+    .hm-nx-day,
+    .hm-nx-where,
+    .hm-nx-name,
+    .gt-label,
+    .gt-item,
     :root[data-mode='compact'] .gb-live .gb-home,
     .wk-tab,
     .gh-home,
@@ -1227,6 +1237,65 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast :is(.gb-tool, .hm-tool, .sh-home) {
   border-color: var(--ink);
 }
+/* The Next game matchup (the bar's tile, Home's strip on a phone): the same white ring, white words, and the plate that
+   says home or away inverted (white, black words). The Season's edge is white; the school's colour and the gold band
+   go. */
+.a11y-high-contrast .gb-next::after {
+  inset: 0;
+}
+.a11y-high-contrast .hm-next::before {
+  background: var(--ink);
+}
+.a11y-high-contrast .hm-next::after {
+  --si: calc(var(--s) - 4px * var(--slant));
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--page);
+  clip-path: polygon(var(--si) 0, 100% 0, calc(100% - var(--si)) 100%, 0 100%);
+}
+.a11y-high-contrast :is(.gb-next, .hm-next),
+.a11y-high-contrast :is(.gb-nx-k, .hm-next-k, .gb-nx-date, .hm-nx-date) {
+  color: var(--ink);
+}
+.a11y-high-contrast :is(.gb-nx-where, .hm-nx-where) {
+  background: var(--ink);
+  color: var(--page);
+}
+.a11y-high-contrast .gb-nx-when {
+  border-left-color: var(--ink);
+}
+.a11y-high-contrast .gb-nx-edge {
+  background: var(--ink);
+}
+.a11y-high-contrast :is(.gb-nx-stripe, .gb-nx-shine, .hm-nx-fx) {
+  display: none;
+}
+/* The headline ticker: white words on the black bar between two white rules, its label plate inverted, no dimming
+   strips. */
+.a11y-high-contrast .gt-in::before {
+  background: var(--page);
+  border-bottom: 2px solid var(--ink);
+}
+.a11y-high-contrast .gt-in::after,
+.a11y-high-contrast .gt-sep {
+  background: var(--ink);
+}
+.a11y-high-contrast .gt-label {
+  background: var(--ink);
+  color: var(--page);
+}
+.a11y-high-contrast :is(.gt-item, .gt-pause) {
+  color: var(--ink);
+}
+.a11y-high-contrast .gt-pause {
+  border-color: var(--ink);
+}
+.a11y-high-contrast .gt-view::before,
+.a11y-high-contrast .gt-view::after {
+  display: none;
+}
 .a11y-high-contrast .g-way > .primary {
   background: transparent !important;
   border-color: transparent;
@@ -1293,6 +1362,40 @@ dialog:has(.settings) .modal-content {
   }
   .gb-tile {
     border: 1px solid CanvasText;
+  }
+  /* The Next game matchup: the system draws the button; the effects and the school's stripe go, and the crest keeps its
+     white disc, which the logo was drawn for. */
+  .hm-next::before,
+  .gb-nx-fx,
+  .hm-nx-fx,
+  .gb-nx-stripe,
+  .gt-in::before,
+  .gt-in::after,
+  .gt-view::before,
+  .gt-view::after {
+    display: none;
+  }
+  /* The headline ticker: the system's colours, a border for its plate and one after its label. */
+  .gt-in {
+    border-block: 1px solid CanvasText;
+  }
+  .gt-label {
+    clip-path: none;
+    border-right: 1px solid CanvasText;
+  }
+  .gt-sep {
+    background: CanvasText;
+  }
+  .hm-next {
+    border: 1px solid ButtonText;
+  }
+  :is(.gb-nx-where, .hm-nx-where) {
+    clip-path: none;
+    margin: 0;
+    border-right: 1px solid ButtonText;
+  }
+  :is(.gb-nx-crest, .hm-nx-crest) {
+    forced-color-adjust: none;
   }
   .gb-flash::after {
     background: Highlight;

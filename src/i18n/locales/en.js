@@ -2203,4 +2203,26 @@ export default {
     keysOn: 'Key moments: only the big plays and a close finish are shown.',
     keysOff: 'Key moments off.',
   },
+  nextgame: {
+    away: '@',
+    open: '{{label}}: {{where}} {{opp}}, {{date}}. Open {{page}}',
+    prepDays: {
+      one: '{{n}} prep day',
+      many: '{{n}} prep days',
+      other: '{{n}} prep days',
+    },
+    openWhen: '{{label}}: {{where}} {{opp}}, {{date}}. {{when}}. Open {{page}}',
+  },
+  ticker: {
+    name: 'Headlines',
+    live: 'Live',
+    season: 'Season',
+    pause: 'Pause headlines',
+    play: 'Play headlines',
+    winStreak: 'Won {{n}} in a row',
+    lossStreak: 'Lost {{n}} in a row',
+    scorer: 'Top scorer: {{name}}, {{value}} PPG',
+    tokens: 'Last game: +{{n}} tokens',
+    topic: 'Topic: {{topic}}',
+  },
 };

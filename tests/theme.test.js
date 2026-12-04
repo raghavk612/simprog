@@ -140,8 +140,20 @@ test('interface keyframes move only transform and opacity', () => {
           .filter(Boolean))
           assert.ok(['transform', 'opacity'].includes(p), `${f} ${k[1]}: ${p}`);
 });
-test('the interface plays once: no infinite animation outside the drawings', () => {
-  for (const f of UI_CSS) assert.doesNotMatch(read(f), /\binfinite\b/, f);
+test('the interface plays once: no infinite animation outside the drawings, but for the headline ticker', () => {
+  // Ruling R79: the bar's headline ticker (.gt-track in shell.css) is the one motion that does not end. It is ambient
+  // and can be paused (the pointer, focus, its button, a hidden tab), and it is still under reduced motion and Fewer
+  // flashes (src/ui/ticker.js). Nothing else may loop: the allow-list is this one selector, in this one file.
+  const ALLOWED = { file: '../src/ui/css/shell.css', selector: '.gt-track' };
+  const looping = f =>
+    rules(read(f))
+      .filter(([, , body]) => /\binfinite\b/.test(body))
+      .map(([, sel]) => sel.trim());
+  for (const f of UI_CSS) assert.deepEqual(looping(f), f === ALLOWED.file ? [ALLOWED.selector] : [], f);
+  // and the ticker's rule is the roll itself, which its own stylesheet stops when motion is off
+  const shell = read(ALLOWED.file).replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(shell, /\.gt-still \.gt-track\s*\{[^}]*animation:\s*none/);
+  assert.match(shell, /prefers-reduced-motion: reduce\)\s*\{\s*\.gt-track\s*\{[^}]*animation:\s*none/);
 });
 // selectors split on top-level commas only, so `:is(.a, .b)` stays whole
 const topLevelSelectors = sel => {

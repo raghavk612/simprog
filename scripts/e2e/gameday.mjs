@@ -5,8 +5,11 @@
 // otherwise. The laptop and phone layouts get their own files beside this
 // one (gameday.full.mjs, gameday.compact.mjs).
 import * as E from '../../src/engine.js';
+import { MOTION_MS } from '../../src/ui/uiMotion.js';
 
-const DESKTOP = [1440, 900];
+const DESKTOP = [1440, 900],
+  WIDE = [1600, 900]; // the bar has room for the headline ticker beside its tiles
+const BEAT_MS = MOTION_MS.reveal; // how long a ticker just come on screen holds still (src/ui/ticker.js)
 const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
 const NO_CREST = 'Mercer Island'; // a school with no logo in public/images/opponents
 
@@ -35,13 +38,17 @@ function pickedPlan() {
   return { tactic: key('tactic'), pace: key('pace') };
 }
 // Every animation or transition running on something in #app, as text. The drawings loop, so they never count.
+// One motion is left out, and only it: the roll of the bar's headline ticker (`gt-roll` on its `.gt-track`), the
+// interface's one ambient loop (rulings R79 and R84). It is not part of the way into play; what Tip off may and may
+// not do to it is checked on its own (tickerThroughTipOff).
 function moving() {
   const app = document.querySelector('#app');
+  const tickerRoll = a => a.animationName === 'gt-roll' && a.effect.target.matches('.gt-track');
   return document
     .getAnimations()
     .filter(a => {
       const el = a.effect?.target;
-      return a.playState === 'running' && el && app.contains(el) && !el.closest('.ka-art');
+      return a.playState === 'running' && el && app.contains(el) && !el.closest('.ka-art') && !tickerRoll(a);
     })
     .map(a => {
       const el = a.effect.target;
@@ -60,16 +67,36 @@ function watchSlides() {
     true,
   );
 }
-// Presses Tip off and says what moves in #app from then on: as the click returns, and on each of the next frames.
+// Presses Tip off and says what moves in #app from then on: as the click returns, and on each of the next frames. The
+// ticker's roll is watched beside it: whether the ticker is drawn, and every state its roll was seen in.
 async function tipOffAndWatch(frames) {
   const fn = new Function(`return (${window.__moving})()`),
-    seen = new Set();
+    seen = new Set(),
+    rolls = new Set();
   document.querySelector('#app [data-action="start-match"]').click();
   for (let i = 0; i <= frames; i++) {
     for (const m of fn()) seen.add(m);
+    for (const a of document.querySelector('#app .gbar .gt-track')?.getAnimations() ?? [])
+      rolls.add(a.playState);
     await new Promise(done => requestAnimationFrame(done));
   }
-  return { live: document.body.classList.contains('live-match'), moved: [...seen] };
+  return {
+    live: document.body.classList.contains('live-match'),
+    moved: [...seen],
+    ticker: {
+      drawn: !!document.querySelector('#app .gbar .gt-in')?.checkVisibility(),
+      label: document.querySelector('#app .gbar .gt-label')?.textContent ?? '',
+      rolls: [...rolls],
+    },
+  };
+}
+// The ticker now: whether it is drawn, and its roll's state ('running', 'paused', or none).
+function tickerNow() {
+  const track = document.querySelector('#app .gbar .gt-track');
+  return {
+    drawn: !!document.querySelector('#app .gbar .gt-in')?.checkVisibility(),
+    roll: track?.getAnimations()[0]?.playState ?? 'none',
+  };
 }
 
 // Tip off and the lineup fix as the page has them: Tip off's classes, whether it is disabled, the line it is described
@@ -235,6 +262,65 @@ export const scenarios = [
     h.check(after.live, 'Tip off goes straight into the live game');
     h.check(after.moved.length === 0, `nothing moves on the way (${after.moved.join('; ') || 'nothing'})`);
   }),
+  // The ticker through Tip off (ruling R84). At 1440 px the bar before tip-off has no room for it, so it first shows
+  // on the live game's row: it must come with no motion of its own, and roll only a beat after the game has arrived.
+  onGameDay(
+    'gameday: the ticker first shown at Tip off holds still on the way in, and rolls a beat later',
+    async (page, h) => {
+      await h.idle();
+      const before = await page.evaluate(tickerNow);
+      h.check(
+        !before.drawn && before.roll === 'none',
+        `before Tip off the bar has no room for it (${JSON.stringify(before)})`,
+      );
+      await page.evaluate(fn => (window.__moving = fn), moving.toString());
+      const after = await page.evaluate(tipOffAndWatch, WATCH_FRAMES);
+      h.check(
+        after.live && after.ticker.drawn,
+        `the live row shows the ticker (${JSON.stringify(after.ticker)})`,
+      );
+      h.check(after.ticker.label === 'Live', `with the game’s headlines (${after.ticker.label})`);
+      h.check(
+        after.ticker.rolls.length > 0 && after.ticker.rolls.every(state => state === 'paused'),
+        `its roll is held still all the way in (${after.ticker.rolls})`,
+      );
+      h.check(after.moved.length === 0, `and nothing else moves (${after.moved.join('; ') || 'nothing'})`);
+      const rolled = await page
+        .waitForFunction(
+          () => document.querySelector('#app .gbar .gt-track')?.getAnimations()[0]?.playState === 'running',
+          null,
+          { timeout: BEAT_MS * 4 },
+        )
+        .then(
+          () => true,
+          () => false,
+        );
+      h.check(rolled, 'a beat after the game has arrived, it rolls');
+    },
+  ),
+  // Where the bar had room for it before tip-off (1600 px), it was rolling already: Tip off neither stops it nor
+  // starts it again.
+  onGameDay(
+    'gameday: a ticker already rolling rolls on through Tip off',
+    async (page, h) => {
+      await page.waitForFunction(
+        () => document.querySelector('#app .gbar .gt-track')?.getAnimations()[0]?.playState === 'running',
+      );
+      await page.mouse.move(10, 500);
+      await page.evaluate(fn => (window.__moving = fn), moving.toString());
+      const after = await page.evaluate(tipOffAndWatch, WATCH_FRAMES);
+      h.check(
+        after.live && after.ticker.drawn,
+        `the live row shows the ticker (${JSON.stringify(after.ticker)})`,
+      );
+      h.check(
+        after.ticker.rolls.length > 0 && after.ticker.rolls.every(state => state === 'running'),
+        `its roll is never stopped or held (${after.ticker.rolls})`,
+      );
+      h.check(after.moved.length === 0, `and nothing else moves (${after.moved.join('; ') || 'nothing'})`);
+    },
+    { viewport: WIDE },
+  ),
   {
     name: 'gameday: the crests slide in on arrival, and a pick does not play them again',
     viewport: DESKTOP,

@@ -275,6 +275,7 @@ test('every key built at run time resolves to a string for each value it can tak
   need.push('home.line.gameHome', 'home.line.gameAway', 'season.runState', 'season.runTitle');
   for (const k of ['starters', 'tokens', 'planned'])
     for (const v of ['one', 'many', 'other']) need.push(`home.line.${k}.${v}`); // the counts' plural forms
+  for (const v of ['one', 'many', 'other']) need.push(`nextgame.prepDays.${v}`); // the Next game tile's day word
   for (const k of need) assert.equal(typeof flat[k], 'string', k);
   assert.ok(
     Array.isArray(en.drill.quiz) && en.drill.quiz.length >= 6 && en.drill.quiz.every(q => q.length === 4),

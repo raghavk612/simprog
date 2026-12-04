@@ -117,15 +117,6 @@
   border-radius: 22px;
   background: var(--panel-2);
 }
-:root[data-mode='compact'] .hm-next {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-:root[data-mode='compact'] .hm-next-k {
-  color: var(--score);
-  font-weight: 700;
-}
 :root[data-mode='compact'] .hm-panels {
   flex: 1 1 auto;
 }

@@ -45,6 +45,18 @@ export function opponentLogo(name) {
   return SLUGS.has(slug) ? `${import.meta.env?.BASE_URL ?? '/'}images/opponents/${slug}.png` : null;
 }
 
+// Short letters for an opponent without a logo: "Bothell" -> BOT, "Mount Si" -> MS.
+export const crestText = n =>
+  String(n || '')
+    .replace(/\(.*?\)/g, '')
+    .trim()
+    .split(/\s+/)
+    .filter(w => /^[A-Za-z]/.test(w))
+    .slice(0, 2)
+    .map((w, i, a) => (a.length > 1 ? w[0] : w.slice(0, 3)))
+    .join('')
+    .toUpperCase() || 'OPP';
+
 const CACHE = new Map();
 /** Promise of the loaded HTMLImageElement for canvas use (cached per URL), or null when the opponent has no logo or it fails to load. */
 export function loadOpponentLogo(name) {

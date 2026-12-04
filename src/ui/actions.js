@@ -19,6 +19,7 @@ import { signed } from './markup.js';
 import { dismissText } from '../shopFit.js';
 import { go, goByHand, render, setCamera, skipToMain, wayClick } from './shell.js';
 import { NAV_BUTTONS } from './navMotion.js';
+import { toggleTicker } from './ticker.js';
 import { notify, actionToast } from './toast.js';
 import { confirmDialog, openSettings, credits } from './dialogs.js';
 import { pickOption, togglePicker, pickItem } from './picker.js';
@@ -95,6 +96,7 @@ const select = fn => el => {
 const ACTIONS = {
   // Dialogs and help
   settings: click(() => openSettings()),
+  'ticker-pause': click(() => toggleTicker()),
   close: click(() => {
     modal.close();
     arena.paused = false;

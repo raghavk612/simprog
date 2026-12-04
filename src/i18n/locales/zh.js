@@ -2195,4 +2195,26 @@ export default {
     keysOn: '关键时刻：只显示精彩回合和胶着的结尾。',
     keysOff: '已关闭关键时刻。',
   },
+  nextgame: {
+    away: '@',
+    open: '{{label}}：{{where}} {{opp}}，{{date}}。打开{{page}}',
+    prepDays: {
+      one: '备战{{n}}天',
+      many: '备战{{n}}天',
+      other: '备战{{n}}天',
+    },
+    openWhen: '{{label}}：{{where}} {{opp}}，{{date}}。{{when}}。打开{{page}}',
+  },
+  ticker: {
+    name: '头条',
+    live: '直播',
+    season: '赛季',
+    pause: '暂停头条',
+    play: '播放头条',
+    winStreak: '{{n}} 连胜',
+    lossStreak: '{{n}} 连败',
+    scorer: '得分王：{{name}}，场均 {{value}} 分',
+    tokens: '上一场：+{{n}} 代币',
+    topic: '主题：{{topic}}',
+  },
 };

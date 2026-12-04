@@ -2345,4 +2345,26 @@ export default {
     keysOn: '見どころのみ：ビッグプレーと接戦の終盤だけを表示します。',
     keysOff: '見どころのみをオフにしました。',
   },
+  nextgame: {
+    away: '@',
+    open: '{{label}}：{{where}} {{opp}}、{{date}}。{{page}}を開く',
+    prepDays: {
+      one: '準備{{n}}日',
+      many: '準備{{n}}日',
+      other: '準備{{n}}日',
+    },
+    openWhen: '{{label}}：{{where}} {{opp}}、{{date}}。{{when}}。{{page}}を開く',
+  },
+  ticker: {
+    name: 'ヘッドライン',
+    live: 'ライブ',
+    season: 'シーズン',
+    pause: 'ヘッドラインを一時停止',
+    play: 'ヘッドラインを再生',
+    winStreak: '{{n}}連勝中',
+    lossStreak: '{{n}}連敗中',
+    scorer: 'チーム得点王：{{name}}、1試合平均 {{value}} 点',
+    tokens: '前の試合：+{{n}} トークン',
+    topic: 'テーマ：{{topic}}',
+  },
 };

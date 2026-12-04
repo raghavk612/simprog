@@ -2481,4 +2481,26 @@ export default {
     keysOn: 'Moments clés : seules les grandes actions et une fin serrée sont montrées.',
     keysOff: 'Moments clés désactivés.',
   },
+  nextgame: {
+    away: '@',
+    open: '{{label}} : {{where}} {{opp}}, {{date}}. Ouvrir {{page}}',
+    prepDays: {
+      one: '{{n}} jour de prépa',
+      many: '{{n}} jours de prépa',
+      other: '{{n}} jours de prépa',
+    },
+    openWhen: '{{label}} : {{where}} {{opp}}, {{date}}. {{when}}. Ouvrir {{page}}',
+  },
+  ticker: {
+    name: 'Titres',
+    live: 'En direct',
+    season: 'Saison',
+    pause: 'Mettre les titres en pause',
+    play: 'Reprendre les titres',
+    winStreak: '{{n}} victoires de suite',
+    lossStreak: '{{n}} défaites de suite',
+    scorer: 'Meilleur marqueur : {{name}}, {{value}} PTS/M',
+    tokens: 'Dernier match : +{{n}} jetons',
+    topic: 'Thème : {{topic}}',
+  },
 };

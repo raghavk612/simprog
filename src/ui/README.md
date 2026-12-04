@@ -29,7 +29,8 @@ write templates over as many lines as you like. Put text from the save or the da
 | `shell.js`            | `PAGES`, the bar, the phone's header, `render()`, `go()`, going back a level  |
 | `scorebug.js`         | the next game, record and tokens read from the save (the bar's tiles, Home)   |
 | `pageHead.js`         | what a page header holds (ghost word, group render, stat chips), its entrance |
-| `navMotion.js`        | when a screen change moves, the open tab morphs and the tokens flash          |
+| `navMotion.js`        | when a screen moves, the open tab morphs, the tokens flash, the tile glints   |
+| `ticker.js`           | the bar's headline ticker in the page: its roll, its pause, its still form    |
 | `uiMotion.js`         | motion limits (`MOTION_MS`), play once, flight, count, finish on any input    |
 | `seasonModel.js`      | the Journal's game strip, the Bracket's seed, what the context rail holds     |
 | `rail.js`             | the context rail beside Journal, Bracket and Standings                        |
@@ -75,6 +76,8 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/profile.js`    | the player profile: the ratings hexagon, the figures, `profileHtml`; no DOM   |
 | `views/hub.js`        | Home: its four panels' lines (`homePanels`), the strip, `homeHtml`; no DOM    |
 | `views/title.js`      | the title: its plates (`titlePlates`), focus and controller maths; no DOM     |
+| `views/nextGame.js`   | the next game as a matchup: its model, the bar's tile, Home's item; no DOM    |
+| `views/ticker.js`     | the ticker's headlines from the save (`tickerModel`), `tickerHtml`; no DOM    |
 | `views/picker.js`     | the pickers: `segmentedHtml` (a row of plates), `dropdownHtml`; no DOM        |
 | `views/sectionHub.js` | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM      |
 | `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
@@ -109,7 +112,19 @@ write templates over as many lines as you like. Put text from the save or the da
 - **The shell** (`shell.js`, `css/shell.css`): `render()` draws both the laptop's bar (`.gbar`: the logo to Home, the
   four section tabs, the Tokens and Next game tiles, Settings and Help) and the phone's header (`.ghead`: the Home
   button, the back control, the screen's name), and the layout mode shows one, so turning a phone never re-renders. A
-  phone has no tab bar: Home is its menu, and Settings and Help are on Home's strip. The page draws under a phone's
+  phone has no tab bar: Home is its menu, and Settings and Help are on Home's strip. The Next game tile is a matchup
+  graphic and a button that opens Game day (`views/nextGame.js`; never the purple fill): the opponent's crest, a gold
+  plate that says home or away, the school's colour as a stripe where it shows, and the day word: the prep days the
+  week has left ("3 prep days", never a calendar countdown), "Game day", or nothing during a break. A gold band
+  crosses it once on arrival and when the next game changes (`navMotion.js nextGlints`). Between the tabs and the
+  tiles, in whatever room is left, is the headline ticker (`views/ticker.js` reads its headlines from the save,
+  `ticker.js` rolls it): the one motion that does not end (ruling R79), so it stops under the pointer, with the
+  keyboard's focus on its button, on that button and in a hidden tab (Play starts it at once, though the pointer or
+  focus that pressed it is still there), is one still headline under reduced motion or Fewer flashes, and gives
+  screen readers a plain list that is never a live region. One that has only just come on screen (the season
+  opening, the live row at Tip off) holds still for a beat before it rolls, so its roll is never part of the way into
+  play (ruling R84). A replay in the gym has no ticker. The bar's figures in
+  `css/shell.full.css` keep 22px spare, for one more digit of tokens. The page draws under a phone's
   notch (`index.html` `viewport-fit=cover`), so in compact mode every screen keeps clear of the side insets
   (`--safe-l`, `--safe-r` and `--safe-x` in `css/shell.compact.css`; `scripts/e2e/access.mjs` stands a notch in on
   every route). The bar's one row is fitted per language (`css/shell.full.css` `--gb-rest`): a new language, or longer

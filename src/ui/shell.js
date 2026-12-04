@@ -2,7 +2,7 @@
 // back a level) and the camera buttons. Every page is a function in screens/ that returns its HTML; render() redraws the
 // whole page from the save.
 import { getA11y } from '../settings.js';
-import { t, tu, formatNumber, formatDate } from '../i18n/index.js';
+import { t, tu, formatNumber } from '../i18n/index.js';
 import { startCrowd, stopCrowd } from '../audio.js';
 import { stopSpeech } from '../speech.js';
 import { announce } from '../a11y.js';
@@ -41,11 +41,14 @@ import { recruit, staffView, skillsView, gear } from './screens/breaks.js';
 import { navGroup, parentOf, subTabs, breakFoot, tabNumber, tabTarget } from './nav.js';
 import { scorebugData } from './scorebug.js';
 import { headEnters, ghostFit, ghostHides, ghostSplit } from './pageHead.js';
-import { tabMorphs, screenMoves, scoreFlash } from './navMotion.js';
-import { reducedMotion, endOnInput } from './uiMotion.js';
+import { tabMorphs, screenMoves, scoreFlash, nextGlints } from './navMotion.js';
+import { reducedMotion, endOnInput, playOnce } from './uiMotion.js';
 import { game } from './screens/game.js';
 import { journal, bracketView, standingsView, dataView } from './screens/season.js';
 import { TOOL_ICONS } from './views/hub.js';
+import { nextGameModel, nextGameTileHtml } from './views/nextGame.js';
+import { tickerHtml, tickerModel } from './views/ticker.js';
+import { noteTickerRoll, syncTicker, tickerPaused } from './ticker.js';
 import { demo, renderDemoGuide, leaveDemo } from './demo.js';
 import { syncPresentation } from './playback.js';
 import { notify } from './toast.js';
@@ -125,15 +128,32 @@ export function stage(cls = '', { controls = true } = {}) {
       </div>
     </div>`;
 }
+// The ticker's headlines (views/ticker.js): the game's while one is being played, as far as the screen has shown it
+// (the scoreboard's score, and the feed's newest plays held back while a possession is drawn, as playback.js holds
+// them, with the quarter and clock of that same possession), else the season's. A game just ended is still the game
+// until its result is shown. None while a replay plays in the gym: the row is the live game's, and the season's
+// headlines (the entry's lines among them) are not what is on the court.
+function headlines(live) {
+  if (ui.replayEvent) return null;
+  const match = state.match || (live ? ui.closingMatch : null);
+  if (!match) return tickerModel(state);
+  const p = arena.isPlaying() ? arena.presentation() : null,
+    held = !p ? 0 : p.index === 1 && p.resolved ? 0 : p.index === 0 && !p.resolved ? 2 : 1;
+  return tickerModel(
+    { ...state, match },
+    { home: p?.home, away: p?.away, possession: p ? arena.event?.number : undefined, held },
+  );
+}
 // The laptop's bar (css/shell.css shows it in full mode): the logo, which opens Home; the four section tabs, each
 // opening what nav.js tabTarget says (its hub, or the week's current step), with the open section's marked and none on
-// Home; the Tokens and Next game tiles (display only: the tokens never link to the Shop); and Settings and Help as icon
-// buttons named for screen readers. During a live game it is the slim row, in both modes: the logo as the way Home,
-// the tabs (a laptop only) and Settings and Help, with no tiles.
+// Home; the headline ticker in the room the window has left (views/ticker.js, ticker.js); the Tokens tile (display
+// only: the tokens never link to the Shop) and the Next game tile, a matchup that opens Game day (views/nextGame.js);
+// and Settings and Help as icon buttons named for screen readers. During a live game it is the slim row, in both
+// modes: the logo as the way Home, the tabs and the ticker (a laptop only) and Settings and Help, with no tiles.
 function bar(live) {
   const open = view === HOME ? '' : navGroup(view),
     d = scorebugData(state),
-    game = d.next ? state.schedule[state.week] : null,
+    game = nextGameModel(state),
     tab = g => {
       const name = t(`nav.groups.${g}`);
       return `<button class="gb-tab gb-${g}" data-view="${tabTarget(state, g)}" title="${esc(name)}"${g === open ? ' aria-current="true"' : ''}><span class="gb-icon" aria-hidden="true">${svg(TAB_ICONS[g])}</span><b class="gb-name">${name}</b></button>`;
@@ -144,21 +164,18 @@ function bar(live) {
     <header class="gbar${live ? ' gb-live' : ''}">
       <button class="gb-logo" data-view="${HOME}">${logoPair('gb-mark')}<b class="gb-word">KANGS</b><span class="gb-home">${t('nav.hub')}</span></button>
       <nav class="gb-tabs" aria-label="${esc(t('side.nav'))}">${GROUPS.map(tab).join('')}</nav>
+      ${tickerHtml(headlines(live), { paused: tickerPaused() })}
       ${
         live
           ? ''
           : html`
-            <dl class="gb-tiles">
-              <div class="gb-tile gb-tokens">
+            <div class="gb-tiles">
+              <dl class="gb-tile gb-tokens">
                 <dt>${t('scorebug.tokens')}</dt>
                 <dd class="gb-val">${glyphImage('coin', NAV_GLYPHS.coin, 'gb-coin')}${formatNumber(d.tokens)}</dd>
-              </div>
-              ${
-                game
-                  ? `<div class="gb-tile gb-next"><dt>${t('bracket.status.next')}</dt><dd class="gb-val"><span>${t(d.next.home ? 'data.vs' : 'data.at')} <b>${esc(d.next.name)}</b></span><small>${esc(formatDate(game.date))}</small></dd></div>`
-                  : ''
-              }
-            </dl>`
+              </dl>
+              ${game ? nextGameTileHtml(game) : ''}
+            </div>`
       }
       <div class="gb-tools">${tool('settings', 'top.settings')}${tool('rules', 'top.help')}</div>
     </header>`;
@@ -227,6 +244,9 @@ export const wayClick = on => {
 };
 // The record and tokens last on screen (navMotion.js scoreFlash): a change to the tokens flashes once on the next render.
 let scoreMemo = null;
+// The next game last on screen (navMotion.js nextGlints): the matchup glints once when it arrives and when it changes.
+let nextMemo = null;
+const NEXT_GAME = '.gbar .gb-next, .hm-strip .hm-next'; // the bar's tile, and Home's strip on a phone
 // On a phone the page's .page-action is a bar docked at the bottom: its height goes into --action-bar-h, so the page
 // keeps that much room at its foot and notifications sit above it (theme.css).
 const actionBar =
@@ -262,6 +282,7 @@ const scrollers = () => app.querySelectorAll('.table-wrap, [data-keep-scroll]');
 // Draws the current page.
 export function render() {
   disposeProspectJerseys();
+  noteTickerRoll();
   const keep =
     renderedView === view
       ? {
@@ -281,12 +302,15 @@ export function render() {
   // The tokens are on screen in the bar's tile, or on a phone in Home's strip; not during a live game.
   const live = isLiveMatch(view, state, ui),
     compact = document.documentElement.dataset.mode === 'compact',
+    shown = !live && (!compact || view === HOME),
     flash = scoreFlash(scoreMemo, view === 'landing' ? null : state, {
-      shown: !live && (!compact || view === HOME),
+      shown,
       reduced: reducedMotion(),
       noFlash: document.documentElement.classList.contains('a11y-no-flash'),
-    });
+    }),
+    glint = nextGlints(nextMemo, view === 'landing' ? null : nextGameModel(state)?.key, { shown });
   scoreMemo = flash.memo;
+  nextMemo = glint.memo;
   document.body.dataset.view = view;
   document.body.classList.toggle('live-match', live);
   document.body.append(host);
@@ -314,6 +338,8 @@ export function render() {
   syncDrawings(app);
   if (flash.keys.includes('tokens'))
     for (const el of app.querySelectorAll('.gb-tokens .gb-val, .hm-tokens b')) el.classList.add('gb-flash');
+  if (glint.glint) for (const el of app.querySelectorAll(NEXT_GAME)) playOnce(el, 'gb-glint');
+  syncTicker();
   const target = $('#arena');
   if (target) {
     arena.mount(target);
