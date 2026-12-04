@@ -1,7 +1,8 @@
 // Opens every page in a real browser and reports what tests cannot see: script errors, text with too little
 // contrast, and pages wider than a phone. With --shots it also saves a screenshot of each page for review. It also
-// checks the title screen's start form, Help's Lessons tab and Settings > Game, and the assistant coach's card, and
-// that each screen has at most one purple (accent-filled) button.
+// checks the title screen's start form, Help's Lessons tab, Settings > Game and Settings > Accessibility (its rows of
+// plates), the Jerseys player list while it is open, and the assistant coach's card, and that each screen has at most
+// one purple (accent-filled) button.
 //
 //   npm run check:ui                 # report only; exits 1 if anything is found
 //   npm run check:ui -- --shots      # also save screenshots to ui-shots/ (git-ignored)
@@ -291,7 +292,16 @@ for (const { device, theme, lang, name } of runs) {
     if (shots) await page.screenshot({ path: `${out}/${run}-${v}.png`, fullPage: true });
   }
   if (wholeApp) {
-    // Dialogs: Help's Lessons tab and Settings > Game (the assistant coach's tips), each opened from the control a
+    // The Jerseys player list while it is open: a panel of plates under its trigger, or on a phone the dialog's bottom
+    // sheet (the last page opened above is Jerseys).
+    if ((await page.evaluate(() => document.body.dataset.view)) === 'locker') {
+      await page.click('#app #jersey-player');
+      await check(page, run, 'jerseys-list', min);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'));
+    }
+    // Dialogs: Help's Lessons tab, Settings > Game (the assistant coach's tips) and Settings > Accessibility (its rows
+    // of plates), each opened from the control a
     // person can see: the bar's in full mode, Home's strip in compact mode (a phone reaches them through Home).
     const openFrom = async action => {
       await page.evaluate(() => {
@@ -321,6 +331,8 @@ for (const { device, theme, lang, name } of runs) {
       await page.waitForSelector('#modal[open] [data-s-tab="game"]');
       await page.click('#modal [data-s-tab="game"]');
       await check(page, run, 'settings-game', min);
+      await page.click('#modal [data-s-tab="accessibility"]');
+      await check(page, run, 'settings-accessibility', min);
       await page.keyboard.press('Escape');
     }
   }
