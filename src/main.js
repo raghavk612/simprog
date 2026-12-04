@@ -126,11 +126,6 @@ modal.addEventListener('submit', e => {
 // the name back instead of closing the dialog.
 for (const [type, hear] of Object.entries(PROFILE_EVENTS)) modal.addEventListener(type, hear);
 new MutationObserver(keepNavTabInView).observe(app, { childList: true });
-const noteInput = () => {
-  ui.lastInteract = Date.now();
-};
-document.addEventListener('pointerdown', noteInput, true);
-document.addEventListener('keydown', noteInput, true);
 // The first key or pointer press on the title screen ends its entrance animation at once.
 for (const ev of ['pointerdown', 'keydown'])
   document.addEventListener(
