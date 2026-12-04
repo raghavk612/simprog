@@ -152,6 +152,12 @@ function toastOnCard() {
       ),
   };
 }
+// The token --ink-3 as it resolves on the first element matching `sel`, and on <html>: high contrast must reach both.
+function inkThreeOn(sel) {
+  const el = document.querySelector(sel),
+    read = node => getComputedStyle(node).getPropertyValue('--ink-3').trim();
+  return { found: !!el, here: el ? read(el) : null, root: read(document.documentElement) };
+}
 const twoFrames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 // ---- The scenarios ----
@@ -302,6 +308,23 @@ const footInsetBar = {
     h.log(`${measured} pages dock their way forward`);
   },
 };
+// High contrast on the scopes that keep the dark tokens of their own (theme.css): the title screen and the live game.
+const HC_INK_3 = '#fff';
+const contrastScope = (save, view, sel, what) => ({
+  name: `access: high contrast reaches ${what}: --ink-3 there is the high-contrast white`,
+  viewport: PHONE,
+  touch: true,
+  save,
+  settings: { highContrast: true },
+  run: async (page, h) => {
+    if (view && !h.check(await h.open(view), `${view} opens`)) return;
+    await page.waitForSelector(sel).catch(() => {});
+    const m = await page.evaluate(inkThreeOn, sel);
+    if (!h.check(m.found, `${sel} is on the page`)) return;
+    h.check(m.root === HC_INK_3, `on <html> --ink-3 is ${HC_INK_3} (${m.root})`);
+    h.check(m.here === HC_INK_3, `on ${sel} --ink-3 is ${HC_INK_3} (${m.here})`);
+  },
+});
 // A firstWeek save (lessons.spots.mjs): the walkthrough's season, the preseason break waiting until game 1.
 const firstWeek = saves => {
   saves.pre.deferPre = true;
@@ -395,6 +418,8 @@ export const scenarios = [
   insets('mid', ROUTES, 'no page’s controls or words sit under it'),
   insets('live', ['game'], 'the live game’s row and its panels keep clear of it'),
   dialogInsets,
+  contrastScope(undefined, null, '.landing', 'the title screen'),
+  contrastScope('live', 'game', 'body.live-match .content', 'the live game'),
   footInsetBar,
   footInsetCard,
   sidewaysToast,

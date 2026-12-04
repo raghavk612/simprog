@@ -192,7 +192,30 @@ test('motion limits are tokens with the design’s values', () => {
 const darkBlock = /:root,\s*#arena[^{]*\{([^}]*)\}/.exec(theme)[1];
 const lightBlock = /html\.theme-light:not\(\.a11y-high-contrast\)\s*\{([^}]*)\}/.exec(theme)[1];
 const a11y = read('../src/a11y.css');
-const hcBlock = /\.a11y-high-contrast\s*\{([^}]*)\}/.exec(a11y)[1];
+// The high-contrast token blocks: on <html> and on each scope that keeps dark tokens of its own .
+const HC_HEAD = /html\.a11y-high-contrast,\s*html\.a11y-high-contrast :is\(([^)]*)\)\s*\{([^}]*)\}/;
+const hcBlock = HC_HEAD.exec(a11y)?.[2] ?? '';
+test('high contrast reaches every scope that keeps the dark tokens of its own, past its own declaration', () => {
+  const scopes = /(:root,\s*#arena[^{]*)\{/
+    .exec(theme)[1]
+    .split(',')
+    .map(x => x.trim())
+    .filter(x => x !== ':root');
+  assert.ok(scopes.includes('.landing') && scopes.includes('body.live-match .content'), scopes.join());
+  for (const [file, css] of [
+    ['theme.css', theme],
+    ['a11y.css', a11y],
+  ]) {
+    const m = HC_HEAD.exec(css);
+    assert.ok(m, `${file} sets its high-contrast tokens on <html> and inside the dark scopes`);
+    assert.deepEqual(
+      m[1].split(',').map(x => x.trim()),
+      scopes,
+      `${file}: the high-contrast scopes are the dark ones`,
+    );
+  }
+  assert.match(HC_HEAD.exec(theme)[2], /--ink-3:\s*#fff;/);
+});
 const hex = (block, name) => {
   const m = new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})\\b`).exec(block);
   assert.ok(m, `${name} is a #rrggbb colour`);
@@ -338,7 +361,7 @@ test('a focus ring on a drawn surface is gold in both themes, and high contrast 
   const ui = UI_CSS.map(f => read(f).replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
   assert.equal(hex(darkBlock, '--art-focus'), hex(lightBlock, '--art-focus'));
   assert.ok(contrast(hex(darkBlock, '--art-focus'), hex(darkBlock, '--art-dark')) >= 3);
-  assert.match(/html\.a11y-high-contrast\s*\{([^}]*)\}/.exec(theme)[1], /--art-focus:\s*var\(--focus\)/);
+  assert.match(HC_HEAD.exec(theme)[2], /--art-focus:\s*var\(--focus\)/);
   const rings = artRings(ui);
   assert.deepEqual(new Set(rings.map(([c]) => c)), new Set(['gp-panel', 'pc-main', 'pc-open']));
   for (const [, body, sel] of rings) assert.match(body, /outline:[^;]*var\(--art-focus\)/, sel);

@@ -174,7 +174,10 @@ html.theme-light:not(.a11y-high-contrast) {
   --pc-energy: #62cc90;
   --pc-morale: #9bc4ff;
 }
-html.a11y-high-contrast {
+/* High contrast reaches into the scopes above that keep the dark tokens of their own (the title screen, the live game, the
+   drills): those declare them on the element, which an inherited value from <html> never beats. */
+html.a11y-high-contrast,
+html.a11y-high-contrast :is(#arena, .landing, body.live-match .content, .d3-stage) {
   --page: #000;
   --panel: #000;
   --panel-2: #000;
