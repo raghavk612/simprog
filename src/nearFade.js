@@ -1,6 +1,6 @@
 // Player view's near fade (presentation only): another player's body passing right in front of the eye would fill the lens
 // with a flat dark slab (a defender's raised arms, a shoulder, a dark jersey half a metre away), so a body that close fades
-// out, by a screen-door dither (whole fragments dropped in an ordered 4x4 pattern: no transparency, so nothing has to be
+// out, by a screen-door dither (whole fragments dropped in an ordered 8x8 pattern: no transparency, so nothing has to be
 // sorted and nothing is recompiled; the fade is one uniform per body). Fully drawn from NEAR_FADE.full metres between the
 // eye and the nearest part of his body, gone at NEAR_FADE.gone and closer, eased over a few frames so nothing pops.
 // Every other camera leaves the fade at 1, where the shader test is never true: nothing changes there.
@@ -91,7 +91,7 @@ export function nearestPart(eye, joints) {
   return Number.isFinite(d) ? Math.max(0, d) : null;
 }
 
-// GLSL: an ordered 4x4 (Bayer) threshold per pixel, and the test that drops a fragment of a faded body
+// GLSL: an ordered 8x8 (Bayer) threshold per pixel, and the test that drops a fragment of a faded body
 export const DITHER_GLSL = `
 float kNearBayer(vec2 p) {
  // an ordered 8x8 (Bayer) threshold, built from the 2x2 one at three scales: 64 levels, a fine even screen
@@ -123,6 +123,7 @@ export function addNearFade(material) {
             k
         )(before.toString());
   material.userData.kNearFade = u;
+  material.needsUpdate = true; // a material already drawn (the ball's, from the first frame) is made again with the fade
   material.onBeforeCompile = function (shader, renderer) {
     before.call(this, shader, renderer);
     shader.uniforms.kNearFade = u;
@@ -136,3 +137,89 @@ export function addNearFade(material) {
   material.customProgramCacheKey = () => `${base()}|near-fade`;
   return u;
 }
+
+// ---- the rest of Player view's lens: the hoop and the ball (cameras.js firstPerson) ----
+
+/* How the view may look: at most `up` degrees above level and `down` below, at a point at least `across` metres away
+   across the floor (straight up at the ring from under it, the view would spin round with every step). */
+export const PITCH = { up: 20, down: 35, across: 1.2 };
+
+/* The point to look at (plain {x, y, z}) moved within PITCH from the eye: the same heading across the floor (or `heading`,
+   {x, z}, when it is straight above or below), at least PITCH.across away, its height inside the up and down limits.
+   Returns look itself when it is already inside, else the moved point (written into out when given: look may be out). */
+export function clampLook(
+  eye,
+  look,
+  heading = null,
+  { up = PITCH.up, down = PITCH.down, across = PITCH.across } = PITCH,
+  out = null,
+) {
+  let hx = look.x - eye.x,
+    hz = look.z - eye.z,
+    h = Math.hypot(hx, hz);
+  const dy = look.y - eye.y,
+    tanUp = Math.tan((up * Math.PI) / 180),
+    tanDown = Math.tan((down * Math.PI) / 180);
+  if (h >= across && dy <= tanUp * h && dy >= -tanDown * h) return look;
+  if (h < 1e-6) {
+    const l = heading ? Math.hypot(heading.x, heading.z) : 0;
+    [hx, hz, h] = l > 1e-6 ? [heading.x / l, heading.z / l, 1] : [1, 0, 1];
+  }
+  const d = Math.max(h, across),
+    k = d / h,
+    o = out || {};
+  o.x = eye.x + hx * k;
+  o.y = eye.y + Math.max(-tanDown * d, Math.min(tanUp * d, dy));
+  o.z = eye.z + hz * k;
+  return o;
+}
+
+/* The hoop's room (metres, from its centre at x = +-12.15, y = 3.28) for a hoop scaled {x, y} (the real one 1; the classic
+   toy ball's 1.94 wide and 1.2 tall, src/arena/ball.js styleBall): above `low` (where the net ends, and a little more) the
+   eye keeps `ring` from the ring's vertical axis (the ring is 18 in across, 0.248 m round, and the margin 0.2 m), and
+   stays on the court side of `board`, a hand in front of the glass (its face at about 12.56, not scaled). */
+export const RING_RADIUS = 0.75 * 0.3306,
+  NET_DROP = 0.73; // from the ring down to `low` on the real hoop: the net (about 0.4 m) and a jumping head under it
+export function hoopClear({ x = 1, y = 1 } = {}) {
+  return { low: 3.28 - NET_DROP * y, ring: RING_RADIUS * x + 0.2, board: 12.35, top: 4.4, wide: 1.1 };
+}
+export const HOOP_CLEAR = hoopClear();
+
+/* The eye (plain {x, y, z}) moved out of the hoop at x = side * 12.15: back from the glass, then out from under the ring
+   toward the court (along the line from the ring's axis to the eye, or straight out from the baseline when it is on it).
+   Returns eye itself when it is clear, else the moved point (written into out when given). */
+export function clearHoop(eye, side, c = HOOP_CLEAR, out = null) {
+  if (eye.y < c.low || eye.y > c.top) return eye;
+  let { x, z } = eye;
+  const y = eye.y;
+  if (side * x > c.board && Math.abs(z) < c.wide) x = side * c.board;
+  const cx = side * 12.15,
+    dx = x - cx,
+    dz = z - 0,
+    r = Math.hypot(dx, dz);
+  if (r < c.ring) {
+    const [ux, uz] =
+      r > 1e-6 && side * dx < 0
+        ? [dx / r, dz / r]
+        : r > 1e-6
+          ? [-side * 0.6, Math.sign(dz) * 0.8]
+          : [-side, 0];
+    const l = Math.hypot(ux, uz);
+    x = cx + (ux / l) * c.ring;
+    z = 0 + (uz / l) * c.ring;
+  }
+  if (x === eye.x && z === eye.z) return eye;
+  const o = out || {};
+  o.x = x;
+  o.y = y;
+  o.z = z;
+  return o;
+}
+
+/* The ball near the eye, by how near its surface is, in ball radii (metres from the eye to its centre, less its radius,
+   over its radius: the real ball 0.13 m, the classic toy ball 0.28): so it fades at the same size on screen whichever ball
+   is drawn. Drawn in full from BALL_FADE.full radii, gone at BALL_FADE.gone and closer. The real ball 0.6 m from the eye
+   (3.6 radii from its surface) covers about a tenth of the frame (Player view's 62 degrees), so it fades from there and is
+   gone at 0.3 m; a shot leaving the hands (6-8 m/s) is back in full within about three frames. */
+export const BALL_FADE = { gone: 1.35, full: 3.6 };
+export const ballFade = (d, radius = 0.13) => fadeFor((d - radius) / radius, BALL_FADE);
