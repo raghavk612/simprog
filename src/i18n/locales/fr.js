@@ -371,18 +371,21 @@ export default {
       detail: '+1 de compétence aux entraînements de compétence',
       big: '+1',
       unit: 'compétence',
+      when: 'Aux entraînements de compétence',
     },
     recovery: {
       name: 'Entraîneur de récupération sportive',
       detail: '+8 d’énergie à la récupération ; risque de blessure réduit',
       big: '+8',
       unit: 'énergie',
+      when: 'À la récupération ; risque de blessure réduit',
     },
     culture: {
       name: 'Responsable de la culture d’équipe',
       detail: '+3 de moral et de cohésion lors des dîners d’équipe',
       big: '+3',
       unit: 'moral et cohésion',
+      when: 'Lors des dîners d’équipe',
     },
   },
   recruit: {
@@ -425,7 +428,6 @@ export default {
     assistantBody:
       'Les postes d’adjoint sont des choix de jeu fictifs. Leurs bonus s’appliquent à vos séances de préparation.',
     cost: '{{cost}} jetons',
-    hireAria: 'Embaucher {{name}} pour {{cost}} jetons',
     dismiss: 'Renvoyer l’adjoint',
     upgTitle: 'Améliorations du programme',
     upgBody:
@@ -434,7 +436,6 @@ export default {
       'Prochain match : vous gagnez {{lo}} jetons après une défaite ou {{hi}} après une victoire, une fois payés {{upkeep}} d’entretien de l’adjoint et {{travel}} de déplacement.',
     upgBuy: 'Acheter · {{cost}} jetons',
     upgOwned: 'Acquise',
-    upgAria: 'Acheter {{name}} pour {{cost}} jetons. {{effect}}',
     hire: 'Recruter',
     buy: 'Acheter',
     onStaff: 'Dans le staff',
@@ -2256,25 +2257,25 @@ export default {
   upg: {
     film: {
       name: 'Salle vidéo',
-      fx: 'Le repérage d’un adversaire est gratuit.',
+      fx: 'Au lieu de {{cost}} jetons à chaque fois',
       big: 'Gratuit',
       unit: 'repérage',
     },
     facility: {
       name: 'Centre d’entraînement',
-      fx: '+10 % de talent gagné à l’entraînement.',
+      fx: 'À l’entraînement',
       big: '+10 %',
       unit: 'talent',
     },
     nutrition: {
       name: 'Plan nutrition',
-      fx: '+3 d’énergie pour chaque joueur après chaque match.',
+      fx: 'Chaque joueur, après chaque match',
       big: '+3',
       unit: 'énergie',
     },
     tutor: {
       name: 'Centre de tutorat',
-      fx: 'La perte de GPA par match est réduite de moitié.',
+      fx: 'Par match',
       big: '½',
       unit: 'perte de GPA',
     },

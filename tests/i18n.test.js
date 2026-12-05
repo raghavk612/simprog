@@ -103,7 +103,13 @@ test('every key built at run time resolves to a string for each value it can tak
     need.push(`nav.${v}`);
   for (const k of Object.keys(plans)) need.push(`plan.${k}.name`, `plan.${k}.desc`);
   for (const a of staff)
-    need.push(`staff.${a.key}.name`, `staff.${a.key}.detail`, `staff.${a.key}.big`, `staff.${a.key}.unit`);
+    need.push(
+      `staff.${a.key}.name`,
+      `staff.${a.key}.detail`,
+      `staff.${a.key}.when`,
+      `staff.${a.key}.big`,
+      `staff.${a.key}.unit`,
+    );
   for (const k of Object.keys(SHOTS)) need.push(`shot.${k}`);
   for (const k of SOUND_KEYS) need.push(`settings.sound.items.${k}.name`, `settings.sound.items.${k}.desc`);
   for (const a of ACTIONS) need.push(`settings.controls.actions.${a}`);

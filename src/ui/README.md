@@ -228,8 +228,12 @@ write templates over as many lines as you like. Put text from the save or the da
   program upgrades perk tiles, dark plates with cut corners that stay dark in light mode. A card's art is the drawing
   of the prep session it works on (`COACH_ART`, `PERK_ART`) with the coach's portrait over it (`views/staffArt.js`,
   which also draws the one scene no session has), and its colour is that session's (`--sf-c`). What it gives is a big
-  figure and its unit (`staff.<key>.big` and `.unit`, `upg.<key>.big` and `.unit`) over the line that says when. Hire
+  figure and its unit (`staff.<key>.big` and `.unit`, `upg.<key>.big` and `.unit`) over the line that says when
+  (`staff.<key>.when`, `upg.<key>.fx`), which never repeats the figure. Hire
   and Buy are `secondary`: a slanted plate in the Shop's green with the cost on a gold token plate, never the purple.
+  A plate has no `aria-label`: it is named by its own text, the word and the cost a person sees first, then "tokens"
+  and what is bought for a screen reader ("Hire 300 tokens, Sports recovery coach"), so a voice command can say what
+  it reads in every language. It is never under 44px tall, at any text size.
   A plate that cannot be pressed keeps its shape, dimmed, and its reason is the tag beside it (`.sf-why`; the one
   assistant's slot reads "Slot full", with the whole sentence for a screen reader). Owned is gold: the rim, the medal
   and the stamp in the plate's place. The hired or bought card pops once (`staffLanded` in `screens/breaks.js`).

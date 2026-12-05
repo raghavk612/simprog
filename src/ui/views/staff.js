@@ -39,7 +39,7 @@ export function coachCards(s, blocked = '') {
       cost: a.cost,
       state,
       name: t(`staff.${a.key}.name`),
-      line: t(`staff.${a.key}.detail`),
+      line: t(`staff.${a.key}.when`),
       big: t(`staff.${a.key}.big`),
       unit: t(`staff.${a.key}.unit`),
       // a hired coach's Dismiss is stopped only by what stops the whole Shop
@@ -61,7 +61,7 @@ export function perkCards(s, blocked = '') {
       cost: u.cost,
       state,
       name: t(`upg.${u.key}.name`),
-      line: t(`upg.${u.key}.fx`),
+      line: t(`upg.${u.key}.fx`, { cost: E.FILM_COST }),
       big: t(`upg.${u.key}.big`),
       unit: t(`upg.${u.key}.unit`),
       reason: owned ? '' : blocked || short,
@@ -71,11 +71,11 @@ export function perkCards(s, blocked = '') {
   });
 }
 
-// A row of pips with its count: how many of `total` are filled, then the words.
+// A row of pips with its count: how many of `total` are filled, then the words, if any.
 const meterHtml = (n, total, words) => html`
   <p class="sf-meter">
     <span class="sf-pips" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>
-    <b>${formatNumber(n)} / ${formatNumber(total)}</b> <span>${esc(words)}</span>
+    <b>${formatNumber(n)} / ${formatNumber(total)}</b>${words ? ` <span>${esc(words)}</span>` : ''}
   </p>`;
 
 // The art: the session's drawing (or the card's own scene), the scrim under whatever stands on it, the coach's portrait,
@@ -90,14 +90,15 @@ const artHtml = (session, own, bust, state) => html`
 const statHtml = c => html`
   <p class="sf-stat"><span class="sf-up" aria-hidden="true">${UP}</span><b>${esc(c.big)}</b> <span class="sf-unit">${esc(c.unit)}</span></p>`;
 
-// The plate that hires or buys, with the cost on its gold token plate. Its name says the whole of it.
-const buyHtml = (c, { action, word, label }) => {
+// The plate that hires or buys, with the cost on its gold token plate. It is named by its own text, so the name starts
+// with the word and the cost a person sees (a voice command says what it reads), then says "tokens" and what is bought
+// for a screen reader: "Hire 300 tokens, Development specialist".
+const buyHtml = (c, { action, word }) => {
   const off = c.state !== 'open',
     whyId = `sf-why-${action}-${c.key}`;
   return html`
-    <button class="secondary sf-buy" data-action="${action}" data-key="${esc(c.key)}" aria-label="${esc(label)}"${off ? ` disabled aria-describedby="${whyId}"` : ''}>
-      <span class="sf-buy-w">${off ? `<span class="sf-buy-lock" aria-hidden="true">${LOCK}</span>` : ''}${esc(word)}</span>
-      <span class="sf-price"><i class="sf-coin" aria-hidden="true"></i>${formatNumber(c.cost)}</span>
+    <button class="secondary sf-buy" data-action="${action}" data-key="${esc(c.key)}"${off ? ` disabled aria-describedby="${whyId}"` : ''}>
+      <span class="sf-buy-w">${off ? `<span class="sf-buy-lock" aria-hidden="true">${LOCK}</span>` : ''}${esc(word)}</span> <span class="sf-price"><i class="sf-coin" aria-hidden="true"></i>${formatNumber(c.cost)}<span class="sr-only"> ${t('chip.tokens')}, ${esc(c.name)}</span></span>
     </button>
     ${off ? whyHtml(c, whyId) : ''}`;
 };
@@ -126,11 +127,7 @@ export function coachCardHtml(c) {
         <p class="sf-stamp">${CHECK}<span>${t('office.onStaff')}</span></p>
         <button class="secondary small sf-dismiss" data-action="dismiss"${c.reason ? ` disabled aria-describedby="${whyId}"` : ''}>${t('office.dismiss')}</button>
         ${c.reason ? whyHtml(c, whyId) : ''}`
-    : buyHtml(c, {
-        action: 'hire',
-        word: t('office.hire'),
-        label: t('office.hireAria', { name: c.name, cost: c.cost }),
-      });
+    : buyHtml(c, { action: 'hire', word: t('office.hire') });
   return cardHtml(c, 'coach', COACH_ART[c.key], {
     body: `<h3 class="sf-name">${esc(c.name)}</h3>${statHtml(c)}<p class="sf-line">${esc(c.line)}</p>`,
     foot,
@@ -141,11 +138,7 @@ export function perkCardHtml(c) {
   const foot =
     c.state === 'owned'
       ? `<p class="sf-stamp">${CHECK}<span>${t('office.upgOwned')}</span></p>`
-      : buyHtml(c, {
-          action: 'upgrade',
-          word: t('office.buy'),
-          label: t('office.upgAria', { name: c.name, cost: c.cost, effect: c.line }),
-        });
+      : buyHtml(c, { action: 'upgrade', word: t('office.buy') });
   return cardHtml(c, 'perk', PERK_ART[c.key], {
     over: statHtml(c),
     body: `<h3 class="sf-name">${esc(c.name)}</h3><p class="sf-line">${esc(c.line)}</p>`,
@@ -167,7 +160,8 @@ function budgetHtml(s) {
 }
 
 // The page under its header. `blocked` is what stops every Shop purchase right now ('' when nothing does). The one
-// assistant's slot is a meter beside the heading: empty and ready, or filled.
+// assistant's slot is a meter beside the heading: empty and ready, or filled. While the Shop is blocked an empty slot
+// is only its count, since nobody can be hired into it.
 export function staffHtml(s, { blocked = '' } = {}) {
   const coaches = coachCards(s, blocked),
     perks = perkCards(s, blocked),
@@ -176,7 +170,7 @@ export function staffHtml(s, { blocked = '' } = {}) {
     <section class="office-section sf-sec sf-staff">
       <div class="sf-head">
         <h2 class="sf-h">${t('office.buildStaff')}</h2>
-        ${meterHtml(s.assistant ? 1 : 0, 1, t(s.assistant ? 'office.onStaff' : 'office.vacant'))}
+        ${meterHtml(s.assistant ? 1 : 0, 1, s.assistant ? t('office.onStaff') : blocked ? '' : t('office.vacant'))}
       </div>
       <div class="sf-grid sf-coaches">${coaches.map(coachCardHtml).join('')}</div>
     </section>

@@ -370,18 +370,21 @@ export default {
       detail: '+1 di abilità negli allenamenti di abilità',
       big: '+1',
       unit: 'abilità',
+      when: 'Negli allenamenti di abilità',
     },
     recovery: {
       name: 'Allenatore del recupero sportivo',
       detail: '+8 di energia col recupero; minor rischio di infortunio',
       big: '+8',
       unit: 'energia',
+      when: 'Col recupero; minor rischio di infortunio',
     },
     culture: {
       name: 'Responsabile della cultura di squadra',
       detail: '+3 di morale e intesa nelle cene di squadra',
       big: '+3',
       unit: 'morale e intesa',
+      when: 'Nelle cene di squadra',
     },
   },
   recruit: {
@@ -424,7 +427,6 @@ export default {
     assistantBody:
       'I ruoli di assistente sono scelte di gioco fittizie. I loro bonus si applicano alle tue sessioni di preparazione.',
     cost: '{{cost}} gettoni',
-    hireAria: 'Assumi {{name}} per {{cost}} gettoni',
     dismiss: 'Licenzia l’assistente',
     upgTitle: 'Potenziamenti del programma',
     upgBody:
@@ -433,7 +435,6 @@ export default {
       'Prossima partita: guadagni {{lo}} gettoni dopo una sconfitta o {{hi}} dopo una vittoria, pagati {{upkeep}} di mantenimento del vice e {{travel}} di trasferta.',
     upgBuy: 'Compra · {{cost}} gettoni',
     upgOwned: 'Acquistato',
-    upgAria: 'Compra {{name}} per {{cost}} gettoni. {{effect}}',
     hire: 'Assumi',
     buy: 'Compra',
     onStaff: 'Nello staff',
@@ -2212,25 +2213,25 @@ export default {
   upg: {
     film: {
       name: 'Sala video',
-      fx: 'Scoutare un avversario è gratis.',
+      fx: 'Invece di {{cost}} gettoni ogni volta',
       big: 'Gratis',
       unit: 'scouting',
     },
     facility: {
       name: 'Centro di allenamento',
-      fx: '+10% di abilità guadagnata con gli allenamenti.',
+      fx: 'Con gli allenamenti',
       big: '+10%',
       unit: 'abilità',
     },
     nutrition: {
       name: 'Piano nutrizionale',
-      fx: '+3 energia per ogni giocatore dopo ogni partita.',
+      fx: 'Ogni giocatore, dopo ogni partita',
       big: '+3',
       unit: 'energia',
     },
     tutor: {
       name: 'Centro di tutoraggio',
-      fx: 'Il calo di GPA a partita si dimezza.',
+      fx: 'A partita',
       big: '½',
       unit: 'calo di GPA',
     },

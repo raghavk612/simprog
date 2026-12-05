@@ -296,18 +296,21 @@ export default {
       detail: '+1 skill on skill practices',
       big: '+1',
       unit: 'skill',
+      when: 'On skill practices',
     },
     recovery: {
       name: 'Sports recovery coach',
       detail: '+8 energy on recovery; lower injury risk',
       big: '+8',
       unit: 'energy',
+      when: 'On recovery; lower injury risk',
     },
     culture: {
       name: 'Culture builder',
       detail: '+3 morale and chemistry on team dinners',
       big: '+3',
       unit: 'morale and chemistry',
+      when: 'On team dinners',
     },
   },
   recruit: {
@@ -423,7 +426,6 @@ export default {
     assistantBody:
       'Assistant roles are fictional game choices. Their bonuses apply to your preparation sessions.',
     cost: '{{cost}} tokens',
-    hireAria: 'Hire {{name}} for {{cost}} tokens',
     dismiss: 'Dismiss assistant',
     upgTitle: 'Program upgrades',
     upgBody:
@@ -432,7 +434,6 @@ export default {
       'Next game: you earn {{lo}} tokens after a loss or {{hi}} after a win, once {{upkeep}} assistant upkeep and {{travel}} travel are paid.',
     upgBuy: 'Buy · {{cost}} tokens',
     upgOwned: 'Owned',
-    upgAria: 'Buy {{name}} for {{cost}} tokens. {{effect}}',
     hire: 'Hire',
     buy: 'Buy',
     onStaff: 'On staff',
@@ -1992,25 +1993,25 @@ export default {
   upg: {
     film: {
       name: 'Film room',
-      fx: 'Scouting an opponent is free.',
+      fx: 'Instead of {{cost}} tokens each time',
       big: 'Free',
       unit: 'scouting',
     },
     facility: {
       name: 'Training facility',
-      fx: '+10% skill gained from practice.',
+      fx: 'From practice',
       big: '+10%',
       unit: 'skill',
     },
     nutrition: {
       name: 'Nutrition plan',
-      fx: '+3 energy for every player after each game.',
+      fx: 'Every player, after each game',
       big: '+3',
       unit: 'energy',
     },
     tutor: {
       name: 'Tutor center',
-      fx: 'GPA lost per game is halved.',
+      fx: 'Per game',
       big: '½',
       unit: 'GPA loss',
     },

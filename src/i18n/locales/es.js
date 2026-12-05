@@ -371,18 +371,21 @@ export default {
       detail: '+1 de habilidad en los entrenamientos de habilidad',
       big: '+1',
       unit: 'habilidad',
+      when: 'En los entrenamientos de habilidad',
     },
     recovery: {
       name: 'Entrenador de recuperación deportiva',
       detail: '+8 de energía al recuperarse; menos riesgo de lesión',
       big: '+8',
       unit: 'energía',
+      when: 'Al recuperarse; menos riesgo de lesión',
     },
     culture: {
       name: 'Impulsor de la cultura del equipo',
       detail: '+3 de moral y química en las cenas de equipo',
       big: '+3',
       unit: 'moral y química',
+      when: 'En las cenas de equipo',
     },
   },
   recruit: {
@@ -425,7 +428,6 @@ export default {
     assistantBody:
       'Los puestos de asistente son opciones ficticias del juego. Sus bonificaciones se aplican a tus sesiones de preparación.',
     cost: '{{cost}} fichas',
-    hireAria: 'Contratar a {{name}} por {{cost}} fichas',
     dismiss: 'Despedir al asistente',
     upgTitle: 'Mejoras del programa',
     upgBody:
@@ -434,7 +436,6 @@ export default {
       'Próximo partido: ganas {{lo}} fichas si pierdes o {{hi}} si ganas, tras pagar {{upkeep}} de mantenimiento del asistente y {{travel}} de viaje.',
     upgBuy: 'Comprar · {{cost}} fichas',
     upgOwned: 'Comprada',
-    upgAria: 'Comprar {{name}} por {{cost}} fichas. {{effect}}',
     hire: 'Contratar',
     buy: 'Comprar',
     onStaff: 'En el cuerpo técnico',
@@ -2189,25 +2190,25 @@ export default {
   upg: {
     film: {
       name: 'Sala de video',
-      fx: 'Explorar al rival es gratis.',
+      fx: 'En lugar de {{cost}} fichas cada vez',
       big: 'Gratis',
       unit: 'exploración',
     },
     facility: {
       name: 'Centro de entrenamiento',
-      fx: '+10 % de habilidad ganada en los entrenamientos.',
+      fx: 'En los entrenamientos',
       big: '+10 %',
       unit: 'habilidad',
     },
     nutrition: {
       name: 'Plan de nutrición',
-      fx: '+3 de energía para cada jugador después de cada partido.',
+      fx: 'Cada jugador, después de cada partido',
       big: '+3',
       unit: 'energía',
     },
     tutor: {
       name: 'Centro de tutorías',
-      fx: 'La pérdida de GPA por partido se reduce a la mitad.',
+      fx: 'Por partido',
       big: '½',
       unit: 'pérdida de GPA',
     },

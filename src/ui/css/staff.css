@@ -88,7 +88,7 @@
   width: 20px;
   height: 12px;
   background: var(--panel-3);
-  transform: skewX(-22deg);
+  transform: skewX(calc(-1 * atan(var(--slant))));
 }
 .sf-pips i.on {
   background: var(--sec-shop-text);
@@ -317,7 +317,8 @@
 /* The plate that hires or buys: the button is a rectangle with its focus ring whole, the slanted plate its ::before.
    The word stands at its start and the cost at its end, on a dark plate of its own, in gold. */
 .sf-card .sf-buy {
-  --h: calc(46px * var(--ts, 1) * var(--ls, 1));
+  /* never under a finger's 44px, however small the text size */
+  --h: max(44px, calc(46px * var(--ts, 1) * var(--ls, 1)));
   --s: calc(var(--h) * var(--slant));
   position: relative;
   isolation: isolate;

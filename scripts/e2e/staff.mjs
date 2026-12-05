@@ -11,6 +11,8 @@ const SAVE_KEY = 'kangs-three-season-v2';
 const COSTS = { recovery: 300, facility: 450 }; // E.staff, E.UPGRADES
 const NEAR_PX = 12; // a reason is "next to" its plate within this, beside it or under it
 const POOR_TOKENS = 100;
+const SMALLEST_TEXT = 0.7; // TEXT_SCALE.min in src/settings.js
+const MIN_TARGET_PX = 44;
 
 const onStaff = (name, run, extra = {}) => ({
   name,
@@ -69,6 +71,12 @@ function staffNow(saveKey) {
   return {
     cards,
     byKey: Object.fromEntries(cards.map(c => [c.key, c])),
+    // every plate a person can press or is told why not: Hire, Buy and Dismiss, by its box
+    plates: [...app.querySelectorAll('.sf-buy, .sf-dismiss')].map(b => ({
+      what: `${b.dataset.action}:${b.dataset.key ?? ''}`,
+      w: Math.round(box(b).width),
+      h: Math.round(box(b).height),
+    })),
     meters: [...app.querySelectorAll('.sf-meter')].map(m => m.textContent.replace(/\s+/g, ' ').trim()),
     saved: { tokens: saved.tokens, assistant: saved.assistant ?? null, upgrades: saved.upgrades ?? [] },
     focus: document.activeElement?.dataset?.action
@@ -132,6 +140,11 @@ export const scenarios = [
         `three coaches can be hired (${JSON.stringify(before.cards.filter(c => c.kind === 'coach'))})`,
       );
       h.check(/^0 \/ 1 /.test(before.meters[0]), `the slot is empty (${before.meters[0]})`);
+      // Label in Name: the browser's own name for the plate starts with the word and the cost it shows
+      const named = await page
+        .getByRole('button', { name: 'Hire 300 tokens, Sports recovery coach', exact: true })
+        .count();
+      h.check(named === 1, `the plate is named by what it shows, then what it buys (${named})`);
 
       await page.click('#app [data-action="hire"][data-key="recovery"]');
       await page.waitForSelector('#app .sf-card[data-key="recovery"].is-owned');
@@ -218,6 +231,10 @@ export const scenarios = [
       h.check(await h.open('staff'), 'Staff opens');
       const s = await now(page);
       h.check(s.cards.length === 7, `three coaches and four upgrades (${s.cards.length})`);
+      h.check(
+        s.meters[0] === '0 / 1',
+        `the empty slot is only its count, not "ready to hire" (${s.meters[0]})`,
+      );
       for (const c of s.cards) {
         h.check(c.state === 'blocked' && c.disabled === true, `${c.key} is blocked (${JSON.stringify(c)})`);
         h.check(/finish the current game/i.test(c.why), `${c.key} says why (${c.why})`);
@@ -249,7 +266,7 @@ export const scenarios = [
         })),
       );
       h.check(
-        plates.every(p => p.opacity === 1 && /^\d+$/.test(p.cost)),
+        plates.every(p => p.opacity === 1 && /^\d+ /.test(p.cost)),
         `no plate is washed out (${JSON.stringify(plates)})`,
       );
     },
@@ -305,6 +322,36 @@ export const scenarios = [
       h.check(!small.length, `every control is a 44 px target (${small.join('; ')})`);
     },
   })),
+  ...[
+    ['a phone', UPRIGHT, true],
+    ['a laptop', LAPTOP, false],
+  ].map(([where, viewport, touch]) =>
+    onStaff(
+      `staff: at the smallest text size every plate is still a 44 px target on ${where}`,
+      async (page, h) => {
+        const open = await now(page);
+        h.check(open.plates.length === 7, `seven plates (${open.plates.length})`);
+        await page.click('#app [data-action="hire"][data-key="recovery"]');
+        await page.waitForSelector('#app .sf-card[data-key="recovery"].is-owned');
+        // the hired card pops, and a box measured mid-pop is the scaled one
+        await page.waitForFunction(() => !document.querySelector('#app .sf-card.pop'));
+        const hired = await now(page);
+        h.check(
+          hired.plates.some(p => p.what === 'dismiss:'),
+          'Dismiss is there once a coach is hired',
+        );
+        for (const [state, plates] of [
+          ['before a hire', open.plates],
+          ['after it', hired.plates],
+        ]) {
+          const small = plates.filter(p => p.w < MIN_TARGET_PX || p.h < MIN_TARGET_PX);
+          h.check(!small.length, `${state}: none under ${MIN_TARGET_PX}px (${JSON.stringify(small)})`);
+        }
+        h.check(hired.wide <= 1, `and the page is no wider than the window (${hired.wide}px)`);
+      },
+      { viewport, touch, settings: { textScale: SMALLEST_TEXT } },
+    ),
+  ),
   onStaff(
     'staff: a hire pops its card once, and any input ends it',
     async (page, h) => {

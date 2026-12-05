@@ -364,18 +364,21 @@ export default {
       detail: 'スキル練習でスキル +1',
       big: '+1',
       unit: 'スキル',
+      when: 'スキル練習で',
     },
     recovery: {
       name: 'スポーツ回復コーチ',
       detail: '回復で体力 +8、負傷リスクが低下',
       big: '+8',
       unit: '体力',
+      when: '回復で、負傷リスクが低下',
     },
     culture: {
       name: 'チーム文化づくり担当',
       detail: 'チームディナーで士気とチームワーク +3',
       big: '+3',
       unit: '士気とチームワーク',
+      when: 'チームディナーで',
     },
   },
   recruit: {
@@ -417,7 +420,6 @@ export default {
     buildStaff: 'アシスタントコーチ',
     assistantBody: 'アシスタントの役割は架空のゲーム上の選択です。ボーナスは準備セッションに適用されます。',
     cost: '{{cost}} トークン',
-    hireAria: '{{name}} を {{cost}} トークンで採用',
     dismiss: 'アシスタントを解任',
     upgTitle: 'プログラム強化',
     upgBody:
@@ -426,7 +428,6 @@ export default {
       '次の試合：アシスタント維持費 {{upkeep}} と遠征費 {{travel}} を引いて、負けなら {{lo}}、勝てば {{hi}} トークンを獲得します。',
     upgBuy: '購入 · {{cost}} トークン',
     upgOwned: '購入済み',
-    upgAria: '{{name}}を{{cost}}トークンで購入。{{effect}}',
     hire: '採用',
     buy: '購入',
     onStaff: '在籍中',
@@ -2134,25 +2135,25 @@ export default {
   upg: {
     film: {
       name: '映像ルーム',
-      fx: '相手の偵察が無料になります。',
+      fx: '毎回の {{cost}} トークンが不要',
       big: '無料',
       unit: '偵察',
     },
     facility: {
       name: 'トレーニング施設',
-      fx: '練習で得るスキルが10%増えます。',
+      fx: '練習で',
       big: '+10%',
       unit: 'スキル',
     },
     nutrition: {
       name: '栄養プラン',
-      fx: '各試合後、全選手のエネルギーが3回復します。',
+      fx: '全選手、各試合後',
       big: '+3',
       unit: 'エネルギー',
     },
     tutor: {
       name: '学習サポートセンター',
-      fx: '試合ごとのGPA低下が半分になります。',
+      fx: '試合ごと',
       big: '½',
       unit: 'GPA低下',
     },
