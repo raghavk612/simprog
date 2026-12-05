@@ -350,6 +350,7 @@ export class BroadcastLook {
         const aoRender = ao.render.bind(ao);
         ao.render = (...args) => {
           const off = a.people.filter(p => p.visible && (p.userData.nearFade ?? 1) < 0.999);
+          if (a.ball?.visible && (a.ballNearFade ?? 1) < 0.999) off.push(a.ball);
           for (const p of off) p.visible = false;
           try {
             aoRender(...args);
