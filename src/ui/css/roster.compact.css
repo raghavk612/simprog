@@ -249,6 +249,7 @@
   :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] {
     --pc-w: 100%;
     --pc-u: calc(100cqw / 100);
+    --pc-lit: 2px; /* the lit rim (card.css), slimmer on a card this small */
     aspect-ratio: 25 / 27;
   }
   :root[data-mode='compact']

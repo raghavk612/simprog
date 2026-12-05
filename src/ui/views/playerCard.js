@@ -38,11 +38,22 @@ const stat = v => formatNumber(Math.round((Number(v) || 0) * 10) / 10);
 // One player's card. `size` is big, small or mini and `role` starter or bench. `action` is the hit area's data-action,
 // `picked` marks the bench player picked for a swap, `pending` is that player's name on every starter while the pick
 // is on, `stats` adds the stats strip and the profile button, and `describedBy` is the id of a line outside the card that
-// a screen reader says after the card's name (the Locker room's mood and status).
+// a screen reader says after the card's name (the Locker room's mood and status). `lit` gives the card the steady gold
+// rim and the light that can run round it (the Roster's starting five, R85; card.css): the light is its own layer over
+// the rim, a ring that covers none of the face.
 export function playerCardHtml(
   p,
   { state, avatar },
-  { size, role, action = 'player', picked = false, pending = '', stats = true, describedBy = '' },
+  {
+    size,
+    role,
+    action = 'player',
+    picked = false,
+    pending = '',
+    stats = true,
+    describedBy = '',
+    lit = false,
+  },
 ) {
   const r = E.ratings(p),
     id = esc(p.id),
@@ -66,7 +77,14 @@ export function playerCardHtml(
   });
   // a bench card that is picked to swap in is a toggle, and says whether it is pressed
   const pressed = role === 'bench' && action !== 'player' ? ` aria-pressed="${!!picked}"` : '';
-  const classes = ['pc', `pc-${size}`, `pc-${cardTier(r.ovr)}`, picked && 'pc-picked', out && 'pc-out'];
+  const classes = [
+    'pc',
+    `pc-${size}`,
+    `pc-${cardTier(r.ovr)}`,
+    lit && 'pc-lit',
+    picked && 'pc-picked',
+    out && 'pc-out',
+  ];
   return html`
     <div class="${classes.filter(Boolean).join(' ')}" data-id="${id}" data-role="${role}">
       <button class="pc-main" data-action="${esc(action)}" data-id="${id}" aria-label="${esc(name)}"${pressed}${described ? ` aria-describedby="${esc(described)}"` : ''}></button>
@@ -93,5 +111,6 @@ export function playerCardHtml(
           </span>
         </span>
       </span>
+      ${lit ? '<span class="pc-shine" aria-hidden="true"><i></i></span>' : ''}
     </div>`;
 }

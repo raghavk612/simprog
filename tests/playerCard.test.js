@@ -118,3 +118,19 @@ test('a bench card that can be picked says whether it is, and no other card is a
     /aria-pressed/,
   );
 });
+
+// R85: the lit rim is the Roster's starting five's. Game day's five and the Locker room draw the card without it.
+test('a card is lit only when asked: the class and the rim’s light, hidden from screen readers', () => {
+  const s = season(),
+    p = s.players.find(x => x.starter),
+    ctx = { state: s, avatar: () => '' };
+  const plain = playerCardHtml(p, ctx, { size: 'big', role: 'starter' }),
+    lit = playerCardHtml(p, ctx, { size: 'big', role: 'starter', lit: true });
+  assert.doesNotMatch(plain, /pc-lit|pc-shine/);
+  assert.match(lit, /class="pc pc-big pc-\w+ pc-lit"/);
+  assert.match(
+    lit,
+    /<\/span><span class="pc-shine" aria-hidden="true"><i><\/i><\/span>\s*<\/div>$/,
+    'after the rim, so over it',
+  );
+});

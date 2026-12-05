@@ -35,7 +35,7 @@ import { home } from './screens/home.js';
 import { hub } from './screens/hub.js';
 import { hubTeam, hubSeason, hubShop, noteBreakVisit } from './screens/hubs.js';
 import { lockers } from './screens/lockers.js';
-import { roster } from './screens/roster.js';
+import { roster, courtShine } from './screens/roster.js';
 import { practice } from './screens/prep.js';
 import { recruit, staffView, skillsView, gear } from './screens/breaks.js';
 import { navGroup, parentOf, subTabs, breakFoot, tabNumber, tabTarget } from './nav.js';
@@ -364,6 +364,7 @@ export function render() {
     window.scrollTo(0, keep.y);
   }
   syncPickers(); // a dropdown that was open opens again over the redrawn page
+  courtShine(view === 'roster'); // the Roster's starting five sweep as it opens and where the five changed (R85)
 }
 // The ghost word is sized to show whole in its span (pageHead.js ghostFit), on two lines where a name of several words
 // needs that: measured after each render, when the window is resized, once the fonts have loaded and when the text size

@@ -132,6 +132,7 @@
     :root[data-mode='full'] .st-leads > .st-name,
     :root[data-mode='full'] .st-detail .st-leads.none,
     .ct-count,
+    .ct-tool,
     .ct-meter > dt,
     .ct-avg,
     .ct-delta,
@@ -1554,6 +1555,14 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .pc.drop-ok .pc-rim::before {
   background: var(--score);
 }
+/* The Roster's lit card (R85): no light runs round it, and its steady rim is a clear edge in the palette's yellow
+   outside the white one (3px, or 2px on a phone). */
+.a11y-high-contrast .pc-shine {
+  display: none;
+}
+.a11y-high-contrast .pc-lit .pc-rim::after {
+  background: var(--score);
+}
 .a11y-high-contrast :is(.pc-face, .pc-stats, .pc-ovr span) {
   background: var(--page);
 }
@@ -1628,6 +1637,14 @@ dialog:has(.settings) .modal-content {
   }
   .pc-picked .pc-main {
     border-color: Highlight;
+  }
+  /* the lit card's rim is its button's own outline, twice as thick; nothing runs round it */
+  .pc-shine,
+  .pc-lit .pc-rim::after {
+    display: none;
+  }
+  .pc-lit .pc-main {
+    border-width: 4px;
   }
 }
 
@@ -1997,6 +2014,15 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .ct-empty.drop-ok {
   outline: 4px solid var(--score);
 }
+/* The tools are high contrast's own buttons (white on black; the way forward black on white), each with its icon:
+   the plates and the gold tabs go. */
+.a11y-high-contrast .ct-tool::before,
+.a11y-high-contrast .ct-tool-ic::before {
+  display: none;
+}
+.a11y-high-contrast .ct-tool-ic {
+  color: inherit;
+}
 @media (forced-colors: active) {
   .ct-court::before,
   .ct-lines {
@@ -2019,6 +2045,13 @@ dialog:has(.settings) .modal-content {
   }
   .ct-empty.drop-ok {
     outline: 4px solid Highlight;
+  }
+  .ct-tool::before,
+  .ct-tool-ic::before {
+    display: none;
+  }
+  .ct-tool-ic {
+    color: inherit;
   }
   .ct-ring {
     border-color: CanvasText;

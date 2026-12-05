@@ -13,7 +13,15 @@ import { show } from '../dialogs.js';
 import { notify } from '../toast.js';
 import { app, modal } from '../page.js';
 import { render } from '../shell.js';
-import { courtHtml, courtOrder, courtLocked, flipOrder, swapStarter, teamTools } from '../views/court.js';
+import {
+  courtHtml,
+  courtOrder,
+  courtLocked,
+  flipOrder,
+  shineStep,
+  swapStarter,
+  teamTools,
+} from '../views/court.js';
 import { lastName } from '../views/playerCard.js';
 import { profileHtml, arcWords, NAME_MAX } from '../views/profile.js';
 import { MOTION_MS, afterMotion, countTo, flight, playOnce, reducedMotion, tween } from '../uiMotion.js';
@@ -24,7 +32,9 @@ import { MOTION_MS, afterMotion, countTo, flight, playOnce, reducedMotion, tween
 //
 // On the court a bench player is picked and then a starter pressed, or one is dragged onto the other, and the two swap.
 // render() rebuilds the page, so nothing moves inside a render: a swap notes where every card was, and after the render
-// the cards that changed places fly there from where they were.
+// the cards that changed places fly there from where they were. The five on the court are lit cards: a light runs
+// round their gold rims once as the Roster opens and where the five changed (courtShine, at the end of the court's
+// part).
 let rosterFull = false;
 let rosterSel = null; // the player shown on the card in Full stats
 
@@ -326,19 +336,23 @@ function seat(inId, outId = null, dropped = null) {
   }
   ui.rosterPick = null;
   save();
+  shineHeld = [];
   render();
+  const lit = shineHeld;
+  shineHeld = null;
   if (!app.contains(document.activeElement)) mainEl(inId)?.focus({ preventScroll: true });
   const said =
     outId === null
       ? t('roster.started', { name: last(inId) })
       : t('roster.swapped', { in: last(inId), out: last(outId) });
   notify(said, { type: 'success' });
-  flyCards(before, inId, dropped);
+  flyCards(before, inId, dropped, lit);
 }
 // After the render: every card that changed places (the one or two that moved, and any starter the new five moved to
 // another spot) flies there from where it was, and once they have landed on their own the floor ring under the new
-// starter bursts. An input mid-flight lands them at once, with no burst. Under reduced motion nothing flies.
-function flyCards(before, inId, dropped) {
+// starter bursts and the rims of the starters in `lit` sweep. An input mid-flight lands them at once, with no burst
+// and no sweep. Under reduced motion nothing flies.
+function flyCards(before, inId, dropped, lit) {
   if (reducedMotion()) return;
   for (const el of cardEls()) {
     const id = +el.dataset.id,
@@ -346,8 +360,45 @@ function flyCards(before, inId, dropped) {
     if (was && id !== dropped && was.place !== placeOf(el)) flight(was.rect, el);
   }
   afterMotion(MOTION_MS.flight, natural => {
-    if (natural) playOnce(mainEl(inId)?.closest('.ct-spot')?.querySelector('.ct-ring'), 'burst');
+    if (!natural) return;
+    playOnce(mainEl(inId)?.closest('.ct-spot')?.querySelector('.ct-ring'), 'burst');
+    sweep(lit);
   });
+}
+
+// ---- The starting five's shine (ruling R85) ----
+//
+// A starter's card rests on a steady gold rim (card.css .pc-lit). A light runs round it once when the Roster opens (all
+// five, a moment apart) and right after the five change, on the cards that changed (views/court.js shineStep says
+// which, and stops after SHINE_PLAYS sweeps a visit). It is played once (uiMotion.js playOnce: the class is `pc-glint`,
+// so Fewer flashes leaves it out as reduced motion does), any input ends it, and nothing loops. High contrast and
+// forced colours show the rim alone.
+let shine = null; // the visit so far (shineStep's memo), from the Roster's opening until another page shows
+let shineHeld = null; // while seat() draws a swap: the cards to sweep once the flights have landed
+const rimOnly = () =>
+  document.documentElement.classList.contains('a11y-high-contrast') ||
+  matchMedia('(forced-colors: active)').matches;
+// The light runs round each of these starters' rims, one after the other in the order given.
+function sweep(ids) {
+  if (rimOnly()) return;
+  ids.forEach((id, i) => {
+    const card = mainEl(id)?.closest('.pc');
+    card?.style.setProperty('--pc-glint-i', i);
+    playOnce(card, 'pc-glint');
+  });
+}
+// shell.js render() calls this after every draw, with whether the Roster is the page. A swap's own sweep waits for its
+// flights (seat holds it); every other change to the five sweeps at once.
+export function courtShine(onRoster) {
+  if (!onRoster) {
+    shine = null;
+    return;
+  }
+  const spots = rosterFull ? null : courtOrder(state).starters.map(p => p?.id ?? null),
+    step = shineStep(shine, spots);
+  shine = step.memo;
+  if (shineHeld) shineHeld = step.ids;
+  else sweep(step.ids);
 }
 // The carousel's dots: the one for the spot nearest the row's middle is on. The row tells of its scroll (main.js), and
 // render() puts the row back where it was, which scrolls it again.

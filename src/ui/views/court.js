@@ -19,6 +19,16 @@ const PLUS =
   '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>';
 const CROSS =
   '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+// The tools' icons, drawn on each plate's gold tab: the captain's armband with its C, a stats table, and a star for the
+// best five.
+const TOOL_ICONS = {
+  captain:
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8.4l18-3.2v10.4L3 18.8z"/><path d="M14.4 9.7a3.2 3.2 0 1 0 0 4.6"/></svg>',
+  stats:
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v14H4zM4 9.7h16M4 14.3h16M9.5 5v14"/></svg>',
+  five: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ct-solid" d="M12 2.8l2.7 5.7 6.2.8-4.5 4.3 1.1 6.2-5.5-3-5.5 3 1.1-6.2-4.5-4.3 6.2-.8z"/></svg>',
+};
+export const SHINE_PLAYS = 3; // R85: the starters' sweep plays about three times a visit, then the rim rests
 // The half court's lines, basket at the top: the key and its arc, the three-point line, the backboard, the rim and the
 // lane's hash lines. Stretched to the court's box, with strokes that keep their width.
 const LINES = html`
@@ -119,6 +129,20 @@ export function teamTools(s) {
   };
 }
 
+/* Which starters' rims sweep after a draw (R85), and what to remember for the next one. `memo` is the visit so far
+   (null as the Roster opens): the player on each spot when the court last showed, and how many sweeps have played.
+   `spots` is who stands on each spot now (an id, or null for an empty one), or null while Full stats covers the court.
+   The court's first showing sweeps all five; after that only the spots whose player changed (a swap, "Pick my best
+   five", a starter ticked in Full stats), in spot order. Once SHINE_PLAYS have played, a change lands on the steady
+   rim. */
+export function shineStep(memo, spots) {
+  const was = memo ?? { spots: null, plays: 0 };
+  if (!spots) return { memo: was, ids: [] };
+  const changed = spots.filter((id, i) => id !== null && id !== was.spots?.[i]),
+    ids = was.plays < SHINE_PLAYS ? changed : [];
+  return { memo: { spots: [...spots], plays: was.plays + (ids.length ? 1 : 0) }, ids };
+}
+
 // ---- The markup ----
 
 // The "Starting five rating" meter: the mean OVR as bars and a number, then "Best" or how far below the best five it
@@ -137,22 +161,36 @@ function meterHtml(s) {
       <dd><span class="ct-bars" aria-hidden="true">${bars}</span><b class="ct-avg">${oneDecimalText(rating.avg)}</b>${delta}</dd>
     </dl>`;
 }
+// One of the tools: a slanted plate with its icon on a gold tab and its words, which are its whole name (roster.css
+// .ct-tool). `way` makes it the purple way forward; `attrs` are the button's own.
+const toolHtml = ({ action, icon, label, way = false, attrs = '' }) =>
+  `<button class="ct-tool ${way ? 'primary' : 'secondary'}" data-action="${action}"${attrs ? ` ${attrs}` : ''}><span class="ct-tool-ic" aria-hidden="true">${TOOL_ICONS[icon]}</span><span class="ct-tool-l">${label}</span></button>`;
+// The captain plate's two lines: a small line over the large one. With a captain that is "Captain:" over the name,
+// cut from the one sentence ("Captain: {{name}}") wherever a language puts the name; with none, "No captain yet" over
+// "Name captain", with the dot between them kept for a screen reader. Read through, the words are the sentence the
+// button always said.
+const NAME_MARK = '\u0001';
+function captainWords(cap) {
+  const small = text => (text ? `<span class="ct-tool-k">${text}</span>` : ''),
+    large = text => `<span class="ct-tool-n">${text}</span>`;
+  if (!cap) return `${small(t('flow.noCaptain'))}<span class="sr-only"> · </span>${large(t('captain.name'))}`;
+  const [lead, tail = ''] = t('flow.captain', { name: NAME_MARK }).split(NAME_MARK);
+  return small(lead) + large(esc(cap.name)) + small(tail);
+}
 // The row above the court: the roster's count, the meter, then today's tools. "Pick my best five" is the purple only
 // while it is the way forward.
 function headHtml(s) {
   const { cap, capFor, balance, fix } = teamTools(s),
-    captain = cap
-      ? t('flow.captain', { name: esc(cap.name) })
-      : `${t('flow.noCaptain')} · ${t('captain.name')}`;
+    captain = captainWords(cap);
   return html`
     <div class="ct-head">
       <p class="ct-count">${t('nav.groups.team')} · ${t('roster.spots', { n: formatNumber(s.players.length) })}</p>
       ${meterHtml(s)}
       <div class="ct-tools">
         ${balance ? `<span class="pill ct-balance">${t('roster.balance', { list: balance })}</span>` : ''}
-        ${capFor ? `<button class="secondary small" data-action="roster-captain" data-id="${esc(capFor.id)}">${captain}</button>` : ''}
-        <button class="secondary" data-action="roster-full">${t('roster.fullStats')}</button>
-        <button class="${fix ? 'primary' : 'secondary'}" data-action="auto-lineup">${t('flow.bestFive')}</button>
+        ${capFor ? toolHtml({ action: 'roster-captain', icon: 'captain', label: captain, attrs: `data-id="${esc(capFor.id)}"` }) : ''}
+        ${toolHtml({ action: 'roster-full', icon: 'stats', label: t('roster.fullStats') })}
+        ${toolHtml({ action: 'auto-lineup', icon: 'five', label: t('flow.bestFive'), way: fix })}
       </div>
     </div>`;
 }
@@ -176,7 +214,7 @@ export function courtHtml(s, ctx, { pick = null } = {}) {
   const spot = (p, i) => html`
     <li class="ct-spot${p ? '' : ' ct-empty'}" data-spot="${i}">
       <span class="ct-ring" aria-hidden="true"></span>
-      ${p ? playerCardHtml(p, cards, { size: 'big', role: 'starter', action, pending }) : picked ? open : ''}
+      ${p ? playerCardHtml(p, cards, { size: 'big', role: 'starter', action, pending, lit: true }) : picked ? open : ''}
     </li>`;
   const seat = p =>
     `<li>${playerCardHtml(p, cards, { size: 'small', role: 'bench', action, picked: p === picked })}</li>`;

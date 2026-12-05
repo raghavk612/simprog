@@ -497,6 +497,96 @@
     transition: transform var(--t-feedback) var(--ease-game);
   }
 }
+/* ---- The lit card: the Roster's starting five (playerCardHtml's `lit`; ruling R85) ----
+   A steady gold rim outside the tier's metal, at the card's own lean: the rim's ::after, a plate --pc-lit wider than
+   the card all round and behind its metal (it is that much wider again at each side by the lean, so its slanted edges
+   stand as far from the card's as its top and bottom do). That is the card at rest, and all of it under reduced motion,
+   Fewer flashes and high contrast.
+   The light that runs round it is .pc-shine, a layer of its own over the rim: clipped to a ring (the gold rim and the
+   metal, with the face left out, so it covers no word and no portrait), it holds one square of light, two comets
+   opposite each other, which turns once about the card's middle. The square is a composited layer that only turns and
+   fades, and the ring's clip never changes, so five of them cost a 2-core laptop little. It plays only while
+   roster.js puts .pc-glint on the card (uiMotion.js playOnce: once, ended by any input, and never under reduced
+   motion or Fewer flashes), so it never loops; --pc-glint-i staggers the five. The card's own opacity is not touched
+   (it can be a flight's target), and the layer takes no presses. */
+.pc-lit {
+  --pc-lit: 3px;
+}
+.pc-lit .pc-rim::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--pc-lit)) calc(-1 * var(--pc-lit) * (1 + var(--pc-k)));
+  z-index: -1;
+  background: var(--tier-gold);
+  clip-path: polygon(
+    calc((100cqh + 2 * var(--pc-lit)) * var(--pc-k)) 0,
+    100% 0,
+    calc(100% - (100cqh + 2 * var(--pc-lit)) * var(--pc-k)) 100%,
+    0 100%
+  );
+}
+.pc-shine {
+  --lx: calc(var(--pc-lit) * (1 + var(--pc-k))); /* how far it stands out at each side */
+  --so: calc((100cqh + 2 * var(--pc-lit)) * var(--pc-k)); /* the lean on its own height */
+  --si: calc((100cqh - 6px) * var(--pc-k)); /* the face's lean, 3px inside the card */
+  --ix: calc(var(--lx) + 3px); /* the face's sides and its top and bottom, in this box */
+  --iy: calc(var(--pc-lit) + 3px);
+  position: absolute;
+  inset: calc(-1 * var(--pc-lit)) calc(-1 * var(--lx));
+  z-index: 1;
+  overflow: hidden; /* the square of light is larger than the card: it must add nothing to a row's scroll */
+  pointer-events: none;
+  clip-path: polygon(
+    evenodd,
+    var(--so) 0,
+    100% 0,
+    calc(100% - var(--so)) 100%,
+    0 100%,
+    var(--so) 0,
+    calc(var(--ix) + var(--si)) var(--iy),
+    calc(100% - var(--ix)) var(--iy),
+    calc(100% - var(--ix) - var(--si)) calc(100% - var(--iy)),
+    var(--ix) calc(100% - var(--iy)),
+    calc(var(--ix) + var(--si)) var(--iy)
+  );
+}
+.pc-rim + .pc-shine > i {
+  position: absolute;
+  top: calc(50% - 75cqh);
+  left: calc(50% - 75cqh);
+  width: 150cqh;
+  height: 150cqh;
+  background: conic-gradient(
+    transparent 0 20%,
+    color-mix(in srgb, var(--tier-gold) 70%, transparent) 32%,
+    var(--art-ink) 42% 49%,
+    transparent 50% 70%,
+    color-mix(in srgb, var(--tier-gold) 70%, transparent) 82%,
+    var(--art-ink) 92% 99%,
+    transparent
+  );
+  opacity: 0;
+}
+@keyframes pc-glint {
+  0% {
+    opacity: 0;
+    transform: rotate(0turn);
+  }
+  12%,
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pc-glint > .pc-shine > i {
+    animation: pc-glint calc(2 * var(--t-feedback)) cubic-bezier(0.4, 0, 0.4, 1)
+      calc(var(--pc-glint-i, 0) * 80ms) 1 both;
+  }
+}
 /* Smaller cards: the bench's keep every part at smaller type; the mini card (a phone's sideways court) keeps the
    overall, the portrait and the last name (its name says the rest). */
 .pc-small .pc-ovr b {

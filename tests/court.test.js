@@ -11,6 +11,8 @@ import {
   swapStarter,
   courtHtml,
   bestFiveStands,
+  shineStep,
+  SHINE_PLAYS,
 } from '../src/ui/views/court.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
@@ -177,13 +179,13 @@ test('Pick my best five is the purple only while the lineup has a problem; the o
   const s = season();
   E.endBreak(s);
   const fine = courtHtml(s, ctx, { pick: null });
-  assert.match(fine, /<button class="secondary" data-action="auto-lineup"/);
+  assert.match(fine, /<button class="ct-tool secondary" data-action="auto-lineup"/);
   for (const action of ['roster-full', 'roster-captain'])
     assert.match(fine, new RegExp(`data-action="${action}"`));
   assert.match(fine, /class="pill ct-balance"/);
   s.players.find(p => p.starter).injury = 2;
   const hurt = courtHtml(s, { ...ctx, notice: '<p class="notice">!</p>' }, { pick: null });
-  assert.match(hurt, /<button class="primary" data-action="auto-lineup"/);
+  assert.match(hurt, /<button class="ct-tool primary" data-action="auto-lineup"/);
   assert.match(hurt, /<p class="notice">!<\/p>/);
   assert.match(hurt, /class="pc pc-big [^"]*pc-out/);
 });
@@ -261,4 +263,89 @@ test('a swap for a bench player who already holds minutes leaves a lineup that s
   assert.equal(inn.minutes, held, 'he takes the starter’s minutes');
   assert.equal(out.minutes, 0);
   assert.equal(E.validateLineup(s), true);
+});
+
+// The tools above the court are plates: an icon that says nothing to a screen reader, then the words, which are the
+// button's whole name. Their order is the keyboard's.
+test('the three tools are plates with an icon each, named by their own words, in the order captain, Full stats, best five', () => {
+  const s = season();
+  E.endBreak(s);
+  const tools = [
+    ...courtHtml(s, ctx, { pick: null }).matchAll(
+      /<button class="ct-tool (primary|secondary)" data-action="([\w-]+)"[^>]*>(.*?)<\/button>/g,
+    ),
+  ].map(m => ({ action: m[2], inner: m[3], text: m[3].replace(/<svg.*?<\/svg>|<[^>]+>/g, '') }));
+  assert.deepEqual(
+    tools.map(x => x.action),
+    ['roster-captain', 'roster-full', 'auto-lineup'],
+  );
+  assert.deepEqual(
+    tools.map(x => x.text),
+    [`${t('flow.noCaptain')} · ${t('captain.name')}`, t('roster.fullStats'), t('flow.bestFive')],
+  );
+  for (const x of tools) {
+    assert.match(
+      x.inner,
+      /^<span class="ct-tool-ic" aria-hidden="true"><svg [^>]*focusable="false"/,
+      x.action,
+    );
+    assert.doesNotMatch(x.inner, /aria-label/, `${x.action}: its words are its name`);
+  }
+  const cap = s.players.find(p => p.starter);
+  s.captain = cap.id;
+  const named = /data-action="roster-captain"[^>]*>(.*?)<\/button>/.exec(
+    courtHtml(s, ctx, { pick: null }),
+  )[1];
+  assert.equal(
+    named.replace(/<svg.*?<\/svg>|<[^>]+>/g, ''),
+    t('flow.captain', { name: cap.name }),
+    'with a captain it reads as the sentence it always was',
+  );
+  assert.ok(named.includes(`<span class="ct-tool-n">${cap.name}</span>`), 'his name is the large line');
+});
+
+// R85: the starting five's rim and its sweep.
+test('the five on the court carry the lit rim and its light; nobody on the bench does', () => {
+  const s = fullRoster(),
+    [court, bench] = courtHtml(s, ctx, { pick: null }).split('class="bn-grid"');
+  assert.equal(court.match(/class="pc pc-big [^"]*\bpc-lit\b/g).length, 5);
+  assert.equal(court.match(/<span class="pc-shine" aria-hidden="true"><i><\/i><\/span>/g).length, 5);
+  assert.doesNotMatch(bench, /pc-lit|pc-shine/);
+});
+test('the sweep plays on all five when the court first shows, then only on the spots whose player changed', () => {
+  const five = [1, 2, 3, 4, 5];
+  const open = shineStep(null, five);
+  assert.deepEqual(open.ids, five, 'the Roster opens: all five');
+  assert.equal(open.memo.plays, 1);
+  const same = shineStep(open.memo, five);
+  assert.deepEqual(same.ids, [], 'a redraw of the same five replays nothing');
+  assert.equal(same.memo.plays, 1);
+  const swapped = shineStep(same.memo, [1, 2, 9, 4, 5]);
+  assert.deepEqual(swapped.ids, [9], 'a swap: the card that came in');
+  const moved = shineStep(swapped.memo, [9, 2, 1, 4, 5]);
+  assert.deepEqual(moved.ids, [9, 1], 'and every starter the new five moved to another spot');
+});
+test('the sweep plays at most SHINE_PLAYS times a visit, then every change lands on the steady rim', () => {
+  let memo = null,
+    played = 0;
+  for (let i = 0; i < SHINE_PLAYS + 3; i++) {
+    const step = shineStep(memo, [1, 2, 3, 4, 10 + i]);
+    if (step.ids.length) played++;
+    memo = step.memo;
+  }
+  assert.equal(played, SHINE_PLAYS);
+  assert.equal(SHINE_PLAYS, 3, 'R85: about three');
+  assert.deepEqual(shineStep(null, [1, 2, 3, 4, 5]).ids.length, 5, 'a new visit starts over');
+});
+test('while Full stats covers the court nothing sweeps, and the five it shows again sweep only where they changed', () => {
+  const open = shineStep(null, null);
+  assert.deepEqual(open.ids, []);
+  assert.equal(open.memo.plays, 0, 'a visit that opens on Full stats has spent nothing');
+  assert.deepEqual(shineStep(open.memo, [1, 2, 3, 4, 5]).ids, [1, 2, 3, 4, 5], 'the court’s first showing');
+  const shown = shineStep(null, [1, 2, 3, 4, 5]).memo,
+    away = shineStep(shown, null);
+  assert.deepEqual(away.ids, []);
+  assert.deepEqual(shineStep(away.memo, [1, 2, 3, 4, 5]).ids, [], 'back to the same five');
+  assert.deepEqual(shineStep(away.memo, [1, 2, 3, 4, 8]).ids, [8], 'a starter ticked in Full stats');
+  assert.deepEqual(shineStep(shown, [1, 2, 3, 4, null]).ids, [], 'an emptied spot has no card to sweep');
 });
