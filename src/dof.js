@@ -5,7 +5,7 @@
 //   2. at full resolution, the sharp image blended with the blur by the circle of confusion.
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { FINITE_GLSL } from './sanitize.js';
+import { FINITE_GLSL, shareNanUniforms } from './sanitize.js';
 
 const VERT =
   'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
@@ -54,7 +54,7 @@ export class DofPass extends Pass {
     this.aperture = 2;
     this.half = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
     this.blur = new THREE.ShaderMaterial({
-      uniforms: {
+      uniforms: shareNanUniforms({
         tColor: { value: null },
         tDepth: { value: null },
         cameraNear: { value: 0.1 },
@@ -63,7 +63,7 @@ export class DofPass extends Pass {
         aperture: { value: 2 },
         radius: { value: 9 },
         texel: { value: new THREE.Vector2() },
-      },
+      }),
       vertexShader: VERT,
       fragmentShader: BLUR,
       depthTest: false,
