@@ -94,6 +94,9 @@ export const MAPS = {
 export const DETAIL_PARS = `
 varying vec3 vKRest; varying vec3 vKRestN;
 uniform sampler2D kDetailMap; uniform float kDetailScale; uniform float kDetailBump; uniform float kFadeFar;
+// normalize() that never returns NaN: the interpolated rest normal can come out (near) zero between opposite vertex
+// normals on a crease, and normalize of a zero vector is NaN (on Safari's fast math, a NaN that spreads; src/sanitize.js)
+vec3 kNrm(vec3 v){ return v * inversesqrt(max(dot(v, v), 1e-12)); }
 float kHeight(vec3 p, vec3 n){
  vec3 w = pow(abs(n), vec3(4.0)); w /= max(w.x + w.y + w.z, 1e-4);
  return texture2D(kDetailMap, p.yz).r * w.x + texture2D(kDetailMap, p.xz).r * w.y + texture2D(kDetailMap, p.xy).r * w.z;
@@ -416,7 +419,7 @@ function patch(
  {
   float kFade = 1.0 - smoothstep(kFadeFar * 0.35, kFadeFar, length(vViewPosition));
   if (kFade > 0.0) {
-   float h = kHeight(vKRest * kDetailScale, normalize(vKRestN));
+   float h = kHeight(vKRest * kDetailScale, kNrm(vKRestN));
    normal = kPerturb(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * kDetailBump * kFade, faceDirection);
   }
  }`,
@@ -441,7 +444,7 @@ function patch(
           ` if (kSock > 0.0) {
   float kRf = 1.0 - smoothstep(1.2, 4.0, length(vViewPosition));
   if (kRf > 0.0) {
-   vec3 rn = normalize(vKRestN);
+   vec3 rn = kNrm(vKRestN);
    float wx = rn.x * rn.x, wz = rn.z * rn.z, f = 6.2831853 / 0.0055;
    float h = (wz * sin(vKRest.x * f) + wx * sin(vKRest.z * f)) / max(wx + wz, 1e-3);
    normal = kPerturb(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * (0.06 + 0.16 * kRib) * kSock * kRf, faceDirection);
@@ -470,7 +473,7 @@ function patch(
  float kHairDensity = smoothstep(0.0, kHairFade.x, vKHairEdge);
  if (kHairFade.w > 0.5) kHairDensity *= mix(0.22, 1.0, smoothstep(kHairFade.y, kHairFade.z, vKRest.y - kHeadY));
  {
-  float kS = kHeight(vKRest * kDetailScale, normalize(vKRestN));
+  float kS = kHeight(vKRest * kDetailScale, kNrm(vKRestN));
   diffuseColor.rgb *= 0.62 + 0.76 * kS;
  }
  diffuseColor.rgb = mix(kHairSkin, diffuseColor.rgb, kHairDensity);`,
@@ -500,7 +503,7 @@ function patch(
  float kFaceSpec = 1.0;
  {
   vec2 fuv = (vKRest.xy - kFaceCenter.xy) / kFaceSize + 0.5;
-  vec3 fn = normalize(vKRestN);
+  vec3 fn = kNrm(vKRestN);
   float inFront = step(kFaceCenter.z - 0.12, vKRest.z);
   float front = smoothstep(0.15, 0.55, fn.z) * inFront, down = smoothstep(0.3, 0.75, -fn.y) * inFront;
   if (front + down > 0.0 && fuv.x > 0.0 && fuv.x < 1.0 && fuv.y > 0.0 && fuv.y < 1.0) {
@@ -531,7 +534,7 @@ function patch(
         '#include <map_fragment>',
         `#include <map_fragment>
  if (kPrintOn > 0.5 && vKRest.y > kPrintMinY) {
-  vec3 rn = normalize(vKRestN);
+  vec3 rn = kNrm(vKRestN);
   vec2 fu = vec2((vKRest.x - kPrintFC.x) / kPrintSize.x + 0.5, (vKRest.y - kPrintFC.y) / kPrintSize.y + 0.5);
   float fm = smoothstep(0.05, 0.35, rn.z) * step(0.0, fu.x) * step(fu.x, 1.0) * step(0.0, fu.y) * step(fu.y, 1.0);
   if (fm > 0.0) { vec4 f = texture2D(kPrintF, fu); diffuseColor.rgb = mix(diffuseColor.rgb, f.rgb, f.a * fm); }
@@ -542,7 +545,7 @@ function patch(
  // the side panel: where the rest-pose surface faces out to his own side (the jersey's sides below the armpit, the
  // shorts' outer legs), with an antialiased edge
  if (kPanel.w > 0.5 && vKRest.y < kPanelAt.y) {
-  float side = normalize(vKRestN).x * sign(vKRest.x), e = max(fwidth(side), 1e-3);
+  float side = kNrm(vKRestN).x * sign(vKRest.x), e = max(fwidth(side), 1e-3);
   diffuseColor.rgb = mix(diffuseColor.rgb, kPanel.rgb, smoothstep(kPanelAt.x - e, kPanelAt.x + e, side));
  }`,
       );
@@ -553,7 +556,8 @@ function patch(
  #ifdef USE_ANISOTROPY
  {
   vec3 kB = vKUp - normal * dot(vKUp, normal);
-  kB = dot(kB, kB) > 1e-6 ? normalize(kB) : normalize(cross(normal, vec3(1.0, 0.0, 0.0)));
+  // (the fallback axis must not be parallel to the normal: a zero cross product would normalise to NaN)
+  kB = dot(kB, kB) > 1e-6 ? normalize(kB) : normalize(cross(normal, abs(normal.x) < 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0)));
   vec3 kT = normalize(cross(kB, normal));
   vec2 kA = anisotropyVector / max(length(anisotropyVector), 1e-4);
   material.anisotropyT = kT * kA.x + kB * kA.y;
@@ -709,7 +713,7 @@ function shoePatch(material, u, sole) {
           `#include <color_fragment>
  float kZR = 0.36, kZC = 1.0;
  {
-  int z = kShoeZone(vKShoeP, normalize(vKShoeN), ${sole ? 'true' : 'false'});
+  int z = kShoeZone(vKShoeP, vKShoeN * inversesqrt(max(dot(vKShoeN, vKShoeN), 1e-12)), ${sole ? 'true' : 'false'});
   vec3 c = kShoeCol[0];
   if (z == 1) { c = mix(kShoeCol[0], kShoeCol[1], 0.35); kZR = 0.46; kZC = 0.8; }
   else if (z == 2) { c = kShoeCol[1]; kZR = 0.32; }

@@ -5,24 +5,28 @@
 //   2. at full resolution, the sharp image blended with the blur by the circle of confusion.
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { FINITE_GLSL } from './sanitize.js';
 
 const VERT =
   'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const BLUR = `#include <packing>
 uniform sampler2D tColor; uniform sampler2D tDepth; uniform float cameraNear; uniform float cameraFar; uniform float focus; uniform float aperture; uniform float radius; uniform vec2 texel; varying vec2 vUv;
+${FINITE_GLSL}
 float viewZ(vec2 uv){ return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar); }
 float coc(float z){ return clamp(abs(z - focus) / max(z, 1e-3) * aperture, 0.0, 1.0); }
 void main(){
- float zc = viewZ(vUv), cc = coc(zc); vec3 acc = texture2D(tColor, vUv).rgb; float ws = 1.0;
+ // a NaN/Inf colour sample (Safari's fast math, or the ambient occlusion before this pass) is left out, not spread
+ float zc = viewZ(vUv), cc = coc(zc); vec3 c0 = texture2D(tColor, vUv).rgb; vec3 acc = okC(c0); float ws = okW(c0);
  for (int i = 0; i < 32; i++) {
   float r = sqrt((float(i) + .5) / 32.0), ang = float(i) * 2.39996323;
   vec2 uv = vUv + vec2(cos(ang), sin(ang)) * r * radius * texel;
   float zs = viewZ(uv), cs = coc(zs);
   float reach = zs > zc ? min(cs, cc) : cs;            // a far sample may not spill over a nearer, sharper pixel
   float w = clamp((reach - r) * 6.0 + 1.0, 0.0, 1.0);
-  acc += texture2D(tColor, uv).rgb * w; ws += w;
+  vec3 c = texture2D(tColor, uv).rgb; w *= okW(c);
+  acc += okC(c) * w; ws += w;
  }
- gl_FragColor = vec4(acc / ws, cc);
+ gl_FragColor = vec4(acc / max(ws, 1e-4), cc);
 }`;
 const MIX = `uniform sampler2D tSharp; uniform sampler2D tBlur; uniform float amount; varying vec2 vUv;
 void main(){ vec4 s = texture2D(tSharp, vUv), b = texture2D(tBlur, vUv); gl_FragColor = vec4(mix(s.rgb, b.rgb, smoothstep(.04, .3, b.a) * amount), s.a); }`;
