@@ -71,7 +71,7 @@ import {
 import { bestFiveStands } from './views/court.js';
 import { playOnce } from './uiMotion.js';
 import { toggleCard, takeDay, startPractice, nextDrill, fillFrom } from './screens/prep.js';
-import { unlockSkill, pickSkill, setGearPlayer, setGearFilter } from './screens/breaks.js';
+import { unlockSkill, pickSkill, setGearPlayer, setGearFilter, staffLanded } from './screens/breaks.js';
 import {
   wearKit,
   stepJerseyPlayer,
@@ -310,11 +310,19 @@ const CUES = {
 };
 // Season actions that also show a notification with what changed.
 const TOASTS = ['recruit', 'hire', 'upgrade', 'gear-buy', 'release', 'dismiss'];
-// Actions whose button is gone after the redraw: focus moves to the first of these that is there (the next Hire
-// button, else the page's heading), not to the page body.
+// Actions whose button is gone after the redraw: focus moves to the first of these that is there (after a hire the
+// coach's Dismiss, after a purchase the next Buy, after a dismissal the next Hire, else the page's heading), not to the
+// page body.
 const FOCUS_AFTER = {
+  hire: ['.office-section [data-action="dismiss"]:not(:disabled)', '.page-head h1'],
+  upgrade: ['.office-section [data-action="upgrade"]:not(:disabled)', '.page-head h1'],
   dismiss: ['.office-section [data-action="hire"]:not(:disabled)', '.page-head h1'],
   release: ['.page-head h1'],
+};
+// What plays once on the redrawn page after a season action: the Staff card that was just hired or bought.
+const LANDED = {
+  hire: el => staffLanded(el.dataset.key),
+  upgrade: el => staffLanded(el.dataset.key),
 };
 function refocus(a) {
   const now = document.activeElement;
@@ -354,6 +362,7 @@ export async function runAction(a, el, how) {
     save();
     render();
     refocus(a);
+    LANDED[a]?.(el);
     if (TOASTS.includes(a)) actionToast(a, was);
   } catch (err) {
     ui.auto = false;

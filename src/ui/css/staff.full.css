@@ -1,0 +1,14 @@
+/* The Staff page on a laptop (full mode). Every selector starts with :root[data-mode='full']; what both layouts share
+   is staff.css. The three coaches stand side by side and the four upgrades in one row, or two by two in a window under
+   1100px wide, where four tiles would be too narrow for their words. */
+:root[data-mode='full'] .sf-coaches {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+:root[data-mode='full'] .sf-perks {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 1099px) {
+  :root[data-mode='full'] .sf-perks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

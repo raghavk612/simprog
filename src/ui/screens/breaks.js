@@ -7,7 +7,7 @@ import { gearBody } from '../../gearView.js';
 import * as E from '../../engine.js';
 import { play } from '../../audio.js';
 import { announce } from '../../a11y.js';
-import { html, header, pill, esc, btn, officeIcon, signed } from '../markup.js';
+import { html, header, pill, esc, btn, signed } from '../markup.js';
 import { state, save, ui } from '../store.js';
 import { render } from '../shell.js';
 import { notify } from '../toast.js';
@@ -17,6 +17,7 @@ import { show } from '../dialogs.js';
 import { layoutMode } from '../layoutMode.js';
 import { MOTION_MS, countTo, playOnce, reducedMotion, tween } from '../uiMotion.js';
 import { prospectFit, fitLine, teamNeeds, needsLine, shortText } from '../../shopFit.js';
+import { staffHtml } from '../views/staff.js';
 
 // Tryouts. Each card's buttons are secondary: the page's one primary action is top right (leaving the break, or the
 // week's next step). The line at the top says what the team needs; each card shows the prospect's OVR on the roster's
@@ -206,79 +207,19 @@ function celebrate(key, tokensBefore, { inSheet, held }) {
     clearTimeout(closeSheet);
   });
 }
-// The reason under a greyed-out purchase: what blocks it, or the missing tokens and how many the coach has (the assistant
-// coach's tip on a .need-tokens line says where to earn them).
-const short = (cost, reason) => !!reason && reason === shortText(state, cost);
+// Staff: the coaches' cards and the upgrades' tiles (views/staff.js). Hire and Buy are secondary plates; the page's one
+// purple button is the docked way forward.
 export function staffView() {
-  const blocked = shopBlocked();
-  return html`
-    ${header(t('nav.staff'))}
-    <section class="card office-section">
-      <div class="office-heading">
-        <h2>${t('office.buildStaff')}</h2>
-        ${state.assistant ? btn(t('office.dismiss'), 'dismiss', 'secondary small', blocked ? 'disabled' : '') : ''}
-      </div>
-      <div class="office-grid">
-        ${E.staff
-          .map(a => {
-            const hired = state.assistant === a.key,
-              reason =
-                blocked ||
-                (hired
-                  ? t('office.hired')
-                  : state.assistant
-                    ? t('office.slotFull')
-                    : shortText(state, a.cost));
-            return html`
-              <article class="office-option ${hired ? 'owned' : ''}">
-                ${officeIcon(a.key)}
-                <h3>${t(`staff.${a.key}.name`)}</h3>
-                <p>${t(`staff.${a.key}.detail`)}</p>
-                ${btn(hired ? '✓ ' + t('office.hired') : t('office.hireCost', { cost: a.cost }), 'hire', 'secondary wide', `data-key="${a.key}" ${reason ? 'disabled' : ''}`)}
-                ${reason && !hired ? `<small${short(a.cost, reason) ? ' class="need-tokens"' : ''}>${reason}</small>` : ''}
-              </article>`;
-          })
-          .join('')}
-      </div>
-    </section>
-    ${upgradesCard()}`;
+  return `${header(t('nav.staff'))}${staffHtml(state, { blocked: shopBlocked() })}`;
 }
-function upgradesCard() {
-  const g = state.finished ? null : state.schedule[state.week],
-    w = E.gameIncome(state, true, g),
-    l = E.gameIncome(state, false, g);
-  return html`
-    <section class="card office-section">
-      <div class="office-heading">
-        <h2>${t('office.upgTitle')}</h2>
-        ${pill(t('office.permanent'))}
-      </div>
-      <div class="office-grid upgrades-grid">
-        ${E.UPGRADES.map(u => {
-          const own = E.hasUpgrade(state, u.key),
-            name = t(`upg.${u.key}.name`),
-            fx = t(`upg.${u.key}.fx`),
-            reason = shopBlocked() || shortText(state, u.cost);
-          return html`
-            <article class="office-option ${own ? 'owned' : ''}">
-              ${officeIcon(u.key)}
-              <h3>${name}</h3>
-              <p>${fx}</p>
-              ${own ? `<span class="pill">✓ ${t('office.upgOwned')}</span>` : btn(t('office.upgBuy', { cost: u.cost }), 'upgrade', 'secondary wide', `data-key="${u.key}" aria-label="${esc(t('office.upgAria', { name, cost: u.cost, effect: fx }))}" ${reason ? 'disabled' : ''}`)}
-              ${!own && reason ? `<small${short(u.cost, reason) ? ' class="need-tokens"' : ''}>${reason}</small>` : ''}
-            </article>`;
-        }).join('')}
-      </div>
-      ${
-        g
-          ? html`
-            <details class="office-budget">
-              <summary>${t('office.budgetDetails')}</summary>
-              <p>${t('office.upgBudget', { lo: l.net, hi: w.net, upkeep: l.upkeep, travel: l.travel })}</p>
-            </details>`
-          : ''
-      }
-    </section>`;
+// A hire or a purchase lands: the card render() has just drawn in its new state pops once and its gold stamp bursts
+// (the stamp, not the medal on the art, whose box would clip the sparks). playOnce plays neither under reduced motion,
+// no burst under Fewer flashes, and any input ends both.
+export function staffLanded(key) {
+  const card = [...app.querySelectorAll('.sf-card')].find(c => c.dataset.key === key);
+  if (!card) return;
+  playOnce(card, 'pop');
+  playOnce(card.querySelector('.sf-stamp'), 'burst');
 }
 // Tryouts: scouting reveals a prospect's hidden potential and work ethic for a small token cost. When it is refused for
 // a reason the Sign line below does not already give, the reason sits under the Scout button.

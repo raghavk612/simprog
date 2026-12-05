@@ -80,6 +80,8 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/ticker.js`     | the ticker's headlines from the save (`tickerModel`), `tickerHtml`; no DOM    |
 | `views/picker.js`     | the pickers: `segmentedHtml` (a row of plates), `dropdownHtml`; no DOM        |
 | `views/sectionHub.js` | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM      |
+| `views/staff.js`      | Staff: the coaches' cards and the upgrades' tiles (`staffHtml`); no DOM       |
+| `views/staffArt.js`   | Staff's own art: the coaches' portraits, the Nutrition plan's scene; no DOM   |
 | `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
 
 ## Adding things
@@ -201,7 +203,7 @@ write templates over as many lines as you like. Put text from the save or the da
   layouts share), `<screen>.full.css` (laptop) and `<screen>.compact.css` (phone), all imported in `main.js` between
   `theme.css` and `a11y.css` (the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`, the
   player profile is `roster-profile.css`, right after `roster.css`, and Home and the hubs are `shell-hubs.css`, right
-  after `shell.css`; the Locker room is `lockers.css` and the title screen `title.css`, and the pickers are `picker.css`). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
+  after `shell.css`; the Locker room is `lockers.css` and the title screen `title.css`, the pickers are `picker.css` and the Staff page is `staff.css`). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
   `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the
   interface plays once and holds, so no `infinite` in these files. `tests/theme.test.js` checks all of this.
 - **The shared components** (`views/`, drawn by `game.css`, and the card by `card.css`, which loads right after it;
@@ -221,6 +223,17 @@ write templates over as many lines as you like. Put text from the save or the da
   twinkles, and its sheens and particles go in its group's `quiet` lists, which Fewer flashes and Simplified interface
   use. A screen shows it with `drawing(group, key)` in a positioned box. `tests/drawings.test.js` checks the keys, the
   names, the copies' ids, the text and those lists.
+
+- **The Staff page** (`views/staff.js`, `css/staff.css`): the three assistant coaches are character cards and the four
+  program upgrades perk tiles, dark plates with cut corners that stay dark in light mode. A card's art is the drawing
+  of the prep session it works on (`COACH_ART`, `PERK_ART`) with the coach's portrait over it (`views/staffArt.js`,
+  which also draws the one scene no session has), and its colour is that session's (`--sf-c`). What it gives is a big
+  figure and its unit (`staff.<key>.big` and `.unit`, `upg.<key>.big` and `.unit`) over the line that says when. Hire
+  and Buy are `secondary`: a slanted plate in the Shop's green with the cost on a gold token plate, never the purple.
+  A plate that cannot be pressed keeps its shape, dimmed, and its reason is the tag beside it (`.sf-why`; the one
+  assistant's slot reads "Slot full", with the whole sentence for a screen reader). Owned is gold: the rim, the medal
+  and the stamp in the plate's place. The hired or bought card pops once (`staffLanded` in `screens/breaks.js`).
+  `scripts/e2e/staff.mjs` checks the page.
 
 Run `npm test`, and `npm run format` before committing.
 

@@ -369,14 +369,20 @@ export default {
     development: {
       name: 'Spécialiste du développement',
       detail: '+1 de compétence aux entraînements de compétence',
+      big: '+1',
+      unit: 'compétence',
     },
     recovery: {
       name: 'Entraîneur de récupération sportive',
       detail: '+8 d’énergie à la récupération ; risque de blessure réduit',
+      big: '+8',
+      unit: 'énergie',
     },
     culture: {
       name: 'Responsable de la culture d’équipe',
       detail: '+3 de moral et de cohésion lors des dîners d’équipe',
+      big: '+3',
+      unit: 'moral et cohésion',
     },
   },
   recruit: {
@@ -407,7 +413,6 @@ export default {
     gameActive: 'Terminez le match en cours',
     slotFull: 'Renvoyez l’adjoint pour en recruter un autre',
     needTokens: 'Il manque {{n}} jetons',
-    hireCost: 'Recruter · {{cost}} jetons',
     permanent: 'Achats uniques',
     budgetDetails: 'Budget du prochain match',
     kicker: 'Dirigez le programme',
@@ -419,7 +424,6 @@ export default {
     buildStaff: 'Entraîneur adjoint',
     assistantBody:
       'Les postes d’adjoint sont des choix de jeu fictifs. Leurs bonus s’appliquent à vos séances de préparation.',
-    hired: 'Embauché',
     cost: '{{cost}} jetons',
     hireAria: 'Embaucher {{name}} pour {{cost}} jetons',
     dismiss: 'Renvoyer l’adjoint',
@@ -431,6 +435,10 @@ export default {
     upgBuy: 'Acheter · {{cost}} jetons',
     upgOwned: 'Acquise',
     upgAria: 'Acheter {{name}} pour {{cost}} jetons. {{effect}}',
+    hire: 'Recruter',
+    buy: 'Acheter',
+    onStaff: 'Dans le staff',
+    slotTaken: 'Poste occupé',
   },
   game: {
     strengthLevel: { low: 'Modéré', medium: 'Fort', high: 'Élite' },
@@ -2246,10 +2254,30 @@ export default {
     watch: 'Revoir : {{player}}, {{kind}}, score {{home}} à {{away}}',
   },
   upg: {
-    film: { name: 'Salle vidéo', fx: 'Le repérage d’un adversaire est gratuit.' },
-    facility: { name: 'Centre d’entraînement', fx: '+10 % de talent gagné à l’entraînement.' },
-    nutrition: { name: 'Plan nutrition', fx: '+3 d’énergie pour chaque joueur après chaque match.' },
-    tutor: { name: 'Centre de tutorat', fx: 'La perte de GPA par match est réduite de moitié.' },
+    film: {
+      name: 'Salle vidéo',
+      fx: 'Le repérage d’un adversaire est gratuit.',
+      big: 'Gratuit',
+      unit: 'repérage',
+    },
+    facility: {
+      name: 'Centre d’entraînement',
+      fx: '+10 % de talent gagné à l’entraînement.',
+      big: '+10 %',
+      unit: 'talent',
+    },
+    nutrition: {
+      name: 'Plan nutrition',
+      fx: '+3 d’énergie pour chaque joueur après chaque match.',
+      big: '+3',
+      unit: 'énergie',
+    },
+    tutor: {
+      name: 'Centre de tutorat',
+      fx: 'La perte de GPA par match est réduite de moitié.',
+      big: '½',
+      unit: 'perte de GPA',
+    },
   },
   prep: {
     title: 'Préparation contre {{opp}}',

@@ -1,0 +1,334 @@
+// Scenarios for the Staff page (src/ui/views/staff.js, src/ui/screens/breaks.js, src/ui/css/staff.css): hiring a coach
+// and buying an upgrade, which must spend the tokens, show on the card and be in the save; dismissing; a plate that
+// cannot be pressed and the reason next to it; the screen's one purple button; and the cards on a phone, upright and
+// on its side, in the longest languages. Most start one game into the season with 5,000 tokens (the `rich` save).
+const DESKTOP = [1440, 900],
+  LAPTOP = [1280, 800],
+  UPRIGHT = [390, 844],
+  SIDEWAYS = [844, 390];
+const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
+const SAVE_KEY = 'kangs-three-season-v2';
+const COSTS = { recovery: 300, facility: 450 }; // E.staff, E.UPGRADES
+const NEAR_PX = 12; // a reason is "next to" its plate within this, beside it or under it
+const POOR_TOKENS = 100;
+
+const onStaff = (name, run, extra = {}) => ({
+  name,
+  viewport: DESKTOP,
+  save: 'rich',
+  run: async (page, h) => {
+    h.check(await h.open('staff'), 'Staff opens');
+    await run(page, h);
+  },
+  ...extra,
+});
+
+// ---- In the page ----
+
+// What the page shows now, and what the save holds.
+function staffNow(saveKey) {
+  const app = document.querySelector('#app'),
+    saved = JSON.parse(localStorage.getItem(saveKey)),
+    shown = el => !!el?.checkVisibility({ visibilityProperty: true }),
+    stateOf = c => [...c.classList].find(x => x.startsWith('is-'))?.slice(3),
+    box = el => el.getBoundingClientRect();
+  const cards = [...app.querySelectorAll('.sf-card')].map(c => {
+    const plate = c.querySelector('[data-action="hire"], [data-action="upgrade"], [data-action="dismiss"]'),
+      why = plate?.getAttribute('aria-describedby')
+        ? document.getElementById(plate.getAttribute('aria-describedby'))
+        : null,
+      p = plate && box(plate),
+      w = why && box(why),
+      r = box(c);
+    return {
+      key: c.dataset.key,
+      kind: c.classList.contains('sf-coach') ? 'coach' : 'perk',
+      state: stateOf(c),
+      action: plate?.dataset.action ?? null,
+      disabled: plate ? plate.disabled : null,
+      name: plate?.getAttribute('aria-label') ?? plate?.textContent.trim() ?? '',
+      why: why && shown(why) ? why.textContent.trim() : '',
+      // the gap between the plate and its reason: beside it on one line, or under it
+      gap:
+        p && w
+          ? Math.round(Math.max(w.left - p.right, w.top - p.bottom, p.left - w.right, p.top - w.bottom, 0))
+          : null,
+      stamp: c.querySelector('.sf-stamp')?.textContent.trim() ?? '',
+      // nothing in a card pokes out of it sideways: its words, and a tile's figure, which its art's box would clip
+      spill: Math.round(
+        Math.max(
+          0,
+          ...[...c.querySelectorAll('.sf-body *, .sf-top > .sf-stat, .sf-top > .sf-stat > *')]
+            .filter(shown)
+            .map(e => box(e).right - r.right),
+        ),
+      ),
+      playing: [...c.classList].filter(x => x === 'pop'),
+    };
+  });
+  return {
+    cards,
+    byKey: Object.fromEntries(cards.map(c => [c.key, c])),
+    meters: [...app.querySelectorAll('.sf-meter')].map(m => m.textContent.replace(/\s+/g, ' ').trim()),
+    saved: { tokens: saved.tokens, assistant: saved.assistant ?? null, upgrades: saved.upgrades ?? [] },
+    focus: document.activeElement?.dataset?.action
+      ? `${document.activeElement.dataset.action}:${document.activeElement.dataset.key ?? ''}`
+      : (document.activeElement?.tagName ?? ''),
+    wide: document.documentElement.scrollWidth - innerWidth,
+    asking: !!document.querySelector('dialog.confirm-dlg[open]'),
+  };
+}
+// The screen's purple buttons: anything a person can press that is filled with --accent, itself or its slanted plate.
+function purpleButtons() {
+  const probe = document.createElement('i');
+  probe.style.background = 'var(--accent)';
+  document.body.append(probe);
+  const accent = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return [...document.querySelectorAll('#app button, #app a')]
+    .filter(el => el.checkVisibility({ visibilityProperty: true }) && !el.disabled)
+    .filter(
+      el =>
+        getComputedStyle(el).backgroundColor === accent ||
+        (getComputedStyle(el, '::before').content !== 'none' &&
+          getComputedStyle(el, '::before').backgroundColor === accent),
+    )
+    .map(el => `${el.dataset.action ?? el.dataset.view}: ${el.textContent.trim()}`);
+}
+// The fills of the Hire and Buy plates that can be pressed, to tell them from the purple.
+function plateFills() {
+  const probe = document.createElement('i');
+  probe.style.background = 'var(--accent)';
+  document.body.append(probe);
+  const accent = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return [...document.querySelectorAll('#app .sf-buy:not(:disabled)')].map(b => ({
+    key: b.dataset.key,
+    secondary: b.classList.contains('secondary') && !b.classList.contains('primary'),
+    purple: [getComputedStyle(b).backgroundColor, getComputedStyle(b, '::before').backgroundColor].includes(
+      accent,
+    ),
+  }));
+}
+
+const now = page => page.evaluate(staffNow, SAVE_KEY);
+// Back from a reload: the title screen, Continue, then the Staff page again.
+async function reopen(page, h) {
+  await page.reload();
+  await page.waitForSelector('[data-action="continue"]');
+  await page.click('[data-action="continue"]');
+  // Continue flies into the gym before the season's first screen shows
+  await page.waitForFunction(() => !['landing', undefined].includes(document.body.dataset.view));
+  return h.open('staff');
+}
+
+export const scenarios = [
+  onStaff(
+    'staff: hiring a coach spends its tokens, stamps the card, fills the slot, and is saved',
+    async (page, h) => {
+      const before = await now(page);
+      h.check(
+        before.cards.filter(c => c.kind === 'coach').every(c => c.state === 'open' && !c.disabled),
+        `three coaches can be hired (${JSON.stringify(before.cards.filter(c => c.kind === 'coach'))})`,
+      );
+      h.check(/^0 \/ 1 /.test(before.meters[0]), `the slot is empty (${before.meters[0]})`);
+
+      await page.click('#app [data-action="hire"][data-key="recovery"]');
+      await page.waitForSelector('#app .sf-card[data-key="recovery"].is-owned');
+      const after = await now(page);
+      h.check(after.saved.assistant === 'recovery', `the save holds the coach (${after.saved.assistant})`);
+      h.check(
+        after.saved.tokens === before.saved.tokens - COSTS.recovery,
+        `and ${COSTS.recovery} fewer tokens (${before.saved.tokens} → ${after.saved.tokens})`,
+      );
+      h.check(
+        /on staff/i.test(after.byKey.recovery.stamp),
+        `the card is stamped (${after.byKey.recovery.stamp})`,
+      );
+      h.check(/^1 \/ 1 /.test(after.meters[0]), `the slot is full (${after.meters[0]})`);
+      h.check(after.focus === 'dismiss:', `focus goes to Dismiss, not the page body (${after.focus})`);
+      for (const key of ['development', 'culture']) {
+        const c = after.byKey[key];
+        h.check(
+          c.state === 'taken' && c.disabled === true,
+          `${key} cannot be hired now (${JSON.stringify(c)})`,
+        );
+        h.check(/slot full/i.test(c.why), `and says the slot is full (${c.why})`);
+      }
+
+      h.check(await reopen(page, h), 'Staff opens again after a reload');
+      const again = await now(page);
+      h.check(
+        again.byKey.recovery.state === 'owned',
+        `the coach is still on staff (${again.byKey.recovery.state})`,
+      );
+      h.check(again.saved.tokens === after.saved.tokens, 'and the tokens are as they were left');
+    },
+  ),
+  onStaff(
+    'staff: buying an upgrade spends its tokens, stamps the tile Owned, counts it, and is saved',
+    async (page, h) => {
+      const before = await now(page);
+      await page.click('#app [data-action="upgrade"][data-key="facility"]');
+      await page.waitForSelector('#app .sf-card[data-key="facility"].is-owned');
+      const after = await now(page);
+      h.check(after.saved.upgrades.includes('facility'), `the save holds it (${after.saved.upgrades})`);
+      h.check(
+        after.saved.tokens === before.saved.tokens - COSTS.facility,
+        `and ${COSTS.facility} fewer tokens (${before.saved.tokens} → ${after.saved.tokens})`,
+      );
+      h.check(
+        /owned/i.test(after.byKey.facility.stamp),
+        `the tile is stamped (${after.byKey.facility.stamp})`,
+      );
+      h.check(after.byKey.facility.action === null, 'and has no Buy plate left');
+      h.check(/^1 \/ 4 /.test(after.meters[1]), `the count goes up (${after.meters[1]})`);
+      h.check(/^upgrade:/.test(after.focus), `focus goes to the next Buy (${after.focus})`);
+
+      h.check(await reopen(page, h), 'Staff opens again after a reload');
+      h.check((await now(page)).byKey.facility.state === 'owned', 'the upgrade is still owned');
+    },
+  ),
+  onStaff('staff: dismissing asks first, then frees the slot with no refund', async (page, h) => {
+    await page.click('#app [data-action="hire"][data-key="culture"]');
+    await page.waitForSelector('#app .sf-card[data-key="culture"].is-owned');
+    const hired = await now(page);
+    await page.click('#app [data-action="dismiss"]');
+    await page.waitForSelector('dialog.confirm-dlg[open]');
+    await page.click('dialog.confirm-dlg [data-no]');
+    h.check((await now(page)).saved.assistant === 'culture', 'No keeps the coach');
+    await page.click('#app [data-action="dismiss"]');
+    await page.waitForSelector('dialog.confirm-dlg[open]');
+    await page.click('dialog.confirm-dlg [data-yes]');
+    await page.waitForSelector('#app .sf-card[data-key="culture"].is-open');
+    const after = await now(page);
+    h.check(after.saved.assistant === null, 'Yes frees the slot in the save');
+    h.check(after.saved.tokens === hired.saved.tokens, 'and gives no tokens back');
+    h.check(
+      after.cards.filter(c => c.kind === 'coach').every(c => c.state === 'open'),
+      'every coach can be hired again',
+    );
+    h.check(/^hire:/.test(after.focus), `focus goes to a Hire plate (${after.focus})`);
+  }),
+  {
+    name: 'staff: during a game every plate is disabled and says why next to it',
+    viewport: LAPTOP,
+    save: 'live',
+    run: async (page, h) => {
+      h.check(await h.open('staff'), 'Staff opens');
+      const s = await now(page);
+      h.check(s.cards.length === 7, `three coaches and four upgrades (${s.cards.length})`);
+      for (const c of s.cards) {
+        h.check(c.state === 'blocked' && c.disabled === true, `${c.key} is blocked (${JSON.stringify(c)})`);
+        h.check(/finish the current game/i.test(c.why), `${c.key} says why (${c.why})`);
+        h.check(c.gap !== null && c.gap <= NEAR_PX, `${c.key}: the reason is next to the plate (${c.gap}px)`);
+      }
+    },
+  },
+  {
+    name: 'staff: without the tokens a plate is disabled, keeps its cost and says how many are missing',
+    viewport: DESKTOP,
+    save: saves => ({ ...saves.mid, tokens: POOR_TOKENS }),
+    settings: { lightTheme: true },
+    run: async (page, h) => {
+      h.check(await h.open('staff'), 'Staff opens');
+      const s = await now(page);
+      for (const c of s.cards) {
+        h.check(c.state === 'short' && c.disabled === true, `${c.key} is short (${JSON.stringify(c)})`);
+        h.check(
+          new RegExp(`need \\d+ more tokens · you have ${POOR_TOKENS}`, 'i').test(c.why),
+          `${c.key} says what is missing (${c.why})`,
+        );
+        h.check(c.gap !== null && c.gap <= NEAR_PX, `${c.key}: the reason is next to the plate (${c.gap}px)`);
+      }
+      // dimmed, but read: the plate keeps its word and its cost at full opacity
+      const plates = await page.evaluate(() =>
+        [...document.querySelectorAll('#app .sf-buy')].map(b => ({
+          opacity: +getComputedStyle(b).opacity,
+          cost: b.querySelector('.sf-price')?.textContent.trim(),
+        })),
+      );
+      h.check(
+        plates.every(p => p.opacity === 1 && /^\d+$/.test(p.cost)),
+        `no plate is washed out (${JSON.stringify(plates)})`,
+      );
+    },
+  },
+  ...[
+    ['a laptop', DESKTOP, 'pre'],
+    ['a laptop, in season', LAPTOP, 'rich'],
+    ['a phone', UPRIGHT, 'pre'],
+    ['a phone on its side', SIDEWAYS, 'rich'],
+  ].map(([where, viewport, save]) => ({
+    name: `staff: one purple button on ${where}, and Hire and Buy are not it`,
+    viewport,
+    save,
+    run: async (page, h) => {
+      h.check(await h.open('staff'), 'Staff opens');
+      const purple = await page.evaluate(purpleButtons);
+      h.check(purple.length === 1, `one purple button (${purple.join(' | ') || 'none'})`);
+      const fills = await page.evaluate(plateFills);
+      h.check(fills.length >= 1, `there are plates to press (${fills.length})`);
+      h.check(
+        fills.every(f => f.secondary && !f.purple),
+        `each is secondary and not purple (${JSON.stringify(fills)})`,
+      );
+    },
+  })),
+  ...[
+    ['pre', 'en', {}],
+    ['rich', 'en', { lightTheme: true }],
+    ['live', 'en', {}],
+    ['mid', 'es', {}],
+    ['mid', 'fr', { textScale: 1.3 }],
+    ['pre', 'hi', {}],
+    ['rich', 'ja', {}],
+  ].map(([save, lang, settings]) => ({
+    name: `staff: nothing overflows a 390 px phone (${save}, ${lang}${settings.textScale ? `, text ${settings.textScale}` : ''})`,
+    viewport: UPRIGHT,
+    save,
+    lang,
+    settings,
+    touch: true,
+    run: async (page, h) => {
+      h.check(await h.open('staff'), 'Staff opens');
+      const s = await now(page);
+      h.check(s.wide <= 1, `the page is no wider than the phone (${s.wide}px)`);
+      h.check(s.cards.length === 7, `seven cards (${s.cards.length})`);
+      const spilled = s.cards.filter(c => c.spill > 1);
+      h.check(
+        !spilled.length,
+        `nothing pokes out of a card (${JSON.stringify(spilled.map(c => [c.key, c.spill]))})`,
+      );
+      // during a game nothing here can be pressed, so there is nothing to measure
+      const small = save === 'live' ? [] : await h.targets('#app .sf-sec');
+      h.check(!small.length, `every control is a 44 px target (${small.join('; ')})`);
+    },
+  })),
+  onStaff(
+    'staff: a hire pops its card once, and any input ends it',
+    async (page, h) => {
+      await page.evaluate(() => document.documentElement.style.setProperty('--t-feedback', '4000ms'));
+      await page.click('#app [data-action="hire"][data-key="development"]');
+      await page.waitForSelector('#app .sf-card[data-key="development"].is-owned');
+      h.check((await now(page)).byKey.development.playing.length === 1, 'the card that was hired is popping');
+      await page.keyboard.press('Shift');
+      await page.waitForTimeout(100);
+      const s = await now(page);
+      h.check(!s.cards.some(c => c.playing.length), 'a key ends it');
+      h.check(s.byKey.development.state === 'owned', 'and the card stays hired');
+    },
+    { settings: MOVING },
+  ),
+  onStaff(
+    'staff: under reduced motion nothing pops, and the hire still lands',
+    async (page, h) => {
+      await page.click('#app [data-action="hire"][data-key="development"]');
+      await page.waitForSelector('#app .sf-card[data-key="development"].is-owned');
+      const s = await now(page);
+      h.check(!s.cards.some(c => c.playing.length), 'no card pops');
+      h.check(s.saved.assistant === 'development', 'the coach is in the save');
+    },
+    { settings: { reducedMotion: true }, media: { reducedMotion: 'reduce' } },
+  ),
+];

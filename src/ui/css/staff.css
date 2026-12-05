@@ -1,0 +1,537 @@
+/* The Staff page (src/ui/views/staff.js, src/ui/screens/breaks.js): what the laptop and the phone layouts share. The
+   assistant coaches are character cards and the program upgrades perk tiles: dark plates with cut corners, like a
+   move's tile in the Skill tree, that stay dark in light mode with their art (a prep session's drawing, the coach's
+   portrait over it). A card's words are --art-ink, its figure and edge the session's colour (--sf-c, the same in
+   both themes), and gold means owned. Hire and Buy are slanted plates in the Shop's green with the cost on a dark
+   plate in gold, never the purple, which is the docked way forward's. A plate that cannot be pressed keeps its shape,
+   dimmed, with its reason on the tag beside it.
+
+   A card is a size container: a coach's card lies on its side (portrait left, words right) from 300px wide and
+   stands (portrait on top) under that; an upgrade's tile always stands. staff.full.css and staff.compact.css only
+   set the grids. High contrast and forced colours are at the end of a11y.css. */
+
+/* ---- A card's colour: its prep session's ---- */
+.sf-card[data-tone='shooting'] {
+  --sf-c: var(--ses-shooting);
+}
+.sf-card[data-tone='recovery'] {
+  --sf-c: var(--ses-recovery);
+}
+.sf-card[data-tone='bond'] {
+  --sf-c: var(--ses-bond);
+}
+.sf-card[data-tone='film'] {
+  --sf-c: var(--ses-film);
+}
+.sf-card[data-tone='defense'] {
+  --sf-c: var(--ses-defense);
+}
+.sf-card[data-tone='fundraise'] {
+  --sf-c: var(--ses-fundraise);
+}
+.sf-card[data-tone='study'] {
+  --sf-c: var(--ses-study);
+}
+
+/* ---- A section: its heading, its meter (the one assistant's slot, the upgrades owned) and its cards ---- */
+.sf-sec {
+  margin: 0 0 28px;
+}
+.sf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  margin: 0 0 14px;
+}
+.sf-h {
+  position: relative;
+  margin: 0;
+  padding-left: 18px;
+  font: italic 800 calc(26px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.sf-h::before {
+  content: '';
+  position: absolute;
+  top: 0.1em;
+  bottom: 0.1em;
+  left: 3px;
+  width: 7px;
+  background: var(--sec-shop);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.sf-meter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--ink-2);
+  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.sf-meter > b {
+  color: var(--ink);
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+.sf-pips {
+  display: flex;
+  gap: 3px;
+  margin-right: 2px;
+}
+.sf-pips i {
+  width: 20px;
+  height: 12px;
+  background: var(--panel-3);
+  transform: skewX(-22deg);
+}
+.sf-pips i.on {
+  background: var(--sec-shop-text);
+}
+.sf-tag {
+  margin-left: auto;
+  padding: 5px 10px;
+  border: 1px solid var(--line-2);
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.sf-grid {
+  display: grid;
+  gap: 16px;
+}
+.sf-sec > .office-budget {
+  margin-top: 18px;
+}
+
+/* ---- A card: the plate with its cut corners is the ::before, so the card stays a rectangle ----
+   open: a plain rim that takes the card's colour under the pointer · owned: a gold rim · short, taken, blocked: a
+   dashed rim and dimmed art. */
+.sf-card {
+  --sf-c: var(--sec-shop);
+  --rim: color-mix(in srgb, var(--art-ink) 30%, var(--art-plate));
+  --cut: 14px;
+  container: sf-card / inline-size;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  color: var(--art-ink);
+  transition: transform var(--t-hover) var(--ease-game);
+}
+.sf-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 2px solid var(--rim);
+  background: var(--art-plate);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+.sf-card.is-owned {
+  --rim: var(--tier-gold);
+}
+.sf-card.is-owned::before {
+  border-width: 3px;
+}
+.sf-card:is(.is-short, .is-taken, .is-blocked)::before {
+  border-style: dashed;
+}
+.sf-card.is-open:is(:hover, :focus-within) {
+  --rim: var(--sf-c);
+}
+.sf-in {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 3px;
+}
+
+/* ---- The art: the drawing, the scrim, the coach's portrait and the medal, and on a tile the figure over them ---- */
+.sf-top {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  min-height: 128px;
+  padding: 44px 12px 8px;
+  border-bottom: 3px solid var(--sf-c);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut));
+}
+.sf-coach .sf-top {
+  min-height: 150px;
+}
+.sf-art {
+  position: absolute;
+  inset: 0;
+}
+.sf-art > .ka-art > svg {
+  transition: transform var(--t-hover) var(--ease-game);
+}
+.sf-art > .ka-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--art-dark) 90%, transparent) 0,
+    color-mix(in srgb, var(--art-dark) 42%, transparent) 44%,
+    transparent 80%
+  );
+}
+.sf-bust {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: auto;
+  height: 78%;
+  aspect-ratio: 120 / 132;
+  transform: translateX(-50%);
+}
+.sf-medal {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+:is(.sf-medal, .sf-up, .sf-stamp, .sf-buy-lock) > svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sf-medal > svg {
+  width: 18px;
+  height: 18px;
+}
+.sf-check {
+  background: var(--tier-gold);
+  color: var(--art-dark);
+}
+.sf-lock {
+  background: color-mix(in srgb, var(--art-dark) 80%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--art-ink) 45%, transparent);
+  color: var(--art-ink);
+}
+/* Not for sale right now: the art steps back but keeps its colour. Another coach holds the slot: it goes grey, so the
+   one on staff stands out. */
+.sf-card:is(.is-short, .is-blocked) .sf-art > :is(.ka-art, .sf-bust) {
+  filter: saturate(0.7) brightness(0.74);
+}
+.sf-card.is-taken .sf-art > :is(.ka-art, .sf-bust) {
+  filter: grayscale(1) brightness(0.52);
+}
+
+/* ---- The words: the name, the figure with its unit, and the line that says when ---- */
+.sf-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 12px 13px 13px;
+}
+.sf-name {
+  margin: 0;
+  color: var(--art-ink);
+  font: italic 800 calc(23px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+.sf-stat {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 7px;
+  min-width: 0;
+  margin: 0;
+  color: var(--art-ink);
+}
+.sf-stat > b {
+  color: var(--sf-c);
+  font: italic 800 calc(40px * var(--ts, 1) * var(--ls, 1)) / 0.9 var(--display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.sf-unit {
+  font: 800 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.sf-up {
+  align-self: center;
+  flex: none;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  color: var(--sf-c);
+}
+.sf-up > svg {
+  stroke-width: 3.4;
+}
+.sf-top > .sf-stat {
+  text-shadow: 0 2px 10px var(--art-dark);
+}
+.sf-top > .sf-stat > b {
+  font-size: calc(46px * var(--ts, 1) * var(--ls, 1));
+}
+.sf-line {
+  margin: 0;
+  color: color-mix(in srgb, var(--art-ink) 80%, transparent);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+}
+.sf-card.is-taken :is(.sf-stat > b, .sf-up) {
+  color: color-mix(in srgb, var(--art-ink) 72%, transparent);
+}
+
+/* ---- The foot: the plate, and the reason beside it ---- */
+.sf-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: auto;
+  padding-top: 5px;
+}
+/* The plate that hires or buys: the button is a rectangle with its focus ring whole, the slanted plate its ::before.
+   The word stands at its start and the cost at its end, on a dark plate of its own, in gold. */
+.sf-card .sf-buy {
+  --h: calc(46px * var(--ts, 1) * var(--ls, 1));
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  /* its own width first: beside a reason it keeps its word and its cost on one line and the reason goes under it;
+     alone on a line it fills it, and only a tile too narrow for a long word puts the cost under the word */
+  flex: 1 1 auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 3px 10px;
+  min-height: var(--h);
+  margin: 0;
+  padding: 3px 3px 3px calc(var(--s) + 12px);
+  border: 2px solid transparent; /* forced colours draw it as the button's outline */
+  border-radius: 0;
+  background: none;
+  color: var(--sec-shop-ink);
+  font: italic 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Each plate is a box skewed about its middle, so it keeps the one angle at any height (a plate whose cost has gone
+   under its word is twice as tall); at one line's height it stands exactly in its element's box. */
+.sf-card .sf-buy::before,
+.sf-price::before,
+.sf-stamp::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--s) / 2);
+  z-index: -1;
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.sf-card .sf-buy::before {
+  inset: -2px calc(var(--s) / 2 - 2px);
+  background: var(--sec-shop);
+}
+.sf-card .sf-buy:hover:not(:disabled) {
+  background: none;
+  filter: none;
+}
+.sf-card .sf-buy:hover:not(:disabled)::before {
+  background: color-mix(in srgb, var(--sec-shop) 78%, var(--art-ink));
+}
+.sf-card .sf-buy:active:not(:disabled)::before {
+  background: color-mix(in srgb, var(--sec-shop) 84%, var(--art-dark));
+}
+.sf-card :is(.sf-buy, .sf-dismiss):focus-visible {
+  outline: 3px solid var(--art-focus);
+  outline-offset: 3px;
+}
+.sf-buy-w {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: calc(var(--h) - 10px);
+}
+.sf-buy-lock {
+  flex: none;
+  display: grid;
+  width: 16px;
+  height: 16px;
+}
+.sf-price {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: calc(var(--h) - 10px);
+  margin-left: auto;
+  padding: 0 calc(var(--s) + 8px) 0 calc(var(--s) + 10px);
+  color: var(--tier-gold);
+  font: 800 calc(19px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.sf-price::before {
+  background: var(--art-dark);
+}
+.sf-coin {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--tier-gold);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--art-dark) 38%, transparent);
+}
+/* It cannot be pressed: the same plate in the card's own dark, its word and its cost dimmed but read. */
+.sf-card .sf-buy:disabled {
+  opacity: 1;
+  color: color-mix(in srgb, var(--art-ink) 74%, var(--art-plate));
+}
+.sf-card .sf-buy:disabled::before {
+  background: color-mix(in srgb, var(--art-ink) 13%, var(--art-plate));
+}
+.sf-buy:disabled > .sf-price {
+  color: color-mix(in srgb, var(--tier-gold) 80%, var(--art-plate));
+}
+.sf-buy:disabled .sf-coin {
+  background: color-mix(in srgb, var(--tier-gold) 80%, var(--art-plate));
+}
+/* Why: a small tag beside the plate. */
+.sf-why {
+  flex: 1 1 128px;
+  min-width: 0;
+  padding: 5px 8px 5px 9px;
+  border-left: 3px solid var(--tier-gold);
+  background: color-mix(in srgb, var(--art-ink) 9%, transparent);
+  color: color-mix(in srgb, var(--art-ink) 90%, transparent);
+  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+/* Owned, or on staff: the plate in gold. Its ::after stays free for the burst when it lands (the sparks are the
+   card's colour and white, which show on the gold). */
+.sf-stamp {
+  --burst: var(--sf-c);
+  --h: calc(40px * var(--ts, 1) * var(--ls, 1));
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--h);
+  margin: 0;
+  padding: 4px calc(var(--s) + 12px);
+  color: var(--art-dark);
+  font: italic 800 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sf-stamp::before {
+  background: var(--tier-gold);
+}
+.sf-stamp > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke-width: 3.2;
+}
+.sf-card .sf-dismiss {
+  flex: none;
+  min-height: 44px;
+  border: 1px solid color-mix(in srgb, var(--art-ink) 46%, transparent);
+  border-radius: 0;
+  background: none;
+  color: var(--art-ink);
+  white-space: normal;
+}
+.sf-card .sf-dismiss:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--art-ink) 12%, transparent);
+  filter: none;
+}
+.sf-card .sf-dismiss:disabled {
+  opacity: 1;
+  color: color-mix(in srgb, var(--art-ink) 64%, var(--art-plate));
+}
+
+/* ---- A coach's card on its side, from 300px wide: the portrait at the start, its far edge at the one slant with the
+   card's colour along it, the words beside it. The edge is a block skewed from the art's top corner, so it keeps the
+   angle whatever the card's height. ---- */
+@container sf-card (min-width: 300px) {
+  .sf-coach > .sf-in {
+    flex-direction: row;
+  }
+  .sf-coach .sf-top {
+    flex: 0 0 39%;
+    min-height: 172px;
+    padding: 0;
+    border-bottom: 0;
+  }
+  .sf-coach .sf-top::before,
+  .sf-coach .sf-top::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    transform: skewX(calc(-1 * atan(var(--slant))));
+    transform-origin: 0 0;
+  }
+  .sf-coach .sf-top::before {
+    left: calc(100% - 5px);
+    width: 6px;
+    background: var(--sf-c);
+  }
+  .sf-coach .sf-top::after {
+    left: 100%;
+    width: 70%;
+    background: var(--art-plate);
+  }
+  .sf-coach .sf-bust {
+    left: 42%;
+    height: 72%;
+  }
+  .sf-coach .sf-medal {
+    right: auto;
+    left: 12px;
+    top: 16px;
+  }
+  .sf-coach .sf-body {
+    padding: 14px 15px 14px 4px;
+  }
+}
+
+/* ---- Under the pointer a card that can be bought lifts and its drawing leans in; none of it under reduced motion ---- */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not(.a11y-reduced-motion) .sf-card.is-open:hover {
+    transform: translateY(-4px);
+  }
+  :root:not(.a11y-reduced-motion) .sf-card.is-open:hover .sf-art > .ka-art > svg {
+    transform: scale(1.05);
+  }
+}

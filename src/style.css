@@ -4656,7 +4656,7 @@ dialog:has(.unlock-pop) {
   margin: 0;
 }
 
-/* Coach's office: decisions, staff and facilities at a glance. */
+/* The Shop's section headings (Gear's loadout) and the Staff page's budget line; the Staff cards are ui/css/staff.css. */
 .office-section {
   margin-bottom: 24px;
 }
@@ -4674,66 +4674,6 @@ dialog:has(.unlock-pop) {
   white-space: normal;
   text-align: center;
 }
-.office-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-.office-grid.upgrades-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.office-option {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-  gap: 14px;
-  padding: 22px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--accent-soft);
-  min-width: 0;
-}
-.office-icon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 4px;
-  background: var(--accent-soft);
-  color: var(--purple);
-}
-.office-icon svg {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.office-option h3 {
-  font-size: 20px;
-  line-height: 1.2;
-}
-.office-option p {
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--muted);
-  margin: 0;
-}
-.office-option > .wide,
-.office-option > .pill {
-  margin-top: auto;
-}
-.office-option small {
-  color: var(--muted);
-  font-size: 13px;
-}
-.office-option.owned {
-  border-color: var(--accent-ink);
-  background: var(--accent-soft);
-}
 .office-budget {
   margin-top: 20px;
   padding-top: 16px;
@@ -4746,22 +4686,10 @@ dialog:has(.unlock-pop) {
 .office-budget p {
   margin-top: 12px;
 }
-@media (max-width: 1100px) {
-  .office-grid.upgrades-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (max-width: 700px) {
-  .office-grid,
-  .office-grid.upgrades-grid {
-    grid-template-columns: 1fr;
-  }
   .office-heading {
     align-items: flex-start;
     flex-direction: column;
-  }
-  .office-option {
-    padding: 18px;
   }
 }
 

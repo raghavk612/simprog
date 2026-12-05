@@ -369,14 +369,20 @@ export default {
     development: {
       name: 'Especialista en desarrollo',
       detail: '+1 de habilidad en los entrenamientos de habilidad',
+      big: '+1',
+      unit: 'habilidad',
     },
     recovery: {
       name: 'Entrenador de recuperación deportiva',
       detail: '+8 de energía al recuperarse; menos riesgo de lesión',
+      big: '+8',
+      unit: 'energía',
     },
     culture: {
       name: 'Impulsor de la cultura del equipo',
       detail: '+3 de moral y química en las cenas de equipo',
+      big: '+3',
+      unit: 'moral y química',
     },
   },
   recruit: {
@@ -407,7 +413,6 @@ export default {
     gameActive: 'Termina el partido actual',
     slotFull: 'Despide al asistente para contratar otro',
     needTokens: 'Faltan {{n}} fichas',
-    hireCost: 'Contratar · {{cost}} fichas',
     permanent: 'Compras únicas',
     budgetDetails: 'Presupuesto del próximo partido',
     kicker: 'Dirige el programa',
@@ -419,7 +424,6 @@ export default {
     buildStaff: 'Entrenador asistente',
     assistantBody:
       'Los puestos de asistente son opciones ficticias del juego. Sus bonificaciones se aplican a tus sesiones de preparación.',
-    hired: 'Contratado',
     cost: '{{cost}} fichas',
     hireAria: 'Contratar a {{name}} por {{cost}} fichas',
     dismiss: 'Despedir al asistente',
@@ -431,6 +435,10 @@ export default {
     upgBuy: 'Comprar · {{cost}} fichas',
     upgOwned: 'Comprada',
     upgAria: 'Comprar {{name}} por {{cost}} fichas. {{effect}}',
+    hire: 'Contratar',
+    buy: 'Comprar',
+    onStaff: 'En el cuerpo técnico',
+    slotTaken: 'Puesto ocupado',
   },
   game: {
     strengthLevel: { low: 'Moderado', medium: 'Fuerte', high: 'Élite' },
@@ -2179,10 +2187,30 @@ export default {
     watch: 'Repetir: {{player}}, {{kind}}, marcador {{home}} a {{away}}',
   },
   upg: {
-    film: { name: 'Sala de video', fx: 'Explorar al rival es gratis.' },
-    facility: { name: 'Centro de entrenamiento', fx: '+10 % de habilidad ganada en los entrenamientos.' },
-    nutrition: { name: 'Plan de nutrición', fx: '+3 de energía para cada jugador después de cada partido.' },
-    tutor: { name: 'Centro de tutorías', fx: 'La pérdida de GPA por partido se reduce a la mitad.' },
+    film: {
+      name: 'Sala de video',
+      fx: 'Explorar al rival es gratis.',
+      big: 'Gratis',
+      unit: 'exploración',
+    },
+    facility: {
+      name: 'Centro de entrenamiento',
+      fx: '+10 % de habilidad ganada en los entrenamientos.',
+      big: '+10 %',
+      unit: 'habilidad',
+    },
+    nutrition: {
+      name: 'Plan de nutrición',
+      fx: '+3 de energía para cada jugador después de cada partido.',
+      big: '+3',
+      unit: 'energía',
+    },
+    tutor: {
+      name: 'Centro de tutorías',
+      fx: 'La pérdida de GPA por partido se reduce a la mitad.',
+      big: '½',
+      unit: 'pérdida de GPA',
+    },
   },
   prep: {
     title: 'Preparación para {{opp}}',

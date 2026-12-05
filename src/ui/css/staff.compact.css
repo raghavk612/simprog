@@ -1,0 +1,52 @@
+/* The Staff page on a phone (compact mode). Every selector starts with :root[data-mode='compact']; what both layouts
+   share is staff.css. Upright, the coaches are one column of cards on their sides and the upgrades two columns of
+   tiles; sideways there is room for the laptop's rows. The cards take the phone's tighter gaps and a smaller figure. */
+:root[data-mode='compact'] .sf-sec {
+  margin-bottom: 22px;
+}
+:root[data-mode='compact'] .sf-grid {
+  gap: 10px;
+}
+:root[data-mode='compact'] .sf-perks {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:root[data-mode='compact'] .sf-h {
+  font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .sf-perk .sf-top {
+  min-height: 104px;
+  padding: 36px 9px 6px;
+}
+:root[data-mode='compact'] .sf-perk .sf-body {
+  padding: 10px 9px 10px;
+}
+:root[data-mode='compact'] .sf-top > .sf-stat > b {
+  font-size: calc(36px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .sf-perk .sf-unit {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .sf-perk .sf-name {
+  font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'][data-facing='sideways'] .sf-coaches {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+:root[data-mode='compact'][data-facing='sideways'] .sf-perks {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+/* A card is narrow here: a tile's plate drops its lock (the medal on the art and the tag under the plate say it), and
+   every plate's word and cost close up, so they share one line wherever the word allows. */
+:root[data-mode='compact'] .sf-perk .sf-buy-lock {
+  display: none;
+}
+:root[data-mode='compact'] .sf-card .sf-buy {
+  gap: 3px 6px;
+  padding-left: calc(var(--s) + 7px);
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .sf-card .sf-price {
+  gap: 5px;
+  padding: 0 calc(var(--s) + 5px) 0 calc(var(--s) + 6px);
+  font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+}

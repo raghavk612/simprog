@@ -359,9 +359,24 @@ export default {
     bond: { name: 'チームディナー', desc: '一緒に食事をすると、信頼、士気、つながりが育ちます。' },
   },
   staff: {
-    development: { name: '育成スペシャリスト', detail: 'スキル練習でスキル +1' },
-    recovery: { name: 'スポーツ回復コーチ', detail: '回復で体力 +8、負傷リスクが低下' },
-    culture: { name: 'チーム文化づくり担当', detail: 'チームディナーで士気とチームワーク +3' },
+    development: {
+      name: '育成スペシャリスト',
+      detail: 'スキル練習でスキル +1',
+      big: '+1',
+      unit: 'スキル',
+    },
+    recovery: {
+      name: 'スポーツ回復コーチ',
+      detail: '回復で体力 +8、負傷リスクが低下',
+      big: '+8',
+      unit: '体力',
+    },
+    culture: {
+      name: 'チーム文化づくり担当',
+      detail: 'チームディナーで士気とチームワーク +3',
+      big: '+3',
+      unit: '士気とチームワーク',
+    },
   },
   recruit: {
     intro:
@@ -391,7 +406,6 @@ export default {
     gameActive: '現在の試合を終了してください',
     slotFull: '別の採用には助手の解任が必要です',
     needTokens: 'あと {{n}} トークン必要',
-    hireCost: '採用 · {{cost}} トークン',
     permanent: '一度だけ購入',
     budgetDetails: '次の試合の予算',
     kicker: 'プログラムを率いる',
@@ -402,7 +416,6 @@ export default {
     fundraise: '地域クリニックを開く',
     buildStaff: 'アシスタントコーチ',
     assistantBody: 'アシスタントの役割は架空のゲーム上の選択です。ボーナスは準備セッションに適用されます。',
-    hired: '採用済み',
     cost: '{{cost}} トークン',
     hireAria: '{{name}} を {{cost}} トークンで採用',
     dismiss: 'アシスタントを解任',
@@ -414,6 +427,10 @@ export default {
     upgBuy: '購入 · {{cost}} トークン',
     upgOwned: '購入済み',
     upgAria: '{{name}}を{{cost}}トークンで購入。{{effect}}',
+    hire: '採用',
+    buy: '購入',
+    onStaff: '在籍中',
+    slotTaken: '枠は埋まっています',
   },
   game: {
     strengthLevel: { low: '標準', medium: '強い', high: '精鋭' },
@@ -2115,10 +2132,30 @@ export default {
     watch: 'リプレイ：{{player}}、{{kind}}、スコア{{home}}対{{away}}',
   },
   upg: {
-    film: { name: '映像ルーム', fx: '相手の偵察が無料になります。' },
-    facility: { name: 'トレーニング施設', fx: '練習で得るスキルが10%増えます。' },
-    nutrition: { name: '栄養プラン', fx: '各試合後、全選手のエネルギーが3回復します。' },
-    tutor: { name: '学習サポートセンター', fx: '試合ごとのGPA低下が半分になります。' },
+    film: {
+      name: '映像ルーム',
+      fx: '相手の偵察が無料になります。',
+      big: '無料',
+      unit: '偵察',
+    },
+    facility: {
+      name: 'トレーニング施設',
+      fx: '練習で得るスキルが10%増えます。',
+      big: '+10%',
+      unit: 'スキル',
+    },
+    nutrition: {
+      name: '栄養プラン',
+      fx: '各試合後、全選手のエネルギーが3回復します。',
+      big: '+3',
+      unit: 'エネルギー',
+    },
+    tutor: {
+      name: '学習サポートセンター',
+      fx: '試合ごとのGPA低下が半分になります。',
+      big: '½',
+      unit: 'GPA低下',
+    },
   },
   prep: {
     title: '{{opp}}戦の準備',

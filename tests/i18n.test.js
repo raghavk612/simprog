@@ -102,7 +102,8 @@ test('every key built at run time resolves to a string for each value it can tak
   ])
     need.push(`nav.${v}`);
   for (const k of Object.keys(plans)) need.push(`plan.${k}.name`, `plan.${k}.desc`);
-  for (const a of staff) need.push(`staff.${a.key}.name`, `staff.${a.key}.detail`);
+  for (const a of staff)
+    need.push(`staff.${a.key}.name`, `staff.${a.key}.detail`, `staff.${a.key}.big`, `staff.${a.key}.unit`);
   for (const k of Object.keys(SHOTS)) need.push(`shot.${k}`);
   for (const k of SOUND_KEYS) need.push(`settings.sound.items.${k}.name`, `settings.sound.items.${k}.desc`);
   for (const a of ACTIONS) need.push(`settings.controls.actions.${a}`);
@@ -228,7 +229,8 @@ test('every key built at run time resolves to a string for each value it can tak
     'lessons',
   ])
     need.push(`hb.tabs.${v}`);
-  for (const u of UPGRADES) need.push(`upg.${u.key}.name`, `upg.${u.key}.fx`);
+  for (const u of UPGRADES)
+    need.push(`upg.${u.key}.name`, `upg.${u.key}.fx`, `upg.${u.key}.big`, `upg.${u.key}.unit`);
   for (const v of ['finished', 'live', 'inbox', 'press', 'issues', 'practice', 'scout', 'lineup', 'tipoff'])
     need.push(`nudge.btn.${v}`); // the button on Home's next step
   for (const v of ['upgrade', 'budget']) need.push(`log.${v}`);

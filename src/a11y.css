@@ -153,7 +153,15 @@
     .pf-vital > dt,
     .pf .pf-risk,
     .lr-h,
-    .lr-tile > h3
+    .lr-tile > h3,
+    .sf-h,
+    .sf-meter,
+    .sf-tag,
+    .sf-name,
+    .sf-stat > b,
+    .sf-unit,
+    .sf-card .sf-buy,
+    .sf-stamp
   ) {
   font-style: normal;
   font-synthesis-style: none;
@@ -2329,5 +2337,115 @@ dialog:has(.settings) .modal-content {
   :is(.tt-third-who, .tt-third-move) {
     clip-path: none;
     border: 1px solid CanvasText;
+  }
+}
+
+/* ---- The Staff page (src/ui/css/staff.css) in high contrast and forced colours: the art goes (the drawing, the
+   portrait and the medal), so a card is a plain box in an outline with its words: white on black, the figure in its
+   session's colour (7:1 on black), the cost in gold. An owned card has a thick gold edge and its stamp a gold outline;
+   a plate that cannot be pressed has a dashed one, and its reason keeps its tag. ---- */
+.a11y-high-contrast .sf-art {
+  display: none;
+}
+.a11y-high-contrast .sf-card {
+  color: var(--ink);
+}
+.a11y-high-contrast .sf-card::before {
+  border-color: var(--ink);
+  background: var(--page);
+  clip-path: none;
+}
+.a11y-high-contrast .sf-card.is-owned::before {
+  border: 4px solid var(--score);
+}
+.a11y-high-contrast .sf-top {
+  min-height: 0;
+  padding: 12px 13px 0;
+  border-bottom: 0;
+  clip-path: none;
+}
+.a11y-high-contrast .sf-coach .sf-top {
+  display: none;
+}
+.a11y-high-contrast .sf-coach .sf-body {
+  padding: 12px 13px 13px;
+}
+.a11y-high-contrast .sf-top > .sf-stat {
+  text-shadow: none;
+}
+.a11y-high-contrast .sf-card :is(.sf-name, .sf-unit, .sf-line, .sf-why),
+.a11y-high-contrast .sf-card.is-taken :is(.sf-stat > b, .sf-up) {
+  color: var(--ink);
+}
+.a11y-high-contrast .sf-card :is(.sf-buy, .sf-stamp)::before,
+.a11y-high-contrast .sf-price::before {
+  display: none;
+}
+.a11y-high-contrast .sf-card .sf-buy:disabled {
+  border-style: dashed;
+}
+.a11y-high-contrast .sf-buy > .sf-price {
+  color: var(--score);
+}
+.a11y-high-contrast .sf-buy .sf-coin {
+  background: var(--score);
+}
+.a11y-high-contrast .sf-stamp {
+  border: 2px solid var(--score);
+}
+.a11y-high-contrast .sf-why {
+  border: 1px solid var(--ink);
+  border-left-width: 3px;
+  background: none;
+}
+.a11y-high-contrast .sf-pips i {
+  background: var(--page);
+  outline: 1px solid var(--ink);
+}
+.a11y-high-contrast .sf-pips i.on {
+  background: var(--ink);
+}
+.a11y-high-contrast .sf-tag {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+@media (forced-colors: active) {
+  .sf-art,
+  .sf-coach .sf-top,
+  .sf-h::before,
+  .sf-card :is(.sf-buy, .sf-stamp)::before,
+  .sf-price::before {
+    display: none;
+  }
+  .sf-card::before {
+    clip-path: none;
+  }
+  .sf-card.is-owned::before {
+    border-width: 4px;
+    border-color: Highlight;
+  }
+  .sf-top {
+    min-height: 0;
+    padding: 12px 13px 0;
+    border-bottom: 0;
+    clip-path: none;
+  }
+  .sf-coach .sf-body {
+    padding: 12px 13px 13px;
+  }
+  .sf-stamp {
+    border: 2px solid Highlight;
+  }
+  .sf-card .sf-buy:disabled {
+    border-style: dashed;
+    color: GrayText;
+  }
+  .sf-pips i {
+    border: 1px solid CanvasText;
+  }
+  .sf-pips i.on,
+  .sf-coin {
+    forced-color-adjust: none;
+    background: CanvasText;
   }
 }

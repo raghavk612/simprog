@@ -291,9 +291,24 @@ export default {
     bond: { name: 'Team dinner', desc: 'A shared meal builds trust, morale and connection.' },
   },
   staff: {
-    development: { name: 'Development specialist', detail: '+1 skill on skill practices' },
-    recovery: { name: 'Sports recovery coach', detail: '+8 energy on recovery; lower injury risk' },
-    culture: { name: 'Culture builder', detail: '+3 morale and chemistry on team dinners' },
+    development: {
+      name: 'Development specialist',
+      detail: '+1 skill on skill practices',
+      big: '+1',
+      unit: 'skill',
+    },
+    recovery: {
+      name: 'Sports recovery coach',
+      detail: '+8 energy on recovery; lower injury risk',
+      big: '+8',
+      unit: 'energy',
+    },
+    culture: {
+      name: 'Culture builder',
+      detail: '+3 morale and chemistry on team dinners',
+      big: '+3',
+      unit: 'morale and chemistry',
+    },
   },
   recruit: {
     intro:
@@ -396,7 +411,6 @@ export default {
     gameActive: 'Finish the current game first',
     slotFull: 'Dismiss your assistant to hire another',
     needTokens: 'Need {{n}} more tokens',
-    hireCost: 'Hire · {{cost}} tokens',
     permanent: 'One-time purchases',
     budgetDetails: 'Next game budget',
     kicker: 'Lead the program',
@@ -408,7 +422,6 @@ export default {
     buildStaff: 'Assistant coach',
     assistantBody:
       'Assistant roles are fictional game choices. Their bonuses apply to your preparation sessions.',
-    hired: 'Hired',
     cost: '{{cost}} tokens',
     hireAria: 'Hire {{name}} for {{cost}} tokens',
     dismiss: 'Dismiss assistant',
@@ -420,6 +433,10 @@ export default {
     upgBuy: 'Buy · {{cost}} tokens',
     upgOwned: 'Owned',
     upgAria: 'Buy {{name}} for {{cost}} tokens. {{effect}}',
+    hire: 'Hire',
+    buy: 'Buy',
+    onStaff: 'On staff',
+    slotTaken: 'Slot full',
   },
   game: {
     speed: 'Viewing speed',
@@ -1973,10 +1990,30 @@ export default {
     watch: 'Replay: {{player}}, {{kind}}, score {{home}} to {{away}}',
   },
   upg: {
-    film: { name: 'Film room', fx: 'Scouting an opponent is free.' },
-    facility: { name: 'Training facility', fx: '+10% skill gained from practice.' },
-    nutrition: { name: 'Nutrition plan', fx: '+3 energy for every player after each game.' },
-    tutor: { name: 'Tutor center', fx: 'GPA lost per game is halved.' },
+    film: {
+      name: 'Film room',
+      fx: 'Scouting an opponent is free.',
+      big: 'Free',
+      unit: 'scouting',
+    },
+    facility: {
+      name: 'Training facility',
+      fx: '+10% skill gained from practice.',
+      big: '+10%',
+      unit: 'skill',
+    },
+    nutrition: {
+      name: 'Nutrition plan',
+      fx: '+3 energy for every player after each game.',
+      big: '+3',
+      unit: 'energy',
+    },
+    tutor: {
+      name: 'Tutor center',
+      fx: 'GPA lost per game is halved.',
+      big: '½',
+      unit: 'GPA loss',
+    },
   },
   prep: {
     title: 'Prep for {{opp}}',

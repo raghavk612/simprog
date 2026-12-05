@@ -160,18 +160,3 @@ export const TOAST_ICONS = {
   ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8"/>',
   film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5l5 2.5-5 2.5z"/>',
 };
-// Staff, upgrades and Prep's non-practice picks.
-const OFFICE_ICONS = {
-  listen: '<path d="M4 4h16v12H9l-5 4z"/>',
-  fundraise: '<path d="M12 3v18M17 7H9a3 3 0 000 6h6a3 3 0 010 6H6"/>',
-  academics: '<path d="M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14"/>',
-  development: '<path d="M4 19l6-7 4 3 6-11M13 4h7v7"/>',
-  recovery: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
-  culture: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-3a8 8 0 0116 0v3"/>',
-  film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 8l6 4-6 4z"/>',
-  facility: '<path d="M3 21V7l9-4 9 4v14M8 21v-8h8v8"/>',
-  nutrition: '<path d="M12 8c-8-6-12 5-5 12 2 2 3 0 5 0s3 2 5 0c7-7 3-18-5-12zM12 8V3l4-1"/>',
-  tutor: '<path d="M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14"/>',
-};
-export const officeIcon = key =>
-  `<span class="office-icon" aria-hidden="true">${svg(OFFICE_ICONS[key])}</span>`;
