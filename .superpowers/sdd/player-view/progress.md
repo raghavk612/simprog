@@ -21,3 +21,4 @@ Task 2: implementer DONE_WITH_CONCERNS at 201981e (worst 5.8 %, pitch max 20°);
 Task 2 review: spec ✅ High / gaps Low; 2 Important (I1 classic sizes, I2 ball fade on pre-drawn materials), 7 Minor. Ruling: keep 20° pitch limit — reviewer shows 25° gains 7–18 cm only — cost: rim slightly earlier off-frame. Fix round 1 sent to implementer.
 Task 2 fix round 1 done at e00046c (Low worst 7.7 %, High 5.8 %, pitch 20°); scoped re-review dispatched.
 Safari black blocks: new lead (owner sees glitch blocks in Safari; likely NaN spread by bloom/GTAO/DoF). Separate branch safari-black-blocks off main 1e8d192, implementer dispatched.
+Task 2: complete (commits 9b1bda5..e00046c, re-review approved, minor A + M1-M3/M7 parked). Merged to main 1358f95 (import conflict with title work resolved), 947/947, deployed.
