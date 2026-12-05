@@ -23,7 +23,8 @@
 // with none, on the title screen. Four more keys, all optional: at ('sheet' opens the dev component sheet at /?sheet,
 // 'title' stays on the title screen though there is a save), lang ('en'), media (what the system asks for, as
 // Playwright names it: { reducedMotion: 'reduce' }, { forcedColors: 'active' }), tips ('off'; 'lessons' or 'tips' lets
-// the assistant coach's cards open) and full (true: only with --full).
+// the assistant coach's cards open), full (true: only with --full) and browser ('chrome'; 'webkit' plays it in
+// Playwright's WebKit, Safari's engine, for what only Safari gets wrong: `npx playwright-core install webkit` once).
 //
 // A scenario that makes no check fails ("made no checks"): an empty run, a loop over nothing or an early return proves
 // nothing. One more key is for the harness's own tests: fails ('words'), a scenario that must fail with those words.
@@ -49,7 +50,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createServer } from 'vite';
-import { chromium } from 'playwright-core';
+import { chromium, webkit } from 'playwright-core';
 import * as E from '../src/engine.js';
 import { LANGUAGES } from '../src/i18n/index.js';
 import { buildSaves } from './fixtures.mjs';
@@ -68,7 +69,16 @@ const STORE = {
   lang: 'kangs-language',
 };
 const PLACES = ['season', 'title', 'sheet'];
-const DEFAULTS = { settings: {}, touch: false, lang: 'en', media: {}, tips: 'off', full: false };
+const DEFAULTS = {
+  settings: {},
+  touch: false,
+  lang: 'en',
+  media: {},
+  tips: 'off',
+  full: false,
+  browser: 'chrome',
+};
+const BROWSERS = ['chrome', 'webkit'];
 
 const root = new URL('..', import.meta.url).pathname,
   dir = path.join(root, 'scripts/e2e');
@@ -309,6 +319,7 @@ function scenarioProblem(sc, saves, names) {
   if (!LANGUAGES.some(l => l.code === sc.lang)) return `"${sc.name}": no language "${sc.lang}"`;
   if (sc.fails !== undefined && (typeof sc.fails !== 'string' || !sc.fails))
     return `"${sc.name}": fails is the words its failure must hold`;
+  if (!BROWSERS.includes(sc.browser)) return `"${sc.name}": browser is one of ${BROWSERS.join(', ')}`;
   return '';
 }
 
@@ -425,18 +436,32 @@ try {
       e.message,
   );
 }
+// WebKit starts the first time a scenario asks for it. Without it installed, those scenarios fail and say how to get it.
+const browsers = { chrome: browser };
+async function browserFor(name) {
+  browsers[name] ??= await webkit.launch();
+  return browsers[name];
+}
+async function playIn(sc) {
+  try {
+    return await play(await browserFor(sc.browser), base, sc, saves);
+  } catch (e) {
+    const first = String(e.message).split('\n')[0];
+    return { failures: [`needs WebKit (npx playwright-core install webkit): ${first}`], notes: [] };
+  }
+}
 const started = Date.now();
 let failed = 0;
 try {
   for (const sc of wanted) {
-    const { failures, notes } = await play(browser, base, sc, saves),
+    const { failures, notes } = await playIn(sc),
       wrong = sc.fails === undefined ? failures : notFailedAsMeant(sc.fails, failures);
     if (wrong.length) failed++;
     console.log(wrong.length ? `FAIL ${sc.name}: ${wrong.join('; ')}` : `ok   ${sc.name}`);
     for (const note of notes) console.log(`       ${note}`);
   }
 } finally {
-  await browser.close();
+  for (const b of Object.values(browsers)) await b.close();
   await server.close();
 }
 const seconds = Math.round((Date.now() - started) / 1000);
