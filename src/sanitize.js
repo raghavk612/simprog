@@ -30,10 +30,10 @@ export const shareNanUniforms = uniforms => Object.assign(uniforms, NAN_UNIFORMS
 /* The mode the page's URL asks for (?nan=off|show), else 'on'. */
 export function nanModeFromUrl(search = globalThis.location?.search || '') {
   const m = new URLSearchParams(search).get('nan');
-  return m in NAN_MODES ? m : 'on';
+  return Object.hasOwn(NAN_MODES, m) ? m : 'on';
 }
 export function setNanMode(mode) {
-  NAN_UNIFORMS.kNanMode.value = NAN_MODES[mode] ?? 0;
+  NAN_UNIFORMS.kNanMode.value = Object.hasOwn(NAN_MODES, mode) ? NAN_MODES[mode] : 0;
 }
 setNanMode(nanModeFromUrl());
 
