@@ -506,9 +506,10 @@
    metal, with the face left out, so it covers no word and no portrait), it holds one square of light, two comets
    opposite each other, which turns once about the card's middle. The square is a composited layer that only turns and
    fades, and the ring's clip never changes, so five of them cost a 2-core laptop little. It plays only while
-   roster.js puts .pc-glint on the card (uiMotion.js playOnce: once, ended by any input, and never under reduced
-   motion or Fewer flashes), so it never loops; --pc-glint-i staggers the five. The card's own opacity is not touched
-   (it can be a flight's target), and the layer takes no presses. */
+   roster.js puts .pc-glint on the card (uiMotion.js playOnce: one turn, ended by any input, and never under reduced
+   motion or Fewer flashes), so it never loops: the arrival's repeats are roster.js playing the turn again, a counted
+   number of times. --pc-glint-i staggers the five. The card's own opacity is not touched (it can be a flight's
+   target), and the layer takes no presses. */
 .pc-lit {
   --pc-lit: 3px;
 }

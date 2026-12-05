@@ -28,7 +28,7 @@ const TOOL_ICONS = {
     '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v14H4zM4 9.7h16M4 14.3h16M9.5 5v14"/></svg>',
   five: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ct-solid" d="M12 2.8l2.7 5.7 6.2.8-4.5 4.3 1.1 6.2-5.5-3-5.5 3 1.1-6.2-4.5-4.3 6.2-.8z"/></svg>',
 };
-export const SHINE_PLAYS = 3; // R85: the starters' sweep plays about three times a visit, then the rim rests
+export const SHINE_PLAYS = 3; // R85: on arrival the starters' sweep repeats this many times, then the rim rests
 // The half court's lines, basket at the top: the key and its arc, the three-point line, the backboard, the rim and the
 // lane's hash lines. Stretched to the court's box, with strokes that keep their width.
 const LINES = html`
@@ -129,18 +129,16 @@ export function teamTools(s) {
   };
 }
 
-/* Which starters' rims sweep after a draw (R85), and what to remember for the next one. `memo` is the visit so far
-   (null as the Roster opens): the player on each spot when the court last showed, and how many sweeps have played.
-   `spots` is who stands on each spot now (an id, or null for an empty one), or null while Full stats covers the court.
-   The court's first showing sweeps all five; after that only the spots whose player changed (a swap, "Pick my best
-   five", a starter ticked in Full stats), in spot order. Once SHINE_PLAYS have played, a change lands on the steady
-   rim. */
+/* Which starters' rims sweep after a draw (R85), how many times, and what to remember for the next draw. `memo` is
+   who stood on each spot when the court last showed (null as the Roster opens, and until the court shows). `spots` is
+   who stands on each spot now (an id, or null for an empty one), or null while Full stats covers the court. The
+   court's first showing of a visit is the arrival: all five sweep SHINE_PLAYS times. After that every change to the
+   five (a swap, "Pick my best five", a starter ticked in Full stats) sweeps the spots whose player changed, in spot
+   order, once: one answer to one press, as often as the coach changes the five. */
 export function shineStep(memo, spots) {
-  const was = memo ?? { spots: null, plays: 0 };
-  if (!spots) return { memo: was, ids: [] };
-  const changed = spots.filter((id, i) => id !== null && id !== was.spots?.[i]),
-    ids = was.plays < SHINE_PLAYS ? changed : [];
-  return { memo: { spots: [...spots], plays: was.plays + (ids.length ? 1 : 0) }, ids };
+  if (!spots) return { memo, ids: [], laps: 0 };
+  const ids = spots.filter((id, i) => id !== null && id !== memo?.[i]);
+  return { memo: [...spots], ids, laps: memo ? 1 : SHINE_PLAYS };
 }
 
 // ---- The markup ----

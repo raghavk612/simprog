@@ -1,9 +1,10 @@
 // Scenarios for the Roster's starting five as lit cards (ruling R85; src/ui/css/card.css .pc-lit, screens/roster.js
 // courtShine) and for the three tools above the court as plates (src/ui/css/roster.css .ct-tool). A starter's card rests
-// on a steady gold rim and no bench card has one; a light runs round the rims once when the Roster opens and after the
-// five change, on the cards that changed, at most three times a visit; it never loops, any input ends it, and reduced
-// motion, Fewer flashes, high contrast and forced colours show the rim alone. The tools read against the band in dark
-// and light, one of them at most is purple, and each is a finger's size at the smallest text.
+// on a steady gold rim and no bench card has one; on arrival a light runs round all five rims three times, and after
+// every change to the five once round the cards that changed, however many changes a visit holds; no turn loops, any
+// input ends the sweep, and reduced motion, Fewer flashes, high contrast and forced colours show the rim alone. The
+// tools read against the band in dark and light, one of them at most is purple, and each is a finger's size at the
+// smallest text.
 import * as E from '../../src/engine.js';
 
 const LAPTOP = [1280, 800],
@@ -18,7 +19,9 @@ const LONGEST_MS = 2000; // the longest motion the interface plays (--t-celebrat
 const FLIGHT_MS = 460;
 const SLACK_MS = 400; // a busy machine's frames run late
 const STILL_MS = 700; // long enough for a sweep to have begun, had one been coming
-const SHINE_PLAYS = 3; // sweeps a visit (views/court.js)
+const SHINE_PLAYS = 3; // turns of the light on arrival (views/court.js)
+const ARRIVAL_MS = (STARTERS - 1) * STAGGER_MS + SHINE_PLAYS * SWEEP_MS; // the last card's last turn ends here
+const SWAPS = 4; // more changes in one visit than the arrival has turns
 const TEXT_MIN = 4.5, // WCAG 1.4.3
   EDGE_MIN = 3; // WCAG 1.4.11
 const SMALLEST_TEXT = 0.7;
@@ -82,8 +85,13 @@ function shineNow() {
       }),
   };
 }
-// Notes every card the sweep's class is put on from now on, in the page and in a flying or dragged copy.
+// Notes every card the sweep's class is put on from now on, in the page and in a flying or dragged copy, and every
+// turn of the light that begins (one per card and turn, whatever the class did in between).
 function watchGlints() {
+  window.__turns = [];
+  document.addEventListener('animationstart', e => {
+    if (e.animationName === 'pc-glint') window.__turns.push(+e.target.closest('.pc').dataset.id);
+  });
   window.__glints = [];
   new MutationObserver(list => {
     for (const m of list)
@@ -181,11 +189,11 @@ const shine = page => page.evaluate(shineNow);
 const ids = cards => cards.map(c => c.id);
 const same = (a, b) => [...a].sort().join() === [...b].sort().join();
 const main = id => `#app .ct .pc-main[data-id="${id}"]`;
-// Waits until no sweep's class is on a card; false if one is still on after the longest motion.
-const rested = page =>
+// Waits until no sweep's class is on a card; false if one is still on after `ms` (one turn's limit, or the arrival's).
+const rested = (page, ms = LONGEST_MS) =>
   page
     .waitForFunction(() => !document.querySelector('#app .pc-glint'), null, {
-      timeout: LONGEST_MS + SLACK_MS,
+      timeout: ms + SLACK_MS,
     })
     .then(
       () => true,
@@ -228,7 +236,7 @@ const rimAtRest = (where, viewport, extra = {}) =>
   onRoster(
     `roster shine: ${where}, the five starters rest on a gold rim at the card's lean and no bench card has one`,
     async (page, h) => {
-      h.check(await rested(page), 'the opening sweep ends');
+      h.check(await rested(page, ARRIVAL_MS), 'the arrival’s sweep ends');
       const at = await shine(page);
       h.check(at.starters.length === STARTERS, `five stand on the court (${at.starters.length})`);
       h.check(
@@ -287,7 +295,7 @@ export const scenarios = [
   rimAtRest('on a phone held sideways', PHONE_SIDE, { touch: true }),
 
   onRoster(
-    'roster shine: the light runs round each starter once as the Roster opens, a moment apart, and ends',
+    'roster shine: on arrival the light runs round each starter three times, a moment apart, each turn finite, and then rests',
     async (page, h) => {
       const from = Date.now(),
         at = await shine(page),
@@ -303,36 +311,48 @@ export const scenarios = [
       );
       h.check(
         at.motions.every(m => m.iterations === 1),
-        `each turns once: a finite count, never a loop (${at.motions.map(m => m.iterations)})`,
+        `each turn is one iteration: a finite count, never a loop (${at.motions.map(m => m.iterations)})`,
       );
       h.check(
         at.motions.every(m => m.duration === SWEEP_MS && m.endTime <= LONGEST_MS),
-        `each takes ${SWEEP_MS} ms and ends within the longest motion (${at.motions.map(m => m.endTime)})`,
+        `a turn takes ${SWEEP_MS} ms and ends within the longest motion (${at.motions.map(m => m.endTime)})`,
       );
       h.check(
         bySpot.every((m, i) => m.delay === i * STAGGER_MS),
         `the five begin ${STAGGER_MS} ms apart, in spot order (${bySpot.map(m => m.delay)})`,
       );
       const frames = await h.frames(SWEEP_MS / 2);
-      h.check(await rested(page), 'the sweep ends by itself');
+      h.check(await rested(page, ARRIVAL_MS), 'the sweep ends by itself');
       const took = Date.now() - from,
-        after = await shine(page);
-      h.check(took <= LONGEST_MS + SLACK_MS, `within ${LONGEST_MS} ms (${took})`);
+        after = await shine(page),
+        turns = await page.evaluate(() => window.__turns);
+      h.check(
+        order.every(id => turns.filter(x => x === id).length === SHINE_PLAYS) &&
+          turns.length === STARTERS * SHINE_PLAYS,
+        `each starter’s light turned ${SHINE_PLAYS} times, and nothing else did (${turns})`,
+      );
+      h.check(
+        took > (SHINE_PLAYS - 1) * SWEEP_MS && took <= ARRIVAL_MS + SLACK_MS,
+        `the ${SHINE_PLAYS} turns took their ${ARRIVAL_MS} ms and no more (${took})`,
+      );
       h.check(after.motions.length === 0, `no light is left running (${after.motions.length})`);
       h.check(
         after.starters.every(c => c.rim === after.gold && c.glow === '0'),
         'and each card rests on its steady rim',
       );
-      await page.evaluate(() => new Promise(r => setTimeout(r, 600)));
-      h.check((await shine(page)).motions.length === 0, 'nothing starts it again');
+      h.check((await page.evaluate(mostSweeps, SWEEP_MS)) === 0, 'nothing starts it again');
+      h.check(
+        (await page.evaluate(() => window.__turns.length)) === STARTERS * SHINE_PLAYS,
+        `no fourth turn (${SHINE_PLAYS} on arrival)`,
+      );
       h.log(
-        `the opening sweep took ${took} ms; frames while five swept: median ${frames.median} ms, p95 ${frames.p95} ms`,
+        `the arrival took ${took} ms; frames while five swept: median ${frames.median} ms, p95 ${frames.p95} ms`,
       );
     },
   ),
 
   onRoster(
-    'roster shine: a key press ends a running sweep, and so does a press of the pointer',
+    'roster shine: a key press ends a running sweep for good, and so does a press of the pointer',
     async (page, h) => {
       h.check((await shine(page)).motions.length === STARTERS, 'the sweep is running');
       await page.keyboard.press('Shift');
@@ -345,6 +365,10 @@ export const scenarios = [
         key.starters.every(c => c.rim === key.gold && c.glow === '0'),
         'on the steady rim',
       );
+      h.check(
+        (await page.evaluate(mostSweeps, SWEEP_MS + SLACK_MS)) === 0,
+        'and the arrival’s later turns do not follow',
+      );
       // a new visit sweeps again
       h.check(await h.open('hubTeam'), 'the Team hub opens');
       h.check(await h.open('roster'), 'and the Roster again');
@@ -356,63 +380,70 @@ export const scenarios = [
         press.sweeping.length === 0 && press.motions.length === 0,
         `a press ends it at once (${press.sweeping.length} cards, ${press.motions.length} lights)`,
       );
+      h.check(
+        (await page.evaluate(mostSweeps, SWEEP_MS + SLACK_MS)) === 0,
+        'and its later turns do not follow either',
+      );
     },
   ),
 
   onRoster(
-    'roster shine: a swap replays it on the cards that changed once they land, Pick my best five replays it, and the fourth change rests',
+    `roster shine: each of ${SWAPS} swaps in one visit sweeps the cards it changed exactly once, as they land, and so does Pick my best five`,
     async (page, h) => {
-      h.check(await rested(page), 'the opening sweep ends (the first of the visit)');
-      await page.evaluate(() => (window.__glints = []));
+      await page.keyboard.press('Shift'); // the arrival is over: every turn from here on is a change's own
+      h.check((await shine(page)).sweeping.length === 0, 'the arrival has ended');
+      let now = null;
+      for (let n = 1; n <= SWAPS; n++) {
+        await page.evaluate(() => (window.__turns = []));
+        const before = await swap(page, n - 1),
+          flying = await shine(page);
+        h.check(flying.clones > 0, `swap ${n}: the swapped cards fly (${flying.clones})`);
+        h.check(flying.sweeping.length === 0, `swap ${n}: nothing sweeps while they are in flight`);
+        h.check(await swept(page), `swap ${n}: the sweep plays as they land`);
+        // a flight's own clock starts a frame or two after the swap's, so its copy may be on its last frames
+        await page.waitForFunction(() => !document.querySelector('.flight-clone'), null, {
+          timeout: SLACK_MS,
+        });
+        now = await shine(page);
+        const moved = changed(before, now);
+        h.check(now.clones === 0, `swap ${n}: no copy is left`);
+        h.check(
+          moved.length > 0 && moved.length < STARTERS,
+          `swap ${n}: it changed some spots, not all (${moved})`,
+        );
+        h.check(
+          same(now.sweeping, moved),
+          `swap ${n}: only the cards that changed sweep (${now.sweeping} of ${moved})`,
+        );
+        h.check(
+          now.motions.every(m => m.iterations === 1 && m.inApp),
+          `swap ${n}: one iteration each, on the page’s own cards`,
+        );
+        h.check(
+          now.bench.every(c => !c.lit && !c.light),
+          `swap ${n}: the starter who sat has no rim now`,
+        );
+        h.check(await rested(page), `swap ${n}: it ends`);
+        const turns = await page.evaluate(() => window.__turns);
+        h.check(
+          turns.length === moved.length && same(turns, moved),
+          `swap ${n}: each changed card’s light turned exactly once (${turns} for ${moved})`,
+        );
+        h.check(
+          (await shine(page)).starters.every(c => c.lit && c.rim === now.gold && c.glow === '0'),
+          `swap ${n}: the five rest on the steady rim`,
+        );
+      }
 
-      const first = await swap(page, 0),
-        flying = await shine(page);
-      h.check(flying.clones > 0, `the swapped cards fly (${flying.clones})`);
-      h.check(flying.sweeping.length === 0, 'and nothing sweeps while they are in flight');
-      h.check(await swept(page), 'the sweep plays as they land (the second)');
-      // a flight's own clock starts a frame or two after the swap's, so its copy may be on its last frames
-      await page.waitForFunction(() => !document.querySelector('.flight-clone'), null, { timeout: SLACK_MS });
-      const landed = await shine(page),
-        moved = changed(first, landed);
-      h.check(landed.clones === 0, 'no copy is left');
-      h.check(moved.length > 0 && moved.length < STARTERS, `the swap changed some spots (${moved})`);
-      h.check(
-        same(landed.sweeping, moved),
-        `only the cards that changed sweep (${landed.sweeping} of ${moved})`,
-      );
-      h.check(
-        landed.motions.every(m => m.iterations === 1 && m.inApp),
-        'each once, on the page’s own cards',
-      );
-      h.check(
-        landed.bench.every(c => !c.lit && !c.light),
-        'the starter who sat has no rim now',
-      );
-      h.check(await rested(page), 'it ends');
-
+      await page.evaluate(() => (window.__turns = []));
       await page.click('#app [data-action="auto-lineup"]');
       const best = await shine(page),
-        back = changed(landed, best);
+        back = changed(now, best);
       h.check(back.length > 0, `Pick my best five changes the five (${back})`);
-      h.check(
-        same(best.sweeping, back),
-        `and the cards it changed sweep at once (${best.sweeping}; the third)`,
-      );
+      h.check(same(best.sweeping, back), `and the cards it changed sweep at once (${best.sweeping})`);
       h.check(await rested(page), 'it ends');
-
-      const seen = await page.evaluate(() => window.__glints.length);
-      const again = await swap(page, 1);
-      h.check(!(await swept(page, FLIGHT_MS + STILL_MS)), 'a fourth change plays no sweep');
-      const quiet = await shine(page);
-      h.check(!same(ids(quiet.starters), ids(again.starters)), 'though the swap was made');
-      h.check(
-        (await page.evaluate(() => window.__glints.length)) === seen,
-        `the sweep’s class was not put on again (${SHINE_PLAYS} a visit)`,
-      );
-      h.check(
-        quiet.starters.every(c => c.lit && c.rim === quiet.gold),
-        'the new five rest on the steady rim',
-      );
+      const turns = await page.evaluate(() => window.__turns);
+      h.check(turns.length === back.length && same(turns, back), `each exactly once (${turns} for ${back})`);
     },
   ),
 

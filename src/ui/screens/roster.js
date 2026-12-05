@@ -24,7 +24,16 @@ import {
 } from '../views/court.js';
 import { lastName } from '../views/playerCard.js';
 import { profileHtml, arcWords, NAME_MAX } from '../views/profile.js';
-import { MOTION_MS, afterMotion, countTo, flight, playOnce, reducedMotion, tween } from '../uiMotion.js';
+import {
+  MOTION_MS,
+  afterMotion,
+  countTo,
+  endOnInput,
+  flight,
+  playOnce,
+  reducedMotion,
+  tween,
+} from '../uiMotion.js';
 
 // Team: the lineup as a half court (views/court.js draws it: the starting five on their spots, the bench under them)
 // or, with Full stats, one player's card over the whole roster table. And the player profile, the full-screen dialog
@@ -33,8 +42,8 @@ import { MOTION_MS, afterMotion, countTo, flight, playOnce, reducedMotion, tween
 // On the court a bench player is picked and then a starter pressed, or one is dragged onto the other, and the two swap.
 // render() rebuilds the page, so nothing moves inside a render: a swap notes where every card was, and after the render
 // the cards that changed places fly there from where they were. The five on the court are lit cards: a light runs
-// round their gold rims once as the Roster opens and where the five changed (courtShine, at the end of the court's
-// part).
+// round their gold rims a few times as the Roster opens, and once where the five changed (courtShine, at the end of
+// the court's part).
 let rosterFull = false;
 let rosterSel = null; // the player shown on the card in Full stats
 
@@ -336,7 +345,7 @@ function seat(inId, outId = null, dropped = null) {
   }
   ui.rosterPick = null;
   save();
-  shineHeld = [];
+  shineHeld = NO_SWEEP;
   render();
   const lit = shineHeld;
   shineHeld = null;
@@ -350,8 +359,8 @@ function seat(inId, outId = null, dropped = null) {
 }
 // After the render: every card that changed places (the one or two that moved, and any starter the new five moved to
 // another spot) flies there from where it was, and once they have landed on their own the floor ring under the new
-// starter bursts and the rims of the starters in `lit` sweep. An input mid-flight lands them at once, with no burst
-// and no sweep. Under reduced motion nothing flies.
+// starter bursts and the rims of the starters in `lit` sweep (a sweep as shineStep gives it). An input mid-flight
+// lands them at once, with no burst and no sweep. Under reduced motion nothing flies.
 function flyCards(before, inId, dropped, lit) {
   if (reducedMotion()) return;
   for (const el of cardEls()) {
@@ -368,23 +377,46 @@ function flyCards(before, inId, dropped, lit) {
 
 // ---- The starting five's shine (ruling R85) ----
 //
-// A starter's card rests on a steady gold rim (card.css .pc-lit). A light runs round it once when the Roster opens (all
-// five, a moment apart) and right after the five change, on the cards that changed (views/court.js shineStep says
-// which, and stops after SHINE_PLAYS sweeps a visit). It is played once (uiMotion.js playOnce: the class is `pc-glint`,
-// so Fewer flashes leaves it out as reduced motion does), any input ends it, and nothing loops. High contrast and
-// forced colours show the rim alone.
-let shine = null; // the visit so far (shineStep's memo), from the Roster's opening until another page shows
-let shineHeld = null; // while seat() draws a swap: the cards to sweep once the flights have landed
+// A starter's card rests on a steady gold rim (card.css .pc-lit). On arrival a light runs round all five, a moment
+// apart, SHINE_PLAYS times; after that every change to the five runs it once round the cards that changed
+// (views/court.js shineStep says which and how often). Each turn is played once (uiMotion.js playOnce: the class is
+// `pc-glint`, so Fewer flashes leaves it out as reduced motion does), any input ends the sweep wherever it is, and
+// nothing loops. High contrast and forced colours show the rim alone.
+const NO_SWEEP = { ids: [], laps: 0 };
+let shine = null; // who stood where when the court last showed (shineStep's memo); null until it shows on this visit
+let shineHeld = null; // while seat() draws a swap: the sweep to play once the flights have landed
 const rimOnly = () =>
   document.documentElement.classList.contains('a11y-high-contrast') ||
   matchMedia('(forced-colors: active)').matches;
-// The light runs round each of these starters' rims, one after the other in the order given.
-function sweep(ids) {
-  if (rimOnly()) return;
-  ids.forEach((id, i) => {
-    const card = mainEl(id)?.closest('.pc');
-    card?.style.setProperty('--pc-glint-i', i);
-    playOnce(card, 'pc-glint');
+// The light runs round each of these starters' rims `laps` times, one card a moment after the other. A card's turns
+// follow one another; an input ends them all where they are, and a card a redraw has taken away turns no more.
+function sweep({ ids, laps }) {
+  if (!ids.length || rimOnly()) return;
+  let stopped = false,
+    turning = 0;
+  // noted before any turn is, so an input stops the sweep before it ends the turns (finishAll goes in that order)
+  const over = endOnInput(() => {
+    stopped = true;
+  });
+  const done = () => {
+    if (--turning === 0) over();
+  };
+  const turn = (card, left) => {
+    const plays = playOnce(card, 'pc-glint', {
+      onEnd() {
+        if (stopped || left <= 1 || !card.isConnected) return done();
+        card.style.setProperty('--pc-glint-i', 0); // the stagger is the first turn's
+        turn(card, left - 1);
+      },
+    });
+    if (!plays) done();
+  };
+  const cards = ids.map(id => mainEl(id)?.closest('.pc')).filter(Boolean);
+  turning = cards.length;
+  if (!turning) return over();
+  cards.forEach((card, i) => {
+    card.style.setProperty('--pc-glint-i', i);
+    turn(card, laps);
   });
 }
 // shell.js render() calls this after every draw, with whether the Roster is the page. A swap's own sweep waits for its
@@ -397,8 +429,8 @@ export function courtShine(onRoster) {
   const spots = rosterFull ? null : courtOrder(state).starters.map(p => p?.id ?? null),
     step = shineStep(shine, spots);
   shine = step.memo;
-  if (shineHeld) shineHeld = step.ids;
-  else sweep(step.ids);
+  if (shineHeld) shineHeld = step;
+  else sweep(step);
 }
 // The carousel's dots: the one for the spot nearest the row's middle is on. The row tells of its scroll (main.js), and
 // render() puts the row back where it was, which scrolls it again.

@@ -312,40 +312,44 @@ test('the five on the court carry the lit rim and its light; nobody on the bench
   assert.equal(court.match(/<span class="pc-shine" aria-hidden="true"><i><\/i><\/span>/g).length, 5);
   assert.doesNotMatch(bench, /pc-lit|pc-shine/);
 });
-test('the sweep plays on all five when the court first shows, then only on the spots whose player changed', () => {
+test('on arrival all five sweep SHINE_PLAYS times; after that a change sweeps the spots whose player changed, once', () => {
   const five = [1, 2, 3, 4, 5];
   const open = shineStep(null, five);
   assert.deepEqual(open.ids, five, 'the Roster opens: all five');
-  assert.equal(open.memo.plays, 1);
+  assert.equal(open.laps, SHINE_PLAYS, 'the arrival repeats');
+  assert.equal(SHINE_PLAYS, 3, 'R85: about three');
   const same = shineStep(open.memo, five);
   assert.deepEqual(same.ids, [], 'a redraw of the same five replays nothing');
-  assert.equal(same.memo.plays, 1);
   const swapped = shineStep(same.memo, [1, 2, 9, 4, 5]);
   assert.deepEqual(swapped.ids, [9], 'a swap: the card that came in');
+  assert.equal(swapped.laps, 1, 'once: the answer to one press');
   const moved = shineStep(swapped.memo, [9, 2, 1, 4, 5]);
   assert.deepEqual(moved.ids, [9, 1], 'and every starter the new five moved to another spot');
+  assert.equal(moved.laps, 1);
 });
-test('the sweep plays at most SHINE_PLAYS times a visit, then every change lands on the steady rim', () => {
-  let memo = null,
-    played = 0;
-  for (let i = 0; i < SHINE_PLAYS + 3; i++) {
+// The controller's reading of R85: the arrival is the only sweep that repeats, and no visit runs out of sweeps.
+test('every change of a visit sweeps, however many there are, each once', () => {
+  let memo = shineStep(null, [1, 2, 3, 4, 5]).memo;
+  for (let i = 0; i < 8; i++) {
     const step = shineStep(memo, [1, 2, 3, 4, 10 + i]);
-    if (step.ids.length) played++;
+    assert.deepEqual(step.ids, [10 + i], `change ${i + 1}`);
+    assert.equal(step.laps, 1, `change ${i + 1} sweeps once`);
     memo = step.memo;
   }
-  assert.equal(played, SHINE_PLAYS);
-  assert.equal(SHINE_PLAYS, 3, 'R85: about three');
-  assert.deepEqual(shineStep(null, [1, 2, 3, 4, 5]).ids.length, 5, 'a new visit starts over');
+  const again = shineStep(null, [1, 2, 3, 4, 5]);
+  assert.deepEqual([again.ids.length, again.laps], [5, SHINE_PLAYS], 'a new visit arrives again');
 });
 test('while Full stats covers the court nothing sweeps, and the five it shows again sweep only where they changed', () => {
   const open = shineStep(null, null);
   assert.deepEqual(open.ids, []);
-  assert.equal(open.memo.plays, 0, 'a visit that opens on Full stats has spent nothing');
-  assert.deepEqual(shineStep(open.memo, [1, 2, 3, 4, 5]).ids, [1, 2, 3, 4, 5], 'the court’s first showing');
+  const first = shineStep(open.memo, [1, 2, 3, 4, 5]);
+  assert.deepEqual(first.ids, [1, 2, 3, 4, 5], 'the court’s first showing of the visit is its arrival');
+  assert.equal(first.laps, SHINE_PLAYS);
   const shown = shineStep(null, [1, 2, 3, 4, 5]).memo,
     away = shineStep(shown, null);
   assert.deepEqual(away.ids, []);
   assert.deepEqual(shineStep(away.memo, [1, 2, 3, 4, 5]).ids, [], 'back to the same five');
-  assert.deepEqual(shineStep(away.memo, [1, 2, 3, 4, 8]).ids, [8], 'a starter ticked in Full stats');
+  const ticked = shineStep(away.memo, [1, 2, 3, 4, 8]);
+  assert.deepEqual([ticked.ids, ticked.laps], [[8], 1], 'a starter ticked in Full stats sweeps once');
   assert.deepEqual(shineStep(shown, [1, 2, 3, 4, null]).ids, [], 'an emptied spot has no card to sweep');
 });
