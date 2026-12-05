@@ -16,10 +16,14 @@ import {
   BODY_CAPSULES,
   clampLook,
   clearHoop,
+  hoopClear,
   ballFade,
+  PITCH,
 } from '../nearFade.js';
 
-const JOINTS = [...new Set(BODY_CAPSULES.flatMap(([a, b]) => [a, b]))],
+const CLEARS = {}, // each hoop size's room (hoopClear), worked out once
+  BALL_RADIUS = 0.28, // the gym's ball as built (src/arena/gym.js), before styleBall scales it
+  JOINTS = [...new Set(BODY_CAPSULES.flatMap(([a, b]) => [a, b]))],
   _joints = Object.fromEntries(JOINTS.map(n => [n, new THREE.Vector3()])),
   _found = {},
   _part = new THREE.Vector3(),
@@ -260,9 +264,9 @@ export const cameraMethods = {
         eye.z = o.position.z + (d > 0.001 ? dz / d : -flat.z) * 0.75;
       }
     }
-    for (const side of [-1, 1]) eye.copy(clearHoop(eye, side));
+    this.clearOfHoops(eye);
     // how steeply he may look (PITCH): the point he looks at moves within it, so the view eases there and never snaps
-    look.copy(clampLook(eye, look, flat));
+    clampLook(eye, look, flat, PITCH, look);
     if (this.fpHidden !== actor) {
       this.restoreHead();
       this.fpHidden = actor;
@@ -281,11 +285,23 @@ export const cameraMethods = {
       this.fpLook = look.clone();
     }
     this.camera.position.lerp(eye, kp);
+    // (the eased eye too: catching up with a jump at the ring, it would cut through the net)
+    this.clearOfHoops(this.camera.position);
     this.fpLook.lerp(look, kl);
     // (and the eased view too: from where the camera has got to, the eased point can still be steeper than either end)
-    this.fpLook.copy(clampLook(this.camera.position, this.fpLook, flat));
+    clampLook(this.camera.position, this.fpLook, flat, PITCH, this.fpLook);
     this.camera.lookAt(this.fpLook);
     this.nearFade();
+  },
+  /* Moves a point (the eye) out of both hoops' ring, net and glass, sized by the hoops drawn (the classic toy ball's are 1.94
+     times as wide: src/arena/ball.js styleBall). */
+  clearOfHoops(p) {
+    for (let side = -1; side <= 1; side += 2) {
+      const h = this.hoops?.find(o => Math.sign(o.position.x) === side)?.scale;
+      const c = !h || (h.x === 1 && h.y === 1) ? undefined : (CLEARS[`${h.x},${h.y}`] ??= hoopClear(h));
+      clearHoop(p, side, c, p);
+    }
+    return p;
   },
   restoreHead() {
     if (this.camera.near !== 0.1) {
@@ -327,7 +343,9 @@ export const cameraMethods = {
     }
     // the ball held at his face (before a shot, a pass caught at the chin) fades too, straight from its distance (it moves
     // smoothly: no easing, so it is back the moment a shot leaves the hands); in flight it is drawn in full
-    if (this.ball) this.setBallFade(ballFade(eye.distanceTo(this.ball.position)));
+    // (by its surface: the gym's ball is 0.28 m round, scaled down to the real one's 0.13 with the athletes, styleBall)
+    if (this.ball)
+      this.setBallFade(ballFade(eye.distanceTo(this.ball.position), BALL_RADIUS * this.ball.scale.x));
   },
   /* The ball's near fade, on each of its materials (prepareBallFade). */
   setBallFade(f) {
@@ -335,7 +353,8 @@ export const cameraMethods = {
     this.ballNearFade = f;
     for (const k of this.ballUniforms || []) k.value = f;
   },
-  /* Gives the ball's materials the near fade (styleBall: the classic and the real ball each, as it puts them on). */
+  /* Gives the ball's materials the near fade: at gym build, before the first frame (the classic ball and its seams), and in
+     styleBall as it puts the real ball on. */
   prepareBallFade() {
     const uniforms = new Set(this.ballUniforms || []);
     this.ball?.traverse(o => {
