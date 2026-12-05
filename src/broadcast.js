@@ -16,7 +16,15 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RIG, toGame } from './broadcastRig.js';
 import { DepthGrab, DofPass } from './dof.js';
-import { SanitizePass, FINITE_GLSL, CEILING } from './sanitize.js';
+import {
+  SanitizePass,
+  FINITE_GLSL,
+  CEILING,
+  guardGtao,
+  shareNanUniforms,
+  setNanMode,
+  nanModeFromUrl,
+} from './sanitize.js';
 import { lookFeatures } from './graphics.js';
 
 // Spline light units to three.js (physically based) units, matched by eye against the classic gym's exposure.
@@ -259,6 +267,7 @@ export class BroadcastLook {
         multisample: 0,
       });
       g.material.uniforms.tWear.value = a.courtWear || BLACK;
+      shareNanUniforms(g.material.uniforms); // (Reflector cloned GLOSS's uniforms)
       g.rotation.x = -Math.PI / 2;
       g.position.y = FLOOR_Y;
       g.material.transparent = true;
@@ -340,9 +349,10 @@ export class BroadcastLook {
       grab: () => grab,
       // NaN/Inf out and very bright values clamped, before anything blurs the image (src/sanitize.js); the second one
       // catches what ambient occlusion or depth of field might make, before bloom
-      clean: () => new SanitizePass(),
+      clean: () => (this.clean = new SanitizePass()),
       ao: () => {
         const ao = (this.ao = new GTAOPass(s, a.camera, size.x, size.y));
+        guardGtao(ao); // a NaN in its normals or AO buffers never darkens a square of the picture
         ao.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.2, thickness: 1, scale: 1.1, samples: 12 });
         ao.blendIntensity = 0.85;
         // a player faded near the lens in Player view (src/nearFade.js) casts no ambient occlusion: the pass draws every
@@ -363,8 +373,7 @@ export class BroadcastLook {
       dof: () => (this.dof = new DofPass(a.camera, grab)),
       clean2: () => {
         const p = (this.clean2 = new SanitizePass());
-        p.enabled = !!this.ao; // and while depth of field is on (setDof)
-        return p;
+        return p; // on with AO, and while depth of field is on (setDof, nanCheck)
       },
       bloom: () =>
         (this.bloom = new UnrealBloomPass(
@@ -380,7 +389,19 @@ export class BroadcastLook {
       smaa: () => (this.smaa = new SMAAPass()),
     };
     for (const name of postChain(f, aa)) c.addPass(make[name]());
+    this.setNanMode(dbg.nan ?? nanModeFromUrl());
     this.resize(size.x, size.y);
+  }
+  /* 'on', 'show' (caught values painted magenta) or 'off' (no sanitize passes, the guards pass values through):
+     src/sanitize.js. Uniforms and passes' enabled flags only, no shader recompile. */
+  setNanMode(mode) {
+    setNanMode(mode);
+    this.nanOff = mode === 'off';
+    this.nanCheck();
+  }
+  nanCheck() {
+    if (this.clean) this.clean.enabled = !this.nanOff;
+    if (this.clean2) this.clean2.enabled = !this.nanOff && (!!this.ao || !!this.dof?.enabled);
   }
   /* Depth of field (replays and close angles): focus on a world point with an aperture; eases in and out. 0 / null switches it off. */
   setDof(point, aperture, dt) {
@@ -394,7 +415,7 @@ export class BroadcastLook {
     }
     if (!on && d.amount < 0.01) d.amount = 0;
     d.enabled = d.amount > 0;
-    if (this.clean2) this.clean2.enabled = !!this.ao || d.enabled;
+    this.nanCheck();
   }
   /* Per frame: contact shadows follow their owners. */
   update() {
@@ -493,7 +514,7 @@ export class BroadcastLook {
     this.fxaa = this.smaa = null;
     this.dof?.dispose();
     this.dof = null;
-    this.clean2 = null;
+    this.clean = this.clean2 = null;
     this.env = null;
     this.key = 'off';
   }
