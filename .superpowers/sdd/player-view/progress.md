@@ -18,3 +18,4 @@ Fix round 1: f7d3bff, 797/797, trace exact; re-entry snap, per-body badge clone,
 Re-review: Approved. Merged to main 980712a (883/883, build OK), deployed to Pages.
 Part 2 task 2 (drive/rim camera, ball at lens) dispatched to implementer, BASE 9b1bda5.
 Task 2: implementer DONE_WITH_CONCERNS at 201981e (worst 5.8 %, pitch max 20°); review dispatched (package review-9b1bda5..201981e.diff).
+Task 2 review: spec ✅ High / gaps Low; 2 Important (I1 classic sizes, I2 ball fade on pre-drawn materials), 7 Minor. Ruling: keep 20° pitch limit — reviewer shows 25° gains 7–18 cm only — cost: rim slightly earlier off-frame. Fix round 1 sent to implementer.
