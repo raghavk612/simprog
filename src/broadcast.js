@@ -53,7 +53,7 @@ void main(){
  vec2 uv = vUv.xy / vUv.w; vec3 acc = vec3(0.0); float ws = 0.0;
  // a NaN/Inf texel of the mirror image (Safari's fast math) is left out rather than smeared into a black square
  for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) { vec3 c = texture2D(tDiffuse, uv + vec2(float(i), float(j)) * texel * spread).rgb; float w = exp(-float(i * i + j * j) / 4.0) * okW(c); acc += min(okC(c), vec3(${CEILING}.0)) * w; ws += w; }
- vec3 v = normalize(cameraPosition - vWorld); float fres = 0.18 + 0.82 * pow(1.0 - abs(v.y), 2.5);
+ vec3 v = normalize(cameraPosition - vWorld); float fres = 0.18 + 0.82 * pow(max(1.0 - abs(v.y), 0.0), 2.5); // (|v.y| can round past 1: pow of a negative is NaN)
  gl_FragColor = vec4(acc / max(ws, 1e-4), strength * fres * mix(1.0, 0.35, rough));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>

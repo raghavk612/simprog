@@ -9,6 +9,9 @@
 //
 //   node scripts/nan-blocks.mjs --out ui-shots/safari/before
 //   node scripts/nan-blocks.mjs --out ui-shots/safari/after --compare ui-shots/safari/before
+//   node scripts/nan-blocks.mjs --out ui-shots/safari/bypass --bypass   (the sanitize passes off; --compare against it
+//   shows what they alone change in a normal frame: loading draws one random number more per material, so a run of the
+//   code before the change starts the gym's random sway phases elsewhere and is no pixel-exact reference)
 //   options: --size 960x600  --look '{"f":{"bloom":false}}' (window.__kangsLook overrides, src/broadcast.js)
 // --compare also reports the largest per-pixel difference of the clean frames (a fix must not change a normal frame) and
 // writes <out>/../nan-compare.png: before (left) and after (right), one row per case.
@@ -51,6 +54,7 @@ try {
   await fullFrame(page);
   await takeOver(page);
   await page.evaluate(install);
+  if (opt('bypass')) await page.evaluate(() => (window.__nanBypass = true));
   await page.evaluate(reseed);
   // the title: one second in (the hero walks in), then the frame
   await page.evaluate(() => __gym.step(60, true));
@@ -225,6 +229,10 @@ async function install() {
   const draw = () => a.look.render(a.camera);
   window.__nan = {
     shoot({ dof = false } = {}) {
+      // --bypass: the sanitize passes switched off (same build, same random draws): what they alone change in a frame
+      if (window.__nanBypass)
+        for (const p of a.look.composer?.passes || [])
+          if (p.constructor.name === 'SanitizePass') p.enabled = false;
       a.camera.updateMatrixWorld();
       a.camera.getWorldDirection(dir);
       const p0 = a.camera.position.clone().addScaledVector(dir, 4);
