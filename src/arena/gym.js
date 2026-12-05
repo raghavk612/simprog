@@ -432,6 +432,7 @@ export const gymMethods = {
       this.ballSpinner.add(seam);
     }
     this.scene.add(this.ball);
+    this.prepareBallFade(); // Player view's near fade (cameras.js), compiled in before the first frame
     // Program spaces share the gym: imported furniture, jersey wall, and coach desk.
     // (Ceiling lamp bars removed: with no roof they floated across the court in every elevated preset; the spotlights still light the floor.) Office corner gets a carpet.
     this.box(5.2, 0.03, 4.6, 0x3b2a52, 16.3, 0.015, -13.4).castShadow = false;

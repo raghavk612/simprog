@@ -27,6 +27,7 @@ export const ballMethods = {
       this.ball.scale.setScalar(1);
       this.ballSpinner.position.y = 0;
     }
+    this.prepareBallFade?.(); // Player view's near fade (cameras.js), compiled in as the ball is put on
   },
   /* Where the idle dribbler bounces the ball: at his right side and a little ahead, turning with him. It is calibrated so that
      facing the title camera (heroYaw) it is the spot it always was (+0.4 x, +0.25 z). */
