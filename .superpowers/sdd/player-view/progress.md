@@ -17,3 +17,4 @@ Review (opus) 5760c8a..1c10808: Needs fixes. Important: fade eases from 1 on eve
 Fix round 1: f7d3bff, 797/797, trace exact; re-entry snap, per-body badge clone, 8x8 Bayer, DoF checked clean. Scoped re-review dispatched.
 Re-review: Approved. Merged to main 980712a (883/883, build OK), deployed to Pages.
 Part 2 task 2 (drive/rim camera, ball at lens) dispatched to implementer, BASE 9b1bda5.
+Task 2: implementer DONE_WITH_CONCERNS at 201981e (worst 5.8 %, pitch max 20°); review dispatched (package review-9b1bda5..201981e.diff).
