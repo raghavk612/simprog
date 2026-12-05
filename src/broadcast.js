@@ -16,6 +16,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RIG, toGame } from './broadcastRig.js';
 import { DepthGrab, DofPass } from './dof.js';
+import { SanitizePass, FINITE_GLSL, CEILING } from './sanitize.js';
 import { lookFeatures } from './graphics.js';
 
 // Spline light units to three.js (physically based) units, matched by eye against the classic gym's exposure.
@@ -26,7 +27,7 @@ BLACK.needsUpdate = true;
 const REFLECTED = 2; // layer of what the court mirrors: players, ball, hoops, the light rig (not the stands, walls or crowd)
 
 /* The court reflection: the mirrored scene, softly blurred, shown more at grazing angles (Fresnel), over the wood. */
-const GLOSS = {
+export const GLOSS = {
   name: 'GlossFloor',
   uniforms: {
     color: { value: null },
@@ -43,15 +44,17 @@ void main(){ vUv = textureMatrix * vec4(position, 1.0); vFloor = uv; vec4 w = mo
 #include <logdepthbuf_vertex>
 }`,
   fragmentShader: `uniform sampler2D tDiffuse; uniform sampler2D tWear; uniform float strength; uniform vec2 texel; varying vec4 vUv; varying vec3 vWorld; varying vec2 vFloor;
+${FINITE_GLSL}
 #include <logdepthbuf_pars_fragment>
 void main(){
 #include <logdepthbuf_fragment>
  // worn varnish (rough) blurs the mirror image more and shows less of it
  float rough = clamp((texture2D(tWear, vFloor).g - 0.45) / 0.55, 0.0, 1.0); float spread = mix(1.0, 3.5, rough);
  vec2 uv = vUv.xy / vUv.w; vec3 acc = vec3(0.0); float ws = 0.0;
- for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) { float w = exp(-float(i * i + j * j) / 4.0); acc += texture2D(tDiffuse, uv + vec2(float(i), float(j)) * texel * spread).rgb * w; ws += w; }
+ // a NaN/Inf texel of the mirror image (Safari's fast math) is left out rather than smeared into a black square
+ for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) { vec3 c = texture2D(tDiffuse, uv + vec2(float(i), float(j)) * texel * spread).rgb; float w = exp(-float(i * i + j * j) / 4.0) * okW(c); acc += min(okC(c), vec3(${CEILING}.0)) * w; ws += w; }
  vec3 v = normalize(cameraPosition - vWorld); float fres = 0.18 + 0.82 * pow(1.0 - abs(v.y), 2.5);
- gl_FragColor = vec4(acc / ws, strength * fres * mix(1.0, 0.35, rough));
+ gl_FragColor = vec4(acc / max(ws, 1e-4), strength * fres * mix(1.0, 0.35, rough));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`,
@@ -86,6 +89,24 @@ function blobTexture() {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
+}
+
+/* The composer's passes in order, for a level's features and anti-aliasing. The depth grab comes straight after the scene
+   render (it hands that buffer's depth to depth of field), then the first sanitize, before anything that blurs. */
+export function postChain(f, aa) {
+  return [
+    'render',
+    'grab',
+    'clean',
+    f.ao && 'ao',
+    f.dof && 'dof',
+    (f.ao || f.dof) && 'clean2',
+    f.bloom && 'bloom',
+    f.grade && 'grade',
+    'output',
+    aa === 'fxaa' && 'fxaa',
+    aa === 'smaa' && 'smaa',
+  ].filter(Boolean);
 }
 
 export class BroadcastLook {
@@ -313,43 +334,51 @@ export class BroadcastLook {
         t.depthTexture = new THREE.DepthTexture(t.width, t.height, THREE.FloatType);
     c.setPixelRatio(r.getPixelRatio());
     c.setSize(size.x, size.y);
-    c.addPass(new RenderPass(s, a.camera));
     const grab = new DepthGrab();
-    c.addPass(grab);
-    if (f.ao) {
-      const ao = new GTAOPass(s, a.camera, size.x, size.y);
-      ao.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.2, thickness: 1, scale: 1.1, samples: 12 });
-      ao.blendIntensity = 0.85;
-      // a player faded near the lens in Player view (src/nearFade.js) casts no ambient occlusion: the pass draws every mesh
-      // whole with its own material, so his outline would darken the picture where he no longer shows
-      const aoRender = ao.render.bind(ao);
-      ao.render = (...args) => {
-        const off = a.people.filter(p => p.visible && (p.userData.nearFade ?? 1) < 0.999);
-        for (const p of off) p.visible = false;
-        try {
-          aoRender(...args);
-        } finally {
-          for (const p of off) p.visible = true;
-        }
-      };
-      c.addPass(ao);
-      this.ao = ao;
-    }
-    if (f.dof) c.addPass((this.dof = new DofPass(a.camera, grab)));
-    if (f.bloom)
-      c.addPass(
+    const make = {
+      render: () => new RenderPass(s, a.camera),
+      grab: () => grab,
+      // NaN/Inf out and very bright values clamped, before anything blurs the image (src/sanitize.js); the second one
+      // catches what ambient occlusion or depth of field might make, before bloom
+      clean: () => new SanitizePass(),
+      ao: () => {
+        const ao = (this.ao = new GTAOPass(s, a.camera, size.x, size.y));
+        ao.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.2, thickness: 1, scale: 1.1, samples: 12 });
+        ao.blendIntensity = 0.85;
+        // a player faded near the lens in Player view (src/nearFade.js) casts no ambient occlusion: the pass draws every
+        // mesh whole with its own material, so his outline would darken the picture where he no longer shows
+        const aoRender = ao.render.bind(ao);
+        ao.render = (...args) => {
+          const off = a.people.filter(p => p.visible && (p.userData.nearFade ?? 1) < 0.999);
+          for (const p of off) p.visible = false;
+          try {
+            aoRender(...args);
+          } finally {
+            for (const p of off) p.visible = true;
+          }
+        };
+        return ao;
+      },
+      dof: () => (this.dof = new DofPass(a.camera, grab)),
+      clean2: () => {
+        const p = (this.clean2 = new SanitizePass());
+        p.enabled = !!this.ao; // and while depth of field is on (setDof)
+        return p;
+      },
+      bloom: () =>
         (this.bloom = new UnrealBloomPass(
           new THREE.Vector2(size.x / 2, size.y / 2),
           dbg.bloomStrength ?? 0.3,
           0.5,
           dbg.bloomThreshold ?? 2.2,
         )),
-      );
-    if (f.grade) c.addPass(new ShaderPass(GRADE));
-    c.addPass(new OutputPass());
-    // edge smoothing works on the display-referred image, so it comes after tone mapping and sRGB
-    if (aa === 'fxaa') c.addPass((this.fxaa = new ShaderPass(FXAAShader)));
-    if (aa === 'smaa') c.addPass((this.smaa = new SMAAPass()));
+      grade: () => new ShaderPass(GRADE),
+      output: () => new OutputPass(),
+      // edge smoothing works on the display-referred image, so it comes after tone mapping and sRGB
+      fxaa: () => (this.fxaa = new ShaderPass(FXAAShader)),
+      smaa: () => (this.smaa = new SMAAPass()),
+    };
+    for (const name of postChain(f, aa)) c.addPass(make[name]());
     this.resize(size.x, size.y);
   }
   /* Depth of field (replays and close angles): focus on a world point with an aperture; eases in and out. 0 / null switches it off. */
@@ -364,6 +393,7 @@ export class BroadcastLook {
     }
     if (!on && d.amount < 0.01) d.amount = 0;
     d.enabled = d.amount > 0;
+    if (this.clean2) this.clean2.enabled = !!this.ao || d.enabled;
   }
   /* Per frame: contact shadows follow their owners. */
   update() {
@@ -449,6 +479,7 @@ export class BroadcastLook {
     this.blobs?.forEach(b => b.material.dispose());
     this.blobTex?.dispose();
     this.env?.dispose();
+    for (const p of this.composer?.passes || []) if (p instanceof SanitizePass) p.dispose();
     this.composer?.dispose?.();
     this.added = [];
     this.blobs = null;
@@ -461,6 +492,7 @@ export class BroadcastLook {
     this.fxaa = this.smaa = null;
     this.dof?.dispose();
     this.dof = null;
+    this.clean2 = null;
     this.env = null;
     this.key = 'off';
   }
