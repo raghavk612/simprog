@@ -8,6 +8,8 @@ const SHORT = [1100, 620]; // a window with little room under the Jerseys trigge
 const ROOM_BELOW_PX = 320; // how much taller that window grows, so the list fits under the trigger
 const PHONE = [390, 844];
 const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
+const QUICK_PLAYS = { ...MOVING, playbackSpeed: 4 }; // and each possession plays at 4×, so Next play is soon back
+const PLAY_MS = 20_000; // the longest a possession may take to play at 4×, Next play off until it ends
 const SLIDE_MS = 160; // the highlight's limit
 const DROP_MS = 180; // the panel's
 const MIN_TARGET_PX = 44;
@@ -16,6 +18,11 @@ const PLAN_WHY = 'The game is over, so the system and tempo are set for the fina
 const MAIN_PHONE_BAR_PX = 156; // the live controls' height at 390 × 844 when the system and tempo were native selects (main 8bdec33)
 const PHONE_BAR_ROOM_PX = 60; // how much taller the phone's controls may be than that
 const SAVE_KEY = 'kangs-three-season-v2';
+const OWNER_LAPTOP = [1440, 820]; // the window the plates grew in: a MacBook's Safari, 2880 px wide at 2× (2026-12-04)
+const SIZE_SLACK_PX = 1; // a plate or trigger may be this much off its first height
+const REDRAWS = 4; // rounds of a system, a tempo and Next play
+const TACTIC_KEYS = ['balanced', 'zone', 'pressure', 'perimeter'];
+const PACE_KEYS = ['steady', 'fast'];
 
 // ---- In the page ----
 
@@ -98,6 +105,15 @@ function plateSizes([id, min]) {
     columns: new Set(boxes.map(r => Math.round(r.left))).size,
     rows: new Set(boxes.map(r => Math.round(r.top))).size,
     wide: document.documentElement.scrollWidth - innerWidth,
+  };
+}
+// The heights of the live game's plates and of the phone's triggers that show, in the order of the page.
+function controlHeights() {
+  const shown = el => el.checkVisibility(),
+    high = el => Math.round(el.getBoundingClientRect().height);
+  return {
+    plates: [...document.querySelectorAll('#app .live-plan .pk-seg .pk-opt')].filter(shown).map(high),
+    triggers: [...document.querySelectorAll('#app .live-plan .pk-trigger')].filter(shown).map(high),
   };
 }
 // The live game's controls on a phone, with the page scrolled to its foot: the bar's height, whether a row of plates
@@ -192,7 +208,100 @@ const liveGame = async (page, h) => {
   await page.waitForSelector('#app .pk-seg[data-picker="tactic"]', { state: 'attached' });
 };
 
+// Next play once the last possession has been played (it is off until then), and the bar redrawn from the save.
+const nextPlay = async (page, press) => {
+  await page.waitForSelector('#app [data-action="step"]:not([disabled])', { timeout: PLAY_MS });
+  const was = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).match.possession, SAVE_KEY);
+  await press('#app [data-action="step"]');
+  await page.waitForFunction(
+    ([k, n]) => JSON.parse(localStorage.getItem(k)).match?.possession > n,
+    [SAVE_KEY, was],
+  );
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+};
+// The heights `kind` ('plates' or 'triggers') has now, and where they are more than SIZE_SLACK_PX off `start`.
+const offFrom = async (page, kind, start, when) => {
+  const now = (await page.evaluate(controlHeights))[kind];
+  return now.length === start.length && now.every((px, i) => Math.abs(px - start[i]) <= SIZE_SLACK_PX)
+    ? []
+    : [`${when}: ${now.join(' ')}`];
+};
+// Safari grew the plates of a redrawn bar to the height of their labels broken a letter to a line, and a click put a
+// row back part of the way: clicks and Next plays in turn, and every plate keeps its 44 px.
+const platesHoldTheirSize = async (page, h) => {
+  await liveGame(page, h);
+  const start = (await page.evaluate(controlHeights)).plates;
+  h.check(
+    start.length === TACTIC_KEYS.length + PACE_KEYS.length &&
+      start.every(px => Math.abs(px - MIN_TARGET_PX) <= SIZE_SLACK_PX),
+    `the six plates start ${MIN_TARGET_PX} px high (${start.join(' ')})`,
+  );
+  const off = [];
+  for (let i = 1; i <= REDRAWS; i++) {
+    await page.click(`#app .pk-opt[data-key="${TACTIC_KEYS[i % TACTIC_KEYS.length]}"]`);
+    off.push(...(await offFrom(page, 'plates', start, `system ${i}`)));
+    await page.click(`#app .pk-opt[data-key="${PACE_KEYS[i % PACE_KEYS.length]}"]`);
+    off.push(...(await offFrom(page, 'plates', start, `tempo ${i}`)));
+    await nextPlay(page, sel => page.click(sel));
+    off.push(...(await offFrom(page, 'plates', start, `Next play ${i}`)));
+  }
+  h.check(
+    off.length === 0,
+    `through ${REDRAWS} rounds of a system, a tempo and Next play the plates stay ${start.join(' ')} px high (${off.join('; ')})`,
+  );
+};
+
 export const scenarios = [
+  {
+    name: 'picker: in Safari’s engine the live game’s plates keep their height through clicks and Next play',
+    viewport: OWNER_LAPTOP,
+    browser: 'webkit',
+    save: 'live',
+    settings: QUICK_PLAYS,
+    run: platesHoldTheirSize,
+  },
+  {
+    name: 'picker: in Chrome the live game’s plates keep their height through clicks and Next play',
+    viewport: OWNER_LAPTOP,
+    save: 'live',
+    settings: QUICK_PLAYS,
+    run: platesHoldTheirSize,
+  },
+  {
+    name: 'picker: in Safari’s engine the phone’s system and tempo triggers keep their height through choices and Next play',
+    viewport: PHONE,
+    touch: true,
+    browser: 'webkit',
+    save: 'live',
+    settings: QUICK_PLAYS,
+    run: async (page, h) => {
+      await liveGame(page, h);
+      const start = (await page.evaluate(controlHeights)).triggers;
+      h.check(
+        start.length === 2 && start.every(px => px >= MIN_TARGET_PX),
+        `the two triggers start at least ${MIN_TARGET_PX} px high (${start.join(' ')})`,
+      );
+      const off = [];
+      for (let i = 1; i <= REDRAWS; i++) {
+        for (const [id, keys] of [
+          ['tactic', TACTIC_KEYS],
+          ['pace', PACE_KEYS],
+        ]) {
+          await page.tap(`#${id}-drop`);
+          await page.waitForSelector('#modal.sheet[open] .pk-sheet');
+          await page.tap(`#modal .pk-item[data-key="${keys[i % keys.length]}"]`);
+          await page.waitForSelector('#modal', { state: 'hidden' });
+          off.push(...(await offFrom(page, 'triggers', start, `${id} ${i}`)));
+        }
+        await nextPlay(page, sel => page.tap(sel));
+        off.push(...(await offFrom(page, 'triggers', start, `Next play ${i}`)));
+      }
+      h.check(
+        off.length === 0,
+        `through ${REDRAWS} rounds of choices and Next play the triggers stay ${start.join(' ')} px high (${off.join('; ')})`,
+      );
+    },
+  },
   {
     name: 'picker: in the live game a click on a system or tempo plate changes the save, and the highlight slides there',
     viewport: DESKTOP,

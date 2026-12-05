@@ -20,8 +20,12 @@
 :root[data-mode='full'] .live-plan .pk-cap {
   grid-area: cap;
 }
+/* The plates stand at the top of their row, out of the baseline alignment the name and line share: Safari sizes a
+   baseline-aligned row of plates before it knows the row's width, as if each label broke a letter to a line, so every
+   redraw of the bar grew the plates (about 300 px high on a laptop) and a click shrank them part of the way. */
 :root[data-mode='full'] .live-plan .pk-seg {
   grid-area: seg;
+  align-self: start;
 }
 :root[data-mode='full'] .live-plan .pk-desc {
   grid-area: desc;
