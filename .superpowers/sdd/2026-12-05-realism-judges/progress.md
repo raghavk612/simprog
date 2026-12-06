@@ -56,3 +56,7 @@ Ruling: bands apply where the court applies — widen rules test to home/away/el
 Ruling: promote M1 (skills test 400 seeds, >0.003), M4 (record + ticker leak the result during the closing possession; pre-existing but breaks the drawnState rule), M5 (comment) into fix round 1 — cost if wrong: slightly larger fix
 Task 5: minor (deferred): M2 ShoWare Center neutral but shown as a home game; M3 drawer covers end of live call on desktop (layout task)
 Task 5: fix round 1 sent to the same implementer
+Task 5: fix round 1 back (e10c93c M1/M4/M5; f73a8fd I1 retune; 1095/1095). f73a8fd dropped runEdge 7→2: mix titles 70/71/58, level order broken.
+Ruling: reject f73a8fd's difficulty shift — revert; hold regular-season home/away bands with level terms only, runEdge 7 and HOME_COURT kept, mix titles within ±6 of the Task 5 table and level order kept — difficulty is the game's design, bands must not rewrite it — cost if wrong: another tuning round
+Ruling: elimination cells (pre-existing, from runEdge) and practised rosters shooting 51–56% FG go to a new follow-up task (5b: saturating shot curve for developed rosters and run games), marked todo in the bands test and a known gap in verification.md — structural, not a home-court fix — cost if wrong: box scores of practised teams stay hot until 5b lands
+Task 5: fix round 2 sent to the same implementer
