@@ -4,6 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
+import { feedLines } from '../src/narrative.js';
+import { cuesOf } from '../src/ui/fastsim.js';
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
 const LEVELS = ['rookie', 'standard', 'elite'];
 const GAMES = 100; // at least 40 (the plan's bands); more keeps a three-point percentage's sampling noise well inside its band
@@ -399,4 +401,139 @@ test('stat lines: free throws and fouls are in the box score and add up to the s
     assert.ok(lines.every(l => l.ftm <= l.fta));
     assert.ok(E.validSave(s));
   }
+});
+
+// ---- fix round 1: honest minutes, substitution lines, scouting, the rebounder, sounds ----
+const minutesOf = r => Object.values(r.line).reduce((a, l) => a + (l.min || 0), 0);
+const regulationMinutes = r => 160 + 20 * Math.max(0, Math.ceil((r.events.at(-1).number - 64) / 5));
+
+test('minutes are the minutes played: they add up to 160 (20 more an overtime), a starter who sat shows fewer, his cover more than 0', () => {
+  let covered = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const s = newGame('standard', seed * 41),
+      starter = s.players.find(p => p.minutes > 0);
+    s.match.pf = { [starter.id]: 3 }; // in foul trouble from the tip: he sits half his time until the 4th quarter
+    let m;
+    while (s.match) {
+      m = s.match;
+      E.possession(s);
+    }
+    const r = s.results.at(-1);
+    assert.equal(minutesOf(r), m.possession > 64 ? 160 + 20 * Math.ceil((m.possession - 64) / 5) : 160);
+    assert.ok(r.line[starter.id].min < 32, `the starter played ${r.line[starter.id].min}`);
+    const bench = s.players.filter(p => p.minutes === 0 && r.line[p.id].min > 0);
+    assert.ok(bench.length >= 1, 'a bench player came in');
+    covered++;
+  }
+  assert.equal(covered, 20);
+});
+
+test('without foul trouble the coach’s rotation plays as set: equal minutes for five starters, none for the bench', () => {
+  let checked = 0;
+  for (let seed = 1; seed <= 10; seed++) {
+    const s = newGame('standard', seed * 13);
+    for (let i = 0; i < 8; i++) E.possession(s);
+    const m = s.match;
+    if (Object.values(m.pf).some(n => n >= 3)) continue;
+    const mins = s.players.map(p => [p.minutes, Math.round((m.secs[p.id] || 0) / 60)]);
+    const starters = mins.filter(([plan]) => plan > 0).map(([, min]) => min);
+    assert.ok(Math.max(...starters) - Math.min(...starters) <= 1, `${starters}`);
+    assert.ok(mins.filter(([plan]) => plan === 0).every(([, min]) => min === 0));
+    checked++;
+  }
+  assert.ok(checked >= 5);
+});
+
+test('the play-by-play says when a player sits with fouls, checks back in, fouls out or plays on', () => {
+  const kinds = new Set();
+  for (let seed = 1; seed <= 10; seed++) {
+    const s = newGame('standard', seed * 29);
+    for (const p of s.players.filter(p => p.minutes > 0)) s.match.pf = { ...s.match.pf, [p.id]: 2 };
+    while (s.match) {
+      const m = s.match;
+      E.possession(s);
+      m.feedMeta.forEach((f, i) => {
+        if (f.t !== 's') return;
+        kinds.add(f.k);
+        assert.ok(m.feed[i].length > 5);
+        const text = feedLines(m)[i];
+        assert.ok(text.includes(f.a), text);
+      });
+    }
+  }
+  for (const k of ['sit', 'back', 'out']) assert.ok(kinds.has(k), `${k}: ${[...kinds]}`);
+  // nobody to come in: the note says he plays on
+  const s = E.createGame(data, 'Rules', 'standard', 77);
+  E.autoLineup(s);
+  for (const p of s.players) if (p.minutes === 0) p.injury = 3;
+  E.startMatch(s);
+  for (const p of s.players.filter(p => p.minutes > 0)) s.match.pf = { ...s.match.pf, [p.id]: 4 };
+  let on = false;
+  while (s.match) {
+    const m = s.match;
+    E.possession(s);
+    if (m.feedMeta.some(f => f.t === 's' && f.k === 'on')) on = true;
+  }
+  assert.ok(on, 'a plays-on note');
+});
+
+test('a fouled-out visitor is never named as the rebounder', () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const s = newGame('standard', seed * 61);
+    s.match.oppPf = Object.fromEntries(E.opponent(s).roster.map(x => [x.name, 4]));
+    const gone = new Set();
+    while (s.match) {
+      const m = s.match,
+        [home] = E.possession(s).plays;
+      assert.ok(!gone.has(home.rebounder), `${home.rebounder} fouled out`);
+      for (const name of m.oppOut || []) gone.add(name);
+    }
+  }
+});
+
+test('scouting beats the same practice without it on JV (seeded seasons)', () => {
+  const season = (seed, scout) => {
+    const s = E.createGame(data, 'Scout', 'standard', seed);
+    let g = 0;
+    while (!s.finished && g++ < 30) {
+      if (scout && !s.scouted && s.actions > 0 && s.tokens >= 50) E.scout(s);
+      if (E.mean(s.players, 'energy') < 70 && s.actions > 0) E.train(s, 'recovery');
+      if (E.mean(s.players, 'gpa') < 2.7 && s.actions > 0) E.train(s, 'study');
+      while (s.actions > 0) E.train(s, s.chemistry < 85 ? 'bond' : 'shooting');
+      E.autoLineup(s);
+      E.startMatch(s);
+      while (s.match) E.possession(s);
+    }
+    return s;
+  };
+  let mix = 0,
+    scout = 0,
+    winsMix = 0,
+    winsScout = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const a = season(seed, false),
+      b = season(seed, true);
+    mix += a.champion ? 1 : 0;
+    scout += b.champion ? 1 : 0;
+    winsMix += a.wins;
+    winsScout += b.wins;
+  }
+  assert.ok(scout >= mix + 6, `titles: scout ${scout}, mix ${mix} of 60`);
+  assert.ok(winsScout > winsMix, `wins: scout ${winsScout}, mix ${winsMix}`);
+});
+
+test('fouls blow the whistle and turnovers have a sound', () => {
+  const shot = { outcome: 'miss', team: 'home', kind: 'pullup', points: 0 };
+  assert.deepEqual(cuesOf(shot), ['rim']);
+  assert.deepEqual(cuesOf({ ...shot, foul: { kind: 'shooting' }, ft: { att: 2, made: 1 }, points: 1 }), [
+    'rim',
+    'whistle',
+  ]);
+  assert.deepEqual(
+    cuesOf({ ...shot, outcome: 'made', points: 3, foul: { kind: 'shooting' }, ft: { att: 1, made: 1 } }),
+    ['swish', 'whistle'],
+  );
+  assert.deepEqual(cuesOf({ ...shot, outcome: 'turnover', to: 'travel' }), ['whistle']);
+  assert.deepEqual(cuesOf({ ...shot, outcome: 'steal' }), ['steal']);
+  assert.deepEqual(cuesOf({ ...shot, outcome: 'block' }), ['block']);
 });

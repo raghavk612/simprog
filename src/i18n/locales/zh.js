@@ -1045,7 +1045,7 @@ export default {
     },
     ft: {
       line: '{{name}}罚球{{att}}中{{made}}。',
-      andOne: '{{name}}加罚命中，完成2+1。',
+      andOne: '{{name}}加罚命中。',
       andOneMiss: '{{name}}加罚未中。',
     },
   },
@@ -2110,10 +2110,11 @@ export default {
     chemistry: '球队化学反应高于或低于 60 的部分乘 0.1。现在是 {{v}}：{{pp}} pp。',
     shotType: '出手类型：扣篮起点最多好 {{hi}} pp，后撤步三分则为 {{lo}} pp。',
     space: '空间：空位出手最多加 {{n}} pp，被紧逼则最多减 {{n}} pp。',
-    tactics: '战术：侦察后 {{scout}} pp，另有发布会或收件箱选择带来的最多 4 pp。现在：{{pp}} pp。',
+    tactics:
+      '战术：侦察后 {{scout}} pp，客队每场还会多失误约 {{to}} 次；另有发布会或收件箱选择带来的最多 4 pp。现在：{{pp}} pp。',
     repertoire:
       '招式储备：招式少的球队容易被防守看穿。技能树全部未解锁时，Kangs 每次投篮减少 {{max}} pp，每解锁一个招式就减少得更少。现在：{{pp}} pp。',
-    diff: '难度：{{level}} 使 Kangs 的每次投篮变化 {{pp}} pp。',
+    diff: '难度：{{level}} 使 Kangs 的每次投篮变化 {{pp}} pp，客队的每次投篮变化 {{opp}} pp，客队每场比 Kangs 多失误约 {{to}} 次。',
     boost: '暂停会在接下来几个回合增加 {{n}} pp。',
     total: '按目前的平均值，在不计出手类型和空间之前，Kangs 的典型投篮约为 {{n}}%。',
     note: '抢断和盖帽在投篮概率之前决定。这是游戏模型，不是对真实篮球的预测。',
@@ -2277,5 +2278,13 @@ export default {
     scorer: '得分王：{{name}}，场均 {{value}} 分',
     tokens: '上一场：+{{n}} 代币',
     topic: '主题：{{topic}}',
+  },
+  sub: {
+    sit: '{{a}}背负{{pf}}次犯规下场休息，{{b}}替补上场。',
+    back: '{{a}}换下{{b}}，重新上场。',
+    out: '{{a}}五犯离场，{{b}}替补上场。',
+    gone: '{{a}}五犯离场。',
+    on: '{{a}}已经五次犯规，但无人可以替换：他继续比赛。',
+    oppOut: '{{a}}五犯离场。',
   },
 };

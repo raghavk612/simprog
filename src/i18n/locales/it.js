@@ -1133,7 +1133,7 @@ export default {
     },
     ft: {
       line: '{{name}} segna {{made}} tiri liberi su {{att}}.',
-      andOne: '{{name}} completa il gioco da tre punti.',
+      andOne: '{{name}} segna il tiro libero aggiuntivo.',
       andOneMiss: '{{name}} sbaglia il tiro libero aggiuntivo.',
     },
   },
@@ -2341,10 +2341,10 @@ export default {
       'Tipo di tiro: una schiacciata parte fino a {{hi}} pp meglio, una tripla in step-back {{lo}} pp.',
     space: 'Spazio: un tiro libero aggiunge fino a {{n}} pp, uno marcato ne toglie fino a {{n}} pp.',
     tactics:
-      'Tattica: {{scout}} pp dopo lo scouting, più fino a 4 pp dalle risposte a stampa o casella. Adesso: {{pp}} pp.',
+      'Tattica: {{scout}} pp dopo lo scouting, e gli ospiti perdono palla circa {{to}} volte in più a partita; più fino a 4 pp dalle risposte a stampa o casella. Adesso: {{pp}} pp.',
     repertoire:
       'Repertorio di mosse: le difese leggono una squadra con poche mosse. Con tutto l’albero delle abilità bloccato, ogni tiro dei Kangs perde {{max}} pp, meno a ogni mossa sbloccata. Adesso: {{pp}} pp.',
-    diff: 'Difficoltà: {{level}} modifica ogni tiro dei Kangs di {{pp}} pp.',
+    diff: 'Difficoltà: {{level}} modifica ogni tiro dei Kangs di {{pp}} pp e ogni tiro degli ospiti di {{opp}} pp, e gli ospiti perdono palla circa {{to}} volte in più a partita dei Kangs.',
     boost: 'Un timeout aggiunge {{n}} pp per i possessi successivi.',
     total: 'Con le medie di oggi, prima di tipo di tiro e spazio, un tiro tipico dei Kangs è circa {{n}}%.',
     note: 'Rubate e stoppate si decidono prima della probabilità di tiro. È un modello di gioco, non una previsione del basket reale.',
@@ -2508,5 +2508,13 @@ export default {
     scorer: 'Miglior marcatore: {{name}}, {{value}} PT/P',
     tokens: 'Ultima partita: +{{n}} gettoni',
     topic: 'Tema: {{topic}}',
+  },
+  sub: {
+    sit: '{{a}} si siede con {{pf}} falli; entra {{b}}.',
+    back: '{{a}} rientra al posto di {{b}}.',
+    out: '{{a}} esce per cinque falli; entra {{b}}.',
+    gone: '{{a}} esce per cinque falli.',
+    on: '{{a}} ha cinque falli, ma non c’è nessuno che possa entrare: resta in campo.',
+    oppOut: '{{a}} esce per cinque falli.',
   },
 };

@@ -2101,10 +2101,10 @@ export default {
     shotType: 'Shot type: a dunk starts as much as {{hi}} pp better, a step-back three {{lo}} pp.',
     space: 'Space: an open look adds up to {{n}} pp, a tight look takes away up to {{n}} pp.',
     tactics:
-      'Tactics: {{scout}} pp once you have scouted, plus up to 4 pp from press or inbox answers. Right now: {{pp}} pp.',
+      'Tactics: {{scout}} pp once you have scouted, and the visitors lose the ball about {{to}} more times a game; plus up to 4 pp from press or inbox answers. Right now: {{pp}} pp.',
     repertoire:
       'Move repertoire: defenses read a team with few moves. With the whole skill tree locked, every Kangs shot loses {{max}} pp, less with each move you unlock. Right now: {{pp}} pp.',
-    diff: 'Difficulty: {{level}} changes every Kangs shot by {{pp}} pp.',
+    diff: 'Difficulty: {{level}} moves every Kangs shot by {{pp}} pp and every visitors’ shot by {{opp}} pp, and the visitors lose the ball about {{to}} more times a game than the Kangs.',
     boost: 'A timeout adds {{n}} pp for the next few possessions.',
     total: 'With today’s averages and before shot type and space, a typical Kangs shot is about {{n}}%.',
     note: 'Steals and blocks are decided before the shot chance. This is a game model, not a prediction of real basketball.',
@@ -2268,5 +2268,13 @@ export default {
     scorer: 'Top scorer: {{name}}, {{value}} PPG',
     tokens: 'Last game: +{{n}} tokens',
     topic: 'Topic: {{topic}}',
+  },
+  sub: {
+    sit: '{{a}} sits with {{pf}} fouls; {{b}} checks in.',
+    back: '{{a}} checks back in for {{b}}.',
+    out: '{{a}} fouls out; {{b}} checks in.',
+    gone: '{{a}} fouls out.',
+    on: '{{a}} has five fouls, but nobody can come in: he plays on.',
+    oppOut: '{{a}} fouls out.',
   },
 };

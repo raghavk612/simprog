@@ -862,7 +862,7 @@ export function highlights(events, n = 3) {
    packed the seconds a packed defense (the visitors' paint style, the Kangs' zone) adds to a possession. */
 export const TUNING = {
   miss: -0.075,
-  threeMiss: -0.04,
+  threeMiss: -0.045,
   block3: 0.035,
   blockTight: 0.15,
   block: 0.06,
@@ -871,9 +871,10 @@ export const TUNING = {
   foulCommon: 0.33,
   turnover: 0.165,
   careful: 0.15,
-  oppThree: 0.01,
+  oppThree: 0.015,
   oppFouls: 0.85,
-  levelTurnover: { rookie: 0.04, standard: 0.035, elite: 0.015 },
+  levelTurnover: { rookie: 0.035, standard: 0.038, elite: 0.015 },
+  scoutTurnover: 0.015,
   ftBase: 0.65,
   packed: 2.5,
 };
@@ -929,17 +930,70 @@ function runClock(m, n, w) {
       ? next % RULES.perQuarter === 0
       : (next - RULES.regulation) % RULES.perOvertime === 0
   ) {
+    const spent = c.sec;
     c.period = periodOf(next);
     c.sec = next < RULES.regulation ? RULES.quarter : RULES.overtime;
-    return;
+    return spent;
   }
-  const used = Math.round((c.sec * w) / (w + (left - 1) * EVENT_SECONDS));
-  c.sec = Math.max(left - 1, c.sec - Math.max(1, used));
+  const used = Math.round((c.sec * w) / (w + (left - 1) * EVENT_SECONDS)),
+    sec = Math.max(left - 1, c.sec - Math.max(1, used)),
+    spent = c.sec - sec;
+  c.sec = sec;
+  return spent;
 }
+/* Game seconds played after n possessions, for a match from before the clock (every possession an even share). */
+const elapsedFor = n =>
+  n < RULES.regulation
+    ? (n * RULES.quarter) / RULES.perQuarter
+    : 4 * RULES.quarter + ((n - RULES.regulation) * RULES.overtime) / RULES.perOvertime;
+/* The box score's MIN from the seconds each player was on the floor (m.secs): whole minutes that add up to five
+   players' share of the time played (largest remainders round up). */
+function setMinutes(m) {
+  const ids = Object.keys(m.line || {}),
+    secs = ids.map(id => (m.secs[id] || 0) / 60),
+    whole = secs.map(Math.floor),
+    total = Math.round(secs.reduce((a, b) => a + b, 0));
+  let extra = total - whole.reduce((a, b) => a + b, 0);
+  secs
+    .map((x, i) => [x - whole[i], i])
+    .sort((a, b) => b[0] - a[0] || a[1] - b[1])
+    .forEach(([, i]) => extra-- > 0 && whole[i]++);
+  ids.forEach((id, i) => (m.line[id].min = whole[i]));
+}
+/* The part of a possession each player is on the floor: five at a time, by share, nobody more than all of it (what a
+   player cannot take goes to the others). */
+function floorTime(floor, share) {
+  const f = new Map();
+  let left = 5,
+    pool = floor;
+  while (pool.length) {
+    const total = pool.reduce((a, p) => a + share(p), 0),
+      full = pool.filter(p => total && (left * share(p)) / total >= 1);
+    if (!full.length) {
+      for (const p of pool) f.set(p, total ? (left * share(p)) / total : 0);
+      break;
+    }
+    for (const p of full) f.set(p, 1);
+    left -= full.length;
+    pool = pool.filter(p => !full.includes(p));
+  }
+  return f;
+}
+/* A substitution or foul-out line for the play-by-play, in English (narrative.js feedLines says it in any language). */
+export const SUB_TEXT = {
+  sit: '{{a}} sits with {{pf}} fouls; {{b}} checks in.',
+  back: '{{a}} checks back in for {{b}}.',
+  out: '{{a}} fouls out; {{b}} checks in.',
+  gone: '{{a}} fouls out.',
+  on: '{{a}} has five fouls, but nobody can come in: he plays on.',
+  oppOut: '{{a}} fouls out.',
+};
+const subLine = note =>
+  `${note.k === 'oppOut' ? 'VISITORS' : 'KANGS'} · ${SUB_TEXT[note.k].replace(/\{\{(\w+)\}\}/g, (x, k) => note[k] ?? x)}`;
 /* The repertoire factor in percentage points for the Kangs (||0 keeps a complete tree at 0, not −0). */
 const repertoirePP = s => -TUNING.repertoire * lockedShare(s) * 100 || 0;
 const INSIDE = ['drive', 'dunk', 'roll', 'hook', 'floater'];
-function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler) {
+function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler, oppPool = opp.roster) {
   const home = team === 'home',
     rng = () => random(s),
     last = m.events.at(-1)?.plays?.find(p => p.team === team)?.kind;
@@ -996,10 +1050,11 @@ function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler) {
     ? TUNING.block3
     : (contest === 'tight' ? TUNING.blockTight : TUNING.block) + (isDunk(kind) ? 0.02 : 0);
   // a lost ball that is not a steal: tired legs and a team that does not know each other give more, pressure too
-  // (the level makes the Kangs surer with the ball than the visitors on the lower levels)
+  // (the level makes the Kangs surer with the ball than the visitors on the lower levels, and so does scouting: the
+  // Kangs know the visitors' sets and where their passes go)
   const turnoverChance =
     TUNING.turnover +
-    (home ? -1 : 1) * (TUNING.levelTurnover[s.difficulty] ?? 0) +
+    (home ? -1 : 1) * ((TUNING.levelTurnover[s.difficulty] ?? 0) + (s.scouted ? TUNING.scoutTurnover : 0)) +
     (home ? (60 - chemistry) * 0.001 + (75 - energy) * 0.0005 : m.tactic === 'pressure' ? 0.02 : 0);
   let outcome =
     rng() < stealChance
@@ -1050,6 +1105,8 @@ function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler) {
       // a foul in the fight for the rebound: anyone boxing out, players in foul trouble least (reboundFouler)
       const bonus = teamFouls(m, defTeam) + 1 >= RULES.bonus,
         who = reboundFouler ? reboundFouler(rng()) : { by: home ? null : defender.id, name: defender.name };
+      // Before the bonus it changes nothing on the floor: the sim's possessions are fixed (home, then away), so the
+      // offense keeping the ball after it is not played out. That is deliberate; do not add a possession for it.
       foul = { kind: bonus ? 'bonus' : 'common', by: who.by, name: who.name, team: defTeam };
       if (bonus) ft = { att: 2, made: 0 };
     }
@@ -1081,7 +1138,7 @@ function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler) {
     helperId: helper.id,
     defender: defender.name,
     defenderId: defender.id,
-    rebounder: home ? opp.roster[Math.floor(rng() * opp.roster.length)].name : defender.name,
+    rebounder: home ? oppPool[Math.floor(rng() * oppPool.length)].name : defender.name, // not a fouled-out visitor
     lane: rng() > 0.5 ? 1 : -1,
     contest,
     points,
@@ -1137,22 +1194,39 @@ function chargeFoul(m, play) {
    minutes; with nobody left who can, he plays on (m.playOn) so the floor is never short. A bench player covering for
    one in foul trouble just leaves. */
 function foulOuts(s, m, rotation, covering) {
-  for (const p of covering) if ((m.pf[p.id] || 0) >= RULES.foulOut && !m.out.includes(p.id)) m.out.push(p.id);
+  const note = n => (m.news = [...(m.news || []), n]); // said at the next dead ball (the next possession's lines)
+  for (const p of covering)
+    if ((m.pf[p.id] || 0) >= RULES.foulOut && !m.out.includes(p.id)) {
+      m.out.push(p.id);
+      note({ k: 'gone', a: p.name });
+    }
   for (const p of rotation) {
     if ((m.pf[p.id] || 0) < RULES.foulOut || m.out.includes(p.id) || m.playOn?.includes(p.id)) continue;
     const share = p.minutes || m.subs?.[p.id] || 0,
       staying = rotation.filter(x => x.id !== p.id && !m.out.includes(x.id));
     if (staying.length >= 5) {
       m.out.push(p.id);
+      note({ k: 'gone', a: p.name });
       continue;
     }
     const sub = s.players
-      .filter(x => !(x.minutes > 0) && !m.subs?.[x.id] && !m.out.includes(x.id) && eligible(x))
+      .filter(
+        x =>
+          !(x.minutes > 0) &&
+          !m.subs?.[x.id] &&
+          !m.out.includes(x.id) &&
+          !Object.values(m.sitting || {}).includes(x.id) &&
+          eligible(x),
+      )
       .sort((a, b) => b.skill - a.skill)[0];
     if (sub) {
       m.out.push(p.id);
       m.subs = { ...m.subs, [sub.id]: share };
-    } else m.playOn = [...(m.playOn || []), p.id];
+      note({ k: 'out', a: p.name, b: sub.name });
+    } else {
+      m.playOn = [...(m.playOn || []), p.id];
+      note({ k: 'on', a: p.name });
+    }
   }
 }
 export function possession(s) {
@@ -1163,23 +1237,51 @@ export function possession(s) {
   m.pf ??= {};
   m.out ??= [];
   m.clock ??= clockFor(m.possession);
+  // seconds on the floor (the box score's MIN); a match from before them starts from the coach's minutes
+  m.secs ??= Object.fromEntries(s.players.map(p => [p.id, (p.minutes / 32) * elapsedFor(m.possession)]));
   const opp = opponent(s),
-    active = s.players.filter(p => p.minutes > 0),
+    byId = id => s.players.find(p => p.id === +id),
     base = p => p.minutes || m.subs?.[p.id] || 0,
     // the rotation: the coach's minutes and any fill-ins for fouled-out players, less the fouled-out
     rotation = s.players.filter(p => (p.minutes > 0 || m.subs?.[p.id]) && !m.out.includes(p.id)),
-    // a player in foul trouble sits half his time, and the best bench player who can play takes it (m.bench lists them)
     bench = s.players
       .filter(p => !(p.minutes > 0) && !m.subs?.[p.id] && !m.out.includes(p.id) && eligible(p))
-      .sort((a, b) => b.skill - a.skill),
-    cover = {};
-  for (const p of rotation) if (troubled(m, p.id) && bench.length) cover[bench.shift().id] = base(p) / 2;
+      .sort((a, b) => b.skill - a.skill);
+  // A player in foul trouble sits half his time and the best bench player who can play takes it (m.sitting: who
+  // covers whom, kept while the trouble lasts; m.bench: everyone who came in). The play-by-play says so (notes).
+  const notes = m.news || [],
+    was = m.sitting || {},
+    sitting = {},
+    taken = new Set();
+  delete m.news;
+  for (const p of rotation)
+    if (troubled(m, p.id) && bench.some(b => b.id === was[p.id])) {
+      sitting[p.id] = was[p.id];
+      taken.add(was[p.id]);
+    }
+  for (const p of rotation) {
+    const b = troubled(m, p.id) && !(p.id in sitting) && bench.find(x => !taken.has(x.id));
+    if (!b) continue;
+    sitting[p.id] = b.id;
+    taken.add(b.id);
+    notes.push({ k: 'sit', a: p.name, b: b.name, pf: m.pf[p.id] });
+  }
+  for (const [pid, bid] of Object.entries(was)) {
+    const p = byId(pid);
+    if (!(pid in sitting) && p && !m.out.includes(p.id))
+      notes.push({ k: 'back', a: p.name, b: byId(bid)?.name ?? '' });
+  }
+  if (Object.keys(sitting).length) m.sitting = sitting;
+  else delete m.sitting;
+  const cover = Object.fromEntries(Object.entries(sitting).map(([pid, bid]) => [bid, base(byId(pid)) / 2]));
   const floor = [...rotation, ...s.players.filter(p => cover[p.id])],
-    share = p => cover[p.id] ?? base(p) * (troubled(m, p.id) ? 0.5 : 1);
+    share = p => cover[p.id] ?? base(p) * (troubled(m, p.id) ? 0.5 : 1),
+    shares = floor.reduce((a, p) => a + share(p), 0),
+    onFloor = floorTime(floor, share);
   for (const id of Object.keys(cover).map(Number))
     if (!m.bench?.includes(id)) m.bench = [...(m.bench || []), id];
   // with the full rotation and no foul trouble the shares add up to 160, the same pick as before the rules
-  let pick = random(s) * floor.reduce((a, p) => a + share(p), 0),
+  let pick = random(s) * shares,
     shooter = floor.at(-1);
   for (const p of floor) {
     pick -= share(p);
@@ -1208,9 +1310,11 @@ export function possession(s) {
   const oppFoulOut = play => {
     const f = play.foul;
     if (f?.team !== 'away' || (m.oppPf?.[f.name] || 0) < RULES.foulOut || m.oppOut?.includes(f.name)) return;
-    if (oppAll.length - (m.oppOut?.length || 0) > 5) m.oppOut = [...(m.oppOut || []), f.name];
+    if (oppAll.length - (m.oppOut?.length || 0) <= 5) return;
+    m.oppOut = [...(m.oppOut || []), f.name];
+    m.news = [...(m.news || []), { k: 'oppOut', a: f.name }];
   };
-  const home = makePlay(s, 'home', shooter, helper, guest, opp, m, oppFouler);
+  const home = makePlay(s, 'home', shooter, helper, guest, opp, m, oppFouler, oppList);
   chargeFoul(m, home);
   oppFoulOut(home);
   // a visitor who fouled out on that play takes no part in the visitors' own possession: a teammate does
@@ -1224,7 +1328,7 @@ export function possession(s) {
     guest = { name: sh.name, id: -1, number: sh.number };
     guestHelper = { name: hp.name, id: -2, number: hp.number };
   }
-  const away = makePlay(s, 'away', guest, guestHelper, defender, opp, m, kangsFouler);
+  const away = makePlay(s, 'away', guest, guestHelper, defender, opp, m, kangsFouler, oppList);
   chargeFoul(m, away);
   oppFoulOut(away);
   m.home += home.points;
@@ -1294,7 +1398,8 @@ export function possession(s) {
     rotation,
     floor.filter(p => cover[p.id]),
   );
-  runClock(m, m.possession, home.sec + away.sec);
+  const spent = runClock(m, m.possession, home.sec + away.sec);
+  for (const p of floor) m.secs[p.id] = (m.secs[p.id] || 0) + spent * onFloor.get(p);
   m.shot = home.sec;
   m.possession++;
   m.boost = Math.max(0, m.boost - 1);
@@ -1316,16 +1421,23 @@ export function possession(s) {
     lineup,
   };
   m.events.push(event);
-  m.feed.unshift(`VISITORS · ${away.commentary}`, `KANGS · ${home.commentary}`);
+  // substitutions first (they happened at the dead ball before this possession), then its two plays on top
+  m.feed.unshift(
+    `VISITORS · ${away.commentary}`,
+    `KANGS · ${home.commentary}`,
+    ...notes.map(subLine).reverse(),
+  );
   m.feed = m.feed.slice(0, 8);
   // A parallel record of what each feed line is, so it can be rebuilt in another language. Older saves have none.
   if (m.feedMeta)
     m.feedMeta = [
       { t: 'p', team: 'away', n: m.possession },
       { t: 'p', team: 'home', n: m.possession },
+      ...notes.map(x => ({ t: 's', ...x })).reverse(),
       ...m.feedMeta,
     ].slice(0, 8);
-  active.forEach(p => (p.energy = cap(p.energy - ((m.pace === 'fast' ? 0.22 : 0.1) * p.minutes) / 32)));
+  // tiring by the part of the possession each player was on the floor (the whole of it for a 32-minute player)
+  floor.forEach(p => (p.energy = cap(p.energy - (m.pace === 'fast' ? 0.22 : 0.1) * onFloor.get(p))));
   const n = m.possession - RULES.regulation;
   if (n >= 0 && m.home !== m.away && n % RULES.perOvertime === 0) finish(s);
   return event;
@@ -1334,6 +1446,7 @@ function finish(s) {
   const m = s.match,
     opp = opponent(s),
     won = m.home > m.away;
+  if (m.secs && m.line) setMinutes(m); // the box score's MIN as played (the live box shows none)
   const result = {
     ...opp,
     home: m.home,
@@ -1366,8 +1479,10 @@ function finish(s) {
   }
   for (const p of s.players) {
     for (const k of NEWER_STATS) p[k] ??= 0; // players from before the foul rules start their counts
-    // a bench player who came in (for one in foul trouble, or fouled out) keeps his stats and rests like the bench
-    const cameIn = !(p.minutes > 0) && !!(m.subs?.[p.id] || m.bench?.includes(p.id));
+    // The game costs by the minutes played (m.secs): a rotation player who played all his minutes loses 8 energy, one who
+    // sat with fouls or fouled out less; a bench player who came in rests less and minds sitting less.
+    const cameIn = !(p.minutes > 0) && !!(m.subs?.[p.id] || m.bench?.includes(p.id)),
+      played = (m.secs?.[p.id] ?? p.minutes * 60) / 60;
     if (p.minutes > 0 || cameIn) {
       p.points += m.box[p.id];
       const ln = m.line?.[p.id];
@@ -1375,7 +1490,7 @@ function finish(s) {
       p.games++;
     }
     if (p.minutes > 0) {
-      p.energy = cap(p.energy - 8);
+      p.energy = cap(p.energy - 8 * Math.min(1, played / p.minutes));
       p.gpa = cap(p.gpa - (hasUpgrade(s, 'tutor') ? UPG.tutor : 0.07), 0, 4);
       if (random(s) < (p.energy < 45 ? 0.14 : 0.025) * (s.assistant === 'recovery' ? 0.5 : 1)) {
         p.injury = 2;
@@ -1383,8 +1498,9 @@ function finish(s) {
         log(s, `${p.name}: simulated ankle strain. Recovery or rest required.`, 'injury', { name: p.name });
       }
     } else {
-      p.energy = cap(p.energy + 12);
-      if (!cameIn) p.morale = cap(p.morale - 2);
+      const f = cameIn ? Math.min(1, played / 32) : 0;
+      p.energy = cap(p.energy + 12 - 20 * f);
+      p.morale = cap(p.morale - 2 * (1 - f));
     }
     p.morale = cap(p.morale + (won ? 4 : -3));
     p.injury = Math.max(0, p.injury - 1);
@@ -1826,6 +1942,12 @@ export function validSave(s) {
       Object.keys(o).length <= 40 &&
       Object.entries(o).every(([k, n]) => key(k) && num(n, 0, 40)));
   const ids = a => a === undefined || (Array.isArray(a) && a.length <= 15 && a.every(n => num(n, 0, 200)));
+  const subNote = f =>
+    !!f &&
+    Object.hasOwn(SUB_TEXT, f.k) &&
+    text(f.a, 100) &&
+    (f.b === undefined || text(f.b, 100)) &&
+    (f.pf === undefined || num(f.pf, 0, 10));
   const rulesOk = m =>
     (m.fouls === undefined ||
       (!!m.fouls &&
@@ -1838,6 +1960,16 @@ export function validSave(s) {
     ids(m.out) &&
     ids(m.playOn) &&
     ids(m.bench) &&
+    (m.sitting === undefined ||
+      (!!m.sitting &&
+        typeof m.sitting === 'object' &&
+        Object.entries(m.sitting).every(([k, n]) => /^\d{1,3}$/.test(k) && num(n, 0, 200)))) &&
+    (m.secs === undefined ||
+      (!!m.secs &&
+        typeof m.secs === 'object' &&
+        Object.keys(m.secs).length <= 40 &&
+        Object.values(m.secs).every(n => num(n, 0, 100000)))) &&
+    (m.news === undefined || (Array.isArray(m.news) && m.news.length <= 12 && m.news.every(subNote))) &&
     (m.oppOut === undefined ||
       (Array.isArray(m.oppOut) && m.oppOut.length <= 40 && m.oppOut.every(x => text(x, 100)))) &&
     (m.clock === undefined ||
@@ -1989,11 +2121,13 @@ export function validSave(s) {
                 !!f &&
                 (f.t === 't'
                   ? ['calm', 'belief'].includes(f.m)
-                  : f.t === 'p' &&
-                    ['home', 'away'].includes(f.team) &&
-                    Number.isInteger(f.n) &&
-                    f.n >= 1 &&
-                    f.n <= 500),
+                  : f.t === 's'
+                    ? subNote(f)
+                    : f.t === 'p' &&
+                      ['home', 'away'].includes(f.team) &&
+                      Number.isInteger(f.n) &&
+                      f.n >= 1 &&
+                      f.n <= 500),
             ))) &&
         rulesOk(s.match) &&
         Array.isArray(s.match.events) &&
@@ -2313,7 +2447,7 @@ export const MODEL = {
   boost: 0.04,
   min: 0.16,
   max: 0.86,
-  diff: { rookie: 0.04, standard: 0.0025, elite: -0.0175 },
+  diff: { rookie: 0.04, standard: 0, elite: -0.0175 },
   oppDiff: { rookie: 0, standard: 0.035, elite: 0.04 }, // the visitors' shots
 };
 export function modelChance(impacts, { three = false, boost = false, difficulty = 'standard' } = {}) {
@@ -2365,6 +2499,10 @@ export function modelSnapshot(s) {
     rating,
     pp,
     diff,
+    // the level's other side: the visitors' shots, and the turnovers it moves a game (two sides, 64 possessions each)
+    opp: R((MODEL.oppDiff[s.difficulty] ?? 0) * 100),
+    toEdge: Math.round((TUNING.levelTurnover[s.difficulty] ?? 0) * 2 * RULES.regulation),
+    scoutTo: Math.round(TUNING.scoutTurnover * 2 * RULES.regulation),
     level: s.difficulty,
     before: Math.round(
       cap(

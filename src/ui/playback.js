@@ -121,10 +121,6 @@ export function resumeBreak() {
   }
   breakAuto = false;
 }
-// Sounds are chosen from the clip itself: made baskets swish, everything else has its own cue.
-function cueFor(c) {
-  return c.outcome === 'made' ? (c.three ? 'three' : 'swish') : c.outcome === 'miss' ? 'rim' : c.outcome;
-}
 // The crowd reacts to big plays: it roars for the Kangs' threes, dunks and blocks, and groans for the visitors'.
 function crowdReaction(c) {
   const big = F.bigShot(c);
@@ -139,7 +135,7 @@ export function reportPlay(p) {
   if (cued === id) return;
   cued = id;
   const own = p.clip.source ?? p.clip; // the play itself, not the gym's copy of it (basketball.js presentClip)
-  play(cueFor(own));
+  for (const cue of F.cuesOf(own)) play(cue);
   crowdReaction(own);
   const line = commentary(p.clip);
   const spoke = speak(line, {

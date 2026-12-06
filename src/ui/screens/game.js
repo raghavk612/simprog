@@ -110,12 +110,15 @@ export function modelPanel() {
     [t('impact.chemistry'), t('model.chemistry', { v: v(M.chem), pp: f(M.pp.chemistry) })],
     [t('impact.shotType'), t('model.shotType', { hi: f(M.shotHi), lo: f(M.shotLo) })],
     [t('impact.space'), t('model.space', { n: v(M.space) })],
-    [t('impact.tactics'), t('model.tactics', { scout: f(M.scout), pp: f(M.pp.tactics) })],
+    [t('impact.tactics'), t('model.tactics', { scout: f(M.scout), to: M.scoutTo, pp: f(M.pp.tactics) })],
     [
       t('impact.repertoire'),
       t('model.repertoire', { max: v(E.TUNING.repertoire * 100), pp: f(M.pp.repertoire) }),
     ],
-    [t('model.l.diff'), t('model.diff', { level: t(`level.${M.level}`), pp: f(M.diff) })],
+    [
+      t('model.l.diff'),
+      t('model.diff', { level: t(`level.${M.level}`), pp: f(M.diff), opp: f(M.opp), to: M.toEdge }),
+    ],
     [t('model.l.boost'), t('model.boost', { n: f(M.boost) })],
   ];
   const factors = [

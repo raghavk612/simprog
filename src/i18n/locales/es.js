@@ -1128,7 +1128,7 @@ export default {
     },
     ft: {
       line: '{{name}} anota {{made}} de {{att}} desde la línea.',
-      andOne: '{{name}} completa la jugada de tres puntos.',
+      andOne: '{{name}} anota el tiro libre adicional.',
       andOneMiss: '{{name}} falla el tiro libre adicional.',
     },
   },
@@ -2317,10 +2317,10 @@ export default {
     shotType: 'Tipo de tiro: un mate parte hasta {{hi}} pp mejor, un triple con paso atrás {{lo}} pp.',
     space: 'Espacio: un tiro abierto suma hasta {{n}} pp y uno marcado resta hasta {{n}} pp.',
     tactics:
-      'Tácticas: {{scout}} pp una vez explorado el rival, más hasta 4 pp por respuestas de prensa o bandeja. Ahora: {{pp}} pp.',
+      'Tácticas: {{scout}} pp una vez explorado el rival, y los visitantes pierden el balón unas {{to}} veces más por partido; más hasta 4 pp por respuestas de prensa o bandeja. Ahora: {{pp}} pp.',
     repertoire:
       'Repertorio de movimientos: las defensas leen a un equipo con pocos movimientos. Con todo el árbol de habilidades bloqueado, cada tiro de los Kangs pierde {{max}} pp, menos con cada movimiento que desbloqueas. Ahora: {{pp}} pp.',
-    diff: 'Dificultad: {{level}} cambia cada tiro de los Kangs en {{pp}} pp.',
+    diff: 'Dificultad: {{level}} cambia cada tiro de los Kangs en {{pp}} pp y cada tiro visitante en {{opp}} pp, y los visitantes pierden el balón unas {{to}} veces más por partido que los Kangs.',
     boost: 'Un tiempo muerto suma {{n}} pp durante las siguientes posesiones.',
     total:
       'Con los promedios de hoy y antes del tipo de tiro y el espacio, un tiro típico de los Kangs ronda el {{n}} %.',
@@ -2485,5 +2485,13 @@ export default {
     scorer: 'Máximo anotador: {{name}}, {{value}} PTS/P',
     tokens: 'Último partido: +{{n}} fichas',
     topic: 'Tema: {{topic}}',
+  },
+  sub: {
+    sit: '{{a}} se sienta con {{pf}} faltas; entra {{b}}.',
+    back: '{{a}} vuelve a la pista por {{b}}.',
+    out: '{{a}} queda eliminado por faltas; entra {{b}}.',
+    gone: '{{a}} queda eliminado por faltas.',
+    on: '{{a}} tiene cinco faltas, pero no hay nadie para entrar: sigue jugando.',
+    oppOut: '{{a}} queda eliminado por faltas.',
   },
 };

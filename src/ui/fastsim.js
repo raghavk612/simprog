@@ -29,6 +29,15 @@ export const bigShot = c => c?.outcome === 'made' && (c.three || isDunk(c.kind))
 export const bigPlay = c =>
   bigShot(c) || (c?.team === 'home' && c.outcome === 'steal') || c?.outcome === 'block';
 
+// The sounds a play makes (playback.js reportPlay plays each, through audio.js, so mute and the sound toggles hold): made
+// baskets swish, misses hit the rim, blocks and steals their own cue; a foul adds the referee's whistle, and a turnover
+// that is not a steal (a travel, a bad pass out of bounds, a charge, the shot clock) is the whistle alone.
+export const cuesOf = c => {
+  if (c?.outcome === 'turnover') return ['whistle'];
+  const shot =
+    c?.outcome === 'made' ? (c.three ? 'three' : 'swish') : c?.outcome === 'miss' ? 'rim' : c?.outcome;
+  return c?.foul ? [shot, 'whistle'] : [shot];
+};
 export const closeLate = m => !!m && m.possession >= LATE_FROM && Math.abs(m.home - m.away) <= CLOSE_MARGIN;
 // The next possession can end the game: the last of regulation or of an overtime period.
 export const lastNext = m =>

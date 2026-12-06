@@ -82,6 +82,10 @@ export function feedLines(match) {
   return match.feed.map((line, i) => {
     const meta = aligned ? match.feedMeta[i] : null;
     if (!meta) return line;
+    if (meta.t === 's')
+      return has(`sub.${meta.k}`)
+        ? `${up(t(meta.k === 'oppOut' ? 'game.visitors' : 'game.kangs'))} · ${t(`sub.${meta.k}`, meta)}`
+        : line;
     if (meta.t === 't')
       return has(`timeout.feed.${meta.m}`)
         ? `${up(t('timeout.feedPrefix'))} · ${t(`timeout.feed.${meta.m}`)}`

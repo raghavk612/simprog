@@ -2386,10 +2386,10 @@ export default {
       'Type de tir : un dunk part jusqu’à {{hi}} pp mieux, un tir à trois points en retrait {{lo}} pp.',
     space: 'Espace : un tir ouvert ajoute jusqu’à {{n}} pp, un tir serré en retire jusqu’à {{n}} pp.',
     tactics:
-      'Tactique : {{scout}} pp une fois l’adversaire repéré, plus jusqu’à 4 pp selon vos réponses à la presse ou à la boîte de réception. Maintenant : {{pp}} pp.',
+      'Tactique : {{scout}} pp une fois l’adversaire repéré, et les visiteurs perdent le ballon environ {{to}} fois de plus par match ; plus jusqu’à 4 pp selon vos réponses à la presse ou à la boîte de réception. Maintenant : {{pp}} pp.',
     repertoire:
       'Répertoire de gestes : les défenses lisent une équipe aux gestes limités. Avec tout l’arbre de compétences verrouillé, chaque tir des Kangs perd {{max}} pp, un peu moins à chaque geste débloqué. Maintenant : {{pp}} pp.',
-    diff: 'Difficulté : {{level}} modifie chaque tir des Kangs de {{pp}} pp.',
+    diff: 'Difficulté : {{level}} modifie chaque tir des Kangs de {{pp}} pp et chaque tir des visiteurs de {{opp}} pp, et les visiteurs perdent le ballon environ {{to}} fois de plus par match que les Kangs.',
     boost: 'Un temps mort ajoute {{n}} pp pour les possessions suivantes.',
     total:
       'Avec les moyennes actuelles, avant le type de tir et l’espace, un tir typique des Kangs est à environ {{n}} %.',
@@ -2554,5 +2554,13 @@ export default {
     scorer: 'Meilleur marqueur : {{name}}, {{value}} PTS/M',
     tokens: 'Dernier match : +{{n}} jetons',
     topic: 'Thème : {{topic}}',
+  },
+  sub: {
+    sit: '{{a}} s’assoit avec {{pf}} fautes ; {{b}} entre.',
+    back: '{{a}} revient en jeu à la place de {{b}}.',
+    out: '{{a}} est exclu pour cinq fautes ; {{b}} entre.',
+    gone: '{{a}} est exclu pour cinq fautes.',
+    on: '{{a}} a cinq fautes, mais personne ne peut entrer : il continue de jouer.',
+    oppOut: '{{a}} est exclu pour cinq fautes.',
   },
 };

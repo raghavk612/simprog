@@ -684,10 +684,10 @@ test('shooting lines look like high-school basketball: the realism bands (tests/
     blocks = 0,
     games = 0,
     pts = 0;
-  // 80 games: a three-point percentage over fewer swings by more than its band
-  for (let seed = 1; seed <= 80; seed++) {
-    const s = game();
-    s.seed = seed * 977;
+  // 200 games: a three-point percentage over fewer swings by more than its band
+  for (let seed = 1; seed <= 200; seed++) {
+    const s = E.createGame(data, 'Test coach', 'standard', seed * 977); // a different team each time
+    E.autoLineup(s);
     E.startMatch(s);
     while (s.match) {
       const ev = E.possession(s);
@@ -718,5 +718,7 @@ test('shooting lines look like high-school basketball: the realism bands (tests/
   // the per-shot block chances are as tuned (E.TUNING); turnovers now end some possessions before a shot, so a game
   // has a few fewer shots to block than before the rules
   assert.ok(blocks / games >= 6.5, `blocks ${blocks / games}`);
+  // the block chances themselves stay as tuned (deliberately high)
+  assert.deepEqual([E.TUNING.block, E.TUNING.blockTight, E.TUNING.block3], [0.06, 0.15, 0.035]);
   assert.ok(pts / games >= 96 && pts / games <= 132, `points ${pts / games}`);
 });

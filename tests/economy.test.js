@@ -231,6 +231,7 @@ test('the next-step nudge follows its priority order', () => {
   const g = game();
   E.endBreak(g);
   play(g);
+  E.autoLineup(g); // a lineup that stands, whoever the game left hurt or tired
   g.press = null;
   assert.equal(E.nextStep(g).id, 'press');
   g.press = { week: g.week, questions: [], done: true };
@@ -279,7 +280,7 @@ test('the written-out shot model reproduces the chance of simulated Kangs shots'
   const snap = E.modelSnapshot(game());
   assert.equal(snap.base, 43);
   assert.equal(snap.miss, -7.5);
-  assert.equal(snap.threeMiss, -4);
+  assert.equal(snap.threeMiss, -4.5);
   assert.equal(snap.min, 16);
   assert.equal(snap.max, 86);
   assert.ok(snap.before > 16 && snap.before < 86);
