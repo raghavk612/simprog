@@ -555,6 +555,7 @@ export default {
     shotType: 'シュートの種類',
     space: 'スペース',
     tactics: '戦術',
+    court: 'ホームの声援',
   },
   stats: {
     assists: 'アシスト',
@@ -2291,6 +2292,8 @@ export default {
     total: '現在の平均で、シュートの種類とスペースを除くと、Kangsの典型的なシュートは約 {{n}}% です。',
     note: 'スティールとブロックはシュート確率より先に決まります。これはゲームのモデルであり、実際のバスケットボールの予測ではありません。',
     l: { base: '開始確率', diff: '難易度', boost: 'タイムアウト', total: '典型的なシュート' },
+    court:
+      'ホームの声援：ホームチームのシュートに{{home}} pp、Juanita戦と決勝ラウンドでは{{big}} pp。アウェーでは相手が得て、中立地ではどちらも得ません。次の試合：Kangs {{pp}} pp、相手 {{opp}} pp。',
   },
   code: {
     kicker: 'シーズンコード',
@@ -2483,5 +2486,13 @@ export default {
     clinchState: '勝てば州大会へ',
     clinchTitle: '勝てば優勝決定戦へ',
     rivalryNight: 'ライバル戦',
+  },
+  crowd: {
+    runUs: 'Kangsが{{n}}–0のラン。',
+    runUsAn: 'Kangsが{{n}}–0のラン。',
+    runThem: '{{opp}}が{{n}}–0のラン。',
+    runThemAn: '{{opp}}が{{n}}–0のラン。',
+    finalMinute: '残り1分を切って{{n}}点差。',
+    finalMinuteTied: '残り1分を切って同点。',
   },
 };

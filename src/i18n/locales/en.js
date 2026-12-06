@@ -561,6 +561,7 @@ export default {
     shotType: 'Shot type',
     space: 'Space',
     tactics: 'Tactics',
+    court: 'Home court',
   },
   stats: {
     assists: 'Assists',
@@ -2132,6 +2133,8 @@ export default {
     total: 'With today’s averages and before shot type and space, a typical Kangs shot is about {{n}}%.',
     note: 'Steals and blocks are decided before the shot chance. This is a game model, not a prediction of real basketball.',
     l: { base: 'Starting chance', diff: 'Difficulty', boost: 'Timeout', total: 'Typical shot' },
+    court:
+      "Home court: the crowd is worth {{home}} pp to the home team's shots, {{big}} pp against Juanita or in the elimination run. On the road the home team gets it; on a neutral floor nobody does. Next game: Kangs {{pp}} pp, visitors {{opp}} pp.",
   },
   code: {
     kicker: 'Season code',
@@ -2323,5 +2326,13 @@ export default {
     clinchState: 'Win and you’re in the State run',
     clinchTitle: 'Win and you’re in the Title run',
     rivalryNight: 'Rivalry night',
+  },
+  crowd: {
+    runUs: "That's a {{n}}–0 run for the Kangs.",
+    runUsAn: "That's an {{n}}–0 run for the Kangs.",
+    runThem: "That's a {{n}}–0 run for {{opp}}.",
+    runThemAn: "That's an {{n}}–0 run for {{opp}}.",
+    finalMinute: 'Under a minute to play in a {{n}}-point game.',
+    finalMinuteTied: "Under a minute to play, and it's tied.",
   },
 };

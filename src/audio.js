@@ -28,6 +28,7 @@ export function configureAudio({ volume: v, muted: m, toggles } = {}) {
   if (typeof m === 'boolean') muted = m;
   if (toggles) for (const k of SOUND_KEYS) if (typeof toggles[k] === 'boolean') enabled[k] = toggles[k];
   if (bed && (muted || !enabled.crowd)) stopCrowd();
+  else if (bed && typeof v === 'number') setCrowdLevel(level, { force: true }); // a new volume reaches the bed at once
 }
 function context() {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
@@ -215,8 +216,41 @@ export function preview(key = 'swish') {
   }
 }
 // Ambient crowd for a live game: looping low noise that swells a little now and then. It follows the master mute and the 'crowd' switch.
+// How loud and how bright it is follows the game (src/crowdTension.js crowdLevel, set by the live game: setCrowdLevel).
 let bed = null,
-  bedBuffer = null;
+  bedBuffer = null,
+  level = 0.25,
+  calm = false; // reduced motion: the bed glides to a new level instead of swelling at once
+/* The bed for a crowd level (0..1) at a master volume (0..1), pure: { gain, cutoff, tau }. The gain climbs from about two
+   thirds of the old fixed bed (0.09 × volume) for a quiet gym to twice it when the game is on the line; a louder crowd
+   is also brighter (the low-pass opens). tau is the glide in seconds: slow under reduced motion. Muted (or the crowd
+   switched off) is 0. */
+export const CROWD_BED = { floor: 0.06, span: 0.12, cutoff: 500, cutoffSpan: 900, tau: 0.4, calmTau: 1.6 };
+export function crowdGain(lvl, { volume: v = 0.35, muted: m = false, on = true, reduced = false } = {}) {
+  const x = Math.max(0, Math.min(1, Number.isFinite(lvl) ? lvl : 0.25)),
+    vol = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
+  return {
+    gain: m || !on ? 0 : vol * (CROWD_BED.floor + CROWD_BED.span * x),
+    cutoff: CROWD_BED.cutoff + CROWD_BED.cutoffSpan * x,
+    tau: reduced ? CROWD_BED.calmTau : CROWD_BED.tau,
+  };
+}
+const bedNow = () => crowdGain(level, { volume, muted, on: enabled.crowd, reduced: calm });
+/* The live game's crowd level (and whether motion is reduced): the bed, if it is running, glides there. */
+export function setCrowdLevel(lvl, { reduced = calm, force = false } = {}) {
+  if (!Number.isFinite(lvl)) return;
+  const changed = force || Math.abs(lvl - level) > 0.005 || reduced !== calm;
+  level = Math.max(0, Math.min(1, lvl));
+  calm = !!reduced;
+  if (!bed || !changed) return;
+  try {
+    const now = bed.g.context.currentTime,
+      b = bedNow();
+    bed.g.gain.setTargetAtTime(Math.max(b.gain, 0.0005), now, b.tau);
+    bed.low.frequency.setTargetAtTime(b.cutoff, now, b.tau);
+  } catch {}
+}
+export const crowdLevelNow = () => level;
 function brownNoise(c, seconds = 4) {
   const buffer = c.createBuffer(1, Math.ceil(c.sampleRate * seconds), c.sampleRate),
     d = buffer.getChannelData(0);
@@ -240,9 +274,10 @@ export function startCrowd() {
     bedBuffer ??= brownNoise(c);
     src.buffer = bedBuffer;
     src.loop = true;
+    const b = bedNow();
     low.type = 'lowpass';
-    low.frequency.value = 650;
-    g.gain.value = Math.max(0.09 * volume, 0.0005);
+    low.frequency.value = b.cutoff;
+    g.gain.value = Math.max(b.gain, 0.0005);
     // The slow swell is its own stage in series, so fading the master really fades everything.
     const swell = c.createGain();
     swell.gain.value = 1;
@@ -252,7 +287,7 @@ export function startCrowd() {
     src.connect(low).connect(swell).connect(g).connect(c.destination);
     src.start();
     lfo.start();
-    bed = { src, lfo, g, swell };
+    bed = { src, lfo, g, swell, low };
   } catch {
     bed = null;
   }

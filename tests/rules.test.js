@@ -72,43 +72,98 @@ function boxScore(s, onEvent) {
   return T;
 }
 
+// The bands, per team, over a pile of box scores (sum: `${side}.${stat}` totals over `games` games): a list of the
+// bands it misses, with its figures.
+function bandMisses(sum, games, label) {
+  const misses = [],
+    lines = [];
+  for (const t of ['home', 'away']) {
+    const g = k => sum[`${t}.${k}`] || 0,
+      per = k => g(k) / games,
+      r = {
+        fg: (100 * g('fgm')) / g('fga'),
+        tp: (100 * g('tpm')) / g('tpa'),
+        fta: per('fta'),
+        ft: (100 * g('ftm')) / g('fta'),
+        pf: per('pf'),
+        tov: per('tov'),
+        ftShare: (100 * g('ftm')) / g('pts'),
+        pts: per('pts'),
+        outs: per('outs'),
+      };
+    const tag = `${label} ${t} ${JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(1)])))}`;
+    lines.push(tag);
+    const band = (name, v, lo, hi) => (v >= lo && v <= hi) || misses.push(`${name} ${tag}`);
+    band('FG%', r.fg, 38, 47);
+    band('3P%', r.tp, 29, 35);
+    band('FTA', r.fta, 12, 22);
+    band('FT%', r.ft, 60, 72);
+    band('PF', r.pf, 12, 19);
+    band('TOV', r.tov, 10, 16);
+    band('FT share', r.ftShare, 12, 22);
+    band('points', r.pts, 48, 66);
+    band('foul-outs', r.outs, 0, 0.4);
+  }
+  return { misses, lines };
+}
+const addBox = (sum, T) => {
+  for (const [t, x] of Object.entries(T))
+    for (const [k, v] of Object.entries(x)) sum[`${t}.${k}`] = (sum[`${t}.${k}`] || 0) + v;
+};
+
 test('box scores stay inside the high-school realism bands at every level (100 seeded games each)', () => {
   for (const level of LEVELS) {
     const sum = {};
-    for (let seed = 1; seed <= GAMES; seed++) {
-      const s = newGame(level, seed * 7919);
-      const T = boxScore(s);
-      for (const [t, x] of Object.entries(T))
-        for (const [k, v] of Object.entries(x)) sum[`${t}.${k}`] = (sum[`${t}.${k}`] || 0) + v;
-    }
-    for (const t of ['home', 'away']) {
-      const g = k => sum[`${t}.${k}`],
-        per = k => g(k) / GAMES,
-        r = {
-          fg: (100 * g('fgm')) / g('fga'),
-          tp: (100 * g('tpm')) / g('tpa'),
-          fta: per('fta'),
-          ft: (100 * g('ftm')) / g('fta'),
-          pf: per('pf'),
-          tov: per('tov'),
-          ftShare: (100 * g('ftm')) / g('pts'),
-          pts: per('pts'),
-          outs: per('outs'),
-        };
-      const tag = `${level} ${t} ${JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(1)])))}`;
-      console.log(tag);
-      assert.ok(r.fg >= 38 && r.fg <= 47, `FG% ${tag}`);
-      assert.ok(r.tp >= 29 && r.tp <= 35, `3P% ${tag}`);
-      assert.ok(r.fta >= 12 && r.fta <= 22, `FTA ${tag}`);
-      assert.ok(r.ft >= 60 && r.ft <= 72, `FT% ${tag}`);
-      assert.ok(r.pf >= 12 && r.pf <= 19, `PF ${tag}`);
-      assert.ok(r.tov >= 10 && r.tov <= 16, `TOV ${tag}`);
-      assert.ok(r.ftShare >= 12 && r.ftShare <= 22, `FT share ${tag}`);
-      assert.ok(r.pts >= 48 && r.pts <= 66, `points ${tag}`);
-      assert.ok(r.outs <= 0.4, `foul-outs ${tag}`);
-    }
+    for (let seed = 1; seed <= GAMES; seed++) addBox(sum, boxScore(newGame(level, seed * 7919)));
+    const { misses, lines } = bandMisses(sum, GAMES, level);
+    lines.forEach(l => console.log(l));
+    assert.deepEqual(misses, []);
   }
 });
+
+// The home court (engine.js homeCourt, visitorCourt) and the elimination run's tougher opponents change the shot
+// chances by venue and by game, so the bands are held where a judge reads them over a season: each level's home
+// games and away games of the regular season, and its elimination games, each side. Every seed plays one game of
+// the kind with the default lineup of a new season (the opener's roster), cycling through the kind's games.
+const CELL_GAMES = 400;
+const cellWeeks = (s, cell) => {
+  const cut = E.seasonPlan(s).cut;
+  return s.schedule
+    .map((g, i) => i)
+    .filter(i =>
+      cell === 'elimination'
+        ? i >= cut
+        : i < cut && (cell === 'away' ? s.schedule[i].home === false : s.schedule[i].home !== false),
+    );
+};
+// Elimination games are out of the bands with a new season's roster: the run's opponents are TUNING.runEdge (7) points
+// stronger. A follow-up gives shooting a saturating curve so a practised roster and the run stay realistic.
+const ELIMINATION_TODO =
+  'elimination games: the run’s +7 opponents push both sides out of the bands (follow-up task)';
+for (const cell of ['home', 'away', 'elimination'])
+  test(
+    `box scores stay inside the realism bands in ${cell === 'elimination' ? 'elimination games' : `regular-season ${cell} games`} at every level (${CELL_GAMES} seeded games each)`,
+    cell === 'elimination' ? { todo: ELIMINATION_TODO } : {},
+    () => {
+      const misses = [];
+      for (const level of LEVELS) {
+        const weeks = cellWeeks(E.createGame(data, 'Rules', level, 1), cell),
+          sum = {};
+        assert.ok(weeks.length, `${level} has ${cell} games`);
+        for (let seed = 1; seed <= CELL_GAMES; seed++) {
+          const s = E.createGame(data, 'Rules', level, seed * 7919);
+          s.week = weeks[seed % weeks.length];
+          E.autoLineup(s);
+          E.startMatch(s);
+          addBox(sum, boxScore(s));
+        }
+        const r = bandMisses(sum, CELL_GAMES, `${level} ${cell}`);
+        r.lines.forEach(l => console.log(l));
+        misses.push(...r.misses);
+      }
+      assert.deepEqual(misses, []);
+    },
+  );
 
 test('team fouls: the bonus from the defense’s 5th foul in a period gives two shots, before it none', () => {
   let bonus = 0,

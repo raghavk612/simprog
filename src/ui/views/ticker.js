@@ -74,7 +74,11 @@ function playItems(m, opp, held) {
 }
 function liveItems(s, shown) {
   const m = s.match,
-    opp = rows(s.schedule)[s.week]?.opponent ?? t('game.visitors'),
+    // while a finished game's last possession is drawn (shown.closing) the save's week is the next game's: the game
+    // on the court is the last result's
+    opp =
+      (shown.closing ? rows(s.results).at(-1)?.opponent : rows(s.schedule)[s.week]?.opponent) ??
+      t('game.visitors'),
     held = Number.isInteger(shown.held) && shown.held > 0 ? shown.held : 0;
   return [scoreItem(m, opp, shown), ...playItems(m, opp, held)].filter(Boolean);
 }

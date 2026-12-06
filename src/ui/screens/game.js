@@ -26,7 +26,7 @@ import { avatar } from '../avatar.js';
 import { playOnce } from '../uiMotion.js';
 import { gamedayHtml, startingPlan, TACTICS, PACES } from '../views/gameday.js';
 import { boxTable as boxView } from '../views/boxScore.js';
-import { bugModel, bugNight } from '../views/scoreBug.js';
+import { bugModel, bugNight, bugRecord } from '../views/scoreBug.js';
 import { fastBarHtml } from '../views/fastBar.js';
 import { segmentedHtml } from '../views/picker.js';
 import { demo } from '../demo.js';
@@ -67,6 +67,15 @@ export function modelPanel() {
     [
       t('impact.repertoire'),
       t('model.repertoire', { max: v(E.TUNING.repertoire * 100), pp: f(M.pp.repertoire) }),
+    ],
+    [
+      t('impact.court'),
+      t('model.court', {
+        home: f(E.HOME_COURT.base),
+        big: f(E.HOME_COURT.big),
+        pp: f(M.pp.court),
+        opp: f(M.oppCourt),
+      }),
     ],
     [
       t('model.l.diff'),
@@ -202,6 +211,7 @@ function scoreBug(m, o) {
     P = state ? plan() : null,
     // the night on the bug (views/scoreBug.js bugNight): the game just finished while its last play is shown
     { stakes, cls: night } = bugNight(state, !!ui.closingMatch),
+    rec = bugRecord(state, !!ui.closingMatch), // without the result of the game still being drawn
     tag = stakes.line
       ? esc(up(t(stakes.line.key, stakes.line.params)))
       : P && state.week >= P.cut
@@ -214,7 +224,7 @@ function scoreBug(m, o) {
       <div class="bug-team home">
         <img src="${LOGO_WHITE}" alt="">
         <div class="bug-name">
-          <b>${esc(up(t('game.kangs')))}</b><small>${state.wins}–${state.losses} · <span class="bug-to" role="img" aria-label="${esc(t('bug.timeouts', { n: to }))}">${[0, 1, 2].map(i => `<i class="${i < to ? 'on' : ''}"></i>`).join('')}</span></small>
+          <b>${esc(up(t('game.kangs')))}</b><small>${rec.wins}–${rec.losses} · <span class="bug-to" role="img" aria-label="${esc(t('bug.timeouts', { n: to }))}">${[0, 1, 2].map(i => `<i class="${i < to ? 'on' : ''}"></i>`).join('')}</span></small>
         </div>
         <strong id="live-home">${p?.home ?? m.home}</strong>
       </div>

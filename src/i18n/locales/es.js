@@ -563,6 +563,7 @@ export default {
     shotType: 'Tipo de tiro',
     space: 'Espacio',
     tactics: 'Táctica',
+    court: 'Factor cancha',
   },
   stats: {
     assists: 'Asistencias',
@@ -2349,6 +2350,8 @@ export default {
       'Con los promedios de hoy y antes del tipo de tiro y el espacio, un tiro típico de los Kangs ronda el {{n}} %.',
     note: 'Los robos y los tapones se deciden antes de la probabilidad de tiro. Es un modelo de juego, no una predicción del baloncesto real.',
     l: { base: 'Probabilidad inicial', diff: 'Dificultad', boost: 'Tiempo muerto', total: 'Tiro típico' },
+    court:
+      'Factor cancha: el público da {{home}} pp a los tiros del local, {{big}} pp contra Juanita o en la fase eliminatoria. Fuera de casa lo recibe el local; en campo neutral, nadie. Próximo partido: Kangs {{pp}} pp, visitantes {{opp}} pp.',
   },
   code: {
     kicker: 'Código de temporada',
@@ -2540,5 +2543,13 @@ export default {
     clinchState: 'Gana y entras en la fase estatal',
     clinchTitle: 'Gana y entras en la fase por el título',
     rivalryNight: 'Noche de rivalidad',
+  },
+  crowd: {
+    runUs: 'Parcial de {{n}}–0 para los Kangs.',
+    runUsAn: 'Parcial de {{n}}–0 para los Kangs.',
+    runThem: 'Parcial de {{n}}–0 para {{opp}}.',
+    runThemAn: 'Parcial de {{n}}–0 para {{opp}}.',
+    finalMinute: 'Menos de un minuto por jugar y {{n}} puntos de diferencia.',
+    finalMinuteTied: 'Menos de un minuto por jugar, y empatados.',
   },
 };

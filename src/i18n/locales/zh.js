@@ -528,6 +528,7 @@ export default {
     shotType: '投篮类型',
     space: '空间',
     tactics: '战术',
+    court: '主场优势',
   },
   stats: { assists: '助攻', blocks: '盖帽', steals: '抢断', rebounds: '篮板', title: '球队统计' },
   replay: {
@@ -2141,6 +2142,8 @@ export default {
     total: '按目前的平均值，在不计出手类型和空间之前，Kangs 的典型投篮约为 {{n}}%。',
     note: '抢断和盖帽在投篮概率之前决定。这是游戏模型，不是对真实篮球的预测。',
     l: { base: '初始概率', diff: '难度', boost: '暂停', total: '典型投篮' },
+    court:
+      '主场优势：观众让主队投篮命中率提高 {{home}} pp，对阵 Juanita 或淘汰赛阶段为 {{big}} pp。客场作战时由主队获得；中立场地双方都没有。下一场：Kangs {{pp}} pp，客队 {{opp}} pp。',
   },
   code: {
     kicker: '赛季代码',
@@ -2332,5 +2335,13 @@ export default {
     clinchState: '赢下就进入州赛阶段',
     clinchTitle: '赢下就进入冠军争夺阶段',
     rivalryNight: '同城德比之夜',
+  },
+  crowd: {
+    runUs: 'Kangs 打出一波{{n}}–0的攻势。',
+    runUsAn: 'Kangs 打出一波{{n}}–0的攻势。',
+    runThem: '{{opp}}打出一波{{n}}–0的攻势。',
+    runThemAn: '{{opp}}打出一波{{n}}–0的攻势。',
+    finalMinute: '比赛还剩不到一分钟，比分相差{{n}}分。',
+    finalMinuteTied: '比赛还剩不到一分钟，双方战平。',
   },
 };

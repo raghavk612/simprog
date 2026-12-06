@@ -163,8 +163,22 @@ test('every key built at run time resolves to a string for each value it can tak
   for (const v of ['pre', 'mid', 'playoff']) need.push(`flow.btn.${v}`, `flow.done.${v}`);
   for (const g of Object.keys(NAV)) need.push(`nav.groups.${g}`); // the top tabs and the tab rows' names
   for (const v of ['made', 'miss', 'block', 'steal']) need.push(`outcome.${v}`);
-  for (const v of ['skill', 'energy', 'morale', 'chemistry', 'shotType', 'space', 'tactics', 'repertoire'])
+  for (const v of [
+    'skill',
+    'energy',
+    'morale',
+    'chemistry',
+    'shotType',
+    'space',
+    'tactics',
+    'repertoire',
+    'court',
+  ])
     need.push(`impact.${v}`);
+  // the crowd's lines in the play call (src/crowdTension.js crowdNotes): a run either side, with English's "an", and
+  // a close game's final minute
+  for (const side of ['Us', 'Them']) need.push(`crowd.run${side}`, `crowd.run${side}An`);
+  need.push('crowd.finalMinute', 'crowd.finalMinuteTied');
   for (const v of ['open', 'tight', 'contested']) need.push(`contest.${v}`);
   for (const v of ['pass', 'attack', 'gather', 'blocked', 'turnover', 'flight', 'basket', 'rebound'])
     need.push(`phase.${v}`);

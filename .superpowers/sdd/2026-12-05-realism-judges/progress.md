@@ -46,3 +46,23 @@ Task 4: fix round 1 sent to the same implementer
 Task 4: fix round 1 back (fb8de83, report e75f348; 1079/1079). Controller reverted formatting-only churn in tests/golden/poses.json + 2 READMEs (40c9df3, JSON identical, golden pass). Scoped re-review dispatched (sonnet), incl. concern: plate colour on clinch+senior week.
 Task 4: complete (commits 891dfa8..40c9df3, review clean after fix round 1; re-review approved)
 Ruling: plate/bug colour follows every tag (night identity), text follows the line priority — consistent with run+rivalry combining; Senior Night stays visible when a higher line wins — cost if wrong: one rule in bugThemes + stakesHtml
+Merged Task 4 to main (e0a0405, 1079/1079, build ok); Pages run 47634601275 succeeded.
+Task 5: dispatched (opus), BASE e0a0405
+Ruling: homeCourt(s, week) = Kangs' bonus (+1.0 home, +1.5 home rivalry/run, 0 away); opponent gets the same size on away games; neutral run games none — brief says "visitors get it on away games" without a shape — cost if wrong: a sign convention
+Ruling: Task 5 uses the existing audio.js ambience bed only; the parked crowd-audio work stays parked pending the user's OK — cost if wrong: none
+Task 5: back DONE_WITH_CONCERNS (eaa5402, report 84b8084; 1090/1090; trace identical 32 scenes; balance C focus +8, Varsity scout -5). Review dispatched (opus), incl. concern 6 (possible record/ticker leak at last possession).
+Task 5: review — spec ✅, changes requested: I1 (home court pushes C home FG 47.9/3P 36.5 and Varsity away-elim opponents FG 48.0 past bands; bands test only plays openers), 5 minor.
+Ruling: bands apply where the court applies — widen rules test to home/away/elimination per level, both sides, retune level terms / run boost, keep HOME_COURT +1.0/+1.5 — judges read season box scores — cost if wrong: more tuning churn, title rates shift
+Ruling: promote M1 (skills test 400 seeds, >0.003), M4 (record + ticker leak the result during the closing possession; pre-existing but breaks the drawnState rule), M5 (comment) into fix round 1 — cost if wrong: slightly larger fix
+Task 5: minor (deferred): M2 ShoWare Center neutral but shown as a home game; M3 drawer covers end of live call on desktop (layout task)
+Task 5: fix round 1 sent to the same implementer
+Task 5: fix round 1 back (e10c93c M1/M4/M5; f73a8fd I1 retune; 1095/1095). f73a8fd dropped runEdge 7→2: mix titles 70/71/58, level order broken.
+Ruling: reject f73a8fd's difficulty shift — revert; hold regular-season home/away bands with level terms only, runEdge 7 and HOME_COURT kept, mix titles within ±6 of the Task 5 table and level order kept — difficulty is the game's design, bands must not rewrite it — cost if wrong: another tuning round
+Ruling: elimination cells (pre-existing, from runEdge) and practised rosters shooting 51–56% FG go to a new follow-up task (5b: saturating shot curve for developed rosters and run games), marked todo in the bands test and a known gap in verification.md — structural, not a home-court fix — cost if wrong: box scores of practised teams stay hot until 5b lands
+Task 5: fix round 2 sent to the same implementer
+Task 5: fix round 2 BLOCKED at closest retune G (mix 51/43/25 vs 57/39/17; Varsity +8 over limit; bands pass with G). Revert f1b1d54 pushed.
+Ruling: accept G plus TUNING.levelTurnover.elite to bring Varsity mix ≤ 23 — turnovers touch no shooting band; level order kept — cost if wrong: Varsity box scores show a few more Kangs turnovers
+Task 5: fix round 3 sent to the same implementer (last same-implementer round)
+Task 5: fix round 3 back (aaf9cdd, report 01cf86a; 1094 pass + 1 todo). Mix 51/43/17, buyer 77/73/54; Varsity TOV 12–14. oppDiff.elite 0.03, levelTurnover.elite 0. Scoped re-review of 7fdc0ed..aaf9cdd dispatched (sonnet).
+Task 5: complete (commits fdf5d97..aaf9cdd, review clean after fix rounds 1–3; re-review approved)
+Task 5: minor (deferred → Task 5b): N1 TUNING.runEdge named in rules.test.js:139 + verification.md but the +7 is a literal (engine.js:661); N2 model page "about 0 more times" for a zero turnover edge; N3 thin band margins (C home 3P 34.5, JV road 3P 29.7, Varsity home opp FG 46.5)

@@ -1,0 +1,1831 @@
+# Review package: fdf5d97..eaa5402
+
+## Commits
+eaa5402 feat: the crowd follows the game (home court, runs, late-game tension)
+
+## Files changed
+ docs/verification.md       |  14 ++
+ src/arena.js               |   7 +-
+ src/audio.js               |  43 ++++-
+ src/crowd.js               |  15 ++
+ src/crowdTension.js        | 164 +++++++++++++++++++
+ src/engine.js              |  27 ++++
+ src/i18n/locales/en.js     |  11 ++
+ src/i18n/locales/es.js     |  11 ++
+ src/i18n/locales/fr.js     |  11 ++
+ src/i18n/locales/hi.js     |  11 ++
+ src/i18n/locales/it.js     |  11 ++
+ src/i18n/locales/ja.js     |  11 ++
+ src/i18n/locales/zh.js     |  11 ++
+ src/stakes.js              |   4 +-
+ src/ui/playback.js         |  80 +++++++++-
+ src/ui/screens/game.js     |   9 ++
+ src/ui/shell.js            |  15 +-
+ tests/crowdTension.test.js | 388 +++++++++++++++++++++++++++++++++++++++++++++
+ tests/i18n.test.js         |  16 +-
+ tests/skills.test.js       |   7 +-
+ 20 files changed, 846 insertions(+), 20 deletions(-)
+
+## Diff
+diff --git a/docs/verification.md b/docs/verification.md
+index 8e78369..a9c5742 100644
+--- a/docs/verification.md
++++ b/docs/verification.md
+@@ -124,10 +124,24 @@ The 3D action is a stylized visualization of the possession model, not a full ba
+ 
+ - Balance reference from here on (`node scripts/balance.mjs 600`, title % / win %). 600 seasons per cell, because 200 still swings a title rate by about ±3.5 points (the "+23 for scouting on JV" read off a 200-season run before the rules was mostly noise: 600 seasons give +14). Before the rules (9aa337f) in brackets.
+ 
+ | | none | mix | scout | buyer | perfect | focus |
+ |---|---|---|---|---|---|---|
+ | C Team | 1 / 61 (1) | 59 / 90 (56) | 73 / 95 (67) | 81 / 95 (78) | 67 / 92 (66) | 29 / 86 (33) |
+ | JV | 0 / 38 (0) | 42 / 83 (45) | 64 / 90 (59) | 77 / 92 (73) | 47 / 86 (51) | 23 / 77 (14) |
+ | Varsity | 0 / 24 (0) | 19 / 72 (23) | 42 / 81 (31) | 58 / 84 (53) | 27 / 75 (28) | 8 / 65 (6) |
+ 
+ - Scouting now also makes the visitors lose the ball more and the Kangs less (`TUNING.scoutTurnover`, about 2 turnovers a game). Its gain over mix: C Team +14, JV +22, Varsity +23 title points (before: +11, +14, +8). `tests/rules.test.js` checks that scouting beats the same practice without it on JV over 60 seeded seasons.
++
++## The crowd follows the game: home court, runs, late-game tension (December 2026)
++
++- Home court (`engine.js homeCourt`, `visitorCourt`): +1.0 percentage point on the home side's shot chance, +1.5 against Juanita or in an elimination game; on the Kangs' away games the home team gets the same-sized term. The schedule marks a game only with `home: true/false`; the one neutral floor in the data is the Kent ShoWare Center (varsity game 13 of 18, listed as a Kangs home game), so `NEUTRAL_VENUES` and a game's `neutral: true` give neither side anything. It is a factor of its own in the play's `impacts` (`court`), so "Why that shot?", the model panel and `E.modelChance` show and reproduce it.
++- `tests/rules.test.js` still holds every band. Its first games are away for JV and Varsity (the visitors get +1.0) and at home for the C Team (the Kangs get +1.0): C Team Kangs FG% 44.8 → 46.0, 3P% 33.2 → 34.8, points 58.3 → 59.8; JV visitors FG% 39.5 → 40.7, points 51.6 → 52.9; Varsity visitors FG% 40.2 → 40.8. The C Team's 3P% is now 0.2 under the band's top on that home opener.
++- Balance reference from here on (`node scripts/balance.mjs 600`, title % / win %). Before the home court (e0a0405) in brackets. Most cells move by less than the ±2-point noise of 600 seasons; the C Team plays 9 of its 12 games at home (3 of its 4 elimination games), so it gains (focus +8), while Varsity plays 9 of 18 away and 2 of its 4 elimination games away, so it loses a little (scout −5).
++
++| | none | mix | scout | buyer | perfect | focus |
++|---|---|---|---|---|---|---|
++| C Team | 2 / 63 (2 / 62) | 57 / 90 (59 / 90) | 74 / 94 (73 / 95) | 82 / 95 (81 / 95) | 66 / 91 (66 / 92) | 38 / 88 (30 / 86) |
++| JV | 0 / 38 (0 / 38) | 39 / 82 (41 / 83) | 64 / 89 (63 / 90) | 77 / 91 (74 / 91) | 51 / 86 (48 / 86) | 21 / 77 (23 / 77) |
++| Varsity | 0 / 24 (0 / 25) | 17 / 71 (19 / 72) | 36 / 81 (41 / 81) | 56 / 84 (57 / 84) | 22 / 75 (24 / 75) | 5 / 64 (8 / 65) |
++
++- The crowd's level (`src/crowdTension.js crowdLevel`, 0–1) comes from the score margin, the time left, a scoring run (6–0 or more over the last four of the engine's possessions, a trip each way) and the night's stakes, read from the possession as it is drawn, never ahead of it. It sets the ambience bed's gain and brightness (`audio.js crowdGain`: the old fixed bed is level 0.25; mute, the volume and the crowd switch hold; reduced motion glides instead of swelling) and the fans' bounce (`crowd.js bounceLevel`: none extra with reduced motion). The play call adds "That's an 8–0 run for the Kangs." and "Under a minute to play in a 3-point game." in all seven languages, only once the basket or the clock that makes them is drawn. `tests/crowdTension.test.js` holds the curve and the timing; a watched game in the dev build (Playwright, 4×) showed each line with its play resolved and the score already moved.
+diff --git a/src/arena.js b/src/arena.js
+index c529bbc..057577d 100644
+--- a/src/arena.js
++++ b/src/arena.js
+@@ -16,20 +16,21 @@
+ // exactly.
+ import * as THREE from 'three';
+ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+ import { CLIP_SECONDS, family, dribbleAt, DRIBBLE } from './basketball.js';
+ import { drawScoreboard, scoreboardData, scoreboardKey, setScoreboardOpponentLogo } from './scoreboard.js';
+ import { qualityProfile, autoStep, medianMs, probeDone, PROBE } from './graphics.js';
+ import { loadOpponentLogo } from './logos.js';
+ import { BroadcastLook } from './broadcast.js';
+ import { Director } from './director.js';
+ import { PerfHud, perfWanted } from './perfHud.js';
++import { bounceLevel } from './crowd.js';
+ import { gymMethods } from './arena/gym.js';
+ import { castMethods } from './arena/cast.js';
+ import { ballMethods } from './arena/ball.js';
+ import { poseMethods } from './arena/pose.js';
+ import { playbackMethods } from './arena/playback.js';
+ import { idleMethods } from './arena/idle.js';
+ import { cameraMethods } from './arena/cameras.js';
+ 
+ export class Arena {
+   constructor(host) {
+@@ -290,23 +291,25 @@ export class Arena {
+         : '';
+     // The title screen's pause (WCAG 2.2.2) cuts its camera to the still shot (cameras.js titleShot) and poses the gym as with reduced motion: everyone on his title spot in a still stance, gait frozen; nothing else uses it.
+     const titled = this.mode === 'title' && !this.event,
+       still = titled && !!this.titlePaused;
+     this.titleStill = still;
+     if (this.motion) {
+       this.time += dt;
+       if (titled && !still) this.titleClock = (this.titleClock || 0) + dt;
+     }
+     this.frameDt = this.event && this.paused ? 0 : dt * (this.event ? (this.speed || 1) * this.slowMo() : 1);
+-    // the crowd breathes and sways, and bounces for a few seconds after a Kangs basket (still with reduced motion)
++    // the crowd breathes and sways, and bounces for a few seconds after a Kangs basket, higher in a tense game and a
++    // little all the time in a close finish (crowdLevel: set by the live game, null otherwise; crowd.js bounceLevel)
++    // (still with reduced motion)
+     this.cheer = this.motion ? (this.cheer || 0) * Math.exp(-dt * 0.7) : 0;
+-    this.fans?.update(this.motion ? dt : 0, Math.min(1, this.cheer * 1.6));
++    this.fans?.update(this.motion ? dt : 0, this.motion ? bounceLevel(this.cheer, this.crowdLevel) : 0);
+     // One continuous stride/dribble clock, so legs and arms never jump when a clip restarts.
+     this.gait =
+       (this.gait || 0) +
+       (this.motion && !(this.event && this.paused) && !still
+         ? dt * (this.event ? this.speed * this.slowMo() : 1)
+         : 0);
+     // the dribbling hand (dribbleAt) on the gait clock: between plays and in the idle gym; a play sets its own below
+     this.dribble = dribbleAt(this.gait / DRIBBLE.period);
+     this.dribbleHand = this.dribble.hand;
+     if (this.event) this.playFrame(dt);
+diff --git a/src/audio.js b/src/audio.js
+index da19dcc..7baa34c 100644
+--- a/src/audio.js
++++ b/src/audio.js
+@@ -21,20 +21,21 @@ export const SOUND_KEYS = [
+ let ctx = null,
+   volume = 0.35,
+   muted = true,
+   bypass = false;
+ const enabled = Object.fromEntries(SOUND_KEYS.map(k => [k, true]));
+ export function configureAudio({ volume: v, muted: m, toggles } = {}) {
+   if (typeof v === 'number') volume = Math.max(0, Math.min(1, v));
+   if (typeof m === 'boolean') muted = m;
+   if (toggles) for (const k of SOUND_KEYS) if (typeof toggles[k] === 'boolean') enabled[k] = toggles[k];
+   if (bed && (muted || !enabled.crowd)) stopCrowd();
++  else if (bed && typeof v === 'number') setCrowdLevel(level, { force: true }); // a new volume reaches the bed at once
+ }
+ function context() {
+   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+   if (!AC) return null;
+   try {
+     ctx ??= new AC();
+   } catch {
+     return null;
+   }
+   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+@@ -208,22 +209,55 @@ export function play(key) {
+ export function preview(key = 'swish') {
+   bypass = true;
+   try {
+     SOUNDS[key]?.();
+   } catch {
+   } finally {
+     bypass = false;
+   }
+ }
+ // Ambient crowd for a live game: looping low noise that swells a little now and then. It follows the master mute and the 'crowd' switch.
++// How loud and how bright it is follows the game (src/crowdTension.js crowdLevel, set by the live game: setCrowdLevel).
+ let bed = null,
+-  bedBuffer = null;
++  bedBuffer = null,
++  level = 0.25,
++  calm = false; // reduced motion: the bed glides to a new level instead of swelling at once
++/* The bed for a crowd level (0..1) at a master volume (0..1), pure: { gain, cutoff, tau }. The gain climbs from about two
++   thirds of the old fixed bed (0.09 × volume) for a quiet gym to twice it when the game is on the line; a louder crowd
++   is also brighter (the low-pass opens). tau is the glide in seconds: slow under reduced motion. Muted (or the crowd
++   switched off) is 0. */
++export const CROWD_BED = { floor: 0.06, span: 0.12, cutoff: 500, cutoffSpan: 900, tau: 0.4, calmTau: 1.6 };
++export function crowdGain(lvl, { volume: v = 0.35, muted: m = false, on = true, reduced = false } = {}) {
++  const x = Math.max(0, Math.min(1, Number.isFinite(lvl) ? lvl : 0.25)),
++    vol = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
++  return {
++    gain: m || !on ? 0 : vol * (CROWD_BED.floor + CROWD_BED.span * x),
++    cutoff: CROWD_BED.cutoff + CROWD_BED.cutoffSpan * x,
++    tau: reduced ? CROWD_BED.calmTau : CROWD_BED.tau,
++  };
++}
++const bedNow = () => crowdGain(level, { volume, muted, on: enabled.crowd, reduced: calm });
++/* The live game's crowd level (and whether motion is reduced): the bed, if it is running, glides there. */
++export function setCrowdLevel(lvl, { reduced = calm, force = false } = {}) {
++  if (!Number.isFinite(lvl)) return;
++  const changed = force || Math.abs(lvl - level) > 0.005 || reduced !== calm;
++  level = Math.max(0, Math.min(1, lvl));
++  calm = !!reduced;
++  if (!bed || !changed) return;
++  try {
++    const now = bed.g.context.currentTime,
++      b = bedNow();
++    bed.g.gain.setTargetAtTime(Math.max(b.gain, 0.0005), now, b.tau);
++    bed.low.frequency.setTargetAtTime(b.cutoff, now, b.tau);
++  } catch {}
++}
++export const crowdLevelNow = () => level;
+ function brownNoise(c, seconds = 4) {
+   const buffer = c.createBuffer(1, Math.ceil(c.sampleRate * seconds), c.sampleRate),
+     d = buffer.getChannelData(0);
+   let last = 0;
+   for (let i = 0; i < d.length; i++) {
+     last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+     d[i] = last * 3.5;
+   }
+   return buffer;
+ }
+@@ -233,33 +267,34 @@ export function startCrowd() {
+   if (!c) return;
+   try {
+     const src = c.createBufferSource(),
+       low = c.createBiquadFilter(),
+       g = c.createGain(),
+       lfo = c.createOscillator(),
+       depth = c.createGain();
+     bedBuffer ??= brownNoise(c);
+     src.buffer = bedBuffer;
+     src.loop = true;
++    const b = bedNow();
+     low.type = 'lowpass';
+-    low.frequency.value = 650;
+-    g.gain.value = Math.max(0.09 * volume, 0.0005);
++    low.frequency.value = b.cutoff;
++    g.gain.value = Math.max(b.gain, 0.0005);
+     // The slow swell is its own stage in series, so fading the master really fades everything.
+     const swell = c.createGain();
+     swell.gain.value = 1;
+     lfo.frequency.value = 0.12;
+     depth.gain.value = 0.3;
+     lfo.connect(depth).connect(swell.gain);
+     src.connect(low).connect(swell).connect(g).connect(c.destination);
+     src.start();
+     lfo.start();
+-    bed = { src, lfo, g, swell };
++    bed = { src, lfo, g, swell, low };
+   } catch {
+     bed = null;
+   }
+ }
+ export function stopCrowd() {
+   if (!bed) return;
+   const b = bed;
+   bed = null;
+   try {
+     b.g.gain.cancelScheduledValues(0);
+diff --git a/src/crowd.js b/src/crowd.js
+index 1cda380..e388598 100644
+--- a/src/crowd.js
++++ b/src/crowd.js
+@@ -62,20 +62,35 @@ export function fanParts() {
+   return { clothes, skin, hair, legs };
+ }
+ 
+ const SHIRTS = [
+   0x6832ab, 0x6832ab, 0x7541b0, 0x3d1d66, 0xf3ecff, 0xe9b858, 0x2b2b31, 0x8b8b94, 0xf2f2f2, 0x6832ab,
+ ];
+ const SKIN = [0xca9e79, 0x8c5f41, 0xf2cbab, 0x6b4430, 0xe0b48c, 0xa8754f, 0x4a3022];
+ const HAIR = [0x161210, 0x161210, 0x2b1d14, 0x4a3020, 0x6e4e30, 0xb8925a, 0x8a8a8a];
+ const PANTS = [0x26354f, 0x1b1b1f, 0x3a3f4a, 0x2e3b5c, 0x7d705a, 0x1f2a40];
+ 
++/* How hard the fans bounce (the shader's kCheer, 0..1.3) for the gym's cheer after a basket (arena/playback.js, decaying)
++   and the crowd's level in the live game (src/crowdTension.js crowdLevel; null outside one). Without a level it is the
++   cheer alone, as before. With one, a basket in a tense game lifts them higher (up to 1.3× the old bounce), and from
++   0.6 up the whole crowd is on its feet, bouncing a little between baskets. Reduced motion: the gym passes 0. */
++export const BOUNCE = { cheer: 1.6, low: 0.7, span: 0.6, stand: 0.6, standW: 0.5, max: 1.3 };
++export function bounceLevel(cheer, level = null) {
++  const burst = Math.min(1, Math.max(0, cheer || 0) * BOUNCE.cheer);
++  if (!Number.isFinite(level)) return burst;
++  const x = Math.max(0, Math.min(1, level));
++  return Math.min(
++    BOUNCE.max,
++    burst * (BOUNCE.low + BOUNCE.span * x) + Math.max(0, x - BOUNCE.stand) * BOUNCE.standW,
++  );
++}
++
+ /* The crowd for the seats from seatLayout. hash(n) gives each seat its stable 0..1 values. Returns the meshes and
+    update(dt, cheer) to drive the sway (cheer 0..1: how hard they bounce). */
+ export function buildCrowd(seats, hash) {
+   const parts = fanParts(),
+     uniforms = { kTime: { value: 0 }, kCheer: { value: 0 } },
+     material = () => {
+       const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 });
+       m.onBeforeCompile = shader => {
+         Object.assign(shader.uniforms, uniforms);
+         shader.vertexShader = shader.vertexShader
+diff --git a/src/crowdTension.js b/src/crowdTension.js
+new file mode 100644
+index 0000000..8d8f088
+--- /dev/null
++++ b/src/crowdTension.js
+@@ -0,0 +1,164 @@
++// How loud the gym is: one number from 0 (a quiet gym) to 1 (everyone on their feet), read from the game as it is drawn
++// (pure, no DOM), so the ambience (audio.js crowdGain), the fans' bounce (crowd.js bounceScale) and the play call's crowd
++// lines all hear the same game. Like the score bug (gameClock.js drawnState), nothing here runs ahead of the play in the
++// gym: `shown` is the possession being drawn ({ event, index, resolved, ftAhead }), and a basket that has not been drawn
++// yet makes no noise, starts no run and is in no margin. Without `shown`, the match as it stands between possessions.
++//
++//   margin   a close game is louder, a 15-point game or more has nothing to shout about
++//   time     the later, the louder, and the 4th quarter climbs fastest (overtime is all of it)
++//   run      one side has scored 6 or more and the other none over the last 4 possessions (CROWD.window): the noise
++//            jumps. A possession here is the engine's: one trip for each side (engine.js possession), so four is up to
++//            eight plays.
++//   stakes   the night's tags (src/stakes.js gameStakes): an elimination game or Juanita fill the gym before tip-off.
++//            null (an old save, a replay) adds nothing.
++import * as E from './engine.js';
++import { drawnState, restState } from './gameClock.js';
++import { fieldGoal } from './basketball.js';
++
++export const CROWD = {
++  base: 0.15, // the gym at tip-off of an ordinary night
++  tension: 0.6, // a tied game at the final horn adds this
++  closeSpan: 15, // a margin of this many points or more is no longer close
++  run: 0.15, // a scoring run
++  runMin: 6, // points unanswered...
++  window: 4, // ...over this many possessions
++  stakesMax: 0.2,
++  stakes: { run: 0.12, rivalry: 0.08, clinch: 0.06, senior: 0.05, finale: 0.04, opener: 0.03 },
++  finalMinute: 60, // seconds: the commentary's "final minute" (under 1:00 on the clock, not at it)
++  closeFinish: 5, // points: a close game's final minute (two possessions at most)
++};
++
++const own = c => c?.source ?? c; // the play itself, not the gym's copy (basketball.js presentClip)
++const clamp01 = x => Math.max(0, Math.min(1, x));
++
++/* The plays drawn so far, oldest first: [{ n, team, points }]. Possessions before `shown.event` whole, then the plays
++   of that one already resolved; a resolved play whose free throws are still to come counts its shot alone. */
++export function drawnPlays(m, shown = {}) {
++  const e = shown.event,
++    upto = e ? e.number : Infinity,
++    out = [];
++  for (const ev of m?.events || []) {
++    if (!(ev?.number <= upto)) continue;
++    const plays = (ev.plays || []).map(own);
++    let done = plays.length;
++    if (e && ev.number === e.number)
++      done = Math.min(2, Math.max(0, shown.index ?? 0) + (shown.resolved ? 1 : 0));
++    plays.slice(0, done).forEach((p, i) => {
++      const held = e && ev.number === e.number && shown.ftAhead && i === (shown.index ?? 0);
++      out.push({
++        n: ev.number,
++        team: p?.team ?? (i === 0 ? 'home' : 'away'),
++        points: held ? fieldGoal(p) : p?.points || 0,
++      });
++    });
++  }
++  return out;
++}
++
++/* The score as drawn: { home, away }. */
++export function drawnScore(m, shown = {}) {
++  const e = shown.event;
++  if (!e) return { home: m?.home || 0, away: m?.away || 0 };
++  // the score before possession e (its own stored score less its plays), then its plays as drawn
++  const plays = (e.plays || []).map(own),
++    score = {
++      home: (e.home ?? 0) - (plays[0]?.points || 0),
++      away: (e.visitor ?? 0) - (plays[1]?.points || 0),
++    };
++  for (const p of drawnPlays(m, shown)) if (p.n === e.number) score[p.team] += p.points;
++  return score;
++}
++
++/* A scoring run as drawn: { team, points } when one side has CROWD.runMin or more and the other none over the last
++   CROWD.window possessions, else null. `points` is the whole unanswered stretch, which may have started earlier
++   (the commentary's "an 11–0 run"). */
++export function scoringRun(m, shown = {}) {
++  const plays = drawnPlays(m, shown);
++  if (!plays.length) return null;
++  const last = shown.event ? shown.event.number : (m?.possession ?? plays.at(-1).n),
++    recent = plays.filter(p => p.n > last - CROWD.window),
++    sum = { home: 0, away: 0 };
++  for (const p of recent) sum[p.team] += p.points;
++  const team =
++    sum.home >= CROWD.runMin && !sum.away ? 'home' : sum.away >= CROWD.runMin && !sum.home ? 'away' : null;
++  if (!team) return null;
++  let points = 0;
++  for (let i = plays.length - 1; i >= 0; i--) {
++    if (plays[i].team !== team && plays[i].points) break;
++    if (plays[i].team === team) points += plays[i].points;
++  }
++  return { team, points };
++}
++
++/* The clock as drawn: { period, sec }. */
++export const drawnClock = (m, shown = {}) =>
++  shown.event ? drawnState(m, shown.event, shown.index ?? 0, !!shown.resolved).clock : restState(m).clock;
++
++/* How far the game is, as the crowd feels it: 0 at tip-off, 0.4 when the 4th quarter starts, 1 at its horn; overtime 1. */
++export function lateness({ period, sec }) {
++  const Q = E.RULES.quarter,
++    left = Math.max(0, Math.min(Q, sec));
++  if (period >= 5) return 1;
++  if (period === 4) return 0.4 + 0.6 * (1 - left / Q);
++  return (0.4 * ((Math.max(1, period) - 1) * Q + (Q - left))) / (3 * Q);
++}
++
++/* What the night adds before a ball is thrown (0..CROWD.stakesMax). */
++export const stakesBoost = stakes =>
++  Math.min(
++    CROWD.stakesMax,
++    (stakes?.tags || []).reduce((a, tag) => a + (CROWD.stakes[tag] || 0), 0),
++  );
++
++/* The crowd's level, 0..1. A blowout keeps the night's own buzz and a run's cheer small; a close finish fills it. */
++export function crowdLevel(m, stakes, shown = {}) {
++  if (!m) return CROWD.base;
++  const { home, away } = drawnScore(m, shown),
++    close = clamp01(1 - Math.abs(home - away) / CROWD.closeSpan),
++    late = lateness(drawnClock(m, shown)),
++    run = scoringRun(m, shown) ? 1 : 0;
++  return clamp01(
++    CROWD.base +
++      stakesBoost(stakes) * (0.4 + 0.6 * close) +
++      CROWD.tension * close * late +
++      CROWD.run * run * (0.3 + 0.7 * close),
++  );
++}
++
++/* What the play call adds about the crowd's game when the play just drawn makes it so: a list of { key, params }, the
++   run first.
++     run    the play extended a run to CROWD.runMin or more ("That's an 8–0 run for the Kangs.")
++     final  the play took the clock of a close 4th quarter or overtime into its last minute
++   Only for a resolved play (the basket is in the gym before it is talked about). `opp` names the visitors. */
++export function crowdNotes(m, shown, opp = '') {
++  const e = shown?.event,
++    out = [];
++  if (!m || !e || !shown.resolved) return out;
++  const index = shown.index ?? 0,
++    before = drawnState(m, e, index, false).clock,
++    after = drawnState(m, e, index, true).clock,
++    score = drawnScore(m, shown),
++    margin = Math.abs(score.home - score.away);
++  const run = scoringRun(m, shown),
++    scored = drawnPlays(m, shown).at(-1);
++  if (run && scored?.n === e.number && scored.team === run.team && scored.points > 0)
++    out.push({
++      key: `crowd.run${run.team === 'home' ? 'Us' : 'Them'}${an(run.points) ? 'An' : ''}`,
++      params: { n: run.points, opp },
++    });
++  if (
++    after.period >= 4 &&
++    before.period === after.period &&
++    before.sec >= CROWD.finalMinute &&
++    after.sec < CROWD.finalMinute &&
++    margin <= CROWD.closeFinish
++  )
++    out.push(
++      margin
++        ? { key: 'crowd.finalMinute', params: { n: margin } }
++        : { key: 'crowd.finalMinuteTied', params: {} },
++    );
++  return out;
++}
++// English says "an 8–0 run", "an 11–0 run"; the other languages give both keys the same words.
++const an = n => /^(8|11|18)$/.test(String(n)) || (n >= 80 && n < 90);
+diff --git a/src/engine.js b/src/engine.js
+index 312918e..4416a79 100644
+--- a/src/engine.js
++++ b/src/engine.js
+@@ -657,20 +657,42 @@ export function validateLineup(s) {
+ export function oppRoster(s, name) {
+   const r = s.opponents?.[name]?.players;
+   return r?.length ? r : [4, 11, 12, 22, 30, 8, 24].map(n => ({ number: n, name: `${name} #${n}` }));
+ }
+ /* How strong an opponent plays: a school keeps the same standing from season to season (a fixed spread of about ±4.5 around 72), unless Lake Washington's real result against it is already published, in which case that result sets it (a 10-point real loss makes the opponent about 3 points stronger, capped at ±6). The last four games, the elimination run, are 7 points tougher. */
+ export function opponentRating(s, g = s.schedule[s.week], week = s.week) {
+   const real = Number.isInteger(g.points) && Number.isInteger(g.against),
+     spread = real ? cap((g.against - g.points) * 0.3, -6, 6) : ((hashStr(g.opponent) % 11) - 5) * 0.9;
+   return Math.round((72 + spread + (week >= seasonPlan(s).cut ? 7 : 0)) * 10) / 10;
+ }
++/* ---- Home court: the crowd is worth a little to the side it cheers for ----
++   The Kangs' rival (src/stakes.js re-exports it for the game nights), here so the home-court term needs no import back. */
++export const RIVAL = 'Juanita';
++// Arenas in the data where the schedule lists the Kangs as the home side but neither school plays at home (the Kent
++// ShoWare Center's showcase dates), and `neutral: true` on a game, give neither side the home court.
++export const NEUTRAL_VENUES = ['ShoWare Center'];
++export const HOME_COURT = { base: 1, big: 1.5 }; // percentage points; `big` for a rivalry or an elimination game
++/* Where game `week` is played: 'home', 'away' or 'neutral' (no game: 'neutral'). */
++export function venueSide(s, week = s.week) {
++  const g = s?.schedule?.[week];
++  if (!g || g.neutral === true || NEUTRAL_VENUES.includes(g.venue)) return 'neutral';
++  return g.home === false ? 'away' : 'home';
++}
++/* The home court's size for game `week`, whoever has it: 1.5 for Juanita or an elimination game, else 1. */
++const courtSize = (s, week) =>
++  s.schedule[week].opponent === RIVAL || week >= seasonPlan(s).cut ? HOME_COURT.big : HOME_COURT.base;
++/* Percentage points the home court adds to the Kangs' shot chance in game `week`: +1.0 at home, +1.5 at home against
++   Juanita or in an elimination game, 0 away or on a neutral floor. */
++export const homeCourt = (s, week = s.week) => (venueSide(s, week) === 'home' ? courtSize(s, week) : 0);
++/* The same for the visitors: on the Kangs' away games the home team gets the same-sized term (+1.0, +1.5 for Juanita
++   or an elimination game); 0 when the Kangs are at home or on a neutral floor. */
++export const visitorCourt = (s, week = s.week) => (venueSide(s, week) === 'away' ? courtSize(s, week) : 0);
+ export function opponent(s) {
+   const g = s.schedule[s.week];
+   return {
+     ...g,
+     roster: oppRoster(s, g.opponent),
+     realRoster: !!s.opponents?.[g.opponent]?.real,
+     rating: opponentRating(s, g),
+     style: ['perimeter', 'paint', 'transition'][s.week % 3],
+   };
+ }
+@@ -1032,20 +1054,23 @@ function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler, opp
+   const impacts = {
+     skill: (skill - (home ? orating : 74)) * 0.55,
+     energy: (energy - 65) * 0.15,
+     morale: home ? (effectiveStat(s, shooter, 'morale') - 65) * 0.1 : 0,
+     chemistry: (chemistry - 60) * 0.1,
+     shotType: spec.base * 100,
+     space: (separation - 0.5) * 17,
+     tactics: tactical * 100,
+     ...(home ? { repertoire: repertoirePP(s) } : {}),
+   };
++  // the home court (homeCourt, visitorCourt): only on the side that has it, so a play without it stores no key
++  const court = home ? homeCourt(s) : visitorCourt(s);
++  if (court) impacts.court = court;
+   const chance = cap(
+     0.43 +
+       TUNING.miss +
+       (spec.three ? TUNING.threeMiss : 0) +
+       Object.values(impacts).reduce((a, b) => a + b, 0) / 100 +
+       (home && m.boost > 0 ? 0.04 : 0) +
+       // the level moves the Kangs' shots (MODEL.diff) and the visitors' (MODEL.oppDiff), so that both sides' lines look
+       // like high school at every level
+       ((home ? MODEL.diff : MODEL.oppDiff)[s.difficulty] ?? 0) +
+       (!home && spec.three ? TUNING.oppThree : 0),
+@@ -2510,34 +2535,36 @@ export function modelSnapshot(s) {
+     morale = cap(mean(buffed, 'morale') + (nm.morale || 0)),
+     chem = cap(s.chemistry + (nm.chem || 0)),
+     rating = (o ? o.rating : MODEL.oppDefault) + (nm.oppRating || 0);
+   const pp = {
+     skill: (skill - rating) * MODEL.skillW,
+     energy: (energy - MODEL.energyMid) * MODEL.energyW,
+     morale: (morale - MODEL.moraleMid) * MODEL.moraleW,
+     chemistry: (chem - MODEL.chemMid) * MODEL.chemW,
+     tactics: ((s.scouted ? MODEL.scout : 0) + (nm.offense || 0) * 0.01) * 100,
+     repertoire: repertoirePP(s),
++    court: homeCourt(s), // 0 on the road, on a neutral floor or once the season is over
+   };
+   const R = n => Math.round(n * 10) / 10,
+     diff = R((MODEL.diff[s.difficulty] ?? 0) * 100),
+     types = Object.values(SHOTS).map(x => x.base * 100);
+   return {
+     skill,
+     energy,
+     morale,
+     chem,
+     rating,
+     pp,
+     diff,
+     // the level's other side: the visitors' shots, and the turnovers it moves a game (two sides, 64 possessions each)
+     opp: R((MODEL.oppDiff[s.difficulty] ?? 0) * 100),
++    oppCourt: visitorCourt(s), // the home team's court when the Kangs are on the road
+     toEdge: Math.round((TUNING.levelTurnover[s.difficulty] ?? 0) * 2 * RULES.regulation),
+     // per team: the visitors this many more turnovers a game, the Kangs this many fewer
+     scoutTo: Math.round(TUNING.scoutTurnover * RULES.regulation),
+     level: s.difficulty,
+     before: Math.round(
+       cap(
+         MODEL.base + TUNING.miss + Object.values(pp).reduce((a, b) => a + b, 0) / 100 + diff / 100,
+         MODEL.min,
+         MODEL.max,
+       ) * 100,
+diff --git a/src/i18n/locales/en.js b/src/i18n/locales/en.js
+index 2d6f319..b18e400 100644
+--- a/src/i18n/locales/en.js
++++ b/src/i18n/locales/en.js
+@@ -554,20 +554,21 @@ export default {
+   },
+   impact: {
+     repertoire: 'Move repertoire',
+     skill: 'Skill',
+     energy: 'Energy',
+     morale: 'Morale',
+     chemistry: 'Chemistry',
+     shotType: 'Shot type',
+     space: 'Space',
+     tactics: 'Tactics',
++    court: 'Home court',
+   },
+   stats: {
+     assists: 'Assists',
+     blocks: 'Blocks',
+     steals: 'Steals',
+     rebounds: 'Rebounds',
+     title: 'Team stats',
+   },
+   replay: {
+     title: 'Watch the play develop.',
+@@ -2125,20 +2126,22 @@ export default {
+     space: 'Space: an open look adds up to {{n}} pp, a tight look takes away up to {{n}} pp.',
+     tactics:
+       'Tactics: {{scout}} pp once you have scouted, and turnovers a game change for each team (visitors +{{to}}, Kangs −{{to}}); plus up to 4 pp from press or inbox answers. Right now: {{pp}} pp.',
+     repertoire:
+       'Move repertoire: defenses read a team with few moves. With the whole skill tree locked, every Kangs shot loses {{max}} pp, less with each move you unlock. Right now: {{pp}} pp.',
+     diff: 'Difficulty: {{level}} moves every Kangs shot by {{pp}} pp and every visitors’ shot by {{opp}} pp, and the visitors lose the ball about {{to}} more times a game than the Kangs.',
+     boost: 'A timeout adds {{n}} pp for the next few possessions.',
+     total: 'With today’s averages and before shot type and space, a typical Kangs shot is about {{n}}%.',
+     note: 'Steals and blocks are decided before the shot chance. This is a game model, not a prediction of real basketball.',
+     l: { base: 'Starting chance', diff: 'Difficulty', boost: 'Timeout', total: 'Typical shot' },
++    court:
++      "Home court: the crowd is worth {{home}} pp to the home team's shots, {{big}} pp against Juanita or in the elimination run. On the road the home team gets it; on a neutral floor nobody does. Next game: Kangs {{pp}} pp, visitors {{opp}} pp.",
+   },
+   code: {
+     kicker: 'Season code',
+     body: 'Share this code and someone else can start the same season: same team, schedule and dice. Your decisions still make it yours.',
+     copy: 'Copy season code',
+     copied: 'Season code {{code}} copied.',
+     failed: 'Could not copy automatically. Select the code and copy it.',
+     field: 'Season code (optional)',
+     placeholder: 'KNG-J-1A2B3C',
+     hint: 'Start the same season as a friend. Leave blank for a new one.',
+@@ -2317,11 +2320,19 @@ export default {
+   stakes: {
+     opener: 'Season opener',
+     finale: 'Regular-season finale',
+     senior: 'Senior Night',
+     rivalry: 'Crosstown rivals: {{opp}}',
+     run: 'Win or go home',
+     clinchState: 'Win and you’re in the State run',
+     clinchTitle: 'Win and you’re in the Title run',
+     rivalryNight: 'Rivalry night',
+   },
++  crowd: {
++    runUs: "That's a {{n}}–0 run for the Kangs.",
++    runUsAn: "That's an {{n}}–0 run for the Kangs.",
++    runThem: "That's a {{n}}–0 run for {{opp}}.",
++    runThemAn: "That's an {{n}}–0 run for {{opp}}.",
++    finalMinute: 'Under a minute to play in a {{n}}-point game.',
++    finalMinuteTied: "Under a minute to play, and it's tied.",
++  },
+ };
+diff --git a/src/i18n/locales/es.js b/src/i18n/locales/es.js
+index f451ce0..14c1f22 100644
+--- a/src/i18n/locales/es.js
++++ b/src/i18n/locales/es.js
+@@ -556,20 +556,21 @@ export default {
+   },
+   impact: {
+     repertoire: 'Repertorio de movimientos',
+     skill: 'Habilidad',
+     energy: 'Energía',
+     morale: 'Moral',
+     chemistry: 'Química',
+     shotType: 'Tipo de tiro',
+     space: 'Espacio',
+     tactics: 'Táctica',
++    court: 'Factor cancha',
+   },
+   stats: {
+     assists: 'Asistencias',
+     blocks: 'Tapones',
+     steals: 'Robos',
+     rebounds: 'Rebotes',
+     title: 'Estadísticas del equipo',
+   },
+   replay: {
+     title: 'Mira cómo se desarrolla la jugada.',
+@@ -2342,20 +2343,22 @@ export default {
+     tactics:
+       'Tácticas: {{scout}} pp una vez explorado el rival, y las pérdidas por partido cambian para cada equipo (visitantes +{{to}}, Kangs −{{to}}); más hasta 4 pp por respuestas de prensa o bandeja. Ahora: {{pp}} pp.',
+     repertoire:
+       'Repertorio de movimientos: las defensas leen a un equipo con pocos movimientos. Con todo el árbol de habilidades bloqueado, cada tiro de los Kangs pierde {{max}} pp, menos con cada movimiento que desbloqueas. Ahora: {{pp}} pp.',
+     diff: 'Dificultad: {{level}} cambia cada tiro de los Kangs en {{pp}} pp y cada tiro visitante en {{opp}} pp, y los visitantes pierden el balón unas {{to}} veces más por partido que los Kangs.',
+     boost: 'Un tiempo muerto suma {{n}} pp durante las siguientes posesiones.',
+     total:
+       'Con los promedios de hoy y antes del tipo de tiro y el espacio, un tiro típico de los Kangs ronda el {{n}} %.',
+     note: 'Los robos y los tapones se deciden antes de la probabilidad de tiro. Es un modelo de juego, no una predicción del baloncesto real.',
+     l: { base: 'Probabilidad inicial', diff: 'Dificultad', boost: 'Tiempo muerto', total: 'Tiro típico' },
++    court:
++      'Factor cancha: el público da {{home}} pp a los tiros del local, {{big}} pp contra Juanita o en la fase eliminatoria. Fuera de casa lo recibe el local; en campo neutral, nadie. Próximo partido: Kangs {{pp}} pp, visitantes {{opp}} pp.',
+   },
+   code: {
+     kicker: 'Código de temporada',
+     body: 'Comparte este código y otra persona podrá empezar la misma temporada: mismo equipo, calendario y dados. Tus decisiones siguen haciéndola tuya.',
+     copy: 'Copiar código de temporada',
+     copied: 'Código de temporada {{code}} copiado.',
+     failed: 'No se pudo copiar automáticamente. Selecciona el código y cópialo.',
+     field: 'Código de temporada (opcional)',
+     placeholder: 'KNG-J-1A2B3C',
+     hint: 'Empieza la misma temporada que un amigo. Déjalo vacío para una nueva.',
+@@ -2534,11 +2537,19 @@ export default {
+   stakes: {
+     opener: 'Inicio de temporada',
+     finale: 'Cierre de la temporada regular',
+     senior: 'Noche de despedida',
+     rivalry: 'Rivales de la ciudad: {{opp}}',
+     run: 'Ganar o irse a casa',
+     clinchState: 'Gana y entras en la fase estatal',
+     clinchTitle: 'Gana y entras en la fase por el título',
+     rivalryNight: 'Noche de rivalidad',
+   },
++  crowd: {
++    runUs: 'Parcial de {{n}}–0 para los Kangs.',
++    runUsAn: 'Parcial de {{n}}–0 para los Kangs.',
++    runThem: 'Parcial de {{n}}–0 para {{opp}}.',
++    runThemAn: 'Parcial de {{n}}–0 para {{opp}}.',
++    finalMinute: 'Menos de un minuto por jugar y {{n}} puntos de diferencia.',
++    finalMinuteTied: 'Menos de un minuto por jugar, y empatados.',
++  },
+ };
+diff --git a/src/i18n/locales/fr.js b/src/i18n/locales/fr.js
+index ce6849d..2475d4f 100644
+--- a/src/i18n/locales/fr.js
++++ b/src/i18n/locales/fr.js
+@@ -556,20 +556,21 @@ export default {
+   },
+   impact: {
+     repertoire: 'Répertoire de gestes',
+     skill: 'Compétence',
+     energy: 'Énergie',
+     morale: 'Moral',
+     chemistry: 'Cohésion',
+     shotType: 'Type de tir',
+     space: 'Espace',
+     tactics: 'Tactique',
++    court: 'Avantage du terrain',
+   },
+   stats: {
+     assists: 'Passes décisives',
+     blocks: 'Contres',
+     steals: 'Interceptions',
+     rebounds: 'Rebonds',
+     title: 'Statistiques d’équipe',
+   },
+   replay: {
+     title: 'Regardez l’action se développer.',
+@@ -2411,20 +2412,22 @@ export default {
+     tactics:
+       'Tactique : {{scout}} pp une fois l’adversaire repéré, et les balles perdues par match changent pour chaque équipe (visiteurs +{{to}}, Kangs −{{to}}) ; plus jusqu’à 4 pp selon vos réponses à la presse ou à la boîte de réception. Maintenant : {{pp}} pp.',
+     repertoire:
+       'Répertoire de gestes : les défenses lisent une équipe aux gestes limités. Avec tout l’arbre de compétences verrouillé, chaque tir des Kangs perd {{max}} pp, un peu moins à chaque geste débloqué. Maintenant : {{pp}} pp.',
+     diff: 'Difficulté : {{level}} modifie chaque tir des Kangs de {{pp}} pp et chaque tir des visiteurs de {{opp}} pp, et les visiteurs perdent le ballon environ {{to}} fois de plus par match que les Kangs.',
+     boost: 'Un temps mort ajoute {{n}} pp pour les possessions suivantes.',
+     total:
+       'Avec les moyennes actuelles, avant le type de tir et l’espace, un tir typique des Kangs est à environ {{n}} %.',
+     note: 'Les interceptions et les contres sont décidés avant la probabilité de tir. C’est un modèle de jeu, pas une prédiction du vrai basket.',
+     l: { base: 'Probabilité de départ', diff: 'Difficulté', boost: 'Temps mort', total: 'Tir typique' },
++    court:
++      "Avantage du terrain : le public vaut {{home}} pp aux tirs de l'équipe qui reçoit, {{big}} pp contre Juanita ou en phase à élimination. À l'extérieur, c'est l'adversaire qui en profite ; sur terrain neutre, personne. Prochain match : Kangs {{pp}} pp, visiteurs {{opp}} pp.",
+   },
+   code: {
+     kicker: 'Code de saison',
+     body: 'Partagez ce code et quelqu’un d’autre pourra démarrer la même saison : même équipe, même calendrier, mêmes dés. Vos décisions la rendent quand même unique.',
+     copy: 'Copier le code de saison',
+     copied: 'Code de saison {{code}} copié.',
+     failed: 'Copie automatique impossible. Sélectionnez le code et copiez-le.',
+     field: 'Code de saison (facultatif)',
+     placeholder: 'KNG-J-1A2B3C',
+     hint: 'Démarrez la même saison qu’un ami. Laissez vide pour une nouvelle.',
+@@ -2603,11 +2606,19 @@ export default {
+   stakes: {
+     opener: 'Match d’ouverture',
+     finale: 'Dernier match de la saison régulière',
+     senior: 'Soirée des seniors',
+     rivalry: 'Rivaux de la ville : {{opp}}',
+     run: 'Gagner ou rentrer',
+     clinchState: 'Gagnez et c’est le parcours de l’État',
+     clinchTitle: 'Gagnez et c’est le parcours du titre',
+     rivalryNight: 'Soirée de rivalité',
+   },
++  crowd: {
++    runUs: 'Les Kangs signent un {{n}}–0.',
++    runUsAn: 'Les Kangs signent un {{n}}–0.',
++    runThem: '{{opp}} signe un {{n}}–0.',
++    runThemAn: '{{opp}} signe un {{n}}–0.',
++    finalMinute: "Moins d'une minute à jouer, {{n}} points d'écart.",
++    finalMinuteTied: "Moins d'une minute à jouer, et c'est l'égalité.",
++  },
+ };
+diff --git a/src/i18n/locales/hi.js b/src/i18n/locales/hi.js
+index e1ba620..165ad05 100644
+--- a/src/i18n/locales/hi.js
++++ b/src/i18n/locales/hi.js
+@@ -550,20 +550,21 @@ export default {
+   },
+   impact: {
+     repertoire: 'मूव्स की विविधता',
+     skill: 'कौशल',
+     energy: 'ऊर्जा',
+     morale: 'मनोबल',
+     chemistry: 'तालमेल',
+     shotType: 'शॉट का प्रकार',
+     space: 'जगह',
+     tactics: 'रणनीति',
++    court: 'घरेलू कोर्ट',
+   },
+   stats: { assists: 'असिस्ट', blocks: 'ब्लॉक', steals: 'स्टील', rebounds: 'रिबाउंड', title: 'टीम के आँकड़े' },
+   replay: {
+     title: 'देखें कि प्ले कैसे आगे बढ़ता है।',
+     intro: 'रिकॉर्ड की गई क्रियाएँ और नतीजे। रीप्ले करने से आपका सीज़न कभी नहीं बदलता।',
+     recorded: 'रिकॉर्ड किया गया प्ले',
+     again: 'फिर से रीप्ले करें',
+     pause: 'रीप्ले रोकें',
+     resume: 'रीप्ले फिर शुरू करें',
+     back: 'सीज़न डायरी पर लौटें',
+@@ -2295,20 +2296,22 @@ export default {
+     space: 'जगह: खुला शॉट {{n}} pp तक जोड़ता है, कसा हुआ शॉट {{n}} pp तक घटाता है।',
+     tactics:
+       'रणनीति: स्काउट करने पर {{scout}} pp, और हर मैच में मेहमान टीम लगभग {{to}} बार ज़्यादा गेंद गँवाती है और Kangs {{to}} बार कम; प्रेस या इनबॉक्स के जवाबों से 4 pp तक और। अभी: {{pp}} pp।',
+     repertoire:
+       'मूव्स की विविधता: कम मूव्स वाली टीम को डिफ़ेंस पढ़ लेता है। पूरा स्किल ट्री लॉक होने पर Kangs के हर शॉट से {{max}} pp घटते हैं, और हर अनलॉक किए गए मूव के साथ कम। अभी: {{pp}} pp।',
+     diff: 'कठिनाई: {{level}} Kangs के हर शॉट को {{pp}} pp और मेहमान टीम के हर शॉट को {{opp}} pp बदलती है, और मेहमान टीम हर मैच में Kangs से लगभग {{to}} बार ज़्यादा गेंद गँवाती है।',
+     boost: 'टाइमआउट अगले कुछ पज़ेशन में {{n}} pp जोड़ता है।',
+     total: 'आज के औसत के साथ, शॉट के प्रकार और जगह से पहले, Kangs का एक सामान्य शॉट लगभग {{n}}% है।',
+     note: 'स्टील और ब्लॉक शॉट की संभावना से पहले तय होते हैं। यह एक गेम मॉडल है, असली बास्केटबॉल की भविष्यवाणी नहीं।',
+     l: { base: 'शुरुआती संभावना', diff: 'कठिनाई', boost: 'टाइमआउट', total: 'सामान्य शॉट' },
++    court:
++      'घरेलू कोर्ट: दर्शक घरेलू टीम के शॉट को {{home}} pp देते हैं, Juanita के ख़िलाफ़ या एलिमिनेशन दौर में {{big}} pp। बाहर खेलते समय यह घरेलू टीम को मिलता है; तटस्थ कोर्ट पर किसी को नहीं। अगला मैच: Kangs {{pp}} pp, मेहमान टीम {{opp}} pp।',
+   },
+   code: {
+     kicker: 'सीज़न कोड',
+     body: 'यह कोड साझा करें और कोई और वही सीज़न शुरू कर सकता है: वही टीम, शेड्यूल और पासे। आपके फ़ैसले उसे फिर भी आपका बनाते हैं।',
+     copy: 'सीज़न कोड कॉपी करें',
+     copied: 'सीज़न कोड {{code}} कॉपी हो गया।',
+     failed: 'अपने-आप कॉपी नहीं हो सका। कोड चुनकर कॉपी करें।',
+     field: 'सीज़न कोड (वैकल्पिक)',
+     placeholder: 'KNG-J-1A2B3C',
+     hint: 'दोस्त वाला ही सीज़न शुरू करें। नया सीज़न चाहिए तो खाली छोड़ें।',
+@@ -2487,11 +2490,19 @@ export default {
+   stakes: {
+     opener: 'सीज़न का पहला मैच',
+     finale: 'नियमित सीज़न का आख़िरी मैच',
+     senior: 'सीनियर नाइट',
+     rivalry: 'शहर के प्रतिद्वंद्वी: {{opp}}',
+     run: 'जीतो या घर जाओ',
+     clinchState: 'जीतो और राज्य चरण में पहुँचो',
+     clinchTitle: 'जीतो और ख़िताबी चरण में पहुँचो',
+     rivalryNight: 'प्रतिद्वंद्विता की रात',
+   },
++  crowd: {
++    runUs: 'Kangs का {{n}}–0 का रन।',
++    runUsAn: 'Kangs का {{n}}–0 का रन।',
++    runThem: '{{opp}} का {{n}}–0 का रन।',
++    runThemAn: '{{opp}} का {{n}}–0 का रन।',
++    finalMinute: 'एक मिनट से कम बचा है और फ़ासला {{n}} अंक का है।',
++    finalMinuteTied: 'एक मिनट से कम बचा है, और स्कोर बराबर है।',
++  },
+ };
+diff --git a/src/i18n/locales/it.js b/src/i18n/locales/it.js
+index 107277b..95dc905 100644
+--- a/src/i18n/locales/it.js
++++ b/src/i18n/locales/it.js
+@@ -556,20 +556,21 @@ export default {
+   },
+   impact: {
+     repertoire: 'Repertorio di mosse',
+     skill: 'Abilità',
+     energy: 'Energia',
+     morale: 'Morale',
+     chemistry: 'Intesa',
+     shotType: 'Tipo di tiro',
+     space: 'Spazio',
+     tactics: 'Tattica',
++    court: 'Fattore campo',
+   },
+   stats: {
+     assists: 'Assist',
+     blocks: 'Stoppate',
+     steals: 'Palle rubate',
+     rebounds: 'Rimbalzi',
+     title: 'Statistiche di squadra',
+   },
+   replay: {
+     title: 'Guarda come si sviluppa l’azione.',
+@@ -2365,20 +2366,22 @@ export default {
+     space: 'Spazio: un tiro libero aggiunge fino a {{n}} pp, uno marcato ne toglie fino a {{n}} pp.',
+     tactics:
+       'Tattica: {{scout}} pp dopo lo scouting, e le palle perse a partita cambiano per ogni squadra (ospiti +{{to}}, Kangs −{{to}}); più fino a 4 pp dalle risposte a stampa o casella. Adesso: {{pp}} pp.',
+     repertoire:
+       'Repertorio di mosse: le difese leggono una squadra con poche mosse. Con tutto l’albero delle abilità bloccato, ogni tiro dei Kangs perde {{max}} pp, meno a ogni mossa sbloccata. Adesso: {{pp}} pp.',
+     diff: 'Difficoltà: {{level}} modifica ogni tiro dei Kangs di {{pp}} pp e ogni tiro degli ospiti di {{opp}} pp, e gli ospiti perdono palla circa {{to}} volte in più a partita dei Kangs.',
+     boost: 'Un timeout aggiunge {{n}} pp per i possessi successivi.',
+     total: 'Con le medie di oggi, prima di tipo di tiro e spazio, un tiro tipico dei Kangs è circa {{n}}%.',
+     note: 'Rubate e stoppate si decidono prima della probabilità di tiro. È un modello di gioco, non una previsione del basket reale.',
+     l: { base: 'Probabilità iniziale', diff: 'Difficoltà', boost: 'Timeout', total: 'Tiro tipico' },
++    court:
++      'Fattore campo: il pubblico vale {{home}} pp ai tiri della squadra di casa, {{big}} pp contro Juanita o nella fase a eliminazione. In trasferta ne gode la squadra di casa; in campo neutro nessuno. Prossima partita: Kangs {{pp}} pp, ospiti {{opp}} pp.',
+   },
+   code: {
+     kicker: 'Codice stagione',
+     body: 'Condividi questo codice e un’altra persona potrà iniziare la stessa stagione: stessa squadra, calendario e dadi. Le tue decisioni la renderanno comunque tua.',
+     copy: 'Copia il codice stagione',
+     copied: 'Codice stagione {{code}} copiato.',
+     failed: 'Impossibile copiare in automatico. Seleziona il codice e copialo.',
+     field: 'Codice stagione (facoltativo)',
+     placeholder: 'KNG-J-1A2B3C',
+     hint: 'Inizia la stessa stagione di un amico. Lascia vuoto per una nuova.',
+@@ -2557,11 +2560,19 @@ export default {
+   stakes: {
+     opener: 'Partita d’esordio',
+     finale: 'Ultima della stagione regolare',
+     senior: 'Serata dei senior',
+     rivalry: 'Rivali cittadini: {{opp}}',
+     run: 'Vincere o andare a casa',
+     clinchState: 'Vinci e sei nella fase statale',
+     clinchTitle: 'Vinci e sei nella fase per il titolo',
+     rivalryNight: 'Serata di rivalità',
+   },
++  crowd: {
++    runUs: 'Parziale di {{n}}–0 per i Kangs.',
++    runUsAn: 'Parziale di {{n}}–0 per i Kangs.',
++    runThem: 'Parziale di {{n}}–0 per {{opp}}.',
++    runThemAn: 'Parziale di {{n}}–0 per {{opp}}.',
++    finalMinute: 'Meno di un minuto da giocare, {{n}} punti di scarto.',
++    finalMinuteTied: 'Meno di un minuto da giocare, ed è parità.',
++  },
+ };
+diff --git a/src/i18n/locales/ja.js b/src/i18n/locales/ja.js
+index daa89c8..258264b 100644
+--- a/src/i18n/locales/ja.js
++++ b/src/i18n/locales/ja.js
+@@ -548,20 +548,21 @@ export default {
+   },
+   impact: {
+     repertoire: '技のレパートリー',
+     skill: 'スキル',
+     energy: '体力',
+     morale: '士気',
+     chemistry: 'チームワーク',
+     shotType: 'シュートの種類',
+     space: 'スペース',
+     tactics: '戦術',
++    court: 'ホームの声援',
+   },
+   stats: {
+     assists: 'アシスト',
+     blocks: 'ブロック',
+     steals: 'スティール',
+     rebounds: 'リバウンド',
+     title: 'チーム統計',
+   },
+   replay: {
+     title: 'プレーの展開を見よう。',
+@@ -2284,20 +2285,22 @@ export default {
+     space: 'スペース：オープンなら最大 {{n}} pp 加算、タイトなら最大 {{n}} pp 減算。',
+     tactics:
+       '戦術：偵察すると {{scout}} pp、1試合あたり相手のターンオーバーが約 {{to}} 回増え、Kangsは {{to}} 回減ります。記者会見や受信箱の選択でさらに最大 4 pp。現在：{{pp}} pp。',
+     repertoire:
+       '技のレパートリー：技の少ないチームは守備に読まれます。スキルツリーがすべてロックされていると、Kangsのシュートはすべて {{max}} pp 下がり、技を解放するごとに小さくなります。現在：{{pp}} pp。',
+     diff: '難易度：{{level}} はKangsのすべてのシュートを {{pp}} pp、相手のすべてのシュートを {{opp}} pp 変化させ、相手は1試合あたりKangsより約 {{to}} 回多くボールを失います。',
+     boost: 'タイムアウトの後、数ポゼッションは {{n}} pp 加算されます。',
+     total: '現在の平均で、シュートの種類とスペースを除くと、Kangsの典型的なシュートは約 {{n}}% です。',
+     note: 'スティールとブロックはシュート確率より先に決まります。これはゲームのモデルであり、実際のバスケットボールの予測ではありません。',
+     l: { base: '開始確率', diff: '難易度', boost: 'タイムアウト', total: '典型的なシュート' },
++    court:
++      'ホームの声援：ホームチームのシュートに{{home}} pp、Juanita戦と決勝ラウンドでは{{big}} pp。アウェーでは相手が得て、中立地ではどちらも得ません。次の試合：Kangs {{pp}} pp、相手 {{opp}} pp。',
+   },
+   code: {
+     kicker: 'シーズンコード',
+     body: 'このコードを共有すると、同じシーズンを始められます。同じチーム、日程、サイコロです。あなたの判断がそれを自分だけのものにします。',
+     copy: 'シーズンコードをコピー',
+     copied: 'シーズンコード {{code}} をコピーしました。',
+     failed: '自動でコピーできませんでした。コードを選択してコピーしてください。',
+     field: 'シーズンコード（任意）',
+     placeholder: 'KNG-J-1A2B3C',
+     hint: '友だちと同じシーズンを始められます。空欄なら新しいシーズンです。',
+@@ -2477,11 +2480,19 @@ export default {
+   stakes: {
+     opener: '開幕戦',
+     finale: 'レギュラーシーズン最終戦',
+     senior: 'シニアナイト',
+     rivalry: '同じ街のライバル：{{opp}}',
+     run: '負けたら終わり',
+     clinchState: '勝てば州大会へ',
+     clinchTitle: '勝てば優勝決定戦へ',
+     rivalryNight: 'ライバル戦',
+   },
++  crowd: {
++    runUs: 'Kangsが{{n}}–0のラン。',
++    runUsAn: 'Kangsが{{n}}–0のラン。',
++    runThem: '{{opp}}が{{n}}–0のラン。',
++    runThemAn: '{{opp}}が{{n}}–0のラン。',
++    finalMinute: '残り1分を切って{{n}}点差。',
++    finalMinuteTied: '残り1分を切って同点。',
++  },
+ };
+diff --git a/src/i18n/locales/zh.js b/src/i18n/locales/zh.js
+index c6c24f5..f64cada 100644
+--- a/src/i18n/locales/zh.js
++++ b/src/i18n/locales/zh.js
+@@ -521,20 +521,21 @@ export default {
+   },
+   impact: {
+     repertoire: '招式储备',
+     skill: '技能',
+     energy: '体能',
+     morale: '士气',
+     chemistry: '默契',
+     shotType: '投篮类型',
+     space: '空间',
+     tactics: '战术',
++    court: '主场优势',
+   },
+   stats: { assists: '助攻', blocks: '盖帽', steals: '抢断', rebounds: '篮板', title: '球队统计' },
+   replay: {
+     title: '观看这次进攻如何展开。',
+     intro: '已记录的动作与结果。回放不会改变你的赛季。',
+     recorded: '已记录的进攻',
+     again: '再次回放',
+     pause: '暂停回放',
+     resume: '继续回放',
+     back: '返回赛季日志',
+@@ -2134,20 +2135,22 @@ export default {
+     space: '空间：空位出手最多加 {{n}} pp，被紧逼则最多减 {{n}} pp。',
+     tactics:
+       '战术：侦察后 {{scout}} pp，每场客队约多失误 {{to}} 次、Kangs 约少失误 {{to}} 次；另有发布会或收件箱选择带来的最多 4 pp。现在：{{pp}} pp。',
+     repertoire:
+       '招式储备：招式少的球队容易被防守看穿。技能树全部未解锁时，Kangs 每次投篮减少 {{max}} pp，每解锁一个招式就减少得更少。现在：{{pp}} pp。',
+     diff: '难度：{{level}} 使 Kangs 的每次投篮变化 {{pp}} pp，客队的每次投篮变化 {{opp}} pp，客队每场比 Kangs 多失误约 {{to}} 次。',
+     boost: '暂停会在接下来几个回合增加 {{n}} pp。',
+     total: '按目前的平均值，在不计出手类型和空间之前，Kangs 的典型投篮约为 {{n}}%。',
+     note: '抢断和盖帽在投篮概率之前决定。这是游戏模型，不是对真实篮球的预测。',
+     l: { base: '初始概率', diff: '难度', boost: '暂停', total: '典型投篮' },
++    court:
++      '主场优势：观众让主队投篮命中率提高 {{home}} pp，对阵 Juanita 或淘汰赛阶段为 {{big}} pp。客场作战时由主队获得；中立场地双方都没有。下一场：Kangs {{pp}} pp，客队 {{opp}} pp。',
+   },
+   code: {
+     kicker: '赛季代码',
+     body: '分享这个代码，别人就能开始同一个赛季：相同的球队、赛程和随机数。你的决策仍会让它独一无二。',
+     copy: '复制赛季代码',
+     copied: '已复制赛季代码 {{code}}。',
+     failed: '无法自动复制。请选中代码后手动复制。',
+     field: '赛季代码（可选）',
+     placeholder: 'KNG-J-1A2B3C',
+     hint: '与朋友开始同一个赛季。留空则开始新赛季。',
+@@ -2326,11 +2329,19 @@ export default {
+   stakes: {
+     opener: '揭幕战',
+     finale: '常规赛收官战',
+     senior: '毕业生之夜',
+     rivalry: '同城对手：{{opp}}',
+     run: '不胜即淘汰',
+     clinchState: '赢下就进入州赛阶段',
+     clinchTitle: '赢下就进入冠军争夺阶段',
+     rivalryNight: '同城德比之夜',
+   },
++  crowd: {
++    runUs: 'Kangs 打出一波{{n}}–0的攻势。',
++    runUsAn: 'Kangs 打出一波{{n}}–0的攻势。',
++    runThem: '{{opp}}打出一波{{n}}–0的攻势。',
++    runThemAn: '{{opp}}打出一波{{n}}–0的攻势。',
++    finalMinute: '比赛还剩不到一分钟，比分相差{{n}}分。',
++    finalMinuteTied: '比赛还剩不到一分钟，双方战平。',
++  },
+ };
+diff --git a/src/stakes.js b/src/stakes.js
+index 8c0da76..d5cb97e 100644
+--- a/src/stakes.js
++++ b/src/stakes.js
+@@ -9,23 +9,23 @@
+ //            unlocks the Senior Night jersey)
+ //   run      an elimination game: the last four games of the schedule (engine.js seasonPlan cut)
+ //   finale   the last regular-season game, the one before the run
+ //   clinch   one more win reaches the qualifying gate (seasonPlan need): before this game the Kangs have need − 1 wins
+ //            in the regular season, so this game decides it. Not shown once the gate is reached (no win is needed) or
+ //            when it can no longer be reached (then the wins are below need − 1 with too few games left, or the gate
+ //            already failed), and not for a game whose earlier results are not all known yet.
+ //
+ // `line` is the one sentence a screen shows, picked from the tags by LINE_PRIORITY: an elimination game says "Win or
+ // go home" even against Juanita. `tags` lists every tag that applies, in that same order.
+-import { seasonPlan, lastHomeGame } from './engine.js';
++import { seasonPlan, lastHomeGame, RIVAL } from './engine.js';
+ 
+-export const RIVAL = 'Juanita';
++export { RIVAL };
+ export const STAKES_TAGS = ['run', 'clinch', 'rivalry', 'senior', 'finale', 'opener'];
+ export const LINE_PRIORITY = STAKES_TAGS;
+ // The score bug's themes: gold for the run, a second accent stripe for the rivalry, white for Senior Night. They
+ // combine (an elimination game against Juanita is gold with the rival's stripe); the other tags keep the usual bug.
+ export const BUG_THEMES = ['run', 'rivalry', 'senior'];
+ 
+ // No night: a fresh answer each time, so a caller may change its tags like any other answer's.
+ const none = () => ({ tags: [], line: null });
+ 
+ /* Wins in the regular season before game `i`, or null when a result before it is missing (a game still to come). */
+diff --git a/src/ui/playback.js b/src/ui/playback.js
+index 4e7a629..b18776d 100644
+--- a/src/ui/playback.js
++++ b/src/ui/playback.js
+@@ -1,27 +1,28 @@
+ // The live game: tip-off, each possession (step), "Watch live", replays, timeouts and quarter breaks.
+ // The 3D gym (arena.js) plays each possession's clip and calls syncPresentation as it goes; the numbers come from engine.js.
+ import * as E from '../engine.js';
+ import { up, t, tu, localeTag } from '../i18n/index.js';
+ import { CLIP_SECONDS } from '../basketball.js';
+-import { play } from '../audio.js';
++import { play, setCrowdLevel } from '../audio.js';
++import { crowdLevel, crowdNotes } from '../crowdTension.js';
+ import { commentaryText as commentary, logText, tv } from '../narrative.js';
+ import { speak } from '../speech.js';
+ import { getSound, getA11y } from '../settings.js';
+ import { announce } from '../a11y.js';
+ import { state, view, save, ui } from './store.js';
+ import { issueText, esc, fgPct, html, btn, shot, phase, speedLabel, svg, kbd } from './markup.js';
+ import { arena, modal, $ } from './page.js';
+ import { setCamera, render, applyArena, go } from './shell.js';
+ import { show } from './dialogs.js';
+ import { whyHtml, paintBug } from './screens/game.js';
+-import { bugModel, foulNote, periodName } from './views/scoreBug.js';
++import { bugModel, foulNote, periodName, bugNight } from './views/scoreBug.js';
+ import { callPlay, feedRows } from './views/playFeed.js';
+ import { result } from './screens/results.js';
+ import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
+ import { announceKits, notify, releaseToasts } from './toast.js';
+ import * as F from './fastsim.js';
+ 
+ let cued = ''; // the last play read out, so each is read once
+ // The judge demo's key moments: the instant possessions since the last drawn one (what the next line says was simmed).
+ let skipped = [];
+ // Key moments stops: Watch live, Next play, a sim, tip-off. Nothing is left over for the next time it starts.
+@@ -132,65 +133,133 @@ function crowdReaction(c) {
+ }
+ // Each resolved play once: its sound, the crowd, the commentary (spoken if speech is on), and the score read out
+ // for screen-reader users who cannot follow the 3D scene.
+ export function reportPlay(p) {
+   const id = `${arena.run}|${p.index}`;
+   if (cued === id) return;
+   cued = id;
+   const own = p.clip.source ?? p.clip; // the play itself, not the gym's copy of it (basketball.js presentClip)
+   for (const cue of F.cuesOf(own)) play(cue);
+   crowdReaction(own);
+-  const line = callLine(p, !ui.replayEvent && (state.match || ui.closingMatch));
++  const live = !ui.replayEvent && (state.match || ui.closingMatch),
++    line = callLine(p, live);
++  crowdSaid = { id, line: live ? crowdLine(live, p, callPlay(p, arena.clips).index) : '' };
+   const spoke = speak(line, {
+     tag: localeTag(),
+     muted: getSound().muted,
+     rate: Math.min(1.5, 0.95 + 0.15 * Math.log2(Math.max(0.5, arena.speed || 1)) + 0.1),
+   });
+   announce(
+     spoke
+       ? t('a11y.score', { home: p.home, away: p.away })
+       : `${line} ${t('a11y.score', { home: p.home, away: p.away })}`,
+   );
+ }
+ // Each free throw once, as its ball reaches the rim (the gym draws them after the play: src/freeThrows.js): the swish or
+ // the iron, and the score read out for screen-reader users.
++let crowdSaid = { id: '', line: '' }; // the crowd's line said with the play (reportPlay), so its free throws do not repeat it
+ let ftCued = { id: '', shots: 0, made: 0 }; // the free throws of the possession being drawn already read out
+ export function reportFreeThrow(p) {
+   const s = p.stoppage;
+   if (s?.kind !== 'ft') return;
+   const id = `${arena.run}|${p.index}`;
+   if (ftCued.id !== id) ftCued = { id, shots: 0, made: 0 };
+   if (s.shots <= ftCued.shots) return;
+   play(s.made > ftCued.made ? 'swish' : 'rim');
+   ftCued = { id, shots: s.shots, made: s.made };
+   // the last one: how they went (the call tells it now), with the score
+   const score = t('a11y.score', { home: p.home, away: p.away });
+-  announce(p.ftAhead ? score : `${commentary(callPlay(p, arena.clips).clip)} ${score}`);
++  if (p.ftAhead) return announce(score);
++  // the crowd's line once more only if the free throws changed it (a run they extended), not said twice
++  const m = !ui.replayEvent && (state.match || ui.closingMatch),
++    crowd = m ? crowdLine(m, p, callPlay(p, arena.clips).index) : '';
++  announce(
++    [
++      commentary(callPlay(p, arena.clips).clip),
++      crowdSaid.id === id && crowd === crowdSaid.line ? '' : crowd,
++      score,
++    ]
++      .filter(Boolean)
++      .join(' '),
++  );
+ }
+ // The play call once a play is resolved: its commentary, then what a foul on it means (the fouler's count, a team's
+ // fifth foul). A replay has no whole game to count in, so it gets the commentary alone.
+ // Which play it tells, and without its free throws while they are still to come in the gym: views/playFeed.js callPlay.
++// Then the crowd's game (src/crowdTension.js crowdNotes): a run the play extends, the final minute of a close game.
+ const callLine = (p, m) => {
+   const { clip, index } = callPlay(p, arena.clips);
+-  return [commentary(clip), m ? foulNote(m, arena.event, index) : ''].filter(Boolean).join(' ');
++  return [commentary(clip), m ? foulNote(m, arena.event, index) : '', m ? crowdLine(m, p, index) : '']
++    .filter(Boolean)
++    .join(' ');
++};
++// The game drawn in the gym is the live one: its possession is already played (the bug's rule in syncPresentation).
++const drawingLive = m => !!m && arena.event?.number <= m.possession;
++// The night of the game on screen (views/scoreBug.js bugNight: the last result while its last play is drawn), kept
++// while the save's schedule and results stay the same.
++let nightKey = '',
++  night = null;
++function nightStakes() {
++  const closing = !!ui.closingMatch && !state.match,
++    key = `${closing}|${state.week}|${state.results?.length}|${state.schedule?.length}`;
++  if (key !== nightKey) {
++    nightKey = key;
++    night = bugNight(state, closing);
++  }
++  return night;
++}
++const crowdLine = (m, p, index) => {
++  if (!drawingLive(m)) return '';
++  const n = nightStakes(),
++    opp = state.schedule?.[n.index]?.opponent || t('game.visitors'),
++    // the play the call tells: its free throws are still to come only when it is the play being drawn
++    shown = { event: arena.event, index, resolved: true, ftAhead: !!p.ftAhead && index === p.index };
++  return crowdNotes(m, shown, opp)
++    .map(x => t(x.key, x.params))
++    .join(' ');
+ };
++// The crowd's level for the possession being drawn, to the ambience and the fans' bounce; null outside a live game.
++function feedCrowd(p, live) {
++  if (!live || !drawingLive(live)) {
++    if (!live) arena.crowdLevel = null;
++    return;
++  }
++  const level = crowdLevel(live, nightStakes().stakes, {
++    event: arena.event,
++    index: p.index,
++    resolved: !!p.resolved,
++    ftAhead: !!p.ftAhead,
++  });
++  arena.crowdLevel = level;
++  setCrowdLevel(level, { reduced: !!getA11y().reducedMotion });
++}
++/* The crowd's level between possessions (tip-off, a game reloaded), from the match as it stands. Not while a
++   possession is drawn: the save is already past it. */
++export function restCrowd() {
++  const m = state?.match;
++  if (!m || ui.replayEvent || arena.isPlaying()) return;
++  const level = crowdLevel(m, nightStakes().stakes);
++  arena.crowdLevel = level;
++  setCrowdLevel(level, { reduced: !!getA11y().reducedMotion });
++}
+ export function syncPresentation(p) {
+   if (!p) return;
+   if ($('#live-home')) $('#live-home').textContent = p.home;
+   if ($('#live-away')) $('#live-away').textContent = p.away;
+   const banner = $('.live-action');
+   if (banner)
+     banner.textContent = `${p.clip.team === 'home' ? up(t('game.kangs')) : up(t('game.visitors'))} · ${shot(p.clip)}`;
+   const live = !ui.replayEvent && (state.match || ui.closingMatch);
+   // the score bug follows the possession being drawn: its clock, shot clock and team fouls (views/scoreBug.js)
+   if (live && arena.event?.number <= live.possession)
+     paintBug(bugModel(live, { event: arena.event, index: p.index, resolved: p.resolved }));
++  feedCrowd(p, live);
+   const call = $('.play-call');
+   if (call)
+     call.textContent =
+       p.resolved || p.ftHeld
+         ? callLine(p, live)
+         : t('game.look', {
+             player: p.clip.player,
+             phase: phase(p.phase),
+             contest: t(`contest.${p.clip.contest}`),
+           });
+@@ -211,20 +280,21 @@ export function syncPresentation(p) {
+     ui.lastWhy = whyHtml(p.clip);
+     const w = $('#why-body');
+     if (w) w.innerHTML = ui.lastWhy;
+   }
+   const next = $('[data-action="step"]');
+   if (next) next.disabled = arena.isPlaying() || !!ui.closingMatch;
+   if (p.done && ui.pendingResult !== null) openResult(ui.pendingResult);
+   else if (p.done) maybeBreak();
+ }
+ function openResult(index) {
++  arena.crowdLevel = null;
+   ui.pendingResult = null;
+   ui.closingMatch = null;
+   ui.auto = false;
+   // The game is over and Game day already shows the next opponent, so the result and the postgame open over Home.
+   go('home');
+   play(state.results[index].won ? 'victory' : 'defeat');
+   ui.flowPending = !state.finished;
+   result(index);
+   announceKits(state.results[index].kits);
+ }
+diff --git a/src/ui/screens/game.js b/src/ui/screens/game.js
+index 1b6955a..b77c1f8 100644
+--- a/src/ui/screens/game.js
++++ b/src/ui/screens/game.js
+@@ -61,20 +61,29 @@ export function modelPanel() {
+     [t('impact.energy'), t('model.energy', { v: v(M.energy), pp: f(M.pp.energy) })],
+     [t('impact.morale'), t('model.morale', { v: v(M.morale), pp: f(M.pp.morale) })],
+     [t('impact.chemistry'), t('model.chemistry', { v: v(M.chem), pp: f(M.pp.chemistry) })],
+     [t('impact.shotType'), t('model.shotType', { hi: f(M.shotHi), lo: f(M.shotLo) })],
+     [t('impact.space'), t('model.space', { n: v(M.space) })],
+     [t('impact.tactics'), t('model.tactics', { scout: f(M.scout), to: M.scoutTo, pp: f(M.pp.tactics) })],
+     [
+       t('impact.repertoire'),
+       t('model.repertoire', { max: v(E.TUNING.repertoire * 100), pp: f(M.pp.repertoire) }),
+     ],
++    [
++      t('impact.court'),
++      t('model.court', {
++        home: f(E.HOME_COURT.base),
++        big: f(E.HOME_COURT.big),
++        pp: f(M.pp.court),
++        opp: f(M.oppCourt),
++      }),
++    ],
+     [
+       t('model.l.diff'),
+       t('model.diff', { level: t(`level.${M.level}`), pp: f(M.diff), opp: f(M.opp), to: M.toEdge }),
+     ],
+     [t('model.l.boost'), t('model.boost', { n: f(M.boost) })],
+   ];
+   const factors = [
+       ...Object.entries(M.pp).map(([key, value]) => [t(`impact.${key}`), value]),
+       [t('model.l.diff'), M.diff],
+     ],
+diff --git a/src/ui/shell.js b/src/ui/shell.js
+index 3506cf0..87e38db 100644
+--- a/src/ui/shell.js
++++ b/src/ui/shell.js
+@@ -44,21 +44,21 @@ import { headEnters, ghostFit, ghostHides, ghostSplit } from './pageHead.js';
+ import { tabMorphs, screenMoves, scoreFlash, nextGlints } from './navMotion.js';
+ import { reducedMotion, endOnInput, playOnce } from './uiMotion.js';
+ import { game } from './screens/game.js';
+ import { journal, bracketView, dataView } from './screens/season.js';
+ import { standingsView, standingsArrives } from './screens/standings.js';
+ import { TOOL_ICONS } from './views/hub.js';
+ import { nextGameModel, nextGameTileHtml } from './views/nextGame.js';
+ import { tickerHtml, tickerModel } from './views/ticker.js';
+ import { noteTickerRoll, syncTicker, tickerPaused } from './ticker.js';
+ import { demo, renderDemoGuide, leaveDemo } from './demo.js';
+-import { syncPresentation } from './playback.js';
++import { syncPresentation, restCrowd } from './playback.js';
+ import { notify } from './toast.js';
+ import { nthKeys, scrollPlaces, restoreScroll } from './renderKeep.js';
+ import { syncPickers } from './picker.js';
+ 
+ const HOME = 'hub';
+ const GROUPS = Object.keys(TAB_ICONS);
+ // The page each route draws (the routes and their tabs are in nav.js).
+ const PAGES = {
+   hub,
+   hubTeam,
+@@ -446,24 +446,31 @@ export function goByHand(v, { nav = false, way = false, push = true } = {}) {
+   // the new page's own fade, which may end a frame after the transition's pictures
+   const arrived = () =>
+     Promise.allSettled((app.querySelector('.content')?.getAnimations() ?? []).map(a => a.finished));
+   moving = transition;
+   transition.ready.catch(() => {}); // skipped by an input or by the next screen change: nothing to report
+   transition.finished.then(arrived, arrived).then(() => {
+     played();
+     rest();
+   });
+ }
+-// The ambient crowd runs only during a live game.
++// The ambient crowd runs only during a live game, its last possession included (closingMatch), at the game's level
++// (playback.js: restCrowd between possessions, syncPresentation while one is drawn).
+ export function syncCrowd() {
+-  if (view === 'game' && state?.match && !ui.replayEvent && !modal.open) startCrowd();
+-  else stopCrowd();
++  if (view === 'game' && (state?.match || ui.closingMatch) && !ui.replayEvent && !modal.open) {
++    restCrowd();
++    startCrowd();
++  } else {
++    stopCrowd();
++    // away from the live game the fans keep only their basket cheer (a dialog over the game keeps its level)
++    if (view !== 'game' || ui.replayEvent) arena.crowdLevel = null;
++  }
+ }
+ const pageName = v => (v === 'landing' ? t('meta.title') : t(`nav.${v}`));
+ // Going back a level with the browser's back (the Android button, an iOS edge swipe), so it never leaves the game from
+ // a page: a screen with a level above it (nav.js parentOf) always has a history entry of the game's own under it, and
+ // taking that off opens the level above. Every entry of the game's own is numbered in its state, the page as loaded
+ // too (0), so an entry the browser made by itself (a link to a place in the page) is told apart and left alone.
+ // `depth` is the number of the entry the browser is on. A reload keeps its entries, so it starts from the browser's own.
+ const numbered = s => typeof s?.kangs === 'number';
+ let depth = numbered(history.state) ? history.state.kangs : 0;
+ if (!numbered(history.state)) history.replaceState({ ...history.state, kangs: depth }, '');
+diff --git a/tests/crowdTension.test.js b/tests/crowdTension.test.js
+new file mode 100644
+index 0000000..939b30f
+--- /dev/null
++++ b/tests/crowdTension.test.js
+@@ -0,0 +1,388 @@
++// The crowd that follows the game: its level (src/crowdTension.js crowdLevel) from the margin, the time left, a scoring
++// run and the night's stakes, never ahead of the play being drawn; the play call's crowd lines (crowdNotes); the
++// ambience's gain curve (audio.js crowdGain); the fans' bounce (crowd.js bounceLevel); and the home court
++// (engine.js homeCourt, visitorCourt) in the shot chance.
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import * as E from '../src/engine.js';
++import { t } from '../src/i18n/index.js';
++import { gameStakes } from '../src/stakes.js';
++import { CROWD, crowdLevel, crowdNotes, scoringRun, drawnScore, lateness } from '../src/crowdTension.js';
++import { crowdGain, CROWD_BED } from '../src/audio.js';
++import { bounceLevel } from '../src/crowd.js';
++
++const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
++const varsity = () => E.createGame(data, 'Crowd', 'elite', 7);
++
++// A match between possessions: `n` possessions played, the score, the clock where it stands.
++const restMatch = ({ home = 0, away = 0, n = 48, period = E.periodOf(n), sec = 480, events = [] } = {}) => ({
++  home,
++  away,
++  possession: n,
++  clock: { period, sec },
++  fouls: { home: [0, 0, 0, 0], away: [0, 0, 0, 0] },
++  events,
++});
++// A match whose possessions are given as [kangsPoints, visitorsPoints, clock sec at the end] in the 4th quarter,
++// starting at `start` – `start` after possession 48. Each play takes half the possession's seconds.
++function playedMatch(trips, { home = 40, away = 40, startSec = 480 } = {}) {
++  const events = [];
++  let h = home,
++    a = away,
++    sec = startSec;
++  trips.forEach(([hp, ap, end], i) => {
++    const spent = sec - end;
++    h += hp;
++    a += ap;
++    events.push({
++      number: 49 + i,
++      home: h,
++      visitor: a,
++      plays: [
++        { team: 'home', points: hp, sec: spent / 2 },
++        { team: 'away', points: ap, sec: spent / 2 },
++      ],
++      clock: { period: 4, sec: end },
++      tf: [0, 0],
++    });
++    sec = end;
++  });
++  // the possession before the first: where the 4th quarter started
++  events.unshift({ number: 48, home, visitor: away, plays: [], clock: { period: 3, sec: 0 }, tf: [0, 0] });
++  return { ...restMatch({ home: h, away: a, n: 48 + trips.length, period: 4, sec }), events };
++}
++const shownAt = (m, number, index, resolved, extra = {}) => ({
++  event: m.events.find(e => e.number === number),
++  index,
++  resolved,
++  ...extra,
++});
++
++test('crowdLevel rises monotonically as a tied game’s 4th quarter runs out, and through the whole game', () => {
++  // Arrange
++  const quarter = [],
++    game = [];
++
++  // Act
++  for (let sec = 480; sec >= 0; sec -= 10)
++    quarter.push(crowdLevel(restMatch({ n: 56, period: 4, sec }), null));
++  for (let p = 1; p <= 4; p++)
++    for (let sec = 480; sec >= 0; sec -= 40) game.push(lateness({ period: p, sec }));
++
++  // Assert
++  quarter.slice(1).forEach((v, i) => assert.ok(v >= quarter[i], `${v} after ${quarter[i]}`));
++  assert.ok(
++    quarter.at(-1) - quarter[0] >= 0.3,
++    'the horn of a tied game is much louder than the 4th’s start',
++  );
++  assert.ok(quarter.at(-1) >= 0.7);
++  game.slice(1).forEach((v, i) => assert.ok(v >= game[i]));
++  assert.equal(lateness({ period: 1, sec: 480 }), 0);
++  assert.equal(lateness({ period: 4, sec: 480 }), 0.4);
++  assert.equal(lateness({ period: 4, sec: 0 }), 1);
++  assert.equal(lateness({ period: 5, sec: 200 }), 1);
++});
++
++test('a 20-point margin keeps the crowd low, whatever the night, the clock or a run', () => {
++  // Arrange: an elimination game against Juanita, the biggest night there is
++  const s = varsity(),
++    night = gameStakes(
++      s,
++      s.schedule.findIndex((g, i) => i >= E.seasonPlan(s).cut && g.opponent === E.RIVAL),
++    ),
++    run = playedMatch(
++      [
++        [3, 0, 400],
++        [3, 0, 320],
++        [2, 0, 240],
++        [2, 0, 30],
++      ],
++      { home: 50, away: 40 },
++    );
++
++  // Act
++  const levels = [];
++  for (let sec = 480; sec >= 0; sec -= 30)
++    for (const stakes of [null, night])
++      levels.push(crowdLevel(restMatch({ home: 70, away: 50, n: 60, period: 4, sec }), stakes));
++  const withRun = crowdLevel(run, night);
++
++  // Assert
++  assert.ok(night.tags.includes('run') && night.tags.includes('rivalry'));
++  assert.equal(run.home - run.away, 20);
++  assert.ok(scoringRun(run), 'the Kangs are on a 10–0 run');
++  for (const v of [...levels, withRun]) assert.ok(v <= 0.3, `${v} is low`);
++});
++
++test('the night, a run and a close score each make the gym louder; old saves and no match are safe', () => {
++  // Arrange
++  const s = varsity(),
++    plain = gameStakes(s, 1), // Redmond at home: nothing special
++    big = gameStakes(s, 14), // Juanita at home in the run
++    m = restMatch({ home: 30, away: 30, n: 30, sec: 200 }),
++    // the last four possessions: 2–2, 2–0, 0–2, 2–0 (no run), or 3–0, 2–0, 2–0, 0–0 after a 2–2 (a 7–0 run)
++    noRun = playedMatch([
++      [2, 2, 450],
++      [2, 0, 420],
++      [0, 2, 390],
++      [2, 0, 360],
++    ]),
++    run = playedMatch([
++      [2, 2, 450],
++      [3, 0, 420],
++      [2, 0, 390],
++      [2, 0, 360],
++      [0, 0, 330],
++    ]),
++    sameScore = restMatch({ home: run.home, away: run.away, n: run.possession, period: 4, sec: 330 });
++
++  // Act / Assert
++  assert.deepEqual(plain.tags, []);
++  assert.ok(crowdLevel(m, big) > crowdLevel(m, plain));
++  assert.equal(crowdLevel(m, null), crowdLevel(m, plain));
++  assert.ok(crowdLevel(restMatch({ home: 30, away: 26, n: 30, sec: 200 }), null) < crowdLevel(m, null));
++  assert.equal(scoringRun(noRun), null);
++  assert.deepEqual(scoringRun(run), { team: 'home', points: 7 });
++  assert.ok(
++    crowdLevel(run, null) > crowdLevel(sameScore, null),
++    'the run is louder than the same score without it',
++  );
++  assert.equal(crowdLevel(null, null), CROWD.base);
++  for (const v of [crowdLevel(m, big), crowdLevel(run, big)]) assert.ok(v >= 0 && v <= 1);
++});
++
++test('a run is a run only once its last basket is drawn, and the call says so then', () => {
++  // Arrange: 40–40, then the Kangs go 2, 2, 2 while the visitors miss; the third basket makes it 6–0
++  const m = playedMatch([
++      [2, 0, 450],
++      [2, 0, 420],
++      [2, 0, 390],
++    ]),
++    at = (index, resolved, extra) => shownAt(m, 51, index, resolved, extra);
++
++  // Act
++  const before = scoringRun(m, at(0, false)),
++    after = scoringRun(m, at(0, true)),
++    notesBefore = crowdNotes(m, at(0, false), 'Bothell'),
++    notesAfter = crowdNotes(m, at(0, true), 'Bothell'),
++    levelBefore = crowdLevel(m, null, at(0, false)),
++    levelAfter = crowdLevel(m, null, at(0, true)),
++    visitorsPlay = crowdNotes(m, at(1, true), 'Bothell');
++
++  // Assert
++  assert.equal(before, null, 'the 6th point is still in the air');
++  assert.deepEqual(after, { team: 'home', points: 6 });
++  assert.deepEqual(notesBefore, []);
++  assert.deepEqual(notesAfter, [{ key: 'crowd.runUs', params: { n: 6, opp: 'Bothell' } }]);
++  assert.ok(levelAfter > levelBefore);
++  assert.deepEqual(drawnScore(m, at(0, false)), { home: 44, away: 40 });
++  assert.deepEqual(drawnScore(m, at(0, true)), { home: 46, away: 40 });
++  assert.deepEqual(visitorsPlay, [], 'the visitors’ miss says nothing about the run');
++  assert.equal(t('crowd.runUs', notesAfter[0].params), "That's a 6–0 run for the Kangs.");
++});
++
++test('an 8–0 run is told with "an", and a visitors’ run with their name', () => {
++  // Arrange
++  const us = playedMatch([
++      [3, 0, 450],
++      [3, 0, 420],
++      [2, 0, 390],
++    ]),
++    them = playedMatch([
++      [0, 3, 450],
++      [0, 2, 420],
++      [0, 3, 390],
++      [0, 3, 360],
++    ]);
++
++  // Act
++  const a = crowdNotes(us, shownAt(us, 51, 0, true), 'Bothell'),
++    b = crowdNotes(them, shownAt(them, 52, 1, true), 'Bothell');
++
++  // Assert
++  assert.equal(t(a[0].key, a[0].params), "That's an 8–0 run for the Kangs.");
++  assert.equal(t(b[0].key, b[0].params), "That's an 11–0 run for Bothell.");
++});
++
++test('free throws still to come are not in the run until they are drawn', () => {
++  // Arrange: the Kangs 2, 2, then a made layup and two free throws (4 points: 2 + 2)
++  const m = playedMatch([
++    [2, 0, 450],
++    [2, 0, 420],
++    [4, 0, 390],
++  ]);
++  m.events.at(-1).plays[0].ft = { att: 2, made: 2 };
++  const at = ftAhead => shownAt(m, 51, 0, true, { ftAhead });
++
++  // Act / Assert
++  assert.deepEqual(scoringRun(m, at(true)), { team: 'home', points: 6 });
++  assert.deepEqual(scoringRun(m, at(false)), { team: 'home', points: 8 });
++  assert.deepEqual(drawnScore(m, at(true)), { home: 46, away: 40 });
++});
++
++test('the final minute of a close game is told by the play that takes the clock under a minute, once drawn', () => {
++  // Arrange: the 4th quarter, 52–50 at 1:20, the next possession ends at 0:30 (its Kangs play at 0:55)
++  const close = playedMatch(
++      [
++        [0, 0, 80],
++        [0, 0, 30],
++      ],
++      { home: 52, away: 50, startSec: 120 },
++    ),
++    tied = playedMatch(
++      [
++        [0, 2, 80],
++        [0, 0, 30],
++      ],
++      { home: 52, away: 50, startSec: 120 },
++    ),
++    wide = playedMatch(
++      [
++        [0, 0, 80],
++        [0, 0, 30],
++      ],
++      { home: 60, away: 50, startSec: 120 },
++    );
++
++  // Act
++  const unresolved = crowdNotes(close, shownAt(close, 50, 0, false)),
++    crossing = crowdNotes(close, shownAt(close, 50, 0, true)),
++    later = crowdNotes(close, shownAt(close, 50, 1, true)),
++    blowout = crowdNotes(wide, shownAt(wide, 50, 0, true));
++
++  // Assert
++  assert.deepEqual(unresolved, []);
++  assert.deepEqual(crossing, [{ key: 'crowd.finalMinute', params: { n: 2 } }]);
++  assert.deepEqual(later, [], 'said once, by the play that crossed the minute');
++  assert.deepEqual(blowout, []);
++  assert.equal(t(crossing[0].key, crossing[0].params), 'Under a minute to play in a 2-point game.');
++  // a play that stops the clock at 1:00 is not under a minute yet: the next one is
++  const atMinute = playedMatch(
++    [
++      [0, 0, 80],
++      [0, 0, 40],
++    ],
++    { home: 52, away: 50, startSec: 120 },
++  );
++  assert.deepEqual(crowdNotes(atMinute, shownAt(atMinute, 50, 0, true)), []);
++  assert.deepEqual(crowdNotes(atMinute, shownAt(atMinute, 50, 1, true)), [
++    { key: 'crowd.finalMinute', params: { n: 2 } },
++  ]);
++  const level = restMatch({ home: 50, away: 50, n: 50, period: 4, sec: 40 }),
++    square = crowdNotes(tied, shownAt(tied, 50, 0, true));
++  assert.deepEqual(square, [{ key: 'crowd.finalMinuteTied', params: {} }]);
++  assert.equal(t(square[0].key), "Under a minute to play, and it's tied.");
++  assert.ok(crowdLevel(level, null) > 0.7, 'a tied final minute fills the gym on any night');
++});
++
++test('the ambience’s gain follows the crowd level, the volume, mute, the crowd switch and reduced motion', () => {
++  // Arrange
++  const levels = Array.from({ length: 11 }, (_, i) => i / 10);
++
++  // Act
++  const gains = levels.map(l => crowdGain(l, { volume: 0.5 }));
++
++  // Assert: louder and brighter with the level
++  gains.slice(1).forEach((g, i) => {
++    assert.ok(g.gain > gains[i].gain);
++    assert.ok(g.cutoff > gains[i].cutoff);
++  });
++  assert.ok(Math.abs(gains[10].gain / gains[0].gain - 3) < 1e-9, 'the full gym is three times the empty one');
++  // the old fixed bed (0.09 × volume) is the level of an ordinary early game
++  assert.ok(Math.abs(crowdGain(0.25, { volume: 1 }).gain - 0.09) < 1e-9);
++  // the volume scales it, mute and the crowd switch silence it
++  assert.ok(
++    Math.abs(crowdGain(0.6, { volume: 0.2 }).gain * 4 - crowdGain(0.6, { volume: 0.8 }).gain) < 1e-12,
++  );
++  assert.equal(crowdGain(1, { volume: 1, muted: true }).gain, 0);
++  assert.equal(crowdGain(1, { volume: 1, on: false }).gain, 0);
++  assert.equal(crowdGain(1, { volume: 0 }).gain, 0);
++  // reduced motion: the same levels, reached by a slow glide instead of a swell
++  assert.equal(crowdGain(0.7, { reduced: true }).gain, crowdGain(0.7).gain);
++  assert.equal(crowdGain(0.7, { reduced: true }).tau, CROWD_BED.calmTau);
++  assert.ok(CROWD_BED.calmTau > crowdGain(0.7).tau);
++  // out-of-range input is clamped, never NaN
++  assert.equal(crowdGain(5, { volume: 2 }).gain, crowdGain(1, { volume: 1 }).gain);
++  assert.equal(crowdGain(NaN).gain, crowdGain(0.25).gain);
++});
++
++test('the fans’ bounce: unchanged without a level, higher in a tense game, a standing bounce only near the end', () => {
++  // Arrange / Act / Assert
++  for (const cheer of [0, 0.2, 0.5, 1, 1.6]) assert.equal(bounceLevel(cheer, null), Math.min(1, cheer * 1.6));
++  assert.equal(bounceLevel(0, 0.5), 0, 'no basket and no close finish: only the breathing sway');
++  assert.ok(bounceLevel(0, 0.9) > 0);
++  assert.ok(bounceLevel(1, 1) > bounceLevel(1, 0.3));
++  assert.ok(bounceLevel(1.6, 1) <= 1.3);
++});
++
++test('homeCourt: +1.0 at home, +1.5 at home against Juanita or in the run, 0 away; the visitors get it on away games', () => {
++  // Arrange
++  const s = varsity(),
++    P = E.seasonPlan(s),
++    find = fn => s.schedule.findIndex((g, i) => fn(g, i)),
++    homePlain = find(
++      (g, i) => g.home && g.opponent !== E.RIVAL && i < P.cut && g.venue === 'Lake Washington HS',
++    ),
++    awayPlain = find((g, i) => !g.home && g.opponent !== E.RIVAL && i < P.cut),
++    rivalHome = find((g, i) => g.home && g.opponent === E.RIVAL),
++    rivalAway = find((g, i) => !g.home && g.opponent === E.RIVAL && i < P.cut),
++    runHome = find((g, i) => g.home && i >= P.cut && g.opponent !== E.RIVAL),
++    runAway = find((g, i) => !g.home && i >= P.cut),
++    showare = find(g => g.venue === 'ShoWare Center');
++
++  // Act
++  const both = i => [E.homeCourt(s, i), E.visitorCourt(s, i)];
++
++  // Assert
++  assert.ok([homePlain, awayPlain, rivalHome, rivalAway, runHome, runAway, showare].every(i => i >= 0));
++  assert.deepEqual(both(homePlain), [1, 0]);
++  assert.deepEqual(both(awayPlain), [0, 1]);
++  assert.deepEqual(both(rivalHome), [1.5, 0]);
++  assert.deepEqual(both(rivalAway), [0, 1.5]);
++  assert.deepEqual(both(runHome), [1.5, 0]);
++  assert.deepEqual(both(runAway), [0, 1.5]);
++  // a neutral floor: the Kent ShoWare Center (listed as a Kangs home game) and any game marked neutral, run included
++  assert.equal(E.venueSide(s, showare), 'neutral');
++  assert.deepEqual(both(showare), [0, 0]);
++  s.schedule[runAway].neutral = true;
++  s.schedule[runHome].neutral = true;
++  assert.deepEqual(both(runAway), [0, 0]);
++  assert.deepEqual(both(runHome), [0, 0]);
++  assert.deepEqual(both(s.schedule.length), [0, 0], 'off the schedule: nobody');
++  assert.equal(E.homeCourt(s), E.homeCourt(s, s.week), 'the week defaults to the save’s');
++});
++
++test('the home court is in the shot chance of the side that has it, as a factor of its own', () => {
++  // Arrange: a home game and an away game, a possession each
++  const playAt = week => {
++    const s = varsity();
++    s.week = week;
++    E.autoLineup(s);
++    E.startMatch(s);
++    return { s, e: E.possession(s) };
++  };
++  const s0 = varsity(),
++    home = s0.schedule.findIndex(
++      (g, i) =>
++        g.home && g.venue === 'Lake Washington HS' && i < E.seasonPlan(s0).cut && g.opponent !== E.RIVAL,
++    ),
++    away = s0.schedule.findIndex((g, i) => !g.home && i < E.seasonPlan(s0).cut && g.opponent !== E.RIVAL);
++
++  // Act
++  const h = playAt(home),
++    a = playAt(away);
++
++  // Assert
++  assert.equal(h.e.plays[0].impacts.court, 1);
++  assert.equal(h.e.plays[1].impacts.court, undefined);
++  assert.equal(a.e.plays[0].impacts.court, undefined);
++  assert.equal(a.e.plays[1].impacts.court, 1);
++  // the written-out model still gives the Kangs' chance, home court included
++  const k = h.e.plays[0];
++  assert.equal(
++    Math.round(E.modelChance(k.impacts, { three: k.three, difficulty: 'elite' }) * 100),
++    k.shotChance,
++  );
++  assert.equal(t('impact.court'), 'Home court');
++});
+diff --git a/tests/i18n.test.js b/tests/i18n.test.js
+index f4bb05e..b1c0410 100644
+--- a/tests/i18n.test.js
++++ b/tests/i18n.test.js
+@@ -156,22 +156,36 @@ test('every key built at run time resolves to a string for each value it can tak
+     'inbox',
+     'issues',
+     'lineup',
+     'finished',
+   ])
+     need.push(`flow.now.${v}`);
+   for (const v of ['pre', 'mid', 'playoff', 'prepare', 'play', 'post', 'end']) need.push(`flow.step.${v}`);
+   for (const v of ['pre', 'mid', 'playoff']) need.push(`flow.btn.${v}`, `flow.done.${v}`);
+   for (const g of Object.keys(NAV)) need.push(`nav.groups.${g}`); // the top tabs and the tab rows' names
+   for (const v of ['made', 'miss', 'block', 'steal']) need.push(`outcome.${v}`);
+-  for (const v of ['skill', 'energy', 'morale', 'chemistry', 'shotType', 'space', 'tactics', 'repertoire'])
++  for (const v of [
++    'skill',
++    'energy',
++    'morale',
++    'chemistry',
++    'shotType',
++    'space',
++    'tactics',
++    'repertoire',
++    'court',
++  ])
+     need.push(`impact.${v}`);
++  // the crowd's lines in the play call (src/crowdTension.js crowdNotes): a run either side, with English's "an", and
++  // a close game's final minute
++  for (const side of ['Us', 'Them']) need.push(`crowd.run${side}`, `crowd.run${side}An`);
++  need.push('crowd.finalMinute', 'crowd.finalMinuteTied');
+   for (const v of ['open', 'tight', 'contested']) need.push(`contest.${v}`);
+   for (const v of ['pass', 'attack', 'gather', 'blocked', 'turnover', 'flight', 'basket', 'rebound'])
+     need.push(`phase.${v}`);
+   for (const v of ['assists', 'blocks', 'steals', 'rebounds']) need.push(`stats.${v}`);
+   for (const m of MOVES) need.push(`landing.move.${m.id}`); // the title's lower third names the dribbler's move
+   for (const v of ['controls', 'sound', 'accessibility', 'language']) need.push(`settings.tabs.${v}`);
+   for (const v of ['none', 'deuteranopia', 'protanopia', 'tritanopia'])
+     need.push(`settings.accessibility.colorBlindOptions.${v}`);
+   for (const v of ['default', 'modern', 'readable']) need.push(`settings.accessibility.fontOptions.${v}`);
+   for (const v of ['0_5', '0_75', '1']) need.push(`settings.accessibility.playbackSpeedOptions.${v}`);
+diff --git a/tests/skills.test.js b/tests/skills.test.js
+index 5caf49e..f5c524d 100644
+--- a/tests/skills.test.js
++++ b/tests/skills.test.js
+@@ -229,31 +229,34 @@ test('the repertoire penalty scales with the share of the tree still locked', ()
+     );
+     assert.equal(away.impacts.repertoire, undefined, 'visitors are not affected');
+   }
+   const f = game(3);
+   f.skills = ALL;
+   E.startMatch(f);
+   assert.equal(E.possession(f).plays[0].impacts.repertoire, 0);
+   assert.ok(Math.abs(E.modelSnapshot(game()).pp.repertoire + E.TUNING.repertoire * 100) < 1e-9);
+   assert.equal(E.modelSnapshot(Object.assign(game(), { skills: ALL })).pp.repertoire, 0);
+ });
++// The tree's real effect on the make rate is about one point (400 seeded games: +1.1 before the home court, +1.0 with it):
++// the whole tree takes the repertoire penalty away but also brings more threes. Over 40 games a +1 point bar sat inside
++// the noise, so this plays 120 and asks for half a point.
+ test('a team with the whole tree makes a higher share of its shots than a basic-only team', () => {
+   const rate = skills => {
+     let made = 0,
+       shots = 0;
+-    for (let seed = 1; seed <= 40; seed++) {
++    for (let seed = 1; seed <= 120; seed++) {
+       const s = game(seed);
+       if (skills) s.skills = skills;
+       E.startMatch(s);
+       while (s.match) {
+         const p = E.possession(s).plays[0];
+         if (p.outcome === 'steal') continue;
+         shots++;
+         if (p.outcome === 'made') made++;
+       }
+     }
+     return made / shots;
+   };
+   const basic = rate(null),
+     full = rate(ALL);
+-  assert.ok(full > basic + 0.01, `full ${full.toFixed(3)} vs basic ${basic.toFixed(3)}`);
++  assert.ok(full > basic + 0.005, `full ${full.toFixed(3)} vs basic ${basic.toFixed(3)}`);
+ });

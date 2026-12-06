@@ -6,6 +6,7 @@ import { ACHIEVEMENTS } from '../src/achievements.js';
 import { YOU } from '../src/league.js';
 import { LANGUAGES, counted, setLanguage, t } from '../src/i18n/index.js';
 import { standingsRows } from '../src/ui/lists.js';
+import { esc } from '../src/ui/html.js';
 import {
   FORM_GAMES,
   LEADER_STATS,
@@ -281,7 +282,8 @@ test('a leader card is a button that opens its player’s profile, named by what
   assert.equal(count(markup, '<button class="ld-card" data-action="player"'), LEADER_STATS.length);
   assert.ok(markup.includes(`data-action="player" data-id="${lead.player.id}" data-stat="ppg"`));
   assert.ok(markup.includes(`<svg data-portrait="${lead.player.id}"></svg>`), 'the portrait');
-  assert.ok(markup.includes(t('leaders.ppg')) && markup.includes(lead.player.name));
+  // the name as the markup writes it (escaped: a leader can be called O'Hare)
+  assert.ok(markup.includes(t('leaders.ppg')) && markup.includes(esc(lead.player.name)));
   // the figure that counts is hidden from a screen reader, which has its own copy that never changes
   const figure = perGame(lead.value);
   assert.ok(markup.includes(`<b class="ld-val" aria-hidden="true" data-count="${lead.value}">${figure}</b>`));
