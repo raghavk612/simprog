@@ -251,3 +251,76 @@ Both tests now pass.
   the bands test, which uses opener rosters, cannot.
 - The live ticker's clock reads "OT 4:00" when `closing` is passed with no presented possession (the test's case). In
   the game a possession is always presented while closing, so its own clock is used. I did not change this.
+
+## Fix round 2
+
+Status: **stopped at the closest candidate**, as the ruling asks. The regular-season bands did not hold inside the
+balance limits, so I did not commit a retune.
+
+Committed:
+- The revert of f73a8fd, with trailers added to its message.
+- This section.
+- `task-5-fix2-closest.patch`: the widened test (elimination marked `todo`) plus the closest level terms, ready to apply
+  with `git apply`.
+
+The tree is e10c93c's code, with M1, M4 and M5 kept. `npm test > test-fix2.txt`:
+```
+1..1092
+# tests 1092
+# pass 1092
+# fail 0
+```
+
+### What was tried
+
+Test first. The widened `tests/rules.test.js` covers regular-season home and away games, 400 seeded games per level,
+both sides. Elimination games are marked `{ todo: 'elimination games: the run’s +7 opponents push both sides out of
+the bands (follow-up task)' }`. Against the reverted engine (run edge 7, Task 5 terms) it fails:
+```
+not ok 2 - … regular-season home games …  C Team Kangs 47.8 FG / 36.9 3P; C Team visitors 28.7 3P
+not ok 3 - … regular-season away games …  Varsity Kangs 28.2 3P; Varsity visitors (at home) 47.0 FG
+not ok 4 - … elimination games … # TODO
+```
+I tuned only `MODEL.diff`, `MODEL.oppDiff` and `TUNING.oppThree`, keeping `TUNING.runEdge` at 7 and `HOME_COURT` at
++1.0/+1.5. Cells were screened with `fix1/tune.mjs`, and balance with `fix1/bal.mjs`, which runs balance.mjs with the
+terms set.
+
+Each cell needs a different change:
+- The C Team's Kangs at home need about −1.5 points on their shots (`diff.rookie` ≤ 0.025), because their 3P% is the
+  binding figure.
+- The C Team's visitors in those games need more from three (28.7). Both of these make the C Team harder.
+- The Varsity's Kangs on the road need `diff.elite` ≥ ~0 for 3P% ≥ 29: +1.75 points, which makes the Varsity easier.
+- The Varsity's visitors at home need `oppDiff.elite` ≤ ~0.0375 for FG ≤ 47, which makes the Varsity easier too.
+
+Balance, mix title % at 600 seasons (limit: ±6 of the Task 5 row 57 / 39 / 17):
+
+| candidate (diff r/s/e · oppDiff r/s/e · oppThree) | cells | C / JV / Varsity mix | order C > JV > Varsity |
+|---|---|---|---|
+| D2 .025/−.005/.0025 · .005/.035/.035 · .02 | all in | 51 / 43 / 24 | holds |
+| F .025/−.005/0 · .005/.035/.035 · .02 | all in | 51 / 43 / 25 | holds |
+| **G .025/−.005/0 · .005/.035/.0375 · .02** (the patch) | all in | **51 / 43 / 25** | holds |
+
+G in full, at 600 seasons (title % / win %):
+```
+           none   mix    scout  buyer  perfect focus
+C Team     0/56  51/87  66/93  77/93  60/89  24/83
+JV         0/36  43/82  59/89  73/91  48/84  21/76
+Varsity    0/29  25/76  48/85  64/87  29/78  13/69
+```
+- The C Team sits exactly at −6 and JV at +4.
+- The Varsity is at +8, two points over its limit.
+- The order C > JV > Varsity holds for every strategy (none is 0 / 0 / 0).
+- With G the band cells are in, but with thin margins. The thinnest are Varsity road Kangs at 29.1 3P%, Varsity
+  visitors at 46.8 FG% and C Team home Kangs at 34.5 3P%.
+
+The Varsity cannot come down inside the allowed terms. Its road 3P% cell pins `diff.elite` from below, and its home
+visitors' FG% (with their +1.0 home court) pins `oppDiff.elite` from above. A level term outside the list,
+`TUNING.levelTurnover.elite` (0.015), touches no shooting band, and lowering it would cost the Varsity a few title
+points. I did not use it, because the ruling names the allowed terms.
+
+### Concerns (fix round 2)
+
+- Nothing that makes the bands hold at regular-season home and away games is committed. The Task 5 home court stays
+  in, with its out-of-band C Team home cell (47.8 / 36.9) and Varsity road cells, until the patch is taken, the Varsity
+  limit is loosened, or `levelTurnover` is allowed.
+- docs/verification.md is as Task 5 left it: no cell table and no new balance table, because no retune landed.
