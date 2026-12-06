@@ -11,6 +11,7 @@ import {
   finishAll,
   playOnce,
   afterMotion,
+  flip,
 } from '../src/ui/uiMotion.js';
 
 test('a hold confirms at 700 ms, drains before it, and a click without a press asks first', () => {
@@ -127,6 +128,102 @@ test('afterMotion counts on the frame clock tween() uses: a wait that runs out i
   } finally {
     [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame, globalThis.document] = saved;
   }
+});
+// An element for flip: where it stands now, the animations started on it (`moves`, each with its keyframes, options and
+// whether an input finished it), and its page with or without reduced motion.
+function flipEl(top, { reduced = false } = {}) {
+  const moves = [];
+  return {
+    moves,
+    ownerDocument: fakeEl({ reduced }).ownerDocument,
+    getBoundingClientRect: () => ({ left: 10, top, width: 300, height: 40 }),
+    animate(frames, options) {
+      const move = { frames, options, finishedByInput: false };
+      move.finished = new Promise(end => {
+        move.end = end;
+      });
+      move.finish = () => {
+        move.finishedByInput = true;
+        move.end();
+      };
+      moves.push(move);
+      return move;
+    },
+  };
+}
+const boxAt = top => ({ left: 10, top, width: 300, height: 40 });
+test('flip starts each element over the box it had before and moves it home, within the flight time', () => {
+  // Arrange: two rows that swapped places, and one that stayed
+  const up = flipEl(100),
+    down = flipEl(144),
+    still = flipEl(188),
+    before = new Map([
+      [up, boxAt(144)],
+      [down, boxAt(100)],
+      [still, boxAt(188)],
+    ]);
+
+  // Act
+  const plays = flip([up, down, still], el => before.get(el));
+
+  // Assert
+  assert.equal(plays, true);
+  assert.deepEqual(up.moves[0].frames, [{ transform: 'translate(0px, 44px)' }, { transform: 'none' }]);
+  assert.deepEqual(down.moves[0].frames, [{ transform: 'translate(0px, -44px)' }, { transform: 'none' }]);
+  assert.equal(up.moves[0].options.duration, MOTION_MS.flight);
+  assert.equal(up.moves[0].options.delay, 0, 'at once, unless a delay is asked for');
+  assert.equal(still.moves.length, 0, 'a row in its old place does not move');
+  finishAll();
+});
+test('any input lands a flip at once, and one that ended by itself is not ended again', async () => {
+  // Arrange
+  const row = flipEl(100);
+  flip([row], () => boxAt(60));
+
+  // Act: an input
+  finishAll();
+
+  // Assert
+  assert.equal(row.moves[0].finishedByInput, true);
+
+  // Arrange: another, which ends by itself
+  const later = flipEl(100);
+  flip([later], () => boxAt(60));
+
+  // Act
+  later.moves[0].end();
+  await settle();
+  finishAll();
+
+  // Assert
+  assert.equal(later.moves[0].finishedByInput, false);
+});
+test('a delayed flip holds its elements at their old boxes until it starts', () => {
+  const row = flipEl(100);
+  flip([row], () => boxAt(60), { delay: MOTION_MS.screen });
+  assert.equal(row.moves[0].options.delay, MOTION_MS.screen);
+  assert.equal(row.moves[0].options.fill, 'backwards');
+  finishAll();
+});
+test('flip plays nothing under reduced motion, with no box to start from, or when nothing moved', () => {
+  const reduced = flipEl(100, { reduced: true });
+  assert.equal(
+    flip([reduced], () => boxAt(60)),
+    false,
+  );
+  assert.equal(reduced.moves.length, 0);
+
+  const unknown = flipEl(100);
+  assert.equal(
+    flip([unknown], () => null),
+    false,
+  );
+  assert.equal(
+    flip([unknown], () => boxAt(100)),
+    false,
+    'the same place',
+  );
+  assert.equal(unknown.moves.length, 0);
 });
 test('the motion limits in script match the stylesheet’s tokens', () => {
   const css = fs.readFileSync(new URL('../src/ui/css/game.css', import.meta.url), 'utf8');
