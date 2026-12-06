@@ -6,7 +6,10 @@ import { esc, html } from '../html.js';
 
 export const KEYS_MAX = 6; // rows shown, the first of ROWS that both teams have numbers for
 const pct = v => `${formatNumber(Math.round(v * 100))}%`;
-const count = n => ({ v: n, text: formatNumber(n), sub: '' });
+const count = n => (Number.isFinite(n) ? { v: n, text: formatNumber(n), sub: '' } : null);
+// made of attempted, compared by makes: one for one is not better shooting than five for twelve
+const made = (m, a) =>
+  Number.isFinite(a) && Number.isFinite(m) ? { v: m, text: `${m}/${a}`, sub: '' } : null;
 // Each stat: what it is called, whether fewer is better, and one team's side of it ({ v, text, sub }: the value the
 // bars compare, the number shown, and the small figures under it), or null when that team has no such number.
 const ROWS = [
@@ -18,12 +21,8 @@ const ROWS = [
         ? { v: s.fga ? s.fgm / s.fga : 0, text: pct(s.fga ? s.fgm / s.fga : 0), sub: `${s.fgm}/${s.fga}` }
         : null,
   },
-  // threes by makes: one for one is not better shooting than five for twelve
-  {
-    key: 'tp',
-    label: () => t('box.tp'),
-    of: s => (Number.isFinite(s.tpa) ? { v: s.tpm, text: `${s.tpm}/${s.tpa}`, sub: '' } : null),
-  },
+  { key: 'tp', label: () => t('box.tp'), of: s => made(s.tpm, s.tpa) },
+  { key: 'ft', label: () => t('box.ft'), of: s => made(s.ftm, s.fta) },
   { key: 'reb', label: () => t('stats.rebounds'), of: s => count(s.reb) },
   { key: 'ast', label: () => t('stats.assists'), of: s => count(s.ast) },
   { key: 'tov', label: () => t('h2h.tov'), lower: true, of: s => count(s.tov) },

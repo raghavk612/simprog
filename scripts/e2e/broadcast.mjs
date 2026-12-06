@@ -13,38 +13,67 @@ const LOW = { graphics: 'low' }; // the gym's look plays no part here
 const PLAY_TIMEOUT_MS = 45_000; // one possession at 4×, on a machine that is busy
 const HOLD_SLACK_MS = 1_500; // the row's exit, and a busy machine's late timer
 
-// The save just before the possession for which pred(event, after) holds, in the game `start` is about to play.
+const RESEEDS = 60; // other games tried when the fixture's own has no such possession
+// The save just before the possession for which pred(event, after) holds, in the game `start` is about to play. A game
+// may simply not have one (a three that also makes a run is rare), so the same game is then tried with its random
+// stream moved on: still a season the game accepts, played by the same rules.
 function before(start, pred) {
-  let s = structuredClone(start);
-  if (!s.match) E.startMatch(s);
-  while (s.match) {
-    const next = structuredClone(s),
-      event = E.possession(next);
-    if (pred(event, next)) return s;
-    s = next;
+  for (let turn = 0; turn <= RESEEDS; turn++) {
+    let s = structuredClone(start);
+    s.seed = (s.seed + turn * 7919) >>> 0;
+    if (!s.match) E.startMatch(s);
+    while (s.match) {
+      const next = structuredClone(s),
+        event = E.possession(next);
+      if (pred(event, next)) return s;
+      s = next;
+    }
   }
-  throw Error('the fixture game has no such possession');
+  throw Error(`no such possession in ${RESEEDS + 1} games from the fixture`);
 }
 // The game's possessions so far, after a possession (the last one ends the match, whose result keeps the latest).
 const eventsOf = s => (s.match ?? s.results.at(-1)).events;
 const callsAfter = (s, side) => playCalls(eventsOf(s), side);
 // The saves these scenarios open, all from the fixtures' second game (scripts/fixtures.mjs: mid is one game in).
 const { mid } = buildSaves(new URL('../..', import.meta.url).pathname);
-// A result as an old save had it: no stored shots, no award, and a box score with only the scoring.
+// A result as an old save had it, from before the foul rules and before this layer: no stored totals, no award, no
+// clock on its possessions, and a box score with only the scoring.
 const withoutNewFields = s => {
   const old = structuredClone(s),
     r = old.results[0];
   delete r.shots;
   delete r.pog;
+  for (const e of r.events) {
+    delete e.clock;
+    delete e.tf;
+  }
   for (const line of Object.values(r.line))
-    for (const k of ['reb', 'ast', 'stl', 'blk', 'tov']) delete line[k];
+    for (const k of ['reb', 'ast', 'stl', 'blk', 'tov', 'pf', 'fta', 'ftm']) delete line[k];
   return old;
 };
+// A possession the game simply goes on from: it neither ends the game (the result takes the bug away) nor a quarter
+// (the break's dialog opens over it).
+const plain = after => !!after.match && !E.BREAKS.includes(after.match.possession);
 const FIX = {
-  three: before(mid, e => e.plays[0].three && e.plays[0].outcome === 'made'),
-  // one play that earns both calls: a three that also makes the run
-  both: before(mid, (e, after) =>
-    [0, 1].some(side => callsAfter(after, side).length === 2 && e.plays[side].three),
+  three: before(mid, (e, after) => plain(after) && e.plays[0].three && e.plays[0].outcome === 'made'),
+  // one play that earns both calls, a three that also makes the run, with the run still standing when the possession
+  // is over: the visitors' play, or the Kangs' with nothing back from the visitors
+  both: before(
+    mid,
+    (e, after) =>
+      plain(after) &&
+      ((callsAfter(after, 1).length === 2 && e.plays[1].three) ||
+        (callsAfter(after, 0).length === 2 && e.plays[0].three && !e.plays[1].points)),
+  ),
+  // and the same from the Kangs, but answered at once: the visitors score on their play (a basket that earns no call)
+  answered: before(
+    mid,
+    (e, after) =>
+      plain(after) &&
+      callsAfter(after, 0).length === 2 &&
+      e.plays[0].three &&
+      e.plays[1].points > 0 &&
+      callsAfter(after, 1).length === 0,
   ),
   half: before(mid, (e, after) => after.match?.possession === 32),
   first: before(mid, (e, after) => after.match?.possession === 16),
@@ -67,7 +96,7 @@ const press = (page, selector) => page.evaluate(sel => document.querySelector(se
 // showed at once, the figures the player of the game's points pass through, and the classes on "Keys to the game".
 const watch = page =>
   page.evaluate(() => {
-    const seen = (window.__seen = { classes: [], rows: [], most: 0, pts: [], keys: [] });
+    const seen = (window.__seen = { classes: [], rows: [], most: 0, pts: [], keys: [], away: [] });
     const add = (list, v) => void (list.includes(v) || list.push(v));
     const look = () => {
       const on = document.querySelectorAll('#app .bug-call.on');
@@ -77,6 +106,10 @@ const watch = page =>
       const row = on[0],
         key = row ? `${row.dataset.kind}|${row.querySelector('.bug-call-text').textContent}` : '';
       if (key !== (seen.rows.at(-1)?.key ?? '')) seen.rows.push({ key, at: performance.now() });
+      // the visitors' score on the bug, each time it changes
+      const away = document.querySelector('#app #live-away')?.textContent;
+      if (away !== undefined && away !== seen.away.at(-1)?.score)
+        seen.away.push({ score: away, at: performance.now() });
       const pts = document.querySelector('#modal .pog-n');
       if (pts && pts.textContent !== seen.pts.at(-1)) seen.pts.push(pts.textContent);
       for (const c of document.querySelector('#modal .keys')?.classList ?? []) add(seen.keys, c);
@@ -305,6 +338,43 @@ export const scenarios = [
         `the three is ${three.player}’s, with his ${three.pts} points`,
       );
       h.check(log.most === 1, `never two rows at once (${log.most})`);
+    },
+  },
+  {
+    name: 'broadcast live: a run that waited behind a three is never shown once the visitors have answered it',
+    viewport: DESKTOP,
+    save: SAVES.answered,
+    settings: LOW,
+    run: async (page, h) => {
+      // Arrange: the Kangs' three makes a run, and the visitors score on the same possession
+      const { event, s } = played('answered'),
+        [three, run] = callsAfter(s, 0);
+      h.check(
+        run.kind === 'run' && event.plays[1].points > 0,
+        `fixture: a ${run.n}–0 Kangs run, then the visitors score ${event.plays[1].points}`,
+      );
+      await openGame(page, h);
+      await watch(page);
+      // Act: at 4× the visitors' play resolves about a second after the Kangs', well inside the three's 3.6 s
+      await playTo(page, 'three');
+      await page.waitForFunction(() => window.__seen.away.length > 1, null, { timeout: PLAY_TIMEOUT_MS });
+      await rowGone(page);
+      await page.waitForTimeout(1000); // a row that waited would be showing by now
+      // Assert
+      const log = await seen(page),
+        answeredAt = log.away[1].at,
+        shown = log.rows.filter(r => r.key).map(r => ({ kind: r.key.split('|')[0], at: r.at })),
+        late = shown.filter(r => r.kind === 'run' && r.at > answeredAt);
+      h.check(
+        shown[0].kind === 'three' &&
+          log.rows.find(r => r.key).key === `three|${three.player} · ${three.pts} PTS`,
+        `the three is shown, ${three.player}’s`,
+      );
+      h.check(late.length === 0, `no run is shown after the visitors' answer (${late.length})`);
+      // on a machine too slow for the answer to beat the row's 3.6 s the run may show first, which is true then
+      if (shown.some(r => r.kind === 'run'))
+        h.log('the run showed before the answer came (a slow run of this scenario)');
+      else h.check(shown.length === 1, `only the three was shown (${shown.map(r => r.kind).join()})`);
     },
   },
   {

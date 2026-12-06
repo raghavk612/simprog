@@ -162,3 +162,37 @@ test('a bar with nothing to show is not drawn at all, so high contrast has no ho
     );
   assert.equal(bars.filter(b => b[3]).length, 3, 'both assist bars and the visitors’ turnover bar');
 });
+
+// ---- Under the foul rules: free throws are a row, and a turnover count nobody stored is left out ----
+test('with free throws in the totals they are the third row, made of attempted and compared by makes, and steals make room', async () => {
+  // Arrange
+  await setLanguage('en');
+  const totals = {
+    home: { ...TOTALS.home, ftm: 8, fta: 11 },
+    away: { ...TOTALS.away, ftm: 4, fta: 5 },
+  };
+  // Act
+  const rows = keysRows(totals),
+    ft = row(rows, 'ft');
+  // Assert
+  assert.deepEqual(
+    rows.map(r => r.key),
+    ['fg', 'tp', 'ft', 'reb', 'ast', 'tov'],
+  );
+  assert.equal(ft.label, 'FT');
+  assert.deepEqual([ft.home.text, ft.away.text], ['8/11', '4/5']);
+  assert.deepEqual(ft.bars, [1, 0.5], 'eight makes to four, though four of five is the better rate');
+  assert.equal(ft.lead, 'home');
+});
+test('a turnover count one team never had stored drops the row rather than show a guess', () => {
+  // Arrange: a result under the rules that lost its stored totals: the visitors' turnovers are unknown
+  const { tov, ...away } = TOTALS.away;
+  // Act
+  const rows = keysRows({ home: TOTALS.home, away });
+  // Assert
+  assert.equal(row(rows, 'tov'), undefined);
+  assert.deepEqual(
+    rows.map(r => r.key),
+    ['fg', 'tp', 'reb', 'ast', 'stl', 'blk'],
+  );
+});

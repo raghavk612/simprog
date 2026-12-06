@@ -239,3 +239,39 @@ test('any call more than a possession old is dropped, and one with no possession
   assert.equal(callStands(timeoutCall(2), events, 1), true);
   assert.equal(callStands({ kind: 'run', team: 'home', n: 6 }, [], 0), false, 'no plays, no run');
 });
+
+// ---- Free throws are points: in the shooter's total and in a run ----
+test('a shooter’s points on a three include his free throws, and an and-one three counts all four', () => {
+  // Arrange: he made two free throws on a fouled miss, then hits a three and the free throw after it
+  const fouled = {
+      outcome: 'miss',
+      points: 2,
+      foul: { kind: 'shooting', team: 'away' },
+      ft: { att: 2, made: 2 },
+    },
+    andOne = { ...three, points: 4, foul: { kind: 'shooting', team: 'away' }, ft: { att: 1, made: 1 } };
+  // Act
+  const calls = playCalls([ev(fouled), ev(andOne)], 0);
+  // Assert
+  assert.deepEqual(calls[0], { kind: 'three', team: 'home', player: 'Malhar Pawar', pts: 6 });
+  assert.deepEqual(
+    calls[1],
+    { kind: 'run', team: 'home', n: 6, said: true },
+    'and the six unanswered are a run',
+  );
+});
+test('a fouled three that misses is no made three, but its free throws add to a run and end the other team’s', () => {
+  // Arrange: the visitors score 2 and 2; the Kangs miss a three, are fouled and make all three free throws
+  const fouled = {
+    outcome: 'miss',
+    three: true,
+    points: 3,
+    foul: { kind: 'shooting', team: 'away' },
+    ft: { att: 3, made: 3 },
+  };
+  const events = [ev({}, two), ev({}, two), ev(fouled, two)];
+  // Act and assert
+  assert.deepEqual(playCalls(events, 0), [], 'three free throws: no three, and 3–0 is no run');
+  assert.deepEqual(playCalls(events, 1), [], 'the visitors’ 6–0 never was: the free throws answered at 4');
+  assert.deepEqual(playCalls([ev(fouled), ev(fouled)], 0), [{ kind: 'run', team: 'home', n: 6, said: true }]);
+});

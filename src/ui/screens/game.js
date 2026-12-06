@@ -9,7 +9,6 @@ import { state, plan, stages, teamLabel, ui } from '../store.js';
 import {
   html,
   esc,
-  capBadge,
   btn,
   hint,
   speedLabel,
@@ -26,6 +25,8 @@ import { render, stage } from '../shell.js';
 import { avatar } from '../avatar.js';
 import { playOnce } from '../uiMotion.js';
 import { gamedayHtml, startingPlan, TACTICS, PACES } from '../views/gameday.js';
+import { boxTable as boxView } from '../views/boxScore.js';
+import { bugModel } from '../views/scoreBug.js';
 import { fastBarHtml } from '../views/fastBar.js';
 import { segmentedHtml } from '../views/picker.js';
 import { callRowHtml } from '../views/bugCall.js';
@@ -46,61 +47,11 @@ if (typeof document !== 'undefined')
     true,
   );
 const feedStartsOpen = () => feedOpen && matchMedia('(min-width: 761px)').matches;
-/* ESPN-style box score: starters, bench, team totals. With `links` (the live game's compact box score) each name opens
-   that player's profile; the result dialog's box score has none, because a profile would replace that dialog. */
-export function boxTable(line, title, compact = false, links = compact) {
-  if (!line) return '';
-  const rows = Object.entries(line)
-    .map(([id, l]) => ({ p: state.players.find(p => p.id === +id), l }))
-    .filter(x => x.l.min > 0 || x.l.fga || x.l.reb || x.l.ast || x.l.stl || x.l.blk || x.l.tov);
-  if (!rows.length) return '';
-  const tot = rows.reduce((s, { l }) => {
-    for (const k of ['min', 'pts', 'reb', 'ast', 'stl', 'blk', 'fgm', 'fga', 'tpm', 'tpa', 'tov'])
-      s[k] = (s[k] || 0) + (l[k] || 0);
-    return s;
-  }, {});
-  // a figure an older save's line never had is a dash, never "undefined"
-  const n = v => v ?? '–';
-  const cells = l =>
-    compact
-      ? `<td><b>${n(l.pts)}</b></td><td>${n(l.reb)}</td><td>${n(l.ast)}</td><td>${n(l.stl)}</td><td>${n(l.blk)}</td>`
-      : `<td>${l.min ?? '—'}</td><td><b>${n(l.pts)}</b></td><td>${n(l.fgm)}-${n(l.fga)}</td><td>${n(l.tpm)}-${n(l.tpa)}</td><td>${n(l.reb)}</td><td>${n(l.ast)}</td><td>${n(l.stl)}</td><td>${n(l.blk)}</td><td>${n(l.tov)}</td>`;
-  const heads = (
-    compact
-      ? ['pts', 'reb', 'ast', 'stl', 'blk']
-      : ['min', 'pts', 'fg', 'tp', 'reb', 'ast', 'stl', 'blk', 'to']
-  ).map(h => t(`box.${h}`));
-  const group = (name, list) =>
-    list.length
-      ? html`
-        <tr class="box-group"><td>${name}</td>${heads.map(h => `<td>${esc(h)}</td>`).join('')}</tr>
-        ${list
-          .map(
-            ({ p, l }) => html`
-              <tr>
-                <td class="box-player">${links && p ? `<button class="box-name player-link" data-action="player" data-id="${p.id}">${esc(p.name)}</button>` : `<span class="box-name">${esc(p?.name ?? t('result.former'))}</span>`}${p ? capBadge(p.id) : ''} <span class="box-pos">${p && p.position[0] !== 'N' ? esc(p.position[0]) + ' ' : ''}#${p?.number ?? ''}</span></td>${cells(l)}
-              </tr>`,
-          )
-          .join('')}`
-      : '';
-  return html`
-    <div class="table-wrap box-score${compact ? ' compact' : ''}">
-      <table>
-        <caption>${esc(title)}</caption>
-        <tbody>
-          ${group(
-            tu('box.starters'),
-            rows.filter(x => x.l.start),
-          )}
-          ${group(
-            tu('box.bench'),
-            rows.filter(x => !x.l.start),
-          )}
-          <tr class="box-total"><td class="box-player">${tu('box.team')}</td>${cells(tot)}</tr>
-        </tbody>
-      </table>
-    </div>`;
-}
+/* The box score (views/boxScore.js) with this save's roster and captain. With `links` (the live game's compact box
+   score) each name opens that player's profile; the result dialog's box score has none, because a profile would replace
+   that dialog. */
+export const boxTable = (line, title, compact = false, links = compact) =>
+  boxView(line, title, { players: state.players, captain: state.captain, compact, links });
 // "How the model works", the panel Game day's button opens before tip-off and during the game.
 export function modelPanel() {
   const M = E.modelSnapshot(state),
@@ -114,12 +65,15 @@ export function modelPanel() {
     [t('impact.chemistry'), t('model.chemistry', { v: v(M.chem), pp: f(M.pp.chemistry) })],
     [t('impact.shotType'), t('model.shotType', { hi: f(M.shotHi), lo: f(M.shotLo) })],
     [t('impact.space'), t('model.space', { n: v(M.space) })],
-    [t('impact.tactics'), t('model.tactics', { scout: f(M.scout), pp: f(M.pp.tactics) })],
+    [t('impact.tactics'), t('model.tactics', { scout: f(M.scout), to: M.scoutTo, pp: f(M.pp.tactics) })],
     [
       t('impact.repertoire'),
       t('model.repertoire', { max: v(E.TUNING.repertoire * 100), pp: f(M.pp.repertoire) }),
     ],
-    [t('model.l.diff'), t('model.diff', { level: t(`level.${M.level}`), pp: f(M.diff) })],
+    [
+      t('model.l.diff'),
+      t('model.diff', { level: t(`level.${M.level}`), pp: f(M.diff), opp: f(M.opp), to: M.toEdge }),
+    ],
     [t('model.l.boost'), t('model.boost', { n: f(M.boost) })],
   ];
   const factors = [
@@ -219,15 +173,37 @@ function replayView() {
       ${btn(t('replay.back'), 'journal', 'secondary')}
     </div>`;
 }
+// The bug's rules fields (views/scoreBug.js): the team fouls under each side, with the bonus when it is on (outside the
+// sides' cells, whose clip-path would cut them off).
+const bugFouls = (side, b) => html`
+  <span class="bug-fouls ${side}" id="live-fouls-${side}"><span>${tu('bug.fouls')}</span> <b>${b.fouls[side]}</b><i class="bug-bonus"${b.bonus[side] ? '' : ' hidden'}>${tu('bug.bonus')}</i></span>`;
+/* While a possession is drawn the bug follows it (playback.js syncPresentation): the period, the clock where that
+   possession ended, the shot clock when its shot went up, and the team fouls then. Only what changed is written. */
+export function paintBug(b) {
+  const set = (sel, v) => {
+    const el = app.querySelector(sel);
+    if (el && el.textContent !== v) el.textContent = v;
+  };
+  set('#live-period', b.period);
+  set('#live-clock', b.clock);
+  set('#live-shot b', b.shot);
+  for (const side of ['home', 'away']) {
+    set(`#live-fouls-${side} b`, String(b.fouls[side]));
+    const lamp = app.querySelector(`#live-fouls-${side} .bug-bonus`);
+    if (lamp && lamp.hidden === b.bonus[side]) lamp.hidden = !b.bonus[side];
+  }
+}
 // The score bug. Its last child is the second row a big play grows for a moment (bugCall.js): drawn from what is
 // showing now, so a redraw mid-call keeps the row without playing its entrance again; while it shows the bug carries
 // CALLING, and the slogan (on a narrow window, the tag) gives the row its place.
 function scoreBug(m, o) {
-  const q =
-      m.possession > 64
-        ? t('bug.ot')
-        : t('bug.q', { n: Math.max(1, Math.min(4, Math.ceil(m.possession / 16))) }),
-    clock = `${Math.max(0, 8 - Math.floor((m.possession ? ((m.possession - 1) % 16) + 1 : 0) / 2))}:00`,
+  const p = arena.presentation(),
+    b = bugModel(
+      m,
+      p && arena.event?.number <= m.possession
+        ? { event: arena.event, index: p.index, resolved: p.resolved }
+        : {},
+    ),
     P = state ? plan() : null,
     tag =
       P && state.week >= P.cut
@@ -242,16 +218,17 @@ function scoreBug(m, o) {
         <div class="bug-name">
           <b>${esc(up(t('game.kangs')))}</b><small>${state.wins}–${state.losses} · <span class="bug-to" role="img" aria-label="${esc(t('bug.timeouts', { n: to }))}">${[0, 1, 2].map(i => `<i class="${i < to ? 'on' : ''}"></i>`).join('')}</span></small>
         </div>
-        <strong id="live-home">${arena.presentation()?.home ?? m.home}</strong>
+        <strong id="live-home">${p?.home ?? m.home}</strong>
       </div>
       <div class="bug-mid">
-        <span>${esc(q)}</span><strong>${clock}</strong><small>${tu('bug.poss', { n: m.possession })}</small>
+        <span id="live-period">${esc(b.period)}</span><div class="bug-clock"><strong id="live-clock">${b.clock}</strong><span class="bug-shot" id="live-shot" title="${esc(t('bug.shotTitle'))}"><i>${tu('bug.shot')}</i> <b>${b.shot}</b></span></div>
       </div>
       <div class="bug-team away">
-        <strong id="live-away">${arena.presentation()?.away ?? m.away}</strong>
+        <strong id="live-away">${p?.away ?? m.away}</strong>
         <div class="bug-name"><b>${esc(crestText(o.opponent))}</b><small>${esc(o.opponent)}</small></div>
         ${oppMark(o.opponent, 'bug-logo', `<span class="bug-crest">${esc(crestText(o.opponent)).slice(0, 3)}</span>`)}
       </div>
+      ${bugFouls('home', b)}${bugFouls('away', b)}
       <span class="bug-slogan">${tu('bug.slogan')}</span>
       ${callRowHtml(callNow())}
     </div>`;

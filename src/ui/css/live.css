@@ -6,8 +6,9 @@
 
 /* ---- The score bug's second row ----
    For about three and a half seconds the bug grows a row that calls a made three, a run or a timeout. It hangs under
-   the bug where the slogan stands (over the gym, so nothing on the page moves), and on a narrow window, where the
-   drawers' row is under the bug, it stands on top of the bug in the tag's place. It slides out from behind the bug's
+   the bug where the slogan stands, between the teams' foul plates (over the gym, so nothing on the page moves), and on
+   a narrow window, where the foul plates and the drawers' row are under the bug, it stands on top of the bug in the
+   tag's place. It slides out from behind the bug's
    plates and back (bug-call-in and -out, played once), and a gold band crosses it once (bug-call-flash, which Fewer
    flashes leaves out). Pointers pass through it. */
 .bug2k .bug-call {
@@ -23,7 +24,8 @@
   align-items: center;
   gap: 10px;
   width: fit-content;
-  max-width: calc(100% - 44px);
+  /* between the two teams' foul plates, which hang under the bug's ends (style.css .bug-fouls) */
+  max-width: calc(100% - 270px);
   min-height: var(--bc-h);
   margin: 0 auto;
   padding: 0 calc(var(--bc-s) + 14px) 3px calc(var(--bc-s) + 8px);

@@ -79,12 +79,15 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/title.js`      | the title: its plates (`titlePlates`), focus and controller maths; no DOM     |
 | `views/nextGame.js`   | the next game as a matchup: its model, the bar's tile, Home's item; no DOM    |
 | `views/ticker.js`     | the ticker's headlines from the save (`tickerModel`), `tickerHtml`; no DOM    |
+| `views/scoreBug.js`   | the score bug's clock, shot clock, team fouls, bonus; the call's foul note    |
+| `views/boxScore.js`   | the box score (`boxTable`): FT and PF columns, fouled out, totals; no DOM     |
 | `views/picker.js`     | the pickers: `segmentedHtml` (a row of plates), `dropdownHtml`; no DOM        |
 | `views/sectionHub.js` | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM      |
 | `views/staff.js`      | Staff: the coaches' cards and the upgrades' tiles (`staffHtml`); no DOM       |
 | `views/staffArt.js`   | Staff's own art: the coaches' portraits, the Nutrition plan's scene; no DOM   |
 | `views/bugCall.js`    | the score bug's calls: which plays earn one (`playCalls`), its words; no DOM  |
 | `views/keys.js`       | "Keys to the game": the head-to-head rows (`keysRows`), `keysHtml`; no DOM    |
+| `views/pog.js`        | the player of the game: his card and his line (`pogHtml`); no DOM             |
 | `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
 
 ## Adding things
@@ -233,22 +236,32 @@ write templates over as many lines as you like. Put text from the save or the da
   for a made three ("3PT · the shooter · his points so far"), a run of `RUN_MIN` (6) unanswered points or more
   ("8–0 · Kangs run") and a timeout ("Timeout · Kangs · 2 left"). `playback.js reportPlay` asks `playCalls` what the
   play that just resolved has earned; the Kangs' timeout is called once the page is redrawn after the huddle
-  (`actions.js LANDED`). One row at a time: one more waits, a newer one takes its place (`queued`). It hangs under the
-  bug in the slogan's place, over the gym, so nothing moves; on a window up to 760 px wide (the bug's own breakpoint)
-  it stands on top of the bug in the tag's place, clear of the drawers. It slides out from behind the bug and back
+  (`actions.js LANDED`). Free throws are points like any others: in the shooter's total and in a run. One row at a
+  time: one more waits, a newer one takes its place (`queued`), and a call that waited is shown only if it still
+  stands when its turn comes (`callStands`): a run the other team has answered, or any call more than a possession
+  old, is dropped unseen. Leaving the game page, a replay and the final whistle clear the calls. It hangs under the
+  bug in the slogan's place, between the two teams' foul plates, over the gym, so nothing moves; on a window up to
+  760 px wide (the bug's own breakpoint) it stands on top of the bug in the tag's place, clear of the drawers. It slides out from behind the bug and back
   (`bug-call-in`, `bug-call-out`) and a gold band crosses it once (`bug-call-flash`), each a class for `playOnce`: under
   reduced motion the row is still text, and Fewer flashes has no band. The row is in module state as well as the DOM,
-  so a redraw mid-call keeps it (`scoreBug` draws `callNow()`). It is decoration for a screen reader, which hears the
-  play where it resolves and a run with it. A replay and an instant (simmed) possession call nothing.
+  so a redraw mid-call keeps it (`scoreBug` draws `callNow()`; the bug carries `bug-calling` meanwhile, a class and
+  not `:has()`, because the bug's score is rewritten every frame of a play). It is decoration for a screen reader,
+  which hears the play where it resolves, and a run as it first reaches 6, 10 and 15 (`RUN_SAID`), not every time it
+  grows. A replay and an instant (simmed) possession call nothing.
   **"Keys to the game"** (`views/keys.js`): at halftime (in the quarter break's table's place) and in the result
-  dialog, up to six rows from `E.teamTotals` (a match, or a result: `finish()` stores the whole game's shots as
-  `result.shots`, since a result keeps only its last plays; an older result has five rows without the shooting). Each
+  dialog, up to six rows (FG%, threes, free throws, rebounds, assists, turnovers) from `E.teamTotals`: a match, or a
+  result, for which `finish()` stores both teams' field goals, free throws and turnovers for the whole game as
+  `result.shots`, since a result keeps only its last plays. A turnover is a steal against the team or a turnover of
+  its own, counted from the plays, never the other side's steals alone. A figure nobody stored is left out, never
+  guessed: a result without stored totals loses the rows it cannot fill, and one from before the foul rules, when a
+  turnover was always a steal, has rebounds, assists, turnovers, steals and blocks. Each
   row has both numbers and two bars that start at the stat and run outwards, scaled against each other; where fewer is
   better (turnovers) the lengths swap, so the better team always has the longer bar, and the row says "Fewer is
   better". A table to a screen reader (ARIA roles), bars to the eye. The bars grow once, each row `--t-stagger` after
-  the one before (`keys-grow`). **The player of the game** (`screens/results.js`): the engine's pick
-  (`E.playerOfGame`, its game score) as his player card, `inert` (a profile would replace the dialog), beside his line;
-  points, rebounds and assists count up once (`countTo`). The board is sized by its dialog (container queries): card
+  the one before (`keys-grow`). A bar of no length is not drawn. **The player of the game** (`views/pog.js`): the
+  engine's pick (`E.playerOfGame`, its game score) as his player card, `inert` (a profile would replace the dialog) and
+  still (no Legend's glow in a dialog), beside his line; points, rebounds and assists count up once (`countTo`). A
+  figure an old result never stored is a dash, never NaN. The board is sized by its dialog (container queries): card
   beside panel from 540 px, stacked under that. `scripts/e2e/broadcast.mjs` checks all three.
 
 - **The Staff page** (`views/staff.js`, `css/staff.css`): the three assistant coaches are character cards and the four

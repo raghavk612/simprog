@@ -547,7 +547,13 @@ export default {
     rebound: 'Rimbalzo',
   },
   contest: { open: 'tiro libero', tight: 'tiro molto contrastato', contested: 'tiro contrastato' },
-  outcome: { made: 'a segno', miss: 'sbagliato', block: 'stoppata', steal: 'palla rubata' },
+  outcome: {
+    made: 'a segno',
+    miss: 'sbagliato',
+    block: 'stoppata',
+    steal: 'palla rubata',
+    turnover: 'palla persa',
+  },
   impact: {
     repertoire: 'Repertorio di mosse',
     skill: 'Abilità',
@@ -1113,6 +1119,23 @@ export default {
       'Rimbalzo… {{rebounder}}.',
       '{{rebounder}} fa pulizia sotto.',
     ],
+    to: {
+      pass: '{{name}} sbaglia il passaggio… palla persa.',
+      travel: '{{name}} muove il piede perno… passi, palla persa.',
+      shotclock: 'Scadono i 30 secondi per {{name}}… violazione, palla persa.',
+      offensive: '{{name}} carica {{def}} con la spalla… sfondamento, palla persa.',
+    },
+    foul: {
+      shooting: 'Fallo di {{fouler}} sul tiro.',
+      andOne: 'E uno! Fallo di {{fouler}}.',
+      common: 'Fallo di {{fouler}} a rimbalzo.',
+      bonus: 'Fallo di {{fouler}} a rimbalzo… è bonus: due tiri liberi.',
+    },
+    ft: {
+      line: '{{name}} segna {{made}} tiri liberi su {{att}}.',
+      andOne: '{{name}} segna il tiro libero aggiuntivo.',
+      andOneMiss: '{{name}} sbaglia il tiro libero aggiuntivo.',
+    },
   },
   // Decision-trail and result lines written by the simulation.
   log: {
@@ -1453,6 +1476,10 @@ export default {
     starters: 'Titolari',
     bench: 'Panchina',
     team: 'Squadra',
+    ft: 'TL',
+    pf: 'FP',
+    fo: '5F',
+    fouledOut: 'Uscito per falli',
   },
   tier: { rookie: 'Rookie', standard: 'All-Star', elite: 'Hall of Fame' },
   arch: {
@@ -1515,12 +1542,25 @@ export default {
   },
   bug: {
     aria: 'Tabellone',
-    q: 'Q{{n}}',
     ot: 'SUPPL',
-    poss: 'Poss. {{n}}',
     timeouts: '{{n}} timeout rimasti',
     slogan: 'Sempre in ascesa',
+    period: {
+      1: '1°',
+      2: '2°',
+      3: '3°',
+      4: '4°',
+    },
+    otN: '{{n}}° SUPPL',
+    shot: 'Tiro',
+    shotTitle: 'Cronometro dei tiri: secondi rimasti all’ultimo tiro',
+    fouls: 'Falli',
+    bonus: 'Bonus',
     call: {
+      pf1: '{{name}}: 1 fallo.',
+      pf: '{{name}}: {{n}} falli.',
+      bonusHome: 'Kangs: 5 falli di squadra, gli ospiti sono in bonus.',
+      bonusAway: 'Ospiti: 5 falli di squadra, i Kangs sono in bonus.',
       scorer: '{{player}} · {{pts}} PT',
       run: 'Parziale {{team}}',
       runSay: '{{team}}: parziale di {{n}}–0.',
@@ -2324,10 +2364,10 @@ export default {
       'Tipo di tiro: una schiacciata parte fino a {{hi}} pp meglio, una tripla in step-back {{lo}} pp.',
     space: 'Spazio: un tiro libero aggiunge fino a {{n}} pp, uno marcato ne toglie fino a {{n}} pp.',
     tactics:
-      'Tattica: {{scout}} pp dopo lo scouting, più fino a 4 pp dalle risposte a stampa o casella. Adesso: {{pp}} pp.',
+      'Tattica: {{scout}} pp dopo lo scouting, e le palle perse a partita cambiano per ogni squadra (ospiti +{{to}}, Kangs −{{to}}); più fino a 4 pp dalle risposte a stampa o casella. Adesso: {{pp}} pp.',
     repertoire:
       'Repertorio di mosse: le difese leggono una squadra con poche mosse. Con tutto l’albero delle abilità bloccato, ogni tiro dei Kangs perde {{max}} pp, meno a ogni mossa sbloccata. Adesso: {{pp}} pp.',
-    diff: 'Difficoltà: {{level}} modifica ogni tiro dei Kangs di {{pp}} pp.',
+    diff: 'Difficoltà: {{level}} modifica ogni tiro dei Kangs di {{pp}} pp e ogni tiro degli ospiti di {{opp}} pp, e gli ospiti perdono palla circa {{to}} volte in più a partita dei Kangs.',
     boost: 'Un timeout aggiunge {{n}} pp per i possessi successivi.',
     total: 'Con le medie di oggi, prima di tipo di tiro e spazio, un tiro tipico dei Kangs è circa {{n}}%.',
     note: 'Rubate e stoppate si decidono prima della probabilità di tiro. È un modello di gioco, non una previsione del basket reale.',
@@ -2491,6 +2531,15 @@ export default {
     scorer: 'Miglior marcatore: {{name}}, {{value}} PT/P',
     tokens: 'Ultima partita: +{{n}} gettoni',
     topic: 'Tema: {{topic}}',
+  },
+  sub: {
+    sit: '{{a}} si siede con {{pf}} falli; entra {{b}}.',
+    back: '{{a}} rientra al posto di {{b}}.',
+    out: '{{a}} esce per cinque falli; entra {{b}}.',
+    gone: '{{a}} esce per cinque falli.',
+    on: '{{a}} ha cinque falli, ma non c’è nessuno che possa entrare: resta in campo.',
+    oppOut: '{{a}} esce per cinque falli.',
+    stay: '{{a}} esce per cinque falli; {{b}} resta in campo.',
   },
   h2h: {
     title: 'Chiavi della partita',
