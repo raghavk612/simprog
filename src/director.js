@@ -4,7 +4,7 @@
 //   wide        -> the high wide angle at the start of a possession
 //   track       -> the low sideline camera on a long lens, following the ball handler
 //   baseline    -> the end-zone camera behind the play (visitors' finishes)
-//   freeThrow   -> behind the shooter, looking at the rim (jump shots), everyone in focus
+//   freeThrow   -> behind the shooter, looking at the rim (jump shots, and the free throws), everyone in focus
 //   replayClose -> the low corner camera at the rim (replays), with depth of field
 //   player      -> the existing first-person view (home drives and dunks)
 // Cameras move on critically damped springs (frame-rate independent) with a little look-ahead, and cut (no glide)
@@ -231,9 +231,14 @@ export class Director {
       }
     }
     this.last = { x: f.x, z: f.z };
+    // free throws (src/freeThrows.js, drawn by the Arena after the play that earned them) are watched from behind the
+    // shooter at the line: the free-throw angle, as its name says
+    const fts = a.stop?.i === pr.index && a.stop.sc.kind === 'ft';
     const shot = follow
       ? 'track'
-      : pickShot(ct, { team: clip.team, kind: clip.kind, replay: a.replaying, outcome: clip.outcome });
+      : fts
+        ? 'freeThrow'
+        : pickShot(ct, { team: clip.team, kind: clip.kind, replay: a.replaying, outcome: clip.outcome });
     const cut = shot !== this.shot && (this.shot === null || CUTS.has(shot) || CUTS.has(this.shot));
     if (shot !== this.shot) {
       if (this.shot === 'player' && a.fpLook) a.controls.target.copy(a.fpLook);

@@ -4,7 +4,7 @@ import * as E from '../engine.js';
 import { up, t, tu, localeTag } from '../i18n/index.js';
 import { CLIP_SECONDS } from '../basketball.js';
 import { play } from '../audio.js';
-import { commentaryText as commentary, feedLines, logText, tv } from '../narrative.js';
+import { commentaryText as commentary, logText, tv } from '../narrative.js';
 import { speak } from '../speech.js';
 import { getSound, getA11y } from '../settings.js';
 import { announce } from '../a11y.js';
@@ -15,6 +15,7 @@ import { setCamera, render, applyArena, go } from './shell.js';
 import { show } from './dialogs.js';
 import { whyHtml, paintBug } from './screens/game.js';
 import { bugModel, foulNote, periodName } from './views/scoreBug.js';
+import { callPlay, feedRows } from './views/playFeed.js';
 import { result } from './screens/results.js';
 import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
@@ -138,7 +139,7 @@ export function reportPlay(p) {
   const own = p.clip.source ?? p.clip; // the play itself, not the gym's copy of it (basketball.js presentClip)
   for (const cue of F.cuesOf(own)) play(cue);
   crowdReaction(own);
-  const line = callLine(p.clip, !ui.replayEvent && (state.match || ui.closingMatch), p.index);
+  const line = callLine(p, !ui.replayEvent && (state.match || ui.closingMatch));
   const spoke = speak(line, {
     tag: localeTag(),
     muted: getSound().muted,
@@ -150,10 +151,28 @@ export function reportPlay(p) {
       : `${line} ${t('a11y.score', { home: p.home, away: p.away })}`,
   );
 }
+// Each free throw once, as its ball reaches the rim (the gym draws them after the play: src/freeThrows.js): the swish or
+// the iron, and the score read out for screen-reader users.
+let ftCued = { id: '', shots: 0, made: 0 }; // the free throws of the possession being drawn already read out
+export function reportFreeThrow(p) {
+  const s = p.stoppage;
+  if (s?.kind !== 'ft') return;
+  const id = `${arena.run}|${p.index}`;
+  if (ftCued.id !== id) ftCued = { id, shots: 0, made: 0 };
+  if (s.shots <= ftCued.shots) return;
+  play(s.made > ftCued.made ? 'swish' : 'rim');
+  ftCued = { id, shots: s.shots, made: s.made };
+  // the last one: how they went (the call tells it now), with the score
+  const score = t('a11y.score', { home: p.home, away: p.away });
+  announce(p.ftAhead ? score : `${commentary(callPlay(p, arena.clips).clip)} ${score}`);
+}
 // The play call once a play is resolved: its commentary, then what a foul on it means (the fouler's count, a team's
 // fifth foul). A replay has no whole game to count in, so it gets the commentary alone.
-const callLine = (clip, m, index) =>
-  [commentary(clip), m ? foulNote(m, arena.event, index) : ''].filter(Boolean).join(' ');
+// Which play it tells, and without its free throws while they are still to come in the gym: views/playFeed.js callPlay.
+const callLine = (p, m) => {
+  const { clip, index } = callPlay(p, arena.clips);
+  return [commentary(clip), m ? foulNote(m, arena.event, index) : ''].filter(Boolean).join(' ');
+};
 export function syncPresentation(p) {
   if (!p) return;
   if ($('#live-home')) $('#live-home').textContent = p.home;
@@ -167,29 +186,25 @@ export function syncPresentation(p) {
     paintBug(bugModel(live, { event: arena.event, index: p.index, resolved: p.resolved }));
   const call = $('.play-call');
   if (call)
-    call.textContent = p.resolved
-      ? callLine(p.clip, live, p.index)
-      : t('game.look', {
-          player: p.clip.player,
-          phase: phase(p.phase),
-          contest: t(`contest.${p.clip.contest}`),
-        });
+    call.textContent =
+      p.resolved || p.ftHeld
+        ? callLine(p, live)
+        : t('game.look', {
+            player: p.clip.player,
+            phase: phase(p.phase),
+            contest: t(`contest.${p.clip.contest}`),
+          });
   const feed = $('.play-feed');
   if (feed) {
     const m = state.match || ui.closingMatch;
-    const rows = ui.replayEvent
-      ? p.index === 1 && p.resolved
-        ? arena.clips.map(commentary).reverse()
-        : p.index === 0 && !p.resolved
-          ? []
-          : [commentary(arena.clips[0])]
-      : m
-        ? p.index === 1 && p.resolved
-          ? feedLines(m)
-          : p.index === 0 && !p.resolved
-            ? feedLines(m).slice(2)
-            : feedLines(m).slice(1)
-        : [];
+    // (the possession's plays as they resolve; one whose free throws are to come, without them: views/playFeed.js)
+    const rows = feedRows({
+      match: m,
+      replay: !!ui.replayEvent,
+      clips: arena.clips,
+      p,
+      number: arena.event?.number,
+    });
     feed.innerHTML = rows.map((text, i) => `<p class="${i === 0 ? 'new' : ''}">${esc(text)}</p>`).join('');
   }
   if (p.resolved && p.clip?.impacts) {

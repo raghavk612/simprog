@@ -1,7 +1,7 @@
 // Shows text the simulation wrote (commentary, decision trail, result summary) in the interface language.
 // The engine stores English text plus a small structured record; anything without a record, such as older saves, is shown as stored.
 import { t, up, has, section } from './i18n/index.js';
-import { renderCommentary } from './basketball.js';
+import { renderCommentary, fieldGoal } from './basketball.js';
 // Words from the roster and schedule data (positions, grades, game types, prospects) and the translation each one has.
 export const VALUES = {
   Guard: 'pos.guard',
@@ -77,7 +77,9 @@ export function logText(entry) {
 export const reasonText = result =>
   result.why ? t(result.why.scouted ? 'log.reasonWithScouting' : 'log.reason', result.why) : result.reason;
 // The live play-by-play feed, one line per stored line. feedMeta says what each line is; saves from before it existed show their stored text.
-export function feedLines(match) {
+// hold ({n, team}): that possession's play is told without its free throws (they are still to come in the gym:
+// ui/views/playFeed.js).
+export function feedLines(match, hold = null) {
   const aligned = Array.isArray(match.feedMeta) && match.feedMeta.length === match.feed.length;
   return match.feed.map((line, i) => {
     const meta = aligned ? match.feedMeta[i] : null;
@@ -90,9 +92,13 @@ export function feedLines(match) {
       return has(`timeout.feed.${meta.m}`)
         ? `${up(t('timeout.feedPrefix'))} · ${t(`timeout.feed.${meta.m}`)}`
         : line;
-    const play = match.events[meta.n - 1]?.plays?.[meta.team === 'home' ? 0 : 1];
+    const play = match.events[meta.n - 1]?.plays?.[meta.team === 'home' ? 0 : 1],
+      told =
+        play?.ft && hold && hold.n === meta.n && hold.team === meta.team
+          ? { ...play, points: fieldGoal(play), ft: undefined }
+          : play;
     return play
-      ? `${up(t(meta.team === 'home' ? 'game.kangs' : 'game.visitors'))} · ${commentaryText(play)}`
+      ? `${up(t(meta.team === 'home' ? 'game.kangs' : 'game.visitors'))} · ${commentaryText(told)}`
       : line;
   });
 }

@@ -21,3 +21,17 @@ Task 2: fix round 1 → 25b6c07 (I1, M1–M6; 1015/1015); scoped re-review dispa
 Task 2: fix round 1/5 (7 addressed, 0 open; commits 091ec62..25b6c07; hc check:ui clean)
 Task 2: complete (commits ce35444..25b6c07, review clean after 1 fix round)
 Ruling: merge Tasks 1–2 to main and deploy now (standing authorization for big ready changes) — rules + their display are a coherent, reviewed unit; trace for Task 2 not run but only the board texture input changed and golden tests pass, Task 3 runs the fixed trace — cost if wrong: a revert on main
+Deploy: Tasks 1–2 + Safari hasOwn merged to main as c3dca62/8f732b7, 1015/1015, Pages run 47610680024 success; branch fast-forwarded to 8f732b7
+Task 3: dispatched (BASE 8f732b7) with carried minors: trace script keeps #scene shown (commit it), gym turnovers look like steals
+Task 3: implementer back b8bc623..bde7237 (controller re-ran npm test after its late rename: 1024/1024; trace 22 old scenes identical, 4,640 frames, none frozen); review dispatched
+Ruling: six players on the lane spaces, not eight — NFHS allows at most 4 defenders + 2 offense on the marked spaces; the spec (WIAA rules) outranks the plan's "eight" — cost if wrong: one table
+Ruling: "2.2–3.2 s per attempt" read as scene length / attempts — the first attempt carries the walk to the line — cost if wrong: retime the walk
+Task 3: review → spec ✅, changes requested (I1 feed shows FT result before the free throws are drawn; 7 minors)
+Ruling: promote M1 (sprint to the line), M2 (play call never shows the Kangs' FT result), M4 (rules trace scenes truncated), M5 (ball flies back to the shooter on its own) into fix round 1 — M2 shares I1's cause, M1/M5 are what a judge sees in the scene, M4 is the proof — cost if wrong: a longer fix round
+Task 3: minor (deferred): M3 charge has no contact/fall
+Task 3: minor (deferred): M6 0.25 s rebound and 0.1 s hold after a missed last FT
+Task 3: minor (deferred): M7 full trace takes ~40 min
+Task 3: fix round 1 back (b4a5518, report 2b32737; 1026/1026; trace 22 old scenes identical). Concerns: no cut on court/follow/player cams so walk stays 0.65 s; no official drawn for the bounce pass; M3 deferred. Scoped re-review dispatched (sonnet).
+Task 3: complete (commits 3681075..b4a5518, review clean after fix round 1; re-review approved)
+Task 3: minor (deferred): no cut on court/player/follow cams or reduced motion, walk stays 0.65 s
+Task 3: minor (deferred): spoken line omits FT result; only the screen-reader announce at the last shot gives it
