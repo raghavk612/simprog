@@ -920,6 +920,8 @@ export default {
       'Three.js disegna il gioco 3D; livelli HTML accessibili gestiscono i moduli e i comandi dell’allenatore. I prefab di Unity non vengono eseguiti nel browser: i modelli con licenza tra motori vengono importati come GLB.',
     logos:
       'Loghi delle mascotte avversarie forniti dal team del progetto a scopo identificativo; i marchi appartengono alle rispettive scuole.',
+    rivalry:
+      'Serate di partita: Juanita come rivale cittadina dei Kangs è una scelta del gioco per la sua serata di rivalità, non un’affermazione sulle scuole reali.',
   },
   rules: {
     kicker: 'Il manuale dell’allenatore',
@@ -2551,5 +2553,14 @@ export default {
     on: '{{a}} ha cinque falli, ma non c’è nessuno che possa entrare: resta in campo.',
     oppOut: '{{a}} esce per cinque falli.',
     stay: '{{a}} esce per cinque falli; {{b}} resta in campo.',
+  },
+  stakes: {
+    opener: 'Partita d’esordio',
+    finale: 'Ultima della stagione regolare',
+    senior: 'Serata dei senior',
+    rivalry: 'Rivali cittadini: {{opp}}',
+    run: 'Vincere o andare a casa',
+    clinchState: 'Vinci e sei nella fase statale',
+    clinchTitle: 'Vinci e sei nella fase per il titolo',
   },
 };

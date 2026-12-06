@@ -27,6 +27,7 @@ import { playOnce } from '../uiMotion.js';
 import { gamedayHtml, startingPlan, TACTICS, PACES } from '../views/gameday.js';
 import { boxTable as boxView } from '../views/boxScore.js';
 import { bugModel } from '../views/scoreBug.js';
+import { gameStakes, bugThemes } from '../../stakes.js';
 import { fastBarHtml } from '../views/fastBar.js';
 import { segmentedHtml } from '../views/picker.js';
 import { demo } from '../demo.js';
@@ -200,13 +201,19 @@ function scoreBug(m, o) {
         : {},
     ),
     P = state ? plan() : null,
-    tag =
-      P && state.week >= P.cut
+    // the night's stakes (src/stakes.js) for the game on the bug: the one just finished while its last play is shown
+    stakes = gameStakes(state, ui.closingMatch ? state.results.length - 1 : state.week),
+    night = bugThemes(stakes)
+      .map(x => ` bug-night-${x}`)
+      .join(''),
+    tag = stakes.line
+      ? esc(up(t(stakes.line.key, stakes.line.params)))
+      : P && state.week >= P.cut
         ? up(stages().run)
         : `${esc(up(teamLabel()))} · ${esc(up(tv(o.type || 'Regular Season')))}`,
     to = Math.max(0, m.timeouts ?? 0);
   return html`
-    <div class="score-strip bug2k" role="group" aria-label="${esc(t('bug.aria'))}">
+    <div class="score-strip bug2k${night}" role="group" aria-label="${esc(t('bug.aria'))}">
       <span class="bug-tag">${tag}</span>
       <div class="bug-team home">
         <img src="${LOGO_WHITE}" alt="">

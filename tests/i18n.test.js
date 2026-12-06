@@ -28,6 +28,7 @@ import { SOUND_KEYS } from '../src/audio.js';
 import { SKILL_TREE } from '../src/skills.js';
 import { ACTIONS } from '../src/keys.js';
 import { HEX_AXES } from '../src/ui/views/profile.js';
+import { STAKES_TAGS } from '../src/stakes.js';
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 // The interface: main.js and everything in src/ui/.
 const UI = [
@@ -138,6 +139,9 @@ test('every key built at run time resolves to a string for each value it can tak
     need.push(`tutorial.name.${l.chapter}`);
     for (const st of l.steps) need.push(...stepKeys(l, st));
   }
+  // Game nights (src/stakes.js): a line for every tag, the clinch in each level's run.
+  for (const v of STAKES_TAGS.filter(x => x !== 'clinch')) need.push(`stakes.${v}`);
+  need.push('stakes.clinchState', 'stakes.clinchTitle');
   for (const v of ['done', 'dismissed', 'armed', 'new']) need.push(`tutorial.status.${v}`);
   for (const v of HEX_AXES) need.push(`pf.axis.${v}`); // the profile's hexagon, one label an axis
   for (const v of TIP_LEVELS) need.push(`settings.game.tipsOptions.${v}`);

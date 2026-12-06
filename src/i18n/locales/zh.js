@@ -857,6 +857,7 @@ export default {
     render:
       'Three.js 负责渲染 3D 游戏；无障碍的 HTML 层负责表单和教练操作。Unity 预制件不会在浏览器中运行：获得许可的跨引擎模型以 GLB 格式导入。',
     logos: '对手校吉祥物标志由项目团队提供，仅用于识别；商标归各校所有。',
+    rivalry: '比赛之夜：把 Juanita 设为 Kangs 的同城对手是游戏为对手之夜所做的选择，并非对真实学校的说法。',
   },
   rules: {
     kicker: '教练手册',
@@ -2321,5 +2322,14 @@ export default {
     on: '{{a}}已经五次犯规，但无人可以替换：他继续比赛。',
     oppOut: '{{a}}五犯离场。',
     stay: '{{a}}五犯离场，{{b}}留在场上。',
+  },
+  stakes: {
+    opener: '揭幕战',
+    finale: '常规赛收官战',
+    senior: '毕业生之夜',
+    rivalry: '同城对手：{{opp}}',
+    run: '不胜即淘汰',
+    clinchState: '赢下就进入州赛阶段',
+    clinchTitle: '赢下就进入冠军争夺阶段',
   },
 };
