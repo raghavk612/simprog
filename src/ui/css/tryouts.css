@@ -1,0 +1,484 @@
+/* The Tryouts page (src/ui/views/tryouts.js, src/ui/screens/breaks.js): what the laptop and the phone layouts share.
+   A scouting board: the plate that says what the team needs, then a tile per tryout. A tile is a dark plate with cut
+   corners, like a Staff card, that stays dark in light mode: the tryout's player card (card.css draws it; this file
+   only sizes it, gives it its tier's rim and its two faces), how he compares with the starter he would have to beat
+   as a chip, his figures, and the two plates, Scout and Sign, which are the Staff page's plate (staff.css): Sign in
+   the Shop's green, Scout the quieter one, each with its cost on a dark plate in gold, never the purple.
+
+   A card lies face down until the tryout is scouted: the crest where his portrait will be, and a "?" for the potential
+   and the work ethic. Scouting turns it over once (.ty-reveal and .ty-flash, played by breaks.js through playOnce):
+   a face-down copy shakes and turns away, a beam in the tier's colour rises behind it, and the card turns in.
+   A tile is a size container, measured in lines of its own text: a narrow one stands (the card over the words), and
+   one at least 24em wide lies on its side (the card beside them), so a phone's wide tile turns into a standing one
+   when the text size grows. tryouts.full.css and tryouts.compact.css only set the grids. High contrast and forced
+   colours are at the end of a11y.css. */
+
+/* ---- A card's tier, by overall: the rim's colour, and the beam's ----
+   TODO(card-tiers): feat/card-tiers gives the player card these five tiers and their colours as tokens; once it is
+   in, take the rim from the card's own tier class and delete these mixes. */
+.ty-tile {
+  --ty-tier: var(--tier-gold);
+}
+.ty-t-bronze {
+  --ty-tier: color-mix(in srgb, var(--ses-shooting) 58%, var(--pc-face-3));
+}
+.ty-t-silver {
+  --ty-tier: color-mix(in srgb, var(--tier-base) 55%, var(--art-ink));
+}
+.ty-t-elite {
+  --ty-tier: var(--tier-silver);
+}
+.ty-t-legend {
+  --ty-tier: var(--ses-bond);
+}
+
+/* ---- What the team needs: a plate over the tiles, its name on a slanted slab in the Shop's green ---- */
+.tryouts {
+  margin: 0 0 24px;
+}
+.ty-needs {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 4px 22px;
+  overflow: hidden;
+  margin: 0 0 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.ty-needs-h {
+  --s: 14px;
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 10px calc(var(--s) + 16px) 10px 16px;
+  color: var(--sec-shop-ink);
+  font: italic 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* the slab: wider than its words to the left, where the plate clips it, so only its right edge leans */
+.ty-needs-h::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--s) / 2) 0 -40px;
+  z-index: -1;
+  background: var(--sec-shop);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.ty-needs-list {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 34px;
+  min-width: 0;
+  margin: 0;
+  padding: 9px 14px 9px 0;
+}
+.ty-needs-list > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ty-needs-list dt {
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ty-needs-list dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+  color: var(--ink-2);
+  font: 600 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+}
+.ty-needs-list dd > b {
+  color: var(--ink);
+  font: italic 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.ty-none {
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+/* ---- A tile: the plate with its cut corners is the ::before, so the tile stays a rectangle ---- */
+.ty-grid {
+  display: grid;
+  gap: 14px;
+}
+.ty-tile {
+  --rim: color-mix(in srgb, var(--art-ink) 30%, var(--art-plate));
+  --cut: 14px;
+  --ty-card: calc(170px * var(--ts, 1) * var(--ls, 1));
+  container: ty-tile / inline-size;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  color: color-mix(in srgb, var(--art-ink) 80%, transparent);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+}
+.ty-in {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 12px 12px;
+}
+@container ty-tile (min-width: 24em) {
+  .ty-in {
+    --ty-card: calc(140px * var(--ts, 1) * var(--ls, 1));
+    grid-template-columns: min(45%, var(--ty-card)) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 10px 12px;
+    padding: 12px 10px 10px;
+  }
+  .ty-act {
+    grid-column: 1 / -1;
+  }
+}
+.ty-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 2px solid var(--rim);
+  background: var(--art-plate);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+.ty-tile:is(:hover, :focus-within) {
+  --rim: var(--ty-tier);
+}
+
+/* ---- The card: the player card at the tile's size, in its tier's rim. The stage is the card's own box, so the
+   reveal's copy lies exactly over it, and it is its own stacking context, so the beam stays behind both. It is never
+   wider than its tile, and the card fills it. ---- */
+.ty-stage {
+  position: relative;
+  isolation: isolate;
+  justify-self: center;
+  width: min(100%, var(--ty-card));
+}
+.ty-tile .ty-card {
+  --pc-w: 100%;
+  --pc-rim: var(--ty-tier);
+}
+/* the card's own white, whatever the page gives a paragraph */
+.ty-ovr {
+  margin: 0;
+  color: var(--art-ink);
+}
+.ty-name {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+/* The two lines under the name: what scouting tells. A value that has no room beside its label goes under it (a
+   narrow card, a long word), so a label is cut only where it is wider than the plate by itself. */
+.ty-slot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(2 * var(--pc-u)) calc(5 * var(--pc-u));
+  width: 100%;
+  min-height: calc(17 * var(--pc-u));
+  margin: calc(3 * var(--pc-u)) 0 0;
+}
+.ty-slot > i {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--pc-ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  font-style: normal;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ty-slot > b {
+  flex: none;
+  color: var(--tier-gold);
+  font: italic 800
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(19 * var(--pc-u)),
+      calc(19px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    0.9 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+/* the stars: gold where earned, an outline where not */
+.ty-slot > .ty-stars {
+  display: flex;
+  gap: 1px;
+}
+.ty-stars > svg {
+  width: calc(9px * var(--ts, 1) * var(--ls, 1));
+  height: calc(9px * var(--ts, 1) * var(--ls, 1));
+  fill: none;
+  stroke: color-mix(in srgb, var(--art-ink) 55%, transparent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.ty-stars > svg.on {
+  fill: var(--tier-gold);
+  stroke: var(--tier-gold);
+}
+/* not known yet: the "?" on a small dark plate, in the rim's colour */
+.ty-slot > .ty-q {
+  min-width: calc(22 * var(--pc-u));
+  padding: calc(1 * var(--pc-u)) calc(6 * var(--pc-u));
+  background: color-mix(in srgb, var(--art-ink) 12%, transparent);
+  color: var(--art-ink);
+  text-align: center;
+}
+/* Face down: a dark face, and the crest where the portrait will be. */
+.ty-down .pc-face {
+  background: var(--pc-plate);
+}
+.ty-down .pc-plate::before {
+  background: color-mix(in srgb, var(--pc-face-3) 70%, var(--pc-plate));
+}
+.ty-down .pc-num {
+  display: none;
+}
+.ty-crest {
+  position: absolute;
+  top: 13cqh;
+  right: calc(var(--fs) * 0.25 + 5cqw);
+  display: grid;
+  place-items: center;
+  width: 46cqw;
+  height: 32cqh;
+}
+.ty-crest > img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* ---- Beside the card: who he is, the comparison and his figures ---- */
+.ty-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.ty-kind {
+  color: color-mix(in srgb, var(--art-ink) 72%, transparent);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.15 var(--display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ty-fit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0;
+  line-height: 1.35;
+}
+/* The verdict: a chip with its own mark and edge. He would start: the Shop's green; else the card's own grey. */
+.ty-chip {
+  --chip: color-mix(in srgb, var(--art-ink) 55%, var(--art-plate));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 7px;
+  border-left: 3px solid var(--chip);
+  background: color-mix(in srgb, var(--chip) 16%, var(--art-plate));
+  color: var(--art-ink);
+  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.25 var(--body);
+}
+.ty-fit.is-start > .ty-chip {
+  --chip: var(--sec-shop);
+}
+.ty-chip > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--chip);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ty-fit-note {
+  color: color-mix(in srgb, var(--art-ink) 74%, transparent);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+.ty-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 5px;
+  margin: 0;
+  line-height: 1.35;
+}
+.ty-facts > span {
+  padding: 3px 7px;
+  background: color-mix(in srgb, var(--art-ink) 9%, transparent);
+  color: color-mix(in srgb, var(--art-ink) 78%, transparent);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  white-space: nowrap;
+}
+.ty-facts b {
+  color: var(--art-ink);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- The foot: Scout, then Sign, each with its reason under it when it cannot be pressed ---- */
+.ty-act {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: end;
+  min-width: 0;
+}
+.ty-act > :is(.sf-buy, .sf-why) {
+  flex: none;
+}
+/* Scout is the quieter plate: the card's own grey, its word in white. */
+.ty-tile .sf-buy.ty-scout:not(:disabled) {
+  color: var(--art-ink);
+}
+.ty-tile .sf-buy.ty-scout:not(:disabled)::before {
+  background: color-mix(in srgb, var(--art-ink) 22%, var(--art-plate));
+}
+.ty-tile .sf-buy.ty-scout:hover:not(:disabled)::before {
+  background: color-mix(in srgb, var(--art-ink) 32%, var(--art-plate));
+}
+.ty-tile .sf-buy.ty-scout:active:not(:disabled)::before {
+  background: color-mix(in srgb, var(--art-ink) 16%, var(--art-plate));
+}
+
+/* ---- The reveal (breaks.js scoutLanded). The card under it is already face up, as render() drew it.
+   .ty-fx lies over the card: a face-down copy, and the beam behind both. The copy shakes (game.css's shake, half of
+   --t-feedback), then turns away over the first half of the turn; the card waits edge-on and turns in over the second.
+   The two halves are --t-feedback, and the whole is --t-reveal. The beam is .ty-flash's, so Fewer flashes plays the
+   turn without it. Only transform and opacity move. ---- */
+.ty-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ty-fx > .ty-card {
+  position: absolute;
+  inset: 0;
+  width: auto;
+}
+.ty-beam {
+  position: absolute;
+  top: -9%;
+  bottom: -9%;
+  left: 14%;
+  z-index: -1;
+  width: 72%;
+  background: var(--ty-tier);
+  box-shadow: 0 0 34px 12px color-mix(in srgb, var(--ty-tier) 55%, transparent);
+  opacity: 0;
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+@keyframes ty-turn-out {
+  from {
+    transform: perspective(900px) rotateY(0deg);
+  }
+  to {
+    transform: perspective(900px) rotateY(90deg) scale(1.06);
+  }
+}
+@keyframes ty-turn-in {
+  from {
+    transform: perspective(900px) rotateY(-90deg) scale(1.06);
+  }
+  to {
+    transform: perspective(900px) rotateY(0deg);
+  }
+}
+@keyframes ty-beam {
+  0% {
+    opacity: 0;
+    transform: skewX(calc(-1 * atan(var(--slant)))) scale(0.5, 0.3);
+  }
+  30% {
+    opacity: 0.9;
+    transform: skewX(calc(-1 * atan(var(--slant)))) scale(1, 1);
+  }
+  66% {
+    opacity: 0.8;
+    transform: skewX(calc(-1 * atan(var(--slant)))) scale(1.25, 1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: skewX(calc(-1 * atan(var(--slant)))) scale(1.7, 1.1);
+  }
+}
+.ty-reveal > .ty-fx > .ty-card {
+  animation:
+    shake calc(var(--t-feedback) / 2) var(--ease-game),
+    ty-turn-out calc(var(--t-feedback) / 2) cubic-bezier(0.5, 0, 0.9, 0.6) calc(var(--t-feedback) / 2)
+      forwards;
+}
+.ty-reveal > .ty-up {
+  animation: ty-turn-in calc(var(--t-feedback) / 2) var(--ease-game) var(--t-feedback) backwards;
+}
+.ty-flash > .ty-fx > .ty-beam {
+  animation: ty-beam var(--t-reveal) var(--ease-game);
+}
+/* Skip: in the tile's corner while the reveal plays, never under a finger's 44px. */
+.ty-skip {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 3;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 12px;
+  border: 2px solid color-mix(in srgb, var(--art-ink) 45%, var(--art-plate));
+  border-radius: 0;
+  background: var(--art-dark);
+  color: var(--art-ink);
+  font: italic 800 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ty-skip:hover:not(:disabled) {
+  background: var(--art-plate);
+  filter: none;
+}
+.ty-skip:focus-visible {
+  outline: 3px solid var(--art-focus);
+  outline-offset: 2px;
+}

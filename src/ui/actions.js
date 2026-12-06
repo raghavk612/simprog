@@ -69,9 +69,16 @@ import {
   cancelPick,
 } from './screens/roster.js';
 import { bestFiveStands } from './views/court.js';
-import { playOnce } from './uiMotion.js';
+import { finishAll, playOnce } from './uiMotion.js';
 import { toggleCard, takeDay, startPractice, nextDrill, fillFrom } from './screens/prep.js';
-import { unlockSkill, pickSkill, setGearPlayer, setGearFilter, staffLanded } from './screens/breaks.js';
+import {
+  unlockSkill,
+  pickSkill,
+  setGearPlayer,
+  setGearFilter,
+  staffLanded,
+  scoutLanded,
+} from './screens/breaks.js';
 import {
   wearKit,
   stepJerseyPlayer,
@@ -119,6 +126,9 @@ const ACTIONS = {
 
   // The skip link above every page
   skip: () => skipToMain(),
+  // Tryouts: the Skip plate on a card's reveal. A press or a key has ended the reveal before this runs (any input
+  // does); this is for a click that came with neither (a screen reader's, a switch's).
+  'scout-skip': () => finishAll(),
 
   // Title screen and moving between pages
   title: click(() => {
@@ -319,10 +329,12 @@ const FOCUS_AFTER = {
   dismiss: ['.office-section [data-action="hire"]:not(:disabled)', '.page-head h1'],
   release: ['.page-head h1'],
 };
-// What plays once on the redrawn page after a season action: the Staff card that was just hired or bought.
+// What plays once on the redrawn page after a season action: the Staff card that was just hired or bought, and the
+// tryout's card that was just scouted.
 const LANDED = {
   hire: el => staffLanded(el.dataset.key),
   upgrade: el => staffLanded(el.dataset.key),
+  'scout-prospect': el => scoutLanded(el.dataset.id),
 };
 function refocus(a) {
   const now = document.activeElement;

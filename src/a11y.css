@@ -161,8 +161,15 @@
     .sf-name,
     .sf-stat > b,
     .sf-unit,
-    .sf-card .sf-buy,
-    .sf-stamp
+    :is(.sf-card, .ty-tile) .sf-buy,
+    .sf-stamp,
+    .ty-needs-h,
+    .ty-needs-list dt,
+    .ty-needs-list dd > b,
+    .ty-slot > i,
+    .ty-slot > b,
+    .ty-kind,
+    .ty-skip
   ) {
   font-style: normal;
   font-synthesis-style: none;
@@ -2410,11 +2417,11 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .sf-card.is-taken :is(.sf-stat > b, .sf-up) {
   color: var(--ink);
 }
-.a11y-high-contrast .sf-card :is(.sf-buy, .sf-stamp)::before,
+.a11y-high-contrast :is(.sf-card, .ty-tile) :is(.sf-buy, .sf-stamp)::before,
 .a11y-high-contrast .sf-price::before {
   display: none;
 }
-.a11y-high-contrast .sf-card .sf-buy:disabled {
+.a11y-high-contrast :is(.sf-card, .ty-tile) .sf-buy:disabled {
   border-style: dashed;
 }
 .a11y-high-contrast .sf-buy > .sf-price {
@@ -2446,7 +2453,7 @@ dialog:has(.settings) .modal-content {
   .sf-art,
   .sf-coach .sf-top,
   .sf-h::before,
-  .sf-card :is(.sf-buy, .sf-stamp)::before,
+  :is(.sf-card, .ty-tile) :is(.sf-buy, .sf-stamp)::before,
   .sf-price::before {
     display: none;
   }
@@ -2469,7 +2476,7 @@ dialog:has(.settings) .modal-content {
   .sf-stamp {
     border: 2px solid Highlight;
   }
-  .sf-card .sf-buy:disabled {
+  :is(.sf-card, .ty-tile) .sf-buy:disabled {
     border-style: dashed;
     color: GrayText;
   }
@@ -2480,5 +2487,82 @@ dialog:has(.settings) .modal-content {
   .sf-coin {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+}
+
+/* ---- The Tryouts page (src/ui/css/tryouts.css) in high contrast and forced colours: a tile is a plain box in an
+   outline, white on black, with the player card's own high-contrast look (above); the needs plate's slab is white
+   with black words; a chip, a figure and a "?" each stand in an outline. Scout and Sign are the Staff page's plates,
+   and take its rules. ---- */
+.a11y-high-contrast .ty-needs {
+  border-color: var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast .ty-needs-h {
+  color: var(--page);
+}
+.a11y-high-contrast .ty-needs-h::before {
+  background: var(--ink);
+}
+.a11y-high-contrast .ty-tile,
+.a11y-high-contrast .ty-needs-list :is(dt, dd),
+.a11y-high-contrast :is(.ty-kind, .ty-fit-note, .ty-facts > span, .ty-slot > i) {
+  color: var(--ink);
+}
+.a11y-high-contrast .ty-tile::before {
+  border-color: var(--ink);
+  background: var(--page);
+  clip-path: none;
+}
+.a11y-high-contrast .ty-chip {
+  outline: 1px solid var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast :is(.ty-facts > span, .ty-slot > .ty-q) {
+  outline: 1px solid var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast .ty-slot > b {
+  color: var(--score);
+}
+.a11y-high-contrast .ty-slot > .ty-q {
+  color: var(--ink);
+}
+.a11y-high-contrast .ty-stars > svg {
+  stroke: var(--ink);
+}
+.a11y-high-contrast .ty-stars > svg.on {
+  fill: var(--score);
+  stroke: var(--score);
+}
+.a11y-high-contrast .ty-skip {
+  border-color: var(--ink);
+  background: var(--page);
+  color: var(--ink);
+}
+@media (forced-colors: active) {
+  .ty-needs-h::before,
+  .ty-crest,
+  .ty-beam {
+    display: none;
+  }
+  .ty-needs-h {
+    border-right: 1px solid CanvasText;
+    color: CanvasText;
+  }
+  .ty-tile::before {
+    clip-path: none;
+  }
+  .ty-chip,
+  .ty-facts > span,
+  .ty-slot > .ty-q {
+    border: 1px solid CanvasText;
+  }
+  .ty-chip > svg,
+  .ty-stars > svg {
+    stroke: CanvasText;
+  }
+  .ty-stars > svg.on {
+    fill: CanvasText;
   }
 }

@@ -178,7 +178,7 @@ test('every key built at run time resolves to a string for each value it can tak
   for (const v of ['fresh', 'rested', 'tired', 'exhausted']) need.push(`rv.energy.${v}`); // energyLevel()
   for (const v of ['fired', 'content', 'restless', 'unhappy']) need.push(`rv.morale.${v}`); // moraleLevel()
   for (const v of ['injured', 'gpa', 'tired']) need.push(`lineup.${v}`); // E.lineupIssues reasons
-  for (const a of ['over', 'under']) for (const b of ['Pos', 'Any']) need.push(`recruit.${a}${b}`); // fitLine()
+  for (const v of ['over', 'under']) need.push(`recruit.${v}`); // fitWords()
   for (const v of ['Guard', 'Forward', 'Center']) need.push(`rv.short.${v}`); // positionBalance()
   for (const v of ['senior', 'junior', 'sophomore', 'prospect', 'tryout']) need.push(`year.${v}`);
   for (const v of ['injured', 'ineligible', 'exhausted']) need.push(`status.${v}`);

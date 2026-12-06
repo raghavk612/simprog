@@ -1,0 +1,25 @@
+/* The Tryouts page on a phone (compact mode). Every selector starts with :root[data-mode='compact']; what both layouts
+   share is tryouts.css. Upright, the tiles are one column, each on its side (the card on the left, the comparison and
+   the figures beside it, the plates across its foot); sideways there is room for two of them in a row. */
+:root[data-mode='compact'] .ty-needs {
+  flex-direction: column;
+  gap: 0;
+}
+:root[data-mode='compact'] .ty-needs-h {
+  align-self: flex-start;
+  padding-block: 7px;
+  font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .ty-needs-list {
+  gap: 8px 22px;
+  padding: 9px 12px 10px;
+}
+:root[data-mode='compact'] .ty-needs-list dd > b {
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .ty-grid {
+  gap: 10px;
+}
+:root[data-mode='compact'][data-facing='sideways'] .ty-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(330px * var(--ts, 1) * var(--ls, 1))), 1fr));
+}
