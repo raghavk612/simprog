@@ -69,6 +69,15 @@ export function modelPanel() {
       t('model.repertoire', { max: v(E.TUNING.repertoire * 100), pp: f(M.pp.repertoire) }),
     ],
     [
+      t('impact.court'),
+      t('model.court', {
+        home: f(E.HOME_COURT.base),
+        big: f(E.HOME_COURT.big),
+        pp: f(M.pp.court),
+        opp: f(M.oppCourt),
+      }),
+    ],
+    [
       t('model.l.diff'),
       t('model.diff', { level: t(`level.${M.level}`), pp: f(M.diff), opp: f(M.opp), to: M.toEdge }),
     ],

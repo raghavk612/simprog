@@ -236,11 +236,14 @@ test('the repertoire penalty scales with the share of the tree still locked', ()
   assert.ok(Math.abs(E.modelSnapshot(game()).pp.repertoire + E.TUNING.repertoire * 100) < 1e-9);
   assert.equal(E.modelSnapshot(Object.assign(game(), { skills: ALL })).pp.repertoire, 0);
 });
+// The tree's real effect on the make rate is about one point (400 seeded games: +1.1 before the home court, +1.0 with it):
+// the whole tree takes the repertoire penalty away but also brings more threes. Over 40 games a +1 point bar sat inside
+// the noise, so this plays 120 and asks for half a point.
 test('a team with the whole tree makes a higher share of its shots than a basic-only team', () => {
   const rate = skills => {
     let made = 0,
       shots = 0;
-    for (let seed = 1; seed <= 40; seed++) {
+    for (let seed = 1; seed <= 120; seed++) {
       const s = game(seed);
       if (skills) s.skills = skills;
       E.startMatch(s);
@@ -255,5 +258,5 @@ test('a team with the whole tree makes a higher share of its shots than a basic-
   };
   const basic = rate(null),
     full = rate(ALL);
-  assert.ok(full > basic + 0.01, `full ${full.toFixed(3)} vs basic ${basic.toFixed(3)}`);
+  assert.ok(full > basic + 0.005, `full ${full.toFixed(3)} vs basic ${basic.toFixed(3)}`);
 });

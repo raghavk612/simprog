@@ -16,9 +16,9 @@
 //
 // `line` is the one sentence a screen shows, picked from the tags by LINE_PRIORITY: an elimination game says "Win or
 // go home" even against Juanita. `tags` lists every tag that applies, in that same order.
-import { seasonPlan, lastHomeGame } from './engine.js';
+import { seasonPlan, lastHomeGame, RIVAL } from './engine.js';
 
-export const RIVAL = 'Juanita';
+export { RIVAL };
 export const STAKES_TAGS = ['run', 'clinch', 'rivalry', 'senior', 'finale', 'opener'];
 export const LINE_PRIORITY = STAKES_TAGS;
 // The score bug's themes: gold for the run, a second accent stripe for the rivalry, white for Senior Night. They

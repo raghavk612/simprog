@@ -51,7 +51,7 @@ import { nextGameModel, nextGameTileHtml } from './views/nextGame.js';
 import { tickerHtml, tickerModel } from './views/ticker.js';
 import { noteTickerRoll, syncTicker, tickerPaused } from './ticker.js';
 import { demo, renderDemoGuide, leaveDemo } from './demo.js';
-import { syncPresentation } from './playback.js';
+import { syncPresentation, restCrowd } from './playback.js';
 import { notify } from './toast.js';
 import { nthKeys, scrollPlaces, restoreScroll } from './renderKeep.js';
 import { syncPickers } from './picker.js';
@@ -453,10 +453,17 @@ export function goByHand(v, { nav = false, way = false, push = true } = {}) {
     rest();
   });
 }
-// The ambient crowd runs only during a live game.
+// The ambient crowd runs only during a live game, its last possession included (closingMatch), at the game's level
+// (playback.js: restCrowd between possessions, syncPresentation while one is drawn).
 export function syncCrowd() {
-  if (view === 'game' && state?.match && !ui.replayEvent && !modal.open) startCrowd();
-  else stopCrowd();
+  if (view === 'game' && (state?.match || ui.closingMatch) && !ui.replayEvent && !modal.open) {
+    restCrowd();
+    startCrowd();
+  } else {
+    stopCrowd();
+    // away from the live game the fans keep only their basket cheer (a dialog over the game keeps its level)
+    if (view !== 'game' || ui.replayEvent) arena.crowdLevel = null;
+  }
 }
 const pageName = v => (v === 'landing' ? t('meta.title') : t(`nav.${v}`));
 // Going back a level with the browser's back (the Android button, an iOS edge swipe), so it never leaves the game from

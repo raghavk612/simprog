@@ -563,6 +563,7 @@ export default {
     shotType: 'Type de tir',
     space: 'Espace',
     tactics: 'Tactique',
+    court: 'Avantage du terrain',
   },
   stats: {
     assists: 'Passes décisives',
@@ -2418,6 +2419,8 @@ export default {
       'Avec les moyennes actuelles, avant le type de tir et l’espace, un tir typique des Kangs est à environ {{n}} %.',
     note: 'Les interceptions et les contres sont décidés avant la probabilité de tir. C’est un modèle de jeu, pas une prédiction du vrai basket.',
     l: { base: 'Probabilité de départ', diff: 'Difficulté', boost: 'Temps mort', total: 'Tir typique' },
+    court:
+      "Avantage du terrain : le public vaut {{home}} pp aux tirs de l'équipe qui reçoit, {{big}} pp contre Juanita ou en phase à élimination. À l'extérieur, c'est l'adversaire qui en profite ; sur terrain neutre, personne. Prochain match : Kangs {{pp}} pp, visiteurs {{opp}} pp.",
   },
   code: {
     kicker: 'Code de saison',
@@ -2609,5 +2612,13 @@ export default {
     clinchState: 'Gagnez et c’est le parcours de l’État',
     clinchTitle: 'Gagnez et c’est le parcours du titre',
     rivalryNight: 'Soirée de rivalité',
+  },
+  crowd: {
+    runUs: 'Les Kangs signent un {{n}}–0.',
+    runUsAn: 'Les Kangs signent un {{n}}–0.',
+    runThem: '{{opp}} signe un {{n}}–0.',
+    runThemAn: '{{opp}} signe un {{n}}–0.',
+    finalMinute: "Moins d'une minute à jouer, {{n}} points d'écart.",
+    finalMinuteTied: "Moins d'une minute à jouer, et c'est l'égalité.",
   },
 };
