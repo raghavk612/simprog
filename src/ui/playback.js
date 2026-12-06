@@ -138,7 +138,7 @@ export function reportPlay(p) {
   const own = p.clip.source ?? p.clip; // the play itself, not the gym's copy of it (basketball.js presentClip)
   for (const cue of F.cuesOf(own)) play(cue);
   crowdReaction(own);
-  const line = callLine(p.clip, !ui.replayEvent && (state.match || ui.closingMatch), p.index);
+  const line = callLine(p.clip, !ui.replayEvent && (state.match || ui.closingMatch), p.index, p.ftAhead);
   const spoke = speak(line, {
     tag: localeTag(),
     muted: getSound().muted,
@@ -150,10 +150,29 @@ export function reportPlay(p) {
       : `${line} ${t('a11y.score', { home: p.home, away: p.away })}`,
   );
 }
+// Each free throw once, as its ball reaches the rim (the gym draws them after the play: src/freeThrows.js): the swish or
+// the iron, and the score read out for screen-reader users.
+let ftCued = { id: '', shots: 0, made: 0 }; // the free throws of the possession being drawn already read out
+export function reportFreeThrow(p) {
+  const s = p.stoppage;
+  if (s?.kind !== 'ft') return;
+  const id = `${arena.run}|${p.index}`;
+  if (ftCued.id !== id) ftCued = { id, shots: 0, made: 0 };
+  if (s.shots <= ftCued.shots) return;
+  play(s.made > ftCued.made ? 'swish' : 'rim');
+  ftCued = { id, shots: s.shots, made: s.made };
+  announce(t('a11y.score', { home: p.home, away: p.away }));
+}
 // The play call once a play is resolved: its commentary, then what a foul on it means (the fouler's count, a team's
 // fifth foul). A replay has no whole game to count in, so it gets the commentary alone.
-const callLine = (clip, m, index) =>
-  [commentary(clip), m ? foulNote(m, arena.event, index) : ''].filter(Boolean).join(' ');
+// While its free throws are still to come in the gym, a play's call leaves out how they went.
+const callLine = (clip, m, index, ftAhead = false) =>
+  [
+    commentary(ftAhead ? { ...clip, source: { ...(clip.source ?? clip), ft: undefined } } : clip),
+    m ? foulNote(m, arena.event, index) : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 export function syncPresentation(p) {
   if (!p) return;
   if ($('#live-home')) $('#live-home').textContent = p.home;
@@ -168,7 +187,7 @@ export function syncPresentation(p) {
   const call = $('.play-call');
   if (call)
     call.textContent = p.resolved
-      ? callLine(p.clip, live, p.index)
+      ? callLine(p.clip, live, p.index, p.ftAhead)
       : t('game.look', {
           player: p.clip.player,
           phase: phase(p.phase),
