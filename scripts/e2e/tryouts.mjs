@@ -1,7 +1,8 @@
 // Scenarios for the Tryouts page (src/ui/views/tryouts.js, src/ui/screens/breaks.js, src/ui/css/tryouts.css): a card
 // lies face down until its tryout is scouted and holds nothing scouting would tell; scouting spends its tokens, is in
-// the save before anything moves, and plays the reveal once (a shake, a beam, the turn, the count), which Skip and any
-// input end, reduced motion never starts and Fewer flashes plays without its beam; Sign spends its cost and moves him
+// the save before anything moves, and plays the reveal once (a shake, a beam, the turn, then the potential and the work
+// ethic counting in, while the OVR holds its figure), which Skip and any input end, reduced motion never starts and
+// Fewer flashes plays without its beam; a key pressed during it never signs him; Sign spends its cost and moves him
 // to the roster; a plate that cannot be pressed says why next to it; the screen's one purple button; and the tiles
 // on a phone, upright and on its side, in the longest languages.
 import * as E from '../../src/engine.js';
@@ -95,7 +96,10 @@ function tryoutsNow(saveKey) {
             .map(e => Math.max(box(e).right - r.right, r.left - box(e).left)),
         ),
       ),
-      playing: [...tile.querySelector('.ty-stage').classList].filter(c => c !== 'ty-stage'),
+      playing: [
+        ...tile.querySelector('.ty-stage').classList,
+        ...(tile.querySelector('.ty-stars')?.classList ?? []),
+      ].filter(c => !['ty-stage', 'ty-stars'].includes(c)),
       fx: !!tile.querySelector('.ty-fx'),
       skip: !!tile.querySelector('.ty-skip'),
     };
@@ -117,6 +121,7 @@ function tryoutsNow(saveKey) {
       : active?.classList.contains('ty-name')
         ? `name:${active.closest('.ty-tile')?.dataset.id}`
         : (active?.tagName ?? ''),
+    toasts: [...document.querySelectorAll('#toast .toast-card')].map(words),
     wide: document.documentElement.scrollWidth - innerWidth,
   };
 }
@@ -130,9 +135,23 @@ async function scoutAndRead([id, saveKey]) {
   await new Promise(done => setTimeout(done, 0));
   const now = tile(),
     stage = now.querySelector('.ty-stage'),
-    saved = JSON.parse(localStorage.getItem(saveKey));
+    saved = JSON.parse(localStorage.getItem(saveKey)),
+    skip = now.querySelector('.ty-skip')?.getBoundingClientRect(),
+    card = stage.getBoundingClientRect(),
+    active = document.activeElement;
   return {
-    saved: { tokens: saved.tokens, scouted: !!saved.scoutedProspects?.[id] },
+    saved: {
+      tokens: saved.tokens,
+      scouted: !!saved.scoutedProspects?.[id],
+      skill: saved.pool.find(p => p.id === id)?.skill,
+    },
+    ovr: stage.querySelector(':scope > .ty-card .ty-ovr b').textContent.trim(),
+    pot: stage.querySelector(':scope > .ty-card .ty-pot')?.textContent.trim() ?? null,
+    counting: !!stage.querySelector(':scope > .ty-card .ty-stars.ty-count'),
+    focus: active?.classList.contains('ty-name')
+      ? `name:${active.closest('.ty-tile')?.dataset.id}`
+      : (active?.dataset?.action ?? active?.tagName ?? ''),
+    toasts: document.querySelectorAll('#toast .toast-card').length,
     face: stage.querySelector(':scope > .ty-card').classList.contains('ty-up') ? 'up' : 'down',
     stars: stage.querySelectorAll(':scope > .ty-card .ty-stars > svg.on').length,
     label: stage.querySelector(':scope > .ty-card .ty-stars')?.getAttribute('aria-label') ?? '',
@@ -141,9 +160,13 @@ async function scoutAndRead([id, saveKey]) {
     copyTells: !!stage.querySelector('.ty-fx :is(.ty-pot, .ty-stars, .pc-port)'),
     copyHidden: stage.querySelector('.ty-fx')?.getAttribute('aria-hidden') === 'true',
     skip: now.querySelector('.ty-skip')?.textContent.trim() ?? '',
-    skipBox: (r => (r ? [Math.round(r.width), Math.round(r.height)] : null))(
-      now.querySelector('.ty-skip')?.getBoundingClientRect(),
-    ),
+    // how much of the card the Skip tag covers, in px each way (0 × 0: none of it)
+    skipOverCard: skip
+      ? [
+          Math.max(0, Math.round(Math.min(skip.right, card.right) - Math.max(skip.left, card.left))),
+          Math.max(0, Math.round(Math.min(skip.bottom, card.bottom) - Math.max(skip.top, card.top))),
+        ]
+      : null,
     motions: stage.getAnimations({ subtree: true }).map(a => ({
       name: a.animationName,
       ms: a.effect.getTiming().duration,
@@ -178,10 +201,21 @@ function purpleButtons() {
 const now = page => page.evaluate(tryoutsNow, SAVE_KEY);
 const scout = (page, id) => page.evaluate(scoutAndRead, [id, SAVE_KEY]);
 const revealOver = page =>
-  page.waitForFunction(() => !document.querySelector('#app :is(.ty-skip, .ty-fx)'), null, {
+  page.waitForFunction(() => !document.querySelector('#app :is(.ty-skip, .ty-fx, .ty-count)'), null, {
     polling: 'raf',
     timeout: END_TIMEOUT_MS,
   });
+// Skip while the reveal plays: on the tile, a 44 px target (its hit area, as the harness measures it), and over none of
+// the card.
+async function checkSkip(h, start, id) {
+  h.check(start.skip === 'Skip', `Skip is on the tile (${start.skip})`);
+  const small = await h.targets(`#app .ty-tile[data-id="${id}"]`);
+  h.check(!small.length, `and is a 44 px target (${small.join('; ')})`);
+  h.check(
+    start.skipOverCard?.some(n => n === 0),
+    `and covers none of the card (${start.skipOverCard?.join(' × ')} px)`,
+  );
+}
 // A tile at the end of its reveal: no copy, no Skip, nothing playing, and the figures the engine gives.
 function checkEnded(h, tile, traits, when) {
   h.check(!tile.fx && !tile.skip, `${when}: the copy and Skip are gone (${tile.fx}, ${tile.skip})`);
@@ -284,11 +318,12 @@ export const scenarios = [
       );
       h.check(/ty-down/.test(start.copy), `over a face-down copy (${start.copy})`);
       h.check(!start.copyTells && start.copyHidden, 'which tells nothing and is hidden from screen readers');
-      h.check(start.skip === 'Skip', `Skip is on the tile (${start.skip})`);
-      h.check(
-        start.skipBox?.every(n => n >= 44),
-        `and is a 44 px target (${start.skipBox})`,
-      );
+      await checkSkip(h, start, id);
+      h.check(start.focus === `name:${id}`, `focus is on his name, not on a plate (${start.focus})`);
+      h.check(start.toasts === 0, `no notification says the figures before the card does (${start.toasts})`);
+      h.check(start.ovr === before.byId[id].ovr, `the OVR holds its figure from the start (${start.ovr})`);
+      const from = Math.min(Math.round(start.saved.skill), traits.ceil);
+      h.check(start.pot === String(from), `the potential waits at his skill (${start.pot}, ${from})`);
       const motion = name => start.motions.find(m => m.name === name);
       h.check(
         motion('shake')?.ms === SHAKE_MS,
@@ -301,17 +336,32 @@ export const scenarios = [
         `then a ${TURN_MS} ms turn in two halves (${JSON.stringify([motion('ty-turn-out'), motion('ty-turn-in')])})`,
       );
       h.check(motion('ty-beam')?.ms === BEAM_MS, `a beam behind it (${JSON.stringify(motion('ty-beam'))})`);
+      const stars = start.motions.filter(m => m.name === 'ty-star');
+      h.check(
+        start.counting &&
+          stars.length === 5 &&
+          stars.every(
+            (m, i) =>
+              Math.round(m.ms) === COUNT_MS / 5 &&
+              Math.round(m.delay) === SHAKE_MS + TURN_MS / 2 + (i * COUNT_MS) / 5,
+          ),
+        `the five stars come in over ${COUNT_MS} ms from mid-turn (${JSON.stringify(stars.map(m => [m.delay, m.ms]))})`,
+      );
       h.check(
         start.motions.every(m => m.times === 1),
         `each plays once (${JSON.stringify(start.motions.map(m => [m.name, m.times]))})`,
       );
 
-      // mid-turn the figures count: neither is at its end yet
+      // mid-count the potential is on its way, and the OVR has not moved (ruling R86: it was known before scouting)
       await page.waitForTimeout(SHAKE_MS + TURN_MS / 2 + COUNT_MS / 3);
       const mid = (await now(page)).byId[id];
       h.check(
-        +mid.ovr > 0 && +mid.ovr < +before.byId[id].ovr,
-        `the OVR is counting up (${mid.ovr} of ${before.byId[id].ovr})`,
+        mid.ovr === before.byId[id].ovr,
+        `the OVR keeps its figure through the reveal (${mid.ovr} of ${before.byId[id].ovr})`,
+      );
+      h.check(
+        +mid.pot >= from && +mid.pot <= traits.ceil && mid.playing.includes('ty-count'),
+        `while the potential and the stars count (${mid.pot} between ${from} and ${traits.ceil}; ${mid.playing})`,
       );
       await revealOver(page);
       const took = (await page.evaluate(() => performance.now())) - start.at;
@@ -327,7 +377,13 @@ export const scenarios = [
       h.check(tile.ovr === before.byId[id].ovr, `the OVR is the one it showed face down (${tile.ovr})`);
       h.check(tile.portrait && !tile.crest && tile.unknown === 0, 'his portrait, and no "?" left');
       h.check(tile.scout === null, 'the Scout plate is gone');
-      h.check(after.focus === `recruit:${id}`, `focus is on his Sign plate (${after.focus})`);
+      h.check(after.focus === `name:${id}`, `focus is still on his name (${after.focus})`);
+      h.check(
+        after.toasts.length === 1 &&
+          after.toasts[0].includes(`potential ${traits.ceil}`) &&
+          after.toasts[0].includes(`${traits.work} of 5`),
+        `one notification says what was found, once the card has shown it (${JSON.stringify(after.toasts)})`,
+      );
       h.check(
         after.tiles.filter(x => x.id !== id).every(x => x.face === 'down' && x.pot === null),
         'the other cards are still face down',
@@ -344,7 +400,8 @@ export const scenarios = [
     },
   ),
   onTryouts('tryouts: Skip, a key and a press each end the reveal at once', async (page, h) => {
-    const seed = (await now(page)).saved.seed;
+    const before = await now(page),
+      seed = before.saved.seed;
     const ways = [
       // a person's press on Skip: the press itself ends it
       [100, 'a press on Skip', () => page.click('#app .ty-skip')],
@@ -364,11 +421,49 @@ export const scenarios = [
       const took = (await page.evaluate(() => performance.now())) - start.at,
         tile = (await now(page)).byId[id];
       checkEnded(h, tile, E.prospectTraits(seed, id), how);
-      h.check(/^\d+$/.test(tile.ovr) && +tile.ovr > 60, `${how}: the OVR is at its figure (${tile.ovr})`);
+      h.check(tile.ovr === before.byId[id].ovr, `${how}: the OVR is the figure it was (${tile.ovr})`);
       h.check(took < REVEAL_MS - 200, `${how}: well before it would have ended (${Math.round(took)} ms)`);
     }
     h.check((await now(page)).saved.scouted.length === ways.length, 'all four are in the save');
   }),
+  onTryouts(
+    'tryouts: a key pressed to hurry the reveal, or held through it, never signs him',
+    async (page, h) => {
+      const before = await now(page);
+      const held = async () => {
+        // a held key repeats: every keydown after the first is the same press
+        for (let i = 0; i < 4; i++) await page.keyboard.down('Enter');
+        await page.keyboard.up('Enter');
+      };
+      const ways = [
+        [105, 'Enter', () => page.keyboard.press('Enter')],
+        [104, 'Space', () => page.keyboard.press('Space')],
+        [103, 'Enter, held', held],
+      ];
+      for (const [id, how, press] of ways) {
+        h.check(!before.byId[id].sign.disabled, `${how}: his Sign plate can be pressed`);
+        const start = await scout(page, id);
+        h.check(start.playing.includes('ty-reveal'), `${how}: the reveal is playing`);
+        h.check(
+          start.focus === `name:${id}`,
+          `${how}: focus is on his name, not on a plate (${start.focus})`,
+        );
+        await press();
+        await revealOver(page);
+        const s = await now(page);
+        h.check(
+          s.saved.pool.includes(id) && !s.saved.players.some(p => p.id === id),
+          `${how}: he is not signed (${JSON.stringify(s.saved.pool)})`,
+        );
+        h.check(s.byId[id]?.face === 'up', `${how}: his tile is still on the board, face up`);
+      }
+      const after = await now(page);
+      h.check(
+        after.saved.tokens === before.saved.tokens - ways.length * E.SCOUT_COST,
+        `only the scouting was paid for (${before.saved.tokens} → ${after.saved.tokens})`,
+      );
+    },
+  ),
   ...[
     ['the game’s reduced motion', { ...MOVING, reducedMotion: true }, {}],
     ['the system’s reduced motion', MOVING, { reducedMotion: 'reduce' }],
@@ -381,9 +476,11 @@ export const scenarios = [
         h.check(start.saved.scouted && start.face === 'up', 'scouted, and the card is face up');
         h.check(!start.playing.length && !start.copy && !start.skip, `nothing plays (${start.playing})`);
         h.check(!start.motions.length, `no animation runs (${JSON.stringify(start.motions)})`);
+        h.check(start.toasts === 1, `the notification says what was found at once (${start.toasts})`);
+        h.check(start.focus === 'name:104', `focus is on his name (${start.focus})`);
         const tile = (await now(page)).byId[104];
         checkEnded(h, tile, E.prospectTraits(seed, 104), 'at once');
-        h.check(+tile.ovr > 60, `the OVR is at its figure (${tile.ovr})`);
+        h.check(tile.ovr === start.ovr && +tile.ovr > 60, `the OVR is at its figure (${tile.ovr})`);
       },
       { settings, media },
     ),
@@ -572,14 +669,11 @@ export const scenarios = [
     },
   })),
   onTryouts(
-    'tryouts: a tile’s Skip on a phone is a 44 px target and the reveal leaves the page no wider',
+    'tryouts: a tile’s Skip on a phone is a 44 px target clear of the card, and the reveal leaves the page no wider',
     async (page, h) => {
       const start = await scout(page, 100);
       h.check(start.playing.includes('ty-reveal'), 'the reveal plays');
-      h.check(
-        start.skipBox?.every(n => n >= 44),
-        `Skip is a 44 px target (${start.skipBox})`,
-      );
+      await checkSkip(h, start, 100);
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       h.check(wide <= 1, `the page is no wider while it plays (${wide}px)`);
       await revealOver(page);

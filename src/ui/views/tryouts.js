@@ -18,7 +18,9 @@ const PORTRAIT_PX = 104; // the portrait's drawn size; card.css fits it to the c
 
 // The card's tier, by overall.
 // TODO(card-tiers): the player card's own tiers (feat/card-tiers: playerCard.js cardTier) use these bands; once that
-// branch is in, take the tier from there and drop this helper and the rims in css/tryouts.css.
+// branch is in, take the tier from there, give the card its pc-<tier> class, and drop this helper and the rims in
+// css/tryouts.css. Until then the tier is only the tile's ty-t-<tier> class: main's card has three tiers on other
+// bands (pc-silver from 72), so a card class of the same name would mean something else.
 const TIERS = [
   [84, 'legend'],
   [78, 'elite'],
@@ -78,10 +80,11 @@ const nameHtml = name => {
     </h2>`;
 };
 // Work ethic as five drawn stars (a font's star glyphs differ in width from one system to the next), named once.
+// --i is a star's place in the row, for the reveal's count (css/tryouts.css).
 const STAR = 'M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6-5.9-3.3-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z';
 const starsHtml = k => html`
   <b class="ty-stars" role="img" aria-label="${esc(t('scoutP.workAria', { k }))}">
-    ${Array.from({ length: WORK_MAX }, (_, i) => `<svg viewBox="0 0 24 24"${i < k ? ' class="on"' : ''} aria-hidden="true" focusable="false"><path d="${STAR}"/></svg>`).join('')}
+    ${Array.from({ length: WORK_MAX }, (_, i) => `<svg viewBox="0 0 24 24"${i < k ? ' class="on"' : ''} style="--i:${i}" aria-hidden="true" focusable="false"><path d="${STAR}"/></svg>`).join('')}
   </b>`;
 const HIDDEN = () =>
   `<b class="ty-q" aria-hidden="true">?</b><span class="sr-only">${t('scoutP.unknown')}</span>`;
@@ -97,7 +100,7 @@ const slotsHtml = traits => html`
 export function tryoutCardHtml(c, { avatar, crest = '' }, { face = c.scouted ? 'up' : 'down' } = {}) {
   const up = face === 'up' && !!c.traits;
   return html`
-    <div class="pc pc-small ty-card ty-${up ? 'up' : 'down'} pc-${c.tier}">
+    <div class="pc pc-small ty-card ty-${up ? 'up' : 'down'}">
       <div class="pc-rim">
         <div class="pc-face">
           <span class="pc-num" aria-hidden="true">${esc(c.number)}</span>
@@ -186,7 +189,10 @@ export function needsHtml(s) {
     </div>`;
 }
 
-// The page under its header and toolbar. The needs plate shows only while there is someone to compare with it.
+// The page under its header and toolbar. The needs plate shows only while there is someone to compare with it; with
+// everyone signed the same plate says so, a tick on its slab.
+const DONE =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
 export function tryoutsHtml(s, { blocked = '', avatar, crest = '' } = {}) {
   const cards = tryoutCards(s, blocked);
   return html`
@@ -195,7 +201,7 @@ export function tryoutsHtml(s, { blocked = '', avatar, crest = '' } = {}) {
       ${
         cards.length
           ? `<div class="ty-grid">${cards.map(c => tryoutTileHtml(c, { avatar, crest })).join('')}</div>`
-          : `<p class="ty-none">${t('recruit.none')}</p>`
+          : `<p class="ty-needs ty-none"><b class="ty-needs-h" aria-hidden="true">${DONE}</b><span>${t('recruit.none')}</span></p>`
       }
     </div>`;
 }

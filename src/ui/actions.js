@@ -11,11 +11,9 @@
 // An error thrown by either kind is shown as a notification.
 import * as E from '../engine.js';
 import { t, translateError } from '../i18n/index.js';
-import { logText } from '../narrative.js';
 import { play } from '../audio.js';
 import { state, view, save, ui, setSort } from './store.js';
 import { app, arena, modal } from './page.js';
-import { signed } from './markup.js';
 import { dismissText } from '../shopFit.js';
 import { go, goByHand, render, setCamera, skipToMain, wayClick } from './shell.js';
 import { NAV_BUTTONS } from './navMotion.js';
@@ -239,14 +237,9 @@ const SEASON_ACTIONS = {
   recruit: el => {
     E.recruit(state, el.dataset.id);
   },
+  // what it found is said by the card's reveal, when that ends (LANDED below)
   'scout-prospect': el => {
     E.scoutProspect(state, el.dataset.id);
-    notify(logText(state.log[0]), {
-      type: 'success',
-      icon: 'film',
-      title: t('scoutP.toastTitle'),
-      chips: [signed(-E.SCOUT_COST, t('toast.tokens'))],
-    });
   },
   release: async el => {
     if (!(await confirmDialog(t('confirm.release'), { yes: t('confirm.releaseYes'), danger: true })))

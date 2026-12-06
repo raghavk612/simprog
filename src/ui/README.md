@@ -249,11 +249,15 @@ write templates over as many lines as you like. Put text from the save or the da
   scouting either way (the OVR, the name, the rim in the OVR's tier) and lies face down until he is scouted: the crest
   where his portrait will be and a "?" for the potential and the work ethic. A tile never holds what the coach has
   not paid for: a face-down card's traits are not read from the engine. The tiers are the player card's bands through
-  a helper of the page's own (`tryoutTier`) until the card's tiers land. Scouting plays a reveal once (`scoutLanded` in
-  `screens/breaks.js`): the save and the page hold the outcome first, then a face-down copy laid over the card shakes
-  and turns away, a beam in the tier's colour rises behind it, the card turns in, and its OVR and potential count up.
-  Skip (a plate on the tile while it plays) and any input end it at its end state; reduced motion never starts it and
-  Fewer flashes plays it without the beam. `scripts/e2e/tryouts.mjs` checks the page.
+  a helper of the page's own (`tryoutTier`), as the tile's `ty-t-<tier>` class only, until the card's tiers land.
+  Scouting plays a reveal once (`scoutLanded` in `screens/breaks.js`): the save and the page hold the outcome first,
+  then a face-down copy laid over the card shakes and turns away, a beam in the tier's colour rises behind it, the card
+  turns in, and what scouting told counts in: the potential up from his skill, the work ethic a star at a time. The OVR
+  never moves, since the coach knew it already (ruling R86). Skip (a small tag on the tile's top edge while it plays,
+  clear of the card, a 44px target through its `::after`) and any input end it at its end state; reduced motion never
+  starts it and Fewer flashes plays it without the beam. Focus goes to the tryout's name, never to a plate, so a key
+  pressed to hurry the reveal cannot sign him, and one notification says what was found, when the reveal ends.
+  `scripts/e2e/tryouts.mjs` checks the page.
 
 Run `npm test`, and `npm run format` before committing.
 

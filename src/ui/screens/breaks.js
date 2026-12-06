@@ -35,25 +35,40 @@ export function recruit() {
 // Scouting lands: the card render() has just drawn face up plays its reveal once. The outcome is in the save and on
 // the page before anything moves; the reveal only lays a face-down copy over the card and turns it. Its pieces
 // (css/tryouts.css): the copy shakes, a beam in the tier's colour rises behind it, and the card turns over, all inside
-// --t-reveal; from the middle of the turn, when the card shows its face, the OVR counts up to the figure the card has
-// shown all along, and the potential up from his skill. The Skip plate and any input end it at its end state
-// (uiMotion.js); reduced motion never starts it, and Fewer flashes leaves the beam out. Focus goes to the tile's Sign
-// plate, or to his name where Sign cannot be pressed.
+// --t-reveal; from the middle of the turn, when the card shows its face, what scouting has told counts in: the
+// potential up from his skill, and the work ethic a star at a time. The OVR never moves: the coach knew it already
+// (ruling R86). The Skip tag and any input end it at its end state (uiMotion.js); reduced motion never starts it, and
+// Fewer flashes leaves the beam out.
+// Focus goes to his name, never to a plate: a key pressed to hurry the reveal, or held through it, must not sign him.
+// The notification that says what was found comes when the reveal ends (at once where nothing plays), so the figures
+// are said once and not before the card shows them.
 const REVEAL_COUNT_MS = 700,
   REVEAL_FACE_MS = MOTION_MS.feedback; // the shake and half the turn: the face shows from here
 export function scoutLanded(id) {
+  const card = tryoutCards(state, shopBlocked()).find(c => String(c.id) === String(id));
+  if (!card?.traits) return;
   const tile = [...app.querySelectorAll('.ty-tile')].find(x => x.dataset.id === String(id)),
-    card = tryoutCards(state, shopBlocked()).find(c => String(c.id) === String(id));
-  if (!tile || !card?.traits) return;
-  const name = tile.querySelector('.ty-name');
-  name.tabIndex = -1;
-  (tile.querySelector('[data-action="recruit"]:not(:disabled)') ?? name).focus({ preventScroll: true });
-  announce(t('scoutP.result', { name: card.name, n: card.traits.ceil, k: card.traits.work }));
-  if (reducedMotion()) return;
+    name = tile?.querySelector('.ty-name'),
+    told = () =>
+      notify(t('scoutP.result', { name: card.name, n: card.traits.ceil, k: card.traits.work }), {
+        type: 'success',
+        icon: 'film',
+        title: t('scoutP.toastTitle'),
+        chips: [signed(-E.SCOUT_COST, t('toast.tokens'))],
+      });
+  if (name) {
+    name.tabIndex = -1;
+    name.focus({ preventScroll: true });
+  }
+  if (!tile || reducedMotion()) return told();
+  playReveal(tile, card, told);
+}
+// The reveal itself, on a tile whose card is face up. `onEnd` runs once when it is over, by itself or on an input.
+function playReveal(tile, card, onEnd) {
   const stage = tile.querySelector('.ty-stage'),
-    ovr = stage.querySelector('.ty-ovr b'),
     pot = stage.querySelector('.ty-pot'),
-    skill = Math.round(card.player.skill);
+    stars = stage.querySelector('.ty-stars'),
+    from = Math.min(Math.round(card.player.skill), card.traits.ceil);
   stage.insertAdjacentHTML(
     'beforeend',
     html`
@@ -63,24 +78,24 @@ export function scoutLanded(id) {
   );
   tile.insertAdjacentHTML(
     'beforeend',
-    `<button class="secondary small ty-skip" data-action="scout-skip">${t('scoutP.skip')}</button>`,
+    `<button class="ty-skip" data-action="scout-skip">${t('scoutP.skip')}</button>`,
   );
   const fx = stage.querySelector('.ty-fx'),
-    skip = tile.querySelector('.ty-skip'),
-    from = { ovr: 0, pot: Math.min(skill, card.traits.ceil) };
+    skip = tile.querySelector('.ty-skip');
   fx.inert = true;
   playOnce(stage, 'ty-flash');
   playOnce(stage, 'ty-reveal', { onEnd: () => fx.remove() });
-  // The figures wait at their start until the card shows its face, then count; an input before that shows them at once.
-  ovr.textContent = formatNumber(from.ovr);
-  pot.textContent = formatNumber(from.pot);
-  afterMotion(REVEAL_FACE_MS, natural => {
-    const ms = natural ? REVEAL_COUNT_MS : 0;
-    countTo(ovr, from.ovr, card.ovr, ms);
-    countTo(pot, from.pot, card.traits.ceil, ms);
-  });
+  // The stars come in one at a time over the count's time (tryouts.css reads it from --ty-count).
+  stars.style.setProperty('--ty-count', `${REVEAL_COUNT_MS}ms`);
+  playOnce(stars, 'ty-count');
+  // The potential waits at his skill until the card shows its face, then counts; an input before that shows it at once.
+  pot.textContent = formatNumber(from);
+  afterMotion(REVEAL_FACE_MS, natural => countTo(pot, from, card.traits.ceil, natural ? REVEAL_COUNT_MS : 0));
   // Skip stays until the last figure has counted.
-  afterMotion(REVEAL_FACE_MS + REVEAL_COUNT_MS, () => skip.remove());
+  afterMotion(REVEAL_FACE_MS + REVEAL_COUNT_MS, () => {
+    skip.remove();
+    onEnd();
+  });
 }
 // What stops any Shop purchase right now, before tokens: the season's end, a game in progress, or the coach's inbox.
 const shopBlocked = () =>

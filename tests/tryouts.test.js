@@ -75,7 +75,13 @@ test('an unscouted tryout’s traits are never read: the model holds none and th
   // Assert
   assert.equal(card.scouted, false);
   assert.equal(card.traits, null);
-  assert.match(tile, /class="pc pc-small ty-card ty-down pc-/);
+  assert.match(tile, /class="pc pc-small ty-card ty-down"/);
+  assert.match(tile, new RegExp(`class="ty-tile ty-t-${card.tier} `), 'the tier is the tile’s class');
+  assert.doesNotMatch(
+    tile,
+    /\bpc-(bronze|silver|gold|elite|legend|base)\b/,
+    'and never a player-card tier class',
+  );
   assert.equal(
     tile.split('class="ty-q"').length - 1,
     2,
@@ -194,7 +200,11 @@ test('the needs plate names the weakest starter and the five’s lowest rating, 
   assert.ok(page.includes('class="tryouts"') && page.includes(needs));
   assert.equal(page.split('<article class="ty-tile').length - 1, s.pool.length);
   const none = tryoutsHtml({ ...s, pool: [] }, ctx);
-  assert.ok(none.includes(t('recruit.none')) && !none.includes('ty-needs'));
+  assert.ok(none.includes(t('recruit.none')), 'with nobody left the page says so');
+  assert.ok(
+    !none.includes('ty-needs-list') && !none.includes('ty-tile'),
+    'in place of the needs and the tiles',
+  );
 });
 
 test('a name from the save is escaped wherever the tile shows it', () => {
