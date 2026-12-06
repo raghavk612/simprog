@@ -140,3 +140,13 @@
 **Files:** Modify `docs/fbla-alignment.md` (timings 3/7/3, rubric 110 points with the rows from the research report, no projector/power/speakers in prelims, judges cannot click links); create `docs/presentation-outline.md` (a 7-minute talk in rubric order, who says what for three presenters, where the live demo fits, the "Exceeds" lines to say aloud: tool rationale and improvements, how the graphics were made, the user journey and accessibility, the rules; a Q&A bank of 15 likely questions with answers grounded in the code); update the judge demo guide copy if it says "three minutes" to say it fits inside the talk.
 
 - [ ] Every claim in the outline points at a real feature or file; commit `docs: the 2026-27 presentation, in rubric order`.
+
+### Task 11: Quit from the title screen
+
+Some states' 2026-27 guidelines still require a title page with working Play and Quit buttons and Escape to quit.
+
+**Files:** Modify the title screen (`src/ui/views/title.js`, `src/ui/titlePad.js`), locales. Test: `tests/quit.test.js`.
+
+- [ ] Test: the title has a Quit plate (secondary, not primary); Quit asks to confirm, then saves and closes the window where the browser allows (`window.close()` for a window the game opened, or an installed app), otherwise shows a "You can close this tab now" end screen; Escape on the title with no sheet or dialog open opens the same confirm; Escape inside the game still closes the top dialog first (existing behaviour unchanged).
+- [ ] The Handbook's controls list names Escape; strings in all 7 locales; `npm run check:ui -- --shots` on the title (dark/light, phone).
+- [ ] Commit: `feat: Quit and Escape on the title screen`.
