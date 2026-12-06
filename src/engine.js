@@ -894,9 +894,11 @@ export const TUNING = {
   foulCommon: 0.33,
   turnover: 0.165,
   careful: 0.15,
-  oppThree: 0.015,
+  oppThree: 0.02,
   oppFouls: 0.85,
-  levelTurnover: { rookie: 0.035, standard: 0.038, elite: 0.015 },
+  // the Varsity's edge is smaller since the home court (Task 5): its shooting terms are pinned by the venue bands,
+  // so its title rate is held here, where no shooting band is touched
+  levelTurnover: { rookie: 0.035, standard: 0.038, elite: 0 },
   scoutTurnover: 0.015,
   ftBase: 0.65,
   packed: 2.5,
@@ -2502,8 +2504,10 @@ export const MODEL = {
   boost: 0.04,
   min: 0.16,
   max: 0.86,
-  diff: { rookie: 0.04, standard: 0, elite: -0.0175 },
-  oppDiff: { rookie: 0, standard: 0.035, elite: 0.04 }, // the visitors' shots
+  // the level's terms, set with the home court so regular-season home and away games stay in the bands
+  // (tests/rules.test.js), each side
+  diff: { rookie: 0.025, standard: -0.005, elite: 0 },
+  oppDiff: { rookie: 0.005, standard: 0.035, elite: 0.03 }, // the visitors' shots
 };
 export function modelChance(impacts, { three = false, boost = false, difficulty = 'standard' } = {}) {
   return cap(
