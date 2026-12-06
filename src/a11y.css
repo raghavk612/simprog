@@ -2486,9 +2486,9 @@ dialog:has(.settings) .modal-content {
   }
 }
 
-/* ---- The Standings page and the rail's matchup cards (src/ui/css/standings.css, matchup.css) in high contrast and forced
-   colours: every plate is the page's black in an outline, and words and outlines carry what gold and tone did. The
-   Kangs' row has the thick gold edge (and still says "you"); a win and a loss are their letters; an earned trophy
+/* ---- The Standings page and the rail's matchup cards (src/ui/css/standings.css, matchup.css) in high contrast and
+   forced colours: every plate is the page's black in an outline, and words and outlines carry what gold and tone did.
+   The Kangs' row has the thick gold edge (and still says "you"); a win and a loss are their letters; an earned trophy
    keeps its gold and a locked one is a dashed outline, each with its state in words. ---- */
 .a11y-high-contrast .lg-table :is(th, td) {
   border: 0 !important;
