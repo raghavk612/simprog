@@ -50,3 +50,4 @@ Merged Task 4 to main (e0a0405, 1079/1079, build ok); Pages run 47634601275 succ
 Task 5: dispatched (opus), BASE e0a0405
 Ruling: homeCourt(s, week) = Kangs' bonus (+1.0 home, +1.5 home rivalry/run, 0 away); opponent gets the same size on away games; neutral run games none — brief says "visitors get it on away games" without a shape — cost if wrong: a sign convention
 Ruling: Task 5 uses the existing audio.js ambience bed only; the parked crowd-audio work stays parked pending the user's OK — cost if wrong: none
+Task 5: back DONE_WITH_CONCERNS (eaa5402, report 84b8084; 1090/1090; trace identical 32 scenes; balance C focus +8, Varsity scout -5). Review dispatched (opus), incl. concern 6 (possible record/ticker leak at last possession).
