@@ -512,7 +512,13 @@ export default {
     rebound: '篮板',
   },
   contest: { open: '空位出手', tight: '贴身防守下出手', contested: '有人防守下出手' },
-  outcome: { made: '命中', miss: '未中', block: '盖帽', steal: '抢断' },
+  outcome: {
+    made: '命中',
+    miss: '未中',
+    block: '盖帽',
+    steal: '抢断',
+    turnover: '失误',
+  },
   impact: {
     repertoire: '招式储备',
     skill: '技能',
@@ -1025,6 +1031,23 @@ export default {
     },
     assist: ['{{helper}}这球传得漂亮。', '{{helper}}送出助攻。', '{{helper}}的妙传！'],
     rebound: ['{{rebounder}}抢下篮板。', '篮板球……{{rebounder}}。', '{{rebounder}}收下篮板。'],
+    to: {
+      pass: '{{name}}传球失误……失误。',
+      travel: '{{name}}中枢脚移动……走步，失误。',
+      shotclock: '{{name}}的进攻时间用完……30秒违例，失误。',
+      offensive: '{{name}}用肩膀撞向{{def}}……进攻犯规，失误。',
+    },
+    foul: {
+      shooting: '{{fouler}}投篮犯规。',
+      andOne: '打进还加罚！{{fouler}}犯规。',
+      common: '{{fouler}}在争抢篮板时犯规。',
+      bonus: '{{fouler}}在争抢篮板时犯规……全队犯规已满，罚球两次。',
+    },
+    ft: {
+      line: '{{name}}罚球{{att}}中{{made}}。',
+      andOne: '{{name}}加罚命中，完成2+1。',
+      andOneMiss: '{{name}}加罚未中。',
+    },
   },
   // Decision-trail and result lines written by the simulation.
   log: {

@@ -539,7 +539,13 @@ export default {
     rebound: 'リバウンド',
   },
   contest: { open: 'フリーでシュート', tight: '厳しいマークでシュート', contested: 'マークされたシュート' },
-  outcome: { made: '成功', miss: '失敗', block: 'ブロック', steal: 'スティール' },
+  outcome: {
+    made: '成功',
+    miss: '失敗',
+    block: 'ブロック',
+    steal: 'スティール',
+    turnover: 'ターンオーバー',
+  },
   impact: {
     repertoire: '技のレパートリー',
     skill: 'スキル',
@@ -1090,6 +1096,23 @@ export default {
       'リバウンド…{{rebounder}}。',
       '{{rebounder}}がしっかり拾う。',
     ],
+    to: {
+      pass: '{{name}}のパスミス…ターンオーバー。',
+      travel: '{{name}}、軸足が動いた…トラベリング、ターンオーバー。',
+      shotclock: '{{name}}、ショットクロックが切れた…30秒バイオレーション、ターンオーバー。',
+      offensive: '{{name}}が{{def}}に肩から突っ込む…オフェンスファウル、ターンオーバー。',
+    },
+    foul: {
+      shooting: 'シュート中に{{fouler}}のファウル。',
+      andOne: 'バスケットカウント！{{fouler}}のファウル。',
+      common: 'リバウンド争いで{{fouler}}のファウル。',
+      bonus: 'リバウンド争いで{{fouler}}のファウル…ボーナス、フリースロー2本。',
+    },
+    ft: {
+      line: '{{name}}、フリースロー{{att}}本中{{made}}本成功。',
+      andOne: '{{name}}、フリースローも決めてスリーポイントプレー。',
+      andOneMiss: '{{name}}、追加のフリースローは外れた。',
+    },
   },
   // Decision-trail and result lines written by the simulation.
   log: {

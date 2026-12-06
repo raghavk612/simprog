@@ -177,6 +177,7 @@ test('the rail holds secondary links only, never the page the purple way forward
   s.press = { week: s.week, done: true };
   s.actions = 2;
   s.scouted = false;
+  E.autoLineup(s); // a lineup that stands, whoever the first game left hurt or tired
   assert.equal(E.nextStep(s).view, 'practice');
   assert.notEqual(railModel(s, 'bracket').next.link, 'practice');
   s.actions = 0;

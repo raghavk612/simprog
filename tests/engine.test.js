@@ -164,7 +164,10 @@ test('huddlePreview shows timeouts left and what each message moves; timeout app
   assert.equal(h.left, E.TIMEOUTS);
   assert.equal(h.boost, E.HUDDLE.boost);
   assert.equal(h.calm.after - h.calm.now, E.HUDDLE.calm.gain);
-  assert.ok(h.belief.after <= 100 && h.belief.after - h.belief.now < E.HUDDLE.belief.gain, 'morale caps at 100');
+  assert.ok(
+    h.belief.after <= 100 && h.belief.after - h.belief.now < E.HUDDLE.belief.gain,
+    'morale caps at 100',
+  );
   E.timeout(s, 'calm');
   assert.equal(E.huddlePreview(s).left, E.TIMEOUTS - 1);
   assert.equal(E.huddlePreview(s).calm.now, h.calm.after);
@@ -219,8 +222,8 @@ test('ESPN-style stat lines add up to the score and feed per-game leaders', () =
     r.home,
   );
   for (const l of lines) {
-    assert.ok(l.fgm <= l.fga && l.tpm <= l.tpa && l.tpm <= l.fgm);
-    assert.equal(l.pts, (l.fgm - l.tpm) * 2 + l.tpm * 3);
+    assert.ok(l.fgm <= l.fga && l.tpm <= l.tpa && l.tpm <= l.fgm && l.ftm <= l.fta);
+    assert.equal(l.pts, (l.fgm - l.tpm) * 2 + l.tpm * 3 + l.ftm);
   }
   const played = s.players.filter(p => p.games);
   assert.ok(played.length >= 5);
@@ -673,7 +676,7 @@ test('missing the cut shows the run as never reached', () => {
   c.results = Array.from({ length: P.need }, (_, i) => ({ won: true, week: i }));
   assert.equal(E.runBracket(c).gate, 'qualified', 'clinching early counts');
 });
-test('shooting lines look like high-school basketball: misses are common (threes most), blocks are frequent and scores are plausible', () => {
+test('shooting lines look like high-school basketball: the realism bands (tests/rules.test.js), blocks are frequent and scores are plausible', () => {
   let fga = 0,
     fgm = 0,
     tpa = 0,
@@ -681,19 +684,27 @@ test('shooting lines look like high-school basketball: misses are common (threes
     blocks = 0,
     games = 0,
     pts = 0;
-  for (let seed = 1; seed <= 30; seed++) {
+  // 80 games: a three-point percentage over fewer swings by more than its band
+  for (let seed = 1; seed <= 80; seed++) {
     const s = game();
     s.seed = seed * 977;
     E.startMatch(s);
     while (s.match) {
       const ev = E.possession(s);
       for (const p of ev.plays) {
-        if (p.team !== 'home' || p.outcome === 'steal') continue;
-        fga++;
-        if (p.points) fgm++;
-        if (p.three) {
-          tpa++;
-          if (p.points) tpm++;
+        if (p.team !== 'home' || p.outcome === 'steal' || p.outcome === 'turnover') continue;
+        // a shot fouled and missed is no attempt; a putback is a second one
+        if (!(p.foul?.kind === 'shooting' && p.outcome === 'miss')) {
+          fga++;
+          if (p.three) tpa++;
+        }
+        if (p.outcome === 'made') {
+          fgm++;
+          if (p.three) tpm++;
+        }
+        if (p.putback) {
+          fga++;
+          if (p.putback === 'made') fgm++;
         }
       }
     }
@@ -702,8 +713,10 @@ test('shooting lines look like high-school basketball: misses are common (threes
     games++;
     pts += r.home + r.away;
   }
-  assert.ok(fgm / fga > 0.36 && fgm / fga < 0.56, `FG ${fgm / fga}`);
-  assert.ok(tpm / tpa < 0.42 && tpm / tpa < fgm / fga - 0.05, `3P ${tpm / tpa}`);
-  assert.ok(blocks / games >= 7, `blocks ${blocks / games}`);
-  assert.ok(pts / games > 90 && pts / games < 150, `points ${pts / games}`);
+  assert.ok(fgm / fga >= 0.38 && fgm / fga <= 0.47, `FG ${fgm / fga}`);
+  assert.ok(tpm / tpa >= 0.29 && tpm / tpa <= 0.35 && tpm / tpa < fgm / fga - 0.05, `3P ${tpm / tpa}`);
+  // the per-shot block chances are as tuned (E.TUNING); turnovers now end some possessions before a shot, so a game
+  // has a few fewer shots to block than before the rules
+  assert.ok(blocks / games >= 6.5, `blocks ${blocks / games}`);
+  assert.ok(pts / games >= 96 && pts / games <= 132, `points ${pts / games}`);
 });

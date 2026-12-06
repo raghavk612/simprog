@@ -541,7 +541,13 @@ export default {
     rebound: 'रिबाउंड',
   },
   contest: { open: 'खुला शॉट', tight: 'कड़े बचाव में शॉट', contested: 'बचाव के बीच शॉट' },
-  outcome: { made: 'सफल', miss: 'चूका', block: 'ब्लॉक', steal: 'स्टील' },
+  outcome: {
+    made: 'सफल',
+    miss: 'चूका',
+    block: 'ब्लॉक',
+    steal: 'स्टील',
+    turnover: 'टर्नओवर',
+  },
   impact: {
     repertoire: 'मूव्स की विविधता',
     skill: 'कौशल',
@@ -1088,6 +1094,23 @@ export default {
       'रिबाउंड… {{rebounder}}।',
       '{{rebounder}} सफ़ाई कर देते हैं।',
     ],
+    to: {
+      pass: '{{name}} का पास भटक गया… टर्नओवर।',
+      travel: '{{name}} का पैर खिसका… ट्रैवलिंग, टर्नओवर।',
+      shotclock: '{{name}} के लिए शॉट क्लॉक खत्म… वायलेशन, टर्नओवर।',
+      offensive: '{{name}} कंधे से {{def}} में घुसा… ऑफेंसिव फाउल, टर्नओवर।',
+    },
+    foul: {
+      shooting: 'शॉट पर {{fouler}} का फाउल।',
+      andOne: 'एंड वन! {{fouler}} का फाउल।',
+      common: 'रिबाउंड की लड़ाई में {{fouler}} का फाउल।',
+      bonus: 'रिबाउंड की लड़ाई में {{fouler}} का फाउल… बोनस, दो फ्री थ्रो।',
+    },
+    ft: {
+      line: '{{name}} ने लाइन से {{att}} में से {{made}} डाले।',
+      andOne: '{{name}} ने एंड-वन पूरा किया।',
+      andOneMiss: '{{name}} फ्री थ्रो चूक गया।',
+    },
   },
   // Decision-trail and result lines written by the simulation.
   log: {

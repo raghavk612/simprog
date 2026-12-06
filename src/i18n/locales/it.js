@@ -547,7 +547,13 @@ export default {
     rebound: 'Rimbalzo',
   },
   contest: { open: 'tiro libero', tight: 'tiro molto contrastato', contested: 'tiro contrastato' },
-  outcome: { made: 'a segno', miss: 'sbagliato', block: 'stoppata', steal: 'palla rubata' },
+  outcome: {
+    made: 'a segno',
+    miss: 'sbagliato',
+    block: 'stoppata',
+    steal: 'palla rubata',
+    turnover: 'palla persa',
+  },
   impact: {
     repertoire: 'Repertorio di mosse',
     skill: 'Abilità',
@@ -1113,6 +1119,23 @@ export default {
       'Rimbalzo… {{rebounder}}.',
       '{{rebounder}} fa pulizia sotto.',
     ],
+    to: {
+      pass: '{{name}} sbaglia il passaggio… palla persa.',
+      travel: '{{name}} muove il piede perno… passi, palla persa.',
+      shotclock: 'Scadono i 30 secondi per {{name}}… violazione, palla persa.',
+      offensive: '{{name}} carica {{def}} con la spalla… sfondamento, palla persa.',
+    },
+    foul: {
+      shooting: 'Fallo di {{fouler}} sul tiro.',
+      andOne: 'E uno! Fallo di {{fouler}}.',
+      common: 'Fallo di {{fouler}} a rimbalzo.',
+      bonus: 'Fallo di {{fouler}} a rimbalzo… è bonus: due tiri liberi.',
+    },
+    ft: {
+      line: '{{name}} segna {{made}} tiri liberi su {{att}}.',
+      andOne: '{{name}} completa il gioco da tre punti.',
+      andOneMiss: '{{name}} sbaglia il tiro libero aggiuntivo.',
+    },
   },
   // Decision-trail and result lines written by the simulation.
   log: {

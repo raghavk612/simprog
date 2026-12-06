@@ -138,8 +138,9 @@ export function reportPlay(p) {
   const id = `${arena.run}|${p.index}`;
   if (cued === id) return;
   cued = id;
-  play(cueFor(p.clip));
-  crowdReaction(p.clip);
+  const own = p.clip.source ?? p.clip; // the play itself, not the gym's copy of it (basketball.js presentClip)
+  play(cueFor(own));
+  crowdReaction(own);
   const line = commentary(p.clip);
   const spoke = speak(line, {
     tag: localeTag(),

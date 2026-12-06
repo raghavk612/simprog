@@ -45,7 +45,11 @@ test('plays cover shot families, blocks, steals and varied chance without contra
         outcomes.add(c.outcome);
         chances.add(c.shotChance);
         lines.add(c.commentary);
-        assert.equal(c.points, c.outcome === 'made' ? (c.three ? 3 : 2) : c.putback === 'made' ? 2 : 0);
+        // the free throws made after a foul count too
+        assert.equal(
+          c.points,
+          (c.outcome === 'made' ? (c.three ? 3 : 2) : c.putback === 'made' ? 2 : 0) + (c.ft?.made || 0),
+        );
         // only a block has a loose ball, and only the shooting team's recovery has a putback
         assert.equal(c.recovery !== undefined, c.outcome === 'block');
         assert.equal(c.putback !== undefined, c.recovery === 'offense');
@@ -60,7 +64,7 @@ test('plays cover shot families, blocks, steals and varied chance without contra
     }
   }
   assert.deepEqual([...kinds].sort(), Object.keys(SHOTS).sort());
-  assert.deepEqual([...outcomes].sort(), ['block', 'made', 'miss', 'steal']);
+  assert.deepEqual([...outcomes].sort(), ['block', 'made', 'miss', 'steal', 'turnover']);
   assert.ok(chances.size > 30);
   assert.ok(lines.size > clips * 0.5);
   // after a block either side can come up with the ball, the defense more often

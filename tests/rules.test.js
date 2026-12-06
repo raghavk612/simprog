@@ -1,0 +1,402 @@
+// Washington high-school (WIAA/NFHS) rules in the season sim: fouls, free throws, the bonus, foul trouble and foul-outs,
+// turnovers beyond steals, and the game clock and shot clock. The box-score bands are the plan's Global Constraints.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as E from '../src/engine.js';
+const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
+const LEVELS = ['rookie', 'standard', 'elite'];
+const GAMES = 100; // at least 40 (the plan's bands); more keeps a three-point percentage's sampling noise well inside its band
+
+const newGame = (level, seed) => {
+  const s = E.createGame(data, 'Rules', level, seed);
+  E.autoLineup(s);
+  E.startMatch(s);
+  return s;
+};
+// The team a foul is charged to: the defense, except an offensive foul (a turnover), charged to the shooting team.
+const charged = p =>
+  p.outcome === 'turnover' && p.to === 'offensive' ? p.team : p.team === 'home' ? 'away' : 'home';
+
+// One game's box score per team from the stored plays, plus the players who reached five fouls.
+function boxScore(s, onEvent) {
+  const T = {};
+  for (const t of ['home', 'away'])
+    T[t] = { pts: 0, fga: 0, fgm: 0, tpa: 0, tpm: 0, fta: 0, ftm: 0, pf: 0, tov: 0, outs: 0 };
+  const pf = { home: {}, away: {} };
+  while (s.match) {
+    const before = s.match && {
+      home: E.teamFouls(s.match, 'home'),
+      away: E.teamFouls(s.match, 'away'),
+      possession: s.match.possession,
+    };
+    const m = s.match,
+      ev = E.possession(s);
+    onEvent?.(ev, before, m);
+    for (const p of ev.plays) {
+      const x = T[p.team],
+        ftMade = p.ft?.made || 0;
+      x.pts += p.points;
+      if (p.ft) {
+        x.fta += p.ft.att;
+        x.ftm += p.ft.made;
+      }
+      if (p.outcome === 'steal' || p.outcome === 'turnover') x.tov++;
+      else {
+        // a shooting foul on a missed shot is no field-goal attempt
+        if (!(p.foul?.kind === 'shooting' && p.outcome === 'miss')) {
+          x.fga++;
+          if (p.three) x.tpa++;
+        }
+        if (p.outcome === 'made') {
+          x.fgm++;
+          if (p.three) x.tpm++;
+        }
+        if (p.putback) {
+          x.fga++;
+          if (p.putback === 'made') x.fgm++;
+        }
+      }
+      assert.equal(p.points - ftMade >= 0, true);
+      if (p.foul) {
+        const t = charged(p);
+        T[t].pf++;
+        const who = p.foul.by ?? p.foul.name;
+        pf[t][who] = (pf[t][who] || 0) + 1;
+      }
+    }
+  }
+  for (const t of ['home', 'away']) T[t].outs = Object.values(pf[t]).filter(n => n >= 5).length;
+  return T;
+}
+
+test('box scores stay inside the high-school realism bands at every level (100 seeded games each)', () => {
+  for (const level of LEVELS) {
+    const sum = {};
+    for (let seed = 1; seed <= GAMES; seed++) {
+      const s = newGame(level, seed * 7919);
+      const T = boxScore(s);
+      for (const [t, x] of Object.entries(T))
+        for (const [k, v] of Object.entries(x)) sum[`${t}.${k}`] = (sum[`${t}.${k}`] || 0) + v;
+    }
+    for (const t of ['home', 'away']) {
+      const g = k => sum[`${t}.${k}`],
+        per = k => g(k) / GAMES,
+        r = {
+          fg: (100 * g('fgm')) / g('fga'),
+          tp: (100 * g('tpm')) / g('tpa'),
+          fta: per('fta'),
+          ft: (100 * g('ftm')) / g('fta'),
+          pf: per('pf'),
+          tov: per('tov'),
+          ftShare: (100 * g('ftm')) / g('pts'),
+          pts: per('pts'),
+          outs: per('outs'),
+        };
+      const tag = `${level} ${t} ${JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(1)])))}`;
+      console.log(tag);
+      assert.ok(r.fg >= 38 && r.fg <= 47, `FG% ${tag}`);
+      assert.ok(r.tp >= 29 && r.tp <= 35, `3P% ${tag}`);
+      assert.ok(r.fta >= 12 && r.fta <= 22, `FTA ${tag}`);
+      assert.ok(r.ft >= 60 && r.ft <= 72, `FT% ${tag}`);
+      assert.ok(r.pf >= 12 && r.pf <= 19, `PF ${tag}`);
+      assert.ok(r.tov >= 10 && r.tov <= 16, `TOV ${tag}`);
+      assert.ok(r.ftShare >= 12 && r.ftShare <= 22, `FT share ${tag}`);
+      assert.ok(r.pts >= 48 && r.pts <= 66, `points ${tag}`);
+      assert.ok(r.outs <= 0.4, `foul-outs ${tag}`);
+    }
+  }
+});
+
+test('team fouls: the bonus from the defense’s 5th foul in a period gives two shots, before it none', () => {
+  let bonus = 0,
+    common = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const s = newGame('standard', seed * 131);
+    boxScore(s, (ev, before) => {
+      const [home, away] = ev.plays;
+      // fouls the defense had already committed in this period when each play's foul came
+      const prior = {
+        home: before.away,
+        away: before.home + (home.outcome === 'turnover' && home.to === 'offensive' ? 1 : 0),
+      };
+      for (const p of [home, away]) {
+        if (!p.foul || p.foul.kind === 'shooting' || p.outcome === 'turnover') continue;
+        if (prior[p.team] + 1 >= 5) {
+          assert.equal(p.foul.kind, 'bonus', `foul ${prior[p.team] + 1} of the period`);
+          assert.equal(p.ft?.att, 2);
+          bonus++;
+        } else {
+          assert.equal(p.foul.kind, 'common');
+          assert.equal(p.ft, undefined);
+          common++;
+        }
+      }
+      // team fouls reset when a quarter starts
+      const m = s.match;
+      if (m && [16, 32, 48].includes(m.possession)) {
+        assert.equal(E.teamFouls(m, 'home'), 0);
+        assert.equal(E.teamFouls(m, 'away'), 0);
+        assert.equal(E.inBonus(m, 'home'), false);
+      }
+    });
+  }
+  assert.ok(bonus > 20 && common > 20, `bonus ${bonus}, common ${common}`);
+});
+
+test('teamFouls and inBonus read the period: overtime shares the 4th quarter’s count', () => {
+  const m = { possession: 20, fouls: { home: [6, 2, 0, 4], away: [1, 5, 0, 7] } };
+  assert.equal(E.teamFouls(m, 'home'), 2);
+  assert.equal(E.teamFouls(m, 'away'), 5);
+  assert.equal(E.inBonus(m, 'home'), true, 'the visitors have 5 fouls in the 2nd quarter');
+  assert.equal(E.inBonus(m, 'away'), false);
+  m.possession = 0;
+  assert.equal(E.teamFouls(m, 'home'), 6);
+  m.possession = 63;
+  assert.equal(E.teamFouls(m, 'away'), 7);
+  for (const n of [64, 66, 69, 75]) {
+    m.possession = n;
+    assert.equal(E.teamFouls(m, 'home'), 4, `overtime possession ${n}`);
+    assert.equal(E.inBonus(m, 'home'), true);
+  }
+  assert.equal(E.teamFouls({ possession: 5 }, 'home'), 0, 'an old match without fouls');
+  assert.equal(E.inBonus({ possession: 5 }, 'away'), false);
+});
+
+test('shooting fouls: an and-one is one shot, a missed two two shots, a missed three three', () => {
+  const seen = { andOne: 0, two: 0, three: 0 };
+  for (let seed = 1; seed <= 20; seed++)
+    boxScore(newGame('standard', seed * 389), ev => {
+      for (const p of ev.plays) {
+        if (p.foul?.kind !== 'shooting') continue;
+        assert.ok(p.outcome === 'made' || p.outcome === 'miss', p.outcome);
+        assert.ok(p.ft.made >= 0 && p.ft.made <= p.ft.att);
+        const fg = p.outcome === 'made' ? (p.three ? 3 : 2) : 0;
+        assert.equal(p.points, fg + p.ft.made, 'points include the free throws made');
+        if (p.outcome === 'made') {
+          assert.equal(p.ft.att, 1);
+          seen.andOne++;
+        } else if (p.three) {
+          assert.equal(p.ft.att, 3);
+          seen.three++;
+        } else {
+          assert.equal(p.ft.att, 2);
+          seen.two++;
+        }
+      }
+    });
+  assert.ok(seen.andOne > 5 && seen.two > 5 && seen.three > 0, JSON.stringify(seen));
+});
+
+test('turnovers: passes, travels, offensive fouls and the shot clock, each a turnover and no shot', () => {
+  const kinds = {};
+  for (let seed = 1; seed <= 20; seed++)
+    boxScore(newGame('standard', seed * 211), (ev, before, m) => {
+      for (const p of ev.plays) {
+        if (p.outcome !== 'turnover') continue;
+        kinds[p.to] = (kinds[p.to] || 0) + 1;
+        assert.equal(p.points, 0);
+        assert.equal(p.ft, undefined);
+        if (p.to === 'offensive') {
+          assert.equal(p.foul.kind, 'common');
+          assert.equal(p.foul.name, p.player, 'the foul is on the shooter');
+          if (p.team === 'home') assert.equal(p.foul.by, p.id);
+        } else assert.equal(p.foul, undefined);
+        if (p.to === 'shotclock') assert.equal(p.sec, 30);
+        else assert.ok(p.sec <= 30);
+      }
+      if (s0(m)) assert.ok(m.shot >= 1 && m.shot <= 30);
+    });
+  for (const k of ['pass', 'travel', 'offensive']) assert.ok(kinds[k] > 0, `${k}: ${JSON.stringify(kinds)}`);
+});
+const s0 = m => m && typeof m.shot === 'number';
+
+test('five fouls: a fouled-out player never shoots, helps or defends again; a bench player fills in', () => {
+  let outs = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const s = newGame('standard', seed * 53);
+    // everyone starts on four fouls so foul-outs come quickly
+    for (const p of s.players.filter(p => p.minutes > 0)) s.match.pf = { ...s.match.pf, [p.id]: 4 };
+    const gone = new Set();
+    let m = s.match;
+    while (s.match) {
+      m = s.match;
+      const ev = E.possession(s),
+        [home, away] = ev.plays;
+      for (const id of gone) {
+        assert.notEqual(home.id, id, 'fouled-out shooter');
+        assert.notEqual(home.helperId, id, 'fouled-out helper');
+        assert.notEqual(away.defenderId, id, 'fouled-out defender');
+        assert.ok(!ev.lineup.some(p => p.id === id), 'fouled-out player on the floor');
+      }
+      assert.equal(ev.lineup.length, 5);
+      for (const id of m.out || []) gone.add(id);
+    }
+    outs += gone.size;
+    const r = s.results.at(-1);
+    for (const id of gone) assert.ok(m.pf[id] >= 5 && r.line[id].pf >= 1);
+  }
+  assert.ok(outs >= 12, `foul-outs ${outs}`);
+});
+
+test('five fouls on a visitor: he leaves while five teammates are left, and never shoots, helps or defends again', () => {
+  let outs = 0;
+  for (let seed = 1; seed <= 8; seed++) {
+    const s = newGame('standard', seed * 61),
+      roster = E.opponent(s).roster;
+    s.match.oppPf = Object.fromEntries(roster.map(x => [x.name, 4]));
+    const gone = new Set();
+    while (s.match) {
+      const m = s.match,
+        [home, away] = E.possession(s).plays;
+      for (const name of gone) {
+        assert.notEqual(home.defender, name, 'fouled-out defender');
+        assert.notEqual(away.player, name, 'fouled-out shooter');
+        assert.notEqual(away.helper, name, 'fouled-out helper');
+      }
+      for (const name of m.oppOut || []) gone.add(name);
+      assert.ok(roster.length - gone.size >= 5, 'five visitors are always left');
+    }
+    outs += gone.size;
+  }
+  assert.ok(outs >= 8, `visitor foul-outs ${outs}`);
+});
+
+test('five fouls with no one on the bench: the player plays on and the game finishes', () => {
+  const s = E.createGame(data, 'Rules', 'standard', 77);
+  E.autoLineup(s);
+  for (const p of s.players) if (p.minutes === 0) p.injury = 3; // nobody can come in
+  E.startMatch(s);
+  for (const p of s.players.filter(p => p.minutes > 0)) s.match.pf = { ...s.match.pf, [p.id]: 4 };
+  let k = 0;
+  while (s.match && k++ < 500) {
+    const ev = E.possession(s);
+    assert.equal(ev.lineup.length, 5);
+    if (s.match) assert.deepEqual(s.match.out || [], [], 'nobody leaves with no one to come in');
+  }
+  assert.equal(s.match, null);
+  assert.equal(s.results.length, 1);
+});
+
+test('foul trouble: starters with three fouls in the first half shoot and defend less', () => {
+  // the same games twice: once clean, once with a starter carrying three fouls from the tip
+  let clean = 0,
+    trouble = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    for (const loaded of [false, true]) {
+      const s = newGame('standard', seed * 17),
+        id = s.players.find(p => p.minutes > 0).id;
+      if (loaded) s.match.pf = { [id]: 3 };
+      for (let i = 0; i < 16; i++) {
+        const [home, away] = E.possession(s).plays;
+        const n = (home.id === id ? 1 : 0) + (away.defenderId === id ? 1 : 0);
+        if (loaded) trouble += n;
+        else clean += n;
+      }
+    }
+  }
+  assert.ok(trouble < clean * 0.75, `clean ${clean}, in foul trouble ${trouble}`);
+});
+
+test('the clock: 8-minute quarters of 16 possessions, a 30-second shot clock and 4-minute overtimes', () => {
+  const s = newGame('standard', 5);
+  assert.deepEqual(s.match.clock, { period: 1, sec: 480 });
+  let last = 480;
+  for (let i = 1; i <= 16; i++) {
+    E.possession(s);
+    const c = s.match.clock;
+    if (i < 16) {
+      assert.equal(c.period, 1);
+      assert.ok(c.sec < last && c.sec > 0, `possession ${i}: ${c.sec}`);
+      last = c.sec;
+    }
+    assert.ok(s.match.shot >= 1 && s.match.shot <= 30);
+  }
+  assert.deepEqual(s.match.clock, { period: 2, sec: 480 });
+  for (let i = 17; i <= 48; i++) E.possession(s);
+  assert.deepEqual(s.match.clock, { period: 4, sec: 480 });
+  // an overtime: play to possession 63, then look for a game that is tied after regulation
+  let ot = null;
+  for (let seed = 1; seed <= 400 && !ot; seed++) {
+    const g = newGame('standard', seed * 3);
+    while (g.match.possession < 64) {
+      E.possession(g);
+      if (!g.match) break;
+    }
+    if (g.match) ot = g;
+  }
+  assert.ok(ot, 'an overtime game');
+  const m = ot.match,
+    fourth = { home: m.fouls.home[3], away: m.fouls.away[3] };
+  assert.deepEqual(m.clock, { period: 5, sec: 240 });
+  assert.equal(E.teamFouls(m, 'home'), fourth.home, 'overtime keeps the 4th quarter’s fouls');
+  let prev = 240;
+  for (let i = 0; i < 4; i++) {
+    E.possession(ot);
+    assert.equal(m.clock.period, 5);
+    assert.ok(m.clock.sec < prev && m.clock.sec > 0);
+    prev = m.clock.sec;
+  }
+  assert.ok(E.teamFouls(m, 'home') >= fourth.home && E.teamFouls(m, 'away') >= fourth.away);
+  E.possession(ot);
+  if (ot.match) assert.deepEqual(ot.match.clock, { period: 6, sec: 240 });
+});
+
+test('an old save’s game in progress (no fouls, personal fouls, clock or free-throw stats) loads and finishes', () => {
+  const s = newGame('standard', 2024);
+  for (let i = 0; i < 20; i++) E.possession(s);
+  const old = structuredClone(s);
+  for (const k of ['fouls', 'pf', 'clock', 'shot', 'out', 'subs', 'oppPf', 'oppOut']) delete old.match[k];
+  for (const l of Object.values(old.match.line)) for (const k of ['pf', 'fta', 'ftm']) delete l[k];
+  for (const p of old.players) for (const k of ['pf', 'fta', 'ftm']) delete p[k];
+  // the events of an old save carry only the four old outcomes and no new fields
+  old.match.events = old.match.events.map(e => ({
+    ...e,
+    points: Math.min(3, e.points),
+    plays: e.plays.map(({ foul, ft, to, sec, ...p }) => ({
+      ...p,
+      outcome: p.outcome === 'turnover' ? 'steal' : p.outcome,
+      points: Math.min(3, p.points),
+    })),
+  }));
+  assert.ok(E.validSave(old), 'the old save is valid');
+  assert.deepEqual(old.match.clock, undefined);
+  E.possession(old);
+  assert.equal(old.match.clock.period, 2, 'the clock is rebuilt from the possession count');
+  while (old.match) E.possession(old);
+  assert.equal(old.results.length, 1);
+  assert.ok(E.validSave(old));
+  for (const p of old.players)
+    for (const k of ['pts', 'pf', 'fta', 'ftm']) assert.ok(Number.isFinite(p[k] ?? 0), k);
+  assert.ok(old.players.every(p => Number.isFinite(p.pf) && Number.isFinite(p.fta)));
+});
+
+test('stat lines: free throws and fouls are in the box score and add up to the score', () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    const s = newGame('elite', seed * 101);
+    let fta = 0,
+      pf = 0;
+    while (s.match) {
+      const [home, away] = E.possession(s).plays;
+      fta += home.ft?.att || 0;
+      if (home.outcome === 'turnover' && home.to === 'offensive') pf++;
+      if (away.foul && away.outcome !== 'turnover') pf++;
+    }
+    const r = s.results.at(-1),
+      lines = Object.values(r.line);
+    assert.equal(
+      lines.reduce((a, l) => a + l.pts, 0),
+      r.home,
+    );
+    assert.equal(
+      lines.reduce((a, l) => a + l.fta, 0),
+      fta,
+    );
+    assert.equal(
+      lines.reduce((a, l) => a + l.pf, 0),
+      pf,
+    );
+    assert.ok(lines.every(l => l.ftm <= l.fta));
+    assert.ok(E.validSave(s));
+  }
+});

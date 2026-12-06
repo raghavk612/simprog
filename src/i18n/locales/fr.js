@@ -547,7 +547,13 @@ export default {
     rebound: 'Rebond',
   },
   contest: { open: 'tir ouvert', tight: 'tir très défendu', contested: 'tir défendu' },
-  outcome: { made: 'réussi', miss: 'raté', block: 'contre', steal: 'interception' },
+  outcome: {
+    made: 'réussi',
+    miss: 'raté',
+    block: 'contre',
+    steal: 'interception',
+    turnover: 'balle perdue',
+  },
   impact: {
     repertoire: 'Répertoire de gestes',
     skill: 'Compétence',
@@ -1121,6 +1127,23 @@ export default {
       'Rebond… {{rebounder}}.',
       '{{rebounder}} nettoie le panneau.',
     ],
+    to: {
+      pass: '{{name}} rate sa passe… balle perdue.',
+      travel: '{{name}} déplace son pied de pivot… marcher, balle perdue.',
+      shotclock: 'Les 30 secondes expirent pour {{name}}… violation, balle perdue.',
+      offensive: '{{name}} fonce dans {{def}}… passage en force, balle perdue.',
+    },
+    foul: {
+      shooting: 'Faute de {{fouler}} sur le tir.',
+      andOne: 'Et un ! Faute de {{fouler}}.',
+      common: 'Faute de {{fouler}} au rebond.',
+      bonus: 'Faute de {{fouler}} au rebond… c’est la pénalité : deux lancers.',
+    },
+    ft: {
+      line: '{{name}} : {{made}} sur {{att}} aux lancers francs.',
+      andOne: '{{name}} convertit le lancer franc bonus.',
+      andOneMiss: '{{name}} manque le lancer franc bonus.',
+    },
   },
   // Decision-trail and result lines written by the simulation.
   log: {

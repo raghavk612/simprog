@@ -547,7 +547,13 @@ export default {
     rebound: 'Rebote',
   },
   contest: { open: 'tiro abierto', tight: 'tiro muy defendido', contested: 'tiro defendido' },
-  outcome: { made: 'anotado', miss: 'fallo', block: 'tapón', steal: 'robo' },
+  outcome: {
+    made: 'anotado',
+    miss: 'fallo',
+    block: 'tapón',
+    steal: 'robo',
+    turnover: 'pérdida',
+  },
   impact: {
     repertoire: 'Repertorio de movimientos',
     skill: 'Habilidad',
@@ -1108,6 +1114,23 @@ export default {
       'Rebote… {{rebounder}}.',
       '{{rebounder}} limpia el tablero.',
     ],
+    to: {
+      pass: '{{name}} regala el pase… pérdida.',
+      travel: '{{name}} arrastra el pie… pasos, pérdida.',
+      shotclock: 'Se le acaba la posesión a {{name}}… violación de 30 segundos, pérdida.',
+      offensive: '{{name}} carga con el hombro contra {{def}}… falta en ataque, pérdida.',
+    },
+    foul: {
+      shooting: 'Falta de {{fouler}} en el tiro.',
+      andOne: '¡Y adicional! Falta de {{fouler}}.',
+      common: 'Falta de {{fouler}} en la lucha por el rebote.',
+      bonus: 'Falta de {{fouler}} en la lucha por el rebote… están en bonus: dos tiros.',
+    },
+    ft: {
+      line: '{{name}} anota {{made}} de {{att}} desde la línea.',
+      andOne: '{{name}} completa la jugada de tres puntos.',
+      andOneMiss: '{{name}} falla el tiro libre adicional.',
+    },
   },
   // Decision-trail and result lines written by the simulation.
   log: {

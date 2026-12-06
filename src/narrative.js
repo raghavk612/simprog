@@ -33,7 +33,8 @@ export const VALUES = {
   'Interior D': 'attr.interior',
 };
 export const tv = v => (VALUES[v] ? t(VALUES[v]) : v);
-export function commentaryText(play) {
+export function commentaryText(clip) {
+  const play = clip.source ?? clip; // the gym's copy of a play (basketball.js presentClip) speaks for the play
   if (play.cm) {
     const text = renderCommentary(play, play.cm, section('cm'));
     if (text) return text;

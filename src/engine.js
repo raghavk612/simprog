@@ -78,7 +78,9 @@ export function seasonPlan(s) {
     runName: varsity ? 'State run' : 'Title run',
   };
 }
-const STAT_KEYS = ['reb', 'ast', 'stl', 'blk', 'fgm', 'fga', 'tpm', 'tpa', 'tov'];
+// pf, fta and ftm came with the foul rules: older saves' players and lines have none (read as 0).
+const STAT_KEYS = ['reb', 'ast', 'stl', 'blk', 'fgm', 'fga', 'tpm', 'tpa', 'tov', 'pf', 'fta', 'ftm'];
+const NEWER_STATS = ['pf', 'fta', 'ftm'];
 export const blankLine = () => ({
   pts: 0,
   reb: 0,
@@ -90,6 +92,9 @@ export const blankLine = () => ({
   tpm: 0,
   tpa: 0,
   tov: 0,
+  pf: 0,
+  fta: 0,
+  ftm: 0,
 });
 const totals = () => Object.fromEntries(STAT_KEYS.map(k => [k, 0]));
 /* ESPN-style per-game averages (PPG, RPG, APG, SPG, BPG) from season totals. */
@@ -708,6 +713,11 @@ export function startMatch(s) {
     events: [],
     seedStart: s.seed,
     feedMeta: [],
+    // the rules (WIAA/NFHS): team fouls per period (overtime shares the 4th's), personal fouls by player id, the clock
+    fouls: { home: [0, 0, 0, 0], away: [0, 0, 0, 0] },
+    pf: {},
+    out: [],
+    clock: { period: 1, sec: RULES.quarter },
   };
   log(s, `Tip-off vs ${opponent(s).opponent}.`, 'tipoff', { opp: opponent(s).opponent });
 }
@@ -732,14 +742,17 @@ const sideStats = (m, i) => {
   const r = { fgm: 0, fga: 0, tpm: 0, tpa: 0 };
   for (const e of m.events || []) {
     const c = e.plays?.[i];
-    if (!c || c.outcome === 'steal') continue;
-    r.fga++;
-    if (c.three) r.tpa++;
+    if (!c || c.outcome === 'steal' || c.outcome === 'turnover') continue;
+    // a shooting foul on a missed shot is no attempt (free throws are not field goals)
+    if (!(c.foul?.kind === 'shooting' && c.outcome === 'miss')) {
+      r.fga++;
+      if (c.three) r.tpa++;
+    }
     if (c.putback) r.fga++; // the putback after a block is a second attempt
-    if (c.points) {
+    if (c.outcome === 'made') {
       r.fgm++;
       if (c.three) r.tpm++;
-    }
+    } else if (c.putback === 'made') r.fgm++;
   }
   return r;
 };
@@ -842,18 +855,91 @@ export function highlights(events, n = 3) {
     .slice(0, n);
 }
 /* Shot tuning: every shot is a little harder (miss), threes harder still (threeMiss), and blocks are more common. Measured with scripts/balance.mjs and the shooting-line check in the tests.
-   repertoire: a predictable offense is easier to defend, so the Kangs lose this much shot chance with the whole skill tree locked (less as moves are learned, none with all of them). */
+   repertoire: a predictable offense is easier to defend, so the Kangs lose this much shot chance with the whole skill tree locked (less as moves are learned, none with all of them).
+   The rules (tests/rules.test.js holds the box score to high-school bands): foulShooting is the chance a shot is fouled
+   (more at the rim and when tight, less from three), foulCommon a foul on the rebound of a miss, turnover a lost ball
+   that is not a steal (a bad pass, a travel or a charge), ftBase the free-throw percentage of an average shooter, and
+   packed the seconds a packed defense (the visitors' paint style, the Kangs' zone) adds to a possession. */
 export const TUNING = {
-  miss: -0.04,
-  threeMiss: -0.07,
+  miss: -0.075,
+  threeMiss: -0.04,
   block3: 0.035,
   blockTight: 0.15,
   block: 0.06,
   repertoire: 0.025,
+  foulShooting: 0.17,
+  foulCommon: 0.33,
+  turnover: 0.165,
+  careful: 0.15,
+  oppThree: 0.01,
+  oppFouls: 0.85,
+  levelTurnover: { rookie: 0.04, standard: 0.035, elite: 0.015 },
+  ftBase: 0.65,
+  packed: 2.5,
 };
+/* Washington high-school rules: 8-minute quarters, 4-minute overtimes, a 30-second shot clock, two shots from the 5th
+   team foul of a period, five personal fouls to foul out. The sim plays 16 possessions a quarter and 5 an overtime. */
+export const RULES = {
+  quarter: 480,
+  overtime: 240,
+  perQuarter: 16,
+  regulation: 64,
+  perOvertime: 5,
+  shotClock: 30,
+  bonus: 5,
+  foulOut: 5,
+};
+/* The period of the possession after n have been played: 1–4, then 5, 6... for overtimes. */
+export const periodOf = n =>
+  n < RULES.regulation
+    ? Math.floor(n / RULES.perQuarter) + 1
+    : 5 + Math.floor((n - RULES.regulation) / RULES.perOvertime);
+const foulSlot = n => Math.min(3, periodOf(n) - 1); // overtime keeps counting the 4th quarter's team fouls
+const otherTeam = t => (t === 'home' ? 'away' : 'home');
+/* Team fouls a side has committed in the current period (0 for a match from before the rules). */
+export const teamFouls = (m, team) => m?.fouls?.[team]?.[foulSlot(m.possession || 0)] || 0;
+/* Whether a side shoots two on every foul: its opponent has 5 team fouls in this period. */
+export const inBonus = (m, team) => teamFouls(m, otherTeam(team)) >= RULES.bonus;
+/* A player in foul trouble (three before the 4th quarter, or four) plays half as much and defends carefully. Kangs are
+   counted by id, visitors by name. */
+const inTrouble = (n, m) => n >= RULES.foulOut - 1 || (n >= 3 && periodOf(m.possession) < 4);
+const troubled = (m, id) => inTrouble(m.pf?.[id] || 0, m);
+const oppTroubled = (m, name) => inTrouble(m.oppPf?.[name] || 0, m);
+/* The clock of a match from before the rules, from the possessions played: an even share of the period is left. */
+function clockFor(n) {
+  const reg = n < RULES.regulation,
+    per = reg ? RULES.perQuarter : RULES.perOvertime,
+    done = reg ? n % per : (n - RULES.regulation) % per,
+    len = reg ? RULES.quarter : RULES.overtime;
+  return { period: periodOf(n), sec: Math.round((len * (per - done)) / per) };
+}
+// The expected seconds of one home and one away possession together, which spreads a period's time over its possessions.
+const EVENT_SECONDS = 34;
+/* Runs the clock for the possession just played (n before it, w its two possessions' seconds): the period's time is
+   shared out so its last possession ends at 0:00, and the next period starts full. */
+function runClock(m, n, w) {
+  const c = (m.clock ??= clockFor(n)),
+    reg = n < RULES.regulation,
+    left = reg
+      ? RULES.perQuarter - (n % RULES.perQuarter)
+      : RULES.perOvertime - ((n - RULES.regulation) % RULES.perOvertime);
+  const next = n + 1;
+  if (
+    next < RULES.regulation
+      ? next % RULES.perQuarter === 0
+      : (next - RULES.regulation) % RULES.perOvertime === 0
+  ) {
+    c.period = periodOf(next);
+    c.sec = next < RULES.regulation ? RULES.quarter : RULES.overtime;
+    return;
+  }
+  const used = Math.round((c.sec * w) / (w + (left - 1) * EVENT_SECONDS));
+  c.sec = Math.max(left - 1, c.sec - Math.max(1, used));
+}
 /* The repertoire factor in percentage points for the Kangs (||0 keeps a complete tree at 0, not −0). */
 const repertoirePP = s => -TUNING.repertoire * lockedShare(s) * 100 || 0;
-function makePlay(s, team, shooter, helper, defender, opp, m) {
+const INSIDE = ['drive', 'dunk', 'roll', 'hook', 'floater'];
+function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler) {
   const home = team === 'home',
     rng = () => random(s),
     last = m.events.at(-1)?.plays?.find(p => p.team === team)?.kind;
@@ -894,7 +980,10 @@ function makePlay(s, team, shooter, helper, defender, opp, m) {
       (spec.three ? TUNING.threeMiss : 0) +
       Object.values(impacts).reduce((a, b) => a + b, 0) / 100 +
       (home && m.boost > 0 ? 0.04 : 0) +
-      (home ? (s.difficulty === 'rookie' ? 0.075 : s.difficulty === 'elite' ? -0.04 : 0) : 0),
+      // the level moves the Kangs' shots (MODEL.diff) and the visitors' (MODEL.oppDiff), so that both sides' lines look
+      // like high school at every level
+      ((home ? MODEL.diff : MODEL.oppDiff)[s.difficulty] ?? 0) +
+      (!home && spec.three ? TUNING.oppThree : 0),
     0.16,
     0.86,
   );
@@ -906,8 +995,71 @@ function makePlay(s, team, shooter, helper, defender, opp, m) {
   const blockChance = spec.three
     ? TUNING.block3
     : (contest === 'tight' ? TUNING.blockTight : TUNING.block) + (isDunk(kind) ? 0.02 : 0);
+  // a lost ball that is not a steal: tired legs and a team that does not know each other give more, pressure too
+  // (the level makes the Kangs surer with the ball than the visitors on the lower levels)
+  const turnoverChance =
+    TUNING.turnover +
+    (home ? -1 : 1) * (TUNING.levelTurnover[s.difficulty] ?? 0) +
+    (home ? (60 - chemistry) * 0.001 + (75 - energy) * 0.0005 : m.tactic === 'pressure' ? 0.02 : 0);
   let outcome =
-    rng() < stealChance ? 'steal' : rng() < blockChance ? 'block' : rng() < chance ? 'made' : 'miss';
+    rng() < stealChance
+      ? 'steal'
+      : rng() < turnoverChance
+        ? 'turnover'
+        : rng() < blockChance
+          ? 'block'
+          : rng() < chance
+            ? 'made'
+            : 'miss';
+  // How long the possession took (seconds of the 30-second shot clock): 8–28 seeded, quicker at a fast pace or against
+  // a transition team's habits, longer against a packed defense. One that would run past 30 is a shot-clock violation.
+  let sec =
+    (8 + 20 * rng()) * ((home ? m.pace === 'fast' : opp.style === 'transition') ? 0.85 : 1) +
+    ((home ? opp.style === 'paint' : m.tactic === 'zone') ? TUNING.packed : 0);
+  let to = null;
+  if (outcome === 'turnover') {
+    const r = rng();
+    to = r < 0.5 ? 'pass' : r < 0.75 ? 'travel' : 'offensive';
+  } else if (outcome !== 'steal' && sec > RULES.shotClock) {
+    outcome = 'turnover';
+    to = 'shotclock';
+  }
+  sec =
+    to === 'shotclock'
+      ? RULES.shotClock
+      : Math.max(4, Math.round(outcome === 'steal' || outcome === 'turnover' ? sec * 0.6 : sec));
+  // Fouls. A shot can be fouled (more at the rim and when tight, rarely from three); a miss can draw a foul on the
+  // rebound, which is two shots once the defense has 5 team fouls in the period. A charge is the shooter's own foul.
+  const defTeam = home ? 'away' : 'home',
+    fam = family(kind);
+  let foul = null,
+    ft = null;
+  // a defender in foul trouble stays down on the shot and keeps his hands back (TUNING.careful)
+  const careful = (home ? oppTroubled(m, defender.name) : troubled(m, defender.id)) ? TUNING.careful : 1;
+  if (outcome === 'made' || outcome === 'miss') {
+    const shooting =
+      TUNING.foulShooting *
+      { open: 0.4, contested: 1, tight: 1.6 }[contest] *
+      (spec.three ? 0.5 : INSIDE.includes(fam) ? 1.35 : 0.8) *
+      (home ? TUNING.oppFouls : m.tactic === 'pressure' ? 1.2 : 1) *
+      careful;
+    if (rng() < shooting) {
+      foul = { kind: 'shooting', by: home ? null : defender.id, name: defender.name, team: defTeam };
+      ft = { att: outcome === 'made' ? 1 : spec.three ? 3 : 2, made: 0 };
+    } else if (outcome === 'miss' && rng() < TUNING.foulCommon) {
+      // a foul in the fight for the rebound: anyone boxing out, players in foul trouble least (reboundFouler)
+      const bonus = teamFouls(m, defTeam) + 1 >= RULES.bonus,
+        who = reboundFouler ? reboundFouler(rng()) : { by: home ? null : defender.id, name: defender.name };
+      foul = { kind: bonus ? 'bonus' : 'common', by: who.by, name: who.name, team: defTeam };
+      if (bonus) ft = { att: 2, made: 0 };
+    }
+  } else if (to === 'offensive')
+    foul = { by: home ? shooter.id : null, name: shooter.name, kind: 'common', team };
+  if (ft) {
+    // the shooter's touch (the Kangs' skill, the visitors' rating): mid-60s for an average high-school player
+    const pct = cap(TUNING.ftBase + (skill - 72) * 0.006, 0.4, 0.9);
+    for (let i = 0; i < ft.att; i++) if (rng() < pct) ft.made++;
+  }
   // A blocked shot is a loose ball. The shooting team wins it about a quarter of the time, more when it is the better side
   // (its shot chance stands in for the matchup); then a teammate (the helper) goes straight back up with it.
   let recovery = null,
@@ -916,8 +1068,8 @@ function makePlay(s, team, shooter, helper, defender, opp, m) {
     recovery = rng() < cap(0.27 + (chance - 0.45) * 0.8, 0.15, 0.45) ? 'offense' : 'defense';
     if (recovery === 'offense') putback = rng() < cap(chance + 0.08, 0.2, 0.75) ? 'made' : 'miss';
   }
-  const points = outcome === 'made' ? (spec.three ? 3 : 2) : putback === 'made' ? 2 : 0,
-    assisted = outcome === 'made' && ['catch', 'dunk'].includes(family(kind)); // a putback is nobody's assist
+  const points = (outcome === 'made' ? (spec.three ? 3 : 2) : putback === 'made' ? 2 : 0) + (ft?.made || 0),
+    assisted = outcome === 'made' && ['catch', 'dunk'].includes(fam); // a putback is nobody's assist
   const play = {
     team,
     kind,
@@ -936,6 +1088,10 @@ function makePlay(s, team, shooter, helper, defender, opp, m) {
     outcome,
     ...(recovery ? { recovery } : {}),
     ...(putback ? { putback } : {}),
+    ...(to ? { to } : {}),
+    ...(foul ? { foul } : {}),
+    ...(ft ? { ft } : {}),
+    sec,
     three: !!spec.three,
     assisted,
     shotChance: Math.round(chance * 100),
@@ -947,10 +1103,11 @@ function makePlay(s, team, shooter, helper, defender, opp, m) {
   play.cm = said.cm;
   return play;
 }
-/* Weighted pick: forwards and players with more minutes defend (and rebound) more often. */
-function weighted(list, r) {
+/* Weighted pick: forwards and players with more minutes defend (and rebound) more often. `mins` gives a player's share
+   (a fill-in's is the fouled-out player's minutes, and foul trouble halves it). */
+function weighted(list, r, mins = p => p.minutes) {
   const w = list.map(
-    p => Math.max(1, p.minutes) * (p.position === 'Forward' || p.position === 'Center' ? 1.8 : 1),
+    p => Math.max(1, mins(p)) * (p.position === 'Forward' || p.position === 'Center' ? 1.8 : 1),
   );
   let x = r * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < list.length; i++) {
@@ -959,34 +1116,120 @@ function weighted(list, r) {
   }
   return list.at(-1);
 }
+/* An item of a list by weight (r in 0–1). */
+function pickBy(list, r, w) {
+  let x = r * list.reduce((a, p) => a + w(p), 0);
+  for (const p of list) if ((x -= w(p)) <= 0) return p;
+  return list.at(-1);
+}
+/* A foul goes on the books: the team's count for the period and the player's personal fouls. */
+function chargeFoul(m, play) {
+  const f = play.foul;
+  if (!f) return;
+  m.fouls[f.team][foulSlot(m.possession)]++;
+  if (f.team === 'home') m.pf[f.by] = (m.pf[f.by] || 0) + 1;
+  else {
+    m.oppPf ??= {};
+    m.oppPf[f.name] = (m.oppPf[f.name] || 0) + 1;
+  }
+}
+/* Kangs players with five fouls leave the game. A bench player who can play comes in with the fouled-out player's
+   minutes; with nobody left who can, he plays on (m.playOn) so the floor is never short. A bench player covering for
+   one in foul trouble just leaves. */
+function foulOuts(s, m, rotation, covering) {
+  for (const p of covering) if ((m.pf[p.id] || 0) >= RULES.foulOut && !m.out.includes(p.id)) m.out.push(p.id);
+  for (const p of rotation) {
+    if ((m.pf[p.id] || 0) < RULES.foulOut || m.out.includes(p.id) || m.playOn?.includes(p.id)) continue;
+    const share = p.minutes || m.subs?.[p.id] || 0,
+      staying = rotation.filter(x => x.id !== p.id && !m.out.includes(x.id));
+    if (staying.length >= 5) {
+      m.out.push(p.id);
+      continue;
+    }
+    const sub = s.players
+      .filter(x => !(x.minutes > 0) && !m.subs?.[x.id] && !m.out.includes(x.id) && eligible(x))
+      .sort((a, b) => b.skill - a.skill)[0];
+    if (sub) {
+      m.out.push(p.id);
+      m.subs = { ...m.subs, [sub.id]: share };
+    } else m.playOn = [...(m.playOn || []), p.id];
+  }
+}
 export function possession(s) {
   const m = s.match;
   if (!m) throw Error('No game in progress');
+  // a match from before the rules starts its fouls now
+  m.fouls ??= { home: [0, 0, 0, 0], away: [0, 0, 0, 0] };
+  m.pf ??= {};
+  m.out ??= [];
+  m.clock ??= clockFor(m.possession);
   const opp = opponent(s),
-    active = s.players.filter(p => p.minutes > 0);
-  let pick = random(s) * 160,
-    shooter = active.at(-1);
-  for (const p of active) {
-    pick -= p.minutes;
+    active = s.players.filter(p => p.minutes > 0),
+    base = p => p.minutes || m.subs?.[p.id] || 0,
+    // the rotation: the coach's minutes and any fill-ins for fouled-out players, less the fouled-out
+    rotation = s.players.filter(p => (p.minutes > 0 || m.subs?.[p.id]) && !m.out.includes(p.id)),
+    // a player in foul trouble sits half his time, and the best bench player who can play takes it (m.bench lists them)
+    bench = s.players
+      .filter(p => !(p.minutes > 0) && !m.subs?.[p.id] && !m.out.includes(p.id) && eligible(p))
+      .sort((a, b) => b.skill - a.skill),
+    cover = {};
+  for (const p of rotation) if (troubled(m, p.id) && bench.length) cover[bench.shift().id] = base(p) / 2;
+  const floor = [...rotation, ...s.players.filter(p => cover[p.id])],
+    share = p => cover[p.id] ?? base(p) * (troubled(m, p.id) ? 0.5 : 1);
+  for (const id of Object.keys(cover).map(Number))
+    if (!m.bench?.includes(id)) m.bench = [...(m.bench || []), id];
+  // with the full rotation and no foul trouble the shares add up to 160, the same pick as before the rules
+  let pick = random(s) * floor.reduce((a, p) => a + share(p), 0),
+    shooter = floor.at(-1);
+  for (const p of floor) {
+    pick -= share(p);
     if (pick <= 0) {
       shooter = p;
       break;
     }
   }
-  const teammates = active.filter(p => p.id !== shooter.id),
+  const teammates = floor.filter(p => p.id !== shooter.id),
     helper = teammates[Math.floor(random(s) * teammates.length)],
-    defender = weighted(teammates, random(s));
-  const oppList = opp.roster,
-    g1 = oppList[Math.floor(random(s) * oppList.length)],
+    defender = weighted(teammates, random(s), share);
+  const oppOut = m.oppOut || [],
+    oppAll = opp.roster,
+    oppList = oppAll.length - oppOut.length >= 3 ? oppAll.filter(x => !oppOut.includes(x.name)) : oppAll,
+    g1 = pickBy(oppList, random(s), x => (oppTroubled(m, x.name) ? 0.5 : 1)),
     g2 = oppList.filter(x => x !== g1)[Math.floor(random(s) * Math.max(1, oppList.length - 1))] ?? g1;
-  const guest = { name: g1.name, id: -1, number: g1.number };
-  const home = makePlay(s, 'home', shooter, helper, guest, opp, m),
-    away = makePlay(s, 'away', guest, { name: g2.name, id: -2, number: g2.number }, defender, opp, m);
+  let guest = { name: g1.name, id: -1, number: g1.number },
+    guestHelper = { name: g2.name, id: -2, number: g2.number };
+  // who commits a foul on the rebound: weighted by playing time, a player in foul trouble a quarter as often
+  const kangsFouler = r => {
+      const p = pickBy(floor, r, x => share(x) * (troubled(m, x.id) ? 0.2 : 1));
+      return { by: p.id, name: p.name };
+    },
+    oppFouler = r => ({ by: null, name: pickBy(oppList, r, x => (oppTroubled(m, x.name) ? 0.25 : 1)).name });
+  // a visitor with five fouls leaves the game while five are left to play (a smaller roster plays on)
+  const oppFoulOut = play => {
+    const f = play.foul;
+    if (f?.team !== 'away' || (m.oppPf?.[f.name] || 0) < RULES.foulOut || m.oppOut?.includes(f.name)) return;
+    if (oppAll.length - (m.oppOut?.length || 0) > 5) m.oppOut = [...(m.oppOut || []), f.name];
+  };
+  const home = makePlay(s, 'home', shooter, helper, guest, opp, m, oppFouler);
+  chargeFoul(m, home);
+  oppFoulOut(home);
+  // a visitor who fouled out on that play takes no part in the visitors' own possession: a teammate does
+  const gone = x => !!m.oppOut?.includes(x.name);
+  if (gone(g1) || gone(g2)) {
+    const left = oppList.filter(x => !gone(x));
+    let sh = g1,
+      hp = g2;
+    if (gone(sh)) sh = hp !== sh && !gone(hp) ? hp : (left[0] ?? sh);
+    if (gone(hp) || hp === sh) hp = left.find(x => x !== sh) ?? hp;
+    guest = { name: sh.name, id: -1, number: sh.number };
+    guestHelper = { name: hp.name, id: -2, number: hp.number };
+  }
+  const away = makePlay(s, 'away', guest, guestHelper, defender, opp, m, kangsFouler);
+  chargeFoul(m, away);
+  oppFoulOut(away);
   m.home += home.points;
   m.away += away.points;
   m.box[(home.putback === 'made' ? helper : shooter).id] += home.points; // a putback is the helper's basket
-  m.possession++;
-  m.boost = Math.max(0, m.boost - 1);
   m.stats ??= {
     home: { assists: 0, blocks: 0, steals: 0, rebounds: 0 },
     away: { assists: 0, blocks: 0, steals: 0, rebounds: 0 },
@@ -997,21 +1240,32 @@ export function possession(s) {
     if (p.outcome === 'block') m.stats[other].blocks++;
     if (p.recovery === 'offense') m.stats[p.team].rebounds++; // the shooting team won the loose ball
     if (p.outcome === 'steal') m.stats[other].steals++;
-    else if (!p.points) m.stats[other].rebounds++; // a miss, a block they lost, or a putback that missed
+    // a miss, a block they lost, or a putback that missed (a turnover, or a foul that stops play, has no rebound)
+    else if (p.outcome !== 'turnover' && !(p.points - (p.ft?.made || 0)) && !p.foul)
+      m.stats[other].rebounds++;
   }
   m.line ??= Object.fromEntries(s.players.map(p => [p.id, blankLine()]));
-  const L = id => (m.line[id] ??= blankLine());
+  const L = id => (m.line[id] ??= blankLine()),
+    add = (l, k, n = 1) => (l[k] = (l[k] || 0) + n); // lines from before the rules have no pf, fta or ftm
   const sl = L(shooter.id);
-  if (home.outcome === 'steal') sl.tov++;
+  if (home.outcome === 'steal' || home.outcome === 'turnover') sl.tov++;
   else {
-    sl.fga++;
-    if (home.three) sl.tpa++;
-    if (home.points && home.outcome !== 'block') {
+    // a shooting foul on a missed shot is no field-goal attempt
+    if (!(home.foul?.kind === 'shooting' && home.outcome === 'miss')) {
+      sl.fga++;
+      if (home.three) sl.tpa++;
+    }
+    if (home.outcome === 'made') {
       sl.fgm++;
-      sl.pts += home.points;
       if (home.three) sl.tpm++;
     }
+    if (home.outcome !== 'block') sl.pts += home.points;
   }
+  if (home.ft) {
+    add(sl, 'fta', home.ft.att);
+    add(sl, 'ftm', home.ft.made);
+  }
+  if (home.foul?.team === 'home') add(sl, 'pf'); // a charge
   if (home.assisted && helper) L(helper.id).ast++;
   if (home.recovery === 'offense' && helper) {
     // the putback: the helper's offensive rebound and shot
@@ -1023,15 +1277,27 @@ export function possession(s) {
       hl.pts += 2;
     }
   }
-  if (away.outcome === 'steal') L(defender.id).stl++;
-  else {
-    if (away.outcome === 'block') L(defender.id).blk++;
-    // he takes the rebound unless the visitors kept the loose ball (and scored, or he got the miss)
-    if (away.recovery === 'offense' ? away.putback === 'miss' : !away.points) L(defender.id).reb++;
+  const dl = L(defender.id);
+  if (away.outcome === 'steal') dl.stl++;
+  else if (away.outcome !== 'turnover') {
+    if (away.outcome === 'block') dl.blk++;
+    // he takes the rebound unless the visitors kept the loose ball (and scored, or he got the miss), or a foul stopped play
+    if (away.recovery === 'offense' ? away.putback === 'miss' : !away.points && !away.foul) dl.reb++;
   }
-  const lineup = [...new Map([shooter, helper, defender, ...active].map(p => [p.id, p])).values()]
+  if (away.foul?.team === 'home') add(L(away.foul.by), 'pf'); // the defender, or whoever fouled on the rebound
+  const lineup = [...new Map([shooter, helper, defender, ...floor].map(p => [p.id, p])).values()]
     .slice(0, 5)
     .map(p => ({ id: p.id, name: p.name, number: p.number }));
+  foulOuts(
+    s,
+    m,
+    rotation,
+    floor.filter(p => cover[p.id]),
+  );
+  runClock(m, m.possession, home.sec + away.sec);
+  m.shot = home.sec;
+  m.possession++;
+  m.boost = Math.max(0, m.boost - 1);
   const event = {
     player: shooter.name,
     id: shooter.id,
@@ -1060,8 +1326,8 @@ export function possession(s) {
       ...m.feedMeta,
     ].slice(0, 8);
   active.forEach(p => (p.energy = cap(p.energy - ((m.pace === 'fast' ? 0.22 : 0.1) * p.minutes) / 32)));
-  if (m.possession >= 64 && m.home !== m.away && ((m.possession - 64) % 5 === 0 || m.possession === 64))
-    finish(s);
+  const n = m.possession - RULES.regulation;
+  if (n >= 0 && m.home !== m.away && n % RULES.perOvertime === 0) finish(s);
   return event;
 }
 function finish(s) {
@@ -1099,11 +1365,16 @@ function finish(s) {
     if (st.length === 5 && st.every(p => p.energy >= 80)) tally(s, 'full');
   }
   for (const p of s.players) {
-    if (p.minutes > 0) {
+    for (const k of NEWER_STATS) p[k] ??= 0; // players from before the foul rules start their counts
+    // a bench player who came in (for one in foul trouble, or fouled out) keeps his stats and rests like the bench
+    const cameIn = !(p.minutes > 0) && !!(m.subs?.[p.id] || m.bench?.includes(p.id));
+    if (p.minutes > 0 || cameIn) {
       p.points += m.box[p.id];
       const ln = m.line?.[p.id];
-      if (ln) for (const k of STAT_KEYS) p[k] = (p[k] || 0) + ln[k];
+      if (ln) for (const k of STAT_KEYS) p[k] = (p[k] || 0) + (ln[k] || 0);
       p.games++;
+    }
+    if (p.minutes > 0) {
       p.energy = cap(p.energy - 8);
       p.gpa = cap(p.gpa - (hasUpgrade(s, 'tutor') ? UPG.tutor : 0.07), 0, 4);
       if (random(s) < (p.energy < 45 ? 0.14 : 0.025) * (s.assistant === 'recovery' ? 0.5 : 1)) {
@@ -1113,7 +1384,7 @@ function finish(s) {
       }
     } else {
       p.energy = cap(p.energy + 12);
-      p.morale = cap(p.morale - 2);
+      if (!cameIn) p.morale = cap(p.morale - 2);
     }
     p.morale = cap(p.morale + (won ? 4 : -3));
     p.injury = Math.max(0, p.injury - 1);
@@ -1518,11 +1789,25 @@ export function validSave(s) {
           num(c.jersey, 0, 99) &&
           [1, -1].includes(c.lane) &&
           ['open', 'tight', 'contested'].includes(c.contest) &&
-          ['made', 'miss', 'block', 'steal'].includes(c.outcome) &&
+          ['made', 'miss', 'block', 'steal', 'turnover'].includes(c.outcome) &&
+          (c.to === undefined || ['pass', 'travel', 'shotclock', 'offensive'].includes(c.to)) &&
+          (c.foul === undefined ||
+            (!!c.foul &&
+              (c.foul.by === null || num(c.foul.by, 0, 200)) &&
+              text(c.foul.name, 100) &&
+              ['shooting', 'bonus', 'common'].includes(c.foul.kind) &&
+              ['home', 'away'].includes(c.foul.team))) &&
+          (c.ft === undefined ||
+            (!!c.ft &&
+              Number.isInteger(c.ft.att) &&
+              num(c.ft.att, 1, 3) &&
+              Number.isInteger(c.ft.made) &&
+              num(c.ft.made, 0, c.ft.att))) &&
+          (c.sec === undefined || num(c.sec, 0, RULES.shotClock)) &&
           (c.recovery === undefined || ['offense', 'defense'].includes(c.recovery)) &&
           (c.putback === undefined || ['made', 'miss'].includes(c.putback)) &&
           (c.v === undefined || (Number.isInteger(c.v) && c.v >= 1 && c.v <= 9)) &&
-          num(c.points, 0, 3) &&
+          num(c.points, 0, 4) && // an and-one three
           num(c.shotChance, 0, 100) &&
           (c.cm === undefined ||
             (Array.isArray(c.cm) &&
@@ -1532,6 +1817,35 @@ export function validSave(s) {
       Array.isArray(e.lineup) &&
       e.lineup.length === 5 &&
       e.lineup.every(p => num(p.id, 0, 200) && num(p.number, 0, 99) && text(p.name, 36)));
+  // the rules' match fields (all optional: a game from before them has none)
+  const counts = (o, key) =>
+    o === undefined ||
+    (!!o &&
+      typeof o === 'object' &&
+      !Array.isArray(o) &&
+      Object.keys(o).length <= 40 &&
+      Object.entries(o).every(([k, n]) => key(k) && num(n, 0, 40)));
+  const ids = a => a === undefined || (Array.isArray(a) && a.length <= 15 && a.every(n => num(n, 0, 200)));
+  const rulesOk = m =>
+    (m.fouls === undefined ||
+      (!!m.fouls &&
+        ['home', 'away'].every(
+          t => Array.isArray(m.fouls[t]) && m.fouls[t].length === 4 && m.fouls[t].every(n => num(n, 0, 100)),
+        ))) &&
+    counts(m.pf, k => /^\d{1,3}$/.test(k)) &&
+    counts(m.subs, k => /^\d{1,3}$/.test(k)) &&
+    counts(m.oppPf, k => text(k, 100)) &&
+    ids(m.out) &&
+    ids(m.playOn) &&
+    ids(m.bench) &&
+    (m.oppOut === undefined ||
+      (Array.isArray(m.oppOut) && m.oppOut.length <= 40 && m.oppOut.every(x => text(x, 100)))) &&
+    (m.clock === undefined ||
+      (!!m.clock &&
+        Number.isInteger(m.clock.period) &&
+        num(m.clock.period, 1, 200) &&
+        num(m.clock.sec, 0, RULES.quarter))) &&
+    (m.shot === undefined || num(m.shot, 0, RULES.shotClock));
   const lineOk = l =>
     l === undefined ||
     (l &&
@@ -1567,7 +1881,7 @@ export function validSave(s) {
     num(p.minutes, 0, 32) &&
     num(p.points, 0, 100000) &&
     num(p.games, 0, 40) &&
-    STAT_KEYS.every(k => num(p[k], 0, 100000));
+    STAT_KEYS.every(k => (NEWER_STATS.includes(k) && p[k] === undefined) || num(p[k], 0, 100000));
   return !!(
     s &&
     s.version === VERSION &&
@@ -1630,9 +1944,9 @@ export function validSave(s) {
           e =>
             details(e) &&
             text(e.player, 36) &&
-            text(e.explanation, 300) &&
+            text(e.explanation, 500) &&
             num(e.id, 0, 200) &&
-            num(e.points, 0, 3) &&
+            num(e.points, 0, 4) &&
             (!e.impacts || Object.values(e.impacts).every(n => num(n, -100, 100))),
         ) &&
         Array.isArray(r.ripples) &&
@@ -1681,14 +1995,15 @@ export function validSave(s) {
                     f.n >= 1 &&
                     f.n <= 500),
             ))) &&
+        rulesOk(s.match) &&
         Array.isArray(s.match.events) &&
         s.match.events.every(
           e =>
             details(e) &&
             text(e.player, 36) &&
-            text(e.explanation, 300) &&
+            text(e.explanation, 500) &&
             num(e.id, 0, 200) &&
-            num(e.points, 0, 3) &&
+            num(e.points, 0, 4) &&
             (!e.impacts || Object.values(e.impacts).every(n => num(n, -100, 100))),
         ) &&
         s.match.box &&
@@ -1998,7 +2313,8 @@ export const MODEL = {
   boost: 0.04,
   min: 0.16,
   max: 0.86,
-  diff: { rookie: 0.075, standard: 0, elite: -0.04 },
+  diff: { rookie: 0.04, standard: 0.0025, elite: -0.0175 },
+  oppDiff: { rookie: 0, standard: 0.035, elite: 0.04 }, // the visitors' shots
 };
 export function modelChance(impacts, { three = false, boost = false, difficulty = 'standard' } = {}) {
   return cap(

@@ -545,7 +545,13 @@ export default {
     rebound: 'Rebound',
   },
   contest: { open: 'open look', tight: 'tight look', contested: 'contested look' },
-  outcome: { made: 'made', miss: 'miss', block: 'block', steal: 'steal' },
+  outcome: {
+    made: 'made',
+    miss: 'miss',
+    block: 'block',
+    steal: 'steal',
+    turnover: 'turnover',
+  },
   impact: {
     repertoire: 'Move repertoire',
     skill: 'Skill',
