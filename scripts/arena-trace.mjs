@@ -13,7 +13,8 @@
 // starts from where the one before left the gym, so the plays every version of the gym has come first and a change in
 // the new ones cannot move them. Options:
 //   --size WxH    the window (default 1440x900; a small one runs much faster on a software renderer)
-//   --frames k    every scene's frame count times k (default 1)
+//   --frames k    every scene's frame count times k (default 1); the rules' scenes always run to the end of the
+//                 possession (its free throws included), then 120 x k frames
 //   --fixture f   the save and possession to restage, kept in a file: read when it exists, else made and written, so a
 //                 trace of an older commit restages the same plays even if the season simulation has changed since
 // The page hides the gym (#scene) when a replay ends, and a hidden gym draws nothing (Arena.frame), so the trace keeps
@@ -110,6 +111,23 @@ const steps = (page, n) =>
     }
     return out;
   }, n);
+/* Every frame of a possession to its end (the gym no longer playing: its free throws and the hold after the last of
+   them included), then `tail` frames more; at most `max`. */
+const toEnd = (page, tail, max = 6000) =>
+  page.evaluate(
+    ([tail, max]) => {
+      const a = window.__kangsArena,
+        out = [];
+      let after = 0;
+      for (let i = 0; i < max && after < tail; i++) {
+        __gym.step(1);
+        out.push(__digest());
+        if (!a.isPlaying()) after++;
+      }
+      return out;
+    },
+    [tail, max],
+  );
 
 /* The save and the possession: from --fixture when it exists (written there the first time). */
 function loadFixture() {
@@ -201,7 +219,7 @@ try {
     trace[`${key} dunk replay`] = await steps(page, n(400));
     for (const [name, e] of Object.entries(RULES)) {
       await stagePlay(page, e, { mode: 'auto' });
-      trace[`${key} ${name}`] = await steps(page, n(1100));
+      trace[`${key} ${name}`] = await toEnd(page, n(120));
     }
     if (errors.length) trace[`${key} errors`] = errors;
     await context.close();

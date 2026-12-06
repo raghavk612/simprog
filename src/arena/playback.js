@@ -61,7 +61,10 @@ import {
   shownScore,
   madeBy,
   shotsBy,
+  cutStart,
 } from '../freeThrows.js';
+
+const FT_HELD = 1.5; // seconds of the visitors' play the call holds the Kangs' free throws (presentation: ftHeld)
 
 /* Where the play has put a player, without a version 4 come-over's offset (reactionPlaces): what the run between plays and
    the ease into the next play start from, so the offset is never counted twice. */
@@ -283,8 +286,13 @@ export const playbackMethods = {
         done: !this.isPlaying(),
         ...shownScore(e, index, resolved, pending),
         resolved,
-        // the play's free throws are still to be drawn (the play call waits for them: src/ui/playback.js)
-        ftAhead: this.stops[index]?.kind === 'ft' && !S?.done,
+        // the play's free throws are still to be drawn: the play call and the feed keep how they went until the last
+        // one is at the rim (src/ui/views/playFeed.js)
+        ftAhead: this.stops[index]?.kind === 'ft' && !(S && shotsBy(S.sc, S.t) >= S.sc.att),
+        // the Kangs' free throws are over and the visitors' play is on its way (the run to it, then its first moments):
+        // the call holds the Kangs' play, how its free throws went included, long enough to read
+        ftHeld:
+          index === 1 && this.stops[0]?.kind === 'ft' && !resolved && (!!this.transit || time < FT_HELD),
         // (the stoppage being drawn: its kind, the free throws that have reached the rim and the ones through the net)
         stoppage: S && {
           kind: S.sc.kind,
@@ -941,8 +949,13 @@ export const playbackMethods = {
       holder: this.holder ? ppl.indexOf(this.holder) : -1,
       version: this.bodyVersion || 0,
     };
-    // the ball goes to the shooter as everyone walks to his place
-    if (sc.kind === 'ft') this.ballFrom = { x: b.x, y: b.y, z: b.z, t0: 0, dur: 0.55 };
+    // the ball goes to the shooter as everyone walks to his place; with Auto's camera, which cuts to the free-throw
+    // angle (src/director.js; the classic one, arena/cameras.js autoDirector), the walk starts nearer the places, as a
+    // broadcast cuts past it (freeThrows.js cutStart)
+    if (sc.kind === 'ft') {
+      this.ballFrom = { x: b.x, y: b.y, z: b.z, t0: 0, dur: 0.55 };
+      if (this.motion && this.mode === 'auto') this.stop.from = cutStart(sc, this.stop.start);
+    }
     this.reactions = null;
     this.dropComeOvers();
     [this.transit, this.settling] = [null, false];
@@ -968,7 +981,7 @@ export const playbackMethods = {
       still = !this.motion,
       f =
         sc.kind === 'ft'
-          ? freeThrowFrame(sc, S.t, S.start, { still })
+          ? freeThrowFrame(sc, S.t, S.start, { still, from: S.from || S.start })
           : deadBallFrame(sc, S.t, S.start, { ball: S.ball, holder: S.holder, still });
     this.ballPhysical = false;
     this.bodyVersion = S.version;
@@ -1018,7 +1031,7 @@ export const playbackMethods = {
     }
     [this.drawnAt, this.endClip] = [this.gameClock, null];
     const st = presentation.stoppage,
-      key = `${presentation.index}|${sc.kind}|${st.shots}|${st.made}|${presentation.done}`;
+      key = `${presentation.index}|${sc.kind}|${st.shots}|${st.made}|${presentation.ftAhead}|${presentation.done}`;
     if (key !== this.presentKey) {
       this.presentKey = key;
       this.onPresentation?.(presentation);
@@ -1326,7 +1339,8 @@ export const playbackMethods = {
       this.impactKey = impact;
       this.resolvePlay(clip, o, clipTime);
     }
-    const key = `${index}|${pose.phase}|${presentation.resolved}|${presentation.done}`;
+    // (a possession with stoppages: also when the call stops holding the Kangs' free throws)
+    const key = `${index}|${pose.phase}|${presentation.resolved}|${presentation.done}${this.stops ? `|${presentation.ftHeld}` : ''}`;
     if (key !== this.presentKey) {
       this.presentKey = key;
       this.onPresentation?.(presentation);

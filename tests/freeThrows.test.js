@@ -18,8 +18,10 @@ import {
   deadBallFrame,
   shownScore,
   COURT,
-  FT,
+  cutStart,
 } from '../src/freeThrows.js';
+import { commentaryText, feedLines } from '../src/narrative.js';
+import { callPlay, feedRows } from '../src/ui/views/playFeed.js';
 import { gym, step } from './playbackHarness.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
@@ -288,4 +290,110 @@ test('in the gym: a travel or shot-clock turnover stops on the whistle, then the
     frames.some(f => f.index === 1 && f.resolved),
     'the visitors play on',
   );
+});
+
+/* A live game's state right after a possession whose play (side 0 home, 1 away) matches `want`: the possession and
+   the match as the page has it then (its feed holds the possession's lines). */
+function findLive(want, side = 0, seeds = 40) {
+  for (let seed = 1; seed <= seeds; seed++) {
+    const s = E.createGame(data, 'FT', 'standard', seed);
+    E.autoLineup(s);
+    E.startMatch(s);
+    while (s.match) {
+      const e = E.possession(s);
+      if (s.match && e.plays?.length === 2 && want(e.plays[side])) return { e, m: structuredClone(s.match) };
+    }
+  }
+  return null;
+}
+/* The free-throw sentence of a play: what its commentary says with them that it does not say without. */
+function ftSentence(play) {
+  const full = commentaryText(play),
+    without = commentaryText({ ...play, points: play.points - play.ft.made, ft: undefined });
+  assert.ok(
+    full.startsWith(without) && full.length > without.length,
+    'the commentary tells the free throws last',
+  );
+  return full.slice(without.length).trim();
+}
+
+test('the call and the play-by-play keep how the free throws went until the last one is at the rim', () => {
+  for (const side of [0, 1]) {
+    const found = findLive(p => p.ft?.att >= 2, side);
+    assert.ok(found, `a seeded possession with free throws (side ${side})`);
+    const { e, m } = found,
+      play = e.plays[side],
+      said = ftSentence(play),
+      g = gym(true, 1);
+    g.play(e);
+    let ahead = 0,
+      told = 0,
+      held = 0;
+    for (let k = 0; k < 5000 && g.isPlaying(); k++) {
+      step(g);
+      const p = g.presentation(),
+        texts = [
+          ...feedRows({ match: m, p, number: e.number, clips: g.clips }),
+          ...feedRows({ replay: true, p, clips: g.clips }),
+          p.resolved || p.ftHeld ? commentaryText(callPlay(p, g.clips).clip) : '',
+        ].join('\n');
+      const st = p.stoppage,
+        drawn = st?.kind === 'ft' && p.index === side && st.shots >= play.ft.att;
+      if (p.index === side && p.ftAhead) {
+        ahead++;
+        assert.ok(!texts.includes(said), `told before the free throws are drawn: ${texts}`);
+        assert.ok(!(st?.kind === 'ft' && st.shots >= play.ft.att), 'ahead only while some are to come');
+      }
+      if (drawn) {
+        told++;
+        assert.ok(!p.ftAhead);
+        assert.ok(texts.includes(said), 'told once the last one is at the rim');
+      }
+      if (p.ftHeld) {
+        held++;
+        assert.ok(
+          commentaryText(callPlay(p, g.clips).clip).includes(said),
+          'the call holds the Kangs’ free throws',
+        );
+      }
+    }
+    assert.ok(ahead > 0 && told > 0, `side ${side}: ${ahead} frames ahead, ${told} told`);
+    if (side === 0) assert.ok(held >= 60, `the call holds them a second or more (${held} frames)`);
+  }
+  // the feed's own hold: only the play named, only its free throws
+  const { e, m } = findLive(p => p.ft?.att >= 1);
+  const full = feedLines(m),
+    held = feedLines(m, { n: e.number, team: 'home' });
+  const i = full.findIndex(x => x.includes(ftSentence(e.plays[0])));
+  assert.ok(i >= 0);
+  assert.ok(!held[i].includes(ftSentence(e.plays[0])));
+  held.forEach((x, k) => k !== i && assert.equal(x, full[k]));
+});
+
+test('under the cut to the free-throw angle the shooter walks to the line; the ball comes back on a bounce pass', () => {
+  const sc = freeThrowScene(fouled({ att: 2, made: 1 })),
+    spots = freeThrowSpots(sc),
+    // everyone far off: the shooter under the far side of the basket, moving fast
+    start = spots.map((s, i) => ({ x: s.x + (i === 0 ? 4.8 : 2.5), z: s.z + 1.5, vx: 6, vz: 0, yaw: 0 })),
+    from = cutStart(sc, start),
+    places = freeThrowSpots(sc, start); // (who takes which place: nearest first)
+  from.forEach((f, i) => {
+    const d = Math.hypot(f.x - places[i].x, f.z - places[i].z);
+    assert.ok(d <= (i === 0 ? 1.2 : 2) + 1e-9, `${i} starts near his place`);
+  });
+  // the shooter's pace on the way: a walk (under 3.2 units, about 3 m, a second)
+  let top = 0;
+  for (let t = 0.01; t < sc.attempts[0].bounce; t += 0.01) {
+    const a = freeThrowFrame(sc, t - 0.01, start, { from }).actors[0],
+      b = freeThrowFrame(sc, t, start, { from }).actors[0];
+    top = Math.max(top, Math.hypot(b.x - a.x, b.z - a.z) / 0.01);
+  }
+  assert.ok(top < 3.2, `shooter at most ${top.toFixed(2)} u/s`);
+  // between attempts the ball bounces once on the floor on its way back into his hands
+  const A = sc.attempts[1];
+  let low = Infinity;
+  for (let t = A.t0; t < A.bounce; t += 0.005) low = Math.min(low, freeThrowFrame(sc, t).ball.y);
+  assert.ok(low < BALL.floor + 0.01, `the pass back bounces (lowest ${low.toFixed(3)})`);
+  const caught = freeThrowFrame(sc, A.bounce - 1e-3);
+  assert.equal(caught.holder, 0, 'and he has it before he bounces it');
 });

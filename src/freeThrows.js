@@ -236,7 +236,7 @@ export const shotsBy = (sc, t) => sc.attempts.filter(a => t >= a.arrive).length;
    {actors: [{x, y, z, yaw, run, arms}], ball: {x, y, z}, holder (slot, -1 for nobody), dribble (dribbleAt, while he
    bounces it), shotHands (the shooter's hands, basketball.js shotHands, or null), flying, net (the swish), made (through
    the net so far), shot (the attempt), phase}. */
-export function freeThrowFrame(sc, t, start = null, { still = false } = {}) {
+export function freeThrowFrame(sc, t, start = null, { still = false, from = start } = {}) {
   const L = layout(sc, start),
     spots = L.spots,
     o = sc.o;
@@ -248,11 +248,11 @@ export function freeThrowFrame(sc, t, start = null, { still = false } = {}) {
     // the rebound off the last miss: who, when, and where he catches it
     reb = !LAST.made && L.reb[LAST.side] >= 0 ? { slot: L.reb[LAST.side], at: LAST.arrive + FT.catch } : null;
   const actors = spots.map((s, i) => {
-    const a = start?.[i] || s,
+    const a = from?.[i] || s,
       T =
         i === o
           ? FT.walk
-          : Math.max(0.7, Math.min(FT.walk + 1, Math.hypot(s.x - a.x, s.z - a.z) / 3.5 + 0.35)),
+          : Math.max(0.7, Math.min(FT.walk + 1, Math.hypot(s.x - a.x, s.z - a.z) / 2.2 + 0.35)),
       [x, z, v] = still ? [s.x, s.z, 0] : walk(a, s, T, t);
     // as the last shot goes up the lane players step in to box out (NFHS: they may enter on the release)
     const box =
@@ -282,12 +282,13 @@ export function freeThrowFrame(sc, t, start = null, { still = false } = {}) {
     holder = o;
     if (!A.k) ball = local(sh, yaw, HOLD);
     else {
-      // the ball comes back to him from under the basket
+      // the ball comes back to him from under the basket on a bounce pass, as the official hands it back: picked up
+      // where it fell and bounced once on the floor a little over halfway (bouncePass)
       const P = sc.attempts[A.k - 1],
-        from = afterRim(sc, P, A.t0, release, null) || local(shooterSpot, yaw, HOLD),
+        back = afterRim(sc, P, A.t0, release, null) || local(shooterSpot, yaw, HOLD),
         to = local(shooterSpot, yaw, HOLD);
-      ball = t - A.t0 < FT.pass ? fly(from, launch(from, to, FT.pass), t - A.t0) : to;
-      if (t - A.t0 < FT.pass * 0.7) holder = -1;
+      ball = t - A.t0 < FT.pass ? bouncePass(back, to, FT.pass, t - A.t0) : to;
+      if (t - A.t0 < FT.pass * 0.85) holder = -1;
     }
   } else if (t < A.set) {
     holder = o;
@@ -346,6 +347,25 @@ export function freeThrowFrame(sc, t, start = null, { still = false } = {}) {
     shot: k,
     phase,
   };
+}
+/* A bounce pass from a to b in T seconds, tau seconds in: down to the floor 55% of the way along, and up into his hands. */
+export function bouncePass(a, b, T, tau) {
+  const mid = { x: a.x + (b.x - a.x) * 0.55, y: BALL.floor, z: a.z + (b.z - a.z) * 0.55 },
+    T1 = T * 0.5;
+  return tau < T1 ? fly(a, launch(a, mid, T1), tau) : fly(mid, launch(mid, b, T - T1), tau - T1);
+}
+/* Where the walk to the lineup starts under a camera cut (the broadcast convention: the cut to the free-throw angle
+   skips the walk): everyone no further than `near` from his place (the shooter 1.2 units, the rest 2), standing, on
+   the line from where he was. Without a cut (a user's camera, reduced motion) the walk goes from where they were. */
+export function cutStart(sc, start) {
+  const spots = layout(sc, start).spots;
+  return start.map((a, i) => {
+    const s = spots[i],
+      d = Math.hypot(a.x - s.x, a.z - s.z),
+      near = i === sc.o ? 1.2 : 2,
+      k = d > near ? near / d : 1;
+    return { x: s.x + (a.x - s.x) * k, z: s.z + (a.z - s.z) * k, vx: 0, vz: 0, yaw: a.yaw };
+  });
 }
 const lerp3 = (a, b, w) => ({ x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w, z: a.z + (b.z - a.z) * w });
 
@@ -414,12 +434,7 @@ export function deadBallFrame(sc, t, start, { ball: b0, holder: h0 = -1, still =
     ball = lerp3(b0, holdAt(h, t), smooth(t / DEAD.hold));
   } else if (t < DEAD.toss + DEAD.pass) {
     // a bounce pass to the other team: down to the floor a little over halfway, and up into his hands
-    const from = holdAt(h, DEAD.toss),
-      to = holdAt(r, T),
-      mid = { x: from.x + (to.x - from.x) * 0.55, y: BALL.floor, z: from.z + (to.z - from.z) * 0.55 },
-      tau = t - DEAD.toss,
-      half = DEAD.pass * 0.5;
-    ball = tau < half ? fly(from, launch(from, mid, half), tau) : fly(mid, launch(mid, to, half), tau - half);
+    ball = bouncePass(holdAt(h, DEAD.toss), holdAt(r, T), DEAD.pass, t - DEAD.toss);
   } else {
     holder = r;
     ball = holdAt(r, t);
