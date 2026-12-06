@@ -13,6 +13,7 @@ import {
 export { BASIC_MOVES, SKILL_TREE, skillNode, unlockedMoves, canUnlock };
 import { SHOTS, choosePlay, describePlay, family, isDunk, MOTION_VERSION } from './basketball.js';
 import { CORE_KITS, SPECIAL_KITS, KIT_NAMES } from './kits.js';
+import { leagueRound } from './league.js';
 export const VERSION = 3;
 export const cap = (x, min = 0, max = 100) => Math.max(min, Math.min(max, x));
 export const mean = (list, key) => list.reduce((s, p) => s + p[key], 0) / Math.max(1, list.length);
@@ -1175,18 +1176,10 @@ function updateStandings(s, opponent, won) {
       { name, w: 0, l: 0 },
     ]),
   );
-  s.standings['Lake Washington'][won ? 'w' : 'l']++;
-  s.standings[opponent][won ? 'l' : 'w']++;
-  const others = Object.keys(s.standings).filter(n => n !== 'Lake Washington' && n !== opponent);
-  const shift = s.week % others.length;
-  const order = [...others.slice(shift), ...others.slice(0, shift)];
-  for (let i = 0; i + 1 < order.length; i += 2) {
-    const [a, b] = [order[i], order[i + 1]];
-    let hash = (s.week + 1) * 7919;
-    for (const c of a + b) hash = (Math.imul(hash, 31) + c.charCodeAt(0)) >>> 0;
-    const awin = hash % 101 > 48;
-    s.standings[a][awin ? 'w' : 'l']++;
-    s.standings[b][awin ? 'l' : 'w']++;
+  // the Kangs' game, then the other schools' games of the round (league.js, which can tell the rounds again)
+  for (const [winner, loser] of leagueRound(Object.keys(s.standings), s.week, opponent, won)) {
+    s.standings[winner].w++;
+    s.standings[loser].l++;
   }
 }
 /* The elimination run as a bracket: the last four games, each one win-or-go-home. 'gate' says whether the qualifying games before it have been won ('qualified', possibly clinched early), are still open, or were failed. Each round is 'won', 'lost', 'next', 'upcoming', 'out' (an earlier round was lost) or 'missed' (never reached). */
