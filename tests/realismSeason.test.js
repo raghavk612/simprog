@@ -1,5 +1,6 @@
 // Box scores over whole seasons: a roster that practises all season (the balance script's "mix") still reads like high
-// school in the regular season and in the elimination run, because the shooter's edge saturates (engine.js shotChance).
+// school in the regular season and in the elimination run, because the shooter's edge saturates (engine.js shotChance)
+// and what practice builds past the knee pays off at the other end instead (defense, the ball, the boards: workPP).
 // The bands are the plan's Global Constraints; tests/rules.test.js holds them for a new season's roster.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +8,7 @@ import fs from 'node:fs';
 import * as E from '../src/engine.js';
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
 const LEVELS = ['rookie', 'standard', 'elite'];
-const SEASONS = 60; // per level, fixed seeds; about 15 s for all three levels on two cores
+const SEASONS = 100; // per level, fixed seeds, enough for steady elimination cells; about 25 s on two cores
 const MARGIN = 0.5; // every cell sits at least this far inside its band
 
 test('shotChance: the identity up to the knee, then monotonic and never past its ceiling', () => {
@@ -121,44 +122,35 @@ function played(level) {
   return (seasons[level] = out);
 }
 
-// Not yet: free throws hold, but a practised roster still shoots about 52 % FG and 40 % from three, and the run's
-// opponents 47-48 % FG. The shot curve (engine.js TUNING.formCurve) brings every cell in, at a cost to the title rate
-// past the balance limits; it waits for a ruling (docs/verification.md, Task 5b).
-const BANDS_TODO =
-  'shots: the shot curve (TUNING.formCurve) holds these bands only with title rates far below the balance limits (ruling pending)';
-test(
-  `a practised roster stays inside the realism bands over whole seasons, regular season and run (${SEASONS} seasons a level)`,
-  { todo: BANDS_TODO },
-  () => {
-    const misses = [];
-    for (const level of LEVELS)
-      for (const kind of ['regular', 'elimination']) {
-        const sum = played(level)[kind],
-          n = sum.games;
-        assert.ok(n >= SEASONS, `${level} ${kind}: ${n} games`);
-        for (const t of ['home', 'away']) {
-          const g = k => sum[`${t}.${k}`],
-            r = {
-              'FG%': (100 * g('fgm')) / g('fga'),
-              '3P%': (100 * g('tpm')) / g('tpa'),
-              'FT%': (100 * g('ftm')) / g('fta'),
-              TOV: g('tov') / n,
-              points: g('pts') / n,
-            },
-            bands = { 'FG%': [38, 47], '3P%': [29, 35], 'FT%': [60, 72], TOV: [10, 16], points: [48, 66] };
-          console.log(
-            `${level} ${kind} ${t} (${n} games) ${Object.entries(r)
-              .map(([k, v]) => `${k} ${v.toFixed(1)}`)
-              .join(' · ')}`,
-          );
-          for (const [k, [lo, hi]] of Object.entries(bands))
-            if (!(r[k] >= lo + MARGIN && r[k] <= hi - MARGIN))
-              misses.push(`${level} ${kind} ${t} ${k} ${r[k].toFixed(1)}`);
-        }
+test(`a practised roster stays inside the realism bands over whole seasons, regular season and run (${SEASONS} seasons a level)`, () => {
+  const misses = [];
+  for (const level of LEVELS)
+    for (const kind of ['regular', 'elimination']) {
+      const sum = played(level)[kind],
+        n = sum.games;
+      assert.ok(n >= SEASONS, `${level} ${kind}: ${n} games`);
+      for (const t of ['home', 'away']) {
+        const g = k => sum[`${t}.${k}`],
+          r = {
+            'FG%': (100 * g('fgm')) / g('fga'),
+            '3P%': (100 * g('tpm')) / g('tpa'),
+            'FT%': (100 * g('ftm')) / g('fta'),
+            TOV: g('tov') / n,
+            points: g('pts') / n,
+          },
+          bands = { 'FG%': [38, 47], '3P%': [29, 35], 'FT%': [60, 72], TOV: [10, 16], points: [48, 66] };
+        console.log(
+          `${level} ${kind} ${t} (${n} games) ${Object.entries(r)
+            .map(([k, v]) => `${k} ${v.toFixed(1)}`)
+            .join(' · ')}`,
+        );
+        for (const [k, [lo, hi]] of Object.entries(bands))
+          if (!(r[k] >= lo + MARGIN && r[k] <= hi - MARGIN))
+            misses.push(`${level} ${kind} ${t} ${k} ${r[k].toFixed(1)}`);
       }
-    assert.deepEqual(misses, []);
-  },
-);
+    }
+  assert.deepEqual(misses, []);
+});
 
 test('practice still pays off: the practised roster wins at least 8 points more often than its week-0 self', () => {
   for (const level of LEVELS) {

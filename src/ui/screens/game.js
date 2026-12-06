@@ -63,7 +63,11 @@ export function modelPanel() {
     [t('impact.chemistry'), t('model.chemistry', { v: v(M.chem), pp: f(M.pp.chemistry) })],
     // shots' diminishing returns, only while engine.js TUNING.formCurve is on
     ...('curve' in M.pp
-      ? [[t('impact.curve'), t('model.curve', { knee: v(M.knee), ceil: v(M.ceil), pp: f(M.pp.curve) })]]
+      ? [
+          [t('impact.curve'), t('model.curve', { knee: v(M.knee), ceil: v(M.ceil), pp: f(M.pp.curve) })],
+          // what practice builds past the knee pays off at the other end (engine.js workPP)
+          [t('model.l.work'), t('model.work', { knee: v(M.knee), pp: f(M.defense) })],
+        ]
       : []),
     [t('impact.shotType'), t('model.shotType', { hi: f(M.shotHi), lo: f(M.shotLo) })],
     [t('impact.space'), t('model.space', { n: v(M.space) })],

@@ -565,6 +565,7 @@ export default {
     tactics: 'Tattica',
     court: 'Fattore campo',
     curve: 'Rendimenti decrescenti',
+    defense: 'Difesa dei Kangs',
   },
   stats: {
     assists: 'Assist',
@@ -2373,13 +2374,20 @@ export default {
     boost: 'Un timeout aggiunge {{n}} pp per i possessi successivi.',
     total: 'Con le medie di oggi, prima di tipo di tiro e spazio, un tiro tipico dei Kangs è circa {{n}}%.',
     note: 'Rubate e stoppate si decidono prima della probabilità di tiro. È un modello di gioco, non una previsione del basket reale.',
-    l: { base: 'Probabilità iniziale', diff: 'Difficoltà', boost: 'Timeout', total: 'Tiro tipico' },
+    l: {
+      base: 'Probabilità iniziale',
+      diff: 'Difficoltà',
+      boost: 'Timeout',
+      total: 'Tiro tipico',
+      work: 'Difesa e palla',
+    },
     court:
       'Fattore campo: il pubblico vale {{home}} pp ai tiri della squadra di casa, {{big}} pp contro Juanita o nella fase a eliminazione. In trasferta ne gode la squadra di casa; in campo neutro nessuno. Prossima partita: Kangs {{pp}} pp, ospiti {{opp}} pp.',
     curve:
       'Rendimenti decrescenti: abilità, morale e intesa contano per intero fino a {{knee}} pp in tutto; oltre, ogni punto conta meno, e insieme non aggiungono mai più di {{ceil}} pp, così una squadra allenata tira ancora come una squadra di liceo. Prossima partita: {{pp}} pp.',
     diffEven:
       'Difficoltà: {{level}} modifica ogni tiro dei Kangs di {{pp}} pp e ogni tiro degli ospiti di {{opp}} pp; le due squadre perdono palla con la stessa frequenza.',
+    work: 'L’allenamento migliora anche la difesa, la cura del pallone e il rimbalzo: la parte di abilità, morale e intesa di un giocatore oltre {{knee}} pp rende più difficili i tiri degli ospiti quando difende (meno sulle triple), e i Kangs perdono meno palloni e concedono meno seconde occasioni. Prossima partita: un tiro da due degli ospiti {{pp}} pp.',
   },
   code: {
     kicker: 'Codice stagione',
