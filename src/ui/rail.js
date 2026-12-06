@@ -9,15 +9,11 @@ import { pctText } from './lists.js';
 import { state } from './store.js';
 import { html, esc, btn, LOGO_WHITE } from './markup.js';
 import { railModel } from './seasonModel.js';
+import { crestHtml } from './views/crest.js';
 
-// A crest on its disc: the Kangs' own mark, a school's logo, or its letters where it has none. Never read out: the
-// name stands with it, on screen or for a screen reader.
-function crest(name, own = false) {
-  const logo = own ? LOGO_WHITE : opponentLogo(name);
-  return logo
-    ? `<span class="mu-crest${own ? ' mu-own' : ''}" aria-hidden="true"><img src="${esc(logo)}" alt="" decoding="async"></span>`
-    : `<span class="mu-crest mu-letters" aria-hidden="true">${esc(crestText(name))}</span>`;
-}
+// A side's crest (views/crest.js): the Kangs' own mark, a school's logo, or its letters where it has none.
+const crest = (name, own = false) =>
+  crestHtml('mu', { logo: own ? LOGO_WHITE : opponentLogo(name), letters: crestText(name), own });
 const go = (v, label) => `<button class="secondary small" data-view="${v}">${label}</button>`;
 const card = (cls, title, body) =>
   html`

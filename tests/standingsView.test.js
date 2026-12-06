@@ -375,3 +375,25 @@ test('a trophy’s progress is a share from 0 to 1, whatever the count', () => {
     [0.1, 1, 1, 0, 0, 0],
   );
 });
+
+// ---- The crest the table and the rail's matchup cards share ----
+
+test('a crest takes its classes from the prefix: a logo on its disc, the Kangs’ own mark, or a school’s letters', async () => {
+  const { crestHtml } = await import('../src/ui/views/crest.js');
+  assert.equal(
+    crestHtml('mu', { logo: '/images/opponents/bothell.png', letters: 'BOT' }),
+    '<span class="mu-crest" aria-hidden="true"><img src="/images/opponents/bothell.png" alt="" decoding="async"></span>',
+  );
+  assert.match(
+    crestHtml('lg', { logo: '/k.png', letters: 'K', own: true }),
+    /^<span class="lg-crest lg-own" aria-hidden="true"><img /,
+  );
+  assert.equal(
+    crestHtml('mu', { logo: null, letters: '<NH>' }),
+    '<span class="mu-crest mu-letters" aria-hidden="true">&lt;NH&gt;</span>',
+  );
+  assert.ok(
+    !crestHtml('lg', { logo: '"><script>', letters: '' }).includes('<script>'),
+    'a URL is escaped too',
+  );
+});

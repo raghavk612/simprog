@@ -12,6 +12,7 @@ import { crestText, opponentLogo } from '../../logos.js';
 import { t, counted, formatNumber, localeTag } from '../../i18n/index.js';
 import { standingsRows, pctText } from '../lists.js';
 import { esc, html } from '../html.js';
+import { crestHtml } from './crest.js';
 
 export const FORM_GAMES = 5; // the form strip: a school's last five games
 export const LEADER_STATS = ['ppg', 'rpg', 'apg', 'bpg', 'spg']; // one card each, in this order
@@ -97,14 +98,9 @@ export const perGame = v =>
 const colHead = (k, cls) =>
   `<th role="columnheader" scope="col" class="${cls}" title="${esc(t(`journal.col.${k}Full`))}"><span aria-hidden="true">${t(`journal.col.${k}`)}</span><span class="sr-only">${t(`journal.col.${k}Full`)}</span></th>`;
 
-// The crest: the Kangs' own mark, a school's logo on its white disc, or its letters where it has none. Never read
-// out: the name stands beside it.
-function crestHtml(r, ctx) {
-  const logo = r.you ? ctx.kangsLogo : r.logo;
-  return logo
-    ? `<span class="lg-crest${r.you ? ' lg-own' : ''}" aria-hidden="true"><img src="${esc(logo)}" alt="" decoding="async"></span>`
-    : `<span class="lg-crest lg-letters" aria-hidden="true">${esc(r.letters)}</span>`;
-}
+// A row's crest (views/crest.js): the Kangs' own mark, a school's logo on its white disc, or its letters.
+const rowCrest = (r, ctx) =>
+  crestHtml('lg', { logo: r.you ? ctx.kangsLogo : r.logo, letters: r.letters, own: r.you });
 // Places gained or lost since last week: an arrow and the number, said in words for a screen reader. A school that
 // held its place keeps the room, empty, so the places line up; nothing where last week's table is not known.
 function moveHtml(move) {
@@ -128,7 +124,7 @@ const rowHtml = (r, ctx) => html`
   <tr role="row" class="lg-row${r.you ? ' you' : ''}" data-team="${esc(r.name)}">
     <td role="cell" class="lg-rank"><b>${formatNumber(r.rank)}</b>${moveHtml(r.move)}</td>
     <th role="rowheader" scope="row" class="lg-team">
-      ${crestHtml(r, ctx)}<span class="lg-name">${r.you ? t('journal.you', { team: esc(t('game.kangs')) }) : esc(r.name)}</span>
+      ${rowCrest(r, ctx)}<span class="lg-name">${r.you ? t('journal.you', { team: esc(t('game.kangs')) }) : esc(r.name)}</span>
     </th>
     <td role="cell" class="lg-num">${formatNumber(r.w)}</td>
     <td role="cell" class="lg-num">${formatNumber(r.l)}</td>
