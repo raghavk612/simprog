@@ -17,3 +17,4 @@ Task 2: implementer back 091ec62 (1012/1012, check:ui clean); review dispatched
 Task 2: review → spec ✅, changes requested (I1 fouls/bonus shown before the foul is drawn; 6 minors)
 Ruling: promote M1 (clock shows possession start until the play resolves), M2 (one period name), M3 (shot-clock label), M4 (es agreement), M5 (double bonus line), M6 (colours into C) into fix round 1 — all small, all in code the fix already touches, and the score bug is the widget judges watch — cost if wrong: a slightly larger fix diff
 Task 2: minor (accepted): concern 7, old results' final board can under-count team fouls
+Task 2: fix round 1 → 25b6c07 (I1, M1–M6; 1015/1015); scoped re-review dispatched with an hc check:ui run

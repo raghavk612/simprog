@@ -121,3 +121,51 @@ Commit: `091ec62 feat: the score bug and box score show the clock, fouls, bonus 
 3. **No `npm run trace`.** This task does not touch motion: `arena/playback.js` only passes the clip index to `score()`, and `presentClip` and `sampleClip` are unchanged. `golden.test.js` and the motion tests pass. Task 3 must run the trace anyway (re-review minor 3).
 4. **Lines can still say "1 more turnover".** `model.tactics` says "about 1 more turnover … 1 fewer" with a fixed singular noun. That is right while `scoutTurnover` is 0.015. If it is tuned to 2 or more, the English and the Romance-language strings would need plural forms.
 5. **Possible false foul tags on an old save.** For a match from before the clock, `liveClock` trusts `m.clock` only when its period matches the possessions played. A saved event without `tf` gets team fouls counted from its plays. Result boards keep only 12 events, so an old result's final board can under-count team fouls. New results store `tf`, so they are exact.
+
+---
+
+# Fix round 1 (review task-2-review.md)
+
+Commit: `25b6c07 fix: the bug and board show nothing a possession has not drawn yet (task 2 review)`, pushed fast-forward to origin/realism-judges.
+
+## I1: no foul, bonus or B lamp before the play that commits it
+- **New in `src/gameClock.js`:**
+  - `drawnState(m, event, index, resolved)` returns the clock, the team fouls and the shot clock that a possession may show while it is drawn. The team fouls are `event.tf` (or a count from the plays) minus the fouls on plays not yet resolved, meaning plays after `index`, plus `index` itself until `resolved`.
+  - `restState(m)` returns the same fields between possessions.
+  - `countFouls` moved here from `scoreboard.js`.
+- **Where it is used:**
+  - `scoreBug.js` `bugModel` and `scoreboard.js` `scoreboardData` both read it.
+  - `resolved` is passed from `syncPresentation` (bug), from `scoreBug()` in `screens/game.js`, and from the gym's frame through `arena.score(home, away, index, resolved)`.
+- **Tests:** "while a possession is drawn the bug and the board show no foul before its play does". Three seeded games, every possession:
+  - At index 0, unresolved, the bug's fouls and bonus equal `teamFouls` and the bug from before the possession. The board agrees.
+  - After the Kangs' play resolves, that play's foul counts.
+  - After both plays resolve, the bug shows `event.tf`.
+  - The test also asserts that more than 50 possessions with a foul were checked, and that at least one bonus lit only after its foul was shown.
+
+## Minors
+- **M1: clock**
+  - Until the Kangs' play resolves, the clock shows where the possession started (the previous possession's end, or a full period).
+  - Then it shows where that play ended. The possession's seconds are shared by the plays' `sec`.
+  - Once the visitors' play resolves, it shows where the possession ended.
+  - The shot clock is full (30) while a play runs and shows where its shot went up once the play resolves.
+  - Test: "the clock stays where the possession started until a play resolves, and never runs ahead". Every possession of a seeded game.
+- **M2: period names.** The ticker and the fast-sim note use `periodName` (1st…4th, OT, 2OT), the same as the bug. `bug.q` is deleted from all 7 locales, `fastsim.periodOf` is removed, and the ticker tests were updated.
+- **M3: shot clock label**
+  - The bug's shot box shows `bug.shot` ("SHOT"; Pos., Poss., Tiro, ショット, 进攻, शॉट) over the number. The label is 9 px on desktop and 8 px on a phone, through the `calc(… var(--ts) var(--ls))` form.
+  - The 3D board already prints a visible "SHOT" label under its shot clock. I kept it in English like the rest of that physical gym board (PERIOD, FOULS, TOL, TEAM REB, VISITOR); `scoreboard.js` does not import i18n.
+- **M4: tactics line.** en, es, fr and it now say the turnovers a game change for each team: "(visitors +{{to}}, Kangs −{{to}})". This reads correctly for any N, and "unas 1 pérdidas" is gone. ja, zh and hi were already correct and are unchanged.
+- **M5: bonus said once.** `foulNote` skips the bonus sentence when `f.kind === 'bonus'`. Test: "a fifth foul that is itself the bonus foul is announced once".
+- **M6: palette.** `C.keyline`, `C.lampRim` and `C.goldDim` are now in the board palette. The existing duplicates of those two literals (the PLYR/PTS divider and the dim TOL dash) use them as well.
+
+## Commands and output
+- `node --test tests/scoreboardRules.test.js tests/ticker.test.js tests/demoFast.test.js tests/i18n.test.js` → `# pass 72`, `# fail 0`.
+- `npm run format` → clean (nothing left to change).
+- `npm run build` → `✓ built in 4.36s`.
+- `npm test` → `# tests 1015`, `# pass 1015`, `# fail 0`.
+- `node scripts/ui-check.mjs --shots --views=game --saves=live --viewports=phone,desktop --themes=light,dark` → `ui-check: no problems found`.
+  - Phone (light) and desktop (light) live bug: "1st 2:53" with the shot box showing "SHOT" over "21".
+  - Foul tags: "FOULS 3 BONUS" and "FOULS 7".
+  - The slogan is visible, and nothing overlaps on the 390 px phone.
+
+## Still open
+- High contrast was not run (`--themes=hc`), and no `npm run trace` was run. Both are unchanged from the first report and the review's "cannot verify" list.
