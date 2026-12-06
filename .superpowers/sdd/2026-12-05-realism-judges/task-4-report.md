@@ -142,3 +142,51 @@ on the title under load (machine busy) and were skipped; the rest reported the e
    (no claim about the real school).
 5. `check:ui` with the `live` save did not complete within my timeout; the live bug was checked with the scratch
    script's screenshots and overflow measurements instead, not with ui-check's contrast pass.
+
+## Fix round 1
+
+Commit: fb8de83 `fix: game night plate wraps, rival named once, bug night pinned`. The tests below were written first
+and failed (the import of `bugNight` was missing, the CSS assertions did not hold, the ticker named Juanita twice)
+before the fixes.
+
+| Item | Fix | Test or shot |
+|---|---|---|
+| I1 | `.gd-stakes > span` drops `nowrap`/`ellipsis`, gets `text-wrap: balance` and `text-align: center` (all modes). French clinch shortened: "Gagnez et c’est le parcours de l’État" / "…du titre". | Test `the Game day plate wraps rather than cutting its line short, and the run’s plate is not a second gold fill`. Phone shots of clinch (JV, Title) and clinchState (Varsity, State) in fr, es, hi, ja, zh and en, plus en at text size 1.8 (`ui-shots/nights/grid-langs.png`, `grid-ts18.png`). Every plate had scrollWidth === clientWidth (nothing cut). fr and es take two balanced lines (42 px); en at 1.8 takes three lines (97 px) and shows the whole line; the page has 0 px overflow. |
+| M1 | High contrast: `.gd-stakes > span` gets `clip-path: none` and `outline-offset: -1px`, so the 1 px ink outline shows (a square plate in HC). | The same CSS test asserts `clip-path: none` in the HC rule. Shot `grid-desk.png`: desktop HC run and clinch plates show a white edge. |
+| M2 | `.gd-night-run > span`: dark plate, `color: var(--night-run)`, gold stripe. The bug's tag keeps its gold fill. | The CSS test asserts no `background: var(--night-run)` on the Game day run plate. Shot `grid-desk.png` (dark): gold HOME chip over a dark "WIN OR GO HOME" plate with gold text. |
+| M3 | New key `stakes.rivalryNight` ("Rivalry night") in all 7 locales via `scripts/i18n-set.mjs`. The ticker uses it in place of `stakes.rivalry`, because the headline already names the opponent. | Test `the ticker names the rival once`: "Next at Juanita · Dec 8, 2026 · Rivalry night". It replaces the earlier `the ticker’s next game carries its line`. |
+| M4 | The comment now says "tied for the Kangs' most frequent league opponent". | (comment) |
+| M5 | `none()` returns a fresh `{ tags: [], line: null }`; nothing frozen. | Test `every answer is a fresh object: an ordinary night’s tags can be changed like a themed night’s`. |
+| M6 | `bugNight(s, closing)` in `src/ui/views/scoreBug.js` returns `{ index, stakes, cls }`; `screens/game.js` uses it. | Test `the bug’s night follows the game on it: the one just finished while its last play is shown`. JV Senior Night just played: closing gives index 10, `' bug-night-senior'`, `stakes.senior`; not closing gives index 11, `''`; week 13 gives `' bug-night-run bug-night-rivalry'`. |
+| M7 | Unchanged, as ruled. | |
+
+Commands:
+
+```
+$ node --test tests/stakes.test.js
+# pass 17
+# fail 0
+
+$ npm run format && npm run format:check
+All matched files use Prettier code style!
+
+$ npm test   (output to a file, tail)
+# tests 1079
+# pass 1079
+# fail 0
+# duration_ms 113461.385218
+
+$ npm run check:ui -- --views=game --saves=pre,live --themes=dark,light,hc --viewports=desktop,phone
+ui-check: no problems found
+```
+
+Shot script (scratch, not committed): `nights.mjs` now takes `VIEWS`, `THEMES`, `LANGS` and `TS` from the environment.
+It has a Varsity `clinchState` case (week 12, 6 wins) beside the JV `clinch` case. The first run of the new tests also
+failed once because of my own test setup: 5 wins before JV week 11 is a clinch, so the closing test now uses 3 wins.
+
+Concerns after this round:
+- The Varsity clinch week in the shots is also Senior Night (week 12). The line is the clinch line by priority, and the
+  plate takes the Senior Night white fill because the plate's colour follows every tag. This is consistent with the
+  rules, but a white plate that says "Win and you're in" may read oddly. Making the colour follow the line's tag instead
+  would be a one-line change if you prefer it.
+- In high contrast the Game day plate is square, with no slant.
