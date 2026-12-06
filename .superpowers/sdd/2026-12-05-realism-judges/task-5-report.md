@@ -153,3 +153,101 @@ The trace hashes the crowd's instance matrices, not the bounce uniform, so it ca
 - Not heard by ear (no audio in this environment); the gain curve is checked by unit test only.
 - Seen in passing, not mine: during the closing possession the bug's record already shows the result (1-0) and the
   ticker names the next opponent.
+
+## Fix round 1
+
+Commits: e10c93c `fix: the bug's record and the live ticker wait for the last play; a steadier skills test` (M1, M4,
+M5) and f73a8fd `fix: the realism bands hold at home, away and in elimination games` (I1). They are separate so that
+the retune can be reverted on its own.
+
+### I1: bands where the home court applies
+
+Test first: `tests/rules.test.js` gains three tests, "box scores stay inside the realism bands in regular-season home
+games / regular-season away games / elimination games at every level (400 seeded games each)". Each level samples a new
+season's default lineup, the kind's games in turn (`s.week` set), and checks both sides against every band (a shared
+`bandMisses`). The opener test is unchanged. Before the retune, all three failed:
+```
+not ok 2 - … regular-season home games …   rookie home Kangs FG 47.8 3P 36.9; visitors 3P 28.7
+not ok 3 - … regular-season away games …   elite away Kangs 3P 28.2; elite away visitors FG 47.0
+not ok 4 - … elimination games …           standard: Kangs 3P 28.3, visitors 48.1/37.0; elite: Kangs 38.2/25.9, visitors 49.1/37.5
+```
+Retune: `HOME_COURT` stays at +1.0/+1.5. The other changes are `MODEL.diff` rookie 0.04 → 0.015 and elite
+−0.0175 → 0.005; `MODEL.oppDiff` rookie 0 → 0.02, standard 0.035 → 0.03 and elite 0.04 → 0.03; `TUNING.oppThree`
+0.015 → 0.005; and the run's rating edge, now `TUNING.runEdge`, 7 → 2. `tests/engine.test.js` checks the run edge
+against `TUNING.runEdge`, not the literal 7. I tried smaller sets first, with the scratch tuner `fix1/tune.mjs` (same
+sampling as the test):
+- Edge 2 with only the two level terms left the JV elimination visitors' 3P at 35.4.
+- Leaving `oppDiff` alone left the Varsity away visitors at 46.8 FG and the JV elimination visitors at 34.5 3P, too
+  close to the band edges.
+- Edges of 3 and 4 also pass, with only 0.4–0.9 points of margin.
+
+All cells after the change, FG% / 3P%, Kangs · opponents:
+```
+              home (regular)             away (regular)             elimination
+C Team    45.4/33.3 · 41.1/30.4     43.9/31.4 · 43.3/31.5     43.9/32.2 · 44.4/31.3
+JV        43.9/32.1 · 41.6/31.1     42.4/30.6 · 45.1/31.1     43.2/31.0 · 44.9/34.0
+Varsity   44.2/31.8 · 41.3/31.0     42.6/30.0 · 45.6/30.9     43.1/30.9 · 45.3/32.4
+```
+This table is in docs/verification.md.
+
+Balance at 600 seasons, title % / win %, before Task 5 (e0a0405) → after Task 5 → after fix round 1:
+```
+           mix              scout            buyer            perfect          focus            none
+C Team   59/90 57/90 70/87  73/95 74/94 80/93  81/95 82/95 86/93  66/92 66/91 76/89  30/86 38/88 42/83  2/62 2/63 2/53
+JV       41/83 39/82 71/86  63/90 64/89 84/92  74/91 77/91 90/93  48/86 51/86 75/88  23/77 21/77 50/81  0/38 0/38 0/41
+Varsity  19/72 17/71 58/82  41/81 36/81 76/89  57/84 56/84 85/91  24/75 22/75 63/84   8/65  5/64 37/76  0/25 0/24 0/34
+```
+Most of the rise comes from the run's edge. With the edge put back to 7 and everything else as now, 200 seasons give
+mix 47 / 49 / 31 and buyer 67 / 78 / 67 (C Team / JV / Varsity).
+
+### M1: skills test
+
+`tests/skills.test.js` now plays 400 seeded games against a `> 0.003` bar, and its comment is updated. It passes. This
+change only touches the test, so there was no failing run first.
+
+### M4: the record and the ticker during the last possession
+
+Tests first:
+- `tests/scorebug.test.js` "the live bug's record leaves out the result of the game whose last play is still drawn"
+  failed: `bugRecord` did not exist yet.
+- `tests/ticker.test.js` "during a game's last possession the live score names that game's opponent, not the next one"
+  failed with `'Kangs 50–67 Juanita · OT 4:00'`: the fixture's game was against another school, and Juanita is the
+  next opponent.
+
+Fix:
+- `views/scoreBug.js bugRecord(s, closing)` takes the last result off while closing, and `screens/game.js` uses it for
+  the bug's record.
+- `views/ticker.js liveItems` names `results.at(-1).opponent` when `shown.closing`.
+- `shell.js headlines` passes `closing: !state.match`.
+
+Both tests now pass.
+
+### M5
+
+`src/crowdTension.js` line 2 now names `crowd.js bounceLevel`.
+
+### Commands
+
+- `npm test > test-fix1.txt`, tail:
+  ```
+  1..1095
+  # tests 1095
+  # pass 1095
+  # fail 0
+  # duration_ms 174569.729522
+  ```
+- `node scripts/balance.mjs 600`: the table above.
+- Prettier `--write` ran only on the changed JS files. src/arena did not change, so I did not re-run the trace.
+
+### Concerns (fix round 1)
+
+- The run is now much easier. To hold the elimination cells with a new season's roster, the run's edge had to drop from
+  7 to 2. The Varsity mix title rate rises from 17 to 58 %, and the JV's from 39 to 71 %. JV mix (71) now edges past
+  the C Team (70), so the levels' order no longer holds for that strategy. This is a design change, and the controller
+  should decide on it. Reverting f73a8fd brings back the old balance, but then the widened bands test fails.
+- The fresh-roster bands are not what a season shows. A separate probe played whole seasons with the "mix" practice
+  (`fix1/cells.mjs`). The Kangs' improved roster shoots 51–56 % FG, 39–44 % from three and up to 79 % at the line, in
+  every cell at every level, at e0a0405 as well as now. A judge who watches a practised team's box scores sees that, and
+  the bands test, which uses opener rosters, cannot.
+- The live ticker's clock reads "OT 4:00" when `closing` is passed with no presented possession (the test's case). In
+  the game a possession is always presented while closing, so its own clock is used. I did not change this.
