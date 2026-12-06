@@ -35,3 +35,6 @@ Task 3: fix round 1 back (b4a5518, report 2b32737; 1026/1026; trace 22 old scene
 Task 3: complete (commits 3681075..b4a5518, review clean after fix round 1; re-review approved)
 Task 3: minor (deferred): no cut on court/player/follow cams or reduced motion, walk stays 0.65 s
 Task 3: minor (deferred): spoken line omits FT result; only the screen-reader announce at the last shot gives it
+Merged Task 3 to main (ced435d, 1062/1062, build ok); Pages run 47624981310 succeeded.
+Task 4: dispatched (opus), BASE ced435d
+Ruling: clinch = one more win reaches `need` before this game; one line by fixed priority run > clinch > rivalry > senior > finale > opener, all tags listed — the brief names tags but not precedence — cost if wrong: reorder a list
