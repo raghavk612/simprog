@@ -44,3 +44,5 @@ Ruling: promote M1 (hc outline clipped), M2 (two gold plates), M3 (ticker names 
 Task 4: minor (deferred/accepted): M7 senior white stripe merges with hc white border; tag still carries the night
 Task 4: fix round 1 sent to the same implementer
 Task 4: fix round 1 back (fb8de83, report e75f348; 1079/1079). Controller reverted formatting-only churn in tests/golden/poses.json + 2 READMEs (40c9df3, JSON identical, golden pass). Scoped re-review dispatched (sonnet), incl. concern: plate colour on clinch+senior week.
+Task 4: complete (commits 891dfa8..40c9df3, review clean after fix round 1; re-review approved)
+Ruling: plate/bug colour follows every tag (night identity), text follows the line priority — consistent with run+rivalry combining; Senior Night stays visible when a higher line wins — cost if wrong: one rule in bugThemes + stakesHtml
