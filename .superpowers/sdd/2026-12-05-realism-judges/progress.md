@@ -14,3 +14,6 @@ Task 1: complete (commits 9aa337f..0e6a7f1, review clean after 1 fix round; re-r
 Ruling: carry re-review minors 1 (0 MIN with stats), 2 (model page scouting wording), 4 (cover dropped on starter foul-out), 5 (economy test comment) into Task 2; minor 3 (trace script keeps #scene shown, commit it) into Task 3 — they touch the box score / UI text Task 2 already edits, and Task 3 must run the trace anyway — cost if wrong: Task 2 diff a little larger
 Task 2: dispatched (BASE 459a11a)
 Task 2: implementer back 091ec62 (1012/1012, check:ui clean); review dispatched
+Task 2: review → spec ✅, changes requested (I1 fouls/bonus shown before the foul is drawn; 6 minors)
+Ruling: promote M1 (clock shows possession start until the play resolves), M2 (one period name), M3 (shot-clock label), M4 (es agreement), M5 (double bonus line), M6 (colours into C) into fix round 1 — all small, all in code the fix already touches, and the score bug is the widget judges watch — cost if wrong: a slightly larger fix diff
+Task 2: minor (accepted): concern 7, old results' final board can under-count team fouls
