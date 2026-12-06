@@ -2606,7 +2606,8 @@ export default {
     senior: 'Soirée des seniors',
     rivalry: 'Rivaux de la ville : {{opp}}',
     run: 'Gagner ou rentrer',
-    clinchState: 'Une victoire et vous êtes dans le parcours de l’État',
-    clinchTitle: 'Une victoire et vous êtes dans le parcours pour le titre',
+    clinchState: 'Gagnez et c’est le parcours de l’État',
+    clinchTitle: 'Gagnez et c’est le parcours du titre',
+    rivalryNight: 'Soirée de rivalité',
   },
 };

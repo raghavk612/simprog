@@ -122,16 +122,19 @@ function tableItem(s) {
     t(`hub.line.place.${ordinalKey(rank)}`, { n: formatNumber(rank), table: t('journal.table') }),
   );
 }
-// "Next vs Redmond · Dec 5, 2026", then the night's stakes when it has one (src/stakes.js: "· Senior Night"): none
+// "Next vs Redmond · Dec 5, 2026", then the night's stakes when it has one (src/stakes.js: "· Senior Night", or
+// "· Rivalry night" for the rivalry, whose own line would name the opponent again): none
 // once the season is over.
 function nextItem(s) {
   const next = Array.isArray(s.schedule) ? scorebugData(s).next : null;
   if (!next?.name) return null;
   const date = s.schedule[s.week].date,
-    line = gameStakes(s, s.week).line;
+    line = gameStakes(s, s.week).line,
+    // the headline already names the opponent, so the rivalry is said without the name
+    stakes = !line ? '' : line.key === 'stakes.rivalry' ? t('stakes.rivalryNight') : t(line.key, line.params);
   return item(
     'next',
-    `${t('scorebug.next')} ${next.home ? t('data.vs') : t('data.at')} ${next.name}${date ? ` · ${formatDate(date)}` : ''}${line ? ` · ${t(line.key, line.params)}` : ''}`,
+    `${t('scorebug.next')} ${next.home ? t('data.vs') : t('data.at')} ${next.name}${date ? ` · ${formatDate(date)}` : ''}${stakes ? ` · ${stakes}` : ''}`,
   );
 }
 // "Mitchell Balser is hurt for 2 games", in the recap's words: the starters first. None once the season is over, when

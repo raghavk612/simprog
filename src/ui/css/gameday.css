@@ -162,8 +162,9 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-/* The night's stakes (views/gameday.js stakesHtml): a slanted plate across the slab, dark with a gold stripe, gold for
-   the run, white for Senior Night, and the rival's red under the Kangs' purple for the rivalry (theme.css --night-*). */
+/* The night's stakes (views/gameday.js stakesHtml): a slanted plate across the slab, dark with a gold stripe. The run
+   has gold text and stripe (the gold fill is the bug's tag; here the HOME or AWAY plate above is gold already), Senior
+   Night a white fill, the rivalry the rival's red under the Kangs' purple (theme.css --night-*). */
 .gd-stakes {
   --gd-stripe: var(--tier-gold);
   grid-column: 1 / -1;
@@ -173,7 +174,6 @@
 }
 .gd-stakes > span {
   display: block;
-  overflow: hidden;
   padding: 4px 18px 6px;
   background: var(--art-dark);
   color: var(--art-ink);
@@ -181,14 +181,13 @@
   clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.15 var(--display);
   letter-spacing: 0.08em;
-  text-overflow: ellipsis;
+  text-align: center;
   text-transform: uppercase;
-  white-space: nowrap;
+  text-wrap: balance; /* a long line (French, large text) takes two even lines and is never cut short */
 }
 .gd-night-run > span {
-  --gd-stripe: var(--night-run-ink);
-  background: var(--night-run);
-  color: var(--night-run-ink);
+  --gd-stripe: var(--night-run);
+  color: var(--night-run);
 }
 .gd-night-senior > span {
   --gd-stripe: var(--night-senior-ink);

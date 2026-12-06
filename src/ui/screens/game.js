@@ -26,8 +26,7 @@ import { avatar } from '../avatar.js';
 import { playOnce } from '../uiMotion.js';
 import { gamedayHtml, startingPlan, TACTICS, PACES } from '../views/gameday.js';
 import { boxTable as boxView } from '../views/boxScore.js';
-import { bugModel } from '../views/scoreBug.js';
-import { gameStakes, bugThemes } from '../../stakes.js';
+import { bugModel, bugNight } from '../views/scoreBug.js';
 import { fastBarHtml } from '../views/fastBar.js';
 import { segmentedHtml } from '../views/picker.js';
 import { demo } from '../demo.js';
@@ -201,11 +200,8 @@ function scoreBug(m, o) {
         : {},
     ),
     P = state ? plan() : null,
-    // the night's stakes (src/stakes.js) for the game on the bug: the one just finished while its last play is shown
-    stakes = gameStakes(state, ui.closingMatch ? state.results.length - 1 : state.week),
-    night = bugThemes(stakes)
-      .map(x => ` bug-night-${x}`)
-      .join(''),
+    // the night on the bug (views/scoreBug.js bugNight): the game just finished while its last play is shown
+    { stakes, cls: night } = bugNight(state, !!ui.closingMatch),
     tag = stakes.line
       ? esc(up(t(stakes.line.key, stakes.line.params)))
       : P && state.week >= P.cut

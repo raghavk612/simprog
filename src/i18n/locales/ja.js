@@ -2482,5 +2482,6 @@ export default {
     run: '負けたら終わり',
     clinchState: '勝てば州大会へ',
     clinchTitle: '勝てば優勝決定戦へ',
+    rivalryNight: 'ライバル戦',
   },
 };

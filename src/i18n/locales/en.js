@@ -2322,5 +2322,6 @@ export default {
     run: 'Win or go home',
     clinchState: 'Win and you’re in the State run',
     clinchTitle: 'Win and you’re in the Title run',
+    rivalryNight: 'Rivalry night',
   },
 };

@@ -2539,5 +2539,6 @@ export default {
     run: 'Ganar o irse a casa',
     clinchState: 'Gana y entras en la fase estatal',
     clinchTitle: 'Gana y entras en la fase por el título',
+    rivalryNight: 'Noche de rivalidad',
   },
 };

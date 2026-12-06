@@ -2562,5 +2562,6 @@ export default {
     run: 'Vincere o andare a casa',
     clinchState: 'Vinci e sei nella fase statale',
     clinchTitle: 'Vinci e sei nella fase per il titolo',
+    rivalryNight: 'Serata di rivalità',
   },
 };

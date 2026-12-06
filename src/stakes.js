@@ -3,7 +3,7 @@
 // athletic director's goals and the gym's banners all read one answer.
 //
 //   opener   the first game of the schedule
-//   rivalry  the opponent is Juanita, the other Kirkland high school and the Kangs' most frequent league opponent. The
+//   rivalry  the opponent is Juanita, the other Kirkland high school, tied for the Kangs' most frequent league opponent. The
 //            rivalry is the game's own choice (the credits say so), not a claim about the real schools.
 //   senior   Senior Night: the last home game before the elimination run (engine.js lastHomeGame, the game that
 //            unlocks the Senior Night jersey)
@@ -25,7 +25,8 @@ export const LINE_PRIORITY = STAKES_TAGS;
 // combine (an elimination game against Juanita is gold with the rival's stripe); the other tags keep the usual bug.
 export const BUG_THEMES = ['run', 'rivalry', 'senior'];
 
-const NONE = Object.freeze({ tags: Object.freeze([]), line: null });
+// No night: a fresh answer each time, so a caller may change its tags like any other answer's.
+const none = () => ({ tags: [], line: null });
 
 /* Wins in the regular season before game `i`, or null when a result before it is missing (a game still to come). */
 function winsBefore(s, i, cut) {
@@ -56,9 +57,9 @@ function lineFor(tag, s, game) {
    index off the schedule or an old save without results gives no tags (never a throw). */
 export function gameStakes(s, weekIndex) {
   const schedule = s?.schedule;
-  if (!Array.isArray(schedule) || !Number.isInteger(weekIndex)) return NONE;
+  if (!Array.isArray(schedule) || !Number.isInteger(weekIndex)) return none();
   const game = schedule[weekIndex];
-  if (weekIndex < 0 || !game) return NONE;
+  if (weekIndex < 0 || !game) return none();
   const P = seasonPlan(s),
     found = new Set();
   if (weekIndex >= P.cut) found.add('run');

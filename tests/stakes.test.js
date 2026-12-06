@@ -9,6 +9,7 @@ import { t } from '../src/i18n/index.js';
 import { gameStakes, bugThemes, RIVAL, STAKES_TAGS } from '../src/stakes.js';
 import { gamedayHtml, stakesHtml } from '../src/ui/views/gameday.js';
 import { tickerModel } from '../src/ui/views/ticker.js';
+import { bugNight } from '../src/ui/views/scoreBug.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 const LEVELS = { varsity: 'elite', jv: 'standard', c: 'rookie' };
@@ -207,7 +208,64 @@ test('Game day shows the night’s line on the matchup slab, in the night’s co
   assert.equal(rival, '<p class="gd-stakes gd-night-rivalry"><span>Crosstown rivals: Juanita</span></p>');
 });
 
-test('the ticker’s next game carries its line', () => {
+// ---- Fix round 1 ----
+
+test('every answer is a fresh object: an ordinary night’s tags can be changed like a themed night’s', () => {
+  // Arrange
+  const s = season('jv');
+
+  // Act
+  const a = gameStakes(s, 1),
+    b = gameStakes(s, 1),
+    bad = gameStakes(null, 0);
+
+  // Assert
+  assert.notEqual(a, b);
+  assert.notEqual(a.tags, b.tags);
+  for (const st of [a, bad]) {
+    assert.ok(!Object.isFrozen(st) && !Object.isFrozen(st.tags));
+    st.tags.push('x');
+  }
+  assert.deepEqual(gameStakes(s, 1).tags, [], 'a change to one answer never reaches the next');
+});
+
+test('the bug’s night follows the game on it: the one just finished while its last play is shown', () => {
+  // Arrange: JV Senior Night (week 10) just played, so the save's next game (week 11) is an ordinary one
+  const s = season('jv'),
+    senior = E.lastHomeGame(s);
+  s.results = record(senior + 1, 3); // too few wins for a clinch
+  s.week = senior + 1;
+
+  // Act
+  const closing = bugNight(s, true),
+    next = bugNight(s, false);
+
+  // Assert
+  assert.equal(closing.index, senior);
+  assert.equal(closing.cls, ' bug-night-senior');
+  assert.equal(closing.stakes.line.key, 'stakes.senior');
+  assert.equal(next.index, senior + 1);
+  assert.equal(next.cls, '');
+  assert.deepEqual(bugNight({ ...s, week: 13 }, false).cls, ' bug-night-run bug-night-rivalry');
+});
+
+test('the Game day plate wraps rather than cutting its line short, and the run’s plate is not a second gold fill', () => {
+  const css = fs.readFileSync(new URL('../src/ui/css/gameday.css', import.meta.url), 'utf8'),
+    a11y = fs.readFileSync(new URL('../src/a11y.css', import.meta.url), 'utf8'),
+    rule = (src, sel) =>
+      new RegExp(`(^|\\})\\s*${sel.replace(/[.*+?^${}()|[\]\\>]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(
+        src,
+      )?.[2] ?? '';
+  const plate = rule(css, '.gd-stakes > span');
+  assert.ok(plate, 'the plate rule');
+  assert.doesNotMatch(plate, /nowrap|ellipsis/);
+  assert.match(plate, /text-wrap:\s*balance/);
+  assert.doesNotMatch(rule(css, '.gd-night-run > span'), /background:\s*var\(--night-run\)/);
+  // high contrast: an edge that the slant's clip-path cannot clip away
+  assert.match(rule(a11y, '.a11y-high-contrast .gd-stakes > span'), /clip-path:\s*none/);
+});
+
+test('the ticker names the rival once', () => {
   // Arrange
   const s = season('varsity');
   E.autoLineup(s);
@@ -219,5 +277,6 @@ test('the ticker’s next game carries its line', () => {
   const next = tickerModel(s).items.find(x => x.id === 'next').text;
 
   // Assert
-  assert.match(next, /^Next at Juanita · .* · Crosstown rivals: Juanita$/);
+  assert.equal(next.split(RIVAL).length - 1, 1, next);
+  assert.match(next, / · Rivalry night$/);
 });

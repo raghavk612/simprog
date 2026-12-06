@@ -6,6 +6,7 @@
 import * as E from '../../engine.js';
 import { t } from '../../i18n/index.js';
 import { clockText, drawnState, restState } from '../../gameClock.js';
+import { gameStakes, bugThemes } from '../../stakes.js';
 
 // "1st" to "4th", then "OT", "2OT"...
 export const periodName = p =>
@@ -52,4 +53,19 @@ export function foulNote(m, event, index) {
   return team === E.RULES.bonus && f.kind !== 'bonus'
     ? `${line} ${t(f.team === 'home' ? 'bug.call.bonusHome' : 'bug.call.bonusAway')}`
     : line;
+}
+
+/* The night on the bug (src/stakes.js): the game it shows, its stakes and the bug's theme classes (' bug-night-run…').
+   While a finished game's last play is still drawn (`closing`), that game is the last result, not the save's next one,
+   so the bug never changes to the next night before the result is shown. */
+export function bugNight(s, closing) {
+  const index = closing ? (s.results?.length ?? 0) - 1 : s.week,
+    stakes = gameStakes(s, index);
+  return {
+    index,
+    stakes,
+    cls: bugThemes(stakes)
+      .map(x => ` bug-night-${x}`)
+      .join(''),
+  };
 }

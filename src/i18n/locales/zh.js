@@ -2331,5 +2331,6 @@ export default {
     run: '不胜即淘汰',
     clinchState: '赢下就进入州赛阶段',
     clinchTitle: '赢下就进入冠军争夺阶段',
+    rivalryNight: '同城德比之夜',
   },
 };
