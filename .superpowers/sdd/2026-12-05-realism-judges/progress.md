@@ -64,3 +64,5 @@ Task 5: fix round 2 BLOCKED at closest retune G (mix 51/43/25 vs 57/39/17; Varsi
 Ruling: accept G plus TUNING.levelTurnover.elite to bring Varsity mix ≤ 23 — turnovers touch no shooting band; level order kept — cost if wrong: Varsity box scores show a few more Kangs turnovers
 Task 5: fix round 3 sent to the same implementer (last same-implementer round)
 Task 5: fix round 3 back (aaf9cdd, report 01cf86a; 1094 pass + 1 todo). Mix 51/43/17, buyer 77/73/54; Varsity TOV 12–14. oppDiff.elite 0.03, levelTurnover.elite 0. Scoped re-review of 7fdc0ed..aaf9cdd dispatched (sonnet).
+Task 5: complete (commits fdf5d97..aaf9cdd, review clean after fix rounds 1–3; re-review approved)
+Task 5: minor (deferred → Task 5b): N1 TUNING.runEdge named in rules.test.js:139 + verification.md but the +7 is a literal (engine.js:661); N2 model page "about 0 more times" for a zero turnover edge; N3 thin band margins (C home 3P 34.5, JV road 3P 29.7, Varsity home opp FG 46.5)
