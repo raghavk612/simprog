@@ -159,3 +159,90 @@ What I saw:
 6. ui-shots/ is gitignored, so the contact sheets are not committed: ui-shots/ft/ft-high-athletes.png and
    ft-low-classic.png in the worktree. The sheet script is in the scratchpad (not committed).
 7. A turnover with `to:'offensive'` (a charge) stops as he goes in; the defender does not fall.
+
+## Fix round 1 (commit b4a5518, on 3681075; pushed fast-forward)
+
+### I1 (+ M2): the feed and the call tell the free throws only as they are drawn
+- New `src/ui/views/playFeed.js` (pure, no DOM): `withoutFt(clip)`, `callPlay(p, clips)`, `feedRows({match, replay,
+  clips, p, number})`. `src/ui/playback.js` uses them for the call (`callLine(p, m)`), the feed (live and replay), and the
+  spoken line. `narrative.js feedLines(match, hold)`: the held possession's play is told without its free throws.
+- A play is told without them while `presentation().ftAhead` is true, which now means "this play's free throws are not
+  all at the rim yet" (before: "the scene is not over"). Once the last ball reaches the rim, the call, the feed and the
+  screen-reader line all tell how they went, at the same moment the board has all the points.
+- Found while testing: the stripped play has to drop the free-throw points too. Otherwise the commentary reads a missed
+  shot as made, because `fieldGoal` is points minus FT made. Both `withoutFt` and `feedLines`' hold do this.
+- M2: new `presentation().ftHeld` is set while the visitors' play is on its way after the Kangs' free throws, i.e.
+  during the run to it and its first 1.5 s of play (`FT_HELD`). During that time the call keeps the Kangs' play,
+  including how the free throws went. For possessions with stoppages, `ftHeld` is part of the presentation key, so the
+  call changes when the hold ends. Old possessions keep their old key.
+- The last free throw's announcement now carries how they went, with the score.
+
+### M1: the shooter walks
+- With Auto's camera, the scene starts on a cut to the free-throw angle, and the walk starts nearer the places. The
+  broadcast director already cut. The classic Auto director (Low) now cuts to a fixed shot behind the shooter
+  (`arena/cameras.js autoDirector`, gated on a free-throw stoppage). `freeThrows.js cutStart` puts the shooter at most
+  1.2 units from the line and the others at most 2 units from their places, standing. The shooter's peak speed on the
+  walk is under 3.2 units/s, about 2.9 m/s: a brisk walk (tested). The others walk at about 2.2 units/s
+  (`d/2.2 + 0.35`, up to 1.65 s).
+- The budget is unchanged: per attempt 3.06–3.16 s.
+- Without a cut (court, follow and player cameras, reduced motion) the walk still goes from where everyone stood,
+  0.65 s for the shooter. A placement jump without a camera cut would look worse than a quick walk.
+
+### M5: the ball comes back on a bounce pass
+- Between attempts the ball is picked up where it fell under the basket and bounce-passed to the shooter
+  (`bouncePass`: down to the floor 55% of the way, then up into his hands, 0.5 s). The dead ball's hand-over uses the
+  same helper, with the same numbers as before.
+- Nobody is drawn throwing it: the game draws no officials, so it reads as the official's bounce pass from under the
+  basket.
+
+### M4: the trace's rules scenes run to the end
+- `scripts/arena-trace.mjs`: the rules scenes now step until the gym stops playing (free throws and the final hold
+  included), then 120 × k more frames, with a 6,000-frame cap.
+
+### Tests and commands
+- `node --test tests/freeThrows.test.js tests/narrative.test.js tests/rules.test.js tests/director.test.js`: 40 pass, 0 fail.
+- New tests in `tests/freeThrows.test.js` (11 total):
+  - "the call and the play-by-play keep how the free throws went until the last one is at the rim". It plays seeded
+    engine possessions with free throws on the home play and on the away play through the Arena playback harness. On
+    every frame it builds the live feed rows, the replay feed rows and the call. While `ftAhead`, none of them contains
+    the play's free-throw sentence. From the frame the last one is at the rim, they do. For the home play, the call
+    holds the sentence for at least 60 frames during `ftHeld`. `feedLines`' hold changes only that line.
+  - "under the cut to the free-throw angle the shooter walks to the line; the ball comes back on a bounce pass". With
+    `cutStart`, everyone starts within 1.2 or 2 units of his place, the shooter's peak walking speed is under 3.2 u/s,
+    and the pass back touches the floor and is in his hands before his bounces.
+- `npm test`: 1026 tests, 1026 pass, 0 fail.
+- `npm run format`: ran. `npx prettier --check src tests scripts` shows only the 3 files that were already flagged
+  (src/moves/README.md, tests/golden/poses.json, scripts/art/render.html). The src/ui/README.md row is sized to keep
+  the table's width.
+- `npm run build`: built in 4.7 s.
+
+### Trace (re-run: this round touched arena playback and the classic camera)
+- I ran HEAD b4a5518 with the same options and fixture as before (480×300, `--frames 0.5`) and compared it with the
+  earlier base 333b2e0 trace. The old scenes have the same frame counts in both scripts. 32 scenes, 17,456 frames.
+- The 22 old-play scenes are identical: 4,640 frames, High/athletes and Low/classic. The new code is gated on a
+  stoppage (`this.stops` / `this.stop`), so old plays never reach it. The trace confirms that.
+- The rules scenes now run to their ends, every frame with a distinct hash:
+
+  | scene | frames per config |
+  |---|---|
+  | ft2 | 1,476 |
+  | and-one (home 1 FT, away 3 FTs) | 1,850 |
+  | travel | 1,004 |
+  | bad pass / shot clock | 962 |
+  | foul no ft | 1,116 |
+
+  The base cut each of these at 550.
+
+### Contact sheets (refreshed: ui-shots/ft/ft-high-athletes.png, ft-low-classic.png)
+- High: on the first frame the director cuts behind #24, who is about a unit from the line with the lane players
+  closing in. By 0.38 s he is at the line, and the lineup is set before the first bounce. The board shows 63-49 until
+  the first ball is at the rim (2.88 s), then 64-49. On the pass back, the ball travels from under the rim toward him
+  low, in line with the camera; its floor bounce falls behind his body from this angle. I checked the numbers: it
+  bounces at x 9.69, in the lane, then rises into his hands.
+- Low (classic): the classic Auto camera now cuts to a fixed shot behind the shooter. The bounce pass is visible on
+  the floor in front of him. On the missed second attempt, the rebounder on the right block is up for the ball.
+- No page errors in either run.
+
+### Still open
+- Without Auto's camera the shooter's walk is still quick (0.65 s); see M1 above.
+- M3 (a charge has no contact): not in this round, as ruled.
