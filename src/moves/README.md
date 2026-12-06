@@ -5,16 +5,16 @@ are data plus physics (`core.js`), mirrored for either hand, chained at random b
 through the same animation code as everything else (`../motion.js` takes a move's pose as `ctx.perform`; `stage.js` puts
 it on a player in the world). The title screen's dribbler plays a Routine; a play's ball handler can use the same moves.
 
-| File                                                   | What it holds                                                                                                    |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `core.js`                                              | Frames, interpolation (`track`), ball physics (`freeFlight`), mirroring, `prepare` / `sample`, the plain dribble |
-| `routine.js`                                           | `Routine`: walk-up entrance, weighted shuffle, plain dribbles in between                                         |
-| `check.js`                                             | `analyse(move)`: the numbers that say whether a move can look right (the tests hold every move to them)          |
-| `stage.js`                                             | Frame -> world (the player's root, targets for `motion.js`)                                                      |
-| `context.js`                                           | Context points a move can need (`rim`, `feeder`)                                                                 |
-| `index.js`                                             | The library (`MOVES`)                                                                                            |
-| `crossovers.js`, `between.js`, `behind.js`, `fakes.js` | Ball-handling moves (`family: 'handle'`)                                                                         |
-| `spin.js`, `waist.js`, `finger.js`, `jumper.js`        | Showtime moves (`family: 'show'`, weighted up on the title screen)                                               |
+| File | What it holds |
+|---|---|
+| `core.js` | Frames, interpolation (`track`), ball physics (`freeFlight`), mirroring, `prepare` / `sample`, the plain dribble |
+| `routine.js` | `Routine`: walk-up entrance, weighted shuffle, plain dribbles in between |
+| `check.js` | `analyse(move)`: the numbers that say whether a move can look right (the tests hold every move to them) |
+| `stage.js` | Frame -> world (the player's root, targets for `motion.js`) |
+| `context.js` | Context points a move can need (`rim`, `feeder`) |
+| `index.js` | The library (`MOVES`) |
+| `crossovers.js`, `between.js`, `behind.js`, `fakes.js` | Ball-handling moves (`family: 'handle'`) |
+| `spin.js`, `waist.js`, `finger.js`, `jumper.js` | Showtime moves (`family: 'show'`, weighted up on the title screen) |
 
 ## Seeing a move
 
