@@ -904,6 +904,8 @@ export default {
       'Three.js renders the 3D game; accessible HTML overlays handle forms and coaching controls. Unity prefab files are not run in the browser: licensed cross-engine models are imported as GLB.',
     logos:
       'Opponent mascot logos supplied by the project team for identification; marks belong to their schools.',
+    rivalry:
+      'Game nights: Juanita as the Kangs’ crosstown rival is the game’s own choice for its rivalry night, not a claim about the real schools.',
   },
   rules: {
     kicker: 'The coach’s handbook',
@@ -2311,5 +2313,15 @@ export default {
     on: '{{a}} has five fouls, but nobody can come in: he plays on.',
     oppOut: '{{a}} fouls out.',
     stay: '{{a}} fouls out; {{b}} stays in.',
+  },
+  stakes: {
+    opener: 'Season opener',
+    finale: 'Regular-season finale',
+    senior: 'Senior Night',
+    rivalry: 'Crosstown rivals: {{opp}}',
+    run: 'Win or go home',
+    clinchState: 'Win and you’re in the State run',
+    clinchTitle: 'Win and you’re in the Title run',
+    rivalryNight: 'Rivalry night',
   },
 };

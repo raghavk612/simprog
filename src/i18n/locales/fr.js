@@ -922,6 +922,8 @@ export default {
       'Three.js affiche le jeu 3D ; des surcouches HTML accessibles gèrent les formulaires et les commandes de l’entraîneur. Les préfabriqués Unity ne s’exécutent pas dans le navigateur : les modèles sous licence inter-moteurs sont importés en GLB.',
     logos:
       'Logos des mascottes adverses fournis par l’équipe du projet à des fins d’identification ; les marques appartiennent à leurs écoles.',
+    rivalry:
+      'Soirées de match : faire de Juanita le rival de la ville des Kangs est un choix du jeu pour sa soirée de rivalité, pas une affirmation sur les vrais lycées.',
   },
   rules: {
     kicker: 'Le manuel de l’entraîneur',
@@ -2597,5 +2599,15 @@ export default {
     on: '{{a}} a cinq fautes, mais personne ne peut entrer : il continue de jouer.',
     oppOut: '{{a}} est exclu pour cinq fautes.',
     stay: '{{a}} est exclu pour cinq fautes ; {{b}} reste en jeu.',
+  },
+  stakes: {
+    opener: 'Match d’ouverture',
+    finale: 'Dernier match de la saison régulière',
+    senior: 'Soirée des seniors',
+    rivalry: 'Rivaux de la ville : {{opp}}',
+    run: 'Gagner ou rentrer',
+    clinchState: 'Gagnez et c’est le parcours de l’État',
+    clinchTitle: 'Gagnez et c’est le parcours du titre',
+    rivalryNight: 'Soirée de rivalité',
   },
 };

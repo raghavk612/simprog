@@ -35,3 +35,14 @@ Task 3: fix round 1 back (b4a5518, report 2b32737; 1026/1026; trace 22 old scene
 Task 3: complete (commits 3681075..b4a5518, review clean after fix round 1; re-review approved)
 Task 3: minor (deferred): no cut on court/player/follow cams or reduced motion, walk stays 0.65 s
 Task 3: minor (deferred): spoken line omits FT result; only the screen-reader announce at the last shot gives it
+Merged Task 3 to main (ced435d, 1062/1062, build ok); Pages run 47624981310 succeeded.
+Task 4: dispatched (opus), BASE ced435d
+Ruling: clinch = one more win reaches `need` before this game; one line by fixed priority run > clinch > rivalry > senior > finale > opener, all tags listed — the brief names tags but not precedence — cost if wrong: reorder a list
+Task 4: back DONE_WITH_CONCERNS (102b659, report 5aa998e; 1076/1076). Review dispatched (opus).
+Task 4: review — spec ✅, changes requested: I1 (fr clinch plate cut on phone), 7 minor.
+Ruling: promote M1 (hc outline clipped), M2 (two gold plates), M3 (ticker names rival twice), M4 (comment), M5 (frozen NONE), M6 (test the closing bug index) into fix round 1 — small, in the code being fixed, and M6 guards the drawnState rule — cost if wrong: larger fix diff
+Task 4: minor (deferred/accepted): M7 senior white stripe merges with hc white border; tag still carries the night
+Task 4: fix round 1 sent to the same implementer
+Task 4: fix round 1 back (fb8de83, report e75f348; 1079/1079). Controller reverted formatting-only churn in tests/golden/poses.json + 2 READMEs (40c9df3, JSON identical, golden pass). Scoped re-review dispatched (sonnet), incl. concern: plate colour on clinch+senior week.
+Task 4: complete (commits 891dfa8..40c9df3, review clean after fix round 1; re-review approved)
+Ruling: plate/bug colour follows every tag (night identity), text follows the line priority — consistent with run+rivalry combining; Senior Night stays visible when a higher line wins — cost if wrong: one rule in bugThemes + stakesHtml

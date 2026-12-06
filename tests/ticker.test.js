@@ -336,7 +336,8 @@ test('before the first game the ticker has the record and the opener, and no res
   assert.equal(model.items[0].text, `0–0 · Game 1 of ${pre.schedule.length}`);
   assert.equal(
     model.items[1].text,
-    `Next ${first.home ? 'vs' : 'at'} ${first.opponent} · ${formatDate(first.date)}`,
+    `Next ${first.home ? 'vs' : 'at'} ${first.opponent} · ${formatDate(first.date)} · Season opener`,
+    'the first game is the season opener (src/stakes.js)',
   );
 });
 

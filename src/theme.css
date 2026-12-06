@@ -94,6 +94,16 @@ body.live-match .content,
   --pc-ink-2: #e0d6ff;
   --pc-energy: #62cc90;
   --pc-morale: #9bc4ff;
+  /* Game nights (src/stakes.js): the score bug's themes and Game day's stakes plate, each with an -ink for text on it.
+     Gold for the elimination run, the rival's red as a second stripe beside the Kangs' purple, white for Senior Night.
+     Both places are dark in either theme (the live game and the drawn matchup slab); 4.5:1 or better as text on the
+     dark panels, and the inks on the fills. */
+  --night-run: #f2b233;
+  --night-run-ink: #17181c;
+  --night-rival: #ff5a5f;
+  --night-rival-ink: #17181c;
+  --night-senior: #ffffff;
+  --night-senior-ink: #17181c;
 }
 html.theme-light:not(.a11y-high-contrast) {
   color-scheme: light;
@@ -173,6 +183,13 @@ html.theme-light:not(.a11y-high-contrast) {
   --pc-ink-2: #e0d6ff;
   --pc-energy: #62cc90;
   --pc-morale: #9bc4ff;
+  /* Game nights: the bug and the matchup slab stay dark in light mode, so the night colours are the dark theme's. */
+  --night-run: #f2b233;
+  --night-run-ink: #17181c;
+  --night-rival: #ff5a5f;
+  --night-rival-ink: #17181c;
+  --night-senior: #ffffff;
+  --night-senior-ink: #17181c;
 }
 /* High contrast reaches into the scopes above that keep the dark tokens of their own (the title screen, the live game, the
    drills): those declare them on the element, which an inherited value from <html> never beats. */
@@ -2198,4 +2215,47 @@ dialog:has(.huddle) .modal-content {
   .live-match .right-rail .fast-controls {
     flex: 1 1 100%;
   }
+}
+
+/* ---- Game nights on the score bug (src/stakes.js bugThemes; screens/game.js scoreBug) ----
+   Each side's and the clock's bottom stripe is --bug-stripe. The run turns the stripes and the tag gold, Senior Night
+   white; the rivalry adds a second stripe in the rival's red under the usual one, so it combines with either. */
+.bug2k > .bug-team.home {
+  --bug-stripe: var(--accent-ink);
+}
+.bug2k > .bug-team.away {
+  --bug-stripe: var(--line-2);
+}
+.bug2k > .bug-mid {
+  --bug-stripe: var(--score);
+}
+.bug2k.bug-night-run > :is(.bug-team, .bug-mid) {
+  --bug-stripe: var(--night-run);
+  box-shadow: inset 0 -4px 0 var(--bug-stripe);
+}
+.bug2k.bug-night-senior > :is(.bug-team, .bug-mid) {
+  --bug-stripe: var(--night-senior);
+  box-shadow: inset 0 -4px 0 var(--bug-stripe);
+}
+.bug2k.bug-night-rivalry > :is(.bug-team, .bug-mid) {
+  box-shadow:
+    inset 0 -4px 0 var(--bug-stripe),
+    inset 0 -8px 0 var(--night-rival);
+}
+.bug2k.bug-night-run .bug-tag {
+  color: var(--night-run-ink);
+  background: var(--night-run);
+  border-color: var(--night-run);
+}
+.bug2k.bug-night-senior .bug-tag {
+  color: var(--night-senior-ink);
+  background: var(--night-senior);
+  border-color: var(--night-senior);
+}
+.bug2k.bug-night-rivalry .bug-tag {
+  box-shadow: inset 0 -3px 0 var(--night-rival);
+}
+.bug2k.bug-night-rivalry:not(.bug-night-run, .bug-night-senior) .bug-tag {
+  color: var(--night-rival);
+  border-color: var(--night-rival);
 }
