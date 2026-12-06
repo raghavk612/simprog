@@ -658,11 +658,11 @@ export function oppRoster(s, name) {
   const r = s.opponents?.[name]?.players;
   return r?.length ? r : [4, 11, 12, 22, 30, 8, 24].map(n => ({ number: n, name: `${name} #${n}` }));
 }
-/* How strong an opponent plays: a school keeps the same standing from season to season (a fixed spread of about ±4.5 around 72), unless Lake Washington's real result against it is already published, in which case that result sets it (a 10-point real loss makes the opponent about 3 points stronger, capped at ±6). The last four games, the elimination run, are 7 points tougher. */
+/* How strong an opponent plays: a school keeps the same standing from season to season (a fixed spread of about ±4.5 around 72), unless Lake Washington's real result against it is already published, in which case that result sets it (a 10-point real loss makes the opponent about 3 points stronger, capped at ±6). The last four games, the elimination run, are TUNING.runEdge (2) points tougher. */
 export function opponentRating(s, g = s.schedule[s.week], week = s.week) {
   const real = Number.isInteger(g.points) && Number.isInteger(g.against),
     spread = real ? cap((g.against - g.points) * 0.3, -6, 6) : ((hashStr(g.opponent) % 11) - 5) * 0.9;
-  return Math.round((72 + spread + (week >= seasonPlan(s).cut ? 7 : 0)) * 10) / 10;
+  return Math.round((72 + spread + (week >= seasonPlan(s).cut ? TUNING.runEdge : 0)) * 10) / 10;
 }
 /* ---- Home court: the crowd is worth a little to the side it cheers for ----
    The Kangs' rival (src/stakes.js re-exports it for the game nights), here so the home-court term needs no import back. */
@@ -882,7 +882,9 @@ export function highlights(events, n = 3) {
    The rules (tests/rules.test.js holds the box score to high-school bands): foulShooting is the chance a shot is fouled
    (more at the rim and when tight, less from three), foulCommon a foul on the rebound of a miss, turnover a lost ball
    that is not a steal (a bad pass, a travel or a charge), ftBase the free-throw percentage of an average shooter, and
-   packed the seconds a packed defense (the visitors' paint style, the Kangs' zone) adds to a possession. */
+   packed the seconds a packed defense (the visitors' paint style, the Kangs' zone) adds to a possession, and runEdge the
+   rating points the elimination run's opponents add (7 before the home court; with it, and the venue cells of the bands
+   test, 2). */
 export const TUNING = {
   miss: -0.075,
   threeMiss: -0.045,
@@ -894,12 +896,13 @@ export const TUNING = {
   foulCommon: 0.33,
   turnover: 0.165,
   careful: 0.15,
-  oppThree: 0.015,
+  oppThree: 0.005,
   oppFouls: 0.85,
   levelTurnover: { rookie: 0.035, standard: 0.038, elite: 0.015 },
   scoutTurnover: 0.015,
   ftBase: 0.65,
   packed: 2.5,
+  runEdge: 2,
 };
 /* Washington high-school rules: 8-minute quarters, 4-minute overtimes, a 30-second shot clock, two shots from the 5th
    team foul of a period, five personal fouls to foul out. The sim plays 16 possessions a quarter and 5 an overtime. */
@@ -2502,8 +2505,10 @@ export const MODEL = {
   boost: 0.04,
   min: 0.16,
   max: 0.86,
-  diff: { rookie: 0.04, standard: 0, elite: -0.0175 },
-  oppDiff: { rookie: 0, standard: 0.035, elite: 0.04 }, // the visitors' shots
+  // the level's terms, set with the home court so every venue and the elimination games stay in the bands
+  // (tests/rules.test.js: regular-season home and away games and elimination games, each side)
+  diff: { rookie: 0.015, standard: 0, elite: 0.005 },
+  oppDiff: { rookie: 0.02, standard: 0.03, elite: 0.03 }, // the visitors' shots
 };
 export function modelChance(impacts, { three = false, boost = false, difficulty = 'standard' } = {}) {
   return cap(

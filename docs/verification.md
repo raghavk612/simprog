@@ -135,13 +135,32 @@ The 3D action is a stylized visualization of the possession model, not a full ba
 ## The crowd follows the game: home court, runs, late-game tension (December 2026)
 
 - Home court (`engine.js homeCourt`, `visitorCourt`): +1.0 percentage point on the home side's shot chance, +1.5 against Juanita or in an elimination game; on the Kangs' away games the home team gets the same-sized term. The schedule marks a game only with `home: true/false`; the one neutral floor in the data is the Kent ShoWare Center (varsity game 13 of 18, listed as a Kangs home game), so `NEUTRAL_VENUES` and a game's `neutral: true` give neither side anything. It is a factor of its own in the play's `impacts` (`court`), so "Why that shot?", the model panel and `E.modelChance` show and reproduce it.
-- `tests/rules.test.js` still holds every band. Its first games are away for JV and Varsity (the visitors get +1.0) and at home for the C Team (the Kangs get +1.0): C Team Kangs FG% 44.8 → 46.0, 3P% 33.2 → 34.8, points 58.3 → 59.8; JV visitors FG% 39.5 → 40.7, points 51.6 → 52.9; Varsity visitors FG% 40.2 → 40.8. The C Team's 3P% is now 0.2 under the band's top on that home opener.
-- Balance reference from here on (`node scripts/balance.mjs 600`, title % / win %). Before the home court (e0a0405) in brackets. Most cells move by less than the ±2-point noise of 600 seasons; the C Team plays 9 of its 12 games at home (3 of its 4 elimination games), so it gains (focus +8), while Varsity plays 9 of 18 away and 2 of its 4 elimination games away, so it loses a little (scout −5).
+- `tests/rules.test.js` holds every band. Its first games (away for JV and Varsity, at home for the C Team) now read, Kangs / visitors FG% and 3P%: C Team 43.9 / 30.8 · 41.3 / 32.1, JV 44.7 / 33.1 · 39.6 / 29.8, Varsity 44.9 / 34.6 · 40.1 / 31.6.
+- The bands are held where the home court applies (fix round 1): `tests/rules.test.js` also plays, per level, 400 seeded
+  regular-season home games, 400 regular-season away games and 400 elimination games (a new season's default lineup,
+  the kind's games in turn), and checks both sides. To bring every cell in, with the home court kept at +1.0/+1.5:
+  `MODEL.diff` C Team 0.04 → 0.015 and Varsity −0.0175 → 0.005, `MODEL.oppDiff` C Team 0 → 0.02, JV 0.035 → 0.03 and
+  Varsity 0.04 → 0.03, `TUNING.oppThree` 0.015 → 0.005, and the elimination run's edge (`TUNING.runEdge`) 7 → 2 rating
+  points. Before, with a fresh roster, the run's +7 put the Varsity's and the JV's opponents at 48–49 % FG and 37 % from
+  three and the Kangs at 26–28 % from three. FG% / 3P% per cell now (Kangs / their opponents):
+
+| | home (regular season) | away (regular season) | elimination |
+|---|---|---|---|
+| C Team | 45.4 / 33.3 · 41.1 / 30.4 | 43.9 / 31.4 · 43.3 / 31.5 | 43.9 / 32.2 · 44.4 / 31.3 |
+| JV | 43.9 / 32.1 · 41.6 / 31.1 | 42.4 / 30.6 · 45.1 / 31.1 | 43.2 / 31.0 · 44.9 / 34.0 |
+| Varsity | 44.2 / 31.8 · 41.3 / 31.0 | 42.6 / 30.0 · 45.6 / 30.9 | 43.1 / 30.9 · 45.3 / 32.4 |
+
+- These cells use the opener's roster, as the first bands test does. Over whole seasons played with the "mix" practice,
+  the Kangs' improved roster shoots 51–56 % FG at every level, before this change as after it (a separate probe, not a
+  test): the bands describe a team at the start of the season.
+- Balance reference from here on (`node scripts/balance.mjs 600`, title % / win %). Before Task 5 (e0a0405) in
+  brackets. The easier run (edge 7 → 2) is most of the change: with the run's edge put back to 7 and everything else as
+  now, 200 seasons give mix 47 / 49 / 31 and buyer 67 / 78 / 67 (C Team / JV / Varsity).
 
 | | none | mix | scout | buyer | perfect | focus |
 |---|---|---|---|---|---|---|
-| C Team | 2 / 63 (2 / 62) | 57 / 90 (59 / 90) | 74 / 94 (73 / 95) | 82 / 95 (81 / 95) | 66 / 91 (66 / 92) | 38 / 88 (30 / 86) |
-| JV | 0 / 38 (0 / 38) | 39 / 82 (41 / 83) | 64 / 89 (63 / 90) | 77 / 91 (74 / 91) | 51 / 86 (48 / 86) | 21 / 77 (23 / 77) |
-| Varsity | 0 / 24 (0 / 25) | 17 / 71 (19 / 72) | 36 / 81 (41 / 81) | 56 / 84 (57 / 84) | 22 / 75 (24 / 75) | 5 / 64 (8 / 65) |
+| C Team | 2 / 53 (2 / 62) | 70 / 87 (59 / 90) | 80 / 93 (73 / 95) | 86 / 93 (81 / 95) | 76 / 89 (66 / 92) | 42 / 83 (30 / 86) |
+| JV | 0 / 41 (0 / 38) | 71 / 86 (41 / 83) | 84 / 92 (63 / 90) | 90 / 93 (74 / 91) | 75 / 88 (48 / 86) | 50 / 81 (23 / 77) |
+| Varsity | 0 / 34 (0 / 25) | 58 / 82 (19 / 72) | 76 / 89 (41 / 81) | 85 / 91 (57 / 84) | 63 / 84 (24 / 75) | 37 / 76 (8 / 65) |
 
 - The crowd's level (`src/crowdTension.js crowdLevel`, 0–1) comes from the score margin, the time left, a scoring run (6–0 or more over the last four of the engine's possessions, a trip each way) and the night's stakes, read from the possession as it is drawn, never ahead of it. It sets the ambience bed's gain and brightness (`audio.js crowdGain`: the old fixed bed is level 0.25; mute, the volume and the crowd switch hold; reduced motion glides instead of swelling) and the fans' bounce (`crowd.js bounceLevel`: none extra with reduced motion). The play call adds "That's an 8–0 run for the Kangs." and "Under a minute to play in a 3-point game." in all seven languages, only once the basket or the clock that makes them is drawn. `tests/crowdTension.test.js` holds the curve and the timing; a watched game in the dev build (Playwright, 4×) showed each line with its play resolved and the score already moved.
