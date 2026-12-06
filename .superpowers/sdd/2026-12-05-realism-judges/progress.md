@@ -75,3 +75,10 @@ Task 5b: fix round 1 to a fresh implementer (the first could not be resumed afte
 Task 5b: fix round 1 back (33ffa22, report 59b6ac2; 1101/1101, no todos). Bands hold everywhere; mix 36/29/16, buyer 63/61/49; runEdge 2; practice payoff +19/+21/+23.
 Ruling: accept mix 36/29/16 against the "about 40/30/12" floor — the owner chose this option told JV would land near 30; C Team 4 under an approximate floor I set — cost if wrong: C Team feels harder; one level term
 Task 5b: review dispatched (opus) on b80e354..33ffa22
+Task 5b: review — spec ✅ (caveat), changes requested: I1 venue split (practised C home playoffs 47.3 FG/35.8 3P), I2 margins fitted to seeds (held-out sets fail 2–3 cells), I3 runEdge 7→2 is a design change, I4 C>JV buyer within noise; 5 minor.
+Ruling: I1 venue cells (home/away) in the season test, inside the band; pooled keep 0.5 margin — judges read single box scores — cost if wrong: harder tuning
+Ruling: I2 ~1,200 games per new-roster cell + a held-out seed set must also pass — margins must be statistical, not fitted — cost if wrong: slower tests
+Ruling: I3 keep runEdge 2 unless room appears; document; raise with the owner — cost if wrong: run feels flat
+Ruling: I4 ≥3-point gaps between levels at 600 seasons for every strategy — cost if wrong: one more term
+Ruling: promote M1, M2 (doc), M3, M4 (FT ceiling scaled with skill if bands allow), M5 into round 2
+Task 5b: fix round 2 sent to the same implementer
