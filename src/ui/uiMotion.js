@@ -273,7 +273,8 @@ const isBox = r => !!r && ['left', 'top', 'width', 'height'].every(k => Number.i
 // stand), or null for one that stays put. Transform only: a translate that ends at none, so an element that flips has
 // no transform of its own. Each stays where the page put it, so it takes presses all the way. `delay` holds them at
 // their old boxes first (while a screen change shows the page). Nothing under reduced motion, and any input lands
-// them all. Returns whether anything moves.
+// them all; so does a timer of its own, should their animations never report an end (an element taken off the page
+// mid-move). Returns whether anything moves.
 export function flip(els, first, { ms = MOTION_MS.flight, delay = 0 } = {}) {
   const moves = [...els]
     .map(el => {
@@ -291,10 +292,17 @@ export function flip(els, first, { ms = MOTION_MS.flight, delay = 0 } = {}) {
       easing: EASE,
     }),
   );
-  const played = endOnInput(() => {
-    for (const a of anims) a.finish();
-  });
-  Promise.all(anims.map(a => a.finished)).then(played, played);
+  const over = () => {
+    if (!playing.delete(land)) return false;
+    clearTimeout(late);
+    return true;
+  };
+  const land = () => {
+    if (over()) for (const a of anims) a.finish();
+  };
+  const late = setTimeout(land, delay + ms + MOTION_MS.feedback); // a backstop, should no end ever come
+  playing.add(land);
+  Promise.all(anims.map(a => a.finished)).then(over, over);
   return true;
 }
 // Keyframes for a copy laid over `to` (transform origin at its top left) that starts over `from` and arcs `hop` px up.
