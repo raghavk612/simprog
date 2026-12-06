@@ -72,3 +72,6 @@ Task 5b: dispatched (opus), BASE b80e354
 Task 5b: back partial (a7e7923, report b2c0c04; 1099 pass + 2 todo). FT fixed; form curve written but off (on: mix 14/13/6). Cause also morale+chemistry, not skill alone. Bands and balance can't both hold with shooting alone.
 Ruling (user's choice, AskUserQuestion): practice pays off through defense, ball security and rebounding too — curve on, practice also lowers opponents' shooting, Kangs' turnovers and opponents' offensive rebounds; bands held; titles may drop somewhat — cost if wrong: retune
 Task 5b: fix round 1 to a fresh implementer (the first could not be resumed after a container restart)
+Task 5b: fix round 1 back (33ffa22, report 59b6ac2; 1101/1101, no todos). Bands hold everywhere; mix 36/29/16, buyer 63/61/49; runEdge 2; practice payoff +19/+21/+23.
+Ruling: accept mix 36/29/16 against the "about 40/30/12" floor — the owner chose this option told JV would land near 30; C Team 4 under an approximate floor I set — cost if wrong: C Team feels harder; one level term
+Task 5b: review dispatched (opus) on b80e354..33ffa22
