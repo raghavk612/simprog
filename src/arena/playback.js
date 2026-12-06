@@ -1127,7 +1127,7 @@ export const playbackMethods = {
         d.position.set(previous.x, previous.y, previous.z);
       }
     });
-    this.score(presentation.home, presentation.away);
+    this.score(presentation.home, presentation.away, presentation.index);
     // how fast everyone is drawn moving (units a game second): what version 4's run between plays starts from
     const k = this.frameDt || 0;
     for (const p of this.people) {

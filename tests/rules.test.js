@@ -461,7 +461,9 @@ test('the play-by-play says when a player sits with fouls, checks back in, fouls
       });
     }
   }
-  for (const k of ['sit', 'back', 'out']) assert.ok(kinds.has(k), `${k}: ${[...kinds]}`);
+  // a starter who fouls out while his cover is on the floor keeps him there ('stay'); without one a bench player comes
+  // in ('out', also checked in scoreboardRules.test.js)
+  for (const k of ['sit', 'back', 'stay']) assert.ok(kinds.has(k), `${k}: ${[...kinds]}`);
   // nobody to come in: the note says he plays on
   const s = E.createGame(data, 'Rules', 'standard', 77);
   E.autoLineup(s);

@@ -13,15 +13,16 @@ import { timeoutSymptom } from './lessons.js';
 
 // A close game: within five, inside quarterReport's six-point line (down six asks for pressure, up six is safe).
 export const CLOSE_MARGIN = 5;
-// The last two minutes: the clock shows two possessions a minute, eight minutes a quarter (game.js scoreBug), so the
-// fourth quarter's 2:00 comes after possession 60.
+// The last two minutes: sixteen possessions share a quarter's eight minutes, so about 2:00 is left in the fourth after
+// possession 60 (eventClock's even share; the real clock, engine.js runClock, is within a few seconds of it).
 export const LATE_FROM = 60;
-const REGULATION = 64,
-  OT_LENGTH = 5; // engine.js possession(): the game ends after 64, or after each further 5, once the score is not tied
+const REGULATION = E.RULES.regulation,
+  OT_LENGTH = E.RULES.perOvertime; // engine.js possession(): the game ends after 64, or after each further 5, once the score is not tied
 
-// What the clock shows after a number of possessions, and the period (as game.js scoreBug draws them).
-export const clockOf = n => `${Math.max(0, 8 - Math.floor((n ? ((n - 1) % 16) + 1 : 0) / 2))}:00`;
-export const periodOf = n => (n > REGULATION ? 0 : Math.max(1, Math.min(4, Math.ceil(n / 16)))); // 0: overtime
+// The game clock (gameClock.js), for the demo, the ticker and the score bug.
+export { clockText, liveClock, eventClock } from '../gameClock.js';
+// The period the clock is in: 1–4, or 0 for any overtime (callers name it).
+export const periodOf = c => (c.period > 4 ? 0 : c.period);
 
 // The plays the crowd reacts to (playback.js crowdReaction): a made three or dunk by either team, the Kangs' steals,
 // and every block.

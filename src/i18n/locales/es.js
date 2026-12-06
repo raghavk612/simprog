@@ -1464,6 +1464,10 @@ export default {
     starters: 'Titulares',
     bench: 'Banquillo',
     team: 'Equipo',
+    ft: 'TL',
+    pf: 'FP',
+    fo: 'EF',
+    fouledOut: 'Eliminado por faltas',
   },
   tier: { rookie: 'Novato', standard: 'All-Star', elite: 'Salón de la Fama' },
   arch: {
@@ -1528,9 +1532,25 @@ export default {
     aria: 'Marcador',
     q: 'C{{n}}',
     ot: 'PR',
-    poss: 'Pos. {{n}}',
     timeouts: 'quedan {{n}} tiempos muertos',
     slogan: 'Siempre en ascenso',
+    period: {
+      1: '1.º',
+      2: '2.º',
+      3: '3.º',
+      4: '4.º',
+    },
+    otN: '{{n}}PR',
+    shot: 'Pos.',
+    shotTitle: 'Reloj de posesión: segundos que quedaban en el último tiro',
+    fouls: 'Faltas',
+    bonus: 'Bonus',
+    call: {
+      pf1: '{{name}}: 1 falta.',
+      pf: '{{name}}: {{n}} faltas.',
+      bonusHome: 'Kangs: 5 faltas de equipo, los visitantes están en bonus.',
+      bonusAway: 'Visitantes: 5 faltas de equipo, los Kangs están en bonus.',
+    },
   },
   drill: {
     shooting: {
@@ -2317,7 +2337,7 @@ export default {
     shotType: 'Tipo de tiro: un mate parte hasta {{hi}} pp mejor, un triple con paso atrás {{lo}} pp.',
     space: 'Espacio: un tiro abierto suma hasta {{n}} pp y uno marcado resta hasta {{n}} pp.',
     tactics:
-      'Tácticas: {{scout}} pp una vez explorado el rival, y los visitantes pierden el balón unas {{to}} veces más por partido; más hasta 4 pp por respuestas de prensa o bandeja. Ahora: {{pp}} pp.',
+      'Tácticas: {{scout}} pp una vez explorado el rival, y por partido unas {{to}} pérdidas más para los visitantes y {{to}} menos para los Kangs; más hasta 4 pp por respuestas de prensa o bandeja. Ahora: {{pp}} pp.',
     repertoire:
       'Repertorio de movimientos: las defensas leen a un equipo con pocos movimientos. Con todo el árbol de habilidades bloqueado, cada tiro de los Kangs pierde {{max}} pp, menos con cada movimiento que desbloqueas. Ahora: {{pp}} pp.',
     diff: 'Dificultad: {{level}} cambia cada tiro de los Kangs en {{pp}} pp y cada tiro visitante en {{opp}} pp, y los visitantes pierden el balón unas {{to}} veces más por partido que los Kangs.',
@@ -2493,5 +2513,6 @@ export default {
     gone: '{{a}} queda eliminado por faltas.',
     on: '{{a}} tiene cinco faltas, pero no hay nadie para entrar: sigue jugando.',
     oppOut: '{{a}} queda eliminado por faltas.',
+    stay: '{{a}} queda eliminado por faltas; {{b}} sigue en pista.',
   },
 };

@@ -231,7 +231,9 @@ test('the next-step nudge follows its priority order', () => {
   const g = game();
   E.endBreak(g);
   play(g);
-  E.autoLineup(g); // a lineup that stands, whoever the game left hurt or tired
+  // Since the foul rules a game can leave a starter hurt or too tired to play, and an ineligible starter ('issues')
+  // would come before the press room: fix the lineup so this test checks the steps after a game, not the lineup check.
+  E.autoLineup(g);
   g.press = null;
   assert.equal(E.nextStep(g).id, 'press');
   g.press = { week: g.week, questions: [], done: true };

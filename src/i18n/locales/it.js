@@ -1476,6 +1476,10 @@ export default {
     starters: 'Titolari',
     bench: 'Panchina',
     team: 'Squadra',
+    ft: 'TL',
+    pf: 'FP',
+    fo: '5F',
+    fouledOut: 'Uscito per falli',
   },
   tier: { rookie: 'Rookie', standard: 'All-Star', elite: 'Hall of Fame' },
   arch: {
@@ -1540,9 +1544,25 @@ export default {
     aria: 'Tabellone',
     q: 'Q{{n}}',
     ot: 'SUPPL',
-    poss: 'Poss. {{n}}',
     timeouts: '{{n}} timeout rimasti',
     slogan: 'Sempre in ascesa',
+    period: {
+      1: '1°',
+      2: '2°',
+      3: '3°',
+      4: '4°',
+    },
+    otN: '{{n}}° SUPPL',
+    shot: 'Tiro',
+    shotTitle: 'Cronometro dei tiri: secondi rimasti all’ultimo tiro',
+    fouls: 'Falli',
+    bonus: 'Bonus',
+    call: {
+      pf1: '{{name}}: 1 fallo.',
+      pf: '{{name}}: {{n}} falli.',
+      bonusHome: 'Kangs: 5 falli di squadra, gli ospiti sono in bonus.',
+      bonusAway: 'Ospiti: 5 falli di squadra, i Kangs sono in bonus.',
+    },
   },
   drill: {
     shooting: {
@@ -2341,7 +2361,7 @@ export default {
       'Tipo di tiro: una schiacciata parte fino a {{hi}} pp meglio, una tripla in step-back {{lo}} pp.',
     space: 'Spazio: un tiro libero aggiunge fino a {{n}} pp, uno marcato ne toglie fino a {{n}} pp.',
     tactics:
-      'Tattica: {{scout}} pp dopo lo scouting, e gli ospiti perdono palla circa {{to}} volte in più a partita; più fino a 4 pp dalle risposte a stampa o casella. Adesso: {{pp}} pp.',
+      'Tattica: {{scout}} pp dopo lo scouting, e a partita circa {{to}} palla persa in più per gli ospiti e {{to}} in meno per i Kangs; più fino a 4 pp dalle risposte a stampa o casella. Adesso: {{pp}} pp.',
     repertoire:
       'Repertorio di mosse: le difese leggono una squadra con poche mosse. Con tutto l’albero delle abilità bloccato, ogni tiro dei Kangs perde {{max}} pp, meno a ogni mossa sbloccata. Adesso: {{pp}} pp.',
     diff: 'Difficoltà: {{level}} modifica ogni tiro dei Kangs di {{pp}} pp e ogni tiro degli ospiti di {{opp}} pp, e gli ospiti perdono palla circa {{to}} volte in più a partita dei Kangs.',
@@ -2516,5 +2536,6 @@ export default {
     gone: '{{a}} esce per cinque falli.',
     on: '{{a}} ha cinque falli, ma non c’è nessuno che possa entrare: resta in campo.',
     oppOut: '{{a}} esce per cinque falli.',
+    stay: '{{a}} esce per cinque falli; {{b}} resta in campo.',
   },
 };

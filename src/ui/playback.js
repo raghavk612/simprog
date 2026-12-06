@@ -13,7 +13,8 @@ import { issueText, esc, fgPct, html, btn, shot, phase, speedLabel, svg, kbd } f
 import { arena, modal, $ } from './page.js';
 import { setCamera, render, applyArena, go } from './shell.js';
 import { show } from './dialogs.js';
-import { whyHtml } from './screens/game.js';
+import { whyHtml, paintBug } from './screens/game.js';
+import { bugModel, foulNote } from './views/scoreBug.js';
 import { result } from './screens/results.js';
 import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
@@ -137,7 +138,7 @@ export function reportPlay(p) {
   const own = p.clip.source ?? p.clip; // the play itself, not the gym's copy of it (basketball.js presentClip)
   for (const cue of F.cuesOf(own)) play(cue);
   crowdReaction(own);
-  const line = commentary(p.clip);
+  const line = callLine(p.clip, !ui.replayEvent && (state.match || ui.closingMatch), p.index);
   const spoke = speak(line, {
     tag: localeTag(),
     muted: getSound().muted,
@@ -149,6 +150,10 @@ export function reportPlay(p) {
       : `${line} ${t('a11y.score', { home: p.home, away: p.away })}`,
   );
 }
+// The play call once a play is resolved: its commentary, then what a foul on it means (the fouler's count, a team's
+// fifth foul). A replay has no whole game to count in, so it gets the commentary alone.
+const callLine = (clip, m, index) =>
+  [commentary(clip), m ? foulNote(m, arena.event, index) : ''].filter(Boolean).join(' ');
 export function syncPresentation(p) {
   if (!p) return;
   if ($('#live-home')) $('#live-home').textContent = p.home;
@@ -156,10 +161,14 @@ export function syncPresentation(p) {
   const banner = $('.live-action');
   if (banner)
     banner.textContent = `${p.clip.team === 'home' ? up(t('game.kangs')) : up(t('game.visitors'))} · ${shot(p.clip)}`;
+  const live = !ui.replayEvent && (state.match || ui.closingMatch);
+  // the score bug follows the possession being drawn: its clock, shot clock and team fouls (views/scoreBug.js)
+  if (live && arena.event?.number <= live.possession)
+    paintBug(bugModel(live, { event: arena.event, index: p.index }));
   const call = $('.play-call');
   if (call)
     call.textContent = p.resolved
-      ? commentary(p.clip)
+      ? callLine(p.clip, live, p.index)
       : t('game.look', {
           player: p.clip.player,
           phase: phase(p.phase),
@@ -316,8 +325,9 @@ function landFast(events, reason, say = true) {
     n = m ? m.possession : last.number,
     o = { n: events.length, home: m ? m.home : r.home, away: m ? m.away : r.away };
   o.opp = m ? E.opponent(state).opponent : r.opponent;
-  o.period = F.periodOf(n) ? t('bug.q', { n: F.periodOf(n) }) : t('bug.ot');
-  o.clock = F.clockOf(n);
+  const c = m ? F.liveClock(m) : { period: E.periodOf(n - 1), sec: 0 }; // a game over ends at 0:00
+  o.period = F.periodOf(c) ? t('bug.q', { n: F.periodOf(c) }) : t('bug.ot');
+  o.clock = F.clockText(c.sec);
   ui.fastNote = m
     ? `${t(events.length === 1 ? 'fast.simmedOne' : 'fast.simmed', o)}${reason ? ` ${t(`fast.why.${reason}`)}` : ''}`
     : t(events.length === 1 ? 'fast.simmedFinalOne' : 'fast.simmedFinal', o);

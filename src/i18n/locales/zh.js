@@ -1340,6 +1340,10 @@ export default {
     starters: '首发',
     bench: '替补',
     team: '全队',
+    ft: '罚球',
+    pf: '犯规',
+    fo: '离场',
+    fouledOut: '五犯离场',
   },
   tier: { rookie: '新秀', standard: '全明星', elite: '名人堂' },
   arch: {
@@ -1397,9 +1401,25 @@ export default {
     aria: '记分牌',
     q: '第{{n}}节',
     ot: '加时',
-    poss: '回合 {{n}}',
     timeouts: '剩余 {{n}} 次暂停',
     slogan: '永远向上',
+    period: {
+      1: '第1节',
+      2: '第2节',
+      3: '第3节',
+      4: '第4节',
+    },
+    otN: '加时{{n}}',
+    shot: '进攻',
+    shotTitle: '进攻计时：最后一次出手时剩余的秒数',
+    fouls: '犯规',
+    bonus: '罚球线',
+    call: {
+      pf1: '{{name}}：1次犯规。',
+      pf: '{{name}}：{{n}}次犯规。',
+      bonusHome: 'Kangs：全队5次犯规，客队进入罚球状态。',
+      bonusAway: '客队：全队5次犯规，Kangs进入罚球状态。',
+    },
   },
   drill: {
     shooting: {
@@ -2111,7 +2131,7 @@ export default {
     shotType: '出手类型：扣篮起点最多好 {{hi}} pp，后撤步三分则为 {{lo}} pp。',
     space: '空间：空位出手最多加 {{n}} pp，被紧逼则最多减 {{n}} pp。',
     tactics:
-      '战术：侦察后 {{scout}} pp，客队每场还会多失误约 {{to}} 次；另有发布会或收件箱选择带来的最多 4 pp。现在：{{pp}} pp。',
+      '战术：侦察后 {{scout}} pp，每场客队约多失误 {{to}} 次、Kangs 约少失误 {{to}} 次；另有发布会或收件箱选择带来的最多 4 pp。现在：{{pp}} pp。',
     repertoire:
       '招式储备：招式少的球队容易被防守看穿。技能树全部未解锁时，Kangs 每次投篮减少 {{max}} pp，每解锁一个招式就减少得更少。现在：{{pp}} pp。',
     diff: '难度：{{level}} 使 Kangs 的每次投篮变化 {{pp}} pp，客队的每次投篮变化 {{opp}} pp，客队每场比 Kangs 多失误约 {{to}} 次。',
@@ -2286,5 +2306,6 @@ export default {
     gone: '{{a}}五犯离场。',
     on: '{{a}}已经五次犯规，但无人可以替换：他继续比赛。',
     oppOut: '{{a}}五犯离场。',
+    stay: '{{a}}五犯离场，{{b}}留在场上。',
   },
 };

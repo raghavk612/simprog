@@ -1277,6 +1277,10 @@ export default {
     starters: 'Starters',
     bench: 'Bench',
     team: 'Team',
+    ft: 'FT',
+    pf: 'PF',
+    fo: 'FO',
+    fouledOut: 'Fouled out',
   },
   tier: { rookie: 'Rookie', standard: 'All-Star', elite: 'Hall of Fame' },
   arch: {
@@ -1341,9 +1345,25 @@ export default {
     aria: 'Scoreboard',
     q: 'Q{{n}}',
     ot: 'OT',
-    poss: 'Poss {{n}}',
     timeouts: '{{n}} timeouts left',
     slogan: 'Always rising',
+    period: {
+      1: '1st',
+      2: '2nd',
+      3: '3rd',
+      4: '4th',
+    },
+    otN: '{{n}}OT',
+    shot: 'Shot',
+    shotTitle: 'Shot clock: seconds left when the last shot went up',
+    fouls: 'Fouls',
+    bonus: 'Bonus',
+    call: {
+      pf1: '{{name}}: 1 foul.',
+      pf: '{{name}}: {{n}} fouls.',
+      bonusHome: 'Kangs: 5 team fouls, the visitors are in the bonus.',
+      bonusAway: 'Visitors: 5 team fouls, the Kangs are in the bonus.',
+    },
   },
   drill: {
     shooting: {
@@ -2101,7 +2121,7 @@ export default {
     shotType: 'Shot type: a dunk starts as much as {{hi}} pp better, a step-back three {{lo}} pp.',
     space: 'Space: an open look adds up to {{n}} pp, a tight look takes away up to {{n}} pp.',
     tactics:
-      'Tactics: {{scout}} pp once you have scouted, and the visitors lose the ball about {{to}} more times a game; plus up to 4 pp from press or inbox answers. Right now: {{pp}} pp.',
+      'Tactics: {{scout}} pp once you have scouted, and about {{to}} more turnover a game for the visitors and {{to}} fewer for the Kangs; plus up to 4 pp from press or inbox answers. Right now: {{pp}} pp.',
     repertoire:
       'Move repertoire: defenses read a team with few moves. With the whole skill tree locked, every Kangs shot loses {{max}} pp, less with each move you unlock. Right now: {{pp}} pp.',
     diff: 'Difficulty: {{level}} moves every Kangs shot by {{pp}} pp and every visitors’ shot by {{opp}} pp, and the visitors lose the ball about {{to}} more times a game than the Kangs.',
@@ -2276,5 +2296,6 @@ export default {
     gone: '{{a}} fouls out.',
     on: '{{a}} has five fouls, but nobody can come in: he plays on.',
     oppOut: '{{a}} fouls out.',
+    stay: '{{a}} fouls out; {{b}} stays in.',
   },
 };

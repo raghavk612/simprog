@@ -472,7 +472,7 @@ body[data-view='home'] #arena.home-arena {
     gap: 6px;
   }
   .live-match .court-drawers {
-    top: 80px; /* under the score bug */
+    top: 104px; /* under the score bug and its team-foul tags */
   }
   .court-drawer {
     flex: 1;

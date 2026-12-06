@@ -907,7 +907,7 @@ const inTrouble = (n, m) => n >= RULES.foulOut - 1 || (n >= 3 && periodOf(m.poss
 const troubled = (m, id) => inTrouble(m.pf?.[id] || 0, m);
 const oppTroubled = (m, name) => inTrouble(m.oppPf?.[name] || 0, m);
 /* The clock of a match from before the rules, from the possessions played: an even share of the period is left. */
-function clockFor(n) {
+export function clockFor(n) {
   const reg = n < RULES.regulation,
     per = reg ? RULES.perQuarter : RULES.perOvertime,
     done = reg ? n % per : (n - RULES.regulation) % per,
@@ -947,10 +947,11 @@ const elapsedFor = n =>
     ? (n * RULES.quarter) / RULES.perQuarter
     : 4 * RULES.quarter + ((n - RULES.regulation) * RULES.overtime) / RULES.perOvertime;
 /* The box score's MIN from the seconds each player was on the floor (m.secs): whole minutes that add up to five
-   players' share of the time played (largest remainders round up). */
-function setMinutes(m) {
+   players' share of the time played (largest remainders round up). Anyone who was on the floor or has a stat shows at
+   least 1, taken from whoever has the most, so a line never reads 0 MIN next to a rebound. */
+export function setMinutes(m) {
   const ids = Object.keys(m.line || {}),
-    secs = ids.map(id => (m.secs[id] || 0) / 60),
+    secs = ids.map(id => (m.secs?.[id] || 0) / 60),
     whole = secs.map(Math.floor),
     total = Math.round(secs.reduce((a, b) => a + b, 0));
   let extra = total - whole.reduce((a, b) => a + b, 0);
@@ -958,6 +959,14 @@ function setMinutes(m) {
     .map((x, i) => [x - whole[i], i])
     .sort((a, b) => b[0] - a[0] || a[1] - b[1])
     .forEach(([, i]) => extra-- > 0 && whole[i]++);
+  const played = (id, i) => secs[i] > 0 || STAT_KEYS.some(k => m.line[id][k] > 0) || m.line[id].pts > 0;
+  ids.forEach((id, i) => {
+    if (whole[i] > 0 || !played(id, i)) return;
+    const most = whole.indexOf(Math.max(...whole));
+    if (whole[most] < 2) return;
+    whole[most]--;
+    whole[i] = 1;
+  });
   ids.forEach((id, i) => (m.line[id].min = whole[i]));
 }
 /* The part of a possession each player is on the floor: five at a time, by share, nobody more than all of it (what a
@@ -986,6 +995,7 @@ export const SUB_TEXT = {
   out: '{{a}} fouls out; {{b}} checks in.',
   gone: '{{a}} fouls out.',
   on: '{{a}} has five fouls, but nobody can come in: he plays on.',
+  stay: '{{a}} fouls out; {{b}} stays in.',
   oppOut: '{{a}} fouls out.',
 };
 const subLine = note =>
@@ -1192,8 +1202,8 @@ function chargeFoul(m, play) {
 }
 /* Kangs players with five fouls leave the game. A bench player who can play comes in with the fouled-out player's
    minutes; with nobody left who can, he plays on (m.playOn) so the floor is never short. A bench player covering for
-   one in foul trouble just leaves. */
-function foulOuts(s, m, rotation, covering) {
+   one in foul trouble just leaves, and one already on the floor for a player who fouls out stays on in his place. */
+export function foulOuts(s, m, rotation, covering) {
   const note = n => (m.news = [...(m.news || []), n]); // said at the next dead ball (the next possession's lines)
   for (const p of covering)
     if ((m.pf[p.id] || 0) >= RULES.foulOut && !m.out.includes(p.id)) {
@@ -1207,6 +1217,18 @@ function foulOuts(s, m, rotation, covering) {
     if (staying.length >= 5) {
       m.out.push(p.id);
       note({ k: 'gone', a: p.name });
+      continue;
+    }
+    const cover = m.sitting?.[p.id],
+      inFor = covering.find(
+        x => x.id === cover && !m.out.includes(x.id) && (m.pf[x.id] || 0) < RULES.foulOut,
+      );
+    if (inFor) {
+      m.out.push(p.id);
+      m.subs = { ...m.subs, [inFor.id]: share };
+      delete m.sitting[p.id];
+      if (!Object.keys(m.sitting).length) delete m.sitting;
+      note({ k: 'stay', a: p.name, b: inFor.name });
       continue;
     }
     const sub = s.players
@@ -1398,6 +1420,9 @@ export function possession(s) {
     rotation,
     floor.filter(p => cover[p.id]),
   );
+  // where the clock stood when this possession ended (0:00 when it ended the period) and the period's team fouls then
+  const period = m.clock.period,
+    tf = ['home', 'away'].map(t => m.fouls[t][foulSlot(m.possession)]);
   const spent = runClock(m, m.possession, home.sec + away.sec);
   for (const p of floor) m.secs[p.id] = (m.secs[p.id] || 0) + spent * onFloor.get(p);
   m.shot = home.sec;
@@ -1419,6 +1444,8 @@ export function possession(s) {
     number: m.possession,
     plays: [home, away],
     lineup,
+    clock: { period, sec: period === m.clock.period ? m.clock.sec : 0 },
+    tf,
   };
   m.events.push(event);
   // substitutions first (they happened at the dead ball before this possession), then its two plays on top
@@ -1933,6 +1960,14 @@ export function validSave(s) {
       Array.isArray(e.lineup) &&
       e.lineup.length === 5 &&
       e.lineup.every(p => num(p.id, 0, 200) && num(p.number, 0, 99) && text(p.name, 36)));
+  // where the clock stood after a possession and the period's team fouls then (none before the rules)
+  const ruled = e =>
+    (e.clock === undefined ||
+      (!!e.clock &&
+        Number.isInteger(e.clock.period) &&
+        num(e.clock.period, 1, 200) &&
+        num(e.clock.sec, 0, RULES.quarter))) &&
+    (e.tf === undefined || (Array.isArray(e.tf) && e.tf.length === 2 && e.tf.every(n => num(n, 0, 100))));
   // the rules' match fields (all optional: a game from before them has none)
   const counts = (o, key) =>
     o === undefined ||
@@ -2075,6 +2110,7 @@ export function validSave(s) {
         r.events.every(
           e =>
             details(e) &&
+            ruled(e) &&
             text(e.player, 36) &&
             text(e.explanation, 500) &&
             num(e.id, 0, 200) &&
@@ -2134,6 +2170,7 @@ export function validSave(s) {
         s.match.events.every(
           e =>
             details(e) &&
+            ruled(e) &&
             text(e.player, 36) &&
             text(e.explanation, 500) &&
             num(e.id, 0, 200) &&
@@ -2502,7 +2539,8 @@ export function modelSnapshot(s) {
     // the level's other side: the visitors' shots, and the turnovers it moves a game (two sides, 64 possessions each)
     opp: R((MODEL.oppDiff[s.difficulty] ?? 0) * 100),
     toEdge: Math.round((TUNING.levelTurnover[s.difficulty] ?? 0) * 2 * RULES.regulation),
-    scoutTo: Math.round(TUNING.scoutTurnover * 2 * RULES.regulation),
+    // per team: the visitors this many more turnovers a game, the Kangs this many fewer
+    scoutTo: Math.round(TUNING.scoutTurnover * RULES.regulation),
     level: s.difficulty,
     before: Math.round(
       cap(

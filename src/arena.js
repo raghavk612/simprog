@@ -198,11 +198,12 @@ export class Arena {
       this.applyLevel();
     }
   }
-  score(home, away) {
+  score(home, away, index = this.boardIndex ?? 0) {
     this.boardHome = home;
     this.boardAway = away;
+    this.boardIndex = index; // the clip being drawn: the board's shot clock is that play's
     if (!this.boardCanvas) return;
-    const data = scoreboardData(this.state, home, away, this.event);
+    const data = scoreboardData(this.state, home, away, this.event, index);
     this.oppAsked ??= new Set();
     if (!this.oppAsked.has(data.opponent)) {
       this.oppAsked.add(data.opponent);
