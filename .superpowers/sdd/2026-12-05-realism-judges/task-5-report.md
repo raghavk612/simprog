@@ -324,3 +324,81 @@ points. I did not use it, because the ruling names the allowed terms.
   in, with its out-of-band C Team home cell (47.8 / 36.9) and Varsity road cells, until the patch is taken, the Varsity
   limit is loosened, or `levelTurnover` is allowed.
 - docs/verification.md is as Task 5 left it: no cell table and no new balance table, because no retune landed.
+
+## Fix round 3
+
+Commit aaf9cdd: `fix: the realism bands hold at home and away (level terms and the Varsity's turnover edge)`.
+
+What changed:
+- Applied candidate G from `task-5-fix2-closest.patch`. This brings in the widened test: the opener, plus 400 fixed-seed
+  regular-season home games and 400 away games per level, both sides, every band including TOV (`bandMisses`).
+  Elimination games are `{ todo }`. Seeds are `seed × 7919` for seeds 1..400, cycling through the kind's games, so the
+  test is deterministic.
+- Lowered `TUNING.levelTurnover.elite` from 0.015 to 0 to bring the Varsity's title rate back.
+- One deviation from G. With the turnover edge changed, the RNG stream shifted, and the Varsity's opponents at home went
+  to 47.5 % FG (the band top is 47) at `oppDiff.elite` 0.0375. I set `oppDiff.elite` to 0.03 for margin: they are now at
+  46.5. The turnover edge then holds the title rate at 0.
+- Final terms:
+  - `MODEL.diff` C Team 0.025, JV −0.005, Varsity 0
+  - `MODEL.oppDiff` C Team 0.005, JV 0.035, Varsity 0.03
+  - `TUNING.oppThree` 0.02
+  - `TUNING.levelTurnover.elite` 0
+  - `runEdge` 7 and `HOME_COURT` +1.0/+1.5, unchanged
+- `tests/standingsView.test.js` "a leader card is a button…" failed after the retune. The sim now makes Liam O'Hare the
+  points leader, and the test looked for the raw name in escaped markup. It now compares `esc(name)`. This was a latent
+  test bug.
+- docs/verification.md:
+  - the home/away cell table with TOV;
+  - the elimination cells as a known gap for Task 5b, with their numbers and the practised-roster finding (51–56 % FG);
+  - the new 600-season balance table.
+
+Balance trials for the Varsity turnover edge:
+
+| edge | seasons | Varsity mix |
+|---|---|---|
+| 0.0075 | 600 | 22 |
+| 0.005 | 600 | 16 (both runs with `oppDiff.elite` at 0.0375; at 0.0075 the band test failed, 47.5 FG) |
+| 0 | 200 | 16 |
+| −0.01 | 200 | 14 |
+| **0 (final, `oppDiff.elite` 0.03)** | 600 | **17** |
+
+Final balance, 600 seasons, title % / win %:
+```
+           none   mix    scout  buyer  perfect focus
+C Team     0/56  51/87  66/93  77/93  60/89  24/83
+JV         0/36  43/82  59/89  73/91  48/84  21/76
+Varsity    0/25  17/72  40/81  54/84  23/76   8/65
+```
+Against Task 5's e0a0405-based row (57 / 39 / 17), mix moves −6 / +4 / 0. C Team > JV > Varsity holds for every
+strategy; none is 0 / 0 / 0.
+
+Cells, FG% / 3P% / TOV (Kangs · opponents):
+```
+          home (regular)                              away (regular)
+C Team    46.4/34.5/11.4 · 40.3/30.4/14.5    44.6/32.4/12.6 · 42.5/31.2/14.5
+JV        43.3/32.3/11.6 · 42.9/33.3/14.8    42.0/29.7/11.0 · 45.9/33.7/14.7
+Varsity   44.3/33.2/13.7 · 42.0/32.7/12.1    42.3/31.5/13.2 · 46.5/32.9/12.5
+```
+
+Openers: C Team 44.8/32.9 · 40.2/31.8; JV 44.0/32.8 · 40.8/30.8; Varsity 43.6/31.8 · 41.4/32.5.
+
+`npm test > test-fix3b.txt`:
+```
+1..1095
+# tests 1095
+# pass 1094
+# fail 0
+# todo 1
+```
+The todo is the elimination cells. Prettier `--check` is clean on the changed files. src/arena did not change.
+
+### Concerns (fix round 3)
+
+- Thin margins remain:
+  - C Team home Kangs 3P% 34.5 (top 35);
+  - JV road Kangs 3P% 29.7 (bottom 29);
+  - Varsity home opponents FG% 46.5 (top 47).
+  The seeds are fixed, so the test cannot flip, but any later change to the simulation can push one of them out.
+- With `levelTurnover.elite` at 0, the model panel's difficulty line says the Varsity's visitors "lose the ball about
+  0 more times a game than the Kangs". This is accurate but awkward. A separate string for a zero edge would fix it.
+- The C Team mix rate is at the −6 limit (51 against 57).
