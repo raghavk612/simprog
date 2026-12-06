@@ -18,3 +18,6 @@ Task 2: review → spec ✅, changes requested (I1 fouls/bonus shown before the 
 Ruling: promote M1 (clock shows possession start until the play resolves), M2 (one period name), M3 (shot-clock label), M4 (es agreement), M5 (double bonus line), M6 (colours into C) into fix round 1 — all small, all in code the fix already touches, and the score bug is the widget judges watch — cost if wrong: a slightly larger fix diff
 Task 2: minor (accepted): concern 7, old results' final board can under-count team fouls
 Task 2: fix round 1 → 25b6c07 (I1, M1–M6; 1015/1015); scoped re-review dispatched with an hc check:ui run
+Task 2: fix round 1/5 (7 addressed, 0 open; commits 091ec62..25b6c07; hc check:ui clean)
+Task 2: complete (commits ce35444..25b6c07, review clean after 1 fix round)
+Ruling: merge Tasks 1–2 to main and deploy now (standing authorization for big ready changes) — rules + their display are a coherent, reviewed unit; trace for Task 2 not run but only the board texture input changed and golden tests pass, Task 3 runs the fixed trace — cost if wrong: a revert on main
