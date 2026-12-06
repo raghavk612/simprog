@@ -258,7 +258,7 @@ Status: **stopped at the closest candidate**, as the ruling asks. The regular-se
 balance limits, so I did not commit a retune.
 
 Committed:
-- The revert of f73a8fd, with trailers added to its message.
+- The revert of f73a8fd: f1b1d54, git's default message. Its first version had already reached origin, so a local amend that added the trailers was dropped to keep the push a fast-forward.
 - This section.
 - `task-5-fix2-closest.patch`: the widened test (elimination marked `todo`) plus the closest level terms, ready to apply
   with `git apply`.
