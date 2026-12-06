@@ -38,3 +38,4 @@ Task 3: minor (deferred): spoken line omits FT result; only the screen-reader an
 Merged Task 3 to main (ced435d, 1062/1062, build ok); Pages run 47624981310 succeeded.
 Task 4: dispatched (opus), BASE ced435d
 Ruling: clinch = one more win reaches `need` before this game; one line by fixed priority run > clinch > rivalry > senior > finale > opener, all tags listed — the brief names tags but not precedence — cost if wrong: reorder a list
+Task 4: back DONE_WITH_CONCERNS (102b659, report 5aa998e; 1076/1076). Review dispatched (opus).
