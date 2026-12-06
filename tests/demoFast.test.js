@@ -122,8 +122,8 @@ test('the stop rule: a quarter break, overtime, the end', () => {
 });
 test('the stop rule: entering the last two minutes of a close game, and the last possession', () => {
   assert.equal(F.LATE_FROM, 60, 'two possessions a minute: 2:00 left in the fourth after 60');
-  assert.equal(F.clockOf(60), '2:00');
-  assert.equal(F.clockOf(59), '3:00');
+  assert.equal(F.clockText(F.eventClock({ events: [] }, 60).sec), '2:00');
+  assert.equal(F.clockText(F.eventClock({ events: [] }, 59).sec), '2:30');
   assert.equal(F.stopAfter(before(59, 50, 47), at(60, 52, 48)), 'close', 'within the margin at 2:00');
   assert.equal(F.stopAfter(before(59, 50, 40), at(60, 52, 40)), null, 'a 12-point game is not close');
   assert.equal(F.stopAfter(before(60, 52, 48), at(61, 52, 50)), null, 'already close: no second stop');

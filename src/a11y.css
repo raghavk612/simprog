@@ -544,6 +544,16 @@ button.small,
 .a11y-high-contrast .bug-slogan {
   color: #fff !important;
 }
+.a11y-high-contrast .bug2k .bug-fouls {
+  color: #fff !important;
+  background: #000 !important;
+  border: 2px solid #fff !important;
+}
+.a11y-high-contrast .bug2k .bug-bonus,
+.a11y-high-contrast .box-out {
+  color: #000 !important;
+  background: #ffe28a !important;
+}
 .a11y-high-contrast .bug2k .bug-to i {
   background: #555;
 }

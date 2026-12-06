@@ -263,7 +263,35 @@ export const COMMENTARY = {
   },
   assist: ['Nice dish from {{helper}}.', '{{helper}} with the assist.', 'Great feed by {{helper}}.'],
   rebound: ['{{rebounder}} pulls down the board.', 'Rebound… {{rebounder}}.', '{{rebounder}} cleans it up.'],
+  // the rules: turnovers that are not steals, fouls and free throws (one line each, filled from the play)
+  to: {
+    pass: '{{name}} throws it away… turnover.',
+    travel: '{{name}} shuffles his feet… travelling, turnover.',
+    shotclock: 'The shot clock runs out on {{name}}… violation, turnover.',
+    offensive: '{{name}} lowers his shoulder into {{def}}… offensive foul, turnover.',
+  },
+  foul: {
+    shooting: 'Fouled on the shot by {{fouler}}.',
+    andOne: 'And one! {{fouler}} with the foul.',
+    common: '{{fouler}} fouls him going for the rebound.',
+    bonus: '{{fouler}} fouls him going for the rebound… that’s the bonus, two shots.',
+  },
+  ft: {
+    line: '{{name}} makes {{made}} of {{att}} at the line.',
+    andOne: '{{name}} completes the and-one.',
+    andOneMiss: '{{name}} misses the free throw.',
+  },
 };
+/* The points a play scored from the floor: its points less the free throws made after a foul (older plays have none). */
+export const fieldGoal = c => (c.points || 0) - (c.ft?.made || 0);
+/* A play as the gym shows it. The motion knows four outcomes and reads `points` as the shot's own points, so a play
+   carrying the rules' fields is shown with its field-goal points, and a turnover as the ball lost to the defense (the
+   steal's motion); `source` is the play itself, for its words and sounds. Plays from before the rules are returned as
+   they are, so they replay exactly. */
+export function presentClip(c) {
+  if (!c || (!c.ft && c.outcome !== 'turnover')) return c;
+  return { ...c, points: fieldGoal(c), ...(c.outcome === 'turnover' ? { outcome: 'steal' } : {}), source: c };
+}
 const fill = (text, p) => text.replace(/\{\{(\w+)\}\}/g, (m, k) => p[k] ?? m);
 // Builds the commentary for a play from template choices (cm). Returns null if a choice does not exist in the template set, so callers can fall back to the stored English text.
 export function renderCommentary(c, cm, T = COMMENTARY) {
@@ -274,6 +302,9 @@ export function renderCommentary(c, cm, T = COMMENTARY) {
       helper: c.helper,
       rebounder: c.rebounder,
       side: c.lane > 0 ? T.side?.right : T.side?.left,
+      fouler: c.foul?.name,
+      made: c.ft?.made,
+      att: c.ft?.att,
     },
     f = t => (typeof t === 'string' ? fill(t, p) : null),
     join = T.join ?? ' ';
@@ -285,7 +316,8 @@ export function renderCommentary(c, cm, T = COMMENTARY) {
     ),
     tag = x => (Array.isArray(x) ? x[h % x.length] : x);
   let parts;
-  if (c.outcome === 'steal') parts = [f(at(T.steal, cm[0]))];
+  if (c.outcome === 'turnover') parts = [f(T.to?.[c.to])];
+  else if (c.outcome === 'steal') parts = [f(at(T.steal, cm[0]))];
   else if (c.outcome === 'block')
     parts = [
       f(at(T.lead[c.kind], cm[0])),
@@ -294,27 +326,35 @@ export function renderCommentary(c, cm, T = COMMENTARY) {
       f(tag(c.recovery === 'offense' ? (c.putback === 'made' ? T.putbackMade : T.putbackMiss) : T.loose)),
     ];
   else {
-    const group = c.points ? (c.three ? 'three' : isDunk(c.kind) ? 'dunk' : 'two') : 'miss';
+    const fg = fieldGoal(c),
+      group = fg ? (c.three ? 'three' : isDunk(c.kind) ? 'dunk' : 'two') : 'miss';
     parts = [
       f(at(T.lead[c.kind], cm[1])),
       f(at(T.finish?.[group], cm[0])),
-      c.points ? (c.assisted ? f(tag(T.assist)) : '') : f(tag(T.rebound)),
+      // a foul stops play: no rebound
+      fg ? (c.assisted ? f(tag(T.assist)) : '') : c.foul ? '' : f(tag(T.rebound)),
     ];
   }
+  // a foul and the free throws that follow it (plays from before the rules have neither)
+  if (c.foul && c.outcome !== 'turnover')
+    parts.push(f(T.foul?.[c.foul.kind === 'shooting' && c.outcome === 'made' ? 'andOne' : c.foul.kind]));
+  if (c.ft) parts.push(f(c.ft.att === 1 ? T.ft?.[c.ft.made ? 'andOne' : 'andOneMiss'] : T.ft?.line));
   return parts.some(x => x === null) ? null : parts.filter(Boolean).join(join);
 }
 // Picks the template variants with the same random draws, in the same order, as the original single-language version, so seeded games are unchanged.
 export function describePlay(c, rng) {
   const idx = n => Math.floor(rng() * n);
   let cm;
-  if (c.outcome === 'steal') cm = [idx(COMMENTARY.steal.length)];
+  if (c.outcome === 'turnover') cm = [];
+  else if (c.outcome === 'steal') cm = [idx(COMMENTARY.steal.length)];
   else if (c.outcome === 'block') {
     const lead = idx(COMMENTARY.lead[c.kind].length),
       block = idx(COMMENTARY.block.length);
     cm = [lead, block];
   } else {
     const finish = idx(
-        COMMENTARY.finish[c.points ? (c.three ? 'three' : isDunk(c.kind) ? 'dunk' : 'two') : 'miss'].length,
+        COMMENTARY.finish[fieldGoal(c) ? (c.three ? 'three' : isDunk(c.kind) ? 'dunk' : 'two') : 'miss']
+          .length,
       ),
       lead = idx(COMMENTARY.lead[c.kind].length);
     cm = [finish, lead];

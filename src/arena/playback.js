@@ -19,6 +19,7 @@ import {
   blockPlan,
   flightPath,
   motionOf,
+  presentClip,
 } from '../basketball.js';
 import {
   keepApart,
@@ -167,10 +168,14 @@ export const playbackMethods = {
     this.transit = null;
     this.settling = false;
     for (const p of this.people || []) p.userData.pace = null;
-    // Previous saves still replay; old events have no detailed action record.
+    // Previous saves still replay; old events have no detailed action record. A play with free throws or a turnover is
+    // shown as the motion knows it (presentClip); every other play is the engine's own object.
+    const shown = event.plays?.length === 2 ? event.plays.map(presentClip) : null;
     this.clips =
       event.plays?.length === 2
-        ? event.plays
+        ? shown.every((c, i) => c === event.plays[i])
+          ? event.plays
+          : shown
         : [
             {
               team: 'home',
@@ -1122,7 +1127,7 @@ export const playbackMethods = {
         d.position.set(previous.x, previous.y, previous.z);
       }
     });
-    this.score(presentation.home, presentation.away);
+    this.score(presentation.home, presentation.away, presentation.index, presentation.resolved);
     // how fast everyone is drawn moving (units a game second): what version 4's run between plays starts from
     const k = this.frameDt || 0;
     for (const p of this.people) {

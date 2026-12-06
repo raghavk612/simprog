@@ -1497,7 +1497,7 @@ body.live-match .workspace > footer {
   text-align: left;
 }
 .box-score td {
-  padding: 7px 8px;
+  padding: 7px 6px; /* eleven columns (FT and PF) fit the result dialog on a laptop */
 }
 .box-score .box-player {
   text-align: left;
@@ -1520,6 +1520,19 @@ body.live-match .workspace > footer {
 }
 .box-score.compact .box-pos {
   display: none;
+}
+/* On a phone the live box score's six numbers (PF included) fit beside a long name: the name gives way. */
+@media (max-width: 760px) {
+  .box-score.compact td {
+    padding: 6px 4px;
+  }
+  .box-score.compact .box-name {
+    display: inline-block;
+    max-width: 8.5em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+  }
 }
 .opp-roster {
   font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
@@ -2712,6 +2725,92 @@ button kbd.key.kw {
   color: var(--on-accent);
   background: var(--accent);
 }
+/* Team fouls this period under each side, and the bonus when the other side has five (views/scoreBug.js). */
+.bug2k .bug-fouls {
+  position: absolute;
+  bottom: -22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  font: 700 calc(11px * var(--ts, 1) * var(--ls, 1)) var(--display);
+  text-transform: uppercase;
+  color: var(--ink-2);
+  background: var(--page);
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+}
+.bug2k .bug-fouls.home {
+  left: 14px;
+}
+.bug2k .bug-fouls.away {
+  right: 14px;
+}
+.bug2k .bug-fouls b {
+  font-weight: 900;
+  color: var(--ink);
+}
+.bug2k .bug-bonus {
+  padding: 0 5px;
+  border-radius: 3px;
+  font-style: normal;
+  font-weight: 900;
+  color: var(--on-score);
+  background: var(--score);
+}
+.bug2k .bug-bonus[hidden] {
+  display: none;
+}
+/* The game clock with the shot clock beside it, as a broadcast bug shows them. */
+.bug2k .bug-clock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bug2k .bug-mid .bug-shot {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1px 4px;
+  border: 1px solid var(--score);
+  border-radius: 3px;
+  font: 800 calc(13px * var(--ts, 1) * var(--ls, 1))/1 var(--display);
+  color: var(--score);
+}
+/* the shot clock's label over its number, so the figure beside the clock says what it is (a phone has no tooltip) */
+.bug2k .bug-mid .bug-shot i {
+  font: 700 calc(9px * var(--ts, 1) * var(--ls, 1))/1.1 var(--display);
+  font-style: normal;
+  color: var(--ink-2);
+  text-transform: uppercase;
+}
+.bug2k .bug-mid .bug-shot b {
+  font-weight: 800;
+}
+@media (max-width: 760px) {
+  .bug2k .bug-clock {
+    gap: 3px;
+  }
+  .bug2k .bug-mid .bug-shot {
+    padding: 0 2px;
+    font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
+  }
+  .bug2k .bug-mid .bug-shot i {
+    font-size: calc(8px * var(--ts, 1) * var(--ls, 1));
+  }
+  .bug2k .bug-fouls {
+    left: auto;
+    padding: 1px 5px;
+    font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
+  }
+  .bug2k .bug-fouls.home {
+    left: 4px;
+  }
+  .bug2k .bug-fouls.away {
+    right: 4px;
+  }
+}
 @media (max-width: 760px) {
   .live-match .score-strip.bug2k {
     width: 96%;
@@ -3900,6 +3999,19 @@ img.opp-badge:not(.ph) {
   background: var(--bad-soft);
   border-color: var(--bad);
   color: var(--bad);
+}
+/* A player with five fouls in the box score (views/boxScore.js). */
+.box-out {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--bad-soft);
+  color: var(--bad);
+  border: 1px solid var(--bad);
+  font: 800 0.7em var(--display);
+  text-decoration: none;
+  vertical-align: middle;
 }
 .cap-badge {
   display: inline-grid;
