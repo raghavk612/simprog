@@ -325,3 +325,116 @@ All three clear the 8-point minimum.
 5. **ui-check does not cover the model page.** The page was checked with a one-off Playwright script instead.
 6. **Fixture change.** `pre`, `mid`, `live`, `hurt` and `rich` now come from seed 8, so their `check:ui` screenshots
    will differ from earlier runs.
+
+## Fix round 2 (review I1–I4, M1–M5)
+
+Status: **DONE_WITH_CONCERNS.** All tests pass, including the new venue and held-out cells. The mix title rate is
+34 / 27 / 21, inside the floor of 33 / 26 / 13 but not the 36 / 29 / 16 target: the Varsity is higher and the C Team
+and JV are lower. Between levels the gap is at least 3 points for every strategy except "none" (C Team 1, JV 0).
+
+Commit: `830ce07 fix: realistic box scores hold by venue and on held-out seeds`.
+
+### What changed and why
+
+- **I1 venue cells.** `realismSeason.test.js` now splits every game by venue (home or away; neutral floors are left
+  out) for the regular season and for the run. These cells only have to be inside the band, but on both seed sets.
+  Splitting them showed a mechanism, not noise: the mix practice's recovery days put the Varsity's run home games on
+  fresh legs (energy +2 pp) and its away games on tired ones (−2 pp). That gave 47.1 % FG at home against 42.2 % away
+  over 300 seasons. Energy therefore now joins the shot curve (`formCurve.energy 'all'`, in `formCurvePP`):
+  - Past the knee, a tired or a fresh practised roster shoots alike.
+  - A new roster is below the knee, so it still feels energy in full, and energy still drives steals and turnovers.
+  - `model.curve` now names energy, in all 7 locales.
+  - I also tried energy only when fresh (`'fresh'`). It halved the swing, but the titles fell more.
+
+  Other changes for the venue cells:
+  - The knee moved to 0.035 (a week-0 roster's energy edge is not compressed) and the ceiling to 0.062.
+  - `work.three` went to 0.2 and `defense` to 0.5. The visitors' threes at the Kangs' home in the run are two countered
+    perimeter teams (tactics −3.5 pp), and they sat at 26.9.
+  - The level terms were retuned (below).
+- **I2 robust new-roster cells.**
+  - `rules.test.js` cells play 1,200 games, about 34 s for the file. They must be 0.5 inside on `seed*7919` and inside
+    on `seed*7919 + 1`. All pass.
+  - The season test runs a held-out set too (`i*7919 + 1`), with 200 seasons a set. Each elimination game is replayed
+    twice more from the same state with other dice: the run is 1–4 games a season, and a season's games share its
+    roster, so set-to-set swings were about 1 point in the run cells. The file takes about 55 s.
+  - `npm test` went from about 110 s to about 175 s.
+- **I3 `runEdge`** stays at 2. The tuning freed no room to raise it: the Kangs' run home threes and the visitors' run
+  away threes are both at the top of the band. The headline bullet in `docs/verification.md` now says the run's
+  opponents are only slightly tougher, and why.
+- **I4 gaps.** Balance is at 600 seasons:
+  - **Gaps:** C Team > JV > Varsity by at least 3 for mix, scout, buyer, perfect and focus. "none" is C Team 1, JV 0,
+    Varsity 0.
+  - **Effect of the levels:** JV terms push JV buyer below C Team buyer (55 vs 58) while JV focus stays above Varsity
+    focus (18 vs 15).
+- **M1.** The opener test runs 400 seeds with exact bands. `engine.test.js`'s shooting-line test (200 seeds ×977, the
+  JV opener) failed the same way at 28.9 % from three, against about 30.3 over 1,000 seeds. It now runs 400 games with
+  unchanged bounds and gets 29.45 (thin).
+- **M2.** Both double counts are documented in the `TUNING.work` comment: chemistry in the turnovers, and about 1 pp in
+  the run from the rating-72 reference.
+- **M3.** The "(was 0.06)" note is gone, and Task 5's table is labelled "Task 5 balance … replaces it".
+- **M4.** It does not fit. Practised starters end at skill 87–95, so there is no gap left to show at the line. A ceiling
+  high enough for a 77 % star would put a practised team over 72 %. This is one sentence in the docs and the
+  `shotCurve` comment.
+- **M5.** `fixtures.mjs` `firstSeed(what, build)` throws "no seed from 7 to 206 …". It is tested in
+  `fixtures.test.js`, along with "mid is a win".
+- **Ticker test.** "held-back plays are counted off the log" broke with the new fixture: the hidden player also shot in
+  an earlier, visible play. The arranged play now carries a name no other play has. This does not loosen the test.
+- **Final terms:**
+  - `runEdge` 2, `turnover` 0.182, `oppThree` 0.02;
+  - `formCurve` { 0.035, 0.062, 'all' }, `shotCurve` { 0.03, 0.045 };
+  - `work` { 0.5, 0.2, 0.001, 0.02 };
+  - `levelTurnover` 0.024 / 0.013 / 0;
+  - `MODEL.diff` 0.01 / 0.005 / 0.009, `MODEL.oppDiff` 0.011 / 0.026 / 0.031.
+
+### Commands and tails
+
+`npm test > test4.log 2>&1`:
+```
+# tests 1105
+# pass 1105
+# fail 0
+# todo 0
+# duration_ms 173682.973294
+```
+`npx prettier --check` on the changed files: "All matched files use Prettier code style!"
+
+`node scripts/balance.mjs 600` (title %):
+```
+C Team  · none 1  mix 34  scout 60  buyer 58  perfect 41  focus 27
+JV      · none 0  mix 27  scout 45  buyer 55  perfect 29  focus 18
+Varsity · none 0  mix 21  scout 39  buyer 46  perfect 19  focus 15
+```
+
+### Cells
+
+The cell tables are in `docs/verification.md` (Task 5b): new-roster cells at 1,200 games, practised regular season and
+run, and by venue. Every new-roster cell is at least 0.5 inside on both seed sets, apart from the Kangs' away threes at
+29.6–29.9.
+
+These practised cells are the thinnest, inside the band on both sets:
+
+| Cell | Main set | Held-out set | Band edge |
+|---|---|---|---|
+| Varsity Kangs, run, home, 3P | 34.9 | 34.3 | 35 |
+| C Team visitors, run, at the Kangs' home, 3P | 29.3 | not recorded | 29 |
+| JV visitors, run, at their own home, 3P | 34.7 | not recorded | 35 |
+| C Team visitors, run, at their own home, 3P | 34.5 | not recorded | 35 |
+
+### Concerns
+
+1. **Titles moved from the target.**
+   - Mix is 34 / 27 / 21. The Varsity is above its 16, and the C Team and JV are below 36 / 29.
+   - Buyer is 58 / 55 / 46. It was 63 / 61 / 49 in fix round 1.
+   - The JV is held down so that C Team > JV holds on buyer.
+2. **Some gaps are at the limit.** The buyer gap (C Team–JV) and the focus gap (JV–Varsity) are exactly 3, and 600
+   seasons swing a rate by about ±2. "none" has C Team 1 vs JV 0.
+3. **Venue cells in the run are inside the band but near it.** On both seed sets the season-level spread is about
+   1 point. Two things are structural:
+   - The JV and Varsity run home games are against two countered perimeter teams.
+   - The C Team's only run away game is against a 78.5 opponent.
+4. **Energy in the curve is a design change:** a practised team's shooting no longer feels fatigue. The ruling allowed
+   HOME_COURT only, so this was the cleanest lever; `'fresh'` is available if the owner prefers fatigue to count.
+5. **`npm test` is about 65 s longer** (now about 175 s).
+6. **The JV opener's three-point percentage is close to the floor.** In `engine.test.js` it is 29.45 at 400 games.
+7. **Not looked at in a browser this round.** The model page's line text changed, and the fixtures moved again (`mid`
+   from the first seed that wins its opener).
