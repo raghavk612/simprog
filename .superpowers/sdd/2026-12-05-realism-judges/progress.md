@@ -66,3 +66,5 @@ Task 5: fix round 3 sent to the same implementer (last same-implementer round)
 Task 5: fix round 3 back (aaf9cdd, report 01cf86a; 1094 pass + 1 todo). Mix 51/43/17, buyer 77/73/54; Varsity TOV 12–14. oppDiff.elite 0.03, levelTurnover.elite 0. Scoped re-review of 7fdc0ed..aaf9cdd dispatched (sonnet).
 Task 5: complete (commits fdf5d97..aaf9cdd, review clean after fix rounds 1–3; re-review approved)
 Task 5: minor (deferred → Task 5b): N1 TUNING.runEdge named in rules.test.js:139 + verification.md but the +7 is a literal (engine.js:661); N2 model page "about 0 more times" for a zero turnover edge; N3 thin band margins (C home 3P 34.5, JV road 3P 29.7, Varsity home opp FG 46.5)
+Merged Task 5 to main (42428b0, 1094 pass + 1 todo, build ok); Pages run 47650412910 succeeded.
+Ruling: add Task 5b (saturating shot curve so practised rosters and run games stay in the bands; named TUNING.runEdge; zero-edge model string) before Task 6 — the bands are the plan's realism claim and judges read late-season box scores; carries Task 5 N1–N3 — cost if wrong: one extra task
