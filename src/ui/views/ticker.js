@@ -7,7 +7,8 @@
 import * as E from '../../engine.js';
 import { t, has, formatDate, formatNumber, localeTag } from '../../i18n/index.js';
 import { standingsRank } from '../../recap.js';
-import { clockOf, periodOf } from '../fastsim.js';
+import { clockText, liveClock, eventClock } from '../../gameClock.js';
+import { periodName } from './scoreBug.js';
 import { scorebugData } from '../scorebug.js';
 import { esc, html } from '../html.js';
 import { ordinalKey } from './sectionHub.js';
@@ -35,18 +36,17 @@ const perGame = v =>
 
 // ---- The live game ----
 
-// "Kangs 10–8 Redmond · Q1 3:00": the score as the screen shows it (`shown`, while a possession is still being drawn),
-// then the period and the clock of that same possession as the scoreboard counts them (fastsim.js), so the two never
+// "Kangs 10–8 Redmond · 1st 3:07": the score as the screen shows it (`shown`, while a possession is still being drawn),
+// then the period and the clock of that same possession as the scoreboard shows them (gameClock.js), so the two never
 // disagree.
 function scoreItem(m, opp, shown) {
   const home = shown.home ?? m.home,
     away = shown.away ?? m.away,
     possession = shown.possession ?? m.possession;
   if (!Number.isFinite(home) || !Number.isFinite(away)) return null;
-  const n = Number.isFinite(possession) ? possession : 0,
-    quarter = periodOf(n),
-    period = quarter ? t('bug.q', { n: formatNumber(quarter) }) : t('bug.ot');
-  return item('score', `${t('game.kangs')} ${score(home, away)} ${opp} · ${period} ${clockOf(n)}`);
+  const c = Number.isFinite(shown.possession) ? eventClock(m, possession) : liveClock({ ...m, possession }),
+    period = periodName(c.period); // as the score bug names it
+  return item('score', `${t('game.kangs')} ${score(home, away)} ${opp} · ${period} ${clockText(c.sec)}`);
 }
 // "Redmond · Jack Christenson · Catch-and-shoot three · miss": the team, the player, the play by its name, then the
 // points of a basket or the outcome, in the result screen's words (results.js "defining possessions").

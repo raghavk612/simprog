@@ -78,6 +78,8 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/title.js`      | the title: its plates (`titlePlates`), focus and controller maths; no DOM     |
 | `views/nextGame.js`   | the next game as a matchup: its model, the bar's tile, Home's item; no DOM    |
 | `views/ticker.js`     | the ticker's headlines from the save (`tickerModel`), `tickerHtml`; no DOM    |
+| `views/scoreBug.js`   | the score bug's clock, shot clock, team fouls, bonus; the call's foul note    |
+| `views/boxScore.js`   | the box score (`boxTable`): FT and PF columns, fouled out, totals; no DOM     |
 | `views/picker.js`     | the pickers: `segmentedHtml` (a row of plates), `dropdownHtml`; no DOM        |
 | `views/sectionHub.js` | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM      |
 | `views/staff.js`      | Staff: the coaches' cards and the upgrades' tiles (`staffHtml`); no DOM       |

@@ -547,7 +547,13 @@ export default {
     rebound: 'Rebond',
   },
   contest: { open: 'tir ouvert', tight: 'tir très défendu', contested: 'tir défendu' },
-  outcome: { made: 'réussi', miss: 'raté', block: 'contre', steal: 'interception' },
+  outcome: {
+    made: 'réussi',
+    miss: 'raté',
+    block: 'contre',
+    steal: 'interception',
+    turnover: 'balle perdue',
+  },
   impact: {
     repertoire: 'Répertoire de gestes',
     skill: 'Compétence',
@@ -1121,6 +1127,23 @@ export default {
       'Rebond… {{rebounder}}.',
       '{{rebounder}} nettoie le panneau.',
     ],
+    to: {
+      pass: '{{name}} rate sa passe… balle perdue.',
+      travel: '{{name}} déplace son pied de pivot… marcher, balle perdue.',
+      shotclock: 'Les 30 secondes expirent pour {{name}}… violation, balle perdue.',
+      offensive: '{{name}} fonce dans {{def}}… passage en force, balle perdue.',
+    },
+    foul: {
+      shooting: 'Faute de {{fouler}} sur le tir.',
+      andOne: 'Et un ! Faute de {{fouler}}.',
+      common: 'Faute de {{fouler}} au rebond.',
+      bonus: 'Faute de {{fouler}} au rebond… c’est la pénalité : deux lancers.',
+    },
+    ft: {
+      line: '{{name}} : {{made}} sur {{att}} aux lancers francs.',
+      andOne: '{{name}} convertit le lancer franc bonus.',
+      andOneMiss: '{{name}} manque le lancer franc bonus.',
+    },
   },
   // Decision-trail and result lines written by the simulation.
   log: {
@@ -1467,6 +1490,10 @@ export default {
     starters: 'Titulaires',
     bench: 'Banc',
     team: 'Équipe',
+    ft: 'LF',
+    pf: 'FP',
+    fo: 'EX',
+    fouledOut: 'Exclu pour cinq fautes',
   },
   tier: { rookie: 'Recrue', standard: 'All-Star', elite: 'Temple de la renommée' },
   arch: {
@@ -1529,11 +1556,26 @@ export default {
   },
   bug: {
     aria: 'Tableau d’affichage',
-    q: 'Q{{n}}',
     ot: 'PROL',
-    poss: 'Poss. {{n}}',
     timeouts: '{{n}} temps morts restants',
     slogan: 'Toujours plus haut',
+    period: {
+      1: '1er',
+      2: '2e',
+      3: '3e',
+      4: '4e',
+    },
+    otN: '{{n}}e PROL',
+    shot: 'Poss.',
+    shotTitle: 'Chrono des tirs : secondes restantes au dernier tir',
+    fouls: 'Fautes',
+    bonus: 'Bonus',
+    call: {
+      pf1: '{{name}} : 1 faute.',
+      pf: '{{name}} : {{n}} fautes.',
+      bonusHome: 'Kangs : 5 fautes d’équipe, les visiteurs sont dans le bonus.',
+      bonusAway: 'Visiteurs : 5 fautes d’équipe, les Kangs sont dans le bonus.',
+    },
   },
   drill: {
     shooting: {
@@ -2363,10 +2405,10 @@ export default {
       'Type de tir : un dunk part jusqu’à {{hi}} pp mieux, un tir à trois points en retrait {{lo}} pp.',
     space: 'Espace : un tir ouvert ajoute jusqu’à {{n}} pp, un tir serré en retire jusqu’à {{n}} pp.',
     tactics:
-      'Tactique : {{scout}} pp une fois l’adversaire repéré, plus jusqu’à 4 pp selon vos réponses à la presse ou à la boîte de réception. Maintenant : {{pp}} pp.',
+      'Tactique : {{scout}} pp une fois l’adversaire repéré, et les balles perdues par match changent pour chaque équipe (visiteurs +{{to}}, Kangs −{{to}}) ; plus jusqu’à 4 pp selon vos réponses à la presse ou à la boîte de réception. Maintenant : {{pp}} pp.',
     repertoire:
       'Répertoire de gestes : les défenses lisent une équipe aux gestes limités. Avec tout l’arbre de compétences verrouillé, chaque tir des Kangs perd {{max}} pp, un peu moins à chaque geste débloqué. Maintenant : {{pp}} pp.',
-    diff: 'Difficulté : {{level}} modifie chaque tir des Kangs de {{pp}} pp.',
+    diff: 'Difficulté : {{level}} modifie chaque tir des Kangs de {{pp}} pp et chaque tir des visiteurs de {{opp}} pp, et les visiteurs perdent le ballon environ {{to}} fois de plus par match que les Kangs.',
     boost: 'Un temps mort ajoute {{n}} pp pour les possessions suivantes.',
     total:
       'Avec les moyennes actuelles, avant le type de tir et l’espace, un tir typique des Kangs est à environ {{n}} %.',
@@ -2531,5 +2573,14 @@ export default {
     scorer: 'Meilleur marqueur : {{name}}, {{value}} PTS/M',
     tokens: 'Dernier match : +{{n}} jetons',
     topic: 'Thème : {{topic}}',
+  },
+  sub: {
+    sit: '{{a}} s’assoit avec {{pf}} fautes ; {{b}} entre.',
+    back: '{{a}} revient en jeu à la place de {{b}}.',
+    out: '{{a}} est exclu pour cinq fautes ; {{b}} entre.',
+    gone: '{{a}} est exclu pour cinq fautes.',
+    on: '{{a}} a cinq fautes, mais personne ne peut entrer : il continue de jouer.',
+    oppOut: '{{a}} est exclu pour cinq fautes.',
+    stay: '{{a}} est exclu pour cinq fautes ; {{b}} reste en jeu.',
   },
 };

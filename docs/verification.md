@@ -111,3 +111,23 @@ The 3D action is a stylized visualization of the possession model, not a full ba
 - Finding: scouting (a slot and 50 tokens) is worth about +20 title points on JV for a bot that skips it, the strongest cheap lever in the game; not changed here.
 - Not verified: the new UI in a browser (upgrades card, nudge card, tip-off card, model modal, season code field and copy button, light theme, high contrast, 180 % text, phone width, screen reader), because no browser pane was used. Clipboard copy has a fallback that selects the code, which was not exercised. Translations are written by hand, not reviewed by native speakers.
 
+
+## Washington high-school rules: fouls, free throws, turnovers, the clock (December 2026)
+
+- `tests/rules.test.js` holds the box score to the realism bands, per team per game, over 100 seeded first games per level with the default lineup: FG% 38–47, 3P% 29–35, FTA 12–22, FT% 60–72, PF 12–19, TOV 10–16, FT share of points 12–22 %, points 48–66, at most 0.4 fouled-out players.
+
+| | FG% | 3P% | FTA | FT% | PF | TOV | FT share | PTS | outs |
+|---|---|---|---|---|---|---|---|---|---|
+| C Team Kangs / visitors | 44.8 / 39.7 | 33.1 / 31.5 | 15.7 / 13.6 | 65.2 / 67.0 | 15.8 / 17.9 | 11.1 / 14.3 | 17.5 / 17.3 | 58.2 / 52.8 | 0.1 / 0.1 |
+| JV Kangs / visitors | 44.5 / 39.4 | 32.1 / 30.4 | 15.7 / 13.8 | 65.1 / 63.9 | 15.9 / 18.3 | 10.5 / 14.6 | 17.5 / 17.1 | 58.4 / 51.6 | 0.1 / 0.2 |
+| Varsity Kangs / visitors | 43.0 / 40.1 | 30.9 / 32.2 | 15.5 / 14.0 | 66.6 / 64.3 | 16.6 / 17.6 | 12.0 / 13.2 | 18.6 / 16.5 | 55.4 / 54.5 | 0.2 / 0.0 |
+
+- Balance reference from here on (`node scripts/balance.mjs 600`, title % / win %). 600 seasons per cell, because 200 still swings a title rate by about ±3.5 points (the "+23 for scouting on JV" read off a 200-season run before the rules was mostly noise: 600 seasons give +14). Before the rules (9aa337f) in brackets.
+
+| | none | mix | scout | buyer | perfect | focus |
+|---|---|---|---|---|---|---|
+| C Team | 1 / 61 (1) | 59 / 90 (56) | 73 / 95 (67) | 81 / 95 (78) | 67 / 92 (66) | 29 / 86 (33) |
+| JV | 0 / 38 (0) | 42 / 83 (45) | 64 / 90 (59) | 77 / 92 (73) | 47 / 86 (51) | 23 / 77 (14) |
+| Varsity | 0 / 24 (0) | 19 / 72 (23) | 42 / 81 (31) | 58 / 84 (53) | 27 / 75 (28) | 8 / 65 (6) |
+
+- Scouting now also makes the visitors lose the ball more and the Kangs less (`TUNING.scoutTurnover`, about 2 turnovers a game). Its gain over mix: C Team +14, JV +22, Varsity +23 title points (before: +11, +14, +8). `tests/rules.test.js` checks that scouting beats the same practice without it on JV over 60 seeded seasons.

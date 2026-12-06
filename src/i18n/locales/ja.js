@@ -539,7 +539,13 @@ export default {
     rebound: 'リバウンド',
   },
   contest: { open: 'フリーでシュート', tight: '厳しいマークでシュート', contested: 'マークされたシュート' },
-  outcome: { made: '成功', miss: '失敗', block: 'ブロック', steal: 'スティール' },
+  outcome: {
+    made: '成功',
+    miss: '失敗',
+    block: 'ブロック',
+    steal: 'スティール',
+    turnover: 'ターンオーバー',
+  },
   impact: {
     repertoire: '技のレパートリー',
     skill: 'スキル',
@@ -1090,6 +1096,23 @@ export default {
       'リバウンド…{{rebounder}}。',
       '{{rebounder}}がしっかり拾う。',
     ],
+    to: {
+      pass: '{{name}}のパスミス…ターンオーバー。',
+      travel: '{{name}}、軸足が動いた…トラベリング、ターンオーバー。',
+      shotclock: '{{name}}、ショットクロックが切れた…30秒バイオレーション、ターンオーバー。',
+      offensive: '{{name}}が{{def}}に肩から突っ込む…オフェンスファウル、ターンオーバー。',
+    },
+    foul: {
+      shooting: 'シュート中に{{fouler}}のファウル。',
+      andOne: 'バスケットカウント！{{fouler}}のファウル。',
+      common: 'リバウンド争いで{{fouler}}のファウル。',
+      bonus: 'リバウンド争いで{{fouler}}のファウル…ボーナス、フリースロー2本。',
+    },
+    ft: {
+      line: '{{name}}、フリースロー{{att}}本中{{made}}本成功。',
+      andOne: '{{name}}、追加のフリースローも決めた。',
+      andOneMiss: '{{name}}、追加のフリースローは外れた。',
+    },
   },
   // Decision-trail and result lines written by the simulation.
   log: {
@@ -1410,6 +1433,10 @@ export default {
     starters: '先発',
     bench: 'ベンチ',
     team: 'チーム',
+    ft: 'FT',
+    pf: 'PF',
+    fo: '退場',
+    fouledOut: '5ファウル退場',
   },
   tier: { rookie: 'ルーキー', standard: 'オールスター', elite: '殿堂' },
   arch: {
@@ -1472,11 +1499,26 @@ export default {
   },
   bug: {
     aria: 'スコアボード',
-    q: '第{{n}}Q',
     ot: '延長',
-    poss: 'ポゼッション {{n}}',
     timeouts: 'タイムアウト残り {{n}}',
     slogan: '常に高みへ',
+    period: {
+      1: '第1Q',
+      2: '第2Q',
+      3: '第3Q',
+      4: '第4Q',
+    },
+    otN: '延長{{n}}',
+    shot: 'ショット',
+    shotTitle: 'ショットクロック：最後のシュート時の残り秒数',
+    fouls: 'ファウル',
+    bonus: 'ボーナス',
+    call: {
+      pf1: '{{name}}：1ファウル。',
+      pf: '{{name}}：{{n}}ファウル。',
+      bonusHome: 'Kangs：チームファウル5、相手はボーナス。',
+      bonusAway: '相手：チームファウル5、Kangsはボーナス。',
+    },
   },
   drill: {
     shooting: {
@@ -2236,10 +2278,11 @@ export default {
     chemistry: 'チームワークの60との差 × 0.1。現在は {{v}}：{{pp}} pp。',
     shotType: 'シュートの種類：ダンクは最大 {{hi}} pp 有利、ステップバック3ポイントは {{lo}} pp。',
     space: 'スペース：オープンなら最大 {{n}} pp 加算、タイトなら最大 {{n}} pp 減算。',
-    tactics: '戦術：偵察すると {{scout}} pp、記者会見や受信箱の選択でさらに最大 4 pp。現在：{{pp}} pp。',
+    tactics:
+      '戦術：偵察すると {{scout}} pp、1試合あたり相手のターンオーバーが約 {{to}} 回増え、Kangsは {{to}} 回減ります。記者会見や受信箱の選択でさらに最大 4 pp。現在：{{pp}} pp。',
     repertoire:
       '技のレパートリー：技の少ないチームは守備に読まれます。スキルツリーがすべてロックされていると、Kangsのシュートはすべて {{max}} pp 下がり、技を解放するごとに小さくなります。現在：{{pp}} pp。',
-    diff: '難易度：{{level}} はKangsのすべてのシュートを {{pp}} pp 変化させます。',
+    diff: '難易度：{{level}} はKangsのすべてのシュートを {{pp}} pp、相手のすべてのシュートを {{opp}} pp 変化させ、相手は1試合あたりKangsより約 {{to}} 回多くボールを失います。',
     boost: 'タイムアウトの後、数ポゼッションは {{n}} pp 加算されます。',
     total: '現在の平均で、シュートの種類とスペースを除くと、Kangsの典型的なシュートは約 {{n}}% です。',
     note: 'スティールとブロックはシュート確率より先に決まります。これはゲームのモデルであり、実際のバスケットボールの予測ではありません。',
@@ -2404,5 +2447,14 @@ export default {
     scorer: 'チーム得点王：{{name}}、1試合平均 {{value}} 点',
     tokens: '前の試合：+{{n}} トークン',
     topic: 'テーマ：{{topic}}',
+  },
+  sub: {
+    sit: '{{a}}は{{pf}}ファウルでベンチへ。{{b}}が入る。',
+    back: '{{a}}が{{b}}に代わってコートに戻る。',
+    out: '{{a}}は5ファウルで退場。{{b}}が入る。',
+    gone: '{{a}}は5ファウルで退場。',
+    on: '{{a}}は5ファウルだが、代わりに入れる選手がいない。そのまま出場を続ける。',
+    oppOut: '{{a}}は5ファウルで退場。',
+    stay: '{{a}}は5ファウルで退場。{{b}}がそのまま残る。',
   },
 };
