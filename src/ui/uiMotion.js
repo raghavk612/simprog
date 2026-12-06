@@ -55,6 +55,12 @@ export const reducedMotion = (doc = document) =>
   doc.documentElement.classList.contains('a11y-reduced-motion') ||
   !!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+// High contrast (the game's a11y-high-contrast) or forced colours (the system's): edges are drawn plain, so no light
+// runs round a rim and no halo glows behind a card (the Roster's shine, a Legend's glow).
+export const plainEdges = (doc = document) =>
+  doc.documentElement.classList.contains('a11y-high-contrast') ||
+  !!doc.defaultView?.matchMedia?.('(forced-colors: active)').matches;
+
 // How full a hold is after `elapsed` ms, from 0 to 1.
 export const holdFraction = (elapsed, ms = MOTION_MS.hold) => Math.min(1, Math.max(0, elapsed / ms || 0));
 

@@ -2471,18 +2471,6 @@ button kbd.key.kw {
   font: 700 calc(16px * var(--ts, 1) * var(--ls, 1)) var(--display);
   text-align: center;
 }
-.g-A {
-  color: var(--good);
-}
-.g-B {
-  color: var(--ink-2);
-}
-.g-C {
-  color: var(--score);
-}
-.g-D {
-  color: var(--bad);
-}
 .rv-table td.est {
   font-style: italic;
   color: var(--ink-2);
@@ -5039,18 +5027,6 @@ dialog:has(.unlock-pop) {
 .rv-table tr[data-select] .player-cell small,
 .rv-table tr.selected td.est {
   color: var(--accent-ink);
-}
-.rv-table tr.selected .g-A {
-  color: var(--good);
-}
-.rv-table tr.selected .g-B {
-  color: var(--ink-2);
-}
-.rv-table tr.selected .g-C {
-  color: var(--score);
-}
-.rv-table tr.selected .g-D {
-  color: var(--bad);
 }
 .rv-table tr.out .player-cell small {
   color: var(--bad);

@@ -100,7 +100,7 @@
   height: var(--pf-hero-h);
   overflow: hidden;
   isolation: isolate;
-  border-bottom: 6px solid var(--tier-gold);
+  border-bottom: 6px solid var(--tier-c, var(--tier-gold)); /* the strip is the tier's colour (theme.css [data-tier]) */
   background: var(--pc-face-2);
   color: var(--art-ink);
   touch-action: pan-y pinch-zoom;
@@ -167,6 +167,19 @@
   font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
   letter-spacing: 0.2em;
   text-transform: uppercase;
+}
+/* The weekly trend beside the overall's label, on its line: on the field it stands on a dark tab, in the card's own
+   green and red, as the card's does. It is no taller than the label, so the hero keeps its height. */
+.pf-ovr .pf-move {
+  margin-left: 8px;
+  padding: 0 6px;
+  background: color-mix(in srgb, var(--art-dark) 82%, transparent);
+  color: var(--art-up);
+  font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0;
+}
+.pf-ovr .pf-move.down {
+  color: var(--art-down);
 }
 
 /* ---- The arrows: on the hero's two edges, outside the part that turns, so they stay under the finger ---- */

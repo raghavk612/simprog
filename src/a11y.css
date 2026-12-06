@@ -88,6 +88,8 @@
     .pc-ovr i,
     .pc-last,
     .pc-arch,
+    .pc-tier,
+    .tier-chip,
     .pc-bar i,
     .pc-stats b,
     .pb-day-n,
@@ -288,6 +290,10 @@ html.a11y-high-contrast :is(#arena, .landing, body.live-match .content, .d3-stag
   --muted: #ece6f5;
   --border: #fff;
   --purple: #e0cdff;
+  /* A single rating's red, amber and green (src/tiers.js RATING_BANDS), 7:1 or better on black. */
+  --rate-low: #ffb3ab;
+  --rate-mid: #ffe28a;
+  --rate-high: #8dffb5;
   /* High contrast: every section, branch and session colour is 7:1 or better on the black page, and its ink is black. */
   --sec-week: #b9a3ff;
   --sec-week-ink: #000000;
@@ -1591,6 +1597,58 @@ dialog:has(.settings) .modal-content {
   background: var(--page);
   border-color: var(--ink);
 }
+/* The card's tier in high contrast: every rim is the one white edge, so the tier is its label alone, a white plate
+   with black words across the name plate's edge (the archetype's plate is the yellow one). No halo glows behind a
+   Legend, and the trend's tab is black, with its arrow in the rating colours that read on black. */
+.a11y-high-contrast .pc-aura {
+  display: none;
+}
+.a11y-high-contrast .pc-tier {
+  color: var(--page);
+}
+.a11y-high-contrast .pc-tier::before {
+  background: var(--ink);
+  clip-path: none;
+}
+.a11y-high-contrast .pc-trend {
+  background: var(--page);
+  color: var(--rate-high);
+}
+.a11y-high-contrast .pc-trend.down {
+  color: var(--rate-low);
+}
+/* The same outside the card: a tier's chip is a white plate with black words, a Tryouts card's top edge is white, the
+   profile's trend keeps its green or red (both 7:1 on black), and a rating's cell keeps its band's colour in Full
+   stats, but for the selected row, which is black on white. */
+.a11y-high-contrast .tier-chip {
+  color: var(--page);
+}
+.a11y-high-contrast .tier-chip::before {
+  background: var(--ink);
+  clip-path: none;
+}
+.a11y-high-contrast .recruit[data-tier] {
+  box-shadow: none;
+}
+.a11y-high-contrast .pf-ovr .pf-move {
+  background: var(--page);
+  color: var(--rate-high);
+}
+.a11y-high-contrast .pf-ovr .pf-move.down {
+  color: var(--rate-low);
+}
+.a11y-high-contrast .pf-hero[data-tier] {
+  border-color: var(--ink);
+}
+.a11y-high-contrast .rv-table tr:not(.selected) td.rt-low {
+  color: var(--rate-low) !important;
+}
+.a11y-high-contrast .rv-table tr:not(.selected) td.rt-mid {
+  color: var(--rate-mid) !important;
+}
+.a11y-high-contrast .rv-table tr:not(.selected) td.rt-high {
+  color: var(--rate-high) !important;
+}
 @media (forced-colors: active) {
   .gp-panel::before,
   .gp-panel > .ka-scrim,
@@ -1645,6 +1703,23 @@ dialog:has(.settings) .modal-content {
   }
   .pc-lit .pc-main {
     border-width: 4px;
+  }
+  /* the tier is its label in a box, on the card and off it; the trend is a box too; no halo, and no coloured edge */
+  .pc-aura,
+  .pc-tier::before,
+  .tier-chip::before {
+    display: none;
+  }
+  .pc-tier,
+  .pc-trend,
+  .tier-chip,
+  .pf-ovr .pf-move {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+  .recruit[data-tier] {
+    box-shadow: none;
   }
 }
 
@@ -2281,12 +2356,13 @@ dialog:has(.settings) .modal-content {
   }
 }
 
-/* ---- Simplified interface: no sheens, halftone, giant numbers or sparks on the panels and cards. Fewer flashes: no
+/* ---- Simplified interface: no sheens, halftone, giant numbers, sparks or Legend's halo on the panels and cards. Fewer flashes: no
    bursts (uiMotion.js playOnce skips them too). ---- */
 .a11y-simple .gp-panel > .ka-scrim::after,
 .a11y-simple .pc-face::before,
 .a11y-simple .pc-face::after,
 .a11y-simple .pc-num,
+.a11y-simple .pc-aura,
 .a11y-simple .pf-num,
 .a11y-simple .burst::after,
 .a11y-no-flash .burst::after,

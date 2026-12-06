@@ -1536,6 +1536,8 @@ export default {
       injuries: '现有伤病',
       tip: '时间不够？在“阵容”页面点击 {{button}}，即可自动排出合规阵容。',
       ovr: 'OVR 是球员的综合评分，由技术和位置计算得出。“球队”页面和试训卡片使用同一标准。',
+      tiers:
+        '卡片的边框显示 OVR 的等级：{{list}}。单项评分低于 {{mid}} 为红色，{{mid}} 起为琥珀色，{{high}} 起为绿色。OVR 旁的 ▲ 或 ▼ 是与上周相比的变化。',
     },
     p: {
       lead: '每场比赛前，合理使用备战名额和代币。',
@@ -2145,12 +2147,13 @@ export default {
     title: '逐场赛程',
   },
   pc: {
-    aria: '{{name}}，{{pos}}，综合 {{ovr}}，{{arch}}，{{role}}{{cap}}。{{then}}',
+    aria: '{{name}}，{{pos}}，综合 {{ovr}}{{trend}}，{{tier}}，{{arch}}，{{role}}{{cap}}。{{then}}',
     opens: '打开资料',
     pick: '选中后换上场',
     swapFor: '与 {{name}} 互换',
     open: '打开资料：{{name}}',
     cap: '，队长',
+    trend: '，{{trend}}',
   },
   gameday: {
     record: '战绩 {{r}}',
@@ -2254,5 +2257,18 @@ export default {
     scorer: '得分王：{{name}}，场均 {{value}} 分',
     tokens: '上一场：+{{n}} 代币',
     topic: '主题：{{topic}}',
+  },
+  cardTier: {
+    bronze: '青铜',
+    silver: '白银',
+    gold: '黄金',
+    elite: '精英',
+    legend: '传奇',
+    label: '等级',
+    aria: '{{tier}}级',
+  },
+  trend: {
+    up: '比上周高 {{n}}',
+    down: '比上周低 {{n}}',
   },
 };

@@ -383,6 +383,7 @@ function cardReport(i) {
     ['C', '.pc-cap'],
     ['warning', '.pc-warn > span'],
     ['first', '.pc-first'],
+    ['tier', '.pc-tier'],
     ['last', '.pc-last'],
     ['archetype', '.pc-arch'],
     ['energy', '.pc-energy i'],

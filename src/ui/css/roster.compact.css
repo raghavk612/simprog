@@ -38,15 +38,26 @@
 /* ---- The bench card: short and wide, as in the approved look ----
    The portrait on the left; beside it, on the dark plate, the overall and the position, the last name (which ends in
    an ellipsis) and the energy bar. The first name, the number, the archetype, morale and the stats strip step aside:
-   the card's name says them, and its profile shows them. The card fills its seat and is as tall as three lines of its
-   own type, so it grows with the text size; its units are plain pixels at the text size, not shares of its width. */
+   the card's name says them, and its profile shows them. Between the overall's line and the last name stands the
+   tier's chip, on a line of its own (on the other cards it is raised across the plate's top edge, which this card's
+   plate does not have). The card fills its seat and is as tall as four lines of its own type, so it grows with the text
+   size; its units are plain pixels at the text size, not shares of its width. */
 :root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] {
   --pc-u: calc(1px * var(--ts, 1) * var(--ls, 1));
   --pc-k: var(--slant);
   --bn-port: calc(42 * var(--pc-u));
   width: 100%;
-  height: calc(84px * var(--ts, 1) * var(--ls, 1));
+  height: calc(102px * var(--ts, 1) * var(--ls, 1));
   aspect-ratio: auto;
+}
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-tier {
+  margin: 0 0 calc(2 * var(--pc-u));
+  padding: 0 calc(var(--s) + 4 * var(--pc-u));
+}
+/* the overall keeps its trend beside it on the one line, and the position ends in an ellipsis where the room runs out */
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-ovr b {
+  flex: none;
+  white-space: nowrap;
 }
 :root[data-mode='compact']
   body[data-view='roster']
@@ -250,6 +261,7 @@
     --pc-w: 100%;
     --pc-u: calc(100cqw / 100);
     --pc-lit: 2px; /* the lit rim (card.css), slimmer on a card this small */
+    --pc-tier-up: calc(6 * var(--pc-u) + 1em); /* the tier's chip, as on the mini card (card.css) */
     aspect-ratio: 25 / 27;
   }
   :root[data-mode='compact']
@@ -335,7 +347,7 @@
     scroll-snap-align: start;
   }
   :root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] {
-    height: calc(76px * var(--ts, 1) * var(--ls, 1));
+    height: calc(100px * var(--ts, 1) * var(--ls, 1));
   }
 
   /* What a finger does, sideways (roster.css has the upright court's reasons). No card traps a scroll.

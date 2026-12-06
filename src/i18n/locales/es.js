@@ -1690,6 +1690,8 @@ export default {
       injuries: 'lesiones activas',
       tip: '¿Poco tiempo? «{{button}}» en la página de plantilla completa una alineación válida por ti.',
       ovr: 'OVR es la valoración global de un jugador, calculada a partir de la habilidad y la posición. La página Equipo y las fichas de las pruebas usan la misma escala.',
+      tiers:
+        'El marco de una ficha muestra el nivel de su OVR: {{list}}. Una valoración suelta es roja por debajo de {{mid}}, ámbar desde {{mid}} y verde desde {{high}}. ▲ o ▼ junto a un OVR es su cambio desde la semana pasada.',
     },
     p: {
       lead: 'Usa turnos de preparación y fichas antes de cada partido.',
@@ -2353,12 +2355,13 @@ export default {
     title: 'Partido a partido',
   },
   pc: {
-    aria: '{{name}}, {{pos}}, general {{ovr}}, {{arch}}, {{role}}{{cap}}. {{then}}',
+    aria: '{{name}}, {{pos}}, general {{ovr}}{{trend}}, {{tier}}, {{arch}}, {{role}}{{cap}}. {{then}}',
     opens: 'Abre el perfil',
     pick: 'Elegir para que entre',
     swapFor: 'Cambia con {{name}}',
     open: 'Abrir perfil: {{name}}',
     cap: ', capitán',
+    trend: ', {{trend}}',
   },
   gameday: {
     record: 'Récord {{r}}',
@@ -2462,5 +2465,18 @@ export default {
     scorer: 'Máximo anotador: {{name}}, {{value}} PTS/P',
     tokens: 'Último partido: +{{n}} fichas',
     topic: 'Tema: {{topic}}',
+  },
+  cardTier: {
+    bronze: 'Bronce',
+    silver: 'Plata',
+    gold: 'Oro',
+    elite: 'Élite',
+    legend: 'Leyenda',
+    label: 'Nivel',
+    aria: 'nivel {{tier}}',
+  },
+  trend: {
+    up: 'sube {{n}} desde la semana pasada',
+    down: 'baja {{n}} desde la semana pasada',
   },
 };

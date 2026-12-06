@@ -1659,6 +1659,8 @@ export default {
       injuries: '現在のケガ',
       tip: '時間がないときは、ロスターページの {{button}} で有効なラインナップを自動で組めます。',
       ovr: 'OVR は選手の総合評価で、スキルとポジションから計算されます。「チーム」ページとトライアウトのカードは同じ尺度です。',
+      tiers:
+        'カードの枠は OVR のティアを表します：{{list}}。個別の評価は {{mid}} 未満が赤、{{mid}} 以上が黄、{{high}} 以上が緑です。OVR の横の ▲ や ▼ は先週からの変化です。',
     },
     p: {
       lead: '試合前に準備枠とトークンを使いましょう。',
@@ -2294,12 +2296,13 @@ export default {
     title: '試合ごとの記録',
   },
   pc: {
-    aria: '{{name}}、{{pos}}、総合{{ovr}}、{{arch}}、{{role}}{{cap}}。{{then}}',
+    aria: '{{name}}、{{pos}}、総合{{ovr}}{{trend}}、{{tier}}、{{arch}}、{{role}}{{cap}}。{{then}}',
     opens: 'プロフィールを開く',
     pick: '選んで交代で入れる',
     swapFor: '{{name}}と交代',
     open: 'プロフィールを開く：{{name}}',
     cap: '、キャプテン',
+    trend: '、{{trend}}',
   },
   gameday: {
     record: '成績 {{r}}',
@@ -2404,5 +2407,18 @@ export default {
     scorer: 'チーム得点王：{{name}}、1試合平均 {{value}} 点',
     tokens: '前の試合：+{{n}} トークン',
     topic: 'テーマ：{{topic}}',
+  },
+  cardTier: {
+    bronze: 'ブロンズ',
+    silver: 'シルバー',
+    gold: 'ゴールド',
+    elite: 'エリート',
+    legend: 'レジェンド',
+    label: 'ティア',
+    aria: '{{tier}}ティア',
+  },
+  trend: {
+    up: '先週から{{n}}アップ',
+    down: '先週から{{n}}ダウン',
   },
 };

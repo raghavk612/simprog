@@ -24,12 +24,15 @@ import {
 } from '../views/court.js';
 import { lastName } from '../views/playerCard.js';
 import { profileHtml, arcWords, NAME_MAX } from '../views/profile.js';
+import { tierChipHtml, trendHtml, rateClass } from '../views/tier.js';
+import { weekTrend } from '../../tiers.js';
 import {
   MOTION_MS,
   afterMotion,
   countTo,
   endOnInput,
   flight,
+  plainEdges,
   playOnce,
   reducedMotion,
   tween,
@@ -84,6 +87,7 @@ function rosterCard(p) {
           <div class="rv-ovr">
             <span class="rv-tag">${tu('rv.overall')}</span>
             <div class="ovr-ring" style="background:${ring}"><b>${r.ovr}</b></div>
+            <span class="rv-tier">${tierChipHtml(r.ovr)}${trendHtml(weekTrend(p))}</span>
           </div> <div class="rv-arch">
             <span class="rv-tag">${esc(cap1(tv(r.archetype)))}</span>${r.attrs.map(a => `<div>${stars(a.stars)}<span>${esc(cap1(tv(a.name)))}</span></div>`).join('')}
           </div> <div class="rv-info">
@@ -169,13 +173,13 @@ export function roster() {
   const rows = statsRows(),
     lead = columnLeaders(rows, LEAD_KEYS, statValue);
   // a column's best value is bold (the team leader), so the table reads like a box score; compared as shown, so two
-  // players with the same grade or the same 18.0 are both bold
+  // players with the same 18.0 are both bold
   const shown = (k, v) =>
-    RATING_KEYS.includes(k) ? E.grade(v) : k in lead && k !== 'ovr' && k !== 'energy' ? v.toFixed(1) : v;
+    k in lead && k !== 'ovr' && k !== 'energy' && !RATING_KEYS.includes(k) ? v.toFixed(1) : v;
   const top = (row, k, v) =>
     lead[k] != null && shown(k, statValue(row, k)) === shown(k, lead[k]) ? `<b>${v}</b>` : v;
-  const cell = (row, k) =>
-    `<td class="grade g-${E.grade(row.r[k])[0]}">${top(row, k, E.grade(row.r[k]))}</td>`;
+  // a rating is its number, in its band's colour (red, amber or green: src/tiers.js RATING_BANDS)
+  const cell = (row, k) => `<td class="grade ${rateClass(row.r[k])}">${top(row, k, row.r[k])}</td>`;
   const head = (k, label, o) => sortHead('stats', sorts.stats, k, label, o);
   return html`
     ${header(t('nav.roster'), t('rv.intro'))} ${tools} ${sel ? rosterCard(sel) : ''} <div class="table-wrap rv-table">
@@ -192,7 +196,7 @@ export function roster() {
             const { p, r, b, g } = row;
             return html`
               <tr class="${p.id === rosterSel ? 'selected' : ''} ${E.eligible(p) ? '' : 'out'}" data-select="${p.id}">
-                <td><input type="checkbox" data-starter="${p.id}" ${p.starter ? 'checked' : ''} aria-label="${esc(t('roster.startAria', { name: p.name }))}" ${state.match ? 'disabled' : ''}></td><td><button class="player-cell" data-action="rv-select" data-id="${p.id}" ${p.id === rosterSel ? 'aria-current="true"' : ''}>${avatar(p, 34)}<div><strong>${esc(p.name)}${capBadge(p.id)}</strong><small>#${esc(p.number)}${E.eligible(p) ? '' : ` · <span class="warn-text">${esc(ineligibleWhy(p))}</span>`}</small></div></button></td><td>${esc(t(`rv.short.${b.position}`))}${b.assigned ? '*' : ''}</td><td>${esc(short2(tv(p.year)))}</td><td class="ovr-col">${top(row, 'ovr', r.ovr)}</td>${RATING_KEYS.map(k => cell(row, k)).join('')}<td>${energyBar(p.energy)}${top(row, 'energy', Math.round(p.energy))}</td><td>${g.gp}</td>${['ppg', 'rpg', 'apg', 'spg', 'bpg'].map(k => `<td class="${g.est ? 'est' : ''}">${top(row, k, g[k].toFixed(1))}</td>`).join('')}
+                <td><input type="checkbox" data-starter="${p.id}" ${p.starter ? 'checked' : ''} aria-label="${esc(t('roster.startAria', { name: p.name }))}" ${state.match ? 'disabled' : ''}></td><td><button class="player-cell" data-action="rv-select" data-id="${p.id}" ${p.id === rosterSel ? 'aria-current="true"' : ''}>${avatar(p, 34)}<div><strong>${esc(p.name)}${capBadge(p.id)}</strong><small>#${esc(p.number)}${E.eligible(p) ? '' : ` · <span class="warn-text">${esc(ineligibleWhy(p))}</span>`}</small></div></button></td><td>${esc(t(`rv.short.${b.position}`))}${b.assigned ? '*' : ''}</td><td>${esc(short2(tv(p.year)))}</td><td class="ovr-col">${top(row, 'ovr', r.ovr)}${trendHtml(weekTrend(p))}</td>${RATING_KEYS.map(k => cell(row, k)).join('')}<td>${energyBar(p.energy)}${top(row, 'energy', Math.round(p.energy))}</td><td>${g.gp}</td>${['ppg', 'rpg', 'apg', 'spg', 'bpg'].map(k => `<td class="${g.est ? 'est' : ''}">${top(row, k, g[k].toFixed(1))}</td>`).join('')}
               </tr>`;
           })
           .join('')}
@@ -385,13 +389,10 @@ function flyCards(before, inId, dropped, lit) {
 const NO_SWEEP = { ids: [], laps: 0 };
 let shine = null; // who stood where when the court last showed (shineStep's memo); null until it shows on this visit
 let shineHeld = null; // while seat() draws a swap: the sweep to play once the flights have landed
-const rimOnly = () =>
-  document.documentElement.classList.contains('a11y-high-contrast') ||
-  matchMedia('(forced-colors: active)').matches;
 // The light runs round each of these starters' rims `laps` times, one card a moment after the other. A card's turns
 // follow one another; an input ends them all where they are, and a card a redraw has taken away turns no more.
 function sweep({ ids, laps }) {
-  if (!ids.length || rimOnly()) return;
+  if (!ids.length || plainEdges()) return;
   let stopped = false,
     turning = 0;
   // noted before any turn is, so an input stops the sweep before it ends the turns (finishAll goes in that order)

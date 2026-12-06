@@ -1515,6 +1515,8 @@ export default {
       injuries: 'active injuries',
       tip: 'Short on time? {{button}} on the Roster page fills a legal lineup for you.',
       ovr: 'OVR is a player’s overall rating, worked out from Skill and position. The Team page and the tryout cards use the same scale.',
+      tiers:
+        'A card’s frame shows the tier of its OVR: {{list}}. A single rating is red under {{mid}}, amber from {{mid}} and green from {{high}}. ▲ or ▼ beside an OVR is its change since last week.',
     },
     p: {
       lead: 'Spend prep slots and tokens before each game.',
@@ -2153,12 +2155,13 @@ export default {
     title: 'Game by game',
   },
   pc: {
-    aria: '{{name}}, {{pos}}, {{ovr}} overall, {{arch}}, {{role}}{{cap}}. {{then}}',
+    aria: '{{name}}, {{pos}}, {{ovr}} overall{{trend}}, {{tier}}, {{arch}}, {{role}}{{cap}}. {{then}}',
     opens: 'Opens profile',
     pick: 'Pick to swap in',
     swapFor: 'Swaps with {{name}}',
     open: 'Open profile: {{name}}',
     cap: ', captain',
+    trend: ', {{trend}}',
   },
   gameday: {
     record: 'Record {{r}}',
@@ -2262,5 +2265,18 @@ export default {
     scorer: 'Top scorer: {{name}}, {{value}} PPG',
     tokens: 'Last game: +{{n}} tokens',
     topic: 'Topic: {{topic}}',
+  },
+  cardTier: {
+    bronze: 'Bronze',
+    silver: 'Silver',
+    gold: 'Gold',
+    elite: 'Elite',
+    legend: 'Legend',
+    label: 'Tier',
+    aria: '{{tier}} tier',
+  },
+  trend: {
+    up: 'up {{n}} since last week',
+    down: 'down {{n}} since last week',
   },
 };

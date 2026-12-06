@@ -1726,6 +1726,8 @@ export default {
       injuries: 'blessures actives',
       tip: 'Pressé ? « {{button}} » sur la page Effectif compose une composition valide pour vous.',
       ovr: 'OVR est la note globale d’un joueur, calculée à partir de la compétence et du poste. La page Équipe et les cartes des essais utilisent la même échelle.',
+      tiers:
+        'Le cadre d’une carte indique le niveau de son OVR : {{list}}. Une note seule est rouge sous {{mid}}, ambre à partir de {{mid}} et verte à partir de {{high}}. ▲ ou ▼ à côté d’un OVR, c’est son évolution depuis la semaine dernière.',
     },
     p: {
       lead: 'Dépensez créneaux de préparation et jetons avant chaque match.',
@@ -2422,12 +2424,13 @@ export default {
     title: 'Match par match',
   },
   pc: {
-    aria: '{{name}}, {{pos}}, général {{ovr}}, {{arch}}, {{role}}{{cap}}. {{then}}',
+    aria: '{{name}}, {{pos}}, général {{ovr}}{{trend}}, {{tier}}, {{arch}}, {{role}}{{cap}}. {{then}}',
     opens: 'Ouvre le profil',
     pick: 'Choisir pour le faire entrer',
     swapFor: 'Échange avec {{name}}',
     open: 'Ouvrir le profil : {{name}}',
     cap: ', capitaine',
+    trend: ', {{trend}}',
   },
   gameday: {
     record: 'Bilan {{r}}',
@@ -2531,5 +2534,18 @@ export default {
     scorer: 'Meilleur marqueur : {{name}}, {{value}} PTS/M',
     tokens: 'Dernier match : +{{n}} jetons',
     topic: 'Thème : {{topic}}',
+  },
+  cardTier: {
+    bronze: 'Bronze',
+    silver: 'Argent',
+    gold: 'Or',
+    elite: 'Élite',
+    legend: 'Légende',
+    label: 'Niveau',
+    aria: 'niveau {{tier}}',
+  },
+  trend: {
+    up: 'en hausse de {{n}} depuis la semaine dernière',
+    down: 'en baisse de {{n}} depuis la semaine dernière',
   },
 };

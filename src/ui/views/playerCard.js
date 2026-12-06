@@ -2,13 +2,17 @@
 // tests render it, and card.css draws it. The portrait comes in through ctx.avatar, because avatar.js reads the store and
 // runs only in the browser. A card is two buttons over one drawing: the hit area, which carries the card's name and
 // what pressing it does, and with the stats strip the profile button. The drawing itself is hidden from screen readers.
+//
+// The card's frame is the tier of its overall (src/tiers.js TIERS: Bronze, Silver, Gold, Elite, Legend): the class
+// pc-<tier> colours it, the chip beside the first name (across the name plate's edge) names it, and so does the card's own name, so the colour is
+// never the only cue. A Legend also carries the glow (.pc-aura) that ui/tierGlow.js plays as the card appears. Beside
+// the overall stands the weekly trend (weekTrend: "▲2"), once the save has a week to compare with.
 import * as E from '../../engine.js';
 import { t, formatNumber } from '../../i18n/index.js';
 import { tv } from '../../narrative.js';
+import { tierOf, weekTrend } from '../../tiers.js';
 import { esc, html } from '../html.js';
-
-// The rim's tier, by overall: gold from 80, silver-violet from 72 to 79, grey below.
-export const cardTier = ovr => (ovr >= 80 ? 'gold' : ovr >= 72 ? 'silver' : 'base');
+import { tierName, trendMark, trendWords } from './tier.js';
 
 const PORTRAIT_PX = { big: 144, small: 104, mini: 64 }; // the portrait's drawn size; card.css fits it to the card
 const STATS = ['ppg', 'rpg', 'apg'];
@@ -65,11 +69,16 @@ export function playerCardHtml(
     out = !E.eligible(p),
     warnId = out ? `pc-warn-${++warnings}` : '',
     described = [warnId, describedBy].filter(Boolean).join(' '),
-    line = stats ? E.statLine(state, p) : null;
+    line = stats ? E.statLine(state, p) : null,
+    tier = tierOf(r.ovr),
+    trend = weekTrend(p),
+    moved = trendWords(trend);
   const name = t('pc.aria', {
     name: p.name,
     pos,
     ovr: formatNumber(r.ovr),
+    trend: moved ? t('pc.trend', { trend: moved }) : '', // the arrow beside the overall, in words
+    tier: t('cardTier.aria', { tier: tierName(tier) }),
     arch,
     role: t(`status.${role}`),
     cap: captain ? t('pc.cap') : '', // the drawn C is hidden from screen readers, and steps aside on a small card
@@ -77,22 +86,16 @@ export function playerCardHtml(
   });
   // a bench card that is picked to swap in is a toggle, and says whether it is pressed
   const pressed = role === 'bench' && action !== 'player' ? ` aria-pressed="${!!picked}"` : '';
-  const classes = [
-    'pc',
-    `pc-${size}`,
-    `pc-${cardTier(r.ovr)}`,
-    lit && 'pc-lit',
-    picked && 'pc-picked',
-    out && 'pc-out',
-  ];
+  const classes = ['pc', `pc-${size}`, `pc-${tier}`, lit && 'pc-lit', picked && 'pc-picked', out && 'pc-out'];
   return html`
     <div class="${classes.filter(Boolean).join(' ')}" data-id="${id}" data-role="${role}">
       <button class="pc-main" data-action="${esc(action)}" data-id="${id}" aria-label="${esc(name)}"${pressed}${described ? ` aria-describedby="${esc(described)}"` : ''}></button>
       ${stats ? `<button class="pc-open" data-action="player" data-id="${id}" aria-label="${esc(t('pc.open', { name: p.name }))}">${OPEN_ICON}</button>` : ''}
+      ${tier === 'legend' ? '<span class="pc-aura" aria-hidden="true"></span>' : ''}
       <span class="pc-rim" aria-hidden="true">
         <span class="pc-face">
           <span class="pc-num">${esc(p.number)}</span>
-          <span class="pc-ovr"><b>${formatNumber(r.ovr)}</b><span>${esc(pos)}</span><i>#${esc(p.number)}</i></span>
+          <span class="pc-ovr"><b>${formatNumber(r.ovr)}${trend ? `<em class="pc-trend ${trend > 0 ? 'up' : 'down'}">${trendMark(trend)}</em>` : ''}</b><span>${esc(pos)}</span><i>#${esc(p.number)}</i></span>
           ${captain ? `<b class="pc-cap">${t('captain.c')}</b>` : ''}
           <span class="pc-plate">
             <span class="pc-port">${avatar(p, PORTRAIT_PX[size] ?? PORTRAIT_PX.big)}</span>
@@ -102,7 +105,7 @@ export function playerCardHtml(
                 : ''
             }
             ${out ? `<span class="pc-warn" id="${warnId}">${WARN_ICON}<span>${esc(outWord(p))}</span></span>` : ''}
-            <span class="pc-first">${esc(first)}</span><b class="pc-last">${esc(last)}</b>
+            <span class="pc-who"><span class="pc-first">${esc(first)}</span><b class="pc-tier">${esc(tierName(tier))}</b></span><b class="pc-last">${esc(last)}</b>
             <span class="pc-arch">${esc(arch)}</span>
             <span class="pc-bars">
               <span class="pc-bar pc-energy"><i>${t('roster.energy')}</i><s style="--v:${share(p.energy)}"></s></span>

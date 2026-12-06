@@ -32,6 +32,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `navMotion.js`        | when a screen moves, the open tab morphs, the tokens flash, the tile glints   |
 | `ticker.js`           | the bar's headline ticker in the page: its roll, its pause, its still form    |
 | `uiMotion.js`         | motion limits (`MOTION_MS`), play once, flight, count, finish on any input    |
+| `tierGlow.js`         | a Legend card's glow as it appears, at most three times a visit (`tierGlow`)  |
 | `seasonModel.js`      | the Journal's game strip, the Bracket's seed, what the context rail holds     |
 | `rail.js`             | the context rail beside Journal, Bracket and Standings                        |
 | `renderKeep.js`       | what `render()` keeps from the DOM: open drawers, tables' side scroll         |
@@ -69,7 +70,8 @@ write templates over as many lines as you like. Put text from the save or the da
 | `drawings/index.js`   | the 44 inline drawings: `drawing()`, `drawingCss()`, `syncDrawings()`         |
 | `drawings/*.js`       | the art by group, and its still frame for reduced motion and Low graphics     |
 | `views/panel.js`      | the drawn panel (`panelHtml`) and the broadcast slab (`slabHtml`); no DOM     |
-| `views/playerCard.js` | the player card (`playerCardHtml`) and its rim’s tier (`cardTier`); no DOM    |
+| `views/playerCard.js` | the player card (`playerCardHtml`): its tier's frame and chip, the trend; no DOM |
+| `views/tier.js`       | a tier's chip, the weekly trend's arrow, a rating's colour class; no DOM      |
 | `views/prepBoard.js`  | Prep's card board: its model (`boardModel`) and markup (`boardHtml`); no DOM  |
 | `views/gameday.js`    | Game day before tip-off: the plan, the tape and `gamedayHtml`; no DOM         |
 | `views/court.js`      | the Roster's half court: who stands where, the rating, `courtHtml`; no DOM    |
@@ -214,6 +216,22 @@ write templates over as many lines as you like. Put text from the save or the da
   Views run under node: no DOM at import and no `store.js`, `markup.js` or `avatar.js` (take `html` and `esc` from
   `html.js`). Feedback that plays once is a class for `playOnce`: `shake`, `pop` and `burst` (a burst's sparks are its
   element's `::after`, in `--burst`). The scrim (`.ka-scrim`) and the card's rim and face are the only gradients here.
+- **Ratings** (`src/tiers.js`, `views/tier.js`; `card.css` and the "Ratings" part of `theme.css`): three things, one
+  table each. **A tier** is the band of an overall (`TIERS`, our own names: Bronze under 65, Silver 65 to 71, Gold 72 to
+  77, Elite 78 to 83, Legend from 84; `tierOf`). A player card's frame is its tier's colour (`pc-<tier>`, the
+  `--frame-*` tokens), and the tier is always said in words as well: the chip across the name plate's edge
+  (`.pc-tier`), and the card's own name. Off the card, anything with `data-tier` has the colour as `--tier-c`, and
+  `tierChipHtml` writes the chip (Tryouts, Full stats, the heading of the profile's Ratings card). Every frame is
+  still, but a Legend's card glows once as it appears on a page (`tierGlow.js`, called by `render()`; `glowStep`
+  counts at most `GLOW_PLAYS` a visit): a class for `playOnce`, so any input ends it, and reduced motion, Fewer
+  flashes, high contrast and forced colours show none. High contrast draws every rim white, so there the chip is the
+  tier: a white plate with black words. **A single rating** out of 100 (an axis of the profile's hexagon, its energy
+  and morale, a Full stats cell, a Tryouts chip) takes `rateClass(value)`: red under 60, amber to 74, green from 75
+  (`RATING_BANDS`, the `--rate-*` tokens, which each theme sets for its own page), always with its number. **The
+  weekly trend** (`weekTrend`: the overall now less the overall on the skill last week started on, from the history
+  the engine keeps in `p.hist`) stands beside an overall as "▲2" or "▼1" (`.pc-trend` on the card, `trendHtml`
+  elsewhere, with the words for a screen reader), and not at all until the save has a week to compare with.
+  `scripts/e2e/tiers.mjs` checks all of it.
 - **A drawing:** add it to its group's file in `drawings/` (`scenes.js` for sections and pages, `sessions.js`,
   `moves.js` or `plans.js`) under the game's key, and the key to `DRAWING_KEYS` in `drawings/index.js` (sessions and
   moves take theirs from `PREP` and the skill tree). Its classes and keyframes start with the group's prefix (`ka-sc-`,

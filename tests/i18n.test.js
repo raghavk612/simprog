@@ -28,6 +28,7 @@ import { SOUND_KEYS } from '../src/audio.js';
 import { SKILL_TREE } from '../src/skills.js';
 import { ACTIONS } from '../src/keys.js';
 import { HEX_AXES } from '../src/ui/views/profile.js';
+import { TIERS } from '../src/tiers.js';
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 // The interface: main.js and everything in src/ui/.
 const UI = [
@@ -140,6 +141,7 @@ test('every key built at run time resolves to a string for each value it can tak
   }
   for (const v of ['done', 'dismissed', 'armed', 'new']) need.push(`tutorial.status.${v}`);
   for (const v of HEX_AXES) need.push(`pf.axis.${v}`); // the profile's hexagon, one label an axis
+  for (const tier of TIERS) need.push(`cardTier.${tier.key}`); // a card's tier, on its chip and in its name
   for (const v of TIP_LEVELS) need.push(`settings.game.tipsOptions.${v}`);
   for (const v of [
     'pre',

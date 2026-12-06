@@ -18,10 +18,14 @@ import { layoutMode } from '../layoutMode.js';
 import { MOTION_MS, countTo, playOnce, reducedMotion, tween } from '../uiMotion.js';
 import { prospectFit, fitLine, teamNeeds, needsLine, shortText } from '../../shopFit.js';
 import { staffHtml } from '../views/staff.js';
+import { tierChipHtml, rateClass } from '../views/tier.js';
+import { tierOf } from '../../tiers.js';
 
 // Tryouts. Each card's buttons are secondary: the page's one primary action is top right (leaving the break, or the
 // week's next step). The line at the top says what the team needs; each card shows the prospect's OVR on the roster's
 // scale and how he compares with the starter he would have to beat (shopFit.js), so "would he start?" is answered here.
+// The card carries that overall's tier (data-tier and the chip under the number: theme.css, "Ratings"), and its skill,
+// energy and rating chips take the single ratings' colours.
 export function recruit() {
   const full = state.players.length >= E.ROSTER_MAX,
     blocked = shopBlocked(),
@@ -43,16 +47,16 @@ export function recruit() {
               signWhy = blocked || (full ? t('recruit.fullShort') : shortText(state, p.cost)),
               signShort = !blocked && !full && !!signWhy;
             return html`
-              <section class="card recruit">
+              <section class="card recruit" data-tier="${tierOf(fit.ovr)}">
                 <div class="prospect-jersey-stage" data-prospect="${p.id}" aria-hidden="true">
                   <span class="prospect-jersey">${p.number}</span>
                 </div>
-                <b class="sq-ovr recruit-ovr" title="${esc(t('rv.overall'))}"><small>${t('rv.ovr')}</small> ${fit.ovr}</b>
+                <b class="sq-ovr recruit-ovr" title="${esc(t('rv.overall'))}"><small>${t('rv.ovr')}</small> ${fit.ovr}${tierChipHtml(fit.ovr, { label: true })}</b>
                 <span class="eyebrow">${tu('recruit.tryout', { pos: esc(tv(p.position)) })}</span>
                 <h2>${esc(p.name)}</h2>
                 <p class="recruit-fit${fit.starts ? ' starts' : ''}">${esc(fitLine(state, p))}</p>
                 <div class="effect-list">
-                  <span>${t('roster.skill')} <b>${p.skill}</b></span><span>${t('roster.energy')} <b>${p.energy}</b></span><span>${t('roster.gpa')} <b>${p.gpa}</b></span>${weak ? `<span title="${esc(t(`rv.${weak}T`))}">${t(`rv.${weak}`)} <b>${r[weak]}</b></span>` : ''}
+                  <span>${t('roster.skill')} <b class="${rateClass(p.skill)}">${p.skill}</b></span><span>${t('roster.energy')} <b class="${rateClass(p.energy)}">${p.energy}</b></span><span>${t('roster.gpa')} <b>${p.gpa}</b></span>${weak ? `<span title="${esc(t(`rv.${weak}T`))}">${t(`rv.${weak}`)} <b class="${rateClass(r[weak])}">${r[weak]}</b></span>` : ''}
                 </div>
                 ${scoutRow(p, blocked, signWhy)}
                 ${btn(t('recruit.sign', { cost: p.cost }), 'recruit', 'secondary wide', `data-id="${p.id}" aria-label="${esc(t('recruit.signAria', { name: p.name, cost: p.cost }))}" ${signWhy ? `disabled aria-describedby="sign-why-${p.id}"` : ''}`)}
