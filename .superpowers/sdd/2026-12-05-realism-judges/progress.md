@@ -51,3 +51,8 @@ Task 5: dispatched (opus), BASE e0a0405
 Ruling: homeCourt(s, week) = Kangs' bonus (+1.0 home, +1.5 home rivalry/run, 0 away); opponent gets the same size on away games; neutral run games none — brief says "visitors get it on away games" without a shape — cost if wrong: a sign convention
 Ruling: Task 5 uses the existing audio.js ambience bed only; the parked crowd-audio work stays parked pending the user's OK — cost if wrong: none
 Task 5: back DONE_WITH_CONCERNS (eaa5402, report 84b8084; 1090/1090; trace identical 32 scenes; balance C focus +8, Varsity scout -5). Review dispatched (opus), incl. concern 6 (possible record/ticker leak at last possession).
+Task 5: review — spec ✅, changes requested: I1 (home court pushes C home FG 47.9/3P 36.5 and Varsity away-elim opponents FG 48.0 past bands; bands test only plays openers), 5 minor.
+Ruling: bands apply where the court applies — widen rules test to home/away/elimination per level, both sides, retune level terms / run boost, keep HOME_COURT +1.0/+1.5 — judges read season box scores — cost if wrong: more tuning churn, title rates shift
+Ruling: promote M1 (skills test 400 seeds, >0.003), M4 (record + ticker leak the result during the closing possession; pre-existing but breaks the drawnState rule), M5 (comment) into fix round 1 — cost if wrong: slightly larger fix
+Task 5: minor (deferred): M2 ShoWare Center neutral but shown as a home game; M3 drawer covers end of live call on desktop (layout task)
+Task 5: fix round 1 sent to the same implementer
