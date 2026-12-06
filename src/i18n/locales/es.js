@@ -1530,7 +1530,6 @@ export default {
   },
   bug: {
     aria: 'Marcador',
-    q: 'C{{n}}',
     ot: 'PR',
     timeouts: 'quedan {{n}} tiempos muertos',
     slogan: 'Siempre en ascenso',
@@ -2337,7 +2336,7 @@ export default {
     shotType: 'Tipo de tiro: un mate parte hasta {{hi}} pp mejor, un triple con paso atrás {{lo}} pp.',
     space: 'Espacio: un tiro abierto suma hasta {{n}} pp y uno marcado resta hasta {{n}} pp.',
     tactics:
-      'Tácticas: {{scout}} pp una vez explorado el rival, y por partido unas {{to}} pérdidas más para los visitantes y {{to}} menos para los Kangs; más hasta 4 pp por respuestas de prensa o bandeja. Ahora: {{pp}} pp.',
+      'Tácticas: {{scout}} pp una vez explorado el rival, y las pérdidas por partido cambian para cada equipo (visitantes +{{to}}, Kangs −{{to}}); más hasta 4 pp por respuestas de prensa o bandeja. Ahora: {{pp}} pp.',
     repertoire:
       'Repertorio de movimientos: las defensas leen a un equipo con pocos movimientos. Con todo el árbol de habilidades bloqueado, cada tiro de los Kangs pierde {{max}} pp, menos con cada movimiento que desbloqueas. Ahora: {{pp}} pp.',
     diff: 'Dificultad: {{level}} cambia cada tiro de los Kangs en {{pp}} pp y cada tiro visitante en {{opp}} pp, y los visitantes pierden el balón unas {{to}} veces más por partido que los Kangs.',

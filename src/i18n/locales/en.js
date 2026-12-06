@@ -1343,7 +1343,6 @@ export default {
   },
   bug: {
     aria: 'Scoreboard',
-    q: 'Q{{n}}',
     ot: 'OT',
     timeouts: '{{n}} timeouts left',
     slogan: 'Always rising',
@@ -2121,7 +2120,7 @@ export default {
     shotType: 'Shot type: a dunk starts as much as {{hi}} pp better, a step-back three {{lo}} pp.',
     space: 'Space: an open look adds up to {{n}} pp, a tight look takes away up to {{n}} pp.',
     tactics:
-      'Tactics: {{scout}} pp once you have scouted, and about {{to}} more turnover a game for the visitors and {{to}} fewer for the Kangs; plus up to 4 pp from press or inbox answers. Right now: {{pp}} pp.',
+      'Tactics: {{scout}} pp once you have scouted, and turnovers a game change for each team (visitors +{{to}}, Kangs −{{to}}); plus up to 4 pp from press or inbox answers. Right now: {{pp}} pp.',
     repertoire:
       'Move repertoire: defenses read a team with few moves. With the whole skill tree locked, every Kangs shot loses {{max}} pp, less with each move you unlock. Right now: {{pp}} pp.',
     diff: 'Difficulty: {{level}} moves every Kangs shot by {{pp}} pp and every visitors’ shot by {{opp}} pp, and the visitors lose the ball about {{to}} more times a game than the Kangs.',

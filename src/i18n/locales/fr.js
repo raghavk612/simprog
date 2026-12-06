@@ -1556,7 +1556,6 @@ export default {
   },
   bug: {
     aria: 'Tableau d’affichage',
-    q: 'Q{{n}}',
     ot: 'PROL',
     timeouts: '{{n}} temps morts restants',
     slogan: 'Toujours plus haut',
@@ -2406,7 +2405,7 @@ export default {
       'Type de tir : un dunk part jusqu’à {{hi}} pp mieux, un tir à trois points en retrait {{lo}} pp.',
     space: 'Espace : un tir ouvert ajoute jusqu’à {{n}} pp, un tir serré en retire jusqu’à {{n}} pp.',
     tactics:
-      'Tactique : {{scout}} pp une fois l’adversaire repéré, et par match environ {{to}} balle perdue de plus pour les visiteurs et {{to}} de moins pour les Kangs ; plus jusqu’à 4 pp selon vos réponses à la presse ou à la boîte de réception. Maintenant : {{pp}} pp.',
+      'Tactique : {{scout}} pp une fois l’adversaire repéré, et les balles perdues par match changent pour chaque équipe (visiteurs +{{to}}, Kangs −{{to}}) ; plus jusqu’à 4 pp selon vos réponses à la presse ou à la boîte de réception. Maintenant : {{pp}} pp.',
     repertoire:
       'Répertoire de gestes : les défenses lisent une équipe aux gestes limités. Avec tout l’arbre de compétences verrouillé, chaque tir des Kangs perd {{max}} pp, un peu moins à chaque geste débloqué. Maintenant : {{pp}} pp.',
     diff: 'Difficulté : {{level}} modifie chaque tir des Kangs de {{pp}} pp et chaque tir des visiteurs de {{opp}} pp, et les visiteurs perdent le ballon environ {{to}} fois de plus par match que les Kangs.',

@@ -1399,7 +1399,6 @@ export default {
   },
   bug: {
     aria: '记分牌',
-    q: '第{{n}}节',
     ot: '加时',
     timeouts: '剩余 {{n}} 次暂停',
     slogan: '永远向上',

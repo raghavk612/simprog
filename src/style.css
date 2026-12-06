@@ -2797,11 +2797,21 @@ button kbd.key.kw {
   gap: 6px;
 }
 .bug2k .bug-mid .bug-shot {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
   padding: 1px 4px;
   border: 1px solid var(--score);
   border-radius: 3px;
   font: 800 calc(13px * var(--ts, 1) * var(--ls, 1))/1 var(--display);
   color: var(--score);
+}
+/* the shot clock's label over its number, so the figure beside the clock says what it is (a phone has no tooltip) */
+.bug2k .bug-mid .bug-shot i {
+  font: 700 calc(9px * var(--ts, 1) * var(--ls, 1))/1.1 var(--display);
+  font-style: normal;
+  color: var(--ink-2);
+  text-transform: uppercase;
 }
 .bug2k .bug-mid .bug-shot b {
   font-weight: 800;
@@ -2813,6 +2823,9 @@ button kbd.key.kw {
   .bug2k .bug-mid .bug-shot {
     padding: 0 2px;
     font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
+  }
+  .bug2k .bug-mid .bug-shot i {
+    font-size: calc(8px * var(--ts, 1) * var(--ls, 1));
   }
   .bug2k .bug-fouls {
     left: auto;

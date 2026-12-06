@@ -21,8 +21,6 @@ const REGULATION = E.RULES.regulation,
 
 // The game clock (gameClock.js), for the demo, the ticker and the score bug.
 export { clockText, liveClock, eventClock } from '../gameClock.js';
-// The period the clock is in: 1–4, or 0 for any overtime (callers name it).
-export const periodOf = c => (c.period > 4 ? 0 : c.period);
 
 // The plays the crowd reacts to (playback.js crowdReaction): a made three or dunk by either team, the Kangs' steals,
 // and every block.

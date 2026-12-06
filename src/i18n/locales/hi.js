@@ -1490,7 +1490,6 @@ export default {
   },
   bug: {
     aria: 'स्कोरबोर्ड',
-    q: 'Q{{n}}',
     ot: 'OT',
     timeouts: '{{n}} टाइमआउट शेष',
     slogan: 'हमेशा ऊपर उठते हुए',

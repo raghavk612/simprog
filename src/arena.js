@@ -198,12 +198,14 @@ export class Arena {
       this.applyLevel();
     }
   }
-  score(home, away, index = this.boardIndex ?? 0) {
+  score(home, away, index = this.boardIndex ?? 0, resolved = this.boardResolved ?? false) {
     this.boardHome = home;
     this.boardAway = away;
-    this.boardIndex = index; // the clip being drawn: the board's shot clock is that play's
+    // the clip being drawn and whether its outcome is out: the board shows nothing that clip has not shown
+    this.boardIndex = index;
+    this.boardResolved = resolved;
     if (!this.boardCanvas) return;
-    const data = scoreboardData(this.state, home, away, this.event, index);
+    const data = scoreboardData(this.state, home, away, this.event, index, resolved);
     this.oppAsked ??= new Set();
     if (!this.oppAsked.has(data.opponent)) {
       this.oppAsked.add(data.opponent);

@@ -14,7 +14,7 @@ import { arena, modal, $ } from './page.js';
 import { setCamera, render, applyArena, go } from './shell.js';
 import { show } from './dialogs.js';
 import { whyHtml, paintBug } from './screens/game.js';
-import { bugModel, foulNote } from './views/scoreBug.js';
+import { bugModel, foulNote, periodName } from './views/scoreBug.js';
 import { result } from './screens/results.js';
 import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
@@ -164,7 +164,7 @@ export function syncPresentation(p) {
   const live = !ui.replayEvent && (state.match || ui.closingMatch);
   // the score bug follows the possession being drawn: its clock, shot clock and team fouls (views/scoreBug.js)
   if (live && arena.event?.number <= live.possession)
-    paintBug(bugModel(live, { event: arena.event, index: p.index }));
+    paintBug(bugModel(live, { event: arena.event, index: p.index, resolved: p.resolved }));
   const call = $('.play-call');
   if (call)
     call.textContent = p.resolved
@@ -326,7 +326,7 @@ function landFast(events, reason, say = true) {
     o = { n: events.length, home: m ? m.home : r.home, away: m ? m.away : r.away };
   o.opp = m ? E.opponent(state).opponent : r.opponent;
   const c = m ? F.liveClock(m) : { period: E.periodOf(n - 1), sec: 0 }; // a game over ends at 0:00
-  o.period = F.periodOf(c) ? t('bug.q', { n: F.periodOf(c) }) : t('bug.ot');
+  o.period = periodName(c.period); // as the score bug names it
   o.clock = F.clockText(c.sec);
   ui.fastNote = m
     ? `${t(events.length === 1 ? 'fast.simmedOne' : 'fast.simmed', o)}${reason ? ` ${t(`fast.why.${reason}`)}` : ''}`

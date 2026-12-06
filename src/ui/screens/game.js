@@ -193,7 +193,12 @@ export function paintBug(b) {
 }
 function scoreBug(m, o) {
   const p = arena.presentation(),
-    b = bugModel(m, p && arena.event?.number <= m.possession ? { event: arena.event, index: p.index } : {}),
+    b = bugModel(
+      m,
+      p && arena.event?.number <= m.possession
+        ? { event: arena.event, index: p.index, resolved: p.resolved }
+        : {},
+    ),
     P = state ? plan() : null,
     tag =
       P && state.week >= P.cut
@@ -211,7 +216,7 @@ function scoreBug(m, o) {
         <strong id="live-home">${p?.home ?? m.home}</strong>
       </div>
       <div class="bug-mid">
-        <span id="live-period">${esc(b.period)}</span><div class="bug-clock"><strong id="live-clock">${b.clock}</strong><span class="bug-shot" id="live-shot" title="${esc(t('bug.shotTitle'))}"><span class="sr-only">${esc(t('bug.shotTitle'))}: </span><b>${b.shot}</b></span></div>
+        <span id="live-period">${esc(b.period)}</span><div class="bug-clock"><strong id="live-clock">${b.clock}</strong><span class="bug-shot" id="live-shot" title="${esc(t('bug.shotTitle'))}"><i>${tu('bug.shot')}</i> <b>${b.shot}</b></span></div>
       </div>
       <div class="bug-team away">
         <strong id="live-away">${p?.away ?? m.away}</strong>

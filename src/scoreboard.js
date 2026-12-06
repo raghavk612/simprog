@@ -2,8 +2,8 @@
    Pure Canvas 2D drawing (no Three.js) plus a helper that maps real simulation state to board fields.
    Nothing on the board is invented: fields the sim does not track are shown dark or as a dash. */
 
-import { RULES, periodOf, teamFouls } from './engine.js';
-import { clockText, liveClock, eventClock } from './gameClock.js';
+import { RULES } from './engine.js';
+import { clockText, drawnState, restState } from './gameClock.js';
 
 const FONT = '"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
 const C = {
@@ -20,6 +20,9 @@ const C = {
   dim: 'rgba(120,150,230,.22)',
   purple: '#6832ab',
   purpleDark: '#43206f',
+  keyline: 'rgba(255,255,255,.25)', // a divider inside a black box
+  lampRim: '#fff3cf', // a lit bonus lamp's rim
+  goldDim: 'rgba(233,184,88,.45)', // a gold figure the board has no value for
 };
 
 const GENERIC = new Set([
@@ -66,19 +69,6 @@ export function initials(name) {
     : (words[0] || 'G')[0];
 }
 
-/* Team fouls [home, away] in the period of possession n, from the plays up to it (overtime counts with the 4th). */
-function countFouls(events, n) {
-  const slot = k => Math.min(4, periodOf(Math.max(0, k - 1))),
-    f = [0, 0];
-  for (const e of events)
-    if (e?.number <= n && slot(e.number) === slot(n))
-      for (const p of e.plays || []) {
-        const team = (p?.source ?? p)?.foul?.team;
-        if (team) f[team === 'home' ? 0 : 1]++;
-      }
-  return f;
-}
-
 const sameEvent = (a, b) =>
   a &&
   b &&
@@ -108,7 +98,7 @@ export function boardGame(s, event = null) {
  * `home`/`away` are the scores currently being presented (they lag the sim while a possession animates);
  * `event` is the possession being animated, if any.
  */
-export function scoreboardData(s, home = 0, away = 0, event = null, index = 0) {
+export function scoreboardData(s, home = 0, away = 0, event = null, index = 0, resolved = false) {
   const { m, game, opponent, live, final, pre } = boardGame(s, event);
   if (pre) {
     home = 0;
@@ -122,30 +112,21 @@ export function scoreboardData(s, home = 0, away = 0, event = null, index = 0) {
     if (at >= 0 && home < event.home) events = events.slice(0, at);
   }
 
-  // The clock (gameClock.js, as the score bug): where the possession being drawn ended, the match's clock between
-  // possessions, 0:00 after a final. Team fouls are the period's when that possession ended (event.tf), the match's now,
-  // or counted from the plays for a possession stored before them; the shot clock is where that play's shot went up.
+  // The clock, shot clock and team fouls (gameClock.js, as the score bug): while a possession is drawn, only what it
+  // has shown (`index`, `resolved`: the clip and whether its outcome is out); between possessions the match as it
+  // stands; after a final 0:00 and the last team fouls.
   let period = '–',
     clock = '8:00',
     shot = '–',
     tf = [0, 0];
   const shown = event || (final ? game?.events?.at(-1) : null);
   if (live || event || final) {
-    const c = shown ? eventClock(game, shown.number) : liveClock(m),
-      p = final ? Math.max(4, c.period) : c.period;
+    const st = shown ? drawnState(game, shown, final ? 1 : index, final || resolved) : restState(m),
+      p = final ? Math.max(4, st.clock.period) : st.clock.period;
     period = p > 4 ? 'OT' : String(p);
-    clock = clockText(final ? 0 : c.sec);
-    tf = shown
-      ? shown.tf || countFouls(game?.events || [], shown.number)
-      : [teamFouls(m, 'home'), teamFouls(m, 'away')];
-    const play = shown?.plays?.[final ? 1 : index] ?? (shown ? null : m?.events?.at(-1)?.plays?.[1]),
-      sec = (play?.source ?? play)?.sec;
-    if (!final)
-      shot = Number.isFinite(sec)
-        ? String(Math.max(0, RULES.shotClock - sec))
-        : m?.clock && !play
-          ? String(RULES.shotClock)
-          : '–';
+    clock = clockText(final ? 0 : st.clock.sec);
+    tf = st.fouls;
+    if (!final && st.shot !== null) shot = String(st.shot);
   }
 
   // Last Kangs scorer: jersey and his points this game, from the per-player box line.
@@ -428,10 +409,10 @@ export function drawScoreboard(ctx, w, h, data) {
     ctx.beginPath();
     ctx.moveTo(1168, 40);
     ctx.lineTo(1168, 184);
-    ctx.strokeStyle = 'rgba(255,255,255,.25)';
+    ctx.strokeStyle = C.keyline;
     ctx.lineWidth = 2;
     ctx.stroke();
-    text(ctx, d.shot, 1240, 96, 120, 130, { color: d.shot === '–' ? 'rgba(233,184,88,.45)' : C.gold });
+    text(ctx, d.shot, 1240, 96, 120, 130, { color: d.shot === '–' ? C.goldDim : C.gold });
     text(ctx, 'SHOT', 1240, 176, 36, 120, { weight: 800 });
   }
 
@@ -456,7 +437,7 @@ export function drawScoreboard(ctx, w, h, data) {
     const cx = side ? W - 376 : 376,
       val = side ? d.tolAway : d.tolHome;
     text(ctx, 'TOL', cx - 46, 516, 58, 120, { weight: 800 });
-    text(ctx, val, cx + 62, 516, 64, 70, { color: val === '–' ? 'rgba(233,184,88,.45)' : C.gold });
+    text(ctx, val, cx + 62, 516, 64, 70, { color: val === '–' ? C.goldDim : C.gold });
   }
 
   // Centre column: PERIOD with arrow and the big period number, flanked by each side's team fouls this period over
@@ -490,7 +471,7 @@ export function drawScoreboard(ctx, w, h, data) {
     ctx.arc(x, 430, 32, 0, Math.PI * 2);
     ctx.fillStyle = on ? C.gold : '#050a22';
     ctx.fill();
-    ctx.strokeStyle = on ? '#fff3cf' : C.dim;
+    ctx.strokeStyle = on ? C.lampRim : C.dim;
     ctx.lineWidth = 3;
     ctx.stroke();
     text(ctx, 'B', x, 428, 48, 60, { weight: 900, color: on ? C.navy : C.dim, glow: false });
@@ -537,7 +518,7 @@ export function drawScoreboard(ctx, w, h, data) {
   ctx.beginPath();
   ctx.moveTo(1024, 512);
   ctx.lineTo(1024, 632);
-  ctx.strokeStyle = 'rgba(255,255,255,.25)';
+  ctx.strokeStyle = C.keyline;
   ctx.lineWidth = 2;
   ctx.stroke();
   text(ctx, 'PLYR', 886, 528, 50, 220, { weight: 800 });

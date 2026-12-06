@@ -8,6 +8,7 @@ import * as E from '../../engine.js';
 import { t, has, formatDate, formatNumber, localeTag } from '../../i18n/index.js';
 import { standingsRank } from '../../recap.js';
 import { clockText, liveClock, eventClock } from '../../gameClock.js';
+import { periodName } from './scoreBug.js';
 import { scorebugData } from '../scorebug.js';
 import { esc, html } from '../html.js';
 import { ordinalKey } from './sectionHub.js';
@@ -35,7 +36,7 @@ const perGame = v =>
 
 // ---- The live game ----
 
-// "Kangs 10–8 Redmond · Q1 3:07": the score as the screen shows it (`shown`, while a possession is still being drawn),
+// "Kangs 10–8 Redmond · 1st 3:07": the score as the screen shows it (`shown`, while a possession is still being drawn),
 // then the period and the clock of that same possession as the scoreboard shows them (gameClock.js), so the two never
 // disagree.
 function scoreItem(m, opp, shown) {
@@ -44,7 +45,7 @@ function scoreItem(m, opp, shown) {
     possession = shown.possession ?? m.possession;
   if (!Number.isFinite(home) || !Number.isFinite(away)) return null;
   const c = Number.isFinite(shown.possession) ? eventClock(m, possession) : liveClock({ ...m, possession }),
-    period = c.period <= 4 ? t('bug.q', { n: formatNumber(c.period) }) : t('bug.ot');
+    period = periodName(c.period); // as the score bug names it
   return item('score', `${t('game.kangs')} ${score(home, away)} ${opp} · ${period} ${clockText(c.sec)}`);
 }
 // "Redmond · Jack Christenson · Catch-and-shoot three · miss": the team, the player, the play by its name, then the

@@ -47,7 +47,7 @@ test('a live game leads with the score, the quarter and the clock', () => {
 
   // Assert
   assert.equal(model.items[0].id, 'score');
-  assert.equal(model.items[0].text, `Kangs ${m.home}–${m.away} ${opp} · Q1 ${clockText(liveClock(m).sec)}`);
+  assert.equal(model.items[0].text, `Kangs ${m.home}–${m.away} ${opp} · 1st ${clockText(liveClock(m).sec)}`);
 });
 
 test('a live game lists the last three plays from the log, newest first, and nothing else', () => {
@@ -108,7 +108,7 @@ test('a game just tipped off shows the opening score and no plays', () => {
   const model = tickerModel(tipped);
 
   // Assert
-  assert.deepEqual(model, { mode: 'live', items: [{ id: 'score', text: `Kangs 0–0 ${opp} · Q1 8:00` }] });
+  assert.deepEqual(model, { mode: 'live', items: [{ id: 'score', text: `Kangs 0–0 ${opp} · 1st 8:00` }] });
 });
 
 test('what the screen has not shown yet stays off the live ticker', () => {
@@ -141,12 +141,12 @@ test('the quarter and the clock are the presented possession’s, with its score
   // Assert
   assert.match(
     shown,
-    new RegExp(`^Kangs 2–0 .* · Q1 ${clockText(eventClock(later.match, earlier).sec)}$`),
+    new RegExp(`^Kangs 2–0 .* · 1st ${clockText(eventClock(later.match, earlier).sec)}$`),
     shown,
   );
   assert.match(
     saved,
-    new RegExp(` · Q2 ${clockText(liveClock(later.match).sec)}$`),
+    new RegExp(` · 2nd ${clockText(liveClock(later.match).sec)}$`),
     'with nothing shown, the save’s own',
   );
 });

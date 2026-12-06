@@ -1542,7 +1542,6 @@ export default {
   },
   bug: {
     aria: 'Tabellone',
-    q: 'Q{{n}}',
     ot: 'SUPPL',
     timeouts: '{{n}} timeout rimasti',
     slogan: 'Sempre in ascesa',
@@ -2361,7 +2360,7 @@ export default {
       'Tipo di tiro: una schiacciata parte fino a {{hi}} pp meglio, una tripla in step-back {{lo}} pp.',
     space: 'Spazio: un tiro libero aggiunge fino a {{n}} pp, uno marcato ne toglie fino a {{n}} pp.',
     tactics:
-      'Tattica: {{scout}} pp dopo lo scouting, e a partita circa {{to}} palla persa in più per gli ospiti e {{to}} in meno per i Kangs; più fino a 4 pp dalle risposte a stampa o casella. Adesso: {{pp}} pp.',
+      'Tattica: {{scout}} pp dopo lo scouting, e le palle perse a partita cambiano per ogni squadra (ospiti +{{to}}, Kangs −{{to}}); più fino a 4 pp dalle risposte a stampa o casella. Adesso: {{pp}} pp.',
     repertoire:
       'Repertorio di mosse: le difese leggono una squadra con poche mosse. Con tutto l’albero delle abilità bloccato, ogni tiro dei Kangs perde {{max}} pp, meno a ogni mossa sbloccata. Adesso: {{pp}} pp.',
     diff: 'Difficoltà: {{level}} modifica ogni tiro dei Kangs di {{pp}} pp e ogni tiro degli ospiti di {{opp}} pp, e gli ospiti perdono palla circa {{to}} volte in più a partita dei Kangs.',

@@ -1499,7 +1499,6 @@ export default {
   },
   bug: {
     aria: 'スコアボード',
-    q: '第{{n}}Q',
     ot: '延長',
     timeouts: 'タイムアウト残り {{n}}',
     slogan: '常に高みへ',

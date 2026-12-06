@@ -5,45 +5,26 @@
 // no fouls and a dash for the shot clock.
 import * as E from '../../engine.js';
 import { t } from '../../i18n/index.js';
-import { clockText, liveClock, eventClock } from '../../gameClock.js';
+import { clockText, drawnState, restState } from '../../gameClock.js';
 
 // "1st" to "4th", then "OT", "2OT"...
 export const periodName = p =>
   p <= 4 ? t(`bug.period.${Math.max(1, p)}`) : p === 5 ? t('bug.ot') : t('bug.otN', { n: p - 4 });
 
-// The team-foul slot of the possession numbered n (overtime shares the 4th quarter's, as engine.js foulSlot).
-const slotOf = n => Math.min(4, E.periodOf(Math.max(0, n - 1)));
 const own = c => c?.source ?? c; // the play itself, not the gym's copy (basketball.js presentClip)
-
-// Team fouls in the period of possession n, counted from the plays up to it (a possession stored before event.tf).
-function countedFouls(m, n) {
-  const f = { home: 0, away: 0 };
-  for (const e of m?.events || [])
-    if (e?.number <= n && slotOf(e.number) === slotOf(n))
-      for (const p of e.plays || []) if (own(p)?.foul?.team in f) f[own(p).foul.team]++;
-  return f;
-}
+const slotOf = n => Math.min(4, E.periodOf(Math.max(0, n - 1))); // overtime shares the 4th quarter's team fouls
 
 /* The bug's fields: period, clock, shot clock, team fouls this period and who is in the bonus. `shown` is the
-   possession being drawn ({ event, index }: its clip index), which the bug follows instead of the save. */
+   possession being drawn ({ event, index, resolved }), which the bug follows without running ahead of it
+   (gameClock.js drawnState); without one, the match as it stands. */
 export function bugModel(m, shown = {}) {
-  const e = shown.event;
-  const clock = e ? eventClock(m, e.number) : liveClock(m);
-  const fouls = e
-    ? e.tf
-      ? { home: e.tf[0], away: e.tf[1] }
-      : countedFouls(m, e.number)
-    : { home: E.teamFouls(m, 'home'), away: E.teamFouls(m, 'away') };
-  const play = own(e ? e.plays?.[shown.index ?? 0] : m?.events?.at(-1)?.plays?.[1]),
-    shot = Number.isFinite(play?.sec)
-      ? String(Math.max(0, E.RULES.shotClock - play.sec))
-      : !play && m?.clock
-        ? String(E.RULES.shotClock)
-        : '–';
+  const e = shown.event,
+    st = e ? drawnState(m, e, shown.index ?? 0, !!shown.resolved) : restState(m),
+    fouls = { home: st.fouls[0], away: st.fouls[1] };
   return {
-    period: periodName(clock.period),
-    clock: clockText(clock.sec),
-    shot,
+    period: periodName(st.clock.period),
+    clock: clockText(st.clock.sec),
+    shot: st.shot === null ? '–' : String(st.shot),
     fouls,
     bonus: { home: fouls.away >= E.RULES.bonus, away: fouls.home >= E.RULES.bonus },
   };
@@ -67,7 +48,8 @@ export function foulNote(m, event, index) {
     }
   }
   const line = t(pf === 1 ? 'bug.call.pf1' : 'bug.call.pf', { name: f.name, n: pf });
-  return team === E.RULES.bonus
+  // the 5th foul's bonus, unless the play's own commentary already said it (a foul in the bonus: "two shots")
+  return team === E.RULES.bonus && f.kind !== 'bonus'
     ? `${line} ${t(f.team === 'home' ? 'bug.call.bonusHome' : 'bug.call.bonusAway')}`
     : line;
 }

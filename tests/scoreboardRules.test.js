@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { scoreboardData } from '../src/scoreboard.js';
 import { clockText, liveClock, eventClock } from '../src/ui/fastsim.js';
+import { drawnState } from '../src/gameClock.js';
 import { bugModel, foulNote, periodName } from '../src/ui/views/scoreBug.js';
 import { boxTable } from '../src/ui/views/boxScore.js';
 
@@ -77,8 +78,10 @@ test('the shot clock shows where the last shot went up; a match from before the 
   const ev = { number: 20, home: 30, visitor: 28, points: 2, away: 0, plays: [{ sec: 12 }, { sec: 21 }] };
   const live = bugModel(match({ events: [ev], shot: 12 }));
   assert.equal(live.shot, '9', 'the last play of the possession: the visitors’ shot after 21 seconds');
-  const shown = bugModel(match({ events: [ev] }), { event: ev, index: 0 });
-  assert.equal(shown.shot, '18', 'the Kangs’ play being drawn');
+  const running = bugModel(match({ events: [ev] }), { event: ev, index: 0 });
+  assert.equal(running.shot, '30', 'the Kangs’ play being run: the shot has not gone up yet');
+  const shown = bugModel(match({ events: [ev] }), { event: ev, index: 0, resolved: true });
+  assert.equal(shown.shot, '18', 'the Kangs’ shot went up after 12 seconds');
   const old = bugModel({ home: 2, away: 0, possession: 3, events: [{ number: 3, plays: [{}, {}] }] });
   assert.equal(old.shot, '–');
   assert.equal(old.period, '1st', 'a match with no clock gets one from its possessions');
@@ -100,8 +103,8 @@ test('a played game’s clock: each possession stores where the clock stood, and
   assert.equal(ev.clock.sec, s.match.clock.sec);
   assert.deepEqual(eventClock(s.match, ev.number), ev.clock);
   assert.deepEqual(ev.tf, [E.teamFouls(s.match, 'home'), E.teamFouls(s.match, 'away')]);
-  const d = scoreboardData(s, s.match.home, s.match.away, ev);
-  assert.equal(d.clock, clockText(ev.clock.sec));
+  const d = scoreboardData(s, s.match.home, s.match.away, ev, 1, true);
+  assert.equal(d.clock, clockText(ev.clock.sec), 'once both plays are shown: where the possession ended');
   assert.equal(d.foulsHome, String(ev.tf[0]));
   assert.ok(E.validSave(s), 'the stored clock and team fouls validate');
 });
@@ -308,4 +311,76 @@ test('a starter who fouls out while his cover is in keeps the cover on the floor
 test('the model page states scouting’s turnover effect per team', () => {
   const s = E.createGame(data, 'Model', 'standard', 3);
   assert.equal(E.modelSnapshot(s).scoutTo, Math.round(E.TUNING.scoutTurnover * E.RULES.regulation));
+});
+
+// Plays a seeded game, calling `at(s, before, ev)` after every possession; `before` is the bug and the team fouls
+// as they stood just before it.
+function playGame(seed, at) {
+  const s = E.createGame(data, 'Drawn', 'standard', seed);
+  E.autoLineup(s);
+  E.startMatch(s);
+  while (s.match) {
+    const m = s.match,
+      before = {
+        bug: bugModel(m),
+        fouls: [E.teamFouls(m, 'home'), E.teamFouls(m, 'away')],
+        clock: { ...liveClock(m) },
+      };
+    const ev = E.possession(s);
+    if (s.match) at(m, before, ev);
+  }
+}
+const foulsOn = (ev, i) => (ev.plays[i].foul ? ev.plays[i].foul.team : null);
+
+test('while a possession is drawn the bug and the board show no foul before its play does', () => {
+  let checked = 0,
+    bonus = 0;
+  for (const seed of [3, 8, 21]) {
+    playGame(seed, (m, before, ev) => {
+      if (ev.clock.sec === 0) return; // the period's last possession: the next starts a new count
+      const at = (index, resolved) => bugModel(m, { event: ev, index, resolved });
+      const start = at(0, false);
+      assert.deepEqual(
+        start.fouls,
+        { home: before.fouls[0], away: before.fouls[1] },
+        `#${ev.number} before any play`,
+      );
+      assert.deepEqual(start.bonus, before.bug.bonus, `#${ev.number}: no bonus before its foul is shown`);
+      const d = scoreboardData({ ...state(m), players: [] }, 0, 0, ev, 0, false);
+      assert.deepEqual([+d.foulsHome, +d.foulsAway], before.fouls, `#${ev.number}: the board agrees`);
+      // the Kangs' play shown: its foul counts, the visitors' play's not yet
+      const one = at(0, true),
+        f = [...before.fouls];
+      if (foulsOn(ev, 0)) f[foulsOn(ev, 0) === 'home' ? 0 : 1]++;
+      assert.deepEqual([one.fouls.home, one.fouls.away], f, `#${ev.number} after the Kangs' play`);
+      assert.deepEqual(at(1, false).fouls, one.fouls);
+      const end = at(1, true);
+      assert.deepEqual([end.fouls.home, end.fouls.away], ev.tf, `#${ev.number} after both`);
+      if (foulsOn(ev, 0) || foulsOn(ev, 1)) checked++;
+      if (!start.bonus.home && end.bonus.home) bonus++;
+    });
+  }
+  assert.ok(checked > 50, `possessions with a foul checked: ${checked}`);
+  assert.ok(bonus > 0, 'some possession lit the Kangs’ bonus, only once its foul was shown');
+});
+
+test('the clock stays where the possession started until a play resolves, and never runs ahead', () => {
+  playGame(5, (m, before, ev) => {
+    const at = (index, resolved) => drawnState(m, ev, index, resolved).clock;
+    assert.deepEqual(at(0, false), before.clock, `#${ev.number} before the Kangs' play resolves`);
+    const mid = at(0, true);
+    assert.equal(mid.period, ev.clock.period);
+    assert.ok(mid.sec <= before.clock.sec && mid.sec >= ev.clock.sec, `#${ev.number}: between start and end`);
+    assert.deepEqual(at(1, false), mid, 'the visitors’ play starts where the Kangs’ ended');
+    assert.deepEqual(at(1, true), ev.clock, 'and the possession ends where the engine says');
+  });
+});
+
+test('a fifth foul that is itself the bonus foul is announced once', () => {
+  const foul = (name, kind) => ({ team: 'home', foul: { team: 'away', name, kind } });
+  const events = [1, 2, 3, 4, 5].map(n => ({
+    number: 16 + n,
+    plays: [{ team: 'home' }, foul('Cy', n === 5 ? 'bonus' : 'common')],
+  }));
+  assert.equal(foulNote({ events }, events[4], 1), 'Cy: 5 fouls.', 'the commentary already says “two shots”');
 });
