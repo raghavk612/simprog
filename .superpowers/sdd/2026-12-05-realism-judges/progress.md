@@ -39,3 +39,7 @@ Merged Task 3 to main (ced435d, 1062/1062, build ok); Pages run 47624981310 succ
 Task 4: dispatched (opus), BASE ced435d
 Ruling: clinch = one more win reaches `need` before this game; one line by fixed priority run > clinch > rivalry > senior > finale > opener, all tags listed — the brief names tags but not precedence — cost if wrong: reorder a list
 Task 4: back DONE_WITH_CONCERNS (102b659, report 5aa998e; 1076/1076). Review dispatched (opus).
+Task 4: review — spec ✅, changes requested: I1 (fr clinch plate cut on phone), 7 minor.
+Ruling: promote M1 (hc outline clipped), M2 (two gold plates), M3 (ticker names rival twice), M4 (comment), M5 (frozen NONE), M6 (test the closing bug index) into fix round 1 — small, in the code being fixed, and M6 guards the drawnState rule — cost if wrong: larger fix diff
+Task 4: minor (deferred/accepted): M7 senior white stripe merges with hc white border; tag still carries the night
+Task 4: fix round 1 sent to the same implementer
