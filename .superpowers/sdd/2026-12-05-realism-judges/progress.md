@@ -69,3 +69,6 @@ Task 5: minor (deferred → Task 5b): N1 TUNING.runEdge named in rules.test.js:1
 Merged Task 5 to main (42428b0, 1094 pass + 1 todo, build ok); Pages run 47650412910 succeeded.
 Ruling: add Task 5b (saturating shot curve so practised rosters and run games stay in the bands; named TUNING.runEdge; zero-edge model string) before Task 6 — the bands are the plan's realism claim and judges read late-season box scores; carries Task 5 N1–N3 — cost if wrong: one extra task
 Task 5b: dispatched (opus), BASE b80e354
+Task 5b: back partial (a7e7923, report b2c0c04; 1099 pass + 2 todo). FT fixed; form curve written but off (on: mix 14/13/6). Cause also morale+chemistry, not skill alone. Bands and balance can't both hold with shooting alone.
+Ruling (user's choice, AskUserQuestion): practice pays off through defense, ball security and rebounding too — curve on, practice also lowers opponents' shooting, Kangs' turnovers and opponents' offensive rebounds; bands held; titles may drop somewhat — cost if wrong: retune
+Task 5b: fix round 1 to a fresh implementer (the first could not be resumed after a container restart)
