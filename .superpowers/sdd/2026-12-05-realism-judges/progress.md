@@ -7,3 +7,6 @@ Task 1 review: spec ✅, 3 Important (I1 bench cover hidden/MIN wrong, I2 scouti
 Ruling: keep foul-trouble bench cover but record real minutes + sub lines — real coaching behaviour; cost if wrong: rotation feels overridden.
 Ruling: give scouting a turnover effect to restore its value; new balance table becomes the reference — cost if wrong: retune later.
 Fix round 1 sent.
+Task 1: fix round 1 → 0e6a7f1 (I1 minutes+sub lines, I2 scoutTurnover 0.015, I3 gym trace: 22 old scenes identical vs 9aa337f; 995/995)
+Ruling: keep scoutTurnover flat across levels (Varsity scout +23 over mix vs +8 before) — Varsity titles stay the hardest (42% scout vs 64% JV) and scouting is the skill judges should see pay off — if wrong, Varsity feels easy for scouters; scale scoutTurnover by level later
+Ruling: Kangs TOV 10.5–11.1 near band floor 10 accepted — inside the band on 100-game samples — if wrong, nudge levelTurnover in Task 2's tuning pass
