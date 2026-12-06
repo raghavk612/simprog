@@ -1391,35 +1391,7 @@ body.live-match .workspace > footer {
   padding: 8px;
   border-radius: 4px;
 }
-/* Season leaders (ESPN-style) */
-.leaders {
-  list-style: none;
-  margin: 6px 0 10px;
-  padding: 0;
-  display: grid;
-  gap: 9px;
-}
-.leaders li {
-  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
-  line-height: 1.45;
-  padding-left: 16px;
-  position: relative;
-}
-.leaders li::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: 0.6em;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--purple);
-}
-.leaders b {
-  font-weight: 800;
-}
-/* a player's name that opens their profile (leaders, Season data, the live box score) */
-.leader-link,
+/* a player's name that opens their profile (Season data, the live box score) */
 .player-link {
   background: none;
   border: 0;
@@ -3980,60 +3952,7 @@ img.opp-badge:not(.ph) {
 .kit-options .kit.selected {
   box-shadow: 0 0 0 3px var(--score);
 }
-/* Achievements (journal), development arcs (roster card, profile) and tryout scouting. Sizes follow the text-size setting. */
-.ach-list {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-}
-.ach-list li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: start;
-  padding: 10px 12px;
-  border-radius: 4px;
-  border: 1px solid var(--line);
-  background: var(--panel-2);
-}
-.ach-list li.earned {
-  border-color: var(--score);
-  background: var(--warn-soft);
-}
-.ach-list li.locked {
-  border-style: dashed;
-}
-.ach-list li.locked strong,
-.ach-list li.locked .ach-mark {
-  color: var(--ink-2);
-}
-.ach-mark {
-  font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
-  line-height: 1.1;
-  color: var(--score);
-}
-.ach-list strong {
-  display: block;
-  font: 800 calc(15px * var(--ts, 1) * var(--ls, 1))/1.25 var(--display);
-}
-.ach-list small {
-  display: block;
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-  color: var(--ink-2);
-}
-.ach-state {
-  font: 800 calc(11px * var(--ts, 1) * var(--ls, 1)) var(--display);
-  padding: 3px 8px;
-  border-radius: 99px;
-  border: 1px solid currentColor;
-  color: var(--ink-2);
-  white-space: nowrap;
-}
-.ach-list li.earned .ach-state {
-  color: var(--score);
-}
+/* Development arcs (roster card, profile) and tryout scouting. Sizes follow the text-size setting. */
 .arc {
   flex-basis: 100%;
   display: grid;
@@ -5123,31 +5042,6 @@ dialog:has(.unlock-pop) {
   width: 72px;
   height: 38px;
   background: url('/images/locked-stamp.png') center/contain no-repeat;
-  pointer-events: none;
-}
-.ach-list li.locked {
-  position: relative;
-  padding-right: 88px;
-}
-/* a locked achievement keeps its goal and progress readable: a small LOCKED stamp in the corner (as on the jersey
-   kits) shows the state, the word stays for screen readers, and the text keeps full contrast in its quieter ink */
-.ach-list li.locked .ach-state {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-.ach-list li.locked::after {
-  content: '';
-  position: absolute;
-  right: 8px;
-  top: 8px;
-  width: 72px;
-  height: 38px;
-  background: url('/images/locked-stamp.png') center/contain no-repeat;
-  opacity: 0.85;
   pointer-events: none;
 }
 .unlock-pop .up-lock {

@@ -686,6 +686,8 @@ export default {
       pctFull: 'Percentuale di vittorie',
       gb: 'Dist.',
       gbFull: 'Partite di distacco dalla capolista',
+      form: 'Forma',
+      formFull: 'Ultime cinque partite, la più recente per ultima',
     },
   },
   ending: {
@@ -1414,10 +1416,10 @@ export default {
     rpg: 'Rimbalzi a partita',
     bpg: 'Stoppate a partita',
     spg: 'Palle rubate a partita',
-    value: '{{name}} con {{value}}',
     none: 'comparirà dopo la tua prima partita',
     note: 'Statistiche simulate della tua stagione.',
     est: 'Stime basate su {{src}}. Le tue statistiche subentrano dopo la prima partita.',
+    open: 'Apri il profilo',
   },
   stat: {
     gp: 'PG',
@@ -2135,7 +2137,6 @@ export default {
     set: '{{name}} è il capitano.',
   },
   ach: {
-    kicker: 'Obiettivi',
     title: 'Obiettivi della stagione',
     count: '{{n}} di {{of}} ottenuti',
     progress: '{{n}} / {{of}}',
@@ -2160,6 +2161,7 @@ export default {
       },
       champion: { name: 'Campione Varsity', desc: 'Vinci il titolo a livello Varsity.' },
     },
+    case: 'Bacheca dei trofei',
   },
   arc: {
     title: 'Evoluzione del giocatore',
@@ -2485,5 +2487,18 @@ export default {
     scorer: 'Miglior marcatore: {{name}}, {{value}} PT/P',
     tokens: 'Ultima partita: +{{n}} gettoni',
     topic: 'Tema: {{topic}}',
+  },
+  standings: {
+    noForm: 'Nessuna partita registrata',
+    up: {
+      one: 'Sale di {{n}} posizione',
+      many: 'Sale di {{n}} posizioni',
+      other: 'Sale di {{n}} posizioni',
+    },
+    down: {
+      one: 'Scende di {{n}} posizione',
+      many: 'Scende di {{n}} posizioni',
+      other: 'Scende di {{n}} posizioni',
+    },
   },
 };

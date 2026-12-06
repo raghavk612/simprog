@@ -44,7 +44,8 @@ import { headEnters, ghostFit, ghostHides, ghostSplit } from './pageHead.js';
 import { tabMorphs, screenMoves, scoreFlash, nextGlints } from './navMotion.js';
 import { reducedMotion, endOnInput, playOnce } from './uiMotion.js';
 import { game } from './screens/game.js';
-import { journal, bracketView, standingsView, dataView } from './screens/season.js';
+import { journal, bracketView, dataView } from './screens/season.js';
+import { standingsView, standingsArrives } from './screens/standings.js';
 import { TOOL_ICONS } from './views/hub.js';
 import { nextGameModel, nextGameTileHtml } from './views/nextGame.js';
 import { tickerHtml, tickerModel } from './views/ticker.js';
@@ -365,6 +366,7 @@ export function render() {
   }
   syncPickers(); // a dropdown that was open opens again over the redrawn page
   courtShine(view === 'roster'); // the Roster's starting five sweep as it opens and where the five changed (R85)
+  standingsArrives(view === 'standings'); // the leaders count up as it opens, and a new table's rows reorder once
 }
 // The ghost word is sized to show whole in its span (pageHead.js ghostFit), on two lines where a name of several words
 // needs that: measured after each render, when the window is resized, once the fonts have loaded and when the text size

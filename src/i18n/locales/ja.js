@@ -670,6 +670,8 @@ export default {
       pctFull: '勝率',
       gb: '差',
       gbFull: '首位とのゲーム差',
+      form: '調子',
+      formFull: '直近5試合（最新が最後）',
     },
   },
   ending: {
@@ -1371,10 +1373,10 @@ export default {
     rpg: '1試合平均リバウンド',
     bpg: '1試合平均ブロック',
     spg: '1試合平均スティール',
-    value: '{{name}}（{{value}}）',
     none: '最初の試合のあとに表示されます',
     note: 'あなたのシーズンのシミュレーション統計です。',
     est: '{{src}}をもとにした推定値です。最初の試合後はあなたの成績に切り替わります。',
+    open: 'プロフィールを開く',
   },
   stat: {
     gp: '試合',
@@ -2065,7 +2067,6 @@ export default {
     set: '{{name}}がキャプテンです。',
   },
   ach: {
-    kicker: '実績',
     title: 'シーズンの実績',
     count: '{{of}}個中{{n}}個を獲得',
     progress: '{{n}} / {{of}}',
@@ -2081,6 +2082,7 @@ export default {
       fullStrength: { name: 'フルメンバー', desc: '先発5人全員の体力が80以上で試合を始める。' },
       champion: { name: 'バーシティ王者', desc: 'バーシティ（Varsity）レベルで優勝する。' },
     },
+    case: 'トロフィーケース',
   },
   arc: {
     title: '成長の推移',
@@ -2404,5 +2406,18 @@ export default {
     scorer: 'チーム得点王：{{name}}、1試合平均 {{value}} 点',
     tokens: '前の試合：+{{n}} トークン',
     topic: 'テーマ：{{topic}}',
+  },
+  standings: {
+    noForm: '試合の記録なし',
+    up: {
+      one: '{{n}}つ上昇',
+      many: '{{n}}つ上昇',
+      other: '{{n}}つ上昇',
+    },
+    down: {
+      one: '{{n}}つ下降',
+      many: '{{n}}つ下降',
+      other: '{{n}}つ下降',
+    },
   },
 };

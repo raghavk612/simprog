@@ -634,6 +634,8 @@ export default {
       pctFull: '胜率',
       gb: '胜差',
       gbFull: '落后榜首的场数',
+      form: '近况',
+      formFull: '最近五场比赛，最新的在最后',
     },
   },
   ending: {
@@ -1283,10 +1285,10 @@ export default {
     rpg: '场均篮板',
     bpg: '场均盖帽',
     spg: '场均抢断',
-    value: '{{name}}，{{value}}',
     none: '将在你的第一场比赛后出现',
     note: '来自你赛季的模拟统计数据。',
     est: '估算基于{{src}}。第一场比赛后将改用你的统计数据。',
+    open: '打开资料',
   },
   stat: {
     gp: '场次',
@@ -1919,7 +1921,6 @@ export default {
     set: '{{name}} 是队长。',
   },
   ach: {
-    kicker: '成就',
     title: '赛季成就',
     count: '已获得 {{n}} / {{of}}',
     progress: '{{n}} / {{of}}',
@@ -1935,6 +1936,7 @@ export default {
       fullStrength: { name: '全员满状态', desc: '五名首发体力均不低于 80 开始比赛。' },
       champion: { name: '校队冠军', desc: '在 Varsity 级别夺冠。' },
     },
+    case: '奖杯陈列柜',
   },
   arc: {
     title: '成长轨迹',
@@ -2254,5 +2256,18 @@ export default {
     scorer: '得分王：{{name}}，场均 {{value}} 分',
     tokens: '上一场：+{{n}} 代币',
     topic: '主题：{{topic}}',
+  },
+  standings: {
+    noForm: '暂无比赛记录',
+    up: {
+      one: '上升{{n}}位',
+      many: '上升{{n}}位',
+      other: '上升{{n}}位',
+    },
+    down: {
+      one: '下降{{n}}位',
+      many: '下降{{n}}位',
+      other: '下降{{n}}位',
+    },
   },
 };

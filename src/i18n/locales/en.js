@@ -677,6 +677,8 @@ export default {
       pctFull: 'Winning percentage',
       gb: 'GB',
       gbFull: 'Games behind the leader',
+      form: 'Form',
+      formFull: 'Last five games, newest last',
     },
   },
   ending: {
@@ -1232,10 +1234,10 @@ export default {
     rpg: 'Rebounds Per Game',
     bpg: 'Blocks Per Game',
     spg: 'Steals Per Game',
-    value: '{{name}} at {{value}}',
     none: 'appears after your first game',
     note: 'Simulated statistics from your season.',
     est: 'Estimates built from {{src}}. Your stats take over after the first game.',
+    open: 'Open profile',
   },
   stat: {
     gp: 'GP',
@@ -1925,7 +1927,6 @@ export default {
     set: '{{name}} is the captain.',
   },
   ach: {
-    kicker: 'Progress',
     title: 'Achievements',
     count: '{{n}} of {{of}} earned',
     progress: '{{n}} / {{of}}',
@@ -1941,6 +1942,7 @@ export default {
       fullStrength: { name: 'Full Strength', desc: 'Start a game with all five starters at 80+ energy.' },
       champion: { name: 'Varsity Champion', desc: 'Win the title on the Varsity level.' },
     },
+    case: 'Trophy case',
   },
   arc: {
     title: 'Development arc',
@@ -2262,5 +2264,18 @@ export default {
     scorer: 'Top scorer: {{name}}, {{value}} PPG',
     tokens: 'Last game: +{{n}} tokens',
     topic: 'Topic: {{topic}}',
+  },
+  standings: {
+    noForm: 'No games on record',
+    up: {
+      one: 'Up {{n}} place',
+      many: 'Up {{n}} places',
+      other: 'Up {{n}} places',
+    },
+    down: {
+      one: 'Down {{n}} place',
+      many: 'Down {{n}} places',
+      other: 'Down {{n}} places',
+    },
   },
 };

@@ -686,6 +686,8 @@ export default {
       pctFull: 'Pourcentage de victoires',
       gb: 'Écart',
       gbFull: 'Matchs de retard sur le leader',
+      form: 'Forme',
+      formFull: 'Cinq derniers matchs, le plus récent en dernier',
     },
   },
   ending: {
@@ -1428,10 +1430,10 @@ export default {
     rpg: 'Rebonds par match',
     bpg: 'Contres par match',
     spg: 'Interceptions par match',
-    value: '{{name}} avec {{value}}',
     none: 'apparaîtra après votre premier match',
     note: 'Statistiques simulées de votre saison.',
     est: 'Estimations établies à partir de {{src}}. Vos statistiques prennent le relais après le premier match.',
+    open: 'Ouvrir le profil',
   },
   stat: {
     gp: 'MJ',
@@ -2176,7 +2178,6 @@ export default {
     set: '{{name}} est le capitaine.',
   },
   ach: {
-    kicker: 'Succès',
     title: 'Succès de la saison',
     count: '{{n}} sur {{of}} obtenus',
     progress: '{{n}} / {{of}}',
@@ -2201,6 +2202,7 @@ export default {
       },
       champion: { name: 'Champion Varsity', desc: 'Remportez le titre au niveau Varsity.' },
     },
+    case: 'Vitrine des trophées',
   },
   arc: {
     title: 'Évolution du joueur',
@@ -2531,5 +2533,18 @@ export default {
     scorer: 'Meilleur marqueur : {{name}}, {{value}} PTS/M',
     tokens: 'Dernier match : +{{n}} jetons',
     topic: 'Thème : {{topic}}',
+  },
+  standings: {
+    noForm: 'Aucun match enregistré',
+    up: {
+      one: 'Gagne {{n}} place',
+      many: 'Gagne {{n}} places',
+      other: 'Gagne {{n}} places',
+    },
+    down: {
+      one: 'Perd {{n}} place',
+      many: 'Perd {{n}} places',
+      other: 'Perd {{n}} places',
+    },
   },
 };
