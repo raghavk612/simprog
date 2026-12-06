@@ -512,8 +512,8 @@ test('opponent strength follows the school, not the week, and real results set i
   const cut = E.seasonPlan(s).cut;
   assert.equal(
     +(E.opponentRating(s, a, cut) - E.opponentRating(s, a, 0)).toFixed(1),
-    E.TUNING.runEdge,
-    'the final run is TUNING.runEdge points tougher',
+    7,
+    'the final run is 7 points tougher',
   );
   s.week = 0;
   assert.equal(E.opponent(s).rating, E.opponentRating(s, s.schedule[0]));
