@@ -1,0 +1,10 @@
+/* The Standings page on a laptop (shared rules: standings.css, which also says how the page's columns follow the room
+   it has). Every selector here starts with :root[data-mode='full']. */
+
+/* The table's rows have more air, and the trophy case more room round its shelf. */
+:root[data-mode='full'] .lg-row {
+  min-height: 50px;
+}
+:root[data-mode='full'] .tc {
+  padding: 26px 28px 28px;
+}

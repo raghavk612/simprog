@@ -2,6 +2,9 @@
    Pure Canvas 2D drawing (no Three.js) plus a helper that maps real simulation state to board fields.
    Nothing on the board is invented: fields the sim does not track are shown dark or as a dash. */
 
+import { RULES } from './engine.js';
+import { clockText, drawnState, restState } from './gameClock.js';
+
 const FONT = '"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
 const C = {
   bg0: '#040820',
@@ -17,6 +20,9 @@ const C = {
   dim: 'rgba(120,150,230,.22)',
   purple: '#6832ab',
   purpleDark: '#43206f',
+  keyline: 'rgba(255,255,255,.25)', // a divider inside a black box
+  lampRim: '#fff3cf', // a lit bonus lamp's rim
+  goldDim: 'rgba(233,184,88,.45)', // a gold figure the board has no value for
 };
 
 const GENERIC = new Set([
@@ -92,7 +98,7 @@ export function boardGame(s, event = null) {
  * `home`/`away` are the scores currently being presented (they lag the sim while a possession animates);
  * `event` is the possession being animated, if any.
  */
-export function scoreboardData(s, home = 0, away = 0, event = null) {
+export function scoreboardData(s, home = 0, away = 0, event = null, index = 0, resolved = false) {
   const { m, game, opponent, live, final, pre } = boardGame(s, event);
   if (pre) {
     home = 0;
@@ -105,17 +111,22 @@ export function scoreboardData(s, home = 0, away = 0, event = null) {
     const at = events.findIndex(e => sameEvent(e, event));
     if (at >= 0 && home < event.home) events = events.slice(0, at);
   }
-  const lastPoss = event ? event.number : live ? m.possession : (game?.events?.at(-1)?.number ?? 0);
-  const poss = Math.max(0, lastPoss || 0);
 
+  // The clock, shot clock and team fouls (gameClock.js, as the score bug): while a possession is drawn, only what it
+  // has shown (`index`, `resolved`: the clip and whether its outcome is out); between possessions the match as it
+  // stands; after a final 0:00 and the last team fouls.
   let period = '–',
-    clock = '8:00';
-  if (live || event) {
-    period = poss > 64 ? 'OT' : String(Math.max(1, Math.min(4, Math.ceil(poss / 16))));
-    clock = `${Math.max(0, 8 - Math.floor((poss ? ((poss - 1) % 16) + 1 : 0) / 2))}:00`;
-  } else if (final) {
-    period = poss > 64 ? 'OT' : '4';
-    clock = '00.0';
+    clock = '8:00',
+    shot = '–',
+    tf = [0, 0];
+  const shown = event || (final ? game?.events?.at(-1) : null);
+  if (live || event || final) {
+    const st = shown ? drawnState(game, shown, final ? 1 : index, final || resolved) : restState(m),
+      p = final ? Math.max(4, st.clock.period) : st.clock.period;
+    period = p > 4 ? 'OT' : String(p);
+    clock = clockText(final ? 0 : st.clock.sec);
+    tf = st.fouls;
+    if (!final && st.shot !== null) shot = String(st.shot);
   }
 
   // Last Kangs scorer: jersey and his points this game, from the per-player box line.
@@ -154,6 +165,11 @@ export function scoreboardData(s, home = 0, away = 0, event = null) {
     tolHome: live ? String(Math.max(0, Math.min(3, m.timeouts ?? 0))) : final ? '–' : '3',
     tolAway: '–',
     plyr,
+    shot,
+    foulsHome: String(tf[0]),
+    foulsAway: String(tf[1]),
+    bonusHome: tf[1] >= RULES.bonus,
+    bonusAway: tf[0] >= RULES.bonus,
     statLabel: pre ? 'RECORD' : 'TEAM REB',
     statHome: rec[0],
     statAway: rec[1],
@@ -387,7 +403,18 @@ export function drawScoreboard(ctx, w, h, data) {
   if (d.final || d.pre) {
     text(ctx, d.clock, 1024, 96, 160, 520);
     text(ctx, d.final ? 'FINAL' : 'TIP-OFF', 1024, 180, 40, 300, { weight: 800, color: C.gold });
-  } else text(ctx, d.clock, 1024, 114, 200, 540);
+  } else {
+    // the game clock, and the shot clock at the box's right end behind a keyline
+    text(ctx, d.clock, 960, 114, 190, 400);
+    ctx.beginPath();
+    ctx.moveTo(1168, 40);
+    ctx.lineTo(1168, 184);
+    ctx.strokeStyle = C.keyline;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    text(ctx, d.shot, 1240, 96, 120, 130, { color: d.shot === '–' ? C.goldDim : C.gold });
+    text(ctx, 'SHOT', 1240, 176, 36, 120, { weight: 800 });
+  }
 
   // Score panels with angled blue frames.
   for (const side of [0, 1]) {
@@ -410,10 +437,11 @@ export function drawScoreboard(ctx, w, h, data) {
     const cx = side ? W - 376 : 376,
       val = side ? d.tolAway : d.tolHome;
     text(ctx, 'TOL', cx - 46, 516, 58, 120, { weight: 800 });
-    text(ctx, val, cx + 62, 516, 64, 70, { color: val === '–' ? 'rgba(233,184,88,.45)' : C.gold });
+    text(ctx, val, cx + 62, 516, 64, 70, { color: val === '–' ? C.goldDim : C.gold });
   }
 
-  // Centre column: PERIOD with arrow, big period number, unlit bonus lamps (fouls are not simulated).
+  // Centre column: PERIOD with arrow and the big period number, flanked by each side's team fouls this period over
+  // its bonus lamp (lit when the other side has five: every foul is two shots).
   text(ctx, 'PERIOD', 1004, 262, 70, 260, { weight: 800 });
   triangle(ctx, 1126, 263, 20, C.gold);
   const pBox = [
@@ -433,15 +461,20 @@ export function drawScoreboard(ctx, w, h, data) {
   ctx.lineWidth = 4;
   ctx.stroke();
   text(ctx, d.period, 1024, 384, d.period === 'OT' ? 150 : 190, 210);
-  for (const x of [806, 1242]) {
+  for (const [x, fouls, on] of [
+    [800, d.foulsHome, d.bonusHome],
+    [1248, d.foulsAway, d.bonusAway],
+  ]) {
+    text(ctx, 'FOULS', x, 300, 34, 130, { weight: 800 });
+    text(ctx, fouls ?? '0', x, 352, 72, 120, { color: C.gold });
     ctx.beginPath();
-    ctx.arc(x, 388, 34, 0, Math.PI * 2);
-    ctx.fillStyle = '#050a22';
+    ctx.arc(x, 430, 32, 0, Math.PI * 2);
+    ctx.fillStyle = on ? C.gold : '#050a22';
     ctx.fill();
-    ctx.strokeStyle = C.dim;
+    ctx.strokeStyle = on ? C.lampRim : C.dim;
     ctx.lineWidth = 3;
     ctx.stroke();
-    text(ctx, 'B', x, 386, 52, 60, { weight: 800, color: C.dim, glow: false });
+    text(ctx, 'B', x, 428, 48, 60, { weight: 900, color: on ? C.navy : C.dim, glow: false });
   }
 
   // Lower left: Kangs kangaroo logo over an angled panel.
@@ -485,7 +518,7 @@ export function drawScoreboard(ctx, w, h, data) {
   ctx.beginPath();
   ctx.moveTo(1024, 512);
   ctx.lineTo(1024, 632);
-  ctx.strokeStyle = 'rgba(255,255,255,.25)';
+  ctx.strokeStyle = C.keyline;
   ctx.lineWidth = 2;
   ctx.stroke();
   text(ctx, 'PLYR', 886, 528, 50, 220, { weight: 800 });

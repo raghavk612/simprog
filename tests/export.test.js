@@ -13,7 +13,7 @@ const fullSeason = (difficulty, seed) => {
 
 for (const difficulty of ['rookie', 'standard', 'elite']) {
   test(`export of a full ${difficulty} season is under 1 MB and re-imports valid`, () => {
-    const s = fullSeason(difficulty, 31);
+    const s = fullSeason(difficulty, 32);
     assert.ok(s.finished && s.results.length >= 10, 'fixture: the season was played');
     const text = E.exportJson(s),
       old = JSON.stringify(s, null, 2);

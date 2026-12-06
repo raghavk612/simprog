@@ -1,0 +1,16 @@
+/* The Standings page on a phone (shared rules: standings.css, whose container rules stack the page and put the last
+   five games under each school's name). Every selector here starts with :root[data-mode='compact']. */
+
+/* The page's parts sit closer, and the trophy case keeps to the phone's narrow gutters. */
+:root[data-mode='compact'] .lg-page {
+  gap: 24px;
+}
+:root[data-mode='compact'] .tc {
+  padding: 18px 14px 20px;
+}
+:root[data-mode='compact'] .ld-card {
+  gap: 12px;
+}
+:root[data-mode='compact'] .ld-val {
+  font-size: calc(38px * var(--ts, 1) * var(--ls, 1));
+}

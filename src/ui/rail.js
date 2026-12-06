@@ -1,14 +1,19 @@
 // The context rail beside Journal, Bracket and Standings (seasonModel.js railModel says what it holds): the next
 // game, the last result and the top four. From 1440 px it is a 320 px column to the right of the page; below that it
 // follows the page. Information and secondary links only: the purple way forward stays in the page's header.
-import { t, formatDate } from '../i18n/index.js';
+// The next game and the last result are matchup cards in the bar tile's language (css/matchup.css .mu): a dark board
+// with the two crests, and between them the gold plate that says home or away, or the result between the two scores.
+import { t, formatDate, formatNumber } from '../i18n/index.js';
+import { crestText, opponentLogo } from '../logos.js';
 import { pctText } from './lists.js';
 import { state } from './store.js';
-import { html, esc, oppMark, crestText, btn } from './markup.js';
+import { html, esc, btn, LOGO_WHITE } from './markup.js';
 import { railModel } from './seasonModel.js';
+import { crestHtml } from './views/crest.js';
 
-const crest = n =>
-  oppMark(n, 'rail-crest', `<span class="rail-crest ph" aria-hidden="true">${esc(crestText(n))}</span>`);
+// A side's crest (views/crest.js): the Kangs' own mark, a school's logo, or its letters where it has none.
+const crest = (name, own = false) =>
+  crestHtml('mu', { logo: own ? LOGO_WHITE : opponentLogo(name), letters: crestText(name), own });
 const go = (v, label) => `<button class="secondary small" data-view="${v}">${label}</button>`;
 const card = (cls, title, body) =>
   html`
@@ -18,12 +23,20 @@ const card = (cls, title, body) =>
     </section>`;
 
 function nextCard(n) {
-  const where = t(n.home ? 'game.homeGame' : 'game.awayGame');
+  const kangs = t('game.kangs');
   return card(
     'rail-next',
     t('bracket.status.next'),
     html`
-      <p class="rail-team">${crest(n.name)}<b>${esc(n.name)}</b><span class="rail-tag">${where}</span></p>
+      <div class="mu-box">
+      <p class="mu mu-next">
+        <span class="mu-side">${crest(kangs, true)}<b class="mu-name">${esc(kangs)}</b></span>
+        <span class="mu-mid">
+          <b class="mu-plate">${t(n.home ? 'gameday.vs' : 'nextgame.away')}</b><span class="mu-where">${t(n.home ? 'game.homeGame' : 'game.awayGame')}</span>
+        </span>
+        <span class="mu-side">${crest(n.name)}<b class="mu-name">${esc(n.name)}</b></span>
+      </p>
+      </div>
       <dl class="rail-facts">
         <div><dt>${t('rail.theirRecord')}</dt><dd>${n.record ? `${n.record.w}–${n.record.l}` : '—'}</dd></div>
         <div><dt>${t('game.style')}</dt><dd>${n.style ? t(`style.${n.style}`) : t('game.unscouted')}</dd></div>
@@ -33,13 +46,22 @@ function nextCard(n) {
   );
 }
 function lastCard(r) {
+  const kangs = t('game.kangs'),
+    score = (n, top) => `<b class="mu-score${top ? ' top' : ''}">${formatNumber(n)}</b>`;
   return card(
     'rail-last',
     t('rail.last'),
     html`
-      <p class="rail-result">
-        <b class="${r.won ? 'win' : 'loss'}"><span aria-hidden="true">${r.won ? 'W' : 'L'}</span><span class="sr-only">${t(r.won ? 'result.win' : 'result.loss')}</span></b><span>${esc(r.opponent)}<small>${esc(formatDate(r.date))}</small></span><strong>${r.for}–${r.against}</strong>
+      <div class="mu-box">
+      <p class="mu mu-final">
+        <span class="mu-side">${crest(kangs, true)}<span class="sr-only">${esc(kangs)}</span>${score(r.for, r.won)}</span>
+        <span class="mu-mid">
+          <b class="mu-plate ${r.won ? 'mu-win' : 'mu-loss'}"><span aria-hidden="true">${t(r.won ? 'journal.col.w' : 'journal.col.l')}</span><span class="sr-only">${t(r.won ? 'result.win' : 'result.loss')}</span></b>
+        </span>
+        <span class="mu-side">${score(r.against, !r.won)}<span class="sr-only">${esc(r.opponent)}</span>${crest(r.opponent)}</span>
       </p>
+      </div>
+      <p class="rail-when">${esc(r.opponent)} · ${esc(formatDate(r.date))}</p>
       ${btn(t('journal.replay'), 'result', 'secondary small', `data-index="${r.index}"`)}`,
   );
 }

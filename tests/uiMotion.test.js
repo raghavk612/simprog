@@ -11,6 +11,7 @@ import {
   finishAll,
   playOnce,
   afterMotion,
+  flip,
 } from '../src/ui/uiMotion.js';
 
 test('a hold confirms at 700 ms, drains before it, and a click without a press asks first', () => {
@@ -127,6 +128,136 @@ test('afterMotion counts on the frame clock tween() uses: a wait that runs out i
   } finally {
     [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame, globalThis.document] = saved;
   }
+});
+// An element for flip: where it stands now, the animations started on it (`moves`, each with its keyframes, options and
+// whether it was told to finish early), and its page with or without reduced motion.
+function flipEl(top, { reduced = false } = {}) {
+  const moves = [];
+  return {
+    moves,
+    ownerDocument: fakeEl({ reduced }).ownerDocument,
+    getBoundingClientRect: () => ({ left: 10, top, width: 300, height: 40 }),
+    animate(frames, options) {
+      const move = { frames, options, finishCalled: false };
+      move.finished = new Promise(end => {
+        move.end = end;
+      });
+      move.finish = () => {
+        move.finishCalled = true;
+        move.end();
+      };
+      moves.push(move);
+      return move;
+    },
+  };
+}
+const boxAt = top => ({ left: 10, top, width: 300, height: 40 });
+test('flip starts each element over the box it had before and moves it home, within the flight time', () => {
+  // Arrange: two rows that swapped places, and one that stayed
+  const up = flipEl(100),
+    down = flipEl(144),
+    still = flipEl(188),
+    before = new Map([
+      [up, boxAt(144)],
+      [down, boxAt(100)],
+      [still, boxAt(188)],
+    ]);
+
+  // Act
+  const plays = flip([up, down, still], el => before.get(el));
+
+  // Assert
+  assert.equal(plays, true);
+  assert.deepEqual(up.moves[0].frames, [{ transform: 'translate(0px, 44px)' }, { transform: 'none' }]);
+  assert.deepEqual(down.moves[0].frames, [{ transform: 'translate(0px, -44px)' }, { transform: 'none' }]);
+  assert.equal(up.moves[0].options.duration, MOTION_MS.flight);
+  assert.equal(up.moves[0].options.delay, 0, 'at once, unless a delay is asked for');
+  assert.equal(still.moves.length, 0, 'a row in its old place does not move');
+  finishAll();
+});
+test('any input lands a flip at once, and one that ended by itself is not ended again', async () => {
+  // Arrange
+  const row = flipEl(100);
+  flip([row], () => boxAt(60));
+
+  // Act: an input
+  finishAll();
+
+  // Assert
+  assert.equal(row.moves[0].finishCalled, true);
+
+  // Arrange: another, which ends by itself
+  const later = flipEl(100);
+  flip([later], () => boxAt(60));
+
+  // Act
+  later.moves[0].end();
+  await settle();
+  finishAll();
+
+  // Assert
+  assert.equal(later.moves[0].finishCalled, false);
+});
+test('a delayed flip holds its elements at their old boxes until it starts', () => {
+  const row = flipEl(100);
+  flip([row], () => boxAt(60), { delay: MOTION_MS.screen });
+  assert.equal(row.moves[0].options.delay, MOTION_MS.screen);
+  assert.equal(row.moves[0].options.fill, 'backwards');
+  finishAll();
+});
+test('a flip whose animations never report an end is landed by its own timer, after the delay, the move and a beat', t => {
+  // Arrange: the clock by hand
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const row = flipEl(100),
+    longest = MOTION_MS.screen + MOTION_MS.flight + MOTION_MS.feedback;
+  flip([row], () => boxAt(60), { delay: MOTION_MS.screen });
+
+  // Act and assert: not a moment early
+  t.mock.timers.tick(longest - 1);
+  assert.equal(row.moves[0].finishCalled, false);
+  t.mock.timers.tick(1);
+  assert.equal(row.moves[0].finishCalled, true, 'the backstop landed it');
+
+  // and it is no longer among the motions an input ends
+  row.moves[0].finishCalled = false;
+  finishAll();
+  assert.equal(row.moves[0].finishCalled, false);
+});
+test('a flip that ended, by itself or on an input, leaves no timer behind', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const byInput = flipEl(100),
+    byItself = flipEl(100);
+  flip([byInput], () => boxAt(60));
+  finishAll();
+  byInput.moves[0].finishCalled = false;
+  flip([byItself], () => boxAt(60));
+  byItself.moves[0].end();
+  await Promise.resolve().then(() => Promise.resolve()); // the animations' end reaches the flip
+
+  t.mock.timers.tick(MOTION_MS.celebrate);
+
+  assert.equal(byInput.moves[0].finishCalled, false);
+  assert.equal(byItself.moves[0].finishCalled, false);
+});
+test('flip plays nothing under reduced motion, with no box to start from, or when nothing moved', () => {
+  const reduced = flipEl(100, { reduced: true });
+  assert.equal(
+    flip([reduced], () => boxAt(60)),
+    false,
+  );
+  assert.equal(reduced.moves.length, 0);
+
+  const unknown = flipEl(100);
+  assert.equal(
+    flip([unknown], () => null),
+    false,
+  );
+  assert.equal(
+    flip([unknown], () => boxAt(100)),
+    false,
+    'the same place',
+  );
+  assert.equal(unknown.moves.length, 0);
 });
 test('the motion limits in script match the stylesheet’s tokens', () => {
   const css = fs.readFileSync(new URL('../src/ui/css/game.css', import.meta.url), 'utf8');

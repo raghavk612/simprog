@@ -9,7 +9,7 @@ import { arena, app, modal } from './page.js';
 import { btn, html, esc, hintJ } from './markup.js';
 import { noteWeek } from './screens/results.js';
 import { resetFast } from './playback.js';
-import { demoClose as closeGame, clockOf } from './fastsim.js';
+import { demoClose as closeGame, clockText, liveClock } from './fastsim.js';
 
 // Judge demo: a repeatable mid-season save kept under its own key, so a player's own season is never overwritten.
 // It walks through DEMO_VIEWS (route names), from Home, with the steps in the locales (demo.steps); J jumps to the final
@@ -104,7 +104,7 @@ export function demoClose() {
       opp: E.opponent(state).opponent,
       home: m.home,
       away: m.away,
-      clock: clockOf(m.possession),
+      clock: clockText(liveClock(m).sec),
     }),
     { type: 'success', title: t('demo.jumpedTitle') },
   );

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import en from '../src/i18n/locales/en.js';
 import { formatDate, setLanguage } from '../src/i18n/index.js';
-import { clockOf } from '../src/ui/fastsim.js';
+import { clockText, liveClock, eventClock } from '../src/gameClock.js';
 import {
   tickerHtml,
   tickerModel,
@@ -47,7 +47,7 @@ test('a live game leads with the score, the quarter and the clock', () => {
 
   // Assert
   assert.equal(model.items[0].id, 'score');
-  assert.equal(model.items[0].text, `Kangs ${m.home}–${m.away} ${opp} · Q1 ${clockOf(m.possession)}`);
+  assert.equal(model.items[0].text, `Kangs ${m.home}–${m.away} ${opp} · 1st ${clockText(liveClock(m).sec)}`);
 });
 
 test('a live game lists the last three plays from the log, newest first, and nothing else', () => {
@@ -99,13 +99,16 @@ test('a game just tipped off shows the opening score and no plays', () => {
   // Arrange
   const { live } = saves(),
     opp = live.schedule[live.week].opponent,
-    tipped = { ...live, match: { ...live.match, possession: 0, home: 0, away: 0, events: [] } };
+    tipped = {
+      ...live,
+      match: { ...live.match, possession: 0, home: 0, away: 0, events: [], clock: { period: 1, sec: 480 } },
+    };
 
   // Act
   const model = tickerModel(tipped);
 
   // Assert
-  assert.deepEqual(model, { mode: 'live', items: [{ id: 'score', text: `Kangs 0–0 ${opp} · Q1 8:00` }] });
+  assert.deepEqual(model, { mode: 'live', items: [{ id: 'score', text: `Kangs 0–0 ${opp} · 1st 8:00` }] });
 });
 
 test('what the screen has not shown yet stays off the live ticker', () => {
@@ -136,8 +139,16 @@ test('the quarter and the clock are the presented possession’s, with its score
     saved = tickerModel(later).items[0].text;
 
   // Assert
-  assert.match(shown, new RegExp(`^Kangs 2–0 .* · Q1 ${clockOf(earlier)}$`), shown);
-  assert.match(saved, new RegExp(` · Q2 ${clockOf(20)}$`), 'with nothing shown, the save’s own');
+  assert.match(
+    shown,
+    new RegExp(`^Kangs 2–0 .* · 1st ${clockText(eventClock(later.match, earlier).sec)}$`),
+    shown,
+  );
+  assert.match(
+    saved,
+    new RegExp(` · 2nd ${clockText(liveClock(later.match).sec)}$`),
+    'with nothing shown, the save’s own',
+  );
 });
 
 test('held-back plays are counted off the log before a play with no player is left out', () => {
@@ -169,7 +180,7 @@ test('overtime is named instead of a fifth quarter', () => {
   const score = tickerModel(overtime).items[0].text;
 
   // Assert
-  assert.match(score, new RegExp(` · ${en.bug.ot} ${clockOf(66)}$`));
+  assert.match(score, new RegExp(` · ${en.bug.ot} ${clockText(liveClock(overtime.match).sec)}$`));
 });
 
 test('the season ticker leads with the last result, then the table place and the next game', () => {

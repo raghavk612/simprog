@@ -1,0 +1,745 @@
+/* The Standings page (src/ui/views/standings.js, src/ui/screens/standings.js): what the laptop and the phone layouts
+   share. A broadcast graphic in the game's own language: every plate leans at the one angle (--slant), the type is the
+   display face in italic capitals, and gold means yours and earned. The rail's matchup cards beside it are
+   matchup.css, which loads right after this file.
+
+   - The League table (.lg): a real table laid out as a grid, so a row is one slanted plate that can move. The plate is
+     the row's ::before, skewed, so the row stays a rectangle; the place stands on its own darker plate, and the
+     Kangs' row is the gold one, lit. Under 560px of room the last-five strip goes under the school's name.
+   - The season leaders (.ld): five plates, each a button with the player's portrait on the purple of a player card.
+   - The trophy case (.tc): a dark case that stays dark in light mode, like the drawn panels. A trophy is three tones
+     (--tc-m, --tc-s, --tc-l): gold and lit when earned, one dark tone when locked. Side by side on a shelf where there
+     is room, a list (trophy left, words right) where there is not.
+
+   Every layout here follows the room its part has and the text size, not the window: .lg-box, .lg, .ld and .tc are
+   size containers whose font size is the text size setting's, and their breakpoints are in em, so a part re-arranges
+   when its words stop fitting (large text on a phone). standings.full.css and standings.compact.css hold only what
+   one layout needs. High contrast and forced colours are at the end of a11y.css. */
+
+/* ---- The page: one column, or the table beside the leaders with the trophy case under both ---- */
+.lg-box {
+  container: lg-box / inline-size;
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+.lg-page {
+  --lg-lean: calc(-1 * atan(var(--slant)));
+  --lg-edge: 9px; /* the room a plate's slanted ends take inside its box */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 30px 28px;
+  align-items: start;
+}
+@container lg-box (min-width: 58.75em) {
+  .lg-page {
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+  }
+  .lg-page > .tc {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A part's heading, with the Season's colour as a slanted tick, and the line under it. */
+.lg-h {
+  position: relative;
+  margin: 0;
+  padding-left: 18px;
+  font: italic 800 calc(26px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.lg-h::before {
+  content: '';
+  position: absolute;
+  top: 0.1em;
+  bottom: 0.1em;
+  left: 3px;
+  width: 7px;
+  background: var(--sec-season-text);
+  transform: skewX(var(--lg-lean));
+}
+.lg-note {
+  max-width: 68ch;
+  margin: 8px 0 0;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.5;
+}
+
+/* ---- The League table ---- */
+.lg {
+  container: lg / inline-size;
+  min-width: 0;
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+.lg-table {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) repeat(4, auto) auto;
+  gap: 5px 14px;
+  width: 100%;
+  margin-top: 14px;
+  color: var(--ink);
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+  font-variant-numeric: tabular-nums;
+}
+.lg-table :is(thead, tbody) {
+  display: contents;
+}
+.lg-table tr {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.lg-table :is(th, td) {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+}
+.lg-table .lg-head th {
+  padding-block: 2px;
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+/* a row's plate */
+.lg-row {
+  min-height: 48px;
+}
+.lg-row::before {
+  content: '';
+  position: absolute;
+  inset: 0 var(--lg-edge);
+  z-index: -1;
+  background: var(--panel);
+  transform: skewX(var(--lg-lean));
+}
+/* the place, on its own plate at the row's leading edge, with the places gained or lost beside it */
+.lg-table .lg-rank {
+  position: relative;
+  isolation: isolate;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 10px 0 calc(var(--lg-edge) + 10px);
+}
+.lg-table .lg-head .lg-rank {
+  align-self: center;
+}
+.lg-row .lg-rank::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 var(--lg-edge);
+  z-index: -1;
+  background: var(--panel-2);
+  transform: skewX(var(--lg-lean));
+}
+.lg-rank b {
+  min-width: 1.3em;
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  text-align: center;
+}
+.lg-move {
+  min-width: 2.1em;
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1 var(--body);
+  white-space: nowrap;
+}
+.lg-move.up {
+  color: var(--good);
+}
+.lg-move.down {
+  color: var(--bad);
+}
+/* the crest and the name */
+.lg-table .lg-team {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 7px;
+}
+.lg-crest {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--art-ink);
+  color: var(--art-dark);
+}
+.lg-crest > img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.lg-crest.lg-own {
+  padding: 5px;
+  background: var(--pc-face-2);
+}
+.lg-crest.lg-letters {
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.02em;
+}
+.lg-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: italic 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+/* the figures */
+.lg-table .lg-num {
+  min-width: 1.2em;
+  font-family: var(--display);
+  font-weight: 700;
+  text-align: right;
+}
+.lg-row .lg-num {
+  font-size: calc(19px * var(--ts, 1) * var(--ls, 1));
+}
+/* the last five games: W on the good tone, L on the bad one, an empty place for a game not yet played */
+.lg-table .lg-form {
+  justify-self: end;
+  padding-right: calc(var(--lg-edge) + 12px);
+  text-align: right;
+}
+.lg-dots {
+  display: inline-flex;
+  gap: 3px;
+  vertical-align: middle;
+}
+.lg-dot {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(21px * var(--ts, 1) * var(--ls, 1));
+  height: calc(21px * var(--ts, 1) * var(--ls, 1));
+  border: 1.5px dashed var(--line-2);
+  border-radius: 50%;
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+.lg-dot.w {
+  border: 1.5px solid var(--good);
+  background: var(--good-soft);
+  color: var(--good);
+}
+.lg-dot.l {
+  border: 1.5px solid var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+/* The Kangs' row: the gold plate, lit, with the place in gold on the dark. It passes over the others when the rows
+   reorder. */
+.lg-row.you {
+  z-index: 1;
+  color: var(--art-dark);
+}
+.lg-row.you::before {
+  background: var(--tier-gold);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--tier-gold) 62%, var(--art-ink)),
+    0 0 26px color-mix(in srgb, var(--tier-gold) 48%, transparent);
+}
+.lg-row.you .lg-rank {
+  color: var(--tier-gold);
+}
+.lg-row.you .lg-rank::before {
+  background: var(--art-dark);
+}
+.lg-row.you .lg-move {
+  color: var(--tier-gold);
+}
+.lg-row.you .lg-dot:not(.w, .l) {
+  border-color: color-mix(in srgb, var(--art-dark) 55%, transparent);
+}
+/* Short of room (a phone, a narrow column): the last five go under the name, and the place spans both lines. */
+@container lg (max-width: 35em) {
+  .lg-table {
+    grid-template-columns: auto minmax(0, 1fr) repeat(4, auto);
+    column-gap: 9px;
+  }
+  .lg-table .lg-head .lg-form {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* the place over its move, in a narrow plate that spans both lines */
+  .lg-row .lg-rank {
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 6px 0 calc(var(--lg-edge) + 5px);
+  }
+  .lg-table .lg-head .lg-rank {
+    padding: 0 6px 0 calc(var(--lg-edge) + 5px);
+  }
+  .lg-move:empty {
+    display: none;
+  }
+  .lg-table .lg-team {
+    gap: 8px;
+    padding-block: 7px 2px;
+  }
+  .lg-crest {
+    width: 30px;
+    height: 30px;
+  }
+  .lg-table .lg-num {
+    min-width: 0.9em;
+  }
+  .lg-row .lg-form {
+    grid-area: 2 / 2 / auto / -1;
+    justify-self: start;
+    padding: 0 0 8px;
+  }
+  /* the last figure keeps clear of the plate's slanted end */
+  .lg-table tr > .lg-num:nth-last-child(2) {
+    padding-right: calc(var(--lg-edge) + 8px);
+  }
+  .lg-name {
+    font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  }
+}
+/* Shorter still (large text on a phone): the name has a line to itself, the figures stay under their headings on the
+   next, and the last five follow. */
+@container lg (max-width: 20em) {
+  .lg-row .lg-rank {
+    grid-row: 1 / span 3;
+  }
+  .lg-row .lg-team {
+    grid-column: 2 / -1;
+  }
+  .lg-row .lg-num {
+    grid-row: 2;
+    padding-bottom: 4px;
+  }
+  .lg-row .lg-num:nth-child(3) {
+    grid-column: 3;
+  }
+  .lg-row .lg-num:nth-child(4) {
+    grid-column: 4;
+  }
+  .lg-row .lg-num:nth-child(5) {
+    grid-column: 5;
+  }
+  .lg-row .lg-num:nth-child(6) {
+    grid-column: 6;
+  }
+  .lg-row .lg-form {
+    grid-row: 3;
+  }
+}
+
+/* ---- The season leaders ---- */
+.ld {
+  container: ld / inline-size;
+  min-width: 0;
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+.ld-list {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ld-list > li {
+  margin: 0;
+}
+.ld-card {
+  --ld-port: 76px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 78px;
+  padding: 0 calc(var(--lg-edge) + 16px) 0 var(--lg-edge);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.ld-card::before,
+.ld-card::after {
+  content: '';
+  position: absolute;
+  inset: 0 var(--lg-edge);
+  z-index: -1;
+  transform: skewX(var(--lg-lean));
+}
+.ld-card::before {
+  background: var(--panel);
+}
+/* the gold edge along the foot, which grows under the pointer and the focus as a tab's bar does */
+.ld-card::after {
+  top: auto;
+  height: 4px;
+  background: var(--tier-gold);
+  transform: skewX(var(--lg-lean)) scaleX(0.16);
+  transform-origin: 0 50%;
+  transition: transform var(--t-hover) var(--ease-game);
+}
+button.ld-card:is(:hover, :focus-visible)::after {
+  transform: skewX(var(--lg-lean));
+}
+button.ld-card:hover {
+  filter: none;
+}
+button.ld-card:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+/* the portrait, on the purple of a player card, in a frame at the plate's angle */
+.ld-port {
+  align-self: stretch;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  width: var(--ld-port);
+  border-right: 3px solid var(--tier-gold);
+  background: var(--pc-face-2);
+  transform: skewX(var(--lg-lean));
+}
+/* head and shoulders: the portrait is wider than its frame and cut off at the chest */
+.ld-port > svg {
+  flex: none;
+  width: calc(var(--ld-port) * 1.34);
+  height: auto;
+  margin-bottom: calc(var(--ld-port) * -0.6);
+  transform: skewX(calc(-1 * var(--lg-lean)));
+}
+.ld-port svg > rect:first-child {
+  display: none;
+}
+.ld-id {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding-block: 10px;
+}
+.ld-stat {
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.15 var(--display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ld-name {
+  overflow-wrap: anywhere;
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.ld-wait {
+  color: var(--ink-2);
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.3;
+}
+/* the figure: big italic numerals in the score's colour, in a box as wide as its widest value so a count never
+   shifts the name */
+.ld-val {
+  min-width: 2.3em;
+  color: var(--score);
+  font: italic 800 calc(44px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.ld-none {
+  padding-left: calc(var(--lg-edge) + 18px);
+}
+.ld-none::after {
+  display: none;
+}
+.ld-none > .ld-id {
+  grid-column: 1 / span 2;
+}
+.ld-none > .ld-val {
+  color: var(--ink-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.a11y-reduced-motion) button.ld-card {
+    transition: transform var(--t-hover) var(--ease-game);
+  }
+  :root:not(.a11y-reduced-motion) button.ld-card:hover {
+    transform: translateY(-2px);
+  }
+}
+/* Beside the table (.lg-box at two columns) the leaders are as tall as it: the five plates share the height the table
+   has, so the two columns end together and no room is left empty under the leaders. A plate is never shorter than its
+   own words need, so with few schools (a short table) the leaders simply run on past it. */
+@container lg-box (min-width: 58.75em) {
+  .ld {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .ld-list {
+    flex: 1;
+    grid-auto-rows: minmax(min-content, 1fr);
+    gap: 10px;
+  }
+  .ld-list > li {
+    display: grid;
+  }
+  .ld-card {
+    --ld-port: 112px;
+    min-height: 100px;
+  }
+  .ld-val {
+    min-width: 1.9em;
+    font-size: calc(60px * var(--ts, 1) * var(--ls, 1));
+  }
+  .ld-name {
+    font-size: calc(25px * var(--ts, 1) * var(--ls, 1));
+  }
+}
+/* Short of room for the name beside the figure (large text on a phone): the figure goes under the name. */
+@container ld (max-width: 22em) {
+  .ld-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .ld-port {
+    grid-row: 1 / span 2;
+  }
+  .ld-id {
+    padding-block: 10px 4px;
+  }
+  .ld-val {
+    grid-column: 2;
+    justify-self: start;
+    min-width: 0;
+    padding-bottom: 10px;
+    text-align: left;
+  }
+  .ld-none > .ld-val {
+    display: none;
+  }
+}
+
+/* ---- The trophy case ---- */
+.tc {
+  --tc-rim: color-mix(in srgb, var(--art-ink) 22%, var(--art-plate));
+  --tc-cut: 16px;
+  container: tc / inline-size;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: 22px 22px 24px;
+  color: var(--art-ink);
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+/* the case: its rim is the ::before and its dark plate the ::after, 2px inside it, so the cut corners keep their edge */
+.tc::before,
+.tc::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--tc-rim);
+  clip-path: polygon(
+    var(--tc-cut) 0,
+    100% 0,
+    100% calc(100% - var(--tc-cut)),
+    calc(100% - var(--tc-cut)) 100%,
+    0 100%,
+    0 var(--tc-cut)
+  );
+}
+.tc::after {
+  inset: 2px;
+  background: var(--art-plate);
+}
+.tc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+}
+.tc-head > .lg-h {
+  color: var(--art-ink);
+}
+.tc-kicker {
+  flex-basis: 100%;
+  color: var(--tier-gold);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.tc-tally {
+  margin: 0;
+  color: color-mix(in srgb, var(--art-ink) 82%, transparent);
+  font: 600 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+}
+.tc-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(128px * var(--ts, 1) * var(--ls, 1)), 1fr));
+  gap: 22px 0;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* A trophy: one dark tone when locked, three golds and a glow when earned. */
+.tc-item {
+  --tc-m: color-mix(in srgb, var(--art-ink) 15%, var(--art-plate));
+  --tc-s: var(--tc-m);
+  --tc-l: var(--tc-m);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  color: var(--art-ink);
+}
+.tc-item.earned {
+  --tc-m: var(--tier-gold);
+  --tc-s: color-mix(in srgb, var(--tier-gold) 60%, var(--art-dark));
+  --tc-l: color-mix(in srgb, var(--tier-gold) 42%, var(--art-ink));
+}
+/* where it stands: the shelf's plank runs under every trophy of a row */
+.tc-stand {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 112px;
+  border-bottom: 5px solid var(--tc-rim);
+  box-shadow: 0 5px 0 var(--art-dark);
+}
+.tc-svg {
+  flex: none;
+  width: 84px;
+  height: 94px;
+}
+.tc-m {
+  fill: var(--tc-m);
+}
+.tc-s {
+  fill: var(--tc-s);
+}
+.tc-l {
+  fill: var(--tc-l);
+}
+.tc-o {
+  fill: none;
+  stroke: var(--tc-m);
+  stroke-width: 3.5;
+}
+.tc-glow {
+  display: none;
+}
+.tc-item.earned .tc-glow {
+  display: block;
+  position: absolute;
+  bottom: 50px;
+  left: 50%;
+  z-index: -1;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  box-shadow: 0 0 40px 30px color-mix(in srgb, var(--tier-gold) 30%, transparent);
+}
+.tc-item.earned .tc-stand {
+  border-bottom-color: var(--tier-gold);
+}
+/* its plaque: its state in words, the name and what earns it */
+.tc-plaque {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 10px 0;
+}
+.tc-name {
+  overflow-wrap: anywhere;
+  font: italic 800 calc(17px * var(--ts, 1) * var(--ls, 1)) / 1.08 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.tc-item .tc-desc {
+  color: color-mix(in srgb, var(--art-ink) 82%, transparent);
+  font: 500 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+}
+.tc-state {
+  order: -1; /* over the name, so the tags of a row line up whatever the names' lengths; the list reads the name first */
+  align-self: flex-start;
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--art-ink) 55%, transparent);
+  color: color-mix(in srgb, var(--art-ink) 86%, transparent);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.tc-item.earned .tc-state {
+  border-color: var(--tier-gold);
+  background: var(--tier-gold);
+  color: var(--art-dark);
+}
+/* how far a locked one has come, at the plaque's foot so the bars of a row line up */
+.tc-prog {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 5px;
+}
+.tc-bar {
+  flex: 1;
+  overflow: hidden;
+  height: 6px;
+  background: color-mix(in srgb, var(--art-ink) 18%, var(--art-plate));
+}
+.tc-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--tier-silver);
+  transform: scaleX(var(--tc-share, 0));
+  transform-origin: 0 50%;
+}
+.tc-count {
+  color: var(--art-ink);
+  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1 var(--body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Short of room: a list, each trophy on its own short plank with its words beside it. */
+@container tc (max-width: 32.5em) {
+  .tc-shelf {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .tc-item {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .tc-stand {
+    flex: none;
+    width: 84px;
+    height: 88px;
+  }
+  .tc-svg {
+    width: 72px;
+    height: 81px;
+  }
+  .tc-plaque {
+    padding: 2px 0 0;
+  }
+}

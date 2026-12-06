@@ -106,6 +106,12 @@ test('sanitize: ?nan=off|show switches every guarded shader through one shared u
   assert.equal(nanModeFromUrl('?perf&nan=show'), 'show');
   assert.equal(nanModeFromUrl('?nan=bogus'), 'on');
   assert.equal(nanModeFromUrl(''), 'on');
+  // names every object inherits are no modes
+  for (const m of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+    assert.equal(nanModeFromUrl(`?nan=${m}`), 'on', m);
+    setNanMode(m);
+    assert.equal(NAN_UNIFORMS.kNanMode.value, 0, m);
+  }
   const p = new SanitizePass(),
     d = new DofPass({ near: 0.1, far: 100 }, new DepthGrab());
   assert.equal(p.material.uniforms.kNanMode, NAN_UNIFORMS.kNanMode, 'the sanitize pass shares the object');

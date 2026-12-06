@@ -545,7 +545,13 @@ export default {
     rebound: 'Rebound',
   },
   contest: { open: 'open look', tight: 'tight look', contested: 'contested look' },
-  outcome: { made: 'made', miss: 'miss', block: 'block', steal: 'steal' },
+  outcome: {
+    made: 'made',
+    miss: 'miss',
+    block: 'block',
+    steal: 'steal',
+    turnover: 'turnover',
+  },
   impact: {
     repertoire: 'Move repertoire',
     skill: 'Skill',
@@ -677,6 +683,8 @@ export default {
       pctFull: 'Winning percentage',
       gb: 'GB',
       gbFull: 'Games behind the leader',
+      form: 'Form',
+      formFull: 'Last five games, newest last',
     },
   },
   ending: {
@@ -1232,10 +1240,10 @@ export default {
     rpg: 'Rebounds Per Game',
     bpg: 'Blocks Per Game',
     spg: 'Steals Per Game',
-    value: '{{name}} at {{value}}',
     none: 'appears after your first game',
     note: 'Simulated statistics from your season.',
     est: 'Estimates built from {{src}}. Your stats take over after the first game.',
+    open: 'Open profile',
   },
   stat: {
     gp: 'GP',
@@ -1271,6 +1279,10 @@ export default {
     starters: 'Starters',
     bench: 'Bench',
     team: 'Team',
+    ft: 'FT',
+    pf: 'PF',
+    fo: 'FO',
+    fouledOut: 'Fouled out',
   },
   tier: { rookie: 'Rookie', standard: 'All-Star', elite: 'Hall of Fame' },
   arch: {
@@ -1333,11 +1345,26 @@ export default {
   },
   bug: {
     aria: 'Scoreboard',
-    q: 'Q{{n}}',
     ot: 'OT',
-    poss: 'Poss {{n}}',
     timeouts: '{{n}} timeouts left',
     slogan: 'Always rising',
+    period: {
+      1: '1st',
+      2: '2nd',
+      3: '3rd',
+      4: '4th',
+    },
+    otN: '{{n}}OT',
+    shot: 'Shot',
+    shotTitle: 'Shot clock: seconds left when the last shot went up',
+    fouls: 'Fouls',
+    bonus: 'Bonus',
+    call: {
+      pf1: '{{name}}: 1 foul.',
+      pf: '{{name}}: {{n}} fouls.',
+      bonusHome: 'Kangs: 5 team fouls, the visitors are in the bonus.',
+      bonusAway: 'Visitors: 5 team fouls, the Kangs are in the bonus.',
+    },
   },
   drill: {
     shooting: {
@@ -1925,7 +1952,6 @@ export default {
     set: '{{name}} is the captain.',
   },
   ach: {
-    kicker: 'Progress',
     title: 'Achievements',
     count: '{{n}} of {{of}} earned',
     progress: '{{n}} / {{of}}',
@@ -1941,6 +1967,7 @@ export default {
       fullStrength: { name: 'Full Strength', desc: 'Start a game with all five starters at 80+ energy.' },
       champion: { name: 'Varsity Champion', desc: 'Win the title on the Varsity level.' },
     },
+    case: 'Trophy case',
   },
   arc: {
     title: 'Development arc',
@@ -2097,10 +2124,10 @@ export default {
     shotType: 'Shot type: a dunk starts as much as {{hi}} pp better, a step-back three {{lo}} pp.',
     space: 'Space: an open look adds up to {{n}} pp, a tight look takes away up to {{n}} pp.',
     tactics:
-      'Tactics: {{scout}} pp once you have scouted, plus up to 4 pp from press or inbox answers. Right now: {{pp}} pp.',
+      'Tactics: {{scout}} pp once you have scouted, and turnovers a game change for each team (visitors +{{to}}, Kangs −{{to}}); plus up to 4 pp from press or inbox answers. Right now: {{pp}} pp.',
     repertoire:
       'Move repertoire: defenses read a team with few moves. With the whole skill tree locked, every Kangs shot loses {{max}} pp, less with each move you unlock. Right now: {{pp}} pp.',
-    diff: 'Difficulty: {{level}} changes every Kangs shot by {{pp}} pp.',
+    diff: 'Difficulty: {{level}} moves every Kangs shot by {{pp}} pp and every visitors’ shot by {{opp}} pp, and the visitors lose the ball about {{to}} more times a game than the Kangs.',
     boost: 'A timeout adds {{n}} pp for the next few possessions.',
     total: 'With today’s averages and before shot type and space, a typical Kangs shot is about {{n}}%.',
     note: 'Steals and blocks are decided before the shot chance. This is a game model, not a prediction of real basketball.',
@@ -2264,5 +2291,27 @@ export default {
     scorer: 'Top scorer: {{name}}, {{value}} PPG',
     tokens: 'Last game: +{{n}} tokens',
     topic: 'Topic: {{topic}}',
+  },
+  standings: {
+    noForm: 'No games on record',
+    up: {
+      one: 'Up {{n}} place',
+      many: 'Up {{n}} places',
+      other: 'Up {{n}} places',
+    },
+    down: {
+      one: 'Down {{n}} place',
+      many: 'Down {{n}} places',
+      other: 'Down {{n}} places',
+    },
+  },
+  sub: {
+    sit: '{{a}} sits with {{pf}} fouls; {{b}} checks in.',
+    back: '{{a}} checks back in for {{b}}.',
+    out: '{{a}} fouls out; {{b}} checks in.',
+    gone: '{{a}} fouls out.',
+    on: '{{a}} has five fouls, but nobody can come in: he plays on.',
+    oppOut: '{{a}} fouls out.',
+    stay: '{{a}} fouls out; {{b}} stays in.',
   },
 };

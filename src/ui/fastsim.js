@@ -13,15 +13,14 @@ import { timeoutSymptom } from './lessons.js';
 
 // A close game: within five, inside quarterReport's six-point line (down six asks for pressure, up six is safe).
 export const CLOSE_MARGIN = 5;
-// The last two minutes: the clock shows two possessions a minute, eight minutes a quarter (game.js scoreBug), so the
-// fourth quarter's 2:00 comes after possession 60.
+// The last two minutes: sixteen possessions share a quarter's eight minutes, so about 2:00 is left in the fourth after
+// possession 60 (eventClock's even share; the real clock, engine.js runClock, is within a few seconds of it).
 export const LATE_FROM = 60;
-const REGULATION = 64,
-  OT_LENGTH = 5; // engine.js possession(): the game ends after 64, or after each further 5, once the score is not tied
+const REGULATION = E.RULES.regulation,
+  OT_LENGTH = E.RULES.perOvertime; // engine.js possession(): the game ends after 64, or after each further 5, once the score is not tied
 
-// What the clock shows after a number of possessions, and the period (as game.js scoreBug draws them).
-export const clockOf = n => `${Math.max(0, 8 - Math.floor((n ? ((n - 1) % 16) + 1 : 0) / 2))}:00`;
-export const periodOf = n => (n > REGULATION ? 0 : Math.max(1, Math.min(4, Math.ceil(n / 16)))); // 0: overtime
+// The game clock (gameClock.js), for the demo, the ticker and the score bug.
+export { clockText, liveClock, eventClock } from '../gameClock.js';
 
 // The plays the crowd reacts to (playback.js crowdReaction): a made three or dunk by either team, the Kangs' steals,
 // and every block.
@@ -29,6 +28,15 @@ export const bigShot = c => c?.outcome === 'made' && (c.three || isDunk(c.kind))
 export const bigPlay = c =>
   bigShot(c) || (c?.team === 'home' && c.outcome === 'steal') || c?.outcome === 'block';
 
+// The sounds a play makes (playback.js reportPlay plays each, through audio.js, so mute and the sound toggles hold): made
+// baskets swish, misses hit the rim, blocks and steals their own cue; a foul adds the referee's whistle, and a turnover
+// that is not a steal (a travel, a bad pass out of bounds, a charge, the shot clock) is the whistle alone.
+export const cuesOf = c => {
+  if (c?.outcome === 'turnover') return ['whistle'];
+  const shot =
+    c?.outcome === 'made' ? (c.three ? 'three' : 'swish') : c?.outcome === 'miss' ? 'rim' : c?.outcome;
+  return c?.foul ? [shot, 'whistle'] : [shot];
+};
 export const closeLate = m => !!m && m.possession >= LATE_FROM && Math.abs(m.home - m.away) <= CLOSE_MARGIN;
 // The next possession can end the game: the last of regulation or of an overtime period.
 export const lastNext = m =>
