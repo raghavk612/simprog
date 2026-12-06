@@ -31,3 +31,4 @@ Ruling: promote M1 (sprint to the line), M2 (play call never shows the Kangs' FT
 Task 3: minor (deferred): M3 charge has no contact/fall
 Task 3: minor (deferred): M6 0.25 s rebound and 0.1 s hold after a missed last FT
 Task 3: minor (deferred): M7 full trace takes ~40 min
+Task 3: fix round 1 back (b4a5518, report 2b32737; 1026/1026; trace 22 old scenes identical). Concerns: no cut on court/follow/player cams so walk stays 0.65 s; no official drawn for the bounce pass; M3 deferred. Scoped re-review dispatched (sonnet).
