@@ -334,3 +334,57 @@ test('teamTotals of an older result has no visitors’ shots, takes the Kangs’
   assert.equal(T.away.reb, 0);
   assert.equal(T.away.ast, r.stats.away.assists);
 });
+
+// ---- Threes are counted by what the shot did, not by what the possession scored (a blocked three put back for two) ----
+const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
+const fullGame = seed => {
+  const s = game(seed);
+  E.startMatch(s);
+  const halves = [];
+  while (s.match) {
+    E.possession(s);
+    if (s.match && E.BREAKS.includes(s.match.possession)) halves.push(structuredClone(s));
+  }
+  return { r: s.results[0], breaks: halves };
+};
+test('a blocked three that is put back for two is a missed three and a made two, for either team', () => {
+  // Arrange: one possession; each side's three is blocked, recovered and put back
+  const s = upTo(game(), 1),
+    putback = { outcome: 'block', three: true, recovery: 'offense', putback: 'made', points: 2 };
+  s.match.events = [ev(putback, putback)];
+  // Act
+  const T = E.teamTotals(s.match),
+    Q = E.quarterReport(s).teams;
+  // Assert
+  for (const side of [T.home, T.away, Q.home, Q.away])
+    assert.deepEqual(
+      [side.fgm, side.fga, side.tpm, side.tpa],
+      [1, 2, 0, 1],
+      'two attempts, one make, no made three',
+    );
+});
+test(`over ${SEEDS.length} seeded games the stored shots are the box score’s, threes included, and each team’s makes add up to its score`, () => {
+  for (const seed of SEEDS) {
+    // Arrange and act
+    const { r } = fullGame(seed),
+      T = E.teamTotals(r);
+    // Assert
+    for (const k of ['fgm', 'fga', 'tpm', 'tpa'])
+      assert.equal(r.shots.home[k], lineSum(r.line, k), `seed ${seed}: home ${k} is the box score’s`);
+    assert.equal(T.home.fgm * 2 + T.home.tpm, r.home, `seed ${seed}: the Kangs’ makes add up to their score`);
+    assert.equal(
+      T.away.fgm * 2 + T.away.tpm,
+      r.away,
+      `seed ${seed}: the visitors’ makes add up to their score`,
+    );
+  }
+  assert.ok(SEEDS.length >= 20);
+});
+test(`over ${SEEDS.length} seeded games every quarter break’s report has the box score’s threes`, () => {
+  for (const seed of SEEDS)
+    for (const s of fullGame(seed).breaks) {
+      const H = E.quarterReport(s).teams.home;
+      for (const k of ['fgm', 'fga', 'tpm', 'tpa'])
+        assert.equal(H[k], lineSum(s.match.line, k), `seed ${seed}, possession ${s.match.possession}: ${k}`);
+    }
+});

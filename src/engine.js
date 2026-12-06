@@ -736,10 +736,10 @@ const sideStats = (m, i) => {
     r.fga++;
     if (c.three) r.tpa++;
     if (c.putback) r.fga++; // the putback after a block is a second attempt
-    if (c.points) {
-      r.fgm++;
-      if (c.three) r.tpm++;
-    }
+    if (c.points) r.fgm++;
+    // a three counts only when the three itself went in: one that is blocked and put back for two is a missed three
+    // and a made two, as the box score has it (possession())
+    if (c.three && c.outcome === 'made') r.tpm++;
   }
   return r;
 };
@@ -1246,8 +1246,18 @@ export function runBracket(s) {
   return { rounds, gate, wins: early, need: P.need, cut: P.cut, played: done };
 }
 /* ---- end-of-season report: player of the game, awards and a coach grade that shows its working ---- */
-const gameScore = l =>
-  l.pts + 1.2 * l.reb + 1.5 * l.ast + 2 * (l.stl + l.blk) - l.tov - 0.3 * (l.fga - l.fgm);
+// A figure an older save's line never had counts as nothing, so such a line still ranks (never NaN).
+const gameScore = l => {
+  const n = k => l[k] || 0;
+  return (
+    n('pts') +
+    1.2 * n('reb') +
+    1.5 * n('ast') +
+    2 * (n('stl') + n('blk')) -
+    n('tov') -
+    0.3 * (n('fga') - n('fgm'))
+  );
+};
 /* The Kangs player with the best all-round line in a game: points, rebounds, assists, steals and blocks, minus turnovers and missed shots. */
 export function playerOfGame(line) {
   let best = null;
