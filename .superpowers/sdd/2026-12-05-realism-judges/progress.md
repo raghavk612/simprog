@@ -21,3 +21,5 @@ Task 2: fix round 1 → 25b6c07 (I1, M1–M6; 1015/1015); scoped re-review dispa
 Task 2: fix round 1/5 (7 addressed, 0 open; commits 091ec62..25b6c07; hc check:ui clean)
 Task 2: complete (commits ce35444..25b6c07, review clean after 1 fix round)
 Ruling: merge Tasks 1–2 to main and deploy now (standing authorization for big ready changes) — rules + their display are a coherent, reviewed unit; trace for Task 2 not run but only the board texture input changed and golden tests pass, Task 3 runs the fixed trace — cost if wrong: a revert on main
+Deploy: Tasks 1–2 + Safari hasOwn merged to main as c3dca62/8f732b7, 1015/1015, Pages run 47610680024 success; branch fast-forwarded to 8f732b7
+Task 3: dispatched (BASE 8f732b7) with carried minors: trace script keeps #scene shown (commit it), gym turnovers look like steals
