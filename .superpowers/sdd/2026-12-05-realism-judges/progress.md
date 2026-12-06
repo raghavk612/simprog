@@ -63,3 +63,4 @@ Task 5: fix round 2 sent to the same implementer
 Task 5: fix round 2 BLOCKED at closest retune G (mix 51/43/25 vs 57/39/17; Varsity +8 over limit; bands pass with G). Revert f1b1d54 pushed.
 Ruling: accept G plus TUNING.levelTurnover.elite to bring Varsity mix ≤ 23 — turnovers touch no shooting band; level order kept — cost if wrong: Varsity box scores show a few more Kangs turnovers
 Task 5: fix round 3 sent to the same implementer (last same-implementer round)
+Task 5: fix round 3 back (aaf9cdd, report 01cf86a; 1094 pass + 1 todo). Mix 51/43/17, buyer 77/73/54; Varsity TOV 12–14. oppDiff.elite 0.03, levelTurnover.elite 0. Scoped re-review of 7fdc0ed..aaf9cdd dispatched (sonnet).
