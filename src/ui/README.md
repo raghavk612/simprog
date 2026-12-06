@@ -84,6 +84,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/staff.js`      | Staff: the coaches' cards and the upgrades' tiles (`staffHtml`); no DOM       |
 | `views/staffArt.js`   | Staff's own art: the coaches' portraits, the Nutrition plan's scene; no DOM   |
 | `views/standings.js`  | Standings: the League table, the leaders, the trophy case, as markup; no DOM  |
+| `views/crest.js`      | a team's crest on its disc, for the League table and the matchup cards; no DOM |
 | `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
 
 ## Adding things
@@ -250,10 +251,12 @@ write templates over as many lines as you like. Put text from the save or the da
   season leaders are five plates, each a button that opens its player's profile, and the trophy case is the
   achievements on a shelf (gold and lit when earned, one dark tone when locked, each still a list item with its name,
   what earns it, "Earned" or "Locked" and its progress). Two motions, each once: the leaders' figures count up when
-  the page appears, and the first time a new table is shown its rows move from last week's order to this week's
+  the page appears (an input shows the values at once), and the first time a new table is shown its rows move from
+  last week's order to this week's
   (`flip` in `uiMotion.js`; the table shown last is kept in `localStorage` under `kangs-standings-seen`). Every part
   is a size container whose breakpoints are in em of the text size, so a part re-arranges when its words stop
-  fitting, on a phone or in the 320px rail, not at a window width. The rail's Next game and Last result are matchup
+  fitting, on a phone or in the 320px rail, not at a window width. Where the table and the leaders stand side by side, the
+  five plates share the table's height, so the two columns end together. The rail's Next game and Last result are matchup
   cards (`.mu`, `css/matchup.css`): both crests on a dark board with the gold plate between them.
   `scripts/e2e/standings.mjs` checks the page.
 

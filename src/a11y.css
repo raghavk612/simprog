@@ -2544,7 +2544,7 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .tc-item.earned .tc-stand {
   border-bottom-color: var(--score);
 }
-.a11y-high-contrast .tc-glow {
+.a11y-high-contrast .tc-item.earned .tc-glow {
   display: none;
 }
 .a11y-high-contrast .tc-item.locked :is(.tc-m, .tc-s, .tc-l) {
@@ -2593,13 +2593,13 @@ dialog:has(.settings) .modal-content {
 .a11y-simple .lg-row.you::before {
   box-shadow: none;
 }
-.a11y-simple :is(.tc-glow, .tc-kicker) {
+.a11y-simple :is(.tc-item.earned .tc-glow, .tc-kicker) {
   display: none;
 }
 @media (forced-colors: active) {
   .lg-h::before,
   .ld-card::after,
-  .tc-glow {
+  .tc-item.earned .tc-glow {
     display: none;
   }
   :is(.lg-row, .ld-card)::before {

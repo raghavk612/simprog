@@ -7,7 +7,7 @@ import { html, header, LOGO_WHITE } from '../markup.js';
 import { withRail } from '../rail.js';
 import { avatar } from '../avatar.js';
 import { app } from '../page.js';
-import { MOTION_MS, afterMotion, flip, reducedMotion, tween } from '../uiMotion.js';
+import { MOTION_MS, afterMotion, endOnInput, flip, reducedMotion, tween } from '../uiMotion.js';
 import {
   leagueModel,
   leadersModel,
@@ -77,17 +77,30 @@ function reorderRows() {
   flip(rows, row => boxes[placeWas.get(row.dataset.team)] ?? null, { delay: MOTION_MS.screen });
 }
 
-// The leaders' figures count from zero to their value, once the screen change has shown the page. An input before
-// that, or during the count, shows the values at once. A screen reader has its own copy of each figure (the view's
-// sr-only text), so it never hears a number on its way up.
+// The leaders' figures count from zero to their value, once the screen change has shown the page. An input at any
+// moment, in the wait or in the count, shows the values at once and for good: `over` says so to both, since an input
+// that lands as the wait runs out would otherwise find the count just starting. A screen reader has its own copy of
+// each figure (the view's sr-only text), so it never hears a number on its way up.
 function countLeaders() {
   const figures = [...app.querySelectorAll('.ld-val[data-count]')];
   if (!figures.length || reducedMotion()) return;
   const show = p => {
     for (const el of figures) if (el.isConnected) el.textContent = perGame(Number(el.dataset.count) * p);
   };
+  let over = false;
   show(0);
-  afterMotion(MOTION_MS.screen, natural => (natural ? tween(MOTION_MS.feedback, show) : show(1)));
+  const counted = endOnInput(() => {
+    over = true;
+    show(1);
+  });
+  afterMotion(MOTION_MS.screen, () => {
+    if (over) return;
+    tween(MOTION_MS.feedback, p => {
+      if (over) return;
+      show(p);
+      if (p === 1) counted();
+    });
+  });
 }
 
 // shell.js render() calls this after every draw, with whether Standings is the page: its motions play when the page

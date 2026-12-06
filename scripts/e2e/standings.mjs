@@ -7,6 +7,7 @@ import * as E from '../../src/engine.js';
 
 const DESKTOP = [1440, 900],
   LAPTOP = [1280, 800],
+  WIDE = [1920, 1080],
   UPRIGHT = [390, 844],
   SIDEWAYS = [844, 390];
 const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
@@ -19,6 +20,7 @@ const LEADERS = 5,
   TROPHIES = 7;
 const SMALLEST_TEXT = 0.7,
   LARGEST_TEXT = 1.8; // TEXT_SCALE in src/settings.js
+const GAP_PX = 4; // two columns end together within this
 const COUNT_SETTLE_MS = 1500; // the screen change, then the count (260 + 600 ms), with room to spare
 const midSeason = saves => E.playTo(saves.pre, WEEKS);
 
@@ -145,6 +147,25 @@ function watchFigures() {
     subtree: true,
     characterData: true,
   });
+}
+// Holds what the page's arrival plays, so a scenario finds it still playing however slow the machine: every animation
+// started on a League table row is paused as it starts (kept in window.__held), and the frames' clock stands still,
+// so nothing that counts frame by frame (the wait before the leaders' count, and the count) moves on. An input must
+// then land both.
+function holdArrival() {
+  window.__held = [];
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function (...args) {
+    const anim = animate.apply(this, args);
+    if (this.classList?.contains('lg-row')) {
+      anim.pause();
+      window.__held.push(anim);
+    }
+    return anim;
+  };
+  const frame = window.requestAnimationFrame.bind(window);
+  let stopped = null;
+  window.requestAnimationFrame = cb => frame(now => cb((stopped ??= now)));
 }
 // The screen's purple buttons: anything a person can press that is filled with --accent, itself or its slanted plate.
 function purpleButtons() {
@@ -355,45 +376,77 @@ export const scenarios = [
   onStandings(
     'standings: any input ends the reorder and the count at their end states',
     async (page, h) => {
+      // Before the key: the rows are mid-move and the figures have not reached their values
+      const rows = () => page.evaluate(() => window.__held.map(a => a.playState));
+      const before = await now(page),
+        held = await rows();
+      h.check(
+        held.length > 1 && held.every(state => state === 'paused'),
+        `rows are mid-move before the key (${held.join(' ') || 'none'})`,
+      );
+      h.check(
+        before.leaders.every(l => Number(l.figure) < Number(l.to)),
+        `every figure is short of its value before the key (${before.leaders.map(l => `${l.figure}/${l.to}`)})`,
+      );
+
       await page.keyboard.press('Shift');
+
+      const landed = await rows();
+      h.check(
+        landed.every(state => state === 'finished'),
+        `the key lands every row (${landed.join(' ')})`,
+      );
       const moving = await page.evaluate(
         () =>
           document
             .getAnimations()
-            .filter(a => a.playState === 'running' && a.effect?.target?.classList?.contains('lg-row')).length,
+            .filter(a => a.playState !== 'finished' && a.effect?.target?.classList?.contains('lg-row'))
+            .length,
       );
-      h.check(moving === 0, `no row is still moving after a key (${moving})`);
+      h.check(moving === 0, `no row is still moving after the key (${moving})`);
       const s = await now(page);
       h.check(
         s.leaders.every(l => l.figure === Number(l.to).toFixed(1)),
-        `every figure is its value after a key (${s.leaders.map(l => l.figure)})`,
+        `every figure is its value after the key (${s.leaders.map(l => l.figure)})`,
       );
     },
-    { settings: MOVING },
+    { settings: MOVING, before: page => page.evaluate(holdArrival) },
   ),
 
-  onStandings(
-    'standings: under reduced motion nothing moves and nothing counts, and the table is still remembered',
-    async (page, h) => {
-      await page.waitForTimeout(COUNT_SETTLE_MS / 2);
-      const s = await now(page),
-        moves = await page.evaluate(() => window.__rowMoves),
-        seen = await page.evaluate(() => window.__figures);
-      h.check(moves.length === 0, `no row animation (${moves.length})`);
-      h.check(
-        seen.every(v => v === Number(s.leaders[0].to).toFixed(1)),
-        `the figure is its value from the first draw (${seen.join(' ')})`,
-      );
-      h.check(s.seen != null, 'the table shown is remembered all the same');
-    },
-    {
-      media: { reducedMotion: 'reduce' },
-      settings: MOVING,
-      before: async page => {
-        await page.evaluate(watchRowMoves);
-        await page.evaluate(watchFigures);
+  ...[
+    ['the system’s reduced motion', { media: { reducedMotion: 'reduce' }, settings: MOVING }],
+    ['the game’s own Reduce motion setting', { settings: { ...MOVING, reducedMotion: true } }],
+  ].map(([what, how]) =>
+    onStandings(
+      `standings: under ${what} nothing moves and nothing counts, and the table is still remembered`,
+      async (page, h) => {
+        h.check(
+          await page.evaluate(
+            () =>
+              document.documentElement.classList.contains('a11y-reduced-motion') ||
+              matchMedia('(prefers-reduced-motion: reduce)').matches,
+          ),
+          'motion is reduced',
+        );
+        await page.waitForTimeout(COUNT_SETTLE_MS / 2);
+        const s = await now(page),
+          moves = await page.evaluate(() => window.__rowMoves),
+          seen = await page.evaluate(() => window.__figures);
+        h.check(moves.length === 0, `no row animation (${moves.length})`);
+        h.check(
+          seen.every(v => v === Number(s.leaders[0].to).toFixed(1)),
+          `the figure is its value from the first draw (${seen.join(' ')})`,
+        );
+        h.check(s.seen != null, 'the table shown is remembered all the same');
       },
-    },
+      {
+        ...how,
+        before: async page => {
+          await page.evaluate(watchRowMoves);
+          await page.evaluate(watchFigures);
+        },
+      },
+    ),
   ),
 
   onStandings(
@@ -453,6 +506,28 @@ export const scenarios = [
       const streak = s.trophies.find(a => a.id === 'streak10');
       h.check(/^\d+ \/ 10$/.test(streak.progress), `the win streak shows its progress (${streak.progress})`);
     },
+  ),
+
+  ...[
+    ['high contrast', { highContrast: true }],
+    ['Simplified interface', { simplifiedUI: true }],
+  ].map(([what, settings]) =>
+    onStandings(
+      `standings: in ${what} no trophy glows, and each still says Earned or Locked`,
+      async (page, h) => {
+        const s = await now(page);
+        h.check(s.trophies.length === TROPHIES, `seven trophies (${s.trophies.length})`);
+        h.check(
+          s.trophies.every(a => !a.lit),
+          `no glow (${s.trophies.filter(a => a.lit).map(a => a.id)})`,
+        );
+        h.check(
+          s.trophies.every(a => a.state === (a.earned ? 'Earned' : 'Locked')),
+          `the state is in words (${s.trophies.map(a => a.state)})`,
+        );
+      },
+      { settings },
+    ),
   ),
 
   onStandings(
@@ -518,29 +593,46 @@ export const scenarios = [
     ),
   ),
 
-  onStandings(
-    'standings: a laptop has the table beside the leaders and the trophy case under both, with nothing wider than the screen',
-    async (page, h) => {
-      const box = await page.evaluate(() => {
-        const r = s => document.querySelector(`#app ${s}`).getBoundingClientRect();
-        return {
-          lg: r('.lg'),
-          ld: r('.ld'),
-          tc: r('.tc'),
-          wide: document.documentElement.scrollWidth - innerWidth,
-        };
-      });
-      h.check(
-        box.ld.left >= box.lg.right,
-        `the leaders are beside the table (${box.ld.left} after ${box.lg.right})`,
-      );
-      h.check(Math.abs(box.ld.top - box.lg.top) < 2, 'on the same line');
-      h.check(
-        box.tc.top >= Math.max(box.lg.bottom, box.ld.bottom) && box.tc.width > box.lg.width,
-        'and the trophy case runs under both',
-      );
-      h.check(box.wide <= 1, `the page is no wider than the screen (${box.wide})`);
-    },
-    { viewport: LAPTOP },
+  ...[LAPTOP, DESKTOP, WIDE].map(viewport =>
+    onStandings(
+      `standings: at ${viewport.join('×')} the table stands beside the leaders, whose plates fill its height, and the trophy case runs under both`,
+      async (page, h) => {
+        const box = await page.evaluate(() => {
+          const r = s => document.querySelector(`#app ${s}`).getBoundingClientRect();
+          const rows = [...document.querySelectorAll('#app .lg-row')],
+            plates = [...document.querySelectorAll('#app .ld-card')].map(c => c.getBoundingClientRect());
+          return {
+            lg: r('.lg'),
+            ld: r('.ld'),
+            tc: r('.tc'),
+            lastRow: rows.at(-1).getBoundingClientRect().bottom,
+            plates: plates.map(p => Math.round(p.height)),
+            lastPlate: plates.at(-1).bottom,
+            note: r('.ld .lg-note').bottom,
+            wide: document.documentElement.scrollWidth - innerWidth,
+          };
+        });
+        h.check(
+          box.ld.left >= box.lg.right,
+          `the leaders are beside the table (${box.ld.left} after ${box.lg.right})`,
+        );
+        h.check(Math.abs(box.ld.top - box.lg.top) < 2, 'on the same line');
+        // no empty room under the leaders: their column ends where the table's last row does
+        h.check(
+          Math.abs(box.note - box.lastRow) <= GAP_PX,
+          `the leaders end with the table (${Math.round(box.note)} and ${Math.round(box.lastRow)})`,
+        );
+        h.check(
+          Math.max(...box.plates) - Math.min(...box.plates) <= 1 && box.plates.length === LEADERS,
+          `the five plates share the height evenly (${box.plates})`,
+        );
+        h.check(
+          box.tc.top >= Math.max(box.lg.bottom, box.ld.bottom) && box.tc.width > box.lg.width,
+          'and the trophy case runs under both',
+        );
+        h.check(box.wide <= 1, `the page is no wider than the screen (${box.wide})`);
+      },
+      { viewport },
+    ),
   ),
 ];

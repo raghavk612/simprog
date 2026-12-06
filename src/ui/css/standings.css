@@ -422,7 +422,7 @@ button.ld-card:focus-visible {
   flex: none;
   width: calc(var(--ld-port) * 1.34);
   height: auto;
-  margin-bottom: calc(var(--ld-port) * -0.56);
+  margin-bottom: calc(var(--ld-port) * -0.6);
   transform: skewX(calc(-1 * var(--lg-lean)));
 }
 .ld-port svg > rect:first-child {
@@ -481,20 +481,33 @@ button.ld-card:focus-visible {
     transform: translateY(-2px);
   }
 }
-/* Beside the table (.lg-box at two columns) the leaders' plates are taller, so the two columns end near each other. */
+/* Beside the table (.lg-box at two columns) the leaders are as tall as it: the five plates share the height the table
+   has, so the two columns end together and no room is left empty under the leaders. A plate is never shorter than its
+   own words need, so with few schools (a short table) the leaders simply run on past it. */
 @container lg-box (min-width: 58.75em) {
+  .ld {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .ld-list {
+    flex: 1;
+    grid-auto-rows: minmax(min-content, 1fr);
+    gap: 10px;
+  }
+  .ld-list > li {
+    display: grid;
+  }
   .ld-card {
-    --ld-port: 94px;
+    --ld-port: 112px;
     min-height: 100px;
   }
   .ld-val {
-    font-size: calc(56px * var(--ts, 1) * var(--ls, 1));
+    min-width: 1.9em;
+    font-size: calc(60px * var(--ts, 1) * var(--ls, 1));
   }
   .ld-name {
-    font-size: calc(23px * var(--ts, 1) * var(--ls, 1));
-  }
-  .ld-list {
-    gap: 10px;
+    font-size: calc(25px * var(--ts, 1) * var(--ls, 1));
   }
 }
 /* Short of room for the name beside the figure (large text on a phone): the figure goes under the name. */
