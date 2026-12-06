@@ -5,7 +5,7 @@
 //   pre       preseason: the first break is open and the best five start
 //   mid       one game into the season
 //   live      mid, tipped off, ten possessions into its second game
-//   finished  pre, played to the end of the schedule
+//   finished  a season played to the end of the schedule: pre's, or the next seed's whose season wins the title
 //   full      pre with the roster topped up to ROSTER_MAX by walk-ons
 //   hurt      mid with one starter out for two games, so the lineup no longer stands
 //   rich      mid with 5,000 tokens and every move in the skill tree
@@ -34,7 +34,14 @@ export function buildSaves(root) {
   E.startMatch(live);
   for (let i = 0; i < LIVE_POSSESSIONS; i++) E.possession(live);
 
-  const finished = E.playTo(structuredClone(pre), pre.schedule.length);
+  // the whole schedule is played only by a season that wins the run, so the first seed from SEED whose season does
+  // (its saves do not depend on the shot model's luck in any one game)
+  let finished;
+  for (let seed = SEED; seed < SEED + 200 && !(finished?.week >= finished?.schedule.length); seed++) {
+    const s = E.createGame(data, COACH, 'standard', seed);
+    E.autoLineup(s);
+    finished = E.playTo(s, s.schedule.length);
+  }
 
   const full = structuredClone(pre);
   for (let n = 1; full.players.length < E.ROSTER_MAX; n++) E.addWalkOn(full, `Walk-on ${n}`);

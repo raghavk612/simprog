@@ -61,6 +61,10 @@ export function modelPanel() {
     [t('impact.energy'), t('model.energy', { v: v(M.energy), pp: f(M.pp.energy) })],
     [t('impact.morale'), t('model.morale', { v: v(M.morale), pp: f(M.pp.morale) })],
     [t('impact.chemistry'), t('model.chemistry', { v: v(M.chem), pp: f(M.pp.chemistry) })],
+    // shots' diminishing returns, only while engine.js TUNING.formCurve is on
+    ...('curve' in M.pp
+      ? [[t('impact.curve'), t('model.curve', { knee: v(M.knee), ceil: v(M.ceil), pp: f(M.pp.curve) })]]
+      : []),
     [t('impact.shotType'), t('model.shotType', { hi: f(M.shotHi), lo: f(M.shotLo) })],
     [t('impact.space'), t('model.space', { n: v(M.space) })],
     [t('impact.tactics'), t('model.tactics', { scout: f(M.scout), to: M.scoutTo, pp: f(M.pp.tactics) })],
@@ -79,7 +83,13 @@ export function modelPanel() {
     ],
     [
       t('model.l.diff'),
-      t('model.diff', { level: t(`level.${M.level}`), pp: f(M.diff), opp: f(M.opp), to: M.toEdge }),
+      // a level with no turnover edge says so instead of "about 0 more times"
+      t(M.toEdge ? 'model.diff' : 'model.diffEven', {
+        level: t(`level.${M.level}`),
+        pp: f(M.diff),
+        opp: f(M.opp),
+        to: M.toEdge,
+      }),
     ],
     [t('model.l.boost'), t('model.boost', { n: f(M.boost) })],
   ];

@@ -658,11 +658,11 @@ export function oppRoster(s, name) {
   const r = s.opponents?.[name]?.players;
   return r?.length ? r : [4, 11, 12, 22, 30, 8, 24].map(n => ({ number: n, name: `${name} #${n}` }));
 }
-/* How strong an opponent plays: a school keeps the same standing from season to season (a fixed spread of about ±4.5 around 72), unless Lake Washington's real result against it is already published, in which case that result sets it (a 10-point real loss makes the opponent about 3 points stronger, capped at ±6). The last four games, the elimination run, are 7 points tougher. */
+/* How strong an opponent plays: a school keeps the same standing from season to season (a fixed spread of about ±4.5 around 72), unless Lake Washington's real result against it is already published, in which case that result sets it (a 10-point real loss makes the opponent about 3 points stronger, capped at ±6). The last four games, the elimination run, are TUNING.runEdge (7) points tougher. */
 export function opponentRating(s, g = s.schedule[s.week], week = s.week) {
   const real = Number.isInteger(g.points) && Number.isInteger(g.against),
     spread = real ? cap((g.against - g.points) * 0.3, -6, 6) : ((hashStr(g.opponent) % 11) - 5) * 0.9;
-  return Math.round((72 + spread + (week >= seasonPlan(s).cut ? 7 : 0)) * 10) / 10;
+  return Math.round((72 + spread + (week >= seasonPlan(s).cut ? TUNING.runEdge : 0)) * 10) / 10;
 }
 /* ---- Home court: the crowd is worth a little to the side it cheers for ----
    The Kangs' rival (src/stakes.js re-exports it for the game nights), here so the home-court term needs no import back. */
@@ -902,6 +902,32 @@ export const TUNING = {
   scoutTurnover: 0.015,
   ftBase: 0.65,
   packed: 2.5,
+  // how much tougher the elimination run's opponents are (rating points, opponentRating)
+  runEdge: 7,
+  // free throws: the shooter's touch (shotChance) counts in full up to the knee, then with diminishing returns that never
+  // reach the ceiling (both in chance units), so a practised shooter makes about 70 %, not 79 % (tests/realismSeason.test.js)
+  shotCurve: { knee: 0.03, ceiling: 0.06 },
+  // shots: the same curve on the shooter's edge, the skill, morale and chemistry factors together (formCurvePP). Off
+  // (null) for now: { knee: 0.03, ceiling: 0.06 }, runEdge 4 and the level terms in docs/verification.md (Task 5b) bring
+  // a practised roster's whole season inside the box-score bands, but take the mix strategy's title rate from about
+  // 51 / 43 / 17 % to about 14 / 13 / 6 %, far past the balance limits, so it waits for a ruling.
+  formCurve: null,
+};
+/* A chance from everything else (base) and the shooter's edge (both 0–1 units): the edge counts in full up to the
+   curve's knee, then saturates towards its ceiling (slope 1 at the knee, so the curve has no corner). Pure. Free throws
+   use it with TUNING.shotCurve; shots with TUNING.formCurve when it is set (formCurvePP). */
+export function shotChance(base, skillEdge, { knee, ceiling } = TUNING.shotCurve) {
+  if (!(skillEdge > knee)) return base + skillEdge;
+  const room = ceiling - knee;
+  return base + knee + room * (1 - Math.exp(-(skillEdge - knee) / room));
+}
+// The curve's own factor on a shot, in percentage points (0 or negative): what shotChance takes off the shooter's edge,
+// the skill, morale and chemistry factors together. Over a season the bonding sessions lift morale and chemistry as much
+// as the shooting sessions lift skill, so a curve on skill alone would not hold a practised team's shooting.
+export const formCurvePP = ({ skill = 0, morale = 0, chemistry = 0 }, curve = TUNING.formCurve) => {
+  if (!curve) return 0;
+  const edge = skill + morale + chemistry;
+  return shotChance(0, edge / 100, curve) * 100 - edge || 0;
 };
 /* Washington high-school rules: 8-minute quarters, 4-minute overtimes, a 30-second shot clock, two shots from the 5th
    team foul of a period, five personal fouls to foul out. The sim plays 16 possessions a quarter and 5 an overtime. */
@@ -1063,6 +1089,10 @@ function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler, opp
     tactics: tactical * 100,
     ...(home ? { repertoire: repertoirePP(s) } : {}),
   };
+  // the shooter's edge (skill, morale, chemistry) past the curve's knee counts less (shotChance): stored as its own
+  // factor, so a play below the knee stores no key and the chance stays the plain sum of the impacts
+  const curve = formCurvePP(impacts);
+  if (curve) impacts.curve = curve;
   // the home court (homeCourt, visitorCourt): only on the side that has it, so a play without it stores no key
   const court = home ? homeCourt(s) : visitorCourt(s);
   if (court) impacts.court = court;
@@ -1152,7 +1182,7 @@ function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler, opp
     foul = { by: home ? shooter.id : null, name: shooter.name, kind: 'common', team };
   if (ft) {
     // the shooter's touch (the Kangs' skill, the visitors' rating): mid-60s for an average high-school player
-    const pct = cap(TUNING.ftBase + (skill - 72) * 0.006, 0.4, 0.9);
+    const pct = cap(shotChance(TUNING.ftBase, (skill - 72) * 0.006), 0.4, 0.9);
     for (let i = 0; i < ft.att; i++) if (rng() < pct) ft.made++;
   }
   // A blocked shot is a loose ball. The shooting team wins it about a quarter of the time, more when it is the better side
@@ -2548,6 +2578,7 @@ export function modelSnapshot(s) {
     repertoire: repertoirePP(s),
     court: homeCourt(s), // 0 on the road, on a neutral floor or once the season is over
   };
+  if (TUNING.formCurve) pp.curve = formCurvePP(pp);
   const R = n => Math.round(n * 10) / 10,
     diff = R((MODEL.diff[s.difficulty] ?? 0) * 100),
     types = Object.values(SHOTS).map(x => x.base * 100);
@@ -2575,6 +2606,8 @@ export function modelSnapshot(s) {
     ),
     shotLo: R(Math.min(...types)),
     shotHi: R(Math.max(...types)),
+    knee: R((TUNING.formCurve?.knee ?? 0) * 100),
+    ceil: R((TUNING.formCurve?.ceiling ?? 0) * 100),
     space: R(MODEL.spaceW / 2),
     scout: R(MODEL.scout * 100),
     boost: R(MODEL.boost * 100),

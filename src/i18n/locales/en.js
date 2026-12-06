@@ -562,6 +562,7 @@ export default {
     space: 'Space',
     tactics: 'Tactics',
     court: 'Home court',
+    curve: 'Diminishing returns',
   },
   stats: {
     assists: 'Assists',
@@ -2135,6 +2136,10 @@ export default {
     l: { base: 'Starting chance', diff: 'Difficulty', boost: 'Timeout', total: 'Typical shot' },
     court:
       "Home court: the crowd is worth {{home}} pp to the home team's shots, {{big}} pp against Juanita or in the elimination run. On the road the home team gets it; on a neutral floor nobody does. Next game: Kangs {{pp}} pp, visitors {{opp}} pp.",
+    curve:
+      'Diminishing returns: skill, morale and chemistry count in full up to {{knee}} pp together; past that each point counts for less, and together they never add more than {{ceil}} pp, so a practised team still shoots like a high-school team. Next game: {{pp}} pp.',
+    diffEven:
+      'Difficulty: {{level}} moves every Kangs shot by {{pp}} pp and every visitors’ shot by {{opp}} pp; both teams lose the ball equally often.',
   },
   code: {
     kicker: 'Season code',

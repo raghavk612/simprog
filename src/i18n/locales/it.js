@@ -564,6 +564,7 @@ export default {
     space: 'Spazio',
     tactics: 'Tattica',
     court: 'Fattore campo',
+    curve: 'Rendimenti decrescenti',
   },
   stats: {
     assists: 'Assist',
@@ -2375,6 +2376,10 @@ export default {
     l: { base: 'Probabilità iniziale', diff: 'Difficoltà', boost: 'Timeout', total: 'Tiro tipico' },
     court:
       'Fattore campo: il pubblico vale {{home}} pp ai tiri della squadra di casa, {{big}} pp contro Juanita o nella fase a eliminazione. In trasferta ne gode la squadra di casa; in campo neutro nessuno. Prossima partita: Kangs {{pp}} pp, ospiti {{opp}} pp.',
+    curve:
+      'Rendimenti decrescenti: abilità, morale e intesa contano per intero fino a {{knee}} pp in tutto; oltre, ogni punto conta meno, e insieme non aggiungono mai più di {{ceil}} pp, così una squadra allenata tira ancora come una squadra di liceo. Prossima partita: {{pp}} pp.',
+    diffEven:
+      'Difficoltà: {{level}} modifica ogni tiro dei Kangs di {{pp}} pp e ogni tiro degli ospiti di {{opp}} pp; le due squadre perdono palla con la stessa frequenza.',
   },
   code: {
     kicker: 'Codice stagione',

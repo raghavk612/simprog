@@ -173,6 +173,7 @@ test('every key built at run time resolves to a string for each value it can tak
     'tactics',
     'repertoire',
     'court',
+    'curve',
   ])
     need.push(`impact.${v}`);
   // the crowd's lines in the play call (src/crowdTension.js crowdNotes): a run either side, with English's "an", and

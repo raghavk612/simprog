@@ -137,9 +137,10 @@ const cellWeeks = (s, cell) => {
     );
 };
 // Elimination games are out of the bands with a new season's roster: the run's opponents are TUNING.runEdge (7) points
-// stronger. A follow-up gives shooting a saturating curve so a practised roster and the run stay realistic.
+// stronger. The shot curve (engine.js TUNING.formCurve) with a smaller runEdge brings them in, at a cost to the title rate
+// past the balance limits, so it waits for a ruling (docs/verification.md, Task 5b).
 const ELIMINATION_TODO =
-  'elimination games: the run’s +7 opponents push both sides out of the bands (follow-up task)';
+  'elimination games: the run’s +7 opponents push both sides out of the bands (Task 5b: shot curve pending a ruling)';
 for (const cell of ['home', 'away', 'elimination'])
   test(
     `box scores stay inside the realism bands in ${cell === 'elimination' ? 'elimination games' : `regular-season ${cell} games`} at every level (${CELL_GAMES} seeded games each)`,

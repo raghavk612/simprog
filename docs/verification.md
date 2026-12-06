@@ -156,17 +156,7 @@ The 3D action is a stylized visualization of the possession model, not a full ba
 | JV | 43.3 / 32.3 / 11.6 · 42.9 / 33.3 / 14.8 | 42.0 / 29.7 / 11.0 · 45.9 / 33.7 / 14.7 |
 | Varsity | 44.3 / 33.2 / 13.7 · 42.0 / 32.7 / 12.1 | 42.3 / 31.5 / 13.2 · 46.5 / 32.9 / 12.5 |
 
-- Known gap, for follow-up Task 5b. The elimination games are out of the bands, as they were before the home court:
-  the run's opponents are 7 points stronger. The test plays them as `todo`. With a new season's roster, FG% / 3P%
-  (Kangs · opponents):
-  - C Team: 42.4 / 30.2 · 46.3 / 34.2
-  - JV: 40.3 / 27.8 · 48.2 / 37.6
-  - Varsity: 40.1 / 30.3 · 48.6 / 37.7
-
-  Also for 5b, measured with a probe and not a test: over whole seasons played with the "mix" practice, the Kangs'
-  improved roster shoots 51–56 % FG, 39–44 % from three and up to 79 % at the line, at every level and in every kind of
-  game, before Task 5 as after it. The bands describe a team at the start of the season. Task 5b is to give shooting a
-  saturating curve, so that a developed roster and the run stay realistic.
+- The elimination games, and a practised roster's whole season, are still out of the bands: see Task 5b below.
 - Balance reference from here on (`node scripts/balance.mjs 600`, title % / win %). Before Task 5 (e0a0405) in brackets.
 
 | | none | mix | scout | buyer | perfect | focus |
@@ -178,3 +168,71 @@ The 3D action is a stylized visualization of the possession model, not a full ba
 - The C Team is harder than before (its home shooting came down, and its visitors' threes went up), and C Team > JV >
   Varsity holds for every strategy.
 - The crowd's level (`src/crowdTension.js crowdLevel`, 0–1) comes from the score margin, the time left, a scoring run (6–0 or more over the last four of the engine's possessions, a trip each way) and the night's stakes, read from the possession as it is drawn, never ahead of it. It sets the ambience bed's gain and brightness (`audio.js crowdGain`: the old fixed bed is level 0.25; mute, the volume and the crowd switch hold; reduced motion glides instead of swelling) and the fans' bounce (`crowd.js bounceLevel`: none extra with reduced motion). The play call adds "That's an 8–0 run for the Kangs." and "Under a minute to play in a 3-point game." in all seven languages, only once the basket or the clock that makes them is drawn. `tests/crowdTension.test.js` holds the curve and the timing; a watched game in the dev build (Playwright, 4×) showed each line with its play resolved and the score already moved.
+
+## Task 5b: shooting for a practised roster and in the run (December 2026), stopped short of the bands
+
+- Status: partial. Free throws now saturate and stay in the band; field goals and threes do not yet, because the curve
+  that holds them takes the title rate far past the balance limits. That curve is in the code but switched off
+  (`TUNING.formCurve: null`) until there is a ruling. `TUNING.runEdge` stays 7, `HOME_COURT` stays +1.0/+1.5, and
+  `MODEL.diff` / `MODEL.oppDiff` / `TUNING.levelTurnover` are unchanged from Task 5.
+- `engine.js shotChance(base, edge, curve)`: pure; the identity up to the knee, then
+  `knee + (ceiling − knee)(1 − e^(−(edge − knee)/(ceiling − knee)))` (slope 1 at the knee, never past the ceiling).
+  Free throws use it with `TUNING.shotCurve` { knee 0.03, ceiling 0.06 } on the shooter's touch
+  (`(skill − 72) × 0.006`): a new roster shoots as before (no one is past the knee before skill 77), a skill-98 shooter
+  makes about 70.9 % instead of 80.6 %. `formCurvePP` applies the same curve to a shot's edge and stores what it takes off
+  as an impact of its own (`curve`, "Diminishing returns", in all seven languages), so the chance stays the plain sum of
+  the impacts and `modelChance` still reproduces it; the model page shows the row only while the shot curve is on.
+- Why the curve is on skill + morale + chemistry and not on skill alone: measured over JV seasons with the mix practice,
+  the Kangs' average shot moves from week 0 to the rest of the season by skill +1.2 pp, energy −3.0, morale +2.9 and
+  chemistry +3.9 (the team dinners). A curve on skill alone (knee 0.02, ceiling 0.05, which cut the skill factor from
+  about +11 to +4 pp) still left 51 / 49 / 50 % FG. On the three together it holds them.
+- What holding the bands costs. Mix title % (150 seasons a level) for C Team / JV / Varsity, and the Kangs'
+  regular-season FG% at JV:
+
+| shots | runEdge | level terms | titles | JV Kangs FG% | bands |
+|---|---|---|---|---|---|
+| no curve (Task 5) | 7 | Task 5 | 54 / 45 / 21 | 52.0 | 39 misses |
+| free throws only (committed) | 7 | Task 5 | 50 / 41 / 23 | 52.0 | FT% in, FG% / 3P% / TOV / points out |
+| curve knee 0.06, ceiling 0.10 | 7 | Task 5 | 31 / 16 / 2 | 47.0 | out |
+| curve 0.04 / 0.08 | 7 | Task 5 | 29 / 9 / 1 | 45.6 | out (run's visitors) |
+| curve 0.04 / 0.08 | 4 | Task 5 | 40 / 13 / 2 | 45.6 | out (run's visitors) |
+| curve 0.03 / 0.06 | 4 | retuned (below) | 14 / 13 / 6 (90 seasons) | about 44.5 | in, but for 46.6 FG (C Team run) and 71.8 FT (Varsity run) |
+
+  The retuned terms for the last row (`MODEL.diff` / `MODEL.oppDiff` / `TUNING.levelTurnover`): C Team 0.0075 / 0.0036 /
+  0.0077, JV −0.0015 / 0.0099 / 0.0224, Varsity 0.0208 / 0.0106 / 0.0195. At runEdge 7 no setting of the level terms
+  holds the bands (the Kangs' threes from a new roster in the run to a practised roster span more than the band's
+  5 points), and at 7 the best found gives 14 / 8 % titles on C Team / JV.
+- Why the limits cannot both hold: the same window has to take a new roster's games (rules test) and a practised
+  roster's (season test). A JV new roster shoots 32 % from three at home and 28 % in the run, so a practised roster may add
+  only about 2 points of three-point percentage, and the visitors only lose shooting when their own rating drops. Task
+  5's title rates come from a practised team that outshoots the run's opponents by 6–8 FG points. A test with a
+  defensive term (the Kangs' defender's skill also lowers the visitor's chance, 0.4 per skill point above 72) gave JV
+  about 30 % titles with the bands held, still short of 37.
+- New tests: `tests/realismSeason.test.js`: `shotChance` is the identity up to the knee, monotonic and never past its
+  ceiling, with no corner; a practised touch saturates at the line and a new roster's does not change; the run is
+  `TUNING.runEdge` points tougher; practice pays off (the end-of-regular-season skills against the week-0 skills in the
+  same games: C Team +15.8, JV +24.9, Varsity +29.3 points of win rate); the model page's difficulty line uses
+  `model.diffEven` when the level has no turnover edge (the Varsity); and the season bands over 60 seasons a level with
+  the mix practice, a `todo` until the ruling. The rules test's elimination cells stay `todo`.
+- Season cells now (60 seasons a level, mix practice; Kangs · their opponents; FG% / 3P% / FT% / TOV / points):
+
+| | regular season | elimination games |
+|---|---|---|
+| C Team | 53.4 / 42.4 / 70.0 / 10.5 / 69.0 · 41.0 / 30.7 / 64.2 / 14.7 / 51.4 | 53.7 / 42.6 / 71.3 / 10.0 / 69.8 · 46.6 / 35.0 / 70.0 / 14.7 / 57.3 |
+| JV | 52.0 / 40.2 / 70.3 / 10.0 / 68.0 · 43.8 / 32.8 / 65.8 / 14.9 / 54.2 | 53.4 / 43.1 / 71.0 / 10.2 / 69.6 · 47.9 / 38.9 / 69.1 / 14.5 / 59.6 |
+| Varsity | 52.3 / 40.5 / 69.7 / 12.3 / 65.3 · 43.5 / 32.7 / 65.7 / 12.5 / 56.9 | 53.7 / 43.7 / 71.2 / 12.0 / 67.6 · 47.8 / 36.1 / 67.8 / 12.1 / 61.9 |
+
+  Before (no curve), the Kangs made 72.0–79.2 % at the line in these cells; the new roster's cells in
+  `tests/rules.test.js` are unchanged.
+- Balance (`node scripts/balance.mjs 600`, title % / win %), with the committed state (free-throw curve only). Task 5 in
+  brackets. Mix is within ±6 of Task 5 at every level (JV at exactly −6), and C Team > JV > Varsity holds for every
+  strategy (none ties JV and Varsity at 0, as before).
+
+| | none | mix | scout | buyer | perfect | focus |
+|---|---|---|---|---|---|---|
+| C Team | 1 / 56 (0 / 56) | 48 / 87 (51 / 87) | 64 / 92 (66 / 93) | 75 / 93 (77 / 93) | 56 / 88 (60 / 89) | 24 / 83 (24 / 83) |
+| JV | 0 / 36 (0 / 36) | 37 / 81 (43 / 82) | 56 / 88 (59 / 89) | 70 / 90 (73 / 91) | 45 / 83 (48 / 84) | 19 / 76 (21 / 76) |
+| Varsity | 0 / 25 (0 / 25) | 14 / 71 (17 / 72) | 39 / 81 (40 / 81) | 53 / 83 (54 / 84) | 19 / 74 (23 / 76) | 6 / 65 (8 / 65) |
+
+- `scripts/fixtures.mjs`: the `finished` save is now the first season from seed 7 that wins the title (seed 11 today), so
+  it does not depend on one free throw in seed 7's run.

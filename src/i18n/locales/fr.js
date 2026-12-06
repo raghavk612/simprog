@@ -564,6 +564,7 @@ export default {
     space: 'Espace',
     tactics: 'Tactique',
     court: 'Avantage du terrain',
+    curve: 'Rendements décroissants',
   },
   stats: {
     assists: 'Passes décisives',
@@ -2421,6 +2422,10 @@ export default {
     l: { base: 'Probabilité de départ', diff: 'Difficulté', boost: 'Temps mort', total: 'Tir typique' },
     court:
       "Avantage du terrain : le public vaut {{home}} pp aux tirs de l'équipe qui reçoit, {{big}} pp contre Juanita ou en phase à élimination. À l'extérieur, c'est l'adversaire qui en profite ; sur terrain neutre, personne. Prochain match : Kangs {{pp}} pp, visiteurs {{opp}} pp.",
+    curve:
+      'Rendements décroissants : compétence, moral et cohésion comptent pleinement jusqu’à {{knee}} pp à elles trois ; au-delà, chaque point compte moins, et ensemble elles n’ajoutent jamais plus de {{ceil}} pp : une équipe entraînée tire toujours comme une équipe de lycée. Prochain match : {{pp}} pp.',
+    diffEven:
+      'Difficulté : {{level}} modifie chaque tir des Kangs de {{pp}} pp et chaque tir des visiteurs de {{opp}} pp ; les deux équipes perdent le ballon aussi souvent l’une que l’autre.',
   },
   code: {
     kicker: 'Code de saison',

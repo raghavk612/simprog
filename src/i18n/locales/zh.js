@@ -529,6 +529,7 @@ export default {
     space: '空间',
     tactics: '战术',
     court: '主场优势',
+    curve: '收益递减',
   },
   stats: { assists: '助攻', blocks: '盖帽', steals: '抢断', rebounds: '篮板', title: '球队统计' },
   replay: {
@@ -2144,6 +2145,10 @@ export default {
     l: { base: '初始概率', diff: '难度', boost: '暂停', total: '典型投篮' },
     court:
       '主场优势：观众让主队投篮命中率提高 {{home}} pp，对阵 Juanita 或淘汰赛阶段为 {{big}} pp。客场作战时由主队获得；中立场地双方都没有。下一场：Kangs {{pp}} pp，客队 {{opp}} pp。',
+    curve:
+      '收益递减：技能、士气和默契合计 {{knee}} pp 以内全额计算；超过后每一分的作用越来越小，三者合计永远不超过 {{ceil}} pp，所以练得再好的球队投篮也仍像高中球队。下一场：{{pp}} pp。',
+    diffEven:
+      '难度：{{level}} 使 Kangs 的每次投篮变化 {{pp}} pp，客队的每次投篮变化 {{opp}} pp；两队失误一样多。',
   },
   code: {
     kicker: '赛季代码',
