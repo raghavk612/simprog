@@ -20,20 +20,30 @@ const COACH = 'Taylor',
   HURT_GAMES = 2,
   RICH_TOKENS = 5000;
 
+// What `build(seed)` returns for the first of `tries` seeds from `from` where it returns something; it throws, naming
+// `what`, when none does (so a retune that leaves no such seed fails here, not in a check that reads the save).
+export function firstSeed(what, build, from = SEED, tries = 200) {
+  for (let seed = from; seed < from + tries; seed++) {
+    const got = build(seed);
+    if (got) return got;
+  }
+  throw new Error(`fixtures: no seed from ${from} to ${from + tries - 1} ${what}`);
+}
+
 // `root` is the repo's folder.
 export function buildSaves(root) {
   const data = JSON.parse(fs.readFileSync(path.join(root, 'public/data/kangs.json'), 'utf8'));
   // pre and mid come from the first seed from SEED whose opener the Kangs win, so mid reads as a win (1–0, top of the
   // table) whatever one game's luck under the shot model
-  let pre, mid;
-  for (let seed = SEED; seed < SEED + 200 && !(mid?.wins === 1); seed++) {
-    pre = E.createGame(data, COACH, 'standard', seed);
+  const { pre, mid } = firstSeed('wins its opener', seed => {
+    const pre = E.createGame(data, COACH, 'standard', seed);
     E.autoLineup(pre);
-    mid = structuredClone(pre);
+    const mid = structuredClone(pre);
     E.endBreak(mid);
     E.startMatch(mid);
     while (mid.match) E.possession(mid);
-  }
+    return mid.wins === 1 && { pre, mid };
+  });
 
   const live = structuredClone(mid);
   E.startMatch(live);
@@ -41,12 +51,12 @@ export function buildSaves(root) {
 
   // the whole schedule is played only by a season that wins the run, so the first seed from SEED whose season does
   // (its saves do not depend on the shot model's luck in any one game)
-  let finished;
-  for (let seed = SEED; seed < SEED + 200 && !(finished?.week >= finished?.schedule.length); seed++) {
+  const finished = firstSeed('plays its season to the end', seed => {
     const s = E.createGame(data, COACH, 'standard', seed);
     E.autoLineup(s);
-    finished = E.playTo(s, s.schedule.length);
-  }
+    const f = E.playTo(s, s.schedule.length);
+    return f.week >= f.schedule.length && f;
+  });
 
   const full = structuredClone(pre);
   for (let n = 1; full.players.length < E.ROSTER_MAX; n++) E.addWalkOn(full, `Walk-on ${n}`);

@@ -156,7 +156,8 @@ test('held-back plays are counted off the log before a play with no player is le
   const { live } = saves(),
     events = structuredClone(live.match.events),
     last = events.at(-1),
-    hidden = last.plays[0].player;
+    hidden = 'Held Back'; // a name no other play has, whatever the fixture's game
+  last.plays[0] = { ...last.plays[0], player: hidden };
   last.plays[1] = { ...last.plays[1], player: '' };
   const game = { ...live, match: { ...live.match, events } };
 

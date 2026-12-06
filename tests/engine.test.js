@@ -684,8 +684,9 @@ test('shooting lines look like high-school basketball: the realism bands (tests/
     blocks = 0,
     games = 0,
     pts = 0;
-  // 200 games: a three-point percentage over fewer swings by more than its band
-  for (let seed = 1; seed <= 200; seed++) {
+  // 400 games: a three-point percentage over fewer swings by more than its band (at 200 its standard error is about
+  // 0.75 points, the same as the new roster's distance from the band's floor in this opener)
+  for (let seed = 1; seed <= 400; seed++) {
     const s = E.createGame(data, 'Test coach', 'standard', seed * 977); // a different team each time
     E.autoLineup(s);
     E.startMatch(s);

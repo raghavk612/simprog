@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../src/engine.js';
 import { SKILL_TREE } from '../src/skills.js';
-import { buildSaves } from '../scripts/fixtures.mjs';
+import { buildSaves, firstSeed } from '../scripts/fixtures.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const saves = buildSaves(root);
@@ -12,6 +12,19 @@ test('the browser checks get seven saves, and the game accepts every one as a se
   // as the page reads them: out of localStorage, through JSON
   for (const [name, s] of Object.entries(saves))
     assert.equal(E.validSave(JSON.parse(JSON.stringify(s))), true, `${name} is a valid save`);
+});
+
+test('the fixture seed search returns the first seed that qualifies, and throws when none does', () => {
+  assert.equal(
+    firstSeed('is even', seed => seed % 2 === 0 && seed, 7),
+    8,
+  );
+  assert.throws(() => firstSeed('is never', () => false, 7, 5), /no seed from 7 to 11 is never/);
+});
+
+test('mid is a win, so the ticker and the table read 1–0', () => {
+  assert.equal(saves.mid.wins, 1);
+  assert.equal(saves.mid.losses, 0);
 });
 
 test('pre is the preseason with its break open, and mid is one game in', () => {

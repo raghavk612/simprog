@@ -158,7 +158,8 @@ The 3D action is a stylized visualization of the possession model, not a full ba
 
 - The elimination games, and a practised roster's whole season, were still out of the bands. Task 5b below brings them in
   and retunes these terms, so its tables replace this section's cells and balance.
-- Balance reference from here on (`node scripts/balance.mjs 600`, title % / win %). Before Task 5 (e0a0405) in brackets.
+- Task 5 balance (`node scripts/balance.mjs 600`, title % / win %; Task 5b's table below replaces it). Before Task 5
+  (e0a0405) in brackets.
 
 | | none | mix | scout | buyer | perfect | focus |
 |---|---|---|---|---|---|---|
@@ -174,76 +175,99 @@ The 3D action is a stylized visualization of the possession model, not a full ba
 
 - **The levels got harder, on purpose.** Before this task a roster that practised all season shot 52–54 % from the
   field and 40–44 % from three, and the run's opponents 47–48 %: box scores no high-school game produces. Judges read
-  late-season box scores, so the owner ruled that box scores stay realistic and that practice pays off the way good
-  high-school teams win: defense, ball security and rebounding, not only the Kangs' own shooting. Holding both sides of
-  every box score inside the bands leaves a smaller margin than a 52 %-shooting team had, so the "mix" title rate fell
-  from 51 / 43 / 17 % to 36 / 29 / 16 % (C Team / JV / Varsity), and the other strategies with it (table below).
-- Shots: `TUNING.formCurve` { knee 0.03, ceiling 0.06 } is on. `formCurvePP` applies `shotChance` to the shooter's
-  skill + morale + chemistry edge and stores what it takes off as the `curve` impact ("Diminishing returns"). Free
-  throws: `TUNING.shotCurve` { 0.03, 0.045 } (was 0.06).
+  late-season box scores, so the owner ruled that box scores stay realistic on both sides, at home and away, and that
+  practice pays off the way good high-school teams win: defense, ball security and rebounding, not only the Kangs' own
+  shooting. Holding every box score inside the bands leaves a smaller margin than a 52 %-shooting team had, so the "mix"
+  title rate fell from 51 / 43 / 17 % to 34 / 27 / 21 % (C Team / JV / Varsity), and the other strategies with it
+  (table below). The elimination run's opponents are also only slightly tougher now (`TUNING.runEdge` 2 rating points,
+  was 7), because a new roster's threes in the run and a practised roster's threes at home must fit the same
+  5-point band; the owner is asked to confirm this.
+- Shots: `TUNING.formCurve` { knee 0.035, ceiling 0.062, energy 'all' }. `formCurvePP` applies `shotChance` to the
+  shooter's skill + morale + chemistry + energy edge and stores what it takes off as the `curve` impact ("Diminishing
+  returns"). Energy is in the curve because the mix practice's recovery days otherwise swing a practised team's
+  shooting by about 4 points from one game of the run to the next (Varsity: 47.1 % FG at home in the run, 42.2 %
+  away). Past the knee a tired or a fresh practised roster shoots alike; a new roster, below the knee, still feels its
+  legs in full, and energy still drives steals and turnovers. Free throws: `TUNING.shotCurve` { 0.03, 0.045 }.
+- Free throws flatten the best shooters: every starter of a practised roster ends near skill 87–95, so there is no
+  skill gap left for a star to show at the line, and a ceiling high enough for a star at 77 % would put the whole
+  practised team past 72 %. A practised roster's shooters all make about 69–70 %.
 - Practice at the other end (`engine.js workPP`, `TUNING.work`): players have no defense, handling or rebounding ratings,
   so it comes from the same edge the curve compresses: the part of a player's skill, morale and chemistry past the
   knee, measured against an average player (`TUNING.workRating` 72, so it does not shrink against the run's stronger
   opponents). Per point of it:
-  - defense 0.42 pp off a visitor's shot when that Kangs player guards it, half that on a three (`work.three`: a
-    closeout changes a three less than help at the rim changes a two). It is stored on the visitors' play as its own
-    impact, `defense` ("Kangs defense"), so a play without it stores no key and old plays are unchanged;
+  - defense 0.5 pp off a visitor's two when that Kangs player guards it, a fifth of that on a three (`work.three`
+    0.2): the visitors' threes at the Kangs' home in the run (countered perimeter teams) sit at the band's floor. It
+    is stored on the visitors' play as its own impact, `defense` ("Kangs defense"), so a play without it stores no key
+    and old plays are unchanged;
   - ball 0.001 off the Kangs' turnover chance when he has the ball;
   - boards 0.02 off the visitors' chance of winning back their own blocked shot (the sim's only offensive rebounds).
-  A practised roster's edge is about 10 pp past the knee: its visitors shoot about 4 pp worse on twos, and the Kangs
-  lose about 0.6 fewer balls a game.
-- Level and run terms, retuned against the exact test seeds:
-  - `TUNING.runEdge` 7 → 2. In the tuning runs at 3, a new C Team roster's threes in the run sat at 29.8 % while a practised
-    roster's sat at 34.9 %: the spread is wider than the band's 5-point inner window, so 3 cannot hold; 2 is the largest that does.
-  - `MODEL.diff` C Team 0.025 → 0.007, JV −0.005 → 0, Varsity 0. `MODEL.oppDiff` C Team 0.005 → 0.014, JV 0.035 → 0.026,
-    Varsity 0.03 → 0.025.
-  - `TUNING.turnover` 0.165 → 0.182 and `TUNING.levelTurnover` C Team 0.035 → 0.027, JV 0.038 → 0.022, Varsity 0: the
-    level's free turnover edge is smaller because a practised roster's ball security now earns part of it, and the
-    Kangs' turnovers must stay at 10.5 or more after practice.
-  - `HOME_COURT` stays +1.0 / +1.5.
-- The model page says it in one line, "Defense and the ball" (`model.work`, all seven languages), with the rotation's
-  current effect on a visitor's two (`modelSnapshot().defense`).
-- Tests. `tests/rules.test.js`: the elimination cells are no longer `todo`, and every cell's FG%, 3P%, FT%, TOV and
-  points sit at least 0.5 inside their bands (FTA, PF, FT share and foul-outs stay exact; the 100-game opener test is
-  unchanged). `tests/realismSeason.test.js`: the season bands are no longer `todo` and play 100 seasons a level (about
-  25 s), every cell at least 0.5 inside. Practice pays off (the end-of-regular-season skills against week 0, same games):
-  C Team +19.0, JV +21.3, Varsity +23.4 points of win rate. `tests/engine.test.js` reads the run's edge from
-  `TUNING.runEdge`. `tests/seasonModel.test.js` puts the Kangs on top with no losses (it relied on the opener's result).
-- New-roster cells (`tests/rules.test.js`, 400 seeded games each; Kangs · their opponents; FG% / 3P% / FT% / TOV /
-  points):
+  Two small double counts are documented at `TUNING.work`: chemistry is in both the edge and turnoverChance's own
+  chemistry term (at most about 0.003 a possession), and against the run's opponents the rating-72 edge is about 1 pp
+  more than the shot curve counts.
+- Level and run terms: `TUNING.runEdge` 2; `TUNING.turnover` 0.182; `TUNING.levelTurnover` C Team 0.024, JV 0.013,
+  Varsity 0; `MODEL.diff` C Team 0.01, JV 0.005, Varsity 0.009; `MODEL.oppDiff` C Team 0.011, JV 0.026, Varsity 0.031;
+  `TUNING.oppThree` 0.02; `HOME_COURT` +1.0 / +1.5.
+- The model page says it in one line, "Defense and the ball" (`model.work`), and the "Diminishing returns" line names
+  energy (`model.curve`), all seven languages.
+- Tests, and how robust they are:
+  - `tests/rules.test.js`: the opener test plays 400 seeded games a level with exact bands. The new-roster cells (home,
+    away and elimination games) play 1,200 games each, where a three-point percentage's standard error is about 0.35
+    points: every FG%, 3P%, FT%, TOV and points figure sits 0.5 inside its band on the main seeds (`seed * 7919`) and
+    inside the band on a held-out set (`seed * 7919 + 1`).
+  - `tests/realismSeason.test.js`: 200 seasons a level with the mix practice, on the main seeds (`i * 7919`) and a
+    held-out set (`i * 7919 + 1`). Each elimination game is also played twice more from the same state with other dice,
+    because the run is only one to four games a season. The regular-season and elimination cells (home and away
+    together) sit 0.5 inside on the main seeds and inside on the held-out ones; the venue cells (home and away
+    separately, neutral floors left out) sit inside the bands on both. Practice pays off: C Team +13.6, JV +19.4,
+    Varsity +18.3 points of win rate.
+  - These cells are thinnest, measured on both sets: the Varsity's practised Kangs at home in the run make 34.9 % from
+    three (main set; 34.3 held-out), the C Team's visitors in those games 29.3 %, and the visitors at their own home in
+    the run 34.5–34.7 %. A season's games share its roster, so these cells move about 1 point from one seed set to
+    another.
+- New-roster cells (`tests/rules.test.js`, 1,200 games each, main seeds; Kangs · their opponents; FG% / 3P% / FT% /
+  TOV / points):
 
 | | regular season, home | regular season, away | elimination games |
 |---|---|---|---|
-| C Team | 44.5 / 33.1 / 66.6 / 12.9 / 55.8 · 41.3 / 31.5 / 64.2 / 15.2 / 51.6 | 42.5 / 30.7 / 67.0 / 13.9 / 52.4 · 43.3 / 32.0 / 66.1 / 15.1 / 53.3 | 43.1 / 30.6 / 67.2 / 13.0 / 54.3 · 44.7 / 33.1 / 66.1 / 15.1 / 54.4 |
-| JV | 43.1 / 31.1 / 66.9 / 13.5 / 53.4 · 41.8 / 32.3 / 65.3 / 14.7 / 53.5 | 42.3 / 30.1 / 67.4 / 13.0 / 53.3 · 45.8 / 33.1 / 65.6 / 14.8 / 55.6 | 42.7 / 30.5 / 66.8 / 13.5 / 53.2 · 44.5 / 33.6 / 66.1 / 14.8 / 55.1 |
-| Varsity | 43.4 / 31.9 / 66.8 / 14.7 / 52.6 · 41.4 / 31.4 / 64.9 / 13.4 / 54.6 | 42.5 / 30.8 / 67.2 / 14.3 / 52.1 · 45.5 / 32.5 / 66.4 / 13.9 / 56.3 | 42.5 / 31.1 / 66.8 / 14.3 / 52.2 · 44.6 / 32.5 / 65.7 / 13.4 / 56.3 |
+| C Team | 44.1 / 31.9 / 66.8 / 13.2 / 55.1 · 40.8 / 30.8 / 65.0 / 15.0 / 51.5 | 42.3 / 29.9 / 67.2 / 14.1 / 52.2 · 43.1 / 32.7 / 66.5 / 14.9 / 53.5 | 43.0 / 30.2 / 67.5 / 13.2 / 54.0 · 43.9 / 33.0 / 66.3 / 15.1 / 54.0 |
+| JV | 43.0 / 30.6 / 67.0 / 14.3 / 52.7 · 41.5 / 31.9 / 64.9 / 14.2 / 53.8 | 41.9 / 30.2 / 67.0 / 13.6 / 52.4 · 45.2 / 33.5 / 65.2 / 14.3 / 55.8 | 42.9 / 30.6 / 67.3 / 14.2 / 52.8 · 44.0 / 33.6 / 66.2 / 14.4 / 55.4 |
+| Varsity | 42.9 / 30.8 / 66.8 / 14.8 / 52.0 · 41.3 / 32.1 / 65.4 / 13.4 / 54.4 | 42.4 / 29.7 / 67.3 / 14.5 / 51.7 · 45.8 / 32.5 / 65.9 / 13.7 / 56.6 | 42.6 / 30.1 / 67.1 / 14.5 / 52.0 · 45.0 / 33.5 / 65.9 / 13.5 / 56.7 |
 
-- Season cells (`tests/realismSeason.test.js`, 100 seasons a level with the mix practice, home and away together):
+- Practised seasons (`tests/realismSeason.test.js`, main seeds, elimination games with their replays):
 
 | | regular season | elimination games |
 |---|---|---|
-| C Team | 45.1 / 34.0 / 69.1 / 11.6 / 58.4 · 39.4 / 30.2 / 65.8 / 15.1 / 49.7 | 46.2 / 33.4 / 70.1 / 10.6 / 60.9 · 41.1 / 32.0 / 67.4 / 15.1 / 50.9 |
-| JV | 43.7 / 31.7 / 69.0 / 11.5 / 56.9 · 40.1 / 30.2 / 65.7 / 14.8 / 50.3 | 44.4 / 33.1 / 70.4 / 11.1 / 58.2 · 39.8 / 31.4 / 66.6 / 15.0 / 50.2 |
-| Varsity | 43.8 / 31.4 / 69.0 / 12.7 / 55.5 · 40.1 / 30.5 / 65.6 / 13.6 / 51.8 | 44.3 / 32.9 / 69.8 / 12.1 / 56.6 · 39.9 / 30.0 / 68.1 / 13.7 / 51.4 |
+| C Team | 45.2 / 33.3 / 69.1 / 11.6 / 58.4 · 39.1 / 30.8 / 65.1 / 15.0 / 49.4 | 46.0 / 33.3 / 70.1 / 10.8 / 60.2 · 39.7 / 32.0 / 67.4 / 15.1 / 49.8 |
+| JV | 44.5 / 32.2 / 68.9 / 12.1 / 56.9 · 40.1 / 31.7 / 65.7 / 14.2 / 51.3 | 45.1 / 32.8 / 69.3 / 11.9 / 57.9 · 39.6 / 33.0 / 65.9 / 14.3 / 50.6 |
+| Varsity | 45.2 / 33.5 / 69.0 / 12.9 / 56.8 · 40.1 / 31.6 / 65.5 / 13.4 / 52.2 | 45.6 / 34.1 / 69.3 / 12.4 / 58.0 · 40.3 / 33.1 / 66.4 / 13.7 / 51.8 |
+
+  By venue (Kangs at home · away), Kangs FG% / 3P% and their opponents' FG% / 3P%:
+
+| | regular season, home | regular season, away | run, home | run, away |
+|---|---|---|---|---|
+| C Team | 45.5 / 33.6 · 38.5 / 30.6 | 44.5 / 32.3 · 40.7 / 31.2 | 46.3 / 33.6 · 39.7 / 29.3 | 45.2 / 32.5 · 39.8 / 34.5 |
+| JV | 44.9 / 32.6 · 38.5 / 31.4 | 43.9 / 31.8 · 41.8 / 32.2 | 45.8 / 32.7 · 38.4 / 31.4 | 44.3 / 33.0 · 40.8 / 34.7 |
+| Varsity | 45.6 / 33.5 · 38.9 / 31.9 | 44.7 / 33.7 · 42.4 / 31.8 | 45.8 / 34.9 · 41.0 / 29.9 | 45.4 / 33.3 · 39.7 / 34.2 |
 
   Before (Task 5, 60 seasons), a practised roster shot 52.0–53.7 % FG and 40.2–43.7 % from three, and the run's
   opponents 46.6–47.9 % FG and up to 38.9 % from three.
-- Why the title rates cannot come back further: in a practised season the Kangs already sit near the top of the FG%,
-  3P% and points bands and their opponents near the bottom of FG%, 3P% and points, with both sides' turnovers near the
-  ends of theirs. The C Team has it hardest: 8 regular-season weeks to practise and the strongest run (its four
-  opponents average about 76 with runEdge 2, against about 74 for JV and Varsity and about 73 in the regular season). Its mix title rate is held by the box
-  score, about 36 %; the JV is then set below it so that C Team > JV holds for every strategy.
+- Why the title rates cannot come back further: in a practised season the Kangs already sit near the top of the FG% and
+  3P% bands at home in the run, and their opponents near the bottom of FG% at the Kangs' home and of 3P% in the run,
+  with both sides' turnovers near the ends of theirs. The C Team has the least room: 8 regular-season weeks to practise
+  and the strongest run (its four opponents average about 76 with runEdge 2, against about 74 for JV and Varsity and
+  about 73 in the regular season). The JV is held below it so that C Team > JV holds with a gap for every strategy.
 - Balance (`node scripts/balance.mjs 600`, title % / win %). Task 5 in brackets.
 
 | | none | mix | scout | buyer | perfect | focus |
 |---|---|---|---|---|---|---|
-| C Team | 1 / 47 (0 / 56) | 36 / 75 (51 / 87) | 59 / 87 (66 / 93) | 63 / 85 (77 / 93) | 40 / 77 (60 / 89) | 25 / 74 (24 / 83) |
-| JV | 0 / 35 (0 / 36) | 29 / 71 (43 / 82) | 55 / 82 (59 / 89) | 61 / 83 (73 / 91) | 30 / 72 (48 / 84) | 18 / 66 (21 / 76) |
-| Varsity | 0 / 26 (0 / 25) | 16 / 63 (17 / 72) | 43 / 76 (40 / 81) | 49 / 77 (54 / 84) | 18 / 65 (23 / 76) | 10 / 59 (8 / 65) |
+| C Team | 1 / 48 (0 / 56) | 34 / 76 (51 / 87) | 60 / 85 (66 / 93) | 58 / 84 (77 / 93) | 41 / 78 (60 / 89) | 27 / 74 (24 / 83) |
+| JV | 0 / 32 (0 / 36) | 27 / 70 (43 / 82) | 45 / 79 (59 / 89) | 55 / 79 (73 / 91) | 29 / 71 (48 / 84) | 18 / 65 (21 / 76) |
+| Varsity | 0 / 27 (0 / 25) | 21 / 65 (17 / 72) | 39 / 75 (40 / 81) | 46 / 76 (54 / 84) | 19 / 66 (23 / 76) | 15 / 62 (8 / 65) |
 
-  C Team > JV > Varsity holds for every strategy (none ties JV and Varsity at 0, as before), and buyer > mix at every
-  level. The mix row is below the floor the owner set for the C Team (about 40) and just below it for the JV (about 30):
-  the closest result the bands allow. `tests/economy.test.js` (at least 5 C Team titles in 20 mix seasons) passes
-  unchanged (8 of 20).
-- `scripts/fixtures.mjs`: `pre` and `mid` come from the first seed from 7 whose opener the Kangs win (seed 8 today), so
-  `mid` reads 1–0 whatever one game's luck; `finished` is the first seed from 7 whose season wins the title.
+  Every strategy keeps a gap of at least 3 points from C Team to JV and from JV to Varsity, except "none" (C Team 1,
+  JV 0, Varsity 0: JV and Varsity tie at 0, as before, and the C Team's 1 % is 6 titles in 600). 600 seasons still swing
+  a rate by about ±2 points, so the buyer gap (3) and the JV–Varsity focus gap (3) are at the limit. Buyer > mix at
+  every level. `tests/economy.test.js` (at least 5 C Team titles in 20 mix seasons) passes unchanged.
+- `scripts/fixtures.mjs`: `pre` and `mid` come from the first seed from 7 whose opener the Kangs win, so `mid` reads 1–0
+  whatever one game's luck; `finished` is the first seed from 7 whose season wins the title. `firstSeed` throws when no
+  seed in 200 qualifies.

@@ -8,8 +8,9 @@ import fs from 'node:fs';
 import * as E from '../src/engine.js';
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
 const LEVELS = ['rookie', 'standard', 'elite'];
-const SEASONS = 100; // per level, fixed seeds, enough for steady elimination cells; about 25 s on two cores
-const MARGIN = 0.5; // every cell sits at least this far inside its band
+const SEASONS = 200; // per level and seed set, fixed seeds, enough for steady elimination cells
+const MARGIN = 0.5; // every pooled cell on the main seeds sits at least this far inside its band
+const REPLAYS = 2; // more plays of each elimination game, from the same state with other dice (played)
 
 test('shotChance: the identity up to the knee, then monotonic and never past its ceiling', () => {
   const { knee, ceiling } = E.TUNING.shotCurve;
@@ -37,6 +38,16 @@ test('shotChance: the identity up to the knee, then monotonic and never past its
   const past = E.formCurvePP({ skill: 10, morale: 3, chemistry: 3 }, curve);
   assert.ok(past < 0 && 16 + past < 6 && 16 + past > 3, `16 pp of edge counts ${16 + past}`);
   if (!E.TUNING.formCurve) assert.equal(E.formCurvePP({ skill: 10, morale: 3, chemistry: 3 }), 0);
+  // energy: a curve without an `energy` setting leaves it out; with 'fresh', energy above the mid joins the edge (fresh
+  // legs add little to a shooter already at his ceiling) while tiredness stays outside it and counts in full
+  const fresh = { ...curve, energy: 'fresh' };
+  assert.equal(E.formCurvePP({ skill: 2, energy: 3 }, curve), 0);
+  assert.ok(E.formCurvePP({ skill: 2, energy: 3 }, fresh) < 0);
+  assert.equal(E.formCurvePP({ skill: 2, energy: -3 }, fresh), 0);
+  assert.equal(E.formCurvePP({ skill: 10, energy: -3 }, fresh), E.formCurvePP({ skill: 10 }, fresh));
+  // with 'all', energy joins the edge either way: past the knee a tired roster loses little
+  const all = { ...curve, energy: 'all' };
+  assert.equal(E.formCurvePP({ skill: 10, energy: -3 }, all), E.formCurvePP({ skill: 7 }, all));
 });
 
 test('free throws: a practised shooter’s touch saturates, a new roster’s is unchanged', () => {
@@ -100,55 +111,101 @@ function practise(s) {
   if (E.mean(s.players, 'gpa') < 2.7 && s.actions > 0) E.train(s, 'study', 'all');
   while (s.actions > 0) E.train(s, s.chemistry < 85 ? 'bond' : 'shooting', 'all');
 }
-// Plays every level's seasons once; both tests below read the result.
+// Plays every level's seasons once per seed set (0: the main set, i * 7919; 1: a held-out set, i * 7919 + 1); the tests
+// below read the result. Each game goes into its kind (regular or elimination) and, unless it is on a neutral floor,
+// into its kind's venue cell (the Kangs at home or away).
 const seasons = {};
-function played(level) {
-  if (seasons[level]) return seasons[level];
-  const out = { regular: { games: 0 }, elimination: { games: 0 }, skills: [] };
+function played(level, set = 0) {
+  const key = `${level}.${set}`;
+  if (seasons[key]) return seasons[key];
+  const out = { skills: [] };
+  for (const kind of ['regular', 'elimination']) {
+    out[kind] = { games: 0 };
+    for (const v of ['home', 'away']) out[`${kind} ${v}`] = { games: 0 };
+  }
   for (let i = 1; i <= SEASONS; i++) {
-    const s = E.createGame(data, 'Season', level, i * 7919),
+    const s = E.createGame(data, 'Season', level, i * 7919 + set),
       cut = E.seasonPlan(s).cut;
     let guard = 0;
     while (!s.finished && guard++ < s.schedule.length + 1) {
       if (s.week === cut) out.skills[i] = s.players.map(p => p.skill);
       practise(s);
       E.autoLineup(s);
-      const week = s.week;
+      const week = s.week,
+        kind = week >= cut ? 'elimination' : 'regular',
+        venue = E.venueSide(s, week);
+      // the run is one to four games a season, so each elimination game is also played REPLAYS more times from the same
+      // state with other dice (its kind's cell and its venue cell take them all); the season goes on from the real one
+      if (kind === 'elimination')
+        for (let r = 1; r <= REPLAYS; r++) {
+          const c = structuredClone(s);
+          c.seed = (s.seed ^ Math.imul(r, 0x9e3779b9)) >>> 0;
+          E.startMatch(c);
+          const T = playOut(c);
+          add(out[kind], T);
+          if (venue !== 'neutral') add(out[`${kind} ${venue}`], T);
+        }
       E.startMatch(s);
-      add(week >= cut ? out.elimination : out.regular, playOut(s));
+      const T = playOut(s);
+      add(out[kind], T);
+      if (venue !== 'neutral') add(out[`${kind} ${venue}`], T);
     }
     out.skills[i] ??= s.players.map(p => p.skill);
   }
-  return (seasons[level] = out);
+  return (seasons[key] = out);
+}
+const BANDS = { 'FG%': [38, 47], '3P%': [29, 35], 'FT%': [60, 72], TOV: [10, 16], points: [48, 66] };
+// The bands a cell misses (both teams), `margin` inside each end.
+function cellMisses(sum, label, margin) {
+  const misses = [],
+    n = sum.games;
+  for (const t of ['home', 'away']) {
+    const g = k => sum[`${t}.${k}`],
+      r = {
+        'FG%': (100 * g('fgm')) / g('fga'),
+        '3P%': (100 * g('tpm')) / g('tpa'),
+        'FT%': (100 * g('ftm')) / g('fta'),
+        TOV: g('tov') / n,
+        points: g('pts') / n,
+      };
+    console.log(
+      `${label} ${t} (${n} games) ${Object.entries(r)
+        .map(([k, v]) => `${k} ${v.toFixed(1)}`)
+        .join(' · ')}`,
+    );
+    for (const [k, [lo, hi]] of Object.entries(BANDS))
+      if (!(r[k] >= lo + margin && r[k] <= hi - margin)) misses.push(`${label} ${t} ${k} ${r[k].toFixed(1)}`);
+  }
+  return misses;
 }
 
-test(`a practised roster stays inside the realism bands over whole seasons, regular season and run (${SEASONS} seasons a level)`, () => {
-  const misses = [];
-  for (const level of LEVELS)
-    for (const kind of ['regular', 'elimination']) {
-      const sum = played(level)[kind],
-        n = sum.games;
-      assert.ok(n >= SEASONS, `${level} ${kind}: ${n} games`);
-      for (const t of ['home', 'away']) {
-        const g = k => sum[`${t}.${k}`],
-          r = {
-            'FG%': (100 * g('fgm')) / g('fga'),
-            '3P%': (100 * g('tpm')) / g('tpa'),
-            'FT%': (100 * g('ftm')) / g('fta'),
-            TOV: g('tov') / n,
-            points: g('pts') / n,
-          },
-          bands = { 'FG%': [38, 47], '3P%': [29, 35], 'FT%': [60, 72], TOV: [10, 16], points: [48, 66] };
-        console.log(
-          `${level} ${kind} ${t} (${n} games) ${Object.entries(r)
-            .map(([k, v]) => `${k} ${v.toFixed(1)}`)
-            .join(' · ')}`,
-        );
-        for (const [k, [lo, hi]] of Object.entries(bands))
-          if (!(r[k] >= lo + MARGIN && r[k] <= hi - MARGIN))
-            misses.push(`${level} ${kind} ${t} ${k} ${r[k].toFixed(1)}`);
+// The season's two kinds of games, home and away together: at least MARGIN inside on the main seed set, and inside on
+// the held-out set, so the margin is not a property of one set of seeds.
+for (const set of [0, 1])
+  test(`a practised roster stays inside the realism bands over whole seasons, regular season and run (${SEASONS} seasons a level, ${set ? 'held-out' : 'main'} seeds)`, () => {
+    const misses = [];
+    for (const level of LEVELS)
+      for (const kind of ['regular', 'elimination']) {
+        const sum = played(level, set)[kind];
+        assert.ok(sum.games >= SEASONS, `${level} ${kind}: ${sum.games} games`);
+        misses.push(...cellMisses(sum, `${level} ${set ? 'held-out' : 'main'} ${kind}`, set ? 0 : MARGIN));
       }
-    }
+    assert.deepEqual(misses, []);
+  });
+
+// The same games by venue, neutral floors left out: a judge reads a home playoff box score on its own. These cells are
+// smaller (the C Team plays about 160 away games in the run over 200 seasons, about 480 with the replays) and a season's
+// games share its roster, so they only have to be inside the band, on both seed sets.
+test(`a practised roster stays inside the realism bands at home and away, regular season and run (${SEASONS} seasons a level, both seed sets)`, () => {
+  const misses = [];
+  for (const set of [0, 1])
+    for (const level of LEVELS)
+      for (const kind of ['regular', 'elimination'])
+        for (const venue of ['home', 'away']) {
+          const sum = played(level, set)[`${kind} ${venue}`];
+          assert.ok(sum.games >= SEASONS / 2, `${level} ${kind} ${venue}: ${sum.games} games`);
+          misses.push(...cellMisses(sum, `${level} ${set ? 'held-out' : 'main'} ${kind} ${venue}`, 0));
+        }
   assert.deepEqual(misses, []);
 });
 

@@ -899,7 +899,7 @@ export const TUNING = {
   // the level's turnover edge (the Kangs this much surer with the ball, the visitors this much less). Smaller since
   // Task 5b: a practised roster's ball security (work.ball) now does part of that, and both sides' turnovers stay in
   // the band; the Varsity has none
-  levelTurnover: { rookie: 0.027, standard: 0.022, elite: 0 },
+  levelTurnover: { rookie: 0.024, standard: 0.013, elite: 0 },
   scoutTurnover: 0.015,
   ftBase: 0.65,
   packed: 2.5,
@@ -907,18 +907,24 @@ export const TUNING = {
   // C Team roster's threes in the run and a practised one's spread wider than the band (docs/verification.md)
   runEdge: 2,
   // free throws: the shooter's touch (shotChance) counts in full up to the knee, then with diminishing returns that never
-  // reach the ceiling (both in chance units), so a practised shooter makes about 70 %, not 79 % (tests/realismSeason.test.js)
+  // reach the ceiling (both in chance units), so a practised shooter makes about 70 %, not 79 % (tests/realismSeason.test.js).
+  // Every starter of a practised roster ends near skill 87-95, so there is no skill gap left for a star to show at the line.
   shotCurve: { knee: 0.03, ceiling: 0.045 },
-  // shots: the same curve on the shooter's edge, the skill, morale and chemistry factors together (formCurvePP), so a
-  // practised roster shoots like a good high-school team, not 52 % (docs/verification.md, Task 5b)
-  formCurve: { knee: 0.03, ceiling: 0.06 },
+  // shots: the same curve on the shooter's edge, the skill, morale, chemistry and energy factors together (formCurvePP),
+  // so a practised roster shoots like a good high-school team, not 52 % (docs/verification.md, Task 5b). Energy is in it
+  // (`energy: 'all'`) because the mix practice's recovery days otherwise swing a practised team's shooting by 4 points
+  // from one game of the run to the next, past the band at home; past the knee a tired or fresh roster shoots alike.
+  formCurve: { knee: 0.035, ceiling: 0.062, energy: 'all' },
   // what practice builds past the curve's knee goes to the other end of the floor (workPP): per point of edge that the
   // curve would take off a player's shot against an average player, the visitors' shots get this much harder when he
   // guards (defense), the Kangs lose the ball this much less often when he has it (ball, in turnover chance per pp) and
-  // the visitors win back this much less of their blocked shots (boards, in recovery chance per pp). On a three the defense counts `three` as much: a
-  // closeout changes a three less than help at the rim changes a two. The edge is measured against an average
-  // high-school player (workRating), so it does not shrink against the run's stronger opponents.
-  work: { defense: 0.42, three: 0.5, ball: 0.001, boards: 0.02 },
+  // the visitors win back this much less of their blocked shots (boards, in recovery chance per pp). On a three the
+  // defense counts `three` as much: a closeout changes a three less than help at the rim changes a two. The edge is
+  // measured against an average high-school player (workRating), so it does not shrink against the run's stronger
+  // opponents; against them it is about 1 pp more than the shot curve counts, a small double credit. Chemistry also
+  // counts twice in the Kangs' turnovers: in the edge (work.ball) and in turnoverChance's own chemistry term, at most
+  // about 0.003 a possession.
+  work: { defense: 0.5, three: 0.2, ball: 0.001, boards: 0.02 },
   workRating: 72,
 };
 /* A chance from everything else (base) and the shooter's edge (both 0–1 units): the edge counts in full up to the
@@ -930,11 +936,17 @@ export function shotChance(base, skillEdge, { knee, ceiling } = TUNING.shotCurve
   return base + knee + room * (1 - Math.exp(-(skillEdge - knee) / room));
 }
 // The curve's own factor on a shot, in percentage points (0 or negative): what shotChance takes off the shooter's edge,
-// the skill, morale and chemistry factors together. Over a season the bonding sessions lift morale and chemistry as much
-// as the shooting sessions lift skill, so a curve on skill alone would not hold a practised team's shooting.
-export const formCurvePP = ({ skill = 0, morale = 0, chemistry = 0 }, curve = TUNING.formCurve) => {
+// the skill, morale and chemistry factors together, and energy as the curve's `energy` says ('all': in full; 'fresh':
+// only above the mid, so tiredness still counts in full; unset: left out). Over a season the bonding sessions lift
+// morale and chemistry as much as the shooting sessions lift skill, so a curve on skill alone would not hold a
+// practised team's shooting.
+export const formCurvePP = (
+  { skill = 0, morale = 0, chemistry = 0, energy = 0 },
+  curve = TUNING.formCurve,
+) => {
   if (!curve) return 0;
-  const edge = skill + morale + chemistry;
+  const fresh = curve.energy === 'all' ? energy : curve.energy === 'fresh' ? Math.max(0, energy) : 0;
+  const edge = skill + morale + chemistry + fresh;
   return shotChance(0, edge / 100, curve) * 100 - edge || 0;
 };
 /* What a Kangs player's practice builds past the shot curve's knee, in percentage points (0 or more): the part of his
@@ -2569,8 +2581,8 @@ export const MODEL = {
   max: 0.86,
   // the level's terms, set with the home court so regular-season home and away games stay in the bands
   // (tests/rules.test.js), each side
-  diff: { rookie: 0.007, standard: 0, elite: 0 },
-  oppDiff: { rookie: 0.014, standard: 0.026, elite: 0.025 }, // the visitors' shots
+  diff: { rookie: 0.01, standard: 0.005, elite: 0.009 },
+  oppDiff: { rookie: 0.011, standard: 0.026, elite: 0.031 }, // the visitors' shots
 };
 export function modelChance(impacts, { three = false, boost = false, difficulty = 'standard' } = {}) {
   return cap(

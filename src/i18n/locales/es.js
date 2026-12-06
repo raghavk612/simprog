@@ -2361,7 +2361,7 @@ export default {
     court:
       'Factor cancha: el público da {{home}} pp a los tiros del local, {{big}} pp contra Juanita o en la fase eliminatoria. Fuera de casa lo recibe el local; en campo neutral, nadie. Próximo partido: Kangs {{pp}} pp, visitantes {{opp}} pp.',
     curve:
-      'Rendimiento decreciente: habilidad, moral y química cuentan por completo hasta {{knee}} pp entre las tres; a partir de ahí cada punto cuenta menos, y juntas nunca suman más de {{ceil}} pp, así que un equipo entrenado sigue tirando como un equipo de instituto. Próximo partido: {{pp}} pp.',
+      'Rendimiento decreciente: habilidad, energía, moral y química cuentan por completo hasta {{knee}} pp entre las cuatro; a partir de ahí cada punto cuenta menos, y juntas nunca suman más de {{ceil}} pp, así que un equipo entrenado sigue tirando como un equipo de instituto. Próximo partido: {{pp}} pp.',
     diffEven:
       'Dificultad: {{level}} cambia cada tiro de los Kangs en {{pp}} pp y cada tiro visitante en {{opp}} pp; los dos equipos pierden el balón con la misma frecuencia.',
     work: 'El entrenamiento también mejora la defensa, el cuidado del balón y el rebote: la parte de la habilidad, la moral y la química de un jugador por encima de {{knee}} pp hace más difíciles los tiros de los visitantes cuando él defiende (los triples, menos), y los Kangs pierden menos balones y conceden menos segundas oportunidades. Próximo partido: un tiro de dos visitante {{pp}} pp.',
