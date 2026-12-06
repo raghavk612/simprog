@@ -1468,6 +1468,12 @@ export default {
     poss: 'पज़ेशन {{n}}',
     timeouts: '{{n}} टाइमआउट शेष',
     slogan: 'हमेशा ऊपर उठते हुए',
+    call: {
+      scorer: '{{player}} · {{pts}} अंक',
+      run: '{{team}} का रन',
+      runSay: '{{team}}: {{n}}–0 का रन।',
+      left: '{{team}} · {{n}} शेष',
+    },
   },
   drill: {
     shooting: {
@@ -2414,5 +2420,10 @@ export default {
     scorer: 'शीर्ष स्कोरर: {{name}}, {{value}} अंक/मै',
     tokens: 'पिछला मैच: +{{n}} टोकन',
     topic: 'विषय: {{topic}}',
+  },
+  h2h: {
+    title: 'मैच की कुंजियाँ',
+    tov: 'टर्नओवर',
+    lower: 'कम बेहतर है',
   },
 };

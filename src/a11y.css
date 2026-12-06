@@ -162,7 +162,12 @@
     .sf-stat > b,
     .sf-unit,
     .sf-card .sf-buy,
-    .sf-stamp
+    .sf-stamp,
+    .bug-call-tag,
+    .bug-call-text,
+    .pog-big i,
+    .keys-head,
+    .keys-label
   ) {
   font-style: normal;
   font-synthesis-style: none;
@@ -2480,5 +2485,57 @@ dialog:has(.settings) .modal-content {
   .sf-coin {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+}
+
+/* ---- The live game's broadcast layer (css/live.css): the score bug's second row, "Keys to the game", the player of
+   the game. High contrast: the row is the bug's own black plate with a white edge (its slant goes, so the edge is
+   whole), and the bars are white on black with an outlined track, the side that leads solid and the other hollow, so
+   the lead never rests on a tint. Neither it nor the Simplified interface has the row's gold band. Forced colours:
+   system colours, and the bars keep their fill. ---- */
+.a11y-high-contrast .bug2k .bug-call {
+  border: 2px solid var(--ink);
+  background: var(--page);
+  box-shadow: none;
+  clip-path: none;
+}
+.a11y-high-contrast .bug-call-glint,
+.a11y-simple .bug-call-glint {
+  display: none;
+}
+.a11y-high-contrast .keys-bar {
+  background: none;
+  outline: 1px solid var(--ink-2);
+  outline-offset: -1px;
+}
+.a11y-high-contrast .keys-bar > i {
+  background: var(--ink);
+  opacity: 1;
+}
+.a11y-high-contrast :is(.keys-lead-home .keys-bar-away, .keys-lead-away .keys-bar-home) > i {
+  border: 2px solid var(--ink);
+  background: none;
+}
+@media (forced-colors: active) {
+  .bug2k .bug-call {
+    border: 1px solid CanvasText;
+    clip-path: none;
+  }
+  .bug-call-tag {
+    border: 1px solid CanvasText;
+  }
+  .bug-call-glint {
+    display: none;
+  }
+  .keys-bar {
+    border: 1px solid CanvasText;
+  }
+  .keys-table .keys-bar > i {
+    forced-color-adjust: none;
+    background: CanvasText;
+    opacity: 1;
+  }
+  .keys-table :is(.keys-lead-home .keys-bar-away, .keys-lead-away .keys-bar-home) > i {
+    background: GrayText;
   }
 }

@@ -16,6 +16,10 @@ import { show } from './dialogs.js';
 import { whyHtml } from './screens/game.js';
 import { result } from './screens/results.js';
 import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
+import { playCalls, callWords, timeoutCall } from './views/bugCall.js';
+import { keysHtml } from './views/keys.js';
+import { showCall, clearCalls } from './bugCall.js';
+import { playOnce } from './uiMotion.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
 import * as F from './fastsim.js';
 
@@ -41,12 +45,14 @@ export function tipOff() {
   ui.lastWhy = '';
   ui.auto = false;
   resetFast();
+  clearCalls();
   arena.clear();
   setCamera('auto');
 }
 // Quarter break after possessions 16, 32 and 48: only a pause in the interface, the simulation is not touched. Watch live stops here and resumes on "Keep going".
 let breakSeen = '';
 let breakAuto = false;
+const HALFTIME = 2; // the quarter whose break is halftime
 // The game sits on a quarter-break possession whose dialog has not opened yet (the lessons wait for it).
 export function breakPending() {
   const m = state?.match;
@@ -81,7 +87,9 @@ function quarterBreak() {
       ['fg', fgPct(H.fgm, H.fga), fgPct(A.fgm, A.fga)],
       ['tp', fgPct(H.tpm, H.tpa), fgPct(A.tpm, A.tpa)],
       ...['reb', 'ast', 'stl', 'blk'].map(k => [k, H[k], A[k]]),
-    ];
+    ],
+    // Halftime: the same numbers head to head, as "Keys to the game" (views/keys.js), in the table's place.
+    keys = r.quarter === HALFTIME ? keysHtml(E.teamTotals(m), { us: t('game.kangs'), them: o.opponent }) : '';
   const sg = r.suggestions
     .map(x => {
       const pr = { ...x.p };
@@ -95,22 +103,27 @@ function quarterBreak() {
       <span class="eyebrow">${tu('break.kicker')}</span>
       <h1>${t('break.title', { n: r.quarter })}</h1>
       <h2 class="break-score">${us} <b>${r.home}</b>–<b>${r.away}</b> ${them}</h2>
-      <div class="table-wrap team-compare">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">${t('stats.title')}</th><th scope="col">${us}</th><th scope="col">${them}</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map(([k, a, b]) => `<tr><td>${t(`box.${k}`)}</td><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}
-          </tbody>
-        </table>
-      </div>
+      ${
+        keys ||
+        html`
+          <div class="table-wrap team-compare">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">${t('stats.title')}</th><th scope="col">${us}</th><th scope="col">${them}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(([k, a, b]) => `<tr><td>${t(`box.${k}`)}</td><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`
+      }
       <h3>${t('break.suggested')}</h3>
       ${sg || `<p>${t('break.none')}</p>`}
       ${btn(t('break.keep'), 'break-go', 'primary wide break-go')}`,
   );
+  playOnce(modal.querySelector('.keys'), 'keys-grow'); // the bars grow once (css/live.css)
   releaseToasts(); // what waited during the quarter shows over the break
 }
 export function resumeBreak() {
@@ -132,8 +145,28 @@ function crowdReaction(c) {
   else if (c.team === 'away' && big) play('groan');
   else if (c.outcome === 'block') play(c.team === 'away' ? 'cheer' : 'groan');
 }
-// Each resolved play once: its sound, the crowd, the commentary (spoken if speech is on), and the score read out
-// for screen-reader users who cannot follow the 3D scene.
+// The two teams as the score bug's calls name them.
+const callNames = () => ({
+  us: t('game.kangs'),
+  them: (ui.closingMatch ? state.results.at(-1) : E.opponent(state)).opponent,
+});
+// What the play just resolved earns on the score bug (views/bugCall.js: a made three, a run), with its words, counted
+// from the game's own possessions up to the one on the court. A replay earns nothing: its game is over.
+function bugCalls(index) {
+  const m = state?.match || ui.closingMatch;
+  if (ui.replayEvent || !m?.events || !arena.event) return [];
+  const at = m.events.findLastIndex(e => e.number === arena.event.number),
+    names = callNames();
+  return playCalls(m.events.slice(0, at + 1), index).map(c => ({ ...c, ...callWords(c, names) }));
+}
+// The timeout just called, on the score bug (actions.js, once the page is redrawn after the huddle).
+export function timeoutCalled() {
+  if (!state?.match) return;
+  const call = timeoutCall(state.match.timeouts);
+  showCall({ ...call, ...callWords(call, callNames()) });
+}
+// Each resolved play once: its sound, the crowd, the commentary (spoken if speech is on), the score read out for
+// screen-reader users who cannot follow the 3D scene, and its call on the score bug (a run is read out too).
 export function reportPlay(p) {
   const id = `${arena.run}|${p.index}`;
   if (cued === id) return;
@@ -146,11 +179,10 @@ export function reportPlay(p) {
     muted: getSound().muted,
     rate: Math.min(1.5, 0.95 + 0.15 * Math.log2(Math.max(0.5, arena.speed || 1)) + 0.1),
   });
-  announce(
-    spoke
-      ? t('a11y.score', { home: p.home, away: p.away })
-      : `${line} ${t('a11y.score', { home: p.home, away: p.away })}`,
-  );
+  const calls = bugCalls(p.index),
+    said = [t('a11y.score', { home: p.home, away: p.away }), ...calls.map(c => c.say)].filter(Boolean);
+  calls.forEach(showCall);
+  announce([...(spoke ? [] : [line]), ...said].join(' '));
 }
 export function syncPresentation(p) {
   if (!p) return;
@@ -200,6 +232,7 @@ function openResult(index) {
   ui.pendingResult = null;
   ui.closingMatch = null;
   ui.auto = false;
+  clearCalls();
   // The game is over and Game day already shows the next opponent, so the result and the postgame open over Home.
   go('home');
   play(state.results[index].won ? 'victory' : 'defeat');

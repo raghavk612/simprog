@@ -1377,6 +1377,12 @@ export default {
     poss: '回合 {{n}}',
     timeouts: '剩余 {{n}} 次暂停',
     slogan: '永远向上',
+    call: {
+      scorer: '{{player}} · {{pts}}分',
+      run: '{{team}}连续得分',
+      runSay: '{{team}}打出{{n}}–0攻势。',
+      left: '{{team}} · 剩余{{n}}次',
+    },
   },
   drill: {
     shooting: {
@@ -2254,5 +2260,10 @@ export default {
     scorer: '得分王：{{name}}，场均 {{value}} 分',
     tokens: '上一场：+{{n}} 代币',
     topic: '主题：{{topic}}',
+  },
+  h2h: {
+    title: '比赛关键',
+    tov: '失误',
+    lower: '越少越好',
   },
 };

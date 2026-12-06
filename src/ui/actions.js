@@ -38,6 +38,7 @@ import {
 } from './postgame.js';
 import {
   tipOff,
+  timeoutCalled,
   toggleWatch,
   nextPlay,
   askTimeout,
@@ -319,10 +320,12 @@ const FOCUS_AFTER = {
   dismiss: ['.office-section [data-action="hire"]:not(:disabled)', '.page-head h1'],
   release: ['.page-head h1'],
 };
-// What plays once on the redrawn page after a season action: the Staff card that was just hired or bought.
+// What plays once on the redrawn page after a season action: the Staff card that was just hired or bought, and the
+// timeout just called on the live game's score bug.
 const LANDED = {
   hire: el => staffLanded(el.dataset.key),
   upgrade: el => staffLanded(el.dataset.key),
+  huddle: () => timeoutCalled(),
 };
 function refocus(a) {
   const now = document.activeElement;

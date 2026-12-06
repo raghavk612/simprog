@@ -1,0 +1,380 @@
+/* The live game's broadcast layer: the score bug's second row (views/bugCall.js, bugCall.js), "Keys to the game" at
+   halftime and after the game (views/keys.js), and the player of the game beside it (screens/results.js). The bug itself
+   is older and lives in style.css, so the row follows the bug's own breakpoint (760px), not the layout mode; the board
+   and the panel are sized by the dialog they stand in (container queries), so a phone on its side gets the wide form.
+   High contrast and forced colours are at the end of a11y.css. */
+
+/* ---- The score bug's second row ----
+   For about three and a half seconds the bug grows a row that calls a made three, a run or a timeout. It hangs under
+   the bug where the slogan stands (over the gym, so nothing on the page moves), and on a narrow window, where the
+   drawers' row is under the bug, it stands on top of the bug in the tag's place. It slides out from behind the bug's
+   plates and back (bug-call-in and -out, played once), and a gold band crosses it once (bug-call-flash, which Fewer
+   flashes leaves out). Pointers pass through it. */
+.bug2k .bug-call {
+  --bc-h: calc(34px * var(--ts, 1) * var(--ls, 1));
+  --bc-s: calc(var(--bc-h) * var(--slant));
+  --bc-from: -100%;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: -1;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: calc(100% - 44px);
+  min-height: var(--bc-h);
+  margin: 0 auto;
+  padding: 0 calc(var(--bc-s) + 14px) 3px calc(var(--bc-s) + 8px);
+  background: var(--panel);
+  box-shadow: inset 0 -3px 0 var(--line-2);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--bc-s)) 100%, var(--bc-s) 100%);
+  pointer-events: none;
+}
+.bug2k .bug-call.on {
+  display: flex;
+}
+.bug2k .bug-call-home {
+  box-shadow: inset 0 -3px 0 var(--accent-ink);
+}
+.bug-call-tag {
+  flex: none;
+  padding: 2px 9px;
+  background: var(--score);
+  color: var(--on-score);
+  font: italic 900 calc(17px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.bug-call-text {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font: italic 800 calc(17px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bug-call-glint {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 22%;
+  background: var(--score);
+  opacity: 0;
+  transform: skewX(-12deg);
+}
+/* The slogan gives its place to the call. The bug says it is calling with a class of its own (bug-calling), not
+   :has(): the score in the bug is rewritten every frame of a play, and each rewrite would have the browser ask again. */
+.bug-calling .bug-slogan {
+  visibility: hidden;
+}
+@keyframes bug-call-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--bc-from));
+  }
+}
+@keyframes bug-call-out {
+  to {
+    opacity: 0;
+    transform: translateY(var(--bc-from));
+  }
+}
+@keyframes bug-call-flash {
+  from {
+    opacity: 0.55;
+    transform: translateX(-120%) skewX(-12deg);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(520%) skewX(-12deg);
+  }
+}
+.bug-call-in {
+  animation: bug-call-in var(--t-screen) var(--ease-game);
+}
+.bug-call-out {
+  animation: bug-call-out var(--t-screen) var(--ease-game) forwards;
+}
+.bug-call-flash {
+  animation: bug-call-flash var(--t-feedback) var(--ease-game) var(--t-hover) backwards;
+}
+@media (max-width: 760px) {
+  .bug2k .bug-call {
+    --bc-h: calc(24px * var(--ts, 1) * var(--ls, 1));
+    --bc-from: 100%;
+    top: auto;
+    bottom: 100%;
+    gap: 7px;
+    max-width: calc(100% - 20px);
+    padding: 3px calc(var(--bc-s) + 8px) 0;
+    box-shadow: inset 0 3px 0 var(--line-2);
+    clip-path: polygon(var(--bc-s) 0, calc(100% - var(--bc-s)) 0, 100% 100%, 0 100%);
+  }
+  .bug2k .bug-call-home {
+    box-shadow: inset 0 3px 0 var(--accent-ink);
+  }
+  .bug-call-tag {
+    padding: 1px 6px;
+    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  }
+  .bug-call-text {
+    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  }
+  /* here it is the tag that gives its place, and the slogan stays hidden behind the drawers as before */
+  .bug-calling .bug-tag {
+    visibility: hidden;
+  }
+}
+
+/* ---- The result's board: the player of the game beside "Keys to the game" ----
+   One column in a narrow dialog (a phone upright); from 540px the player of the game is a narrow column, his card over
+   his line, and the panel has the rest. */
+.post-board {
+  container: post-board / inline-size;
+  margin: 14px 0;
+}
+.post-in > .pog-card,
+.post-in > .keys {
+  margin: 0;
+}
+.post-in > .keys {
+  margin-top: 14px;
+}
+@container post-board (min-width: 540px) {
+  .post-two {
+    display: grid;
+    grid-template-columns: minmax(0, calc(196px * var(--ts, 1) * var(--ls, 1))) minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+  .post-two > .keys {
+    align-self: center;
+    margin-top: 0;
+  }
+  .post-two > .pog-has-card {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+  .post-two > .pog-has-card > .pog-body {
+    flex: none;
+    max-width: 100%;
+  }
+  /* his card names him */
+  .post-two > .pog-has-card .pog-name {
+    display: none;
+  }
+  .post-two > .pog-has-card :is(.pog-big, .pog-line) {
+    justify-content: center;
+  }
+}
+
+/* ---- Player of the game (the gold frame and the chips are style.css's .pog-card) ----
+   His card and his line side by side; where the line has no room beside the card (a narrow dialog at a large text
+   size) it goes under it. */
+.pog-has-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.pog-has-card > .pog-body {
+  flex: 1 1 9.5em;
+}
+.pog-pc {
+  flex: none;
+  max-width: 100%;
+  line-height: 0;
+}
+.pog-pc .pc {
+  --pc-w: calc(124px * var(--ts, 1) * var(--ls, 1));
+  --pc-u: calc(100cqw / 143);
+}
+.pog-body {
+  min-width: 0;
+}
+.pog-big {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 2px 0 8px;
+}
+.pog-big > span {
+  display: grid;
+  justify-items: center;
+}
+.pog-big b {
+  min-width: 2ch;
+  color: var(--ink);
+  font: 900 calc(34px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.pog-big i {
+  color: var(--score);
+  font: normal 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@container post-board (max-width: 539.98px) {
+  .pog-pc .pc {
+    --pc-w: calc(100px * var(--ts, 1) * var(--ls, 1));
+  }
+}
+
+/* ---- "Keys to the game" ----
+   Each row: the Kangs' number, their bar, the stat, the visitors' bar, their number. The bars start at the stat and
+   run outwards, scaled against each other (--v, from 0 to 1), so the better side's is the longer; the side that leads
+   also has the brighter number and the full-strength bar. In a narrow box the numbers and the stat stand over the
+   bars, which then share the whole width and meet in the middle. The bars are decoration: the numbers say it all, and a screen reader gets a table. They grow once,
+   each row --t-stagger after the one before (.keys-grow, played once). */
+.keys {
+  container: keys / inline-size;
+  margin: 14px 0;
+}
+.keys > h3 {
+  margin: 0 0 8px;
+}
+.keys-table {
+  --k-val: calc(54px * var(--ts, 1) * var(--ls, 1));
+  --k-label: calc(104px * var(--ts, 1) * var(--ls, 1));
+  display: grid;
+  gap: 7px;
+}
+.keys-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  font: italic 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.keys-head > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.keys-us {
+  color: var(--accent-ink);
+}
+.keys-row {
+  display: grid;
+  grid-template-columns: var(--k-val) minmax(0, 1fr) var(--k-label) minmax(0, 1fr) var(--k-val);
+  align-items: center;
+  gap: 2px 8px;
+  min-height: calc(28px * var(--ts, 1) * var(--ls, 1));
+}
+.keys-val {
+  display: grid;
+  line-height: 1.1;
+}
+.keys-home {
+  justify-items: end;
+  text-align: right;
+}
+.keys-val b {
+  color: var(--ink-2);
+  font: 700 calc(19px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.keys-val small {
+  color: var(--ink-2);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  font-variant-numeric: tabular-nums;
+}
+.keys-lead-home .keys-home b,
+.keys-lead-away .keys-away b {
+  color: var(--ink);
+  font-weight: 900;
+}
+.keys-label {
+  color: var(--ink-2);
+  font: italic 800 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.15 var(--display);
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.keys-label small {
+  display: block;
+  color: var(--ink-2);
+  font: normal 500 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.keys-bar {
+  display: flex;
+  height: calc(12px * var(--ts, 1));
+  background: var(--panel-3);
+  transform: skewX(-12deg);
+}
+.keys-bar-home {
+  justify-content: flex-end;
+}
+.keys-bar > i {
+  width: calc(var(--v, 0) * 100%);
+  background: var(--ink-3);
+  opacity: 0.6;
+}
+.keys-bar-home > i {
+  background: var(--accent-ink);
+  transform-origin: 100% 50%;
+}
+.keys-bar-away > i {
+  transform-origin: 0 50%;
+}
+.keys-lead-home .keys-bar-home > i,
+.keys-lead-away .keys-bar-away > i,
+.keys-row:not(.keys-lead-home, .keys-lead-away) .keys-bar > i {
+  opacity: 1;
+}
+.keys-lead-away .keys-bar-away > i {
+  background: var(--ink);
+}
+@keyframes keys-bar-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+.keys-grow .keys-bar > i {
+  animation: keys-bar-in var(--t-feedback) var(--ease-game) calc(var(--i, 0) * var(--t-stagger)) backwards;
+}
+@container keys (max-width: 379.98px) {
+  .keys-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 3px 2px;
+  }
+  .keys-home {
+    grid-area: 1 / 1;
+    justify-self: start;
+    justify-items: start;
+    text-align: left;
+  }
+  .keys-away {
+    grid-area: 1 / 2;
+    justify-self: end;
+    justify-items: end;
+    text-align: right;
+  }
+  /* the stat stands between the two numbers, never under them */
+  .keys-label {
+    grid-area: 1 / 1 / 2 / -1;
+    align-self: center;
+    padding: 0 var(--k-val);
+  }
+  .keys-bar-home {
+    grid-area: 2 / 1;
+  }
+  .keys-bar-away {
+    grid-area: 2 / 2;
+  }
+}

@@ -1477,6 +1477,12 @@ export default {
     poss: 'ポゼッション {{n}}',
     timeouts: 'タイムアウト残り {{n}}',
     slogan: '常に高みへ',
+    call: {
+      scorer: '{{player}} · {{pts}}得点',
+      run: '{{team}}の連続得点',
+      runSay: '{{team}}が{{n}}–0のラン。',
+      left: '{{team}} · 残り{{n}}',
+    },
   },
   drill: {
     shooting: {
@@ -2404,5 +2410,10 @@ export default {
     scorer: 'チーム得点王：{{name}}、1試合平均 {{value}} 点',
     tokens: '前の試合：+{{n}} トークン',
     topic: 'テーマ：{{topic}}',
+  },
+  h2h: {
+    title: '試合のカギ',
+    tov: 'ターンオーバー',
+    lower: '少ないほど良い',
   },
 };

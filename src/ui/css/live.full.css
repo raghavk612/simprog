@@ -1,0 +1,3 @@
+/* The live game's broadcast layer on a laptop (live.css is what both layouts share). Nothing yet: the score bug's row
+   follows the bug's own breakpoint, and the result's board and "Keys to the game" are sized by their dialog. Every
+   selector here starts with :root[data-mode='full']. */

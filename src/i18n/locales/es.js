@@ -1508,6 +1508,12 @@ export default {
     poss: 'Pos. {{n}}',
     timeouts: 'quedan {{n}} tiempos muertos',
     slogan: 'Siempre en ascenso',
+    call: {
+      scorer: '{{player}} · {{pts}} pts',
+      run: 'Racha de {{team}}',
+      runSay: '{{team}}: racha de {{n}}–0.',
+      left: '{{team}} · quedan {{n}}',
+    },
   },
   drill: {
     shooting: {
@@ -2462,5 +2468,10 @@ export default {
     scorer: 'Máximo anotador: {{name}}, {{value}} PTS/P',
     tokens: 'Último partido: +{{n}} fichas',
     topic: 'Tema: {{topic}}',
+  },
+  h2h: {
+    title: 'Claves del partido',
+    tov: 'Pérdidas',
+    lower: 'Menos es mejor',
   },
 };

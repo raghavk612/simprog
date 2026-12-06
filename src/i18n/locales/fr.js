@@ -1534,6 +1534,12 @@ export default {
     poss: 'Poss. {{n}}',
     timeouts: '{{n}} temps morts restants',
     slogan: 'Toujours plus haut',
+    call: {
+      scorer: '{{player}} · {{pts}} pts',
+      run: 'Série de {{team}}',
+      runSay: '{{team}} : série de {{n}}–0.',
+      left: '{{team}} · {{n}} restants',
+    },
   },
   drill: {
     shooting: {
@@ -2531,5 +2537,10 @@ export default {
     scorer: 'Meilleur marqueur : {{name}}, {{value}} PTS/M',
     tokens: 'Dernier match : +{{n}} jetons',
     topic: 'Thème : {{topic}}',
+  },
+  h2h: {
+    title: 'Clés du match',
+    tov: 'Balles perdues',
+    lower: 'Moins, c’est mieux',
   },
 };

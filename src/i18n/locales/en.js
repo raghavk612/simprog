@@ -1338,6 +1338,12 @@ export default {
     poss: 'Poss {{n}}',
     timeouts: '{{n}} timeouts left',
     slogan: 'Always rising',
+    call: {
+      scorer: '{{player}} · {{pts}} PTS',
+      run: '{{team}} run',
+      runSay: '{{team}}: {{n}}–0 run.',
+      left: '{{team}} · {{n}} left',
+    },
   },
   drill: {
     shooting: {
@@ -2262,5 +2268,10 @@ export default {
     scorer: 'Top scorer: {{name}}, {{value}} PPG',
     tokens: 'Last game: +{{n}} tokens',
     topic: 'Topic: {{topic}}',
+  },
+  h2h: {
+    title: 'Keys to the game',
+    tov: 'Turnovers',
+    lower: 'Fewer is better',
   },
 };

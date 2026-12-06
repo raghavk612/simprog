@@ -1520,6 +1520,12 @@ export default {
     poss: 'Poss. {{n}}',
     timeouts: '{{n}} timeout rimasti',
     slogan: 'Sempre in ascesa',
+    call: {
+      scorer: '{{player}} · {{pts}} PT',
+      run: 'Parziale {{team}}',
+      runSay: '{{team}}: parziale di {{n}}–0.',
+      left: '{{team}} · {{n}} rimasti',
+    },
   },
   drill: {
     shooting: {
@@ -2485,5 +2491,10 @@ export default {
     scorer: 'Miglior marcatore: {{name}}, {{value}} PT/P',
     tokens: 'Ultima partita: +{{n}} gettoni',
     topic: 'Tema: {{topic}}',
+  },
+  h2h: {
+    title: 'Chiavi della partita',
+    tov: 'Palle perse',
+    lower: 'Meno è meglio',
   },
 };
