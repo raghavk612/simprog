@@ -265,3 +265,72 @@ test('highlights cope with few or odd events and with real game results', () => 
     [...h.map(x => x.score)].sort((a, b) => b - a),
   );
 });
+
+// ---- Team totals: both sides of the box score, for the head-to-head "Keys to the game" ----
+const lineSum = (line, k) => Object.values(line).reduce((n, l) => n + l[k], 0);
+test('teamTotals is null without a game’s stats, and during a game agrees with the players’ lines', () => {
+  // Arrange
+  const s = upTo(game(7), 32),
+    m = s.match;
+  // Act
+  const T = E.teamTotals(m);
+  // Assert
+  assert.equal(E.teamTotals(null), null);
+  assert.equal(E.teamTotals({}), null);
+  for (const k of ['fgm', 'fga', 'tpm', 'tpa', 'reb', 'ast', 'stl', 'blk', 'tov'])
+    assert.equal(T.home[k], lineSum(m.line, k), k);
+  assert.deepEqual(
+    [T.home.fgm, T.home.fga, T.away.fgm, T.away.fga],
+    (r => [r.home.fgm, r.home.fga, r.away.fgm, r.away.fga])(E.quarterReport(s).teams),
+  );
+});
+test('teamTotals: a turnover is the other side’s steal', () => {
+  const s = upTo(game(7), 48),
+    T = E.teamTotals(s.match);
+  assert.equal(T.home.tov, s.match.stats.away.steals);
+  assert.equal(T.away.tov, s.match.stats.home.steals);
+});
+test('a finished game keeps both teams’ shots for the whole game, though it stores only its last plays', () => {
+  // Arrange: a game played to the end, its shots counted from every possession on the way
+  const s = game(5);
+  E.startMatch(s);
+  let last = null;
+  while (s.match) {
+    last = structuredClone(s.match);
+    E.possession(s);
+  }
+  const r = s.results[0],
+    line = r.line;
+  // Act
+  const T = E.teamTotals(r);
+  // Assert
+  assert.ok(
+    r.events.length < last.events.length + 1,
+    'fixture: the result stores fewer plays than were played',
+  );
+  for (const k of ['fgm', 'fga', 'tpm', 'tpa']) {
+    assert.equal(T.home[k], lineSum(line, k), `home ${k}`);
+    assert.ok(Number.isInteger(T.away[k]) && T.away[k] >= E.teamTotals(last).away[k], `away ${k}`);
+  }
+  assert.ok(T.away.fga >= 60, 'the visitors shot all game');
+  assert.equal(T.away.fgm * 2 + T.away.tpm, r.away, 'the visitors’ makes add up to their score');
+  assert.equal(T.home.reb, r.stats.home.rebounds);
+  assert.ok(E.validSave(JSON.parse(JSON.stringify(s))));
+});
+test('teamTotals of an older result has no visitors’ shots, takes the Kangs’ from the lines, and never trusts a non-number', () => {
+  // Arrange
+  const s = game(5);
+  E.startMatch(s);
+  while (s.match) E.possession(s);
+  const r = structuredClone(s.results[0]);
+  delete r.shots;
+  r.stats.away.rebounds = '<b>9</b>';
+  // Act
+  const T = E.teamTotals(r);
+  // Assert
+  assert.equal(T.home.fga, lineSum(r.line, 'fga'));
+  assert.equal(T.away.fga, undefined);
+  assert.equal(T.away.tpm, undefined);
+  assert.equal(T.away.reb, 0);
+  assert.equal(T.away.ast, r.stats.away.assists);
+});

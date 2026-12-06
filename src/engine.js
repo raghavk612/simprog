@@ -743,6 +743,32 @@ const sideStats = (m, i) => {
   }
   return r;
 };
+const SHOT_KEYS = ['fgm', 'fga', 'tpm', 'tpa'];
+const lineShots = line =>
+  line &&
+  Object.fromEntries(SHOT_KEYS.map(k => [k, Object.values(line).reduce((n, l) => n + (l?.[k] || 0), 0)]));
+/* Both teams' totals in a game, for a head-to-head: `g` is the match being played or a stored result. Shots are counted
+   from every play of a match, and read from a result's `shots` (finish() counts them, since a result keeps only its
+   last plays); a result older than that has the Kangs' shots from their lines and none for the visitors. Rebounds,
+   assists, steals and blocks are the game's stats, and a turnover is the other side's steal. Null without stats. Every
+   figure is a number, whatever the save held. */
+export function teamTotals(g) {
+  const st = g?.stats;
+  if (!st?.home || !st?.away) return null;
+  const n = v => (Number.isFinite(v) && v >= 0 ? v : 0),
+    shots = Number.isInteger(g.possession)
+      ? { home: sideStats(g, 0), away: sideStats(g, 1) }
+      : (g.shots ?? { home: lineShots(g.line) });
+  const side = (k, other) => ({
+    ...(shots[k] ? Object.fromEntries(SHOT_KEYS.map(x => [x, n(shots[k][x])])) : {}),
+    reb: n(st[k].rebounds),
+    ast: n(st[k].assists),
+    stl: n(st[k].steals),
+    blk: n(st[k].blocks),
+    tov: n(st[other].steals),
+  });
+  return { home: side('home', 'away'), away: side('away', 'home') };
+}
 /* Both teams' numbers so far (shots from the stored plays, the rest from match.stats) and up to three suggested adjustments, each {id,p,tactic?,pace?}. Returns null outside a game. */
 export function quarterReport(s) {
   const m = s?.match;
@@ -1076,6 +1102,7 @@ function finish(s) {
     box: { ...m.box },
     line: structuredClone(m.line ?? {}),
     stats: m.stats,
+    shots: { home: sideStats(m, 0), away: sideStats(m, 1) }, // the whole game's: only its last plays are kept
     events: m.events.slice(-12),
     ripples: s.ripples.filter(r => r.week === s.week),
     reason: `${s.scouted ? 'Scouting prepared your defensive reads. ' : ''}Team chemistry ${Math.round(s.chemistry)}; average energy ${Math.round(mean(s.players, 'energy'))}.`,
@@ -1537,6 +1564,11 @@ export function validSave(s) {
     (l &&
       typeof l === 'object' &&
       Object.values(l).every(x => x && typeof x === 'object' && Object.values(x).every(n => num(n, 0, 300))));
+  // A game's team stats or shots: older saves have none; otherwise both teams, each a few bounded numbers.
+  const group = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  const teamsOk = o =>
+    o === undefined ||
+    (group(o) && ['home', 'away'].every(k => group(o[k]) && Object.values(o[k]).every(n => num(n, 0, 1000))));
   const oppOk = o =>
     o === undefined ||
     (o &&
@@ -1650,7 +1682,9 @@ export function validSave(s) {
         r.box &&
         typeof r.box === 'object' &&
         Object.values(r.box).every(n => num(n, 0, 300)) &&
-        lineOk(r.line),
+        lineOk(r.line) &&
+        teamsOk(r.stats) &&
+        teamsOk(r.shots),
     ) &&
     Array.isArray(s.log) &&
     s.log.every(l => text(l.text, 500) && num(l.week, 0, 41) && meta(l)) &&
@@ -1694,7 +1728,8 @@ export function validSave(s) {
         s.match.box &&
         Object.values(s.match.box).every(n => num(n, 0, 300)) &&
         s.players.every(p => num(s.match.box[p.id], 0, 300)) &&
-        lineOk(s.match.line)))
+        lineOk(s.match.line) &&
+        teamsOk(s.match.stats)))
   );
 }
 
