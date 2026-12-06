@@ -10,3 +10,6 @@ Fix round 1 sent.
 Task 1: fix round 1 → 0e6a7f1 (I1 minutes+sub lines, I2 scoutTurnover 0.015, I3 gym trace: 22 old scenes identical vs 9aa337f; 995/995)
 Ruling: keep scoutTurnover flat across levels (Varsity scout +23 over mix vs +8 before) — Varsity titles stay the hardest (42% scout vs 64% JV) and scouting is the skill judges should see pay off — if wrong, Varsity feels easy for scouters; scale scoutTurnover by level later
 Ruling: Kangs TOV 10.5–11.1 near band floor 10 accepted — inside the band on 100-game samples — if wrong, nudge levelTurnover in Task 2's tuning pass
+Task 1: complete (commits 9aa337f..0e6a7f1, review clean after 1 fix round; re-review task-1-rereview.md approved, 5 new minors)
+Ruling: carry re-review minors 1 (0 MIN with stats), 2 (model page scouting wording), 4 (cover dropped on starter foul-out), 5 (economy test comment) into Task 2; minor 3 (trace script keeps #scene shown, commit it) into Task 3 — they touch the box score / UI text Task 2 already edits, and Task 3 must run the trace anyway — cost if wrong: Task 2 diff a little larger
+Task 2: dispatched (BASE 459a11a)
