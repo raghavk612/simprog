@@ -7,6 +7,8 @@ import {
   CALL_HOLD_MS,
   QUEUE_MAX,
   RUN_MIN,
+  RUN_SAID,
+  callStands,
   callRowHtml,
   callWords,
   playCalls,
@@ -70,21 +72,26 @@ test(`unanswered points are a run from ${RUN_MIN}: the call names the team and t
   const events = [ev({}, two), ev(two), ev(two), ev(two)];
   // Act and assert
   assert.deepEqual(playCalls(events.slice(0, 3), 0), [], '4–0 is not a run yet');
-  assert.deepEqual(playCalls(events, 0), [{ kind: 'run', team: 'home', n: 6 }]);
-  assert.deepEqual(playCalls([...events, ev(three)], 0).at(-1), { kind: 'run', team: 'home', n: 9 });
+  assert.deepEqual(playCalls(events, 0), [{ kind: 'run', team: 'home', n: 6, said: true }]);
+  assert.deepEqual(playCalls([...events, ev(three)], 0).at(-1), {
+    kind: 'run',
+    team: 'home',
+    n: 9,
+    said: false,
+  });
 });
 test('the Kangs’ play is judged before the visitors’ answer in the same possession, and the answer ends the run', () => {
   // Arrange: 2, 2, then a possession where the Kangs score 2 and the visitors answer
   const events = [ev(two), ev(two), ev(two, two)];
   // Act and assert
-  assert.deepEqual(playCalls(events, 0), [{ kind: 'run', team: 'home', n: 6 }]);
+  assert.deepEqual(playCalls(events, 0), [{ kind: 'run', team: 'home', n: 6, said: true }]);
   assert.deepEqual(playCalls(events, 1), [], 'one basket back is no run');
   assert.deepEqual(playCalls([...events, ev(two)], 0), [], 'and the Kangs start again from 2');
 });
 test('a run is called only by the play that scored: an empty trip in the middle neither calls nor ends it', () => {
   const events = [ev(two), ev(two), ev(two), ev()];
   assert.deepEqual(playCalls(events, 0), []);
-  assert.deepEqual(playCalls([...events, ev(two)], 0), [{ kind: 'run', team: 'home', n: 8 }]);
+  assert.deepEqual(playCalls([...events, ev(two)], 0), [{ kind: 'run', team: 'home', n: 8, said: false }]);
 });
 test('a three that makes the run gives both calls, the three first', () => {
   const calls = playCalls([ev({}, three), ev({}, three)], 1);
@@ -103,10 +110,10 @@ test('the words: a tag and a line for each kind, in the game’s language', asyn
     text: 'Malhar Pawar · 12 PTS',
     say: '',
   });
-  assert.deepEqual(callWords({ kind: 'run', team: 'away', n: 8 }, NAMES), {
-    tag: '8–0',
+  assert.deepEqual(callWords({ kind: 'run', team: 'away', n: 10, said: true }, NAMES), {
+    tag: '10–0',
     text: 'Redmond run',
-    say: 'Redmond: 8–0 run.',
+    say: 'Redmond: 10–0 run.',
   });
   assert.deepEqual(callWords(timeoutCall(2), NAMES), { tag: 'Timeout', text: 'Kangs · 2 left', say: '' });
   await setLanguage('es');
@@ -175,4 +182,60 @@ test('a real game calls real plays: every three called was made, and every run a
   }
   assert.ok(threes > 0, 'the game had a made three');
   assert.ok(runs > 0, 'and a run');
+});
+
+// ---- A run is read out as it first reaches 6, 10 and 15, not on every basket that adds to it ----
+test(`a run is spoken only as it first reaches ${RUN_SAID.join(', ')}; the row still shows every time it grows`, async () => {
+  // Arrange: the Kangs score 2 nine times with nothing back: 2, 4, 6 … 18
+  await setLanguage('en');
+  const events = Array.from({ length: 9 }, () => ev(two));
+  // Act: the run call after each basket from the third on
+  const calls = events.slice(2).map((_, i) => playCalls(events.slice(0, i + 3), 0)[0]);
+  // Assert
+  assert.deepEqual(
+    calls.map(c => c.n),
+    [6, 8, 10, 12, 14, 16, 18],
+  );
+  assert.deepEqual(
+    calls.filter(c => c.said).map(c => c.n),
+    [6, 10, 16],
+    'a two takes it from 14 past 15: said as it gets there',
+  );
+  assert.equal(callWords(calls[1], NAMES).say, '', '8–0 is shown, not spoken');
+  assert.equal(callWords(calls[2], NAMES).say, 'Kangs: 10–0 run.');
+  assert.equal(callWords(calls[1], NAMES).tag, '8–0');
+});
+test('a three that carries a run over a mark is spoken once, at the size it reached', () => {
+  const calls = playCalls([ev(two), ev(two), ev(two), ev(two), ev(three)], 0);
+  assert.deepEqual(calls.at(-1), { kind: 'run', team: 'home', n: 11, said: true });
+});
+
+// ---- A call that waited is shown only if it is still true (callStands) ----
+const numbered = events => events.map((e, i) => ({ ...e, number: i + 1 }));
+test('a run that waited is dropped once the other team has answered, even in the same possession', () => {
+  // Arrange: the Kangs' 6–0 is called on their play of possession 3; the visitors then answer in that possession
+  const events = numbered([ev(two), ev(two), ev(two, two)]),
+    call = { ...playCalls(events, 0)[0], at: 3 };
+  // Act and assert
+  assert.equal(call.kind, 'run');
+  assert.equal(callStands(call, events, 0), true, 'before the answer it stands');
+  assert.equal(callStands(call, events, 1), false, 'after it, it would be a lie');
+});
+test('a run that waited still stands while nothing has answered it, and when it has grown', () => {
+  const events = numbered([ev(two), ev(two), ev(two), ev(two)]),
+    call = { kind: 'run', team: 'home', n: 6, said: true, at: 3 };
+  assert.equal(callStands(call, events.slice(0, 3), 1), true, 'the visitors came up empty');
+  assert.equal(callStands(call, events, 0), true, 'and the run is 8–0 now');
+});
+test('any call more than a possession old is dropped, and one with no possession to its name is judged on the plays alone', () => {
+  // Arrange
+  const events = numbered([ev(three), ev(), ev(), ev()]),
+    threeCall = { ...playCalls(events.slice(0, 1), 0)[0], at: 1 },
+    timeout = { ...timeoutCall(2), at: 1 };
+  // Act and assert
+  assert.equal(callStands(threeCall, events.slice(0, 2), 1), true, 'the next possession: still news');
+  assert.equal(callStands(threeCall, events.slice(0, 3), 0), false, 'two possessions on: stale');
+  assert.equal(callStands(timeout, events.slice(0, 3), 1), false);
+  assert.equal(callStands(timeoutCall(2), events, 1), true);
+  assert.equal(callStands({ kind: 'run', team: 'home', n: 6 }, [], 0), false, 'no plays, no run');
 });

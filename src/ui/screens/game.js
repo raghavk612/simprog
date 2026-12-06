@@ -59,10 +59,12 @@ export function boxTable(line, title, compact = false, links = compact) {
       s[k] = (s[k] || 0) + (l[k] || 0);
     return s;
   }, {});
+  // a figure an older save's line never had is a dash, never "undefined"
+  const n = v => v ?? '–';
   const cells = l =>
     compact
-      ? `<td><b>${l.pts}</b></td><td>${l.reb}</td><td>${l.ast}</td><td>${l.stl}</td><td>${l.blk}</td>`
-      : `<td>${l.min ?? '—'}</td><td><b>${l.pts}</b></td><td>${l.fgm}-${l.fga}</td><td>${l.tpm}-${l.tpa}</td><td>${l.reb}</td><td>${l.ast}</td><td>${l.stl}</td><td>${l.blk}</td><td>${l.tov}</td>`;
+      ? `<td><b>${n(l.pts)}</b></td><td>${n(l.reb)}</td><td>${n(l.ast)}</td><td>${n(l.stl)}</td><td>${n(l.blk)}</td>`
+      : `<td>${l.min ?? '—'}</td><td><b>${n(l.pts)}</b></td><td>${n(l.fgm)}-${n(l.fga)}</td><td>${n(l.tpm)}-${n(l.tpa)}</td><td>${n(l.reb)}</td><td>${n(l.ast)}</td><td>${n(l.stl)}</td><td>${n(l.blk)}</td><td>${n(l.tov)}</td>`;
   const heads = (
     compact
       ? ['pts', 'reb', 'ast', 'stl', 'blk']

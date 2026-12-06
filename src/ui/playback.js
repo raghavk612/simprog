@@ -16,7 +16,7 @@ import { show } from './dialogs.js';
 import { whyHtml } from './screens/game.js';
 import { result } from './screens/results.js';
 import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
-import { playCalls, callWords, timeoutCall } from './views/bugCall.js';
+import { playCalls, callWords, callStands, timeoutCall } from './views/bugCall.js';
 import { keysHtml } from './views/keys.js';
 import { showCall, clearCalls } from './bugCall.js';
 import { playOnce } from './uiMotion.js';
@@ -150,23 +150,41 @@ const callNames = () => ({
   us: t('game.kangs'),
   them: (ui.closingMatch ? state.results.at(-1) : E.opponent(state)).opponent,
 });
-// What the play just resolved earns on the score bug (views/bugCall.js: a made three, a run), with its words, counted
-// from the game's own possessions up to the one on the court. A replay earns nothing: its game is over.
+// The game's possessions up to possession `number`.
+const eventsThrough = (m, number) => m.events.slice(0, m.events.findLastIndex(e => e.number === number) + 1);
+// The last play to resolve on the court: its possession and which of its two plays (reportPlay keeps it).
+let shown = { number: 0, index: 1 };
+// The game as the coach has seen it, for judging a call that waited: while a possession plays, the possessions up to
+// the last play that resolved; otherwise all of them (the clip is over, or possessions were simmed).
+function shownPlays(m) {
+  return arena.isPlaying() && arena.event ? [eventsThrough(m, shown.number), shown.index] : [m.events, 1];
+}
+// A call with its words and the possession that earned it, shown on the bug; if it has to wait, it shows only if it
+// still stands when its turn comes (views/bugCall.js callStands).
+function callOnBug(call, at) {
+  const full = { ...call, ...callWords(call, callNames()), at };
+  showCall(full, () => {
+    const m = state?.match || ui.closingMatch;
+    return !!m?.events && callStands(full, ...shownPlays(m));
+  });
+  return full;
+}
+// What the play just resolved earns on the score bug (views/bugCall.js: a made three, a run), counted from the game's
+// own possessions up to the one on the court, and shown there. A replay earns nothing: its game is over.
 function bugCalls(index) {
   const m = state?.match || ui.closingMatch;
   if (ui.replayEvent || !m?.events || !arena.event) return [];
-  const at = m.events.findLastIndex(e => e.number === arena.event.number),
-    names = callNames();
-  return playCalls(m.events.slice(0, at + 1), index).map(c => ({ ...c, ...callWords(c, names) }));
+  const { number } = arena.event;
+  shown = { number, index };
+  return playCalls(eventsThrough(m, number), index).map(c => callOnBug(c, number));
 }
 // The timeout just called, on the score bug (actions.js, once the page is redrawn after the huddle).
 export function timeoutCalled() {
-  if (!state?.match) return;
-  const call = timeoutCall(state.match.timeouts);
-  showCall({ ...call, ...callWords(call, callNames()) });
+  if (state?.match) callOnBug(timeoutCall(state.match.timeouts), state.match.possession);
 }
 // Each resolved play once: its sound, the crowd, the commentary (spoken if speech is on), the score read out for
-// screen-reader users who cannot follow the 3D scene, and its call on the score bug (a run is read out too).
+// screen-reader users who cannot follow the 3D scene, and its call on the score bug (a run is read out too, as it
+// first reaches 6, 10 and 15: views/bugCall.js RUN_SAID).
 export function reportPlay(p) {
   const id = `${arena.run}|${p.index}`;
   if (cued === id) return;
@@ -179,9 +197,9 @@ export function reportPlay(p) {
     muted: getSound().muted,
     rate: Math.min(1.5, 0.95 + 0.15 * Math.log2(Math.max(0.5, arena.speed || 1)) + 0.1),
   });
-  const calls = bugCalls(p.index),
-    said = [t('a11y.score', { home: p.home, away: p.away }), ...calls.map(c => c.say)].filter(Boolean);
-  calls.forEach(showCall);
+  const said = [t('a11y.score', { home: p.home, away: p.away }), ...bugCalls(p.index).map(c => c.say)].filter(
+    Boolean,
+  );
   announce([...(spoke ? [] : [line]), ...said].join(' '));
 }
 export function syncPresentation(p) {
@@ -491,6 +509,7 @@ export function watchReplay(index, eventIndex) {
   ui.flowPending = false;
   modal.close();
   go('game');
+  clearCalls(); // a replay's page has no score bug, and its plays call nothing
   ui.replayEvent = event;
   ui.replayOpp = state.results[index].opponent || '';
   arena.play(event, { replay: true });

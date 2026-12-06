@@ -7,6 +7,8 @@ import { esc, html } from '../html.js';
 export const RUN_MIN = 6; // unanswered points that make a run worth calling (a 6–0 run or better)
 export const CALL_HOLD_MS = 3600; // how long the row stays before the bug is itself again
 export const QUEUE_MAX = 1; // calls that wait behind the one showing; a newer one takes the oldest's place
+export const RUN_SAID = [6, 10, 15]; // a run is read out as it first reaches each of these, not every time it grows
+export const CALL_AGE_MAX = 1; // possessions a waiting call may be behind the game and still be shown
 
 // Who a play's points belong to: a putback is the helper's basket (engine.js possession), anything else the shooter's.
 const scorer = c =>
@@ -22,17 +24,17 @@ const pointsSoFar = (events, side, who) =>
 // the visitors' (`side` is 0 or 1 within the last possession).
 const playsThrough = (events, side) =>
   events.flatMap((e, i) => (i === events.length - 1 ? (e.plays ?? []).slice(0, side + 1) : (e.plays ?? [])));
-// The points the scoring team has put up since the other side last scored, ending with the play just resolved.
-function unanswered(plays) {
-  const last = plays.at(-1);
-  if (!last?.points) return 0;
-  let run = 0;
+// The run as the plays stand: the team that scored last, and its points since the other side last scored.
+function trailingRun(plays) {
+  let team = null,
+    n = 0;
   for (let i = plays.length - 1; i >= 0; i--) {
     if (!plays[i]?.points) continue;
-    if (plays[i].team !== last.team) break;
-    run += plays[i].points;
+    if (team && plays[i].team !== team) break;
+    team = plays[i].team;
+    n += plays[i].points;
   }
-  return run;
+  return { team, n };
 }
 
 // The calls the play just resolved has earned, in the order they show: `events` are the game's possessions up to the
@@ -48,15 +50,34 @@ export function playCalls(events, side) {
       player: play.player,
       pts: pointsSoFar(events, side, scorer(play)),
     });
-  const run = unanswered(playsThrough(events, side));
-  if (run >= RUN_MIN) calls.push({ kind: 'run', team: play.team, n: run });
+  // a run is called by the play that adds to it (never by an empty trip), and `said` when that play took it to a mark
+  const run = play.points ? trailingRun(playsThrough(events, side)).n : 0;
+  if (run >= RUN_MIN)
+    calls.push({
+      kind: 'run',
+      team: play.team,
+      n: run,
+      said: RUN_SAID.some(mark => run - play.points < mark && mark <= run),
+    });
   return calls;
+}
+// Whether a call that waited behind another is still worth showing, with the game where it is now: `events` are the
+// possessions shown so far and `side` the last of their plays to resolve. A call more than CALL_AGE_MAX possessions old
+// (`call.at` is the possession that earned it, where the caller knows it) is stale; a run must still stand, so "6–0" is
+// never shown once the other team has answered.
+export function callStands(call, events, side) {
+  const now = events?.at(-1)?.number;
+  if (Number.isFinite(call.at) && Number.isFinite(now) && now - call.at > CALL_AGE_MAX) return false;
+  if (call.kind !== 'run') return true;
+  const run = trailingRun(playsThrough(events ?? [], side));
+  return run.team === call.team && run.n >= call.n;
 }
 // The Kangs' timeout (the visitors call none), with how many they have left.
 export const timeoutCall = left => ({ kind: 'timeout', team: 'home', left });
 
 // A call's words: the tag on its gold plate, the line beside it, and what a screen reader is told on top of the play's
-// own commentary ('' when that already says it). `names` are the two teams, { us, them }.
+// own commentary ('' when that already says it, and for a run between its marks). `names` are the two teams,
+// { us, them }.
 export function callWords(call, { us, them }) {
   const team = call.team === 'home' ? us : them;
   if (call.kind === 'three')
@@ -67,7 +88,11 @@ export function callWords(call, { us, them }) {
     };
   if (call.kind === 'run') {
     const n = formatNumber(call.n);
-    return { tag: `${n}–0`, text: t('bug.call.run', { team }), say: t('bug.call.runSay', { team, n }) };
+    return {
+      tag: `${n}–0`,
+      text: t('bug.call.run', { team }),
+      say: call.said ? t('bug.call.runSay', { team, n }) : '',
+    };
   }
   return { tag: t('timeout.title'), text: t('bug.call.left', { team, n: formatNumber(call.left) }), say: '' };
 }
@@ -83,5 +108,5 @@ export function callRowHtml(call) {
     </span>`;
 }
 
-// The calls waiting behind the one showing, with `call` added: never more than QUEUE_MAX, the oldest making room.
-export const queued = (waiting, call) => [...waiting, call].slice(-QUEUE_MAX);
+// What waits behind the call showing, with `item` added: never more than QUEUE_MAX, the oldest making room.
+export const queued = (waiting, item) => [...waiting, item].slice(-QUEUE_MAX);

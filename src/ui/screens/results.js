@@ -1,7 +1,7 @@
 // The result dialog after a game, or when a result is opened from the journal: the score, the broadcast board (player
 // of the game and "Keys to the game"), highlights to replay, what the week changed with the one next step under it, and
 // the full analysis behind "More".
-import { t, tu, up, has, formatNumber } from '../../i18n/index.js';
+import { t, tu, up, has } from '../../i18n/index.js';
 import * as E from '../../engine.js';
 import { reasonText, logText, explanationText } from '../../narrative.js';
 import { state, ui } from '../store.js';
@@ -11,53 +11,26 @@ import { show } from '../dialogs.js';
 import { modal } from '../page.js';
 import { avatar } from '../avatar.js';
 import { MOTION_MS, countTo, playOnce } from '../uiMotion.js';
-import { playerCardHtml } from '../views/playerCard.js';
+import { pogHtml } from '../views/pog.js';
 import { keysHtml } from '../views/keys.js';
 import { boxTable } from './game.js';
 
-// Player of the game: the Kang with the best all-round line (the engine's game score, E.playerOfGame; a result from
-// before the award was stored works it out from its box score). He is shown as his player card beside his line: points,
-// rebounds and assists as the three big figures, which count up once when the dialog opens (playBoard), and the rest
-// as chips. The card here is a picture, not a button (`inert`): his profile would replace this dialog. A player who has
-// left the team has no card, only his number on a jersey.
-const POG_BIG = ['pts', 'reb', 'ast'];
-function pogCard(r) {
-  const pog = r.pog ?? E.playerOfGame(r.line);
-  if (!pog) return '';
-  const p = state.players.find(x => x.id === pog.id),
-    l = r.line?.[pog.id],
-    name = p?.name || t('result.former'),
-    bits = [`${pog.stl} ${t('box.stl')}`, `${pog.blk} ${t('box.blk')}`];
-  if (l) bits.push(`${l.fgm}-${l.fga} ${t('box.fg')}`);
-  const picture = p
-    ? `<div class="pog-pc" inert aria-hidden="true">${playerCardHtml(p, { state, avatar }, { size: 'small', role: p.starter ? 'starter' : 'bench', stats: false })}</div>`
-    : `<span class="jersey" aria-hidden="true"></span>`;
-  return html`
-    <section class="pog-card pog${p ? ' pog-has-card' : ''}" role="group" aria-label="${esc(t('result.pog', { name, pts: pog.pts, reb: pog.reb, ast: pog.ast }))}">
-      ${picture}
-      <div class="pog-body">
-        <small>${tu('result.pogTitle')}</small><strong class="pog-name">${esc(name)}</strong>
-        <span class="pog-big">
-          ${POG_BIG.map(k => `<span><b class="pog-n" data-n="${pog[k]}">${formatNumber(pog[k])}</b><i>${t(`box.${k}`)}</i></span>`).join('')}
-        </span>
-        <span class="pog-line">${bits.map(x => `<span>${esc(x)}</span>`).join('')}</span>
-      </div>
-    </section>`;
-}
-// The result's broadcast board: the player of the game beside "Keys to the game" (views/keys.js), the two teams' totals
-// for the whole game head to head. Either may be missing in an old result; `post-two` is both.
+// The result's broadcast board: the player of the game (views/pog.js) beside "Keys to the game" (views/keys.js), the
+// two teams' totals for the whole game head to head. Either may be missing in an old result; `post-two` is both.
 function boardHtml(r) {
-  const pog = pogCard(r),
+  const pog = pogHtml(r, { state, avatar }),
     keys = keysHtml(E.teamTotals(r), { us: t('game.kangs'), them: r.opponent });
   // the outer box is what the layout measures (css/live.css); the inner one is laid out by it
   return pog || keys
     ? `<div class="post-board"><div class="post-in${pog && keys ? ' post-two' : ''}">${pog}${keys}</div></div>`
     : '';
 }
-// The board's motion, once as the dialog opens: the three big figures count up from 0 and the bars grow, a row after a
-// row (css/live.css). Under reduced motion the figures and the bars are simply there.
+// The board's motion, once as the dialog opens: the three big figures count up from 0 (a figure an old result never
+// had is a dash, and stays one) and the bars grow, a row after a row (css/live.css). Under reduced motion the figures
+// and the bars are simply there.
 function playBoard() {
-  for (const el of modal.querySelectorAll('.pog-n')) countTo(el, 0, Number(el.dataset.n), MOTION_MS.reveal);
+  for (const el of modal.querySelectorAll('.pog-n[data-n]'))
+    countTo(el, 0, Number(el.dataset.n), MOTION_MS.reveal);
   playOnce(modal.querySelector('.keys'), 'keys-grow');
 }
 function highlightStrip(r, index) {

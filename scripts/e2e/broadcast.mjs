@@ -30,10 +30,14 @@ const eventsOf = s => (s.match ?? s.results.at(-1)).events;
 const callsAfter = (s, side) => playCalls(eventsOf(s), side);
 // The saves these scenarios open, all from the fixtures' second game (scripts/fixtures.mjs: mid is one game in).
 const { mid } = buildSaves(new URL('../..', import.meta.url).pathname);
+// A result as an old save had it: no stored shots, no award, and a box score with only the scoring.
 const withoutNewFields = s => {
-  const old = structuredClone(s);
-  delete old.results[0].shots;
-  delete old.results[0].pog;
+  const old = structuredClone(s),
+    r = old.results[0];
+  delete r.shots;
+  delete r.pog;
+  for (const line of Object.values(r.line))
+    for (const k of ['reb', 'ast', 'stl', 'blk', 'tov']) delete line[k];
   return old;
 };
 const FIX = {
@@ -304,6 +308,24 @@ export const scenarios = [
     },
   },
   {
+    name: 'broadcast live: leaving the game page takes the call with it: none is waiting on the way back',
+    viewport: DESKTOP,
+    save: SAVES.three,
+    settings: LOW,
+    run: async (page, h) => {
+      await openGame(page, h);
+      await playTo(page, 'three');
+      h.check(await h.open('hub'), 'Home opens while the row shows');
+      await openGame(page, h);
+      const back = await rowNow(page);
+      h.check(
+        back.kind === undefined,
+        `back on the game page well inside the row's time, there is no row (${back.kind})`,
+      );
+      h.check(back.slogan === 'visible', 'and the bug is itself');
+    },
+  },
+  {
     name: 'broadcast live: a timeout is called on the bug with the timeouts the Kangs have left',
     viewport: DESKTOP,
     save: 'live',
@@ -526,7 +548,7 @@ export const scenarios = [
     },
   },
   {
-    name: 'broadcast postgame: on a phone the card and the panel stack, nothing is wider than the dialog and the board adds nothing to press',
+    name: 'broadcast postgame: on a phone the card and the panel stack, nothing is wider than the dialog and no target is under 44 px',
     viewport: PHONE,
     touch: true,
     save: SAVES.last,
@@ -555,8 +577,10 @@ export const scenarios = [
       h.check(got.wide <= 1, `nothing is wider than the dialog (${got.wide})`);
       h.check(got.rows.length === KEYS_MAX && got.rows.every(Boolean), 'each stat stands over its bars');
       h.check(got.name !== 'none', 'his name is written beside the small card');
-      // the board is a picture: it holds nothing to press, so it brings no target of any size (the dialog's own
-      // controls are not this scenario's)
+      // the dialog's own controls count too: its close button and the "Full breakdown" summary
+      const small = await h.targets();
+      h.check(small.length === 0, `no control under 44 px: ${small.join(', ')}`);
+      // and the board is a picture: it holds nothing to press
       const pressable = await page.evaluate(
         () =>
           [...document.querySelectorAll('#modal .post-board :is(button, a, summary, [tabindex])')].filter(
@@ -567,7 +591,7 @@ export const scenarios = [
     },
   },
   {
-    name: 'broadcast postgame: a result from an older save has five rows without the shooting, and its player of the game is worked out',
+    name: 'broadcast postgame: a result from an older save has five rows without the shooting, its player of the game is worked out, and what it never stored is a dash',
     viewport: DESKTOP,
     save: SAVES.old,
     settings: LOW,
@@ -588,8 +612,23 @@ export const scenarios = [
         `fixture: the rows without shots (${want.map(w => w.key).join()})`,
       );
       checkKeys(h, await keysNow(page), want, 'older result');
-      const pts = await page.evaluate(() => document.querySelector('#modal .pog-n')?.textContent);
-      h.check(pts === String(pog.pts), `his points are the box score’s ${pog.pts} (${pts})`);
+      const got = await page.evaluate(() => {
+        document.querySelector('#modal details.analysis-drawer').open = true;
+        return {
+          big: [...document.querySelectorAll('#modal .pog-n')].map(b => b.textContent),
+          name: document.querySelector('#modal .pog-card').getAttribute('aria-label'),
+          text: document.querySelector('#modal').innerText,
+        };
+      });
+      h.check(
+        got.big.join() === [pog.pts, '–', '–'].join(),
+        `his points are the box score’s ${pog.pts}, and his rebounds and assists a dash (${got.big.join()})`,
+      );
+      h.check(/– REB · – AST/.test(got.name), `a screen reader hears the same ("${got.name}")`);
+      h.check(
+        !/NaN|undefined/.test(got.text),
+        `nothing in the dialog reads NaN or undefined, the full breakdown included (${/.{0,20}(NaN|undefined).{0,20}/.exec(got.text)?.[0]})`,
+      );
     },
   },
 ];

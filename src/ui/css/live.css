@@ -175,6 +175,20 @@
   }
 }
 
+/* The result dialog's own two controls are full-size targets: its close button and the "Full breakdown" drawer's
+   summary were 35px and 41px. The close button keeps its centre where it was. */
+#modal:has(.analysis-drawer) > .close {
+  top: 4px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+}
+.analysis-drawer > summary {
+  box-sizing: border-box;
+  min-height: 44px;
+  align-content: center;
+}
+
 /* ---- Player of the game (the gold frame and the chips are style.css's .pog-card) ----
    His card and his line side by side; where the line has no room beside the card (a narrow dialog at a large text
    size) it goes under it. */
@@ -195,6 +209,11 @@
 .pog-pc .pc {
   --pc-w: calc(124px * var(--ts, 1) * var(--ls, 1));
   --pc-u: calc(100cqw / 143);
+}
+/* The card in a dialog is still: a Legend's halo (card.css .pc-aura) plays on the pages only, so its layer is not
+   drawn here at all. */
+.pog-pc .pc-aura {
+  display: none;
 }
 .pog-body {
   min-width: 0;

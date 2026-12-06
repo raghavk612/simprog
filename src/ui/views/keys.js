@@ -62,8 +62,10 @@ export function keysRows(totals) {
 
 const cell = (team, x) =>
   `<span class="keys-val keys-${team}" role="cell"><b>${esc(x.text)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span>`;
+// A bar's track and its fill. A fill of no length is not drawn at all (`hidden`): where a fill has an edge of its own
+// (high contrast's hollow bar) nothing would otherwise still show as a sliver.
 const bar = (team, length) =>
-  `<span class="keys-bar keys-bar-${team}" aria-hidden="true"><i style="--v:${Number(length.toFixed(3))}"></i></span>`;
+  `<span class="keys-bar keys-bar-${team}" aria-hidden="true"><i style="--v:${Number(length.toFixed(3))}"${length > 0 ? '' : ' hidden'}></i></span>`;
 function rowHtml(r, i) {
   return html`
     <div class="keys-row${r.lead ? ` keys-lead-${r.lead}` : ''}" role="row" style="--i:${i}">

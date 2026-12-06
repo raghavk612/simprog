@@ -142,3 +142,23 @@ test('a real game’s halftime and final totals both make a full panel', () => {
   assert.ok(final.every(r => r.bars.every(b => b >= 0 && b <= 1)));
   assert.ok(final.some(r => r.bars.includes(1)));
 });
+test('a bar with nothing to show is not drawn at all, so high contrast has no hollow sliver for a 0', () => {
+  // Arrange: the Kangs have no turnovers (so the visitors' flipped bar is empty), and nobody has an assist
+  const totals = { home: side({ tov: 0, ast: 0 }), away: side({ tov: 5, ast: 0 }) };
+  // Act
+  const out = keysHtml(totals, NAMES),
+    bars = [
+      ...out.matchAll(
+        /<span class="keys-bar keys-bar-(home|away)" aria-hidden="true"><i style="--v:([\d.]+)"( hidden)?><\/i>/g,
+      ),
+    ];
+  // Assert
+  assert.equal(bars.length, KEYS_MAX * 2);
+  for (const [, , length, hidden] of bars)
+    assert.equal(
+      !!hidden,
+      Number(length) === 0,
+      `a bar of length ${length} is ${hidden ? '' : 'not '}hidden`,
+    );
+  assert.equal(bars.filter(b => b[3]).length, 3, 'both assist bars and the visitors’ turnover bar');
+});
