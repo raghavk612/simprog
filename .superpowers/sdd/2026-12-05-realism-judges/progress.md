@@ -26,3 +26,8 @@ Task 3: dispatched (BASE 8f732b7) with carried minors: trace script keeps #scene
 Task 3: implementer back b8bc623..bde7237 (controller re-ran npm test after its late rename: 1024/1024; trace 22 old scenes identical, 4,640 frames, none frozen); review dispatched
 Ruling: six players on the lane spaces, not eight — NFHS allows at most 4 defenders + 2 offense on the marked spaces; the spec (WIAA rules) outranks the plan's "eight" — cost if wrong: one table
 Ruling: "2.2–3.2 s per attempt" read as scene length / attempts — the first attempt carries the walk to the line — cost if wrong: retime the walk
+Task 3: review → spec ✅, changes requested (I1 feed shows FT result before the free throws are drawn; 7 minors)
+Ruling: promote M1 (sprint to the line), M2 (play call never shows the Kangs' FT result), M4 (rules trace scenes truncated), M5 (ball flies back to the shooter on its own) into fix round 1 — M2 shares I1's cause, M1/M5 are what a judge sees in the scene, M4 is the proof — cost if wrong: a longer fix round
+Task 3: minor (deferred): M3 charge has no contact/fall
+Task 3: minor (deferred): M6 0.25 s rebound and 0.1 s hold after a missed last FT
+Task 3: minor (deferred): M7 full trace takes ~40 min
