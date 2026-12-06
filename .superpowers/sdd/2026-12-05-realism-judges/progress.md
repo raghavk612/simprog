@@ -13,3 +13,4 @@ Ruling: Kangs TOV 10.5–11.1 near band floor 10 accepted — inside the band on
 Task 1: complete (commits 9aa337f..0e6a7f1, review clean after 1 fix round; re-review task-1-rereview.md approved, 5 new minors)
 Ruling: carry re-review minors 1 (0 MIN with stats), 2 (model page scouting wording), 4 (cover dropped on starter foul-out), 5 (economy test comment) into Task 2; minor 3 (trace script keeps #scene shown, commit it) into Task 3 — they touch the box score / UI text Task 2 already edits, and Task 3 must run the trace anyway — cost if wrong: Task 2 diff a little larger
 Task 2: dispatched (BASE 459a11a)
+Task 2: implementer back 091ec62 (1012/1012, check:ui clean); review dispatched
