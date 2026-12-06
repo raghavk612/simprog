@@ -46,3 +46,7 @@ Task 4: fix round 1 sent to the same implementer
 Task 4: fix round 1 back (fb8de83, report e75f348; 1079/1079). Controller reverted formatting-only churn in tests/golden/poses.json + 2 READMEs (40c9df3, JSON identical, golden pass). Scoped re-review dispatched (sonnet), incl. concern: plate colour on clinch+senior week.
 Task 4: complete (commits 891dfa8..40c9df3, review clean after fix round 1; re-review approved)
 Ruling: plate/bug colour follows every tag (night identity), text follows the line priority — consistent with run+rivalry combining; Senior Night stays visible when a higher line wins — cost if wrong: one rule in bugThemes + stakesHtml
+Merged Task 4 to main (e0a0405, 1079/1079, build ok); Pages run 47634601275 succeeded.
+Task 5: dispatched (opus), BASE e0a0405
+Ruling: homeCourt(s, week) = Kangs' bonus (+1.0 home, +1.5 home rivalry/run, 0 away); opponent gets the same size on away games; neutral run games none — brief says "visitors get it on away games" without a shape — cost if wrong: a sign convention
+Ruling: Task 5 uses the existing audio.js ambience bed only; the parked crowd-audio work stays parked pending the user's OK — cost if wrong: none
