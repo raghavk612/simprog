@@ -142,7 +142,13 @@ function headlines(live) {
     held = !p ? 0 : p.index === 1 && p.resolved ? 0 : p.index === 0 && !p.resolved ? 2 : 1;
   return tickerModel(
     { ...state, match },
-    { home: p?.home, away: p?.away, possession: p ? arena.event?.number : undefined, held },
+    {
+      home: p?.home,
+      away: p?.away,
+      possession: p ? arena.event?.number : undefined,
+      held,
+      closing: !state.match,
+    },
   );
 }
 // The laptop's bar (css/shell.css shows it in full mode): the logo, which opens Home; the four section tabs, each

@@ -69,3 +69,13 @@ export function bugNight(s, closing) {
       .join(''),
   };
 }
+
+/* The Kangs' record on the live bug. While a finished game's last play is still drawn (`closing`), the save already
+   counts its result, so it is taken off again: the record never gives the result away before the play is shown. */
+export function bugRecord(s, closing) {
+  const wins = s?.wins ?? 0,
+    losses = s?.losses ?? 0,
+    last = closing ? s?.results?.at?.(-1) : null;
+  if (!last) return { wins, losses };
+  return { wins: Math.max(0, wins - (last.won ? 1 : 0)), losses: Math.max(0, losses - (last.won ? 0 : 1)) };
+}

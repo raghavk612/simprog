@@ -479,3 +479,31 @@ test('the roll is readable and the still form leaves time to read', () => {
   assert.ok(TICKER_PX_PER_S >= 40 && TICKER_PX_PER_S <= 60, `${TICKER_PX_PER_S} px a second`);
   assert.ok(TICKER_SWAP_MS >= 5000, `${TICKER_SWAP_MS} ms a headline`);
 });
+
+// The live ticker while a finished game's last possession is still drawn (shell.js passes the closing match): the save's
+// week has already moved on, so the score line must name the game being drawn, not next week's opponent.
+test('during a game’s last possession the live score names that game’s opponent, not the next one', async () => {
+  // Arrange
+  const E = await import('../src/engine.js'),
+    s = (await import('../scripts/fixtures.mjs')).buildSaves(ROOT).mid;
+  E.autoLineup(s);
+  E.startMatch(s);
+  while (s.match.possession < E.RULES.regulation - 1) E.possession(s);
+  const drawn = s.schedule[s.week].opponent;
+  let m = s.match;
+  while (s.match) {
+    m = s.match;
+    E.possession(s);
+  }
+  const next = s.schedule[s.week]?.opponent;
+
+  // Act
+  const model = tickerModel({ ...s, match: m }, { closing: true }),
+    line = textOf(model, 'score');
+
+  // Assert
+  assert.equal(s.results.at(-1).opponent, drawn);
+  assert.notEqual(next, drawn, 'the fixture’s next game is another school');
+  assert.ok(line.includes(drawn), line);
+  assert.ok(!line.includes(next), line);
+});
