@@ -151,7 +151,9 @@ function cardsNow(colourToolsSource) {
         at = chip.getBoundingClientRect(),
         plate = getComputedStyle(chip, '::before'),
         aura = card.querySelector(':scope > .pc-aura'),
-        trend = card.querySelector('.pc-trend'),
+        trends = [...card.querySelectorAll('.pc-trend')].filter(e => e.checkVisibility()),
+        trend = trends[0] ?? null, // the copy this layout draws: beside the overall, or after the chip
+        pos = card.querySelector('.pc-ovr span'),
         tiers = [...card.classList].filter(c => /^pc-(bronze|silver|gold|elite|legend)$/.test(c));
       return {
         id: +card.dataset.id,
@@ -169,6 +171,12 @@ function cardsNow(colourToolsSource) {
         trend: trend ? trend.textContent.trim() : null,
         trendPx: trend ? parseFloat(getComputedStyle(trend).fontSize) : null,
         trendIn: trend ? inside(trend.getBoundingClientRect(), box) : true,
+        trendsShown: trends.length,
+        trendBy: trend ? (trend.closest('.pc-who') ? 'chip' : 'overall') : null,
+        role: card.dataset.role,
+        pos: pos.textContent.trim(),
+        posShown: pos.checkVisibility(),
+        posCut: pos.scrollWidth > pos.clientWidth,
         aura: !!aura,
         auraDrawn: !!aura && getComputedStyle(aura).display !== 'none',
         auraOpacity: aura ? getComputedStyle(aura).opacity : null,
@@ -394,7 +402,7 @@ const ratings = (theme, settings, min) => ({
     await page.waitForFunction(() => !document.querySelector('#modal[open]'));
     await press(page, 'roster-full');
     await page.waitForSelector('#app .rv-table');
-    for (const b of judge(await rates(page, '#app .rv-table'), 'Full stats', 5 * 12)) seen.add(b);
+    for (const b of judge(await rates(page, '#app .rv-table'), 'Full stats', 6 * 12)) seen.add(b);
     h.check(await h.open('recruit'), 'Tryouts opens');
     for (const b of judge(await rates(page, '#app .tryouts'), 'Tryouts', 6)) seen.add(b);
     h.check(seen.size === 3, `all three bands were seen (${[...seen]})`);
@@ -471,15 +479,17 @@ export const scenarios = [
       for (const c of (await cards(page)).cards.filter((_, i) => i % 3 === 0)) {
         await openProfile(page, c.id);
         const pf = await page.evaluate(() => ({
-          chip: document.querySelector('#modal .pf-ratings h2 .tier-chip')?.textContent.trim(),
-          tier: document.querySelector('#modal .pf-ratings h2 .tier-chip')?.dataset.tier,
+          chip: document.querySelector('#modal .pf-ratings .pf-card-head > .tier-chip')?.textContent.trim(),
+          tier: document.querySelector('#modal .pf-ratings .pf-card-head > .tier-chip')?.dataset.tier,
           hero: document.querySelector('#modal .pf-hero')?.dataset.tier,
+          heading: document.querySelector('#modal .pf-ratings h2')?.textContent.trim(),
         }));
         const tier = want[c.id].tier;
         h.check(
           pf.tier === tier && pf.hero === tier && pf.chip === `Tier ${TIER_NAME[tier]}`,
           `#${c.id}'s profile says ${tier} (${JSON.stringify(pf)})`,
         );
+        h.check(pf.heading === 'Ratings', `and its heading is "Ratings" alone (${pf.heading})`);
         await page.keyboard.press('Escape');
         await page.waitForFunction(() => !document.querySelector('#modal[open]'));
       }
@@ -620,7 +630,7 @@ export const scenarios = [
           `${view}: and its name says it in words, or nothing`,
         );
         h.check(
-          at.cards.every(c => c.trendIn && (c.trendPx ?? FONT_MIN_PX) >= FONT_MIN_PX),
+          at.cards.every(c => c.trendIn && c.trendsShown <= 1 && (c.trendPx ?? FONT_MIN_PX) >= FONT_MIN_PX),
           `${view}: the arrow is inside the card, at ${FONT_MIN_PX}px or more`,
         );
       }
@@ -644,6 +654,18 @@ export const scenarios = [
       }
       await press(page, 'roster-full');
       await page.waitForSelector('#app .rv-table');
+      const hero = await page.evaluate(() => {
+        const live = document.querySelector('#app .rv-hero[aria-live]');
+        return {
+          live: !!live,
+          arrows: [...(live?.querySelectorAll('.trend') ?? [])].map(el => el.getAttribute('aria-hidden')),
+          said: /since last week/.test(live?.textContent ?? ''),
+        };
+      });
+      h.check(
+        hero.live && hero.arrows.every(a => a === 'true') && !hero.said,
+        `Full stats' card is read out when it changes, so its trend is the arrow alone, hidden from screen readers (${JSON.stringify(hero)})`,
+      );
       const rows = await page.evaluate(trendsNow, '#app .rv-table');
       h.check(
         rows.length === moved.length && rows.every(r => r.mark && r.words && r.px >= FONT_MIN_PX),
@@ -655,6 +677,50 @@ export const scenarios = [
       );
     },
   },
+  ...[
+    ['held upright', PHONE, 1, 'en'],
+    ['held sideways', PHONE_SIDE, 1, 'en'],
+    ['held upright at the largest text', PHONE, 1.8, 'en'],
+    ['held sideways at the largest text', PHONE_SIDE, 1.8, 'en'],
+    ['held upright in Hindi', PHONE, 1, 'hi'],
+    ['held sideways in Hindi', PHONE_SIDE, 1, 'hi'],
+    ['held upright in Hindi at the largest text', PHONE, 1.8, 'hi'],
+  ].map(([where, viewport, textScale, lang]) => ({
+    name: `tiers: a phone ${where}: a bench card shows its position whole, with the trend after the tier's chip`,
+    viewport,
+    touch: true,
+    lang,
+    save: tieredSave,
+    settings: { textScale },
+    run: async (page, h) => {
+      const want = expected(tieredSave(fixtures()));
+      h.check(await h.open('roster'), 'the Roster opens');
+      const bench = (await cards(page)).cards.filter(c => c.role === 'bench'),
+        moved = bench.filter(c => want[c.id].trend);
+      h.check(bench.length > 0 && moved.length > 0, `bench cards show, some with a trend (${moved.length})`);
+      h.check(moved.length < bench.length, 'and some without');
+      h.check(
+        bench.every(c => c.posShown && c.pos && !c.posCut),
+        `every bench card's position reads in full (${JSON.stringify(bench.filter(c => !c.posShown || c.posCut).map(c => [c.id, c.pos]))})`,
+      );
+      h.check(
+        moved.every(c => c.trendsShown === 1 && c.trendBy === 'chip' && c.trendIn),
+        `a trend is drawn once, after the chip, inside the card (${JSON.stringify(moved.map(c => [c.id, c.trendsShown, c.trendBy, c.trendIn]))})`,
+      );
+      h.check(
+        moved.every(c => c.trend === mark(want[c.id].trend)),
+        `and it is the player's own (${moved.map(c => c.trend)})`,
+      );
+      h.check(
+        bench.every(c => c.shown && c.inside && c.whole),
+        'the chip shows whole on each',
+      );
+      h.check(
+        bench.filter(c => !want[c.id].trend).every(c => c.trendsShown === 0),
+        'a card with no trend draws none',
+      );
+    },
+  })),
   {
     name: 'tiers: a season with one game on record and no change shows no trend anywhere',
     viewport: LAPTOP,

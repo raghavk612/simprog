@@ -87,7 +87,7 @@ function rosterCard(p) {
           <div class="rv-ovr">
             <span class="rv-tag">${tu('rv.overall')}</span>
             <div class="ovr-ring" style="background:${ring}"><b>${r.ovr}</b></div>
-            <span class="rv-tier">${tierChipHtml(r.ovr)}${trendHtml(weekTrend(p))}</span>
+            <span class="rv-tier">${tierChipHtml(r.ovr)}${trendHtml(weekTrend(p), { words: false })}</span>
           </div> <div class="rv-arch">
             <span class="rv-tag">${esc(cap1(tv(r.archetype)))}</span>${r.attrs.map(a => `<div>${stars(a.stars)}<span>${esc(cap1(tv(a.name)))}</span></div>`).join('')}
           </div> <div class="rv-info">
@@ -179,7 +179,7 @@ export function roster() {
   const top = (row, k, v) =>
     lead[k] != null && shown(k, statValue(row, k)) === shown(k, lead[k]) ? `<b>${v}</b>` : v;
   // a rating is its number, in its band's colour (red, amber or green: src/tiers.js RATING_BANDS)
-  const cell = (row, k) => `<td class="grade ${rateClass(row.r[k])}">${top(row, k, row.r[k])}</td>`;
+  const cell = (row, k) => `<td class="rating ${rateClass(row.r[k])}">${top(row, k, row.r[k])}</td>`;
   const head = (k, label, o) => sortHead('stats', sorts.stats, k, label, o);
   return html`
     ${header(t('nav.roster'), t('rv.intro'))} ${tools} ${sel ? rosterCard(sel) : ''} <div class="table-wrap rv-table">
@@ -196,7 +196,7 @@ export function roster() {
             const { p, r, b, g } = row;
             return html`
               <tr class="${p.id === rosterSel ? 'selected' : ''} ${E.eligible(p) ? '' : 'out'}" data-select="${p.id}">
-                <td><input type="checkbox" data-starter="${p.id}" ${p.starter ? 'checked' : ''} aria-label="${esc(t('roster.startAria', { name: p.name }))}" ${state.match ? 'disabled' : ''}></td><td><button class="player-cell" data-action="rv-select" data-id="${p.id}" ${p.id === rosterSel ? 'aria-current="true"' : ''}>${avatar(p, 34)}<div><strong>${esc(p.name)}${capBadge(p.id)}</strong><small>#${esc(p.number)}${E.eligible(p) ? '' : ` · <span class="warn-text">${esc(ineligibleWhy(p))}</span>`}</small></div></button></td><td>${esc(t(`rv.short.${b.position}`))}${b.assigned ? '*' : ''}</td><td>${esc(short2(tv(p.year)))}</td><td class="ovr-col">${top(row, 'ovr', r.ovr)}${trendHtml(weekTrend(p))}</td>${RATING_KEYS.map(k => cell(row, k)).join('')}<td>${energyBar(p.energy)}${top(row, 'energy', Math.round(p.energy))}</td><td>${g.gp}</td>${['ppg', 'rpg', 'apg', 'spg', 'bpg'].map(k => `<td class="${g.est ? 'est' : ''}">${top(row, k, g[k].toFixed(1))}</td>`).join('')}
+                <td><input type="checkbox" data-starter="${p.id}" ${p.starter ? 'checked' : ''} aria-label="${esc(t('roster.startAria', { name: p.name }))}" ${state.match ? 'disabled' : ''}></td><td><button class="player-cell" data-action="rv-select" data-id="${p.id}" ${p.id === rosterSel ? 'aria-current="true"' : ''}>${avatar(p, 34)}<div><strong>${esc(p.name)}${capBadge(p.id)}</strong><small>#${esc(p.number)}${E.eligible(p) ? '' : ` · <span class="warn-text">${esc(ineligibleWhy(p))}</span>`}</small></div></button></td><td>${esc(t(`rv.short.${b.position}`))}${b.assigned ? '*' : ''}</td><td>${esc(short2(tv(p.year)))}</td><td class="ovr-col">${top(row, 'ovr', r.ovr)}${trendHtml(weekTrend(p))}</td>${RATING_KEYS.map(k => cell(row, k)).join('')}<td>${energyBar(p.energy)}<span class="${rateClass(p.energy)}">${top(row, 'energy', Math.round(p.energy))}</span></td><td>${g.gp}</td>${['ppg', 'rpg', 'apg', 'spg', 'bpg'].map(k => `<td class="${g.est ? 'est' : ''}">${top(row, k, g[k].toFixed(1))}</td>`).join('')}
               </tr>`;
           })
           .join('')}

@@ -1759,31 +1759,6 @@ export function ratings(p) {
     .map(([n, a]) => ({ name: n, stars: stars(a) }));
   return { ovr, ins, mid, tpt, perd, insd, archetype, attrs };
 }
-export function grade(v) {
-  return v >= 92
-    ? 'A+'
-    : v >= 88
-      ? 'A'
-      : v >= 84
-        ? 'A-'
-        : v >= 80
-          ? 'B+'
-          : v >= 76
-            ? 'B'
-            : v >= 72
-              ? 'B-'
-              : v >= 68
-                ? 'C+'
-                : v >= 64
-                  ? 'C'
-                  : v >= 60
-                    ? 'C-'
-                    : v >= 56
-                      ? 'D+'
-                      : v >= 52
-                        ? 'D'
-                        : 'D-';
-}
 // Estimated per-game line built from the team's points per game split by role and ratings: this season's final scores when any exist, else the previous season's average (refPpg), else 55.
 export function estimateLines(s) {
   const games = s.schedule || [],

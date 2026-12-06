@@ -198,7 +198,8 @@
   :root[data-mode='full'] .pf-card {
     padding: 10px 14px;
   }
-  :root[data-mode='full'] .pf .pf-card > h2 {
+  :root[data-mode='full'] .pf .pf-card > h2,
+  :root[data-mode='full'] .pf-card-head {
     margin-bottom: 6px;
   }
   :root[data-mode='full'] .pf-spark svg {

@@ -327,9 +327,11 @@
    raised across the name plate's top edge (the warning's place is the left end). It shares that line (.pc-who), so a
    long first name ends in an ellipsis before it, and it rises 6 units over the edge: less than the stats strip's
    foot is deep (7), so the strip's labels stand clear of it. --pc-tier-up is how far its top is above the line: the
-   plate's own padding (10 units, 8 on the small card) and that rise. An ineligible player's chip stands a line higher, over the warning's row, so the
-   two never meet on a narrow card. Where the first name steps aside the chip keeps the line, which then has no
-   height of its own. */
+   plate's own padding (10 units, 8 on the small card) and that rise. An ineligible player's chip stands a line
+   higher, over the warning's row, so the two never meet on a narrow card. Where the first name steps aside the chip
+   keeps the line, which then has no height of its own. The line also holds the trend's second copy, after the chip,
+   which only the phone's bench card shows (roster.compact.css): everywhere else the trend is the one beside the
+   overall. */
 .pc {
   --pc-tier-up: calc(16 * var(--pc-u));
 }
@@ -347,6 +349,9 @@
 }
 .pc-who > .pc-first {
   flex: 0 1 auto;
+}
+.pc-who > .pc-trend {
+  display: none;
 }
 .pc-tier {
   --s: calc(1.2em * var(--slant));

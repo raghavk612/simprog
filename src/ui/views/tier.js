@@ -24,11 +24,16 @@ export const trendMark = n => (n ? `${n > 0 ? UP : DOWN}${formatNumber(Math.abs(
 /* The same in words: "Up 2 since last week"; '' for none and for no change. */
 export const trendWords = n =>
   n ? t(n > 0 ? 'trend.up' : 'trend.down', { n: formatNumber(Math.abs(n)) }) : '';
-/* The trend beside an overall on the page: the arrow for the eye and the words for a screen reader. */
-export const trendHtml = (n, cls = '') =>
-  n
-    ? `<span class="trend ${n > 0 ? 'up' : 'down'}${cls ? ` ${cls}` : ''}"><span aria-hidden="true">${trendMark(n)}</span><span class="sr-only">${esc(trendWords(n))}</span></span>`
-    : '';
+/* The trend beside an overall on the page: the arrow for the eye and the words for a screen reader. `words: false`
+   leaves the words out and hides the arrow from screen readers, for a place that says the trend elsewhere or that is
+   a live region (Full stats' card is read out whenever it changes; its table's row has the words). */
+export function trendHtml(n, { cls = '', words = true } = {}) {
+  if (!n) return '';
+  const classes = `trend ${n > 0 ? 'up' : 'down'}${cls ? ` ${cls}` : ''}`;
+  return words
+    ? `<span class="${classes}"><span aria-hidden="true">${trendMark(n)}</span><span class="sr-only">${esc(trendWords(n))}</span></span>`
+    : `<span class="${classes}" aria-hidden="true">${trendMark(n)}</span>`;
+}
 
 /* The classes that colour a single rating (0 to 100) by its band: pass the number as it is shown. */
 export const rateClass = value => `rt rt-${ratingBand(Math.round(Number(value) || 0))}`;

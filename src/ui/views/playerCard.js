@@ -4,9 +4,12 @@
 // what pressing it does, and with the stats strip the profile button. The drawing itself is hidden from screen readers.
 //
 // The card's frame is the tier of its overall (src/tiers.js TIERS: Bronze, Silver, Gold, Elite, Legend): the class
-// pc-<tier> colours it, the chip beside the first name (across the name plate's edge) names it, and so does the card's own name, so the colour is
-// never the only cue. A Legend also carries the glow (.pc-aura) that ui/tierGlow.js plays as the card appears. Beside
-// the overall stands the weekly trend (weekTrend: "▲2"), once the save has a week to compare with.
+// pc-<tier> colours it, the chip beside the first name (across the name plate's edge) names it, and so does the
+// card's own name, so the colour is never the only cue. A Legend also carries the glow (.pc-aura) that
+// ui/tierGlow.js plays as the card appears. Beside the overall stands the weekly trend (weekTrend: "▲2"), once the
+// save has a week to compare with. The trend is drawn twice, beside the overall and after the chip, and a layout
+// shows one of them: the phone's bench card has no room beside its overall, so there it follows the chip (card.css,
+// roster.compact.css). Both are in the drawing, which screen readers skip; the card's name says the trend once.
 import * as E from '../../engine.js';
 import { t, formatNumber } from '../../i18n/index.js';
 import { tv } from '../../narrative.js';
@@ -72,7 +75,8 @@ export function playerCardHtml(
     line = stats ? E.statLine(state, p) : null,
     tier = tierOf(r.ovr),
     trend = weekTrend(p),
-    moved = trendWords(trend);
+    moved = trendWords(trend),
+    arrow = trend ? `<em class="pc-trend ${trend > 0 ? 'up' : 'down'}">${trendMark(trend)}</em>` : '';
   const name = t('pc.aria', {
     name: p.name,
     pos,
@@ -95,7 +99,7 @@ export function playerCardHtml(
       <span class="pc-rim" aria-hidden="true">
         <span class="pc-face">
           <span class="pc-num">${esc(p.number)}</span>
-          <span class="pc-ovr"><b>${formatNumber(r.ovr)}${trend ? `<em class="pc-trend ${trend > 0 ? 'up' : 'down'}">${trendMark(trend)}</em>` : ''}</b><span>${esc(pos)}</span><i>#${esc(p.number)}</i></span>
+          <span class="pc-ovr"><b>${formatNumber(r.ovr)}${arrow}</b><span>${esc(pos)}</span><i>#${esc(p.number)}</i></span>
           ${captain ? `<b class="pc-cap">${t('captain.c')}</b>` : ''}
           <span class="pc-plate">
             <span class="pc-port">${avatar(p, PORTRAIT_PX[size] ?? PORTRAIT_PX.big)}</span>
@@ -105,7 +109,7 @@ export function playerCardHtml(
                 : ''
             }
             ${out ? `<span class="pc-warn" id="${warnId}">${WARN_ICON}<span>${esc(outWord(p))}</span></span>` : ''}
-            <span class="pc-who"><span class="pc-first">${esc(first)}</span><b class="pc-tier">${esc(tierName(tier))}</b></span><b class="pc-last">${esc(last)}</b>
+            <span class="pc-who"><span class="pc-first">${esc(first)}</span><b class="pc-tier">${esc(tierName(tier))}</b>${arrow}</span><b class="pc-last">${esc(last)}</b>
             <span class="pc-arch">${esc(arch)}</span>
             <span class="pc-bars">
               <span class="pc-bar pc-energy"><i>${t('roster.energy')}</i><s style="--v:${share(p.energy)}"></s></span>

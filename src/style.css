@@ -2467,7 +2467,7 @@ button kbd.key.kw {
   text-align: center;
   font: 800 calc(18px * var(--ts, 1) * var(--ls, 1)) var(--display);
 }
-.rv-table td.grade {
+.rv-table td.rating {
   font: 700 calc(16px * var(--ts, 1) * var(--ls, 1)) var(--display);
   text-align: center;
 }

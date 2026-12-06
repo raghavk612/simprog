@@ -51,7 +51,13 @@ test('the trend is an arrow and a number for the eye and words for a screen read
     trendHtml(3),
     `<span class="trend up"><span aria-hidden="true">▲3</span><span class="sr-only">${t('trend.up', { n: 3 })}</span></span>`,
   );
-  assert.match(trendHtml(-2, 'pf-move'), /^<span class="trend down pf-move"><span aria-hidden="true">▼2</);
+  assert.match(
+    trendHtml(-2, { cls: 'pf-move' }),
+    /^<span class="trend down pf-move"><span aria-hidden="true">▼2</,
+  );
+  // where the words are said elsewhere, or the place is a live region: the arrow alone, hidden from screen readers
+  assert.equal(trendHtml(3, { words: false }), '<span class="trend up" aria-hidden="true">▲3</span>');
+  assert.equal(trendHtml(0, { words: false }), '');
 });
 test('a rating’s classes follow the number as it is shown', () => {
   assert.equal(rateClass(59), 'rt rt-low');
@@ -67,10 +73,11 @@ test('the profile names the tier on its Ratings card, colours its hero by it, an
     p = { ...withOvr(s.players[0], 80), energy: 58.2, morale: 91 },
     h = profile(s, p);
   assert.match(h, /<section class="pf-hero" data-part="hero" data-tier="elite">/);
+  // the chip stands beside the heading, not in it: the heading is "Ratings" alone
   assert.match(
     h,
     new RegExp(
-      `<h2>${t('pf.ratings')}<b class="tier-chip" data-tier="elite"><span class="sr-only">${t('cardTier.label')} </span>Elite</b></h2>`,
+      `<header class="pf-card-head"><h2>${t('pf.ratings')}</h2><b class="tier-chip" data-tier="elite"><span class="sr-only">${t('cardTier.label')} </span>Elite</b></header>`,
     ),
   );
   const r = E.ratings(p),

@@ -25,7 +25,7 @@ function tierList() {
           : i === 0
             ? `<${formatNumber(next.min)}`
             : `${from}–${formatNumber(next.min - 1)}`;
-      return `${esc(tierName(tier.key))} ${range}`;
+      return esc(`${tierName(tier.key)} ${range}`);
     })
     .join(' · ');
 }

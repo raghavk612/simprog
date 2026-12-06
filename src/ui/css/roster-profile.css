@@ -335,16 +335,32 @@
   border: 1px solid var(--line);
   background: var(--panel);
 }
-.pf .pf-card > h2 {
+/* A card's heading, or the line that holds it: the Ratings card's heading shares its line with the tier's chip, which
+   stands beside the heading and not inside it (.pf-card-head), so the heading's own words are all a screen reader
+   hears as the heading. */
+.pf-card-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
   margin: 0 0 10px;
+}
+.pf .pf-card-head > h2 {
+  margin: 0;
+}
+.pf .pf-card > h2,
+.pf .pf-card-head > h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
   color: var(--ink-2);
   font: 800 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
   letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+.pf .pf-card > h2 {
+  margin: 0 0 10px;
 }
 .pf .arc-tag {
   font-size: calc(12px * var(--ts, 1) * var(--ls, 1));

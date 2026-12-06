@@ -115,7 +115,7 @@ const arrowHtml = step => html`
 const heroHtml = (p, ovr, avatar) => html`
   <section class="pf-hero" data-part="hero" data-tier="${tierOf(ovr)}">
     <span class="pf-num" aria-hidden="true">${esc(p.number)}</span>
-    <p class="pf-ovr"><b data-count="${ovr}">${formatNumber(ovr)}</b><span>${t('rv.ovr')}${trendHtml(weekTrend(p), 'pf-move')}</span></p>
+    <p class="pf-ovr"><b data-count="${ovr}">${formatNumber(ovr)}</b><span>${t('rv.ovr')}${trendHtml(weekTrend(p), { cls: 'pf-move' })}</span></p>
     <span class="pf-port" aria-hidden="true">${avatar(p, PORTRAIT_PX)}</span>
   </section>`;
 
@@ -151,8 +151,9 @@ function chipsHtml(p, r, captain) {
 
 // The hexagon: the rings and spokes, the team's average dashed, then the player's own shape and its dots, which grow
 // from the middle on a reveal. Its name lists the six values; the labels around it repeat them for the eye, each
-// number in its band's colour (red, amber or green: src/tiers.js RATING_BANDS). The card's heading carries the
-// overall's tier as a chip, where the arc's heading carries its tag: a row of its own would cost the profile a line.
+// number in its band's colour (red, amber or green: src/tiers.js RATING_BANDS). The overall's tier is a chip on the
+// heading's line (a row of its own would cost the profile a line) but outside the heading itself, so the heading is
+// still "Ratings" to a screen reader, which reads the chip after it as "Tier Legend".
 function ratingsHtml(s, p) {
   const values = axisValues(p),
     axes = HEX_AXES.map((k, i) => ({
@@ -166,7 +167,7 @@ function ratingsHtml(s, p) {
   const label = t('pf.hex', { list: axes.map(a => `${a.name} ${a.value}`).join(', ') });
   return html`
     <section class="pf-card pf-ratings" data-part="ratings">
-      <h2>${t('pf.ratings')}${tierChipHtml(E.ratings(p).ovr, { label: true })}</h2>
+      <header class="pf-card-head"><h2>${t('pf.ratings')}</h2>${tierChipHtml(E.ratings(p).ovr, { label: true })}</header>
       <div class="pf-hex">
         <svg class="pf-hex-svg" viewBox="${HEX_BOX}" role="img" aria-label="${esc(label)}" focusable="false">
           ${RINGS.map(v => `<polygon class="pf-hex-ring" points="${hexPoints(HEX_AXES.map(() => v))}"/>`).join('')}

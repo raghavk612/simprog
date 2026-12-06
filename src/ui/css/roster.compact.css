@@ -40,8 +40,10 @@
    an ellipsis) and the energy bar. The first name, the number, the archetype, morale and the stats strip step aside:
    the card's name says them, and its profile shows them. Between the overall's line and the last name stands the
    tier's chip, on a line of its own (on the other cards it is raised across the plate's top edge, which this card's
-   plate does not have). The card fills its seat and is as tall as four lines of its own type, so it grows with the text
-   size; its units are plain pixels at the text size, not shares of its width. */
+   plate does not have), and the weekly trend follows it there: the overall's line has room for the position's whole
+   word only without it, so the trend beside the overall is not drawn on this card. The card fills its seat and is as
+   tall as four lines of its own type, so it grows with the text size; its units are plain pixels at the text size,
+   not shares of its width. */
 :root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] {
   --pc-u: calc(1px * var(--ts, 1) * var(--ls, 1));
   --pc-k: var(--slant);
@@ -54,10 +56,14 @@
   margin: 0 0 calc(2 * var(--pc-u));
   padding: 0 calc(var(--s) + 4 * var(--pc-u));
 }
-/* the overall keeps its trend beside it on the one line, and the position ends in an ellipsis where the room runs out */
-:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-ovr b {
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-ovr .pc-trend {
+  display: none;
+}
+:root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] .pc-who > .pc-trend {
+  display: inline-block;
   flex: none;
-  white-space: nowrap;
+  margin: 0;
+  padding-block: 0;
 }
 :root[data-mode='compact']
   body[data-view='roster']
@@ -466,8 +472,12 @@
   :root[data-mode='compact'] .pf-card {
     padding: 6px 10px;
   }
-  :root[data-mode='compact'] .pf .pf-card > h2 {
+  :root[data-mode='compact'] .pf .pf-card > h2,
+  :root[data-mode='compact'] .pf-card-head {
     margin-bottom: 4px;
+  }
+  :root[data-mode='compact'] .pf .pf-card > h2,
+  :root[data-mode='compact'] .pf .pf-card-head > h2 {
     font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
   }
   /* Energy, morale and GPA side by side, then the injury risk; the line about an injury shows only for one. */

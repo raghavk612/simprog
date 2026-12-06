@@ -62,6 +62,10 @@ test('the weekly trend stands beside the overall and in the card’s name, and n
   assert.ok(mainLabel(none).includes(`75 overall, ${t('cardTier.aria', { tier: t('cardTier.gold') })}`));
   const up = card({ ...p, hist: [lastWeek(73), p.skill] });
   assert.match(up, /<b>75<em class="pc-trend up">▲2<\/em><\/b>/);
+  // its second copy follows the tier's chip, for the phone's bench card, which has no room beside the overall
+  assert.match(up, /<b class="pc-tier">Gold<\/b><em class="pc-trend up">▲2<\/em><\/span>/);
+  assert.equal(up.match(/pc-trend/g).length, 2);
+  assert.equal(mainLabel(up).match(/since last week/g).length, 1, 'the name says it once');
   assert.ok(mainLabel(up).includes(`75 overall, ${t('trend.up', { n: 2 })}, `), mainLabel(up));
   const down = card({ ...p, hist: [lastWeek(78), p.skill] });
   assert.match(down, /<em class="pc-trend down">▼3<\/em>/);
