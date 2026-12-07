@@ -285,12 +285,23 @@ export const COMMENTARY = {
 /* The points a play scored from the floor: its points less the free throws made after a foul (older plays have none). */
 export const fieldGoal = c => (c.points || 0) - (c.ft?.made || 0);
 /* A play as the gym shows it. The motion knows four outcomes and reads `points` as the shot's own points, so a play
-   carrying the rules' fields is shown with its field-goal points, and a turnover as the ball lost to the defense (the
-   steal's motion); `source` is the play itself, for its words and sounds. Plays from before the rules are returned as
+   carrying the rules' fields is shown with its field-goal points (its free throws follow it: src/freeThrows.js), and a
+   turnover that is not a steal as the play up to the whistle (`stop`; the dead ball after it: src/freeThrows.js
+   deadBallScene); `source` is the play itself, for its words and sounds. Plays from before the rules are returned as
    they are, so they replay exactly. */
 export function presentClip(c) {
   if (!c || (!c.ft && c.outcome !== 'turnover')) return c;
-  return { ...c, points: fieldGoal(c), ...(c.outcome === 'turnover' ? { outcome: 'steal' } : {}), source: c };
+  if (c.outcome === 'turnover') return { ...c, points: 0, outcome: 'miss', stop: turnoverStop(c), source: c };
+  return { ...c, points: fieldGoal(c), source: c };
+}
+/* Where the gym stops a turnover's play for the whistle (clip seconds): before the gather and the jump, the shot never
+   taken; a travel or a bad pass a little earlier, in the drive, a charge as he goes into the defender, the shot clock
+   just as he would have shot. */
+export function turnoverStop(c) {
+  const T = shotTiming(c.kind),
+    base = Math.min(T.gather, T.takeoff) - 0.03,
+    early = { travel: 0.1, pass: 0.15, offensive: 0.04, shotclock: 0 }[c.to] ?? 0.1;
+  return Math.max(0.22, base - early) * CLIP_SECONDS;
 }
 const fill = (text, p) => text.replace(/\{\{(\w+)\}\}/g, (m, k) => p[k] ?? m);
 // Builds the commentary for a play from template choices (cm). Returns null if a choice does not exist in the template set, so callers can fall back to the stored English text.
@@ -501,7 +512,7 @@ const unit = v => {
 const mixV = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 /* The jump shooter's hands (world) at clip fraction t, or null outside the shot: hands on the ball from the gather to the
    release, the follow-through after it, fading back to his own arms after the landing. at = {x, z, yaw, y (his jump)}. */
-function shotHands(t, T, at, ballW) {
+export function shotHands(t, T, at, ballW) {
   if (t < T.gather || t > T.land + 0.14) return null;
   const W = p => {
       const r = turnY(p, at.yaw);

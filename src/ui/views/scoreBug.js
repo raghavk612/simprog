@@ -6,6 +6,7 @@
 import * as E from '../../engine.js';
 import { t } from '../../i18n/index.js';
 import { clockText, drawnState, restState } from '../../gameClock.js';
+import { gameStakes, bugThemes } from '../../stakes.js';
 
 // "1st" to "4th", then "OT", "2OT"...
 export const periodName = p =>
@@ -52,4 +53,29 @@ export function foulNote(m, event, index) {
   return team === E.RULES.bonus && f.kind !== 'bonus'
     ? `${line} ${t(f.team === 'home' ? 'bug.call.bonusHome' : 'bug.call.bonusAway')}`
     : line;
+}
+
+/* The night on the bug (src/stakes.js): the game it shows, its stakes and the bug's theme classes (' bug-night-run…').
+   While a finished game's last play is still drawn (`closing`), that game is the last result, not the save's next one,
+   so the bug never changes to the next night before the result is shown. */
+export function bugNight(s, closing) {
+  const index = closing ? (s.results?.length ?? 0) - 1 : s.week,
+    stakes = gameStakes(s, index);
+  return {
+    index,
+    stakes,
+    cls: bugThemes(stakes)
+      .map(x => ` bug-night-${x}`)
+      .join(''),
+  };
+}
+
+/* The Kangs' record on the live bug. While a finished game's last play is still drawn (`closing`), the save already
+   counts its result, so it is taken off again: the record never gives the result away before the play is shown. */
+export function bugRecord(s, closing) {
+  const wins = s?.wins ?? 0,
+    losses = s?.losses ?? 0,
+    last = closing ? s?.results?.at?.(-1) : null;
+  if (!last) return { wins, losses };
+  return { wins: Math.max(0, wins - (last.won ? 1 : 0)), losses: Math.max(0, losses - (last.won ? 0 : 1)) };
 }

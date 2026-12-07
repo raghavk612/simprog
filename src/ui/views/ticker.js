@@ -1,10 +1,11 @@
 // The headline ticker in the top bar, as a model and markup only: no DOM, so node's tests build it (ui/ticker.js
 // rolls it in the page). During a game it reads the game (the score, the quarter and the clock, then the last
 // plays); otherwise the season (the last result, the streak, the record, the place in the table, the next game, who
-// is hurt, the top scorer, the tokens the last game earned) with the entry's three FBLA lines mixed in. Every headline is a fact in the save, and one the save lacks is
+// is hurt, the top scorer, the tokens the last game earned, the next game's stakes) with the entry's three FBLA lines mixed in. Every headline is a fact in the save, and one the save lacks is
 // left out. The season keeps only a won–lost table of the other teams (engine.js updateStandings), so there are no
 // other games' scores to show.
 import * as E from '../../engine.js';
+import { gameStakes } from '../../stakes.js';
 import { t, has, formatDate, formatNumber, localeTag } from '../../i18n/index.js';
 import { standingsRank } from '../../recap.js';
 import { clockText, liveClock, eventClock } from '../../gameClock.js';
@@ -73,7 +74,11 @@ function playItems(m, opp, held) {
 }
 function liveItems(s, shown) {
   const m = s.match,
-    opp = rows(s.schedule)[s.week]?.opponent ?? t('game.visitors'),
+    // while a finished game's last possession is drawn (shown.closing) the save's week is the next game's: the game
+    // on the court is the last result's
+    opp =
+      (shown.closing ? rows(s.results).at(-1)?.opponent : rows(s.schedule)[s.week]?.opponent) ??
+      t('game.visitors'),
     held = Number.isInteger(shown.held) && shown.held > 0 ? shown.held : 0;
   return [scoreItem(m, opp, shown), ...playItems(m, opp, held)].filter(Boolean);
 }
@@ -121,14 +126,19 @@ function tableItem(s) {
     t(`hub.line.place.${ordinalKey(rank)}`, { n: formatNumber(rank), table: t('journal.table') }),
   );
 }
-// "Next vs Redmond · Dec 5, 2026": none once the season is over.
+// "Next vs Redmond · Dec 5, 2026", then the night's stakes when it has one (src/stakes.js: "· Senior Night", or
+// "· Rivalry night" for the rivalry, whose own line would name the opponent again): none
+// once the season is over.
 function nextItem(s) {
   const next = Array.isArray(s.schedule) ? scorebugData(s).next : null;
   if (!next?.name) return null;
-  const date = s.schedule[s.week].date;
+  const date = s.schedule[s.week].date,
+    line = gameStakes(s, s.week).line,
+    // the headline already names the opponent, so the rivalry is said without the name
+    stakes = !line ? '' : line.key === 'stakes.rivalry' ? t('stakes.rivalryNight') : t(line.key, line.params);
   return item(
     'next',
-    `${t('scorebug.next')} ${next.home ? t('data.vs') : t('data.at')} ${next.name}${date ? ` · ${formatDate(date)}` : ''}`,
+    `${t('scorebug.next')} ${next.home ? t('data.vs') : t('data.at')} ${next.name}${date ? ` · ${formatDate(date)}` : ''}${stakes ? ` · ${stakes}` : ''}`,
   );
 }
 // "Mitchell Balser is hurt for 2 games", in the recap's words: the starters first. None once the season is over, when

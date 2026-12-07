@@ -3,8 +3,9 @@
 import * as E from '../engine.js';
 import { up, t, tu, localeTag } from '../i18n/index.js';
 import { CLIP_SECONDS } from '../basketball.js';
-import { play } from '../audio.js';
-import { commentaryText as commentary, feedLines, logText, tv } from '../narrative.js';
+import { play, setCrowdLevel } from '../audio.js';
+import { crowdLevel, crowdNotes } from '../crowdTension.js';
+import { commentaryText as commentary, logText, tv } from '../narrative.js';
 import { speak } from '../speech.js';
 import { getSound, getA11y } from '../settings.js';
 import { announce } from '../a11y.js';
@@ -14,7 +15,8 @@ import { arena, modal, $ } from './page.js';
 import { setCamera, render, applyArena, go } from './shell.js';
 import { show } from './dialogs.js';
 import { whyHtml, paintBug } from './screens/game.js';
-import { bugModel, foulNote, periodName } from './views/scoreBug.js';
+import { bugModel, foulNote, periodName, bugNight } from './views/scoreBug.js';
+import { callPlay, feedRows } from './views/playFeed.js';
 import { result } from './screens/results.js';
 import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
@@ -138,7 +140,9 @@ export function reportPlay(p) {
   const own = p.clip.source ?? p.clip; // the play itself, not the gym's copy of it (basketball.js presentClip)
   for (const cue of F.cuesOf(own)) play(cue);
   crowdReaction(own);
-  const line = callLine(p.clip, !ui.replayEvent && (state.match || ui.closingMatch), p.index);
+  const live = !ui.replayEvent && (state.match || ui.closingMatch),
+    line = callLine(p, live);
+  crowdSaid = { id, line: live ? crowdLine(live, p, callPlay(p, arena.clips).index) : '' };
   const spoke = speak(line, {
     tag: localeTag(),
     muted: getSound().muted,
@@ -150,10 +154,93 @@ export function reportPlay(p) {
       : `${line} ${t('a11y.score', { home: p.home, away: p.away })}`,
   );
 }
+// Each free throw once, as its ball reaches the rim (the gym draws them after the play: src/freeThrows.js): the swish or
+// the iron, and the score read out for screen-reader users.
+let crowdSaid = { id: '', line: '' }; // the crowd's line said with the play (reportPlay), so its free throws do not repeat it
+let ftCued = { id: '', shots: 0, made: 0 }; // the free throws of the possession being drawn already read out
+export function reportFreeThrow(p) {
+  const s = p.stoppage;
+  if (s?.kind !== 'ft') return;
+  const id = `${arena.run}|${p.index}`;
+  if (ftCued.id !== id) ftCued = { id, shots: 0, made: 0 };
+  if (s.shots <= ftCued.shots) return;
+  play(s.made > ftCued.made ? 'swish' : 'rim');
+  ftCued = { id, shots: s.shots, made: s.made };
+  // the last one: how they went (the call tells it now), with the score
+  const score = t('a11y.score', { home: p.home, away: p.away });
+  if (p.ftAhead) return announce(score);
+  // the crowd's line once more only if the free throws changed it (a run they extended), not said twice
+  const m = !ui.replayEvent && (state.match || ui.closingMatch),
+    crowd = m ? crowdLine(m, p, callPlay(p, arena.clips).index) : '';
+  announce(
+    [
+      commentary(callPlay(p, arena.clips).clip),
+      crowdSaid.id === id && crowd === crowdSaid.line ? '' : crowd,
+      score,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  );
+}
 // The play call once a play is resolved: its commentary, then what a foul on it means (the fouler's count, a team's
 // fifth foul). A replay has no whole game to count in, so it gets the commentary alone.
-const callLine = (clip, m, index) =>
-  [commentary(clip), m ? foulNote(m, arena.event, index) : ''].filter(Boolean).join(' ');
+// Which play it tells, and without its free throws while they are still to come in the gym: views/playFeed.js callPlay.
+// Then the crowd's game (src/crowdTension.js crowdNotes): a run the play extends, the final minute of a close game.
+const callLine = (p, m) => {
+  const { clip, index } = callPlay(p, arena.clips);
+  return [commentary(clip), m ? foulNote(m, arena.event, index) : '', m ? crowdLine(m, p, index) : '']
+    .filter(Boolean)
+    .join(' ');
+};
+// The game drawn in the gym is the live one: its possession is already played (the bug's rule in syncPresentation).
+const drawingLive = m => !!m && arena.event?.number <= m.possession;
+// The night of the game on screen (views/scoreBug.js bugNight: the last result while its last play is drawn), kept
+// while the save's schedule and results stay the same.
+let nightKey = '',
+  night = null;
+function nightStakes() {
+  const closing = !!ui.closingMatch && !state.match,
+    key = `${closing}|${state.week}|${state.results?.length}|${state.schedule?.length}`;
+  if (key !== nightKey) {
+    nightKey = key;
+    night = bugNight(state, closing);
+  }
+  return night;
+}
+const crowdLine = (m, p, index) => {
+  if (!drawingLive(m)) return '';
+  const n = nightStakes(),
+    opp = state.schedule?.[n.index]?.opponent || t('game.visitors'),
+    // the play the call tells: its free throws are still to come only when it is the play being drawn
+    shown = { event: arena.event, index, resolved: true, ftAhead: !!p.ftAhead && index === p.index };
+  return crowdNotes(m, shown, opp)
+    .map(x => t(x.key, x.params))
+    .join(' ');
+};
+// The crowd's level for the possession being drawn, to the ambience and the fans' bounce; null outside a live game.
+function feedCrowd(p, live) {
+  if (!live || !drawingLive(live)) {
+    if (!live) arena.crowdLevel = null;
+    return;
+  }
+  const level = crowdLevel(live, nightStakes().stakes, {
+    event: arena.event,
+    index: p.index,
+    resolved: !!p.resolved,
+    ftAhead: !!p.ftAhead,
+  });
+  arena.crowdLevel = level;
+  setCrowdLevel(level, { reduced: !!getA11y().reducedMotion });
+}
+/* The crowd's level between possessions (tip-off, a game reloaded), from the match as it stands. Not while a
+   possession is drawn: the save is already past it. */
+export function restCrowd() {
+  const m = state?.match;
+  if (!m || ui.replayEvent || arena.isPlaying()) return;
+  const level = crowdLevel(m, nightStakes().stakes);
+  arena.crowdLevel = level;
+  setCrowdLevel(level, { reduced: !!getA11y().reducedMotion });
+}
 export function syncPresentation(p) {
   if (!p) return;
   if ($('#live-home')) $('#live-home').textContent = p.home;
@@ -165,31 +252,28 @@ export function syncPresentation(p) {
   // the score bug follows the possession being drawn: its clock, shot clock and team fouls (views/scoreBug.js)
   if (live && arena.event?.number <= live.possession)
     paintBug(bugModel(live, { event: arena.event, index: p.index, resolved: p.resolved }));
+  feedCrowd(p, live);
   const call = $('.play-call');
   if (call)
-    call.textContent = p.resolved
-      ? callLine(p.clip, live, p.index)
-      : t('game.look', {
-          player: p.clip.player,
-          phase: phase(p.phase),
-          contest: t(`contest.${p.clip.contest}`),
-        });
+    call.textContent =
+      p.resolved || p.ftHeld
+        ? callLine(p, live)
+        : t('game.look', {
+            player: p.clip.player,
+            phase: phase(p.phase),
+            contest: t(`contest.${p.clip.contest}`),
+          });
   const feed = $('.play-feed');
   if (feed) {
     const m = state.match || ui.closingMatch;
-    const rows = ui.replayEvent
-      ? p.index === 1 && p.resolved
-        ? arena.clips.map(commentary).reverse()
-        : p.index === 0 && !p.resolved
-          ? []
-          : [commentary(arena.clips[0])]
-      : m
-        ? p.index === 1 && p.resolved
-          ? feedLines(m)
-          : p.index === 0 && !p.resolved
-            ? feedLines(m).slice(2)
-            : feedLines(m).slice(1)
-        : [];
+    // (the possession's plays as they resolve; one whose free throws are to come, without them: views/playFeed.js)
+    const rows = feedRows({
+      match: m,
+      replay: !!ui.replayEvent,
+      clips: arena.clips,
+      p,
+      number: arena.event?.number,
+    });
     feed.innerHTML = rows.map((text, i) => `<p class="${i === 0 ? 'new' : ''}">${esc(text)}</p>`).join('');
   }
   if (p.resolved && p.clip?.impacts) {
@@ -203,6 +287,7 @@ export function syncPresentation(p) {
   else if (p.done) maybeBreak();
 }
 function openResult(index) {
+  arena.crowdLevel = null;
   ui.pendingResult = null;
   ui.closingMatch = null;
   ui.auto = false;

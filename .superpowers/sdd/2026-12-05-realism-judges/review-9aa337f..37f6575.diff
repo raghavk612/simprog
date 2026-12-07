@@ -1,0 +1,2251 @@
+# Review package: 9aa337f..37f6575
+
+## Commits
+37f6575 feat: fouls, free throws, turnovers and a real clock (WIAA rules)
+
+## Files changed
+ src/arena/playback.js     |   9 +-
+ src/basketball.js         |  50 +++++-
+ src/engine.js             | 430 ++++++++++++++++++++++++++++++++++++++++------
+ src/i18n/locales/en.js    |   8 +-
+ src/i18n/locales/es.js    |  25 ++-
+ src/i18n/locales/fr.js    |  25 ++-
+ src/i18n/locales/hi.js    |  25 ++-
+ src/i18n/locales/it.js    |  25 ++-
+ src/i18n/locales/ja.js    |  25 ++-
+ src/i18n/locales/zh.js    |  25 ++-
+ src/narrative.js          |   3 +-
+ src/ui/playback.js        |   5 +-
+ tests/basketball.test.js  |   8 +-
+ tests/economy.test.js     |   9 +-
+ tests/engine.test.js      |  43 +++--
+ tests/export.test.js      |   2 +-
+ tests/rules.test.js       | 402 +++++++++++++++++++++++++++++++++++++++++++
+ tests/seasonModel.test.js |   1 +
+ 18 files changed, 1025 insertions(+), 95 deletions(-)
+
+## Diff
+diff --git a/src/arena/playback.js b/src/arena/playback.js
+index 473b1c3..16f679a 100644
+--- a/src/arena/playback.js
++++ b/src/arena/playback.js
+@@ -12,20 +12,21 @@ import {
+   SHOTS,
+   sampleClip,
+   isDunk,
+   shotTiming,
+   dribbleAt,
+   DRIBBLE,
+   blockHit,
+   blockPlan,
+   flightPath,
+   motionOf,
++  presentClip,
+ } from '../basketball.js';
+ import {
+   keepApart,
+   SPACE,
+   clearBall,
+   mixAngle,
+   follow,
+   TRANSIT,
+   runAt,
+   runFits,
+@@ -160,24 +161,28 @@ export const playbackMethods = {
+     this.replaying = replay;
+     this.director?.reset();
+     this.run++;
+     this.playTime = 0;
+     this.paused = false;
+     this.clipIndex = -1;
+     this.presentKey = '';
+     this.transit = null;
+     this.settling = false;
+     for (const p of this.people || []) p.userData.pace = null;
+-    // Previous saves still replay; old events have no detailed action record.
++    // Previous saves still replay; old events have no detailed action record. A play with free throws or a turnover is
++    // shown as the motion knows it (presentClip); every other play is the engine's own object.
++    const shown = event.plays?.length === 2 ? event.plays.map(presentClip) : null;
+     this.clips =
+       event.plays?.length === 2
+-        ? event.plays
++        ? shown.every((c, i) => c === event.plays[i])
++          ? event.plays
++          : shown
+         : [
+             {
+               team: 'home',
+               kind: event.three ? 'catch' : 'pullup',
+               player: event.player,
+               id: event.id,
+               jersey: event.jersey || 11,
+               lane: 1,
+               contest: 'contested',
+               outcome: event.points ? 'made' : 'miss',
+diff --git a/src/basketball.js b/src/basketball.js
+index 1eba3a6..b4f9e10 100644
+--- a/src/basketball.js
++++ b/src/basketball.js
+@@ -256,72 +256,112 @@ export const COMMENTARY = {
+       'Good! Two.',
+       'Soft touch… in.',
+       'Drops! Two points.',
+       'Puts it in off the glass.',
+       'Gets the roll… good!',
+     ],
+     miss: ['No good… off the rim.', 'Short… front rim.', 'In and out!', 'Off the back iron.', 'Won’t fall.'],
+   },
+   assist: ['Nice dish from {{helper}}.', '{{helper}} with the assist.', 'Great feed by {{helper}}.'],
+   rebound: ['{{rebounder}} pulls down the board.', 'Rebound… {{rebounder}}.', '{{rebounder}} cleans it up.'],
++  // the rules: turnovers that are not steals, fouls and free throws (one line each, filled from the play)
++  to: {
++    pass: '{{name}} throws it away… turnover.',
++    travel: '{{name}} shuffles his feet… travelling, turnover.',
++    shotclock: 'The shot clock runs out on {{name}}… violation, turnover.',
++    offensive: '{{name}} lowers his shoulder into {{def}}… offensive foul, turnover.',
++  },
++  foul: {
++    shooting: 'Fouled on the shot by {{fouler}}.',
++    andOne: 'And one! {{fouler}} with the foul.',
++    common: '{{fouler}} fouls him going for the rebound.',
++    bonus: '{{fouler}} fouls him going for the rebound… that’s the bonus, two shots.',
++  },
++  ft: {
++    line: '{{name}} makes {{made}} of {{att}} at the line.',
++    andOne: '{{name}} completes the and-one.',
++    andOneMiss: '{{name}} misses the free throw.',
++  },
+ };
++/* The points a play scored from the floor: its points less the free throws made after a foul (older plays have none). */
++export const fieldGoal = c => (c.points || 0) - (c.ft?.made || 0);
++/* A play as the gym shows it. The motion knows four outcomes and reads `points` as the shot's own points, so a play
++   carrying the rules' fields is shown with its field-goal points, and a turnover as the ball lost to the defense (the
++   steal's motion); `source` is the play itself, for its words and sounds. Plays from before the rules are returned as
++   they are, so they replay exactly. */
++export function presentClip(c) {
++  if (!c || (!c.ft && c.outcome !== 'turnover')) return c;
++  return { ...c, points: fieldGoal(c), ...(c.outcome === 'turnover' ? { outcome: 'steal' } : {}), source: c };
++}
+ const fill = (text, p) => text.replace(/\{\{(\w+)\}\}/g, (m, k) => p[k] ?? m);
+ // Builds the commentary for a play from template choices (cm). Returns null if a choice does not exist in the template set, so callers can fall back to the stored English text.
+ export function renderCommentary(c, cm, T = COMMENTARY) {
+   if (!Array.isArray(cm) || !T?.lead) return null;
+   const p = {
+       name: c.player,
+       def: c.defender,
+       helper: c.helper,
+       rebounder: c.rebounder,
+       side: c.lane > 0 ? T.side?.right : T.side?.left,
++      fouler: c.foul?.name,
++      made: c.ft?.made,
++      att: c.ft?.att,
+     },
+     f = t => (typeof t === 'string' ? fill(t, p) : null),
+     join = T.join ?? ' ';
+   // one-line tags (assist, loose ball, rebound) vary by the play itself, without extra random draws
+   const at = (list, i) => (Array.isArray(list) ? list[i] : undefined); // out of range (an old save): null, so callers show the stored text
+   const h = [...(String(c.player) + String(c.kind) + String(c.lane))].reduce(
+       (a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0,
+       7,
+     ),
+     tag = x => (Array.isArray(x) ? x[h % x.length] : x);
+   let parts;
+-  if (c.outcome === 'steal') parts = [f(at(T.steal, cm[0]))];
++  if (c.outcome === 'turnover') parts = [f(T.to?.[c.to])];
++  else if (c.outcome === 'steal') parts = [f(at(T.steal, cm[0]))];
+   else if (c.outcome === 'block')
+     parts = [
+       f(at(T.lead[c.kind], cm[0])),
+       f(at(T.block, cm[1])),
+       // the loose ball: the defense comes up with it, or the shooting team keeps it and goes back up
+       f(tag(c.recovery === 'offense' ? (c.putback === 'made' ? T.putbackMade : T.putbackMiss) : T.loose)),
+     ];
+   else {
+-    const group = c.points ? (c.three ? 'three' : isDunk(c.kind) ? 'dunk' : 'two') : 'miss';
++    const fg = fieldGoal(c),
++      group = fg ? (c.three ? 'three' : isDunk(c.kind) ? 'dunk' : 'two') : 'miss';
+     parts = [
+       f(at(T.lead[c.kind], cm[1])),
+       f(at(T.finish?.[group], cm[0])),
+-      c.points ? (c.assisted ? f(tag(T.assist)) : '') : f(tag(T.rebound)),
++      // a foul stops play: no rebound
++      fg ? (c.assisted ? f(tag(T.assist)) : '') : c.foul ? '' : f(tag(T.rebound)),
+     ];
+   }
++  // a foul and the free throws that follow it (plays from before the rules have neither)
++  if (c.foul && c.outcome !== 'turnover')
++    parts.push(f(T.foul?.[c.foul.kind === 'shooting' && c.outcome === 'made' ? 'andOne' : c.foul.kind]));
++  if (c.ft) parts.push(f(c.ft.att === 1 ? T.ft?.[c.ft.made ? 'andOne' : 'andOneMiss'] : T.ft?.line));
+   return parts.some(x => x === null) ? null : parts.filter(Boolean).join(join);
+ }
+ // Picks the template variants with the same random draws, in the same order, as the original single-language version, so seeded games are unchanged.
+ export function describePlay(c, rng) {
+   const idx = n => Math.floor(rng() * n);
+   let cm;
+-  if (c.outcome === 'steal') cm = [idx(COMMENTARY.steal.length)];
++  if (c.outcome === 'turnover') cm = [];
++  else if (c.outcome === 'steal') cm = [idx(COMMENTARY.steal.length)];
+   else if (c.outcome === 'block') {
+     const lead = idx(COMMENTARY.lead[c.kind].length),
+       block = idx(COMMENTARY.block.length);
+     cm = [lead, block];
+   } else {
+     const finish = idx(
+-        COMMENTARY.finish[c.points ? (c.three ? 'three' : isDunk(c.kind) ? 'dunk' : 'two') : 'miss'].length,
++        COMMENTARY.finish[fieldGoal(c) ? (c.three ? 'three' : isDunk(c.kind) ? 'dunk' : 'two') : 'miss']
++          .length,
+       ),
+       lead = idx(COMMENTARY.lead[c.kind].length);
+     cm = [finish, lead];
+   }
+   return { text: renderCommentary(c, cm), cm };
+ }
+ /* ---- Ball physics for the plays (game units: the rim is 10 ft up at y 3.28, so 1 ft = 0.328) ---- */
+ export const BALL = {
+   g: 32.2 * 0.328, // gravity in game units per second squared
+   floor: 0.3, // the ball's centre when it touches the floor (the plays place the classic ball, see Arena.settleBall)
+diff --git a/src/engine.js b/src/engine.js
+index 733793d..c293809 100644
+--- a/src/engine.js
++++ b/src/engine.js
+@@ -71,32 +71,37 @@ export function seasonPlan(s) {
+   return {
+     n,
+     cut,
+     stretch,
+     need: Math.ceil(cut * 0.46),
+     run: varsity ? 'state run' : 'title run',
+     stretchName: varsity ? 'District stretch' : 'League stretch',
+     runName: varsity ? 'State run' : 'Title run',
+   };
+ }
+-const STAT_KEYS = ['reb', 'ast', 'stl', 'blk', 'fgm', 'fga', 'tpm', 'tpa', 'tov'];
++// pf, fta and ftm came with the foul rules: older saves' players and lines have none (read as 0).
++const STAT_KEYS = ['reb', 'ast', 'stl', 'blk', 'fgm', 'fga', 'tpm', 'tpa', 'tov', 'pf', 'fta', 'ftm'];
++const NEWER_STATS = ['pf', 'fta', 'ftm'];
+ export const blankLine = () => ({
+   pts: 0,
+   reb: 0,
+   ast: 0,
+   stl: 0,
+   blk: 0,
+   fgm: 0,
+   fga: 0,
+   tpm: 0,
+   tpa: 0,
+   tov: 0,
++  pf: 0,
++  fta: 0,
++  ftm: 0,
+ });
+ const totals = () => Object.fromEntries(STAT_KEYS.map(k => [k, 0]));
+ /* ESPN-style per-game averages (PPG, RPG, APG, SPG, BPG) from season totals. */
+ export function perGame(p) {
+   const g = p.games || 0,
+     f = k => (g ? Math.round(((p[k] || 0) / g) * 10) / 10 : null);
+   return {
+     gp: g,
+     ppg: g ? Math.round((p.points / g) * 10) / 10 : null,
+     rpg: f('reb'),
+@@ -701,20 +706,25 @@ export function startMatch(s) {
+     timeouts: TIMEOUTS,
+     boost: 0,
+     feed: [],
+     box: Object.fromEntries(s.players.map(p => [p.id, 0])),
+     line: Object.fromEntries(
+       s.players.map(p => [p.id, { ...blankLine(), min: p.minutes, start: p.starter ? 1 : 0 }]),
+     ),
+     events: [],
+     seedStart: s.seed,
+     feedMeta: [],
++    // the rules (WIAA/NFHS): team fouls per period (overtime shares the 4th's), personal fouls by player id, the clock
++    fouls: { home: [0, 0, 0, 0], away: [0, 0, 0, 0] },
++    pf: {},
++    out: [],
++    clock: { period: 1, sec: RULES.quarter },
+   };
+   log(s, `Tip-off vs ${opponent(s).opponent}.`, 'tipoff', { opp: opponent(s).opponent });
+ }
+ // A timeout huddle: calm adds energy, belief adds morale, to every player; either lifts the next possessions.
+ export const HUDDLE = { calm: { stat: 'energy', gain: 4 }, belief: { stat: 'morale', gain: 3 }, boost: 8 };
+ export function timeout(s, message) {
+   const m = s.match;
+   if (!m || m.timeouts <= 0) throw Error('No timeouts remaining.');
+   m.timeouts--;
+   m.boost = HUDDLE.boost;
+@@ -725,28 +735,31 @@ export function timeout(s, message) {
+   );
+   m.feedMeta?.unshift({ t: 't', m: message === 'calm' ? 'calm' : 'belief' });
+ }
+ /* ---- quarter breaks: a pause in the interface after possessions 16, 32 and 48. Nothing here touches the simulation; applying a suggestion only sets the same tactic or pace the sideline menu sets. ---- */
+ export const BREAKS = [16, 32, 48];
+ export const COUNTER = { perimeter: 'zone', paint: 'pressure', transition: 'balanced' };
+ const sideStats = (m, i) => {
+   const r = { fgm: 0, fga: 0, tpm: 0, tpa: 0 };
+   for (const e of m.events || []) {
+     const c = e.plays?.[i];
+-    if (!c || c.outcome === 'steal') continue;
+-    r.fga++;
+-    if (c.three) r.tpa++;
++    if (!c || c.outcome === 'steal' || c.outcome === 'turnover') continue;
++    // a shooting foul on a missed shot is no attempt (free throws are not field goals)
++    if (!(c.foul?.kind === 'shooting' && c.outcome === 'miss')) {
++      r.fga++;
++      if (c.three) r.tpa++;
++    }
+     if (c.putback) r.fga++; // the putback after a block is a second attempt
+-    if (c.points) {
++    if (c.outcome === 'made') {
+       r.fgm++;
+       if (c.three) r.tpm++;
+-    }
++    } else if (c.putback === 'made') r.fgm++;
+   }
+   return r;
+ };
+ /* Both teams' numbers so far (shots from the stored plays, the rest from match.stats) and up to three suggested adjustments, each {id,p,tactic?,pace?}. Returns null outside a game. */
+ export function quarterReport(s) {
+   const m = s?.match;
+   if (!m) return null;
+   const st = m.stats || {},
+     row = (k, i) => ({
+       ...sideStats(m, i),
+@@ -835,32 +848,105 @@ export function highlights(events, n = 3) {
+         ...score,
+       });
+   });
+   const seen = new Set();
+   return found
+     .sort((a, b) => b.score - a.score || b.i - a.i)
+     .filter(h => !seen.has(h.i) && seen.add(h.i))
+     .slice(0, n);
+ }
+ /* Shot tuning: every shot is a little harder (miss), threes harder still (threeMiss), and blocks are more common. Measured with scripts/balance.mjs and the shooting-line check in the tests.
+-   repertoire: a predictable offense is easier to defend, so the Kangs lose this much shot chance with the whole skill tree locked (less as moves are learned, none with all of them). */
++   repertoire: a predictable offense is easier to defend, so the Kangs lose this much shot chance with the whole skill tree locked (less as moves are learned, none with all of them).
++   The rules (tests/rules.test.js holds the box score to high-school bands): foulShooting is the chance a shot is fouled
++   (more at the rim and when tight, less from three), foulCommon a foul on the rebound of a miss, turnover a lost ball
++   that is not a steal (a bad pass, a travel or a charge), ftBase the free-throw percentage of an average shooter, and
++   packed the seconds a packed defense (the visitors' paint style, the Kangs' zone) adds to a possession. */
+ export const TUNING = {
+-  miss: -0.04,
+-  threeMiss: -0.07,
++  miss: -0.075,
++  threeMiss: -0.04,
+   block3: 0.035,
+   blockTight: 0.15,
+   block: 0.06,
+   repertoire: 0.025,
++  foulShooting: 0.17,
++  foulCommon: 0.33,
++  turnover: 0.165,
++  careful: 0.15,
++  oppThree: 0.01,
++  oppFouls: 0.85,
++  levelTurnover: { rookie: 0.04, standard: 0.035, elite: 0.015 },
++  ftBase: 0.65,
++  packed: 2.5,
++};
++/* Washington high-school rules: 8-minute quarters, 4-minute overtimes, a 30-second shot clock, two shots from the 5th
++   team foul of a period, five personal fouls to foul out. The sim plays 16 possessions a quarter and 5 an overtime. */
++export const RULES = {
++  quarter: 480,
++  overtime: 240,
++  perQuarter: 16,
++  regulation: 64,
++  perOvertime: 5,
++  shotClock: 30,
++  bonus: 5,
++  foulOut: 5,
+ };
++/* The period of the possession after n have been played: 1–4, then 5, 6... for overtimes. */
++export const periodOf = n =>
++  n < RULES.regulation
++    ? Math.floor(n / RULES.perQuarter) + 1
++    : 5 + Math.floor((n - RULES.regulation) / RULES.perOvertime);
++const foulSlot = n => Math.min(3, periodOf(n) - 1); // overtime keeps counting the 4th quarter's team fouls
++const otherTeam = t => (t === 'home' ? 'away' : 'home');
++/* Team fouls a side has committed in the current period (0 for a match from before the rules). */
++export const teamFouls = (m, team) => m?.fouls?.[team]?.[foulSlot(m.possession || 0)] || 0;
++/* Whether a side shoots two on every foul: its opponent has 5 team fouls in this period. */
++export const inBonus = (m, team) => teamFouls(m, otherTeam(team)) >= RULES.bonus;
++/* A player in foul trouble (three before the 4th quarter, or four) plays half as much and defends carefully. Kangs are
++   counted by id, visitors by name. */
++const inTrouble = (n, m) => n >= RULES.foulOut - 1 || (n >= 3 && periodOf(m.possession) < 4);
++const troubled = (m, id) => inTrouble(m.pf?.[id] || 0, m);
++const oppTroubled = (m, name) => inTrouble(m.oppPf?.[name] || 0, m);
++/* The clock of a match from before the rules, from the possessions played: an even share of the period is left. */
++function clockFor(n) {
++  const reg = n < RULES.regulation,
++    per = reg ? RULES.perQuarter : RULES.perOvertime,
++    done = reg ? n % per : (n - RULES.regulation) % per,
++    len = reg ? RULES.quarter : RULES.overtime;
++  return { period: periodOf(n), sec: Math.round((len * (per - done)) / per) };
++}
++// The expected seconds of one home and one away possession together, which spreads a period's time over its possessions.
++const EVENT_SECONDS = 34;
++/* Runs the clock for the possession just played (n before it, w its two possessions' seconds): the period's time is
++   shared out so its last possession ends at 0:00, and the next period starts full. */
++function runClock(m, n, w) {
++  const c = (m.clock ??= clockFor(n)),
++    reg = n < RULES.regulation,
++    left = reg
++      ? RULES.perQuarter - (n % RULES.perQuarter)
++      : RULES.perOvertime - ((n - RULES.regulation) % RULES.perOvertime);
++  const next = n + 1;
++  if (
++    next < RULES.regulation
++      ? next % RULES.perQuarter === 0
++      : (next - RULES.regulation) % RULES.perOvertime === 0
++  ) {
++    c.period = periodOf(next);
++    c.sec = next < RULES.regulation ? RULES.quarter : RULES.overtime;
++    return;
++  }
++  const used = Math.round((c.sec * w) / (w + (left - 1) * EVENT_SECONDS));
++  c.sec = Math.max(left - 1, c.sec - Math.max(1, used));
++}
+ /* The repertoire factor in percentage points for the Kangs (||0 keeps a complete tree at 0, not −0). */
+ const repertoirePP = s => -TUNING.repertoire * lockedShare(s) * 100 || 0;
+-function makePlay(s, team, shooter, helper, defender, opp, m) {
++const INSIDE = ['drive', 'dunk', 'roll', 'hook', 'floater'];
++function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler) {
+   const home = team === 'home',
+     rng = () => random(s),
+     last = m.events.at(-1)?.plays?.find(p => p.team === team)?.kind;
+   // The Kangs draw only from the moves they have learned (skills.js); visitors use the whole bag.
+   const kind = home
+     ? choosePlay(rng, m.tactic, m.pace, last, skillBag(s, m.tactic, m.pace))
+     : choosePlay(
+         rng,
+         opp.style === 'perimeter' ? 'perimeter' : 'balanced',
+         opp.style === 'transition' ? 'fast' : 'steady',
+@@ -887,158 +973,338 @@ function makePlay(s, team, shooter, helper, defender, opp, m) {
+     space: (separation - 0.5) * 17,
+     tactics: tactical * 100,
+     ...(home ? { repertoire: repertoirePP(s) } : {}),
+   };
+   const chance = cap(
+     0.43 +
+       TUNING.miss +
+       (spec.three ? TUNING.threeMiss : 0) +
+       Object.values(impacts).reduce((a, b) => a + b, 0) / 100 +
+       (home && m.boost > 0 ? 0.04 : 0) +
+-      (home ? (s.difficulty === 'rookie' ? 0.075 : s.difficulty === 'elite' ? -0.04 : 0) : 0),
++      // the level moves the Kangs' shots (MODEL.diff) and the visitors' (MODEL.oppDiff), so that both sides' lines look
++      // like high school at every level
++      ((home ? MODEL.diff : MODEL.oppDiff)[s.difficulty] ?? 0) +
++      (!home && spec.three ? TUNING.oppThree : 0),
+     0.16,
+     0.86,
+   );
+   const stealChance = home
+     ? 0.035 + (contest === 'tight' ? 0.04 : 0) + (100 - energy) * 0.0004
+     : m.tactic === 'pressure'
+       ? 0.1
+       : 0.035;
+   const blockChance = spec.three
+     ? TUNING.block3
+     : (contest === 'tight' ? TUNING.blockTight : TUNING.block) + (isDunk(kind) ? 0.02 : 0);
++  // a lost ball that is not a steal: tired legs and a team that does not know each other give more, pressure too
++  // (the level makes the Kangs surer with the ball than the visitors on the lower levels)
++  const turnoverChance =
++    TUNING.turnover +
++    (home ? -1 : 1) * (TUNING.levelTurnover[s.difficulty] ?? 0) +
++    (home ? (60 - chemistry) * 0.001 + (75 - energy) * 0.0005 : m.tactic === 'pressure' ? 0.02 : 0);
+   let outcome =
+-    rng() < stealChance ? 'steal' : rng() < blockChance ? 'block' : rng() < chance ? 'made' : 'miss';
++    rng() < stealChance
++      ? 'steal'
++      : rng() < turnoverChance
++        ? 'turnover'
++        : rng() < blockChance
++          ? 'block'
++          : rng() < chance
++            ? 'made'
++            : 'miss';
++  // How long the possession took (seconds of the 30-second shot clock): 8–28 seeded, quicker at a fast pace or against
++  // a transition team's habits, longer against a packed defense. One that would run past 30 is a shot-clock violation.
++  let sec =
++    (8 + 20 * rng()) * ((home ? m.pace === 'fast' : opp.style === 'transition') ? 0.85 : 1) +
++    ((home ? opp.style === 'paint' : m.tactic === 'zone') ? TUNING.packed : 0);
++  let to = null;
++  if (outcome === 'turnover') {
++    const r = rng();
++    to = r < 0.5 ? 'pass' : r < 0.75 ? 'travel' : 'offensive';
++  } else if (outcome !== 'steal' && sec > RULES.shotClock) {
++    outcome = 'turnover';
++    to = 'shotclock';
++  }
++  sec =
++    to === 'shotclock'
++      ? RULES.shotClock
++      : Math.max(4, Math.round(outcome === 'steal' || outcome === 'turnover' ? sec * 0.6 : sec));
++  // Fouls. A shot can be fouled (more at the rim and when tight, rarely from three); a miss can draw a foul on the
++  // rebound, which is two shots once the defense has 5 team fouls in the period. A charge is the shooter's own foul.
++  const defTeam = home ? 'away' : 'home',
++    fam = family(kind);
++  let foul = null,
++    ft = null;
++  // a defender in foul trouble stays down on the shot and keeps his hands back (TUNING.careful)
++  const careful = (home ? oppTroubled(m, defender.name) : troubled(m, defender.id)) ? TUNING.careful : 1;
++  if (outcome === 'made' || outcome === 'miss') {
++    const shooting =
++      TUNING.foulShooting *
++      { open: 0.4, contested: 1, tight: 1.6 }[contest] *
++      (spec.three ? 0.5 : INSIDE.includes(fam) ? 1.35 : 0.8) *
++      (home ? TUNING.oppFouls : m.tactic === 'pressure' ? 1.2 : 1) *
++      careful;
++    if (rng() < shooting) {
++      foul = { kind: 'shooting', by: home ? null : defender.id, name: defender.name, team: defTeam };
++      ft = { att: outcome === 'made' ? 1 : spec.three ? 3 : 2, made: 0 };
++    } else if (outcome === 'miss' && rng() < TUNING.foulCommon) {
++      // a foul in the fight for the rebound: anyone boxing out, players in foul trouble least (reboundFouler)
++      const bonus = teamFouls(m, defTeam) + 1 >= RULES.bonus,
++        who = reboundFouler ? reboundFouler(rng()) : { by: home ? null : defender.id, name: defender.name };
++      foul = { kind: bonus ? 'bonus' : 'common', by: who.by, name: who.name, team: defTeam };
++      if (bonus) ft = { att: 2, made: 0 };
++    }
++  } else if (to === 'offensive')
++    foul = { by: home ? shooter.id : null, name: shooter.name, kind: 'common', team };
++  if (ft) {
++    // the shooter's touch (the Kangs' skill, the visitors' rating): mid-60s for an average high-school player
++    const pct = cap(TUNING.ftBase + (skill - 72) * 0.006, 0.4, 0.9);
++    for (let i = 0; i < ft.att; i++) if (rng() < pct) ft.made++;
++  }
+   // A blocked shot is a loose ball. The shooting team wins it about a quarter of the time, more when it is the better side
+   // (its shot chance stands in for the matchup); then a teammate (the helper) goes straight back up with it.
+   let recovery = null,
+     putback = null;
+   if (outcome === 'block') {
+     recovery = rng() < cap(0.27 + (chance - 0.45) * 0.8, 0.15, 0.45) ? 'offense' : 'defense';
+     if (recovery === 'offense') putback = rng() < cap(chance + 0.08, 0.2, 0.75) ? 'made' : 'miss';
+   }
+-  const points = outcome === 'made' ? (spec.three ? 3 : 2) : putback === 'made' ? 2 : 0,
+-    assisted = outcome === 'made' && ['catch', 'dunk'].includes(family(kind)); // a putback is nobody's assist
++  const points = (outcome === 'made' ? (spec.three ? 3 : 2) : putback === 'made' ? 2 : 0) + (ft?.made || 0),
++    assisted = outcome === 'made' && ['catch', 'dunk'].includes(fam); // a putback is nobody's assist
+   const play = {
+     team,
+     kind,
+     label: spec.label,
+     player: shooter.name,
+     id: shooter.id,
+     jersey: shooter.number,
+     helper: helper.name,
+     helperId: helper.id,
+     defender: defender.name,
+     defenderId: defender.id,
+     rebounder: home ? opp.roster[Math.floor(rng() * opp.roster.length)].name : defender.name,
+     lane: rng() > 0.5 ? 1 : -1,
+     contest,
+     points,
+     outcome,
+     ...(recovery ? { recovery } : {}),
+     ...(putback ? { putback } : {}),
++    ...(to ? { to } : {}),
++    ...(foul ? { foul } : {}),
++    ...(ft ? { ft } : {}),
++    sec,
+     three: !!spec.three,
+     assisted,
+     shotChance: Math.round(chance * 100),
+     impacts,
+     v: MOTION_VERSION, // how the 3D gym moves the players for it (basketball.js sampleClip); no effect on the outcome
+   };
+   const said = describePlay(play, rng);
+   play.commentary = said.text;
+   play.cm = said.cm;
+   return play;
+ }
+-/* Weighted pick: forwards and players with more minutes defend (and rebound) more often. */
+-function weighted(list, r) {
++/* Weighted pick: forwards and players with more minutes defend (and rebound) more often. `mins` gives a player's share
++   (a fill-in's is the fouled-out player's minutes, and foul trouble halves it). */
++function weighted(list, r, mins = p => p.minutes) {
+   const w = list.map(
+-    p => Math.max(1, p.minutes) * (p.position === 'Forward' || p.position === 'Center' ? 1.8 : 1),
++    p => Math.max(1, mins(p)) * (p.position === 'Forward' || p.position === 'Center' ? 1.8 : 1),
+   );
+   let x = r * w.reduce((a, b) => a + b, 0);
+   for (let i = 0; i < list.length; i++) {
+     x -= w[i];
+     if (x <= 0) return list[i];
+   }
+   return list.at(-1);
+ }
++/* An item of a list by weight (r in 0–1). */
++function pickBy(list, r, w) {
++  let x = r * list.reduce((a, p) => a + w(p), 0);
++  for (const p of list) if ((x -= w(p)) <= 0) return p;
++  return list.at(-1);
++}
++/* A foul goes on the books: the team's count for the period and the player's personal fouls. */
++function chargeFoul(m, play) {
++  const f = play.foul;
++  if (!f) return;
++  m.fouls[f.team][foulSlot(m.possession)]++;
++  if (f.team === 'home') m.pf[f.by] = (m.pf[f.by] || 0) + 1;
++  else {
++    m.oppPf ??= {};
++    m.oppPf[f.name] = (m.oppPf[f.name] || 0) + 1;
++  }
++}
++/* Kangs players with five fouls leave the game. A bench player who can play comes in with the fouled-out player's
++   minutes; with nobody left who can, he plays on (m.playOn) so the floor is never short. A bench player covering for
++   one in foul trouble just leaves. */
++function foulOuts(s, m, rotation, covering) {
++  for (const p of covering) if ((m.pf[p.id] || 0) >= RULES.foulOut && !m.out.includes(p.id)) m.out.push(p.id);
++  for (const p of rotation) {
++    if ((m.pf[p.id] || 0) < RULES.foulOut || m.out.includes(p.id) || m.playOn?.includes(p.id)) continue;
++    const share = p.minutes || m.subs?.[p.id] || 0,
++      staying = rotation.filter(x => x.id !== p.id && !m.out.includes(x.id));
++    if (staying.length >= 5) {
++      m.out.push(p.id);
++      continue;
++    }
++    const sub = s.players
++      .filter(x => !(x.minutes > 0) && !m.subs?.[x.id] && !m.out.includes(x.id) && eligible(x))
++      .sort((a, b) => b.skill - a.skill)[0];
++    if (sub) {
++      m.out.push(p.id);
++      m.subs = { ...m.subs, [sub.id]: share };
++    } else m.playOn = [...(m.playOn || []), p.id];
++  }
++}
+ export function possession(s) {
+   const m = s.match;
+   if (!m) throw Error('No game in progress');
++  // a match from before the rules starts its fouls now
++  m.fouls ??= { home: [0, 0, 0, 0], away: [0, 0, 0, 0] };
++  m.pf ??= {};
++  m.out ??= [];
++  m.clock ??= clockFor(m.possession);
+   const opp = opponent(s),
+-    active = s.players.filter(p => p.minutes > 0);
+-  let pick = random(s) * 160,
+-    shooter = active.at(-1);
+-  for (const p of active) {
+-    pick -= p.minutes;
++    active = s.players.filter(p => p.minutes > 0),
++    base = p => p.minutes || m.subs?.[p.id] || 0,
++    // the rotation: the coach's minutes and any fill-ins for fouled-out players, less the fouled-out
++    rotation = s.players.filter(p => (p.minutes > 0 || m.subs?.[p.id]) && !m.out.includes(p.id)),
++    // a player in foul trouble sits half his time, and the best bench player who can play takes it (m.bench lists them)
++    bench = s.players
++      .filter(p => !(p.minutes > 0) && !m.subs?.[p.id] && !m.out.includes(p.id) && eligible(p))
++      .sort((a, b) => b.skill - a.skill),
++    cover = {};
++  for (const p of rotation) if (troubled(m, p.id) && bench.length) cover[bench.shift().id] = base(p) / 2;
++  const floor = [...rotation, ...s.players.filter(p => cover[p.id])],
++    share = p => cover[p.id] ?? base(p) * (troubled(m, p.id) ? 0.5 : 1);
++  for (const id of Object.keys(cover).map(Number))
++    if (!m.bench?.includes(id)) m.bench = [...(m.bench || []), id];
++  // with the full rotation and no foul trouble the shares add up to 160, the same pick as before the rules
++  let pick = random(s) * floor.reduce((a, p) => a + share(p), 0),
++    shooter = floor.at(-1);
++  for (const p of floor) {
++    pick -= share(p);
+     if (pick <= 0) {
+       shooter = p;
+       break;
+     }
+   }
+-  const teammates = active.filter(p => p.id !== shooter.id),
++  const teammates = floor.filter(p => p.id !== shooter.id),
+     helper = teammates[Math.floor(random(s) * teammates.length)],
+-    defender = weighted(teammates, random(s));
+-  const oppList = opp.roster,
+-    g1 = oppList[Math.floor(random(s) * oppList.length)],
++    defender = weighted(teammates, random(s), share);
++  const oppOut = m.oppOut || [],
++    oppAll = opp.roster,
++    oppList = oppAll.length - oppOut.length >= 3 ? oppAll.filter(x => !oppOut.includes(x.name)) : oppAll,
++    g1 = pickBy(oppList, random(s), x => (oppTroubled(m, x.name) ? 0.5 : 1)),
+     g2 = oppList.filter(x => x !== g1)[Math.floor(random(s) * Math.max(1, oppList.length - 1))] ?? g1;
+-  const guest = { name: g1.name, id: -1, number: g1.number };
+-  const home = makePlay(s, 'home', shooter, helper, guest, opp, m),
+-    away = makePlay(s, 'away', guest, { name: g2.name, id: -2, number: g2.number }, defender, opp, m);
++  let guest = { name: g1.name, id: -1, number: g1.number },
++    guestHelper = { name: g2.name, id: -2, number: g2.number };
++  // who commits a foul on the rebound: weighted by playing time, a player in foul trouble a quarter as often
++  const kangsFouler = r => {
++      const p = pickBy(floor, r, x => share(x) * (troubled(m, x.id) ? 0.2 : 1));
++      return { by: p.id, name: p.name };
++    },
++    oppFouler = r => ({ by: null, name: pickBy(oppList, r, x => (oppTroubled(m, x.name) ? 0.25 : 1)).name });
++  // a visitor with five fouls leaves the game while five are left to play (a smaller roster plays on)
++  const oppFoulOut = play => {
++    const f = play.foul;
++    if (f?.team !== 'away' || (m.oppPf?.[f.name] || 0) < RULES.foulOut || m.oppOut?.includes(f.name)) return;
++    if (oppAll.length - (m.oppOut?.length || 0) > 5) m.oppOut = [...(m.oppOut || []), f.name];
++  };
++  const home = makePlay(s, 'home', shooter, helper, guest, opp, m, oppFouler);
++  chargeFoul(m, home);
++  oppFoulOut(home);
++  // a visitor who fouled out on that play takes no part in the visitors' own possession: a teammate does
++  const gone = x => !!m.oppOut?.includes(x.name);
++  if (gone(g1) || gone(g2)) {
++    const left = oppList.filter(x => !gone(x));
++    let sh = g1,
++      hp = g2;
++    if (gone(sh)) sh = hp !== sh && !gone(hp) ? hp : (left[0] ?? sh);
++    if (gone(hp) || hp === sh) hp = left.find(x => x !== sh) ?? hp;
++    guest = { name: sh.name, id: -1, number: sh.number };
++    guestHelper = { name: hp.name, id: -2, number: hp.number };
++  }
++  const away = makePlay(s, 'away', guest, guestHelper, defender, opp, m, kangsFouler);
++  chargeFoul(m, away);
++  oppFoulOut(away);
+   m.home += home.points;
+   m.away += away.points;
+   m.box[(home.putback === 'made' ? helper : shooter).id] += home.points; // a putback is the helper's basket
+-  m.possession++;
+-  m.boost = Math.max(0, m.boost - 1);
+   m.stats ??= {
+     home: { assists: 0, blocks: 0, steals: 0, rebounds: 0 },
+     away: { assists: 0, blocks: 0, steals: 0, rebounds: 0 },
+   };
+   for (const p of [home, away]) {
+     const other = p.team === 'home' ? 'away' : 'home';
+     if (p.assisted) m.stats[p.team].assists++;
+     if (p.outcome === 'block') m.stats[other].blocks++;
+     if (p.recovery === 'offense') m.stats[p.team].rebounds++; // the shooting team won the loose ball
+     if (p.outcome === 'steal') m.stats[other].steals++;
+-    else if (!p.points) m.stats[other].rebounds++; // a miss, a block they lost, or a putback that missed
++    // a miss, a block they lost, or a putback that missed (a turnover, or a foul that stops play, has no rebound)
++    else if (p.outcome !== 'turnover' && !(p.points - (p.ft?.made || 0)) && !p.foul)
++      m.stats[other].rebounds++;
+   }
+   m.line ??= Object.fromEntries(s.players.map(p => [p.id, blankLine()]));
+-  const L = id => (m.line[id] ??= blankLine());
++  const L = id => (m.line[id] ??= blankLine()),
++    add = (l, k, n = 1) => (l[k] = (l[k] || 0) + n); // lines from before the rules have no pf, fta or ftm
+   const sl = L(shooter.id);
+-  if (home.outcome === 'steal') sl.tov++;
++  if (home.outcome === 'steal' || home.outcome === 'turnover') sl.tov++;
+   else {
+-    sl.fga++;
+-    if (home.three) sl.tpa++;
+-    if (home.points && home.outcome !== 'block') {
++    // a shooting foul on a missed shot is no field-goal attempt
++    if (!(home.foul?.kind === 'shooting' && home.outcome === 'miss')) {
++      sl.fga++;
++      if (home.three) sl.tpa++;
++    }
++    if (home.outcome === 'made') {
+       sl.fgm++;
+-      sl.pts += home.points;
+       if (home.three) sl.tpm++;
+     }
++    if (home.outcome !== 'block') sl.pts += home.points;
++  }
++  if (home.ft) {
++    add(sl, 'fta', home.ft.att);
++    add(sl, 'ftm', home.ft.made);
+   }
++  if (home.foul?.team === 'home') add(sl, 'pf'); // a charge
+   if (home.assisted && helper) L(helper.id).ast++;
+   if (home.recovery === 'offense' && helper) {
+     // the putback: the helper's offensive rebound and shot
+     const hl = L(helper.id);
+     hl.reb++;
+     hl.fga++;
+     if (home.putback === 'made') {
+       hl.fgm++;
+       hl.pts += 2;
+     }
+   }
+-  if (away.outcome === 'steal') L(defender.id).stl++;
+-  else {
+-    if (away.outcome === 'block') L(defender.id).blk++;
+-    // he takes the rebound unless the visitors kept the loose ball (and scored, or he got the miss)
+-    if (away.recovery === 'offense' ? away.putback === 'miss' : !away.points) L(defender.id).reb++;
++  const dl = L(defender.id);
++  if (away.outcome === 'steal') dl.stl++;
++  else if (away.outcome !== 'turnover') {
++    if (away.outcome === 'block') dl.blk++;
++    // he takes the rebound unless the visitors kept the loose ball (and scored, or he got the miss), or a foul stopped play
++    if (away.recovery === 'offense' ? away.putback === 'miss' : !away.points && !away.foul) dl.reb++;
+   }
+-  const lineup = [...new Map([shooter, helper, defender, ...active].map(p => [p.id, p])).values()]
++  if (away.foul?.team === 'home') add(L(away.foul.by), 'pf'); // the defender, or whoever fouled on the rebound
++  const lineup = [...new Map([shooter, helper, defender, ...floor].map(p => [p.id, p])).values()]
+     .slice(0, 5)
+     .map(p => ({ id: p.id, name: p.name, number: p.number }));
++  foulOuts(
++    s,
++    m,
++    rotation,
++    floor.filter(p => cover[p.id]),
++  );
++  runClock(m, m.possession, home.sec + away.sec);
++  m.shot = home.sec;
++  m.possession++;
++  m.boost = Math.max(0, m.boost - 1);
+   const event = {
+     player: shooter.name,
+     id: shooter.id,
+     jersey: shooter.number,
+     shotChance: home.shotChance,
+     impacts: home.impacts,
+     points: home.points,
+     away: away.points,
+     three: home.three,
+     home: m.home,
+@@ -1053,22 +1319,22 @@ export function possession(s) {
+   m.feed.unshift(`VISITORS · ${away.commentary}`, `KANGS · ${home.commentary}`);
+   m.feed = m.feed.slice(0, 8);
+   // A parallel record of what each feed line is, so it can be rebuilt in another language. Older saves have none.
+   if (m.feedMeta)
+     m.feedMeta = [
+       { t: 'p', team: 'away', n: m.possession },
+       { t: 'p', team: 'home', n: m.possession },
+       ...m.feedMeta,
+     ].slice(0, 8);
+   active.forEach(p => (p.energy = cap(p.energy - ((m.pace === 'fast' ? 0.22 : 0.1) * p.minutes) / 32)));
+-  if (m.possession >= 64 && m.home !== m.away && ((m.possession - 64) % 5 === 0 || m.possession === 64))
+-    finish(s);
++  const n = m.possession - RULES.regulation;
++  if (n >= 0 && m.home !== m.away && n % RULES.perOvertime === 0) finish(s);
+   return event;
+ }
+ function finish(s) {
+   const m = s.match,
+     opp = opponent(s),
+     won = m.home > m.away;
+   const result = {
+     ...opp,
+     home: m.home,
+     away: m.away,
+@@ -1092,35 +1358,40 @@ function finish(s) {
+   won ? s.wins++ : s.losses++;
+   updateStandings(s, opp.opponent, won);
+   const bud = gameIncome(s, won, s.schedule[s.week]);
+   s.tokens = Math.max(0, s.tokens + bud.net);
+   s.fans = Math.max(40, s.fans + (won ? 80 : -15));
+   {
+     const st = s.players.filter(p => p.starter);
+     if (st.length === 5 && st.every(p => p.energy >= 80)) tally(s, 'full');
+   }
+   for (const p of s.players) {
+-    if (p.minutes > 0) {
++    for (const k of NEWER_STATS) p[k] ??= 0; // players from before the foul rules start their counts
++    // a bench player who came in (for one in foul trouble, or fouled out) keeps his stats and rests like the bench
++    const cameIn = !(p.minutes > 0) && !!(m.subs?.[p.id] || m.bench?.includes(p.id));
++    if (p.minutes > 0 || cameIn) {
+       p.points += m.box[p.id];
+       const ln = m.line?.[p.id];
+-      if (ln) for (const k of STAT_KEYS) p[k] = (p[k] || 0) + ln[k];
++      if (ln) for (const k of STAT_KEYS) p[k] = (p[k] || 0) + (ln[k] || 0);
+       p.games++;
++    }
++    if (p.minutes > 0) {
+       p.energy = cap(p.energy - 8);
+       p.gpa = cap(p.gpa - (hasUpgrade(s, 'tutor') ? UPG.tutor : 0.07), 0, 4);
+       if (random(s) < (p.energy < 45 ? 0.14 : 0.025) * (s.assistant === 'recovery' ? 0.5 : 1)) {
+         p.injury = 2;
+         if (s.week < seasonPlan(s).cut) tally(s, 'injuries');
+         log(s, `${p.name}: simulated ankle strain. Recovery or rest required.`, 'injury', { name: p.name });
+       }
+     } else {
+       p.energy = cap(p.energy + 12);
+-      p.morale = cap(p.morale - 2);
++      if (!cameIn) p.morale = cap(p.morale - 2);
+     }
+     p.morale = cap(p.morale + (won ? 4 : -3));
+     p.injury = Math.max(0, p.injury - 1);
+     if (hasUpgrade(s, 'nutrition')) p.energy = cap(p.energy + UPG.nutrition);
+     p.hist = [...(p.hist || []), Math.round(p.skill * 10) / 10].slice(-40);
+     p.form = [...(p.form || []), Math.round((p.energy + p.morale) / 2)].slice(-40);
+   }
+ 
+   const cap0 = s.captain == null ? null : s.players.find(p => p.id === s.captain);
+   if (cap0) {
+@@ -1511,34 +1782,77 @@ export function validSave(s) {
+           Object.hasOwn(SHOTS, c.kind) &&
+           text(c.player, 100) &&
+           text(c.helper, 100) &&
+           text(c.defender, 100) &&
+           text(c.rebounder, 100) &&
+           text(c.commentary, 500) &&
+           text(c.label, 100) &&
+           num(c.jersey, 0, 99) &&
+           [1, -1].includes(c.lane) &&
+           ['open', 'tight', 'contested'].includes(c.contest) &&
+-          ['made', 'miss', 'block', 'steal'].includes(c.outcome) &&
++          ['made', 'miss', 'block', 'steal', 'turnover'].includes(c.outcome) &&
++          (c.to === undefined || ['pass', 'travel', 'shotclock', 'offensive'].includes(c.to)) &&
++          (c.foul === undefined ||
++            (!!c.foul &&
++              (c.foul.by === null || num(c.foul.by, 0, 200)) &&
++              text(c.foul.name, 100) &&
++              ['shooting', 'bonus', 'common'].includes(c.foul.kind) &&
++              ['home', 'away'].includes(c.foul.team))) &&
++          (c.ft === undefined ||
++            (!!c.ft &&
++              Number.isInteger(c.ft.att) &&
++              num(c.ft.att, 1, 3) &&
++              Number.isInteger(c.ft.made) &&
++              num(c.ft.made, 0, c.ft.att))) &&
++          (c.sec === undefined || num(c.sec, 0, RULES.shotClock)) &&
+           (c.recovery === undefined || ['offense', 'defense'].includes(c.recovery)) &&
+           (c.putback === undefined || ['made', 'miss'].includes(c.putback)) &&
+           (c.v === undefined || (Number.isInteger(c.v) && c.v >= 1 && c.v <= 9)) &&
+-          num(c.points, 0, 3) &&
++          num(c.points, 0, 4) && // an and-one three
+           num(c.shotChance, 0, 100) &&
+           (c.cm === undefined ||
+             (Array.isArray(c.cm) &&
+               c.cm.length <= 2 &&
+               c.cm.every(n => Number.isInteger(n) && n >= 0 && n <= 9))),
+       ) &&
+       Array.isArray(e.lineup) &&
+       e.lineup.length === 5 &&
+       e.lineup.every(p => num(p.id, 0, 200) && num(p.number, 0, 99) && text(p.name, 36)));
++  // the rules' match fields (all optional: a game from before them has none)
++  const counts = (o, key) =>
++    o === undefined ||
++    (!!o &&
++      typeof o === 'object' &&
++      !Array.isArray(o) &&
++      Object.keys(o).length <= 40 &&
++      Object.entries(o).every(([k, n]) => key(k) && num(n, 0, 40)));
++  const ids = a => a === undefined || (Array.isArray(a) && a.length <= 15 && a.every(n => num(n, 0, 200)));
++  const rulesOk = m =>
++    (m.fouls === undefined ||
++      (!!m.fouls &&
++        ['home', 'away'].every(
++          t => Array.isArray(m.fouls[t]) && m.fouls[t].length === 4 && m.fouls[t].every(n => num(n, 0, 100)),
++        ))) &&
++    counts(m.pf, k => /^\d{1,3}$/.test(k)) &&
++    counts(m.subs, k => /^\d{1,3}$/.test(k)) &&
++    counts(m.oppPf, k => text(k, 100)) &&
++    ids(m.out) &&
++    ids(m.playOn) &&
++    ids(m.bench) &&
++    (m.oppOut === undefined ||
++      (Array.isArray(m.oppOut) && m.oppOut.length <= 40 && m.oppOut.every(x => text(x, 100)))) &&
++    (m.clock === undefined ||
++      (!!m.clock &&
++        Number.isInteger(m.clock.period) &&
++        num(m.clock.period, 1, 200) &&
++        num(m.clock.sec, 0, RULES.quarter))) &&
++    (m.shot === undefined || num(m.shot, 0, RULES.shotClock));
+   const lineOk = l =>
+     l === undefined ||
+     (l &&
+       typeof l === 'object' &&
+       Object.values(l).every(x => x && typeof x === 'object' && Object.values(x).every(n => num(n, 0, 300))));
+   const oppOk = o =>
+     o === undefined ||
+     (o &&
+       typeof o === 'object' &&
+       Object.values(o).every(
+@@ -1560,21 +1874,21 @@ export function validSave(s) {
+     ['skill', 'energy', 'morale'].every(k => num(p[k], 0, 100)) &&
+     num(p.gpa, 0, 4) &&
+     Number.isInteger(p.injury) &&
+     num(p.injury, 0, 10) &&
+     (p.skill0 === undefined || num(p.skill0, 0, 100)) &&
+     typeof p.starter === 'boolean' &&
+     Number.isInteger(p.minutes) &&
+     num(p.minutes, 0, 32) &&
+     num(p.points, 0, 100000) &&
+     num(p.games, 0, 40) &&
+-    STAT_KEYS.every(k => num(p[k], 0, 100000));
++    STAT_KEYS.every(k => (NEWER_STATS.includes(k) && p[k] === undefined) || num(p[k], 0, 100000));
+   return !!(
+     s &&
+     s.version === VERSION &&
+     extras(s) &&
+     typeof s.finished === 'boolean' &&
+     typeof s.champion === 'boolean' &&
+     text(s.coach, 32) &&
+     ['rookie', 'standard', 'elite'].includes(s.difficulty) &&
+     (CORE_KITS.includes(s.kit) ||
+       (SPECIAL_KITS.includes(s.kit) && Array.isArray(s.unlockedKits) && s.unlockedKits.includes(s.kit))) &&
+@@ -1623,23 +1937,23 @@ export function validSave(s) {
+         text(r.opponent, 100) &&
+         text(r.date, 20) &&
+         num(r.home, 0, 300) &&
+         num(r.away, 0, 300) &&
+         Array.isArray(r.events) &&
+         r.events.length <= 500 &&
+         r.events.every(
+           e =>
+             details(e) &&
+             text(e.player, 36) &&
+-            text(e.explanation, 300) &&
++            text(e.explanation, 500) &&
+             num(e.id, 0, 200) &&
+-            num(e.points, 0, 3) &&
++            num(e.points, 0, 4) &&
+             (!e.impacts || Object.values(e.impacts).every(n => num(n, -100, 100))),
+         ) &&
+         Array.isArray(r.ripples) &&
+         r.ripples.every(x => text(x.detail, 500) && meta(x)) &&
+         (r.pog === undefined ||
+           (!!r.pog &&
+             Object.keys(r.pog).every(k => ['id', 'pts', 'reb', 'ast', 'stl', 'blk'].includes(k)) &&
+             Number.isInteger(r.pog.id) &&
+             ['pts', 'reb', 'ast', 'stl', 'blk'].every(k => num(r.pog[k], 0, 300)))) &&
+         (r.why === undefined ||
+@@ -1674,28 +1988,29 @@ export function validSave(s) {
+               f =>
+                 !!f &&
+                 (f.t === 't'
+                   ? ['calm', 'belief'].includes(f.m)
+                   : f.t === 'p' &&
+                     ['home', 'away'].includes(f.team) &&
+                     Number.isInteger(f.n) &&
+                     f.n >= 1 &&
+                     f.n <= 500),
+             ))) &&
++        rulesOk(s.match) &&
+         Array.isArray(s.match.events) &&
+         s.match.events.every(
+           e =>
+             details(e) &&
+             text(e.player, 36) &&
+-            text(e.explanation, 300) &&
++            text(e.explanation, 500) &&
+             num(e.id, 0, 200) &&
+-            num(e.points, 0, 3) &&
++            num(e.points, 0, 4) &&
+             (!e.impacts || Object.values(e.impacts).every(n => num(n, -100, 100))),
+         ) &&
+         s.match.box &&
+         Object.values(s.match.box).every(n => num(n, 0, 300)) &&
+         s.players.every(p => num(s.match.box[p.id], 0, 300)) &&
+         lineOk(s.match.line)))
+   );
+ }
+ 
+ /* Season export (B14): no indentation, and each finished game keeps only the 5 defining plays the result card can show (play-by-play events dominate the size). The save is not modified; the output still passes validSave. */
+@@ -1991,21 +2306,22 @@ export const MODEL = {
+   energyW: 0.15,
+   moraleMid: 65,
+   moraleW: 0.1,
+   chemMid: 60,
+   chemW: 0.1,
+   spaceW: 17,
+   scout: 0.025,
+   boost: 0.04,
+   min: 0.16,
+   max: 0.86,
+-  diff: { rookie: 0.075, standard: 0, elite: -0.04 },
++  diff: { rookie: 0.04, standard: 0.0025, elite: -0.0175 },
++  oppDiff: { rookie: 0, standard: 0.035, elite: 0.04 }, // the visitors' shots
+ };
+ export function modelChance(impacts, { three = false, boost = false, difficulty = 'standard' } = {}) {
+   return cap(
+     MODEL.base +
+       TUNING.miss +
+       (three ? TUNING.threeMiss : 0) +
+       Object.values(impacts).reduce((a, b) => a + b, 0) / 100 +
+       (boost ? MODEL.boost : 0) +
+       (MODEL.diff[difficulty] ?? 0),
+     MODEL.min,
+diff --git a/src/i18n/locales/en.js b/src/i18n/locales/en.js
+index afd736f..4c9e46b 100644
+--- a/src/i18n/locales/en.js
++++ b/src/i18n/locales/en.js
+@@ -538,21 +538,27 @@ export default {
+     pass: 'Pass & relocate',
+     attack: 'Attack & dribble',
+     gather: 'Gather & contest',
+     blocked: 'Shot blocked',
+     turnover: 'Turnover',
+     flight: 'Shot in flight',
+     basket: 'Basket',
+     rebound: 'Rebound',
+   },
+   contest: { open: 'open look', tight: 'tight look', contested: 'contested look' },
+-  outcome: { made: 'made', miss: 'miss', block: 'block', steal: 'steal' },
++  outcome: {
++    made: 'made',
++    miss: 'miss',
++    block: 'block',
++    steal: 'steal',
++    turnover: 'turnover',
++  },
+   impact: {
+     repertoire: 'Move repertoire',
+     skill: 'Skill',
+     energy: 'Energy',
+     morale: 'Morale',
+     chemistry: 'Chemistry',
+     shotType: 'Shot type',
+     space: 'Space',
+     tactics: 'Tactics',
+   },
+diff --git a/src/i18n/locales/es.js b/src/i18n/locales/es.js
+index bf35434..57ede59 100644
+--- a/src/i18n/locales/es.js
++++ b/src/i18n/locales/es.js
+@@ -540,21 +540,27 @@ export default {
+     pass: 'Pase y desmarque',
+     attack: 'Ataque y bote',
+     gather: 'Preparación y defensa',
+     blocked: 'Tiro taponado',
+     turnover: 'Pérdida de balón',
+     flight: 'Tiro en el aire',
+     basket: 'Canasta',
+     rebound: 'Rebote',
+   },
+   contest: { open: 'tiro abierto', tight: 'tiro muy defendido', contested: 'tiro defendido' },
+-  outcome: { made: 'anotado', miss: 'fallo', block: 'tapón', steal: 'robo' },
++  outcome: {
++    made: 'anotado',
++    miss: 'fallo',
++    block: 'tapón',
++    steal: 'robo',
++    turnover: 'pérdida',
++  },
+   impact: {
+     repertoire: 'Repertorio de movimientos',
+     skill: 'Habilidad',
+     energy: 'Energía',
+     morale: 'Moral',
+     chemistry: 'Química',
+     shotType: 'Tipo de tiro',
+     space: 'Espacio',
+     tactics: 'Táctica',
+   },
+@@ -1101,20 +1107,37 @@ export default {
+         'Rebota en el hierro de atrás.',
+         'No quiere entrar.',
+       ],
+     },
+     assist: ['Buen pase de {{helper}}.', 'Asistencia de {{helper}}.', 'Qué servicio de {{helper}}.'],
+     rebound: [
+       '{{rebounder}} captura el rebote.',
+       'Rebote… {{rebounder}}.',
+       '{{rebounder}} limpia el tablero.',
+     ],
++    to: {
++      pass: '{{name}} regala el pase… pérdida.',
++      travel: '{{name}} arrastra el pie… pasos, pérdida.',
++      shotclock: 'Se le acaba la posesión a {{name}}… violación de 30 segundos, pérdida.',
++      offensive: '{{name}} carga con el hombro contra {{def}}… falta en ataque, pérdida.',
++    },
++    foul: {
++      shooting: 'Falta de {{fouler}} en el tiro.',
++      andOne: '¡Y adicional! Falta de {{fouler}}.',
++      common: 'Falta de {{fouler}} en la lucha por el rebote.',
++      bonus: 'Falta de {{fouler}} en la lucha por el rebote… están en bonus: dos tiros.',
++    },
++    ft: {
++      line: '{{name}} anota {{made}} de {{att}} desde la línea.',
++      andOne: '{{name}} completa la jugada de tres puntos.',
++      andOneMiss: '{{name}} falla el tiro libre adicional.',
++    },
+   },
+   // Decision-trail and result lines written by the simulation.
+   log: {
+     skillUnlock: 'Desbloqueaste {{move}} por {{cost}} fichas.',
+     gearBuy: 'Compraste {{item}} por {{cost}} fichas.',
+     gearEquip: 'Equipaste {{item}} a {{name}}.',
+     gearRemove: 'Devolviste {{item}} al inventario.',
+     kitUnlocked: 'Camiseta desbloqueada: {{kit}}.',
+     wholeTeam: 'todo el equipo',
+     train: '{{plan}}: {{who}} · habilidad {{skill}}, energía {{energy}}, GPA {{gpa}}',
+diff --git a/src/i18n/locales/fr.js b/src/i18n/locales/fr.js
+index 566462c..e9f291e 100644
+--- a/src/i18n/locales/fr.js
++++ b/src/i18n/locales/fr.js
+@@ -540,21 +540,27 @@ export default {
+     pass: 'Passe et démarquage',
+     attack: 'Attaque et dribble',
+     gather: 'Préparation et défense',
+     blocked: 'Tir contré',
+     turnover: 'Perte de balle',
+     flight: 'Tir en l’air',
+     basket: 'Panier',
+     rebound: 'Rebond',
+   },
+   contest: { open: 'tir ouvert', tight: 'tir très défendu', contested: 'tir défendu' },
+-  outcome: { made: 'réussi', miss: 'raté', block: 'contre', steal: 'interception' },
++  outcome: {
++    made: 'réussi',
++    miss: 'raté',
++    block: 'contre',
++    steal: 'interception',
++    turnover: 'balle perdue',
++  },
+   impact: {
+     repertoire: 'Répertoire de gestes',
+     skill: 'Compétence',
+     energy: 'Énergie',
+     morale: 'Moral',
+     chemistry: 'Cohésion',
+     shotType: 'Type de tir',
+     space: 'Espace',
+     tactics: 'Tactique',
+   },
+@@ -1114,20 +1120,37 @@ export default {
+     assist: [
+       'Belle passe de {{helper}}.',
+       'Passe décisive de {{helper}}.',
+       'Superbe caviar signé {{helper}}.',
+     ],
+     rebound: [
+       '{{rebounder}} prend le rebond.',
+       'Rebond… {{rebounder}}.',
+       '{{rebounder}} nettoie le panneau.',
+     ],
++    to: {
++      pass: '{{name}} rate sa passe… balle perdue.',
++      travel: '{{name}} déplace son pied de pivot… marcher, balle perdue.',
++      shotclock: 'Les 30 secondes expirent pour {{name}}… violation, balle perdue.',
++      offensive: '{{name}} fonce dans {{def}}… passage en force, balle perdue.',
++    },
++    foul: {
++      shooting: 'Faute de {{fouler}} sur le tir.',
++      andOne: 'Et un ! Faute de {{fouler}}.',
++      common: 'Faute de {{fouler}} au rebond.',
++      bonus: 'Faute de {{fouler}} au rebond… c’est la pénalité : deux lancers.',
++    },
++    ft: {
++      line: '{{name}} : {{made}} sur {{att}} aux lancers francs.',
++      andOne: '{{name}} convertit le lancer franc bonus.',
++      andOneMiss: '{{name}} manque le lancer franc bonus.',
++    },
+   },
+   // Decision-trail and result lines written by the simulation.
+   log: {
+     skillUnlock: '{{move}} débloqué pour {{cost}} jetons.',
+     gearBuy: 'Achat de {{item}} pour {{cost}} jetons.',
+     gearEquip: '{{name}} porte {{item}}.',
+     gearRemove: '{{item}} remis dans l’inventaire.',
+     kitUnlocked: 'Maillot débloqué : {{kit}}.',
+     wholeTeam: 'toute l’équipe',
+     train: '{{plan}} : {{who}} · compétence {{skill}}, énergie {{energy}}, GPA {{gpa}}',
+diff --git a/src/i18n/locales/hi.js b/src/i18n/locales/hi.js
+index 1948195..d9a9e22 100644
+--- a/src/i18n/locales/hi.js
++++ b/src/i18n/locales/hi.js
+@@ -534,21 +534,27 @@ export default {
+     pass: 'पास और जगह बदलना',
+     attack: 'हमला और ड्रिबल',
+     gather: 'तैयारी और बचाव',
+     blocked: 'शॉट ब्लॉक हुआ',
+     turnover: 'गेंद गँवाई',
+     flight: 'शॉट हवा में',
+     basket: 'बास्केट',
+     rebound: 'रिबाउंड',
+   },
+   contest: { open: 'खुला शॉट', tight: 'कड़े बचाव में शॉट', contested: 'बचाव के बीच शॉट' },
+-  outcome: { made: 'सफल', miss: 'चूका', block: 'ब्लॉक', steal: 'स्टील' },
++  outcome: {
++    made: 'सफल',
++    miss: 'चूका',
++    block: 'ब्लॉक',
++    steal: 'स्टील',
++    turnover: 'टर्नओवर',
++  },
+   impact: {
+     repertoire: 'मूव्स की विविधता',
+     skill: 'कौशल',
+     energy: 'ऊर्जा',
+     morale: 'मनोबल',
+     chemistry: 'तालमेल',
+     shotType: 'शॉट का प्रकार',
+     space: 'जगह',
+     tactics: 'रणनीति',
+   },
+@@ -1081,20 +1087,37 @@ export default {
+         'पीछे के रिम से टकराकर बाहर।',
+         'नहीं गिरेगी।',
+       ],
+     },
+     assist: ['{{helper}} का शानदार पास।', 'असिस्ट {{helper}} के नाम।', '{{helper}} की बेहतरीन फ़ीड।'],
+     rebound: [
+       '{{rebounder}} बोर्ड पकड़ लेते हैं।',
+       'रिबाउंड… {{rebounder}}।',
+       '{{rebounder}} सफ़ाई कर देते हैं।',
+     ],
++    to: {
++      pass: '{{name}} का पास भटक गया… टर्नओवर।',
++      travel: '{{name}} का पैर खिसका… ट्रैवलिंग, टर्नओवर।',
++      shotclock: '{{name}} के लिए शॉट क्लॉक खत्म… वायलेशन, टर्नओवर।',
++      offensive: '{{name}} कंधे से {{def}} में घुसा… ऑफेंसिव फाउल, टर्नओवर।',
++    },
++    foul: {
++      shooting: 'शॉट पर {{fouler}} का फाउल।',
++      andOne: 'एंड वन! {{fouler}} का फाउल।',
++      common: 'रिबाउंड की लड़ाई में {{fouler}} का फाउल।',
++      bonus: 'रिबाउंड की लड़ाई में {{fouler}} का फाउल… बोनस, दो फ्री थ्रो।',
++    },
++    ft: {
++      line: '{{name}} ने लाइन से {{att}} में से {{made}} डाले।',
++      andOne: '{{name}} ने एंड-वन पूरा किया।',
++      andOneMiss: '{{name}} फ्री थ्रो चूक गया।',
++    },
+   },
+   // Decision-trail and result lines written by the simulation.
+   log: {
+     skillUnlock: '{{cost}} टोकन में {{move}} अनलॉक किया।',
+     gearBuy: '{{cost}} टोकन में {{item}} खरीदा।',
+     gearEquip: '{{name}} को {{item}} पहनाया।',
+     gearRemove: '{{item}} संग्रह में लौटाया।',
+     kitUnlocked: 'जर्सी अनलॉक हुई: {{kit}}।',
+     wholeTeam: 'पूरी टीम',
+     train: '{{plan}}: {{who}} · कौशल {{skill}}, ऊर्जा {{energy}}, GPA {{gpa}}',
+diff --git a/src/i18n/locales/it.js b/src/i18n/locales/it.js
+index 2c44444..75f3e87 100644
+--- a/src/i18n/locales/it.js
++++ b/src/i18n/locales/it.js
+@@ -540,21 +540,27 @@ export default {
+     pass: 'Passaggio e smarcamento',
+     attack: 'Attacco e palleggio',
+     gather: 'Preparazione e contesto',
+     blocked: 'Tiro stoppato',
+     turnover: 'Palla persa',
+     flight: 'Tiro in volo',
+     basket: 'Canestro',
+     rebound: 'Rimbalzo',
+   },
+   contest: { open: 'tiro libero', tight: 'tiro molto contrastato', contested: 'tiro contrastato' },
+-  outcome: { made: 'a segno', miss: 'sbagliato', block: 'stoppata', steal: 'palla rubata' },
++  outcome: {
++    made: 'a segno',
++    miss: 'sbagliato',
++    block: 'stoppata',
++    steal: 'palla rubata',
++    turnover: 'palla persa',
++  },
+   impact: {
+     repertoire: 'Repertorio di mosse',
+     skill: 'Abilità',
+     energy: 'Energia',
+     morale: 'Morale',
+     chemistry: 'Intesa',
+     shotType: 'Tipo di tiro',
+     space: 'Spazio',
+     tactics: 'Tattica',
+   },
+@@ -1106,20 +1112,37 @@ export default {
+         'Sul ferro posteriore.',
+         'Non vuole entrare.',
+       ],
+     },
+     assist: ['Bel passaggio di {{helper}}.', 'Assist di {{helper}}.', 'Grande servizio di {{helper}}.'],
+     rebound: [
+       '{{rebounder}} cattura il rimbalzo.',
+       'Rimbalzo… {{rebounder}}.',
+       '{{rebounder}} fa pulizia sotto.',
+     ],
++    to: {
++      pass: '{{name}} sbaglia il passaggio… palla persa.',
++      travel: '{{name}} muove il piede perno… passi, palla persa.',
++      shotclock: 'Scadono i 30 secondi per {{name}}… violazione, palla persa.',
++      offensive: '{{name}} carica {{def}} con la spalla… sfondamento, palla persa.',
++    },
++    foul: {
++      shooting: 'Fallo di {{fouler}} sul tiro.',
++      andOne: 'E uno! Fallo di {{fouler}}.',
++      common: 'Fallo di {{fouler}} a rimbalzo.',
++      bonus: 'Fallo di {{fouler}} a rimbalzo… è bonus: due tiri liberi.',
++    },
++    ft: {
++      line: '{{name}} segna {{made}} tiri liberi su {{att}}.',
++      andOne: '{{name}} completa il gioco da tre punti.',
++      andOneMiss: '{{name}} sbaglia il tiro libero aggiuntivo.',
++    },
+   },
+   // Decision-trail and result lines written by the simulation.
+   log: {
+     skillUnlock: 'Sbloccato {{move}} per {{cost}} gettoni.',
+     gearBuy: 'Acquistato {{item}} per {{cost}} gettoni.',
+     gearEquip: '{{item}} equipaggiato a {{name}}.',
+     gearRemove: '{{item}} restituito all’inventario.',
+     kitUnlocked: 'Maglia sbloccata: {{kit}}.',
+     wholeTeam: 'tutta la squadra',
+     train: '{{plan}}: {{who}} · abilità {{skill}}, energia {{energy}}, GPA {{gpa}}',
+diff --git a/src/i18n/locales/ja.js b/src/i18n/locales/ja.js
+index a5a5917..a09f424 100644
+--- a/src/i18n/locales/ja.js
++++ b/src/i18n/locales/ja.js
+@@ -532,21 +532,27 @@ export default {
+     pass: 'パスと動き直し',
+     attack: '攻撃とドリブル',
+     gather: 'ジャンプ準備とコンテスト',
+     blocked: 'シュートをブロック',
+     turnover: 'ターンオーバー',
+     flight: 'シュートが空中へ',
+     basket: 'ゴール',
+     rebound: 'リバウンド',
+   },
+   contest: { open: 'フリーでシュート', tight: '厳しいマークでシュート', contested: 'マークされたシュート' },
+-  outcome: { made: '成功', miss: '失敗', block: 'ブロック', steal: 'スティール' },
++  outcome: {
++    made: '成功',
++    miss: '失敗',
++    block: 'ブロック',
++    steal: 'スティール',
++    turnover: 'ターンオーバー',
++  },
+   impact: {
+     repertoire: '技のレパートリー',
+     skill: 'スキル',
+     energy: '体力',
+     morale: '士気',
+     chemistry: 'チームワーク',
+     shotType: 'シュートの種類',
+     space: 'スペース',
+     tactics: '戦術',
+   },
+@@ -1083,20 +1089,37 @@ export default {
+         'リング奥に当たって外れる。',
+         'これは決まらない。',
+       ],
+     },
+     assist: ['{{helper}}、見事なアシスト。', 'アシストは{{helper}}。', '{{helper}}からの絶妙なパス。'],
+     rebound: [
+       '{{rebounder}}がリバウンドをもぎ取る。',
+       'リバウンド…{{rebounder}}。',
+       '{{rebounder}}がしっかり拾う。',
+     ],
++    to: {
++      pass: '{{name}}のパスミス…ターンオーバー。',
++      travel: '{{name}}、軸足が動いた…トラベリング、ターンオーバー。',
++      shotclock: '{{name}}、ショットクロックが切れた…30秒バイオレーション、ターンオーバー。',
++      offensive: '{{name}}が{{def}}に肩から突っ込む…オフェンスファウル、ターンオーバー。',
++    },
++    foul: {
++      shooting: 'シュート中に{{fouler}}のファウル。',
++      andOne: 'バスケットカウント！{{fouler}}のファウル。',
++      common: 'リバウンド争いで{{fouler}}のファウル。',
++      bonus: 'リバウンド争いで{{fouler}}のファウル…ボーナス、フリースロー2本。',
++    },
++    ft: {
++      line: '{{name}}、フリースロー{{att}}本中{{made}}本成功。',
++      andOne: '{{name}}、フリースローも決めてスリーポイントプレー。',
++      andOneMiss: '{{name}}、追加のフリースローは外れた。',
++    },
+   },
+   // Decision-trail and result lines written by the simulation.
+   log: {
+     skillUnlock: '{{move}} を {{cost}} トークンで解放。',
+     gearBuy: '{{item}} を {{cost}} トークンで購入。',
+     gearEquip: '{{name}} に {{item}} を装備。',
+     gearRemove: '{{item}} を所持品に戻しました。',
+     kitUnlocked: 'ユニフォーム解放：{{kit}}。',
+     wholeTeam: 'チーム全員',
+     train: '{{plan}}：{{who}} · スキル {{skill}}、体力 {{energy}}、GPA {{gpa}}',
+diff --git a/src/i18n/locales/zh.js b/src/i18n/locales/zh.js
+index a16b448..cb71e44 100644
+--- a/src/i18n/locales/zh.js
++++ b/src/i18n/locales/zh.js
+@@ -505,21 +505,27 @@ export default {
+     pass: '传球与跑位',
+     attack: '进攻与运球',
+     gather: '起跳准备与封盖',
+     blocked: '投篮被盖帽',
+     turnover: '失误',
+     flight: '球在空中',
+     basket: '得分',
+     rebound: '篮板',
+   },
+   contest: { open: '空位出手', tight: '贴身防守下出手', contested: '有人防守下出手' },
+-  outcome: { made: '命中', miss: '未中', block: '盖帽', steal: '抢断' },
++  outcome: {
++    made: '命中',
++    miss: '未中',
++    block: '盖帽',
++    steal: '抢断',
++    turnover: '失误',
++  },
+   impact: {
+     repertoire: '招式储备',
+     skill: '技能',
+     energy: '体能',
+     morale: '士气',
+     chemistry: '默契',
+     shotType: '投篮类型',
+     space: '空间',
+     tactics: '战术',
+   },
+@@ -1018,20 +1024,37 @@ export default {
+         '空心入网……三分！',
+         '唰！超远距离投中！',
+         '稳稳命中！三分到手！',
+       ],
+       dunk: ['砸进去了！暴扣！', '双手……灌篮！', '哇，这球扣得太狠了！', '起飞……一记重扣！'],
+       two: ['进了！两分。', '手感柔和……进了。', '球进了！两分入账。', '打板命中。', '在筐上滚了几圈……进了！'],
+       miss: ['没进……弹框而出。', '短了……打在前沿。', '进去又弹出来了！', '砸在篮筐后沿。', '就是不进。'],
+     },
+     assist: ['{{helper}}这球传得漂亮。', '{{helper}}送出助攻。', '{{helper}}的妙传！'],
+     rebound: ['{{rebounder}}抢下篮板。', '篮板球……{{rebounder}}。', '{{rebounder}}收下篮板。'],
++    to: {
++      pass: '{{name}}传球失误……失误。',
++      travel: '{{name}}中枢脚移动……走步，失误。',
++      shotclock: '{{name}}的进攻时间用完……30秒违例，失误。',
++      offensive: '{{name}}用肩膀撞向{{def}}……进攻犯规，失误。',
++    },
++    foul: {
++      shooting: '{{fouler}}投篮犯规。',
++      andOne: '打进还加罚！{{fouler}}犯规。',
++      common: '{{fouler}}在争抢篮板时犯规。',
++      bonus: '{{fouler}}在争抢篮板时犯规……全队犯规已满，罚球两次。',
++    },
++    ft: {
++      line: '{{name}}罚球{{att}}中{{made}}。',
++      andOne: '{{name}}加罚命中，完成2+1。',
++      andOneMiss: '{{name}}加罚未中。',
++    },
+   },
+   // Decision-trail and result lines written by the simulation.
+   log: {
+     skillUnlock: '花费 {{cost}} 代币解锁了{{move}}。',
+     gearBuy: '花费 {{cost}} 代币购买 {{item}}。',
+     gearEquip: '{{name}} 装备了 {{item}}。',
+     gearRemove: '{{item}} 已归还库存。',
+     kitUnlocked: '球衣已解锁：{{kit}}。',
+     wholeTeam: '全队',
+     train: '{{plan}}：{{who}} · 技能 {{skill}}，体能 {{energy}}，绩点 {{gpa}}',
+diff --git a/src/narrative.js b/src/narrative.js
+index 9a4ad7d..ac3fd6b 100644
+--- a/src/narrative.js
++++ b/src/narrative.js
+@@ -26,21 +26,22 @@ export const VALUES = {
+   'Lockdown Defender': 'arch.lockdown',
+   'Rim Protector': 'arch.rim',
+   'Glass Cleaner': 'arch.glass',
+   'Inside scoring': 'attr.inside',
+   'Mid-range': 'attr.mid',
+   'Three-point': 'attr.three',
+   'Perimeter D': 'attr.perim',
+   'Interior D': 'attr.interior',
+ };
+ export const tv = v => (VALUES[v] ? t(VALUES[v]) : v);
+-export function commentaryText(play) {
++export function commentaryText(clip) {
++  const play = clip.source ?? clip; // the gym's copy of a play (basketball.js presentClip) speaks for the play
+   if (play.cm) {
+     const text = renderCommentary(play, play.cm, section('cm'));
+     if (text) return text;
+   }
+   return play.commentary;
+ }
+ export const explanationText = event =>
+   event.plays?.[0] ? commentaryText(event.plays[0]) : event.explanation;
+ // Decision-trail entries and "ripples" (which call their text "detail").
+ export function logText(entry) {
+diff --git a/src/ui/playback.js b/src/ui/playback.js
+index d985e1d..4f46837 100644
+--- a/src/ui/playback.js
++++ b/src/ui/playback.js
+@@ -131,22 +131,23 @@ function crowdReaction(c) {
+   if (c.team === 'home' && (big || c.outcome === 'steal')) play('cheer');
+   else if (c.team === 'away' && big) play('groan');
+   else if (c.outcome === 'block') play(c.team === 'away' ? 'cheer' : 'groan');
+ }
+ // Each resolved play once: its sound, the crowd, the commentary (spoken if speech is on), and the score read out
+ // for screen-reader users who cannot follow the 3D scene.
+ export function reportPlay(p) {
+   const id = `${arena.run}|${p.index}`;
+   if (cued === id) return;
+   cued = id;
+-  play(cueFor(p.clip));
+-  crowdReaction(p.clip);
++  const own = p.clip.source ?? p.clip; // the play itself, not the gym's copy of it (basketball.js presentClip)
++  play(cueFor(own));
++  crowdReaction(own);
+   const line = commentary(p.clip);
+   const spoke = speak(line, {
+     tag: localeTag(),
+     muted: getSound().muted,
+     rate: Math.min(1.5, 0.95 + 0.15 * Math.log2(Math.max(0.5, arena.speed || 1)) + 0.1),
+   });
+   announce(
+     spoke
+       ? t('a11y.score', { home: p.home, away: p.away })
+       : `${line} ${t('a11y.score', { home: p.home, away: p.away })}`,
+diff --git a/tests/basketball.test.js b/tests/basketball.test.js
+index 3be7fb5..8883587 100644
+--- a/tests/basketball.test.js
++++ b/tests/basketball.test.js
+@@ -38,36 +38,40 @@ test('plays cover shot families, blocks, steals and varied chance without contra
+     while (s.match) {
+       const event = E.possession(s);
+       assert.equal(event.plays[0].points, event.points);
+       assert.equal(event.plays[1].points, event.away);
+       for (const c of event.plays) {
+         clips++;
+         kinds.add(c.kind);
+         outcomes.add(c.outcome);
+         chances.add(c.shotChance);
+         lines.add(c.commentary);
+-        assert.equal(c.points, c.outcome === 'made' ? (c.three ? 3 : 2) : c.putback === 'made' ? 2 : 0);
++        // the free throws made after a foul count too
++        assert.equal(
++          c.points,
++          (c.outcome === 'made' ? (c.three ? 3 : 2) : c.putback === 'made' ? 2 : 0) + (c.ft?.made || 0),
++        );
+         // only a block has a loose ball, and only the shooting team's recovery has a putback
+         assert.equal(c.recovery !== undefined, c.outcome === 'block');
+         assert.equal(c.putback !== undefined, c.recovery === 'offense');
+         if (c.recovery) recoveries[c.recovery]++;
+         assert.ok(c.commentary.includes(c.player));
+         assert.equal(
+           c.assisted,
+           !!c.points && c.outcome === 'made' && ['catch', 'dunk'].includes(SHOTS[c.kind].like || c.kind),
+         );
+         assert.ok(!c.commentary.includes('shot quality'));
+       }
+     }
+   }
+   assert.deepEqual([...kinds].sort(), Object.keys(SHOTS).sort());
+-  assert.deepEqual([...outcomes].sort(), ['block', 'made', 'miss', 'steal']);
++  assert.deepEqual([...outcomes].sort(), ['block', 'made', 'miss', 'steal', 'turnover']);
+   assert.ok(chances.size > 30);
+   assert.ok(lines.size > clips * 0.5);
+   // after a block either side can come up with the ball, the defense more often
+   const share = recoveries.offense / (recoveries.offense + recoveries.defense);
+   assert.ok(
+     share > 0.12 && share < 0.45,
+     `the shooting team kept ${(share * 100).toFixed(0)}% of blocked shots`,
+   );
+ });
+ test('recorded poses are finite, bounded, mirrored, and contain actual jumps and contests', () => {
+diff --git a/tests/economy.test.js b/tests/economy.test.js
+index 8726679..c5209c2 100644
+--- a/tests/economy.test.js
++++ b/tests/economy.test.js
+@@ -105,21 +105,24 @@ test('Film room makes scouting free; Training facility adds 10% to skill gains',
+ test('Nutrition plan adds energy after a game and Tutor center halves the GPA lost', () => {
+   const a = game(),
+     b = game();
+   b.tokens = 2000;
+   E.buyUpgrade(b, 'nutrition');
+   E.buyUpgrade(b, 'tutor');
+   const ga = a.players.map(p => p.gpa),
+     gb = b.players.map(p => p.gpa);
+   play(a);
+   play(b);
+-  const pa = a.players.find(p => p.games > 0 && b.players.find(q => q.id === p.id).games > 0);
++  // a player in the rotation (a bench player who only covered for foul trouble rests like the bench)
++  const pa = a.players.find(
++    p => p.minutes > 0 && p.games > 0 && b.players.find(q => q.id === p.id && q.minutes > 0).games > 0,
++  );
+   const pb = b.players.find(p => p.id === pa.id);
+   assert.ok(pa && pb.games === pa.games);
+   const lostA = ga[a.players.indexOf(pa)] - pa.gpa;
+   const lostB = gb[b.players.indexOf(pb)] - pb.gpa;
+   assert.ok(lostB < lostA && Math.abs(lostB * 2 - lostA) < 0.02, `${lostA} ${lostB}`);
+ });
+ test('upgrades and the season seed are optional in saves and validated when present', () => {
+   const s = game();
+   assert.ok(E.validSave(s));
+   const old = structuredClone(s);
+@@ -268,22 +271,22 @@ test('the written-out shot model reproduces the chance of simulated Kangs shots'
+     for (const ev of s.match.events) {
+       const p = ev.plays[0];
+       assert.equal(
+         Math.round(E.modelChance(p.impacts, { three: p.three, difficulty: diff }) * 100),
+         p.shotChance,
+       );
+     }
+   }
+   const snap = E.modelSnapshot(game());
+   assert.equal(snap.base, 43);
+-  assert.equal(snap.miss, -4);
+-  assert.equal(snap.threeMiss, -7);
++  assert.equal(snap.miss, -7.5);
++  assert.equal(snap.threeMiss, -4);
+   assert.equal(snap.min, 16);
+   assert.equal(snap.max, 86);
+   assert.ok(snap.before > 16 && snap.before < 86);
+ });
+ test('the title-rate band holds for a player who buys nothing (the mix strategy)', () => {
+   // Economy changes only move tokens, so a practice-only season is decided exactly as before.
+   let champs = 0;
+   for (let seed = 1; seed <= 20; seed++) {
+     const s = game('rookie', seed);
+     let g = 0;
+diff --git a/tests/engine.test.js b/tests/engine.test.js
+index 9f0c7c3..482f4e6 100644
+--- a/tests/engine.test.js
++++ b/tests/engine.test.js
+@@ -157,21 +157,24 @@ test('huddlePreview shows timeouts left and what each message moves; timeout app
+   s.players.forEach(p => {
+     p.energy = 50;
+     p.morale = 99;
+   });
+   // Act
+   const h = E.huddlePreview(s);
+   // Assert
+   assert.equal(h.left, E.TIMEOUTS);
+   assert.equal(h.boost, E.HUDDLE.boost);
+   assert.equal(h.calm.after - h.calm.now, E.HUDDLE.calm.gain);
+-  assert.ok(h.belief.after <= 100 && h.belief.after - h.belief.now < E.HUDDLE.belief.gain, 'morale caps at 100');
++  assert.ok(
++    h.belief.after <= 100 && h.belief.after - h.belief.now < E.HUDDLE.belief.gain,
++    'morale caps at 100',
++  );
+   E.timeout(s, 'calm');
+   assert.equal(E.huddlePreview(s).left, E.TIMEOUTS - 1);
+   assert.equal(E.huddlePreview(s).calm.now, h.calm.after);
+ });
+ test('every level plays its own real season to the end; seeded campaigns can win', () => {
+   for (const [diff, level] of [
+     ['rookie', 'c'],
+     ['standard', 'jv'],
+     ['elite', 'varsity'],
+   ]) {
+@@ -212,22 +215,22 @@ test('ESPN-style stat lines add up to the score and feed per-game leaders', () =
+   const s = game();
+   E.startMatch(s);
+   while (s.match) E.possession(s);
+   const r = s.results[0];
+   const lines = Object.values(r.line);
+   assert.equal(
+     lines.reduce((a, l) => a + l.pts, 0),
+     r.home,
+   );
+   for (const l of lines) {
+-    assert.ok(l.fgm <= l.fga && l.tpm <= l.tpa && l.tpm <= l.fgm);
+-    assert.equal(l.pts, (l.fgm - l.tpm) * 2 + l.tpm * 3);
++    assert.ok(l.fgm <= l.fga && l.tpm <= l.tpa && l.tpm <= l.fgm && l.ftm <= l.fta);
++    assert.equal(l.pts, (l.fgm - l.tpm) * 2 + l.tpm * 3 + l.ftm);
+   }
+   const played = s.players.filter(p => p.games);
+   assert.ok(played.length >= 5);
+   for (const p of played) {
+     const pg = E.perGame(p);
+     assert.equal(pg.gp, 1);
+     assert.equal(pg.ppg, p.points);
+   }
+   const lead = E.leaders(s);
+   assert.ok(lead.ppg && lead.ppg.value > 0 && lead.rpg && lead.rpg.value > 0);
+@@ -666,44 +669,54 @@ test('missing the cut shows the run as never reached', () => {
+     events: [],
+     ripples: [],
+   }));
+   const b = E.runBracket(s);
+   assert.equal(b.gate, 'failed');
+   assert.ok(b.rounds.every(r => r.status === 'missed'));
+   const c = game();
+   c.results = Array.from({ length: P.need }, (_, i) => ({ won: true, week: i }));
+   assert.equal(E.runBracket(c).gate, 'qualified', 'clinching early counts');
+ });
+-test('shooting lines look like high-school basketball: misses are common (threes most), blocks are frequent and scores are plausible', () => {
++test('shooting lines look like high-school basketball: the realism bands (tests/rules.test.js), blocks are frequent and scores are plausible', () => {
+   let fga = 0,
+     fgm = 0,
+     tpa = 0,
+     tpm = 0,
+     blocks = 0,
+     games = 0,
+     pts = 0;
+-  for (let seed = 1; seed <= 30; seed++) {
++  // 80 games: a three-point percentage over fewer swings by more than its band
++  for (let seed = 1; seed <= 80; seed++) {
+     const s = game();
+     s.seed = seed * 977;
+     E.startMatch(s);
+     while (s.match) {
+       const ev = E.possession(s);
+       for (const p of ev.plays) {
+-        if (p.team !== 'home' || p.outcome === 'steal') continue;
+-        fga++;
+-        if (p.points) fgm++;
+-        if (p.three) {
+-          tpa++;
+-          if (p.points) tpm++;
++        if (p.team !== 'home' || p.outcome === 'steal' || p.outcome === 'turnover') continue;
++        // a shot fouled and missed is no attempt; a putback is a second one
++        if (!(p.foul?.kind === 'shooting' && p.outcome === 'miss')) {
++          fga++;
++          if (p.three) tpa++;
++        }
++        if (p.outcome === 'made') {
++          fgm++;
++          if (p.three) tpm++;
++        }
++        if (p.putback) {
++          fga++;
++          if (p.putback === 'made') fgm++;
+         }
+       }
+     }
+     const r = s.results.at(-1);
+     blocks += r.stats.home.blocks + r.stats.away.blocks;
+     games++;
+     pts += r.home + r.away;
+   }
+-  assert.ok(fgm / fga > 0.36 && fgm / fga < 0.56, `FG ${fgm / fga}`);
+-  assert.ok(tpm / tpa < 0.42 && tpm / tpa < fgm / fga - 0.05, `3P ${tpm / tpa}`);
+-  assert.ok(blocks / games >= 7, `blocks ${blocks / games}`);
+-  assert.ok(pts / games > 90 && pts / games < 150, `points ${pts / games}`);
++  assert.ok(fgm / fga >= 0.38 && fgm / fga <= 0.47, `FG ${fgm / fga}`);
++  assert.ok(tpm / tpa >= 0.29 && tpm / tpa <= 0.35 && tpm / tpa < fgm / fga - 0.05, `3P ${tpm / tpa}`);
++  // the per-shot block chances are as tuned (E.TUNING); turnovers now end some possessions before a shot, so a game
++  // has a few fewer shots to block than before the rules
++  assert.ok(blocks / games >= 6.5, `blocks ${blocks / games}`);
++  assert.ok(pts / games >= 96 && pts / games <= 132, `points ${pts / games}`);
+ });
+diff --git a/tests/export.test.js b/tests/export.test.js
+index e8169b8..5341666 100644
+--- a/tests/export.test.js
++++ b/tests/export.test.js
+@@ -6,21 +6,21 @@ import * as E from '../src/engine.js';
+ const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
+ const fullSeason = (difficulty, seed) => {
+   const s = E.createGame(data, 'Export', difficulty, seed);
+   E.autoLineup(s);
+   E.playTo(s, 99);
+   return s;
+ };
+ 
+ for (const difficulty of ['rookie', 'standard', 'elite']) {
+   test(`export of a full ${difficulty} season is under 1 MB and re-imports valid`, () => {
+-    const s = fullSeason(difficulty, 31);
++    const s = fullSeason(difficulty, 32);
+     assert.ok(s.finished && s.results.length >= 10, 'fixture: the season was played');
+     const text = E.exportJson(s),
+       old = JSON.stringify(s, null, 2);
+     assert.ok(text.length < 1e6, `export is ${text.length} bytes`);
+     assert.ok(
+       text.length < old.length * 0.6,
+       `export (${text.length}) is much smaller than the indented one (${old.length})`,
+     );
+     assert.ok(!text.includes('\n'), 'no indentation');
+     const back = JSON.parse(text);
+diff --git a/tests/rules.test.js b/tests/rules.test.js
+new file mode 100644
+index 0000000..ab36ffe
+--- /dev/null
++++ b/tests/rules.test.js
+@@ -0,0 +1,402 @@
++// Washington high-school (WIAA/NFHS) rules in the season sim: fouls, free throws, the bonus, foul trouble and foul-outs,
++// turnovers beyond steals, and the game clock and shot clock. The box-score bands are the plan's Global Constraints.
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import * as E from '../src/engine.js';
++const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
++const LEVELS = ['rookie', 'standard', 'elite'];
++const GAMES = 100; // at least 40 (the plan's bands); more keeps a three-point percentage's sampling noise well inside its band
++
++const newGame = (level, seed) => {
++  const s = E.createGame(data, 'Rules', level, seed);
++  E.autoLineup(s);
++  E.startMatch(s);
++  return s;
++};
++// The team a foul is charged to: the defense, except an offensive foul (a turnover), charged to the shooting team.
++const charged = p =>
++  p.outcome === 'turnover' && p.to === 'offensive' ? p.team : p.team === 'home' ? 'away' : 'home';
++
++// One game's box score per team from the stored plays, plus the players who reached five fouls.
++function boxScore(s, onEvent) {
++  const T = {};
++  for (const t of ['home', 'away'])
++    T[t] = { pts: 0, fga: 0, fgm: 0, tpa: 0, tpm: 0, fta: 0, ftm: 0, pf: 0, tov: 0, outs: 0 };
++  const pf = { home: {}, away: {} };
++  while (s.match) {
++    const before = s.match && {
++      home: E.teamFouls(s.match, 'home'),
++      away: E.teamFouls(s.match, 'away'),
++      possession: s.match.possession,
++    };
++    const m = s.match,
++      ev = E.possession(s);
++    onEvent?.(ev, before, m);
++    for (const p of ev.plays) {
++      const x = T[p.team],
++        ftMade = p.ft?.made || 0;
++      x.pts += p.points;
++      if (p.ft) {
++        x.fta += p.ft.att;
++        x.ftm += p.ft.made;
++      }
++      if (p.outcome === 'steal' || p.outcome === 'turnover') x.tov++;
++      else {
++        // a shooting foul on a missed shot is no field-goal attempt
++        if (!(p.foul?.kind === 'shooting' && p.outcome === 'miss')) {
++          x.fga++;
++          if (p.three) x.tpa++;
++        }
++        if (p.outcome === 'made') {
++          x.fgm++;
++          if (p.three) x.tpm++;
++        }
++        if (p.putback) {
++          x.fga++;
++          if (p.putback === 'made') x.fgm++;
++        }
++      }
++      assert.equal(p.points - ftMade >= 0, true);
++      if (p.foul) {
++        const t = charged(p);
++        T[t].pf++;
++        const who = p.foul.by ?? p.foul.name;
++        pf[t][who] = (pf[t][who] || 0) + 1;
++      }
++    }
++  }
++  for (const t of ['home', 'away']) T[t].outs = Object.values(pf[t]).filter(n => n >= 5).length;
++  return T;
++}
++
++test('box scores stay inside the high-school realism bands at every level (100 seeded games each)', () => {
++  for (const level of LEVELS) {
++    const sum = {};
++    for (let seed = 1; seed <= GAMES; seed++) {
++      const s = newGame(level, seed * 7919);
++      const T = boxScore(s);
++      for (const [t, x] of Object.entries(T))
++        for (const [k, v] of Object.entries(x)) sum[`${t}.${k}`] = (sum[`${t}.${k}`] || 0) + v;
++    }
++    for (const t of ['home', 'away']) {
++      const g = k => sum[`${t}.${k}`],
++        per = k => g(k) / GAMES,
++        r = {
++          fg: (100 * g('fgm')) / g('fga'),
++          tp: (100 * g('tpm')) / g('tpa'),
++          fta: per('fta'),
++          ft: (100 * g('ftm')) / g('fta'),
++          pf: per('pf'),
++          tov: per('tov'),
++          ftShare: (100 * g('ftm')) / g('pts'),
++          pts: per('pts'),
++          outs: per('outs'),
++        };
++      const tag = `${level} ${t} ${JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(1)])))}`;
++      console.log(tag);
++      assert.ok(r.fg >= 38 && r.fg <= 47, `FG% ${tag}`);
++      assert.ok(r.tp >= 29 && r.tp <= 35, `3P% ${tag}`);
++      assert.ok(r.fta >= 12 && r.fta <= 22, `FTA ${tag}`);
++      assert.ok(r.ft >= 60 && r.ft <= 72, `FT% ${tag}`);
++      assert.ok(r.pf >= 12 && r.pf <= 19, `PF ${tag}`);
++      assert.ok(r.tov >= 10 && r.tov <= 16, `TOV ${tag}`);
++      assert.ok(r.ftShare >= 12 && r.ftShare <= 22, `FT share ${tag}`);
++      assert.ok(r.pts >= 48 && r.pts <= 66, `points ${tag}`);
++      assert.ok(r.outs <= 0.4, `foul-outs ${tag}`);
++    }
++  }
++});
++
++test('team fouls: the bonus from the defense’s 5th foul in a period gives two shots, before it none', () => {
++  let bonus = 0,
++    common = 0;
++  for (let seed = 1; seed <= 30; seed++) {
++    const s = newGame('standard', seed * 131);
++    boxScore(s, (ev, before) => {
++      const [home, away] = ev.plays;
++      // fouls the defense had already committed in this period when each play's foul came
++      const prior = {
++        home: before.away,
++        away: before.home + (home.outcome === 'turnover' && home.to === 'offensive' ? 1 : 0),
++      };
++      for (const p of [home, away]) {
++        if (!p.foul || p.foul.kind === 'shooting' || p.outcome === 'turnover') continue;
++        if (prior[p.team] + 1 >= 5) {
++          assert.equal(p.foul.kind, 'bonus', `foul ${prior[p.team] + 1} of the period`);
++          assert.equal(p.ft?.att, 2);
++          bonus++;
++        } else {
++          assert.equal(p.foul.kind, 'common');
++          assert.equal(p.ft, undefined);
++          common++;
++        }
++      }
++      // team fouls reset when a quarter starts
++      const m = s.match;
++      if (m && [16, 32, 48].includes(m.possession)) {
++        assert.equal(E.teamFouls(m, 'home'), 0);
++        assert.equal(E.teamFouls(m, 'away'), 0);
++        assert.equal(E.inBonus(m, 'home'), false);
++      }
++    });
++  }
++  assert.ok(bonus > 20 && common > 20, `bonus ${bonus}, common ${common}`);
++});
++
++test('teamFouls and inBonus read the period: overtime shares the 4th quarter’s count', () => {
++  const m = { possession: 20, fouls: { home: [6, 2, 0, 4], away: [1, 5, 0, 7] } };
++  assert.equal(E.teamFouls(m, 'home'), 2);
++  assert.equal(E.teamFouls(m, 'away'), 5);
++  assert.equal(E.inBonus(m, 'home'), true, 'the visitors have 5 fouls in the 2nd quarter');
++  assert.equal(E.inBonus(m, 'away'), false);
++  m.possession = 0;
++  assert.equal(E.teamFouls(m, 'home'), 6);
++  m.possession = 63;
++  assert.equal(E.teamFouls(m, 'away'), 7);
++  for (const n of [64, 66, 69, 75]) {
++    m.possession = n;
++    assert.equal(E.teamFouls(m, 'home'), 4, `overtime possession ${n}`);
++    assert.equal(E.inBonus(m, 'home'), true);
++  }
++  assert.equal(E.teamFouls({ possession: 5 }, 'home'), 0, 'an old match without fouls');
++  assert.equal(E.inBonus({ possession: 5 }, 'away'), false);
++});
++
++test('shooting fouls: an and-one is one shot, a missed two two shots, a missed three three', () => {
++  const seen = { andOne: 0, two: 0, three: 0 };
++  for (let seed = 1; seed <= 20; seed++)
++    boxScore(newGame('standard', seed * 389), ev => {
++      for (const p of ev.plays) {
++        if (p.foul?.kind !== 'shooting') continue;
++        assert.ok(p.outcome === 'made' || p.outcome === 'miss', p.outcome);
++        assert.ok(p.ft.made >= 0 && p.ft.made <= p.ft.att);
++        const fg = p.outcome === 'made' ? (p.three ? 3 : 2) : 0;
++        assert.equal(p.points, fg + p.ft.made, 'points include the free throws made');
++        if (p.outcome === 'made') {
++          assert.equal(p.ft.att, 1);
++          seen.andOne++;
++        } else if (p.three) {
++          assert.equal(p.ft.att, 3);
++          seen.three++;
++        } else {
++          assert.equal(p.ft.att, 2);
++          seen.two++;
++        }
++      }
++    });
++  assert.ok(seen.andOne > 5 && seen.two > 5 && seen.three > 0, JSON.stringify(seen));
++});
++
++test('turnovers: passes, travels, offensive fouls and the shot clock, each a turnover and no shot', () => {
++  const kinds = {};
++  for (let seed = 1; seed <= 20; seed++)
++    boxScore(newGame('standard', seed * 211), (ev, before, m) => {
++      for (const p of ev.plays) {
++        if (p.outcome !== 'turnover') continue;
++        kinds[p.to] = (kinds[p.to] || 0) + 1;
++        assert.equal(p.points, 0);
++        assert.equal(p.ft, undefined);
++        if (p.to === 'offensive') {
++          assert.equal(p.foul.kind, 'common');
++          assert.equal(p.foul.name, p.player, 'the foul is on the shooter');
++          if (p.team === 'home') assert.equal(p.foul.by, p.id);
++        } else assert.equal(p.foul, undefined);
++        if (p.to === 'shotclock') assert.equal(p.sec, 30);
++        else assert.ok(p.sec <= 30);
++      }
++      if (s0(m)) assert.ok(m.shot >= 1 && m.shot <= 30);
++    });
++  for (const k of ['pass', 'travel', 'offensive']) assert.ok(kinds[k] > 0, `${k}: ${JSON.stringify(kinds)}`);
++});
++const s0 = m => m && typeof m.shot === 'number';
++
++test('five fouls: a fouled-out player never shoots, helps or defends again; a bench player fills in', () => {
++  let outs = 0;
++  for (let seed = 1; seed <= 12; seed++) {
++    const s = newGame('standard', seed * 53);
++    // everyone starts on four fouls so foul-outs come quickly
++    for (const p of s.players.filter(p => p.minutes > 0)) s.match.pf = { ...s.match.pf, [p.id]: 4 };
++    const gone = new Set();
++    let m = s.match;
++    while (s.match) {
++      m = s.match;
++      const ev = E.possession(s),
++        [home, away] = ev.plays;
++      for (const id of gone) {
++        assert.notEqual(home.id, id, 'fouled-out shooter');
++        assert.notEqual(home.helperId, id, 'fouled-out helper');
++        assert.notEqual(away.defenderId, id, 'fouled-out defender');
++        assert.ok(!ev.lineup.some(p => p.id === id), 'fouled-out player on the floor');
++      }
++      assert.equal(ev.lineup.length, 5);
++      for (const id of m.out || []) gone.add(id);
++    }
++    outs += gone.size;
++    const r = s.results.at(-1);
++    for (const id of gone) assert.ok(m.pf[id] >= 5 && r.line[id].pf >= 1);
++  }
++  assert.ok(outs >= 12, `foul-outs ${outs}`);
++});
++
++test('five fouls on a visitor: he leaves while five teammates are left, and never shoots, helps or defends again', () => {
++  let outs = 0;
++  for (let seed = 1; seed <= 8; seed++) {
++    const s = newGame('standard', seed * 61),
++      roster = E.opponent(s).roster;
++    s.match.oppPf = Object.fromEntries(roster.map(x => [x.name, 4]));
++    const gone = new Set();
++    while (s.match) {
++      const m = s.match,
++        [home, away] = E.possession(s).plays;
++      for (const name of gone) {
++        assert.notEqual(home.defender, name, 'fouled-out defender');
++        assert.notEqual(away.player, name, 'fouled-out shooter');
++        assert.notEqual(away.helper, name, 'fouled-out helper');
++      }
++      for (const name of m.oppOut || []) gone.add(name);
++      assert.ok(roster.length - gone.size >= 5, 'five visitors are always left');
++    }
++    outs += gone.size;
++  }
++  assert.ok(outs >= 8, `visitor foul-outs ${outs}`);
++});
++
++test('five fouls with no one on the bench: the player plays on and the game finishes', () => {
++  const s = E.createGame(data, 'Rules', 'standard', 77);
++  E.autoLineup(s);
++  for (const p of s.players) if (p.minutes === 0) p.injury = 3; // nobody can come in
++  E.startMatch(s);
++  for (const p of s.players.filter(p => p.minutes > 0)) s.match.pf = { ...s.match.pf, [p.id]: 4 };
++  let k = 0;
++  while (s.match && k++ < 500) {
++    const ev = E.possession(s);
++    assert.equal(ev.lineup.length, 5);
++    if (s.match) assert.deepEqual(s.match.out || [], [], 'nobody leaves with no one to come in');
++  }
++  assert.equal(s.match, null);
++  assert.equal(s.results.length, 1);
++});
++
++test('foul trouble: starters with three fouls in the first half shoot and defend less', () => {
++  // the same games twice: once clean, once with a starter carrying three fouls from the tip
++  let clean = 0,
++    trouble = 0;
++  for (let seed = 1; seed <= 30; seed++) {
++    for (const loaded of [false, true]) {
++      const s = newGame('standard', seed * 17),
++        id = s.players.find(p => p.minutes > 0).id;
++      if (loaded) s.match.pf = { [id]: 3 };
++      for (let i = 0; i < 16; i++) {
++        const [home, away] = E.possession(s).plays;
++        const n = (home.id === id ? 1 : 0) + (away.defenderId === id ? 1 : 0);
++        if (loaded) trouble += n;
++        else clean += n;
++      }
++    }
++  }
++  assert.ok(trouble < clean * 0.75, `clean ${clean}, in foul trouble ${trouble}`);
++});
++
++test('the clock: 8-minute quarters of 16 possessions, a 30-second shot clock and 4-minute overtimes', () => {
++  const s = newGame('standard', 5);
++  assert.deepEqual(s.match.clock, { period: 1, sec: 480 });
++  let last = 480;
++  for (let i = 1; i <= 16; i++) {
++    E.possession(s);
++    const c = s.match.clock;
++    if (i < 16) {
++      assert.equal(c.period, 1);
++      assert.ok(c.sec < last && c.sec > 0, `possession ${i}: ${c.sec}`);
++      last = c.sec;
++    }
++    assert.ok(s.match.shot >= 1 && s.match.shot <= 30);
++  }
++  assert.deepEqual(s.match.clock, { period: 2, sec: 480 });
++  for (let i = 17; i <= 48; i++) E.possession(s);
++  assert.deepEqual(s.match.clock, { period: 4, sec: 480 });
++  // an overtime: play to possession 63, then look for a game that is tied after regulation
++  let ot = null;
++  for (let seed = 1; seed <= 400 && !ot; seed++) {
++    const g = newGame('standard', seed * 3);
++    while (g.match.possession < 64) {
++      E.possession(g);
++      if (!g.match) break;
++    }
++    if (g.match) ot = g;
++  }
++  assert.ok(ot, 'an overtime game');
++  const m = ot.match,
++    fourth = { home: m.fouls.home[3], away: m.fouls.away[3] };
++  assert.deepEqual(m.clock, { period: 5, sec: 240 });
++  assert.equal(E.teamFouls(m, 'home'), fourth.home, 'overtime keeps the 4th quarter’s fouls');
++  let prev = 240;
++  for (let i = 0; i < 4; i++) {
++    E.possession(ot);
++    assert.equal(m.clock.period, 5);
++    assert.ok(m.clock.sec < prev && m.clock.sec > 0);
++    prev = m.clock.sec;
++  }
++  assert.ok(E.teamFouls(m, 'home') >= fourth.home && E.teamFouls(m, 'away') >= fourth.away);
++  E.possession(ot);
++  if (ot.match) assert.deepEqual(ot.match.clock, { period: 6, sec: 240 });
++});
++
++test('an old save’s game in progress (no fouls, personal fouls, clock or free-throw stats) loads and finishes', () => {
++  const s = newGame('standard', 2024);
++  for (let i = 0; i < 20; i++) E.possession(s);
++  const old = structuredClone(s);
++  for (const k of ['fouls', 'pf', 'clock', 'shot', 'out', 'subs', 'oppPf', 'oppOut']) delete old.match[k];
++  for (const l of Object.values(old.match.line)) for (const k of ['pf', 'fta', 'ftm']) delete l[k];
++  for (const p of old.players) for (const k of ['pf', 'fta', 'ftm']) delete p[k];
++  // the events of an old save carry only the four old outcomes and no new fields
++  old.match.events = old.match.events.map(e => ({
++    ...e,
++    points: Math.min(3, e.points),
++    plays: e.plays.map(({ foul, ft, to, sec, ...p }) => ({
++      ...p,
++      outcome: p.outcome === 'turnover' ? 'steal' : p.outcome,
++      points: Math.min(3, p.points),
++    })),
++  }));
++  assert.ok(E.validSave(old), 'the old save is valid');
++  assert.deepEqual(old.match.clock, undefined);
++  E.possession(old);
++  assert.equal(old.match.clock.period, 2, 'the clock is rebuilt from the possession count');
++  while (old.match) E.possession(old);
++  assert.equal(old.results.length, 1);
++  assert.ok(E.validSave(old));
++  for (const p of old.players)
++    for (const k of ['pts', 'pf', 'fta', 'ftm']) assert.ok(Number.isFinite(p[k] ?? 0), k);
++  assert.ok(old.players.every(p => Number.isFinite(p.pf) && Number.isFinite(p.fta)));
++});
++
++test('stat lines: free throws and fouls are in the box score and add up to the score', () => {
++  for (let seed = 1; seed <= 6; seed++) {
++    const s = newGame('elite', seed * 101);
++    let fta = 0,
++      pf = 0;
++    while (s.match) {
++      const [home, away] = E.possession(s).plays;
++      fta += home.ft?.att || 0;
++      if (home.outcome === 'turnover' && home.to === 'offensive') pf++;
++      if (away.foul && away.outcome !== 'turnover') pf++;
++    }
++    const r = s.results.at(-1),
++      lines = Object.values(r.line);
++    assert.equal(
++      lines.reduce((a, l) => a + l.pts, 0),
++      r.home,
++    );
++    assert.equal(
++      lines.reduce((a, l) => a + l.fta, 0),
++      fta,
++    );
++    assert.equal(
++      lines.reduce((a, l) => a + l.pf, 0),
++      pf,
++    );
++    assert.ok(lines.every(l => l.ftm <= l.fta));
++    assert.ok(E.validSave(s));
++  }
++});
+diff --git a/tests/seasonModel.test.js b/tests/seasonModel.test.js
+index 88b046c..711073d 100644
+--- a/tests/seasonModel.test.js
++++ b/tests/seasonModel.test.js
+@@ -170,20 +170,21 @@ test('the rail holds secondary links only, never the page the purple way forward
+     for (const l of links) {
+       assert.notEqual(l, way, `${v}: ${l} is the way forward`);
+       assert.notEqual(l, v, `${v}: links to itself`);
+     }
+   }
+   // unscouted with slots left: the scout link goes to Prep, unless Prep is the way forward
+   s.pendingEvent = null;
+   s.press = { week: s.week, done: true };
+   s.actions = 2;
+   s.scouted = false;
++  E.autoLineup(s); // a lineup that stands, whoever the first game left hurt or tired
+   assert.equal(E.nextStep(s).view, 'practice');
+   assert.notEqual(railModel(s, 'bracket').next.link, 'practice');
+   s.actions = 0;
+   assert.equal(E.nextStep(s).view, 'game');
+   assert.equal(
+     railModel(s, 'bracket').next.link,
+     null,
+     'Game day is the way forward and nothing is left to scout',
+   );
+   assert.equal(railModel(s, 'bracket').top.link, 'standings');

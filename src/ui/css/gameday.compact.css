@@ -113,7 +113,7 @@
   :root[data-mode='compact'] .gd-mu-art > .ka-art {
     display: none;
   }
-  :root[data-mode='compact'] .gd-mu > :is(.gd-team, .gd-mid, .gd-info) {
+  :root[data-mode='compact'] .gd-mu > :is(.gd-team, .gd-mid, .gd-stakes, .gd-info) {
     position: relative;
     z-index: 2;
   }
@@ -138,6 +138,10 @@
   }
   :root[data-mode='compact'] .gd-info {
     line-height: 1.25;
+  }
+  :root[data-mode='compact'] .gd-stakes > span {
+    padding: 3px 14px 5px;
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
   }
   :root[data-mode='compact'] .gd-vs {
     font-size: calc(34px * var(--ts, 1) * var(--ls, 1));

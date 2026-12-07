@@ -28,6 +28,7 @@ import { SOUND_KEYS } from '../src/audio.js';
 import { SKILL_TREE } from '../src/skills.js';
 import { ACTIONS } from '../src/keys.js';
 import { HEX_AXES } from '../src/ui/views/profile.js';
+import { STAKES_TAGS } from '../src/stakes.js';
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 // The interface: main.js and everything in src/ui/.
 const UI = [
@@ -138,6 +139,9 @@ test('every key built at run time resolves to a string for each value it can tak
     need.push(`tutorial.name.${l.chapter}`);
     for (const st of l.steps) need.push(...stepKeys(l, st));
   }
+  // Game nights (src/stakes.js): a line for every tag, the clinch in each level's run.
+  for (const v of STAKES_TAGS.filter(x => x !== 'clinch')) need.push(`stakes.${v}`);
+  need.push('stakes.clinchState', 'stakes.clinchTitle');
   for (const v of ['done', 'dismissed', 'armed', 'new']) need.push(`tutorial.status.${v}`);
   for (const v of HEX_AXES) need.push(`pf.axis.${v}`); // the profile's hexagon, one label an axis
   for (const v of TIP_LEVELS) need.push(`settings.game.tipsOptions.${v}`);
@@ -159,8 +163,22 @@ test('every key built at run time resolves to a string for each value it can tak
   for (const v of ['pre', 'mid', 'playoff']) need.push(`flow.btn.${v}`, `flow.done.${v}`);
   for (const g of Object.keys(NAV)) need.push(`nav.groups.${g}`); // the top tabs and the tab rows' names
   for (const v of ['made', 'miss', 'block', 'steal']) need.push(`outcome.${v}`);
-  for (const v of ['skill', 'energy', 'morale', 'chemistry', 'shotType', 'space', 'tactics', 'repertoire'])
+  for (const v of [
+    'skill',
+    'energy',
+    'morale',
+    'chemistry',
+    'shotType',
+    'space',
+    'tactics',
+    'repertoire',
+    'court',
+  ])
     need.push(`impact.${v}`);
+  // the crowd's lines in the play call (src/crowdTension.js crowdNotes): a run either side, with English's "an", and
+  // a close game's final minute
+  for (const side of ['Us', 'Them']) need.push(`crowd.run${side}`, `crowd.run${side}An`);
+  need.push('crowd.finalMinute', 'crowd.finalMinuteTied');
   for (const v of ['open', 'tight', 'contested']) need.push(`contest.${v}`);
   for (const v of ['pass', 'attack', 'gather', 'blocked', 'turnover', 'flight', 'basket', 'rebound'])
     need.push(`phase.${v}`);

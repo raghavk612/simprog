@@ -1,0 +1,1021 @@
+# Review package: 7fdc0ed..aaf9cdd
+
+## Commits
+aaf9cdd fix: the realism bands hold at home and away (level terms and the Varsity's turnover edge)
+243441d ledger: task 5 fix round 3
+851fec1 docs: task 5 report, fix round 2: the revert's commit
+e3637dc docs: task 5 report, fix round 2 (closest retune as a patch)
+f1b1d54 Revert "fix: the realism bands hold at home, away and in elimination games"
+93b1c1b ledger: task 5 fix round 2 rulings
+e22a195 docs: task 5 report, fix round 1
+f73a8fd fix: the realism bands hold at home, away and in elimination games
+e10c93c fix: the bug's record and the live ticker wait for the last play; a steadier skills test
+
+## Files changed
+ .../sdd/2026-12-05-realism-judges/progress.md      |   7 +
+ .../task-5-fix2-closest.patch                      | 162 +++++++++++++++++++
+ .../sdd/2026-12-05-realism-judges/task-5-report.md | 171 +++++++++++++++++++++
+ docs/verification.md                               |  43 +++++-
+ src/engine.js                                      |  12 +-
+ src/ui/screens/game.js                             |   5 +-
+ src/ui/shell.js                                    |   8 +-
+ src/ui/views/scoreBug.js                           |  10 ++
+ src/ui/views/ticker.js                             |   6 +-
+ tests/rules.test.js                                | 119 ++++++++++----
+ tests/scorebug.test.js                             |  24 +++
+ tests/skills.test.js                               |  10 +-
+ tests/standingsView.test.js                        |   4 +-
+ tests/ticker.test.js                               |  28 ++++
+ 14 files changed, 558 insertions(+), 51 deletions(-)
+
+## Diff
+diff --git a/.superpowers/sdd/2026-12-05-realism-judges/progress.md b/.superpowers/sdd/2026-12-05-realism-judges/progress.md
+index f9de5c3..7f3e696 100644
+--- a/.superpowers/sdd/2026-12-05-realism-judges/progress.md
++++ b/.superpowers/sdd/2026-12-05-realism-judges/progress.md
+@@ -49,10 +49,17 @@ Ruling: plate/bug colour follows every tag (night identity), text follows the li
+ Merged Task 4 to main (e0a0405, 1079/1079, build ok); Pages run 47634601275 succeeded.
+ Task 5: dispatched (opus), BASE e0a0405
+ Ruling: homeCourt(s, week) = Kangs' bonus (+1.0 home, +1.5 home rivalry/run, 0 away); opponent gets the same size on away games; neutral run games none — brief says "visitors get it on away games" without a shape — cost if wrong: a sign convention
+ Ruling: Task 5 uses the existing audio.js ambience bed only; the parked crowd-audio work stays parked pending the user's OK — cost if wrong: none
+ Task 5: back DONE_WITH_CONCERNS (eaa5402, report 84b8084; 1090/1090; trace identical 32 scenes; balance C focus +8, Varsity scout -5). Review dispatched (opus), incl. concern 6 (possible record/ticker leak at last possession).
+ Task 5: review — spec ✅, changes requested: I1 (home court pushes C home FG 47.9/3P 36.5 and Varsity away-elim opponents FG 48.0 past bands; bands test only plays openers), 5 minor.
+ Ruling: bands apply where the court applies — widen rules test to home/away/elimination per level, both sides, retune level terms / run boost, keep HOME_COURT +1.0/+1.5 — judges read season box scores — cost if wrong: more tuning churn, title rates shift
+ Ruling: promote M1 (skills test 400 seeds, >0.003), M4 (record + ticker leak the result during the closing possession; pre-existing but breaks the drawnState rule), M5 (comment) into fix round 1 — cost if wrong: slightly larger fix
+ Task 5: minor (deferred): M2 ShoWare Center neutral but shown as a home game; M3 drawer covers end of live call on desktop (layout task)
+ Task 5: fix round 1 sent to the same implementer
++Task 5: fix round 1 back (e10c93c M1/M4/M5; f73a8fd I1 retune; 1095/1095). f73a8fd dropped runEdge 7→2: mix titles 70/71/58, level order broken.
++Ruling: reject f73a8fd's difficulty shift — revert; hold regular-season home/away bands with level terms only, runEdge 7 and HOME_COURT kept, mix titles within ±6 of the Task 5 table and level order kept — difficulty is the game's design, bands must not rewrite it — cost if wrong: another tuning round
++Ruling: elimination cells (pre-existing, from runEdge) and practised rosters shooting 51–56% FG go to a new follow-up task (5b: saturating shot curve for developed rosters and run games), marked todo in the bands test and a known gap in verification.md — structural, not a home-court fix — cost if wrong: box scores of practised teams stay hot until 5b lands
++Task 5: fix round 2 sent to the same implementer
++Task 5: fix round 2 BLOCKED at closest retune G (mix 51/43/25 vs 57/39/17; Varsity +8 over limit; bands pass with G). Revert f1b1d54 pushed.
++Ruling: accept G plus TUNING.levelTurnover.elite to bring Varsity mix ≤ 23 — turnovers touch no shooting band; level order kept — cost if wrong: Varsity box scores show a few more Kangs turnovers
++Task 5: fix round 3 sent to the same implementer (last same-implementer round)
+diff --git a/.superpowers/sdd/2026-12-05-realism-judges/task-5-fix2-closest.patch b/.superpowers/sdd/2026-12-05-realism-judges/task-5-fix2-closest.patch
+new file mode 100644
+index 0000000..32637b2
+--- /dev/null
++++ b/.superpowers/sdd/2026-12-05-realism-judges/task-5-fix2-closest.patch
+@@ -0,0 +1,162 @@
++diff --git a/src/engine.js b/src/engine.js
++index 4416a79..2eebeb4 100644
++--- a/src/engine.js
+++++ b/src/engine.js
++@@ -894,7 +894,7 @@ export const TUNING = {
++   foulCommon: 0.33,
++   turnover: 0.165,
++   careful: 0.15,
++-  oppThree: 0.015,
+++  oppThree: 0.02,
++   oppFouls: 0.85,
++   levelTurnover: { rookie: 0.035, standard: 0.038, elite: 0.015 },
++   scoutTurnover: 0.015,
++@@ -2502,8 +2502,10 @@ export const MODEL = {
++   boost: 0.04,
++   min: 0.16,
++   max: 0.86,
++-  diff: { rookie: 0.04, standard: 0, elite: -0.0175 },
++-  oppDiff: { rookie: 0, standard: 0.035, elite: 0.04 }, // the visitors' shots
+++  // the level's terms, set with the home court so regular-season home and away games stay in the bands
+++  // (tests/rules.test.js), each side
+++  diff: { rookie: 0.025, standard: -0.005, elite: 0 },
+++  oppDiff: { rookie: 0.005, standard: 0.035, elite: 0.0375 }, // the visitors' shots
++ };
++ export function modelChance(impacts, { three = false, boost = false, difficulty = 'standard' } = {}) {
++   return cap(
++diff --git a/tests/rules.test.js b/tests/rules.test.js
++index 5be2521..f9d5516 100644
++--- a/tests/rules.test.js
+++++ b/tests/rules.test.js
++@@ -72,44 +72,99 @@ function boxScore(s, onEvent) {
++   return T;
++ }
++ 
+++// The bands, per team, over a pile of box scores (sum: `${side}.${stat}` totals over `games` games): a list of the
+++// bands it misses, with its figures.
+++function bandMisses(sum, games, label) {
+++  const misses = [],
+++    lines = [];
+++  for (const t of ['home', 'away']) {
+++    const g = k => sum[`${t}.${k}`] || 0,
+++      per = k => g(k) / games,
+++      r = {
+++        fg: (100 * g('fgm')) / g('fga'),
+++        tp: (100 * g('tpm')) / g('tpa'),
+++        fta: per('fta'),
+++        ft: (100 * g('ftm')) / g('fta'),
+++        pf: per('pf'),
+++        tov: per('tov'),
+++        ftShare: (100 * g('ftm')) / g('pts'),
+++        pts: per('pts'),
+++        outs: per('outs'),
+++      };
+++    const tag = `${label} ${t} ${JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(1)])))}`;
+++    lines.push(tag);
+++    const band = (name, v, lo, hi) => (v >= lo && v <= hi) || misses.push(`${name} ${tag}`);
+++    band('FG%', r.fg, 38, 47);
+++    band('3P%', r.tp, 29, 35);
+++    band('FTA', r.fta, 12, 22);
+++    band('FT%', r.ft, 60, 72);
+++    band('PF', r.pf, 12, 19);
+++    band('TOV', r.tov, 10, 16);
+++    band('FT share', r.ftShare, 12, 22);
+++    band('points', r.pts, 48, 66);
+++    band('foul-outs', r.outs, 0, 0.4);
+++  }
+++  return { misses, lines };
+++}
+++const addBox = (sum, T) => {
+++  for (const [t, x] of Object.entries(T))
+++    for (const [k, v] of Object.entries(x)) sum[`${t}.${k}`] = (sum[`${t}.${k}`] || 0) + v;
+++};
+++
++ test('box scores stay inside the high-school realism bands at every level (100 seeded games each)', () => {
++   for (const level of LEVELS) {
++     const sum = {};
++-    for (let seed = 1; seed <= GAMES; seed++) {
++-      const s = newGame(level, seed * 7919);
++-      const T = boxScore(s);
++-      for (const [t, x] of Object.entries(T))
++-        for (const [k, v] of Object.entries(x)) sum[`${t}.${k}`] = (sum[`${t}.${k}`] || 0) + v;
++-    }
++-    for (const t of ['home', 'away']) {
++-      const g = k => sum[`${t}.${k}`],
++-        per = k => g(k) / GAMES,
++-        r = {
++-          fg: (100 * g('fgm')) / g('fga'),
++-          tp: (100 * g('tpm')) / g('tpa'),
++-          fta: per('fta'),
++-          ft: (100 * g('ftm')) / g('fta'),
++-          pf: per('pf'),
++-          tov: per('tov'),
++-          ftShare: (100 * g('ftm')) / g('pts'),
++-          pts: per('pts'),
++-          outs: per('outs'),
++-        };
++-      const tag = `${level} ${t} ${JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(1)])))}`;
++-      console.log(tag);
++-      assert.ok(r.fg >= 38 && r.fg <= 47, `FG% ${tag}`);
++-      assert.ok(r.tp >= 29 && r.tp <= 35, `3P% ${tag}`);
++-      assert.ok(r.fta >= 12 && r.fta <= 22, `FTA ${tag}`);
++-      assert.ok(r.ft >= 60 && r.ft <= 72, `FT% ${tag}`);
++-      assert.ok(r.pf >= 12 && r.pf <= 19, `PF ${tag}`);
++-      assert.ok(r.tov >= 10 && r.tov <= 16, `TOV ${tag}`);
++-      assert.ok(r.ftShare >= 12 && r.ftShare <= 22, `FT share ${tag}`);
++-      assert.ok(r.pts >= 48 && r.pts <= 66, `points ${tag}`);
++-      assert.ok(r.outs <= 0.4, `foul-outs ${tag}`);
++-    }
+++    for (let seed = 1; seed <= GAMES; seed++) addBox(sum, boxScore(newGame(level, seed * 7919)));
+++    const { misses, lines } = bandMisses(sum, GAMES, level);
+++    lines.forEach(l => console.log(l));
+++    assert.deepEqual(misses, []);
++   }
++ });
++ 
+++// The home court (engine.js homeCourt, visitorCourt) and the elimination run's tougher opponents change the shot
+++// chances by venue and by game, so the bands are held where a judge reads them over a season: each level's home
+++// games and away games of the regular season, and its elimination games, each side. Every seed plays one game of
+++// the kind with the default lineup of a new season (the opener's roster), cycling through the kind's games.
+++const CELL_GAMES = 400;
+++const cellWeeks = (s, cell) => {
+++  const cut = E.seasonPlan(s).cut;
+++  return s.schedule
+++    .map((g, i) => i)
+++    .filter(i =>
+++      cell === 'elimination'
+++        ? i >= cut
+++        : i < cut && (cell === 'away' ? s.schedule[i].home === false : s.schedule[i].home !== false),
+++    );
+++};
+++// Elimination games are out of the bands with a new season's roster: the run's opponents are TUNING.runEdge (7) points
+++// stronger. A follow-up gives shooting a saturating curve so a practised roster and the run stay realistic.
+++const ELIMINATION_TODO =
+++  'elimination games: the run’s +7 opponents push both sides out of the bands (follow-up task)';
+++for (const cell of ['home', 'away', 'elimination'])
+++  test(
+++    `box scores stay inside the realism bands in ${cell === 'elimination' ? 'elimination games' : `regular-season ${cell} games`} at every level (${CELL_GAMES} seeded games each)`,
+++    cell === 'elimination' ? { todo: ELIMINATION_TODO } : {},
+++    () => {
+++      const misses = [];
+++      for (const level of LEVELS) {
+++        const weeks = cellWeeks(E.createGame(data, 'Rules', level, 1), cell),
+++          sum = {};
+++        assert.ok(weeks.length, `${level} has ${cell} games`);
+++        for (let seed = 1; seed <= CELL_GAMES; seed++) {
+++          const s = E.createGame(data, 'Rules', level, seed * 7919);
+++          s.week = weeks[seed % weeks.length];
+++          E.autoLineup(s);
+++          E.startMatch(s);
+++          addBox(sum, boxScore(s));
+++        }
+++        const r = bandMisses(sum, CELL_GAMES, `${level} ${cell}`);
+++        r.lines.forEach(l => console.log(l));
+++        misses.push(...r.misses);
+++      }
+++      assert.deepEqual(misses, []);
+++    },
+++  );
+++
++ test('team fouls: the bonus from the defense’s 5th foul in a period gives two shots, before it none', () => {
++   let bonus = 0,
++     common = 0;
+diff --git a/.superpowers/sdd/2026-12-05-realism-judges/task-5-report.md b/.superpowers/sdd/2026-12-05-realism-judges/task-5-report.md
+index 6cddabc..df4af35 100644
+--- a/.superpowers/sdd/2026-12-05-realism-judges/task-5-report.md
++++ b/.superpowers/sdd/2026-12-05-realism-judges/task-5-report.md
+@@ -146,10 +146,181 @@ The trace hashes the crowd's instance matrices, not the bounce uniform, so it ca
+   effect is about one point either way (400 seeded games: +1.1 before, +1.0 after), so the +0.01 bar over 40 games was
+   inside the noise; I raised it to 120 games and a +0.005 bar, with a comment. Please confirm that is acceptable.
+ - The C Team's 3P% on its home opener is 34.8, 0.2 under the band's 35 top. The band test plays only first games;
+   a C Team home elimination game (+1.5) would sit higher still.
+ - The live play call is one box under the play-by-play drawer on desktop: a long call (play + foul note + crowd line)
+   runs under the drawer and the crowd line can be hidden there (seen on the final-minute line). This is the existing
+   layout (foul notes already hit it); the line is still spoken and announced. Not changed here.
+ - Not heard by ear (no audio in this environment); the gain curve is checked by unit test only.
+ - Seen in passing, not mine: during the closing possession the bug's record already shows the result (1-0) and the
+   ticker names the next opponent.
++
++## Fix round 1
++
++Commits: e10c93c `fix: the bug's record and the live ticker wait for the last play; a steadier skills test` (M1, M4,
++M5) and f73a8fd `fix: the realism bands hold at home, away and in elimination games` (I1). They are separate so that
++the retune can be reverted on its own.
++
++### I1: bands where the home court applies
++
++Test first: `tests/rules.test.js` gains three tests, "box scores stay inside the realism bands in regular-season home
++games / regular-season away games / elimination games at every level (400 seeded games each)". Each level samples a new
++season's default lineup, the kind's games in turn (`s.week` set), and checks both sides against every band (a shared
++`bandMisses`). The opener test is unchanged. Before the retune, all three failed:
++```
++not ok 2 - … regular-season home games …   rookie home Kangs FG 47.8 3P 36.9; visitors 3P 28.7
++not ok 3 - … regular-season away games …   elite away Kangs 3P 28.2; elite away visitors FG 47.0
++not ok 4 - … elimination games …           standard: Kangs 3P 28.3, visitors 48.1/37.0; elite: Kangs 38.2/25.9, visitors 49.1/37.5
++```
++Retune: `HOME_COURT` stays at +1.0/+1.5. The other changes are `MODEL.diff` rookie 0.04 → 0.015 and elite
++−0.0175 → 0.005; `MODEL.oppDiff` rookie 0 → 0.02, standard 0.035 → 0.03 and elite 0.04 → 0.03; `TUNING.oppThree`
++0.015 → 0.005; and the run's rating edge, now `TUNING.runEdge`, 7 → 2. `tests/engine.test.js` checks the run edge
++against `TUNING.runEdge`, not the literal 7. I tried smaller sets first, with the scratch tuner `fix1/tune.mjs` (same
++sampling as the test):
++- Edge 2 with only the two level terms left the JV elimination visitors' 3P at 35.4.
++- Leaving `oppDiff` alone left the Varsity away visitors at 46.8 FG and the JV elimination visitors at 34.5 3P, too
++  close to the band edges.
++- Edges of 3 and 4 also pass, with only 0.4–0.9 points of margin.
++
++All cells after the change, FG% / 3P%, Kangs · opponents:
++```
++              home (regular)             away (regular)             elimination
++C Team    45.4/33.3 · 41.1/30.4     43.9/31.4 · 43.3/31.5     43.9/32.2 · 44.4/31.3
++JV        43.9/32.1 · 41.6/31.1     42.4/30.6 · 45.1/31.1     43.2/31.0 · 44.9/34.0
++Varsity   44.2/31.8 · 41.3/31.0     42.6/30.0 · 45.6/30.9     43.1/30.9 · 45.3/32.4
++```
++This table is in docs/verification.md.
++
++Balance at 600 seasons, title % / win %, before Task 5 (e0a0405) → after Task 5 → after fix round 1:
++```
++           mix              scout            buyer            perfect          focus            none
++C Team   59/90 57/90 70/87  73/95 74/94 80/93  81/95 82/95 86/93  66/92 66/91 76/89  30/86 38/88 42/83  2/62 2/63 2/53
++JV       41/83 39/82 71/86  63/90 64/89 84/92  74/91 77/91 90/93  48/86 51/86 75/88  23/77 21/77 50/81  0/38 0/38 0/41
++Varsity  19/72 17/71 58/82  41/81 36/81 76/89  57/84 56/84 85/91  24/75 22/75 63/84   8/65  5/64 37/76  0/25 0/24 0/34
++```
++Most of the rise comes from the run's edge. With the edge put back to 7 and everything else as now, 200 seasons give
++mix 47 / 49 / 31 and buyer 67 / 78 / 67 (C Team / JV / Varsity).
++
++### M1: skills test
++
++`tests/skills.test.js` now plays 400 seeded games against a `> 0.003` bar, and its comment is updated. It passes. This
++change only touches the test, so there was no failing run first.
++
++### M4: the record and the ticker during the last possession
++
++Tests first:
++- `tests/scorebug.test.js` "the live bug's record leaves out the result of the game whose last play is still drawn"
++  failed: `bugRecord` did not exist yet.
++- `tests/ticker.test.js` "during a game's last possession the live score names that game's opponent, not the next one"
++  failed with `'Kangs 50–67 Juanita · OT 4:00'`: the fixture's game was against another school, and Juanita is the
++  next opponent.
++
++Fix:
++- `views/scoreBug.js bugRecord(s, closing)` takes the last result off while closing, and `screens/game.js` uses it for
++  the bug's record.
++- `views/ticker.js liveItems` names `results.at(-1).opponent` when `shown.closing`.
++- `shell.js headlines` passes `closing: !state.match`.
++
++Both tests now pass.
++
++### M5
++
++`src/crowdTension.js` line 2 now names `crowd.js bounceLevel`.
++
++### Commands
++
++- `npm test > test-fix1.txt`, tail:
++  ```
++  1..1095
++  # tests 1095
++  # pass 1095
++  # fail 0
++  # duration_ms 174569.729522
++  ```
++- `node scripts/balance.mjs 600`: the table above.
++- Prettier `--write` ran only on the changed JS files. src/arena did not change, so I did not re-run the trace.
++
++### Concerns (fix round 1)
++
++- The run is now much easier. To hold the elimination cells with a new season's roster, the run's edge had to drop from
++  7 to 2. The Varsity mix title rate rises from 17 to 58 %, and the JV's from 39 to 71 %. JV mix (71) now edges past
++  the C Team (70), so the levels' order no longer holds for that strategy. This is a design change, and the controller
++  should decide on it. Reverting f73a8fd brings back the old balance, but then the widened bands test fails.
++- The fresh-roster bands are not what a season shows. A separate probe played whole seasons with the "mix" practice
++  (`fix1/cells.mjs`). The Kangs' improved roster shoots 51–56 % FG, 39–44 % from three and up to 79 % at the line, in
++  every cell at every level, at e0a0405 as well as now. A judge who watches a practised team's box scores sees that, and
++  the bands test, which uses opener rosters, cannot.
++- The live ticker's clock reads "OT 4:00" when `closing` is passed with no presented possession (the test's case). In
++  the game a possession is always presented while closing, so its own clock is used. I did not change this.
++
++## Fix round 2
++
++Status: **stopped at the closest candidate**, as the ruling asks. The regular-season bands did not hold inside the
++balance limits, so I did not commit a retune.
++
++Committed:
++- The revert of f73a8fd: f1b1d54, git's default message. Its first version had already reached origin, so a local amend that added the trailers was dropped to keep the push a fast-forward.
++- This section.
++- `task-5-fix2-closest.patch`: the widened test (elimination marked `todo`) plus the closest level terms, ready to apply
++  with `git apply`.
++
++The tree is e10c93c's code, with M1, M4 and M5 kept. `npm test > test-fix2.txt`:
++```
++1..1092
++# tests 1092
++# pass 1092
++# fail 0
++```
++
++### What was tried
++
++Test first. The widened `tests/rules.test.js` covers regular-season home and away games, 400 seeded games per level,
++both sides. Elimination games are marked `{ todo: 'elimination games: the run’s +7 opponents push both sides out of
++the bands (follow-up task)' }`. Against the reverted engine (run edge 7, Task 5 terms) it fails:
++```
++not ok 2 - … regular-season home games …  C Team Kangs 47.8 FG / 36.9 3P; C Team visitors 28.7 3P
++not ok 3 - … regular-season away games …  Varsity Kangs 28.2 3P; Varsity visitors (at home) 47.0 FG
++not ok 4 - … elimination games … # TODO
++```
++I tuned only `MODEL.diff`, `MODEL.oppDiff` and `TUNING.oppThree`, keeping `TUNING.runEdge` at 7 and `HOME_COURT` at
+++1.0/+1.5. Cells were screened with `fix1/tune.mjs`, and balance with `fix1/bal.mjs`, which runs balance.mjs with the
++terms set.
++
++Each cell needs a different change:
++- The C Team's Kangs at home need about −1.5 points on their shots (`diff.rookie` ≤ 0.025), because their 3P% is the
++  binding figure.
++- The C Team's visitors in those games need more from three (28.7). Both of these make the C Team harder.
++- The Varsity's Kangs on the road need `diff.elite` ≥ ~0 for 3P% ≥ 29: +1.75 points, which makes the Varsity easier.
++- The Varsity's visitors at home need `oppDiff.elite` ≤ ~0.0375 for FG ≤ 47, which makes the Varsity easier too.
++
++Balance, mix title % at 600 seasons (limit: ±6 of the Task 5 row 57 / 39 / 17):
++
++| candidate (diff r/s/e · oppDiff r/s/e · oppThree) | cells | C / JV / Varsity mix | order C > JV > Varsity |
++|---|---|---|---|
++| D2 .025/−.005/.0025 · .005/.035/.035 · .02 | all in | 51 / 43 / 24 | holds |
++| F .025/−.005/0 · .005/.035/.035 · .02 | all in | 51 / 43 / 25 | holds |
++| **G .025/−.005/0 · .005/.035/.0375 · .02** (the patch) | all in | **51 / 43 / 25** | holds |
++
++G in full, at 600 seasons (title % / win %):
++```
++           none   mix    scout  buyer  perfect focus
++C Team     0/56  51/87  66/93  77/93  60/89  24/83
++JV         0/36  43/82  59/89  73/91  48/84  21/76
++Varsity    0/29  25/76  48/85  64/87  29/78  13/69
++```
++- The C Team sits exactly at −6 and JV at +4.
++- The Varsity is at +8, two points over its limit.
++- The order C > JV > Varsity holds for every strategy (none is 0 / 0 / 0).
++- With G the band cells are in, but with thin margins. The thinnest are Varsity road Kangs at 29.1 3P%, Varsity
++  visitors at 46.8 FG% and C Team home Kangs at 34.5 3P%.
++
++The Varsity cannot come down inside the allowed terms. Its road 3P% cell pins `diff.elite` from below, and its home
++visitors' FG% (with their +1.0 home court) pins `oppDiff.elite` from above. A level term outside the list,
++`TUNING.levelTurnover.elite` (0.015), touches no shooting band, and lowering it would cost the Varsity a few title
++points. I did not use it, because the ruling names the allowed terms.
++
++### Concerns (fix round 2)
++
++- Nothing that makes the bands hold at regular-season home and away games is committed. The Task 5 home court stays
++  in, with its out-of-band C Team home cell (47.8 / 36.9) and Varsity road cells, until the patch is taken, the Varsity
++  limit is loosened, or `levelTurnover` is allowed.
++- docs/verification.md is as Task 5 left it: no cell table and no new balance table, because no retune landed.
+diff --git a/docs/verification.md b/docs/verification.md
+index a9c5742..ee12aed 100644
+--- a/docs/verification.md
++++ b/docs/verification.md
+@@ -128,20 +128,53 @@ The 3D action is a stylized visualization of the possession model, not a full ba
+ |---|---|---|---|---|---|---|
+ | C Team | 1 / 61 (1) | 59 / 90 (56) | 73 / 95 (67) | 81 / 95 (78) | 67 / 92 (66) | 29 / 86 (33) |
+ | JV | 0 / 38 (0) | 42 / 83 (45) | 64 / 90 (59) | 77 / 92 (73) | 47 / 86 (51) | 23 / 77 (14) |
+ | Varsity | 0 / 24 (0) | 19 / 72 (23) | 42 / 81 (31) | 58 / 84 (53) | 27 / 75 (28) | 8 / 65 (6) |
+ 
+ - Scouting now also makes the visitors lose the ball more and the Kangs less (`TUNING.scoutTurnover`, about 2 turnovers a game). Its gain over mix: C Team +14, JV +22, Varsity +23 title points (before: +11, +14, +8). `tests/rules.test.js` checks that scouting beats the same practice without it on JV over 60 seeded seasons.
+ 
+ ## The crowd follows the game: home court, runs, late-game tension (December 2026)
+ 
+ - Home court (`engine.js homeCourt`, `visitorCourt`): +1.0 percentage point on the home side's shot chance, +1.5 against Juanita or in an elimination game; on the Kangs' away games the home team gets the same-sized term. The schedule marks a game only with `home: true/false`; the one neutral floor in the data is the Kent ShoWare Center (varsity game 13 of 18, listed as a Kangs home game), so `NEUTRAL_VENUES` and a game's `neutral: true` give neither side anything. It is a factor of its own in the play's `impacts` (`court`), so "Why that shot?", the model panel and `E.modelChance` show and reproduce it.
+-- `tests/rules.test.js` still holds every band. Its first games are away for JV and Varsity (the visitors get +1.0) and at home for the C Team (the Kangs get +1.0): C Team Kangs FG% 44.8 → 46.0, 3P% 33.2 → 34.8, points 58.3 → 59.8; JV visitors FG% 39.5 → 40.7, points 51.6 → 52.9; Varsity visitors FG% 40.2 → 40.8. The C Team's 3P% is now 0.2 under the band's top on that home opener.
+-- Balance reference from here on (`node scripts/balance.mjs 600`, title % / win %). Before the home court (e0a0405) in brackets. Most cells move by less than the ±2-point noise of 600 seasons; the C Team plays 9 of its 12 games at home (3 of its 4 elimination games), so it gains (focus +8), while Varsity plays 9 of 18 away and 2 of its 4 elimination games away, so it loses a little (scout −5).
++- The bands hold where the home court applies. `tests/rules.test.js` plays the opener (100 seeded games per level) and,
++  per level, 400 seeded regular-season home games and 400 regular-season away games. Each is a new season's default
++  lineup, the kind's games in turn, and both sides are checked against every band, TOV included. The seeds are fixed, so
++  the result cannot flip. To bring every cell in, with the home court kept at +1.0/+1.5 and the run's edge
++  (`TUNING.runEdge`) at 7:
++  - `MODEL.diff`: C Team 0.04 → 0.025, JV 0 → −0.005, Varsity −0.0175 → 0.
++  - `MODEL.oppDiff`: C Team 0 → 0.005, Varsity 0.04 → 0.03.
++  - `TUNING.oppThree`: 0.015 → 0.02.
++  - `TUNING.levelTurnover.elite`: 0.015 → 0. It touches no shooting band and holds the Varsity's title rate.
++
++  Before, the C Team's Kangs at home shot 47.8 % FG / 36.9 % from three, their visitors 28.7 % from three, the
++  Varsity's Kangs on the road 28.2 % from three, and the Varsity's opponents at home 47.0 % FG.
++
++  FG% / 3P% / TOV per cell now (Kangs · their opponents):
++
++| | home (regular season) | away (regular season) |
++|---|---|---|
++| C Team | 46.4 / 34.5 / 11.4 · 40.3 / 30.4 / 14.5 | 44.6 / 32.4 / 12.6 · 42.5 / 31.2 / 14.5 |
++| JV | 43.3 / 32.3 / 11.6 · 42.9 / 33.3 / 14.8 | 42.0 / 29.7 / 11.0 · 45.9 / 33.7 / 14.7 |
++| Varsity | 44.3 / 33.2 / 13.7 · 42.0 / 32.7 / 12.1 | 42.3 / 31.5 / 13.2 · 46.5 / 32.9 / 12.5 |
++
++- Known gap, for follow-up Task 5b. The elimination games are out of the bands, as they were before the home court:
++  the run's opponents are 7 points stronger. The test plays them as `todo`. With a new season's roster, FG% / 3P%
++  (Kangs · opponents):
++  - C Team: 42.4 / 30.2 · 46.3 / 34.2
++  - JV: 40.3 / 27.8 · 48.2 / 37.6
++  - Varsity: 40.1 / 30.3 · 48.6 / 37.7
++
++  Also for 5b, measured with a probe and not a test: over whole seasons played with the "mix" practice, the Kangs'
++  improved roster shoots 51–56 % FG, 39–44 % from three and up to 79 % at the line, at every level and in every kind of
++  game, before Task 5 as after it. The bands describe a team at the start of the season. Task 5b is to give shooting a
++  saturating curve, so that a developed roster and the run stay realistic.
++- Balance reference from here on (`node scripts/balance.mjs 600`, title % / win %). Before Task 5 (e0a0405) in brackets.
+ 
+ | | none | mix | scout | buyer | perfect | focus |
+ |---|---|---|---|---|---|---|
+-| C Team | 2 / 63 (2 / 62) | 57 / 90 (59 / 90) | 74 / 94 (73 / 95) | 82 / 95 (81 / 95) | 66 / 91 (66 / 92) | 38 / 88 (30 / 86) |
+-| JV | 0 / 38 (0 / 38) | 39 / 82 (41 / 83) | 64 / 89 (63 / 90) | 77 / 91 (74 / 91) | 51 / 86 (48 / 86) | 21 / 77 (23 / 77) |
+-| Varsity | 0 / 24 (0 / 25) | 17 / 71 (19 / 72) | 36 / 81 (41 / 81) | 56 / 84 (57 / 84) | 22 / 75 (24 / 75) | 5 / 64 (8 / 65) |
++| C Team | 0 / 56 (2 / 62) | 51 / 87 (59 / 90) | 66 / 93 (73 / 95) | 77 / 93 (81 / 95) | 60 / 89 (66 / 92) | 24 / 83 (30 / 86) |
++| JV | 0 / 36 (0 / 38) | 43 / 82 (41 / 83) | 59 / 89 (63 / 90) | 73 / 91 (74 / 91) | 48 / 84 (48 / 86) | 21 / 76 (23 / 77) |
++| Varsity | 0 / 25 (0 / 25) | 17 / 72 (19 / 72) | 40 / 81 (41 / 81) | 54 / 84 (57 / 84) | 23 / 76 (24 / 75) | 8 / 65 (8 / 65) |
+ 
++- The C Team is harder than before (its home shooting came down, and its visitors' threes went up), and C Team > JV >
++  Varsity holds for every strategy.
+ - The crowd's level (`src/crowdTension.js crowdLevel`, 0–1) comes from the score margin, the time left, a scoring run (6–0 or more over the last four of the engine's possessions, a trip each way) and the night's stakes, read from the possession as it is drawn, never ahead of it. It sets the ambience bed's gain and brightness (`audio.js crowdGain`: the old fixed bed is level 0.25; mute, the volume and the crowd switch hold; reduced motion glides instead of swelling) and the fans' bounce (`crowd.js bounceLevel`: none extra with reduced motion). The play call adds "That's an 8–0 run for the Kangs." and "Under a minute to play in a 3-point game." in all seven languages, only once the basket or the clock that makes them is drawn. `tests/crowdTension.test.js` holds the curve and the timing; a watched game in the dev build (Playwright, 4×) showed each line with its play resolved and the score already moved.
+diff --git a/src/engine.js b/src/engine.js
+index 4416a79..33facfb 100644
+--- a/src/engine.js
++++ b/src/engine.js
+@@ -887,23 +887,25 @@ export const TUNING = {
+   miss: -0.075,
+   threeMiss: -0.045,
+   block3: 0.035,
+   blockTight: 0.15,
+   block: 0.06,
+   repertoire: 0.025,
+   foulShooting: 0.17,
+   foulCommon: 0.33,
+   turnover: 0.165,
+   careful: 0.15,
+-  oppThree: 0.015,
++  oppThree: 0.02,
+   oppFouls: 0.85,
+-  levelTurnover: { rookie: 0.035, standard: 0.038, elite: 0.015 },
++  // the Varsity's edge is smaller since the home court (Task 5): its shooting terms are pinned by the venue bands,
++  // so its title rate is held here, where no shooting band is touched
++  levelTurnover: { rookie: 0.035, standard: 0.038, elite: 0 },
+   scoutTurnover: 0.015,
+   ftBase: 0.65,
+   packed: 2.5,
+ };
+ /* Washington high-school rules: 8-minute quarters, 4-minute overtimes, a 30-second shot clock, two shots from the 5th
+    team foul of a period, five personal fouls to foul out. The sim plays 16 possessions a quarter and 5 an overtime. */
+ export const RULES = {
+   quarter: 480,
+   overtime: 240,
+   perQuarter: 16,
+@@ -2495,22 +2497,24 @@ export const MODEL = {
+   energyW: 0.15,
+   moraleMid: 65,
+   moraleW: 0.1,
+   chemMid: 60,
+   chemW: 0.1,
+   spaceW: 17,
+   scout: 0.025,
+   boost: 0.04,
+   min: 0.16,
+   max: 0.86,
+-  diff: { rookie: 0.04, standard: 0, elite: -0.0175 },
+-  oppDiff: { rookie: 0, standard: 0.035, elite: 0.04 }, // the visitors' shots
++  // the level's terms, set with the home court so regular-season home and away games stay in the bands
++  // (tests/rules.test.js), each side
++  diff: { rookie: 0.025, standard: -0.005, elite: 0 },
++  oppDiff: { rookie: 0.005, standard: 0.035, elite: 0.03 }, // the visitors' shots
+ };
+ export function modelChance(impacts, { three = false, boost = false, difficulty = 'standard' } = {}) {
+   return cap(
+     MODEL.base +
+       TUNING.miss +
+       (three ? TUNING.threeMiss : 0) +
+       Object.values(impacts).reduce((a, b) => a + b, 0) / 100 +
+       (boost ? MODEL.boost : 0) +
+       (MODEL.diff[difficulty] ?? 0),
+     MODEL.min,
+diff --git a/src/ui/screens/game.js b/src/ui/screens/game.js
+index b77c1f8..8fa1192 100644
+--- a/src/ui/screens/game.js
++++ b/src/ui/screens/game.js
+@@ -19,21 +19,21 @@ import {
+   shot,
+   issueText,
+ } from '../markup.js';
+ import { show } from '../dialogs.js';
+ import { app, arena } from '../page.js';
+ import { render, stage } from '../shell.js';
+ import { avatar } from '../avatar.js';
+ import { playOnce } from '../uiMotion.js';
+ import { gamedayHtml, startingPlan, TACTICS, PACES } from '../views/gameday.js';
+ import { boxTable as boxView } from '../views/boxScore.js';
+-import { bugModel, bugNight } from '../views/scoreBug.js';
++import { bugModel, bugNight, bugRecord } from '../views/scoreBug.js';
+ import { fastBarHtml } from '../views/fastBar.js';
+ import { segmentedHtml } from '../views/picker.js';
+ import { demo } from '../demo.js';
+ import { endscreen } from './season.js';
+ import { nextStepButton } from './home.js';
+ 
+ // The play-by-play is the game's story, so on a desktop it starts open; once the coach closes it (or opens another
+ // drawer, which closes it) it stays as they left it. Kept here, not in the DOM, because render() rebuilds the drawers.
+ let feedOpen = true;
+ if (typeof document !== 'undefined')
+@@ -204,33 +204,34 @@ function scoreBug(m, o) {
+   const p = arena.presentation(),
+     b = bugModel(
+       m,
+       p && arena.event?.number <= m.possession
+         ? { event: arena.event, index: p.index, resolved: p.resolved }
+         : {},
+     ),
+     P = state ? plan() : null,
+     // the night on the bug (views/scoreBug.js bugNight): the game just finished while its last play is shown
+     { stakes, cls: night } = bugNight(state, !!ui.closingMatch),
++    rec = bugRecord(state, !!ui.closingMatch), // without the result of the game still being drawn
+     tag = stakes.line
+       ? esc(up(t(stakes.line.key, stakes.line.params)))
+       : P && state.week >= P.cut
+         ? up(stages().run)
+         : `${esc(up(teamLabel()))} · ${esc(up(tv(o.type || 'Regular Season')))}`,
+     to = Math.max(0, m.timeouts ?? 0);
+   return html`
+     <div class="score-strip bug2k${night}" role="group" aria-label="${esc(t('bug.aria'))}">
+       <span class="bug-tag">${tag}</span>
+       <div class="bug-team home">
+         <img src="${LOGO_WHITE}" alt="">
+         <div class="bug-name">
+-          <b>${esc(up(t('game.kangs')))}</b><small>${state.wins}–${state.losses} · <span class="bug-to" role="img" aria-label="${esc(t('bug.timeouts', { n: to }))}">${[0, 1, 2].map(i => `<i class="${i < to ? 'on' : ''}"></i>`).join('')}</span></small>
++          <b>${esc(up(t('game.kangs')))}</b><small>${rec.wins}–${rec.losses} · <span class="bug-to" role="img" aria-label="${esc(t('bug.timeouts', { n: to }))}">${[0, 1, 2].map(i => `<i class="${i < to ? 'on' : ''}"></i>`).join('')}</span></small>
+         </div>
+         <strong id="live-home">${p?.home ?? m.home}</strong>
+       </div>
+       <div class="bug-mid">
+         <span id="live-period">${esc(b.period)}</span><div class="bug-clock"><strong id="live-clock">${b.clock}</strong><span class="bug-shot" id="live-shot" title="${esc(t('bug.shotTitle'))}"><i>${tu('bug.shot')}</i> <b>${b.shot}</b></span></div>
+       </div>
+       <div class="bug-team away">
+         <strong id="live-away">${p?.away ?? m.away}</strong>
+         <div class="bug-name"><b>${esc(crestText(o.opponent))}</b><small>${esc(o.opponent)}</small></div>
+         ${oppMark(o.opponent, 'bug-logo', `<span class="bug-crest">${esc(crestText(o.opponent)).slice(0, 3)}</span>`)}
+diff --git a/src/ui/shell.js b/src/ui/shell.js
+index 87e38db..84ca7cf 100644
+--- a/src/ui/shell.js
++++ b/src/ui/shell.js
+@@ -135,21 +135,27 @@ export function stage(cls = '', { controls = true } = {}) {
+ // until its result is shown. None while a replay plays in the gym: the row is the live game's, and the season's
+ // headlines (the entry's lines among them) are not what is on the court.
+ function headlines(live) {
+   if (ui.replayEvent) return null;
+   const match = state.match || (live ? ui.closingMatch : null);
+   if (!match) return tickerModel(state);
+   const p = arena.isPlaying() ? arena.presentation() : null,
+     held = !p ? 0 : p.index === 1 && p.resolved ? 0 : p.index === 0 && !p.resolved ? 2 : 1;
+   return tickerModel(
+     { ...state, match },
+-    { home: p?.home, away: p?.away, possession: p ? arena.event?.number : undefined, held },
++    {
++      home: p?.home,
++      away: p?.away,
++      possession: p ? arena.event?.number : undefined,
++      held,
++      closing: !state.match,
++    },
+   );
+ }
+ // The laptop's bar (css/shell.css shows it in full mode): the logo, which opens Home; the four section tabs, each
+ // opening what nav.js tabTarget says (its hub, or the week's current step), with the open section's marked and none on
+ // Home; the headline ticker in the room the window has left (views/ticker.js, ticker.js); the Tokens tile (display
+ // only: the tokens never link to the Shop) and the Next game tile, a matchup that opens Game day (views/nextGame.js);
+ // and Settings and Help as icon buttons named for screen readers. During a live game it is the slim row, in both
+ // modes: the logo as the way Home, the tabs and the ticker (a laptop only) and Settings and Help, with no tiles.
+ function bar(live) {
+   const open = view === HOME ? '' : navGroup(view),
+diff --git a/src/ui/views/scoreBug.js b/src/ui/views/scoreBug.js
+index b8cede0..4060437 100644
+--- a/src/ui/views/scoreBug.js
++++ b/src/ui/views/scoreBug.js
+@@ -62,10 +62,20 @@ export function bugNight(s, closing) {
+   const index = closing ? (s.results?.length ?? 0) - 1 : s.week,
+     stakes = gameStakes(s, index);
+   return {
+     index,
+     stakes,
+     cls: bugThemes(stakes)
+       .map(x => ` bug-night-${x}`)
+       .join(''),
+   };
+ }
++
++/* The Kangs' record on the live bug. While a finished game's last play is still drawn (`closing`), the save already
++   counts its result, so it is taken off again: the record never gives the result away before the play is shown. */
++export function bugRecord(s, closing) {
++  const wins = s?.wins ?? 0,
++    losses = s?.losses ?? 0,
++    last = closing ? s?.results?.at?.(-1) : null;
++  if (!last) return { wins, losses };
++  return { wins: Math.max(0, wins - (last.won ? 1 : 0)), losses: Math.max(0, losses - (last.won ? 0 : 1)) };
++}
+diff --git a/src/ui/views/ticker.js b/src/ui/views/ticker.js
+index 75b4bce..2c441c2 100644
+--- a/src/ui/views/ticker.js
++++ b/src/ui/views/ticker.js
+@@ -67,21 +67,25 @@ function playItems(m, opp, held) {
+   return rows(m.events)
+     .flatMap(e => rows(e?.plays))
+     .reverse()
+     .slice(held)
+     .filter(p => p?.player)
+     .slice(0, PLAYS_SHOWN)
+     .map(p => item('play', playText(p, opp)));
+ }
+ function liveItems(s, shown) {
+   const m = s.match,
+-    opp = rows(s.schedule)[s.week]?.opponent ?? t('game.visitors'),
++    // while a finished game's last possession is drawn (shown.closing) the save's week is the next game's: the game
++    // on the court is the last result's
++    opp =
++      (shown.closing ? rows(s.results).at(-1)?.opponent : rows(s.schedule)[s.week]?.opponent) ??
++      t('game.visitors'),
+     held = Number.isInteger(shown.held) && shown.held > 0 ? shown.held : 0;
+   return [scoreItem(m, opp, shown), ...playItems(m, opp, held)].filter(Boolean);
+ }
+ 
+ // ---- The season ----
+ 
+ // "Won 53–45 at Bothell": the Kangs' score first, and where it was played by the schedule (a result's own `home` is
+ // the Kangs' score).
+ function resultItem(s) {
+   const r = rows(s.results).at(-1);
+diff --git a/tests/rules.test.js b/tests/rules.test.js
+index 5be2521..f9d5516 100644
+--- a/tests/rules.test.js
++++ b/tests/rules.test.js
+@@ -65,58 +65,113 @@ function boxScore(s, onEvent) {
+         T[t].pf++;
+         const who = p.foul.by ?? p.foul.name;
+         pf[t][who] = (pf[t][who] || 0) + 1;
+       }
+     }
+   }
+   for (const t of ['home', 'away']) T[t].outs = Object.values(pf[t]).filter(n => n >= 5).length;
+   return T;
+ }
+ 
++// The bands, per team, over a pile of box scores (sum: `${side}.${stat}` totals over `games` games): a list of the
++// bands it misses, with its figures.
++function bandMisses(sum, games, label) {
++  const misses = [],
++    lines = [];
++  for (const t of ['home', 'away']) {
++    const g = k => sum[`${t}.${k}`] || 0,
++      per = k => g(k) / games,
++      r = {
++        fg: (100 * g('fgm')) / g('fga'),
++        tp: (100 * g('tpm')) / g('tpa'),
++        fta: per('fta'),
++        ft: (100 * g('ftm')) / g('fta'),
++        pf: per('pf'),
++        tov: per('tov'),
++        ftShare: (100 * g('ftm')) / g('pts'),
++        pts: per('pts'),
++        outs: per('outs'),
++      };
++    const tag = `${label} ${t} ${JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(1)])))}`;
++    lines.push(tag);
++    const band = (name, v, lo, hi) => (v >= lo && v <= hi) || misses.push(`${name} ${tag}`);
++    band('FG%', r.fg, 38, 47);
++    band('3P%', r.tp, 29, 35);
++    band('FTA', r.fta, 12, 22);
++    band('FT%', r.ft, 60, 72);
++    band('PF', r.pf, 12, 19);
++    band('TOV', r.tov, 10, 16);
++    band('FT share', r.ftShare, 12, 22);
++    band('points', r.pts, 48, 66);
++    band('foul-outs', r.outs, 0, 0.4);
++  }
++  return { misses, lines };
++}
++const addBox = (sum, T) => {
++  for (const [t, x] of Object.entries(T))
++    for (const [k, v] of Object.entries(x)) sum[`${t}.${k}`] = (sum[`${t}.${k}`] || 0) + v;
++};
++
+ test('box scores stay inside the high-school realism bands at every level (100 seeded games each)', () => {
+   for (const level of LEVELS) {
+     const sum = {};
+-    for (let seed = 1; seed <= GAMES; seed++) {
+-      const s = newGame(level, seed * 7919);
+-      const T = boxScore(s);
+-      for (const [t, x] of Object.entries(T))
+-        for (const [k, v] of Object.entries(x)) sum[`${t}.${k}`] = (sum[`${t}.${k}`] || 0) + v;
+-    }
+-    for (const t of ['home', 'away']) {
+-      const g = k => sum[`${t}.${k}`],
+-        per = k => g(k) / GAMES,
+-        r = {
+-          fg: (100 * g('fgm')) / g('fga'),
+-          tp: (100 * g('tpm')) / g('tpa'),
+-          fta: per('fta'),
+-          ft: (100 * g('ftm')) / g('fta'),
+-          pf: per('pf'),
+-          tov: per('tov'),
+-          ftShare: (100 * g('ftm')) / g('pts'),
+-          pts: per('pts'),
+-          outs: per('outs'),
+-        };
+-      const tag = `${level} ${t} ${JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(1)])))}`;
+-      console.log(tag);
+-      assert.ok(r.fg >= 38 && r.fg <= 47, `FG% ${tag}`);
+-      assert.ok(r.tp >= 29 && r.tp <= 35, `3P% ${tag}`);
+-      assert.ok(r.fta >= 12 && r.fta <= 22, `FTA ${tag}`);
+-      assert.ok(r.ft >= 60 && r.ft <= 72, `FT% ${tag}`);
+-      assert.ok(r.pf >= 12 && r.pf <= 19, `PF ${tag}`);
+-      assert.ok(r.tov >= 10 && r.tov <= 16, `TOV ${tag}`);
+-      assert.ok(r.ftShare >= 12 && r.ftShare <= 22, `FT share ${tag}`);
+-      assert.ok(r.pts >= 48 && r.pts <= 66, `points ${tag}`);
+-      assert.ok(r.outs <= 0.4, `foul-outs ${tag}`);
+-    }
++    for (let seed = 1; seed <= GAMES; seed++) addBox(sum, boxScore(newGame(level, seed * 7919)));
++    const { misses, lines } = bandMisses(sum, GAMES, level);
++    lines.forEach(l => console.log(l));
++    assert.deepEqual(misses, []);
+   }
+ });
+ 
++// The home court (engine.js homeCourt, visitorCourt) and the elimination run's tougher opponents change the shot
++// chances by venue and by game, so the bands are held where a judge reads them over a season: each level's home
++// games and away games of the regular season, and its elimination games, each side. Every seed plays one game of
++// the kind with the default lineup of a new season (the opener's roster), cycling through the kind's games.
++const CELL_GAMES = 400;
++const cellWeeks = (s, cell) => {
++  const cut = E.seasonPlan(s).cut;
++  return s.schedule
++    .map((g, i) => i)
++    .filter(i =>
++      cell === 'elimination'
++        ? i >= cut
++        : i < cut && (cell === 'away' ? s.schedule[i].home === false : s.schedule[i].home !== false),
++    );
++};
++// Elimination games are out of the bands with a new season's roster: the run's opponents are TUNING.runEdge (7) points
++// stronger. A follow-up gives shooting a saturating curve so a practised roster and the run stay realistic.
++const ELIMINATION_TODO =
++  'elimination games: the run’s +7 opponents push both sides out of the bands (follow-up task)';
++for (const cell of ['home', 'away', 'elimination'])
++  test(
++    `box scores stay inside the realism bands in ${cell === 'elimination' ? 'elimination games' : `regular-season ${cell} games`} at every level (${CELL_GAMES} seeded games each)`,
++    cell === 'elimination' ? { todo: ELIMINATION_TODO } : {},
++    () => {
++      const misses = [];
++      for (const level of LEVELS) {
++        const weeks = cellWeeks(E.createGame(data, 'Rules', level, 1), cell),
++          sum = {};
++        assert.ok(weeks.length, `${level} has ${cell} games`);
++        for (let seed = 1; seed <= CELL_GAMES; seed++) {
++          const s = E.createGame(data, 'Rules', level, seed * 7919);
++          s.week = weeks[seed % weeks.length];
++          E.autoLineup(s);
++          E.startMatch(s);
++          addBox(sum, boxScore(s));
++        }
++        const r = bandMisses(sum, CELL_GAMES, `${level} ${cell}`);
++        r.lines.forEach(l => console.log(l));
++        misses.push(...r.misses);
++      }
++      assert.deepEqual(misses, []);
++    },
++  );
++
+ test('team fouls: the bonus from the defense’s 5th foul in a period gives two shots, before it none', () => {
+   let bonus = 0,
+     common = 0;
+   for (let seed = 1; seed <= 30; seed++) {
+     const s = newGame('standard', seed * 131);
+     boxScore(s, (ev, before) => {
+       const [home, away] = ev.plays;
+       // fouls the defense had already committed in this period when each play's foul came
+       const prior = {
+         home: before.away,
+diff --git a/tests/scorebug.test.js b/tests/scorebug.test.js
+index 3c374ad..269b09e 100644
+--- a/tests/scorebug.test.js
++++ b/tests/scorebug.test.js
+@@ -1,15 +1,16 @@
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+ import * as E from '../src/engine.js';
+ import { scorebugData, seasonTrack } from '../src/ui/scorebug.js';
++import { bugRecord } from '../src/ui/views/scoreBug.js';
+ 
+ const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
+ const season = () => {
+   const s = E.createGame(data, 'Bug', 'standard', 7);
+   E.autoLineup(s);
+   return s;
+ };
+ const playOne = s => {
+   E.endBreak(s);
+   E.startMatch(s);
+@@ -40,10 +41,33 @@ test('the bar’s tiles read the next game and the tokens from the save', () =>
+   const s = playOne(season());
+   const d = scorebugData(s);
+   const g = s.schedule[s.week];
+   assert.deepEqual(d, { next: { name: g.opponent, home: !!g.home }, tokens: s.tokens });
+ });
+ test('a finished season has no next game', () => {
+   const s = season();
+   s.finished = true;
+   assert.equal(scorebugData(s).next, null);
+ });
++
++// While a finished game's last possession is still drawn (playback.js closingMatch), the save already holds its result:
++// the bug's record must not count it, or the record gives the result away before the play is in the gym.
++test('the live bug’s record leaves out the result of the game whose last play is still drawn', () => {
++  // Arrange: one game played to its last possession, then that possession
++  const s = season();
++  E.endBreak(s);
++  E.startMatch(s);
++  while (s.match.possession < E.RULES.regulation - 1) E.possession(s);
++  const before = bugRecord(s, false);
++  while (s.match) E.possession(s);
++  const last = s.results.at(-1);
++
++  // Act
++  const closing = bugRecord(s, true),
++    after = bugRecord(s, false);
++
++  // Assert
++  assert.deepEqual(before, { wins: 0, losses: 0 });
++  assert.deepEqual(closing, before, 'the record as it stood before the game');
++  assert.deepEqual(after, last.won ? { wins: 1, losses: 0 } : { wins: 0, losses: 1 });
++  assert.deepEqual(bugRecord({ wins: 2, losses: 1 }, true), { wins: 2, losses: 1 }, 'no results: as saved');
++});
+diff --git a/tests/skills.test.js b/tests/skills.test.js
+index f5c524d..feb6f5f 100644
+--- a/tests/skills.test.js
++++ b/tests/skills.test.js
+@@ -229,34 +229,34 @@ test('the repertoire penalty scales with the share of the tree still locked', ()
+     );
+     assert.equal(away.impacts.repertoire, undefined, 'visitors are not affected');
+   }
+   const f = game(3);
+   f.skills = ALL;
+   E.startMatch(f);
+   assert.equal(E.possession(f).plays[0].impacts.repertoire, 0);
+   assert.ok(Math.abs(E.modelSnapshot(game()).pp.repertoire + E.TUNING.repertoire * 100) < 1e-9);
+   assert.equal(E.modelSnapshot(Object.assign(game(), { skills: ALL })).pp.repertoire, 0);
+ });
+-// The tree's real effect on the make rate is about one point (400 seeded games: +1.1 before the home court, +1.0 with it):
+-// the whole tree takes the repertoire penalty away but also brings more threes. Over 40 games a +1 point bar sat inside
+-// the noise, so this plays 120 and asks for half a point.
++// The tree's real effect on the make rate is about one point (1,200 seeded games: +1.1 before the home court, +1.0
++// with it): the whole tree takes the repertoire penalty away but also brings more threes. Over 40 games a +1 point bar
++// sat inside the noise, so this plays 400 and asks for 0.3 of a point (about two standard deviations below the effect).
+ test('a team with the whole tree makes a higher share of its shots than a basic-only team', () => {
+   const rate = skills => {
+     let made = 0,
+       shots = 0;
+-    for (let seed = 1; seed <= 120; seed++) {
++    for (let seed = 1; seed <= 400; seed++) {
+       const s = game(seed);
+       if (skills) s.skills = skills;
+       E.startMatch(s);
+       while (s.match) {
+         const p = E.possession(s).plays[0];
+         if (p.outcome === 'steal') continue;
+         shots++;
+         if (p.outcome === 'made') made++;
+       }
+     }
+     return made / shots;
+   };
+   const basic = rate(null),
+     full = rate(ALL);
+-  assert.ok(full > basic + 0.005, `full ${full.toFixed(3)} vs basic ${basic.toFixed(3)}`);
++  assert.ok(full > basic + 0.003, `full ${full.toFixed(3)} vs basic ${basic.toFixed(3)}`);
+ });
+diff --git a/tests/standingsView.test.js b/tests/standingsView.test.js
+index 035aad6..885cf2b 100644
+--- a/tests/standingsView.test.js
++++ b/tests/standingsView.test.js
+@@ -1,18 +1,19 @@
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+ import * as E from '../src/engine.js';
+ import { ACHIEVEMENTS } from '../src/achievements.js';
+ import { YOU } from '../src/league.js';
+ import { LANGUAGES, counted, setLanguage, t } from '../src/i18n/index.js';
+ import { standingsRows } from '../src/ui/lists.js';
++import { esc } from '../src/ui/html.js';
+ import {
+   FORM_GAMES,
+   LEADER_STATS,
+   leagueModel,
+   reorderFrom,
+   leadersModel,
+   trophyModel,
+   perGame,
+   progressShare,
+   leagueTableHtml,
+@@ -274,21 +275,22 @@ test('a leader card is a button that opens its player’s profile, named by what
+     model = leadersModel(s),
+     lead = model.cards[0];
+ 
+   // Act
+   const markup = leadersHtml(model, ctx);
+ 
+   // Assert
+   assert.equal(count(markup, '<button class="ld-card" data-action="player"'), LEADER_STATS.length);
+   assert.ok(markup.includes(`data-action="player" data-id="${lead.player.id}" data-stat="ppg"`));
+   assert.ok(markup.includes(`<svg data-portrait="${lead.player.id}"></svg>`), 'the portrait');
+-  assert.ok(markup.includes(t('leaders.ppg')) && markup.includes(lead.player.name));
++  // the name as the markup writes it (escaped: a leader can be called O'Hare)
++  assert.ok(markup.includes(t('leaders.ppg')) && markup.includes(esc(lead.player.name)));
+   // the figure that counts is hidden from a screen reader, which has its own copy that never changes
+   const figure = perGame(lead.value);
+   assert.ok(markup.includes(`<b class="ld-val" aria-hidden="true" data-count="${lead.value}">${figure}</b>`));
+   assert.ok(markup.includes(`<span class="sr-only">${figure}. ${t('leaders.open')}</span>`));
+   assert.ok(!/aria-label=/.test(markup), 'named by its own words');
+   assert.ok(markup.includes(t('leaders.title', { team: ctx.team })));
+   assert.ok(markup.includes(t('leaders.note')));
+ });
+ 
+ test('a stat nobody has yet is a card that says so and opens nothing; estimates say what they are built from', () => {
+diff --git a/tests/ticker.test.js b/tests/ticker.test.js
+index f8ded42..75dd181 100644
+--- a/tests/ticker.test.js
++++ b/tests/ticker.test.js
+@@ -472,10 +472,38 @@ test('a headline’s text is escaped, and no headlines means no ticker', () => {
+     'twice on the track, once in the list',
+   );
+   assert.equal(tickerHtml({ mode: 'season', items: [] }), '');
+   assert.equal(tickerHtml(null), '');
+ });
+ test('the roll is readable and the still form leaves time to read', () => {
+   // WCAG 2.2.2 asks for a way to pause; these are the pace the ticker keeps meanwhile.
+   assert.ok(TICKER_PX_PER_S >= 40 && TICKER_PX_PER_S <= 60, `${TICKER_PX_PER_S} px a second`);
+   assert.ok(TICKER_SWAP_MS >= 5000, `${TICKER_SWAP_MS} ms a headline`);
+ });
++
++// The live ticker while a finished game's last possession is still drawn (shell.js passes the closing match): the save's
++// week has already moved on, so the score line must name the game being drawn, not next week's opponent.
++test('during a game’s last possession the live score names that game’s opponent, not the next one', async () => {
++  // Arrange
++  const E = await import('../src/engine.js'),
++    s = (await import('../scripts/fixtures.mjs')).buildSaves(ROOT).mid;
++  E.autoLineup(s);
++  E.startMatch(s);
++  while (s.match.possession < E.RULES.regulation - 1) E.possession(s);
++  const drawn = s.schedule[s.week].opponent;
++  let m = s.match;
++  while (s.match) {
++    m = s.match;
++    E.possession(s);
++  }
++  const next = s.schedule[s.week]?.opponent;
++
++  // Act
++  const model = tickerModel({ ...s, match: m }, { closing: true }),
++    line = textOf(model, 'score');
++
++  // Assert
++  assert.equal(s.results.at(-1).opponent, drawn);
++  assert.notEqual(next, drawn, 'the fixture’s next game is another school');
++  assert.ok(line.includes(drawn), line);
++  assert.ok(!line.includes(next), line);
++});

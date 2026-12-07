@@ -563,6 +563,7 @@ export default {
     shotType: 'Type de tir',
     space: 'Espace',
     tactics: 'Tactique',
+    court: 'Avantage du terrain',
   },
   stats: {
     assists: 'Passes décisives',
@@ -922,6 +923,8 @@ export default {
       'Three.js affiche le jeu 3D ; des surcouches HTML accessibles gèrent les formulaires et les commandes de l’entraîneur. Les préfabriqués Unity ne s’exécutent pas dans le navigateur : les modèles sous licence inter-moteurs sont importés en GLB.',
     logos:
       'Logos des mascottes adverses fournis par l’équipe du projet à des fins d’identification ; les marques appartiennent à leurs écoles.',
+    rivalry:
+      'Soirées de match : faire de Juanita le rival de la ville des Kangs est un choix du jeu pour sa soirée de rivalité, pas une affirmation sur les vrais lycées.',
   },
   rules: {
     kicker: 'Le manuel de l’entraîneur',
@@ -2418,6 +2421,8 @@ export default {
       'Avec les moyennes actuelles, avant le type de tir et l’espace, un tir typique des Kangs est à environ {{n}} %.',
     note: 'Les interceptions et les contres sont décidés avant la probabilité de tir. C’est un modèle de jeu, pas une prédiction du vrai basket.',
     l: { base: 'Probabilité de départ', diff: 'Difficulté', boost: 'Temps mort', total: 'Tir typique' },
+    court:
+      "Avantage du terrain : le public vaut {{home}} pp aux tirs de l'équipe qui reçoit, {{big}} pp contre Juanita ou en phase à élimination. À l'extérieur, c'est l'adversaire qui en profite ; sur terrain neutre, personne. Prochain match : Kangs {{pp}} pp, visiteurs {{opp}} pp.",
   },
   code: {
     kicker: 'Code de saison',
@@ -2599,5 +2604,23 @@ export default {
     on: '{{a}} a cinq fautes, mais personne ne peut entrer : il continue de jouer.',
     oppOut: '{{a}} est exclu pour cinq fautes.',
     stay: '{{a}} est exclu pour cinq fautes ; {{b}} reste en jeu.',
+  },
+  stakes: {
+    opener: 'Match d’ouverture',
+    finale: 'Dernier match de la saison régulière',
+    senior: 'Soirée des seniors',
+    rivalry: 'Rivaux de la ville : {{opp}}',
+    run: 'Gagner ou rentrer',
+    clinchState: 'Gagnez et c’est le parcours de l’État',
+    clinchTitle: 'Gagnez et c’est le parcours du titre',
+    rivalryNight: 'Soirée de rivalité',
+  },
+  crowd: {
+    runUs: 'Les Kangs signent un {{n}}–0.',
+    runUsAn: 'Les Kangs signent un {{n}}–0.',
+    runThem: '{{opp}} signe un {{n}}–0.',
+    runThemAn: '{{opp}} signe un {{n}}–0.',
+    finalMinute: "Moins d'une minute à jouer, {{n}} points d'écart.",
+    finalMinuteTied: "Moins d'une minute à jouer, et c'est l'égalité.",
   },
 };

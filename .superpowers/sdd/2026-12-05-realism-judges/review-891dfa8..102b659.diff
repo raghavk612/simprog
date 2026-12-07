@@ -1,0 +1,1310 @@
+# Review package: 891dfa8..102b659
+
+## Commits
+102b659 feat: game nights and stakes on the score bug
+
+## Files changed
+ src/a11y.css                   |  19 ++++
+ src/i18n/locales/en.js         |  11 ++
+ src/i18n/locales/es.js         |  11 ++
+ src/i18n/locales/fr.js         |  11 ++
+ src/i18n/locales/hi.js         |  11 ++
+ src/i18n/locales/it.js         |  11 ++
+ src/i18n/locales/ja.js         |  11 ++
+ src/i18n/locales/zh.js         |  10 ++
+ src/stakes.js                  |  79 +++++++++++++++
+ src/theme.css                  |  60 +++++++++++
+ src/ui/css/gameday.compact.css |   6 +-
+ src/ui/css/gameday.css         |  38 +++++++
+ src/ui/dialogs.js              |   1 +
+ src/ui/screens/game.js         |  13 ++-
+ src/ui/views/gameday.js        |  11 ++
+ src/ui/views/ticker.js         |  11 +-
+ tests/i18n.test.js             |   4 +
+ tests/stakes.test.js           | 223 +++++++++++++++++++++++++++++++++++++++++
+ tests/ticker.test.js           |   3 +-
+ 19 files changed, 535 insertions(+), 9 deletions(-)
+
+## Diff
+diff --git a/src/a11y.css b/src/a11y.css
+index 2abeff2..f65b847 100644
+--- a/src/a11y.css
++++ b/src/a11y.css
+@@ -95,20 +95,21 @@
+     .pb-name,
+     .pb-tag,
+     .pb-meter-l,
+     .pb-total > dt,
+     .pb-meter-v,
+     .pb-total > dd,
+     .week-done > h1,
+     .gd-name,
+     .gd-vs,
+     .gd-where,
++    .gd-stakes > span,
+     .gd-h,
+     .gd-row > dt,
+     .gd-n,
+     .gd-style,
+     .gd-w,
+     .gd-us-n,
+     .gd-them-n,
+     .gd-odds,
+     .gd-plan-badge,
+     .gd-plan-name,
+@@ -324,20 +325,27 @@ html.a11y-high-contrast :is(#arena, .landing, body.live-match .content, .d3-stag
+   --br-shooter-text: #ff9f1c;
+   --br-slasher-text: #ff8f9b;
+   --br-post-text: #80b3ff;
+   --ses-shooting: #ff9f1c;
+   --ses-defense: #80b3ff;
+   --ses-recovery: #19c3a3;
+   --ses-study: #b9a3ff;
+   --ses-bond: #ff8cbd;
+   --ses-fundraise: #7bd94a;
+   --ses-film: #ff8f9b;
++  /* Game nights (theme.css --night-*): 7:1 or better on the black page, black ink on the fills. */
++  --night-run: #ffe28a;
++  --night-run-ink: #000000;
++  --night-rival: #ff8f9b;
++  --night-rival-ink: #000000;
++  --night-senior: #ffffff;
++  --night-senior-ink: #000000;
+ }
+ .a11y-high-contrast body {
+   background: #000;
+ }
+ .a11y-high-contrast .card,
+ .a11y-high-contrast .table-wrap,
+ .a11y-high-contrast .quick,
+ .a11y-high-contrast .metrics,
+ .a11y-high-contrast .season-path,
+ .a11y-high-contrast .choice,
+@@ -537,20 +545,30 @@ button.small,
+   border: 2px solid #fff !important;
+ }
+ .a11y-high-contrast .bug2k .bug-name b,
+ .a11y-high-contrast .bug2k strong,
+ .a11y-high-contrast .bug2k small,
+ .a11y-high-contrast .bug2k .bug-mid span,
+ .a11y-high-contrast .bug-tag,
+ .a11y-high-contrast .bug-slogan {
+   color: #fff !important;
+ }
++/* Game nights: a filled tag keeps its own ink on its night colour (theme.css). */
++.a11y-high-contrast .bug2k.bug-night-run .bug-tag {
++  color: var(--night-run-ink) !important;
++}
++.a11y-high-contrast .bug2k.bug-night-senior .bug-tag {
++  color: var(--night-senior-ink) !important;
++}
++.a11y-high-contrast .gd-stakes > span {
++  outline: 1px solid var(--ink);
++}
+ .a11y-high-contrast .bug2k .bug-fouls {
+   color: #fff !important;
+   background: #000 !important;
+   border: 2px solid #fff !important;
+ }
+ .a11y-high-contrast .bug2k .bug-bonus,
+ .a11y-high-contrast .box-out {
+   color: #000 !important;
+   background: #ffe28a !important;
+ }
+@@ -1802,20 +1820,21 @@ dialog:has(.settings) .modal-content {
+ }
+ @media (forced-colors: active) {
+   .gd-mu::before,
+   .gd-mu-art,
+   .gd-plan-art > .ka-art {
+     display: none;
+   }
+   .gd-mu,
+   .gd-ready,
+   .gd-where,
++  .gd-stakes > span,
+   .gd-plan-badge,
+   .gd-plan-check,
+   .gd-bar,
+   .gd-sb {
+     border: 1px solid CanvasText;
+   }
+   .gd-plan-art {
+     height: 44px;
+   }
+   .gd-plan[aria-pressed='true'] {
+diff --git a/src/i18n/locales/en.js b/src/i18n/locales/en.js
+index a9f1ede..741219f 100644
+--- a/src/i18n/locales/en.js
++++ b/src/i18n/locales/en.js
+@@ -897,20 +897,22 @@ export default {
+     kangs: '{{link}} — school program identity and context.',
+     nfhs: '{{link}} — introductory rulebook reference; detailed officiating is abstracted in the game.',
+     fbla: '{{event}} and {{guidelines}} guidelines and rubric — Road to the Championship topic.',
+     ecoquest: 'The settings, synthesized-sound and language-switching approach is adapted from {{link}}.',
+     generated:
+       'Court, basketball, stylized characters, jerseys, interface and synthesized sounds are generated in code. Characters are not likenesses of real students. Developed with AI coding assistance (OpenAI Codex). No official school endorsement.',
+     render:
+       'Three.js renders the 3D game; accessible HTML overlays handle forms and coaching controls. Unity prefab files are not run in the browser: licensed cross-engine models are imported as GLB.',
+     logos:
+       'Opponent mascot logos supplied by the project team for identification; marks belong to their schools.',
++    rivalry:
++      'Game nights: Juanita as the Kangs’ crosstown rival is the game’s own choice for its rivalry night, not a claim about the real schools.',
+   },
+   rules: {
+     kicker: 'The coach’s handbook',
+   },
+   profile: {
+     kicker: 'Player profile · #{{n}}',
+     risk: 'Injury risk',
+     injured: 'Simulated injury: {{n}} recovery steps remaining.',
+     healthy: 'Available health status is fictional; no private athlete information is used.',
+     release: 'Release from roster',
+@@ -2305,11 +2307,20 @@ export default {
+   },
+   sub: {
+     sit: '{{a}} sits with {{pf}} fouls; {{b}} checks in.',
+     back: '{{a}} checks back in for {{b}}.',
+     out: '{{a}} fouls out; {{b}} checks in.',
+     gone: '{{a}} fouls out.',
+     on: '{{a}} has five fouls, but nobody can come in: he plays on.',
+     oppOut: '{{a}} fouls out.',
+     stay: '{{a}} fouls out; {{b}} stays in.',
+   },
++  stakes: {
++    opener: 'Season opener',
++    finale: 'Regular-season finale',
++    senior: 'Senior Night',
++    rivalry: 'Crosstown rivals: {{opp}}',
++    run: 'Win or go home',
++    clinchState: 'Win and you’re in the State run',
++    clinchTitle: 'Win and you’re in the Title run',
++  },
+ };
+diff --git a/src/i18n/locales/es.js b/src/i18n/locales/es.js
+index 08588ca..f153b40 100644
+--- a/src/i18n/locales/es.js
++++ b/src/i18n/locales/es.js
+@@ -907,20 +907,22 @@ export default {
+     kangs: '{{link}} — identidad y contexto del programa de la escuela.',
+     nfhs: '{{link}} — referencia introductoria del reglamento; el arbitraje detallado se simplifica en el juego.',
+     fbla: '{{event}} y las pautas y la rúbrica de {{guidelines}} — tema «El camino al campeonato».',
+     ecoquest: 'El enfoque de ajustes, sonido sintetizado y cambio de idioma está adaptado de {{link}}.',
+     generated:
+       'La cancha, el balón, los personajes estilizados, las camisetas, la interfaz y los sonidos sintetizados se generan con código. Los personajes no son retratos de estudiantes reales. Desarrollado con ayuda de programación con IA (OpenAI Codex). Sin respaldo oficial de la escuela.',
+     render:
+       'Three.js dibuja el juego 3D; las capas HTML accesibles gestionan los formularios y los controles del entrenador. Los prefabs de Unity no se ejecutan en el navegador: los modelos con licencia entre motores se importan como GLB.',
+     logos:
+       'Logotipos de las mascotas rivales aportados por el equipo del proyecto para su identificación; las marcas pertenecen a sus escuelas.',
++    rivalry:
++      'Noches de partido: que Juanita sea el rival de la ciudad de los Kangs es una elección del juego para su noche de rivalidad, no una afirmación sobre los colegios reales.',
+   },
+   rules: {
+     kicker: 'El manual del entrenador',
+   },
+   profile: {
+     kicker: 'Perfil del jugador · #{{n}}',
+     risk: 'Riesgo de lesión',
+     injured: 'Lesión simulada: quedan {{n}} pasos de recuperación.',
+     healthy: 'El estado de salud mostrado es ficticio; no se usa información privada de ningún deportista.',
+     release: 'Dar de baja de la plantilla',
+@@ -2522,11 +2524,20 @@ export default {
+   },
+   sub: {
+     sit: '{{a}} se sienta con {{pf}} faltas; entra {{b}}.',
+     back: '{{a}} vuelve a la pista por {{b}}.',
+     out: '{{a}} queda eliminado por faltas; entra {{b}}.',
+     gone: '{{a}} queda eliminado por faltas.',
+     on: '{{a}} tiene cinco faltas, pero no hay nadie para entrar: sigue jugando.',
+     oppOut: '{{a}} queda eliminado por faltas.',
+     stay: '{{a}} queda eliminado por faltas; {{b}} sigue en pista.',
+   },
++  stakes: {
++    opener: 'Inicio de temporada',
++    finale: 'Cierre de la temporada regular',
++    senior: 'Noche de despedida',
++    rivalry: 'Rivales de la ciudad: {{opp}}',
++    run: 'Ganar o irse a casa',
++    clinchState: 'Gana y entras en la fase estatal',
++    clinchTitle: 'Gana y entras en la fase por el título',
++  },
+ };
+diff --git a/src/i18n/locales/fr.js b/src/i18n/locales/fr.js
+index b0cd098..61745bf 100644
+--- a/src/i18n/locales/fr.js
++++ b/src/i18n/locales/fr.js
+@@ -915,20 +915,22 @@ export default {
+     nfhs: '{{link}} — référence d’introduction au règlement ; l’arbitrage détaillé est simplifié dans le jeu.',
+     fbla: '{{event}} et les consignes et la grille de {{guidelines}} — thème « La route vers le championnat ».',
+     ecoquest:
+       'L’approche des réglages, du son synthétisé et du changement de langue est adaptée de {{link}}.',
+     generated:
+       'Le terrain, le ballon, les personnages stylisés, les maillots, l’interface et les sons synthétisés sont générés par du code. Les personnages ne sont pas des portraits d’élèves réels. Développé avec l’aide d’un assistant de programmation IA (OpenAI Codex). Sans l’aval officiel de l’école.',
+     render:
+       'Three.js affiche le jeu 3D ; des surcouches HTML accessibles gèrent les formulaires et les commandes de l’entraîneur. Les préfabriqués Unity ne s’exécutent pas dans le navigateur : les modèles sous licence inter-moteurs sont importés en GLB.',
+     logos:
+       'Logos des mascottes adverses fournis par l’équipe du projet à des fins d’identification ; les marques appartiennent à leurs écoles.',
++    rivalry:
++      'Soirées de match : faire de Juanita le rival de la ville des Kangs est un choix du jeu pour sa soirée de rivalité, pas une affirmation sur les vrais lycées.',
+   },
+   rules: {
+     kicker: 'Le manuel de l’entraîneur',
+   },
+   profile: {
+     kicker: 'Profil du joueur · #{{n}}',
+     risk: 'Risque de blessure',
+     injured: 'Blessure simulée : {{n}} étapes de récupération restantes.',
+     healthy: 'L’état de santé indiqué est fictif ; aucune information privée sur un athlète n’est utilisée.',
+     release: 'Libérer de l’effectif',
+@@ -2591,11 +2593,20 @@ export default {
+   },
+   sub: {
+     sit: '{{a}} s’assoit avec {{pf}} fautes ; {{b}} entre.',
+     back: '{{a}} revient en jeu à la place de {{b}}.',
+     out: '{{a}} est exclu pour cinq fautes ; {{b}} entre.',
+     gone: '{{a}} est exclu pour cinq fautes.',
+     on: '{{a}} a cinq fautes, mais personne ne peut entrer : il continue de jouer.',
+     oppOut: '{{a}} est exclu pour cinq fautes.',
+     stay: '{{a}} est exclu pour cinq fautes ; {{b}} reste en jeu.',
+   },
++  stakes: {
++    opener: 'Match d’ouverture',
++    finale: 'Dernier match de la saison régulière',
++    senior: 'Soirée des seniors',
++    rivalry: 'Rivaux de la ville : {{opp}}',
++    run: 'Gagner ou rentrer',
++    clinchState: 'Une victoire et vous êtes dans le parcours de l’État',
++    clinchTitle: 'Une victoire et vous êtes dans le parcours pour le titre',
++  },
+ };
+diff --git a/src/i18n/locales/hi.js b/src/i18n/locales/hi.js
+index a31a753..51fc6c1 100644
+--- a/src/i18n/locales/hi.js
++++ b/src/i18n/locales/hi.js
+@@ -888,20 +888,22 @@ export default {
+     kangs: '{{link}} — स्कूल के प्रोग्राम की पहचान और संदर्भ।',
+     nfhs: '{{link}} — नियमों का आरंभिक संदर्भ; खेल में विस्तृत रेफ़री-निर्णयों को सरल कर दिया गया है।',
+     fbla: '{{event}} और {{guidelines}} के दिशानिर्देश तथा मूल्यांकन-तालिका — “चैंपियनशिप की राह” विषय।',
+     ecoquest: 'सेटिंग्स, संश्लेषित ध्वनि और भाषा-बदलाव का तरीक़ा {{link}} से अपनाया गया है।',
+     generated:
+       'कोर्ट, बास्केटबॉल, शैलीबद्ध किरदार, जर्सियाँ, इंटरफ़ेस और संश्लेषित ध्वनियाँ कोड से बनाई गई हैं। किरदार असली छात्रों की तस्वीर नहीं हैं। AI कोडिंग सहायता (OpenAI Codex) से विकसित। स्कूल का कोई आधिकारिक समर्थन नहीं।',
+     render:
+       'Three.js 3D खेल बनाता है; सुलभ HTML परतें फ़ॉर्म और कोचिंग नियंत्रण संभालती हैं। Unity प्रीफ़ैब ब्राउज़र में नहीं चलते: लाइसेंस वाले क्रॉस-इंजन मॉडल GLB के रूप में आयात किए जाते हैं।',
+     logos:
+       'विरोधी टीमों के मैस्कॉट लोगो परियोजना टीम ने पहचान के लिए उपलब्ध कराए हैं; चिह्न उनके स्कूलों के हैं।',
++    rivalry:
++      'मैच की रातें: Juanita को Kangs का शहर का प्रतिद्वंद्वी बनाना खेल का अपना चुनाव है, असली स्कूलों के बारे में कोई दावा नहीं।',
+   },
+   rules: {
+     kicker: 'कोच की पुस्तिका',
+   },
+   profile: {
+     kicker: 'खिलाड़ी प्रोफ़ाइल · #{{n}}',
+     risk: 'चोट का जोखिम',
+     injured: 'सिम्युलेटेड चोट: रिकवरी के {{n}} चरण बाक़ी हैं।',
+     healthy: 'दिखाई गई सेहत की स्थिति काल्पनिक है; किसी खिलाड़ी की निजी जानकारी का उपयोग नहीं किया गया है।',
+     release: 'रोस्टर से हटाएँ',
+@@ -2475,11 +2477,20 @@ export default {
+   },
+   sub: {
+     sit: '{{a}} {{pf}} फाउल के साथ बेंच पर बैठते हैं; {{b}} अंदर आते हैं।',
+     back: '{{a}} {{b}} की जगह फिर से कोर्ट पर आते हैं।',
+     out: '{{a}} पाँच फाउल के साथ बाहर; {{b}} अंदर आते हैं।',
+     gone: '{{a}} पाँच फाउल के साथ बाहर।',
+     on: '{{a}} के पाँच फाउल हो गए, पर अंदर आने के लिए कोई नहीं है: वे खेलते रहते हैं।',
+     oppOut: '{{a}} पाँच फाउल के साथ बाहर।',
+     stay: '{{a}} पाँच फाउल के साथ बाहर; {{b}} कोर्ट पर बने रहते हैं।',
+   },
++  stakes: {
++    opener: 'सीज़न का पहला मैच',
++    finale: 'नियमित सीज़न का आख़िरी मैच',
++    senior: 'सीनियर नाइट',
++    rivalry: 'शहर के प्रतिद्वंद्वी: {{opp}}',
++    run: 'जीतो या घर जाओ',
++    clinchState: 'जीतो और राज्य चरण में पहुँचो',
++    clinchTitle: 'जीतो और ख़िताबी चरण में पहुँचो',
++  },
+ };
+diff --git a/src/i18n/locales/it.js b/src/i18n/locales/it.js
+index 799cdf4..4c5b039 100644
+--- a/src/i18n/locales/it.js
++++ b/src/i18n/locales/it.js
+@@ -913,20 +913,22 @@ export default {
+     kangs: '{{link}} — identità e contesto del programma della scuola.',
+     nfhs: '{{link}} — riferimento introduttivo al regolamento; l’arbitraggio dettagliato è semplificato nel gioco.',
+     fbla: '{{event}} e le linee guida e la griglia di valutazione {{guidelines}} — tema «La strada verso il campionato».',
+     ecoquest: 'L’impostazione di opzioni, suoni sintetizzati e cambio lingua è adattata da {{link}}.',
+     generated:
+       'Campo, pallone, personaggi stilizzati, maglie, interfaccia e suoni sintetizzati sono generati da codice. I personaggi non sono ritratti di studenti reali. Sviluppato con l’aiuto di un assistente di programmazione basato su IA (OpenAI Codex). Nessuna approvazione ufficiale della scuola.',
+     render:
+       'Three.js disegna il gioco 3D; livelli HTML accessibili gestiscono i moduli e i comandi dell’allenatore. I prefab di Unity non vengono eseguiti nel browser: i modelli con licenza tra motori vengono importati come GLB.',
+     logos:
+       'Loghi delle mascotte avversarie forniti dal team del progetto a scopo identificativo; i marchi appartengono alle rispettive scuole.',
++    rivalry:
++      'Serate di partita: Juanita come rivale cittadina dei Kangs è una scelta del gioco per la sua serata di rivalità, non un’affermazione sulle scuole reali.',
+   },
+   rules: {
+     kicker: 'Il manuale dell’allenatore',
+   },
+   profile: {
+     kicker: 'Profilo del giocatore · #{{n}}',
+     risk: 'Rischio infortunio',
+     injured: 'Infortunio simulato: restano {{n}} passi di recupero.',
+     healthy: 'Lo stato di salute mostrato è fittizio; non vengono usate informazioni private sugli atleti.',
+     release: 'Svincola dalla rosa',
+@@ -2545,11 +2547,20 @@ export default {
+   },
+   sub: {
+     sit: '{{a}} si siede con {{pf}} falli; entra {{b}}.',
+     back: '{{a}} rientra al posto di {{b}}.',
+     out: '{{a}} esce per cinque falli; entra {{b}}.',
+     gone: '{{a}} esce per cinque falli.',
+     on: '{{a}} ha cinque falli, ma non c’è nessuno che possa entrare: resta in campo.',
+     oppOut: '{{a}} esce per cinque falli.',
+     stay: '{{a}} esce per cinque falli; {{b}} resta in campo.',
+   },
++  stakes: {
++    opener: 'Partita d’esordio',
++    finale: 'Ultima della stagione regolare',
++    senior: 'Serata dei senior',
++    rivalry: 'Rivali cittadini: {{opp}}',
++    run: 'Vincere o andare a casa',
++    clinchState: 'Vinci e sei nella fase statale',
++    clinchTitle: 'Vinci e sei nella fase per il titolo',
++  },
+ };
+diff --git a/src/i18n/locales/ja.js b/src/i18n/locales/ja.js
+index 0259dcf..81ed62e 100644
+--- a/src/i18n/locales/ja.js
++++ b/src/i18n/locales/ja.js
+@@ -889,20 +889,22 @@ export default {
+       '{{link}}（WPA Network のチームウィジェット）— 公開されている{{season}}年のバーシティ、JV、Cチームのロスター、日程、最終スコア。「Kangs の実データ」をご覧ください。',
+     kangs: '{{link}} — 学校のプログラムの個性と背景。',
+     nfhs: '{{link}} — ルールの入門的な参考資料。詳細な審判の判定はゲーム内で簡略化しています。',
+     fbla: '{{event}}と {{guidelines}} のガイドラインおよび評価基準 — 「チャンピオンシップへの道」のテーマ。',
+     ecoquest: '設定、合成サウンド、言語切り替えの考え方は {{link}} を参考に取り入れています。',
+     generated:
+       'コート、ボール、デフォルメされたキャラクター、ユニフォーム、インターフェース、合成サウンドはコードで生成しています。キャラクターは実在の生徒の似顔絵ではありません。AIコーディング支援（OpenAI Codex）を使って開発しました。学校の公式な承認はありません。',
+     render:
+       'Three.js が3Dゲームを描画し、アクセシブルなHTMLのオーバーレイがフォームとコーチの操作を担当します。Unityのプレハブはブラウザでは実行されません。ライセンスされたエンジン間共通モデルはGLBとして読み込まれます。',
+     logos: '対戦校のマスコットロゴはプロジェクトチームが識別目的で提供したものです。商標は各校に帰属します。',
++    rivalry:
++      '試合の夜：Juanita を Kangs の同じ街のライバルとしたのはライバル戦のためのゲーム上の選択で、実在の学校についての主張ではありません。',
+   },
+   rules: {
+     kicker: 'コーチのハンドブック',
+   },
+   profile: {
+     kicker: '選手プロフィール · #{{n}}',
+     risk: '怪我のリスク',
+     injured: '模擬の負傷：回復まであと {{n}} ステップ。',
+     healthy: '表示されている健康状態は架空のものです。アスリートの個人情報は一切使用していません。',
+     release: 'ロスターから外す',
+@@ -2465,11 +2467,20 @@ export default {
+   },
+   sub: {
+     sit: '{{a}}は{{pf}}ファウルでベンチへ。{{b}}が入る。',
+     back: '{{a}}が{{b}}に代わってコートに戻る。',
+     out: '{{a}}は5ファウルで退場。{{b}}が入る。',
+     gone: '{{a}}は5ファウルで退場。',
+     on: '{{a}}は5ファウルだが、代わりに入れる選手がいない。そのまま出場を続ける。',
+     oppOut: '{{a}}は5ファウルで退場。',
+     stay: '{{a}}は5ファウルで退場。{{b}}がそのまま残る。',
+   },
++  stakes: {
++    opener: '開幕戦',
++    finale: 'レギュラーシーズン最終戦',
++    senior: 'シニアナイト',
++    rivalry: '同じ街のライバル：{{opp}}',
++    run: '負けたら終わり',
++    clinchState: '勝てば州大会へ',
++    clinchTitle: '勝てば優勝決定戦へ',
++  },
+ };
+diff --git a/src/i18n/locales/zh.js b/src/i18n/locales/zh.js
+index 5cd7c57..dd4f179 100644
+--- a/src/i18n/locales/zh.js
++++ b/src/i18n/locales/zh.js
+@@ -850,20 +850,21 @@ export default {
+       '{{link}}（WPA Network 球队小组件）— 公开的 {{season}} 赛季 Varsity、JV 和 C 队名单、赛程与最终比分。参见“Kangs 真实数据”。',
+     kangs: '{{link}} — 学校球队项目的标识与背景。',
+     nfhs: '{{link}} — 规则入门参考；游戏中对详细裁判规则做了简化。',
+     fbla: '{{event}}以及 {{guidelines}} 的指南与评分标准 — “通往冠军之路”主题。',
+     ecoquest: '设置、合成音效和语言切换的思路改编自 {{link}}。',
+     generated:
+       '球场、篮球、风格化角色、球衣、界面和合成音效均由代码生成。角色并非真实学生的肖像。在 AI 编程助手（OpenAI Codex）的协助下开发。未获学校官方认可。',
+     render:
+       'Three.js 负责渲染 3D 游戏；无障碍的 HTML 层负责表单和教练操作。Unity 预制件不会在浏览器中运行：获得许可的跨引擎模型以 GLB 格式导入。',
+     logos: '对手校吉祥物标志由项目团队提供，仅用于识别；商标归各校所有。',
++    rivalry: '比赛之夜：把 Juanita 设为 Kangs 的同城对手是游戏为对手之夜所做的选择，并非对真实学校的说法。',
+   },
+   rules: {
+     kicker: '教练手册',
+   },
+   profile: {
+     kicker: '球员档案 · #{{n}}',
+     risk: '受伤风险',
+     injured: '模拟伤病：还需 {{n}} 个恢复步骤。',
+     healthy: '此处显示的健康状态是虚构的；未使用任何运动员的私人信息。',
+     release: '从名单中解约',
+@@ -2315,11 +2316,20 @@ export default {
+   },
+   sub: {
+     sit: '{{a}}背负{{pf}}次犯规下场休息，{{b}}替补上场。',
+     back: '{{a}}换下{{b}}，重新上场。',
+     out: '{{a}}五犯离场，{{b}}替补上场。',
+     gone: '{{a}}五犯离场。',
+     on: '{{a}}已经五次犯规，但无人可以替换：他继续比赛。',
+     oppOut: '{{a}}五犯离场。',
+     stay: '{{a}}五犯离场，{{b}}留在场上。',
+   },
++  stakes: {
++    opener: '揭幕战',
++    finale: '常规赛收官战',
++    senior: '毕业生之夜',
++    rivalry: '同城对手：{{opp}}',
++    run: '不胜即淘汰',
++    clinchState: '赢下就进入州赛阶段',
++    clinchTitle: '赢下就进入冠军争夺阶段',
++  },
+ };
+diff --git a/src/stakes.js b/src/stakes.js
+new file mode 100644
+index 0000000..b52cecd
+--- /dev/null
++++ b/src/stakes.js
+@@ -0,0 +1,79 @@
++// Game nights: what a game on the schedule means before it is played, read from the save and nothing else (pure, no
++// DOM), so Game day's stakes line, the score bug's theme, the ticker and later the crowd, the assistant's advice, the
++// athletic director's goals and the gym's banners all read one answer.
++//
++//   opener   the first game of the schedule
++//   rivalry  the opponent is Juanita, the other Kirkland high school and the Kangs' most frequent league opponent. The
++//            rivalry is the game's own choice (the credits say so), not a claim about the real schools.
++//   senior   Senior Night: the last home game before the elimination run (engine.js lastHomeGame, the game that
++//            unlocks the Senior Night jersey)
++//   run      an elimination game: the last four games of the schedule (engine.js seasonPlan cut)
++//   finale   the last regular-season game, the one before the run
++//   clinch   one more win reaches the qualifying gate (seasonPlan need): before this game the Kangs have need − 1 wins
++//            in the regular season, so this game decides it. Not shown once the gate is reached (no win is needed) or
++//            when it can no longer be reached (then the wins are below need − 1 with too few games left, or the gate
++//            already failed), and not for a game whose earlier results are not all known yet.
++//
++// `line` is the one sentence a screen shows, picked from the tags by LINE_PRIORITY: an elimination game says "Win or
++// go home" even against Juanita. `tags` lists every tag that applies, in that same order.
++import { seasonPlan, lastHomeGame } from './engine.js';
++
++export const RIVAL = 'Juanita';
++export const STAKES_TAGS = ['run', 'clinch', 'rivalry', 'senior', 'finale', 'opener'];
++export const LINE_PRIORITY = STAKES_TAGS;
++// The score bug's themes: gold for the run, a second accent stripe for the rivalry, white for Senior Night. They
++// combine (an elimination game against Juanita is gold with the rival's stripe); the other tags keep the usual bug.
++export const BUG_THEMES = ['run', 'rivalry', 'senior'];
++
++const NONE = Object.freeze({ tags: Object.freeze([]), line: null });
++
++/* Wins in the regular season before game `i`, or null when a result before it is missing (a game still to come). */
++function winsBefore(s, i, cut) {
++  const results = Array.isArray(s.results) ? s.results : [];
++  if (results.length < i) return null;
++  let wins = 0;
++  for (let k = 0; k < Math.min(i, cut); k++) if (results[k]?.won) wins++;
++  return wins;
++}
++
++function lineFor(tag, s, game) {
++  switch (tag) {
++    case 'run':
++      return { key: 'stakes.run', params: {} };
++    case 'clinch':
++      return {
++        key: (s.level ?? 'varsity') === 'varsity' ? 'stakes.clinchState' : 'stakes.clinchTitle',
++        params: {},
++      };
++    case 'rivalry':
++      return { key: 'stakes.rivalry', params: { opp: game.opponent } };
++    default:
++      return { key: `stakes.${tag}`, params: {} };
++  }
++}
++
++/* What game `weekIndex` of the schedule means: { tags, line: { key, params } | null }. A save without a schedule, an
++   index off the schedule or an old save without results gives no tags (never a throw). */
++export function gameStakes(s, weekIndex) {
++  const schedule = s?.schedule;
++  if (!Array.isArray(schedule) || !Number.isInteger(weekIndex)) return NONE;
++  const game = schedule[weekIndex];
++  if (weekIndex < 0 || !game) return NONE;
++  const P = seasonPlan(s),
++    found = new Set();
++  if (weekIndex >= P.cut) found.add('run');
++  else {
++    const wins = winsBefore(s, weekIndex, P.cut);
++    if (wins !== null && wins === P.need - 1) found.add('clinch');
++    if (weekIndex === P.cut - 1) found.add('finale');
++    if (weekIndex === lastHomeGame(s)) found.add('senior');
++  }
++  if (game.opponent === RIVAL) found.add('rivalry');
++  if (weekIndex === 0) found.add('opener');
++  const tags = STAKES_TAGS.filter(tag => found.has(tag)),
++    first = LINE_PRIORITY.find(tag => found.has(tag));
++  return { tags, line: first ? lineFor(first, s, game) : null };
++}
++
++/* The score bug's themes for these stakes, from BUG_THEMES ([] for an ordinary night). */
++export const bugThemes = stakes => BUG_THEMES.filter(tag => stakes?.tags?.includes(tag));
+diff --git a/src/theme.css b/src/theme.css
+index 42c0480..c1cbb21 100644
+--- a/src/theme.css
++++ b/src/theme.css
+@@ -87,20 +87,30 @@ body.live-match .content,
+   --art-dark: #0b0c10;
+   --art-ink: #ffffff;
+   --art-focus: #f2b233;
+   --pc-face-1: #8d57dd;
+   --pc-face-2: #5b34a0;
+   --pc-face-3: #2a1650;
+   --pc-plate: #110d1b;
+   --pc-ink-2: #e0d6ff;
+   --pc-energy: #62cc90;
+   --pc-morale: #9bc4ff;
++  /* Game nights (src/stakes.js): the score bug's themes and Game day's stakes plate, each with an -ink for text on it.
++     Gold for the elimination run, the rival's red as a second stripe beside the Kangs' purple, white for Senior Night.
++     Both places are dark in either theme (the live game and the drawn matchup slab); 4.5:1 or better as text on the
++     dark panels, and the inks on the fills. */
++  --night-run: #f2b233;
++  --night-run-ink: #17181c;
++  --night-rival: #ff5a5f;
++  --night-rival-ink: #17181c;
++  --night-senior: #ffffff;
++  --night-senior-ink: #17181c;
+ }
+ html.theme-light:not(.a11y-high-contrast) {
+   color-scheme: light;
+   --page: #eceef2;
+   --panel: #fff;
+   --panel-2: #f4f5f8;
+   --panel-3: #e4e6ec;
+   --ink: #17181c;
+   --ink-2: #454852;
+   --ink-3: #656974;
+@@ -166,20 +176,27 @@ html.theme-light:not(.a11y-high-contrast) {
+   --art-dark: #0b0c10;
+   --art-ink: #ffffff;
+   --art-focus: #f2b233;
+   --pc-face-1: #8d57dd;
+   --pc-face-2: #5b34a0;
+   --pc-face-3: #2a1650;
+   --pc-plate: #110d1b;
+   --pc-ink-2: #e0d6ff;
+   --pc-energy: #62cc90;
+   --pc-morale: #9bc4ff;
++  /* Game nights: the bug and the matchup slab stay dark in light mode, so the night colours are the dark theme's. */
++  --night-run: #f2b233;
++  --night-run-ink: #17181c;
++  --night-rival: #ff5a5f;
++  --night-rival-ink: #17181c;
++  --night-senior: #ffffff;
++  --night-senior-ink: #17181c;
+ }
+ /* High contrast reaches into the scopes above that keep the dark tokens of their own (the title screen, the live game, the
+    drills): those declare them on the element, which an inherited value from <html> never beats. */
+ html.a11y-high-contrast,
+ html.a11y-high-contrast :is(#arena, .landing, body.live-match .content, .d3-stage) {
+   --page: #000;
+   --panel: #000;
+   --panel-2: #000;
+   --panel-3: #000;
+   --ink: #fff;
+@@ -2192,10 +2209,53 @@ dialog:has(.huddle) .modal-content {
+ @media (pointer: coarse), (max-width: 620px) {
+   .fast-buttons button {
+     min-height: 44px;
+   }
+ }
+ @media (max-width: 760px) {
+   .live-match .right-rail .fast-controls {
+     flex: 1 1 100%;
+   }
+ }
++
++/* ---- Game nights on the score bug (src/stakes.js bugThemes; screens/game.js scoreBug) ----
++   Each side's and the clock's bottom stripe is --bug-stripe. The run turns the stripes and the tag gold, Senior Night
++   white; the rivalry adds a second stripe in the rival's red under the usual one, so it combines with either. */
++.bug2k > .bug-team.home {
++  --bug-stripe: var(--accent-ink);
++}
++.bug2k > .bug-team.away {
++  --bug-stripe: var(--line-2);
++}
++.bug2k > .bug-mid {
++  --bug-stripe: var(--score);
++}
++.bug2k.bug-night-run > :is(.bug-team, .bug-mid) {
++  --bug-stripe: var(--night-run);
++  box-shadow: inset 0 -4px 0 var(--bug-stripe);
++}
++.bug2k.bug-night-senior > :is(.bug-team, .bug-mid) {
++  --bug-stripe: var(--night-senior);
++  box-shadow: inset 0 -4px 0 var(--bug-stripe);
++}
++.bug2k.bug-night-rivalry > :is(.bug-team, .bug-mid) {
++  box-shadow:
++    inset 0 -4px 0 var(--bug-stripe),
++    inset 0 -8px 0 var(--night-rival);
++}
++.bug2k.bug-night-run .bug-tag {
++  color: var(--night-run-ink);
++  background: var(--night-run);
++  border-color: var(--night-run);
++}
++.bug2k.bug-night-senior .bug-tag {
++  color: var(--night-senior-ink);
++  background: var(--night-senior);
++  border-color: var(--night-senior);
++}
++.bug2k.bug-night-rivalry .bug-tag {
++  box-shadow: inset 0 -3px 0 var(--night-rival);
++}
++.bug2k.bug-night-rivalry:not(.bug-night-run, .bug-night-senior) .bug-tag {
++  color: var(--night-rival);
++  border-color: var(--night-rival);
++}
+diff --git a/src/ui/css/gameday.compact.css b/src/ui/css/gameday.compact.css
+index 63c4cdc..d1edb2b 100644
+--- a/src/ui/css/gameday.compact.css
++++ b/src/ui/css/gameday.compact.css
+@@ -106,21 +106,21 @@
+     align-content: space-between;
+     gap: 4px 6px;
+     padding: 8px calc(var(--s) * 0.5 + 10px) 6px;
+   }
+   :root[data-mode='compact'] .gd-mu-art {
+     z-index: 1;
+   }
+   :root[data-mode='compact'] .gd-mu-art > .ka-art {
+     display: none;
+   }
+-  :root[data-mode='compact'] .gd-mu > :is(.gd-team, .gd-mid, .gd-info) {
++  :root[data-mode='compact'] .gd-mu > :is(.gd-team, .gd-mid, .gd-stakes, .gd-info) {
+     position: relative;
+     z-index: 2;
+   }
+   :root[data-mode='compact'] .gd-team {
+     gap: 3px;
+   }
+   :root[data-mode='compact'] .gd-crest {
+     width: 44px;
+     height: 44px;
+   }
+@@ -132,20 +132,24 @@
+   }
+   :root[data-mode='compact'] .gd-name {
+     font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
+   }
+   :root[data-mode='compact'] :is(.gd-sub, .gd-info, .gd-where) {
+     font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+   }
+   :root[data-mode='compact'] .gd-info {
+     line-height: 1.25;
+   }
++  :root[data-mode='compact'] .gd-stakes > span {
++    padding: 3px 14px 5px;
++    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
++  }
+   :root[data-mode='compact'] .gd-vs {
+     font-size: calc(34px * var(--ts, 1) * var(--ls, 1));
+   }
+   :root[data-mode='compact'] .gd-mid {
+     gap: 4px;
+   }
+ 
+   /* The tape: a box that scrolls, with its heading held at the top and room in it for "How the model works". */
+   :root[data-mode='compact'] .gd-ready {
+     grid-area: 2 / 1 / 4 / 2;
+diff --git a/src/ui/css/gameday.css b/src/ui/css/gameday.css
+index d1f219b..1b84e49 100644
+--- a/src/ui/css/gameday.css
++++ b/src/ui/css/gameday.css
+@@ -155,20 +155,58 @@
+   font: italic 800 calc(46px * var(--ts, 1) * var(--ls, 1)) / 0.85 var(--display);
+ }
+ .gd-where {
+   padding: 4px 10px;
+   background: var(--tier-gold);
+   color: var(--art-dark);
+   font: 800 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+   letter-spacing: 0.16em;
+   text-transform: uppercase;
+ }
++/* The night's stakes (views/gameday.js stakesHtml): a slanted plate across the slab, dark with a gold stripe, gold for
++   the run, white for Senior Night, and the rival's red under the Kangs' purple for the rivalry (theme.css --night-*). */
++.gd-stakes {
++  --gd-stripe: var(--tier-gold);
++  grid-column: 1 / -1;
++  justify-self: center;
++  max-width: 100%;
++  margin: 0;
++}
++.gd-stakes > span {
++  display: block;
++  overflow: hidden;
++  padding: 4px 18px 6px;
++  background: var(--art-dark);
++  color: var(--art-ink);
++  box-shadow: inset 0 -3px 0 var(--gd-stripe);
++  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
++  font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.15 var(--display);
++  letter-spacing: 0.08em;
++  text-overflow: ellipsis;
++  text-transform: uppercase;
++  white-space: nowrap;
++}
++.gd-night-run > span {
++  --gd-stripe: var(--night-run-ink);
++  background: var(--night-run);
++  color: var(--night-run-ink);
++}
++.gd-night-senior > span {
++  --gd-stripe: var(--night-senior-ink);
++  background: var(--night-senior);
++  color: var(--night-senior-ink);
++}
++.gd-night-rivalry > span {
++  box-shadow:
++    inset 0 -3px 0 var(--night-rival),
++    inset 0 -6px 0 var(--pc-face-1);
++}
+ .gd-info {
+   grid-column: 1 / -1;
+   margin: 0;
+   color: color-mix(in srgb, var(--art-ink) 84%, transparent);
+   font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.4 var(--body);
+   text-align: center;
+ }
+ .gd-info > span {
+   display: inline-block;
+   white-space: nowrap;
+diff --git a/src/ui/dialogs.js b/src/ui/dialogs.js
+index 33d63f6..ca1ca67 100644
+--- a/src/ui/dialogs.js
++++ b/src/ui/dialogs.js
+@@ -151,16 +151,17 @@ export function credits() {
+         </li>
+         <li>
+           ${t('credits.kangs', { link: link('https://www.kangsbasketball.com/hs', 'Lake Washington Boys Basketball') })}
+         </li>
+         <li>
+           ${t('credits.nfhs', { link: link('https://www.nfhs.org/sports/basketball/rules', 'NFHS basketball rules') })}
+         </li>
+         <li>
+           ${t('credits.fbla', { event: link('https://www.fbla.org/competitive-events/computer-game-simulation-programming/', 'FBLA event'), guidelines: link('https://greektrack-fbla-public.s3.us-east-1.amazonaws.com/files/1/High%20School%20Competitive%20Events%20Resources/Individual%20Guidelines/Presentation%20Events/Computer-Game-Simulation-Programming.pdf', '2026–27') })}
+         </li>
++        <li>${t('credits.rivalry')}</li>
+         <li>${t('credits.ecoquest', { link: link('https://github.com/Rishboy39/EcoQuest', 'EcoQuest') })}</li>
+       </ul>
+       <p>${t('credits.generated')}</p>
+       <p>${t('credits.render')}</p>`,
+   );
+ }
+diff --git a/src/ui/screens/game.js b/src/ui/screens/game.js
+index b9680e6..c999232 100644
+--- a/src/ui/screens/game.js
++++ b/src/ui/screens/game.js
+@@ -20,20 +20,21 @@ import {
+   issueText,
+ } from '../markup.js';
+ import { show } from '../dialogs.js';
+ import { app, arena } from '../page.js';
+ import { render, stage } from '../shell.js';
+ import { avatar } from '../avatar.js';
+ import { playOnce } from '../uiMotion.js';
+ import { gamedayHtml, startingPlan, TACTICS, PACES } from '../views/gameday.js';
+ import { boxTable as boxView } from '../views/boxScore.js';
+ import { bugModel } from '../views/scoreBug.js';
++import { gameStakes, bugThemes } from '../../stakes.js';
+ import { fastBarHtml } from '../views/fastBar.js';
+ import { segmentedHtml } from '../views/picker.js';
+ import { demo } from '../demo.js';
+ import { endscreen } from './season.js';
+ import { nextStepButton } from './home.js';
+ 
+ // The play-by-play is the game's story, so on a desktop it starts open; once the coach closes it (or opens another
+ // drawer, which closes it) it stays as they left it. Kept here, not in the DOM, because render() rebuilds the drawers.
+ let feedOpen = true;
+ if (typeof document !== 'undefined')
+@@ -193,27 +194,33 @@ export function paintBug(b) {
+ }
+ function scoreBug(m, o) {
+   const p = arena.presentation(),
+     b = bugModel(
+       m,
+       p && arena.event?.number <= m.possession
+         ? { event: arena.event, index: p.index, resolved: p.resolved }
+         : {},
+     ),
+     P = state ? plan() : null,
+-    tag =
+-      P && state.week >= P.cut
++    // the night's stakes (src/stakes.js) for the game on the bug: the one just finished while its last play is shown
++    stakes = gameStakes(state, ui.closingMatch ? state.results.length - 1 : state.week),
++    night = bugThemes(stakes)
++      .map(x => ` bug-night-${x}`)
++      .join(''),
++    tag = stakes.line
++      ? esc(up(t(stakes.line.key, stakes.line.params)))
++      : P && state.week >= P.cut
+         ? up(stages().run)
+         : `${esc(up(teamLabel()))} · ${esc(up(tv(o.type || 'Regular Season')))}`,
+     to = Math.max(0, m.timeouts ?? 0);
+   return html`
+-    <div class="score-strip bug2k" role="group" aria-label="${esc(t('bug.aria'))}">
++    <div class="score-strip bug2k${night}" role="group" aria-label="${esc(t('bug.aria'))}">
+       <span class="bug-tag">${tag}</span>
+       <div class="bug-team home">
+         <img src="${LOGO_WHITE}" alt="">
+         <div class="bug-name">
+           <b>${esc(up(t('game.kangs')))}</b><small>${state.wins}–${state.losses} · <span class="bug-to" role="img" aria-label="${esc(t('bug.timeouts', { n: to }))}">${[0, 1, 2].map(i => `<i class="${i < to ? 'on' : ''}"></i>`).join('')}</span></small>
+         </div>
+         <strong id="live-home">${p?.home ?? m.home}</strong>
+       </div>
+       <div class="bug-mid">
+         <span id="live-period">${esc(b.period)}</span><div class="bug-clock"><strong id="live-clock">${b.clock}</strong><span class="bug-shot" id="live-shot" title="${esc(t('bug.shotTitle'))}"><i>${tu('bug.shot')}</i> <b>${b.shot}</b></span></div>
+diff --git a/src/ui/views/gameday.js b/src/ui/views/gameday.js
+index a5d8081..562b8c6 100644
+--- a/src/ui/views/gameday.js
++++ b/src/ui/views/gameday.js
+@@ -1,15 +1,16 @@
+ // Game day before tip-off, as a model and markup only: no DOM, so node's tests build it, and gameday.css draws it. The
+ // matchup slab, the tale of the tape (the model's own readiness figures), the starting five as player cards and the
+ // game plan: the coach picks the system and tempo before tip-off, and tipOff() copies the pick onto the match, the same
+ // fields the sideline menu sets during play. screens/game.js holds the pick and passes in what needs the browser.
+ import * as E from '../../engine.js';
++import { gameStakes } from '../../stakes.js';
+ import { t, formatDate, formatNumber } from '../../i18n/index.js';
+ import { tv } from '../../narrative.js';
+ import { energyLevel, moraleLevel, matchupLevel, strengthLevel } from '../../teamLabels.js';
+ import { readyFigures } from '../pageHead.js';
+ import { drawing } from '../drawings/index.js';
+ import { esc, html } from '../html.js';
+ import { slabHtml, sentence } from './panel.js';
+ import { playerCardHtml } from './playerCard.js';
+ 
+ export const TACTICS = ['balanced', 'zone', 'pressure', 'perimeter'];
+@@ -152,20 +153,29 @@ function gameLine(s, o) {
+     esc(kind),
+     esc(formatDate(o.date)),
+     esc(o.time),
+     esc(o.venue),
+   ]
+     .filter(Boolean)
+     .map(part => `<span>${part}</span>`)
+     .join('<i aria-hidden="true"> · </i>');
+ }
+ 
++// The night's stakes under the matchup (src/stakes.js): one line, such as "Crosstown rivals: Juanita" or "Win or go home",
++// on a plate in the night's colour; nothing on an ordinary night. Its tags name the plate's colour classes.
++export function stakesHtml(s, week = s.week) {
++  const st = gameStakes(s, week);
++  if (!st.line) return '';
++  const tags = st.tags.map(tag => ` gd-night-${tag}`).join('');
++  return `<p class="gd-stakes${tags}"><span>${esc(t(st.line.key, st.line.params))}</span></p>`;
++}
++
+ // The matchup slab. The heading is the page's title, for screen readers and the focus; the big names and "VS" repeat
+ // it for the eye. Both sides slide in once, when the screen is arrived at (ctx.arrive). The opponent's strength is the
+ // model's (next-game modifiers in), the figure the tape sets against the Kangs' skill, so the screen shows one.
+ function matchupHtml(s, o, ctx) {
+   const strength = Math.round(E.modelSnapshot(s).rating),
+     level = strengthLevel(strength),
+     theirs = ctx.crest
+       ? `<img src="${esc(ctx.crest)}" alt="" decoding="async">`
+       : `<span class="gd-crest-text">${esc(ctx.crestText)}</span>`;
+   return slabHtml({
+@@ -186,20 +196,21 @@ function matchupHtml(s, o, ctx) {
+       </div>
+       <div class="gd-team gd-them">
+         <span class="gd-crest">${theirs}</span>
+         <div class="gd-id">
+           <b class="gd-name" aria-hidden="true">${esc(o.opponent)}</b>
+           <span class="gd-sub">
+             ${t('gameday.strength', { n: `<b>${formatNumber(strength)}</b>` })} · ${t(`game.strengthLevel.${level}`)}
+           </span>
+         </div>
+       </div>
++      ${stakesHtml(s)}
+       <p class="gd-info">${gameLine(s, o)}</p>`,
+   });
+ }
+ 
+ function fiveHtml(s, ctx) {
+   const cards = { state: s, avatar: ctx.avatar };
+   return html`
+     <section class="gd-five" aria-labelledby="gd-five-h">
+       <div class="gd-head">
+         <h2 class="gd-h" id="gd-five-h">${t('game.startingFive')}</h2>
+diff --git a/src/ui/views/ticker.js b/src/ui/views/ticker.js
+index 692e4e3..026e50f 100644
+--- a/src/ui/views/ticker.js
++++ b/src/ui/views/ticker.js
+@@ -1,17 +1,18 @@
+ // The headline ticker in the top bar, as a model and markup only: no DOM, so node's tests build it (ui/ticker.js
+ // rolls it in the page). During a game it reads the game (the score, the quarter and the clock, then the last
+ // plays); otherwise the season (the last result, the streak, the record, the place in the table, the next game, who
+-// is hurt, the top scorer, the tokens the last game earned) with the entry's three FBLA lines mixed in. Every headline is a fact in the save, and one the save lacks is
++// is hurt, the top scorer, the tokens the last game earned, the next game's stakes) with the entry's three FBLA lines mixed in. Every headline is a fact in the save, and one the save lacks is
+ // left out. The season keeps only a won–lost table of the other teams (engine.js updateStandings), so there are no
+ // other games' scores to show.
+ import * as E from '../../engine.js';
++import { gameStakes } from '../../stakes.js';
+ import { t, has, formatDate, formatNumber, localeTag } from '../../i18n/index.js';
+ import { standingsRank } from '../../recap.js';
+ import { clockText, liveClock, eventClock } from '../../gameClock.js';
+ import { periodName } from './scoreBug.js';
+ import { scorebugData } from '../scorebug.js';
+ import { esc, html } from '../html.js';
+ import { ordinalKey } from './sectionHub.js';
+ 
+ // The most headlines one rotation holds.
+ export const TICKER_MAX_ITEMS = 12;
+@@ -114,28 +115,30 @@ function recordItem(s) {
+ // "1st in the League table", as the Season hub says it; not before the first game, when every team is level.
+ function tableItem(s) {
+   if (!rows(s.results).length || !s.standings) return null;
+   const { rank } = standingsRank(s);
+   if (rank == null) return null;
+   return item(
+     'table',
+     t(`hub.line.place.${ordinalKey(rank)}`, { n: formatNumber(rank), table: t('journal.table') }),
+   );
+ }
+-// "Next vs Redmond · Dec 5, 2026": none once the season is over.
++// "Next vs Redmond · Dec 5, 2026", then the night's stakes when it has one (src/stakes.js: "· Senior Night"): none
++// once the season is over.
+ function nextItem(s) {
+   const next = Array.isArray(s.schedule) ? scorebugData(s).next : null;
+   if (!next?.name) return null;
+-  const date = s.schedule[s.week].date;
++  const date = s.schedule[s.week].date,
++    line = gameStakes(s, s.week).line;
+   return item(
+     'next',
+-    `${t('scorebug.next')} ${next.home ? t('data.vs') : t('data.at')} ${next.name}${date ? ` · ${formatDate(date)}` : ''}`,
++    `${t('scorebug.next')} ${next.home ? t('data.vs') : t('data.at')} ${next.name}${date ? ` · ${formatDate(date)}` : ''}${line ? ` · ${t(line.key, line.params)}` : ''}`,
+   );
+ }
+ // "Mitchell Balser is hurt for 2 games", in the recap's words: the starters first. None once the season is over, when
+ // there is no game left to miss.
+ function injuryItems(s) {
+   if (s.finished) return [];
+   const out = rows(s.players).filter(p => p?.injury > 0 && p.name);
+   return [...out.filter(p => p.starter), ...out.filter(p => !p.starter)]
+     .slice(0, INJURIES_SHOWN)
+     .map(p =>
+diff --git a/tests/i18n.test.js b/tests/i18n.test.js
+index fa186bc..f4bb05e 100644
+--- a/tests/i18n.test.js
++++ b/tests/i18n.test.js
+@@ -21,20 +21,21 @@ import {
+   formatDate,
+   supported,
+ } from '../src/i18n/index.js';
+ import { plans, staff, DIFFICULTIES, UPGRADES } from '../src/engine.js';
+ import { VALUES } from '../src/narrative.js';
+ import { SHOTS } from '../src/basketball.js';
+ import { SOUND_KEYS } from '../src/audio.js';
+ import { SKILL_TREE } from '../src/skills.js';
+ import { ACTIONS } from '../src/keys.js';
+ import { HEX_AXES } from '../src/ui/views/profile.js';
++import { STAKES_TAGS } from '../src/stakes.js';
+ const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+ // The interface: main.js and everything in src/ui/.
+ const UI = [
+   '../src/main.js',
+   ...['../src/ui/', '../src/ui/screens/', '../src/ui/drawings/', '../src/ui/views/'].flatMap(d =>
+     fs
+       .readdirSync(new URL(d, import.meta.url))
+       .filter(n => n.endsWith('.js'))
+       .map(n => d + n),
+   ),
+@@ -131,20 +132,23 @@ test('every key built at run time resolves to a string for each value it can tak
+   for (const v of ['injured', 'gpa', 'energy', 'bench']) need.push(`lk.flag.${v}`);
+   for (const v of ['ready', 'tired', 'injured', 'gpa']) need.push(`lk.tag.${v}`);
+   for (const v of ['happy', 'neutral', 'upset']) need.push(`lk.face.${v}`);
+   need.push('log.kitUnlocked');
+   for (const v of ['rookie', 'standard', 'elite']) need.push(`level.${v}`, `difficulty.${v}`);
+   // The assistant coach's lessons: every step's line, each lesson's name in Help, the statuses and the setting.
+   for (const l of LESSONS) {
+     need.push(`tutorial.name.${l.chapter}`);
+     for (const st of l.steps) need.push(...stepKeys(l, st));
+   }
++  // Game nights (src/stakes.js): a line for every tag, the clinch in each level's run.
++  for (const v of STAKES_TAGS.filter(x => x !== 'clinch')) need.push(`stakes.${v}`);
++  need.push('stakes.clinchState', 'stakes.clinchTitle');
+   for (const v of ['done', 'dismissed', 'armed', 'new']) need.push(`tutorial.status.${v}`);
+   for (const v of HEX_AXES) need.push(`pf.axis.${v}`); // the profile's hexagon, one label an axis
+   for (const v of TIP_LEVELS) need.push(`settings.game.tipsOptions.${v}`);
+   for (const v of [
+     'pre',
+     'mid',
+     'playoff',
+     'practice',
+     'tipoff',
+     'live',
+diff --git a/tests/stakes.test.js b/tests/stakes.test.js
+new file mode 100644
+index 0000000..cc3b5e2
+--- /dev/null
++++ b/tests/stakes.test.js
+@@ -0,0 +1,223 @@
++// Game nights (src/stakes.js): what a game on the schedule means, its one line, and where the screens show it (Game
++// day's matchup slab, the ticker's next game; the score bug's theme classes are drawn by screens/game.js).
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import * as E from '../src/engine.js';
++import en from '../src/i18n/locales/en.js';
++import { t } from '../src/i18n/index.js';
++import { gameStakes, bugThemes, RIVAL, STAKES_TAGS } from '../src/stakes.js';
++import { gamedayHtml, stakesHtml } from '../src/ui/views/gameday.js';
++import { tickerModel } from '../src/ui/views/ticker.js';
++
++const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
++const LEVELS = { varsity: 'elite', jv: 'standard', c: 'rookie' };
++const season = level => E.createGame(data, 'Stakes', LEVELS[level], 7);
++// The first `n` results, the first `wins` of them won.
++const record = (n, wins) => Array.from({ length: n }, (_, i) => ({ won: i < wins }));
++const tagsAt = (s, i) => gameStakes(s, i).tags;
++const indexes = (s, tag) => s.schedule.flatMap((_, i) => (tagsAt(s, i).includes(tag) ? [i] : []));
++
++for (const level of Object.keys(LEVELS)) {
++  test(`${level}: opener, finale, Senior Night, the run and the rivalry fall on the right games`, () => {
++    // Arrange
++    const s = season(level),
++      P = E.seasonPlan(s),
++      juanita = s.schedule.flatMap((g, i) => (g.opponent === RIVAL ? [i] : []));
++
++    // Act / Assert
++    assert.equal(s.level, level);
++    assert.deepEqual(indexes(s, 'opener'), [0]);
++    assert.deepEqual(indexes(s, 'finale'), [P.cut - 1]);
++    assert.deepEqual(indexes(s, 'senior'), [E.lastHomeGame(s)]);
++    assert.ok(E.lastHomeGame(s) >= 0 && E.lastHomeGame(s) < P.cut);
++    assert.deepEqual(
++      indexes(s, 'run'),
++      s.schedule.map((_, i) => i).filter(i => i >= P.cut),
++    );
++    assert.equal(indexes(s, 'run').length, 4);
++    assert.ok(juanita.length >= 2, 'Juanita is on every level’s schedule at least twice');
++    assert.deepEqual(indexes(s, 'rivalry'), juanita);
++    assert.deepEqual(indexes(s, 'clinch'), [], 'no clinch before any game is played (need is above one win)');
++  });
++
++  test(`${level}: the clinch line appears only when one more win reaches the qualifying gate`, () => {
++    // Arrange
++    const s = season(level),
++      P = E.seasonPlan(s),
++      w = P.cut - 2; // a regular-season game with enough games before it to have need − 1 wins
++    assert.ok(w >= P.need - 1);
++
++    // Act / Assert: need − 1 wins before the game: one more win is in
++    s.results = record(w, P.need - 1);
++    assert.ok(tagsAt(s, w).includes('clinch'));
++    assert.equal(
++      gameStakes(s, w).line.key,
++      level === 'varsity' ? 'stakes.clinchState' : 'stakes.clinchTitle',
++    );
++    // need − 2 wins: one more win does not reach it
++    s.results = record(w, P.need - 2);
++    assert.ok(!tagsAt(s, w).includes('clinch'));
++    // the gate already reached: no win is needed
++    s.results = record(w, P.need);
++    assert.ok(!tagsAt(s, w).includes('clinch'));
++    // the finale with need − 1 wins: this game decides it
++    s.results = record(P.cut - 1, P.need - 1);
++    assert.ok(tagsAt(s, P.cut - 1).includes('clinch') && tagsAt(s, P.cut - 1).includes('finale'));
++    // the finale out of reach: too few wins for one more to make it
++    s.results = record(P.cut - 1, P.need - 3);
++    assert.ok(!tagsAt(s, P.cut - 1).includes('clinch'));
++    // never in the run, whatever the record
++    s.results = record(P.cut, P.need - 1);
++    assert.ok(!tagsAt(s, P.cut).includes('clinch'));
++    // a game whose earlier results are not all in yet says nothing about clinching
++    s.results = record(w - 2, P.need - 1);
++    assert.ok(!tagsAt(s, w).includes('clinch'));
++  });
++}
++
++test('one line by a fixed priority: run, clinch, rivalry, senior, finale, opener; tags list every one', () => {
++  // Arrange: the C team's schedule, where Senior Night is also the finale and Juanita comes in the run
++  const c = season('c'),
++    P = E.seasonPlan(c),
++    juanitaRun = c.schedule.findIndex((g, i) => i >= P.cut && g.opponent === RIVAL),
++    juanitaEarly = c.schedule.findIndex(g => g.opponent === RIVAL);
++
++  // Act
++  const run = gameStakes(c, juanitaRun),
++    senior = gameStakes(c, P.cut - 1);
++  // Juanita moved to the sixth game, with need − 1 wins before it
++  const moved = { ...c, schedule: c.schedule.map((g, i) => (i === 5 ? { ...g, opponent: RIVAL } : g)) };
++  moved.results = record(5, P.need - 1);
++  const clinchRival = gameStakes(moved, 5);
++  c.results = [];
++  const rival = gameStakes(c, juanitaEarly),
++    openerRival = gameStakes(
++      { ...c, schedule: [{ ...c.schedule[0], opponent: RIVAL }, ...c.schedule.slice(1)] },
++      0,
++    );
++
++  // Assert
++  assert.deepEqual(STAKES_TAGS, ['run', 'clinch', 'rivalry', 'senior', 'finale', 'opener']);
++  assert.deepEqual(run, { tags: ['run', 'rivalry'], line: { key: 'stakes.run', params: {} } });
++  assert.deepEqual(senior, { tags: ['senior', 'finale'], line: { key: 'stakes.senior', params: {} } });
++  assert.deepEqual(clinchRival.tags, ['clinch', 'rivalry']);
++  assert.equal(clinchRival.line.key, 'stakes.clinchTitle');
++  assert.deepEqual(rival, { tags: ['rivalry'], line: { key: 'stakes.rivalry', params: { opp: RIVAL } } });
++  assert.deepEqual(openerRival.tags, ['rivalry', 'opener']);
++  assert.equal(openerRival.line.key, 'stakes.rivalry');
++  assert.equal(gameStakes(c, 2).line, null, 'an ordinary night has no line');
++});
++
++test('the lines read as the brief gives them', () => {
++  assert.equal(t('stakes.rivalry', { opp: RIVAL }), 'Crosstown rivals: Juanita');
++  assert.equal(t('stakes.senior'), 'Senior Night');
++  assert.equal(t('stakes.clinchState'), 'Win and you’re in the State run');
++  assert.equal(t('stakes.run'), 'Win or go home');
++  assert.match(en.credits.rivalry, /game’s own choice/);
++  assert.match(en.credits.rivalry, /not a claim about the real schools/);
++});
++
++test('old and odd saves never throw: no schedule, no results, no level, an index off the schedule', () => {
++  // Arrange
++  const s = season('varsity'),
++    old = structuredClone(s);
++  delete old.results;
++  delete old.level;
++  const none = { tags: [], line: null };
++
++  // Act / Assert
++  for (const bad of [null, undefined, {}, { schedule: null }, { schedule: 'x' }])
++    assert.deepEqual(gameStakes(bad, 0), none);
++  for (const i of [-1, s.schedule.length, 1.5, '0', NaN, null]) assert.deepEqual(gameStakes(s, i), none);
++  assert.deepEqual(gameStakes(old, 0).tags, ['opener']);
++  assert.deepEqual(gameStakes(old, 14).tags, ['run', 'rivalry'], 'a save without a level is varsity');
++  assert.deepEqual(gameStakes(old, 5).tags, [], 'no results: no clinch claimed');
++});
++
++test('gameStakes is pure: it changes nothing in the save and answers the same twice', () => {
++  // Arrange
++  const s = season('jv');
++  s.results = record(6, 5);
++  const before = JSON.stringify(s);
++
++  // Act
++  const a = s.schedule.map((_, i) => gameStakes(s, i)),
++    b = s.schedule.map((_, i) => gameStakes(s, i));
++
++  // Assert
++  assert.equal(JSON.stringify(s), before);
++  assert.deepEqual(a, b);
++});
++
++test('the score bug’s themes: gold for the run, the rival’s stripe, white for Senior Night; they combine', () => {
++  assert.deepEqual(bugThemes({ tags: ['run', 'rivalry'] }), ['run', 'rivalry']);
++  assert.deepEqual(bugThemes({ tags: ['senior', 'finale'] }), ['senior']);
++  assert.deepEqual(bugThemes({ tags: ['clinch', 'opener'] }), []);
++  assert.deepEqual(bugThemes(null), []);
++});
++
++test('the score bug’s theme colours are tokens with dark, light and high-contrast values', () => {
++  const theme = fs.readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8'),
++    a11y = fs.readFileSync(new URL('../src/a11y.css', import.meta.url), 'utf8'),
++    block = re => re.exec(theme)?.[1] ?? '',
++    dark = block(/:root,\s*#arena[^{]*\{([^}]*)\}/),
++    light = block(/html\.theme-light:not\(\.a11y-high-contrast\)\s*\{([^}]*)\}/),
++    hc = /html\.a11y-high-contrast,\s*html\.a11y-high-contrast :is[^{]*\{([^}]*)\}/.exec(a11y)?.[1] ?? '';
++  for (const k of ['run', 'rival', 'senior'])
++    for (const name of [`--night-${k}:`, `--night-${k}-ink:`])
++      for (const [where, css] of Object.entries({ dark, light, hc }))
++        assert.ok(css.includes(name), `${where} ${name}`);
++  const rules = theme.slice(theme.indexOf('Game nights on the score bug'));
++  assert.ok(!/#[0-9a-f]{3,8}\b/i.test(rules), 'the bug’s night rules use tokens, never hex');
++  for (const k of ['run', 'rivalry', 'senior']) assert.ok(rules.includes(`.bug2k.bug-night-${k}`), k);
++});
++
++test('Game day shows the night’s line on the matchup slab, in the night’s colour, and nothing on an ordinary night', () => {
++  // Arrange
++  const s = season('jv');
++  E.autoLineup(s);
++  E.endBreak(s);
++  const ctx = {
++    avatar: () => '',
++    crest: null,
++    crestText: 'BOT',
++    kangsLogo: '',
++    record: '0–0',
++    stage: '',
++    action: '',
++    pick: {},
++    arrive: false,
++  };
++
++  // Act
++  const opener = gamedayHtml(s, ctx);
++  s.week = 1;
++  const ordinary = gamedayHtml(s, ctx);
++  s.week = 2;
++  s.results = record(2, 1);
++  const rival = stakesHtml(s);
++
++  // Assert
++  assert.match(
++    opener,
++    /<p class="gd-stakes gd-night-opener"><span>Season opener<\/span><\/p>\s*<p class="gd-info">/,
++  );
++  assert.ok(!ordinary.includes('gd-stakes'));
++  assert.equal(rival, '<p class="gd-stakes gd-night-rivalry"><span>Crosstown rivals: Juanita</span></p>');
++});
++
++test('the ticker’s next game carries its line', () => {
++  // Arrange
++  const s = season('varsity');
++  E.autoLineup(s);
++  E.endBreak(s);
++  s.week = 2;
++  s.results = record(2, 2);
++
++  // Act
++  const next = tickerModel(s).items.find(x => x.id === 'next').text;
++
++  // Assert
++  assert.match(next, /^Next at Juanita · .* · Crosstown rivals: Juanita$/);
++});
+diff --git a/tests/ticker.test.js b/tests/ticker.test.js
+index 7c25ef6..f8ded42 100644
+--- a/tests/ticker.test.js
++++ b/tests/ticker.test.js
+@@ -329,21 +329,22 @@ test('before the first game the ticker has the record and the opener, and no res
+ 
+   // Act
+   const model = tickerModel(pre);
+ 
+   // Assert
+   for (const id of ['result', 'streak', 'table', 'scorer', 'tokens']) assert.ok(!ids(model).includes(id), id);
+   assert.deepEqual(ids(model), ['record', 'next', 'fbla-event']);
+   assert.equal(model.items[0].text, `0–0 · Game 1 of ${pre.schedule.length}`);
+   assert.equal(
+     model.items[1].text,
+-    `Next ${first.home ? 'vs' : 'at'} ${first.opponent} · ${formatDate(first.date)}`,
++    `Next ${first.home ? 'vs' : 'at'} ${first.opponent} · ${formatDate(first.date)} · Season opener`,
++    'the first game is the season opener (src/stakes.js)',
+   );
+ });
+ 
+ test('a finished season says the final record and has no next game', () => {
+   // Arrange
+   const built = saves().finished,
+     finished = { ...built, players: built.players.map((p, i) => (i ? p : { ...p, injury: 1 })) };
+ 
+   // Act
+   const model = tickerModel(finished);

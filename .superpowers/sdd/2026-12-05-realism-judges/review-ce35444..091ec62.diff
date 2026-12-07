@@ -1,0 +1,2873 @@
+# Review package: ce35444..091ec62
+
+## Commits
+091ec62 feat: the score bug and box score show the clock, fouls, bonus and free throws
+
+## Files changed
+ src/a11y.css                  |  10 ++
+ src/arena.js                  |   5 +-
+ src/arena/playback.js         |   2 +-
+ src/engine.js                 |  52 ++++++-
+ src/gameClock.js              |  31 +++++
+ src/i18n/locales/en.js        |  25 +++-
+ src/i18n/locales/es.js        |  25 +++-
+ src/i18n/locales/fr.js        |  25 +++-
+ src/i18n/locales/hi.js        |  25 +++-
+ src/i18n/locales/it.js        |  25 +++-
+ src/i18n/locales/ja.js        |  25 +++-
+ src/i18n/locales/zh.js        |  25 +++-
+ src/scoreboard.js             |  86 +++++++++---
+ src/style.css                 | 101 +++++++++++++-
+ src/theme.css                 |   2 +-
+ src/ui/README.md              |   2 +
+ src/ui/demo.js                |   4 +-
+ src/ui/fastsim.js             |  15 +-
+ src/ui/playback.js            |  20 ++-
+ src/ui/screens/game.js        |  95 +++++--------
+ src/ui/views/boxScore.js      | 100 ++++++++++++++
+ src/ui/views/scoreBug.js      |  73 ++++++++++
+ src/ui/views/ticker.js        |  13 +-
+ tests/demoFast.test.js        |   4 +-
+ tests/economy.test.js         |   4 +-
+ tests/rules.test.js           |   4 +-
+ tests/scoreboardRules.test.js | 311 ++++++++++++++++++++++++++++++++++++++++++
+ tests/ticker.test.js          |  23 +++-
+ 28 files changed, 996 insertions(+), 136 deletions(-)
+
+## Diff
+diff --git a/src/a11y.css b/src/a11y.css
+index 9494c23..9b253a8 100644
+--- a/src/a11y.css
++++ b/src/a11y.css
+@@ -525,20 +525,30 @@ button.small,
+   border: 2px solid #fff !important;
+ }
+ .a11y-high-contrast .bug2k .bug-name b,
+ .a11y-high-contrast .bug2k strong,
+ .a11y-high-contrast .bug2k small,
+ .a11y-high-contrast .bug2k .bug-mid span,
+ .a11y-high-contrast .bug-tag,
+ .a11y-high-contrast .bug-slogan {
+   color: #fff !important;
+ }
++.a11y-high-contrast .bug2k .bug-fouls {
++  color: #fff !important;
++  background: #000 !important;
++  border: 2px solid #fff !important;
++}
++.a11y-high-contrast .bug2k .bug-bonus,
++.a11y-high-contrast .box-out {
++  color: #000 !important;
++  background: #ffe28a !important;
++}
+ .a11y-high-contrast .bug2k .bug-to i {
+   background: #555;
+ }
+ .a11y-high-contrast .bug2k .bug-to i.on {
+   background: #ffe28a;
+ }
+ .a11y-high-contrast .drill-msg,
+ .a11y-high-contrast .drill-head p,
+ .a11y-high-contrast .drill-score span,
+ .a11y-high-contrast .drill-controls label,
+diff --git a/src/arena.js b/src/arena.js
+index 7d2965d..f19474b 100644
+--- a/src/arena.js
++++ b/src/arena.js
+@@ -191,25 +191,26 @@ export class Arena {
+     if (!probeDone(pr.times)) return;
+     const { level, state } = autoStep(this.level, medianMs(pr.times), pr.state);
+     pr.state = state;
+     pr.times = [];
+     if (level !== this.level) {
+       this.level = level;
+       pr.frames = 0;
+       this.applyLevel();
+     }
+   }
+-  score(home, away) {
++  score(home, away, index = this.boardIndex ?? 0) {
+     this.boardHome = home;
+     this.boardAway = away;
++    this.boardIndex = index; // the clip being drawn: the board's shot clock is that play's
+     if (!this.boardCanvas) return;
+-    const data = scoreboardData(this.state, home, away, this.event);
++    const data = scoreboardData(this.state, home, away, this.event, index);
+     this.oppAsked ??= new Set();
+     if (!this.oppAsked.has(data.opponent)) {
+       this.oppAsked.add(data.opponent);
+       const name = data.opponent;
+       loadOpponentLogo(name).then(img => {
+         if (img) {
+           setScoreboardOpponentLogo(name, img);
+           this.boardKey = '';
+           this.score(this.boardHome ?? 0, this.boardAway ?? 0);
+         }
+diff --git a/src/arena/playback.js b/src/arena/playback.js
+index 16f679a..572973f 100644
+--- a/src/arena/playback.js
++++ b/src/arena/playback.js
+@@ -1120,21 +1120,21 @@ export const playbackMethods = {
+     this.focusRing.position.z = this.people[o].position.z;
+     this.nets.forEach(n => (n.mesh.rotation.y = n.side === (clip.team === 'home' ? 1 : -1) ? pose.net : 0));
+     const flight = pose.flying ? flightPath(clip) : null; // the shot's parabola (no re-sampling of the play)
+     this.trail.forEach((d, i) => {
+       d.visible = this.motion && !!flight;
+       if (d.visible) {
+         const previous = flight(Math.max(0, clipTime - i * 0.025));
+         d.position.set(previous.x, previous.y, previous.z);
+       }
+     });
+-    this.score(presentation.home, presentation.away);
++    this.score(presentation.home, presentation.away, presentation.index);
+     // how fast everyone is drawn moving (units a game second): what version 4's run between plays starts from
+     const k = this.frameDt || 0;
+     for (const p of this.people) {
+       const d = (p.userData.drawn ??= { x: p.position.x, z: p.position.z, vx: 0, vz: 0 });
+       if (k > 0) [d.vx, d.vz] = [(p.position.x - d.x) / k, (p.position.z - d.z) / k];
+       [d.x, d.z] = [p.position.x, p.position.z];
+     }
+     // and where everyone is drawn, his come-over and the play's spot for him at the game clock, for the last few tenths of
+     // a second, and his place in the play (version 4's run between plays: ownPace)
+     this.people.forEach((p, i) => {
+diff --git a/src/engine.js b/src/engine.js
+index 1bed871..6a84351 100644
+--- a/src/engine.js
++++ b/src/engine.js
+@@ -900,21 +900,21 @@ const otherTeam = t => (t === 'home' ? 'away' : 'home');
+ /* Team fouls a side has committed in the current period (0 for a match from before the rules). */
+ export const teamFouls = (m, team) => m?.fouls?.[team]?.[foulSlot(m.possession || 0)] || 0;
+ /* Whether a side shoots two on every foul: its opponent has 5 team fouls in this period. */
+ export const inBonus = (m, team) => teamFouls(m, otherTeam(team)) >= RULES.bonus;
+ /* A player in foul trouble (three before the 4th quarter, or four) plays half as much and defends carefully. Kangs are
+    counted by id, visitors by name. */
+ const inTrouble = (n, m) => n >= RULES.foulOut - 1 || (n >= 3 && periodOf(m.possession) < 4);
+ const troubled = (m, id) => inTrouble(m.pf?.[id] || 0, m);
+ const oppTroubled = (m, name) => inTrouble(m.oppPf?.[name] || 0, m);
+ /* The clock of a match from before the rules, from the possessions played: an even share of the period is left. */
+-function clockFor(n) {
++export function clockFor(n) {
+   const reg = n < RULES.regulation,
+     per = reg ? RULES.perQuarter : RULES.perOvertime,
+     done = reg ? n % per : (n - RULES.regulation) % per,
+     len = reg ? RULES.quarter : RULES.overtime;
+   return { period: periodOf(n), sec: Math.round((len * (per - done)) / per) };
+ }
+ // The expected seconds of one home and one away possession together, which spreads a period's time over its possessions.
+ const EVENT_SECONDS = 34;
+ /* Runs the clock for the possession just played (n before it, w its two possessions' seconds): the period's time is
+    shared out so its last possession ends at 0:00, and the next period starts full. */
+@@ -940,31 +940,40 @@ function runClock(m, n, w) {
+     spent = c.sec - sec;
+   c.sec = sec;
+   return spent;
+ }
+ /* Game seconds played after n possessions, for a match from before the clock (every possession an even share). */
+ const elapsedFor = n =>
+   n < RULES.regulation
+     ? (n * RULES.quarter) / RULES.perQuarter
+     : 4 * RULES.quarter + ((n - RULES.regulation) * RULES.overtime) / RULES.perOvertime;
+ /* The box score's MIN from the seconds each player was on the floor (m.secs): whole minutes that add up to five
+-   players' share of the time played (largest remainders round up). */
+-function setMinutes(m) {
++   players' share of the time played (largest remainders round up). Anyone who was on the floor or has a stat shows at
++   least 1, taken from whoever has the most, so a line never reads 0 MIN next to a rebound. */
++export function setMinutes(m) {
+   const ids = Object.keys(m.line || {}),
+-    secs = ids.map(id => (m.secs[id] || 0) / 60),
++    secs = ids.map(id => (m.secs?.[id] || 0) / 60),
+     whole = secs.map(Math.floor),
+     total = Math.round(secs.reduce((a, b) => a + b, 0));
+   let extra = total - whole.reduce((a, b) => a + b, 0);
+   secs
+     .map((x, i) => [x - whole[i], i])
+     .sort((a, b) => b[0] - a[0] || a[1] - b[1])
+     .forEach(([, i]) => extra-- > 0 && whole[i]++);
++  const played = (id, i) => secs[i] > 0 || STAT_KEYS.some(k => m.line[id][k] > 0) || m.line[id].pts > 0;
++  ids.forEach((id, i) => {
++    if (whole[i] > 0 || !played(id, i)) return;
++    const most = whole.indexOf(Math.max(...whole));
++    if (whole[most] < 2) return;
++    whole[most]--;
++    whole[i] = 1;
++  });
+   ids.forEach((id, i) => (m.line[id].min = whole[i]));
+ }
+ /* The part of a possession each player is on the floor: five at a time, by share, nobody more than all of it (what a
+    player cannot take goes to the others). */
+ function floorTime(floor, share) {
+   const f = new Map();
+   let left = 5,
+     pool = floor;
+   while (pool.length) {
+     const total = pool.reduce((a, p) => a + share(p), 0),
+@@ -979,20 +988,21 @@ function floorTime(floor, share) {
+   }
+   return f;
+ }
+ /* A substitution or foul-out line for the play-by-play, in English (narrative.js feedLines says it in any language). */
+ export const SUB_TEXT = {
+   sit: '{{a}} sits with {{pf}} fouls; {{b}} checks in.',
+   back: '{{a}} checks back in for {{b}}.',
+   out: '{{a}} fouls out; {{b}} checks in.',
+   gone: '{{a}} fouls out.',
+   on: '{{a}} has five fouls, but nobody can come in: he plays on.',
++  stay: '{{a}} fouls out; {{b}} stays in.',
+   oppOut: '{{a}} fouls out.',
+ };
+ const subLine = note =>
+   `${note.k === 'oppOut' ? 'VISITORS' : 'KANGS'} · ${SUB_TEXT[note.k].replace(/\{\{(\w+)\}\}/g, (x, k) => note[k] ?? x)}`;
+ /* The repertoire factor in percentage points for the Kangs (||0 keeps a complete tree at 0, not −0). */
+ const repertoirePP = s => -TUNING.repertoire * lockedShare(s) * 100 || 0;
+ const INSIDE = ['drive', 'dunk', 'roll', 'hook', 'floater'];
+ function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler, oppPool = opp.roster) {
+   const home = team === 'home',
+     rng = () => random(s),
+@@ -1185,37 +1195,49 @@ function chargeFoul(m, play) {
+   if (!f) return;
+   m.fouls[f.team][foulSlot(m.possession)]++;
+   if (f.team === 'home') m.pf[f.by] = (m.pf[f.by] || 0) + 1;
+   else {
+     m.oppPf ??= {};
+     m.oppPf[f.name] = (m.oppPf[f.name] || 0) + 1;
+   }
+ }
+ /* Kangs players with five fouls leave the game. A bench player who can play comes in with the fouled-out player's
+    minutes; with nobody left who can, he plays on (m.playOn) so the floor is never short. A bench player covering for
+-   one in foul trouble just leaves. */
+-function foulOuts(s, m, rotation, covering) {
++   one in foul trouble just leaves, and one already on the floor for a player who fouls out stays on in his place. */
++export function foulOuts(s, m, rotation, covering) {
+   const note = n => (m.news = [...(m.news || []), n]); // said at the next dead ball (the next possession's lines)
+   for (const p of covering)
+     if ((m.pf[p.id] || 0) >= RULES.foulOut && !m.out.includes(p.id)) {
+       m.out.push(p.id);
+       note({ k: 'gone', a: p.name });
+     }
+   for (const p of rotation) {
+     if ((m.pf[p.id] || 0) < RULES.foulOut || m.out.includes(p.id) || m.playOn?.includes(p.id)) continue;
+     const share = p.minutes || m.subs?.[p.id] || 0,
+       staying = rotation.filter(x => x.id !== p.id && !m.out.includes(x.id));
+     if (staying.length >= 5) {
+       m.out.push(p.id);
+       note({ k: 'gone', a: p.name });
+       continue;
+     }
++    const cover = m.sitting?.[p.id],
++      inFor = covering.find(
++        x => x.id === cover && !m.out.includes(x.id) && (m.pf[x.id] || 0) < RULES.foulOut,
++      );
++    if (inFor) {
++      m.out.push(p.id);
++      m.subs = { ...m.subs, [inFor.id]: share };
++      delete m.sitting[p.id];
++      if (!Object.keys(m.sitting).length) delete m.sitting;
++      note({ k: 'stay', a: p.name, b: inFor.name });
++      continue;
++    }
+     const sub = s.players
+       .filter(
+         x =>
+           !(x.minutes > 0) &&
+           !m.subs?.[x.id] &&
+           !m.out.includes(x.id) &&
+           !Object.values(m.sitting || {}).includes(x.id) &&
+           eligible(x),
+       )
+       .sort((a, b) => b.skill - a.skill)[0];
+@@ -1391,20 +1413,23 @@ export function possession(s) {
+   if (away.foul?.team === 'home') add(L(away.foul.by), 'pf'); // the defender, or whoever fouled on the rebound
+   const lineup = [...new Map([shooter, helper, defender, ...floor].map(p => [p.id, p])).values()]
+     .slice(0, 5)
+     .map(p => ({ id: p.id, name: p.name, number: p.number }));
+   foulOuts(
+     s,
+     m,
+     rotation,
+     floor.filter(p => cover[p.id]),
+   );
++  // where the clock stood when this possession ended (0:00 when it ended the period) and the period's team fouls then
++  const period = m.clock.period,
++    tf = ['home', 'away'].map(t => m.fouls[t][foulSlot(m.possession)]);
+   const spent = runClock(m, m.possession, home.sec + away.sec);
+   for (const p of floor) m.secs[p.id] = (m.secs[p.id] || 0) + spent * onFloor.get(p);
+   m.shot = home.sec;
+   m.possession++;
+   m.boost = Math.max(0, m.boost - 1);
+   const event = {
+     player: shooter.name,
+     id: shooter.id,
+     jersey: shooter.number,
+     shotChance: home.shotChance,
+@@ -1412,20 +1437,22 @@ export function possession(s) {
+     points: home.points,
+     away: away.points,
+     three: home.three,
+     home: m.home,
+     visitor: m.away,
+     explanation: home.commentary,
+     tactic: m.tactic,
+     number: m.possession,
+     plays: [home, away],
+     lineup,
++    clock: { period, sec: period === m.clock.period ? m.clock.sec : 0 },
++    tf,
+   };
+   m.events.push(event);
+   // substitutions first (they happened at the dead ball before this possession), then its two plays on top
+   m.feed.unshift(
+     `VISITORS · ${away.commentary}`,
+     `KANGS · ${home.commentary}`,
+     ...notes.map(subLine).reverse(),
+   );
+   m.feed = m.feed.slice(0, 8);
+   // A parallel record of what each feed line is, so it can be rebuilt in another language. Older saves have none.
+@@ -1926,20 +1953,28 @@ export function validSave(s) {
+           num(c.points, 0, 4) && // an and-one three
+           num(c.shotChance, 0, 100) &&
+           (c.cm === undefined ||
+             (Array.isArray(c.cm) &&
+               c.cm.length <= 2 &&
+               c.cm.every(n => Number.isInteger(n) && n >= 0 && n <= 9))),
+       ) &&
+       Array.isArray(e.lineup) &&
+       e.lineup.length === 5 &&
+       e.lineup.every(p => num(p.id, 0, 200) && num(p.number, 0, 99) && text(p.name, 36)));
++  // where the clock stood after a possession and the period's team fouls then (none before the rules)
++  const ruled = e =>
++    (e.clock === undefined ||
++      (!!e.clock &&
++        Number.isInteger(e.clock.period) &&
++        num(e.clock.period, 1, 200) &&
++        num(e.clock.sec, 0, RULES.quarter))) &&
++    (e.tf === undefined || (Array.isArray(e.tf) && e.tf.length === 2 && e.tf.every(n => num(n, 0, 100))));
+   // the rules' match fields (all optional: a game from before them has none)
+   const counts = (o, key) =>
+     o === undefined ||
+     (!!o &&
+       typeof o === 'object' &&
+       !Array.isArray(o) &&
+       Object.keys(o).length <= 40 &&
+       Object.entries(o).every(([k, n]) => key(k) && num(n, 0, 40)));
+   const ids = a => a === undefined || (Array.isArray(a) && a.length <= 15 && a.every(n => num(n, 0, 200)));
+   const subNote = f =>
+@@ -2068,20 +2103,21 @@ export function validSave(s) {
+       r =>
+         text(r.opponent, 100) &&
+         text(r.date, 20) &&
+         num(r.home, 0, 300) &&
+         num(r.away, 0, 300) &&
+         Array.isArray(r.events) &&
+         r.events.length <= 500 &&
+         r.events.every(
+           e =>
+             details(e) &&
++            ruled(e) &&
+             text(e.player, 36) &&
+             text(e.explanation, 500) &&
+             num(e.id, 0, 200) &&
+             num(e.points, 0, 4) &&
+             (!e.impacts || Object.values(e.impacts).every(n => num(n, -100, 100))),
+         ) &&
+         Array.isArray(r.ripples) &&
+         r.ripples.every(x => text(x.detail, 500) && meta(x)) &&
+         (r.pog === undefined ||
+           (!!r.pog &&
+@@ -2127,20 +2163,21 @@ export function validSave(s) {
+                       ['home', 'away'].includes(f.team) &&
+                       Number.isInteger(f.n) &&
+                       f.n >= 1 &&
+                       f.n <= 500),
+             ))) &&
+         rulesOk(s.match) &&
+         Array.isArray(s.match.events) &&
+         s.match.events.every(
+           e =>
+             details(e) &&
++            ruled(e) &&
+             text(e.player, 36) &&
+             text(e.explanation, 500) &&
+             num(e.id, 0, 200) &&
+             num(e.points, 0, 4) &&
+             (!e.impacts || Object.values(e.impacts).every(n => num(n, -100, 100))),
+         ) &&
+         s.match.box &&
+         Object.values(s.match.box).every(n => num(n, 0, 300)) &&
+         s.players.every(p => num(s.match.box[p.id], 0, 300)) &&
+         lineOk(s.match.line)))
+@@ -2495,21 +2532,22 @@ export function modelSnapshot(s) {
+     skill,
+     energy,
+     morale,
+     chem,
+     rating,
+     pp,
+     diff,
+     // the level's other side: the visitors' shots, and the turnovers it moves a game (two sides, 64 possessions each)
+     opp: R((MODEL.oppDiff[s.difficulty] ?? 0) * 100),
+     toEdge: Math.round((TUNING.levelTurnover[s.difficulty] ?? 0) * 2 * RULES.regulation),
+-    scoutTo: Math.round(TUNING.scoutTurnover * 2 * RULES.regulation),
++    // per team: the visitors this many more turnovers a game, the Kangs this many fewer
++    scoutTo: Math.round(TUNING.scoutTurnover * RULES.regulation),
+     level: s.difficulty,
+     before: Math.round(
+       cap(
+         MODEL.base + TUNING.miss + Object.values(pp).reduce((a, b) => a + b, 0) / 100 + diff / 100,
+         MODEL.min,
+         MODEL.max,
+       ) * 100,
+     ),
+     shotLo: R(Math.min(...types)),
+     shotHi: R(Math.max(...types)),
+diff --git a/src/gameClock.js b/src/gameClock.js
+new file mode 100644
+index 0000000..7b78f92
+--- /dev/null
++++ b/src/gameClock.js
+@@ -0,0 +1,31 @@
++// The game clock as the screens show it: the score bug, the 3D board, the ticker and the demo read it here, so they
++// never disagree. The engine runs the real clock (engine.js runClock: m.clock now, event.clock where each possession
++// ended); a match from before the clock gets an even share of each period from the possessions played.
++import * as E from './engine.js';
++
++const REGULATION = E.RULES.regulation,
++  OT_LENGTH = E.RULES.perOvertime;
++
++// The clock as a scoreboard shows it: "1:23", "0:07".
++export const clockText = sec => {
++  const s = Math.max(0, Math.round(sec || 0));
++  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
++};
++// The clock now, between possessions: the match's own (engine.js m.clock: after the 16th possession the 2nd quarter
++// starts full). A match from before the clock, or a clock that disagrees with the possessions played, gets an even share.
++export const liveClock = m => {
++  const n = m?.possession || 0,
++    c = m?.clock;
++  return c && c.period === E.periodOf(n) && Number.isFinite(c.sec) ? c : E.clockFor(n);
++};
++// Where the clock stood when possession n ended (its own period: the 16th ends at 0:00 of the 1st): the stored one
++// (engine.js event.clock), else an even share of the period.
++export const eventClock = (m, n) => {
++  const e = (m?.events || []).findLast(x => x?.number === n);
++  if (e?.clock) return e.clock;
++  if (!n) return { period: 1, sec: E.RULES.quarter };
++  const start = E.clockFor(n - 1),
++    reg = n - 1 < REGULATION,
++    share = reg ? E.RULES.quarter / E.RULES.perQuarter : E.RULES.overtime / OT_LENGTH;
++  return { period: start.period, sec: Math.max(0, Math.round(start.sec - share)) };
++};
+diff --git a/src/i18n/locales/en.js b/src/i18n/locales/en.js
+index ce26022..bc61891 100644
+--- a/src/i18n/locales/en.js
++++ b/src/i18n/locales/en.js
+@@ -1270,20 +1270,24 @@ export default {
+     fg: 'FG',
+     tp: '3PT',
+     reb: 'REB',
+     ast: 'AST',
+     stl: 'STL',
+     blk: 'BLK',
+     to: 'TO',
+     starters: 'Starters',
+     bench: 'Bench',
+     team: 'Team',
++    ft: 'FT',
++    pf: 'PF',
++    fo: 'FO',
++    fouledOut: 'Fouled out',
+   },
+   tier: { rookie: 'Rookie', standard: 'All-Star', elite: 'Hall of Fame' },
+   arch: {
+     slashing: 'Slashing Playmaker',
+     post: 'Post Scorer',
+     midrange: 'Mid-Range Maestro',
+     sharp: 'Sharpshooter',
+     stretch: 'Stretch Forward',
+     lockdown: 'Lockdown Defender',
+     rim: 'Rim Protector',
+@@ -1334,23 +1338,39 @@ export default {
+     srcReal: 'the team’s real scoring',
+     srcLast: 'the team’s 2025–26 scoring',
+     energy: { fresh: 'Fresh', rested: 'Rested', tired: 'Tired', exhausted: 'Exhausted' },
+     morale: { fired: 'Fired up', content: 'Content', restless: 'Restless', unhappy: 'Unhappy' },
+     short: { Guard: 'G', Forward: 'F', Center: 'C' },
+   },
+   bug: {
+     aria: 'Scoreboard',
+     q: 'Q{{n}}',
+     ot: 'OT',
+-    poss: 'Poss {{n}}',
+     timeouts: '{{n}} timeouts left',
+     slogan: 'Always rising',
++    period: {
++      1: '1st',
++      2: '2nd',
++      3: '3rd',
++      4: '4th',
++    },
++    otN: '{{n}}OT',
++    shot: 'Shot',
++    shotTitle: 'Shot clock: seconds left when the last shot went up',
++    fouls: 'Fouls',
++    bonus: 'Bonus',
++    call: {
++      pf1: '{{name}}: 1 foul.',
++      pf: '{{name}}: {{n}} fouls.',
++      bonusHome: 'Kangs: 5 team fouls, the visitors are in the bonus.',
++      bonusAway: 'Visitors: 5 team fouls, the Kangs are in the bonus.',
++    },
+   },
+   drill: {
+     shooting: {
+       name: 'Three-point drill',
+       how: 'Drag to aim and set the arc, hold to charge, release at the gold mark. Make 2 of 4 from beyond the arc.',
+     },
+     bond: {
+       name: 'Team free-throw challenge',
+       how: 'Everyone shoots for dinner. Line up the free throw and release at the gold mark. Make 2 of 3.',
+     },
+@@ -2094,21 +2114,21 @@ export default {
+       'Every shot starts from a base chance. Each factor adds or subtracts percentage points (pp), then the total is kept between {{min}}% and {{max}}%. These are the numbers the game really uses, with your program’s values for the next game.',
+     base: 'Starting chance: {{base}}%. Every shot gets {{miss}} pp, and threes a further {{three}} pp.',
+     skill:
+       'Shooter skill minus opponent strength, times 0.55. Your rotation averages {{a}} against {{b}}: {{pp}} pp.',
+     energy: 'Energy above or below 65, times 0.15. Your rotation averages {{v}}: {{pp}} pp.',
+     morale: 'Morale above or below 65, times 0.1. Your rotation averages {{v}}: {{pp}} pp.',
+     chemistry: 'Team chemistry above or below 60, times 0.1. It is {{v}} now: {{pp}} pp.',
+     shotType: 'Shot type: a dunk starts as much as {{hi}} pp better, a step-back three {{lo}} pp.',
+     space: 'Space: an open look adds up to {{n}} pp, a tight look takes away up to {{n}} pp.',
+     tactics:
+-      'Tactics: {{scout}} pp once you have scouted, and the visitors lose the ball about {{to}} more times a game; plus up to 4 pp from press or inbox answers. Right now: {{pp}} pp.',
++      'Tactics: {{scout}} pp once you have scouted, and about {{to}} more turnover a game for the visitors and {{to}} fewer for the Kangs; plus up to 4 pp from press or inbox answers. Right now: {{pp}} pp.',
+     repertoire:
+       'Move repertoire: defenses read a team with few moves. With the whole skill tree locked, every Kangs shot loses {{max}} pp, less with each move you unlock. Right now: {{pp}} pp.',
+     diff: 'Difficulty: {{level}} moves every Kangs shot by {{pp}} pp and every visitors’ shot by {{opp}} pp, and the visitors lose the ball about {{to}} more times a game than the Kangs.',
+     boost: 'A timeout adds {{n}} pp for the next few possessions.',
+     total: 'With today’s averages and before shot type and space, a typical Kangs shot is about {{n}}%.',
+     note: 'Steals and blocks are decided before the shot chance. This is a game model, not a prediction of real basketball.',
+     l: { base: 'Starting chance', diff: 'Difficulty', boost: 'Timeout', total: 'Typical shot' },
+   },
+   code: {
+     kicker: 'Season code',
+@@ -2269,12 +2289,13 @@ export default {
+     tokens: 'Last game: +{{n}} tokens',
+     topic: 'Topic: {{topic}}',
+   },
+   sub: {
+     sit: '{{a}} sits with {{pf}} fouls; {{b}} checks in.',
+     back: '{{a}} checks back in for {{b}}.',
+     out: '{{a}} fouls out; {{b}} checks in.',
+     gone: '{{a}} fouls out.',
+     on: '{{a}} has five fouls, but nobody can come in: he plays on.',
+     oppOut: '{{a}} fouls out.',
++    stay: '{{a}} fouls out; {{b}} stays in.',
+   },
+ };
+diff --git a/src/i18n/locales/es.js b/src/i18n/locales/es.js
+index 2b177ec..079a818 100644
+--- a/src/i18n/locales/es.js
++++ b/src/i18n/locales/es.js
+@@ -1457,20 +1457,24 @@ export default {
+     fg: 'TC',
+     tp: 'T3',
+     reb: 'REB',
+     ast: 'AST',
+     stl: 'ROB',
+     blk: 'TAP',
+     to: 'PER',
+     starters: 'Titulares',
+     bench: 'Banquillo',
+     team: 'Equipo',
++    ft: 'TL',
++    pf: 'FP',
++    fo: 'EF',
++    fouledOut: 'Eliminado por faltas',
+   },
+   tier: { rookie: 'Novato', standard: 'All-Star', elite: 'Salón de la Fama' },
+   arch: {
+     slashing: 'Creador penetrador',
+     post: 'Anotador de poste',
+     midrange: 'Maestro del tiro medio',
+     sharp: 'Tirador certero',
+     stretch: 'Alero abridor de espacios',
+     lockdown: 'Defensor infranqueable',
+     rim: 'Protector del aro',
+@@ -1521,23 +1525,39 @@ export default {
+     srcReal: 'la anotación real del equipo',
+     srcLast: 'la anotación del equipo en 2025–26',
+     energy: { fresh: 'Fresco', rested: 'Descansado', tired: 'Cansado', exhausted: 'Agotado' },
+     morale: { fired: 'Motivado', content: 'Conforme', restless: 'Inquieto', unhappy: 'Descontento' },
+     short: { Guard: 'B', Forward: 'A', Center: 'P' },
+   },
+   bug: {
+     aria: 'Marcador',
+     q: 'C{{n}}',
+     ot: 'PR',
+-    poss: 'Pos. {{n}}',
+     timeouts: 'quedan {{n}} tiempos muertos',
+     slogan: 'Siempre en ascenso',
++    period: {
++      1: '1.º',
++      2: '2.º',
++      3: '3.º',
++      4: '4.º',
++    },
++    otN: '{{n}}PR',
++    shot: 'Pos.',
++    shotTitle: 'Reloj de posesión: segundos que quedaban en el último tiro',
++    fouls: 'Faltas',
++    bonus: 'Bonus',
++    call: {
++      pf1: '{{name}}: 1 falta.',
++      pf: '{{name}}: {{n}} faltas.',
++      bonusHome: 'Kangs: 5 faltas de equipo, los visitantes están en bonus.',
++      bonusAway: 'Visitantes: 5 faltas de equipo, los Kangs están en bonus.',
++    },
+   },
+   drill: {
+     shooting: {
+       name: 'Ejercicio de triples',
+       how: 'Arrastra para apuntar y fijar el arco, mantén para cargar y suelta en la marca dorada. Anota 2 de 4 desde detrás de la línea.',
+     },
+     bond: {
+       name: 'Reto de tiros libres del equipo',
+       how: 'Todos tiran para ganarse la cena. Apunta el tiro libre y suelta en la marca dorada. Anota 2 de 3.',
+     },
+@@ -2310,21 +2330,21 @@ export default {
+       'Cada tiro parte de una probabilidad base. Cada factor suma o resta puntos porcentuales (pp) y el total se mantiene entre {{min}} % y {{max}} %. Estos son los números que usa el juego, con los valores de tu programa para el próximo partido.',
+     base: 'Probabilidad inicial: {{base}} %. Cada tiro recibe {{miss}} pp y los triples otros {{three}} pp.',
+     skill:
+       'Habilidad del tirador menos la fuerza del rival, por 0,55. Tu rotación promedia {{a}} frente a {{b}}: {{pp}} pp.',
+     energy: 'Energía por encima o por debajo de 65, por 0,15. Tu rotación promedia {{v}}: {{pp}} pp.',
+     morale: 'Moral por encima o por debajo de 65, por 0,1. Tu rotación promedia {{v}}: {{pp}} pp.',
+     chemistry: 'Química del equipo por encima o por debajo de 60, por 0,1. Ahora es {{v}}: {{pp}} pp.',
+     shotType: 'Tipo de tiro: un mate parte hasta {{hi}} pp mejor, un triple con paso atrás {{lo}} pp.',
+     space: 'Espacio: un tiro abierto suma hasta {{n}} pp y uno marcado resta hasta {{n}} pp.',
+     tactics:
+-      'Tácticas: {{scout}} pp una vez explorado el rival, y los visitantes pierden el balón unas {{to}} veces más por partido; más hasta 4 pp por respuestas de prensa o bandeja. Ahora: {{pp}} pp.',
++      'Tácticas: {{scout}} pp una vez explorado el rival, y por partido unas {{to}} pérdidas más para los visitantes y {{to}} menos para los Kangs; más hasta 4 pp por respuestas de prensa o bandeja. Ahora: {{pp}} pp.',
+     repertoire:
+       'Repertorio de movimientos: las defensas leen a un equipo con pocos movimientos. Con todo el árbol de habilidades bloqueado, cada tiro de los Kangs pierde {{max}} pp, menos con cada movimiento que desbloqueas. Ahora: {{pp}} pp.',
+     diff: 'Dificultad: {{level}} cambia cada tiro de los Kangs en {{pp}} pp y cada tiro visitante en {{opp}} pp, y los visitantes pierden el balón unas {{to}} veces más por partido que los Kangs.',
+     boost: 'Un tiempo muerto suma {{n}} pp durante las siguientes posesiones.',
+     total:
+       'Con los promedios de hoy y antes del tipo de tiro y el espacio, un tiro típico de los Kangs ronda el {{n}} %.',
+     note: 'Los robos y los tapones se deciden antes de la probabilidad de tiro. Es un modelo de juego, no una predicción del baloncesto real.',
+     l: { base: 'Probabilidad inicial', diff: 'Dificultad', boost: 'Tiempo muerto', total: 'Tiro típico' },
+   },
+   code: {
+@@ -2486,12 +2506,13 @@ export default {
+     tokens: 'Último partido: +{{n}} fichas',
+     topic: 'Tema: {{topic}}',
+   },
+   sub: {
+     sit: '{{a}} se sienta con {{pf}} faltas; entra {{b}}.',
+     back: '{{a}} vuelve a la pista por {{b}}.',
+     out: '{{a}} queda eliminado por faltas; entra {{b}}.',
+     gone: '{{a}} queda eliminado por faltas.',
+     on: '{{a}} tiene cinco faltas, pero no hay nadie para entrar: sigue jugando.',
+     oppOut: '{{a}} queda eliminado por faltas.',
++    stay: '{{a}} queda eliminado por faltas; {{b}} sigue en pista.',
+   },
+ };
+diff --git a/src/i18n/locales/fr.js b/src/i18n/locales/fr.js
+index 92d75df..23e8938 100644
+--- a/src/i18n/locales/fr.js
++++ b/src/i18n/locales/fr.js
+@@ -1483,20 +1483,24 @@ export default {
+     fg: 'TC',
+     tp: '3PT',
+     reb: 'REB',
+     ast: 'PD',
+     stl: 'INT',
+     blk: 'CTR',
+     to: 'BP',
+     starters: 'Titulaires',
+     bench: 'Banc',
+     team: 'Équipe',
++    ft: 'LF',
++    pf: 'FP',
++    fo: 'EX',
++    fouledOut: 'Exclu pour cinq fautes',
+   },
+   tier: { rookie: 'Recrue', standard: 'All-Star', elite: 'Temple de la renommée' },
+   arch: {
+     slashing: 'Meneur pénétrant',
+     post: 'Scoreur au poste',
+     midrange: 'Maestro du mi-distance',
+     sharp: 'Tireur d’élite',
+     stretch: 'Ailier extérieur',
+     lockdown: 'Défenseur de verrouillage',
+     rim: 'Protecteur du cercle',
+@@ -1547,23 +1551,39 @@ export default {
+     srcReal: 'les points réels de l’équipe',
+     srcLast: 'les points de l’équipe en 2025–26',
+     energy: { fresh: 'Frais', rested: 'Reposé', tired: 'Fatigué', exhausted: 'Épuisé' },
+     morale: { fired: 'Survolté', content: 'Satisfait', restless: 'Agité', unhappy: 'Mécontent' },
+     short: { Guard: 'M', Forward: 'A', Center: 'P' },
+   },
+   bug: {
+     aria: 'Tableau d’affichage',
+     q: 'Q{{n}}',
+     ot: 'PROL',
+-    poss: 'Poss. {{n}}',
+     timeouts: '{{n}} temps morts restants',
+     slogan: 'Toujours plus haut',
++    period: {
++      1: '1er',
++      2: '2e',
++      3: '3e',
++      4: '4e',
++    },
++    otN: '{{n}}e PROL',
++    shot: 'Poss.',
++    shotTitle: 'Chrono des tirs : secondes restantes au dernier tir',
++    fouls: 'Fautes',
++    bonus: 'Bonus',
++    call: {
++      pf1: '{{name}} : 1 faute.',
++      pf: '{{name}} : {{n}} fautes.',
++      bonusHome: 'Kangs : 5 fautes d’équipe, les visiteurs sont dans le bonus.',
++      bonusAway: 'Visiteurs : 5 fautes d’équipe, les Kangs sont dans le bonus.',
++    },
+   },
+   drill: {
+     shooting: {
+       name: 'Exercice de tirs à trois points',
+       how: 'Faites glisser pour viser et régler l’arc, maintenez pour charger et relâchez sur le repère doré. Réussissez 2 tirs sur 4 derrière la ligne.',
+     },
+     bond: {
+       name: 'Défi de lancers francs d’équipe',
+       how: 'Tout le monde tire pour le dîner. Visez le lancer franc et relâchez sur le repère doré. Réussissez 2 lancers sur 3.',
+     },
+@@ -2379,21 +2399,21 @@ export default {
+       'Talent du tireur moins force de l’adversaire, fois 0,55. Votre rotation fait {{a}} en moyenne contre {{b}} : {{pp}} pp.',
+     energy:
+       'Énergie au-dessus ou en dessous de 65, fois 0,15. Votre rotation fait {{v}} en moyenne : {{pp}} pp.',
+     morale:
+       'Moral au-dessus ou en dessous de 65, fois 0,1. Votre rotation fait {{v}} en moyenne : {{pp}} pp.',
+     chemistry: 'Cohésion d’équipe au-dessus ou en dessous de 60, fois 0,1. Elle est à {{v}} : {{pp}} pp.',
+     shotType:
+       'Type de tir : un dunk part jusqu’à {{hi}} pp mieux, un tir à trois points en retrait {{lo}} pp.',
+     space: 'Espace : un tir ouvert ajoute jusqu’à {{n}} pp, un tir serré en retire jusqu’à {{n}} pp.',
+     tactics:
+-      'Tactique : {{scout}} pp une fois l’adversaire repéré, et les visiteurs perdent le ballon environ {{to}} fois de plus par match ; plus jusqu’à 4 pp selon vos réponses à la presse ou à la boîte de réception. Maintenant : {{pp}} pp.',
++      'Tactique : {{scout}} pp une fois l’adversaire repéré, et par match environ {{to}} balle perdue de plus pour les visiteurs et {{to}} de moins pour les Kangs ; plus jusqu’à 4 pp selon vos réponses à la presse ou à la boîte de réception. Maintenant : {{pp}} pp.',
+     repertoire:
+       'Répertoire de gestes : les défenses lisent une équipe aux gestes limités. Avec tout l’arbre de compétences verrouillé, chaque tir des Kangs perd {{max}} pp, un peu moins à chaque geste débloqué. Maintenant : {{pp}} pp.',
+     diff: 'Difficulté : {{level}} modifie chaque tir des Kangs de {{pp}} pp et chaque tir des visiteurs de {{opp}} pp, et les visiteurs perdent le ballon environ {{to}} fois de plus par match que les Kangs.',
+     boost: 'Un temps mort ajoute {{n}} pp pour les possessions suivantes.',
+     total:
+       'Avec les moyennes actuelles, avant le type de tir et l’espace, un tir typique des Kangs est à environ {{n}} %.',
+     note: 'Les interceptions et les contres sont décidés avant la probabilité de tir. C’est un modèle de jeu, pas une prédiction du vrai basket.',
+     l: { base: 'Probabilité de départ', diff: 'Difficulté', boost: 'Temps mort', total: 'Tir typique' },
+   },
+   code: {
+@@ -2555,12 +2575,13 @@ export default {
+     tokens: 'Dernier match : +{{n}} jetons',
+     topic: 'Thème : {{topic}}',
+   },
+   sub: {
+     sit: '{{a}} s’assoit avec {{pf}} fautes ; {{b}} entre.',
+     back: '{{a}} revient en jeu à la place de {{b}}.',
+     out: '{{a}} est exclu pour cinq fautes ; {{b}} entre.',
+     gone: '{{a}} est exclu pour cinq fautes.',
+     on: '{{a}} a cinq fautes, mais personne ne peut entrer : il continue de jouer.',
+     oppOut: '{{a}} est exclu pour cinq fautes.',
++    stay: '{{a}} est exclu pour cinq fautes ; {{b}} reste en jeu.',
+   },
+ };
+diff --git a/src/i18n/locales/hi.js b/src/i18n/locales/hi.js
+index 5cf2a87..1cc8b26 100644
+--- a/src/i18n/locales/hi.js
++++ b/src/i18n/locales/hi.js
+@@ -1417,20 +1417,24 @@ export default {
+     fg: 'FG',
+     tp: '3PT',
+     reb: 'रिब',
+     ast: 'असिस्ट',
+     stl: 'स्टील',
+     blk: 'ब्लॉक',
+     to: 'TO',
+     starters: 'शुरुआती',
+     bench: 'बेंच',
+     team: 'टीम',
++    ft: 'FT',
++    pf: 'PF',
++    fo: 'FO',
++    fouledOut: 'फाउल से बाहर',
+   },
+   tier: { rookie: 'रूकी', standard: 'ऑल-स्टार', elite: 'हॉल ऑफ़ फ़ेम' },
+   arch: {
+     slashing: 'भेदक प्लेमेकर',
+     post: 'पोस्ट स्कोरर',
+     midrange: 'मिड-रेंज उस्ताद',
+     sharp: 'शार्पशूटर',
+     stretch: 'स्ट्रेच फ़ॉरवर्ड',
+     lockdown: 'लॉकडाउन डिफ़ेंडर',
+     rim: 'रिम प्रोटेक्टर',
+@@ -1481,23 +1485,39 @@ export default {
+     srcReal: 'टीम के वास्तविक स्कोर',
+     srcLast: 'टीम के 2025–26 के स्कोर',
+     energy: { fresh: 'तरोताज़ा', rested: 'आराम से', tired: 'थका हुआ', exhausted: 'बेहद थका' },
+     morale: { fired: 'जोश में', content: 'संतुष्ट', restless: 'बेचैन', unhappy: 'नाखुश' },
+     short: { Guard: 'G', Forward: 'F', Center: 'C' },
+   },
+   bug: {
+     aria: 'स्कोरबोर्ड',
+     q: 'Q{{n}}',
+     ot: 'OT',
+-    poss: 'पज़ेशन {{n}}',
+     timeouts: '{{n}} टाइमआउट शेष',
+     slogan: 'हमेशा ऊपर उठते हुए',
++    period: {
++      1: 'पहला',
++      2: 'दूसरा',
++      3: 'तीसरा',
++      4: 'चौथा',
++    },
++    otN: '{{n}}OT',
++    shot: 'शॉट',
++    shotTitle: 'शॉट क्लॉक: पिछले शॉट के समय बचे सेकंड',
++    fouls: 'फाउल',
++    bonus: 'बोनस',
++    call: {
++      pf1: '{{name}}: 1 फाउल।',
++      pf: '{{name}}: {{n}} फाउल।',
++      bonusHome: 'Kangs: 5 टीम फाउल, मेहमान टीम बोनस में है।',
++      bonusAway: 'मेहमान: 5 टीम फाउल, Kangs बोनस में हैं।',
++    },
+   },
+   drill: {
+     shooting: {
+       name: 'तीन-अंकीय ड्रिल',
+       how: 'खींचकर निशाना और चाप तय करें, पकड़कर चार्ज करें और सुनहरे निशान पर छोड़ें। रेखा के बाहर से 4 में से 2 बनाएँ।',
+     },
+     bond: {
+       name: 'टीम फ़्री-थ्रो चुनौती',
+       how: 'सब रात के खाने के लिए शूट करते हैं। फ़्री थ्रो का निशाना लगाएँ और सुनहरे निशान पर छोड़ें। 3 में से 2 बनाएँ।',
+     },
+@@ -2264,21 +2284,21 @@ export default {
+       'हर शॉट एक बेस संभावना से शुरू होता है। हर कारक प्रतिशत अंक (pp) जोड़ता या घटाता है, और कुल {{min}}% से {{max}}% के बीच रखा जाता है। ये वही संख्याएँ हैं जो गेम असल में इस्तेमाल करता है, अगले मैच के लिए आपके प्रोग्राम के मानों के साथ।',
+     base: 'शुरुआती संभावना: {{base}}%। हर शॉट पर {{miss}} pp, और तीन-अंकीय शॉट पर {{three}} pp और।',
+     skill:
+       'शूटर का कौशल घटा विरोधी की ताकत, गुणा 0.55। आपकी रोटेशन का औसत {{a}} है और विरोधी {{b}}: {{pp}} pp।',
+     energy: 'ऊर्जा 65 से ऊपर या नीचे, गुणा 0.15। आपकी रोटेशन का औसत {{v}}: {{pp}} pp।',
+     morale: 'मनोबल 65 से ऊपर या नीचे, गुणा 0.1। आपकी रोटेशन का औसत {{v}}: {{pp}} pp।',
+     chemistry: 'टीम तालमेल 60 से ऊपर या नीचे, गुणा 0.1। अभी {{v}} है: {{pp}} pp।',
+     shotType: 'शॉट का प्रकार: डंक की शुरुआत {{hi}} pp तक बेहतर होती है, स्टेप-बैक तीन-अंकीय की {{lo}} pp।',
+     space: 'जगह: खुला शॉट {{n}} pp तक जोड़ता है, कसा हुआ शॉट {{n}} pp तक घटाता है।',
+     tactics:
+-      'रणनीति: स्काउट करने पर {{scout}} pp, और मेहमान टीम हर मैच में लगभग {{to}} बार ज़्यादा गेंद गँवाती है; प्रेस या इनबॉक्स के जवाबों से 4 pp तक और। अभी: {{pp}} pp।',
++      'रणनीति: स्काउट करने पर {{scout}} pp, और हर मैच में मेहमान टीम लगभग {{to}} बार ज़्यादा गेंद गँवाती है और Kangs {{to}} बार कम; प्रेस या इनबॉक्स के जवाबों से 4 pp तक और। अभी: {{pp}} pp।',
+     repertoire:
+       'मूव्स की विविधता: कम मूव्स वाली टीम को डिफ़ेंस पढ़ लेता है। पूरा स्किल ट्री लॉक होने पर Kangs के हर शॉट से {{max}} pp घटते हैं, और हर अनलॉक किए गए मूव के साथ कम। अभी: {{pp}} pp।',
+     diff: 'कठिनाई: {{level}} Kangs के हर शॉट को {{pp}} pp और मेहमान टीम के हर शॉट को {{opp}} pp बदलती है, और मेहमान टीम हर मैच में Kangs से लगभग {{to}} बार ज़्यादा गेंद गँवाती है।',
+     boost: 'टाइमआउट अगले कुछ पज़ेशन में {{n}} pp जोड़ता है।',
+     total: 'आज के औसत के साथ, शॉट के प्रकार और जगह से पहले, Kangs का एक सामान्य शॉट लगभग {{n}}% है।',
+     note: 'स्टील और ब्लॉक शॉट की संभावना से पहले तय होते हैं। यह एक गेम मॉडल है, असली बास्केटबॉल की भविष्यवाणी नहीं।',
+     l: { base: 'शुरुआती संभावना', diff: 'कठिनाई', boost: 'टाइमआउट', total: 'सामान्य शॉट' },
+   },
+   code: {
+     kicker: 'सीज़न कोड',
+@@ -2439,12 +2459,13 @@ export default {
+     tokens: 'पिछला मैच: +{{n}} टोकन',
+     topic: 'विषय: {{topic}}',
+   },
+   sub: {
+     sit: '{{a}} {{pf}} फाउल के साथ बेंच पर बैठते हैं; {{b}} अंदर आते हैं।',
+     back: '{{a}} {{b}} की जगह फिर से कोर्ट पर आते हैं।',
+     out: '{{a}} पाँच फाउल के साथ बाहर; {{b}} अंदर आते हैं।',
+     gone: '{{a}} पाँच फाउल के साथ बाहर।',
+     on: '{{a}} के पाँच फाउल हो गए, पर अंदर आने के लिए कोई नहीं है: वे खेलते रहते हैं।',
+     oppOut: '{{a}} पाँच फाउल के साथ बाहर।',
++    stay: '{{a}} पाँच फाउल के साथ बाहर; {{b}} कोर्ट पर बने रहते हैं।',
+   },
+ };
+diff --git a/src/i18n/locales/it.js b/src/i18n/locales/it.js
+index 28c97df..6d911e6 100644
+--- a/src/i18n/locales/it.js
++++ b/src/i18n/locales/it.js
+@@ -1469,20 +1469,24 @@ export default {
+     fg: 'TC',
+     tp: '3PT',
+     reb: 'RIM',
+     ast: 'AST',
+     stl: 'PR',
+     blk: 'STO',
+     to: 'PP',
+     starters: 'Titolari',
+     bench: 'Panchina',
+     team: 'Squadra',
++    ft: 'TL',
++    pf: 'FP',
++    fo: '5F',
++    fouledOut: 'Uscito per falli',
+   },
+   tier: { rookie: 'Rookie', standard: 'All-Star', elite: 'Hall of Fame' },
+   arch: {
+     slashing: 'Playmaker penetrante',
+     post: 'Realizzatore in post',
+     midrange: 'Maestro del tiro dalla media',
+     sharp: 'Tiratore scelto',
+     stretch: 'Ala che allarga il campo',
+     lockdown: 'Difensore ermetico',
+     rim: 'Protettore del ferro',
+@@ -1533,23 +1537,39 @@ export default {
+     srcReal: 'i punti reali della squadra',
+     srcLast: 'i punti della squadra nel 2025–26',
+     energy: { fresh: 'Fresco', rested: 'Riposato', tired: 'Stanco', exhausted: 'Esausto' },
+     morale: { fired: 'Carico', content: 'Soddisfatto', restless: 'Inquieto', unhappy: 'Scontento' },
+     short: { Guard: 'G', Forward: 'A', Center: 'C' },
+   },
+   bug: {
+     aria: 'Tabellone',
+     q: 'Q{{n}}',
+     ot: 'SUPPL',
+-    poss: 'Poss. {{n}}',
+     timeouts: '{{n}} timeout rimasti',
+     slogan: 'Sempre in ascesa',
++    period: {
++      1: '1°',
++      2: '2°',
++      3: '3°',
++      4: '4°',
++    },
++    otN: '{{n}}° SUPPL',
++    shot: 'Tiro',
++    shotTitle: 'Cronometro dei tiri: secondi rimasti all’ultimo tiro',
++    fouls: 'Falli',
++    bonus: 'Bonus',
++    call: {
++      pf1: '{{name}}: 1 fallo.',
++      pf: '{{name}}: {{n}} falli.',
++      bonusHome: 'Kangs: 5 falli di squadra, gli ospiti sono in bonus.',
++      bonusAway: 'Ospiti: 5 falli di squadra, i Kangs sono in bonus.',
++    },
+   },
+   drill: {
+     shooting: {
+       name: 'Esercizio da tre punti',
+       how: 'Trascina per mirare e impostare l’arco, tieni premuto per caricare e rilascia sul segno dorato. Segna 2 su 4 da oltre l’arco.',
+     },
+     bond: {
+       name: 'Sfida ai tiri liberi di squadra',
+       how: 'Tutti tirano per la cena. Mira il tiro libero e rilascia sul segno dorato. Segna 2 su 3.',
+     },
+@@ -2334,21 +2354,21 @@ export default {
+     base: 'Probabilità iniziale: {{base}}%. Ogni tiro riceve {{miss}} pp e i tiri da tre altri {{three}} pp.',
+     skill:
+       'Abilità del tiratore meno forza dell’avversario, per 0,55. La tua rotazione ha media {{a}} contro {{b}}: {{pp}} pp.',
+     energy: 'Energia sopra o sotto 65, per 0,15. La tua rotazione ha media {{v}}: {{pp}} pp.',
+     morale: 'Morale sopra o sotto 65, per 0,1. La tua rotazione ha media {{v}}: {{pp}} pp.',
+     chemistry: 'Intesa di squadra sopra o sotto 60, per 0,1. Ora è {{v}}: {{pp}} pp.',
+     shotType:
+       'Tipo di tiro: una schiacciata parte fino a {{hi}} pp meglio, una tripla in step-back {{lo}} pp.',
+     space: 'Spazio: un tiro libero aggiunge fino a {{n}} pp, uno marcato ne toglie fino a {{n}} pp.',
+     tactics:
+-      'Tattica: {{scout}} pp dopo lo scouting, e gli ospiti perdono palla circa {{to}} volte in più a partita; più fino a 4 pp dalle risposte a stampa o casella. Adesso: {{pp}} pp.',
++      'Tattica: {{scout}} pp dopo lo scouting, e a partita circa {{to}} palla persa in più per gli ospiti e {{to}} in meno per i Kangs; più fino a 4 pp dalle risposte a stampa o casella. Adesso: {{pp}} pp.',
+     repertoire:
+       'Repertorio di mosse: le difese leggono una squadra con poche mosse. Con tutto l’albero delle abilità bloccato, ogni tiro dei Kangs perde {{max}} pp, meno a ogni mossa sbloccata. Adesso: {{pp}} pp.',
+     diff: 'Difficoltà: {{level}} modifica ogni tiro dei Kangs di {{pp}} pp e ogni tiro degli ospiti di {{opp}} pp, e gli ospiti perdono palla circa {{to}} volte in più a partita dei Kangs.',
+     boost: 'Un timeout aggiunge {{n}} pp per i possessi successivi.',
+     total: 'Con le medie di oggi, prima di tipo di tiro e spazio, un tiro tipico dei Kangs è circa {{n}}%.',
+     note: 'Rubate e stoppate si decidono prima della probabilità di tiro. È un modello di gioco, non una previsione del basket reale.',
+     l: { base: 'Probabilità iniziale', diff: 'Difficoltà', boost: 'Timeout', total: 'Tiro tipico' },
+   },
+   code: {
+     kicker: 'Codice stagione',
+@@ -2509,12 +2529,13 @@ export default {
+     tokens: 'Ultima partita: +{{n}} gettoni',
+     topic: 'Tema: {{topic}}',
+   },
+   sub: {
+     sit: '{{a}} si siede con {{pf}} falli; entra {{b}}.',
+     back: '{{a}} rientra al posto di {{b}}.',
+     out: '{{a}} esce per cinque falli; entra {{b}}.',
+     gone: '{{a}} esce per cinque falli.',
+     on: '{{a}} ha cinque falli, ma non c’è nessuno che possa entrare: resta in campo.',
+     oppOut: '{{a}} esce per cinque falli.',
++    stay: '{{a}} esce per cinque falli; {{b}} resta in campo.',
+   },
+ };
+diff --git a/src/i18n/locales/ja.js b/src/i18n/locales/ja.js
+index 1fa1c52..5fc0bb9 100644
+--- a/src/i18n/locales/ja.js
++++ b/src/i18n/locales/ja.js
+@@ -1426,20 +1426,24 @@ export default {
+     fg: 'FG',
+     tp: '3P',
+     reb: 'REB',
+     ast: 'AST',
+     stl: 'STL',
+     blk: 'BLK',
+     to: 'TO',
+     starters: '先発',
+     bench: 'ベンチ',
+     team: 'チーム',
++    ft: 'FT',
++    pf: 'PF',
++    fo: '退場',
++    fouledOut: '5ファウル退場',
+   },
+   tier: { rookie: 'ルーキー', standard: 'オールスター', elite: '殿堂' },
+   arch: {
+     slashing: 'スラッシャー型プレーメーカー',
+     post: 'ポストスコアラー',
+     midrange: 'ミドルレンジの達人',
+     sharp: 'シャープシューター',
+     stretch: 'ストレッチフォワード',
+     lockdown: 'ロックダウンディフェンダー',
+     rim: 'リムプロテクター',
+@@ -1490,23 +1494,39 @@ export default {
+     srcReal: 'チームの実際の得点',
+     srcLast: 'チームの2025–26シーズンの得点',
+     energy: { fresh: '元気', rested: '余裕あり', tired: '疲れ気味', exhausted: '消耗' },
+     morale: { fired: '意気軒昂', content: '安定', restless: '落ち着かない', unhappy: '不満' },
+     short: { Guard: 'G', Forward: 'F', Center: 'C' },
+   },
+   bug: {
+     aria: 'スコアボード',
+     q: '第{{n}}Q',
+     ot: '延長',
+-    poss: 'ポゼッション {{n}}',
+     timeouts: 'タイムアウト残り {{n}}',
+     slogan: '常に高みへ',
++    period: {
++      1: '第1Q',
++      2: '第2Q',
++      3: '第3Q',
++      4: '第4Q',
++    },
++    otN: '延長{{n}}',
++    shot: 'ショット',
++    shotTitle: 'ショットクロック：最後のシュート時の残り秒数',
++    fouls: 'ファウル',
++    bonus: 'ボーナス',
++    call: {
++      pf1: '{{name}}：1ファウル。',
++      pf: '{{name}}：{{n}}ファウル。',
++      bonusHome: 'Kangs：チームファウル5、相手はボーナス。',
++      bonusAway: '相手：チームファウル5、Kangsはボーナス。',
++    },
+   },
+   drill: {
+     shooting: {
+       name: 'スリーポイントドリル',
+       how: 'ドラッグで狙いとアークを決め、長押しでチャージして金色の印で離します。ラインの外から4本中2本決めましょう。',
+     },
+     bond: {
+       name: 'チームフリースロー対決',
+       how: 'みんなで夕食を賭けて投げます。フリースローを狙い、金色の印で離しましょう。3本中2本決めれば合格。',
+     },
+@@ -2253,21 +2273,21 @@ export default {
+       'どのシュートも基本確率から始まります。各要素がパーセントポイント（pp）を加減し、合計は {{min}}% から {{max}}% の範囲に収められます。ゲームが実際に使う数値で、次の試合に向けたプログラムの値を表示しています。',
+     base: '開始確率：{{base}}%。すべてのシュートに {{miss}} pp、3ポイントにはさらに {{three}} pp。',
+     skill:
+       'シューターのスキル − 相手の強さ、× 0.55。ローテーションの平均 {{a}} に対し相手は {{b}}：{{pp}} pp。',
+     energy: 'エネルギーの65との差 × 0.15。ローテーションの平均は {{v}}：{{pp}} pp。',
+     morale: '士気の65との差 × 0.1。ローテーションの平均は {{v}}：{{pp}} pp。',
+     chemistry: 'チームワークの60との差 × 0.1。現在は {{v}}：{{pp}} pp。',
+     shotType: 'シュートの種類：ダンクは最大 {{hi}} pp 有利、ステップバック3ポイントは {{lo}} pp。',
+     space: 'スペース：オープンなら最大 {{n}} pp 加算、タイトなら最大 {{n}} pp 減算。',
+     tactics:
+-      '戦術：偵察すると {{scout}} pp、相手のターンオーバーも1試合あたり約 {{to}} 回増えます。記者会見や受信箱の選択でさらに最大 4 pp。現在：{{pp}} pp。',
++      '戦術：偵察すると {{scout}} pp、1試合あたり相手のターンオーバーが約 {{to}} 回増え、Kangsは {{to}} 回減ります。記者会見や受信箱の選択でさらに最大 4 pp。現在：{{pp}} pp。',
+     repertoire:
+       '技のレパートリー：技の少ないチームは守備に読まれます。スキルツリーがすべてロックされていると、Kangsのシュートはすべて {{max}} pp 下がり、技を解放するごとに小さくなります。現在：{{pp}} pp。',
+     diff: '難易度：{{level}} はKangsのすべてのシュートを {{pp}} pp、相手のすべてのシュートを {{opp}} pp 変化させ、相手は1試合あたりKangsより約 {{to}} 回多くボールを失います。',
+     boost: 'タイムアウトの後、数ポゼッションは {{n}} pp 加算されます。',
+     total: '現在の平均で、シュートの種類とスペースを除くと、Kangsの典型的なシュートは約 {{n}}% です。',
+     note: 'スティールとブロックはシュート確率より先に決まります。これはゲームのモデルであり、実際のバスケットボールの予測ではありません。',
+     l: { base: '開始確率', diff: '難易度', boost: 'タイムアウト', total: '典型的なシュート' },
+   },
+   code: {
+     kicker: 'シーズンコード',
+@@ -2429,12 +2449,13 @@ export default {
+     tokens: '前の試合：+{{n}} トークン',
+     topic: 'テーマ：{{topic}}',
+   },
+   sub: {
+     sit: '{{a}}は{{pf}}ファウルでベンチへ。{{b}}が入る。',
+     back: '{{a}}が{{b}}に代わってコートに戻る。',
+     out: '{{a}}は5ファウルで退場。{{b}}が入る。',
+     gone: '{{a}}は5ファウルで退場。',
+     on: '{{a}}は5ファウルだが、代わりに入れる選手がいない。そのまま出場を続ける。',
+     oppOut: '{{a}}は5ファウルで退場。',
++    stay: '{{a}}は5ファウルで退場。{{b}}がそのまま残る。',
+   },
+ };
+diff --git a/src/i18n/locales/zh.js b/src/i18n/locales/zh.js
+index 0822201..f0ef2b4 100644
+--- a/src/i18n/locales/zh.js
++++ b/src/i18n/locales/zh.js
+@@ -1333,20 +1333,24 @@ export default {
+     fg: '投篮',
+     tp: '三分',
+     reb: '篮板',
+     ast: '助攻',
+     stl: '抢断',
+     blk: '盖帽',
+     to: '失误',
+     starters: '首发',
+     bench: '替补',
+     team: '全队',
++    ft: '罚球',
++    pf: '犯规',
++    fo: '离场',
++    fouledOut: '五犯离场',
+   },
+   tier: { rookie: '新秀', standard: '全明星', elite: '名人堂' },
+   arch: {
+     slashing: '突破组织者',
+     post: '低位得分手',
+     midrange: '中投大师',
+     sharp: '神射手',
+     stretch: '外线大前锋',
+     lockdown: '锁防球员',
+     rim: '护筐者',
+@@ -1390,23 +1394,39 @@ export default {
+     srcReal: '球队的真实得分',
+     srcLast: '球队 2025–26 赛季的得分',
+     energy: { fresh: '精力充沛', rested: '状态不错', tired: '疲惫', exhausted: '精疲力竭' },
+     morale: { fired: '斗志昂扬', content: '满意', restless: '躁动不安', unhappy: '不满' },
+     short: { Guard: '后', Forward: '前', Center: '中' },
+   },
+   bug: {
+     aria: '记分牌',
+     q: '第{{n}}节',
+     ot: '加时',
+-    poss: '回合 {{n}}',
+     timeouts: '剩余 {{n}} 次暂停',
+     slogan: '永远向上',
++    period: {
++      1: '第1节',
++      2: '第2节',
++      3: '第3节',
++      4: '第4节',
++    },
++    otN: '加时{{n}}',
++    shot: '进攻',
++    shotTitle: '进攻计时：最后一次出手时剩余的秒数',
++    fouls: '犯规',
++    bonus: '罚球线',
++    call: {
++      pf1: '{{name}}：1次犯规。',
++      pf: '{{name}}：{{n}}次犯规。',
++      bonusHome: 'Kangs：全队5次犯规，客队进入罚球状态。',
++      bonusAway: '客队：全队5次犯规，Kangs进入罚球状态。',
++    },
+   },
+   drill: {
+     shooting: {
+       name: '三分球训练',
+       how: '拖动瞄准并设定弧度，按住蓄力，在金色标记处松开投篮。在三分线外投进 4 球中的 2 球。',
+     },
+     bond: {
+       name: '全队罚球挑战',
+       how: '大家为一顿晚餐而投。瞄准罚球线，在金色标记处松开。3 次罚球投进 2 次。',
+     },
+@@ -2104,21 +2124,21 @@ export default {
+     intro:
+       '每次投篮都从一个基础概率开始。每个因素加减若干百分点（pp），最终结果限制在 {{min}}% 到 {{max}}% 之间。这些就是游戏实际使用的数字，下面显示的是你的球队在下一场比赛的数值。',
+     base: '初始概率：{{base}}%。每次投篮 {{miss}} pp，三分再 {{three}} pp。',
+     skill: '投篮者技能减去对手强度，再乘 0.55。你的轮换平均 {{a}}，对手 {{b}}：{{pp}} pp。',
+     energy: '体能高于或低于 65 的部分乘 0.15。你的轮换平均 {{v}}：{{pp}} pp。',
+     morale: '士气高于或低于 65 的部分乘 0.1。你的轮换平均 {{v}}：{{pp}} pp。',
+     chemistry: '球队化学反应高于或低于 60 的部分乘 0.1。现在是 {{v}}：{{pp}} pp。',
+     shotType: '出手类型：扣篮起点最多好 {{hi}} pp，后撤步三分则为 {{lo}} pp。',
+     space: '空间：空位出手最多加 {{n}} pp，被紧逼则最多减 {{n}} pp。',
+     tactics:
+-      '战术：侦察后 {{scout}} pp，客队每场还会多失误约 {{to}} 次；另有发布会或收件箱选择带来的最多 4 pp。现在：{{pp}} pp。',
++      '战术：侦察后 {{scout}} pp，每场客队约多失误 {{to}} 次、Kangs 约少失误 {{to}} 次；另有发布会或收件箱选择带来的最多 4 pp。现在：{{pp}} pp。',
+     repertoire:
+       '招式储备：招式少的球队容易被防守看穿。技能树全部未解锁时，Kangs 每次投篮减少 {{max}} pp，每解锁一个招式就减少得更少。现在：{{pp}} pp。',
+     diff: '难度：{{level}} 使 Kangs 的每次投篮变化 {{pp}} pp，客队的每次投篮变化 {{opp}} pp，客队每场比 Kangs 多失误约 {{to}} 次。',
+     boost: '暂停会在接下来几个回合增加 {{n}} pp。',
+     total: '按目前的平均值，在不计出手类型和空间之前，Kangs 的典型投篮约为 {{n}}%。',
+     note: '抢断和盖帽在投篮概率之前决定。这是游戏模型，不是对真实篮球的预测。',
+     l: { base: '初始概率', diff: '难度', boost: '暂停', total: '典型投篮' },
+   },
+   code: {
+     kicker: '赛季代码',
+@@ -2279,12 +2299,13 @@ export default {
+     tokens: '上一场：+{{n}} 代币',
+     topic: '主题：{{topic}}',
+   },
+   sub: {
+     sit: '{{a}}背负{{pf}}次犯规下场休息，{{b}}替补上场。',
+     back: '{{a}}换下{{b}}，重新上场。',
+     out: '{{a}}五犯离场，{{b}}替补上场。',
+     gone: '{{a}}五犯离场。',
+     on: '{{a}}已经五次犯规，但无人可以替换：他继续比赛。',
+     oppOut: '{{a}}五犯离场。',
++    stay: '{{a}}五犯离场，{{b}}留在场上。',
+   },
+ };
+diff --git a/src/scoreboard.js b/src/scoreboard.js
+index da84610..75e18d8 100644
+--- a/src/scoreboard.js
++++ b/src/scoreboard.js
+@@ -1,14 +1,17 @@
+ /* Lake Washington gym video board, modelled on the real LED board in the Kangs gym.
+    Pure Canvas 2D drawing (no Three.js) plus a helper that maps real simulation state to board fields.
+    Nothing on the board is invented: fields the sim does not track are shown dark or as a dash. */
+ 
++import { RULES, periodOf, teamFouls } from './engine.js';
++import { clockText, liveClock, eventClock } from './gameClock.js';
++
+ const FONT = '"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
+ const C = {
+   bg0: '#040820',
+   bg1: '#0a1645',
+   navy: '#071034',
+   frame0: '#3a6ee6',
+   frame1: '#173a9c',
+   panel0: '#2552c9',
+   panel1: '#102a78',
+   ink: '#ffffff',
+@@ -56,20 +59,33 @@ export function initials(name) {
+     .split(/\s+/)
+     .filter(Boolean);
+   return words.length > 1
+     ? words
+         .slice(0, 2)
+         .map(w => w[0])
+         .join('')
+     : (words[0] || 'G')[0];
+ }
+ 
++/* Team fouls [home, away] in the period of possession n, from the plays up to it (overtime counts with the 4th). */
++function countFouls(events, n) {
++  const slot = k => Math.min(4, periodOf(Math.max(0, k - 1))),
++    f = [0, 0];
++  for (const e of events)
++    if (e?.number <= n && slot(e.number) === slot(n))
++      for (const p of e.plays || []) {
++        const team = (p?.source ?? p)?.foul?.team;
++        if (team) f[team === 'home' ? 0 : 1]++;
++      }
++  return f;
++}
++
+ const sameEvent = (a, b) =>
+   a &&
+   b &&
+   (a === b || (a.number === b.number && a.home === b.home && a.visitor === b.visitor && a.id === b.id));
+ 
+ /** Which game the board is about: the live match, the result a replayed event belongs to, the last final, or (before tip-off) the next opponent. */
+ export function boardGame(s, event = null) {
+   const m = s?.match || null;
+   // Which game is on the board: the live match, the result a replayed event belongs to, or the last final.
+   let game = m,
+@@ -85,44 +101,58 @@ export function boardGame(s, event = null) {
+   const live = !!m && game === m;
+   const final = !live && !!result && !event;
+   return { m, game, result, opponent, live, final, pre };
+ }
+ 
+ /**
+  * Derive the board fields from the game state.
+  * `home`/`away` are the scores currently being presented (they lag the sim while a possession animates);
+  * `event` is the possession being animated, if any.
+  */
+-export function scoreboardData(s, home = 0, away = 0, event = null) {
++export function scoreboardData(s, home = 0, away = 0, event = null, index = 0) {
+   const { m, game, opponent, live, final, pre } = boardGame(s, event);
+   if (pre) {
+     home = 0;
+     away = 0;
+   }
+ 
+   let events = game?.events || [];
+   // While a possession animates, only count it once its home basket has been shown.
+   if (event) {
+     const at = events.findIndex(e => sameEvent(e, event));
+     if (at >= 0 && home < event.home) events = events.slice(0, at);
+   }
+-  const lastPoss = event ? event.number : live ? m.possession : (game?.events?.at(-1)?.number ?? 0);
+-  const poss = Math.max(0, lastPoss || 0);
+ 
++  // The clock (gameClock.js, as the score bug): where the possession being drawn ended, the match's clock between
++  // possessions, 0:00 after a final. Team fouls are the period's when that possession ended (event.tf), the match's now,
++  // or counted from the plays for a possession stored before them; the shot clock is where that play's shot went up.
+   let period = '–',
+-    clock = '8:00';
+-  if (live || event) {
+-    period = poss > 64 ? 'OT' : String(Math.max(1, Math.min(4, Math.ceil(poss / 16))));
+-    clock = `${Math.max(0, 8 - Math.floor((poss ? ((poss - 1) % 16) + 1 : 0) / 2))}:00`;
+-  } else if (final) {
+-    period = poss > 64 ? 'OT' : '4';
+-    clock = '00.0';
++    clock = '8:00',
++    shot = '–',
++    tf = [0, 0];
++  const shown = event || (final ? game?.events?.at(-1) : null);
++  if (live || event || final) {
++    const c = shown ? eventClock(game, shown.number) : liveClock(m),
++      p = final ? Math.max(4, c.period) : c.period;
++    period = p > 4 ? 'OT' : String(p);
++    clock = clockText(final ? 0 : c.sec);
++    tf = shown
++      ? shown.tf || countFouls(game?.events || [], shown.number)
++      : [teamFouls(m, 'home'), teamFouls(m, 'away')];
++    const play = shown?.plays?.[final ? 1 : index] ?? (shown ? null : m?.events?.at(-1)?.plays?.[1]),
++      sec = (play?.source ?? play)?.sec;
++    if (!final)
++      shot = Number.isFinite(sec)
++        ? String(Math.max(0, RULES.shotClock - sec))
++        : m?.clock && !play
++          ? String(RULES.shotClock)
++          : '–';
+   }
+ 
+   // Last Kangs scorer: jersey and his points this game, from the per-player box line.
+   const last = [...events].reverse().find(e => (e.points || 0) > 0);
+   let plyr = null;
+   if (last) {
+     const lineAll = game?.line || {};
+     const pts =
+       event && events !== (game?.events || [])
+         ? events.filter(e => e.id === last.id).reduce((t, e) => t + (e.points || 0), 0)
+@@ -147,20 +177,25 @@ export function scoreboardData(s, home = 0, away = 0, event = null) {
+     homeScore: String(home ?? 0),
+     awayScore: String(away ?? 0),
+     period,
+     clock,
+     final,
+     pre,
+     live: live || !!event,
+     tolHome: live ? String(Math.max(0, Math.min(3, m.timeouts ?? 0))) : final ? '–' : '3',
+     tolAway: '–',
+     plyr,
++    shot,
++    foulsHome: String(tf[0]),
++    foulsAway: String(tf[1]),
++    bonusHome: tf[1] >= RULES.bonus,
++    bonusAway: tf[0] >= RULES.bonus,
+     statLabel: pre ? 'RECORD' : 'TEAM REB',
+     statHome: rec[0],
+     statAway: rec[1],
+   };
+ }
+ 
+ export const scoreboardKey = d => JSON.stringify(d);
+ 
+ /* ---------- drawing helpers ---------- */
+ function poly(ctx, pts) {
+@@ -380,21 +415,32 @@ export function drawScoreboard(ctx, w, h, data) {
+   ];
+   poly(ctx, clockBox);
+   ctx.fillStyle = '#02040f';
+   ctx.fill();
+   ctx.strokeStyle = C.stroke;
+   ctx.lineWidth = 5;
+   ctx.stroke();
+   if (d.final || d.pre) {
+     text(ctx, d.clock, 1024, 96, 160, 520);
+     text(ctx, d.final ? 'FINAL' : 'TIP-OFF', 1024, 180, 40, 300, { weight: 800, color: C.gold });
+-  } else text(ctx, d.clock, 1024, 114, 200, 540);
++  } else {
++    // the game clock, and the shot clock at the box's right end behind a keyline
++    text(ctx, d.clock, 960, 114, 190, 400);
++    ctx.beginPath();
++    ctx.moveTo(1168, 40);
++    ctx.lineTo(1168, 184);
++    ctx.strokeStyle = 'rgba(255,255,255,.25)';
++    ctx.lineWidth = 2;
++    ctx.stroke();
++    text(ctx, d.shot, 1240, 96, 120, 130, { color: d.shot === '–' ? 'rgba(233,184,88,.45)' : C.gold });
++    text(ctx, 'SHOT', 1240, 176, 36, 120, { weight: 800 });
++  }
+ 
+   // Score panels with angled blue frames.
+   for (const side of [0, 1]) {
+     const outer = slab(96, 232, 560, 236, 40, 40),
+       inner = slab(116, 246, 520, 208, 34, 34);
+     const o = side ? mirror(outer, W) : outer,
+       i = side ? mirror(inner, W) : inner;
+     framed(ctx, o, 232, 468, { fill0: '#4d82ff', fill1: '#1b3fa8' });
+     poly(ctx, i);
+     ctx.fillStyle = grad(ctx, 246, 454, C.panel0, C.panel1);
+@@ -406,49 +452,55 @@ export function drawScoreboard(ctx, w, h, data) {
+     // Timeouts-left tag.
+     const tag = slab(236, 482, 280, 70, 18, 18),
+       t = side ? mirror(tag, W) : tag;
+     framed(ctx, t, 482, 552, { fill0: '#0d1d5a', fill1: '#060f36', lw: 3 });
+     const cx = side ? W - 376 : 376,
+       val = side ? d.tolAway : d.tolHome;
+     text(ctx, 'TOL', cx - 46, 516, 58, 120, { weight: 800 });
+     text(ctx, val, cx + 62, 516, 64, 70, { color: val === '–' ? 'rgba(233,184,88,.45)' : C.gold });
+   }
+ 
+-  // Centre column: PERIOD with arrow, big period number, unlit bonus lamps (fouls are not simulated).
++  // Centre column: PERIOD with arrow and the big period number, flanked by each side's team fouls this period over
++  // its bonus lamp (lit when the other side has five: every foul is two shots).
+   text(ctx, 'PERIOD', 1004, 262, 70, 260, { weight: 800 });
+   triangle(ctx, 1126, 263, 20, C.gold);
+   const pBox = [
+     [930, 300],
+     [1118, 300],
+     [1140, 322],
+     [1140, 454],
+     [1118, 476],
+     [930, 476],
+     [908, 454],
+     [908, 322],
+   ];
+   poly(ctx, pBox);
+   ctx.fillStyle = '#02040f';
+   ctx.fill();
+   ctx.strokeStyle = C.stroke;
+   ctx.lineWidth = 4;
+   ctx.stroke();
+   text(ctx, d.period, 1024, 384, d.period === 'OT' ? 150 : 190, 210);
+-  for (const x of [806, 1242]) {
++  for (const [x, fouls, on] of [
++    [800, d.foulsHome, d.bonusHome],
++    [1248, d.foulsAway, d.bonusAway],
++  ]) {
++    text(ctx, 'FOULS', x, 300, 34, 130, { weight: 800 });
++    text(ctx, fouls ?? '0', x, 352, 72, 120, { color: C.gold });
+     ctx.beginPath();
+-    ctx.arc(x, 388, 34, 0, Math.PI * 2);
+-    ctx.fillStyle = '#050a22';
++    ctx.arc(x, 430, 32, 0, Math.PI * 2);
++    ctx.fillStyle = on ? C.gold : '#050a22';
+     ctx.fill();
+-    ctx.strokeStyle = C.dim;
++    ctx.strokeStyle = on ? '#fff3cf' : C.dim;
+     ctx.lineWidth = 3;
+     ctx.stroke();
+-    text(ctx, 'B', x, 386, 52, 60, { weight: 800, color: C.dim, glow: false });
++    text(ctx, 'B', x, 428, 48, 60, { weight: 900, color: on ? C.navy : C.dim, glow: false });
+   }
+ 
+   // Lower left: Kangs kangaroo logo over an angled panel.
+   const lw = slab(30, 574, 640, 170, 0, 60);
+   framed(ctx, lw, 574, 744, { fill0: '#2149b8', fill1: '#0c1f66', lw: 3 });
+   if (!logo(ctx, 330, 650, 520, 212)) monogram(ctx, 330, 650, 238);
+ 
+   // Lower right: visitor crest on a white panel (opponent mascot logo when we have one, otherwise a crest with initials).
+   const vp = mirror(slab(30, 574, 640, 170, 0, 60), W);
+   poly(ctx, vp);
+diff --git a/src/style.css b/src/style.css
+index 9a7f3f5..33c962d 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -1518,21 +1518,21 @@ body.live-match .workspace > footer {
+   padding: 7px 8px;
+   text-align: right;
+   font-variant-numeric: tabular-nums;
+   white-space: nowrap;
+ }
+ .team-compare th:first-child,
+ .team-compare td:first-child {
+   text-align: left;
+ }
+ .box-score td {
+-  padding: 7px 8px;
++  padding: 7px 6px; /* eleven columns (FT and PF) fit the result dialog on a laptop */
+ }
+ .box-score .box-player {
+   text-align: left;
+   font-weight: 600;
+   white-space: nowrap;
+   text-transform: none;
+ }
+ .box-score .box-group td {
+   font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+   color: var(--muted);
+@@ -1542,20 +1542,33 @@ body.live-match .workspace > footer {
+   color: var(--purple);
+   text-align: left;
+ }
+ .box-score.compact td {
+   padding: 6px 5px;
+   font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+ }
+ .box-score.compact .box-pos {
+   display: none;
+ }
++/* On a phone the live box score's six numbers (PF included) fit beside a long name: the name gives way. */
++@media (max-width: 760px) {
++  .box-score.compact td {
++    padding: 6px 4px;
++  }
++  .box-score.compact .box-name {
++    display: inline-block;
++    max-width: 8.5em;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    vertical-align: bottom;
++  }
++}
+ .opp-roster {
+   font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+   line-height: 1.6;
+   margin: 0 0 12px;
+ }
+ 
+ /* ---- v4 polish: type, sidebar, tracker, icons, notifications ---- */
+ :root {
+   font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+ }
+@@ -2733,20 +2746,93 @@ button kbd.key.kw {
+   top: -24px;
+   color: var(--score);
+   background: var(--page);
+   border: 1px solid var(--score);
+ }
+ .bug2k .bug-slogan {
+   bottom: -22px;
+   color: var(--on-accent);
+   background: var(--accent);
+ }
++/* Team fouls this period under each side, and the bonus when the other side has five (views/scoreBug.js). */
++.bug2k .bug-fouls {
++  position: absolute;
++  bottom: -22px;
++  display: inline-flex;
++  align-items: center;
++  gap: 4px;
++  padding: 2px 8px;
++  white-space: nowrap;
++  font: 700 calc(11px * var(--ts, 1) * var(--ls, 1)) var(--display);
++  text-transform: uppercase;
++  color: var(--ink-2);
++  background: var(--page);
++  border: 1px solid var(--line-2);
++  border-radius: 4px;
++}
++.bug2k .bug-fouls.home {
++  left: 14px;
++}
++.bug2k .bug-fouls.away {
++  right: 14px;
++}
++.bug2k .bug-fouls b {
++  font-weight: 900;
++  color: var(--ink);
++}
++.bug2k .bug-bonus {
++  padding: 0 5px;
++  border-radius: 3px;
++  font-style: normal;
++  font-weight: 900;
++  color: var(--on-score);
++  background: var(--score);
++}
++.bug2k .bug-bonus[hidden] {
++  display: none;
++}
++/* The game clock with the shot clock beside it, as a broadcast bug shows them. */
++.bug2k .bug-clock {
++  display: flex;
++  align-items: center;
++  gap: 6px;
++}
++.bug2k .bug-mid .bug-shot {
++  padding: 1px 4px;
++  border: 1px solid var(--score);
++  border-radius: 3px;
++  font: 800 calc(13px * var(--ts, 1) * var(--ls, 1))/1 var(--display);
++  color: var(--score);
++}
++.bug2k .bug-mid .bug-shot b {
++  font-weight: 800;
++}
++@media (max-width: 760px) {
++  .bug2k .bug-clock {
++    gap: 3px;
++  }
++  .bug2k .bug-mid .bug-shot {
++    padding: 0 2px;
++    font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
++  }
++  .bug2k .bug-fouls {
++    left: auto;
++    padding: 1px 5px;
++    font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
++  }
++  .bug2k .bug-fouls.home {
++    left: 4px;
++  }
++  .bug2k .bug-fouls.away {
++    right: 4px;
++  }
++}
+ @media (max-width: 760px) {
+   .live-match .score-strip.bug2k {
+     width: 96%;
+     top: 26px;
+   }
+   .score-strip.bug2k {
+     grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr);
+   }
+   .bug2k .bug-team {
+     padding: 6px 8px;
+@@ -3922,20 +4008,33 @@ img.opp-badge:not(.ph) {
+ .chip.good {
+   background: var(--good-soft);
+   border-color: var(--good);
+   color: var(--good);
+ }
+ .chip.bad {
+   background: var(--bad-soft);
+   border-color: var(--bad);
+   color: var(--bad);
+ }
++/* A player with five fouls in the box score (views/boxScore.js). */
++.box-out {
++  display: inline-block;
++  margin-left: 6px;
++  padding: 0 4px;
++  border-radius: 3px;
++  background: var(--bad-soft);
++  color: var(--bad);
++  border: 1px solid var(--bad);
++  font: 800 0.7em var(--display);
++  text-decoration: none;
++  vertical-align: middle;
++}
+ .cap-badge {
+   display: inline-grid;
+   place-items: center;
+   min-width: 1.3em;
+   height: 1.3em;
+   margin-left: 6px;
+   border-radius: 50%;
+   background: var(--score);
+   color: var(--on-score);
+   font: 900 0.7em var(--display);
+diff --git a/src/theme.css b/src/theme.css
+index 1ac53e0..d6f0e1b 100644
+--- a/src/theme.css
++++ b/src/theme.css
+@@ -465,21 +465,21 @@ body[data-view='home'] #arena.home-arena {
+   .court-drawers,
+   .live-match .court-drawers {
+     top: 12px;
+     left: 12px;
+     right: 12px;
+     width: auto;
+     display: flex;
+     gap: 6px;
+   }
+   .live-match .court-drawers {
+-    top: 80px; /* under the score bug */
++    top: 104px; /* under the score bug and its team-foul tags */
+   }
+   .court-drawer {
+     flex: 1;
+     min-width: 0;
+   }
+   .court-drawer summary {
+     padding: 8px 10px;
+     white-space: nowrap;
+     overflow: hidden;
+     text-overflow: ellipsis;
+diff --git a/src/ui/README.md b/src/ui/README.md
+index e9741a7..d543cc0 100644
+--- a/src/ui/README.md
++++ b/src/ui/README.md
+@@ -71,20 +71,22 @@ write templates over as many lines as you like. Put text from the save or the da
+ | `views/panel.js`      | the drawn panel (`panelHtml`) and the broadcast slab (`slabHtml`); no DOM     |
+ | `views/playerCard.js` | the player card (`playerCardHtml`) and its rim’s tier (`cardTier`); no DOM    |
+ | `views/prepBoard.js`  | Prep's card board: its model (`boardModel`) and markup (`boardHtml`); no DOM  |
+ | `views/gameday.js`    | Game day before tip-off: the plan, the tape and `gamedayHtml`; no DOM         |
+ | `views/court.js`      | the Roster's half court: who stands where, the rating, `courtHtml`; no DOM    |
+ | `views/profile.js`    | the player profile: the ratings hexagon, the figures, `profileHtml`; no DOM   |
+ | `views/hub.js`        | Home: its four panels' lines (`homePanels`), the strip, `homeHtml`; no DOM    |
+ | `views/title.js`      | the title: its plates (`titlePlates`), focus and controller maths; no DOM     |
+ | `views/nextGame.js`   | the next game as a matchup: its model, the bar's tile, Home's item; no DOM    |
+ | `views/ticker.js`     | the ticker's headlines from the save (`tickerModel`), `tickerHtml`; no DOM    |
++| `views/scoreBug.js`   | the score bug's clock, shot clock, team fouls, bonus; the call's foul note    |
++| `views/boxScore.js`   | the box score (`boxTable`): FT and PF columns, fouled out, totals; no DOM     |
+ | `views/picker.js`     | the pickers: `segmentedHtml` (a row of plates), `dropdownHtml`; no DOM        |
+ | `views/sectionHub.js` | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM      |
+ | `views/staff.js`      | Staff: the coaches' cards and the upgrades' tiles (`staffHtml`); no DOM       |
+ | `views/staffArt.js`   | Staff's own art: the coaches' portraits, the Nutrition plan's scene; no DOM   |
+ | `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
+ 
+ ## Adding things
+ 
+ - **A page:** write `myPage()` in `screens/`, add it to `PAGES` (`shell.js`) and to a group in `NAV` (`nav.js`), and add
+   `nav.<route>` to every locale. The lessons and the judge demo name pages by route, so check
+diff --git a/src/ui/demo.js b/src/ui/demo.js
+index 74eecac..9545681 100644
+--- a/src/ui/demo.js
++++ b/src/ui/demo.js
+@@ -2,21 +2,21 @@ import * as E from '../engine.js';
+ import { t, list } from '../i18n/index.js';
+ import { state, data, save, KEY, view, plan, setSaveKey, setState, ui } from './store.js';
+ import { stopLessons } from './tutorial.js';
+ import { clearPlan } from './screens/prep.js';
+ import { go, render } from './shell.js';
+ import { notify } from './toast.js';
+ import { arena, app, modal } from './page.js';
+ import { btn, html, esc, hintJ } from './markup.js';
+ import { noteWeek } from './screens/results.js';
+ import { resetFast } from './playback.js';
+-import { demoClose as closeGame, clockOf } from './fastsim.js';
++import { demoClose as closeGame, clockText, liveClock } from './fastsim.js';
+ 
+ // Judge demo: a repeatable mid-season save kept under its own key, so a player's own season is never overwritten.
+ // It walks through DEMO_VIEWS (route names), from Home, with the steps in the locales (demo.steps); J jumps to the final
+ // run, C to a close fourth quarter (CLOSE_STEP). In a live game the demo adds fast forward (playback.js,
+ // views/fastBar.js).
+ const DEMOKEY = 'kangs-demo-season-v1';
+ const DEMO_TIMES = ['0:00', '0:20', '0:40', '1:00', '1:25', '2:25', '2:45', '3:05', '3:25'];
+ const DEMO_VIEWS = ['hub', 'roster', 'practice', 'game', 'game', 'season', 'home', 'data', 'game'];
+ const CLOSE_STEP = 4,
+   SETTINGS_STEP = 6;
+@@ -97,21 +97,21 @@ export function demoClose() {
+   resetFast();
+   save();
+   demo.step = CLOSE_STEP;
+   go('game');
+   const m = state.match;
+   notify(
+     t('demo.closeJumped', {
+       opp: E.opponent(state).opponent,
+       home: m.home,
+       away: m.away,
+-      clock: clockOf(m.possession),
++      clock: clockText(liveClock(m).sec),
+     }),
+     { type: 'success', title: t('demo.jumpedTitle') },
+   );
+ }
+ // Hide or show the demo card.
+ export function showDemoGuide(show) {
+   demo.hidden = !show;
+   render();
+ }
+ export function renderDemoGuide() {
+diff --git a/src/ui/fastsim.js b/src/ui/fastsim.js
+index 9c06929..d3996b8 100644
+--- a/src/ui/fastsim.js
++++ b/src/ui/fastsim.js
+@@ -6,29 +6,30 @@
+ // already decided, and draws nothing from the engine's random numbers). Only what is drawn differs:
+ //   sim to next decision  instant possessions until the coach has something to decide (stopAfter)
+ //   key moments           watching on, but only the plays the crowd reacts to and a close finish are drawn (keyStep)
+ //   sim to final          the rest of the game instant, then the result (a quarter break passed is "Keep going")
+ import * as E from '../engine.js';
+ import { isDunk } from '../basketball.js';
+ import { timeoutSymptom } from './lessons.js';
+ 
+ // A close game: within five, inside quarterReport's six-point line (down six asks for pressure, up six is safe).
+ export const CLOSE_MARGIN = 5;
+-// The last two minutes: the clock shows two possessions a minute, eight minutes a quarter (game.js scoreBug), so the
+-// fourth quarter's 2:00 comes after possession 60.
++// The last two minutes: sixteen possessions share a quarter's eight minutes, so about 2:00 is left in the fourth after
++// possession 60 (eventClock's even share; the real clock, engine.js runClock, is within a few seconds of it).
+ export const LATE_FROM = 60;
+-const REGULATION = 64,
+-  OT_LENGTH = 5; // engine.js possession(): the game ends after 64, or after each further 5, once the score is not tied
++const REGULATION = E.RULES.regulation,
++  OT_LENGTH = E.RULES.perOvertime; // engine.js possession(): the game ends after 64, or after each further 5, once the score is not tied
+ 
+-// What the clock shows after a number of possessions, and the period (as game.js scoreBug draws them).
+-export const clockOf = n => `${Math.max(0, 8 - Math.floor((n ? ((n - 1) % 16) + 1 : 0) / 2))}:00`;
+-export const periodOf = n => (n > REGULATION ? 0 : Math.max(1, Math.min(4, Math.ceil(n / 16)))); // 0: overtime
++// The game clock (gameClock.js), for the demo, the ticker and the score bug.
++export { clockText, liveClock, eventClock } from '../gameClock.js';
++// The period the clock is in: 1–4, or 0 for any overtime (callers name it).
++export const periodOf = c => (c.period > 4 ? 0 : c.period);
+ 
+ // The plays the crowd reacts to (playback.js crowdReaction): a made three or dunk by either team, the Kangs' steals,
+ // and every block.
+ export const bigShot = c => c?.outcome === 'made' && (c.three || isDunk(c.kind));
+ export const bigPlay = c =>
+   bigShot(c) || (c?.team === 'home' && c.outcome === 'steal') || c?.outcome === 'block';
+ 
+ // The sounds a play makes (playback.js reportPlay plays each, through audio.js, so mute and the sound toggles hold): made
+ // baskets swish, misses hit the rim, blocks and steals their own cue; a foul adds the referee's whistle, and a turnover
+ // that is not a steal (a travel, a bad pass out of bounds, a charge, the shot clock) is the whistle alone.
+diff --git a/src/ui/playback.js b/src/ui/playback.js
+index 6d41b95..5f4d5a4 100644
+--- a/src/ui/playback.js
++++ b/src/ui/playback.js
+@@ -6,21 +6,22 @@ import { CLIP_SECONDS } from '../basketball.js';
+ import { play } from '../audio.js';
+ import { commentaryText as commentary, feedLines, logText, tv } from '../narrative.js';
+ import { speak } from '../speech.js';
+ import { getSound, getA11y } from '../settings.js';
+ import { announce } from '../a11y.js';
+ import { state, view, save, ui } from './store.js';
+ import { issueText, esc, fgPct, html, btn, shot, phase, speedLabel, svg, kbd } from './markup.js';
+ import { arena, modal, $ } from './page.js';
+ import { setCamera, render, applyArena, go } from './shell.js';
+ import { show } from './dialogs.js';
+-import { whyHtml } from './screens/game.js';
++import { whyHtml, paintBug } from './screens/game.js';
++import { bugModel, foulNote } from './views/scoreBug.js';
+ import { result } from './screens/results.js';
+ import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
+ import { announceKits, notify, releaseToasts } from './toast.js';
+ import * as F from './fastsim.js';
+ 
+ let cued = ''; // the last play read out, so each is read once
+ // The judge demo's key moments: the instant possessions since the last drawn one (what the next line says was simmed).
+ let skipped = [];
+ // Key moments stops: Watch live, Next play, a sim, tip-off. Nothing is left over for the next time it starts.
+ function stopKeys() {
+@@ -130,43 +131,51 @@ function crowdReaction(c) {
+ }
+ // Each resolved play once: its sound, the crowd, the commentary (spoken if speech is on), and the score read out
+ // for screen-reader users who cannot follow the 3D scene.
+ export function reportPlay(p) {
+   const id = `${arena.run}|${p.index}`;
+   if (cued === id) return;
+   cued = id;
+   const own = p.clip.source ?? p.clip; // the play itself, not the gym's copy of it (basketball.js presentClip)
+   for (const cue of F.cuesOf(own)) play(cue);
+   crowdReaction(own);
+-  const line = commentary(p.clip);
++  const line = callLine(p.clip, !ui.replayEvent && (state.match || ui.closingMatch), p.index);
+   const spoke = speak(line, {
+     tag: localeTag(),
+     muted: getSound().muted,
+     rate: Math.min(1.5, 0.95 + 0.15 * Math.log2(Math.max(0.5, arena.speed || 1)) + 0.1),
+   });
+   announce(
+     spoke
+       ? t('a11y.score', { home: p.home, away: p.away })
+       : `${line} ${t('a11y.score', { home: p.home, away: p.away })}`,
+   );
+ }
++// The play call once a play is resolved: its commentary, then what a foul on it means (the fouler's count, a team's
++// fifth foul). A replay has no whole game to count in, so it gets the commentary alone.
++const callLine = (clip, m, index) =>
++  [commentary(clip), m ? foulNote(m, arena.event, index) : ''].filter(Boolean).join(' ');
+ export function syncPresentation(p) {
+   if (!p) return;
+   if ($('#live-home')) $('#live-home').textContent = p.home;
+   if ($('#live-away')) $('#live-away').textContent = p.away;
+   const banner = $('.live-action');
+   if (banner)
+     banner.textContent = `${p.clip.team === 'home' ? up(t('game.kangs')) : up(t('game.visitors'))} · ${shot(p.clip)}`;
++  const live = !ui.replayEvent && (state.match || ui.closingMatch);
++  // the score bug follows the possession being drawn: its clock, shot clock and team fouls (views/scoreBug.js)
++  if (live && arena.event?.number <= live.possession)
++    paintBug(bugModel(live, { event: arena.event, index: p.index }));
+   const call = $('.play-call');
+   if (call)
+     call.textContent = p.resolved
+-      ? commentary(p.clip)
++      ? callLine(p.clip, live, p.index)
+       : t('game.look', {
+           player: p.clip.player,
+           phase: phase(p.phase),
+           contest: t(`contest.${p.clip.contest}`),
+         });
+   const feed = $('.play-feed');
+   if (feed) {
+     const m = state.match || ui.closingMatch;
+     const rows = ui.replayEvent
+       ? p.index === 1 && p.resolved
+@@ -309,22 +318,23 @@ function landFast(events, reason, say = true) {
+   arena.clear();
+   ui.gap = 0;
+   save();
+   const last = events.at(-1);
+   if (last?.plays?.[1]?.impacts) ui.lastWhy = whyHtml(last.plays[1]);
+   const m = state.match,
+     r = state.results.at(-1),
+     n = m ? m.possession : last.number,
+     o = { n: events.length, home: m ? m.home : r.home, away: m ? m.away : r.away };
+   o.opp = m ? E.opponent(state).opponent : r.opponent;
+-  o.period = F.periodOf(n) ? t('bug.q', { n: F.periodOf(n) }) : t('bug.ot');
+-  o.clock = F.clockOf(n);
++  const c = m ? F.liveClock(m) : { period: E.periodOf(n - 1), sec: 0 }; // a game over ends at 0:00
++  o.period = F.periodOf(c) ? t('bug.q', { n: F.periodOf(c) }) : t('bug.ot');
++  o.clock = F.clockText(c.sec);
+   ui.fastNote = m
+     ? `${t(events.length === 1 ? 'fast.simmedOne' : 'fast.simmed', o)}${reason ? ` ${t(`fast.why.${reason}`)}` : ''}`
+     : t(events.length === 1 ? 'fast.simmedFinalOne' : 'fast.simmedFinal', o);
+   if (say) announce(ui.fastNote);
+   if (!m) {
+     stopKeys();
+     openResult(state.results.length - 1);
+     return;
+   }
+   render();
+diff --git a/src/ui/screens/game.js b/src/ui/screens/game.js
+index 3211670..3032757 100644
+--- a/src/ui/screens/game.js
++++ b/src/ui/screens/game.js
+@@ -2,108 +2,61 @@
+ // the way forward) and the live game (score bug, controls, play-by-play, box score, "Why that shot?"). Replays of a past
+ // possession use the same page. The playing itself is in playback.js.
+ import { t, tu, up, formatDate, has } from '../../i18n/index.js';
+ import * as E from '../../engine.js';
+ import { opponentLogo } from '../../logos.js';
+ import { tv, feedLines } from '../../narrative.js';
+ import { state, plan, stages, teamLabel, ui } from '../store.js';
+ import {
+   html,
+   esc,
+-  capBadge,
+   btn,
+   hint,
+   speedLabel,
+   header,
+   LOGO_WHITE,
+   crestText,
+   oppMark,
+   shot,
+   issueText,
+ } from '../markup.js';
+ import { show } from '../dialogs.js';
+ import { app, arena } from '../page.js';
+ import { render, stage } from '../shell.js';
+ import { avatar } from '../avatar.js';
+ import { playOnce } from '../uiMotion.js';
+ import { gamedayHtml, startingPlan, TACTICS, PACES } from '../views/gameday.js';
++import { boxTable as boxView } from '../views/boxScore.js';
++import { bugModel } from '../views/scoreBug.js';
+ import { fastBarHtml } from '../views/fastBar.js';
+ import { segmentedHtml } from '../views/picker.js';
+ import { demo } from '../demo.js';
+ import { endscreen } from './season.js';
+ import { nextStepButton } from './home.js';
+ 
+ // The play-by-play is the game's story, so on a desktop it starts open; once the coach closes it (or opens another
+ // drawer, which closes it) it stays as they left it. Kept here, not in the DOM, because render() rebuilds the drawers.
+ let feedOpen = true;
+ if (typeof document !== 'undefined')
+   document.addEventListener(
+     'toggle',
+     e => {
+       if (e.target.matches?.('.commentary-drawer')) feedOpen = e.target.open;
+     },
+     true,
+   );
+ const feedStartsOpen = () => feedOpen && matchMedia('(min-width: 761px)').matches;
+-/* ESPN-style box score: starters, bench, team totals. With `links` (the live game's compact box score) each name opens
+-   that player's profile; the result dialog's box score has none, because a profile would replace that dialog. */
+-export function boxTable(line, title, compact = false, links = compact) {
+-  if (!line) return '';
+-  const rows = Object.entries(line)
+-    .map(([id, l]) => ({ p: state.players.find(p => p.id === +id), l }))
+-    .filter(x => x.l.min > 0 || x.l.fga || x.l.reb || x.l.ast || x.l.stl || x.l.blk || x.l.tov);
+-  if (!rows.length) return '';
+-  const tot = rows.reduce((s, { l }) => {
+-    for (const k of ['min', 'pts', 'reb', 'ast', 'stl', 'blk', 'fgm', 'fga', 'tpm', 'tpa', 'tov'])
+-      s[k] = (s[k] || 0) + (l[k] || 0);
+-    return s;
+-  }, {});
+-  const cells = l =>
+-    compact
+-      ? `<td><b>${l.pts}</b></td><td>${l.reb}</td><td>${l.ast}</td><td>${l.stl}</td><td>${l.blk}</td>`
+-      : `<td>${l.min ?? '—'}</td><td><b>${l.pts}</b></td><td>${l.fgm}-${l.fga}</td><td>${l.tpm}-${l.tpa}</td><td>${l.reb}</td><td>${l.ast}</td><td>${l.stl}</td><td>${l.blk}</td><td>${l.tov}</td>`;
+-  const heads = (
+-    compact
+-      ? ['pts', 'reb', 'ast', 'stl', 'blk']
+-      : ['min', 'pts', 'fg', 'tp', 'reb', 'ast', 'stl', 'blk', 'to']
+-  ).map(h => t(`box.${h}`));
+-  const group = (name, list) =>
+-    list.length
+-      ? html`
+-        <tr class="box-group"><td>${name}</td>${heads.map(h => `<td>${esc(h)}</td>`).join('')}</tr>
+-        ${list
+-          .map(
+-            ({ p, l }) => html`
+-              <tr>
+-                <td class="box-player">${links && p ? `<button class="box-name player-link" data-action="player" data-id="${p.id}">${esc(p.name)}</button>` : `<span class="box-name">${esc(p?.name ?? t('result.former'))}</span>`}${p ? capBadge(p.id) : ''} <span class="box-pos">${p && p.position[0] !== 'N' ? esc(p.position[0]) + ' ' : ''}#${p?.number ?? ''}</span></td>${cells(l)}
+-              </tr>`,
+-          )
+-          .join('')}`
+-      : '';
+-  return html`
+-    <div class="table-wrap box-score${compact ? ' compact' : ''}">
+-      <table>
+-        <caption>${esc(title)}</caption>
+-        <tbody>
+-          ${group(
+-            tu('box.starters'),
+-            rows.filter(x => x.l.start),
+-          )}
+-          ${group(
+-            tu('box.bench'),
+-            rows.filter(x => !x.l.start),
+-          )}
+-          <tr class="box-total"><td class="box-player">${tu('box.team')}</td>${cells(tot)}</tr>
+-        </tbody>
+-      </table>
+-    </div>`;
+-}
++/* The box score (views/boxScore.js) with this save's roster and captain. With `links` (the live game's compact box
++   score) each name opens that player's profile; the result dialog's box score has none, because a profile would replace
++   that dialog. */
++export const boxTable = (line, title, compact = false, links = compact) =>
++  boxView(line, title, { players: state.players, captain: state.captain, compact, links });
+ // "How the model works", the panel Game day's button opens before tip-off and during the game.
+ export function modelPanel() {
+   const M = E.modelSnapshot(state),
+     f = n => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}`,
+     v = n => n.toFixed(1);
+   const rows = [
+     [t('model.l.base'), t('model.base', { base: M.base, miss: f(M.miss), three: f(M.threeMiss) })],
+     [t('impact.skill'), t('model.skill', { a: v(M.skill), b: v(M.rating), pp: f(M.pp.skill) })],
+     [t('impact.energy'), t('model.energy', { v: v(M.energy), pp: f(M.pp.energy) })],
+     [t('impact.morale'), t('model.morale', { v: v(M.morale), pp: f(M.pp.morale) })],
+@@ -211,50 +164,68 @@ function replayView() {
+         <div>${tu('game.visitors')}<strong id="live-away">${p?.away ?? e.visitor}</strong></div>
+       </div>
+       <p class="play-call"></p>
+       <div class="play-feed"></div>
+       ${speedControls()}
+       ${btn(t('replay.again'), 'replay-again', 'primary')}
+       ${btn(arena.paused ? t('replay.resume') : t('replay.pause'), 'replay-pause', 'secondary', hint('playPause'))}
+       ${btn(t('replay.back'), 'journal', 'secondary')}
+     </div>`;
+ }
++// The bug's rules fields (views/scoreBug.js): the team fouls under each side, with the bonus when it is on (outside the
++// sides' cells, whose clip-path would cut them off).
++const bugFouls = (side, b) => html`
++  <span class="bug-fouls ${side}" id="live-fouls-${side}"><span>${tu('bug.fouls')}</span> <b>${b.fouls[side]}</b><i class="bug-bonus"${b.bonus[side] ? '' : ' hidden'}>${tu('bug.bonus')}</i></span>`;
++/* While a possession is drawn the bug follows it (playback.js syncPresentation): the period, the clock where that
++   possession ended, the shot clock when its shot went up, and the team fouls then. Only what changed is written. */
++export function paintBug(b) {
++  const set = (sel, v) => {
++    const el = app.querySelector(sel);
++    if (el && el.textContent !== v) el.textContent = v;
++  };
++  set('#live-period', b.period);
++  set('#live-clock', b.clock);
++  set('#live-shot b', b.shot);
++  for (const side of ['home', 'away']) {
++    set(`#live-fouls-${side} b`, String(b.fouls[side]));
++    const lamp = app.querySelector(`#live-fouls-${side} .bug-bonus`);
++    if (lamp && lamp.hidden === b.bonus[side]) lamp.hidden = !b.bonus[side];
++  }
++}
+ function scoreBug(m, o) {
+-  const q =
+-      m.possession > 64
+-        ? t('bug.ot')
+-        : t('bug.q', { n: Math.max(1, Math.min(4, Math.ceil(m.possession / 16))) }),
+-    clock = `${Math.max(0, 8 - Math.floor((m.possession ? ((m.possession - 1) % 16) + 1 : 0) / 2))}:00`,
++  const p = arena.presentation(),
++    b = bugModel(m, p && arena.event?.number <= m.possession ? { event: arena.event, index: p.index } : {}),
+     P = state ? plan() : null,
+     tag =
+       P && state.week >= P.cut
+         ? up(stages().run)
+         : `${esc(up(teamLabel()))} · ${esc(up(tv(o.type || 'Regular Season')))}`,
+     to = Math.max(0, m.timeouts ?? 0);
+   return html`
+     <div class="score-strip bug2k" role="group" aria-label="${esc(t('bug.aria'))}">
+       <span class="bug-tag">${tag}</span>
+       <div class="bug-team home">
+         <img src="${LOGO_WHITE}" alt="">
+         <div class="bug-name">
+           <b>${esc(up(t('game.kangs')))}</b><small>${state.wins}–${state.losses} · <span class="bug-to" role="img" aria-label="${esc(t('bug.timeouts', { n: to }))}">${[0, 1, 2].map(i => `<i class="${i < to ? 'on' : ''}"></i>`).join('')}</span></small>
+         </div>
+-        <strong id="live-home">${arena.presentation()?.home ?? m.home}</strong>
++        <strong id="live-home">${p?.home ?? m.home}</strong>
+       </div>
+       <div class="bug-mid">
+-        <span>${esc(q)}</span><strong>${clock}</strong><small>${tu('bug.poss', { n: m.possession })}</small>
++        <span id="live-period">${esc(b.period)}</span><div class="bug-clock"><strong id="live-clock">${b.clock}</strong><span class="bug-shot" id="live-shot" title="${esc(t('bug.shotTitle'))}"><span class="sr-only">${esc(t('bug.shotTitle'))}: </span><b>${b.shot}</b></span></div>
+       </div>
+       <div class="bug-team away">
+-        <strong id="live-away">${arena.presentation()?.away ?? m.away}</strong>
++        <strong id="live-away">${p?.away ?? m.away}</strong>
+         <div class="bug-name"><b>${esc(crestText(o.opponent))}</b><small>${esc(o.opponent)}</small></div>
+         ${oppMark(o.opponent, 'bug-logo', `<span class="bug-crest">${esc(crestText(o.opponent)).slice(0, 3)}</span>`)}
+       </div>
++      ${bugFouls('home', b)}${bugFouls('away', b)}
+       <span class="bug-slogan">${tu('bug.slogan')}</span>
+     </div>`;
+ }
+ // The way forward before tip-off. When the week's next step is something else, that step is the one purple button
+ // (the same as Home's; an ineligible starter is fixed right here), and Tip off is secondary with one line saying what
+ // tipping off now skips. When tip-off cannot happen yet, Tip off is disabled and the line says why.
+ function skipLine(skips) {
+   const item = x =>
+     x.id === 'slots'
+       ? t(x.n === 1 ? 'game.skip.slot' : 'game.skip.slots', { n: x.n })
+diff --git a/src/ui/views/boxScore.js b/src/ui/views/boxScore.js
+new file mode 100644
+index 0000000..349d832
+--- /dev/null
++++ b/src/ui/views/boxScore.js
+@@ -0,0 +1,100 @@
++// The ESPN-style box score as markup only: no DOM, so node's tests build it. screens/game.js passes the roster and the
++// captain (the live game's compact box score, and the result dialog's full one through results.js).
++//   full     MIN PTS FG 3PT FT REB AST STL BLK TO PF   (FT made-attempted; a line from before the foul rules shows a dash)
++//   compact  PTS REB AST STL BLK PF
++// Starters, then the bench, then the team's totals. A player with five personal fouls is marked fouled out.
++import * as E from '../../engine.js';
++import { t, tu } from '../../i18n/index.js';
++import { esc, html } from '../html.js';
++
++const SUMMED = [
++  'min',
++  'pts',
++  'reb',
++  'ast',
++  'stl',
++  'blk',
++  'fgm',
++  'fga',
++  'tpm',
++  'tpa',
++  'ftm',
++  'fta',
++  'tov',
++  'pf',
++];
++const NEWER = ['ftm', 'fta', 'pf']; // no total for a game from before the foul rules: a dash, as its lines
++// a line counts once its player has played or done anything (a foul or free throws included)
++const took = l => l.min > 0 || l.fga || l.fta || l.reb || l.ast || l.stl || l.blk || l.tov || l.pf;
++const ft = l => (l.fta === undefined ? '—' : `${l.ftm ?? 0}-${l.fta}`);
++const pf = l => l.pf ?? '—';
++
++/* `line` is a game's box (engine.js m.line / result.line), `title` the caption. `links`: each name opens that player's
++   profile (the live game; the result dialog has none, as a profile would replace it). */
++export function boxTable(
++  line,
++  title,
++  { players = [], captain = null, compact = false, links = compact } = {},
++) {
++  if (!line) return '';
++  const rows = Object.entries(line)
++    .map(([id, l]) => ({ p: players.find(p => p.id === +id), l }))
++    .filter(x => took(x.l));
++  if (!rows.length) return '';
++  const old = rows.every(({ l }) => l.fta === undefined); // a game from before the foul rules
++  const tot = rows.reduce((s, { l }) => {
++    for (const k of SUMMED) if (!old || !NEWER.includes(k)) s[k] = (s[k] || 0) + (l[k] || 0);
++    return s;
++  }, {});
++  const cells = l =>
++    compact
++      ? `<td><b>${l.pts}</b></td><td>${l.reb}</td><td>${l.ast}</td><td>${l.stl}</td><td>${l.blk}</td><td>${pf(l)}</td>`
++      : `<td>${l.min ?? '—'}</td><td><b>${l.pts}</b></td><td>${l.fgm}-${l.fga}</td><td>${l.tpm}-${l.tpa}</td><td>${ft(l)}</td><td>${l.reb}</td><td>${l.ast}</td><td>${l.stl}</td><td>${l.blk}</td><td>${l.tov}</td><td>${pf(l)}</td>`;
++  const heads = (
++    compact
++      ? ['pts', 'reb', 'ast', 'stl', 'blk', 'pf']
++      : ['min', 'pts', 'fg', 'tp', 'ft', 'reb', 'ast', 'stl', 'blk', 'to', 'pf']
++  ).map(h => t(`box.${h}`));
++  const badge = p =>
++    captain === p.id
++      ? ` <abbr class="cap-badge" title="${esc(t('captain.badge'))}">${t('captain.c')}</abbr>`
++      : '';
++  const out = l =>
++    (l.pf || 0) >= E.RULES.foulOut
++      ? ` <abbr class="box-out" title="${esc(t('box.fouledOut'))}"><span aria-hidden="true">${esc(t('box.fo'))}</span><span class="sr-only">${esc(t('box.fouledOut'))}</span></abbr>`
++      : '';
++  const name = p =>
++    links && p
++      ? `<button class="box-name player-link" data-action="player" data-id="${p.id}">${esc(p.name)}</button>`
++      : `<span class="box-name">${esc(p?.name ?? t('result.former'))}</span>`;
++  const group = (label, list) =>
++    list.length
++      ? html`
++        <tr class="box-group"><td>${label}</td>${heads.map(h => `<td>${esc(h)}</td>`).join('')}</tr>
++        ${list
++          .map(
++            ({ p, l }) => html`
++              <tr>
++                <td class="box-player">${name(p)}${p ? badge(p) : ''}${out(l)} <span class="box-pos">${p && p.position?.[0] !== 'N' ? esc(p.position?.[0] ?? '') + ' ' : ''}#${p?.number ?? ''}</span></td>${cells(l)}
++              </tr>`,
++          )
++          .join('')}`
++      : '';
++  return html`
++    <div class="table-wrap box-score${compact ? ' compact' : ''}">
++      <table>
++        <caption>${esc(title)}</caption>
++        <tbody>
++          ${group(
++            tu('box.starters'),
++            rows.filter(x => x.l.start),
++          )}
++          ${group(
++            tu('box.bench'),
++            rows.filter(x => !x.l.start),
++          )}
++          <tr class="box-total"><td class="box-player">${tu('box.team')}</td>${cells(tot)}</tr>
++        </tbody>
++      </table>
++    </div>`;
++}
+diff --git a/src/ui/views/scoreBug.js b/src/ui/views/scoreBug.js
+new file mode 100644
+index 0000000..61f8c23
+--- /dev/null
++++ b/src/ui/views/scoreBug.js
+@@ -0,0 +1,73 @@
++// The live score bug's rules fields as a model, and the play call's foul count: no DOM, so node's tests build them.
++// screens/game.js draws the bug from bugModel, playback.js updates it while a possession is drawn and adds foulNote to
++// the play call. Everything comes from the save: the match clock (engine.js m.clock), each possession's stored clock and
++// team fouls (event.clock, event.tf), and the plays' fouls; a match from before the rules gets an even share of the clock,
++// no fouls and a dash for the shot clock.
++import * as E from '../../engine.js';
++import { t } from '../../i18n/index.js';
++import { clockText, liveClock, eventClock } from '../../gameClock.js';
++
++// "1st" to "4th", then "OT", "2OT"...
++export const periodName = p =>
++  p <= 4 ? t(`bug.period.${Math.max(1, p)}`) : p === 5 ? t('bug.ot') : t('bug.otN', { n: p - 4 });
++
++// The team-foul slot of the possession numbered n (overtime shares the 4th quarter's, as engine.js foulSlot).
++const slotOf = n => Math.min(4, E.periodOf(Math.max(0, n - 1)));
++const own = c => c?.source ?? c; // the play itself, not the gym's copy (basketball.js presentClip)
++
++// Team fouls in the period of possession n, counted from the plays up to it (a possession stored before event.tf).
++function countedFouls(m, n) {
++  const f = { home: 0, away: 0 };
++  for (const e of m?.events || [])
++    if (e?.number <= n && slotOf(e.number) === slotOf(n))
++      for (const p of e.plays || []) if (own(p)?.foul?.team in f) f[own(p).foul.team]++;
++  return f;
++}
++
++/* The bug's fields: period, clock, shot clock, team fouls this period and who is in the bonus. `shown` is the
++   possession being drawn ({ event, index }: its clip index), which the bug follows instead of the save. */
++export function bugModel(m, shown = {}) {
++  const e = shown.event;
++  const clock = e ? eventClock(m, e.number) : liveClock(m);
++  const fouls = e
++    ? e.tf
++      ? { home: e.tf[0], away: e.tf[1] }
++      : countedFouls(m, e.number)
++    : { home: E.teamFouls(m, 'home'), away: E.teamFouls(m, 'away') };
++  const play = own(e ? e.plays?.[shown.index ?? 0] : m?.events?.at(-1)?.plays?.[1]),
++    shot = Number.isFinite(play?.sec)
++      ? String(Math.max(0, E.RULES.shotClock - play.sec))
++      : !play && m?.clock
++        ? String(E.RULES.shotClock)
++        : '–';
++  return {
++    period: periodName(clock.period),
++    clock: clockText(clock.sec),
++    shot,
++    fouls,
++    bonus: { home: fouls.away >= E.RULES.bonus, away: fouls.home >= E.RULES.bonus },
++  };
++}
++
++/* What a foul on this play means, said after the play call: the fouler's count, and the team's 5th foul of the period
++   (the other side shoots two from now on). '' for a play with no foul. */
++export function foulNote(m, event, index) {
++  const f = own(event?.plays?.[index])?.foul;
++  if (!f) return '';
++  let pf = 0,
++    team = 0;
++  for (const e of m?.events || []) {
++    if (!(e?.number <= event.number)) continue;
++    const plays = e.number === event.number ? (e.plays || []).slice(0, index + 1) : e.plays || [];
++    for (const p of plays) {
++      const g = own(p)?.foul;
++      if (g?.team !== f.team) continue;
++      if (g.name === f.name) pf++;
++      if (slotOf(e.number) === slotOf(event.number)) team++;
++    }
++  }
++  const line = t(pf === 1 ? 'bug.call.pf1' : 'bug.call.pf', { name: f.name, n: pf });
++  return team === E.RULES.bonus
++    ? `${line} ${t(f.team === 'home' ? 'bug.call.bonusHome' : 'bug.call.bonusAway')}`
++    : line;
++}
+diff --git a/src/ui/views/ticker.js b/src/ui/views/ticker.js
+index 408f56c..f6cf93c 100644
+--- a/src/ui/views/ticker.js
++++ b/src/ui/views/ticker.js
+@@ -1,20 +1,20 @@
+ // The headline ticker in the top bar, as a model and markup only: no DOM, so node's tests build it (ui/ticker.js
+ // rolls it in the page). During a game it reads the game (the score, the quarter and the clock, then the last
+ // plays); otherwise the season (the last result, the streak, the record, the place in the table, the next game, who
+ // is hurt, the top scorer, the tokens the last game earned) with the entry's three FBLA lines mixed in. Every headline is a fact in the save, and one the save lacks is
+ // left out. The season keeps only a won–lost table of the other teams (engine.js updateStandings), so there are no
+ // other games' scores to show.
+ import * as E from '../../engine.js';
+ import { t, has, formatDate, formatNumber, localeTag } from '../../i18n/index.js';
+ import { standingsRank } from '../../recap.js';
+-import { clockOf, periodOf } from '../fastsim.js';
++import { clockText, liveClock, eventClock } from '../../gameClock.js';
+ import { scorebugData } from '../scorebug.js';
+ import { esc, html } from '../html.js';
+ import { ordinalKey } from './sectionHub.js';
+ 
+ // The most headlines one rotation holds.
+ export const TICKER_MAX_ITEMS = 12;
+ // The roll (ui/ticker.js): its speed, readable and the same for a short list and a long one; and, with motion off,
+ // how long one headline stays before the next takes its place.
+ export const TICKER_PX_PER_S = 50,
+   TICKER_SWAP_MS = 6000;
+@@ -28,32 +28,31 @@ const FBLA_EVENT = 'FBLA Computer Game & Simulation Programming',
+   FBLA_TOPIC = 'Road to the Championship';
+ 
+ const rows = v => (Array.isArray(v) ? v : []);
+ const item = (id, text) => ({ id, text });
+ const score = (a, b) => `${formatNumber(a)}–${formatNumber(b)}`;
+ const perGame = v =>
+   Number(v).toLocaleString(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+ 
+ // ---- The live game ----
+ 
+-// "Kangs 10–8 Redmond · Q1 3:00": the score as the screen shows it (`shown`, while a possession is still being drawn),
+-// then the period and the clock of that same possession as the scoreboard counts them (fastsim.js), so the two never
++// "Kangs 10–8 Redmond · Q1 3:07": the score as the screen shows it (`shown`, while a possession is still being drawn),
++// then the period and the clock of that same possession as the scoreboard shows them (gameClock.js), so the two never
+ // disagree.
+ function scoreItem(m, opp, shown) {
+   const home = shown.home ?? m.home,
+     away = shown.away ?? m.away,
+     possession = shown.possession ?? m.possession;
+   if (!Number.isFinite(home) || !Number.isFinite(away)) return null;
+-  const n = Number.isFinite(possession) ? possession : 0,
+-    quarter = periodOf(n),
+-    period = quarter ? t('bug.q', { n: formatNumber(quarter) }) : t('bug.ot');
+-  return item('score', `${t('game.kangs')} ${score(home, away)} ${opp} · ${period} ${clockOf(n)}`);
++  const c = Number.isFinite(shown.possession) ? eventClock(m, possession) : liveClock({ ...m, possession }),
++    period = c.period <= 4 ? t('bug.q', { n: formatNumber(c.period) }) : t('bug.ot');
++  return item('score', `${t('game.kangs')} ${score(home, away)} ${opp} · ${period} ${clockText(c.sec)}`);
+ }
+ // "Redmond · Jack Christenson · Catch-and-shoot three · miss": the team, the player, the play by its name, then the
+ // points of a basket or the outcome, in the result screen's words (results.js "defining possessions").
+ function playText(play, opp) {
+   const move = has(`shot.${play.kind}`) ? t(`shot.${play.kind}`) : play.label,
+     end = play.points
+       ? `+${formatNumber(play.points)}`
+       : has(`outcome.${play.outcome}`)
+         ? t(`outcome.${play.outcome}`)
+         : '';
+diff --git a/tests/demoFast.test.js b/tests/demoFast.test.js
+index 8e628f2..d569bd8 100644
+--- a/tests/demoFast.test.js
++++ b/tests/demoFast.test.js
+@@ -115,22 +115,22 @@ const before = (possession, home, away, o) => F.snap(at(possession, home, away,
+ 
+ test('the stop rule: a quarter break, overtime, the end', () => {
+   for (const q of E.BREAKS) assert.equal(F.stopAfter(before(q - 1, 20, 10), at(q, 22, 10)), 'quarter');
+   assert.equal(F.stopAfter(before(17, 20, 10), at(18, 22, 10)), null, 'an ordinary possession goes on');
+   assert.equal(F.stopAfter(before(63, 60, 62), at(64, 62, 62)), 'overtime', 'tied after regulation');
+   assert.equal(F.stopAfter(before(68, 70, 68), at(69, 70, 70)), 'overtime', 'tied after an overtime period');
+   assert.equal(F.stopAfter(before(63, 60, 50), { players: [], match: null }), 'end');
+ });
+ test('the stop rule: entering the last two minutes of a close game, and the last possession', () => {
+   assert.equal(F.LATE_FROM, 60, 'two possessions a minute: 2:00 left in the fourth after 60');
+-  assert.equal(F.clockOf(60), '2:00');
+-  assert.equal(F.clockOf(59), '3:00');
++  assert.equal(F.clockText(F.eventClock({ events: [] }, 60).sec), '2:00');
++  assert.equal(F.clockText(F.eventClock({ events: [] }, 59).sec), '2:30');
+   assert.equal(F.stopAfter(before(59, 50, 47), at(60, 52, 48)), 'close', 'within the margin at 2:00');
+   assert.equal(F.stopAfter(before(59, 50, 40), at(60, 52, 40)), null, 'a 12-point game is not close');
+   assert.equal(F.stopAfter(before(60, 52, 48), at(61, 52, 50)), null, 'already close: no second stop');
+   assert.equal(F.stopAfter(before(60, 52, 44), at(61, 52, 47)), 'close', 'a lead cut to the margin');
+   const m = F.CLOSE_MARGIN;
+   assert.equal(F.stopAfter(before(59, 50, 50), at(60, 50 + m, 50)), 'close', `${m} is close`);
+   assert.equal(F.stopAfter(before(59, 50, 50), at(60, 51 + m, 50)), null, `${m + 1} is not`);
+   assert.equal(
+     F.stopAfter(before(62, 60, 58), at(63, 60, 58)),
+     'final',
+diff --git a/tests/economy.test.js b/tests/economy.test.js
+index ec7b8c1..eaa6068 100644
+--- a/tests/economy.test.js
++++ b/tests/economy.test.js
+@@ -224,21 +224,23 @@ test('the next-step nudge follows its priority order', () => {
+   });
+   assert.equal(E.nextStep(s).id, 'lineup');
+   E.autoLineup(s);
+   s.pendingEvent = { id: 'x', params: {} };
+   assert.equal(E.nextStep(s).id, 'inbox', 'inbox first of all');
+   assert.equal(E.nextStep(s).action, 'inbox-open');
+   s.pendingEvent = null;
+   const g = game();
+   E.endBreak(g);
+   play(g);
+-  E.autoLineup(g); // a lineup that stands, whoever the game left hurt or tired
++  // Since the foul rules a game can leave a starter hurt or too tired to play, and an ineligible starter ('issues')
++  // would come before the press room: fix the lineup so this test checks the steps after a game, not the lineup check.
++  E.autoLineup(g);
+   g.press = null;
+   assert.equal(E.nextStep(g).id, 'press');
+   g.press = { week: g.week, questions: [], done: true };
+   assert.equal(E.nextStep(g).id, 'practice');
+   E.startMatch(g);
+   assert.equal(E.nextStep(g).id, 'live');
+   while (g.match) E.possession(g);
+   const f = game();
+   f.finished = true;
+   assert.deepEqual(E.nextStep(f), { id: 'finished', view: 'season' });
+diff --git a/tests/rules.test.js b/tests/rules.test.js
+index 18e76d2..5be2521 100644
+--- a/tests/rules.test.js
++++ b/tests/rules.test.js
+@@ -454,21 +454,23 @@ test('the play-by-play says when a player sits with fouls, checks back in, fouls
+       E.possession(s);
+       m.feedMeta.forEach((f, i) => {
+         if (f.t !== 's') return;
+         kinds.add(f.k);
+         assert.ok(m.feed[i].length > 5);
+         const text = feedLines(m)[i];
+         assert.ok(text.includes(f.a), text);
+       });
+     }
+   }
+-  for (const k of ['sit', 'back', 'out']) assert.ok(kinds.has(k), `${k}: ${[...kinds]}`);
++  // a starter who fouls out while his cover is on the floor keeps him there ('stay'); without one a bench player comes
++  // in ('out', also checked in scoreboardRules.test.js)
++  for (const k of ['sit', 'back', 'stay']) assert.ok(kinds.has(k), `${k}: ${[...kinds]}`);
+   // nobody to come in: the note says he plays on
+   const s = E.createGame(data, 'Rules', 'standard', 77);
+   E.autoLineup(s);
+   for (const p of s.players) if (p.minutes === 0) p.injury = 3;
+   E.startMatch(s);
+   for (const p of s.players.filter(p => p.minutes > 0)) s.match.pf = { ...s.match.pf, [p.id]: 4 };
+   let on = false;
+   while (s.match) {
+     const m = s.match;
+     E.possession(s);
+diff --git a/tests/scoreboardRules.test.js b/tests/scoreboardRules.test.js
+new file mode 100644
+index 0000000..c752acb
+--- /dev/null
++++ b/tests/scoreboardRules.test.js
+@@ -0,0 +1,311 @@
++// The rules on screen: the score bug's clock, period, shot clock, team fouls and bonus; the 3D board's same fields; the
++// box score's free throws, personal fouls and fouled-out mark; the play call's foul count; and the minutes and
++// substitutions the box score and the play-by-play report. All pure, so no browser is needed.
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import * as E from '../src/engine.js';
++import { scoreboardData } from '../src/scoreboard.js';
++import { clockText, liveClock, eventClock } from '../src/ui/fastsim.js';
++import { bugModel, foulNote, periodName } from '../src/ui/views/scoreBug.js';
++import { boxTable } from '../src/ui/views/boxScore.js';
++
++const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
++const fouls = (home, away) => ({ home, away });
++const match = (o = {}) => ({
++  home: 30,
++  away: 28,
++  possession: 20,
++  timeouts: 2,
++  events: [],
++  clock: { period: 2, sec: 83 },
++  fouls: fouls([2, 1, 0, 0], [3, 5, 0, 0]),
++  ...o,
++});
++const state = m => ({
++  week: 0,
++  finished: false,
++  match: m,
++  results: [],
++  schedule: [{ opponent: 'Liberty' }],
++  players: [{ id: 1, number: 11 }],
++});
++
++test('the score bug reads the match clock: 1:23 in the 2nd', () => {
++  const b = bugModel(match());
++  assert.equal(b.clock, '1:23');
++  assert.equal(b.period, '2nd');
++  assert.equal(clockText(83), '1:23');
++  assert.equal(clockText(480), '8:00');
++  assert.equal(clockText(7), '0:07');
++  assert.equal(clockText(0), '0:00');
++});
++
++test('periods are named 1st to 4th, then overtime', () => {
++  assert.deepEqual([1, 2, 3, 4].map(periodName), ['1st', '2nd', '3rd', '4th']);
++  assert.equal(periodName(5), 'OT');
++  assert.equal(periodName(6), '2OT');
++});
++
++test('the bonus lamp is lit for the team whose opponent has five fouls in the period', () => {
++  const b = bugModel(match());
++  assert.deepEqual(b.fouls, { home: 1, away: 5 }, 'the 2nd quarter’s team fouls');
++  assert.equal(b.bonus.home, true, 'the visitors have five: the Kangs shoot two');
++  assert.equal(b.bonus.away, false);
++  const d = scoreboardData(state(match()), 30, 28);
++  assert.equal(d.foulsHome, '1');
++  assert.equal(d.foulsAway, '5');
++  assert.equal(d.bonusHome, true);
++  assert.equal(d.bonusAway, false);
++  assert.equal(d.clock, '1:23');
++  assert.equal(d.period, '2');
++});
++
++test('team fouls reset in a new quarter and overtime keeps the 4th quarter’s', () => {
++  const q3 = bugModel(match({ possession: 33, clock: { period: 3, sec: 400 } }));
++  assert.deepEqual(q3.fouls, { home: 0, away: 0 });
++  assert.equal(q3.bonus.home, false);
++  const ot = bugModel(
++    match({ possession: 65, clock: { period: 5, sec: 200 }, fouls: fouls([0, 0, 0, 2], [0, 0, 0, 6]) }),
++  );
++  assert.equal(ot.period, 'OT');
++  assert.deepEqual(ot.fouls, { home: 2, away: 6 });
++  assert.equal(ot.bonus.home, true);
++});
++
++test('the shot clock shows where the last shot went up; a match from before the rules shows a dash', () => {
++  const ev = { number: 20, home: 30, visitor: 28, points: 2, away: 0, plays: [{ sec: 12 }, { sec: 21 }] };
++  const live = bugModel(match({ events: [ev], shot: 12 }));
++  assert.equal(live.shot, '9', 'the last play of the possession: the visitors’ shot after 21 seconds');
++  const shown = bugModel(match({ events: [ev] }), { event: ev, index: 0 });
++  assert.equal(shown.shot, '18', 'the Kangs’ play being drawn');
++  const old = bugModel({ home: 2, away: 0, possession: 3, events: [{ number: 3, plays: [{}, {}] }] });
++  assert.equal(old.shot, '–');
++  assert.equal(old.period, '1st', 'a match with no clock gets one from its possessions');
++  assert.deepEqual(old.fouls, { home: 0, away: 0 });
++});
++
++test('a played game’s clock: each possession stores where the clock stood, and the bug and board agree', () => {
++  const s = E.createGame(data, 'Board', 'standard', 5);
++  E.autoLineup(s);
++  E.startMatch(s);
++  assert.deepEqual(liveClock(s.match), { period: 1, sec: 480 });
++  let last = null;
++  for (let i = 0; i < 16; i++) last = E.possession(s);
++  assert.deepEqual(last.clock, { period: 1, sec: 0 }, 'the 16th possession ends the quarter');
++  assert.deepEqual(liveClock(s.match), { period: 2, sec: 480 }, 'and the next starts full');
++  assert.equal(bugModel(s.match).clock, '8:00');
++  const ev = E.possession(s);
++  assert.equal(ev.clock.period, 2);
++  assert.equal(ev.clock.sec, s.match.clock.sec);
++  assert.deepEqual(eventClock(s.match, ev.number), ev.clock);
++  assert.deepEqual(ev.tf, [E.teamFouls(s.match, 'home'), E.teamFouls(s.match, 'away')]);
++  const d = scoreboardData(s, s.match.home, s.match.away, ev);
++  assert.equal(d.clock, clockText(ev.clock.sec));
++  assert.equal(d.foulsHome, String(ev.tf[0]));
++  assert.ok(E.validSave(s), 'the stored clock and team fouls validate');
++});
++
++test('a match from before the clock: the estimate is an even share of the period', () => {
++  assert.deepEqual(eventClock({ events: [] }, 60), { period: 4, sec: 120 }, 'two minutes left after 60');
++  assert.deepEqual(eventClock({ events: [] }, 16), { period: 1, sec: 0 });
++  assert.deepEqual(liveClock({ possession: 16 }), { period: 2, sec: 480 });
++  assert.deepEqual(
++    liveClock({ possession: 20, clock: { period: 1, sec: 100 } }),
++    { period: 2, sec: 360 },
++    'a clock that disagrees with the possessions played is not trusted',
++  );
++});
++
++test('the board after a final shows 0:00 and the last team fouls', () => {
++  const ev = {
++    number: 64,
++    home: 60,
++    visitor: 50,
++    points: 2,
++    away: 0,
++    id: 1,
++    plays: [],
++    clock: { period: 4, sec: 0 },
++    tf: [4, 6],
++  };
++  const s = {
++    ...state(null),
++    week: 1,
++    results: [{ opponent: 'Liberty', home: 60, away: 50, events: [ev], line: {}, stats: null }],
++    schedule: [{ opponent: 'Liberty' }, { opponent: 'Skyline' }],
++    finished: true,
++  };
++  const d = scoreboardData(s, 60, 50);
++  assert.equal(d.final, true);
++  assert.equal(d.clock, '0:00');
++  assert.equal(d.foulsHome, '4');
++  assert.equal(d.bonusHome, true);
++});
++
++const line = o => ({ ...E.blankLine(), min: 0, ...o });
++const players = [
++  { id: 1, name: 'Ada Starter', number: 3, position: 'Guard' },
++  { id: 2, name: 'Ben Bench', number: 12, position: 'Forward' },
++];
++
++test('the box score has FT (made-attempted) and PF columns, and team totals', () => {
++  const html = boxTable(
++    {
++      1: line({ min: 30, pts: 14, fgm: 5, fga: 11, ftm: 3, fta: 4, pf: 2, start: true }),
++      2: line({ min: 2, pts: 1, ftm: 1, fta: 2, pf: 1 }),
++    },
++    'KANGS',
++    { players },
++  );
++  assert.match(html, />FT</);
++  assert.match(html, />PF</);
++  assert.match(html, /<td>3-4<\/td>/);
++  const total = html.slice(html.indexOf('box-total'));
++  assert.match(total, /<td>4-6<\/td>/, 'free throws add up');
++  assert.match(total, /<td>3<\/td><\/tr>/, 'personal fouls add up in the last column');
++});
++
++test('a player with five fouls is marked fouled out', () => {
++  const html = boxTable({ 1: line({ min: 20, pf: 5, start: true }), 2: line({ min: 12, pf: 4 }) }, 'KANGS', {
++    players,
++  });
++  assert.equal((html.match(/class="box-out"/g) || []).length, 1);
++  assert.match(html, /Fouled out/);
++  const compact = boxTable({ 1: line({ min: 20, pf: 5, start: true }) }, 'KANGS', { players, compact: true });
++  assert.match(compact, /class="box-out"/);
++  assert.match(compact, />PF</, 'the live box score counts fouls too');
++});
++
++test('a bench player with only a foul or free throws still shows in the box score', () => {
++  const html = boxTable({ 1: line({ min: 32, start: true }), 2: line({ pf: 1 }) }, 'KANGS', { players });
++  assert.match(html, /Ben Bench/);
++});
++
++test('a box score from before the rules shows a dash for free throws', () => {
++  const old = {
++    pts: 4,
++    reb: 1,
++    ast: 0,
++    stl: 0,
++    blk: 0,
++    fgm: 2,
++    fga: 3,
++    tpm: 0,
++    tpa: 0,
++    tov: 0,
++    min: 30,
++    start: true,
++  };
++  const html = boxTable({ 1: old }, 'KANGS', { players });
++  assert.match(html, /<td>—<\/td>/);
++});
++
++test('the play call counts a player’s fouls and says when a team reaches the bonus', () => {
++  const foul = (team, name) => ({
++    team: team === 'home' ? 'away' : 'home',
++    foul: { team, name, kind: 'common' },
++  });
++  const events = [1, 2, 3, 4, 5].map(n => ({
++    number: 16 + n,
++    plays: [{ team: 'home' }, foul('away', n < 3 ? 'Cy' : 'Dee')],
++  }));
++  const m = { possession: 21, events };
++  assert.equal(foulNote(m, events[1], 1), 'Cy: 2 fouls.');
++  assert.equal(
++    foulNote(m, events[4], 1),
++    'Dee: 3 fouls. Visitors: 5 team fouls, the Kangs are in the bonus.',
++  );
++  assert.equal(foulNote(m, events[0], 0), '', 'no foul, no note');
++  const early = [{ number: 3, plays: [{ team: 'home' }, foul('away', 'Cy')] }, ...events];
++  assert.equal(
++    foulNote({ possession: 21, events: early }, events[4], 1),
++    'Dee: 3 fouls. Visitors: 5 team fouls, the Kangs are in the bonus.',
++    'a foul from the 1st quarter is not in the 2nd quarter’s count',
++  );
++  const one = [{ number: 2, plays: [foul('home', 'Ada'), { team: 'away' }] }];
++  assert.equal(foulNote({ possession: 2, events: one }, one[0], 0), 'Ada: 1 foul.');
++});
++
++test('minutes: anyone with a stat or time on the floor shows at least 1, and the total stays 160', () => {
++  const m = {
++    line: {
++      1: line({}),
++      2: line({}),
++      3: line({ reb: 1 }),
++      4: line({}),
++      5: line({}),
++      6: line({}),
++      7: line({}),
++    },
++    secs: { 1: 1920, 2: 1920, 3: 20, 4: 1920, 5: 1900, 6: 1920, 7: 0 },
++  };
++  E.setMinutes(m);
++  const mins = Object.values(m.line).map(l => l.min);
++  assert.equal(
++    mins.reduce((a, b) => a + b, 0),
++    160,
++  );
++  assert.ok(m.line[3].min >= 1, '20 seconds and a rebound');
++  assert.equal(m.line[7].min, 0, 'never on the floor');
++  const stat = { line: { 1: line({ pf: 1 }), 2: line({}) }, secs: { 1: 0, 2: 9600 } };
++  E.setMinutes(stat);
++  assert.deepEqual([stat.line[1].min, stat.line[2].min], [1, 159]);
++});
++
++test('minutes stay at least 1 for every player with stats over many games', () => {
++  for (let seed = 1; seed <= 60; seed++) {
++    const s = E.createGame(data, 'Mins', 'rookie', seed);
++    E.autoLineup(s);
++    E.startMatch(s);
++    let n = 0;
++    while (s.match) {
++      E.possession(s);
++      n++;
++    }
++    const r = s.results.at(-1),
++      lines = Object.values(r.line),
++      ot = Math.max(0, n - 64) / 5;
++    assert.equal(
++      lines.reduce((a, l) => a + l.min, 0),
++      160 + 20 * ot,
++      `seed ${seed}`,
++    );
++    for (const l of lines)
++      if (l.pts || l.reb || l.ast || l.stl || l.blk || l.fga || l.fta || l.tov || l.pf)
++        assert.ok(l.min >= 1, `seed ${seed}: a line with stats and 0 MIN`);
++  }
++});
++
++test('a starter who fouls out while his cover is in keeps the cover on the floor', () => {
++  const p = (id, o) => ({ id, name: `P${id}`, minutes: 0, skill: 60, gpa: 3, injury: 0, energy: 90, ...o });
++  const s = {
++    players: [
++      p(1, { minutes: 32 }),
++      p(2, { minutes: 32 }),
++      p(3, { minutes: 32 }),
++      p(4, { minutes: 32 }),
++      p(5, { minutes: 32 }),
++      p(6, { skill: 50 }), // the cover
++      p(7, { skill: 80 }), // a better bench player
++    ],
++  };
++  const m = { pf: { 1: 5 }, out: [], sitting: { 1: 6 }, subs: {} };
++  const rotation = s.players.slice(0, 5);
++  E.foulOuts(s, m, rotation, [s.players[5]]);
++  assert.deepEqual(m.out, [1]);
++  assert.equal(m.subs[6], 32, 'the cover takes the minutes');
++  assert.equal(m.subs[7], undefined);
++  assert.deepEqual(m.news, [{ k: 'stay', a: 'P1', b: 'P6' }]);
++  assert.equal(m.sitting, undefined, 'nobody covers a player who has left');
++  // with no cover on the floor the best bench player comes in
++  const fresh = { pf: { 2: 5 }, out: [], subs: {} };
++  E.foulOuts(s, fresh, rotation, []);
++  assert.deepEqual(fresh.subs, { 7: 32 });
++  assert.deepEqual(fresh.news, [{ k: 'out', a: 'P2', b: 'P7' }]);
++});
++
++test('the model page states scouting’s turnover effect per team', () => {
++  const s = E.createGame(data, 'Model', 'standard', 3);
++  assert.equal(E.modelSnapshot(s).scoutTo, Math.round(E.TUNING.scoutTurnover * E.RULES.regulation));
++});
+diff --git a/tests/ticker.test.js b/tests/ticker.test.js
+index 309ee32..4ed9a93 100644
+--- a/tests/ticker.test.js
++++ b/tests/ticker.test.js
+@@ -1,15 +1,15 @@
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import en from '../src/i18n/locales/en.js';
+ import { formatDate, setLanguage } from '../src/i18n/index.js';
+-import { clockOf } from '../src/ui/fastsim.js';
++import { clockText, liveClock, eventClock } from '../src/gameClock.js';
+ import {
+   tickerHtml,
+   tickerModel,
+   TICKER_MAX_ITEMS,
+   TICKER_PX_PER_S,
+   TICKER_SWAP_MS,
+ } from '../src/ui/views/ticker.js';
+ import { buildSaves } from '../scripts/fixtures.mjs';
+ 
+ const ROOT = new URL('..', import.meta.url).pathname;
+@@ -40,21 +40,21 @@ test('a live game leads with the score, the quarter and the clock', () => {
+   // Arrange
+   const { live } = saves(),
+     m = live.match,
+     opp = live.schedule[live.week].opponent;
+ 
+   // Act
+   const model = tickerModel(live);
+ 
+   // Assert
+   assert.equal(model.items[0].id, 'score');
+-  assert.equal(model.items[0].text, `Kangs ${m.home}–${m.away} ${opp} · Q1 ${clockOf(m.possession)}`);
++  assert.equal(model.items[0].text, `Kangs ${m.home}–${m.away} ${opp} · Q1 ${clockText(liveClock(m).sec)}`);
+ });
+ 
+ test('a live game lists the last three plays from the log, newest first, and nothing else', () => {
+   // Arrange
+   const { live } = saves(),
+     opp = live.schedule[live.week].opponent,
+     last = live.match.events.at(-1),
+     before = live.match.events.at(-2),
+     theirs = last.plays[1],
+     ours = last.plays[0];
+@@ -92,21 +92,24 @@ test('a live game carries no FBLA headline and no season headline', () => {
+   // Assert
+   assert.ok(!ids(model).some(isFbla));
+   assert.ok(!texts(model).some(x => /FBLA|Championship/.test(x)));
+   for (const id of ['result', 'table', 'next', 'scorer', 'tokens']) assert.ok(!ids(model).includes(id), id);
+ });
+ 
+ test('a game just tipped off shows the opening score and no plays', () => {
+   // Arrange
+   const { live } = saves(),
+     opp = live.schedule[live.week].opponent,
+-    tipped = { ...live, match: { ...live.match, possession: 0, home: 0, away: 0, events: [] } };
++    tipped = {
++      ...live,
++      match: { ...live.match, possession: 0, home: 0, away: 0, events: [], clock: { period: 1, sec: 480 } },
++    };
+ 
+   // Act
+   const model = tickerModel(tipped);
+ 
+   // Assert
+   assert.deepEqual(model, { mode: 'live', items: [{ id: 'score', text: `Kangs 0–0 ${opp} · Q1 8:00` }] });
+ });
+ 
+ test('what the screen has not shown yet stays off the live ticker', () => {
+   // Arrange: the possession is being drawn, so neither of its two plays nor its points are on the scoreboard
+@@ -129,22 +132,30 @@ test('the quarter and the clock are the presented possession’s, with its score
+   // Arrange: the screen is still drawing an earlier possession than the save has reached
+   const { live } = saves(),
+     earlier = 3,
+     later = { ...live, match: { ...live.match, possession: 20 } };
+ 
+   // Act
+   const shown = tickerModel(later, { home: 2, away: 0, possession: earlier }).items[0].text,
+     saved = tickerModel(later).items[0].text;
+ 
+   // Assert
+-  assert.match(shown, new RegExp(`^Kangs 2–0 .* · Q1 ${clockOf(earlier)}$`), shown);
+-  assert.match(saved, new RegExp(` · Q2 ${clockOf(20)}$`), 'with nothing shown, the save’s own');
++  assert.match(
++    shown,
++    new RegExp(`^Kangs 2–0 .* · Q1 ${clockText(eventClock(later.match, earlier).sec)}$`),
++    shown,
++  );
++  assert.match(
++    saved,
++    new RegExp(` · Q2 ${clockText(liveClock(later.match).sec)}$`),
++    'with nothing shown, the save’s own',
++  );
+ });
+ 
+ test('held-back plays are counted off the log before a play with no player is left out', () => {
+   // Arrange: the newest play names nobody (a dead ball), and the screen holds the newest two back
+   const { live } = saves(),
+     events = structuredClone(live.match.events),
+     last = events.at(-1),
+     hidden = last.plays[0].player;
+   last.plays[1] = { ...last.plays[1], player: '' };
+   const game = { ...live, match: { ...live.match, events } };
+@@ -162,21 +173,21 @@ test('held-back plays are counted off the log before a play with no player is le
+ 
+ test('overtime is named instead of a fifth quarter', () => {
+   // Arrange
+   const { live } = saves(),
+     overtime = { ...live, match: { ...live.match, possession: 66 } };
+ 
+   // Act
+   const score = tickerModel(overtime).items[0].text;
+ 
+   // Assert
+-  assert.match(score, new RegExp(` · ${en.bug.ot} ${clockOf(66)}$`));
++  assert.match(score, new RegExp(` · ${en.bug.ot} ${clockText(liveClock(overtime.match).sec)}$`));
+ });
+ 
+ test('the season ticker leads with the last result, then the table place and the next game', () => {
+   // Arrange
+   const { mid } = saves(),
+     r = mid.results.at(-1),
+     next = mid.schedule[mid.week];
+ 
+   // Act
+   const model = tickerModel(mid);

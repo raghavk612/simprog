@@ -1,0 +1,906 @@
+# Review package: 3681075..b4a5518
+
+## Commits
+b4a5518 fix: free throws are told as they are drawn; the shooter walks to the line under the cut; the ball comes back on a bounce pass
+
+## Files changed
+ scripts/arena-trace.mjs  |  22 +++++++++-
+ src/arena/cameras.js     |  23 ++++++++--
+ src/arena/playback.js    |  28 +++++++++---
+ src/freeThrows.js        |  41 ++++++++++++------
+ src/narrative.js         |  14 ++++--
+ src/ui/README.md         |   1 +
+ src/ui/playback.js       |  58 ++++++++++++-------------
+ src/ui/views/playFeed.js |  35 +++++++++++++++
+ tests/freeThrows.test.js | 110 ++++++++++++++++++++++++++++++++++++++++++++++-
+ 9 files changed, 271 insertions(+), 61 deletions(-)
+
+## Diff
+diff --git a/scripts/arena-trace.mjs b/scripts/arena-trace.mjs
+index 5edc520..b872dd8 100644
+--- a/scripts/arena-trace.mjs
++++ b/scripts/arena-trace.mjs
+@@ -6,21 +6,22 @@
+ //   node scripts/arena-trace.mjs --out ui-shots/trace-before.json
+ //   node scripts/arena-trace.mjs --out ui-shots/trace-after.json --compare ui-shots/trace-before.json
+ //   node scripts/arena-trace.mjs --v 2 --compare ui-shots/trace-v2.json   # plays stamped with a motion version
+ //   node scripts/arena-trace.mjs --size 480x300 --frames 0.5 --fixture ui-shots/trace-fixture.json --out a.json
+ // Scenes: the title (the hero's show), a live possession in each camera mode, a replay, and plays covering every finish,
+ // pass, steal, block and reaction; at High with the athletes and at Low with the classic figures. Then plays with the
+ // rules' fields (free throws, a non-steal turnover, a foul without free throws: src/freeThrows.js), last: each scene
+ // starts from where the one before left the gym, so the plays every version of the gym has come first and a change in
+ // the new ones cannot move them. Options:
+ //   --size WxH    the window (default 1440x900; a small one runs much faster on a software renderer)
+-//   --frames k    every scene's frame count times k (default 1)
++//   --frames k    every scene's frame count times k (default 1); the rules' scenes always run to the end of the
++//                 possession (its free throws included), then 120 x k frames
+ //   --fixture f   the save and possession to restage, kept in a file: read when it exists, else made and written, so a
+ //                 trace of an older commit restages the same plays even if the season simulation has changed since
+ // The page hides the gym (#scene) when a replay ends, and a hidden gym draws nothing (Arena.frame), so the trace keeps
+ // it shown: every scene after the replay really runs.
+ import fs from 'node:fs';
+ import path from 'node:path';
+ import {
+   serve,
+   launch,
+   fixture,
+@@ -103,20 +104,37 @@ function installDigest() {
+ }
+ const steps = (page, n) =>
+   page.evaluate(n => {
+     const out = [];
+     for (let i = 0; i < n; i++) {
+       __gym.step(1);
+       out.push(__digest());
+     }
+     return out;
+   }, n);
++/* Every frame of a possession to its end (the gym no longer playing: its free throws and the hold after the last of
++   them included), then `tail` frames more; at most `max`. */
++const toEnd = (page, tail, max = 6000) =>
++  page.evaluate(
++    ([tail, max]) => {
++      const a = window.__kangsArena,
++        out = [];
++      let after = 0;
++      for (let i = 0; i < max && after < tail; i++) {
++        __gym.step(1);
++        out.push(__digest());
++        if (!a.isPlaying()) after++;
++      }
++      return out;
++    },
++    [tail, max],
++  );
+ 
+ /* The save and the possession: from --fixture when it exists (written there the first time). */
+ function loadFixture() {
+   if (fixtureFile && fs.existsSync(fixtureFile)) return JSON.parse(fs.readFileSync(fixtureFile, 'utf8'));
+   const f = fixture();
+   if (fixtureFile) {
+     fs.mkdirSync(path.dirname(fixtureFile), { recursive: true });
+     fs.writeFileSync(fixtureFile, JSON.stringify(f));
+   }
+   return f;
+@@ -194,21 +212,21 @@ try {
+       trace[`${key} ${name}`] = await steps(page, n(560));
+     }
+     for (const mode of ['follow', 'court', 'player', 'broadcast']) {
+       await stagePlay(page, PLAYS.drive, { mode });
+       trace[`${key} drive ${mode}`] = await steps(page, n(300));
+     }
+     await stagePlay(page, PLAYS.dunk, { replay: true, mode: 'auto' });
+     trace[`${key} dunk replay`] = await steps(page, n(400));
+     for (const [name, e] of Object.entries(RULES)) {
+       await stagePlay(page, e, { mode: 'auto' });
+-      trace[`${key} ${name}`] = await steps(page, n(1100));
++      trace[`${key} ${name}`] = await toEnd(page, n(120));
+     }
+     if (errors.length) trace[`${key} errors`] = errors;
+     await context.close();
+   }
+ } finally {
+   await browser.close();
+   await srv.close();
+ }
+ fs.mkdirSync(path.dirname(out), { recursive: true });
+ fs.writeFileSync(out, JSON.stringify(trace));
+diff --git a/src/arena/cameras.js b/src/arena/cameras.js
+index 1ff9d12..9822dc8 100644
+--- a/src/arena/cameras.js
++++ b/src/arena/cameras.js
+@@ -471,50 +471,67 @@ export const cameraMethods = {
+   /* What disposeBody must leave alone when a body is put away (the shared captain badge and its texture), after freeing the
+      body's own copies of it. */
+   releaseNearFade(body) {
+     const keep = new Set(this.capMat ? [this.capMat] : []);
+     for (const m of body?.nearOwn || []) {
+       m.dispose();
+       keep.add(m);
+     }
+     return keep;
+   },
+-  /* TV director for Auto camera: wide for the setup, tracking for the drive, then a first-person look at the rim (Kangs) or a baseline angle (visitors) on the shot. Returns true when the first-person shot is active. */
++  /* TV director for Auto camera: wide for the setup, tracking for the drive, then a first-person look at the rim (Kangs) or a baseline angle (visitors) on the shot, and a cut to behind the free-throw shooter for his free throws. Returns true when the first-person shot is active. */
+   autoDirector() {
+     if (!this.event || !this.motion) {
+       this.autoShot = null;
+       return false;
+     }
+     const pr = this.presentation();
+     if (!pr) return false;
+     const ct = Math.min(1, (this.playTime - pr.index * CLIP_SECONDS) / CLIP_SECONDS),
+       team = pr.clip.team,
+       dir = team === 'home' ? 1 : -1,
+       a = this.people[team === 'home' ? 0 : 5].position;
+-    const shot =
+-      ct < 0.26
++    // free throws (src/freeThrows.js): a cut to behind the shooter at the line, as the broadcast director does
++    const fts = this.stop?.i === pr.index && this.stop.sc.kind === 'ft';
++    const shot = fts
++      ? 'freeThrow'
++      : ct < 0.26
+         ? 'wide'
+         : ct < 0.58
+           ? 'track'
+           : ct < 0.84
+             ? team === 'home'
+               ? 'player'
+               : 'baseline'
+             : 'track';
+     if (shot !== this.autoShot) {
+       if (this.autoShot === 'player' && this.fpLook) this.controls.target.copy(this.fpLook);
+       if (shot === 'player') this.fpLook = null;
+       this.autoShot = shot;
+     }
+     if (shot === 'player') return true;
+     const x = THREE.MathUtils.clamp(a.x, -11, 11),
+       V = (px, py, pz) => new THREE.Vector3(px, py, pz);
++    if (shot === 'freeThrow') {
++      const cut = this.autoShotCut !== this.stop;
++      this.autoShotCut = this.stop;
++      const pos = V(dir * 1.2, 4.4, 2.6),
++        tgt = V(dir * 12.15, 2.2, 0);
++      if (cut) {
++        this.camera.position.copy(pos);
++        this.controls.target.copy(tgt);
++      } else {
++        this.camera.position.lerp(pos, 0.05);
++        this.controls.target.lerp(tgt, 0.09);
++      }
++      return false;
++    }
+     const [pos, tgt] =
+       shot === 'wide'
+         ? [V(x * 0.45, 15, 21), V(x * 0.55, 0, 0)]
+         : shot === 'track'
+           ? [V(x - dir * 4, 6.2, 12.5), V(x + dir * 1.5, 1.3, a.z * 0.4)]
+           : [V(dir * 17.5, 4.2, dir * 4.5), V(dir * 9, 2, 0)];
+     this.camera.position.lerp(pos, shot === 'baseline' ? 0.07 : 0.05);
+     this.controls.target.lerp(tgt, 0.09);
+     return false;
+   },
+diff --git a/src/arena/playback.js b/src/arena/playback.js
+index 9ae6463..54d3118 100644
+--- a/src/arena/playback.js
++++ b/src/arena/playback.js
+@@ -54,22 +54,25 @@ import {
+ } from '../reactions.js';
+ import { changePerform } from '../moves/stage.js';
+ import {
+   freeThrowScene,
+   freeThrowFrame,
+   deadBallScene,
+   deadBallFrame,
+   shownScore,
+   madeBy,
+   shotsBy,
++  cutStart,
+ } from '../freeThrows.js';
+ 
++const FT_HELD = 1.5; // seconds of the visitors' play the call holds the Kangs' free throws (presentation: ftHeld)
++
+ /* Where the play has put a player, without a version 4 come-over's offset (reactionPlaces): what the run between plays and
+    the ease into the next play start from, so the offset is never counted twice. */
+ const ownSpot = p => {
+   const c = p.userData.come;
+   return c ? { x: p.position.x - c.x, z: p.position.z - c.z } : p.position;
+ };
+ 
+ const smooth01 = x => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
+ /* Version 4's game-time grid (seconds): a come-over is worked out at these moments of its reaction's clock, whatever the
+    frame rate (comeGrid, comePlan); and how far back the run between plays looks for how a player was moving (ownPace). */
+@@ -276,22 +279,27 @@ export const playbackMethods = {
+           const s = this.stop?.i === i ? this.stop : null;
+           return s ? (s.done ? 0 : sc.madeTotal - madeBy(sc, s.t)) : sc.madeTotal;
+         });
+       return {
+         index,
+         clip,
+         phase: pose.phase,
+         done: !this.isPlaying(),
+         ...shownScore(e, index, resolved, pending),
+         resolved,
+-        // the play's free throws are still to be drawn (the play call waits for them: src/ui/playback.js)
+-        ftAhead: this.stops[index]?.kind === 'ft' && !S?.done,
++        // the play's free throws are still to be drawn: the play call and the feed keep how they went until the last
++        // one is at the rim (src/ui/views/playFeed.js)
++        ftAhead: this.stops[index]?.kind === 'ft' && !(S && shotsBy(S.sc, S.t) >= S.sc.att),
++        // the Kangs' free throws are over and the visitors' play is on its way (the run to it, then its first moments):
++        // the call holds the Kangs' play, how its free throws went included, long enough to read
++        ftHeld:
++          index === 1 && this.stops[0]?.kind === 'ft' && !resolved && (!!this.transit || time < FT_HELD),
+         // (the stoppage being drawn: its kind, the free throws that have reached the rim and the ones through the net)
+         stoppage: S && {
+           kind: S.sc.kind,
+           shots: S.sc.kind === 'ft' ? shotsBy(S.sc, S.t) : 0,
+           made: S.sc.kind === 'ft' ? madeBy(S.sc, S.t) : 0,
+           done: S.done,
+         },
+       };
+     }
+     return {
+@@ -934,22 +942,27 @@ export const playbackMethods = {
+       done: false,
+       spacing: {},
+       start: ppl.map(p => {
+         const [vx, vz] = drawnSpeed(p.userData);
+         return { x: p.position.x, z: p.position.z, vx, vz, yaw: p.rotation.y };
+       }),
+       ball: { x: b.x, y: b.y, z: b.z },
+       holder: this.holder ? ppl.indexOf(this.holder) : -1,
+       version: this.bodyVersion || 0,
+     };
+-    // the ball goes to the shooter as everyone walks to his place
+-    if (sc.kind === 'ft') this.ballFrom = { x: b.x, y: b.y, z: b.z, t0: 0, dur: 0.55 };
++    // the ball goes to the shooter as everyone walks to his place; with Auto's camera, which cuts to the free-throw
++    // angle (src/director.js; the classic one, arena/cameras.js autoDirector), the walk starts nearer the places, as a
++    // broadcast cuts past it (freeThrows.js cutStart)
++    if (sc.kind === 'ft') {
++      this.ballFrom = { x: b.x, y: b.y, z: b.z, t0: 0, dur: 0.55 };
++      if (this.motion && this.mode === 'auto') this.stop.from = cutStart(sc, this.stop.start);
++    }
+     this.reactions = null;
+     this.dropComeOvers();
+     [this.transit, this.settling] = [null, false];
+     for (const p of ppl) p.userData.pace = null;
+     // the home crowd likes a visitors' turnover
+     if (sc.kind === 'whistle' && sc.team === 'away') this.cheer = 1;
+   },
+   /* A stoppage over: the play clock goes on to the next play (or the possession ends, the gym held where the scene left
+      it); the run to the next play starts from where everyone is drawn. */
+   endScene() {
+@@ -961,21 +974,21 @@ export const playbackMethods = {
+   },
+   /* One frame of a stoppage (playFrame): everyone where the scene puts him (kept apart; the player with the ball never
+      pushed), the shooter's hands on his shot, the ball, the nets, the score as drawn so far, and onPresentation. */
+   sceneFrame(dt) {
+     const S = this.stop,
+       sc = S.sc,
+       o = sc.o,
+       still = !this.motion,
+       f =
+         sc.kind === 'ft'
+-          ? freeThrowFrame(sc, S.t, S.start, { still })
++          ? freeThrowFrame(sc, S.t, S.start, { still, from: S.from || S.start })
+           : deadBallFrame(sc, S.t, S.start, { ball: S.ball, holder: S.holder, still });
+     this.ballPhysical = false;
+     this.bodyVersion = S.version;
+     this.dribble = f.dribble || dribbleAt(this.gait / DRIBBLE.period);
+     this.dribbleHand = this.dribble.hand;
+     this.holder = f.holder >= 0 ? this.people[f.holder] : null;
+     const ease = still ? 1 : this.paused ? 0 : 1 - Math.exp(-dt * this.speed * 22),
+       kept = keepApart(S.spacing, f.actors, {
+         pinned: new Set([f.holder >= 0 ? f.holder : o]),
+         dt: still ? 0 : this.frameDt,
+@@ -1011,21 +1024,21 @@ export const playbackMethods = {
+     // had them (trail, endClip) does not reach past a stoppage
+     const step = this.frameDt || 0;
+     for (const p of this.people) {
+       const d = (p.userData.drawn ??= { x: p.position.x, z: p.position.z, vx: 0, vz: 0 });
+       if (step > 0) [d.vx, d.vz] = [(p.position.x - d.x) / step, (p.position.z - d.z) / step];
+       [d.x, d.z] = [p.position.x, p.position.z];
+       p.userData.trail = null;
+     }
+     [this.drawnAt, this.endClip] = [this.gameClock, null];
+     const st = presentation.stoppage,
+-      key = `${presentation.index}|${sc.kind}|${st.shots}|${st.made}|${presentation.done}`;
++      key = `${presentation.index}|${sc.kind}|${st.shots}|${st.made}|${presentation.ftAhead}|${presentation.done}`;
+     if (key !== this.presentKey) {
+       this.presentKey = key;
+       this.onPresentation?.(presentation);
+     }
+   },
+   /* One frame of a play (frame): the play clock and the run between plays (transit), the cast re-ordered for each play,
+      every player's pose (the play's spot kept apart, a finish, an action, a reaction), the ball, its trail and the nets,
+      the score, the reactions and the crowd when the play resolves, and onPresentation for the UI. */
+   playFrame(dt) {
+     // the game clock (game seconds: frameDt, the playback speed and slow motion): version 4's reactions and its run
+@@ -1319,17 +1332,18 @@ export const playbackMethods = {
+       }
+       p.userData.slot = i;
+     });
+     [this.drawnAt, this.endClip] = [this.gameClock, tr ? null : clip];
+     const impact = `${this.run}|${index}`;
+     for (const r of this.reactions || []) if (r.t0 == null) r.t += this.frameDt || 0;
+     if (presentation.resolved && this.impactKey !== impact) {
+       this.impactKey = impact;
+       this.resolvePlay(clip, o, clipTime);
+     }
+-    const key = `${index}|${pose.phase}|${presentation.resolved}|${presentation.done}`;
++    // (a possession with stoppages: also when the call stops holding the Kangs' free throws)
++    const key = `${index}|${pose.phase}|${presentation.resolved}|${presentation.done}${this.stops ? `|${presentation.ftHeld}` : ''}`;
+     if (key !== this.presentKey) {
+       this.presentKey = key;
+       this.onPresentation?.(presentation);
+     }
+   },
+ };
+diff --git a/src/freeThrows.js b/src/freeThrows.js
+index df4c13e..53974eb 100644
+--- a/src/freeThrows.js
++++ b/src/freeThrows.js
+@@ -229,37 +229,37 @@ const missPoint = (sc, A) => ({
+ });
+ /* How many of a scene's free throws are through the net at t, and how many have reached the rim. */
+ export const madeBy = (sc, t) => sc.attempts.filter(a => a.made && t >= a.arrive).length;
+ export const shotsBy = (sc, t) => sc.attempts.filter(a => t >= a.arrive).length;
+ 
+ /* Everyone and the ball at t seconds into a free-throw scene. start: where everyone stood as it began ([{x, z, vx,
+    vz}], slot order; without it everyone is on his spot). still: reduced motion, everyone on his spot at once. Returns
+    {actors: [{x, y, z, yaw, run, arms}], ball: {x, y, z}, holder (slot, -1 for nobody), dribble (dribbleAt, while he
+    bounces it), shotHands (the shooter's hands, basketball.js shotHands, or null), flying, net (the swish), made (through
+    the net so far), shot (the attempt), phase}. */
+-export function freeThrowFrame(sc, t, start = null, { still = false } = {}) {
++export function freeThrowFrame(sc, t, start = null, { still = false, from = start } = {}) {
+   const L = layout(sc, start),
+     spots = L.spots,
+     o = sc.o;
+   t = Math.max(0, Math.min(sc.duration, t));
+   let k = 0;
+   while (k < sc.attempts.length - 1 && t >= sc.attempts[k + 1].t0) k++;
+   const A = sc.attempts[k],
+     LAST = sc.attempts.at(-1),
+     // the rebound off the last miss: who, when, and where he catches it
+     reb = !LAST.made && L.reb[LAST.side] >= 0 ? { slot: L.reb[LAST.side], at: LAST.arrive + FT.catch } : null;
+   const actors = spots.map((s, i) => {
+-    const a = start?.[i] || s,
++    const a = from?.[i] || s,
+       T =
+         i === o
+           ? FT.walk
+-          : Math.max(0.7, Math.min(FT.walk + 1, Math.hypot(s.x - a.x, s.z - a.z) / 3.5 + 0.35)),
++          : Math.max(0.7, Math.min(FT.walk + 1, Math.hypot(s.x - a.x, s.z - a.z) / 2.2 + 0.35)),
+       [x, z, v] = still ? [s.x, s.z, 0] : walk(a, s, T, t);
+     // as the last shot goes up the lane players step in to box out (NFHS: they may enter on the release)
+     const box =
+       s.role === 'lane' && t > LAST.release ? s.side * FT.boxOut * smooth((t - LAST.release) / 0.4) : 0;
+     return { x, y: 0, z: z - box, yaw: s.yaw, run: Math.min(1, v / 5.9), arms: 'relax' };
+   });
+   if (reb) {
+     const r = actors[reb.slot],
+       u = (t - (reb.at - 0.22)) / 0.44;
+     if (t > LAST.arrive - 0.1 && t < reb.at + 0.35) r.arms = 'rebound';
+@@ -275,26 +275,27 @@ export function freeThrowFrame(sc, t, start = null, { still = false } = {}) {
+     release = local(shooterSpot, yaw, SHOT.release);
+   let ball,
+     holder = -1,
+     dribble = null,
+     phase = 'Free throw',
+     flying = false;
+   if (t < A.bounce) {
+     holder = o;
+     if (!A.k) ball = local(sh, yaw, HOLD);
+     else {
+-      // the ball comes back to him from under the basket
++      // the ball comes back to him from under the basket on a bounce pass, as the official hands it back: picked up
++      // where it fell and bounced once on the floor a little over halfway (bouncePass)
+       const P = sc.attempts[A.k - 1],
+-        from = afterRim(sc, P, A.t0, release, null) || local(shooterSpot, yaw, HOLD),
++        back = afterRim(sc, P, A.t0, release, null) || local(shooterSpot, yaw, HOLD),
+         to = local(shooterSpot, yaw, HOLD);
+-      ball = t - A.t0 < FT.pass ? fly(from, launch(from, to, FT.pass), t - A.t0) : to;
+-      if (t - A.t0 < FT.pass * 0.7) holder = -1;
++      ball = t - A.t0 < FT.pass ? bouncePass(back, to, FT.pass, t - A.t0) : to;
++      if (t - A.t0 < FT.pass * 0.85) holder = -1;
+     }
+   } else if (t < A.set) {
+     holder = o;
+     dribble = dribbleAt((t - A.bounce) / BOUNCE_DRIBBLE.period);
+     ball = { ...local(sh, yaw, BOUNCE), y: dribble.ball };
+     sh.arms = 'dribble';
+   } else if (t < A.release) {
+     holder = o;
+     sh.arms = 'shoot';
+     const top = { ...local(sh, yaw, BOUNCE), y: dribbleAt(0).ball },
+@@ -340,20 +341,39 @@ export function freeThrowFrame(sc, t, start = null, { still = false } = {}) {
+     holder,
+     dribble,
+     shotHands: hands,
+     flying,
+     net: swish >= 0 && swish < 0.14 ? Math.sin((swish * Math.PI) / 0.14) * 0.12 : 0,
+     made: madeBy(sc, t),
+     shot: k,
+     phase,
+   };
+ }
++/* A bounce pass from a to b in T seconds, tau seconds in: down to the floor 55% of the way along, and up into his hands. */
++export function bouncePass(a, b, T, tau) {
++  const mid = { x: a.x + (b.x - a.x) * 0.55, y: BALL.floor, z: a.z + (b.z - a.z) * 0.55 },
++    T1 = T * 0.5;
++  return tau < T1 ? fly(a, launch(a, mid, T1), tau) : fly(mid, launch(mid, b, T - T1), tau - T1);
++}
++/* Where the walk to the lineup starts under a camera cut (the broadcast convention: the cut to the free-throw angle
++   skips the walk): everyone no further than `near` from his place (the shooter 1.2 units, the rest 2), standing, on
++   the line from where he was. Without a cut (a user's camera, reduced motion) the walk goes from where they were. */
++export function cutStart(sc, start) {
++  const spots = layout(sc, start).spots;
++  return start.map((a, i) => {
++    const s = spots[i],
++      d = Math.hypot(a.x - s.x, a.z - s.z),
++      near = i === sc.o ? 1.2 : 2,
++      k = d > near ? near / d : 1;
++    return { x: s.x + (a.x - s.x) * k, z: s.z + (a.z - s.z) * k, vx: 0, vz: 0, yaw: a.yaw };
++  });
++}
+ const lerp3 = (a, b, w) => ({ x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w, z: a.z + (b.z - a.z) * w });
+ 
+ /* ---- The whistle: a turnover that is not a steal ---- */
+ /* stop: how long everyone takes to pull up; toss and pass: when the ball goes to the other team, and how long it takes
+    (a bounce pass, as a referee hands it over); throw: a bad pass's flight out of bounds. */
+ export const DEAD = { stop: 0.45, hold: 0.2, toss: 0.7, pass: 0.45, throw: 0.6, duration: 1.5 };
+ /* The dead ball after a play the gym shows stopped (basketball.js presentClip: `stop`, the clip seconds it stops at), or
+    null. Returns {kind: 'whistle', team, dir, o, to, at, duration}. */
+ export function deadBallScene(clip) {
+   if (clip?.stop == null) return null;
+@@ -407,26 +427,21 @@ export function deadBallFrame(sc, t, start, { ball: b0, holder: h0 = -1, still =
+   if (sc.to === 'pass') {
+     // the pass goes on out of bounds, over the nearest sideline
+     const side = (b0.z || 0) >= 0 ? 1 : -1,
+       land = { x: b0.x + sc.dir * 1.5, y: BALL.floor, z: side * (COURT.sideline + 1.3) };
+     ball = fly(b0, launch(b0, land, DEAD.throw), t);
+   } else if (t < DEAD.toss) {
+     holder = h;
+     ball = lerp3(b0, holdAt(h, t), smooth(t / DEAD.hold));
+   } else if (t < DEAD.toss + DEAD.pass) {
+     // a bounce pass to the other team: down to the floor a little over halfway, and up into his hands
+-    const from = holdAt(h, DEAD.toss),
+-      to = holdAt(r, T),
+-      mid = { x: from.x + (to.x - from.x) * 0.55, y: BALL.floor, z: from.z + (to.z - from.z) * 0.55 },
+-      tau = t - DEAD.toss,
+-      half = DEAD.pass * 0.5;
+-    ball = tau < half ? fly(from, launch(from, mid, half), tau) : fly(mid, launch(mid, to, half), tau - half);
++    ball = bouncePass(holdAt(h, DEAD.toss), holdAt(r, T), DEAD.pass, t - DEAD.toss);
+   } else {
+     holder = r;
+     ball = holdAt(r, t);
+   }
+   return {
+     actors,
+     ball,
+     holder,
+     dribble: null,
+     shotHands: null,
+diff --git a/src/narrative.js b/src/narrative.js
+index ed476f3..e27d7b0 100644
+--- a/src/narrative.js
++++ b/src/narrative.js
+@@ -1,14 +1,14 @@
+ // Shows text the simulation wrote (commentary, decision trail, result summary) in the interface language.
+ // The engine stores English text plus a small structured record; anything without a record, such as older saves, is shown as stored.
+ import { t, up, has, section } from './i18n/index.js';
+-import { renderCommentary } from './basketball.js';
++import { renderCommentary, fieldGoal } from './basketball.js';
+ // Words from the roster and schedule data (positions, grades, game types, prospects) and the translation each one has.
+ export const VALUES = {
+   Guard: 'pos.guard',
+   Forward: 'pos.forward',
+   'Not listed': 'pos.unlisted',
+   Senior: 'year.senior',
+   Junior: 'year.junior',
+   Sophomore: 'year.sophomore',
+   Freshman: 'year.freshman',
+   'Fictional prospect': 'year.prospect',
+@@ -70,29 +70,35 @@ export function logText(entry) {
+   else if (entry.k === 'adjustPace') p.pace = has(`pace.${p.pace}`) ? t(`pace.${p.pace}`) : p.pace;
+   else if (entry.k === 'result') {
+     p.outcome = up(t(p.won ? 'log.win' : 'log.loss'));
+     p.reason = t(p.scouted ? 'log.reasonWithScouting' : 'log.reason', p);
+   }
+   return t(`log.${entry.k}`, p) + (entry.k === 'train' && p.perfect ? ` · ${t('log.perfectBonus')}` : '');
+ }
+ export const reasonText = result =>
+   result.why ? t(result.why.scouted ? 'log.reasonWithScouting' : 'log.reason', result.why) : result.reason;
+ // The live play-by-play feed, one line per stored line. feedMeta says what each line is; saves from before it existed show their stored text.
+-export function feedLines(match) {
++// hold ({n, team}): that possession's play is told without its free throws (they are still to come in the gym:
++// ui/views/playFeed.js).
++export function feedLines(match, hold = null) {
+   const aligned = Array.isArray(match.feedMeta) && match.feedMeta.length === match.feed.length;
+   return match.feed.map((line, i) => {
+     const meta = aligned ? match.feedMeta[i] : null;
+     if (!meta) return line;
+     if (meta.t === 's')
+       return has(`sub.${meta.k}`)
+         ? `${up(t(meta.k === 'oppOut' ? 'game.visitors' : 'game.kangs'))} · ${t(`sub.${meta.k}`, meta)}`
+         : line;
+     if (meta.t === 't')
+       return has(`timeout.feed.${meta.m}`)
+         ? `${up(t('timeout.feedPrefix'))} · ${t(`timeout.feed.${meta.m}`)}`
+         : line;
+-    const play = match.events[meta.n - 1]?.plays?.[meta.team === 'home' ? 0 : 1];
++    const play = match.events[meta.n - 1]?.plays?.[meta.team === 'home' ? 0 : 1],
++      told =
++        play?.ft && hold && hold.n === meta.n && hold.team === meta.team
++          ? { ...play, points: fieldGoal(play), ft: undefined }
++          : play;
+     return play
+-      ? `${up(t(meta.team === 'home' ? 'game.kangs' : 'game.visitors'))} · ${commentaryText(play)}`
++      ? `${up(t(meta.team === 'home' ? 'game.kangs' : 'game.visitors'))} · ${commentaryText(told)}`
+       : line;
+   });
+ }
+diff --git a/src/ui/README.md b/src/ui/README.md
+index d543cc0..86fe39b 100644
+--- a/src/ui/README.md
++++ b/src/ui/README.md
+@@ -70,20 +70,21 @@ write templates over as many lines as you like. Put text from the save or the da
+ | `drawings/*.js`       | the art by group, and its still frame for reduced motion and Low graphics     |
+ | `views/panel.js`      | the drawn panel (`panelHtml`) and the broadcast slab (`slabHtml`); no DOM     |
+ | `views/playerCard.js` | the player card (`playerCardHtml`) and its rim’s tier (`cardTier`); no DOM    |
+ | `views/prepBoard.js`  | Prep's card board: its model (`boardModel`) and markup (`boardHtml`); no DOM  |
+ | `views/gameday.js`    | Game day before tip-off: the plan, the tape and `gamedayHtml`; no DOM         |
+ | `views/court.js`      | the Roster's half court: who stands where, the rating, `courtHtml`; no DOM    |
+ | `views/profile.js`    | the player profile: the ratings hexagon, the figures, `profileHtml`; no DOM   |
+ | `views/hub.js`        | Home: its four panels' lines (`homePanels`), the strip, `homeHtml`; no DOM    |
+ | `views/title.js`      | the title: its plates (`titlePlates`), focus and controller maths; no DOM     |
+ | `views/nextGame.js`   | the next game as a matchup: its model, the bar's tile, Home's item; no DOM    |
++| `views/playFeed.js`   | what the call and the play-by-play tell as a possession is drawn; no DOM      |
+ | `views/ticker.js`     | the ticker's headlines from the save (`tickerModel`), `tickerHtml`; no DOM    |
+ | `views/scoreBug.js`   | the score bug's clock, shot clock, team fouls, bonus; the call's foul note    |
+ | `views/boxScore.js`   | the box score (`boxTable`): FT and PF columns, fouled out, totals; no DOM     |
+ | `views/picker.js`     | the pickers: `segmentedHtml` (a row of plates), `dropdownHtml`; no DOM        |
+ | `views/sectionHub.js` | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM      |
+ | `views/staff.js`      | Staff: the coaches' cards and the upgrades' tiles (`staffHtml`); no DOM       |
+ | `views/staffArt.js`   | Staff's own art: the coaches' portraits, the Nutrition plan's scene; no DOM   |
+ | `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
+ 
+ ## Adding things
+diff --git a/src/ui/playback.js b/src/ui/playback.js
+index babcb00..4e7a629 100644
+--- a/src/ui/playback.js
++++ b/src/ui/playback.js
+@@ -1,27 +1,28 @@
+ // The live game: tip-off, each possession (step), "Watch live", replays, timeouts and quarter breaks.
+ // The 3D gym (arena.js) plays each possession's clip and calls syncPresentation as it goes; the numbers come from engine.js.
+ import * as E from '../engine.js';
+ import { up, t, tu, localeTag } from '../i18n/index.js';
+ import { CLIP_SECONDS } from '../basketball.js';
+ import { play } from '../audio.js';
+-import { commentaryText as commentary, feedLines, logText, tv } from '../narrative.js';
++import { commentaryText as commentary, logText, tv } from '../narrative.js';
+ import { speak } from '../speech.js';
+ import { getSound, getA11y } from '../settings.js';
+ import { announce } from '../a11y.js';
+ import { state, view, save, ui } from './store.js';
+ import { issueText, esc, fgPct, html, btn, shot, phase, speedLabel, svg, kbd } from './markup.js';
+ import { arena, modal, $ } from './page.js';
+ import { setCamera, render, applyArena, go } from './shell.js';
+ import { show } from './dialogs.js';
+ import { whyHtml, paintBug } from './screens/game.js';
+ import { bugModel, foulNote, periodName } from './views/scoreBug.js';
++import { callPlay, feedRows } from './views/playFeed.js';
+ import { result } from './screens/results.js';
+ import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
+ import { announceKits, notify, releaseToasts } from './toast.js';
+ import * as F from './fastsim.js';
+ 
+ let cued = ''; // the last play read out, so each is read once
+ // The judge demo's key moments: the instant possessions since the last drawn one (what the next line says was simmed).
+ let skipped = [];
+ // Key moments stops: Watch live, Next play, a sim, tip-off. Nothing is left over for the next time it starts.
+ function stopKeys() {
+@@ -131,21 +132,21 @@ function crowdReaction(c) {
+ }
+ // Each resolved play once: its sound, the crowd, the commentary (spoken if speech is on), and the score read out
+ // for screen-reader users who cannot follow the 3D scene.
+ export function reportPlay(p) {
+   const id = `${arena.run}|${p.index}`;
+   if (cued === id) return;
+   cued = id;
+   const own = p.clip.source ?? p.clip; // the play itself, not the gym's copy of it (basketball.js presentClip)
+   for (const cue of F.cuesOf(own)) play(cue);
+   crowdReaction(own);
+-  const line = callLine(p.clip, !ui.replayEvent && (state.match || ui.closingMatch), p.index, p.ftAhead);
++  const line = callLine(p, !ui.replayEvent && (state.match || ui.closingMatch));
+   const spoke = speak(line, {
+     tag: localeTag(),
+     muted: getSound().muted,
+     rate: Math.min(1.5, 0.95 + 0.15 * Math.log2(Math.max(0.5, arena.speed || 1)) + 0.1),
+   });
+   announce(
+     spoke
+       ? t('a11y.score', { home: p.home, away: p.away })
+       : `${line} ${t('a11y.score', { home: p.home, away: p.away })}`,
+   );
+@@ -154,68 +155,63 @@ export function reportPlay(p) {
+ // the iron, and the score read out for screen-reader users.
+ let ftCued = { id: '', shots: 0, made: 0 }; // the free throws of the possession being drawn already read out
+ export function reportFreeThrow(p) {
+   const s = p.stoppage;
+   if (s?.kind !== 'ft') return;
+   const id = `${arena.run}|${p.index}`;
+   if (ftCued.id !== id) ftCued = { id, shots: 0, made: 0 };
+   if (s.shots <= ftCued.shots) return;
+   play(s.made > ftCued.made ? 'swish' : 'rim');
+   ftCued = { id, shots: s.shots, made: s.made };
+-  announce(t('a11y.score', { home: p.home, away: p.away }));
++  // the last one: how they went (the call tells it now), with the score
++  const score = t('a11y.score', { home: p.home, away: p.away });
++  announce(p.ftAhead ? score : `${commentary(callPlay(p, arena.clips).clip)} ${score}`);
+ }
+ // The play call once a play is resolved: its commentary, then what a foul on it means (the fouler's count, a team's
+ // fifth foul). A replay has no whole game to count in, so it gets the commentary alone.
+-// While its free throws are still to come in the gym, a play's call leaves out how they went.
+-const callLine = (clip, m, index, ftAhead = false) =>
+-  [
+-    commentary(ftAhead ? { ...clip, source: { ...(clip.source ?? clip), ft: undefined } } : clip),
+-    m ? foulNote(m, arena.event, index) : '',
+-  ]
+-    .filter(Boolean)
+-    .join(' ');
++// Which play it tells, and without its free throws while they are still to come in the gym: views/playFeed.js callPlay.
++const callLine = (p, m) => {
++  const { clip, index } = callPlay(p, arena.clips);
++  return [commentary(clip), m ? foulNote(m, arena.event, index) : ''].filter(Boolean).join(' ');
++};
+ export function syncPresentation(p) {
+   if (!p) return;
+   if ($('#live-home')) $('#live-home').textContent = p.home;
+   if ($('#live-away')) $('#live-away').textContent = p.away;
+   const banner = $('.live-action');
+   if (banner)
+     banner.textContent = `${p.clip.team === 'home' ? up(t('game.kangs')) : up(t('game.visitors'))} · ${shot(p.clip)}`;
+   const live = !ui.replayEvent && (state.match || ui.closingMatch);
+   // the score bug follows the possession being drawn: its clock, shot clock and team fouls (views/scoreBug.js)
+   if (live && arena.event?.number <= live.possession)
+     paintBug(bugModel(live, { event: arena.event, index: p.index, resolved: p.resolved }));
+   const call = $('.play-call');
+   if (call)
+-    call.textContent = p.resolved
+-      ? callLine(p.clip, live, p.index, p.ftAhead)
+-      : t('game.look', {
+-          player: p.clip.player,
+-          phase: phase(p.phase),
+-          contest: t(`contest.${p.clip.contest}`),
+-        });
++    call.textContent =
++      p.resolved || p.ftHeld
++        ? callLine(p, live)
++        : t('game.look', {
++            player: p.clip.player,
++            phase: phase(p.phase),
++            contest: t(`contest.${p.clip.contest}`),
++          });
+   const feed = $('.play-feed');
+   if (feed) {
+     const m = state.match || ui.closingMatch;
+-    const rows = ui.replayEvent
+-      ? p.index === 1 && p.resolved
+-        ? arena.clips.map(commentary).reverse()
+-        : p.index === 0 && !p.resolved
+-          ? []
+-          : [commentary(arena.clips[0])]
+-      : m
+-        ? p.index === 1 && p.resolved
+-          ? feedLines(m)
+-          : p.index === 0 && !p.resolved
+-            ? feedLines(m).slice(2)
+-            : feedLines(m).slice(1)
+-        : [];
++    // (the possession's plays as they resolve; one whose free throws are to come, without them: views/playFeed.js)
++    const rows = feedRows({
++      match: m,
++      replay: !!ui.replayEvent,
++      clips: arena.clips,
++      p,
++      number: arena.event?.number,
++    });
+     feed.innerHTML = rows.map((text, i) => `<p class="${i === 0 ? 'new' : ''}">${esc(text)}</p>`).join('');
+   }
+   if (p.resolved && p.clip?.impacts) {
+     ui.lastWhy = whyHtml(p.clip);
+     const w = $('#why-body');
+     if (w) w.innerHTML = ui.lastWhy;
+   }
+   const next = $('[data-action="step"]');
+   if (next) next.disabled = arena.isPlaying() || !!ui.closingMatch;
+   if (p.done && ui.pendingResult !== null) openResult(ui.pendingResult);
+diff --git a/src/ui/views/playFeed.js b/src/ui/views/playFeed.js
+new file mode 100644
+index 0000000..188cf55
+--- /dev/null
++++ b/src/ui/views/playFeed.js
+@@ -0,0 +1,35 @@
++// What the play call and the play-by-play say while a possession is drawn in the gym, as data: no DOM, so node's tests
++// check them against the gym's own presentation (src/arena/playback.js presentation()). playback.js shows them.
++// A play whose free throws are still to come in the gym (presentation ftAhead: src/freeThrows.js) is told without how
++// they went, in the call and in the feed, so neither runs ahead of the ball; once the last one is at the rim it is told
++// in full. While the visitors' play is on its way after the Kangs' free throws (ftHeld), the call holds the Kangs' play.
++import { commentaryText, feedLines } from '../../narrative.js';
++import { fieldGoal } from '../../basketball.js';
++
++/* A play as it is told while its free throws are still to come: without them (the gym's copy or the play itself), its
++   points those of the shot alone (the commentary reads a make from them: basketball.js fieldGoal). */
++export const withoutFt = clip => {
++  const own = clip?.source ?? clip;
++  return own?.ft ? { ...clip, source: { ...own, points: fieldGoal(own), ft: undefined } } : clip;
++};
++/* Which play the call tells, and how: {clip, index} (the gym's copy, free throws left out while they are to come). p is
++   the gym's presentation, clips the gym's plays. */
++export function callPlay(p, clips) {
++  if (p.ftHeld && clips?.[0]) return { clip: clips[0], index: 0 };
++  return { clip: p.ftAhead ? withoutFt(p.clip) : p.clip, index: p.index };
++}
++/* The play-by-play rows while a possession is drawn (the newest first). match: the live game (its feed holds the
++   possession being drawn, event `number`); replay: a stored possession replayed (its plays are the gym's clips). The
++   possession's lines show as its plays resolve, the one with free throws to come without them. */
++export function feedRows({ match = null, replay = false, clips = [], p, number }) {
++  const held = (c, i) => (p.ftAhead && i === p.index ? withoutFt(c) : c);
++  if (replay)
++    return p.index === 1 && p.resolved
++      ? clips.map((c, i) => commentaryText(held(c, i))).reverse()
++      : p.index === 0 && !p.resolved
++        ? []
++        : [commentaryText(held(clips[0], 0))];
++  if (!match) return [];
++  const lines = feedLines(match, p.ftAhead ? { n: number, team: p.clip?.team } : null);
++  return p.index === 1 && p.resolved ? lines : p.index === 0 && !p.resolved ? lines.slice(2) : lines.slice(1);
++}
+diff --git a/tests/freeThrows.test.js b/tests/freeThrows.test.js
+index 025e79d..7b2732e 100644
+--- a/tests/freeThrows.test.js
++++ b/tests/freeThrows.test.js
+@@ -11,22 +11,24 @@ import * as E from '../src/engine.js';
+ import { presentClip, CLIP_SECONDS, BALL, MOTION_VERSION } from '../src/basketball.js';
+ import { SPACE } from '../src/motion.js';
+ import {
+   freeThrowScene,
+   freeThrowFrame,
+   freeThrowSpots,
+   deadBallScene,
+   deadBallFrame,
+   shownScore,
+   COURT,
+-  FT,
++  cutStart,
+ } from '../src/freeThrows.js';
++import { commentaryText, feedLines } from '../src/narrative.js';
++import { callPlay, feedRows } from '../src/ui/views/playFeed.js';
+ import { gym, step } from './playbackHarness.js';
+ 
+ const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
+ const fouled = (ft, team = 'home', extra = {}) => ({
+   team,
+   kind: 'drive',
+   player: 'Shooter',
+   jersey: 4,
+   lane: 1,
+   contest: 'tight',
+@@ -282,10 +284,116 @@ test('in the gym: a travel or shot-clock turnover stops on the whistle, then the
+   const { frames } = playOut(e),
+     dead = frames.filter(f => f.scene?.kind === 'whistle');
+   assert.ok(dead.length > 0, 'a dead ball is drawn');
+   assert.ok(dead.every(f => f.index === 0 && f.resolved));
+   assert.notEqual(frames.find(f => f.index === 0)?.clip.outcome, 'steal');
+   assert.ok(
+     frames.some(f => f.index === 1 && f.resolved),
+     'the visitors play on',
+   );
+ });
++
++/* A live game's state right after a possession whose play (side 0 home, 1 away) matches `want`: the possession and
++   the match as the page has it then (its feed holds the possession's lines). */
++function findLive(want, side = 0, seeds = 40) {
++  for (let seed = 1; seed <= seeds; seed++) {
++    const s = E.createGame(data, 'FT', 'standard', seed);
++    E.autoLineup(s);
++    E.startMatch(s);
++    while (s.match) {
++      const e = E.possession(s);
++      if (s.match && e.plays?.length === 2 && want(e.plays[side])) return { e, m: structuredClone(s.match) };
++    }
++  }
++  return null;
++}
++/* The free-throw sentence of a play: what its commentary says with them that it does not say without. */
++function ftSentence(play) {
++  const full = commentaryText(play),
++    without = commentaryText({ ...play, points: play.points - play.ft.made, ft: undefined });
++  assert.ok(
++    full.startsWith(without) && full.length > without.length,
++    'the commentary tells the free throws last',
++  );
++  return full.slice(without.length).trim();
++}
++
++test('the call and the play-by-play keep how the free throws went until the last one is at the rim', () => {
++  for (const side of [0, 1]) {
++    const found = findLive(p => p.ft?.att >= 2, side);
++    assert.ok(found, `a seeded possession with free throws (side ${side})`);
++    const { e, m } = found,
++      play = e.plays[side],
++      said = ftSentence(play),
++      g = gym(true, 1);
++    g.play(e);
++    let ahead = 0,
++      told = 0,
++      held = 0;
++    for (let k = 0; k < 5000 && g.isPlaying(); k++) {
++      step(g);
++      const p = g.presentation(),
++        texts = [
++          ...feedRows({ match: m, p, number: e.number, clips: g.clips }),
++          ...feedRows({ replay: true, p, clips: g.clips }),
++          p.resolved || p.ftHeld ? commentaryText(callPlay(p, g.clips).clip) : '',
++        ].join('\n');
++      const st = p.stoppage,
++        drawn = st?.kind === 'ft' && p.index === side && st.shots >= play.ft.att;
++      if (p.index === side && p.ftAhead) {
++        ahead++;
++        assert.ok(!texts.includes(said), `told before the free throws are drawn: ${texts}`);
++        assert.ok(!(st?.kind === 'ft' && st.shots >= play.ft.att), 'ahead only while some are to come');
++      }
++      if (drawn) {
++        told++;
++        assert.ok(!p.ftAhead);
++        assert.ok(texts.includes(said), 'told once the last one is at the rim');
++      }
++      if (p.ftHeld) {
++        held++;
++        assert.ok(
++          commentaryText(callPlay(p, g.clips).clip).includes(said),
++          'the call holds the Kangs’ free throws',
++        );
++      }
++    }
++    assert.ok(ahead > 0 && told > 0, `side ${side}: ${ahead} frames ahead, ${told} told`);
++    if (side === 0) assert.ok(held >= 60, `the call holds them a second or more (${held} frames)`);
++  }
++  // the feed's own hold: only the play named, only its free throws
++  const { e, m } = findLive(p => p.ft?.att >= 1);
++  const full = feedLines(m),
++    held = feedLines(m, { n: e.number, team: 'home' });
++  const i = full.findIndex(x => x.includes(ftSentence(e.plays[0])));
++  assert.ok(i >= 0);
++  assert.ok(!held[i].includes(ftSentence(e.plays[0])));
++  held.forEach((x, k) => k !== i && assert.equal(x, full[k]));
++});
++
++test('under the cut to the free-throw angle the shooter walks to the line; the ball comes back on a bounce pass', () => {
++  const sc = freeThrowScene(fouled({ att: 2, made: 1 })),
++    spots = freeThrowSpots(sc),
++    // everyone far off: the shooter under the far side of the basket, moving fast
++    start = spots.map((s, i) => ({ x: s.x + (i === 0 ? 4.8 : 2.5), z: s.z + 1.5, vx: 6, vz: 0, yaw: 0 })),
++    from = cutStart(sc, start),
++    places = freeThrowSpots(sc, start); // (who takes which place: nearest first)
++  from.forEach((f, i) => {
++    const d = Math.hypot(f.x - places[i].x, f.z - places[i].z);
++    assert.ok(d <= (i === 0 ? 1.2 : 2) + 1e-9, `${i} starts near his place`);
++  });
++  // the shooter's pace on the way: a walk (under 3.2 units, about 3 m, a second)
++  let top = 0;
++  for (let t = 0.01; t < sc.attempts[0].bounce; t += 0.01) {
++    const a = freeThrowFrame(sc, t - 0.01, start, { from }).actors[0],
++      b = freeThrowFrame(sc, t, start, { from }).actors[0];
++    top = Math.max(top, Math.hypot(b.x - a.x, b.z - a.z) / 0.01);
++  }
++  assert.ok(top < 3.2, `shooter at most ${top.toFixed(2)} u/s`);
++  // between attempts the ball bounces once on the floor on its way back into his hands
++  const A = sc.attempts[1];
++  let low = Infinity;
++  for (let t = A.t0; t < A.bounce; t += 0.005) low = Math.min(low, freeThrowFrame(sc, t).ball.y);
++  assert.ok(low < BALL.floor + 0.01, `the pass back bounces (lowest ${low.toFixed(3)})`);
++  const caught = freeThrowFrame(sc, A.bounce - 1e-3);
++  assert.equal(caught.holder, 0, 'and he has it before he bounces it');
++});

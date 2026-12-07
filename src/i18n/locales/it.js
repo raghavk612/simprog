@@ -563,6 +563,7 @@ export default {
     shotType: 'Tipo di tiro',
     space: 'Spazio',
     tactics: 'Tattica',
+    court: 'Fattore campo',
   },
   stats: {
     assists: 'Assist',
@@ -920,6 +921,8 @@ export default {
       'Three.js disegna il gioco 3D; livelli HTML accessibili gestiscono i moduli e i comandi dell’allenatore. I prefab di Unity non vengono eseguiti nel browser: i modelli con licenza tra motori vengono importati come GLB.',
     logos:
       'Loghi delle mascotte avversarie forniti dal team del progetto a scopo identificativo; i marchi appartengono alle rispettive scuole.',
+    rivalry:
+      'Serate di partita: Juanita come rivale cittadina dei Kangs è una scelta del gioco per la sua serata di rivalità, non un’affermazione sulle scuole reali.',
   },
   rules: {
     kicker: 'Il manuale dell’allenatore',
@@ -2372,6 +2375,8 @@ export default {
     total: 'Con le medie di oggi, prima di tipo di tiro e spazio, un tiro tipico dei Kangs è circa {{n}}%.',
     note: 'Rubate e stoppate si decidono prima della probabilità di tiro. È un modello di gioco, non una previsione del basket reale.',
     l: { base: 'Probabilità iniziale', diff: 'Difficoltà', boost: 'Timeout', total: 'Tiro tipico' },
+    court:
+      'Fattore campo: il pubblico vale {{home}} pp ai tiri della squadra di casa, {{big}} pp contro Juanita o nella fase a eliminazione. In trasferta ne gode la squadra di casa; in campo neutro nessuno. Prossima partita: Kangs {{pp}} pp, ospiti {{opp}} pp.',
   },
   code: {
     kicker: 'Codice stagione',
@@ -2553,5 +2558,23 @@ export default {
     on: '{{a}} ha cinque falli, ma non c’è nessuno che possa entrare: resta in campo.',
     oppOut: '{{a}} esce per cinque falli.',
     stay: '{{a}} esce per cinque falli; {{b}} resta in campo.',
+  },
+  stakes: {
+    opener: 'Partita d’esordio',
+    finale: 'Ultima della stagione regolare',
+    senior: 'Serata dei senior',
+    rivalry: 'Rivali cittadini: {{opp}}',
+    run: 'Vincere o andare a casa',
+    clinchState: 'Vinci e sei nella fase statale',
+    clinchTitle: 'Vinci e sei nella fase per il titolo',
+    rivalryNight: 'Serata di rivalità',
+  },
+  crowd: {
+    runUs: 'Parziale di {{n}}–0 per i Kangs.',
+    runUsAn: 'Parziale di {{n}}–0 per i Kangs.',
+    runThem: 'Parziale di {{n}}–0 per {{opp}}.',
+    runThemAn: 'Parziale di {{n}}–0 per {{opp}}.',
+    finalMinute: 'Meno di un minuto da giocare, {{n}} punti di scarto.',
+    finalMinuteTied: 'Meno di un minuto da giocare, ed è parità.',
   },
 };
