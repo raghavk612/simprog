@@ -510,7 +510,8 @@ export default {
       underdog: 'Underdog',
     },
     planLocked: 'The game is over, so the system and tempo are set for the final play.',
-    timeoutCalled: 'Timeout at the whistle',
+    timeoutCalled: 'Timeout called',
+    timeoutCalledSay: 'Timeout called. The play runs on to the whistle, then the huddle opens.',
   },
   tactic: {
     balanced: 'Balanced',

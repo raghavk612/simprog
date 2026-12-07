@@ -512,7 +512,9 @@ export default {
       underdog: 'Outsiders',
     },
     planLocked: 'Le match est terminé : le système et le tempo sont fixés pour la dernière action.',
-    timeoutCalled: 'Temps mort au coup de sifflet',
+    timeoutCalled: 'Temps mort demandé',
+    timeoutCalledSay:
+      'Temps mort demandé. L’action continue jusqu’au coup de sifflet, puis le caucus s’ouvre.',
   },
   tactic: {
     balanced: 'Équilibré',

@@ -21,6 +21,7 @@ import { result } from './screens/results.js';
 import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
 import { advice, applyAdvice } from '../advice.js';
 import { adviceHtml, advisedHuddle } from './views/advice.js';
+import { calledTimeout } from './timeoutCall.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
 import * as F from './fastsim.js';
 
@@ -53,6 +54,7 @@ export function tipOff() {
 // Quarter break after possessions 16, 32 and 48: only a pause in the interface, the simulation is not touched. Watch live stops here and resumes on "Keep going".
 let breakSeen = '';
 let breakAuto = false;
+let breakUp = false; // the quarter break's card is being put up or is up (a called timeout waits for it)
 // The game sits on a quarter-break possession whose dialog has not opened yet (the lessons wait for it).
 export function breakPending() {
   const m = state?.match;
@@ -76,6 +78,7 @@ function quarterBreak() {
     r = E.quarterReport(state);
   if (!m || !r) return;
   breakSeen = `${m.seedStart}|${m.possession}`;
+  breakUp = true;
   breakAuto = ui.auto;
   ui.auto = false;
   const o = E.opponent(state),
@@ -112,6 +115,7 @@ function quarterBreak() {
   releaseToasts(); // what waited during the quarter shows over the break
 }
 export function resumeBreak() {
+  breakUp = false;
   arena.paused = false;
   if (breakAuto) {
     ui.auto = true;
@@ -517,17 +521,28 @@ export function askTimeout() {
     ui.timeoutCalled = true;
     arena.paused = false; // a paused possession plays on to its whistle
     render();
-    announce(t('game.timeoutCalled'));
+    announce(t('game.timeoutCalledSay'));
     return;
   }
   huddle();
 }
-// The called timeout, once nothing is drawn and no other dialog is open (after the quarter break, if one came).
+// The called timeout, once nothing is drawn and no other dialog is open; a quarter break that the same whistle brings
+// comes first (its redraw runs this before its card is open, so breakUp waits too) and the huddle opens after it
+// (timeoutCall.js calledTimeout).
 function maybeTimeout() {
-  if (!ui.timeoutCalled || modal.open || view !== 'game' || arena.isPlaying()) return;
+  const due = calledTimeout({
+    called: ui.timeoutCalled,
+    timeouts: state?.match?.timeouts,
+    view,
+    modalOpen: modal.open,
+    playing: arena.isPlaying(),
+    breakPending: breakPending(),
+    breakOpen: breakUp,
+  });
+  if (due === 'none' || due === 'wait') return;
   ui.timeoutCalled = false;
   render(); // the sideline's Timeout button says it is no longer waiting
-  if (state?.match?.timeouts > 0) huddle();
+  if (due === 'open') huddle();
 }
 // The huddle: the assistant's advice, then the two messages (one of them marked when the advice points at it).
 function huddle(redraw = false) {

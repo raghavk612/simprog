@@ -51,17 +51,17 @@ function visitorsRun(s, points) {
   }));
 }
 
-test('no game, no advice; the assistant hired gives it, else the generic assistant coach', () => {
+test('no game, no advice; always the assistant coach, whoever is on the staff (one voice with the lessons)', () => {
   const s = E.createGame(data, 'Advice', 'standard', 42);
   assert.deepEqual(advice(s), { who: 'advice.who', items: [] });
   assert.equal(adviceWho(s), 'advice.who');
-  s.assistant = 'recovery';
-  assert.equal(adviceWho(s), 'staff.recovery.name');
-  s.assistant = 'forged';
-  assert.equal(adviceWho(s), 'advice.who');
+  for (const k of ['recovery', 'development', 'culture', 'forged']) {
+    s.assistant = k;
+    assert.equal(adviceWho(s), 'advice.who', k);
+  }
   const q = quiet();
-  q.assistant = 'culture';
-  assert.equal(advice(q).who, 'staff.culture.name');
+  q.assistant = 'recovery';
+  assert.equal(advice(q).who, 'advice.who');
 });
 
 test('a quiet game: nothing to change, at a timeout or a break', () => {
@@ -97,6 +97,41 @@ test('down 6 with under two minutes left: press, unless already pressing', () =>
     m.clock = { period: 4, sec };
     assert.ok(!keys(advice(s)).includes('lateDown'), `${home}–46 at ${sec}s`);
   }
+});
+
+test('late and down within a press: foul trouble or the bonus never call off the press (no Pressure/Balanced flip)', () => {
+  const s = quiet(63),
+    m = s.match,
+    p = starter(s);
+  m.clock = { period: 4, sec: 100 };
+  m.home = 40;
+  m.away = 46;
+  m.fouls.home[3] = 5;
+  m.pf[p.id] = 4;
+  // not pressing: press, and the fouls are said without a button
+  let r = advice(s);
+  assert.deepEqual(keys(r), ['lateDown', 'troubleOut', 'bonus']);
+  assert.deepEqual(r.items[0].action, { tactic: 'pressure' });
+  assert.ok(r.items.slice(1).every(x => x.action === null));
+  // the coach takes it; the next timeout does not take it back
+  m.tactic = 'pressure';
+  r = advice(s);
+  assert.deepEqual(keys(r), ['troubleOut', 'bonus']);
+  assert.ok(!r.items.some(x => x.action?.tactic), 'no Switch to Balanced while the late press is the plan');
+  assert.deepEqual(
+    r.items.map(x => x.reason),
+    ['sits', 'twoShots'],
+  );
+  // with more than two minutes left, or out of the press's range, easing off the press is advice again
+  m.clock = { period: 4, sec: ADVICE.late + 30 };
+  assert.deepEqual(item(advice(s), 'troubleOut').action, { tactic: 'balanced' });
+  m.clock = { period: 4, sec: 100 };
+  m.home = 46;
+  assert.deepEqual(
+    item(advice(s), 'troubleOut').action,
+    { tactic: 'balanced' },
+    'tied late: no press to keep',
+  );
 });
 
 test('up 4 late at a fast tempo: slow it down; at a steady tempo there is nothing to say', () => {

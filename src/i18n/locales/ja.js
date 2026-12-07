@@ -504,7 +504,8 @@ export default {
       underdog: '劣勢',
     },
     planLocked: '試合は終了しました。最後のプレーではシステムとテンポを変更できません。',
-    timeoutCalled: '次の笛でタイムアウト',
+    timeoutCalled: 'タイムアウト要求済み',
+    timeoutCalledSay: 'タイムアウトを要求しました。プレーは笛まで続き、そのあとハドルが始まります。',
   },
   tactic: {
     balanced: 'バランス',

@@ -2228,9 +2228,13 @@ dialog:has(.huddle) .modal-content {
   color: var(--on-score);
   background: var(--score);
 }
-/* While the first game's lesson talks the coach through the huddle (tutorial.js .coach-line), it is the one voice. */
+/* While the first game's lesson talks the coach through the huddle (tutorial.js .coach-line), it is the one voice:
+   the advice, its tag and the advised card's edge go. */
 .modal-content:has(> .coach-line[data-lesson='timeout']) :is(.advice, .advised-tag) {
   display: none;
+}
+.modal-content:has(> .coach-line[data-lesson='timeout']) .huddle-option.advised:not(:hover, :focus-visible) {
+  border-color: var(--line);
 }
 
 /* ---- The judge demo's fast forward on the live game's sideline, under the speed buttons (views/fastBar.js). It is

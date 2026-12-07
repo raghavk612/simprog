@@ -12,6 +12,7 @@
 //   run         the visitors' scoring run (src/crowdTension.js scoringRun: 6–0 or more over the last 4 possessions),
 //               at a timeout: show belief
 //   bonus       the Kangs have 5 team fouls this period, so the visitors shoot two on every foul: no reaching
+//               (a foul item eases off the press, except in the final two minutes down by what a press can answer)
 //   troubleHalf / trouble   three fouls before the half, or in the 3rd quarter
 //   tired       the rotation's energy under 55: a steady tempo, or at a timeout calm the team
 //   then the quarter-break reads (engine.js quarterReport): counter, threes, boards, trailing, push, and back to
@@ -66,10 +67,10 @@ export const ADVICE_REASONS = [
   'balanced',
 ];
 
-/* Who gives the advice, as a locale key: the hired assistant's role, or the generic assistant coach without one (the
-   voice of the lessons, so the first game's walkthrough and the advice are one person). */
-export const adviceWho = s =>
-  E.staff.some(a => a.key === s?.assistant) ? `staff.${s.assistant}.name` : 'advice.who';
+/* Who gives the advice, as a locale key (callers translate it: t(who)): always the assistant coach, the voice of the
+   lessons, so the first game's walkthrough and the advice are one person, and a hired specialist (a recovery coach)
+   never calls the press. */
+export const adviceWho = () => 'advice.who';
 
 const kindOf = action => (action ? Object.keys(action)[0] : null);
 
@@ -84,14 +85,15 @@ export function advice(s, { at = 'timeout' } = {}) {
     margin = (m.home || 0) - (m.away || 0),
     late = clock.period >= 4 && clock.sec <= ADVICE.late,
     pressing = m.tactic === 'pressure',
+    // the final two minutes, down by what a press can answer: the press is the plan, and fouls do not call it off
+    latePress = late && -margin >= ADVICE.press[0] && -margin <= ADVICE.press[1],
     left = clockText(clock.sec);
   // candidates in order of urgency: an action (or null), the reason with it, and `info`, the reason when the item has
   // to stand without its action (none: the action was all it had to say)
   const cands = [],
     add = (key, params, action, reason, info) => cands.push({ key, params, action, reason, info });
 
-  if (late && -margin >= ADVICE.press[0] && -margin <= ADVICE.press[1] && !pressing)
-    add('lateDown', { n: -margin, clock: left }, { tactic: 'pressure' }, 'press');
+  if (latePress && !pressing) add('lateDown', { n: -margin, clock: left }, { tactic: 'pressure' }, 'press');
   if (late && margin >= ADVICE.hold[0] && margin <= ADVICE.hold[1] && m.pace === 'fast')
     add('lateUp', { n: margin, clock: left }, { pace: 'steady' }, 'hold');
 
@@ -105,8 +107,12 @@ export function advice(s, { at = 'timeout' } = {}) {
     key: worst.pf >= E.RULES.foulOut - 1 ? 'troubleOut' : clock.period <= 2 ? 'troubleHalf' : 'trouble',
     params: { name: worst.p.name, num: worst.p.number, pf: worst.pf },
   };
-  const easeOff = (key, params, info) =>
-    add(key, params, pressing ? { tactic: 'balanced' } : null, pressing ? 'pressFouls' : info, info);
+  // a foul item: ease off the press, which draws fouls, unless the late game needs it (lateDown would only ask for
+  // it back at the next timeout)
+  const easeOff = (key, params, info) => {
+    const ease = pressing && !latePress;
+    add(key, params, ease ? { tactic: 'balanced' } : null, ease ? 'pressFouls' : info, info);
+  };
   if (trouble?.key === 'troubleOut') easeOff(trouble.key, trouble.params, 'sits');
 
   const run = timeout ? scoringRun(m) : null;

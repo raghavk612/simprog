@@ -512,7 +512,8 @@ export default {
       underdog: 'En desventaja',
     },
     planLocked: 'El partido ha terminado: el sistema y el ritmo quedan fijados para la última jugada.',
-    timeoutCalled: 'Tiempo muerto al pitido',
+    timeoutCalled: 'Tiempo muerto pedido',
+    timeoutCalledSay: 'Tiempo muerto pedido. La jugada sigue hasta el pitido y luego se abre la reunión.',
   },
   tactic: {
     balanced: 'Equilibrado',

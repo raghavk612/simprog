@@ -534,6 +534,7 @@ function show(v) {
   arena.clear();
   ui.closingMatch = null;
   ui.pendingResult = null;
+  ui.timeoutCalled = false; // a timeout called on a possession the coach left goes with it (playback.js askTimeout)
   ui.replayEvent = null;
   ui.replayOpp = '';
   $('#toast')

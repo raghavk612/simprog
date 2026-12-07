@@ -128,3 +128,63 @@ Status: DONE_WITH_CONCERNS. Commit `d47d482` (feat) on `realism-judges`, on top 
 - **Removed strings:** the `break.s.*` strings are gone. They were the only text of the old suggestions. Their content lives on as `advice.say.*` and `advice.why.*`, with new translations that I wrote myself (es, fr, it, ja, zh, hi) and that no native speaker has read.
 - **"his" in the `sits` reason:** it follows the existing locale text ("when he guards"). If the program is meant to cover girls' teams, the wording should become neutral.
 - **The dev server** I started with `npm run dev` was stopped at the background time limit after the checks; it is not needed any more.
+
+## Fix round 1
+
+Responds to `task-6-review.md`. For each fix I wrote the covering test first and saw it fail.
+
+### I1: Pressure/Balanced flip in the last two minutes
+
+`src/advice.js`: a new flag, `latePress`, is true in the final 2:00 when the Kangs are down by an amount inside `ADVICE.press` (3–12).
+
+- While it is true, a foul item (`troubleOut`, `bonus`, `troubleHalf`/`trouble`) offers no Switch to Balanced. It keeps its words with the `sits` or `twoShots` reason.
+- `lateDown` uses the same flag.
+
+New test: "late and down within a press: foul trouble or the bonus never call off the press (no Pressure/Balanced flip)". It covers Q4 1:40, down 6, five team fouls and a player on four fouls.
+- Not pressing gives `[lateDown → Pressure, troubleOut, bonus]`, and the two foul items have no button.
+- Pressing gives `[troubleOut, bonus]` with no tactic action.
+- With 2:30 left, or tied, the foul item offers Balanced again.
+- It failed before the fix.
+
+### I2: a timeout called on the possession that ends a quarter was lost
+
+I chose to **honour the timeout after the break**: the break card opens first, and the huddle opens after Keep going or an adjustment.
+
+- **Decision function:** the choice is now a pure function, `src/ui/timeoutCall.js` `calledTimeout()`. It returns `none`, `wait`, `open` or `drop`.
+- **Waiting for the break:** it waits while a break is due (`breakPending()`) or the break card is being put up or is up. That second case is a new flag, `breakUp` in `playback.js`, set in `quarterBreak()` before its `render()` and cleared in `resumeBreak()`. The old bug came from that `render()` reaching `maybeTimeout` before the card was open.
+- **Button label:** `game.timeoutCalled` is now "Timeout called" in all 7 locales. It stays true through the break, and the button stays disabled with that label until the huddle opens.
+
+Tests:
+- `tests/timeoutCall.test.js`, 4 tests: nothing called; open at the whistle; the break comes first and the timeout is honoured after it; dropped with none left or off Game day. It failed before the module existed.
+- e2e scenario `timeout: called on the possession that ends a quarter, it opens after Keep going`, in the new file `scripts/e2e/timeout.mjs`.
+
+### I3: leaving Game day left the button stuck
+
+`shell.js show()` now clears `ui.timeoutCalled`, next to `ui.closingMatch` and `ui.pendingResult`: the call goes with the possession the coach left. `calledTimeout` also returns `drop` off Game day.
+
+e2e scenario `timeout: called, then Roster, then back: the call went with the possession and the button is free`. It also checks that pressing Timeout then opens the huddle at once.
+
+### Minor findings
+
+- **M1, fixed:** the advice is always headed "Assistant coach" (`adviceWho` returns `advice.who`), whoever is on the staff. The first test was rewritten to cover this.
+- **M2, fixed by saying it:** the call is announced with a new key, `game.timeoutCalledSay`: "Timeout called. The play runs on to the whistle, then the huddle opens." It is in all 7 locales. A paused play still runs on to its whistle.
+- **M3, left in the code:** `who` is still a locale key. It is now documented at `adviceWho`: callers translate it with `t(who)`. The ledger should say so for Task 7 and later.
+- **M4, fixed:** under the lesson's huddle line, `theme.css` resets the advised card's edge to `--line` as well as hiding the advice and its tag. It keeps the hover and focus edges.
+
+### Commands
+
+- `node --test tests/advice.test.js tests/timeoutCall.test.js tests/i18n.test.js`: 34 pass. The new I1, M1 and timeoutCall tests failed before the fixes.
+- `npm test`: `# tests 1126 # pass 1126 # fail 0` (241 s), EXIT 0.
+- `npm run e2e:screens -- --only="timeout:"`: both scenarios ok (34 s).
+  - I also ran them with the old `playback.js` and `shell.js` from `HEAD` swapped back in, keeping the new locale strings. Both FAIL:
+  - Case 1: "still called during the break: {label: 'Timeout huddle · 3 left'} … after Keep going the huddle opens".
+  - Case 2: "the button is free: {label: 'Timeout called', disabled: true}".
+- `npm run e2e:screens -- --only="demo fast|lessons: game day"`: 8 ok, 1 FAIL.
+  - The failure is `lessons: game day (desktop): Got it is on screen…`, on its 2 s "game day opens".
+  - Rerun alone three times: once ok and once FAIL with the fix, and FAIL with the old playback and shell. It is the timing flake the review saw, not this change.
+- Prettier was run on the files changed here, including the locale files `i18n-set` touched.
+
+### Remaining concerns
+
+- The new and changed translations have not been read by native speakers.
+- `lessons: game day (desktop): Got it…` is flaky on this loaded 2-core machine, with and without this fix.

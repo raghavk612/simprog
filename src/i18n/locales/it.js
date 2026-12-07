@@ -512,7 +512,8 @@ export default {
       underdog: 'Sfavoriti',
     },
     planLocked: 'La partita è finita: sistema e ritmo restano fissati per l’ultima azione.',
-    timeoutCalled: 'Timeout al fischio',
+    timeoutCalled: 'Timeout chiamato',
+    timeoutCalledSay: 'Timeout chiamato. L’azione continua fino al fischio, poi si apre il colloquio.',
   },
   tactic: {
     balanced: 'Equilibrato',
