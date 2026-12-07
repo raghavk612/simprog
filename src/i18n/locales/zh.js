@@ -529,6 +529,8 @@ export default {
     space: '空间',
     tactics: '战术',
     court: '主场优势',
+    curve: '收益递减',
+    defense: 'Kangs 防守',
   },
   stats: { assists: '助攻', blocks: '盖帽', steals: '抢断', rebounds: '篮板', title: '球队统计' },
   replay: {
@@ -2141,9 +2143,22 @@ export default {
     boost: '暂停会在接下来几个回合增加 {{n}} pp。',
     total: '按目前的平均值，在不计出手类型和空间之前，Kangs 的典型投篮约为 {{n}}%。',
     note: '抢断和盖帽在投篮概率之前决定。这是游戏模型，不是对真实篮球的预测。',
-    l: { base: '初始概率', diff: '难度', boost: '暂停', total: '典型投篮' },
+    l: {
+      base: '初始概率',
+      diff: '难度',
+      boost: '暂停',
+      total: '典型投篮',
+      work: '防守与控球',
+      run: '淘汰赛',
+    },
     court:
       '主场优势：观众让主队投篮命中率提高 {{home}} pp，对阵 Juanita 或淘汰赛阶段为 {{big}} pp。客场作战时由主队获得；中立场地双方都没有。下一场：Kangs {{pp}} pp，客队 {{opp}} pp。',
+    curve:
+      '收益递减：技能、体能、士气和默契合计 {{knee}} pp 以内全额计算；超过后每一分的作用越来越小，四者合计永远不超过 {{ceil}} pp，所以练得再好的球队投篮也仍像高中球队。下一场：{{pp}} pp。',
+    diffEven:
+      '难度：{{level}} 使 Kangs 的每次投篮变化 {{pp}} pp，客队的每次投篮变化 {{opp}} pp；两队失误一样多。',
+    work: '训练也会提升防守、护球和篮板：球员的技能、士气和默契超过 {{knee}} pp 的部分，会让他防守时客队的投篮更难（三分球影响较小），并让 Kangs 失误更少、给客队的二次进攻更少。下一场：客队的两分球 {{pp}} pp。',
+    run: '州赛的对手更会护球、更拼篮板：淘汰赛中他们失误更少，逼出 Kangs 更多失误，并更常抢回自己被盖的球。',
   },
   code: {
     kicker: '赛季代码',

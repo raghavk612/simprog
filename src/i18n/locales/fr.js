@@ -564,6 +564,8 @@ export default {
     space: 'Espace',
     tactics: 'Tactique',
     court: 'Avantage du terrain',
+    curve: 'Rendements décroissants',
+    defense: 'Défense des Kangs',
   },
   stats: {
     assists: 'Passes décisives',
@@ -2418,9 +2420,22 @@ export default {
     total:
       'Avec les moyennes actuelles, avant le type de tir et l’espace, un tir typique des Kangs est à environ {{n}} %.',
     note: 'Les interceptions et les contres sont décidés avant la probabilité de tir. C’est un modèle de jeu, pas une prédiction du vrai basket.',
-    l: { base: 'Probabilité de départ', diff: 'Difficulté', boost: 'Temps mort', total: 'Tir typique' },
+    l: {
+      base: 'Probabilité de départ',
+      diff: 'Difficulté',
+      boost: 'Temps mort',
+      total: 'Tir typique',
+      work: 'Défense et ballon',
+      run: 'La phase finale',
+    },
     court:
       "Avantage du terrain : le public vaut {{home}} pp aux tirs de l'équipe qui reçoit, {{big}} pp contre Juanita ou en phase à élimination. À l'extérieur, c'est l'adversaire qui en profite ; sur terrain neutre, personne. Prochain match : Kangs {{pp}} pp, visiteurs {{opp}} pp.",
+    curve:
+      'Rendements décroissants : compétence, énergie, moral et cohésion comptent pleinement jusqu’à {{knee}} pp à eux quatre ; au-delà, chaque point compte moins, et ensemble ils n’ajoutent jamais plus de {{ceil}} pp : une équipe entraînée tire toujours comme une équipe de lycée. Prochain match : {{pp}} pp.',
+    diffEven:
+      'Difficulté : {{level}} modifie chaque tir des Kangs de {{pp}} pp et chaque tir des visiteurs de {{opp}} pp ; les deux équipes perdent le ballon aussi souvent l’une que l’autre.',
+    work: 'L’entraînement améliore aussi la défense, la sécurité du ballon et le rebond : la part de la compétence, du moral et de la cohésion d’un joueur au-delà de {{knee}} pp rend les tirs des visiteurs plus difficiles quand il défend (moins à trois points), et les Kangs perdent moins de ballons et concèdent moins de secondes chances. Prochain match : un tir à deux points des visiteurs {{pp}} pp.',
+    run: 'Les adversaires de la phase finale protègent mieux le ballon et attaquent le rebond : en match à élimination, ils perdent moins de ballons, provoquent plus de pertes des Kangs et récupèrent plus de leurs propres tirs contrés.',
   },
   code: {
     kicker: 'Code de saison',

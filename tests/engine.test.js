@@ -512,8 +512,8 @@ test('opponent strength follows the school, not the week, and real results set i
   const cut = E.seasonPlan(s).cut;
   assert.equal(
     +(E.opponentRating(s, a, cut) - E.opponentRating(s, a, 0)).toFixed(1),
-    7,
-    'the final run is 7 points tougher',
+    E.TUNING.runEdge,
+    'the final run is TUNING.runEdge points tougher',
   );
   s.week = 0;
   assert.equal(E.opponent(s).rating, E.opponentRating(s, s.schedule[0]));
@@ -684,8 +684,9 @@ test('shooting lines look like high-school basketball: the realism bands (tests/
     blocks = 0,
     games = 0,
     pts = 0;
-  // 200 games: a three-point percentage over fewer swings by more than its band
-  for (let seed = 1; seed <= 200; seed++) {
+  // 400 games: a three-point percentage over fewer swings by more than its band (at 200 its standard error is about
+  // 0.75 points, the same as the new roster's distance from the band's floor in this opener)
+  for (let seed = 1; seed <= 400; seed++) {
     const s = E.createGame(data, 'Test coach', 'standard', seed * 977); // a different team each time
     E.autoLineup(s);
     E.startMatch(s);

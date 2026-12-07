@@ -562,6 +562,8 @@ export default {
     space: 'Space',
     tactics: 'Tactics',
     court: 'Home court',
+    curve: 'Diminishing returns',
+    defense: 'Kangs defense',
   },
   stats: {
     assists: 'Assists',
@@ -2132,9 +2134,22 @@ export default {
     boost: 'A timeout adds {{n}} pp for the next few possessions.',
     total: 'With today’s averages and before shot type and space, a typical Kangs shot is about {{n}}%.',
     note: 'Steals and blocks are decided before the shot chance. This is a game model, not a prediction of real basketball.',
-    l: { base: 'Starting chance', diff: 'Difficulty', boost: 'Timeout', total: 'Typical shot' },
+    l: {
+      base: 'Starting chance',
+      diff: 'Difficulty',
+      boost: 'Timeout',
+      total: 'Typical shot',
+      work: 'Defense and the ball',
+      run: 'The run',
+    },
     court:
       "Home court: the crowd is worth {{home}} pp to the home team's shots, {{big}} pp against Juanita or in the elimination run. On the road the home team gets it; on a neutral floor nobody does. Next game: Kangs {{pp}} pp, visitors {{opp}} pp.",
+    curve:
+      'Diminishing returns: skill, energy, morale and chemistry count in full up to {{knee}} pp together; past that each point counts for less, and together they never add more than {{ceil}} pp, so a practised team still shoots like a high-school team. Next game: {{pp}} pp.',
+    diffEven:
+      'Difficulty: {{level}} moves every Kangs shot by {{pp}} pp and every visitors’ shot by {{opp}} pp; both teams lose the ball equally often.',
+    work: 'Practice also improves defense, ball security and rebounding: the part of a player’s skill, morale and chemistry past {{knee}} pp makes the visitors’ shots harder when he guards (threes less), and the Kangs lose the ball less often and give up fewer second chances. Next game: a visitor’s two {{pp}} pp.',
+    run: 'State run opponents take better care of the ball and crash the boards: in elimination games they lose the ball less, force more Kangs turnovers and win back more of their own blocked shots.',
   },
   code: {
     kicker: 'Season code',

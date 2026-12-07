@@ -145,8 +145,9 @@ test('the rail’s last result and top four, each left out on the page that alre
 });
 test('the rail never repeats a scorebug number: no W–L for the Kangs, no tokens, slots or game count', () => {
   const s = playOne(season());
-  // put the Kangs in the top four, where a record would be tempting
+  // put the Kangs in the top four, where a record would be tempting (whatever the opener's result)
   s.standings['Lake Washington'].w = 30;
+  s.standings['Lake Washington'].l = 0;
   const m = railModel(s, 'bracket'),
     you = m.top.rows.find(x => x.you);
   assert.ok(you, 'the Kangs are in the top four');
