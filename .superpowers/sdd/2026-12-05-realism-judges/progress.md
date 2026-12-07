@@ -90,3 +90,6 @@ Task 5b: fix round 3 back (5086f93, report e3e455e; 1106/1106 ~186 s). runPressu
 Ruling: accept gaps 4/5/10 short of the 12 target — arithmetic: with a 4-game run the title floor and the turnover bands cap the regular season, so 12 and the floor can't both hold below Varsity; the run went from easier than the season to clearly harder — cost if wrong: owner may prefer the floor lowered for a bigger gap
 Task 5b: minor (deferred): economy.test.js C Team titles at exactly its threshold (5/20); buyer barely feels runPressure (scouting offsets it); C Team win-gap pin weak (≥0), real cover is the paired pressure-cost check
 Task 5b: scoped re-review of rounds 2–3 dispatched (sonnet), 10dd504..5086f93
+Task 5b: complete (commits b80e354..5086f93, review clean after fix rounds 1–3; re-review approved)
+Task 5b: minor (deferred → carry into Task 6): N1 model.run says "State run" at every level (C Team/JV have a "Title run"); verification.md:55 historical "7 points tougher"
+Task 5b: minor (deferred): N2 C Team win-gap pin ≥0 is a formality (pressure-cost check guards it); N3 economy.test.js at its exact threshold 5/20
