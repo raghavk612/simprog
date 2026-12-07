@@ -5,7 +5,10 @@
 // waits while everyone runs there (startTransit; from motion version 4 a run a body can make, motion.js TRANSIT). snapshot
 // and blend ease everyone from where they are drawn into the next pose instead of jumping. presentation() is what the UI
 // is told: which play, its phase, the score shown, resolved.
-// playFrame is the per-frame body of a play (called by Arena.frame).
+// playFrame is the per-frame body of a play (called by Arena.frame). A play with the rules' stoppages (src/freeThrows.js)
+// is followed by a scene the play clock waits for (startScene, sceneFrame): its free throws after it ends, or the dead
+// ball after a turnover's whistle (the play stops there). Plays from before the rules have none: every line of theirs
+// runs as it always did.
 import * as THREE from 'three';
 import {
   CLIP_SECONDS,
@@ -50,6 +53,18 @@ import {
   COME,
 } from '../reactions.js';
 import { changePerform } from '../moves/stage.js';
+import {
+  freeThrowScene,
+  freeThrowFrame,
+  deadBallScene,
+  deadBallFrame,
+  shownScore,
+  madeBy,
+  shotsBy,
+  cutStart,
+} from '../freeThrows.js';
+
+const FT_HELD = 1.5; // seconds of the visitors' play the call holds the Kangs' free throws (presentation: ftHeld)
 
 /* Where the play has put a player, without a version 4 come-over's offset (reactionPlaces): what the run between plays and
    the ease into the next play start from, so the offset is never counted twice. */
@@ -204,6 +219,12 @@ export const playbackMethods = {
     // after a steal the stealer already has the ball: the next play starts with him, not with a pass in to him
     // (otherwise he dribbles up the floor and then the ball goes back to the passer)
     if (this.clips[0]?.outcome === 'steal') this.clips[1] = { ...this.clips[1], afterSteal: true };
+    // the stoppages a play with the rules' fields brings (its free throws, a turnover's whistle): none for older plays
+    this.stop = null;
+    const scenes = shown
+      ? this.clips.map(c => (c.source ? freeThrowScene(c.source) || deadBallScene(c) : null))
+      : null;
+    this.stops = scenes?.some(Boolean) ? scenes : null;
     // motion version 3 works each play out once (basketball.js motionOf, a few milliseconds): the first now, as the
     // possession starts, the second while the first plays, so neither lands in the middle of a frame
     const clips = this.clips;
@@ -227,6 +248,7 @@ export const playbackMethods = {
     this.replaying = false;
     this.director?.reset();
     this.clips = null;
+    [this.stop, this.stops] = [null, null];
     this.playTime = 0;
     this.paused = false;
     this.clipIndex = -1;
@@ -245,6 +267,41 @@ export const playbackMethods = {
       pose = sampleClip(clip, time),
       e = this.event;
     this.presented = { clip, time, pose }; // (playFrame draws this moment too: sampled once)
+    if (this.stops) {
+      // a play with a stoppage: resolved once its scene has begun (a turnover's play stops before its shot); its free
+      // throws count on the board as each one goes through the net (never before the ball), all of them once the scene
+      // is over (or never drawn: without WebGL)
+      const S = this.stop?.i === index ? this.stop : null,
+        resolved = pose.resolved || !!S,
+        pending = [0, 1].map(i => {
+          const sc = this.stops[i];
+          if (sc?.kind !== 'ft' || index > i || this.failed) return 0;
+          const s = this.stop?.i === i ? this.stop : null;
+          return s ? (s.done ? 0 : sc.madeTotal - madeBy(sc, s.t)) : sc.madeTotal;
+        });
+      return {
+        index,
+        clip,
+        phase: pose.phase,
+        done: !this.isPlaying(),
+        ...shownScore(e, index, resolved, pending),
+        resolved,
+        // the play's free throws are still to be drawn: the play call and the feed keep how they went until the last
+        // one is at the rim (src/ui/views/playFeed.js)
+        ftAhead: this.stops[index]?.kind === 'ft' && !(S && shotsBy(S.sc, S.t) >= S.sc.att),
+        // the Kangs' free throws are over and the visitors' play is on its way (the run to it, then its first moments):
+        // the call holds the Kangs' play, how its free throws went included, long enough to read
+        ftHeld:
+          index === 1 && this.stops[0]?.kind === 'ft' && !resolved && (!!this.transit || time < FT_HELD),
+        // (the stoppage being drawn: its kind, the free throws that have reached the rim and the ones through the net)
+        stoppage: S && {
+          kind: S.sc.kind,
+          shots: S.sc.kind === 'ft' ? shotsBy(S.sc, S.t) : 0,
+          made: S.sc.kind === 'ft' ? madeBy(S.sc, S.t) : 0,
+          done: S.done,
+        },
+      };
+    }
     return {
       index,
       clip,
@@ -872,6 +929,114 @@ export const playbackMethods = {
     const ball = this.blendBall(tr ? carried : held, tr ? tr.t : clipTime);
     this.ball.position.set(ball.x, ball.y, ball.z);
   },
+  /* A play's stoppage begins (playFrame), t seconds into it: free throws (src/freeThrows.js freeThrowFrame) or a
+     turnover's whistle (deadBallFrame). Everyone starts it from where he is drawn, moving as he was; whatever was left of
+     the play's reactions stops. */
+  startScene(i, sc, t = 0) {
+    const ppl = this.people,
+      b = this.ball.position;
+    this.stop = {
+      i,
+      sc,
+      t,
+      done: false,
+      spacing: {},
+      start: ppl.map(p => {
+        const [vx, vz] = drawnSpeed(p.userData);
+        return { x: p.position.x, z: p.position.z, vx, vz, yaw: p.rotation.y };
+      }),
+      ball: { x: b.x, y: b.y, z: b.z },
+      holder: this.holder ? ppl.indexOf(this.holder) : -1,
+      version: this.bodyVersion || 0,
+    };
+    // the ball goes to the shooter as everyone walks to his place; with Auto's camera, which cuts to the free-throw
+    // angle (src/director.js; the classic one, arena/cameras.js autoDirector), the walk starts nearer the places, as a
+    // broadcast cuts past it (freeThrows.js cutStart)
+    if (sc.kind === 'ft') {
+      this.ballFrom = { x: b.x, y: b.y, z: b.z, t0: 0, dur: 0.55 };
+      if (this.motion && this.mode === 'auto') this.stop.from = cutStart(sc, this.stop.start);
+    }
+    this.reactions = null;
+    this.dropComeOvers();
+    [this.transit, this.settling] = [null, false];
+    for (const p of ppl) p.userData.pace = null;
+    // the home crowd likes a visitors' turnover
+    if (sc.kind === 'whistle' && sc.team === 'away') this.cheer = 1;
+  },
+  /* A stoppage over: the play clock goes on to the next play (or the possession ends, the gym held where the scene left
+     it); the run to the next play starts from where everyone is drawn. */
+  endScene() {
+    const S = this.stop,
+      over = S.t - S.sc.duration;
+    [S.t, S.done] = [S.sc.duration, true];
+    this.playTime = (S.i + 1) * CLIP_SECONDS;
+    if (S.i === 1) this.ended = { at: (this.gameClock || 0) - over, frame: this.gameClock || 0 };
+  },
+  /* One frame of a stoppage (playFrame): everyone where the scene puts him (kept apart; the player with the ball never
+     pushed), the shooter's hands on his shot, the ball, the nets, the score as drawn so far, and onPresentation. */
+  sceneFrame(dt) {
+    const S = this.stop,
+      sc = S.sc,
+      o = sc.o,
+      still = !this.motion,
+      f =
+        sc.kind === 'ft'
+          ? freeThrowFrame(sc, S.t, S.start, { still, from: S.from || S.start })
+          : deadBallFrame(sc, S.t, S.start, { ball: S.ball, holder: S.holder, still });
+    this.ballPhysical = false;
+    this.bodyVersion = S.version;
+    this.dribble = f.dribble || dribbleAt(this.gait / DRIBBLE.period);
+    this.dribbleHand = this.dribble.hand;
+    this.holder = f.holder >= 0 ? this.people[f.holder] : null;
+    const ease = still ? 1 : this.paused ? 0 : 1 - Math.exp(-dt * this.speed * 22),
+      kept = keepApart(S.spacing, f.actors, {
+        pinned: new Set([f.holder >= 0 ? f.holder : o]),
+        dt: still ? 0 : this.frameDt,
+      }),
+      sh = this.people[o],
+      scale = sh.scale.x,
+      feet = (this.shooterFeet ??= new THREE.Vector3()).set(kept[o].x, 0, kept[o].z);
+    f.actors.forEach((a, i) => {
+      const q = { ...a, x: kept[i].x, z: kept[i].z };
+      if (i === o && f.shotHands) q.perform = this.shotPerform(f.shotHands, feet, scale);
+      this.posePlayer(this.people[i], q, this.gait, ease);
+    });
+    // the ball: in the shooter's hands it is drawn scaled with a player drawn taller or shorter than his model (as a
+    // play's is), down to his own size by the release; the first one comes to him on a pass from wherever it was
+    let b = f.ball;
+    const a0 = sc.kind === 'ft' ? sc.attempts[f.shot] : null,
+      k =
+        a0 && f.holder === o && !f.dribble && scale !== 1
+          ? (scale - 1) * (1 - smooth01((S.t - a0.release + 0.25) / 0.25))
+          : 0;
+    if (k) b = { x: b.x + (b.x - feet.x) * k, y: b.y * (1 + k), z: b.z + (b.z - feet.z) * k };
+    if (sc.kind === 'ft') b = this.blendBall(b, S.t);
+    this.ball.position.set(b.x, b.y, b.z);
+    this.spinBall(f.flying);
+    this.nets.forEach(n => (n.mesh.rotation.y = n.side === sc.dir ? f.net : 0));
+    this.trail.forEach(d => (d.visible = false));
+    this.focusRing.visible = true;
+    this.focusRing.position.x = sh.position.x;
+    this.focusRing.position.z = sh.position.z;
+    const presentation = this.presentation();
+    this.score(presentation.home, presentation.away, presentation.index, presentation.resolved);
+    // how fast everyone is drawn moving, for the run to the next play (startTransit); the play's own record of where it
+    // had them (trail, endClip) does not reach past a stoppage
+    const step = this.frameDt || 0;
+    for (const p of this.people) {
+      const d = (p.userData.drawn ??= { x: p.position.x, z: p.position.z, vx: 0, vz: 0 });
+      if (step > 0) [d.vx, d.vz] = [(p.position.x - d.x) / step, (p.position.z - d.z) / step];
+      [d.x, d.z] = [p.position.x, p.position.z];
+      p.userData.trail = null;
+    }
+    [this.drawnAt, this.endClip] = [this.gameClock, null];
+    const st = presentation.stoppage,
+      key = `${presentation.index}|${sc.kind}|${st.shots}|${st.made}|${presentation.ftAhead}|${presentation.done}`;
+    if (key !== this.presentKey) {
+      this.presentKey = key;
+      this.onPresentation?.(presentation);
+    }
+  },
   /* One frame of a play (frame): the play clock and the run between plays (transit), the cast re-ordered for each play,
      every player's pose (the play's spot kept apart, a finish, an action, a reaction), the ball, its trail and the nets,
      the score, the reactions and the crowd when the play resolves, and onPresentation for the UI. */
@@ -880,10 +1045,15 @@ export const playbackMethods = {
     // between plays keep time by it
     this.gameClock = (this.gameClock || 0) + (this.frameDt || 0);
     for (const r of this.reactions || []) if (r.t0 != null) r.t = this.gameClock - r.t0;
-    // Between clips the play clock waits while everyone runs to the next play at a game pace (see startTransit).
+    // Between clips the play clock waits while everyone runs to the next play at a game pace (see startTransit); during a
+    // stoppage (startScene) it waits for the scene.
     if (!this.paused) {
-      const tr = this.transit;
-      if (tr) {
+      const tr = this.transit,
+        S = this.stop;
+      if (S && !S.done && S.i === this.clipIndex) {
+        S.t += dt * this.speed;
+        if (S.t >= S.sc.duration) this.endScene();
+      } else if (tr) {
         // (version 4: on the game clock, the reactions' and keepApart's: in slow motion too)
         if (tr.human) tr.t = this.gameClock - tr.c0;
         else tr.t += dt * this.speed;
@@ -900,11 +1070,21 @@ export const playbackMethods = {
         const was = this.playTime,
           to = this.playTime + dt * this.speed * this.slowMo();
         this.playTime = Math.min(CLIP_SECONDS * 2, to);
+        // the play being drawn reaches its stoppage: the play clock holds there while the scene plays
+        const i = this.clipIndex,
+          sc = this.stops?.[i];
+        if (sc && this.stop?.i !== i && to >= i * CLIP_SECONDS + sc.at) {
+          this.playTime = i * CLIP_SECONDS + sc.at;
+          this.startScene(i, sc, to - this.playTime);
+        }
         // (the moment the possession's last play ended, on the game clock, and the frame it ended in: version 4's next run)
-        if (was < CLIP_SECONDS * 2 && to >= CLIP_SECONDS * 2)
+        if (was < CLIP_SECONDS * 2 && this.playTime >= CLIP_SECONDS * 2)
           this.ended = { at: (this.gameClock || 0) - (to - CLIP_SECONDS * 2), frame: this.gameClock || 0 };
       }
     }
+    // a stoppage is drawn by its own frame, and the last one of a possession holds where it ended
+    if (this.stop && this.stop.i === Math.min(1, Math.floor(this.playTime / CLIP_SECONDS)))
+      return this.sceneFrame(dt);
     let presentation = this.presentation(),
       clip = presentation.clip,
       index = presentation.index,
@@ -1159,7 +1339,8 @@ export const playbackMethods = {
       this.impactKey = impact;
       this.resolvePlay(clip, o, clipTime);
     }
-    const key = `${index}|${pose.phase}|${presentation.resolved}|${presentation.done}`;
+    // (a possession with stoppages: also when the call stops holding the Kangs' free throws)
+    const key = `${index}|${pose.phase}|${presentation.resolved}|${presentation.done}${this.stops ? `|${presentation.ftHeld}` : ''}`;
     if (key !== this.presentKey) {
       this.presentKey = key;
       this.onPresentation?.(presentation);

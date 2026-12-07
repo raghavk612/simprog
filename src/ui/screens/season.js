@@ -1,23 +1,10 @@
-// The Season tab: the journal (results and the decision trail), the final-run bracket, standings with leaders and
-// achievements, and the real team data. A finished season adds the report card.
+// The Season tab: the journal (results and the decision trail), the final-run bracket and the real team data. A
+// finished season adds the report card. The Standings page is screens/standings.js.
 import * as E from '../../engine.js';
 import { tu, t, formatDate, formatNumber, formatDateTime } from '../../i18n/index.js';
 import { logText, tv } from '../../narrative.js';
-import { achievements } from '../../achievements.js';
-import {
-  state,
-  teamLabel,
-  estSrc,
-  stages,
-  plan,
-  data,
-  lvl,
-  hasScore,
-  teamName,
-  setData,
-  sorts,
-} from '../store.js';
-import { sortRows, sortHead, yearRank, heightInches, standingsRows, pctText } from '../lists.js';
+import { state, teamLabel, stages, plan, data, lvl, hasScore, teamName, setData, sorts } from '../store.js';
+import { sortRows, sortHead, yearRank, heightInches } from '../lists.js';
 import { html, esc, btn, oppBadge, header, LOGO_WHITE, pill } from '../markup.js';
 import { seasonStrip, bracketSeed } from '../seasonModel.js';
 import { withRail } from '../rail.js';
@@ -28,26 +15,6 @@ import { stage, render } from '../shell.js';
 import { clearPreviews } from './landing.js';
 
 let dataLevel = null; // the level shown on the data page; defaults to the one being coached
-
-// ESPN-style season leaders: category, player, per-game value.
-function leadersCard() {
-  const L = E.leaders(state);
-  return html`
-    <section class="card leaders-card">
-      <span class="eyebrow">${tu('leaders.title', { team: esc(teamLabel()) })}</span>
-      <ul class="leaders">
-        ${['ppg', 'apg', 'rpg', 'bpg', 'spg']
-          .map(k => {
-            const l = L[k];
-            return html`
-              <li>
-                <b>${t(`leaders.${k}`)}:</b> ${l ? t('leaders.value', { name: `<button class="leader-link" data-action="player" data-id="${l.id}">${esc(l.name)}</button>`, value: l.value.toFixed(1) }) : `<span class="muted">${t('leaders.none')}</span>`}
-              </li>`;
-          })
-          .join('')}
-      </ul>
-      <small class="muted"> ${L.est ? t('leaders.est', { src: estSrc() }) : t('leaders.note')}</small> </section>`;
-}
 
 // Season code card in the journal, and copying it.
 function codeCard() {
@@ -208,77 +175,6 @@ export function bracketView() {
       ${bracket()}
       ${codeCard()}`,
   );
-}
-export function standingsView() {
-  const teams = {};
-  for (const r of state.results) {
-    teams[r.opponent] ??= { name: r.opponent, w: 0, l: 0 };
-    r.won ? teams[r.opponent].l++ : teams[r.opponent].w++;
-  }
-  const rows = standingsRows(
-    state.standings || {
-      'Lake Washington': { name: 'Lake Washington', w: state.wins, l: state.losses },
-      ...teams,
-    },
-  );
-  // a short column name on screen, its full name for a screen reader and on hover
-  const col = k =>
-    `<th scope="col" class="num" title="${esc(t(`journal.col.${k}Full`))}"><span aria-hidden="true">${t(`journal.col.${k}`)}</span><span class="sr-only">${t(`journal.col.${k}Full`)}</span></th>`;
-  return withRail(
-    'standings',
-    header(t('nav.standings')),
-    html`
-    <div class="standings-grid">
-      <section class="card fit-col">
-        <h2>${t('journal.table')}</h2>
-        <p>${t('journal.tableNote')}</p>
-        <div class="table-wrap standings-table fit-scroll" tabindex="0">
-          <table aria-label="${esc(t('journal.table'))}">
-            <thead>
-              <tr>${col('rank')}<th scope="col">${t('journal.col.team')}</th>${['w', 'l', 'pct', 'gb'].map(col).join('')}</tr>
-            </thead>
-            <tbody>
-              ${rows
-                .map(
-                  r => html`
-                    <tr class="${r.you ? 'you' : ''}">
-                      <td class="num">${r.rank}</td><th scope="row">${r.you ? t('journal.you', { team: esc(t('game.kangs')) }) : esc(r.name)}</th><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${pctText(r.pct)}</td><td class="num">${r.gb ? formatNumber(r.gb) : '—'}</td>
-                    </tr>`,
-                )
-                .join('')}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      ${leadersCard()}
-      ${achCard()}
-    </div>`,
-  );
-}
-// Achievements: earned ones are marked and highlighted, locked ones dimmed and labelled in words, with progress where it makes sense.
-function achCard() {
-  const list = achievements(state),
-    got = list.filter(a => a.earned).length;
-  return html`
-    <section class="card ach" aria-labelledby="ach-h">
-      <span class="eyebrow">${tu('ach.kicker')}</span>
-      <h2 id="ach-h">${t('ach.title')}</h2>
-      <p class="muted">${t('ach.count', { n: got, of: list.length })}</p>
-      <ul class="ach-list">
-        ${list
-          .map(
-            a => html`
-              <li class="${a.earned ? 'earned' : 'locked'}">
-                <span class="ach-mark" aria-hidden="true">${a.earned ? '★' : '○'}</span>
-                <div>
-                  <strong>${t(`ach.items.${a.id}.name`)}</strong><small>${t(`ach.items.${a.id}.desc`)}</small>${!a.earned && a.progress ? `<small class="ach-prog">${t('ach.progress', a.progress)}</small>` : ''}
-                </div>
-                <b class="ach-state">${t(a.earned ? 'ach.earned' : 'ach.locked')}</b>
-              </li>`,
-          )
-          .join('')}
-      </ul>
-    </section>`;
 }
 // The season report card, with the working behind the grade shown so it can be questioned.
 function reportCard() {

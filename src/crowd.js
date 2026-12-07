@@ -69,6 +69,21 @@ const SKIN = [0xca9e79, 0x8c5f41, 0xf2cbab, 0x6b4430, 0xe0b48c, 0xa8754f, 0x4a30
 const HAIR = [0x161210, 0x161210, 0x2b1d14, 0x4a3020, 0x6e4e30, 0xb8925a, 0x8a8a8a];
 const PANTS = [0x26354f, 0x1b1b1f, 0x3a3f4a, 0x2e3b5c, 0x7d705a, 0x1f2a40];
 
+/* How hard the fans bounce (the shader's kCheer, 0..1.3) for the gym's cheer after a basket (arena/playback.js, decaying)
+   and the crowd's level in the live game (src/crowdTension.js crowdLevel; null outside one). Without a level it is the
+   cheer alone, as before. With one, a basket in a tense game lifts them higher (up to 1.3× the old bounce), and from
+   0.6 up the whole crowd is on its feet, bouncing a little between baskets. Reduced motion: the gym passes 0. */
+export const BOUNCE = { cheer: 1.6, low: 0.7, span: 0.6, stand: 0.6, standW: 0.5, max: 1.3 };
+export function bounceLevel(cheer, level = null) {
+  const burst = Math.min(1, Math.max(0, cheer || 0) * BOUNCE.cheer);
+  if (!Number.isFinite(level)) return burst;
+  const x = Math.max(0, Math.min(1, level));
+  return Math.min(
+    BOUNCE.max,
+    burst * (BOUNCE.low + BOUNCE.span * x) + Math.max(0, x - BOUNCE.stand) * BOUNCE.standW,
+  );
+}
+
 /* The crowd for the seats from seatLayout. hash(n) gives each seat its stable 0..1 values. Returns the meshes and
    update(dt, cheer) to drive the sway (cheer 0..1: how hard they bounce). */
 export function buildCrowd(seats, hash) {

@@ -13,6 +13,7 @@ import {
 export { BASIC_MOVES, SKILL_TREE, skillNode, unlockedMoves, canUnlock };
 import { SHOTS, choosePlay, describePlay, family, isDunk, MOTION_VERSION } from './basketball.js';
 import { CORE_KITS, SPECIAL_KITS, KIT_NAMES } from './kits.js';
+import { leagueRound } from './league.js';
 export const VERSION = 3;
 export const cap = (x, min = 0, max = 100) => Math.max(min, Math.min(max, x));
 export const mean = (list, key) => list.reduce((s, p) => s + p[key], 0) / Math.max(1, list.length);
@@ -663,6 +664,28 @@ export function opponentRating(s, g = s.schedule[s.week], week = s.week) {
     spread = real ? cap((g.against - g.points) * 0.3, -6, 6) : ((hashStr(g.opponent) % 11) - 5) * 0.9;
   return Math.round((72 + spread + (week >= seasonPlan(s).cut ? 7 : 0)) * 10) / 10;
 }
+/* ---- Home court: the crowd is worth a little to the side it cheers for ----
+   The Kangs' rival (src/stakes.js re-exports it for the game nights), here so the home-court term needs no import back. */
+export const RIVAL = 'Juanita';
+// Arenas in the data where the schedule lists the Kangs as the home side but neither school plays at home (the Kent
+// ShoWare Center's showcase dates), and `neutral: true` on a game, give neither side the home court.
+export const NEUTRAL_VENUES = ['ShoWare Center'];
+export const HOME_COURT = { base: 1, big: 1.5 }; // percentage points; `big` for a rivalry or an elimination game
+/* Where game `week` is played: 'home', 'away' or 'neutral' (no game: 'neutral'). */
+export function venueSide(s, week = s.week) {
+  const g = s?.schedule?.[week];
+  if (!g || g.neutral === true || NEUTRAL_VENUES.includes(g.venue)) return 'neutral';
+  return g.home === false ? 'away' : 'home';
+}
+/* The home court's size for game `week`, whoever has it: 1.5 for Juanita or an elimination game, else 1. */
+const courtSize = (s, week) =>
+  s.schedule[week].opponent === RIVAL || week >= seasonPlan(s).cut ? HOME_COURT.big : HOME_COURT.base;
+/* Percentage points the home court adds to the Kangs' shot chance in game `week`: +1.0 at home, +1.5 at home against
+   Juanita or in an elimination game, 0 away or on a neutral floor. */
+export const homeCourt = (s, week = s.week) => (venueSide(s, week) === 'home' ? courtSize(s, week) : 0);
+/* The same for the visitors: on the Kangs' away games the home team gets the same-sized term (+1.0, +1.5 for Juanita
+   or an elimination game); 0 when the Kangs are at home or on a neutral floor. */
+export const visitorCourt = (s, week = s.week) => (venueSide(s, week) === 'away' ? courtSize(s, week) : 0);
 export function opponent(s) {
   const g = s.schedule[s.week];
   return {
@@ -925,9 +948,11 @@ export const TUNING = {
   foulCommon: 0.33,
   turnover: 0.165,
   careful: 0.15,
-  oppThree: 0.015,
+  oppThree: 0.02,
   oppFouls: 0.85,
-  levelTurnover: { rookie: 0.035, standard: 0.038, elite: 0.015 },
+  // the Varsity's edge is smaller since the home court (Task 5): its shooting terms are pinned by the venue bands,
+  // so its title rate is held here, where no shooting band is touched
+  levelTurnover: { rookie: 0.035, standard: 0.038, elite: 0 },
   scoutTurnover: 0.015,
   ftBase: 0.65,
   packed: 2.5,
@@ -1092,6 +1117,9 @@ function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler, opp
     tactics: tactical * 100,
     ...(home ? { repertoire: repertoirePP(s) } : {}),
   };
+  // the home court (homeCourt, visitorCourt): only on the side that has it, so a play without it stores no key
+  const court = home ? homeCourt(s) : visitorCourt(s);
+  if (court) impacts.court = court;
   const chance = cap(
     0.43 +
       TUNING.miss +
@@ -1645,18 +1673,10 @@ function updateStandings(s, opponent, won) {
       { name, w: 0, l: 0 },
     ]),
   );
-  s.standings['Lake Washington'][won ? 'w' : 'l']++;
-  s.standings[opponent][won ? 'l' : 'w']++;
-  const others = Object.keys(s.standings).filter(n => n !== 'Lake Washington' && n !== opponent);
-  const shift = s.week % others.length;
-  const order = [...others.slice(shift), ...others.slice(0, shift)];
-  for (let i = 0; i + 1 < order.length; i += 2) {
-    const [a, b] = [order[i], order[i + 1]];
-    let hash = (s.week + 1) * 7919;
-    for (const c of a + b) hash = (Math.imul(hash, 31) + c.charCodeAt(0)) >>> 0;
-    const awin = hash % 101 > 48;
-    s.standings[a][awin ? 'w' : 'l']++;
-    s.standings[b][awin ? 'l' : 'w']++;
+  // the Kangs' game, then the other schools' games of the round (league.js, which can tell the rounds again)
+  for (const [winner, loser] of leagueRound(Object.keys(s.standings), s.week, opponent, won)) {
+    s.standings[winner].w++;
+    s.standings[loser].l++;
   }
 }
 /* The elimination run as a bracket: the last four games, each one win-or-go-home. 'gate' says whether the qualifying games before it have been won ('qualified', possibly clinched early), are still open, or were failed. Each round is 'won', 'lost', 'next', 'upcoming', 'out' (an earlier round was lost) or 'missed' (never reached). */
@@ -2558,8 +2578,10 @@ export const MODEL = {
   boost: 0.04,
   min: 0.16,
   max: 0.86,
-  diff: { rookie: 0.04, standard: 0, elite: -0.0175 },
-  oppDiff: { rookie: 0, standard: 0.035, elite: 0.04 }, // the visitors' shots
+  // the level's terms, set with the home court so regular-season home and away games stay in the bands
+  // (tests/rules.test.js), each side
+  diff: { rookie: 0.025, standard: -0.005, elite: 0 },
+  oppDiff: { rookie: 0.005, standard: 0.035, elite: 0.03 }, // the visitors' shots
 };
 export function modelChance(impacts, { three = false, boost = false, difficulty = 'standard' } = {}) {
   return cap(
@@ -2598,6 +2620,7 @@ export function modelSnapshot(s) {
     chemistry: (chem - MODEL.chemMid) * MODEL.chemW,
     tactics: ((s.scouted ? MODEL.scout : 0) + (nm.offense || 0) * 0.01) * 100,
     repertoire: repertoirePP(s),
+    court: homeCourt(s), // 0 on the road, on a neutral floor or once the season is over
   };
   const R = n => Math.round(n * 10) / 10,
     diff = R((MODEL.diff[s.difficulty] ?? 0) * 100),
@@ -2612,6 +2635,7 @@ export function modelSnapshot(s) {
     diff,
     // the level's other side: the visitors' shots, and the turnovers it moves a game (two sides, 64 possessions each)
     opp: R((MODEL.oppDiff[s.difficulty] ?? 0) * 100),
+    oppCourt: visitorCourt(s), // the home team's court when the Kangs are on the road
     toEdge: Math.round((TUNING.levelTurnover[s.difficulty] ?? 0) * 2 * RULES.regulation),
     // per team: the visitors this many more turnovers a game, the Kangs this many fewer
     scoutTo: Math.round(TUNING.scoutTurnover * RULES.regulation),

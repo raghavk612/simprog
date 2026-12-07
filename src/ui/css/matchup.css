@@ -1,0 +1,150 @@
+/* A matchup card (src/ui/rail.js): the context rail's Next game and Last result, beside Journal, Bracket and
+   Standings, in the bar tile's language. A dark board with cut corners that stays dark in light mode (.mu), the two
+   crests on their discs, and between them the gold plate at the one angle: "VS" or "@" for the next game, the result's
+   letter between the two scores for the last one. .mu-box is a size container whose font size is the text size
+   setting's: short of room for the two sides abreast (large text in the 320px rail) they stand one under the other.
+   High contrast and forced colours are with the Standings page's, at the end of a11y.css. */
+.mu-box {
+  container: mu-box / inline-size;
+  margin: 0 0 14px;
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+.mu {
+  --mu-cut: 12px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 16px 10px 14px;
+  color: var(--art-ink);
+}
+.mu::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--art-plate);
+  clip-path: polygon(
+    var(--mu-cut) 0,
+    100% 0,
+    100% calc(100% - var(--mu-cut)),
+    calc(100% - var(--mu-cut)) 100%,
+    0 100%,
+    0 var(--mu-cut)
+  );
+}
+.mu-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: center;
+}
+/* A school's logo is drawn for a light page, so it stands on a white disc; the Kangs' white mark on their purple. */
+.mu-crest {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  padding: 7px;
+  border-radius: 50%;
+  background: var(--art-ink);
+  color: var(--art-dark);
+}
+.mu-crest > img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.mu-crest.mu-own {
+  background: var(--pc-face-2);
+}
+.mu-crest.mu-letters {
+  font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.02em;
+}
+.mu-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--art-ink);
+  font: italic 800 calc(19px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.mu-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+/* the plate the matchup turns on: gold, at the one angle */
+.mu-plate {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-width: 1.9em;
+  padding: 0.3em 0.55em;
+  color: var(--art-dark);
+  font: italic 800 calc(26px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+.mu-plate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--tier-gold);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.mu-plate.mu-loss {
+  color: var(--art-ink);
+}
+.mu-plate.mu-loss::before {
+  background: color-mix(in srgb, var(--art-ink) 24%, var(--art-plate));
+}
+.mu-where {
+  color: color-mix(in srgb, var(--art-ink) 84%, transparent);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+/* the result: each side's crest and score in a row, the winner's score in full white */
+.mu-final {
+  padding-block: 16px;
+}
+.mu-final > .mu-side {
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+}
+.mu-score {
+  color: color-mix(in srgb, var(--art-ink) 70%, transparent);
+  font: italic 800 calc(36px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.mu-score.top {
+  color: var(--art-ink);
+}
+/* Short of room for the two sides abreast (large text in the rail): one under the other, the plate between them. */
+@container mu-box (max-width: 16em) {
+  .mu {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 12px;
+    padding-inline: 14px;
+  }
+  .mu > .mu-side {
+    flex-direction: row;
+    gap: 10px;
+    text-align: left;
+  }
+  .mu-mid {
+    flex-direction: row;
+    gap: 10px;
+  }
+}

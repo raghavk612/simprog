@@ -561,6 +561,7 @@ export default {
     shotType: 'Shot type',
     space: 'Space',
     tactics: 'Tactics',
+    court: 'Home court',
   },
   stats: {
     assists: 'Assists',
@@ -683,6 +684,8 @@ export default {
       pctFull: 'Winning percentage',
       gb: 'GB',
       gbFull: 'Games behind the leader',
+      form: 'Form',
+      formFull: 'Last five games, newest last',
     },
   },
   ending: {
@@ -902,6 +905,8 @@ export default {
       'Three.js renders the 3D game; accessible HTML overlays handle forms and coaching controls. Unity prefab files are not run in the browser: licensed cross-engine models are imported as GLB.',
     logos:
       'Opponent mascot logos supplied by the project team for identification; marks belong to their schools.',
+    rivalry:
+      'Game nights: Juanita as the Kangs’ crosstown rival is the game’s own choice for its rivalry night, not a claim about the real schools.',
   },
   rules: {
     kicker: 'The coach’s handbook',
@@ -1238,10 +1243,10 @@ export default {
     rpg: 'Rebounds Per Game',
     bpg: 'Blocks Per Game',
     spg: 'Steals Per Game',
-    value: '{{name}} at {{value}}',
     none: 'appears after your first game',
     note: 'Simulated statistics from your season.',
     est: 'Estimates built from {{src}}. Your stats take over after the first game.',
+    open: 'Open profile',
   },
   stat: {
     gp: 'GP',
@@ -1954,7 +1959,6 @@ export default {
     set: '{{name}} is the captain.',
   },
   ach: {
-    kicker: 'Progress',
     title: 'Achievements',
     count: '{{n}} of {{of}} earned',
     progress: '{{n}} / {{of}}',
@@ -1970,6 +1974,7 @@ export default {
       fullStrength: { name: 'Full Strength', desc: 'Start a game with all five starters at 80+ energy.' },
       champion: { name: 'Varsity Champion', desc: 'Win the title on the Varsity level.' },
     },
+    case: 'Trophy case',
   },
   arc: {
     title: 'Development arc',
@@ -2132,6 +2137,8 @@ export default {
     total: 'With today’s averages and before shot type and space, a typical Kangs shot is about {{n}}%.',
     note: 'Steals and blocks are decided before the shot chance. This is a game model, not a prediction of real basketball.',
     l: { base: 'Starting chance', diff: 'Difficulty', boost: 'Timeout', total: 'Typical shot' },
+    court:
+      "Home court: the crowd is worth {{home}} pp to the home team's shots, {{big}} pp against Juanita or in the elimination run. On the road the home team gets it; on a neutral floor nobody does. Next game: Kangs {{pp}} pp, visitors {{opp}} pp.",
   },
   code: {
     kicker: 'Season code',
@@ -2292,6 +2299,19 @@ export default {
     tokens: 'Last game: +{{n}} tokens',
     topic: 'Topic: {{topic}}',
   },
+  standings: {
+    noForm: 'No games on record',
+    up: {
+      one: 'Up {{n}} place',
+      many: 'Up {{n}} places',
+      other: 'Up {{n}} places',
+    },
+    down: {
+      one: 'Down {{n}} place',
+      many: 'Down {{n}} places',
+      other: 'Down {{n}} places',
+    },
+  },
   sub: {
     sit: '{{a}} sits with {{pf}} fouls; {{b}} checks in.',
     back: '{{a}} checks back in for {{b}}.',
@@ -2305,5 +2325,23 @@ export default {
     title: 'Keys to the game',
     tov: 'Turnovers',
     lower: 'Fewer is better',
+  },
+  stakes: {
+    opener: 'Season opener',
+    finale: 'Regular-season finale',
+    senior: 'Senior Night',
+    rivalry: 'Crosstown rivals: {{opp}}',
+    run: 'Win or go home',
+    clinchState: 'Win and you’re in the State run',
+    clinchTitle: 'Win and you’re in the Title run',
+    rivalryNight: 'Rivalry night',
+  },
+  crowd: {
+    runUs: "That's a {{n}}–0 run for the Kangs.",
+    runUsAn: "That's an {{n}}–0 run for the Kangs.",
+    runThem: "That's a {{n}}–0 run for {{opp}}.",
+    runThemAn: "That's an {{n}}–0 run for {{opp}}.",
+    finalMinute: 'Under a minute to play in a {{n}}-point game.',
+    finalMinuteTied: "Under a minute to play, and it's tied.",
   },
 };

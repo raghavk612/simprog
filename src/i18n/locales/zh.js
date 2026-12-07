@@ -528,6 +528,7 @@ export default {
     shotType: '投篮类型',
     space: '空间',
     tactics: '战术',
+    court: '主场优势',
   },
   stats: { assists: '助攻', blocks: '盖帽', steals: '抢断', rebounds: '篮板', title: '球队统计' },
   replay: {
@@ -640,6 +641,8 @@ export default {
       pctFull: '胜率',
       gb: '胜差',
       gbFull: '落后榜首的场数',
+      form: '近况',
+      formFull: '最近五场比赛，最新的在最后',
     },
   },
   ending: {
@@ -855,6 +858,7 @@ export default {
     render:
       'Three.js 负责渲染 3D 游戏；无障碍的 HTML 层负责表单和教练操作。Unity 预制件不会在浏览器中运行：获得许可的跨引擎模型以 GLB 格式导入。',
     logos: '对手校吉祥物标志由项目团队提供，仅用于识别；商标归各校所有。',
+    rivalry: '比赛之夜：把 Juanita 设为 Kangs 的同城对手是游戏为对手之夜所做的选择，并非对真实学校的说法。',
   },
   rules: {
     kicker: '教练手册',
@@ -1306,10 +1310,10 @@ export default {
     rpg: '场均篮板',
     bpg: '场均盖帽',
     spg: '场均抢断',
-    value: '{{name}}，{{value}}',
     none: '将在你的第一场比赛后出现',
     note: '来自你赛季的模拟统计数据。',
     est: '估算基于{{src}}。第一场比赛后将改用你的统计数据。',
+    open: '打开资料',
   },
   stat: {
     gp: '场次',
@@ -1965,7 +1969,6 @@ export default {
     set: '{{name}} 是队长。',
   },
   ach: {
-    kicker: '成就',
     title: '赛季成就',
     count: '已获得 {{n}} / {{of}}',
     progress: '{{n}} / {{of}}',
@@ -1981,6 +1984,7 @@ export default {
       fullStrength: { name: '全员满状态', desc: '五名首发体力均不低于 80 开始比赛。' },
       champion: { name: '校队冠军', desc: '在 Varsity 级别夺冠。' },
     },
+    case: '奖杯陈列柜',
   },
   arc: {
     title: '成长轨迹',
@@ -2142,6 +2146,8 @@ export default {
     total: '按目前的平均值，在不计出手类型和空间之前，Kangs 的典型投篮约为 {{n}}%。',
     note: '抢断和盖帽在投篮概率之前决定。这是游戏模型，不是对真实篮球的预测。',
     l: { base: '初始概率', diff: '难度', boost: '暂停', total: '典型投篮' },
+    court:
+      '主场优势：观众让主队投篮命中率提高 {{home}} pp，对阵 Juanita 或淘汰赛阶段为 {{big}} pp。客场作战时由主队获得；中立场地双方都没有。下一场：Kangs {{pp}} pp，客队 {{opp}} pp。',
   },
   code: {
     kicker: '赛季代码',
@@ -2302,6 +2308,19 @@ export default {
     tokens: '上一场：+{{n}} 代币',
     topic: '主题：{{topic}}',
   },
+  standings: {
+    noForm: '暂无比赛记录',
+    up: {
+      one: '上升{{n}}位',
+      many: '上升{{n}}位',
+      other: '上升{{n}}位',
+    },
+    down: {
+      one: '下降{{n}}位',
+      many: '下降{{n}}位',
+      other: '下降{{n}}位',
+    },
+  },
   sub: {
     sit: '{{a}}背负{{pf}}次犯规下场休息，{{b}}替补上场。',
     back: '{{a}}换下{{b}}，重新上场。',
@@ -2315,5 +2334,23 @@ export default {
     title: '比赛关键',
     tov: '失误',
     lower: '越少越好',
+  },
+  stakes: {
+    opener: '揭幕战',
+    finale: '常规赛收官战',
+    senior: '毕业生之夜',
+    rivalry: '同城对手：{{opp}}',
+    run: '不胜即淘汰',
+    clinchState: '赢下就进入州赛阶段',
+    clinchTitle: '赢下就进入冠军争夺阶段',
+    rivalryNight: '同城德比之夜',
+  },
+  crowd: {
+    runUs: 'Kangs 打出一波{{n}}–0的攻势。',
+    runUsAn: 'Kangs 打出一波{{n}}–0的攻势。',
+    runThem: '{{opp}}打出一波{{n}}–0的攻势。',
+    runThemAn: '{{opp}}打出一波{{n}}–0的攻势。',
+    finalMinute: '比赛还剩不到一分钟，比分相差{{n}}分。',
+    finalMinuteTied: '比赛还剩不到一分钟，双方战平。',
   },
 };

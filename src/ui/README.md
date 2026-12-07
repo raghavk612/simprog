@@ -31,9 +31,9 @@ write templates over as many lines as you like. Put text from the save or the da
 | `pageHead.js`         | what a page header holds (ghost word, group render, stat chips), its entrance |
 | `navMotion.js`        | when a screen moves, the open tab morphs, the tokens flash, the tile glints   |
 | `ticker.js`           | the bar's headline ticker in the page: its roll, its pause, its still form    |
-| `uiMotion.js`         | motion limits (`MOTION_MS`), play once, flight, count, finish on any input    |
+| `uiMotion.js`         | motion limits (`MOTION_MS`), play once, flight, flip, count, end on any input |
 | `seasonModel.js`      | the Journal's game strip, the Bracket's seed, what the context rail holds     |
-| `rail.js`             | the context rail beside Journal, Bracket and Standings                        |
+| `rail.js`             | the context rail beside Journal, Bracket and Standings, its matchup cards     |
 | `renderKeep.js`       | what `render()` keeps from the DOM: open drawers, tables' side scroll         |
 | `layoutMode.js`       | the layout mode and the way up, on `<html>` as `data-mode` and `data-facing`  |
 | `turnScroll.js`       | a page's scroll per layout, put back when a phone is turned there and back    |
@@ -55,7 +55,8 @@ write templates over as many lines as you like. Put text from the save or the da
 | `screens/breaks.js`   | Shop: Tryouts, Staff, Skill tree, Gear                                        |
 | `screens/lockers.js`  | Team: the Locker room (the mood strip and the lockers, from `src/locker.js`)  |
 | `screens/locker.js`   | Shop: Jerseys (the 3D showcase), captain                                      |
-| `screens/season.js`   | Season tab: journal, bracket, standings, data, report card                    |
+| `screens/season.js`   | Season tab: journal, bracket, data, report card                               |
+| `screens/standings.js` | Season tab: Standings, its rows' reorder and its leaders' count              |
 | `screens/landing.js`  | title screen: the plates over the gym, the start form's sheet, start/continue |
 | `titleReel.js`        | the title's reel overlays: the wipe and punch on a cut, the lower third       |
 | `titlePad.js`         | the title menu's arrow keys and controller (Gamepad API)                      |
@@ -78,6 +79,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/hub.js`        | Home: its four panels' lines (`homePanels`), the strip, `homeHtml`; no DOM    |
 | `views/title.js`      | the title: its plates (`titlePlates`), focus and controller maths; no DOM     |
 | `views/nextGame.js`   | the next game as a matchup: its model, the bar's tile, Home's item; no DOM    |
+| `views/playFeed.js`   | what the call and the play-by-play tell as a possession is drawn; no DOM      |
 | `views/ticker.js`     | the ticker's headlines from the save (`tickerModel`), `tickerHtml`; no DOM    |
 | `views/scoreBug.js`   | the score bug's clock, shot clock, team fouls, bonus; the call's foul note    |
 | `views/boxScore.js`   | the box score (`boxTable`): FT and PF columns, fouled out, totals; no DOM     |
@@ -88,6 +90,8 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/bugCall.js`    | the score bug's calls: which plays earn one (`playCalls`), its words; no DOM  |
 | `views/keys.js`       | "Keys to the game": the head-to-head rows (`keysRows`), `keysHtml`; no DOM    |
 | `views/pog.js`        | the player of the game: his card and his line (`pogHtml`); no DOM             |
+| `views/standings.js`  | Standings: the League table, the leaders, the trophy case, as markup; no DOM  |
+| `views/crest.js`      | a team's crest on its disc, for the League table and the matchup cards; no DOM |
 | `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
 
 ## Adding things
@@ -278,6 +282,24 @@ write templates over as many lines as you like. Put text from the save or the da
   assistant's slot reads "Slot full", with the whole sentence for a screen reader). Owned is gold: the rim, the medal
   and the stamp in the plate's place. The hired or bought card pops once (`staffLanded` in `screens/breaks.js`).
   `scripts/e2e/staff.mjs` checks the page.
+
+- **The Standings page** (`views/standings.js`, `screens/standings.js`, `css/standings.css`): a broadcast graphic of
+  three parts. The League table is a real `<table>` laid out as a grid (with its ARIA roles), so a row is one slanted
+  plate: each school's crest, the Kangs' row in gold, the last five games as W/L dots and the places gained or lost
+  since last week (▲▼, in words for a screen reader). The save keeps each school's record only, so the dots and the
+  moves come from `src/league.js` `leagueHistory`, which tells the season's rounds again and gives a school its games
+  only where they add up to the record in the save; a save that cannot be retold shows a dash, never a guess. The
+  season leaders are five plates, each a button that opens its player's profile, and the trophy case is the
+  achievements on a shelf (gold and lit when earned, one dark tone when locked, each still a list item with its name,
+  what earns it, "Earned" or "Locked" and its progress). Two motions, each once: the leaders' figures count up when
+  the page appears (an input shows the values at once), and the first time a new table is shown its rows move from
+  last week's order to this week's
+  (`flip` in `uiMotion.js`; the table shown last is kept in `localStorage` under `kangs-standings-seen`). Every part
+  is a size container whose breakpoints are in em of the text size, so a part re-arranges when its words stop
+  fitting, on a phone or in the 320px rail, not at a window width. Where the table and the leaders stand side by side, the
+  five plates share the table's height, so the two columns end together. The rail's Next game and Last result are matchup
+  cards (`.mu`, `css/matchup.css`): both crests on a dark board with the gold plate between them.
+  `scripts/e2e/standings.mjs` checks the page.
 
 Run `npm test`, and `npm run format` before committing.
 

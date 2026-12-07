@@ -563,6 +563,7 @@ export default {
     shotType: 'Type de tir',
     space: 'Espace',
     tactics: 'Tactique',
+    court: 'Avantage du terrain',
   },
   stats: {
     assists: 'Passes décisives',
@@ -692,6 +693,8 @@ export default {
       pctFull: 'Pourcentage de victoires',
       gb: 'Écart',
       gbFull: 'Matchs de retard sur le leader',
+      form: 'Forme',
+      formFull: 'Cinq derniers matchs, le plus récent en dernier',
     },
   },
   ending: {
@@ -920,6 +923,8 @@ export default {
       'Three.js affiche le jeu 3D ; des surcouches HTML accessibles gèrent les formulaires et les commandes de l’entraîneur. Les préfabriqués Unity ne s’exécutent pas dans le navigateur : les modèles sous licence inter-moteurs sont importés en GLB.',
     logos:
       'Logos des mascottes adverses fournis par l’équipe du projet à des fins d’identification ; les marques appartiennent à leurs écoles.',
+    rivalry:
+      'Soirées de match : faire de Juanita le rival de la ville des Kangs est un choix du jeu pour sa soirée de rivalité, pas une affirmation sur les vrais lycées.',
   },
   rules: {
     kicker: 'Le manuel de l’entraîneur',
@@ -1451,10 +1456,10 @@ export default {
     rpg: 'Rebonds par match',
     bpg: 'Contres par match',
     spg: 'Interceptions par match',
-    value: '{{name}} avec {{value}}',
     none: 'apparaîtra après votre premier match',
     note: 'Statistiques simulées de votre saison.',
     est: 'Estimations établies à partir de {{src}}. Vos statistiques prennent le relais après le premier match.',
+    open: 'Ouvrir le profil',
   },
   stat: {
     gp: 'MJ',
@@ -2222,7 +2227,6 @@ export default {
     set: '{{name}} est le capitaine.',
   },
   ach: {
-    kicker: 'Succès',
     title: 'Succès de la saison',
     count: '{{n}} sur {{of}} obtenus',
     progress: '{{n}} / {{of}}',
@@ -2247,6 +2251,7 @@ export default {
       },
       champion: { name: 'Champion Varsity', desc: 'Remportez le titre au niveau Varsity.' },
     },
+    case: 'Vitrine des trophées',
   },
   arc: {
     title: 'Évolution du joueur',
@@ -2418,6 +2423,8 @@ export default {
       'Avec les moyennes actuelles, avant le type de tir et l’espace, un tir typique des Kangs est à environ {{n}} %.',
     note: 'Les interceptions et les contres sont décidés avant la probabilité de tir. C’est un modèle de jeu, pas une prédiction du vrai basket.',
     l: { base: 'Probabilité de départ', diff: 'Difficulté', boost: 'Temps mort', total: 'Tir typique' },
+    court:
+      "Avantage du terrain : le public vaut {{home}} pp aux tirs de l'équipe qui reçoit, {{big}} pp contre Juanita ou en phase à élimination. À l'extérieur, c'est l'adversaire qui en profite ; sur terrain neutre, personne. Prochain match : Kangs {{pp}} pp, visiteurs {{opp}} pp.",
   },
   code: {
     kicker: 'Code de saison',
@@ -2578,6 +2585,19 @@ export default {
     tokens: 'Dernier match : +{{n}} jetons',
     topic: 'Thème : {{topic}}',
   },
+  standings: {
+    noForm: 'Aucun match enregistré',
+    up: {
+      one: 'Gagne {{n}} place',
+      many: 'Gagne {{n}} places',
+      other: 'Gagne {{n}} places',
+    },
+    down: {
+      one: 'Perd {{n}} place',
+      many: 'Perd {{n}} places',
+      other: 'Perd {{n}} places',
+    },
+  },
   sub: {
     sit: '{{a}} s’assoit avec {{pf}} fautes ; {{b}} entre.',
     back: '{{a}} revient en jeu à la place de {{b}}.',
@@ -2591,5 +2611,23 @@ export default {
     title: 'Clés du match',
     tov: 'Balles perdues',
     lower: 'Moins, c’est mieux',
+  },
+  stakes: {
+    opener: 'Match d’ouverture',
+    finale: 'Dernier match de la saison régulière',
+    senior: 'Soirée des seniors',
+    rivalry: 'Rivaux de la ville : {{opp}}',
+    run: 'Gagner ou rentrer',
+    clinchState: 'Gagnez et c’est le parcours de l’État',
+    clinchTitle: 'Gagnez et c’est le parcours du titre',
+    rivalryNight: 'Soirée de rivalité',
+  },
+  crowd: {
+    runUs: 'Les Kangs signent un {{n}}–0.',
+    runUsAn: 'Les Kangs signent un {{n}}–0.',
+    runThem: '{{opp}} signe un {{n}}–0.',
+    runThemAn: '{{opp}} signe un {{n}}–0.',
+    finalMinute: "Moins d'une minute à jouer, {{n}} points d'écart.",
+    finalMinuteTied: "Moins d'une minute à jouer, et c'est l'égalité.",
   },
 };

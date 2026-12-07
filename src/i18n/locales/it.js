@@ -563,6 +563,7 @@ export default {
     shotType: 'Tipo di tiro',
     space: 'Spazio',
     tactics: 'Tattica',
+    court: 'Fattore campo',
   },
   stats: {
     assists: 'Assist',
@@ -692,6 +693,8 @@ export default {
       pctFull: 'Percentuale di vittorie',
       gb: 'Dist.',
       gbFull: 'Partite di distacco dalla capolista',
+      form: 'Forma',
+      formFull: 'Ultime cinque partite, la più recente per ultima',
     },
   },
   ending: {
@@ -918,6 +921,8 @@ export default {
       'Three.js disegna il gioco 3D; livelli HTML accessibili gestiscono i moduli e i comandi dell’allenatore. I prefab di Unity non vengono eseguiti nel browser: i modelli con licenza tra motori vengono importati come GLB.',
     logos:
       'Loghi delle mascotte avversarie forniti dal team del progetto a scopo identificativo; i marchi appartengono alle rispettive scuole.',
+    rivalry:
+      'Serate di partita: Juanita come rivale cittadina dei Kangs è una scelta del gioco per la sua serata di rivalità, non un’affermazione sulle scuole reali.',
   },
   rules: {
     kicker: 'Il manuale dell’allenatore',
@@ -1437,10 +1442,10 @@ export default {
     rpg: 'Rimbalzi a partita',
     bpg: 'Stoppate a partita',
     spg: 'Palle rubate a partita',
-    value: '{{name}} con {{value}}',
     none: 'comparirà dopo la tua prima partita',
     note: 'Statistiche simulate della tua stagione.',
     est: 'Stime basate su {{src}}. Le tue statistiche subentrano dopo la prima partita.',
+    open: 'Apri il profilo',
   },
   stat: {
     gp: 'PG',
@@ -2181,7 +2186,6 @@ export default {
     set: '{{name}} è il capitano.',
   },
   ach: {
-    kicker: 'Obiettivi',
     title: 'Obiettivi della stagione',
     count: '{{n}} di {{of}} ottenuti',
     progress: '{{n}} / {{of}}',
@@ -2206,6 +2210,7 @@ export default {
       },
       champion: { name: 'Campione Varsity', desc: 'Vinci il titolo a livello Varsity.' },
     },
+    case: 'Bacheca dei trofei',
   },
   arc: {
     title: 'Evoluzione del giocatore',
@@ -2372,6 +2377,8 @@ export default {
     total: 'Con le medie di oggi, prima di tipo di tiro e spazio, un tiro tipico dei Kangs è circa {{n}}%.',
     note: 'Rubate e stoppate si decidono prima della probabilità di tiro. È un modello di gioco, non una previsione del basket reale.',
     l: { base: 'Probabilità iniziale', diff: 'Difficoltà', boost: 'Timeout', total: 'Tiro tipico' },
+    court:
+      'Fattore campo: il pubblico vale {{home}} pp ai tiri della squadra di casa, {{big}} pp contro Juanita o nella fase a eliminazione. In trasferta ne gode la squadra di casa; in campo neutro nessuno. Prossima partita: Kangs {{pp}} pp, ospiti {{opp}} pp.',
   },
   code: {
     kicker: 'Codice stagione',
@@ -2532,6 +2539,19 @@ export default {
     tokens: 'Ultima partita: +{{n}} gettoni',
     topic: 'Tema: {{topic}}',
   },
+  standings: {
+    noForm: 'Nessuna partita registrata',
+    up: {
+      one: 'Sale di {{n}} posizione',
+      many: 'Sale di {{n}} posizioni',
+      other: 'Sale di {{n}} posizioni',
+    },
+    down: {
+      one: 'Scende di {{n}} posizione',
+      many: 'Scende di {{n}} posizioni',
+      other: 'Scende di {{n}} posizioni',
+    },
+  },
   sub: {
     sit: '{{a}} si siede con {{pf}} falli; entra {{b}}.',
     back: '{{a}} rientra al posto di {{b}}.',
@@ -2545,5 +2565,23 @@ export default {
     title: 'Chiavi della partita',
     tov: 'Palle perse',
     lower: 'Meno è meglio',
+  },
+  stakes: {
+    opener: 'Partita d’esordio',
+    finale: 'Ultima della stagione regolare',
+    senior: 'Serata dei senior',
+    rivalry: 'Rivali cittadini: {{opp}}',
+    run: 'Vincere o andare a casa',
+    clinchState: 'Vinci e sei nella fase statale',
+    clinchTitle: 'Vinci e sei nella fase per il titolo',
+    rivalryNight: 'Serata di rivalità',
+  },
+  crowd: {
+    runUs: 'Parziale di {{n}}–0 per i Kangs.',
+    runUsAn: 'Parziale di {{n}}–0 per i Kangs.',
+    runThem: 'Parziale di {{n}}–0 per {{opp}}.',
+    runThemAn: 'Parziale di {{n}}–0 per {{opp}}.',
+    finalMinute: 'Meno di un minuto da giocare, {{n}} punti di scarto.',
+    finalMinuteTied: 'Meno di un minuto da giocare, ed è parità.',
   },
 };

@@ -44,13 +44,14 @@ import { headEnters, ghostFit, ghostHides, ghostSplit } from './pageHead.js';
 import { tabMorphs, screenMoves, scoreFlash, nextGlints } from './navMotion.js';
 import { reducedMotion, endOnInput, playOnce } from './uiMotion.js';
 import { game } from './screens/game.js';
-import { journal, bracketView, standingsView, dataView } from './screens/season.js';
+import { journal, bracketView, dataView } from './screens/season.js';
+import { standingsView, standingsArrives } from './screens/standings.js';
 import { TOOL_ICONS } from './views/hub.js';
 import { nextGameModel, nextGameTileHtml } from './views/nextGame.js';
 import { tickerHtml, tickerModel } from './views/ticker.js';
 import { noteTickerRoll, syncTicker, tickerPaused } from './ticker.js';
 import { demo, renderDemoGuide, leaveDemo } from './demo.js';
-import { syncPresentation } from './playback.js';
+import { syncPresentation, restCrowd } from './playback.js';
 import { clearCalls } from './bugCall.js';
 import { notify } from './toast.js';
 import { nthKeys, scrollPlaces, restoreScroll } from './renderKeep.js';
@@ -142,7 +143,13 @@ function headlines(live) {
     held = !p ? 0 : p.index === 1 && p.resolved ? 0 : p.index === 0 && !p.resolved ? 2 : 1;
   return tickerModel(
     { ...state, match },
-    { home: p?.home, away: p?.away, possession: p ? arena.event?.number : undefined, held },
+    {
+      home: p?.home,
+      away: p?.away,
+      possession: p ? arena.event?.number : undefined,
+      held,
+      closing: !state.match,
+    },
   );
 }
 // The laptop's bar (css/shell.css shows it in full mode): the logo, which opens Home; the four section tabs, each
@@ -366,6 +373,7 @@ export function render() {
   }
   syncPickers(); // a dropdown that was open opens again over the redrawn page
   courtShine(view === 'roster'); // the Roster's starting five sweep as it opens and where the five changed (R85)
+  standingsArrives(view === 'standings'); // the leaders count up as it opens, and a new table's rows reorder once
 }
 // The ghost word is sized to show whole in its span (pageHead.js ghostFit), on two lines where a name of several words
 // needs that: measured after each render, when the window is resized, once the fonts have loaded and when the text size
@@ -452,10 +460,17 @@ export function goByHand(v, { nav = false, way = false, push = true } = {}) {
     rest();
   });
 }
-// The ambient crowd runs only during a live game.
+// The ambient crowd runs only during a live game, its last possession included (closingMatch), at the game's level
+// (playback.js: restCrowd between possessions, syncPresentation while one is drawn).
 export function syncCrowd() {
-  if (view === 'game' && state?.match && !ui.replayEvent && !modal.open) startCrowd();
-  else stopCrowd();
+  if (view === 'game' && (state?.match || ui.closingMatch) && !ui.replayEvent && !modal.open) {
+    restCrowd();
+    startCrowd();
+  } else {
+    stopCrowd();
+    // away from the live game the fans keep only their basket cheer (a dialog over the game keeps its level)
+    if (view !== 'game' || ui.replayEvent) arena.crowdLevel = null;
+  }
 }
 const pageName = v => (v === 'landing' ? t('meta.title') : t(`nav.${v}`));
 // Going back a level with the browser's back (the Android button, an iOS edge swipe), so it never leaves the game from

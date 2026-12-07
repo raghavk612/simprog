@@ -555,6 +555,7 @@ export default {
     shotType: 'シュートの種類',
     space: 'スペース',
     tactics: '戦術',
+    court: 'ホームの声援',
   },
   stats: {
     assists: 'アシスト',
@@ -676,6 +677,8 @@ export default {
       pctFull: '勝率',
       gb: '差',
       gbFull: '首位とのゲーム差',
+      form: '調子',
+      formFull: '直近5試合（最新が最後）',
     },
   },
   ending: {
@@ -894,6 +897,8 @@ export default {
     render:
       'Three.js が3Dゲームを描画し、アクセシブルなHTMLのオーバーレイがフォームとコーチの操作を担当します。Unityのプレハブはブラウザでは実行されません。ライセンスされたエンジン間共通モデルはGLBとして読み込まれます。',
     logos: '対戦校のマスコットロゴはプロジェクトチームが識別目的で提供したものです。商標は各校に帰属します。',
+    rivalry:
+      '試合の夜：Juanita を Kangs の同じ街のライバルとしたのはライバル戦のためのゲーム上の選択で、実在の学校についての主張ではありません。',
   },
   rules: {
     kicker: 'コーチのハンドブック',
@@ -1394,10 +1399,10 @@ export default {
     rpg: '1試合平均リバウンド',
     bpg: '1試合平均ブロック',
     spg: '1試合平均スティール',
-    value: '{{name}}（{{value}}）',
     none: '最初の試合のあとに表示されます',
     note: 'あなたのシーズンのシミュレーション統計です。',
     est: '{{src}}をもとにした推定値です。最初の試合後はあなたの成績に切り替わります。',
+    open: 'プロフィールを開く',
   },
   stat: {
     gp: '試合',
@@ -2111,7 +2116,6 @@ export default {
     set: '{{name}}がキャプテンです。',
   },
   ach: {
-    kicker: '実績',
     title: 'シーズンの実績',
     count: '{{of}}個中{{n}}個を獲得',
     progress: '{{n}} / {{of}}',
@@ -2127,6 +2131,7 @@ export default {
       fullStrength: { name: 'フルメンバー', desc: '先発5人全員の体力が80以上で試合を始める。' },
       champion: { name: 'バーシティ王者', desc: 'バーシティ（Varsity）レベルで優勝する。' },
     },
+    case: 'トロフィーケース',
   },
   arc: {
     title: '成長の推移',
@@ -2291,6 +2296,8 @@ export default {
     total: '現在の平均で、シュートの種類とスペースを除くと、Kangsの典型的なシュートは約 {{n}}% です。',
     note: 'スティールとブロックはシュート確率より先に決まります。これはゲームのモデルであり、実際のバスケットボールの予測ではありません。',
     l: { base: '開始確率', diff: '難易度', boost: 'タイムアウト', total: '典型的なシュート' },
+    court:
+      'ホームの声援：ホームチームのシュートに{{home}} pp、Juanita戦と決勝ラウンドでは{{big}} pp。アウェーでは相手が得て、中立地ではどちらも得ません。次の試合：Kangs {{pp}} pp、相手 {{opp}} pp。',
   },
   code: {
     kicker: 'シーズンコード',
@@ -2452,6 +2459,19 @@ export default {
     tokens: '前の試合：+{{n}} トークン',
     topic: 'テーマ：{{topic}}',
   },
+  standings: {
+    noForm: '試合の記録なし',
+    up: {
+      one: '{{n}}つ上昇',
+      many: '{{n}}つ上昇',
+      other: '{{n}}つ上昇',
+    },
+    down: {
+      one: '{{n}}つ下降',
+      many: '{{n}}つ下降',
+      other: '{{n}}つ下降',
+    },
+  },
   sub: {
     sit: '{{a}}は{{pf}}ファウルでベンチへ。{{b}}が入る。',
     back: '{{a}}が{{b}}に代わってコートに戻る。',
@@ -2465,5 +2485,23 @@ export default {
     title: '試合のカギ',
     tov: 'ターンオーバー',
     lower: '少ないほど良い',
+  },
+  stakes: {
+    opener: '開幕戦',
+    finale: 'レギュラーシーズン最終戦',
+    senior: 'シニアナイト',
+    rivalry: '同じ街のライバル：{{opp}}',
+    run: '負けたら終わり',
+    clinchState: '勝てば州大会へ',
+    clinchTitle: '勝てば優勝決定戦へ',
+    rivalryNight: 'ライバル戦',
+  },
+  crowd: {
+    runUs: 'Kangsが{{n}}–0のラン。',
+    runUsAn: 'Kangsが{{n}}–0のラン。',
+    runThem: '{{opp}}が{{n}}–0のラン。',
+    runThemAn: '{{opp}}が{{n}}–0のラン。',
+    finalMinute: '残り1分を切って{{n}}点差。',
+    finalMinuteTied: '残り1分を切って同点。',
   },
 };
