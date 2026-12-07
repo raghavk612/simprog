@@ -438,3 +438,100 @@ These practised cells are the thinnest, inside the band on both sets:
 6. **The JV opener's three-point percentage is close to the floor.** In `engine.test.js` it is 29.45 at 400 games.
 7. **Not looked at in a browser this round.** The model page's line text changed, and the fixtures moved again (`mid`
    from the first seed that wins its opener).
+
+## Fix round 3: the run's opponents are tougher with the ball and on the boards
+
+**Status: DONE_WITH_CONCERNS.** Only the Varsity reaches the 12-point target; I stopped at the closest result the
+title floor allows. Every band holds, the floor holds (mix 30 / 22 / 12), C Team > JV > Varsity holds by 4 or more,
+and the run is now harder than the regular season at every level. The gaps are 4 / 5 / 10 points (C Team / JV /
+Varsity) at 600 seasons.
+
+Commit: `5086f93 fix: State run opponents protect the ball and crash the boards`.
+
+### What changed
+
+- **`TUNING.runPressure`** is `{ ball 0.04, forced 0.02, boards 0.15, level { C Team 0.5, JV 0.8, Varsity 1.1 } }`.
+  It applies only in elimination games (`makePlay`, `week ≥ cut`):
+  - the visitors' turnover chance is `ball × level` lower;
+  - the Kangs' turnover chance is `forced × level` higher;
+  - the visitors win back `boards × level` more of their own blocked shots. Those are the sim's only offensive
+    rebounds; a miss always goes to the defense.
+- **Why `ball` is larger than `forced`:** at equal values the Varsity's new roster lost the ball 15.8 times a game in
+  the run (the band is 15.5).
+- **Why the pressure is scaled per level:** the C Team's title rate is held up by the box score, so it can take the
+  least pressure. At the Varsity's scale its title rate would fall to about 20 %.
+- **`levelTurnover` went from 0.024 / 0.013 / 0 to 0.029 / 0.03 / 0.02.** This uses the regular season's turnover room
+  (the visitors at about 15 turnovers, the Kangs at about 11), so the regular season gets easier and the run's pressure
+  takes the edge back and more. `runEdge` stays at 2.
+- **`scripts/balance.mjs`** now reports "regular win %" and "run win %" (the run's win % counts only the games a season
+  reaches).
+- **Model page:** "The run" line (`model.l.run`, `model.run`) in all 7 locales.
+- **New test (`realismSeason.test.js`).** It uses the main seeds, with the elimination games and their replays:
+  - **Win gap:** regular-season win % minus run win % must be at least 0 / 3 / 9 (measured 1.0 / 5.1 / 12.0).
+  - **Paired pressure cost:** each run game is replayed from the same state with the same dice and the run's pressure
+    turned off. The pressure must cost at least 4 / 8 / 11 points of win % (measured 6.0 / 10.9 / 14.8). This paired
+    check is the stable one.
+  - The test adds about 2 s.
+
+### Win gap, mix, 600 seasons (regular win % / run win %)
+
+| | Before (round 2) | After |
+|---|---|---|
+| C Team | 76 / 76 (gap 0) | 77 / 73 (gap 4) |
+| JV | 69 / 74 (gap −5) | 75 / 70 (gap 5) |
+| Varsity | 64 / 70 (gap −6) | 71 / 61 (gap 10) |
+
+### Why the 12-point gap can't hold above the floor
+
+- With a 4-game run, the title rate is about the run's win rate to the fourth power.
+- The floors (28 / 22 / 12) therefore need run win rates of at least 73 / 68.5 / 59.
+- A 12-point gap then needs regular-season win rates of about 85 / 80.5 / 71.
+- The turnover bands cap the regular season at about 77 / 75 / 71. The C Team's visitors already lose the ball 15
+  times a game, so the C Team has no room left.
+- At full pressure everywhere, the gaps were 9 / 7 / 7 and the titles 20 / 13 / 9.
+
+### Tests, balance and cells
+
+`npm test > test5.log 2>&1`:
+```
+# tests 1106
+# pass 1106
+# fail 0
+# todo 0
+# duration_ms 185660.306364
+```
+
+`node scripts/balance.mjs 600`, title % / regular win % / run win %:
+```
+C Team  · none 1/53/27  mix 30/77/73  scout 52/86/84  buyer 55/84/85  perfect 31/79/74  focus 24/76/69
+JV      · none 0/40/24  mix 22/75/70  scout 42/83/80  buyer 50/83/85  perfect 27/76/73  focus 17/72/64
+Varsity · none 0/36/11  mix 12/71/61  scout 28/81/74  buyer 37/81/78  perfect 15/73/63  focus  8/67/57
+```
+
+Turnovers in the run (Kangs · their opponents, main seeds):
+
+| | Run | Regular season |
+|---|---|---|
+| C Team | 10.9 · 14.1 | 11.3 · 15.2 |
+| JV | 11.7 · 13.4 | 11.1 · 15.3 |
+| Varsity | 12.2 · 11.9 | 11.6 · 14.7 |
+
+Points stay at 49–60. The full cell tables are in `docs/verification.md`.
+
+### Concerns
+
+1. **The 12-point gap is met only at Varsity.** C Team gets 4 and JV gets 5, and the title floors cap them there.
+2. **Titles sit at the floor.**
+   - Mix is 30 / 22 / 12: the JV and Varsity are exactly at their floor.
+   - Buyer is 55 / 50 / 37.
+   - The C Team > JV gap on perfect is 4 and on buyer 5.
+3. **`tests/economy.test.js` passes at exactly 5 of 20 C Team titles**, its threshold. At C Team pressure 0.6 it
+   failed at 3 of 20, so it is sensitive to any further change.
+4. **Buyer is barely affected by the pressure:** its run win % (85 / 85 / 78) is at or near its regular-season rate.
+   Scouting every game gives a turnover edge that offsets the pressure.
+5. **The pressure is scaled per level.** That is my design choice, to keep the C Team's floor. A single value can't
+   hold the floor and still give the Varsity a large gap.
+6. **The C Team test pin is weak.** In the test seeds the C Team's run is only 1.0 point below its regular season, so
+   the test pins 0 there and relies on the paired pressure cost instead.
+7. **`npm test` takes about 186 s.**
+8. **The model page was not looked at in a browser.**
