@@ -4,10 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
-import { t } from '../src/i18n/index.js';
+import { t, formatNumber } from '../src/i18n/index.js';
 import { prospectFit, shortText } from '../src/shopFit.js';
+import { tierOf } from '../src/tiers.js';
+import { rateClass } from '../src/ui/views/tier.js';
 import {
-  tryoutTier,
   tryoutCards,
   tryoutCardHtml,
   tryoutTileHtml,
@@ -26,20 +27,43 @@ const byId = cards => Object.fromEntries(cards.map(c => [c.id, c]));
 const plate = (markup, action) =>
   new RegExp(`<button class="secondary sf-buy[^"]*" data-action="${action}"([^>]*)>`).exec(markup)?.[1];
 
-test('the tiers are the player card’s bands: Bronze under 65, Silver to 71, Gold to 77, Elite to 83, Legend from 84', () => {
-  const at = Object.fromEntries([40, 64, 65, 71, 72, 77, 78, 83, 84, 99].map(o => [o, tryoutTier(o)]));
-  assert.deepEqual(at, {
-    40: 'bronze',
-    64: 'bronze',
-    65: 'silver',
-    71: 'silver',
-    72: 'gold',
-    77: 'gold',
-    78: 'elite',
-    83: 'elite',
-    84: 'legend',
-    99: 'legend',
-  });
+test('a tryout’s card carries his tier as the roster’s cards do: the frame, the chip, and the words with his overall', () => {
+  // Arrange
+  const s = season({ tokens: 5000 });
+  for (const card of tryoutCards(s)) {
+    // Act
+    const tile = tryoutTileHtml(card, ctx),
+      name = t(`cardTier.${card.tier}`);
+    // Assert
+    assert.equal(card.tier, tierOf(card.ovr));
+    assert.match(
+      tile,
+      new RegExp(`class="ty-tile is-unscouted" data-id="${card.id}" data-tier="${card.tier}"`),
+    );
+    assert.match(tile, new RegExp(`class="pc pc-small pc-${card.tier} ty-card ty-down"`), 'the frame');
+    assert.ok(
+      tile.includes(`<b class="pc-tier" aria-hidden="true">${name}</b>`),
+      'the chip, on the first name’s line',
+    );
+    assert.ok(
+      tile.includes(`<span class="sr-only">, ${t('cardTier.aria', { tier: name })}</span>`),
+      'and for a screen reader, with the overall',
+    );
+  }
+});
+
+test('his skill, energy and the team’s weakest rating take the single ratings’ colours; the GPA, on its own scale, does not', () => {
+  const s = season({ tokens: 5000 }),
+    card = tryoutCards(s)[0],
+    tile = tryoutTileHtml(card, ctx),
+    rated = card.facts.filter(f => f.rated);
+  assert.deepEqual(
+    card.facts.map(f => !!f.rated),
+    [true, true, false, ...(card.facts.length > 3 ? [true] : [])],
+  );
+  for (const f of rated)
+    assert.ok(tile.includes(`<b class="${rateClass(f.value)}">${formatNumber(f.value)}</b>`), f.label);
+  assert.ok(tile.includes(`${t('roster.gpa')} <b>${formatNumber(card.facts[2].value)}</b>`));
 });
 
 test('a tile shows what the game tells before scouting: the OVR on the roster’s scale, its tier, the comparison and the cost', () => {
@@ -56,7 +80,7 @@ test('a tile shows what the game tells before scouting: the OVR on the roster’
     const p = s.pool[i],
       fit = prospectFit(s, p);
     assert.equal(c.ovr, E.ratings(p).ovr);
-    assert.equal(c.tier, tryoutTier(c.ovr));
+    assert.equal(c.tier, tierOf(c.ovr));
     assert.equal(c.cost, p.cost);
     assert.equal(c.fit.starts, fit.starts);
     assert.deepEqual(
@@ -75,13 +99,8 @@ test('an unscouted tryout’s traits are never read: the model holds none and th
   // Assert
   assert.equal(card.scouted, false);
   assert.equal(card.traits, null);
-  assert.match(tile, /class="pc pc-small ty-card ty-down"/);
-  assert.match(tile, new RegExp(`class="ty-tile ty-t-${card.tier} `), 'the tier is the tile’s class');
-  assert.doesNotMatch(
-    tile,
-    /\bpc-(bronze|silver|gold|elite|legend|base)\b/,
-    'and never a player-card tier class',
-  );
+  assert.match(tile, /class="pc pc-small pc-[a-z]+ ty-card ty-down"/);
+  assert.match(tile, new RegExp(`data-tier="${card.tier}"`), 'the tier is known before scouting');
   assert.equal(
     tile.split('class="ty-q"').length - 1,
     2,

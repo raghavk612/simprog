@@ -3,7 +3,8 @@
 // colour fades in and out behind it, once; a card that leaves the page and comes back glows again, at most GLOW_PLAYS
 // times in one visit (src/tiers.js glowStep decides which cards and counts). The glow is a class for playOnce
 // (`pc-tier-glint`), so any input ends it, reduced motion never plays it and Fewer flashes leaves it out as a glint;
-// high contrast and forced colours show the frame alone. Nothing loops.
+// high contrast and forced colours show the frame alone. Nothing loops. A Legend tryout's card (views/tryouts.js) has
+// the frame but no glow: it is not on the team yet, and scouting has its own reveal.
 import { glowStep } from '../tiers.js';
 import { app } from './page.js';
 import { plainEdges, playOnce } from './uiMotion.js';
@@ -12,7 +13,7 @@ let seen = null; // glowStep's memo: the page last drawn, its Legend cards, and 
 
 // shell.js render() calls this after every draw, with the page drawn.
 export function tierGlow(page) {
-  const cards = [...app.querySelectorAll('.pc-legend')],
+  const cards = [...app.querySelectorAll('.pc-legend:not(.ty-card)')],
     step = glowStep(
       seen,
       page,

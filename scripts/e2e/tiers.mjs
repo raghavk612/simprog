@@ -107,11 +107,18 @@ function colourTools() {
     const [hi, lo] = [lum(parse(a)), lum(parse(b))].sort((x, y) => y - x);
     return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
   };
-  // the nearest opaque fill behind an element
+  // the nearest opaque fill behind an element: an ancestor's own, or a plate it draws under its content as a ::before
+  // (a Tryouts tile's, which stays dark on the light page)
+  const plate = e => {
+    const p = getComputedStyle(e, '::before');
+    return p.content !== 'none' && p.position === 'absolute' && p.zIndex === '-1' ? p.backgroundColor : null;
+  };
   const behind = el => {
     for (let e = el; e; e = e.parentElement) {
       const c = getComputedStyle(e).backgroundColor;
       if (parse(c).a > 0.85) return c;
+      const under = plate(e);
+      if (under && parse(under).a > 0.85) return under;
     }
     return getComputedStyle(document.documentElement).backgroundColor;
   };
@@ -208,18 +215,27 @@ function glowsNow() {
     });
 }
 // Every single rating that shows in `scope`: its number, its band's class, its colour against what is behind it, and
-// the three colours the theme gives the bands.
+// the colour the theme gives its band where it stands (a plate that stays dark in light mode, a Tryouts tile, keeps
+// the dark page's three).
 function ratesNow([scope, colourToolsSource]) {
-  const { ratio, behind, token } = new Function(`return (${colourToolsSource})()`)();
+  const { ratio, behind } = new Function(`return (${colourToolsSource})()`)();
   const root = document.querySelector(scope);
+  const tokenAt = (el, name) => {
+    const probe = document.createElement('i');
+    probe.style.color = `var(${name})`;
+    el.parentElement.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  };
   return {
-    colours: { low: token('--rate-low'), mid: token('--rate-mid'), high: token('--rate-high') },
     rates: [...(root?.querySelectorAll('.rt') ?? [])]
       .filter(el => el.checkVisibility({ visibilityProperty: true }))
       .map(el => ({
         text: el.textContent.trim(),
         band: [...el.classList].find(c => /^rt-(low|mid|high)$/.test(c))?.slice(3) ?? null,
         colour: getComputedStyle(el).color,
+        want: tokenAt(el, `--rate-${[...el.classList].find(c => /^rt-(low|mid|high)$/.test(c))?.slice(3)}`),
         reads: ratio(getComputedStyle(el).color, behind(el)),
         px: parseFloat(getComputedStyle(el).fontSize),
         selected: !!el.closest('tr.selected'),
@@ -380,8 +396,8 @@ const ratings = (theme, settings, min) => ({
       // high contrast's selected row is black on white, whatever a cell holds
       const plain = r => !!settings.highContrast && r.selected;
       h.check(
-        at.rates.every(r => plain(r) || r.colour === at.colours[r.band]),
-        `${where}: each has its band's colour (${JSON.stringify(at.rates.filter(r => !plain(r) && r.colour !== at.colours[r.band]))})`,
+        at.rates.every(r => plain(r) || r.colour === r.want),
+        `${where}: each has its band's colour (${JSON.stringify(at.rates.filter(r => !plain(r) && r.colour !== r.want))})`,
       );
       h.check(
         at.rates.every(r => r.reads >= min),
@@ -463,16 +479,37 @@ export const scenarios = [
     run: async (page, h) => {
       h.check(await h.open('recruit'), 'Tryouts opens');
       const prospects = await page.evaluate(() =>
-        [...document.querySelectorAll('#app .card.recruit')].map(card => ({
-          tier: card.dataset.tier,
-          chip: card.querySelector('.tier-chip')?.textContent.trim() ?? null,
-          ovr: parseInt(card.querySelector('.recruit-ovr').childNodes[1].textContent, 10),
-        })),
+        [...document.querySelectorAll('#app .ty-tile')].map(tile => {
+          const card = tile.querySelector('.ty-card'),
+            chip = card.querySelector('.pc-tier'),
+            at = chip.getBoundingClientRect(),
+            box = card.getBoundingClientRect();
+          return {
+            tier: tile.dataset.tier,
+            frames: [...card.classList].filter(c => /^pc-(bronze|silver|gold|elite|legend)$/.test(c)),
+            chip: chip.textContent.trim(),
+            chipShown: at.width > 0 && chip.scrollWidth <= chip.clientWidth + 1,
+            chipInside: at.left >= box.left - 1 && at.right <= box.right + 1,
+            said: card.querySelector('.ty-ovr .sr-only')?.textContent.trim() ?? null,
+            ovr: parseInt(card.querySelector('.ty-ovr b').textContent, 10),
+            glows: card.classList.contains('pc-tier-glint'),
+          };
+        }),
       );
       h.check(prospects.length > 0, `prospects show (${prospects.length})`);
       h.check(
-        prospects.every(p => p.tier === tierOf(p.ovr) && p.chip === `Tier ${TIER_NAME[p.tier]}`),
-        `each prospect's card carries its overall's tier, and its chip says so (${JSON.stringify(prospects)})`,
+        prospects.every(
+          p =>
+            p.tier === tierOf(p.ovr) &&
+            p.frames.join() === `pc-${p.tier}` &&
+            p.chip === TIER_NAME[p.tier] &&
+            p.said === `, ${TIER_NAME[p.tier]} tier`,
+        ),
+        `each tryout's card has its overall's frame and chip, and says the tier with the overall (${JSON.stringify(prospects)})`,
+      );
+      h.check(
+        prospects.every(p => p.chipShown && p.chipInside && !p.glows),
+        `each chip shows whole inside its card, and no tryout's card glows (${JSON.stringify(prospects)})`,
       );
       h.check(await h.open('roster'), 'the Roster opens');
       const want = expected(tieredSave(fixtures()));

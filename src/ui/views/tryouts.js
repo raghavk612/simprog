@@ -3,31 +3,23 @@
 // would have to beat, his figures, and the two plates, Scout and Sign (the Staff page's plate, views/staff.js).
 //
 // The card is the game's player card (card.css). What the coach knows before scouting is on it either way: the OVR,
-// the name, and the rim in the OVR's tier. What scouting buys, the potential and the work ethic, is a "?" on a card
-// that lies face down (the team's crest where the portrait will be) until he is scouted. A tile never holds a figure
-// the coach has not paid for: a face-down card's traits are not read from the engine at all.
+// the name, and the OVR's tier, as the roster's cards carry it (src/tiers.js tierOf): the frame in the tier's colour
+// (pc-<tier>) and its name on the chip across the name plate's edge (.pc-tier); the tile has it as data-tier, for its
+// rim and the reveal's beam (theme.css "Ratings": --tier-c). What scouting buys, the potential and the work ethic, is
+// a "?" on a card that lies face down (the team's crest where the portrait will be) until he is scouted. A tile never
+// holds a figure the coach has not paid for: a face-down card's traits are not read from the engine at all. Its
+// skill, energy and weakest-rating figures take the single ratings' colours (rateClass).
 import * as E from '../../engine.js';
 import { t, formatNumber } from '../../i18n/index.js';
 import { tv } from '../../narrative.js';
 import { fitWords, teamNeeds, shortText } from '../../shopFit.js';
+import { tierOf } from '../../tiers.js';
 import { esc, html } from '../html.js';
 import { plateHtml, whyHtml } from './staff.js';
+import { tierName, rateClass } from './tier.js';
 
 const WORK_MAX = 5; // work ethic, in stars (E.prospectTraits)
 const PORTRAIT_PX = 104; // the portrait's drawn size; card.css fits it to the card
-
-// The card's tier, by overall.
-// TODO(card-tiers): the player card's own tiers (feat/card-tiers: playerCard.js cardTier) use these bands; once that
-// branch is in, take the tier from there, give the card its pc-<tier> class, and drop this helper and the rims in
-// css/tryouts.css. Until then the tier is only the tile's ty-t-<tier> class: main's card has three tiers on other
-// bands (pc-silver from 72), so a card class of the same name would mean something else.
-const TIERS = [
-  [84, 'legend'],
-  [78, 'elite'],
-  [72, 'gold'],
-  [65, 'silver'],
-];
-export const tryoutTier = ovr => TIERS.find(([from]) => ovr >= from)?.[1] ?? 'bronze';
 
 // The tryouts as the page shows them. `blocked` is what stops every Shop purchase right now ('' when nothing does).
 // A plate that cannot be pressed has a reason: Sign's is always shown; Scout's only where it says something Sign's
@@ -54,15 +46,16 @@ export function tryoutCards(s, blocked = '') {
       number: p.number,
       pos: tv(E.bio(p).position),
       ovr: r.ovr,
-      tier: tryoutTier(r.ovr),
+      tier: tierOf(r.ovr),
       scouted,
       traits: scouted ? E.prospectTraits(s.seed, p.id) : null,
       fit: fitWords(s, p),
+      // `rated`: a single rating out of 100, coloured by its band (rateClass); the GPA is on another scale
       facts: [
-        { label: t('roster.skill'), value: p.skill },
-        { label: t('roster.energy'), value: p.energy },
+        { label: t('roster.skill'), value: p.skill, rated: true },
+        { label: t('roster.energy'), value: p.energy, rated: true },
         { label: t('roster.gpa'), value: p.gpa },
-        ...(weak ? [{ label: t(`rv.${weak}`), value: r[weak], title: t(`rv.${weak}T`) }] : []),
+        ...(weak ? [{ label: t(`rv.${weak}`), value: r[weak], title: t(`rv.${weak}T`), rated: true }] : []),
       ],
       cost: p.cost,
       sign: { reason: signWhy, needTokens: !blocked && !full && !!signWhy },
@@ -71,14 +64,22 @@ export function tryoutCards(s, blocked = '') {
   });
 }
 
-// A name's words: the last one is the family name the card shows large, and the rest stand over it.
-const nameHtml = name => {
+// A name's words: the last one is the family name the card shows large, and the rest stand over it. The first name's
+// line also holds the tier's chip, as the roster's card does (.pc-who, card.css): at its right end, across the name
+// plate's edge. The chip is hidden from screen readers, which hear the tier with the overall instead (ovrHtml), so the
+// heading says the name alone.
+const nameHtml = (name, tier) => {
   const words = String(name).trim().split(/\s+/);
   return html`
     <h2 class="ty-name">
-      <span class="pc-first">${esc(words.slice(0, -1).join(' '))}</span> <b class="pc-last">${esc(words.at(-1) ?? '')}</b>
+      <span class="pc-who"><span class="pc-first">${esc(words.slice(0, -1).join(' '))}</span><b class="pc-tier" aria-hidden="true">${esc(tierName(tier))}</b></span> <b class="pc-last">${esc(words.at(-1) ?? '')}</b>
     </h2>`;
 };
+// The overall, and for a screen reader its tier in words ("Gold tier").
+const ovrHtml = c => html`
+  <p class="pc-ovr ty-ovr" title="${esc(t('rv.overall'))}">
+    <b>${formatNumber(c.ovr)}</b><span>${t('rv.ovr')}</span><span class="sr-only">, ${esc(t('cardTier.aria', { tier: tierName(c.tier) }))}</span>
+  </p>`;
 // Work ethic as five drawn stars (a font's star glyphs differ in width from one system to the next), named once.
 // --i is a star's place in the row, for the reveal's count (css/tryouts.css).
 const STAR = 'M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6-5.9-3.3-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z';
@@ -100,15 +101,15 @@ const slotsHtml = traits => html`
 export function tryoutCardHtml(c, { avatar, crest = '' }, { face = c.scouted ? 'up' : 'down' } = {}) {
   const up = face === 'up' && !!c.traits;
   return html`
-    <div class="pc pc-small ty-card ty-${up ? 'up' : 'down'}">
+    <div class="pc pc-small pc-${c.tier} ty-card ty-${up ? 'up' : 'down'}">
       <div class="pc-rim">
         <div class="pc-face">
           <span class="pc-num" aria-hidden="true">${esc(c.number)}</span>
           ${up ? '' : `<span class="ty-crest" aria-hidden="true">${crest}</span>`}
-          <p class="pc-ovr ty-ovr" title="${esc(t('rv.overall'))}"><b>${formatNumber(c.ovr)}</b><span>${t('rv.ovr')}</span></p>
+          ${ovrHtml(c)}
           <div class="pc-plate">
             ${up ? `<span class="pc-port" aria-hidden="true">${avatar(c.player, PORTRAIT_PX)}</span>` : ''}
-            ${nameHtml(c.name)}
+            ${nameHtml(c.name, c.tier)}
             ${slotsHtml(up ? c.traits : null)}
           </div>
         </div>
@@ -155,14 +156,14 @@ function actHtml(c) {
 // A tile. The tile itself is a size container (css/tryouts.css lays a wide one on its side), so its parts are in
 // .ty-in.
 export const tryoutTileHtml = (c, ctx) => html`
-  <article class="ty-tile ty-t-${c.tier} is-${c.scouted ? 'scouted' : 'unscouted'}" data-id="${esc(c.id)}">
+  <article class="ty-tile is-${c.scouted ? 'scouted' : 'unscouted'}" data-id="${esc(c.id)}" data-tier="${c.tier}">
     <div class="ty-in">
       <div class="ty-stage">${tryoutCardHtml(c, ctx)}</div>
       <div class="ty-body">
         <span class="ty-kind">${t('recruit.tryout', { pos: esc(c.pos) })}</span>
         ${fitHtml(c.fit)}
         <p class="ty-facts">
-          ${c.facts.map(f => `<span${f.title ? ` title="${esc(f.title)}"` : ''}>${esc(f.label)} <b>${formatNumber(f.value)}</b></span>`).join('')}
+          ${c.facts.map(f => `<span${f.title ? ` title="${esc(f.title)}"` : ''}>${esc(f.label)} <b${f.rated ? ` class="${rateClass(f.value)}"` : ''}>${formatNumber(f.value)}</b></span>`).join('')}
         </p>
       </div>
       ${actHtml(c)}

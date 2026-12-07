@@ -227,13 +227,13 @@ write templates over as many lines as you like. Put text from the save or the da
   table each. **A tier** is the band of an overall (`TIERS`, our own names: Bronze under 65, Silver 65 to 71, Gold 72 to
   77, Elite 78 to 83, Legend from 84; `tierOf`). A player card's frame is its tier's colour (`pc-<tier>`, the
   `--frame-*` tokens), and the tier is always said in words as well: the chip across the name plate's edge
-  (`.pc-tier`), and the card's own name. Off the card, anything with `data-tier` has the colour as `--tier-c`, and
-  `tierChipHtml` writes the chip (Tryouts, Full stats, the heading of the profile's Ratings card). Every frame is
-  still, but a Legend's card glows once as it appears on a page (`tierGlow.js`, called by `render()`; `glowStep`
+  (`.pc-tier`), and the card's own name (a Tryouts card, which is the player card too, says it with its overall). Off
+  the card, anything with `data-tier` has the colour as `--tier-c`, and `tierChipHtml` writes the chip (Full stats,
+  the heading of the profile's Ratings card). Every frame is still, but a Legend's card (not a tryout's) glows once as it appears on a page (`tierGlow.js`, called by `render()`; `glowStep`
   counts at most `GLOW_PLAYS` a visit): a class for `playOnce`, so any input ends it, and reduced motion, Fewer
   flashes, high contrast and forced colours show none. High contrast draws every rim white, so there the chip is the
   tier: a white plate with black words. **A single rating** out of 100 (an axis of the profile's hexagon, its energy
-  and morale, a Full stats cell, a Tryouts chip) takes `rateClass(value)`: red under 60, amber to 74, green from 75
+  and morale, a Full stats cell, a Tryouts figure) takes `rateClass(value)`: red under 60, amber to 74, green from 75
   (`RATING_BANDS`, the `--rate-*` tokens, which each theme sets for its own page), always with its number. **The
   weekly trend** (`weekTrend`: the overall now less the overall on the skill last week started on, from the history
   the engine keeps in `p.hist`) stands beside an overall as "▲2" or "▼1" (`.pc-trend` on the card, `trendHtml`
@@ -270,10 +270,11 @@ write templates over as many lines as you like. Put text from the save or the da
   (`fitWords` in `shopFit.js`; the sign is in the words, so it reads without its colour), his figures, and two plates,
   Scout and Sign, which are the Staff page's plate (`plateHtml`): `secondary`, the cost on a gold token plate, never
   the purple, and a reason on the tag beside one that cannot be pressed. The card shows what the game tells before
-  scouting either way (the OVR, the name, the rim in the OVR's tier) and lies face down until he is scouted: the crest
-  where his portrait will be and a "?" for the potential and the work ethic. A tile never holds what the coach has
-  not paid for: a face-down card's traits are not read from the engine. The tiers are the player card's bands through
-  a helper of the page's own (`tryoutTier`), as the tile's `ty-t-<tier>` class only, until the card's tiers land.
+  scouting either way (the OVR, the name, and the OVR's tier as the roster's cards show it: the frame and the chip,
+  from `tierOf`; the tile carries it as `data-tier`, for its rim and the beam) and lies face down until he is scouted:
+  the crest where his portrait will be and a "?" for the potential and the work ethic. A tile never holds what the
+  coach has not paid for: a face-down card's traits are not read from the engine. His skill, energy and the team's
+  weakest rating take `rateClass`; the tile stays dark in light mode, so there it keeps the dark page's colours.
   Scouting plays a reveal once (`scoutLanded` in `screens/breaks.js`): the save and the page hold the outcome first,
   then a face-down copy laid over the card shakes and turns away, a beam in the tier's colour rises behind it, the card
   turns in, and what scouting told counts in: the potential up from his skill, the work ethic a star at a time. The OVR

@@ -6,6 +6,7 @@
 // to the roster; a plate that cannot be pressed says why next to it; the screen's one purple button; and the tiles
 // on a phone, upright and on its side, in the longest languages.
 import * as E from '../../src/engine.js';
+import { tierOf } from '../../src/tiers.js';
 
 const DESKTOP = [1440, 900],
   LAPTOP = [1280, 800],
@@ -75,8 +76,9 @@ function tryoutsNow(saveKey) {
     return {
       id: Number(tile.dataset.id),
       face: card.classList.contains('ty-up') ? 'up' : 'down',
-      tier: [...tile.classList].find(c => c.startsWith('ty-t-'))?.slice(5),
-      name: words(card.querySelector('.ty-name')),
+      tier: tile.dataset.tier,
+      frame: [...card.classList].find(c => /^pc-(bronze|silver|gold|elite|legend)$/.test(c))?.slice(3),
+      name: `${words(card.querySelector('.pc-first'))} ${words(card.querySelector('.pc-last'))}`,
       ovr: words(card.querySelector('.ty-ovr b')),
       pot: card.querySelector('.ty-pot') ? words(card.querySelector('.ty-pot')) : null,
       stars: card.querySelector('.ty-stars') ? card.querySelectorAll('.ty-stars > svg.on').length : null,
@@ -252,17 +254,8 @@ export const scenarios = [
         );
         h.check(/^\d+$/.test(tile.ovr), `${tile.name}: the OVR shows, as it did before (${tile.ovr})`);
         h.check(
-          tile.tier ===
-            (+tile.ovr >= 84
-              ? 'legend'
-              : +tile.ovr >= 78
-                ? 'elite'
-                : +tile.ovr >= 72
-                  ? 'gold'
-                  : +tile.ovr >= 65
-                    ? 'silver'
-                    : 'bronze'),
-          `${tile.name}: the rim is the OVR's tier (${tile.ovr} → ${tile.tier})`,
+          tile.tier === tierOf(+tile.ovr) && tile.frame === tile.tier,
+          `${tile.name}: the frame is the OVR's tier (${tile.ovr} → ${tile.tier}, ${tile.frame})`,
         );
         h.check(
           /(\+|−|±)\d/.test(tile.chip) && tile.starts === /\+\d/.test(tile.chip),

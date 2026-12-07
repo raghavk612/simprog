@@ -1658,18 +1658,15 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .pc-trend.down {
   color: var(--rate-low);
 }
-/* The same outside the card: a tier's chip is a white plate with black words, a Tryouts card's top edge is white, the
-   profile's trend keeps its green or red (both 7:1 on black), and a rating's cell keeps its band's colour in Full
-   stats, but for the selected row, which is black on white. */
+/* The same outside the card: a tier's chip is a white plate with black words, the profile's trend keeps its green or
+   red (both 7:1 on black), and a rating's cell keeps its band's colour in Full stats, but for the selected row, which
+   is black on white. A Tryouts card is the player card, and takes the rules above. */
 .a11y-high-contrast .tier-chip {
   color: var(--page);
 }
 .a11y-high-contrast .tier-chip::before {
   background: var(--ink);
   clip-path: none;
-}
-.a11y-high-contrast .recruit[data-tier] {
-  box-shadow: none;
 }
 .a11y-high-contrast .pf-ovr .pf-move {
   background: var(--page);
@@ -1758,9 +1755,6 @@ dialog:has(.settings) .modal-content {
     border: 1px solid CanvasText;
     background: Canvas;
     color: CanvasText;
-  }
-  .recruit[data-tier] {
-    box-shadow: none;
   }
 }
 

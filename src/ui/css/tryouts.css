@@ -1,9 +1,10 @@
 /* The Tryouts page (src/ui/views/tryouts.js, src/ui/screens/breaks.js): what the laptop and the phone layouts share.
    A scouting board: the plate that says what the team needs, then a tile per tryout. A tile is a dark plate with cut
-   corners, like a Staff card, that stays dark in light mode: the tryout's player card (card.css draws it; this file
-   only sizes it, gives it its tier's rim and its two faces), how he compares with the starter he would have to beat
-   as a chip, his figures, and the two plates, Scout and Sign, which are the Staff page's plate (staff.css): Sign in
-   the Shop's green, Scout the quieter one, each with its cost on a dark plate in gold, never the purple.
+   corners, like a Staff card, that stays dark in light mode: the tryout's player card (card.css draws it, in its
+   tier's frame and chip; this file only sizes it and gives it its two faces), how he compares with the starter he
+   would have to beat as a chip, his figures in the single ratings' colours, and the two plates, Scout and Sign, which
+   are the Staff page's plate (staff.css): Sign in the Shop's green, Scout the quieter one, each with its cost on a
+   dark plate in gold, never the purple.
 
    A card lies face down until the tryout is scouted: the crest where his portrait will be, and a "?" for the potential
    and the work ethic. Scouting turns it over once (.ty-reveal, .ty-flash and .ty-count, played by breaks.js through
@@ -14,24 +15,15 @@
    when the text size grows. tryouts.full.css and tryouts.compact.css only set the grids. High contrast and forced
    colours are at the end of a11y.css. */
 
-/* ---- A card's tier, by overall: the rim's colour, and the beam's ----
-   TODO(card-tiers): feat/card-tiers gives the player card these five tiers and their colours as tokens; once it is
-   in, give the card its own tier class, take the rim from that and delete these mixes. Until then the tier is the
-   tile's class only (ty-t-*): card.css's pc-silver and pc-gold are main's three tiers, on other bands. */
-.ty-tile {
-  --ty-tier: var(--tier-gold);
-}
-.ty-t-bronze {
-  --ty-tier: color-mix(in srgb, var(--ses-shooting) 58%, var(--pc-face-3));
-}
-.ty-t-silver {
-  --ty-tier: color-mix(in srgb, var(--tier-base) 55%, var(--art-ink));
-}
-.ty-t-elite {
-  --ty-tier: var(--tier-silver);
-}
-.ty-t-legend {
-  --ty-tier: var(--ses-bond);
+/* ---- A tryout's tier (src/tiers.js tierOf, as on the roster's cards) ----
+   The card is the player card in its tier (card.css pc-<tier>: the frame, and the chip across the name plate's edge);
+   the tile carries the tier as data-tier, so its rim on hover and the reveal's beam are the tier's colour (--tier-c,
+   theme.css "Ratings"). The tile stays dark in light mode, so its single ratings keep the dark page's red, amber and
+   green rather than the light page's darker ones (high contrast sets its own, in a11y.css). */
+html.theme-light:not(.a11y-high-contrast) .ty-tile {
+  --rate-low: var(--art-down);
+  --rate-mid: var(--tier-gold);
+  --rate-high: var(--art-up);
 }
 
 /* ---- What the team needs: a plate over the tiles, its name on a slanted slab in the Shop's green ---- */
@@ -186,10 +178,10 @@
   );
 }
 .ty-tile:is(:hover, :focus-within) {
-  --rim: var(--ty-tier);
+  --rim: var(--tier-c);
 }
 
-/* ---- The card: the player card at the tile's size, in its tier's rim. The stage is the card's own box, so the
+/* ---- The card: the player card at the tile's size, in its tier's frame. The stage is the card's own box, so the
    reveal's copy lies exactly over it, and it is its own stacking context, so the beam stays behind both. It is never
    wider than its tile, and the card fills it. ---- */
 .ty-stage {
@@ -200,7 +192,6 @@
 }
 .ty-tile .ty-card {
   --pc-w: 100%;
-  --pc-rim: var(--ty-tier);
 }
 /* the card's own white, whatever the page gives a paragraph */
 .ty-ovr {
@@ -423,8 +414,8 @@
   left: 14%;
   z-index: -1;
   width: 72%;
-  background: var(--ty-tier);
-  box-shadow: 0 0 34px 12px color-mix(in srgb, var(--ty-tier) 55%, transparent);
+  background: var(--tier-c);
+  box-shadow: 0 0 34px 12px color-mix(in srgb, var(--tier-c) 55%, transparent);
   opacity: 0;
   transform: skewX(calc(-1 * atan(var(--slant))));
 }
