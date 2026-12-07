@@ -93,3 +93,5 @@ Task 5b: scoped re-review of rounds 2–3 dispatched (sonnet), 10dd504..5086f93
 Task 5b: complete (commits b80e354..5086f93, review clean after fix rounds 1–3; re-review approved)
 Task 5b: minor (deferred → carry into Task 6): N1 model.run says "State run" at every level (C Team/JV have a "Title run"); verification.md:55 historical "7 points tougher"
 Task 5b: minor (deferred): N2 C Team win-gap pin ≥0 is a formality (pressure-cost check guards it); N3 economy.test.js at its exact threshold 5/20
+Merged Task 5b to main (9faa079, 1106/1106, build ok); Pages run 47753841860 succeeded (first watch exited early, rerun watch success).
+Task 6: dispatched (opus), BASE 9faa079; carries Task 5b N1 (model.run level-neutral) and the verification.md:55 note
