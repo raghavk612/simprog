@@ -899,10 +899,14 @@ export const TUNING = {
   // the level's turnover edge (the Kangs this much surer with the ball, the visitors this much less). Smaller since
   // Task 5b: a practised roster's ball security (work.ball) now does part of that, and both sides' turnovers stay in
   // the band; the Varsity has none
-  levelTurnover: { rookie: 0.024, standard: 0.013, elite: 0 },
+  levelTurnover: { rookie: 0.029, standard: 0.03, elite: 0.02 },
   scoutTurnover: 0.015,
   ftBase: 0.65,
   packed: 2.5,
+  // the elimination run's opponents are tougher with the ball, not as shooters (box scores stay in the bands): in the
+  // run, their turnover chance is `ball` lower, the Kangs' is `forced` higher, and they win back `boards` more of their
+  // own blocked shots (the sim's only offensive rebounds); `level` scales all three per level
+  runPressure: { ball: 0.04, forced: 0.02, boards: 0.15, level: { rookie: 0.5, standard: 0.8, elite: 1.1 } },
   // how much tougher the elimination run's opponents are (rating points, opponentRating). 7 before Task 5b; at 3 a new
   // C Team roster's threes in the run and a practised one's spread wider than the band (docs/verification.md)
   runEdge: 2,
@@ -1160,7 +1164,18 @@ function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler, opp
   // a lost ball that is not a steal: tired legs and a team that does not know each other give more, pressure too
   // (the level makes the Kangs surer with the ball than the visitors on the lower levels, and so does scouting: the
   // Kangs know the visitors' sets and where their passes go)
+  // the elimination run's opponents (TUNING.runPressure) take better care of the ball, force more Kangs turnovers and
+  // crash the boards
+  const lean = s.week >= seasonPlan(s).cut ? (TUNING.runPressure.level[s.difficulty] ?? 1) : 0,
+    press = lean
+      ? {
+          ball: TUNING.runPressure.ball * lean,
+          forced: TUNING.runPressure.forced * lean,
+          boards: TUNING.runPressure.boards * lean,
+        }
+      : null;
   const turnoverChance =
+    (press ? (home ? press.forced : -press.ball) : 0) +
     TUNING.turnover +
     (home ? -1 : 1) * ((TUNING.levelTurnover[s.difficulty] ?? 0) + (s.scouted ? TUNING.scoutTurnover : 0)) +
     (home ? (60 - chemistry) * 0.001 + (75 - energy) * 0.0005 : m.tactic === 'pressure' ? 0.02 : 0) -
@@ -1233,7 +1248,12 @@ function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler, opp
   if (outcome === 'block') {
     // (a practised Kangs defender boxes out: workPP)
     recovery =
-      rng() < cap(0.27 + (chance - 0.45) * 0.8 - (home ? 0 : work * TUNING.work.boards), 0.15, 0.45)
+      rng() <
+      cap(
+        0.27 + (chance - 0.45) * 0.8 + (home ? 0 : (press?.boards ?? 0) - work * TUNING.work.boards),
+        0.15,
+        0.45 + (home ? 0 : (press?.boards ?? 0)),
+      )
         ? 'offense'
         : 'defense';
     if (recovery === 'offense') putback = rng() < cap(chance + 0.08, 0.2, 0.75) ? 'made' : 'miss';

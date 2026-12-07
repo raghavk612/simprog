@@ -1,4 +1,4 @@
-// Plays many seeded seasons per level and strategy and prints title rate, win rate and skill. Usage: node scripts/balance.mjs [seasons per cell, default 200]
+// Plays many seeded seasons per level and strategy and prints title rate, win rate (all games, the regular season's, and the elimination run's games a season reaches) and skill. Usage: node scripts/balance.mjs [seasons per cell, default 200]
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
@@ -50,10 +50,17 @@ function season(diff, seed, strat) {
     skill.push(E.mean(s.players, 'skill'));
     tokens.push(s.tokens);
   }
+  const cut = E.seasonPlan(s).cut,
+    reg = s.results.filter(r => r.week < cut),
+    run = s.results.filter(r => r.week >= cut);
   return {
     champion: s.champion,
     wins: s.wins,
     games: s.wins + s.losses,
+    regWins: reg.filter(r => r.won).length,
+    regGames: reg.length,
+    runWins: run.filter(r => r.won).length,
+    runGames: run.length,
     skill8: skill[Math.min(7, skill.length - 1)],
     skillEnd: skill.at(-1),
     tokens8: tokens[Math.min(7, tokens.length - 1)],
@@ -71,12 +78,20 @@ for (const [diff, label] of [
       games = 0,
       skill8 = 0,
       skillEnd = 0,
-      tokens8 = 0;
+      tokens8 = 0,
+      regWins = 0,
+      regGames = 0,
+      runWins = 0,
+      runGames = 0;
     for (let seed = 1; seed <= N; seed++) {
       const r = season(diff, seed, strat);
       titles += r.champion ? 1 : 0;
       wins += r.wins;
       games += r.games;
+      regWins += r.regWins;
+      regGames += r.regGames;
+      runWins += r.runWins;
+      runGames += r.runGames;
       skill8 += r.skill8;
       skillEnd += r.skillEnd;
       tokens8 += r.tokens8;
@@ -84,6 +99,9 @@ for (const [diff, label] of [
     table[`${label} · ${strat}`] = {
       'title %': Math.round((100 * titles) / N),
       'win %': Math.round((100 * wins) / games),
+      // the regular season's games and the elimination run's (only the run games a season reaches)
+      'regular win %': Math.round((100 * regWins) / regGames),
+      'run win %': runGames ? Math.round((100 * runWins) / runGames) : null,
       'skill at game 8': +(skill8 / N).toFixed(1),
       'skill at end': +(skillEnd / N).toFixed(1),
       'tokens at game 8': Math.round(tokens8 / N),

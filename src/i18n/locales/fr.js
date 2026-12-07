@@ -2426,6 +2426,7 @@ export default {
       boost: 'Temps mort',
       total: 'Tir typique',
       work: 'Défense et ballon',
+      run: 'La phase finale',
     },
     court:
       "Avantage du terrain : le public vaut {{home}} pp aux tirs de l'équipe qui reçoit, {{big}} pp contre Juanita ou en phase à élimination. À l'extérieur, c'est l'adversaire qui en profite ; sur terrain neutre, personne. Prochain match : Kangs {{pp}} pp, visiteurs {{opp}} pp.",
@@ -2434,6 +2435,7 @@ export default {
     diffEven:
       'Difficulté : {{level}} modifie chaque tir des Kangs de {{pp}} pp et chaque tir des visiteurs de {{opp}} pp ; les deux équipes perdent le ballon aussi souvent l’une que l’autre.',
     work: 'L’entraînement améliore aussi la défense, la sécurité du ballon et le rebond : la part de la compétence, du moral et de la cohésion d’un joueur au-delà de {{knee}} pp rend les tirs des visiteurs plus difficiles quand il défend (moins à trois points), et les Kangs perdent moins de ballons et concèdent moins de secondes chances. Prochain match : un tir à deux points des visiteurs {{pp}} pp.',
+    run: 'Les adversaires de la phase finale protègent mieux le ballon et attaquent le rebond : en match à élimination, ils perdent moins de ballons, provoquent plus de pertes des Kangs et récupèrent plus de leurs propres tirs contrés.',
   },
   code: {
     kicker: 'Code de saison',

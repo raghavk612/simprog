@@ -102,6 +102,7 @@ function playOut(s) {
 }
 const add = (sum, T) => {
   sum.games++;
+  sum.wins = (sum.wins || 0) + (T.home.pts > T.away.pts ? 1 : 0);
   for (const t of ['home', 'away'])
     for (const k of KEYS) sum[`${t}.${k}`] = (sum[`${t}.${k}`] || 0) + T[t][k];
 };
@@ -111,6 +112,20 @@ function practise(s) {
   if (E.mean(s.players, 'gpa') < 2.7 && s.actions > 0) E.train(s, 'study', 'all');
   while (s.actions > 0) E.train(s, s.chemistry < 85 ? 'bond' : 'shooting', 'all');
 }
+// The same elimination game from the same state with the same dice, but with no run pressure (TUNING.runPressure): what
+// the run's opponents would be without their care of the ball and their work on the boards.
+function calm(s, level) {
+  const c = structuredClone(s),
+    lean = E.TUNING.runPressure.level;
+  const was = lean[level];
+  lean[level] = 0;
+  try {
+    E.startMatch(c);
+    return playOut(c);
+  } finally {
+    lean[level] = was;
+  }
+}
 // Plays every level's seasons once per seed set (0: the main set, i * 7919; 1: a held-out set, i * 7919 + 1); the tests
 // below read the result. Each game goes into its kind (regular or elimination) and, unless it is on a neutral floor,
 // into its kind's venue cell (the Kangs at home or away).
@@ -118,7 +133,7 @@ const seasons = {};
 function played(level, set = 0) {
   const key = `${level}.${set}`;
   if (seasons[key]) return seasons[key];
-  const out = { skills: [] };
+  const out = { skills: [], calm: { games: 0 } };
   for (const kind of ['regular', 'elimination']) {
     out[kind] = { games: 0 };
     for (const v of ['home', 'away']) out[`${kind} ${v}`] = { games: 0 };
@@ -140,11 +155,13 @@ function played(level, set = 0) {
         for (let r = 1; r <= REPLAYS; r++) {
           const c = structuredClone(s);
           c.seed = (s.seed ^ Math.imul(r, 0x9e3779b9)) >>> 0;
+          if (!set) add(out.calm, calm(c, level));
           E.startMatch(c);
           const T = playOut(c);
           add(out[kind], T);
           if (venue !== 'neutral') add(out[`${kind} ${venue}`], T);
         }
+      if (kind === 'elimination' && !set) add(out.calm, calm(s, level));
       E.startMatch(s);
       const T = playOut(s);
       add(out[kind], T);
@@ -206,6 +223,33 @@ test(`a practised roster stays inside the realism bands at home and away, regula
           assert.ok(sum.games >= SEASONS / 2, `${level} ${kind} ${venue}: ${sum.games} games`);
           misses.push(...cellMisses(sum, `${level} ${set ? 'held-out' : 'main'} ${kind} ${venue}`, 0));
         }
+  assert.deepEqual(misses, []);
+});
+
+// The State run's opponents are tougher with the ball and on the boards (TUNING.runPressure): the Kangs win fewer of
+// their elimination games than of their regular-season games, and fewer than the same games (same state, same dice)
+// against opponents without the run's pressure. Main seeds, elimination games with their replays.
+// Measured: the run 1.0 / 5.1 / 12.0 points below the regular season (C Team / JV / Varsity), and the pressure costing
+// 6.0 / 10.9 / 14.8 points in the same games; the floors below leave room for noise (the paired cost moves little).
+const RUN_GAP = { rookie: 0, standard: 3, elite: 9 }; // points of win rate, the regular season over the run
+const PRESSURE_COST = { rookie: 4, standard: 8, elite: 11 }; // points of win rate the pressure costs in the same games
+test('the run is harder than the regular season: its opponents protect the ball and crash the boards', () => {
+  const pct = c => (100 * c.wins) / c.games,
+    misses = [];
+  for (const level of LEVELS) {
+    const p = played(level),
+      regular = pct(p.regular),
+      run = pct(p.elimination),
+      calmRun = pct(p.calm);
+    console.log(
+      `${level}: regular ${regular.toFixed(1)} %, run ${run.toFixed(1)} % (${p.elimination.games} games), the same run games without pressure ${calmRun.toFixed(1)} %`,
+    );
+    assert.equal(p.calm.games, p.elimination.games);
+    if (regular - run < RUN_GAP[level])
+      misses.push(`${level}: the run is ${(regular - run).toFixed(1)} points below`);
+    if (calmRun - run < PRESSURE_COST[level])
+      misses.push(`${level}: pressure costs ${(calmRun - run).toFixed(1)} points`);
+  }
   assert.deepEqual(misses, []);
 });
 

@@ -2380,6 +2380,7 @@ export default {
       boost: 'Timeout',
       total: 'Tiro tipico',
       work: 'Difesa e palla',
+      run: 'La fase finale',
     },
     court:
       'Fattore campo: il pubblico vale {{home}} pp ai tiri della squadra di casa, {{big}} pp contro Juanita o nella fase a eliminazione. In trasferta ne gode la squadra di casa; in campo neutro nessuno. Prossima partita: Kangs {{pp}} pp, ospiti {{opp}} pp.',
@@ -2388,6 +2389,7 @@ export default {
     diffEven:
       'Difficoltà: {{level}} modifica ogni tiro dei Kangs di {{pp}} pp e ogni tiro degli ospiti di {{opp}} pp; le due squadre perdono palla con la stessa frequenza.',
     work: 'L’allenamento migliora anche la difesa, la cura del pallone e il rimbalzo: la parte di abilità, morale e intesa di un giocatore oltre {{knee}} pp rende più difficili i tiri degli ospiti quando difende (meno sulle triple), e i Kangs perdono meno palloni e concedono meno seconde occasioni. Prossima partita: un tiro da due degli ospiti {{pp}} pp.',
+    run: 'Gli avversari della fase finale curano meglio il pallone e attaccano il rimbalzo: nelle partite a eliminazione perdono meno palloni, costringono i Kangs a più palle perse e recuperano più spesso i propri tiri stoppati.',
   },
   code: {
     kicker: 'Codice stagione',

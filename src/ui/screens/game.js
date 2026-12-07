@@ -96,6 +96,8 @@ export function modelPanel() {
       }),
     ],
     [t('model.l.boost'), t('model.boost', { n: f(M.boost) })],
+    // the elimination run's opponents (engine.js TUNING.runPressure)
+    [t('model.l.run'), t('model.run')],
   ];
   const factors = [
       ...Object.entries(M.pp).map(([key, value]) => [t(`impact.${key}`), value]),
