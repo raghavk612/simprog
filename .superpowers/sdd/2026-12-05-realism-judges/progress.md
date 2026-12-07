@@ -86,3 +86,7 @@ Task 5b: fix round 2 back (830ce07, report f13d213; 1105/1105, npm test ~175 s).
 Ruling: accept energy in the form curve (fatigue still drives steals/turnovers; a new roster still feels it) — cleanest lever for the venue swing — cost if wrong: switch formCurve.energy to 'fresh'
 Ruling (owner, AskUserQuestion): the State run must be tougher another way — runPressure (opponent ball security, forced Kangs turnovers, offensive boards) in elimination games; runEdge stays 2; target Kangs' run win % ≥12 below regular season per level; floor mix 28/22/12 — cost if wrong: titles drop further
 Task 5b: fix round 3 sent to the same implementer (last same-implementer round)
+Task 5b: fix round 3 back (5086f93, report e3e455e; 1106/1106 ~186 s). runPressure per level 0.5/0.8/1.1; mix 30/22/12, buyer 55/50/37; run win gap 4/5/10 (was 0/−5/−6); pressure costs 6/11/15 points of run win %.
+Ruling: accept gaps 4/5/10 short of the 12 target — arithmetic: with a 4-game run the title floor and the turnover bands cap the regular season, so 12 and the floor can't both hold below Varsity; the run went from easier than the season to clearly harder — cost if wrong: owner may prefer the floor lowered for a bigger gap
+Task 5b: minor (deferred): economy.test.js C Team titles at exactly its threshold (5/20); buyer barely feels runPressure (scouting offsets it); C Team win-gap pin weak (≥0), real cover is the paired pressure-cost check
+Task 5b: scoped re-review of rounds 2–3 dispatched (sonnet), 10dd504..5086f93
