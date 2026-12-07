@@ -1402,14 +1402,6 @@ body:has(#modal[open]) .coach-glow:not(#modal *) {
   font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
 }
 
-/* ---- The overall on a Tryouts card, on the Team page's scale (the Roster's own court is src/ui/css/roster.css) ---- */
-.sq-ovr {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  font: 700 calc(30px * var(--ts, 1) * var(--ls, 1))/1 var(--display);
-  color: var(--score);
-}
 /* Touch: every small control is at least 44 px tall (the live camera and speed buttons, Help's chapter pills). */
 @media (pointer: coarse), (max-width: 620px) {
   .camera-controls button,
@@ -1420,22 +1412,7 @@ body:has(#modal[open]) .coach-glow:not(#modal *) {
   }
 }
 
-/* ---- Program: the shop tabs ---- */
-body[data-view='recruit'] .cards.three {
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px;
-}
-body[data-view='recruit'] .card {
-  padding: 12px;
-}
-.prospect-jersey-stage {
-  height: 150px;
-  margin-bottom: 8px;
-}
-body[data-view='recruit'] .card h2 {
-  margin: 4px 0;
-  font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
-}
+/* ---- Program: the shop tabs (Tryouts is ui/css/tryouts.css) ---- */
 .gear-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
@@ -1674,41 +1651,6 @@ body[data-view='game'] .court-panel {
 .recap li.bad b {
   color: var(--bad);
 }
-/* Tryouts: what the team needs (one line over the cards), and on each card the OVR on the Team page's scale (the same
-   .sq-ovr number) with how the prospect compares with the starter he would have to beat. */
-.team-needs {
-  margin: 0 0 12px;
-  padding: 10px 14px;
-  border-left: 3px solid var(--accent-ink);
-  border-radius: 4px;
-  background: var(--accent-soft);
-  color: var(--ink);
-  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
-}
-.card.recruit {
-  position: relative;
-}
-.recruit-ovr {
-  z-index: 1;
-  display: grid;
-  justify-items: end;
-}
-.recruit-ovr small {
-  color: var(--ink-2);
-  font: 600 calc(11px * var(--ts, 1) * var(--ls, 1)) var(--body);
-  letter-spacing: 0.06em;
-}
-.recruit-fit {
-  margin: 2px 0 8px;
-  color: var(--ink-2);
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-  line-height: 1.35;
-}
-.recruit-fit.starts {
-  color: var(--good);
-  font-weight: 600;
-}
-
 /* ---- Layout that fills the screen (docs/superpowers/reports/2026-11-26-game-nav-design.md, "Layout"): the floor in the
    margins of a wide screen, the context rail, the Journal's game-by-game strip, the Bracket's seed and the uneven
    columns pinned. High contrast and forced colours are in a11y.css. ---- */

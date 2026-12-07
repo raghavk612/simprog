@@ -92,20 +92,23 @@ const statHtml = c => html`
 
 // The plate that hires or buys, with the cost on its gold token plate. It is named by its own text, so the name starts
 // with the word and the cost a person sees (a voice command says what it reads), then says "tokens" and what is bought
-// for a screen reader: "Hire 300 tokens, Development specialist".
-const buyHtml = (c, { action, word }) => {
-  const off = c.state !== 'open',
-    whyId = `sf-why-${action}-${c.key}`;
-  return html`
-    <button class="secondary sf-buy" data-action="${action}" data-key="${esc(c.key)}"${off ? ` disabled aria-describedby="${whyId}"` : ''}>
-      <span class="sf-buy-w">${off ? `<span class="sf-buy-lock" aria-hidden="true">${LOCK}</span>` : ''}${esc(word)}</span> <span class="sf-price"><i class="sf-coin" aria-hidden="true"></i>${formatNumber(c.cost)}<span class="sr-only"> ${t('chip.tokens')}, ${esc(c.name)}</span></span>
-    </button>
-    ${off ? whyHtml(c, whyId) : ''}`;
-};
+// for a screen reader: "Hire 300 tokens, Development specialist". Tryouts' Scout and Sign are the same plate
+// (views/tryouts.js): `attrs` says which card it acts on, `whyId` is its reason's id when it cannot be pressed, and
+// `cls` adds a class of the page's own.
+export const plateHtml = ({ action, attrs, word, cost, name, whyId = '', cls = '' }) => html`
+  <button class="secondary sf-buy${cls ? ` ${cls}` : ''}" data-action="${action}" ${attrs}${whyId ? ` disabled aria-describedby="${whyId}"` : ''}>
+    <span class="sf-buy-w">${whyId ? `<span class="sf-buy-lock" aria-hidden="true">${LOCK}</span>` : ''}${esc(word)}</span> <span class="sf-price"><i class="sf-coin" aria-hidden="true"></i>${formatNumber(cost)}<span class="sr-only"> ${t('chip.tokens')}, ${esc(name)}</span></span>
+  </button>`;
 // The reason next to a plate that cannot be pressed (a .need-tokens line is where the assistant coach's tip on earning
-// tokens points).
-const whyHtml = (c, id) =>
-  `<small class="sf-why${c.needTokens ? ' need-tokens' : ''}" id="${id}">${esc(c.reason)}${c.more ? `<span class="sr-only">. ${esc(c.more)}</span>` : ''}</small>`;
+// tokens points). `more` is the rest of a short reason, for a screen reader.
+export const whyHtml = ({ reason, more = '', needTokens = false }, id) =>
+  `<small class="sf-why${needTokens ? ' need-tokens' : ''}" id="${id}">${esc(reason)}${more ? `<span class="sr-only">. ${esc(more)}</span>` : ''}</small>`;
+const buyHtml = (c, { action, word }) => {
+  const whyId = c.state === 'open' ? '' : `sf-why-${action}-${c.key}`;
+  return html`
+    ${plateHtml({ action, attrs: `data-key="${esc(c.key)}"`, word, cost: c.cost, name: c.name, whyId })}
+    ${whyId ? whyHtml(c, whyId) : ''}`;
+};
 
 // A card: the art at its top (with `over`, what stands on the art: a tile's figure), then the words and the foot.
 const cardHtml = (c, kind, art, { over = '', body, foot }) => html`

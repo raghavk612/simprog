@@ -1,13 +1,12 @@
 // Shop pages: Tryouts, Staff, Skill tree and Gear (the locker room is in locker.js). Open at any time; the three breaks
 // (preseason, midseason, playoffs) walk through them.
-import { tu, t } from '../../i18n/index.js';
-import { tv } from '../../narrative.js';
+import { t, formatNumber } from '../../i18n/index.js';
 import { skillTreeCard, skillSheet, selectSkill, skillNeighbour } from '../../skillsView.js';
 import { gearBody } from '../../gearView.js';
 import * as E from '../../engine.js';
 import { play } from '../../audio.js';
 import { announce } from '../../a11y.js';
-import { html, header, pill, esc, btn, signed } from '../markup.js';
+import { html, header, pill, signed, LOGO_WHITE } from '../markup.js';
 import { state, save, ui } from '../store.js';
 import { render } from '../shell.js';
 import { notify } from '../toast.js';
@@ -15,58 +14,88 @@ import { avatar } from '../avatar.js';
 import { $, app, modal } from '../page.js';
 import { show } from '../dialogs.js';
 import { layoutMode } from '../layoutMode.js';
-import { MOTION_MS, countTo, playOnce, reducedMotion, tween } from '../uiMotion.js';
-import { prospectFit, fitLine, teamNeeds, needsLine, shortText } from '../../shopFit.js';
+import { MOTION_MS, afterMotion, countTo, playOnce, reducedMotion, tween } from '../uiMotion.js';
 import { staffHtml } from '../views/staff.js';
-import { tierChipHtml, rateClass } from '../views/tier.js';
-import { tierOf } from '../../tiers.js';
+import { tryoutsHtml, tryoutCards, tryoutCardHtml } from '../views/tryouts.js';
 
-// Tryouts. Each card's buttons are secondary: the page's one primary action is top right (leaving the break, or the
-// week's next step). The line at the top says what the team needs; each card shows the prospect's OVR on the roster's
-// scale and how he compares with the starter he would have to beat (shopFit.js), so "would he start?" is answered here.
-// The card carries that overall's tier (data-tier and the chip under the number: theme.css, "Ratings"), and its skill,
-// energy and rating chips take the single ratings' colours.
+// Tryouts: the scouting board (views/tryouts.js). Scout and Sign are secondary plates: the page's one primary action is
+// top right (leaving the break, or the week's next step). The plate at the top says what the team needs; each tile
+// shows the tryout's card with his OVR on the roster's scale and how he compares with the starter he would have to
+// beat (shopFit.js), so "would he start?" is answered here.
+const CREST = `<img src="${LOGO_WHITE}" alt="" decoding="async">`;
 export function recruit() {
-  const full = state.players.length >= E.ROSTER_MAX,
-    blocked = shopBlocked(),
-    need = teamNeeds(state),
-    weak = need?.rating.key;
+  const full = state.players.length >= E.ROSTER_MAX;
   return html`
     ${header(t('nav.recruit'), t('recruit.intro'))}
     <div class="toolbar">
       ${pill(t('roster.spots', { n: state.players.length }))}${full ? `<span class="toolbar-note">${t('recruit.full')}</span>` : ''}
     </div>
-    <div class="tryouts">
-    ${state.pool.length && need ? `<p class="team-needs" role="note">${esc(needsLine(state))}</p>` : ''}
-    <div class="cards three">
-      ${
-        state.pool
-          .map(p => {
-            const fit = prospectFit(state, p),
-              r = E.ratings(p),
-              signWhy = blocked || (full ? t('recruit.fullShort') : shortText(state, p.cost)),
-              signShort = !blocked && !full && !!signWhy;
-            return html`
-              <section class="card recruit" data-tier="${tierOf(fit.ovr)}">
-                <div class="prospect-jersey-stage" data-prospect="${p.id}" aria-hidden="true">
-                  <span class="prospect-jersey">${p.number}</span>
-                </div>
-                <b class="sq-ovr recruit-ovr" title="${esc(t('rv.overall'))}"><small>${t('rv.ovr')}</small> ${fit.ovr}${tierChipHtml(fit.ovr, { label: true })}</b>
-                <span class="eyebrow">${tu('recruit.tryout', { pos: esc(tv(p.position)) })}</span>
-                <h2>${esc(p.name)}</h2>
-                <p class="recruit-fit${fit.starts ? ' starts' : ''}">${esc(fitLine(state, p))}</p>
-                <div class="effect-list">
-                  <span>${t('roster.skill')} <b class="${rateClass(p.skill)}">${p.skill}</b></span><span>${t('roster.energy')} <b class="${rateClass(p.energy)}">${p.energy}</b></span><span>${t('roster.gpa')} <b>${p.gpa}</b></span>${weak ? `<span title="${esc(t(`rv.${weak}T`))}">${t(`rv.${weak}`)} <b class="${rateClass(r[weak])}">${r[weak]}</b></span>` : ''}
-                </div>
-                ${scoutRow(p, blocked, signWhy)}
-                ${btn(t('recruit.sign', { cost: p.cost }), 'recruit', 'secondary wide', `data-id="${p.id}" aria-label="${esc(t('recruit.signAria', { name: p.name, cost: p.cost }))}" ${signWhy ? `disabled aria-describedby="sign-why-${p.id}"` : ''}`)}
-                ${signWhy ? `<small id="sign-why-${p.id}"${signShort ? ' class="need-tokens"' : ''}>${esc(signWhy)}</small>` : ''}
-              </section>`;
-          })
-          .join('') || `<section class="card">${t('recruit.none')}</section>`
-      }
-    </div>
-    </div>`;
+    ${tryoutsHtml(state, { blocked: shopBlocked(), avatar, crest: CREST })}`;
+}
+// Scouting lands: the card render() has just drawn face up plays its reveal once. The outcome is in the save and on
+// the page before anything moves; the reveal only lays a face-down copy over the card and turns it. Its pieces
+// (css/tryouts.css): the copy shakes, a beam in the tier's colour rises behind it, and the card turns over, all inside
+// --t-reveal; from the middle of the turn, when the card shows its face, what scouting has told counts in: the
+// potential up from his skill, and the work ethic a star at a time. The OVR never moves: the coach knew it already
+// (ruling R86). The Skip tag and any input end it at its end state (uiMotion.js); reduced motion never starts it, and
+// Fewer flashes leaves the beam out.
+// Focus goes to his name, never to a plate: a key pressed to hurry the reveal, or held through it, must not sign him.
+// The notification that says what was found comes when the reveal ends (at once where nothing plays), so the figures
+// are said once and not before the card shows them.
+const REVEAL_COUNT_MS = 700,
+  REVEAL_FACE_MS = MOTION_MS.feedback; // the shake and half the turn: the face shows from here
+export function scoutLanded(id) {
+  const card = tryoutCards(state, shopBlocked()).find(c => String(c.id) === String(id));
+  if (!card?.traits) return;
+  const tile = [...app.querySelectorAll('.ty-tile')].find(x => x.dataset.id === String(id)),
+    name = tile?.querySelector('.ty-name'),
+    told = () =>
+      notify(t('scoutP.result', { name: card.name, n: card.traits.ceil, k: card.traits.work }), {
+        type: 'success',
+        icon: 'film',
+        title: t('scoutP.toastTitle'),
+        chips: [signed(-E.SCOUT_COST, t('toast.tokens'))],
+      });
+  if (name) {
+    name.tabIndex = -1;
+    name.focus({ preventScroll: true });
+  }
+  if (!tile || reducedMotion()) return told();
+  playReveal(tile, card, told);
+}
+// The reveal itself, on a tile whose card is face up. `onEnd` runs once when it is over, by itself or on an input.
+function playReveal(tile, card, onEnd) {
+  const stage = tile.querySelector('.ty-stage'),
+    pot = stage.querySelector('.ty-pot'),
+    stars = stage.querySelector('.ty-stars'),
+    from = Math.min(Math.round(card.player.skill), card.traits.ceil);
+  stage.insertAdjacentHTML(
+    'beforeend',
+    html`
+      <div class="ty-fx" aria-hidden="true">
+        <i class="ty-beam"></i>${tryoutCardHtml(card, { avatar, crest: CREST }, { face: 'down' })}
+      </div>`,
+  );
+  tile.insertAdjacentHTML(
+    'beforeend',
+    `<button class="ty-skip" data-action="scout-skip">${t('scoutP.skip')}</button>`,
+  );
+  const fx = stage.querySelector('.ty-fx'),
+    skip = tile.querySelector('.ty-skip');
+  fx.inert = true;
+  playOnce(stage, 'ty-flash');
+  playOnce(stage, 'ty-reveal', { onEnd: () => fx.remove() });
+  // The stars come in one at a time over the count's time (tryouts.css reads it from --ty-count).
+  stars.style.setProperty('--ty-count', `${REVEAL_COUNT_MS}ms`);
+  playOnce(stars, 'ty-count');
+  // The potential waits at his skill until the card shows its face, then counts; an input before that shows it at once.
+  pot.textContent = formatNumber(from);
+  afterMotion(REVEAL_FACE_MS, natural => countTo(pot, from, card.traits.ceil, natural ? REVEAL_COUNT_MS : 0));
+  // Skip stays until the last figure has counted.
+  afterMotion(REVEAL_FACE_MS + REVEAL_COUNT_MS, () => {
+    skip.remove();
+    onEnd();
+  });
 }
 // What stops any Shop purchase right now, before tokens: the season's end, a game in progress, or the coach's inbox.
 const shopBlocked = () =>
@@ -224,28 +253,4 @@ export function staffLanded(key) {
   if (!card) return;
   playOnce(card, 'pop');
   playOnce(card.querySelector('.sf-stamp'), 'burst');
-}
-// Tryouts: scouting reveals a prospect's hidden potential and work ethic for a small token cost. When it is refused for
-// a reason the Sign line below does not already give, the reason sits under the Scout button.
-function scoutRow(p, blocked, signWhy) {
-  if (state.scoutedProspects?.[p.id]) {
-    const tr = E.prospectTraits(state.seed, p.id);
-    return html`
-      <div class="effect-list scout-traits">
-        <span>${t('scoutP.potential')} <b>${tr.ceil}</b></span><span>${t('scoutP.work')} <b role="img" aria-label="${esc(t('scoutP.workAria', { k: tr.work }))}">${[1, 2, 3, 4, 5].map(i => (i <= tr.work ? '★' : '☆')).join('')}</b></span>
-      </div>`;
-  }
-  // When the Sign line already says how many tokens the coach has, the Scout line only says what is missing.
-  const signShort = !blocked && !!signWhy && signWhy === shortText(state, Number(p.cost)),
-    why =
-      blocked ||
-      (state.tokens < E.SCOUT_COST
-        ? signShort
-          ? t('office.needTokens', { n: E.SCOUT_COST - state.tokens })
-          : shortText(state, E.SCOUT_COST)
-        : ''),
-    own = why && why !== signWhy;
-  return html`
-    ${btn(t('scoutP.btn', { cost: E.SCOUT_COST }), 'scout-prospect', 'secondary small wide', `data-id="${p.id}" aria-label="${esc(t('scoutP.aria', { name: p.name, cost: E.SCOUT_COST }))}" ${why ? `disabled aria-describedby="${own ? 'scout' : 'sign'}-why-${p.id}"` : ''}`)}
-    ${own ? `<small id="scout-why-${p.id}" class="need-tokens">${esc(why)}</small>` : ''}`;
 }

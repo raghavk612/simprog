@@ -1,0 +1,9 @@
+/* The Tryouts page on a laptop (full mode). Every selector starts with :root[data-mode='full']; what both layouts
+   share is tryouts.css. The six tiles stand in one row from 1280px; a narrower window, or a larger text size, wraps
+   them, and a tile never grows wider than its share of the board when some have been signed. */
+:root[data-mode='full'] .ty-grid {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(190px, calc(190px * var(--ts, 1) * var(--ls, 1))), 1fr)
+  );
+}

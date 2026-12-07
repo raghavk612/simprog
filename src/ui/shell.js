@@ -6,13 +6,7 @@ import { t, tu, formatNumber } from '../i18n/index.js';
 import { startCrowd, stopCrowd } from '../audio.js';
 import { stopSpeech } from '../speech.js';
 import { announce } from '../a11y.js';
-import {
-  locker,
-  mountJerseys,
-  mountProspectJerseys,
-  setJerseyMotion,
-  disposeProspectJerseys,
-} from './screens/locker.js';
+import { locker, mountJerseys, setJerseyMotion } from './screens/locker.js';
 import { arena, app, host, $, modal } from './page.js';
 import {
   html,
@@ -289,7 +283,6 @@ const detailsKeys = () => nthKeys(app.querySelectorAll('details')).map(({ el, ke
 const scrollers = () => app.querySelectorAll('.table-wrap, [data-keep-scroll]');
 // Draws the current page.
 export function render() {
-  disposeProspectJerseys();
   noteTickerRoll();
   const keep =
     renderedView === view
@@ -359,7 +352,6 @@ export function render() {
   if (view === 'landing') mountTitle(!!keep);
   watchActionBar();
   if (view === 'locker') mountJerseys();
-  if (view === 'recruit') mountProspectJerseys();
   syncCrowd();
   if (demo && view !== 'landing') renderDemoGuide();
   if (arena.event) syncPresentation(arena.presentation());

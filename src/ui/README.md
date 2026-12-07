@@ -88,6 +88,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/sectionHub.js` | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM      |
 | `views/staff.js`      | Staff: the coaches' cards and the upgrades' tiles (`staffHtml`); no DOM       |
 | `views/staffArt.js`   | Staff's own art: the coaches' portraits, the Nutrition plan's scene; no DOM   |
+| `views/tryouts.js`    | Tryouts: the scouting board's tiles, cards and plates (`tryoutsHtml`); no DOM  |
 | `views/standings.js`  | Standings: the League table, the leaders, the trophy case, as markup; no DOM  |
 | `views/crest.js`      | a team's crest on its disc, for the League table and the matchup cards; no DOM |
 | `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
@@ -211,7 +212,7 @@ write templates over as many lines as you like. Put text from the save or the da
   layouts share), `<screen>.full.css` (laptop) and `<screen>.compact.css` (phone), all imported in `main.js` between
   `theme.css` and `a11y.css` (the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`, the
   player profile is `roster-profile.css`, right after `roster.css`, and Home and the hubs are `shell-hubs.css`, right
-  after `shell.css`; the Locker room is `lockers.css` and the title screen `title.css`, the pickers are `picker.css` and the Staff page is `staff.css`). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
+  after `shell.css`; the Locker room is `lockers.css` and the title screen `title.css`, the pickers are `picker.css`, the Staff page is `staff.css` and Tryouts is `tryouts.css`). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
   `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the
   interface plays once and holds, so no `infinite` in these files. `tests/theme.test.js` checks all of this.
 - **The shared components** (`views/`, drawn by `game.css`, and the card by `card.css`, which loads right after it;
@@ -263,6 +264,24 @@ write templates over as many lines as you like. Put text from the save or the da
   and the stamp in the plate's place. The hired or bought card pops once (`staffLanded` in `screens/breaks.js`).
   `scripts/e2e/staff.mjs` checks the page.
 
+- **The Tryouts page** (`views/tryouts.js`, `css/tryouts.css`): a scouting board. A plate says what the team needs
+  (its weakest starter, the rating its five are lowest in), then each tryout is a tile, a dark plate with cut corners
+  like a Staff card: his player card, how he compares with the starter he would have to beat as a chip
+  (`fitWords` in `shopFit.js`; the sign is in the words, so it reads without its colour), his figures, and two plates,
+  Scout and Sign, which are the Staff page's plate (`plateHtml`): `secondary`, the cost on a gold token plate, never
+  the purple, and a reason on the tag beside one that cannot be pressed. The card shows what the game tells before
+  scouting either way (the OVR, the name, the rim in the OVR's tier) and lies face down until he is scouted: the crest
+  where his portrait will be and a "?" for the potential and the work ethic. A tile never holds what the coach has
+  not paid for: a face-down card's traits are not read from the engine. The tiers are the player card's bands through
+  a helper of the page's own (`tryoutTier`), as the tile's `ty-t-<tier>` class only, until the card's tiers land.
+  Scouting plays a reveal once (`scoutLanded` in `screens/breaks.js`): the save and the page hold the outcome first,
+  then a face-down copy laid over the card shakes and turns away, a beam in the tier's colour rises behind it, the card
+  turns in, and what scouting told counts in: the potential up from his skill, the work ethic a star at a time. The OVR
+  never moves, since the coach knew it already (ruling R86). Skip (a small tag on the tile's top edge while it plays,
+  clear of the card, a 44px target through its `::after`) and any input end it at its end state; reduced motion never
+  starts it and Fewer flashes plays it without the beam. Focus goes to the tryout's name, never to a plate, so a key
+  pressed to hurry the reveal cannot sign him, and one notification says what was found, when the reveal ends.
+  `scripts/e2e/tryouts.mjs` checks the page.
 - **The Standings page** (`views/standings.js`, `screens/standings.js`, `css/standings.css`): a broadcast graphic of
   three parts. The League table is a real `<table>` laid out as a grid (with its ARIA roles), so a row is one slanted
   plate: each school's crest, the Kangs' row in gold, the last five games as W/L dots and the places gained or lost
