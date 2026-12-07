@@ -1139,7 +1139,6 @@ dialog:has(.settings) .modal-content {
 }
 .a11y-high-contrast .pog-card small,
 .a11y-high-contrast .hl-tag,
-.a11y-high-contrast .break-adjust span,
 .a11y-high-contrast .break-score b {
   color: #ffe28a !important;
 }

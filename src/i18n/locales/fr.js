@@ -512,6 +512,7 @@ export default {
       underdog: 'Outsiders',
     },
     planLocked: 'Le match est terminé : le système et le tempo sont fixés pour la dernière action.',
+    timeoutCalled: 'Temps mort au coup de sifflet',
   },
   tactic: {
     balanced: 'Équilibré',
@@ -1193,6 +1194,8 @@ export default {
     adjustPace: 'Pause du quart-temps {{q}} : rythme réglé sur {{pace}}.',
     upgrade: '{{item}} acheté pour {{cost}} jetons.',
     budget: 'Budget : +{{inc}} de revenus, −{{upkeep}} adjoint, −{{travel}} déplacements (net {{net}}).',
+    adviceTactic: 'Temps mort : passage en {{tactic}}.',
+    advicePace: 'Temps mort : rythme réglé sur {{pace}}.',
   },
   error: {
     title: 'Le programme n’a pas pu se charger.',
@@ -2276,25 +2279,8 @@ export default {
   break: {
     kicker: 'Entre les quarts-temps',
     title: 'Pause du quart-temps {{n}}',
-    suggested: 'Ajustements suggérés',
-    none: 'Rien à changer. Votre plan fonctionne.',
     keep: 'Reprendre le match',
     applied: 'Ajustement appliqué',
-    toTactic: 'Passe votre système en {{tactic}}.',
-    toPace: 'Passe votre rythme en {{pace}}.',
-    s: {
-      counter: 'L’analyse vidéo a payé : {{tactic}} est la meilleure réponse à leur style.',
-      threes:
-        'Ils sont à {{made}} sur {{att}} à trois points. Passez en zone et sortez vite sur les tireurs.',
-      tired:
-        'Vos joueurs sont fatigués (énergie {{energy}}). Ralentissez le rythme pour économiser les jambes.',
-      boards:
-        'Ils dominent aux rebonds, {{them}} à {{us}}. Mettez la pression pour provoquer des pertes de balle.',
-      trailing:
-        'Vous êtes menés de {{n}}. Pressez le porteur pour créer des interceptions et des possessions en plus.',
-      push: 'Vos jambes sont fraîches (énergie {{energy}}). Accélérez le rythme et courez.',
-      balanced: 'Rien ne cloche. Revenez à un système équilibré.',
-    },
   },
   hl: {
     title: 'Temps forts',
@@ -2435,7 +2421,7 @@ export default {
     diffEven:
       'Difficulté : {{level}} modifie chaque tir des Kangs de {{pp}} pp et chaque tir des visiteurs de {{opp}} pp ; les deux équipes perdent le ballon aussi souvent l’une que l’autre.',
     work: 'L’entraînement améliore aussi la défense, la sécurité du ballon et le rebond : la part de la compétence, du moral et de la cohésion d’un joueur au-delà de {{knee}} pp rend les tirs des visiteurs plus difficiles quand il défend (moins à trois points), et les Kangs perdent moins de ballons et concèdent moins de secondes chances. Prochain match : un tir à deux points des visiteurs {{pp}} pp.',
-    run: 'Les adversaires de la phase finale protègent mieux le ballon et attaquent le rebond : en match à élimination, ils perdent moins de ballons, provoquent plus de pertes des Kangs et récupèrent plus de leurs propres tirs contrés.',
+    run: 'En match à élimination, les adversaires protègent mieux le ballon et attaquent le rebond : ils perdent moins de ballons, provoquent plus de pertes des Kangs et récupèrent plus de leurs propres tirs contrés.',
   },
   code: {
     kicker: 'Code de saison',
@@ -2635,5 +2621,46 @@ export default {
     runThemAn: '{{opp}} signe un {{n}}–0.',
     finalMinute: "Moins d'une minute à jouer, {{n}} points d'écart.",
     finalMinuteTied: "Moins d'une minute à jouer, et c'est l'égalité.",
+  },
+  advice: {
+    who: 'Entraîneur adjoint',
+    none: 'Rien à changer : le plan fonctionne.',
+    advised: 'Conseillé',
+    do: {
+      tactic: 'Passer en {{tactic}}',
+      pace: 'Rythme : {{pace}}',
+    },
+    say: {
+      lateDown: 'Menés de {{n}} à {{clock}} de la fin.',
+      lateUp: 'Devant de {{n}} à {{clock}} de la fin.',
+      troubleOut: '#{{num}} {{name}} a {{pf}} fautes. Une de plus et il sort.',
+      troubleHalf: '#{{num}} {{name}} a {{pf}} fautes avant la mi-temps.',
+      trouble: '#{{num}} {{name}} a {{pf}} fautes et le 4e quart-temps reste à jouer.',
+      run: 'Ils ont marqué {{n}} points d’affilée.',
+      bonus: 'Ils sont dans le bonus.',
+      tired: 'Les jambes lâchent : énergie {{energy}}.',
+      counter: 'La vidéo dit qu’ils jouent {{style}}.',
+      threes: 'Ils sont à {{made}} sur {{att}} à trois points.',
+      boards: 'Ils dominent le rebond {{them}}–{{us}}.',
+      trailing: 'Menés de {{n}}.',
+      push: 'Jambes fraîches : énergie {{energy}}.',
+      balanced: 'Rien n’est cassé.',
+    },
+    why: {
+      press: 'La pression force des pertes de balle et récupère le ballon plus vite.',
+      hold: 'Un rythme régulier fait tourner l’horloge.',
+      pressFouls: 'La pression provoque des fautes : relâchez-la.',
+      sits: 'En difficulté avec les fautes, un joueur passe la moitié de ses minutes sur le banc et défend prudemment.',
+      belief: 'Un message de confiance remonte le moral.',
+      calm: 'Un message de calme rend de l’énergie.',
+      twoShots: 'Chaque faute vaut deux lancers francs : pas de mains baladeuses.',
+      steady: 'Un rythme régulier économise les jambes.',
+      counter: '{{tactic}} est la meilleure réponse.',
+      threes: 'La zone sort sur les tireurs.',
+      boards: 'Mieux vaut presser pour forcer des pertes.',
+      trailing: 'La pression crée des interceptions et des possessions en plus.',
+      push: 'Accélérez et courez.',
+      balanced: 'Le système simple suffit.',
+    },
   },
 };

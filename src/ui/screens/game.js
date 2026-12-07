@@ -96,7 +96,7 @@ export function modelPanel() {
       }),
     ],
     [t('model.l.boost'), t('model.boost', { n: f(M.boost) })],
-    // the elimination run's opponents (engine.js TUNING.runPressure)
+    // the elimination games' opponents (engine.js TUNING.runPressure), at every level
     [t('model.l.run'), t('model.run')],
   ];
   const factors = [
@@ -407,7 +407,12 @@ function liveGame(m) {
             hint('playPause'),
           )}
           ${btn(t('game.next'), 'step', 'secondary wide', `${hint('nextPlay')} ${arena.isPlaying() || ui.closingMatch ? 'disabled' : ''}`)}
-          ${btn(t('game.timeout', { n: m.timeouts }), 'timeout', 'secondary wide', `${hint('timeout')} ${m.timeouts && !ui.closingMatch ? '' : 'disabled'}`)}
+          ${btn(
+            ui.timeoutCalled ? t('game.timeoutCalled') : t('game.timeout', { n: m.timeouts }),
+            'timeout',
+            'secondary wide',
+            `${hint('timeout')} ${m.timeouts && !ui.closingMatch && !ui.timeoutCalled ? '' : 'disabled'}`,
+          )}
         </section>
       </aside>
     </div>`;

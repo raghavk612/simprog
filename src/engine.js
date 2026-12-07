@@ -993,7 +993,7 @@ export const teamFouls = (m, team) => m?.fouls?.[team]?.[foulSlot(m.possession |
 export const inBonus = (m, team) => teamFouls(m, otherTeam(team)) >= RULES.bonus;
 /* A player in foul trouble (three before the 4th quarter, or four) plays half as much and defends carefully. Kangs are
    counted by id, visitors by name. */
-const inTrouble = (n, m) => n >= RULES.foulOut - 1 || (n >= 3 && periodOf(m.possession) < 4);
+export const inTrouble = (n, m) => n >= RULES.foulOut - 1 || (n >= 3 && periodOf(m.possession) < 4);
 const troubled = (m, id) => inTrouble(m.pf?.[id] || 0, m);
 const oppTroubled = (m, name) => inTrouble(m.oppPf?.[name] || 0, m);
 /* The clock of a match from before the rules, from the possessions played: an even share of the period is left. */

@@ -65,9 +65,10 @@ export function logText(entry) {
       : has(`locker.${p.kit}`)
         ? t(`locker.${p.kit}`)
         : p.kit;
-  else if (entry.k === 'adjustTactic')
+  else if (entry.k === 'adjustTactic' || entry.k === 'adviceTactic')
     p.tactic = has(`tactic.${p.tactic}`) ? t(`tactic.${p.tactic}`) : p.tactic;
-  else if (entry.k === 'adjustPace') p.pace = has(`pace.${p.pace}`) ? t(`pace.${p.pace}`) : p.pace;
+  else if (entry.k === 'adjustPace' || entry.k === 'advicePace')
+    p.pace = has(`pace.${p.pace}`) ? t(`pace.${p.pace}`) : p.pace;
   else if (entry.k === 'result') {
     p.outcome = up(t(p.won ? 'log.win' : 'log.loss'));
     p.reason = t(p.scouted ? 'log.reasonWithScouting' : 'log.reason', p);
