@@ -478,7 +478,7 @@ export const cameraMethods = {
     }
     return keep;
   },
-  /* TV director for Auto camera: wide for the setup, tracking for the drive, then a first-person look at the rim (Kangs) or a baseline angle (visitors) on the shot. Returns true when the first-person shot is active. */
+  /* TV director for Auto camera: wide for the setup, tracking for the drive, then a first-person look at the rim (Kangs) or a baseline angle (visitors) on the shot, and a cut to behind the free-throw shooter for his free throws. Returns true when the first-person shot is active. */
   autoDirector() {
     if (!this.event || !this.motion) {
       this.autoShot = null;
@@ -490,8 +490,11 @@ export const cameraMethods = {
       team = pr.clip.team,
       dir = team === 'home' ? 1 : -1,
       a = this.people[team === 'home' ? 0 : 5].position;
-    const shot =
-      ct < 0.26
+    // free throws (src/freeThrows.js): a cut to behind the shooter at the line, as the broadcast director does
+    const fts = this.stop?.i === pr.index && this.stop.sc.kind === 'ft';
+    const shot = fts
+      ? 'freeThrow'
+      : ct < 0.26
         ? 'wide'
         : ct < 0.58
           ? 'track'
@@ -508,6 +511,20 @@ export const cameraMethods = {
     if (shot === 'player') return true;
     const x = THREE.MathUtils.clamp(a.x, -11, 11),
       V = (px, py, pz) => new THREE.Vector3(px, py, pz);
+    if (shot === 'freeThrow') {
+      const cut = this.autoShotCut !== this.stop;
+      this.autoShotCut = this.stop;
+      const pos = V(dir * 1.2, 4.4, 2.6),
+        tgt = V(dir * 12.15, 2.2, 0);
+      if (cut) {
+        this.camera.position.copy(pos);
+        this.controls.target.copy(tgt);
+      } else {
+        this.camera.position.lerp(pos, 0.05);
+        this.controls.target.lerp(tgt, 0.09);
+      }
+      return false;
+    }
     const [pos, tgt] =
       shot === 'wide'
         ? [V(x * 0.45, 15, 21), V(x * 0.55, 0, 0)]

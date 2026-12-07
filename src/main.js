@@ -34,6 +34,10 @@ import './ui/css/picker.compact.css';
 import './ui/css/staff.css';
 import './ui/css/staff.full.css';
 import './ui/css/staff.compact.css';
+import './ui/css/standings.css';
+import './ui/css/matchup.css';
+import './ui/css/standings.full.css';
+import './ui/css/standings.compact.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
 import { watchTurnScroll } from './ui/turnScroll.js';
@@ -61,7 +65,7 @@ import { bindHold } from './ui/hold.js';
 import { bindDrag } from './ui/drag.js';
 import { onShortcut, pickWithNumberKeys } from './ui/keyboard.js';
 import { onPickerKey, bindPickers } from './ui/picker.js';
-import { fpHud, reportPlay, syncPresentation, watchTick } from './ui/playback.js';
+import { fpHud, reportPlay, reportFreeThrow, syncPresentation, watchTick } from './ui/playback.js';
 import { coachTick, followPage, lessonFailed, onCoachKey } from './ui/tutorial.js';
 import { guardTick } from './ui/lessons.js';
 import { pressClosed, postGame } from './ui/postgame.js';
@@ -104,6 +108,7 @@ setInterval(fpHud, 150);
 if (import.meta.env?.DEV || perfWanted()) window.__kangsArena = arena;
 arena.onPresentation = p => {
   if (p.resolved) reportPlay(p);
+  reportFreeThrow(p);
   syncPresentation(p);
 };
 

@@ -109,6 +109,16 @@ body.live-match .content,
   --pc-ink-2: #e0d6ff;
   --pc-energy: #62cc90;
   --pc-morale: #9bc4ff;
+  /* Game nights (src/stakes.js): the score bug's themes and Game day's stakes plate, each with an -ink for text on it.
+     Gold for the elimination run, the rival's red as a second stripe beside the Kangs' purple, white for Senior Night.
+     Both places are dark in either theme (the live game and the drawn matchup slab); 4.5:1 or better as text on the
+     dark panels, and the inks on the fills. */
+  --night-run: #f2b233;
+  --night-run-ink: #17181c;
+  --night-rival: #ff5a5f;
+  --night-rival-ink: #17181c;
+  --night-senior: #ffffff;
+  --night-senior-ink: #17181c;
 }
 html.theme-light:not(.a11y-high-contrast) {
   color-scheme: light;
@@ -199,6 +209,13 @@ html.theme-light:not(.a11y-high-contrast) {
   --pc-ink-2: #e0d6ff;
   --pc-energy: #62cc90;
   --pc-morale: #9bc4ff;
+  /* Game nights: the bug and the matchup slab stay dark in light mode, so the night colours are the dark theme's. */
+  --night-run: #f2b233;
+  --night-run-ink: #17181c;
+  --night-rival: #ff5a5f;
+  --night-rival-ink: #17181c;
+  --night-senior: #ffffff;
+  --night-senior-ink: #17181c;
 }
 /* High contrast reaches into the scopes above that keep the dark tokens of their own (the title screen, the live game, the
    drills): those declare them on the element, which an inherited value from <html> never beats. */
@@ -498,7 +515,7 @@ body[data-view='home'] #arena.home-arena {
     gap: 6px;
   }
   .live-match .court-drawers {
-    top: 80px; /* under the score bug */
+    top: 104px; /* under the score bug and its team-foul tags */
   }
   .court-drawer {
     flex: 1;
@@ -1449,23 +1466,9 @@ body[data-view='recruit'] .card h2 {
   height: calc(100dvh - 150px - var(--ph-room));
   min-height: 420px;
 }
-.standings-grid {
-  align-items: start;
-}
-.standings-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: 14px;
-}
-.fit-col {
-  min-height: 0;
-}
 .fit-scroll {
   max-height: calc(100dvh - 240px - var(--ph-room));
   overflow: auto;
-}
-.standings-grid .fit-scroll {
-  max-height: calc(100dvh - 260px - var(--ph-room));
 }
 /* Sortable column headers (Full stats, Season data): the whole header cell is the button; the sorted one is in
    full ink with an arrow, and aria-sort says the same to a screen reader. */
@@ -1501,35 +1504,6 @@ th.sorted {
   font-size: calc(9px * var(--ts, 1) * var(--ls, 1));
   color: var(--accent-ink);
 }
-/* Standings: a real table; the coached team's row is marked in words ("Kangs (you)") and with the soft accent */
-.standings-table table {
-  font-variant-numeric: tabular-nums;
-}
-.standings-table th,
-.standings-table td {
-  padding: 10px 12px;
-}
-.standings-table .num {
-  text-align: right;
-  width: 1%;
-}
-.standings-table tbody th {
-  background: none;
-  color: var(--ink);
-  font-weight: 600;
-  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
-  white-space: normal;
-  border-top: 1px solid var(--line);
-}
-.standings-table tr.you td,
-.standings-table tr.you th {
-  background: var(--accent-soft);
-  color: var(--ink);
-  font-weight: 800;
-}
-.standings-table tr.you td:first-child {
-  box-shadow: inset 4px 0 0 var(--accent-ink);
-}
 /* the energy bar takes the colour of its word; the word or number is always printed beside it. Rested is still
    good (--score is purple in the light theme, where it would read as the accent). */
 .bar.energy-fresh i,
@@ -1539,12 +1513,6 @@ th.sorted {
 .bar.energy-tired i,
 .bar.energy-exhausted i {
   background: var(--bad);
-}
-.fit-col h2 {
-  margin-top: 0;
-}
-.ach-list {
-  gap: 8px;
 }
 .season-path {
   padding: 12px 16px;
@@ -1640,7 +1608,6 @@ body[data-view='game'] .court-panel {
     right: 190px;
   }
   .gear-layout,
-  .standings-grid,
   .data-cols {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1810,14 +1777,6 @@ body[data-view='game'] .court-panel {
     overflow-y: auto;
     scrollbar-width: thin;
   }
-  /* Standings beside the rail: the table keeps its full width in the first column, the leaders and the achievements
-     share the second. */
-  .railed .standings-grid {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  }
-  .railed .standings-grid > :first-child {
-    grid-row: span 2;
-  }
 }
 .rail-card {
   padding: 16px 18px;
@@ -1837,33 +1796,6 @@ body[data-view='game'] .court-panel {
   width: 100%;
   margin: 0;
 }
-.rail-team {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 14px;
-  color: var(--ink);
-  font: 700 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
-}
-.rail-team b {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.rail-crest {
-  flex: none;
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
-}
-.rail-crest.ph {
-  display: grid;
-  place-items: center;
-  border-radius: 4px;
-  background: var(--panel-3);
-  color: var(--ink);
-  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) var(--body);
-}
-.rail-tag,
 .sc-tag {
   flex: none;
   padding: 2px 7px;
@@ -1873,9 +1805,6 @@ body[data-view='game'] .court-panel {
   font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-.rail-tag {
-  margin-left: auto;
 }
 .rail-facts {
   display: grid;
@@ -1900,23 +1829,6 @@ body[data-view='game'] .court-panel {
   margin: 0 0 12px;
   color: var(--ink-2);
   font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
-}
-.rail-result {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 12px;
-  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
-}
-.rail-result small {
-  display: block;
-  color: var(--ink-2);
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-}
-.rail-result > strong {
-  margin-left: auto;
-  font: 700 calc(24px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
-  font-variant-numeric: tabular-nums;
 }
 .rail-table {
   display: grid;
@@ -2425,4 +2337,47 @@ dialog:has(.huddle) .modal-content {
 }
 .recruit-ovr .tier-chip {
   margin-top: 4px;
+}
+
+/* ---- Game nights on the score bug (src/stakes.js bugThemes; screens/game.js scoreBug) ----
+   Each side's and the clock's bottom stripe is --bug-stripe. The run turns the stripes and the tag gold, Senior Night
+   white; the rivalry adds a second stripe in the rival's red under the usual one, so it combines with either. */
+.bug2k > .bug-team.home {
+  --bug-stripe: var(--accent-ink);
+}
+.bug2k > .bug-team.away {
+  --bug-stripe: var(--line-2);
+}
+.bug2k > .bug-mid {
+  --bug-stripe: var(--score);
+}
+.bug2k.bug-night-run > :is(.bug-team, .bug-mid) {
+  --bug-stripe: var(--night-run);
+  box-shadow: inset 0 -4px 0 var(--bug-stripe);
+}
+.bug2k.bug-night-senior > :is(.bug-team, .bug-mid) {
+  --bug-stripe: var(--night-senior);
+  box-shadow: inset 0 -4px 0 var(--bug-stripe);
+}
+.bug2k.bug-night-rivalry > :is(.bug-team, .bug-mid) {
+  box-shadow:
+    inset 0 -4px 0 var(--bug-stripe),
+    inset 0 -8px 0 var(--night-rival);
+}
+.bug2k.bug-night-run .bug-tag {
+  color: var(--night-run-ink);
+  background: var(--night-run);
+  border-color: var(--night-run);
+}
+.bug2k.bug-night-senior .bug-tag {
+  color: var(--night-senior-ink);
+  background: var(--night-senior);
+  border-color: var(--night-senior);
+}
+.bug2k.bug-night-rivalry .bug-tag {
+  box-shadow: inset 0 -3px 0 var(--night-rival);
+}
+.bug2k.bug-night-rivalry:not(.bug-night-run, .bug-night-senior) .bug-tag {
+  color: var(--night-rival);
+  border-color: var(--night-rival);
 }

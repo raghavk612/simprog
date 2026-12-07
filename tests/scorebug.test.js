@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { scorebugData, seasonTrack } from '../src/ui/scorebug.js';
+import { bugRecord } from '../src/ui/views/scoreBug.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 const season = () => {
@@ -46,4 +47,27 @@ test('a finished season has no next game', () => {
   const s = season();
   s.finished = true;
   assert.equal(scorebugData(s).next, null);
+});
+
+// While a finished game's last possession is still drawn (playback.js closingMatch), the save already holds its result:
+// the bug's record must not count it, or the record gives the result away before the play is in the gym.
+test('the live bug’s record leaves out the result of the game whose last play is still drawn', () => {
+  // Arrange: one game played to its last possession, then that possession
+  const s = season();
+  E.endBreak(s);
+  E.startMatch(s);
+  while (s.match.possession < E.RULES.regulation - 1) E.possession(s);
+  const before = bugRecord(s, false);
+  while (s.match) E.possession(s);
+  const last = s.results.at(-1);
+
+  // Act
+  const closing = bugRecord(s, true),
+    after = bugRecord(s, false);
+
+  // Assert
+  assert.deepEqual(before, { wins: 0, losses: 0 });
+  assert.deepEqual(closing, before, 'the record as it stood before the game');
+  assert.deepEqual(after, last.won ? { wins: 1, losses: 0 } : { wins: 0, losses: 1 });
+  assert.deepEqual(bugRecord({ wins: 2, losses: 1 }, true), { wins: 2, losses: 1 }, 'no results: as saved');
 });

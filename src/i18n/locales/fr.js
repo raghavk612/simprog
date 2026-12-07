@@ -547,7 +547,13 @@ export default {
     rebound: 'Rebond',
   },
   contest: { open: 'tir ouvert', tight: 'tir très défendu', contested: 'tir défendu' },
-  outcome: { made: 'réussi', miss: 'raté', block: 'contre', steal: 'interception' },
+  outcome: {
+    made: 'réussi',
+    miss: 'raté',
+    block: 'contre',
+    steal: 'interception',
+    turnover: 'balle perdue',
+  },
   impact: {
     repertoire: 'Répertoire de gestes',
     skill: 'Compétence',
@@ -557,6 +563,7 @@ export default {
     shotType: 'Type de tir',
     space: 'Espace',
     tactics: 'Tactique',
+    court: 'Avantage du terrain',
   },
   stats: {
     assists: 'Passes décisives',
@@ -686,6 +693,8 @@ export default {
       pctFull: 'Pourcentage de victoires',
       gb: 'Écart',
       gbFull: 'Matchs de retard sur le leader',
+      form: 'Forme',
+      formFull: 'Cinq derniers matchs, le plus récent en dernier',
     },
   },
   ending: {
@@ -914,6 +923,8 @@ export default {
       'Three.js affiche le jeu 3D ; des surcouches HTML accessibles gèrent les formulaires et les commandes de l’entraîneur. Les préfabriqués Unity ne s’exécutent pas dans le navigateur : les modèles sous licence inter-moteurs sont importés en GLB.',
     logos:
       'Logos des mascottes adverses fournis par l’équipe du projet à des fins d’identification ; les marques appartiennent à leurs écoles.',
+    rivalry:
+      'Soirées de match : faire de Juanita le rival de la ville des Kangs est un choix du jeu pour sa soirée de rivalité, pas une affirmation sur les vrais lycées.',
   },
   rules: {
     kicker: 'Le manuel de l’entraîneur',
@@ -1121,6 +1132,23 @@ export default {
       'Rebond… {{rebounder}}.',
       '{{rebounder}} nettoie le panneau.',
     ],
+    to: {
+      pass: '{{name}} rate sa passe… balle perdue.',
+      travel: '{{name}} déplace son pied de pivot… marcher, balle perdue.',
+      shotclock: 'Les 30 secondes expirent pour {{name}}… violation, balle perdue.',
+      offensive: '{{name}} fonce dans {{def}}… passage en force, balle perdue.',
+    },
+    foul: {
+      shooting: 'Faute de {{fouler}} sur le tir.',
+      andOne: 'Et un ! Faute de {{fouler}}.',
+      common: 'Faute de {{fouler}} au rebond.',
+      bonus: 'Faute de {{fouler}} au rebond… c’est la pénalité : deux lancers.',
+    },
+    ft: {
+      line: '{{name}} : {{made}} sur {{att}} aux lancers francs.',
+      andOne: '{{name}} convertit le lancer franc bonus.',
+      andOneMiss: '{{name}} manque le lancer franc bonus.',
+    },
   },
   // Decision-trail and result lines written by the simulation.
   log: {
@@ -1428,10 +1456,10 @@ export default {
     rpg: 'Rebonds par match',
     bpg: 'Contres par match',
     spg: 'Interceptions par match',
-    value: '{{name}} avec {{value}}',
     none: 'apparaîtra après votre premier match',
     note: 'Statistiques simulées de votre saison.',
     est: 'Estimations établies à partir de {{src}}. Vos statistiques prennent le relais après le premier match.',
+    open: 'Ouvrir le profil',
   },
   stat: {
     gp: 'MJ',
@@ -1467,6 +1495,10 @@ export default {
     starters: 'Titulaires',
     bench: 'Banc',
     team: 'Équipe',
+    ft: 'LF',
+    pf: 'FP',
+    fo: 'EX',
+    fouledOut: 'Exclu pour cinq fautes',
   },
   tier: { rookie: 'Recrue', standard: 'All-Star', elite: 'Temple de la renommée' },
   arch: {
@@ -1529,11 +1561,26 @@ export default {
   },
   bug: {
     aria: 'Tableau d’affichage',
-    q: 'Q{{n}}',
     ot: 'PROL',
-    poss: 'Poss. {{n}}',
     timeouts: '{{n}} temps morts restants',
     slogan: 'Toujours plus haut',
+    period: {
+      1: '1er',
+      2: '2e',
+      3: '3e',
+      4: '4e',
+    },
+    otN: '{{n}}e PROL',
+    shot: 'Poss.',
+    shotTitle: 'Chrono des tirs : secondes restantes au dernier tir',
+    fouls: 'Fautes',
+    bonus: 'Bonus',
+    call: {
+      pf1: '{{name}} : 1 faute.',
+      pf: '{{name}} : {{n}} fautes.',
+      bonusHome: 'Kangs : 5 fautes d’équipe, les visiteurs sont dans le bonus.',
+      bonusAway: 'Visiteurs : 5 fautes d’équipe, les Kangs sont dans le bonus.',
+    },
   },
   drill: {
     shooting: {
@@ -2178,7 +2225,6 @@ export default {
     set: '{{name}} est le capitaine.',
   },
   ach: {
-    kicker: 'Succès',
     title: 'Succès de la saison',
     count: '{{n}} sur {{of}} obtenus',
     progress: '{{n}} / {{of}}',
@@ -2203,6 +2249,7 @@ export default {
       },
       champion: { name: 'Champion Varsity', desc: 'Remportez le titre au niveau Varsity.' },
     },
+    case: 'Vitrine des trophées',
   },
   arc: {
     title: 'Évolution du joueur',
@@ -2365,15 +2412,17 @@ export default {
       'Type de tir : un dunk part jusqu’à {{hi}} pp mieux, un tir à trois points en retrait {{lo}} pp.',
     space: 'Espace : un tir ouvert ajoute jusqu’à {{n}} pp, un tir serré en retire jusqu’à {{n}} pp.',
     tactics:
-      'Tactique : {{scout}} pp une fois l’adversaire repéré, plus jusqu’à 4 pp selon vos réponses à la presse ou à la boîte de réception. Maintenant : {{pp}} pp.',
+      'Tactique : {{scout}} pp une fois l’adversaire repéré, et les balles perdues par match changent pour chaque équipe (visiteurs +{{to}}, Kangs −{{to}}) ; plus jusqu’à 4 pp selon vos réponses à la presse ou à la boîte de réception. Maintenant : {{pp}} pp.',
     repertoire:
       'Répertoire de gestes : les défenses lisent une équipe aux gestes limités. Avec tout l’arbre de compétences verrouillé, chaque tir des Kangs perd {{max}} pp, un peu moins à chaque geste débloqué. Maintenant : {{pp}} pp.',
-    diff: 'Difficulté : {{level}} modifie chaque tir des Kangs de {{pp}} pp.',
+    diff: 'Difficulté : {{level}} modifie chaque tir des Kangs de {{pp}} pp et chaque tir des visiteurs de {{opp}} pp, et les visiteurs perdent le ballon environ {{to}} fois de plus par match que les Kangs.',
     boost: 'Un temps mort ajoute {{n}} pp pour les possessions suivantes.',
     total:
       'Avec les moyennes actuelles, avant le type de tir et l’espace, un tir typique des Kangs est à environ {{n}} %.',
     note: 'Les interceptions et les contres sont décidés avant la probabilité de tir. C’est un modèle de jeu, pas une prédiction du vrai basket.',
     l: { base: 'Probabilité de départ', diff: 'Difficulté', boost: 'Temps mort', total: 'Tir typique' },
+    court:
+      "Avantage du terrain : le public vaut {{home}} pp aux tirs de l'équipe qui reçoit, {{big}} pp contre Juanita ou en phase à élimination. À l'extérieur, c'est l'adversaire qui en profite ; sur terrain neutre, personne. Prochain match : Kangs {{pp}} pp, visiteurs {{opp}} pp.",
   },
   code: {
     kicker: 'Code de saison',
@@ -2547,5 +2596,45 @@ export default {
   trend: {
     up: 'en hausse de {{n}} depuis la semaine dernière',
     down: 'en baisse de {{n}} depuis la semaine dernière',
+  },
+  standings: {
+    noForm: 'Aucun match enregistré',
+    up: {
+      one: 'Gagne {{n}} place',
+      many: 'Gagne {{n}} places',
+      other: 'Gagne {{n}} places',
+    },
+    down: {
+      one: 'Perd {{n}} place',
+      many: 'Perd {{n}} places',
+      other: 'Perd {{n}} places',
+    },
+  },
+  sub: {
+    sit: '{{a}} s’assoit avec {{pf}} fautes ; {{b}} entre.',
+    back: '{{a}} revient en jeu à la place de {{b}}.',
+    out: '{{a}} est exclu pour cinq fautes ; {{b}} entre.',
+    gone: '{{a}} est exclu pour cinq fautes.',
+    on: '{{a}} a cinq fautes, mais personne ne peut entrer : il continue de jouer.',
+    oppOut: '{{a}} est exclu pour cinq fautes.',
+    stay: '{{a}} est exclu pour cinq fautes ; {{b}} reste en jeu.',
+  },
+  stakes: {
+    opener: 'Match d’ouverture',
+    finale: 'Dernier match de la saison régulière',
+    senior: 'Soirée des seniors',
+    rivalry: 'Rivaux de la ville : {{opp}}',
+    run: 'Gagner ou rentrer',
+    clinchState: 'Gagnez et c’est le parcours de l’État',
+    clinchTitle: 'Gagnez et c’est le parcours du titre',
+    rivalryNight: 'Soirée de rivalité',
+  },
+  crowd: {
+    runUs: 'Les Kangs signent un {{n}}–0.',
+    runUsAn: 'Les Kangs signent un {{n}}–0.',
+    runThem: '{{opp}} signe un {{n}}–0.',
+    runThemAn: '{{opp}} signe un {{n}}–0.',
+    finalMinute: "Moins d'une minute à jouer, {{n}} points d'écart.",
+    finalMinuteTied: "Moins d'une minute à jouer, et c'est l'égalité.",
   },
 };

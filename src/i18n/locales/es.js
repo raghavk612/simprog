@@ -547,7 +547,13 @@ export default {
     rebound: 'Rebote',
   },
   contest: { open: 'tiro abierto', tight: 'tiro muy defendido', contested: 'tiro defendido' },
-  outcome: { made: 'anotado', miss: 'fallo', block: 'tapón', steal: 'robo' },
+  outcome: {
+    made: 'anotado',
+    miss: 'fallo',
+    block: 'tapón',
+    steal: 'robo',
+    turnover: 'pérdida',
+  },
   impact: {
     repertoire: 'Repertorio de movimientos',
     skill: 'Habilidad',
@@ -557,6 +563,7 @@ export default {
     shotType: 'Tipo de tiro',
     space: 'Espacio',
     tactics: 'Táctica',
+    court: 'Factor cancha',
   },
   stats: {
     assists: 'Asistencias',
@@ -686,6 +693,8 @@ export default {
       pctFull: 'Porcentaje de victorias',
       gb: 'JD',
       gbFull: 'Partidos detrás del líder',
+      form: 'Racha',
+      formFull: 'Últimos cinco partidos, el más reciente al final',
     },
   },
   ending: {
@@ -906,6 +915,8 @@ export default {
       'Three.js dibuja el juego 3D; las capas HTML accesibles gestionan los formularios y los controles del entrenador. Los prefabs de Unity no se ejecutan en el navegador: los modelos con licencia entre motores se importan como GLB.',
     logos:
       'Logotipos de las mascotas rivales aportados por el equipo del proyecto para su identificación; las marcas pertenecen a sus escuelas.',
+    rivalry:
+      'Noches de partido: que Juanita sea el rival de la ciudad de los Kangs es una elección del juego para su noche de rivalidad, no una afirmación sobre los colegios reales.',
   },
   rules: {
     kicker: 'El manual del entrenador',
@@ -1108,6 +1119,23 @@ export default {
       'Rebote… {{rebounder}}.',
       '{{rebounder}} limpia el tablero.',
     ],
+    to: {
+      pass: '{{name}} regala el pase… pérdida.',
+      travel: '{{name}} arrastra el pie… pasos, pérdida.',
+      shotclock: 'Se le acaba la posesión a {{name}}… violación de 30 segundos, pérdida.',
+      offensive: '{{name}} carga con el hombro contra {{def}}… falta en ataque, pérdida.',
+    },
+    foul: {
+      shooting: 'Falta de {{fouler}} en el tiro.',
+      andOne: '¡Y adicional! Falta de {{fouler}}.',
+      common: 'Falta de {{fouler}} en la lucha por el rebote.',
+      bonus: 'Falta de {{fouler}} en la lucha por el rebote… están en bonus: dos tiros.',
+    },
+    ft: {
+      line: '{{name}} anota {{made}} de {{att}} desde la línea.',
+      andOne: '{{name}} anota el tiro libre adicional.',
+      andOneMiss: '{{name}} falla el tiro libre adicional.',
+    },
   },
   // Decision-trail and result lines written by the simulation.
   log: {
@@ -1402,10 +1430,10 @@ export default {
     rpg: 'Rebotes por partido',
     bpg: 'Tapones por partido',
     spg: 'Robos por partido',
-    value: '{{name}} con {{value}}',
     none: 'aparecerá después de tu primer partido',
     note: 'Estadísticas simuladas de tu temporada.',
     est: 'Estimaciones basadas en {{src}}. Tus estadísticas toman el relevo tras el primer partido.',
+    open: 'Abrir perfil',
   },
   stat: {
     gp: 'PJ',
@@ -1441,6 +1469,10 @@ export default {
     starters: 'Titulares',
     bench: 'Banquillo',
     team: 'Equipo',
+    ft: 'TL',
+    pf: 'FP',
+    fo: 'EF',
+    fouledOut: 'Eliminado por faltas',
   },
   tier: { rookie: 'Novato', standard: 'All-Star', elite: 'Salón de la Fama' },
   arch: {
@@ -1503,11 +1535,26 @@ export default {
   },
   bug: {
     aria: 'Marcador',
-    q: 'C{{n}}',
     ot: 'PR',
-    poss: 'Pos. {{n}}',
     timeouts: 'quedan {{n}} tiempos muertos',
     slogan: 'Siempre en ascenso',
+    period: {
+      1: '1.º',
+      2: '2.º',
+      3: '3.º',
+      4: '4.º',
+    },
+    otN: '{{n}}PR',
+    shot: 'Pos.',
+    shotTitle: 'Reloj de posesión: segundos que quedaban en el último tiro',
+    fouls: 'Faltas',
+    bonus: 'Bonus',
+    call: {
+      pf1: '{{name}}: 1 falta.',
+      pf: '{{name}}: {{n}} faltas.',
+      bonusHome: 'Kangs: 5 faltas de equipo, los visitantes están en bonus.',
+      bonusAway: 'Visitantes: 5 faltas de equipo, los Kangs están en bonus.',
+    },
   },
   drill: {
     shooting: {
@@ -2118,7 +2165,6 @@ export default {
     set: '{{name}} es el capitán.',
   },
   ach: {
-    kicker: 'Logros',
     title: 'Logros de la temporada',
     count: '{{n}} de {{of}} conseguidos',
     progress: '{{n}} / {{of}}',
@@ -2140,6 +2186,7 @@ export default {
       },
       champion: { name: 'Campeón del Varsity', desc: 'Gana el título en el nivel Varsity.' },
     },
+    case: 'Vitrina de trofeos',
   },
   arc: {
     title: 'Evolución del jugador',
@@ -2296,15 +2343,17 @@ export default {
     shotType: 'Tipo de tiro: un mate parte hasta {{hi}} pp mejor, un triple con paso atrás {{lo}} pp.',
     space: 'Espacio: un tiro abierto suma hasta {{n}} pp y uno marcado resta hasta {{n}} pp.',
     tactics:
-      'Tácticas: {{scout}} pp una vez explorado el rival, más hasta 4 pp por respuestas de prensa o bandeja. Ahora: {{pp}} pp.',
+      'Tácticas: {{scout}} pp una vez explorado el rival, y las pérdidas por partido cambian para cada equipo (visitantes +{{to}}, Kangs −{{to}}); más hasta 4 pp por respuestas de prensa o bandeja. Ahora: {{pp}} pp.',
     repertoire:
       'Repertorio de movimientos: las defensas leen a un equipo con pocos movimientos. Con todo el árbol de habilidades bloqueado, cada tiro de los Kangs pierde {{max}} pp, menos con cada movimiento que desbloqueas. Ahora: {{pp}} pp.',
-    diff: 'Dificultad: {{level}} cambia cada tiro de los Kangs en {{pp}} pp.',
+    diff: 'Dificultad: {{level}} cambia cada tiro de los Kangs en {{pp}} pp y cada tiro visitante en {{opp}} pp, y los visitantes pierden el balón unas {{to}} veces más por partido que los Kangs.',
     boost: 'Un tiempo muerto suma {{n}} pp durante las siguientes posesiones.',
     total:
       'Con los promedios de hoy y antes del tipo de tiro y el espacio, un tiro típico de los Kangs ronda el {{n}} %.',
     note: 'Los robos y los tapones se deciden antes de la probabilidad de tiro. Es un modelo de juego, no una predicción del baloncesto real.',
     l: { base: 'Probabilidad inicial', diff: 'Dificultad', boost: 'Tiempo muerto', total: 'Tiro típico' },
+    court:
+      'Factor cancha: el público da {{home}} pp a los tiros del local, {{big}} pp contra Juanita o en la fase eliminatoria. Fuera de casa lo recibe el local; en campo neutral, nadie. Próximo partido: Kangs {{pp}} pp, visitantes {{opp}} pp.',
   },
   code: {
     kicker: 'Código de temporada',
@@ -2478,5 +2527,45 @@ export default {
   trend: {
     up: 'sube {{n}} desde la semana pasada',
     down: 'baja {{n}} desde la semana pasada',
+  },
+  standings: {
+    noForm: 'Sin partidos registrados',
+    up: {
+      one: 'Sube {{n}} puesto',
+      many: 'Sube {{n}} puestos',
+      other: 'Sube {{n}} puestos',
+    },
+    down: {
+      one: 'Baja {{n}} puesto',
+      many: 'Baja {{n}} puestos',
+      other: 'Baja {{n}} puestos',
+    },
+  },
+  sub: {
+    sit: '{{a}} se sienta con {{pf}} faltas; entra {{b}}.',
+    back: '{{a}} vuelve a la pista por {{b}}.',
+    out: '{{a}} queda eliminado por faltas; entra {{b}}.',
+    gone: '{{a}} queda eliminado por faltas.',
+    on: '{{a}} tiene cinco faltas, pero no hay nadie para entrar: sigue jugando.',
+    oppOut: '{{a}} queda eliminado por faltas.',
+    stay: '{{a}} queda eliminado por faltas; {{b}} sigue en pista.',
+  },
+  stakes: {
+    opener: 'Inicio de temporada',
+    finale: 'Cierre de la temporada regular',
+    senior: 'Noche de despedida',
+    rivalry: 'Rivales de la ciudad: {{opp}}',
+    run: 'Ganar o irse a casa',
+    clinchState: 'Gana y entras en la fase estatal',
+    clinchTitle: 'Gana y entras en la fase por el título',
+    rivalryNight: 'Noche de rivalidad',
+  },
+  crowd: {
+    runUs: 'Parcial de {{n}}–0 para los Kangs.',
+    runUsAn: 'Parcial de {{n}}–0 para los Kangs.',
+    runThem: 'Parcial de {{n}}–0 para {{opp}}.',
+    runThemAn: 'Parcial de {{n}}–0 para {{opp}}.',
+    finalMinute: 'Menos de un minuto por jugar y {{n}} puntos de diferencia.',
+    finalMinuteTied: 'Menos de un minuto por jugar, y empatados.',
   },
 };

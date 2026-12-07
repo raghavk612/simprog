@@ -1391,35 +1391,7 @@ body.live-match .workspace > footer {
   padding: 8px;
   border-radius: 4px;
 }
-/* Season leaders (ESPN-style) */
-.leaders {
-  list-style: none;
-  margin: 6px 0 10px;
-  padding: 0;
-  display: grid;
-  gap: 9px;
-}
-.leaders li {
-  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
-  line-height: 1.45;
-  padding-left: 16px;
-  position: relative;
-}
-.leaders li::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: 0.6em;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--purple);
-}
-.leaders b {
-  font-weight: 800;
-}
-/* a player's name that opens their profile (leaders, Season data, the live box score) */
-.leader-link,
+/* a player's name that opens their profile (Season data, the live box score) */
 .player-link {
   background: none;
   border: 0;
@@ -1525,7 +1497,7 @@ body.live-match .workspace > footer {
   text-align: left;
 }
 .box-score td {
-  padding: 7px 8px;
+  padding: 7px 6px; /* eleven columns (FT and PF) fit the result dialog on a laptop */
 }
 .box-score .box-player {
   text-align: left;
@@ -1548,6 +1520,19 @@ body.live-match .workspace > footer {
 }
 .box-score.compact .box-pos {
   display: none;
+}
+/* On a phone the live box score's six numbers (PF included) fit beside a long name: the name gives way. */
+@media (max-width: 760px) {
+  .box-score.compact td {
+    padding: 6px 4px;
+  }
+  .box-score.compact .box-name {
+    display: inline-block;
+    max-width: 8.5em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+  }
 }
 .opp-roster {
   font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
@@ -2727,6 +2712,92 @@ button kbd.key.kw {
   bottom: -22px;
   color: var(--on-accent);
   background: var(--accent);
+}
+/* Team fouls this period under each side, and the bonus when the other side has five (views/scoreBug.js). */
+.bug2k .bug-fouls {
+  position: absolute;
+  bottom: -22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  font: 700 calc(11px * var(--ts, 1) * var(--ls, 1)) var(--display);
+  text-transform: uppercase;
+  color: var(--ink-2);
+  background: var(--page);
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+}
+.bug2k .bug-fouls.home {
+  left: 14px;
+}
+.bug2k .bug-fouls.away {
+  right: 14px;
+}
+.bug2k .bug-fouls b {
+  font-weight: 900;
+  color: var(--ink);
+}
+.bug2k .bug-bonus {
+  padding: 0 5px;
+  border-radius: 3px;
+  font-style: normal;
+  font-weight: 900;
+  color: var(--on-score);
+  background: var(--score);
+}
+.bug2k .bug-bonus[hidden] {
+  display: none;
+}
+/* The game clock with the shot clock beside it, as a broadcast bug shows them. */
+.bug2k .bug-clock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bug2k .bug-mid .bug-shot {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1px 4px;
+  border: 1px solid var(--score);
+  border-radius: 3px;
+  font: 800 calc(13px * var(--ts, 1) * var(--ls, 1))/1 var(--display);
+  color: var(--score);
+}
+/* the shot clock's label over its number, so the figure beside the clock says what it is (a phone has no tooltip) */
+.bug2k .bug-mid .bug-shot i {
+  font: 700 calc(9px * var(--ts, 1) * var(--ls, 1))/1.1 var(--display);
+  font-style: normal;
+  color: var(--ink-2);
+  text-transform: uppercase;
+}
+.bug2k .bug-mid .bug-shot b {
+  font-weight: 800;
+}
+@media (max-width: 760px) {
+  .bug2k .bug-clock {
+    gap: 3px;
+  }
+  .bug2k .bug-mid .bug-shot {
+    padding: 0 2px;
+    font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
+  }
+  .bug2k .bug-mid .bug-shot i {
+    font-size: calc(8px * var(--ts, 1) * var(--ls, 1));
+  }
+  .bug2k .bug-fouls {
+    left: auto;
+    padding: 1px 5px;
+    font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
+  }
+  .bug2k .bug-fouls.home {
+    left: 4px;
+  }
+  .bug2k .bug-fouls.away {
+    right: 4px;
+  }
 }
 @media (max-width: 760px) {
   .live-match .score-strip.bug2k {
@@ -3917,6 +3988,19 @@ img.opp-badge:not(.ph) {
   border-color: var(--bad);
   color: var(--bad);
 }
+/* A player with five fouls in the box score (views/boxScore.js). */
+.box-out {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--bad-soft);
+  color: var(--bad);
+  border: 1px solid var(--bad);
+  font: 800 0.7em var(--display);
+  text-decoration: none;
+  vertical-align: middle;
+}
 .cap-badge {
   display: inline-grid;
   place-items: center;
@@ -3968,60 +4052,7 @@ img.opp-badge:not(.ph) {
 .kit-options .kit.selected {
   box-shadow: 0 0 0 3px var(--score);
 }
-/* Achievements (journal), development arcs (roster card, profile) and tryout scouting. Sizes follow the text-size setting. */
-.ach-list {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-}
-.ach-list li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: start;
-  padding: 10px 12px;
-  border-radius: 4px;
-  border: 1px solid var(--line);
-  background: var(--panel-2);
-}
-.ach-list li.earned {
-  border-color: var(--score);
-  background: var(--warn-soft);
-}
-.ach-list li.locked {
-  border-style: dashed;
-}
-.ach-list li.locked strong,
-.ach-list li.locked .ach-mark {
-  color: var(--ink-2);
-}
-.ach-mark {
-  font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
-  line-height: 1.1;
-  color: var(--score);
-}
-.ach-list strong {
-  display: block;
-  font: 800 calc(15px * var(--ts, 1) * var(--ls, 1))/1.25 var(--display);
-}
-.ach-list small {
-  display: block;
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-  color: var(--ink-2);
-}
-.ach-state {
-  font: 800 calc(11px * var(--ts, 1) * var(--ls, 1)) var(--display);
-  padding: 3px 8px;
-  border-radius: 99px;
-  border: 1px solid currentColor;
-  color: var(--ink-2);
-  white-space: nowrap;
-}
-.ach-list li.earned .ach-state {
-  color: var(--score);
-}
+/* Development arcs (roster card, profile) and tryout scouting. Sizes follow the text-size setting. */
 .arc {
   flex-basis: 100%;
   display: grid;
@@ -5099,31 +5130,6 @@ dialog:has(.unlock-pop) {
   width: 72px;
   height: 38px;
   background: url('/images/locked-stamp.png') center/contain no-repeat;
-  pointer-events: none;
-}
-.ach-list li.locked {
-  position: relative;
-  padding-right: 88px;
-}
-/* a locked achievement keeps its goal and progress readable: a small LOCKED stamp in the corner (as on the jersey
-   kits) shows the state, the word stays for screen readers, and the text keeps full contrast in its quieter ink */
-.ach-list li.locked .ach-state {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-.ach-list li.locked::after {
-  content: '';
-  position: absolute;
-  right: 8px;
-  top: 8px;
-  width: 72px;
-  height: 38px;
-  background: url('/images/locked-stamp.png') center/contain no-repeat;
-  opacity: 0.85;
   pointer-events: none;
 }
 .unlock-pop .up-lock {

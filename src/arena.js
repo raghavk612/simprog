@@ -23,6 +23,7 @@ import { loadOpponentLogo } from './logos.js';
 import { BroadcastLook } from './broadcast.js';
 import { Director } from './director.js';
 import { PerfHud, perfWanted } from './perfHud.js';
+import { bounceLevel } from './crowd.js';
 import { gymMethods } from './arena/gym.js';
 import { castMethods } from './arena/cast.js';
 import { ballMethods } from './arena/ball.js';
@@ -198,11 +199,14 @@ export class Arena {
       this.applyLevel();
     }
   }
-  score(home, away) {
+  score(home, away, index = this.boardIndex ?? 0, resolved = this.boardResolved ?? false) {
     this.boardHome = home;
     this.boardAway = away;
+    // the clip being drawn and whether its outcome is out: the board shows nothing that clip has not shown
+    this.boardIndex = index;
+    this.boardResolved = resolved;
     if (!this.boardCanvas) return;
-    const data = scoreboardData(this.state, home, away, this.event);
+    const data = scoreboardData(this.state, home, away, this.event, index, resolved);
     this.oppAsked ??= new Set();
     if (!this.oppAsked.has(data.opponent)) {
       this.oppAsked.add(data.opponent);
@@ -294,9 +298,11 @@ export class Arena {
       if (titled && !still) this.titleClock = (this.titleClock || 0) + dt;
     }
     this.frameDt = this.event && this.paused ? 0 : dt * (this.event ? (this.speed || 1) * this.slowMo() : 1);
-    // the crowd breathes and sways, and bounces for a few seconds after a Kangs basket (still with reduced motion)
+    // the crowd breathes and sways, and bounces for a few seconds after a Kangs basket, higher in a tense game and a
+    // little all the time in a close finish (crowdLevel: set by the live game, null otherwise; crowd.js bounceLevel)
+    // (still with reduced motion)
     this.cheer = this.motion ? (this.cheer || 0) * Math.exp(-dt * 0.7) : 0;
-    this.fans?.update(this.motion ? dt : 0, Math.min(1, this.cheer * 1.6));
+    this.fans?.update(this.motion ? dt : 0, this.motion ? bounceLevel(this.cheer, this.crowdLevel) : 0);
     // One continuous stride/dribble clock, so legs and arms never jump when a clip restarts.
     this.gait =
       (this.gait || 0) +

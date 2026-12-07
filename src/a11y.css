@@ -72,7 +72,6 @@
     .rail-card h2,
     .strip-wrap h2,
     .journal-cols > .card > h2,
-    .rail-tag,
     .sc-tag,
     .rail-facts dt,
     .bracket-seed small,
@@ -105,6 +104,7 @@
     .gd-name,
     .gd-vs,
     .gd-where,
+    .gd-stakes > span,
     .gd-h,
     .gd-row > dt,
     .gd-n,
@@ -165,7 +165,21 @@
     .sf-stat > b,
     .sf-unit,
     .sf-card .sf-buy,
-    .sf-stamp
+    .sf-stamp,
+    .lg-h,
+    .lg-table .lg-head th,
+    .lg-rank b,
+    .lg-name,
+    .ld-stat,
+    .ld-name,
+    .ld-val,
+    .tc-kicker,
+    .tc-name,
+    .tc-state,
+    .mu-name,
+    .mu-plate,
+    .mu-where,
+    .mu-score
   ) {
   font-style: normal;
   font-synthesis-style: none;
@@ -325,6 +339,13 @@ html.a11y-high-contrast :is(#arena, .landing, body.live-match .content, .d3-stag
   --ses-bond: #ff8cbd;
   --ses-fundraise: #7bd94a;
   --ses-film: #ff8f9b;
+  /* Game nights (theme.css --night-*): 7:1 or better on the black page, black ink on the fills. */
+  --night-run: #ffe28a;
+  --night-run-ink: #000000;
+  --night-rival: #ff8f9b;
+  --night-rival-ink: #000000;
+  --night-senior: #ffffff;
+  --night-senior-ink: #000000;
 }
 .a11y-high-contrast body {
   background: #000;
@@ -403,8 +424,7 @@ html.a11y-high-contrast :is(#arena, .landing, body.live-match .content, .d3-stag
   border: 2px solid #fff;
 }
 .a11y-high-contrast .box-score,
-.a11y-high-contrast .team-compare,
-.a11y-high-contrast .leaders-card {
+.a11y-high-contrast .team-compare {
   background: #000 !important;
 }
 .a11y-high-contrast *:focus-visible {
@@ -538,6 +558,28 @@ button.small,
 .a11y-high-contrast .bug-tag,
 .a11y-high-contrast .bug-slogan {
   color: #fff !important;
+}
+/* Game nights: a filled tag keeps its own ink on its night colour (theme.css). */
+.a11y-high-contrast .bug2k.bug-night-run .bug-tag {
+  color: var(--night-run-ink) !important;
+}
+.a11y-high-contrast .bug2k.bug-night-senior .bug-tag {
+  color: var(--night-senior-ink) !important;
+}
+.a11y-high-contrast .gd-stakes > span {
+  clip-path: none; /* the slant would clip the edge away */
+  outline: 1px solid var(--ink);
+  outline-offset: -1px;
+}
+.a11y-high-contrast .bug2k .bug-fouls {
+  color: #fff !important;
+  background: #000 !important;
+  border: 2px solid #fff !important;
+}
+.a11y-high-contrast .bug2k .bug-bonus,
+.a11y-high-contrast .box-out {
+  color: #000 !important;
+  background: #ffe28a !important;
 }
 .a11y-high-contrast .bug2k .bug-to i {
   background: #555;
@@ -1118,20 +1160,11 @@ dialog:has(.settings) .modal-content {
   color: #fff !important;
 }
 
-/* Achievements, development arcs and scouting in high contrast: borders and words carry the meaning, never colour alone. */
-.a11y-high-contrast .ach-list li {
-  background: #000 !important;
-  border: 2px dashed #fff !important;
-}
-.a11y-high-contrast .ach-list li.earned {
-  border: 3px solid #fff !important;
-}
-.a11y-high-contrast .ach-list li *,
+/* Development arcs and scouting in high contrast: borders and words carry the meaning, never colour alone. */
 .a11y-high-contrast .arc,
 .a11y-high-contrast .arc * {
   color: #fff !important;
 }
-.a11y-high-contrast .ach-state,
 .a11y-high-contrast .arc-tag {
   border: 2px solid #fff !important;
   background: #000 !important;
@@ -1872,6 +1905,7 @@ dialog:has(.settings) .modal-content {
   .gd-mu,
   .gd-ready,
   .gd-where,
+  .gd-stakes > span,
   .gd-plan-badge,
   .gd-plan-check,
   .gd-bar,
@@ -2555,6 +2589,196 @@ dialog:has(.settings) .modal-content {
   }
   .sf-pips i.on,
   .sf-coin {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+/* ---- The Standings page and the rail's matchup cards (src/ui/css/standings.css, matchup.css) in high contrast and
+   forced colours: every plate is the page's black in an outline, and words and outlines carry what gold and tone did.
+   The Kangs' row has the thick gold edge (and still says "you"); a win and a loss are their letters; an earned trophy
+   keeps its gold and a locked one is a dashed outline, each with its state in words. ---- */
+.a11y-high-contrast .lg-table :is(th, td) {
+  border: 0 !important;
+  background: none !important;
+}
+.a11y-high-contrast :is(.lg-row, .ld-card)::before {
+  border: 1px solid var(--ink);
+  background: var(--page);
+  box-shadow: none;
+}
+.a11y-high-contrast .lg-row .lg-rank::before {
+  border-right: 1px solid var(--ink);
+  background: none;
+}
+.a11y-high-contrast .lg-row.you {
+  color: var(--ink);
+}
+.a11y-high-contrast .lg-row.you::before {
+  border: 4px solid var(--score);
+}
+.a11y-high-contrast .lg-row.you .lg-rank::before {
+  border-right-color: var(--score);
+}
+.a11y-high-contrast .lg-row.you .lg-move {
+  color: var(--score);
+}
+.a11y-high-contrast .lg-dot:is(.w, .l) {
+  background: var(--page);
+}
+.a11y-high-contrast .lg-row.you .lg-dot:not(.w, .l) {
+  border-color: var(--ink);
+}
+.a11y-high-contrast .ld-card::after {
+  background: var(--ink);
+}
+.a11y-high-contrast .ld-port {
+  border-right-color: var(--ink);
+}
+.a11y-high-contrast .tc {
+  --tc-rim: var(--ink);
+}
+.a11y-high-contrast .tc::after {
+  background: var(--page);
+}
+.a11y-high-contrast .mu::before {
+  border: 2px solid var(--ink);
+  background: var(--page);
+  clip-path: none;
+}
+.a11y-high-contrast .tc-kicker {
+  color: var(--score);
+}
+.a11y-high-contrast .tc-item.earned .tc-stand {
+  border-bottom-color: var(--score);
+}
+.a11y-high-contrast .tc-item.earned .tc-glow {
+  display: none;
+}
+.a11y-high-contrast .tc-item.locked :is(.tc-m, .tc-s, .tc-l) {
+  fill: var(--page);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+.a11y-high-contrast .tc-item.locked .tc-o {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+.a11y-high-contrast :is(.tc-tally, .tc-item .tc-desc, .tc-state, .mu-where, .mu-score) {
+  color: var(--ink);
+}
+.a11y-high-contrast .tc-state {
+  border-color: var(--ink);
+}
+.a11y-high-contrast .tc-item.earned .tc-state {
+  border-color: var(--score);
+  background: var(--score);
+  color: var(--page);
+}
+.a11y-high-contrast .tc-bar {
+  outline: 1px solid var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast .tc-bar > i {
+  background: var(--ink);
+}
+.a11y-high-contrast .mu-plate {
+  color: var(--page);
+}
+.a11y-high-contrast .mu-plate::before {
+  background: var(--ink);
+}
+.a11y-high-contrast .mu-plate.mu-loss {
+  color: var(--ink);
+}
+.a11y-high-contrast .mu-plate.mu-loss::before {
+  border: 2px solid var(--ink);
+  background: var(--page);
+}
+/* Simplified interface: no glow round the Kangs' row or behind an earned trophy, and no kicker over the case. */
+.a11y-simple .lg-row.you::before {
+  box-shadow: none;
+}
+.a11y-simple :is(.tc-item.earned .tc-glow, .tc-kicker) {
+  display: none;
+}
+@media (forced-colors: active) {
+  .lg-h::before,
+  .ld-card::after,
+  .tc-item.earned .tc-glow {
+    display: none;
+  }
+  :is(.lg-row, .ld-card)::before {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+  .lg-row .lg-rank::before {
+    border-right: 1px solid CanvasText;
+  }
+  .lg-row.you::before {
+    border: 4px solid Highlight;
+  }
+  .lg-row.you .lg-rank::before {
+    border-right-color: Highlight;
+  }
+  :is(.lg-crest, .mu-crest, .ld-port) {
+    forced-color-adjust: none;
+  }
+  .tc::before {
+    display: none;
+  }
+  .tc::after,
+  .mu::before {
+    inset: 0;
+    border: 2px solid CanvasText;
+    clip-path: none;
+  }
+  .tc-stand {
+    border-bottom-color: CanvasText;
+    box-shadow: none;
+  }
+  .tc-item.earned .tc-stand {
+    border-bottom-color: Highlight;
+  }
+  .tc-item.earned :is(.tc-m, .tc-s) {
+    fill: Highlight;
+  }
+  .tc-item.earned .tc-l {
+    fill: Canvas;
+  }
+  .tc-item.earned .tc-o {
+    stroke: Highlight;
+  }
+  .tc-item.locked :is(.tc-m, .tc-s, .tc-l) {
+    fill: Canvas;
+    stroke: GrayText;
+    stroke-width: 1.5;
+    stroke-dasharray: 3 2;
+  }
+  .tc-item.locked .tc-o {
+    stroke: GrayText;
+    stroke-width: 1.5;
+    stroke-dasharray: 3 2;
+  }
+  .tc-item.earned .tc-state,
+  .mu-plate:not(.mu-loss) {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .mu-plate:not(.mu-loss)::before {
+    display: none;
+  }
+  .mu-plate.mu-loss::before {
+    border: 1px solid CanvasText;
+  }
+  .tc-bar {
+    border: 1px solid CanvasText;
+  }
+  .tc-bar > i {
     forced-color-adjust: none;
     background: CanvasText;
   }

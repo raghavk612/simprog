@@ -112,7 +112,10 @@ test('Nutrition plan adds energy after a game and Tutor center halves the GPA lo
     gb = b.players.map(p => p.gpa);
   play(a);
   play(b);
-  const pa = a.players.find(p => p.games > 0 && b.players.find(q => q.id === p.id).games > 0);
+  // a player in the rotation (a bench player who only covered for foul trouble rests like the bench)
+  const pa = a.players.find(
+    p => p.minutes > 0 && p.games > 0 && b.players.find(q => q.id === p.id && q.minutes > 0).games > 0,
+  );
   const pb = b.players.find(p => p.id === pa.id);
   assert.ok(pa && pb.games === pa.games);
   const lostA = ga[a.players.indexOf(pa)] - pa.gpa;
@@ -228,6 +231,9 @@ test('the next-step nudge follows its priority order', () => {
   const g = game();
   E.endBreak(g);
   play(g);
+  // Since the foul rules a game can leave a starter hurt or too tired to play, and an ineligible starter ('issues')
+  // would come before the press room: fix the lineup so this test checks the steps after a game, not the lineup check.
+  E.autoLineup(g);
   g.press = null;
   assert.equal(E.nextStep(g).id, 'press');
   g.press = { week: g.week, questions: [], done: true };
@@ -275,8 +281,8 @@ test('the written-out shot model reproduces the chance of simulated Kangs shots'
   }
   const snap = E.modelSnapshot(game());
   assert.equal(snap.base, 43);
-  assert.equal(snap.miss, -4);
-  assert.equal(snap.threeMiss, -7);
+  assert.equal(snap.miss, -7.5);
+  assert.equal(snap.threeMiss, -4.5);
   assert.equal(snap.min, 16);
   assert.equal(snap.max, 86);
   assert.ok(snap.before > 16 && snap.before < 86);

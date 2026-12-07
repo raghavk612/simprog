@@ -1,5 +1,5 @@
 // The game screens' motion (the spec's "Motion"): the limits, which game.css's --t-* tokens repeat; helpers that play a
-// motion once and hold its end (play once, flight, count); ending every one at once on any input; and the hold and drag
+// motion once and hold its end (play once, flight, flip, count); ending every one at once on any input; and the hold and drag
 // maths that hold.js and drag.js follow. No DOM access at import, so tests import it: the helpers touch the page only
 // when they are called.
 //
@@ -273,6 +273,44 @@ export function flight(fromRect, toEl, { ms = MOTION_MS.flight, hop = 24 } = {})
   return { finish: land };
 }
 const isBox = r => !!r && ['left', 'top', 'width', 'height'].every(k => Number.isFinite(r[k]));
+
+// FLIP (first, last, invert, play): each of `els` starts over the viewport box it had before a change and moves home
+// over ms. `first(el)` gives that box (a rect taken before a render, or worked out from where the element used to
+// stand), or null for one that stays put. Transform only: a translate that ends at none, so an element that flips has
+// no transform of its own. Each stays where the page put it, so it takes presses all the way. `delay` holds them at
+// their old boxes first (while a screen change shows the page). Nothing under reduced motion, and any input lands
+// them all; so does a timer of its own, should their animations never report an end (an element taken off the page
+// mid-move). Returns whether anything moves.
+export function flip(els, first, { ms = MOTION_MS.flight, delay = 0 } = {}) {
+  const moves = [...els]
+    .map(el => {
+      const was = first(el),
+        now = isBox(was) ? el.getBoundingClientRect() : null;
+      return now ? { el, dx: was.left - now.left, dy: was.top - now.top } : null;
+    })
+    .filter(m => m && (m.dx || m.dy));
+  if (!moves.length || !(ms > 0) || reducedMotion(moves[0].el.ownerDocument)) return false;
+  const anims = moves.map(({ el, dx, dy }) =>
+    el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
+      duration: ms,
+      delay,
+      fill: 'backwards',
+      easing: EASE,
+    }),
+  );
+  const over = () => {
+    if (!playing.delete(land)) return false;
+    clearTimeout(late);
+    return true;
+  };
+  const land = () => {
+    if (over()) for (const a of anims) a.finish();
+  };
+  const late = setTimeout(land, delay + ms + MOTION_MS.feedback); // a backstop, should no end ever come
+  playing.add(land);
+  Promise.all(anims.map(a => a.finished)).then(over, over);
+  return true;
+}
 // Keyframes for a copy laid over `to` (transform origin at its top left) that starts over `from` and arcs `hop` px up.
 function hopFrames(from, to, hop) {
   const dx = from.left - to.left,

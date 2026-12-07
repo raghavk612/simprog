@@ -158,6 +158,7 @@ export function credits() {
         <li>
           ${t('credits.fbla', { event: link('https://www.fbla.org/competitive-events/computer-game-simulation-programming/', 'FBLA event'), guidelines: link('https://greektrack-fbla-public.s3.us-east-1.amazonaws.com/files/1/High%20School%20Competitive%20Events%20Resources/Individual%20Guidelines/Presentation%20Events/Computer-Game-Simulation-Programming.pdf', '2026–27') })}
         </li>
+        <li>${t('credits.rivalry')}</li>
         <li>${t('credits.ecoquest', { link: link('https://github.com/Rishboy39/EcoQuest', 'EcoQuest') })}</li>
       </ul>
       <p>${t('credits.generated')}</p>

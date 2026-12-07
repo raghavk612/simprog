@@ -512,7 +512,13 @@ export default {
     rebound: '篮板',
   },
   contest: { open: '空位出手', tight: '贴身防守下出手', contested: '有人防守下出手' },
-  outcome: { made: '命中', miss: '未中', block: '盖帽', steal: '抢断' },
+  outcome: {
+    made: '命中',
+    miss: '未中',
+    block: '盖帽',
+    steal: '抢断',
+    turnover: '失误',
+  },
   impact: {
     repertoire: '招式储备',
     skill: '技能',
@@ -522,6 +528,7 @@ export default {
     shotType: '投篮类型',
     space: '空间',
     tactics: '战术',
+    court: '主场优势',
   },
   stats: { assists: '助攻', blocks: '盖帽', steals: '抢断', rebounds: '篮板', title: '球队统计' },
   replay: {
@@ -634,6 +641,8 @@ export default {
       pctFull: '胜率',
       gb: '胜差',
       gbFull: '落后榜首的场数',
+      form: '近况',
+      formFull: '最近五场比赛，最新的在最后',
     },
   },
   ending: {
@@ -849,6 +858,7 @@ export default {
     render:
       'Three.js 负责渲染 3D 游戏；无障碍的 HTML 层负责表单和教练操作。Unity 预制件不会在浏览器中运行：获得许可的跨引擎模型以 GLB 格式导入。',
     logos: '对手校吉祥物标志由项目团队提供，仅用于识别；商标归各校所有。',
+    rivalry: '比赛之夜：把 Juanita 设为 Kangs 的同城对手是游戏为对手之夜所做的选择，并非对真实学校的说法。',
   },
   rules: {
     kicker: '教练手册',
@@ -1025,6 +1035,23 @@ export default {
     },
     assist: ['{{helper}}这球传得漂亮。', '{{helper}}送出助攻。', '{{helper}}的妙传！'],
     rebound: ['{{rebounder}}抢下篮板。', '篮板球……{{rebounder}}。', '{{rebounder}}收下篮板。'],
+    to: {
+      pass: '{{name}}传球失误……失误。',
+      travel: '{{name}}中枢脚移动……走步，失误。',
+      shotclock: '{{name}}的进攻时间用完……30秒违例，失误。',
+      offensive: '{{name}}用肩膀撞向{{def}}……进攻犯规，失误。',
+    },
+    foul: {
+      shooting: '{{fouler}}投篮犯规。',
+      andOne: '打进还加罚！{{fouler}}犯规。',
+      common: '{{fouler}}在争抢篮板时犯规。',
+      bonus: '{{fouler}}在争抢篮板时犯规……全队犯规已满，罚球两次。',
+    },
+    ft: {
+      line: '{{name}}罚球{{att}}中{{made}}。',
+      andOne: '{{name}}加罚命中。',
+      andOneMiss: '{{name}}加罚未中。',
+    },
   },
   // Decision-trail and result lines written by the simulation.
   log: {
@@ -1283,10 +1310,10 @@ export default {
     rpg: '场均篮板',
     bpg: '场均盖帽',
     spg: '场均抢断',
-    value: '{{name}}，{{value}}',
     none: '将在你的第一场比赛后出现',
     note: '来自你赛季的模拟统计数据。',
     est: '估算基于{{src}}。第一场比赛后将改用你的统计数据。',
+    open: '打开资料',
   },
   stat: {
     gp: '场次',
@@ -1317,6 +1344,10 @@ export default {
     starters: '首发',
     bench: '替补',
     team: '全队',
+    ft: '罚球',
+    pf: '犯规',
+    fo: '离场',
+    fouledOut: '五犯离场',
   },
   tier: { rookie: '新秀', standard: '全明星', elite: '名人堂' },
   arch: {
@@ -1372,11 +1403,26 @@ export default {
   },
   bug: {
     aria: '记分牌',
-    q: '第{{n}}节',
     ot: '加时',
-    poss: '回合 {{n}}',
     timeouts: '剩余 {{n}} 次暂停',
     slogan: '永远向上',
+    period: {
+      1: '第1节',
+      2: '第2节',
+      3: '第3节',
+      4: '第4节',
+    },
+    otN: '加时{{n}}',
+    shot: '进攻',
+    shotTitle: '进攻计时：最后一次出手时剩余的秒数',
+    fouls: '犯规',
+    bonus: '罚球线',
+    call: {
+      pf1: '{{name}}：1次犯规。',
+      pf: '{{name}}：{{n}}次犯规。',
+      bonusHome: 'Kangs：全队5次犯规，客队进入罚球状态。',
+      bonusAway: '客队：全队5次犯规，Kangs进入罚球状态。',
+    },
   },
   drill: {
     shooting: {
@@ -1921,7 +1967,6 @@ export default {
     set: '{{name}} 是队长。',
   },
   ach: {
-    kicker: '成就',
     title: '赛季成就',
     count: '已获得 {{n}} / {{of}}',
     progress: '{{n}} / {{of}}',
@@ -1937,6 +1982,7 @@ export default {
       fullStrength: { name: '全员满状态', desc: '五名首发体力均不低于 80 开始比赛。' },
       champion: { name: '校队冠军', desc: '在 Varsity 级别夺冠。' },
     },
+    case: '奖杯陈列柜',
   },
   arc: {
     title: '成长轨迹',
@@ -2089,14 +2135,17 @@ export default {
     chemistry: '球队化学反应高于或低于 60 的部分乘 0.1。现在是 {{v}}：{{pp}} pp。',
     shotType: '出手类型：扣篮起点最多好 {{hi}} pp，后撤步三分则为 {{lo}} pp。',
     space: '空间：空位出手最多加 {{n}} pp，被紧逼则最多减 {{n}} pp。',
-    tactics: '战术：侦察后 {{scout}} pp，另有发布会或收件箱选择带来的最多 4 pp。现在：{{pp}} pp。',
+    tactics:
+      '战术：侦察后 {{scout}} pp，每场客队约多失误 {{to}} 次、Kangs 约少失误 {{to}} 次；另有发布会或收件箱选择带来的最多 4 pp。现在：{{pp}} pp。',
     repertoire:
       '招式储备：招式少的球队容易被防守看穿。技能树全部未解锁时，Kangs 每次投篮减少 {{max}} pp，每解锁一个招式就减少得更少。现在：{{pp}} pp。',
-    diff: '难度：{{level}} 使 Kangs 的每次投篮变化 {{pp}} pp。',
+    diff: '难度：{{level}} 使 Kangs 的每次投篮变化 {{pp}} pp，客队的每次投篮变化 {{opp}} pp，客队每场比 Kangs 多失误约 {{to}} 次。',
     boost: '暂停会在接下来几个回合增加 {{n}} pp。',
     total: '按目前的平均值，在不计出手类型和空间之前，Kangs 的典型投篮约为 {{n}}%。',
     note: '抢断和盖帽在投篮概率之前决定。这是游戏模型，不是对真实篮球的预测。',
     l: { base: '初始概率', diff: '难度', boost: '暂停', total: '典型投篮' },
+    court:
+      '主场优势：观众让主队投篮命中率提高 {{home}} pp，对阵 Juanita 或淘汰赛阶段为 {{big}} pp。客场作战时由主队获得；中立场地双方都没有。下一场：Kangs {{pp}} pp，客队 {{opp}} pp。',
   },
   code: {
     kicker: '赛季代码',
@@ -2270,5 +2319,45 @@ export default {
   trend: {
     up: '比上周高 {{n}}',
     down: '比上周低 {{n}}',
+  },
+  standings: {
+    noForm: '暂无比赛记录',
+    up: {
+      one: '上升{{n}}位',
+      many: '上升{{n}}位',
+      other: '上升{{n}}位',
+    },
+    down: {
+      one: '下降{{n}}位',
+      many: '下降{{n}}位',
+      other: '下降{{n}}位',
+    },
+  },
+  sub: {
+    sit: '{{a}}背负{{pf}}次犯规下场休息，{{b}}替补上场。',
+    back: '{{a}}换下{{b}}，重新上场。',
+    out: '{{a}}五犯离场，{{b}}替补上场。',
+    gone: '{{a}}五犯离场。',
+    on: '{{a}}已经五次犯规，但无人可以替换：他继续比赛。',
+    oppOut: '{{a}}五犯离场。',
+    stay: '{{a}}五犯离场，{{b}}留在场上。',
+  },
+  stakes: {
+    opener: '揭幕战',
+    finale: '常规赛收官战',
+    senior: '毕业生之夜',
+    rivalry: '同城对手：{{opp}}',
+    run: '不胜即淘汰',
+    clinchState: '赢下就进入州赛阶段',
+    clinchTitle: '赢下就进入冠军争夺阶段',
+    rivalryNight: '同城德比之夜',
+  },
+  crowd: {
+    runUs: 'Kangs 打出一波{{n}}–0的攻势。',
+    runUsAn: 'Kangs 打出一波{{n}}–0的攻势。',
+    runThem: '{{opp}}打出一波{{n}}–0的攻势。',
+    runThemAn: '{{opp}}打出一波{{n}}–0的攻势。',
+    finalMinute: '比赛还剩不到一分钟，比分相差{{n}}分。',
+    finalMinuteTied: '比赛还剩不到一分钟，双方战平。',
   },
 };

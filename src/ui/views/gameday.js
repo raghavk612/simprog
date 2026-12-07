@@ -3,6 +3,7 @@
 // game plan: the coach picks the system and tempo before tip-off, and tipOff() copies the pick onto the match, the same
 // fields the sideline menu sets during play. screens/game.js holds the pick and passes in what needs the browser.
 import * as E from '../../engine.js';
+import { gameStakes } from '../../stakes.js';
 import { t, formatDate, formatNumber } from '../../i18n/index.js';
 import { tv } from '../../narrative.js';
 import { energyLevel, moraleLevel, matchupLevel, strengthLevel } from '../../teamLabels.js';
@@ -159,6 +160,15 @@ function gameLine(s, o) {
     .join('<i aria-hidden="true"> · </i>');
 }
 
+// The night's stakes under the matchup (src/stakes.js): one line, such as "Crosstown rivals: Juanita" or "Win or go home",
+// on a plate in the night's colour; nothing on an ordinary night. Its tags name the plate's colour classes.
+export function stakesHtml(s, week = s.week) {
+  const st = gameStakes(s, week);
+  if (!st.line) return '';
+  const tags = st.tags.map(tag => ` gd-night-${tag}`).join('');
+  return `<p class="gd-stakes${tags}"><span>${esc(t(st.line.key, st.line.params))}</span></p>`;
+}
+
 // The matchup slab. The heading is the page's title, for screen readers and the focus; the big names and "VS" repeat
 // it for the eye. Both sides slide in once, when the screen is arrived at (ctx.arrive). The opponent's strength is the
 // model's (next-game modifiers in), the figure the tape sets against the Kangs' skill, so the screen shows one.
@@ -193,6 +203,7 @@ function matchupHtml(s, o, ctx) {
           </span>
         </div>
       </div>
+      ${stakesHtml(s)}
       <p class="gd-info">${gameLine(s, o)}</p>`,
   });
 }

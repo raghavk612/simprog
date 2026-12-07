@@ -263,7 +263,46 @@ export const COMMENTARY = {
   },
   assist: ['Nice dish from {{helper}}.', '{{helper}} with the assist.', 'Great feed by {{helper}}.'],
   rebound: ['{{rebounder}} pulls down the board.', 'Rebound… {{rebounder}}.', '{{rebounder}} cleans it up.'],
+  // the rules: turnovers that are not steals, fouls and free throws (one line each, filled from the play)
+  to: {
+    pass: '{{name}} throws it away… turnover.',
+    travel: '{{name}} shuffles his feet… travelling, turnover.',
+    shotclock: 'The shot clock runs out on {{name}}… violation, turnover.',
+    offensive: '{{name}} lowers his shoulder into {{def}}… offensive foul, turnover.',
+  },
+  foul: {
+    shooting: 'Fouled on the shot by {{fouler}}.',
+    andOne: 'And one! {{fouler}} with the foul.',
+    common: '{{fouler}} fouls him going for the rebound.',
+    bonus: '{{fouler}} fouls him going for the rebound… that’s the bonus, two shots.',
+  },
+  ft: {
+    line: '{{name}} makes {{made}} of {{att}} at the line.',
+    andOne: '{{name}} completes the and-one.',
+    andOneMiss: '{{name}} misses the free throw.',
+  },
 };
+/* The points a play scored from the floor: its points less the free throws made after a foul (older plays have none). */
+export const fieldGoal = c => (c.points || 0) - (c.ft?.made || 0);
+/* A play as the gym shows it. The motion knows four outcomes and reads `points` as the shot's own points, so a play
+   carrying the rules' fields is shown with its field-goal points (its free throws follow it: src/freeThrows.js), and a
+   turnover that is not a steal as the play up to the whistle (`stop`; the dead ball after it: src/freeThrows.js
+   deadBallScene); `source` is the play itself, for its words and sounds. Plays from before the rules are returned as
+   they are, so they replay exactly. */
+export function presentClip(c) {
+  if (!c || (!c.ft && c.outcome !== 'turnover')) return c;
+  if (c.outcome === 'turnover') return { ...c, points: 0, outcome: 'miss', stop: turnoverStop(c), source: c };
+  return { ...c, points: fieldGoal(c), source: c };
+}
+/* Where the gym stops a turnover's play for the whistle (clip seconds): before the gather and the jump, the shot never
+   taken; a travel or a bad pass a little earlier, in the drive, a charge as he goes into the defender, the shot clock
+   just as he would have shot. */
+export function turnoverStop(c) {
+  const T = shotTiming(c.kind),
+    base = Math.min(T.gather, T.takeoff) - 0.03,
+    early = { travel: 0.1, pass: 0.15, offensive: 0.04, shotclock: 0 }[c.to] ?? 0.1;
+  return Math.max(0.22, base - early) * CLIP_SECONDS;
+}
 const fill = (text, p) => text.replace(/\{\{(\w+)\}\}/g, (m, k) => p[k] ?? m);
 // Builds the commentary for a play from template choices (cm). Returns null if a choice does not exist in the template set, so callers can fall back to the stored English text.
 export function renderCommentary(c, cm, T = COMMENTARY) {
@@ -274,6 +313,9 @@ export function renderCommentary(c, cm, T = COMMENTARY) {
       helper: c.helper,
       rebounder: c.rebounder,
       side: c.lane > 0 ? T.side?.right : T.side?.left,
+      fouler: c.foul?.name,
+      made: c.ft?.made,
+      att: c.ft?.att,
     },
     f = t => (typeof t === 'string' ? fill(t, p) : null),
     join = T.join ?? ' ';
@@ -285,7 +327,8 @@ export function renderCommentary(c, cm, T = COMMENTARY) {
     ),
     tag = x => (Array.isArray(x) ? x[h % x.length] : x);
   let parts;
-  if (c.outcome === 'steal') parts = [f(at(T.steal, cm[0]))];
+  if (c.outcome === 'turnover') parts = [f(T.to?.[c.to])];
+  else if (c.outcome === 'steal') parts = [f(at(T.steal, cm[0]))];
   else if (c.outcome === 'block')
     parts = [
       f(at(T.lead[c.kind], cm[0])),
@@ -294,27 +337,35 @@ export function renderCommentary(c, cm, T = COMMENTARY) {
       f(tag(c.recovery === 'offense' ? (c.putback === 'made' ? T.putbackMade : T.putbackMiss) : T.loose)),
     ];
   else {
-    const group = c.points ? (c.three ? 'three' : isDunk(c.kind) ? 'dunk' : 'two') : 'miss';
+    const fg = fieldGoal(c),
+      group = fg ? (c.three ? 'three' : isDunk(c.kind) ? 'dunk' : 'two') : 'miss';
     parts = [
       f(at(T.lead[c.kind], cm[1])),
       f(at(T.finish?.[group], cm[0])),
-      c.points ? (c.assisted ? f(tag(T.assist)) : '') : f(tag(T.rebound)),
+      // a foul stops play: no rebound
+      fg ? (c.assisted ? f(tag(T.assist)) : '') : c.foul ? '' : f(tag(T.rebound)),
     ];
   }
+  // a foul and the free throws that follow it (plays from before the rules have neither)
+  if (c.foul && c.outcome !== 'turnover')
+    parts.push(f(T.foul?.[c.foul.kind === 'shooting' && c.outcome === 'made' ? 'andOne' : c.foul.kind]));
+  if (c.ft) parts.push(f(c.ft.att === 1 ? T.ft?.[c.ft.made ? 'andOne' : 'andOneMiss'] : T.ft?.line));
   return parts.some(x => x === null) ? null : parts.filter(Boolean).join(join);
 }
 // Picks the template variants with the same random draws, in the same order, as the original single-language version, so seeded games are unchanged.
 export function describePlay(c, rng) {
   const idx = n => Math.floor(rng() * n);
   let cm;
-  if (c.outcome === 'steal') cm = [idx(COMMENTARY.steal.length)];
+  if (c.outcome === 'turnover') cm = [];
+  else if (c.outcome === 'steal') cm = [idx(COMMENTARY.steal.length)];
   else if (c.outcome === 'block') {
     const lead = idx(COMMENTARY.lead[c.kind].length),
       block = idx(COMMENTARY.block.length);
     cm = [lead, block];
   } else {
     const finish = idx(
-        COMMENTARY.finish[c.points ? (c.three ? 'three' : isDunk(c.kind) ? 'dunk' : 'two') : 'miss'].length,
+        COMMENTARY.finish[fieldGoal(c) ? (c.three ? 'three' : isDunk(c.kind) ? 'dunk' : 'two') : 'miss']
+          .length,
       ),
       lead = idx(COMMENTARY.lead[c.kind].length);
     cm = [finish, lead];
@@ -461,7 +512,7 @@ const unit = v => {
 const mixV = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 /* The jump shooter's hands (world) at clip fraction t, or null outside the shot: hands on the ball from the gather to the
    release, the follow-through after it, fading back to his own arms after the landing. at = {x, z, yaw, y (his jump)}. */
-function shotHands(t, T, at, ballW) {
+export function shotHands(t, T, at, ballW) {
   if (t < T.gather || t > T.land + 0.14) return null;
   const W = p => {
       const r = turnY(p, at.yaw);
