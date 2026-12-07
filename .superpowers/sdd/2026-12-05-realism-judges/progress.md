@@ -82,3 +82,7 @@ Ruling: I3 keep runEdge 2 unless room appears; document; raise with the owner �
 Ruling: I4 ≥3-point gaps between levels at 600 seasons for every strategy — cost if wrong: one more term
 Ruling: promote M1, M2 (doc), M3, M4 (FT ceiling scaled with skill if bands allow), M5 into round 2
 Task 5b: fix round 2 sent to the same implementer
+Task 5b: fix round 2 back (830ce07, report f13d213; 1105/1105, npm test ~175 s). Venue + held-out cells pass; energy joins the form curve; mix 34/27/21, buyer 58/55/46; gaps ≥3 except none; runEdge 2.
+Ruling: accept energy in the form curve (fatigue still drives steals/turnovers; a new roster still feels it) — cleanest lever for the venue swing — cost if wrong: switch formCurve.energy to 'fresh'
+Ruling (owner, AskUserQuestion): the State run must be tougher another way — runPressure (opponent ball security, forced Kangs turnovers, offensive boards) in elimination games; runEdge stays 2; target Kangs' run win % ≥12 below regular season per level; floor mix 28/22/12 — cost if wrong: titles drop further
+Task 5b: fix round 3 sent to the same implementer (last same-implementer round)
