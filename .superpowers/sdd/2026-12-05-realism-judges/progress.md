@@ -96,3 +96,6 @@ Task 5b: minor (deferred): N2 C Team win-gap pin ≥0 is a formality (pressure-c
 Merged Task 5b to main (9faa079, 1106/1106, build ok); Pages run 47753841860 succeeded (first watch exited early, rerun watch success).
 Task 6: dispatched (opus), BASE 9faa079; carries Task 5b N1 (model.run level-neutral) and the verification.md:55 note
 Task 6: back DONE_WITH_CONCERNS (d47d482, report e6554ca; 1121/1121). Timeouts now wait for the whistle; break.s.* removed. Review dispatched (opus) incl. e2e scenarios. Separately: owner reports 8 e2e:screens failures on main (Game day tape cut at 1280×800/1440×900, sideways phone prep box taller than screen, live ticker order, timeouts); reproducing in merge-sb.
+Task 6: review — spec ❌, changes requested: I1 press/balanced advice flips late, I2 timeout on a quarter's last possession lost, I3 Timeout stuck after leaving Game day mid-possession; 4 minor. 404 is /favicon.ico at BASE too. e2e game failures equal at BASE and HEAD (timeouts).
+Task 6: fix round 1 sent to the same implementer
+Main e2e: 8 fails reproduced under load; laptop 1280×800 prep done passes alone. Deterministic so far: sideways phone box 393.66 > 390 (likely Task 4 stakes plate). Rerunning the 8 alone.

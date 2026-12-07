@@ -1,0 +1,2483 @@
+# Review package: ed5239f..d47d482
+
+## Commits
+d47d482 feat: the assistant's advice reads the game
+
+## Files changed
+ docs/verification.md   |   2 +-
+ src/a11y.css           |   1 -
+ src/advice.js          | 180 ++++++++++++++++++++++++++
+ src/engine.js          |   2 +-
+ src/i18n/locales/en.js |  59 +++++++--
+ src/i18n/locales/es.js |  59 +++++++--
+ src/i18n/locales/fr.js |  63 ++++++---
+ src/i18n/locales/hi.js |  60 ++++++---
+ src/i18n/locales/it.js |  60 ++++++---
+ src/i18n/locales/ja.js |  61 ++++++---
+ src/i18n/locales/zh.js |  59 +++++++--
+ src/narrative.js       |   5 +-
+ src/style.css          |  11 --
+ src/theme.css          |  64 +++++++++
+ src/ui/README.md       |   1 +
+ src/ui/actions.js      |   4 +-
+ src/ui/playback.js     |  85 ++++++++----
+ src/ui/screens/game.js |   9 +-
+ src/ui/store.js        |   1 +
+ src/ui/views/advice.js |  52 ++++++++
+ tests/advice.test.js   | 343 +++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/i18n.test.js     |   8 +-
+ 22 files changed, 1037 insertions(+), 152 deletions(-)
+
+## Diff
+diff --git a/docs/verification.md b/docs/verification.md
+index 51eecbe..4c05577 100644
+--- a/docs/verification.md
++++ b/docs/verification.md
+@@ -45,21 +45,21 @@ The 3D action is a stylized visualization of the possession model, not a full ba
+ - Checked in a browser at 1366×768: on Game day the control bar is fully in view (document height equals the window); after toggling a starter with the keyboard focus stays on the same checkbox and the page does not scroll; un-starting a player zeroes the minutes and the hero card agrees with the table; with an injured starter and one below the GPA line, Game day and Roster name them with the reason, tip-off is refused with the same message, and "Fix lineup" clears it; a drop-down choice made with the pointer blurs the field and one made with the keyboard keeps focus; the tour card sits beside the sidebar item it explains.
+ - Not covered by an automated test: the focus and scroll restore (it needs a browser), the live-court layout at other window sizes, and B7 on a phone.
+ 
+ ## Judge demo
+ 
+ - `npm test`: 50 passing tests. A new engine test checks that `E.demoSeason` is repeatable, is a valid save in the middle of the season with no game in progress, still qualifies for the final run and can finish the season (`E.playTo`). The seed is chosen at run time (the first of 400 whose story fits: 4–5 wins at mid-season, then qualifying and winning with sensible preparation), so it survives a refresh of the schedule data; building it takes about 0.1 s.
+ - Checked in a browser: the title-screen button loads a 4–3 Junior Varsity season, the guide walks through eight pages, **J** and the button jump to 9–4 at the start of the final run, the player's own save is byte-identical afterwards, and leaving the demo returns to the title screen with "Continue" for the real season. English and Spanish guide text were read; the guide was not run through a full timed presentation.
+ 
+ ## Balance pass (D1, D2, D4)
+ 
+-- `npm test`: 52 passing tests. New tests cover the diminishing returns (`E.growthRoom`, the skill ceiling, development coach, the decision trail reporting the real gain), one-on-one sessions being worth 1.8×, and `E.opponentRating` (a school keeps its rating, real results set it, the final run is 7 points tougher).
++- `npm test`: 52 passing tests. New tests cover the diminishing returns (`E.growthRoom`, the skill ceiling, development coach, the decision trail reporting the real gain), one-on-one sessions being worth 1.8×, and `E.opponentRating` (a school keeps its rating, real results set it, the final run is 7 points tougher; historical: since the realism pass (Task 5b) the final run is `TUNING.runEdge`, 2 points, tougher, and its opponents' ball security and boards come from `TUNING.runPressure`).
+ - `node scripts/balance.mjs 200` before and after: with sensible practice the title rate falls from 79 / 60 / 42 % to 58 / 35 / 23 % (C Team / JV / Varsity), and average skill after eight games falls from the 98 cap to about 89–90. No practice stays close to hopeless on JV and Varsity. The numbers depend on the simulation, not on real players, and are a design choice, not a prediction.
+ - Not done: D3 (token sinks) needs a design decision. D4 is only partly solved: a plan made only of one-on-one sessions still wins about half as often as whole-team practice.
+ 
+ ## "Why that shot?" drawer
+ 
+ - A third drawer under Play-by-play and Box score shows how each factor (skill, energy, morale, chemistry, shot type, space, tactics) moved the chance of the latest resolved play, as signed numbers in percentage points with decorative bars, plus the player, the shot and its chance. The numbers are the existing `play.impacts` already used by the postgame analysis, so nothing in the simulation changed. It is a live region, translated into all seven languages, restyled for high contrast, and opening it closes the other two drawers.
+ - Checked in a browser with animation frames shimmed (the pane throttles them): after one possession the drawer showed "Jacoby Dickens · Catch-and-shoot three · 57 % chance" with seven factors. Not checked on a phone or with a screen reader.
+ 
+ ## Season report card, awards and Player of the Game
+ 
+diff --git a/src/a11y.css b/src/a11y.css
+index e262448..e68802b 100644
+--- a/src/a11y.css
++++ b/src/a11y.css
+@@ -1132,21 +1132,20 @@ dialog:has(.settings) .modal-content {
+ }
+ 
+ /* Quarter break, highlights and Player of the Game: high contrast */
+ .a11y-high-contrast .pog-card,
+ .a11y-high-contrast .hl-card {
+   background: #000 !important;
+   border: 2px solid #fff !important;
+ }
+ .a11y-high-contrast .pog-card small,
+ .a11y-high-contrast .hl-tag,
+-.a11y-high-contrast .break-adjust span,
+ .a11y-high-contrast .break-score b {
+   color: #ffe28a !important;
+ }
+ .a11y-high-contrast .pog-line > span,
+ .a11y-high-contrast .hl-score {
+   background: #000 !important;
+   color: #fff !important;
+   border: 1px solid #fff;
+ }
+ .a11y-high-contrast .hl-rank {
+diff --git a/src/advice.js b/src/advice.js
+new file mode 100644
+index 0000000..7067a16
+--- /dev/null
++++ b/src/advice.js
+@@ -0,0 +1,180 @@
++// The assistant coach's advice at a timeout and a quarter break: what the game says to change, at most three items, the
++// most urgent first, each with the reason and, where the coach has a control for it, the action one tap applies.
++// Pure (no DOM), so tests build match states and read it.
++//
++// It reads the save's match as it stands, which is the game as drawn: the interface opens a timeout only once the
++// possession being drawn has ended (ui/playback.js askTimeout waits for the whistle) and a quarter break only once its
++// last possession has been drawn (maybeBreak), so no advice ever reads a possession the gym has not shown yet.
++//
++//   lateDown    down 3–12 in the final 2:00 of the 4th quarter or overtime: press
++//   lateUp      up 1–8 in the final 2:00 at a fast tempo: slow it down
++//   troubleOut  a Kangs player with four fouls (one more is a foul-out)
++//   run         the visitors' scoring run (src/crowdTension.js scoringRun: 6–0 or more over the last 4 possessions),
++//               at a timeout: show belief
++//   bonus       the Kangs have 5 team fouls this period, so the visitors shoot two on every foul: no reaching
++//   troubleHalf / trouble   three fouls before the half, or in the 3rd quarter
++//   tired       the rotation's energy under 55: a steady tempo, or at a timeout calm the team
++//   then the quarter-break reads (engine.js quarterReport): counter, threes, boards, trailing, push, and back to
++//   balanced when there is little else to say.
++//
++// The actions are the controls the coach already has: the system and the tempo (the sideline menu, which changes them
++// back) and the timeout's two messages. No item repeats the system or tempo already in force, and no two items carry
++// the same control: a later one keeps its words without the button, or is left out when the button was all it had.
++import * as E from './engine.js';
++import { scoringRun } from './crowdTension.js';
++import { clockText, liveClock } from './gameClock.js';
++
++export const ADVICE = {
++  max: 3,
++  late: 120, // seconds left in the 4th quarter or an overtime: the final two minutes
++  press: [3, 12], // points down late that a press can still answer (closer plays it straight)
++  hold: [1, 8], // points up late that a slower tempo protects
++  tired: 55, // the rotation's average energy under this
++};
++
++// Every item and every reason the advice can give (advice.say.<key> and advice.why.<reason> in each locale).
++export const ADVICE_KEYS = [
++  'lateDown',
++  'lateUp',
++  'troubleOut',
++  'run',
++  'bonus',
++  'troubleHalf',
++  'trouble',
++  'tired',
++  'counter',
++  'threes',
++  'boards',
++  'trailing',
++  'push',
++  'balanced',
++];
++export const ADVICE_REASONS = [
++  'press',
++  'hold',
++  'pressFouls',
++  'sits',
++  'belief',
++  'twoShots',
++  'steady',
++  'calm',
++  'counter',
++  'threes',
++  'boards',
++  'trailing',
++  'push',
++  'balanced',
++];
++
++/* Who gives the advice, as a locale key: the hired assistant's role, or the generic assistant coach without one (the
++   voice of the lessons, so the first game's walkthrough and the advice are one person). */
++export const adviceWho = s =>
++  E.staff.some(a => a.key === s?.assistant) ? `staff.${s.assistant}.name` : 'advice.who';
++
++const kindOf = action => (action ? Object.keys(action)[0] : null);
++
++/* { who, items: [{ key, params, action, reason }] }. at: 'timeout' or 'break'. key and reason name the locale strings
++   advice.say.<key> and advice.why.<reason>; action is { tactic }, { pace }, { huddle } (a timeout only) or null. */
++export function advice(s, { at = 'timeout' } = {}) {
++  const who = adviceWho(s),
++    m = s?.match;
++  if (!m) return { who, items: [] };
++  const timeout = at === 'timeout',
++    clock = liveClock(m),
++    margin = (m.home || 0) - (m.away || 0),
++    late = clock.period >= 4 && clock.sec <= ADVICE.late,
++    pressing = m.tactic === 'pressure',
++    left = clockText(clock.sec);
++  // candidates in order of urgency: an action (or null), the reason with it, and `info`, the reason when the item has
++  // to stand without its action (none: the action was all it had to say)
++  const cands = [],
++    add = (key, params, action, reason, info) => cands.push({ key, params, action, reason, info });
++
++  if (late && -margin >= ADVICE.press[0] && -margin <= ADVICE.press[1] && !pressing)
++    add('lateDown', { n: -margin, clock: left }, { tactic: 'pressure' }, 'press');
++  if (late && margin >= ADVICE.hold[0] && margin <= ADVICE.hold[1] && m.pace === 'fast')
++    add('lateUp', { n: margin, clock: left }, { pace: 'steady' }, 'hold');
++
++  // the Kangs player in the worst foul trouble (engine.js inTrouble: four, or three before the 4th quarter)
++  const out = m.out || [],
++    worst = (s.players || [])
++      .map(p => ({ p, pf: m.pf?.[p.id] || 0 }))
++      .filter(x => x.pf < E.RULES.foulOut && !out.includes(x.p.id) && E.inTrouble(x.pf, m))
++      .sort((a, b) => b.pf - a.pf || (b.p.minutes || 0) - (a.p.minutes || 0))[0];
++  const trouble = worst && {
++    key: worst.pf >= E.RULES.foulOut - 1 ? 'troubleOut' : clock.period <= 2 ? 'troubleHalf' : 'trouble',
++    params: { name: worst.p.name, num: worst.p.number, pf: worst.pf },
++  };
++  const easeOff = (key, params, info) =>
++    add(key, params, pressing ? { tactic: 'balanced' } : null, pressing ? 'pressFouls' : info, info);
++  if (trouble?.key === 'troubleOut') easeOff(trouble.key, trouble.params, 'sits');
++
++  const run = timeout ? scoringRun(m) : null;
++  if (run?.team === 'away') add('run', { n: run.points }, { huddle: 'belief' }, 'belief');
++
++  const fouls = E.teamFouls(m, 'home');
++  if (fouls >= E.RULES.bonus) easeOff('bonus', { n: fouls }, 'twoShots');
++  if (trouble && trouble.key !== 'troubleOut') easeOff(trouble.key, trouble.params, 'sits');
++
++  const active = (s.players || []).filter(p => p.minutes > 0 && !out.includes(p.id)),
++    energy = Math.round(E.mean(active.length ? active : s.players || [], 'energy'));
++  if (energy < ADVICE.tired) {
++    if (m.pace === 'fast') add('tired', { energy }, { pace: 'steady' }, 'steady');
++    else if (timeout) add('tired', { energy }, { huddle: 'calm' }, 'calm');
++  }
++
++  // the quarter-break reads (their own rule for tired players is the one above; balanced comes last, below)
++  for (const x of E.quarterReport(s)?.suggestions || []) {
++    if (x.id === 'tired' || x.id === 'balanced') continue;
++    const action = x.tactic ? { tactic: x.tactic } : { pace: x.pace };
++    add(x.id, x.p, action, x.id);
++  }
++
++  const items = [],
++    taken = new Set(),
++    keys = new Set();
++  for (const c of cands) {
++    if (items.length >= ADVICE.max) break;
++    if (keys.has(c.key)) continue;
++    const kind = kindOf(c.action);
++    if (kind && taken.has(kind)) {
++      if (!c.info) continue;
++      items.push({ key: c.key, params: c.params, action: null, reason: c.info });
++    } else {
++      if (kind) taken.add(kind);
++      items.push({ key: c.key, params: c.params, action: c.action, reason: c.reason });
++    }
++    keys.add(c.key);
++  }
++  // little to say and a system other than the plain one: back to balanced (not in the final two minutes, where the
++  // system is the late game's own)
++  if (items.length < 2 && !late && m.tactic !== 'balanced' && !taken.has('tactic'))
++    items.push({ key: 'balanced', params: {}, action: { tactic: 'balanced' }, reason: 'balanced' });
++  return { who, items };
++}
++
++/* Applies the action of the advice item `key` as it stands now (a stale or forged key does nothing but throw) and
++   writes the decision-trail line. A message is the timeout itself (engine.js timeout). Returns the log entry, or null
++   for a message (the timeout writes its own feed line). */
++export function applyAdvice(s, key, { at = 'timeout' } = {}) {
++  const item = advice(s, { at }).items.find(x => x.key === key && x.action);
++  if (!item) throw Error('That adjustment is no longer available.');
++  const m = s.match,
++    a = item.action;
++  if (a.huddle) {
++    if (at !== 'timeout') throw Error('That adjustment is no longer available.');
++    E.timeout(s, a.huddle);
++    return null;
++  }
++  if (a.tactic) m.tactic = a.tactic;
++  if (a.pace) m.pace = a.pace;
++  if (at === 'break') {
++    const q = Math.max(1, Math.min(4, Math.ceil(m.possession / E.RULES.perQuarter)));
++    return a.tactic
++      ? E.log(s, `Quarter ${q} adjustment: switched to ${a.tactic}.`, 'adjustTactic', { q, tactic: a.tactic })
++      : E.log(s, `Quarter ${q} adjustment: pace set to ${a.pace}.`, 'adjustPace', { q, pace: a.pace });
++  }
++  return a.tactic
++    ? E.log(s, `Timeout adjustment: switched to ${a.tactic}.`, 'adviceTactic', { tactic: a.tactic })
++    : E.log(s, `Timeout adjustment: pace set to ${a.pace}.`, 'advicePace', { pace: a.pace });
++}
+diff --git a/src/engine.js b/src/engine.js
+index 3f03347..712b3f8 100644
+--- a/src/engine.js
++++ b/src/engine.js
+@@ -986,21 +986,21 @@ export const periodOf = n =>
+     ? Math.floor(n / RULES.perQuarter) + 1
+     : 5 + Math.floor((n - RULES.regulation) / RULES.perOvertime);
+ const foulSlot = n => Math.min(3, periodOf(n) - 1); // overtime keeps counting the 4th quarter's team fouls
+ const otherTeam = t => (t === 'home' ? 'away' : 'home');
+ /* Team fouls a side has committed in the current period (0 for a match from before the rules). */
+ export const teamFouls = (m, team) => m?.fouls?.[team]?.[foulSlot(m.possession || 0)] || 0;
+ /* Whether a side shoots two on every foul: its opponent has 5 team fouls in this period. */
+ export const inBonus = (m, team) => teamFouls(m, otherTeam(team)) >= RULES.bonus;
+ /* A player in foul trouble (three before the 4th quarter, or four) plays half as much and defends carefully. Kangs are
+    counted by id, visitors by name. */
+-const inTrouble = (n, m) => n >= RULES.foulOut - 1 || (n >= 3 && periodOf(m.possession) < 4);
++export const inTrouble = (n, m) => n >= RULES.foulOut - 1 || (n >= 3 && periodOf(m.possession) < 4);
+ const troubled = (m, id) => inTrouble(m.pf?.[id] || 0, m);
+ const oppTroubled = (m, name) => inTrouble(m.oppPf?.[name] || 0, m);
+ /* The clock of a match from before the rules, from the possessions played: an even share of the period is left. */
+ export function clockFor(n) {
+   const reg = n < RULES.regulation,
+     per = reg ? RULES.perQuarter : RULES.perOvertime,
+     done = reg ? n % per : (n - RULES.regulation) % per,
+     len = reg ? RULES.quarter : RULES.overtime;
+   return { period: periodOf(n), sec: Math.round((len * (per - done)) / per) };
+ }
+diff --git a/src/i18n/locales/en.js b/src/i18n/locales/en.js
+index 48d2df7..b869f14 100644
+--- a/src/i18n/locales/en.js
++++ b/src/i18n/locales/en.js
+@@ -503,20 +503,21 @@ export default {
+       inbox: 'Answer the coach’s inbox first.',
+       lineup: 'Pick five starters and assign 160 minutes first.',
+     },
+     teamSkill: 'Team skill',
+     odds: {
+       favoured: 'Favoured',
+       even: 'Even',
+       underdog: 'Underdog',
+     },
+     planLocked: 'The game is over, so the system and tempo are set for the final play.',
++    timeoutCalled: 'Timeout at the whistle',
+   },
+   tactic: {
+     balanced: 'Balanced',
+     zone: 'Zone / closeouts',
+     pressure: 'Pressure defense',
+     perimeter: 'Spread / shoot threes',
+   },
+   pace: { steady: 'Steady', fast: 'Fast break' },
+   style: { perimeter: 'Perimeter', paint: 'Paint', transition: 'Transition' },
+   shot: {
+@@ -999,20 +1000,22 @@ export default {
+     event: 'Inbox: {{title}} → {{choice}}',
+     press: 'Press conference: {{n}} answers shape the next game.',
+     pressSkip: 'Skipped the press conference. Fans −10.',
+     pregame: 'Pregame press conference: {{n}} answers set the tone.',
+     pregameSkip: 'Skipped the pregame press conference. Fans −5.',
+     scoutP: 'Scouted {{name}}: potential and work ethic revealed for {{cost}} tokens.',
+     adjustTactic: 'Quarter {{q}} break: switched to {{tactic}}.',
+     adjustPace: 'Quarter {{q}} break: tempo set to {{pace}}.',
+     upgrade: 'Bought {{item}} for {{cost}} tokens.',
+     budget: 'Budget: +{{inc}} income, −{{upkeep}} assistant, −{{travel}} travel (net {{net}}).',
++    adviceTactic: 'Timeout: switched to {{tactic}}.',
++    advicePace: 'Timeout: tempo set to {{pace}}.',
+   },
+   error: {
+     title: 'The program could not load.',
+     body: 'Please reload after your connection returns.',
+     reload: 'Reload',
+   },
+   // Messages thrown by the simulation engine. The English text is the lookup key.
+   errors: {
+     'Move unavailable.': 'Move unavailable.',
+     'You already know this move.': 'You already know this move.',
+@@ -1992,35 +1995,22 @@ export default {
+     btn: 'Scout · {{cost}}',
+     aria: 'Scout {{name}} for {{cost}} tokens to reveal potential and work ethic',
+     potential: 'Potential',
+     work: 'Work ethic',
+     workAria: 'Work ethic: {{k}} of 5 stars',
+     toastTitle: 'Prospect scouted',
+   },
+   break: {
+     kicker: 'Between quarters',
+     title: 'Quarter {{n}} break',
+-    suggested: 'Suggested adjustments',
+-    none: 'No changes needed. Your game plan is working.',
+     keep: 'Keep going',
+     applied: 'Adjustment made',
+-    toTactic: 'Sets your system to {{tactic}}.',
+-    toPace: 'Sets your tempo to {{pace}}.',
+-    s: {
+-      counter: 'Film study paid off: {{tactic}} is the best answer to how they play.',
+-      threes: 'They are {{made}} of {{att}} from three. Switch to a zone and close out on shooters.',
+-      tired: 'Your players are tired (energy {{energy}}). Slow the pace to save legs.',
+-      boards: 'They are winning the boards, {{them}}–{{us}}. Use pressure to force turnovers instead.',
+-      trailing: 'You are down {{n}}. Pressure the ball to create steals and extra possessions.',
+-      push: 'Your legs are fresh (energy {{energy}}). Push the pace and run.',
+-      balanced: 'Nothing is broken. Go back to a balanced system.',
+-    },
+   },
+   hl: {
+     title: 'Highlights',
+     note: 'The best plays from the last stretch of the game. Choose one to watch it again.',
+     kind: { dunk: 'Dunk', three: 'Three', two: 'Bucket', block: 'Block', steal: 'Steal' },
+     def: { block: 'Rejects the shot', steal: 'Takes the ball away' },
+     watch: 'Replay: {{player}}, {{kind}}, score {{home}} to {{away}}',
+   },
+   upg: {
+     film: {
+@@ -2142,21 +2132,21 @@ export default {
+       work: 'Defense and the ball',
+       run: 'The run',
+     },
+     court:
+       "Home court: the crowd is worth {{home}} pp to the home team's shots, {{big}} pp against Juanita or in the elimination run. On the road the home team gets it; on a neutral floor nobody does. Next game: Kangs {{pp}} pp, visitors {{opp}} pp.",
+     curve:
+       'Diminishing returns: skill, energy, morale and chemistry count in full up to {{knee}} pp together; past that each point counts for less, and together they never add more than {{ceil}} pp, so a practised team still shoots like a high-school team. Next game: {{pp}} pp.',
+     diffEven:
+       'Difficulty: {{level}} moves every Kangs shot by {{pp}} pp and every visitors’ shot by {{opp}} pp; both teams lose the ball equally often.',
+     work: 'Practice also improves defense, ball security and rebounding: the part of a player’s skill, morale and chemistry past {{knee}} pp makes the visitors’ shots harder when he guards (threes less), and the Kangs lose the ball less often and give up fewer second chances. Next game: a visitor’s two {{pp}} pp.',
+-    run: 'State run opponents take better care of the ball and crash the boards: in elimination games they lose the ball less, force more Kangs turnovers and win back more of their own blocked shots.',
++    run: 'Opponents in the elimination games take better care of the ball and crash the boards: they lose the ball less, force more Kangs turnovers and win back more of their own blocked shots.',
+   },
+   code: {
+     kicker: 'Season code',
+     body: 'Share this code and someone else can start the same season: same team, schedule and dice. Your decisions still make it yours.',
+     copy: 'Copy season code',
+     copied: 'Season code {{code}} copied.',
+     failed: 'Could not copy automatically. Select the code and copy it.',
+     field: 'Season code (optional)',
+     placeholder: 'KNG-J-1A2B3C',
+     hint: 'Start the same season as a friend. Leave blank for a new one.',
+@@ -2343,11 +2333,52 @@ export default {
+     rivalryNight: 'Rivalry night',
+   },
+   crowd: {
+     runUs: "That's a {{n}}–0 run for the Kangs.",
+     runUsAn: "That's an {{n}}–0 run for the Kangs.",
+     runThem: "That's a {{n}}–0 run for {{opp}}.",
+     runThemAn: "That's an {{n}}–0 run for {{opp}}.",
+     finalMinute: 'Under a minute to play in a {{n}}-point game.',
+     finalMinuteTied: "Under a minute to play, and it's tied.",
+   },
++  advice: {
++    who: 'Assistant coach',
++    none: 'Nothing to change: the plan is working.',
++    advised: 'Advised',
++    do: {
++      tactic: 'Switch to {{tactic}}',
++      pace: 'Tempo: {{pace}}',
++    },
++    say: {
++      lateDown: 'Down {{n}} with {{clock}} left.',
++      lateUp: 'Up {{n}} with {{clock}} left.',
++      troubleOut: '#{{num}} {{name}} has {{pf}} fouls. One more is a foul-out.',
++      troubleHalf: '#{{num}} {{name}} has {{pf}} fouls before the half.',
++      trouble: '#{{num}} {{name}} has {{pf}} fouls with the 4th still to play.',
++      run: 'They’ve scored {{n}} straight.',
++      bonus: 'They’re in the bonus.',
++      tired: 'Legs are going: energy {{energy}}.',
++      counter: 'Film says they play {{style}}.',
++      threes: 'They’re {{made}} of {{att}} from three.',
++      boards: 'They lead the boards {{them}}–{{us}}.',
++      trailing: 'Down {{n}}.',
++      push: 'Fresh legs: energy {{energy}}.',
++      balanced: 'Nothing is broken.',
++    },
++    why: {
++      press: 'A press forces turnovers and gets the ball back sooner.',
++      hold: 'A steady tempo runs the clock.',
++      pressFouls: 'The press draws fouls: ease off it.',
++      sits: 'In foul trouble a player sits half his minutes and defends carefully.',
++      belief: 'A message of belief lifts morale.',
++      calm: 'A calm message gives energy back.',
++      twoShots: 'Every foul is two free throws now: no reaching.',
++      steady: 'A steady tempo saves legs.',
++      counter: '{{tactic}} is the best answer to it.',
++      threes: 'A zone closes out on shooters.',
++      boards: 'Pressure forces turnovers instead.',
++      trailing: 'Pressure creates steals and extra possessions.',
++      push: 'Push the pace and run.',
++      balanced: 'The plain system is enough.',
++    },
++  },
+ };
+diff --git a/src/i18n/locales/es.js b/src/i18n/locales/es.js
+index 078e4b8..3284656 100644
+--- a/src/i18n/locales/es.js
++++ b/src/i18n/locales/es.js
+@@ -505,20 +505,21 @@ export default {
+       inbox: 'Responde primero a la bandeja del entrenador.',
+       lineup: 'Elige primero cinco titulares y asigna 160 minutos.',
+     },
+     teamSkill: 'Nivel del equipo',
+     odds: {
+       favoured: 'Favoritos',
+       even: 'Parejo',
+       underdog: 'En desventaja',
+     },
+     planLocked: 'El partido ha terminado: el sistema y el ritmo quedan fijados para la última jugada.',
++    timeoutCalled: 'Tiempo muerto al pitido',
+   },
+   tactic: {
+     balanced: 'Equilibrado',
+     zone: 'Zona / cierres',
+     pressure: 'Defensa presionante',
+     perimeter: 'Abrir la cancha / tiros de tres',
+   },
+   pace: { steady: 'Constante', fast: 'Contraataque' },
+   style: { perimeter: 'Perímetro', paint: 'Pintura', transition: 'Transición' },
+   shot: {
+@@ -1172,20 +1173,22 @@ export default {
+     event: 'Bandeja: {{title}} → {{choice}}',
+     press: 'Rueda de prensa: {{n}} respuestas marcan el próximo partido.',
+     pressSkip: 'Rueda de prensa omitida. Aficionados −10.',
+     pregame: 'Rueda de prensa previa: {{n}} respuestas marcan el tono.',
+     pregameSkip: 'Rueda de prensa previa omitida. Afición −5.',
+     scoutP: 'Ojeaste a {{name}}: potencial y ética de trabajo revelados por {{cost}} fichas.',
+     adjustTactic: 'Descanso del cuarto {{q}}: cambio a {{tactic}}.',
+     adjustPace: 'Descanso del cuarto {{q}}: ritmo cambiado a {{pace}}.',
+     upgrade: 'Compraste {{item}} por {{cost}} fichas.',
+     budget: 'Presupuesto: +{{inc}} de ingresos, −{{upkeep}} asistente, −{{travel}} viajes (neto {{net}}).',
++    adviceTactic: 'Tiempo muerto: cambio a {{tactic}}.',
++    advicePace: 'Tiempo muerto: ritmo cambiado a {{pace}}.',
+   },
+   error: {
+     title: 'No se pudo cargar el programa.',
+     body: 'Vuelve a cargar la página cuando se restablezca la conexión.',
+     reload: 'Volver a cargar',
+   },
+   // Messages thrown by the simulation engine. The English text is the lookup key.
+   errors: {
+     'Move unavailable.': 'Movimiento no disponible.',
+     'You already know this move.': 'Ya conoces este movimiento.',
+@@ -2206,35 +2209,22 @@ export default {
+     btn: 'Ojear · {{cost}}',
+     aria: 'Ojear a {{name}} por {{cost}} fichas para ver su potencial y su ética de trabajo',
+     potential: 'Potencial',
+     work: 'Ética de trabajo',
+     workAria: 'Ética de trabajo: {{k}} de 5 estrellas',
+     toastTitle: 'Candidato ojeado',
+   },
+   break: {
+     kicker: 'Entre cuartos',
+     title: 'Descanso del cuarto {{n}}',
+-    suggested: 'Ajustes sugeridos',
+-    none: 'No hace falta cambiar nada. El plan funciona.',
+     keep: 'Seguir jugando',
+     applied: 'Ajuste aplicado',
+-    toTactic: 'Cambia tu sistema a {{tactic}}.',
+-    toPace: 'Cambia tu ritmo a {{pace}}.',
+-    s: {
+-      counter: 'El análisis de vídeo dio resultado: {{tactic}} es la mejor respuesta a su estilo.',
+-      threes: 'Llevan {{made}} de {{att}} en triples. Pasa a zona y sal rápido a los tiradores.',
+-      tired: 'Tus jugadores están cansados (energía {{energy}}). Baja el ritmo para ahorrar fuerzas.',
+-      boards: 'Ganan la lucha por el rebote, {{them}}–{{us}}. Presiona para forzar pérdidas.',
+-      trailing: 'Pierdes por {{n}}. Presiona el balón para robar y ganar posesiones.',
+-      push: 'Tienes piernas frescas (energía {{energy}}). Sube el ritmo y corre.',
+-      balanced: 'Nada va mal. Vuelve a un sistema equilibrado.',
+-    },
+   },
+   hl: {
+     title: 'Mejores jugadas',
+     note: 'Las mejores jugadas del tramo final. Elige una para verla otra vez.',
+     kind: { dunk: 'Mate', three: 'Triple', two: 'Canasta', block: 'Tapón', steal: 'Robo' },
+     def: { block: 'Tapona el tiro', steal: 'Roba el balón' },
+     watch: 'Repetir: {{player}}, {{kind}}, marcador {{home}} a {{away}}',
+   },
+   upg: {
+     film: {
+@@ -2359,21 +2349,21 @@ export default {
+       work: 'Defensa y balón',
+       run: 'La fase final',
+     },
+     court:
+       'Factor cancha: el público da {{home}} pp a los tiros del local, {{big}} pp contra Juanita o en la fase eliminatoria. Fuera de casa lo recibe el local; en campo neutral, nadie. Próximo partido: Kangs {{pp}} pp, visitantes {{opp}} pp.',
+     curve:
+       'Rendimiento decreciente: habilidad, energía, moral y química cuentan por completo hasta {{knee}} pp entre las cuatro; a partir de ahí cada punto cuenta menos, y juntas nunca suman más de {{ceil}} pp, así que un equipo entrenado sigue tirando como un equipo de instituto. Próximo partido: {{pp}} pp.',
+     diffEven:
+       'Dificultad: {{level}} cambia cada tiro de los Kangs en {{pp}} pp y cada tiro visitante en {{opp}} pp; los dos equipos pierden el balón con la misma frecuencia.',
+     work: 'El entrenamiento también mejora la defensa, el cuidado del balón y el rebote: la parte de la habilidad, la moral y la química de un jugador por encima de {{knee}} pp hace más difíciles los tiros de los visitantes cuando él defiende (los triples, menos), y los Kangs pierden menos balones y conceden menos segundas oportunidades. Próximo partido: un tiro de dos visitante {{pp}} pp.',
+-    run: 'Los rivales de la fase estatal cuidan mejor el balón y van con todo al rebote: en los partidos de eliminación pierden menos balones, fuerzan más pérdidas de los Kangs y recuperan más de sus propios tiros taponados.',
++    run: 'En los partidos de eliminación los rivales cuidan mejor el balón y van con todo al rebote: pierden menos balones, fuerzan más pérdidas de los Kangs y recuperan más de sus propios tiros taponados.',
+   },
+   code: {
+     kicker: 'Código de temporada',
+     body: 'Comparte este código y otra persona podrá empezar la misma temporada: mismo equipo, calendario y dados. Tus decisiones siguen haciéndola tuya.',
+     copy: 'Copiar código de temporada',
+     copied: 'Código de temporada {{code}} copiado.',
+     failed: 'No se pudo copiar automáticamente. Selecciona el código y cópialo.',
+     field: 'Código de temporada (opcional)',
+     placeholder: 'KNG-J-1A2B3C',
+     hint: 'Empieza la misma temporada que un amigo. Déjalo vacío para una nueva.',
+@@ -2560,11 +2550,52 @@ export default {
+     rivalryNight: 'Noche de rivalidad',
+   },
+   crowd: {
+     runUs: 'Parcial de {{n}}–0 para los Kangs.',
+     runUsAn: 'Parcial de {{n}}–0 para los Kangs.',
+     runThem: 'Parcial de {{n}}–0 para {{opp}}.',
+     runThemAn: 'Parcial de {{n}}–0 para {{opp}}.',
+     finalMinute: 'Menos de un minuto por jugar y {{n}} puntos de diferencia.',
+     finalMinuteTied: 'Menos de un minuto por jugar, y empatados.',
+   },
++  advice: {
++    who: 'Entrenador asistente',
++    none: 'Nada que cambiar: el plan funciona.',
++    advised: 'Recomendado',
++    do: {
++      tactic: 'Cambiar a {{tactic}}',
++      pace: 'Ritmo: {{pace}}',
++    },
++    say: {
++      lateDown: 'Abajo por {{n}} con {{clock}} por jugar.',
++      lateUp: 'Arriba por {{n}} con {{clock}} por jugar.',
++      troubleOut: '#{{num}} {{name}} tiene {{pf}} faltas. Una más y queda eliminado.',
++      troubleHalf: '#{{num}} {{name}} tiene {{pf}} faltas antes del descanso.',
++      trouble: '#{{num}} {{name}} tiene {{pf}} faltas y aún falta el 4.º cuarto.',
++      run: 'Llevan {{n}} puntos seguidos.',
++      bonus: 'Están en bonus.',
++      tired: 'Las piernas pesan: energía {{energy}}.',
++      counter: 'El vídeo dice que juegan por {{style}}.',
++      threes: 'Llevan {{made}} de {{att}} en triples.',
++      boards: 'Ganan el rebote {{them}}–{{us}}.',
++      trailing: 'Abajo por {{n}}.',
++      push: 'Piernas frescas: energía {{energy}}.',
++      balanced: 'Nada está roto.',
++    },
++    why: {
++      press: 'La presión fuerza pérdidas y recupera el balón antes.',
++      hold: 'Un ritmo constante consume reloj.',
++      pressFouls: 'La presión provoca faltas: aflójala.',
++      sits: 'Con problemas de faltas, un jugador se sienta la mitad de sus minutos y defiende con cuidado.',
++      belief: 'Un mensaje de confianza sube la moral.',
++      calm: 'Un mensaje de calma devuelve energía.',
++      twoShots: 'Cada falta son dos tiros libres: nada de manotazos.',
++      steady: 'Un ritmo constante ahorra piernas.',
++      counter: '{{tactic}} es la mejor respuesta.',
++      threes: 'La zona cierra sobre los tiradores.',
++      boards: 'Mejor presionar para forzar pérdidas.',
++      trailing: 'La presión genera robos y posesiones extra.',
++      push: 'Sube el ritmo y corre.',
++      balanced: 'Basta con el sistema sencillo.',
++    },
++  },
+ };
+diff --git a/src/i18n/locales/fr.js b/src/i18n/locales/fr.js
+index 5de7487..c8325de 100644
+--- a/src/i18n/locales/fr.js
++++ b/src/i18n/locales/fr.js
+@@ -505,20 +505,21 @@ export default {
+       inbox: 'Répondez d’abord à la boîte de réception du coach.',
+       lineup: 'Choisissez d’abord cinq titulaires et attribuez 160 minutes.',
+     },
+     teamSkill: 'Niveau d’équipe',
+     odds: {
+       favoured: 'Favoris',
+       even: 'Équilibré',
+       underdog: 'Outsiders',
+     },
+     planLocked: 'Le match est terminé : le système et le tempo sont fixés pour la dernière action.',
++    timeoutCalled: 'Temps mort au coup de sifflet',
+   },
+   tactic: {
+     balanced: 'Équilibré',
+     zone: 'Zone / sorties sur les tireurs',
+     pressure: 'Défense de pression',
+     perimeter: 'Écarter le jeu / tirs à trois points',
+   },
+   pace: { steady: 'Régulier', fast: 'Contre-attaque' },
+   style: { perimeter: 'Périmètre', paint: 'Raquette', transition: 'Transition' },
+   shot: {
+@@ -1186,20 +1187,22 @@ export default {
+     event: 'Boîte : {{title}} → {{choice}}',
+     press: 'Conférence de presse : {{n}} réponses influencent le prochain match.',
+     pressSkip: 'Conférence de presse ignorée. Supporters −10.',
+     pregame: 'Conférence d’avant-match : {{n}} réponses donnent le ton.',
+     pregameSkip: 'Conférence d’avant-match passée. Supporters −5.',
+     scoutP: 'Observation de {{name}} : potentiel et éthique de travail révélés pour {{cost}} jetons.',
+     adjustTactic: 'Pause du quart-temps {{q}} : passage en {{tactic}}.',
+     adjustPace: 'Pause du quart-temps {{q}} : rythme réglé sur {{pace}}.',
+     upgrade: '{{item}} acheté pour {{cost}} jetons.',
+     budget: 'Budget : +{{inc}} de revenus, −{{upkeep}} adjoint, −{{travel}} déplacements (net {{net}}).',
++    adviceTactic: 'Temps mort : passage en {{tactic}}.',
++    advicePace: 'Temps mort : rythme réglé sur {{pace}}.',
+   },
+   error: {
+     title: 'Le programme n’a pas pu se charger.',
+     body: 'Rechargez la page quand votre connexion sera revenue.',
+     reload: 'Recharger',
+   },
+   // Messages thrown by the simulation engine. The English text is the lookup key.
+   errors: {
+     'Move unavailable.': 'Geste indisponible.',
+     'You already know this move.': 'Vous connaissez déjà ce geste.',
+@@ -2269,39 +2272,22 @@ export default {
+     btn: 'Observer · {{cost}}',
+     aria: 'Observer {{name}} pour {{cost}} jetons et révéler potentiel et éthique de travail',
+     potential: 'Potentiel',
+     work: 'Éthique de travail',
+     workAria: 'Éthique de travail : {{k}} étoiles sur 5',
+     toastTitle: 'Candidat observé',
+   },
+   break: {
+     kicker: 'Entre les quarts-temps',
+     title: 'Pause du quart-temps {{n}}',
+-    suggested: 'Ajustements suggérés',
+-    none: 'Rien à changer. Votre plan fonctionne.',
+     keep: 'Reprendre le match',
+     applied: 'Ajustement appliqué',
+-    toTactic: 'Passe votre système en {{tactic}}.',
+-    toPace: 'Passe votre rythme en {{pace}}.',
+-    s: {
+-      counter: 'L’analyse vidéo a payé : {{tactic}} est la meilleure réponse à leur style.',
+-      threes:
+-        'Ils sont à {{made}} sur {{att}} à trois points. Passez en zone et sortez vite sur les tireurs.',
+-      tired:
+-        'Vos joueurs sont fatigués (énergie {{energy}}). Ralentissez le rythme pour économiser les jambes.',
+-      boards:
+-        'Ils dominent aux rebonds, {{them}} à {{us}}. Mettez la pression pour provoquer des pertes de balle.',
+-      trailing:
+-        'Vous êtes menés de {{n}}. Pressez le porteur pour créer des interceptions et des possessions en plus.',
+-      push: 'Vos jambes sont fraîches (énergie {{energy}}). Accélérez le rythme et courez.',
+-      balanced: 'Rien ne cloche. Revenez à un système équilibré.',
+-    },
+   },
+   hl: {
+     title: 'Temps forts',
+     note: 'Les meilleures actions de la fin du match. Choisissez-en une pour la revoir.',
+     kind: { dunk: 'Dunk', three: 'Trois points', two: 'Panier', block: 'Contre', steal: 'Interception' },
+     def: { block: 'Contre le tir', steal: 'Récupère le ballon' },
+     watch: 'Revoir : {{player}}, {{kind}}, score {{home}} à {{away}}',
+   },
+   upg: {
+     film: {
+@@ -2428,21 +2414,21 @@ export default {
+       work: 'Défense et ballon',
+       run: 'La phase finale',
+     },
+     court:
+       "Avantage du terrain : le public vaut {{home}} pp aux tirs de l'équipe qui reçoit, {{big}} pp contre Juanita ou en phase à élimination. À l'extérieur, c'est l'adversaire qui en profite ; sur terrain neutre, personne. Prochain match : Kangs {{pp}} pp, visiteurs {{opp}} pp.",
+     curve:
+       'Rendements décroissants : compétence, énergie, moral et cohésion comptent pleinement jusqu’à {{knee}} pp à eux quatre ; au-delà, chaque point compte moins, et ensemble ils n’ajoutent jamais plus de {{ceil}} pp : une équipe entraînée tire toujours comme une équipe de lycée. Prochain match : {{pp}} pp.',
+     diffEven:
+       'Difficulté : {{level}} modifie chaque tir des Kangs de {{pp}} pp et chaque tir des visiteurs de {{opp}} pp ; les deux équipes perdent le ballon aussi souvent l’une que l’autre.',
+     work: 'L’entraînement améliore aussi la défense, la sécurité du ballon et le rebond : la part de la compétence, du moral et de la cohésion d’un joueur au-delà de {{knee}} pp rend les tirs des visiteurs plus difficiles quand il défend (moins à trois points), et les Kangs perdent moins de ballons et concèdent moins de secondes chances. Prochain match : un tir à deux points des visiteurs {{pp}} pp.',
+-    run: 'Les adversaires de la phase finale protègent mieux le ballon et attaquent le rebond : en match à élimination, ils perdent moins de ballons, provoquent plus de pertes des Kangs et récupèrent plus de leurs propres tirs contrés.',
++    run: 'En match à élimination, les adversaires protègent mieux le ballon et attaquent le rebond : ils perdent moins de ballons, provoquent plus de pertes des Kangs et récupèrent plus de leurs propres tirs contrés.',
+   },
+   code: {
+     kicker: 'Code de saison',
+     body: 'Partagez ce code et quelqu’un d’autre pourra démarrer la même saison : même équipe, même calendrier, mêmes dés. Vos décisions la rendent quand même unique.',
+     copy: 'Copier le code de saison',
+     copied: 'Code de saison {{code}} copié.',
+     failed: 'Copie automatique impossible. Sélectionnez le code et copiez-le.',
+     field: 'Code de saison (facultatif)',
+     placeholder: 'KNG-J-1A2B3C',
+     hint: 'Démarrez la même saison qu’un ami. Laissez vide pour une nouvelle.',
+@@ -2629,11 +2615,52 @@ export default {
+     rivalryNight: 'Soirée de rivalité',
+   },
+   crowd: {
+     runUs: 'Les Kangs signent un {{n}}–0.',
+     runUsAn: 'Les Kangs signent un {{n}}–0.',
+     runThem: '{{opp}} signe un {{n}}–0.',
+     runThemAn: '{{opp}} signe un {{n}}–0.',
+     finalMinute: "Moins d'une minute à jouer, {{n}} points d'écart.",
+     finalMinuteTied: "Moins d'une minute à jouer, et c'est l'égalité.",
+   },
++  advice: {
++    who: 'Entraîneur adjoint',
++    none: 'Rien à changer : le plan fonctionne.',
++    advised: 'Conseillé',
++    do: {
++      tactic: 'Passer en {{tactic}}',
++      pace: 'Rythme : {{pace}}',
++    },
++    say: {
++      lateDown: 'Menés de {{n}} à {{clock}} de la fin.',
++      lateUp: 'Devant de {{n}} à {{clock}} de la fin.',
++      troubleOut: '#{{num}} {{name}} a {{pf}} fautes. Une de plus et il sort.',
++      troubleHalf: '#{{num}} {{name}} a {{pf}} fautes avant la mi-temps.',
++      trouble: '#{{num}} {{name}} a {{pf}} fautes et le 4e quart-temps reste à jouer.',
++      run: 'Ils ont marqué {{n}} points d’affilée.',
++      bonus: 'Ils sont dans le bonus.',
++      tired: 'Les jambes lâchent : énergie {{energy}}.',
++      counter: 'La vidéo dit qu’ils jouent {{style}}.',
++      threes: 'Ils sont à {{made}} sur {{att}} à trois points.',
++      boards: 'Ils dominent le rebond {{them}}–{{us}}.',
++      trailing: 'Menés de {{n}}.',
++      push: 'Jambes fraîches : énergie {{energy}}.',
++      balanced: 'Rien n’est cassé.',
++    },
++    why: {
++      press: 'La pression force des pertes de balle et récupère le ballon plus vite.',
++      hold: 'Un rythme régulier fait tourner l’horloge.',
++      pressFouls: 'La pression provoque des fautes : relâchez-la.',
++      sits: 'En difficulté avec les fautes, un joueur passe la moitié de ses minutes sur le banc et défend prudemment.',
++      belief: 'Un message de confiance remonte le moral.',
++      calm: 'Un message de calme rend de l’énergie.',
++      twoShots: 'Chaque faute vaut deux lancers francs : pas de mains baladeuses.',
++      steady: 'Un rythme régulier économise les jambes.',
++      counter: '{{tactic}} est la meilleure réponse.',
++      threes: 'La zone sort sur les tireurs.',
++      boards: 'Mieux vaut presser pour forcer des pertes.',
++      trailing: 'La pression crée des interceptions et des possessions en plus.',
++      push: 'Accélérez et courez.',
++      balanced: 'Le système simple suffit.',
++    },
++  },
+ };
+diff --git a/src/i18n/locales/hi.js b/src/i18n/locales/hi.js
+index 59c342c..c27db1f 100644
+--- a/src/i18n/locales/hi.js
++++ b/src/i18n/locales/hi.js
+@@ -499,20 +499,21 @@ export default {
+       inbox: 'पहले कोच के इनबॉक्स का जवाब दें।',
+       lineup: 'पहले पाँच स्टार्टर चुनें और 160 मिनट बाँटें।',
+     },
+     teamSkill: 'टीम कौशल',
+     odds: {
+       favoured: 'बढ़त में',
+       even: 'बराबरी',
+       underdog: 'कमज़ोर पक्ष',
+     },
+     planLocked: 'मैच खत्म हो चुका है, इसलिए आख़िरी प्ले के लिए सिस्टम और टेम्पो तय हैं।',
++    timeoutCalled: 'अगली सीटी पर टाइमआउट',
+   },
+   tactic: {
+     balanced: 'संतुलित',
+     zone: 'ज़ोन / क्लोज़आउट',
+     pressure: 'दबाव वाला डिफ़ेंस',
+     perimeter: 'फैलाव / तीन-अंकीय शॉट',
+   },
+   pace: { steady: 'स्थिर', fast: 'फ़ास्ट ब्रेक' },
+   style: { perimeter: 'पेरिमीटर', paint: 'पेंट', transition: 'ट्रांज़िशन' },
+   shot: {
+@@ -1153,20 +1154,22 @@ export default {
+     event: 'इनबॉक्स: {{title}} → {{choice}}',
+     press: 'प्रेस कॉन्फ़्रेंस: {{n}} जवाब अगले मैच को प्रभावित करते हैं।',
+     pressSkip: 'प्रेस कॉन्फ़्रेंस छोड़ दी। प्रशंसक −10।',
+     pregame: 'मैच से पहले प्रेस कॉन्फ़्रेंस: {{n}} जवाबों ने माहौल तय किया।',
+     pregameSkip: 'मैच से पहले प्रेस कॉन्फ़्रेंस छोड़ी। फ़ैन्स −5।',
+     scoutP: '{{name}} को स्काउट किया: {{cost}} टोकन में क्षमता और मेहनत सामने आई।',
+     adjustTactic: 'क्वार्टर {{q}} ब्रेक: {{tactic}} पर बदला।',
+     adjustPace: 'क्वार्टर {{q}} ब्रेक: रफ़्तार {{pace}} पर सेट।',
+     upgrade: '{{cost}} टोकन में {{item}} खरीदा।',
+     budget: 'बजट: +{{inc}} आय, −{{upkeep}} सहायक, −{{travel}} यात्रा (शुद्ध {{net}})।',
++    adviceTactic: 'टाइमआउट: {{tactic}} पर बदला।',
++    advicePace: 'टाइमआउट: रफ़्तार {{pace}} पर सेट।',
+   },
+   error: {
+     title: 'प्रोग्राम लोड नहीं हो सका।',
+     body: 'कनेक्शन लौटने के बाद पृष्ठ फिर से लोड करें।',
+     reload: 'फिर से लोड करें',
+   },
+   // Messages thrown by the simulation engine. The English text is the lookup key.
+   errors: {
+     'Move unavailable.': 'यह मूव उपलब्ध नहीं है।',
+     'You already know this move.': 'आप यह मूव पहले से जानते हैं।',
+@@ -2160,36 +2163,22 @@ export default {
+     btn: 'स्काउट · {{cost}}',
+     aria: '{{cost}} टोकन में {{name}} को स्काउट करें और क्षमता व मेहनत देखें',
+     potential: 'क्षमता',
+     work: 'मेहनत',
+     workAria: 'मेहनत: 5 में से {{k}} सितारे',
+     toastTitle: 'उम्मीदवार स्काउट किया गया',
+   },
+   break: {
+     kicker: 'क्वार्टरों के बीच',
+     title: 'क्वार्टर {{n}} का ब्रेक',
+-    suggested: 'सुझाए गए बदलाव',
+-    none: 'किसी बदलाव की ज़रूरत नहीं। आपकी योजना काम कर रही है।',
+     keep: 'खेल जारी रखें',
+     applied: 'बदलाव लागू हुआ',
+-    toTactic: 'आपकी रणनीति {{tactic}} पर बदल जाएगी।',
+-    toPace: 'आपकी रफ़्तार {{pace}} पर सेट होगी।',
+-    s: {
+-      counter: 'वीडियो विश्लेषण काम आया: उनकी शैली का सबसे अच्छा जवाब {{tactic}} है।',
+-      threes:
+-        'वे तीन-पॉइंटर में {{att}} में से {{made}} लगा चुके हैं। ज़ोन डिफ़ेंस अपनाएँ और शूटरों पर जल्दी पहुँचें।',
+-      tired: 'आपके खिलाड़ी थक गए हैं (ऊर्जा {{energy}})। रफ़्तार धीमी करके ताक़त बचाएँ।',
+-      boards: 'रिबाउंड में वे आगे हैं, {{them}} बनाम {{us}}। दबाव बनाकर गेंद छिनवाएँ।',
+-      trailing: 'आप {{n}} अंक पीछे हैं। गेंद पर दबाव डालें ताकि स्टील मिलें और ज़्यादा पज़ेशन बनें।',
+-      push: 'पैरों में ताज़गी है (ऊर्जा {{energy}})। रफ़्तार बढ़ाएँ और दौड़ें।',
+-      balanced: 'सब ठीक चल रहा है। संतुलित रणनीति पर लौटें।',
+-    },
+   },
+   hl: {
+     title: 'हाइलाइट्स',
+     note: 'मैच के आख़िरी हिस्से के सबसे अच्छे पल। दोबारा देखने के लिए एक चुनें।',
+     kind: { dunk: 'डंक', three: 'तीन-पॉइंटर', two: 'बास्केट', block: 'ब्लॉक', steal: 'स्टील' },
+     def: { block: 'शॉट रोकते हैं', steal: 'गेंद छीन लेते हैं' },
+     watch: 'दोबारा देखें: {{player}}, {{kind}}, स्कोर {{home}} बनाम {{away}}',
+   },
+   upg: {
+     film: {
+@@ -2312,21 +2301,21 @@ export default {
+       work: 'डिफ़ेंस और गेंद',
+       run: 'प्लेऑफ़',
+     },
+     court:
+       'घरेलू कोर्ट: दर्शक घरेलू टीम के शॉट को {{home}} pp देते हैं, Juanita के ख़िलाफ़ या एलिमिनेशन दौर में {{big}} pp। बाहर खेलते समय यह घरेलू टीम को मिलता है; तटस्थ कोर्ट पर किसी को नहीं। अगला मैच: Kangs {{pp}} pp, मेहमान टीम {{opp}} pp।',
+     curve:
+       'घटता लाभ: कौशल, ऊर्जा, मनोबल और तालमेल मिलकर {{knee}} pp तक पूरे गिने जाते हैं; उसके बाद हर अंक कम गिना जाता है, और चारों मिलकर कभी {{ceil}} pp से ज़्यादा नहीं जोड़ते, ताकि अभ्यास की हुई टीम भी हाई-स्कूल टीम की तरह ही शूट करे। अगला मैच: {{pp}} pp।',
+     diffEven:
+       'कठिनाई: {{level}} Kangs के हर शॉट को {{pp}} pp और मेहमान टीम के हर शॉट को {{opp}} pp बदलती है; दोनों टीमें बराबर बार गेंद गँवाती हैं।',
+     work: 'अभ्यास डिफ़ेंस, गेंद की सुरक्षा और रिबाउंड को भी बेहतर करता है: किसी खिलाड़ी के कौशल, मनोबल और तालमेल का {{knee}} pp से ऊपर का हिस्सा, जब वह डिफ़ेंड करता है, मेहमान टीम के शॉट कठिन बनाता है (थ्री पर कम), और Kangs कम बार गेंद गँवाते हैं और मेहमान टीम को कम दूसरे मौके मिलते हैं। अगला मैच: मेहमान टीम का दो-पॉइंट शॉट {{pp}} pp।',
+-    run: 'स्टेट रन के प्रतिद्वंद्वी गेंद को बेहतर संभालते हैं और रिबाउंड पर पूरा ज़ोर लगाते हैं: एलिमिनेशन मैचों में वे कम गेंद गँवाते हैं, Kangs से ज़्यादा टर्नओवर करवाते हैं और अपने ब्लॉक हुए शॉट ज़्यादा बार वापस पाते हैं।',
++    run: 'एलिमिनेशन मैचों के प्रतिद्वंद्वी गेंद को बेहतर संभालते हैं और रिबाउंड पर पूरा ज़ोर लगाते हैं: वे कम गेंद गँवाते हैं, Kangs से ज़्यादा टर्नओवर करवाते हैं और अपने ब्लॉक हुए शॉट ज़्यादा बार वापस पाते हैं।',
+   },
+   code: {
+     kicker: 'सीज़न कोड',
+     body: 'यह कोड साझा करें और कोई और वही सीज़न शुरू कर सकता है: वही टीम, शेड्यूल और पासे। आपके फ़ैसले उसे फिर भी आपका बनाते हैं।',
+     copy: 'सीज़न कोड कॉपी करें',
+     copied: 'सीज़न कोड {{code}} कॉपी हो गया।',
+     failed: 'अपने-आप कॉपी नहीं हो सका। कोड चुनकर कॉपी करें।',
+     field: 'सीज़न कोड (वैकल्पिक)',
+     placeholder: 'KNG-J-1A2B3C',
+     hint: 'दोस्त वाला ही सीज़न शुरू करें। नया सीज़न चाहिए तो खाली छोड़ें।',
+@@ -2513,11 +2502,52 @@ export default {
+     rivalryNight: 'प्रतिद्वंद्विता की रात',
+   },
+   crowd: {
+     runUs: 'Kangs का {{n}}–0 का रन।',
+     runUsAn: 'Kangs का {{n}}–0 का रन।',
+     runThem: '{{opp}} का {{n}}–0 का रन।',
+     runThemAn: '{{opp}} का {{n}}–0 का रन।',
+     finalMinute: 'एक मिनट से कम बचा है और फ़ासला {{n}} अंक का है।',
+     finalMinuteTied: 'एक मिनट से कम बचा है, और स्कोर बराबर है।',
+   },
++  advice: {
++    who: 'सहायक कोच',
++    none: 'कुछ बदलने की ज़रूरत नहीं: योजना काम कर रही है।',
++    advised: 'सुझाया गया',
++    do: {
++      tactic: '{{tactic}} पर बदलें',
++      pace: 'रफ़्तार: {{pace}}',
++    },
++    say: {
++      lateDown: '{{clock}} बचे हैं और हम {{n}} से पीछे हैं।',
++      lateUp: '{{clock}} बचे हैं और हम {{n}} से आगे हैं।',
++      troubleOut: '#{{num}} {{name}} के {{pf}} फ़ाउल हैं। एक और पर बाहर।',
++      troubleHalf: '#{{num}} {{name}} के हाफ़ से पहले {{pf}} फ़ाउल हैं।',
++      trouble: '#{{num}} {{name}} के {{pf}} फ़ाउल हैं और चौथा क्वार्टर बाकी है।',
++      run: 'उन्होंने लगातार {{n}} अंक बनाए हैं।',
++      bonus: 'वे बोनस में हैं।',
++      tired: 'पैर थक रहे हैं: एनर्जी {{energy}}।',
++      counter: 'फ़िल्म बताती है कि वे {{style}} खेलते हैं।',
++      threes: 'तीन-अंकीय में वे {{att}} में से {{made}} हैं।',
++      boards: 'रिबाउंड में वे आगे हैं, {{them}}–{{us}}।',
++      trailing: '{{n}} से पीछे।',
++      push: 'ताज़ा पैर: एनर्जी {{energy}}।',
++      balanced: 'कुछ भी टूटा नहीं है।',
++    },
++    why: {
++      press: 'प्रेस टर्नओवर करवाता है और गेंद जल्दी वापस लाता है।',
++      hold: 'स्थिर रफ़्तार घड़ी चलाती है।',
++      pressFouls: 'प्रेस से फ़ाउल होते हैं: इसे ढीला करें।',
++      sits: 'फ़ाउल की मुश्किल में खिलाड़ी अपने आधे मिनट बेंच पर रहता है और सावधानी से डिफ़ेंड करता है।',
++      belief: 'भरोसे का संदेश मनोबल बढ़ाता है।',
++      calm: 'शांत करने वाला संदेश एनर्जी लौटाता है।',
++      twoShots: 'अब हर फ़ाउल पर दो फ़्री थ्रो: हाथ न मारें।',
++      steady: 'स्थिर रफ़्तार पैरों को बचाती है।',
++      counter: '{{tactic}} इसका सबसे अच्छा जवाब है।',
++      threes: 'ज़ोन शूटरों पर क्लोज़आउट करता है।',
++      boards: 'इसके बजाय दबाव से टर्नओवर करवाएँ।',
++      trailing: 'दबाव से स्टील और अतिरिक्त पज़ेशन मिलते हैं।',
++      push: 'रफ़्तार बढ़ाएँ और दौड़ें।',
++      balanced: 'सीधा सिस्टम काफ़ी है।',
++    },
++  },
+ };
+diff --git a/src/i18n/locales/it.js b/src/i18n/locales/it.js
+index 7fd139d..5b1d46f 100644
+--- a/src/i18n/locales/it.js
++++ b/src/i18n/locales/it.js
+@@ -505,20 +505,21 @@ export default {
+       inbox: 'Rispondi prima alla casella dell’allenatore.',
+       lineup: 'Scegli prima cinque titolari e assegna 160 minuti.',
+     },
+     teamSkill: 'Livello squadra',
+     odds: {
+       favoured: 'Favoriti',
+       even: 'Equilibrato',
+       underdog: 'Sfavoriti',
+     },
+     planLocked: 'La partita è finita: sistema e ritmo restano fissati per l’ultima azione.',
++    timeoutCalled: 'Timeout al fischio',
+   },
+   tactic: {
+     balanced: 'Equilibrato',
+     zone: 'Zona / chiusure',
+     pressure: 'Difesa a pressione',
+     perimeter: 'Spaziare / tiri da tre',
+   },
+   pace: { steady: 'Costante', fast: 'Contropiede' },
+   style: { perimeter: 'Perimetro', paint: 'Area', transition: 'Transizione' },
+   shot: {
+@@ -1178,20 +1179,22 @@ export default {
+     event: 'Casella: {{title}} → {{choice}}',
+     press: 'Conferenza stampa: {{n}} risposte influenzano la prossima partita.',
+     pressSkip: 'Conferenza stampa saltata. Tifosi −10.',
+     pregame: 'Conferenza pre-partita: {{n}} risposte danno il tono.',
+     pregameSkip: 'Conferenza pre-partita saltata. Tifosi −5.',
+     scoutP: 'Hai osservato {{name}}: potenziale e impegno rivelati per {{cost}} gettoni.',
+     adjustTactic: 'Pausa del quarto {{q}}: passaggio a {{tactic}}.',
+     adjustPace: 'Pausa del quarto {{q}}: ritmo impostato su {{pace}}.',
+     upgrade: 'Acquistato {{item}} per {{cost}} gettoni.',
+     budget: 'Budget: +{{inc}} di entrate, −{{upkeep}} vice, −{{travel}} trasferte (netto {{net}}).',
++    adviceTactic: 'Timeout: passaggio a {{tactic}}.',
++    advicePace: 'Timeout: ritmo impostato su {{pace}}.',
+   },
+   error: {
+     title: 'Non è stato possibile caricare il programma.',
+     body: 'Ricarica la pagina quando la connessione torna disponibile.',
+     reload: 'Ricarica',
+   },
+   // Messages thrown by the simulation engine. The English text is the lookup key.
+   errors: {
+     'Move unavailable.': 'Mossa non disponibile.',
+     'You already know this move.': 'Conosci già questa mossa.',
+@@ -2228,36 +2231,22 @@ export default {
+     btn: 'Osserva · {{cost}}',
+     aria: 'Osserva {{name}} per {{cost}} gettoni e scopri potenziale e impegno',
+     potential: 'Potenziale',
+     work: 'Impegno',
+     workAria: 'Impegno: {{k}} stelle su 5',
+     toastTitle: 'Candidato osservato',
+   },
+   break: {
+     kicker: 'Tra i quarti',
+     title: 'Pausa del quarto {{n}}',
+-    suggested: 'Aggiustamenti suggeriti',
+-    none: 'Nessun cambio necessario. Il piano funziona.',
+     keep: 'Continua a giocare',
+     applied: 'Aggiustamento applicato',
+-    toTactic: 'Imposta il tuo sistema su {{tactic}}.',
+-    toPace: 'Imposta il tuo ritmo su {{pace}}.',
+-    s: {
+-      counter: 'Lo studio dei filmati ha dato frutti: {{tactic}} è la risposta migliore al loro stile.',
+-      threes: 'Sono {{made}} su {{att}} da tre. Passa alla zona e chiudi in fretta sui tiratori.',
+-      tired:
+-        'I tuoi giocatori sono stanchi (energia {{energy}}). Rallenta il ritmo per risparmiare le gambe.',
+-      boards: 'Vincono la battaglia a rimbalzo, {{them}} a {{us}}. Usa la pressione per forzare palle perse.',
+-      trailing: 'Sei sotto di {{n}}. Pressa il portatore di palla per rubare palloni e avere più possessi.',
+-      push: 'Le gambe sono fresche (energia {{energy}}). Alza il ritmo e corri.',
+-      balanced: 'Niente da correggere. Torna a un sistema equilibrato.',
+-    },
+   },
+   hl: {
+     title: 'Highlights',
+     note: 'Le migliori azioni del finale. Scegline una per rivederla.',
+     kind: { dunk: 'Schiacciata', three: 'Tripla', two: 'Canestro', block: 'Stoppata', steal: 'Palla rubata' },
+     def: { block: 'Stoppa il tiro', steal: 'Ruba il pallone' },
+     watch: 'Rivedi: {{player}}, {{kind}}, punteggio {{home}} a {{away}}',
+   },
+   upg: {
+     film: {
+@@ -2382,21 +2371,21 @@ export default {
+       work: 'Difesa e palla',
+       run: 'La fase finale',
+     },
+     court:
+       'Fattore campo: il pubblico vale {{home}} pp ai tiri della squadra di casa, {{big}} pp contro Juanita o nella fase a eliminazione. In trasferta ne gode la squadra di casa; in campo neutro nessuno. Prossima partita: Kangs {{pp}} pp, ospiti {{opp}} pp.',
+     curve:
+       'Rendimenti decrescenti: abilità, energia, morale e intesa contano per intero fino a {{knee}} pp in tutto; oltre, ogni punto conta meno, e insieme non aggiungono mai più di {{ceil}} pp, così una squadra allenata tira ancora come una squadra di liceo. Prossima partita: {{pp}} pp.',
+     diffEven:
+       'Difficoltà: {{level}} modifica ogni tiro dei Kangs di {{pp}} pp e ogni tiro degli ospiti di {{opp}} pp; le due squadre perdono palla con la stessa frequenza.',
+     work: 'L’allenamento migliora anche la difesa, la cura del pallone e il rimbalzo: la parte di abilità, morale e intesa di un giocatore oltre {{knee}} pp rende più difficili i tiri degli ospiti quando difende (meno sulle triple), e i Kangs perdono meno palloni e concedono meno seconde occasioni. Prossima partita: un tiro da due degli ospiti {{pp}} pp.',
+-    run: 'Gli avversari della fase finale curano meglio il pallone e attaccano il rimbalzo: nelle partite a eliminazione perdono meno palloni, costringono i Kangs a più palle perse e recuperano più spesso i propri tiri stoppati.',
++    run: 'Nelle partite a eliminazione gli avversari curano meglio il pallone e attaccano il rimbalzo: perdono meno palloni, costringono i Kangs a più palle perse e recuperano più spesso i propri tiri stoppati.',
+   },
+   code: {
+     kicker: 'Codice stagione',
+     body: 'Condividi questo codice e un’altra persona potrà iniziare la stessa stagione: stessa squadra, calendario e dadi. Le tue decisioni la renderanno comunque tua.',
+     copy: 'Copia il codice stagione',
+     copied: 'Codice stagione {{code}} copiato.',
+     failed: 'Impossibile copiare in automatico. Seleziona il codice e copialo.',
+     field: 'Codice stagione (facoltativo)',
+     placeholder: 'KNG-J-1A2B3C',
+     hint: 'Inizia la stessa stagione di un amico. Lascia vuoto per una nuova.',
+@@ -2583,11 +2572,52 @@ export default {
+     rivalryNight: 'Serata di rivalità',
+   },
+   crowd: {
+     runUs: 'Parziale di {{n}}–0 per i Kangs.',
+     runUsAn: 'Parziale di {{n}}–0 per i Kangs.',
+     runThem: 'Parziale di {{n}}–0 per {{opp}}.',
+     runThemAn: 'Parziale di {{n}}–0 per {{opp}}.',
+     finalMinute: 'Meno di un minuto da giocare, {{n}} punti di scarto.',
+     finalMinuteTied: 'Meno di un minuto da giocare, ed è parità.',
+   },
++  advice: {
++    who: 'Vice allenatore',
++    none: 'Niente da cambiare: il piano funziona.',
++    advised: 'Consigliato',
++    do: {
++      tactic: 'Passa a {{tactic}}',
++      pace: 'Ritmo: {{pace}}',
++    },
++    say: {
++      lateDown: 'Sotto di {{n}} a {{clock}} dalla fine.',
++      lateUp: 'Sopra di {{n}} a {{clock}} dalla fine.',
++      troubleOut: '#{{num}} {{name}} ha {{pf}} falli. Al prossimo è fuori.',
++      troubleHalf: '#{{num}} {{name}} ha {{pf}} falli prima dell’intervallo.',
++      trouble: '#{{num}} {{name}} ha {{pf}} falli con il 4º quarto ancora da giocare.',
++      run: 'Hanno segnato {{n}} punti di fila.',
++      bonus: 'Sono in bonus.',
++      tired: 'Le gambe calano: energia {{energy}}.',
++      counter: 'Il video dice che giocano {{style}}.',
++      threes: 'Sono {{made}} su {{att}} da tre.',
++      boards: 'Vincono i rimbalzi {{them}}–{{us}}.',
++      trailing: 'Sotto di {{n}}.',
++      push: 'Gambe fresche: energia {{energy}}.',
++      balanced: 'Niente da aggiustare.',
++    },
++    why: {
++      press: 'La pressione forza palle perse e riporta prima il pallone.',
++      hold: 'Un ritmo costante fa scorrere il cronometro.',
++      pressFouls: 'La pressione provoca falli: allentala.',
++      sits: 'Con problemi di falli un giocatore siede metà dei suoi minuti e difende con prudenza.',
++      belief: 'Un messaggio di fiducia alza il morale.',
++      calm: 'Un messaggio di calma restituisce energia.',
++      twoShots: 'Ogni fallo vale due tiri liberi: niente mani addosso.',
++      steady: 'Un ritmo costante risparmia le gambe.',
++      counter: '{{tactic}} è la risposta migliore.',
++      threes: 'La zona chiude sui tiratori.',
++      boards: 'Meglio pressare per forzare palle perse.',
++      trailing: 'La pressione crea recuperi e possessi in più.',
++      push: 'Alza il ritmo e corri.',
++      balanced: 'Basta il sistema semplice.',
++    },
++  },
+ };
+diff --git a/src/i18n/locales/ja.js b/src/i18n/locales/ja.js
+index fcf1f44..73ceb20 100644
+--- a/src/i18n/locales/ja.js
++++ b/src/i18n/locales/ja.js
+@@ -497,20 +497,21 @@ export default {
+       inbox: '先にコーチの受信箱に答えましょう。',
+       lineup: '先に先発5人を選び、160分を割り当てましょう。',
+     },
+     teamSkill: 'チームスキル',
+     odds: {
+       favoured: '優勢',
+       even: '互角',
+       underdog: '劣勢',
+     },
+     planLocked: '試合は終了しました。最後のプレーではシステムとテンポを変更できません。',
++    timeoutCalled: '次の笛でタイムアウト',
+   },
+   tactic: {
+     balanced: 'バランス',
+     zone: 'ゾーン / クローズアウト',
+     pressure: 'プレッシャーディフェンス',
+     perimeter: 'スペーシング / スリー重視',
+   },
+   pace: { steady: 'じっくり', fast: '速攻' },
+   style: { perimeter: '外角中心', paint: 'インサイド中心', transition: 'トランジション中心' },
+   shot: {
+@@ -1154,20 +1155,22 @@ export default {
+     event: '受信箱：{{title}} → {{choice}}',
+     press: '記者会見：{{n}}件の回答が次の試合に影響します。',
+     pressSkip: '記者会見を省略しました。ファン −10。',
+     pregame: '試合前の記者会見：{{n}}つの回答が流れを決める。',
+     pregameSkip: '試合前の記者会見をスキップ。ファン −5。',
+     scoutP: '{{name}}をスカウト：{{cost}}トークンで潜在能力と勤勉さが判明。',
+     adjustTactic: '第{{q}}クォーター終了：{{tactic}}に切り替え。',
+     adjustPace: '第{{q}}クォーター終了：テンポを{{pace}}に設定。',
+     upgrade: '{{item}}を{{cost}}トークンで購入しました。',
+     budget: '予算：収入 +{{inc}}、アシスタント −{{upkeep}}、遠征 −{{travel}}（差引 {{net}}）。',
++    adviceTactic: 'タイムアウト：{{tactic}}に切り替え。',
++    advicePace: 'タイムアウト：テンポを{{pace}}に設定。',
+   },
+   error: {
+     title: 'プログラムを読み込めませんでした。',
+     body: '接続が回復したら再読み込みしてください。',
+     reload: '再読み込み',
+   },
+   // Messages thrown by the simulation engine. The English text is the lookup key.
+   errors: {
+     'Move unavailable.': 'この技は利用できません。',
+     'You already know this move.': 'この技はすでに習得しています。',
+@@ -2149,37 +2152,22 @@ export default {
+     btn: 'スカウト · {{cost}}',
+     aria: '{{cost}}トークンで{{name}}をスカウトし、潜在能力と勤勉さを確認',
+     potential: '潜在能力',
+     work: '勤勉さ',
+     workAria: '勤勉さ：5つ星中{{k}}',
+     toastTitle: 'スカウト完了',
+   },
+   break: {
+     kicker: 'クォーター間',
+     title: '第{{n}}クォーター終了',
+-    suggested: '提案される調整',
+-    none: '変更は不要です。ゲームプランは機能しています。',
+     keep: '試合を続ける',
+     applied: '調整しました',
+-    toTactic: '戦術を{{tactic}}に切り替えます。',
+-    toPace: 'テンポを{{pace}}にします。',
+-    s: {
+-      counter: '映像分析が効きました。{{tactic}}が相手のスタイルへの最良の対策です。',
+-      threes:
+-        '相手は3ポイントを{{att}}本中{{made}}本決めています。ゾーンに切り替えて、シューターに素早く寄せましょう。',
+-      tired: '選手が疲れています（体力{{energy}}）。テンポを落として足を温存しましょう。',
+-      boards: 'リバウンドで{{them}}対{{us}}と負けています。プレッシャーでターンオーバーを狙いましょう。',
+-      trailing:
+-        '{{n}}点ビハインドです。ボール保持者にプレッシャーをかけ、スティールで攻撃回数を増やしましょう。',
+-      push: '足は元気です（体力{{energy}}）。テンポを上げて走りましょう。',
+-      balanced: '問題はありません。バランス型に戻しましょう。',
+-    },
+   },
+   hl: {
+     title: 'ハイライト',
+     note: '試合終盤のベストプレー。選ぶともう一度見られます。',
+     kind: { dunk: 'ダンク', three: '3ポイント', two: 'シュート', block: 'ブロック', steal: 'スティール' },
+     def: { block: 'シュートを叩き落とす', steal: 'ボールを奪う' },
+     watch: 'リプレイ：{{player}}、{{kind}}、スコア{{home}}対{{away}}',
+   },
+   upg: {
+     film: {
+@@ -2301,21 +2289,21 @@ export default {
+       work: '守備とボール',
+       run: '決勝トーナメント',
+     },
+     court:
+       'ホームの声援：ホームチームのシュートに{{home}} pp、Juanita戦と決勝ラウンドでは{{big}} pp。アウェーでは相手が得て、中立地ではどちらも得ません。次の試合：Kangs {{pp}} pp、相手 {{opp}} pp。',
+     curve:
+       '効果の頭打ち：スキル・体力・士気・チームワークは合計 {{knee}} pp までそのまま効きます。それを超えると1ポイントごとの効果が小さくなり、合計で {{ceil}} pp を超えることはありません。練習を積んだチームでも高校生らしいシュート率のままです。次の試合：{{pp}} pp。',
+     diffEven:
+       '難易度：{{level}} はKangsのすべてのシュートを {{pp}} pp、相手のすべてのシュートを {{opp}} pp 変化させます。ボールを失う回数は両チーム同じです。',
+     work: '練習は守備、ボールの扱い、リバウンドも良くします。選手のスキル・士気・チームワークのうち {{knee}} pp を超える分は、その選手が守るときに相手のシュートを難しくし（3ポイントには小さめ）、Kangsのターンオーバーと相手のセカンドチャンスを減らします。次の試合：相手の2ポイントシュート {{pp}} pp。',
+-    run: '州大会の相手はボールを大事にし、リバウンドに飛び込みます。勝ち抜き戦では相手のターンオーバーが減り、Kangsのターンオーバーが増え、相手はブロックされた自分のシュートをより多く取り返します。',
++    run: '勝ち抜き戦の相手はボールを大事にし、リバウンドに飛び込みます。ターンオーバーが減り、Kangsのターンオーバーが増え、ブロックされた自分のシュートをより多く取り返します。',
+   },
+   code: {
+     kicker: 'シーズンコード',
+     body: 'このコードを共有すると、同じシーズンを始められます。同じチーム、日程、サイコロです。あなたの判断がそれを自分だけのものにします。',
+     copy: 'シーズンコードをコピー',
+     copied: 'シーズンコード {{code}} をコピーしました。',
+     failed: '自動でコピーできませんでした。コードを選択してコピーしてください。',
+     field: 'シーズンコード（任意）',
+     placeholder: 'KNG-J-1A2B3C',
+     hint: '友だちと同じシーズンを始められます。空欄なら新しいシーズンです。',
+@@ -2503,11 +2491,52 @@ export default {
+     rivalryNight: 'ライバル戦',
+   },
+   crowd: {
+     runUs: 'Kangsが{{n}}–0のラン。',
+     runUsAn: 'Kangsが{{n}}–0のラン。',
+     runThem: '{{opp}}が{{n}}–0のラン。',
+     runThemAn: '{{opp}}が{{n}}–0のラン。',
+     finalMinute: '残り1分を切って{{n}}点差。',
+     finalMinuteTied: '残り1分を切って同点。',
+   },
++  advice: {
++    who: 'アシスタントコーチ',
++    none: '変えることはありません。プランは機能しています。',
++    advised: 'おすすめ',
++    do: {
++      tactic: '{{tactic}}に切り替え',
++      pace: 'テンポ：{{pace}}',
++    },
++    say: {
++      lateDown: '残り{{clock}}で{{n}}点ビハインド。',
++      lateUp: '残り{{clock}}で{{n}}点リード。',
++      troubleOut: '#{{num}} {{name}}はファウル{{pf}}つ。あと1つで退場です。',
++      troubleHalf: '#{{num}} {{name}}は前半でファウル{{pf}}つ。',
++      trouble: '#{{num}} {{name}}はファウル{{pf}}つ、まだ第4クォーターがあります。',
++      run: '相手に{{n}}点連続で取られています。',
++      bonus: '相手はボーナスに入っています。',
++      tired: '足が止まってきました：エネルギー{{energy}}。',
++      counter: '映像では相手は{{style}}中心です。',
++      threes: '相手のスリーは{{att}}本中{{made}}本。',
++      boards: 'リバウンドで負けています（{{them}}–{{us}}）。',
++      trailing: '{{n}}点ビハインド。',
++      push: '足はまだ軽い：エネルギー{{energy}}。',
++      balanced: '崩れているところはありません。',
++    },
++    why: {
++      press: 'プレスはターンオーバーを誘い、早くボールを取り返します。',
++      hold: 'じっくりしたテンポで時計を進めます。',
++      pressFouls: 'プレスはファウルを招きます。緩めましょう。',
++      sits: 'ファウルトラブルの選手は出場時間が半分になり、守備も慎重になります。',
++      belief: '信頼のメッセージは士気を上げます。',
++      calm: '落ち着かせるメッセージはエネルギーを戻します。',
++      twoShots: '今はファウル1つでフリースロー2本。手を出さないこと。',
++      steady: 'じっくりしたテンポで足を温存します。',
++      counter: '{{tactic}}が最善の答えです。',
++      threes: 'ゾーンでシューターにクローズアウトします。',
++      boards: '代わりにプレッシャーでターンオーバーを狙います。',
++      trailing: 'プレッシャーでスティールと追加の攻撃回数を生みます。',
++      push: 'テンポを上げて走りましょう。',
++      balanced: '基本のシステムで十分です。',
++    },
++  },
+ };
+diff --git a/src/i18n/locales/zh.js b/src/i18n/locales/zh.js
+index 7ed19bb..6ff4898 100644
+--- a/src/i18n/locales/zh.js
++++ b/src/i18n/locales/zh.js
+@@ -475,20 +475,21 @@ export default {
+       inbox: '请先处理教练收件箱。',
+       lineup: '请先选出五名首发并分配 160 分钟。',
+     },
+     teamSkill: '球队技术',
+     odds: {
+       favoured: '占优',
+       even: '势均力敌',
+       underdog: '处于下风',
+     },
+     planLocked: '比赛已结束，最后一次进攻的体系和节奏不能再更改。',
++    timeoutCalled: '死球时暂停',
+   },
+   tactic: { balanced: '均衡', zone: '联防 / 补防', pressure: '压迫防守', perimeter: '拉开空间 / 投三分' },
+   pace: { steady: '稳健', fast: '快攻' },
+   style: { perimeter: '外线', paint: '内线', transition: '转换' },
+   shot: {
+     catch: '接球三分',
+     pullup: '运球急停跳投',
+     stepback: '后撤步三分',
+     drive: '变向上篮',
+     floater: '行进间抛投',
+@@ -1087,20 +1088,22 @@ export default {
+     event: '信箱：{{title}} → {{choice}}',
+     press: '新闻发布会：{{n}} 个回答将影响下一场比赛。',
+     pressSkip: '跳过了新闻发布会。球迷 −10。',
+     pregame: '赛前新闻发布会：{{n}}个回答定下基调。',
+     pregameSkip: '跳过了赛前新闻发布会。球迷 −5。',
+     scoutP: '侦察了 {{name}}：花费 {{cost}} 代币，揭示了潜力与职业道德。',
+     adjustTactic: '第{{q}}节休息：改为{{tactic}}。',
+     adjustPace: '第{{q}}节休息：节奏改为{{pace}}。',
+     upgrade: '花费 {{cost}} 代币购买了{{item}}。',
+     budget: '预算：收入 +{{inc}}，助理 −{{upkeep}}，出行 −{{travel}}（净 {{net}}）。',
++    adviceTactic: '暂停：改为{{tactic}}。',
++    advicePace: '暂停：节奏改为{{pace}}。',
+   },
+   error: { title: '无法加载球队项目。', body: '网络恢复后请重新加载。', reload: '重新加载' },
+   // Messages thrown by the simulation engine. The English text is the lookup key.
+   errors: {
+     'Move unavailable.': '该招式不可用。',
+     'You already know this move.': '你已经掌握了这个招式。',
+     'Learn the previous move in this branch first.': '请先学会这一分支中的上一个招式。',
+     ...en.errors,
+     'This season is complete. Start a new season to play again.': '本赛季已结束。开始新赛季即可再次游玩。',
+     'Finish the current game first.': '请先结束当前比赛。',
+@@ -2002,35 +2005,22 @@ export default {
+     btn: '侦察 · {{cost}}',
+     aria: '花费 {{cost}} 代币侦察 {{name}}，揭示潜力与职业道德',
+     potential: '潜力',
+     work: '职业道德',
+     workAria: '职业道德：{{k}} / 5 星',
+     toastTitle: '侦察完成',
+   },
+   break: {
+     kicker: '节间休息',
+     title: '第{{n}}节休息',
+-    suggested: '建议调整',
+-    none: '无需调整，战术运转良好。',
+     keep: '继续比赛',
+     applied: '已调整',
+-    toTactic: '把战术改为{{tactic}}。',
+-    toPace: '把节奏改为{{pace}}。',
+-    s: {
+-      counter: '录像分析有成效：{{tactic}}是应对他们打法的最佳选择。',
+-      threes: '他们三分{{att}}投{{made}}中。改打联防，及时扑防投手。',
+-      tired: '球员体力下降（体能{{energy}}）。放慢节奏，保存体力。',
+-      boards: '他们在篮板上占优，{{them}}比{{us}}。改用压迫防守逼出失误。',
+-      trailing: '你们落后{{n}}分。压迫持球人，制造抢断和额外回合。',
+-      push: '体力充沛（体能{{energy}}）。加快节奏，打快攻。',
+-      balanced: '一切正常。回到均衡战术。',
+-    },
+   },
+   hl: {
+     title: '精彩回放',
+     note: '比赛最后阶段的精彩回合。选择一个即可重看。',
+     kind: { dunk: '扣篮', three: '三分', two: '得分', block: '盖帽', steal: '抢断' },
+     def: { block: '盖掉对手出手', steal: '断下球权' },
+     watch: '回放：{{player}}，{{kind}}，比分{{home}}比{{away}}',
+   },
+   upg: {
+     film: {
+@@ -2151,21 +2141,21 @@ export default {
+       work: '防守与控球',
+       run: '淘汰赛',
+     },
+     court:
+       '主场优势：观众让主队投篮命中率提高 {{home}} pp，对阵 Juanita 或淘汰赛阶段为 {{big}} pp。客场作战时由主队获得；中立场地双方都没有。下一场：Kangs {{pp}} pp，客队 {{opp}} pp。',
+     curve:
+       '收益递减：技能、体能、士气和默契合计 {{knee}} pp 以内全额计算；超过后每一分的作用越来越小，四者合计永远不超过 {{ceil}} pp，所以练得再好的球队投篮也仍像高中球队。下一场：{{pp}} pp。',
+     diffEven:
+       '难度：{{level}} 使 Kangs 的每次投篮变化 {{pp}} pp，客队的每次投篮变化 {{opp}} pp；两队失误一样多。',
+     work: '训练也会提升防守、护球和篮板：球员的技能、士气和默契超过 {{knee}} pp 的部分，会让他防守时客队的投篮更难（三分球影响较小），并让 Kangs 失误更少、给客队的二次进攻更少。下一场：客队的两分球 {{pp}} pp。',
+-    run: '州赛的对手更会护球、更拼篮板：淘汰赛中他们失误更少，逼出 Kangs 更多失误，并更常抢回自己被盖的球。',
++    run: '淘汰赛的对手更会护球、更拼篮板：他们失误更少，逼出 Kangs 更多失误，并更常抢回自己被盖的球。',
+   },
+   code: {
+     kicker: '赛季代码',
+     body: '分享这个代码，别人就能开始同一个赛季：相同的球队、赛程和随机数。你的决策仍会让它独一无二。',
+     copy: '复制赛季代码',
+     copied: '已复制赛季代码 {{code}}。',
+     failed: '无法自动复制。请选中代码后手动复制。',
+     field: '赛季代码（可选）',
+     placeholder: 'KNG-J-1A2B3C',
+     hint: '与朋友开始同一个赛季。留空则开始新赛季。',
+@@ -2352,11 +2342,52 @@ export default {
+     rivalryNight: '同城德比之夜',
+   },
+   crowd: {
+     runUs: 'Kangs 打出一波{{n}}–0的攻势。',
+     runUsAn: 'Kangs 打出一波{{n}}–0的攻势。',
+     runThem: '{{opp}}打出一波{{n}}–0的攻势。',
+     runThemAn: '{{opp}}打出一波{{n}}–0的攻势。',
+     finalMinute: '比赛还剩不到一分钟，比分相差{{n}}分。',
+     finalMinuteTied: '比赛还剩不到一分钟，双方战平。',
+   },
++  advice: {
++    who: '助理教练',
++    none: '无需调整：计划奏效。',
++    advised: '建议',
++    do: {
++      tactic: '改为{{tactic}}',
++      pace: '节奏：{{pace}}',
++    },
++    say: {
++      lateDown: '还剩{{clock}}，落后{{n}}分。',
++      lateUp: '还剩{{clock}}，领先{{n}}分。',
++      troubleOut: '#{{num}} {{name}} 已有{{pf}}次犯规，再犯一次就要离场。',
++      troubleHalf: '#{{num}} {{name}} 半场前已有{{pf}}次犯规。',
++      trouble: '#{{num}} {{name}} 已有{{pf}}次犯规，第四节还没打。',
++      run: '对手连得{{n}}分。',
++      bonus: '对手已进入罚球线。',
++      tired: '体能下滑：体能{{energy}}。',
++      counter: '录像显示他们主打{{style}}。',
++      threes: '他们三分{{att}}投{{made}}中。',
++      boards: '篮板落后{{them}}–{{us}}。',
++      trailing: '落后{{n}}分。',
++      push: '体能充沛：体能{{energy}}。',
++      balanced: '没有问题。',
++    },
++    why: {
++      press: '紧逼能制造失误，更快拿回球权。',
++      hold: '稳健的节奏能消耗时间。',
++      pressFouls: '紧逼容易犯规：放缓一些。',
++      sits: '犯规麻烦的球员上场时间减半，防守也更谨慎。',
++      belief: '表达信任能提升士气。',
++      calm: '让球队冷静能恢复体能。',
++      twoShots: '现在每次犯规都是两次罚球：别伸手。',
++      steady: '稳健的节奏能节省体能。',
++      counter: '{{tactic}}是最好的应对。',
++      threes: '联防能扑向射手。',
++      boards: '改用压迫来制造失误。',
++      trailing: '压迫能制造抢断和额外球权。',
++      push: '加快节奏，跑起来。',
++      balanced: '基本体系就够了。',
++    },
++  },
+ };
+diff --git a/src/narrative.js b/src/narrative.js
+index e27d7b0..fe7a0e9 100644
+--- a/src/narrative.js
++++ b/src/narrative.js
+@@ -58,23 +58,24 @@ export function logText(entry) {
+     p.item = has(`gear.items.${p.item}`) ? t(`gear.items.${p.item}`) : p.item;
+   else if (entry.k === 'skillUnlock') p.move = has(`shot.${p.move}`) ? t(`shot.${p.move}`) : p.move;
+   else if (entry.k === 'upgrade') p.item = has(`upg.${p.item}.name`) ? t(`upg.${p.item}.name`) : p.item;
+   else if (entry.k === 'hire') p.staff = has(`staff.${p.staff}.name`) ? t(`staff.${p.staff}.name`) : p.staff;
+   else if (entry.k === 'kitUnlocked')
+     p.kit = has(`lk.kit.${p.kit}`)
+       ? t(`lk.kit.${p.kit}`)
+       : has(`locker.${p.kit}`)
+         ? t(`locker.${p.kit}`)
+         : p.kit;
+-  else if (entry.k === 'adjustTactic')
++  else if (entry.k === 'adjustTactic' || entry.k === 'adviceTactic')
+     p.tactic = has(`tactic.${p.tactic}`) ? t(`tactic.${p.tactic}`) : p.tactic;
+-  else if (entry.k === 'adjustPace') p.pace = has(`pace.${p.pace}`) ? t(`pace.${p.pace}`) : p.pace;
++  else if (entry.k === 'adjustPace' || entry.k === 'advicePace')
++    p.pace = has(`pace.${p.pace}`) ? t(`pace.${p.pace}`) : p.pace;
+   else if (entry.k === 'result') {
+     p.outcome = up(t(p.won ? 'log.win' : 'log.loss'));
+     p.reason = t(p.scouted ? 'log.reasonWithScouting' : 'log.reason', p);
+   }
+   return t(`log.${entry.k}`, p) + (entry.k === 'train' && p.perfect ? ` · ${t('log.perfectBonus')}` : '');
+ }
+ export const reasonText = result =>
+   result.why ? t(result.why.scouted ? 'log.reasonWithScouting' : 'log.reason', result.why) : result.reason;
+ // The live play-by-play feed, one line per stored line. feedMeta says what each line is; saves from before it existed show their stored text.
+ // hold ({n, team}): that possession's play is told without its free throws (they are still to come in the gym:
+diff --git a/src/style.css b/src/style.css
+index dfebf52..b1e577c 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -1892,31 +1892,20 @@ button kbd.key {
+ .break-score b {
+   color: var(--score);
+ }
+ .modal-content .team-compare {
+   margin: 10px 0 4px;
+ }
+ .modal-content .team-compare td,
+ .modal-content .team-compare th {
+   font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+ }
+-.break-adjust strong {
+-  display: block;
+-  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+-  line-height: 1.45;
+-}
+-.break-adjust span {
+-  display: block;
+-  margin-top: 6px;
+-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+-  color: var(--score);
+-}
+ .break-go {
+   margin-top: 18px;
+ }
+ .pog-card {
+   display: grid;
+   grid-template-columns: auto minmax(0, 1fr);
+   gap: 14px;
+   align-items: center;
+   margin: 14px 0;
+   padding: 14px 16px;
+diff --git a/src/theme.css b/src/theme.css
+index c1cbb21..db51fb0 100644
+--- a/src/theme.css
++++ b/src/theme.css
+@@ -2162,20 +2162,84 @@ dialog:has(.huddle) .modal-content {
+ @media (prefers-reduced-motion: reduce) {
+   .huddle-option {
+     transition: none;
+   }
+   .huddle-option:hover,
+   .huddle-option:focus-visible {
+     transform: none;
+   }
+ }
+ 
++/* ---- The assistant's advice (views/advice.js) in the timeout huddle and the quarter-break card: the lessons' voice
++   (the gold edge of .coach-line), the assistant's name as its label, each item's read, its reason and its button. ---- */
++.advice {
++  margin: 14px 0 18px;
++  padding: 12px 14px;
++  background: var(--panel-2);
++  border-left: 4px solid var(--score);
++  border-radius: 0 4px 4px 0;
++}
++.modal-content .advice-who {
++  margin: 0 0 8px;
++  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) var(--display);
++  color: var(--ink-3);
++}
++.advice-list {
++  display: grid;
++  gap: 10px;
++  margin: 0;
++  padding: 0;
++  list-style: none;
++}
++.advice-item {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  justify-content: space-between;
++  gap: 8px 12px;
++}
++.advice-item p,
++.advice-none {
++  flex: 1 1 16em;
++  margin: 0;
++  line-height: 1.4;
++}
++.advice-item strong {
++  display: block;
++  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
++  color: var(--ink);
++}
++.advice-item p span,
++.advice-none {
++  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
++  color: var(--ink-2);
++}
++.advice-do {
++  flex: none;
++  min-height: 44px;
++}
++.huddle-option.advised {
++  border-color: var(--score);
++}
++.advised-tag {
++  justify-self: start;
++  padding: 2px 8px;
++  border-radius: 4px;
++  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) var(--display);
++  color: var(--on-score);
++  background: var(--score);
++}
++/* While the first game's lesson talks the coach through the huddle (tutorial.js .coach-line), it is the one voice. */
++.modal-content:has(> .coach-line[data-lesson='timeout']) :is(.advice, .advised-tag) {
++  display: none;
++}
++
+ /* ---- The judge demo's fast forward on the live game's sideline, under the speed buttons (views/fastBar.js). It is
+    drawn only in the demo. ---- */
+ .fast-controls {
+   margin: 14px 0 0;
+ }
+ .fast-controls > span {
+   display: block;
+   margin-bottom: 4px;
+   color: var(--ink-3);
+   font-weight: 700;
+diff --git a/src/ui/README.md b/src/ui/README.md
+index f298c96..47ce241 100644
+--- a/src/ui/README.md
++++ b/src/ui/README.md
+@@ -75,20 +75,21 @@ write templates over as many lines as you like. Put text from the save or the da
+ | `views/gameday.js`    | Game day before tip-off: the plan, the tape and `gamedayHtml`; no DOM         |
+ | `views/court.js`      | the Roster's half court: who stands where, the rating, `courtHtml`; no DOM    |
+ | `views/profile.js`    | the player profile: the ratings hexagon, the figures, `profileHtml`; no DOM   |
+ | `views/hub.js`        | Home: its four panels' lines (`homePanels`), the strip, `homeHtml`; no DOM    |
+ | `views/title.js`      | the title: its plates (`titlePlates`), focus and controller maths; no DOM     |
+ | `views/nextGame.js`   | the next game as a matchup: its model, the bar's tile, Home's item; no DOM    |
+ | `views/playFeed.js`   | what the call and the play-by-play tell as a possession is drawn; no DOM      |
+ | `views/ticker.js`     | the ticker's headlines from the save (`tickerModel`), `tickerHtml`; no DOM    |
+ | `views/scoreBug.js`   | the score bug's clock, shot clock, team fouls, bonus; the call's foul note    |
+ | `views/boxScore.js`   | the box score (`boxTable`): FT and PF columns, fouled out, totals; no DOM     |
++| `views/advice.js`     | the assistant's advice (`src/advice.js`) in the huddle and the break; no DOM  |
+ | `views/picker.js`     | the pickers: `segmentedHtml` (a row of plates), `dropdownHtml`; no DOM        |
+ | `views/sectionHub.js` | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM      |
+ | `views/staff.js`      | Staff: the coaches' cards and the upgrades' tiles (`staffHtml`); no DOM       |
+ | `views/staffArt.js`   | Staff's own art: the coaches' portraits, the Nutrition plan's scene; no DOM   |
+ | `views/standings.js`  | Standings: the League table, the leaders, the trophy case, as markup; no DOM  |
+ | `views/crest.js`      | a team's crest on its disc, for the League table and the matchup cards; no DOM |
+ | `sheet.js`            | dev only: every shared component on one page at `/?sheet` (`npm run dev`)     |
+ 
+ ## Adding things
+ 
+diff --git a/src/ui/actions.js b/src/ui/actions.js
+index 12442aa..6eff2c1 100644
+--- a/src/ui/actions.js
++++ b/src/ui/actions.js
+@@ -35,21 +35,21 @@ import {
+   skipPress,
+   closeInbox,
+   afterPress,
+ } from './postgame.js';
+ import {
+   tipOff,
+   toggleWatch,
+   nextPlay,
+   askTimeout,
+   closeBreak,
+-  applyBreakAdjust,
++  adviceTap,
+   watchReplay,
+   togglePause,
+   replayAgain,
+   setSpeed,
+   simFast,
+   toggleKeyMoments,
+ } from './playback.js';
+ import {
+   toggleTitlePause,
+   toggleStartForm,
+@@ -202,21 +202,21 @@ const ACTIONS = {
+   'lk-pick': select(el => toggleCaptainPick(+el.dataset.id)),
+   'lk-captain': el => makeCaptain(+el.dataset.id),
+ 
+   // Game day
+   camera: click(el => setCamera(el.dataset.camera)),
+   step: click(() => nextPlay()),
+   timeout: click(() => askTimeout()),
+   'gp-pick': select(el => pickGamePlan(el.dataset.kind, el.dataset.key)),
+   speed: select(el => setSpeed(Number(el.dataset.speed))),
+   'break-go': click(() => closeBreak()),
+-  'break-adjust': el => applyBreakAdjust(el.dataset.id),
++  advice: el => adviceTap(el.dataset.key, el.dataset.at),
+   result: click(el => result(+el.dataset.index)),
+   replay: click(el => watchReplay(+el.dataset.index, +el.dataset.event)),
+   'replay-pause': select(() => togglePause()),
+   'replay-again': select(() => replayAgain()),
+ 
+   // After the game: press room and inbox
+   'press-open': click(() => openPress()),
+   'pick-press': select(el => choosePress(+el.dataset.q, el.dataset.a)),
+   'press-skip': click(() => skipPress()),
+   'press-after': click(() => afterPress()),
+diff --git a/src/ui/playback.js b/src/ui/playback.js
+index b18776d..820a026 100644
+--- a/src/ui/playback.js
++++ b/src/ui/playback.js
+@@ -12,20 +12,22 @@ import { announce } from '../a11y.js';
+ import { state, view, save, ui } from './store.js';
+ import { issueText, esc, fgPct, html, btn, shot, phase, speedLabel, svg, kbd } from './markup.js';
+ import { arena, modal, $ } from './page.js';
+ import { setCamera, render, applyArena, go } from './shell.js';
+ import { show } from './dialogs.js';
+ import { whyHtml, paintBug } from './screens/game.js';
+ import { bugModel, foulNote, periodName, bugNight } from './views/scoreBug.js';
+ import { callPlay, feedRows } from './views/playFeed.js';
+ import { result } from './screens/results.js';
+ import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
++import { advice, applyAdvice } from '../advice.js';
++import { adviceHtml, advisedHuddle } from './views/advice.js';
+ import { announceKits, notify, releaseToasts } from './toast.js';
+ import * as F from './fastsim.js';
+ 
+ let cued = ''; // the last play read out, so each is read once
+ // The judge demo's key moments: the instant possessions since the last drawn one (what the next line says was simmed).
+ let skipped = [];
+ // Key moments stops: Watch live, Next play, a sim, tip-off. Nothing is left over for the next time it starts.
+ function stopKeys() {
+   ui.keyMoments = false;
+   skipped = [];
+@@ -36,20 +38,21 @@ export function resetFast() {
+   ui.fastNote = '';
+ }
+ export function tipOff() {
+   const bad = E.lineupIssues(state);
+   if (bad.length) throw Error(issueText(bad));
+   E.startMatch(state);
+   Object.assign(state.match, startingPlan(ui.gamePlan));
+   ui.gamePlan = { ...DEFAULT_PLAN };
+   ui.lastWhy = '';
+   ui.auto = false;
++  ui.timeoutCalled = false;
+   resetFast();
+   arena.clear();
+   setCamera('auto');
+ }
+ // Quarter break after possessions 16, 32 and 48: only a pause in the interface, the simulation is not touched. Watch live stops here and resumes on "Keep going".
+ let breakSeen = '';
+ let breakAuto = false;
+ // The game sits on a quarter-break possession whose dialog has not opened yet (the lessons wait for it).
+ export function breakPending() {
+   const m = state?.match;
+@@ -78,47 +81,39 @@ function quarterBreak() {
+   const o = E.opponent(state),
+     H = r.teams.home,
+     A = r.teams.away,
+     us = esc(up(t('game.kangs'))),
+     them = esc(up(o.opponent)),
+     rows = [
+       ['fg', fgPct(H.fgm, H.fga), fgPct(A.fgm, A.fga)],
+       ['tp', fgPct(H.tpm, H.tpa), fgPct(A.tpm, A.tpa)],
+       ...['reb', 'ast', 'stl', 'blk'].map(k => [k, H[k], A[k]]),
+     ];
+-  const sg = r.suggestions
+-    .map(x => {
+-      const pr = { ...x.p };
+-      if (x.tactic) pr.tactic = t(`tactic.${x.tactic}`);
+-      return `<button class="choice break-adjust" data-action="break-adjust" data-id="${x.id}"><strong>${t(`break.s.${x.id}`, pr)}</strong><span>${x.tactic ? t('break.toTactic', { tactic: t(`tactic.${x.tactic}`) }) : t('break.toPace', { pace: t(`pace.${x.pace}`) })}</span></button>`;
+-    })
+-    .join('');
+   render();
+   show(
+     html`
+       <span class="eyebrow">${tu('break.kicker')}</span>
+       <h1>${t('break.title', { n: r.quarter })}</h1>
+       <h2 class="break-score">${us} <b>${r.home}</b>–<b>${r.away}</b> ${them}</h2>
+       <div class="table-wrap team-compare">
+         <table>
+           <thead>
+             <tr>
+               <th scope="col">${t('stats.title')}</th><th scope="col">${us}</th><th scope="col">${them}</th>
+             </tr>
+           </thead>
+           <tbody>
+             ${rows.map(([k, a, b]) => `<tr><td>${t(`box.${k}`)}</td><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}
+           </tbody>
+         </table>
+       </div>
+-      <h3>${t('break.suggested')}</h3>
+-      ${sg || `<p>${t('break.none')}</p>`}
++      ${adviceHtml(advice(state, { at: 'break' }), 'break')}
+       ${btn(t('break.keep'), 'break-go', 'primary wide break-go')}`,
+   );
+   releaseToasts(); // what waited during the quarter shows over the break
+ }
+ export function resumeBreak() {
+   arena.paused = false;
+   if (breakAuto) {
+     ui.auto = true;
+     ui.gap = 0;
+   }
+@@ -277,24 +272,28 @@ export function syncPresentation(p) {
+     feed.innerHTML = rows.map((text, i) => `<p class="${i === 0 ? 'new' : ''}">${esc(text)}</p>`).join('');
+   }
+   if (p.resolved && p.clip?.impacts) {
+     ui.lastWhy = whyHtml(p.clip);
+     const w = $('#why-body');
+     if (w) w.innerHTML = ui.lastWhy;
+   }
+   const next = $('[data-action="step"]');
+   if (next) next.disabled = arena.isPlaying() || !!ui.closingMatch;
+   if (p.done && ui.pendingResult !== null) openResult(ui.pendingResult);
+-  else if (p.done) maybeBreak();
++  else if (p.done) {
++    maybeBreak();
++    maybeTimeout();
++  }
+ }
+ function openResult(index) {
+   arena.crowdLevel = null;
++  ui.timeoutCalled = false;
+   ui.pendingResult = null;
+   ui.closingMatch = null;
+   ui.auto = false;
+   // The game is over and Game day already shows the next opponent, so the result and the postgame open over Home.
+   go('home');
+   play(state.results[index].won ? 'victory' : 'defeat');
+   ui.flowPending = !state.finished;
+   result(index);
+   announceKits(state.results[index].kits);
+ }
+@@ -417,20 +416,21 @@ function landFast(events, reason, say = true) {
+     ? `${t(events.length === 1 ? 'fast.simmedOne' : 'fast.simmed', o)}${reason ? ` ${t(`fast.why.${reason}`)}` : ''}`
+     : t(events.length === 1 ? 'fast.simmedFinalOne' : 'fast.simmedFinal', o);
+   if (say) announce(ui.fastNote);
+   if (!m) {
+     stopKeys();
+     openResult(state.results.length - 1);
+     return;
+   }
+   render();
+   maybeBreak();
++  maybeTimeout();
+ }
+ // "Sim to next decision" (final: "Sim to final"). A clip still on the court is cut short: its possession is already
+ // played. When that clip ended a quarter, the break comes first, as it is the next decision.
+ export function simFast(final = false) {
+   if (!state || modal.open) return;
+   if (ui.closingMatch && ui.pendingResult !== null) {
+     openResult(ui.pendingResult); // the game is over: only its result is left
+     return;
+   }
+   if (!state.match) return;
+@@ -482,74 +482,113 @@ export function setSpeed(n) {
+   render();
+   announce(t('a11y.speed', { speed: speedLabel(n) }));
+ }
+ // Line icons for the two huddle messages: a bolt for energy, a flame for morale.
+ const HUDDLE_ICONS = {
+   calm: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',
+   belief:
+     '<path d="M12 21.5c-4 0-7-2.8-7-6.6 0-3.9 3.3-5.6 3.9-9.4 2.5 1.6 3.4 3.8 3.4 5.7 1-.6 1.7-1.8 1.9-3 2.6 2 4.8 4.4 4.8 6.9 0 3.7-3 6.4-7 6.4z"/>',
+ };
+ // One message as a choice card: its icon, name, the words said, and the team average it moves (now → after).
+-function huddleOption(id, n, side) {
++// advised: the advice item that points at this message (its id describes the card, and the card says so).
++function huddleOption(id, n, side, advised) {
+   return html`
+-    <button type="button" class="huddle-option ${id}" data-action="huddle" data-message="${id}" data-pick ${n === 1 ? 'autofocus' : ''}>
++    <button type="button" class="huddle-option ${id}${advised ? ' advised' : ''}" data-action="huddle" data-message="${id}" data-pick ${n === 1 ? 'autofocus' : ''} ${advised ? `aria-describedby="advice-${advised}"` : ''}>
+       <span class="huddle-icon">${svg(HUDDLE_ICONS[id])}</span>
+       <span class="huddle-text">
++        ${advised ? `<span class="advised-tag">${t('advice.advised')}</span>` : ''}
+         <strong>${t(`timeout.${id}Name`)}</strong>
+         <span class="huddle-quote">${t(`timeout.${id}Quote`)}</span>
+         <span class="huddle-stat">
+           <span>${t(`timeout.${side.stat}`)}</span>
+           <b>${side.now}</b><span aria-hidden="true">→</span><b class="up">${side.after}</b>
+           <span class="chip good">+${side.gain}</span>
+         </span>
+       </span>
+       ${kbd(String(n))}
+     </button>`;
+ }
++/* "Timeout": the huddle opens between possessions. Pressed while a possession is drawn, the timeout is called and
++   the huddle opens at its whistle (maybeTimeout), so the advice in it reads the game as the gym has shown it and never
++   the possession still on its way. A quarter break that the same whistle brings comes first. */
+ export function askTimeout() {
+   ui.auto = false;
+-  const h = E.huddlePreview(state);
++  if (!state?.match || !(state.match.timeouts > 0)) return;
++  if (arena.isPlaying() && !ui.replayEvent && drawingLive(state.match)) {
++    ui.timeoutCalled = true;
++    arena.paused = false; // a paused possession plays on to its whistle
++    render();
++    announce(t('game.timeoutCalled'));
++    return;
++  }
++  huddle();
++}
++// The called timeout, once nothing is drawn and no other dialog is open (after the quarter break, if one came).
++function maybeTimeout() {
++  if (!ui.timeoutCalled || modal.open || view !== 'game' || arena.isPlaying()) return;
++  ui.timeoutCalled = false;
++  render(); // the sideline's Timeout button says it is no longer waiting
++  if (state?.match?.timeouts > 0) huddle();
++}
++// The huddle: the assistant's advice, then the two messages (one of them marked when the advice points at it).
++function huddle(redraw = false) {
++  ui.timeoutCalled = false;
++  const h = E.huddlePreview(state),
++    model = advice(state, { at: 'timeout' }),
++    pick = advisedHuddle(model),
++    tip = model.items.find(x => x.action?.huddle);
+   const pips = Array.from(
+     { length: h.total },
+     (_, i) => `<span class="pip${i < h.left ? ' on' : ''}"></span>`,
+   ).join('');
+   show(
+     html`
+       <div class="huddle">
+         <div class="huddle-head">
+           <span class="eyebrow">${tu('timeout.kicker')}</span>
+           <span class="huddle-left" aria-label="${esc(t('timeout.left', { n: h.left, total: h.total }))}">
+             <span class="pips" aria-hidden="true">${pips}</span>${t('timeout.left', { n: h.left, total: h.total })}
+           </span>
+         </div>
+         <h1>${t('timeout.title')}</h1>
++        ${adviceHtml(model, 'timeout')}
+         <p class="huddle-sub">${t('timeout.pick', { n: h.boost })}</p>
+         <div class="huddle-options">
+-          ${huddleOption('calm', 1, h.calm)} ${huddleOption('belief', 2, h.belief)}
++          ${huddleOption('calm', 1, h.calm, pick === 'calm' && tip.key)}
++          ${huddleOption('belief', 2, h.belief, pick === 'belief' && tip.key)}
+         </div>
+       </div>`,
+   );
++  if (redraw) modal.querySelector('[data-action="huddle"]')?.focus({ preventScroll: true });
+ }
+-// Quarter break: "Keep going", or one of the suggested adjustments.
+-export function closeBreak() {
+-  modal.close();
+-  resumeBreak();
++// One tap on an advice item: its system or tempo, set as the sideline menu sets it (the menu changes it back). At a
++// quarter break the break ends, as with any adjustment; in the huddle the coach still picks the message, so the huddle
++// is drawn again without that item.
++export function adviceTap(key, at) {
++  const e = applyAdvice(state, key, { at });
++  save();
++  play('confirm');
++  if (at === 'break') {
++    modal.close();
++    resumeBreak();
++  }
++  notify(logText(e), { type: 'success', title: t('break.applied'), now: true }); // the answer to the coach's choice
+   render();
++  if (at !== 'break' && modal.open) huddle(true);
++  else maybeTimeout();
+ }
+-export function applyBreakAdjust(id) {
+-  const e = E.applyAdjustment(state, id);
+-  save();
++// Quarter break: "Keep going", or one of the advice's adjustments (adviceTap).
++export function closeBreak() {
+   modal.close();
+   resumeBreak();
+-  play('confirm');
+-  notify(logText(e), { type: 'success', title: t('break.applied'), now: true }); // the answer to the coach's choice: no waiting
+   render();
++  maybeTimeout();
+ }
+ // A possession replayed from a result: the Game day page shows it on the court with its own controls.
+ export function watchReplay(index, eventIndex) {
+   const event = state.results[index].events[eventIndex];
+   ui.flowPending = false;
+   modal.close();
+   go('game');
+   ui.replayEvent = event;
+   ui.replayOpp = state.results[index].opponent || '';
+   arena.play(event, { replay: true });
+diff --git a/src/ui/screens/game.js b/src/ui/screens/game.js
+index c74a731..d878418 100644
+--- a/src/ui/screens/game.js
++++ b/src/ui/screens/game.js
+@@ -89,21 +89,21 @@ export function modelPanel() {
+       t('model.l.diff'),
+       // a level with no turnover edge says so instead of "about 0 more times"
+       t(M.toEdge ? 'model.diff' : 'model.diffEven', {
+         level: t(`level.${M.level}`),
+         pp: f(M.diff),
+         opp: f(M.opp),
+         to: M.toEdge,
+       }),
+     ],
+     [t('model.l.boost'), t('model.boost', { n: f(M.boost) })],
+-    // the elimination run's opponents (engine.js TUNING.runPressure)
++    // the elimination games' opponents (engine.js TUNING.runPressure), at every level
+     [t('model.l.run'), t('model.run')],
+   ];
+   const factors = [
+       ...Object.entries(M.pp).map(([key, value]) => [t(`impact.${key}`), value]),
+       [t('model.l.diff'), M.diff],
+     ],
+     scale = Math.max(10, ...factors.map(([, n]) => Math.abs(n)));
+   show(
+     html`
+       <div class="shot-model">
+@@ -400,21 +400,26 @@ function liveGame(m) {
+               : ui.auto
+                 ? t('game.pause')
+                 : arena.paused
+                   ? t('game.resume')
+                   : t('game.watch'),
+             'auto',
+             'primary wide',
+             hint('playPause'),
+           )}
+           ${btn(t('game.next'), 'step', 'secondary wide', `${hint('nextPlay')} ${arena.isPlaying() || ui.closingMatch ? 'disabled' : ''}`)}
+-          ${btn(t('game.timeout', { n: m.timeouts }), 'timeout', 'secondary wide', `${hint('timeout')} ${m.timeouts && !ui.closingMatch ? '' : 'disabled'}`)}
++          ${btn(
++            ui.timeoutCalled ? t('game.timeoutCalled') : t('game.timeout', { n: m.timeouts }),
++            'timeout',
++            'secondary wide',
++            `${hint('timeout')} ${m.timeouts && !ui.closingMatch && !ui.timeoutCalled ? '' : 'disabled'}`,
++          )}
+         </section>
+       </aside>
+     </div>`;
+ }
+ // A replay, the end of the season, or the next game (before tip-off or live).
+ export function game() {
+   if (ui.replayEvent) return replayView();
+   if (state.finished && !ui.closingMatch) return endscreen();
+   const m = state.match || ui.closingMatch;
+   return m ? liveGame(m) : matchup();
+diff --git a/src/ui/store.js b/src/ui/store.js
+index 68989a1..474aedf 100644
+--- a/src/ui/store.js
++++ b/src/ui/store.js
+@@ -67,20 +67,21 @@ export const ui = {
+   closingMatch: null, // the match whose last possession is still on screen
+   pendingResult: null, // index of the result to show once that possession ends
+   replayEvent: null, // the possession being replayed from the journal
+   replayOpp: '',
+   lastWhy: '', // "Why that shot?" for the latest resolved play
+   gamePlan: { tactic: 'balanced', pace: 'steady' }, // the plan picked on Game day, applied at tip-off
+   skillFx: null, // the move whose unlock celebration is playing on the Skill tree
+   rosterPick: null, // the bench player picked on the Roster's court to swap in (his id)
+   breakVisited: [], // the Shop pages opened during the break in progress (screens/hubs.js): the hub's badge follows them
+   flowPending: false, // a result dialog is open; closing it starts the postgame
++  timeoutCalled: false, // Timeout was pressed while a possession was drawn: the huddle opens at its whistle (playback.js)
+   picker: null, // the open dropdown (picker.js): { id, sheet, active }, its trigger's id, whether it is the phone's sheet, the row the keys are on
+   // The judge demo's fast forward only (playback.js, fastsim.js); outside the demo they stay false and ''.
+   keyMoments: false, // with auto: "Key moments" is playing (only the big plays and a close finish are drawn)
+   fastNote: '', // what the last sim did, the play-call line under the gym until the next possession is drawn
+ };
+ 
+ // How each sortable table is sorted ({ key, dir }, or null for the list's own order). Kept here, not in the page,
+ // so a redraw, a player's profile or a trip to another page never resets it. Not saved with the season.
+ export const sorts = { stats: null, data: null };
+ export function setSort(table, key, first) {
+diff --git a/src/ui/views/advice.js b/src/ui/views/advice.js
+new file mode 100644
+index 0000000..6ec727e
+--- /dev/null
++++ b/src/ui/views/advice.js
+@@ -0,0 +1,52 @@
++// The assistant coach's advice (src/advice.js) as markup, for the timeout dialog and the quarter-break card; no DOM.
++// A plain heading with the assistant's name, then each item: what the game says, why, and the button that applies its
++// system or tempo (secondary: the dialog's way forward is its own). An item whose action is one of the timeout's two
++// messages has no button of its own: that message's card below it is marked (`advisedHuddle`) and one tap on it is the
++// timeout. With nothing to change it says so once.
++import { t } from '../../i18n/index.js';
++import { esc, html } from '../html.js';
++
++// The item's words: tactic, pace and style values become their names in the coach's language.
++const words = params => {
++  const p = { ...params };
++  if (p.tactic) p.tactic = t(`tactic.${p.tactic}`);
++  if (p.pace) p.pace = t(`pace.${p.pace}`);
++  if (p.style) p.style = t(`style.${p.style}`);
++  if (p.name !== undefined) p.name = esc(p.name);
++  return p;
++};
++const actionLabel = a =>
++  a.tactic
++    ? t('advice.do.tactic', { tactic: t(`tactic.${a.tactic}`) })
++    : t('advice.do.pace', { pace: t(`pace.${a.pace}`) });
++
++/* The message (calm or belief) the advice points at, or null. */
++export const advisedHuddle = model => model?.items.find(x => x.action?.huddle)?.action.huddle ?? null;
++
++/* model: advice(s, { at }); at: 'timeout' or 'break' (the button's data-at). */
++export function adviceHtml(model, at) {
++  const items = model?.items || [];
++  return html`
++    <section class="advice" aria-labelledby="advice-who">
++      <h2 class="advice-who" id="advice-who">${esc(t(model?.who || 'advice.who'))}</h2>
++      ${
++        items.length
++          ? html`<ul class="advice-list">
++            ${items
++              .map(x => {
++                const p = words(x.params),
++                  button =
++                    x.action && !x.action.huddle
++                      ? `<button class="secondary small advice-do" data-action="advice" data-key="${esc(x.key)}" data-at="${at}">${actionLabel(x.action)}</button>`
++                      : '';
++                return html`<li class="advice-item" id="advice-${esc(x.key)}">
++                  <p><strong>${t(`advice.say.${x.key}`, p)}</strong> <span>${t(`advice.why.${x.reason}`, p)}</span></p>
++                  ${button}
++                </li>`;
++              })
++              .join('')}
++          </ul>`
++          : `<p class="advice-none">${t('advice.none')}</p>`
++      }
++    </section>`;
++}
+diff --git a/tests/advice.test.js b/tests/advice.test.js
+new file mode 100644
+index 0000000..ddba397
+--- /dev/null
++++ b/tests/advice.test.js
+@@ -0,0 +1,343 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import * as E from '../src/engine.js';
++import { advice, applyAdvice, adviceWho, ADVICE, ADVICE_KEYS, ADVICE_REASONS } from '../src/advice.js';
++import { adviceHtml, advisedHuddle } from '../src/ui/views/advice.js';
++import { t } from '../src/i18n/index.js';
++// The assistant coach's advice at a timeout and a quarter break (src/advice.js), on match states built by hand.
++const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
++
++/* A live game after n possessions with nothing to say: a tied score, no fouls, no shots in the book, fresh-ish legs,
++   the plain system and tempo. Each test then sets the one thing it reads. */
++function quiet(n = 20, seed = 42) {
++  const s = E.createGame(data, 'Advice', 'standard', seed);
++  E.autoLineup(s);
++  E.startMatch(s);
++  while (s.match.possession < n) E.possession(s);
++  const m = s.match;
++  Object.assign(m, {
++    home: 30,
++    away: 30,
++    tactic: 'balanced',
++    pace: 'steady',
++    pf: {},
++    out: [],
++    fouls: { home: [0, 0, 0, 0], away: [0, 0, 0, 0] },
++    events: [],
++    stats: {},
++    clock: E.clockFor(n),
++  });
++  delete m.sitting;
++  delete m.playOn;
++  s.scouted = false;
++  s.players.forEach(p => (p.energy = 70));
++  return s;
++}
++const keys = r => r.items.map(x => x.key);
++const item = (r, key) => r.items.find(x => x.key === key);
++const starter = s => s.players.find(p => p.starter);
++// the visitors' unanswered points over the last possessions (crowdTension.js scoringRun reads the plays)
++function visitorsRun(s, points) {
++  const m = s.match;
++  m.events = points.map((a, i) => ({
++    number: m.possession - points.length + i + 1,
++    home: m.home,
++    visitor: m.away,
++    plays: [
++      { team: 'home', outcome: 'miss', points: 0 },
++      { team: 'away', outcome: a ? 'made' : 'miss', points: a },
++    ],
++  }));
++}
++
++test('no game, no advice; the assistant hired gives it, else the generic assistant coach', () => {
++  const s = E.createGame(data, 'Advice', 'standard', 42);
++  assert.deepEqual(advice(s), { who: 'advice.who', items: [] });
++  assert.equal(adviceWho(s), 'advice.who');
++  s.assistant = 'recovery';
++  assert.equal(adviceWho(s), 'staff.recovery.name');
++  s.assistant = 'forged';
++  assert.equal(adviceWho(s), 'advice.who');
++  const q = quiet();
++  q.assistant = 'culture';
++  assert.equal(advice(q).who, 'staff.culture.name');
++});
++
++test('a quiet game: nothing to change, at a timeout or a break', () => {
++  const s = quiet();
++  assert.deepEqual(advice(s).items, []);
++  assert.deepEqual(advice(s, { at: 'break' }).items, []);
++});
++
++test('down 6 with under two minutes left: press, unless already pressing', () => {
++  const s = quiet(63),
++    m = s.match;
++  m.clock = { period: 4, sec: 100 };
++  m.home = 40;
++  m.away = 46;
++  const a = advice(s).items[0];
++  assert.equal(a.key, 'lateDown');
++  assert.deepEqual(a.params, { n: 6, clock: '1:40' });
++  assert.deepEqual(a.action, { tactic: 'pressure' });
++  assert.equal(a.reason, 'press');
++  m.tactic = 'pressure';
++  const r = advice(s);
++  assert.ok(!keys(r).includes('lateDown'));
++  assert.ok(!r.items.some(x => x.action?.tactic === 'pressure'), 'never the press already in force');
++  assert.ok(!r.items.some(x => x.action?.tactic), 'nor back to balanced in the final two minutes');
++  // closer than 3, further than 12, or with more than two minutes left: no press call
++  m.tactic = 'balanced';
++  for (const [home, sec] of [
++    [44, 100],
++    [33, 100],
++    [40, ADVICE.late + 1],
++  ]) {
++    m.home = home;
++    m.clock = { period: 4, sec };
++    assert.ok(!keys(advice(s)).includes('lateDown'), `${home}–46 at ${sec}s`);
++  }
++});
++
++test('up 4 late at a fast tempo: slow it down; at a steady tempo there is nothing to say', () => {
++  const s = quiet(63),
++    m = s.match;
++  m.clock = { period: 4, sec: 90 };
++  m.home = 50;
++  m.away = 46;
++  m.pace = 'fast';
++  const a = item(advice(s), 'lateUp');
++  assert.deepEqual(a.action, { pace: 'steady' });
++  assert.deepEqual(a.params, { n: 4, clock: '1:30' });
++  m.pace = 'steady';
++  assert.equal(item(advice(s), 'lateUp'), undefined);
++});
++
++test('four fouls: one more is a foul-out; the press draws fouls, so ease off it', () => {
++  const s = quiet(20),
++    p = starter(s),
++    m = s.match;
++  m.pf[p.id] = 4;
++  const a = advice(s).items[0];
++  assert.equal(a.key, 'troubleOut');
++  assert.deepEqual(a.params, { name: p.name, num: p.number, pf: 4 });
++  assert.equal(a.action, null, 'the engine already sits him half his minutes: no control to press');
++  assert.equal(a.reason, 'sits');
++  m.tactic = 'pressure';
++  const b = advice(s).items[0];
++  assert.deepEqual(b.action, { tactic: 'balanced' });
++  assert.equal(b.reason, 'pressFouls');
++});
++
++test('three fouls: before the half, in the 3rd quarter, and no longer trouble in the 4th', () => {
++  const s = quiet(20),
++    p = starter(s);
++  s.match.pf[p.id] = 3;
++  assert.equal(advice(s).items[0].key, 'troubleHalf');
++  const t3 = quiet(40);
++  t3.match.pf[starter(t3).id] = 3;
++  assert.equal(advice(t3).items[0].key, 'trouble');
++  const t4 = quiet(50);
++  t4.match.pf[starter(t4).id] = 3;
++  assert.deepEqual(keys(advice(t4)), []);
++  // a player fouled out is gone, not in trouble
++  const out = quiet(20);
++  out.match.pf[starter(out).id] = 5;
++  out.match.out = [starter(out).id];
++  assert.deepEqual(keys(advice(out)), []);
++});
++
++test("their run: at a timeout show belief (the message's card is the button); a break stops it by itself", () => {
++  const s = quiet(30);
++  visitorsRun(s, [2, 3, 0, 3]);
++  const a = item(advice(s), 'run');
++  assert.deepEqual(a.params, { n: 8 });
++  assert.deepEqual(a.action, { huddle: 'belief' });
++  assert.equal(item(advice(s, { at: 'break' }), 'run'), undefined);
++  // under six, or answered: no run
++  visitorsRun(s, [2, 0, 0, 3]);
++  assert.equal(item(advice(s), 'run'), undefined);
++});
++
++test('in the bonus: no reaching; the period count only (a new quarter starts at zero)', () => {
++  const s = quiet(20),
++    m = s.match;
++  m.fouls.home[1] = 5; // the 2nd quarter
++  const a = item(advice(s), 'bonus');
++  assert.equal(a.action, null);
++  assert.equal(a.reason, 'twoShots');
++  m.tactic = 'pressure';
++  assert.deepEqual(item(advice(s), 'bonus').action, { tactic: 'balanced' });
++  // the break after the 2nd quarter: the 3rd starts with no team fouls
++  const b = quiet(32);
++  b.match.fouls.home[1] = 6;
++  assert.equal(item(advice(b, { at: 'break' }), 'bonus'), undefined);
++  // overtime keeps the 4th quarter's count
++  const ot = quiet(63);
++  ot.match.possession = 66;
++  ot.match.clock = E.clockFor(66);
++  ot.match.fouls.home[3] = 5;
++  assert.ok(item(advice(ot), 'bonus'));
++});
++
++test('tired legs (energy under 55): a steady tempo, else at a timeout calm the team; never the tempo in force', () => {
++  const s = quiet(30);
++  s.players.forEach(p => (p.energy = 50));
++  s.match.pace = 'fast';
++  assert.deepEqual(item(advice(s), 'tired').action, { pace: 'steady' });
++  assert.deepEqual(item(advice(s, { at: 'break' }), 'tired').action, { pace: 'steady' });
++  s.match.pace = 'steady';
++  assert.deepEqual(item(advice(s), 'tired').action, { huddle: 'calm' });
++  assert.equal(item(advice(s, { at: 'break' }), 'tired'), undefined);
++  s.players.forEach(p => (p.energy = ADVICE.tired));
++  assert.equal(item(advice(s), 'tired'), undefined);
++});
++
++test('the quarter-break reads come after the game state, with their reasons', () => {
++  const s = quiet(16);
++  s.scouted = true;
++  const style = E.opponent(s).style;
++  assert.equal(style, 'perimeter', 'week 1 plays a perimeter team');
++  const a = item(advice(s, { at: 'break' }), 'counter');
++  assert.deepEqual(a.action, { tactic: 'zone' });
++  assert.deepEqual(a.params, { style, tactic: 'zone' });
++  assert.equal(a.reason, 'counter');
++  s.match.tactic = 'zone';
++  assert.equal(item(advice(s, { at: 'break' }), 'counter'), undefined, 'never the counter already in force');
++  // with a foul-out risk on the floor, the game state comes first
++  s.match.tactic = 'balanced';
++  s.match.pf[starter(s).id] = 4;
++  assert.deepEqual(keys(advice(s, { at: 'break' })), ['troubleOut', 'counter']);
++});
++
++test('two items never carry the same control: the later one keeps its words without the button', () => {
++  const s = quiet(20),
++    m = s.match;
++  m.tactic = 'pressure';
++  m.pf[starter(s).id] = 4;
++  m.fouls.home[1] = 5;
++  const r = advice(s);
++  assert.deepEqual(keys(r), ['troubleOut', 'bonus']);
++  assert.deepEqual(r.items[0].action, { tactic: 'balanced' });
++  assert.equal(r.items[1].action, null);
++  assert.equal(r.items[1].reason, 'twoShots');
++});
++
++test('the most urgent first, at most three, no repeats of what is in force, every string there (sweep)', () => {
++  let seen = 0;
++  for (let seed = 1; seed <= 30; seed++) {
++    const s = E.createGame(data, 'Advice', 'standard', seed);
++    E.autoLineup(s);
++    s.scouted = seed % 2 === 0;
++    E.startMatch(s);
++    const tactics = ['balanced', 'zone', 'pressure', 'perimeter'],
++      paces = ['steady', 'fast'];
++    while (s.match) {
++      const m = s.match;
++      m.tactic = tactics[(seed + m.possession) % 4];
++      m.pace = paces[(seed * 3 + m.possession) % 2];
++      for (const at of ['timeout', 'break']) {
++        const r = advice(s, { at });
++        assert.ok(r.items.length <= ADVICE.max);
++        assert.equal(new Set(keys(r)).size, r.items.length, 'each item once');
++        const kinds = r.items.filter(x => x.action).map(x => Object.keys(x.action)[0]);
++        assert.equal(new Set(kinds).size, kinds.length, 'one item per control');
++        for (const x of r.items) {
++          assert.ok(ADVICE_KEYS.includes(x.key), x.key);
++          assert.ok(ADVICE_REASONS.includes(x.reason), x.reason);
++          assert.notEqual(x.action?.tactic, m.tactic, `${x.key} repeats the system in force`);
++          assert.notEqual(x.action?.pace, m.pace, `${x.key} repeats the tempo in force`);
++          if (at === 'break') assert.ok(!x.action?.huddle, 'a break has no huddle');
++        }
++        const order = r.items
++          .map(x => ADVICE_KEYS.indexOf(x.key))
++          .filter(i => i < ADVICE_KEYS.indexOf('balanced'));
++        assert.deepEqual(
++          order,
++          [...order].sort((a, b) => a - b),
++          'most urgent first',
++        );
++        seen += r.items.length;
++      }
++      E.possession(s);
++    }
++  }
++  assert.ok(seen > 100, `the sweep met advice (${seen} items)`);
++});
++
++test('one tap applies the action: system or tempo as the sideline sets it, a message as the timeout; stale keys throw', () => {
++  const s = quiet(63),
++    m = s.match;
++  m.clock = { period: 4, sec: 100 };
++  m.home = 40;
++  m.away = 46;
++  const e = applyAdvice(s, 'lateDown');
++  assert.equal(m.tactic, 'pressure');
++  assert.equal(e.k, 'adviceTactic');
++  assert.deepEqual(e.p, { tactic: 'pressure' });
++  assert.throws(() => applyAdvice(s, 'lateDown'), /no longer available/, 'applied once, then gone');
++  assert.throws(() => applyAdvice(s, 'forged'), /no longer available/);
++  // undone the way the sideline control does it
++  m.tactic = 'balanced';
++  assert.ok(item(advice(s), 'lateDown'));
++  // a message spends a timeout
++  const t = quiet(30);
++  visitorsRun(t, [3, 3, 2, 0]);
++  const before = t.match.timeouts,
++    morale = t.players[0].morale;
++  assert.equal(applyAdvice(t, 'run'), null);
++  assert.equal(t.match.timeouts, before - 1);
++  assert.ok(t.players[0].morale >= morale);
++  assert.throws(() => applyAdvice(t, 'run', { at: 'break' }), /no longer available/);
++  // at a break the decision trail names the quarter, as before
++  const b = quiet(16);
++  b.players.forEach(p => (p.energy = 50));
++  b.match.pace = 'fast';
++  const eb = applyAdvice(b, 'tired', { at: 'break' });
++  assert.equal(b.match.pace, 'steady');
++  assert.equal(eb.k, 'adjustPace');
++  assert.deepEqual(eb.p, { q: 1, pace: 'steady' });
++});
++
++test('an old save: a match from before the rules (no fouls, clock or out list) still gets advice', () => {
++  const s = quiet(20),
++    m = s.match;
++  for (const k of ['fouls', 'pf', 'out', 'clock', 'secs', 'shot']) delete m[k];
++  s.players.forEach(p => (p.energy = 40));
++  m.pace = 'fast';
++  assert.deepEqual(keys(advice(s)), ['tired']);
++  assert.doesNotThrow(() => advice(s, { at: 'break' }));
++});
++
++test('the markup: the assistant as a plain label, a secondary button only for a system or tempo, the message card marked', () => {
++  const s = quiet(63),
++    m = s.match;
++  m.clock = { period: 4, sec: 100 };
++  m.home = 40;
++  m.away = 46;
++  visitorsRun(s, [3, 3, 0, 0]);
++  const model = advice(s),
++    out = adviceHtml(model, 'timeout');
++  assert.deepEqual(keys(model), ['lateDown', 'run']);
++  assert.match(out, /<h2 class="advice-who" id="advice-who">Assistant coach<\/h2>/);
++  assert.ok(out.includes(t('advice.say.lateDown', { n: 6, clock: '1:40' })));
++  assert.ok(out.includes(t('advice.why.press')));
++  const buttons = out.match(/<button[^>]*>[^<]*<\/button>/g);
++  assert.equal(buttons.length, 1, 'the run has no button of its own: its message card is the tap');
++  assert.match(
++    buttons[0],
++    /class="secondary small advice-do" data-action="advice" data-key="lateDown" data-at="timeout"/,
++  );
++  assert.ok(buttons[0].includes(t('advice.do.tactic', { tactic: t('tactic.pressure') })));
++  assert.ok(!out.includes('primary'), 'the dialog keeps its own way forward');
++  assert.equal(advisedHuddle(model), 'belief');
++  // nothing to change: said once
++  const none = adviceHtml(advice(quiet()), 'break');
++  assert.ok(none.includes(t('advice.none')));
++  assert.ok(!none.includes('<ul'));
++  // a name from the save is escaped
++  const q = quiet(20);
++  q.players.find(p => p.starter).name = '<b>Kai</b>';
++  q.match.pf[q.players.find(p => p.starter).id] = 4;
++  assert.ok(adviceHtml(advice(q), 'timeout').includes('&lt;b&gt;Kai&lt;/b&gt;'));
++});
+diff --git a/tests/i18n.test.js b/tests/i18n.test.js
+index 55103db..20e3569 100644
+--- a/tests/i18n.test.js
++++ b/tests/i18n.test.js
+@@ -21,20 +21,21 @@ import {
+   formatDate,
+   supported,
+ } from '../src/i18n/index.js';
+ import { plans, staff, DIFFICULTIES, UPGRADES } from '../src/engine.js';
+ import { VALUES } from '../src/narrative.js';
+ import { SHOTS } from '../src/basketball.js';
+ import { SOUND_KEYS } from '../src/audio.js';
+ import { SKILL_TREE } from '../src/skills.js';
+ import { ACTIONS } from '../src/keys.js';
+ import { HEX_AXES } from '../src/ui/views/profile.js';
++import { ADVICE_KEYS, ADVICE_REASONS } from '../src/advice.js';
+ import { STAKES_TAGS } from '../src/stakes.js';
+ const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+ // The interface: main.js and everything in src/ui/.
+ const UI = [
+   '../src/main.js',
+   ...['../src/ui/', '../src/ui/screens/', '../src/ui/drawings/', '../src/ui/views/'].flatMap(d =>
+     fs
+       .readdirSync(new URL(d, import.meta.url))
+       .filter(n => n.endsWith('.js'))
+       .map(n => d + n),
+@@ -220,23 +221,24 @@ test('every key built at run time resolves to a string for each value it can tak
+     'result',
+     'reason',
+     'reasonWithScouting',
+     'runEnds',
+     'champions',
+     'seasonComplete',
+   ])
+     need.push(`log.${v}`);
+   for (const v of ['calm', 'belief']) need.push(`timeout.feed.${v}`);
+   need.push('timeout.feedPrefix');
+-  for (const v of ['counter', 'threes', 'tired', 'boards', 'trailing', 'push', 'balanced'])
+-    need.push(`break.s.${v}`);
+-  for (const v of ['adjustTactic', 'adjustPace']) need.push(`log.${v}`);
++  // the assistant's advice (src/advice.js): every item and every reason it can give, and its log lines
++  for (const v of ADVICE_KEYS) need.push(`advice.say.${v}`);
++  for (const v of ADVICE_REASONS) need.push(`advice.why.${v}`);
++  for (const v of ['adjustTactic', 'adjustPace', 'adviceTactic', 'advicePace']) need.push(`log.${v}`);
+   for (const v of ['dunk', 'three', 'two', 'block', 'steal']) need.push(`hl.kind.${v}`);
+   for (const v of ['block', 'steal']) need.push(`hl.def.${v}`);
+   for (const [k, d] of Object.entries(DIFFICULTIES))
+     need.push(`difficulty.${k}`, `level.${k}`, `team.${d.level}`);
+   for (const v of ['runState', 'runTitle', 'stretchDistrict', 'stretchLeague']) need.push(`season.${v}`);
+   for (const v of ['ppg', 'apg', 'rpg', 'bpg', 'spg']) need.push(`leaders.${v}`);
+   for (const v of ['gp', 'ppg', 'rpg', 'apg', 'spg', 'bpg']) need.push(`stat.${v}`, `stat.${v}Title`);
+   for (const v of ['min', 'pts', 'fg', 'tp', 'reb', 'ast', 'stl', 'blk', 'to', 'starters', 'bench', 'team'])
+     need.push(`box.${v}`);
+   for (const v of ['info', 'success', 'warn', 'error']) need.push(`toast.${v}`);
