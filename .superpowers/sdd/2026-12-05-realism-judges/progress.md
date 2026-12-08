@@ -119,3 +119,5 @@ Task 7: Ruling: buyer C>JV gap 52/52 (600) and 52/51 (1,500) after goals vs 54/5
 Task 7: fix round 1/5 re-review — I1, I2, I3 ADDRESSED, no new breakage
 Task 7: minor (deferred): report says last award baseline 528, computes 536 (still clear); validSave rejects targets from unreleased 496e4d8
 Task 7: complete (commits f16c959..9137f51, 3 rulings, minors deferred)
+Task 7: merged to main e90b0a4, Pages 48003494612 success
+Task 8: dispatched (opus), BASE e90b0a4
