@@ -188,3 +188,34 @@ e2e scenario `timeout: called, then Roster, then back: the call went with the po
 
 - The new and changed translations have not been read by native speakers.
 - `lessons: game day (desktop): Got it…` is flaky on this loaded 2-core machine, with and without this fix.
+
+## Fix round 2
+
+Responds to `task-6-rereview.md` (N1, N2).
+
+### N1: `breakUp` stuck after the break card was closed with Escape or the ×
+
+- **The state lives in one gate.** The break card's state is now `breakGate()` in `src/ui/timeoutCall.js`, which has no DOM. `playback.js` holds one instance, `breakCard`, and replaces the `breakUp` flag with it:
+  - `breakCard.start()` runs in `quarterBreak()`, before its redraw.
+  - `breakCard.end()` returns true only the first time.
+- **One function ends the break.** `endBreak()` runs only if `end()` returns true. It does exactly what Keep going did: `resumeBreak()` (Watch live picks up again, the gym unpauses), `render()`, then `maybeTimeout()`.
+- **It runs on the dialog's `close` event.** `modal.addEventListener('close', endBreak)` covers every way the card can close: Keep going, an adjustment, Escape, the ×, the browser's back (`dismissDialog`) and a lesson. `closeBreak()` and `adviceTap(at = 'break')` only close the dialog and call `endBreak()` at once, because the `close` event is queued; the event that follows then ends nothing more. No close path is patched on its own.
+- **Effect:** Escape on a break now leaves the same state as Keep going. Watch live resumes if it was on, and a timeout called at that whistle opens its huddle.
+
+Tests:
+- **Unit:** `tests/timeoutCall.test.js`, "the break gate: put up once, ended once by whichever way the card closes (Keep going, Escape, the ×)". It failed first because `breakGate` did not exist yet.
+- **e2e (N2):** `scripts/e2e/timeout.mjs`, "timeout: the break card closed with Escape leaves the game as Keep going does: the called huddle opens, and so does a later one":
+  - A timeout is called on the 16th possession, and the break card opens.
+  - Escape closes it, and the huddle opens.
+  - A message is picked. Then a second timeout is called during the next possession, and its huddle opens at the whistle. The button is free again, and no timeout is spent until a message is picked.
+  - With the previous `playback.js` (fcfee4f) swapped back in, it fails: "after Escape on the break the called huddle opens". With the fix it passes.
+- **Not covered by e2e:** the review's other N2 case, a call that ends with no timeouts left. The UI cannot reach it: `askTimeout` returns before calling when none are left, and a call cannot spend a timeout before its huddle opens. It is covered by unit test only (`calledTimeout` → `drop` with `timeouts: 0`).
+
+### Commands
+
+- `node --test tests/timeoutCall.test.js tests/nav.test.js tests/picker.test.js tests/tutorial.test.js`: 63 pass.
+- `npm test`, redirected to a file: `# tests 1127 # pass 1127 # fail 0` (260 s), EXIT 0.
+- `npm run e2e:screens -- --only="timeout:"`: 3 scenarios ok (73 s), on a quiet machine (load average 1.7).
+- `npm run e2e:screens -- --only="demo fast|lessons: game day"`: 8 ok, 1 FAIL.
+  - The failure is `lessons: game day (desktop): Got it is on screen…` on "game day opens". It is the same as in round 1: rerun alone it fails again here, and it failed with the old playback and shell in round 1 too.
+  - That scenario stays before tip-off and never reaches a break or a timeout.

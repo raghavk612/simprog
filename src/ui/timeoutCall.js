@@ -11,3 +11,23 @@ export function calledTimeout({ called, timeouts, view, modalOpen, playing, brea
   if (playing || modalOpen || breakPending || breakOpen) return 'wait';
   return 'open';
 }
+
+/* The quarter break's card, as a called timeout sees it: up from the moment the break starts to be put up (its redraw
+   runs before the card is open) until the card closes, by any way at all: Keep going, an adjustment, Escape, the ×.
+   end() is called on each of them and on the dialog's close event; only the first ends the break (returns true). */
+export function breakGate() {
+  let up = false;
+  return {
+    get up() {
+      return up;
+    },
+    start() {
+      up = true;
+    },
+    end() {
+      const was = up;
+      up = false;
+      return was;
+    },
+  };
+}

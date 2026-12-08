@@ -21,7 +21,7 @@ import { result } from './screens/results.js';
 import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
 import { advice, applyAdvice } from '../advice.js';
 import { adviceHtml, advisedHuddle } from './views/advice.js';
-import { calledTimeout } from './timeoutCall.js';
+import { calledTimeout, breakGate } from './timeoutCall.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
 import * as F from './fastsim.js';
 
@@ -54,7 +54,7 @@ export function tipOff() {
 // Quarter break after possessions 16, 32 and 48: only a pause in the interface, the simulation is not touched. Watch live stops here and resumes on "Keep going".
 let breakSeen = '';
 let breakAuto = false;
-let breakUp = false; // the quarter break's card is being put up or is up (a called timeout waits for it)
+const breakCard = breakGate(); // the quarter break's card is being put up or is up (a called timeout waits for it)
 // The game sits on a quarter-break possession whose dialog has not opened yet (the lessons wait for it).
 export function breakPending() {
   const m = state?.match;
@@ -78,7 +78,7 @@ function quarterBreak() {
     r = E.quarterReport(state);
   if (!m || !r) return;
   breakSeen = `${m.seedStart}|${m.possession}`;
-  breakUp = true;
+  breakCard.start();
   breakAuto = ui.auto;
   ui.auto = false;
   const o = E.opponent(state),
@@ -115,7 +115,6 @@ function quarterBreak() {
   releaseToasts(); // what waited during the quarter shows over the break
 }
 export function resumeBreak() {
-  breakUp = false;
   arena.paused = false;
   if (breakAuto) {
     ui.auto = true;
@@ -527,7 +526,7 @@ export function askTimeout() {
   huddle();
 }
 // The called timeout, once nothing is drawn and no other dialog is open; a quarter break that the same whistle brings
-// comes first (its redraw runs this before its card is open, so breakUp waits too) and the huddle opens after it
+// comes first (its redraw runs this before its card is open, so breakCard waits too) and the huddle opens after it
 // (timeoutCall.js calledTimeout).
 function maybeTimeout() {
   const due = calledTimeout({
@@ -537,7 +536,7 @@ function maybeTimeout() {
     modalOpen: modal.open,
     playing: arena.isPlaying(),
     breakPending: breakPending(),
-    breakOpen: breakUp,
+    breakOpen: breakCard.up,
   });
   if (due === 'none' || due === 'wait') return;
   ui.timeoutCalled = false;
@@ -584,7 +583,7 @@ export function adviceTap(key, at) {
   play('confirm');
   if (at === 'break') {
     modal.close();
-    resumeBreak();
+    endBreak();
   }
   notify(logText(e), { type: 'success', title: t('break.applied'), now: true }); // the answer to the coach's choice
   render();
@@ -594,10 +593,18 @@ export function adviceTap(key, at) {
 // Quarter break: "Keep going", or one of the advice's adjustments (adviceTap).
 export function closeBreak() {
   modal.close();
+  endBreak();
+}
+// The quarter break's card has closed, whichever way: Keep going, an adjustment, Escape, the ×, the browser's back, a
+// lesson. Each leaves the game as Keep going does, once (the dialog's close event comes after Keep going's own call
+// and ends nothing more): Watch live picks up again and a timeout called at the break's whistle opens.
+function endBreak() {
+  if (!breakCard.end()) return;
   resumeBreak();
   render();
   maybeTimeout();
 }
+modal.addEventListener('close', endBreak);
 // A possession replayed from a result: the Game day page shows it on the court with its own controls.
 export function watchReplay(index, eventIndex) {
   const event = state.results[index].events[eventIndex];

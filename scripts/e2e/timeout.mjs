@@ -68,6 +68,40 @@ export const scenarios = [
     },
   },
   {
+    name: 'timeout: the break card closed with Escape leaves the game as Keep going does: the called huddle opens, and so does a later one',
+    viewport: DESKTOP,
+    save: beforeBreak,
+    settings: LOW,
+    run: async (page, h) => {
+      h.check(await h.open('game'), 'Game day opens');
+      await callDuringPlay(page);
+      await page.waitForSelector('#modal[open] [data-action="break-go"]', { timeout: WHISTLE_MS });
+      await page.keyboard.press('Escape');
+      h.check(
+        !!(await page.waitForSelector('#modal[open] .huddle', { timeout: 5_000 }).catch(() => null)),
+        'after Escape on the break the called huddle opens',
+      );
+      await page.evaluate(() =>
+        document.querySelector('#modal [data-action="huddle"][data-message="calm"]').click(),
+      );
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'));
+      // the next quarter: a timeout called during a possession opens at its whistle, held by no break that is gone
+      const left = await timeoutsLeft(page);
+      await callDuringPlay(page);
+      h.check((await timeoutButton(page)).label === 'Timeout called', 'the second timeout is called');
+      h.check(
+        !!(await page.waitForSelector('#modal[open] .huddle', { timeout: WHISTLE_MS }).catch(() => null)),
+        'at its whistle the second huddle opens',
+      );
+      const free = await timeoutButton(page);
+      h.check(
+        !free.disabled && free.label !== 'Timeout called',
+        `the button is free: ${JSON.stringify(free)}`,
+      );
+      h.check((await timeoutsLeft(page)) === left, 'not spent until a message is picked');
+    },
+  },
+  {
     name: 'timeout: called, then Roster, then back: the call went with the possession and the button is free',
     viewport: DESKTOP,
     save: 'live',
