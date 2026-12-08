@@ -297,8 +297,10 @@ The 3D action is a stylized visualization of the possession model, not a full ba
 - `src/goals.js`: three goals per save (`goals: [{ id, target }]`, set by `createGame`; a save from before them gets its
   three when it loads, `ensureGoals`, and nothing else changes), seeded by the save's first seed. `seasonGoals(s)` reads
   where each stands; `goalBudget(s)` is 40 tokens per goal met, paid by `endBreak` as each break ends (the Done button,
-  or tip-off when a break is skipped), so preseason, midseason and before the run. `validSave` refuses a stored target
-  other than the one the save gives that goal.
+  or tip-off when a break is skipped), so preseason, midseason and before the run. `validSave` checks only the goals'
+  shape (three known ids, finite targets 0-100), so a retune of the pool or the rivalry never drops a deployed save;
+  `ensureGoals` resets each stored target to the one the save gives that goal when it loads, so a stale or lowered
+  target is corrected rather than fatal.
 - The pool (`GOAL_POOL`), every level: win 2 games in the run, win N regular-season games (C Team 7 of 8, JV 10 of 13,
   Varsity 11 of 14), team GPA 3.0 or higher (counted from the midseason break on: the team starts at about 3.1, so a
   preseason break would pay for nothing), one player gaining 8 skill more than the team's average gain (each player
