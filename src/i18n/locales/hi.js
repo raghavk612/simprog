@@ -2582,4 +2582,10 @@ export default {
     },
     breakHint: 'वैकल्पिक। लक्ष्य {{n}}/{{total}}: ब्रेक के अंत में +{{tokens}} टोकन।',
   },
+  banners: {
+    state: 'राज्य चैंपियन',
+    title: 'चैंपियन',
+    record: 'नियमित सीज़न {{w}}–{{l}}',
+    rivalry: '{{opp}} पर हर जीत',
+  },
 };

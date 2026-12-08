@@ -2630,4 +2630,10 @@ export default {
     },
     breakHint: 'Opcional. Objetivos {{n}}/{{total}}: +{{tokens}} fichas al final.',
   },
+  banners: {
+    state: 'Campeones estatales',
+    title: 'Campeones',
+    record: '{{w}}–{{l}} en temporada regular',
+    rivalry: 'Barrida a {{opp}}',
+  },
 };

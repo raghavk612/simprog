@@ -2571,4 +2571,10 @@ export default {
     },
     breakHint: '任意です。目標{{n}}/{{total}}達成：終了時に+{{tokens}}トークン。',
   },
+  banners: {
+    state: '州王者',
+    title: '優勝',
+    record: 'レギュラーシーズン {{w}}–{{l}}',
+    rivalry: '{{opp}}に全勝',
+  },
 };

@@ -2652,4 +2652,10 @@ export default {
     },
     breakHint: 'Facoltativo. Obiettivi {{n}}/{{total}}: +{{tokens}} gettoni alla fine.',
   },
+  banners: {
+    state: 'Campioni statali',
+    title: 'Campioni',
+    record: '{{w}}–{{l}} in stagione regolare',
+    rivalry: '{{opp}} battuta in ogni sfida',
+  },
 };

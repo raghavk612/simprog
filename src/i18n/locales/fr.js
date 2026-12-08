@@ -2696,4 +2696,10 @@ export default {
     },
     breakHint: 'Facultatif. Objectifs {{n}}/{{total}} : +{{tokens}} jetons à la fin.',
   },
+  banners: {
+    state: 'Champions d’État',
+    title: 'Champions',
+    record: '{{w}}–{{l}} en saison régulière',
+    rivalry: '{{opp}} balayé',
+  },
 };

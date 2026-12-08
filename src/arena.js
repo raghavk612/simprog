@@ -25,6 +25,7 @@ import { Director } from './director.js';
 import { PerfHud, perfWanted } from './perfHud.js';
 import { bounceLevel } from './crowd.js';
 import { gymMethods } from './arena/gym.js';
+import { gymBanners } from './banners.js';
 import { castMethods } from './arena/cast.js';
 import { ballMethods } from './arena/ball.js';
 import { poseMethods } from './arena/pose.js';
@@ -228,6 +229,7 @@ export class Arena {
   update(s) {
     if (this.failed) return;
     this.state = s;
+    this.hangBanners(gymBanners(s));
     if (!this.event) {
       const starters = s?.players.filter(p => p.starter) || [];
       for (let i = 0; i < 5; i++)
