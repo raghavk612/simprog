@@ -129,3 +129,5 @@ Task 8: complete (commits 2a38213..0ae3a00, review clean, minors deferred)
 Task 8: merged to main 96b885e, Pages 48040980717 success
 Task 9: dispatched (opus), BASE 96b885e (ledger line uncommitted while the implementer works in this tree)
 Task 9: implementer DONE_WITH_CONCERNS (7366a9f, report e47cfb8; 1155 pass; halftime e2e 18 ok); Keep going made sticky on every break card; Kangs-only shot chart; result.chart field; review dispatched (opus) on 3358cc1..7366a9f
+Task 9: review — spec ✅, quality approved, 0 Critical/Important; ⚠️ e2e pickup + sticky Keep going vs other e2e → controller runs timeout|lessons|halftime e2e on the merge before pushing
+Task 9: minor (deferred): fixed clipPath ids; .chart-key !important; OT period labels may touch at 2+ OT; charts push "what the week changed" down on phone; result +1–2 KB; e2e opens result dialog via injected button
