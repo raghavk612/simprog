@@ -40,7 +40,7 @@ build follows that through one Lake Washington Kangs season.
 | User Experience (20) | Title screen | 5 | The title screen lets a user **play without instructions** | One question ("Have you coached a KANGS season before?"), then Home shows only the next step; the lessons teach by doing |
 | | UX design: journey, rationale, accessibility | 5 | Design rationale, user journey **and** accessibility features presented | Said aloud in the talk (outline, Presenter B); "Design rationale" below; `docs/accessibility.md` |
 | | Navigation, engagement, enjoyment | 5 | The game is enjoyable and built around the user | One weekly path (prepare, play, postgame), four tabs, stakes lines, advice, charts, banners |
-| | Controls and mechanics intuitive | 5 | Intuitive **and** they improve the experience | Drag-aim drills with keyboard and button routes, twelve rebindable keys, every action one click from Home |
+| | Controls and mechanics intuitive | 5 | Intuitive **and** they improve the experience | Drag-aim drills with keyboard and button routes, twelve rebindable keys (`src/keys.js`), and Home's one next-step button (Design rationale below) |
 | Presentation Delivery (30) | Organized, logical sequence | 10 | Flows logically, statements well organized | The talk follows the rating sheet row by row |
 | | Confidence, body language, eye contact, voice | 10 | All four, improving the talk | Rehearsal (not something the software provides) |
 | | Answering questions | 10 | Confident, clear, accurate, thoughtful | Q&A bank in the outline, each answer tied to a file or a measured number |

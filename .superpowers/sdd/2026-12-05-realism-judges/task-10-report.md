@@ -75,3 +75,71 @@ TDD not applicable. `npm run format` does not cover docs (its globs are src, tes
 2. The fallback screenshots (`npm run check:ui -- --shots`) go to `ui-shots/`, which is gitignored; the team has to make
    them on the presenting laptop.
 3. Washington's own state FBLA guidelines were not checked (as in the research report); flagged in both docs.
+
+## Fix round 1
+
+Base: 803ac1f (`git pull --ff-only`). Review: `task-10-review.md`.
+
+### I1: the talk overran
+
+The talk section of `docs/presentation-outline.md` was rewritten so that **only block-quote lines (`>`) are spoken**; what
+to do and the sources sit outside the quotes. The demo actions are listed per segment ("Do:"), and the segment table at
+the top of the section gives slot, spoken words, speaking time at 140 wpm and the time left for actions. The four
+"Exceeds" lines are still said aloud: the rules (Rules segment), the tools with what worked, what didn't and what next
+(Tools), how the graphics were made (Graphics), and the journey, rationale and accessibility (Title screen and journey,
+Accessibility).
+
+Spoken words per segment (counted after the edit):
+
+| Segment | Slot | Words | At 140 wpm | Left for actions |
+| --- | --- | --- | --- | --- |
+| Opening | 20 s | 31 | 13 s | 7 s |
+| Topic | 50 s | 72 | 31 s | 19 s |
+| Rules | 40 s | 62 | 27 s | 13 s |
+| A close finish | 60 s | 63 | 27 s | 33 s |
+| Outcomes and innovation | 40 s | 52 | 22 s | 18 s |
+| Tools (rationale, evaluation, improvements) | 60 s | 103 | 44 s | 16 s |
+| How the graphics were made | 30 s | 45 | 19 s | 11 s |
+| Consistency and design | 15 s | 24 | 10 s | 5 s |
+| Title screen and journey | 35 s | 55 | 24 s | 11 s |
+| Accessibility | 40 s | 45 | 19 s | 21 s |
+| Close | 30 s | 32 | 14 s | 16 s |
+| **Total** | 7:00 | **584** | **4:10** | **2:50** |
+
+That is under the requested ~800, which leaves the most time to the segments with the most demo work (the close finish
+has 33 s for C, D, a timeout, one advice tap, the last possession and "Why that shot?").
+
+Method: a word is a whitespace-separated token on a `>` line with the `>` removed; a segment runs from its `###` heading
+or bold lead-in to the next. Per segment, a scratch Python script did that split
+(`/tmp/claude-0/-home-claude/cb80eacb-e80a-585a-a0c4-d5d0d4758d8e/scratchpad/count.py`, not committed). The total was
+checked with the command printed in the outline:
+`sed -n '/^## The talk/,/^## If the demo/p' docs/presentation-outline.md | grep '^>' | sed 's/^>//' | wc -w` → **584**.
+
+### I2: Q&A 14 was untrue
+
+Rewritten so it is true today. It names both assistants, OpenAI Codex and Anthropic's Claude (through Claude Code), and
+says they wrote much of the code. It grounds that in the git history (`git log --format=%an | sort | uniq -c`: 459
+commits authored by Claude; 148 + 74 + 14 = 236 from the team's own accounts; 663 "Co-Authored-By: Claude …" lines). It
+says what the team did: the game's concept and rules, the real data and logos (`docs/sources.md`), the trade-off calls
+("the owner ruled", `docs/verification.md` Task 5b), and checking by play and tests. It no longer claims the credits
+disclose anything. A note under the answer (marked not to be said) tells the team the credits name only Codex today.
+The "Open points" item now says, first and in bold, to update the in-game credits (all seven locales) and
+`docs/sources.md` before the competition. Credits and locales are unchanged.
+
+### Minors also fixed
+
+- M1: the outcomes segment now goes in the order the game allows: the close game's result (charts), "Why that shot?" is
+  opened during the close finish, and only then **J** (refused mid-game).
+- M2: the outline says the steps are visited out of order, to Hide the guide in set-up, and to drive with the tabs and
+  keys.
+- M3: Q&A 5 now says "the same team after a season of practice … than it would before it practised".
+- M4: fbla-alignment.md's controls row: "every action one click from Home" replaced with the rebindable keys
+  (`src/keys.js`) and Home's one next-step button (Design rationale).
+- M5: Q&A 4 separates the sourced Washington/NFHS rules (30-second clock, WIAA since 2020–21; two shots from the fifth
+  team foul, no one-and-one) from the standard NFHS figures the research did not re-check (8-minute quarters, 4-minute
+  overtime, five fouls).
+- Also corrected two key paths cited in the outline (`bug.shotTitle`, `bug.bonus`, `landing.ask`).
+
+### Check
+
+`npm test`: 1155 tests, 1155 pass, 0 fail (docs only; unchanged).
