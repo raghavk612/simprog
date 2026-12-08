@@ -6,6 +6,7 @@
 // English, Spanish and Japanese. Home's strip on a phone carries the same matchup.
 import { MOTION_MS } from '../../src/ui/uiMotion.js';
 import { TICKER_PX_PER_S, TICKER_SWAP_MS } from '../../src/ui/views/ticker.js';
+import { periodName } from '../../src/ui/views/scoreBug.js';
 
 const WIDE = [1600, 900], // the bar at its fullest: the tile in full and the ticker beside it
   DESKTOP = [1440, 900],
@@ -32,6 +33,10 @@ const SPEED_SLACK = 0.15; // on the roll's speed, measured over a few frames
 const ROLL_MS = 600; // how long the roll is watched
 const BEAT_MS = MOTION_MS.reveal; // how long a ticker just come on screen holds still before it rolls
 const near = (a, b, by = NEAR_PX) => Math.abs(a - b) <= by;
+// The live ticker's first entry: the score, then the period as the score bug names it ("1st"... "4th", "OT", "2OT"...,
+// scoreBug.js periodName, in the language the scenario plays in), then the clock.
+const PERIODS = Array.from({ length: 8 }, (_, i) => periodName(i + 1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+const LIVE_HEAD = new RegExp(`^Kangs \\d+–\\d+ .+ · (${PERIODS.join('|')})(?=\\s|$)`);
 
 // ---- In the page ----
 
@@ -677,10 +682,7 @@ const tickerLive = viewport => ({
       bar = await page.evaluate(barNow);
     h.check(t?.shown && t.width >= TICKER_MIN_PX, `the ticker shows in the row’s free stretch (${t?.width})`);
     h.check(t.name === 'Headlines: Live' && t.label === 'Live', `it says Live (${t.name})`);
-    h.check(
-      /^Kangs \d+–\d+ .+ · (Q\d|OT)/.test(t.list[0]),
-      `the score and the clock come first (${t.list[0]})`,
-    );
+    h.check(LIVE_HEAD.test(t.list[0]), `the score and the clock come first (${t.list[0]})`);
     h.check(t.list.length >= 2, `then the last plays (${t.list.slice(1).join(' | ')})`);
     h.check(!t.list.some(x => /FBLA/.test(x)), 'and no entry lines during a game');
     h.check(t.rolls[0]?.state === 'running' && t.rolls[0].endless, 'it rolls');
