@@ -121,3 +121,4 @@ Task 7: minor (deferred): report says last award baseline 528, computes 536 (sti
 Task 7: complete (commits f16c959..9137f51, 3 rulings, minors deferred)
 Task 7: merged to main e90b0a4, Pages 48003494612 success
 Task 8: dispatched (opus), BASE e90b0a4
+Task 8: implementer DONE_WITH_CONCERNS (0ae3a00, report f7cd276; 1149/1149); controller looked at court-high.png — banners visible from the title camera beside the KANGS sign; review dispatched (opus) on 2a38213..0ae3a00
