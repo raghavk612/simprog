@@ -2422,4 +2422,10 @@ export default {
     },
     breakHint: '可选。目标{{n}}/{{total}}：休整结束时+{{tokens}}代币。',
   },
+  banners: {
+    state: '州冠军',
+    title: '冠军',
+    record: '常规赛 {{w}}–{{l}}',
+    rivalry: '横扫 {{opp}}',
+  },
 };

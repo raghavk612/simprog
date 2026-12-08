@@ -4,9 +4,10 @@
 //                                      webfonts arrive: this.texts)
 //   courtWood, court                   the maple floor, its lines and the painted logo
 //   build                              lights' fixtures, hoops and nets, scoreboard, banners, the ten players, the ball
+//   hangBanners                        this save's achievement banners (src/banners.js), redrawn when the list changes
 //   addDetails, stands, importModels   sideline details, the stands and their fans, benches and office furniture (GLB)
 // Left on the Arena for the frame: people, ball and ballSpinner, hoops, nets, trail, focusRing, floor and courtWear,
-// boardCanvas and boardTex (the scoreboard, drawn by Arena.score), fans and crowd, classicBatch.
+// boardCanvas and boardTex (the scoreboard, drawn by Arena.score), fans and crowd, classicBatch, banners and bannersKey.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { setScoreboardLogo } from '../scoreboard.js';
@@ -15,7 +16,13 @@ import { titlePath } from '../title.js';
 import { seatLayout, hash } from '../seating.js';
 import { makeWood } from '../courtwood.js';
 import { buildCrowd } from '../crowd.js';
-import { KANGS_PURPLE } from '../kits.js';
+import { KANGS_PURPLE, KITS } from '../kits.js';
+import { BANNER_MAX, bannersKey } from '../banners.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// Where hangBanners hangs banner i: z on the -x end wall (the LAKE WASHINGTON KANGS sign spans z -8.5..8.5), the first
+// three toward the far corner, read left to right from the court, then three on the sign's near side.
+export const BANNER_SLOTS = [-10, -12.4, -14.8, 10, 12.4, 14.8];
 
 export const gymMethods = {
   mat(c, extra = {}) {
@@ -103,6 +110,100 @@ export const gymMethods = {
     m.rotation.y = o.ry || 0;
     this.scene.add(m);
     return m;
+  },
+  /* This save's achievement banners (src/banners.js gymBanners) on the -x end wall above the baseline stand, beside the
+     LAKE WASHINGTON KANGS sign (BANNER_SLOTS): the walls the broadcast, court and title cameras look at (the +x wall is
+     behind them, and the far wall's row runs behind the scoreboard). The KANGS 2023/2024/2025 banners stay as they are.
+     Every banner is a quad of one mesh drawing one canvas (one draw call, one texture), in the team's colours: the
+     champions banner gold with the kit's dark lettering, the others the kit's dark purple with a gold border, like the
+     real ones. Rebuilt only when the list changes (Arena.update: a save loaded, a result in, the language), the old
+     texture, geometry and material disposed; at most BANNER_MAX; none hangs no mesh at all. */
+  hangBanners(list) {
+    const shown = list.slice(0, BANNER_MAX),
+      key = bannersKey(shown);
+    if (key === (this.bannersKey ?? '')) return; // the same banners (none at first): nothing to do
+    this.bannersKey = key;
+    if (this.banners) {
+      this.scene.remove(this.banners);
+      this.banners.geometry.dispose();
+      this.banners.material.map.dispose();
+      this.banners.material.dispose();
+    }
+    this.banners = null;
+    if (!shown.length) return;
+    const n = shown.length,
+      W = 2, // banner size as the far wall's (sign() there: 2 x 2.8)
+      H = 2.8,
+      CW = 320, // canvas pixels a banner: six side by side stay within 2048
+      CH = Math.round((CW * H) / W),
+      c = document.createElement('canvas');
+    c.width = CW * n;
+    c.height = CH;
+    const x = c.getContext('2d'),
+      tex = new THREE.CanvasTexture(c),
+      { dark, accent, ink, scriptLine } = KITS.home,
+      font = s => {
+        x.font = `900 ${s}px "Barlow Condensed","Arial Narrow",Arial,sans-serif`;
+      },
+      // fits a line into width w: the size, shrunk from s when the line is wider
+      fit = (line, s, w) => {
+        font(s);
+        const wide = x.measureText(line).width;
+        return wide > w ? (s * w) / wide : s;
+      };
+    const draw = () => {
+      shown.forEach((b, i) => {
+        const x0 = i * CW,
+          gold = b.id === 'champion';
+        x.fillStyle = gold ? accent : dark;
+        x.fillRect(x0, 0, CW, CH);
+        x.fillStyle = gold ? scriptLine : accent;
+        x.fillRect(x0, CH * 0.03, CW, CH * 0.025); // the gold bands of the real banners
+        x.fillRect(x0, CH * 0.86, CW, CH * 0.05);
+        x.fillStyle = gold ? scriptLine : ink;
+        x.textAlign = 'center';
+        x.textBaseline = 'middle';
+        const words = String(b.text).toLocaleUpperCase().split(' '),
+          // the text in two lines (one word each, or the words split in two), then the year under them
+          half = Math.max(1, Math.floor(words.length / 2)),
+          lines = words.length < 3 ? words : [words.slice(0, half).join(' '), words.slice(half).join(' ')],
+          room = CW * 0.84;
+        let s = CH * 0.15;
+        for (const l of lines) s = Math.min(s, fit(l, CH * 0.15, room));
+        font(s);
+        const top = CH * 0.2,
+          step = s * 1.05;
+        lines.forEach((l, k) => x.fillText(l, x0 + CW / 2, top + step * (k + 0.5)));
+        if (b.year) {
+          font(fit(b.year, CH * 0.11, room));
+          x.fillStyle = gold ? scriptLine : accent;
+          x.fillText(b.year, x0 + CW / 2, CH * 0.74);
+        }
+      });
+      tex.needsUpdate = true;
+    };
+    draw();
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = this.aniso || 8;
+    if (!this.fontsReady) {
+      this.texts.add(draw);
+      tex.addEventListener('dispose', () => this.texts.delete(draw));
+    }
+    // one quad a banner, in the gym's coordinates: turned to face +x, then at its slot
+    const quads = shown.map((_, i) => {
+      const g = new THREE.PlaneGeometry(W, H),
+        uv = g.getAttribute('uv');
+      // inset two pixels so filtering never reaches the next banner's cell
+      for (let k = 0; k < uv.count; k++) uv.setX(k, (i + 2 / CW + uv.getX(k) * (1 - 4 / CW)) / n);
+      g.rotateY(Math.PI / 2);
+      g.translate(-19.45, 6.5, BANNER_SLOTS[i]);
+      return g;
+    });
+    const geometry = mergeGeometries(quads);
+    quads.forEach(g => g.dispose());
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    this.scene.add(mesh);
+    this.banners = mesh;
   },
   /* The maple floor as a canvas (w x h px at pxPerFt), and its varnish wear as this.courtWear: a small grey texture over the
      whole floor read as a roughness factor (0.45 on fresh varnish up to 1 where it is most worn) by the broadcast look. */

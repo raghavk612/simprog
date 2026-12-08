@@ -119,3 +119,10 @@ Task 7: Ruling: buyer C>JV gap 52/52 (600) and 52/51 (1,500) after goals vs 54/5
 Task 7: fix round 1/5 re-review — I1, I2, I3 ADDRESSED, no new breakage
 Task 7: minor (deferred): report says last award baseline 528, computes 536 (still clear); validSave rejects targets from unreleased 496e4d8
 Task 7: complete (commits f16c959..9137f51, 3 rulings, minors deferred)
+Task 7: merged to main e90b0a4, Pages 48003494612 success
+Task 8: dispatched (opus), BASE e90b0a4
+Task 8: implementer DONE_WITH_CONCERNS (0ae3a00, report f7cd276; 1149/1149); controller looked at court-high.png — banners visible from the title camera beside the KANGS sign; review dispatched (opus) on 2a38213..0ae3a00
+Task 8: review — spec ✅ (one ⚠️ title-screen visibility), quality approved, 0 Critical/Important
+Task 8: Ruling: ⚠️ title screen — not a gap: ui-shots/banners/court-high.png is the title screen (Continue season button) with the new banners visible top-left beside the KANGS sign; the title camera reaches that wall at some moments — cost if wrong: judges see banners only in games
+Task 8: minor (deferred): record banner text ~half size, one-word banners sit high (gym.js:174-184); "Swept Juanita" effectively needs the run game — header note + test states unreachable; slots 4–6 never seen; new purple slightly darker than KANGS banners
+Task 8: complete (commits 2a38213..0ae3a00, review clean, minors deferred)

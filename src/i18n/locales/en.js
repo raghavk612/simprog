@@ -2413,4 +2413,10 @@ export default {
     },
     breakHint: 'Optional. Goals {{n}}/{{total}} met: +{{tokens}} tokens when this break ends.',
   },
+  banners: {
+    state: 'State champions',
+    title: 'Champions',
+    record: '{{w}}–{{l}} regular season',
+    rivalry: 'Swept {{opp}}',
+  },
 };
