@@ -13,7 +13,8 @@
 //   chem     finish with team chemistry 70 or higher. In no level's pool: every coach who practises ends near 100.
 //
 // The save keeps the three as `goals: [{ id, target }]` (createGame; a save from before the goals gets them when it
-// loads, ensureGoals). They are picked once, seeded by the save's first seed, so a save always shows the same three.
+// loads, and a stored target is reset to the current one, ensureGoals). They are picked once, seeded by the save's
+// first seed, so a save always shows the same three.
 // Each target is tuned so the goal is met 30-75 % of the time by the balance bot that plays for it: mix for the goals
 // that come with playing well (run, wins, rival), chase for the ones a coach has to aim at (gpa, develop).
 // `docs/verification.md` has the rates.
@@ -83,9 +84,11 @@ export function pickGoals(s) {
   return ids.map(id => ({ id, target: goalTarget(s, id) }));
 }
 
-/* A save's stored goals are well formed: three different known goals, each with the target its save gives it (so an
-   edited save cannot lower one). Without the save, only the shape is checked. */
-export const validGoals = (g, s) =>
+/* A save's stored goals are well formed: three different known goals, each with a finite target in range. The shape
+   only: the target a save gives a goal is not checked here, so a retune of GOAL_POOL or of the rivalry (stakes.js)
+   never makes a deployed save invalid. ensureGoals puts the current target back when the save loads, so an edited save
+   cannot lower one either. */
+export const validGoals = g =>
   Array.isArray(g) &&
   g.length === GOAL_COUNT &&
   new Set(g.map(x => x?.id)).size === GOAL_COUNT &&
@@ -97,20 +100,20 @@ export const validGoals = (g, s) =>
       GOAL_IDS.includes(x.id) &&
       Number.isFinite(x.target) &&
       x.target >= 0 &&
-      x.target <= 100 &&
-      (s === undefined || sameTarget(s, x)),
+      x.target <= 100,
   );
-const sameTarget = (s, x) => {
-  try {
-    return goalTarget(s, x.id) === x.target;
-  } catch {
-    return false;
-  }
-};
 
-/* Gives a save from before the goals its three (nothing else changes); a save that has them keeps them. */
+/* On load: gives a save from before the goals its three, and gives each stored goal the target this save gives it now
+   (goalTarget), so a stale target from before a retune, or one lowered by hand, is corrected. The ids are kept. */
 export function ensureGoals(s) {
-  if (s && typeof s === 'object' && s.goals === undefined) s.goals = pickGoals(s);
+  if (!s || typeof s !== 'object') return s;
+  if (s.goals === undefined) s.goals = pickGoals(s);
+  else if (validGoals(s.goals))
+    for (const g of s.goals) {
+      try {
+        g.target = goalTarget(s, g.id);
+      } catch {}
+    }
   return s;
 }
 

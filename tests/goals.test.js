@@ -52,7 +52,8 @@ for (const level of Object.keys(LEVELS)) {
         ids = s.goals.map(g => g.id);
       assert.equal(ids.length, 3);
       assert.equal(new Set(ids).size, 3);
-      assert.ok(validGoals(s.goals, s));
+      assert.ok(validGoals(s.goals));
+      assert.ok(s.goals.every(g => g.target === goalStanding(s, g.id).target));
       assert.ok(E.validSave(s));
       assert.ok(ids.every(id => pool.ids.includes(id)));
       // seeded: the same seed again, and the same save after its seed has moved on
@@ -272,9 +273,8 @@ test('hostile goals are refused', () => {
     [{ id: 'gpa', target: '3' }, s.goals[1], s.goals[2]],
     [{ id: 'gpa', target: 1e9 }, s.goals[1], s.goals[2]],
     [{ id: 'gpa', target: 3, html: '<b>' }, s.goals[1], s.goals[2]],
-    // a target lowered by hand: every goal met for 120 tokens a break
-    s.goals.map(g => ({ ...g, target: 0 })),
-    [{ id: 'gpa', target: 2 }, ...s.goals.filter(g => g.id !== 'gpa').slice(0, 2)],
+    [{ id: 'gpa', target: -1 }, s.goals[1], s.goals[2]],
+    [{ id: 'gpa', target: NaN }, s.goals[1], s.goals[2]],
     [null, s.goals[1], s.goals[2]],
     'gpa',
     null,
@@ -284,6 +284,41 @@ test('hostile goals are refused', () => {
     h.goals = goals;
     assert.equal(E.validSave(h), false, JSON.stringify(goals));
   }
+});
+
+test("a stored target that differs from today's (a retune, or one lowered by hand) loads with today's target", () => {
+  // validSave checks only the goals' shape: a balance pass that changes GOAL_POOL, or which games are the rivalry, must
+  // not drop every deployed save. Loading (ensureGoals, through store.js restoreSave and setState) puts the save's
+  // current target back, so a target lowered by hand earns nothing either.
+  for (const level of Object.keys(LEVELS)) {
+    const s = season(level, 3),
+      want = s.goals.map(g => ({ ...g }));
+    for (const stale of [
+      s.goals.map(g => ({ ...g, target: g.target + 1 })),
+      s.goals.map(g => ({ ...g, target: 0 })),
+    ]) {
+      const h = structuredClone(s);
+      h.goals = stale;
+      assert.ok(E.validSave(h), `${level}: ${JSON.stringify(stale)}`);
+      const loaded = ensureGoals(JSON.parse(JSON.stringify(h)));
+      assert.deepEqual(loaded.goals, want, level);
+      assert.ok(validGoals(loaded.goals));
+      assert.ok(E.validSave(loaded));
+    }
+  }
+  // goals picked by hand keep their ids, each with its target for this save
+  const s = season('jv'),
+    h = structuredClone(s);
+  h.goals = [
+    { id: 'gpa', target: 2 },
+    { id: 'rival', target: 1 },
+    { id: 'chem', target: 70 },
+  ];
+  assert.ok(E.validSave(h));
+  assert.deepEqual(
+    ensureGoals(h).goals,
+    ['gpa', 'rival', 'chem'].map(id => ({ id, target: goalStanding(s, id).target })),
+  );
 });
 
 test('the markup: the Season page card, a break’s foot and the report card’s list', () => {

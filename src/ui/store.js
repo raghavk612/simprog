@@ -45,7 +45,7 @@ export function restoreSave() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (E.validSave(s)) {
-      state = ensureGoals(s); // a save from before the season goals gets its three, and nothing else changes
+      state = ensureGoals(s); // a save from before the goals gets its three; stored targets are brought up to date
       lateKits = E.updateKits(state);
       if (lateKits.length)
         try {
@@ -90,7 +90,7 @@ export function setSort(table, key, first) {
 }
 
 // A season that replaces the open one (a new one, an imported file, the judge demo's): one from before the season
-// goals gets its three (goals.js ensureGoals).
+// goals gets its three, and stored targets are brought up to date (goals.js ensureGoals).
 export function setState(value) {
   state = ensureGoals(value);
 }
