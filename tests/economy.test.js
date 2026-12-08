@@ -40,6 +40,7 @@ test('income is base + fans/10 (capped) + win bonus; costs are upkeep and away t
 test('a played game pays income, upkeep and travel, and writes a budget line to the decision trail', () => {
   const s = game();
   s.assistant = 'development';
+  E.endBreak(s); // the preseason break ends first: what the athletic director pays there is tests/goals.test.js's
   const away = s.schedule[0].home === false;
   const t0 = s.tokens,
     fans = s.fans;

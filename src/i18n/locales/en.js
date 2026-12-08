@@ -1010,6 +1010,7 @@ export default {
     budget: 'Budget: +{{inc}} income, −{{upkeep}} assistant, −{{travel}} travel (net {{net}}).',
     adviceTactic: 'Timeout: switched to {{tactic}}.',
     advicePace: 'Timeout: tempo set to {{pace}}.',
+    goalPay: 'Athletic director: +{{tokens}} tokens, {{n}} of {{total}} season goals met.',
   },
   error: {
     title: 'The program could not load.',
@@ -2381,5 +2382,35 @@ export default {
       push: 'Push the pace and run.',
       balanced: 'The plain system is enough.',
     },
+  },
+  goals: {
+    title: 'Season goals',
+    pay: 'The athletic director pays {{tokens}} tokens for each goal met when a break ends.',
+    reportCount: 'Season goals met: {{n}} of {{total}}',
+    g: {
+      runState: 'Win {{n}} games in the state run',
+      runTitle: 'Win {{n}} games in the title run',
+      wins: 'Win {{n}} regular-season games',
+      gpa: 'Team GPA of {{n}} or higher',
+      rival: 'Beat {{opp}}',
+      sweep: 'Beat {{opp}} twice',
+      develop: 'One player gains {{n}} skill more than the team average',
+      chem: 'Finish with team chemistry of {{n}} or higher',
+    },
+    prog: {
+      wins: '{{n}} of {{t}} wins',
+      gpa: 'GPA {{n}}',
+      develop: '{{who}} leads, +{{n}}',
+      developNone: 'No one ahead yet',
+      chem: 'Chemistry {{n}}',
+      gpaLater: 'GPA {{n}}, counted from the midseason break',
+    },
+    status: {
+      met: 'Met',
+      holding: 'On track',
+      open: 'Not yet',
+      missed: 'Missed',
+    },
+    breakHint: 'Optional. Goals {{n}}/{{total}} met: +{{tokens}} tokens when this break ends.',
   },
 };

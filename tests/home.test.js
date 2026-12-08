@@ -41,6 +41,7 @@ test('a new season: 12/15 players · 5 starters, 0–0 · Game 1 of 17, the toke
   );
   assert.equal(p.team.line, '12/15 players · 5 starters');
   assert.equal(p.season.line, '0–0 · Game 1 of 17');
+  // the preseason break pays for no goal: GPA counts from the midseason break on
   assert.equal(p.shop.line, '1,000 tokens');
   assert.equal(p.week.line, `Plan your week for ${opp} · 1/3 days planned`);
   assert.equal(homePanels(s).week?.line, undefined, 'a list, not a map');

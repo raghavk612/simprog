@@ -105,3 +105,17 @@ Main e2e triage (idle machine, bisect): sideways-phone box and laptop 1280×800 
 Task 6: complete (commits ed5239f..d3560eb, review clean after fix rounds 1–2; re-review approved)
 Task 6: minor (deferred): N3 no test that the huddle opens exactly once after Keep going, or that Watch live resumes after Escape; translations not read by native speakers; "his minutes" wording
 Task 6: merge held until fix/gameday-fit lands on main
+Hotfix fix/gameday-fit (c084972) merged to main: stakes chip leads .gd-info (sideways box 374 ≤ 390, laptop tape 785 ≤ 800); ticker test reads periodName. 1106/1106; Pages run 47986396378 succeeded.
+Merged Task 6 to main (cc2e6fd, 1127/1127, build ok); e2e sideways + timeout:3 ok; ticker hold-on-arrival fails as at a096442 (machine timing).
+Task 7: dispatched (opus), BASE f16c959
+Task 7: implementer DONE_WITH_CONCERNS (496e4d8); review dispatched (opus) on f16c959..496e4d8
+Task 7: review — spec ❌; Important I1 (mix hit rates outside 30–75%), I2 (break screens taller), I3 (report-card PNG overlap)
+Task 7: Ruling: I1 — the 30–75% band applies to the bot that plays for that goal: mix for passive goals (wins, rival, run, chemistry), "chase" for goals that need aiming (GPA, develop). Run 98% and chemistry 100% are still outside → retune or replace; GPA must not pay at preseason for free (measure improvement or pay only from midseason) — cost if wrong: one more tuning round
+Task 7: Ruling: develop redefined as "+8 over team average gain" — accepted; the brief's plain +8 is met 100%, so the redefinition serves the band rule
+Task 7: minor (deferred): goals.js constants + import cycle; repeated gameStakes per render; validGoals accepts target 0; store.js regex test; balance --goals beyond brief
+Task 7: fix round 1/5 (I2, I3 addressed; I1 retuned — run "win 2 in the run", rival "beat Juanita twice" JV/Varsity, chemistry out, GPA counts from midseason; commits 962fccf..9137f51) — re-review pending
+Task 7: Ruling: GPA and develop hit ~90–100% for a coach who aims at them — accepted (option a): they are paid for with prep slots, so they are a trade-off, not a gift; the band's intent ("not handed to you") holds because mix/buyer meet them 0% — cost if wrong: two goals feel like sure things to a coach who plans for them
+Task 7: Ruling: buyer C>JV gap 52/52 (600) and 52/51 (1,500) after goals vs 54/50 at BASE — accepted for now, order C≥JV>Varsity holds and every other strategy keeps ≥3; flagged for the final whole-branch review — cost if wrong: a heavy-spending coach finds C Team and JV equally hard
+Task 7: fix round 1/5 re-review — I1, I2, I3 ADDRESSED, no new breakage
+Task 7: minor (deferred): report says last award baseline 528, computes 536 (still clear); validSave rejects targets from unreleased 496e4d8
+Task 7: complete (commits f16c959..9137f51, 3 rulings, minors deferred)

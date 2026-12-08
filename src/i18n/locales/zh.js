@@ -1098,6 +1098,7 @@ export default {
     budget: '预算：收入 +{{inc}}，助理 −{{upkeep}}，出行 −{{travel}}（净 {{net}}）。',
     adviceTactic: '暂停：改为{{tactic}}。',
     advicePace: '暂停：节奏改为{{pace}}。',
+    goalPay: '体育主任：+{{tokens}}代币，已达成{{n}}/{{total}}个赛季目标。',
   },
   error: { title: '无法加载球队项目。', body: '网络恢复后请重新加载。', reload: '重新加载' },
   // Messages thrown by the simulation engine. The English text is the lookup key.
@@ -2390,5 +2391,35 @@ export default {
       push: '加快节奏，跑起来。',
       balanced: '基本体系就够了。',
     },
+  },
+  goals: {
+    title: '赛季目标',
+    pay: '每次休整结束时，体育主任为每个已达成的目标支付{{tokens}}代币。',
+    reportCount: '已达成的赛季目标：{{n}}/{{total}}',
+    g: {
+      runState: '在州赛阶段赢下{{n}}场',
+      runTitle: '在冠军争夺阶段赢下{{n}}场',
+      wins: '常规赛赢下{{n}}场',
+      gpa: '全队GPA达到{{n}}或以上',
+      rival: '击败{{opp}}',
+      sweep: '两次击败{{opp}}',
+      develop: '一名球员的技能增长比全队平均多{{n}}',
+      chem: '赛季结束时球队默契达到{{n}}或以上',
+    },
+    prog: {
+      wins: '{{n}}/{{t}}胜',
+      gpa: 'GPA {{n}}',
+      develop: '{{who}}领先，+{{n}}',
+      developNone: '暂无人领先',
+      chem: '默契{{n}}',
+      gpaLater: 'GPA {{n}}，从赛季中期休整起计算',
+    },
+    status: {
+      met: '已达成',
+      holding: '进展顺利',
+      open: '尚未达成',
+      missed: '未达成',
+    },
+    breakHint: '可选。目标{{n}}/{{total}}：休整结束时+{{tokens}}代币。',
   },
 };

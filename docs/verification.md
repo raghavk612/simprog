@@ -291,3 +291,36 @@ The 3D action is a stylized visualization of the possession model, not a full ba
 - `scripts/fixtures.mjs`: `pre` and `mid` come from the first seed from 7 whose opener the Kangs win, so `mid` reads 1–0
   whatever one game's luck; `finished` is the first seed from 7 whose season wins the title. `firstSeed` throws when no
   seed in 200 qualifies.
+
+## The athletic director's season goals (December 2026)
+
+- `src/goals.js`: three goals per save (`goals: [{ id, target }]`, set by `createGame`; a save from before them gets its
+  three when it loads, `ensureGoals`, and nothing else changes), seeded by the save's first seed. `seasonGoals(s)` reads
+  where each stands; `goalBudget(s)` is 40 tokens per goal met, paid by `endBreak` as each break ends (the Done button,
+  or tip-off when a break is skipped), so preseason, midseason and before the run. `validSave` refuses a stored target
+  other than the one the save gives that goal.
+- The pool (`GOAL_POOL`), every level: win 2 games in the run, win N regular-season games (C Team 7 of 8, JV 10 of 13,
+  Varsity 11 of 14), team GPA 3.0 or higher (counted from the midseason break on: the team starts at about 3.1, so a
+  preseason break would pay for nothing), one player gaining 8 skill more than the team's average gain (each player
+  counted from `p.skill0`), and at JV and Varsity beat Juanita twice. C Team has no rivalry goal: its one regular-season
+  game against Juanita is won 78 % of the time by mix and the sweep (the second is a run game) 28 %. No level has the
+  chemistry goal: every practising coach ends at 100.
+- How often each goal is met at the season's end, among the seasons whose three include it (`node scripts/balance.mjs
+  600 --goals`). "chase" is mix that also works for its goals: a study hall while team GPA is under its target + 0.05,
+  and one one-on-one shooting session a week with the player leading the development goal until it is met. The goals
+  that come with playing well are read on mix; the ones a coach has to aim at, on chase.
+
+| | run (mix) | wins (mix) | rival (mix) | GPA (chase) | develop (chase) |
+|---|---|---|---|---|---|
+| C Team | 47 | 40 | | 91 | 100 |
+| JV | 54 | 60 | 52 | 100 | 92 |
+| Varsity | 39 | 39 | 40 | 100 | 99 |
+
+  The passive goals land at 39–60 %. GPA and development are met by nearly every coach who works for them (and by no
+  coach who does not: 0 % for mix and buyer), because both are bought with prep slots: a study hall lifts the whole
+  team's GPA by 0.25 and a one-on-one session lifts one player about 4 over the team. Chase still meets them by the
+  midseason break in every season. Their cost is the slots: chase's run and wins rates sit 1–5 points under mix's.
+- Balance (`node scripts/balance.mjs 600`, title %): none, mix, scout, perfect and focus are unchanged from BASE
+  (f16c959): 1/0/0, 30/22/12, 52/42/28, 31/27/15, 24/17/8. Buyer 55/50/37 → 52/52/38. At 1,500 seasons buyer is
+  54/50/41 at BASE and 52/51/41 with the goals: the athletic director pays buyer 14–21 tokens a season, which moves its
+  purchases by a week here and there, and the C Team-over-JV gap for buyer, 4 at BASE, sits within that noise.

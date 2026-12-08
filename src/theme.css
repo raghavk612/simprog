@@ -1203,6 +1203,75 @@ body.live-match .workspace {
     display: none;
   }
 }
+/* The athletic director's season goals (views/goals.js): on the Season page, in the report card and over a break's
+   foot. Each row says its status in words; the chip's colour repeats it. */
+.goal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.goal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.goal:last-child {
+  border-bottom: 0;
+}
+.goal-name {
+  font-weight: 600;
+}
+.goal-prog {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.goal-status {
+  justify-self: end;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  white-space: nowrap;
+}
+.goal-met .goal-status {
+  background: var(--good-soft);
+  border-color: var(--good-soft);
+  color: var(--good);
+}
+.goal-holding .goal-status {
+  border-color: var(--good);
+  color: var(--good);
+}
+.goal-missed .goal-status {
+  background: var(--bad-soft);
+  border-color: var(--bad-soft);
+  color: var(--bad);
+}
+.goals-card {
+  margin-bottom: 20px;
+  padding: 16px 18px;
+}
+.goals-card > p {
+  margin: 0 0 6px;
+}
+@media (max-width: 620px) {
+  /* the name over its progress, the status beside them */
+  .goal {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .goal-prog {
+    grid-row: 2;
+  }
+  .goal-status {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}
 /* ---- The assistant coach's lessons (tutorial.js): a ring on the thing being talked about, a glow on the thing to press,
    and one line from the assistant. Nothing is dimmed or locked: the page stays usable around them. ---- */
 .coach-ring {
@@ -1759,6 +1828,7 @@ body[data-view='game'] .court-panel {
    rail, so one page never mixes two. */
 .rail-card h2,
 .strip-wrap h2,
+.goals-card h2,
 .journal-cols > .card > h2 {
   margin: 0 0 12px;
   color: var(--ink);

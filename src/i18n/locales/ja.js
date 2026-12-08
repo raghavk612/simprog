@@ -1165,6 +1165,7 @@ export default {
     budget: '予算：収入 +{{inc}}、アシスタント −{{upkeep}}、遠征 −{{travel}}（差引 {{net}}）。',
     adviceTactic: 'タイムアウト：{{tactic}}に切り替え。',
     advicePace: 'タイムアウト：テンポを{{pace}}に設定。',
+    goalPay: '体育局長：+{{tokens}}トークン、シーズン目標{{total}}つ中{{n}}つ達成。',
   },
   error: {
     title: 'プログラムを読み込めませんでした。',
@@ -2539,5 +2540,35 @@ export default {
       push: 'テンポを上げて走りましょう。',
       balanced: '基本のシステムで十分です。',
     },
+  },
+  goals: {
+    title: 'シーズン目標',
+    pay: '体育局長は、休止期間の終わりに達成した目標1つにつき{{tokens}}トークンを支払います。',
+    reportCount: '達成したシーズン目標：{{total}}つ中{{n}}つ',
+    g: {
+      runState: '州大会で{{n}}勝する',
+      runTitle: '優勝決定戦で{{n}}勝する',
+      wins: 'レギュラーシーズンで{{n}}勝する',
+      gpa: 'チームGPA {{n}}以上',
+      rival: '{{opp}}に勝つ',
+      sweep: '{{opp}}に2回勝つ',
+      develop: '1人の選手がチーム平均より{{n}}多くスキルを伸ばす',
+      chem: 'チームワーク{{n}}以上でシーズンを終える',
+    },
+    prog: {
+      wins: '{{t}}勝中{{n}}勝',
+      gpa: 'GPA {{n}}',
+      develop: '{{who}}がトップ、+{{n}}',
+      developNone: 'まだ抜け出した選手はいない',
+      chem: 'チームワーク{{n}}',
+      gpaLater: 'GPA {{n}}（シーズン中盤の休止期間から集計）',
+    },
+    status: {
+      met: '達成',
+      holding: '順調',
+      open: '未達成',
+      missed: '失敗',
+    },
+    breakHint: '任意です。目標{{n}}/{{total}}達成：終了時に+{{tokens}}トークン。',
   },
 };
