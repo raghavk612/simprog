@@ -142,6 +142,7 @@ export default {
       fingerSpin: 'Finger spin',
       stepbackJumper: 'Step-back jumper',
     },
+    quit: 'Quit',
   },
   home: {
     leaders: 'Season leaders',
@@ -1521,7 +1522,7 @@ export default {
       timeout: 'Timeout huddle',
       cams: 'Wide · Courtside · Follow · Player view · Auto',
       hb: 'Open this handbook',
-      esc: 'Close a window',
+      esc: 'Close a window; on the title screen, quit',
       tab: 'Move and select without a mouse',
       tap: 'On phones, tap buttons and drag the gym',
       rebind: 'You can change these keys in Settings.',
@@ -2432,5 +2433,14 @@ export default {
     marginAlt:
       'Score margin after each of {{n}} possessions: the Kangs’ biggest lead {{lead}}, their biggest deficit {{trail}} against {{opp}}.',
     marginKey: 'Above the line, {{team}} lead; below it, {{opp}}.',
+  },
+  quit: {
+    ask: 'Quit the game?',
+    askSaved: 'Quit the game? Your season is saved first.',
+    yes: 'Quit',
+    title: 'Thanks for playing',
+    saved: 'Your season is saved for next time.',
+    close: 'You can close this tab now.',
+    back: 'Back to the title',
   },
 };

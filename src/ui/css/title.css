@@ -369,14 +369,15 @@
   flex: 1 1 0;
   white-space: nowrap;
 }
-/* The quiet row: small upright plates. */
+/* The quiet row: small upright plates, set tight enough that all six (Quit the last) stand on one line in a 1440 px
+   window and in two on a phone upright, so Quit never adds a row. */
 .tt-quiet-plate {
   --h: 2.9em;
   flex: 0 1 auto;
-  padding-inline: calc(var(--s) + 0.6em);
+  padding-inline: calc(var(--s) + 0.35em);
   color: var(--ink);
   font: 700 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
-  letter-spacing: 0.07em;
+  letter-spacing: 0.03em;
 }
 .tt-quiet-plate::before {
   background: var(--panel);
@@ -431,6 +432,12 @@
 }
 .tt-sheet-head .tt-quiet-plate::before {
   background: var(--panel-3);
+}
+/* The end screen (Quit, where the browser keeps the window open) stands in the same place, in the same panel. */
+.tt-end-line {
+  margin: 0;
+  color: var(--ink);
+  font: 600 calc(17px * var(--ts, 1) * var(--ls, 1)) / 1.4 var(--body);
 }
 .tt-sheet form {
   display: grid;

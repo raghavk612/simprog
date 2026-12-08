@@ -1,9 +1,10 @@
 // Title screen: the gym fills the window, and a game's title lies over it. A slanted logo plate, the title in big italic
 // type, and a short menu of plates: the lead tile (Continue with a save, holding the next game; New season without
 // one), the secondary plates beside it, and one quiet row for everything else. New season opens the start form as a
-// sheet, whose button is then the screen's one purple plate. views/title.js holds the menu's model, titleReel.js plays
-// the highlight reel's overlays (the wipe on each cut, the lower third naming the move) and titlePad.js moves focus
-// with the arrow keys and a controller.
+// sheet, whose button is then the screen's one purple plate. Quit (its plate, or Escape) asks, saves the season and
+// closes the window where the browser lets a page do that, else shows the end screen in the sheet's place, whose button
+// leads back to the menu. views/title.js holds the menu's model, titleReel.js plays the highlight reel's overlays (the
+// wipe on each cut, the lower third naming the move) and titlePad.js moves focus with the arrow keys and a controller.
 import { getA11y, setPrefs } from '../../settings.js';
 import { t, tu, translateError, formatNumber } from '../../i18n/index.js';
 import { titleMatchup } from '../../title.js';
@@ -19,7 +20,8 @@ import { confirmDialog } from '../dialogs.js';
 import { notify, announceKits } from '../toast.js';
 import { showEvent } from '../postgame.js';
 import { arena, host, $ } from '../page.js';
-import { titlePlates, matchupLine, titleWords } from '../views/title.js';
+import { titlePlates, matchupLine, titleWords, quitGame } from '../views/title.js';
+import { announce } from '../../a11y.js';
 import { startReel } from '../titleReel.js';
 import { startPad } from '../titlePad.js';
 
@@ -29,12 +31,15 @@ let launching = false; // true while the camera flies from the title into the gy
 let formOpen = false; // New season has opened the start form; kept here so a redraw keeps it open
 let difficulty = DEFAULT_DIFFICULTY; // the start form's choice, kept here so a redraw keeps it
 let gymShown = false; // the gym has drawn on the title once (menuFirst)
+let ended = false; // Quit could not close the window: the end screen stands in the menu's place until Back
+let quitting = false; // the quit's confirm is open or the window is closing
 // The title gym shows a real season for the chosen difficulty when there is no save: built once per difficulty (seed 1), never saved.
 let previews = {};
 
 // The pause toggle follows reduced motion until the coach presses it, and again once that setting changes
 // (WCAG 2.2.2: a way to stop the moving gym behind the menu).
 const bgPaused = () => {
+  if (ended) return true; // the end screen holds the gym still
   const rm = !!getA11y().reducedMotion;
   return titlePause?.rm === rm ? titlePause.paused : rm;
 };
@@ -77,6 +82,7 @@ const PLATES = {
   credits: cls => plate(t('side.credits'), 'credits', cls),
   import: cls => plate(t('landing.import'), 'import', cls),
   settings: cls => plate(t('top.settings'), 'settings', cls, hint('settings')),
+  quit: cls => plate(t('landing.quit'), 'quit', cls),
   // The pause keeps one name and says whether it is on with aria-pressed (never both a changing name and a state).
   // With reduced motion the gym is already still: no pause plate (syncTitlePause shows it again).
   'title-pause': cls =>
@@ -140,6 +146,15 @@ function startSheet(ask) {
       </form>
     </section>`;
 }
+// The end screen, in the start form's place, when Quit could not close the window: the season is saved, the tab can
+// be closed, and its one button goes back to the menu (so does Escape, or a controller's B).
+const endSheet = () => html`
+  <section class="tt-sheet tt-end" id="quit-end" aria-labelledby="quit-title">
+    <header class="tt-sheet-head"><h2 id="quit-title">${tu('quit.title')}</h2></header>
+    ${state ? `<p class="tt-end-line">${t('quit.saved')}</p>` : ''}
+    <p class="tt-end-line">${t('quit.close')}</p>
+    ${btn(`${t('quit.back')}${CHEVRON}`, 'quit-back', 'tt-plate tt-go primary')}
+  </section>`;
 // The gym comes first in the markup and fills the window; everything else lies over it. The scrim keeps the words
 // readable over whatever the camera shows; the reel's wipe and the lower third are decoration (aria-hidden).
 export function landing() {
@@ -148,7 +163,7 @@ export function landing() {
     [lineA, lineB] = titleWords(tu('landing.titleA'), tu('landing.titleB')),
     word = (w, i, cls = '') => `<span class="tt-w${cls}" style="--i:${i}">${esc(w)}</span>`;
   return html`
-    <main class="landing tt${formOpen ? ' tt-form' : ''}" id="main">
+    <main class="landing tt${formOpen || ended ? ' tt-form' : ''}" id="main">
       <div class="tt-stage">${stage('title-arena', { controls: false })}</div>
       <span class="tt-scrim ka-scrim" aria-hidden="true"></span>
       <div class="tt-fx" aria-hidden="true"><i class="tt-wipe"></i><i class="tt-wipe tt-wipe-2"></i></div>
@@ -178,7 +193,7 @@ export function landing() {
         <div class="tt-row tt-row-alt">${menu.alt.map(a => PLATES[a]('tt-alt secondary')).join('')}</div>
         <div class="tt-row tt-row-quiet">${menu.quiet.map(a => PLATES[a]('tt-quiet-plate')).join('')}</div>
       </nav>
-      ${startSheet(startQuestionDefault())}
+      ${ended ? endSheet() : startSheet(startQuestionDefault())}
       <div class="tt-third" aria-hidden="true" hidden><span class="tt-third-who"></span><b class="tt-third-move"></b></div>
       <footer class="tt-foot">${tu('landing.footerNote')}</footer>
     </main>`;
@@ -189,7 +204,7 @@ export function mountTitle(redrawn) {
   if (!gymShown) menuFirst();
   syncTitlePause();
   startReel({ paused: bgPaused, opened: !redrawn });
-  startPad({ close: closeStartForm });
+  startPad({ close: closeStartForm, onQuit: quitTitle });
   if (!redrawn) $('.tt-lead')?.focus({ preventScroll: true });
 }
 // The first time the title opens, the menu paints before the gym draws. The gym's first frame compiles its shaders,
@@ -224,9 +239,45 @@ export function toggleStartForm() {
   if (formOpen) $('#coach')?.focus();
   else $('.tt-menu [data-action="new-season-form"]')?.focus();
 }
-// The sheet's Back, Escape, or a controller's B.
+// The sheet's Back, Escape, or a controller's B; on the end screen they go back to the menu.
 export function closeStartForm() {
-  if (formOpen) toggleStartForm();
+  if (ended) leaveEnd();
+  else if (formOpen) toggleStartForm();
+}
+// Quit (its plate, or Escape on the menu): asks, saves the season, then closes the window. A browser closes only a window
+// a script opened (or an installed app's), and ignores the call otherwise, so a window still open a moment later gets
+// the end screen. views/title.js quitGame holds the order.
+export async function quitTitle() {
+  if (quitting || launching || ended) return;
+  quitting = true;
+  try {
+    await quitGame({
+      confirm: () => confirmDialog(t(state ? 'quit.askSaved' : 'quit.ask'), { yes: t('quit.yes') }),
+      save: () => state && save(),
+      close: () => window.close(),
+      wait: () => new Promise(r => setTimeout(r, QUIT_WAIT)),
+      isClosed: () => window.closed,
+      showEnd: () => {
+        ended = true;
+        formOpen = false;
+        render();
+        syncTitlePause();
+        $('#quit-end [data-action="quit-back"]')?.focus();
+        announce(`${t('quit.title')}. ${state ? `${t('quit.saved')} ` : ''}${t('quit.close')}`);
+      },
+    });
+  } finally {
+    quitting = false;
+  }
+}
+const QUIT_WAIT = 250; // ms: how long a window that is closing has before the end screen is drawn instead
+// The end screen's Back: the menu again, its gym moving as before, Quit focused.
+export function leaveEnd() {
+  if (!ended) return;
+  ended = false;
+  render();
+  syncTitlePause();
+  $('.tt-menu [data-action="quit"]')?.focus();
 }
 // The start form's team: the title gym previews that team's first game while there is no save.
 export function pickDifficulty(value) {

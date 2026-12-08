@@ -54,6 +54,8 @@ import {
   toggleTitlePause,
   toggleStartForm,
   closeStartForm,
+  quitTitle,
+  leaveEnd,
   enterSeason,
   pickDifficulty,
 } from './screens/landing.js';
@@ -128,6 +130,8 @@ const ACTIONS = {
   'title-pause': click(() => toggleTitlePause()),
   'new-season-form': click(() => toggleStartForm()),
   'start-close': click(() => closeStartForm()),
+  quit: click(() => quitTitle()),
+  'quit-back': click(() => leaveEnd()),
   continue: () => enterSeason(true),
   home: () => enterSeason(false),
   game: click(() => go('game')),

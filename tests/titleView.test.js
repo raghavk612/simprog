@@ -47,7 +47,7 @@ test('once the start form is open its own button is the purple one, with or with
   assert.equal(titlePlates({ hasSave: true, formOpen: true }).primary, 'start');
   assert.equal(titlePlates({ hasSave: false, formOpen: true }).primary, 'start');
 });
-test('the quiet row keeps every other way off the title, and the pause', () => {
+test('the quiet row keeps every other way off the title, the pause and Quit', () => {
   for (const hasSave of [true, false])
     assert.deepEqual(titlePlates({ hasSave }).quiet, [
       'rules',
@@ -55,6 +55,7 @@ test('the quiet row keeps every other way off the title, and the pause', () => {
       'import',
       'settings',
       'title-pause',
+      'quit',
     ]);
 });
 test('no action is on the menu twice', () => {
