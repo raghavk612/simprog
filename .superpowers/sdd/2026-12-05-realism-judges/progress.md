@@ -109,3 +109,7 @@ Hotfix fix/gameday-fit (c084972) merged to main: stakes chip leads .gd-info (sid
 Merged Task 6 to main (cc2e6fd, 1127/1127, build ok); e2e sideways + timeout:3 ok; ticker hold-on-arrival fails as at a096442 (machine timing).
 Task 7: dispatched (opus), BASE f16c959
 Task 7: implementer DONE_WITH_CONCERNS (496e4d8); review dispatched (opus) on f16c959..496e4d8
+Task 7: review — spec ❌; Important I1 (mix hit rates outside 30–75%), I2 (break screens taller), I3 (report-card PNG overlap)
+Task 7: Ruling: I1 — the 30–75% band applies to the bot that plays for that goal: mix for passive goals (wins, rival, run, chemistry), "chase" for goals that need aiming (GPA, develop). Run 98% and chemistry 100% are still outside → retune or replace; GPA must not pay at preseason for free (measure improvement or pay only from midseason) — cost if wrong: one more tuning round
+Task 7: Ruling: develop redefined as "+8 over team average gain" — accepted; the brief's plain +8 is met 100%, so the redefinition serves the band rule
+Task 7: minor (deferred): goals.js constants + import cycle; repeated gameStakes per render; validGoals accepts target 0; store.js regex test; balance --goals beyond brief
