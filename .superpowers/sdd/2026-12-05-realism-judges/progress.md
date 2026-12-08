@@ -150,3 +150,4 @@ Ruling: I3 (credits naming Claude) parked for the owner — wording of an AI dis
 Ruling: buyer C≈JV title rates (52/51/41) accepted as minor, deferred — ladder not inverted, Varsity clearly hardest — cost if wrong: one tuning constant (runPressure.level.rookie) later.
 Final fix wave: 8ca3b44 (I1 advice) + 7957507 (I2 goals shape-only validSave, targets re-derived in ensureGoals); 1165/1165. Scoped re-review dispatched (sonnet), range f3e0777..7957507.
 Final: minor (deferred): ensureGoals keeps a goal a future retune removes from the pool (e.g. rival on a schedule with no rivalry games can't be met) — re-picking mid-season was judged worse.
+Final: fixed I1+I2 — re-review all addressed, no new Critical/Important; merged to main fe02e4a, Pages run 48083609812. I3 credits parked for owner.
