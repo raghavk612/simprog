@@ -215,6 +215,7 @@ export default {
       fingerSpin: 'Balón girando en el dedo',
       stepbackJumper: 'Tiro con paso atrás',
     },
+    quit: 'Salir',
   },
   home: {
     leaders: 'Líderes de la temporada',
@@ -1713,7 +1714,7 @@ export default {
       timeout: 'Tiempo muerto',
       cams: 'Panorámica · Pie de cancha · Seguir · Vista del jugador · Auto',
       hb: 'Abrir este manual',
-      esc: 'Cerrar una ventana',
+      esc: 'Cerrar una ventana; en la pantalla de título, salir',
       tab: 'Moverte y seleccionar sin ratón',
       tap: 'En el móvil, toca los botones y arrastra el gimnasio',
       rebind: 'Puedes cambiar estas teclas en Ajustes.',
@@ -2649,5 +2650,14 @@ export default {
     marginAlt:
       'Diferencia en el marcador tras cada una de las {{n}} posesiones: mayor ventaja de los Kangs {{lead}}, mayor desventaja {{trail}} ante {{opp}}.',
     marginKey: 'Por encima de la línea gana {{team}}; por debajo, {{opp}}.',
+  },
+  quit: {
+    ask: '¿Salir del juego?',
+    askSaved: '¿Salir del juego? Tu temporada se guarda antes.',
+    yes: 'Salir',
+    title: 'Gracias por jugar',
+    saved: 'Tu temporada está guardada para la próxima vez.',
+    close: 'Ya puedes cerrar esta pestaña.',
+    back: 'Volver al título',
   },
 };

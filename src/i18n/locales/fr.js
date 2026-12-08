@@ -215,6 +215,7 @@ export default {
       fingerSpin: 'Ballon sur le doigt',
       stepbackJumper: 'Tir en step-back',
     },
+    quit: 'Quitter',
   },
   home: {
     leaders: 'Meilleurs joueurs de la saison',
@@ -1750,7 +1751,7 @@ export default {
       timeout: 'Temps mort',
       cams: 'Large · Bord de terrain · Suivre · Vue du joueur · Auto',
       hb: 'Ouvrir ce manuel',
-      esc: 'Fermer une fenêtre',
+      esc: 'Fermer une fenêtre ; sur l’écran titre, quitter',
       tab: 'Se déplacer et valider sans souris',
       tap: 'Sur mobile, touchez les boutons et faites glisser le gymnase',
       rebind: 'Vous pouvez modifier ces touches dans les Réglages.',
@@ -2715,5 +2716,14 @@ export default {
     marginAlt:
       'Écart au score après chacune des {{n}} possessions : plus grande avance des Kangs {{lead}}, plus grand retard {{trail}} face à {{opp}}.',
     marginKey: 'Au-dessus de la ligne, {{team}} mène ; en dessous, {{opp}}.',
+  },
+  quit: {
+    ask: 'Quitter le jeu ?',
+    askSaved: 'Quitter le jeu ? Votre saison est d’abord sauvegardée.',
+    yes: 'Quitter',
+    title: 'Merci d’avoir joué',
+    saved: 'Votre saison est sauvegardée pour la prochaine fois.',
+    close: 'Vous pouvez fermer cet onglet maintenant.',
+    back: 'Retour à l’écran titre',
   },
 };

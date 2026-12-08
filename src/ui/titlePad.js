@@ -1,12 +1,13 @@
 // The title menu by keyboard and by controller. The arrow keys move focus between the plates the way the window
 // stands them (up and down between rows, left and right along one); Enter and Space press the plate, as on any
 // button, and Tab is untouched. A controller (the Gamepad API's standard mapping) does the same: the d-pad or the left
-// stick moves focus, A presses, B closes the start form or the dialog on top. Inside the start form and the dialogs the
-// d-pad walks the controls in order, and left and right change a row of choices. The controller is polled each frame
-// only while the title shows and one is connected. views/title.js holds the maths.
+// stick moves focus, A presses, B closes the start form or the dialog on top. Escape closes the start form (or the end
+// screen), and on the menu with nothing over it asks to quit (Quit is a plate too, so the d-pad reaches it). Inside the
+// start form and the dialogs the d-pad walks the controls in order, and left and right change a row of choices. The
+// controller is polled each frame only while the title shows and one is connected. views/title.js holds the maths.
 import { $ } from './page.js';
 import { finishAll } from './uiMotion.js';
-import { plateRows, nextPlate, nextStop, padHeld, padStep } from './views/title.js';
+import { plateRows, nextPlate, nextStop, padHeld, padStep, escapeQuits } from './views/title.js';
 
 const ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 const CONTROLS = 'button, input, select, textarea, summary, a[href]';
@@ -14,7 +15,8 @@ const PAD_CLASS = 'tt-pad'; // on the title while the controller was the last th
 
 let polling = false,
   held = {}, // padStep's state from the poll before
-  closeForm = () => {};
+  closeForm = () => {},
+  quit = () => {};
 
 const title = () => $('.landing.tt');
 const topDialog = () => [...document.querySelectorAll('dialog[open]')].at(-1) ?? null;
@@ -110,19 +112,28 @@ function watchPad() {
   requestAnimationFrame(poll);
 }
 
-/** The title has been drawn: the controller is read from now until the title is left. close: closes the start form. */
-export function startPad({ close }) {
+/** The title has been drawn: the controller is read from now until the title is left. close: closes the start form
+ *  (or the end screen); onQuit: asks to quit (Escape on the menu). */
+export function startPad({ close, onQuit }) {
   closeForm = close;
+  quit = onQuit;
   watchPad();
 }
-/** The title's keys (a keydown on the document): the arrows between the plates, and Escape to close the start form. */
+/** The title's keys (a keydown on the document): the arrows between the plates, Escape to close the start form or the
+ *  end screen, and Escape on the menu to ask to quit. */
 export function onTitleKey(e) {
   const page = title();
   if (!page || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || topDialog()) return;
   page.classList.remove(PAD_CLASS);
-  if (e.key === 'Escape' && page.querySelector('.tt-sheet:not([hidden])')) {
+  const sheet = !!page.querySelector('.tt-sheet:not([hidden])');
+  if (e.key === 'Escape' && sheet) {
     e.preventDefault();
     closeForm();
+    return;
+  }
+  if (escapeQuits({ key: e.key, title: true, sheet, dialog: false, repeat: e.repeat })) {
+    e.preventDefault();
+    quit();
     return;
   }
   const dir = ARROWS[e.key];

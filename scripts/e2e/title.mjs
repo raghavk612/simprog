@@ -21,7 +21,7 @@ const LAPTOPS = [
 ];
 const SLOW_MS = 4000; // the title's slam stretched, so a key is sure to land while it plays
 const PANEL_SHARE = 0.2; // an opaque box over this share of the window would be a panel
-const QUIET = ['rules', 'credits', 'import', 'settings', 'title-pause'];
+const QUIET = ['rules', 'credits', 'import', 'settings', 'title-pause', 'quit'];
 const SHOW_SEED = 20261203; // the fixed show the measuring scenarios play
 const COVER_SEEDS = 2; // random shows the lower third's scenario plays besides the fixed one
 const COVER_MS = 1100; // how long each shot is watched for the lower third covering him
@@ -477,8 +477,8 @@ export const scenarios = [
     h.check(t.menu.right < t.w * 0.5, `the menu keeps to the left (${Math.round(t.menu.right)})`);
     h.check(t.title.bottom <= t.menu.top + 1, 'under the title');
     h.check(
-      t.plates.length === 7,
-      `seven plates: the pause is away while reduced motion holds the gym (${t.plates.length})`,
+      t.plates.length === 8,
+      `eight plates: the pause is away while reduced motion holds the gym (${t.plates.length})`,
     );
   }),
   layout('on a phone upright (390 × 844)', PHONE, true, (t, h) => {
@@ -552,7 +552,7 @@ export const scenarios = [
       await step('ArrowLeft', 'new-season-form', 'and back');
       await step('ArrowDown', 'rules', 'down to the quiet row');
       for (const a of QUIET.slice(1)) await step('ArrowRight', a, 'along the quiet row');
-      await step('ArrowDown', 'title-pause', 'the last row holds');
+      await step('ArrowDown', 'quit', 'the last row holds');
       await step('ArrowUp', 'demo-start', 'up to the plate above');
       await step('ArrowDown', 'import', 'down to the plate that starts nearest');
       await step('ArrowUp', 'demo-start', 'and up again');
@@ -828,6 +828,74 @@ export const scenarios = [
       h.check(
         gym.transform === 'none' && !gym.animations,
         `the gym leaves the title with no punch on it (${JSON.stringify(gym)})`,
+      );
+    },
+  },
+  {
+    name: 'title: Quit and Escape ask first, save the season and show the end screen where the window stays open',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    settings: MOVING,
+    run: async (page, h) => {
+      const KEY = 'kangs-three-season-v2',
+        mine = () => page.evaluate(k => localStorage.getItem(k), KEY),
+        ask = () =>
+          page
+            .waitForSelector('dialog.confirm-dlg[open]', { timeout: 4000 })
+            .then(d =>
+              d.evaluate(el => ({
+                text: el.querySelector('#confirm-msg')?.textContent,
+                yes: el.querySelector('.primary')?.textContent,
+              })),
+            )
+            .catch(() => null),
+        closed = () => page.waitForFunction(() => !document.querySelector('dialog[open]')).then(() => true),
+        end = () => page.evaluate(() => !!document.querySelector('#app #quit-end'));
+      // a browser that keeps the window open (a tab the coach opened): the call does nothing
+      await page.evaluate(() => (window.close = () => {}));
+
+      await page.click('#app .tt-menu [data-action="quit"]');
+      const q = await ask();
+      h.check(/^Quit the game\? Your season is saved first\.$/.test(q?.text ?? ''), `Quit asks (${q?.text})`);
+      h.check(q?.yes === 'Quit', `its main button is Quit (${q?.yes})`);
+      await page.keyboard.press('Escape');
+      await closed();
+      h.check((await menu(page)).focus === 'quit', 'Escape cancels, and Quit has focus again');
+      h.check(!(await end()), 'with the menu as it was');
+
+      await page.focus('#app [data-action="continue"]');
+      await page.keyboard.press('Escape');
+      h.check(!!(await ask()), 'Escape on the menu asks the same');
+      await page.evaluate(k => localStorage.removeItem(k), KEY);
+      await page.click('dialog.confirm-dlg [data-yes]');
+      h.check(
+        !!(await page.waitForSelector('#app #quit-end', { timeout: 4000 }).catch(() => null)),
+        'Quit shows the end screen where the window stays open',
+      );
+      h.check(!!(await mine()), 'after saving the season');
+      const e = await page.evaluate(() => ({
+        text: document.querySelector('#quit-end').textContent.replace(/\s+/g, ' ').trim(),
+        menu: document.querySelector('#app .tt-menu').checkVisibility({ visibilityProperty: true }),
+      }));
+      h.check(/close this tab now/i.test(e.text), `it says the tab can be closed (${e.text})`);
+      h.check(!e.menu, 'in the menu’s place');
+      const m = await menu(page);
+      h.check(m.primaries.join() === 'quit-back', `its one purple plate goes back (${m.primaries})`);
+      h.check(m.focus === 'quit-back', `and has focus (${m.focus})`);
+      await page.keyboard.press('Escape');
+      h.check(
+        !(await end()) && (await menu(page)).focus === 'quit',
+        'Escape there goes back to the menu, on Quit',
+      );
+
+      await page.click('#app .tt-menu [data-action="settings"]');
+      await page.waitForSelector('#modal[open]');
+      await page.keyboard.press('Escape');
+      await closed();
+      h.check(
+        !(await page.evaluate(() => !!document.querySelector('dialog.confirm-dlg'))),
+        'Escape over a dialog only closes the dialog',
       );
     },
   },

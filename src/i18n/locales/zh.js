@@ -205,6 +205,7 @@ export default {
       fingerSpin: '指尖转球',
       stepbackJumper: '后撤步跳投',
     },
+    quit: '退出',
   },
   home: {
     leaders: '赛季数据榜',
@@ -1558,7 +1559,7 @@ export default {
       timeout: '暂停',
       cams: '全景 · 场边 · 跟随 · 球员视角 · 自动',
       hb: '打开本手册',
-      esc: '关闭窗口',
+      esc: '关闭窗口；在标题画面上退出',
       tab: '不用鼠标也能移动和选择',
       tap: '在手机上，轻触按钮并拖动球馆',
       rebind: '你可以在“设置”中更改这些按键。',
@@ -2440,5 +2441,14 @@ export default {
       'Kangs 投篮分布图：{{att}} 次投篮命中 {{made}} 次，三分 {{tpa}} 投 {{tpm}} 中，禁区 {{pa}} 投 {{pm}} 中。',
     marginAlt: '{{n}} 个回合后的分差：对阵 {{opp}}，Kangs 最多领先 {{lead}} 分，最多落后 {{trail}} 分。',
     marginKey: '线上方为 {{team}} 领先，下方为 {{opp}} 领先。',
+  },
+  quit: {
+    ask: '退出游戏？',
+    askSaved: '退出游戏？会先保存你的赛季。',
+    yes: '退出',
+    title: '感谢游玩',
+    saved: '你的赛季已保存，下次可继续。',
+    close: '现在可以关闭此标签页了。',
+    back: '返回标题',
   },
 };

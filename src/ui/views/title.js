@@ -8,9 +8,9 @@ import { formatNumber } from '../../i18n/index.js';
 
 /* ---- The menu ---- */
 
-// The quiet row: every way off the title that is not the season itself, and the gym's pause (hidden, not left out,
-// while reduced motion has already stilled the gym: Settings can turn that off without a redraw).
-const QUIET = ['rules', 'credits', 'import', 'settings', 'title-pause'];
+// The quiet row: every way off the title that is not the season itself, the gym's pause (hidden, not left out, while
+// reduced motion has already stilled the gym: Settings can turn that off without a redraw), and Quit, last.
+const QUIET = ['rules', 'credits', 'import', 'settings', 'title-pause', 'quit'];
 
 /** The title's plates, row by row: `lead` (the big tile: Continue with a save, New season without one), `alt` (the
  *  secondary plates beside it) and `quiet` (the small row). `primary` is the screen's one purple plate: the lead, until
@@ -27,6 +27,27 @@ export function titlePlates({ hasSave = false, formOpen = false } = {}) {
     focus: lead,
   };
 }
+
+/** Quit, with the browser's part handed in (screens/landing.js quitTitle): `confirm` asks (resolves true on Quit),
+ *  then the season is saved before anything else, then `close` tries to close the window (a browser closes only a
+ *  window a script opened, or an installed app's), `wait` gives it a moment, and where the window is still open
+ *  `showEnd` draws the end screen. Resolves 'stayed', 'closed' or 'ended'. */
+export async function quitGame({ confirm, save, close, wait, isClosed, showEnd }) {
+  if (!(await confirm())) return 'stayed';
+  save();
+  try {
+    close();
+  } catch {}
+  await wait();
+  if (isClosed()) return 'closed';
+  showEnd();
+  return 'ended';
+}
+/** Whether a key asks to quit: Escape on the title (`title`) with nothing over it to close first: not the start form
+ *  (`sheet`), not a dialog, and not a key something else has already answered (`prevented`: a coach card, a picker,
+ *  a hold) or one held down (`repeat`). Everywhere else Escape keeps closing the dialog on top. */
+export const escapeQuits = ({ key, title, sheet, dialog, prevented = false, repeat = false }) =>
+  key === 'Escape' && !!title && !sheet && !dialog && !prevented && !repeat;
 
 /** The lead tile's context line: "Game 1 of 17 · vs Bothell · 0–0" from titleMatchup() and the screen's own words
  *  (`words.game` and `words.vs` are already translated; the record is the two counts in the language's digits). */
