@@ -99,3 +99,6 @@ Task 6: back DONE_WITH_CONCERNS (d47d482, report e6554ca; 1121/1121). Timeouts n
 Task 6: review — spec ❌, changes requested: I1 press/balanced advice flips late, I2 timeout on a quarter's last possession lost, I3 Timeout stuck after leaving Game day mid-possession; 4 minor. 404 is /favicon.ico at BASE too. e2e game failures equal at BASE and HEAD (timeouts).
 Task 6: fix round 1 sent to the same implementer
 Main e2e: 8 fails reproduced under load; laptop 1280×800 prep done passes alone. Deterministic so far: sideways phone box 393.66 > 390 (likely Task 4 stakes plate). Rerunning the 8 alone.
+Task 6: fix round 1 back (fcfee4f; 1126/1126). Re-review: I1, I3 fixed; I2 fixed only on Keep going; new N1 Important (Escape/× on the break card leaves breakUp true → later timeouts never open the huddle); N2 minor (no Escape e2e). M3 accepted (who is a locale key; callers use t(who) — note for Tasks 7+).
+Task 6: fix round 2 sent to the same implementer
+Main e2e triage (idle machine, bisect): sideways-phone box and laptop 1280×800 tape regressed with Task 4's stakes row (pass at ced435d); live-ticker "score and clock first" test stale since Task 2 (Q1 → 1st); Continue click timeouts at ≥1280 wide and the ticker hold-on-arrival fail at a096442 too (software GL on this box). Hotfix branch fix/gameday-fit dispatched (opus).
