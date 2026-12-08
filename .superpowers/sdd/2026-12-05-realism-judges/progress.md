@@ -148,3 +148,5 @@ Final review: dispatched (opus), range 9aa337f..57b6f66, package review-9aa337f.
 Final review: ready with fixes — I1 late-lead advice says push pace (advice.js push rule), I2 validSave rejects saves when goal targets change (future retune silently deletes saves), I3 credits name only Codex. Review Focus 1–5 all ✅ at runtime.
 Ruling: I3 (credits naming Claude) parked for the owner — wording of an AI disclosure in a competition entry is the team's call — cost if wrong: credits stay Codex-only until they answer; must be closed before competition.
 Ruling: buyer C≈JV title rates (52/51/41) accepted as minor, deferred — ladder not inverted, Varsity clearly hardest — cost if wrong: one tuning constant (runPressure.level.rookie) later.
+Final fix wave: 8ca3b44 (I1 advice) + 7957507 (I2 goals shape-only validSave, targets re-derived in ensureGoals); 1165/1165. Scoped re-review dispatched (sonnet), range f3e0777..7957507.
+Final: minor (deferred): ensureGoals keeps a goal a future retune removes from the pool (e.g. rival on a schedule with no rivalry games can't be met) — re-picking mid-season was judged worse.
