@@ -102,3 +102,6 @@ Main e2e: 8 fails reproduced under load; laptop 1280×800 prep done passes alone
 Task 6: fix round 1 back (fcfee4f; 1126/1126). Re-review: I1, I3 fixed; I2 fixed only on Keep going; new N1 Important (Escape/× on the break card leaves breakUp true → later timeouts never open the huddle); N2 minor (no Escape e2e). M3 accepted (who is a locale key; callers use t(who) — note for Tasks 7+).
 Task 6: fix round 2 sent to the same implementer
 Main e2e triage (idle machine, bisect): sideways-phone box and laptop 1280×800 tape regressed with Task 4's stakes row (pass at ced435d); live-ticker "score and clock first" test stale since Task 2 (Q1 → 1st); Continue click timeouts at ≥1280 wide and the ticker hold-on-arrival fail at a096442 too (software GL on this box). Hotfix branch fix/gameday-fit dispatched (opus).
+Task 6: complete (commits ed5239f..d3560eb, review clean after fix rounds 1–2; re-review approved)
+Task 6: minor (deferred): N3 no test that the huddle opens exactly once after Keep going, or that Watch live resumes after Escape; translations not read by native speakers; "his minutes" wording
+Task 6: merge held until fix/gameday-fit lands on main

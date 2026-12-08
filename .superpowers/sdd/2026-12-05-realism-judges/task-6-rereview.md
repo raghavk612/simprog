@@ -35,3 +35,46 @@ Fix: derive `breakUp` from the DOM or clear it when the modal closes (a `close` 
 ## Out of scope
 
 None found.
+
+# Re-review of fix round 2 (`35944b1..d3560eb`)
+
+Reviewed from the diff and the code at `d3560eb`. Ran `node --test tests/timeoutCall.test.js tests/advice.test.js`: 21/21 pass. No browser run; `scripts/e2e/timeout.mjs` judged by reading.
+
+## Verdicts
+
+- **Spec: ✅.** N1 and N2 are fixed, and I2 and I3 from round 1 still hold.
+- **Quality: Approved.** 0 Important open, 0 Minor open, 1 Minor new (N3, optional).
+
+## Previous findings
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| N1 `breakUp` sticks on Escape or the x | Fixed | `breakUp` is gone (`grep breakUp src tests scripts` finds nothing). `breakCard.start()` runs in `quarterBreak()`. `modal.addEventListener('close', endBreak)` in `playback.js` ends the break on every close of `#modal`. The gate clears on the first `end()`, so a later called timeout is no longer held. Unit test: after `start()` then `end()` alone (the Escape path), `calledTimeout` with `breakOpen: g.up` returns `open`. |
+| N2 e2e never presses Escape | Fixed for Escape; the no-timeouts-left case is not in e2e | The new scenario presses Escape on the break and expects the called huddle, then calls a second timeout in the next quarter and expects its huddle at the whistle, a free button, and no timeout spent before a message is picked. I accept the report's reason for leaving out the no-timeouts case: `askTimeout` returns early with none left, so the UI cannot reach it, and `calledTimeout` -> `drop` with `timeouts: 0` is unit-tested. |
+
+## Close paths
+
+`endBreak()` returns at once unless `breakCard.end()` is true, so only the first caller runs `resumeBreak()`, `render()` and `maybeTimeout()`.
+
+- **Keep going.** `closeBreak` calls `modal.close()` then `endBreak()` synchronously. The queued `close` event finds the gate down and does nothing, so the break's end runs once. If `maybeTimeout` opens the huddle with `show()`, the queued event fires with the huddle open and is ignored by the gate. `dialogs.js` also has a `close` listener (focus restore). It is unchanged, it was already queued the same way in round 1, and it returns early when focus is inside the modal.
+- **Adjustment.** `adviceTap(at='break')` calls `modal.close()` then `endBreak()`. It then runs `render()` and `maybeTimeout()` itself, as in round 1. The second `maybeTimeout` is harmless: `ui.timeoutCalled` is already false after the first, so it returns `none`.
+- **Escape, ×, browser back.** Each reaches `dialog.close()`: native Escape closes the dialog directly, `dismissDialog` in `shell.js` calls `dialog.close()`, and the × is wired through the shared `close` action. The `close` event then runs `endBreak`.
+- **Lesson card.** The lesson waits on `breakPending`. If one is shown over the break, `show()` replaces the content without a close event. The break counts as up until the card closes, and that close ends it. `tutorial.js replayLesson` calls `modal.close()`, which also ends it.
+- **Another dialog replacing the card.** `show()` reuses the open dialog and never closes it, so no spurious early `close` can fire after `start()`. The gate cannot be ended before the card is up.
+
+## Regressions
+
+- **I2.** `calledTimeout` still waits on `breakPending` and `breakCard.up`. `maybeTimeout` runs after `endBreak`'s `render()`, on the same path as Keep going.
+- **I3.** `show()` in `shell.js` still clears `ui.timeoutCalled`, and `calledTimeout` still drops the call off Game day. Neither file is touched by this round's diff.
+- **Double-run.** `end()` is idempotent, so a close event after a synchronous `endBreak` ends nothing more. Unit-tested: `end()` returns true, then false.
+
+## New findings
+
+### Minor
+
+**N3. The e2e does not check that the huddle opens only once after Keep going, and nothing checks that Watch live resumes after Escape.**
+The gate's idempotence is unit-tested, but not the whole path. Failure scenario: someone later removes the `if (!breakCard.end()) return` guard. Keep going would then run the break's end twice, `maybeTimeout` would run twice, and both would see `ui.timeoutCalled` is false, so no huddle opens twice. Only `render()` and `resumeBreak` would repeat, which are harmless. The risk is low and no behaviour fails today. Optional: assert the `.huddle` count is 1 in the Keep going scenario, and add an Escape case with `ui.auto` on.
+
+## Out of scope
+
+None found.
