@@ -146,6 +146,17 @@ test('up 4 late at a fast tempo: slow it down; at a steady tempo there is nothin
   assert.deepEqual(a.params, { n: 4, clock: '1:30' });
   m.pace = 'steady';
   assert.equal(item(advice(s), 'lateUp'), undefined);
+  // fresh legs (the quarter-break read pushes the pace at 75+) still do not ask to run with the lead: the next
+  // timeout would only say slow it down again (no Steady/Fast flip)
+  s.players.forEach(p => (p.energy = 80));
+  assert.deepEqual(keys(advice(s)), []);
+  assert.deepEqual(keys(advice(s, { at: 'break' })), []);
+  // behind or tied late, or with more than two minutes left, the push is still a read
+  m.home = 46;
+  assert.equal(item(advice(s), 'push')?.action?.pace, 'fast');
+  m.home = 50;
+  m.clock = { period: 4, sec: ADVICE.late + 30 };
+  assert.equal(item(advice(s), 'push')?.action?.pace, 'fast');
 });
 
 test('four fouls: one more is a foul-out; the press draws fouls, so ease off it', () => {

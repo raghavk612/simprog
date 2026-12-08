@@ -15,8 +15,8 @@
 //               (a foul item eases off the press, except in the final two minutes down by what a press can answer)
 //   troubleHalf / trouble   three fouls before the half, or in the 3rd quarter
 //   tired       the rotation's energy under 55: a steady tempo, or at a timeout calm the team
-//   then the quarter-break reads (engine.js quarterReport): counter, threes, boards, trailing, push, and back to
-//   balanced when there is little else to say.
+//   then the quarter-break reads (engine.js quarterReport): counter, threes, boards, trailing, push (never in the
+//   final 2:00 with the lead), and back to balanced when there is little else to say.
 //
 // The actions are the controls the coach already has: the system and the tempo (the sideline menu, which changes them
 // back) and the timeout's two messages. No item repeats the system or tempo already in force, and no two items carry
@@ -129,9 +129,11 @@ export function advice(s, { at = 'timeout' } = {}) {
     else if (timeout) add('tired', { energy }, { huddle: 'calm' }, 'calm');
   }
 
-  // the quarter-break reads (their own rule for tired players is the one above; balanced comes last, below)
+  // the quarter-break reads (their own rule for tired players is the one above; balanced comes last, below). No push
+  // in the final two minutes with the lead: that is the time to protect it (lateUp would only ask for steady back)
   for (const x of E.quarterReport(s)?.suggestions || []) {
     if (x.id === 'tired' || x.id === 'balanced') continue;
+    if (x.id === 'push' && late && margin > 0) continue;
     const action = x.tactic ? { tactic: x.tactic } : { pace: x.pace };
     add(x.id, x.p, action, x.id);
   }
