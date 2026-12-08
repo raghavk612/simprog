@@ -134,3 +134,6 @@ Task 9: minor (deferred): fixed clipPath ids; .chart-key !important; OT period l
 Task 9: complete (commits 3358cc1..7366a9f, review clean, minors deferred); e2e timeout|lessons|halftime 45 ok; merged to main b56df77, Pages 48050330011 success
 Task 10: dispatched (opus), BASE b56df77
 Task 10: implementer DONE_WITH_CONCERNS (140186e, report 16a87aa; docs only, 1155 pass); concern: credits name only OpenAI Codex while commits carry Claude co-author — surfaced to the user; review dispatched (opus)
+Task 10: review — spec ✅ (⚠️ Washington state rules unverifiable, flagged in docs), quality needs fixes: I1 talk ~956 words overruns 7 min; I2 Q&A 14 says AI is disclosed in credits (credits name only Codex)
+Task 10: minor (deferred): 7 minors incl. outline presses J before showing the close game's result and "Why that shot?"
+Task 10: fix round 1 dispatched (resume implementer)
