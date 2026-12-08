@@ -13,6 +13,8 @@ import { notify } from '../toast.js';
 import { $ } from '../page.js';
 import { stage, render } from '../shell.js';
 import { clearPreviews } from './landing.js';
+import { goalsCardHtml, goalsListHtml, goalsCount } from '../views/goals.js';
+import { seasonGoals } from '../../goals.js';
 
 let dataLevel = null; // the level shown on the data page; defaults to the one being coached
 
@@ -135,7 +137,7 @@ export function journal() {
               ${btn(t('journal.export'), 'export', 'secondary')}
             </section>
             ${reportCard()}`
-          : ''
+          : goalsCardHtml(state)
       }
       ${strip()}
       <div class="cards two journal-cols">
@@ -231,6 +233,8 @@ function reportCard() {
         }
       </ul>
       <ul class="report-facts">${facts.map(x => `<li>${x}</li>`).join('')}</ul>
+      <h3>${t('goals.title')}</h3>
+      ${goalsListHtml(seasonGoals(state), 'report-goals')}
       ${btn(t('report.save'), 'report-save', 'secondary')}
     </section>`;
 }
@@ -294,6 +298,7 @@ export async function saveReportCard() {
             }),
           ]
         : []),
+      goalsCount(state),
     ];
     lines.forEach((l, i) => write(l, 28, 246 + i * 40, '#ffffff', 600, 390, 760));
     const top = 246 + lines.length * 40 + 24;

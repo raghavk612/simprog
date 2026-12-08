@@ -7,6 +7,7 @@
 import { loadKeys } from '../keys.js';
 import { t } from '../i18n/index.js';
 import * as E from '../engine.js';
+import { ensureGoals } from '../goals.js';
 import { announceAch, notify } from './toast.js';
 import { nextSort } from './lists.js';
 
@@ -44,7 +45,7 @@ export function restoreSave() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (E.validSave(s)) {
-      state = s;
+      state = ensureGoals(s); // a save from before the season goals gets its three, and nothing else changes
       lateKits = E.updateKits(state);
       if (lateKits.length)
         try {
@@ -88,8 +89,10 @@ export function setSort(table, key, first) {
   sorts[table] = nextSort(sorts[table], key, first);
 }
 
+// A season that replaces the open one (a new one, an imported file, the judge demo's): one from before the season
+// goals gets its three (goals.js ensureGoals).
 export function setState(value) {
-  state = value;
+  state = ensureGoals(value);
 }
 export function setData(value) {
   data = value;

@@ -14,6 +14,7 @@ export { BASIC_MOVES, SKILL_TREE, skillNode, unlockedMoves, canUnlock };
 import { SHOTS, choosePlay, describePlay, family, isDunk, MOTION_VERSION } from './basketball.js';
 import { CORE_KITS, SPECIAL_KITS, KIT_NAMES } from './kits.js';
 import { leagueRound } from './league.js';
+import { pickGoals, validGoals, goalBudget, seasonGoals, GOAL_COUNT } from './goals.js';
 export const VERSION = 3;
 export const cap = (x, min = 0, max = 100) => Math.max(min, Math.min(max, x));
 export const mean = (list, key) => list.reduce((s, p) => s + p[key], 0) / Math.max(1, list.length);
@@ -134,7 +135,7 @@ export function leaders(s, min = 1) {
 }
 export function createGame(data, name, difficulty = 'standard', seed = Date.now() >>> 0) {
   const team = teamFor(data, difficulty);
-  return {
+  const s = {
     version: VERSION,
     coach: name.trim().slice(0, 32) || 'Coach',
     difficulty,
@@ -209,6 +210,8 @@ export function createGame(data, name, difficulty = 'standard', seed = Date.now(
     sourceChecked: data.checkedAt,
     refPpg: Number.isFinite(team.refPointsPerGame) ? team.refPointsPerGame : null,
   };
+  s.goals = pickGoals(s); // the athletic director's three season goals (goals.js)
+  return s;
 }
 // Entries keep their English text and may also carry a key (k) and parameters (p), which the interface uses to show the line in the player's language.
 export function log(s, text, k, p) {
@@ -1998,6 +2001,7 @@ export function validSave(s) {
           x.breaksDone.length <= BREAK_IDS.length &&
           x.breaksDone.every(k => BREAK_IDS.includes(k)))) &&
       (x.deferPre === undefined || typeof x.deferPre === 'boolean') &&
+      (x.goals === undefined || validGoals(x.goals)) &&
       (x.pregame == null ||
         (only(x.pregame, ['week', 'questions', 'done']) &&
           Number.isInteger(x.pregame.week) &&
@@ -2465,7 +2469,20 @@ export function breakDue(s) {
 }
 export function endBreak(s) {
   const id = breakDue(s);
-  if (id) (s.breaksDone ??= []).push(id);
+  if (id) {
+    (s.breaksDone ??= []).push(id);
+    // the athletic director pays for each season goal met as the break ends (goals.js)
+    const pay = goalBudget(s);
+    if (pay) {
+      const n = seasonGoals(s).filter(g => g.done).length;
+      s.tokens += pay;
+      log(s, `Athletic director: +${pay} tokens, ${n} of ${GOAL_COUNT} season goals met.`, 'goalPay', {
+        n,
+        total: GOAL_COUNT,
+        tokens: pay,
+      });
+    }
+  }
   return id;
 }
 /* The press room is pending once a game has been played and this week's questions are neither answered nor skipped.

@@ -1183,6 +1183,7 @@ export default {
     budget: 'Presupuesto: +{{inc}} de ingresos, −{{upkeep}} asistente, −{{travel}} viajes (neto {{net}}).',
     adviceTactic: 'Tiempo muerto: cambio a {{tactic}}.',
     advicePace: 'Tiempo muerto: ritmo cambiado a {{pace}}.',
+    goalPay: 'Director deportivo: +{{tokens}} fichas, {{n}} de {{total}} objetivos cumplidos.',
   },
   error: {
     title: 'No se pudo cargar el programa.',
@@ -2597,6 +2598,37 @@ export default {
       trailing: 'La presión genera robos y posesiones extra.',
       push: 'Sube el ritmo y corre.',
       balanced: 'Basta con el sistema sencillo.',
+    },
+  },
+  goals: {
+    title: 'Objetivos de la temporada',
+    pay: 'El director deportivo paga {{tokens}} fichas por cada objetivo cumplido al terminar un descanso.',
+    breakPay: '{{n}} de {{total}} cumplidos: +{{tokens}} fichas al terminar este descanso.',
+    breakNone:
+      '0 de {{total}} cumplidos. Cada objetivo cumplido paga {{tokens}} fichas al terminar un descanso.',
+    reportCount: 'Objetivos cumplidos: {{n}} de {{total}}',
+    g: {
+      runState: 'Llegar a la fase estatal',
+      runTitle: 'Llegar a la fase por el título',
+      wins: 'Ganar {{n}} partidos de temporada regular',
+      gpa: 'Promedio académico del equipo de {{n}} o más',
+      rival: 'Vencer a {{opp}}',
+      sweep: 'Vencer a {{opp}} dos veces',
+      develop: 'Un jugador mejora {{n}} de habilidad más que la media del equipo',
+      chem: 'Terminar con química de equipo de {{n}} o más',
+    },
+    prog: {
+      wins: '{{n}} de {{t}} victorias',
+      gpa: 'Promedio {{n}}',
+      develop: '{{who}} lidera, +{{n}}',
+      developNone: 'Nadie destaca aún',
+      chem: 'Química {{n}}',
+    },
+    status: {
+      met: 'Cumplido',
+      holding: 'En camino',
+      open: 'Aún no',
+      missed: 'Fallado',
     },
   },
 };

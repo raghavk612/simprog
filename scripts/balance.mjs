@@ -1,14 +1,20 @@
 // Plays many seeded seasons per level and strategy and prints title rate, win rate (all games, the regular season's, and the elimination run's games a season reaches) and skill. Usage: node scripts/balance.mjs [seasons per cell, default 200]
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
+import { GOAL_IDS, GOAL_POOL, goalBudget, goalStanding, seasonGoals } from '../src/goals.js';
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
 const N = +process.argv[2] || 200;
+// --goals: instead, how often each season goal is met at the season's end, per level, for mix, buyer and chase (mix
+// that also works for its own goals: a study hall while team GPA is under 3.05 when GPA is a goal, and each week one
+// one-on-one shooting session with the player leading the development goal while it is short of its target).
+const GOALS = process.argv.includes('--goals');
 // none: no practice. mix: recover when tired, study when grades slip, otherwise a team dinner or a shooting session. perfect: the same, with a perfect drill each time. focus: one-on-one shooting sessions with the weakest starters. scout: the mix strategy plus one scouting session each game (50 tokens, or free with the Film room). buyer: the mix strategy plus the useful purchases (a development assistant, then the Training facility, Nutrition plan, Tutor center and Film room as soon as the tokens allow, then, once those are owned, every skill-tree move it can afford each week (cheapest first), and one scouting session each game).
 function season(diff, seed, strat) {
   const s = E.createGame(data, 'Balance', diff, seed),
     skill = [],
     tokens = [];
-  let guard = 0;
+  let guard = 0,
+    paid = 0;
   while (!s.finished && guard++ < s.schedule.length + 1) {
     if (strat === 'buyer') {
       if (!s.assistant && s.tokens >= 300) E.hire(s, 'development');
@@ -27,6 +33,13 @@ function season(diff, seed, strat) {
           E.unlockSkill(s, n.key);
     }
     if ((strat === 'buyer' || strat === 'scout') && !s.scouted && s.actions > 0 && s.tokens >= 50) E.scout(s);
+    if (strat === 'chase') {
+      const mine = seasonGoals(s).map(g => g.id),
+        dev = goalStanding(s, 'develop');
+      if (mine.includes('gpa') && E.mean(s.players, 'gpa') < 3.05 && s.actions > 0) E.train(s, 'study');
+      const who = s.players.find(p => p.name === dev.who);
+      if (mine.includes('develop') && !dev.done && who && s.actions > 0) E.train(s, 'shooting', who.id);
+    }
     if (strat !== 'none') {
       const perfect = strat === 'perfect' || strat === 'focus';
       if (E.mean(s.players, 'energy') < 70 && s.actions > 0) E.train(s, 'recovery', 'all', { perfect });
@@ -44,6 +57,7 @@ function season(diff, seed, strat) {
       } else while (s.actions > 0) E.train(s, s.chemistry < 85 ? 'bond' : 'shooting', 'all', { perfect });
     }
     E.autoLineup(s);
+    if (E.breakDue(s)) paid += goalBudget(s); // what tip-off's endBreak pays
     E.startMatch(s);
     let k = 0;
     while (s.match && k++ < 500) E.possession(s);
@@ -54,6 +68,12 @@ function season(diff, seed, strat) {
     reg = s.results.filter(r => r.week < cut),
     run = s.results.filter(r => r.week >= cut);
   return {
+    goals: Object.fromEntries(
+      GOAL_IDS.map(id => [id, goalStanding(s, id).done]).concat([
+        ['paid', paid],
+        ['mine', seasonGoals(s)],
+      ]),
+    ),
     champion: s.champion,
     wins: s.wins,
     games: s.wins + s.losses,
@@ -65,6 +85,31 @@ function season(diff, seed, strat) {
     skillEnd: skill.at(-1),
     tokens8: tokens[Math.min(7, tokens.length - 1)],
   };
+}
+const LEVELS = [
+  ['rookie', 'C Team', 'c'],
+  ['standard', 'JV', 'jv'],
+  ['elite', 'Varsity', 'varsity'],
+];
+if (GOALS) {
+  const table = {};
+  for (const [diff, label, level] of LEVELS)
+    for (const strat of ['mix', 'buyer', 'chase']) {
+      const row = {},
+        rs = [];
+      for (let seed = 1; seed <= N; seed++) rs.push(season(diff, seed, strat).goals);
+      // every goal the level's pool holds, met at the end of every season (whether or not that season picked it)
+      for (const id of GOAL_IDS) {
+        const pool = GOAL_POOL[level];
+        if (pool.base.includes(id) || pool.stretch.includes(id))
+          row[id] = Math.round((100 * rs.filter(r => r[id]).length) / N);
+      }
+      row['own 3 met'] = +(rs.reduce((a, r) => a + r.mine.filter(g => g.done).length, 0) / N).toFixed(2);
+      row['tokens paid'] = Math.round(rs.reduce((a, r) => a + r.paid, 0) / N);
+      table[`${label} · ${strat}`] = row;
+    }
+  console.table(table);
+  process.exit(0);
 }
 const table = {};
 for (const [diff, label] of [

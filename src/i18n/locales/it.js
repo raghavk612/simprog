@@ -1189,6 +1189,7 @@ export default {
     budget: 'Budget: +{{inc}} di entrate, −{{upkeep}} vice, −{{travel}} trasferte (netto {{net}}).',
     adviceTactic: 'Timeout: passaggio a {{tactic}}.',
     advicePace: 'Timeout: ritmo impostato su {{pace}}.',
+    goalPay: 'Direttore sportivo: +{{tokens}} gettoni, {{n}} obiettivi su {{total}} raggiunti.',
   },
   error: {
     title: 'Non è stato possibile caricare il programma.',
@@ -2619,6 +2620,37 @@ export default {
       trailing: 'La pressione crea recuperi e possessi in più.',
       push: 'Alza il ritmo e corri.',
       balanced: 'Basta il sistema semplice.',
+    },
+  },
+  goals: {
+    title: 'Obiettivi della stagione',
+    pay: 'Il direttore sportivo paga {{tokens}} gettoni per ogni obiettivo raggiunto alla fine di una pausa.',
+    breakPay: '{{n}} su {{total}} raggiunti: +{{tokens}} gettoni alla fine di questa pausa.',
+    breakNone:
+      '0 su {{total}} raggiunti. Ogni obiettivo raggiunto vale {{tokens}} gettoni alla fine di una pausa.',
+    reportCount: 'Obiettivi raggiunti: {{n}} su {{total}}',
+    g: {
+      runState: 'Arrivare alla fase statale',
+      runTitle: 'Arrivare alla fase per il titolo',
+      wins: 'Vincere {{n}} partite di stagione regolare',
+      gpa: 'Media scolastica della squadra di almeno {{n}}',
+      rival: 'Battere {{opp}}',
+      sweep: 'Battere {{opp}} due volte',
+      develop: 'Un giocatore cresce di {{n}} punti più della media della squadra',
+      chem: 'Chiudere con un’intesa di squadra di almeno {{n}}',
+    },
+    prog: {
+      wins: '{{n}} vittorie su {{t}}',
+      gpa: 'Media {{n}}',
+      develop: '{{who}} in testa, +{{n}}',
+      developNone: 'Nessuno è ancora avanti',
+      chem: 'Intesa {{n}}',
+    },
+    status: {
+      met: 'Raggiunto',
+      holding: 'In linea',
+      open: 'Non ancora',
+      missed: 'Mancato',
     },
   },
 };

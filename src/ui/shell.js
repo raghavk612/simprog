@@ -55,6 +55,7 @@ import { syncPresentation, restCrowd } from './playback.js';
 import { notify } from './toast.js';
 import { nthKeys, scrollPlaces, restoreScroll } from './renderKeep.js';
 import { syncPickers } from './picker.js';
+import { breakGoalsHtml } from './views/goals.js';
 
 const HOME = 'hub';
 const GROUPS = Object.keys(TAB_ICONS);
@@ -212,6 +213,7 @@ function weekTabs() {
 // phone docks that just above, so there the foot leaves it out).
 function breakNext(foot) {
   return html`
+    ${breakGoalsHtml(state)}
     <div class="break-next">
       <p>${t('flow.breakHint')}</p>
       ${

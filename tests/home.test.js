@@ -6,6 +6,7 @@ import * as E from '../src/engine.js';
 import { formatDate, setLanguage } from '../src/i18n/index.js';
 import { nextStepLabel } from '../src/ui/nav.js';
 import { homePanels, homeHtml } from '../src/ui/views/hub.js';
+import { seasonGoals } from '../src/goals.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 // A new season stands in its preseason break; `week` is past it, with the three prep days still to plan.
@@ -41,7 +42,15 @@ test('a new season: 12/15 players · 5 starters, 0–0 · Game 1 of 17, the toke
   );
   assert.equal(p.team.line, '12/15 players · 5 starters');
   assert.equal(p.season.line, '0–0 · Game 1 of 17');
-  assert.equal(p.shop.line, '1,000 tokens');
+  // the 1,000 a season starts with, and the athletic director's 40 for this save's one goal met at the preseason
+  // break (its team GPA, 3.1 on day one)
+  assert.deepEqual(
+    seasonGoals(s)
+      .filter(g => g.done)
+      .map(g => g.id),
+    ['gpa'],
+  );
+  assert.equal(p.shop.line, '1,040 tokens');
   assert.equal(p.week.line, `Plan your week for ${opp} · 1/3 days planned`);
   assert.equal(homePanels(s).week?.line, undefined, 'a list, not a map');
   assert.match(homePanels(s)[0].line, / · 0\/3 days planned$/, 'no days planned unless the screen says so');

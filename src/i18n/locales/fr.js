@@ -1198,6 +1198,7 @@ export default {
     budget: 'Budget : +{{inc}} de revenus, −{{upkeep}} adjoint, −{{travel}} déplacements (net {{net}}).',
     adviceTactic: 'Temps mort : passage en {{tactic}}.',
     advicePace: 'Temps mort : rythme réglé sur {{pace}}.',
+    goalPay: 'Directeur sportif : +{{tokens}} jetons, {{n}} objectifs sur {{total}} atteints.',
   },
   error: {
     title: 'Le programme n’a pas pu se charger.',
@@ -2663,6 +2664,37 @@ export default {
       trailing: 'La pression crée des interceptions et des possessions en plus.',
       push: 'Accélérez et courez.',
       balanced: 'Le système simple suffit.',
+    },
+  },
+  goals: {
+    title: 'Objectifs de la saison',
+    pay: 'Le directeur sportif verse {{tokens}} jetons par objectif atteint à la fin d’une pause.',
+    breakPay: '{{n}} sur {{total}} atteints : +{{tokens}} jetons à la fin de cette pause.',
+    breakNone:
+      '0 sur {{total}} atteint. Chaque objectif atteint rapporte {{tokens}} jetons à la fin d’une pause.',
+    reportCount: 'Objectifs atteints : {{n}} sur {{total}}',
+    g: {
+      runState: 'Atteindre le parcours de l’État',
+      runTitle: 'Atteindre le parcours pour le titre',
+      wins: 'Gagner {{n}} matchs de saison régulière',
+      gpa: 'Moyenne scolaire de l’équipe d’au moins {{n}}',
+      rival: 'Battre {{opp}}',
+      sweep: 'Battre {{opp}} deux fois',
+      develop: 'Un joueur progresse de {{n}} points de plus que la moyenne de l’équipe',
+      chem: 'Finir avec une cohésion d’au moins {{n}}',
+    },
+    prog: {
+      wins: '{{n}} victoires sur {{t}}',
+      gpa: 'Moyenne {{n}}',
+      develop: '{{who}} en tête, +{{n}}',
+      developNone: 'Personne ne se détache encore',
+      chem: 'Cohésion {{n}}',
+    },
+    status: {
+      met: 'Atteint',
+      holding: 'En bonne voie',
+      open: 'Pas encore',
+      missed: 'Manqué',
     },
   },
 };

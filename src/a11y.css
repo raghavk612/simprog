@@ -71,6 +71,7 @@
     .ph-chip dt,
     .rail-card h2,
     .strip-wrap h2,
+    .goals-card h2,
     .journal-cols > .card > h2,
     .sc-tag,
     .rail-facts dt,
@@ -1045,6 +1046,19 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .report-parts li,
 .a11y-high-contrast .report-awards li {
   border-color: #fff;
+}
+.a11y-high-contrast .goal-status {
+  background: #000 !important;
+  border: 2px solid #fff !important;
+  color: #fff !important;
+}
+.a11y-high-contrast .goal,
+.a11y-high-contrast .break-goals {
+  border-color: #fff;
+}
+.a11y-high-contrast .goal-prog,
+.a11y-high-contrast .break-goals p {
+  color: #fff;
 }
 .a11y-high-contrast .bracket .round {
   background: #000 !important;
