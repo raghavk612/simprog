@@ -137,3 +137,5 @@ Task 10: implementer DONE_WITH_CONCERNS (140186e, report 16a87aa; docs only, 115
 Task 10: review — spec ✅ (⚠️ Washington state rules unverifiable, flagged in docs), quality needs fixes: I1 talk ~956 words overruns 7 min; I2 Q&A 14 says AI is disclosed in credits (credits name only Codex)
 Task 10: minor (deferred): 7 minors incl. outline presses J before showing the close game's result and "Why that shot?"
 Task 10: fix round 1 dispatched (resume implementer)
+Task 10: fix round 1/5 re-review — I1, I2 ADDRESSED (584 spoken words; Q&A 14 names Codex and Claude), no new breakage
+Task 10: complete (commits 02e37ca..ee124e2, review clean); open for owner: in-game credits and docs/sources.md name only Codex
