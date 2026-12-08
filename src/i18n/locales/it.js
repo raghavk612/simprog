@@ -2242,6 +2242,9 @@ export default {
     title: 'Pausa del quarto {{n}}',
     keep: 'Continua a giocare',
     applied: 'Aggiustamento applicato',
+    half: 'Intervallo',
+    leaders: 'Migliori',
+    fouls: 'Falli di squadra, 1º tempo',
   },
   hl: {
     title: 'Highlights',
@@ -2657,5 +2660,16 @@ export default {
     title: 'Campioni',
     record: '{{w}}–{{l}} in stagione regolare',
     rivalry: '{{opp}} battuta in ogni sfida',
+  },
+  chart: {
+    shots: 'Mappa dei tiri',
+    margin: 'Scarto nel punteggio',
+    made: 'Segnato',
+    missed: 'Sbagliato',
+    shotsAlt:
+      'Mappa dei tiri dei Kangs: {{made}} tiri segnati su {{att}}, {{tpm}} su {{tpa}} da tre, {{pm}} su {{pa}} in area.',
+    marginAlt:
+      'Scarto nel punteggio dopo ognuno dei {{n}} possessi: vantaggio massimo dei Kangs {{lead}}, svantaggio massimo {{trail}} contro {{opp}}.',
+    marginKey: 'Sopra la linea è avanti {{team}}, sotto {{opp}}.',
   },
 };

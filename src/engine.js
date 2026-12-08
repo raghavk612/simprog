@@ -14,6 +14,7 @@ export { BASIC_MOVES, SKILL_TREE, skillNode, unlockedMoves, canUnlock };
 import { SHOTS, choosePlay, describePlay, family, isDunk, MOTION_VERSION } from './basketball.js';
 import { CORE_KITS, SPECIAL_KITS, KIT_NAMES } from './kits.js';
 import { leagueRound } from './league.js';
+import { chartOf, validChart, shotsOf } from './charts.js';
 import { pickGoals, validGoals, goalBudget, seasonGoals, GOAL_COUNT } from './goals.js';
 export const VERSION = 3;
 export const cap = (x, min = 0, max = 100) => Math.max(min, Math.min(max, x));
@@ -763,6 +764,7 @@ export function timeout(s, message) {
 }
 /* ---- quarter breaks: a pause in the interface after possessions 16, 32 and 48. Nothing here touches the simulation; applying a suggestion only sets the same tactic or pace the sideline menu sets. ---- */
 export const BREAKS = [16, 32, 48];
+export const HALFTIME = BREAKS[1]; // the break after the 2nd quarter: the halftime report
 export const COUNTER = { perimeter: 'zone', paint: 'pressure', transition: 'balanced' };
 const sideStats = (m, i) => {
   const r = { fgm: 0, fga: 0, tpm: 0, tpa: 0 };
@@ -824,6 +826,28 @@ export function quarterReport(s) {
     energy,
     teams: { home, away },
     suggestions: out,
+  };
+}
+/* The halftime report, at the break after possession HALFTIME (null at any other moment, so it never reads a play
+   past the one the gym has drawn): the Kangs' leaders in points, rebounds and assists so far ({k, id, name, n}, a
+   category nobody has a stat in left out), each side's team fouls in the half (the 1st and 2nd quarters' counts) and
+   the Kangs' field-goal attempts (charts.js shotsOf). */
+export function halftime(s) {
+  const m = s?.match;
+  if (!m || m.possession !== HALFTIME) return null;
+  const lead = k => {
+    let best = null;
+    for (const p of s.players) {
+      const n = m.line?.[p.id]?.[k] || 0;
+      if (n > 0 && (!best || n > best.n)) best = { k, id: p.id, name: p.name, n };
+    }
+    return best;
+  };
+  const half = team => (m.fouls?.[team] || []).slice(0, 2).reduce((a, b) => a + b, 0);
+  return {
+    leaders: ['pts', 'reb', 'ast'].map(lead).filter(Boolean),
+    fouls: { home: half('home'), away: half('away') },
+    shots: shotsOf(m.events.filter(e => e.number <= HALFTIME)),
   };
 }
 /* Applies one suggestion from the current report (so a stale or forged id does nothing) and writes the decision-trail line. */
@@ -1609,6 +1633,7 @@ function finish(s) {
     line: structuredClone(m.line ?? {}),
     stats: m.stats,
     events: m.events.slice(-12),
+    chart: chartOf(m.events), // the whole game's shot chart and margin graph (charts.js): events keeps only the last plays
     ripples: s.ripples.filter(r => r.week === s.week),
     reason: `${s.scouted ? 'Scouting prepared your defensive reads. ' : ''}Team chemistry ${Math.round(s.chemistry)}; average energy ${Math.round(mean(s.players, 'energy'))}.`,
     why: {
@@ -2251,7 +2276,8 @@ export function validSave(s) {
         r.box &&
         typeof r.box === 'object' &&
         Object.values(r.box).every(n => num(n, 0, 300)) &&
-        lineOk(r.line),
+        lineOk(r.line) &&
+        validChart(r.chart),
     ) &&
     Array.isArray(s.log) &&
     s.log.every(l => text(l.text, 500) && num(l.week, 0, 41) && meta(l)) &&

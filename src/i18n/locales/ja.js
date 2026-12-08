@@ -2163,6 +2163,9 @@ export default {
     title: '第{{n}}クォーター終了',
     keep: '試合を続ける',
     applied: '調整しました',
+    half: 'ハーフタイム',
+    leaders: 'リーダー',
+    fouls: 'チームファウル（前半）',
   },
   hl: {
     title: 'ハイライト',
@@ -2576,5 +2579,16 @@ export default {
     title: '優勝',
     record: 'レギュラーシーズン {{w}}–{{l}}',
     rivalry: '{{opp}}に全勝',
+  },
+  chart: {
+    shots: 'シュートチャート',
+    margin: '点差の推移',
+    made: '成功',
+    missed: '失敗',
+    shotsAlt:
+      'Kangs のシュートチャート：フィールドゴール {{att}} 本中 {{made}} 本成功、3ポイント {{tpa}} 本中 {{tpm}} 本、ペイント内 {{pa}} 本中 {{pm}} 本。',
+    marginAlt:
+      '{{n}} ポゼッションごとの点差：{{opp}} 相手にKangs の最大リード {{lead}}、最大ビハインド {{trail}}。',
+    marginKey: '線より上は {{team}} のリード、下は {{opp}} のリード。',
   },
 };

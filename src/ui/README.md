@@ -82,6 +82,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/ticker.js`     | the ticker's headlines from the save (`tickerModel`), `tickerHtml`; no DOM    |
 | `views/scoreBug.js`   | the score bug's clock, shot clock, team fouls, bonus; the call's foul note    |
 | `views/boxScore.js`   | the box score (`boxTable`): FT and PF columns, fouled out, totals; no DOM     |
+| `views/charts.js`     | the shot chart and margin graph as SVG (`src/charts.js` the data); no DOM     |
 | `views/advice.js`     | the assistant's advice (`src/advice.js`) in the huddle and the break; no DOM  |
 | `views/goals.js`      | the athletic director's goals (`src/goals.js`): Season card, break foot; no DOM |
 | `views/picker.js`     | the pickers: `segmentedHtml` (a row of plates), `dropdownHtml`; no DOM        |

@@ -2220,6 +2220,9 @@ export default {
     title: 'Descanso del cuarto {{n}}',
     keep: 'Seguir jugando',
     applied: 'Ajuste aplicado',
+    half: 'Descanso',
+    leaders: 'Líderes',
+    fouls: 'Faltas de equipo, 1.ª parte',
   },
   hl: {
     title: 'Mejores jugadas',
@@ -2635,5 +2638,16 @@ export default {
     title: 'Campeones',
     record: '{{w}}–{{l}} en temporada regular',
     rivalry: 'Barrida a {{opp}}',
+  },
+  chart: {
+    shots: 'Mapa de tiros',
+    margin: 'Diferencia en el marcador',
+    made: 'Anotado',
+    missed: 'Fallado',
+    shotsAlt:
+      'Mapa de tiros de los Kangs: {{made}} de {{att}} tiros de campo anotados, {{tpm}} de {{tpa}} triples, {{pm}} de {{pa}} en la zona.',
+    marginAlt:
+      'Diferencia en el marcador tras cada una de las {{n}} posesiones: mayor ventaja de los Kangs {{lead}}, mayor desventaja {{trail}} ante {{opp}}.',
+    marginKey: 'Por encima de la línea gana {{team}}; por debajo, {{opp}}.',
   },
 };

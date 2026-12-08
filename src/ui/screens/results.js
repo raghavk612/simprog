@@ -8,6 +8,8 @@ import { weekSnapshot, whatChanged } from '../../recap.js';
 import { html, esc, shot, btn } from '../markup.js';
 import { show } from '../dialogs.js';
 import { boxTable } from './game.js';
+import { readChart } from '../../charts.js';
+import { marginHtml, shotChartHtml } from '../views/charts.js';
 
 // Player of the game card and the three best plays, each a replay button (the same "replay" action as the defining possessions below).
 function pogCard(r) {
@@ -44,6 +46,17 @@ function highlightStrip(r, index) {
           return `<button class="choice hl-card ${h.kind}" data-action="replay" data-index="${index}" data-event="${h.i}" aria-label="${esc(t('hl.watch', { player: h.player, kind, home: h.home, away: h.away }))}"><i class="hl-rank" aria-hidden="true">${n + 1}</i><span class="hl-body"><em class="hl-tag">${esc(kind)}</em><strong>${esc(h.player)}</strong><span>${esc(h.points ? shot(h.shot) : t(`hl.def.${h.kind}`))}</span></span><b class="hl-score" aria-hidden="true">${esc(up(t('game.kangs')))} ${h.home}–${h.away}</b></button>`;
         })
         .join('')}
+    </div>`;
+}
+// The whole game in two charts: how the margin moved, possession by possession, and where the Kangs' shots came from
+// (the box score in "More" has the totals). A result from before the charts has none.
+function chartsHtml(r) {
+  const c = readChart(r.chart);
+  if (!c?.margin.length) return '';
+  return html`
+    <div class="result-charts">
+      <section aria-labelledby="mg-h"><h3 id="mg-h">${t('chart.margin')}</h3>${marginHtml(c.margin, r.opponent)}</section>
+      <section aria-labelledby="sc-h"><h3 id="sc-h">${t('chart.shots')}</h3>${shotChartHtml(c.shots)}</section>
     </div>`;
 }
 // "What changed": the save at the start of each week of this session (noteWeek, called from Home, Prep and tip-off),
@@ -109,6 +122,7 @@ export function result(index) {
       <p>${esc(reasonText(r))}</p>
       ${pogCard(r)}
       ${highlightStrip(r, index)}
+      ${chartsHtml(r)}
       ${recapList(recapFor(r, index))}
       <div class="modal-actions sticky">${btn(next, 'close', 'primary')}</div>
       <details class="analysis-drawer">
