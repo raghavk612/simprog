@@ -141,3 +141,4 @@ Task 10: fix round 1/5 re-review — I1, I2 ADDRESSED (584 spoken words; Q&A 14 
 Task 10: complete (commits 02e37ca..ee124e2, review clean); open for owner: in-game credits and docs/sources.md name only Codex
 Task 10: merged to main 2d35e8d, Pages 48053949223 success
 Task 11: dispatched (opus), BASE 2d35e8d
+Task 11: implementer DONE_WITH_CONCERNS (2c332b1..5026bc0; e2e flakes on this machine, bottom row padding tightened, 250 ms close wait); review dispatched (opus), range a6ad40f..5026bc0
