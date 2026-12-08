@@ -105,3 +105,5 @@ Main e2e triage (idle machine, bisect): sideways-phone box and laptop 1280×800 
 Task 6: complete (commits ed5239f..d3560eb, review clean after fix rounds 1–2; re-review approved)
 Task 6: minor (deferred): N3 no test that the huddle opens exactly once after Keep going, or that Watch live resumes after Escape; translations not read by native speakers; "his minutes" wording
 Task 6: merge held until fix/gameday-fit lands on main
+Hotfix fix/gameday-fit (c084972) merged to main: stakes chip leads .gd-info (sideways box 374 ≤ 390, laptop tape 785 ≤ 800); ticker test reads periodName. 1106/1106; Pages run 47986396378 succeeded.
+Merged Task 6 to main (cc2e6fd, 1127/1127, build ok); e2e sideways + timeout:3 ok; ticker hold-on-arrival fails as at a096442 (machine timing).
