@@ -116,3 +116,6 @@ Task 7: minor (deferred): goals.js constants + import cycle; repeated gameStakes
 Task 7: fix round 1/5 (I2, I3 addressed; I1 retuned — run "win 2 in the run", rival "beat Juanita twice" JV/Varsity, chemistry out, GPA counts from midseason; commits 962fccf..9137f51) — re-review pending
 Task 7: Ruling: GPA and develop hit ~90–100% for a coach who aims at them — accepted (option a): they are paid for with prep slots, so they are a trade-off, not a gift; the band's intent ("not handed to you") holds because mix/buyer meet them 0% — cost if wrong: two goals feel like sure things to a coach who plans for them
 Task 7: Ruling: buyer C>JV gap 52/52 (600) and 52/51 (1,500) after goals vs 54/50 at BASE — accepted for now, order C≥JV>Varsity holds and every other strategy keeps ≥3; flagged for the final whole-branch review — cost if wrong: a heavy-spending coach finds C Team and JV equally hard
+Task 7: fix round 1/5 re-review — I1, I2, I3 ADDRESSED, no new breakage
+Task 7: minor (deferred): report says last award baseline 528, computes 536 (still clear); validSave rejects targets from unreleased 496e4d8
+Task 7: complete (commits f16c959..9137f51, 3 rulings, minors deferred)
