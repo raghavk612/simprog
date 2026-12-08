@@ -200,12 +200,15 @@ test('Game day shows the night’s line on the matchup slab, in the night’s co
   const rival = stakesHtml(s);
 
   // Assert
+  // the plate leads the game's line, in the same paragraph, so it takes no row of its own
   assert.match(
     opener,
-    /<p class="gd-stakes gd-night-opener"><span>Season opener<\/span><\/p>\s*<p class="gd-info">/,
+    /<p class="gd-info">\s*<b class="gd-stakes gd-night-opener"><span>Season opener<\/span><\/b> <span>/,
   );
+  assert.equal(opener.match(/Season opener/g).length, 1, 'the line is said once');
   assert.ok(!ordinary.includes('gd-stakes'));
-  assert.equal(rival, '<p class="gd-stakes gd-night-rivalry"><span>Crosstown rivals: Juanita</span></p>');
+  assert.match(ordinary, /<p class="gd-info">\s*<span>/);
+  assert.equal(rival, '<b class="gd-stakes gd-night-rivalry"><span>Crosstown rivals: Juanita</span></b>');
 });
 
 // ---- Fix round 1 ----

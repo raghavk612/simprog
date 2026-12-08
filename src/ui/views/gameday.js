@@ -160,13 +160,15 @@ function gameLine(s, o) {
     .join('<i aria-hidden="true"> · </i>');
 }
 
-// The night's stakes under the matchup (src/stakes.js): one line, such as "Crosstown rivals: Juanita" or "Win or go home",
-// on a plate in the night's colour; nothing on an ordinary night. Its tags name the plate's colour classes.
+// The night's stakes (src/stakes.js): one line, such as "Crosstown rivals: Juanita" or "Win or go home", on a plate in
+// the night's colour; nothing on an ordinary night. Its tags name the plate's colour classes. It leads the game's line
+// under the matchup (matchupHtml), so it takes no row of its own: the sideways phone and the 1280 × 800 laptop have none
+// to spare.
 export function stakesHtml(s, week = s.week) {
   const st = gameStakes(s, week);
   if (!st.line) return '';
   const tags = st.tags.map(tag => ` gd-night-${tag}`).join('');
-  return `<p class="gd-stakes${tags}"><span>${esc(t(st.line.key, st.line.params))}</span></p>`;
+  return `<b class="gd-stakes${tags}"><span>${esc(t(st.line.key, st.line.params))}</span></b>`;
 }
 
 // The matchup slab. The heading is the page's title, for screen readers and the focus; the big names and "VS" repeat
@@ -203,8 +205,9 @@ function matchupHtml(s, o, ctx) {
           </span>
         </div>
       </div>
-      ${stakesHtml(s)}
-      <p class="gd-info">${gameLine(s, o)}</p>`,
+      <p class="gd-info">
+        ${stakesHtml(s)} ${gameLine(s, o)}
+      </p>`,
   });
 }
 
