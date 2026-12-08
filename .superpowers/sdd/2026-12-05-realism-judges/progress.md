@@ -139,3 +139,5 @@ Task 10: minor (deferred): 7 minors incl. outline presses J before showing the c
 Task 10: fix round 1 dispatched (resume implementer)
 Task 10: fix round 1/5 re-review — I1, I2 ADDRESSED (584 spoken words; Q&A 14 names Codex and Claude), no new breakage
 Task 10: complete (commits 02e37ca..ee124e2, review clean); open for owner: in-game credits and docs/sources.md name only Codex
+Task 10: merged to main 2d35e8d, Pages 48053949223 success
+Task 11: dispatched (opus), BASE 2d35e8d
