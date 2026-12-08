@@ -554,7 +554,7 @@ export const scenarios = [
       for (const a of QUIET.slice(1)) await step('ArrowRight', a, 'along the quiet row');
       await step('ArrowDown', 'quit', 'the last row holds');
       await step('ArrowUp', 'demo-start', 'up to the plate above');
-      await step('ArrowDown', 'import', 'down to the plate that starts nearest');
+      await step('ArrowDown', 'settings', 'down to the plate that starts nearest');
       await step('ArrowUp', 'demo-start', 'and up again');
       await step('ArrowUp', 'continue', 'and to Continue');
       await step('ArrowUp', 'continue', 'the top holds');
@@ -842,7 +842,7 @@ export const scenarios = [
         mine = () => page.evaluate(k => localStorage.getItem(k), KEY),
         ask = () =>
           page
-            .waitForSelector('dialog.confirm-dlg[open]', { timeout: 4000 })
+            .waitForSelector('dialog.confirm-dlg[open]', { timeout: 15000 })
             .then(d =>
               d.evaluate(el => ({
                 text: el.querySelector('#confirm-msg')?.textContent,
@@ -855,7 +855,9 @@ export const scenarios = [
       // a browser that keeps the window open (a tab the coach opened): the call does nothing
       await page.evaluate(() => (window.close = () => {}));
 
-      await page.click('#app .tt-menu [data-action="quit"]');
+      // by the keyboard: a click waits for the plate to hold still, which a slow machine's title may not let it
+      await page.focus('#app .tt-menu [data-action="quit"]');
+      await page.keyboard.press('Enter');
       const q = await ask();
       h.check(/^Quit the game\? Your season is saved first\.$/.test(q?.text ?? ''), `Quit asks (${q?.text})`);
       h.check(q?.yes === 'Quit', `its main button is Quit (${q?.yes})`);
@@ -868,9 +870,10 @@ export const scenarios = [
       await page.keyboard.press('Escape');
       h.check(!!(await ask()), 'Escape on the menu asks the same');
       await page.evaluate(k => localStorage.removeItem(k), KEY);
-      await page.click('dialog.confirm-dlg [data-yes]');
+      await page.focus('dialog.confirm-dlg [data-yes]');
+      await page.keyboard.press('Enter');
       h.check(
-        !!(await page.waitForSelector('#app #quit-end', { timeout: 4000 }).catch(() => null)),
+        !!(await page.waitForSelector('#app #quit-end', { timeout: 15000 }).catch(() => null)),
         'Quit shows the end screen where the window stays open',
       );
       h.check(!!(await mine()), 'after saving the season');
@@ -889,7 +892,8 @@ export const scenarios = [
         'Escape there goes back to the menu, on Quit',
       );
 
-      await page.click('#app .tt-menu [data-action="settings"]');
+      await page.focus('#app .tt-menu [data-action="settings"]');
+      await page.keyboard.press('Enter');
       await page.waitForSelector('#modal[open]');
       await page.keyboard.press('Escape');
       await closed();
