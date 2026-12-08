@@ -107,3 +107,4 @@ Task 6: minor (deferred): N3 no test that the huddle opens exactly once after Ke
 Task 6: merge held until fix/gameday-fit lands on main
 Hotfix fix/gameday-fit (c084972) merged to main: stakes chip leads .gd-info (sideways box 374 ≤ 390, laptop tape 785 ≤ 800); ticker test reads periodName. 1106/1106; Pages run 47986396378 succeeded.
 Merged Task 6 to main (cc2e6fd, 1127/1127, build ok); e2e sideways + timeout:3 ok; ticker hold-on-arrival fails as at a096442 (machine timing).
+Task 7: dispatched (opus), BASE f16c959
