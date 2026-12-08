@@ -131,3 +131,11 @@ Task 9: dispatched (opus), BASE 96b885e (ledger line uncommitted while the imple
 Task 9: implementer DONE_WITH_CONCERNS (7366a9f, report e47cfb8; 1155 pass; halftime e2e 18 ok); Keep going made sticky on every break card; Kangs-only shot chart; result.chart field; review dispatched (opus) on 3358cc1..7366a9f
 Task 9: review — spec ✅, quality approved, 0 Critical/Important; ⚠️ e2e pickup + sticky Keep going vs other e2e → controller runs timeout|lessons|halftime e2e on the merge before pushing
 Task 9: minor (deferred): fixed clipPath ids; .chart-key !important; OT period labels may touch at 2+ OT; charts push "what the week changed" down on phone; result +1–2 KB; e2e opens result dialog via injected button
+Task 9: complete (commits 3358cc1..7366a9f, review clean, minors deferred); e2e timeout|lessons|halftime 45 ok; merged to main b56df77, Pages 48050330011 success
+Task 10: dispatched (opus), BASE b56df77
+Task 10: implementer DONE_WITH_CONCERNS (140186e, report 16a87aa; docs only, 1155 pass); concern: credits name only OpenAI Codex while commits carry Claude co-author — surfaced to the user; review dispatched (opus)
+Task 10: review — spec ✅ (⚠️ Washington state rules unverifiable, flagged in docs), quality needs fixes: I1 talk ~956 words overruns 7 min; I2 Q&A 14 says AI is disclosed in credits (credits name only Codex)
+Task 10: minor (deferred): 7 minors incl. outline presses J before showing the close game's result and "Why that shot?"
+Task 10: fix round 1 dispatched (resume implementer)
+Task 10: fix round 1/5 re-review — I1, I2 ADDRESSED (584 spoken words; Q&A 14 names Codex and Claude), no new breakage
+Task 10: complete (commits 02e37ca..ee124e2, review clean); open for owner: in-game credits and docs/sources.md name only Codex
