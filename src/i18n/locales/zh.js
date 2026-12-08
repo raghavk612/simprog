@@ -2016,6 +2016,9 @@ export default {
     title: '第{{n}}节休息',
     keep: '继续比赛',
     applied: '已调整',
+    half: '半场',
+    leaders: '数据领先者',
+    fouls: '上半场全队犯规',
   },
   hl: {
     title: '精彩回放',
@@ -2427,5 +2430,15 @@ export default {
     title: '冠军',
     record: '常规赛 {{w}}–{{l}}',
     rivalry: '横扫 {{opp}}',
+  },
+  chart: {
+    shots: '投篮分布图',
+    margin: '分差走势',
+    made: '命中',
+    missed: '未中',
+    shotsAlt:
+      'Kangs 投篮分布图：{{att}} 次投篮命中 {{made}} 次，三分 {{tpa}} 投 {{tpm}} 中，禁区 {{pa}} 投 {{pm}} 中。',
+    marginAlt: '{{n}} 个回合后的分差：对阵 {{opp}}，Kangs 最多领先 {{lead}} 分，最多落后 {{trail}} 分。',
+    marginKey: '线上方为 {{team}} 领先，下方为 {{opp}} 领先。',
   },
 };

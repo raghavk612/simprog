@@ -2006,6 +2006,9 @@ export default {
     title: 'Quarter {{n}} break',
     keep: 'Keep going',
     applied: 'Adjustment made',
+    half: 'Halftime',
+    leaders: 'Leaders',
+    fouls: 'Team fouls, 1st half',
   },
   hl: {
     title: 'Highlights',
@@ -2418,5 +2421,16 @@ export default {
     title: 'Champions',
     record: '{{w}}–{{l}} regular season',
     rivalry: 'Swept {{opp}}',
+  },
+  chart: {
+    shots: 'Shot chart',
+    margin: 'Score margin',
+    made: 'Made',
+    missed: 'Missed',
+    shotsAlt:
+      'Kangs shot chart: {{made}} of {{att}} field goals made, {{tpm}} of {{tpa}} from three, {{pm}} of {{pa}} in the paint.',
+    marginAlt:
+      'Score margin after each of {{n}} possessions: the Kangs’ biggest lead {{lead}}, their biggest deficit {{trail}} against {{opp}}.',
+    marginKey: 'Above the line, {{team}} lead; below it, {{opp}}.',
   },
 };

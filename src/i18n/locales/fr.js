@@ -2284,6 +2284,9 @@ export default {
     title: 'Pause du quart-temps {{n}}',
     keep: 'Reprendre le match',
     applied: 'Ajustement appliqué',
+    half: 'Mi-temps',
+    leaders: 'Meilleurs joueurs',
+    fouls: 'Fautes d’équipe, 1re mi-temps',
   },
   hl: {
     title: 'Temps forts',
@@ -2701,5 +2704,16 @@ export default {
     title: 'Champions',
     record: '{{w}}–{{l}} en saison régulière',
     rivalry: '{{opp}} balayé',
+  },
+  chart: {
+    shots: 'Carte des tirs',
+    margin: 'Écart au score',
+    made: 'Réussi',
+    missed: 'Manqué',
+    shotsAlt:
+      'Carte des tirs des Kangs : {{made}} tirs réussis sur {{att}}, {{tpm}} sur {{tpa}} à trois points, {{pm}} sur {{pa}} dans la raquette.',
+    marginAlt:
+      'Écart au score après chacune des {{n}} possessions : plus grande avance des Kangs {{lead}}, plus grand retard {{trail}} face à {{opp}}.',
+    marginKey: 'Au-dessus de la ligne, {{team}} mène ; en dessous, {{opp}}.',
   },
 };

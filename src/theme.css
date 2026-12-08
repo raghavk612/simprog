@@ -2397,3 +2397,178 @@ dialog:has(.huddle) .modal-content {
   color: var(--night-rival);
   border-color: var(--night-rival);
 }
+
+/* The charts (ui/views/charts.js): the halftime report's shot chart and the result's margin graph and shot chart.
+   Lines and marks take the tokens, so light mode and high contrast follow; a made shot is a filled dot and a miss a
+   cross, so the marks never rest on colour alone. */
+.chart {
+  margin: 0;
+}
+.shot-chart {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin: 0 auto;
+}
+.sc-floor {
+  fill: var(--panel-2);
+}
+.sc-court path {
+  fill: none;
+  stroke: var(--line-2);
+  stroke-width: 0.2;
+}
+.sc-court .sc-rim {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 0.25;
+}
+.sc-made {
+  fill: var(--good);
+  stroke: var(--panel);
+  stroke-width: 0.15;
+}
+.sc-miss {
+  fill: none;
+  stroke: var(--bad);
+  stroke-width: 0.35;
+  stroke-linecap: round;
+}
+.chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  justify-content: center;
+  margin: 8px 0 0 !important;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1)) !important;
+  line-height: 1.4 !important;
+}
+.chart-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chart-key svg {
+  width: 1em;
+  height: 1em;
+  overflow: visible;
+}
+.chart-key .sc-miss {
+  stroke-width: 0.4;
+}
+.mg-plot {
+  position: relative;
+  padding-left: 3em;
+  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
+}
+.margin-chart {
+  display: block;
+  width: 100%;
+  height: calc(120px * var(--ts, 1));
+  background: var(--panel-2);
+  border-radius: 4px;
+}
+.mg-y {
+  position: absolute;
+  left: 0;
+  width: 2.6em;
+  text-align: right;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.mg-top {
+  top: 0;
+}
+.mg-bottom {
+  bottom: 0;
+}
+.mg-ahead {
+  fill: color-mix(in srgb, var(--good) 35%, transparent);
+}
+.mg-behind {
+  fill: color-mix(in srgb, var(--bad) 35%, transparent);
+}
+.mg-zero {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+}
+.mg-period {
+  stroke: var(--line-2);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.mg-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.mg-periods {
+  position: relative;
+  height: 1.6em;
+  margin-left: 3em;
+  color: var(--ink-2);
+  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
+}
+.mg-periods span {
+  position: absolute;
+  top: 0.3em;
+  left: var(--at);
+  padding-left: 3px;
+  white-space: nowrap;
+}
+.result-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 0 24px;
+}
+/* The halftime report on the break card: the leaders in a row, the shot chart behind its disclosure. */
+.ht-leaders {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 12px 0 4px;
+}
+.modal-content .ht-leaders h3 {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+.ht-leaders dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+}
+.ht-leaders dl div {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.ht-leaders dt {
+  color: var(--ink-2);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+.ht-leaders dd {
+  margin: 0;
+}
+.ht-leaders dd b {
+  color: var(--score);
+  font-variant-numeric: tabular-nums;
+}
+.ht-chart summary {
+  min-height: 44px;
+  box-sizing: border-box;
+  color: var(--accent-ink);
+}
+.ht-chart .shot-chart {
+  max-width: 340px;
+}
+.break-actions .break-go {
+  margin-top: 0;
+}

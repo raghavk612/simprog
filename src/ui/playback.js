@@ -21,6 +21,8 @@ import { result } from './screens/results.js';
 import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
 import { advice, applyAdvice } from '../advice.js';
 import { adviceHtml, advisedHuddle } from './views/advice.js';
+import { shotChartHtml } from './views/charts.js';
+import { lastName } from './views/playerCard.js';
 import { calledTimeout, breakGate } from './timeoutCall.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
 import * as F from './fastsim.js';
@@ -73,6 +75,17 @@ function maybeBreak() {
     return;
   quarterBreak();
 }
+// The halftime report's leaders: the Kangs' best in points, rebounds and assists so far, each as its figure and name.
+const leadersHtml = list =>
+  list.length
+    ? html`
+      <section class="ht-leaders" aria-labelledby="ht-leaders-h">
+        <h3 id="ht-leaders-h">${t('break.leaders')}</h3>
+        <dl>
+          ${list.map(l => `<div><dt>${t(`box.${l.k}`)}</dt><dd><b>${l.n}</b> <span>${esc(lastName(l.name))}</span></dd></div>`).join('')}
+        </dl>
+      </section>`
+    : '';
 function quarterBreak() {
   const m = state.match,
     r = E.quarterReport(state);
@@ -81,21 +94,24 @@ function quarterBreak() {
   breakCard.start();
   breakAuto = ui.auto;
   ui.auto = false;
+  // At halftime the card adds the report (E.halftime: the first half only, never a play past the one drawn).
+  const half = E.halftime(state);
   const o = E.opponent(state),
     H = r.teams.home,
     A = r.teams.away,
     us = esc(up(t('game.kangs'))),
     them = esc(up(o.opponent)),
     rows = [
-      ['fg', fgPct(H.fgm, H.fga), fgPct(A.fgm, A.fga)],
-      ['tp', fgPct(H.tpm, H.tpa), fgPct(A.tpm, A.tpa)],
-      ...['reb', 'ast', 'stl', 'blk'].map(k => [k, H[k], A[k]]),
+      [t('box.fg'), fgPct(H.fgm, H.fga), fgPct(A.fgm, A.fga)],
+      [t('box.tp'), fgPct(H.tpm, H.tpa), fgPct(A.tpm, A.tpa)],
+      ...['reb', 'ast', 'stl', 'blk'].map(k => [t(`box.${k}`), H[k], A[k]]),
+      ...(half ? [[t('break.fouls'), half.fouls.home, half.fouls.away]] : []),
     ];
   render();
   show(
     html`
       <span class="eyebrow">${tu('break.kicker')}</span>
-      <h1>${t('break.title', { n: r.quarter })}</h1>
+      <h1>${half ? t('break.half') : t('break.title', { n: r.quarter })}</h1>
       <h2 class="break-score">${us} <b>${r.home}</b>–<b>${r.away}</b> ${them}</h2>
       <div class="table-wrap team-compare">
         <table>
@@ -105,12 +121,14 @@ function quarterBreak() {
             </tr>
           </thead>
           <tbody>
-            ${rows.map(([k, a, b]) => `<tr><td>${t(`box.${k}`)}</td><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}
+            ${rows.map(([k, a, b]) => `<tr><td>${k}</td><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}
           </tbody>
         </table>
       </div>
+      ${half ? leadersHtml(half.leaders) : ''}
+      ${half?.shots.length ? html`<details class="ht-chart"><summary>${t('chart.shots')}</summary>${shotChartHtml(half.shots)}</details>` : ''}
       ${adviceHtml(advice(state, { at: 'break' }), 'break')}
-      ${btn(t('break.keep'), 'break-go', 'primary wide break-go')}`,
+      <div class="modal-actions sticky break-actions">${btn(t('break.keep'), 'break-go', 'primary wide break-go')}</div>`,
   );
   releaseToasts(); // what waited during the quarter shows over the break
 }
