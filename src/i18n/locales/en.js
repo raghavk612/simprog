@@ -2386,12 +2386,10 @@ export default {
   goals: {
     title: 'Season goals',
     pay: 'The athletic director pays {{tokens}} tokens for each goal met when a break ends.',
-    breakPay: '{{n}} of {{total}} met: +{{tokens}} tokens when this break ends.',
-    breakNone: '0 of {{total}} met. Each goal met pays {{tokens}} tokens when a break ends.',
     reportCount: 'Season goals met: {{n}} of {{total}}',
     g: {
-      runState: 'Reach the state run',
-      runTitle: 'Reach the title run',
+      runState: 'Win {{n}} games in the state run',
+      runTitle: 'Win {{n}} games in the title run',
       wins: 'Win {{n}} regular-season games',
       gpa: 'Team GPA of {{n}} or higher',
       rival: 'Beat {{opp}}',
@@ -2405,6 +2403,7 @@ export default {
       develop: '{{who}} leads, +{{n}}',
       developNone: 'No one ahead yet',
       chem: 'Chemistry {{n}}',
+      gpaLater: 'GPA {{n}}, counted from the midseason break',
     },
     status: {
       met: 'Met',
@@ -2412,5 +2411,6 @@ export default {
       open: 'Not yet',
       missed: 'Missed',
     },
+    breakHint: 'Optional. Goals {{n}}/{{total}} met: +{{tokens}} tokens when this break ends.',
   },
 };

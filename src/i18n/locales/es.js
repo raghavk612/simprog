@@ -2603,13 +2603,10 @@ export default {
   goals: {
     title: 'Objetivos de la temporada',
     pay: 'El director deportivo paga {{tokens}} fichas por cada objetivo cumplido al terminar un descanso.',
-    breakPay: '{{n}} de {{total}} cumplidos: +{{tokens}} fichas al terminar este descanso.',
-    breakNone:
-      '0 de {{total}} cumplidos. Cada objetivo cumplido paga {{tokens}} fichas al terminar un descanso.',
     reportCount: 'Objetivos cumplidos: {{n}} de {{total}}',
     g: {
-      runState: 'Llegar a la fase estatal',
-      runTitle: 'Llegar a la fase por el título',
+      runState: 'Ganar {{n}} partidos en la fase estatal',
+      runTitle: 'Ganar {{n}} partidos en la fase por el título',
       wins: 'Ganar {{n}} partidos de temporada regular',
       gpa: 'Promedio académico del equipo de {{n}} o más',
       rival: 'Vencer a {{opp}}',
@@ -2623,6 +2620,7 @@ export default {
       develop: '{{who}} lidera, +{{n}}',
       developNone: 'Nadie destaca aún',
       chem: 'Química {{n}}',
+      gpaLater: 'Promedio {{n}}, cuenta desde el descanso de mitad de temporada',
     },
     status: {
       met: 'Cumplido',
@@ -2630,5 +2628,6 @@ export default {
       open: 'Aún no',
       missed: 'Fallado',
     },
+    breakHint: 'Opcional. Objetivos {{n}}/{{total}}: +{{tokens}} fichas al final.',
   },
 };

@@ -1,5 +1,5 @@
-// The athletic director's season goals (src/goals.js) as markup: the Season page's card, the list the report card and
-// a break's foot share, and the break's line on what it pays. No DOM, so node's tests build it.
+// The athletic director's season goals (src/goals.js) as markup: the Season page's card, the list it shares with the
+// report card, and a break's foot line on what the break pays. No DOM, so node's tests build it.
 import { seasonGoals, GOAL_TOKENS, GOAL_COUNT } from '../../goals.js';
 import { t, formatNumber, localeTag } from '../../i18n/index.js';
 import { esc, html } from '../html.js';
@@ -22,7 +22,7 @@ export function goalProgress(g) {
     case 'rival':
       return t('goals.prog.wins', { n: formatNumber(g.progress), t: formatNumber(g.target) });
     case 'gpa':
-      return t('goals.prog.gpa', { n: decimals(g.progress, 2) });
+      return t(g.later ? 'goals.prog.gpaLater' : 'goals.prog.gpa', { n: decimals(g.progress, 2) });
     case 'develop':
       return g.progress > 0 && g.who
         ? t('goals.prog.develop', { who: esc(g.who), n: decimals(g.progress, 1) })
@@ -61,24 +61,17 @@ export function goalsCardHtml(s) {
     </section>`;
 }
 
-/* A break's foot: how many goals are met now and what ending this break pays for them, then the list. */
-export function breakGoalsHtml(s) {
+/* A break's foot, in the one line that said the break is optional: that, the goals met now and what ending the break
+   pays for them. The list itself is on the Season page, so the break's pages grow no taller. */
+export function breakHint(s) {
   const goals = seasonGoals(s);
-  if (!goals.length) return '';
-  const n = goals.filter(g => g.done).length,
-    line = n
-      ? t('goals.breakPay', {
-          n: formatNumber(n),
-          total: formatNumber(GOAL_COUNT),
-          tokens: formatNumber(n * GOAL_TOKENS),
-        })
-      : t('goals.breakNone', { total: formatNumber(GOAL_COUNT), tokens: formatNumber(GOAL_TOKENS) });
-  return html`
-    <section class="break-goals" aria-labelledby="break-goals-h">
-      <h2 id="break-goals-h">${t('goals.title')}</h2>
-      <p>${line}</p>
-      ${goalsListHtml(goals, 'compact')}
-    </section>`;
+  if (!goals.length) return t('flow.breakHint');
+  const n = goals.filter(g => g.done).length;
+  return t('goals.breakHint', {
+    n: formatNumber(n),
+    total: formatNumber(GOAL_COUNT),
+    tokens: formatNumber(n * GOAL_TOKENS),
+  });
 }
 
 /* The report card's line on the goals (the saved picture's), "Season goals met: 2 of 3". */

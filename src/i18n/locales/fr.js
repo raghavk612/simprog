@@ -2669,13 +2669,10 @@ export default {
   goals: {
     title: 'Objectifs de la saison',
     pay: 'Le directeur sportif verse {{tokens}} jetons par objectif atteint à la fin d’une pause.',
-    breakPay: '{{n}} sur {{total}} atteints : +{{tokens}} jetons à la fin de cette pause.',
-    breakNone:
-      '0 sur {{total}} atteint. Chaque objectif atteint rapporte {{tokens}} jetons à la fin d’une pause.',
     reportCount: 'Objectifs atteints : {{n}} sur {{total}}',
     g: {
-      runState: 'Atteindre le parcours de l’État',
-      runTitle: 'Atteindre le parcours pour le titre',
+      runState: 'Gagner {{n}} matchs du parcours de l’État',
+      runTitle: 'Gagner {{n}} matchs du parcours pour le titre',
       wins: 'Gagner {{n}} matchs de saison régulière',
       gpa: 'Moyenne scolaire de l’équipe d’au moins {{n}}',
       rival: 'Battre {{opp}}',
@@ -2689,6 +2686,7 @@ export default {
       develop: '{{who}} en tête, +{{n}}',
       developNone: 'Personne ne se détache encore',
       chem: 'Cohésion {{n}}',
+      gpaLater: 'Moyenne {{n}}, comptée à partir de la pause de mi-saison',
     },
     status: {
       met: 'Atteint',
@@ -2696,5 +2694,6 @@ export default {
       open: 'Pas encore',
       missed: 'Manqué',
     },
+    breakHint: 'Facultatif. Objectifs {{n}}/{{total}} : +{{tokens}} jetons à la fin.',
   },
 };

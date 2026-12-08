@@ -14,6 +14,7 @@ import { $ } from '../page.js';
 import { stage, render } from '../shell.js';
 import { clearPreviews } from './landing.js';
 import { goalsCardHtml, goalsListHtml, goalsCount } from '../views/goals.js';
+import { reportImageOps, REPORT_IMAGE } from '../views/reportImage.js';
 import { seasonGoals } from '../../goals.js';
 
 let dataLevel = null; // the level shown on the data page; defaults to the one being coached
@@ -244,11 +245,11 @@ export async function saveReportCard() {
       G = R.grade,
       font = getComputedStyle(document.body).fontFamily,
       cv = document.createElement('canvas');
-    cv.width = 1200;
-    cv.height = 630;
+    cv.width = REPORT_IMAGE.width;
+    cv.height = REPORT_IMAGE.height;
     const x = cv.getContext('2d');
     x.fillStyle = '#17181c';
-    x.fillRect(0, 0, 1200, 630);
+    x.fillRect(0, 0, cv.width, cv.height);
     try {
       await document.fonts.ready;
     } catch {}
@@ -261,60 +262,50 @@ export async function saveReportCard() {
       im.onerror = done;
       im.src = LOGO_WHITE;
     });
-    const write = (text, px, y, color, weight = 700, left = 190, max = 960) => {
-      let size = px;
-      x.fillStyle = color;
-      do {
-        x.font = `${weight} ${size}px ${font}`;
-        size -= 2;
-      } while (x.measureText(text).width > max && size > 14);
-      x.fillText(text, left, y);
-    };
-    write(t('report.kicker'), 26, 66, '#f2b233');
-    write(t('meta.title'), 48, 118, '#ffffff', 800);
-    write(
-      `${t('side.coach', { name: state.coach })} · ${teamLabel()} · ${data?.season ?? ''}`,
-      26,
-      166,
-      '#b9bcc4',
-    );
-    x.fillStyle = '#292b31';
-    x.fillRect(48, 210, 300, 330);
-    write(t('report.grade'), 24, 254, '#f2b233', 700, 72, 240);
-    write(G.letter, 150, 400, '#ffffff', 900, 72, 240);
-    write(`${G.total} / 100`, 34, 452, '#b9bcc4', 700, 72, 240);
-    const lines = [
-      t('report.record', { w: R.record[0], l: R.record[1] }),
-      t('report.scoring', { f: R.ppg, a: R.oppg }),
-      ...(R.bestWin
-        ? [t('report.bestWin', { opp: R.bestWin.opponent, h: R.bestWin.home, a: R.bestWin.away })]
-        : []),
-      ...(R.toughestLoss
-        ? [
-            t('report.worstLoss', {
-              opp: R.toughestLoss.opponent,
-              h: R.toughestLoss.home,
-              a: R.toughestLoss.away,
-            }),
-          ]
-        : []),
-      goalsCount(state),
-    ];
-    lines.forEach((l, i) => write(l, 28, 246 + i * 40, '#ffffff', 600, 390, 760));
-    const top = 246 + lines.length * 40 + 24;
-    write(t('report.awards'), 22, top, '#f2b233', 700, 390, 760);
-    R.awards.forEach((a, i) =>
-      write(
-        `${t(`report.award.${a.key}`)}: ${state.players.find(p => p.id === a.id)?.name || ''} · ${t(`report.value.${a.key}`, { v: a.value })}`,
-        26,
-        top + 38 + i * 38,
-        '#ffffff',
-        600,
-        390,
-        760,
+    // reportImageOps (views/reportImage.js) places every line; the type shrinks until it fits its width
+    const ops = reportImageOps({
+      kicker: t('report.kicker'),
+      title: t('meta.title'),
+      sub: `${t('side.coach', { name: state.coach })} · ${teamLabel()} · ${data?.season ?? ''}`,
+      gradeLabel: t('report.grade'),
+      letter: G.letter,
+      total: `${G.total} / 100`,
+      goals: goalsCount(state),
+      lines: [
+        t('report.record', { w: R.record[0], l: R.record[1] }),
+        t('report.scoring', { f: R.ppg, a: R.oppg }),
+        ...(R.bestWin
+          ? [t('report.bestWin', { opp: R.bestWin.opponent, h: R.bestWin.home, a: R.bestWin.away })]
+          : []),
+        ...(R.toughestLoss
+          ? [
+              t('report.worstLoss', {
+                opp: R.toughestLoss.opponent,
+                h: R.toughestLoss.home,
+                a: R.toughestLoss.away,
+              }),
+            ]
+          : []),
+      ],
+      awardsHead: t('report.awards'),
+      awards: R.awards.map(
+        a =>
+          `${t(`report.award.${a.key}`)}: ${state.players.find(p => p.id === a.id)?.name || ''} · ${t(`report.value.${a.key}`, { v: a.value })}`,
       ),
-    );
-    write(t('side.footerNote'), 18, 596, '#ffffff99', 500, 48, 1100);
+      footer: t('side.footerNote'),
+    });
+    const P = REPORT_IMAGE.panel;
+    x.fillStyle = '#292b31';
+    x.fillRect(P.x, P.y, P.w, P.h);
+    for (const o of ops) {
+      let size = o.px;
+      x.fillStyle = o.color;
+      do {
+        x.font = `${o.weight} ${size}px ${font}`;
+        size -= 2;
+      } while (x.measureText(o.text).width > o.max && size > 14);
+      x.fillText(o.text, o.left, o.y);
+    }
     const a = document.createElement('a');
     a.href = cv.toDataURL('image/png');
     a.download = 'kangs-report-card.png';

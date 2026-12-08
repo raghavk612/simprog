@@ -2395,12 +2395,10 @@ export default {
   goals: {
     title: '赛季目标',
     pay: '每次休整结束时，体育主任为每个已达成的目标支付{{tokens}}代币。',
-    breakPay: '已达成{{n}}/{{total}}：本次休整结束时+{{tokens}}代币。',
-    breakNone: '已达成0/{{total}}。休整结束时，每个已达成的目标支付{{tokens}}代币。',
     reportCount: '已达成的赛季目标：{{n}}/{{total}}',
     g: {
-      runState: '打进州赛阶段',
-      runTitle: '打进冠军争夺阶段',
+      runState: '在州赛阶段赢下{{n}}场',
+      runTitle: '在冠军争夺阶段赢下{{n}}场',
       wins: '常规赛赢下{{n}}场',
       gpa: '全队GPA达到{{n}}或以上',
       rival: '击败{{opp}}',
@@ -2414,6 +2412,7 @@ export default {
       develop: '{{who}}领先，+{{n}}',
       developNone: '暂无人领先',
       chem: '默契{{n}}',
+      gpaLater: 'GPA {{n}}，从赛季中期休整起计算',
     },
     status: {
       met: '已达成',
@@ -2421,5 +2420,6 @@ export default {
       open: '尚未达成',
       missed: '未达成',
     },
+    breakHint: '可选。目标{{n}}/{{total}}：休整结束时+{{tokens}}代币。',
   },
 };

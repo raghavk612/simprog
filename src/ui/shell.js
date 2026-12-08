@@ -55,7 +55,7 @@ import { syncPresentation, restCrowd } from './playback.js';
 import { notify } from './toast.js';
 import { nthKeys, scrollPlaces, restoreScroll } from './renderKeep.js';
 import { syncPickers } from './picker.js';
-import { breakGoalsHtml } from './views/goals.js';
+import { breakHint } from './views/goals.js';
 
 const HOME = 'hub';
 const GROUPS = Object.keys(TAB_ICONS);
@@ -208,14 +208,14 @@ function weekTabs() {
     `<button class="wk-tab" data-view="${v}"${view === v ? ' aria-current="page"' : ''}><span class="wk-num" aria-hidden="true">${tabNumber(v)}</span><span class="wk-name">${t(`nav.${v}`)}</span></button>`;
   return `<nav class="wk-tabs" aria-label="${esc(t('nav.groups.week'))}">${tabs.map(tab).join('')}</nav>`;
 }
-// The foot of a Shop page during a break: the break is optional, so it says so, and offers the next page, or leaving
+// The foot of a Shop page during a break: the break is optional, so it says so with the season goals met and what
+// ending the break pays for them (views/goals.js breakHint: one line, no more height), and offers the next page, or leaving
 // the break on the last one (secondary there: the purple way forward is the same button docked in the page's header; a
 // phone docks that just above, so there the foot leaves it out).
 function breakNext(foot) {
   return html`
-    ${breakGoalsHtml(state)}
     <div class="break-next">
-      <p>${t('flow.breakHint')}</p>
+      <p>${breakHint(state)}</p>
       ${
         foot.next
           ? `<button class="secondary" data-view="${foot.next}">${t('flow.breakNext', { tab: t(`nav.${foot.next}`) })} <span aria-hidden="true">→</span></button>`

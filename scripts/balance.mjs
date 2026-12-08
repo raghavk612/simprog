@@ -5,7 +5,7 @@ import { GOAL_IDS, GOAL_POOL, goalBudget, goalStanding, seasonGoals } from '../s
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
 const N = +process.argv[2] || 200;
 // --goals: instead, how often each season goal is met at the season's end, per level, for mix, buyer and chase (mix
-// that also works for its own goals: a study hall while team GPA is under 3.05 when GPA is a goal, and each week one
+// that also works for its own goals: a study hall while team GPA is under its target + 0.05 when GPA is a goal, and each week one
 // one-on-one shooting session with the player leading the development goal while it is short of its target).
 const GOALS = process.argv.includes('--goals');
 // none: no practice. mix: recover when tired, study when grades slip, otherwise a team dinner or a shooting session. perfect: the same, with a perfect drill each time. focus: one-on-one shooting sessions with the weakest starters. scout: the mix strategy plus one scouting session each game (50 tokens, or free with the Film room). buyer: the mix strategy plus the useful purchases (a development assistant, then the Training facility, Nutrition plan, Tutor center and Film room as soon as the tokens allow, then, once those are owned, every skill-tree move it can afford each week (cheapest first), and one scouting session each game).
@@ -36,7 +36,8 @@ function season(diff, seed, strat) {
     if (strat === 'chase') {
       const mine = seasonGoals(s).map(g => g.id),
         dev = goalStanding(s, 'develop');
-      if (mine.includes('gpa') && E.mean(s.players, 'gpa') < 3.05 && s.actions > 0) E.train(s, 'study');
+      const gpa = goalStanding(s, 'gpa').target;
+      if (mine.includes('gpa') && E.mean(s.players, 'gpa') < gpa + 0.05 && s.actions > 0) E.train(s, 'study');
       const who = s.players.find(p => p.name === dev.who);
       if (mine.includes('develop') && !dev.done && who && s.actions > 0) E.train(s, 'shooting', who.id);
     }
@@ -98,11 +99,11 @@ if (GOALS) {
       const row = {},
         rs = [];
       for (let seed = 1; seed <= N; seed++) rs.push(season(diff, seed, strat).goals);
-      // every goal the level's pool holds, met at the end of every season (whether or not that season picked it)
-      for (const id of GOAL_IDS) {
-        const pool = GOAL_POOL[level];
-        if (pool.base.includes(id) || pool.stretch.includes(id))
-          row[id] = Math.round((100 * rs.filter(r => r[id]).length) / N);
+      // each goal in the level's pool, met at the season's end, among the seasons whose three include it (chase only
+      // works for the goals it has)
+      for (const id of GOAL_IDS.filter(id => GOAL_POOL[level].ids.includes(id))) {
+        const had = rs.filter(r => r.mine.some(g => g.id === id));
+        row[id] = had.length ? Math.round((100 * had.filter(r => r[id]).length) / had.length) : null;
       }
       row['own 3 met'] = +(rs.reduce((a, r) => a + r.mine.filter(g => g.done).length, 0) / N).toFixed(2);
       row['tokens paid'] = Math.round(rs.reduce((a, r) => a + r.paid, 0) / N);

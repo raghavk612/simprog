@@ -2625,13 +2625,10 @@ export default {
   goals: {
     title: 'Obiettivi della stagione',
     pay: 'Il direttore sportivo paga {{tokens}} gettoni per ogni obiettivo raggiunto alla fine di una pausa.',
-    breakPay: '{{n}} su {{total}} raggiunti: +{{tokens}} gettoni alla fine di questa pausa.',
-    breakNone:
-      '0 su {{total}} raggiunti. Ogni obiettivo raggiunto vale {{tokens}} gettoni alla fine di una pausa.',
     reportCount: 'Obiettivi raggiunti: {{n}} su {{total}}',
     g: {
-      runState: 'Arrivare alla fase statale',
-      runTitle: 'Arrivare alla fase per il titolo',
+      runState: 'Vincere {{n}} partite nella fase statale',
+      runTitle: 'Vincere {{n}} partite nella fase per il titolo',
       wins: 'Vincere {{n}} partite di stagione regolare',
       gpa: 'Media scolastica della squadra di almeno {{n}}',
       rival: 'Battere {{opp}}',
@@ -2645,6 +2642,7 @@ export default {
       develop: '{{who}} in testa, +{{n}}',
       developNone: 'Nessuno è ancora avanti',
       chem: 'Intesa {{n}}',
+      gpaLater: 'Media {{n}}, conta dalla pausa di metà stagione',
     },
     status: {
       met: 'Raggiunto',
@@ -2652,5 +2650,6 @@ export default {
       open: 'Non ancora',
       missed: 'Mancato',
     },
+    breakHint: 'Facoltativo. Obiettivi {{n}}/{{total}}: +{{tokens}} gettoni alla fine.',
   },
 };

@@ -1052,12 +1052,10 @@ dialog:has(.settings) .modal-content {
   border: 2px solid #fff !important;
   color: #fff !important;
 }
-.a11y-high-contrast .goal,
-.a11y-high-contrast .break-goals {
+.a11y-high-contrast .goal {
   border-color: #fff;
 }
-.a11y-high-contrast .goal-prog,
-.a11y-high-contrast .break-goals p {
+.a11y-high-contrast .goal-prog {
   color: #fff;
 }
 .a11y-high-contrast .bracket .round {

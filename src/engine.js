@@ -2001,7 +2001,7 @@ export function validSave(s) {
           x.breaksDone.length <= BREAK_IDS.length &&
           x.breaksDone.every(k => BREAK_IDS.includes(k)))) &&
       (x.deferPre === undefined || typeof x.deferPre === 'boolean') &&
-      (x.goals === undefined || validGoals(x.goals)) &&
+      (x.goals === undefined || validGoals(x.goals, x)) &&
       (x.pregame == null ||
         (only(x.pregame, ['week', 'questions', 'done']) &&
           Number.isInteger(x.pregame.week) &&

@@ -2544,12 +2544,10 @@ export default {
   goals: {
     title: 'シーズン目標',
     pay: '体育局長は、休止期間の終わりに達成した目標1つにつき{{tokens}}トークンを支払います。',
-    breakPay: '{{total}}つ中{{n}}つ達成：この休止期間の終わりに+{{tokens}}トークン。',
-    breakNone: '{{total}}つ中0つ達成。休止期間の終わりに、達成した目標1つにつき{{tokens}}トークン。',
     reportCount: '達成したシーズン目標：{{total}}つ中{{n}}つ',
     g: {
-      runState: '州大会に進む',
-      runTitle: '優勝決定戦に進む',
+      runState: '州大会で{{n}}勝する',
+      runTitle: '優勝決定戦で{{n}}勝する',
       wins: 'レギュラーシーズンで{{n}}勝する',
       gpa: 'チームGPA {{n}}以上',
       rival: '{{opp}}に勝つ',
@@ -2563,6 +2561,7 @@ export default {
       develop: '{{who}}がトップ、+{{n}}',
       developNone: 'まだ抜け出した選手はいない',
       chem: 'チームワーク{{n}}',
+      gpaLater: 'GPA {{n}}（シーズン中盤の休止期間から集計）',
     },
     status: {
       met: '達成',
@@ -2570,5 +2569,6 @@ export default {
       open: '未達成',
       missed: '失敗',
     },
+    breakHint: '任意です。目標{{n}}/{{total}}達成：終了時に+{{tokens}}トークン。',
   },
 };

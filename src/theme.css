@@ -1259,23 +1259,6 @@ body.live-match .workspace {
 .goals-card > p {
   margin: 0 0 6px;
 }
-/* Over a break's foot: the heading, the line on what the break pays, the list; the foot's own rule then stays off. */
-.break-goals {
-  margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-.break-goals h2 {
-  margin: 0 0 4px;
-  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
-}
-.break-goals p {
-  margin: 0 0 4px;
-  color: var(--ink-2);
-}
-.break-goals + .break-next {
-  margin-top: 12px;
-}
 @media (max-width: 620px) {
   /* the name over its progress, the status beside them */
   .goal {

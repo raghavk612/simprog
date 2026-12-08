@@ -192,3 +192,118 @@ There is one purple per screen: the e2e "one purple" checks and check:ui's purpl
 4. **Translations** have not been read by native speakers.
 5. **When the tokens arrive.** Payment comes when the break ends, so the tokens arrive after the coach shops in that
    break. They can be spent from the next week, because the Shop is always open.
+
+## Fix round 1 (review I1–I3)
+
+Status: DONE_WITH_CONCERNS. I1 is fixed for the passive goals. For the aimed goals (GPA, develop) it cannot be fixed
+as ruled; see "Concerns". I2 and I3 are fixed.
+
+### Correction to my first report
+
+The first report gave chase rates of 47–84 % for GPA and develop. Those were taken over **every** season, including the
+many where the goal was not one of the season's three, so chase was not working for it. Counted only over the seasons
+that picked the goal, chase meets GPA 90–100 % and develop 92–100 %. `--goals` now counts each goal only over the
+seasons whose three include it.
+
+### I1: goal hit rates
+
+- **Run**: now "win 2 games in the title/state run", a stage of the run, at every level. The old version (reach the run)
+  was met 98–100 % of the time.
+- **Chemistry**: in no level's pool. Mix and every practising strategy end at 100.
+- **Rival**:
+  - Now "beat Juanita twice" where it appears.
+  - Removed from the C Team pool. The C Team's one regular-season game with Juanita is won 78 % of the time; the sweep,
+    whose second game is a run game, 28 %. Both are outside 30–75 %.
+- **GPA**: target 3.0, counted only from the midseason break on (`later` on the standing; the card says "GPA 3.10,
+  counted from the midseason break"). Preseason pays nothing for it, so `tests/home.test.js` is back to 1,000 tokens.
+- **Develop**: unchanged (+8 over the team's average gain).
+- **Validation**: `validSave` now refuses any stored target other than the one the save gives that goal. This closes
+  the review's minor item M4.
+
+Final rates, from `node scripts/balance.mjs 600 --goals`, among the seasons with the goal:
+
+| | run (mix) | wins (mix) | rival (mix) | GPA (chase) | develop (chase) |
+|---|---|---|---|---|---|
+| C Team | 47 | 40 | not in pool | 91 | 100 |
+| JV | 54 | 60 | 52 | 100 | 92 |
+| Varsity | 39 | 39 | 40 | 100 | 99 |
+
+Buyer: run 65/77/63, wins 62/84/71, rival –/62/55. Mix and buyer meet GPA and develop 0 % of the time.
+
+### I2: break screens no taller
+
+- The goals block over the Shop foot is gone.
+- During a break, the foot's existing hint line now reads: "Optional. Goals 1/3 met: +40 tokens when this break ends."
+  (`breakHint`, views/goals.js, key `goals.breakHint` in all 7 locales; it stands in for `flow.breakHint` during a
+  break.)
+- The list of goals is on the Season page only. The `.break-goals` CSS and its high-contrast rules are removed.
+
+How I measured: full-page screenshot heights from `scripts/ui-check.mjs --shots` with the `pre` save (the preseason break
+open, so the foot shows). Run in a BASE f16c959 worktree and at HEAD, on every break page (recruit, staff, skills,
+gear, locker):
+
+| Size | Lang | Pages | BASE → HEAD (px) | Diff |
+|---|---|---|---|---|
+| 390×844 | en | recruit, staff, skills, gear, locker | 3469, 1868, 1244, 2806, 1418 → same | 0 |
+| 1280×800 | en | recruit, staff, skills, gear, locker | 1447, 1034, 800, 1126, 851 → same | 0 |
+| 390×844 | es | recruit, staff | 3469, 2024 → same | 0 |
+| 1280×800 | es | recruit, staff | 1487, 1114 → same | 0 |
+| 1280×800 | ja | recruit, staff | 1557, 1094 → same | 0 |
+| 390×844 | ja | recruit, staff | 3710 → 3683, 2137 → 2110 | −27 |
+
+The ja hint is shorter than its old one.
+
+### I3: report card PNG
+
+- The layout is now a pure function: `reportImageOps` in the new src/ui/views/reportImage.js. `saveReportCard` only
+  draws what it returns.
+- The goals line moves into the grade panel, under the total, at y 510; the total moves from 452 to 466.
+- The facts have a 36 px pitch (26 px type) and the awards a 34 px pitch (24 px type).
+- With 4 facts and 4 awards, the last award's baseline is at 528, against the footer at 596.
+- The new test in tests/goals.test.js builds 4 facts and 4 awards of 60 W's plus the goals line. For each text it makes a
+  box (ascent 0.8 × size, descent 0.25 × size, the width it may take) and checks:
+  - no two boxes overlap
+  - every box is inside the 630 px canvas
+  - the goals line is inside the panel
+  - the last award ends at least 8 px above the footer
+
+### Tests and commands
+
+- `node --test` on goals, home, economy, i18n, theme, hostile-saves and flow: 105 pass, 0 fail.
+- `npm test`: tests 1142, pass 1142, fail 0. The new test is the report image test.
+- `npx prettier --check` on the changed files: all formatted.
+- `node scripts/ui-check.mjs --shots --views=recruit,staff,skills,gear,locker,season --saves=pre,mid,finished
+  --viewports=phone,laptop --themes=dark,light,hc`: "ui-check: no problems found". Plus the es and ja runs above.
+- Shots I looked at:
+  - `phone-dark-pre-recruit`: the foot's single line
+  - `laptop-light-pre-staff`: the foot's single line
+  - `phone-light-pre-season`: the card, "Win 2 games in the title run", GPA "counted from the midseason break"
+- Balance, `node scripts/balance.mjs 600`, title % (C Team / JV / Varsity):
+  - none, mix, scout, perfect and focus are unchanged from BASE: 1/0/0, 30/22/12, 52/42/28, 31/27/15, 24/17/8.
+  - Buyer goes from 55/50/37 (BASE) to 52/52/38.
+  - Buyer only, at 1,500 seasons: BASE 54/50/41, HEAD 52/51/41.
+- docs/verification.md: the goals section is rewritten with these numbers.
+
+### Concerns
+
+1. **GPA and develop cannot land in 30–75 % for a bot that works for them.** Both are bought with prep slots:
+   - A study hall adds 0.25 to the whole team's GPA.
+   - A one-on-one session adds about 4 over the team average.
+   - So any coach who aims at them gets them. Chase meets develop (+8) by the midseason break in 100 % of seasons.
+   - Raising a target only means more slots, until GPA's cap of 4.0.
+   - A weaker chase bot would tune the bot to fit the band. That is circular, so I did not do it.
+
+   Options for the owner:
+   - (a) Accept them as goals that cost prep slots: chase's run and wins rates sit 1–5 points under mix's.
+   - (b) Cap the goal work so it competes: one slot a week for all goal work. This needs a ruling on what the bot is.
+   - (c) Drop GPA and develop from the pools, leaving run, wins and rival (only 2 goals at C Team).
+2. **Buyer's C Team > JV gap is 0 at 600 seasons (52/52) and 1 at 1,500 (52/51).** At BASE it was 5 (55/50) and 4
+   (54/50).
+   - The athletic director pays buyer only 14–21 tokens a season now (most goals are met late), so the shift comes from
+     slightly different purchase timing, not from more money.
+   - I did not retune the simulation to restore the gap; that is outside this task. It needs a ruling, or a level-term
+     retune as its own task.
+   - Every other strategy except "none" keeps a gap of at least 3.
+3. **Chemistry is now in no pool.** It is still defined in `src/goals.js` (it is one of the brief's six), with a comment
+   saying why, so a later economy change can add it back.
+4. **The store.js source-regex test** (review minor item M5) is unchanged.
