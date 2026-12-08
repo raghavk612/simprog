@@ -2169,6 +2169,74 @@ dialog:has(.huddle) .modal-content {
   }
 }
 
+/* ---- The assistant's advice (views/advice.js) in the timeout huddle and the quarter-break card: the lessons' voice
+   (the gold edge of .coach-line), the assistant's name as its label, each item's read, its reason and its button. ---- */
+.advice {
+  margin: 14px 0 18px;
+  padding: 12px 14px;
+  background: var(--panel-2);
+  border-left: 4px solid var(--score);
+  border-radius: 0 4px 4px 0;
+}
+.modal-content .advice-who {
+  margin: 0 0 8px;
+  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) var(--display);
+  color: var(--ink-3);
+}
+.advice-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.advice-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.advice-item p,
+.advice-none {
+  flex: 1 1 16em;
+  margin: 0;
+  line-height: 1.4;
+}
+.advice-item strong {
+  display: block;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+  color: var(--ink);
+}
+.advice-item p span,
+.advice-none {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  color: var(--ink-2);
+}
+.advice-do {
+  flex: none;
+  min-height: 44px;
+}
+.huddle-option.advised {
+  border-color: var(--score);
+}
+.advised-tag {
+  justify-self: start;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) var(--display);
+  color: var(--on-score);
+  background: var(--score);
+}
+/* While the first game's lesson talks the coach through the huddle (tutorial.js .coach-line), it is the one voice:
+   the advice, its tag and the advised card's edge go. */
+.modal-content:has(> .coach-line[data-lesson='timeout']) :is(.advice, .advised-tag) {
+  display: none;
+}
+.modal-content:has(> .coach-line[data-lesson='timeout']) .huddle-option.advised:not(:hover, :focus-visible) {
+  border-color: var(--line);
+}
+
 /* ---- The judge demo's fast forward on the live game's sideline, under the speed buttons (views/fastBar.js). It is
    drawn only in the demo. ---- */
 .fast-controls {

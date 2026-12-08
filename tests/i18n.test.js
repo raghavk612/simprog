@@ -28,6 +28,7 @@ import { SOUND_KEYS } from '../src/audio.js';
 import { SKILL_TREE } from '../src/skills.js';
 import { ACTIONS } from '../src/keys.js';
 import { HEX_AXES } from '../src/ui/views/profile.js';
+import { ADVICE_KEYS, ADVICE_REASONS } from '../src/advice.js';
 import { STAKES_TAGS } from '../src/stakes.js';
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 // The interface: main.js and everything in src/ui/.
@@ -227,9 +228,10 @@ test('every key built at run time resolves to a string for each value it can tak
     need.push(`log.${v}`);
   for (const v of ['calm', 'belief']) need.push(`timeout.feed.${v}`);
   need.push('timeout.feedPrefix');
-  for (const v of ['counter', 'threes', 'tired', 'boards', 'trailing', 'push', 'balanced'])
-    need.push(`break.s.${v}`);
-  for (const v of ['adjustTactic', 'adjustPace']) need.push(`log.${v}`);
+  // the assistant's advice (src/advice.js): every item and every reason it can give, and its log lines
+  for (const v of ADVICE_KEYS) need.push(`advice.say.${v}`);
+  for (const v of ADVICE_REASONS) need.push(`advice.why.${v}`);
+  for (const v of ['adjustTactic', 'adjustPace', 'adviceTactic', 'advicePace']) need.push(`log.${v}`);
   for (const v of ['dunk', 'three', 'two', 'block', 'steal']) need.push(`hl.kind.${v}`);
   for (const v of ['block', 'steal']) need.push(`hl.def.${v}`);
   for (const [k, d] of Object.entries(DIFFICULTIES))

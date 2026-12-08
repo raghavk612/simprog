@@ -1,0 +1,859 @@
+# Review package: f06aa03..fcfee4f
+
+## Commits
+fcfee4f fix: advice keeps the late press; a called timeout survives the quarter break and leaving Game day
+
+## Files changed
+ .../sdd/2026-12-05-realism-judges/task-6-report.md | 60 ++++++++++++++
+ scripts/e2e/timeout.mjs                            | 94 ++++++++++++++++++++++
+ src/advice.js                                      | 22 +++--
+ src/i18n/locales/en.js                             |  3 +-
+ src/i18n/locales/es.js                             |  3 +-
+ src/i18n/locales/fr.js                             |  4 +-
+ src/i18n/locales/hi.js                             |  3 +-
+ src/i18n/locales/it.js                             |  3 +-
+ src/i18n/locales/ja.js                             |  3 +-
+ src/i18n/locales/zh.js                             |  3 +-
+ src/theme.css                                      |  6 +-
+ src/ui/playback.js                                 | 23 +++++-
+ src/ui/shell.js                                    |  1 +
+ src/ui/timeoutCall.js                              | 13 +++
+ tests/advice.test.js                               | 49 +++++++++--
+ tests/timeoutCall.test.js                          | 38 +++++++++
+ 16 files changed, 301 insertions(+), 27 deletions(-)
+
+## Diff
+diff --git a/.superpowers/sdd/2026-12-05-realism-judges/task-6-report.md b/.superpowers/sdd/2026-12-05-realism-judges/task-6-report.md
+index 1fc17c9..b56042c 100644
+--- a/.superpowers/sdd/2026-12-05-realism-judges/task-6-report.md
++++ b/.superpowers/sdd/2026-12-05-realism-judges/task-6-report.md
+@@ -121,10 +121,70 @@ Status: DONE_WITH_CONCERNS. Commit `d47d482` (feat) on `realism-judges`, on top
+ 7. **Tapping a tactic or tempo item in the huddle** keeps the huddle open and redraws it, because the coach still picks the message. At a break it ends the break, as the old adjustment did.
+ 8. **`model.run`:** I chose level-neutral wording ("Opponents in the elimination games…") over picking the level's run name. It reads well in all 7 languages without grammatical agreement problems.
+ 
+ ## Concerns
+ 
+ - **A 404 in the console in every dev run on Game day.** A response listener from page load did not catch it, so its source is not identified. I have not checked whether it exists at BASE. I assume it predates this task, because nothing I added loads a resource.
+ - **Lessons hold play:** with the walkthrough on, I checked only through an injected `.coach-line`, not with a full lessons run. I did not test whether a called timeout during a lesson card that holds play behaves well, but the timeout lesson only starts between possessions.
+ - **Removed strings:** the `break.s.*` strings are gone. They were the only text of the old suggestions. Their content lives on as `advice.say.*` and `advice.why.*`, with new translations that I wrote myself (es, fr, it, ja, zh, hi) and that no native speaker has read.
+ - **"his" in the `sits` reason:** it follows the existing locale text ("when he guards"). If the program is meant to cover girls' teams, the wording should become neutral.
+ - **The dev server** I started with `npm run dev` was stopped at the background time limit after the checks; it is not needed any more.
++
++## Fix round 1
++
++Responds to `task-6-review.md`. For each fix I wrote the covering test first and saw it fail.
++
++### I1: Pressure/Balanced flip in the last two minutes
++
++`src/advice.js`: a new flag, `latePress`, is true in the final 2:00 when the Kangs are down by an amount inside `ADVICE.press` (3–12).
++
++- While it is true, a foul item (`troubleOut`, `bonus`, `troubleHalf`/`trouble`) offers no Switch to Balanced. It keeps its words with the `sits` or `twoShots` reason.
++- `lateDown` uses the same flag.
++
++New test: "late and down within a press: foul trouble or the bonus never call off the press (no Pressure/Balanced flip)". It covers Q4 1:40, down 6, five team fouls and a player on four fouls.
++- Not pressing gives `[lateDown → Pressure, troubleOut, bonus]`, and the two foul items have no button.
++- Pressing gives `[troubleOut, bonus]` with no tactic action.
++- With 2:30 left, or tied, the foul item offers Balanced again.
++- It failed before the fix.
++
++### I2: a timeout called on the possession that ends a quarter was lost
++
++I chose to **honour the timeout after the break**: the break card opens first, and the huddle opens after Keep going or an adjustment.
++
++- **Decision function:** the choice is now a pure function, `src/ui/timeoutCall.js` `calledTimeout()`. It returns `none`, `wait`, `open` or `drop`.
++- **Waiting for the break:** it waits while a break is due (`breakPending()`) or the break card is being put up or is up. That second case is a new flag, `breakUp` in `playback.js`, set in `quarterBreak()` before its `render()` and cleared in `resumeBreak()`. The old bug came from that `render()` reaching `maybeTimeout` before the card was open.
++- **Button label:** `game.timeoutCalled` is now "Timeout called" in all 7 locales. It stays true through the break, and the button stays disabled with that label until the huddle opens.
++
++Tests:
++- `tests/timeoutCall.test.js`, 4 tests: nothing called; open at the whistle; the break comes first and the timeout is honoured after it; dropped with none left or off Game day. It failed before the module existed.
++- e2e scenario `timeout: called on the possession that ends a quarter, it opens after Keep going`, in the new file `scripts/e2e/timeout.mjs`.
++
++### I3: leaving Game day left the button stuck
++
++`shell.js show()` now clears `ui.timeoutCalled`, next to `ui.closingMatch` and `ui.pendingResult`: the call goes with the possession the coach left. `calledTimeout` also returns `drop` off Game day.
++
++e2e scenario `timeout: called, then Roster, then back: the call went with the possession and the button is free`. It also checks that pressing Timeout then opens the huddle at once.
++
++### Minor findings
++
++- **M1, fixed:** the advice is always headed "Assistant coach" (`adviceWho` returns `advice.who`), whoever is on the staff. The first test was rewritten to cover this.
++- **M2, fixed by saying it:** the call is announced with a new key, `game.timeoutCalledSay`: "Timeout called. The play runs on to the whistle, then the huddle opens." It is in all 7 locales. A paused play still runs on to its whistle.
++- **M3, left in the code:** `who` is still a locale key. It is now documented at `adviceWho`: callers translate it with `t(who)`. The ledger should say so for Task 7 and later.
++- **M4, fixed:** under the lesson's huddle line, `theme.css` resets the advised card's edge to `--line` as well as hiding the advice and its tag. It keeps the hover and focus edges.
++
++### Commands
++
++- `node --test tests/advice.test.js tests/timeoutCall.test.js tests/i18n.test.js`: 34 pass. The new I1, M1 and timeoutCall tests failed before the fixes.
++- `npm test`: `# tests 1126 # pass 1126 # fail 0` (241 s), EXIT 0.
++- `npm run e2e:screens -- --only="timeout:"`: both scenarios ok (34 s).
++  - I also ran them with the old `playback.js` and `shell.js` from `HEAD` swapped back in, keeping the new locale strings. Both FAIL:
++  - Case 1: "still called during the break: {label: 'Timeout huddle · 3 left'} … after Keep going the huddle opens".
++  - Case 2: "the button is free: {label: 'Timeout called', disabled: true}".
++- `npm run e2e:screens -- --only="demo fast|lessons: game day"`: 8 ok, 1 FAIL.
++  - The failure is `lessons: game day (desktop): Got it is on screen…`, on its 2 s "game day opens".
++  - Rerun alone three times: once ok and once FAIL with the fix, and FAIL with the old playback and shell. It is the timing flake the review saw, not this change.
++- Prettier was run on the files changed here, including the locale files `i18n-set` touched.
++
++### Remaining concerns
++
++- The new and changed translations have not been read by native speakers.
++- `lessons: game day (desktop): Got it…` is flaky on this loaded 2-core machine, with and without this fix.
+diff --git a/scripts/e2e/timeout.mjs b/scripts/e2e/timeout.mjs
+new file mode 100644
+index 0000000..066816b
+--- /dev/null
++++ b/scripts/e2e/timeout.mjs
+@@ -0,0 +1,94 @@
++// Scenarios for a timeout called while a possession is drawn (src/ui/playback.js askTimeout, src/ui/timeoutCall.js):
++// the huddle opens at the whistle, after the quarter break that the same whistle brings, and a timeout called on a
++// possession the coach leaves goes with it, so the sideline's Timeout button is free again.
++import * as E from '../../src/engine.js';
++
++const DESKTOP = [1280, 800];
++const LOW = { graphics: 'low' }; // the gym's look plays no part here
++const WHISTLE_MS = 60_000; // one possession drawn at the fastest speed, on a slow machine
++
++// The live save one possession before the end of the 1st quarter.
++const beforeBreak = saves => {
++  const s = structuredClone(saves.live);
++  while (s.match.possession < E.RULES.perQuarter - 1) E.possession(s);
++  return s;
++};
++// The sideline's Timeout button: its words and whether it can be pressed.
++const timeoutButton = page =>
++  page.evaluate(() => {
++    const b = document.querySelector('#app [data-action="timeout"]');
++    return { label: b?.textContent.trim(), disabled: !!b?.disabled };
++  });
++const timeoutsLeft = page =>
++  page.evaluate(() => JSON.parse(localStorage.getItem('kangs-three-season-v2')).match?.timeouts);
++// Next play, then Timeout in the same moment: the timeout is called while that possession is drawn.
++async function callDuringPlay(page) {
++  await page.waitForSelector('#app [data-action="step"]:not([disabled])');
++  await page.evaluate(() => {
++    document.querySelector('#app [data-action="speed"][data-speed="4"]')?.click();
++    document.querySelector('#app [data-action="step"]').click();
++    document.querySelector('#app [data-action="timeout"]').click();
++  });
++}
++
++export const scenarios = [
++  {
++    name: 'timeout: called on the possession that ends a quarter, it opens after Keep going',
++    viewport: DESKTOP,
++    save: beforeBreak,
++    settings: LOW,
++    run: async (page, h) => {
++      h.check(await h.open('game'), 'Game day opens');
++      const before = await timeoutsLeft(page);
++      await callDuringPlay(page);
++      const called = await timeoutButton(page);
++      h.check(
++        called.disabled && called.label === 'Timeout called',
++        `the button says it is called: ${JSON.stringify(called)}`,
++      );
++      await page.waitForSelector('#modal[open] [data-action="break-go"]', { timeout: WHISTLE_MS });
++      h.check(!(await page.$('#modal[open] .huddle')), 'the quarter break comes first');
++      const during = await timeoutButton(page);
++      h.check(during.label === 'Timeout called', `still called during the break: ${JSON.stringify(during)}`);
++      await page.evaluate(() => document.querySelector('#modal [data-action="break-go"]').click());
++      h.check(
++        !!(await page.waitForSelector('#modal[open] .huddle', { timeout: 5_000 }).catch(() => null)),
++        'after Keep going the huddle opens',
++      );
++      h.check(!!(await page.$('#modal .advice')), 'with the assistant’s advice');
++      const after = await timeoutButton(page);
++      h.check(
++        !after.disabled && after.label !== 'Timeout called',
++        `the button is free: ${JSON.stringify(after)}`,
++      );
++      await page.evaluate(() =>
++        document.querySelector('#modal [data-action="huddle"][data-message="calm"]').click(),
++      );
++      h.check((await timeoutsLeft(page)) === before - 1, 'picking a message spends the timeout');
++    },
++  },
++  {
++    name: 'timeout: called, then Roster, then back: the call went with the possession and the button is free',
++    viewport: DESKTOP,
++    save: 'live',
++    settings: LOW,
++    run: async (page, h) => {
++      h.check(await h.open('game'), 'Game day opens');
++      await callDuringPlay(page);
++      h.check((await timeoutButton(page)).label === 'Timeout called', 'the timeout is called');
++      h.check(await h.open('roster'), 'the Roster opens');
++      h.check(await h.open('game'), 'Game day opens again');
++      const back = await timeoutButton(page);
++      h.check(
++        !back.disabled && back.label !== 'Timeout called',
++        `the button is free: ${JSON.stringify(back)}`,
++      );
++      h.check(!(await page.$('#modal[open]')), 'no huddle opens by itself');
++      await page.evaluate(() => document.querySelector('#app [data-action="timeout"]').click());
++      h.check(
++        !!(await page.waitForSelector('#modal[open] .huddle', { timeout: 5_000 }).catch(() => null)),
++        'pressing it opens the huddle at once (nothing is drawn)',
++      );
++    },
++  },
++];
+diff --git a/src/advice.js b/src/advice.js
+index 7067a16..7630ac2 100644
+--- a/src/advice.js
++++ b/src/advice.js
+@@ -5,20 +5,21 @@
+ // It reads the save's match as it stands, which is the game as drawn: the interface opens a timeout only once the
+ // possession being drawn has ended (ui/playback.js askTimeout waits for the whistle) and a quarter break only once its
+ // last possession has been drawn (maybeBreak), so no advice ever reads a possession the gym has not shown yet.
+ //
+ //   lateDown    down 3–12 in the final 2:00 of the 4th quarter or overtime: press
+ //   lateUp      up 1–8 in the final 2:00 at a fast tempo: slow it down
+ //   troubleOut  a Kangs player with four fouls (one more is a foul-out)
+ //   run         the visitors' scoring run (src/crowdTension.js scoringRun: 6–0 or more over the last 4 possessions),
+ //               at a timeout: show belief
+ //   bonus       the Kangs have 5 team fouls this period, so the visitors shoot two on every foul: no reaching
++//               (a foul item eases off the press, except in the final two minutes down by what a press can answer)
+ //   troubleHalf / trouble   three fouls before the half, or in the 3rd quarter
+ //   tired       the rotation's energy under 55: a steady tempo, or at a timeout calm the team
+ //   then the quarter-break reads (engine.js quarterReport): counter, threes, boards, trailing, push, and back to
+ //   balanced when there is little else to say.
+ //
+ // The actions are the controls the coach already has: the system and the tempo (the sideline menu, which changes them
+ // back) and the timeout's two messages. No item repeats the system or tempo already in force, and no two items carry
+ // the same control: a later one keeps its words without the button, or is left out when the button was all it had.
+ import * as E from './engine.js';
+ import { scoringRun } from './crowdTension.js';
+@@ -59,61 +60,66 @@ export const ADVICE_REASONS = [
+   'steady',
+   'calm',
+   'counter',
+   'threes',
+   'boards',
+   'trailing',
+   'push',
+   'balanced',
+ ];
+ 
+-/* Who gives the advice, as a locale key: the hired assistant's role, or the generic assistant coach without one (the
+-   voice of the lessons, so the first game's walkthrough and the advice are one person). */
+-export const adviceWho = s =>
+-  E.staff.some(a => a.key === s?.assistant) ? `staff.${s.assistant}.name` : 'advice.who';
++/* Who gives the advice, as a locale key (callers translate it: t(who)): always the assistant coach, the voice of the
++   lessons, so the first game's walkthrough and the advice are one person, and a hired specialist (a recovery coach)
++   never calls the press. */
++export const adviceWho = () => 'advice.who';
+ 
+ const kindOf = action => (action ? Object.keys(action)[0] : null);
+ 
+ /* { who, items: [{ key, params, action, reason }] }. at: 'timeout' or 'break'. key and reason name the locale strings
+    advice.say.<key> and advice.why.<reason>; action is { tactic }, { pace }, { huddle } (a timeout only) or null. */
+ export function advice(s, { at = 'timeout' } = {}) {
+   const who = adviceWho(s),
+     m = s?.match;
+   if (!m) return { who, items: [] };
+   const timeout = at === 'timeout',
+     clock = liveClock(m),
+     margin = (m.home || 0) - (m.away || 0),
+     late = clock.period >= 4 && clock.sec <= ADVICE.late,
+     pressing = m.tactic === 'pressure',
++    // the final two minutes, down by what a press can answer: the press is the plan, and fouls do not call it off
++    latePress = late && -margin >= ADVICE.press[0] && -margin <= ADVICE.press[1],
+     left = clockText(clock.sec);
+   // candidates in order of urgency: an action (or null), the reason with it, and `info`, the reason when the item has
+   // to stand without its action (none: the action was all it had to say)
+   const cands = [],
+     add = (key, params, action, reason, info) => cands.push({ key, params, action, reason, info });
+ 
+-  if (late && -margin >= ADVICE.press[0] && -margin <= ADVICE.press[1] && !pressing)
+-    add('lateDown', { n: -margin, clock: left }, { tactic: 'pressure' }, 'press');
++  if (latePress && !pressing) add('lateDown', { n: -margin, clock: left }, { tactic: 'pressure' }, 'press');
+   if (late && margin >= ADVICE.hold[0] && margin <= ADVICE.hold[1] && m.pace === 'fast')
+     add('lateUp', { n: margin, clock: left }, { pace: 'steady' }, 'hold');
+ 
+   // the Kangs player in the worst foul trouble (engine.js inTrouble: four, or three before the 4th quarter)
+   const out = m.out || [],
+     worst = (s.players || [])
+       .map(p => ({ p, pf: m.pf?.[p.id] || 0 }))
+       .filter(x => x.pf < E.RULES.foulOut && !out.includes(x.p.id) && E.inTrouble(x.pf, m))
+       .sort((a, b) => b.pf - a.pf || (b.p.minutes || 0) - (a.p.minutes || 0))[0];
+   const trouble = worst && {
+     key: worst.pf >= E.RULES.foulOut - 1 ? 'troubleOut' : clock.period <= 2 ? 'troubleHalf' : 'trouble',
+     params: { name: worst.p.name, num: worst.p.number, pf: worst.pf },
+   };
+-  const easeOff = (key, params, info) =>
+-    add(key, params, pressing ? { tactic: 'balanced' } : null, pressing ? 'pressFouls' : info, info);
++  // a foul item: ease off the press, which draws fouls, unless the late game needs it (lateDown would only ask for
++  // it back at the next timeout)
++  const easeOff = (key, params, info) => {
++    const ease = pressing && !latePress;
++    add(key, params, ease ? { tactic: 'balanced' } : null, ease ? 'pressFouls' : info, info);
++  };
+   if (trouble?.key === 'troubleOut') easeOff(trouble.key, trouble.params, 'sits');
+ 
+   const run = timeout ? scoringRun(m) : null;
+   if (run?.team === 'away') add('run', { n: run.points }, { huddle: 'belief' }, 'belief');
+ 
+   const fouls = E.teamFouls(m, 'home');
+   if (fouls >= E.RULES.bonus) easeOff('bonus', { n: fouls }, 'twoShots');
+   if (trouble && trouble.key !== 'troubleOut') easeOff(trouble.key, trouble.params, 'sits');
+ 
+   const active = (s.players || []).filter(p => p.minutes > 0 && !out.includes(p.id)),
+diff --git a/src/i18n/locales/en.js b/src/i18n/locales/en.js
+index b869f14..732c0e0 100644
+--- a/src/i18n/locales/en.js
++++ b/src/i18n/locales/en.js
+@@ -503,21 +503,22 @@ export default {
+       inbox: 'Answer the coach’s inbox first.',
+       lineup: 'Pick five starters and assign 160 minutes first.',
+     },
+     teamSkill: 'Team skill',
+     odds: {
+       favoured: 'Favoured',
+       even: 'Even',
+       underdog: 'Underdog',
+     },
+     planLocked: 'The game is over, so the system and tempo are set for the final play.',
+-    timeoutCalled: 'Timeout at the whistle',
++    timeoutCalled: 'Timeout called',
++    timeoutCalledSay: 'Timeout called. The play runs on to the whistle, then the huddle opens.',
+   },
+   tactic: {
+     balanced: 'Balanced',
+     zone: 'Zone / closeouts',
+     pressure: 'Pressure defense',
+     perimeter: 'Spread / shoot threes',
+   },
+   pace: { steady: 'Steady', fast: 'Fast break' },
+   style: { perimeter: 'Perimeter', paint: 'Paint', transition: 'Transition' },
+   shot: {
+diff --git a/src/i18n/locales/es.js b/src/i18n/locales/es.js
+index 3284656..3f67a8c 100644
+--- a/src/i18n/locales/es.js
++++ b/src/i18n/locales/es.js
+@@ -505,21 +505,22 @@ export default {
+       inbox: 'Responde primero a la bandeja del entrenador.',
+       lineup: 'Elige primero cinco titulares y asigna 160 minutos.',
+     },
+     teamSkill: 'Nivel del equipo',
+     odds: {
+       favoured: 'Favoritos',
+       even: 'Parejo',
+       underdog: 'En desventaja',
+     },
+     planLocked: 'El partido ha terminado: el sistema y el ritmo quedan fijados para la última jugada.',
+-    timeoutCalled: 'Tiempo muerto al pitido',
++    timeoutCalled: 'Tiempo muerto pedido',
++    timeoutCalledSay: 'Tiempo muerto pedido. La jugada sigue hasta el pitido y luego se abre la reunión.',
+   },
+   tactic: {
+     balanced: 'Equilibrado',
+     zone: 'Zona / cierres',
+     pressure: 'Defensa presionante',
+     perimeter: 'Abrir la cancha / tiros de tres',
+   },
+   pace: { steady: 'Constante', fast: 'Contraataque' },
+   style: { perimeter: 'Perímetro', paint: 'Pintura', transition: 'Transición' },
+   shot: {
+diff --git a/src/i18n/locales/fr.js b/src/i18n/locales/fr.js
+index c8325de..5aab5a8 100644
+--- a/src/i18n/locales/fr.js
++++ b/src/i18n/locales/fr.js
+@@ -505,21 +505,23 @@ export default {
+       inbox: 'Répondez d’abord à la boîte de réception du coach.',
+       lineup: 'Choisissez d’abord cinq titulaires et attribuez 160 minutes.',
+     },
+     teamSkill: 'Niveau d’équipe',
+     odds: {
+       favoured: 'Favoris',
+       even: 'Équilibré',
+       underdog: 'Outsiders',
+     },
+     planLocked: 'Le match est terminé : le système et le tempo sont fixés pour la dernière action.',
+-    timeoutCalled: 'Temps mort au coup de sifflet',
++    timeoutCalled: 'Temps mort demandé',
++    timeoutCalledSay:
++      'Temps mort demandé. L’action continue jusqu’au coup de sifflet, puis le caucus s’ouvre.',
+   },
+   tactic: {
+     balanced: 'Équilibré',
+     zone: 'Zone / sorties sur les tireurs',
+     pressure: 'Défense de pression',
+     perimeter: 'Écarter le jeu / tirs à trois points',
+   },
+   pace: { steady: 'Régulier', fast: 'Contre-attaque' },
+   style: { perimeter: 'Périmètre', paint: 'Raquette', transition: 'Transition' },
+   shot: {
+diff --git a/src/i18n/locales/hi.js b/src/i18n/locales/hi.js
+index c27db1f..7d9744a 100644
+--- a/src/i18n/locales/hi.js
++++ b/src/i18n/locales/hi.js
+@@ -499,21 +499,22 @@ export default {
+       inbox: 'पहले कोच के इनबॉक्स का जवाब दें।',
+       lineup: 'पहले पाँच स्टार्टर चुनें और 160 मिनट बाँटें।',
+     },
+     teamSkill: 'टीम कौशल',
+     odds: {
+       favoured: 'बढ़त में',
+       even: 'बराबरी',
+       underdog: 'कमज़ोर पक्ष',
+     },
+     planLocked: 'मैच खत्म हो चुका है, इसलिए आख़िरी प्ले के लिए सिस्टम और टेम्पो तय हैं।',
+-    timeoutCalled: 'अगली सीटी पर टाइमआउट',
++    timeoutCalled: 'टाइमआउट माँगा गया',
++    timeoutCalledSay: 'टाइमआउट माँगा गया। खेल सीटी तक चलता रहेगा, फिर हडल शुरू होगा।',
+   },
+   tactic: {
+     balanced: 'संतुलित',
+     zone: 'ज़ोन / क्लोज़आउट',
+     pressure: 'दबाव वाला डिफ़ेंस',
+     perimeter: 'फैलाव / तीन-अंकीय शॉट',
+   },
+   pace: { steady: 'स्थिर', fast: 'फ़ास्ट ब्रेक' },
+   style: { perimeter: 'पेरिमीटर', paint: 'पेंट', transition: 'ट्रांज़िशन' },
+   shot: {
+diff --git a/src/i18n/locales/it.js b/src/i18n/locales/it.js
+index 5b1d46f..86e816f 100644
+--- a/src/i18n/locales/it.js
++++ b/src/i18n/locales/it.js
+@@ -505,21 +505,22 @@ export default {
+       inbox: 'Rispondi prima alla casella dell’allenatore.',
+       lineup: 'Scegli prima cinque titolari e assegna 160 minuti.',
+     },
+     teamSkill: 'Livello squadra',
+     odds: {
+       favoured: 'Favoriti',
+       even: 'Equilibrato',
+       underdog: 'Sfavoriti',
+     },
+     planLocked: 'La partita è finita: sistema e ritmo restano fissati per l’ultima azione.',
+-    timeoutCalled: 'Timeout al fischio',
++    timeoutCalled: 'Timeout chiamato',
++    timeoutCalledSay: 'Timeout chiamato. L’azione continua fino al fischio, poi si apre il colloquio.',
+   },
+   tactic: {
+     balanced: 'Equilibrato',
+     zone: 'Zona / chiusure',
+     pressure: 'Difesa a pressione',
+     perimeter: 'Spaziare / tiri da tre',
+   },
+   pace: { steady: 'Costante', fast: 'Contropiede' },
+   style: { perimeter: 'Perimetro', paint: 'Area', transition: 'Transizione' },
+   shot: {
+diff --git a/src/i18n/locales/ja.js b/src/i18n/locales/ja.js
+index 73ceb20..3f7fd67 100644
+--- a/src/i18n/locales/ja.js
++++ b/src/i18n/locales/ja.js
+@@ -497,21 +497,22 @@ export default {
+       inbox: '先にコーチの受信箱に答えましょう。',
+       lineup: '先に先発5人を選び、160分を割り当てましょう。',
+     },
+     teamSkill: 'チームスキル',
+     odds: {
+       favoured: '優勢',
+       even: '互角',
+       underdog: '劣勢',
+     },
+     planLocked: '試合は終了しました。最後のプレーではシステムとテンポを変更できません。',
+-    timeoutCalled: '次の笛でタイムアウト',
++    timeoutCalled: 'タイムアウト要求済み',
++    timeoutCalledSay: 'タイムアウトを要求しました。プレーは笛まで続き、そのあとハドルが始まります。',
+   },
+   tactic: {
+     balanced: 'バランス',
+     zone: 'ゾーン / クローズアウト',
+     pressure: 'プレッシャーディフェンス',
+     perimeter: 'スペーシング / スリー重視',
+   },
+   pace: { steady: 'じっくり', fast: '速攻' },
+   style: { perimeter: '外角中心', paint: 'インサイド中心', transition: 'トランジション中心' },
+   shot: {
+diff --git a/src/i18n/locales/zh.js b/src/i18n/locales/zh.js
+index 6ff4898..689eee8 100644
+--- a/src/i18n/locales/zh.js
++++ b/src/i18n/locales/zh.js
+@@ -475,21 +475,22 @@ export default {
+       inbox: '请先处理教练收件箱。',
+       lineup: '请先选出五名首发并分配 160 分钟。',
+     },
+     teamSkill: '球队技术',
+     odds: {
+       favoured: '占优',
+       even: '势均力敌',
+       underdog: '处于下风',
+     },
+     planLocked: '比赛已结束，最后一次进攻的体系和节奏不能再更改。',
+-    timeoutCalled: '死球时暂停',
++    timeoutCalled: '已请求暂停',
++    timeoutCalledSay: '已请求暂停。这次进攻会打到哨响，然后开始暂停商议。',
+   },
+   tactic: { balanced: '均衡', zone: '联防 / 补防', pressure: '压迫防守', perimeter: '拉开空间 / 投三分' },
+   pace: { steady: '稳健', fast: '快攻' },
+   style: { perimeter: '外线', paint: '内线', transition: '转换' },
+   shot: {
+     catch: '接球三分',
+     pullup: '运球急停跳投',
+     stepback: '后撤步三分',
+     drive: '变向上篮',
+     floater: '行进间抛投',
+diff --git a/src/theme.css b/src/theme.css
+index db51fb0..ca51ab2 100644
+--- a/src/theme.css
++++ b/src/theme.css
+@@ -2221,24 +2221,28 @@ dialog:has(.huddle) .modal-content {
+   border-color: var(--score);
+ }
+ .advised-tag {
+   justify-self: start;
+   padding: 2px 8px;
+   border-radius: 4px;
+   font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) var(--display);
+   color: var(--on-score);
+   background: var(--score);
+ }
+-/* While the first game's lesson talks the coach through the huddle (tutorial.js .coach-line), it is the one voice. */
++/* While the first game's lesson talks the coach through the huddle (tutorial.js .coach-line), it is the one voice:
++   the advice, its tag and the advised card's edge go. */
+ .modal-content:has(> .coach-line[data-lesson='timeout']) :is(.advice, .advised-tag) {
+   display: none;
+ }
++.modal-content:has(> .coach-line[data-lesson='timeout']) .huddle-option.advised:not(:hover, :focus-visible) {
++  border-color: var(--line);
++}
+ 
+ /* ---- The judge demo's fast forward on the live game's sideline, under the speed buttons (views/fastBar.js). It is
+    drawn only in the demo. ---- */
+ .fast-controls {
+   margin: 14px 0 0;
+ }
+ .fast-controls > span {
+   display: block;
+   margin-bottom: 4px;
+   color: var(--ink-3);
+diff --git a/src/ui/playback.js b/src/ui/playback.js
+index 820a026..33a6ebf 100644
+--- a/src/ui/playback.js
++++ b/src/ui/playback.js
+@@ -14,20 +14,21 @@ import { issueText, esc, fgPct, html, btn, shot, phase, speedLabel, svg, kbd } f
+ import { arena, modal, $ } from './page.js';
+ import { setCamera, render, applyArena, go } from './shell.js';
+ import { show } from './dialogs.js';
+ import { whyHtml, paintBug } from './screens/game.js';
+ import { bugModel, foulNote, periodName, bugNight } from './views/scoreBug.js';
+ import { callPlay, feedRows } from './views/playFeed.js';
+ import { result } from './screens/results.js';
+ import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
+ import { advice, applyAdvice } from '../advice.js';
+ import { adviceHtml, advisedHuddle } from './views/advice.js';
++import { calledTimeout } from './timeoutCall.js';
+ import { announceKits, notify, releaseToasts } from './toast.js';
+ import * as F from './fastsim.js';
+ 
+ let cued = ''; // the last play read out, so each is read once
+ // The judge demo's key moments: the instant possessions since the last drawn one (what the next line says was simmed).
+ let skipped = [];
+ // Key moments stops: Watch live, Next play, a sim, tip-off. Nothing is left over for the next time it starts.
+ function stopKeys() {
+   ui.keyMoments = false;
+   skipped = [];
+@@ -46,20 +47,21 @@ export function tipOff() {
+   ui.lastWhy = '';
+   ui.auto = false;
+   ui.timeoutCalled = false;
+   resetFast();
+   arena.clear();
+   setCamera('auto');
+ }
+ // Quarter break after possessions 16, 32 and 48: only a pause in the interface, the simulation is not touched. Watch live stops here and resumes on "Keep going".
+ let breakSeen = '';
+ let breakAuto = false;
++let breakUp = false; // the quarter break's card is being put up or is up (a called timeout waits for it)
+ // The game sits on a quarter-break possession whose dialog has not opened yet (the lessons wait for it).
+ export function breakPending() {
+   const m = state?.match;
+   return !!m && E.BREAKS.includes(m.possession) && breakSeen !== `${m.seedStart}|${m.possession}`;
+ }
+ function maybeBreak() {
+   const m = state?.match;
+   if (
+     !m ||
+     ui.replayEvent ||
+@@ -69,20 +71,21 @@ function maybeBreak() {
+     breakSeen === `${m.seedStart}|${m.possession}`
+   )
+     return;
+   quarterBreak();
+ }
+ function quarterBreak() {
+   const m = state.match,
+     r = E.quarterReport(state);
+   if (!m || !r) return;
+   breakSeen = `${m.seedStart}|${m.possession}`;
++  breakUp = true;
+   breakAuto = ui.auto;
+   ui.auto = false;
+   const o = E.opponent(state),
+     H = r.teams.home,
+     A = r.teams.away,
+     us = esc(up(t('game.kangs'))),
+     them = esc(up(o.opponent)),
+     rows = [
+       ['fg', fgPct(H.fgm, H.fga), fgPct(A.fgm, A.fga)],
+       ['tp', fgPct(H.tpm, H.tpa), fgPct(A.tpm, A.tpa)],
+@@ -105,20 +108,21 @@ function quarterBreak() {
+             ${rows.map(([k, a, b]) => `<tr><td>${t(`box.${k}`)}</td><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}
+           </tbody>
+         </table>
+       </div>
+       ${adviceHtml(advice(state, { at: 'break' }), 'break')}
+       ${btn(t('break.keep'), 'break-go', 'primary wide break-go')}`,
+   );
+   releaseToasts(); // what waited during the quarter shows over the break
+ }
+ export function resumeBreak() {
++  breakUp = false;
+   arena.paused = false;
+   if (breakAuto) {
+     ui.auto = true;
+     ui.gap = 0;
+   }
+   breakAuto = false;
+ }
+ // The crowd reacts to big plays: it roars for the Kangs' threes, dunks and blocks, and groans for the visitors'.
+ function crowdReaction(c) {
+   const big = F.bigShot(c);
+@@ -510,31 +514,42 @@ function huddleOption(id, n, side, advised) {
+ /* "Timeout": the huddle opens between possessions. Pressed while a possession is drawn, the timeout is called and
+    the huddle opens at its whistle (maybeTimeout), so the advice in it reads the game as the gym has shown it and never
+    the possession still on its way. A quarter break that the same whistle brings comes first. */
+ export function askTimeout() {
+   ui.auto = false;
+   if (!state?.match || !(state.match.timeouts > 0)) return;
+   if (arena.isPlaying() && !ui.replayEvent && drawingLive(state.match)) {
+     ui.timeoutCalled = true;
+     arena.paused = false; // a paused possession plays on to its whistle
+     render();
+-    announce(t('game.timeoutCalled'));
++    announce(t('game.timeoutCalledSay'));
+     return;
+   }
+   huddle();
+ }
+-// The called timeout, once nothing is drawn and no other dialog is open (after the quarter break, if one came).
++// The called timeout, once nothing is drawn and no other dialog is open; a quarter break that the same whistle brings
++// comes first (its redraw runs this before its card is open, so breakUp waits too) and the huddle opens after it
++// (timeoutCall.js calledTimeout).
+ function maybeTimeout() {
+-  if (!ui.timeoutCalled || modal.open || view !== 'game' || arena.isPlaying()) return;
++  const due = calledTimeout({
++    called: ui.timeoutCalled,
++    timeouts: state?.match?.timeouts,
++    view,
++    modalOpen: modal.open,
++    playing: arena.isPlaying(),
++    breakPending: breakPending(),
++    breakOpen: breakUp,
++  });
++  if (due === 'none' || due === 'wait') return;
+   ui.timeoutCalled = false;
+   render(); // the sideline's Timeout button says it is no longer waiting
+-  if (state?.match?.timeouts > 0) huddle();
++  if (due === 'open') huddle();
+ }
+ // The huddle: the assistant's advice, then the two messages (one of them marked when the advice points at it).
+ function huddle(redraw = false) {
+   ui.timeoutCalled = false;
+   const h = E.huddlePreview(state),
+     model = advice(state, { at: 'timeout' }),
+     pick = advisedHuddle(model),
+     tip = model.items.find(x => x.action?.huddle);
+   const pips = Array.from(
+     { length: h.total },
+diff --git a/src/ui/shell.js b/src/ui/shell.js
+index 84ca7cf..1361d9c 100644
+--- a/src/ui/shell.js
++++ b/src/ui/shell.js
+@@ -527,20 +527,21 @@ function show(v) {
+   if (v === 'landing' && demo) {
+     leaveDemo();
+     notify(t('demo.closed'), { type: 'info', title: t('demo.jumpedTitle') });
+   }
+   if (v !== 'roster') ui.rosterPick = null; // a bench player picked on the Roster's court is picked there only
+   setView(v);
+   ui.auto = false;
+   arena.clear();
+   ui.closingMatch = null;
+   ui.pendingResult = null;
++  ui.timeoutCalled = false; // a timeout called on a possession the coach left goes with it (playback.js askTimeout)
+   ui.replayEvent = null;
+   ui.replayOpp = '';
+   $('#toast')
+     ?.querySelectorAll('.toast-card.error')
+     .forEach(c => c.remove());
+   render();
+   window.scrollTo(0, 0);
+   if (v === 'locker') arena.setView('court');
+   else if (v === 'staff') arena.setView('office');
+   else
+diff --git a/src/ui/timeoutCall.js b/src/ui/timeoutCall.js
+new file mode 100644
+index 0000000..99a875b
+--- /dev/null
++++ b/src/ui/timeoutCall.js
+@@ -0,0 +1,13 @@
++// A timeout called while a possession is drawn (playback.js askTimeout): its huddle opens at the whistle, so the
++// assistant's advice in it reads only what the gym has shown. No DOM, so tests read it.
++//   none   nothing called
++//   wait   the possession is still drawn, a dialog is open, or a quarter break is due or up (the break that the same
++//          whistle brings comes first, and the timeout is honoured after it)
++//   open   open the huddle now
++//   drop   no timeouts left, or the coach left Game day (the possession went on without the huddle)
++export function calledTimeout({ called, timeouts, view, modalOpen, playing, breakPending, breakOpen }) {
++  if (!called) return 'none';
++  if (!(timeouts > 0) || view !== 'game') return 'drop';
++  if (playing || modalOpen || breakPending || breakOpen) return 'wait';
++  return 'open';
++}
+diff --git a/tests/advice.test.js b/tests/advice.test.js
+index ddba397..12a2898 100644
+--- a/tests/advice.test.js
++++ b/tests/advice.test.js
+@@ -44,31 +44,31 @@ function visitorsRun(s, points) {
+     number: m.possession - points.length + i + 1,
+     home: m.home,
+     visitor: m.away,
+     plays: [
+       { team: 'home', outcome: 'miss', points: 0 },
+       { team: 'away', outcome: a ? 'made' : 'miss', points: a },
+     ],
+   }));
+ }
+ 
+-test('no game, no advice; the assistant hired gives it, else the generic assistant coach', () => {
++test('no game, no advice; always the assistant coach, whoever is on the staff (one voice with the lessons)', () => {
+   const s = E.createGame(data, 'Advice', 'standard', 42);
+   assert.deepEqual(advice(s), { who: 'advice.who', items: [] });
+   assert.equal(adviceWho(s), 'advice.who');
+-  s.assistant = 'recovery';
+-  assert.equal(adviceWho(s), 'staff.recovery.name');
+-  s.assistant = 'forged';
+-  assert.equal(adviceWho(s), 'advice.who');
++  for (const k of ['recovery', 'development', 'culture', 'forged']) {
++    s.assistant = k;
++    assert.equal(adviceWho(s), 'advice.who', k);
++  }
+   const q = quiet();
+-  q.assistant = 'culture';
+-  assert.equal(advice(q).who, 'staff.culture.name');
++  q.assistant = 'recovery';
++  assert.equal(advice(q).who, 'advice.who');
+ });
+ 
+ test('a quiet game: nothing to change, at a timeout or a break', () => {
+   const s = quiet();
+   assert.deepEqual(advice(s).items, []);
+   assert.deepEqual(advice(s, { at: 'break' }).items, []);
+ });
+ 
+ test('down 6 with under two minutes left: press, unless already pressing', () => {
+   const s = quiet(63),
+@@ -92,20 +92,55 @@ test('down 6 with under two minutes left: press, unless already pressing', () =>
+     [44, 100],
+     [33, 100],
+     [40, ADVICE.late + 1],
+   ]) {
+     m.home = home;
+     m.clock = { period: 4, sec };
+     assert.ok(!keys(advice(s)).includes('lateDown'), `${home}–46 at ${sec}s`);
+   }
+ });
+ 
++test('late and down within a press: foul trouble or the bonus never call off the press (no Pressure/Balanced flip)', () => {
++  const s = quiet(63),
++    m = s.match,
++    p = starter(s);
++  m.clock = { period: 4, sec: 100 };
++  m.home = 40;
++  m.away = 46;
++  m.fouls.home[3] = 5;
++  m.pf[p.id] = 4;
++  // not pressing: press, and the fouls are said without a button
++  let r = advice(s);
++  assert.deepEqual(keys(r), ['lateDown', 'troubleOut', 'bonus']);
++  assert.deepEqual(r.items[0].action, { tactic: 'pressure' });
++  assert.ok(r.items.slice(1).every(x => x.action === null));
++  // the coach takes it; the next timeout does not take it back
++  m.tactic = 'pressure';
++  r = advice(s);
++  assert.deepEqual(keys(r), ['troubleOut', 'bonus']);
++  assert.ok(!r.items.some(x => x.action?.tactic), 'no Switch to Balanced while the late press is the plan');
++  assert.deepEqual(
++    r.items.map(x => x.reason),
++    ['sits', 'twoShots'],
++  );
++  // with more than two minutes left, or out of the press's range, easing off the press is advice again
++  m.clock = { period: 4, sec: ADVICE.late + 30 };
++  assert.deepEqual(item(advice(s), 'troubleOut').action, { tactic: 'balanced' });
++  m.clock = { period: 4, sec: 100 };
++  m.home = 46;
++  assert.deepEqual(
++    item(advice(s), 'troubleOut').action,
++    { tactic: 'balanced' },
++    'tied late: no press to keep',
++  );
++});
++
+ test('up 4 late at a fast tempo: slow it down; at a steady tempo there is nothing to say', () => {
+   const s = quiet(63),
+     m = s.match;
+   m.clock = { period: 4, sec: 90 };
+   m.home = 50;
+   m.away = 46;
+   m.pace = 'fast';
+   const a = item(advice(s), 'lateUp');
+   assert.deepEqual(a.action, { pace: 'steady' });
+   assert.deepEqual(a.params, { n: 4, clock: '1:30' });
+diff --git a/tests/timeoutCall.test.js b/tests/timeoutCall.test.js
+new file mode 100644
+index 0000000..e33779a
+--- /dev/null
++++ b/tests/timeoutCall.test.js
+@@ -0,0 +1,38 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { calledTimeout } from '../src/ui/timeoutCall.js';
++// A timeout called while a possession is drawn (ui/playback.js askTimeout): when its huddle opens, waits or is dropped.
++const at = o =>
++  calledTimeout({
++    called: true,
++    timeouts: 3,
++    view: 'game',
++    modalOpen: false,
++    playing: false,
++    breakPending: false,
++    breakOpen: false,
++    ...o,
++  });
++
++test('nothing called, nothing to do', () => {
++  assert.equal(calledTimeout({ called: false, timeouts: 3, view: 'game' }), 'none');
++});
++test('at the whistle: the huddle opens once nothing is drawn and no dialog is open', () => {
++  assert.equal(at({ playing: true }), 'wait');
++  assert.equal(at({ modalOpen: true }), 'wait');
++  assert.equal(at({}), 'open');
++});
++test('the whistle that ends a quarter: the break comes first, and the timeout is honoured after it', () => {
++  // the break is due but its card not open yet (the redraw before it opens runs this check too)
++  assert.equal(at({ breakPending: true }), 'wait');
++  // the break card is being put up or is up
++  assert.equal(at({ breakOpen: true }), 'wait');
++  assert.equal(at({ breakOpen: true, modalOpen: true }), 'wait');
++  // Keep going (or an adjustment): the huddle opens
++  assert.equal(at({}), 'open');
++});
++test('a timeout with none left, or with the coach gone from Game day, is dropped', () => {
++  assert.equal(at({ timeouts: 0 }), 'drop');
++  assert.equal(at({ view: 'roster' }), 'drop');
++  assert.equal(at({ view: 'roster', playing: true }), 'drop');
++});

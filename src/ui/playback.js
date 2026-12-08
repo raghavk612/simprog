@@ -19,6 +19,9 @@ import { bugModel, foulNote, periodName, bugNight } from './views/scoreBug.js';
 import { callPlay, feedRows } from './views/playFeed.js';
 import { result } from './screens/results.js';
 import { startingPlan, DEFAULT_PLAN } from './views/gameday.js';
+import { advice, applyAdvice } from '../advice.js';
+import { adviceHtml, advisedHuddle } from './views/advice.js';
+import { calledTimeout, breakGate } from './timeoutCall.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
 import * as F from './fastsim.js';
 
@@ -43,6 +46,7 @@ export function tipOff() {
   ui.gamePlan = { ...DEFAULT_PLAN };
   ui.lastWhy = '';
   ui.auto = false;
+  ui.timeoutCalled = false;
   resetFast();
   arena.clear();
   setCamera('auto');
@@ -50,6 +54,7 @@ export function tipOff() {
 // Quarter break after possessions 16, 32 and 48: only a pause in the interface, the simulation is not touched. Watch live stops here and resumes on "Keep going".
 let breakSeen = '';
 let breakAuto = false;
+const breakCard = breakGate(); // the quarter break's card is being put up or is up (a called timeout waits for it)
 // The game sits on a quarter-break possession whose dialog has not opened yet (the lessons wait for it).
 export function breakPending() {
   const m = state?.match;
@@ -73,6 +78,7 @@ function quarterBreak() {
     r = E.quarterReport(state);
   if (!m || !r) return;
   breakSeen = `${m.seedStart}|${m.possession}`;
+  breakCard.start();
   breakAuto = ui.auto;
   ui.auto = false;
   const o = E.opponent(state),
@@ -85,13 +91,6 @@ function quarterBreak() {
       ['tp', fgPct(H.tpm, H.tpa), fgPct(A.tpm, A.tpa)],
       ...['reb', 'ast', 'stl', 'blk'].map(k => [k, H[k], A[k]]),
     ];
-  const sg = r.suggestions
-    .map(x => {
-      const pr = { ...x.p };
-      if (x.tactic) pr.tactic = t(`tactic.${x.tactic}`);
-      return `<button class="choice break-adjust" data-action="break-adjust" data-id="${x.id}"><strong>${t(`break.s.${x.id}`, pr)}</strong><span>${x.tactic ? t('break.toTactic', { tactic: t(`tactic.${x.tactic}`) }) : t('break.toPace', { pace: t(`pace.${x.pace}`) })}</span></button>`;
-    })
-    .join('');
   render();
   show(
     html`
@@ -110,8 +109,7 @@ function quarterBreak() {
           </tbody>
         </table>
       </div>
-      <h3>${t('break.suggested')}</h3>
-      ${sg || `<p>${t('break.none')}</p>`}
+      ${adviceHtml(advice(state, { at: 'break' }), 'break')}
       ${btn(t('break.keep'), 'break-go', 'primary wide break-go')}`,
   );
   releaseToasts(); // what waited during the quarter shows over the break
@@ -284,10 +282,14 @@ export function syncPresentation(p) {
   const next = $('[data-action="step"]');
   if (next) next.disabled = arena.isPlaying() || !!ui.closingMatch;
   if (p.done && ui.pendingResult !== null) openResult(ui.pendingResult);
-  else if (p.done) maybeBreak();
+  else if (p.done) {
+    maybeBreak();
+    maybeTimeout();
+  }
 }
 function openResult(index) {
   arena.crowdLevel = null;
+  ui.timeoutCalled = false;
   ui.pendingResult = null;
   ui.closingMatch = null;
   ui.auto = false;
@@ -424,6 +426,7 @@ function landFast(events, reason, say = true) {
   }
   render();
   maybeBreak();
+  maybeTimeout();
 }
 // "Sim to next decision" (final: "Sim to final"). A clip still on the court is cut short: its possession is already
 // played. When that clip ended a quarter, the break comes first, as it is the next decision.
@@ -489,11 +492,13 @@ const HUDDLE_ICONS = {
     '<path d="M12 21.5c-4 0-7-2.8-7-6.6 0-3.9 3.3-5.6 3.9-9.4 2.5 1.6 3.4 3.8 3.4 5.7 1-.6 1.7-1.8 1.9-3 2.6 2 4.8 4.4 4.8 6.9 0 3.7-3 6.4-7 6.4z"/>',
 };
 // One message as a choice card: its icon, name, the words said, and the team average it moves (now → after).
-function huddleOption(id, n, side) {
+// advised: the advice item that points at this message (its id describes the card, and the card says so).
+function huddleOption(id, n, side, advised) {
   return html`
-    <button type="button" class="huddle-option ${id}" data-action="huddle" data-message="${id}" data-pick ${n === 1 ? 'autofocus' : ''}>
+    <button type="button" class="huddle-option ${id}${advised ? ' advised' : ''}" data-action="huddle" data-message="${id}" data-pick ${n === 1 ? 'autofocus' : ''} ${advised ? `aria-describedby="advice-${advised}"` : ''}>
       <span class="huddle-icon">${svg(HUDDLE_ICONS[id])}</span>
       <span class="huddle-text">
+        ${advised ? `<span class="advised-tag">${t('advice.advised')}</span>` : ''}
         <strong>${t(`timeout.${id}Name`)}</strong>
         <span class="huddle-quote">${t(`timeout.${id}Quote`)}</span>
         <span class="huddle-stat">
@@ -505,9 +510,46 @@ function huddleOption(id, n, side) {
       ${kbd(String(n))}
     </button>`;
 }
+/* "Timeout": the huddle opens between possessions. Pressed while a possession is drawn, the timeout is called and
+   the huddle opens at its whistle (maybeTimeout), so the advice in it reads the game as the gym has shown it and never
+   the possession still on its way. A quarter break that the same whistle brings comes first. */
 export function askTimeout() {
   ui.auto = false;
-  const h = E.huddlePreview(state);
+  if (!state?.match || !(state.match.timeouts > 0)) return;
+  if (arena.isPlaying() && !ui.replayEvent && drawingLive(state.match)) {
+    ui.timeoutCalled = true;
+    arena.paused = false; // a paused possession plays on to its whistle
+    render();
+    announce(t('game.timeoutCalledSay'));
+    return;
+  }
+  huddle();
+}
+// The called timeout, once nothing is drawn and no other dialog is open; a quarter break that the same whistle brings
+// comes first (its redraw runs this before its card is open, so breakCard waits too) and the huddle opens after it
+// (timeoutCall.js calledTimeout).
+function maybeTimeout() {
+  const due = calledTimeout({
+    called: ui.timeoutCalled,
+    timeouts: state?.match?.timeouts,
+    view,
+    modalOpen: modal.open,
+    playing: arena.isPlaying(),
+    breakPending: breakPending(),
+    breakOpen: breakCard.up,
+  });
+  if (due === 'none' || due === 'wait') return;
+  ui.timeoutCalled = false;
+  render(); // the sideline's Timeout button says it is no longer waiting
+  if (due === 'open') huddle();
+}
+// The huddle: the assistant's advice, then the two messages (one of them marked when the advice points at it).
+function huddle(redraw = false) {
+  ui.timeoutCalled = false;
+  const h = E.huddlePreview(state),
+    model = advice(state, { at: 'timeout' }),
+    pick = advisedHuddle(model),
+    tip = model.items.find(x => x.action?.huddle);
   const pips = Array.from(
     { length: h.total },
     (_, i) => `<span class="pip${i < h.left ? ' on' : ''}"></span>`,
@@ -522,28 +564,47 @@ export function askTimeout() {
           </span>
         </div>
         <h1>${t('timeout.title')}</h1>
+        ${adviceHtml(model, 'timeout')}
         <p class="huddle-sub">${t('timeout.pick', { n: h.boost })}</p>
         <div class="huddle-options">
-          ${huddleOption('calm', 1, h.calm)} ${huddleOption('belief', 2, h.belief)}
+          ${huddleOption('calm', 1, h.calm, pick === 'calm' && tip.key)}
+          ${huddleOption('belief', 2, h.belief, pick === 'belief' && tip.key)}
         </div>
       </div>`,
   );
+  if (redraw) modal.querySelector('[data-action="huddle"]')?.focus({ preventScroll: true });
 }
-// Quarter break: "Keep going", or one of the suggested adjustments.
+// One tap on an advice item: its system or tempo, set as the sideline menu sets it (the menu changes it back). At a
+// quarter break the break ends, as with any adjustment; in the huddle the coach still picks the message, so the huddle
+// is drawn again without that item.
+export function adviceTap(key, at) {
+  const e = applyAdvice(state, key, { at });
+  save();
+  play('confirm');
+  if (at === 'break') {
+    modal.close();
+    endBreak();
+  }
+  notify(logText(e), { type: 'success', title: t('break.applied'), now: true }); // the answer to the coach's choice
+  render();
+  if (at !== 'break' && modal.open) huddle(true);
+  else maybeTimeout();
+}
+// Quarter break: "Keep going", or one of the advice's adjustments (adviceTap).
 export function closeBreak() {
   modal.close();
+  endBreak();
+}
+// The quarter break's card has closed, whichever way: Keep going, an adjustment, Escape, the ×, the browser's back, a
+// lesson. Each leaves the game as Keep going does, once (the dialog's close event comes after Keep going's own call
+// and ends nothing more): Watch live picks up again and a timeout called at the break's whistle opens.
+function endBreak() {
+  if (!breakCard.end()) return;
   resumeBreak();
   render();
+  maybeTimeout();
 }
-export function applyBreakAdjust(id) {
-  const e = E.applyAdjustment(state, id);
-  save();
-  modal.close();
-  resumeBreak();
-  play('confirm');
-  notify(logText(e), { type: 'success', title: t('break.applied'), now: true }); // the answer to the coach's choice: no waiting
-  render();
-}
+modal.addEventListener('close', endBreak);
 // A possession replayed from a result: the Game day page shows it on the court with its own controls.
 export function watchReplay(index, eventIndex) {
   const event = state.results[index].events[eventIndex];

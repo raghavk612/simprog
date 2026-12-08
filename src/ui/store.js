@@ -74,6 +74,7 @@ export const ui = {
   rosterPick: null, // the bench player picked on the Roster's court to swap in (his id)
   breakVisited: [], // the Shop pages opened during the break in progress (screens/hubs.js): the hub's badge follows them
   flowPending: false, // a result dialog is open; closing it starts the postgame
+  timeoutCalled: false, // Timeout was pressed while a possession was drawn: the huddle opens at its whistle (playback.js)
   picker: null, // the open dropdown (picker.js): { id, sheet, active }, its trigger's id, whether it is the phone's sheet, the row the keys are on
   // The judge demo's fast forward only (playback.js, fastsim.js); outside the demo they stay false and ''.
   keyMoments: false, // with auto: "Key moments" is playing (only the big plays and a close finish are drawn)

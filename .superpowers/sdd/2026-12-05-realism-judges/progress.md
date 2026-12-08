@@ -93,3 +93,15 @@ Task 5b: scoped re-review of rounds 2–3 dispatched (sonnet), 10dd504..5086f93
 Task 5b: complete (commits b80e354..5086f93, review clean after fix rounds 1–3; re-review approved)
 Task 5b: minor (deferred → carry into Task 6): N1 model.run says "State run" at every level (C Team/JV have a "Title run"); verification.md:55 historical "7 points tougher"
 Task 5b: minor (deferred): N2 C Team win-gap pin ≥0 is a formality (pressure-cost check guards it); N3 economy.test.js at its exact threshold 5/20
+Merged Task 5b to main (9faa079, 1106/1106, build ok); Pages run 47753841860 succeeded (first watch exited early, rerun watch success).
+Task 6: dispatched (opus), BASE 9faa079; carries Task 5b N1 (model.run level-neutral) and the verification.md:55 note
+Task 6: back DONE_WITH_CONCERNS (d47d482, report e6554ca; 1121/1121). Timeouts now wait for the whistle; break.s.* removed. Review dispatched (opus) incl. e2e scenarios. Separately: owner reports 8 e2e:screens failures on main (Game day tape cut at 1280×800/1440×900, sideways phone prep box taller than screen, live ticker order, timeouts); reproducing in merge-sb.
+Task 6: review — spec ❌, changes requested: I1 press/balanced advice flips late, I2 timeout on a quarter's last possession lost, I3 Timeout stuck after leaving Game day mid-possession; 4 minor. 404 is /favicon.ico at BASE too. e2e game failures equal at BASE and HEAD (timeouts).
+Task 6: fix round 1 sent to the same implementer
+Main e2e: 8 fails reproduced under load; laptop 1280×800 prep done passes alone. Deterministic so far: sideways phone box 393.66 > 390 (likely Task 4 stakes plate). Rerunning the 8 alone.
+Task 6: fix round 1 back (fcfee4f; 1126/1126). Re-review: I1, I3 fixed; I2 fixed only on Keep going; new N1 Important (Escape/× on the break card leaves breakUp true → later timeouts never open the huddle); N2 minor (no Escape e2e). M3 accepted (who is a locale key; callers use t(who) — note for Tasks 7+).
+Task 6: fix round 2 sent to the same implementer
+Main e2e triage (idle machine, bisect): sideways-phone box and laptop 1280×800 tape regressed with Task 4's stakes row (pass at ced435d); live-ticker "score and clock first" test stale since Task 2 (Q1 → 1st); Continue click timeouts at ≥1280 wide and the ticker hold-on-arrival fail at a096442 too (software GL on this box). Hotfix branch fix/gameday-fit dispatched (opus).
+Task 6: complete (commits ed5239f..d3560eb, review clean after fix rounds 1–2; re-review approved)
+Task 6: minor (deferred): N3 no test that the huddle opens exactly once after Keep going, or that Watch live resumes after Escape; translations not read by native speakers; "his minutes" wording
+Task 6: merge held until fix/gameday-fit lands on main
