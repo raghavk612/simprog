@@ -126,3 +126,5 @@ Task 8: review — spec ✅ (one ⚠️ title-screen visibility), quality approv
 Task 8: Ruling: ⚠️ title screen — not a gap: ui-shots/banners/court-high.png is the title screen (Continue season button) with the new banners visible top-left beside the KANGS sign; the title camera reaches that wall at some moments — cost if wrong: judges see banners only in games
 Task 8: minor (deferred): record banner text ~half size, one-word banners sit high (gym.js:174-184); "Swept Juanita" effectively needs the run game — header note + test states unreachable; slots 4–6 never seen; new purple slightly darker than KANGS banners
 Task 8: complete (commits 2a38213..0ae3a00, review clean, minors deferred)
+Task 8: merged to main 96b885e, Pages 48040980717 success
+Task 9: dispatched (opus), BASE 96b885e (ledger line uncommitted while the implementer works in this tree)
