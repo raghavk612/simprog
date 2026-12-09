@@ -94,6 +94,18 @@ body.live-match .content,
   --pc-ink-2: #e0d6ff;
   --pc-energy: #62cc90;
   --pc-morale: #9bc4ff;
+  /* The Locker room's scene (css/lockers.css) is a dark render in both themes: the greens and blue of its energy and
+     morale bars and "all clear", the edge of its cards, the floor colour under the scene, the bar over it, the mood
+     board's plate, the top of a card, the back chip and the way forward's fill. */
+  --lr-go: #3ddc5a;
+  --lr-blue: #3d8bff;
+  --lr-edge: #8a63d6;
+  --lr-floor: #130a22;
+  --lr-bar: #1f092c;
+  --lr-plum: #160622;
+  --lr-top: #461a66;
+  --lr-chip: #4f1c78;
+  --lr-button: #4a1569;
   /* Game nights (src/stakes.js): the score bug's themes and Game day's stakes plate, each with an -ink for text on it.
      Gold for the elimination run, the rival's red as a second stripe beside the Kangs' purple, white for Senior Night.
      Both places are dark in either theme (the live game and the drawn matchup slab); 4.5:1 or better as text on the
@@ -183,6 +195,18 @@ html.theme-light:not(.a11y-high-contrast) {
   --pc-ink-2: #e0d6ff;
   --pc-energy: #62cc90;
   --pc-morale: #9bc4ff;
+  /* The Locker room's scene (css/lockers.css) is a dark render in both themes: the greens and blue of its energy and
+     morale bars and "all clear", the edge of its cards, the floor colour under the scene, the bar over it, the mood
+     board's plate, the top of a card, the back chip and the way forward's fill. */
+  --lr-go: #3ddc5a;
+  --lr-blue: #3d8bff;
+  --lr-edge: #8a63d6;
+  --lr-floor: #130a22;
+  --lr-bar: #1f092c;
+  --lr-plum: #160622;
+  --lr-top: #461a66;
+  --lr-chip: #4f1c78;
+  --lr-button: #4a1569;
   /* Game nights: the bug and the matchup slab stay dark in light mode, so the night colours are the dark theme's. */
   --night-run: #f2b233;
   --night-run-ink: #17181c;

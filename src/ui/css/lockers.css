@@ -1,100 +1,243 @@
 /* The Locker room (src/locker.js lockerBody, part 'lockers'; ui/screens/lockers.js): what both layouts share. The
    laptop's layout is lockers.full.css and the phone's lockers.compact.css.
 
-   The team's mood is a broadcast slab across the top (game.css .gp-slab) with the page's drawing at its start. Under
-   it is one locker per player: a small player card (card.css), which opens his profile, and below it his mood face and
-   his status. The slab and the lockers' status take the theme's colours; the drawing and the cards stay dark in both
-   themes, as everywhere. High contrast is at the end of a11y.css. */
+   The page is a room: a dark scene is drawn behind it (views/lockerScene.js, bled to the window's edges), the header's
+   band gives way to it, and three things stand over it. The title has a gold slash before it and the way forward is a
+   gold-edged slab. The team's mood board is a leaning plate with a gold edge, in four columns. Under it, one locker per
+   player: a card that opens his profile, with his mood face and his status in its foot. Amber marks a tired or unhappy
+   player and red one who cannot play, on the card's edge, in its status and in the legend.
+   Everything over the scene is dark in both themes, as the drawn panels and the player cards are (the --art-*, --pc-*
+   and --lr-* tokens), so its text is white on dark whatever the theme. High contrast is at the end of a11y.css. */
+body[data-view='lockers'] .workspace {
+  background-color: var(--lr-floor);
+}
+body[data-view='lockers'] .content {
+  position: relative;
+  isolation: isolate;
+  max-width: 1456px; /* nine cards a row: the lockers are a column, not the whole grid */
+  min-height: calc(100dvh - var(--gb-h, 88px));
+}
 .lr {
   display: grid;
-  gap: 16px;
+  gap: 1.25em;
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
 }
+/* The room: behind everything, a window as wide as the screen that clips the plate, which is drawn at its own size
+   (views/lockerScene.js: SCENE_W by SCENE_H) and centred on the page's column, so the trophy case, the mark on the
+   wall and the rug keep their places beside the column whatever the window's width. Its sides and foot fade into the
+   floor under it, for a window wider or taller than the plate. */
+.lr-scene {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 50vw);
+  z-index: -1;
+  width: 100vw;
+  height: 1250px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lr-room {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 1279.5px);
+  width: 2559px;
+  height: 1250px;
+  mask-image:
+    linear-gradient(90deg, transparent, black 6%, black 94%, transparent),
+    linear-gradient(180deg, black 84%, transparent);
+  mask-composite: intersect;
+}
+.lr-plate,
+.lr-marks {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- The header over the room: no band, a gold slash before the title, a purple back chip and a gold-edged way
+   forward ---- */
+body[data-view='lockers'] .page-head::before,
+body[data-view='lockers'] .page-head::after,
+body[data-view='lockers'] .ph-hero {
+  display: none;
+}
+body[data-view='lockers'] .page-head {
+  --ph-art: 0px; /* no render at the header's end, so the way forward has that room */
+  min-height: 0;
+  margin-bottom: 0.9em;
+}
+body[data-view='lockers'] .ph-title {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5em;
+}
+body[data-view='lockers'] .page-head h1 {
+  width: max-content;
+  max-width: 100%;
+  color: var(--art-ink);
+  font-size: calc(72px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1;
+}
+body[data-view='lockers'] .page-head h1::before {
+  content: '';
+  display: inline-block;
+  width: 0.16em;
+  height: 0.8em;
+  margin-right: 0.26em;
+  background: var(--tier-gold);
+  transform: skewX(calc(-1 * 12deg));
+}
+body[data-view='lockers'] .ph-sub {
+  margin-top: 0.7em;
+  color: var(--pc-ink-2);
+  font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
+}
+body[data-view='lockers'] .g-back {
+  color: var(--art-ink);
+  font-style: italic;
+  font-weight: 800;
+}
+body[data-view='lockers'] .g-back::before {
+  background: var(--lr-chip);
+}
+body[data-view='lockers'] .g-back:hover::before {
+  background: color-mix(in srgb, var(--lr-chip) 80%, var(--art-ink));
+}
+body[data-view='lockers'] .g-way > .primary {
+  padding: 0 1.3em 0 1.1em;
+}
+body[data-view='lockers'] .g-way > .primary::before {
+  inset: -2px 0.3em;
+  border: 2px solid var(--tier-gold);
+  border-radius: 0.45em;
+  background: var(--lr-button);
+  clip-path: none;
+  transform: skewX(calc(-1 * 12deg));
+}
+body[data-view='lockers'] .g-way > .primary:hover:not(:disabled)::before {
+  background: color-mix(in srgb, var(--lr-button) 80%, var(--art-ink));
+}
+body[data-view='lockers'] .g-way > .primary::after {
+  content: '»' / '';
+  margin-left: 0.4em;
+  color: var(--tier-gold);
+}
+
+/* ---- Headings: a gold slash, then the name ---- */
 .lr-h {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
   margin: 0;
-  font: italic 800 calc(24px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  color: var(--art-ink);
+  font: italic 900 calc(29px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
+.lr-h::before {
+  content: '';
+  flex: none;
+  align-self: center;
+  width: 0.14em;
+  height: 0.85em;
+  margin-right: 0.2em;
+  background: var(--tier-gold);
+  transform: skewX(calc(-1 * 12deg));
+}
+.lr-n {
+  color: var(--pc-ink-2);
+  opacity: 0.75;
+  font-weight: 700;
+}
 
-/* ---- The mood strip ----
-   A size container, so the drawing stands at the strip's start where there is room and lies across its top where
-   there is not. The drawing's box carries on the slab's slant. */
+/* ---- The mood board ----
+   A size container, so its four columns stand two by two where they do not fit side by side. The plate leans (the
+   skew is on its ::before, so the words stay upright) with a gold edge, thicker on the leading side. */
 .lr-mood {
   container: lr-mood / inline-size;
 }
-.lr-strip {
-  --h: calc(132px * var(--ts, 1) * var(--ls, 1));
-  --kl: 0; /* as wide as the wall under it: straight at both ends (game.css .gp-slab) */
-  --kr: 0;
-  --lr-art: min(26%, 280px);
+.lr-board {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  gap: 10px;
-  padding-block: 14px 16px;
-  padding-left: calc(var(--lr-art) + var(--s) + 20px);
+  gap: 0.25em;
+  padding: 0.75em 3.2em 0.85em 3.6em;
+  color: var(--art-ink);
 }
-.lr-strip::before {
-  border-top: 4px solid var(--sec-team-text);
-}
-.lr-art {
+.lr-board::before {
+  content: '';
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0;
   z-index: -1;
-  width: calc(var(--lr-art) + var(--s));
-  overflow: hidden;
-  background: var(--art-plate);
-  clip-path: polygon(calc(var(--s) * var(--kl)) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  border: 1.5px solid var(--tier-gold);
+  border-radius: 1.4em;
+  background-color: var(--lr-plum);
+  transform: skewX(calc(-1 * 9deg));
 }
 .lr-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(168px * var(--ts, 1) * var(--ls, 1))), 1fr));
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 0.75fr) minmax(0, 1.25fr);
   align-items: start;
-  gap: 14px 24px;
 }
 .lr-tile {
   min-width: 0;
+  padding-inline: 1.6em;
+}
+.lr-tile:first-child {
+  padding-left: 0;
+}
+.lr-tile + .lr-tile {
+  border-left: 1px solid color-mix(in srgb, var(--art-ink) 28%, transparent);
 }
 .lr-tile > h3 {
-  margin: 0 0 6px;
-  color: var(--ink-2);
-  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
-  letter-spacing: 0.08em;
+  margin: 0 0 0.3em;
+  color: var(--pc-ink-2);
+  font: 700 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 .lr-tile p {
   margin: 0;
 }
 .lr-note {
-  color: var(--ink-2);
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  color: var(--pc-ink-2);
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
   line-height: 1.35;
+}
+.lr-trend .lr-note {
+  font-style: italic;
 }
 /* Chemistry: the number, and a bar that fills to it. */
 .lr-big {
+  color: var(--art-ink);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.6em;
 }
 .lr-big > b {
-  font: 800 calc(40px * var(--ts, 1) * var(--ls, 1)) / 0.9 var(--display);
+  font: italic 900 calc(37px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
 }
 .lr-bar {
   flex: 1;
-  min-width: 48px;
-  max-width: 220px;
-  height: 10px;
+  min-width: 3em;
+  max-width: 14em;
+  height: 0.8em;
   overflow: hidden;
-  border: 1px solid var(--line-2);
-  background: var(--panel-3);
+  border-radius: 1em;
+  background: color-mix(in srgb, var(--art-ink) 10%, transparent);
 }
 .lr-bar > i {
   display: block;
   height: 100%;
-  background: var(--good-solid);
+  border-radius: 1em;
+  background: var(--lr-go);
   transform: scaleX(var(--v, 0));
   transform-origin: left;
 }
 .lr-chem > .lr-note {
-  margin-top: 6px;
+  margin-top: 0.2em;
 }
 /* The morale trend: a line through the last games, the latest one marked, then the number and how far it moved. */
 .lr-spark > svg {
@@ -104,52 +247,53 @@
   height: auto;
 }
 .lr-spark polyline {
-  stroke: var(--ink-2);
+  stroke: var(--pc-ink-2);
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .lr-spark circle {
-  fill: var(--panel-2);
-  stroke: var(--ink-2);
+  fill: var(--art-dark);
+  stroke: var(--pc-ink-2);
   stroke-width: 2;
 }
 .lr-spark circle.now {
-  fill: var(--score);
+  fill: var(--tier-gold);
   stroke: none;
 }
 .lr-spark .grid {
   fill: none;
-  stroke: var(--line-2);
+  stroke: color-mix(in srgb, var(--art-ink) 25%, transparent);
   stroke-width: 1.5;
   stroke-dasharray: 3 5;
 }
 .lr-spark-foot {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 0.5em;
 }
 .lr-spark-foot > b {
-  font: 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
 }
 .lr-delta {
-  color: var(--ink-2);
-  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1 var(--body);
+  color: var(--pc-ink-2);
+  font: 700 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1 var(--body);
 }
 .lr-delta.up {
-  color: var(--good);
+  color: var(--lr-go);
 }
 .lr-delta.down {
-  color: var(--bad);
+  color: var(--night-rival);
 }
 .lr-name {
-  font: 700 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1.25 var(--display);
+  color: var(--art-ink);
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
   overflow-wrap: anywhere;
 }
 /* Who needs attention: a chip per kind of flag, then the players it names. */
 .lr-flags ul {
   display: grid;
-  gap: 6px;
+  gap: 0.4em;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -160,144 +304,302 @@
 }
 .lr-flags li > b {
   display: inline-block;
-  margin-right: 4px;
-  padding: 1px 7px;
-  background: var(--warn-soft);
-  font-weight: 700;
-  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  margin-right: 0.3em;
+  padding: 1px 0.5em;
+  border-radius: 0.2em;
+  background: var(--tier-gold);
+  color: var(--art-dark);
+  font-weight: 800;
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
 }
 .lr-flags li.injured > b {
-  background: var(--bad-soft);
-  color: var(--bad);
+  background: var(--night-rival);
 }
 .lr-flags li > span + span::before {
   content: ' · ';
-  color: var(--ink-3);
+  color: var(--pc-ink-2);
 }
 .lr-flags em {
-  color: var(--ink-2);
+  color: var(--pc-ink-2);
   font-style: normal;
 }
 .lr-clear {
-  color: var(--good);
-  font-weight: 600;
-  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
-  line-height: 1.4;
+  color: var(--lr-go);
+  font: italic 700 calc(17px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--display);
 }
-/* A narrow strip: the drawing lies across its top, and the words take the whole width under it. */
-@container lr-mood (max-width: 640px) {
-  .lr-strip {
-    --lr-art: 0px;
-    --lr-band: 84px;
-    padding-top: calc(var(--lr-band) + 14px);
+/* A narrow board: two columns by two rows, and no rules between them. */
+@container lr-mood (max-width: 780px) {
+  .lr-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1em 0;
   }
-  .lr-art {
-    inset: 0 0 auto 0;
-    width: auto;
-    height: var(--lr-band);
-    clip-path: polygon(
-      calc(var(--s) * var(--kl)) 0,
-      100% 0,
-      100% 100%,
-      calc(var(--s) * 0.5 * var(--kl)) 100%
-    );
+  .lr-tile {
+    padding-inline: 0 1em;
+    border-left: 0 !important;
+  }
+}
+@container lr-mood (max-width: 420px) {
+  .lr-tiles {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 /* ---- The lockers ----
-   A grid of small cards that wraps, as the Roster's bench does: as many columns as fit, so it never scrolls sideways.
-   Nothing is dragged here, so a finger on a card scrolls the page. */
+   A grid of cards that wraps: as many columns as fit, so it never scrolls sideways. Nothing is dragged here, so a
+   finger on a card scrolls the page. */
 .lr-wall {
-  padding: 12px 16px 16px;
-  border: 1px solid var(--line);
-  background: var(--panel);
+  display: grid;
+  gap: 0.9em;
 }
 .lr-wall-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 6px 18px;
-}
-.lr-n {
-  margin-left: 4px;
-  color: var(--ink-3);
+  gap: 0.4em 1.2em;
 }
 .lr-legend {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 6px;
+  gap: 0.3em 0.5em;
   margin: 0;
-  color: var(--ink-2);
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  color: var(--art-ink);
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
 .lr-key {
   flex: none;
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--line-2);
+  width: 1.25em;
+  height: 1.25em;
+  border: 2px solid var(--tier-gold);
+  border-radius: 0.2em;
+  background: color-mix(in srgb, var(--art-dark) 55%, transparent);
+}
+.lr-key.lr-bad {
+  border-color: var(--night-rival);
 }
 .lr-key:not(:first-child) {
-  margin-left: 10px;
+  margin-left: 0.8em;
 }
 .lr-grid {
-  --lr-card: calc(143px * var(--ts, 1) * var(--ls, 1)); /* the small card's own width */
+  --lr-card: 8.75em; /* a card's width: 140px at 16px */
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--lr-card)), 1fr));
-  justify-items: center;
-  gap: 18px 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--lr-card)), var(--lr-card)));
+  gap: 0.9em 0.9em;
   margin: 0;
-  padding: 12px 0 4px;
+  padding: 0;
   list-style: none;
 }
+/* The card leans (the one angle, a little less than the slabs'); its portrait stands upright in it. */
 .lr-locker {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  max-width: var(--lr-card);
-}
-.lr-locker .pc {
+  min-width: 0;
+  overflow: hidden;
+  border: 1.5px solid var(--lr-edge);
+  border-radius: 0.6em;
+  background: var(--pc-plate);
+  box-shadow: 0 0.5em 0.9em color-mix(in srgb, var(--art-dark) 60%, transparent);
+  transform: skewX(calc(-1 * 6deg));
   touch-action: manipulation;
 }
+.lr-locker.lr-warn {
+  border-color: var(--tier-gold);
+}
+.lr-locker.lr-bad {
+  border-color: var(--night-rival);
+}
+.lc {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.lc .pc-main {
+  z-index: 3;
+}
+.lc-top {
+  position: relative;
+  flex: none;
+  height: 5.2em;
+  overflow: hidden;
+  background: var(--lr-top);
+}
+.lc-id {
+  position: absolute;
+  top: 0.45em;
+  left: 0.6em;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+.lc-ovr {
+  color: var(--tier-gold);
+  font: italic 900 calc(38px * var(--ts, 1) * var(--ls, 1)) / 0.95 var(--display);
+}
+.lc-pos {
+  margin-top: 0.15em;
+  color: var(--art-ink);
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.lc-no {
+  color: var(--pc-ink-2);
+  font: italic 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+}
+.lc-cap {
+  position: absolute;
+  top: 0.4em;
+  right: 0.5em;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  background: var(--tier-gold);
+  color: var(--art-dark);
+  font: 900 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+/* The portrait: head and shoulders, standing upright in the leaning frame, with the avatar's own plate and its shirt
+   number cut away. */
+.lc-port {
+  position: absolute;
+  right: -0.3em;
+  bottom: -2.1em;
+  width: 6.5em;
+  transform: skewX(6deg);
+  transform-origin: bottom;
+}
+.lc-port svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lc-port svg > rect:first-child {
+  fill: none;
+}
+.lc-out .lc-port svg {
+  filter: grayscale(1) brightness(0.7);
+}
+.lc-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0.4em 0.6em 0.45em 0.7em;
+  background: var(--pc-plate);
+}
+.lc-first,
+.lc-last,
+.lc-arch {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lc-first {
+  color: var(--art-ink);
+  font: 500 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.15 var(--body);
+}
+.lc-last {
+  color: var(--art-ink);
+  font: italic 900 calc(19px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.lc-arch {
+  align-self: flex-start;
+  margin-top: 0.35em;
+  padding: 0.12em 0.5em;
+  border-radius: 0.25em;
+  background: var(--tier-gold);
+  color: var(--art-dark);
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.lc-bars {
+  display: grid;
+  gap: 0.2em;
+  margin-top: 0.4em;
+}
+.lc-bar {
+  display: grid;
+  grid-template-columns: 3.9em minmax(0, 1fr);
+  align-items: center;
+  gap: 0.35em;
+}
+.lc-bar i {
+  overflow: hidden;
+  color: var(--pc-ink-2);
+  font: italic 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.lc-bar s {
+  position: relative;
+  height: 0.5em;
+  overflow: hidden;
+  border-radius: 1em;
+  background: color-mix(in srgb, var(--art-ink) 14%, transparent);
+}
+.lc-bar s::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 1em;
+  background: var(--lr-go);
+  transform: scaleX(var(--v));
+  transform-origin: left;
+}
+.lc-morale s::after {
+  background: var(--lr-blue);
+}
+.lc:has(.pc-main:hover) .lc-top,
+.lc:has(.pc-main:focus-visible) .lc-top {
+  filter: brightness(1.15);
+}
+/* The foot: the mood face and the status. Colour never says it alone: the face's shape and the word do too. */
 .lr-status {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 34px;
+  gap: 0.45em;
+  min-height: 1.9em;
   margin: 0;
-  padding: 4px 8px;
-  background: var(--panel-2);
-}
-/* Amber: tired or unhappy. Red: injured or ineligible. The status and the face say it in words and shape as well. */
-.lr-key.lr-warn,
-.lr-warn > .lr-status {
-  background: var(--warn-soft);
-}
-.lr-key.lr-bad,
-.lr-bad > .lr-status {
-  background: var(--bad-soft);
+  padding: 0.15em 0.5em;
+  background: color-mix(in srgb, var(--art-dark) 72%, var(--pc-face-3));
+  border-top: 1px solid color-mix(in srgb, var(--art-ink) 8%, transparent);
 }
 .lr-tag {
   min-width: 0;
-  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  font: 700 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
   overflow-wrap: anywhere;
 }
 .lr-tag.good {
-  color: var(--good);
+  color: var(--lr-go);
+}
+.lr-tag.warn {
+  color: var(--tier-gold);
 }
 .lr-tag.bad {
-  color: var(--bad);
+  color: var(--night-rival);
 }
 /* The mood face: gold and smiling, grey and level, red and frowning. A drawn mark, so it keeps its colours in both
    themes, as the cards' tiers do. */
 .lr-face {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 1.35em;
+  height: 1.35em;
   overflow: visible;
 }
 .lr-face .fc {

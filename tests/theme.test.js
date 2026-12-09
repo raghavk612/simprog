@@ -40,13 +40,14 @@ test('every theme colour used in the stylesheets is defined', () => {
     for (const m of read(file).matchAll(/var\((--[a-z0-9-]+)/g))
       if (names.some(n => m[1].startsWith(n))) assert.ok(defined.has(m[1]), `${file}: ${m[1]}`);
 });
-test('no fading gradients: only flat colour blocks on jerseys, the timing ruler, the high-contrast stripes, the page header’s band, the scrim under words on drawings, the player card’s metal and the hold button’s fill', () => {
+test('no fading gradients: only flat colour blocks on jerseys, the timing ruler, the high-contrast stripes, the page header’s band, the scrim under words on drawings, the player card’s metal, the hold button’s fill, the Locker room’s fade into its floor', () => {
   // .page-head / .ph-hero: the header band's purple tint and the render's fade into it;
   // .ka-scrim: the scrim that keeps a panel's words readable over its drawing (readability);
   // .pc-rim / .pc-face: the player card's metallic rim and face (the approved card look);
-  // .st-hold: the hold-to-unlock button's fill and its ring, which show how far the press has come (progress)
+  // .st-hold: the hold-to-unlock button's fill and its ring, which show how far the press has come (progress);
+  // .lr-room: the Locker room's still plate, faded at its sides and foot into the floor, for a window wider or taller
   const allowed =
-    /\.shirt|\.timing-bar|a11y-high-contrast|\.page-head|\.ph-hero|\.ka-scrim|\.pc-rim|\.pc-face|\.st-hold/;
+    /\.shirt|\.timing-bar|a11y-high-contrast|\.page-head|\.ph-hero|\.ka-scrim|\.pc-rim|\.pc-face|\.st-hold|\.lr-room/;
   for (const file of CSS_FILES) {
     const found = [...read(file).matchAll(/([^{}]*)\{([^{}]*gradient\([^{}]*)\}/g)].filter(
       m => !allowed.test(m[1]),

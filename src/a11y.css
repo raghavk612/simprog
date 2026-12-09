@@ -156,6 +156,18 @@
     .pf .pf-risk,
     .lr-h,
     .lr-tile > h3,
+    body[data-view='lockers'] .g-back,
+    .lr-trend .lr-note,
+    .lr-big > b,
+    .lr-spark-foot > b,
+    .lr-name,
+    .lr-clear,
+    .lc-ovr,
+    .lc-pos,
+    .lc-no,
+    .lc-last,
+    .lc-arch,
+    .lc-bar i,
     .sf-h,
     .sf-meter,
     .sf-tag,
@@ -2211,22 +2223,51 @@ dialog:has(.settings) .modal-content {
   }
 }
 
-/* ---- The Locker room (src/ui/css/lockers.css) in high contrast and forced colours: the drawing goes, and the strip
-   is the slab's outlined plate. A locker's status and a flag's chip are plain boxes in an outline: dashed for tired or
-   unhappy, doubled for injured or ineligible, so the mark never rests on colour. ---- */
-.a11y-high-contrast .lr-art {
+/* ---- The Locker room (src/ui/css/lockers.css) in high contrast and forced colours: the room goes, and the board and
+   the cards are outlined plates. A locker's edge and status and a flag's chip are plain boxes in an outline: dashed for
+   tired or unhappy, doubled for injured or ineligible, so the mark never rests on colour. ---- */
+.a11y-high-contrast body[data-view='lockers'] .workspace {
+  background-color: var(--page);
+}
+.a11y-high-contrast .lr-scene {
   display: none;
 }
-.a11y-high-contrast .lr-strip {
-  --lr-art: 0px;
-  --lr-band: 0px;
+.a11y-high-contrast body[data-view='lockers'] .g-back::before {
+  background: var(--ink);
 }
-.a11y-high-contrast .lr-strip::before {
-  border-top: 0;
+.a11y-high-contrast body[data-view='lockers'] .g-way > .primary::before {
+  border-color: var(--ink);
+  background: var(--ink);
+  box-shadow: none;
 }
-.a11y-high-contrast :is(.lr-status, .lr-key, .lr-flags li > b) {
+.a11y-high-contrast body[data-view='lockers'] .g-way > .primary::after {
+  color: var(--page);
+}
+.a11y-high-contrast .lr-board::before {
   border: 2px solid var(--ink);
   background: var(--page);
+  box-shadow: none;
+}
+.a11y-high-contrast .lr-locker {
+  border: 2px solid var(--ink);
+  background: var(--page);
+  box-shadow: none;
+}
+.a11y-high-contrast .lr-locker.lr-warn {
+  border-style: dashed;
+}
+.a11y-high-contrast .lr-locker.lr-bad {
+  border: 5px double var(--ink);
+}
+.a11y-high-contrast :is(.lc-top, .lc-info) {
+  background: var(--page);
+}
+.a11y-high-contrast :is(.lr-status, .lr-key, .lr-flags li > b, .lc-arch) {
+  border: 2px solid var(--ink);
+  background: var(--page);
+  color: var(--ink);
+}
+.a11y-high-contrast .lr-tag {
   color: var(--ink);
 }
 .a11y-high-contrast :is(.lr-warn > .lr-status, .lr-key.lr-warn) {
@@ -2235,17 +2276,26 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast :is(.lr-bad > .lr-status, .lr-key.lr-bad) {
   border: 5px double var(--ink);
 }
-.a11y-high-contrast .lr-bar > i {
+.a11y-high-contrast :is(.lr-bar > i, .lc-bar s::after) {
   background: var(--ink);
 }
 @media (forced-colors: active) {
-  .lr-art {
+  .lr-scene {
     display: none;
   }
-  .lr-strip {
-    --lr-art: 0px;
-    --lr-band: 0px;
-    border: 1px solid CanvasText;
+  .lr-board::before {
+    border: 2px solid CanvasText;
+    box-shadow: none;
+  }
+  .lr-locker {
+    border: 2px solid CanvasText;
+    box-shadow: none;
+  }
+  .lr-locker.lr-warn {
+    border-style: dashed;
+  }
+  .lr-locker.lr-bad {
+    border: 5px double CanvasText;
   }
   .lr-status,
   .lr-key {
@@ -2260,11 +2310,14 @@ dialog:has(.settings) .modal-content {
     border: 5px double CanvasText;
   }
   .lr-bar,
-  .lr-bar > i {
+  .lr-bar > i,
+  .lc-bar s,
+  .lc-bar s::after {
     forced-color-adjust: none;
     background: Canvas;
   }
-  .lr-bar > i {
+  .lr-bar > i,
+  .lc-bar s::after {
     background: Highlight;
   }
 }

@@ -1,11 +1,11 @@
 // The Jerseys page and the Locker room: kits (with the special jerseys earned in the season), the name and number on
 // the 3D jerseys, the captain's corner, and for the Locker room the team's mood as a broadcast strip and one locker per
 // player. Everything here builds HTML from the save; src/ui owns the events, the 3D showcase and the confirmation dialog.
-import { t, tu } from './i18n/index.js';
+import { t, tu, formatNumber } from './i18n/index.js';
 import * as E from './engine.js';
+import { tv } from './narrative.js';
 import { ALL_KITS, CORE_KITS } from './kits.js';
-import { slabHtml } from './ui/views/panel.js';
-import { playerCardHtml } from './ui/views/playerCard.js';
+import { lastName } from './ui/views/playerCard.js';
 import { dropdownHtml } from './ui/views/picker.js';
 
 const PICKER_FACE_PX = 30; // the portrait beside a player's name in the "whose jersey" list
@@ -154,52 +154,80 @@ function sparkline(values) {
   return `<div class="lr-spark"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('lk.trendLabel', { list: values.join(', ') }))}"><path class="grid" d="M${px} ${H - py + 4}H${W - px}"/><polyline points="${pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}" fill="none"/>${pts.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i === pts.length - 1 ? 5 : 3.4}" class="${i === pts.length - 1 ? 'now' : ''}"/>`).join('')}</svg><p class="lr-spark-foot"><b>${values.at(-1)}</b><span class="lr-delta ${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}" aria-hidden="true">${delta > 0 ? '▲ +' : delta < 0 ? '▼ −' : '● ±'}${Math.abs(delta)}</span></p></div>`;
 }
 
-/* The team's mood as a broadcast strip across the top of the Locker room: the page's drawing (`art`, markup), then
-   chemistry with the average morale, the morale trend, the captain, and who needs attention. */
-function moodStrip(s, art) {
+/* The team's mood board across the top of the Locker room: chemistry with the average morale, the morale trend, the
+   captain, and who needs attention. */
+function moodBoard(s) {
   const chem = Math.round(s.chemistry),
     flags = moodFlags(s),
     cur = s.players.find(p => p.id === s.captain),
     avg = Math.round(s.players.reduce((a, p) => a + p.morale, 0) / Math.max(1, s.players.length));
   const flag = f =>
     `<li class="${f.kind}"><b>${t(`lk.flag.${f.kind}`)}</b> ${f.list.map(x => `<span>${esc(plateName(x.p))}${f.kind === 'injured' ? '' : ` <em>${x.v}</em>`}</span>`).join('')}</li>`;
-  const body = `${art ? `<span class="lr-art" aria-hidden="true">${art}</span>` : ''}
+  return `<section class="lr-mood" aria-labelledby="lr-mood"><div class="lr-board">
   <h2 class="lr-h" id="lr-mood">${t('lk.boardTitle')}</h2>
   <div class="lr-tiles">
    <div class="lr-tile lr-chem"><h3>${t('lk.chem')}</h3><p class="lr-big"><b>${chem}</b><span class="lr-bar" role="img" aria-label="${esc(t('lk.chemLabel', { n: chem }))}"><i style="--v:${(Math.min(100, Math.max(0, chem)) / 100).toFixed(2)}"></i></span></p><p class="lr-note">${t('lk.moraleAvg', { n: avg })}</p></div>
    <div class="lr-tile lr-trend"><h3>${t('lk.trend')}</h3>${sparkline(moodTrend(s))}</div>
    <div class="lr-tile lr-cap"><h3>${t('lk.boardCaptain')}</h3><p class="lr-name">${cur ? `${esc(cur.name)} <abbr class="cap-badge" title="${esc(t('captain.badge'))}">${t('captain.c')}</abbr>` : t('lk.captainNone')}</p></div>
    <div class="lr-tile lr-flags"><h3>${t('lk.flags')}</h3>${flags.length ? `<ul>${flags.map(flag).join('')}</ul>` : `<p class="lr-clear">${t('lk.flagsNone')}</p>`}</div>
-  </div>`;
-  return `<section class="lr-mood" aria-labelledby="lr-mood">${slabHtml({ cls: 'lr-strip', body })}</section>`;
+  </div></div></section>`;
 }
 
-/* One locker per player, as a grid of player cards like the Roster's bench: the card opens his profile, and under it are
-   his mood face and his status, which the card is described by, so a screen reader says them with his name. Amber marks
-   a tired or unhappy player and red one who cannot play (lockerStatus). */
+const share = v => Math.min(1, Math.max(0, (Number(v) || 0) / 100)).toFixed(2);
+const PORTRAIT_PX = 96; // the portrait's drawn size; lockers.css fits it to the card
+
+/* One locker: a player card that opens his profile, and under it, inside the same frame, his mood face and his status.
+   The card is a hit area over a drawing (hidden from screen readers), described by the status line, so a screen reader
+   says his mood and status with his name. Amber marks a tired or unhappy player and red one who cannot play
+   (lockerStatus). */
+function locker(p, s, avatar) {
+  const st = lockerStatus(p),
+    statusId = `lr-status-${esc(p.id)}`,
+    mood = moodFace(p.morale),
+    r = E.ratings(p),
+    pos = tv(E.bio(p).position),
+    arch = tv(r.archetype),
+    last = lastName(p.name),
+    first = String(p.name).trim().split(/\s+/).slice(0, -1).join(' '),
+    captain = s.captain === p.id,
+    out = !E.eligible(p),
+    id = esc(p.id),
+    tag = t(`lk.tag.${st.tag}`),
+    felt = t('lk.mood', {
+      face: t(`lk.face.${mood}`),
+      morale: Math.round(p.morale),
+      energy: Math.round(p.energy),
+    }),
+    name = t('pc.aria', {
+      name: p.name,
+      pos,
+      ovr: formatNumber(r.ovr),
+      arch,
+      role: t(`status.${p.starter ? 'starter' : 'bench'}`),
+      cap: captain ? t('pc.cap') : '',
+      then: t('pc.opens'),
+    });
+  return `<li class="lr-locker${st.glow ? ` lr-${st.glow}` : ''}"><div class="lc${out ? ' lc-out' : ''}" data-id="${id}" data-role="${p.starter ? 'starter' : 'bench'}">
+    <button class="pc-main" data-action="player" data-id="${id}" aria-label="${esc(name)}" aria-describedby="${statusId}"></button>
+    <span class="lc-top" aria-hidden="true"><span class="lc-id"><b class="lc-ovr">${formatNumber(r.ovr)}</b><span class="lc-pos">${esc(pos)}</span><i class="lc-no">#${esc(p.number)}</i></span>${captain ? `<b class="lc-cap">${t('captain.c')}</b>` : ''}<span class="lc-port">${avatar(p, PORTRAIT_PX)}</span></span>
+    <span class="lc-info" aria-hidden="true"><span class="lc-first">${esc(first)}</span><b class="lc-last">${esc(last)}</b><span class="lc-arch">${esc(arch)}</span><span class="lc-bars"><span class="lc-bar lc-energy"><i>${t('roster.energy')}</i><s style="--v:${share(p.energy)}"></s></span><span class="lc-bar lc-morale"><i>${t('roster.morale')}</i><s style="--v:${share(p.morale)}"></s></span></span></span>
+  </div>
+  <p class="lr-status" id="${statusId}">${face(lockerFace(p))}<span class="sr-only">${esc(felt)}</span> <span class="lr-tag ${st.tone}">${tag}${st.tag === 'gpa' ? ` ${p.gpa.toFixed(1)}` : ''}</span></p></li>`;
+}
+
+/* The wall: a locker per player in number order, as a grid of cards that wraps. */
 function lockerGrid(s, avatar) {
-  const locker = p => {
-    const st = lockerStatus(p),
-      statusId = `lr-status-${esc(p.id)}`,
-      mood = moodFace(p.morale),
-      tag = t(`lk.tag.${st.tag}`),
-      felt = t('lk.mood', {
-        face: t(`lk.face.${mood}`),
-        morale: Math.round(p.morale),
-        energy: Math.round(p.energy),
-      });
-    return `<li class="lr-locker${st.glow ? ` lr-${st.glow}` : ''}">${playerCardHtml(p, { state: s, avatar }, { size: 'small', role: p.starter ? 'starter' : 'bench', stats: false, describedBy: statusId })}
-    <p class="lr-status" id="${statusId}">${face(lockerFace(p))}<span class="sr-only">${esc(felt)}</span> <span class="lr-tag ${st.tone}">${tag}${st.tag === 'gpa' ? ` ${p.gpa.toFixed(1)}` : ''}</span></p></li>`;
-  };
   return `<section class="lr-wall" aria-labelledby="lr-wall"><header class="lr-wall-head"><h2 class="lr-h" id="lr-wall">${t('lk.wallTitle')} <span class="lr-n">${s.players.length}</span></h2><p class="lr-legend"><span class="lr-key lr-warn" aria-hidden="true"></span>${t('lk.legendWarn')} <span class="lr-key lr-bad" aria-hidden="true"></span>${t('lk.legendBad')}</p></header>
-  <ul class="lr-grid">${byNumber(s.players).map(locker).join('')}</ul></section>`;
+  <ul class="lr-grid">${byNumber(s.players)
+    .map(p => locker(p, s, avatar))
+    .join('')}</ul></section>`;
 }
 
 /* The whole page body (below the page heading). ctx: {state, avatar(p,size), jerseyId, captainPick}, and for the
-   Locker room (part 'lockers') `art`, the page's drawing as markup. */
+   Locker room (part 'lockers') `art`, the room behind the page as markup (views/lockerScene.js). */
 export function lockerBody({ state: s, avatar, jerseyId, captainPick, art = '', part = 'jerseys' }) {
   if (part === 'captain') return captainCard(s, { avatar, pick: captainPick });
-  if (part === 'lockers') return `<div class="lr">${moodStrip(s, art)}${lockerGrid(s, avatar)}</div>`;
+  if (part === 'lockers') return `<div class="lr">${art}${moodBoard(s)}${lockerGrid(s, avatar)}</div>`;
   const who = jerseyWho(s, jerseyId);
   return `<div class="lk-stage-row"><div id="jersey-stage" class="jersey-stage" role="group" tabindex="0" aria-label="${esc(t('lk.showcase'))}" aria-describedby="jersey-tip"><div class="jersey-caption" id="jersey-caption">${who ? `<b>${esc(who.number)}</b> ${esc(plateName(who))}` : ''}</div></div>
   <section class="card lk-kits"><h2>${t('locker.title')}</h2><div class="kit-options sr-only" role="group" aria-label="${esc(t('locker.kits'))}">${kitButtons(s)}</div><p class="kit-hint">${svg('<path d="M9 11V5.5a1.5 1.5 0 013 0V10l4.6 1a2 2 0 011.6 2.3L17.5 18a3 3 0 01-3 2.5H11a3 3 0 01-2.4-1.2L5.3 15a1.4 1.4 0 012.1-1.9L9 14.5"/>')}${t('lk.pickHint')}</p><p class="kit-wearing">${t('lk.wearing', { kit: `<b>${esc(kitName(s.kit))}</b>` })}</p>${jerseyPicker(s, jerseyId, avatar)}<p class="footnote">${t('locker.note')}</p></section></div>`;

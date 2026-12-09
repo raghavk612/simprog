@@ -276,35 +276,38 @@ test('changing captain costs what the locker room says it does', () => {
   assert.equal(b.morale, m);
 });
 
-// The Locker room's page (lockerBody, part 'lockers'): the team's mood as a strip, then one locker per player.
+// The Locker room's page (lockerBody, part 'lockers'): the team's mood as a board, then one locker per player.
 const avatar = p => `<svg data-portrait="${p.id}"></svg>`;
 const room = (s, art = '') => lockerBody({ state: s, avatar, part: 'lockers', art });
 const lockersOf = html => html.match(/<li class="lr-locker[\s\S]*?<\/li>/g) ?? [];
 
-test('the Locker room is the mood strip across the top, then one locker per player in number order', () => {
+test('the Locker room is the room, the mood board across the top, then one locker per player in number order', () => {
   // Arrange
   const s = fresh(12);
   E.playTo(s, 3);
   E.setCaptain(s, s.players[0].id);
   // Act
-  const html = room(s, '<span class="ka-art">drawing</span>'),
+  const html = room(s, '<svg class="lr-scene"></svg>'),
     lockers = lockersOf(html);
   // Assert
-  assert.ok(html.indexOf('lr-strip') < html.indexOf('lr-grid'), 'the strip comes first');
-  assert.match(html, /class="gp-slab lr-strip"/, 'it is a broadcast slab');
-  assert.match(html, /<span class="lr-art" aria-hidden="true"><span class="ka-art">drawing<\/span>/);
-  assert.ok(!room(s).includes('lr-art'), 'with no drawing there is no box for one');
+  assert.ok(html.indexOf('lr-board') < html.indexOf('lr-grid'), 'the board comes first');
+  assert.match(
+    html,
+    /^<div class="lr"><svg class="lr-scene"><\/svg>/,
+    'the room is drawn first, behind the rest',
+  );
+  assert.ok(!room(s).includes('lr-scene'), 'with no room drawn there is none');
   assert.ok(html.includes(`<b>${Math.round(s.chemistry)}</b>`), 'chemistry');
   assert.match(html, /class="lr-spark"/, 'the morale trend, once two games are played');
   assert.ok(html.includes(s.players[0].name), 'the captain');
   assert.equal(lockers.length, s.players.length);
-  const numbers = lockers.map(l => +/class="pc-num">(\d+)</.exec(l)[1]);
+  const numbers = lockers.map(l => +/class="lc-no">#(\d+)</.exec(l)[1]);
   assert.deepEqual(
     numbers,
     [...numbers].sort((a, b) => a - b),
   );
 });
-test('a locker is a player card that opens his profile, with his mood and status under it', () => {
+test('a locker is a player card that opens his profile, with his mood and status in its foot', () => {
   // Arrange
   const s = fresh(12),
     p = s.players[4];
@@ -322,8 +325,15 @@ test('a locker is a player card that opens his profile, with his mood and status
     'and the same in words',
   );
   assert.match(locker, /<span class="lr-tag good">Ready<\/span>/);
+  assert.match(
+    locker,
+    /class="lc-ovr">\d+<\/b><span class="lc-pos">\w+<\/span><i class="lc-no">#\d+<\/i>/,
+    'rating, position, number',
+  );
+  assert.match(locker, /class="lc-last">/, 'his family name');
+  assert.equal((locker.match(/class="lc-bar /g) ?? []).length, 2, 'energy and morale');
 });
-test('lockers are marked amber for tired or unhappy and red for injured or ineligible, and the strip flags them', () => {
+test('lockers are marked amber for tired or unhappy and red for injured or ineligible, and the board flags them', () => {
   // Arrange
   const s = fresh(12),
     [fine, unhappy, tired, hurt, failing] = s.players;
@@ -372,16 +382,15 @@ test('a locker’s mood and status are read with its name: the card is described
   const ids = lockersOf(room(s)).map(l => /<p class="lr-status" id="([\w-]+)"/.exec(l)[1]);
   assert.equal(new Set(ids).size, s.players.length, 'one id a locker');
 });
-test('a player who cannot play keeps his own warning in the description, before the locker’s line', () => {
+test('a player who cannot play says why in the line his locker is described by', () => {
   const s = fresh(12),
     p = s.players[3];
   p.injury = 2;
   const locker = lockersOf(room(s)).find(l => l.includes(`data-id="${p.id}"`)),
     described = /<button class="pc-main"[^>]* aria-describedby="([^"]+)"/.exec(locker)[1].split(' ');
-  assert.equal(described.length, 2);
-  assert.match(described[0], /^pc-warn-/);
-  assert.equal(described[1], `lr-status-${p.id}`);
-  for (const id of described) assert.ok(locker.includes(`id="${id}"`), id);
+  assert.deepEqual(described, [`lr-status-${p.id}`], 'one line, the status');
+  assert.match(locker, /<span class="lr-tag bad">Injured<\/span>/);
+  assert.ok(locker.includes('class="lc lc-out"'), 'and the card is marked out');
 });
 test('an injured player’s locker never smiles: the face is level, whatever his morale', () => {
   // Arrange

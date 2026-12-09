@@ -13,3 +13,22 @@ run it). It drives the installed Google Chrome through `playwright-core`, the re
 `npm run check:ui` does, so nothing is downloaded. Then export the PNGs as AVIF + WebP at 1x/2x (see the sizes in
 `docs/superpowers/reports/2026-11-26-game-nav-design.md`, "Custom graphics"). The hardwood band and grain tile are
 procedural textures (numpy + Pillow).
+
+## The Locker room's room
+
+`public/images/ui/locker-room.webp` (1671 × 867), the environment behind the Locker room, is modelled and lit in
+`locker-room.html` with the same Three.js: a wide room seen from head height, lockers down both walls and across the
+back with purple light bays, the trophy case near the camera, the benches and towel, rows of ceiling lights and purple
+bars over the back lockers, a glossy hardwood floor (procedural
+planks) and the rug, with the Kangs mark from `public/images/kangs-logo.png` printed on it. Things are placed by where
+they fall in the picture, so the open parts of the page (the band above the mood board, the left edge, the lower
+right) show the trophy case, the back wall and the rug. The page's own SVG hangs the mark on the back wall
+(`src/ui/views/lockerScene.js`). To re-render, from the repo's root:
+
+    node scripts/art/locker-room.mjs /tmp/locker-room.png
+    python3 -c "from PIL import Image; Image.open('/tmp/locker-room.png').convert('RGB').resize((2559, 1250), Image.LANCZOS).save('public/images/ui/locker-room.webp', quality=80, method=6)"
+
+The picture is 2559 × 1250: its middle 1671 × 867 is the view the page was laid out against, and the rest is more
+of the room for wider and taller windows (the page draws it at its own size, centred on its column). It renders at
+1.5 times that size and is scaled down. Options go as JSON in the second argument (`'{"pitch":18}'`), over
+the defaults at the top of the page.
