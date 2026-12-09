@@ -2617,6 +2617,16 @@ dialog:has(.huddle) .modal-content {
   color: var(--score);
   font-variant-numeric: tabular-nums;
 }
+/* The first half's team fouls, a line under "Keys to the game" (which stands in the table's place at halftime). */
+.modal-content .ht-fouls {
+  margin: 10px 0 0;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+.ht-fouls b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
 .ht-chart summary {
   min-height: 44px;
   box-sizing: border-box;
