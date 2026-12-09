@@ -393,18 +393,18 @@ export default {
     intro:
       'Recrutez des joueurs des détections pour remplir les places libres. Observez-les d’abord pour voir leur potentiel et leur éthique de travail. Uniquement des jetons, jamais d’argent réel.',
     tryout: 'Détection fictive · {{pos}}',
-    sign: 'Recruter · {{cost}} jetons',
-    signAria: 'Recruter {{name}} pour {{cost}} jetons',
     none: 'Tous les candidats des détections ont été recrutés.',
     full: 'Effectif complet. Libérez un joueur dans Équipe pour en recruter un autre.',
     rank: 'N° {{rank}} sur {{total}} en OVR',
-    overPos: 'Titulaire : {{d}} sur {{name}}, titulaire au poste {{pos}}',
-    underPos: 'Remplaçant : {{d}} face à {{name}}, titulaire au poste {{pos}}',
-    overAny: 'Titulaire : {{d}} sur {{name}}, le titulaire le plus faible',
-    underAny: 'Remplaçant : {{d}} face à {{name}}, le titulaire le plus faible',
-    needs:
-      'Besoins : votre titulaire le plus faible est {{name}} ({{pos}}, OVR {{ovr}}) · votre cinq est le plus faible en {{rating}} ({{value}})',
     fullShort: 'Effectif complet',
+    over: 'Titulaire : {{d}} sur {{name}}',
+    under: 'Remplaçant : {{d}} face à {{name}}',
+    vsPos: 'Face au titulaire au poste {{pos}}',
+    vsAny: 'Face au titulaire le plus faible',
+    needsH: 'Besoins',
+    needWeak: 'Titulaire le plus faible',
+    needLow: 'Point faible du cinq',
+    signWord: 'Recruter',
   },
   office: {
     inboxFirst: 'Répondez d’abord à la boîte du coach.',
@@ -1589,6 +1589,10 @@ export default {
       pf: '{{name}} : {{n}} fautes.',
       bonusHome: 'Kangs : 5 fautes d’équipe, les visiteurs sont dans le bonus.',
       bonusAway: 'Visiteurs : 5 fautes d’équipe, les Kangs sont dans le bonus.',
+      scorer: '{{player}} · {{pts}} pts',
+      run: 'Série de {{team}}',
+      runSay: '{{team}} : série de {{n}}–0.',
+      left: '{{team}} · {{n}} restants',
     },
   },
   drill: {
@@ -1782,6 +1786,8 @@ export default {
       injuries: 'blessures actives',
       tip: 'Pressé ? « {{button}} » sur la page Effectif compose une composition valide pour vous.',
       ovr: 'OVR est la note globale d’un joueur, calculée à partir de la compétence et du poste. La page Équipe et les cartes des essais utilisent la même échelle.',
+      tiers:
+        'Le cadre d’une carte indique le niveau de son OVR : {{list}}. Une note seule est rouge sous {{mid}}, ambre à partir de {{mid}} et verte à partir de {{high}}. ▲ ou ▼ à côté d’un OVR, c’est son évolution depuis la semaine dernière.',
     },
     p: {
       lead: 'Dépensez créneaux de préparation et jetons avant chaque match.',
@@ -2273,12 +2279,14 @@ export default {
     level: { high: 'grande', some: 'moyenne', low: 'proche du plafond' },
   },
   scoutP: {
-    btn: 'Observer · {{cost}}',
-    aria: 'Observer {{name}} pour {{cost}} jetons et révéler potentiel et éthique de travail',
     potential: 'Potentiel',
     work: 'Éthique de travail',
     workAria: 'Éthique de travail : {{k}} étoiles sur 5',
     toastTitle: 'Candidat observé',
+    word: 'Observer',
+    unknown: 'Pas encore observé',
+    skip: 'Passer',
+    result: '{{name}} : potentiel {{n}}, éthique de travail {{k}} étoiles sur 5',
   },
   break: {
     kicker: 'Entre les quarts-temps',
@@ -2479,12 +2487,13 @@ export default {
     title: 'Match par match',
   },
   pc: {
-    aria: '{{name}}, {{pos}}, général {{ovr}}, {{arch}}, {{role}}{{cap}}. {{then}}',
+    aria: '{{name}}, {{pos}}, général {{ovr}}{{trend}}, {{tier}}, {{arch}}, {{role}}{{cap}}. {{then}}',
     opens: 'Ouvre le profil',
     pick: 'Choisir pour le faire entrer',
     swapFor: 'Échange avec {{name}}',
     open: 'Ouvrir le profil : {{name}}',
     cap: ', capitaine',
+    trend: ', {{trend}}',
   },
   gameday: {
     record: 'Bilan {{r}}',
@@ -2589,6 +2598,19 @@ export default {
     tokens: 'Dernier match : +{{n}} jetons',
     topic: 'Thème : {{topic}}',
   },
+  cardTier: {
+    bronze: 'Bronze',
+    silver: 'Argent',
+    gold: 'Or',
+    elite: 'Élite',
+    legend: 'Légende',
+    label: 'Niveau',
+    aria: 'niveau {{tier}}',
+  },
+  trend: {
+    up: 'en hausse de {{n}} depuis la semaine dernière',
+    down: 'en baisse de {{n}} depuis la semaine dernière',
+  },
   standings: {
     noForm: 'Aucun match enregistré',
     up: {
@@ -2610,6 +2632,11 @@ export default {
     on: '{{a}} a cinq fautes, mais personne ne peut entrer : il continue de jouer.',
     oppOut: '{{a}} est exclu pour cinq fautes.',
     stay: '{{a}} est exclu pour cinq fautes ; {{b}} reste en jeu.',
+  },
+  h2h: {
+    title: 'Clés du match',
+    tov: 'Balles perdues',
+    lower: 'Moins, c’est mieux',
   },
   stakes: {
     opener: 'Match d’ouverture',

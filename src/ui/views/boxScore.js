@@ -28,6 +28,7 @@ const NEWER = ['ftm', 'fta', 'pf']; // no total for a game from before the foul 
 const took = l => l.min > 0 || l.fga || l.fta || l.reb || l.ast || l.stl || l.blk || l.tov || l.pf;
 const ft = l => (l.fta === undefined ? '—' : `${l.ftm ?? 0}-${l.fta}`);
 const pf = l => l.pf ?? '—';
+const n = v => v ?? '—'; // a figure a much older line never had: a dash, never "undefined"
 
 /* `line` is a game's box (engine.js m.line / result.line), `title` the caption. `links`: each name opens that player's
    profile (the live game; the result dialog has none, as a profile would replace it). */
@@ -48,8 +49,8 @@ export function boxTable(
   }, {});
   const cells = l =>
     compact
-      ? `<td><b>${l.pts}</b></td><td>${l.reb}</td><td>${l.ast}</td><td>${l.stl}</td><td>${l.blk}</td><td>${pf(l)}</td>`
-      : `<td>${l.min ?? '—'}</td><td><b>${l.pts}</b></td><td>${l.fgm}-${l.fga}</td><td>${l.tpm}-${l.tpa}</td><td>${ft(l)}</td><td>${l.reb}</td><td>${l.ast}</td><td>${l.stl}</td><td>${l.blk}</td><td>${l.tov}</td><td>${pf(l)}</td>`;
+      ? `<td><b>${n(l.pts)}</b></td><td>${n(l.reb)}</td><td>${n(l.ast)}</td><td>${n(l.stl)}</td><td>${n(l.blk)}</td><td>${pf(l)}</td>`
+      : `<td>${l.min ?? '—'}</td><td><b>${n(l.pts)}</b></td><td>${n(l.fgm)}-${n(l.fga)}</td><td>${n(l.tpm)}-${n(l.tpa)}</td><td>${ft(l)}</td><td>${n(l.reb)}</td><td>${n(l.ast)}</td><td>${n(l.stl)}</td><td>${n(l.blk)}</td><td>${n(l.tov)}</td><td>${pf(l)}</td>`;
   const heads = (
     compact
       ? ['pts', 'reb', 'ast', 'stl', 'blk', 'pf']

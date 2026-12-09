@@ -40,7 +40,7 @@
 :root[data-mode='compact'] .sf-perk .sf-buy-lock {
   display: none;
 }
-:root[data-mode='compact'] .sf-card .sf-buy {
+:root[data-mode='compact'] :is(.sf-card, .ty-tile) .sf-buy {
   gap: 3px 6px;
   padding-left: calc(var(--s) + 7px);
   font-size: calc(18px * var(--ts, 1) * var(--ls, 1));

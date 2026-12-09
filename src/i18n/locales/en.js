@@ -318,18 +318,18 @@ export default {
     intro:
       'Sign tryout players to fill open roster spots. Scout first to see potential and work ethic. Tokens only, never real money.',
     tryout: 'Fictional tryout · {{pos}}',
-    sign: 'Sign · {{cost}} tokens',
-    signAria: 'Sign {{name}} for {{cost}} tokens',
     none: 'All tryout candidates have been signed.',
     full: 'Roster full. Release a player on the Team page to sign someone.',
     rank: '#{{rank}} of {{total}} by OVR',
-    overPos: 'Would start: {{d}} over {{name}}, starting {{pos}}',
-    underPos: 'Bench: {{d}} vs {{name}}, starting {{pos}}',
-    overAny: 'Would start: {{d}} over {{name}}, weakest starter',
-    underAny: 'Bench: {{d}} vs {{name}}, weakest starter',
-    needs:
-      'Team needs: your weakest starter is {{name}} ({{pos}}, OVR {{ovr}}) · your five are lowest in {{rating}} ({{value}})',
     fullShort: 'Roster full',
+    over: 'Would start: {{d}} over {{name}}',
+    under: 'Bench: {{d}} vs {{name}}',
+    vsPos: 'Against the starting {{pos}}',
+    vsAny: 'Against the weakest starter',
+    needsH: 'Team needs',
+    needWeak: 'Weakest starter',
+    needLow: 'Lowest rating of your five',
+    signWord: 'Sign',
   },
   gear: {
     intro: 'Build a personal loadout for every player. Spend program tokens, never real money.',
@@ -1375,6 +1375,10 @@ export default {
       pf: '{{name}}: {{n}} fouls.',
       bonusHome: 'Kangs: 5 team fouls, the visitors are in the bonus.',
       bonusAway: 'Visitors: 5 team fouls, the Kangs are in the bonus.',
+      scorer: '{{player}} · {{pts}} PTS',
+      run: '{{team}} run',
+      runSay: '{{team}}: {{n}}–0 run.',
+      left: '{{team}} · {{n}} left',
     },
   },
   drill: {
@@ -1553,6 +1557,8 @@ export default {
       injuries: 'active injuries',
       tip: 'Short on time? {{button}} on the Roster page fills a legal lineup for you.',
       ovr: 'OVR is a player’s overall rating, worked out from Skill and position. The Team page and the tryout cards use the same scale.',
+      tiers:
+        'A card’s frame shows the tier of its OVR: {{list}}. A single rating is red under {{mid}}, amber from {{mid}} and green from {{high}}. ▲ or ▼ beside an OVR is its change since last week.',
     },
     p: {
       lead: 'Spend prep slots and tokens before each game.',
@@ -1995,12 +2001,14 @@ export default {
     level: { high: 'high', some: 'some', low: 'near the ceiling' },
   },
   scoutP: {
-    btn: 'Scout · {{cost}}',
-    aria: 'Scout {{name}} for {{cost}} tokens to reveal potential and work ethic',
     potential: 'Potential',
     work: 'Work ethic',
     workAria: 'Work ethic: {{k}} of 5 stars',
     toastTitle: 'Prospect scouted',
+    word: 'Scout',
+    unknown: 'Not scouted yet',
+    skip: 'Skip',
+    result: '{{name}}: potential {{n}}, work ethic {{k}} of 5 stars',
   },
   break: {
     kicker: 'Between quarters',
@@ -2196,12 +2204,13 @@ export default {
     title: 'Game by game',
   },
   pc: {
-    aria: '{{name}}, {{pos}}, {{ovr}} overall, {{arch}}, {{role}}{{cap}}. {{then}}',
+    aria: '{{name}}, {{pos}}, {{ovr}} overall{{trend}}, {{tier}}, {{arch}}, {{role}}{{cap}}. {{then}}',
     opens: 'Opens profile',
     pick: 'Pick to swap in',
     swapFor: 'Swaps with {{name}}',
     open: 'Open profile: {{name}}',
     cap: ', captain',
+    trend: ', {{trend}}',
   },
   gameday: {
     record: 'Record {{r}}',
@@ -2306,6 +2315,19 @@ export default {
     tokens: 'Last game: +{{n}} tokens',
     topic: 'Topic: {{topic}}',
   },
+  cardTier: {
+    bronze: 'Bronze',
+    silver: 'Silver',
+    gold: 'Gold',
+    elite: 'Elite',
+    legend: 'Legend',
+    label: 'Tier',
+    aria: '{{tier}} tier',
+  },
+  trend: {
+    up: 'up {{n}} since last week',
+    down: 'down {{n}} since last week',
+  },
   standings: {
     noForm: 'No games on record',
     up: {
@@ -2327,6 +2349,11 @@ export default {
     on: '{{a}} has five fouls, but nobody can come in: he plays on.',
     oppOut: '{{a}} fouls out.',
     stay: '{{a}} fouls out; {{b}} stays in.',
+  },
+  h2h: {
+    title: 'Keys to the game',
+    tov: 'Turnovers',
+    lower: 'Fewer is better',
   },
   stakes: {
     opener: 'Season opener',

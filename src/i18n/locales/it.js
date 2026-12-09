@@ -392,18 +392,18 @@ export default {
     intro:
       'Ingaggia giocatori dai provini per riempire i posti liberi. Osservali prima per vedere potenziale e impegno. Solo gettoni, mai soldi veri.',
     tryout: 'Provino fittizio · {{pos}}',
-    sign: 'Ingaggia · {{cost}} gettoni',
-    signAria: 'Ingaggia {{name}} per {{cost}} gettoni',
     none: 'Tutti i candidati dei provini sono stati ingaggiati.',
     full: 'Rosa al completo. Svincola un giocatore in Squadra per ingaggiarne un altro.',
     rank: 'N. {{rank}} su {{total}} per OVR',
-    overPos: 'Sarebbe titolare: {{d}} su {{name}}, titolare come {{pos}}',
-    underPos: 'Panchina: {{d}} rispetto a {{name}}, titolare come {{pos}}',
-    overAny: 'Sarebbe titolare: {{d}} su {{name}}, il titolare più debole',
-    underAny: 'Panchina: {{d}} rispetto a {{name}}, il titolare più debole',
-    needs:
-      'Bisogni: il tuo titolare più debole è {{name}} ({{pos}}, OVR {{ovr}}) · il tuo quintetto è più debole in {{rating}} ({{value}})',
     fullShort: 'Rosa al completo',
+    over: 'Sarebbe titolare: {{d}} su {{name}}',
+    under: 'Panchina: {{d}} rispetto a {{name}}',
+    vsPos: 'Rispetto al titolare come {{pos}}',
+    vsAny: 'Rispetto al titolare più debole',
+    needsH: 'Bisogni',
+    needWeak: 'Titolare più debole',
+    needLow: 'Punto debole del quintetto',
+    signWord: 'Ingaggia',
   },
   office: {
     inboxFirst: 'Rispondi prima alla posta del coach.',
@@ -1574,6 +1574,10 @@ export default {
       pf: '{{name}}: {{n}} falli.',
       bonusHome: 'Kangs: 5 falli di squadra, gli ospiti sono in bonus.',
       bonusAway: 'Ospiti: 5 falli di squadra, i Kangs sono in bonus.',
+      scorer: '{{player}} · {{pts}} PT',
+      run: 'Parziale {{team}}',
+      runSay: '{{team}}: parziale di {{n}}–0.',
+      left: '{{team}} · {{n}} rimasti',
     },
   },
   drill: {
@@ -1760,6 +1764,8 @@ export default {
       injuries: 'infortuni attivi',
       tip: 'Poco tempo? «{{button}}» nella pagina Squadra compila una formazione valida per te.',
       ovr: 'OVR è la valutazione complessiva di un giocatore, calcolata da abilità e ruolo. La pagina Squadra e le schede dei provini usano la stessa scala.',
+      tiers:
+        'La cornice di una scheda mostra il livello del suo OVR: {{list}}. Una singola valutazione è rossa sotto {{mid}}, ambra da {{mid}} e verde da {{high}}. ▲ o ▼ accanto a un OVR è la variazione dalla settimana scorsa.',
     },
     p: {
       lead: 'Usa gli slot di preparazione e i gettoni prima di ogni partita.',
@@ -2231,12 +2237,14 @@ export default {
     level: { high: 'ampio', some: 'medio', low: 'vicino al massimo' },
   },
   scoutP: {
-    btn: 'Osserva · {{cost}}',
-    aria: 'Osserva {{name}} per {{cost}} gettoni e scopri potenziale e impegno',
     potential: 'Potenziale',
     work: 'Impegno',
     workAria: 'Impegno: {{k}} stelle su 5',
     toastTitle: 'Candidato osservato',
+    word: 'Osserva',
+    unknown: 'Non ancora osservato',
+    skip: 'Salta',
+    result: '{{name}}: potenziale {{n}}, impegno {{k}} stelle su 5',
   },
   break: {
     kicker: 'Tra i quarti',
@@ -2435,12 +2443,13 @@ export default {
     title: 'Partita per partita',
   },
   pc: {
-    aria: '{{name}}, {{pos}}, generale {{ovr}}, {{arch}}, {{role}}{{cap}}. {{then}}',
+    aria: '{{name}}, {{pos}}, generale {{ovr}}{{trend}}, {{tier}}, {{arch}}, {{role}}{{cap}}. {{then}}',
     opens: 'Apre il profilo',
     pick: 'Sceglilo per farlo entrare',
     swapFor: 'Scambia con {{name}}',
     open: 'Apri il profilo: {{name}}',
     cap: ', capitano',
+    trend: ', {{trend}}',
   },
   gameday: {
     record: 'Bilancio {{r}}',
@@ -2545,6 +2554,19 @@ export default {
     tokens: 'Ultima partita: +{{n}} gettoni',
     topic: 'Tema: {{topic}}',
   },
+  cardTier: {
+    bronze: 'Bronzo',
+    silver: 'Argento',
+    gold: 'Oro',
+    elite: 'Élite',
+    legend: 'Leggenda',
+    label: 'Livello',
+    aria: 'livello {{tier}}',
+  },
+  trend: {
+    up: 'su di {{n}} dalla settimana scorsa',
+    down: 'giù di {{n}} dalla settimana scorsa',
+  },
   standings: {
     noForm: 'Nessuna partita registrata',
     up: {
@@ -2566,6 +2588,11 @@ export default {
     on: '{{a}} ha cinque falli, ma non c’è nessuno che possa entrare: resta in campo.',
     oppOut: '{{a}} esce per cinque falli.',
     stay: '{{a}} esce per cinque falli; {{b}} resta in campo.',
+  },
+  h2h: {
+    title: 'Chiavi della partita',
+    tov: 'Palle perse',
+    lower: 'Meno è meglio',
   },
   stakes: {
     opener: 'Partita d’esordio',

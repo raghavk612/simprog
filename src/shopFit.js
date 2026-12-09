@@ -40,13 +40,20 @@ export function prospectFit(s, p) {
   fit.starts = fit.diff > 0;
   return fit;
 }
-// One line under a tryout card: "Would start: +4 over Karter Martin, starting Guard · #3 of 14 by OVR".
-export function fitLine(s, p) {
+// A tryout card's comparison, in words: the verdict its chip shows ("Would start: +4 over Karter Martin"), whether that
+// is good news, and the detail under it (whom the comparison is against, and where he would rank by OVR).
+export function fitWords(s, p) {
   const f = prospectFit(s, p),
     rank = t('recruit.rank', { rank: f.rank, total: f.total });
-  if (!f.vs) return rank;
-  const key = `recruit.${f.starts ? 'over' : 'under'}${f.vs.samePos ? 'Pos' : 'Any'}`;
-  return `${t(key, { d: signedDiff(f.diff), name: f.vs.name, pos: tv(f.position) })} · ${rank}`;
+  if (!f.vs) return { starts: false, diff: '', verdict: '', detail: rank };
+  const diff = signedDiff(f.diff),
+    against = f.vs.samePos ? t('recruit.vsPos', { pos: tv(f.position) }) : t('recruit.vsAny');
+  return {
+    starts: f.starts,
+    diff,
+    verdict: t(`recruit.${f.starts ? 'over' : 'under'}`, { d: diff, name: f.vs.name }),
+    detail: `${against} · ${rank}`,
+  };
 }
 
 // The team's needs: its weakest starter, and the rating the five are lowest in on average.
@@ -62,20 +69,6 @@ export function teamNeeds(s) {
     rating: { key, value: Math.round(avg(key)) },
   };
 }
-// The pinned line at the top of Tryouts.
-export function needsLine(s) {
-  const n = teamNeeds(s);
-  return n
-    ? t('recruit.needs', {
-        pos: tv(n.weakest.pos),
-        name: n.weakest.name,
-        ovr: n.weakest.ovr,
-        rating: t(`rv.${n.rating.key}T`),
-        value: n.rating.value,
-      })
-    : '';
-}
-
 // A purchase the tokens do not cover: how many are missing and how many the coach has.
 export function tokenShort(s, cost) {
   return s.tokens < cost ? { n: cost - s.tokens, have: s.tokens } : null;

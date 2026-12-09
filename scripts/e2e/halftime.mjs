@@ -48,7 +48,7 @@ export const scenarios = Object.entries(SIZES).flatMap(([size, viewport]) =>
       const report = await page.evaluate(() => ({
         title: document.querySelector('#modal h1')?.textContent,
         leaders: document.querySelectorAll('#modal .ht-leaders dd').length,
-        fouls: [...document.querySelectorAll('#modal .team-compare td:first-child')].at(-1)?.textContent,
+        fouls: document.querySelector('#modal .ht-fouls')?.textContent,
         chart: !!document.querySelector('#modal details.ht-chart:not([open]) svg.shot-chart[role="img"]'),
       }));
       h.check(

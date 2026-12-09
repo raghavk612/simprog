@@ -11,11 +11,9 @@
 // An error thrown by either kind is shown as a notification.
 import * as E from '../engine.js';
 import { t, translateError } from '../i18n/index.js';
-import { logText } from '../narrative.js';
 import { play } from '../audio.js';
 import { state, view, save, ui, setSort } from './store.js';
 import { app, arena, modal } from './page.js';
-import { signed } from './markup.js';
 import { dismissText } from '../shopFit.js';
 import { go, goByHand, render, setCamera, skipToMain, wayClick } from './shell.js';
 import { NAV_BUTTONS } from './navMotion.js';
@@ -38,6 +36,7 @@ import {
 } from './postgame.js';
 import {
   tipOff,
+  timeoutCalled,
   toggleWatch,
   nextPlay,
   askTimeout,
@@ -71,9 +70,16 @@ import {
   cancelPick,
 } from './screens/roster.js';
 import { bestFiveStands } from './views/court.js';
-import { playOnce } from './uiMotion.js';
+import { finishAll, playOnce } from './uiMotion.js';
 import { toggleCard, takeDay, startPractice, nextDrill, fillFrom } from './screens/prep.js';
-import { unlockSkill, pickSkill, setGearPlayer, setGearFilter, staffLanded } from './screens/breaks.js';
+import {
+  unlockSkill,
+  pickSkill,
+  setGearPlayer,
+  setGearFilter,
+  staffLanded,
+  scoutLanded,
+} from './screens/breaks.js';
 import {
   wearKit,
   stepJerseyPlayer,
@@ -121,6 +127,9 @@ const ACTIONS = {
 
   // The skip link above every page
   skip: () => skipToMain(),
+  // Tryouts: the Skip plate on a card's reveal. A press or a key has ended the reveal before this runs (any input
+  // does); this is for a click that came with neither (a screen reader's, a switch's).
+  'scout-skip': () => finishAll(),
 
   // Title screen and moving between pages
   title: click(() => {
@@ -233,14 +242,9 @@ const SEASON_ACTIONS = {
   recruit: el => {
     E.recruit(state, el.dataset.id);
   },
+  // what it found is said by the card's reveal, when that ends (LANDED below)
   'scout-prospect': el => {
     E.scoutProspect(state, el.dataset.id);
-    notify(logText(state.log[0]), {
-      type: 'success',
-      icon: 'film',
-      title: t('scoutP.toastTitle'),
-      chips: [signed(-E.SCOUT_COST, t('toast.tokens'))],
-    });
   },
   release: async el => {
     if (!(await confirmDialog(t('confirm.release'), { yes: t('confirm.releaseYes'), danger: true })))
@@ -323,10 +327,13 @@ const FOCUS_AFTER = {
   dismiss: ['.office-section [data-action="hire"]:not(:disabled)', '.page-head h1'],
   release: ['.page-head h1'],
 };
-// What plays once on the redrawn page after a season action: the Staff card that was just hired or bought.
+// What plays once on the redrawn page after a season action: the Staff card that was just hired or bought, the
+// tryout's card that was just scouted, and the timeout just called on the live game's score bug.
 const LANDED = {
   hire: el => staffLanded(el.dataset.key),
   upgrade: el => staffLanded(el.dataset.key),
+  'scout-prospect': el => scoutLanded(el.dataset.id),
+  huddle: () => timeoutCalled(),
 };
 function refocus(a) {
   const now = document.activeElement;

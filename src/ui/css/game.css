@@ -12,6 +12,7 @@
   --t-hold: 700ms;
   --t-pick: 160ms;
   --t-drop: 180ms;
+  --t-stagger: 60ms;
   --ease-game: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 

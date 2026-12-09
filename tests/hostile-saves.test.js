@@ -699,3 +699,38 @@ test('a full season with the inbox and press auto-resolved stays valid after a J
   while (m.match) E.possession(m);
   ok(JSON.parse(JSON.stringify(m)));
 });
+
+// ---- Team stats and shots (the live box score and "Keys to the game" draw them): optional, numbers only ----
+test('match.stats, result.stats and result.shots: older saves have none; what is there is two teams of bounded numbers', () => {
+  // Arrange
+  const withStats = S.results.findIndex(r => r.stats && r.shots);
+  assert.ok(
+    withStats >= 0 && L.match.stats,
+    'fixture: a result with stats and shots, and a live game with stats',
+  );
+  const old = clone(S);
+  for (const r of old.results) {
+    delete r.stats;
+    delete r.shots;
+  }
+  const oldLive = clone(L);
+  delete oldLive.match.stats;
+  // Act and assert
+  ok(old, 'results without stats or shots');
+  ok(oldLive, 'a live game without stats');
+  for (const [label, v] of [
+    ['string', 'x'],
+    ['null', null],
+    ['array', []],
+    ['one team', { home: { assists: 1, blocks: 1, steals: 1, rebounds: 1 } }],
+    ['markup', { home: { rebounds: MARKUP }, away: { rebounds: 1 } }],
+    ['negative', { home: { rebounds: -1 }, away: { rebounds: 1 } }],
+    ['huge', { home: { rebounds: 1e9 }, away: { rebounds: 1 } }],
+    ['NaN', { home: { rebounds: NaN }, away: { rebounds: 1 } }],
+    ['a team that is no object', { home: 3, away: { rebounds: 1 } }],
+  ]) {
+    bad(S, s => void (s.results[withStats].stats = v), `result.stats ${label}`);
+    bad(S, s => void (s.results[withStats].shots = v), `result.shots ${label}`);
+    bad(L, s => void (s.match.stats = v), `match.stats ${label}`);
+  }
+});

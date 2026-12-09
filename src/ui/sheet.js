@@ -9,7 +9,8 @@ import * as E from '../engine.js';
 import { t } from '../i18n/index.js';
 import { DRAWING_KEYS, drawing, syncDrawings } from './drawings/index.js';
 import { panelHtml, slabHtml } from './views/panel.js';
-import { cardTier, playerCardHtml } from './views/playerCard.js';
+import { playerCardHtml } from './views/playerCard.js';
+import { TIERS, tierOf } from '../tiers.js';
 import { segmentedHtml, dropdownHtml } from './views/picker.js';
 import { avatar } from './avatar.js';
 import { html, svg, TAB_ICONS } from './markup.js';
@@ -68,18 +69,35 @@ function sheetSeason() {
   return s;
 }
 
-// The cards: per size, a player of each tier (gold, silver, grey). The captain has the C; the lowest silver, a bench
-// player, is picked for a swap (so his stats and profile button show) and every starter's name says it swaps with him;
-// the big grey card is a copy of its player, hurt. Every card opens the real profile.
+// The cards: per size, a player of each of the roster's three tiers, best first (this roster holds Elite, Gold and
+// Silver). The captain has the C; the lowest of the middle tier, a bench player, is picked for a swap (so his stats
+// and profile button show) and every starter's name says it swaps with him; the big card of the lowest tier is a copy
+// of its player, hurt. Then one row of every tier there is (src/tiers.js TIERS), Legend to Bronze: a tier nobody on
+// this roster is in is shown by a copy of the nearest player with his skill moved there. Every card opens the real
+// profile.
+const SKILL_STEP = 0.5; // how finely a copy's skill is moved to reach a tier
+const SKILL_TRIES = 200;
+const ovrOf = p => E.ratings(p).ovr;
+const byOvr = s => [...s.players].sort((a, b) => ovrOf(b) - ovrOf(a));
+// One card for `key`: the roster's best player in that tier, or a copy of the nearest player moved into it.
+function tierCard(s, key) {
+  const sorted = byOvr(s),
+    own = sorted.find(p => tierOf(ovrOf(p)) === key);
+  if (own) return own;
+  const rank = k => TIERS.findIndex(tier => tier.key === k),
+    up = rank(key) < rank(tierOf(ovrOf(sorted[0]))), // a better tier than the roster's best
+    copy = { ...(up ? sorted[0] : sorted.at(-1)) };
+  for (let i = 0; i < SKILL_TRIES && tierOf(ovrOf(copy)) !== key; i++)
+    copy.skill += up ? SKILL_STEP : -SKILL_STEP;
+  return copy;
+}
 function cardRows(s) {
   const ctx = { state: s, avatar },
-    byTier = tier =>
-      s.players
-        .filter(p => cardTier(E.ratings(p).ovr) === tier)
-        .sort((a, b) => E.ratings(b).ovr - E.ratings(a).ovr),
-    [gold, silver, base] = ['gold', 'silver', 'base'].map(byTier),
-    picked = silver.at(-1),
-    hurt = { ...base[0], injury: 2 },
+    sorted = byOvr(s),
+    held = TIERS.map(tier => sorted.filter(p => tierOf(ovrOf(p)) === tier.key)).filter(list => list.length),
+    [top, mid, low] = [held[0], held[1] ?? held[0], held.at(-1)],
+    picked = mid.at(-1),
+    hurt = { ...low[0], injury: 2 },
     row = (size, players, extra = {}) =>
       `<div class="sh-cards">${players
         .map(p =>
@@ -93,9 +111,14 @@ function cardRows(s) {
         )
         .join('')}</div>`;
   return (
-    row('big', [gold[0], picked, hurt]) +
-    row('small', [gold[1] ?? gold[0], silver[0], base[1] ?? base[0]]) +
-    row('mini', [gold[0], silver[1] ?? silver[0], base[0]], { stats: false })
+    row('big', [top[0], picked, hurt]) +
+    row('small', [top[1] ?? top[0], mid[0], low[1] ?? low[0]]) +
+    row('mini', [top[0], mid[1] ?? mid[0], low[0]], { stats: false }) +
+    row(
+      'small',
+      TIERS.map(tier => tierCard(s, tier.key)),
+      { stats: false },
+    )
   );
 }
 

@@ -19,6 +19,7 @@ export const MOTION_MS = {
   hold: 700,
   pick: 160, // a picker's highlight sliding to the new choice
   drop: 180, // a dropdown's panel opening
+  stagger: 60, // one row's start after the row before it (the bars of "Keys to the game")
 };
 // game.css's --ease-game: a string for the Web Animations API, and ease() for motion drawn frame by frame.
 const CURVE = [0.2, 0.8, 0.2, 1];
@@ -54,6 +55,12 @@ function cubicBezier(x1, y1, x2, y2) {
 export const reducedMotion = (doc = document) =>
   doc.documentElement.classList.contains('a11y-reduced-motion') ||
   !!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+// High contrast (the game's a11y-high-contrast) or forced colours (the system's): edges are drawn plain, so no light
+// runs round a rim and no halo glows behind a card (the Roster's shine, a Legend's glow).
+export const plainEdges = (doc = document) =>
+  doc.documentElement.classList.contains('a11y-high-contrast') ||
+  !!doc.defaultView?.matchMedia?.('(forced-colors: active)').matches;
 
 // How full a hold is after `elapsed` ms, from 0 to 1.
 export const holdFraction = (elapsed, ms = MOTION_MS.hold) => Math.min(1, Math.max(0, elapsed / ms || 0));

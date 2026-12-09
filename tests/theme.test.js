@@ -243,6 +243,12 @@ const hex = (block, name) => {
   assert.ok(m, `${name} is a #rrggbb colour`);
   return m[1];
 };
+// The same for a token that may be written short (#fff).
+const hexAny = (block, name) => {
+  const m = new RegExp(`${name}:\\s*#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\\b`).exec(block);
+  assert.ok(m, `${name} is a colour`);
+  return `#${m[1].length === 3 ? [...m[1]].map(c => c + c).join('') : m[1]}`;
+};
 const luminance = h => {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
   const lin = c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -285,6 +291,40 @@ test('light mode keeps the card tiers and redefines every section, branch and se
   for (const t of ['tier-gold', 'tier-silver', 'tier-base'])
     assert.equal(hex(lightBlock, `--${t}`), hex(darkBlock, `--${t}`), t);
   for (const g of [...INKED, ...SESSIONS.map(s => `ses-${s}`)]) hex(lightBlock, `--${g}`);
+});
+// The cards' frames by tier (src/tiers.js TIERS) and a single rating's three colours (RATING_BANDS).
+const FRAMES = ['bronze', 'silver', 'gold', 'elite', 'legend'],
+  RATES = ['low', 'mid', 'high'],
+  SURFACES = ['page', 'panel', 'panel-2', 'panel-3', 'selected-bg']; // what a rating's number stands on
+test('every tier has a frame colour of its own, the same in both themes, and the chip’s dark words read on it at 7:1', () => {
+  const frames = FRAMES.map(k => hex(darkBlock, `--frame-${k}`));
+  assert.equal(new Set(frames).size, FRAMES.length);
+  assert.equal(hex(darkBlock, '--frame-gold'), hex(darkBlock, '--tier-gold'), 'Gold is the game’s gold');
+  for (const k of FRAMES) {
+    assert.equal(hex(lightBlock, `--frame-${k}`), hex(darkBlock, `--frame-${k}`), k);
+    assert.ok(contrast(hex(darkBlock, '--art-dark'), hex(darkBlock, `--frame-${k}`)) >= 7, k);
+  }
+});
+test('a single rating’s red, amber and green read on the page and its panels: 4.5:1 dark and light, 7:1 in high contrast', () => {
+  for (const [name, block] of [
+    ['dark', darkBlock],
+    ['light', lightBlock],
+  ])
+    for (const r of RATES)
+      for (const on of SURFACES)
+        assert.ok(
+          contrast(hex(block, `--rate-${r}`), hexAny(block, `--${on}`)) >= 4.5,
+          `${name}: ${r} on ${on}`,
+        );
+  for (const r of RATES)
+    assert.ok(contrast(hex(hcBlock, `--rate-${r}`), '#000000') >= 7, `high contrast: ${r}`);
+  for (const block of [darkBlock, lightBlock, hcBlock])
+    assert.equal(new Set(RATES.map(r => hex(block, `--rate-${r}`))).size, RATES.length);
+});
+test('the trend’s green and red read on the card’s dark tab, in both themes', () => {
+  for (const block of [darkBlock, lightBlock])
+    for (const k of ['up', 'down'])
+      assert.ok(contrast(hex(block, `--art-${k}`), hex(block, '--art-dark')) >= 7, k);
 });
 test('high contrast maps every section, branch and session colour to 7:1 on black', () => {
   for (const g of [...INKED, ...SESSIONS.map(s => `ses-${s}`)]) {

@@ -79,6 +79,21 @@ body.live-match .content,
   --tier-gold: #f2b233;
   --tier-silver: #c8b6ff;
   --tier-base: #9aa0b0;
+  /* A card's frame by the tier of its overall (src/tiers.js TIERS; card.css): the frame, and the chip that names the
+     tier, whose words are --art-dark on it (7:1 or better). The same in both themes, as the cards are. */
+  --frame-bronze: #d48a55;
+  --frame-silver: #d3d9e6;
+  --frame-gold: #f2b233;
+  --frame-elite: #c59bff;
+  --frame-legend: #ffe9a6;
+  /* A single rating by its band (src/tiers.js RATING_BANDS): red under 60, amber to 74, green from 75, as text on the
+     page and its panels (4.5:1 or better on each). The number is always shown, so the colour is never the only cue. */
+  --rate-low: #f5887f;
+  --rate-mid: #f2b233;
+  --rate-high: #62cc90;
+  /* The weekly trend on a card and on the profile's hero, which stay dark: up and down, on --art-dark. */
+  --art-up: #62cc90;
+  --art-down: #ff8a80;
   /* The drawn panels and the player cards (game.css, card.css) stay dark in both themes too: the plate under a
      drawing, its darkest tone (scrims, shadows, ink on gold), its white and the focus ring drawn on it (light mode's
      purple --focus would vanish on the dark art); the card's purple face, name plate, second ink and its energy and
@@ -183,6 +198,17 @@ html.theme-light:not(.a11y-high-contrast) {
   --tier-gold: #f2b233;
   --tier-silver: #c8b6ff;
   --tier-base: #9aa0b0;
+  /* The cards' frames by tier stay as they are; a single rating's three colours are darker, for the light page. */
+  --frame-bronze: #d48a55;
+  --frame-silver: #d3d9e6;
+  --frame-gold: #f2b233;
+  --frame-elite: #c59bff;
+  --frame-legend: #ffe9a6;
+  --rate-low: #b3261e;
+  --rate-mid: #7a4f00;
+  --rate-high: #1a7545;
+  --art-up: #62cc90;
+  --art-down: #ff8a80;
   /* The drawn panels and the player cards stay dark, unchanged. */
   --art-plate: #15161b;
   --art-dark: #0b0c10;
@@ -1469,14 +1495,6 @@ body:has(#modal[open]) .coach-glow:not(#modal *) {
   font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
 }
 
-/* ---- The overall on a Tryouts card, on the Team page's scale (the Roster's own court is src/ui/css/roster.css) ---- */
-.sq-ovr {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  font: 700 calc(30px * var(--ts, 1) * var(--ls, 1))/1 var(--display);
-  color: var(--score);
-}
 /* Touch: every small control is at least 44 px tall (the live camera and speed buttons, Help's chapter pills). */
 @media (pointer: coarse), (max-width: 620px) {
   .camera-controls button,
@@ -1487,22 +1505,7 @@ body:has(#modal[open]) .coach-glow:not(#modal *) {
   }
 }
 
-/* ---- Program: the shop tabs ---- */
-body[data-view='recruit'] .cards.three {
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px;
-}
-body[data-view='recruit'] .card {
-  padding: 12px;
-}
-.prospect-jersey-stage {
-  height: 150px;
-  margin-bottom: 8px;
-}
-body[data-view='recruit'] .card h2 {
-  margin: 4px 0;
-  font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
-}
+/* ---- Program: the shop tabs (Tryouts is ui/css/tryouts.css) ---- */
 .gear-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
@@ -1741,41 +1744,6 @@ body[data-view='game'] .court-panel {
 .recap li.bad b {
   color: var(--bad);
 }
-/* Tryouts: what the team needs (one line over the cards), and on each card the OVR on the Team page's scale (the same
-   .sq-ovr number) with how the prospect compares with the starter he would have to beat. */
-.team-needs {
-  margin: 0 0 12px;
-  padding: 10px 14px;
-  border-left: 3px solid var(--accent-ink);
-  border-radius: 4px;
-  background: var(--accent-soft);
-  color: var(--ink);
-  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
-}
-.card.recruit {
-  position: relative;
-}
-.recruit-ovr {
-  z-index: 1;
-  display: grid;
-  justify-items: end;
-}
-.recruit-ovr small {
-  color: var(--ink-2);
-  font: 600 calc(11px * var(--ts, 1) * var(--ls, 1)) var(--body);
-  letter-spacing: 0.06em;
-}
-.recruit-fit {
-  margin: 2px 0 8px;
-  color: var(--ink-2);
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-  line-height: 1.35;
-}
-.recruit-fit.starts {
-  color: var(--good);
-  font-weight: 600;
-}
-
 /* ---- Layout that fills the screen (docs/superpowers/reports/2026-11-26-game-nav-design.md, "Layout"): the floor in the
    margins of a wide screen, the context rail, the Journal's game-by-game strip, the Bracket's seed and the uneven
    columns pinned. High contrast and forced colours are in a11y.css. ---- */
@@ -2379,6 +2347,94 @@ dialog:has(.huddle) .modal-content {
   }
 }
 
+/* ---- Ratings: an overall's tier, the weekly trend and a single rating's colour, wherever they show outside the
+   player card (card.css has the card's own). src/tiers.js holds the bands and src/ui/views/tier.js writes the markup.
+   Anything that carries data-tier (a Tryouts tile, the profile's hero and its chip, a .tier-chip) has its tier's
+   colour as --tier-c. ---- */
+[data-tier] {
+  --tier-c: var(--frame-gold);
+}
+[data-tier='bronze'] {
+  --tier-c: var(--frame-bronze);
+}
+[data-tier='silver'] {
+  --tier-c: var(--frame-silver);
+}
+[data-tier='elite'] {
+  --tier-c: var(--frame-elite);
+}
+[data-tier='legend'] {
+  --tier-c: var(--frame-legend);
+}
+/* The tier's name on a slanted plate in its colour: the words are the cue, and the colour repeats it. The plate is
+   the same in both themes, as the card's frame is. */
+.tier-chip {
+  --s: calc(1.2em * var(--slant));
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  padding: 2px calc(var(--s) + 6px);
+  color: var(--art-dark);
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.tier-chip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--tier-c);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+/* The weekly trend beside an overall ("▲2"): green up, red down; the arrow says which, and a screen reader gets the
+   words. */
+.trend {
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--rate-high);
+  font: 800 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.trend.down {
+  color: var(--rate-low);
+}
+/* A single rating by its band: red under 60, amber to 74, green from 75. The number is always there. */
+.rt.rt-low {
+  color: var(--rate-low);
+}
+.rt.rt-mid {
+  color: var(--rate-mid);
+}
+.rt.rt-high {
+  color: var(--rate-high);
+}
+/* Full stats: a row sets its cells' ink, so a rating's cell takes its band's colour past that. */
+.rv-table tr[data-select] td.rt-low {
+  color: var(--rate-low);
+}
+.rv-table tr[data-select] td.rt-mid {
+  color: var(--rate-mid);
+}
+.rv-table tr[data-select] td.rt-high {
+  color: var(--rate-high);
+}
+/* Full stats: the tier and the trend under the selected player's overall, and a row's trend beside its overall. */
+.rv-tier {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 2px;
+  margin-top: 8px;
+}
+.rv-table .ovr-col .trend {
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  vertical-align: middle;
+}
 /* ---- Game nights on the score bug (src/stakes.js bugThemes; screens/game.js scoreBug) ----
    Each side's and the clock's bottom stripe is --bug-stripe. The run turns the stripes and the tag gold, Senior Night
    white; the rivalry adds a second stripe in the rival's red under the usual one, so it combines with either. */
@@ -2583,6 +2639,16 @@ dialog:has(.huddle) .modal-content {
 }
 .ht-leaders dd b {
   color: var(--score);
+  font-variant-numeric: tabular-nums;
+}
+/* The first half's team fouls, a line under "Keys to the game" (which stands in the table's place at halftime). */
+.modal-content .ht-fouls {
+  margin: 10px 0 0;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+.ht-fouls b {
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .ht-chart summary {
