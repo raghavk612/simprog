@@ -1574,6 +1574,10 @@ export default {
       pf: '{{name}}: {{n}} falli.',
       bonusHome: 'Kangs: 5 falli di squadra, gli ospiti sono in bonus.',
       bonusAway: 'Ospiti: 5 falli di squadra, i Kangs sono in bonus.',
+      scorer: '{{player}} · {{pts}} PT',
+      run: 'Parziale {{team}}',
+      runSay: '{{team}}: parziale di {{n}}–0.',
+      left: '{{team}} · {{n}} rimasti',
     },
   },
   drill: {
@@ -2584,6 +2588,11 @@ export default {
     on: '{{a}} ha cinque falli, ma non c’è nessuno che possa entrare: resta in campo.',
     oppOut: '{{a}} esce per cinque falli.',
     stay: '{{a}} esce per cinque falli; {{b}} resta in campo.',
+  },
+  h2h: {
+    title: 'Chiavi della partita',
+    tov: 'Palle perse',
+    lower: 'Meno è meglio',
   },
   stakes: {
     opener: 'Partita d’esordio',

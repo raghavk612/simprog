@@ -1531,6 +1531,10 @@ export default {
       pf: '{{name}}：{{n}}ファウル。',
       bonusHome: 'Kangs：チームファウル5、相手はボーナス。',
       bonusAway: '相手：チームファウル5、Kangsはボーナス。',
+      scorer: '{{player}} · {{pts}}得点',
+      run: '{{team}}の連続得点',
+      runSay: '{{team}}が{{n}}–0のラン。',
+      left: '{{team}} · 残り{{n}}',
     },
   },
   drill: {
@@ -2503,6 +2507,11 @@ export default {
     on: '{{a}}は5ファウルだが、代わりに入れる選手がいない。そのまま出場を続ける。',
     oppOut: '{{a}}は5ファウルで退場。',
     stay: '{{a}}は5ファウルで退場。{{b}}がそのまま残る。',
+  },
+  h2h: {
+    title: '試合のカギ',
+    tov: 'ターンオーバー',
+    lower: '少ないほど良い',
   },
   stakes: {
     opener: '開幕戦',

@@ -1589,6 +1589,10 @@ export default {
       pf: '{{name}} : {{n}} fautes.',
       bonusHome: 'Kangs : 5 fautes d’équipe, les visiteurs sont dans le bonus.',
       bonusAway: 'Visiteurs : 5 fautes d’équipe, les Kangs sont dans le bonus.',
+      scorer: '{{player}} · {{pts}} pts',
+      run: 'Série de {{team}}',
+      runSay: '{{team}} : série de {{n}}–0.',
+      left: '{{team}} · {{n}} restants',
     },
   },
   drill: {
@@ -2628,6 +2632,11 @@ export default {
     on: '{{a}} a cinq fautes, mais personne ne peut entrer : il continue de jouer.',
     oppOut: '{{a}} est exclu pour cinq fautes.',
     stay: '{{a}} est exclu pour cinq fautes ; {{b}} reste en jeu.',
+  },
+  h2h: {
+    title: 'Clés du match',
+    tov: 'Balles perdues',
+    lower: 'Moins, c’est mieux',
   },
   stakes: {
     opener: 'Match d’ouverture',

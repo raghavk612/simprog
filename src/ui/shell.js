@@ -47,6 +47,7 @@ import { tickerHtml, tickerModel } from './views/ticker.js';
 import { noteTickerRoll, syncTicker, tickerPaused } from './ticker.js';
 import { demo, renderDemoGuide, leaveDemo } from './demo.js';
 import { syncPresentation, restCrowd } from './playback.js';
+import { clearCalls } from './bugCall.js';
 import { notify } from './toast.js';
 import { nthKeys, scrollPlaces, restoreScroll } from './renderKeep.js';
 import { syncPickers } from './picker.js';
@@ -525,6 +526,7 @@ function show(v) {
     notify(t('demo.closed'), { type: 'info', title: t('demo.jumpedTitle') });
   }
   if (v !== 'roster') ui.rosterPick = null; // a bench player picked on the Roster's court is picked there only
+  if (v !== 'game') clearCalls(); // the score bug's call belongs to the live game's page: none waits for the way back
   setView(v);
   ui.auto = false;
   arena.clear();

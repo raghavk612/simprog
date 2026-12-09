@@ -784,6 +784,60 @@ const sideStats = (m, i) => {
   }
   return r;
 };
+/* What a side did with the ball over a game, counted from every play: its field goals (sideStats), its free throws, and
+   its turnovers (a steal against it, or a turnover of its own: a bad pass, a travel, an offensive foul, the shot clock). */
+const sideTotals = (m, i) => {
+  const r = { ...sideStats(m, i), fta: 0, ftm: 0, tov: 0 };
+  for (const e of m.events || []) {
+    const c = e.plays?.[i];
+    if (!c) continue;
+    if (c.outcome === 'steal' || c.outcome === 'turnover') r.tov++;
+    r.fta += c.ft?.att || 0;
+    r.ftm += c.ft?.made || 0;
+  }
+  return r;
+};
+const TOTAL_KEYS = ['fgm', 'fga', 'tpm', 'tpa', 'fta', 'ftm', 'tov'];
+// The Kangs' totals from their box-score lines: a figure only where some line has it (older lines have fewer).
+const lineTotals = line =>
+  line &&
+  Object.fromEntries(
+    TOTAL_KEYS.filter(k => Object.values(line).some(l => Number.isFinite(l?.[k]))).map(k => [
+      k,
+      Object.values(line).reduce((n, l) => n + (l?.[k] || 0), 0),
+    ]),
+  );
+/* Both teams' totals in a game, for a head-to-head: `g` is the match being played or a stored result. Field goals, free
+   throws and turnovers are counted from every play of a match, and read from a result's `shots` (finish() counts them,
+   since a result keeps only its last plays). A result from before that has the Kangs' from their lines and none for the
+   visitors, but for its turnovers when it was played before the foul rules: a turnover was then always the other side's
+   steal. Rebounds, assists, steals and blocks are the game's stats. A figure nobody stored is left out (undefined),
+   never guessed; every figure given is a number, whatever the save held. Null without stats. */
+export function teamTotals(g) {
+  const st = g?.stats;
+  if (!st?.home || !st?.away) return null;
+  const n = v => (Number.isFinite(v) && v >= 0 ? v : 0),
+    live = Number.isInteger(g.possession),
+    stored = live
+      ? { home: sideTotals(g, 0), away: sideTotals(g, 1) }
+      : { home: { ...lineTotals(g.line), ...g.shots?.home }, away: { ...g.shots?.away } },
+    // before the rules (no possession carries a clock) the only turnover was a steal
+    stealsOnly = !live && !(g.events || []).some(e => e?.clock);
+  const side = (k, other) => {
+    const own = Object.fromEntries(
+      TOTAL_KEYS.filter(x => Number.isFinite(stored[k][x])).map(x => [x, n(stored[k][x])]),
+    );
+    return {
+      ...own,
+      ...(own.tov === undefined && stealsOnly ? { tov: n(st[other].steals) } : {}),
+      reb: n(st[k].rebounds),
+      ast: n(st[k].assists),
+      stl: n(st[k].steals),
+      blk: n(st[k].blocks),
+    };
+  };
+  return { home: side('home', 'away'), away: side('away', 'home') };
+}
 /* Both teams' numbers so far (shots from the stored plays, the rest from match.stats) and up to three suggested adjustments, each {id,p,tactic?,pace?}. Returns null outside a game. */
 export function quarterReport(s) {
   const m = s?.match;
@@ -1632,6 +1686,8 @@ function finish(s) {
     box: { ...m.box },
     line: structuredClone(m.line ?? {}),
     stats: m.stats,
+    // both teams' field goals, free throws and turnovers for the whole game: only its last plays are kept
+    shots: { home: sideTotals(m, 0), away: sideTotals(m, 1) },
     events: m.events.slice(-12),
     chart: chartOf(m.events), // the whole game's shot chart and margin graph (charts.js): events keeps only the last plays
     ripples: s.ripples.filter(r => r.week === s.week),
@@ -1776,8 +1832,18 @@ export function runBracket(s) {
   return { rounds, gate, wins: early, need: P.need, cut: P.cut, played: done };
 }
 /* ---- end-of-season report: player of the game, awards and a coach grade that shows its working ---- */
-const gameScore = l =>
-  l.pts + 1.2 * l.reb + 1.5 * l.ast + 2 * (l.stl + l.blk) - l.tov - 0.3 * (l.fga - l.fgm);
+// A figure an older save's line never had counts as nothing, so such a line still ranks (never NaN).
+const gameScore = l => {
+  const n = k => l[k] || 0;
+  return (
+    n('pts') +
+    1.2 * n('reb') +
+    1.5 * n('ast') +
+    2 * (n('stl') + n('blk')) -
+    n('tov') -
+    0.3 * (n('fga') - n('fgm'))
+  );
+};
 /* The Kangs player with the best all-round line in a game: points, rebounds, assists, steals and blocks, minus turnovers and missed shots. */
 export function playerOfGame(line) {
   let best = null;
@@ -2162,6 +2228,11 @@ export function validSave(s) {
     (l &&
       typeof l === 'object' &&
       Object.values(l).every(x => x && typeof x === 'object' && Object.values(x).every(n => num(n, 0, 300))));
+  // A game's team stats or shots: older saves have none; otherwise both teams, each a few bounded numbers.
+  const group = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  const teamsOk = o =>
+    o === undefined ||
+    (group(o) && ['home', 'away'].every(k => group(o[k]) && Object.values(o[k]).every(n => num(n, 0, 1000))));
   const oppOk = o =>
     o === undefined ||
     (o &&
@@ -2277,7 +2348,9 @@ export function validSave(s) {
         typeof r.box === 'object' &&
         Object.values(r.box).every(n => num(n, 0, 300)) &&
         lineOk(r.line) &&
-        validChart(r.chart),
+        validChart(r.chart) &&
+        teamsOk(r.stats) &&
+        teamsOk(r.shots),
     ) &&
     Array.isArray(s.log) &&
     s.log.every(l => text(l.text, 500) && num(l.week, 0, 41) && meta(l)) &&
@@ -2325,7 +2398,8 @@ export function validSave(s) {
         s.match.box &&
         Object.values(s.match.box).every(n => num(n, 0, 300)) &&
         s.players.every(p => num(s.match.box[p.id], 0, 300)) &&
-        lineOk(s.match.line)))
+        lineOk(s.match.line) &&
+        teamsOk(s.match.stats)))
   );
 }
 

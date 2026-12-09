@@ -1375,6 +1375,10 @@ export default {
       pf: '{{name}}: {{n}} fouls.',
       bonusHome: 'Kangs: 5 team fouls, the visitors are in the bonus.',
       bonusAway: 'Visitors: 5 team fouls, the Kangs are in the bonus.',
+      scorer: '{{player}} · {{pts}} PTS',
+      run: '{{team}} run',
+      runSay: '{{team}}: {{n}}–0 run.',
+      left: '{{team}} · {{n}} left',
     },
   },
   drill: {
@@ -2345,6 +2349,11 @@ export default {
     on: '{{a}} has five fouls, but nobody can come in: he plays on.',
     oppOut: '{{a}} fouls out.',
     stay: '{{a}} fouls out; {{b}} stays in.',
+  },
+  h2h: {
+    title: 'Keys to the game',
+    tov: 'Turnovers',
+    lower: 'Fewer is better',
   },
   stakes: {
     opener: 'Season opener',

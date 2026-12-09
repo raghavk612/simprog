@@ -265,3 +265,189 @@ test('highlights cope with few or odd events and with real game results', () => 
     [...h.map(x => x.score)].sort((a, b) => b - a),
   );
 });
+
+// ---- Team totals: both sides of the box score, for the head-to-head "Keys to the game" ----
+const lineSum = (line, k) => Object.values(line).reduce((n, l) => n + l[k], 0);
+test('teamTotals is null without a game’s stats, and during a game agrees with the players’ lines', () => {
+  // Arrange
+  const s = upTo(game(7), 32),
+    m = s.match;
+  // Act
+  const T = E.teamTotals(m);
+  // Assert
+  assert.equal(E.teamTotals(null), null);
+  assert.equal(E.teamTotals({}), null);
+  for (const k of ['fgm', 'fga', 'tpm', 'tpa', 'fta', 'ftm', 'reb', 'ast', 'stl', 'blk', 'tov'])
+    assert.equal(T.home[k], lineSum(m.line, k), k);
+  assert.deepEqual(
+    [T.home.fgm, T.home.fga, T.away.fgm, T.away.fga],
+    (r => [r.home.fgm, r.home.fga, r.away.fgm, r.away.fga])(E.quarterReport(s).teams),
+  );
+});
+const TOTALS = ['fgm', 'fga', 'tpm', 'tpa', 'fta', 'ftm', 'tov'];
+const finished = seed => {
+  const s = game(seed);
+  E.startMatch(s);
+  let last = null;
+  while (s.match) {
+    last = structuredClone(s.match);
+    E.possession(s);
+  }
+  return { s, r: s.results[0], last };
+};
+// A result as a save from before the foul rules had it: no possession carries a clock, no line a foul or a free throw.
+const beforeRules = r => {
+  const old = structuredClone(r);
+  delete old.shots;
+  for (const e of old.events) {
+    delete e.clock;
+    delete e.tf;
+  }
+  for (const l of Object.values(old.line)) for (const k of ['pf', 'fta', 'ftm']) delete l[k];
+  return old;
+};
+test('teamTotals: a turnover is a steal against the side or a turnover of its own, counted from the plays', () => {
+  // Arrange: three possessions, hand-made: the Kangs are stripped once and travel once; the visitors throw one away
+  const s = upTo(game(), 3);
+  s.match.events = [
+    ev({ outcome: 'steal' }, { outcome: 'turnover', to: 'pass' }),
+    ev({ outcome: 'turnover', to: 'travel' }, {}),
+    ev({}, {}),
+  ];
+  s.match.stats = {
+    home: { assists: 0, blocks: 0, steals: 0, rebounds: 3 },
+    away: { assists: 0, blocks: 0, steals: 1, rebounds: 1 },
+  };
+  // Act
+  const T = E.teamTotals(s.match);
+  // Assert
+  assert.equal(T.home.tov, 2, 'more than the one steal against them');
+  assert.equal(T.away.tov, 1, 'though the Kangs stole nothing');
+  assert.deepEqual([T.home.fga, T.away.fga], [1, 2], 'a turnover is no shot');
+});
+test('teamTotals: free throws are counted from the plays, made and attempted, and are no field goals', () => {
+  // Arrange: an and-one, and a shooting foul on a missed three that makes two of three
+  const s = upTo(game(), 2),
+    foul = { kind: 'shooting', team: 'away' };
+  s.match.events = [
+    ev({ outcome: 'made', points: 3, foul, ft: { att: 1, made: 1 } }, {}),
+    ev({ outcome: 'miss', three: true, points: 2, foul, ft: { att: 3, made: 2 } }, {}),
+  ];
+  // Act
+  const H = E.teamTotals(s.match).home;
+  // Assert
+  assert.deepEqual([H.fta, H.ftm], [4, 3]);
+  assert.deepEqual([H.fgm, H.fga, H.tpm, H.tpa], [1, 1, 0, 0], 'the fouled miss is no attempt');
+  assert.equal(2 * H.fgm + H.tpm + H.ftm, 5, 'and the points add up');
+});
+test('a finished game keeps both teams’ totals for the whole game, though it stores only its last plays', () => {
+  // Arrange: a game played to the end, its totals counted from every possession on the way
+  const { s, r, last } = finished(5);
+  // Act
+  const T = E.teamTotals(r),
+    before = E.teamTotals(last);
+  // Assert
+  assert.ok(
+    r.events.length < last.events.length + 1,
+    'fixture: the result stores fewer plays than were played',
+  );
+  for (const k of TOTALS) {
+    assert.equal(T.home[k], lineSum(r.line, k), `home ${k} is the box score’s`);
+    assert.ok(Number.isInteger(T.away[k]) && T.away[k] >= before.away[k], `away ${k}`);
+  }
+  assert.ok(T.away.fga >= 40, 'the visitors shot all game');
+  assert.equal(2 * T.away.fgm + T.away.tpm + T.away.ftm, r.away, 'the visitors’ makes add up to their score');
+  assert.equal(T.home.reb, r.stats.home.rebounds);
+  assert.ok(E.validSave(JSON.parse(JSON.stringify(s))));
+});
+test('teamTotals of a result with no stored totals has the Kangs’ from their lines, none for the visitors, and never trusts a non-number', () => {
+  // Arrange: a game under the rules whose result lost its stored totals
+  const r = structuredClone(finished(5).r);
+  delete r.shots;
+  r.stats.away.rebounds = '<b>9</b>';
+  // Act
+  const T = E.teamTotals(r);
+  // Assert
+  for (const k of TOTALS) assert.equal(T.home[k], lineSum(r.line, k), `home ${k}`);
+  for (const k of TOTALS) assert.equal(T.away[k], undefined, `away ${k} is unknown, not guessed`);
+  assert.equal(T.away.reb, 0);
+  assert.equal(T.away.ast, r.stats.away.assists);
+});
+test('teamTotals of a result from before the foul rules: a turnover was always a steal, and there are no free throws', () => {
+  // Arrange
+  const r = beforeRules(finished(5).r);
+  // Act
+  const T = E.teamTotals(r);
+  // Assert
+  assert.equal(T.away.tov, r.stats.home.steals, 'the visitors’ turnovers are the Kangs’ steals');
+  assert.equal(T.home.tov, lineSum(r.line, 'tov'), 'the Kangs’ are in their lines');
+  assert.deepEqual(
+    [T.home.fta, T.home.ftm, T.away.fta, T.away.fga],
+    [undefined, undefined, undefined, undefined],
+  );
+  assert.equal(T.home.fga, lineSum(r.line, 'fga'));
+});
+
+// ---- Threes are counted by what the shot did, not by what the possession scored (a blocked three put back for two) ----
+const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
+const fullGame = seed => {
+  const s = game(seed);
+  E.startMatch(s);
+  const halves = [];
+  while (s.match) {
+    E.possession(s);
+    if (s.match && E.BREAKS.includes(s.match.possession)) halves.push(structuredClone(s));
+  }
+  return { r: s.results[0], breaks: halves };
+};
+test('a blocked three that is put back for two is a missed three and a made two, for either team', () => {
+  // Arrange: one possession; each side's three is blocked, recovered and put back
+  const s = upTo(game(), 1),
+    putback = { outcome: 'block', three: true, recovery: 'offense', putback: 'made', points: 2 };
+  s.match.events = [ev(putback, putback)];
+  // Act
+  const T = E.teamTotals(s.match),
+    Q = E.quarterReport(s).teams;
+  // Assert
+  for (const side of [T.home, T.away, Q.home, Q.away])
+    assert.deepEqual(
+      [side.fgm, side.fga, side.tpm, side.tpa],
+      [1, 2, 0, 1],
+      'two attempts, one make, no made three',
+    );
+});
+test(`over ${SEEDS.length} seeded games the stored totals are the box score’s (threes, free throws and turnovers included), and each team’s makes add up to its score`, () => {
+  let nonSteals = 0;
+  for (const seed of SEEDS) {
+    // Arrange and act
+    const { r } = fullGame(seed),
+      T = E.teamTotals(r);
+    // Assert
+    for (const k of TOTALS)
+      assert.equal(r.shots.home[k], lineSum(r.line, k), `seed ${seed}: home ${k} is the box score’s`);
+    assert.equal(
+      2 * T.home.fgm + T.home.tpm + T.home.ftm,
+      r.home,
+      `seed ${seed}: the Kangs’ makes add up to their score`,
+    );
+    assert.equal(
+      2 * T.away.fgm + T.away.tpm + T.away.ftm,
+      r.away,
+      `seed ${seed}: the visitors’ makes add up to their score`,
+    );
+    assert.ok(
+      T.home.tov >= r.stats.away.steals && T.away.tov >= r.stats.home.steals,
+      `seed ${seed}: turnovers`,
+    );
+    nonSteals += T.home.tov - r.stats.away.steals + (T.away.tov - r.stats.home.steals);
+  }
+  assert.ok(nonSteals > 0, 'fixture: some turnovers were not steals, so steals alone would undercount');
+});
+test(`over ${SEEDS.length} seeded games every quarter break’s report has the box score’s threes`, () => {
+  for (const seed of SEEDS)
+    for (const s of fullGame(seed).breaks) {
+      const H = E.quarterReport(s).teams.home;
+      for (const k of ['fgm', 'fga', 'tpm', 'tpa'])
+        assert.equal(H[k], lineSum(s.match.line, k), `seed ${seed}, possession ${s.match.possession}: ${k}`);
+    }
+});

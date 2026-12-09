@@ -1562,6 +1562,10 @@ export default {
       pf: '{{name}}: {{n}} faltas.',
       bonusHome: 'Kangs: 5 faltas de equipo, los visitantes están en bonus.',
       bonusAway: 'Visitantes: 5 faltas de equipo, los Kangs están en bonus.',
+      scorer: '{{player}} · {{pts}} pts',
+      run: 'Racha de {{team}}',
+      runSay: '{{team}}: racha de {{n}}–0.',
+      left: '{{team}} · quedan {{n}}',
     },
   },
   drill: {
@@ -2562,6 +2566,11 @@ export default {
     on: '{{a}} tiene cinco faltas, pero no hay nadie para entrar: sigue jugando.',
     oppOut: '{{a}} queda eliminado por faltas.',
     stay: '{{a}} queda eliminado por faltas; {{b}} sigue en pista.',
+  },
+  h2h: {
+    title: 'Claves del partido',
+    tov: 'Pérdidas',
+    lower: 'Menos es mejor',
   },
   stakes: {
     opener: 'Inicio de temporada',

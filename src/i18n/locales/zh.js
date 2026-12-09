@@ -1430,6 +1430,10 @@ export default {
       pf: '{{name}}：{{n}}次犯规。',
       bonusHome: 'Kangs：全队5次犯规，客队进入罚球状态。',
       bonusAway: '客队：全队5次犯规，Kangs进入罚球状态。',
+      scorer: '{{player}} · {{pts}}分',
+      run: '{{team}}连续得分',
+      runSay: '{{team}}打出{{n}}–0攻势。',
+      left: '{{team}} · 剩余{{n}}次',
     },
   },
   drill: {
@@ -2354,6 +2358,11 @@ export default {
     on: '{{a}}已经五次犯规，但无人可以替换：他继续比赛。',
     oppOut: '{{a}}五犯离场。',
     stay: '{{a}}五犯离场，{{b}}留在场上。',
+  },
+  h2h: {
+    title: '比赛关键',
+    tov: '失误',
+    lower: '越少越好',
   },
   stakes: {
     opener: '揭幕战',

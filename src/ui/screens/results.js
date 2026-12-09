@@ -1,5 +1,6 @@
-// The result dialog after a game, or when a result is opened from the journal: the score, player of the game,
-// highlights to replay, what the week changed with the one next step under it, and the full analysis behind "More".
+// The result dialog after a game, or when a result is opened from the journal: the score, the broadcast board (player
+// of the game and "Keys to the game"), highlights to replay, what the week changed with the one next step under it, and
+// the full analysis behind "More".
 import { t, tu, up, has } from '../../i18n/index.js';
 import * as E from '../../engine.js';
 import { reasonText, logText, explanationText } from '../../narrative.js';
@@ -7,31 +8,32 @@ import { state, ui } from '../store.js';
 import { weekSnapshot, whatChanged } from '../../recap.js';
 import { html, esc, shot, btn } from '../markup.js';
 import { show } from '../dialogs.js';
+import { modal } from '../page.js';
+import { avatar } from '../avatar.js';
+import { MOTION_MS, countTo, playOnce } from '../uiMotion.js';
+import { pogHtml } from '../views/pog.js';
+import { keysHtml } from '../views/keys.js';
 import { boxTable } from './game.js';
 import { readChart } from '../../charts.js';
 import { marginHtml, shotChartHtml } from '../views/charts.js';
 
-// Player of the game card and the three best plays, each a replay button (the same "replay" action as the defining possessions below).
-function pogCard(r) {
-  if (!r.pog) return '';
-  const p = state.players.find(x => x.id === r.pog.id),
-    l = r.line?.[r.pog.id],
-    name = p?.name || t('result.former'),
-    bits = [
-      `${r.pog.pts} ${t('box.pts')}`,
-      `${r.pog.reb} ${t('box.reb')}`,
-      `${r.pog.ast} ${t('box.ast')}`,
-      `${r.pog.stl} ${t('box.stl')}`,
-      `${r.pog.blk} ${t('box.blk')}`,
-    ];
-  if (l) bits.push(`${l.fgm}-${l.fga} ${t('box.fg')}`);
-  return html`
-    <section class="pog-card pog" role="group" aria-label="${esc(t('result.pog', { name, pts: r.pog.pts, reb: r.pog.reb, ast: r.pog.ast }))}">
-      <span class="jersey" aria-hidden="true">${p?.number ?? ''}</span>
-      <div>
-        <small>${tu('result.pogTitle')}</small><strong>${esc(name)}</strong><span class="pog-line">${bits.map(x => `<span>${esc(x)}</span>`).join('')}</span>
-      </div>
-    </section>`;
+// The result's broadcast board: the player of the game (views/pog.js) beside "Keys to the game" (views/keys.js), the
+// two teams' totals for the whole game head to head. Either may be missing in an old result; `post-two` is both.
+function boardHtml(r) {
+  const pog = pogHtml(r, { state, avatar }),
+    keys = keysHtml(E.teamTotals(r), { us: t('game.kangs'), them: r.opponent });
+  // the outer box is what the layout measures (css/live.css); the inner one is laid out by it
+  return pog || keys
+    ? `<div class="post-board"><div class="post-in${pog && keys ? ' post-two' : ''}">${pog}${keys}</div></div>`
+    : '';
+}
+// The board's motion, once as the dialog opens: the three big figures count up from 0 (a figure an old result never
+// had is a dash, and stays one) and the bars grow, a row after a row (css/live.css). Under reduced motion the figures
+// and the bars are simply there.
+function playBoard() {
+  for (const el of modal.querySelectorAll('.pog-n[data-n]'))
+    countTo(el, 0, Number(el.dataset.n), MOTION_MS.reveal);
+  playOnce(modal.querySelector('.keys'), 'keys-grow');
 }
 function highlightStrip(r, index) {
   const list = E.highlights(r.events);
@@ -120,7 +122,7 @@ export function result(index) {
       <h1>${r.home}–${r.away}</h1>
       <h2>${t('game.vs', { opp: esc(r.opponent) })}</h2>
       <p>${esc(reasonText(r))}</p>
-      ${pogCard(r)}
+      ${boardHtml(r)}
       ${highlightStrip(r, index)}
       ${chartsHtml(r)}
       ${recapList(recapFor(r, index))}
@@ -164,4 +166,5 @@ export function result(index) {
         }
       </details>`,
   );
+  playBoard();
 }

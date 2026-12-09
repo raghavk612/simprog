@@ -29,6 +29,8 @@ import { boxTable as boxView } from '../views/boxScore.js';
 import { bugModel, bugNight, bugRecord } from '../views/scoreBug.js';
 import { fastBarHtml } from '../views/fastBar.js';
 import { segmentedHtml } from '../views/picker.js';
+import { callRowHtml } from '../views/bugCall.js';
+import { callNow, CALLING } from '../bugCall.js';
 import { demo } from '../demo.js';
 import { endscreen } from './season.js';
 import { nextStepButton } from './home.js';
@@ -216,6 +218,9 @@ export function paintBug(b) {
     if (lamp && lamp.hidden === b.bonus[side]) lamp.hidden = !b.bonus[side];
   }
 }
+// The score bug. Its last child is the second row a big play grows for a moment (bugCall.js): drawn from what is
+// showing now, so a redraw mid-call keeps the row without playing its entrance again; while it shows the bug carries
+// CALLING, and the slogan (on a narrow window, the tag) gives the row its place.
 function scoreBug(m, o) {
   const p = arena.presentation(),
     b = bugModel(
@@ -235,7 +240,7 @@ function scoreBug(m, o) {
         : `${esc(up(teamLabel()))} · ${esc(up(tv(o.type || 'Regular Season')))}`,
     to = Math.max(0, m.timeouts ?? 0);
   return html`
-    <div class="score-strip bug2k${night}" role="group" aria-label="${esc(t('bug.aria'))}">
+    <div class="score-strip bug2k${night}${callNow() ? ` ${CALLING}` : ''}" role="group" aria-label="${esc(t('bug.aria'))}">
       <span class="bug-tag">${tag}</span>
       <div class="bug-team home">
         <img src="${LOGO_WHITE}" alt="">
@@ -254,6 +259,7 @@ function scoreBug(m, o) {
       </div>
       ${bugFouls('home', b)}${bugFouls('away', b)}
       <span class="bug-slogan">${tu('bug.slogan')}</span>
+      ${callRowHtml(callNow())}
     </div>`;
 }
 // The way forward before tip-off. When the week's next step is something else, that step is the one purple button
