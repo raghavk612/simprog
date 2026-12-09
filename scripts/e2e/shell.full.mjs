@@ -78,7 +78,7 @@ function barNow() {
 function outsideWindow() {
   const PARTS =
     '.gbar > *, .gb-tab, .gb-tile, .gb-tool, .gp-panel, .gp-text > *, .gp-way, .sh-head > *, .sh-own > *, ' +
-    '.page-head h1, .g-back, .g-way > *, .lr-strip, .lr-tile, .lr-wall, .lr-locker, .lr-legend';
+    '.page-head h1, .g-back, .g-way > *, .lr-board, .lr-tile, .lr-wall, .lr-locker, .lr-legend';
   return {
     page: [document.scrollingElement.scrollWidth, window.innerWidth],
     out: [...document.querySelectorAll('#app :is(' + PARTS + ')')]

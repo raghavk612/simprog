@@ -308,10 +308,10 @@ export const scenarios = [
   prep(LAPTOPS[2], { days: 'row', cards: 'grid' }),
   prep(PHONE_UPRIGHT, { days: 'row', cards: 'stack' }),
   prep(PHONE_SIDEWAYS, { days: 'stack' }),
+  // (the Locker room's mood board leans, its ends slanted over the room behind it, so it has no straight sides to check)
   ...[LAPTOPS[1], PHONE_UPRIGHT].flatMap(v => [
     slab(v, 'game', '#app .gd-mu', "Game day's matchup slab"),
     slab(v, 'roster', '#app .ct-court', "the Roster's court"),
-    slab(v, 'lockers', '#app .lr-strip', "the Locker room's mood strip"),
   ]),
   ...[LAPTOPS[0], LAPTOPS[2]].map(skills),
 ];

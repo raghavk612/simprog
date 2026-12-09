@@ -197,6 +197,19 @@ function lockersNow() {
         face: !!li.querySelector('.lr-face'),
         status: li.querySelector('.lr-tag')?.textContent.trim() ?? '',
         tone: ['lr-bad', 'lr-warn'].find(c => li.classList.contains(c)) ?? '',
+        tier: li.dataset.tier ?? '',
+        chip: li.querySelector('.lc-tier')?.dataset.tier ?? '',
+        // the name plate's top edge is in the tier's colour (--tier-c, read through a probe as a computed colour)
+        edge: (() => {
+          const probe = document.createElement('span');
+          probe.style.color = 'var(--tier-c)';
+          li.append(probe);
+          const tierColour = getComputedStyle(probe).color;
+          probe.remove();
+          return getComputedStyle(li.querySelector('.lc-info')).borderTopColor === tierColour
+            ? li.dataset.tier
+            : '';
+        })(),
       };
     }),
   };
@@ -629,6 +642,10 @@ const lockers = [
       h.check(
         room.lockers.every(l => l.face && l.status),
         'each with its mood face and its status',
+      );
+      h.check(
+        room.lockers.every(l => l.tier && l.chip === l.tier && l.edge === l.tier),
+        `each with his rating's tier: the chip and the frame's colour (${room.lockers.map(l => l.chip).join(', ')})`,
       );
       const way = await page.evaluate(purples);
       h.check(way.length === 1, `the docked next step is the one purple (${way.join('; ')})`);

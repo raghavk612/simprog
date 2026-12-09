@@ -14,7 +14,9 @@ const LAPTOP = [1280, 800],
   PHONE_SIDE = [844, 390];
 const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
 const TIER_NAME = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', elite: 'Elite', legend: 'Legend' };
-const CARD_PAGES = ['roster', 'lockers', 'game']; // every page that draws player cards
+// every page that draws the shared player card. The Locker room's lockers are their own card (src/locker.js): they carry
+// the tier's chip, its colour and its name too (tests/locker.test.js, scripts/e2e/shell.mjs), but no glow or arrow yet.
+const CARD_PAGES = ['roster', 'game'];
 const GLOW_MS = 900; // one glow (card.css: --t-reveal)
 const LONGEST_MS = 2000; // the longest motion the interface plays (--t-celebrate)
 const SLACK_MS = 500; // a busy machine's frames run late
@@ -536,7 +538,7 @@ export const scenarios = [
   glowScenario(
     'tiers: a Legend’s card glows once as it appears, a moment apart, each glow finite, and no other tier glows',
     async (page, h, legends) => {
-      h.check(await h.open('lockers'), 'the Locker room opens');
+      h.check(await h.open('game'), 'Game day opens');
       const now = await page.evaluate(glowsNow),
         at = await cards(page);
       h.check(
@@ -603,7 +605,7 @@ export const scenarios = [
         (await plays()).every(n => n === GLOW_PLAYS),
         `each Legend glowed ${GLOW_PLAYS} times in the visit and no more (${await plays()})`,
       );
-      h.check(await h.open('lockers'), 'the Locker room opens');
+      h.check(await h.open('game'), 'Game day opens');
       await page.waitForTimeout(STILL_MS);
       h.check(
         (await plays()).every(n => n === GLOW_PLAYS + 1),
@@ -612,7 +614,7 @@ export const scenarios = [
     },
   ),
   glowScenario('tiers: any input ends a Legend’s glow at once', async (page, h, legends) => {
-    h.check(await h.open('lockers'), 'the Locker room opens');
+    h.check(await h.open('game'), 'Game day opens');
     const before = await cards(page);
     h.check(
       legends.every(id => before.cards.find(c => c.id === id)?.glowing),
