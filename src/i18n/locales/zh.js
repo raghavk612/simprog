@@ -365,18 +365,18 @@ export default {
   recruit: {
     intro: '签下试训球员来填补空缺名额。先侦察，才能看到潜力和职业道德。只用代币，绝不涉及真钱。',
     tryout: '虚构试训 · {{pos}}',
-    sign: '签约 · {{cost}} 代币',
-    signAria: '以 {{cost}} 代币签下 {{name}}',
     none: '所有试训候选人都已签约。',
     full: '名单已满。请先在“球队”页面释放一名球员，再签新球员。',
     rank: 'OVR 排名 {{total}} 人中第 {{rank}}',
-    overPos: '可以首发：比首发{{pos}} {{name}} {{d}}',
-    underPos: '替补：与首发{{pos}} {{name}} 相比 {{d}}',
-    overAny: '可以首发：比最弱的首发 {{name}} {{d}}',
-    underAny: '替补：与最弱的首发 {{name}} 相比 {{d}}',
-    needs:
-      '球队需求：最弱的首发是 {{name}}（{{pos}}，OVR {{ovr}}）· 首发五人最弱的能力是{{rating}}（{{value}}）',
     fullShort: '名单已满',
+    over: '可以首发：比 {{name}} {{d}}',
+    under: '替补：与 {{name}} 相比 {{d}}',
+    vsPos: '对比首发{{pos}}',
+    vsAny: '对比最弱的首发',
+    needsH: '球队需求',
+    needWeak: '最弱的首发',
+    needLow: '首发五人最弱的能力',
+    signWord: '签约',
   },
   office: {
     inboxFirst: '请先回复教练收件箱。',
@@ -1590,6 +1590,8 @@ export default {
       injuries: '现有伤病',
       tip: '时间不够？在“阵容”页面点击 {{button}}，即可自动排出合规阵容。',
       ovr: 'OVR 是球员的综合评分，由技术和位置计算得出。“球队”页面和试训卡片使用同一标准。',
+      tiers:
+        '卡片的边框显示 OVR 的等级：{{list}}。单项评分低于 {{mid}} 为红色，{{mid}} 起为琥珀色，{{high}} 起为绿色。OVR 旁的 ▲ 或 ▼ 是与上周相比的变化。',
     },
     p: {
       lead: '每场比赛前，合理使用备战名额和代币。',
@@ -2005,12 +2007,14 @@ export default {
     level: { high: '大', some: '中', low: '接近上限' },
   },
   scoutP: {
-    btn: '侦察 · {{cost}}',
-    aria: '花费 {{cost}} 代币侦察 {{name}}，揭示潜力与职业道德',
     potential: '潜力',
     work: '职业道德',
     workAria: '职业道德：{{k}} / 5 星',
     toastTitle: '侦察完成',
+    word: '侦察',
+    unknown: '尚未侦察',
+    skip: '跳过',
+    result: '{{name}}：潜力 {{n}}，职业道德 {{k}} / 5 星',
   },
   break: {
     kicker: '节间休息',
@@ -2205,12 +2209,13 @@ export default {
     title: '逐场赛程',
   },
   pc: {
-    aria: '{{name}}，{{pos}}，综合 {{ovr}}，{{arch}}，{{role}}{{cap}}。{{then}}',
+    aria: '{{name}}，{{pos}}，综合 {{ovr}}{{trend}}，{{tier}}，{{arch}}，{{role}}{{cap}}。{{then}}',
     opens: '打开资料',
     pick: '选中后换上场',
     swapFor: '与 {{name}} 互换',
     open: '打开资料：{{name}}',
     cap: '，队长',
+    trend: '，{{trend}}',
   },
   gameday: {
     record: '战绩 {{r}}',
@@ -2314,6 +2319,19 @@ export default {
     scorer: '得分王：{{name}}，场均 {{value}} 分',
     tokens: '上一场：+{{n}} 代币',
     topic: '主题：{{topic}}',
+  },
+  cardTier: {
+    bronze: '青铜',
+    silver: '白银',
+    gold: '黄金',
+    elite: '精英',
+    legend: '传奇',
+    label: '等级',
+    aria: '{{tier}}级',
+  },
+  trend: {
+    up: '比上周高 {{n}}',
+    down: '比上周低 {{n}}',
   },
   standings: {
     noForm: '暂无比赛记录',

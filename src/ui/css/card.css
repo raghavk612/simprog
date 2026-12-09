@@ -3,8 +3,9 @@
 
 /* ---- The player card (views/playerCard.js): the court and bench, Game day's five, the Locker room ----
    A size container (its width from --pc-w, and its height from its shape), so everything in it is measured in the
-   card's own units and a flying or dragged copy in <body> looks the same. The metallic rim takes the tier's colour
-   (gold from 80, silver-violet from 72, grey below). The rim is the card's plate: a decorative span rather than a
+   card's own units and a flying or dragged copy in <body> looks the same. The metallic rim takes the colour of the
+   overall's tier (src/tiers.js TIERS: Bronze, Silver, Gold, Elite, Legend; "The tiers" below), which the chip across
+   the name plate's edge names. The rim is the card's plate: a decorative span rather than a
    ::before, because the face and its words sit inside it. Its lean is the one angle set on the name plate's height (the
    bottom 34% of the card) and carried up the card, so a tall card leans as the approved card does and its plate keeps
    room for the names; the two buttons over it stay rectangles with whole focus rings.
@@ -17,7 +18,7 @@
 .pc {
   --pc-w: calc(196px * var(--ts, 1) * var(--ls, 1));
   --pc-u: calc(100cqw / 196);
-  --pc-rim: var(--tier-gold);
+  --pc-rim: var(--frame-gold);
   --pc-k: calc(0.34 * var(--slant)); /* the lean: across per down */
   --pc-s: calc(100cqh * var(--pc-k));
   --pc-clip: polygon(var(--pc-s) 0, 100% 0, calc(100% - var(--pc-s)) 100%, 0 100%);
@@ -43,11 +44,20 @@
   --pc-u: calc(100cqw / 100);
   aspect-ratio: 25 / 27;
 }
-.pc-silver {
-  --pc-rim: var(--tier-silver);
+/* ---- The tiers: the frame's colour by the overall's band (playerCardHtml's pc-<tier>; Gold is the card's own) ----
+   Every frame is still. The colour is on the rim, on the name plate's top edge and on the chip that names the tier
+   (.pc-tier), so no card says its tier by colour alone, and the card's own name says it too. */
+.pc-bronze {
+  --pc-rim: var(--frame-bronze);
 }
-.pc-base {
-  --pc-rim: var(--tier-base);
+.pc-silver {
+  --pc-rim: var(--frame-silver);
+}
+.pc-elite {
+  --pc-rim: var(--frame-elite);
+}
+.pc-legend {
+  --pc-rim: var(--frame-legend);
 }
 /* The rim holds the card's drop shadow (and the picked card's glow), so it is never clipped itself: its metal is its
    slanted ::before plate, the tier's colour with a white glint across its corner, and the face is clipped on its own. */
@@ -66,10 +76,27 @@
     var(--pc-rim),
     var(--art-ink) 8%,
     var(--pc-rim) 30%,
-    color-mix(in srgb, var(--pc-rim) 30%, var(--pc-face-3)) 70%,
+    color-mix(in srgb, var(--pc-rim) 55%, var(--pc-face-3)) 70%,
     var(--pc-rim)
   );
   clip-path: var(--pc-clip);
+}
+/* A Legend's rim is the school's two metals, gold and violet, either side of a pale glint, and it rests in a faint
+   halo of its own colour. */
+.pc-legend .pc-rim {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--frame-legend) 65%, transparent))
+    drop-shadow(0 10px 16px color-mix(in srgb, var(--art-dark) 70%, transparent));
+}
+.pc-legend .pc-rim::before {
+  background: linear-gradient(
+    150deg,
+    var(--frame-gold),
+    var(--art-ink) 9%,
+    var(--frame-legend) 26%,
+    var(--frame-elite) 52%,
+    var(--frame-gold) 78%,
+    var(--frame-legend)
+  );
 }
 .pc-face {
   --fs: calc((100cqh - 6px) * var(--pc-k)); /* the rim's lean on the face, 3px inside it */
@@ -189,6 +216,23 @@
     ) /
     1 var(--display);
 }
+/* The weekly trend beside the overall ("▲2"): its arrow and number on a dark tab, green up and red down. The arrow's
+   direction says which, and the card's name says it in words. */
+.pc-trend {
+  display: inline-block;
+  margin-left: calc(4 * var(--pc-u));
+  padding: calc(1 * var(--pc-u)) calc(4 * var(--pc-u));
+  background: color-mix(in srgb, var(--art-dark) 82%, transparent);
+  color: var(--art-up);
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0;
+  text-shadow: none;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.pc-trend.down {
+  color: var(--art-down);
+}
 .pc-cap {
   position: absolute;
   top: 4cqh;
@@ -278,6 +322,64 @@
   z-index: -1;
   background: var(--pc-plate);
   border-top: 3px solid var(--pc-rim);
+}
+/* The tier's chip: its name on a slanted plate in the frame's colour, at the right end of the first name's line and
+   raised across the name plate's top edge (the warning's place is the left end). It shares that line (.pc-who), so a
+   long first name ends in an ellipsis before it, and it rises 6 units over the edge: less than the stats strip's
+   foot is deep (7), so the strip's labels stand clear of it. --pc-tier-up is how far its top is above the line: the
+   plate's own padding (10 units, 8 on the small card) and that rise. An ineligible player's chip stands a line
+   higher, over the warning's row, so the two never meet on a narrow card. Where the first name steps aside the chip
+   keeps the line, which then has no height of its own. The line also holds the trend's second copy, after the chip,
+   which only the phone's bench card shows (roster.compact.css): everywhere else the trend is the one beside the
+   overall. */
+.pc {
+  --pc-tier-up: calc(16 * var(--pc-u));
+}
+.pc-small {
+  --pc-tier-up: calc(14 * var(--pc-u));
+}
+.pc-mini {
+  --pc-tier-up: calc(6 * var(--pc-u) + 1em); /* no strip to clear: nearly all of it stands over the edge */
+}
+.pc-who {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(6 * var(--pc-u));
+  width: 100%;
+}
+.pc-who > .pc-first {
+  flex: 0 1 auto;
+}
+.pc-who > .pc-trend {
+  display: none;
+}
+.pc-tier {
+  --s: calc(1.2em * var(--slant));
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  flex: none;
+  max-width: 100%;
+  margin: calc(-1 * var(--pc-tier-up)) calc(-0.3 * var(--fs) - 5 * var(--pc-u)) 0 auto;
+  overflow: hidden;
+  padding: calc(1 * var(--pc-u)) calc(var(--s) + 5 * var(--pc-u));
+  color: var(--art-dark);
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.1em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pc-tier::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--pc-rim);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.pc-out .pc-tier {
+  margin-top: calc(-1 * var(--pc-tier-up) - 2em);
 }
 .pc-first,
 .pc-last,
@@ -586,6 +688,37 @@
   .pc-glint > .pc-shine > i {
     animation: pc-glint calc(2 * var(--t-feedback)) cubic-bezier(0.4, 0, 0.4, 1)
       calc(var(--pc-glint-i, 0) * 80ms) 1 both;
+  }
+}
+/* ---- A Legend's glow (playerCardHtml's .pc-aura; ui/tierGlow.js) ----
+   A soft halo in the frame's colour, behind the rim: a blurred copy of the card's box that only fades in and out, so
+   it is one composited layer. At rest it is not drawn at all. It plays only while tierGlow.js puts .pc-tier-glint on
+   the card (uiMotion.js playOnce: once, ended by any input, never under reduced motion or Fewer flashes): as the card
+   appears, and at most GLOW_PLAYS times in a visit (src/tiers.js glowStep), so it never loops. --pc-aura-i staggers
+   a page's Legends. High contrast and forced colours draw no halo (a11y.css). */
+.pc-aura {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--frame-legend);
+  filter: blur(calc(12 * var(--pc-u)));
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes pc-aura {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pc-tier-glint > .pc-aura {
+    animation: pc-aura var(--t-reveal) var(--ease-game) calc(var(--pc-aura-i, 0) * 80ms) 1 both;
   }
 }
 /* Smaller cards: the bench's keep every part at smaller type; the mini card (a phone's sideways court) keeps the

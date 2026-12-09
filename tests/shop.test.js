@@ -5,12 +5,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { t } from '../src/i18n/index.js';
+import { tv } from '../src/narrative.js';
 import {
   startersOf,
   prospectFit,
   teamNeeds,
-  fitLine,
-  needsLine,
+  fitWords,
   tokenShort,
   shortText,
   dismissText,
@@ -97,21 +97,36 @@ test("team needs: the weakest starter and the five's lowest average rating", () 
   assert.equal(need.rating.value, Math.round(avg(need.rating.key)));
   assert.equal(teamNeeds({ ...s, players: [] }), null);
 });
-test('the comparison line and the needs line name the player, the signed difference and the rank', () => {
+test('the comparison names the player and the signed difference as its verdict, and the rank as its detail', () => {
   const s = game();
   for (const p of s.pool) {
     const fit = prospectFit(s, p),
-      line = fitLine(s, p);
-    assert.ok(line.includes(fit.vs.name), line);
-    assert.ok(line.includes(t('recruit.rank', { rank: fit.rank, total: fit.total })), line);
-    assert.match(line, fit.diff > 0 ? /\+\d/ : /(−|±)\d/);
-    assert.ok(!line.includes('{{'), line);
+      words = fitWords(s, p);
+    assert.equal(words.starts, fit.starts);
+    assert.ok(words.verdict.includes(fit.vs.name), words.verdict);
+    assert.match(words.verdict, fit.diff > 0 ? /\+\d/ : /(−|±)\d/);
+    assert.equal(
+      words.verdict,
+      t(`recruit.${fit.starts ? 'over' : 'under'}`, { d: words.diff, name: fit.vs.name }),
+    );
+    assert.ok(words.detail.includes(t('recruit.rank', { rank: fit.rank, total: fit.total })), words.detail);
+    assert.ok(!`${words.verdict}${words.detail}`.includes('{{'), words.detail);
   }
-  const need = teamNeeds(s),
-    line = needsLine(s);
-  assert.ok(line.includes(need.weakest.name) && line.includes(String(need.rating.value)), line);
-  assert.ok(line.includes(t(`rv.${need.rating.key}T`)), line);
-  assert.equal(needsLine({ ...s, players: [] }), '');
+});
+test('the comparison says whom it is made against: the starter at his position, or the weakest starter', () => {
+  const s = game(),
+    p = s.pool[0];
+  assert.ok(fitWords(s, p).detail.startsWith(t('recruit.vsPos', { pos: tv(prospectFit(s, p).position) })));
+  for (const q of s.players) q.starter = q.starter && E.bio(q).position !== prospectFit(s, p).position;
+  assert.ok(fitWords(s, p).detail.startsWith(t('recruit.vsAny')));
+});
+test('with nobody on the roster the comparison is the rank alone', () => {
+  const s = { ...game(), players: [] },
+    words = fitWords(s, game().pool[0]);
+  assert.deepEqual(
+    [words.verdict, words.detail, words.starts],
+    ['', t('recruit.rank', { rank: 1, total: 1 }), false],
+  );
 });
 test('a refused purchase says how many tokens are missing and how many the coach has', () => {
   const s = game();

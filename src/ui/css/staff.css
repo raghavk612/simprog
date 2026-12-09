@@ -316,7 +316,7 @@
 }
 /* The plate that hires or buys: the button is a rectangle with its focus ring whole, the slanted plate its ::before.
    The word stands at its start and the cost at its end, on a dark plate of its own, in gold. */
-.sf-card .sf-buy {
+:is(.sf-card, .ty-tile) .sf-buy {
   /* never under a finger's 44px, however small the text size */
   --h: max(44px, calc(46px * var(--ts, 1) * var(--ls, 1)));
   --s: calc(var(--h) * var(--slant));
@@ -343,7 +343,7 @@
 }
 /* Each plate is a box skewed about its middle, so it keeps the one angle at any height (a plate whose cost has gone
    under its word is twice as tall); at one line's height it stands exactly in its element's box. */
-.sf-card .sf-buy::before,
+:is(.sf-card, .ty-tile) .sf-buy::before,
 .sf-price::before,
 .sf-stamp::before {
   content: '';
@@ -352,21 +352,21 @@
   z-index: -1;
   transform: skewX(calc(-1 * atan(var(--slant))));
 }
-.sf-card .sf-buy::before {
+:is(.sf-card, .ty-tile) .sf-buy::before {
   inset: -2px calc(var(--s) / 2 - 2px);
   background: var(--sec-shop);
 }
-.sf-card .sf-buy:hover:not(:disabled) {
+:is(.sf-card, .ty-tile) .sf-buy:hover:not(:disabled) {
   background: none;
   filter: none;
 }
-.sf-card .sf-buy:hover:not(:disabled)::before {
+:is(.sf-card, .ty-tile) .sf-buy:hover:not(:disabled)::before {
   background: color-mix(in srgb, var(--sec-shop) 78%, var(--art-ink));
 }
-.sf-card .sf-buy:active:not(:disabled)::before {
+:is(.sf-card, .ty-tile) .sf-buy:active:not(:disabled)::before {
   background: color-mix(in srgb, var(--sec-shop) 84%, var(--art-dark));
 }
-.sf-card :is(.sf-buy, .sf-dismiss):focus-visible {
+:is(.sf-card, .ty-tile) :is(.sf-buy, .sf-dismiss):focus-visible {
   outline: 3px solid var(--art-focus);
   outline-offset: 3px;
 }
@@ -409,11 +409,11 @@
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--art-dark) 38%, transparent);
 }
 /* It cannot be pressed: the same plate in the card's own dark, its word and its cost dimmed but read. */
-.sf-card .sf-buy:disabled {
+:is(.sf-card, .ty-tile) .sf-buy:disabled {
   opacity: 1;
   color: color-mix(in srgb, var(--art-ink) 74%, var(--art-plate));
 }
-.sf-card .sf-buy:disabled::before {
+:is(.sf-card, .ty-tile) .sf-buy:disabled::before {
   background: color-mix(in srgb, var(--art-ink) 13%, var(--art-plate));
 }
 .sf-buy:disabled > .sf-price {

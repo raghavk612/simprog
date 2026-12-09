@@ -88,6 +88,8 @@
     .pc-ovr i,
     .pc-last,
     .pc-arch,
+    .pc-tier,
+    .tier-chip,
     .pc-bar i,
     .pc-stats b,
     .pb-day-n,
@@ -146,6 +148,7 @@
     .pf .pf-name > input,
     .pf .pf-chip,
     .pf .pf-card > h2,
+    .pf .pf-card-head > h2,
     .pf-ax > i,
     .pf-ax > b,
     .pf-vital b,
@@ -162,8 +165,15 @@
     .sf-name,
     .sf-stat > b,
     .sf-unit,
-    .sf-card .sf-buy,
+    :is(.sf-card, .ty-tile) .sf-buy,
     .sf-stamp,
+    .ty-needs-h,
+    .ty-needs-list dt,
+    .ty-needs-list dd > b,
+    .ty-slot > i,
+    .ty-slot > b,
+    .ty-kind,
+    .ty-skip,
     .lg-h,
     .lg-table .lg-head th,
     .lg-rank b,
@@ -303,6 +313,10 @@ html.a11y-high-contrast :is(#arena, .landing, body.live-match .content, .d3-stag
   --muted: #ece6f5;
   --border: #fff;
   --purple: #e0cdff;
+  /* A single rating's red, amber and green (src/tiers.js RATING_BANDS), 7:1 or better on black. */
+  --rate-low: #ffb3ab;
+  --rate-mid: #ffe28a;
+  --rate-high: #8dffb5;
   /* High contrast: every section, branch and session colour is 7:1 or better on the black page, and its ink is black. */
   --sec-week: #b9a3ff;
   --sec-week-ink: #000000;
@@ -1635,6 +1649,55 @@ dialog:has(.settings) .modal-content {
   background: var(--page);
   border-color: var(--ink);
 }
+/* The card's tier in high contrast: every rim is the one white edge, so the tier is its label alone, a white plate
+   with black words across the name plate's edge (the archetype's plate is the yellow one). No halo glows behind a
+   Legend, and the trend's tab is black, with its arrow in the rating colours that read on black. */
+.a11y-high-contrast .pc-aura {
+  display: none;
+}
+.a11y-high-contrast .pc-tier {
+  color: var(--page);
+}
+.a11y-high-contrast .pc-tier::before {
+  background: var(--ink);
+  clip-path: none;
+}
+.a11y-high-contrast .pc-trend {
+  background: var(--page);
+  color: var(--rate-high);
+}
+.a11y-high-contrast .pc-trend.down {
+  color: var(--rate-low);
+}
+/* The same outside the card: a tier's chip is a white plate with black words, the profile's trend keeps its green or
+   red (both 7:1 on black), and a rating's cell keeps its band's colour in Full stats, but for the selected row, which
+   is black on white. A Tryouts card is the player card, and takes the rules above. */
+.a11y-high-contrast .tier-chip {
+  color: var(--page);
+}
+.a11y-high-contrast .tier-chip::before {
+  background: var(--ink);
+  clip-path: none;
+}
+.a11y-high-contrast .pf-ovr .pf-move {
+  background: var(--page);
+  color: var(--rate-high);
+}
+.a11y-high-contrast .pf-ovr .pf-move.down {
+  color: var(--rate-low);
+}
+.a11y-high-contrast .pf-hero[data-tier] {
+  border-color: var(--ink);
+}
+.a11y-high-contrast .rv-table tr:not(.selected) td.rt-low {
+  color: var(--rate-low) !important;
+}
+.a11y-high-contrast .rv-table tr:not(.selected) td.rt-mid {
+  color: var(--rate-mid) !important;
+}
+.a11y-high-contrast .rv-table tr:not(.selected) td.rt-high {
+  color: var(--rate-high) !important;
+}
 @media (forced-colors: active) {
   .gp-panel::before,
   .gp-panel > .ka-scrim,
@@ -1689,6 +1752,20 @@ dialog:has(.settings) .modal-content {
   }
   .pc-lit .pc-main {
     border-width: 4px;
+  }
+  /* the tier is its label in a box, on the card and off it; the trend is a box too; no halo, and no coloured edge */
+  .pc-aura,
+  .pc-tier::before,
+  .tier-chip::before {
+    display: none;
+  }
+  .pc-tier,
+  .pc-trend,
+  .tier-chip,
+  .pf-ovr .pf-move {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
   }
 }
 
@@ -2326,12 +2403,13 @@ dialog:has(.settings) .modal-content {
   }
 }
 
-/* ---- Simplified interface: no sheens, halftone, giant numbers or sparks on the panels and cards. Fewer flashes: no
+/* ---- Simplified interface: no sheens, halftone, giant numbers, sparks or Legend's halo on the panels and cards. Fewer flashes: no
    bursts (uiMotion.js playOnce skips them too). ---- */
 .a11y-simple .gp-panel > .ka-scrim::after,
 .a11y-simple .pc-face::before,
 .a11y-simple .pc-face::after,
 .a11y-simple .pc-num,
+.a11y-simple .pc-aura,
 .a11y-simple .pf-num,
 .a11y-simple .burst::after,
 .a11y-no-flash .burst::after,
@@ -2455,11 +2533,11 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .sf-card.is-taken :is(.sf-stat > b, .sf-up) {
   color: var(--ink);
 }
-.a11y-high-contrast .sf-card :is(.sf-buy, .sf-stamp)::before,
+.a11y-high-contrast :is(.sf-card, .ty-tile) :is(.sf-buy, .sf-stamp)::before,
 .a11y-high-contrast .sf-price::before {
   display: none;
 }
-.a11y-high-contrast .sf-card .sf-buy:disabled {
+.a11y-high-contrast :is(.sf-card, .ty-tile) .sf-buy:disabled {
   border-style: dashed;
 }
 .a11y-high-contrast .sf-buy > .sf-price {
@@ -2491,7 +2569,7 @@ dialog:has(.settings) .modal-content {
   .sf-art,
   .sf-coach .sf-top,
   .sf-h::before,
-  .sf-card :is(.sf-buy, .sf-stamp)::before,
+  :is(.sf-card, .ty-tile) :is(.sf-buy, .sf-stamp)::before,
   .sf-price::before {
     display: none;
   }
@@ -2514,7 +2592,7 @@ dialog:has(.settings) .modal-content {
   .sf-stamp {
     border: 2px solid Highlight;
   }
-  .sf-card .sf-buy:disabled {
+  :is(.sf-card, .ty-tile) .sf-buy:disabled {
     border-style: dashed;
     color: GrayText;
   }
@@ -2525,6 +2603,83 @@ dialog:has(.settings) .modal-content {
   .sf-coin {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+}
+
+/* ---- The Tryouts page (src/ui/css/tryouts.css) in high contrast and forced colours: a tile is a plain box in an
+   outline, white on black, with the player card's own high-contrast look (above); the needs plate's slab is white
+   with black words; a chip, a figure and a "?" each stand in an outline. Scout and Sign are the Staff page's plates,
+   and take its rules. ---- */
+.a11y-high-contrast .ty-needs {
+  border-color: var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast .ty-needs-h {
+  color: var(--page);
+}
+.a11y-high-contrast .ty-needs-h::before {
+  background: var(--ink);
+}
+.a11y-high-contrast .ty-tile,
+.a11y-high-contrast .ty-needs-list :is(dt, dd),
+.a11y-high-contrast :is(.ty-kind, .ty-fit-note, .ty-facts > span, .ty-slot > i) {
+  color: var(--ink);
+}
+.a11y-high-contrast .ty-tile::before {
+  border-color: var(--ink);
+  background: var(--page);
+  clip-path: none;
+}
+.a11y-high-contrast .ty-chip {
+  outline: 1px solid var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast :is(.ty-facts > span, .ty-slot > .ty-q) {
+  outline: 1px solid var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast .ty-slot > b {
+  color: var(--score);
+}
+.a11y-high-contrast .ty-slot > .ty-q {
+  color: var(--ink);
+}
+.a11y-high-contrast .ty-stars > svg {
+  stroke: var(--ink);
+}
+.a11y-high-contrast .ty-stars > svg.on {
+  fill: var(--score);
+  stroke: var(--score);
+}
+.a11y-high-contrast .ty-skip {
+  border-color: var(--ink);
+  background: var(--page);
+  color: var(--ink);
+}
+@media (forced-colors: active) {
+  .ty-needs-h::before,
+  .ty-crest,
+  .ty-beam {
+    display: none;
+  }
+  .ty-needs-h {
+    border-right: 1px solid CanvasText;
+    color: CanvasText;
+  }
+  .ty-tile::before {
+    clip-path: none;
+  }
+  .ty-chip,
+  .ty-facts > span,
+  .ty-slot > .ty-q {
+    border: 1px solid CanvasText;
+  }
+  .ty-chip > svg,
+  .ty-stars > svg {
+    stroke: CanvasText;
+  }
+  .ty-stars > svg.on {
+    fill: CanvasText;
   }
 }
 

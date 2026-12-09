@@ -1,14 +1,35 @@
 // Help: the handbook dialog, one tab per topic. The arrow keys change tabs (keyboard.js). The last tab lists the
 // assistant coach's lessons (lessons.js) with their status and a Replay button each.
 import { keyLabel } from '../keys.js';
-import { t, list, tu } from '../i18n/index.js';
+import { t, list, tu, formatNumber } from '../i18n/index.js';
 import * as E from '../engine.js';
+import { TIERS, RATING_BANDS } from '../tiers.js';
+import { tierName } from './views/tier.js';
 import { state, plan, keys, data, stages, teamName } from './store.js';
 import { html, kbd, esc, micon, link, btn } from './markup.js';
 import { show } from './dialogs.js';
 import { modal } from './page.js';
 import { LESSONS } from './lessons.js';
 import { lessonStatus } from './tutorial.js';
+
+// The tiers as the rotation's chapter lists them, lowest first, from the table itself: "Bronze <65 · Silver 65–71 ·
+// … · Legend 84+". Signs and digits only between the names, so the list reads the same in every language.
+function tierList() {
+  const up = [...TIERS].reverse();
+  return up
+    .map((tier, i) => {
+      const next = up[i + 1],
+        from = formatNumber(tier.min),
+        range = !next
+          ? `${from}+`
+          : i === 0
+            ? `<${formatNumber(next.min)}`
+            : `${from}–${formatNumber(next.min - 1)}`;
+      return esc(`${tierName(tier.key)} ${range}`);
+    })
+    .join(' · ');
+}
+const bandMin = key => RATING_BANDS.find(band => band.key === key).min;
 
 const RULE_TABS = [
   'goal',
@@ -114,7 +135,8 @@ export function rules(tab = 0) {
           ['0', t('hb.r.injuries')],
         ])}
         <p>${t('hb.r.tip', { button: `<b>${t('flow.bestFive')}</b>` })}</p>
-        <p>${t('hb.r.ovr')}</p>`,
+        <p>${t('hb.r.ovr')}</p>
+        <p>${t('hb.r.tiers', { list: tierList(), mid: formatNumber(bandMin('mid')), high: formatNumber(bandMin('high')) })}</p>`,
     () =>
       html`
         <p class="rule-lead">${t('hb.p.lead')}</p>

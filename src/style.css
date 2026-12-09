@@ -507,26 +507,6 @@ td {
   margin-top: 5px;
   font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
 }
-.recruit {
-  text-align: center;
-}
-.recruit .eyebrow {
-  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
-}
-.recruit .effect-list {
-  justify-content: center;
-}
-.prospect-jersey {
-  width: 75px;
-  height: 80px;
-  margin: 0 auto 25px;
-  background: var(--purple);
-  color: white;
-  clip-path: polygon(25% 0, 40% 12%, 60% 12%, 75% 0, 100% 22%, 85% 40%, 85% 100%, 15% 100%, 15% 40%, 0 22%);
-  display: grid;
-  place-items: center;
-  font: 600 calc(35px * var(--ts, 1) * var(--ls, 1)) var(--display);
-}
 .score-strip {
   display: flex;
   justify-content: space-around;
@@ -2441,21 +2421,9 @@ button kbd.key.kw {
   text-align: center;
   font: 800 calc(18px * var(--ts, 1) * var(--ls, 1)) var(--display);
 }
-.rv-table td.grade {
+.rv-table td.rating {
   font: 700 calc(16px * var(--ts, 1) * var(--ls, 1)) var(--display);
   text-align: center;
-}
-.g-A {
-  color: var(--good);
-}
-.g-B {
-  color: var(--ink-2);
-}
-.g-C {
-  color: var(--score);
-}
-.g-D {
-  color: var(--bad);
 }
 .rv-table td.est {
   font-style: italic;
@@ -4099,14 +4067,6 @@ img.opp-badge:not(.ph) {
 .arc-tag.slump::before {
   content: '▼ ';
 }
-.scout-hidden {
-  margin: 6px 0;
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-}
-.scout-traits {
-  margin: 6px 0;
-}
-
 /* ---- token economy, "what now" nudge, season code, model panel ---- */
 .code-row {
   display: flex;
@@ -4658,24 +4618,6 @@ dialog:has(.unlock-pop) {
   margin-top: 6px;
 }
 
-.prospect-jersey-stage {
-  position: relative;
-  width: 100%;
-  margin: 0 auto 20px;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--panel-2);
-}
-.prospect-jersey-stage .jersey-canvas {
-  display: block;
-  max-width: 100%;
-}
-.prospect-jersey-stage .prospect-jersey {
-  margin: 0;
-}
-
 /* The Shop's section headings (Gear's loadout) and the Staff page's budget line; the Staff cards are ui/css/staff.css. */
 .office-section {
   margin-bottom: 24px;
@@ -5059,18 +5001,6 @@ dialog:has(.unlock-pop) {
 .rv-table tr[data-select] .player-cell small,
 .rv-table tr.selected td.est {
   color: var(--accent-ink);
-}
-.rv-table tr.selected .g-A {
-  color: var(--good);
-}
-.rv-table tr.selected .g-B {
-  color: var(--ink-2);
-}
-.rv-table tr.selected .g-C {
-  color: var(--score);
-}
-.rv-table tr.selected .g-D {
-  color: var(--bad);
 }
 .rv-table tr.out .player-cell small {
   color: var(--bad);

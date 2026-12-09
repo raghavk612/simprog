@@ -6,13 +6,7 @@ import { t, tu, formatNumber } from '../i18n/index.js';
 import { startCrowd, stopCrowd } from '../audio.js';
 import { stopSpeech } from '../speech.js';
 import { announce } from '../a11y.js';
-import {
-  locker,
-  mountJerseys,
-  mountProspectJerseys,
-  setJerseyMotion,
-  disposeProspectJerseys,
-} from './screens/locker.js';
+import { locker, mountJerseys, setJerseyMotion } from './screens/locker.js';
 import { arena, app, host, $, modal } from './page.js';
 import {
   html,
@@ -36,6 +30,7 @@ import { hub } from './screens/hub.js';
 import { hubTeam, hubSeason, hubShop, noteBreakVisit } from './screens/hubs.js';
 import { lockers } from './screens/lockers.js';
 import { roster, courtShine } from './screens/roster.js';
+import { tierGlow } from './tierGlow.js';
 import { practice } from './screens/prep.js';
 import { recruit, staffView, skillsView, gear } from './screens/breaks.js';
 import { navGroup, parentOf, subTabs, breakFoot, tabNumber, tabTarget } from './nav.js';
@@ -290,7 +285,6 @@ const detailsKeys = () => nthKeys(app.querySelectorAll('details')).map(({ el, ke
 const scrollers = () => app.querySelectorAll('.table-wrap, [data-keep-scroll]');
 // Draws the current page.
 export function render() {
-  disposeProspectJerseys();
   noteTickerRoll();
   const keep =
     renderedView === view
@@ -360,7 +354,6 @@ export function render() {
   if (view === 'landing') mountTitle(!!keep);
   watchActionBar();
   if (view === 'locker') mountJerseys();
-  if (view === 'recruit') mountProspectJerseys();
   syncCrowd();
   if (demo && view !== 'landing') renderDemoGuide();
   if (arena.event) syncPresentation(arena.presentation());
@@ -374,6 +367,7 @@ export function render() {
   }
   syncPickers(); // a dropdown that was open opens again over the redrawn page
   courtShine(view === 'roster'); // the Roster's starting five sweep as it opens and where the five changed (R85)
+  tierGlow(view); // a Legend's card glows once as it appears, on whichever page shows it
   standingsArrives(view === 'standings'); // the leaders count up as it opens, and a new table's rows reorder once
 }
 // The ghost word is sized to show whole in its span (pageHead.js ghostFit), on two lines where a name of several words

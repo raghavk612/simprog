@@ -386,18 +386,18 @@ export default {
     intro:
       'トライアウトの選手と契約して、空いたロスター枠を埋めましょう。先にスカウトすると潜在能力と勤勉さが分かります。使うのはトークンだけで、本物のお金は使いません。',
     tryout: '架空のトライアウト · {{pos}}',
-    sign: '契約 · {{cost}} トークン',
-    signAria: '{{name}} を {{cost}} トークンで契約',
     none: 'トライアウトの候補はすべて契約済みです。',
     full: 'ロスターが満員です。契約するには「チーム」で選手を放出してください。',
     rank: 'OVR で {{total}} 人中 {{rank}} 位',
-    overPos: '先発候補: 先発{{pos}}の{{name}}より {{d}}',
-    underPos: '控え: 先発{{pos}}の{{name}}と比べて {{d}}',
-    overAny: '先発候補: 最も弱い先発の{{name}}より {{d}}',
-    underAny: '控え: 最も弱い先発の{{name}}と比べて {{d}}',
-    needs:
-      'チームの課題: 最も弱い先発は {{name}}（{{pos}}、OVR {{ovr}}） · 先発5人が最も低い能力は {{rating}}（{{value}}）',
     fullShort: 'ロスター満員',
+    over: '先発候補: {{name}}より {{d}}',
+    under: '控え: {{name}}と比べて {{d}}',
+    vsPos: '先発{{pos}}との比較',
+    vsAny: '最も弱い先発との比較',
+    needsH: 'チームの課題',
+    needWeak: '最も弱い先発',
+    needLow: '先発5人の最も低い能力',
+    signWord: '契約',
   },
   office: {
     inboxFirst: '先にコーチの受信箱に返信してください。',
@@ -1714,6 +1714,8 @@ export default {
       injuries: '現在のケガ',
       tip: '時間がないときは、ロスターページの {{button}} で有効なラインナップを自動で組めます。',
       ovr: 'OVR は選手の総合評価で、スキルとポジションから計算されます。「チーム」ページとトライアウトのカードは同じ尺度です。',
+      tiers:
+        'カードの枠は OVR のティアを表します：{{list}}。個別の評価は {{mid}} 未満が赤、{{mid}} 以上が黄、{{high}} 以上が緑です。OVR の横の ▲ や ▼ は先週からの変化です。',
     },
     p: {
       lead: '試合前に準備枠とトークンを使いましょう。',
@@ -2152,12 +2154,14 @@ export default {
     level: { high: '大', some: '中', low: '上限近く' },
   },
   scoutP: {
-    btn: 'スカウト · {{cost}}',
-    aria: '{{cost}}トークンで{{name}}をスカウトし、潜在能力と勤勉さを確認',
     potential: '潜在能力',
     work: '勤勉さ',
     workAria: '勤勉さ：5つ星中{{k}}',
     toastTitle: 'スカウト完了',
+    word: 'スカウト',
+    unknown: '未スカウト',
+    skip: 'スキップ',
+    result: '{{name}}：潜在能力 {{n}}、勤勉さ 5つ星中{{k}}',
   },
   break: {
     kicker: 'クォーター間',
@@ -2353,12 +2357,13 @@ export default {
     title: '試合ごとの記録',
   },
   pc: {
-    aria: '{{name}}、{{pos}}、総合{{ovr}}、{{arch}}、{{role}}{{cap}}。{{then}}',
+    aria: '{{name}}、{{pos}}、総合{{ovr}}{{trend}}、{{tier}}、{{arch}}、{{role}}{{cap}}。{{then}}',
     opens: 'プロフィールを開く',
     pick: '選んで交代で入れる',
     swapFor: '{{name}}と交代',
     open: 'プロフィールを開く：{{name}}',
     cap: '、キャプテン',
+    trend: '、{{trend}}',
   },
   gameday: {
     record: '成績 {{r}}',
@@ -2463,6 +2468,19 @@ export default {
     scorer: 'チーム得点王：{{name}}、1試合平均 {{value}} 点',
     tokens: '前の試合：+{{n}} トークン',
     topic: 'テーマ：{{topic}}',
+  },
+  cardTier: {
+    bronze: 'ブロンズ',
+    silver: 'シルバー',
+    gold: 'ゴールド',
+    elite: 'エリート',
+    legend: 'レジェンド',
+    label: 'ティア',
+    aria: '{{tier}}ティア',
+  },
+  trend: {
+    up: '先週から{{n}}アップ',
+    down: '先週から{{n}}ダウン',
   },
   standings: {
     noForm: '試合の記録なし',

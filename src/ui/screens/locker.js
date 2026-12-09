@@ -16,10 +16,8 @@ import { notify } from '../toast.js';
 import { syncPicker } from '../picker.js';
 
 // Locker room (a break screen): the kits on rotating 3D jerseys, whose name is on them, and the captain.
-// Tryouts also show each prospect in a small 3D jersey.
 let jerseys = null; // the locker room showcase: one canvas, created on first use and moved into the page on each draw
 let jerseysTried = false;
-let prospectJerseys = []; // the tryout jerseys on the current page
 let jerseyId = null; // whose name and number the jerseys show
 let captainPick = null; // the player picked in the captain list, before confirming
 export function locker() {
@@ -145,30 +143,6 @@ export function stepJerseyPlayer(step) {
 // Reduced motion stops the jerseys turning.
 export function setJerseyMotion(on) {
   jerseys?.setMotion(on);
-  prospectJerseys.forEach(j => j.setMotion(on));
-}
-// Each redraw replaces the tryout cards, so their jerseys are thrown away first.
-export function disposeProspectJerseys() {
-  for (const jersey of prospectJerseys) jersey.dispose();
-  prospectJerseys = [];
-}
-export function mountProspectJerseys() {
-  for (const box of document.querySelectorAll('[data-prospect]')) {
-    const p = state.pool.find(p => p.id === Number(box.dataset.prospect));
-    if (!p) continue;
-    const jersey = createJerseyShowcase({ kitKeys: [state.kit || 'home'], preview: true });
-    if (!jersey) continue;
-    jersey.setUnlocked(state.unlockedKits || []);
-    jersey.setPlayer({ name: plateName(p), number: p.number });
-    jersey.setMotion(!getA11y().reducedMotion);
-    box.replaceChildren();
-    jersey.mount(box);
-    prospectJerseys.push(jersey);
-  }
-  const current = [...prospectJerseys];
-  document.fonts?.load(`400 100px ${SCRIPT_FONT}`).then(() => {
-    for (const jersey of current) if (prospectJerseys.includes(jersey)) jersey.refreshFont();
-  });
 }
 export function mountJerseys() {
   const box = $('#jersey-stage');
