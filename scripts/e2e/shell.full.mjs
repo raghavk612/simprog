@@ -134,8 +134,8 @@ function zoomNow() {
     })),
   };
 }
-// The Locker room: the strip, the wall, its lockers, the header's ghost lettering and docked plate, and the legend's
-// swatches with the colours of their edge and of what they stand on.
+// The Locker room: the mood board, the wall, its lockers, the header's ghost lettering and docked plate, and the legend's
+// swatches with the colours of their edge and of what they stand on. The lockers are measured without their lean.
 function lockersNow() {
   const app = document.querySelector('#app'),
     box = el => {
@@ -151,14 +151,22 @@ function lockersNow() {
       const r = range.getBoundingClientRect();
       return r.width > 1 ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null;
     },
-    wall = app.querySelector('.lr-wall');
+    wall = app.querySelector('.lr-wall'),
+    // A locker as the grid lays it out: its lean (a skewX) widens its drawn box past its neighbour's, so take its
+    // own width about its centre. A skew moves nothing up or down.
+    laidOut = el => {
+      const r = box(el);
+      if (!r) return null;
+      const mid = (r.left + r.right) / 2;
+      return { ...r, left: mid - el.offsetWidth / 2, right: mid + el.offsetWidth / 2 };
+    };
   return {
     window: [window.innerWidth, window.innerHeight],
     page: [document.scrollingElement.scrollWidth, window.innerWidth],
-    strip: box(app.querySelector('.lr-strip')),
+    strip: box(app.querySelector('.lr-board')),
     tiles: [...app.querySelectorAll('.lr-tile')].map(box),
     wall: box(wall),
-    lockers: [...app.querySelectorAll('.lr-locker')].map(box),
+    lockers: [...app.querySelectorAll('.lr-locker')].map(laidOut),
     ghost: letters(),
     plate: box(app.querySelector('.page-head .g-way > .primary')),
     title: box(app.querySelector('.page-head h1')),
@@ -670,7 +678,7 @@ const hubUpright = {
 // ---- The Locker room ----
 
 const lockerRoom = (viewport, theme, settings) => ({
-  name: `lockers layout: the mood strip over the locker grid at ${size(viewport)} (${theme}); the ghost lettering clears the docked plate and the legend's swatches show`,
+  name: `lockers layout: the mood board over the locker grid at ${size(viewport)} (${theme}); the ghost lettering clears the docked plate and the legend's swatches show`,
   viewport,
   save: 'hurt',
   settings,
@@ -678,10 +686,10 @@ const lockerRoom = (viewport, theme, settings) => ({
     h.check(await h.open('lockers'), 'the Locker room opens');
     await h.idle();
     const m = await page.evaluate(lockersNow);
-    h.check(!!m.strip && !!m.wall, 'the mood strip and the wall of lockers are drawn');
+    h.check(!!m.strip && !!m.wall, 'the mood board and the wall of lockers are drawn');
     h.check(
       m.strip.bottom <= m.wall.top + SAME_PX,
-      `the strip is above the wall (${show([m.strip.bottom, m.wall.top])})`,
+      `the board is above the wall (${show([m.strip.bottom, m.wall.top])})`,
     );
     h.check(
       near(m.strip.left, m.wall.left, 2) && near(m.strip.right, m.wall.right, 2),

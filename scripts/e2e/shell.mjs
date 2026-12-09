@@ -185,7 +185,7 @@ function lockersNow() {
   const lr = document.querySelector('#app .lr');
   if (!lr) return null;
   return {
-    art: !!lr.querySelector('.lr-strip .ka-art svg'),
+    scene: (img => !!img && img.complete && img.naturalWidth > 0)(lr.querySelector('.lr-scene .lr-plate')),
     chemistry: lr.querySelector('.lr-chem b')?.textContent.trim() ?? '',
     trend: !!lr.querySelector('.lr-trend'),
     flags: [...lr.querySelectorAll('.lr-flags li')].map(li => li.textContent.trim()),
@@ -616,7 +616,7 @@ const lockers = [
       const room = await page.evaluate(lockersNow),
         players = await page.evaluate(squad);
       if (!h.check(!!room, 'the Locker room is drawn')) return;
-      h.check(room.art, 'the strip across the top has the Locker room’s drawing');
+      h.check(room.scene, 'the room is drawn behind the page: its rendered plate has loaded');
       h.check(
         /^\d+$/.test(room.chemistry) && room.trend,
         `the mood board is there: chemistry and the morale trend (${room.chemistry})`,

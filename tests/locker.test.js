@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { CORE_KITS, SPECIAL_KITS, ALL_KITS, KITS, gymColors } from '../src/kits.js';
 import { lockerBody, lockerFace } from '../src/locker.js';
+import { tierOf } from '../src/tiers.js';
+import { t } from '../src/i18n/index.js';
 // Locker-room upgrades: special jerseys earned in the season, the morale history behind the mood board, and the save checks that go with them.
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
 const fresh = (seed = 21, diff = 'elite') => {
@@ -364,6 +366,32 @@ test('lockers are marked amber for tired or unhappy and red for injured or ineli
   assert.match(room(calm), /<p class="lr-clear">/);
 });
 
+test('a locker carries its player’s rating tier as the roster’s cards do: the chip, the frame’s colour and his name', () => {
+  // Arrange
+  const s = fresh(12);
+  // Act
+  const lockers = lockersOf(room(s));
+  // Assert
+  for (const p of s.players) {
+    const locker = lockers.find(l => l.includes(`data-id="${p.id}"`)),
+      tier = tierOf(E.ratings(p).ovr),
+      name = t(`cardTier.${tier}`);
+    assert.ok(
+      locker.startsWith(`<li class="lr-locker`) && locker.includes(`data-tier="${tier}"`),
+      `${p.name}: the frame`,
+    );
+    assert.ok(
+      locker.includes(`<b class="tier-chip lc-tier" data-tier="${tier}">${name}</b>`),
+      `${p.name}: the chip names it (${name})`,
+    );
+    const label = /<button class="pc-main"[^>]* aria-label="([^"]+)"/.exec(locker)[1];
+    assert.ok(
+      label.includes(t('cardTier.aria', { tier: name })),
+      `${p.name}: and his card says it (${label})`,
+    );
+    assert.ok(!label.includes('{{'), `${p.name}: with nothing left unfilled`);
+  }
+});
 test('a locker’s mood and status are read with its name: the card is described by the line under it', () => {
   // Arrange
   const s = fresh(12),
