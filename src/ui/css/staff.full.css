@@ -1,6 +1,14 @@
 /* The Staff page on a laptop (full mode). Every selector starts with :root[data-mode='full']; what both layouts share
    is staff.css. The three coaches stand side by side and the four upgrades in one row, or two by two in a window under
    1100px wide, where four tiles would be too narrow for their words. */
+/* The header is the band the office's glass shows in: the sill falls at its foot (214px down the plate). Under the
+   cards the page runs on to the desk at the plate's foot. */
+:root[data-mode='full']:not(.a11y-high-contrast) body[data-view='staff'] .page-head {
+  min-height: 190px;
+}
+:root[data-mode='full']:not(.a11y-high-contrast) body[data-view='staff'] .content {
+  min-height: 1010px;
+}
 :root[data-mode='full'] .sf-coaches {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }

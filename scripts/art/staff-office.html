@@ -1,0 +1,684 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head>
+<body><script type="module">
+// The Staff page's environment plate (public/images/ui/staff-office.webp) and the lit state of each program upgrade's
+// prop (staff-office-<key>.webp), modelled and lit here with the game's own Three.js: the coaches' office, a few steps
+// above the practice court. The back wall is glass from the sill up, onto the lit hardwood in purple and gold with the
+// Kangs mark (images/kangs-logo.png, unchanged) at centre court; before the glass stand the study shelf, the film
+// screens on their credenza, a trophy on the sill and the drinks fridge; the training rack is across the court. Walnut
+// below the sill and on the piers (the marker board on the left one, the mark on the right one), dark carpet, and the
+// coach's desk under the camera with its lamp. Run by staff-office.mjs, which serves the repo and saves the pictures.
+// Nothing here ships with the game.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const P = Object.assign(
+  { w: 1671, h: 867, ew: 2559, eh: 1250, scale: 1.5, fov: 42, camY: 1.7, pitch: 12, top: 3, exposure: 1.1, bloom: 0.4,
+    sillY: 214, gymLight: 42, soft: 1, dim: 0.42, dimTop: 220, dimFull: 268, dimEnd: 800, dimOut: 940, quality: 0.86, litQuality: 0.82, ao: 1 },
+  JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}')),
+);
+// w by h is the frame the page was laid out against (the part behind the Staff page at 1671 px wide); the picture is
+// ew by eh, that frame with more of the room round it (same camera), so a wider or taller window sees more room.
+const W = Math.round(P.ew * P.scale),
+  H = Math.round(P.eh * P.scale);
+
+// ---------- small helpers ----------
+let seed = 11;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+const tex = (c, rep = [1, 1], srgb = true) => {
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(...rep);
+  t.anisotropy = 16;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+};
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+const std = o => new THREE.MeshStandardMaterial(o);
+const glow = (color, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
+const scene = new THREE.Scene();
+const office = new THREE.Group(), gym = new THREE.Group();
+scene.add(office, gym);
+const box = (w, h, d, mat, x, y, z, parent = office) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  parent.add(m);
+  return m;
+};
+const cyl = (r0, r1, h, mat, x, y, z, parent = office, seg = 40) => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  parent.add(m);
+  return m;
+};
+const plane = (w, h, mat, x, y, z, rotY = 0, rotX = 0, parent = office) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  m.rotation.set(rotX, rotY, 0);
+  m.position.set(x, y, z);
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+};
+const logo = await loadImg('/public/images/kangs-logo.png');
+
+// ---------- textures ----------
+function walnutTex() {
+  // dark walnut wall panels: boards 256 px wide, each its own tone, long grain and a shadow reveal between boards
+  const c = canvas(1024, 1024), g = c.getContext('2d');
+  for (let b = 0; b < 4; b++) {
+    const t = rnd(), x0 = b * 256;
+    g.fillStyle = `rgb(${Math.round(52 + t * 14)},${Math.round(31 + t * 9)},${Math.round(21 + t * 6)})`;
+    g.fillRect(x0, 0, 256, 1024);
+    for (let k = 0; k < 150; k++) {
+      const x = x0 + rnd() * 256, a = rnd() * 0.16;
+      g.strokeStyle = rnd() > 0.45 ? `rgba(14,6,3,${a})` : `rgba(150,96,58,${a * 0.5})`;
+      g.lineWidth = 0.6 + rnd() * 2.2;
+      g.beginPath(); g.moveTo(x, 0);
+      const wob = rnd() * 7, ph = rnd() * 6;
+      for (let s = 0; s <= 16; s++) g.lineTo(x + Math.sin(s * 0.7 + ph) * wob, (1024 * s) / 16);
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(4,1,1,.9)'; g.fillRect(x0, 0, 5, 1024);
+    g.fillStyle = 'rgba(190,130,80,.10)'; g.fillRect(x0 + 5, 0, 2, 1024);
+  }
+  return c;
+}
+function carpetTex() {
+  const c = canvas(512, 512), g = c.getContext('2d');
+  g.fillStyle = '#1b1422'; g.fillRect(0, 0, 512, 512);
+  const img = g.getImageData(0, 0, 512, 512), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (rnd() - 0.5) * 16; d[i] += n; d[i + 1] += n * 0.8; d[i + 2] += n * 1.1; }
+  g.putImageData(img, 0, 0);
+  g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.strokeRect(0, 0, 512, 512); // carpet tiles
+  return c;
+}
+function slatTex() {
+  // the ceiling: walnut slats with dark gaps, seen only where the desk's polish and the glass reflect it
+  const c = canvas(256, 256), g = c.getContext('2d');
+  g.fillStyle = '#050307'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 8; i++) { g.fillStyle = `rgb(${50 + rnd() * 16},${30 + rnd() * 9},${20 + rnd() * 6})`; g.fillRect(i * 32 + 4, 0, 22, 256); }
+  return c;
+}
+function courtTex() {
+  // the practice court, 36 by 20 m at 64 px a metre: maple boards, a purple apron and keys, gold lines, the mark at centre
+  const S = 64, c = canvas(36 * S, 20 * S), g = c.getContext('2d');
+  const rh = 10;
+  for (let y = 0; y < c.height; y += rh) {
+    let x = -rnd() * 300;
+    while (x < c.width) {
+      const len = 90 + rnd() * 130, t = rnd();
+      g.fillStyle = `rgb(${Math.round(198 + t * 22)},${Math.round(150 + t * 20)},${Math.round(92 + t * 18)})`;
+      g.fillRect(x, y, len, rh);
+      g.fillStyle = 'rgba(70,40,15,.25)'; g.fillRect(x, y, 1, rh);
+      x += len;
+    }
+    g.fillStyle = 'rgba(70,40,15,.18)'; g.fillRect(0, y, c.width, 1);
+  }
+  const X0 = 4 * S, Y0 = 2.5 * S, CW = 28 * S, CH = 15 * S, cx = X0 + CW / 2, cy = Y0 + CH / 2;
+  const purple = '#4a1d82', gold = '#f0b62e';
+  // the apron round the court
+  g.fillStyle = purple;
+  g.fillRect(0, 0, c.width, Y0); g.fillRect(0, Y0 + CH, c.width, c.height - Y0 - CH);
+  g.fillRect(0, 0, X0, c.height); g.fillRect(X0 + CW, 0, c.width - X0 - CW, c.height);
+  g.lineWidth = 0.1 * S; g.strokeStyle = gold;
+  g.strokeRect(X0, Y0, CW, CH);
+  g.beginPath(); g.moveTo(cx, Y0); g.lineTo(cx, Y0 + CH); g.stroke();
+  for (const s of [1, -1]) {
+    const bx = s > 0 ? X0 : X0 + CW, hoop = bx + s * 1.575 * S;
+    g.fillStyle = purple; g.fillRect(Math.min(bx, bx + s * 5.8 * S), cy - 2.45 * S, 5.8 * S, 4.9 * S); // the key
+    g.strokeRect(Math.min(bx, bx + s * 5.8 * S), cy - 2.45 * S, 5.8 * S, 4.9 * S);
+    g.beginPath(); g.arc(bx + s * 5.8 * S, cy, 1.8 * S, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); // the three-point line
+    g.moveTo(bx, cy - 6.6 * S); g.lineTo(bx + s * 2.99 * S, cy - 6.6 * S);
+    g.arc(hoop, cy, 6.75 * S, s > 0 ? -1.36 : Math.PI + 1.36, s > 0 ? 1.36 : Math.PI - 1.36, s < 0);
+    g.lineTo(bx, cy + 6.6 * S); g.stroke();
+  }
+  // centre court: a gold ring, a pale disc, the mark as it is
+  g.fillStyle = gold; g.beginPath(); g.arc(cx, cy, 2.75 * S, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#f4ead8'; g.beginPath(); g.arc(cx, cy, 2.5 * S, 0, Math.PI * 2); g.fill();
+  const lw = 3.6 * S, lh = (lw * logo.height) / logo.width;
+  g.drawImage(logo, cx - lw / 2, cy - lh / 2, lw, lh);
+  return c;
+}
+function padTex() {
+  // the far wall's pads: purple panels with seams, a gold band over them, and the mark on one
+  const c = canvas(2048, 256), g = c.getContext('2d');
+  g.fillStyle = '#3b1668'; g.fillRect(0, 0, 2048, 256);
+  for (let x = 0; x < 2048; x += 64) { g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x, 60, 3, 196); g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x + 3, 60, 2, 196); }
+  g.fillStyle = '#18092b'; g.fillRect(0, 0, 2048, 60);
+  g.fillStyle = '#e2aa2e'; g.fillRect(0, 44, 2048, 16);
+  return c;
+}
+function boardTex() {
+  // the glass marker board: a half court in white marker, O's and X's, cuts and passes
+  const c = canvas(1024, 600), g = c.getContext('2d');
+  g.lineCap = g.lineJoin = 'round';
+  const wob = () => (rnd() - 0.5) * 3;
+  const line = (pts, col, w = 5, dash = []) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash); g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x + wob(), y + wob()) : g.moveTo(x, y))); g.stroke(); g.setLineDash([]); };
+  const arrow = (pts, col, dash) => { line(pts, col, 5, dash); const [a, b] = pts.slice(-2), t = Math.atan2(b[1] - a[1], b[0] - a[0]); line([[b[0] - 20 * Math.cos(t - 0.5), b[1] - 20 * Math.sin(t - 0.5)], b, [b[0] - 20 * Math.cos(t + 0.5), b[1] - 20 * Math.sin(t + 0.5)]], col); };
+  const white = 'rgba(240,238,255,.95)', gold = 'rgba(246,190,64,.95)', pink = 'rgba(214,140,255,.95)';
+  const court = ox => {
+    line([[ox + 20, 560], [ox + 20, 60], [ox + 440, 60], [ox + 440, 560]], white, 5);
+    line([[ox + 160, 60], [ox + 160, 250], [ox + 300, 250], [ox + 300, 60]], white, 4);
+    g.strokeStyle = white; g.lineWidth = 4;
+    g.beginPath(); g.arc(ox + 230, 250, 70, 0, Math.PI); g.stroke();
+    g.beginPath(); g.arc(ox + 230, 100, 250, 0.2, Math.PI - 0.2); g.stroke();
+    g.beginPath(); g.arc(ox + 230, 92, 14, 0, Math.PI * 2); g.stroke();
+  };
+  const O = (x, y) => { g.strokeStyle = white; g.lineWidth = 6; g.beginPath(); g.arc(x, y, 17, 0, Math.PI * 2); g.stroke(); };
+  const X = (x, y) => { line([[x - 15, y - 15], [x + 15, y + 15]], gold, 6); line([[x + 15, y - 15], [x - 15, y + 15]], gold, 6); };
+  court(20);
+  [[250, 420], [90, 330], [410, 330], [150, 150], [350, 150]].forEach(p => O(...p));
+  [[250, 370], [120, 290], [380, 290], [190, 180], [310, 190]].forEach(p => X(...p));
+  arrow([[250, 400], [330, 380], [395, 345]], pink, [14, 10]);
+  arrow([[150, 170], [200, 250], [230, 300]], white);
+  arrow([[350, 168], [360, 240], [300, 280]], white);
+  court(540);
+  [[770, 430], [620, 300], [920, 300], [700, 140], [860, 150]].forEach(p => O(...p));
+  [[770, 380], [660, 270], [890, 260], [720, 190], [830, 190]].forEach(p => X(...p));
+  arrow([[770, 410], [700, 350], [640, 320]], pink, [14, 10]);
+  arrow([[920, 280], [880, 200], [800, 130]], white);
+  arrow([[700, 160], [760, 120], [790, 110]], gold);
+  return c;
+}
+function filmTex(kind) {
+  // a film screen: the paused frame from the high sideline camera with the telestrator's ring and arrow, a tighter cut
+  // of it, a shot chart, or the clip list
+  const c = canvas(640, 360), g = c.getContext('2d');
+  const bar = () => { // the player's bar: paused, the scrubber, the clip's marks
+    g.fillStyle = 'rgba(8,4,16,.82)'; g.fillRect(0, 318, 640, 42);
+    g.fillStyle = '#fff'; g.fillRect(20, 330, 6, 18); g.fillRect(31, 330, 6, 18);
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(56, 337, 560, 4);
+    g.fillStyle = '#b06cff'; g.fillRect(56, 337, 236, 4);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(292, 339, 7, 0, Math.PI * 2); g.fill();
+    for (const x of [120, 210, 380, 470, 540]) { g.fillStyle = '#f0b62e'; g.fillRect(x, 333, 3, 12); }
+  };
+  if (kind < 2) {
+    if (kind) { g.translate(-360, -210); g.scale(2, 2); }
+    g.fillStyle = '#120a1c'; g.fillRect(0, 0, 640, 360);
+    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${150 + rnd() * 100},${120 + rnd() * 90},${170 + rnd() * 80},${0.1 + rnd() * 0.25})`; g.fillRect(rnd() * 640, rnd() * 78, 3, 3); }
+    // the floor in perspective: far sideline at 86, near at 318
+    const q = (u, v) => [320 + (u - 0.5) * (430 + v * 330), 86 + v * 232];
+    const poly = (pts, fill, stroke) => { g.beginPath(); pts.forEach(([u, v], i) => { const [x, y] = q(u, v); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 2; g.stroke(); } };
+    poly([[-0.2, 0], [1.2, 0], [1.2, 1], [-0.2, 1]], '#3d1a6b');
+    poly([[0, 0.06], [1, 0.06], [1, 0.94], [0, 0.94]], '#d1a468', '#fff');
+    poly([[0, 0.34], [0.2, 0.34], [0.2, 0.66], [0, 0.66]], '#4a1d82', '#fff');
+    poly([[1, 0.34], [0.8, 0.34], [0.8, 0.66], [1, 0.66]], '#4a1d82', '#fff');
+    poly([[0.5, 0.06], [0.5, 0.94]], null, '#fff');
+    g.strokeStyle = '#fff'; g.beginPath(); g.ellipse(...q(0.5, 0.5), 44, 17, 0, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.ellipse(...q(0.03, 0.5), 150, 86, 0, -1.2, 1.2); g.stroke();
+    g.beginPath(); g.ellipse(...q(0.97, 0.5), 150, 86, 0, Math.PI - 1.2, Math.PI + 1.2); g.stroke();
+    const man = (u, v, col) => { const [x, y] = q(u, v), s = 0.75 + v * 0.5; g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x + 3, y + 1, 9 * s, 3.5 * s, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = col; g.fillRect(x - 4 * s, y - 20 * s, 8 * s, 15 * s); g.fillStyle = '#2a1a14'; g.fillRect(x - 3.5 * s, y - 6 * s, 3 * s, 6 * s); g.fillRect(x + 0.5 * s, y - 6 * s, 3 * s, 6 * s); g.fillStyle = '#b98660'; g.beginPath(); g.arc(x, y - 23.5 * s, 3.6 * s, 0, Math.PI * 2); g.fill(); };
+    [[0.62, 0.5], [0.74, 0.2], [0.75, 0.8], [0.9, 0.36], [0.88, 0.66]].forEach(p => man(...p, '#7d3fe0'));
+    [[0.69, 0.52], [0.79, 0.27], [0.8, 0.72], [0.92, 0.45], [0.9, 0.58]].forEach(p => man(...p, '#f4f4f4'));
+    // the telestrator: a ring under the ball handler, the pass that was open
+    g.strokeStyle = '#ffcf3f'; g.lineWidth = 4; g.beginPath(); g.ellipse(...q(0.62, 0.5), 24, 9, 0, 0, Math.PI * 2); g.stroke();
+    const [ax, ay] = q(0.64, 0.46), [bx, by] = q(0.735, 0.23);
+    g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo(ax + 10, by - 10, bx, by); g.stroke();
+    g.beginPath(); g.moveTo(bx - 14, by + 2); g.lineTo(bx, by); g.lineTo(bx - 3, by + 14); g.stroke();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    bar();
+  } else if (kind === 2) {
+    g.fillStyle = '#150b22'; g.fillRect(0, 0, 640, 360);
+    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3;
+    g.strokeRect(120, 24, 400, 300); g.strokeRect(255, 24, 130, 130);
+    g.beginPath(); g.arc(320, 154, 65, 0, Math.PI); g.stroke();
+    g.beginPath(); g.arc(320, 50, 190, 0.16, Math.PI - 0.16); g.stroke();
+    for (let i = 0; i < 46; i++) { const a = rnd() * Math.PI, rr = 30 + rnd() * 200, x = 320 + Math.cos(a) * rr, y = 50 + Math.sin(a) * rr * 0.95; if (y > 312) continue; g.fillStyle = rnd() > 0.45 ? '#b06cff' : '#f0b62e'; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#b06cff'; g.fillRect(20, 30, 70, 10); g.fillStyle = '#f0b62e'; g.fillRect(20, 50, 46, 10);
+    g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(550, 30, 70, 8); g.fillRect(550, 48, 52, 8); g.fillRect(550, 66, 62, 8);
+  } else {
+    g.fillStyle = '#150b22'; g.fillRect(0, 0, 640, 360);
+    for (let i = 0; i < 7; i++) {
+      const y = 22 + i * 46;
+      g.fillStyle = i === 2 ? 'rgba(176,108,255,.35)' : 'rgba(255,255,255,.07)'; g.fillRect(16, y, 608, 38);
+      g.fillStyle = i === 2 ? '#f0b62e' : '#6c4aa8'; g.fillRect(26, y + 7, 42, 24);
+      g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(84, y + 9, 120 + rnd() * 160, 7);
+      g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(84, y + 23, 70 + rnd() * 120, 5);
+      g.fillStyle = '#b06cff'; g.fillRect(470, y + 14, 40 + rnd() * 110, 10);
+    }
+  }
+  return c;
+}
+function paperTex() {
+  // the play sheet on the desk: cream paper, a half court and a set in pencil and purple ink
+  const c = canvas(512, 700), g = c.getContext('2d');
+  g.fillStyle = '#cdc2aa'; g.fillRect(0, 0, 512, 700);
+  g.strokeStyle = '#3a2a4a'; g.lineWidth = 4; g.strokeRect(60, 70, 392, 420);
+  g.strokeRect(186, 70, 140, 170);
+  g.beginPath(); g.arc(256, 240, 70, 0, Math.PI); g.stroke();
+  g.beginPath(); g.arc(256, 100, 230, 0.25, Math.PI - 0.25); g.stroke();
+  g.fillStyle = '#5a2aa0';
+  for (const [x, y] of [[256, 420], [110, 330], [400, 330], [170, 150], [340, 150]]) { g.beginPath(); g.arc(x, y, 13, 0, Math.PI * 2); g.fill(); }
+  g.strokeStyle = '#5a2aa0'; g.lineWidth = 5; g.setLineDash([12, 9]);
+  g.beginPath(); g.moveTo(256, 405); g.lineTo(395, 345); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(170, 165); g.quadraticCurveTo(200, 260, 250, 300); g.stroke();
+  g.fillStyle = 'rgba(40,30,50,.55)';
+  for (let i = 0; i < 6; i++) g.fillRect(60, 530 + i * 24, 200 + rnd() * 190, 5);
+  return c;
+}
+function nameTex() {
+  const c = canvas(512, 128), g = c.getContext('2d');
+  g.fillStyle = '#b8923a'; g.fillRect(0, 0, 512, 128);
+  for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(255,255,255,${rnd() * 0.06})`; g.fillRect(0, rnd() * 128, 512, 1); }
+  g.strokeStyle = 'rgba(60,36,10,.55)'; g.lineWidth = 3; g.strokeRect(12, 12, 488, 104);
+  g.fillStyle = '#2a1436'; g.font = '600 46px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '9px';
+  g.fillText('HEAD COACH', 260, 66);
+  return c;
+}
+function studyTex() {
+  // the study laptop: a page of notes and a grade chart
+  const c = canvas(320, 200), g = c.getContext('2d');
+  g.fillStyle = '#f3f0fa'; g.fillRect(0, 0, 320, 200);
+  g.fillStyle = '#5a2aa0'; g.fillRect(0, 0, 320, 22);
+  g.fillStyle = 'rgba(40,30,60,.6)';
+  for (let i = 0; i < 9; i++) g.fillRect(16, 38 + i * 16, 90 + rnd() * 70, 6);
+  for (let i = 0; i < 5; i++) { const h = 40 + i * 20 + rnd() * 10; g.fillStyle = i === 4 ? '#f0b62e' : '#8d57dd'; g.fillRect(200 + i * 22, 180 - h, 15, h); }
+  return c;
+}
+function plaqueTex() {
+  // the mark on the wall: gold on a plum panel (its body gold, its white cream)
+  const c = canvas(1024, 768), g = c.getContext('2d');
+  g.fillStyle = '#1d0c2c'; g.fillRect(0, 0, 1024, 768);
+  const lw = 820, lh = (lw * logo.height) / logo.width, m = canvas(lw, Math.ceil(lh)), mg = m.getContext('2d');
+  mg.drawImage(logo, 0, 0, lw, lh);
+  const md = mg.getImageData(0, 0, m.width, m.height), p = md.data;
+  for (let i = 0; i < p.length; i += 4) { const t = Math.min(1, Math.max(0, (p[i] / 255 - 0.31) / 0.69)); p[i] = 214 + t * 34; p[i + 1] = 160 + t * 76; p[i + 2] = 52 + t * 160; }
+  mg.putImageData(md, 0, 0);
+  g.drawImage(m, 102, (768 - lh) / 2);
+  g.strokeStyle = '#c9982c'; g.lineWidth = 14; g.strokeRect(20, 20, 984, 728);
+  return c;
+}
+function ballTex() {
+  const c = canvas(512, 256), g = c.getContext('2d');
+  g.fillStyle = '#c4581f'; g.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,180,120' : '60,20,5'},${rnd() * 0.25})`; g.fillRect(rnd() * 512, rnd() * 256, 2, 2); }
+  g.strokeStyle = '#1b0d08'; g.lineWidth = 5;
+  g.beginPath(); g.moveTo(0, 128); g.lineTo(512, 128); g.stroke();
+  for (const x of [128, 384]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); }
+  for (const x0 of [0, 256]) { g.beginPath(); for (let y = 0; y <= 256; y += 4) { const x = x0 + 128 + Math.cos((y / 256) * Math.PI * 2) * 75; y ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+  return c;
+}
+
+// ---------- renderer and camera ----------
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1); r.setSize(W, H);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = P.exposure;
+r.outputColorSpace = THREE.SRGBColorSpace;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.append(r.domElement);
+RectAreaLightUniformsLib.init();
+scene.background = new THREE.Color('#06030a');
+
+const cam = new THREE.PerspectiveCamera(P.fov, P.w / P.h, 0.05, 120);
+cam.position.set(0, P.camY, 0);
+cam.rotation.order = 'YXZ';
+cam.rotation.set((-P.pitch * Math.PI) / 180, 0, 0);
+cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+
+// ---------- the office ----------
+// The camera stands at the desk, tipped down by P.pitch, and the frame is the lower part of its view (a shifted lens,
+// so uprights stay near upright): the frame's top looks P.top degrees above level. So the header's band is the glass
+// and what stands before it, down to the sill (put where it falls P.sillY px down the frame); the cards' part is the
+// walnut under the sill and the carpet; and the foot of the picture is the desk.
+const FOCAL = P.h / 2 / Math.tan((P.fov * Math.PI) / 360), RAD = Math.PI / 180;
+const TOP_Y = FOCAL * Math.tan((P.top + P.pitch) * RAD); // the camera's axis, in px down the frame
+const BACK = -6, XL = -4.6, XR = 4.6, CEIL = 2.9, FRONT = 3, GL = -2.6, GR = 3.2, GYM_Y = -0.5;
+const SILL = P.camY + -BACK * Math.tan(Math.atan((TOP_Y - P.sillY) / FOCAL) - P.pitch * RAD);
+console.log('sill', SILL.toFixed(2));
+const walnut = tex(walnutTex(), [1, 1]);
+const wallMat = rep => { const t = walnut.clone(); t.repeat.set(...rep); t.needsUpdate = true; return std({ map: t, roughness: 0.5, metalness: 0.05 }); };
+const steel = std({ color: '#0d0a12', roughness: 0.42, metalness: 0.7 });
+const gold = std({ color: '#e2ad45', metalness: 1, roughness: 0.26, envMapIntensity: 2.5 });
+plane(XR - XL, FRONT - BACK, std({ map: tex(carpetTex(), [14, 14]), roughness: 0.97 }), 0, 0, (FRONT + BACK) / 2, 0, -Math.PI / 2);
+plane(XR - XL, FRONT - BACK, std({ map: tex(slatTex(), [18, 1]), roughness: 0.8 }), 0, CEIL, (FRONT + BACK) / 2, 0, Math.PI / 2);
+// the back wall: walnut under the sill, a pier at each end, the header beam over the glass
+box(XR - XL, SILL, 0.2, wallMat([5, 0.4]), 0, SILL / 2, BACK);
+box(GL - XL, CEIL, 0.2, wallMat([1.2, 1.5]), (XL + GL) / 2, CEIL / 2, BACK);
+box(XR - GR, CEIL, 0.2, wallMat([0.8, 1.5]), (XR + GR) / 2, CEIL / 2, BACK);
+box(GR - GL, 0.3, 0.24, steel, (GL + GR) / 2, CEIL - 0.15, BACK);
+box(GR - GL + 0.1, 0.045, 0.34, wallMat([3, 0.05]), (GL + GR) / 2, SILL + 0.022, BACK + 0.05); // the sill
+for (let x = GL; x <= GR + 0.01; x += (GR - GL) / 4) box(0.05, CEIL - SILL, 0.09, steel, x, (CEIL + SILL) / 2, BACK);
+const glass = plane(GR - GL, CEIL - SILL, new THREE.MeshPhysicalMaterial({ color: '#cfc4ff', roughness: 0.05, transparent: true, opacity: 0.07, metalness: 0, envMapIntensity: 1.2 }), (GL + GR) / 2, (CEIL + SILL) / 2, BACK);
+glass.receiveShadow = false;
+// the side walls and the wall behind the camera
+plane(FRONT - BACK, CEIL, wallMat([4.5, 1.5]), XL, CEIL / 2, (FRONT + BACK) / 2, Math.PI / 2);
+plane(FRONT - BACK, CEIL, wallMat([4.5, 1.5]), XR, CEIL / 2, (FRONT + BACK) / 2, -Math.PI / 2);
+plane(XR - XL, CEIL, wallMat([4.5, 1.5]), 0, CEIL / 2, FRONT, Math.PI);
+// purple under the sill: a strip that washes the walnut and the carpet before it
+box(GR - GL - 0.1, 0.012, 0.02, glow('#b44dff', 1.5), (GL + GR) / 2, SILL - 0.012, BACK + 0.2);
+const rect = (color, inten, w, h, pos, look, parent = office) => { const l = new THREE.RectAreaLight(color, inten, w, h); l.position.set(...pos); l.lookAt(...look); parent.add(l); return l; };
+rect('#a94cff', P.wash ?? 4, GR - GL, 0.1, [(GL + GR) / 2, SILL - 0.05, BACK + 0.22], [(GL + GR) / 2, 0, BACK + 0.9]);
+// the ceiling's light rows (in the desk's polish), and two soft downlights on what stands at the glass
+for (const z of [-0.2, -1.5, -2.8, -4.1]) box(7.4, 0.02, 0.09, glow('#ffe9d2', 2.2), 0, CEIL - 0.012, z);
+for (const x of [-1.6, 1.6]) {
+  const s = new THREE.SpotLight('#ffe2c4', P.down ?? 9, 9, 0.75, 1, 1.6);
+  s.position.set(x, CEIL - 0.1, BACK + 2.4); s.target.position.set(x * 0.85, 1.1, BACK + 0.3); office.add(s, s.target);
+}
+
+// the marker board on the left pier: a glass panel on standoffs, the plays in marker
+{
+  const bw = 1.55, bh = 0.9, x = -3.6, y = 1.32, z = BACK + 0.16;
+  plane(bw, bh, new THREE.MeshPhysicalMaterial({ color: '#bfe8e0', roughness: 0.06, transparent: true, opacity: 0.16, envMapIntensity: 1.5 }), x, y, z);
+  const ink = plane(bw, bh, new THREE.MeshBasicMaterial({ map: tex(boardTex()), transparent: true, opacity: 0.8 }), x, y, z + 0.004);
+  ink.receiveShadow = false;
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) cyl(0.014, 0.014, 0.05, gold, x + sx * (bw / 2 - 0.05), y + sy * (bh / 2 - 0.05), z - 0.02).rotation.x = Math.PI / 2;
+  box(bw - 0.2, 0.025, 0.05, steel, x, y - bh / 2 - 0.03, z + 0.02); // the marker tray
+  const s = new THREE.SpotLight('#e8dcff', 3, 4, 0.6, 1, 1.5); s.position.set(x, CEIL - 0.1, z + 1.1); s.target.position.set(x, y, z); office.add(s, s.target);
+}
+// the mark on the right pier, under a picture light
+{
+  const x = 3.9, y = 1.3;
+  plane(1.0, 0.75, std({ map: tex(plaqueTex()), roughness: 0.45, metalness: 0.35 }), x, y, BACK + 0.105);
+  const s = new THREE.SpotLight('#ffe6c8', 5, 4, 0.5, 1, 1.5); s.position.set(x, CEIL - 0.1, BACK + 1.0); s.target.position.set(x, y, BACK); office.add(s, s.target);
+}
+// shelves on the right wall for the wider window: binders and two cups
+const cupProf = [[0, 0], [0.11, 0], [0.11, 0.04], [0.06, 0.05], [0.05, 0.08], [0.025, 0.1], [0.022, 0.16], [0.05, 0.19], [0.14, 0.23], [0.19, 0.3], [0.21, 0.4], [0.215, 0.42], [0.2, 0.42], [0.18, 0.3], [0.0, 0.25]].map(([x, y]) => new THREE.Vector2(x, y));
+const trophy = (x, y, z, k = 1, parent = office) => {
+  const cup = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.LatheGeometry(cupProf, 48), gold); body.castShadow = true; cup.add(body);
+  for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 12, 32, Math.PI * 1.2), gold); h.position.set(s * 0.21, 0.33, 0); h.rotation.set(0, 0, s > 0 ? -Math.PI * 0.6 : Math.PI * 0.6 + Math.PI); cup.add(h); }
+  box(0.24, 0.1, 0.24, std({ color: '#140a10', roughness: 0.4 }), 0, -0.05, 0, cup);
+  cup.position.set(x, y + 0.1 * k, z); cup.scale.setScalar(k); parent.add(cup);
+  return cup;
+};
+const BOOKS = ['#4a1d82', '#c9982c', '#e8dfca', '#2a1436', '#7d3fe0', '#1c1820', '#8a6a3a', '#3b1668'];
+const books = (x0, x1, y, z, depth, parent = office, facing = 'z') => {
+  for (let x = x0; x < x1 - 0.03; ) {
+    const w = 0.03 + rnd() * 0.035, h = 0.2 + rnd() * 0.08, m = std({ color: BOOKS[Math.floor(rnd() * BOOKS.length)], roughness: 0.6 });
+    if (facing === 'z') box(w - 0.004, h, depth, m, x + w / 2, y + h / 2, z, parent);
+    else box(depth, h, w - 0.004, m, z, y + h / 2, x + w / 2, parent);
+    x += w;
+  }
+};
+for (const y of [0.95, 1.42]) {
+  box(0.3, 0.035, 2.0, wallMat([0.2, 1]), XR - 0.15, y, -4.3);
+  books(-5.2, -4.5, y + 0.018, XR - 0.15, 0.2, office, 'x');
+  trophy(XR - 0.16, y + 0.018, y < 1 ? -3.75 : -4.1, 0.55);
+}
+const lw = new THREE.SpotLight('#ffe2bf', 6, 5, 0.7, 1, 1.5); lw.position.set(XR - 1.2, CEIL - 0.1, -4.3); lw.target.position.set(XR, 1.2, -4.3); office.add(lw, lw.target);
+// a cup on the sill, against the court
+trophy(2.02, SILL + 0.045, BACK + 0.12, 0.62);
+
+// ---------- what an upgrade lights: each prop's lamps and screens, off until setLit turns them on ----------
+const LIT = { film: [], facility: [], nutrition: [], tutor: [] };
+const lamp = (key, light, on) => { light.intensity = 0; LIT[key].push(v => (light.intensity = v ? on : 0)); return light; };
+const swap = (key, mesh, onMat) => { const off = mesh.material; LIT[key].push(v => (mesh.material = v ? onMat : off)); return mesh; };
+const setLit = (key, v) => LIT[key].forEach(f => f(v));
+const darkScreen = () => std({ color: '#050409', roughness: 0.18, metalness: 0.3 });
+
+// Tutor Center: the study shelf, left of the screens. Open at the back, so the court shows between the books. What it
+// holds stands above the sill's line in the picture (1.0 m up, this near), and only that is lit.
+{
+  const x0 = -2.05, x1 = -1.2, z = BACK + 0.3, d = 0.32, cx = (x0 + x1) / 2, shelfMat = wallMat([0.3, 0.05]);
+  for (const x of [x0, x1]) for (const dz of [-d / 2, d / 2]) box(0.03, 2.1, 0.03, steel, x, 1.05, z + dz);
+  const ys = [0.12, 0.58, 1.04, 1.45, 1.86];
+  for (const y of ys) {
+    box(x1 - x0 + 0.03, 0.03, d + 0.03, shelfMat, cx, y, z);
+    if (y < 1.2) continue;
+    const strip = swap('tutor', box(x1 - x0 - 0.1, 0.008, 0.02, std({ color: '#2a2018', roughness: 0.5 }), cx, y - 0.02, z + d / 2 - 0.03), glow('#ffd49a', 3));
+    strip.castShadow = false;
+  }
+  books(x0 + 0.04, x0 + 0.5, 1.055, z, 0.2);
+  for (let i = 0; i < 3; i++) box(0.24, 0.035, 0.18, std({ color: BOOKS[i * 2], roughness: 0.6 }), x1 - 0.2, 1.072 + i * 0.036, z).rotation.y = (i - 1) * 0.12;
+  // the laptop on the middle shelf, open to the notes
+  box(0.34, 0.014, 0.23, std({ color: '#2c2a33', roughness: 0.35, metalness: 0.8 }), cx - 0.12, 1.472, z + 0.02);
+  const lid = new THREE.Group(); lid.position.set(cx - 0.12, 1.479, z - 0.095); lid.rotation.x = -0.28; office.add(lid);
+  box(0.34, 0.22, 0.008, std({ color: '#2c2a33', roughness: 0.35, metalness: 0.8 }), 0, 0.11, 0, lid);
+  const scr = swap('tutor', plane(0.31, 0.19, darkScreen(), 0, 0.112, 0.005, 0, 0, lid), new THREE.MeshBasicMaterial({ map: tex(studyTex()), color: new THREE.Color(1.5, 1.5, 1.5) }));
+  scr.receiveShadow = false;
+  books(x1 - 0.3, x1 - 0.04, 1.465, z, 0.2);
+  books(x0 + 0.04, x0 + 0.34, 1.875, z, 0.2);
+  for (const y of [1.3, 1.7]) { const l = lamp('tutor', new THREE.PointLight('#ffc98a', 1, 1.1, 1.6), P.tutorLight ?? 0.5); l.position.set(cx, y, z + 0.14); office.add(l); }
+}
+// Film Room: four screens on posts over a credenza
+{
+  const cx = -0.36, z = BACK + 0.34, mw = 0.6, mh = 0.345, gap = 0.03;
+  box(1.5, 0.66, 0.44, wallMat([0.6, 0.3]), cx, 0.33, z);
+  box(1.54, 0.03, 0.48, steel, cx, 0.675, z);
+  for (const sx of [-1, 1]) box(0.04, 1.1, 0.04, steel, cx + sx * (mw / 2 + gap / 2), 1.22, z - 0.08);
+  const kinds = [0, 2, 3, 1];
+  [0, 1].forEach(row => [0, 1].forEach(col => {
+    const x = cx + (col - 0.5) * (mw + gap), y = 1.05 + mh / 2 + (1 - row) * (mh + gap);
+    box(mw, mh, 0.03, steel, x, y, z - 0.04);
+    const s = swap('film', plane(mw - 0.024, mh - 0.024, darkScreen(), x, y, z - 0.024), new THREE.MeshBasicMaterial({ map: tex(filmTex(kinds[row * 2 + col])), color: new THREE.Color(1.7, 1.7, 1.7) }));
+    s.receiveShadow = false;
+  }));
+  { const s = lamp('film', new THREE.SpotLight('#b9a2ff', 1, 2.6, 1.1, 1, 1.6), P.filmLight ?? 2.5); s.position.set(cx, 1.45, z + 0.02); s.target.position.set(cx, 0.4, z + 1.6); office.add(s, s.target); }
+}
+// Nutrition Plan: the drinks fridge, right of the open glass
+{
+  const cx = 2.72, z = BACK + 0.38, fw = 0.66, fh = 1.95, fd = 0.6;
+  box(fw, fh, 0.03, steel, cx, fh / 2, z - fd / 2); // back
+  for (const s of [-1, 1]) box(0.035, fh, fd, steel, cx + s * (fw / 2 - 0.018), fh / 2, z);
+  box(fw, 0.1, fd, steel, cx, 0.05, z); box(fw, 0.06, fd, steel, cx, fh - 0.03, z);
+  const liner = swap('nutrition', plane(fw - 0.07, fh - 0.16, std({ color: '#14121a', roughness: 0.6 }), cx, fh / 2, z - fd / 2 + 0.02), glow('#cfe6f5', 0.5));
+  liner.receiveShadow = false;
+  const cols = ['#7d3fe0', '#f0b62e', '#3ddc5a', '#e8f1ff', '#ff7a3d'];
+  for (const [i, y] of [0.14, 0.5, 0.86, 1.22, 1.56].entries()) {
+    box(fw - 0.08, 0.012, fd - 0.1, std({ color: '#8f97a8', roughness: 0.3, metalness: 0.8 }), cx, y - 0.008, z);
+    for (let k = 0; k < 6; k++) for (const dz of [0.12, -0.04]) {
+      const bx = cx - fw / 2 + 0.09 + k * 0.096, c = cols[(k + i) % cols.length];
+      cyl(0.034, 0.034, 0.19, new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.25, transparent: true, opacity: 0.88 }), bx, y + 0.095, z + dz, office, 20);
+      cyl(0.018, 0.022, 0.04, std({ color: '#f2f2f2', roughness: 0.4 }), bx, y + 0.21, z + dz, office, 16);
+    }
+  }
+  for (const s of [-1, 1]) { const st = swap('nutrition', box(0.012, fh - 0.2, 0.012, std({ color: '#22202a', roughness: 0.5 }), cx + s * (fw / 2 - 0.045), fh / 2, z + fd / 2 - 0.06), glow('#e6f6ff', 2.2)); st.castShadow = false; }
+  for (const s of [-1, 1]) box(0.045, fh - 0.12, 0.03, steel, cx + s * (fw / 2 - 0.023), fh / 2, z + fd / 2); // the door's frame
+  const door = plane(fw - 0.08, fh - 0.14, new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.04, transparent: true, opacity: 0.1, envMapIntensity: 1.6 }), cx, fh / 2, z + fd / 2 + 0.005);
+  door.receiveShadow = false;
+  box(0.02, 0.5, 0.03, std({ color: '#b9bcc6', roughness: 0.25, metalness: 0.9 }), cx - fw / 2 + 0.07, 1.15, z + fd / 2 + 0.03);
+  for (const y of [1.15, 1.55]) { const l = lamp('nutrition', new THREE.PointLight('#dff2ff', 1, 1.0, 1.6), P.fridgeLight ?? 0.45); l.position.set(cx, y, z + 0.18); office.add(l); }
+  { const s = lamp('nutrition', new THREE.SpotLight('#cfe9ff', 1, 2.4, 1.0, 1, 1.6), P.fridgeSpill ?? 1); s.position.set(cx, 1.5, z + fd / 2 + 0.02); s.target.position.set(cx, 0.9, z + 1.6); office.add(s, s.target); }
+}
+
+// ---------- the desk under the camera ----------
+const deskTop = box(3.0, 0.05, 1.0, new THREE.MeshPhysicalMaterial({ map: (t => { t.repeat.set(0.6, 0.6); t.rotation = Math.PI / 2; t.needsUpdate = true; return t; })(walnut.clone()), roughness: 0.5 }), 0.1, 0.735, -0.9);
+{
+  const Y = 0.76;
+  box(0.95, 0.006, 0.5, std({ color: '#16101c', roughness: 0.7 }), 0.0, Y + 0.003, -0.78); // the leather pad
+  const sheet = plane(0.21, 0.29, std({ map: tex(paperTex()), roughness: 0.9 }), 0.3, Y + 0.009, -1.02, 0, -Math.PI / 2); sheet.rotation.z = 0.22;
+  const sheet2 = plane(0.21, 0.29, std({ color: '#c4b9a2', roughness: 0.9 }), 0.33, Y + 0.0075, -1.04, 0, -Math.PI / 2); sheet2.rotation.z = 0.08;
+  // the lamp: a low bar on a post, its light down on the desk
+  const lx = 1.2, lz = -1.28, lh = 0.34;
+  cyl(0.085, 0.095, 0.018, steel, lx, Y + 0.009, lz);
+  cyl(0.011, 0.011, lh, gold, lx, Y + lh / 2, lz, office, 16);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 32, 1, false, 0, Math.PI), std({ color: '#6a4a1c', roughness: 0.4, emissive: '#ff9c45', emissiveIntensity: 0.55, side: THREE.DoubleSide }));
+  shade.rotation.z = Math.PI / 2; shade.position.set(lx - 0.2, Y + lh - 0.02, lz + 0.01); shade.castShadow = false; office.add(shade);
+  box(0.36, 0.01, 0.03, glow('#ffc078', 4), lx - 0.2, Y + lh - 0.01, lz + 0.01).castShadow = false;
+  const key = new THREE.SpotLight('#ffb46b', P.key ?? 3.4, 3.5, 1.2, 1, 1.3); // about 3000 K
+  key.position.set(lx - 0.2, Y + lh - 0.03, lz + 0.01); key.target.position.set(lx - 0.8, Y, lz + 0.3);
+  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0005; key.shadow.radius = 5; key.shadow.camera.near = 0.05;
+  office.add(key, key.target);
+  // the nameplate, the whistle, the mug, a stack of binders, a ball
+  const np = new THREE.Group(); np.position.set(-0.16, Y, -1.12); np.rotation.y = 0.06; office.add(np);
+  box(0.3, 0.02, 0.07, std({ color: '#1c0f12', roughness: 0.4 }), 0, 0.01, 0, np);
+  const face = box(0.28, 0.062, 0.006, std({ map: tex(nameTex()), roughness: 0.3, metalness: 0.7 }), 0, 0.05, 0.012, np); face.rotation.x = -0.5;
+  const wh = new THREE.Group(); wh.position.set(0.1, Y + 0.02, -1.0); wh.rotation.y = 0.7; office.add(wh);
+  cyl(0.02, 0.02, 0.022, std({ color: '#d0d4dc', roughness: 0.2, metalness: 1 }), 0, 0, 0, wh, 32).rotation.x = Math.PI / 2;
+  box(0.045, 0.016, 0.018, std({ color: '#d0d4dc', roughness: 0.2, metalness: 1 }), 0.035, 0.008, 0, wh);
+  const cord = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.004, 8, 60, Math.PI * 1.5), std({ color: '#6a2fc0', roughness: 0.8 })); cord.rotation.x = Math.PI / 2; cord.position.set(0.01, Y + 0.01, -1.03); office.add(cord);
+  const mugMat = std({ color: '#34145a', roughness: 0.35 });
+  const mug = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.04, 0], [0.043, 0.095], [0.037, 0.095], [0.035, 0.012], [0, 0.012]].map(([x, y]) => new THREE.Vector2(x, y)), 48), mugMat);
+  mug.position.set(0.96, Y, -0.94); mug.castShadow = mug.receiveShadow = true; office.add(mug);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.007, 12, 32, Math.PI), mugMat); handle.rotation.z = -Math.PI / 2; handle.position.set(1.003, Y + 0.05, -0.94); handle.castShadow = true; office.add(handle);
+  cyl(0.036, 0.036, 0.002, std({ color: '#1a0d08', roughness: 0.15 }), 0.96, Y + 0.08, -0.94);
+  for (let i = 0; i < 3; i++) box(0.3, 0.045, 0.34, std({ color: ['#2a1436', '#4a1d82', '#1c1820'][i], roughness: 0.6 }), -0.62, Y + 0.023 + i * 0.046, -1.12).rotation.y = 0.1 - i * 0.07;
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.12, 64, 32), std({ map: tex(ballTex()), roughness: 0.75 }));
+  ball.position.set(-1.05, Y + 0.12, -1.12); ball.rotation.set(0.4, 1.2, 0.2); ball.castShadow = true; office.add(ball);
+  const rim = new THREE.PointLight('#a24dff', P.rim ?? 1.6, 5, 1.6); rim.position.set(-1.5, 1.5, -1.6); office.add(rim);
+}
+
+// ---------- the practice court beyond the glass ----------
+// Seen down its length from behind the near baseline: the far basket against the wall, the mark at centre court.
+{
+  const CX = 5.5, CZ = -24, FAR = -41, HW = 11.5;
+  const court = plane(36, 20, new THREE.MeshPhysicalMaterial({ map: tex(courtTex()), roughness: 0.42, specularIntensity: 0.5 }), CX, GYM_Y, CZ, 0, -Math.PI / 2, gym);
+  court.rotation.z = Math.PI / 2;
+  plane(60, 60, std({ color: '#0c0612', roughness: 0.9 }), CX, GYM_Y - 0.01, CZ, 0, -Math.PI / 2, gym);
+  // the walls: pads under a gold band, dark block over them to the roof
+  const pads = (len, x, z, rotY) => { plane(len, 2.6, std({ map: tex(padTex(), [len / 20, 1]), roughness: 0.75 }), x, GYM_Y + 1.3, z, rotY, 0, gym); plane(len, 9, std({ color: '#1a0e28', roughness: 0.9 }), x, GYM_Y + 7.1, z, rotY, 0, gym); };
+  pads(2 * HW, CX, FAR, 0); pads(40, CX - HW, CZ - 2, Math.PI / 2); pads(40, CX + HW, CZ - 2, -Math.PI / 2);
+  // banners over the far pads
+  for (const [i, x] of [-7.5, -4.8, 4.8, 7.5].entries()) {
+    const sh = new THREE.Shape([[-0.6, 0], [0.6, 0], [0.6, -1.5], [0, -1.95], [-0.6, -1.5]].map(([a, b]) => new THREE.Vector2(a, b)));
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), std({ color: i % 2 ? '#e2aa2e' : '#5a24a0', roughness: 0.8 })); m.position.set(CX + x, GYM_Y + 4.3, FAR + 0.05); m.scale.setScalar(0.75); gym.add(m);
+    const inner = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.5), std({ color: i % 2 ? '#3b1668' : '#f4ead8', roughness: 0.8 })); inner.position.set(CX + x, GYM_Y + 3.8, FAR + 0.06); inner.scale.setScalar(0.75); gym.add(inner);
+  }
+  // the mark on the far wall, between the banners and the basket
+  {
+    const c = canvas(512, 384), g = c.getContext('2d');
+    g.fillStyle = '#e2aa2e'; g.fillRect(0, 0, 512, 384); g.fillStyle = '#f4ead8'; g.fillRect(14, 14, 484, 356);
+    const lw = 430, lh = (lw * logo.height) / logo.width; g.drawImage(logo, 256 - lw / 2, 192 - lh / 2, lw, lh);
+    plane(2.7, 2.0, std({ map: tex(c), roughness: 0.7 }), CX - 1.95, GYM_Y + 3.3, FAR + 0.06, 0, 0, gym);
+  }
+  // the far basket: the board on its arm from the wall, the square, the rim and the net
+  {
+    const bz = CZ - 14 + 1.2, by = GYM_Y + 3.05;
+    box(1.83, 1.07, 0.04, new THREE.MeshPhysicalMaterial({ color: '#cfd4ee', roughness: 0.15, transparent: true, opacity: 0.3 }), CX, by + 0.38, bz, gym);
+    for (const [w, h, x, y] of [[1.83, 0.05, 0, 0.9], [1.83, 0.05, 0, -0.13], [0.05, 1.07, -0.9, 0.38], [0.05, 1.07, 0.9, 0.38], [0.59, 0.04, 0, 0.6], [0.59, 0.04, 0, 0.16], [0.04, 0.45, -0.28, 0.38], [0.04, 0.45, 0.28, 0.38]]) box(w, h, 0.05, std({ color: '#f6f2ff', roughness: 0.5, emissive: '#f6f2ff', emissiveIntensity: 0.25 }), CX + x, by + y, bz + 0.01, gym);
+    const rimM = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.014, 10, 40), std({ color: '#f2622a', roughness: 0.4, emissive: '#f2622a', emissiveIntensity: 0.25 })); rimM.rotation.x = Math.PI / 2; rimM.position.set(CX, by, bz + 0.3); gym.add(rimM);
+    const net = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.13, 0.4, 14, 3, true), new THREE.MeshBasicMaterial({ color: '#e8e4f4', wireframe: true })); net.position.set(CX, by - 0.2, bz + 0.3); gym.add(net);
+    box(0.14, 0.14, bz - FAR, steel, CX, by + 0.5, (bz + FAR) / 2, gym);
+    plane(1.9, 1.8, std({ color: '#4a1d82', roughness: 0.7 }), CX, GYM_Y + 0.9, bz - 0.4, 0, 0, gym); // the pad under it
+  }
+  for (const z of [-15, -24, -33]) {
+    const s = new THREE.SpotLight('#fff0dc', P.gymLight, 45, 1.0, 0.8, 1.5);
+    s.position.set(CX, GYM_Y + 10, z + 1); s.target.position.set(CX, GYM_Y, z - 1); gym.add(s, s.target);
+  }
+  for (const x of [-6, 6]) { const l = new THREE.PointLight('#b060ff', P.gymPurple ?? 60, 22, 1.5); l.position.set(CX + x, GYM_Y + 4, FAR + 2.5); gym.add(l); }
+  const wl = new THREE.PointLight('#fff0dc', P.gymWall ?? 60, 25, 1.5); wl.position.set(CX, GYM_Y + 6, FAR + 5); gym.add(wl);
+  // a ball cart and a bench by the far wall, left of the basket
+  const ballMat = std({ map: tex(ballTex()), roughness: 0.75 });
+  const BX = CX - 5.5, BZ = FAR + 1.6;
+  box(1.5, 0.05, 0.5, steel, BX, GYM_Y + 0.5, BZ, gym); box(1.5, 0.05, 0.5, steel, BX, GYM_Y + 0.95, BZ, gym);
+  for (const sx of [-0.72, 0.72]) box(0.05, 1.1, 0.5, steel, BX + sx, GYM_Y + 0.55, BZ, gym);
+  for (let i = 0; i < 5; i++) for (const y of [0.66, 1.11]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 16), ballMat); b.position.set(BX - 0.58 + i * 0.29, GYM_Y + y, BZ); b.rotation.set(i, i * 2, 0); gym.add(b); }
+  box(3.2, 0.08, 0.4, std({ color: '#3b1668', roughness: 0.6 }), BX - 3.2, GYM_Y + 0.46, BZ, gym);
+  for (const sx of [-1.4, 1.4]) box(0.08, 0.44, 0.36, steel, BX - 3.2 + sx, GYM_Y + 0.22, BZ, gym);
+
+  // Training Facility: the rack on its mat by the far wall, a bar loaded on it, dumbbells beside it
+  const RX = CX + 4.6, RZ = FAR + 1.9, y0 = GYM_Y + 0.03;
+  box(6.4, 0.03, 2.8, std({ color: '#141018', roughness: 0.9 }), RX + 0.9, GYM_Y + 0.015, RZ + 0.1, gym);
+  const frame = std({ color: '#17121c', roughness: 0.4, metalness: 0.6 });
+  for (const sx of [-0.65, 0.65]) for (const dz of [-0.55, 0.55]) box(0.09, 2.3, 0.09, frame, RX + sx, y0 + 1.15, RZ + dz, gym);
+  for (const dz of [-0.55, 0.55]) box(1.39, 0.09, 0.09, frame, RX, y0 + 2.26, RZ + dz, gym);
+  for (const sx of [-0.65, 0.65]) box(0.09, 0.09, 1.19, frame, RX + sx, y0 + 2.26, RZ, gym);
+  swap('facility', box(1.25, 0.05, 0.03, std({ color: '#241a30', roughness: 0.5 }), RX, y0 + 2.2, RZ + 0.61, gym), glow('#c58bff', 5));
+  for (const sx of [-0.65, 0.65]) swap('facility', box(0.04, 1.9, 0.02, std({ color: '#241a30', roughness: 0.5 }), RX + sx, y0 + 1.2, RZ + 0.61, gym), glow('#c58bff', 4));
+  const barY = y0 + 1.35;
+  cyl(0.02, 0.02, 2.2, std({ color: '#c9ccd4', roughness: 0.25, metalness: 1 }), RX, barY, RZ + 0.5, gym, 16).rotation.z = Math.PI / 2;
+  for (const sx of [-1, 1]) [['#6a2fc0', 0.225], ['#e2aa2e', 0.2], ['#22202a', 0.17]].forEach(([c, rr], i) => { cyl(rr, rr, 0.05, std({ color: c, roughness: 0.6 }), RX + sx * (0.8 + i * 0.06), barY, RZ + 0.5, gym, 32).rotation.z = Math.PI / 2; });
+  // a flat bench under the bar, the dumbbell rack, two medicine balls
+  box(0.35, 0.1, 1.2, std({ color: '#3b1668', roughness: 0.6 }), RX, y0 + 0.45, RZ + 0.3, gym);
+  box(0.25, 0.4, 0.9, frame, RX, y0 + 0.2, RZ + 0.3, gym);
+  for (const [i, y] of [0.35, 0.75, 1.15].entries()) {
+    box(2.2, 0.05, 0.4, frame, RX + 2.6, y0 + y, RZ - 0.3 + i * 0.12, gym);
+    for (let k = 0; k < 7; k++) cyl(0.085 - i * 0.012, 0.085 - i * 0.012, 0.24, std({ color: k % 3 ? '#22202a' : '#6a2fc0', roughness: 0.5, metalness: 0.3 }), RX + 1.7 + k * 0.3, y0 + y + 0.11, RZ - 0.3 + i * 0.12, gym, 20).rotation.x = Math.PI / 2;
+  }
+  for (const sx of [-1.1, 1.1]) box(0.07, 1.3, 0.5, frame, RX + 2.6 + sx, y0 + 0.65, RZ - 0.2, gym);
+  for (const [i, c] of ['#e2aa2e', '#6a2fc0'].entries()) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), std({ color: c, roughness: 0.8 })); b.position.set(RX - 1.5 - i * 0.42, y0 + 0.17, RZ + 0.5); gym.add(b); }
+  for (const dx of [-0.4, 2.3]) { const s = lamp('facility', new THREE.SpotLight('#fff1dd', 1, 14, 0.5, 0.7, 1.5), P.rackLight ?? 170); s.position.set(RX + dx, GYM_Y + 7, RZ + 2.4); s.target.position.set(RX + dx, GYM_Y + 0.6, RZ); gym.add(s, s.target); }
+  const pl = lamp('facility', new THREE.PointLight('#b46bff', 1, 6, 1.5), P.rackPurple ?? 14); pl.position.set(RX, y0 + 1.6, RZ + 0.9); gym.add(pl);
+
+  // the court's polish reflects the hall: a cube of it taken over the floor
+  const pm = new THREE.PMREMGenerator(r);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.05;
+  const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), cc = new THREE.CubeCamera(0.1, 60, rt);
+  cc.position.set(CX, GYM_Y + 1.2, CZ - 2); scene.add(cc);
+  court.visible = false; office.visible = false; cc.update(r, scene); court.visible = true; office.visible = true;
+  court.material.envMap = pm.fromCubemap(rt.texture).texture; court.material.envMapIntensity = P.courtEnv ?? 0.6;
+  // and the desk's the ceiling over it
+  const rt2 = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), c2 = new THREE.CubeCamera(0.05, 30, rt2);
+  c2.position.set(0.1, 0.9, -0.9); scene.add(c2);
+  deskTop.visible = false; c2.update(r, scene); deskTop.visible = true;
+  deskTop.material.envMap = pm.fromCubemap(rt2.texture).texture; deskTop.material.envMapIntensity = P.deskEnv ?? 0.25;
+}
+scene.add(new THREE.HemisphereLight('#6a3a9a', '#1a0a24', P.hemi ?? 0.6));
+
+// ---------- render ----------
+// The whole picture, the frame in it at (ew - w) / 2 across and at the top: the scene, ambient occlusion (GTAO) to seat
+// things on the sill, the shelves and the desk, bloom for the screens and the lamps, then the output transform.
+cam.setViewOffset(P.w, P.h, -(P.ew - P.w) / 2, P.h / 2 - TOP_Y, P.ew, P.eh);
+const composer = new EffectComposer(r, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, cam));
+if (P.ao) {
+  const ao = new GTAOPass(scene, cam, W, H);
+  ao.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.2, thickness: 1, scale: 1.1, samples: 16 });
+  ao.blendIntensity = P.ao;
+  composer.addPass(ao);
+}
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), P.bloom, 0.5, 0.85));
+composer.addPass(new OutputPass());
+
+// Soft focus on the far detail: the hall beyond the glass is blurred where the office does not stand before it (a mask
+// from the office drawn black on white, without the glass).
+function hallMask() {
+  const bg = scene.background, tm = r.toneMapping;
+  gym.visible = false; glass.visible = false;
+  scene.overrideMaterial = new THREE.MeshBasicMaterial({ color: '#000' }); scene.background = new THREE.Color('#fff'); r.toneMapping = THREE.NoToneMapping;
+  r.setRenderTarget(null); r.render(scene, cam);
+  const c = canvas(W, H), g = c.getContext('2d');
+  g.filter = `blur(${P.scale}px)`; g.drawImage(r.domElement, 0, 0);
+  const img = g.getImageData(0, 0, W, H), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { d[i + 3] = d[i]; d[i] = d[i + 1] = d[i + 2] = 255; }
+  g.putImageData(img, 0, 0);
+  scene.overrideMaterial = null; scene.background = bg; r.toneMapping = tm; gym.visible = true; glass.visible = true;
+  return c;
+}
+const mask = hallMask();
+// One finished picture: the render, the hall softened, and the scrim painted in, which darkens the part the cards lie
+// over (from P.dimTop to P.dimOut down the frame) and leaves the band at the top and the desk at the foot.
+function picture() {
+  composer.render();
+  const c = canvas(W, H), g = c.getContext('2d');
+  g.drawImage(r.domElement, 0, 0);
+  if (P.soft) {
+    const soft = canvas(W, H), s = soft.getContext('2d');
+    s.filter = `blur(${P.soft * P.scale}px)`; s.drawImage(r.domElement, 0, 0); s.filter = 'none';
+    s.globalCompositeOperation = 'destination-in'; s.drawImage(mask, 0, 0);
+    g.drawImage(soft, 0, 0);
+  }
+  const grad = g.createLinearGradient(0, 0, 0, H), at = y => Math.min(1, (y * P.scale) / H), k = `rgba(4,2,8,${P.dim})`;
+  grad.addColorStop(at(P.dimTop), 'rgba(4,2,8,0)'); grad.addColorStop(at(P.dimFull), k);
+  grad.addColorStop(at(P.dimEnd), k); grad.addColorStop(at(P.dimOut), 'rgba(4,2,8,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  return c;
+}
+const small = c => { const o = canvas(P.ew, P.eh), g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, P.ew, P.eh); return o; };
+
+// The plate with every prop off, then each prop lit on its own: what differs from the plate, cut to its box (in the
+// plate's pixels), transparent elsewhere.
+const base = small(picture());
+const basePx = base.getContext('2d').getImageData(0, 0, P.ew, P.eh).data;
+const out = { plate: base.toDataURL('image/webp', P.quality), png: base.toDataURL('image/png'), lit: {} };
+for (const key of Object.keys(LIT)) {
+  setLit(key, true);
+  const c = small(picture()), g = c.getContext('2d'), img = g.getImageData(0, 0, P.ew, P.eh), d = img.data;
+  setLit(key, false);
+  let x0 = P.ew, y0 = P.eh, x1 = 0, y1 = 0;
+  for (let i = 0, n = 0; i < d.length; i += 4, n++) {
+    const diff = Math.max(Math.abs(d[i] - basePx[i]), Math.abs(d[i + 1] - basePx[i + 1]), Math.abs(d[i + 2] - basePx[i + 2]));
+    const a = Math.min(1, Math.max(0, (diff - 6) / 16));
+    d[i + 3] = Math.round(a * 255);
+    if (a > 0) { const x = n % P.ew, y = (n / P.ew) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  g.putImageData(img, 0, 0);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, crop = canvas(w, h);
+  crop.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, w, h);
+  out.lit[key] = { x: x0, y: y0, w, h, url: crop.toDataURL('image/webp', P.litQuality) };
+}
+if (P.lit) { for (const k of String(P.lit).split(',')) setLit(k, true); out.png = small(picture()).toDataURL('image/png'); }
+window.out = out;
+window.done = true;
+</script></body></html>

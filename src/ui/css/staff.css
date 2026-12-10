@@ -8,7 +8,71 @@
 
    A card is a size container: a coach's card lies on its side (portrait left, words right) from 300px wide and
    stands (portrait on top) under that; an upgrade's tile always stands. staff.full.css and staff.compact.css only
-   set the grids. High contrast and forced colours are at the end of a11y.css. */
+   set the grids. High contrast and forced colours are at the end of a11y.css.
+
+   The page is a room: the coaches' office is drawn behind it (views/staffScene.js, bled to the window's edges), so the
+   page is dark in both themes (theme.css gives what follows the scene the dark tokens). The header's band gives way to the
+   office's glass onto the practice court, with a scrim under the title, and the cards lie over the plain walnut under
+   the sill. */
+body[data-view='staff'] .workspace {
+  background-color: var(--so-floor);
+}
+body[data-view='staff'] .content {
+  position: relative;
+  isolation: isolate;
+  background: none;
+}
+/* The room: behind everything, a window as wide as the screen that clips the plate, which is drawn at its own size
+   (views/staffScene.js: SCENE_W by SCENE_H, times --so-k on a phone) and centred on the page's column, so the shelf,
+   the screens, the court and the fridge keep their places in the band whatever the window's width. Its sides and foot
+   fade into the floor under it, for a window wider or taller than the plate. A lit prop is a layer over the plate, in
+   its own box. */
+.so-scene {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 50vw);
+  z-index: -1;
+  width: 100vw;
+  height: min(100%, calc(1250px * var(--so-k, 1))); /* never longer than the page */
+  overflow: hidden;
+  pointer-events: none;
+}
+.so-room {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 1279.5px * var(--so-k, 1));
+  width: calc(2559px * var(--so-k, 1));
+  height: calc(1250px * var(--so-k, 1));
+  mask-image:
+    linear-gradient(90deg, transparent, black 6%, black 94%, transparent),
+    linear-gradient(180deg, black 86%, transparent);
+  mask-composite: intersect;
+}
+.so-plate,
+.so-lit {
+  position: absolute;
+  display: block;
+}
+.so-plate {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The header over the room: no band, no stripes, no ghost word and no render at its end; a scrim from the window's left
+   edge under the title (the band's ::before starts there), clear before the screens and the court. */
+:root:not(.a11y-high-contrast) body[data-view='staff'] :is(.page-head::after, .ph-ghost, .ph-hero) {
+  display: none;
+}
+:root:not(.a11y-high-contrast) body[data-view='staff'] .page-head {
+  --ph-art: 0px;
+}
+:root:not(.a11y-high-contrast) body[data-view='staff'] .page-head::before {
+  background: linear-gradient(
+    90deg,
+    var(--so-scrim) calc(50vw - 50% + 150px),
+    transparent calc(50vw - 50% + 470px)
+  );
+}
 
 /* ---- A card's colour: its prep session's ---- */
 .sf-card[data-tone='shooting'] {

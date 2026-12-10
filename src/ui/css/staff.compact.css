@@ -1,6 +1,17 @@
 /* The Staff page on a phone (compact mode). Every selector starts with :root[data-mode='compact']; what both layouts
    share is staff.css. Upright, the coaches are one column of cards on their sides and the upgrades two columns of
    tiles; sideways there is room for the laptop's rows. The cards take the phone's tighter gaps and a smaller figure. */
+/* The office at 0.42 of its size, so the shelf, the screens, the court and the fridge all show across a phone; the
+   page's header, empty on a phone, is the band they show in (the sill falls 90px down). */
+:root[data-mode='compact'] body[data-view='staff'] .content {
+  --so-k: 0.42;
+}
+:root[data-mode='compact']:not(.a11y-high-contrast) body[data-view='staff'] .page-head {
+  min-height: 84px;
+}
+:root[data-mode='compact']:not(.a11y-high-contrast) body[data-view='staff'] .page-head::before {
+  display: none;
+}
 :root[data-mode='compact'] .sf-sec {
   margin-bottom: 22px;
 }

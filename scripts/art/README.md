@@ -32,3 +32,31 @@ The picture is 2559 × 1250: its middle 1671 × 867 is the view the page was lai
 of the room for wider and taller windows (the page draws it at its own size, centred on its column). It renders at
 1.5 times that size and is scaled down. Options go as JSON in the second argument (`'{"pitch":18}'`), over
 the defaults at the top of the page.
+
+## The Staff page's office
+
+`public/images/ui/staff-office.webp` (2559 × 1250, its middle 1671 × 867 the frame the page was laid out against, as
+the Locker room's) is the coaches' office behind the Staff page, modelled and lit in `staff-office.html`: a
+head-height view from the coach's desk. The back wall is glass from the sill up, onto the practice court (maple, a
+purple apron and keys, gold lines, the Kangs mark at centre court and on the far wall, the far basket, banners); the
+study shelf, four film screens on a credenza, a cup on the sill and a drinks fridge stand before the glass, and the
+training rack is across the court. Walnut panels below the sill and on the piers (a glass marker board with two sets
+drawn on it on the left one, the mark in gold on the right one), dark carpet, and the desk at the foot under a warm
+lamp (about 3000 K) with a purple rim light. The camera is tipped down 12° and the frame is the lower part of its view
+(a shifted lens: `pitch`, `top`), so the header's band is the glass and the sill falls where the header ends
+(`sillY`), the cards lie over the walnut and the carpet, and uprights stay upright. After the scene's pass come
+three's `GTAOPass` (ambient occlusion: it seats the books, the bottles and the desk's things), bloom and the output
+transform; then, in a 2D canvas, the hall beyond the glass is softened (`soft`: a blur through a mask of the office
+drawn black on white) and a scrim is painted over the cards' part (`dim`, from `dimTop` to `dimOut` down the frame).
+
+Each program upgrade's prop is dark in the plate. The page renders once more per upgrade with that prop lit
+(`LIT` in the page: the film screens; the rack's lights; the fridge's; the shelf's lamps and its laptop), keeps what
+differs from the plate, and cuts it to its box: `staff-office-film.webp`, `-facility`, `-nutrition`, `-tutor`,
+transparent WebP in the plate's pixels, which `src/ui/views/staffScene.js` lays over the plate for the upgrades the
+save owns. To re-render, from the repo's root (Chrome encodes the WebP, so nothing else is needed):
+
+    node scripts/art/staff-office.mjs                      # the plate, the four layers, and LIT in staffScene.js
+    node scripts/art/staff-office.mjs --check=/tmp '{"lit":"film,tutor"}'   # only /tmp/staff-office.png, to look at
+
+Keep the plate under 150 KB and the four layers under 100 KB together (`quality`, `litQuality`;
+`tests/staffScene.test.js` checks both, and that each layer is the size its box says).

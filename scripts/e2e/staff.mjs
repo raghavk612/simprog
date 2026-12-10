@@ -32,6 +32,7 @@ function staffNow(saveKey) {
   const app = document.querySelector('#app'),
     saved = JSON.parse(localStorage.getItem(saveKey)),
     shown = el => !!el?.checkVisibility({ visibilityProperty: true }),
+    loaded = img => !!img && img.complete && img.naturalWidth > 0,
     stateOf = c => [...c.classList].find(x => x.startsWith('is-'))?.slice(3),
     box = el => el.getBoundingClientRect();
   const cards = [...app.querySelectorAll('.sf-card')].map(c => {
@@ -84,6 +85,18 @@ function staffNow(saveKey) {
       : (document.activeElement?.tagName ?? ''),
     wide: document.documentElement.scrollWidth - innerWidth,
     asking: !!document.querySelector('dialog.confirm-dlg[open]'),
+    // the office behind the page (views/staffScene.js): its plate, and the lit prop of each upgrade owned
+    room: (scene => ({
+      hidden: scene?.getAttribute('aria-hidden') === 'true',
+      plate: loaded(scene?.querySelector('.so-plate')),
+      lit: [...(scene?.querySelectorAll('.so-lit') ?? [])].map(img => ({
+        key: img.dataset.prop,
+        loaded: loaded(img),
+        shown: shown(img) && box(img).width > 0 && box(img).height > 0,
+        // inside the plate, so the room's window never grows for it
+        inside: box(img).left >= box(scene.querySelector('.so-plate')).left - 1,
+      })),
+    }))(app.querySelector('.so-scene')),
   };
 }
 // The screen's purple buttons: anything a person can press that is filled with --accent, itself or its slanted plate.
@@ -181,11 +194,27 @@ export const scenarios = [
   onStaff(
     'staff: buying an upgrade spends its tokens, stamps the tile Owned, counts it, and is saved',
     async (page, h) => {
+      await page.waitForFunction(() => document.querySelector('#app .so-plate')?.naturalWidth > 0);
       const before = await now(page);
+      h.check(before.room.hidden && before.room.plate, 'the office is drawn behind the page, as decoration');
+      h.check(
+        before.room.lit.length === 0,
+        `and nothing in it is lit yet (${before.room.lit.map(l => l.key)})`,
+      );
       await page.click('#app [data-action="upgrade"][data-key="facility"]');
       await page.waitForSelector('#app .sf-card[data-key="facility"].is-owned');
+      await page.waitForFunction(() => document.querySelector('#app .so-lit')?.naturalWidth > 0);
       const after = await now(page);
       h.check(after.saved.upgrades.includes('facility'), `the save holds it (${after.saved.upgrades})`);
+      h.check(
+        after.room.lit.length === 1 && after.room.lit[0].key === 'facility',
+        `its prop lights up in the office, and only its (${after.room.lit.map(l => l.key)})`,
+      );
+      h.check(
+        after.room.lit.every(l => l.loaded && l.shown && l.inside),
+        `the lit layer loads and shows inside the plate (${JSON.stringify(after.room.lit)})`,
+      );
+      h.check(after.wide <= 1, `and the page is no wider for it (${after.wide}px)`);
       h.check(
         after.saved.tokens === before.saved.tokens - COSTS.facility,
         `and ${COSTS.facility} fewer tokens (${before.saved.tokens} → ${after.saved.tokens})`,
@@ -199,7 +228,12 @@ export const scenarios = [
       h.check(/^upgrade:/.test(after.focus), `focus goes to the next Buy (${after.focus})`);
 
       h.check(await reopen(page, h), 'Staff opens again after a reload');
-      h.check((await now(page)).byKey.facility.state === 'owned', 'the upgrade is still owned');
+      const again = await now(page);
+      h.check(again.byKey.facility.state === 'owned', 'the upgrade is still owned');
+      h.check(
+        again.room.lit.map(l => l.key).join() === 'facility',
+        `and its prop is still lit (${again.room.lit.map(l => l.key)})`,
+      );
     },
   ),
   onStaff('staff: dismissing asks first, then frees the slot with no refund', async (page, h) => {

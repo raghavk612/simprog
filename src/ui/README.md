@@ -74,6 +74,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/panel.js`       | the drawn panel (`panelHtml`) and the broadcast slab (`slabHtml`); no DOM        |
 | `views/playerCard.js`  | the player card (`playerCardHtml`): its tier's frame and chip, the trend; no DOM |
 | `views/lockerScene.js` | the Locker room's room behind the page, one inline SVG; no DOM                   |
+| `views/staffScene.js`  | the Staff page's office behind the page, a lit layer per upgrade owned; no DOM   |
 | `views/tier.js`        | a tier's chip, the weekly trend's arrow, a rating's colour class; no DOM         |
 | `views/prepBoard.js`   | Prep's card board: its model (`boardModel`) and markup (`boardHtml`); no DOM     |
 | `views/gameday.js`     | Game day before tip-off: the plan, the tape and `gamedayHtml`; no DOM            |
@@ -223,7 +224,7 @@ write templates over as many lines as you like. Put text from the save or the da
   layouts share), `<screen>.full.css` (laptop) and `<screen>.compact.css` (phone), all imported in `main.js` between
   `theme.css` and `a11y.css` (the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`, the
   player profile is `roster-profile.css`, right after `roster.css`, and Home and the hubs are `shell-hubs.css`, right
-  after `shell.css`; the Locker room is `lockers.css` (a scene behind the page, a leaning mood board and a card a player, all dark in both themes) and the title screen `title.css`, the pickers are `picker.css`, the Staff page is `staff.css` and Tryouts is `tryouts.css`). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
+  after `shell.css`; the Locker room is `lockers.css` (a scene behind the page, a leaning mood board and a card a player, all dark in both themes) and the title screen `title.css`, the pickers are `picker.css`, the Staff page is `staff.css` (an office behind the page, dark in both themes) and Tryouts is `tryouts.css`). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
   `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the
   interface plays once and holds, so no `infinite` in these files. `tests/theme.test.js` checks all of this.
 - **The shared components** (`views/`, drawn by `game.css`, and the card by `card.css`, which loads right after it;
@@ -295,7 +296,16 @@ write templates over as many lines as you like. Put text from the save or the da
   beside panel from 540 px, stacked under that. `scripts/e2e/broadcast.mjs` checks all three.
 
 - **The Staff page** (`views/staff.js`, `css/staff.css`): the three assistant coaches are character cards and the four
-  program upgrades perk tiles, dark plates with cut corners that stay dark in light mode. A card's art is the drawing
+  program upgrades perk tiles, dark plates with cut corners that stay dark in light mode. **The office** behind the
+  page (`views/staffScene.js`, drawn first by `staffView`) is a still render (`scripts/art/README.md`, "The Staff
+  page's office"), laid out like the Locker room's room: a window as wide as the screen (`.so-scene`) clips the plate
+  (`.so-room`), drawn at its own size and centred on the column, at 0.42 of it on a phone (`--so-k`). The header is
+  the band its glass onto the practice court shows in, with a scrim under the title, and the cards lie over plain
+  walnut, which the render darkens. So the page is dark in both themes: `theme.css` gives what follows the scene
+  (`.so-scene ~ *`) the dark tokens, as it does the live game. Each upgrade the save owns lights its prop (the film screens, the training rack
+  across the court, the drinks fridge, the study shelf): one `.so-lit` picture a key of `state.upgrades`, placed by
+  its box in `LIT`; an upgrade not owned has no layer and its prop stays dark in the plate. The room is decoration
+  (`aria-hidden`; the cards say what is owned), and high contrast and forced colours hide it. A card's art is the drawing
   of the prep session it works on (`COACH_ART`, `PERK_ART`) with the coach's portrait over it (`views/staffArt.js`,
   which also draws the one scene no session has), and its colour is that session's (`--sf-c`). What it gives is a big
   figure and its unit (`staff.<key>.big` and `.unit`, `upg.<key>.big` and `.unit`) over the line that says when

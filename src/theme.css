@@ -1,11 +1,13 @@
 /* KANGS theme: "Gym at night" (dark, the default) and a matching light mode. Every colour in the interface comes from these tokens.
    Loaded after style.css and before a11y.css, so high contrast still wins. New colours go here, not into style.css (scripts/theme-tokens.mjs converts any that slip in). */
 
-/* Anything sitting on the 3D gym stays dark in both modes: the gym itself, the title screen, the live game and the drills. */
+/* Anything sitting on the 3D gym stays dark in both modes: the gym itself, the title screen, the live game and the drills.
+   So does the Staff page, which lies over its office's render (css/staff.css): everything after the scene in the page. */
 :root,
 #arena,
 .landing,
 body.live-match .content,
+.so-scene ~ *,
 .d3-stage {
   color-scheme: dark;
   --page: #17181c;
@@ -121,6 +123,10 @@ body.live-match .content,
   --lr-top: #461a66;
   --lr-chip: #4f1c78;
   --lr-button: #4a1569;
+  /* The Staff page's office (css/staff.css), a dark render in both themes too: the colour under the render, where its
+     edges fade to, and the scrim under the page's title. */
+  --so-floor: #0a0610;
+  --so-scrim: rgba(8, 4, 14, 0.86);
   /* Game nights (src/stakes.js): the score bug's themes and Game day's stakes plate, each with an -ink for text on it.
      Gold for the elimination run, the rival's red as a second stripe beside the Kangs' purple, white for Senior Night.
      Both places are dark in either theme (the live game and the drawn matchup slab); 4.5:1 or better as text on the
@@ -233,6 +239,10 @@ html.theme-light:not(.a11y-high-contrast) {
   --lr-top: #461a66;
   --lr-chip: #4f1c78;
   --lr-button: #4a1569;
+  /* The Staff page's office (css/staff.css), a dark render in both themes too: the colour under the render, where its
+     edges fade to, and the scrim under the page's title. */
+  --so-floor: #0a0610;
+  --so-scrim: rgba(8, 4, 14, 0.86);
   /* Game nights: the bug and the matchup slab stay dark in light mode, so the night colours are the dark theme's. */
   --night-run: #f2b233;
   --night-run-ink: #17181c;
@@ -244,7 +254,7 @@ html.theme-light:not(.a11y-high-contrast) {
 /* High contrast reaches into the scopes above that keep the dark tokens of their own (the title screen, the live game, the
    drills): those declare them on the element, which an inherited value from <html> never beats. */
 html.a11y-high-contrast,
-html.a11y-high-contrast :is(#arena, .landing, body.live-match .content, .d3-stage) {
+html.a11y-high-contrast :is(#arena, .landing, body.live-match .content, .so-scene ~ *, .d3-stage) {
   --page: #000;
   --panel: #000;
   --panel-2: #000;
@@ -266,6 +276,8 @@ html.a11y-high-contrast :is(#arena, .landing, body.live-match .content, .d3-stag
   --tab-edge: #ffe28a;
   --focus: #ffe28a;
   --art-focus: var(--focus);
+  --so-floor: #000;
+  --so-scrim: #000;
 }
 /* Layout and shape, the same in every theme: the page's grid (the bar and the week's tabs line up with the content at
    --shell-pad), the one slant angle (tan 12°) and the stripes of the empty stretches (decoration, never under text). */
@@ -302,6 +314,7 @@ body,
 #arena,
 .landing,
 body.live-match .content,
+.so-scene ~ *,
 .d3-stage {
   color: var(--ink);
 }
