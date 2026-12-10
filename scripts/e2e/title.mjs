@@ -99,13 +99,14 @@ function titleNow(panelShare) {
 // How the focused control shows its focus (a radio's is drawn on the plate after it). A plate shows it as its own rim,
 // the slanted ::before behind it: `rim` is how far that stands out beyond the plate, in px, while it is in the focus
 // colour and shown (else 0). The outline stays for high contrast and forced colours: `outline` is its width while it
-// is solid and has a colour (else 0). `shown` says one of the two is at least 2px.
+// is solid and has a colour (else 0). `shown` says one of the two is at least 2px. The purple way forward rests in a
+// gold rim, the focus colour's own gold, so its focus colour is the ink's white; `colour` is the rim's colour now.
 function focusMark() {
   const a = document.activeElement,
     el = a?.matches('input[type="radio"]') ? a.nextElementSibling : a;
   if (!el) return { rim: 0, outline: 0, shown: false };
   const probe = document.createElement('i');
-  probe.style.background = 'var(--focus)';
+  probe.style.background = el.matches('.tt-plate.primary') ? 'var(--ink)' : 'var(--focus)';
   el.append(probe);
   const focus = getComputedStyle(probe).backgroundColor;
   probe.remove();
@@ -115,8 +116,20 @@ function focusMark() {
     drawn = before.content !== 'none' && before.display !== 'none' && before.visibility !== 'hidden',
     rim = drawn && before.backgroundColor === focus ? Math.max(0, -parseFloat(before.top)) : 0,
     outline = cs.outlineStyle === 'solid' && !clear(cs.outlineColor) ? parseFloat(cs.outlineWidth) : 0;
-  return { rim, outline, shown: rim >= 2 || outline >= 2 };
+  return { rim, outline, shown: rim >= 2 || outline >= 2, colour: before.backgroundColor };
 }
+// WCAG contrast of two rgb() colours.
+const contrast = (a, b) => {
+  const lum = c => {
+    const [r, g, bl] = c
+      .match(/[\d.]+/g)
+      .slice(0, 3)
+      .map(v => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
 // Whether the panel's gold rule keeps clear of the brand's words: where its foot ends (it hangs from the brand's
 // right side and leans left on its way down), against the right edge of the words.
 function ruleNow() {
@@ -443,7 +456,16 @@ async function seedShow(page, seed) {
   await page.reload();
   await page.waitForSelector('#app .landing');
 }
-const menu = async page => ({ ...(await page.evaluate(menuNow)), mark: await page.evaluate(focusMark) });
+// The menu now, with how the focused control shows its focus: read once its rim has finished fading to its colour (a
+// plate's rim is a transition, and the way forward's goes from gold to white).
+const menu = async page => {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(a => !(a.effect?.target === document.activeElement && a.effect.pseudoElement === '::before')),
+  );
+  return { ...(await page.evaluate(menuNow)), mark: await page.evaluate(focusMark) };
+};
 const waitForView = (page, view) =>
   page
     .waitForFunction(v => document.body.dataset.view === v, view)
@@ -565,6 +587,29 @@ export const scenarios = [
       h.check(
         m.mark.rim >= 3 && !m.mark.outline,
         `its focus shows as its own slanted rim, with no box round it (${JSON.stringify(m.mark)})`,
+      );
+      // the plate's own purple, and the gold its rim rests in (a plate's rim fades between colours, so the resting
+      // colour is read from its token, not from the plate a moment after it loses the focus)
+      const look = await page.evaluate(() => {
+        const el = document.querySelector('#app .tt-menu [data-action="continue"]'),
+          colour = token => {
+            const probe = document.createElement('i');
+            probe.style.background = `var(${token})`;
+            el.append(probe);
+            const c = getComputedStyle(probe).backgroundColor;
+            probe.remove();
+            return c;
+          };
+        return { fill: colour('--accent'), rest: colour('--score') };
+      });
+      const rest = look.rest;
+      h.check(
+        m.mark.colour !== rest,
+        `the focused rim is not its resting gold (${m.mark.colour} against ${rest})`,
+      );
+      h.check(
+        contrast(m.mark.colour, look.fill) >= 3,
+        `and stands out from the plate's purple at 3:1 or more (${contrast(m.mark.colour, look.fill).toFixed(1)})`,
       );
       const order = await page.evaluate(() => ({
         menu: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,

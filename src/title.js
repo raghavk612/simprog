@@ -40,28 +40,42 @@ export const SWEEP = 60;
 export const HERO = { x: -4.2, z: 2.6 };
 export const END = { position: [0, 7.5, 15.5], target: [0, 1, 0] };
 
-/** Slow broadcast-jib drift along the near sideline: azimuth -10 +- 15deg about +z (-25..+5), 13 from the target, periodic every SWEEP seconds.
- *  The target sits 4 m toward -x of the hero's half-way point and 3.2 m up, so with the title lens the dribbler stays right of centre, clear of the menu,
- *  and the scoreboard with the real next game stays in shot (the jib's gentle 3.2-4 m rise keeps its team names below the top letterbox).
- *  A wider swing cannot hold both: past about +5deg the board leaves the frame. */
+/** The title jib: it stands on the near sideline a little to the hero's right (azimuth `az` +- `swing` degrees about
+ *  +z, seen from its pivot) and trucks two thirds of a metre either way, `dist` from the pivot, `y` +- `bob` up: highest at the two
+ *  ends of its travel, over the heads of the fans in the rows in front of it. The pivot is on the far wall, in the
+ *  scoreboard's plane, left of the board: so the board holds its place in the frame while the camera moves, and only
+ *  the court slides under it. */
+export const JIB = { az: 8.5, swing: 1.5, dist: 25.3, y: 4.1, bob: 0.3, target: [-8.3, 2.75, -11] };
+
+/** Slow broadcast-jib drift along the near sideline, periodic every SWEEP seconds, between 3.8 and 4.4 m up.
+ *  With the title lens (titleFov) the whole scoreboard, with the real next game, stays right of the menu column's
+ *  panel and its gold rule (past 55% of a laptop's or a desktop's width) and inside the frame, and the dribbler
+ *  stays right of the menu and left of the lower third's corner, in front of the board's near end
+ *  (tests/title.test.js holds these for the whole sweep). */
 export function titleCamera(time) {
   const p = (2 * Math.PI * time) / SWEEP,
-    az = ((-10 + 15 * Math.sin(p)) * Math.PI) / 180,
-    target = [HERO.x * 0.5 - 4, 3.2, HERO.z * 0.5];
+    az = ((JIB.az + JIB.swing * Math.sin(p)) * Math.PI) / 180,
+    target = [...JIB.target];
   return {
-    position: [target[0] + 13 * Math.sin(az), 3.6 + 0.4 * Math.cos(2 * p), target[2] + 13 * Math.cos(az)],
+    position: [
+      target[0] + JIB.dist * Math.sin(az),
+      JIB.y - JIB.bob * Math.cos(2 * p),
+      target[2] + JIB.dist * Math.cos(az),
+    ],
     target,
   };
 }
 
-/** The reduced-motion still: the sweep moment (azimuth -25deg) that holds the hero furthest right of the menu. */
+/** The reduced-motion still: the sweep moment (the jib furthest left, and at its highest) that holds the hero furthest right of the menu. */
 export const STILL = 45;
 
 /** The broadcast lens the fly-in lands on (65deg when tall, aspect < .8, like the other views). */
 const landLens = aspect => (aspect < 0.8 ? 65 : 43);
-/** Vertical FOV for the title shot: a long 38deg lens on wide screens (65deg when tall, aspect < .8, like the other views), eased to the broadcast 43deg as the fly-in (progress u) lands.
+/** The jib's own lens on a wide screen: wide enough to hold the whole scoreboard right of the menu's panel. */
+export const JIB_FOV = 46;
+/** Vertical FOV for the title shot: the jib's 46deg lens on wide screens (65deg when tall, aspect < .8, like the other views), eased to the broadcast 43deg as the fly-in (progress u) lands.
  *  `from` is the lens the fly-in leaves (a reel shot's own, see reelCamera); without it, the jib's. */
-export function titleFov(aspect, u = 0, from = aspect < 0.8 ? 65 : 38) {
+export function titleFov(aspect, u = 0, from = aspect < 0.8 ? 65 : JIB_FOV) {
   const k = Math.min(1, Math.max(0, +u || 0));
   return from + (landLens(aspect) - from) * k * k * (3 - 2 * k);
 }
@@ -95,8 +109,15 @@ export function titlePath() {
   ];
 }
 
-/** Yaw (0 = facing +z) that turns the title dribbler toward the middle of the sweep, so he plays to the camera without swivelling as it moves (a constant, worked out once). */
-const HERO_YAW = (([x, , z]) => Math.atan2(x - HERO.x, z - HERO.z))(titleCamera(0).position);
+/** Yaw (0 = facing +z) the title dribbler plays to: a spot on the near sideline to his right (FACING, where the jib's
+ *  sweep was centred when his routine, the ball's place in his hand and the reel's shots were set round this yaw; all
+ *  of them still stand on it, so it stays where it was). The jib now stands a few degrees to his left of it. A
+ *  constant: he never swivels with the sweep. */
+const FACING = { az: (-10 * Math.PI) / 180, dist: 13, from: [HERO.x * 0.5 - 4, HERO.z * 0.5] };
+const HERO_YAW = Math.atan2(
+  FACING.from[0] + FACING.dist * Math.sin(FACING.az) - HERO.x,
+  FACING.from[1] + FACING.dist * Math.cos(FACING.az) - HERO.z,
+);
 export function heroYaw() {
   return HERO_YAW;
 }

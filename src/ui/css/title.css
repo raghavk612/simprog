@@ -241,9 +241,9 @@
 /* The swoosh (landing.js SWOOSH): under the gold word, from below its first letters up to its last, glowing. */
 .tt-swoosh {
   display: block;
-  width: 90%;
+  width: 74%;
   height: 0.3em;
-  margin: 0.03em 0 -0.12em 9%;
+  margin: 0.03em 0 -0.12em 16%;
   overflow: visible;
   fill: var(--tt-swoosh);
   filter: drop-shadow(0 0 0.05em var(--tt-swoosh)) drop-shadow(0 0 0.16em var(--tt-swoosh));
@@ -389,8 +389,10 @@
 }
 .tt-plate.primary:focus-visible,
 .tt-pad .tt-plate.primary:focus {
-  --tt-rim: var(--focus);
-  --tt-rim-w: calc(var(--tt-focus-w) + 1px); /* its rim is gold already: focus doubles it */
+  --tt-rim: var(
+    --ink
+  ); /* its rim is gold already, as the focus colour is: focus turns it white and doubles it */
+  --tt-rim-w: calc(var(--tt-focus-w) + 1px);
   --tt-glow: drop-shadow(0 0 0.32em var(--focus));
 }
 .tt-plate.secondary {
@@ -438,6 +440,12 @@
   overflow-wrap: normal;
   word-break: normal;
   hyphens: manual;
+}
+/* Japanese has no spaces to break at: its labels break between phrases (auto-phrase), never inside a word; where
+   that is not known they stay whole (keep-all). */
+:root:lang(ja) .tt :is(.tt-lead-name, .tt-alt, .tt-line, .tt-sport) {
+  word-break: keep-all;
+  word-break: auto-phrase;
 }
 .tt-lead-game {
   grid-column: 1;

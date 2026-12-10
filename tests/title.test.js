@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   titleMatchup,
   titleCamera,
+  JIB,
+  JIB_FOV,
   flyIn,
   heroYaw,
   titleFov,
@@ -95,8 +97,15 @@ test('no save uses the first real game of the chosen difficulty at 0-0', () => {
   assert.equal(titleMatchup(null, data, 'elite').opponent, null);
 });
 
-test('the title camera drifts along the near sideline (azimuth -25..+5deg), aimed 4 m left of the hero and up toward the board, and never leaves the gym', () => {
+test('the title camera drifts along the near sideline (azimuth 7..10deg about a pivot in the scoreboard’s plane, left of the board), and never leaves the gym', () => {
   assert.equal(SWEEP, 60);
+  assert.deepEqual(JIB, { az: 8.5, swing: 1.5, dist: 25.3, y: 4.1, bob: 0.3, target: [-8.3, 2.75, -11] });
+  assert.equal(
+    JIB.target[2],
+    -11,
+    'the pivot is in the board’s plane, so the board holds its place in the frame',
+  );
+  assert.ok(JIB.target[0] < -6.35, 'left of the board');
   let minAz = Infinity,
     maxAz = -Infinity;
   for (let t = 0; t <= SWEEP; t += 0.25) {
@@ -106,15 +115,15 @@ test('the title camera drifts along the near sideline (azimuth -25..+5deg), aime
     } = titleCamera(t);
     assert.ok(z > 9.6 && z < 15, `z ${z} at ${t}`);
     assert.ok(Math.abs(x) < 18, `x ${x} at ${t}`);
-    assert.ok(y > 2.5 && y < 5, `y ${y} at ${t}`);
-    assert.deepEqual([tx, ty, tz], [HERO.x * 0.5 - 4, 3.2, HERO.z * 0.5]);
+    assert.ok(y > 3.79 && y < 4.41, `y ${y} at ${t}`);
+    assert.deepEqual([tx, ty, tz], JIB.target);
     const az = (Math.atan2(x - tx, z - tz) * 180) / Math.PI;
     minAz = Math.min(minAz, az);
     maxAz = Math.max(maxAz, az);
-    assert.ok(Math.abs(Math.hypot(x - tx, z - tz) - 13) < 1e-9, 'horizontal distance 13');
+    assert.ok(Math.abs(Math.hypot(x - tx, z - tz) - JIB.dist) < 1e-9, 'horizontal distance');
   }
   assert.ok(
-    minAz < -24.9 && maxAz > 4.9 && minAz >= -25.0001 && maxAz <= 5.0001,
+    minAz < 7.01 && maxAz > 9.99 && minAz >= 6.9999 && maxAz <= 10.0001,
     `azimuth ${minAz}..${maxAz}`,
   );
 });
@@ -128,16 +137,18 @@ test('the title camera is periodic', () => {
   c.position.forEach((v, i) => assert.ok(Math.abs(v - d.position[i]) < 1e-9));
 });
 
-test('the title lens is long (38deg) on wide screens, 65deg on tall ones, and eases to the broadcast 43deg during the fly-in', () => {
-  assert.equal(titleFov(16 / 10), 38);
-  assert.equal(titleFov(16 / 9, 0), 38);
+test('the title lens is 46deg on wide screens, 65deg on tall ones, and eases to the broadcast 43deg during the fly-in', () => {
+  assert.equal(JIB_FOV, 46);
+  assert.equal(titleFov(16 / 10), 46);
+  assert.equal(titleFov(16 / 9, 0), 46);
   assert.equal(titleFov(0.79), 65);
   assert.equal(titleFov(0.5, 0.6), 65);
   assert.equal(titleFov(1.6, 1), 43);
   assert.equal(titleFov(1.6, 7), 43);
-  assert.equal(titleFov(1.6, -1), 38);
-  assert.ok(Math.abs(titleFov(1.6, 0.5) - 40.5) < 1e-9, 'halfway');
-  assert.ok(titleFov(1.6, 0.25) < 38 + 5 * 0.25, 'smoothstep, like the camera move');
+  assert.equal(titleFov(1.6, -1), 46);
+  assert.ok(Math.abs(titleFov(1.6, 0.5) - 44.5) < 1e-9, 'halfway');
+  assert.ok(titleFov(1.6, 0.25) > 46 - 3 * 0.25, 'smoothstep, like the camera move');
+  assert.ok(Math.abs(titleFov(1.6, 0.5, 38) - 40.5) < 1e-9, 'from a reel shot’s own lens');
 });
 
 // Pinhole projection of a world point for a camera at `position` looking at `target` (y up): normalised device coords, x and y in -1..1 when on screen.
@@ -157,25 +168,33 @@ const ndc = ({ position, target }, fov, aspect, [px, py, pz]) => {
     z = dot(d, f);
   return [dot(d, r) / (z * k * aspect), dot(d, u) / (z * k)];
 };
-test('at 1440x900 the whole sweep holds the hero right of centre with his feet in frame, and the scoreboard (12 x 4.5 at 0, 8.2, -11) with its team names', () => {
-  const a = 1440 / 900,
-    fov = titleFov(a);
-  for (let t = 0; t <= SWEEP; t += 0.25) {
-    const s = titleCamera(t),
-      [hx] = ndc(s, fov, a, [HERO.x, 1.2, HERO.z]),
-      [, fy] = ndc(s, fov, a, [HERO.x, 0, HERO.z]),
-      [lx, ly] = ndc(s, fov, a, [-6, 9.81, -11]),
-      [rx, ry] = ndc(s, fov, a, [6, 9.81, -11]),
-      [, by] = ndc(s, fov, a, [0, 5.95, -11]);
-    assert.ok(hx > 0.1, `hero right of centre at ${t}: ${hx}`);
-    assert.ok(fy > -0.9, `feet clear of the bottom bar at ${t}: ${fy}`);
-    assert.ok(lx > -0.45 && rx < 1, `board across the frame, right of the menu, at ${t}: ${lx}..${rx}`);
-    assert.ok(
-      Math.max(ly, ry) < 0.9 && by > -1,
-      `team names (centre line, y 9.81) clear of the 4vh top bar at ${t}: ${ly} ${ry}`,
-    );
-  }
-});
+// The board with its dark frame: 12.7 x 5.2 at (0, 8.2, -11) (src/arena/gym.js).
+const BOARD = { left: -6.35, right: 6.35, top: 10.8, foot: 5.6, z: -11 };
+for (const [w, h] of [
+  [1280, 800],
+  [1440, 900],
+  [1920, 1080],
+])
+  test(`at ${w}x${h} the whole sweep holds the whole scoreboard right of 55% of the width, where the menu’s panel and its rule have ended, and the hero right of the menu with his feet in frame`, () => {
+    const a = w / h,
+      fov = titleFov(a);
+    for (let t = 0; t <= SWEEP; t += 0.25) {
+      const s = titleCamera(t),
+        [hx] = ndc(s, fov, a, [HERO.x, 1.2, HERO.z]),
+        [, fy] = ndc(s, fov, a, [HERO.x, 0, HERO.z]),
+        corners = [BOARD.left, BOARD.right].flatMap(x =>
+          [BOARD.top, BOARD.foot].map(y => ndc(s, fov, a, [x, y, BOARD.z])),
+        ),
+        xs = corners.map(c => c[0]),
+        ys = corners.map(c => c[1]);
+      // 55% of the width is 0.1 from the centre; the menu's column ends short of half the window
+      assert.ok(Math.min(...xs) >= 0.1, `board right of 55% at ${t}: ${Math.min(...xs)}`);
+      assert.ok(Math.max(...xs) < 0.96, `the whole board in the frame at ${t}: ${Math.max(...xs)}`);
+      assert.ok(Math.max(...ys) < 0.85 && Math.min(...ys) > 0, `under the top edge at ${t}: ${ys}`);
+      assert.ok(hx > 0.18 && hx < 0.32, `hero right of the menu, left of the lower third, at ${t}: ${hx}`);
+      assert.ok(fy > -0.76, `feet clear of the bottom bar at ${t}: ${fy}`);
+    }
+  });
 test('the reduced-motion still is the sweep moment that holds the hero furthest right', () => {
   const a = 1440 / 900,
     fov = titleFov(a),
@@ -200,15 +219,21 @@ test('flyIn eases from the title shot to the broadcast end shot and clamps', () 
   );
 });
 
-test('the title hero faces the middle of the camera sweep', () => {
+test('the title hero plays to the near sideline, a little to the right of the jib, and never swivels', () => {
   const yaw = heroYaw(),
-    [cx, , cz] = titleCamera(0).position,
     fx = Math.sin(yaw),
-    fz = Math.cos(yaw),
-    tx = cx - HERO.x,
-    tz = cz - HERO.z;
+    fz = Math.cos(yaw);
+  assert.ok(
+    Math.abs(yaw - -0.34682689338499356) < 1e-15,
+    'the yaw his routine and the reel’s shots were set round',
+  );
   assert.ok(Math.abs(yaw) < Math.PI / 2, 'faces the near (+z) sideline');
-  assert.ok(Math.abs(fx * tz - fz * tx) < 1e-9 && fx * tx + fz * tz > 0, 'facing points at the camera');
+  for (let t = 0; t <= SWEEP; t += 0.25) {
+    const [cx, , cz] = titleCamera(t).position,
+      d = Math.hypot(cx - HERO.x, cz - HERO.z),
+      cos = (fx * (cx - HERO.x) + fz * (cz - HERO.z)) / d;
+    assert.ok(cos > Math.cos((25 * Math.PI) / 180), `within 25deg of the jib at ${t}`);
+  }
   assert.equal(heroYaw(), yaw, 'a constant: he never swivels with the sweep');
 });
 test('the title menu has one purple button: Continue with a save, the start button once the form is open', () => {

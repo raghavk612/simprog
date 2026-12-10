@@ -51,11 +51,13 @@ test('no fading gradients: only flat colour blocks on jerseys, the timing ruler,
   // .lr-locker: a locker's rim, the same tier metal as the player card's (lockers.css);
   // .st-hold: the hold-to-unlock button's fill and its ring, which show how far the press has come (progress);
   // .lr-room: the Locker room's still plate, faded at its sides and foot into the floor, for a window wider or taller
-  // .tt-*: the title screen's dress, as the owner's mockup draws it (.references/2026-12-09-title-mockup): its gold
-  //   and silver words from top to foot, the purple of its plates, the jersey mesh and the panel's edge with its rule
-  //   fading out before they reach a word
+  // the title screen's dress, as the owner's mockup draws it (.references/2026-12-09-title-mockup), and no more of the
+  //   title than that: .tt-w-a / .tt-w-b / .tt-brand .gb-word / .tt-lead.primary .tt-lead-name, its silver and gold
+  //   words from top to foot; .tt-plate.primary and .tt-alt::after, the purple of its plates; .tt-brand::before and
+  //   ::after, the panel's edge and its rule fading out (.ka-scrim covers the panel and its mesh). The start form, the
+  //   tools bar, the lower third and the Back button are flat
   const allowed =
-    /\.shirt|\.timing-bar|a11y-high-contrast|\.page-head|\.ph-hero|\.ka-scrim|\.pc-rim|\.pc-face|\.lr-locker|\.st-hold|\.lr-room|\.tt-/;
+    /\.shirt|\.timing-bar|a11y-high-contrast|\.page-head|\.ph-hero|\.ka-scrim|\.pc-rim|\.pc-face|\.lr-locker|\.st-hold|\.lr-room|\.tt-w-[ab]|\.tt-brand|\.tt-(lead|plate)\.primary|\.tt-alt::after/;
   for (const file of CSS_FILES) {
     const found = [...read(file).matchAll(/([^{}]*)\{([^{}]*gradient\([^{}]*)\}/g)].filter(
       m => !allowed.test(m[1]),

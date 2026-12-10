@@ -24,6 +24,18 @@
 :root[data-mode='compact'] .tt-school {
   letter-spacing: 0.08em;
 }
+/* Japanese: the sport is one word of eight wide letters, which stays whole (title.css), so on a narrow window it
+   gives up its wide tracking and, if it must, the rules beside it. */
+:root[data-mode='compact']:lang(ja) .tt-sport {
+  letter-spacing: 0.06em;
+}
+:root[data-mode='compact']:lang(ja) .tt-sport > span {
+  margin-right: -0.06em;
+}
+:root[data-mode='compact']:lang(ja) .tt-sport::before,
+:root[data-mode='compact']:lang(ja) .tt-sport::after {
+  min-width: 0;
+}
 /* The lead tile is tight here, so its longest word fits at the biggest text size: less padding, smaller chevrons,
    and a name no bigger than the window lets a nine-letter word be. */
 :root[data-mode='compact'] .tt-lead {

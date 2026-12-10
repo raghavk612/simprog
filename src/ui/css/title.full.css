@@ -97,30 +97,35 @@
       color-mix(in srgb, var(--tt-lead-2) 46%, transparent) 55%,
       transparent
     );
-  mask-image: linear-gradient(100deg, var(--page) 30%, transparent 78%);
+  mask-image: linear-gradient(100deg, var(--page) 30%, transparent 90%);
 }
 :root[data-mode='full'] .tt > .ka-scrim::after {
   background:
     linear-gradient(
       101deg,
       transparent 27%,
-      color-mix(in srgb, var(--tt-edge) 30%, transparent) 30%,
+      color-mix(in srgb, var(--tt-edge) 45%, transparent) 30%,
       transparent 36%
     ),
     linear-gradient(
       101deg,
       transparent 8%,
-      color-mix(in srgb, var(--tt-edge) 18%, transparent) 10%,
+      color-mix(in srgb, var(--tt-edge) 34%, transparent) 10%,
       transparent 13%
     );
 }
-/* The panel's hard edge and its gold rule, over the brand: both hang from the brand's own right side (--cut-gap
-   clear of its words), from the window's top to the brand's foot, leaning the way the plates do but more. So the rule
-   can never cross the brand, whatever its length, nor anything under it; it fades out toward its foot. */
+/* The panel's slanted edge and its gold rule, over the brand: both hang from the brand's own right side (--cut-gap
+   clear of its words), leaning the way the plates do but more. The edge runs from the window's top to the brand's
+   foot and is soft (a mask fades its last --cut-fade, so it slices nothing in the gym behind it); the rule is short
+   (--cut-rule from the window's top), so it ends on the dark roof, above the scoreboard. So the rule can never cross
+   the brand, whatever its length, nor anything under it; it fades out toward its foot. */
 :root[data-mode='full'] .tt-brand {
   --cut: 0.42; /* the edge's lean: how far it runs left for each unit it falls */
   --cut-skew: -22.8deg; /* the angle whose tangent is --cut */
-  --cut-gap: 1.6em;
+  --cut-cos: 0.922; /* that angle's cosine: the edge's distance from a corner, measured across it */
+  --cut-gap: 0.8em;
+  --cut-fade: 4vw;
+  --cut-rule: 9vh;
   --cut-top: clamp(10px, 3.8vh * var(--tt-give), 40px); /* the page's top padding: up to the window's edge */
   --cut-run: calc((var(--tt-crest) + var(--cut-top)) * var(--cut)); /* how far it runs left on its way down */
   position: relative;
@@ -143,10 +148,16 @@
     color-mix(in srgb, var(--tt-panel) 55%, transparent) 55%,
     transparent
   );
-  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut-run, 0px)) 100%, 0 100%);
+  mask-image: linear-gradient(
+    calc(90deg - var(--cut-skew)),
+    var(--page) calc(100% - var(--cut-run, 0px) * var(--cut-cos) - var(--cut-fade)),
+    transparent calc(100% - var(--cut-run, 0px) * var(--cut-cos))
+  );
 }
 :root[data-mode='full'] .tt-brand::after {
   left: calc(100% + var(--cut-gap) + var(--cut-run, 0px));
+  bottom: auto;
+  height: min(var(--cut-rule), 100% + var(--cut-top));
   width: 3px;
   background: linear-gradient(180deg, var(--score) 20%, transparent 92%);
   transform: skewX(var(--cut-skew));
