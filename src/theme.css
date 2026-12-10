@@ -2,12 +2,17 @@
    Loaded after style.css and before a11y.css, so high contrast still wins. New colours go here, not into style.css (scripts/theme-tokens.mjs converts any that slip in). */
 
 /* Anything sitting on the 3D gym stays dark in both modes: the gym itself, the title screen, the live game and the drills.
-   So does the Staff page, which lies over its office's render (css/staff.css): everything after the scene in the page. */
+   So does the Staff page, which lies over its office's render (css/staff.css): everything after the scene in the page,
+   and what stands round it, so no light slab lies on the dark room: the bar above it and the assistant coach's card
+   and ring (tutorial.js appends those to the body). */
 :root,
 #arena,
 .landing,
 body.live-match .content,
 .so-scene ~ *,
+body[data-view='staff'] .gbar,
+body[data-view='staff'] .coach-card,
+body[data-view='staff'] .coach-ring,
 .d3-stage {
   color-scheme: dark;
   --page: #17181c;
@@ -254,7 +259,17 @@ html.theme-light:not(.a11y-high-contrast) {
 /* High contrast reaches into the scopes above that keep the dark tokens of their own (the title screen, the live game, the
    drills): those declare them on the element, which an inherited value from <html> never beats. */
 html.a11y-high-contrast,
-html.a11y-high-contrast :is(#arena, .landing, body.live-match .content, .so-scene ~ *, .d3-stage) {
+html.a11y-high-contrast
+  :is(
+    #arena,
+    .landing,
+    body.live-match .content,
+    .so-scene ~ *,
+    body[data-view='staff'] .gbar,
+    body[data-view='staff'] .coach-card,
+    body[data-view='staff'] .coach-ring,
+    .d3-stage
+  ) {
   --page: #000;
   --panel: #000;
   --panel-2: #000;
@@ -315,6 +330,9 @@ body,
 .landing,
 body.live-match .content,
 .so-scene ~ *,
+body[data-view='staff'] .gbar,
+body[data-view='staff'] .coach-card,
+body[data-view='staff'] .coach-ring,
 .d3-stage {
   color: var(--ink);
 }

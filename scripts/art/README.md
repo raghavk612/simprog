@@ -35,7 +35,8 @@ the defaults at the top of the page.
 
 ## The Staff page's office
 
-`public/images/ui/staff-office.webp` (2559 × 1250, its middle 1671 × 867 the frame the page was laid out against, as
+`public/images/ui/staff-office.webp` (2559 × 1250: `SCENE_W` by `SCENE_H` in `src/ui/views/staffScene.js`, which the
+script renders at and `tests/staffScene.test.js` holds the page's defaults to; its middle 1671 × 867 the frame the page was laid out against, as
 the Locker room's) is the coaches' office behind the Staff page, modelled and lit in `staff-office.html`: a
 head-height view from the coach's desk. The back wall is glass from the sill up, onto the practice court (maple, a
 purple apron and keys, gold lines, the Kangs mark at centre court and on the far wall, the far basket, banners); the
@@ -49,7 +50,8 @@ three's `GTAOPass` (ambient occlusion: it seats the books, the bottles and the d
 transform; then, in a 2D canvas, the hall beyond the glass is softened (`soft`: a blur through a mask of the office
 drawn black on white) and a scrim is painted over the cards' part (`dim`, from `dimTop` to `dimOut` down the frame).
 
-Each program upgrade's prop is dark in the plate. The page renders once more per upgrade with that prop lit
+Each program upgrade's prop is dark in the plate (the film screens on standby: a dim blue-grey panel with its lamp,
+`standbyTex`, so they read as off, not as missing). The page renders once more per upgrade with that prop lit
 (`LIT` in the page: the film screens; the rack's lights; the fridge's; the shelf's lamps and its laptop), keeps what
 differs from the plate, and cuts it to its box: `staff-office-film.webp`, `-facility`, `-nutrition`, `-tutor`,
 transparent WebP in the plate's pixels, which `src/ui/views/staffScene.js` lays over the plate for the upgrades the

@@ -40,7 +40,8 @@ test('each owned upgrade lights its own prop, and only its own', () => {
     assert.equal(lit.length, 1, key);
     assert.equal(attr(lit[0], 'data-prop'), key);
     assert.equal(attr(lit[0], 'src'), `/images/ui/staff-office-${key}.webp`);
-    assert.equal(attr(lit[0], 'loading'), 'lazy');
+    // render() draws the page again after every Hire and Buy: a lazy layer would blink off until it is observed
+    assert.equal(attr(lit[0], 'loading'), 'eager');
   }
   // Act
   const all = staffSceneHtml(E.UPGRADES.map(u => u.key));
@@ -116,4 +117,21 @@ test('the lit layers are the size their boxes say (WebP headers)', () => {
     assert.equal(b.readUIntLE(24, 3) + 1, w, `${key} width`);
     assert.equal(b.readUIntLE(27, 3) + 1, h, `${key} height`);
   }
+});
+
+test('the plate has one size: the sheet, the art script and the art page all take SCENE_W by SCENE_H', () => {
+  // Arrange
+  const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8'),
+    bare = css => css.replace(/\/\*[\s\S]*?\*\//g, ''),
+    sheets = ['staff.css', 'staff.full.css', 'staff.compact.css'].map(f => bare(read(`../src/ui/css/${f}`))),
+    script = read('../scripts/art/staff-office.mjs'),
+    page = read('../scripts/art/staff-office.html');
+  const sizes = new RegExp(`\\b(${SCENE_W}|${SCENE_H}|${SCENE_W / 2})(\\.\\d+)?px`, 'g');
+  // Assert: the sheet says the size once, as --so-w and --so-h, and draws everything from those
+  assert.match(sheets[0], new RegExp(`--so-w: ${SCENE_W}px;\\s*--so-h: ${SCENE_H}px;`));
+  assert.deepEqual(sheets.join('').match(sizes), [`${SCENE_W}px`, `${SCENE_H}px`]);
+  // the script renders at the view's constants, and the page's own defaults are the same
+  assert.match(script, /ew = opt\.ew \?\? SCENE_W,/);
+  assert.match(script, /eh = opt\.eh \?\? SCENE_H;/);
+  assert.match(page, new RegExp(`\\bew: ${SCENE_W}, eh: ${SCENE_H},`));
 });

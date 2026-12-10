@@ -20,7 +20,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const P = Object.assign(
   { w: 1671, h: 867, ew: 2559, eh: 1250, scale: 1.5, fov: 42, camY: 1.7, pitch: 12, top: 3, exposure: 1.1, bloom: 0.4,
-    sillY: 214, gymLight: 42, soft: 1, dim: 0.42, dimTop: 220, dimFull: 268, dimEnd: 800, dimOut: 940, quality: 0.86, litQuality: 0.82, ao: 1 },
+    sillY: 214, gymLight: 42, soft: 1, dim: 0.42, dimTop: 220, dimFull: 268, dimEnd: 800, dimOut: 940, quality: 0.86, litQuality: 0.82, ao: 1, standby: 1 },
   JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}')),
 );
 // w by h is the frame the page was laid out against (the part behind the Staff page at 1671 px wide); the picture is
@@ -415,6 +415,18 @@ const lamp = (key, light, on) => { light.intensity = 0; LIT[key].push(v => (ligh
 const swap = (key, mesh, onMat) => { const off = mesh.material; LIT[key].push(v => (mesh.material = v ? onMat : off)); return mesh; };
 const setLit = (key, v) => LIT[key].forEach(f => f(v));
 const darkScreen = () => std({ color: '#050409', roughness: 0.18, metalness: 0.3 });
+// A film screen with the Film Room not bought: on standby, not missing. A dim blue-grey panel, brighter at its middle,
+// with the standby lamp at its corner; far under the lit screens (P.standby scales it), so the lit layer still reads.
+function standbyTex() {
+  const c = canvas(640, 360), g = c.getContext('2d');
+  const glowAt = g.createRadialGradient(320, 170, 20, 320, 180, 420);
+  glowAt.addColorStop(0, '#2c3a55'); glowAt.addColorStop(1, '#0d111c');
+  g.fillStyle = glowAt; g.fillRect(0, 0, 640, 360);
+  g.fillStyle = '#7fb6ff'; g.beginPath(); g.arc(596, 322, 9, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(190,210,255,.5)'; g.fillRect(272, 172, 96, 5);
+  return c;
+}
+const standbyScreen = () => new THREE.MeshBasicMaterial({ map: tex(standbyTex()), color: new THREE.Color().setScalar(P.standby) });
 
 // Tutor Center: the study shelf, left of the screens. Open at the back, so the court shows between the books. What it
 // holds stands above the sill's line in the picture (1.0 m up, this near), and only that is lit.
@@ -450,7 +462,7 @@ const darkScreen = () => std({ color: '#050409', roughness: 0.18, metalness: 0.3
   [0, 1].forEach(row => [0, 1].forEach(col => {
     const x = cx + (col - 0.5) * (mw + gap), y = 1.05 + mh / 2 + (1 - row) * (mh + gap);
     box(mw, mh, 0.03, steel, x, y, z - 0.04);
-    const s = swap('film', plane(mw - 0.024, mh - 0.024, darkScreen(), x, y, z - 0.024), new THREE.MeshBasicMaterial({ map: tex(filmTex(kinds[row * 2 + col])), color: new THREE.Color(1.7, 1.7, 1.7) }));
+    const s = swap('film', plane(mw - 0.024, mh - 0.024, standbyScreen(), x, y, z - 0.024), new THREE.MeshBasicMaterial({ map: tex(filmTex(kinds[row * 2 + col])), color: new THREE.Color(1.7, 1.7, 1.7) }));
     s.receiveShadow = false;
   }));
   { const s = lamp('film', new THREE.SpotLight('#b9a2ff', 1, 2.6, 1.1, 1, 1.6), P.filmLight ?? 2.5); s.position.set(cx, 1.45, z + 0.02); s.target.position.set(cx, 0.4, z + 1.6); office.add(s, s.target); }

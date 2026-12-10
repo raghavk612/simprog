@@ -302,10 +302,16 @@ write templates over as many lines as you like. Put text from the save or the da
   (`.so-room`), drawn at its own size and centred on the column, at 0.42 of it on a phone (`--so-k`). The header is
   the band its glass onto the practice court shows in, with a scrim under the title, and the cards lie over plain
   walnut, which the render darkens. So the page is dark in both themes: `theme.css` gives what follows the scene
-  (`.so-scene ~ *`) the dark tokens, as it does the live game. Each upgrade the save owns lights its prop (the film screens, the training rack
+  (`.so-scene ~ *`), the bar above it and the assistant coach's card and ring the dark tokens, as it does the live
+  game. The scrim's stops are measured from the column (`--shell-pad`), so it follows the title in a wide window; the
+  plate's size is said once (`SCENE_W`, `SCENE_H`; `--so-w`, `--so-h` in the sheet, held in step by
+  `tests/staffScene.test.js`); and the page is only as tall as the window has room for (`--so-page`), never scrolled
+  just to show the desk. Each upgrade the save owns lights its prop (the film screens, the training rack
   across the court, the drinks fridge, the study shelf): one `.so-lit` picture a key of `state.upgrades`, placed by
-  its box in `LIT`; an upgrade not owned has no layer and its prop stays dark in the plate. The room is decoration
-  (`aria-hidden`; the cards say what is owned), and high contrast and forced colours hide it. A card's art is the drawing
+  its box in `LIT`; an upgrade not owned has no layer and its prop stays dark in the plate (the film screens on standby, not black). The
+  layers load eagerly, since `render()` draws them again after every purchase. The opened "Next game budget" lies over
+  the desk, so its line has a plate of the cards' colour. The room is decoration
+  (`aria-hidden`; the cards say what is owned), and high contrast and forced colours hide it, with the header's and the page's heights that go with it. (Later: `.so-scene` and `.so-room` repeat the Locker room's `.lr-scene` and `.lr-room`; one shared rule would do.) A card's art is the drawing
   of the prep session it works on (`COACH_ART`, `PERK_ART`) with the coach's portrait over it (`views/staffArt.js`,
   which also draws the one scene no session has), and its colour is that session's (`--sf-c`). What it gives is a big
   figure and its unit (`staff.<key>.big` and `.unit`, `upg.<key>.big` and `.unit`) over the line that says when

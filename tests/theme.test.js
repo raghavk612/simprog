@@ -217,7 +217,7 @@ const darkBlock = /:root,\s*#arena[^{]*\{([^}]*)\}/.exec(theme)[1];
 const lightBlock = /html\.theme-light:not\(\.a11y-high-contrast\)\s*\{([^}]*)\}/.exec(theme)[1];
 const a11y = read('../src/a11y.css');
 // The high-contrast token blocks: on <html> and on each scope that keeps dark tokens of its own .
-const HC_HEAD = /html\.a11y-high-contrast,\s*html\.a11y-high-contrast :is\(([^)]*)\)\s*\{([^}]*)\}/;
+const HC_HEAD = /html\.a11y-high-contrast,\s*html\.a11y-high-contrast\s+:is\(([^)]*)\)\s*\{([^}]*)\}/;
 const hcBlock = HC_HEAD.exec(a11y)?.[2] ?? '';
 test('high contrast reaches every scope that keeps the dark tokens of its own, past its own declaration', () => {
   const scopes = /(:root,\s*#arena[^{]*)\{/

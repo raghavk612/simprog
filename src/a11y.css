@@ -326,7 +326,17 @@ kbd {
 /* ---- High contrast ---- */
 /* On <html> and on the scopes that keep the dark tokens of their own (theme.css): an inherited value never beats those. */
 html.a11y-high-contrast,
-html.a11y-high-contrast :is(#arena, .landing, body.live-match .content, .so-scene ~ *, .d3-stage) {
+html.a11y-high-contrast
+  :is(
+    #arena,
+    .landing,
+    body.live-match .content,
+    .so-scene ~ *,
+    body[data-view='staff'] .gbar,
+    body[data-view='staff'] .coach-card,
+    body[data-view='staff'] .coach-ring,
+    .d3-stage
+  ) {
   --muted: #ece6f5;
   --border: #fff;
   --purple: #e0cdff;

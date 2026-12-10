@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
+import { SCENE_W, SCENE_H } from '../../src/ui/views/staffScene.js';
 
 const root = new URL('../..', import.meta.url).pathname;
 const args = process.argv.slice(2);
@@ -26,8 +27,8 @@ await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 const { port } = server.address();
 const opt = JSON.parse(opts),
   scale = opt.scale ?? 1.5,
-  ew = opt.ew ?? 2559, // keep these three in step with the page's defaults
-  eh = opt.eh ?? 1250;
+  ew = opt.ew ?? SCENE_W, // the page's own defaults (ew, eh), which tests/staffScene.test.js holds to these
+  eh = opt.eh ?? SCENE_H;
 const browser = await chromium.launch({
   channel: 'chrome',
   args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],

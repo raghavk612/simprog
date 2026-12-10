@@ -11,7 +11,8 @@
 // A run is one window size, theme, language and save, named <viewport>-<theme>-<save>, with -<lang> and -ts<n> added
 // when they are not English and 1. With no options it is desktop and phone, dark and light, the pre and mid saves:
 //
-//   --viewports=phone,side   # desktop, laptop, tablet, phone, side (a phone turned sideways), or all
+//   --viewports=phone,side   # desktop, laptop, tablet, phone, side (a phone turned sideways), wide (1920),
+//                            # ultrawide (2560), or all
 //   --themes=dark,light,hc   # hc is high contrast, where text needs 7:1 (large text 4.5:1) rather than 4.5:1 (3:1)
 //   --langs=es,ja,hi         # any of the game's languages
 //   --ts=1.8                 # the text size setting, 0.7 to 1.8
@@ -54,6 +55,9 @@ const VIEWPORTS = {
   tablet: [820, 1180],
   phone: [390, 844],
   side: [844, 390],
+  // wider than the page's column (--shell-max): what is measured from the window's edge shows here, not on a laptop
+  wide: [1920, 1080],
+  ultrawide: [2560, 1440],
 };
 // What each theme adds to the saved settings.
 const THEMES = { dark: {}, light: { lightTheme: true }, hc: { highContrast: true } };
@@ -292,6 +296,14 @@ for (const { device, theme, lang, name } of runs) {
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (wide > 1) problems.push(`${run}/${v}: page is ${wide}px wider than the screen`);
     if (shots) await page.screenshot({ path: `${out}/${run}-${v}.png`, fullPage: true });
+    // Staff's "Next game budget" opened: its line lies over the desk at the foot of the office's render.
+    if (v === 'staff' && (await page.locator('#app .office-budget summary').count())) {
+      await page.click('#app .office-budget summary');
+      await page.evaluate(() =>
+        document.querySelector('#app .office-budget p').scrollIntoView({ block: 'end' }),
+      );
+      await check(page, run, 'staff-budget', min);
+    }
   }
   if (wholeApp) {
     // The Jerseys player list while it is open: a panel of plates under its trigger, or on a phone the dialog's bottom
