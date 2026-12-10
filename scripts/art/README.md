@@ -62,3 +62,15 @@ save owns. To re-render, from the repo's root (Chrome encodes the WebP, so nothi
 
 Keep the plate under 150 KB and the four layers under 100 KB together (`quality`, `litQuality`;
 `tests/staffScene.test.js` checks both, and that each layer is the size its box says).
+
+## The Gear page's pieces
+
+The six pieces of gear (`public/images/gear/<key>.webp`) are modelled from Three.js shapes in `gearModels.js` (shoes
+are an extruded side profile pinched at the toe and heel, sleeves and headbands are lathed) and rendered by `gear.html`:
+room light for reflections, a key light, a purple rim and a soft contact shadow on a transparent background, each piece
+turned `FRAMES` times about its own axis (`src/gear3d.js` sets `FRAMES` and `FRAME_PX`) and laid side by side in one
+strip. To re-render, from the repo's root:
+
+    node scripts/art/gear.mjs
+
+`tests/gear3d.test.js` checks there is a strip of the right size, with transparency, for every piece in `src/gear.js`.
