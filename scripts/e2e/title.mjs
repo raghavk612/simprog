@@ -93,6 +93,44 @@ function titleNow(panelShare) {
     ].every(inside),
     wide: document.documentElement.scrollWidth - w,
     tall: document.documentElement.scrollHeight - h,
+    rule: null, // filled in by the layout scenarios (ruleNow)
+  };
+}
+// How the focused control shows its focus (a radio's is drawn on the plate after it). A plate shows it as its own rim,
+// the slanted ::before behind it: `rim` is how far that stands out beyond the plate, in px, while it is in the focus
+// colour and shown (else 0). The outline stays for high contrast and forced colours: `outline` is its width while it
+// is solid and has a colour (else 0). `shown` says one of the two is at least 2px.
+function focusMark() {
+  const a = document.activeElement,
+    el = a?.matches('input[type="radio"]') ? a.nextElementSibling : a;
+  if (!el) return { rim: 0, outline: 0, shown: false };
+  const probe = document.createElement('i');
+  probe.style.background = 'var(--focus)';
+  el.append(probe);
+  const focus = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  const cs = getComputedStyle(el),
+    before = getComputedStyle(el, '::before'),
+    clear = c => /^transparent$|,\s*0\)$|\/\s*0\)$/.test(c),
+    drawn = before.content !== 'none' && before.display !== 'none' && before.visibility !== 'hidden',
+    rim = drawn && before.backgroundColor === focus ? Math.max(0, -parseFloat(before.top)) : 0,
+    outline = cs.outlineStyle === 'solid' && !clear(cs.outlineColor) ? parseFloat(cs.outlineWidth) : 0;
+  return { rim, outline, shown: rim >= 2 || outline >= 2 };
+}
+// Whether the panel's gold rule keeps clear of the brand's words: where its foot ends (it hangs from the brand's
+// right side and leans left on its way down), against the right edge of the words.
+function ruleNow() {
+  const brand = document.querySelector('#app .tt-brand'),
+    words = brand?.querySelector('.tt-brand-words'),
+    cs = brand && getComputedStyle(brand, '::after');
+  if (!words || !cs || cs.content === 'none' || cs.display === 'none') return null;
+  const m = new DOMMatrixReadOnly(cs.transform), // a skew: x moves by m.c for each px down
+    left = brand.getBoundingClientRect().left + parseFloat(cs.left),
+    foot = left + m.c * parseFloat(cs.height);
+  return {
+    top: Math.round(left),
+    foot: Math.round(foot),
+    words: Math.round(words.getBoundingClientRect().right),
   };
 }
 // What is focused, as its action, and the purple plates a person can see.
@@ -106,7 +144,6 @@ function menuNow() {
     cs = a ? getComputedStyle(a) : null;
   return {
     focus: a?.dataset?.action ?? a?.id ?? a?.tagName ?? null,
-    ring: cs ? { style: cs.outlineStyle, width: parseFloat(cs.outlineWidth), color: cs.outlineColor } : null,
     purple: [...document.querySelectorAll('#app .landing :is(button, a)')]
       .filter(b => b.checkVisibility({ visibilityProperty: true }))
       .filter(
@@ -406,7 +443,7 @@ async function seedShow(page, seed) {
   await page.reload();
   await page.waitForSelector('#app .landing');
 }
-const menu = page => page.evaluate(menuNow);
+const menu = async page => ({ ...(await page.evaluate(menuNow)), mark: await page.evaluate(focusMark) });
 const waitForView = (page, view) =>
   page
     .waitForFunction(v => document.body.dataset.view === v, view)
@@ -442,7 +479,7 @@ const layout = (name, viewport, touch, lay) => ({
   save: 'pre',
   settings: { reducedMotion: true }, // for measuring: nothing is mid-motion
   run: async (page, h) => {
-    const t = await page.evaluate(titleNow, PANEL_SHARE),
+    const t = { ...(await page.evaluate(titleNow, PANEL_SHARE)), rule: await page.evaluate(ruleNow) },
       [w, hgt] = viewport;
     h.check(
       t.gym &&
@@ -484,6 +521,14 @@ export const scenarios = [
     );
     h.check(t.title.bottom <= t.menu.top + 1, 'under the title');
     h.check(
+      t.title.top - t.brand.bottom < t.h * 0.08,
+      `the title stands close under the brand (${Math.round(t.title.top - t.brand.bottom)})`,
+    );
+    h.check(
+      !!t.rule && t.rule.foot >= t.rule.words && t.rule.top >= t.rule.words,
+      `the panel's gold rule keeps clear of the brand's words (${JSON.stringify(t.rule)})`,
+    );
+    h.check(
       t.tools.w > t.w * 0.85 && t.tools.top >= t.alt.bottom && t.tools.bottom <= t.foot.top + 1,
       `the tools are one bar across the foot, over the disclaimer (${Math.round(t.tools.w)} wide)`,
     );
@@ -518,8 +563,8 @@ export const scenarios = [
         `it holds the next game (${m.leadText})`,
       );
       h.check(
-        m.ring.style === 'solid' && m.ring.width >= 2,
-        `its focus ring shows (${JSON.stringify(m.ring)})`,
+        m.mark.rim >= 3 && !m.mark.outline,
+        `its focus shows as its own slanted rim, with no box round it (${JSON.stringify(m.mark)})`,
       );
       const order = await page.evaluate(() => ({
         menu: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,
@@ -540,10 +585,10 @@ export const scenarios = [
     run: async (page, h) => {
       const m = await menu(page);
       h.check(m.focus === 'continue', `Continue has focus (${m.focus})`);
-      h.check(m.ring.style === 'solid' && m.ring.width >= 2, `with a ring (${JSON.stringify(m.ring)})`);
+      h.check(m.mark.outline >= 2, `with a ring (${JSON.stringify(m.mark)})`);
       await page.keyboard.press('ArrowDown');
       const next = await menu(page);
-      h.check(next.focus === 'new-season-form' && next.ring.width >= 2, 'and so has the next plate');
+      h.check(next.focus === 'new-season-form' && next.mark.outline >= 2, 'and so has the next plate');
     },
   },
   {
@@ -601,11 +646,8 @@ export const scenarios = [
       h.check((await menu(page)).focus === 'demo-start', 'and along the row');
       await pad('left', 300);
       h.check((await menu(page)).focus === 'new-season-form', 'a held press counts once (edge detection)');
-      const ring = (await menu(page)).ring;
-      h.check(
-        ring.style === 'solid' && ring.width >= 2,
-        `the plate the controller is on shows its ring (${JSON.stringify(ring)})`,
-      );
+      const mark = (await menu(page)).mark;
+      h.check(mark.shown, `the plate the controller is on shows its focus (${JSON.stringify(mark)})`);
       await pad('a');
       await page.waitForSelector('#app .tt-sheet:not([hidden])');
       h.check((await menu(page)).focus === 'coach', 'A opens the start form');
@@ -960,14 +1002,8 @@ export const scenarios = [
       const picked = () =>
         page.evaluate(() => document.querySelector('#start-form [name="difficulty"]:checked')?.value);
       h.check((await picked()) === 'elite', 'the arrow keys move between the team plates');
-      const ring = await page.evaluate(() => {
-        const cs = getComputedStyle(document.activeElement.nextElementSibling);
-        return { style: cs.outlineStyle, width: parseFloat(cs.outlineWidth) };
-      });
-      h.check(
-        ring.style === 'solid' && ring.width >= 2,
-        `the focused team plate shows its ring (${JSON.stringify(ring)})`,
-      );
+      const mark = await page.evaluate(focusMark);
+      h.check(mark.shown, `the focused team plate shows its focus (${JSON.stringify(mark)})`);
       await page.click('#start-form input[name="difficulty"][value="rookie"]');
       h.check((await picked()) === 'rookie', 'and a press picks one');
 

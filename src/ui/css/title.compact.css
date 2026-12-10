@@ -24,12 +24,22 @@
 :root[data-mode='compact'] .tt-school {
   letter-spacing: 0.08em;
 }
+/* The lead tile is tight here, so its longest word fits at the biggest text size: less padding, smaller chevrons,
+   and a name no bigger than the window lets a nine-letter word be. */
 :root[data-mode='compact'] .tt-lead {
   --h: 4em;
-  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  --tt-lead-name: clamp(
+    calc(12px * var(--ts, 1) * var(--ls, 1)),
+    11.5vw,
+    calc(28px * var(--ts, 1) * var(--ls, 1))
+  );
+  gap: 0.2em 0.3em;
+  padding-inline: calc(var(--s) * 0.5 + 0.5em);
+  font-size: clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 7.4vw, calc(18px * var(--ts, 1) * var(--ls, 1)));
 }
-:root[data-mode='compact'] .tt-lead-name {
-  font-size: calc(28px * var(--ts, 1) * var(--ls, 1));
+:root[data-mode='compact'] .tt-lead > .tt-chev {
+  width: 1.4em;
+  height: 1.4em;
 }
 :root[data-mode='compact'] .tt-quiet-plate {
   flex: 1 1 auto;
@@ -133,7 +143,7 @@
   --tt-word: calc(28px * var(--ts, 1) * var(--ls, 1));
   --tt-crest: 42px;
 }
-:root[data-mode='compact'][data-facing='sideways'] .tt-title::after {
+:root[data-mode='compact'][data-facing='sideways'] .tt-swoosh {
   display: none;
 }
 :root[data-mode='compact'][data-facing='sideways'] .tt-sport {

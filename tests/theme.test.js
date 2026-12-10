@@ -15,8 +15,12 @@ const tokens = block => new Set([...block.matchAll(/(--[a-z0-9-]+):/g)].map(m =>
 test('light mode defines every colour the dark theme defines, apart from the aliases that follow them', () => {
   const dark = tokens(/:root,\s*#arena[^{]*\{([^}]*)\}/.exec(theme)[1]),
     light = tokens(/html\.theme-light:not\(\.a11y-high-contrast\)\s*\{([^}]*)\}/.exec(theme)[1]);
+  // --tt-*: the title screen's own colours; it stays dark in light mode (.landing is in the dark block's selector)
   const missing = [...dark].filter(
-    k => !light.has(k) && !['--purple', '--deep', '--muted', '--border', '--band'].includes(k),
+    k =>
+      !light.has(k) &&
+      !k.startsWith('--tt-') &&
+      !['--purple', '--deep', '--muted', '--border', '--band'].includes(k),
   );
   assert.deepEqual(missing, []);
 });
@@ -40,16 +44,17 @@ test('every theme colour used in the stylesheets is defined', () => {
     for (const m of read(file).matchAll(/var\((--[a-z0-9-]+)/g))
       if (names.some(n => m[1].startsWith(n))) assert.ok(defined.has(m[1]), `${file}: ${m[1]}`);
 });
-test('no fading gradients: only flat colour blocks on jerseys, the timing ruler, the high-contrast stripes, the page header’s band, the scrim under words on drawings, the player card’s metal, the hold button’s fill, the Locker room’s fade into its floor, the title’s gold word and its lead plate', () => {
+test('no fading gradients: only flat colour blocks on jerseys, the timing ruler, the high-contrast stripes, the page header’s band, the scrim under words on drawings, the player card’s metal, the hold button’s fill, the Locker room’s fade into its floor, the title screen’s dress', () => {
   // .page-head / .ph-hero: the header band's purple tint and the render's fade into it;
   // .ka-scrim: the scrim that keeps a panel's words readable over its drawing (readability);
   // .pc-rim / .pc-face: the player card's metallic rim and face (the approved card look);
   // .st-hold: the hold-to-unlock button's fill and its ring, which show how far the press has come (progress);
   // .lr-room: the Locker room's still plate, faded at its sides and foot into the floor, for a window wider or taller
-  // .tt-w-b / .tt-plate.primary: the title's second line in gold from top to foot and its lead plate's purple (the
-  //   owner's title mockup, .references/2026-12-09-title-mockup)
+  // .tt-*: the title screen's dress, as the owner's mockup draws it (.references/2026-12-09-title-mockup): its gold
+  //   and silver words from top to foot, the purple of its plates, the jersey mesh and the panel's edge with its rule
+  //   fading out before they reach a word
   const allowed =
-    /\.shirt|\.timing-bar|a11y-high-contrast|\.page-head|\.ph-hero|\.ka-scrim|\.pc-rim|\.pc-face|\.st-hold|\.lr-room|\.tt-w-b|\.tt-plate\.primary/;
+    /\.shirt|\.timing-bar|a11y-high-contrast|\.page-head|\.ph-hero|\.ka-scrim|\.pc-rim|\.pc-face|\.st-hold|\.lr-room|\.tt-/;
   for (const file of CSS_FILES) {
     const found = [...read(file).matchAll(/([^{}]*)\{([^{}]*gradient\([^{}]*)\}/g)].filter(
       m => !allowed.test(m[1]),

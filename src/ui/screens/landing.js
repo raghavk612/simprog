@@ -45,8 +45,29 @@ const bgPaused = () => {
 };
 /** Whether the title's gym is held still by its pause (titleReel.js plays nothing then). */
 export const titleBgPaused = () => bgPaused();
-// The crest on the brand lockup: the purple and gold kangaroo with its outline (the white mark is the bar's).
-const CREST = `${import.meta.env.BASE_URL}images/kangs-logo.png`;
+// The crest on the brand lockup: the white kangaroo, with a purple edge round it and a gold one round that. Both edges
+// are drawn from the mark's own outline (grown by a filter, in the picture's own units so they scale with it), in the
+// title's colours (css/title.css .tt-crest-*); the purple also fills the mark's inner lines.
+const CREST_SIZE = { w: 581, h: 433 }, // the picture's px
+  CREST_EDGE = { purple: 13, gold: 22 }, // how far each edge reaches beyond the mark, in the picture's px
+  CREST_ROOM = CREST_EDGE.gold + 4; // room round the picture for its edges
+const CREST = html`
+  <svg class="tt-mark" viewBox="${-CREST_ROOM} ${-CREST_ROOM} ${CREST_SIZE.w + 2 * CREST_ROOM} ${CREST_SIZE.h + 2 * CREST_ROOM}" aria-hidden="true" focusable="false">
+    <filter id="tt-crest-edges" filterUnits="userSpaceOnUse" x="${-CREST_ROOM}" y="${-CREST_ROOM}" width="${CREST_SIZE.w + 2 * CREST_ROOM}" height="${CREST_SIZE.h + 2 * CREST_ROOM}" color-interpolation-filters="sRGB">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="${CREST_EDGE.gold}" result="outer"/>
+      <feFlood class="tt-crest-gold"/><feComposite in2="outer" operator="in" result="gold"/>
+      <feMorphology in="SourceAlpha" operator="dilate" radius="${CREST_EDGE.purple}" result="inner"/>
+      <feFlood class="tt-crest-purple"/><feComposite in2="inner" operator="in" result="purple"/>
+      <feMerge><feMergeNode in="gold"/><feMergeNode in="purple"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <image class="tt-mark-art" href="${import.meta.env.BASE_URL}images/kangs-logo-white.png" width="${CREST_SIZE.w}" height="${CREST_SIZE.h}" filter="url(#tt-crest-edges)"/>
+  </svg>`;
+// The swoosh under the title: a stroke that thins to a point at each end, and a lighter one inside it.
+const SWOOSH = html`
+  <svg class="tt-swoosh" viewBox="0 0 400 26" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path d="M0 25C80 6 210 -3 400 6C230 9 100 15 0 25Z"/>
+    <path class="tt-swoosh-core" d="M50 15.5C130 6 230 2 350 5C235 6 145 9.5 50 15.5Z"/>
+  </svg>`;
 // The way forward's double chevron, and a line icon before each of the other plates' names (decoration: the name
 // beside it says the same).
 const CHEVRON = svg('<path d="M5 5l7 7-7 7M12.5 5l7 7-7 7"/>', 'tt-chev');
@@ -191,7 +212,7 @@ export function landing() {
       <span class="tt-scrim ka-scrim" aria-hidden="true"></span>
       <div class="tt-fx" aria-hidden="true"><i class="tt-wipe"></i><i class="tt-wipe tt-wipe-2"></i></div>
       <div class="tt-brand">
-        <img class="tt-mark" src="${CREST}" alt="" width="581" height="433">
+        ${CREST}
         <div class="tt-brand-words">
           <b class="gb-word">KANGS</b>
           <span class="tt-school">${tu('landing.school')}</span>
@@ -199,8 +220,9 @@ export function landing() {
         </div>
       </div>
       <h1 class="tt-title" tabindex="-1">
-        <span class="tt-line">${lineA.map((w, i) => word(w, i)).join(' ')}</span>${' '}
+        <span class="tt-line">${lineA.map((w, i) => word(w, i, ' tt-w-a')).join(' ')}</span>${' '}
         <span class="tt-line tt-line-b">${lineB.map(w => word(w, lineA.length, ' tt-w-b')).join(' ')}</span>
+        ${SWOOSH}
       </h1>
       <nav class="tt-menu" aria-label="${esc(t('landing.menu'))}">
         <div class="tt-row tt-row-lead">

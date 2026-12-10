@@ -161,6 +161,10 @@ write templates over as many lines as you like. Put text from the save or the da
   holding the next game from `titleMatchup()`; New season without one), the secondary plates, and the tools (How to
   play, Credits, Import, Settings, Pause background, Quit), each plate with a line icon (`ICONS` in `landing.js`). On
   a laptop a purple panel lies behind the left column (the scrim: `title.full.css`, colours `--tt-*` in `theme.css`),
+  with a band of jersey mesh down its left edge and a gold rule that hangs from the brand's right side (so it can
+  never cross a word); the crest is the white mark with a purple and a gold edge grown from its outline by an SVG
+  filter (`CREST` in `landing.js`); a plate shows keyboard focus as its own slanted rim, thicker and in `--focus`
+  (the outline is clear, and comes back in high contrast and forced colours);
   the tools are one bar across the foot and the lower third stands above its right end; a phone keeps them as small
   plates. Quit, or Escape on the menu with nothing over it, asks
   (the confirm dialog), saves the season and calls `window.close()`; a browser closes only a window a script opened or
@@ -176,7 +180,7 @@ write templates over as many lines as you like. Put text from the save or the da
   `titleReel.js` watches that and dresses each cut: a slanted wipe (`tt-cutflash`), a light punch on the gym's host
   round the dribbler's projected point (the Web Animations API; `punchScale` keeps him in the frame), the lower third
   naming his move (`landing.move.<id>` in every locale; decoration, `aria-hidden`; it never covers him: `placeThird`
-  stands it in its corner, else beside the menu column, else hides it for the shot, by `thirdSpot`), and a gold light sweep on the lead
+  stands it in its corner, else in the top right corner, else hides it for the shot, by `thirdSpot`), and a gold light sweep on the lead
   plate (`tt-glint`: at most `SWEEP_MAX` times a visit, only while that plate is the purple one, never under the
   Simplified interface). It also tells the camera where the menu leaves him room (`arena.setTitleFrame`,
   `heroFrameFor`). Any input ends what is playing; reduced motion and Pause background hold the one still shot with

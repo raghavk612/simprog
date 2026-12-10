@@ -4,7 +4,7 @@
 // and a gold light sweep along the lead plate a few times each visit (only while that plate is the purple way forward;
 // never under the Simplified interface). It also tells the gym where the menu leaves room for him
 // (arena.setTitleFrame) and slams the title in once when the screen opens. The lower third never covers him: it stands in
-// its broadcast corner while that is clear of him, else beside the menu column, else it waits out the shot (placeThird).
+// its broadcast corner while that is clear of him, else in the top right corner, else it waits out the shot (placeThird).
 //
 // Nothing here blocks input, and any press or key ends what is playing at its end state (uiMotion.js). With reduced
 // motion (the game's setting or the system's) or the title's pause the gym holds its still shot and none of this
@@ -171,7 +171,7 @@ function showThird(move, fresh = false) {
 }
 
 // Where the lower third stands (its data-spot, laid out in css/title*.css): in its broadcast corner ('end'), else, on a
-// wide screen, in the menu's column under the brand ('side'), else nowhere ('off', hidden) until the next cut. Each cut,
+// wide screen, in the window's top right corner ('side'), else nowhere ('off', hidden) until the next cut. Each cut,
 // each time the plate shows and each time the gym plays again after being held still, it starts again from the corner
 // (a redraw of the title within the shot keeps its spot); within a shot it only steps away from him, never back,
 // so it does not hop about as he moves. Measured after the gym has drawn this frame, so it is his place as shown.

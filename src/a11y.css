@@ -2485,26 +2485,36 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .tt-plate::before,
 .a11y-high-contrast .tt-plate::after,
 .a11y-high-contrast .tt-opt-face::before,
+.a11y-high-contrast .tt-opt-face::after,
 .a11y-high-contrast .tt > .ka-scrim::before,
 .a11y-high-contrast .tt > .ka-scrim::after,
-.a11y-high-contrast .tt-title::after,
+.a11y-high-contrast .tt-brand::before,
+.a11y-high-contrast .tt-brand::after,
+.a11y-high-contrast .tt-swoosh,
 .a11y-high-contrast .tt-row-quiet::before,
 .a11y-high-contrast .tt-foot::before,
 .a11y-high-contrast .tt-foot::after,
 .a11y-high-contrast :is(.tt-shine, .tt-fx, .tt-third-slash) {
   display: none;
 }
-.a11y-high-contrast .tt-w-b {
+/* the words cut from a gold or a silver fill are flat again, in their own colour */
+.a11y-high-contrast :is(.tt-w-a, .tt-w-b, .tt-brand .gb-word, .tt-lead.primary .tt-lead-name) {
+  background: none;
   -webkit-background-clip: border-box;
   background-clip: border-box;
   -webkit-text-fill-color: currentColor;
   filter: none;
 }
-.a11y-high-contrast :is(.tt-line, .tt-brand .gb-word, .tt-lead-name) {
-  text-shadow: none;
-}
-.a11y-high-contrast .tt-mark {
+/* the crest is its white mark alone, and no plate glows */
+.a11y-high-contrast :is(.tt-mark, .tt-mark-art, .tt-plate) {
   filter: none;
+}
+/* focus is a ring again, in the focus colour (the rim that shows it elsewhere is gone with the plates' shapes) */
+.a11y-high-contrast .tt-plate:focus-visible,
+.a11y-high-contrast .tt-pad .tt-plate:focus,
+.a11y-high-contrast .tt-opt input:focus-visible + .tt-opt-face,
+.a11y-high-contrast .tt-pad .tt-opt input:focus + .tt-opt-face {
+  outline-color: var(--focus);
 }
 .a11y-high-contrast .tt-row-quiet {
   gap: 6px;
@@ -2538,7 +2548,7 @@ dialog:has(.settings) .modal-content {
   background: var(--page);
 }
 .a11y-high-contrast .tt-foot {
-  justify-self: start;
+  justify-self: center;
   padding: 2px 6px;
 }
 .a11y-high-contrast .tt-third-who {
@@ -2560,17 +2570,25 @@ dialog:has(.settings) .modal-content {
   .tt-plate::before,
   .tt-plate::after,
   .tt-opt-face::before,
+  .tt-opt-face::after,
   .tt > .ka-scrim::before,
   .tt > .ka-scrim::after,
-  .tt-title::after,
+  .tt-brand::before,
+  .tt-brand::after,
+  .tt-swoosh,
   .tt-row-quiet::before,
   :is(.tt-shine, .tt-fx, .tt-third-slash) {
     display: none;
   }
-  .tt-w-b {
+  :is(.tt-w-a, .tt-w-b, .tt-brand .gb-word, .tt-lead.primary .tt-lead-name) {
+    background: none;
     -webkit-background-clip: border-box;
     background-clip: border-box;
     -webkit-text-fill-color: currentColor;
+    filter: none;
+  }
+  /* the crest keeps its edges (they are what shows the white mark on a light canvas) */
+  :is(.tt-mark, .tt-plate) {
     filter: none;
   }
   .tt-plate,

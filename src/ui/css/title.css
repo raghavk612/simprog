@@ -4,7 +4,8 @@
    the lower third naming the dribbler's move (titleReel.js). What both layouts share is here; the laptop's layout
    (the purple panel, the bar along the foot) is title.full.css and the phone's title.compact.css.
    The navigation's rules hold: only plates slant, all at --slant, each one drawn behind a rectangular button with a
-   2px transparent border, so focus rings stay whole and forced colours still draw an outline; text never slants or
+   2px transparent border, so forced colours still draw an outline; keyboard focus is the plate's own rim, thicker and
+   in the focus colour, never a box round a slanted plate; text never slants or
    rotates; the purple fill is the way forward's alone, and a picked choice is an inverted plate. Like everything that
    sits on the gym the title stays dark in light mode (theme.css, where its --tt-* colours are). Only transform and
    opacity move, each motion plays once (uiMotion.js playOnce) and any input ends it. High contrast and forced
@@ -12,6 +13,7 @@
 .tt {
   --tt-pad: clamp(16px, 3.4vw, 56px);
   --tt-skew: -12deg; /* the angle whose tangent is --slant, for the bars that cross the gym */
+  --tt-focus-w: 5px; /* a focused plate's rim */
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
@@ -115,7 +117,15 @@
   flex: none;
   width: auto;
   height: var(--tt-crest, 64px);
-  filter: drop-shadow(0 3px 8px var(--shade));
+  aspect-ratio: 633 / 485; /* the picture and the room for its edges (landing.js CREST) */
+  filter: drop-shadow(0 0.25em 0.5em var(--shade));
+}
+/* The crest's two edges, grown from the white mark's outline. */
+.tt-crest-gold {
+  flood-color: var(--score);
+}
+.tt-crest-purple {
+  flood-color: var(--tt-lead-2);
 }
 .tt-brand-words {
   display: grid;
@@ -125,7 +135,22 @@
 .tt-brand .gb-word {
   font: italic 900 var(--tt-word, calc(40px * var(--ts, 1) * var(--ls, 1))) / 0.8 var(--display);
   letter-spacing: 0.01em;
-  text-shadow: 0 0.04em 0 var(--shade);
+}
+/* The white words are a little silvered, as the gold word is gold: white at the top, grey at the foot, cut to the
+   letters, over a dark edge (a filter: a text shadow would lie over a fill cut to the letters). The colour stays for
+   whatever cannot clip a background to text. On the lead tile only while it is the purple way forward. */
+.tt-brand .gb-word,
+.tt-w-a,
+.tt-lead.primary .tt-lead-name {
+  background: linear-gradient(180deg, var(--ink) 38%, var(--ink-2) 96%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0.045em 0 var(--tt-panel-deep)) drop-shadow(0 0.08em 0.1em var(--shade));
+}
+.tt-brand .gb-word {
+  padding: 0.04em 0.08em 0.06em 0; /* room for the italic's lean and the foot of the letters inside the cut */
+  margin: -0.04em 0 -0.06em;
 }
 .tt-school {
   color: var(--ink);
@@ -176,7 +201,10 @@
   display: block;
   font-size: calc(var(--tt-title, calc(72px * var(--ts, 1) * var(--ls, 1))) * 0.56);
   line-height: 1;
-  text-shadow: 0 0.05em 0 var(--shade);
+}
+.tt-w-a {
+  margin-right: -0.08em;
+  padding: 0.02em 0.08em 0.04em 0;
 }
 .tt-line-b {
   color: var(--score);
@@ -188,27 +216,40 @@
   display: inline-block;
   transform-origin: 0 100%;
 }
-/* The gold is a background cut to the letters (the box is a little wider than the word, for the italic's lean); the
-   colour stays gold for whatever cannot clip a background to text. */
+/* The gold is a background cut to the letters (the box is a little wider than the word, for the italic's lean): pale
+   across the top, amber at the foot. Round it a thin dark edge (four hard shadows, one each way), a thicker one under
+   it, and a soft shadow. The colour stays gold for whatever cannot clip a background to text. */
 .tt-w-b {
+  --e: 0.014em;
   margin-right: -0.1em;
   padding: 0.02em 0.1em 0.04em 0;
-  background: linear-gradient(180deg, var(--tt-gold-1) 12%, var(--tt-gold-2) 50%, var(--tt-gold-3) 90%);
+  background: linear-gradient(
+    180deg,
+    var(--tt-gold-1) 0 26%,
+    var(--tt-gold-2) 54%,
+    var(--tt-gold-3) 84%,
+    var(--tt-gold-2) 100%
+  );
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0.035em 0 var(--tt-gold-shade)) drop-shadow(0 0.07em 0.09em var(--shade));
+  filter: drop-shadow(var(--e) 0 0 var(--tt-gold-shade))
+    drop-shadow(calc(-1 * var(--e)) 0 0 var(--tt-gold-shade))
+    drop-shadow(0 calc(-1 * var(--e)) 0 var(--tt-gold-shade)) drop-shadow(0 0.04em 0 var(--tt-gold-shade))
+    drop-shadow(0 0.07em 0.09em var(--shade));
 }
-.tt-title::after {
-  content: '';
+/* The swoosh (landing.js SWOOSH): under the gold word, from below its first letters up to its last, glowing. */
+.tt-swoosh {
   display: block;
-  box-sizing: border-box;
-  width: 74%;
-  height: 0.34em;
-  margin: 0.08em 0 -0.22em 14%;
-  border-top: 0.09em solid var(--tt-swoosh);
-  border-radius: 50%;
-  transform: rotate(-1.5deg);
+  width: 90%;
+  height: 0.3em;
+  margin: 0.03em 0 -0.12em 9%;
+  overflow: visible;
+  fill: var(--tt-swoosh);
+  filter: drop-shadow(0 0 0.05em var(--tt-swoosh)) drop-shadow(0 0 0.16em var(--tt-swoosh));
+}
+.tt-swoosh-core {
+  fill: var(--tt-edge);
 }
 @keyframes tt-slam {
   0% {
@@ -248,6 +289,7 @@
   --k: calc(2px * var(--slant)); /* how far the slant moves across the rim's 2px */
   --tt-fill: var(--tt-slab);
   --tt-rim: var(--tt-edge);
+  --tt-rim-w: 2px; /* how far the rim stands out beyond the fill: more under focus */
   --tt-inner: polygon(
     calc(var(--s) - var(--k)) 0,
     calc(100% - var(--k)) 0,
@@ -273,6 +315,7 @@
   letter-spacing: 0.03em;
   text-align: center;
   text-transform: uppercase;
+  filter: var(--tt-glow, none); /* a glow follows the plate's slanted shape */
 }
 .tt-plate::after {
   content: '';
@@ -286,7 +329,7 @@
 .tt-plate::before {
   content: '';
   position: absolute;
-  inset: -2px;
+  inset: calc(-1 * var(--tt-rim-w));
   z-index: -3;
   background: var(--tt-rim);
   clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
@@ -294,7 +337,7 @@
 }
 .tt-plate:hover:not(:disabled) {
   background: none;
-  filter: none;
+  filter: var(--tt-glow, none);
 }
 /* Under the pointer and under focus the plate lights and its rim turns gold. */
 .tt-plate:is(:hover, :focus-visible),
@@ -302,9 +345,15 @@
   --tt-fill: var(--tt-slab-lit);
   --tt-rim: var(--score);
 }
+/* Keyboard focus is the plate's own rim, at its slant: thicker (--tt-focus-w), in the focus colour, with a glow that
+   follows the shape; never a box round it. The outline is there but clear, so forced colours still draw one, and high
+   contrast gives it its colour (a11y.css). */
 .tt-plate:focus-visible,
 .tt-pad .tt-plate:focus {
-  outline: 3px solid var(--focus);
+  --tt-rim: var(--focus);
+  --tt-rim-w: var(--tt-focus-w);
+  --tt-glow: drop-shadow(0 0 0.3em var(--focus));
+  outline: 3px solid transparent;
   outline-offset: 3px;
 }
 /* New season while its start form is open: an inverted plate, as the open tab is; never the purple fill. */
@@ -314,17 +363,22 @@
   --tt-rim: var(--ink);
   color: var(--page);
 }
-/* The way forward: the screen's one purple plate, in a gold rim. Focus keeps its purple (the ring shows it); only the
-   pointer brightens it. */
+/* The way forward: the screen's one purple plate, lighter along its top, in a gold rim that glows. Focus keeps its
+   purple (the thicker rim shows it); only the pointer brightens it. */
 .tt-plate.primary,
 .tt-pad .tt-plate.primary:focus {
   --tt-rim: var(--score);
+  --tt-rim-w: 3px;
+  --tt-glow: drop-shadow(0 0 0.28em color-mix(in srgb, var(--score) 55%, transparent));
   background: none;
   color: var(--on-accent);
 }
 .tt-plate.primary::after,
 .tt-pad .tt-plate.primary:focus::after {
-  background: var(--accent) linear-gradient(180deg, var(--tt-lead-1), var(--tt-lead-2));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--ink) 38%, transparent) 0 2px, transparent 2px),
+    linear-gradient(180deg, color-mix(in srgb, var(--ink) 16%, transparent), transparent 48%),
+    var(--accent) linear-gradient(180deg, var(--tt-lead-1), var(--tt-lead-2));
 }
 .tt-plate.primary:hover::after {
   filter: brightness(1.14);
@@ -332,6 +386,12 @@
 .tt-plate.primary:is(:hover, :focus-visible),
 .tt-pad .tt-plate.primary:focus {
   --tt-rim: var(--tt-gold-1);
+}
+.tt-plate.primary:focus-visible,
+.tt-pad .tt-plate.primary:focus {
+  --tt-rim: var(--focus);
+  --tt-rim-w: calc(var(--tt-focus-w) + 1px); /* its rim is gold already: focus doubles it */
+  --tt-glow: drop-shadow(0 0 0.32em var(--focus));
 }
 .tt-plate.secondary {
   border-color: transparent;
@@ -371,10 +431,13 @@
   text-align: left;
   font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
 }
+/* Its name breaks between words only, never inside one. */
 .tt-lead-name {
-  font: italic 900 calc(36px * var(--ts, 1) * var(--ls, 1)) / 0.95 var(--display);
+  font: italic 900 var(--tt-lead-name, calc(36px * var(--ts, 1) * var(--ls, 1))) / 0.95 var(--display);
   letter-spacing: 0.02em;
-  text-shadow: 0 0.05em 0 var(--shade);
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
 }
 .tt-lead-game {
   grid-column: 1;
@@ -423,11 +486,38 @@
 .tt-glint > .tt-shine::before {
   animation: tt-glint var(--t-feedback) var(--ease-game) both;
 }
+/* The secondary plates: purple you can see the gym through, lighter along the top, in a lilac rim that glows; the
+   icon and the name from the left. */
 .tt-alt {
-  --h: 3em;
+  --h: 2.7em;
+  --tt-glow: drop-shadow(0 0 0.3em color-mix(in srgb, var(--tt-edge) 50%, transparent));
   flex: 1 1 0;
-  font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
+  justify-content: flex-start;
+  gap: 0.6em;
+  padding-inline: calc(var(--s) + 0.75em) calc(var(--s) + 0.4em);
+  font-size: var(--tt-alt, calc(22px * var(--ts, 1) * var(--ls, 1)));
+  text-align: left;
   white-space: nowrap;
+}
+.tt-alt::after {
+  background: color-mix(in srgb, var(--tt-panel-deep) 72%, transparent)
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--tt-edge) 46%, transparent),
+      color-mix(in srgb, var(--tt-lead-2) 50%, transparent) 46%,
+      color-mix(in srgb, var(--tt-panel) 40%, transparent)
+    );
+}
+.tt-alt:is(:hover, :focus-visible)::after,
+.tt-pad .tt-alt:focus::after {
+  background-color: color-mix(in srgb, var(--tt-lead-2) 90%, transparent);
+}
+.tt-alt[aria-expanded='true']::after {
+  background: var(--ink);
+}
+.tt-alt > .tt-ico {
+  width: 1.3em;
+  height: 1.3em;
 }
 /* The tools (How to play to Quit, the last): small upright plates here, six to a line or two; a laptop lays them out
    as one bar along the foot (title.full.css). The sheet's Back is the same small plate. */
@@ -583,7 +673,9 @@
   font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
   text-align: center;
 }
-.tt-opt-face::before {
+/* A choice's plate is its fill (::after) over a rim (::before) that only focus shows. */
+.tt-opt-face::before,
+.tt-opt-face::after {
   content: '';
   position: absolute;
   inset: -2px;
@@ -591,6 +683,12 @@
   background: var(--panel-3);
   clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
   transition: background-color var(--t-hover);
+}
+.tt-opt-face::before {
+  inset: calc(-2px - var(--tt-focus-w));
+  z-index: -2;
+  background: var(--focus);
+  visibility: hidden;
 }
 .tt-opt-face > b {
   font: italic 800 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
@@ -601,21 +699,30 @@
   color: var(--ink-2);
   font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--body);
 }
-.tt-opt:hover .tt-opt-face::before {
+.tt-opt:hover .tt-opt-face::after {
   background: var(--line-2);
+}
+/* on the lit plate the small line is the name's colour: the grey would fall under 4.5:1 there */
+.tt-opt:hover .tt-opt-face > small {
+  color: var(--ink);
 }
 /* The picked choice: an inverted plate. */
 .tt-opt input:checked + .tt-opt-face,
 .tt-opt input:checked + .tt-opt-face > small {
   color: var(--page);
 }
-.tt-opt input:checked + .tt-opt-face::before {
+.tt-opt input:checked + .tt-opt-face::after {
   background: var(--ink);
 }
+/* Focus is the choice's rim, as a plate's is (the clear outline is for forced colours and high contrast). */
 .tt-opt input:focus-visible + .tt-opt-face,
 .tt-pad .tt-opt input:focus + .tt-opt-face {
-  outline: 3px solid var(--focus);
+  outline: 3px solid transparent;
   outline-offset: 2px;
+}
+.tt-opt input:focus-visible + .tt-opt-face::before,
+.tt-pad .tt-opt input:focus + .tt-opt-face::before {
+  visibility: visible;
 }
 .tt-sheet .code-toggle summary {
   display: list-item;
