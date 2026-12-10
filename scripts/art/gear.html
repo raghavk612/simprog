@@ -1,0 +1,80 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#888}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head>
+<body><script type="module">
+// The Gear page's turntable strips (public/images/gear/<key>.webp): each piece from gearModels.js, lit like the game's
+// other UI art (room light for reflections, a key light, a purple rim, a soft contact shadow), on a transparent
+// background, turned FRAMES times about its own axis. Run by gear.mjs, which saves window.strips. Nothing here ships.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GEAR_MODEL_KEYS, buildGearModel } from './gearModels.js';
+import { FRAMES, FRAME_PX } from '../../src/gear3d.js';
+
+const SS = 2; // render each frame at twice its size, then scale it down: smoother edges than MSAA alone
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1);
+r.setSize(FRAME_PX * SS, FRAME_PX * SS);
+r.setClearColor(0x000000, 0);
+r.outputColorSpace = THREE.SRGBColorSpace;
+r.toneMapping = THREE.NeutralToneMapping;
+r.toneMappingExposure = 1.0;
+const pm = new THREE.PMREMGenerator(r),
+  env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const c = document.createElement('canvas');
+c.width = c.height = 128;
+const x = c.getContext('2d'),
+  grad = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+grad.addColorStop(0, 'rgba(0,0,0,0.45)');
+grad.addColorStop(0.55, 'rgba(0,0,0,0.16)');
+grad.addColorStop(1, 'rgba(0,0,0,0)');
+x.fillStyle = grad;
+x.fillRect(0, 0, 128, 128);
+const shadowTex = new THREE.CanvasTexture(c);
+
+const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 60),
+  strip = document.createElement('canvas'),
+  sx = strip.getContext('2d');
+strip.width = FRAMES * FRAME_PX;
+strip.height = FRAME_PX;
+sx.imageSmoothingQuality = 'high';
+window.strips = {};
+for (const key of GEAR_MODEL_KEYS) {
+  const scene = new THREE.Scene(),
+    { root, spin, yaw } = buildGearModel(key);
+  scene.environment = env;
+  scene.environmentIntensity = 0.55;
+  scene.add(new THREE.HemisphereLight('#ffffff', '#3a2a5a', 0.6));
+  const sun = new THREE.DirectionalLight('#ffffff', 2.2);
+  sun.position.set(-3, 5, 4);
+  const rim = new THREE.DirectionalLight('#b9a2ff', 2.0);
+  rim.position.set(4, 2, -4);
+  scene.add(sun, rim, root);
+  // fit the camera to the piece at every angle: the largest bounding sphere over a turn
+  let rad = 0;
+  for (let i = 0; i < FRAMES; i++) {
+    spin.rotation.y = yaw + (i * Math.PI * 2) / FRAMES;
+    root.updateMatrixWorld(true);
+    rad = Math.max(rad, new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere()).radius);
+  }
+  const dist = (rad / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 0.98,
+    tilt = THREE.MathUtils.degToRad(15);
+  camera.position.set(0, Math.sin(tilt) * dist, Math.cos(tilt) * dist);
+  camera.lookAt(0, 0, 0);
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(rad * 1.9, rad * 1.9),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = -rad * 0.86;
+  shadow.scale.y = 0.55;
+  scene.add(shadow);
+  sx.clearRect(0, 0, strip.width, strip.height);
+  for (let i = 0; i < FRAMES; i++) {
+    spin.rotation.y = yaw + (i * Math.PI * 2) / FRAMES;
+    r.render(scene, camera);
+    sx.drawImage(r.domElement, i * FRAME_PX, 0, FRAME_PX, FRAME_PX);
+  }
+  window.strips[key] = strip.toDataURL('image/webp', 0.86);
+}
+window.done = true;
+</script></body></html>

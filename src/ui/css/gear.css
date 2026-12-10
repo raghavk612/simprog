@@ -1,0 +1,170 @@
+/* The Gear page's 3D pieces (src/gear3d.js): each is one image strip of 24 turntable frames, shown one frame at a time.
+   At rest a card shows frame 0 (a three-quarter view); pointing at the card or focusing its button turns the piece once.
+   High contrast and forced colours show the flat line drawing kept inside instead. */
+.gear-art.gear-3d {
+  display: block;
+  overflow: hidden;
+  fill: none;
+  stroke: none;
+}
+.gear-strip {
+  display: block;
+  width: 2400%;
+  height: 100%;
+  background: var(--gear-strip) 0 0 / 100% 100% no-repeat;
+}
+.gear-3d > svg {
+  display: none;
+}
+.gear-display {
+  height: 140px;
+}
+.gear-display .gear-3d {
+  width: 136px;
+  height: 136px;
+}
+.gear-slot .gear-art.gear-3d {
+  width: 96px;
+  height: 96px;
+}
+/* one turn: frames 0 to 23, then back at rest on frame 0 */
+@keyframes gear-turn {
+  to {
+    transform: translateX(calc(-100% * 23 / 24));
+  }
+}
+.gear-card:is(:hover, :focus-within) .gear-strip,
+.gear-slot.filled:is(:hover, :focus-within) .gear-strip {
+  animation: gear-turn 2.4s steps(24, jump-none);
+}
+.a11y-reduced-motion .gear-strip {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gear-strip {
+    animation: none !important;
+  }
+}
+html.a11y-high-contrast .gear-strip {
+  display: none;
+}
+html.a11y-high-contrast .gear-3d > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@media (forced-colors: active) {
+  .gear-strip {
+    display: none;
+  }
+  .gear-3d > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* ---- The page's type, on the Staff page's scale (src/ui/css/staff.css): italic capitals for names and headings, a big
+   number beside a spaced stat name for each boost, small spaced capitals for labels, body text at 13 px in ink-2. ---- */
+.gear-h {
+  position: relative;
+  margin: 0;
+  padding-left: 18px;
+  font: italic 800 calc(26px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.gear-h::before {
+  content: '';
+  position: absolute;
+  top: 0.1em;
+  bottom: 0.1em;
+  left: 3px;
+  width: 7px;
+  background: var(--sec-shop);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.gear-loadout .eyebrow,
+.gear-card-top > span:first-child,
+.gear-stat-strip span,
+.gear-who label {
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.gear-loadout h2 {
+  font: italic 800 calc(30px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.gear-loadout h2 small {
+  color: var(--ink-2);
+  font: 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+.gear-stat-strip strong {
+  font: 800 calc(30px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.gear-stat-strip small {
+  color: var(--ink-2);
+  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+.gear-card h3,
+.gear-slot h3 {
+  margin: 0;
+  font: italic 800 calc(23px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.gear-slot h3 {
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+}
+.gear-buff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin: 0;
+}
+.gear-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--accent-ink);
+}
+.gear-stat > b {
+  font: italic 800 calc(36px * var(--ts, 1) * var(--ls, 1)) / 0.9 var(--display);
+  letter-spacing: 0.01em;
+}
+.gear-unit {
+  color: var(--ink);
+  font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.gear-slot .gear-stat > b {
+  font-size: calc(26px * var(--ts, 1) * var(--ls, 1));
+}
+.gear-slot .gear-unit {
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+.gear-card small,
+.gear-slot p {
+  color: var(--ink-2);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+}
+.gear-slot .gear-buff {
+  justify-content: center;
+}
+@media (max-width: 650px) {
+  .gear-card h3 {
+    font-size: calc(21px * var(--ts, 1) * var(--ls, 1));
+  }
+  .gear-stat > b {
+    font-size: calc(30px * var(--ts, 1) * var(--ls, 1));
+  }
+  .gear-loadout h2 {
+    font-size: calc(26px * var(--ts, 1) * var(--ls, 1));
+  }
+}

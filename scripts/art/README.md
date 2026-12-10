@@ -32,3 +32,15 @@ The picture is 2559 × 1250: its middle 1671 × 867 is the view the page was lai
 of the room for wider and taller windows (the page draws it at its own size, centred on its column). It renders at
 1.5 times that size and is scaled down. Options go as JSON in the second argument (`'{"pitch":18}'`), over
 the defaults at the top of the page.
+
+## The Gear page's pieces
+
+The six pieces of gear (`public/images/gear/<key>.webp`) are modelled from Three.js shapes in `gearModels.js` (shoes
+are an extruded side profile pinched at the toe and heel, sleeves and headbands are lathed) and rendered by `gear.html`:
+room light for reflections, a key light, a purple rim and a soft contact shadow on a transparent background, each piece
+turned `FRAMES` times about its own axis (`src/gear3d.js` sets `FRAMES` and `FRAME_PX`) and laid side by side in one
+strip. To re-render, from the repo's root:
+
+    node scripts/art/gear.mjs
+
+`tests/gear3d.test.js` checks there is a strip of the right size, with transparency, for every piece in `src/gear.js`.
