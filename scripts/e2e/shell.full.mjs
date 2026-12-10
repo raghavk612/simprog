@@ -135,7 +135,8 @@ function zoomNow() {
   };
 }
 // The Locker room: the mood board, the wall, its lockers, the header's ghost lettering and docked plate, and the legend's
-// swatches with the colours of their edge and of what they stand on. The lockers are measured without their lean.
+// swatches with the colours of their edge and of what they stand on, and the marked status rows the swatches stand for
+// (a row's tint, and its edge as an inset shadow). The lockers are measured without their lean.
 function lockersNow() {
   const app = document.querySelector('#app'),
     box = el => {
@@ -181,6 +182,14 @@ function lockersNow() {
         fill: cs.backgroundColor,
         w: r.width,
         h: r.height,
+      };
+    }),
+    rows: [...app.querySelectorAll(':is(.lr-warn, .lr-bad) > .lr-status')].map(row => {
+      const cs = getComputedStyle(row);
+      return {
+        cls: row.parentElement.classList.contains('lr-bad') ? 'lr-bad' : 'lr-warn',
+        fill: cs.backgroundColor,
+        ring: cs.boxShadow,
       };
     }),
   };
@@ -740,6 +749,14 @@ const lockerRoom = (viewport, theme, settings) => ({
       m.keys.length === 2 && m.keys[0].edge !== m.keys[1].edge,
       `the two swatches differ (${m.keys.map(k => k.edge)})`,
     );
+    // a swatch is its status row in small: the same tint under the same edge (the rim is the tier's, shell.mjs)
+    for (const row of m.rows) {
+      const key = m.keys.find(k => k.cls.includes(row.cls));
+      h.check(
+        !!key && row.fill === key.fill && row.ring.includes(key.edge) && row.ring.includes('2px'),
+        `a ${row.cls} status row has its swatch's tint and 2 px edge (${row.fill}, ${row.ring}; the swatch: ${key?.fill}, ${key?.edge})`,
+      );
+    }
   },
 });
 

@@ -48,13 +48,14 @@ test('no fading gradients: only flat colour blocks on jerseys, the timing ruler,
   // .page-head / .ph-hero: the header band's purple tint and the render's fade into it;
   // .ka-scrim: the scrim that keeps a panel's words readable over its drawing (readability);
   // .pc-rim / .pc-face: the player card's metallic rim and face (the approved card look);
+  // .lr-locker: a locker's rim, the same tier metal as the player card's (lockers.css);
   // .st-hold: the hold-to-unlock button's fill and its ring, which show how far the press has come (progress);
   // .lr-room: the Locker room's still plate, faded at its sides and foot into the floor, for a window wider or taller
   // .tt-*: the title screen's dress, as the owner's mockup draws it (.references/2026-12-09-title-mockup): its gold
   //   and silver words from top to foot, the purple of its plates, the jersey mesh and the panel's edge with its rule
   //   fading out before they reach a word
   const allowed =
-    /\.shirt|\.timing-bar|a11y-high-contrast|\.page-head|\.ph-hero|\.ka-scrim|\.pc-rim|\.pc-face|\.st-hold|\.lr-room|\.tt-/;
+    /\.shirt|\.timing-bar|a11y-high-contrast|\.page-head|\.ph-hero|\.ka-scrim|\.pc-rim|\.pc-face|\.lr-locker|\.st-hold|\.lr-room|\.tt-/;
   for (const file of CSS_FILES) {
     const found = [...read(file).matchAll(/([^{}]*)\{([^{}]*gradient\([^{}]*)\}/g)].filter(
       m => !allowed.test(m[1]),

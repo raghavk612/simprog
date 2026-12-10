@@ -4,8 +4,10 @@
    The page is a room: a dark scene is drawn behind it (views/lockerScene.js, bled to the window's edges), the header's
    band gives way to it, and three things stand over it. The title has a gold slash before it and the way forward is a
    gold-edged slab. The team's mood board is a leaning plate with a gold edge, in four columns. Under it, one locker per
-   player: a card that opens his profile, with his mood face and his status in its foot. Amber marks a tired or unhappy
-   player and red one who cannot play, on the card's edge, in its status and in the legend.
+   player: a card that opens his profile, with his mood face and his status in its foot. The card's rim is its tier's
+   metal, as the roster's cards' is, so the rim never says a status: amber marks a tired or unhappy player and red one
+   who cannot play on the status row in the card's foot (its tint, its top edge, its words and the face) and in the
+   legend, whose swatches are that row in small.
    Everything over the scene is dark in both themes, as the drawn panels and the player cards are (the --art-*, --pc-*
    and --lr-* tokens), so its text is white on dark whatever the theme. High contrast is at the end of a11y.css. */
 body[data-view='lockers'] .workspace {
@@ -371,12 +373,9 @@ body[data-view='lockers'] .g-way > .primary::after {
   flex: none;
   width: 1.25em;
   height: 1.25em;
-  border: 2px solid var(--tier-gold);
+  border: 2px solid var(--lr-mark);
   border-radius: 0.2em;
-  background: color-mix(in srgb, var(--art-dark) 55%, transparent);
-}
-.lr-key.lr-bad {
-  border-color: var(--night-rival);
+  background: var(--lr-tint);
 }
 .lr-key:not(:first-child) {
   margin-left: 0.8em;
@@ -390,7 +389,10 @@ body[data-view='lockers'] .g-way > .primary::after {
   padding: 0;
   list-style: none;
 }
-/* The card leans (the one angle, a little less than the slabs'); its portrait stands upright in it. */
+/* The card leans (the one angle, a little less than the slabs'); its portrait stands upright in it.
+   Its rim is the tier's frame, the same metal as the roster's cards' (card.css .pc-rim::before): the tier's colour
+   (data-tier: theme.css --tier-c) with a white glint across its corner, drawn under a clear border so it leans and
+   rounds with the card. A status is never on the rim: it is on the status row in the card's foot. */
 .lr-locker {
   position: relative;
   isolation: isolate;
@@ -399,18 +401,52 @@ body[data-view='lockers'] .g-way > .primary::after {
   width: 100%;
   min-width: 0;
   overflow: hidden;
-  border: 1.5px solid var(--lr-edge);
+  border: 3px solid transparent;
   border-radius: 0.6em;
-  background: var(--pc-plate);
+  background:
+    linear-gradient(var(--pc-plate), var(--pc-plate)) padding-box,
+    linear-gradient(
+        150deg,
+        var(--tier-c),
+        var(--art-ink) 8%,
+        var(--tier-c) 30%,
+        color-mix(in srgb, var(--tier-c) 55%, var(--pc-face-3)) 70%,
+        var(--tier-c)
+      )
+      border-box;
   box-shadow: 0 0.5em 0.9em color-mix(in srgb, var(--art-dark) 60%, transparent);
   transform: skewX(calc(-1 * 6deg));
   touch-action: manipulation;
 }
-.lr-locker.lr-warn {
-  border-color: var(--tier-gold);
+/* A Legend's rim is the school's two metals, gold and violet, either side of a pale glint, in a faint halo of its own
+   colour, as the roster's Legend card is. It is still. */
+.lr-locker[data-tier='legend'] {
+  background:
+    linear-gradient(var(--pc-plate), var(--pc-plate)) padding-box,
+    linear-gradient(
+        150deg,
+        var(--frame-gold),
+        var(--art-ink) 9%,
+        var(--frame-legend) 26%,
+        var(--frame-elite) 52%,
+        var(--frame-gold) 78%,
+        var(--frame-legend)
+      )
+      border-box;
+  box-shadow:
+    0 0 5px color-mix(in srgb, var(--frame-legend) 65%, transparent),
+    0 0.5em 0.9em color-mix(in srgb, var(--art-dark) 60%, transparent);
 }
-.lr-locker.lr-bad {
-  border-color: var(--night-rival);
+/* A status's colour and its tint on the dark card: amber for tired or unhappy, red for injured or ineligible. The
+   legend's swatch and the status row both read these, so the swatch is the row in small. */
+.lr-warn {
+  --lr-mark: var(--tier-gold);
+}
+.lr-bad {
+  --lr-mark: var(--night-rival);
+}
+:is(.lr-warn, .lr-bad) {
+  --lr-tint: color-mix(in srgb, var(--lr-mark) 24%, var(--pc-plate));
 }
 .lc {
   position: relative;
@@ -578,7 +614,8 @@ body[data-view='lockers'] .g-way > .primary::after {
 .lc:has(.pc-main:focus-visible) .lc-top {
   filter: brightness(1.15);
 }
-/* The foot: the mood face and the status. Colour never says it alone: the face's shape and the word do too. */
+/* The foot: the mood face and the status. A tired or unhappy player's row is tinted amber and an injured or ineligible
+   one's red, under a 2px edge of that colour. Colour never says it alone: the face's shape and the word do too. */
 .lr-status {
   display: flex;
   align-items: center;
@@ -589,6 +626,11 @@ body[data-view='lockers'] .g-way > .primary::after {
   padding: 0.15em 0.5em;
   background: color-mix(in srgb, var(--art-dark) 72%, var(--pc-face-3));
   border-top: 1px solid color-mix(in srgb, var(--art-ink) 8%, transparent);
+}
+:is(.lr-warn, .lr-bad) > .lr-status {
+  border-top-color: transparent;
+  background: var(--lr-tint);
+  box-shadow: inset 0 2px 0 var(--lr-mark);
 }
 .lr-tag {
   min-width: 0;

@@ -392,6 +392,39 @@ test('a locker carries its player’s rating tier as the roster’s cards do: th
     assert.ok(!label.includes('{{'), `${p.name}: with nothing left unfilled`);
   }
 });
+test('a locker’s rim is its tier’s frame: a status colours the status row and the legend’s swatch, never the rim', () => {
+  // Arrange
+  const css = file => fs.readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'),
+    rules = sheet =>
+      [...sheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({
+        selector: m[1].trim(),
+        body: m[2],
+      })),
+    all = ['ui/css/lockers.css', 'ui/css/lockers.full.css', 'ui/css/lockers.compact.css', 'a11y.css'].flatMap(
+      f => rules(css(f)),
+    );
+  // Act
+  const rim = all.find(r => r.selector === '.lr-locker'),
+    onRim = all.filter(r => /\.lr-locker\.lr-(warn|bad)|\.lr-(warn|bad)\.lr-locker/.test(r.selector)),
+    row = all.find(r => r.selector === ':is(.lr-warn, .lr-bad) > .lr-status'),
+    key = all.find(r => r.selector === '.lr-key');
+  // Assert
+  assert.match(rim.body, /var\(--tier-c\)[\s\S]*border-box/, 'the rim is drawn in the tier’s colour');
+  assert.match(rim.body, /var\(--art-ink\)/, 'with the white glint the roster’s frames have');
+  assert.deepEqual(
+    onRim.map(r => r.selector),
+    [],
+    'no rule restyles a tired, unhappy or unavailable player’s rim',
+  );
+  assert.match(row.body, /background: var\(--lr-tint\)/, 'the status row is tinted');
+  assert.match(
+    row.body,
+    /box-shadow: inset 0 2px 0 var\(--lr-mark\)/,
+    'under a 2px edge in the status’s colour',
+  );
+  assert.match(key.body, /border: 2px solid var\(--lr-mark\)/, 'and the legend’s swatch has that edge');
+  assert.match(key.body, /background: var\(--lr-tint\)/, 'and that tint');
+});
 test('a locker’s mood and status are read with its name: the card is described by the line under it', () => {
   // Arrange
   const s = fresh(12),

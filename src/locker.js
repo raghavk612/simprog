@@ -28,7 +28,7 @@ export const plateName = p => String(p.plate || String(p.name).trim().split(/\s+
 export const moodFace = m => (m >= 70 ? 'happy' : m >= 50 ? 'neutral' : 'upset');
 /* The face drawn on a locker: the player's mood, but level for an injured player, so it never smiles beside "Injured". */
 export const lockerFace = p => (p.injury > 0 ? 'neutral' : moodFace(p.morale));
-/* Eligibility tag and glow for a locker. Red: cannot play (injured, GPA under 2.0, energy under 15). Amber: tired (energy under 40) or unhappy (morale under 50). */
+/* Eligibility tag and mark for a locker (`glow`: the status row's tint and edge, never the card's rim, which is its tier's). Red: cannot play (injured, GPA under 2.0, energy under 15). Amber: tired (energy under 40) or unhappy (morale under 50). */
 export function lockerStatus(p) {
   const bad = p.injury > 0 || p.gpa < 2 || p.energy < 15,
     tired = p.energy < 40;
@@ -180,10 +180,11 @@ const PORTRAIT_PX = 96; // the portrait's drawn size; lockers.css fits it to the
 
 /* One locker: a player card that opens his profile, and under it, inside the same frame, his mood face and his status.
    The card carries his overall's tier as the roster's cards do (src/tiers.js): its name on a chip beside his first
-   name, and its colour on the name plate's top edge (data-tier: theme.css --tier-c).
+   name, and its colour on the card's rim (the tier's frame) and on the name plate's top edge (data-tier: theme.css
+   --tier-c).
    The card is a hit area over a drawing (hidden from screen readers), described by the status line, so a screen reader
    says his mood and status with his name. Amber marks a tired or unhappy player and red one who cannot play
-   (lockerStatus). */
+   (lockerStatus), on the status line and never on the rim. */
 function locker(p, s, avatar) {
   const st = lockerStatus(p),
     statusId = `lr-status-${esc(p.id)}`,
