@@ -199,20 +199,47 @@ function lockersNow() {
         tone: ['lr-bad', 'lr-warn'].find(c => li.classList.contains(c)) ?? '',
         tier: li.dataset.tier ?? '',
         chip: li.querySelector('.lc-tier')?.dataset.tier ?? '',
-        // the name plate's top edge is in the tier's colour (--tier-c, read through a probe as a computed colour)
-        edge: (() => {
+        // the name plate's top edge and the card's rim (its frame: the metal drawn under a clear border) are in the
+        // tier's colour (--tier-c, read through a probe as a computed colour)
+        ...(() => {
           const probe = document.createElement('span');
           probe.style.color = 'var(--tier-c)';
           li.append(probe);
           const tierColour = getComputedStyle(probe).color;
           probe.remove();
-          return getComputedStyle(li.querySelector('.lc-info')).borderTopColor === tierColour
-            ? li.dataset.tier
-            : '';
+          const cs = getComputedStyle(li),
+            row = getComputedStyle(li.querySelector('.lr-status'));
+          return {
+            edge:
+              getComputedStyle(li.querySelector('.lc-info')).borderTopColor === tierColour
+                ? li.dataset.tier
+                : '',
+            frame: cs.backgroundImage.includes(tierColour) ? li.dataset.tier : '',
+            metal: cs.backgroundImage,
+            rimPx: parseFloat(cs.borderTopWidth),
+            rim: cs.borderTopColor, // clear, so nothing but the metal colours the rim
+            row: `${row.backgroundColor} ${row.boxShadow}`, // the status row's tint and edge
+          };
         })(),
       };
     }),
   };
+}
+// A status never colours a locker's rim: the border is clear and lockers of one tier have the same metal whatever their
+// status, while a marked locker's status row differs from an unmarked one's. As h.check's arguments.
+function statusOffRim(lockers) {
+  const CLEAR = 'rgba(0, 0, 0, 0)',
+    plain = lockers.find(l => !l.tone),
+    odd = lockers.filter(
+      l =>
+        l.rim !== CLEAR ||
+        lockers.some(o => o.tier === l.tier && o.metal !== l.metal) ||
+        (l.tone && plain && l.row === plain.row),
+    );
+  return [
+    odd.length === 0,
+    `a status is on the status row, never on the rim (${lockers.filter(l => l.tone).length} marked; ${odd.map(l => `${l.id} ${l.tone} ${l.rim} ${l.row}`).join('; ')})`,
+  ];
 }
 // The players of the season on screen, as the save has them.
 async function squad() {
@@ -645,8 +672,13 @@ const lockers = [
       );
       h.check(
         room.lockers.every(l => l.tier && l.chip === l.tier && l.edge === l.tier),
-        `each with his rating's tier: the chip and the frame's colour (${room.lockers.map(l => l.chip).join(', ')})`,
+        `each with his rating's tier: the chip and the name plate's edge (${room.lockers.map(l => l.chip).join(', ')})`,
       );
+      h.check(
+        room.lockers.every(l => l.frame === l.tier && l.rimPx >= 2),
+        `each card's rim is its tier's frame, 2 px or more (${room.lockers.map(l => `${l.frame || 'none'} ${l.rimPx}`).join(', ')})`,
+      );
+      h.check(...statusOffRim(room.lockers));
       const way = await page.evaluate(purples);
       h.check(way.length === 1, `the docked next step is the one purple (${way.join('; ')})`);
 
@@ -720,6 +752,11 @@ const edges = EDGE_SAVES.map(save => ({
     h.check(
       hurt.every(id => room?.lockers.find(l => l.id === id)?.tone === 'lr-bad'),
       `every injured player's locker is marked (${hurt.length})`,
+    );
+    h.check(...statusOffRim(room?.lockers ?? []));
+    h.check(
+      (room?.lockers ?? []).every(l => l.frame === l.tier),
+      `and every rim is its tier's frame (${room?.lockers.map(l => l.frame || 'none').join(', ')})`,
     );
     if (save === 'hurt')
       h.check(room.flags.length > 0, `and the strip flags him (${room.flags.join(' | ')})`);

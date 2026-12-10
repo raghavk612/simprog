@@ -2306,7 +2306,8 @@ dialog:has(.settings) .modal-content {
 }
 
 /* ---- The Locker room (src/ui/css/lockers.css) in high contrast and forced colours: the room goes, and the board and
-   the cards are outlined plates. A locker's edge and status and a flag's chip are plain boxes in an outline: dashed for
+   the cards are outlined plates. A locker's frame is a plain edge whatever its tier (the chip names the tier), as the
+   roster's cards' is. Its status row, the legend's swatch and a flag's chip are plain boxes in an outline: dashed for
    tired or unhappy, doubled for injured or ineligible, so the mark never rests on colour. ---- */
 .a11y-high-contrast body[data-view='lockers'] .workspace {
   background-color: var(--page);
@@ -2335,11 +2336,8 @@ dialog:has(.settings) .modal-content {
   background: var(--page);
   box-shadow: none;
 }
-.a11y-high-contrast .lr-locker.lr-warn {
-  border-style: dashed;
-}
-.a11y-high-contrast .lr-locker.lr-bad {
-  border: 5px double var(--ink);
+.a11y-high-contrast .lr-status {
+  box-shadow: none;
 }
 .a11y-high-contrast :is(.lc-top, .lc-info) {
   background: var(--page);
@@ -2372,12 +2370,6 @@ dialog:has(.settings) .modal-content {
   .lr-locker {
     border: 2px solid CanvasText;
     box-shadow: none;
-  }
-  .lr-locker.lr-warn {
-    border-style: dashed;
-  }
-  .lr-locker.lr-bad {
-    border: 5px double CanvasText;
   }
   .lr-status,
   .lr-key {
