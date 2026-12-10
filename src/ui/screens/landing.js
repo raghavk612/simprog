@@ -1,6 +1,6 @@
-// Title screen: the gym fills the window, and a game's title lies over it. A slanted logo plate, the title in big italic
-// type, and a short menu of plates: the lead tile (Continue with a save, holding the next game; New season without
-// one), the secondary plates beside it, and one quiet row for everything else. New season opens the start form as a
+// Title screen: the gym fills the window, and a game's title lies over it. The brand lockup (crest, wordmark, school),
+// the title in big italic type, and a short menu of plates: the lead tile (Continue with a save, holding the next game;
+// New season without one), the secondary plates under it, and the tools (a bar across the foot on a laptop). New season opens the start form as a
 // sheet, whose button is then the screen's one purple plate. Quit (its plate, or Escape) asks, saves the season and
 // closes the window where the browser lets a page do that, else shows the end screen in the sheet's place, whose button
 // leads back to the menu. views/title.js holds the menu's model, titleReel.js plays the highlight reel's overlays (the
@@ -11,7 +11,7 @@ import { titleMatchup } from '../../title.js';
 import { play } from '../../audio.js';
 import * as E from '../../engine.js';
 import { state, data, save, setState, setView, takeLateKits } from '../store.js';
-import { html, LOGO_WHITE, btn, esc, hint } from '../markup.js';
+import { html, btn, esc, hint, svg, TAB_ICONS } from '../markup.js';
 import { stage, render, go } from '../shell.js';
 import { startQuestionDefault, stopLessons, forgetLessonChapters } from '../tutorial.js';
 import { clearPlan } from './prep.js';
@@ -45,8 +45,24 @@ const bgPaused = () => {
 };
 /** Whether the title's gym is held still by its pause (titleReel.js plays nothing then). */
 export const titleBgPaused = () => bgPaused();
-const CHEVRON =
-  '<svg class="tt-chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>';
+// The crest on the brand lockup: the purple and gold kangaroo with its outline (the white mark is the bar's).
+const CREST = `${import.meta.env.BASE_URL}images/kangs-logo.png`;
+// The way forward's double chevron, and a line icon before each of the other plates' names (decoration: the name
+// beside it says the same).
+const CHEVRON = svg('<path d="M5 5l7 7-7 7M12.5 5l7 7-7 7"/>', 'tt-chev');
+const ICONS = {
+  'new-season-form':
+    '<rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  'demo-start': '<path d="M7 4.5v15l12.5-7.5z"/>',
+  rules:
+    '<path d="M12 6.6C10 5.2 7 4.7 3 5.1v13c4-.4 7 .1 9 1.5 2-1.4 5-1.9 9-1.5v-13c-4-.4-7 .1-9 1.5zM12 6.6v13"/>',
+  credits: TAB_ICONS.team,
+  import: '<path d="M12 15.5V4M7.5 8.5L12 4l4.5 4.5M4 15v4.5h16V15"/>',
+  settings:
+    '<circle cx="12" cy="12" r="3"/><path d="M12 2.8l1.2 2.6 2.4.9 2.6-1.1 1.6 1.6-1.1 2.6.9 2.4 2.6 1.2-2.6 1.2-.9 2.4 1.1 2.6-1.6 1.6-2.6-1.1-2.4.9-1.2 2.6-1.2-2.6-2.4-.9-2.6 1.1-1.6-1.6 1.1-2.6-.9-2.4L2.8 12l2.6-1.2.9-2.4-1.1-2.6 1.6-1.6 2.6 1.1 2.4-.9z"/>',
+  'title-pause': '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7M14 8.5v7"/>',
+  quit: '<path d="M12 3v9M6.8 6.4a8 8 0 1010.4 0"/>',
+};
 
 // The game the lead tile leads to: "Game 1 of 17 · vs Bothell · 0–0" (escaped: the opponent is the data's).
 const gameLine = m =>
@@ -67,8 +83,15 @@ function leadTile(action, label, m, primary, extra = '') {
       ${CHEVRON}
     </button>`;
 }
-// A secondary or quiet plate; a start form that is open marks New season as selected (never purple).
-const plate = (label, action, cls, extra = '') => btn(label, action, `tt-plate ${cls}`, extra);
+// A secondary or quiet plate, its icon before its name; a start form that is open marks New season as selected (never
+// purple).
+const plate = (label, action, cls, extra = '') =>
+  btn(
+    `${svg(ICONS[action], 'tt-ico')}<span class="tt-label">${label}</span>`,
+    action,
+    `tt-plate ${cls}`,
+    extra,
+  );
 const PLATES = {
   'new-season-form': cls =>
     plate(
@@ -117,7 +140,7 @@ function startSheet(ask) {
     <section class="tt-sheet" id="start-sheet" aria-labelledby="start-title" ${formOpen ? '' : 'hidden'}>
       <header class="tt-sheet-head">
         <h2 id="start-title">${tu('landing.newSeason')}</h2>
-        ${btn(t('landing.back'), 'start-close', 'tt-plate tt-quiet-plate')}
+        ${btn(t('landing.back'), 'start-close', 'tt-plate tt-back')}
       </header>
       <form id="start-form">
         <label class="tt-field" for="coach">${t('landing.name')}</label>
@@ -168,9 +191,12 @@ export function landing() {
       <span class="tt-scrim ka-scrim" aria-hidden="true"></span>
       <div class="tt-fx" aria-hidden="true"><i class="tt-wipe"></i><i class="tt-wipe tt-wipe-2"></i></div>
       <div class="tt-brand">
-        <img class="tt-mark" src="${LOGO_WHITE}" alt="" width="58" height="43">
-        <b class="gb-word">KANGS</b>
-        <span class="tt-school">${tu('landing.school')} <span>${tu('landing.program')}</span></span>
+        <img class="tt-mark" src="${CREST}" alt="" width="581" height="433">
+        <div class="tt-brand-words">
+          <b class="gb-word">KANGS</b>
+          <span class="tt-school">${tu('landing.school')}</span>
+          <span class="tt-sport"><span>${tu('landing.sport')}</span></span>
+        </div>
       </div>
       <h1 class="tt-title" tabindex="-1">
         <span class="tt-line">${lineA.map((w, i) => word(w, i)).join(' ')}</span>${' '}
@@ -194,8 +220,8 @@ export function landing() {
         <div class="tt-row tt-row-quiet">${menu.quiet.map(a => PLATES[a]('tt-quiet-plate')).join('')}</div>
       </nav>
       ${ended ? endSheet() : startSheet(startQuestionDefault())}
-      <div class="tt-third" aria-hidden="true" hidden><span class="tt-third-who"></span><b class="tt-third-move"></b></div>
-      <footer class="tt-foot">${tu('landing.footerNote')}</footer>
+      <div class="tt-third" aria-hidden="true" hidden><span class="tt-third-who"></span><b class="tt-third-move"></b><i class="tt-third-slash"></i></div>
+      <footer class="tt-foot"><span>${tu('landing.footerNote')}</span></footer>
     </main>`;
 }
 // After each draw of the title (shell.js render): the gym's pause, the reel's overlays and the controller start (each

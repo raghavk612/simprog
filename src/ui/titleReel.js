@@ -176,7 +176,7 @@ function showThird(move, fresh = false) {
 // (a redraw of the title within the shot keeps its spot); within a shot it only steps away from him, never back,
 // so it does not hop about as he moves. Measured after the gym has drawn this frame, so it is his place as shown.
 const SPOTS = { full: ['end', 'side'], compact: ['end'] };
-const COLUMN = ['.tt-brand', '.tt-title', '.tt-menu', '.tt-sheet'];
+const COLUMN = ['.tt-brand', '.tt-title', '.tt-row-lead', '.tt-row-alt', '.tt-row-quiet', '.tt-sheet'];
 function placeThird(cut) {
   const el = $('.tt-third'),
     r = root();
@@ -204,14 +204,17 @@ function placeThird(cut) {
   placedSpot = el.dataset.spot;
 }
 
-// Where the menu leaves him room, told to the gym: after each draw and whenever the window changes. The menu's box
-// counts while the start form's sheet stands in its place too (it is hidden then, not gone), together with the
-// sheet's: on a laptop the sheet is narrower than the menu, so he stays where the menu framed him; on a phone the
-// sheet is taller, and he moves up into the band it leaves.
+// Where the menu leaves him room, told to the gym: after each draw and whenever the window changes. The menu here is
+// its lead tile and secondary plates (on a laptop the tools are a bar across the foot, under him, and take no room
+// beside him). Their box counts while the start form's sheet stands in their place too (they are hidden then, not
+// gone), together with the sheet's: on a laptop the sheet is narrower than the plates, so he stays where they framed
+// him; on a phone the sheet is taller, and he moves up into the band it leaves.
 function frameHero() {
   const r = root(),
     box = el => (el?.getClientRects().length ? el.getBoundingClientRect() : null), // laid out, shown or not
-    boxes = [box(r?.querySelector('.tt-menu')), box(r?.querySelector('.tt-sheet'))].filter(Boolean);
+    boxes = ['.tt-row-lead', '.tt-row-alt', '.tt-sheet']
+      .map(sel => box(r?.querySelector(sel)))
+      .filter(Boolean);
   if (!r || !boxes.length) return;
   const menu = {
     left: Math.min(...boxes.map(b => b.left)),

@@ -13,15 +13,16 @@
 :root[data-mode='compact'] .tt-plate {
   min-height: 44px;
 }
+/* The disclaimer keeps its one line: no rules beside it here. */
+:root[data-mode='compact'] .tt-foot::before,
+:root[data-mode='compact'] .tt-foot::after {
+  display: none;
+}
 :root[data-mode='compact'] .tt-brand {
   justify-self: start;
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-}
-:root[data-mode='compact'] .tt-brand .gb-word {
-  font-size: calc(26px * var(--ts, 1) * var(--ls, 1));
 }
 :root[data-mode='compact'] .tt-school {
-  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  letter-spacing: 0.08em;
 }
 :root[data-mode='compact'] .tt-lead {
   --h: 4em;
@@ -34,6 +35,10 @@
   flex: 1 1 auto;
   font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
   letter-spacing: 0.05em;
+}
+/* The tools keep to their names here: six icons would cost the row a third line. */
+:root[data-mode='compact'] .tt-quiet-plate > .tt-ico {
+  display: none;
 }
 :root[data-mode='compact'] .tt-alt {
   font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
@@ -48,8 +53,8 @@
 :root[data-mode='compact'] .tt-opt-face > b {
   font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
-/* Back keeps its own width at the end of the sheet's head (a quiet plate otherwise fills its row here). */
-:root[data-mode='compact'] .tt-sheet-head .tt-quiet-plate {
+/* Back keeps its own width at the end of the sheet's head. */
+:root[data-mode='compact'] .tt-sheet-head .tt-back {
   flex: 0 0 auto;
 }
 /* A 44px target that keeps its disclosure marker (a list item, padded, not a flex box). */
@@ -103,7 +108,6 @@
 }
 :root[data-mode='compact'][data-facing='upright'] .tt-foot {
   grid-area: foot;
-  text-align: center;
 }
 
 /* ---- Sideways: a strip down the left ---- */
@@ -125,7 +129,14 @@
 :root[data-mode='compact'][data-facing='sideways'] .tt-brand {
   grid-area: brand;
 }
-:root[data-mode='compact'][data-facing='sideways'] .tt-brand .tt-school > span {
+:root[data-mode='compact'][data-facing='sideways'] .tt-brand {
+  --tt-word: calc(28px * var(--ts, 1) * var(--ls, 1));
+  --tt-crest: 42px;
+}
+:root[data-mode='compact'][data-facing='sideways'] .tt-title::after {
+  display: none;
+}
+:root[data-mode='compact'][data-facing='sideways'] .tt-sport {
   display: none;
 }
 :root[data-mode='compact'][data-facing='sideways'] .tt-title {
@@ -162,11 +173,15 @@
   position: fixed;
   right: var(--tt-r);
   bottom: calc(var(--tt-foot) + 6px);
-  justify-items: end;
 }
 :root[data-mode='compact'][data-facing='sideways'] .tt-third-move {
   max-width: 28vw;
 }
+/* The corner is small here and he stands near it: the plate keeps to its tag and its slab, set tight. */
+:root[data-mode='compact'][data-facing='sideways'] .tt-third-slash {
+  display: none;
+}
 :root[data-mode='compact'][data-facing='sideways'] .tt-third-who {
-  margin: 0 1.4em -2px 0;
+  margin-left: 1.2em;
+  padding-block: 3px;
 }

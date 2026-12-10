@@ -176,8 +176,7 @@ export default {
   level: { rookie: 'Equipo C', standard: 'JV', elite: 'Varsity' },
   difficulty: { rookie: 'Equipo C', standard: 'Junior Varsity (JV)', elite: 'Varsity' },
   landing: {
-    school: 'Lake Washington',
-    program: 'Programa de baloncesto',
+    school: 'Lake Washington High School',
     titleA: 'El camino al',
     titleB: 'Campeonato.',
     name: 'Tu nombre, entrenador',
@@ -216,6 +215,7 @@ export default {
       stepbackJumper: 'Tiro con paso atrás',
     },
     quit: 'Salir',
+    sport: 'Baloncesto',
   },
   home: {
     leaders: 'Líderes de la temporada',

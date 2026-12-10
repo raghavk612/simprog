@@ -103,8 +103,7 @@ export default {
   level: { rookie: 'C Team', standard: 'JV', elite: 'Varsity' },
   difficulty: { rookie: 'C Team', standard: 'Junior Varsity (JV)', elite: 'Varsity' },
   landing: {
-    school: 'Lake Washington',
-    program: 'Basketball program',
+    school: 'Lake Washington High School',
     titleA: 'Road to the',
     titleB: 'Championship.',
     name: 'Your name, coach',
@@ -143,6 +142,7 @@ export default {
       stepbackJumper: 'Step-back jumper',
     },
     quit: 'Quit',
+    sport: 'Basketball',
   },
   home: {
     leaders: 'Season leaders',

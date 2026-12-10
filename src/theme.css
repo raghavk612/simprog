@@ -33,6 +33,21 @@ body.live-match .content,
   --band: var(--panel);
   --tab-edge: #f2b233;
   --focus: #f2b233;
+  /* The title screen (css/title.css), dark in both themes: the purple panel behind its menu and that panel's shadow
+     side, the lead plate's purple from top to foot, the dark plates and the bar with their lit state and purple edge,
+     the gold of the title's second line from top to foot with the dark edge under it, and the swoosh. */
+  --tt-panel: #2c1663;
+  --tt-panel-deep: #130a2b;
+  --tt-lead-1: #7b49d8;
+  --tt-lead-2: #391b7a;
+  --tt-slab: #14121e;
+  --tt-slab-lit: #262038;
+  --tt-edge: #7d55cf;
+  --tt-gold-1: #ffe07a;
+  --tt-gold-2: #f2b233;
+  --tt-gold-3: #d98a12;
+  --tt-gold-shade: #3d2204;
+  --tt-swoosh: #6a3fd2;
   --good: #62cc90;
   --good-solid: #2f9e62;
   --good-soft: #1f3a2c;
@@ -156,6 +171,19 @@ html.theme-light:not(.a11y-high-contrast) {
   --tab-edge: #8a5a00; /* 5.10:1 on the light page: the dark gold's 1.62:1 would vanish */
   --stripe: color-mix(in srgb, var(--ink) 6%, transparent); /* dark lines read stronger on white */
   --focus: #4c2a85;
+  /* The title screen keeps its dark gym in light mode (.landing above), and these with it. */
+  --tt-panel: #2c1663;
+  --tt-panel-deep: #130a2b;
+  --tt-lead-1: #7b49d8;
+  --tt-lead-2: #391b7a;
+  --tt-slab: #14121e;
+  --tt-slab-lit: #262038;
+  --tt-edge: #7d55cf;
+  --tt-gold-1: #ffe07a;
+  --tt-gold-2: #f2b233;
+  --tt-gold-3: #d98a12;
+  --tt-gold-shade: #3d2204;
+  --tt-swoosh: #6a3fd2;
   --good: #1a7545;
   --good-solid: #1a7545;
   --good-soft: #dcf0e4;
@@ -265,6 +293,18 @@ html.a11y-high-contrast :is(#arena, .landing, body.live-match .content, .d3-stag
   --on-score: #000;
   --tab-edge: #ffe28a;
   --focus: #ffe28a;
+  --tt-panel: #000;
+  --tt-panel-deep: #000;
+  --tt-lead-1: #000;
+  --tt-lead-2: #000;
+  --tt-slab: #000;
+  --tt-slab-lit: #000;
+  --tt-edge: #fff;
+  --tt-gold-1: #ffe28a;
+  --tt-gold-2: #ffe28a;
+  --tt-gold-3: #ffe28a;
+  --tt-gold-shade: #000;
+  --tt-swoosh: #fff;
   --art-focus: var(--focus);
 }
 /* Layout and shape, the same in every theme: the page's grid (the bar and the week's tabs line up with the content at

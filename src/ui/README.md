@@ -155,10 +155,14 @@ write templates over as many lines as you like. Put text from the save or the da
   (`navMotion.js screenMoves`); never on the way into play (Continue, the purple way forward, Tip off) and never under
   reduced motion.
 - **The title screen** (`screens/landing.js`, `css/title.css` with `title.full.css` and `title.compact.css`): the gym
-  fills the window (`stage('title-arena')` in `.tt-stage`) and everything else lies over it: the slanted logo plate, the
-  title, and a menu of plates in three rows (`titlePlates` in `views/title.js`): the lead tile (Continue with a save,
-  holding the next game from `titleMatchup()`; New season without one), the secondary plates, and one quiet row (How to
-  play, Credits, Import, Settings, Pause background, Quit). Quit, or Escape on the menu with nothing over it, asks
+  fills the window (`stage('title-arena')` in `.tt-stage`) and everything else lies over it: the brand lockup (the
+  crest, the wordmark, the school and the sport), the title with its second line in gold, and a menu of plates in
+  three rows (`titlePlates` in `views/title.js`): the lead tile (Continue with a save,
+  holding the next game from `titleMatchup()`; New season without one), the secondary plates, and the tools (How to
+  play, Credits, Import, Settings, Pause background, Quit), each plate with a line icon (`ICONS` in `landing.js`). On
+  a laptop a purple panel lies behind the left column (the scrim: `title.full.css`, colours `--tt-*` in `theme.css`),
+  the tools are one bar across the foot and the lower third stands above its right end; a phone keeps them as small
+  plates. Quit, or Escape on the menu with nothing over it, asks
   (the confirm dialog), saves the season and calls `window.close()`; a browser closes only a window a script opened or
   an installed app's, so a window still open a moment later shows the end screen in the sheet's place ("You can close
   this tab now"), whose button (or Escape, or B) goes back to the menu (`quitTitle`, `quitGame` in `views/title.js`). The lead takes focus when the title opens (`mountTitle`) and is

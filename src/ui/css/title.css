@@ -1,12 +1,14 @@
-/* The title screen (screens/landing.js): the gym fills the window and a game's title lies over it. A slanted logo
-   plate, the title in big italic type, a short menu of slanted plates led by one big tile, the start form as a sheet,
-   the highlight reel's wipe on each cut and the lower third naming the dribbler's move (titleReel.js). What both
-   layouts share is here; the laptop's layout is title.full.css and the phone's title.compact.css.
-   The navigation's rules hold: only plates slant, all at --slant, each one a ::before behind a rectangular button with
-   a 2px transparent border, so focus rings stay whole and forced colours still draw an outline; text never slants or
+/* The title screen (screens/landing.js): the gym fills the window and a game's title lies over it. The brand lockup
+   (the crest, the wordmark, the school), the title in big italic type with its second line in gold, a short menu of
+   slanted plates led by one big tile, the tools, the start form as a sheet, the highlight reel's wipe on each cut and
+   the lower third naming the dribbler's move (titleReel.js). What both layouts share is here; the laptop's layout
+   (the purple panel, the bar along the foot) is title.full.css and the phone's title.compact.css.
+   The navigation's rules hold: only plates slant, all at --slant, each one drawn behind a rectangular button with a
+   2px transparent border, so focus rings stay whole and forced colours still draw an outline; text never slants or
    rotates; the purple fill is the way forward's alone, and a picked choice is an inverted plate. Like everything that
-   sits on the gym the title stays dark in light mode (theme.css). Only transform and opacity move, each motion plays
-   once (uiMotion.js playOnce) and any input ends it. High contrast and forced colours are at the end of a11y.css. */
+   sits on the gym the title stays dark in light mode (theme.css, where its --tt-* colours are). Only transform and
+   opacity move, each motion plays once (uiMotion.js playOnce) and any input ends it. High contrast and forced
+   colours are at the end of a11y.css. */
 .tt {
   --tt-pad: clamp(16px, 3.4vw, 56px);
   --tt-skew: -12deg; /* the angle whose tangent is --slant, for the bars that cross the gym */
@@ -96,57 +98,70 @@
   animation-delay: calc(var(--t-screen) * 0.2);
 }
 
-/* ---- The logo plate: the mark, the wordmark and the school on one slanted plate. ---- */
+/* ---- The brand lockup: the crest beside the wordmark, the school under it and the sport in gold between two thin
+   rules. No plate: it stands on the panel (each layout's scrim). ---- */
 .tt-brand {
-  --h: 3.5em;
-  --s: calc(var(--h) * var(--slant));
-  position: relative;
-  isolation: isolate;
   display: inline-flex;
   align-items: center;
-  gap: 0.7em;
-  min-height: var(--h);
-  padding: 0 calc(var(--s) + 0.9em) 0 0.9em;
+  gap: 0.8em;
+  min-width: 0;
   color: var(--ink);
-  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
-}
-.tt-brand::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--panel);
-  clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
-}
-.tt-brand::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 5px;
-  background: var(--score);
+  font-size: var(
+    --tt-brand,
+    calc(12px * var(--ts, 1) * var(--ls, 1))
+  ); /* the school's and the sport's size */
 }
 .tt-mark {
   flex: none;
-  width: 2.9em;
-  height: auto;
+  width: auto;
+  height: var(--tt-crest, 64px);
+  filter: drop-shadow(0 3px 8px var(--shade));
+}
+.tt-brand-words {
+  display: grid;
+  gap: 0.34em;
+  min-width: 0;
+}
+.tt-brand .gb-word {
+  font: italic 900 var(--tt-word, calc(40px * var(--ts, 1) * var(--ls, 1))) / 0.8 var(--display);
+  letter-spacing: 0.01em;
+  text-shadow: 0 0.04em 0 var(--shade);
 }
 .tt-school {
-  padding-left: 0.8em;
-  border-left: 1px solid var(--line-2);
   color: var(--ink);
-  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.25 var(--body);
-  letter-spacing: 0.06em;
+  font-family: var(--body);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-.tt-school > span {
-  display: block;
-  color: var(--ink-2);
-  font-weight: 600;
-  letter-spacing: 0.04em;
+.tt-sport {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  color: var(--score);
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+}
+.tt-sport > span {
+  margin-right: -0.42em; /* the tracking after the last letter, so the word sits midway between the rules */
+}
+.tt-sport::before,
+.tt-sport::after {
+  content: '';
+  flex: 1 1 0;
+  min-width: 0.8em;
+  height: 1px;
+  background: currentColor;
 }
 
-/* ---- The title: big italic capitals, the second line the word it lands on. It slams in once when the screen opens,
-   a word at a time with an overshoot, all within --t-reveal. ---- */
+/* ---- The title: big italic capitals, the second line the word it lands on, in gold from top to foot with a dark
+   edge under it, and a purple swoosh beneath. It slams in once when the screen opens, a word at a time with an
+   overshoot, all within --t-reveal. ---- */
 .tt-title {
   margin: 0;
   color: var(--ink);
@@ -159,17 +174,41 @@
 }
 .tt-line {
   display: block;
-  font-size: calc(var(--tt-title, calc(72px * var(--ts, 1) * var(--ls, 1))) * 0.5);
+  font-size: calc(var(--tt-title, calc(72px * var(--ts, 1) * var(--ls, 1))) * 0.56);
   line-height: 1;
+  text-shadow: 0 0.05em 0 var(--shade);
 }
 .tt-line-b {
   color: var(--score);
   font-size: var(--tt-title, calc(72px * var(--ts, 1) * var(--ls, 1)));
   line-height: 0.9;
+  text-shadow: none;
 }
 .tt-w {
   display: inline-block;
   transform-origin: 0 100%;
+}
+/* The gold is a background cut to the letters (the box is a little wider than the word, for the italic's lean); the
+   colour stays gold for whatever cannot clip a background to text. */
+.tt-w-b {
+  margin-right: -0.1em;
+  padding: 0.02em 0.1em 0.04em 0;
+  background: linear-gradient(180deg, var(--tt-gold-1) 12%, var(--tt-gold-2) 50%, var(--tt-gold-3) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0.035em 0 var(--tt-gold-shade)) drop-shadow(0 0.07em 0.09em var(--shade));
+}
+.tt-title::after {
+  content: '';
+  display: block;
+  box-sizing: border-box;
+  width: 74%;
+  height: 0.34em;
+  margin: 0.08em 0 -0.22em 14%;
+  border-top: 0.09em solid var(--tt-swoosh);
+  border-radius: 50%;
+  transform: rotate(-1.5deg);
 }
 @keyframes tt-slam {
   0% {
@@ -190,7 +229,8 @@
   animation-delay: calc(var(--i, 0) * var(--t-reveal) * 0.12);
 }
 
-/* ---- The menu: rows of slanted plates. ---- */
+/* ---- The menu: rows of slanted plates. A plate is two layers behind a rectangular button: its rim (::before, the
+   whole slanted box) and, over that, its fill (::after, 2px inside it, the same slant). ---- */
 .tt-menu {
   display: grid;
   gap: 10px;
@@ -205,12 +245,21 @@
 .tt-plate {
   --h: 2.8em;
   --s: calc(var(--h) * var(--slant));
+  --k: calc(2px * var(--slant)); /* how far the slant moves across the rim's 2px */
+  --tt-fill: var(--tt-slab);
+  --tt-rim: var(--tt-edge);
+  --tt-inner: polygon(
+    calc(var(--s) - var(--k)) 0,
+    calc(100% - var(--k)) 0,
+    calc(100% - var(--s) + var(--k)) 100%,
+    var(--k) 100%
+  );
   position: relative;
   isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4em;
+  gap: 0.5em;
   box-sizing: border-box;
   max-width: 100%;
   min-height: var(--h);
@@ -225,39 +274,33 @@
   text-align: center;
   text-transform: uppercase;
 }
+.tt-plate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--tt-fill);
+  clip-path: var(--tt-inner);
+  transition: background-color var(--t-hover);
+}
 .tt-plate::before {
   content: '';
   position: absolute;
   inset: -2px;
-  z-index: -1;
-  background: var(--panel-2);
+  z-index: -3;
+  background: var(--tt-rim);
   clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
   transition: background-color var(--t-hover);
-}
-/* A gold bar along the plate's foot grows under the pointer and under focus. */
-.tt-plate::after {
-  content: '';
-  position: absolute;
-  left: -2px;
-  right: calc(var(--s) - 2px);
-  bottom: -2px;
-  height: 4px;
-  background: var(--score);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  transition: transform var(--t-hover) var(--ease-game);
 }
 .tt-plate:hover:not(:disabled) {
   background: none;
   filter: none;
 }
-.tt-plate:is(:hover, :focus-visible)::before,
-.tt-pad .tt-plate:focus::before {
-  background: var(--panel-3);
-}
-.tt-plate:is(:hover, :focus-visible)::after,
-.tt-pad .tt-plate:focus::after {
-  transform: none;
+/* Under the pointer and under focus the plate lights and its rim turns gold. */
+.tt-plate:is(:hover, :focus-visible),
+.tt-pad .tt-plate:focus {
+  --tt-fill: var(--tt-slab-lit);
+  --tt-rim: var(--score);
 }
 .tt-plate:focus-visible,
 .tt-pad .tt-plate:focus {
@@ -265,79 +308,94 @@
   outline-offset: 3px;
 }
 /* New season while its start form is open: an inverted plate, as the open tab is; never the purple fill. */
-.tt-plate[aria-expanded='true'] {
+.tt-plate[aria-expanded='true'],
+.tt-plate[aria-expanded='true']:is(:hover, :focus-visible) {
+  --tt-fill: var(--ink);
+  --tt-rim: var(--ink);
   color: var(--page);
 }
-.tt-plate[aria-expanded='true']::before,
-.tt-plate[aria-expanded='true']:is(:hover, :focus-visible)::before {
-  background: var(--ink);
-}
-/* The way forward: the screen's one purple plate, pointed at its far end. Focus keeps its purple (the ring and the
-   gold bar show it); only the pointer brightens it. */
-.tt-plate.primary {
+/* The way forward: the screen's one purple plate, in a gold rim. Focus keeps its purple (the ring shows it); only the
+   pointer brightens it. */
+.tt-plate.primary,
+.tt-pad .tt-plate.primary:focus {
+  --tt-rim: var(--score);
   background: none;
   color: var(--on-accent);
 }
-.tt-plate.primary::before,
-.tt-pad .tt-plate.primary:focus::before {
-  background: var(--accent);
-  clip-path: polygon(var(--s) 0, calc(100% - 0.9em) 0, 100% 50%, calc(100% - 0.9em) 100%, 0 100%);
+.tt-plate.primary::after,
+.tt-pad .tt-plate.primary:focus::after {
+  background: var(--accent) linear-gradient(180deg, var(--tt-lead-1), var(--tt-lead-2));
 }
-.tt-plate.primary:hover::before {
-  background: var(--accent-hover);
+.tt-plate.primary:hover::after {
+  filter: brightness(1.14);
 }
-.tt-plate.primary::after {
-  right: 0.9em;
+.tt-plate.primary:is(:hover, :focus-visible),
+.tt-pad .tt-plate.primary:focus {
+  --tt-rim: var(--tt-gold-1);
 }
 .tt-plate.secondary {
   border-color: transparent;
 }
+/* A plate's line icon, and the way forward's double chevron. */
+.tt-ico,
 .tt-chev {
   flex: none;
-  width: 1.1em;
-  height: 1.1em;
+  width: 1.2em;
+  height: 1.2em;
   fill: none;
   stroke: currentColor;
-  stroke-width: 3;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* The lead tile: the way forward's name over the game it leads to. */
+.tt-plate > .tt-chev {
+  color: var(--score);
+  stroke-width: 3.6;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}
+.tt-label {
+  min-width: 0;
+}
+/* The lead tile: the way forward's name over the game it leads to, the chevrons at its far end. */
 .tt-lead {
-  --h: 4.6em;
+  --h: 4.3em;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-content: center;
   justify-content: stretch;
-  gap: 0.15em 0.6em;
+  gap: 0.2em 0.6em;
   width: 100%;
-  padding-right: 1.4em;
+  padding-left: calc(var(--s) + 0.9em);
+  padding-right: calc(var(--s) + 0.9em);
   text-align: left;
   font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
 }
 .tt-lead-name {
-  font: italic 900 calc(34px * var(--ts, 1) * var(--ls, 1)) / 0.95 var(--display);
+  font: italic 900 calc(36px * var(--ts, 1) * var(--ls, 1)) / 0.95 var(--display);
   letter-spacing: 0.02em;
+  text-shadow: 0 0.05em 0 var(--shade);
 }
 .tt-lead-game {
   grid-column: 1;
-  font: 600 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
-  letter-spacing: 0;
+  color: var(--on-accent);
+  font: 600 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  letter-spacing: 0.01em;
   text-transform: none;
 }
 .tt-lead > .tt-chev {
   grid-area: 1 / 2 / span 2;
   align-self: center;
-  width: 1.5em;
-  height: 1.5em;
+  width: 2em;
+  height: 2em;
 }
 /* The gold light sweep along the lead plate, now and then (titleReel.js): one flat bar crossing it once. */
 .tt-shine {
   position: absolute;
-  inset: -2px;
+  inset: 0;
   z-index: -1;
   overflow: hidden;
-  clip-path: polygon(var(--s) 0, calc(100% - 0.9em) 0, 100% 50%, calc(100% - 0.9em) 100%, 0 100%);
+  clip-path: var(--tt-inner);
   pointer-events: none;
 }
 .tt-shine::before {
@@ -366,37 +424,31 @@
   animation: tt-glint var(--t-feedback) var(--ease-game) both;
 }
 .tt-alt {
+  --h: 3em;
   flex: 1 1 0;
+  font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
   white-space: nowrap;
 }
-/* The quiet row: small upright plates, set tight enough that all six (Quit the last) stand on one line in a 1440 px
-   window and in two on a phone upright, so Quit never adds a row. */
-.tt-quiet-plate {
+/* The tools (How to play to Quit, the last): small upright plates here, six to a line or two; a laptop lays them out
+   as one bar along the foot (title.full.css). The sheet's Back is the same small plate. */
+.tt-quiet-plate,
+.tt-back {
   --h: 2.9em;
+  --tt-rim: var(--line-2);
   flex: 0 1 auto;
+  gap: 0.45em;
   padding-inline: calc(var(--s) + 0.35em);
   color: var(--ink);
   font: 700 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
   letter-spacing: 0.03em;
 }
-.tt-quiet-plate::before {
-  background: var(--panel);
-}
-.tt-quiet-plate::after {
-  height: 3px;
-}
 .tt-quiet-plate[hidden] {
   display: none;
 }
 .tt-quiet-plate[aria-pressed='true'] {
+  --tt-fill: var(--selected-bg);
+  --tt-rim: var(--selected-line);
   color: var(--selected-ink);
-}
-.tt-quiet-plate[aria-pressed='true']::before {
-  background: var(--selected-bg);
-}
-.tt-quiet-plate[aria-pressed='true']::after {
-  background: var(--selected-line);
-  transform: none;
 }
 
 /* ---- The start form, as a sheet: a panel with a gold edge, the name, two rows of choice plates and the button. ---- */
@@ -430,8 +482,11 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
-.tt-sheet-head .tt-quiet-plate::before {
-  background: var(--panel-3);
+.tt-sheet-head .tt-back {
+  --tt-fill: var(--panel-3);
+}
+.tt-sheet-head .tt-back:is(:hover, :focus-visible) {
+  --tt-fill: var(--line-2);
 }
 /* The end screen (Quit, where the browser keeps the window open) stands in the same place, in the same panel. */
 .tt-end-line {
@@ -582,14 +637,15 @@
   justify-content: space-between;
   width: 100%;
   margin-top: 2px;
-  padding-right: 1.5em;
   font: italic 900 calc(24px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
 }
 
-/* ---- The lower third: whose move, and the move, on two plates. It arrives once each time the move changes. ---- */
+/* ---- The lower third: whose move on a gold tag, and the move on a dark slab that ends in a purple and a gold slash.
+   It arrives once each time the move changes. ---- */
 .tt-third {
   display: grid;
-  justify-items: start;
+  grid-template-columns: auto auto;
+  justify-content: start;
   pointer-events: none;
 }
 .tt-third[hidden] {
@@ -602,12 +658,14 @@
 .tt-third-who {
   position: relative;
   z-index: 1;
-  margin: 0 0 -2px 1.4em;
-  padding: 3px 1.2em 3px 0.9em;
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 0 0 -3px 2.4em;
+  padding: 4px 1.3em 4px 1.1em;
   background: var(--score);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 0.5em) 100%, 0 100%);
+  clip-path: polygon(0.5em 0, 100% 0, calc(100% - 0.5em) 100%, 0 100%);
   color: var(--on-score);
-  font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  font: italic 800 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -616,14 +674,36 @@
 }
 .tt-third-move {
   --s: calc(1.5em * var(--slant));
-  padding: 0.14em calc(var(--s) + 0.6em) 0.18em calc(var(--s) + 0.5em);
-  background: var(--page);
+  padding: 0.16em calc(var(--s) + 0.6em) 0.2em calc(var(--s) + 0.55em);
+  background: var(--tt-slab);
   clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
   color: var(--ink);
   font: italic 900 var(--tt-third, calc(40px * var(--ts, 1) * var(--ls, 1))) / 1 var(--display);
   letter-spacing: 0.02em;
   text-transform: uppercase;
   text-wrap: balance;
+}
+/* The slashes after the slab, a purple one and a gold one at its slant: a part of the plate, so the box titleReel.js
+   measures holds them. */
+.tt-third-slash {
+  position: relative;
+  width: 1.15em;
+  font-size: var(--tt-third, calc(40px * var(--ts, 1) * var(--ls, 1)));
+}
+.tt-third-slash::before,
+.tt-third-slash::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(0.12em - 0.68em * var(--slant));
+  width: 0.4em;
+  background: var(--tt-edge);
+  transform: skewX(var(--tt-skew));
+}
+.tt-third-slash::after {
+  left: calc(0.64em - 0.68em * var(--slant));
+  background: var(--score);
 }
 @keyframes tt-third-in {
   0% {
@@ -640,16 +720,30 @@
   animation: tt-third-in var(--t-screen) var(--ease-game) both;
 }
 
-/* ---- The disclaimer: small, always there. ---- */
+/* ---- The disclaimer: small, always there, a gold rule either side of it. ---- */
 .tt-foot {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2em;
   margin: 0;
   padding: 0;
   border: 0;
   color: var(--ink);
-  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+  font: italic 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
   letter-spacing: 0.05em;
+  text-align: center;
   text-transform: uppercase;
+}
+.tt-foot > span {
+  min-width: 0;
+}
+.tt-foot::before,
+.tt-foot::after {
+  content: '';
+  flex: 0 1 clamp(24px, 7vw, 110px);
+  height: 1px;
+  background: var(--score);
 }
 
 /* ---- Leaving (Continue, Start): the words and the scrim go while the camera flies in; with reduced motion there is

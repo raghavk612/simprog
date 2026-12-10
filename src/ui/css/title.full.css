@@ -1,33 +1,91 @@
-/* The title screen on a laptop (title.css holds what both layouts share): the logo plate at the top left, the title and
-   the menu down the left over a scrim that fades into the gym, the start form's sheet in the menu's place, the lower third
-   at the bottom right, where the dribbler is. The left column is as wide as the menu's widest row (the quiet row on
-   one line), up to about half the window; past that the quiet row wraps. */
+/* The title screen on a laptop (title.css holds what both layouts share): a deep purple panel down the left, fading
+   into the gym at the slant, with a band of jersey mesh in its top corner behind a thin gold rule. On it the brand
+   lockup, the title, the lead tile and the secondary plates; the tools are one dark bar across the foot with the
+   disclaimer under it; the lower third stands at the bottom right, above the bar. The start form's sheet takes the
+   plates' place. The left column is as wide as its widest piece (the title, as a rule), up to about half the window. */
 :root[data-mode='full'] .tt {
-  /* the title follows the window, wide or short, and never crowds the menu off a short one */
+  /* the title and the brand follow the window, wide or short, and never crowd the menu off a short one */
   --tt-title: clamp(
     calc(12px * var(--ts, 1) * var(--ls, 1)),
-    max(min(6.6vw, 13.5vh), 44px),
+    max(min(7.2vw, 12.5vh), 44px),
     calc(112px * var(--ts, 1) * var(--ls, 1))
   );
+  --tt-brand: clamp(
+    calc(12px * var(--ts, 1) * var(--ls, 1)),
+    min(1.33vw, 2.1vh),
+    calc(19px * var(--ts, 1) * var(--ls, 1))
+  );
+  --tt-word: clamp(
+    calc(12px * var(--ts, 1) * var(--ls, 1)),
+    min(6.4vw, 10vh),
+    calc(92px * var(--ts, 1) * var(--ls, 1))
+  );
+  --tt-crest: clamp(56px, min(10.8vw, 17vh), 160px);
   --tt-third: clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), max(2.8vw, 26px), 44px);
+  --tt-gap: clamp(14px, 2vh, 20px);
   display: grid;
   grid-template:
-    'brand .' auto 'title .' 1fr 'menu sheet' auto 'foot foot' auto / fit-content(min(700px, 52vw))
+    'brand .' auto 'title .' 1fr 'lead third' auto 'alt third' auto 'bar bar' auto 'foot foot' auto / fit-content(
+      min(700px, 52vw)
+    )
     minmax(0, 1fr);
-  gap: clamp(10px, 2.2vh, 22px) clamp(16px, 2.4vw, 36px);
-  padding: clamp(16px, 3.4vh, 36px) var(--tt-pad) clamp(12px, 2.4vh, 24px);
+  gap: var(--tt-gap) clamp(16px, 2.4vw, 36px);
+  padding: clamp(14px, 3vh, 32px) var(--tt-pad) clamp(10px, 1.8vh, 18px);
 }
+/* The panel: purple from the left edge, gone by the middle of the window so the court and the players stay in view;
+   the foot is darkened under the bar and the disclaimer. */
 :root[data-mode='full'] .tt > .ka-scrim {
   background:
+    linear-gradient(0deg, color-mix(in srgb, var(--page) 82%, transparent) 0%, transparent 22%),
     linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--page) 94%, transparent) 0%,
-      color-mix(in srgb, var(--page) 84%, transparent) 26%,
-      color-mix(in srgb, var(--page) 36%, transparent) 46%,
-      transparent 62%
+      102deg,
+      color-mix(in srgb, var(--tt-panel) 96%, transparent) 0%,
+      color-mix(in srgb, var(--tt-panel) 90%, transparent) 20%,
+      color-mix(in srgb, var(--tt-panel) 72%, transparent) 35%,
+      color-mix(in srgb, var(--tt-panel-deep) 38%, transparent) 47%,
+      transparent 60%
     ),
-    linear-gradient(0deg, color-mix(in srgb, var(--page) 78%, transparent) 0%, transparent 20%),
-    linear-gradient(180deg, color-mix(in srgb, var(--page) 55%, transparent) 0%, transparent 16%);
+    linear-gradient(180deg, color-mix(in srgb, var(--page) 50%, transparent) 0%, transparent 14%);
+}
+/* The mesh: two offset grids of small dark holes on a lighter purple, in the panel's top left corner, cut along a
+   diagonal; the gold rule runs down that cut. Decoration only: nothing is read on it but the crest. */
+:root[data-mode='full'] .tt > .ka-scrim::before,
+:root[data-mode='full'] .tt > .ka-scrim::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 40vw;
+  height: 56vh;
+}
+:root[data-mode='full'] .tt > .ka-scrim::before {
+  background:
+    radial-gradient(
+        circle,
+        color-mix(in srgb, var(--tt-panel-deep) 85%, transparent) 1.2px,
+        transparent 1.9px
+      )
+      0 0 / 7px 7px,
+    radial-gradient(
+        circle,
+        color-mix(in srgb, var(--tt-panel-deep) 85%, transparent) 1.2px,
+        transparent 1.9px
+      )
+      3.5px 3.5px / 7px 7px,
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--tt-edge) 46%, transparent),
+      color-mix(in srgb, var(--tt-panel) 30%, transparent) 70%
+    );
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+:root[data-mode='full'] .tt > .ka-scrim::after {
+  background: linear-gradient(
+    to bottom right,
+    transparent calc(50% - 2px),
+    var(--score) calc(50% - 2px) 50%,
+    transparent 50%
+  );
+  opacity: 0.85;
 }
 :root[data-mode='full'] .tt-brand {
   grid-area: brand;
@@ -37,43 +95,107 @@
   grid-area: title;
   align-self: end;
 }
+/* The menu spans the lead tile's row to the bar's and both columns, on the page's own tracks: its first two rows
+   keep to the left column, its tools run the window's width. */
 :root[data-mode='full'] .tt-menu {
-  grid-area: menu;
-  align-self: end;
+  grid-area: lead-start / 1 / bar-end / -1;
+  grid-template-rows: subgrid;
+  grid-template-columns: subgrid;
+  gap: var(--tt-gap) 0;
+}
+:root[data-mode='full'] :is(.tt-row-lead, .tt-row-alt) {
+  grid-column: 1;
+  gap: 12px;
+}
+/* The bar: one dark slab with slanted ends and a purple line along its top and foot. A tool is a flat stretch of it,
+   its icon before its name, a thin gold line between one and the next; under the pointer or focus it lights and a
+   gold bar grows along its foot. */
+:root[data-mode='full'] .tt-row-quiet {
+  --s: calc(3.2em * var(--slant));
+  position: relative;
+  isolation: isolate;
+  grid-column: 1 / -1;
+  justify-content: space-evenly;
+  gap: 0;
+  padding: 2px calc(var(--s) + 0.4em);
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='full'] .tt-row-quiet::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-block: 1px solid var(--tt-edge);
+  background: color-mix(in srgb, var(--tt-slab) 92%, transparent);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+:root[data-mode='full'] .tt-quiet-plate {
+  --h: 3.2em;
+  --tt-fill: transparent;
+  flex: 1 1 auto;
+  gap: 0.75em;
+  padding-inline: 0.9em;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+  letter-spacing: 0.05em;
+}
+:root[data-mode='full'] .tt-quiet-plate::after {
+  inset: 2px 1px;
+  clip-path: none;
+}
+:root[data-mode='full'] .tt-quiet-plate::before {
+  inset: calc(50% - 0.7em) auto calc(50% - 0.7em) -1px;
+  z-index: -1;
+  width: 1px;
+  background: var(--score);
+  clip-path: none;
+}
+:root[data-mode='full'] .tt-quiet-plate:first-child::before {
+  display: none;
+}
+:root[data-mode='full'] .tt-quiet-plate:is(:hover, :focus-visible),
+:root[data-mode='full'] .tt-pad .tt-quiet-plate:focus {
+  --tt-fill: var(--tt-slab-lit);
+  box-shadow: inset 0 -3px 0 var(--score);
+}
+:root[data-mode='full'] .tt-quiet-plate[aria-pressed='true'] {
+  --tt-fill: var(--selected-bg);
+  box-shadow: inset 0 -3px 0 var(--selected-line);
+}
+:root[data-mode='full'] .tt-quiet-plate > .tt-ico {
+  width: 1.55em;
+  height: 1.55em;
 }
 /* The sheet stands in the menu's place while it is open (title.css hides the plates it replaces), so the dribbler
-   keeps the room the menu left him. */
+   keeps the room the menu left him. It is taller than the plates: it takes the title's room too, under the brand,
+   and the title waits until it closes (the sheet's own heading names it). */
 :root[data-mode='full'] .tt-sheet {
-  grid-area: menu;
+  grid-area: title-start / 1 / bar-end / 2;
   align-self: end;
   justify-self: start;
   width: min(460px, 100%);
 }
+:root[data-mode='full'] .tt-form .tt-title {
+  visibility: hidden;
+}
 :root[data-mode='full'] .tt-foot {
   grid-area: foot;
+  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
+  letter-spacing: 0.34em;
 }
+/* The lower third: beside the plates, its foot on the secondary plates' line, just above the bar. */
 :root[data-mode='full'] .tt-third {
-  position: fixed;
-  right: var(--tt-pad);
-  bottom: clamp(12px, 2.4vh, 24px);
-  justify-items: end;
-}
-:root[data-mode='full'] .tt-third-who {
-  margin: 0 1.4em -2px 0;
+  grid-area: lead-start / 2 / alt-end / 3;
+  align-self: end;
+  justify-self: end;
 }
 /* A long name takes two lines rather than reach across the gym toward him. */
 :root[data-mode='full'] .tt-third-move {
-  max-width: 27vw;
+  max-width: 30vw;
 }
 /* When the corner would cover him (titleReel.js placeThird), the plate stands in the menu's column under the brand,
-   where the camera never puts him, reading from the left like the column. */
+   where the camera never puts him. */
 :root[data-mode='full'] .tt-third[data-spot='side'] {
-  position: static;
   grid-area: title;
   align-self: start;
   justify-self: start;
-  justify-items: start;
-}
-:root[data-mode='full'] .tt-third[data-spot='side'] .tt-third-who {
-  margin: 0 0 -2px 1.4em;
 }

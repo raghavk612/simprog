@@ -79,6 +79,8 @@ function titleNow(panelShare) {
     title: box(main.querySelector('h1')),
     titleText: main.querySelector('h1').textContent.replace(/\s+/g, ' ').trim(),
     lead: box(main.querySelector('.tt-lead')),
+    alt: box(main.querySelector('.tt-row-alt')),
+    tools: box(main.querySelector('.tt-row-quiet')),
     menu: box(main.querySelector('.tt-menu')),
     plates,
     foot: box(main.querySelector('footer')),
@@ -110,8 +112,10 @@ function menuNow() {
       .filter(
         b =>
           getComputedStyle(b).backgroundColor === accent ||
-          (getComputedStyle(b, '::before').content !== 'none' &&
-            getComputedStyle(b, '::before').backgroundColor === accent),
+          ['::before', '::after'].some(
+            p =>
+              getComputedStyle(b, p).content !== 'none' && getComputedStyle(b, p).backgroundColor === accent,
+          ),
       )
       .map(b => b.dataset.action ?? b.type),
     primaries: [...document.querySelectorAll('#app .landing .primary')]
@@ -474,8 +478,15 @@ const layout = (name, viewport, touch, lay) => ({
 
 export const scenarios = [
   layout('on a laptop (1440 × 900)', DESKTOP, false, (t, h) => {
-    h.check(t.menu.right < t.w * 0.5, `the menu keeps to the left (${Math.round(t.menu.right)})`);
+    h.check(
+      t.lead.right < t.w * 0.5 && t.alt.right < t.w * 0.5,
+      `the lead tile and the secondary plates keep to the left (${Math.round(t.lead.right)}, ${Math.round(t.alt.right)})`,
+    );
     h.check(t.title.bottom <= t.menu.top + 1, 'under the title');
+    h.check(
+      t.tools.w > t.w * 0.85 && t.tools.top >= t.alt.bottom && t.tools.bottom <= t.foot.top + 1,
+      `the tools are one bar across the foot, over the disclaimer (${Math.round(t.tools.w)} wide)`,
+    );
     h.check(
       t.plates.length === 8,
       `eight plates: the pause is away while reduced motion holds the gym (${t.plates.length})`,
@@ -554,7 +565,7 @@ export const scenarios = [
       for (const a of QUIET.slice(1)) await step('ArrowRight', a, 'along the quiet row');
       await step('ArrowDown', 'quit', 'the last row holds');
       await step('ArrowUp', 'demo-start', 'up to the plate above');
-      await step('ArrowDown', 'settings', 'down to the plate that starts nearest');
+      await step('ArrowDown', 'credits', 'down to the plate that starts nearest');
       await step('ArrowUp', 'demo-start', 'and up again');
       await step('ArrowUp', 'continue', 'and to Continue');
       await step('ArrowUp', 'continue', 'the top holds');

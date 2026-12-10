@@ -175,8 +175,7 @@ export default {
   level: { rookie: 'सी टीम', standard: 'JV', elite: 'वार्सिटी' },
   difficulty: { rookie: 'सी टीम', standard: 'जूनियर वार्सिटी (JV)', elite: 'वार्सिटी' },
   landing: {
-    school: 'Lake Washington',
-    program: 'बास्केटबॉल प्रोग्राम',
+    school: 'Lake Washington High School',
     titleA: 'चैंपियनशिप की',
     titleB: 'राह।',
     name: 'आपका नाम, कोच',
@@ -215,6 +214,7 @@ export default {
       stepbackJumper: 'स्टेप-बैक जम्पर',
     },
     quit: 'बाहर निकलें',
+    sport: 'बास्केटबॉल',
   },
   home: {
     leaders: 'सीज़न के शीर्ष खिलाड़ी',

@@ -166,8 +166,7 @@ export default {
   level: { rookie: 'C 队', standard: 'JV', elite: 'Varsity' },
   difficulty: { rookie: 'C 队', standard: 'Junior Varsity（JV）', elite: 'Varsity' },
   landing: {
-    school: 'Lake Washington',
-    program: '篮球项目',
+    school: 'Lake Washington High School',
     titleA: '通往',
     titleB: '冠军之路。',
     name: '教练，请输入你的名字',
@@ -206,6 +205,7 @@ export default {
       stepbackJumper: '后撤步跳投',
     },
     quit: '退出',
+    sport: '篮球',
   },
   home: {
     leaders: '赛季数据榜',

@@ -175,8 +175,7 @@ export default {
   level: { rookie: 'Cチーム', standard: 'JV', elite: 'バーシティ' },
   difficulty: { rookie: 'Cチーム', standard: 'ジュニアバーシティ（JV）', elite: 'バーシティ' },
   landing: {
-    school: 'Lake Washington',
-    program: 'バスケットボールプログラム',
+    school: 'Lake Washington High School',
     titleA: 'チャンピオンシップへの',
     titleB: '道。',
     name: 'コーチの名前',
@@ -215,6 +214,7 @@ export default {
       stepbackJumper: 'ステップバックジャンパー',
     },
     quit: '終了',
+    sport: 'バスケットボール',
   },
   home: {
     leaders: 'シーズンリーダー',

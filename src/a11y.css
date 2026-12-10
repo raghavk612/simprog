@@ -34,7 +34,9 @@
    theme.css belongs here (tests/theme.test.js checks). */
 :is(:lang(ja), :lang(zh), :lang(hi), .a11y-font-modern, .a11y-font-readable)
   :is(
+    .tt-brand .gb-word,
     .tt-school,
+    .tt-sport,
     .tt-title,
     .tt-plate,
     .tt-lead-name,
@@ -2478,13 +2480,37 @@ dialog:has(.settings) .modal-content {
 
 /* ---- The title screen in high contrast (ui/css/title.css): 7:1 everywhere. Every word over the gym stands on its own
    black box; a plate is a black rectangle with a white edge, the way forward and a picked choice white with black
-   words; the scrim is darker; the wipe, the light sweep and the bars under the plates go. ---- */
+   words; the panel is black, without its mesh and rule; the title's gold is flat; the wipe, the light sweep, the
+   swoosh, the bar's slab and the rules beside the disclaimer go. ---- */
 .a11y-high-contrast .tt-plate::before,
 .a11y-high-contrast .tt-plate::after,
 .a11y-high-contrast .tt-opt-face::before,
-.a11y-high-contrast .tt-brand::after,
-.a11y-high-contrast :is(.tt-shine, .tt-fx) {
+.a11y-high-contrast .tt > .ka-scrim::before,
+.a11y-high-contrast .tt > .ka-scrim::after,
+.a11y-high-contrast .tt-title::after,
+.a11y-high-contrast .tt-row-quiet::before,
+.a11y-high-contrast .tt-foot::before,
+.a11y-high-contrast .tt-foot::after,
+.a11y-high-contrast :is(.tt-shine, .tt-fx, .tt-third-slash) {
   display: none;
+}
+.a11y-high-contrast .tt-w-b {
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+  filter: none;
+}
+.a11y-high-contrast :is(.tt-line, .tt-brand .gb-word, .tt-lead-name) {
+  text-shadow: none;
+}
+.a11y-high-contrast .tt-mark {
+  filter: none;
+}
+.a11y-high-contrast .tt-row-quiet {
+  gap: 6px;
+}
+.a11y-high-contrast .tt-plate > .tt-chev {
+  color: inherit;
 }
 .a11y-high-contrast .tt-plate,
 .a11y-high-contrast .tt-opt-face {
@@ -2503,10 +2529,10 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .tt-plate:is(:hover, :focus-visible) {
   text-decoration: underline;
 }
-.a11y-high-contrast .tt-brand::before {
-  background: var(--page);
-  clip-path: none;
+.a11y-high-contrast .tt-brand {
+  padding: 4px 10px 4px 4px;
   border: 2px solid var(--ink);
+  background: var(--page);
 }
 .a11y-high-contrast :is(.tt-w, .tt-foot, .tt-third-move) {
   background: var(--page);
@@ -2517,11 +2543,13 @@ dialog:has(.settings) .modal-content {
 }
 .a11y-high-contrast .tt-third-who {
   background: var(--ink);
+  clip-path: none;
   color: var(--page);
 }
 .a11y-high-contrast .tt-third-move {
   clip-path: none;
   border: 2px solid var(--ink);
+  background: var(--page);
 }
 .a11y-high-contrast .tt-sheet {
   border: 2px solid var(--ink);
@@ -2532,10 +2560,18 @@ dialog:has(.settings) .modal-content {
   .tt-plate::before,
   .tt-plate::after,
   .tt-opt-face::before,
-  .tt-brand::before,
-  .tt-brand::after,
-  :is(.tt-shine, .tt-fx) {
+  .tt > .ka-scrim::before,
+  .tt > .ka-scrim::after,
+  .tt-title::after,
+  .tt-row-quiet::before,
+  :is(.tt-shine, .tt-fx, .tt-third-slash) {
     display: none;
+  }
+  .tt-w-b {
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
   }
   .tt-plate,
   .tt-opt-face {
