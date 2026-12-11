@@ -20,7 +20,10 @@ procedural textures (numpy + Pillow).
 `locker-room.html` with the same Three.js: a wide room seen from head height, lockers down both walls and across the
 back with purple light bays, the trophy case near the camera, the benches and towel, rows of ceiling lights and purple
 bars over the back lockers, a glossy hardwood floor (procedural
-planks) and the rug, with the Kangs mark from `public/images/kangs-logo.png` printed on it. Things are placed by where
+planks) and the rug, with the Kangs mark from `public/images/kangs-logo.png` printed on it. The rug is the room's lit
+centrepiece: the mark's pink edge and lines and a line of gold down its border glow (the rug's emissive map, `rugGlow`,
+which the bloom spreads), a soft purple spot falls on the mark from the ceiling (`rugSpot`), and a purple halo lies on
+the floor round it (`rugHalo`). Things are placed by where
 they fall in the picture, so the open parts of the page (the band above the mood board, the left edge, the lower
 right) show the trophy case, the back wall and the rug. The page's own SVG hangs the mark on the back wall
 (`src/ui/views/lockerScene.js`). To re-render, from the repo's root:

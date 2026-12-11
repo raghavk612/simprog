@@ -15,7 +15,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const P = Object.assign(
   { w: 1671, h: 867, ew: 2559, eh: 1250, scale: 1.5, fov: 42, camY: 2.0, pitch: 16.6, camX: 0, camZ: 3.2, yaw: 13, exposure: 1.2, bloom: 0.5,
-    logoDX: 0, logoDY: 0, caseZ0: 0.6, caseZ1: -0.5, cupZ: -0.2, ballZ: -0.14, earY: 686, noseY: 716, tailY: 758, logoShrink: 0.7, rugX: 930, rugY: 648 },
+    rugGlow: 1.05, rugSpot: 16, rugHalo: 0.6, logoDX: 0, logoDY: 0, caseZ0: 0.6, caseZ1: -0.5, cupZ: -0.2, ballZ: -0.14, earY: 686, noseY: 716, tailY: 758, logoShrink: 0.7, rugX: 930, rugY: 648 },
   JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}')),
 );
 // w by h is the frame the page was laid out against (the part behind the Locker room's UI at 1671 px wide); the
@@ -109,7 +109,8 @@ function woodRoughTex() {
   return c;
 }
 async function rugTex() {
-  // the rug, 3 by 2 units of the canvas: carpet pile, a gold border, and the team's mark printed on it
+  // the rug, 3 by 2 units of the canvas: carpet pile, a gold border, and the team's mark printed on it. Returns the
+  // print and what of it is lit (the rug's emissive map): the mark's pink edge and lines and the border, as LED piping
   const c = canvas(3072, 2048), g = c.getContext('2d');
   g.fillStyle = '#2c0544'; g.fillRect(0, 0, c.width, c.height);
   const img = g.getImageData(0, 0, c.width, c.height), d = img.data;
@@ -138,6 +139,25 @@ async function rugTex() {
   g.putImageData(img2, 0, 0);
   // gold border
   g.strokeStyle = '#b8861f'; g.lineWidth = 34; g.strokeRect(60, 60, c.width - 120, c.height - 120);
+  // what glows: the edge round the mark, the mark over it (its purple body next to nothing, its pink lines bright), and
+  // a line of gold down the middle of the border; then the same again, blurred, as the light they throw on the pile
+  const lit = canvas(c.width, c.height), lg = lit.getContext('2d');
+  lg.fillStyle = '#000'; lg.fillRect(0, 0, lit.width, lit.height);
+  lg.drawImage(edge, lx, ly); lg.drawImage(m, lx, ly);
+  lg.globalCompositeOperation = 'multiply'; lg.fillStyle = '#e294cc'; lg.fillRect(0, 0, lit.width, lit.height); // a hotter pink than the print's
+  lg.globalCompositeOperation = 'source-over';
+  lg.strokeStyle = '#ff9d1a'; lg.lineWidth = 16; lg.strokeRect(60, 60, c.width - 120, c.height - 120);
+  const soft = canvas(c.width, c.height), sg = soft.getContext('2d');
+  sg.filter = 'blur(28px)'; sg.drawImage(lit, 0, 0);
+  lg.globalCompositeOperation = 'lighter'; lg.globalAlpha = 0.35; lg.drawImage(soft, 0, 0);
+  return { print: c, lit };
+}
+function haloTex(inner, pad) {
+  // the rug's light on the floor round it: a soft purple edge, brightest at the rug (inner of the canvas, pad round it)
+  const c = canvas(1024, 1024), g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024);
+  g.filter = `blur(${pad * 0.42}px)`;
+  g.fillStyle = '#8a2cff'; g.fillRect(pad, pad, inner[0], inner[1]);
   return c;
 }
 function ballTex() {
@@ -360,7 +380,7 @@ for (const [x0, x1, towel] of [[660, 920, true], [1100, 1370, false]]) {
   for (const [f, t] of pts) for (const k of [0, 1]) { num += (f[k] - mf[k]) * (t[k] - mt[k]); den += (f[k] - mf[k]) ** 2; }
   const sc = (num / den) * (P.logoShrink ?? 1);
   P.logoW = 581 * sc; P.logoX = mt[0] - sc * mf[0] - 40 + (P.logoDX ?? 0); P.logoY = mt[1] - sc * mf[1] - 40 + (P.logoDY ?? 0);
-  const rugCanvas = await rugTex();
+  const { print: rugCanvas, lit: rugLit } = await rugTex();
   if (P.debug) { // where the mark's box falls in the frame
     const lh = (P.logoW * 433) / 581, pts2 = [[0, 0], [P.logoW, 0], [0, lh], [P.logoW, lh], [P.logoW * 0.65, lh]].map(([x, y]) => {
       const tx = P.logoX + 40 + x, ty = P.logoY + 40 + y;
@@ -369,12 +389,22 @@ for (const [x0, x1, towel] of [[660, 920, true], [1100, 1370, false]]) {
     });
     console.log('logo box', JSON.stringify(pts2));
   }
-  const rug = new THREE.Mesh(new THREE.PlaneGeometry(RL, RD), std({ map: tex(rugCanvas), roughness: 0.97, color: '#ffffff' }));
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(RL, RD), std({ map: tex(rugCanvas), roughness: 0.97, color: '#ffffff', emissive: '#ffffff', emissiveMap: tex(rugLit), emissiveIntensity: P.rugGlow }));
   // place the plane's local x along u, local -y (its top edge to bottom) along v, lying on the floor
   const basis = new THREE.Matrix4().makeBasis(u, v.clone().negate(), new THREE.Vector3(0, 1, 0));
   rug.geometry.applyMatrix4(basis);
   rug.position.copy(corner).addScaledVector(u, RL / 2).addScaledVector(v, RD / 2); rug.position.y = 0.006;
   rug.receiveShadow = true; scene.add(rug);
+  // the rug as the room's lit centrepiece: a soft pool of light on the mark from above, and a purple halo on the
+  // floor round the rug (a plane under it, added to the floor's own colour)
+  const HALO = 1.1, hw = 1024 / (RL + 2 * HALO), hh = 1024 / (RD + 2 * HALO);
+  const haloMap = new THREE.CanvasTexture(haloTex([RL * hw, RD * hh], HALO * Math.min(hw, hh))); haloMap.colorSpace = THREE.SRGBColorSpace;
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(RL + 2 * HALO, RD + 2 * HALO), new THREE.MeshBasicMaterial({ map: haloMap, color: new THREE.Color('#ffffff').multiplyScalar(P.rugHalo), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
+  halo.geometry.applyMatrix4(basis);
+  halo.position.copy(rug.position).setY(0.003); scene.add(halo);
+  const markAt = corner.clone().addScaledVector(u, ((P.logoX + 40 + P.logoW / 2) / 3072) * RL).addScaledVector(v, ((P.logoY + 40 + (P.logoW * 433) / 581 / 2) / 2048) * RD);
+  const pool = new THREE.SpotLight('#c9a0ff', P.rugSpot, 9, 0.72, 1, 1.6);
+  pool.position.copy(markAt).setY(CEIL - 0.1); pool.target.position.copy(markAt); scene.add(pool, pool.target);
   window.__rug = { corner, u, v };
 }
 
