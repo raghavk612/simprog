@@ -44,20 +44,21 @@ test('every theme colour used in the stylesheets is defined', () => {
     for (const m of read(file).matchAll(/var\((--[a-z0-9-]+)/g))
       if (names.some(n => m[1].startsWith(n))) assert.ok(defined.has(m[1]), `${file}: ${m[1]}`);
 });
-test('no fading gradients: only flat colour blocks on jerseys, the timing ruler, the high-contrast stripes, the page header’s band, the scrim under words on drawings, the player card’s metal, the hold button’s fill, the Locker room’s fade into its floor, the title screen’s dress', () => {
+test('no fading gradients: only flat colour blocks on jerseys, the timing ruler, the high-contrast stripes, the page header’s band, the scrim under words on drawings, the player card’s metal, the hold button’s fill, the Locker room’s and the office’s fade into their floors, the title screen’s dress', () => {
   // .page-head / .ph-hero: the header band's purple tint and the render's fade into it;
   // .ka-scrim: the scrim that keeps a panel's words readable over its drawing (readability);
   // .pc-rim / .pc-face: the player card's metallic rim and face (the approved card look);
   // .lr-locker: a locker's rim, the same tier metal as the player card's (lockers.css);
   // .st-hold: the hold-to-unlock button's fill and its ring, which show how far the press has come (progress);
   // .lr-room: the Locker room's still plate, faded at its sides and foot into the floor, for a window wider or taller
+  // than it; .so-room: the same for the Staff page's office (staff.css), whose header's scrim is a .page-head rule
   // the title screen's dress, as the owner's mockup draws it (.references/2026-12-09-title-mockup), and no more of the
   //   title than that: .tt-w-a / .tt-w-b / .tt-brand .gb-word / .tt-lead.primary .tt-lead-name, its silver and gold
   //   words from top to foot; .tt-plate.primary and .tt-alt::after, the purple of its plates; .tt-brand::before and
   //   ::after, the panel's edge and its rule fading out (.ka-scrim covers the panel and its mesh). The start form, the
   //   tools bar, the lower third and the Back button are flat
   const allowed =
-    /\.shirt|\.timing-bar|a11y-high-contrast|\.page-head|\.ph-hero|\.ka-scrim|\.pc-rim|\.pc-face|\.lr-locker|\.st-hold|\.lr-room|\.tt-w-[ab]|\.tt-brand|\.tt-(lead|plate)\.primary|\.tt-alt::after/;
+    /\.shirt|\.timing-bar|a11y-high-contrast|\.page-head|\.ph-hero|\.ka-scrim|\.pc-rim|\.pc-face|\.lr-locker|\.st-hold|\.lr-room|\.so-room|\.tt-w-[ab]|\.tt-brand|\.tt-(lead|plate)\.primary|\.tt-alt::after/;
   for (const file of CSS_FILES) {
     const found = [...read(file).matchAll(/([^{}]*)\{([^{}]*gradient\([^{}]*)\}/g)].filter(
       m => !allowed.test(m[1]),
@@ -225,7 +226,7 @@ const darkBlock = /:root,\s*#arena[^{]*\{([^}]*)\}/.exec(theme)[1];
 const lightBlock = /html\.theme-light:not\(\.a11y-high-contrast\)\s*\{([^}]*)\}/.exec(theme)[1];
 const a11y = read('../src/a11y.css');
 // The high-contrast token blocks: on <html> and on each scope that keeps dark tokens of its own .
-const HC_HEAD = /html\.a11y-high-contrast,\s*html\.a11y-high-contrast :is\(([^)]*)\)\s*\{([^}]*)\}/;
+const HC_HEAD = /html\.a11y-high-contrast,\s*html\.a11y-high-contrast\s+:is\(([^)]*)\)\s*\{([^}]*)\}/;
 const hcBlock = HC_HEAD.exec(a11y)?.[2] ?? '';
 test('high contrast reaches every scope that keeps the dark tokens of its own, past its own declaration', () => {
   const scopes = /(:root,\s*#arena[^{]*)\{/

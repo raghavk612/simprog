@@ -338,7 +338,17 @@ kbd {
 /* ---- High contrast ---- */
 /* On <html> and on the scopes that keep the dark tokens of their own (theme.css): an inherited value never beats those. */
 html.a11y-high-contrast,
-html.a11y-high-contrast :is(#arena, .landing, body.live-match .content, .d3-stage) {
+html.a11y-high-contrast
+  :is(
+    #arena,
+    .landing,
+    body.live-match .content,
+    .so-scene ~ *,
+    body[data-view='staff'] .gbar,
+    body[data-view='staff'] .coach-card,
+    body[data-view='staff'] .coach-ring,
+    .d3-stage
+  ) {
   --muted: #ece6f5;
   --border: #fff;
   --purple: #e0cdff;
@@ -2614,6 +2624,12 @@ dialog:has(.settings) .modal-content {
    portrait and the medal), so a card is a plain box in an outline with its words: white on black, the figure in its
    session's colour (7:1 on black), the cost in gold. An owned card has a thick gold edge and its stamp a gold outline;
    a plate that cannot be pressed has a dashed one, and its reason keeps its tag. ---- */
+.a11y-high-contrast body[data-view='staff'] .workspace {
+  background-color: var(--page);
+}
+.a11y-high-contrast .so-scene {
+  display: none;
+}
 .a11y-high-contrast .sf-art {
   display: none;
 }
@@ -2680,6 +2696,8 @@ dialog:has(.settings) .modal-content {
   color: var(--ink);
 }
 @media (forced-colors: active) {
+  .so-scene,
+  body[data-view='staff'] .page-head::before,
   .sf-art,
   .sf-coach .sf-top,
   .sf-h::before,

@@ -16,6 +16,7 @@ import { show } from '../dialogs.js';
 import { layoutMode } from '../layoutMode.js';
 import { MOTION_MS, afterMotion, countTo, playOnce, reducedMotion, tween } from '../uiMotion.js';
 import { staffHtml } from '../views/staff.js';
+import { staffSceneHtml } from '../views/staffScene.js';
 import { tryoutsHtml, tryoutCards, tryoutCardHtml } from '../views/tryouts.js';
 
 // Tryouts: the scouting board (views/tryouts.js). Scout and Sign are secondary plates: the page's one primary action is
@@ -240,10 +241,12 @@ function celebrate(key, tokensBefore, { inSheet, held }) {
     clearTimeout(closeSheet);
   });
 }
-// Staff: the coaches' cards and the upgrades' tiles (views/staff.js). Hire and Buy are secondary plates; the page's one
-// purple button is the docked way forward.
+// Staff: the office behind the page, with the props of the upgrades the save owns lit (views/staffScene.js), then the
+// coaches' cards and the upgrades' tiles (views/staff.js). Hire and Buy are secondary plates; the page's one purple
+// button is the docked way forward.
 export function staffView() {
-  return `${header(t('nav.staff'))}${staffHtml(state, { blocked: shopBlocked() })}`;
+  const room = staffSceneHtml(state.upgrades ?? [], import.meta.env.BASE_URL);
+  return `${room}${header(t('nav.staff'))}${staffHtml(state, { blocked: shopBlocked() })}`;
 }
 // A hire or a purchase lands: the card render() has just drawn in its new state pops once and its gold stamp bursts
 // (the stamp, not the medal on the art, whose box would clip the sparks). playOnce plays neither under reduced motion,

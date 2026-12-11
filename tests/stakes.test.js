@@ -164,7 +164,7 @@ test('the score bug’s theme colours are tokens with dark, light and high-contr
     block = re => re.exec(theme)?.[1] ?? '',
     dark = block(/:root,\s*#arena[^{]*\{([^}]*)\}/),
     light = block(/html\.theme-light:not\(\.a11y-high-contrast\)\s*\{([^}]*)\}/),
-    hc = /html\.a11y-high-contrast,\s*html\.a11y-high-contrast :is[^{]*\{([^}]*)\}/.exec(a11y)?.[1] ?? '';
+    hc = /html\.a11y-high-contrast,\s*html\.a11y-high-contrast\s+:is[^{]*\{([^}]*)\}/.exec(a11y)?.[1] ?? '';
   for (const k of ['run', 'rival', 'senior'])
     for (const name of [`--night-${k}:`, `--night-${k}-ink:`])
       for (const [where, css] of Object.entries({ dark, light, hc }))

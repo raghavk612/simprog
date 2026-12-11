@@ -8,7 +8,87 @@
 
    A card is a size container: a coach's card lies on its side (portrait left, words right) from 300px wide and
    stands (portrait on top) under that; an upgrade's tile always stands. staff.full.css and staff.compact.css only
-   set the grids. High contrast and forced colours are at the end of a11y.css. */
+   set the grids. High contrast and forced colours are at the end of a11y.css.
+
+   The page is a room: the coaches' office is drawn behind it (views/staffScene.js, bled to the window's edges), so the
+   page is dark in both themes (theme.css gives what follows the scene the dark tokens). The header's band gives way to the
+   office's glass onto the practice court, with a scrim under the title, and the cards lie over the plain walnut under
+   the sill. */
+body[data-view='staff'] .workspace {
+  background-color: var(--so-floor);
+}
+body[data-view='staff'] .content {
+  position: relative;
+  isolation: isolate;
+  background: none;
+}
+/* The room: behind everything, a window as wide as the screen that clips the plate, which is drawn at its own size
+   (--so-w by --so-h, which are views/staffScene.js's SCENE_W and SCENE_H and the only place this sheet says them:
+   tests/staffScene.test.js keeps them in step; times --so-k on a phone) and centred on the page's column, so the shelf,
+   the screens, the court and the fridge keep their places in the band whatever the window's width. Its sides and foot
+   fade into the floor under it, for a window wider or taller than the plate. A lit prop is a layer over the plate, in
+   its own box. */
+.so-scene {
+  --so-w: 2559px;
+  --so-h: 1250px;
+  position: absolute;
+  top: 0;
+  left: calc(50% - 50vw);
+  z-index: -1;
+  width: 100vw;
+  height: min(100%, calc(var(--so-h) * var(--so-k, 1))); /* never longer than the page */
+  overflow: hidden;
+  pointer-events: none;
+}
+.so-room {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--so-w) / 2 * var(--so-k, 1));
+  width: calc(var(--so-w) * var(--so-k, 1));
+  height: calc(var(--so-h) * var(--so-k, 1));
+  mask-image:
+    linear-gradient(90deg, transparent, black 6%, black 94%, transparent),
+    linear-gradient(180deg, black 86%, transparent);
+  mask-composite: intersect;
+}
+.so-plate,
+.so-lit {
+  position: absolute;
+  display: block;
+}
+.so-plate {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The header over the room: no band, no stripes, no ghost word and no render at its end; a scrim under the title, clear
+   before the screens and the court. The band's ::before is as wide as the window, so the scrim's stops are measured
+   from the page's column (--shell-pad, whose 100% is the gradient's line here: the window's width), and it follows the
+   title in a window wider than the column, where it fades in ahead of the column too rather than lie over the room
+   from the window's edge. */
+:root:not(.a11y-high-contrast) body[data-view='staff'] :is(.page-head::after, .ph-ghost, .ph-hero) {
+  display: none;
+}
+:root:not(.a11y-high-contrast) body[data-view='staff'] .page-head {
+  --ph-art: 0px;
+}
+:root:not(.a11y-high-contrast) body[data-view='staff'] .page-head::before {
+  background: linear-gradient(
+    90deg,
+    transparent calc(var(--shell-pad) - 260px),
+    var(--so-scrim) calc(var(--shell-pad) - 28px),
+    var(--so-scrim) calc(var(--shell-pad) + 122px),
+    transparent calc(var(--shell-pad) + 442px)
+  );
+}
+/* The bar over the room is dark in light mode too (theme.css gives it the dark tokens, as the Locker room's bar has
+   its own), so its mark is the white one. */
+html.theme-light:not(.a11y-high-contrast) body[data-view='staff'] .gbar .on-dark {
+  display: block;
+}
+html.theme-light:not(.a11y-high-contrast) body[data-view='staff'] .gbar .on-light {
+  display: none;
+}
 
 /* ---- A card's colour: its prep session's ---- */
 .sf-card[data-tone='shooting'] {
@@ -108,6 +188,16 @@
 }
 .sf-sec > .office-budget {
   margin-top: 18px;
+}
+/* Opened, what the next game pays lies over the desk at the room's foot (its nameplate, the lamp-lit paper): its words
+   stand on a plate of the cards' own colour, never on the picture. */
+body[data-view='staff'] .office-budget p {
+  width: fit-content;
+  max-width: 100%;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--art-ink) 30%, var(--art-plate));
+  background: var(--art-plate);
+  color: var(--art-ink);
 }
 
 /* ---- A card: the plate with its cut corners is the ::before, so the card stays a rectangle ----

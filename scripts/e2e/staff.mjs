@@ -13,6 +13,7 @@ const NEAR_PX = 12; // a reason is "next to" its plate within this, beside it or
 const POOR_TOKENS = 100;
 const SMALLEST_TEXT = 0.7; // TEXT_SCALE.min in src/settings.js
 const MIN_TARGET_PX = 44;
+const MIN_CONTRAST = 4.5; // WCAG AA for text this size
 
 const onStaff = (name, run, extra = {}) => ({
   name,
@@ -32,6 +33,7 @@ function staffNow(saveKey) {
   const app = document.querySelector('#app'),
     saved = JSON.parse(localStorage.getItem(saveKey)),
     shown = el => !!el?.checkVisibility({ visibilityProperty: true }),
+    loaded = img => !!img && img.complete && img.naturalWidth > 0,
     stateOf = c => [...c.classList].find(x => x.startsWith('is-'))?.slice(3),
     box = el => el.getBoundingClientRect();
   const cards = [...app.querySelectorAll('.sf-card')].map(c => {
@@ -84,6 +86,18 @@ function staffNow(saveKey) {
       : (document.activeElement?.tagName ?? ''),
     wide: document.documentElement.scrollWidth - innerWidth,
     asking: !!document.querySelector('dialog.confirm-dlg[open]'),
+    // the office behind the page (views/staffScene.js): its plate, and the lit prop of each upgrade owned
+    room: (scene => ({
+      hidden: scene?.getAttribute('aria-hidden') === 'true',
+      plate: loaded(scene?.querySelector('.so-plate')),
+      lit: [...(scene?.querySelectorAll('.so-lit') ?? [])].map(img => ({
+        key: img.dataset.prop,
+        loaded: loaded(img),
+        shown: shown(img) && box(img).width > 0 && box(img).height > 0,
+        // inside the plate, so the room's window never grows for it
+        inside: box(img).left >= box(scene.querySelector('.so-plate')).left - 1,
+      })),
+    }))(app.querySelector('.so-scene')),
   };
 }
 // The screen's purple buttons: anything a person can press that is filled with --accent, itself or its slanted plate.
@@ -128,6 +142,27 @@ async function reopen(page, h) {
   // Continue flies into the gym before the season's first screen shows
   await page.waitForFunction(() => !['landing', undefined].includes(document.body.dataset.view));
   return h.open('staff');
+}
+
+// The opened "Next game budget": its words, the plate behind them and how they read on it (WCAG's ratio). The line
+// opens over the desk at the foot of the office, so it must stand on a colour of its own, not on the picture.
+function budgetNow() {
+  const p = document.querySelector('#app .office-budget p'),
+    cs = getComputedStyle(p),
+    rgba = c => (c.match(/[\d.]+/g) ?? []).map(Number),
+    lum = ([r, g, b]) =>
+      [r, g, b]
+        .map(v => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0),
+    [ink, back] = [rgba(cs.color), rgba(cs.backgroundColor)],
+    [hi, lo] = [lum(ink), lum(back)].sort((a, b) => b - a);
+  return {
+    shown: p.checkVisibility({ visibilityProperty: true }),
+    text: p.textContent.trim(),
+    backAlpha: back.length ? (back[3] ?? 1) : 0,
+    contrast: Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100,
+    wide: document.documentElement.scrollWidth - innerWidth,
+  };
 }
 
 export const scenarios = [
@@ -181,11 +216,27 @@ export const scenarios = [
   onStaff(
     'staff: buying an upgrade spends its tokens, stamps the tile Owned, counts it, and is saved',
     async (page, h) => {
+      await page.waitForFunction(() => document.querySelector('#app .so-plate')?.naturalWidth > 0);
       const before = await now(page);
+      h.check(before.room.hidden && before.room.plate, 'the office is drawn behind the page, as decoration');
+      h.check(
+        before.room.lit.length === 0,
+        `and nothing in it is lit yet (${before.room.lit.map(l => l.key)})`,
+      );
       await page.click('#app [data-action="upgrade"][data-key="facility"]');
       await page.waitForSelector('#app .sf-card[data-key="facility"].is-owned');
+      await page.waitForFunction(() => document.querySelector('#app .so-lit')?.naturalWidth > 0);
       const after = await now(page);
       h.check(after.saved.upgrades.includes('facility'), `the save holds it (${after.saved.upgrades})`);
+      h.check(
+        after.room.lit.length === 1 && after.room.lit[0].key === 'facility',
+        `its prop lights up in the office, and only its (${after.room.lit.map(l => l.key)})`,
+      );
+      h.check(
+        after.room.lit.every(l => l.loaded && l.shown && l.inside),
+        `the lit layer loads and shows inside the plate (${JSON.stringify(after.room.lit)})`,
+      );
+      h.check(after.wide <= 1, `and the page is no wider for it (${after.wide}px)`);
       h.check(
         after.saved.tokens === before.saved.tokens - COSTS.facility,
         `and ${COSTS.facility} fewer tokens (${before.saved.tokens} → ${after.saved.tokens})`,
@@ -199,8 +250,43 @@ export const scenarios = [
       h.check(/^upgrade:/.test(after.focus), `focus goes to the next Buy (${after.focus})`);
 
       h.check(await reopen(page, h), 'Staff opens again after a reload');
-      h.check((await now(page)).byKey.facility.state === 'owned', 'the upgrade is still owned');
+      const again = await now(page);
+      h.check(again.byKey.facility.state === 'owned', 'the upgrade is still owned');
+      h.check(
+        again.room.lit.map(l => l.key).join() === 'facility',
+        `and its prop is still lit (${again.room.lit.map(l => l.key)})`,
+      );
     },
+  ),
+  ...[
+    ['a laptop', LAPTOP, {}],
+    ['a laptop in light mode', LAPTOP, { lightTheme: true }],
+    ['a phone', UPRIGHT, {}],
+  ].map(([where, viewport, settings]) =>
+    onStaff(
+      `staff: opened, the next game's budget stands on a plate of its own over the desk on ${where}`,
+      async (page, h) => {
+        await page.click('#app .office-budget summary');
+        const b = await page.evaluate(budgetNow);
+        h.check(b.shown && /\d/.test(b.text), `the budget's line shows (${b.text})`);
+        h.check(b.backAlpha === 1, `on a solid plate, not on the picture (alpha ${b.backAlpha})`);
+        h.check(b.contrast >= MIN_CONTRAST, `and reads on it (${b.contrast}:1)`);
+        h.check(b.wide <= 1, `the page is no wider for it (${b.wide}px)`);
+        // a hire redraws the page: the line is still open, and the lit props are not waiting to be seen
+        await page.click('#app [data-action="upgrade"][data-key="film"]');
+        await page.waitForSelector('#app .sf-card[data-key="film"].is-owned');
+        const after = await page.evaluate(budgetNow);
+        h.check(after.shown && after.backAlpha === 1, 'it stays open, on its plate, after a purchase');
+        const eager = await page.evaluate(() =>
+          [...document.querySelectorAll('#app .so-lit')].map(img => img.loading),
+        );
+        h.check(
+          eager.length === 1 && eager.every(l => l === 'eager'),
+          `the lit layer loads at once, never lazily (${eager})`,
+        );
+      },
+      { viewport, settings },
+    ),
   ),
   onStaff('staff: dismissing asks first, then frees the slot with no refund', async (page, h) => {
     await page.click('#app [data-action="hire"][data-key="culture"]');
