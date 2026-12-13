@@ -392,17 +392,20 @@ body[data-view='lockers'] .g-way > .primary::after {
 /* The card leans (the one angle, a little less than the slabs'); its portrait stands upright in it.
    Its rim is the tier's frame, the same metal as the roster's cards' (card.css .pc-rim::before): the tier's colour
    (data-tier: theme.css --tier-c) with a white glint across its corner, drawn under a clear border so it leans and
-   rounds with the card. A status is never on the rim: it is on the status row in the card's foot. */
+   rounds with the card. A status is never on the rim: it is on the status row in the card's foot. Nothing is clipped
+   by the card itself (a Legend's halo shows round it): its top and its foot round their own corners inside the rim. */
 .lr-locker {
+  --lr-rim: 3px;
+  --lr-round: 0.6em;
+  --lr-round-in: calc(var(--lr-round) - var(--lr-rim));
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  overflow: hidden;
-  border: 3px solid transparent;
-  border-radius: 0.6em;
+  border: var(--lr-rim) solid transparent;
+  border-radius: var(--lr-round);
   background:
     linear-gradient(var(--pc-plate), var(--pc-plate)) padding-box,
     linear-gradient(
@@ -419,7 +422,7 @@ body[data-view='lockers'] .g-way > .primary::after {
   touch-action: manipulation;
 }
 /* A Legend's rim is the school's two metals, gold and violet, either side of a pale glint, in a faint halo of its own
-   colour, as the roster's Legend card is. It is still. */
+   colour, as the roster's Legend card is. At rest it is still. */
 .lr-locker[data-tier='legend'] {
   background:
     linear-gradient(var(--pc-plate), var(--pc-plate)) padding-box,
@@ -436,6 +439,15 @@ body[data-view='lockers'] .g-way > .primary::after {
   box-shadow:
     0 0 5px color-mix(in srgb, var(--frame-legend) 65%, transparent),
     0 0.5em 0.9em color-mix(in srgb, var(--art-dark) 60%, transparent);
+}
+/* A Legend's glow, as the roster's Legend card has it (card.css .pc-aura and its pc-aura keyframes; ui/tierGlow.js
+   puts .pc-tier-glint on the locker): a blurred plate in the frame's colour, as large as the card and in its lean,
+   behind everything the card holds, which only fades in and out as the locker appears. It is not drawn at rest, under
+   reduced motion or Fewer flashes, and high contrast and forced colours leave it out (a11y.css .pc-aura). */
+.lr-locker > .pc-aura {
+  inset: calc(-1 * var(--lr-rim));
+  border-radius: var(--lr-round);
+  filter: blur(0.75em);
 }
 /* A status's colour and its tint on the dark card: amber for tired or unhappy, red for injured or ineligible. The
    legend's swatch and the status row both read these, so the swatch is the row in small. */
@@ -463,6 +475,7 @@ body[data-view='lockers'] .g-way > .primary::after {
   flex: none;
   height: 5.2em;
   overflow: hidden;
+  border-radius: var(--lr-round-in) var(--lr-round-in) 0 0;
   background: var(--lr-top);
 }
 .lc-id {
@@ -488,6 +501,20 @@ body[data-view='lockers'] .g-way > .primary::after {
 .lc-no {
   color: var(--pc-ink-2);
   font: italic 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+}
+/* His number, and beside it the weekly trend ("▲2"): the roster card's tab (card.css .pc-trend: green up, red down,
+   on a dark tab; the card's name says it in words), here on the number's line, clear of the portrait's face. */
+.lc-sub {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  margin-top: 0.1em;
+}
+.lc-trend {
+  margin: 0;
+  padding: 0.08em 0.3em;
+  border-radius: 0.2em;
+  font-style: normal;
 }
 .lc-cap {
   position: absolute;
@@ -624,6 +651,7 @@ body[data-view='lockers'] .g-way > .primary::after {
   min-height: 1.9em;
   margin: 0;
   padding: 0.15em 0.5em;
+  border-radius: 0 0 var(--lr-round-in) var(--lr-round-in);
   background: color-mix(in srgb, var(--art-dark) 72%, var(--pc-face-3));
   border-top: 1px solid color-mix(in srgb, var(--art-ink) 8%, transparent);
 }

@@ -101,3 +101,12 @@
 :root[data-mode='full'].theme-light:not(.a11y-high-contrast) body[data-view='lockers'] .gbar .on-light {
   display: none;
 }
+
+/* ---- The lockers' wall ----
+   A card leans about its middle, so its foot stands out to the left of its column and its head to the right, each by
+   half its height times the lean (0.74em of a card 14em tall). The wall keeps that much clear at each end, so the
+   first and the last card of a row lean inside the wall's own edges; the columns stand a little closer for it. */
+:root[data-mode='full'] .lr-grid {
+  padding-inline: 0.75em;
+  column-gap: 0.7em;
+}

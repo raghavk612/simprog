@@ -7,7 +7,7 @@ import { tv } from './narrative.js';
 import { ALL_KITS, CORE_KITS } from './kits.js';
 import { lastName } from './ui/views/playerCard.js';
 import { tierOf, weekTrend } from './tiers.js';
-import { tierChipHtml, tierName, trendWords } from './ui/views/tier.js';
+import { tierChipHtml, tierName, trendMark, trendWords } from './ui/views/tier.js';
 import { dropdownHtml } from './ui/views/picker.js';
 
 const PICKER_FACE_PX = 30; // the portrait beside a player's name in the "whose jersey" list
@@ -181,7 +181,9 @@ const PORTRAIT_PX = 96; // the portrait's drawn size; lockers.css fits it to the
 /* One locker: a player card that opens his profile, and under it, inside the same frame, his mood face and his status.
    The card carries his overall's tier as the roster's cards do (src/tiers.js): its name on a chip beside his first
    name, and its colour on the card's rim (the tier's frame) and on the name plate's top edge (data-tier: theme.css
-   --tier-c).
+   --tier-c). A Legend's locker holds the glow's layer (card.css .pc-aura, played by ui/tierGlow.js), and the weekly
+   trend's arrow stands beside his number (the roster card's .pc-trend, placed by lockers.css .lc-trend); his name
+   says the trend in words.
    The card is a hit area over a drawing (hidden from screen readers), described by the status line, so a screen reader
    says his mood and status with his name. Amber marks a tired or unhappy player and red one who cannot play
    (lockerStatus), on the status line and never on the rim. */
@@ -197,7 +199,12 @@ function locker(p, s, avatar) {
     captain = s.captain === p.id,
     out = !E.eligible(p),
     tier = tierOf(r.ovr),
-    moved = trendWords(weekTrend(p)),
+    trend = weekTrend(p),
+    moved = trendWords(trend),
+    arrow = trend
+      ? `<em class="pc-trend lc-trend ${trend > 0 ? 'up' : 'down'}">${trendMark(trend)}</em>`
+      : '',
+    aura = tier === 'legend' ? '<span class="pc-aura" aria-hidden="true"></span>' : '',
     id = esc(p.id),
     tag = t(`lk.tag.${st.tag}`),
     felt = t('lk.mood', {
@@ -216,9 +223,9 @@ function locker(p, s, avatar) {
       cap: captain ? t('pc.cap') : '',
       then: t('pc.opens'),
     });
-  return `<li class="lr-locker${st.glow ? ` lr-${st.glow}` : ''}" data-tier="${tier}"><div class="lc${out ? ' lc-out' : ''}" data-id="${id}" data-role="${p.starter ? 'starter' : 'bench'}">
+  return `<li class="lr-locker${st.glow ? ` lr-${st.glow}` : ''}" data-tier="${tier}">${aura}<div class="lc${out ? ' lc-out' : ''}" data-id="${id}" data-role="${p.starter ? 'starter' : 'bench'}">
     <button class="pc-main" data-action="player" data-id="${id}" aria-label="${esc(name)}" aria-describedby="${statusId}"></button>
-    <span class="lc-top" aria-hidden="true"><span class="lc-id"><b class="lc-ovr">${formatNumber(r.ovr)}</b><span class="lc-pos">${esc(pos)}</span><i class="lc-no">#${esc(p.number)}</i></span>${captain ? `<b class="lc-cap">${t('captain.c')}</b>` : ''}<span class="lc-port">${avatar(p, PORTRAIT_PX)}</span></span>
+    <span class="lc-top" aria-hidden="true"><span class="lc-id"><b class="lc-ovr">${formatNumber(r.ovr)}</b><span class="lc-pos">${esc(pos)}</span><span class="lc-sub"><i class="lc-no">#${esc(p.number)}</i>${arrow}</span></span>${captain ? `<b class="lc-cap">${t('captain.c')}</b>` : ''}<span class="lc-port">${avatar(p, PORTRAIT_PX)}</span></span>
     <span class="lc-info" aria-hidden="true">${tierChipHtml(r.ovr, { cls: 'lc-tier' })}<span class="lc-first">${esc(first)}</span><b class="lc-last">${esc(last)}</b><span class="lc-arch">${esc(arch)}</span><span class="lc-bars"><span class="lc-bar lc-energy"><i>${t('roster.energy')}</i><s style="--v:${share(p.energy)}"></s></span><span class="lc-bar lc-morale"><i>${t('roster.morale')}</i><s style="--v:${share(p.morale)}"></s></span></span></span>
   </div>
   <p class="lr-status" id="${statusId}">${face(lockerFace(p))}<span class="sr-only">${esc(felt)}</span> <span class="lr-tag ${st.tone}">${tag}${st.tag === 'gpa' ? ` ${p.gpa.toFixed(1)}` : ''}</span></p></li>`;
