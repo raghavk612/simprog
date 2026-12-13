@@ -948,7 +948,12 @@ export const scenarios = [
               })),
             )
             .catch(() => null),
-        closed = () => page.waitForFunction(() => !document.querySelector('dialog[open]')).then(() => true),
+        // closed and gone: a confirm leaves the page only on its close event, which can come a while after it shuts,
+        // and until then its buttons still match a selector
+        closed = () =>
+          page
+            .waitForFunction(() => !document.querySelector('dialog[open], dialog.confirm-dlg'))
+            .then(() => true),
         end = () => page.evaluate(() => !!document.querySelector('#app #quit-end'));
       // a browser that keeps the window open (a tab the coach opened): the call does nothing
       await page.evaluate(() => (window.close = () => {}));
@@ -968,7 +973,7 @@ export const scenarios = [
       await page.keyboard.press('Escape');
       h.check(!!(await ask()), 'Escape on the menu asks the same');
       await page.evaluate(k => localStorage.removeItem(k), KEY);
-      await page.focus('dialog.confirm-dlg [data-yes]');
+      await page.focus('dialog.confirm-dlg[open] [data-yes]');
       await page.keyboard.press('Enter');
       h.check(
         !!(await page.waitForSelector('#app #quit-end', { timeout: 15000 }).catch(() => null)),
