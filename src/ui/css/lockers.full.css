@@ -16,6 +16,17 @@
 }
 :root[data-mode='full'] body[data-view='lockers'] .ph-text {
   grid-column: 1 / 3;
+  container-type: inline-size;
+}
+/* The title's 72px grows with the text size only as far as its longest word stays whole in the text's column: 18% of
+   the column (cqi) fits "Spogliatoio" and the gold slash before it (5.4em) on one line, and never under the other
+   pages' title size (theme.css .page-head h1). */
+:root[data-mode='full'] body[data-view='lockers'] .page-head h1 {
+  font-size: clamp(
+    calc(12px * var(--ts, 1) * var(--ls, 1)),
+    max(calc(48px * var(--ls, 1)), 18cqi),
+    calc(72px * var(--ts, 1) * var(--ls, 1))
+  );
 }
 :root[data-mode='full'] body[data-view='lockers'] .page-head > .g-way {
   align-self: center;
