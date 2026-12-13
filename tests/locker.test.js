@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { CORE_KITS, SPECIAL_KITS, ALL_KITS, KITS, gymColors } from '../src/kits.js';
 import { lockerBody, lockerFace } from '../src/locker.js';
-import { tierOf } from '../src/tiers.js';
+import { tierOf, weekTrend } from '../src/tiers.js';
 import { t } from '../src/i18n/index.js';
 // Locker-room upgrades: special jerseys earned in the season, the morale history behind the mood board, and the save checks that go with them.
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
@@ -329,7 +329,7 @@ test('a locker is a player card that opens his profile, with his mood and status
   assert.match(locker, /<span class="lr-tag good">Ready<\/span>/);
   assert.match(
     locker,
-    /class="lc-ovr">\d+<\/b><span class="lc-pos">\w+<\/span><i class="lc-no">#\d+<\/i>/,
+    /class="lc-ovr">\d+<\/b><span class="lc-pos">\w+<\/span><span class="lc-sub"><i class="lc-no">#\d+<\/i>/,
     'rating, position, number',
   );
   assert.match(locker, /class="lc-last">/, 'his family name');
@@ -390,6 +390,70 @@ test('a locker carries its player’s rating tier as the roster’s cards do: th
       `${p.name}: and his card says it (${label})`,
     );
     assert.ok(!label.includes('{{'), `${p.name}: with nothing left unfilled`);
+  }
+});
+test('a locker shows its player’s weekly trend beside his number, as the roster’s card does, and his name says it', () => {
+  // Arrange: one player who rose, one who fell, one who stood still and one with no week on record
+  const SKILL_MOVE = 8,
+    s = fresh(12),
+    [rose, fell, level, unknown] = s.players;
+  rose.hist = [rose.skill - SKILL_MOVE, rose.skill];
+  fell.hist = [fell.skill + SKILL_MOVE, fell.skill];
+  level.hist = [level.skill, level.skill];
+  delete unknown.hist;
+  assert.ok(weekTrend(rose) > 0 && weekTrend(fell) < 0, 'the save has a rise and a fall');
+  assert.equal(weekTrend(level), 0);
+  assert.equal(weekTrend(unknown), null);
+  // Act
+  const lockers = lockersOf(room(s)),
+    of = p => lockers.find(l => l.includes(`data-id="${p.id}"`)),
+    label = p => /<button class="pc-main"[^>]* aria-label="([^"]+)"/.exec(of(p))[1];
+  // Assert
+  const up = weekTrend(rose),
+    down = Math.abs(weekTrend(fell));
+  assert.ok(
+    of(rose).includes(
+      `<span class="lc-sub"><i class="lc-no">#${rose.number}</i><em class="pc-trend lc-trend up">▲${up}</em></span>`,
+    ),
+    `a rise is an arrow up with how far, on the number’s line (${of(rose)})`,
+  );
+  assert.ok(of(fell).includes(`<em class="pc-trend lc-trend down">▼${down}</em>`), 'a fall is an arrow down');
+  assert.ok(label(rose).includes(t('trend.up', { n: up })), `his name says the rise (${label(rose)})`);
+  assert.ok(label(fell).includes(t('trend.down', { n: down })), `or the fall (${label(fell)})`);
+  for (const p of [level, unknown]) {
+    assert.ok(!of(p).includes('lc-trend'), `${p.name}: no arrow without a change`);
+    assert.ok(
+      of(p).includes(`<span class="lc-sub"><i class="lc-no">#${p.number}</i></span>`),
+      'the number alone',
+    );
+    assert.ok(!label(p).includes('since last week'), 'and no words for one');
+  }
+  for (const p of [rose, fell])
+    assert.equal(
+      of(p).match(/lc-trend/g).length,
+      1,
+      'the arrow is drawn once, in the drawing a screen reader skips',
+    );
+});
+test('only a Legend’s locker holds the glow’s layer, behind the card and hidden from screen readers', () => {
+  // Arrange
+  const LEGEND_SKILL = 99,
+    s = fresh(12),
+    [legend] = s.players;
+  legend.skill = LEGEND_SKILL;
+  assert.equal(tierOf(E.ratings(legend).ovr), 'legend', 'the save has a Legend');
+  // Act
+  const lockers = lockersOf(room(s));
+  // Assert
+  for (const p of s.players) {
+    const locker = lockers.find(l => l.includes(`data-id="${p.id}"`)),
+      isLegend = tierOf(E.ratings(p).ovr) === 'legend';
+    assert.equal(
+      locker.includes('data-tier="legend"><span class="pc-aura" aria-hidden="true"></span><div class="lc'),
+      isLegend,
+      `${p.name}: ${isLegend ? 'the layer is the locker’s own child' : 'no layer'}`,
+    );
+    assert.equal((locker.match(/pc-aura/g) ?? []).length, isLegend ? 1 : 0, p.name);
   }
 });
 test('a locker’s rim is its tier’s frame: a status colours the status row and the legend’s swatch, never the rim', () => {
