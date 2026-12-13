@@ -8,8 +8,7 @@ const SHORT = [1100, 620]; // a window with little room under the Jerseys trigge
 const ROOM_BELOW_PX = 320; // how much taller that window grows, so the list fits under the trigger
 const PHONE = [390, 844];
 const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
-const QUICK_PLAYS = { ...MOVING, playbackSpeed: 4 }; // and each possession plays at 4×, so Next play is soon back
-const PLAY_MS = 20_000; // the longest a possession may take to play at 4×, Next play off until it ends
+const PLAY_MS = 20_000; // the longest a possession may take to play at 4× (quickGame), Next play off until it ends
 const SLIDE_MS = 160; // the highlight's limit
 const DROP_MS = 180; // the panel's
 const MIN_TARGET_PX = 44;
@@ -207,6 +206,15 @@ const liveGame = async (page, h) => {
   h.check(await h.open('game'), 'the live game opens');
   await page.waitForSelector('#app .pk-seg[data-picker="tactic"]', { state: 'attached' });
 };
+// The live game at the game's own 4× (its speed buttons; ui.playbackSpeed, kept through redraws), so each possession is
+// over within PLAY_MS. Settings' playback speed only slows play (settings.js PLAYBACK_SPEEDS), so it cannot do this.
+const quickGame = async (page, h) => {
+  await liveGame(page, h);
+  await page.evaluate(() => document.querySelector('#app [data-action="speed"][data-speed="4"]')?.click());
+  await page.waitForSelector('#app [data-action="speed"][data-speed="4"][aria-pressed="true"]', {
+    state: 'attached',
+  });
+};
 
 // Next play once the last possession has been played (it is off until then), and the bar redrawn from the save.
 const nextPlay = async (page, press) => {
@@ -229,7 +237,7 @@ const offFrom = async (page, kind, start, when) => {
 // Safari grew the plates of a redrawn bar to the height of their labels broken a letter to a line, and a click put a
 // row back part of the way: clicks and Next plays in turn, and every plate keeps its 44 px.
 const platesHoldTheirSize = async (page, h) => {
-  await liveGame(page, h);
+  await quickGame(page, h);
   const start = (await page.evaluate(controlHeights)).plates;
   h.check(
     start.length === TACTIC_KEYS.length + PACE_KEYS.length &&
@@ -257,14 +265,14 @@ export const scenarios = [
     viewport: OWNER_LAPTOP,
     browser: 'webkit',
     save: 'live',
-    settings: QUICK_PLAYS,
+    settings: MOVING,
     run: platesHoldTheirSize,
   },
   {
     name: 'picker: in Chrome the live game’s plates keep their height through clicks and Next play',
     viewport: OWNER_LAPTOP,
     save: 'live',
-    settings: QUICK_PLAYS,
+    settings: MOVING,
     run: platesHoldTheirSize,
   },
   {
@@ -273,9 +281,9 @@ export const scenarios = [
     touch: true,
     browser: 'webkit',
     save: 'live',
-    settings: QUICK_PLAYS,
+    settings: MOVING,
     run: async (page, h) => {
-      await liveGame(page, h);
+      await quickGame(page, h);
       const start = (await page.evaluate(controlHeights)).triggers;
       h.check(
         start.length === 2 && start.every(px => px >= MIN_TARGET_PX),
