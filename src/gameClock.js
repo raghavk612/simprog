@@ -84,14 +84,19 @@ export function drawnState(m, e, index = 0, resolved = false) {
 }
 
 /* The same between possessions: the match clock, the period's team fouls now, and the shot clock where the last play's
-   shot went up (full before the first; null for a match from before the shot clock). */
+   shot went up (full before the first and at the start of every period, as after a quarter break, a skip or a reload
+   there; null for a match from before the shot clock). */
 export function restState(m) {
-  const last = own(m?.events?.at(-1)?.plays?.[1]);
+  const last = own(m?.events?.at(-1)?.plays?.[1]),
+    n = m?.possession || 0,
+    periodStart = n > 0 && E.periodEnd(n - 1) === n;
   return {
     clock: liveClock(m),
     fouls: [E.teamFouls(m, 'home'), E.teamFouls(m, 'away')],
     shot: Number.isFinite(last?.sec)
-      ? Math.max(0, E.RULES.shotClock - last.sec)
+      ? periodStart
+        ? E.RULES.shotClock
+        : Math.max(0, E.RULES.shotClock - last.sec)
       : !last && m?.clock
         ? E.RULES.shotClock
         : null,

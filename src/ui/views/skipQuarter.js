@@ -19,6 +19,11 @@ export const skipOffered = ({ demo = false, match = false, closing = false, walk
 export const periodEnding = ({ possession = 0, playing = false, replay = false } = {}) =>
   playing && !replay && possession > 0 && E.periodEnd(possession - 1) === possession;
 
+/* What a press does: a quarter break the coach has not seen yet (its card not up, as after a reload at halftime) opens
+   first, free, as "Sim to next decision" does; otherwise the confirm dialog asks, if the tokens are there. */
+export const skipStep = ({ breakPending = false, tokens = 0, cost }) =>
+  breakPending ? 'break' : tokens >= cost ? 'ask' : 'none';
+
 /* What the button says and whether it can be pressed.
    cost, tokens  the price and the coach's tokens     period  1–4, then 5, 6... for overtimes (engine.js periodOf)
    ending        the quarter's last possession is on the court: its break comes next, nothing is left to skip

@@ -7,7 +7,14 @@ import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { ACTIONS, DEFAULT_KEYS } from '../src/keys.js';
 import { DEMO_KEYS } from '../src/ui/fastsim.js';
-import { skipQuarterHtml, skipOffered, skipModel, periodEnding } from '../src/ui/views/skipQuarter.js';
+import {
+  skipQuarterHtml,
+  skipOffered,
+  skipModel,
+  periodEnding,
+  skipStep,
+} from '../src/ui/views/skipQuarter.js';
+import { restState } from '../src/gameClock.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -218,4 +225,35 @@ test('while the period’s last possession is drawn, there is nothing of it left
   );
   assert.equal(periodEnding({ possession: 17, playing: true }), false);
   assert.equal(periodEnding({ possession: 16, playing: true, replay: true }), false);
+});
+
+test('a quarter break not yet shown comes first: the press opens it, charges nothing and skips nothing', () => {
+  // e.g. a reload at halftime: the save sits on possession 32 and its card has not opened
+  assert.equal(skipStep({ breakPending: true, tokens: 500, cost: E.SKIP_QUARTER_COST }), 'break');
+  assert.equal(skipStep({ breakPending: true, tokens: 0, cost: E.SKIP_QUARTER_COST }), 'break');
+  assert.equal(skipStep({ breakPending: false, tokens: 500, cost: E.SKIP_QUARTER_COST }), 'ask');
+  assert.equal(skipStep({ breakPending: false, tokens: 1, cost: E.SKIP_QUARTER_COST }), 'none');
+  assert.match(read('../src/ui/playback.js'), /skipStep\(/, 'the handler asks skipStep');
+});
+
+test('between possessions at a period’s start, the shot clock is full, not the last play’s', () => {
+  for (const seed of [7, 16]) {
+    const s = tipped(seed);
+    E.skipQuarter(s); // at the 1st quarter break
+    assert.equal(s.match.possession, 16);
+    assert.equal(restState(s.match).shot, E.RULES.shotClock, 'the 2nd quarter starts with a full shot clock');
+    E.possession(s);
+    const last = s.match.events.at(-1).plays[1];
+    assert.equal(
+      restState(s.match).shot,
+      Math.max(0, E.RULES.shotClock - last.sec),
+      'mid-quarter: where the shot went up',
+    );
+  }
+});
+
+test('after a final skip the line counts the tokens left after the cost, not the game’s pay', () => {
+  const src = read('../src/ui/playback.js');
+  assert.doesNotMatch(src, /state\.match \? state\.tokens : left/, 'no ternary that passes the same value');
+  assert.match(src, /state\.tokens - E\.SKIP_QUARTER_COST/, 'left is taken before the game pays');
 });

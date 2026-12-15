@@ -30,7 +30,7 @@ import { showCall, clearCalls } from './bugCall.js';
 import { playOnce } from './uiMotion.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
 import * as F from './fastsim.js';
-import { periodEnding as ending } from './views/skipQuarter.js';
+import { periodEnding as ending, skipStep } from './views/skipQuarter.js';
 
 let cued = ''; // the last play read out, so each is read once
 // The judge demo's key moments: the instant possessions since the last drawn one (what the next line says was simmed).
@@ -477,6 +477,7 @@ const KEY_TICK_MS = 300; // key moments: the pause after an instant possession, 
 // opens as it would after a watched possession. say: false keeps a screen reader for the next drawn play (key moments).
 function landFast(events, reason, say = true) {
   arena.clear();
+  restCrowd(); // the crowd as the game now stands, not at the last drawn play
   ui.gap = 0;
   save();
   const last = events.at(-1);
@@ -561,7 +562,15 @@ export async function skipQuarter() {
   const m = state?.match,
     cost = E.SKIP_QUARTER_COST;
   if (!m || ui.closingMatch || ui.replayEvent || modal.open || skipAsking || periodEnding()) return;
-  if (!(state.tokens >= cost)) return;
+  const next = skipStep({ breakPending: breakPending(), tokens: state.tokens, cost });
+  if (next === 'break') {
+    // the break the save sits on comes first (its card was never put up): nothing is charged or skipped
+    arena.clear();
+    render();
+    maybeBreak();
+    return;
+  }
+  if (next !== 'ask') return;
   const period = E.periodOf(m.possession),
     was = { auto: ui.auto, paused: arena.paused };
   ui.auto = false;
@@ -583,18 +592,19 @@ export async function skipQuarter() {
     return;
   }
   stopKeys();
-  const events = E.skipQuarter(state),
-    left = state.tokens; // after the cost, before a final whistle's pay
+  const left = state.tokens - E.SKIP_QUARTER_COST, // what the skip leaves: a final whistle's pay comes after it
+    events = E.skipQuarter(state);
   play('confirm');
   ui.auto = was.auto; // watching goes on after the break (quarterBreak keeps it), and into overtime
   arena.paused = false;
-  landSkip(events, period, state.match ? state.tokens : left);
+  landSkip(events, period, left);
 }
 // The page after a skip: no clip left to play, so the gym, the score bug, the play-by-play and the tokens show the
 // game as it stands; the line under the gym and a screen reader say what was skipped; then the break, a called
 // timeout, or the result opens as after a watched possession.
 function landSkip(events, period, left) {
   arena.clear();
+  restCrowd(); // the crowd as the game now stands, not at the last drawn play
   ui.gap = 0;
   save();
   const last = events.at(-1);
