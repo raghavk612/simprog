@@ -7,8 +7,19 @@ import { buildSaves, firstSeed } from '../scripts/fixtures.mjs';
 const root = new URL('..', import.meta.url).pathname;
 const saves = buildSaves(root);
 
-test('the browser checks get seven saves, and the game accepts every one as a season file', () => {
-  assert.deepEqual(Object.keys(saves), ['pre', 'mid', 'live', 'finished', 'full', 'hurt', 'rich']);
+test('the browser checks get ten saves, and the game accepts every one as a season file', () => {
+  assert.deepEqual(Object.keys(saves), [
+    'pre',
+    'mid',
+    'live',
+    'finished',
+    'full',
+    'hurt',
+    'rich',
+    'grades',
+    'short',
+    'forfeit',
+  ]);
   // as the page reads them: out of localStorage, through JSON
   for (const [name, s] of Object.entries(saves))
     assert.equal(E.validSave(JSON.parse(JSON.stringify(s))), true, `${name} is a valid save`);
@@ -85,4 +96,14 @@ test('each call builds its own saves, so a check that changes one changes no oth
   assert.notEqual(again.pre, saves.pre);
   assert.deepEqual(again, saves); // and the same seven, every time
   assert.notEqual(saves.hurt.players, saves.mid.players);
+});
+
+test('grades warns of a forfeit weeks ahead, short can only forfeit, and forfeit has done so', () => {
+  const { grades, short, forfeit } = saves;
+  assert.equal(E.gradeWatch(grades).level, 'danger');
+  assert.equal(E.shortRoster(grades), null);
+  assert.equal(E.nextStep(short).id, 'forfeit');
+  assert.equal(E.shortRoster(short).eligible, 4);
+  assert.equal(forfeit.results.at(-1).forfeit.eligible, 4);
+  assert.deepEqual([forfeit.wins, forfeit.losses], [short.wins, short.losses + 1]);
 });

@@ -164,7 +164,7 @@ const params = (id, c) => ({
 
 /* Starts the press conference for the game that just finished: 3 questions, 4 after a close game or a streak of 3, 5 in the final run. Nothing happens once the season is over. */
 export function startPress(s, max = 5) {
-  if (s.finished || !s.results.length || s.match) return null;
+  if (s.finished || !s.results.length || s.match || s.results.at(-1).forfeit) return null;
   const c = context(s);
   if (!c) return null;
   const size = Math.min(max, c.finalRun ? 5 : Math.abs(c.margin) <= 5 || Math.abs(c.streak) >= 3 ? 4 : 3);

@@ -288,10 +288,15 @@ test('the written-out shot model reproduces the chance of simulated Kangs shots'
   assert.equal(snap.max, 86);
   assert.ok(snap.before > 16 && snap.before < 86);
 });
+const MIX_SEEDS = 200;
+const MIX_TITLE_RATE = 0.25; // the band: at least a quarter of the mix strategy's seasons end with the title
 test('the title-rate band holds for a player who buys nothing (the mix strategy)', () => {
-  // Economy changes only move tokens, so a practice-only season is decided exactly as before.
+  // Economy changes only move tokens, so a practice-only season is decided exactly as before. The band is the same
+  // quarter of the seasons it always was, over ten times the seeds: 20 seeds sat on the band's edge (5 of 20 on the
+  // 12-game schedule, 4 to 11 in other blocks of 20), so one more game on the real schedule could fail it by chance.
+  // Measured 66 of 200 on 12 games and 67, 67, 79 on 13, 14, 15. A short roster is a forfeit, never a throw.
   let champs = 0;
-  for (let seed = 1; seed <= 20; seed++) {
+  for (let seed = 1; seed <= MIX_SEEDS; seed++) {
     const s = game('rookie', seed);
     let g = 0;
     while (!s.finished && g++ < 20) {
@@ -301,5 +306,5 @@ test('the title-rate band holds for a player who buys nothing (the mix strategy)
     }
     if (s.champion) champs++;
   }
-  assert.ok(champs >= 5, `${champs} of 20`);
+  assert.ok(champs >= MIX_SEEDS * MIX_TITLE_RATE, `${champs} of ${MIX_SEEDS}`);
 });

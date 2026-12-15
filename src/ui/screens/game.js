@@ -1,6 +1,7 @@
 // Game day: before tip-off (the matchup screen: views/gameday.js draws it, and this file holds the plan picked on it and
 // the way forward) and the live game (score bug, controls, play-by-play, box score, "Why that shot?"). Replays of a past
 // possession use the same page. The playing itself is in playback.js.
+import { forfeitPlateHtml } from '../views/gradeWatch.js';
 import { t, tu, up, formatDate, has } from '../../i18n/index.js';
 import * as E from '../../engine.js';
 import { opponentLogo } from '../../logos.js';
@@ -278,6 +279,17 @@ function tipoffAction(lineupBad) {
   const { blocked, skips } = E.tipoffSkips(state),
     step = E.nextStep(state),
     why = 'tipoff-why';
+  // Fewer than five can play: the game cannot tip off. While a prep day is left the way forward is Prep (the next
+  // step's button) and the forfeit waits as a secondary button; with none left the forfeit is the way forward.
+  if (blocked === 'short') {
+    const forfeit = cls => btn(t('game.forfeit'), 'forfeit-game', `${cls} wide`);
+    return html`
+      <div class="tipoff-action">
+        ${forfeitPlateHtml(state)}
+        <div class="page-action">${step.id === 'forfeit' ? forfeit('primary') : nextStepButton('primary wide').html}</div>
+        ${step.id === 'forfeit' ? '' : forfeit('secondary')}
+      </div>`;
+  }
   const primary =
     step.id === 'tipoff'
       ? ''

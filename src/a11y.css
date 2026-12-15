@@ -174,6 +174,8 @@
     .lc-arch,
     .lc-bar i,
     .sf-h,
+    .gw-tag,
+    .gw-h,
     .sf-meter,
     .sf-tag,
     .sf-name,
@@ -2636,6 +2638,24 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .sf-card {
   color: var(--ink);
 }
+/* The grade watch and the forfeit's plate (grades.css): the page's own colours, a plain thick rim, no cut corners. */
+.a11y-high-contrast .gw,
+.a11y-high-contrast .gw :is(.gw-h, .gw-why, .gw-do, .gw-gpa, .gw-p > small, .fr-facts dt, .fr-facts dd) {
+  color: var(--ink);
+  opacity: 1;
+}
+.a11y-high-contrast .gw::before {
+  border: 3px solid var(--ink);
+  background: var(--page);
+  clip-path: none;
+}
+.a11y-high-contrast .gw-tag {
+  background: var(--ink);
+  color: var(--page);
+}
+.a11y-high-contrast .gw-p {
+  border-color: var(--ink);
+}
 .a11y-high-contrast .sf-card::before {
   border-color: var(--ink);
   background: var(--page);
@@ -2705,7 +2725,8 @@ dialog:has(.settings) .modal-content {
   .sf-price::before {
     display: none;
   }
-  .sf-card::before {
+  .sf-card::before,
+  .gw::before {
     clip-path: none;
   }
   .sf-card.is-owned::before {

@@ -131,7 +131,7 @@ const clean = v =>
 export function pregameContext(s) {
   if (s.finished || s.week >= s.schedule.length) return null;
   const o = opponent(s),
-    prev = [...s.results].reverse().find(r => r.opponent === o.opponent);
+    prev = [...s.results].reverse().find(r => r.opponent === o.opponent && !r.forfeit); // a forfeit was never played
   let streak = 0;
   const last = s.results.at(-1);
   if (last)

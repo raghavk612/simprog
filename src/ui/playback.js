@@ -45,6 +45,8 @@ export function resetFast() {
   ui.fastNote = '';
 }
 export function tipOff() {
+  // a short roster cannot tip off, whatever asked for it (a key, a stale button): the forfeit is its own, asked-for step
+  if (E.shortRoster(state)) throw Error(t('game.blocked.short'));
   const bad = E.lineupIssues(state);
   if (bad.length) throw Error(issueText(bad));
   E.startMatch(state);
@@ -57,6 +59,16 @@ export function tipOff() {
   clearCalls();
   arena.clear();
   setCamera('auto');
+}
+// Game day's "Forfeit the game", when fewer than five can play: the engine records the forfeit in the game's place
+// (E.startMatch never tips off a short roster), and its recap opens as a result does.
+export function forfeitGame() {
+  if (!E.shortRoster(state)) return false;
+  E.startMatch(state);
+  resetFast();
+  save();
+  openResult(state.results.length - 1);
+  return true;
 }
 // Quarter break after possessions 16, 32 and 48: only a pause in the interface, the simulation is not touched. Watch live stops here and resumes on "Keep going".
 let breakSeen = '';

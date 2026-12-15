@@ -49,7 +49,7 @@ export function planEffects(s, key) {
     { k: 'energy', v: p.energy + (s.assistant === 'recovery' && key === 'recovery' ? 8 : 0) },
     { k: 'morale', v: p.morale + culture },
     { k: 'chem', v: p.chem + culture },
-    { k: 'gpa', v: p.gpa },
+    { k: 'gpa', v: r2(E.planGpa(s, key)) },
   ].filter(c => c.v);
 }
 
@@ -134,8 +134,13 @@ export function suggestedPlan(s) {
   const rot = s.players.filter(p => p.starter || p.minutes > 0),
     team = rot.length ? rot : s.players,
     out = [];
-  if (team.some(p => p.injury > 0 || p.energy < 40) || E.mean(team, 'energy') < 65) out.push('recovery');
-  if (team.some(p => p.gpa < 2.3)) out.push('study');
+  const short = E.shortRoster(s),
+    grades = E.gradeWatch(s).level;
+  // too few can play, or soon will: what brings players back comes first (grades before legs when both are short)
+  if (short?.gpa || ['forfeit', 'danger'].includes(grades)) out.push('study');
+  if (team.some(p => p.injury > 0 || p.energy < 40) || E.mean(team, 'energy') < 65 || short)
+    out.push('recovery');
+  if (team.some(p => p.gpa < 2.3) && !out.includes('study')) out.push('study');
   if (!prepBlock(s, 'film')) out.push('film');
   if (s.chemistry < 55 || E.mean(team, 'morale') < 60) out.push('bond');
   for (const k of ['shooting', 'defense', 'recovery', 'study', 'bond']) if (!out.includes(k)) out.push(k);

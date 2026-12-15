@@ -45,6 +45,7 @@ import './ui/css/matchup.css';
 import './ui/css/standings.full.css';
 import './ui/css/standings.compact.css';
 import './ui/css/gear.css';
+import './ui/css/grades.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
 import { watchTurnScroll } from './ui/turnScroll.js';

@@ -61,7 +61,7 @@ function lastCard(r) {
         <span class="mu-side">${score(r.against, !r.won)}<span class="sr-only">${esc(r.opponent)}</span>${crest(r.opponent)}</span>
       </p>
       </div>
-      <p class="rail-when">${esc(r.opponent)} · ${esc(formatDate(r.date))}</p>
+      <p class="rail-when">${esc(r.opponent)} · ${esc(formatDate(r.date))}${r.forfeit ? ` · ${t('journal.forfeit')}` : ''}</p>
       ${btn(t('journal.replay'), 'result', 'secondary small', `data-index="${r.index}"`)}`,
   );
 }

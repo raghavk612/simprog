@@ -2,6 +2,7 @@
 // The engine stores English text plus a small structured record; anything without a record, such as older saves, is shown as stored.
 import { t, up, has, section } from './i18n/index.js';
 import { renderCommentary, fieldGoal } from './basketball.js';
+import { MIN_PLAYERS } from './engine.js';
 // Words from the roster and schedule data (positions, grades, game types, prospects) and the translation each one has.
 export const VALUES = {
   Guard: 'pos.guard',
@@ -76,7 +77,16 @@ export function logText(entry) {
   return t(`log.${entry.k}`, p) + (entry.k === 'train' && p.perfect ? ` · ${t('log.perfectBonus')}` : '');
 }
 export const reasonText = result =>
-  result.why ? t(result.why.scouted ? 'log.reasonWithScouting' : 'log.reason', result.why) : result.reason;
+  result.forfeit
+    ? t('result.forfeitWhy', {
+        n: result.forfeit.eligible,
+        of: result.forfeit.eligible + result.forfeit.gpa + result.forfeit.injured + result.forfeit.tired,
+        need: MIN_PLAYERS,
+        opp: result.opponent,
+      })
+    : result.why
+      ? t(result.why.scouted ? 'log.reasonWithScouting' : 'log.reason', result.why)
+      : result.reason;
 // The live play-by-play feed, one line per stored line. feedMeta says what each line is; saves from before it existed show their stored text.
 // hold ({n, team}): that possession's play is told without its free throws (they are still to come in the gym:
 // ui/views/playFeed.js).

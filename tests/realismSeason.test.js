@@ -10,6 +10,8 @@ const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', imp
 const LEVELS = ['rookie', 'standard', 'elite'];
 const SEASONS = 200; // per level and seed set, fixed seeds, enough for steady elimination cells
 const MARGIN = 0.5; // every pooled cell on the main seeds sits at least this far inside its band
+const VENUES = ['home', 'away'];
+const VENUE_REPLAYS = 3; // times each run game is hosted by each side: cells of 1,200 games and more, as before
 const REPLAYS = 2; // more plays of each elimination game, from the same state with other dice (played)
 
 test('shotChance: the identity up to the knee, then monotonic and never past its ceiling', () => {
@@ -133,10 +135,10 @@ const seasons = {};
 function played(level, set = 0) {
   const key = `${level}.${set}`;
   if (seasons[key]) return seasons[key];
-  const out = { skills: [], calm: { games: 0 } };
+  const out = { skills: [], calm: { games: 0 }, forfeits: 0 };
   for (const kind of ['regular', 'elimination']) {
     out[kind] = { games: 0 };
-    for (const v of ['home', 'away']) out[`${kind} ${v}`] = { games: 0 };
+    for (const v of VENUES) out[`${kind} ${v}`] = { games: 0 };
   }
   for (let i = 1; i <= SEASONS; i++) {
     const s = E.createGame(data, 'Season', level, i * 7919 + set),
@@ -146,6 +148,12 @@ function played(level, set = 0) {
       if (s.week === cut) out.skills[i] = s.players.map(p => p.skill);
       practise(s);
       E.autoLineup(s);
+      // a forfeit has no box score to pool (the roster studies when grades slip, so none is expected: see below)
+      if (E.shortRoster(s)) {
+        E.startMatch(s);
+        out.forfeits++;
+        continue;
+      }
       const week = s.week,
         kind = week >= cut ? 'elimination' : 'regular',
         venue = E.venueSide(s, week);
@@ -157,20 +165,33 @@ function played(level, set = 0) {
           c.seed = (s.seed ^ Math.imul(r, 0x9e3779b9)) >>> 0;
           if (!set) add(out.calm, calm(c, level));
           E.startMatch(c);
-          const T = playOut(c);
-          add(out[kind], T);
-          if (venue !== 'neutral') add(out[`${kind} ${venue}`], T);
+          add(out[kind], playOut(c));
+        }
+      // the run's venue cells: the same game from the same state hosted by each side in turn (other dice again), so
+      // both cells hold every run opponent, whichever one the schedule sends to the Kangs' gym (see the venue test)
+      if (kind === 'elimination' && venue !== 'neutral')
+        for (let r = 0; r < VENUE_REPLAYS * VENUES.length; r++) {
+          const c = structuredClone(s),
+            side = VENUES[r % VENUES.length];
+          c.seed = (s.seed ^ Math.imul(REPLAYS + 1 + r, 0x9e3779b9)) >>> 0;
+          c.schedule[week] = { ...c.schedule[week], home: side === 'home' };
+          E.startMatch(c);
+          add(out[`${kind} ${side}`], playOut(c));
         }
       if (kind === 'elimination' && !set) add(out.calm, calm(s, level));
       E.startMatch(s);
       const T = playOut(s);
       add(out[kind], T);
-      if (venue !== 'neutral') add(out[`${kind} ${venue}`], T);
+      if (kind === 'regular' && venue !== 'neutral') add(out[`${kind} ${venue}`], T);
     }
     out.skills[i] ??= s.players.map(p => p.skill);
   }
   return (seasons[key] = out);
 }
+test('a roster that studies when its grades slip never forfeits, on any level and either seed set', () => {
+  for (const level of LEVELS)
+    for (const set of [0, 1]) assert.equal(played(level, set).forfeits, 0, `${level} ${set}`);
+});
 const BANDS = { 'FG%': [38, 47], '3P%': [29, 35], 'FT%': [60, 72], TOV: [10, 16], points: [48, 66] };
 // The bands a cell misses (both teams), `margin` inside each end.
 function cellMisses(sum, label, margin) {
@@ -210,9 +231,14 @@ for (const set of [0, 1])
     assert.deepEqual(misses, []);
   });
 
-// The same games by venue, neutral floors left out: a judge reads a home playoff box score on its own. These cells are
-// smaller (the C Team plays about 160 away games in the run over 200 seasons, about 480 with the replays) and a season's
-// games share its roster, so they only have to be inside the band, on both seed sets.
+// The same games by venue, neutral floors left out: a judge reads a home playoff box score on its own. The regular
+// season's cells are its games where the schedule plays them. The run is at most four games, so the schedule can send a
+// single school to the Kangs' gym, and that cell then measures the one school's rating, not the home court: on the
+// refreshed 15-game C-Team schedule of December 2026 the run's home cell had its visitors at FG% 37.5, 3P% 28.8 and
+// 47.8 points, under the bands (and 34.2, 27.3 and 45.2 with the weakest school as that one visitor). So each run game
+// is played VENUE_REPLAYS times at home and as many away, from the same state: both cells hold every run opponent, whatever the
+// schedule's length and order. The bands and the margin are unchanged. A season's games share its roster, so these
+// cells only have to be inside the band, on both seed sets.
 test(`a practised roster stays inside the realism bands at home and away, regular season and run (${SEASONS} seasons a level, both seed sets)`, () => {
   const misses = [];
   for (const set of [0, 1])

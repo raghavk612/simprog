@@ -43,7 +43,12 @@ export const staff = [
 export const TIMEOUTS = 3;
 export const PREP_SLOTS = 3; // preparation slots a coach gets each week (Prep)
 export const ROSTER_MAX = 15; // players a team may carry (tryouts, walk-ons and transfers stop here)
-export const eligible = p => p.gpa >= 2 && p.injury === 0 && p.energy >= 15;
+/* Who may play: the school's 2.0 grade line, healthy, and not exhausted. A team needs five to start a game (NFHS rule
+   3-1-1); with fewer the game is a forfeit, recorded 2-0 for the opponent (NFHS rule 5-4). */
+export const GPA_LINE = 2;
+export const MIN_PLAYERS = 5;
+export const FORFEIT_SCORE = { home: 0, away: 2 };
+export const eligible = p => p.gpa >= GPA_LINE && p.injury === 0 && p.energy >= 15;
 /* Display names for the three difficulty keys. Keys stay the same so existing saves still load. */
 export const DIFFICULTIES = {
   rookie: { label: 'C Team', short: 'C TEAM', blurb: 'Rookie', tier: 'ROOKIE', level: 'c' },
@@ -80,6 +85,70 @@ export function seasonPlan(s) {
     stretchName: varsity ? 'District stretch' : 'League stretch',
     runName: varsity ? 'State run' : 'Title run',
   };
+}
+/* ---- Grades over a season ----
+   A game costs a rotation player GRADES.game of GPA and a hard drill its plan's cost, on the schedule length the level
+   was balanced on (GRADES.games). A longer or shorter real schedule (the data is refreshed during the season) scales
+   both, so a whole season of games and drills costs the same GPA however many games it has. Study hall is never scaled. */
+export const GRADES = { game: 0.07, games: { c: 12, jv: 17, varsity: 18 }, watch: 3 };
+export const gradeScale = s => {
+  const balanced = GRADES.games[s.level],
+    n = s.schedule?.length;
+  return balanced && n ? balanced / n : 1;
+};
+/* What one game costs a rotation player's GPA (the Tutor center halves it). */
+export const gameGpaCost = s => (hasUpgrade(s, 'tutor') ? UPG.tutor : GRADES.game) * gradeScale(s);
+/* What a practice does to GPA this season: a cost is scaled to the schedule, a gain (study hall) is not. */
+export const planGpa = (s, type) => {
+  const gpa = plans[type]?.gpa ?? 0;
+  return gpa < 0 ? gpa * gradeScale(s) : gpa;
+};
+/* Fewer than five players who may play: { eligible, need, gpa, injured, tired } (how many are out, by the first reason
+   that applies), or null when a five can start. */
+export function shortRoster(s) {
+  const out = s.players.filter(p => !eligible(p)),
+    n = s.players.length - out.length;
+  if (n >= MIN_PLAYERS) return null;
+  const gpa = out.filter(p => p.gpa < GPA_LINE).length,
+    injured = out.filter(p => p.gpa >= GPA_LINE && p.injury > 0).length;
+  return { eligible: n, need: MIN_PLAYERS, gpa, injured, tired: out.length - gpa - injured };
+}
+/* The grade watch: each player's GPA projected over the games left, at the faster of the game's cost (for the rotation)
+   and what he lost last week (drills included). `near` are the players still eligible who would miss a game within
+   GRADES.watch games, `out` those under the line now, and `forfeitIn` is how many games from now fewer than five
+   would be academically eligible (0: this week's game; null: not this season at this pace). `level` is 'forfeit'
+   (this week), 'danger' (a forfeit within the watch), 'watch' (someone near or under the line) or null. */
+export function gradeWatch(s) {
+  const left = s.finished ? 0 : Math.max(0, s.schedule.length - s.week),
+    base = gameGpaCost(s);
+  const rows = s.players.map(p => {
+    const g = p.grades,
+      lastWeek = g?.length >= 2 ? g.at(-2) - g.at(-1) : 0,
+      rate = Math.max(p.minutes > 0 ? base : 0, lastWeek),
+      room = p.gpa - GPA_LINE,
+      // the first game ahead (0: this week's) he would be under the line for
+      misses = room < 0 ? 0 : rate > 0 ? Math.floor(room / rate + 1e-9) + 1 : Infinity;
+    return { id: p.id, name: p.name, gpa: p.gpa, rate, misses: misses < left ? misses : Infinity };
+  });
+  const out = rows.filter(r => r.gpa < GPA_LINE),
+    near = rows.filter(r => r.gpa >= GPA_LINE && r.misses <= GRADES.watch).sort((a, b) => a.gpa - b.gpa);
+  let forfeitIn = null,
+    able = rows.length;
+  for (let j = 0; j < left && forfeitIn === null; j++) {
+    able = rows.filter(r => r.misses > j).length;
+    if (able < MIN_PLAYERS) forfeitIn = j;
+  }
+  const level =
+    !left || rows.length < MIN_PLAYERS
+      ? null
+      : forfeitIn === 0
+        ? 'forfeit'
+        : forfeitIn !== null && forfeitIn <= GRADES.watch
+          ? 'danger'
+          : near.length || out.length
+            ? 'watch'
+            : null;
+  return { level, near, out, forfeitIn, able: forfeitIn === null ? null : able, left, perGame: base };
 }
 // pf, fta and ftm came with the foul rules: older saves' players and lines have none (read as 0).
 const STAT_KEYS = ['reb', 'ast', 'stl', 'blk', 'fgm', 'fga', 'tpm', 'tpa', 'tov', 'pf', 'fta', 'ftm'];
@@ -259,7 +328,8 @@ export function train(s, type, id = 'all', opts = {}) {
   const selected = id === 'all' ? s.players : s.players.filter(p => p.id === +id);
   if (!selected.length) throw Error('Choose a player');
   spend(s, 0);
-  const perfect = !!opts.perfect;
+  const perfect = !!opts.perfect,
+    gpa = planGpa(s, type);
   const focus = selected.length === 1 && s.players.length > 1 ? GROWTH.focus : 1;
   let gained = 0;
   for (const p of selected) {
@@ -284,7 +354,7 @@ export function train(s, type, id = 'all', opts = {}) {
         (s.assistant === 'culture' && type === 'bond' ? 3 : 0) +
         (perfect ? 2 : 0),
     );
-    p.gpa = cap(p.gpa + (a.gpa > 0 ? a.gpa * focus : a.gpa), 0, 4);
+    p.gpa = cap(p.gpa + (gpa > 0 ? gpa * focus : gpa), 0, 4);
     if (type === 'recovery') p.injury = Math.max(0, p.injury - 1);
   }
   s.chemistry = cap(s.chemistry + a.chem + (s.assistant === 'culture' && type === 'bond' ? 3 : 0));
@@ -297,7 +367,7 @@ export function train(s, type, id = 'all', opts = {}) {
       whole,
       skill: sign(avg),
       energy: sign(a.energy),
-      gpa: sign(a.gpa.toFixed(2)),
+      gpa: sign(gpa.toFixed(2)),
       perfect,
     };
   const text = `${a.name}: ${whole ? 'whole team' : selected[0].name} · skill ${p.skill}, energy ${p.energy}, GPA ${p.gpa}${perfect ? ' · perfect drill bonus' : ''}`;
@@ -703,15 +773,18 @@ export function opponent(s) {
 export function startMatch(s) {
   open(s);
   if (s.pendingEvent) throw Error('Answer the coach’s inbox first.');
-  validateLineup(s);
+  // fewer than five who may play: no lineup can be legal, so the game is forfeited instead of started (never a throw)
+  const short = shortRoster(s);
+  if (!short) validateLineup(s);
   endBreak(s);
-  const nm = s.nextMods;
+  const nm = short ? null : s.nextMods;
   // Tipping off with the press room still pending costs what skipping it costs (skipPress in press.js), so the two paths agree.
   if (pressPending(s)) {
     s.fans = Math.max(40, s.fans - PRESS_SKIP_FANS);
     log(s, 'Skipped the press conference. Fans −10.', 'pressSkip');
   }
   if (s.press) s.press.done = true;
+  if (short) return forfeit(s, short);
   if (nm) {
     s.chemistry = cap(s.chemistry + (nm.chem || 0));
     for (const p of s.players) {
@@ -1725,7 +1798,7 @@ function finish(s) {
     }
     if (p.minutes > 0) {
       p.energy = cap(p.energy - 8 * Math.min(1, played / p.minutes));
-      p.gpa = cap(p.gpa - (hasUpgrade(s, 'tutor') ? UPG.tutor : 0.07), 0, 4);
+      p.gpa = cap(p.gpa - gameGpaCost(s), 0, 4);
       if (random(s) < (p.energy < 45 ? 0.14 : 0.025) * (s.assistant === 'recovery' ? 0.5 : 1)) {
         p.injury = 2;
         if (s.week < seasonPlan(s).cut) tally(s, 'injuries');
@@ -1739,8 +1812,7 @@ function finish(s) {
     p.morale = cap(p.morale + (won ? 4 : -3));
     p.injury = Math.max(0, p.injury - 1);
     if (hasUpgrade(s, 'nutrition')) p.energy = cap(p.energy + UPG.nutrition);
-    p.hist = [...(p.hist || []), Math.round(p.skill * 10) / 10].slice(-40);
-    p.form = [...(p.form || []), Math.round((p.energy + p.morale) / 2)].slice(-40);
+    weekMarks(p);
   }
 
   const cap0 = s.captain == null ? null : s.players.find(p => p.id === s.captain);
@@ -1764,6 +1836,61 @@ function finish(s) {
     'budget',
     { inc: bud.income, upkeep: bud.upkeep, travel: bud.travel, net: bud.net },
   );
+  closeWeek(s, result, won);
+}
+/* A player's end-of-week marks, a week a point: skill, form and GPA (the grade watch reads the last two GPAs). */
+const WEEK_MARKS = 40;
+function weekMarks(p) {
+  p.hist = [...(p.hist || []), Math.round(p.skill * 10) / 10].slice(-WEEK_MARKS);
+  p.form = [...(p.form || []), Math.round((p.energy + p.morale) / 2)].slice(-WEEK_MARKS);
+  p.grades = [...(p.grades || []), Math.round(p.gpa * 1000) / 1000].slice(-WEEK_MARKS);
+}
+/* A game the Kangs cannot start (shortRoster): a loss by FORFEIT_SCORE with its reason, no box score and no plays.
+   Nobody played, so the week is a rest (the bench's energy, an injury a week nearer its end) and costs no GPA; the
+   locker room takes it as a loss, the crowd too, and there is no gate. Uses no dice. */
+const FORFEIT_REST = 12;
+function forfeit(s, short) {
+  const opp = opponent(s),
+    blank = { fgm: 0, fga: 0, tpm: 0, tpa: 0, fta: 0, ftm: 0, tov: 0 },
+    result = {
+      ...opp,
+      ...FORFEIT_SCORE,
+      won: false,
+      forfeit: { eligible: short.eligible, gpa: short.gpa, injured: short.injured, tired: short.tired },
+      box: {},
+      line: {},
+      shots: { home: { ...blank }, away: { ...blank } },
+      events: [],
+      chart: chartOf([]),
+      ripples: s.ripples.filter(r => r.week === s.week),
+      reason: `Only ${short.eligible} of ${s.players.length} players could play; a team needs ${MIN_PLAYERS} to start.`,
+      week: s.week,
+    };
+  s.results.push(result);
+  s.losses++;
+  updateStandings(s, opp.opponent, false);
+  s.fans = Math.max(40, s.fans - 15);
+  for (const p of s.players) {
+    p.energy = cap(p.energy + FORFEIT_REST + (hasUpgrade(s, 'nutrition') ? UPG.nutrition : 0));
+    p.morale = cap(p.morale - 3);
+    p.injury = Math.max(0, p.injury - 1);
+    weekMarks(p);
+  }
+  s.moraleHistory = [...(s.moraleHistory || []), Math.round(mean(s.players, 'morale'))].slice(
+    -MORALE_HISTORY,
+  );
+  log(
+    s,
+    `FORFEIT ${FORFEIT_SCORE.home}–${FORFEIT_SCORE.away} vs ${opp.opponent}. ${result.reason}`,
+    'forfeit',
+    { opp: opp.opponent, n: short.eligible, need: MIN_PLAYERS, gpa: short.gpa, home: 0, away: 2 },
+  );
+  closeWeek(s, result, false);
+  return result;
+}
+/* The week ends on a result: the run ends on an elimination loss or a qualifying target missed, the season on its last
+   game; then the next week's preparation opens. */
+function closeWeek(s, result, won) {
   const plan = seasonPlan(s);
   if ((s.week >= plan.cut && !won) || (s.week === plan.cut - 1 && s.wins < plan.need)) {
     s.finished = true;
@@ -1827,6 +1954,7 @@ export function runBracket(s) {
       status,
       home: r?.home,
       away: r?.away,
+      forfeit: !!r?.forfeit,
     };
   });
   return { rounds, gate, wins: early, need: P.need, cut: P.cut, played: done };
@@ -1926,7 +2054,8 @@ export function coachGrade(s) {
   return { total, letter: (LETTERS.find(([min]) => total >= min) || [0, 'F'])[1], parts, gain: r1(gain) };
 }
 export function seasonReport(s) {
-  const done = s.results,
+  // a forfeit is in the record, but it was not played: no score to average and never the best win or toughest loss
+  const done = s.results.filter(r => !r.forfeit),
     g = done.length || 1,
     margin = r => r.home - r.away,
     line = r => ({ opponent: r.opponent, home: r.home, away: r.away, week: r.week });
@@ -1936,8 +2065,9 @@ export function seasonReport(s) {
   return {
     record: [s.wins, s.losses],
     champion: s.champion,
-    eliminated: s.finished && !s.champion && done.length < s.schedule.length,
-    games: done.length,
+    eliminated: s.finished && !s.champion && s.results.length < s.schedule.length,
+    games: s.results.length,
+    forfeits: s.results.length - done.length,
     ppg: r1(done.reduce((a, r) => a + r.home, 0) / g),
     oppg: r1(done.reduce((a, r) => a + r.away, 0) / g),
     grade: coachGrade(s),
@@ -1948,7 +2078,7 @@ export function seasonReport(s) {
     perfect: sessions.filter(x => x.p?.perfect).length,
   };
 }
-/* Optional progression fields: tally, seenAch, scoutedProspects, unlockedKits, moraleHistory, result.kits, and per-player hist, form, ceil, work. Never throws. */
+/* Optional progression fields: tally, seenAch, scoutedProspects, unlockedKits, moraleHistory, result.kits, and per-player hist, form, grades, ceil, work. Never throws. */
 function progressOk(s) {
   const int = (n, a, b) => Number.isInteger(n) && n >= a && n <= b,
     obj = o => !!o && typeof o === 'object' && !Array.isArray(o),
@@ -2021,6 +2151,7 @@ function progressOk(s) {
       !obj(p) ||
       (series(p.hist, 0, 100) &&
         series(p.form, 0, 100) &&
+        series(p.grades, 0, 4) &&
         (p.ceil === undefined || (Number.isFinite(p.ceil) && p.ceil >= 35 && p.ceil <= 100)) &&
         (p.work === undefined || int(p.work, 1, 5))),
   );
@@ -2339,6 +2470,15 @@ export function validSave(s) {
             Object.keys(r.pog).every(k => ['id', 'pts', 'reb', 'ast', 'stl', 'blk'].includes(k)) &&
             Number.isInteger(r.pog.id) &&
             ['pts', 'reb', 'ast', 'stl', 'blk'].every(k => num(r.pog[k], 0, 300)))) &&
+        (r.forfeit === undefined ||
+          (!!r.forfeit &&
+            typeof r.forfeit === 'object' &&
+            Object.keys(r.forfeit).every(k => ['eligible', 'gpa', 'injured', 'tired'].includes(k)) &&
+            Number.isInteger(r.forfeit.eligible) &&
+            num(r.forfeit.eligible, 0, MIN_PLAYERS - 1) &&
+            ['gpa', 'injured', 'tired'].every(
+              k => Number.isInteger(r.forfeit[k]) && num(r.forfeit[k], 0, ROSTER_MAX),
+            ))) &&
         (r.why === undefined ||
           (!!r.why &&
             num(r.why.chem, 0, 100) &&
@@ -2528,7 +2668,7 @@ export function parseSeasonCode(text) {
   if (!(seed >= 0 && seed <= 4294967295)) return null;
   return { difficulty: Object.keys(CODE_LEVEL).find(k => CODE_LEVEL[k] === m[1]), seed };
 }
-/* ---- "What should I do now?": one prioritised suggestion. id picks the sentence, view or action says where the button goes. Order: season over, game in progress, unanswered inbox or press questions, ineligible players in the rotation, preparation slots (practice first while all are free, scout while some are left, practice again once scouted), a lineup that is not legal, then tip-off. ---- */
+/* ---- "What should I do now?": one prioritised suggestion. id picks the sentence, view or action says where the button goes. Order: season over, game in progress, unanswered inbox or press questions, fewer than five who may play (the forfeit), ineligible players in the rotation, preparation slots (practice first while all are free, scout while some are left, practice again once scouted), a lineup that is not legal, then tip-off. ---- */
 /* The season's three breaks: the game stops at each to walk the coach through the Shop (tryouts, staff, skill tree, gear,
    jerseys), which is open at any time. When game 1 is the tutorial, preseason waits until that game is played. A break
    still open at tip-off ends there, so one skipped from Game day never comes back. */
@@ -2561,14 +2701,21 @@ export function endBreak(s) {
   return id;
 }
 /* The press room is pending once a game has been played and this week's questions are neither answered nor skipped.
-   Skipping it, or tipping off without it, costs PRESS_SKIP_FANS fans. */
+   Skipping it, or tipping off without it, costs PRESS_SKIP_FANS fans. A forfeit was not played: no press room. */
 export const PRESS_SKIP_FANS = 10;
 export const pressPending = s =>
-  s.results.length > 0 && (!s.press || s.press.week !== s.week || !s.press.done);
-/* Game day before tip-off: why tip-off cannot happen yet (blocked: 'inbox', 'issues' or 'lineup'), and what tipping off
+  s.results.length > 0 && !s.results.at(-1).forfeit && (!s.press || s.press.week !== s.week || !s.press.done);
+/* Game day before tip-off: why tip-off cannot happen yet (blocked: 'inbox', 'short' (fewer than five may play, so the
+   game would be a forfeit), 'issues' or 'lineup'), and what tipping off
    now would leave undone for good: unused prep slots (they reset after the game), the press room, an open break. */
 export function tipoffSkips(s) {
-  let blocked = s.pendingEvent ? 'inbox' : lineupIssues(s).length ? 'issues' : null;
+  let blocked = s.pendingEvent
+    ? 'inbox'
+    : shortRoster(s)
+      ? 'short'
+      : lineupIssues(s).length
+        ? 'issues'
+        : null;
   if (!blocked)
     try {
       validateLineup(s);
@@ -2589,6 +2736,12 @@ export function nextStep(s) {
   if (pressPending(s)) return { id: 'press', action: 'press-open' };
   const pause = breakDue(s);
   if (pause) return { id: 'break', view: 'recruit', break: pause };
+  // fewer than five may play: Prep while a day is left (study hall, recovery), then Game day, where the forfeit is
+  const short = shortRoster(s);
+  if (short)
+    return s.actions > 0
+      ? { id: 'short', view: 'practice', n: short.eligible }
+      : { id: 'forfeit', view: 'game', n: short.eligible };
   const bad = lineupIssues(s);
   if (bad.length) return { id: 'issues', view: 'roster', n: bad.length };
   if (s.actions > 0 && (s.actions === 3 || s.scouted))
@@ -2611,7 +2764,7 @@ export function roadmap(s, count = 4) {
       ? 0
       : id === 'break'
         ? 1
-        : ['tipoff', 'live'].includes(id)
+        : ['tipoff', 'live', 'forfeit'].includes(id)
           ? 3
           : 2;
   for (let g = s.week, part = first; g < s.schedule.length && ahead.length < count; g++, part = 0) {

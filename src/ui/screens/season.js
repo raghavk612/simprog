@@ -1,7 +1,7 @@
 // The Season tab: the journal (results and the decision trail), the final-run bracket and the real team data. A
 // finished season adds the report card. The Standings page is screens/standings.js.
 import * as E from '../../engine.js';
-import { tu, t, formatDate, formatNumber, formatDateTime } from '../../i18n/index.js';
+import { tu, t, counted, formatDate, formatNumber, formatDateTime } from '../../i18n/index.js';
 import { logText, tv } from '../../narrative.js';
 import { state, teamLabel, stages, plan, data, lvl, hasScore, teamName, setData, sorts } from '../store.js';
 import { sortRows, sortHead, yearRank, heightInches } from '../lists.js';
@@ -83,7 +83,7 @@ function bracket() {
       <ol class="bracket" aria-label="${esc(t('bracket.aria'))}">
         ${B.rounds
           .map((r, i) => {
-            const status = t(`bracket.status.${r.status}`, { h: r.home, a: r.away });
+            const status = t(`bracket.status.${r.forfeit ? 'forfeit' : r.status}`, { h: r.home, a: r.away });
             return html`
               <li class="round ${r.status}" aria-label="${esc(t('bracket.item', { r: i + 1, opp: r.opponent, status }))}">
                 <span class="round-name">${t(`bracket.round.${i}`)}</span><b>${oppBadge(r.opponent)}${esc(r.opponent)}</b><small>${esc(formatDate(r.date))}${r.time ? ` · ${esc(r.time)}` : ''}</small><em>${status}</em>
@@ -110,7 +110,7 @@ function strip() {
                     ? `<span class="sc-res sc-next">${t('scorebug.next')}</span>`
                     : `<b class="sc-opp" title="${esc(c.opponent)}">${esc(c.opponent)}</b><span class="sc-tag">${t(c.home ? 'game.homeGame' : 'game.awayGame')}</span>${
                         c.result
-                          ? `<span class="sc-res"><b aria-hidden="true">${c.result.won ? 'W' : 'L'}</b><span class="sr-only">${t(c.result.won ? 'result.win' : 'result.loss')}</span> ${c.result.for}–${c.result.against}</span>`
+                          ? `<span class="sc-res"><b aria-hidden="true">${c.result.won ? 'W' : 'L'}</b><span class="sr-only">${t(c.result.won ? 'result.win' : 'result.loss')}</span> ${c.result.for}–${c.result.against}${c.result.forfeit ? ` · ${t('journal.forfeit')}` : ''}</span>`
                           : `<span class="sc-res sc-date">${esc(formatDate(c.date))}</span>`
                       }`
                 }
@@ -146,7 +146,7 @@ export function journal() {
           <h2>${t('journal.scoreboard')}</h2>
           <div class="fit-scroll" tabindex="0">
             ${emptyPicture(emptyArt('season', state), 'empty-art journal-art')}
-            ${state.results.map((r, i) => `<button class="result-row" data-action="result" data-index="${i}"><b class="${r.won ? 'win' : 'loss'}">${r.won ? 'W' : 'L'}<span class="sr-only"> ${r.won ? t('result.win') : t('result.loss')}</span></b><span>${esc(r.opponent)}<small>${esc(formatDate(r.date))}</small></span><strong>${r.home}–${r.away}</strong><span>${t('journal.replay')}</span></button>`).join('') || `<p>${t('journal.noGames')}</p>`}
+            ${state.results.map((r, i) => `<button class="result-row" data-action="result" data-index="${i}"><b class="${r.won ? 'win' : 'loss'}">${r.won ? 'W' : 'L'}<span class="sr-only"> ${r.won ? t('result.win') : t('result.loss')}</span></b><span>${esc(r.opponent)}<small>${esc(formatDate(r.date))}${r.forfeit ? ` · ${t('journal.forfeit')}` : ''}</small></span><strong>${r.home}–${r.away}</strong><span>${t('journal.replay')}</span></button>`).join('') || `<p>${t('journal.noGames')}</p>`}
           </div>
         </section>
         <section class="card">
@@ -196,6 +196,7 @@ function reportCard() {
       }),
     t('report.practice', { n: R.sessions, p: R.perfect }),
     R.eliminated && t('report.eliminated', { n: R.games }),
+    R.forfeits && counted('report.forfeits', R.forfeits, { n: R.forfeits }),
   ].filter(Boolean);
   return html`
     <section class="card report" aria-labelledby="report-h">

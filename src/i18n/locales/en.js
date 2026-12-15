@@ -503,6 +503,7 @@ export default {
     blocked: {
       inbox: 'Answer the coach’s inbox first.',
       lineup: 'Pick five starters and assign 160 minutes first.',
+      short: 'Fewer than five players can play, so this game cannot tip off.',
     },
     teamSkill: 'Team skill',
     odds: {
@@ -513,6 +514,13 @@ export default {
     planLocked: 'The game is over, so the system and tempo are set for the final play.',
     timeoutCalled: 'Timeout called',
     timeoutCalledSay: 'Timeout called. The play runs on to the whistle, then the huddle opens.',
+    forfeit: 'Forfeit the game',
+    forfeitWhy: 'A forfeit is a loss, recorded 0–2. Nobody plays, so nobody tires and no GPA is lost.',
+    forfeitPrep: {
+      one: 'You still have {{n}} prep day: Study hall or Recovery could bring players back.',
+      many: 'You still have {{n}} prep days: Study hall or Recovery could bring players back.',
+      other: 'You still have {{n}} prep days: Study hall or Recovery could bring players back.',
+    },
   },
   tactic: {
     balanced: 'Balanced',
@@ -692,6 +700,7 @@ export default {
       form: 'Form',
       formFull: 'Last five games, newest last',
     },
+    forfeit: 'Forfeit',
   },
   ending: {
     won: 'You brought it home.',
@@ -754,6 +763,8 @@ export default {
       issues: 'Fix your lineup.',
       lineup: 'Pick your five starters.',
       finished: 'See how your season ended.',
+      short: 'Get five players ready to play.',
+      forfeit: 'Too few players can play {{opp}}.',
     },
     btn: { pre: 'Open preseason', mid: 'Open the break', playoff: 'Open the break' },
     step: {
@@ -944,6 +955,11 @@ export default {
     pts: '{{n}} PTS',
     pog: 'Player of the game: {{name}} — {{pts}} PTS · {{reb}} REB · {{ast}} AST',
     pogTitle: 'Player of the game',
+    forfeit: 'Forfeit',
+    forfeitTitle: 'Forfeit loss',
+    forfeitWhy:
+      'Only {{n}} of {{of}} players could play. A team needs {{need}} to start, so the game went to {{opp}}.',
+    forfeitFree: 'Nobody played: no box score and no gate income, and the team rested.',
   },
   notify: {
     storage: 'Browser storage is unavailable. Export your season to keep progress.',
@@ -966,6 +982,7 @@ export default {
     releaseYes: 'Release player',
     dismiss: 'Dismiss your {{name}}? You lose the {{cost}} tokens you paid: there is no refund.',
     dismissYes: 'Dismiss assistant',
+    forfeit: 'Forfeit the game against {{opp}}? It is recorded as a 0–2 loss and cannot be undone.',
   },
   // Play-by-play commentary templates: one sentence per template, filled from the play.
   cm: COMMENTARY,
@@ -1012,6 +1029,8 @@ export default {
     adviceTactic: 'Timeout: switched to {{tactic}}.',
     advicePace: 'Timeout: tempo set to {{pace}}.',
     goalPay: 'Athletic director: +{{tokens}} tokens, {{n}} of {{total}} season goals met.',
+    forfeit:
+      'FORFEIT {{home}}–{{away}} vs {{opp}}. Only {{n}} players could play; a team needs {{need}} to start.',
   },
   error: {
     title: 'The program could not load.',
@@ -1559,6 +1578,8 @@ export default {
       ovr: 'OVR is a player’s overall rating, worked out from Skill and position. The Team page and the tryout cards use the same scale.',
       tiers:
         'A card’s frame shows the tier of its OVR: {{list}}. A single rating is red under {{mid}}, amber from {{mid}} and green from {{high}}. ▲ or ▼ beside an OVR is its change since last week.',
+      forfeit:
+        'If fewer than five players can play, the game is a forfeit: a loss, recorded 0–2. The grade watch on Overview and Prep warns you weeks ahead; Study hall and Recovery bring players back.',
     },
     p: {
       lead: 'Spend prep slots and tokens before each game.',
@@ -1708,6 +1729,11 @@ export default {
     save: 'Save report card (image)',
     saved: 'Report card saved as an image.',
     failed: 'Your browser could not make the image.',
+    forfeits: {
+      one: '{{n}} game forfeited: fewer than five players could play',
+      many: '{{n}} games forfeited: fewer than five players could play',
+      other: '{{n}} games forfeited: fewer than five players could play',
+    },
   },
   bracket: {
     kicker: 'The bracket',
@@ -1723,6 +1749,7 @@ export default {
       upcoming: 'Upcoming',
       out: 'Out',
       missed: 'Not reached',
+      forfeit: 'Forfeit {{h}}–{{a}}',
     },
     item: 'Round {{r}}: {{opp}}, {{status}}',
     title: 'Playoff bracket',
@@ -2096,6 +2123,8 @@ export default {
       scout: 'Go scout',
       lineup: 'Set the rotation',
       tipoff: 'Go to game day',
+      short: 'Open Prep',
+      forfeit: 'Go to game day',
     },
   },
   tipoff: {
@@ -2314,6 +2343,7 @@ export default {
     scorer: 'Top scorer: {{name}}, {{value}} PPG',
     tokens: 'Last game: +{{n}} tokens',
     topic: 'Topic: {{topic}}',
+    forfeit: 'Forfeit loss {{h}}–{{a}}',
   },
   cardTier: {
     bronze: 'Bronze',
@@ -2339,6 +2369,11 @@ export default {
       one: 'Down {{n}} place',
       many: 'Down {{n}} places',
       other: 'Down {{n}} places',
+    },
+    forfeits: {
+      one: 'The Kangs’ record includes {{n}} forfeit loss.',
+      many: 'The Kangs’ record includes {{n}} forfeit losses.',
+      other: 'The Kangs’ record includes {{n}} forfeit losses.',
     },
   },
   sub: {
@@ -2469,5 +2504,69 @@ export default {
     saved: 'Your season is saved for next time.',
     close: 'You can close this tab now.',
     back: 'Back to the title',
+  },
+  grades: {
+    title: 'Grade watch',
+    near: {
+      one: '{{n}} player near 2.0 GPA',
+      many: '{{n}} players near 2.0 GPA',
+      other: '{{n}} players near 2.0 GPA',
+    },
+    under: {
+      one: '{{n}} player under 2.0 GPA',
+      many: '{{n}} players under 2.0 GPA',
+      other: '{{n}} players under 2.0 GPA',
+    },
+    nearForfeit: {
+      one: '{{n}} player near 2.0 GPA: study or you’ll forfeit',
+      many: '{{n}} players near 2.0 GPA: study or you’ll forfeit',
+      other: '{{n}} players near 2.0 GPA: study or you’ll forfeit',
+    },
+    short: {
+      one: 'Only {{n}} player can play',
+      many: 'Only {{n}} players can play',
+      other: 'Only {{n}} players can play',
+    },
+    pace: {
+      one: 'At this pace only {{able}} can play after {{n}} more game. Five must start, or the game is a forfeit loss.',
+      many: 'At this pace only {{able}} can play after {{n}} more games. Five must start, or the game is a forfeit loss.',
+      other:
+        'At this pace only {{able}} can play after {{n}} more games. Five must start, or the game is a forfeit loss.',
+    },
+    paceNow:
+      'On grades alone only {{able}} can play this week. Five must start, or the game is a forfeit loss.',
+    watchWhy:
+      'Every game costs the players who play a little GPA, and hard drills cost more. Under 2.0, a player cannot play.',
+    doStudy: 'What to do: play Study hall in Prep, +{{gain}} GPA for the whole team.',
+    doRecover: 'Recovery heals an injury a week sooner and restores energy.',
+    shortWhy: 'Five must start, or this game is a forfeit loss.',
+    outNow: 'Out: {{list}}.',
+    outGpa: {
+      one: '{{n}} under 2.0 GPA',
+      many: '{{n}} under 2.0 GPA',
+      other: '{{n}} under 2.0 GPA',
+    },
+    outInjured: {
+      one: '{{n}} injured',
+      many: '{{n}} injured',
+      other: '{{n}} injured',
+    },
+    outTired: {
+      one: '{{n}} exhausted',
+      many: '{{n}} exhausted',
+      other: '{{n}} exhausted',
+    },
+    left: {
+      one: '{{n}} game left',
+      many: '{{n}} games left',
+      other: '{{n}} games left',
+    },
+    cannotPlay: 'cannot play',
+    toPrep: 'Open Prep',
+    fact: {
+      could: 'Could play',
+      need: 'Needed to start',
+      score: 'Recorded score',
+    },
   },
 };

@@ -16,6 +16,7 @@ import { keysHtml } from '../views/keys.js';
 import { boxTable } from './game.js';
 import { readChart } from '../../charts.js';
 import { marginHtml, shotChartHtml } from '../views/charts.js';
+import { forfeitRecapHtml } from '../views/gradeWatch.js';
 
 // The result's broadcast board: the player of the game (views/pog.js) beside "Keys to the game" (views/keys.js), the
 // two teams' totals for the whole game head to head. Either may be missing in an old result; `post-two` is both.
@@ -116,6 +117,17 @@ export function result(index) {
   // The one next step: closing the dialog right after a game opens the press room (main.js runs the postgame).
   const next =
     ui.flowPending && E.nextStep(state).id === 'press' ? t('nudge.btn.press') : t('inbox.continue');
+  // A forfeit was never played: its recap is the reason and what to do, with no board, charts or box score.
+  if (r.forfeit) {
+    show(html`
+      <span class="eyebrow">${tu('result.kicker', { outcome: t('result.forfeit') })}</span>
+      <h1>${r.home}–${r.away}</h1>
+      <h2>${t('game.vs', { opp: esc(r.opponent) })}</h2>
+      ${forfeitRecapHtml(r)}
+      ${recapList(recapFor(r, index))}
+      <div class="modal-actions sticky">${btn(next, 'close', 'primary')}</div>`);
+    return;
+  }
   show(
     html`
       <span class="eyebrow">${tu('result.kicker', { outcome: r.won ? t('result.win') : t('result.loss') })}</span>
