@@ -204,7 +204,7 @@ function place(r) {
   // title or sub-line) before the space above the spot, which is the page's own content; the bottom right as a last
   // resort (the top right is where notifications appear). Any place that would cover the header's text moves into the
   // header's free middle too, or, where the header has none left (a page's stat chips can fill it), to that last resort.
-  const headText = $('.page-head .ph-text')?.getBoundingClientRect(),
+  const headText = headWords(),
     head = L.headRoom({
       head: $('.page-head')?.getBoundingClientRect(),
       text: headText,
@@ -268,6 +268,20 @@ function place(r) {
     el,
   );
 }
+// The page header's words as one box: the back control, the title and the sub-line, each as wide as its own words
+// (the text's column is half the header, most of it empty beside a short title). null where the page has no header.
+const HEAD_WORDS = '.page-head :is(.ph-back, h1, .ph-sub)';
+function headWords() {
+  const boxes = [...document.querySelectorAll(HEAD_WORDS)]
+    .map(x => x.getBoundingClientRect())
+    .filter(b => b.width);
+  if (!boxes.length) return null;
+  const left = Math.min(...boxes.map(b => b.left)),
+    top = Math.min(...boxes.map(b => b.top)),
+    right = Math.max(...boxes.map(b => b.right)),
+    bottom = Math.max(...boxes.map(b => b.bottom));
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
 // Where the page's own content starts under the bar and the page header, for a card in the top right corner.
 const headFoot = () => ($('.page-head') ?? $('.gbar'))?.getBoundingClientRect().bottom ?? 12;
 // Stands the card at the first of `wants` that covers no control and none of the page header's words (lessons.js
@@ -275,7 +289,7 @@ const headFoot = () => ($('.page-head') ?? $('.gbar'))?.getBoundingClientRect().
 // it lies on a button or the title; a control inside the spot is the spot's own.
 function setPlace(card, wants, w, h, spot = null) {
   const shown = b => b.width && b.height && b.bottom > 0 && b.top < innerHeight;
-  const blocks = [...document.querySelectorAll(CONTROLS), ...document.querySelectorAll('.page-head .ph-text')]
+  const blocks = [...document.querySelectorAll(CONTROLS), ...document.querySelectorAll(HEAD_WORDS)]
     .filter(x => !spot?.contains(x))
     .map(x => x.getBoundingClientRect())
     .filter(shown);
