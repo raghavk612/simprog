@@ -472,12 +472,6 @@
   outline: 3px solid var(--art-focus);
   outline-offset: -5px;
 }
-/* The slot the shop is showing: the selected tokens, never the purple. */
-.gear-slot-pick[aria-pressed='true'] {
-  border-style: solid;
-  border-color: var(--selected-line);
-  background: var(--selected-bg);
-}
 .gear-empty {
   display: grid;
   place-items: center;

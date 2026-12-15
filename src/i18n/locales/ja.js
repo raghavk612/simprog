@@ -77,6 +77,7 @@ export default {
     preview: '{{name}}が装備すると：{{changes}}',
     change: '{{stat}} {{from}}から{{to}}',
     noChange: '{{name}}の能力は変わりません',
+    toInventory: '所持品に入ります',
   },
   meta: {
     title: 'KANGS • チャンピオンシップへの道',

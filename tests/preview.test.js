@@ -30,6 +30,9 @@ function el(attrs = {}, kids = []) {
       setAttribute: (k, v) => (node.attrs[k] = String(v)),
       removeAttribute: k => delete node.attrs[k],
       hasAttribute: k => k in node.attrs,
+      // whether the browser would draw its focus ring: the keyboard's focus, not the one a press leaves behind
+      keyboard: true,
+      matches: sel => sel === ':focus-visible' && node.keyboard,
       contains: other => {
         for (let n = other; n; n = n.parent) if (n === node) return true;
         return false;
@@ -130,6 +133,13 @@ test('bound to a page: pointing at or focusing a card shows its preview, leaving
   assert.equal(b.skill.textContent, '', 'leaving clears it');
   heard.pointerover({ target: inside, pointerType: 'touch' });
   assert.equal(b.skill.textContent, '', 'a tap previews nothing: the press itself follows');
+  // focus that is not the keyboard's (a mouse or a finger pressed, or the page moved it after a press) previews nothing
+  b.card.keyboard = false;
+  heard.focusin({ target: b.card });
+  assert.equal(b.energy.textContent, '−6', 'a press’s focus shows no preview');
+  assert.ok(!b.scope.hasAttribute('data-pv-live'));
+  heard.focusout({ target: b.card, relatedTarget: null });
+  b.card.keyboard = true;
   heard.focusin({ target: b.card });
   assert.equal(b.energy.textContent, '−10');
   heard.pointerover({ target: b.plain, pointerType: 'mouse' });

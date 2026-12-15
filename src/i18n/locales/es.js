@@ -75,9 +75,10 @@ export default {
     equipsOn: 'Se equipa a {{name}}',
     browse: 'Ver en la tienda',
     needMore: 'Faltan {{n}}',
-    preview: 'En {{name}}: {{changes}}',
+    preview: 'Si lo lleva {{name}}: {{changes}}',
     change: '{{stat}} de {{from}} a {{to}}',
     noChange: 'Sin cambios para {{name}}',
+    toInventory: 'Va al inventario',
   },
   meta: {
     title: 'KANGS • El camino al campeonato',

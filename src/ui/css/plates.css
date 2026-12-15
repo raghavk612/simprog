@@ -111,10 +111,15 @@
   filter: none;
 }
 .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)):hover:not(
-    :disabled
+    :disabled,
+    [aria-disabled='true']
   )::before {
   border-color: var(--ink-2);
   background: var(--plate-btn-lit);
+}
+/* One that is off with aria-disabled (the keyboard still reaches it) does not move under a press. */
+:is(.secondary, .sf-buy)[aria-disabled='true']:active {
+  transform: none;
 }
 .secondary.small:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)) {
   --h: 36px;
@@ -216,7 +221,7 @@
   inset: -2px calc(var(--s) / 2 - 2px);
   background: var(--sec-shop);
 }
-.sf-buy:hover:not(:disabled, [aria-disabled='true']) {
+.sf-buy:hover:not(:disabled) {
   background: none;
   filter: none;
 }

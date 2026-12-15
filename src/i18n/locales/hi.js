@@ -74,9 +74,10 @@ export default {
     equipsOn: '{{name}} को पहनाया जाएगा',
     browse: 'दुकान में देखें',
     needMore: '{{n}} और चाहिए',
-    preview: '{{name}} पर: {{changes}}',
+    preview: '{{name}} पहने तो: {{changes}}',
     change: '{{stat}} {{from}} से {{to}}',
     noChange: '{{name}} के लिए कोई बदलाव नहीं',
+    toInventory: 'संग्रह में जाएगा',
   },
   meta: {
     title: 'KANGS • चैंपियनशिप की राह',

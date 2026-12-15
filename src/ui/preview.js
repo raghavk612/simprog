@@ -16,9 +16,10 @@
 //   </div>
 //
 // The scope carries data-pv-live while a card is previewed. bindPreview listens once on a root that outlives every
-// redraw (#app): pointing at a card or focusing it shows its preview; leaving it or blurring it clears it. A finger
-// shows none, since its tap is the press itself. A screen reader gets nothing from it: a card's own name already says
-// what it changes, so the slots are aria-hidden in the markup.
+// redraw (#app): pointing at a card or focusing it with the keyboard shows its preview; leaving it or blurring it
+// clears it. A finger shows none, since its tap is the press itself, and neither does the focus a press leaves behind
+// (not :focus-visible): a click, a tap, or the page moving focus on after one. A screen reader gets nothing from it:
+// a card's own name already says what it changes, so the slots are aria-hidden in the markup.
 export const PV = {
   scope: 'data-pv-scope',
   src: 'data-pv-src',
@@ -110,7 +111,12 @@ export function bindPreview(root) {
     const card = e.target.closest?.(`[${PV.src}]`);
     if (card) show(card);
   };
-  const HEAR = { pointerover: enter, pointerout: leave, focusin: enter, focusout: leave };
+  // Only the keyboard's focus previews. The focus a press leaves behind (a mouse's or a finger's, and the one the page
+  // moves to the next button after a press) is not :focus-visible, and nobody asked it for a preview.
+  const focus = e => {
+    if (e.target.matches?.(':focus-visible')) enter(e);
+  };
+  const HEAR = { pointerover: enter, pointerout: leave, focusin: focus, focusout: leave };
   for (const [type, fn] of Object.entries(HEAR)) root.addEventListener(type, fn);
   return () => {
     for (const [type, fn] of Object.entries(HEAR)) root.removeEventListener(type, fn);

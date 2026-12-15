@@ -80,7 +80,8 @@ function gearNow() {
       ghost: ghost.checkVisibility(),
       ghostName: q('.gear-ghost-name', ghost).textContent,
       ghostArt: q('.gear-3d', ghost).style.getPropertyValue('--gear-strip'),
-      pick: q('.gear-slot-pick', el)?.getAttribute('aria-pressed') ?? null,
+      pick: !!q('.gear-slot-pick', el), // an empty slot is a button
+      toggle: q('.gear-slot-pick', el)?.hasAttribute('aria-pressed') ?? false,
     };
   };
   const card = el => {
@@ -112,11 +113,25 @@ function gearNow() {
     checked: all('.pk-opt[data-pk="gear-filter"][aria-checked="true"]', layout).map(b => b.dataset.key),
     purple: all('#app .primary').filter(b => b.checkVisibility()).length,
     wide: document.documentElement.scrollWidth - innerWidth,
+    // what holds the focus: the card it is in, and whether it is the keyboard's (the browser would draw its ring)
+    focus: {
+      card: document.activeElement?.closest('.gear-card')?.dataset.key ?? '',
+      action: document.activeElement?.dataset?.action ?? '',
+      keyboard: !!document.activeElement?.matches(':focus-visible'),
+    },
     same: window.__gear === layout,
   };
 }
 const now = page => page.evaluate(gearNow);
+const noGhost = state => E.GEAR_SLOTS.every(k => !state.slots[k].ghost);
 const cardOf = (state, key) => state.cards.find(c => c.key === key);
+// Focus as the keyboard gives it: a key first (so the browser knows the keyboard is in use and draws the ring), then
+// the element. Focus that follows a click or a tap is not the keyboard's, and previews nothing.
+async function keyboardFocus(page, sel) {
+  await page.keyboard.press('Tab');
+  await page.focus(sel);
+  return page.evaluate(q => document.querySelector(q).matches(':focus-visible'), sel);
+}
 const savedGame = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), SAVE_KEY);
 const rawSave = page => page.evaluate(k => localStorage.getItem(k), SAVE_KEY);
 // What the engine says the first player's stats are now and with `key` on, as the page writes them.
@@ -254,7 +269,10 @@ export const scenarios = [
       );
 
       // the keyboard: the same preview from the card's own button, and its numbers as the button's description
-      await page.focus('#app .gear-card[data-key="shootingsleeve"] [data-action="gear-buy"]');
+      h.check(
+        await keyboardFocus(page, '#app .gear-card[data-key="shootingsleeve"] [data-action="gear-buy"]'),
+        'the keyboard’s focus is on the sleeve’s plate',
+      );
       const focused = await now(page);
       h.check(
         focused.stats.skill.pend === sleeve.skill.pend && focused.slots.arm.ghost,
@@ -268,14 +286,14 @@ export const scenarios = [
         `and a screen reader hears it as the button’s description (“${said}”)`,
       );
       // an owned piece's plate previews too
-      await page.focus('#app .gear-card[data-key="headband"] [data-action="gear-equip"]');
+      await keyboardFocus(page, '#app .gear-card[data-key="headband"] [data-action="gear-equip"]');
       const owned = await now(page),
         band = expected(save, 'headband');
       h.check(
         owned.stats.morale.diff === band.morale.diff && owned.slots.head.ghost && !owned.slots.arm.ghost,
         `the owned headband previews from its Equip plate (${owned.stats.morale.diff})`,
       );
-      await page.focus('#app #gear-player');
+      await keyboardFocus(page, '#app #gear-player');
       const blurred = await now(page);
       h.check(!blurred.live && !blurred.slots.head.ghost, 'and leaving with the focus clears it');
       // the piece he wears previews nothing
@@ -349,7 +367,93 @@ export const scenarios = [
         `and the skill plate is the engine’s figure with them on (${after.stats.skill.now})`,
       );
       h.check(after.purple === 1, 'still one purple button');
+      // A pointer bought it. The plate it pressed is gone, so the page moves the focus to the next Buy plate; that
+      // focus is not the keyboard's, and nobody asked for a preview: none shows, at once or after the pointer leaves.
+      h.check(
+        after.focus.action === 'gear-buy' && after.focus.card !== 'courtshoes' && !after.focus.keyboard,
+        `the focus moved on to the next Buy plate, without the keyboard’s ring (${JSON.stringify(after.focus)})`,
+      );
+      h.check(
+        !after.live && E.GEAR_STATS.every(k => after.stats[k].pend === '') && noGhost(after),
+        `no preview follows a pointer’s purchase (${JSON.stringify(after.stats.skill)})`,
+      );
+      await page.mouse.move(5, 5);
+      const away = await now(page);
+      h.check(!away.live && noGhost(away), 'and none is left behind once the pointer leaves');
     },
+  ),
+  onGear(
+    'bought with Enter, the focus lands on the next Buy plate and previews it, as the keyboard’s focus does; leaving clears it',
+    fresh,
+    async (page, h) => {
+      const save = await savedGame(page),
+        buy = '#app .gear-card[data-key="courtshoes"] [data-action="gear-buy"]';
+      await page.mouse.move(5, 5);
+      h.check(await keyboardFocus(page, buy), 'the keyboard’s focus is on the shoes’ plate');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('#app .gear-card[data-key="courtshoes"].is-worn');
+      const after = await now(page),
+        saved = await savedGame(page);
+      h.check(
+        saved.tokens === save.tokens - item('courtshoes').cost && saved.gear.owned.includes('courtshoes'),
+        `Enter bought the shoes (${saved.tokens} tokens)`,
+      );
+      h.check(
+        after.focus.action === 'gear-buy' && after.focus.card && after.focus.card !== 'courtshoes',
+        `the focus is on the next Buy plate (${after.focus.card})`,
+      );
+      h.check(after.focus.keyboard, 'and it is the keyboard’s focus, ring and all');
+      // that plate's preview shows, with the engine's numbers on the save as it is now
+      const next = item(after.focus.card),
+        want = expected(saved, next.key);
+      h.check(
+        after.live && after.slots[next.slot].ghost,
+        `so its preview shows, as for any plate the keyboard is on (${next.key} in the ${next.slot} slot)`,
+      );
+      h.check(
+        E.GEAR_STATS.every(k => after.stats[k].pend === want[k].pend && after.stats[k].diff === want[k].diff),
+        `with the engine’s figures after the purchase (${JSON.stringify(want)})`,
+      );
+      h.check(
+        E.GEAR_SLOTS.filter(k => after.slots[k].ghost).join() === next.slot,
+        'one ghost, in that piece’s slot',
+      );
+      await keyboardFocus(page, '#app #gear-player');
+      const left = await now(page);
+      h.check(!left.live && noGhost(left), 'moving the focus on clears it: nothing lingers');
+    },
+  ),
+  onGear(
+    'a finger’s purchase buys and previews nothing',
+    fresh,
+    async (page, h) => {
+      const save = await savedGame(page);
+      await page.tap('#app .gear-card[data-key="courtshoes"] [data-action="gear-buy"]');
+      await page.waitForSelector('#app .gear-card[data-key="courtshoes"].is-worn');
+      const after = await now(page),
+        saved = await savedGame(page);
+      h.check(
+        saved.tokens === save.tokens - item('courtshoes').cost,
+        `the tap bought the shoes (${saved.tokens} tokens)`,
+      );
+      h.check(
+        after.slots.feet.filled && cardOf(after, 'courtshoes').stamp.length > 0,
+        'they are owned and worn',
+      );
+      h.check(
+        !after.focus.keyboard,
+        `wherever the focus went, it is not the keyboard’s (${JSON.stringify(after.focus)})`,
+      );
+      h.check(
+        !after.live && E.GEAR_STATS.every(k => after.stats[k].pend === '') && noGhost(after),
+        'no preview shows after a tap’s purchase',
+      );
+      // and a second tap, on another card, still previews nothing
+      await page.tap('#app .gear-card[data-key="headband"] h3');
+      const tapped = await now(page);
+      h.check(!tapped.live && noGhost(tapped), 'nor after a tap on another card');
+    },
+    { viewport: PHONE, touch: true },
   ),
   onGear(
     'a piece the tokens do not cover says “Need N more”, cannot be bought, and still previews from the keyboard',
@@ -399,7 +503,13 @@ export const scenarios = [
       const buy = '#app .gear-card[data-key="courtshoes"] [data-action="gear-buy"]';
       // (Playwright will not click what says it is disabled, so the click is forced: a person's pointer is not asked)
       await page.click(buy, { force: true });
-      await page.focus(buy);
+      await page.mouse.move(5, 5);
+      const clicked = await now(page);
+      h.check(
+        clicked.focus.card === 'courtshoes' && !clicked.focus.keyboard && !clicked.live,
+        `the click leaves its focus on the plate, and with the pointer gone that focus previews nothing (${JSON.stringify(clicked.focus)})`,
+      );
+      await keyboardFocus(page, buy);
       await page.keyboard.press('Enter');
       await page.evaluate(
         () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))),
@@ -407,12 +517,8 @@ export const scenarios = [
       h.check((await rawSave(page)) === before, 'pressing it buys nothing: the save is what it was');
       h.check(cardOf(await now(page), 'courtshoes').state === 'short', 'and the card is as it was');
       // but the keyboard reaches it, and its focus previews the piece
-      const focused = await page.evaluate(sel => {
-        const el = document.querySelector(sel);
-        el.blur();
-        el.focus();
-        return document.activeElement === el;
-      }, buy);
+      await keyboardFocus(page, '#app #gear-player');
+      const focused = await keyboardFocus(page, buy);
       const shown = await now(page),
         want = `→ ${E.gearStats(save, save.players[0], 'courtshoes').skill}`;
       h.check(
@@ -428,7 +534,7 @@ export const scenarios = [
       const all = await now(page);
       h.check(all.filter === 'all' && all.cards.length === E.GEAR.length, 'the shop opens on everything');
       h.check(
-        all.slots.feet.pick === null && all.slots.arm.pick === 'false' && all.slots.head.pick === 'false',
+        !all.slots.feet.pick && all.slots.arm.pick && all.slots.head.pick,
         'the filled slot is no button; the two empty ones are',
       );
       await page.click('#app .gear-slot[data-slot="arm"] .gear-slot-pick');
@@ -440,11 +546,11 @@ export const scenarios = [
         `only arm gear is listed (${arm.cards.map(c => c.key).join(', ')})`,
       );
       h.check(
-        arm.checked.join() === 'arm' && arm.slots.arm.pick === 'true',
-        'the row shows Arm gear chosen and the slot is pressed',
+        arm.checked.join() === 'arm' && !arm.slots.arm.toggle,
+        'the row shows Arm gear chosen; the slot is no toggle, so it claims no pressed state',
       );
       // the keyboard: Enter on the other empty slot
-      await page.focus('#app .gear-slot[data-slot="head"] .gear-slot-pick');
+      await keyboardFocus(page, '#app .gear-slot[data-slot="head"] .gear-slot-pick');
       await page.keyboard.press('Enter');
       await page.waitForFunction(() => document.querySelector('#gear-filter').value === 'head');
       const head = await now(page);
@@ -471,11 +577,11 @@ export const scenarios = [
       await page.waitForFunction(() => document.querySelector('#gear-filter').value === 'all');
       const back = await now(page);
       h.check(
-        back.cards.length === E.GEAR.length && back.slots.arm.pick === 'false',
+        back.cards.length === E.GEAR.length && back.checked.join() === 'all',
         'All brings every piece back',
       );
       // the row is a radiogroup: the arrow keys move the choice
-      await page.focus('#app .pk-opt[data-pk="gear-filter"][data-key="all"]');
+      await keyboardFocus(page, '#app .pk-opt[data-pk="gear-filter"][data-key="all"]');
       await page.keyboard.press('ArrowRight');
       await page.waitForFunction(() => document.querySelector('#gear-filter').value === 'feet');
       h.check(

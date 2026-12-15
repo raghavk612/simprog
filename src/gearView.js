@@ -135,11 +135,15 @@ function cardHtml(s, p, item, blocked) {
     pv = gearPreview(s, p, item),
     src = pv ? packPreview(pv.slots) : '',
     saidId = pv ? `gear-pv-${c.key}` : '',
+    // where the piece is, or where a purchase would put it: on the shown player, or (his slot taken) in the inventory,
+    // since the preview compares and a buy into a filled slot changes nothing he wears
     note = c.wornBy
       ? `<small class="gear-note">${t('gear.wornBy', { name: esc(c.wornBy) })}</small>`
-      : c.equipsOnBuy
-        ? `<small class="gear-note gear-equips">${t('gear.equipsOn', { name: esc(p.name) })}</small>`
-        : '';
+      : c.own
+        ? ''
+        : c.equipsOnBuy
+          ? `<small class="gear-note gear-equips">${t('gear.equipsOn', { name: esc(p.name) })}</small>`
+          : `<small class="gear-note gear-stocks">${t('gear.toInventory')}</small>`;
   return html`
     <article class="gear-card is-${c.state}" data-key="${esc(c.key)}" data-slot="${c.slot}"${src ? ` data-pv-src="${esc(src)}"` : ''}>
       <div class="gear-card-top">
@@ -168,16 +172,17 @@ const statPlateHtml = (k, value, bonus) => html`
       <span class="gear-next"><span class="gear-pend" data-pv-slot="${k}" aria-hidden="true"></span> <b class="gear-diff" data-pv-slot="${k}Diff" aria-hidden="true"></b></span>
     </p>
   </div>`;
-// A slot: its piece with Unequip, or (empty) one button that shows the shop's pieces for it. The ghost over it is the
+// A slot: its piece with Unequip, or (empty) one button that shows the shop's pieces for it (it is no toggle: the
+// filter's own row says what the shop shows, and changes it back). The ghost over it is the
 // previewed card's piece, shown only while a card is previewed (decoration: the card's own description says it).
-function slotHtml(p, slot, item, filter, blocked) {
+function slotHtml(p, slot, item, blocked) {
   const body = item
     ? html`
         <span class="gear-slot-tag">${slotName(slot)}</span>
         <div class="gear-slot-body">${art(item)}<h3>${itemName(item)}</h3><p class="gear-buff">${boostsHtml(item)}</p></div>
         <button class="secondary small" data-action="gear-remove" data-id="${p.id}" data-slot="${slot}"${blocked ? ' disabled' : ''}>${t('gear.unequip')}</button>`
     : html`
-        <button class="gear-slot-pick" data-action="gear-filter" data-filter="${slot}" aria-pressed="${filter === slot}">
+        <button class="gear-slot-pick" data-action="gear-filter" data-filter="${slot}">
           <span class="gear-slot-tag">${slotName(slot)}</span>
           <span class="gear-empty" aria-hidden="true">＋</span>
           <b class="gear-slot-name">${t('gear.empty')}</b>
@@ -193,7 +198,7 @@ function slotHtml(p, slot, item, filter, blocked) {
       </div>
     </article>`;
 }
-function loadoutHtml(s, p, filter, blocked, avatar) {
+function loadoutHtml(s, p, blocked, avatar) {
   const worn = s.gear?.equipped?.[p.id] || {},
     bonus = gearBonus(s, p),
     stats = gearStats(s, p);
@@ -215,7 +220,7 @@ function loadoutHtml(s, p, filter, blocked, avatar) {
         <div class="gear-who"><label for="gear-player" id="gear-player-label">${t('gear.selectPlayer')}</label>${picker}</div>
       </div>
       <div class="gear-stat-strip">${GEAR_STATS.map(k => statPlateHtml(k, stats[k], bonus[k])).join('')}</div>
-      <div class="gear-slots">${GEAR_SLOTS.map(slot => slotHtml(p, slot, gearItem(worn[slot]), filter, blocked)).join('')}</div>
+      <div class="gear-slots">${GEAR_SLOTS.map(slot => slotHtml(p, slot, gearItem(worn[slot]), blocked)).join('')}</div>
       ${blocked ? `<p class="notice">${blocked}</p>` : ''}
     </section>`;
 }
@@ -246,7 +251,7 @@ export function gearBody(s, selected, filter = 'all', { avatar } = {}) {
       .join('');
   return html`
     <div class="gear-layout" data-pv-scope>
-      ${loadoutHtml(s, p, shown, blocked, avatar)}
+      ${loadoutHtml(s, p, blocked, avatar)}
       <div class="gear-shop-col">
         <div class="gear-shop-heading">
           <h2 class="gear-h" id="gear-shop-h">${t('gear.shop')}</h2><p class="gear-wallet"><i class="sf-coin" aria-hidden="true"></i><b>${formatNumber(s.tokens)}</b> <span>${t('chip.tokens')}</span></p>

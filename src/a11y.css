@@ -3477,11 +3477,6 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .gear-slot-pick {
   border: 0;
 }
-.a11y-high-contrast .gear-slot-pick[aria-pressed='true'] {
-  outline: 3px solid var(--score);
-  outline-offset: -4px;
-  background: none;
-}
 .a11y-high-contrast .gear-ghost {
   background: var(--page);
   outline: 2px dashed var(--score);
@@ -3528,10 +3523,6 @@ dialog:has(.settings) .modal-content {
   }
   .gear-slot-pick {
     border: 0;
-  }
-  .gear-slot-pick[aria-pressed='true'] {
-    outline: 3px solid Highlight;
-    outline-offset: -4px;
   }
   .gear-ghost {
     background: Canvas;

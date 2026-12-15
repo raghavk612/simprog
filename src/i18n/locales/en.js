@@ -364,9 +364,10 @@ export default {
     equipsOn: 'Equips on {{name}}',
     browse: 'Show in the shop',
     needMore: 'Need {{n}} more',
-    preview: 'On {{name}}: {{changes}}',
+    preview: 'With it on {{name}}: {{changes}}',
     change: '{{stat}} {{from}} to {{to}}',
     noChange: 'No change for {{name}}',
+    toInventory: 'Goes to inventory',
   },
   skills: {
     title: 'Skill tree',

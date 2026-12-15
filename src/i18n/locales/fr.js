@@ -75,9 +75,10 @@ export default {
     equipsOn: 'Équipé sur {{name}}',
     browse: 'Voir dans la boutique',
     needMore: 'Il manque {{n}}',
-    preview: 'Sur {{name}} : {{changes}}',
+    preview: 'Si {{name}} le porte : {{changes}}',
     change: '{{stat}} de {{from}} à {{to}}',
     noChange: 'Aucun changement pour {{name}}',
+    toInventory: 'Va dans l’inventaire',
   },
   meta: {
     title: 'KANGS • La route vers le championnat',

@@ -221,11 +221,7 @@ test('the loadout: an empty slot is a button that filters the shop to its slot, 
     const pick = /<button class="gear-slot-pick"[^>]*>/.exec(slot(k))[0];
     assert.equal(attr(pick, 'data-action'), 'gear-filter');
     assert.equal(attr(pick, 'data-filter'), k);
-    assert.equal(
-      attr(pick, 'aria-pressed'),
-      String(k === 'arm'),
-      'the slot the shop is filtered to is pressed',
-    );
+    assert.equal(attr(pick, 'aria-pressed'), undefined, 'it is no toggle: the row states the filter');
     assert.ok(slot(k).includes(t(`gear.slots.${k}`)) && slot(k).includes(t('gear.empty')));
   }
   // and the shop then lists that slot only
@@ -253,7 +249,10 @@ test('the filter is a segmented row: a radiogroup named by the shop’s heading,
     ['head'],
   );
   assert.match(page, /id="gear-filter-drop"/, 'a phone shows the dropdown in the plates’ place');
-  assert.ok(!page.includes('aria-pressed="true"') || /gear-slot-pick/.test(page));
+  // the stand-in holds the same choice, and the row is the one place that states the filter (no pressed button)
+  const standIn = /<button[^>]*id="gear-filter-drop"[^>]*>/.exec(page)[0];
+  assert.equal(attr(standIn, 'value'), 'head');
+  assert.ok(!page.includes('aria-pressed'), 'nothing on the page is a toggle');
 });
 
 test('each slot has one colour, by name: the card, its label and the loadout slot carry data-slot', () => {
@@ -308,4 +307,22 @@ test('the striped ghost is one rule: only game.css masks with the stripes, and e
   );
   for (const f of ['../src/ui/views/prepBoard.js', '../src/ui/views/gameday.js', '../src/gearView.js'])
     assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /class="[^"]*\bghost-stripes\b/, f);
+});
+
+test('a card says where a purchase goes: on the shown player when his slot is free, otherwise to the inventory', () => {
+  const s = game(),
+    p = s.players[0];
+  const free = cardOf(gearBody(s, p.id), 'speedshoes');
+  assert.ok(free.includes(t('gear.equipsOn', { name: p.name })) && !free.includes(t('gear.toInventory')));
+  E.buyGear(s, 'courtshoes', p.id);
+  const taken = cardOf(gearBody(s, p.id), 'speedshoes');
+  assert.match(taken, new RegExp(`<small class="gear-note gear-stocks">${t('gear.toInventory')}</small>`));
+  assert.ok(!taken.includes(t('gear.equipsOn', { name: p.name })), 'never both');
+  // the comparison is worded as one: what he would have with it on, not what the purchase does
+  const said = gearPreview(s, p, E.gearItem('speedshoes')).said;
+  assert.equal(said.indexOf(t('gear.preview', { name: p.name, changes: '' })), 0);
+  assert.match(t('gear.preview', { name: 'X', changes: '' }), /^With it on X/);
+  // an owned piece has no purchase to explain
+  const owned = cardOf(gearBody(s, p.id), 'courtshoes');
+  assert.ok(!owned.includes('gear-stocks') && !owned.includes('gear-equips'));
 });
