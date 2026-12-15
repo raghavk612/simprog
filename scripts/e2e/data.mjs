@@ -1,9 +1,10 @@
 // Scenarios for the Real Kangs data page (src/ui/views/data.js, css/data.css): the hero plate, the source strip and
 // its update button, the team tabs under the keyboard, the two themes, a 390 px phone and the largest text. Every
 // figure the page shows is read against the snapshot (public/data/kangs.json) or the one the scenario serves in its
-// place, never a literal.
+// place, never a literal. What is past depends on the date, so every scenario fixes the page's clock (page.clock):
+// BEFORE the season, when every unscored game is still to come, or MIDSEASON, when some dates have passed.
 import fs from 'node:fs';
-import { heroChoice, teamRecord, recordText, sourceName } from '../../src/ui/views/data.js';
+import { heroChoice, seasonGroups, teamRecord, recordText, sourceName } from '../../src/ui/views/data.js';
 
 const LAPTOP = [1280, 800],
   PHONE = [390, 844];
@@ -12,6 +13,8 @@ const LARGEST_TEXT = 1.8; // TEXT_SCALE in src/settings.js
 const LIGHT_MIN = 0.6, // a plate's relative luminance: over this it is a light plate, under DARK_MAX a dark one
   DARK_MAX = 0.1;
 const SNAPSHOT_URL = '**/data/kangs.json*';
+const BEFORE = new Date(2026, 10, 1, 12),
+  MIDSEASON = new Date(2026, 11, 15, 12);
 const snapshot = JSON.parse(
   fs.readFileSync(new URL('../../public/data/kangs.json', import.meta.url), 'utf8'),
 );
@@ -31,11 +34,13 @@ function finished(level) {
   };
 }
 
-const onData = (name, run, extra = {}) => ({
+// `today` is the date the page believes it is.
+const onData = (name, run, { today = BEFORE, ...extra } = {}) => ({
   name: `Data page: ${name}`,
   viewport: LAPTOP,
   save: 'mid',
   run: async (page, h) => {
+    await page.clock.setFixedTime(today);
     h.check(await h.open('data'), 'the Data page opens');
     await run(page, h);
   },
@@ -104,12 +109,23 @@ function dataNow() {
     seasonOf: text(q('#app .dk-season .eyebrow')),
     games: all('#app .dk-game').length,
     next: all('#app .dk-game.dk-next').length,
+    states: all('#app .dk-game').map(el => el.dataset.state),
+    rows: all('#app .dk-game').map(el => ({
+      state: el.dataset.state,
+      next: el.classList.contains('dk-next'),
+      date: text(q('.dk-date', el)),
+      text: text(el),
+      tagDashed: q('.dk-tag', el) ? getComputedStyle(q('.dk-tag', el)).borderTopStyle === 'dashed' : null,
+    })),
+    groups: all('#app .dk-group').map(text),
+    // how far the roster's table reaches past its own box (0: nothing to scroll sideways)
+    tableOver: (w => w.scrollWidth - w.clientWidth)(q('#app .dk-table')),
     firstIsNext: !!q('#app .dk-games > .dk-game:first-child.dk-next'),
     purple: all('#app .primary').filter(el => el.getClientRects().length).length,
     wide: document.documentElement.scrollWidth - innerWidth,
-    // what pokes out of the page's column; a table scrolls inside its own wrap, which stays inside it
+    // what pokes out of the page's column, the roster's table included
     outside: all('#app .dk *')
-      .filter(el => !el.closest('.table-wrap') || el.matches('.table-wrap'))
+      .filter(el => !el.matches('.sr-only'))
       .filter(el => {
         const r = el.getBoundingClientRect();
         return r.width && (r.left < -0.5 || r.right > innerWidth + 0.5);
@@ -128,7 +144,7 @@ const tabOf = (state, key) => state.tabs.find(x => x.key === key);
 export const scenarios = [
   onData('the hero plate is the coached team’s next game, read from the snapshot', async (page, h) => {
     const level = await coachedLevel(page),
-      choice = heroChoice(snapshot.levels[level].games),
+      choice = heroChoice(snapshot.levels[level].games, BEFORE),
       g = choice.game,
       s = await now(page);
     h.check(choice.kind === 'next', 'the snapshot has a game to come for the coached team');
@@ -140,6 +156,19 @@ export const scenarios = [
     h.check(s.hero.controls === 0, 'the plate informs: nothing in it can be pressed');
     h.check(s.purple <= 1, `at most one purple button on the screen (${s.purple})`);
     h.check(s.stage === 'read', `the page is a reading stage (${s.stage})`);
+    // what a screen reader is told: a group's name and its count are two words, a date and its time too
+    const groups = seasonGroups(snapshot.levels[level].games, BEFORE),
+      upcoming = `${await said(page, 'data.upcoming')} ${groups.upcoming.length}`;
+    h.check(
+      (await page.getByRole('heading', { name: upcoming, exact: true }).count()) === 1,
+      `a heading is named "${upcoming}" (${s.groups.join(' | ')})`,
+    );
+    const day = await dated(page, 'formatDay', g.date);
+    h.check(s.rows[0].date === `${day} ${g.time}`, `the row reads "${s.rows[0].date}"`);
+    h.check(
+      s.hero.text.includes(`${await dated(page, 'formatDate', g.date)} ${g.time}`),
+      'and so does the hero',
+    );
     // the season opens on the next game, with every game of the team in the list
     h.check(s.firstIsNext && s.next === 1, 'the list opens on the next game, flagged once');
     h.check(
@@ -230,6 +259,15 @@ export const scenarios = [
         order = start.tabs.map(x => x.key),
         yours = await said(page, 'data.yours');
       h.check(order.join() === LEVELS.join(), `a tab a team (${order.join()})`);
+      // by its accessible name: one radio is "your team", and it is the coached team's, with its record
+      const mine = page.getByRole('radio', { name: new RegExp(yours) });
+      h.check((await mine.count()) === 1, `one radio is named "${yours}"`);
+      h.check((await mine.getAttribute('data-key')) === level, 'it is the coached team’s');
+      const named = `${await said(page, `team.${level}`)} ${recordText(teamRecord(snapshot.levels[level].games))}`;
+      h.check(
+        (await page.getByRole('radio', { name: new RegExp(`^${named}\\s+${yours}$`) }).count()) === 1,
+        `its name is "${named} ${yours}"`,
+      );
       h.check(start.value === level && tabOf(start, level).checked, 'it opens on the coached team');
       for (const tab of start.tabs) {
         h.check(
@@ -269,6 +307,54 @@ export const scenarios = [
       h.check((await now(page)).focus === back, `← goes back along the row (${back})`);
     },
   ),
+  onData(
+    'midseason, a past game with no score says so and is never the next game',
+    async (page, h) => {
+      const level = await coachedLevel(page),
+        games = snapshot.levels[level].games,
+        groups = seasonGroups(games, MIDSEASON),
+        choice = heroChoice(games, MIDSEASON),
+        word = await said(page, 'data.unpublished'),
+        s = await now(page),
+        past = s.rows.filter(r => r.state === 'unpublished');
+      h.check(groups.unpublished.length > 0, 'the snapshot has past games without a score on this date');
+      h.check(
+        past.length === groups.unpublished.length,
+        `${past.length} rows are "unpublished" (${groups.unpublished.length} in the model)`,
+      );
+      h.check(
+        past.every(r => r.text.includes(word) && r.tagDashed && !r.next),
+        `each says "${word}" in a dashed tag, and none is the next game`,
+      );
+      h.check(s.states.length === games.length, 'every game is still in the list');
+      h.check(
+        s.groups.some(g => g === `${word} ${groups.unpublished.length}`),
+        `they have a group of their own (${s.groups.join(' | ')})`,
+      );
+      h.check(choice.kind === 'next', 'the snapshot still has a game to come');
+      const first = s.rows.find(r => r.next);
+      h.check(
+        first?.state === 'upcoming' && first.text.includes(choice.game.opponent),
+        `the next game is ${choice.game.opponent}, the first still to come`,
+      );
+      h.check(
+        s.hero.text.includes(choice.game.opponent) &&
+          s.hero.text.includes(await dated(page, 'formatDate', choice.game.date)),
+        `and the hero shows it (${s.hero.text})`,
+      );
+      for (const g of groups.unpublished)
+        h.check(
+          !s.hero.text.includes(await dated(page, 'formatDate', g.date)),
+          `the hero does not show ${g.date}, which has passed`,
+        );
+      // no result is invented: the record is what the scores say
+      h.check(
+        tabOf(s, level).text.includes(recordText(teamRecord(games))),
+        `the record still counts scored games only (${tabOf(s, level).text})`,
+      );
+    },
+    { today: MIDSEASON },
+  ),
   onData('dark in the dark theme: the plates are dark', async (page, h) => {
     const s = await now(page);
     h.check(s.stage === 'read', 'a reading stage');
@@ -292,6 +378,13 @@ export const scenarios = [
       const s = await now(page);
       h.check(s.wide <= 0, `the page is no wider than the phone (${s.wide} px over)`);
       h.check(s.outside.length === 0, `nothing pokes out of the column (${s.outside.join(', ')})`);
+      h.check(s.tableOver <= 0, `the roster needs no sideways scroll (${s.tableOver} px over)`);
+      h.check(
+        (await page.getByRole('table').getByRole('columnheader').count()) === 5 &&
+          (await page.getByRole('table').getByRole('row').count()) ===
+            snapshot.levels[s.value].players.length + 1,
+        'folded, the roster is still a table: five column headers, a row a player',
+      );
       const small = await h.targets('#app .dk');
       h.check(small.length === 0, `every control is 44 px (${small.join('; ')})`);
       h.check(s.hero.crests === 2 && s.tabs.length === LEVELS.length, 'the hero and the tabs are there');
@@ -312,6 +405,12 @@ export const scenarios = [
         const s = await now(page);
         h.check(s.wide <= 0, `the page is no wider than the phone (${s.wide} px over)`);
         h.check(s.outside.length === 0, `nothing pokes out of the column (${s.outside.join(', ')})`);
+        h.check(s.tableOver <= 0, `the roster needs no sideways scroll (${s.tableOver} px over)`);
+        const grade = await page.evaluate(() => {
+          const cell = document.querySelector('#app .dk-table tbody .dk-yr').getBoundingClientRect();
+          return cell.width > 0 && cell.left >= 0 && cell.right <= innerWidth;
+        });
+        h.check(grade, 'a player’s grade is on the screen');
         h.check(
           s.tabs.every(x => x.text.includes(recordText(teamRecord(snapshot.levels[x.key].games)))),
           'every tab still shows its record',

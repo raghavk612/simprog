@@ -3529,8 +3529,8 @@ dialog:has(.settings) .modal-content {
 }
 
 /* ---- The Real Kangs data page (src/ui/css/data.css) in high contrast and forced colours: a game's row and the source
-   strip are the page's black in an outline; the next game has the thick gold edge and says "Next game"; W and L are
-   their letters in an outline; a number the game assigned and a fictional roster keep their dashed outline and their
+   strip are the page's black in an outline; the next game has the thick gold edge and says "Next game" (the page's one gold, --dk-next); W, L
+   and T are their letters in an outline; a past game without a score keeps its dashed edge and its words; a number the game assigned and a fictional roster keep their dashed outline and their
    words; the coached team's mark stays on its tab. ---- */
 .a11y-high-contrast :is(.dk-game, .dk-src, .dk-chip, .dk-count) {
   border: 1px solid var(--ink);
@@ -3540,14 +3540,17 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .dk-game {
   border-left-width: 4px;
 }
+.a11y-high-contrast .dk-game.dk-unpublished {
+  border-style: dashed;
+}
 .a11y-high-contrast .dk-game.dk-next {
-  border-color: var(--score);
+  border-color: var(--dk-next);
   border-left-width: 8px;
 }
 .a11y-high-contrast .dk-flag {
-  border: 2px solid var(--score);
+  border: 2px solid var(--dk-next);
   background: var(--page);
-  color: var(--score);
+  color: var(--dk-next);
 }
 .a11y-high-contrast :is(.dk-src-mark, .dk-tag.dk-real) {
   border-color: var(--ink);
@@ -3567,6 +3570,9 @@ dialog:has(.settings) .modal-content {
   }
   .dk-game {
     border-left-width: 4px;
+  }
+  .dk-game.dk-unpublished {
+    border-style: dashed;
   }
   .dk-game.dk-next {
     border-color: Highlight;

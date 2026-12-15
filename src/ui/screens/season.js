@@ -266,6 +266,7 @@ export function dataView() {
     ${header(t('data.title'), t('data.intro', { season: esc(data.season) }))}
     ${dataHtml({
       data,
+      today: new Date(), // the local date: a game dated before it is past, whatever the snapshot has published
       pick,
       coached: lvl(),
       kangsLogo: LOGO_WHITE,

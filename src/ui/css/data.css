@@ -4,14 +4,16 @@
    row (picker.css). Italic capitals and spaced labels are the season's .sn-i and .sn-l (season.css), so the scripts
    and fonts that keep type upright are named once.
 
-   Two rules run through the page: gold is the next game, and a dashed outline is what the game made up (an assigned
-   jersey number, an opponent's fictional names), each also said in words. W and L are letters with a word for a
-   screen reader; green and red only repeat them.
+   Two rules run through the page. Gold is the next game: one token, --dk-next, for its row's edge and its flag. A
+   dashed outline is what KingCo has not published: a jersey number the game assigned, an opponent's fictional names,
+   a past game's missing score; each is also said in words. W, L and T are letters with a word for a screen reader;
+   green and red only repeat them.
 
-   The season's rows and the hero fold by their own width (container queries), so a phone, a narrow column and the
-   largest text take the same two-line form. Nothing here moves. High contrast and forced colours are at the end of
+   The season's rows, the hero and the roster fold by their own width (container queries; the roster's is in em, so
+   the largest text folds it on a laptop too), so a phone, a narrow column and the largest text take the same form. Nothing here moves. High contrast and forced colours are at the end of
    a11y.css. */
 .dk {
+  --dk-next: var(--sec-team); /* the next game's gold, with --sec-team-ink for words on it */
   display: grid;
   gap: 14px;
   min-width: 0;
@@ -84,6 +86,10 @@
 .dk-l {
   background: var(--bad-soft);
   color: var(--bad);
+}
+.dk-t {
+  background: var(--panel-3);
+  color: var(--ink);
 }
 
 /* ---- The hero plate: the coached team's next game, or its last result ---- */
@@ -233,7 +239,7 @@
 
 /* ---- The team tabs: the segmented row, each plate a team and its record; the coached team's says so ---- */
 .dk-tabs {
-  max-width: calc(760px * var(--ts, 1));
+  max-width: calc(760px * var(--ts, 1) * var(--ls, 1));
 }
 .dk-tabs .pk-opt {
   align-content: center;
@@ -291,7 +297,7 @@
 .dk-game {
   --dk-c: var(--line-2);
   display: grid;
-  grid-template-columns: calc(76px * var(--ts, 1)) auto minmax(0, 1fr) auto;
+  grid-template-columns: calc(76px * var(--ts, 1) * var(--ls, 1)) auto minmax(0, 1fr) auto;
   grid-template-areas: 'date crest who res';
   align-items: center;
   gap: 2px 12px;
@@ -301,7 +307,7 @@
   background: var(--panel-2);
 }
 .dk-game.dk-next {
-  --dk-c: var(--tier-gold);
+  --dk-c: var(--dk-next);
   background: var(--panel-3);
 }
 .dk-game:has(.dk-w) {
@@ -309,6 +315,11 @@
 }
 .dk-game:has(.dk-l) {
   --dk-c: var(--bad);
+}
+/* a past game with no published score: the dashed edge of what is not published */
+.dk-game.dk-unpublished {
+  --dk-c: var(--ink-2);
+  border-left-style: dashed;
 }
 .dk-date {
   grid-area: date;
@@ -361,7 +372,7 @@
 }
 .dk-flag {
   padding: 0.3em 0.6em;
-  background: var(--sec-team);
+  background: var(--dk-next);
   color: var(--sec-team-ink);
 }
 /* a narrow list: the date goes over the opponent, so the name keeps the row's width */
@@ -378,14 +389,14 @@
     align-items: baseline;
     gap: 2px 8px;
   }
-  /* the next game's flag takes a line of its own, so its date is never squeezed */
-  .dk-game.dk-next {
+  /* the next game's flag and the "not published" tag take a line of their own, so the date is never squeezed */
+  .dk-game:is(.dk-next, .dk-unpublished) {
     grid-template-areas:
       'crest date date'
       'crest who who'
       'crest res res';
   }
-  .dk-next > .dk-res {
+  :is(.dk-next, .dk-unpublished) > .dk-res {
     justify-content: flex-start;
     margin-top: 4px;
   }
@@ -444,6 +455,57 @@
   border-color: var(--ink-2);
   background: none;
 }
+/* A narrow card, or large text in any card: the table keeps its roles (written out in the markup) and its sortable
+   headers, and each row becomes two lines, the number and the name over position, height and grade. */
+.dk-roster {
+  container-type: inline-size;
+}
+@container (max-width: 34em) {
+  .dk-table :is(table, thead, tbody) {
+    display: block;
+  }
+  .dk-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 2px solid var(--plate-rim);
+  }
+  .dk-table th {
+    border-bottom: 0;
+  }
+  .dk-table th .sort-btn {
+    min-width: 44px; /* the "#" header is a finger wide too */
+  }
+  /* the number stands at the row's left, centred on its two lines; the name takes the first line and the rest
+     follow it, each a whole word that goes to the next line when the row is out of room */
+  .dk-table tbody tr {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 14px;
+    padding: 6px 0 6px calc(54px * var(--ts, 1) * var(--ls, 1));
+    border-top: 1px solid var(--line);
+  }
+  .dk-table td {
+    padding: 0;
+    border: 0;
+  }
+  .dk-table .dk-jersey {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%);
+  }
+  .dk-table .dk-name {
+    flex: 0 0 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .dk-table :is(.dk-pos, .dk-ht, .dk-yr) {
+    color: var(--ink-2);
+    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  }
+}
 .dk-note {
   margin-top: 10px;
   color: var(--ink-2);
@@ -495,7 +557,7 @@
   border-color: var(--good);
   color: var(--good);
 }
-.dk-tag.dk-fiction {
+.dk-tag:is(.dk-fiction, .dk-unpublished) {
   border-style: dashed;
   border-color: var(--ink-2);
 }

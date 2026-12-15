@@ -264,16 +264,22 @@ write templates over as many lines as you like. Put text from the save or the da
   `tests/theme.test.js` and `tests/stage.test.js` check both).
 - **The Real Kangs data page** (`views/data.js`, `css/data.css`; the screen is `dataView` in `screens/season.js`): the
   one reading page, light in the light theme. Under the shared header: a hero plate (a `.card`, never a button and
-  never purple) with the coached team's next game, or its last result once nothing is upcoming (`heroChoice`); the
-  source strip (the snapshot's own link named by its site, the last successful check, the `refresh` secondary and what
-  KingCo does not publish); the team tabs, a `segmentedHtml` row (id `data-team`, handled in `onChange`) with each
-  team's record (`teamRecord`) and the coached team marked from `data-yours`; the season as one list, Upcoming in
-  schedule order with the next game flagged, then Final from the latest back, W and L as letters with their word and
-  the winner's score bold; the roster table (its sort is `sorts.data`) and the opponents' rosters in a drawer. A game
-  is final when the snapshot holds both scores (`lists.js hasScore`), never by today's date. Two marks run through the
-  page: gold is the next game, and a dashed outline is what the game made up (an assigned jersey number, fictional
-  names), each also said in words. The rows and the hero fold by their own width (container queries), so there is no
-  compact file. `tests/dataView.test.js` and `scripts/e2e/data.mjs` cover it; refreshing never touches the save.
+  never purple) with the coached team's next game, or with nothing to come its latest published result, or with no
+  result at all its latest past game (`heroChoice`); the source strip (the snapshot's own link named by its site, the
+  last successful check, the `refresh` secondary and what KingCo does not publish); the team tabs, a `segmentedHtml`
+  row (id `data-team`, handled in `onChange`) with each team's record (`teamRecord`, W–L and –T once there is a tie)
+  and the coached team marked from `data-yours`; the season as one list, Upcoming in schedule order with the next game
+  flagged, then the past games whose score is not published, then Final from the latest back, W, L and T as letters
+  with their word and the winner's score bold; the roster table (its sort is `sorts.data`) and the opponents' rosters
+  in a drawer. A game has one of three states (`gameStates(games, today)`): final when the snapshot holds both scores
+  (`lists.js hasScore`; records and results come only from those); upcoming when it has none, is dated today or later
+  and no later game has a final; otherwise "Score not published yet". `today` is a parameter, so the model is pure:
+  the screen passes `new Date()`, tests and `scripts/e2e/data.mjs` (through `page.clock`) their own. Two marks run
+  through the page: gold (`--dk-next`) is the next game, and a dashed outline is what KingCo has not published (an
+  assigned jersey number, fictional names, a past game's score), each also said in words. The rows, the hero and the
+  roster fold by their own width (container queries; the roster's is in em, so large text folds it too, and its table
+  roles are written out so it stays a table as a grid), so there is no compact file. `tests/dataView.test.js` and
+  `scripts/e2e/data.mjs` cover it; refreshing never touches the save.
 - **The shared plates** (`css/plates.css`, loaded right after `card.css`): what a game page is built from.
   `.primary` is the purple chevron slab (one a screen); `.secondary` is a dark slanted plate with italic capitals,
   `.secondary.small` a smaller one; a button that cannot be pressed keeps its shape, dimmed (a dashed rim on a
