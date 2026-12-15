@@ -48,7 +48,7 @@ The 3D action is a stylized visualization of the possession model, not a full ba
 ## Judge demo
 
 - `npm test`: 50 passing tests. A new engine test checks that `E.demoSeason` is repeatable, is a valid save in the middle of the season with no game in progress, still qualifies for the final run and can finish the season (`E.playTo`). The seed is chosen at run time (the first of 400 whose story fits: 4–5 wins at mid-season, then qualifying and winning with sensible preparation), so it survives a refresh of the schedule data; building it takes about 0.1 s.
-- Checked in a browser: the title-screen button loads a 4–3 Junior Varsity season, the guide walks through eight pages, **J** and the button jump to 9–4 at the start of the final run, the player's own save is byte-identical afterwards, and leaving the demo returns to the title screen with "Continue" for the real season. English and Spanish guide text were read; the guide was not run through a full timed presentation.
+- Checked in a browser: the title-screen button loads a 4–3 Junior Varsity season, the guide walks through eight pages, **J** and the button jump to 9–4 at the start of the final run, the player's own save is byte-identical afterwards, and leaving the demo returns to the title screen with "Continue" for the real season. English and Spanish guide text were read; the guide was not run through a full timed presentation. (December 15, 2026: the guide now has nine chapters in the talk's order, the season is 5–2 at the midpoint; `tests/demoPlan.test.js` and `scripts/e2e/demo.mjs` cover them.)
 
 ## Balance pass (D1, D2, D4)
 

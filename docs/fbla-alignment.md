@@ -53,11 +53,27 @@ from the game, so every topic noun should appear on screen during the demo.
 
 ## The judge demo
 
-The title screen's **Judge demo** loads a repeatable Junior Varsity season at the midpoint under its own save key
-(`src/ui/demo.js`, `E.demoSeason`), so the team's own season is never touched. Its guide has nine steps with time cues
-from 0:00 to 3:25 (`DEMO_TIMES`): about three and a half minutes, which fits inside the 7-minute talk with time left for
-the rubric points that a demo cannot show. **J** jumps to the final run and **C** to a close fourth quarter. The outline
-says where the demo sits in the talk and what to say if it cannot run.
+The title screen's **Judge demo** loads a repeatable Junior Varsity season at the midpoint (5–2) under its own save key
+(`src/ui/demo.js`, `E.demoSeason`), so the team's own season is never touched. Its guide's nine chapters are the talk's
+segments in order, each at its slot (`CHAPTERS` in `src/ui/demoPlan.js`), so the presenters press **Next** through the
+talk or a chapter's number to jump. Each chapter serves a rating-sheet row:
+
+| Chapter (slot) | What it puts on screen | Row |
+| --- | --- | --- |
+| 1 Road to the Championship (0:00) | The topic named, on Home | Topic (15) |
+| 2 Every part of the topic (0:20) | Tryouts, and eight links: recruit, develop, practices, resources, morale, an unexpected challenge (a real coach's-inbox event), strategic decisions, the championship | Topic (15) |
+| 3 The rules, in the game (1:10) | The roster's eligibility, the handbook (H) | Rules (5) |
+| 4 A close finish (1:50) | Lands in the close fourth quarter, every timeout left | Innovation (5), controls (5) |
+| 5 Several outcomes (2:50) | Finishes the game in progress (result, shot chart, margin); the final run (J); "Play to the season's end" (bracket, report card, banner) | Several outcomes (5) |
+| 6 How it is built (3:30) | Real Kangs data and sources | Tools (5), graphics (5) |
+| 7 One path every week (5:15) | Home's one next step | Title screen and journey (5) |
+| 8 Open to everyone (5:50) | High contrast and larger text switched live, Settings | Accessibility (5) |
+| 9 Decisions, with reasons (6:30) | The Season journal | Close |
+
+A talk clock in the guide counts from the moment the demo opens (press it to start again at 0:00), turns amber with
+"1 min left" at 6:00 and red with "Time" at 7:00. **Restart demo** rebuilds the same season at chapter 1 without
+touching the clock. **J** jumps to the final run and **C** to a close fourth quarter. The outline says where the demo sits
+in the talk and what to say if it cannot run.
 
 ## Before the competition
 
