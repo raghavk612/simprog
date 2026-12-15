@@ -16,7 +16,7 @@ scan codes, so nothing in the talk depends on them opening anything.
 
 | Device | What it shows | Set-up step |
 | --- | --- | --- |
-| Laptop 1 (faces the judges) | The game, production build served from the laptop, network off | Title screen open, sound on at full volume, Graphics on Medium (Low if the battery is under half). Press **Judge demo**: it loads the Junior Varsity season at the midpoint under its own save key (`src/ui/demo.js`) |
+| Laptop 1 (faces the judges) | The game, production build served from the laptop, network off | Title screen open, sound on at full volume, Graphics on Medium (Low if the battery is under half). Press **Judge demo**: it loads the Junior Varsity season at the midpoint under its own save key (`src/ui/demo.js`). The guide's clock waits at 0:00 ("press to start") through set-up; click it as the talk starts (the first **Next** also starts it) |
 | Laptop or tablet 2 (beside it) | The fallback: a second copy of the build with the demo loaded, or, if that fails, a folder of screenshots in talk order (from `npm run check:ui -- --shots` and the gym's contact sheets in `docs/sheets/`) | Opened to the first screenshot, screen brightness up |
 | Phone (optional) | A timer for Presenter A, face down | Started when the talk starts |
 
@@ -26,14 +26,18 @@ in every browser.
 
 ## The talk (7:00)
 
-The judge demo's guide (`demo.steps` in `src/i18n/locales/*.js`, nine steps with cues from 0:00 to 3:25 in
-`DEMO_TIMES`, `src/ui/demo.js`) is the spine of the first half. Its own clock is about three and a half minutes, so the
-demo fits inside the talk and leaves about three minutes for the rows a demo cannot show: tools and their evaluation,
-how the graphics were made, the user journey and accessibility.
+The judge demo's guide is the talk: its nine chapters (`CHAPTERS` in `src/ui/demoPlan.js`, words `demo.ch` in
+`src/i18n/locales/*.js`) are the segments below in the same order, each showing its slot ("Demo guide · 4/9 · 1:50").
+Press **Next** as each segment starts; a chapter opens its screen and, where the segment needs it, its state (the close
+fourth quarter, the finished game's result). The demo itself is about three and a half minutes of the seven; the rest
+is for the rows a demo cannot show: tools and their evaluation, how the graphics were made, the user journey and
+accessibility.
 
-The talk visits the guide's steps out of order (1, 2, 3, 4–5, then the result, 9, 8, 7). Press **Hide** on the guide in
-set-up and drive the demo with the tabs and the keys named below (**C**, **D**, **J**, **O**, **H**), so nobody presses
-Next into the wrong step on stage.
+The guide's clock (top right of the card) waits at 0:00 through the silent set-up and starts when it is clicked or at
+the first **Next**. It turns amber with "1 min left" at 6:00 and red at 7:00, so the presenter driving sees the warning
+too. If anything goes wrong on stage, click the chapter's number in the guide to jump straight to it (the number keys
+switch cameras; they do not change chapters), or **Restart demo** for the same season at chapter 1 (the clock keeps running). The keys still work: **C**,
+**D**, **J**, **O**, **H**.
 
 **How to read this section.** Only the block quotes (lines starting with `>`) are said aloud; everything else is what to
 do or where the claim comes from. Each segment gives its slot, its spoken word count and the speaking time at 140 words a
@@ -60,7 +64,7 @@ whole talk: `sed -n '/^## The talk/,/^## If the demo/p' docs/presentation-outlin
 
 ### 0:00–0:20 Opening (Presenter A)
 
-Do: Home is on screen (demo step 1).
+Do: Home is on screen (chapter 1, "Road to the Championship").
 
 > "KANGS: Road to the Championship puts you in charge of the Lake Washington Kangs for one season: recruit, practise,
 > keep the team together, coach every game live, and win the title."
@@ -70,7 +74,8 @@ Do: Home is on screen (demo step 1).
 **Topic, 15 points (Presenter A, 0:20–1:10).** The row asks that someone who does not know the topic can name it from the
 game, so every topic word is pointed at on screen.
 
-Do: Home → Shop, Tryouts → Team → Prep.
+Do: **Next** (chapter 2 opens Tryouts with the topic's eight parts as links). Point at the links as each is named;
+tap **Morale**, then **Practices**, then **An unexpected challenge** (the coach's inbox opens; **Esc** closes it).
 
 > "The schedule and rosters are the real KingCo ones; skills, grades and results are simulated. Recruiting: scouting a
 > prospect costs 60 tokens and shows his ceiling. Every player has morale, energy and a GPA, and a player under 2.0,
@@ -83,7 +88,7 @@ Sources: `public/data/kangs.json`, `scripts/refresh-data.py`; `SCOUT_COST`, `E.p
 **Rules, 5 points (Presenter B, 1:10–1:50).** "Exceeds" asks that the rules are explained to the judges **and** exist in
 the game. Say both.
 
-Do: Team, the rotation (demo step 2); then press **H** for the handbook.
+Do: **Next** (chapter 3, the Roster); then press **H** for the handbook.
 
 > "You pick five starters and 160 minutes. The game names anyone who can't play, and why. Games follow high-school
 > rules: a 30-second shot clock, two free throws from the fifth team foul in a quarter, and five fouls is a foul-out.
@@ -93,7 +98,7 @@ Sources: `RULES` in `src/engine.js`; score-bug strings `bug.shotTitle` and `bug.
 
 **A close finish (Presenter A drives, Presenter B speaks, 1:50–2:50).**
 
-Do: press **C** (close fourth quarter), then **D** (to the last two minutes); point at the score bug's stakes line; call a
+Do: **Next** (chapter 4 lands in the close fourth quarter; **C** does the same), then **D** (to the last two minutes); point at the score bug's stakes line; call a
 timeout; tap one piece of advice; sim to the last possession and watch it; open "Why that shot?" on that play.
 
 > "Every game night has stakes: a rivalry, Senior Night, win or go home. The crowd gets louder late in a close game.
@@ -105,7 +110,9 @@ Sources: `src/stakes.js`; `src/crowdTension.js`; `src/advice.js` (`lateDown`, `t
 
 **Outcomes and innovation, 5 + 5 points (Presenter C, 2:50–3:30).** "Exceeds" asks for several outcomes.
 
-Do: the result dialog after the close game (shot chart, margin graph); then press **J**; then the Season page.
+Do: **Next** (chapter 5 finishes the close game if it is still going and opens its result: shot chart, margin graph);
+**Esc** closes it and the demo lands on the bracket (the demo coach has already met the press); press **J**, or click
+**Play to the season's end** for the report card and the banner.
 
 > "After every game, a shot chart and the margin after each possession. The last four games are win or go home: you
 > can miss the cut, go out in any round, or win the title. The athletic director sets three season goals, and the
@@ -119,7 +126,7 @@ Banners in the gym (`src/banners.js`) are shown only if asked: they hang after a
 **Tools with rationale, evaluation and improvements (5 points, 3:30–4:30).** Say all three parts; the "Exceeds" cell pays
 for the evaluation and the improvements, not only the list.
 
-Do: demo step 8 (Sources) on screen, or stay on the gym.
+Do: **Next** (chapter 6, Real Kangs data and sources).
 
 > "It's plain JavaScript, with Three.js for the 3D gym and Vite to build it. A browser game runs on any school laptop
 > with nothing to install, even offline. The season engine is pure functions with seeded randomness, separate from the
@@ -153,7 +160,7 @@ Sources: `src/theme.css`, `src/audio.js`.
 **Title screen and the journey (5:15–5:50).** "Exceeds" asks that a user can play without instructions, and that the
 journey, the rationale and the accessibility are presented.
 
-Do: point at Home's next-step button and the four tabs.
+Do: **Next** (chapter 7, Home); point at the next-step button and the four tabs.
 
 > "The title screen asks one question: have you coached a KANGS season before? A new coach gets lessons that close when
 > you do the real thing. Every week is the same path: prepare, play, postgame. Home shows only the next step, each
@@ -163,7 +170,8 @@ Sources: `en.js` `landing.ask`; `src/ui/lessons.js`; [fbla-alignment.md](fbla-al
 
 **Accessibility (5:50–6:30).**
 
-Do: press **O** (Settings, demo step 7), switch high contrast on and off.
+Do: **Next** (chapter 8); press **High contrast** on and off in the guide (and **Larger text** if time allows);
+**O** opens Settings.
 
 > "Settings has colour-vision correction, high contrast, text up to 180 percent, reduced motion, a timing assist,
 > rebindable keys and seven languages. Every play is also written out as text. A script checks every page for contrast
@@ -173,6 +181,8 @@ Sources: `docs/accessibility.md`, `src/a11y.js`, `src/settings.js`, `npm run che
 sentence.
 
 ### 6:30–7:00 Close (Presenter A)
+
+Do: **Next** (chapter 9, the Season journal).
 
 > "How does strategic decision-making win a championship? In KANGS every decision shows its cost first, and every result
 > has a reason you can open. Thank you; we'd be glad to take questions."
@@ -188,6 +198,9 @@ Decide in set-up, silently: if Laptop 1 will not start the game in the first min
 - **No sound:** say "The crowd gets louder in close late games; on this laptop it's quiet, so watch the score bug's
   stakes line instead." Do not bring speakers: they are not allowed in the preliminary round.
 - **Slow frames on battery:** Settings, Graphics, Low. Auto steps down on its own as well (`src/graphics.js`).
+- **A wrong click on stage:** click the segment's chapter number in the guide (not the number key: those switch
+  cameras); if the season itself went astray, click **Restart demo** (same season, chapter 1, the clock keeps running),
+  then the chapter number.
 
 ## Protocol checklist (10 points)
 

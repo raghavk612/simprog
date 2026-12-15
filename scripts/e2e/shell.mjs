@@ -1189,10 +1189,10 @@ export const scenarios = [
       h.check((await mine()) === before, 'the coach’s own season is untouched');
 
       await page.click('#app .demo-guide [data-action="demo-next"]');
-      h.check(await waitForView(page, 'roster'), 'Next opens the demo’s second screen');
+      h.check(await waitForView(page, 'recruit'), 'Next opens the demo’s second screen (Tryouts)');
       const second = await page.evaluate(demoStep);
       h.check(!!second && second !== first, `on its second step (${second})`);
-      h.check(await back(page, HUBS.team), 'back from it shows the Team hub, still in the demo');
+      h.check(await back(page, HUBS.shop), 'back from it shows the Shop hub, still in the demo');
       h.check((await page.evaluate(demoStep)) === second, 'on the same step');
 
       await page.click('#app .demo-guide [data-action="demo-exit"]');

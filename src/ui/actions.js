@@ -24,7 +24,20 @@ import { pickOption, togglePicker, pickItem } from './picker.js';
 import { rules } from './handbook.js';
 import { exportSeason, importSeason } from './files.js';
 import { lessonOk, hideLessons, showMe, replayLesson } from './tutorial.js';
-import { enterDemo, exitDemo, demoStep, demoJump, demoClose, showDemoGuide } from './demo.js';
+import {
+  enterDemo,
+  exitDemo,
+  demoStep,
+  demoGo,
+  demoJump,
+  demoEnd,
+  demoClose,
+  demoTopic,
+  demoA11y,
+  restartDemo,
+  restartClock,
+  showDemoGuide,
+} from './demo.js';
 import {
   showEvent,
   openPress,
@@ -171,6 +184,12 @@ const ACTIONS = {
   'demo-show': click(() => showDemoGuide(true)),
   'demo-jump': click(() => demoJump()),
   'demo-close': click(() => demoClose()),
+  'demo-go': click(el => demoGo(+el.dataset.step)),
+  'demo-end': click(() => demoEnd()),
+  'demo-topic': click(el => demoTopic(el.dataset.id)),
+  'demo-a11y': click(el => demoA11y(el.dataset.kind)),
+  'demo-restart': click(() => restartDemo()),
+  'demo-clock': click(() => restartClock()),
   // the demo's fast forward on the live game (its buttons exist only in the demo: views/fastBar.js)
   'fast-decision': click(() => simFast()),
   'fast-keys': click(() => toggleKeyMoments()),
