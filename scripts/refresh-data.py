@@ -13,7 +13,9 @@ Varsity, Junior Varsity and C-Team rosters and schedules.
   Opponent rosters always refresh: a published roster wins, otherwise the existing one is kept.
 * `refPointsPerGame` (the previous season's team scoring, used for estimated player
   stats before any game is played) is carried forward from the existing snapshot.
-* On any network or validation failure the existing snapshot is kept.
+* A dated schedule row that names no opponent is not a playable game: it is skipped with a warning.
+* On any network or validation failure the existing snapshot is kept: the script prints one line,
+  `refresh skipped: <reason>. public/data/kangs.json is unchanged.`, and exits with status 1.
 
 Usage:
   python3 scripts/refresh-data.py                  # fetch live data; Kangs rosters stay pinned
@@ -43,8 +45,16 @@ TARGET_SEASON = '2026-27'
 MIN_PLAYERS, MAX_PLAYERS, MIN_GAMES = 8, 15, 10
 
 
+class RefreshSkipped(Exception):
+    """The source could not be read or failed validation, so the existing snapshot is kept as it is."""
+
+
 def fetch(url):
-    return subprocess.check_output(['curl', '--fail', '--location', '--silent', '--show-error', '--max-time', '30', '-A', 'Mozilla/5.0', url], text=True)
+    r = subprocess.run(['curl', '--fail', '--location', '--silent', '--show-error', '--max-time', '30', '-A', 'Mozilla/5.0', url],
+                       capture_output=True, text=True)
+    if r.returncode:
+        raise RefreshSkipped(f"could not read {url} ({r.stderr.strip() or f'curl exit {r.returncode}'})")
+    return r.stdout
 
 
 class Widget(HTMLParser):
@@ -168,6 +178,20 @@ def game_row(g, year_slug):
                 venue=g.get('venue', ''), time=g.get('time', '').upper(), type=g.get('type') or 'Game', home=g.get('ha') == 'Home')
 
 
+def playable_rows(key, schedule):
+    """Dated schedule rows that name an opponent. A dated row with no opponent (the widget printed no team for it)
+    cannot be played, so it is skipped with a warning instead of failing the whole refresh."""
+    rows = []
+    for g in schedule:
+        if not g.get('date'): continue
+        if not (g.get('opponent') or '').strip():
+            print(f"warning: {key}: skipped the {g['date']} schedule row ({g.get('type') or 'no type'}, "
+                  f"{g.get('venue') or 'no venue'}): it names no opponent", file=sys.stderr)
+            continue
+        rows.append(g)
+    return rows
+
+
 def ref_ppg(prev_level):
     """Previous-season scoring used to estimate player stats before real scores exist."""
     if prev_level and prev_level.get('refPointsPerGame'):
@@ -180,7 +204,7 @@ def ref_ppg(prev_level):
 
 def build_level(key, raw, year_slug, prev=None, update_rosters=False):
     meta = LEVELS[key]
-    games = [game_row(g, year_slug) for g in raw['schedule'] if g.get('date')]
+    games = [game_row(g, year_slug) for g in playable_rows(key, raw['schedule'])]
     taken = {int(p['number']) for p in raw['roster'] if p['number'].isdigit()}
     spare = iter(n for n in [3, 5, 10, 11, 12, 13, 14, 15, 20, 21, 22, 23, 24, 25, 30, 31, 32, 33, 34, 35, 40, 41, 42, 44] if n not in taken)
     players = []
@@ -199,12 +223,12 @@ def build_level(key, raw, year_slug, prev=None, update_rosters=False):
         players, roster_season = copy.deepcopy(prev['players']), prev.get('rosterSeason', '2025–26')
     elif not valid:
         if not prev or not prev.get('players'):
-            raise ValueError(f'{key}: {len(players)} players failed validation and no earlier roster is available')
+            raise RefreshSkipped(f'{key}: {len(players)} players failed validation and no earlier roster is available')
         print(f'warning: {key}: published {roster_season} roster has {len(players)} players (need {MIN_PLAYERS}-{MAX_PLAYERS}); '
               f"keeping the existing {prev.get('rosterSeason', '2025–26')} roster", file=sys.stderr)
         players, roster_season = copy.deepcopy(prev['players']), prev.get('rosterSeason', '2025–26')  # none published yet: keep the roster
     if len(games) < MIN_GAMES:
-        raise ValueError(f'{key}: only {len(games)} scheduled games')
+        raise RefreshSkipped(f'{key}: only {len(games)} scheduled games')
     ppg, note = ref_ppg(prev)
     level = dict(label=meta['label'], levelId=meta['level_id'], difficulty=meta['difficulty'],
                  source=TEAM_PAGE.format(year=year_slug, level=meta['level_id']), rosterSeason=roster_season, players=players, games=games)
@@ -245,7 +269,8 @@ def fetch_raw(year_slug):
             if sid and g['opponent'] not in opponents:
                 try:
                     opponents[g['opponent']] = dict(school_id=sid, roster=parse(fetch(WIDGET.format(kind='roster', year=year_slug, level=meta['level_id']).replace('school_id=66', f'school_id={sid}'))).roster)
-                except Exception:
+                except Exception as e:
+                    print(f"warning: {key}: no roster read for {g['opponent']} ({e}); it keeps its existing or a fictional roster", file=sys.stderr)
                     opponents[g['opponent']] = dict(school_id=sid, roster=[])  # keep going; this opponent gets a fictional roster
         raw[key] = dict(schedule=sched, roster=roster, opponents=opponents)
     return raw
@@ -255,7 +280,7 @@ def refresh(prev=None, update_rosters=False):
     raw = fetch_raw(TARGET_SEASON)
     for key, lv in raw.items():
         if len(lv['schedule']) < MIN_GAMES:
-            raise ValueError(f'{TARGET_SEASON}: {key} schedule not posted yet; previous snapshot kept')
+            raise RefreshSkipped(f'{TARGET_SEASON}: {key} schedule not posted yet')
     return build(raw, TARGET_SEASON, prev, update_rosters)
 
 
@@ -274,7 +299,8 @@ def compact_to_raw(compact, prev):
 
 
 if __name__ == '__main__':
-    path = Path(__file__).resolve().parents[1] / 'public/data/kangs.json'
+    snapshot = 'public/data/kangs.json'
+    path = Path(__file__).resolve().parents[1] / snapshot
     prev = json.loads(path.read_text()) if path.exists() else None
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--from-raw', metavar='FILE', help='rebuild from a saved raw extraction instead of the network')
@@ -293,9 +319,10 @@ if __name__ == '__main__':
                     level, team, sid, rows = (line.split('#', 3) + [''])[:4]
                     roster = [dict(number=r.split('|', 1)[0], name=r.split('|', 1)[1]) for r in rows.split(';') if '|' in r]
                     raw[level].setdefault('opponents', {})[team] = dict(school_id=sid or None, roster=roster)
-        data = build(raw, slug, prev, args.update_rosters)
-    else:
-        data = refresh(prev, args.update_rosters)
+    try:
+        data = build(raw, slug, prev, args.update_rosters) if args.from_raw else refresh(prev, args.update_rosters)
+    except RefreshSkipped as e:
+        sys.exit(f'refresh skipped: {e}. {snapshot} is unchanged.')  # one line on stderr, exit status 1
     path.write_text(json.dumps(data, indent=2) + '\n')
     counts = ', '.join(f"{v['label']} {len(v['players'])} players ({v['rosterSeason']})/{len(v['games'])} games" for v in data['levels'].values())
     print(f"Saved {data['season']}: {counts} -> {path}")
