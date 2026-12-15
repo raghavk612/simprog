@@ -517,13 +517,11 @@ export default {
     timeoutCalled: 'Tiempo muerto pedido',
     timeoutCalledSay: 'Tiempo muerto pedido. La jugada sigue hasta el pitido y luego se abre la reunión.',
     forfeit: 'Dar el partido por perdido',
-    forfeitWhy:
-      'Una incomparecencia es una derrota, registrada 0–2. Nadie juega, así que nadie se cansa ni pierde GPA.',
+    forfeitWhy: 'Se registra 0–2. Nadie juega, así que nadie se cansa ni pierde GPA.',
     forfeitPrep: {
-      one: 'Aún te queda {{n}} día de preparación: Sala de estudio o Recuperación podrían devolverte jugadores.',
-      many: 'Aún te quedan {{n}} días de preparación: Sala de estudio o Recuperación podrían devolverte jugadores.',
-      other:
-        'Aún te quedan {{n}} días de preparación: Sala de estudio o Recuperación podrían devolverte jugadores.',
+      one: 'Te queda {{n}} día de preparación esta semana.',
+      many: 'Te quedan {{n}} días de preparación esta semana.',
+      other: 'Te quedan {{n}} días de preparación esta semana.',
     },
   },
   tactic: {
@@ -712,6 +710,7 @@ export default {
       formFull: 'Últimos cinco partidos, el más reciente al final',
     },
     forfeit: 'Incomparecencia',
+    why: 'Ver por qué',
   },
   ending: {
     won: 'Lo lograste.',
@@ -968,7 +967,6 @@ export default {
     pog: 'Jugador del partido: {{name}} — {{pts}} PTS · {{reb}} REB · {{ast}} AST',
     pogTitle: 'Jugador del partido',
     forfeit: 'Incomparecencia',
-    forfeitTitle: 'Derrota por incomparecencia',
     forfeitWhy:
       'Solo {{n}} de {{of}} jugadores podían jugar. Un equipo necesita {{need}} para empezar, así que el partido fue para {{opp}}.',
     forfeitFree: 'Nadie jugó: no hay estadísticas ni taquilla, y el equipo descansó.',
@@ -1775,6 +1773,8 @@ export default {
         'El marco de una ficha muestra el nivel de su OVR: {{list}}. Una valoración suelta es roja por debajo de {{mid}}, ámbar desde {{mid}} y verde desde {{high}}. ▲ o ▼ junto a un OVR es su cambio desde la semana pasada.',
       forfeit:
         'Si menos de cinco jugadores pueden jugar, el partido se pierde por incomparecencia: una derrota, registrada 0–2. El control de notas en Resumen y Preparación te avisa con semanas de antelación; Sala de estudio y Recuperación devuelven jugadores.',
+      season:
+        'Lo que se acumula en una temporada sigue su duración: con un calendario más largo, cada partido y cada ejercicio duro cuesta menos GPA y cada entrenamiento da menos habilidad, así que la temporada entera suma lo mismo.',
     },
     p: {
       lead: 'Usa turnos de preparación y fichas antes de cada partido.',
@@ -2753,8 +2753,6 @@ export default {
       other:
         'A este ritmo solo {{able}} podrán jugar tras {{n}} partidos más. Deben salir cinco, o el partido se pierde por incomparecencia.',
     },
-    paceNow:
-      'Solo por notas, esta semana solo {{able}} pueden jugar. Deben salir cinco, o el partido se pierde por incomparecencia.',
     watchWhy:
       'Cada partido les cuesta un poco de GPA a quienes juegan, y los ejercicios duros cuestan más. Por debajo de 2.0, un jugador no puede jugar.',
     doStudy: 'Qué hacer: juega Sala de estudio en Preparación, +{{gain}} de GPA para todo el equipo.',
@@ -2783,10 +2781,7 @@ export default {
     },
     cannotPlay: 'no puede jugar',
     toPrep: 'Abrir Preparación',
-    fact: {
-      could: 'Podían jugar',
-      need: 'Necesarios para empezar',
-      score: 'Resultado registrado',
-    },
+    noDays:
+      'No quedan días de preparación esta semana, así que este partido solo puede darse por perdido. La próxima semana, juega primero Sala de estudio o Recuperación.',
   },
 };

@@ -49,6 +49,14 @@ export const GPA_LINE = 2;
 export const MIN_PLAYERS = 5;
 export const FORFEIT_SCORE = { home: 0, away: 2 };
 export const eligible = p => p.gpa >= GPA_LINE && p.injury === 0 && p.energy >= 15;
+/* How many players the team had when a game was forfeited: `f` is the result's `forfeit` record. */
+export const forfeitRoster = f => f.eligible + f.gpa + f.injured + f.tired;
+/* What a result does off the floor, for a played game and a forfeit alike: the crowd (never under FANS.floor), the
+   locker room's morale, and the energy a player gets back in a game he sits out. */
+export const FANS = { floor: 40, win: 80, loss: -15 };
+const WIN_MORALE = 4,
+  LOSS_MORALE = -3,
+  BENCH_REST = 12;
 /* Display names for the three difficulty keys. Keys stay the same so existing saves still load. */
 export const DIFFICULTIES = {
   rookie: { label: 'C Team', short: 'C TEAM', blurb: 'Rookie', tier: 'ROOKIE', level: 'c' },
@@ -799,7 +807,7 @@ export function startMatch(s) {
   const nm = short ? null : s.nextMods;
   // Tipping off with the press room still pending costs what skipping it costs (skipPress in press.js), so the two paths agree.
   if (pressPending(s)) {
-    s.fans = Math.max(40, s.fans - PRESS_SKIP_FANS);
+    s.fans = Math.max(FANS.floor, s.fans - PRESS_SKIP_FANS);
     log(s, 'Skipped the press conference. Fans −10.', 'pressSkip');
   }
   if (s.press) s.press.done = true;
@@ -810,7 +818,7 @@ export function startMatch(s) {
       p.morale = cap(p.morale + (nm.morale || 0));
       p.energy = cap(p.energy + (nm.energy || 0));
     }
-    s.fans = Math.max(40, s.fans + (nm.fans || 0));
+    s.fans = Math.max(FANS.floor, s.fans + (nm.fans || 0));
   }
   s.nextMods = null;
   s.match = {
@@ -1798,7 +1806,7 @@ function finish(s) {
   updateStandings(s, opp.opponent, won);
   const bud = gameIncome(s, won, s.schedule[s.week]);
   s.tokens = Math.max(0, s.tokens + bud.net);
-  s.fans = Math.max(40, s.fans + (won ? 80 : -15));
+  s.fans = Math.max(FANS.floor, s.fans + (won ? FANS.win : FANS.loss));
   {
     const st = s.players.filter(p => p.starter);
     if (st.length === 5 && st.every(p => p.energy >= 80)) tally(s, 'full');
@@ -1825,10 +1833,10 @@ function finish(s) {
       }
     } else {
       const f = cameIn ? Math.min(1, played / 32) : 0;
-      p.energy = cap(p.energy + 12 - 20 * f);
+      p.energy = cap(p.energy + BENCH_REST - 20 * f);
       p.morale = cap(p.morale - 2 * (1 - f));
     }
-    p.morale = cap(p.morale + (won ? 4 : -3));
+    p.morale = cap(p.morale + (won ? WIN_MORALE : LOSS_MORALE));
     p.injury = Math.max(0, p.injury - 1);
     if (hasUpgrade(s, 'nutrition')) p.energy = cap(p.energy + UPG.nutrition);
     weekMarks(p);
@@ -1865,9 +1873,8 @@ function weekMarks(p) {
   p.grades = [...(p.grades || []), Math.round(p.gpa * 1000) / 1000].slice(-WEEK_MARKS);
 }
 /* A game the Kangs cannot start (shortRoster): a loss by FORFEIT_SCORE with its reason, no box score and no plays.
-   Nobody played, so the week is a rest (the bench's energy, an injury a week nearer its end) and costs no GPA; the
-   locker room takes it as a loss, the crowd too, and there is no gate. Uses no dice. */
-const FORFEIT_REST = 12;
+   Nobody played, so the week is a rest (the bench's energy, BENCH_REST, and an injury a week nearer its end) and costs
+   no GPA; the locker room takes it as a loss, the crowd too, and there is no gate. Uses no dice. */
 function forfeit(s, short) {
   const opp = opponent(s),
     blank = { fgm: 0, fga: 0, tpm: 0, tpa: 0, fta: 0, ftm: 0, tov: 0 },
@@ -1888,10 +1895,10 @@ function forfeit(s, short) {
   s.results.push(result);
   s.losses++;
   updateStandings(s, opp.opponent, false);
-  s.fans = Math.max(40, s.fans - 15);
+  s.fans = Math.max(FANS.floor, s.fans + FANS.loss);
   for (const p of s.players) {
-    p.energy = cap(p.energy + FORFEIT_REST + (hasUpgrade(s, 'nutrition') ? UPG.nutrition : 0));
-    p.morale = cap(p.morale - 3);
+    p.energy = cap(p.energy + BENCH_REST + (hasUpgrade(s, 'nutrition') ? UPG.nutrition : 0));
+    p.morale = cap(p.morale + LOSS_MORALE);
     p.injury = Math.max(0, p.injury - 1);
     weekMarks(p);
   }
@@ -1902,7 +1909,7 @@ function forfeit(s, short) {
     s,
     `FORFEIT ${FORFEIT_SCORE.home}–${FORFEIT_SCORE.away} vs ${opp.opponent}. ${result.reason}`,
     'forfeit',
-    { opp: opp.opponent, n: short.eligible, need: MIN_PLAYERS, gpa: short.gpa, home: 0, away: 2 },
+    { opp: opp.opponent, n: short.eligible, need: MIN_PLAYERS, gpa: short.gpa, ...FORFEIT_SCORE },
   );
   closeWeek(s, result, false);
   return result;
@@ -2080,7 +2087,8 @@ export function seasonReport(s) {
     line = r => ({ opponent: r.opponent, home: r.home, away: r.away, week: r.week });
   const wins = done.filter(r => r.won).sort((a, b) => margin(b) - margin(a)),
     losses = done.filter(r => !r.won).sort((a, b) => margin(a) - margin(b));
-  const sessions = done.flatMap(r => r.ripples || []).filter(x => x.k === 'train');
+  // a forfeited week's practice still happened
+  const sessions = s.results.flatMap(r => r.ripples || []).filter(x => x.k === 'train');
   return {
     record: [s.wins, s.losses],
     champion: s.champion,

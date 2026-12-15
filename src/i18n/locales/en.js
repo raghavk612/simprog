@@ -515,11 +515,11 @@ export default {
     timeoutCalled: 'Timeout called',
     timeoutCalledSay: 'Timeout called. The play runs on to the whistle, then the huddle opens.',
     forfeit: 'Forfeit the game',
-    forfeitWhy: 'A forfeit is a loss, recorded 0–2. Nobody plays, so nobody tires and no GPA is lost.',
+    forfeitWhy: 'It is recorded 0–2. Nobody plays, so nobody tires and no GPA is lost.',
     forfeitPrep: {
-      one: 'You still have {{n}} prep day: Study hall or Recovery could bring players back.',
-      many: 'You still have {{n}} prep days: Study hall or Recovery could bring players back.',
-      other: 'You still have {{n}} prep days: Study hall or Recovery could bring players back.',
+      one: 'You have {{n}} prep day left this week.',
+      many: 'You have {{n}} prep days left this week.',
+      other: 'You have {{n}} prep days left this week.',
     },
   },
   tactic: {
@@ -701,6 +701,7 @@ export default {
       formFull: 'Last five games, newest last',
     },
     forfeit: 'Forfeit',
+    why: 'See why',
   },
   ending: {
     won: 'You brought it home.',
@@ -764,7 +765,7 @@ export default {
       lineup: 'Pick your five starters.',
       finished: 'See how your season ended.',
       short: 'Get five players ready to play.',
-      forfeit: 'Too few players can play {{opp}}.',
+      forfeit: 'Too few players can play against {{opp}}.',
     },
     btn: { pre: 'Open preseason', mid: 'Open the break', playoff: 'Open the break' },
     step: {
@@ -956,7 +957,6 @@ export default {
     pog: 'Player of the game: {{name}} — {{pts}} PTS · {{reb}} REB · {{ast}} AST',
     pogTitle: 'Player of the game',
     forfeit: 'Forfeit',
-    forfeitTitle: 'Forfeit loss',
     forfeitWhy:
       'Only {{n}} of {{of}} players could play. A team needs {{need}} to start, so the game went to {{opp}}.',
     forfeitFree: 'Nobody played: no box score and no gate income, and the team rested.',
@@ -1580,6 +1580,8 @@ export default {
         'A card’s frame shows the tier of its OVR: {{list}}. A single rating is red under {{mid}}, amber from {{mid}} and green from {{high}}. ▲ or ▼ beside an OVR is its change since last week.',
       forfeit:
         'If fewer than five players can play, the game is a forfeit: a loss, recorded 0–2. The grade watch on Overview and Prep warns you weeks ahead; Study hall and Recovery bring players back.',
+      season:
+        'What adds up over a season follows its length: on a longer schedule each game and hard drill costs less GPA and each practice builds less skill, so a whole season comes to the same.',
     },
     p: {
       lead: 'Spend prep slots and tokens before each game.',
@@ -2533,8 +2535,6 @@ export default {
       other:
         'At this pace only {{able}} can play after {{n}} more games. Five must start, or the game is a forfeit loss.',
     },
-    paceNow:
-      'On grades alone only {{able}} can play this week. Five must start, or the game is a forfeit loss.',
     watchWhy:
       'Every game costs the players who play a little GPA, and hard drills cost more. Under 2.0, a player cannot play.',
     doStudy: 'What to do: play Study hall in Prep, +{{gain}} GPA for the whole team.',
@@ -2563,10 +2563,7 @@ export default {
     },
     cannotPlay: 'cannot play',
     toPrep: 'Open Prep',
-    fact: {
-      could: 'Could play',
-      need: 'Needed to start',
-      score: 'Recorded score',
-    },
+    noDays:
+      'No prep days are left this week, so this game can only be forfeited. Next week, play Study hall or Recovery first.',
   },
 };

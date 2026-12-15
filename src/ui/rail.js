@@ -62,7 +62,7 @@ function lastCard(r) {
       </p>
       </div>
       <p class="rail-when">${esc(r.opponent)} · ${esc(formatDate(r.date))}${r.forfeit ? ` · ${t('journal.forfeit')}` : ''}</p>
-      ${btn(t('journal.replay'), 'result', 'secondary small', `data-index="${r.index}"`)}`,
+      ${btn(t(r.forfeit ? 'journal.why' : 'journal.replay'), 'result', 'secondary small', `data-index="${r.index}"`)}`,
   );
 }
 function topCard(top) {

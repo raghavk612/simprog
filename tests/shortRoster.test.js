@@ -171,7 +171,8 @@ test('a forfeit says so wherever results show: journal, standings, bracket, tick
   assert.match(logText(s.log.find(l => l.k === 'forfeit')), /^FORFEIT 0–2 vs .+ Only 3 players could play/);
   assert.match(reasonText(r), /Only 3 of 13 players could play/);
   const recap = forfeitRecapHtml(r);
-  assert.match(recap, /Forfeit loss/);
+  assert.match(recap, /Only 3 of 13 players could play\. A team needs 5 to start/);
+  assert.doesNotMatch(recap, /0–2|Forfeit loss/, 'the score and the word are the dialog’s, said once');
   assert.match(recap, /10 under 2\.0 GPA/);
   assert.match(recap, /Study hall/);
   assert.equal(forfeitRecapHtml(game().results[0]), '');
@@ -221,7 +222,7 @@ test('the grade watch projects each GPA over the games left and names who is nea
   const m = gradeWatchModel(s);
   assert.equal(m.tone, 'watch');
   assert.equal(m.title, '1 player near 2.0 GPA');
-  assert.match(m.lines[1], /Study hall in Prep, \+0\.25 GPA/);
+  assert.match(m.advice, /Study hall in Prep, \+0\.25 GPA/);
   assert.deepEqual(m.players, [{ name: starter.name, gpa: starter.gpa.toFixed(2), left: 2 }]);
 });
 
@@ -243,10 +244,7 @@ test('the watch turns to a forfeit warning weeks ahead, at the pace of last week
   assert.ok(w.able < E.MIN_PLAYERS);
   assert.equal(m.tone, 'danger');
   assert.match(m.title, /^13 players near 2\.0 GPA: study or you’ll forfeit$/);
-  assert.match(
-    m.lines[0],
-    /only \d can play after 2 more games\. Five must start, or the game is a forfeit loss/,
-  );
+  assert.match(m.why, /only \d can play after 2 more games\. Five must start, or the game is a forfeit loss/);
   assert.equal(suggestedPlan(s)[0], 'study');
   assert.match(gradeWatchHtml(s, { to: 'practice' }), /data-view="practice"/);
   // study hall is the way out: a week of it and the forfeit is no longer in sight
@@ -277,15 +275,80 @@ test('a short roster’s plate says how many can play, who is out and what to do
   assert.equal(m.tone, 'short');
   assert.equal(m.title, 'Only 3 players can play');
   assert.match(
-    m.lines[0],
+    m.why,
     /Five must start, or this game is a forfeit loss\. Out: 9 under 2\.0 GPA · 1 injured\./,
   );
-  assert.match(m.lines[1], /Study hall.*Recovery heals/);
+  assert.match(m.advice, /Study hall.*Recovery heals.*You have 3 prep days left this week/);
+  assert.equal(m.canPrep, true);
+  assert.match(gradeWatchHtml(s, { to: 'practice' }), /data-view="practice"/, 'Overview offers Prep');
   const plate = forfeitPlateHtml(s);
   assert.match(plate, /Only 3 players can play/);
   assert.match(plate, /recorded 0–2/);
-  assert.match(plate, /You still have 3 prep days/);
+  assert.match(plate, /You have 3 prep days left/);
+  assert.equal(plate.match(/forfeit loss/gi).length, 1, 'said once');
   assert.equal(forfeitPlateHtml(game()), '');
+});
+
+test('with no prep day left the three plates say the game can only be forfeited, and none offers Prep', () => {
+  // Arrange: four who may play, the week's three days used
+  const s = game();
+  failGrades(s, 4);
+  s.actions = 0;
+
+  // Act
+  const m = gradeWatchModel(s),
+    overview = gradeWatchHtml(s, { to: 'practice' }),
+    prep = gradeWatchHtml(s),
+    gameDay = forfeitPlateHtml(s);
+
+  // Assert
+  assert.equal(E.nextStep(s).id, 'forfeit');
+  assert.equal(m.canPrep, false);
+  assert.match(m.advice, /^No prep days are left this week, so this game can only be forfeited\. Next week/);
+  for (const [name, plate] of Object.entries({ overview, prep, gameDay })) {
+    assert.match(plate, /No prep days are left this week/, name);
+    assert.doesNotMatch(
+      plate,
+      /What to do: play Study hall|prep days? left this week\./,
+      `${name}: nothing to play this week`,
+    );
+    assert.doesNotMatch(plate, /data-view="practice"/, `${name}: no button to Prep`);
+  }
+  // the weeks-ahead warning does not offer Prep either once the week's days are used
+  const ahead = game();
+  ahead.players.forEach((p, i) => {
+    p.gpa = E.GPA_LINE + 0.2 + (i % 3) * 0.1;
+    p.grades = [p.gpa + 0.16, p.gpa];
+  });
+  assert.match(gradeWatchHtml(ahead, { to: 'practice' }), /data-view="practice"/);
+  ahead.actions = 0;
+  assert.equal(gradeWatchModel(ahead).tone, 'danger');
+  assert.doesNotMatch(gradeWatchHtml(ahead, { to: 'practice' }), /data-view="practice"/);
+});
+
+test('the plates format their numbers in the language of the moment, not the one at import', async () => {
+  const { setLanguage } = await import('../src/i18n/index.js');
+  const s = game();
+  failGrades(s, 4);
+  await setLanguage('es', { persist: false });
+  try {
+    assert.match(gradeWatchModel(s).advice, /\+0,25 de GPA/);
+  } finally {
+    await setLanguage('en', { persist: false });
+  }
+});
+
+test('the season report counts a forfeited week’s practice, and the forfeit’s roster is counted in one place', () => {
+  const s = game();
+  E.train(s, 'study');
+  failGrades(s, 3);
+  E.startMatch(s);
+  assert.equal(E.seasonReport(s).sessions, 1);
+  assert.equal(E.forfeitRoster(s.results[0].forfeit), s.players.length);
+  assert.deepEqual(
+    { home: s.log.find(l => l.k === 'forfeit').p.home, away: s.log.find(l => l.k === 'forfeit').p.away },
+    E.FORFEIT_SCORE,
+  );
 });
 
 // ---- GPA decay by the season's length ----

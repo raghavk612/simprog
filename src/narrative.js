@@ -2,7 +2,7 @@
 // The engine stores English text plus a small structured record; anything without a record, such as older saves, is shown as stored.
 import { t, up, has, section } from './i18n/index.js';
 import { renderCommentary, fieldGoal } from './basketball.js';
-import { MIN_PLAYERS } from './engine.js';
+import { MIN_PLAYERS, forfeitRoster } from './engine.js';
 // Words from the roster and schedule data (positions, grades, game types, prospects) and the translation each one has.
 export const VALUES = {
   Guard: 'pos.guard',
@@ -80,7 +80,7 @@ export const reasonText = result =>
   result.forfeit
     ? t('result.forfeitWhy', {
         n: result.forfeit.eligible,
-        of: result.forfeit.eligible + result.forfeit.gpa + result.forfeit.injured + result.forfeit.tired,
+        of: forfeitRoster(result.forfeit),
         need: MIN_PLAYERS,
         opp: result.opponent,
       })

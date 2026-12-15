@@ -15,7 +15,6 @@ const gpaText = v =>
     maximumFractionDigits: GPA_PLACES,
   });
 const count = (key, n, more) => counted(key, n, { n: formatNumber(n), ...more });
-const STUDY_GAIN = gpaText(E.plans.study.gpa);
 
 // Who is out and why, as one phrase: "8 under 2.0 GPA · 1 injured". `out` has gpa, injured and tired counts.
 export function outList(out) {
@@ -27,127 +26,118 @@ export function outList(out) {
     .filter(Boolean)
     .join(' · ');
 }
+// What brings players back, for who is out: Study hall for grades, Recovery for the hurt and the worn out. Worded in
+// the language of the moment (the study gain is a number in the reader's format).
+const remedy = out =>
+  [
+    out.gpa ? t('grades.doStudy', { gain: gpaText(E.plans.study.gpa) }) : '',
+    out.injured || out.tired ? t('grades.doRecover') : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
-// ---- The watch ----
+// ---- The model: one for Overview's plate, Prep's and Game day's, so the three always say the same ----
 
 // What the plate says, or null when there is nothing to warn about (and never during a game or once the season is
-// over): { tone, title, lines, players }.
+// over): { tone, title, why, advice, players, canPrep }.
 //   tone     'short' (fewer than five can play this week), 'danger' (a forfeit within the watch) or 'watch'
-//   title    the warning in plain words; lines: why, then what to do
+//   title    the warning in plain words; why: the reason; advice: what to do
 //   players  up to NAMES_SHOWN of { name, gpa, left }: `left` is the games he can still play at this pace (0: none)
+//   canPrep  a prep day is left this week, so Prep can still change it. With none left a short roster's advice says
+//            so (this game can only be forfeited; what to play first next week) and no plate offers Prep.
 export function gradeWatchModel(s) {
   if (!s || s.finished || s.match) return null;
   const short = E.shortRoster(s),
     w = E.gradeWatch(s),
-    study = t('grades.doStudy', { gain: STUDY_GAIN }),
+    canPrep = s.actions > 0,
+    study = remedy({ gpa: 1 }),
     row = r => ({ name: r.name, gpa: gpaText(r.gpa), left: Number.isFinite(r.misses) ? r.misses : null }),
     players = [...w.out, ...w.near].slice(0, NAMES_SHOWN).map(row);
   if (short)
     return {
       tone: 'short',
       title: count('grades.short', short.eligible),
-      lines: [
-        `${t('grades.shortWhy')} ${t('grades.outNow', { list: outList(short) })}`,
-        [short.gpa ? study : '', short.injured || short.tired ? t('grades.doRecover') : '']
-          .filter(Boolean)
-          .join(' '),
-      ],
+      why: `${t('grades.shortWhy')} ${t('grades.outNow', { list: outList(short) })}`,
+      advice: canPrep ? `${remedy(short)} ${count('game.forfeitPrep', s.actions)}` : t('grades.noDays'),
       players: short.gpa ? players : [],
+      canPrep,
     };
   if (!w.level) return null;
-  if (w.level === 'forfeit' || w.level === 'danger') {
-    const n = w.near.length + w.out.length;
+  // (fewer than five academically able this week is a short roster, above: here the forfeit is at least a game away)
+  if (w.level === 'danger')
     return {
       tone: 'danger',
-      title: count('grades.nearForfeit', n),
-      lines: [
-        w.forfeitIn
-          ? count('grades.pace', w.forfeitIn, { able: formatNumber(w.able) })
-          : t('grades.paceNow', { able: formatNumber(w.able) }),
-        study,
-      ],
+      title: count('grades.nearForfeit', w.near.length + w.out.length),
+      why: count('grades.pace', w.forfeitIn, { able: formatNumber(w.able) }),
+      advice: study,
       players,
+      canPrep,
     };
-  }
   return {
     tone: 'watch',
     title: w.near.length ? count('grades.near', w.near.length) : count('grades.under', w.out.length),
-    lines: [t('grades.watchWhy'), study],
+    why: t('grades.watchWhy'),
+    advice: study,
     players,
+    canPrep,
   };
 }
+
+// ---- The markup ----
 
 const playerHtml = p => html`
   <li class="gw-p${p.left === 0 ? ' out' : ''}">
     <b>${esc(p.name)}</b><span class="gw-gpa">${p.gpa}</span>
     <small>${p.left === 0 ? t('grades.cannotPlay') : p.left === null ? '' : count('grades.left', p.left)}</small>
   </li>`;
+// A model as a plate: `id` names its heading, `tag` is the plate's label, `more` a line after the advice, and `to` a
+// page its button opens (only while a prep day is left).
+const plateHtml = (m, { id, tag, more = '', to = null }) => html`
+  <section class="gw gw-${m.tone}" role="group" aria-labelledby="${id}">
+    <div class="gw-in">
+      <span class="gw-tag">${esc(tag)}</span>
+      <h2 id="${id}" class="gw-h">${esc(m.title)}</h2>
+      <p class="gw-why">${esc(m.why)}</p>
+      <p class="gw-do">${esc(m.advice)}</p>
+      ${more ? `<p class="gw-why">${esc(more)}</p>` : ''}
+      ${m.players.length ? `<ul class="gw-list">${m.players.map(playerHtml).join('')}</ul>` : ''}
+      ${to && m.canPrep ? `<button class="secondary small gw-go" data-view="${to}">${t('grades.toPrep')}</button>` : ''}
+    </div>
+  </section>`;
 
-// The plate. `to` is a page its button opens ('practice' on Overview; none on Prep, which is that page).
+// The grade watch, on Overview and Prep. `to` is the page its button opens ('practice' on Overview; none on Prep,
+// which is that page).
 export function gradeWatchHtml(s, { to = null } = {}) {
   const m = gradeWatchModel(s);
-  if (!m) return '';
-  return html`
-    <section class="gw gw-${m.tone}" role="group" aria-labelledby="gw-h">
-      <div class="gw-in">
-        <span class="gw-tag">${t('grades.title')}</span>
-        <h2 id="gw-h" class="gw-h">${esc(m.title)}</h2>
-        ${m.lines
-          .filter(Boolean)
-          .map((line, i) => `<p class="${i ? 'gw-do' : 'gw-why'}">${esc(line)}</p>`)
-          .join('')}
-        ${m.players.length ? `<ul class="gw-list">${m.players.map(playerHtml).join('')}</ul>` : ''}
-        ${to ? `<button class="secondary small gw-go" data-view="${to}">${t('grades.toPrep')}</button>` : ''}
-      </div>
-    </section>`;
+  return m ? plateHtml(m, { id: 'gw-h', tag: t('grades.title'), to }) : '';
 }
 
-// ---- The forfeit ----
-
-// Game day when fewer than five can play: what a forfeit is, who is out, and what the prep days left could still do.
-// Empty when a five can start.
+// Game day when fewer than five can play: the same plate, with what a forfeit records. Empty when a five can start.
 export function forfeitPlateHtml(s) {
-  const short = E.shortRoster(s);
-  if (!short || s.finished || s.match) return '';
-  const days = s.actions > 0 ? count('game.forfeitPrep', s.actions) : '';
-  return html`
-    <section class="gw gw-short" role="group" aria-labelledby="ff-h">
-      <div class="gw-in">
-        <span class="gw-tag">${t('result.forfeit')}</span>
-        <h2 id="ff-h" class="gw-h">${esc(count('grades.short', short.eligible))}</h2>
-        <p class="gw-why">${esc(`${t('grades.shortWhy')} ${t('grades.outNow', { list: outList(short) })}`)}</p>
-        <p class="gw-do">${esc([t('game.forfeitWhy'), days].filter(Boolean).join(' '))}</p>
-      </div>
-    </section>`;
+  const m = gradeWatchModel(s);
+  return m?.tone === 'short'
+    ? plateHtml({ ...m, players: [] }, { id: 'ff-h', tag: t('result.forfeit'), more: t('game.forfeitWhy') })
+    : '';
 }
 
-// The result dialog's body for a forfeited game: the reason in words, who was out, what the forfeit cost and did not
-// cost, and what to do before the next game. `r` is the result; a result that is no forfeit gives nothing.
+// The result dialog's body for a forfeited game, under its score and "Final · Forfeit": why in one sentence, who was
+// out and what the forfeit did not cost, and what to do before the next game. Each fact once. `r` is the result; a
+// result that is no forfeit gives nothing.
 export function forfeitRecapHtml(r) {
   const f = r?.forfeit;
   if (!f) return '';
-  const of = f.eligible + f.gpa + f.injured + f.tired,
-    facts = [
-      [t('grades.fact.could'), `${formatNumber(f.eligible)}/${formatNumber(of)}`],
-      [t('grades.fact.need'), formatNumber(E.MIN_PLAYERS)],
-      [t('grades.fact.score'), `${formatNumber(r.home)}–${formatNumber(r.away)}`],
-    ];
+  const why = t('result.forfeitWhy', {
+    n: formatNumber(f.eligible),
+    of: formatNumber(E.forfeitRoster(f)),
+    need: formatNumber(E.MIN_PLAYERS),
+    opp: r.opponent,
+  });
   return html`
-    <section class="gw gw-short fr" aria-labelledby="fr-h">
+    <section class="gw gw-short" aria-label="${esc(t('result.forfeit'))}">
       <div class="gw-in">
-        <span class="gw-tag">${t('result.forfeit')}</span>
-        <h3 id="fr-h" class="gw-h">${esc(t('result.forfeitTitle'))}</h3>
-        <p class="gw-why">${esc(t('result.forfeitWhy', { n: formatNumber(f.eligible), of: formatNumber(of), need: formatNumber(E.MIN_PLAYERS), opp: r.opponent }))}</p>
-        <dl class="fr-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+        <p class="gw-why">${esc(why)}</p>
         <p class="gw-why">${esc(t('grades.outNow', { list: outList(f) }))} ${esc(t('result.forfeitFree'))}</p>
-        <p class="gw-do">${esc(
-          [
-            f.gpa ? t('grades.doStudy', { gain: STUDY_GAIN }) : '',
-            f.injured || f.tired ? t('grades.doRecover') : '',
-          ]
-            .filter(Boolean)
-            .join(' '),
-        )}</p>
+        <p class="gw-do">${esc(remedy(f))}</p>
       </div>
     </section>`;
 }

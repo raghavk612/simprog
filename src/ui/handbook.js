@@ -136,6 +136,7 @@ export function rules(tab = 0) {
         ])}
         <p>${t('hb.r.tip', { button: `<b>${t('flow.bestFive')}</b>` })}</p>
         <p>${t('hb.r.forfeit')}</p>
+        <p>${t('hb.r.season')}</p>
         <p>${t('hb.r.ovr')}</p>
         <p>${t('hb.r.tiers', { list: tierList(), mid: formatNumber(bandMin('mid')), high: formatNumber(bandMin('high')) })}</p>`,
     () =>

@@ -2640,7 +2640,7 @@ dialog:has(.settings) .modal-content {
 }
 /* The grade watch and the forfeit's plate (grades.css): the page's own colours, a plain thick rim, no cut corners. */
 .a11y-high-contrast .gw,
-.a11y-high-contrast .gw :is(.gw-h, .gw-why, .gw-do, .gw-gpa, .gw-p > small, .fr-facts dt, .fr-facts dd) {
+.a11y-high-contrast .gw :is(.gw-h, .gw-why, .gw-do, .gw-gpa, .gw-p > small) {
   color: var(--ink);
   opacity: 1;
 }

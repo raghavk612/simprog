@@ -518,12 +518,11 @@ export default {
     timeoutCalledSay:
       'Temps mort demandé. L’action continue jusqu’au coup de sifflet, puis le caucus s’ouvre.',
     forfeit: 'Déclarer forfait',
-    forfeitWhy: 'Un forfait est une défaite, enregistrée 0–2. Personne ne joue : ni fatigue, ni GPA perdu.',
+    forfeitWhy: 'Il est enregistré 0–2. Personne ne joue : ni fatigue, ni GPA perdu.',
     forfeitPrep: {
-      one: 'Il vous reste {{n}} jour de préparation : Salle d’étude ou Récupération peuvent ramener des joueurs.',
-      many: 'Il vous reste {{n}} jours de préparation : Salle d’étude ou Récupération peuvent ramener des joueurs.',
-      other:
-        'Il vous reste {{n}} jours de préparation : Salle d’étude ou Récupération peuvent ramener des joueurs.',
+      one: 'Il vous reste {{n}} jour de préparation cette semaine.',
+      many: 'Il vous reste {{n}} jours de préparation cette semaine.',
+      other: 'Il vous reste {{n}} jours de préparation cette semaine.',
     },
   },
   tactic: {
@@ -712,6 +711,7 @@ export default {
       formFull: 'Cinq derniers matchs, le plus récent en dernier',
     },
     forfeit: 'Forfait',
+    why: 'Voir pourquoi',
   },
   ending: {
     won: 'Vous l’avez ramené à la maison.',
@@ -776,7 +776,7 @@ export default {
       lineup: 'Choisissez vos cinq titulaires.',
       finished: 'Voyez comment votre saison s’est terminée.',
       short: 'Remettez cinq joueurs en état de jouer.',
-      forfeit: 'Trop peu de joueurs peuvent affronter {{opp}}.',
+      forfeit: 'Trop peu de joueurs peuvent jouer contre {{opp}}.',
     },
     btn: { pre: 'Ouvrir la présaison', mid: 'Ouvrir la pause', playoff: 'Ouvrir la pause' },
     step: {
@@ -976,7 +976,6 @@ export default {
     pog: 'Joueur du match : {{name}} — {{pts}} PTS · {{reb}} REB · {{ast}} PD',
     pogTitle: 'Joueur du match',
     forfeit: 'Forfait',
-    forfeitTitle: 'Défaite par forfait',
     forfeitWhy:
       'Seuls {{n}} joueurs sur {{of}} pouvaient jouer. Il en faut {{need}} pour commencer : le match revient à {{opp}}.',
     forfeitFree: 'Personne n’a joué : ni feuille de match ni recette, et l’équipe s’est reposée.',
@@ -1811,6 +1810,8 @@ export default {
         'Le cadre d’une carte indique le niveau de son OVR : {{list}}. Une note seule est rouge sous {{mid}}, ambre à partir de {{mid}} et verte à partir de {{high}}. ▲ ou ▼ à côté d’un OVR, c’est son évolution depuis la semaine dernière.',
       forfeit:
         'Si moins de cinq joueurs peuvent jouer, le match est perdu par forfait : une défaite, enregistrée 0–2. Le suivi des notes, dans Aperçu et Préparation, vous prévient des semaines à l’avance ; Salle d’étude et Récupération ramènent des joueurs.',
+      season:
+        'Ce qui s’accumule sur une saison suit sa longueur : avec un calendrier plus long, chaque match et chaque exercice dur coûte moins de GPA et chaque entraînement apporte moins de niveau, si bien que la saison entière revient au même.',
     },
     p: {
       lead: 'Dépensez créneaux de préparation et jetons avant chaque match.',
@@ -2818,8 +2819,6 @@ export default {
       other:
         'À ce rythme, seuls {{able}} pourront jouer après {{n}} matchs de plus. Il en faut cinq au coup d’envoi, sinon le match est perdu par forfait.',
     },
-    paceNow:
-      'Rien que par les notes, seuls {{able}} peuvent jouer cette semaine. Il en faut cinq au coup d’envoi, sinon le match est perdu par forfait.',
     watchWhy:
       'Chaque match coûte un peu de GPA à ceux qui jouent, et les exercices durs en coûtent davantage. Sous 2.0, un joueur ne peut pas jouer.',
     doStudy: 'À faire : jouez Salle d’étude dans Préparation, +{{gain}} de GPA pour toute l’équipe.',
@@ -2848,10 +2847,7 @@ export default {
     },
     cannotPlay: 'ne peut pas jouer',
     toPrep: 'Ouvrir Préparation',
-    fact: {
-      could: 'Pouvaient jouer',
-      need: 'Requis au coup d’envoi',
-      score: 'Score enregistré',
-    },
+    noDays:
+      'Il ne reste aucun jour de préparation cette semaine : ce match ne peut qu’être déclaré forfait. La semaine prochaine, jouez d’abord Salle d’étude ou Récupération.',
   },
 };

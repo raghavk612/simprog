@@ -517,13 +517,11 @@ export default {
     timeoutCalled: 'Timeout chiamato',
     timeoutCalledSay: 'Timeout chiamato. L’azione continua fino al fischio, poi si apre il colloquio.',
     forfeit: 'Dichiara forfait',
-    forfeitWhy:
-      'Il forfait è una sconfitta, registrata 0–2. Nessuno gioca: nessuno si stanca e non si perde GPA.',
+    forfeitWhy: 'Viene registrata 0–2. Nessuno gioca: nessuno si stanca e non si perde GPA.',
     forfeitPrep: {
-      one: 'Hai ancora {{n}} giorno di preparazione: Sala studio o Recupero possono riportare dei giocatori.',
-      many: 'Hai ancora {{n}} giorni di preparazione: Sala studio o Recupero possono riportare dei giocatori.',
-      other:
-        'Hai ancora {{n}} giorni di preparazione: Sala studio o Recupero possono riportare dei giocatori.',
+      one: 'Ti resta {{n}} giorno di preparazione questa settimana.',
+      many: 'Ti restano {{n}} giorni di preparazione questa settimana.',
+      other: 'Ti restano {{n}} giorni di preparazione questa settimana.',
     },
   },
   tactic: {
@@ -712,6 +710,7 @@ export default {
       formFull: 'Ultime cinque partite, la più recente per ultima',
     },
     forfeit: 'Forfait',
+    why: 'Vedi perché',
   },
   ending: {
     won: 'Ce l’hai portato a casa.',
@@ -776,7 +775,7 @@ export default {
       lineup: 'Scegli i cinque titolari.',
       finished: 'Guarda come è finita la stagione.',
       short: 'Rimetti cinque giocatori in grado di giocare.',
-      forfeit: 'Troppo pochi giocatori possono affrontare {{opp}}.',
+      forfeit: 'Troppo pochi giocatori possono giocare contro {{opp}}.',
     },
     btn: { pre: 'Apri la prestagione', mid: 'Apri la pausa', playoff: 'Apri la pausa' },
     step: {
@@ -974,7 +973,6 @@ export default {
     pog: 'Giocatore della partita: {{name}} — {{pts}} PTI · {{reb}} RIM · {{ast}} AST',
     pogTitle: 'Giocatore della partita',
     forfeit: 'Forfait',
-    forfeitTitle: 'Sconfitta a tavolino',
     forfeitWhy:
       'Solo {{n}} giocatori su {{of}} potevano giocare. Ne servono {{need}} per iniziare: la partita va a {{opp}}.',
     forfeitFree: 'Nessuno ha giocato: niente tabellino né incasso, e la squadra ha riposato.',
@@ -1789,6 +1787,8 @@ export default {
         'La cornice di una scheda mostra il livello del suo OVR: {{list}}. Una singola valutazione è rossa sotto {{mid}}, ambra da {{mid}} e verde da {{high}}. ▲ o ▼ accanto a un OVR è la variazione dalla settimana scorsa.',
       forfeit:
         'Se meno di cinque giocatori possono giocare, la partita è persa a tavolino: una sconfitta, registrata 0–2. Il controllo voti in Panoramica e Preparazione ti avvisa con settimane di anticipo; Sala studio e Recupero riportano i giocatori.',
+      season:
+        'Ciò che si accumula in una stagione ne segue la durata: con un calendario più lungo ogni partita e ogni esercizio duro costa meno GPA e ogni allenamento dà meno abilità, così l’intera stagione porta allo stesso risultato.',
     },
     p: {
       lead: 'Usa gli slot di preparazione e i gettoni prima di ogni partita.',
@@ -2774,8 +2774,6 @@ export default {
       other:
         'Di questo passo solo {{able}} potranno giocare dopo altre {{n}} partite. Devono partire in cinque, o la partita è persa a tavolino.',
     },
-    paceNow:
-      'Solo per i voti, questa settimana possono giocare in {{able}}. Devono partire in cinque, o la partita è persa a tavolino.',
     watchWhy:
       'Ogni partita costa un po’ di GPA a chi gioca, e gli esercizi duri costano di più. Sotto 2.0 un giocatore non può giocare.',
     doStudy: 'Cosa fare: gioca Sala studio in Preparazione, +{{gain}} di GPA per tutta la squadra.',
@@ -2804,10 +2802,7 @@ export default {
     },
     cannotPlay: 'non può giocare',
     toPrep: 'Apri Preparazione',
-    fact: {
-      could: 'Potevano giocare',
-      need: 'Necessari per iniziare',
-      score: 'Punteggio registrato',
-    },
+    noDays:
+      'Non restano giorni di preparazione questa settimana: questa partita può solo essere data per persa. La prossima settimana gioca per prima Sala studio o Recupero.',
   },
 };

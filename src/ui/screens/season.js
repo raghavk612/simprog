@@ -146,7 +146,7 @@ export function journal() {
           <h2>${t('journal.scoreboard')}</h2>
           <div class="fit-scroll" tabindex="0">
             ${emptyPicture(emptyArt('season', state), 'empty-art journal-art')}
-            ${state.results.map((r, i) => `<button class="result-row" data-action="result" data-index="${i}"><b class="${r.won ? 'win' : 'loss'}">${r.won ? 'W' : 'L'}<span class="sr-only"> ${r.won ? t('result.win') : t('result.loss')}</span></b><span>${esc(r.opponent)}<small>${esc(formatDate(r.date))}${r.forfeit ? ` · ${t('journal.forfeit')}` : ''}</small></span><strong>${r.home}–${r.away}</strong><span>${t('journal.replay')}</span></button>`).join('') || `<p>${t('journal.noGames')}</p>`}
+            ${state.results.map((r, i) => `<button class="result-row" data-action="result" data-index="${i}"><b class="${r.won ? 'win' : 'loss'}">${r.won ? 'W' : 'L'}<span class="sr-only"> ${r.won ? t('result.win') : t('result.loss')}</span></b><span>${esc(r.opponent)}<small>${esc(formatDate(r.date))}${r.forfeit ? ` · ${t('journal.forfeit')}` : ''}</small></span><strong>${r.home}–${r.away}</strong><span>${t(r.forfeit ? 'journal.why' : 'journal.replay')}</span></button>`).join('') || `<p>${t('journal.noGames')}</p>`}
           </div>
         </section>
         <section class="card">
