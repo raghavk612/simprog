@@ -9,6 +9,8 @@ import * as E from '../src/engine.js';
 import { MOTION_MS } from '../src/ui/uiMotion.js';
 import {
   segmentedHtml,
+  tabsHtml,
+  tabStep,
   dropdownHtml,
   stepIndex,
   typeaheadIndex,
@@ -140,6 +142,72 @@ test('a segmented row escapes its labels, lines, values and ids', () => {
   assert.match(h, /data-desc="A &amp; &quot;B&quot;"/);
   assert.match(h, /data-key="&quot;&gt;&lt;i&gt;"/);
   assert.match(h, /id="a&quot;b"/);
+});
+
+// ---- The tabs: the same row of plates as a tablist ----
+
+const TABS = [
+  { id: 'tab-sound', label: 'Sound', controls: 'panel-sound', attrs: 'data-s-tab="sound"' },
+  {
+    id: 'tab-a11y',
+    label: 'Accessibility',
+    controls: 'panel-a11y',
+    badge: { text: 2, label: '2 options on' },
+  },
+  { id: 'tab-game', label: '<Game>', controls: 'panel-game' },
+];
+const tabButtons = h => tags(h, 'button').filter(b => attr(b, 'role') === 'tab');
+test('a row of tabs is a tablist named by its label, with one tab per plate that names its panel', () => {
+  const h = tabsHtml({ label: 'Settings "sections"', selected: 'tab-a11y', tabs: TABS });
+  const list = tags(h, 'div')[0];
+  assert.equal(attr(list, 'role'), 'tablist');
+  assert.equal(attr(list, 'aria-label'), 'Settings &quot;sections&quot;');
+  assert.match(attr(list, 'class'), /\bpk-seg\b.*\bpk-tabs\b/, 'the segmented row’s plates');
+  const tabs = tabButtons(h);
+  assert.equal(tabs.length, 3);
+  assert.deepEqual(
+    tabs.map(b => attr(b, 'aria-controls')),
+    ['panel-sound', 'panel-a11y', 'panel-game'],
+  );
+  assert.ok(tabs.every(b => attr(b, 'type') === 'button' && /\bpk-opt\b/.test(attr(b, 'class'))));
+  assert.doesNotMatch(
+    h,
+    /role="radio"|data-action="pick"|type="hidden"/,
+    'not a radiogroup, and no value of its own',
+  );
+});
+test('only the open tab is selected, and only it is in the Tab order', () => {
+  const tabs = tabButtons(tabsHtml({ label: 'S', selected: 'tab-a11y', tabs: TABS }));
+  assert.deepEqual(
+    tabs.map(b => attr(b, 'aria-selected')),
+    ['false', 'true', 'false'],
+  );
+  assert.deepEqual(
+    tabs.map(b => attr(b, 'tabindex')),
+    ['-1', '0', '-1'],
+  );
+});
+test('a tab carries its own attributes and its badge, said in words, and escapes its label', () => {
+  const h = tabsHtml({ label: 'S', selected: 'tab-sound', tabs: TABS });
+  assert.match(tabButtons(h)[0], /data-s-tab="sound"/);
+  assert.match(h, /<span class="badge" aria-label="2 options on">2<\/span>/);
+  assert.match(h, /&lt;Game&gt;/);
+  assert.doesNotMatch(h, /<Game>/);
+});
+test('a tablist’s ← and → wrap round its ends, Home and End reach them, and no other key is its own', () => {
+  assert.equal(tabStep('ArrowRight', 0, 3), 1);
+  assert.equal(tabStep('ArrowRight', 2, 3), 0);
+  assert.equal(tabStep('ArrowLeft', 0, 3), 2);
+  assert.equal(tabStep('Home', 2, 3), 0);
+  assert.equal(tabStep('End', 0, 3), 2);
+  for (const key of ['ArrowDown', 'ArrowUp', 'PageDown', 'Enter', 'a'])
+    assert.equal(tabStep(key, 1, 3), undefined, key);
+  assert.equal(tabStep('ArrowRight', 0, 0), undefined);
+});
+test('Settings and Help draw their tabs with the shared row, and both follow the arrow keys', () => {
+  for (const f of ['src/settingsDialog.js', 'src/ui/handbook.js']) assert.match(read(f), /tabsHtml\(/, f);
+  assert.match(read('src/settingsDialog.js'), /tabStep\(/);
+  assert.match(read('src/ui/keyboard.js'), /tabStep\(/);
 });
 
 // ---- The dropdown ----

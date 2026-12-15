@@ -19,101 +19,104 @@ write templates over as many lines as you like. Put text from the save or the da
 
 ## Where things live
 
-| File                   | What                                                                             |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `store.js`             | `state`, `data`, `view` and their setters, `save()`, the live-game `ui` flags    |
-| `page.js`              | `#app`, `#modal`, the 3D `arena`                                                 |
-| `html.js`              | `html` and `esc` with no imports, for the views (`markup.js` re-exports them)    |
-| `markup.js`            | `html`, `esc`, `btn`, `header`, icons, small text helpers                        |
-| `nav.js`               | routes (`ROUTES`), their levels, where tabs lead, the docked way forward         |
-| `shell.js`             | `PAGES`, the bar, the phone's header, `render()`, `go()`, going back a level     |
-| `scorebug.js`          | the next game, record and tokens read from the save (the bar's tiles, Home)      |
-| `pageHead.js`          | what a page header holds (the group's render on one page, stat chips), entrance  |
-| `stage.js`             | which pages are game screens (dark in both themes) and which are read (`stageOf`) |
-| `navMotion.js`         | when a screen moves, the open tab morphs, the tokens flash, the tile glints      |
-| `ticker.js`            | the bar's headline ticker in the page: its roll, its pause, its still form       |
-| `uiMotion.js`          | motion limits (`MOTION_MS`), play once, flight, flip, count, end on any input    |
-| `tierGlow.js`          | a Legend card's glow as it appears, at most three times a visit (`tierGlow`)     |
-| `seasonModel.js`       | the season's game tiles, the qualifying gauge, the trail's rows, the rail        |
-| `seasonLink.js`        | a Journal tile lights its row in the trail, and the row its tile (DOM only)      |
-| `rail.js`              | the context rail beside Journal, Bracket and Standings, its matchup cards        |
-| `renderKeep.js`        | what `render()` keeps from the DOM: open drawers, tables' side scroll            |
-| `layoutMode.js`        | the layout mode and the way up, on `<html>` as `data-mode` and `data-facing`     |
-| `turnScroll.js`        | a page's scroll per layout, put back when a phone is turned there and back       |
-| `actions.js`           | what every `data-action` button and form field does                              |
-| `keyboard.js`          | shortcut keys                                                                    |
-| `hold.js`              | press-and-hold buttons (`data-hold`): the fill, its drain, the shake, the ask    |
-| `drag.js`              | dragging a card onto a target (`bindDrag`): the ghost, `.drop-ok`, the drop      |
-| `preview.js`           | the hover preview (`bindPreview`): a card's pending effect in the page's slots   |
-| `picker.js`            | the pickers' behaviour: the sliding highlight, the dropdown's panel, the keys    |
-| `screens/hub.js`       | Home: the four panels over the gym, their arrival, the panels' arrow keys        |
-| `screens/hubs.js`      | the three section hubs, and the Shop pages a break has shown (the badge)         |
-| `screens/home.js`      | Overview: the next step and the week's timeline                                  |
-| `screens/prep.js`      | Prep: playing sessions into the week's days, the motion, running the drills      |
-| `screens/game.js`      | Game day page (before tip-off, live, replays)                                    |
-| `playback.js`          | the live game: possessions, Watch live, timeouts, quarter breaks, replays        |
-| `bugCall.js`           | the score bug's second row on the page: one call at a time, held, then gone      |
-| `screens/results.js`   | the result dialog: the player of the game, Keys to the game, "What changed"      |
-| `postgame.js`          | press room and coach's inbox                                                     |
-| `screens/roster.js`    | Team: the court (pick, swap, drag, the motion), full stats, player profile       |
-| `screens/breaks.js`    | Shop: Tryouts, Staff, Skill tree, Gear                                           |
-| `screens/lockers.js`   | Team: the Locker room (the mood board and the lockers, from `src/locker.js`)     |
-| `screens/locker.js`    | Shop: Jerseys (the kit wall, its 3D jerseys from `src/jerseys.js`), captain      |
-| `screens/season.js`    | Season tab: Journal, Bracket (the climb), data, report card                      |
-| `screens/standings.js` | Season tab: Standings, its rows' reorder and its leaders' count                  |
-| `screens/landing.js`   | title screen: the plates over the gym, the start form's sheet, start/continue    |
-| `titleReel.js`         | the title's reel overlays: the wipe and punch on a cut, the lower third          |
-| `titlePad.js`          | the title menu's arrow keys and controller (Gamepad API)                         |
-| `lessons.js`           | the assistant coach's lessons as data (`LESSONS`), progress, levels; no DOM      |
-| `tutorial.js`          | shows the lessons: cards, ring, Got it / Hide tips / Show me, holding play       |
+| File                   | What                                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `store.js`             | `state`, `data`, `view` and their setters, `save()`, the live-game `ui` flags      |
+| `page.js`              | `#app`, `#modal`, the 3D `arena`                                                   |
+| `html.js`              | `html` and `esc` with no imports, for the views (`markup.js` re-exports them)      |
+| `markup.js`            | `html`, `esc`, `btn`, `header`, icons, small text helpers                          |
+| `nav.js`               | routes (`ROUTES`), their levels, where tabs lead, the docked way forward           |
+| `shell.js`             | `PAGES`, the bar, the phone's header, `render()`, `go()`, going back a level       |
+| `scorebug.js`          | the next game, record and tokens read from the save (the bar's tiles, Home)        |
+| `pageHead.js`          | what a page header holds (the group's render on one page, stat chips), entrance    |
+| `stage.js`             | which pages are game screens (dark in both themes) and which are read (`stageOf`)  |
+| `navMotion.js`         | when a screen moves, the open tab morphs, the tokens flash, the tile glints        |
+| `ticker.js`            | the bar's headline ticker in the page: its roll, its pause, its still form         |
+| `uiMotion.js`          | motion limits (`MOTION_MS`), play once, flight, flip, count, end on any input      |
+| `tierGlow.js`          | a Legend card's glow as it appears, at most three times a visit (`tierGlow`)       |
+| `seasonModel.js`       | the season's game tiles, the qualifying gauge, the trail's rows, the rail          |
+| `seasonLink.js`        | a Journal tile lights its row in the trail, and the row its tile (DOM only)        |
+| `rail.js`              | the context rail beside Journal, Bracket and Standings, its matchup cards          |
+| `renderKeep.js`        | what `render()` keeps from the DOM: open drawers, tables' side scroll              |
+| `layoutMode.js`        | the layout mode and the way up, on `<html>` as `data-mode` and `data-facing`       |
+| `turnScroll.js`        | a page's scroll per layout, put back when a phone is turned there and back         |
+| `actions.js`           | what every `data-action` button and form field does                                |
+| `keyboard.js`          | shortcut keys                                                                      |
+| `hold.js`              | press-and-hold buttons (`data-hold`): the fill, its drain, the shake, the ask      |
+| `drag.js`              | dragging a card onto a target (`bindDrag`): the ghost, `.drop-ok`, the drop        |
+| `preview.js`           | the hover preview (`bindPreview`): a card's pending effect in the page's slots     |
+| `picker.js`            | the pickers' behaviour: the sliding highlight, the dropdown's panel, the keys      |
+| `screens/hub.js`       | Home: the four panels over the gym, their arrival, the panels' arrow keys          |
+| `screens/hubs.js`      | the three section hubs, and the Shop pages a break has shown (the badge)           |
+| `screens/home.js`      | Overview: the next step and the week's timeline                                    |
+| `screens/prep.js`      | Prep: playing sessions into the week's days, the motion, running the drills        |
+| `screens/game.js`      | Game day page (before tip-off, live, replays)                                      |
+| `playback.js`          | the live game: possessions, Watch live, timeouts, quarter breaks, replays          |
+| `bugCall.js`           | the score bug's second row on the page: one call at a time, held, then gone        |
+| `screens/results.js`   | the result dialog: the player of the game, Keys to the game, "What changed"        |
+| `postgame.js`          | press room and coach's inbox                                                       |
+| `screens/roster.js`    | Team: the court (pick, swap, drag, the motion), full stats, player profile         |
+| `screens/breaks.js`    | Shop: Tryouts, Staff, Skill tree, Gear                                             |
+| `screens/lockers.js`   | Team: the Locker room (the mood board and the lockers, from `src/locker.js`)       |
+| `screens/locker.js`    | Shop: Jerseys (the kit wall, its 3D jerseys from `src/jerseys.js`), captain        |
+| `screens/season.js`    | Season tab: Journal, Bracket (the climb), data, report card                        |
+| `screens/standings.js` | Season tab: Standings, its rows' reorder and its leaders' count                    |
+| `screens/landing.js`   | title screen: the plates over the gym, the start form's sheet, start/continue      |
+| `titleReel.js`         | the title's reel overlays: the wipe and punch on a cut, the lower third            |
+| `titlePad.js`          | the title menu's arrow keys and controller (Gamepad API)                           |
+| `lessons.js`           | the assistant coach's lessons as data (`LESSONS`), progress, levels; no DOM        |
+| `tutorial.js`          | shows the lessons: cards, ring, Got it / Hide tips / Show me, holding play         |
 | `demo.js`              | the judge demo's guide; its chapters, topic links and talk clock are `demoPlan.js` |
-| `handbook.js`          | Help                                                                             |
-| `dialogs.js`           | the dialog (a phone's bottom sheet too), Settings, credits; re-exports confirm   |
-| `confirm.js`           | the yes/no confirm (`confirmDialog`, re-exported by dialogs.js)                  |
-| `toast.js`             | notifications                                                                    |
-| `files.js`             | export and import of the season file                                             |
-| `avatar.js`            | player portraits                                                                 |
-| `drawings/index.js`    | the 44 inline drawings: `drawing()`, `drawingCss()`, `syncDrawings()`            |
-| `drawings/*.js`        | the art by group, and its still frame for reduced motion and Low graphics        |
-| `views/panel.js`       | the drawn panel (`panelHtml`) and the broadcast slab (`slabHtml`); no DOM        |
-| `views/playerCard.js`  | the player card (`playerCardHtml`): its tier's frame and chip, the trend; no DOM |
-| `views/lockerScene.js` | the Locker room's room behind the page, one inline SVG; no DOM                   |
-| `views/staffScene.js`  | the Staff page's office behind the page, a lit layer per upgrade owned; no DOM   |
-| `views/kitScene.js`    | the Jerseys page's kit wall behind the page, one still plate; no DOM             |
-| `views/tier.js`        | a tier's chip, the weekly trend's arrow, a rating's colour class; no DOM         |
-| `views/prepBoard.js`   | Prep's card board: its model (`boardModel`) and markup (`boardHtml`); no DOM     |
-| `views/gameday.js`     | Game day before tip-off: the plan, the tape and `gamedayHtml`; no DOM            |
-| `views/tipoff.js`      | what tip-off skips (`tipoffModel`), its chips and plate, a plan's effect; no DOM |
-| `views/court.js`       | the Roster's half court: who stands where, the rating, `courtHtml`; no DOM       |
-| `views/profile.js`     | the player profile: the ratings hexagon, the figures, `profileHtml`; no DOM      |
-| `views/hub.js`         | Home: its four panels' lines (`homePanels`), the strip, `homeHtml`; no DOM       |
-| `views/title.js`       | the title: its plates (`titlePlates`), focus and controller maths; no DOM        |
-| `views/nextGame.js`    | the next game as a matchup: its model, the bar's tile, Home's item; no DOM       |
-| `views/playFeed.js`    | what the call and the play-by-play tell as a possession is drawn; no DOM         |
-| `views/ticker.js`      | the ticker's headlines from the save (`tickerModel`), `tickerHtml`; no DOM       |
-| `views/scoreBug.js`    | the score bug's clock, shot clock, team fouls, bonus; the call's foul note       |
-| `views/boxScore.js`    | the box score (`boxTable`): FT and PF columns, fouled out, totals; no DOM        |
-| `views/charts.js`      | the shot chart and margin graph as SVG (`src/charts.js` the data); no DOM        |
-| `views/advice.js`      | the assistant's advice (`src/advice.js`) in the huddle and the break; no DOM     |
-| `views/gradeWatch.js`  | the grade watch (Overview, Prep) and the forfeit's plate and recap; no DOM        |
-| `views/goals.js`       | the athletic director's goals (`src/goals.js`): reward plates, break foot; no DOM |
-| `views/gameTile.js`    | the state-coded game tile (`tileHtml`), shared by Journal and Bracket; no DOM    |
-| `views/journal.js`     | the Journal's strip with the run's divider, the decision trail's rows; no DOM    |
-| `views/climb.js`       | the Bracket's climb: rungs, trophy, qualifying gauge, the phases' plates; no DOM |
-| `views/picker.js`      | the pickers: `segmentedHtml` (a row of plates), `dropdownHtml`; no DOM           |
-| `views/sectionHub.js`  | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM         |
-| `views/staff.js`       | Staff: the coaches' cards and the upgrades' tiles (`staffHtml`); no DOM          |
-| `views/buyPlate.js`    | the shared buy plate: `plateHtml`, its reason `whyHtml`, the owned `stampHtml`   |
-| `views/staffArt.js`    | Staff's own art: the coaches' portraits, the Nutrition plan's scene; no DOM      |
-| `views/tryouts.js`     | Tryouts: the scouting board's tiles, cards and plates (`tryoutsHtml`); no DOM    |
-| `views/skipQuarter.js` | "Skip quarter": when it is offered, its label, the tokens or why it is off; no DOM    |
-| `views/bugCall.js`     | the score bug's calls: which plays earn one (`playCalls`), its words; no DOM     |
-| `views/keys.js`        | "Keys to the game": the head-to-head rows (`keysRows`), `keysHtml`; no DOM       |
-| `views/pog.js`         | the player of the game: his card and his line (`pogHtml`); no DOM                |
-| `views/standings.js`   | Standings: the League table, the leaders, the trophy case, as markup; no DOM     |
-| `views/crest.js`       | a team's crest on its disc, for the League table and the matchup cards; no DOM   |
-| `views/data.js`        | Real Kangs data: the hero's choice, a team's record, `dataHtml`; no DOM          |
-| `sheet.js`             | dev only: every shared component on one page at `/?sheet` (`npm run dev`)        |
+| `handbook.js`          | Help                                                                               |
+| `dialogs.js`           | the dialog (a phone's bottom sheet too), Settings, credits; re-exports confirm     |
+| `css/dialogs.css`      | the sheet every dialog is, its tabs, Settings and Help                             |
+| `css/choices.css`      | the option plate, the confirm's buttons, the notification card                     |
+| `confirm.js`           | the yes/no confirm (`confirmDialog`, re-exported by dialogs.js)                    |
+| `toast.js`             | notifications                                                                      |
+| `files.js`             | export and import of the season file                                               |
+| `avatar.js`            | player portraits                                                                   |
+| `drawings/index.js`    | the 44 inline drawings: `drawing()`, `drawingCss()`, `syncDrawings()`              |
+| `drawings/*.js`        | the art by group, and its still frame for reduced motion and Low graphics          |
+| `views/panel.js`       | the drawn panel (`panelHtml`) and the broadcast slab (`slabHtml`); no DOM          |
+| `views/playerCard.js`  | the player card (`playerCardHtml`): its tier's frame and chip, the trend; no DOM   |
+| `views/lockerScene.js` | the Locker room's room behind the page, one inline SVG; no DOM                     |
+| `views/staffScene.js`  | the Staff page's office behind the page, a lit layer per upgrade owned; no DOM     |
+| `views/kitScene.js`    | the Jerseys page's kit wall behind the page, one still plate; no DOM               |
+| `views/tier.js`        | a tier's chip, the weekly trend's arrow, a rating's colour class; no DOM           |
+| `views/prepBoard.js`   | Prep's card board: its model (`boardModel`) and markup (`boardHtml`); no DOM       |
+| `views/gameday.js`     | Game day before tip-off: the plan, the tape and `gamedayHtml`; no DOM              |
+| `views/tipoff.js`      | what tip-off skips (`tipoffModel`), its chips and plate, a plan's effect; no DOM   |
+| `views/court.js`       | the Roster's half court: who stands where, the rating, `courtHtml`; no DOM         |
+| `views/profile.js`     | the player profile: the ratings hexagon, the figures, `profileHtml`; no DOM        |
+| `views/hub.js`         | Home: its four panels' lines (`homePanels`), the strip, `homeHtml`; no DOM         |
+| `views/title.js`       | the title: its plates (`titlePlates`), focus and controller maths; no DOM          |
+| `views/nextGame.js`    | the next game as a matchup: its model, the bar's tile, Home's item; no DOM         |
+| `views/playFeed.js`    | what the call and the play-by-play tell as a possession is drawn; no DOM           |
+| `views/ticker.js`      | the ticker's headlines from the save (`tickerModel`), `tickerHtml`; no DOM         |
+| `views/scoreBug.js`    | the score bug's clock, shot clock, team fouls, bonus; the call's foul note         |
+| `views/boxScore.js`    | the box score (`boxTable`): FT and PF columns, fouled out, totals; no DOM          |
+| `views/charts.js`      | the shot chart and margin graph as SVG (`src/charts.js` the data); no DOM          |
+| `views/advice.js`      | the assistant's advice (`src/advice.js`) in the huddle and the break; no DOM       |
+| `views/gradeWatch.js`  | the grade watch (Overview, Prep) and the forfeit's plate and recap; no DOM         |
+| `views/goals.js`       | the athletic director's goals (`src/goals.js`): reward plates, break foot; no DOM  |
+| `views/gameTile.js`    | the state-coded game tile (`tileHtml`), shared by Journal and Bracket; no DOM      |
+| `views/journal.js`     | the Journal's strip with the run's divider, the decision trail's rows; no DOM      |
+| `views/climb.js`       | the Bracket's climb: rungs, trophy, qualifying gauge, the phases' plates; no DOM   |
+| `views/picker.js`      | the pickers: `segmentedHtml` (a row of plates), `tabsHtml`, `dropdownHtml`         |
+| `views/optionPlate.js` | a choice in a dialog as one plate: its key, tone, line and state (`optionHtml`)    |
+| `views/sectionHub.js`  | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM           |
+| `views/staff.js`       | Staff: the coaches' cards and the upgrades' tiles (`staffHtml`); no DOM            |
+| `views/buyPlate.js`    | the shared buy plate: `plateHtml`, its reason `whyHtml`, the owned `stampHtml`     |
+| `views/staffArt.js`    | Staff's own art: the coaches' portraits, the Nutrition plan's scene; no DOM        |
+| `views/tryouts.js`     | Tryouts: the scouting board's tiles, cards and plates (`tryoutsHtml`); no DOM      |
+| `views/skipQuarter.js` | "Skip quarter": when it is offered, its label, the tokens or why it is off; no DOM |
+| `views/bugCall.js`     | the score bug's calls: which plays earn one (`playCalls`), its words; no DOM       |
+| `views/keys.js`        | "Keys to the game": the head-to-head rows (`keysRows`), `keysHtml`; no DOM         |
+| `views/pog.js`         | the player of the game: his card and his line (`pogHtml`); no DOM                  |
+| `views/standings.js`   | Standings: the League table, the leaders, the trophy case, as markup; no DOM       |
+| `views/crest.js`       | a team's crest on its disc, for the League table and the matchup cards; no DOM     |
+| `views/data.js`        | Real Kangs data: the hero's choice, a team's record, `dataHtml`; no DOM            |
+| `sheet.js`             | dev only: every shared component on one page at `/?sheet` (`npm run dev`)          |
 
 ## Adding things
 
@@ -280,6 +283,29 @@ write templates over as many lines as you like. Put text from the save or the da
   roster fold by their own width (container queries; the roster's is in em, so large text folds it too, and its table
   roles are written out so it stays a table as a grid), so there is no compact file. `tests/dataView.test.js` and
   `scripts/e2e/data.mjs` cover it; refreshing never touches the save.
+- **The dialogs** (`dialogs.js`, `css/dialogs.css` and, for what stands in one, `css/choices.css`, the last two of the
+  interface's sheets): every dialog is a sheet in
+  the game pages' look: a dark plate with two cut corners (a clip of the dialog, with a rim line along each cut that
+  stays put while the content scrolls), its heading in italic capitals after the gold bar, its close control a 44px
+  square that stays at the top corner on a plate of its own while the sheet scrolls. A game dialog and Settings are dark in both themes and Help alone lightens ("Dark in both themes", above), so
+  the sheet takes every colour from a token. **Settings and Help** share a frame: the title, a row of tabs
+  (`tabsHtml` in `views/picker.js`: the segmented row's plates as a `tablist`; ←, → wrap, Home and End reach the
+  ends, `tabStep`) and the foot stay in view and only the panel scrolls; on a phone the whole sheet scrolls under its
+  foot, since nine tabs would leave the panel no room. Settings groups its rows in plates under a label
+  (`.ssection`); a switch is a slanted track whose on state is the picked plate's gold and a tick, never the purple;
+  Done is its one purple button, and "Back to title screen" stands in a group of its own as a small plate with a red
+  rim and asks before it leaves (`ACTIONS.title`). Help's prose is sentence case at 75 characters a line at most; its
+  short labels keep the display type. **A choice** (the press room's answers, the inbox's options, the huddle's
+  messages, the result's replays) is the option plate (`views/optionPlate.js`, drawn through `optionPlateHtml` in
+  `markup.js`): the number key that picks it (1 to 3; only a numbered plate carries `data-pick`), its tone as a mark
+  and a word (`toneOf` sums the effects up: Helps, Trade-off, Costs; the huddle's is "Advised"), its name, and its
+  consequence line (the effects as chips, or "Nothing changes."). Its state is said in words as well as colour:
+  `open`, `advised` (a gold rim), `chosen` (a thick gold rim, a tick and "Chosen"; not a button: the inbox's answer
+  and the answers the press room ends on) and `off` (a dashed rim and "Not available right now", with no tone, since its effects are not on show). A held number key picks once. A choice never has a
+  clock. **A notification** (`toast.js`) is a dark plate with a cut corner and an edge in its kind's colour; its
+  Undo is the shared small plate, its time stops under the pointer and while the keyboard's focus is in it, the stack
+  grows with the text size, and reduced motion and Fewer flashes show it without its slide or its time bar.
+  `scripts/e2e/dialogs.mjs` checks all of it; `tests/optionPlate.test.js` the plate.
 - **The shared plates** (`css/plates.css`, loaded right after `card.css`): what a game page is built from.
   `.primary` is the purple chevron slab (one a screen); `.secondary` is a dark slanted plate with italic capitals,
   `.secondary.small` a smaller one; a button that cannot be pressed keeps its shape, dimmed (a dashed rim on a
@@ -310,7 +336,7 @@ write templates over as many lines as you like. Put text from the save or the da
   `--t-screen` 260 ms, `--t-flight` 460 ms, `--t-feedback` 600 ms, `--t-reveal` 900 ms, `--t-celebrate` 2 s,
   `--t-hold` 700 ms, the pickers' `--t-pick` 160 ms and `--t-drop` 180 ms, a row's `--t-stagger` 60 ms after the row before, `--ease-game`); use them, never a literal duration. Each screen has `<screen>.css` (what both
   layouts share), `<screen>.full.css` (laptop) and `<screen>.compact.css` (phone), all imported in `main.js` between
-  `theme.css` and `a11y.css` (the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`, the
+  `theme.css` and `a11y.css` (the dialogs are `dialogs.css` and `choices.css`, last, the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`, the
   player profile is `roster-profile.css`, right after `roster.css`, and Home and the hubs are `shell-hubs.css`, right
   after `shell.css`; the Locker room is `lockers.css` (a scene behind the page, a leaning mood board and a card a player) and the title screen `title.css`, the pickers are `picker.css`, the Staff page is `staff.css` (an office behind the page), Tryouts is `tryouts.css`, Gear `gear.css` and Jerseys `jerseys.css`, which takes the Staff page's room rules; the shared plates are `plates.css`, right after `card.css`, so a screen's own sheet can dress one for its place). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
   `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the

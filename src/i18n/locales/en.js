@@ -1116,6 +1116,10 @@ export default {
         tips: 'Tips only',
         off: 'Off',
       },
+      fileTitle: 'Save file and credits',
+      leaveTitle: 'Exit to title',
+      exitAsk: 'Go back to the title screen? Your season is saved.',
+      exitNo: 'Stay',
     },
     controls: {
       intro:
@@ -2031,7 +2035,6 @@ export default {
     blocked: 'Answer this before preparing for the next game.',
     unavailable: 'Not available right now',
     hint: 'Press 1–3 to choose.',
-    chose: 'You chose: {{choice}}',
     continue: 'Continue',
     last: 'Last decision',
   },
@@ -2646,5 +2649,13 @@ export default {
     toPrep: 'Open Prep',
     noDays:
       'No prep days are left this week, so this game can only be forfeited. Next week, play Study hall or Recovery first.',
+  },
+  choice: {
+    chosen: 'Chosen',
+    tone: {
+      up: 'Helps',
+      mixed: 'Trade-off',
+      down: 'Costs',
+    },
   },
 };

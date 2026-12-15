@@ -1271,6 +1271,10 @@ export default {
         tips: 'ヒントのみ',
         off: 'オフ',
       },
+      fileTitle: 'セーブデータとクレジット',
+      leaveTitle: 'タイトルへ戻る',
+      exitAsk: 'タイトル画面に戻りますか？シーズンは保存されています。',
+      exitNo: '続ける',
     },
     controls: {
       intro:
@@ -2187,7 +2191,6 @@ export default {
     blocked: '次の試合の準備の前に、これに答えてください。',
     unavailable: '今は選べません',
     hint: '1〜3キーで選べます。',
-    chose: '選んだのは：{{choice}}',
     continue: '続ける',
     last: '直近の決断',
   },
@@ -2803,5 +2806,13 @@ export default {
     toPrep: '準備を開く',
     noDays:
       '今週は準備日が残っていないため、この試合は没収にするしかありません。来週はまず自習室か回復を使いましょう。',
+  },
+  choice: {
+    chosen: '選択済み',
+    tone: {
+      up: 'プラス',
+      mixed: '一長一短',
+      down: 'マイナス',
+    },
   },
 };

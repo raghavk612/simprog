@@ -10,7 +10,7 @@ import { speak } from '../speech.js';
 import { getSound, getA11y } from '../settings.js';
 import { announce } from '../a11y.js';
 import { state, view, save, ui } from './store.js';
-import { issueText, esc, fgPct, html, btn, shot, phase, speedLabel, svg, kbd } from './markup.js';
+import { issueText, esc, fgPct, html, btn, shot, phase, speedLabel, svg, optionPlateHtml } from './markup.js';
 import { arena, modal, $ } from './page.js';
 import { setCamera, render, applyArena, go } from './shell.js';
 import { show, confirmDialog } from './dialogs.js';
@@ -663,21 +663,22 @@ const HUDDLE_ICONS = {
 // One message as a choice card: its icon, name, the words said, and the team average it moves (now → after).
 // advised: the advice item that points at this message (its id describes the card, and the card says so).
 function huddleOption(id, n, side, advised) {
-  return html`
-    <button type="button" class="huddle-option ${id}${advised ? ' advised' : ''}" data-action="huddle" data-message="${id}" data-pick ${n === 1 ? 'autofocus' : ''} ${advised ? `aria-describedby="advice-${advised}"` : ''}>
-      <span class="huddle-icon">${svg(HUDDLE_ICONS[id])}</span>
-      <span class="huddle-text">
-        ${advised ? `<span class="advised-tag">${t('advice.advised')}</span>` : ''}
-        <strong>${t(`timeout.${id}Name`)}</strong>
-        <span class="huddle-quote">${t(`timeout.${id}Quote`)}</span>
-        <span class="huddle-stat">
-          <span>${t(`timeout.${side.stat}`)}</span>
-          <b>${side.now}</b><span aria-hidden="true">→</span><b class="up">${side.after}</b>
-          <span class="chip good">+${side.gain}</span>
-        </span>
-      </span>
-      ${kbd(String(n))}
-    </button>`;
+  return optionPlateHtml({
+    n,
+    name: t(`timeout.${id}Name`),
+    state: advised ? 'advised' : 'open',
+    tone: advised ? { kind: 'advised', text: t('advice.advised') } : 'none',
+    lead: `<span class="huddle-icon">${svg(HUDDLE_ICONS[id])}</span>`,
+    quote: t(`timeout.${id}Quote`),
+    line: html`
+      <span class="huddle-stat">
+        <span>${t(`timeout.${side.stat}`)}</span>
+        <b>${side.now}</b><span aria-hidden="true">→</span><b class="up">${side.after}</b>
+        <span class="chip good">+${side.gain}</span>
+      </span>`,
+    attrs: `data-action="huddle" data-message="${id}"${n === 1 ? ' autofocus' : ''}${advised ? ` aria-describedby="advice-${advised}"` : ''}`,
+    cls: `op-huddle ${id}`,
+  });
 }
 /* "Timeout": the huddle opens between possessions. Pressed while a possession is drawn, the timeout is called and
    the huddle opens at its whistle (maybeTimeout), so the advice in it reads the game as the gym has shown it and never

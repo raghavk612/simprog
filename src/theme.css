@@ -507,9 +507,6 @@ dialog::backdrop {
 .modal-content li {
   color: var(--ink-2);
 }
-.close {
-  color: var(--ink-3);
-}
 
 /* The purple logo reads on light, the white one on dark. */
 .on-light {
@@ -1577,12 +1574,6 @@ body:has(#modal[open]) .coach-glow:not(#modal *) {
   flex: none;
 }
 /* A notification's own action (Undo). */
-.toast-act {
-  margin-top: 6px;
-  padding: 4px 0;
-  color: var(--accent-ink);
-  font-weight: 700;
-}
 
 /* ---- Prep's card board is src/ui/css/prep.css. Why its way forward can't be pressed yet, beside it: ---- */
 .page-why {
@@ -1593,8 +1584,7 @@ body:has(#modal[open]) .coach-glow:not(#modal *) {
 /* Touch: every small control is at least 44 px tall (the live camera and speed buttons, Help's chapter pills). */
 @media (pointer: coarse), (max-width: 620px) {
   .camera-controls button,
-  .playback-controls button,
-  .rule-tabs button {
+  .playback-controls button {
     min-width: 44px;
     min-height: 44px;
   }
@@ -1650,17 +1640,11 @@ th.sorted {
   background: var(--bad);
 }
 
-.game-actions {
-  display: grid;
-  gap: 8px;
-  margin-top: 12px;
-}
-
 /* ---- Notifications during the live game: only errors and direct answers show while it plays (toast.js holds the
    rest for the quarter break), in a corner of the court clear of the score bug, the drawers and the controls. ---- */
 body.live-match #toast {
   inset: 144px auto auto 24px;
-  width: min(360px, calc(100vw - 48px));
+  width: min(calc(360px * var(--ts, 1)), calc(100vw - 48px));
 }
 @media (max-width: 760px) {
   body.live-match #toast {
@@ -1945,34 +1929,6 @@ dialog:has(.huddle) .modal-content {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
-.huddle-option {
-  position: relative;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 14px;
-  padding: 18px 16px 16px;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  background: var(--panel-2);
-  border: 1.5px solid var(--line);
-  border-radius: 8px;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    transform 0.15s;
-}
-.huddle-option:hover,
-.huddle-option:focus-visible {
-  border-color: var(--accent-ink);
-  background: var(--accent-soft);
-  transform: translateY(-2px);
-}
-.huddle-option:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
 .huddle-icon {
   display: grid;
   place-items: center;
@@ -1990,23 +1946,6 @@ dialog:has(.huddle) .modal-content {
   stroke-width: 1.8;
   stroke-linejoin: round;
   stroke-linecap: round;
-}
-.huddle-option.belief .huddle-icon {
-  background: var(--warn-soft);
-  color: var(--score);
-}
-.huddle-text {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-}
-.huddle-text strong {
-  font: 700 calc(20px * var(--ts, 1) * var(--ls, 1)) var(--display);
-  color: var(--ink);
-}
-.huddle-quote {
-  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
-  color: var(--ink-2);
 }
 .huddle-stat {
   display: flex;
@@ -2032,28 +1971,9 @@ dialog:has(.huddle) .modal-content {
 .huddle-stat .chip {
   margin-left: auto;
 }
-.huddle-option kbd.key {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  margin: 0;
-}
 @media (max-width: 520px) {
   .huddle-options {
     grid-template-columns: 1fr;
-  }
-  .huddle-option {
-    grid-template-columns: auto 1fr;
-    grid-template-rows: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .huddle-option {
-    transition: none;
-  }
-  .huddle-option:hover,
-  .huddle-option:focus-visible {
-    transform: none;
   }
 }
 
@@ -2105,25 +2025,8 @@ dialog:has(.huddle) .modal-content {
   flex: none;
   min-height: 44px;
 }
-.huddle-option.advised {
-  border-color: var(--score);
-}
-.advised-tag {
-  justify-self: start;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) var(--display);
-  color: var(--on-score);
-  background: var(--score);
-}
 /* While the first game's lesson talks the coach through the huddle (tutorial.js .coach-line), it is the one voice:
    the advice, its tag and the advised card's edge go. */
-.modal-content:has(> .coach-line[data-lesson='timeout']) :is(.advice, .advised-tag) {
-  display: none;
-}
-.modal-content:has(> .coach-line[data-lesson='timeout']) .huddle-option.advised:not(:hover, :focus-visible) {
-  border-color: var(--line);
-}
 
 /* ---- The judge demo's fast forward on the live game's sideline, under the speed buttons (views/fastBar.js). It is
    drawn only in the demo. ---- */

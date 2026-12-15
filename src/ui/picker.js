@@ -310,7 +310,8 @@ function comboKey(e, trigger) {
 // The pickers' keys, before the shortcut keys see them (main.js): a key a picker takes is no one else's.
 export function onPickerKey(e) {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.isComposing) return;
-  const plate = e.target.closest?.('.pk-opt');
+  // a plate of a radiogroup: the same plate as a tab (views/picker.js tabsHtml) takes its keys from its dialog
+  const plate = e.target.closest?.('.pk-opt[role="radio"]');
   if (plate) return radioKey(e, plate);
   const trigger = e.target.closest?.('.pk-trigger');
   if (trigger) return comboKey(e, trigger);

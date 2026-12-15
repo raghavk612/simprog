@@ -4,6 +4,8 @@
 //   segmentedHtml   a short list (up to about five short labels): a row of slanted plates, every option on show. A
 //                   radiogroup with roving tabindex; its value is a hidden <input id> that fires `change`, so whatever
 //                   read the select's id and value reads the same.
+//   tabsHtml        the same row of plates as a tablist (Settings, Help): each plate a tab that names its panel, the
+//                   open one in the Tab order. It holds no value: the dialog that draws it knows its open tab.
 //   dropdownHtml    a long list (players): a slanted plate with a chevron that opens a panel of plates. The select-only
 //                   combobox pattern: the trigger is the combobox (it carries the id and the value, and fires
 //                   `change`), the panel holds its listbox.
@@ -116,6 +118,44 @@ export function segmentedHtml({
       ${described ? `<small class="pk-desc" id="${esc(id)}-desc">${esc(chosen?.desc ?? '')}</small>` : ''}
     </div>`;
 }
+
+// ---- The tabs ----
+
+// `label` names the tablist; `selected` is the open tab's id; a tab is { id, label, controls } (its panel's id) plus
+// `attrs` (written out on its button) and `badge` ({ text, label }: a count after its name, said as `label`).
+export function tabsHtml({ label, selected, tabs, cls = '' }) {
+  const tab = x => {
+    const open = x.id === selected,
+      set = attributes(
+        [
+          ['type', 'button'],
+          ['class', 'pk-opt'],
+          ['role', 'tab'],
+          ['id', x.id],
+          ['aria-selected', String(open)],
+          ['aria-controls', x.controls],
+          ['tabindex', open ? '0' : '-1'],
+        ],
+        x.attrs,
+      ),
+      badge = x.badge
+        ? `<span class="badge" aria-label="${esc(x.badge.label)}">${esc(x.badge.text)}</span>`
+        : '';
+    return `<button ${set}><span class="pk-label">${esc(x.label)}</span>${badge}</button>`;
+  };
+  const list = attributes([
+    ['class', classes('pk pk-seg pk-tabs', cls)],
+    ['role', 'tablist'],
+    ['aria-label', label],
+    ['style', `--pk-n:${tabs.length}`],
+  ]);
+  return `<div ${list}>${tabs.map(tab).join('')}</div>`;
+}
+// Where ←, →, Home or End leads from tab `at` of `count` (the arrows wrap round); undefined for any other key, which
+// is not the tablist's: ↑ and ↓ still scroll the panel.
+const TAB_KEYS = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+export const tabStep = (key, at, count) =>
+  TAB_KEYS.includes(key) ? stepIndex(key, at, count, { wrap: true }) : undefined;
 
 // ---- The dropdown ----
 

@@ -1,4 +1,5 @@
-// Help: the handbook dialog, one tab per topic. The arrow keys change tabs (keyboard.js). The last tab lists the
+// Help: the handbook dialog, one tab per topic, as a sheet like Settings: the title and the tabs stay in view, the
+// topic scrolls, and its foot steps through the topics. The arrow keys change tabs (keyboard.js). The last tab lists the
 // assistant coach's lessons (lessons.js) with their status and a Replay button each.
 import { keyLabel } from '../keys.js';
 import { t, list, tu, formatNumber } from '../i18n/index.js';
@@ -10,6 +11,7 @@ import { html, kbd, esc, micon, link, btn } from './markup.js';
 import { show } from './dialogs.js';
 import { modal } from './page.js';
 import { LESSONS } from './lessons.js';
+import { tabsHtml } from './views/picker.js';
 import { lessonStatus } from './tutorial.js';
 
 // The tiers as the rotation's chapter lists them, lowest first, from the table itself: "Bronze <65 · Silver 65–71 ·
@@ -42,6 +44,7 @@ const RULE_TABS = [
   'data',
   'lessons',
 ];
+export const RULE_TAB_COUNT = RULE_TABS.length;
 const RULE_BODY = [
   'controls',
   'goal',
@@ -192,22 +195,33 @@ export function rules(tab = 0) {
   const name = i => t(`hb.tabs.${RULE_TABS[i]}`);
   show(
     html`
-      <span class="eyebrow">${tu('rules.kicker')}</span>
-      <h1>${t('landing.howTo')}</h1>
-      <div class="rule-tabs" role="tablist" aria-label="${esc(t('hb.tabsAria'))}">
-        ${RULE_TABS.map((k, i) => `<button role="tab" id="rtab-${i}" aria-selected="${i === tab}" aria-controls="rpanel" tabindex="${i === tab ? 0 : -1}" class="${i === tab ? 'active' : ''}" data-action="rules" data-tab="${i}">${name(i)}</button>`).join('')}
-      </div>
-      <section class="rule-panel" id="rpanel" role="tabpanel" aria-labelledby="rtab-${tab}" data-rules-tab="${tab}">
-        <h2>${name(tab)}</h2>
-        ${body()}
-      </section>
-      <div class="rule-nav">
-        ${btn(t('hb.prev'), 'rules', 'secondary small', `data-tab="${tab - 1}" ${tab === 0 ? 'disabled' : ''}`)}
-        <div class="rule-dots" aria-hidden="true">
-          ${RULE_TABS.map((_, i) => `<i class="${i === tab ? 'on' : ''}"></i>`).join('')}
+      <div class="handbook">
+        <span class="eyebrow">${tu('rules.kicker')}</span>
+        <h1>${t('landing.howTo')}</h1>
+        <div class="rule-tabs">
+          ${tabsHtml({
+            label: t('hb.tabsAria'),
+            selected: `rtab-${tab}`,
+            tabs: RULE_TABS.map((_, i) => ({
+              id: `rtab-${i}`,
+              label: name(i),
+              controls: 'rpanel',
+              attrs: `data-action="rules" data-tab="${i}"`,
+            })),
+          })}
         </div>
-        ${btn(tab === RULE_TABS.length - 1 ? t('hb.done') : t('hb.next'), tab === RULE_TABS.length - 1 ? 'close' : 'rules', 'primary small', `data-tab="${tab + 1}"`)}
+        <section class="rule-panel" id="rpanel" role="tabpanel" aria-labelledby="rtab-${tab}" tabindex="0" data-rules-tab="${tab}">
+          <h2>${name(tab)}</h2>
+          ${body()}
+        </section>
+        <div class="rule-nav">
+          ${btn(t('hb.prev'), 'rules', 'secondary small', `data-tab="${tab - 1}" ${tab === 0 ? 'disabled' : ''}`)}
+          <div class="rule-dots" aria-hidden="true">
+            ${RULE_TABS.map((_, i) => `<i class="${i === tab ? 'on' : ''}"></i>`).join('')}
+          </div>
+          ${btn(tab === RULE_TABS.length - 1 ? t('hb.done') : t('hb.next'), tab === RULE_TABS.length - 1 ? 'close' : 'rules', 'primary small', `data-tab="${tab + 1}"`)}
+        </div>
       </div>`,
   );
-  modal.querySelector('.rule-tabs .active')?.focus({ preventScroll: true });
+  modal.querySelector('.rule-tabs [aria-selected="true"]')?.focus({ preventScroll: true });
 }

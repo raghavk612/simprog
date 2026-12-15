@@ -5,7 +5,8 @@ import * as V from '../events.js';
 import { announce } from '../a11y.js';
 import { play } from '../audio.js';
 import * as P from '../press.js';
-import { esc, html, svg, TOAST_ICONS, chipHtml, btn } from './markup.js';
+import { esc, html, svg, TOAST_ICONS, chipHtml, btn, optionPlateHtml } from './markup.js';
+import { toneOf } from './views/optionPlate.js';
 import { state, view, save, ui } from './store.js';
 import { render, go } from './shell.js';
 import { show } from './dialogs.js';
@@ -20,6 +21,21 @@ let pressOpen = false; // the press room dialog is showing a question
 const escParams = params =>
   Object.fromEntries(Object.entries(params || {}).map(([k, v]) => [k, typeof v === 'string' ? esc(v) : v]));
 const chips = list => list.map(chipHtml).join('') || `<span class="chip">${t('press.none')}</span>`;
+// A plate's consequence line: its effects as chips, or the words for none.
+const consequence = list => list.map(chipHtml).join('') || esc(t('press.none'));
+// One option as the shared plate: its number key, its tone and what it does. `attrs` is what picking it runs.
+const optionPlate = (n, name, effects, attrs, available = true) =>
+  optionPlateHtml({
+    n,
+    name,
+    state: available ? 'open' : 'off',
+    tone: toneOf(effects),
+    line: consequence(effects),
+    attrs,
+  });
+// The choice that was made, as its plate.
+const chosenPlate = (name, effects = null) =>
+  optionPlateHtml({ name, state: 'chosen', line: effects ? consequence(effects) : '' });
 const eventText = (id, key, params) => t(`ev.${id}.${key}`, escParams(params));
 function eventShell(icon, title, body) {
   return html`
@@ -50,9 +66,9 @@ export function showEvent() {
       html`
         <p class="inbox-text">${eventText(d.id, 'text', pe.params)}</p>
         <div class="inbox-options">
-          ${opts.map((o, i) => `<button type="button" class="inbox-option" data-action="pick-event" data-i="${i}" data-pick ${o.available ? '' : 'disabled'}><kbd class="key">${i + 1}</kbd><span><strong>${t(`ev.${d.id}.o.${o.id}`)}</strong><span class="chips">${o.available ? chips(o.chips) : `<span class="chip bad">${t('inbox.unavailable')}</span>`}</span></span></button>`).join('')}
+          ${opts.map((o, i) => optionPlate(i + 1, t(`ev.${d.id}.o.${o.id}`), o.chips, `data-action="pick-event" data-i="${i}"`, o.available)).join('')}
         </div>
-        <p class="muted">${t('inbox.hint')}</p>`,
+        <p class="muted key-hint">${t('inbox.hint')}</p>`,
     ),
   );
   modal.querySelector('[data-pick]:not([disabled])')?.focus();
@@ -69,8 +85,7 @@ export function chooseEvent(i) {
       return;
     }
     const body = html`
-      <p class="inbox-text">${t('inbox.chose', { choice: `<b>${t(`ev.${r.id}.o.${r.choice}`)}</b>` })}</p>
-      <div class="chips">${chips(r.chips)}</div>
+      <div class="inbox-options">${chosenPlate(t(`ev.${r.id}.o.${r.choice}`), r.chips)}</div>
       <div class="modal-actions">${btn(t('inbox.continue'), 'inbox-done', 'primary')}</div>`;
     show(eventShell('success', t(`ev.${r.id}.title`), body));
     modal.querySelector('[data-action="inbox-done"]')?.focus();
@@ -105,8 +120,9 @@ export function showPress() {
         </div>
         <p class="inbox-text"><b>${t('press.reporter')}:</b> ${qText}</p>
         <div class="inbox-options">
-          ${pv.answers.map((a, k) => `<button type="button" class="inbox-option" data-action="pick-press" data-q="${i}" data-a="${a.id}" data-pick><kbd class="key">${k + 1}</kbd><span><strong>${t(`press.${q.id}.a.${a.id}`)}</strong><span class="chips">${chips(a.chips)}</span></span></button>`).join('')}
+          ${pv.answers.map((a, k) => optionPlate(k + 1, t(`press.${q.id}.a.${a.id}`), a.chips, `data-action="pick-press" data-q="${i}" data-a="${esc(a.id)}"`)).join('')}
         </div>
+        <p class="muted key-hint">${t('inbox.hint')}</p>
         <div class="modal-actions">${btn(t('press.skip'), 'press-skip', 'text-button')}</div>
       </div>`,
   );
@@ -127,7 +143,14 @@ export function choosePress(qi, ans) {
           <div class="inbox-card press">
             <div class="inbox-icon reporter" aria-hidden="true">${svg(TOAST_ICONS.success)}</div>
             <span class="eyebrow">${tu('press.kicker')}</span>
-            <h1>${t('press.done')}</h1>
+            <h1>${t('press.title')}</h1>
+            <p class="inbox-text">${t('press.done')}</p>
+            <div class="inbox-options">
+              ${state.press.questions
+                .filter(x => x.answer)
+                .map(x => chosenPlate(t(`press.${x.id}.a.${x.answer}`)))
+                .join('')}
+            </div>
             <h2>${t('press.effects')}</h2>
             <div class="chips">${chips(effects)}</div>
             <div class="modal-actions">${btn(t('inbox.continue'), 'press-after', 'primary')}</div>

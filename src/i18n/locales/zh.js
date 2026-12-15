@@ -1187,6 +1187,10 @@ export default {
         tips: '仅提示',
         off: '关闭',
       },
+      fileTitle: '存档与制作名单',
+      leaveTitle: '退出到标题画面',
+      exitAsk: '返回标题画面吗？赛季已保存。',
+      exitNo: '留下',
     },
     controls: {
       intro: '先选择一个按钮，再按下你想使用的按键。没有打开对话框时，快捷键可在游戏界面使用。按 Esc 取消。',
@@ -2037,7 +2041,6 @@ export default {
     blocked: '准备下一场比赛前，请先处理这件事。',
     unavailable: '暂时不可用',
     hint: '按 1–3 选择。',
-    chose: '你选择了：{{choice}}',
     continue: '继续',
     last: '最近的决定',
   },
@@ -2646,5 +2649,13 @@ export default {
     cannotPlay: '不能上场',
     toPrep: '打开备战',
     noDays: '本周已没有备战日，本场只能弃权。下周请先安排自习室或恢复训练。',
+  },
+  choice: {
+    chosen: '已选择',
+    tone: {
+      up: '有利',
+      mixed: '有得有失',
+      down: '有代价',
+    },
   },
 };

@@ -106,12 +106,12 @@
   text-wrap: balance;
 }
 /* The choice: the gold plate, over its neighbours while its fill slides in from the old one. */
-.pk-opt[aria-checked='true'] {
+.pk-opt:is([aria-checked='true'], [aria-selected='true']) {
   z-index: 1;
   color: var(--pk-on);
 }
-.pk-opt[aria-checked='true']::before,
-.pk-opt[aria-checked='true']:hover:not(:disabled)::before {
+.pk-opt:is([aria-checked='true'], [aria-selected='true'])::before,
+.pk-opt:is([aria-checked='true'], [aria-selected='true']):hover:not(:disabled)::before {
   border-color: var(--pk-edge);
   background: var(--pk-c);
 }
@@ -280,7 +280,7 @@
   border-color: var(--pk-edge);
   background: var(--pk-c);
 }
-:is(.pk-item[aria-selected='true'], .pk-opt[aria-checked='true']) .pk-num {
+:is(.pk-item[aria-selected='true'], .pk-opt:is([aria-checked='true'], [aria-selected='true'])) .pk-num {
   color: inherit;
 }
 .pk-item[aria-selected='true'] .pk-note {
