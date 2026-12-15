@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { confirmDialog } from '../src/ui/confirm.js';
 
-// Just enough of a page for confirmDialog: a body, focus, and <dialog>s that behave as Chrome's do. close() shuts the
-// dialog and gives focus back to what had it at showModal() when focus was inside, but its close event is only queued:
-// the test fires it (lateClose) when it chooses, as Chrome does a while later.
+// Just enough of a page for confirmDialog: a body, focus, and <dialog>s. A rough stand-in for Chrome's: close() shuts
+// the dialog and, when focus was inside, gives it back to what had it at showModal() if that is still in the page (a
+// simplification of Chrome's focus return); its close event is only queued, and the test fires it (lateClose) when it
+// chooses, as Chrome does a while later.
 function fakePage() {
   const page = { dialogs: [] };
   const element = (owner = null) => ({
@@ -40,7 +41,7 @@ function fakePage() {
         close() {
           if (!d.open) return;
           d.open = false;
-          if (d.contains(page.doc.activeElement)) d.opener?.focus();
+          if (d.contains(page.doc.activeElement) && d.opener?.isConnected) d.opener.focus();
           queued.push('close');
         },
         lateClose: () => queued.splice(0).forEach(type => d.dispatch(type)),
@@ -166,10 +167,20 @@ test('shut by something else, a confirm still resolves false, leaves the page an
 
 test('focus is not sent to an opener that has left the page, nor taken when the dialog no longer held it', () =>
   withPage(async page => {
-    const gone = { ...page.element(), isConnected: false },
-      a = ask(page, gone);
+    // An opener that takes focus even out of the page, so only confirmDialog's own check keeps focus off it.
+    let connected = true;
+    const stale = {
+      get isConnected() {
+        return connected;
+      },
+      focus() {
+        page.doc.activeElement = this;
+      },
+    };
+    const a = ask(page, stale);
+    connected = false; // a render() replaced the page under the dialog
     press(a.d, 'yes');
-    assert.notEqual(page.doc.activeElement, gone, 'an opener a render replaced gets nothing');
+    assert.notEqual(page.doc.activeElement, stale, 'an opener a render replaced gets nothing');
     await a.answer;
 
     const opener = page.element(),
