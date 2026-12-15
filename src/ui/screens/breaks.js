@@ -2,7 +2,7 @@
 // (preseason, midseason, playoffs) walk through them.
 import { t, formatNumber } from '../../i18n/index.js';
 import { skillTreeCard, skillSheet, selectSkill, skillNeighbour } from '../../skillsView.js';
-import { gearBody } from '../../gearView.js';
+import { gearBody, gearFilter as knownFilter } from '../../gearView.js';
 import * as E from '../../engine.js';
 import { play } from '../../audio.js';
 import { announce } from '../../a11y.js';
@@ -107,7 +107,8 @@ const shopBlocked = () =>
       : state.pendingEvent
         ? t('office.inboxFirst')
         : '';
-// Gear: buy items with tokens and choose who wears them. Whose loadout is shown and the shop filter live here, not in the save.
+// Gear: buy items with tokens and choose who wears them. Whose loadout is shown and the shop filter (everything, one
+// slot's pieces, or what is owned: an empty loadout slot sets its own) live here, not in the save.
 let gearPlayer = null,
   gearFilter = 'all';
 export function gear() {
@@ -118,7 +119,7 @@ export function setGearPlayer(id) {
   render();
 }
 export function setGearFilter(f) {
-  gearFilter = f === 'owned' ? 'owned' : 'all';
+  gearFilter = knownFilter(f);
   render();
 }
 // The skill tree: unlock new moves with tokens (the tree itself is drawn by skillsView.js, and laid out by skills.css).

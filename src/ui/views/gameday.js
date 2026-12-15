@@ -85,7 +85,7 @@ const share = v => Math.min(1, Math.max(0, v / FULL)).toFixed(2);
 const bar = (v, ghost = null) => html`
   <span class="gd-bar" aria-hidden="true">
     <i style="--v:${share(v)}"></i>
-    ${ghost === null ? '' : `<span class="gd-bar-ghost" data-pv-slot="drainBar" data-pv-as="clip-path" data-pv-rest="${esc(ghost)}" style="clip-path:${esc(ghost)}"></span>`}
+    ${ghost === null ? '' : `<span class="gd-bar-ghost ghost-stripes" data-pv-slot="drainBar" data-pv-as="clip-path" data-pv-rest="${esc(ghost)}" style="clip-path:${esc(ghost)}"></span>`}
   </span>`;
 // A figure with its word and its bar: the word is red when the level is one of `low`. `rest` (the energy's row) is
 // what the picked tempo costs: the words after the figure and the bar's striped piece, both preview slots, so a tempo

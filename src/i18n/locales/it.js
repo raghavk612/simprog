@@ -61,7 +61,6 @@ export default {
     },
     unequip: 'Rimuovi',
     empty: 'Spazio vuoto',
-    pickBelow: 'Compra o scegli un oggetto posseduto nel negozio.',
     shop: 'Negozio attrezzatura',
     all: 'Tutto',
     owned: 'Inventario',
@@ -73,6 +72,11 @@ export default {
     bought: '{{item}} aggiunto all’inventario. Scegli un giocatore per equipaggiarlo.',
     equipDone: '{{item}} equipaggiato a {{name}}.',
     equipsOn: 'Va a {{name}}',
+    browse: 'Vedi nel negozio',
+    needMore: 'Servono altri {{n}}',
+    preview: 'Su {{name}}: {{changes}}',
+    change: '{{stat}} da {{from}} a {{to}}',
+    noChange: 'Nessun cambiamento per {{name}}',
   },
   meta: {
     title: 'KANGS • La strada verso il campionato',
@@ -433,7 +437,6 @@ export default {
       'Ogni potenziamento si compra una sola volta. Prezzo ed effetto sono mostrati prima dell’acquisto. Anche le partite costano gettoni: mantenimento del vice e trasferte.',
     upgBudget:
       'Prossima partita: guadagni {{lo}} gettoni dopo una sconfitta o {{hi}} dopo una vittoria, pagati {{upkeep}} di mantenimento del vice e {{travel}} di trasferta.',
-    upgBuy: 'Compra · {{cost}} gettoni',
     upgOwned: 'Acquistato',
     hire: 'Assumi',
     buy: 'Compra',

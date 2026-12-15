@@ -115,6 +115,7 @@ const select = fn => el => {
   play('select');
   return fn(el);
 };
+const isOff = el => el.getAttribute('aria-disabled') === 'true';
 
 const ACTIONS = {
   // Dialogs and help
@@ -282,10 +283,13 @@ const SEASON_ACTIONS = {
   upgrade: el => {
     E.buyUpgrade(state, el.dataset.key);
   },
+  // A Gear plate that cannot be pressed stays in the keyboard's reach for its preview (aria-disabled): it does nothing.
   'gear-buy': el => {
+    if (isOff(el)) return false;
     E.buyGear(state, el.dataset.key, el.dataset.id); // and puts it on the shown player when that slot is empty
   },
   'gear-equip': el => {
+    if (isOff(el)) return false;
     E.equipGear(state, +el.dataset.id, el.dataset.key);
   },
   'gear-remove': el => {
@@ -358,6 +362,7 @@ const TOASTS = ['recruit', 'hire', 'upgrade', 'gear-buy', 'release', 'dismiss'];
 const FOCUS_AFTER = {
   hire: ['.office-section [data-action="dismiss"]:not(:disabled)', '.page-head h1'],
   upgrade: ['.office-section [data-action="upgrade"]:not(:disabled)', '.page-head h1'],
+  'gear-buy': ['.gear-shop [data-action="gear-buy"]:not([aria-disabled="true"])', '.page-head h1'],
   dismiss: ['.office-section [data-action="hire"]:not(:disabled)', '.page-head h1'],
   release: ['.page-head h1'],
 };
@@ -432,6 +437,11 @@ export function onChange(e) {
   if (el.id === 'gear-player' && state) {
     play('select');
     setGearPlayer(+el.value);
+    return;
+  }
+  if (el.id === 'gear-filter' && state) {
+    play('select');
+    setGearFilter(el.value);
     return;
   }
   try {

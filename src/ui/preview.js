@@ -1,6 +1,6 @@
 // The hover preview: what a card would change, shown where the number lives before the coach commits. It is held in
 // the DOM only and never touches the save, so render() is not called (a redraw would wipe it) and nothing is stored.
-// Shared by every screen that previews a choice (Prep's sessions, Game day's plan; Gear is next). No imports, so node's
+// Shared by every screen that previews a choice (Prep's sessions, Game day's plan, Gear's cards). No imports, so node's
 // tests run it on stand-in elements.
 //
 // The markup carries everything:

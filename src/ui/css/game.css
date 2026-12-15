@@ -3,7 +3,7 @@
    right after this file; each screen's <screen>.css, <screen>.full.css (laptop) and <screen>.compact.css (phone) load
    after both. Check the components at /?sheet in npm run dev (src/ui/sheet.js). */
 :root {
-  /* Diagonal stripes, as a mask over a flat colour: the pending piece of a bar (Prep's energy, Game day's). */
+  /* Diagonal stripes, as a mask over a flat colour: a pending piece (.ghost-stripes, below). */
   --stripes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M-1 1l2-2M0 6l6-6M5 7l2-2' stroke='black' stroke-width='2'/%3E%3C/svg%3E");
   --t-hover: 120ms;
   --t-screen: 260ms;
@@ -16,6 +16,12 @@
   --t-drop: 180ms;
   --t-stagger: 60ms;
   --ease-game: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A pending piece (a ghost): what a choice would add or take, before it is made. The stripes are the mask, so the
+   piece is whatever flat colour its place gives it (Prep's and Game day's energy bars, a Gear slot). */
+.ghost-stripes {
+  -webkit-mask: var(--stripes) 0 0 / 6px 6px;
+  mask: var(--stripes) 0 0 / 6px 6px;
 }
 
 /* ---- Feedback that plays once (uiMotion.js playOnce(el, 'shake' | 'pop' | 'burst')) ----

@@ -576,12 +576,10 @@
 .pb-bar-delta.pb-loss {
   background: var(--bad-solid);
 }
-/* The pending piece: stripes (a mask over a flat colour, game.css --stripes), clipped to its part of the bar. Shown
+/* The pending piece: striped (game.css .ghost-stripes) and clipped to its part of the bar. Shown
    only while a card is previewed; a loss is cut out of the bar's end in the page's dark, a gain is added in green. */
 .pb-bar-ghost {
   background: var(--good);
-  -webkit-mask: var(--stripes) 0 0 / 6px 6px;
-  mask: var(--stripes) 0 0 / 6px 6px;
 }
 .pb-bar-ghost:not([data-pv-on]) {
   display: none;

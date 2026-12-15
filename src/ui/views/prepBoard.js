@@ -249,7 +249,7 @@ function metersHtml(m) {
         <span class="pb-bar" aria-hidden="true">
           <i class="pb-bar-base" style="transform:${bar.base}"></i>
           <i class="pb-bar-delta${bar.kind ? ` ${bar.kind}` : ''}" style="transform:${bar.delta}"></i>
-          <i class="pb-bar-ghost" data-pv-slot="energyBar" data-pv-as="clip-path"></i>
+          <i class="pb-bar-ghost ghost-stripes" data-pv-slot="energyBar" data-pv-as="clip-path"></i>
         </span>
       </div>
       <dl class="pb-totals">${TOTALS.map(total).join('')}</dl>

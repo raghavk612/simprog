@@ -421,10 +421,12 @@ test('Gear’s player list is a dropdown that keeps the select’s id, value and
   assert.equal(attr(trigger, 'value'), String(p.id));
   assert.equal(attr(trigger, 'aria-labelledby'), 'gear-player-label');
   assert.match(h, /<label for="gear-player" id="gear-player-label">/);
-  assert.equal(rows(h).length, s.players.length);
+  // the page's other dropdown is the shop filter's stand-in on a phone
+  const players = rows(h).filter(r => attr(r, 'data-pk') === 'gear-player');
+  assert.equal(players.length, s.players.length);
   assert.equal(
     attr(
-      rows(h).find(r => attr(r, 'aria-selected') === 'true'),
+      players.find(r => attr(r, 'aria-selected') === 'true'),
       'data-key',
     ),
     String(p.id),

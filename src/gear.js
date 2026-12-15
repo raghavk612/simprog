@@ -21,6 +21,25 @@ export function gearBonus(s, p) {
   return total;
 }
 export const effectiveStat = (s, p, key) => Math.min(100, p[key] + (gearBonus(s, p)[key] || 0));
+export const GEAR_STATS = ['skill', 'energy', 'morale'];
+// The three stats a game reads for a player (effectiveStat each): as things are, or as they would be with `key` worn in
+// its slot in place of whatever is there. The save is only read, so the Gear page's "64 → 66" is this module's own
+// answer and never a copy of its rules. An item that does not exist changes nothing.
+export function gearStats(s, p, key = null) {
+  const item = gearItem(key),
+    owned = s.gear?.owned || [],
+    equipped = s.gear?.equipped || {};
+  const worn = item
+    ? {
+        ...s,
+        gear: {
+          owned: owned.includes(key) ? owned : [...owned, key],
+          equipped: { ...equipped, [p.id]: { ...equipped[p.id], [item.slot]: key } },
+        },
+      }
+    : s;
+  return Object.fromEntries(GEAR_STATS.map(stat => [stat, effectiveStat(worn, p, stat)]));
+}
 export function validGear(s) {
   if (s.gear === undefined) return true;
   const g = s.gear,

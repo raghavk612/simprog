@@ -62,7 +62,6 @@ export default {
     },
     unequip: 'Retirer',
     empty: 'Emplacement vide',
-    pickBelow: 'Achetez ou choisissez un objet possédé dans la boutique.',
     shop: 'Boutique',
     all: 'Tout',
     owned: 'Inventaire',
@@ -74,6 +73,11 @@ export default {
     bought: '{{item}} ajouté à l’inventaire. Choisissez un joueur pour l’équiper.',
     equipDone: '{{item}} équipé par {{name}}.',
     equipsOn: 'Équipé sur {{name}}',
+    browse: 'Voir dans la boutique',
+    needMore: 'Il manque {{n}}',
+    preview: 'Sur {{name}} : {{changes}}',
+    change: '{{stat}} de {{from}} à {{to}}',
+    noChange: 'Aucun changement pour {{name}}',
   },
   meta: {
     title: 'KANGS • La route vers le championnat',
@@ -434,7 +438,6 @@ export default {
       'Chaque amélioration s’achète une seule fois. Le prix et l’effet s’affichent avant l’achat. Les matchs coûtent aussi des jetons : l’entretien de l’adjoint et les déplacements à l’extérieur.',
     upgBudget:
       'Prochain match : vous gagnez {{lo}} jetons après une défaite ou {{hi}} après une victoire, une fois payés {{upkeep}} d’entretien de l’adjoint et {{travel}} de déplacement.',
-    upgBuy: 'Acheter · {{cost}} jetons',
     upgOwned: 'Acquise',
     hire: 'Recruter',
     buy: 'Acheter',

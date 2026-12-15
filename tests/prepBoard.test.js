@@ -386,7 +386,7 @@ test('a card that can be played carries what it would change, for the meters’ 
   // every figure has its slot, and the energy bar its ghost
   for (const k of ['energy', 'skill', 'morale', 'chem', 'gpa', 'tokens', 'fans'])
     assert.ok(h.includes(`data-pv-slot="${k}" aria-hidden="true"`), k);
-  assert.match(h, /class="pb-bar-ghost" data-pv-slot="energyBar" data-pv-as="clip-path"/);
+  assert.match(h, /class="pb-bar-ghost ghost-stripes" data-pv-slot="energyBar" data-pv-as="clip-path"/);
   assert.match(h, /<div class="pb[^"]*" data-pv-scope>/);
 });
 test('with nothing placed the board says so (it lights where to act); a placed card or a locked board does not', () => {

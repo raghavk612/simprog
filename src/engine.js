@@ -1,5 +1,15 @@
-import { GEAR, GEAR_SLOTS, gearItem, gearOwner, gearBonus, effectiveStat, validGear } from './gear.js';
-export { GEAR, GEAR_SLOTS, gearItem, gearOwner, gearBonus, effectiveStat };
+import {
+  GEAR,
+  GEAR_SLOTS,
+  GEAR_STATS,
+  gearItem,
+  gearOwner,
+  gearBonus,
+  effectiveStat,
+  gearStats,
+  validGear,
+} from './gear.js';
+export { GEAR, GEAR_SLOTS, GEAR_STATS, gearItem, gearOwner, gearBonus, effectiveStat, gearStats };
 import {
   BASIC_MOVES,
   SKILL_TREE,

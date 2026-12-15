@@ -503,7 +503,10 @@ test('the shared plates are drawn once, for every page: no page scopes the buy p
   // a disabled button keeps its shape and is read: never the 0.4 opacity of a plain disabled button
   for (const kind of ['primary', 'secondary']) {
     const off = rules(plates).find(([, x]) =>
-      new RegExp(`^\\.${kind}:where\\(.*\\):disabled$`).test(x.trim()),
+      // disabled, or (a secondary) aria-disabled as well, where the keyboard must still reach the button
+      new RegExp(
+        `^\\.${kind}:where\\(.*\\)(:disabled|:is\\( ?:disabled, \\[aria-disabled='true'\\] ?\\))$`,
+      ).test(x.trim().replace(/\s+/g, ' ')),
     );
     assert.ok(off, `${kind}: a disabled look`);
     assert.match(off[2], /opacity:\s*1/);

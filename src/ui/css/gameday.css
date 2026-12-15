@@ -438,8 +438,6 @@
   position: absolute;
   inset: 0;
   background: var(--art-dark);
-  -webkit-mask: var(--stripes) 0 0 / 6px 6px;
-  mask: var(--stripes) 0 0 / 6px 6px;
 }
 .gd-bar-ghost[data-pv-on] {
   background: var(--tier-gold);

@@ -1,22 +1,31 @@
-import { GEAR, GEAR_SLOTS, gearItem, gearOwner, gearBonus, effectiveStat } from './gear.js';
+// The Gear page (Shop) as markup only: whose loadout is shown (the three stat plates and the three slots), and the
+// shop's cards under its filter. No DOM, so node's tests render it; css/gear.css draws it. A card is a dark cut-corner
+// plate with its slot's colour on its edge and its label, the piece in 3D, what it gives as a big figure, and the
+// shared buy plate (views/buyPlate.js): Buy with the cost on a gold tab, "Need N more" beside a plate the tokens do not
+// cover, the gold Owned stamp once bought. Pointing at a card or focusing its button previews the loadout (preview.js):
+// the piece as a ghost in its slot, and "64 → 66 +2" in the stat plates, with the engine's own numbers (gearStats).
+import { GEAR, GEAR_SLOTS, GEAR_STATS, gearItem, gearOwner, gearBonus, gearStats } from './gear.js';
 import { t, tu, formatNumber } from './i18n/index.js';
-import { shortText } from './shopFit.js';
-import { dropdownHtml } from './ui/views/picker.js';
-import { gearArt } from './gear3d.js';
+import { shortText, tokenShort } from './shopFit.js';
+import { dropdownHtml, segmentedHtml } from './ui/views/picker.js';
+import { plateHtml, whyHtml, stampHtml, CHECK } from './ui/views/buyPlate.js';
+import { packPreview } from './ui/preview.js';
+import { esc, html } from './ui/html.js';
+import { gearArt, gearStrip } from './gear3d.js';
 
 const PICKER_FACE_PX = 30; // the portrait beside a player's name in the "choose player" list
-const esc = s =>
-  String(s ?? '').replace(
-    /[&<>"']/g,
-    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
-  );
+const MINUS = '−';
 const statName = k => t(k === 'morale' ? 'roster.morale' : `roster.${k}`);
+const itemName = item => t(`gear.items.${item.key}`);
+const slotName = slot => t(`gear.slots.${slot}`);
+// A stat as the page shows it: one decimal at most.
+const tidy = n => Math.round(n * 10) / 10;
 export const gearBuff = item =>
   Object.entries(item.buff)
     .map(([k, n]) => `+${n} ${statName(k)}`)
     .join(' · ');
 // The same boosts for the cards: each a big number with its stat's name beside it, as on the Staff page.
-const gearStats = item =>
+const boostsHtml = item =>
   Object.entries(item.buff)
     .map(
       ([k, n]) => `<span class="gear-stat"><b>+${n}</b> <span class="gear-unit">${statName(k)}</span></span>`,
@@ -32,43 +41,218 @@ function flatArt(item) {
   return `<svg class="gear-art ${item.key}" viewBox="0 0 100 100" aria-hidden="true">${paths[item.slot]}</svg>`;
 }
 const art = item => gearArt(item, flatArt(item));
-// `avatar` draws a player's portrait for the "choose player" list (the screen passes it; without it the rows have none).
+
+// ---- The shop's filter ----
+
+// Everything, one slot's pieces, or what the team owns.
+export const GEAR_FILTERS = ['all', ...GEAR_SLOTS, 'owned'];
+export const gearFilter = f => (GEAR_FILTERS.includes(f) ? f : 'all');
+export function shopItems(s, filter) {
+  const owned = s.gear?.owned || [];
+  if (filter === 'owned') return GEAR.filter(g => owned.includes(g.key));
+  return GEAR_SLOTS.includes(filter) ? GEAR.filter(g => g.slot === filter) : GEAR;
+}
+
+// ---- A card ----
+
+// A piece as the page shows it for player `p`. `blocked` is what stops the whole page right now (the season's end, a
+// game in progress). `state` names the look: worn (on this player), owned (the team's, and it can be put on him), open
+// (it can be bought), short (not enough tokens) or blocked. `reason` is why its plate cannot be pressed, most general
+// first, and `more` the rest of a short reason for a screen reader.
+export function gearCard(s, p, item, blocked = '') {
+  const own = !!s.gear?.owned?.includes(item.key),
+    owner = gearOwner(s, item.key),
+    worn = owner === String(p.id),
+    other = worn ? null : s.players.find(q => String(q.id) === owner),
+    stopped = blocked || (!own && s.pendingEvent ? t('office.inboxFirst') : ''),
+    short = own || stopped ? null : tokenShort(s, item.cost);
+  return {
+    key: item.key,
+    slot: item.slot,
+    cost: item.cost,
+    name: itemName(item),
+    own,
+    state: worn ? 'worn' : own ? 'owned' : stopped ? 'blocked' : short ? 'short' : 'open',
+    reason: worn ? '' : stopped || (short ? t('gear.needMore', { n: formatNumber(short.n) }) : ''),
+    more: short ? shortText(s, item.cost) : '',
+    needTokens: !!short,
+    wornBy: other?.name ?? '',
+    // bought for a player whose slot is free, it goes straight on him (engine buyGear)
+    equipsOnBuy: !own && !s.gear?.equipped?.[p.id]?.[item.slot],
+  };
+}
+
+// What a card previews on the loadout: the slots it fills (preview.js) and the same in words. The numbers are the
+// engine's: the stats as they are and as they would be with the piece on (gearStats); a stat that stays is left out.
+// The piece he already wears previews nothing (null).
+export function gearPreview(s, p, item) {
+  if (gearOwner(s, item.key) === String(p.id)) return null;
+  const now = gearStats(s, p),
+    then = gearStats(s, p, item.key),
+    changed = GEAR_STATS.filter(k => tidy(then[k]) !== tidy(now[k])),
+    slots = {
+      [`ghost-${item.slot}`]: `url('${gearStrip(item.key)}')`,
+      [`ghostName-${item.slot}`]: itemName(item),
+    };
+  for (const k of changed) {
+    const d = tidy(then[k] - now[k]);
+    slots[k] = `→ ${formatNumber(tidy(then[k]))}`;
+    slots[`${k}Diff`] = `${d > 0 ? '+' : MINUS}${formatNumber(Math.abs(d))}`;
+  }
+  const changes = changed.map(k =>
+    t('gear.change', {
+      stat: statName(k),
+      from: formatNumber(tidy(now[k])),
+      to: formatNumber(tidy(then[k])),
+    }),
+  );
+  return {
+    slots,
+    said: changes.length
+      ? t('gear.preview', { name: p.name, changes: changes.join(', ') })
+      : t('gear.noChange', { name: p.name }),
+  };
+}
+
+// The card's foot: the buy plate with its reason, or the gold stamp, with the plate that puts an owned piece on.
+function footHtml(c, p, saidId) {
+  const whyId = c.reason ? `gear-why-${c.key}` : '',
+    why = whyId ? whyHtml(c, whyId) : '',
+    ids = `data-key="${esc(c.key)}" data-id="${p.id}"`;
+  if (!c.own)
+    return html`
+      ${plateHtml({ action: 'gear-buy', attrs: ids, word: t('office.buy'), cost: c.cost, name: c.name, whyId, describedby: saidId, soft: true })}
+      ${why}`;
+  if (c.state === 'worn') return stampHtml(t('office.upgOwned'));
+  const described = [whyId, saidId].filter(Boolean).join(' ');
+  return html`
+    ${stampHtml(t('office.upgOwned'))}
+    <button class="secondary small gear-equip" data-action="gear-equip" ${ids}${whyId ? ' aria-disabled="true"' : ''}${described ? ` aria-describedby="${described}"` : ''}>${t(c.wornBy ? 'gear.move' : 'gear.equip', { name: esc(p.name) })}</button>
+    ${why}`;
+}
+function cardHtml(s, p, item, blocked) {
+  const c = gearCard(s, p, item, blocked),
+    pv = gearPreview(s, p, item),
+    src = pv ? packPreview(pv.slots) : '',
+    saidId = pv ? `gear-pv-${c.key}` : '',
+    note = c.wornBy
+      ? `<small class="gear-note">${t('gear.wornBy', { name: esc(c.wornBy) })}</small>`
+      : c.equipsOnBuy
+        ? `<small class="gear-note gear-equips">${t('gear.equipsOn', { name: esc(p.name) })}</small>`
+        : '';
+  return html`
+    <article class="gear-card is-${c.state}" data-key="${esc(c.key)}" data-slot="${c.slot}"${src ? ` data-pv-src="${esc(src)}"` : ''}>
+      <div class="gear-card-top">
+        <span class="gear-slot-tag">${slotName(c.slot)}</span>
+        ${c.state === 'worn' ? `<span class="gear-on">${CHECK}${t('gear.equipped')}</span>` : ''}
+      </div>
+      <div class="gear-display">${art(item)}</div>
+      <h3>${c.name}</h3>
+      <p class="gear-buff">${boostsHtml(item)}</p>
+      ${note}
+      <div class="sf-act">${footHtml(c, p, saidId)}</div>
+      ${pv ? `<span class="sr-only" id="${saidId}">${esc(pv.said)}</span>` : ''}
+    </article>`;
+}
+
+// ---- The loadout ----
+
+// A stat's plate: its value now and, under it, where it comes from; while a card is previewed that line gives way to
+// the value it would be and the change ("→ 66 +2"), in the same room, so nothing on the page moves.
+const statPlateHtml = (k, value, bonus) => html`
+  <div class="gear-stat-plate" data-k="${k}">
+    <span class="gear-stat-k">${statName(k)}</span>
+    <strong>${formatNumber(tidy(value))}</strong>
+    <p class="gear-stat-foot">
+      <small>${bonus ? t('gear.boost', { n: bonus }) : t('gear.base')}</small>
+      <span class="gear-next"><span class="gear-pend" data-pv-slot="${k}" aria-hidden="true"></span> <b class="gear-diff" data-pv-slot="${k}Diff" aria-hidden="true"></b></span>
+    </p>
+  </div>`;
+// A slot: its piece with Unequip, or (empty) one button that shows the shop's pieces for it. The ghost over it is the
+// previewed card's piece, shown only while a card is previewed (decoration: the card's own description says it).
+function slotHtml(p, slot, item, filter, blocked) {
+  const body = item
+    ? html`
+        <span class="gear-slot-tag">${slotName(slot)}</span>
+        <div class="gear-slot-body">${art(item)}<h3>${itemName(item)}</h3><p class="gear-buff">${boostsHtml(item)}</p></div>
+        <button class="secondary small" data-action="gear-remove" data-id="${p.id}" data-slot="${slot}"${blocked ? ' disabled' : ''}>${t('gear.unequip')}</button>`
+    : html`
+        <button class="gear-slot-pick" data-action="gear-filter" data-filter="${slot}" aria-pressed="${filter === slot}">
+          <span class="gear-slot-tag">${slotName(slot)}</span>
+          <span class="gear-empty" aria-hidden="true">＋</span>
+          <b class="gear-slot-name">${t('gear.empty')}</b>
+          <small>${t('gear.browse')}</small>
+        </button>`;
+  return html`
+    <article class="gear-slot ${item ? 'filled' : 'empty'}" data-slot="${slot}">
+      ${body}
+      <div class="gear-ghost" aria-hidden="true">
+        <i class="ghost-stripes"></i>
+        <span class="gear-art gear-3d" data-pv-slot="ghost-${slot}" data-pv-as="--gear-strip"><i class="gear-strip"></i></span>
+        <b class="gear-ghost-name" data-pv-slot="ghostName-${slot}"></b>
+      </div>
+    </article>`;
+}
+function loadoutHtml(s, p, filter, blocked, avatar) {
+  const worn = s.gear?.equipped?.[p.id] || {},
+    bonus = gearBonus(s, p),
+    stats = gearStats(s, p);
+  const picker = dropdownHtml({
+    id: 'gear-player',
+    labelledby: 'gear-player-label',
+    value: p.id,
+    options: s.players.map(q => ({
+      value: q.id,
+      label: q.name,
+      num: `#${q.number}`,
+      lead: avatar ? avatar(q, PICKER_FACE_PX) : '',
+    })),
+  });
+  return html`
+    <section class="card gear-loadout">
+      <div class="office-heading">
+        <div><span class="eyebrow">${tu('gear.loadout')}</span><h2>${esc(p.name)} <small>#${p.number}</small></h2></div>
+        <div class="gear-who"><label for="gear-player" id="gear-player-label">${t('gear.selectPlayer')}</label>${picker}</div>
+      </div>
+      <div class="gear-stat-strip">${GEAR_STATS.map(k => statPlateHtml(k, stats[k], bonus[k])).join('')}</div>
+      <div class="gear-slots">${GEAR_SLOTS.map(slot => slotHtml(p, slot, gearItem(worn[slot]), filter, blocked)).join('')}</div>
+      ${blocked ? `<p class="notice">${blocked}</p>` : ''}
+    </section>`;
+}
+
+// ---- The page ----
+
+const filterHtml = filter =>
+  segmentedHtml({
+    id: 'gear-filter',
+    labelledby: 'gear-shop-h',
+    value: filter,
+    cls: 'gear-filters',
+    sheet: true,
+    options: GEAR_FILTERS.map(value => ({
+      value,
+      label: value === 'all' ? t('gear.all') : value === 'owned' ? t('gear.owned') : slotName(value),
+    })),
+  });
+// `selected` is whose loadout shows and `filter` what the shop lists (GEAR_FILTERS). `avatar` draws a player's portrait
+// for the "choose player" list (the screen passes it; without it the rows have none).
 export function gearBody(s, selected, filter = 'all', { avatar } = {}) {
   const p = s.players.find(p => p.id === selected) || s.players[0];
   if (!p) return '';
-  const owned = s.gear?.owned || [],
-    slots = s.gear?.equipped?.[p.id] || {},
-    bonus = gearBonus(s, p),
-    blocked = s.finished ? t('office.seasonDone') : s.match ? t('office.gameActive') : '';
-  return `<div class="gear-layout"><section class="card gear-loadout"><div class="office-heading"><div><span class="eyebrow">${tu('gear.loadout')}</span><h2>${esc(p.name)} <small>#${p.number}</small></h2></div><div class="gear-who"><label for="gear-player" id="gear-player-label">${t('gear.selectPlayer')}</label>${dropdownHtml(
-    {
-      id: 'gear-player',
-      labelledby: 'gear-player-label',
-      value: p.id,
-      options: s.players.map(q => ({
-        value: q.id,
-        label: q.name,
-        num: `#${q.number}`,
-        lead: avatar ? avatar(q, PICKER_FACE_PX) : '',
-      })),
-    },
-  )}</div></div><div class="gear-stat-strip">${['skill', 'energy', 'morale'].map(k => `<div><span>${statName(k)}</span><strong>${Math.round(effectiveStat(s, p, k) * 10) / 10}</strong><small>${bonus[k] ? t('gear.boost', { n: bonus[k] }) : t('gear.base')}</small></div>`).join('')}</div><div class="gear-slots">${GEAR_SLOTS.map(
-    slot => {
-      const item = gearItem(slots[slot]);
-      return `<article class="gear-slot ${item ? 'filled' : ''}"><span class="eyebrow">${t(`gear.slots.${slot}`)}</span>${item ? `${art(item)}<h3>${t(`gear.items.${item.key}`)}</h3><p class="gear-buff">${gearStats(item)}</p><button class="secondary small" data-action="gear-remove" data-id="${p.id}" data-slot="${slot}" ${blocked ? 'disabled' : ''}>${t('gear.unequip')}</button>` : `<span class="gear-empty" aria-hidden="true">＋</span><h3>${t('gear.empty')}</h3><p>${t('gear.pickBelow')}</p>`}</article>`;
-    },
-  ).join('')}</div>${blocked ? `<p class="notice">${blocked}</p>` : ''}</section>
- <div class="gear-shop-col"><div class="gear-shop-heading"><h2 class="gear-h">${t('gear.shop')}</h2><div class="gear-filters" role="group" aria-label="${esc(t('gear.shop'))}">${['all', 'owned'].map(k => `<button class="secondary small" data-action="gear-filter" data-filter="${k}" aria-pressed="${filter === k}">${t(`gear.${k}`)}</button>`).join('')}</div></div><div class="gear-shop">${
-   GEAR.filter(g => filter !== 'owned' || owned.includes(g.key))
-     .map(item => {
-       const own = owned.includes(item.key),
-         owner = gearOwner(s, item.key),
-         wearing = owner === String(p.id),
-         other = s.players.find(q => String(q.id) === owner),
-         reason =
-           blocked || (!own && s.pendingEvent ? t('office.inboxFirst') : !own ? shortText(s, item.cost) : '');
-       return `<article class="gear-card ${own ? 'owned' : ''}"><div class="gear-card-top"><span>${t(`gear.slots.${item.slot}`)}</span>${own ? `<span class="pill">${t(wearing ? 'gear.equipped' : 'office.upgOwned')}</span>` : ''}</div><div class="gear-display">${art(item)}</div><h3>${t(`gear.items.${item.key}`)}</h3><p class="gear-buff">${gearStats(item)}</p>${other && !wearing ? `<small>${t('gear.wornBy', { name: esc(other.name) })}</small>` : ''}<button class="secondary wide ${reason ? 'locked-action' : ''}" data-action="${own ? 'gear-equip' : 'gear-buy'}" data-key="${item.key}" data-id="${p.id}" ${reason || wearing ? 'disabled' : ''}>${wearing ? '✓ ' + t('gear.equipped') : own ? t(other ? 'gear.move' : 'gear.equip', { name: esc(p.name) }) : t('office.upgBuy', { cost: item.cost })}</button>${!own && !slots[item.slot] ? `<small class="gear-equips">${t('gear.equipsOn', { name: esc(p.name) })}</small>` : ''}${reason ? `<small${!own && !blocked && !s.pendingEvent && s.tokens < item.cost ? ' class="need-tokens"' : ''}>${reason}</small>` : ''}</article>`;
-     })
-     .join('') || `<section class="card"><p>${t('gear.noOwned')}</p></section>`
- }</div></div></div>`;
+  const shown = gearFilter(filter),
+    blocked = s.finished ? t('office.seasonDone') : s.match ? t('office.gameActive') : '',
+    cards = shopItems(s, shown)
+      .map(item => cardHtml(s, p, item, blocked))
+      .join('');
+  return html`
+    <div class="gear-layout" data-pv-scope>
+      ${loadoutHtml(s, p, shown, blocked, avatar)}
+      <div class="gear-shop-col">
+        <div class="gear-shop-heading">
+          <h2 class="gear-h" id="gear-shop-h">${t('gear.shop')}</h2><p class="gear-wallet"><i class="sf-coin" aria-hidden="true"></i><b>${formatNumber(s.tokens)}</b> <span>${t('chip.tokens')}</span></p>
+          ${filterHtml(shown)}
+        </div>
+        <div class="gear-shop">${cards || `<section class="card gear-none"><p>${t('gear.noOwned')}</p></section>`}</div>
+      </div>
+    </div>`;
 }

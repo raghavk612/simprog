@@ -178,15 +178,21 @@
     .sf-stat > b,
     .sf-unit,
     .gear-h,
+    .gear-wallet,
+    .gear-slot-tag,
+    .gear-on,
     .gear-loadout .eyebrow,
-    .gear-card-top > span:first-child,
-    .gear-stat-strip span,
+    .gear-stat-k,
     .gear-who label,
     .gear-loadout h2,
     .gear-card h3,
     .gear-slot h3,
+    .gear-slot-name,
     .gear-stat > b,
     .gear-unit,
+    .gear-stat-plate > strong,
+    .gear-next,
+    .gear-ghost-name,
     .sf-buy,
     .sf-stamp,
     .primary:where(:not(.tt-plate):not(.ct-tool)),
@@ -2629,7 +2635,7 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .sf-price::before {
   display: none;
 }
-.a11y-high-contrast .sf-buy:disabled {
+.a11y-high-contrast .sf-buy:is(:disabled, [aria-disabled='true']) {
   border-style: dashed;
 }
 .a11y-high-contrast .sf-buy > .sf-price {
@@ -2694,7 +2700,7 @@ dialog:has(.settings) .modal-content {
   .sf-stamp {
     border: 2px solid Highlight;
   }
-  .sf-buy:disabled {
+  .sf-buy:is(:disabled, [aria-disabled='true']) {
     border-style: dashed;
     color: GrayText;
   }
@@ -3055,7 +3061,10 @@ dialog:has(.settings) .modal-content {
   display: none;
 }
 .a11y-high-contrast
-  .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)):disabled {
+  .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)):is(
+    :disabled,
+    [aria-disabled='true']
+  ) {
   border-style: dashed;
 }
 .a11y-high-contrast .card::before {
@@ -3088,7 +3097,10 @@ dialog:has(.settings) .modal-content {
   .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)) {
     border-color: ButtonText;
   }
-  .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)):disabled {
+  .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)):is(
+      :disabled,
+      [aria-disabled='true']
+    ) {
     border-style: dashed;
     border-color: GrayText;
   }
@@ -3402,5 +3414,128 @@ dialog:has(.settings) .modal-content {
   .pb-empty .pb-card:not([aria-disabled='true']) {
     outline: 2px solid Highlight;
     outline-offset: -4px;
+  }
+}
+
+/* ---- The Gear page (src/ui/css/gear.css) in high contrast and forced colours: a card and a slot are plain boxes in
+   an outline, white on black; the slot's colour stays on its label and its top edge and is always said in words; the
+   3D piece gives way to the flat line drawing kept inside it; a previewed piece is named in its slot inside a dashed
+   outline, with no picture and no stripes; a gain and a loss keep their sign. ---- */
+.a11y-high-contrast .gear-strip,
+.a11y-high-contrast .gear-ghost > :is(.gear-3d, .ghost-stripes),
+.a11y-high-contrast .gear-wallet::before {
+  display: none;
+}
+.a11y-high-contrast .gear-3d > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.a11y-high-contrast .gear-art {
+  stroke: var(--ink);
+}
+.a11y-high-contrast .gear-card {
+  --rim: var(--ink);
+  color: var(--ink);
+}
+.a11y-high-contrast .gear-card:is(:hover, :focus-within) {
+  --rim: var(--score);
+}
+.a11y-high-contrast .gear-card::before {
+  clip-path: none;
+}
+.a11y-high-contrast .gear-card::after {
+  background: var(--page);
+  clip-path: none;
+}
+.a11y-high-contrast .gear-card:is(.is-short, .is-blocked) .gear-display {
+  opacity: 1;
+}
+.a11y-high-contrast .gear-card :is(.gear-unit, .gear-note),
+.a11y-high-contrast .gear-slot-pick,
+.a11y-high-contrast .gear-slot-pick > small,
+.a11y-high-contrast .gear-ghost-name,
+.a11y-high-contrast .gear-stat-foot > small,
+.a11y-high-contrast .gear-wallet {
+  color: var(--ink);
+}
+.a11y-high-contrast :is(.gear-wallet > b, .gear-on) {
+  color: var(--score);
+}
+.a11y-high-contrast .gear-wallet {
+  border: 1px solid var(--ink);
+}
+.a11y-high-contrast :is(.gear-stat-plate, .gear-slot) {
+  border: 1px solid var(--ink);
+  border-top-width: 3px;
+  background: var(--page);
+  clip-path: none;
+}
+.a11y-high-contrast .gear-slot {
+  border-top-color: var(--slot-c);
+}
+.a11y-high-contrast .gear-slot-pick {
+  border: 0;
+}
+.a11y-high-contrast .gear-slot-pick[aria-pressed='true'] {
+  outline: 3px solid var(--score);
+  outline-offset: -4px;
+  background: none;
+}
+.a11y-high-contrast .gear-ghost {
+  background: var(--page);
+  outline: 2px dashed var(--score);
+  outline-offset: -5px;
+}
+@media (forced-colors: active) {
+  .gear-strip,
+  .gear-ghost > .gear-3d,
+  .gear-ghost > .ghost-stripes,
+  .gear-wallet::before,
+  .gear-h::before,
+  .gear-card::after {
+    display: none;
+  }
+  .gear-3d > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .gear-art {
+    stroke: CanvasText;
+  }
+  .gear-card::before {
+    border: 2px solid CanvasText;
+    border-top: 5px solid Highlight;
+    background: Canvas;
+    clip-path: none;
+  }
+  .gear-card:is(.is-short, .is-blocked) .gear-display {
+    opacity: 1;
+  }
+  .gear-wallet,
+  .gear-stat-plate,
+  .gear-slot {
+    border: 1px solid CanvasText;
+    clip-path: none;
+  }
+  .gear-slot {
+    border-top: 3px solid Highlight;
+  }
+  .gear-slot-tag::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .gear-slot-pick {
+    border: 0;
+  }
+  .gear-slot-pick[aria-pressed='true'] {
+    outline: 3px solid Highlight;
+    outline-offset: -4px;
+  }
+  .gear-ghost {
+    background: Canvas;
+    outline: 2px dashed Highlight;
+    outline-offset: -5px;
   }
 }

@@ -222,7 +222,7 @@ write templates over as many lines as you like. Put text from the save or the da
   is a `data-pv-slot` span that already exists (`data-pv-rest` is what it shows otherwise, `data-pv-as` makes the
   value an inline style, such as `ghostClip`'s clip of a bar's striped piece), and both are inside one `data-pv-scope`.
   `bindPreview(app)` in `main.js` listens for every page. A finger previews nothing (its tap is the press), and the
-  slots are decoration: a card's own name already says what it changes. Prep's sessions fill the stat plates and
+  slots are decoration: a card's own name already says what it changes. A pending piece of a bar or a slot is striped by the one class `.ghost-stripes` (`css/game.css`). Prep's sessions fill the stat plates, Gear's cards fill the loadout's, and
   Game day's plan cards fill the Ready plate; `tests/preview.test.js` checks the helper.
 - **Game day's way forward** (`views/tipoff.js`, `screens/game.js`): Tip off is the screen's one purple plate
   whenever a five can start, never greyed out. While steps remain (unused prep days, the press room, a break) a gold
@@ -369,7 +369,17 @@ write templates over as many lines as you like. Put text from the save or the da
   `scripts/art/gearModels.js` (`scripts/art/README.md` says how). A card shows the first frame; pointing at the card or
   focusing its button turns it once through the strip (not with reduced motion). High contrast and forced colours show the flat
   line drawing kept inside instead. The type follows the Staff page: italic capitals for names and the heading, each boost
-  a big number beside its stat's name, small spaced capitals for labels.
+  a big number beside its stat's name, small spaced capitals for labels. Each slot has one colour (`--slot-c`, set by
+  `data-slot` at the top of `gear.css` from the session tokens) on its cards' rims, its label and its loadout slot. A
+  card's foot is the shared buy plate: Buy and the cost, "Need N more" beside a plate the tokens do not cover, the
+  gold Owned stamp; `gearCard` is its model. A Gear plate that cannot be pressed is `aria-disabled` (`plateHtml`'s
+  `soft`), never `disabled`, so the keyboard still reaches it for the preview, and the action refuses the press. The
+  wallet stands beside the shop's heading. The filter is a segmented row (`GEAR_FILTERS`: everything, a slot, owned)
+  and an empty loadout slot is a button that sets it to its slot. A card previews the loadout while it is pointed at
+  or its button has the focus (`gearPreview`, through `preview.js`): its piece as a ghost in its slot and "→ 66 +2"
+  in the stat plates, a loss in red. The numbers are the engine's (`gearStats` in `src/gear.js`: the stats with a
+  piece worn), never the page's own sums, and the same words are the button's description for a screen reader.
+  `scripts/e2e/gear.mjs` checks all of it.
 
 - **The Staff page** (`views/staff.js`, `css/staff.css`): the three assistant coaches are character cards and the four
   program upgrades perk tiles, dark plates with cut corners that stay dark in light mode. **The office** behind the

@@ -127,13 +127,17 @@
   --h: 44px;
 }
 /* It cannot be pressed: the plate's rim is dashed and its words dimmed; the reason stands beside it. */
-.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)):disabled {
+.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)):is(
+    :disabled,
+    [aria-disabled='true']
+  ) {
   opacity: 1;
   color: var(--ink-3);
 }
-.secondary:where(
-    :not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)
-  ):disabled::before {
+.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)):is(
+    :disabled,
+    [aria-disabled='true']
+  )::before {
   border-style: dashed;
   background: none;
 }
@@ -212,14 +216,14 @@
   inset: -2px calc(var(--s) / 2 - 2px);
   background: var(--sec-shop);
 }
-.sf-buy:hover:not(:disabled) {
+.sf-buy:hover:not(:disabled, [aria-disabled='true']) {
   background: none;
   filter: none;
 }
-.sf-buy:hover:not(:disabled)::before {
+.sf-buy:hover:not(:disabled, [aria-disabled='true'])::before {
   background: color-mix(in srgb, var(--sec-shop) 78%, var(--art-ink));
 }
-.sf-buy:active:not(:disabled)::before {
+.sf-buy:active:not(:disabled, [aria-disabled='true'])::before {
   background: color-mix(in srgb, var(--sec-shop) 84%, var(--art-dark));
 }
 :is(.sf-buy, .sf-dismiss):focus-visible {
@@ -264,18 +268,19 @@
   background: var(--tier-gold);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--art-dark) 38%, transparent);
 }
-/* It cannot be pressed: the same plate in the card's own dark, its word and its cost dimmed but read. */
-.sf-buy:disabled {
+/* It cannot be pressed (disabled, or aria-disabled where the keyboard must still reach it): the same plate in the
+   card's own dark, its word and its cost dimmed but read. */
+.sf-buy:is(:disabled, [aria-disabled='true']) {
   opacity: 1;
   color: color-mix(in srgb, var(--art-ink) 74%, var(--art-plate));
 }
-.sf-buy:disabled::before {
+.sf-buy:is(:disabled, [aria-disabled='true'])::before {
   background: color-mix(in srgb, var(--art-ink) 13%, var(--art-plate));
 }
-.sf-buy:disabled > .sf-price {
+.sf-buy:is(:disabled, [aria-disabled='true']) > .sf-price {
   color: color-mix(in srgb, var(--tier-gold) 80%, var(--art-plate));
 }
-.sf-buy:disabled .sf-coin {
+.sf-buy:is(:disabled, [aria-disabled='true']) .sf-coin {
   background: color-mix(in srgb, var(--tier-gold) 80%, var(--art-plate));
 }
 /* Why: a small tag beside the plate. */

@@ -62,7 +62,6 @@ export default {
     },
     unequip: 'Desequipar',
     empty: 'Espacio vacío',
-    pickBelow: 'Compra o elige un objeto adquirido en la tienda.',
     shop: 'Tienda de equipo',
     all: 'Todo',
     owned: 'Inventario',
@@ -74,6 +73,11 @@ export default {
     bought: '{{item}} añadido al inventario. Elige un jugador y equípalo.',
     equipDone: '{{item}} equipado a {{name}}.',
     equipsOn: 'Se equipa a {{name}}',
+    browse: 'Ver en la tienda',
+    needMore: 'Faltan {{n}}',
+    preview: 'En {{name}}: {{changes}}',
+    change: '{{stat}} de {{from}} a {{to}}',
+    noChange: 'Sin cambios para {{name}}',
   },
   meta: {
     title: 'KANGS • El camino al campeonato',
@@ -434,7 +438,6 @@ export default {
       'Cada mejora se compra una sola vez. El precio y el efecto se muestran antes de comprar. Los partidos también cuestan fichas: el mantenimiento del asistente y los viajes a partidos fuera.',
     upgBudget:
       'Próximo partido: ganas {{lo}} fichas si pierdes o {{hi}} si ganas, tras pagar {{upkeep}} de mantenimiento del asistente y {{travel}} de viaje.',
-    upgBuy: 'Comprar · {{cost}} fichas',
     upgOwned: 'Comprada',
     hire: 'Contratar',
     buy: 'Comprar',

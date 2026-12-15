@@ -139,22 +139,51 @@ test('the gear page says a purchase will be equipped when the shown player has t
     { t } = await import('../src/i18n/index.js'),
     s = game(),
     p = s.players[0],
-    label = (html, key) =>
-      html.match(new RegExp(`data-action="gear-buy" data-key="${key}"[^>]*>([^<]*)</button>`))[1];
-  // the button stays short ("Buy · 180 tokens", one line on a phone); the equip note is a line of its own under it
+    card = (html, key) =>
+      html.match(new RegExp(`<article class="gear-card[^"]*" data-key="${key}".*?</article>`))[0];
+  // the plate stays short ("Buy" and its cost, one line on a phone); the equip note is a line of its own over it
   const note = (html, key) =>
-    html.match(
-      new RegExp(
-        `data-action="gear-buy" data-key="${key}"[^>]*>[^<]*</button>(<small class="gear-equips">[^<]*</small>)?`,
-      ),
-    )[1];
-  assert.equal(label(gearBody(s, p.id), 'courtshoes'), t('office.upgBuy', { cost: 180 }));
+    card(html, key).match(/<small class="gear-note gear-equips">[^<]*<\/small>/)?.[0];
+  assert.match(
+    card(gearBody(s, p.id), 'courtshoes'),
+    new RegExp(`<span class="sf-buy-w">${t('office.buy')}</span>`),
+  );
   assert.equal(
     note(gearBody(s, p.id), 'courtshoes'),
-    `<small class="gear-equips">${t('gear.equipsOn', { name: p.name })}</small>`,
+    `<small class="gear-note gear-equips">${t('gear.equipsOn', { name: p.name })}</small>`,
   );
   E.buyGear(s, 'courtshoes', p.id);
-  assert.equal(label(gearBody(s, p.id), 'speedshoes'), t('office.upgBuy', { cost: 260 }));
+  assert.match(card(gearBody(s, p.id), 'speedshoes'), /data-action="gear-buy" data-key="speedshoes"/);
   assert.equal(note(gearBody(s, p.id), 'speedshoes'), undefined, 'feet already taken: no equip note');
   assert.ok(!gearBody(s, s.players[1].id).includes('gear.'), 'no raw keys');
+});
+test('gearStats is what a game would use: the stats as they are, or with an item worn, and the save is never changed', () => {
+  const s = game(),
+    p = s.players[0];
+  p.skill = 64;
+  p.energy = 98;
+  p.morale = 72;
+  const frozen = JSON.stringify(s);
+  assert.deepEqual(E.gearStats(s, p), { skill: 64, energy: 98, morale: 72 }, 'nothing worn: the base stats');
+  assert.deepEqual(E.gearStats(s, p, 'courtshoes'), { skill: 66, energy: 98, morale: 72 });
+  assert.deepEqual(E.gearStats(s, p, 'speedshoes').energy, 100, 'capped at 100, as effectiveStat is');
+  assert.deepEqual(E.gearStats(s, p, 'focusband'), { skill: 65, energy: 98, morale: 75 });
+  assert.deepEqual(E.gearStats(s, p, 'no-such-item'), E.gearStats(s, p), 'an unknown item changes nothing');
+  assert.equal(JSON.stringify(s), frozen, 'asking never touches the save');
+  // every item, on a player who already wears something in each slot: the answer is what equipping then gives
+  E.buyGear(s, 'courtshoes', p.id);
+  E.buyGear(s, 'compression', p.id);
+  s.tokens = 5000;
+  for (const item of E.GEAR) {
+    const said = E.gearStats(s, p, item.key),
+      real = structuredClone(s),
+      q = real.players[0];
+    if (!real.gear.owned.includes(item.key)) E.buyGear(real, item.key);
+    E.equipGear(real, q.id, item.key);
+    assert.deepEqual(said, E.gearStats(real, q), item.key);
+    for (const k of E.GEAR_STATS) assert.equal(said[k], E.effectiveStat(real, q, k), `${item.key} ${k}`);
+  }
+  // replacing the shoes that gave skill loses that skill
+  assert.equal(E.gearStats(s, p, 'speedshoes').skill, 64);
+  assert.equal(E.gearStats(s, p).skill, 66);
 });

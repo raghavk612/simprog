@@ -245,10 +245,16 @@ test('the Shop lessons follow the Shop tabs in order, one line each', () => {
   }
 });
 test('the gear shop is wired: every button on it has a handler, and the player picker changes the page', () => {
-  const used = [...read('../src/gearView.js').matchAll(/data-action="([\w-]+)"/g)].map(m => m[1]),
-    ternary = /data-action="\$\{own \? '([\w-]+)' : '([\w-]+)'\}"/.exec(read('../src/gearView.js'));
-  for (const a of [...used, ...ternary.slice(1)]) assert.match(actions, new RegExp(`'${a}':`), a);
+  // written out in the markup, or handed to the shared buy plate as its action
+  const view = read('../src/gearView.js'),
+    used = [...view.matchAll(/data-action="([\w-]+)"/g), ...view.matchAll(/\baction: '([\w-]+)'/g)].map(
+      m => m[1],
+    );
+  for (const a of ['gear-buy', 'gear-equip', 'gear-remove', 'gear-filter'])
+    assert.ok(used.includes(a), `the page has ${a}`);
+  for (const a of used) assert.match(actions, new RegExp(`'${a}':`), a);
   assert.match(actions, /el\.id === 'gear-player'/);
+  assert.match(actions, /el\.id === 'gear-filter'/, 'the filter row changes the page too');
 });
 test('the judge demo and the lessons only use screens that exist', () => {
   const demo = [...CHAPTERS.map(c => c.view), ...TOPIC.map(p => p.view).filter(Boolean)];

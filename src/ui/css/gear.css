@@ -1,71 +1,72 @@
-/* The Gear page's 3D pieces (src/gear3d.js): each is one image strip of 24 turntable frames, shown one frame at a time.
-   At rest a card shows frame 0 (a three-quarter view); pointing at the card or focusing its button turns the piece once.
-   High contrast and forced colours show the flat line drawing kept inside instead. */
-.gear-art.gear-3d {
-  display: block;
-  overflow: hidden;
-  fill: none;
-  stroke: none;
+/* The Gear page (src/gearView.js): the loadout on a cut-corner panel beside the shop's cards, dark in both themes as
+   every game screen is. A card is a dark plate with two cut corners whose rim is its slot's colour; the same colour
+   is on the slot's label and on the loadout's slot, so a piece is found by colour as well as by name. The plates that
+   buy are the shared ones (plates.css); high contrast and forced colours are in a11y.css. */
+
+/* ---- One colour a slot ---- */
+.gear-layout [data-slot='feet'] {
+  --slot-c: var(--ses-defense);
 }
-.gear-strip {
-  display: block;
-  width: 2400%;
-  height: 100%;
-  background: var(--gear-strip) 0 0 / 100% 100% no-repeat;
+.gear-layout [data-slot='arm'] {
+  --slot-c: var(--ses-bond);
 }
-.gear-3d > svg {
-  display: none;
+.gear-layout [data-slot='head'] {
+  --slot-c: var(--ses-shooting);
 }
-.gear-display {
-  height: 140px;
+
+/* ---- The page: the loadout, the shorter column, pinned while the shop runs on ---- */
+.gear-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 14px;
+  align-items: start;
 }
-.gear-display .gear-3d {
-  width: 136px;
-  height: 136px;
+.gear-shop-col {
+  min-width: 0;
 }
-.gear-slot .gear-art.gear-3d {
-  width: 96px;
-  height: 96px;
+.gear-layout > .gear-loadout {
+  position: sticky;
+  top: 16px;
+  margin: 0;
 }
-/* one turn: frames 0 to 23, then back at rest on frame 0 */
-@keyframes gear-turn {
-  to {
-    transform: translateX(calc(-100% * 23 / 24));
+/* Three cards a row, fewer when the text size leaves a card less than its plate needs. */
+.gear-shop {
+  --card-min: calc(170px * var(--ts, 1) * var(--ls, 1));
+  --per-row: 3;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(var(--card-min), (100% - 10px * (var(--per-row) - 1)) / var(--per-row))), 1fr)
+  );
+  gap: 10px;
+}
+@media (max-width: 1150px) {
+  .gear-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gear-layout > .gear-loadout {
+    position: relative; /* not static: the panel's plate is laid against it (plates.css) */
+    top: 0;
   }
 }
-.gear-card:is(:hover, :focus-within) .gear-strip,
-.gear-slot.filled:is(:hover, :focus-within) .gear-strip {
-  animation: gear-turn 2.4s steps(24, jump-none);
-}
-.a11y-reduced-motion .gear-strip {
-  animation: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  .gear-strip {
-    animation: none !important;
-  }
-}
-html.a11y-high-contrast .gear-strip {
-  display: none;
-}
-html.a11y-high-contrast .gear-3d > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-@media (forced-colors: active) {
-  .gear-strip {
-    display: none;
-  }
-  .gear-3d > svg {
-    display: block;
-    width: 100%;
-    height: 100%;
+@media (max-width: 620px) {
+  .gear-shop {
+    --card-min: calc(150px * var(--ts, 1) * var(--ls, 1));
+    --per-row: 2;
   }
 }
 
-/* ---- The page's type, on the Staff page's scale (src/ui/css/staff.css): italic capitals for names and headings, a big
-   number beside a spaced stat name for each boost, small spaced capitals for labels, body text at 13 px in ink-2. ---- */
+/* ---- The shop's heading: its name, the wallet, then the filter on a row of its own ---- */
+.gear-shop-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin: 0 0 12px;
+}
+.gear-shop-heading > .gear-filters {
+  flex: 1 1 100%;
+}
 .gear-h {
   position: relative;
   margin: 0;
@@ -84,9 +85,241 @@ html.a11y-high-contrast .gear-3d > svg {
   background: var(--sec-shop);
   transform: skewX(calc(-1 * atan(var(--slant))));
 }
+/* The wallet: the tokens there are to spend, in gold on a dark slanted plate, as a price is. */
+.gear-wallet {
+  --h: calc(30px * var(--ts, 1) * var(--ls, 1));
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: var(--h);
+  margin: 0;
+  padding: 2px calc(var(--h) * var(--slant) + 12px);
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.gear-wallet::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--h) * var(--slant) / 2);
+  z-index: -1;
+  border: 1px solid color-mix(in srgb, var(--tier-gold) 45%, var(--art-dark));
+  background: var(--art-dark);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.gear-wallet > b {
+  color: var(--tier-gold);
+  font: 800 calc(19px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* ---- A slot's label: its colour as a slanted chip, then its name in that colour ---- */
+.gear-slot-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--slot-c);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.gear-slot-tag::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 12px;
+  background: var(--slot-c);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+
+/* ---- A card: the plate with its cut corners is the ::before (the rim, in the slot's colour, thick along the top)
+   and the ::after (the face), so the card stays a rectangle and a focus ring is never clipped ---- */
+.gear-card {
+  --cut: 14px;
+  --rim: color-mix(in srgb, var(--slot-c) 62%, var(--art-plate));
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px 16px 16px;
+  color: var(--art-ink);
+}
+.gear-card::before,
+.gear-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rim);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+  pointer-events: none;
+}
+.gear-card::after {
+  inset: 5px 2px 2px;
+  background: var(--art-plate);
+}
+.gear-card:is(:hover, :focus-within) {
+  --rim: var(--slot-c);
+}
+/* It cannot be bought now: the piece is dimmed, its words are not. */
+.gear-card:is(.is-short, .is-blocked) .gear-display {
+  opacity: 0.55;
+}
+.gear-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+/* On the player whose loadout shows: said in gold beside the slot's name. */
+.gear-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--tier-gold);
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.gear-on > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gear-card h3,
+.gear-slot h3,
+.gear-slot-name {
+  margin: 0;
+  font: italic 800 calc(23px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.gear-slot h3,
+.gear-slot-name {
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+}
+.gear-buff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin: 0;
+}
+.gear-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--sec-shop-text);
+}
+.gear-stat > b {
+  font: italic 800 calc(36px * var(--ts, 1) * var(--ls, 1)) / 0.9 var(--display);
+  letter-spacing: 0.01em;
+}
+.gear-unit {
+  color: var(--art-ink);
+  font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.gear-note,
+.gear-slot-pick > small {
+  color: var(--ink-2);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+}
+/* The plate that puts an owned piece on stands under the stamp, the width of the card. */
+.gear-card .gear-equip {
+  flex: 1 1 100%;
+}
+.gear-card [aria-disabled='true'] {
+  cursor: not-allowed;
+}
+.gear-none {
+  grid-column: 1 / -1;
+}
+.gear-none > p {
+  margin: 0;
+}
+
+/* ---- The pieces in 3D (src/gear3d.js): each is one image strip of 24 turntable frames, shown one frame at a time.
+   At rest a card shows frame 0 (a three-quarter view); pointing at the card or focusing its button turns the piece
+   once. ---- */
+.gear-art {
+  width: 88px;
+  height: 88px;
+  fill: none;
+  stroke: var(--art-ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.gear-art.gear-3d {
+  display: block;
+  overflow: hidden;
+  stroke: none;
+}
+.gear-strip {
+  display: block;
+  width: 2400%;
+  height: 100%;
+  background: var(--gear-strip) 0 0 / 100% 100% no-repeat;
+}
+.gear-3d > svg {
+  display: none;
+}
+.gear-display {
+  display: grid;
+  place-items: center;
+  height: 140px;
+}
+.gear-display .gear-3d {
+  width: 136px;
+  height: 136px;
+}
+.gear-slot .gear-art.gear-3d {
+  width: 96px;
+  height: 96px;
+}
+/* one turn: frames 0 to 23, then back at rest on frame 0 */
+@keyframes gear-turn {
+  to {
+    transform: translateX(calc(-100% * 23 / 24));
+  }
+}
+.gear-card:is(:hover, :focus-within) .gear-display .gear-strip,
+.gear-slot.filled:is(:hover, :focus-within) .gear-slot-body .gear-strip {
+  animation: gear-turn 2.4s steps(24, jump-none);
+}
+.a11y-reduced-motion .gear-strip {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gear-strip {
+    animation: none !important;
+  }
+}
+
+/* ---- The loadout ---- */
 .gear-loadout .eyebrow,
-.gear-card-top > span:first-child,
-.gear-stat-strip span,
+.gear-stat-k,
 .gear-who label {
   color: var(--ink-2);
   font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
@@ -102,46 +335,111 @@ html.a11y-high-contrast .gear-3d > svg {
   color: var(--ink-2);
   font: 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
 }
-.gear-stat-strip strong {
-  font: 800 calc(30px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+/* The loadout's name and its player list: side by side, the list under the name where the text size leaves no room. */
+.gear-loadout .office-heading {
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+.gear-loadout .gear-who {
+  flex: 1 1 auto;
+}
+/* The stat plates: three a row, fewer at the largest text. */
+.gear-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(96px * var(--ts, 1) * var(--ls, 1))), 1fr));
+  gap: 8px;
+  margin: 18px 0;
+}
+.gear-stat-plate {
+  --cut: 10px;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  padding: 9px 12px 10px;
+  border-top: 3px solid var(--plate-rim);
+  background: var(--art-dark);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+}
+.gear-stat-plate:has(.gear-diff[data-pv-tone='up']) {
+  border-top-color: var(--good);
+}
+.gear-stat-plate:has(.gear-diff[data-pv-tone='down']) {
+  border-top-color: var(--bad);
+}
+.gear-stat-plate > strong {
+  font: italic 800 calc(32px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
   font-variant-numeric: tabular-nums;
 }
-.gear-stat-strip small {
+/* Where the value comes from and, in the same cell, what a previewed card would make it: one hides while the other
+   shows, and both keep their room, so the page never moves under the pointer. */
+.gear-stat-foot {
+  display: grid;
+  align-content: start;
+  /* two lines of the pending figure: a narrow plate puts the change under the new value */
+  min-height: calc(36px * var(--ts, 1) * var(--ls, 1));
+  margin: 0;
+}
+.gear-stat-foot > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.gear-stat-foot > small {
   color: var(--ink-2);
   font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
 }
-.gear-card h3,
-.gear-slot h3 {
-  margin: 0;
-  font: italic 800 calc(23px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-}
-.gear-slot h3 {
-  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
-}
-.gear-buff {
+.gear-next {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 16px;
-  margin: 0;
+  gap: 0 8px;
+  align-content: start;
+  font: italic 800 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.gear-stat {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  color: var(--accent-ink);
+.gear-stat-plate:has(.gear-pend[data-pv-on]) .gear-stat-foot > small {
+  visibility: hidden;
 }
-.gear-stat > b {
-  font: italic 800 calc(36px * var(--ts, 1) * var(--ls, 1)) / 0.9 var(--display);
-  letter-spacing: 0.01em;
+.gear-diff[data-pv-tone='up'] {
+  color: var(--good);
 }
-.gear-unit {
-  color: var(--ink);
-  font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+.gear-diff[data-pv-tone='down'] {
+  color: var(--bad);
+}
+
+/* A slot: a dark plate under its colour. Empty, it is one button that shows the shop's pieces for it. */
+.gear-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(100px * var(--ts, 1) * var(--ls, 1))), 1fr));
+  gap: 8px;
+}
+.gear-slot {
+  --cut: 10px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 10px 14px;
+  border-top: 3px solid var(--slot-c);
+  background: var(--art-dark);
+  text-align: center;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+}
+.gear-slot.empty {
+  padding: 0;
+}
+.gear-slot-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.gear-slot .gear-buff {
+  justify-content: center;
 }
 .gear-slot .gear-stat > b {
   font-size: calc(26px * var(--ts, 1) * var(--ls, 1));
@@ -149,15 +447,85 @@ html.a11y-high-contrast .gear-3d > svg {
 .gear-slot .gear-unit {
   font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
 }
-.gear-card small,
-.gear-slot p {
-  color: var(--ink-2);
-  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+.gear-slot-pick {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 14px 10px 16px;
+  border: 1px dashed color-mix(in srgb, var(--slot-c) 55%, var(--art-dark));
+  border-top: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--art-ink);
+  text-align: center;
 }
-.gear-slot .gear-buff {
+.gear-slot-pick:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--slot-c) 10%, var(--art-dark));
+  filter: none;
+}
+.gear-slot-pick:focus-visible {
+  outline: 3px solid var(--art-focus);
+  outline-offset: -5px;
+}
+/* The slot the shop is showing: the selected tokens, never the purple. */
+.gear-slot-pick[aria-pressed='true'] {
+  border-style: solid;
+  border-color: var(--selected-line);
+  background: var(--selected-bg);
+}
+.gear-empty {
+  display: grid;
+  place-items: center;
+  height: 64px;
+  color: var(--slot-c);
+  font-size: calc(40px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1;
+}
+/* The ghost: the previewed card's piece where it would go, over whatever the slot holds, on the striped piece every
+   pending thing has (game.css .ghost-stripes). Shown only while a card is previewed. */
+.gear-ghost {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  display: none;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  background: var(--art-dark);
+  pointer-events: none;
 }
+.gear-ghost:has([data-pv-on]) {
+  display: flex;
+}
+.gear-ghost > .ghost-stripes {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--slot-c);
+  opacity: 0.3;
+}
+.gear-ghost > .gear-3d {
+  opacity: 0.85;
+}
+.gear-ghost-name {
+  color: var(--art-ink);
+  font: italic 800 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 650px) {
+  .gear-card {
+    padding: 16px 10px 12px;
+  }
   .gear-card h3 {
     font-size: calc(21px * var(--ts, 1) * var(--ls, 1));
   }
@@ -166,5 +534,12 @@ html.a11y-high-contrast .gear-3d > svg {
   }
   .gear-loadout h2 {
     font-size: calc(26px * var(--ts, 1) * var(--ls, 1));
+  }
+  .gear-display {
+    height: 116px;
+  }
+  .gear-display .gear-3d {
+    width: 112px;
+    height: 112px;
   }
 }
