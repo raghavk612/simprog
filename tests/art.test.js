@@ -23,14 +23,12 @@ const size = f => fs.statSync(new URL(`../public/images/ui/${f}`, import.meta.ur
 test('an empty state shows its render only while it is empty', () => {
   const s = season();
   assert.equal(emptyArt('season', s), 'empty-journal', 'no game played yet');
-  assert.equal(emptyArt('bracket', s), 'empty-bracket', 'a seed to show before the run');
+  assert.equal(emptyArt('bracket', s), null, 'the Bracket is a climb to a trophy plate: no render');
   s.results.push({ won: true, home: 50, away: 40, opponent: 'x', date: 'd' });
   assert.equal(emptyArt('season', s), null, 'a result is in the Journal');
   s.skills = ['corner'];
   assert.equal(emptyArt('skills', s), null, 'the Skill tree has no render');
   assert.equal(emptyArt('roster', s), null, 'no other page has one');
-  s.finished = true;
-  assert.equal(emptyArt('bracket', s), null, 'the bracket is real after the season');
 });
 
 test('the live game and replays hide the header, so they never fetch its render', () => {

@@ -4,7 +4,18 @@ import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { standingsRows } from '../src/ui/lists.js';
 import { standingsRank } from '../src/recap.js';
-import { seasonStrip, bracketSeed, railModel, RAIL_VIEWS } from '../src/ui/seasonModel.js';
+import { PREP } from '../src/prepPlan.js';
+import {
+  TILE_STATES,
+  tileState,
+  gameTiles,
+  climbModel,
+  qualifyGauge,
+  trailRows,
+  bracketSeed,
+  railModel,
+  RAIL_VIEWS,
+} from '../src/ui/seasonModel.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 const season = (difficulty = 'standard') => {
@@ -22,56 +33,292 @@ const playOne = s => {
   return s;
 };
 
-test('the season strip has one card per scheduled game, numbered 01.., with the opponent and home or away (but the next one)', () => {
+// A season with stand-in results: `won` says each played game's outcome, oldest first.
+const played = (won, { finished = false } = {}) => {
   const s = season();
-  const strip = seasonStrip(s);
-  assert.equal(strip.length, s.schedule.length);
-  assert.equal(strip.length, 17, 'the JV season the game starts with');
+  s.results = won.map((w, i) => ({
+    ...s.schedule[i],
+    won: w,
+    home: w ? 60 : 40,
+    away: w ? 40 : 60,
+    week: i,
+    line: {},
+    box: {},
+    events: [],
+    ripples: [],
+  }));
+  s.week = won.length;
+  s.wins = won.filter(Boolean).length;
+  s.losses = won.length - s.wins;
+  s.finished = finished;
+  return s;
+};
+const many = (n, w) => Array.from({ length: n }, () => w);
+
+test('a tile’s state is one of six, read from the result, the week and the run: the tile-state model', () => {
+  assert.deepEqual(TILE_STATES, ['won', 'lost', 'next', 'upcoming', 'out', 'missed']);
+  const r = { won: true },
+    l = { won: false };
+  assert.equal(tileState({ result: r }), 'won');
+  assert.equal(tileState({ result: l }), 'lost');
+  assert.equal(tileState({ result: l, runStatus: 'lost' }), 'lost', 'a result outranks the run’s word');
+  assert.equal(tileState({ isNext: true }), 'next');
+  assert.equal(tileState({}), 'upcoming');
+  assert.equal(tileState({ over: true }), 'out', 'a season that ended early leaves its games unplayed');
+  assert.equal(tileState({ over: true, runStatus: 'missed' }), 'missed');
+  assert.equal(tileState({ runStatus: 'out' }), 'out');
+  assert.equal(tileState({ runStatus: 'upcoming' }), 'upcoming');
+  assert.equal(tileState({ runStatus: 'next', isNext: true }), 'next');
+});
+test('one tile per scheduled game, numbered 01.., each with its opponent, home or away and its date', () => {
+  const s = season(),
+    { tiles } = gameTiles(s);
+  assert.equal(tiles.length, s.schedule.length);
   assert.deepEqual(
-    strip.map(c => c.n),
+    tiles.map(c => c.n),
     s.schedule.map((_, i) => String(i + 1).padStart(2, '0')),
   );
-  strip.forEach((c, i) => {
-    if (c.status === 'next') return; // the rail names it (next test)
+  tiles.forEach((c, i) => {
+    assert.equal(c.index, i);
     assert.equal(c.opponent, s.schedule[i].opponent);
     assert.equal(c.home, !!s.schedule[i].home);
     assert.equal(c.date, s.schedule[i].date);
   });
-  assert.equal(seasonStrip(season('rookie')).length, season('rookie').schedule.length);
+  assert.equal(gameTiles(season('rookie')).tiles.length, season('rookie').schedule.length);
 });
-test('before a game is played the first card is next and every other is still to come, with no result', () => {
-  const strip = seasonStrip(season());
-  assert.equal(strip[0].status, 'next');
-  assert.ok(strip.slice(1).every(c => c.status === 'left'));
-  assert.ok(strip.every(c => c.result === null));
+test('before a game is played the first tile is next and every other is upcoming, with no score', () => {
+  const { tiles } = gameTiles(season());
+  assert.equal(tiles[0].state, 'next');
+  assert.ok(tiles.slice(1).every(c => c.state === 'upcoming'));
+  assert.ok(tiles.every(c => c.score === null && c.forfeit === false));
 });
-test('the next card names no opponent, venue or date: the rail beside it says them (once, with the scouting)', () => {
-  const s = season(),
-    next = seasonStrip(s).find(c => c.status === 'next');
-  assert.deepEqual([next.opponent, next.home, next.date], [null, null, null]);
-  assert.equal(
-    railModel(s, 'season').next.name,
-    s.schedule[s.week].opponent,
-    'the rail carries it on Journal',
-  );
-  assert.ok(railModel(s, 'season').next.time !== undefined && 'record' in railModel(s, 'season').next);
-});
-test('a played game shows its result (won, the Kangs score first)', () => {
+test('a played game shows its result (the Kangs’ score first), and the game after it is the one next', () => {
   const s = playOne(season());
-  const strip = seasonStrip(s),
+  const { tiles } = gameTiles(s),
     r = s.results[0];
-  assert.equal(strip[0].status, 'played');
-  assert.deepEqual(strip[0].result, { won: r.won, for: r.home, against: r.away });
-  assert.equal(strip[1].status, 'next');
-  assert.equal(strip.filter(c => c.status === 'next').length, 1);
+  assert.equal(tiles[0].state, r.won ? 'won' : 'lost');
+  assert.deepEqual(tiles[0].score, { for: r.home, against: r.away });
+  assert.equal(tiles[1].state, 'next');
+  assert.equal(tiles.filter(c => c.state === 'next').length, 1);
 });
-test('a finished season has no next card, even when it ended early', () => {
+test('a forfeit is a loss, 0–2, that says it is a forfeit', () => {
+  const s = played([true, false]);
+  s.results[1] = {
+    ...s.results[1],
+    ...E.FORFEIT_SCORE,
+    forfeit: { eligible: 4, gpa: 8, injured: 0, tired: 0 },
+  };
+  const tile = gameTiles(s).tiles[1];
+  assert.equal(tile.state, 'lost');
+  assert.equal(tile.forfeit, true);
+  assert.deepEqual(tile.score, { for: E.FORFEIT_SCORE.home, against: E.FORFEIT_SCORE.away });
+});
+test('the run’s divider stands where the engine starts the run, whatever the season’s length', () => {
+  for (const s of [season(), season('rookie')]) {
+    const P = E.seasonPlan(s),
+      m = gameTiles(s);
+    assert.equal(m.runAt, P.cut);
+    assert.equal(m.runAt, s.schedule.length - E.runBracket(s).rounds.length);
+    assert.deepEqual(
+      m.tiles.map(c => c.run),
+      s.schedule.map((_, i) => i >= P.cut),
+    );
+    assert.deepEqual(
+      m.tiles.filter(c => c.run).map(c => c.round),
+      E.runBracket(s).rounds.map(r => r.round),
+    );
+    assert.ok(m.tiles.filter(c => !c.run).every(c => c.round === null));
+  }
+  const short = season();
+  short.schedule = short.schedule.slice(0, 9);
+  assert.equal(gameTiles(short).runAt, E.seasonPlan(short).cut, 'a shorter schedule moves it');
+});
+test('a season that ends early: a lost run game leaves the rest out, a missed gate leaves the run missed', () => {
+  const s0 = season(),
+    P = E.seasonPlan(s0);
+  const out = played([...many(P.cut, true), false], { finished: true }),
+    a = gameTiles(out).tiles;
+  assert.equal(a[P.cut].state, 'lost');
+  assert.ok(a.slice(P.cut + 1).every(c => c.state === 'out'));
+  assert.ok(!a.some(c => c.state === 'next'));
+  const missed = played(many(P.cut, false), { finished: true }),
+    b = gameTiles(missed).tiles;
+  assert.ok(b.slice(P.cut).every(c => c.state === 'missed'));
+  const early = season();
+  early.week = 3;
+  early.finished = true;
+  assert.ok(
+    gameTiles(early)
+      .tiles.slice(0, P.cut)
+      .every(c => c.state === 'out'),
+    'a save that says it is over shows no game as still to come',
+  );
+});
+test('the climb is the run’s tiles, bottom rung first, with the trophy’s state', () => {
+  const s0 = season(),
+    P = E.seasonPlan(s0),
+    runLength = E.runBracket(s0).rounds.length;
+  let c = climbModel(s0);
+  assert.equal(c.rungs.length, runLength);
+  assert.deepEqual(
+    c.rungs.map(r => r.state),
+    many(runLength, 'upcoming'),
+  );
+  assert.deepEqual(
+    c.rungs.map(r => r.index),
+    Array.from({ length: runLength }, (_, i) => P.cut + i),
+  );
+  assert.equal(c.trophy, 'ahead');
+  const inRun = played([...many(P.cut, true), true]);
+  c = climbModel(inRun);
+  assert.deepEqual(
+    c.rungs.map(r => r.state),
+    ['won', 'next', ...many(runLength - 2, 'upcoming')],
+  );
+  const champ = played(many(s0.schedule.length, true), { finished: true });
+  champ.champion = true;
+  assert.equal(climbModel(champ).trophy, 'won');
+  assert.ok(climbModel(champ).rungs.every(r => r.state === 'won'));
+  const lost = played([...many(P.cut, true), false], { finished: true });
+  assert.equal(climbModel(lost).trophy, 'lost');
+});
+test('the qualifying gauge’s numbers are the engine’s: wins of the gate, games left, the cut line’s place', () => {
+  const s0 = season(),
+    P = E.seasonPlan(s0);
+  let g = qualifyGauge(s0);
+  assert.deepEqual(g, {
+    state: 'open',
+    wins: 0,
+    need: P.need,
+    of: P.cut,
+    played: 0,
+    left: P.cut,
+    fill: 0,
+    line: P.need / P.cut,
+  });
+  const three = played([true, false, true]);
+  g = qualifyGauge(three);
+  assert.deepEqual(
+    [g.state, g.wins, g.need, g.played, g.left],
+    ['open', 2, E.runBracket(three).need, 3, P.cut - 3],
+  );
+  assert.equal(g.fill, 2 / P.cut);
+  const clinched = played(many(P.need, true));
+  assert.equal(qualifyGauge(clinched).state, 'qualified');
+  assert.equal(
+    qualifyGauge(clinched).fill,
+    qualifyGauge(clinched).line,
+    'the fill reaches the line as the gate is met',
+  );
+  const failed = played(many(P.cut, false), { finished: true });
+  assert.deepEqual(
+    [qualifyGauge(failed).state, qualifyGauge(failed).left, qualifyGauge(failed).fill],
+    ['failed', 0, 0],
+  );
+  // a run game never counts toward the gate, and the fill never passes the gauge's end
+  const run = played([...many(P.cut, true), true]);
+  assert.deepEqual([qualifyGauge(run).wins, qualifyGauge(run).left, qualifyGauge(run).fill], [P.cut, 0, 1]);
+  const longer = season('rookie');
+  assert.equal(qualifyGauge(longer).need, E.seasonPlan(longer).need);
+  assert.equal(climbModel(s0).gauge.need, P.need, 'the climb carries it as its bottom rung');
+});
+test('the climb’s projected seed is the Standings page’s place, until the run is real', () => {
+  const s = playOne(season());
+  assert.deepEqual(climbModel(s).seed, bracketSeed(s));
+  s.week = E.seasonPlan(s).cut;
+  assert.equal(climbModel(s).seed, null);
+});
+test('the decision trail has one row per played game, newest first, with the week now on top once it has a decision', () => {
+  const fresh = season();
+  assert.deepEqual(trailRows(fresh), []);
   const s = season();
-  s.week = 9;
-  s.finished = true;
-  const strip = seasonStrip(s);
-  assert.ok(!strip.some(c => c.status === 'next'));
-  assert.equal(strip.filter(c => c.status === 'played').length, 9);
+  E.endBreak(s);
+  s.pendingEvent = null;
+  E.train(s, 'shooting');
+  E.train(s, 'shooting');
+  E.scout(s);
+  let rows = trailRows(s);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].state, 'next');
+  assert.equal(rows[0].index, 0);
+  assert.deepEqual(rows[0].sessions, [
+    { key: 'shooting', n: 2 },
+    { key: 'film', n: 1 },
+  ]);
+  assert.deepEqual([rows[0].plan, rows[0].budget, rows[0].score], [null, null, null]);
+  E.autoLineup(s);
+  E.startMatch(s);
+  while (s.match) E.possession(s);
+  rows = trailRows(s);
+  const r = s.results[0],
+    budget = s.log.find(l => l.k === 'budget');
+  assert.equal(rows.length, 1, 'no row for a week with no decision yet');
+  assert.equal(rows[0].state, r.won ? 'won' : 'lost');
+  assert.equal(rows[0].opponent, r.opponent);
+  assert.deepEqual(rows[0].score, { for: r.home, against: r.away });
+  assert.deepEqual(rows[0].plan, { tactic: 'balanced', pace: 'steady' }, 'what every game starts on');
+  assert.equal(rows[0].budget.net, budget.p.net);
+  assert.equal(rows[0].budget.entry, budget);
+  assert.equal(rows[0].sessions.length, 2);
+  assert.ok(
+    rows[0].more.every(l => !['train', 'scout', 'tipoff', 'result', 'budget'].includes(l.k)),
+    'what a plate says is not listed again',
+  );
+  E.train(s, 'bond');
+  rows = trailRows(s);
+  assert.deepEqual(
+    rows.map(x => x.index),
+    [1, 0],
+  );
+});
+test('a row’s plan is the last one called in that game', () => {
+  const s = playOne(season());
+  const w = s.results[0].week + 1;
+  // the log is newest first
+  s.log.unshift({ week: w, text: '', k: 'adjustTactic', p: { q: 1, tactic: 'zone' } });
+  s.log.unshift({ week: w, text: '', k: 'advicePace', p: { pace: 'fast' } });
+  s.log.unshift({ week: w, text: '', k: 'adjustTactic', p: { q: 3, tactic: 'pressure' } });
+  const row = trailRows(s)[0];
+  assert.deepEqual(row.plan, { tactic: 'pressure', pace: 'fast' });
+  assert.ok(row.more.every(l => !/^(adjust|advice)/.test(l.k)));
+});
+test('a save’s log is data: a session Prep does not know is no plate, and a budget that is no number is left out', () => {
+  const s = playOne(season());
+  const w = s.results[0].week + 1;
+  s.log.unshift({ week: w, text: '', k: 'train', p: { plan: 'x);color:red' } });
+  s.log.find(l => l.k === 'budget').p.net = '<b>';
+  const row = trailRows(s)[0];
+  assert.ok(row.sessions.every(x => PREP.includes(x.key)));
+  assert.equal(row.budget, null);
+});
+test('a forfeit’s row is a loss with no plan and no budget: nothing was played', () => {
+  const s = season();
+  E.endBreak(s);
+  s.pendingEvent = null;
+  s.players.forEach(p => (p.gpa = 1));
+  E.startMatch(s);
+  assert.ok(s.results[0]?.forfeit, 'the game was forfeited');
+  const row = trailRows(s)[0];
+  assert.equal(row.state, 'lost');
+  assert.equal(row.forfeit, true);
+  assert.deepEqual([row.plan, row.budget], [null, null]);
+  assert.ok(
+    row.more.every(l => l.k !== 'forfeit'),
+    'the row says the forfeit itself',
+  );
+});
+test('a game whose decisions the log no longer holds keeps its result and its prep, and guesses nothing', () => {
+  const s = playOne(playOne(season()));
+  const first = s.results[0];
+  first.ripples = [{ week: 0, k: 'train', p: { plan: 'study' } }];
+  // the log is full and has dropped all but one of the first game's entries
+  s.log = [...s.log.filter(l => l.week > 1), s.log.find(l => l.week === 1 && l.k === 'tipoff')];
+  while (s.log.length < E.LOG_MAX) s.log.unshift({ week: 2, text: 'x' });
+  const row = trailRows(s).find(x => x.index === 0);
+  assert.deepEqual(row.score, { for: first.home, against: first.away });
+  assert.deepEqual(row.sessions, [{ key: 'study', n: 1 }], 'from what the result kept');
+  assert.deepEqual([row.plan, row.budget, row.more], [null, null, []]);
+  assert.ok(trailRows(s).find(x => x.index === 1).plan, 'the game the log still holds has its plan');
 });
 test('your seed if the season ended today is the Standings page’s own place, shown only before the run', () => {
   const s = playOne(season());

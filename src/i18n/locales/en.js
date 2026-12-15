@@ -674,7 +674,6 @@ export default {
     newSeason: 'Start a new season',
     export: 'Export this season',
     results: 'Your results',
-    scoreboard: 'Results',
     replay: 'Replay',
     noGames: 'Play your opening game to start your story.',
     table: 'League table',
@@ -701,6 +700,11 @@ export default {
     },
     forfeit: 'Forfeit',
     why: 'See why',
+    budget: 'Budget',
+    more: {
+      one: '{{n}} more decision',
+      other: '{{n}} more decisions',
+    },
   },
   ending: {
     won: 'You brought it home.',
@@ -1765,7 +1769,6 @@ export default {
     },
   },
   bracket: {
-    kicker: 'The bracket',
     aria: 'Bracket for the final run',
     round: { 0: 'Round 1', 1: 'Quarterfinal', 2: 'Semifinal', 3: 'Final' },
     open: 'Qualifying: {{need}} wins are needed in the first {{cut}} games. You have {{w}} after {{played}}.',
@@ -1781,9 +1784,18 @@ export default {
       forfeit: 'Forfeit {{h}}–{{a}}',
     },
     item: 'Round {{r}}: {{opp}}, {{status}}',
-    title: 'Playoff bracket',
     seed: 'Your seed if the season ended today',
     seedOf: 'of {{n}}',
+    gauge: '{{w}} / {{need}} wins',
+    left: {
+      one: '{{n}} left',
+      other: '{{n}} left',
+    },
+    qualify: 'Qualifying',
+    in: 'Qualified',
+    notIn: 'Did not qualify',
+    trophy: 'Championship',
+    lifted: 'Won',
   },
   ev: {
     walkon: {

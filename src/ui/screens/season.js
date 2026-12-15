@@ -1,12 +1,12 @@
-// The Season tab: the journal (results and the decision trail), the final-run bracket and the real team data. A
-// finished season adds the report card. The Standings page is screens/standings.js.
+// The Season tab: the journal (the goals, the season game by game and the decision trail), the final run's climb and
+// the real team data. A finished season adds the report card. The Standings page is screens/standings.js.
 import * as E from '../../engine.js';
 import { tu, t, counted, formatDate, formatNumber, formatDateTime } from '../../i18n/index.js';
-import { logText, tv } from '../../narrative.js';
-import { state, teamLabel, stages, plan, data, lvl, hasScore, teamName, setData, sorts } from '../store.js';
+import { tv } from '../../narrative.js';
+import { state, teamLabel, stages, data, lvl, hasScore, teamName, setData, sorts } from '../store.js';
 import { sortRows, sortHead, yearRank, heightInches } from '../lists.js';
 import { html, esc, btn, oppBadge, header, LOGO_WHITE, pill } from '../markup.js';
-import { seasonStrip, bracketSeed } from '../seasonModel.js';
+import { gameTiles, trailRows, climbModel, seasonPhases } from '../seasonModel.js';
 import { withRail } from '../rail.js';
 import { emptyArt, emptyPicture } from '../art.js';
 import { notify } from '../toast.js';
@@ -14,26 +14,25 @@ import { $ } from '../page.js';
 import { stage, render } from '../shell.js';
 import { clearPreviews } from './landing.js';
 import { goalsCardHtml, goalsListHtml, goalsCount } from '../views/goals.js';
+import { stripHtml, trailHtml } from '../views/journal.js';
+import { climbHtml, phasesHtml } from '../views/climb.js';
 import { reportImageOps, REPORT_IMAGE } from '../views/reportImage.js';
 import { seasonGoals } from '../../goals.js';
 
 let dataLevel = null; // the level shown on the data page; defaults to the one being coached
 
-// Season code card in the journal, and copying it.
-function codeCard() {
+// The season code, a footnote under the Bracket, and copying it.
+function codeNote() {
   const c = E.seasonCode(state);
   return html`
-    <section class="card season-code">
-      <span class="eyebrow">${tu('code.kicker')}</span>${
+    <p class="sn-code">
+      <span class="sn-l">${tu('code.kicker')}</span>${
         c
           ? html`
-            <p>${t('code.body')}</p>
-            <div class="code-row">
-              <code class="code-box" id="season-code">${esc(c)}</code>${btn(t('code.copy'), 'copy-code', 'secondary small', `data-code="${esc(c)}"`)}
-            </div>`
-          : `<p class="muted">${t('code.unavailable')}</p>`
+            <code class="code-box" id="season-code">${esc(c)}</code>${btn(t('code.copy'), 'copy-code', 'secondary small', `data-code="${esc(c)}"`)}<span class="sn-code-what">${t('code.body')}</span>`
+          : `<span class="sn-code-what">${t('code.unavailable')}</span>`
       }
-    </section>`;
+    </p>`;
 }
 export async function copyCode(c) {
   try {
@@ -51,76 +50,11 @@ export async function copyCode(c) {
     notify(t('code.failed'), { type: 'info' });
   }
 }
-// The final run drawn as a bracket: four win-or-go-home rounds that fill in as games are played.
-function bracket() {
-  const B = E.runBracket(state),
-    seed = bracketSeed(state);
-  const gate =
-    B.gate === 'qualified'
-      ? t('bracket.qualified', { w: B.wins, need: B.need })
-      : B.gate === 'failed'
-        ? t('bracket.failed', { w: B.wins, cut: B.cut, need: B.need })
-        : t('bracket.open', { w: B.wins, need: B.need, cut: B.cut, played: B.played });
-  return html`
-    <section class="card bracket-card${seed ? ' skeleton' : ''}" aria-labelledby="bracket-h">
-      <div class="bracket-top">
-        <div>
-          <span class="eyebrow">${tu('bracket.kicker')}</span>
-          <h2 id="bracket-h">${t('bracket.title')}</h2>
-          <p class="bracket-gate ${B.gate}">${gate}</p>
-        </div>
-        ${
-          seed
-            ? html`
-              <div class="bracket-seed">
-                <strong>${seed.seed}</strong>
-                <p>${t('bracket.seed')}<small>${t('bracket.seedOf', { n: seed.of })}</small></p>
-              </div>
-              ${emptyPicture(emptyArt('bracket', state), 'empty-art bracket-art', '(max-width: 620px)')}`
-            : ''
-        }
-      </div>
-      <ol class="bracket" aria-label="${esc(t('bracket.aria'))}">
-        ${B.rounds
-          .map((r, i) => {
-            const status = t(`bracket.status.${r.forfeit ? 'forfeit' : r.status}`, { h: r.home, a: r.away });
-            return html`
-              <li class="round ${r.status}" aria-label="${esc(t('bracket.item', { r: i + 1, opp: r.opponent, status }))}">
-                <span class="round-name">${t(`bracket.round.${i}`)}</span><b>${oppBadge(r.opponent)}${esc(r.opponent)}</b><small>${esc(formatDate(r.date))}${r.time ? ` · ${esc(r.time)}` : ''}</small><em>${status}</em>
-              </li>`;
-          })
-          .join('')}
-      </ol>
-    </section>`;
-}
-// The season game by game (seasonModel.js seasonStrip): played games with their result, the next one marked, the rest
-// ghosted. Two rows on a desktop; one row that scrolls sideways on a phone (shell.js keeps the next game in view).
-function strip() {
-  const cards = seasonStrip(state);
-  return html`
-    <section class="card strip-wrap" aria-labelledby="strip-h">
-      <h2 id="strip-h">${t('strip.title')}</h2>
-      <ol class="season-strip" style="--strip-cols:${Math.ceil(cards.length / 2)}">
-        ${cards
-          .map(
-            c => html`
-              <li class="strip-card ${c.status}${c.result ? (c.result.won ? ' sc-win' : ' sc-loss') : ''}">
-                <span class="sc-num" aria-hidden="true">${c.n}</span><span class="sr-only">${t('journal.gameN', { n: +c.n })}</span>${
-                  c.status === 'next'
-                    ? `<span class="sc-res sc-next">${t('scorebug.next')}</span>`
-                    : `<b class="sc-opp" title="${esc(c.opponent)}">${esc(c.opponent)}</b><span class="sc-tag">${t(c.home ? 'game.homeGame' : 'game.awayGame')}</span>${
-                        c.result
-                          ? `<span class="sc-res"><b aria-hidden="true">${c.result.won ? 'W' : 'L'}</b><span class="sr-only">${t(c.result.won ? 'result.win' : 'result.loss')}</span> ${c.result.for}–${c.result.against}${c.result.forfeit ? ` · ${t('journal.forfeit')}` : ''}</span>`
-                          : `<span class="sc-res sc-date">${esc(formatDate(c.date))}</span>`
-                      }`
-                }
-              </li>`,
-          )
-          .join('')}
-      </ol>
-    </section>`;
-}
+// The Journal: the goals as reward plates (a finished season's summary and report card in their place), the season
+// game by game as state-coded tiles with the run's divider, and the decision trail, one row a game. A played game's
+// tile and its row open the same result; pointing at either lights the other (seasonLink.js).
 export function journal() {
+  const rows = trailRows(state);
   return withRail(
     'season',
     header(t('nav.season'), t('journal.intro')),
@@ -140,43 +74,37 @@ export function journal() {
             ${reportCard()}`
           : goalsCardHtml(state)
       }
-      ${strip()}
-      <div class="cards two journal-cols">
-        <section class="card journal-results">
-          <h2>${t('journal.scoreboard')}</h2>
-          <div class="fit-scroll" tabindex="0">
-            ${emptyPicture(emptyArt('season', state), 'empty-art journal-art')}
-            ${state.results.map((r, i) => `<button class="result-row" data-action="result" data-index="${i}"><b class="${r.won ? 'win' : 'loss'}">${r.won ? 'W' : 'L'}<span class="sr-only"> ${r.won ? t('result.win') : t('result.loss')}</span></b><span>${esc(r.opponent)}<small>${esc(formatDate(r.date))}${r.forfeit ? ` · ${t('journal.forfeit')}` : ''}</small></span><strong>${r.home}–${r.away}</strong><span>${t(r.forfeit ? 'journal.why' : 'journal.replay')}</span></button>`).join('') || `<p>${t('journal.noGames')}</p>`}
-          </div>
-        </section>
-        <section class="card">
-          <h2>${t('journal.trail')}</h2>
-          <div class="journal-log">
-            ${state.log.map(l => `<p><small>${tu('journal.gameN', { n: l.week })}</small>${esc(logText(l))}</p>`).join('') || `<p>${t('journal.trailEmpty')}</p>`}
-          </div>
-        </section>
-      </div>`,
+      <section class="card sn-games" aria-labelledby="strip-h">
+        <h2 id="strip-h">${t('strip.title')}</h2>
+        ${stripHtml(gameTiles(state), { runName: stages().run })}
+      </section>
+      <section class="card sn-trail" aria-labelledby="trail-h">
+        <h2 id="trail-h">${t('journal.trail')}</h2>
+        ${
+          rows.length
+            ? trailHtml(rows)
+            : html`
+              ${emptyPicture(emptyArt('season', state), 'empty-art journal-art')}
+              <p>${t('journal.noGames')}</p>
+              <p class="muted">${t('journal.trailEmpty')}</p>`
+        }
+      </section>`,
   );
 }
+// The Bracket: the season's phases as three plates, the run as a climb to the trophy with the qualifying gauge under
+// it (views/climb.js), and the season code as a footnote.
 export function bracketView() {
+  const label = { regular: t('journal.regular'), ...stages() };
   return withRail(
     'bracket',
     header(t('nav.bracket')),
     html`
-      <div class="season-path" aria-label="${esc(t('journal.path'))}">
-        ${(P => [
-          ['01', t('journal.regular'), state.week < P.stretch],
-          ['02', stages().stretch, state.week >= P.stretch && state.week < P.cut],
-          ['03', stages().run, state.week >= P.cut],
-        ])(plan())
-          .map(
-            ([n, l, cur], i) =>
-              `${i ? '<i aria-hidden="true">→</i>' : ''}<span class="${cur ? 'current' : ''}"${cur ? ' aria-current="step"' : ''}>${n} / ${l}</span>`,
-          )
-          .join('')}
-      </div>
-      ${bracket()}
-      ${codeCard()}`,
+      ${phasesHtml(
+        seasonPhases(state).map(p => ({ ...p, label: label[p.key] })),
+        t('journal.path'),
+      )}
+      ${climbHtml(climbModel(state), { runName: stages().run })}
+      ${codeNote()}`,
   );
 }
 // The season report card, with the working behind the grade shown so it can be questioned.

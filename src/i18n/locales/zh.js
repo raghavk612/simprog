@@ -631,7 +631,6 @@ export default {
     newSeason: '开始新赛季',
     export: '导出本赛季',
     results: '你的比赛结果',
-    scoreboard: '比赛结果',
     replay: '回放',
     noGames: '打完你的首场比赛，开启你的故事。',
     table: '联赛积分榜',
@@ -657,6 +656,11 @@ export default {
     },
     forfeit: '弃权',
     why: '查看原因',
+    budget: '预算',
+    more: {
+      one: '另有 {{n}} 项决策',
+      other: '另有 {{n}} 项决策',
+    },
   },
   ending: {
     won: '你把冠军带回了家。',
@@ -1791,7 +1795,6 @@ export default {
     },
   },
   bracket: {
-    kicker: '对阵图',
     aria: '最后冲刺的对阵图',
     round: { 0: '第一轮', 1: '四分之一决赛', 2: '半决赛', 3: '决赛' },
     open: '晋级条件：前 {{cut}} 场需要赢 {{need}} 场。打了 {{played}} 场，目前赢了 {{w}} 场。',
@@ -1807,9 +1810,18 @@ export default {
       forfeit: '弃权 {{h}}–{{a}}',
     },
     item: '第 {{r}} 轮：{{opp}}，{{status}}',
-    title: '季后赛对阵图',
     seed: '如果赛季今天结束，你的种子排位',
     seedOf: '共 {{n}} 队',
+    gauge: '{{w}} / {{need}} 胜',
+    left: {
+      one: '还剩 {{n}} 场',
+      other: '还剩 {{n}} 场',
+    },
+    qualify: '晋级资格',
+    in: '已晋级',
+    notIn: '未能晋级',
+    trophy: '冠军',
+    lifted: '已夺冠',
   },
   ev: {
     walkon: {

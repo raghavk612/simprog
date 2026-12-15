@@ -667,7 +667,6 @@ export default {
     newSeason: '新しいシーズンを始める',
     export: 'このシーズンをエクスポート',
     results: 'あなたの試合結果',
-    scoreboard: '試合結果',
     replay: 'リプレイ',
     noGames: '最初の試合をプレーして、あなたの物語を始めましょう。',
     table: 'リーグ順位表',
@@ -694,6 +693,11 @@ export default {
     },
     forfeit: '没収試合',
     why: '理由を見る',
+    budget: '予算',
+    more: {
+      one: 'ほか{{n}}件の決断',
+      other: 'ほか{{n}}件の決断',
+    },
   },
   ending: {
     won: 'あなたが優勝を持ち帰った。',
@@ -1925,7 +1929,6 @@ export default {
     },
   },
   bracket: {
-    kicker: 'トーナメント表',
     aria: '最終ランのトーナメント表',
     round: { 0: '1回戦', 1: '準々決勝', 2: '準決勝', 3: '決勝' },
     open: '予選：最初の{{cut}}試合で{{need}}勝が必要です。{{played}}試合を終えて{{w}}勝です。',
@@ -1941,9 +1944,18 @@ export default {
       forfeit: '没収試合 {{h}}–{{a}}',
     },
     item: '第{{r}}ラウンド：{{opp}}、{{status}}',
-    title: 'プレーオフのトーナメント表',
     seed: '今日シーズンが終わった場合のシード',
     seedOf: '{{n}}チーム中',
+    gauge: '{{w}} / {{need}} 勝',
+    left: {
+      one: '残り{{n}}試合',
+      other: '残り{{n}}試合',
+    },
+    qualify: '予選',
+    in: '予選通過',
+    notIn: '予選敗退',
+    trophy: '優勝',
+    lifted: '優勝',
   },
   ev: {
     walkon: {

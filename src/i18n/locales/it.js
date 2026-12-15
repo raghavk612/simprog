@@ -682,7 +682,6 @@ export default {
     newSeason: 'Inizia una nuova stagione',
     export: 'Esporta questa stagione',
     results: 'I tuoi risultati',
-    scoreboard: 'Risultati',
     replay: 'Rivedi',
     noGames: 'Gioca la tua prima partita per iniziare la tua storia.',
     table: 'Classifica della lega',
@@ -709,6 +708,11 @@ export default {
     },
     forfeit: 'Forfait',
     why: 'Vedi perché',
+    budget: 'Bilancio',
+    more: {
+      one: '{{n}} altra decisione',
+      other: 'Altre {{n}} decisioni',
+    },
   },
   ending: {
     won: 'Ce l’hai portato a casa.',
@@ -1972,7 +1976,6 @@ export default {
     },
   },
   bracket: {
-    kicker: 'Il tabellone',
     aria: 'Tabellone della serie finale',
     round: { 0: 'Primo turno', 1: 'Quarti di finale', 2: 'Semifinale', 3: 'Finale' },
     open: 'Qualificazione: servono {{need}} vittorie nelle prime {{cut}} partite. Ne hai {{w}} dopo {{played}}.',
@@ -1988,9 +1991,18 @@ export default {
       forfeit: 'Forfait {{h}}–{{a}}',
     },
     item: 'Turno {{r}}: {{opp}}, {{status}}',
-    title: 'Tabellone dei playoff',
     seed: 'La tua testa di serie se la stagione finisse oggi',
     seedOf: 'su {{n}}',
+    gauge: '{{w}} / {{need}} vittorie',
+    left: {
+      one: 'Ne resta {{n}}',
+      other: 'Ne restano {{n}}',
+    },
+    qualify: 'Qualificazione',
+    in: 'Qualificati',
+    notIn: 'Non qualificati',
+    trophy: 'Campionato',
+    lifted: 'Vinto',
   },
   ev: {
     walkon: {

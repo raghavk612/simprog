@@ -101,7 +101,8 @@ for (const theme of ['dark', 'light']) {
     shotViews: ['season', 'bracket', 'skills', 'practice'],
   });
   expect(has(r, 'season', /^empty-journal\.avif$/), `${theme}: Journal empty render not fetched`);
-  expect(has(r, 'bracket', /^empty-bracket\.avif$/), `${theme}: Bracket render not fetched`);
+  // the Bracket is a climb to a trophy plate drawn in the page: it shows no render and must not download one
+  expect(!has(r, 'bracket', /^empty-/), `${theme}: Bracket fetched an empty-state render`);
   // the Skill tree is drawn badges, so it shows no empty-state render and must not download one
   expect(!has(r, 'skills', /^empty-/), `${theme}: Skills fetched an empty-state render`);
   expect(has(r, 'practice', /^hero-week\.avif$/), `${theme}: header render not fetched`);
@@ -137,7 +138,7 @@ for (const theme of ['dark', 'light']) {
   });
   for (const v of ['season', 'bracket', 'skills', 'practice'])
     expect(!has(r, v, /^hero-/), `phone ${theme} ${v}: header render fetched`);
-  expect(!has(r, 'bracket', /^empty-bracket/), `phone ${theme}: hidden bracket render fetched`);
+  expect(!has(r, 'bracket', /^empty-bracket/), `phone ${theme}: bracket render fetched`);
   console.log(
     `phone-${theme}`,
     JSON.stringify(

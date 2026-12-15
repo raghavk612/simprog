@@ -1,0 +1,627 @@
+/* The Journal (src/ui/screens/season.js; markup in views/gameTile.js, views/journal.js and views/goals.js) and the
+   game tile it shares with the Bracket, whose own parts are css/climb.css, which loads right after this file. Game
+   screens, dark in both themes, in the look of Standings: every plate leans at the one angle (--slant), the type is
+   the display face in italic capitals, gold means yours, next and earned, and green and red mean a win and a loss on
+   every page.
+
+   - Two type classes carry every italic or capital line on both pages, so the list of upright scripts in a11y.css
+     names them once: .sn-i (italic display capitals) and .sn-l (a small spaced-capital label).
+   - The game tile (.gt): one state-coded plate for one game, on the Journal's strip and as a rung of the Bracket's
+     climb. The plate is the tile's ::before, skewed, so the tile stays a rectangle with its focus ring whole.
+     --gt-c is its edge's colour, --gt-bg its face, --gt-edge the room its slanted ends take.
+   - The Journal: the goals as reward plates (.gl), the strip (.sn-strip) with the run's gold divider (.sn-run), and
+     the decision trail (.tr), a row of small plates a game. A tile and its row light each other (.is-lit, set by
+     seasonLink.js, never by the save).
+
+   season.full.css and season.compact.css hold only what one layout needs: how the strip stands. High contrast and
+   forced colours are at the end of a11y.css. Nothing here moves but a bar's fill, which is a still transform. */
+
+.sn-i {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.sn-l {
+  font-family: var(--display);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ---- The game tile ---- */
+.gt {
+  --gt-lean: calc(-1 * atan(var(--slant)));
+  --gt-edge: calc(11px * var(--ts, 1));
+  --gt-c: var(--line-2);
+  --gt-bg: var(--panel);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  list-style: none;
+  color: var(--ink);
+}
+.gt::before {
+  content: '';
+  position: absolute;
+  inset: 0 var(--gt-edge);
+  z-index: -1;
+  border: 1px solid transparent;
+  border-left: 4px solid var(--gt-c);
+  background: var(--gt-bg);
+  transform: skewX(var(--gt-lean));
+}
+.gt-face {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  min-height: calc(96px * var(--ts, 1));
+  margin: 0;
+  padding: 8px calc(var(--gt-edge) + 9px) 9px calc(var(--gt-edge) + 12px);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.gt-face {
+  cursor: pointer;
+}
+button.gt-face:hover {
+  background: none;
+  filter: none;
+}
+.gt:has(button.gt-face:hover)::before {
+  border-color: var(--ink-2);
+  border-left-color: var(--gt-c);
+}
+.gt-lead {
+  grid-column: 1;
+  color: var(--ink-2);
+  font-size: calc(24px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1;
+}
+.gt-k {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+}
+.gt-team {
+  display: contents;
+}
+.gt-crest {
+  grid-column: 2;
+  grid-row: 1;
+}
+.gt-opp {
+  grid-column: 1 / -1;
+}
+.gt-crest {
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  padding: 3px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--art-ink);
+  color: var(--art-dark);
+}
+.gt-crest > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.gt-crest.gt-letters {
+  font: 800 calc(12px * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0;
+}
+.gt-opp {
+  min-width: 0;
+  overflow-wrap: break-word;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.05;
+}
+.gt-res,
+.gt-meta,
+.gt-flag,
+.gt-word,
+.gt-go {
+  grid-column: 1 / -1;
+}
+.gt-res {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 7px;
+  font-variant-numeric: tabular-nums;
+}
+.gt-wl,
+.gt-score {
+  font-size: calc(19px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1;
+}
+.gt-won .gt-wl {
+  color: var(--good);
+}
+.gt-lost .gt-wl {
+  color: var(--bad);
+}
+.gt-tag {
+  padding: 2px 6px;
+  border: 1px solid var(--bad);
+  color: var(--bad);
+}
+.gt-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  color: var(--ink-2);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+}
+.gt-word {
+  color: var(--ink-2);
+}
+.gt-go {
+  color: var(--ink-2);
+}
+.gt-check {
+  position: absolute;
+  top: 8px;
+  right: calc(var(--gt-edge) + 10px);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--tier-gold);
+  color: var(--art-dark);
+}
+.gt-check > svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The states. A win is lit with a green edge, a loss is the plain plate with a red one; the next game is the gold
+   plate; one still to come is the plain plate; a game never reached is grey, and a missed run only an outline. */
+.gt-won {
+  --gt-c: var(--good);
+  --gt-bg: var(--panel-2);
+}
+.gt-lost {
+  --gt-c: var(--bad);
+}
+.gt-lost .gt-opp,
+.gt-out .gt-opp,
+.gt-missed .gt-opp {
+  color: var(--ink-2);
+}
+.gt-next {
+  --gt-c: var(--tier-gold);
+  --gt-bg: var(--tier-gold);
+  color: var(--art-dark);
+}
+.gt-next::before {
+  box-shadow: 0 0 22px color-mix(in srgb, var(--tier-gold) 42%, transparent);
+}
+.gt-next :is(.gt-lead, .gt-k, .gt-meta) {
+  color: var(--art-dark);
+}
+.gt-flag {
+  font-size: calc(19px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1;
+}
+.gt-out .gt-lead,
+.gt-missed .gt-lead {
+  color: var(--ink-3);
+}
+.gt-missed {
+  --gt-bg: transparent;
+}
+.gt-missed::before {
+  border-color: var(--line-2);
+}
+/* Lit by its row in the trail (seasonLink.js). */
+.gt.is-lit::before,
+.tr-row.is-lit::before {
+  border-color: var(--tier-gold);
+  box-shadow: 0 0 0 1px var(--tier-gold);
+}
+
+/* ---- The Journal: goals as reward plates ---- */
+.goals-card,
+.sn-games,
+.sn-trail,
+.cl {
+  margin-bottom: 20px;
+  padding: 16px 18px 18px;
+}
+.goals-card > p {
+  margin: 0 0 12px;
+}
+.gl-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(230px * var(--ts, 1))), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gl {
+  --cut: 12px;
+  --gl-c: var(--plate-rim);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: end;
+  gap: 6px 12px;
+  padding: 14px 16px 14px 18px;
+}
+.gl::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-left: 4px solid var(--gl-c);
+  background: var(--panel);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+}
+.gl-name {
+  grid-column: 1;
+  align-self: start;
+  min-width: 0;
+  font: 600 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+/* what it pays: a gold token tab at the plate's top corner */
+.gl-pay {
+  --s: 7px;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: -14px -4px 0 0;
+  padding: 6px calc(var(--s) + 9px) 5px;
+  color: var(--art-dark);
+  font: 800 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.gl-pay::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--s) / 2);
+  z-index: -1;
+  background: var(--tier-gold);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.gl-coin {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--art-dark);
+  opacity: 0.7;
+}
+.gl-fig {
+  grid-column: 1;
+  color: var(--ink-2);
+  font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.gl-fig > b {
+  color: var(--ink);
+  font-size: calc(40px * var(--ts, 1) * var(--ls, 1));
+}
+.gl-status {
+  grid-column: 2;
+  justify-self: end;
+  color: var(--ink-2);
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.1;
+}
+.gl-bar {
+  grid-column: 1 / -1;
+  position: relative;
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  background: var(--panel-3);
+}
+.gl-bar > i {
+  position: absolute;
+  inset: 0;
+  background: var(--tier-gold);
+  transform: scaleX(var(--gl-share, 0));
+  transform-origin: 0 50%;
+}
+.gl-prog {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+.gl-holding {
+  --gl-c: var(--good);
+}
+.gl-holding .gl-status {
+  color: var(--good);
+}
+.gl-missed .gl-fig > b,
+.gl-missed .gl-name {
+  color: var(--ink-2);
+}
+.gl-missed .gl-bar > i {
+  background: var(--ink-3);
+}
+/* met for good: the gold stamp, a little off the level as a stamp lands */
+.gl-met {
+  --gl-c: var(--tier-gold);
+}
+.gl-stamp {
+  --s: 7px;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px calc(var(--s) + 9px);
+  color: var(--art-dark);
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+  transform: rotate(-4deg);
+}
+.gl-stamp::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--s) / 2);
+  z-index: -1;
+  background: var(--tier-gold);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.gl-stamp > svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- The Journal: the season game by game ---- */
+.sn-strip {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The run's divider: its name on a gold plate, then a gold rule to the row's end. */
+.sn-run {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  list-style: none;
+  color: var(--art-dark);
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1;
+}
+.sn-run > span {
+  --s: 7px;
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  padding: 6px calc(var(--s) + 12px);
+}
+.sn-run > span::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--s) / 2);
+  z-index: -1;
+  background: var(--tier-gold);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.sn-run::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 3px;
+  background: var(--tier-gold);
+}
+
+/* ---- The Journal: the decision trail ---- */
+.sn-trail {
+  container: sn-trail / inline-size;
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+.sn-trail > p {
+  margin: 0 0 6px;
+}
+.tr {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tr-row {
+  --tr-c: var(--line-2);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, calc(210px * var(--ts, 1))) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 9px 14px 9px 18px;
+}
+.tr-row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid transparent;
+  border-left: 4px solid var(--tr-c);
+  background: var(--panel);
+}
+.tr-won {
+  --tr-c: var(--good);
+}
+.tr-lost {
+  --tr-c: var(--bad);
+}
+.tr-next {
+  --tr-c: var(--tier-gold);
+}
+.tr-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+}
+.tr-n {
+  flex: none;
+  min-width: 1.5em;
+  color: var(--ink-2);
+  font-size: calc(26px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1;
+}
+.tr-who {
+  display: grid;
+  min-width: 0;
+}
+.tr-opp {
+  overflow-wrap: anywhere;
+  font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.1;
+}
+.tr-who > small {
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+.tr-plates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 4px;
+  min-width: 0;
+}
+.tr-plate {
+  --s: 7px;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 7px;
+  min-height: calc(30px * var(--ts, 1));
+  padding: 6px calc(var(--s) + 10px) 5px calc(var(--s) + 12px);
+  color: var(--ink);
+  font: 600 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.tr-plate::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--s) / 2);
+  z-index: -1;
+  border-left: 3px solid var(--tr-pc, var(--line-2));
+  background: var(--panel-2);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.tr-k {
+  color: var(--ink-2);
+}
+.tr-res.gt-won {
+  --tr-pc: var(--good);
+}
+.tr-res.gt-lost {
+  --tr-pc: var(--bad);
+}
+.tr-res .gt-res {
+  align-items: baseline;
+}
+.tr-res :is(.gt-wl, .gt-score),
+.tr-now > b {
+  font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+}
+.tr-now {
+  --tr-pc: var(--tier-gold);
+  color: var(--tier-gold);
+}
+.tr-up > b {
+  color: var(--good);
+}
+.tr-down > b {
+  color: var(--bad);
+}
+.tr-why,
+.tr-more {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.45;
+}
+.tr-more > summary {
+  display: inline-block;
+  min-height: 24px;
+  padding: 2px 0;
+  cursor: pointer;
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.tr-more > ul {
+  margin: 4px 0 2px;
+  padding-left: 18px;
+}
+.tr-open {
+  grid-column: 3;
+  grid-row: 1;
+  margin: 0;
+}
+/* The trail re-arranges by the room its words have (its font size is the text size setting's, so the breakpoints
+   are in em): the plates go under the game's name, then the row's button under the plates. */
+@container sn-trail (max-width: 47em) {
+  .tr-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .tr-plates,
+  .tr-why,
+  .tr-more {
+    grid-column: 1 / -1;
+  }
+  .tr-open {
+    grid-column: 2;
+  }
+}
+@container sn-trail (max-width: 18em) {
+  .tr-open {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-self: start;
+  }
+}

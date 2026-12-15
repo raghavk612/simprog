@@ -1,32 +1,164 @@
-// What the Season pages and the context rail show besides their own lists: the Journal's game-by-game strip, the
-// Bracket's "your seed if the season ended today", and the rail beside Journal, Bracket and Standings on a wide
-// screen. No DOM here, so tests import it; season.js and rail.js draw it. The standings and the place in them are the
+// What the Season pages and the context rail show: the season's games as state-coded tiles (the Journal's strip and
+// the Bracket's climb share them), the qualifying gauge and the projected seed, the decision trail's rows, and the
+// rail beside Journal, Bracket and Standings on a wide screen. No DOM here, so tests import it; season.js and rail.js draw it. The standings and the place in them are the
 // Standings page's own (lists.js standingsRows, recap.js standingsRank), so every page agrees.
 import * as E from '../engine.js';
 import { standingsRows } from './lists.js';
 import { standingsRank } from '../recap.js';
 import { seasonTrack } from './scorebug.js';
+import { PREP } from '../prepPlan.js';
 
-// One card per scheduled game: its number ("01"), the opponent, home or away, the date, and its state as on the
-// season's track ('played', 'next', 'left'). A played game carries its result: won, and the Kangs' score first.
-// The next game's card names no opponent, venue or date: the rail's "Next game" card beside the strip says them with
-// the record, the scouting and the link to Game day, so Journal says the next opponent once (besides the bar's tile).
-export function seasonStrip(s) {
-  const track = seasonTrack(s);
-  return s.schedule.map((g, i) => {
-    const r = track[i] === 'played' ? s.results[i] : null,
-      next = track[i] === 'next';
+// ---- The state-coded tile: one game of the season, on the Journal's strip and as a rung of the Bracket's climb ----
+
+// What a tile can be. Detail follows the state: a played game shows its result, the next one is gold and big, one
+// still to come shows its date only, and a game the season never reached is grey ('out': the run ended before it, or
+// the save says the season is over) or an outline ('missed': the qualifying gate was not met).
+export const TILE_STATES = ['won', 'lost', 'next', 'upcoming', 'out', 'missed'];
+
+// One game's state. `result` is its stored result, `isNext` whether it is the game the week leads to, `over` whether
+// the season has ended, and `runStatus` the engine's word for a game of the run (E.runBracket), which knows a missed
+// gate from a run that ended.
+export function tileState({ result = null, isNext = false, over = false, runStatus = null }) {
+  if (result) return result.won ? 'won' : 'lost';
+  if (runStatus === 'missed' || runStatus === 'out') return runStatus;
+  if (over) return 'out';
+  return isNext ? 'next' : 'upcoming';
+}
+
+// The season as tiles, and where the run starts: { runAt, tiles }. A tile is { index, n ("01"), state, run, round
+// (its place in the run, else null), opponent, home, date, time, score ({ for, against }, the Kangs' first, or null),
+// forfeit }. `runAt` is the engine's cut (E.seasonPlan), so the divider moves with the schedule's length.
+export function gameTiles(s) {
+  const { cut } = E.seasonPlan(s),
+    rounds = E.runBracket(s).rounds,
+    track = seasonTrack(s);
+  const tiles = s.schedule.map((g, i) => {
+    const r = track[i] === 'played' ? (s.results[i] ?? null) : null,
+      run = i >= cut;
     return {
+      index: i,
       n: String(i + 1).padStart(2, '0'),
-      opponent: next ? null : g.opponent,
-      home: next ? null : !!g.home,
-      date: next ? null : g.date,
-      status: track[i],
-      result: r
-        ? { won: r.won, for: r.home, against: r.away, ...(r.forfeit ? { forfeit: true } : {}) }
-        : null,
+      state: tileState({
+        result: r,
+        isNext: track[i] === 'next',
+        over: !!s.finished,
+        runStatus: run ? rounds[i - cut].status : null,
+      }),
+      run,
+      round: run ? rounds[i - cut].round : null,
+      opponent: g.opponent,
+      home: !!g.home,
+      date: g.date,
+      time: g.time || '',
+      score: r ? { for: r.home, against: r.away } : null,
+      forfeit: !!r?.forfeit,
     };
   });
+  return { runAt: cut, tiles };
+}
+
+// The qualifying gate as a gauge, every number the engine's (E.runBracket): `wins` of the `need` it takes, over the
+// `of` games that count, `played` of them so far and `left` to play. `fill` and `line` are shares of the gauge's
+// length, which is those `of` games: how far the wins reach, and where the cut line stands.
+export function qualifyGauge(s) {
+  const B = E.runBracket(s);
+  return {
+    state: B.gate,
+    wins: B.wins,
+    need: B.need,
+    of: B.cut,
+    played: B.played,
+    left: B.cut - B.played,
+    fill: Math.min(1, B.wins / B.cut),
+    line: B.need / B.cut,
+  };
+}
+
+// The Bracket's climb: the run's games as rungs, bottom first, the gauge under them, the projected seed beside it
+// (null once the run is real) and the trophy over them: 'won', 'lost' (the season ended without it) or still 'ahead'.
+export function climbModel(s) {
+  return {
+    rungs: gameTiles(s).tiles.filter(x => x.run),
+    gauge: qualifyGauge(s),
+    seed: bracketSeed(s),
+    trophy: s.champion ? 'won' : s.finished ? 'lost' : 'ahead',
+  };
+}
+
+// The season's three phases in order, each 'done', 'current' or 'ahead' by the week (E.seasonPlan's stretch and cut).
+export function seasonPhases(s) {
+  const P = E.seasonPlan(s),
+    at = s.week >= P.cut ? 2 : s.week >= P.stretch ? 1 : 0;
+  return ['regular', 'stretch', 'run'].map((key, i) => ({
+    key,
+    state: i < at ? 'done' : i === at ? 'current' : 'ahead',
+  }));
+}
+
+// ---- The decision trail: one row a game ----
+
+// The log's entries that a row's plates say, by what they are; the rest of a week's entries are its `more`.
+const SESSION_OF = { scout: 'film', talkFundraise: 'fundraise' },
+  TACTIC_KEYS = ['adjustTactic', 'adviceTactic'],
+  PACE_KEYS = ['adjustPace', 'advicePace'],
+  SAID = ['train', 'tipoff', 'result', 'forfeit', 'budget', ...TACTIC_KEYS, ...PACE_KEYS],
+  START_PLAN = { tactic: 'balanced', pace: 'steady' }; // what E.startMatch sets
+// The Prep session an entry records, or null: only a session Prep knows (a save's log is data, not trusted).
+const known = key => (PREP.includes(key) ? key : null);
+const sessionOf = l => known(l.k === 'train' ? l.p?.plan : SESSION_OF[l.k]);
+// Sessions counted in the order first played: [{ key, n }].
+const countSessions = keys => {
+  const seen = new Map();
+  for (const k of keys) seen.set(k, (seen.get(k) ?? 0) + 1);
+  return [...seen].map(([key, n]) => ({ key, n }));
+};
+
+// One row per played game, newest first, and over them the week now once the coach has decided something in it:
+// { index, n, state ('won', 'lost' or 'next'), opponent, date, score, forfeit, result (the stored one), sessions ([{ key, n }]: the prep
+// sessions played), plan ({ tactic, pace }: the last called in the game), budget ({ net, entry }), more (the week's
+// other entries, newest first) }. A plate nobody can fill is null, never a guess: the log keeps its newest
+// E.LOG_MAX entries, so an old game's plan and budget go with them (its result and its prep are in the result), and a
+// forfeit had neither.
+export function trailRows(s) {
+  const log = Array.isArray(s.log) ? s.log : [],
+    // every entry of week `w` is still in the log: it never filled, or an older week's entry is still there
+    whole = w => log.length < E.LOG_MAX || log.at(-1).week < w,
+    { tiles } = gameTiles(s);
+  const row = (tile, r) => {
+    const w = tile.index + 1,
+      kept = whole(w),
+      entries = kept ? log.filter(l => l.week === w) : [], // newest first
+      last = keys => entries.find(l => keys.includes(l.k)),
+      budget = entries.find(l => l.k === 'budget'),
+      played = !!r && !r.forfeit;
+    const sessions = kept
+      ? entries.map(sessionOf).filter(Boolean).reverse()
+      : (r?.ripples ?? []).map(x => (x.k === 'train' ? known(x.p?.plan) : null)).filter(Boolean);
+    return {
+      index: tile.index,
+      n: tile.n,
+      state: r ? tile.state : 'next',
+      opponent: tile.opponent,
+      date: tile.date,
+      score: tile.score,
+      forfeit: tile.forfeit,
+      result: r ?? null,
+      sessions: countSessions(sessions),
+      plan:
+        played && kept
+          ? {
+              tactic: last(TACTIC_KEYS)?.p?.tactic ?? START_PLAN.tactic,
+              pace: last(PACE_KEYS)?.p?.pace ?? START_PLAN.pace,
+            }
+          : null,
+      budget: played && Number.isFinite(budget?.p?.net) ? { net: budget.p.net, entry: budget } : null,
+      more: entries.filter(l => !SAID.includes(l.k) && !sessionOf(l)),
+    };
+  };
+  const rows = s.results.map((r, i) => tiles[i] && row(tiles[i], r)).filter(Boolean),
+    now = !s.finished && tiles[s.week] ? row(tiles[s.week], null) : null;
+  if (now && (now.sessions.length || now.more.length)) rows.push(now);
+  return rows.reverse();
 }
 
 // "Your seed if the season ended today": the place in the standings, while the regular season is still being played.

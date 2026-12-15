@@ -1,0 +1,37 @@
+/* The Journal and the Bracket on a phone (css/season.css holds what both layouts share). */
+
+/* The strip is one row that scrolls sideways, the next game kept in view (shell.js keepNavTabInView); the run's
+   divider is a gold slab between the tiles, its name read down it. */
+:root[data-mode='compact'] .sn-strip {
+  display: flex;
+  gap: 0;
+  padding-bottom: 6px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+:root[data-mode='compact'] .sn-strip > .gt {
+  flex: 0 0 calc(128px * var(--ts, 1));
+  scroll-snap-align: center;
+}
+:root[data-mode='compact'] .sn-strip > .gt-next {
+  flex-basis: calc(196px * var(--ts, 1));
+}
+:root[data-mode='compact'] .sn-run {
+  flex: none;
+  margin-inline: 4px;
+  writing-mode: vertical-rl;
+}
+:root[data-mode='compact'] .sn-run > span {
+  padding: 10px 7px;
+}
+:root[data-mode='compact'] .sn-run > span::before {
+  inset: 0;
+  transform: none;
+}
+:root[data-mode='compact'] .sn-run::after {
+  display: none;
+}
+:root[data-mode='compact'] :is(.goals-card, .sn-games, .sn-trail, .cl) {
+  padding-inline: 12px;
+}

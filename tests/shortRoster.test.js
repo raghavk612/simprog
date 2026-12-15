@@ -8,7 +8,7 @@ import * as E from '../src/engine.js';
 import { suggestedPlan, planEffects, prepPrimary } from '../src/prepPlan.js';
 import { startPress } from '../src/press.js';
 import { logText, reasonText } from '../src/narrative.js';
-import { seasonStrip, railModel } from '../src/ui/seasonModel.js';
+import { gameTiles, railModel } from '../src/ui/seasonModel.js';
 import { leagueModel, leagueTableHtml } from '../src/ui/views/standings.js';
 import { tickerModel } from '../src/ui/views/ticker.js';
 import {
@@ -160,7 +160,7 @@ test('a forfeit says so wherever results show: journal, standings, bracket, tick
   failGrades(s, 3);
   E.startMatch(s);
   const r = s.results[0];
-  assert.equal(seasonStrip(s)[0].result.forfeit, true);
+  assert.equal(gameTiles(s).tiles[0].forfeit, true);
   assert.equal(railModel(s, 'bracket').last.forfeit, true);
   assert.equal(leagueModel(s).forfeits, 1);
   assert.match(leagueTableHtml(leagueModel(s), {}), /includes 1 forfeit loss/);

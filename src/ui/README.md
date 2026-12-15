@@ -34,7 +34,8 @@ write templates over as many lines as you like. Put text from the save or the da
 | `ticker.js`            | the bar's headline ticker in the page: its roll, its pause, its still form       |
 | `uiMotion.js`          | motion limits (`MOTION_MS`), play once, flight, flip, count, end on any input    |
 | `tierGlow.js`          | a Legend card's glow as it appears, at most three times a visit (`tierGlow`)     |
-| `seasonModel.js`       | the Journal's game strip, the Bracket's seed, what the context rail holds        |
+| `seasonModel.js`       | the season's game tiles, the qualifying gauge, the trail's rows, the rail        |
+| `seasonLink.js`        | a Journal tile lights its row in the trail, and the row its tile (DOM only)      |
 | `rail.js`              | the context rail beside Journal, Bracket and Standings, its matchup cards        |
 | `renderKeep.js`        | what `render()` keeps from the DOM: open drawers, tables' side scroll            |
 | `layoutMode.js`        | the layout mode and the way up, on `<html>` as `data-mode` and `data-facing`     |
@@ -57,7 +58,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `screens/breaks.js`    | Shop: Tryouts, Staff, Skill tree, Gear                                           |
 | `screens/lockers.js`   | Team: the Locker room (the mood board and the lockers, from `src/locker.js`)     |
 | `screens/locker.js`    | Shop: Jerseys (the kit wall, its 3D jerseys from `src/jerseys.js`), captain      |
-| `screens/season.js`    | Season tab: journal, bracket, data, report card                                  |
+| `screens/season.js`    | Season tab: Journal, Bracket (the climb), data, report card                      |
 | `screens/standings.js` | Season tab: Standings, its rows' reorder and its leaders' count                  |
 | `screens/landing.js`   | title screen: the plates over the gym, the start form's sheet, start/continue    |
 | `titleReel.js`         | the title's reel overlays: the wipe and punch on a cut, the lower third          |
@@ -93,7 +94,10 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/charts.js`      | the shot chart and margin graph as SVG (`src/charts.js` the data); no DOM        |
 | `views/advice.js`      | the assistant's advice (`src/advice.js`) in the huddle and the break; no DOM     |
 | `views/gradeWatch.js`  | the grade watch (Overview, Prep) and the forfeit's plate and recap; no DOM        |
-| `views/goals.js`       | the athletic director's goals (`src/goals.js`): Season card, break foot; no DOM  |
+| `views/goals.js`       | the athletic director's goals (`src/goals.js`): reward plates, break foot; no DOM |
+| `views/gameTile.js`    | the state-coded game tile (`tileHtml`), shared by Journal and Bracket; no DOM    |
+| `views/journal.js`     | the Journal's strip with the run's divider, the decision trail's rows; no DOM    |
+| `views/climb.js`       | the Bracket's climb: rungs, trophy, qualifying gauge, the phases' plates; no DOM |
 | `views/picker.js`      | the pickers: `segmentedHtml` (a row of plates), `dropdownHtml`; no DOM           |
 | `views/sectionHub.js`  | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM         |
 | `views/staff.js`       | Staff: the coaches' cards and the upgrades' tiles (`staffHtml`); no DOM          |
@@ -436,6 +440,31 @@ write templates over as many lines as you like. Put text from the save or the da
   five plates share the table's height, so the two columns end together. The rail's Next game and Last result are matchup
   cards (`.mu`, `css/matchup.css`): both crests on a dark board with the gold plate between them.
   `scripts/e2e/standings.mjs` checks the page.
+
+- **The Journal and the Bracket** (`screens/season.js`, `seasonModel.js`, `css/season.css` with `season.full.css` and
+  `season.compact.css`, and the Bracket's own `css/climb.css`): both are built from one **state-coded tile** (`views/gameTile.js` `tileHtml`, `.gt`), a
+  slanted plate for one game whose detail follows its state (`TILE_STATES`; `tileState` decides): `won` and `lost` show
+  W or L, the score and the crest (a forfeit is a loss that says "Forfeit"); `next` is the gold, wide one with its date
+  and time; `upcoming` shows its date and home or away only; `out` (the season ended before it) is grey and `missed`
+  (the qualifying gate was not met) an outline. A played tile is a button that opens the game's result; the others are
+  not controls. Italic and capital type here is two classes, `.sn-i` and `.sn-l`, so `a11y.css` names them once for the
+  upright scripts. **The Journal** is the goals as reward plates (`views/goals.js`: a big italic "0 / 2", a thin bar,
+  the tokens a goal pays on a gold tab, a gold stamp once met), the season game by game (`gameTiles`: a grid on a
+  laptop, one row that scrolls sideways on a phone with the next game kept in view), and the decision trail
+  (`trailRows`, `views/journal.js`): one row a game, newest first, of small plates: the result, the prep sessions in
+  their sessions' colours, the plan and tempo the game ended on, the budget; the week's other entries are a row's
+  "more decisions", and its secondary plate says "Replay", or "See why" for a forfeit, whose reason stands in the row.
+  The log keeps its newest `E.LOG_MAX` entries, so an old game's plan and budget go with them and are left out, never
+  guessed. The gold "Title run" divider stands before the tile at `E.seasonPlan(s).cut`. Pointing at a tile or
+  focusing it lights its row, and a row its tile (`seasonLink.js`: the class `.is-lit`, found by `data-game`): it is
+  never in `state`, since `render()` rebuilds the page. **The Bracket** is a climb, not a tree: the sim plays only the
+  Kangs' own run games, so lines between other schools would be made up. `climbModel` gives the run's games as rungs
+  (the same tile, with the round's number and name and a gold check on a win) that rise to a trophy plate shown from
+  day one, and under them the qualifying gate as a gauge (`qualifyGauge`: "1 / 6 wins · 12 left", the fill and the cut
+  line as shares of the games that count, every number from `E.runBracket`), with the projected seed beside it until
+  the run is real. The season's phases are three slanted plates and the season code a footnote. The climb's panel is a
+  size container in em of the text size: where its words stop fitting (a phone, a large text size) it stacks, trophy on
+  top, with only the next rung open. `scripts/e2e/journal.mjs` checks both pages.
 
 Run `npm test`, and `npm run format` before committing.
 

@@ -535,7 +535,7 @@ export function syncCameraButtons(mode) {
 // week's tabs where a narrow window scrolls them, and the next game in the Journal's game-by-game strip on a phone.
 export function keepNavTabInView() {
   for (const n of document.querySelectorAll(
-    '.gb-tab[aria-current], .wk-tab[aria-current], .strip-card.next',
+    '.gb-tab[aria-current], .wk-tab[aria-current], .sn-strip > .gt-next',
   )) {
     const bar = n.parentElement;
     if (bar.scrollWidth <= bar.clientWidth) continue;

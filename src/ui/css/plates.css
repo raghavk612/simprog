@@ -393,8 +393,7 @@
 /* The flat boxes that scroll (a table's wrap) or hold a strip: the plate's colours without its cut corners, since a
    ::before would scroll away with the rows. */
 .table-wrap,
-.quick,
-.season-path {
+.quick {
   border: 1px solid var(--plate-rim);
   border-radius: 0;
   background: var(--plate);

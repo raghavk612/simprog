@@ -1,0 +1,16 @@
+/* The Journal and the Bracket on a laptop (css/season.css holds what both layouts share). */
+
+/* The strip wraps: as many tiles across as fit, the next game two tiles wide, and the run's divider a row of its own,
+   so the run's games start a new line under it. */
+:root[data-mode='full'] .sn-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(132px * var(--ts, 1)), 1fr));
+  gap: 8px 0;
+}
+:root[data-mode='full'] .sn-strip > .gt-next {
+  grid-column: span 2;
+}
+:root[data-mode='full'] .sn-run {
+  grid-column: 1 / -1;
+  margin: 6px calc(11px * var(--ts, 1)) 0;
+}

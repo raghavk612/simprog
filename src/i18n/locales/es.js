@@ -682,7 +682,6 @@ export default {
     newSeason: 'Empezar una nueva temporada',
     export: 'Exportar esta temporada',
     results: 'Tus resultados',
-    scoreboard: 'Resultados',
     replay: 'Repetir',
     noGames: 'Juega tu primer partido para empezar tu historia.',
     table: 'Tabla de la liga',
@@ -709,6 +708,11 @@ export default {
     },
     forfeit: 'Incomparecencia',
     why: 'Ver por qué',
+    budget: 'Presupuesto',
+    more: {
+      one: '{{n}} decisión más',
+      other: '{{n}} decisiones más',
+    },
   },
   ending: {
     won: 'Lo lograste.',
@@ -1958,7 +1962,6 @@ export default {
     },
   },
   bracket: {
-    kicker: 'El cuadro',
     aria: 'Cuadro del tramo final',
     round: { 0: 'Primera ronda', 1: 'Cuartos de final', 2: 'Semifinal', 3: 'Final' },
     open: 'Clasificación: se necesitan {{need}} victorias en los primeros {{cut}} partidos. Llevas {{w}} tras {{played}}.',
@@ -1974,9 +1977,18 @@ export default {
       forfeit: 'Incomparecencia {{h}}–{{a}}',
     },
     item: 'Ronda {{r}}: {{opp}}, {{status}}',
-    title: 'Cuadro de eliminatorias',
     seed: 'Tu cabeza de serie si la temporada terminara hoy',
     seedOf: 'de {{n}}',
+    gauge: '{{w}} / {{need}} victorias',
+    left: {
+      one: 'Queda {{n}}',
+      other: 'Quedan {{n}}',
+    },
+    qualify: 'Clasificación',
+    in: 'Clasificados',
+    notIn: 'Sin clasificar',
+    trophy: 'Campeonato',
+    lifted: 'Ganado',
   },
   ev: {
     walkon: {

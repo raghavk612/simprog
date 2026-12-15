@@ -333,7 +333,7 @@ test('the markup: the Season page card, a break’s foot and the report card’s
   assert.match(card, /GPA 3\.10/);
   assert.match(card, /On track/);
   assert.match(card, /No one ahead yet/);
-  assert.equal((card.match(/<li class="goal /g) || []).length, 3);
+  assert.equal((card.match(/<li class="gl /g) || []).length, 3);
   // a break's foot: one line, the one that said the break is optional
   assert.equal(breakHint(s), 'Optional. Goals 1/3 met: +40 tokens when this break ends.');
   for (const p of s.players) p.gpa = 2.5;

@@ -1,8 +1,9 @@
-// The athletic director's season goals (src/goals.js) as markup: the Season page's card, the list it shares with the
-// report card, and a break's foot line on what the break pays. No DOM, so node's tests build it.
+// The athletic director's season goals (src/goals.js) as markup: the Season page's card of reward plates, the list
+// the report card shows, and a break's foot line on what the break pays. No DOM, so node's tests build it.
 import { seasonGoals, GOAL_TOKENS, GOAL_COUNT } from '../../goals.js';
 import { t, formatNumber, localeTag } from '../../i18n/index.js';
 import { esc, html } from '../html.js';
+import { CHECK } from './buyPlate.js';
 
 const decimals = (n, d) =>
   Number(n).toLocaleString(localeTag(), { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -49,7 +50,41 @@ export function goalsListHtml(goals, cls = '') {
     </ul>`;
 }
 
-/* The Season page's card while the season is on (a finished season's report card lists them instead). */
+/* A goal's figure for its plate: where it stands and what it takes, as written ("1" of "2", "3.07" of "3.0", "+2.0"
+   of "8"), and the share of the way there for its bar (0 to 1; a goal past its target stays at 1). */
+export function goalFigure(g) {
+  const now =
+      g.id === 'gpa'
+        ? decimals(g.progress, 2)
+        : g.id === 'develop'
+          ? `+${decimals(g.progress, 1)}`
+          : formatNumber(g.progress),
+    of = g.id === 'gpa' ? decimals(g.target, 1) : formatNumber(g.target);
+  return { now, of, share: g.target > 0 ? Math.min(1, Math.max(0, g.progress / g.target)) : 0 };
+}
+// The goals whose figure already says all their progress line would (a count of a count): the line is then the screen
+// reader's only. The others add something to it: who leads, or that the GPA is not counted yet.
+const FIGURE_SAYS_IT = new Set(['run', 'wins', 'rival', 'chem']);
+
+/* A goal as a reward plate (css/season.css .gl): its name, a big italic figure over a thin bar, the tokens it pays on
+   a gold tab, and its status in words: a gold stamp once it is met for good. */
+function goalPlateHtml(g) {
+  const f = goalFigure(g),
+    met = g.status === 'met',
+    quiet = FIGURE_SAYS_IT.has(g.id) || (g.id === 'gpa' && !g.later);
+  return html`
+    <li class="gl gl-${g.status}">
+      <span class="gl-pay" aria-hidden="true"><i class="gl-coin"></i>+${formatNumber(GOAL_TOKENS)}</span>
+      <b class="gl-name">${goalName(g)}</b>
+      <span class="gl-fig sn-i" aria-hidden="true"><b>${f.now}</b> / ${f.of}</span>
+      <span class="gl-bar" aria-hidden="true" style="--gl-share:${+f.share.toFixed(4)}"><i></i></span>
+      <span class="gl-prog${quiet ? ' sr-only' : ''}">${goalProgress(g)}</span>
+      <span class="gl-status sn-i${met ? ' gl-stamp' : ''}">${met ? CHECK : ''}${t(`goals.status.${g.status}`)}</span>
+    </li>`;
+}
+
+/* The Season page's card while the season is on (a finished season's report card lists them instead). The line over
+   the plates says what a goal pays and when, so a plate's gold tab is only the figure. */
 export function goalsCardHtml(s) {
   const goals = seasonGoals(s);
   if (!goals.length) return '';
@@ -57,7 +92,7 @@ export function goalsCardHtml(s) {
     <section class="card goals-card" aria-labelledby="goals-h">
       <h2 id="goals-h">${t('goals.title')}</h2>
       <p class="muted">${t('goals.pay', { tokens: formatNumber(GOAL_TOKENS) })}</p>
-      ${goalsListHtml(goals)}
+      <ul class="gl-list">${goals.map(goalPlateHtml).join('')}</ul>
     </section>`;
 }
 

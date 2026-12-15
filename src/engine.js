@@ -296,6 +296,7 @@ export function createGame(data, name, difficulty = 'standard', seed = Date.now(
   return s;
 }
 // Entries keep their English text and may also carry a key (k) and parameters (p), which the interface uses to show the line in the player's language.
+export const LOG_MAX = 120; // the decision trail keeps its newest entries
 export function log(s, text, k, p) {
   const entry = { week: s.week + 1, text };
   if (k) {
@@ -303,7 +304,7 @@ export function log(s, text, k, p) {
     if (p) entry.p = p;
   }
   s.log.unshift(entry);
-  s.log = s.log.slice(0, 120);
+  s.log = s.log.slice(0, LOG_MAX);
   return entry;
 }
 /* Lifetime counters for achievements. Optional on the save (created on first use) because the 120-entry decision trail is too short to count from: injuries are regular-season only, full = games started with all five starters at 80+ energy. */

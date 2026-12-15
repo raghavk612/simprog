@@ -3,7 +3,6 @@
 // (alt=""), served as AVIF with a WebP fallback at 1x and 2x, and never downloaded where it is hidden: forced colours, a
 // system's more-contrast setting and a phone's header get a blank source, and the live game's header does not emit it.
 // No DOM here, so tests import it.
-import { bracketSeed } from './seasonModel.js';
 
 export const UI_IMG = `${import.meta.env?.BASE_URL ?? '/'}images/ui/`;
 export const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -76,7 +75,6 @@ export function installGlyphFallback(doc = document) {
 // The empty-state render (a name in public/images/ui/) a page shows while it has nothing to list, else null.
 export function emptyArt(v, s) {
   if (v === 'season') return s.results.length ? null : 'empty-journal';
-  if (v === 'bracket') return bracketSeed(s) ? 'empty-bracket' : null;
   return null;
 }
 // The empty state's picture, displayed at 400 × 300 and scaled by theme.css; '' where the page has no render or it is hidden.

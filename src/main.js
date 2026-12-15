@@ -49,6 +49,10 @@ import './ui/css/gear.css';
 import './ui/css/jerseys.css';
 import './ui/css/jerseys.compact.css';
 import './ui/css/grades.css';
+import './ui/css/season.css';
+import './ui/css/climb.css';
+import './ui/css/season.full.css';
+import './ui/css/season.compact.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
 import { watchTurnScroll } from './ui/turnScroll.js';
@@ -75,6 +79,7 @@ import { bindHold } from './ui/hold.js';
 import { bindDrag } from './ui/drag.js';
 import { onShortcut, pickWithNumberKeys } from './ui/keyboard.js';
 import { onPickerKey, bindPickers } from './ui/picker.js';
+import { bindSeasonLink } from './ui/seasonLink.js';
 import { fpHud, reportPlay, reportFreeThrow, syncPresentation, watchTick } from './ui/playback.js';
 import { coachTick, followPage, lessonFailed, onCoachKey } from './ui/tutorial.js';
 import { guardTick } from './ui/lessons.js';
@@ -172,6 +177,8 @@ document.addEventListener('click', onAction);
 // The pickers: a segmented row's arrow keys and a dropdown's keys come first, so a letter typed at a player list finds a
 // player and is not a shortcut, and Escape closes an open list before anything else hears it.
 bindPickers(document);
+// A game's tile on the Journal lights its row in the decision trail, and the row its tile (DOM only).
+bindSeasonLink(document);
 document.addEventListener('keydown', onPickerKey);
 // Escape answers an assistant coach card before the shortcut keys see it (even from a field on the live game's bar).
 document.addEventListener('keydown', onCoachKey);

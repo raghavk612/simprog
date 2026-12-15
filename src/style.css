@@ -575,45 +575,7 @@ td {
   background: #191126;
   color: #e8b855;
 }
-.season-path {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
-  color: var(--ink-2);
-}
-.season-path .current {
-  color: var(--purple);
-  font-weight: 700;
-}
-.season-path i {
-  font-style: normal;
-}
-.result-row {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 15px;
-  text-align: left;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
-}
-.result-row > strong {
-  margin-left: auto;
-  font: 600 calc(25px * var(--ts, 1) * var(--ls, 1)) var(--display);
-}
-.result-row small {
-  display: block;
-}
-.result-row > span:last-child {
-  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
-  color: var(--purple);
-}
+
 .win,
 .loss {
   width: 25px;
@@ -628,21 +590,7 @@ td {
   background: var(--panel-2);
   color: var(--ink-3);
 }
-.journal-log {
-  max-height: 500px;
-  overflow: auto;
-}
-.journal-log p {
-  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
-  padding: 15px 0;
-  border-bottom: 1px solid var(--border);
-}
-.journal-log small {
-  display: block;
-  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
-  color: var(--purple);
-  margin-bottom: 5px;
-}
+
 .source-summary {
   display: flex;
   align-items: center;
@@ -888,11 +836,7 @@ dialog {
   .table-wrap {
     max-width: 100%;
   }
-  .season-path {
-    font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
-    padding: 15px 10px;
-    gap: 5px;
-  }
+
   .workspace > footer {
     margin: 0 15px;
     font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
@@ -997,8 +941,7 @@ dialog {
 .card,
 .table-wrap,
 .quick,
-.metrics,
-.season-path {
+.metrics {
   background: var(--panel);
   border-color: var(--line);
   border-radius: 3px;
@@ -3708,100 +3651,6 @@ img.opp-badge:not(.ph) {
   }
 }
 
-/* ---- the final run as a bracket ---- */
-.bracket-card {
-  margin: 0 0 20px;
-}
-.bracket-gate {
-  margin: 6px 0 14px;
-  font-weight: 700;
-}
-.bracket-gate.failed {
-  color: var(--bad);
-}
-.bracket-gate.qualified {
-  color: var(--good);
-}
-.bracket {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  position: relative;
-}
-.bracket .round {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  border-radius: 4px;
-  border: 1.5px solid var(--line);
-  background: var(--panel-2);
-}
-.bracket .round:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 100%;
-  width: 14px;
-  border-top: 2px solid var(--line);
-}
-.bracket .round-name {
-  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) var(--display);
-  color: var(--score);
-}
-.bracket .round b {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
-}
-.bracket .round b .opp-badge {
-  width: 26px;
-  height: 26px;
-  flex: none;
-}
-.bracket .round small {
-  color: var(--ink-2);
-}
-.bracket .round em {
-  font-style: normal;
-  font-weight: 800;
-}
-.bracket .round.won {
-  border-color: var(--good);
-  background: var(--good-soft);
-}
-.bracket .round.won em {
-  color: var(--good);
-}
-.bracket .round.lost {
-  border-color: var(--bad);
-  background: var(--bad-soft);
-}
-.bracket .round.lost em {
-  color: var(--bad);
-}
-.bracket .round.next {
-  border-color: var(--score);
-  box-shadow: 0 0 0 3px var(--score);
-}
-.bracket .round.out,
-.bracket .round.missed {
-  border-style: dashed;
-}
-@media (max-width: 850px) {
-  .bracket {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .bracket .round:not(:last-child)::after {
-    display: none;
-  }
-}
-
 /* ---- coach's inbox and press room ---- */
 .inbox-card {
   display: grid;
@@ -3982,12 +3831,6 @@ img.opp-badge:not(.ph) {
   content: '▼ ';
 }
 /* ---- token economy, "what now" nudge, season code, model panel ---- */
-.code-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
 .code-box {
   display: inline-block;
   padding: 8px 12px;
@@ -3999,9 +3842,7 @@ img.opp-badge:not(.ph) {
   user-select: all;
   overflow-wrap: anywhere;
 }
-.season-code {
-  margin-bottom: 20px;
-}
+
 .code-hint {
   display: block;
   margin: -4px 0 12px;

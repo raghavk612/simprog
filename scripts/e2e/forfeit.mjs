@@ -71,12 +71,17 @@ export const scenarios = Object.entries(SIZES).flatMap(([size, viewport]) => [
     save: 'forfeit',
     run: async (page, h) => {
       h.check(await h.open('season'), 'the Journal opens');
-      const row = await text(page, '#app .result-row[data-index="1"]');
-      h.check(/Forfeit/.test(row) && /0–2/.test(row), `the row says so (${row})`);
+      const row = await text(page, '#app .tr-row[data-game="1"]');
+      h.check(/Forfeit/.test(row) && /0–2/.test(row), `the trail's row says so (${row})`);
       h.check(/See why/.test(row) && !/Replay/.test(row), 'nothing was played, so nothing to replay');
-      h.check(/Forfeit/.test(await text(page, '#app .strip-card:nth-child(2)')), 'the game strip too');
-      h.check(/FORFEIT 0–2 vs/.test(await text(page, '#app')), 'the decision trail');
-      await page.click('#app .result-row[data-index="1"]');
+      h.check(/Only 4 of 12 players could play/.test(row), 'the row says why');
+      const tile = await text(page, '#app .sn-strip .gt[data-game="1"]');
+      h.check(/Forfeit/.test(tile) && /0–2/.test(tile), `the game's tile too (${tile})`);
+      h.check(
+        (await count(page, '#app .sn-strip .gt-lost.gt-forfeit[data-game="1"]')) === 1,
+        'the tile is a loss',
+      );
+      await page.click('#app .tr-row[data-game="1"] [data-action="result"]');
       await page.waitForSelector('#modal[open] .gw');
       h.check(await h.open('standings'), 'Standings opens');
       h.check(/includes 1 forfeit loss/.test(await text(page, '#app .lg')), 'the table’s note');

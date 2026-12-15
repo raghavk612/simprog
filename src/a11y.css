@@ -68,15 +68,9 @@
     .page-head h1,
     .ph-chip dt,
     .rail-card h2,
-    .strip-wrap h2,
-    .goals-card h2,
-    .journal-cols > .card > h2,
-    .sc-tag,
+    .sn-i,
+    .sn-l,
     .rail-facts dt,
-    .bracket-seed small,
-    .sc-num,
-    .sc-next,
-    .bracket-seed strong,
     .gp-title,
     .gp-badge,
     .gp-panel > .gp-way,
@@ -408,11 +402,9 @@ html.a11y-high-contrast
 .a11y-high-contrast .table-wrap,
 .a11y-high-contrast .quick,
 .a11y-high-contrast .metrics,
-.a11y-high-contrast .season-path,
 .a11y-high-contrast .choice,
 .a11y-high-contrast dialog,
 .a11y-high-contrast .tutorial,
-.a11y-high-contrast .result-row,
 .a11y-high-contrast th {
   background: #000 !important;
   color: #fff;
@@ -1118,30 +1110,7 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .goal-prog {
   color: #fff;
 }
-.a11y-high-contrast .bracket .round {
-  background: #000 !important;
-  border: 2px solid #fff !important;
-}
-.a11y-high-contrast .bracket .round * {
-  color: #fff !important;
-}
-.a11y-high-contrast .bracket .round.next {
-  outline: 4px solid #ffe28a;
-}
-.a11y-high-contrast .bracket .round.lost {
-  border-style: double !important;
-}
-.a11y-high-contrast .bracket-gate {
-  color: #fff !important;
-}
-.bracket .round.out,
-.bracket .round.missed {
-  opacity: 1;
-}
-.bracket .round.out em,
-.bracket .round.missed em {
-  color: var(--ink-2);
-}
+
 .a11y-high-contrast .inbox-option {
   background: #000 !important;
   border: 2px solid #fff !important;
@@ -1537,7 +1506,6 @@ dialog:has(.settings) .modal-content {
   .art-glyph > svg {
     display: block;
   }
-  .bracket-seed,
   .rail-table li.you {
     border: 1px solid CanvasText;
   }
@@ -3191,5 +3159,160 @@ dialog:has(.settings) .modal-content {
   }
   .jp-arrow {
     border-color: ButtonText;
+  }
+}
+
+/* ---- The Journal and the Bracket (src/ui/css/season.css) in high contrast and forced colours: every plate is the
+   page's black in an outline, and words and outlines carry what gold and tone did. The next game has the thick gold
+   edge and says "Next game"; a win and a loss are their letters; a game never reached keeps its word, and a missed
+   run is a dashed outline. A goal met keeps its gold stamp, and the gauge its fill and its cut line. ---- */
+.a11y-high-contrast :is(.gt, .tr-row, .tr-plate, .gl, .sn-phase)::before {
+  border: 1px solid var(--ink);
+  background: var(--page);
+  box-shadow: none;
+}
+.a11y-high-contrast :is(.cl-gauge, .cl-seed) {
+  border: 1px solid var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast .gl::before {
+  clip-path: none;
+}
+.a11y-high-contrast .gt-next {
+  color: var(--ink);
+}
+.a11y-high-contrast .gt-next::before {
+  border: 4px solid var(--score);
+}
+.a11y-high-contrast
+  :is(.gt-next, .gt-out, .gt-missed, .gt-lost)
+  :is(.gt-lead, .gt-k, .gt-meta, .gt-opp, .gt-word),
+.a11y-high-contrast
+  :is(.gt-lead, .gt-k, .gt-meta, .gt-word, .gt-go, .tr-n, .tr-k, .tr-who > small, .gl-fig, .gl-prog),
+.a11y-high-contrast :is(.cl-g-k, .cl-g-big, .cl-seed small, .sn-phase, .sn-code, .tr-why, .tr-more) {
+  color: var(--ink);
+}
+.a11y-high-contrast .gt-flag {
+  color: var(--score);
+}
+.a11y-high-contrast .gt-missed::before {
+  border-style: dashed;
+}
+.a11y-high-contrast :is(.gt.is-lit, .tr-row.is-lit)::before {
+  border: 3px solid var(--score);
+}
+.a11y-high-contrast .gt-crest {
+  outline: 1px solid var(--ink);
+}
+.a11y-high-contrast :is(.gl-met, .sn-phase.sn-current)::before {
+  border-color: var(--score);
+}
+.a11y-high-contrast .sn-phase.sn-current::before {
+  border-bottom-width: 4px;
+}
+.a11y-high-contrast :is(.gl-bar, .cl-g-bar) {
+  outline: 1px solid var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast .cl-trophy::after {
+  background: var(--page);
+}
+.a11y-high-contrast .cl-trophy.cl-lost {
+  --cl-rim: var(--ink);
+  color: var(--ink);
+}
+.a11y-high-contrast .cl-lost .cl-cup :is(.cl-m, .cl-s, .cl-l) {
+  fill: var(--page);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+.a11y-high-contrast .cl-lost .cl-cup .cl-o {
+  stroke: var(--ink);
+  stroke-dasharray: 3 2;
+}
+.a11y-high-contrast .cl-t-word {
+  color: var(--ink);
+}
+.a11y-high-contrast .tr-more > summary {
+  color: var(--score);
+}
+.a11y-high-contrast .sn-run {
+  color: var(--score);
+}
+.a11y-high-contrast .sn-run > span::before {
+  border: 2px solid var(--score);
+  background: var(--page);
+}
+/* Simplified interface: no glow round the next game or the trophy. */
+.a11y-simple :is(.gt-next, .cl-trophy.cl-won)::before {
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  :is(.gt, .tr-row, .tr-plate, .gl, .sn-phase)::before {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+    clip-path: none;
+  }
+  .gt-next {
+    color: CanvasText;
+  }
+  .gt-next::before {
+    border: 4px solid Highlight;
+  }
+  .gt-next :is(.gt-lead, .gt-k, .gt-meta) {
+    color: CanvasText;
+  }
+  .gt-missed::before {
+    border-style: dashed;
+  }
+  :is(.gt.is-lit, .tr-row.is-lit)::before {
+    border: 3px solid Highlight;
+  }
+  :is(.gt-crest, .cl-cup) {
+    forced-color-adjust: none;
+  }
+  :is(.gl-pay, .gl-stamp, .sn-run > span)::before {
+    display: none;
+  }
+  :is(.gl-pay, .gl-stamp, .sn-run > span) {
+    border: 1px solid CanvasText;
+    color: CanvasText;
+  }
+  .gl-coin {
+    display: none;
+  }
+  .sn-run::after {
+    background: CanvasText;
+  }
+  .sn-phase.sn-current::before {
+    border: 3px solid Highlight;
+  }
+  :is(.gl-bar, .cl-g-bar) {
+    border: 1px solid CanvasText;
+  }
+  :is(.gl-bar > i, .cl-g-fill) {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  .cl-g-line {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+  :is(.cl-gauge, .cl-seed) {
+    border: 1px solid CanvasText;
+  }
+  .cl-trophy::before {
+    display: none;
+  }
+  .cl-trophy::after {
+    inset: 0;
+    border: 2px solid CanvasText;
+    background: Canvas;
+    clip-path: none;
+  }
+  .gt-check {
+    border: 1px solid CanvasText;
   }
 }
