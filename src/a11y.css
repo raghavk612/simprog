@@ -2556,6 +2556,12 @@ dialog:has(.settings) .modal-content {
   border: 2px solid var(--ink);
   background: var(--page);
 }
+/* The plate's edge and padding come out of the column the brand shares with the title, so the school's line is set a
+   little closer here: it keeps to one line wherever it does without the plate (a laptop, a desktop), and still breaks
+   between words, inside the plate, at the largest text size. */
+.a11y-high-contrast .tt-school {
+  letter-spacing: 0.07em;
+}
 .a11y-high-contrast :is(.tt-w, .tt-foot, .tt-third-move) {
   background: var(--page);
 }

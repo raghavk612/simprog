@@ -2,6 +2,10 @@
 // and buying an upgrade, which must spend the tokens, show on the card and be in the save; dismissing; a plate that
 // cannot be pressed and the reason next to it; the screen's one purple button; and the cards on a phone, upright and
 // on its side, in the longest languages. Most start one game into the season with 5,000 tokens (the `rich` save).
+import { LIT, SCENE_W } from '../../src/ui/views/staffScene.js';
+import { LANGUAGES } from '../../src/i18n/index.js';
+import { WAY_LABELS } from '../../src/ui/nav.js';
+
 const DESKTOP = [1440, 900],
   LAPTOP = [1280, 800],
   UPRIGHT = [390, 844],
@@ -14,6 +18,13 @@ const POOR_TOKENS = 100;
 const SMALLEST_TEXT = 0.7; // TEXT_SCALE.min in src/settings.js
 const MIN_TARGET_PX = 44;
 const MIN_CONTRAST = 4.5; // WCAG AA for text this size
+// The header's way forward over the room: the full layout's widths where the button is at the header's end (from 900 px),
+// the narrowest of them, where the button must lie over a prop for the check to mean anything, and how far its fill
+// reaches past its box (shell.css .g-way ::before). The labels it can carry are nav.js's WAY_LABELS.
+const WAY_WIDTHS = [1280, 1100, 960];
+const WAY_NARROWEST = Math.min(...WAY_WIDTHS);
+const WAY_HEIGHT = 800;
+const WAY_FILL_PX = 2;
 
 const onStaff = (name, run, extra = {}) => ({
   name,
@@ -27,6 +38,60 @@ const onStaff = (name, run, extra = {}) => ({
 });
 
 // ---- In the page ----
+
+// Gives the header's button the widest label it can carry in any language, and says which it was.
+async function widestWay([codes, groups]) {
+  const button = document.querySelector('#app .page-head > .g-way > .primary');
+  if (!button) return null;
+  const labels = [];
+  for (const code of codes) {
+    const pack = (await import(`/src/i18n/locales/${code}.js`)).default;
+    for (const group of groups) {
+      const found = group.split('.').reduce((o, k) => o?.[k], pack) ?? {};
+      labels.push(...Object.values(found).filter(v => typeof v === 'string'));
+    }
+  }
+  let widest = { label: button.textContent, width: button.getBoundingClientRect().width };
+  for (const label of labels) {
+    button.textContent = label;
+    const width = button.getBoundingClientRect().width;
+    if (width > widest.width) widest = { label, width };
+  }
+  button.textContent = widest.label;
+  return { ...widest, width: Math.round(widest.width), tried: labels.length };
+}
+
+// The header's button, the plate it stands on and each prop's box in the room (LIT, in the plate's pixels), on the page.
+function wayNow([lit, sceneW]) {
+  const button = document.querySelector('#app .page-head > .g-way > .primary'),
+    plate = button.parentElement,
+    room = document.querySelector('#app .so-room').getBoundingClientRect(),
+    k = room.width / sceneW,
+    rect = r => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }),
+    b = rect(button.getBoundingClientRect()),
+    style = getComputedStyle(plate);
+  const meets = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
+  return {
+    button: b,
+    plate: rect(plate.getBoundingClientRect()),
+    fill: style.backgroundColor,
+    opacity: Number(style.opacity),
+    clipped: style.clipPath !== 'none' || style.maskImage !== 'none',
+    atEnd:
+      Math.round(document.querySelector('#app .page-head .ph-title').getBoundingClientRect().right) <= b.left,
+    over: Object.entries(lit)
+      .filter(([, { x, y, w, h }]) =>
+        meets(b, {
+          left: room.left + x * k,
+          top: room.top + y * k,
+          right: room.left + (x + w) * k,
+          bottom: room.top + (y + h) * k,
+        }),
+      )
+      .map(([key]) => key),
+    wide: document.documentElement.scrollWidth - innerWidth,
+  };
+}
 
 // What the page shows now, and what the save holds.
 function staffNow(saveKey) {
@@ -438,6 +503,72 @@ export const scenarios = [
       { viewport, touch, settings: { textScale: SMALLEST_TEXT } },
     ),
   ),
+  {
+    // The button keeps to the header's end and the room stays centred, so a long label or a narrow window brings it
+    // over the fridge or the rig. Whatever it lies over, it stands on its own opaque plate: with the room taken away
+    // the button's picture does not change by a pixel.
+    name: "staff: the header's button never shows a lit prop behind it, with the longest label at 1280, 1100 and 960 px",
+    viewport: LAPTOP,
+    save: saves => ({ ...saves.finished, upgrades: Object.keys(LIT) }),
+    lang: 'fr',
+    settings: { reducedMotion: true },
+    media: { reducedMotion: 'reduce' },
+    run: async (page, h) => {
+      h.check(await h.open('staff'), 'Staff opens');
+      const lit = (await now(page)).room.lit;
+      h.check(
+        lit.length === Object.keys(LIT).length && lit.every(l => l.loaded && l.shown),
+        'every prop is lit',
+      );
+      for (const width of WAY_WIDTHS) {
+        await page.setViewportSize({ width, height: WAY_HEIGHT });
+        const widest = await page.evaluate(widestWay, [
+          LANGUAGES.map(l => l.code),
+          Object.values(WAY_LABELS),
+        ]);
+        h.check(
+          widest?.tried > 0,
+          `${width}: the button carries its widest label (${JSON.stringify(widest)})`,
+        );
+        if (!widest) return;
+        const w = await page.evaluate(wayNow, [LIT, SCENE_W]);
+        h.log(`${width}: "${widest.label}" ${widest.width}px, over the box of [${w.over.join(', ')}]`);
+        h.check(w.atEnd, `${width}: the button is at the header's end, after the title`);
+        // or the art has moved from under the button and the rest of this proves nothing: test a width where it lies
+        if (width === WAY_NARROWEST)
+          h.check(
+            w.over.length > 0,
+            `${width}: the button lies over a lit prop's box (${w.over.join(', ')})`,
+          );
+        h.check(w.wide <= 1, `${width}: the page is no wider than the window (${w.wide}px)`);
+        h.check(
+          w.plate.left <= w.button.left - WAY_FILL_PX &&
+            w.plate.top <= w.button.top - WAY_FILL_PX &&
+            w.plate.right >= w.button.right + WAY_FILL_PX &&
+            w.plate.bottom >= w.button.bottom + WAY_FILL_PX,
+          `${width}: the plate holds the whole button and its fill (${JSON.stringify([w.plate, w.button])})`,
+        );
+        h.check(
+          /^rgb\(/.test(w.fill) && w.opacity === 1 && !w.clipped,
+          `${width}: the plate is opaque and whole (${w.fill}, opacity ${w.opacity}, clipped ${w.clipped})`,
+        );
+        const clip = {
+          x: Math.floor(w.button.left) - WAY_FILL_PX,
+          y: Math.floor(w.button.top) - WAY_FILL_PX,
+          width: Math.ceil(w.button.right - w.button.left) + 2 * WAY_FILL_PX,
+          height: Math.ceil(w.button.bottom - w.button.top) + 2 * WAY_FILL_PX,
+        };
+        const withRoom = await page.screenshot({ clip });
+        await page
+          .addStyleTag({ content: '.so-scene { visibility: hidden !important; }' })
+          .then(async tag => {
+            const without = await page.screenshot({ clip });
+            await tag.evaluate(el => el.remove());
+            h.check(withRoom.equals(without), `${width}: nothing of the room shows behind the button`);
+          });
+      }
+    },
+  },
   onStaff(
     'staff: a hire pops its card once, and any input ends it',
     async (page, h) => {

@@ -323,7 +323,7 @@ write templates over as many lines as you like. Put text from the save or the da
   game. The scrim's stops are measured from the column (`--shell-pad`), so it follows the title in a wide window; the
   plate's size is said once (`SCENE_W`, `SCENE_H`; `--so-w`, `--so-h` in the sheet, held in step by
   `tests/staffScene.test.js`); and the page is only as tall as the window has room for (`--so-page`), never scrolled
-  just to show the desk. Each upgrade the save owns lights its prop (the film screens, the training rack
+  just to show the desk. Each upgrade the save owns lights its prop (the film screens, the training rig and its sign
   across the court, the drinks fridge, the study shelf): one `.so-lit` picture a key of `state.upgrades`, placed by
   its box in `LIT`; an upgrade not owned has no layer and its prop stays dark in the plate (the film screens on standby, not black). The
   layers load eagerly, since `render()` draws them again after every purchase. The opened "Next game budget" lies over

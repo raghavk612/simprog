@@ -5,7 +5,11 @@
 // prop (staff-office-<key>.webp), modelled and lit here with the game's own Three.js: the coaches' office, a few steps
 // above the practice court. The back wall is glass from the sill up, onto the lit hardwood in purple and gold with the
 // Kangs mark (images/kangs-logo.png, unchanged) at centre court; before the glass stand the study shelf, the film
-// screens on their credenza, a trophy on the sill and the drinks fridge; the training rack is across the court. Walnut
+// screens on their credenza, the drinks fridge and a trophy on the sill; the training rig is across the court, by the
+// far basket, under its sign. The fridge is inside a 1280 px window, but the page head's button may lie over it or
+// over the rig, by its label and the window's width (the button keeps to the header's end, the plate stays centred),
+// which no place in the glass avoids: the page stands the button on an opaque plate of its own (css/staff.css), so
+// nothing of the room shows behind the button. Walnut
 // below the sill and on the piers (the marker board on the left one, the mark on the right one), dark carpet, and the
 // coach's desk under the camera with its lamp. Run by staff-office.mjs, which serves the repo and saves the pictures.
 // Nothing here ships with the game.
@@ -406,8 +410,8 @@ for (const y of [0.95, 1.42]) {
   trophy(XR - 0.16, y + 0.018, y < 1 ? -3.75 : -4.1, 0.55);
 }
 const lw = new THREE.SpotLight('#ffe2bf', 6, 5, 0.7, 1, 1.5); lw.position.set(XR - 1.2, CEIL - 0.1, -4.3); lw.target.position.set(XR, 1.2, -4.3); office.add(lw, lw.target);
-// a cup on the sill, against the court
-trophy(2.02, SILL + 0.045, BACK + 0.12, 0.62);
+// a cup on the sill, right of the fridge
+trophy(2.75, SILL + 0.045, BACK + 0.12, 0.62);
 
 // ---------- what an upgrade lights: each prop's lamps and screens, off until setLit turns them on ----------
 const LIT = { film: [], facility: [], nutrition: [], tutor: [] };
@@ -467,9 +471,9 @@ const standbyScreen = () => new THREE.MeshBasicMaterial({ map: tex(standbyTex())
   }));
   { const s = lamp('film', new THREE.SpotLight('#b9a2ff', 1, 2.6, 1.1, 1, 1.6), P.filmLight ?? 2.5); s.position.set(cx, 1.45, z + 0.02); s.target.position.set(cx, 0.4, z + 1.6); office.add(s, s.target); }
 }
-// Nutrition Plan: the drinks fridge, right of the open glass
+// Nutrition Plan: the drinks fridge at the glass, right of the court's basket and left of the page head's button
 {
-  const cx = 2.72, z = BACK + 0.38, fw = 0.66, fh = 1.95, fd = 0.6;
+  const cx = 1.52, z = BACK + 0.38, fw = 0.56, fh = 1.95, fd = 0.6;
   box(fw, fh, 0.03, steel, cx, fh / 2, z - fd / 2); // back
   for (const s of [-1, 1]) box(0.035, fh, fd, steel, cx + s * (fw / 2 - 0.018), fh / 2, z);
   box(fw, 0.1, fd, steel, cx, 0.05, z); box(fw, 0.06, fd, steel, cx, fh - 0.03, z);
@@ -478,7 +482,7 @@ const standbyScreen = () => new THREE.MeshBasicMaterial({ map: tex(standbyTex())
   const cols = ['#7d3fe0', '#f0b62e', '#3ddc5a', '#e8f1ff', '#ff7a3d'];
   for (const [i, y] of [0.14, 0.5, 0.86, 1.22, 1.56].entries()) {
     box(fw - 0.08, 0.012, fd - 0.1, std({ color: '#8f97a8', roughness: 0.3, metalness: 0.8 }), cx, y - 0.008, z);
-    for (let k = 0; k < 6; k++) for (const dz of [0.12, -0.04]) {
+    for (let k = 0; k < 5; k++) for (const dz of [0.12, -0.04]) {
       const bx = cx - fw / 2 + 0.09 + k * 0.096, c = cols[(k + i) % cols.length];
       cyl(0.034, 0.034, 0.19, new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.25, transparent: true, opacity: 0.88 }), bx, y + 0.095, z + dz, office, 20);
       cyl(0.018, 0.022, 0.04, std({ color: '#f2f2f2', roughness: 0.4 }), bx, y + 0.21, z + dz, office, 16);
@@ -533,7 +537,7 @@ const deskTop = box(3.0, 0.05, 1.0, new THREE.MeshPhysicalMaterial({ map: (t => 
 // ---------- the practice court beyond the glass ----------
 // Seen down its length from behind the near baseline: the far basket against the wall, the mark at centre court.
 {
-  const CX = 5.5, CZ = -24, FAR = -41, HW = 11.5;
+  const CX = 4.6, CZ = -24, FAR = -41, HW = 11.5;
   const court = plane(36, 20, new THREE.MeshPhysicalMaterial({ map: tex(courtTex()), roughness: 0.42, specularIntensity: 0.5 }), CX, GYM_Y, CZ, 0, -Math.PI / 2, gym);
   court.rotation.z = Math.PI / 2;
   plane(60, 60, std({ color: '#0c0612', roughness: 0.9 }), CX, GYM_Y - 0.01, CZ, 0, -Math.PI / 2, gym);
@@ -578,29 +582,38 @@ const deskTop = box(3.0, 0.05, 1.0, new THREE.MeshPhysicalMaterial({ map: (t => 
   box(3.2, 0.08, 0.4, std({ color: '#3b1668', roughness: 0.6 }), BX - 3.2, GYM_Y + 0.46, BZ, gym);
   for (const sx of [-1.4, 1.4]) box(0.08, 0.44, 0.36, steel, BX - 3.2 + sx, GYM_Y + 0.22, BZ, gym);
 
-  // Training Facility: the rack on its mat by the far wall, a bar loaded on it, dumbbells beside it
-  const RX = CX + 4.6, RZ = FAR + 1.9, y0 = GYM_Y + 0.03;
-  box(6.4, 0.03, 2.8, std({ color: '#141018', roughness: 0.9 }), RX + 0.9, GYM_Y + 0.015, RZ + 0.1, gym);
+  // Training Facility: the rig on its mat against the far wall, right of the basket: two bays, a bar loaded across
+  // them, a bench under it, and the weight room's sign on the wall over it (a barbell, no words). Bought, the sign is
+  // lit, the rig's uprights and top beam carry light strips, the wall is washed gold and the mat stands in its own pool.
+  const RX = CX + 2.5, RZ = FAR + 1.9, y0 = GYM_Y + 0.03, RW = 1.1, RH = 2.7;
+  box(3.6, 0.03, 2.8, std({ color: '#141018', roughness: 0.9 }), RX, GYM_Y + 0.015, RZ + 0.1, gym);
   const frame = std({ color: '#17121c', roughness: 0.4, metalness: 0.6 });
-  for (const sx of [-0.65, 0.65]) for (const dz of [-0.55, 0.55]) box(0.09, 2.3, 0.09, frame, RX + sx, y0 + 1.15, RZ + dz, gym);
-  for (const dz of [-0.55, 0.55]) box(1.39, 0.09, 0.09, frame, RX, y0 + 2.26, RZ + dz, gym);
-  for (const sx of [-0.65, 0.65]) box(0.09, 0.09, 1.19, frame, RX + sx, y0 + 2.26, RZ, gym);
-  swap('facility', box(1.25, 0.05, 0.03, std({ color: '#241a30', roughness: 0.5 }), RX, y0 + 2.2, RZ + 0.61, gym), glow('#c58bff', 5));
-  for (const sx of [-0.65, 0.65]) swap('facility', box(0.04, 1.9, 0.02, std({ color: '#241a30', roughness: 0.5 }), RX + sx, y0 + 1.2, RZ + 0.61, gym), glow('#c58bff', 4));
+  const stripOff = () => std({ color: '#241a30', roughness: 0.5 });
+  for (const sx of [-RW, 0, RW]) for (const dz of [-0.55, 0.55]) box(0.1, RH, 0.1, frame, RX + sx, y0 + RH / 2, RZ + dz, gym);
+  for (const dz of [-0.55, 0.55]) box(2 * RW + 0.1, 0.1, 0.1, frame, RX, y0 + RH - 0.05, RZ + dz, gym);
+  for (const sx of [-RW, 0, RW]) box(0.1, 0.1, 1.2, frame, RX + sx, y0 + RH - 0.05, RZ, gym);
+  swap('facility', box(2 * RW - 0.1, 0.09, 0.03, stripOff(), RX, y0 + RH - 0.05, RZ + 0.62, gym), glow('#d9a8ff', 6));
+  for (const sx of [-RW, 0, RW]) swap('facility', box(0.07, RH - 0.3, 0.02, stripOff(), RX + sx, y0 + RH / 2 - 0.1, RZ + 0.62, gym), glow('#c58bff', 5));
   const barY = y0 + 1.35;
-  cyl(0.02, 0.02, 2.2, std({ color: '#c9ccd4', roughness: 0.25, metalness: 1 }), RX, barY, RZ + 0.5, gym, 16).rotation.z = Math.PI / 2;
-  for (const sx of [-1, 1]) [['#6a2fc0', 0.225], ['#e2aa2e', 0.2], ['#22202a', 0.17]].forEach(([c, rr], i) => { cyl(rr, rr, 0.05, std({ color: c, roughness: 0.6 }), RX + sx * (0.8 + i * 0.06), barY, RZ + 0.5, gym, 32).rotation.z = Math.PI / 2; });
-  // a flat bench under the bar, the dumbbell rack, two medicine balls
-  box(0.35, 0.1, 1.2, std({ color: '#3b1668', roughness: 0.6 }), RX, y0 + 0.45, RZ + 0.3, gym);
-  box(0.25, 0.4, 0.9, frame, RX, y0 + 0.2, RZ + 0.3, gym);
-  for (const [i, y] of [0.35, 0.75, 1.15].entries()) {
-    box(2.2, 0.05, 0.4, frame, RX + 2.6, y0 + y, RZ - 0.3 + i * 0.12, gym);
-    for (let k = 0; k < 7; k++) cyl(0.085 - i * 0.012, 0.085 - i * 0.012, 0.24, std({ color: k % 3 ? '#22202a' : '#6a2fc0', roughness: 0.5, metalness: 0.3 }), RX + 1.7 + k * 0.3, y0 + y + 0.11, RZ - 0.3 + i * 0.12, gym, 20).rotation.x = Math.PI / 2;
+  cyl(0.025, 0.025, 3.1, std({ color: '#c9ccd4', roughness: 0.25, metalness: 1 }), RX, barY, RZ + 0.5, gym, 16).rotation.z = Math.PI / 2;
+  for (const sx of [-1, 1]) [['#6a2fc0', 0.24], ['#e2aa2e', 0.21], ['#22202a', 0.18]].forEach(([c, rr], i) => { cyl(rr, rr, 0.06, std({ color: c, roughness: 0.6 }), RX + sx * (RW + 0.14 + i * 0.07), barY, RZ + 0.5, gym, 32).rotation.z = Math.PI / 2; });
+  box(0.35, 0.1, 1.2, std({ color: '#3b1668', roughness: 0.6 }), RX - RW / 2, y0 + 0.45, RZ + 0.3, gym);
+  box(0.25, 0.4, 0.9, frame, RX - RW / 2, y0 + 0.2, RZ + 0.3, gym);
+  for (const [i, c] of ['#e2aa2e', '#6a2fc0'].entries()) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), std({ color: c, roughness: 0.8 })); b.position.set(RX + 0.35 + i * 0.42, y0 + 0.17, RZ + 0.5); gym.add(b); }
+  {
+    // the sign: a gold barbell on plum in a gold edge; dull paint until the Training Facility is bought, then lit
+    const c = canvas(832, 200), g = c.getContext('2d');
+    g.fillStyle = '#1d0c2c'; g.fillRect(0, 0, 832, 200);
+    g.strokeStyle = '#f0b62e'; g.lineWidth = 14; g.strokeRect(11, 11, 810, 178);
+    g.fillStyle = '#f0b62e'; g.fillRect(150, 88, 532, 24);
+    for (const s of [-1, 1]) [[150, 130], [198, 96], [240, 62]].forEach(([d, h]) => g.fillRect(416 + s * d - 19, 100 - h / 2, 38, h));
+    const signTex = tex(c), sx = RX, sy = GYM_Y + 3.42, sz = FAR + 0.07;
+    const sign = swap('facility', plane(2.5, 0.6, std({ map: signTex, color: '#6d6478', roughness: 0.8 }), sx, sy, sz, 0, 0, gym), new THREE.MeshBasicMaterial({ map: signTex, color: new THREE.Color().setScalar(P.signGlow ?? 2.6) }));
+    sign.receiveShadow = false;
+    const wash = lamp('facility', new THREE.PointLight('#ffc85a', 1, 7, 1.5), P.signLight ?? 22); wash.position.set(sx, sy - 0.2, sz + 1.1); gym.add(wash);
   }
-  for (const sx of [-1.1, 1.1]) box(0.07, 1.3, 0.5, frame, RX + 2.6 + sx, y0 + 0.65, RZ - 0.2, gym);
-  for (const [i, c] of ['#e2aa2e', '#6a2fc0'].entries()) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), std({ color: c, roughness: 0.8 })); b.position.set(RX - 1.5 - i * 0.42, y0 + 0.17, RZ + 0.5); gym.add(b); }
-  for (const dx of [-0.4, 2.3]) { const s = lamp('facility', new THREE.SpotLight('#fff1dd', 1, 14, 0.5, 0.7, 1.5), P.rackLight ?? 170); s.position.set(RX + dx, GYM_Y + 7, RZ + 2.4); s.target.position.set(RX + dx, GYM_Y + 0.6, RZ); gym.add(s, s.target); }
-  const pl = lamp('facility', new THREE.PointLight('#b46bff', 1, 6, 1.5), P.rackPurple ?? 14); pl.position.set(RX, y0 + 1.6, RZ + 0.9); gym.add(pl);
+  for (const dx of [-0.7, 0.7]) { const s = lamp('facility', new THREE.SpotLight('#fff1dd', 1, 14, 0.5, 0.7, 1.5), P.rackLight ?? 190); s.position.set(RX + dx, GYM_Y + 7, RZ + 2.4); s.target.position.set(RX + dx, GYM_Y + 0.6, RZ); gym.add(s, s.target); }
+  const pl = lamp('facility', new THREE.PointLight('#b46bff', 1, 6, 1.5), P.rackPurple ?? 18); pl.position.set(RX, y0 + 1.6, RZ + 0.9); gym.add(pl);
 
   // the court's polish reflects the hall: a cube of it taken over the floor
   const pm = new THREE.PMREMGenerator(r);
@@ -670,19 +683,30 @@ function picture() {
 const small = c => { const o = canvas(P.ew, P.eh), g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, P.ew, P.eh); return o; };
 
 // The plate with every prop off, then each prop lit on its own: what differs from the plate, cut to its box (in the
-// plate's pixels), transparent elsewhere.
+// plate's pixels), transparent elsewhere. Two props' boxes overlap where one's bloom reaches the other (the fridge
+// stands before the rig), and a layer laid over another would paint its own unlit view of that prop over the lit one:
+// so a pixel belongs to the prop that changes it most, and the others' layers fade out there (over OWN_FADE levels).
 const base = small(picture());
 const basePx = base.getContext('2d').getImageData(0, 0, P.ew, P.eh).data;
 const out = { plate: base.toDataURL('image/webp', P.quality), png: base.toDataURL('image/png'), lit: {} };
-for (const key of Object.keys(LIT)) {
+const DIFF_MIN = 6, DIFF_FULL = 16, OWN_FADE = 16;
+const shots = Object.keys(LIT).map(key => {
   setLit(key, true);
   const c = small(picture()), g = c.getContext('2d'), img = g.getImageData(0, 0, P.ew, P.eh), d = img.data;
   setLit(key, false);
+  const diff = new Uint8Array(P.ew * P.eh);
+  for (let i = 0, n = 0; i < d.length; i += 4, n++) diff[n] = Math.max(Math.abs(d[i] - basePx[i]), Math.abs(d[i + 1] - basePx[i + 1]), Math.abs(d[i + 2] - basePx[i + 2]));
+  return { key, c, g, img, diff };
+});
+for (const { key, c, g, img, diff } of shots) {
+  const d = img.data, others = shots.filter(s => s.key !== key).map(s => s.diff);
   let x0 = P.ew, y0 = P.eh, x1 = 0, y1 = 0;
-  for (let i = 0, n = 0; i < d.length; i += 4, n++) {
-    const diff = Math.max(Math.abs(d[i] - basePx[i]), Math.abs(d[i + 1] - basePx[i + 1]), Math.abs(d[i + 2] - basePx[i + 2]));
-    const a = Math.min(1, Math.max(0, (diff - 6) / 16));
-    d[i + 3] = Math.round(a * 255);
+  for (let n = 0; n < diff.length; n++) {
+    let most = 0;
+    for (const o of others) if (o[n] > most) most = o[n];
+    const own = Math.min(1, Math.max(0, 1 - (most - diff[n]) / OWN_FADE));
+    const a = Math.min(1, Math.max(0, (diff[n] - DIFF_MIN) / DIFF_FULL)) * own;
+    d[n * 4 + 3] = Math.round(a * 255);
     if (a > 0) { const x = n % P.ew, y = (n / P.ew) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   }
   g.putImageData(img, 0, 0);
