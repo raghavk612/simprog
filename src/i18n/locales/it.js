@@ -1385,7 +1385,7 @@ export default {
         'Accessibilità: Kangs è progettato per funzionare con tastiera e screen reader. Ogni azione è scritta anche in forma di testo, perché la scena 3D è visiva. Le opzioni comprendono correzione della visione dei colori, contrasto elevato, movimento ridotto, testo e carattere regolabili, riproduzione più lenta e interfaccia semplificata. Seguiamo le pratiche WCAG 2.1 dove possibile, ma il gioco non è stato sottoposto a un audit formale di accessibilità.',
       lightTheme: 'Tema chiaro',
       lightThemeDesc:
-        'Usa sfondi chiari e testo scuro invece dell’aspetto scuro predefinito. Il campo 3D e le immagini mantengono i colori.',
+        'Sfondi chiari e testo scuro per ciò che si legge: la Guida e la pagina dei dati reali dei Kangs. Le schermate di gioco restano scure.',
       graphicsTitle: 'Grafica',
       graphics: 'Qualità grafica',
       graphicsDesc:

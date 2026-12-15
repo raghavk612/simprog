@@ -59,7 +59,7 @@
 /* ---- A page's name, once ----
    The header above (.ghead) names the page, so the page header's own title is kept for screen readers and for focus
    after a page change, and is not drawn: clipped, never display: none. Without it the page header is a slim band for
-   the page's line, and sideways for its way forward as well; the ghost word, the name once more, goes too. */
+   the page's line, and sideways for its way forward as well. */
 :root[data-mode='compact'] .ph-title {
   position: absolute;
 }
@@ -83,9 +83,6 @@
 :root[data-mode='compact'] .ph-sub {
   grid-area: 1 / 1;
   margin: 0;
-}
-:root[data-mode='compact'] .ph-ghost {
-  display: none;
 }
 /* Upright the way forward is docked, so a page with no line has nothing in its header: no band at all. */
 @media (max-width: 620px) {

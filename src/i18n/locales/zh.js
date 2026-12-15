@@ -1262,7 +1262,7 @@ export default {
       statement:
         '无障碍说明：Kangs 的设计目标是可通过键盘和屏幕阅读器使用。由于 3D 场景是视觉内容，每个回合也都会以文字写出。可用选项包括色觉校正、高对比度、减少动态效果、可调节的文字和字体、更慢的播放速度以及简化界面。我们尽可能遵循 WCAG 2.1 的做法，但本游戏尚未经过正式的无障碍审核。',
       lightTheme: '浅色主题',
-      lightThemeDesc: '使用浅色背景和深色文字，替代默认的深色外观。3D 球场和图片保持原色。',
+      lightThemeDesc: '阅读类内容（帮助和 Kangs 真实数据页面）使用浅色背景和深色文字。游戏画面保持深色。',
       graphicsTitle: '图形',
       graphics: '画质',
       graphicsDesc:

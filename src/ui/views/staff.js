@@ -8,6 +8,7 @@ import { t, formatNumber } from '../../i18n/index.js';
 import { shortText } from '../../shopFit.js';
 import { drawing } from '../drawings/index.js';
 import { esc, html } from '../html.js';
+import { plateHtml, whyHtml, stampHtml, CHECK, LOCK } from './buyPlate.js';
 import { coachBust, nutritionArt } from './staffArt.js';
 
 // The prep session each card's art and colour come from: the session a coach works on, and the nearest one to what an
@@ -17,9 +18,7 @@ const PERK_ART = { film: 'film', facility: 'defense', nutrition: 'fundraise', tu
 const OWN_ART = { nutrition: nutritionArt };
 
 const ICON = d => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>`;
-const UP = ICON('<path d="M5 13l7-7 7 7M5 20l7-7 7 7"/>'),
-  CHECK = ICON('<path d="M5 12.5l4.2 4.2L19 7"/>'),
-  LOCK = ICON('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>');
+const UP = ICON('<path d="M5 13l7-7 7 7M5 20l7-7 7 7"/>');
 
 // Why a card's plate cannot be pressed, most general first: what stops every Shop purchase (`blocked`), then the
 // card's own reason. `state` names the look: owned, open (it can be pressed), taken (the one slot is filled by another
@@ -90,19 +89,6 @@ const artHtml = (session, own, bust, state) => html`
 const statHtml = c => html`
   <p class="sf-stat"><span class="sf-up" aria-hidden="true">${UP}</span><b>${esc(c.big)}</b> <span class="sf-unit">${esc(c.unit)}</span></p>`;
 
-// The plate that hires or buys, with the cost on its gold token plate. It is named by its own text, so the name starts
-// with the word and the cost a person sees (a voice command says what it reads), then says "tokens" and what is bought
-// for a screen reader: "Hire 300 tokens, Development specialist". Tryouts' Scout and Sign are the same plate
-// (views/tryouts.js): `attrs` says which card it acts on, `whyId` is its reason's id when it cannot be pressed, and
-// `cls` adds a class of the page's own.
-export const plateHtml = ({ action, attrs, word, cost, name, whyId = '', cls = '' }) => html`
-  <button class="secondary sf-buy${cls ? ` ${cls}` : ''}" data-action="${action}" ${attrs}${whyId ? ` disabled aria-describedby="${whyId}"` : ''}>
-    <span class="sf-buy-w">${whyId ? `<span class="sf-buy-lock" aria-hidden="true">${LOCK}</span>` : ''}${esc(word)}</span> <span class="sf-price"><i class="sf-coin" aria-hidden="true"></i>${formatNumber(cost)}<span class="sr-only"> ${t('chip.tokens')}, ${esc(name)}</span></span>
-  </button>`;
-// The reason next to a plate that cannot be pressed (a .need-tokens line is where the assistant coach's tip on earning
-// tokens points). `more` is the rest of a short reason, for a screen reader.
-export const whyHtml = ({ reason, more = '', needTokens = false }, id) =>
-  `<small class="sf-why${needTokens ? ' need-tokens' : ''}" id="${id}">${esc(reason)}${more ? `<span class="sr-only">. ${esc(more)}</span>` : ''}</small>`;
 const buyHtml = (c, { action, word }) => {
   const whyId = c.state === 'open' ? '' : `sf-why-${action}-${c.key}`;
   return html`
@@ -127,7 +113,7 @@ export function coachCardHtml(c) {
     whyId = `sf-why-dismiss-${c.key}`;
   const foot = hired
     ? html`
-        <p class="sf-stamp">${CHECK}<span>${t('office.onStaff')}</span></p>
+        ${stampHtml(t('office.onStaff'))}
         <button class="secondary small sf-dismiss" data-action="dismiss"${c.reason ? ` disabled aria-describedby="${whyId}"` : ''}>${t('office.dismiss')}</button>
         ${c.reason ? whyHtml(c, whyId) : ''}`
     : buyHtml(c, { action: 'hire', word: t('office.hire') });
@@ -140,7 +126,7 @@ export function coachCardHtml(c) {
 export function perkCardHtml(c) {
   const foot =
     c.state === 'owned'
-      ? `<p class="sf-stamp">${CHECK}<span>${t('office.upgOwned')}</span></p>`
+      ? stampHtml(t('office.upgOwned'))
       : buyHtml(c, { action: 'upgrade', word: t('office.buy') });
   return cardHtml(c, 'perk', PERK_ART[c.key], {
     over: statHtml(c),

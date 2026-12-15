@@ -25,12 +25,12 @@
     min-height: 0;
     margin-bottom: 12px;
   }
-  /* The ghost word follows the band's height (shell.js fitGhost only ever shrinks it from here). */
-  :root[data-mode='full'] body[data-view='practice'] .ph-ghost {
+  /* a smaller title for the slim band, with the shared head's cap by the window's width (theme.css .page-head h1) */
+  :root[data-mode='full'] body[data-view='practice'] .page-head h1 {
     font-size: clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      8vw,
-      calc(120px * var(--ts, 1) * var(--ls, 1))
+      max(calc(44px * var(--ls, 1)), 5.4vw),
+      calc(44px * var(--ts, 1) * var(--ls, 1))
     );
   }
 }

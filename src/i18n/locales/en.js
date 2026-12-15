@@ -1191,7 +1191,7 @@ export default {
         'Accessibility: Kangs is designed to work with a keyboard and a screen reader. Every play is also written out in text, because the 3D scene is visual. Options include color-vision correction, high contrast, reduced motion, adjustable text and fonts, slower playback and a simplified interface. We follow WCAG 2.1 practices where we can, but the game has not had a formal accessibility audit.',
       lightTheme: 'Light theme',
       lightThemeDesc:
-        'Use light backgrounds with dark text instead of the default dark look. The 3D court and pictures keep their colours.',
+        "Light backgrounds with dark text for what you read: Help and the Real Kangs data page. The game's own screens stay dark.",
       graphicsTitle: 'Graphics',
       graphics: 'Graphics quality',
       graphicsDesc:

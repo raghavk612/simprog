@@ -61,12 +61,12 @@ body[data-view='staff'] .content {
   width: 100%;
   height: 100%;
 }
-/* The header over the room: no band, no stripes, no ghost word and no render at its end; a scrim under the title, clear
+/* The header over the room: no band, no stripes and no render at its end; a scrim under the title, clear
    before the screens and the court. The band's ::before is as wide as the window, so the scrim's stops are measured
    from the page's column (--shell-pad, whose 100% is the gradient's line here: the window's width), and it follows the
    title in a window wider than the column, where it fades in ahead of the column too rather than lie over the room
    from the window's edge. */
-:root:not(.a11y-high-contrast) body[data-view='staff'] :is(.page-head::after, .ph-ghost, .ph-hero) {
+:root:not(.a11y-high-contrast) body[data-view='staff'] :is(.page-head::after, .ph-hero) {
   display: none;
 }
 :root:not(.a11y-high-contrast) body[data-view='staff'] .page-head {
@@ -81,15 +81,6 @@ body[data-view='staff'] .content {
     transparent calc(var(--shell-pad) + 442px)
   );
 }
-/* The bar over the room is dark in light mode too (theme.css gives it the dark tokens, as the Locker room's bar has
-   its own), so its mark is the white one. */
-html.theme-light:not(.a11y-high-contrast) body[data-view='staff'] .gbar .on-dark {
-  display: block;
-}
-html.theme-light:not(.a11y-high-contrast) body[data-view='staff'] .gbar .on-light {
-  display: none;
-}
-
 /* ---- A card's colour: its prep session's ---- */
 .sf-card[data-tone='shooting'] {
   --sf-c: var(--ses-shooting);
@@ -395,163 +386,7 @@ body[data-view='staff'] .office-budget p {
   color: color-mix(in srgb, var(--art-ink) 72%, transparent);
 }
 
-/* ---- The foot: the plate, and the reason beside it ---- */
-.sf-act {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  margin-top: auto;
-  padding-top: 5px;
-}
-/* The plate that hires or buys: the button is a rectangle with its focus ring whole, the slanted plate its ::before.
-   The word stands at its start and the cost at its end, on a dark plate of its own, in gold. */
-:is(.sf-card, .ty-tile) .sf-buy {
-  /* never under a finger's 44px, however small the text size */
-  --h: max(44px, calc(46px * var(--ts, 1) * var(--ls, 1)));
-  --s: calc(var(--h) * var(--slant));
-  position: relative;
-  isolation: isolate;
-  /* its own width first: beside a reason it keeps its word and its cost on one line and the reason goes under it;
-     alone on a line it fills it, and only a tile too narrow for a long word puts the cost under the word */
-  flex: 1 1 auto;
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  justify-content: space-between;
-  gap: 3px 10px;
-  min-height: var(--h);
-  margin: 0;
-  padding: 3px 3px 3px calc(var(--s) + 12px);
-  border: 2px solid transparent; /* forced colours draw it as the button's outline */
-  border-radius: 0;
-  background: none;
-  color: var(--sec-shop-ink);
-  font: italic 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-/* Each plate is a box skewed about its middle, so it keeps the one angle at any height (a plate whose cost has gone
-   under its word is twice as tall); at one line's height it stands exactly in its element's box. */
-:is(.sf-card, .ty-tile) .sf-buy::before,
-.sf-price::before,
-.sf-stamp::before {
-  content: '';
-  position: absolute;
-  inset: 0 calc(var(--s) / 2);
-  z-index: -1;
-  transform: skewX(calc(-1 * atan(var(--slant))));
-}
-:is(.sf-card, .ty-tile) .sf-buy::before {
-  inset: -2px calc(var(--s) / 2 - 2px);
-  background: var(--sec-shop);
-}
-:is(.sf-card, .ty-tile) .sf-buy:hover:not(:disabled) {
-  background: none;
-  filter: none;
-}
-:is(.sf-card, .ty-tile) .sf-buy:hover:not(:disabled)::before {
-  background: color-mix(in srgb, var(--sec-shop) 78%, var(--art-ink));
-}
-:is(.sf-card, .ty-tile) .sf-buy:active:not(:disabled)::before {
-  background: color-mix(in srgb, var(--sec-shop) 84%, var(--art-dark));
-}
-:is(.sf-card, .ty-tile) :is(.sf-buy, .sf-dismiss):focus-visible {
-  outline: 3px solid var(--art-focus);
-  outline-offset: 3px;
-}
-.sf-buy-w {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: calc(var(--h) - 10px);
-}
-.sf-buy-lock {
-  flex: none;
-  display: grid;
-  width: 16px;
-  height: 16px;
-}
-.sf-price {
-  position: relative;
-  isolation: isolate;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: calc(var(--h) - 10px);
-  margin-left: auto;
-  padding: 0 calc(var(--s) + 8px) 0 calc(var(--s) + 10px);
-  color: var(--tier-gold);
-  font: 800 calc(19px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-}
-.sf-price::before {
-  background: var(--art-dark);
-}
-.sf-coin {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--tier-gold);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--art-dark) 38%, transparent);
-}
-/* It cannot be pressed: the same plate in the card's own dark, its word and its cost dimmed but read. */
-:is(.sf-card, .ty-tile) .sf-buy:disabled {
-  opacity: 1;
-  color: color-mix(in srgb, var(--art-ink) 74%, var(--art-plate));
-}
-:is(.sf-card, .ty-tile) .sf-buy:disabled::before {
-  background: color-mix(in srgb, var(--art-ink) 13%, var(--art-plate));
-}
-.sf-buy:disabled > .sf-price {
-  color: color-mix(in srgb, var(--tier-gold) 80%, var(--art-plate));
-}
-.sf-buy:disabled .sf-coin {
-  background: color-mix(in srgb, var(--tier-gold) 80%, var(--art-plate));
-}
-/* Why: a small tag beside the plate. */
-.sf-why {
-  flex: 1 1 128px;
-  min-width: 0;
-  padding: 5px 8px 5px 9px;
-  border-left: 3px solid var(--tier-gold);
-  background: color-mix(in srgb, var(--art-ink) 9%, transparent);
-  color: color-mix(in srgb, var(--art-ink) 90%, transparent);
-  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
-}
-/* Owned, or on staff: the plate in gold. Its ::after stays free for the burst when it lands (the sparks are the
-   card's colour and white, which show on the gold). */
-.sf-stamp {
-  --burst: var(--sf-c);
-  --h: calc(40px * var(--ts, 1) * var(--ls, 1));
-  --s: calc(var(--h) * var(--slant));
-  position: relative;
-  isolation: isolate;
-  flex: 1 1 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: var(--h);
-  margin: 0;
-  padding: 4px calc(var(--s) + 12px);
-  color: var(--art-dark);
-  font: italic 800 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.sf-stamp::before {
-  background: var(--tier-gold);
-}
-.sf-stamp > svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  stroke-width: 3.2;
-}
+/* ---- The foot: the buy plate, its reason and the owned stamp are the shared ones (css/plates.css) ---- */
 .sf-card .sf-dismiss {
   flex: none;
   min-height: 44px;

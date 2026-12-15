@@ -538,15 +538,17 @@ export const holdsKeys = ({ open, held, dialog }) => !!open && !!held && !dialog
 // The thing a card points at is wholly out of view: above, below, or under the card docked at the bottom of a phone.
 export const outOfView = (r, height, dockTop = null) =>
   !!r && (r.bottom <= 0 || r.top >= height || (dockTop !== null && r.top >= dockTop));
-// A desktop card's place in the page header (the band's free middle, over the decorative ghost word), beside the title
-// and sub-line and never on them, nor on the page's stat chips that follow them (Prep): centred in the band, or from its
-// top when the card is taller than the band (it then hangs below it, still beside the text). null when the header is
-// hidden (the live game), not wholly on screen, or has no room. Hidden chips measure 0 wide and do not count.
-export function headRoom({ head, text, chips = null, card, screen }) {
+// A desktop card's place in the page header (the band's free middle), beside the title and sub-line and never on them,
+// nor on the page's stat chips that follow them (Prep), nor on what stands at the header's end (`end`: the docked way
+// forward, the group's render): centred in the band, or from its top when the card is taller than the band (it then
+// hangs below it, still beside the text). null when the header is hidden (the live game), not wholly on screen, or has
+// no room. Hidden chips and a hidden end measure 0 wide and do not count.
+export function headRoom({ head, text, chips = null, end = null, card, screen }) {
   if (!head?.height || !text || head.top < 0 || head.bottom > screen.h) return null;
   const left = Math.max(text.right, chips?.width ? chips.right : -Infinity) + 24,
-    top = head.top + Math.max(8, (head.height - card.h) / 2);
-  if (left + card.w > screen.w - 12 || top + card.h > screen.h - 12) return null;
+    top = head.top + Math.max(8, (head.height - card.h) / 2),
+    limit = end?.width ? Math.min(end.left - 12, screen.w - 12) : screen.w - 12;
+  if (left + card.w > limit || top + card.h > screen.h - 12) return null;
   return { left, top };
 }
 // A card never covers what a panel says (Home and the hubs: each panel's title, line and badge, and its way plate). A
@@ -562,6 +564,34 @@ export function clearOfBlocks({ left, top, w, h }, blocks) {
     if (at < CARD_GAP) return null;
   }
   return at;
+}
+// A card never covers a control. `wants` are the places it may stand, best first ({ left, top }, each moved inside the
+// screen's margin first); `blocks` are the boxes of what it must not cover (what can be pressed, the page's title) and
+// `soft` the boxes it should rather not (the thing it talks about, which is often most of the page).
+// The first place that touches none of them wins. Where every place touches something, the place that covers the
+// least of `blocks` does, then the least of `soft`, then the earliest: so the card always has a place, and lies on
+// what it talks about before it lies on a button. null only when there is no place to try.
+export const SPOT_MARGIN = 12;
+export function clearSpot({ w, h, screen, wants, blocks, soft = [] }) {
+  const inside = ({ left, top }) => ({
+    left: Math.max(SPOT_MARGIN, Math.min(screen.w - w - SPOT_MARGIN, left)),
+    top: Math.max(SPOT_MARGIN, Math.min(screen.h - h - SPOT_MARGIN, top)),
+  });
+  const covered = (at, boxes) =>
+    boxes.reduce((sum, b) => {
+      const x = Math.min(at.left + w, b.right) - Math.max(at.left, b.left),
+        y = Math.min(at.top + h, b.bottom) - Math.max(at.top, b.top);
+      return x > 0 && y > 0 ? sum + x * y : sum;
+    }, 0);
+  let best = null;
+  for (const want of wants) {
+    const at = inside(want),
+      hard = covered(at, blocks),
+      mild = covered(at, soft);
+    if (!hard && !mild) return at;
+    if (!best || hard < best.hard || (hard === best.hard && mild < best.mild)) best = { at, hard, mild };
+  }
+  return best?.at ?? null;
 }
 // A card is docked along the foot of a phone (a window up to DOCK_MAX_WIDTH px wide): the page scrolls anything clear
 // of it. A phone on its side (wider than tall and no taller than the compact layout's limit) differs on two screens,

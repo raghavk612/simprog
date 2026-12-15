@@ -22,6 +22,7 @@ import {
   NAV_GLYPHS,
 } from './markup.js';
 import { glyphImage, isLiveMatch } from './art.js';
+import { stageOf } from './stage.js';
 import { syncDrawings } from './drawings/index.js';
 import { state, view, setView, ui } from './store.js';
 import { landing, titlePreview, mountTitle } from './screens/landing.js';
@@ -35,7 +36,7 @@ import { practice } from './screens/prep.js';
 import { recruit, staffView, skillsView, gear } from './screens/breaks.js';
 import { navGroup, parentOf, subTabs, breakFoot, tabNumber, tabTarget } from './nav.js';
 import { scorebugData } from './scorebug.js';
-import { headEnters, ghostFit, ghostHides, ghostSplit } from './pageHead.js';
+import { headEnters } from './pageHead.js';
 import { tabMorphs, screenMoves, scoreFlash, nextGlints } from './navMotion.js';
 import { reducedMotion, endOnInput, playOnce } from './uiMotion.js';
 import { game } from './screens/game.js';
@@ -316,6 +317,7 @@ export function render() {
   scoreMemo = flash.memo;
   nextMemo = glint.memo;
   document.body.dataset.view = view;
+  document.body.dataset.stage = stageOf(view);
   document.body.classList.toggle('live-match', live);
   document.body.append(host);
   if (view === 'landing') {
@@ -337,7 +339,6 @@ export function render() {
       </div>`;
   }
   if (enter) $('.page-head')?.classList.add('enter');
-  fitGhost();
   syncGfxClass();
   syncDrawings(app);
   if (flash.keys.includes('tokens'))
@@ -371,47 +372,6 @@ export function render() {
   tierGlow(view); // a Legend's card glows once as it appears, on whichever page shows it
   standingsArrives(view === 'standings'); // the leaders count up as it opens, and a new table's rows reorder once
 }
-// The ghost word is sized to show whole in its span (pageHead.js ghostFit), on two lines where a name of several words
-// needs that: measured after each render, when the window is resized, once the fonts have loaded and when the text size
-// or font changes (main.js). Its words are measured on one line at the CSS size; the name is kept in data-word. A name
-// that cannot show whole (ghostHides) is left out, never cut: .unfit.
-export function fitGhost() {
-  const g = $('.page-head .ph-ghost');
-  if (!g) return;
-  const name = (g.dataset.word ??= g.textContent);
-  g.textContent = name;
-  g.style.fontSize = '';
-  g.classList.remove('two', 'unfit');
-  const cs = getComputedStyle(g),
-    size = parseFloat(cs.fontSize),
-    room = { w: g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h: g.clientHeight },
-    text = g.firstChild,
-    words = [...name.matchAll(/\S+/g)].map(m => [m.index, m.index + m[0].length]);
-  if (!text || !words.length || room.w <= 0) return;
-  const width = (a, b) => {
-    const r = document.createRange();
-    r.setStart(text, words[a][0]);
-    r.setEnd(text, words[b - 1][1]);
-    return r.getBoundingClientRect().width;
-  };
-  const split = ghostSplit(words.length, width),
-    fit = ghostFit({ one: width(0, words.length), two: split?.widest, room, size });
-  if (fit.size !== size) g.style.fontSize = `${fit.size}px`;
-  g.classList.toggle('unfit', ghostHides(fit));
-  if (fit.lines === 2) {
-    // each line its own block in a column (theme.css .ph-ghost.two), so no engine has to lay out a <br> among flex items
-    const at = words[split.at][0],
-      line = text => Object.assign(document.createElement('span'), { textContent: text });
-    g.replaceChildren(line(name.slice(0, at).trimEnd()), line(name.slice(at)));
-    g.classList.add('two');
-  }
-}
-let fitFrame = 0;
-window.addEventListener('resize', () => {
-  cancelAnimationFrame(fitFrame);
-  fitFrame = requestAnimationFrame(fitGhost);
-});
-document.fonts?.addEventListener?.('loadingdone', fitGhost);
 // A screen change by the coach's hand (a tab, a panel, the Home button, a back control, the browser's back) moves
 // (navMotion.js screenMoves says when and which way; css/shell.css draws it within --t-screen). The page that is left is
 // a View Transition's picture, sliding away forward or back, and the new page fades in under it as the page itself, not

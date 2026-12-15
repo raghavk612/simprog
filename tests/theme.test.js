@@ -479,3 +479,57 @@ test('no clip leans on overflow-clip-margin, which Safari lacks: the wide panel 
     'the margins take the padding back',
   );
 });
+
+// The shared plates (css/plates.css): one way forward, one secondary plate, one buy plate, one panel.
+test('the shared plates are drawn once, for every page: no page scopes the buy plate, and the buttons are slanted plates', () => {
+  const plates = read('../src/ui/css/plates.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const sels = rules(plates).map(([, sel]) => sel.trim());
+  // the buy plate is lifted out of the Staff card and the Tryouts tile
+  assert.ok(sels.includes('.sf-buy') && sels.includes('.sf-stamp') && sels.includes('.sf-why'));
+  for (const f of CSS_FILES)
+    assert.ok(
+      !/:is\(\.sf-card, \.ty-tile\) \.sf-buy/.test(read(f)),
+      `${f}: the buy plate is not a card's own`,
+    );
+  // each button's plate is its ::before, and the exclusions weigh nothing (:where), so a page's own rule still wins
+  const way = sels.find(x => /^\.primary:where\(.*\)::before$/.test(x)),
+    other = sels.find(x => /^\.secondary:where\(.*\)::before$/.test(x));
+  assert.ok(way && other, 'both plates');
+  const body = sel => rules(plates).find(([, x]) => x.trim() === sel)[2];
+  assert.match(body(way), /background:\s*var\(--accent\)/, 'the way forward is the purple fill');
+  assert.match(body(way), /clip-path:\s*polygon\(/, 'a chevron slab');
+  assert.doesNotMatch(body(other), /var\(--accent\)/, 'a secondary is never purple');
+  assert.match(body(other), /skewX\(/, 'a slanted plate');
+  // a disabled button keeps its shape and is read: never the 0.4 opacity of a plain disabled button
+  for (const kind of ['primary', 'secondary']) {
+    const off = rules(plates).find(([, x]) =>
+      new RegExp(`^\\.${kind}:where\\(.*\\):disabled$`).test(x.trim()),
+    );
+    assert.ok(off, `${kind}: a disabled look`);
+    assert.match(off[2], /opacity:\s*1/);
+  }
+});
+test('a panel\u2019s plate and a secondary\u2019s have a colour in every theme, and their words read on them', () => {
+  for (const k of ['plate', 'plate-rim', 'plate-btn', 'plate-btn-lit', 'stage-floor'])
+    for (const [name, block] of [
+      ['dark', darkBlock],
+      ['light', lightBlock],
+      ['high contrast', HC_HEAD.exec(theme)[2]],
+    ])
+      assert.ok(new RegExp(`--${k}:\\s*#`).test(block), `${name}: --${k}`);
+  for (const [name, block] of [
+    ['dark', darkBlock],
+    ['light', lightBlock],
+  ])
+    for (const on of ['plate', 'plate-btn', 'plate-btn-lit'])
+      for (const ink of ['ink', 'ink-2'])
+        assert.ok(
+          contrast(hexAny(block, `--${ink}`), hexAny(block, `--${on}`)) >= 4.5,
+          `${name}: ${ink} on ${on}`,
+        );
+  assert.equal(
+    hex(lightBlock, '--stage-floor'),
+    hex(darkBlock, '--stage-floor'),
+    'a game stage is dark in light mode',
+  );
+});

@@ -931,8 +931,8 @@
   padding: 0 calc(var(--s) + 8px);
   border: 2px solid transparent;
   border-radius: 0;
-  color: var(--ink-2);
-  font: 700 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  color: var(--art-ink);
+  font: italic 800 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -942,39 +942,34 @@
   position: absolute;
   inset: 2px -2px;
   z-index: -1;
-  background: var(--panel-2);
+  background: var(--lr-chip);
   clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
   transition: background-color var(--t-hover);
 }
 .g-back:hover {
-  color: var(--ink);
+  color: var(--art-ink);
   filter: none;
 }
 .g-back:hover::before {
-  background: var(--panel-3);
+  background: color-mix(in srgb, var(--lr-chip) 80%, var(--art-ink));
 }
 .g-back-mark {
   font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
   line-height: 0.8;
 }
-/* In a page header it shares the title's row, without making a slim header taller. The title's own width is its
-   longest word and it takes the rest of the row, so it goes under the control only when that word does not fit beside
-   it, and is never squeezed into a column a letter wide. A phone's header has the control, so the page header hides
-   its copy there. */
+/* In a page header it stands over the title, at the column's start (the Locker room's head, on every page). A page
+   whose header is slimmed for a short window puts it back beside the title (roster.full.css, skills.full.css). A
+   phone's header has the control, so the page header hides its copy there. */
 .ph-title {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   min-width: 0;
 }
-.ph-title > h1 {
-  flex: 1 1 auto;
-  width: min-content;
-  min-width: 0;
-}
+/* its 44px target is taller than its 36px plate */
 .ph-back {
-  margin-block: -8px;
+  margin-block: -4px;
 }
 :root[data-mode='compact'] .ph-back {
   display: none;

@@ -41,21 +41,20 @@ export function wayForward(page = view) {
   const target = way.action ? `data-action="${way.action}"` : `data-view="${way.view}"`;
   return `<div class="page-action g-way"><button class="primary small" ${target}>${way.label}</button></div>`;
 }
-// The header at the top of every page but Home (pageHead.js says what it holds): a full-bleed band with the title, the
-// sub-line, the page's name as a giant outlined ghost word (decoration, hidden from screen readers), up to three stat
-// chips of the page's own, and from 1200 px the group's render (a phone never downloads it). A page under a hub has the
-// back control before its title (a phone's header carries it instead, and css/shell.css hides this copy there), and a
-// page without a way forward of its own has the docked one at the header's end (a phone docks it at the bottom).
-// shell.js render() adds .enter when the page changes (pageHead.js headEnters).
+// The header at the top of every page but Home (pageHead.js says what it holds), in the Locker room's shape: the back
+// control of a page under a hub as a slanted "‹ Section" plate, the title in big italic capitals after a gold bar, the
+// sub-line, up to three stat chips of the page's own, and from 1200 px the group's render on the one page of the group
+// that shows it (a phone never downloads it). A phone's header carries the back control instead (css/shell.css hides
+// this copy there), and a page without a way forward of its own has the docked one at the header's end (a phone docks
+// it at the bottom). shell.js render() adds .enter when the page changes (pageHead.js headEnters).
 // The render is not emitted where the page hides the header (the live game and replays); a phone, forced colours and a
 // system's more-contrast setting get a blank source, so it is not downloaded there (art.js). The app's high contrast
 // turned on by hand still downloads it, and a11y.css hides it.
 export function header(title, description = '', page = view) {
-  const m = headModel(page, state) || { ghost: `nav.${page}`, hero: '', chips: [] },
+  const m = headModel(page, state) || { hero: '', chips: [] },
     hero = m.hero && !isLiveMatch(page, state, ui) ? m.hero : '';
   return html`
     <header class="page-head">
-      <span class="ph-ghost" aria-hidden="true">${has(m.ghost) ? t(m.ghost) : ''}</span>
       <div class="ph-text">
         <div class="ph-title">${backControl(page, 'ph-back')}<h1 tabindex="-1">${title}</h1></div>
         ${description ? `<p class="ph-sub">${description}</p>` : ''}

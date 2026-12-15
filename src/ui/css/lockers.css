@@ -58,8 +58,8 @@ body[data-view='lockers'] .content {
   height: 100%;
 }
 
-/* ---- The header over the room: no band, a gold slash before the title, a purple back chip and a gold-edged way
-   forward ---- */
+/* ---- The header over the room: the shared head (theme.css: the purple back plate, the gold bar before the title, the
+   purple way forward) with no band, so the room shows, and a bigger title ---- */
 body[data-view='lockers'] .page-head::before,
 body[data-view='lockers'] .page-head::after,
 body[data-view='lockers'] .ph-hero {
@@ -71,62 +71,18 @@ body[data-view='lockers'] .page-head {
   margin-bottom: 0.9em;
 }
 body[data-view='lockers'] .ph-title {
-  flex-direction: column;
-  align-items: flex-start;
   gap: 0.5em;
 }
 body[data-view='lockers'] .page-head h1 {
-  width: max-content;
-  max-width: 100%;
   color: var(--art-ink);
   font-size: calc(72px * var(--ts, 1) * var(--ls, 1));
   line-height: 1;
-}
-body[data-view='lockers'] .page-head h1::before {
-  content: '';
-  display: inline-block;
-  width: 0.16em;
-  height: 0.8em;
-  margin-right: 0.26em;
-  background: var(--tier-gold);
-  transform: skewX(calc(-1 * 12deg));
 }
 body[data-view='lockers'] .ph-sub {
   margin-top: 0.7em;
   color: var(--pc-ink-2);
   font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
 }
-body[data-view='lockers'] .g-back {
-  color: var(--art-ink);
-  font-style: italic;
-  font-weight: 800;
-}
-body[data-view='lockers'] .g-back::before {
-  background: var(--lr-chip);
-}
-body[data-view='lockers'] .g-back:hover::before {
-  background: color-mix(in srgb, var(--lr-chip) 80%, var(--art-ink));
-}
-body[data-view='lockers'] .g-way > .primary {
-  padding: 0 1.3em 0 1.1em;
-}
-body[data-view='lockers'] .g-way > .primary::before {
-  inset: -2px 0.3em;
-  border: 2px solid var(--tier-gold);
-  border-radius: 0.45em;
-  background: var(--lr-button);
-  clip-path: none;
-  transform: skewX(calc(-1 * 12deg));
-}
-body[data-view='lockers'] .g-way > .primary:hover:not(:disabled)::before {
-  background: color-mix(in srgb, var(--lr-button) 80%, var(--art-ink));
-}
-body[data-view='lockers'] .g-way > .primary::after {
-  content: '»' / '';
-  margin-left: 0.4em;
-  color: var(--tier-gold);
-}
-
 /* ---- Headings: a gold slash, then the name ---- */
 .lr-h {
   display: flex;

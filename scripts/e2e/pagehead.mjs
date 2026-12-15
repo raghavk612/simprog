@@ -1,8 +1,9 @@
 // Scenarios for the page header every page but Home and the hubs starts with (markup.js header(), theme.css
-// .page-head), in full mode: its ghost lettering never runs behind the docked way forward or under the title and is
-// whole or absent, never cut; and a long title at the largest text size keeps its words whole. Compact mode has no big title and no ghost lettering
-// (shell.compact.css); what the header says is in tests/pageHead.test.js.
-import { HUBS, ROUTES } from '../../src/ui/nav.js';
+// .page-head), in full mode. It is the Locker room's head on every page: the back control as a slanted plate over the
+// title (beside it where a short window slims the band), a gold bar before the title, no ghost lettering, and the
+// group's render on one page of each group only; and a long title at the largest text size keeps its words whole.
+// Compact mode has no big title (shell.compact.css); what the header says is in tests/pageHead.test.js.
+import { HUBS, ROUTES, navGroup } from '../../src/ui/nav.js';
 
 const HOME = 'hub';
 const PAGES = ROUTES.filter(v => v !== HOME && v !== 'home' && !Object.values(HUBS).includes(v)); // 'home' is Overview
@@ -27,17 +28,10 @@ const LONG_TITLE_WINDOWS = [
   [1280, 800],
 ];
 const LONG_TITLE_LANGS = ['es', 'fr', 'it'];
-// Where the ghost lettering has the least room beside the docked way forward: two laptops and the owner's short window.
-const GHOST_WINDOWS = [
-  [1280, 800],
-  [1290, 615],
-  [1440, 900],
-];
-
 // ---- In the page ----
 
-// The header's parts: the ghost lettering a person can see (its letters, cut to the box that clips them), the docked
-// plate, the chips, and the title with its lines, where each line is the letters that share a top.
+// The header's parts: the gold bar before the title, the back control, the docked plate, the chips, the render, and the
+// title with its lines, where each line is the letters that share a top.
 function headNow() {
   const head = document.querySelector('#app .page-head');
   if (!head) return null;
@@ -48,22 +42,8 @@ function headNow() {
       const r = el.getBoundingClientRect();
       return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
     },
-    ghost = head.querySelector('.ph-ghost'),
     h1 = head.querySelector('h1'),
-    letters = () => {
-      if (!drawn(ghost) || !ghost.textContent.trim()) return null;
-      const range = document.createRange();
-      range.selectNodeContents(ghost);
-      const r = range.getBoundingClientRect(),
-        g = ghost.getBoundingClientRect(),
-        cut = {
-          left: Math.max(r.left, g.left),
-          top: Math.max(r.top, g.top),
-          right: Math.min(r.right, g.right),
-          bottom: Math.min(r.bottom, g.bottom),
-        };
-      return cut.right - cut.left > 1 && cut.bottom - cut.top > 1 ? cut : null;
-    },
+    bar = getComputedStyle(h1, '::before'),
     lines = () => {
       const text = h1.firstChild,
         byTop = new Map();
@@ -79,36 +59,18 @@ function headNow() {
       }
       return [...byTop.values()];
     },
-    // How far the ghost lettering, where it is drawn, runs past the box that clips it: each line's letters against
-    // the box's sides (and, on two lines, its top and bottom), and the box's own overflow.
-    spill = () => {
-      if (!drawn(ghost) || !ghost.textContent.trim()) return null;
-      const g = ghost.getBoundingClientRect(),
-        lines = ghost.children.length ? [...ghost.children] : [ghost],
-        over = [ghost.scrollWidth - ghost.clientWidth];
-      for (const line of lines) {
-        const range = document.createRange();
-        range.selectNodeContents(line);
-        const r = range.getBoundingClientRect();
-        over.push(g.left - r.left, r.right - g.right);
-        if (lines.length > 1) {
-          const b = line.getBoundingClientRect();
-          over.push(g.top - b.top, b.bottom - g.bottom);
-        }
-      }
-      return {
-        by: Math.max(0, ...over),
-        lines: lines.length,
-        px: parseFloat(getComputedStyle(ghost).fontSize),
-      };
-    },
     r = head.getBoundingClientRect();
   return {
     window: [innerWidth, innerHeight],
     head: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
-    ghost: letters(),
-    ghostSpill: spill(),
-    ghostMasked: !!ghost && getComputedStyle(ghost).maskImage !== 'none',
+    ghosts: head.querySelectorAll('.ph-ghost').length,
+    // the gold bar before the title: drawn (a width and a height) in a colour that is not the title's own
+    bar: { w: parseFloat(bar.width) || 0, h: parseFloat(bar.height) || 0, fill: bar.backgroundColor },
+    ink: getComputedStyle(h1).color,
+    hero: drawn(head.querySelector('.ph-hero img')),
+    backSlant: (b => !!b && getComputedStyle(b, '::before').clipPath.startsWith('polygon'))(
+      head.querySelector('.ph-back'),
+    ),
     plate: box(head.querySelector('.g-way > .primary')),
     chips: box(head.querySelector('.ph-chips')),
     back: box(head.querySelector('.ph-back')),
@@ -140,7 +102,7 @@ async function eachPage(page, h, look) {
   for (const view of PAGES) {
     if (!h.check(await h.open(view), `${view} opens`)) continue;
     await h.idle();
-    // the ghost lettering is fitted a frame after a render or a resize (shell.js fitGhost)
+    // two frames, so a layout that follows the render has settled
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     const m = await page.evaluate(headNow);
     if (NO_HEAD.includes(view)) h.check(!m, `${view} has no page header (it has its own top)`);
@@ -150,72 +112,64 @@ async function eachPage(page, h, look) {
 
 // ---- The scenarios ----
 
-const ghostClear = viewport => ({
-  name: `page head: the ghost lettering is never behind the way forward or the title at ${size(viewport)}`,
+// One head on every page: no ghost lettering anywhere, a gold bar before the title, the back control as a slanted plate
+// that never touches the title, and the title clear of what stands at the header's end.
+const oneHead = viewport => ({
+  name: `page head: every page has the Locker room's head (back plate, gold bar, no ghost word) at ${size(viewport)}`,
   viewport,
   save: 'mid',
   run: async (page, h) => {
     h.check((await h.layout()).mode === 'full', 'the window is in full mode');
-    let plates = 0,
-      ghosts = 0;
+    let backs = 0,
+      plates = 0;
+    const heroes = [];
     await eachPage(page, h, (view, m) => {
+      h.check(m.ghosts === 0, `${view}: no ghost lettering (${m.ghosts})`);
+      h.check(
+        m.bar.w >= 4 && m.bar.h >= 16 && m.bar.fill !== m.ink && m.bar.fill !== 'rgba(0, 0, 0, 0)',
+        `${view}: a gold bar stands before the title (${show(m.bar)}, title ${m.ink})`,
+      );
+      if (m.back) {
+        backs++;
+        h.check(m.backSlant, `${view}: the back control is a slanted plate`);
+        h.check(
+          !overlap(m.back, m.title),
+          `${view}: the back control does not touch the title (${show([m.back, m.title])})`,
+        );
+        h.check(
+          m.back.bottom <= m.title.top + SAME_PX || m.back.right <= m.title.left + SAME_PX,
+          `${view}: it stands over the title, or before it in a slim band (${show([m.back, m.title])})`,
+        );
+      }
       if (m.plate) plates++;
-      if (m.ghost) ghosts++;
-      h.check(
-        !overlap(m.ghost, m.plate),
-        `${view}: the ghost lettering does not run behind the docked way forward (${show([m.ghost, m.plate])})`,
-      );
-      for (const part of ['title', 'sub', 'back'])
+      for (const part of ['plate', 'chips'])
         h.check(
-          !overlap(m.ghost, m[part]),
-          `${view}: the ghost lettering is not under the header's ${part} (${show([m.ghost, m[part]])})`,
+          !overlap(m.title, m[part]),
+          `${view}: the title is clear of the header's ${part} (${show([m.title, m[part]])})`,
         );
       h.check(
-        !overlap(m.plate, m.title) && !overlap(m.plate, m.sub) && !overlap(m.plate, m.chips),
-        `${view}: the way forward stands clear of the title, the line and the chips (${show(m)})`,
+        m.title.left >= -SAME_PX && m.title.right <= m.window[0] + SAME_PX,
+        `${view}: the title is inside the window (${show(m.title)})`,
       );
-      if (m.plate)
-        h.check(
-          m.plate.left >= -SAME_PX && m.plate.right <= m.window[0] + SAME_PX,
-          `${view}: the way forward is inside the window (${show(m.plate)})`,
-        );
+      if (m.hero) heroes.push(view);
     });
-    h.log(
-      `${size(viewport)}: ${ghosts} of ${PAGES.length} headers show the ghost lettering, ${plates} a plate`,
+    h.check(
+      backs > 0 && plates > 0,
+      `some pages have a back control (${backs}) and a docked plate (${plates})`,
     );
-    h.check(plates > 0, 'at least one page here has the docked way forward, so the check means something');
-  },
-});
-
-// The ghost lettering is decoration: where the name cannot show whole (beside the docked way forward on a laptop, or a
-// long name in another language) it is left out. A name with its end cut off or faded is the one thing it must not be.
-const ghostWhole = (viewport, save, lang = 'en') => ({
-  name: `page head: the ghost lettering is whole or absent, never cut, at ${size(viewport)} (${save} save, ${lang})`,
-  viewport,
-  save,
-  lang,
-  run: async (page, h) => {
-    h.check((await h.layout()).mode === 'full', 'the window is in full mode');
-    const shown = [];
-    let plates = 0;
-    await eachPage(page, h, (view, m) => {
-      if (m.plate) plates++;
-      if (!m.ghostSpill) return; // absent: nothing to cut
-      shown.push(`${view} ${Math.round(m.ghostSpill.px)}px${m.ghostSpill.lines > 1 ? ' on two lines' : ''}`);
-      h.check(
-        m.ghostSpill.by <= SAME_PX,
-        `${view}: the ghost lettering is inside its span, not cut (${show(m.ghostSpill)}, plate ${show(m.plate)})`,
-      );
-      h.check(!m.ghostMasked, `${view}: and none of it is faded out`);
-      if (m.plate)
-        h.check(
-          m.ghost.right <= m.plate.left + SAME_PX,
-          `${view}: it ends before the docked way forward starts (${show([m.ghost, m.plate])})`,
-        );
-    });
-    h.log(`${size(viewport)}: shown whole on ${shown.join(', ') || 'no page'}; ${plates} pages have a plate`);
-    h.check(plates > 0, 'at least one page here has the docked way forward, so the check means something');
-    h.check(shown.length > 0, 'and at least one shows its ghost lettering');
+    // the render shows from 1200 px, on one page of each group at most (pageHead.js HERO_PAGES)
+    const groups = heroes.map(v => navGroup(v));
+    h.check(
+      new Set(groups).size === groups.length,
+      `no section shows its render on two pages (${heroes.join(', ')})`,
+    );
+    h.check(
+      viewport[0] >= 1200 ? heroes.length > 0 : heroes.length === 0,
+      `renders: ${heroes.join(', ') || 'none'}`,
+    );
+    h.log(
+      `${size(viewport)}: ${backs} back controls, ${plates} plates, renders on ${heroes.join(', ') || 'no page'}`,
+    );
   },
 });
 
@@ -248,10 +202,6 @@ const longTitle = (viewport, lang) => ({
         !overlap(m.title, m.back) && !overlap(m.title, m.plate) && !overlap(m.title, m.chips),
         `${view}: the title stands clear of the back control, the way forward and the chips (${show(m)})`,
       );
-      h.check(
-        !overlap(m.ghost, m.title) && !overlap(m.ghost, m.plate),
-        `${view}: the ghost lettering is not under the title or the way forward (${show([m.ghost, m.title, m.plate])})`,
-      );
       if (m.plate)
         h.check(
           m.plate.left >= -SAME_PX && m.plate.right <= m.window[0] + SAME_PX,
@@ -262,8 +212,6 @@ const longTitle = (viewport, lang) => ({
 });
 
 export const scenarios = [
-  ...WINDOWS.map(ghostClear),
-  ...GHOST_WINDOWS.flatMap(viewport => ['mid', 'pre'].map(save => ghostWhole(viewport, save))),
-  ...['es', 'ja'].map(lang => ghostWhole([1280, 800], 'mid', lang)),
+  ...WINDOWS.map(oneHead),
   ...LONG_TITLE_WINDOWS.flatMap(viewport => LONG_TITLE_LANGS.map(lang => longTitle(viewport, lang))),
 ];

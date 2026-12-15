@@ -15,6 +15,7 @@ import { notify } from './toast.js';
 import { planCap, practicePlan, practiceRun, lastRun } from './screens/prep.js';
 import { breakPending } from './playback.js';
 import { demo } from './demo.js';
+import { coachBust } from './views/staffArt.js';
 
 let progress = L.loadProgress();
 // Lessons under way, in the order they began. A run: { lesson, i (its step), memo, open: '' | 'card' | 'line', held,
@@ -26,6 +27,10 @@ const PANELS = '.hm-panels, .sh-pages';
 const PANEL_TEXT = ':is(.hm-panels, .sh-pages) .gp-panel :is(.gp-text, .gp-way)';
 const PAGE_FOOT = 84, // a docked card's gap to the foot of a page
   PANEL_FOOT = 12; // ...and of Home and the hubs, whose panels end above the card
+// The assistant on the card: the development coach's portrait (views/staffArt.js), decoration only.
+const FACE = `<span class="coach-face" aria-hidden="true">${coachBust('development')}</span>`;
+// What can be pressed on the page under a card (not the bar, which a card never reaches, nor the card itself).
+const CONTROLS = '#app :is(button, a[href], input, summary, [role="button"], [role="tab"], [role="radio"])';
 const openRun = () => runs.find(r => r.open);
 const step = r => r.lesson.steps[r.i];
 
@@ -91,7 +96,7 @@ function drawCard(r) {
   card.className = 'coach-card';
   card.dataset.lesson = r.lesson.id;
   card.setAttribute('role', 'status');
-  card.innerHTML = `<span class="coach-who">${t('tutorial.who')}</span><p></p>${acts(s)}`;
+  card.innerHTML = `${FACE}<span class="coach-who">${t('tutorial.who')}</span><p></p>${acts(s)}`;
   card.querySelector('p').textContent = r.text;
   document.body.append(card);
   if (s.spot) {
@@ -174,8 +179,25 @@ function place(r) {
     panels && !dock ? (L.clearOfBlocks({ left, top: at, w, h }, panelText()) ?? at) : at;
   if (!rect || dock || L.outOfView(rect, innerHeight)) {
     const left = Math.max(12, (innerWidth - w) / 2);
-    card.style.left = `${left}px`;
-    card.style.top = `${clear(left, top)}px`;
+    // docked, or over Home's and the hubs' panels (each a button whose drawing the card may rest on): as it was
+    if (dock || panels) {
+      card.style.left = `${left}px`;
+      card.style.top = `${clear(left, top)}px`;
+      return;
+    }
+    // nothing to stand beside: along the window's foot, wherever it covers no control
+    const right = innerWidth - w - 12;
+    setPlace(
+      card,
+      [
+        { left, top },
+        { left: right, top },
+        { left: 12, top },
+        { left: right, top: headFoot() },
+      ],
+      w,
+      h,
+    );
     return;
   }
   // Below first, then to the left; where neither fits, the page header's free middle (over the ghost word, never on the
@@ -187,6 +209,7 @@ function place(r) {
       head: $('.page-head')?.getBoundingClientRect(),
       text: headText,
       chips: $('.page-head .ph-chips')?.getBoundingClientRect(),
+      end: $('.page-head :is(.g-way, .ph-hero)')?.getBoundingClientRect(),
       card: { w, h },
       screen: { w: innerWidth, h: innerHeight },
     }),
@@ -217,8 +240,50 @@ function place(r) {
     left = Math.max(12, innerWidth - w - 12);
     top = Math.max(12, innerHeight - h - 12);
   }
-  card.style.left = `${left}px`;
-  card.style.top = `${clear(left, top)}px`;
+  if (panels) {
+    card.style.left = `${left}px`;
+    card.style.top = `${clear(left, top)}px`;
+    return;
+  }
+  // The header's free middle first, where a card lies on nothing (the page's content under it stays whole); then the
+  // place worked out above, the spot's other sides and the window's corners.
+  const low = innerHeight - h - 24,
+    right = innerWidth - w - 12;
+  setPlace(
+    card,
+    [
+      ...(head ? [head] : []),
+      { left, top },
+      { left: rect.left, top: rect.bottom + 14 },
+      { left: rect.right + 14, top: rect.top },
+      { left: rect.left - 14 - w, top: rect.top },
+      { left: rect.left, top: rect.top - 14 - h },
+      { left: right, top: low },
+      { left: 12, top: low },
+      { left: (innerWidth - w) / 2, top: low },
+      { left: right, top: headFoot() },
+    ],
+    w,
+    h,
+    el,
+  );
+}
+// Where the page's own content starts under the bar and the page header, for a card in the top right corner.
+const headFoot = () => ($('.page-head') ?? $('.gbar'))?.getBoundingClientRect().bottom ?? 12;
+// Stands the card at the first of `wants` that covers no control and none of the page header's words (lessons.js
+// clearSpot). The spot it talks about is kept clear too where a place allows it, but a card lies on its spot before
+// it lies on a button or the title; a control inside the spot is the spot's own.
+function setPlace(card, wants, w, h, spot = null) {
+  const shown = b => b.width && b.height && b.bottom > 0 && b.top < innerHeight;
+  const blocks = [...document.querySelectorAll(CONTROLS), ...document.querySelectorAll('.page-head .ph-text')]
+    .filter(x => !spot?.contains(x))
+    .map(x => x.getBoundingClientRect())
+    .filter(shown);
+  const soft = spot ? [spot.getBoundingClientRect()] : [];
+  const at =
+    L.clearSpot({ w, h, screen: { w: innerWidth, h: innerHeight }, wants, blocks, soft }) ?? wants[0];
+  card.style.left = `${at.left}px`;
+  card.style.top = `${at.top}px`;
 }
 // The inset at the screen's foot (theme.css --safe-b, a length in px), or 0 where the browser cannot say.
 const footInset = () =>

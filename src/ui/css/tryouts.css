@@ -18,14 +18,8 @@
 /* ---- A tryout's tier (src/tiers.js tierOf, as on the roster's cards) ----
    The card is the player card in its tier (card.css pc-<tier>: the frame, and the chip across the name plate's edge);
    the tile carries the tier as data-tier, so its rim on hover and the reveal's beam are the tier's colour (--tier-c,
-   theme.css "Ratings"). The tile stays dark in light mode, so its single ratings keep the dark page's red, amber and
-   green rather than the light page's darker ones (high contrast sets its own, in a11y.css). */
-html.theme-light:not(.a11y-high-contrast) .ty-tile {
-  --rate-low: var(--art-down);
-  --rate-mid: var(--tier-gold);
-  --rate-high: var(--art-up);
-}
-
+   theme.css "Ratings"). The page is a game screen, dark in both themes (theme.css), so its single ratings are the dark
+   page's red, amber and green (high contrast sets its own, in a11y.css). */
 /* ---- What the team needs: a plate over the tiles, its name on a slanted slab in the Shop's green ---- */
 .tryouts {
   margin: 0 0 24px;

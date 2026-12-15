@@ -1,18 +1,19 @@
 /* KANGS theme: "Gym at night" (dark, the default) and a matching light mode. Every colour in the interface comes from these tokens.
    Loaded after style.css and before a11y.css, so high contrast still wins. New colours go here, not into style.css (scripts/theme-tokens.mjs converts any that slip in). */
 
-/* Anything sitting on the 3D gym stays dark in both modes: the gym itself, the title screen, the live game and the drills.
-   So does the Staff page, which lies over its office's render (css/staff.css): everything after the scene in the page,
-   and what stands round it, so no light slab lies on the dark room: the bar above it and the assistant coach's card
-   and ring (tutorial.js appends those to the body). */
+/* The game is dark in both themes (the owner's ruling, 2026-12-14): every game screen keeps the dark tokens, and the
+   light theme lightens only what is read, not played: the Real Kangs data page and the Help dialog. One mechanism says
+   which: shell.js render() writes the page's stage on <body> (ui/stage.js stageOf: 'game' or 'read'), and a game
+   stage is a dark scope here, with everything in it (the page, the dialogs, the assistant coach's card, the
+   notifications). The bar and the phone's header are dark on every page, so there is one bar. The gym, the title
+   screen, the live game and the drills are named too, for what is drawn before the first render. */
 :root,
 #arena,
 .landing,
 body.live-match .content,
-.so-scene ~ *,
-body[data-view='staff'] .gbar,
-body[data-view='staff'] .coach-card,
-body[data-view='staff'] .coach-ring,
+body[data-stage='game'],
+.gbar,
+.ghead,
 .d3-stage {
   color-scheme: dark;
   --page: #17181c;
@@ -64,6 +65,14 @@ body[data-view='staff'] .coach-ring,
   --bad-soft: #452528;
   --warn-soft: #3f3320;
   --shade: #0000004d;
+  /* The window behind a game screen (the root's own background, which <body>'s tokens cannot reach). */
+  --stage-floor: #17181c;
+  /* The shared plates (css/plates.css): a panel's plate and its rim, a secondary button's plate and that plate under
+     the pointer. Dark on a game screen in both themes; the light values are for what is read. */
+  --plate: #15161b;
+  --plate-rim: #55575f;
+  --plate-btn: #2b2d35;
+  --plate-btn-lit: #3a3d47;
   --purple: var(--accent-ink);
   --deep: var(--panel-2);
   --muted: var(--ink-2);
@@ -159,6 +168,8 @@ body[data-view='staff'] .coach-ring,
   --night-senior: #ffffff;
   --night-senior-ink: #17181c;
 }
+/* Light mode: the reading stage (<html>'s own tokens reach it) and, on a game screen, the Help dialog. */
+html.theme-light:not(.a11y-high-contrast) #modal:has(.rule-tabs),
 html.theme-light:not(.a11y-high-contrast) {
   color-scheme: light;
   --page: #eceef2;
@@ -191,6 +202,11 @@ html.theme-light:not(.a11y-high-contrast) {
   --bad-soft: #f9e2e0;
   --warn-soft: #fbeed2;
   --shade: #17181c14;
+  --stage-floor: #17181c; /* a game screen is dark in light mode too */
+  --plate: #fff;
+  --plate-rim: #b9bcc6;
+  --plate-btn: #e4e6ec;
+  --plate-btn-lit: #d8dae1;
   /* The four sections, the skill tree's three branches and the seven Prep sessions: each colour has an -ink for text on it (4.5:1 or better). */
   --sec-week: #7c4dff;
   --sec-week-ink: #ffffff;
@@ -276,16 +292,7 @@ html.theme-light:not(.a11y-high-contrast) {
    drills): those declare them on the element, which an inherited value from <html> never beats. */
 html.a11y-high-contrast,
 html.a11y-high-contrast
-  :is(
-    #arena,
-    .landing,
-    body.live-match .content,
-    .so-scene ~ *,
-    body[data-view='staff'] .gbar,
-    body[data-view='staff'] .coach-card,
-    body[data-view='staff'] .coach-ring,
-    .d3-stage
-  ) {
+  :is(#arena, .landing, body.live-match .content, body[data-stage='game'], .gbar, .ghead, .d3-stage) {
   --page: #000;
   --panel: #000;
   --panel-2: #000;
@@ -321,6 +328,11 @@ html.a11y-high-contrast
   --art-focus: var(--focus);
   --so-floor: #000;
   --so-scrim: #000;
+  --stage-floor: #000;
+  --plate: #000;
+  --plate-rim: #fff;
+  --plate-btn: #000;
+  --plate-btn-lit: #000;
 }
 /* Layout and shape, the same in every theme: the page's grid (the bar and the week's tabs line up with the content at
    --shell-pad), the one slant angle (tan 12°) and the stripes of the empty stretches (decoration, never under text). */
@@ -353,14 +365,17 @@ html.a11y-high-contrast
   background: var(--page);
   color: var(--ink);
 }
+:root:has(> body[data-stage='game']) {
+  color-scheme: dark;
+  background: var(--stage-floor);
+}
 body,
 #arena,
 .landing,
 body.live-match .content,
-.so-scene ~ *,
-body[data-view='staff'] .gbar,
-body[data-view='staff'] .coach-card,
-body[data-view='staff'] .coach-ring,
+body[data-stage='game'],
+.gbar,
+.ghead,
 .d3-stage {
   color: var(--ink);
 }
@@ -485,11 +500,12 @@ select {
   border-radius: 3px;
   color: var(--ink);
 }
+/* A dialog is a sheet of the panels' plate: square, with their rim. */
 dialog {
-  background: var(--panel);
+  background: var(--plate);
   color: var(--ink);
-  border: 1px solid var(--line-2);
-  border-radius: 4px;
+  border: 1px solid var(--plate-rim);
+  border-radius: 0;
 }
 dialog::backdrop {
   background: #000000a6;
@@ -506,11 +522,18 @@ dialog::backdrop {
 .on-light {
   display: none;
 }
-html.theme-light:not(.a11y-high-contrast) .on-light {
+html.theme-light:not(.a11y-high-contrast) :is(body[data-stage='read'], #modal:has(.rule-tabs)) .on-light {
   display: block;
 }
-html.theme-light:not(.a11y-high-contrast) .on-dark {
+html.theme-light:not(.a11y-high-contrast) :is(body[data-stage='read'], #modal:has(.rule-tabs)) .on-dark {
   display: none;
+}
+/* The bar is dark on every page, so its mark is the white one there too. */
+html.theme-light:not(.a11y-high-contrast) #app :is(.gbar, .ghead) .on-light {
+  display: none;
+}
+html.theme-light:not(.a11y-high-contrast) #app :is(.gbar, .ghead) .on-dark {
+  display: block;
 }
 
 /* ---- season tracker ---- */
@@ -835,9 +858,11 @@ body[data-view='home'] #arena.home-arena {
 }
 /* Selected stays selected under the pointer: this outranks .secondary:hover (a phone keeps hover after a tap). */
 .gear-filters button[aria-pressed='true']:not(:disabled) {
-  background: var(--selected-bg);
-  border-color: var(--selected-line);
   color: var(--selected-ink);
+}
+.gear-filters button[aria-pressed='true']:not(:disabled)::before {
+  border-color: var(--selected-line);
+  background: var(--selected-bg);
   box-shadow: inset 0 0 0 1px var(--selected-line);
 }
 
@@ -892,15 +917,14 @@ body.live-match .workspace {
     width: 34px;
   }
 }
-/* ---- Page headers (markup.js header(), pageHead.js): a full-bleed band on the shared grid with the title, the
-   sub-line, the page's name as a giant outlined ghost word behind the right half, up to three stat chips, and from
-   1200px the group's render at the far right. The band and the ghost word are grid items spanning the header, bled to
-   the window's edges (.workspace clips the overflow); the left half is the text's alone, so nothing readable ever sits
-   on the ghost word (the chips sit on opaque plates). A phone keeps the band to the title (at most 96px) and puts the
-   sub-line under it. The entrance (.enter) plays only when the page changes, never under reduced motion.
-   Beside a docked way forward (css/shell.css .g-way) the ghost word has only the room between the text and that
-   plate, never the room behind it; a word that cannot show there is left out (shell.js fitGhost, .unfit).
-   High contrast and forced colours are in a11y.css. ---- */
+/* ---- Page headers (markup.js header(), pageHead.js), in the Locker room's shape on every page: a full-bleed band
+   on the shared grid with the back control as a slanted purple "‹ Section" plate over the title, the title in big
+   italic capitals after a gold bar, the sub-line, up to three stat chips, and from 1200px the group's render at the
+   far right on the one page of the group that shows it (pageHead.js HERO_PAGES). The band is a grid item spanning the
+   header, bled to the window's edges (.workspace clips the overflow). A phone keeps the band to the sub-line (its own
+   header names the page). The entrance (.enter) plays only when the page changes, never under reduced motion. The
+   Locker room and Staff lay a room behind it (css/lockers.css, css/staff.css). High contrast and forced colours are
+   in a11y.css. ---- */
 .workspace {
   overflow-x: clip;
 }
@@ -908,7 +932,7 @@ body.live-match .workspace {
   padding-top: 0;
 }
 .page-head {
-  --ph-pad: 24px;
+  --ph-pad: 20px;
   --ph-art: 0px;
   position: relative;
   isolation: isolate;
@@ -922,65 +946,43 @@ body.live-match .workspace {
   padding: var(--ph-pad) 0;
 }
 /* The band: --band with a purple tint from the left edge, fading out by 60%. */
-.page-head::before,
-.ph-ghost {
+.page-head::before {
+  content: '';
   grid-row: 1;
   grid-column: 1 / -1;
   align-self: stretch;
-  margin: calc(-1 * var(--ph-pad)) calc(50% - 50vw);
-}
-.page-head::before {
-  content: '';
   z-index: -2;
+  margin: calc(-1 * var(--ph-pad)) calc(50% - 50vw);
+  border-bottom: 1px solid var(--line);
   background: linear-gradient(90deg, var(--accent-soft), transparent 60%) var(--band);
-}
-/* The ghost word starts at the header's centre (50vw from the band's left edge) and ends by the grid's right edge (or the
-   render's slot): shell.js fitGhost sizes it so the whole word shows (pageHead.js ghostFit). A word too long even at
-   the floor size is not drawn (.unfit): the lettering is whole or absent, never cut. */
-.ph-ghost {
-  z-index: -1;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  padding-left: 50vw;
-  padding-right: calc(50vw - 50%);
-  color: transparent;
-  -webkit-text-stroke: 0.02em var(--line-2);
-  font: italic 900
-    clamp(calc(96px * var(--ts, 1) * var(--ls, 1)), 12vw, calc(220px * var(--ts, 1) * var(--ls, 1))) / 0.8
-    var(--display);
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  pointer-events: none;
-  user-select: none;
-}
-/* A name on two lines (fitGhost): each line a block, stacked and centred in the band like the single line. */
-.ph-ghost.two {
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-}
-.ph-ghost.two > span {
-  display: block;
 }
 .ph-text {
   grid-row: 1;
   grid-column: 1;
   min-width: 0;
 }
-/* The title grows with the text size as far as the window lets a long name stay whole: 6% of the window's width at
-   most (a 13-letter word then fits the text's half from 900px up), and never under its ordinary size. A word is broken
-   only when it is wider than the header itself (break-word, not anywhere, so the title's narrowest width is its
-   longest word: css/shell.css .ph-title moves it under the back control before it would be squeezed beside it). */
+/* The title grows with the text size as far as the window lets a long name stay whole: 5.4% of the window's width at
+   most (a 13-letter word and the gold bar before it then fit the text's half from 900px up), and never under 48px. A word is broken
+   only when it is wider than the header itself (break-word, not anywhere). A gold bar, slanted like every plate,
+   stands before it. */
 .page-head h1 {
+  max-width: 100%;
   margin: 0;
   color: var(--ink);
-  font: italic 900 min(calc(48px * var(--ts, 1) * var(--ls, 1)), max(calc(48px * var(--ls, 1)), 6vw)) / 0.95
+  font: italic 900 min(calc(56px * var(--ts, 1) * var(--ls, 1)), max(calc(48px * var(--ls, 1)), 5.4vw)) / 0.95
     var(--display);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   overflow-wrap: break-word;
+}
+.page-head h1::before {
+  content: '';
+  display: inline-block;
+  width: 0.16em;
+  height: 0.8em;
+  margin-right: 0.26em;
+  background: var(--tier-gold);
+  transform: skewX(calc(-1 * atan(var(--slant))));
 }
 .ph-sub {
   max-width: 60ch;
@@ -988,7 +990,7 @@ body.live-match .workspace {
   color: var(--ink-2);
   font: 400 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1.45 var(--body);
 }
-/* Stat chips: slanted plates in the page colour, so the ghost word never shows through a number. */
+/* Stat chips: slanted plates in the page colour, each a label over its number. */
 .ph-chips {
   grid-row: 1;
   grid-column: 3;
@@ -1037,6 +1039,9 @@ body.live-match .workspace {
 @media (min-width: 1200px) {
   .page-head {
     --ph-art-h: 176px;
+  }
+  /* only a header that shows the render keeps its slot, so a way forward or chips stand at the grid's edge */
+  .page-head:has(.ph-hero) {
     --ph-art: calc(var(--ph-art-h) * 16 / 9);
   }
   .ph-hero {
@@ -1055,36 +1060,15 @@ body.live-match .workspace {
       linear-gradient(0deg, transparent, var(--page) 18%);
     mask-composite: intersect;
   }
-  /* The ghost word's span ends 24px before the render's slot, so the art never sits on its letters. */
-  .page-head:has(.ph-hero) .ph-ghost {
-    margin-right: var(--ph-art);
-    padding-right: 24px;
-  }
-}
-/* With the way forward docked in the header, the ghost word's span is the column between the text and that plate
-   (the plate's width follows its label, so only the grid knows where it starts): no bleed and no padding of its own. */
-.page-head:has(> .g-way) .ph-ghost {
-  grid-column: 2;
-  margin-inline: 0;
-  padding-inline: 0;
-}
-/* A word that cannot show whole in its span is not drawn (pageHead.js ghostHides). */
-.page-head .ph-ghost.unfit {
-  visibility: hidden;
 }
 /* A full-mode window under 900px wide (the height keeps a phone on its side, which is compact, out of this): what
    stands at the header's end, the chips or the way forward, goes under the title, and the text's column is its half
    or its longest word, whichever is wider. So a long name at a large text size has the header's width before any
-   word of it is broken, and the ghost word keeps whatever room the text leaves (the second column). */
+   word of it is broken. */
 @media (min-width: 621px) and (max-width: 899px) and (min-height: 481px) {
   .page-head {
     grid-template-columns: minmax(min-content, calc(50% - 24px)) minmax(0, 1fr);
     row-gap: 12px;
-  }
-  .page-head .ph-ghost {
-    grid-column: 2;
-    margin-inline: 0;
-    padding-inline: 0;
   }
   .page-head > .ph-chips {
     grid-row: 2;
@@ -1093,9 +1077,6 @@ body.live-match .workspace {
   }
   .page-head:has(> .ph-chips, > .g-way)::before {
     grid-row: 1 / span 2;
-  }
-  .page-head:has(> .ph-chips, > .g-way) .ph-ghost {
-    margin-bottom: 0;
   }
 }
 /* The header's ends: beyond the 1600px grid the band runs on into the window's margins, and those empty stretches carry
@@ -1127,33 +1108,23 @@ body.live-match .workspace {
     pointer-events: none;
   }
 }
-/* The entrance: the title slides 12px and fades in over 200ms, the ghost word 32px over 260ms. */
+/* The entrance: the title slides 12px and fades in over 200ms. */
 @keyframes ph-title-in {
   from {
     opacity: 0;
     translate: -12px 0;
   }
 }
-@keyframes ph-ghost-in {
-  from {
-    opacity: 0;
-    translate: -32px 0;
-  }
-}
 .page-head.enter h1 {
   animation: ph-title-in 200ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
 }
-.page-head.enter .ph-ghost {
-  animation: ph-ghost-in 260ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
-}
 @media (prefers-reduced-motion: reduce) {
-  .page-head.enter :is(h1, .ph-ghost) {
+  .page-head.enter h1 {
     animation: none;
   }
 }
 @media (max-width: 620px) {
-  /* A phone: the band holds the title alone (at most 96px), the sub-line follows under it; no ghost word (it would
-     sit under the title) and no chips. */
+  /* A phone: the band holds the title alone (at most 96px), the sub-line follows under it; no chips. */
   .page-head {
     --ph-pad: 18px;
     grid-template-columns: minmax(0, 1fr);
@@ -1179,7 +1150,6 @@ body.live-match .workspace {
     margin: 0;
     font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
   }
-  .ph-ghost,
   .ph-chips {
     display: none;
   }
@@ -1417,16 +1387,10 @@ body:has(.coach-card[data-docked]:not([hidden])) #toast {
     overflow-y: clip;
   }
 }
+/* The card's look is css/plates.css (a dark plate with the coach's portrait); its place is tutorial.js. */
 .coach-card {
   position: fixed;
   z-index: 61;
-  width: min(380px, calc(100vw - 24px));
-  padding: 12px 16px;
-  background: var(--panel);
-  color: var(--ink);
-  border: 1px solid var(--line-2);
-  border-left: 4px solid var(--score);
-  border-radius: 4px;
 }
 .coach-who,
 .coach-line .coach-who {
@@ -1658,9 +1622,11 @@ th.sorted {
 }
 /* Selected stays selected under the pointer: this outranks .secondary:hover (a phone keeps hover after a tap). */
 .level-tabs button[aria-pressed='true']:not(:disabled) {
-  background: var(--selected-bg);
-  border-color: var(--selected-line);
   color: var(--selected-ink);
+}
+.level-tabs button[aria-pressed='true']:not(:disabled)::before {
+  border-color: var(--selected-line);
+  background: var(--selected-bg);
   box-shadow: inset 0 0 0 1px var(--selected-line);
 }
 body[data-view='data'] .section-title {

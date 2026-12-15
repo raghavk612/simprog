@@ -4,6 +4,7 @@ import './style.css';
 import './theme.css';
 import './ui/css/game.css';
 import './ui/css/card.css';
+import './ui/css/plates.css';
 import './ui/css/prep.css';
 import './ui/css/prep.full.css';
 import './ui/css/prep.compact.css';
@@ -62,7 +63,6 @@ import {
   syncCrowd,
   keepNavTabInView,
   syncCameraButtons,
-  fitGhost,
   syncGfxClass,
 } from './ui/shell.js';
 import { onAction, onChange, runAction } from './ui/actions.js';
@@ -196,7 +196,6 @@ setInterval(() => {
 }, 100);
 onSettingsChange(type => {
   applyArena();
-  if (type === 'a11y') fitGhost();
   if (type === 'a11y' && view === 'landing') syncTitlePause();
   if (type === 'sound') syncCrowd();
 });

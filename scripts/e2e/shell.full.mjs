@@ -134,7 +134,7 @@ function zoomNow() {
     })),
   };
 }
-// The Locker room: the mood board, the wall, its lockers, the header's ghost lettering and docked plate, and the legend's
+// The Locker room: the mood board, the wall, its lockers, the header's title and docked plate, and the legend's
 // swatches with the colours of their edge and of what they stand on, and the marked status rows the swatches stand for
 // (a row's tint, and its edge as an inset shadow). The lockers are measured without their lean.
 function lockersNow() {
@@ -143,14 +143,6 @@ function lockersNow() {
       if (!el || !el.getClientRects().length) return null;
       const r = el.getBoundingClientRect();
       return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-    },
-    ghost = app.querySelector('.page-head .ph-ghost'),
-    letters = () => {
-      if (!ghost || !ghost.getClientRects().length || !ghost.textContent.trim()) return null;
-      const range = document.createRange();
-      range.selectNodeContents(ghost);
-      const r = range.getBoundingClientRect();
-      return r.width > 1 ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null;
     },
     wall = app.querySelector('.lr-wall'),
     // A locker as the grid lays it out: its lean (a skewX) widens its drawn box past its neighbour's, so take its
@@ -168,7 +160,7 @@ function lockersNow() {
     tiles: [...app.querySelectorAll('.lr-tile')].map(box),
     wall: box(wall),
     lockers: [...app.querySelectorAll('.lr-locker')].map(laidOut),
-    ghost: letters(),
+    ghosts: app.querySelectorAll('.page-head .ph-ghost').length,
     plate: box(app.querySelector('.page-head .g-way > .primary')),
     title: box(app.querySelector('.page-head h1')),
     under: getComputedStyle(wall).backgroundColor,
@@ -687,7 +679,7 @@ const hubUpright = {
 // ---- The Locker room ----
 
 const lockerRoom = (viewport, theme, settings) => ({
-  name: `lockers layout: the mood board over the locker grid at ${size(viewport)} (${theme}); the ghost lettering clears the docked plate and the legend's swatches show`,
+  name: `lockers layout: the mood board over the locker grid at ${size(viewport)} (${theme}); the title clears the docked plate and the legend's swatches show`,
   viewport,
   save: 'hurt',
   settings,
@@ -730,11 +722,11 @@ const lockerRoom = (viewport, theme, settings) => ({
     );
 
     h.check(!!m.plate, 'the way forward is docked in the header');
+    h.check(m.ghosts === 0, `the header has no ghost lettering (${m.ghosts})`);
     h.check(
-      !m.ghost || !overlap(m.ghost, m.plate),
-      `the header's ghost lettering does not run behind it (${show([m.ghost, m.plate])})`,
+      !overlap(m.title, m.plate),
+      `the page's title does not run behind it (${show([m.title, m.plate])})`,
     );
-    h.check(!overlap(m.title, m.plate), `nor does the page's title (${show([m.title, m.plate])})`);
 
     h.check(m.keys.length === 2, `the legend has its two swatches (${m.keys.length})`);
     for (const k of m.keys) {

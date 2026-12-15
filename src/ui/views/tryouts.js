@@ -15,7 +15,7 @@ import { tv } from '../../narrative.js';
 import { fitWords, teamNeeds, shortText } from '../../shopFit.js';
 import { tierOf } from '../../tiers.js';
 import { esc, html } from '../html.js';
-import { plateHtml, whyHtml } from './staff.js';
+import { plateHtml, whyHtml } from './buyPlate.js';
 import { tierName, rateClass } from './tier.js';
 
 const WORK_MAX = 5; // work ethic, in stars (E.prospectTraits)

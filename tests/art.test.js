@@ -40,7 +40,12 @@ test('the live game and replays hide the header, so they never fetch its render'
   assert.equal(isLiveMatch('game', s, { closingMatch: true }), true);
   assert.equal(isLiveMatch('game', s, { replayEvent: {} }), true);
   assert.equal(isLiveMatch('practice', { ...s, match: {} }, {}), false, 'only on Game day');
-  assert.ok(headModel('game', s).hero, 'the model still has its render; header() leaves it out while live');
+  assert.equal(
+    headModel('game', s).hero,
+    '',
+    'Game day shows no render at all: Prep is the week’s page with one',
+  );
+  assert.ok(headModel('practice', s).hero, 'Prep keeps the week’s render');
 });
 
 test('a render is a picture: AVIF then WebP, 1x and 2x, sized, decorative', () => {

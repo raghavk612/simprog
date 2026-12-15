@@ -3,12 +3,8 @@
 
    Three things differ here. The page's title takes the header's width up to the docked way forward (this page has no
    chips between them), and in a window under 900px wide the way forward goes under the title, so a long name at a
-   large text size is never squeezed into a column a letter wide. Next, the header's ghost lettering is left out: the
-   page's name is the title over the room. Last, the header has the room above it to itself: it is as tall as the
-   title, the sub-line and the back chip need, and the board starts under it. */
-:root[data-mode='full'] body[data-view='lockers'] .ph-ghost {
-  display: none;
-}
+   large text size is never squeezed into a column a letter wide. Next, the header has the room above it to itself: it
+   is as tall as the title, the sub-line and the back chip need, and the board starts under it. */
 :root[data-mode='full'] body[data-view='lockers'] .page-head {
   padding-top: 12px;
   padding-bottom: 4px;
@@ -42,64 +38,6 @@
     justify-self: start;
     margin: 0;
   }
-}
-
-/* ---- The bar over the room ----
-   The same bar (shell.css) with its colours turned dark and flat, the way the room is: the tokens it reads are set
-   here to the dark ones, so every part of it (the ticker too) reads on the bar in both themes. The open tab is a gold
-   plate with dark type, the other tabs are bare type, and the tiles and the Next game stand without plates, so only the
-   gold home or away plate is a block of colour. Its shape and its fitting per language are shell.full.css's. High
-   contrast keeps its own bar. */
-:root[data-mode='full']:not(.a11y-high-contrast) body[data-view='lockers'] .gbar {
-  --panel: var(--lr-bar);
-  --panel-2: color-mix(in srgb, var(--lr-bar) 84%, var(--art-ink));
-  --panel-3: color-mix(in srgb, var(--lr-bar) 84%, var(--art-ink));
-  --ink: var(--art-ink);
-  --ink-2: var(--pc-ink-2);
-  --ink-3: var(--pc-ink-2);
-  --page: var(--art-dark);
-  --line: color-mix(in srgb, var(--art-ink) 16%, transparent);
-  --score: var(--tier-gold);
-  --focus: var(--art-focus);
-  background: var(--lr-bar);
-  border-bottom-color: color-mix(in srgb, var(--lr-edge) 50%, transparent);
-}
-:root[data-mode='full']:not(.a11y-high-contrast) body[data-view='lockers'] .gb-tab::before {
-  background: transparent;
-}
-:root[data-mode='full']:not(.a11y-high-contrast) body[data-view='lockers'] .gb-tab:hover::before {
-  background: color-mix(in srgb, var(--art-ink) 10%, transparent);
-}
-:root[data-mode='full']:not(.a11y-high-contrast) body[data-view='lockers'] .gb-tab::after {
-  display: none;
-}
-:root[data-mode='full']:not(.a11y-high-contrast) body[data-view='lockers'] .gb-tab[aria-current] {
-  color: var(--art-dark);
-}
-:root[data-mode='full']:not(.a11y-high-contrast) body[data-view='lockers'] .gb-tab[aria-current]::before,
-:root[data-mode='full']:not(.a11y-high-contrast)
-  body[data-view='lockers']
-  .gb-tab[aria-current]:hover::before {
-  background: var(--tier-gold);
-}
-:root[data-mode='full']:not(.a11y-high-contrast) body[data-view='lockers'] :is(.gb-tile, .gb-next)::before {
-  background: transparent;
-}
-:root[data-mode='full']:not(.a11y-high-contrast) body[data-view='lockers'] .gb-nx-edge {
-  display: none;
-}
-:root[data-mode='full']:not(.a11y-high-contrast) body[data-view='lockers'] .gb-tile > dt {
-  color: var(--art-ink);
-}
-:root[data-mode='full']:not(.a11y-high-contrast) body[data-view='lockers'] .gb-val {
-  color: var(--art-ink);
-}
-/* The bar is dark in light mode here too, so its mark is the white one. */
-:root[data-mode='full'].theme-light:not(.a11y-high-contrast) body[data-view='lockers'] .gbar .on-dark {
-  display: block;
-}
-:root[data-mode='full'].theme-light:not(.a11y-high-contrast) body[data-view='lockers'] .gbar .on-light {
-  display: none;
 }
 
 /* ---- The lockers' wall ----

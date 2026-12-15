@@ -1,0 +1,446 @@
+/* The shared plates: what every game page is built from, in the look of the Staff page and the Locker room. Loaded
+   right after game.css and card.css, so a page's own stylesheet can still dress a plate for its place.
+
+   1. The way forward (.primary): the purple chevron slab, on every layout. One a screen.
+   2. Any other button (.secondary): a dark slanted plate with italic capitals.
+   3. The buy plate (.sf-buy, markup views/staff.js plateHtml): the word, the cost on a gold token plate, the reason
+      beside it when it cannot be pressed (.sf-why) and the gold stamp once owned (.sf-stamp). It began on the Staff
+      page and keeps its names; Tryouts uses it, and any page that sells something does.
+   4. A panel (.card): a dark plate with two cut corners, its heading in italic capitals after a slanted bar, its small
+      label (.eyebrow) in spaced capitals.
+   5. The assistant coach's card (.coach-card, tutorial.js): a dark plate with the coach's portrait.
+
+   Each plate is the button's or the box's ::before, so the element itself stays a rectangle with its focus ring whole
+   and nothing that overflows it (a picker's panel, a ring) is clipped. The buttons that draw a plate of their own are
+   left out by name: the title's plates (.tt-plate), the court's tools (.ct-tool), the buy plate and the Staff card's
+   Dismiss. The exclusions are inside :where(), so these rules weigh one class and a page's own rule still wins.
+   High contrast and forced colours are in a11y.css ("The shared plates"). */
+
+/* ---- 1. The way forward ---- */
+.primary:where(:not(.tt-plate):not(.ct-tool)) {
+  --h: max(44px, calc(46px * var(--ts, 1) * var(--ls, 1)));
+  --s: calc(var(--h) * var(--slant));
+  --c: 0.8em;
+  position: relative;
+  isolation: isolate;
+  min-height: var(--h);
+  padding: 6px calc(var(--c) + 1em) 6px calc(var(--s) + 0.8em);
+  border: 2px solid transparent; /* forced colours draw it as the button's outline */
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--on-accent);
+  font: italic 800 calc(17px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.primary:where(:not(.tt-plate):not(.ct-tool))::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: var(--accent);
+  clip-path: polygon(var(--s) 0, calc(100% - var(--c)) 0, 100% 50%, calc(100% - var(--c)) 100%, 0 100%);
+  transition: background-color var(--t-hover);
+}
+.primary:where(:not(.tt-plate):not(.ct-tool)):hover:not(:disabled) {
+  background: none;
+  filter: none;
+}
+.primary:where(:not(.tt-plate):not(.ct-tool)):hover:not(:disabled)::before {
+  background: var(--accent-hover);
+}
+.primary.small:where(:not(.tt-plate):not(.ct-tool)) {
+  --h: max(40px, calc(2.5em));
+  padding-block: 4px;
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+/* It cannot be pressed: the same slab in the page's own grey, its words dimmed but read. Its reason stands beside
+   it (the project's rule), so the plate never has to say why. */
+.primary:where(:not(.tt-plate):not(.ct-tool)):disabled {
+  opacity: 1;
+  color: var(--ink-2);
+}
+.primary:where(:not(.tt-plate):not(.ct-tool)):disabled::before {
+  background: var(--panel-3);
+}
+.primary.danger:where(:not(.tt-plate):not(.ct-tool))::before {
+  background: var(--bad-solid);
+}
+.primary.danger:where(:not(.tt-plate):not(.ct-tool)):hover:not(:disabled)::before {
+  background: color-mix(in srgb, var(--bad-solid) 84%, var(--art-ink));
+}
+
+/* ---- 2. Any other button ----
+   The plate is a box skewed about its middle, so it keeps the one angle at any height (a label on two lines). */
+.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)) {
+  --h: 44px;
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  min-height: var(--h);
+  padding: 6px calc(var(--s) + 14px);
+  border: 2px solid transparent; /* forced colours draw it as the button's outline */
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: italic 800 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss))::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--s) / 2);
+  z-index: -1;
+  border: 1px solid var(--plate-rim);
+  background: var(--plate-btn);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+  transition:
+    background-color var(--t-hover),
+    border-color var(--t-hover);
+}
+.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)):hover:not(:disabled) {
+  background: none;
+  filter: none;
+}
+.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)):hover:not(:disabled)::before {
+  border-color: var(--ink-2);
+  background: var(--plate-btn-lit);
+}
+.secondary.small:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)) {
+  --h: 36px;
+  padding: 4px calc(var(--s) + 10px);
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+}
+/* A phone's finger needs 44px, whatever the plate's size on a laptop. */
+:root[data-mode='compact']
+  .secondary.small:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)) {
+  --h: 44px;
+}
+/* It cannot be pressed: the plate's rim is dashed and its words dimmed; the reason stands beside it. */
+.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)):disabled {
+  opacity: 1;
+  color: var(--ink-3);
+}
+.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)):disabled::before {
+  border-style: dashed;
+  background: none;
+}
+/* The one in use (a pressed filter): the selected tokens, never the purple fill. */
+.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss))[aria-pressed='true']::before {
+  border-color: var(--selected-line);
+  background: var(--selected-bg);
+}
+
+/* ---- 3. The buy plate ----
+   The button is a rectangle with its focus ring whole, the slanted plate its ::before. The word stands at its start
+   and the cost at its end, on a dark plate of its own, in gold. The plate is the Shop's green (--buy-c, which a page
+   may set: Tryouts' Scout is dark), never the purple. */
+.sf-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: auto;
+  padding-top: 5px;
+}
+.sf-buy {
+  /* never under a finger's 44px, however small the text size */
+  --h: max(44px, calc(46px * var(--ts, 1) * var(--ls, 1)));
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  /* its own width first: beside a reason it keeps its word and its cost on one line and the reason goes under it;
+     alone on a line it fills it, and only a tile too narrow for a long word puts the cost under the word */
+  flex: 1 1 auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 3px 10px;
+  min-height: var(--h);
+  margin: 0;
+  padding: 3px 3px 3px calc(var(--s) + 12px);
+  border: 2px solid transparent; /* forced colours draw it as the button's outline */
+  border-radius: 0;
+  background: none;
+  color: var(--sec-shop-ink);
+  font: italic 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Each plate is a box skewed about its middle, so it keeps the one angle at any height (a plate whose cost has gone
+   under its word is twice as tall); at one line's height it stands exactly in its element's box. */
+.sf-buy::before,
+.sf-price::before,
+.sf-stamp::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--s) / 2);
+  z-index: -1;
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.sf-buy::before {
+  inset: -2px calc(var(--s) / 2 - 2px);
+  background: var(--sec-shop);
+}
+.sf-buy:hover:not(:disabled) {
+  background: none;
+  filter: none;
+}
+.sf-buy:hover:not(:disabled)::before {
+  background: color-mix(in srgb, var(--sec-shop) 78%, var(--art-ink));
+}
+.sf-buy:active:not(:disabled)::before {
+  background: color-mix(in srgb, var(--sec-shop) 84%, var(--art-dark));
+}
+:is(.sf-buy, .sf-dismiss):focus-visible {
+  outline: 3px solid var(--art-focus);
+  outline-offset: 3px;
+}
+.sf-buy-w {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: calc(var(--h) - 10px);
+}
+.sf-buy-lock {
+  flex: none;
+  display: grid;
+  width: 16px;
+  height: 16px;
+}
+.sf-price {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: calc(var(--h) - 10px);
+  margin-left: auto;
+  padding: 0 calc(var(--s) + 8px) 0 calc(var(--s) + 10px);
+  color: var(--tier-gold);
+  font: 800 calc(19px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.sf-price::before {
+  background: var(--art-dark);
+}
+.sf-coin {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--tier-gold);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--art-dark) 38%, transparent);
+}
+/* It cannot be pressed: the same plate in the card's own dark, its word and its cost dimmed but read. */
+.sf-buy:disabled {
+  opacity: 1;
+  color: color-mix(in srgb, var(--art-ink) 74%, var(--art-plate));
+}
+.sf-buy:disabled::before {
+  background: color-mix(in srgb, var(--art-ink) 13%, var(--art-plate));
+}
+.sf-buy:disabled > .sf-price {
+  color: color-mix(in srgb, var(--tier-gold) 80%, var(--art-plate));
+}
+.sf-buy:disabled .sf-coin {
+  background: color-mix(in srgb, var(--tier-gold) 80%, var(--art-plate));
+}
+/* Why: a small tag beside the plate. */
+.sf-why {
+  flex: 1 1 128px;
+  min-width: 0;
+  padding: 5px 8px 5px 9px;
+  border-left: 3px solid var(--tier-gold);
+  background: color-mix(in srgb, var(--art-ink) 9%, transparent);
+  color: color-mix(in srgb, var(--art-ink) 90%, transparent);
+  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+/* Owned, or on staff: the plate in gold. Its ::after stays free for the burst when it lands (the sparks are the
+   card's colour and white, which show on the gold). */
+.sf-stamp {
+  --burst: var(--sf-c, var(--sec-shop));
+  --h: calc(40px * var(--ts, 1) * var(--ls, 1));
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--h);
+  margin: 0;
+  padding: 4px calc(var(--s) + 12px);
+  color: var(--art-dark);
+  font: italic 800 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sf-stamp::before {
+  background: var(--tier-gold);
+}
+.sf-stamp > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke-width: 3.2;
+}
+
+/* ---- 4. A panel ----
+   The plate with its cut corners is the ::before (its rim) and the ::after (its face), so the panel stays a rectangle: what hangs out of it (a dropdown's
+   panel, a focus ring) is never clipped. --plate-c is the colour of its heading's bar, the section's where a page
+   sets it. */
+.card {
+  --cut: 14px;
+  --plate-c: var(--tier-gold);
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+:where(.card) {
+  position: relative;
+}
+.card::before,
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--plate-rim);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+  pointer-events: none;
+}
+/* The plate itself, a pixel inside its rim on every side, the cut corners too (a border would stop at the cut). */
+.card::after {
+  --cut: 13.4px;
+  inset: 1px;
+  background: var(--plate);
+}
+/* A panel that stands out (the season's ending): the same plate, tinted purple. */
+.card.purple {
+  background: none;
+}
+.card.purple::after {
+  background: var(--accent-soft);
+}
+.card > h2 {
+  position: relative;
+  margin: 0 0 12px;
+  padding-left: 16px;
+  color: var(--ink);
+  font: italic 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.card > h2::before {
+  content: '';
+  position: absolute;
+  top: 0.08em;
+  bottom: 0.08em;
+  left: 3px;
+  width: 6px;
+  background: var(--plate-c);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.card > .eyebrow {
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+/* The flat boxes that scroll (a table's wrap) or hold a strip: the plate's colours without its cut corners, since a
+   ::before would scroll away with the rows. */
+.table-wrap,
+.quick,
+.season-path {
+  border: 1px solid var(--plate-rim);
+  border-radius: 0;
+  background: var(--plate);
+}
+
+/* ---- 5. The assistant coach's card ----
+   A dark plate with a cut corner and a gold edge; the coach's portrait stands on its foot at the start, the words
+   beside it. tutorial.js places it where it covers no control (lessons.js clearSpot). */
+.coach-card {
+  --cut: 14px;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  width: min(380px, calc(100vw - 24px));
+  padding: 12px 16px 12px 10px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--art-ink);
+}
+.coach-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 2px solid color-mix(in srgb, var(--art-ink) 30%, var(--art-plate));
+  border-left: 5px solid var(--tier-gold);
+  background: var(--art-plate);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+}
+.coach-face {
+  grid-row: 1 / span 3;
+  align-self: end;
+  width: 72px;
+  height: 80px;
+  margin-bottom: -12px;
+}
+.coach-face > svg {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+/* Docked along a phone's foot the card is words only, so it stays as short as it can and covers no more of the page. */
+.coach-card[data-docked] {
+  display: block;
+  padding-left: 16px;
+}
+.coach-card[data-docked] .coach-face {
+  display: none;
+}
+.coach-card > :not(.coach-face) {
+  grid-column: 2;
+}
+.coach-card .coach-who {
+  color: var(--tier-gold);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.coach-card p {
+  color: var(--art-ink);
+}
+.coach-card .text-button {
+  border: 0;
+  background: none;
+  color: var(--pc-ink-2);
+}
+.coach-card .text-button:hover {
+  color: var(--art-ink);
+}
+.coach-card :is(button, a):focus-visible {
+  outline-color: var(--art-focus);
+}

@@ -69,7 +69,6 @@
     .sh-title,
     body:not(.live-match) .page-action > .primary,
     .page-head h1,
-    .ph-ghost,
     .ph-chip dt,
     .rail-card h2,
     .strip-wrap h2,
@@ -161,7 +160,6 @@
     .pf .pf-risk,
     .lr-h,
     .lr-tile > h3,
-    body[data-view='lockers'] .g-back,
     .lr-trend .lr-note,
     .lr-big > b,
     .lr-spark-foot > b,
@@ -189,8 +187,13 @@
     .gear-slot h3,
     .gear-stat > b,
     .gear-unit,
-    :is(.sf-card, .ty-tile) .sf-buy,
+    .sf-buy,
     .sf-stamp,
+    .primary:where(:not(.tt-plate):not(.ct-tool)),
+    .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)),
+    .card > h2,
+    .card > .eyebrow,
+    .coach-card .coach-who,
     .ty-needs-h,
     .ty-needs-list dt,
     .ty-needs-list dd > b,
@@ -339,16 +342,7 @@ kbd {
 /* On <html> and on the scopes that keep the dark tokens of their own (theme.css): an inherited value never beats those. */
 html.a11y-high-contrast,
 html.a11y-high-contrast
-  :is(
-    #arena,
-    .landing,
-    body.live-match .content,
-    .so-scene ~ *,
-    body[data-view='staff'] .gbar,
-    body[data-view='staff'] .coach-card,
-    body[data-view='staff'] .coach-ring,
-    .d3-stage
-  ) {
+  :is(#arena, .landing, body.live-match .content, body[data-stage='game'], .gbar, .ghead, .d3-stage) {
   --muted: #ece6f5;
   --border: #fff;
   --purple: #e0cdff;
@@ -1422,9 +1416,8 @@ dialog:has(.settings) .modal-content {
   }
 }
 
-/* ---- Page headers in high contrast: no ghost word, no render, no tint; a white rule closes the band, and the stat
+/* ---- Page headers in high contrast: no render, no tint; a white rule closes the band, and the stat
    chips keep their slanted plates as a white ring (the same device as the slabs). ---- */
-.a11y-high-contrast .ph-ghost,
 .a11y-high-contrast .ph-hero,
 .a11y-high-contrast .page-head::after {
   display: none;
@@ -1514,9 +1507,8 @@ dialog:has(.settings) .modal-content {
   .primary:disabled {
     border-color: GrayText;
   }
-  /* Page headers: the ghost word, the render (url images survive forced colours) and the chips' plates go; each chip
+  /* Page headers: the render (url images survive forced colours) and the chips' plates go; each chip
      keeps a border. */
-  .ph-ghost,
   .ph-hero,
   .page-head::after,
   .ph-chip::before,
@@ -2337,17 +2329,6 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .lr-scene {
   display: none;
 }
-.a11y-high-contrast body[data-view='lockers'] .g-back::before {
-  background: var(--ink);
-}
-.a11y-high-contrast body[data-view='lockers'] .g-way > .primary::before {
-  border-color: var(--ink);
-  background: var(--ink);
-  box-shadow: none;
-}
-.a11y-high-contrast body[data-view='lockers'] .g-way > .primary::after {
-  color: var(--page);
-}
 .a11y-high-contrast .lr-board::before {
   border: 2px solid var(--ink);
   background: var(--page);
@@ -2663,11 +2644,11 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .sf-card.is-taken :is(.sf-stat > b, .sf-up) {
   color: var(--ink);
 }
-.a11y-high-contrast :is(.sf-card, .ty-tile) :is(.sf-buy, .sf-stamp)::before,
+.a11y-high-contrast :is(.sf-buy, .sf-stamp)::before,
 .a11y-high-contrast .sf-price::before {
   display: none;
 }
-.a11y-high-contrast :is(.sf-card, .ty-tile) .sf-buy:disabled {
+.a11y-high-contrast .sf-buy:disabled {
   border-style: dashed;
 }
 .a11y-high-contrast .sf-buy > .sf-price {
@@ -2701,7 +2682,7 @@ dialog:has(.settings) .modal-content {
   .sf-art,
   .sf-coach .sf-top,
   .sf-h::before,
-  :is(.sf-card, .ty-tile) :is(.sf-buy, .sf-stamp)::before,
+  :is(.sf-buy, .sf-stamp)::before,
   .sf-price::before {
     display: none;
   }
@@ -2724,7 +2705,7 @@ dialog:has(.settings) .modal-content {
   .sf-stamp {
     border: 2px solid Highlight;
   }
-  :is(.sf-card, .ty-tile) .sf-buy:disabled {
+  .sf-buy:disabled {
     border-style: dashed;
     color: GrayText;
   }
@@ -3054,5 +3035,86 @@ dialog:has(.settings) .modal-content {
   .tc-bar > i {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+}
+
+/* ---- The shared plates (src/ui/css/plates.css) in high contrast and forced colours: every plate is a plain box in
+   an outline. The way forward keeps its chevron slab, white with black words; a secondary is black in a white border,
+   its slanted plate not drawn; a panel keeps its outline and loses its cut corners; the
+   assistant coach's card is black with a white rim, without the portrait. ---- */
+.a11y-high-contrast .primary:where(:not(.tt-plate):not(.ct-tool)) {
+  border-color: transparent;
+  background: transparent !important;
+  color: var(--page) !important;
+}
+.a11y-high-contrast .primary:where(:not(.tt-plate):not(.ct-tool))::before,
+.a11y-high-contrast .primary:where(:not(.tt-plate):not(.ct-tool)):hover:not(:disabled)::before,
+.a11y-high-contrast .primary.danger:where(:not(.tt-plate):not(.ct-tool)):hover:not(:disabled)::before {
+  background: var(--ink);
+}
+.a11y-high-contrast .primary:where(:not(.tt-plate):not(.ct-tool)):hover:not(:disabled) {
+  text-decoration: underline;
+}
+/* It cannot be pressed: a dashed outline in the slab's place, its words white on the page. */
+.a11y-high-contrast .primary:where(:not(.tt-plate):not(.ct-tool)):disabled {
+  border: 2px dashed var(--ink);
+  color: var(--ink) !important;
+}
+.a11y-high-contrast .primary:where(:not(.tt-plate):not(.ct-tool)):disabled::before,
+.a11y-high-contrast .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss))::before {
+  display: none;
+}
+.a11y-high-contrast .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)):disabled {
+  border-style: dashed;
+}
+.a11y-high-contrast .card::before {
+  clip-path: none;
+}
+.a11y-high-contrast .card::after {
+  inset: 2px;
+  clip-path: none;
+}
+.a11y-high-contrast .card > h2::before {
+  background: var(--score);
+}
+.a11y-high-contrast .coach-card::before,
+.a11y-high-contrast .coach-face {
+  display: none;
+}
+.a11y-high-contrast .coach-card {
+  display: block;
+}
+.a11y-high-contrast .coach-card .coach-who {
+  color: var(--score);
+}
+@media (forced-colors: active) {
+  .primary:where(:not(.tt-plate):not(.ct-tool))::before,
+  .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss))::before,
+  .card > h2::before,
+  .coach-face {
+    display: none;
+  }
+  .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)) {
+    border-color: ButtonText;
+  }
+  .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)):disabled {
+    border-style: dashed;
+    border-color: GrayText;
+  }
+  .card::before {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    clip-path: none;
+  }
+  .card::after {
+    display: none;
+  }
+  .coach-card::before {
+    display: none;
+  }
+  .coach-card {
+    display: block;
+    border: 1px solid CanvasText;
+    background: Canvas;
   }
 }

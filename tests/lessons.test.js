@@ -27,6 +27,9 @@ import {
   guardTick,
   forgetChapters,
   clearOfBlocks,
+  clearSpot,
+  headRoom,
+  SPOT_MARGIN,
 } from '../src/ui/lessons.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
@@ -568,5 +571,86 @@ test('a card rises clear of what the panels say, or stays where it was when ther
     clearOfBlocks({ left: 5, top: 680, w: 380, h: 150 }, stacked),
     null,
     'a phone’s rows leave no gap',
+  );
+});
+
+// The card never covers a control (audit 2026-12-14: it lay on the Skill tree's press-room plate).
+const SCREEN = { w: 1280, h: 800 },
+  CARD = { w: 400, h: 140 };
+test('a card takes the first place that covers no control, in the order the places are wanted', () => {
+  // Arrange: a button under the first place, nothing under the second
+  const button = { left: 60, top: 320, right: 260, bottom: 364 },
+    wants = [
+      { left: 40, top: 300 },
+      { left: 700, top: 300 },
+      { left: 700, top: 600 },
+    ];
+  // Act
+  const at = clearSpot({ ...CARD, screen: SCREEN, wants, blocks: [button] });
+  // Assert
+  assert.deepEqual(at, { left: 700, top: 300 });
+  assert.deepEqual(clearSpot({ ...CARD, screen: SCREEN, wants, blocks: [] }), wants[0], 'nothing to avoid');
+});
+test('a place is moved inside the window before it is judged', () => {
+  const at = clearSpot({ ...CARD, screen: SCREEN, wants: [{ left: 1200, top: 790 }], blocks: [] });
+  assert.deepEqual(at, {
+    left: SCREEN.w - CARD.w - SPOT_MARGIN,
+    top: SCREEN.h - CARD.h - SPOT_MARGIN,
+  });
+  assert.deepEqual(clearSpot({ ...CARD, screen: SCREEN, wants: [{ left: -50, top: -50 }], blocks: [] }), {
+    left: SPOT_MARGIN,
+    top: SPOT_MARGIN,
+  });
+});
+test('where every place touches a control the card covers as little as it can, and it always has a place', () => {
+  const wall = { left: 0, top: 0, right: 1280, bottom: 400 }, // covers the whole first place
+    sliver = { left: 700, top: 500, right: 720, bottom: 520 }, // a corner of the second
+    wants = [
+      { left: 40, top: 100 },
+      { left: 700, top: 500 },
+    ];
+  assert.deepEqual(clearSpot({ ...CARD, screen: SCREEN, wants, blocks: [wall, sliver] }), wants[1]);
+  assert.equal(clearSpot({ ...CARD, screen: SCREEN, wants: [], blocks: [] }), null, 'no place to try');
+});
+test('a card lies on what it talks about before it lies on a button or the title', () => {
+  // Arrange: the spot is most of the page; the first place is on the title, the second on the spot only
+  const title = { left: 28, top: 110, right: 400, bottom: 220 },
+    spot = { left: 28, top: 300, right: 1252, bottom: 780 },
+    wants = [
+      { left: 28, top: 150 },
+      { left: 868, top: 300 },
+    ];
+  // Act
+  const at = clearSpot({ ...CARD, screen: SCREEN, wants, blocks: [title], soft: [spot] });
+  // Assert
+  assert.deepEqual(at, wants[1], 'the spot is covered, the title is not');
+  const free = { left: 700, top: 150 };
+  assert.deepEqual(
+    clearSpot({ ...CARD, screen: SCREEN, wants: [...wants, free], blocks: [title], soft: [spot] }),
+    free,
+    'a place that covers neither is taken first, wherever it stands in the order',
+  );
+});
+test("the header's free middle ends before the way forward or the render at the header's end", () => {
+  const head = { top: 88, bottom: 240, height: 152 },
+    text = { right: 616 },
+    card = { w: 400, h: 120 };
+  const free = headRoom({ head, text, card, screen: SCREEN });
+  assert.deepEqual(free, { left: 640, top: 104 });
+  // the docked way forward starts at 1042: 640 + 400 leaves no gap before it
+  assert.equal(
+    headRoom({ head, text, end: { left: 1042, width: 186 }, card, screen: SCREEN }),
+    null,
+    'no room beside the way forward',
+  );
+  assert.deepEqual(
+    headRoom({ head, text, end: { left: 1060, width: 186 }, card, screen: SCREEN }),
+    free,
+    'room when the plate starts later',
+  );
+  assert.deepEqual(
+    headRoom({ head, text, end: { left: 0, width: 0 }, card, screen: SCREEN }),
+    free,
+    'hidden',
   );
 });

@@ -28,7 +28,8 @@ write templates over as many lines as you like. Put text from the save or the da
 | `nav.js`               | routes (`ROUTES`), their levels, where tabs lead, the docked way forward         |
 | `shell.js`             | `PAGES`, the bar, the phone's header, `render()`, `go()`, going back a level     |
 | `scorebug.js`          | the next game, record and tokens read from the save (the bar's tiles, Home)      |
-| `pageHead.js`          | what a page header holds (ghost word, group render, stat chips), its entrance    |
+| `pageHead.js`          | what a page header holds (the group's render on one page, stat chips), entrance  |
+| `stage.js`             | which pages are game screens (dark in both themes) and which are read (`stageOf`) |
 | `navMotion.js`         | when a screen moves, the open tab morphs, the tokens flash, the tile glints      |
 | `ticker.js`            | the bar's headline ticker in the page: its roll, its pause, its still form       |
 | `uiMotion.js`          | motion limits (`MOTION_MS`), play once, flight, flip, count, end on any input    |
@@ -93,6 +94,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/picker.js`      | the pickers: `segmentedHtml` (a row of plates), `dropdownHtml`; no DOM           |
 | `views/sectionHub.js`  | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM         |
 | `views/staff.js`       | Staff: the coaches' cards and the upgrades' tiles (`staffHtml`); no DOM          |
+| `views/buyPlate.js`    | the shared buy plate: `plateHtml`, its reason `whyHtml`, the owned `stampHtml`   |
 | `views/staffArt.js`    | Staff's own art: the coaches' portraits, the Nutrition plan's scene; no DOM      |
 | `views/tryouts.js`     | Tryouts: the scouting board's tiles, cards and plates (`tryoutsHtml`); no DOM    |
 | `views/bugCall.js`     | the score bug's calls: which plays earn one (`playCalls`), its words; no DOM     |
@@ -204,16 +206,36 @@ write templates over as many lines as you like. Put text from the save or the da
   primary wraps it in `<div class="page-action">` (the button, its disabled reason, at most one short status line; one
   per page): in the flow on a desktop, a bar docked at the bottom on a phone. A selected tab, filter or toggle uses the
   `--selected-*` tokens in `theme.css`, never the purple fill.
-- **A page's header:** start the page with `header(title, subLine)` (`markup.js`); it draws the band, the ghost word (the
-  page's `nav.<route>` name), the group's render from 1200 px and the page's stat chips (`headChips` in `pageHead.js`:
-  at most three, never a number the bar's tiles show). A page under a hub gets the back control ("‹ Shop") before its
-  title, and a page without its own way forward gets the docked one at the header's end. Home has none. The title slides
-  in only when the page changes. The ghost word is sized after each render to show whole beside the render (`fitGhost`
-  in `shell.js`, `ghostFit` in `pageHead.js`); beside a docked way forward it has only the room between the text and
-  that plate. The word is whole or absent, never cut: one that cannot fit is left out (`ghostHides`). The title keeps its words
-  whole: its size is capped by the window's width, it goes under the back control before it is squeezed beside it, and
-  in a full-mode window under 900 px the chips and the way forward go under it (`theme.css` `.page-head`,
-  `scripts/e2e/pagehead.mjs`).
+- **A page's header:** start the page with `header(title, subLine)` (`markup.js`). Every page has the Locker room's
+  head: the back control of a page under a hub as a slanted purple plate ("‹ Shop") over the title, the title in big
+  italic capitals after a gold bar, the sub-line, the page's stat chips (`headChips` in `pageHead.js`: at most three,
+  never a number the bar's tiles show), and a page without its own way forward gets the docked one at the header's
+  end. There is no ghost word. From 1200 px one page of each group shows the group's render at the header's end
+  (`HERO_PAGES` in `pageHead.js`: Prep, the Roster, Standings, Tryouts), so a section never repeats one picture on all
+  its pages; the Locker room and Staff lay a room behind the header instead. Home has no header. The title slides in
+  only when the page changes. The title keeps its words whole: its size is capped by the window's width, and in a
+  full-mode window under 900 px the chips and the way forward go under it. A header slimmed for a short window (the
+  Roster, the Skill tree) puts the back control beside the title again (`theme.css` `.page-head`, `css/shell.css`
+  `.g-back` and `.ph-title`, `scripts/e2e/pagehead.mjs`).
+- **Dark in both themes** (`stage.js`, the top of `theme.css`): the game is dark whatever the theme, and the light
+  theme lightens only what is read: the Real Kangs data page and the Help dialog. `render()` writes the page's stage
+  on `<body>` (`data-stage`: `game`, or `read` for a page in `READING_PAGES`), and `theme.css` makes a game stage a
+  dark scope, with everything in it (the page, the dialogs, the assistant coach's card, notifications). The bar and
+  the phone's header are dark on every page, so there is one bar. Never turn a single page dark or light in its own
+  stylesheet: add a reading page to `READING_PAGES`. High contrast names the same scopes (`a11y.css`;
+  `tests/theme.test.js` and `tests/stage.test.js` check both).
+- **The shared plates** (`css/plates.css`, loaded right after `card.css`): what a game page is built from.
+  `.primary` is the purple chevron slab (one a screen); `.secondary` is a dark slanted plate with italic capitals,
+  `.secondary.small` a smaller one; a button that cannot be pressed keeps its shape, dimmed (a dashed rim on a
+  secondary), and its reason is written beside it. The buy plate is `plateHtml` (`views/buyPlate.js`): the word, the
+  cost on a gold token plate, `whyHtml` for the reason tag and `stampHtml` for the gold "Owned" stamp, wrapped in
+  `<div class="sf-act">`; it is green (the Shop's), never the purple. A panel is `<section class="card">`: a dark
+  plate with two cut corners (tokens `--plate`, `--plate-rim`), whose direct `<h2>` is italic capitals after a slanted
+  bar (`--plate-c`, gold unless the page sets it) and whose direct `.eyebrow` is a spaced-capital label. Each plate is
+  the element's `::before` (a panel also uses `::after`), so do not give a `.card`, `.primary` or `.secondary`
+  pseudo-elements, a background or a border of its own; a button that draws its own plate is left out by name in
+  `plates.css` (`.tt-plate`, `.ct-tool`, `.sf-buy`, `.sf-dismiss`). The way forward ("Open the press room") is the
+  same purple slab wherever it stands: docked in a header, in a page's foot, on a phone's bar.
 - **The layout** (`theme.css`, "Layout that fills the screen"): everything sits on one 1600 px grid (`--shell-max`);
   beyond it a wide screen shows the floor texture in the margins. Journal, Bracket and Standings wrap their body
   in `withRail()` (`rail.js`): a 320 px rail from 1440 px, under the page below that, with information and secondary
@@ -232,7 +254,7 @@ write templates over as many lines as you like. Put text from the save or the da
   layouts share), `<screen>.full.css` (laptop) and `<screen>.compact.css` (phone), all imported in `main.js` between
   `theme.css` and `a11y.css` (the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`, the
   player profile is `roster-profile.css`, right after `roster.css`, and Home and the hubs are `shell-hubs.css`, right
-  after `shell.css`; the Locker room is `lockers.css` (a scene behind the page, a leaning mood board and a card a player, all dark in both themes) and the title screen `title.css`, the pickers are `picker.css`, the Staff page is `staff.css` (an office behind the page, dark in both themes), Tryouts is `tryouts.css` and Gear `gear.css`). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
+  after `shell.css`; the Locker room is `lockers.css` (a scene behind the page, a leaning mood board and a card a player) and the title screen `title.css`, the pickers are `picker.css`, the Staff page is `staff.css` (an office behind the page), Tryouts is `tryouts.css` and Gear `gear.css`; the shared plates are `plates.css`, right after `card.css`, so a screen's own sheet can dress one for its place). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
   `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the
   interface plays once and holds, so no `infinite` in these files. `tests/theme.test.js` checks all of this.
 - **The shared components** (`views/`, drawn by `game.css`, and the card by `card.css`, which loads right after it;
@@ -316,9 +338,8 @@ write templates over as many lines as you like. Put text from the save or the da
   page's office"), laid out like the Locker room's room: a window as wide as the screen (`.so-scene`) clips the plate
   (`.so-room`), drawn at its own size and centred on the column, at 0.42 of it on a phone (`--so-k`). The header is
   the band its glass onto the practice court shows in, with a scrim under the title, and the cards lie over plain
-  walnut, which the render darkens. So the page is dark in both themes: `theme.css` gives what follows the scene
-  (`.so-scene ~ *`), the bar above it and the assistant coach's card and ring the dark tokens, as it does the live
-  game. The scrim's stops are measured from the column (`--shell-pad`), so it follows the title in a wide window; the
+  walnut, which the render darkens. The page is a game screen, dark in both themes like every other ("Dark in both
+  themes", above). The scrim's stops are measured from the column (`--shell-pad`), so it follows the title in a wide window; the
   plate's size is said once (`SCENE_W`, `SCENE_H`; `--so-w`, `--so-h` in the sheet, held in step by
   `tests/staffScene.test.js`); and the page is only as tall as the window has room for (`--so-page`), never scrolled
   just to show the desk. Each upgrade the save owns lights its prop (the film screens, the training rack
@@ -331,7 +352,7 @@ write templates over as many lines as you like. Put text from the save or the da
   which also draws the one scene no session has), and its colour is that session's (`--sf-c`). What it gives is a big
   figure and its unit (`staff.<key>.big` and `.unit`, `upg.<key>.big` and `.unit`) over the line that says when
   (`staff.<key>.when`, `upg.<key>.fx`), which never repeats the figure. Hire
-  and Buy are `secondary`: a slanted plate in the Shop's green with the cost on a gold token plate, never the purple.
+  and Buy are the shared buy plate (`views/buyPlate.js`, `css/plates.css`): `secondary`, a slanted plate in the Shop's green with the cost on a gold token plate, never the purple.
   A plate has no `aria-label`: it is named by its own text, the word and the cost a person sees first, then "tokens"
   and what is bought for a screen reader ("Hire 300 tokens, Sports recovery coach"), so a voice command can say what
   it reads in every language. It is never under 44px tall, at any text size.
@@ -344,7 +365,7 @@ write templates over as many lines as you like. Put text from the save or the da
   (its weakest starter, the rating its five are lowest in), then each tryout is a tile, a dark plate with cut corners
   like a Staff card: his player card, how he compares with the starter he would have to beat as a chip
   (`fitWords` in `shopFit.js`; the sign is in the words, so it reads without its colour), his figures, and two plates,
-  Scout and Sign, which are the Staff page's plate (`plateHtml`): `secondary`, the cost on a gold token plate, never
+  Scout and Sign, which are the shared buy plate (`plateHtml` in `views/buyPlate.js`): `secondary`, the cost on a gold token plate, never
   the purple, and a reason on the tag beside one that cannot be pressed. The card shows what the game tells before
   scouting either way (the OVR, the name, and the OVR's tier as the roster's cards show it: the frame and the chip,
   from `tierOf`; the tile carries it as `data-tier`, for its rim and the beam) and lies face down until he is scouted:
@@ -384,7 +405,11 @@ Run `npm test`, and `npm run format` before committing.
 Nine short chapters (one to three steps each) and a few one-time tips, each opening the first time its moment comes:
 week 1, tip-off, a timeout worth calling, the first quarter break, game speed, the press room, each Shop tab, the
 midseason and playoff breaks. They are data in `lessons.js` (`start`, and per step `on`, `done`, the ring `spot` and the
-glowing `act`); `tutorial.js` shows them and nothing on the page is ever locked. A step closes when the coach does the
+glowing `act`); `tutorial.js` shows them and nothing on the page is ever locked. The card is a dark plate with the
+assistant's portrait (`css/plates.css`, `views/staffArt.js`). On a laptop it stands in the page header's free middle
+when there is room, else beside what it talks about, and never on a control: `place()` gives `clearSpot`
+(`lessons.js`) the places it may stand, best first, and the boxes of everything that can be pressed. A phone docks it
+at the foot. A step closes when the coach does the
 real thing anywhere, and a step already done is skipped. The level (Lessons, Tips only, Off) is a preference in
 `settings.js` (Settings > Game, and the start form's question); progress is in `localStorage` under `kangs-lessons-v1`,
 and Help's Lessons tab replays any of them. A new feature should ship with its own lesson or tip: add it to `LESSONS`,
