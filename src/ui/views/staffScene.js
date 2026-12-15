@@ -1,7 +1,8 @@
 // The Staff page's scene: the coaches' office behind the page. The environment is a still plate
 // (public/images/ui/staff-office.webp), modelled and rendered with the game's own Three.js by
 // scripts/art/staff-office.html: the glass onto the practice court along the top, with the study shelf, the film
-// screens, a cup and the drinks fridge standing before it and the training rack across the court; walnut under the sill
+// screens, the drinks fridge and a cup standing before it and the training rig under its sign across the court (the
+// fridge left of where the page head's button lies, so its light is never behind it); walnut under the sill
 // where the cards lie; the coach's desk at the foot. Each program upgrade the save owns lights its prop: the same
 // camera's render of that prop lit, cut to its box (LIT, in the plate's pixels) and laid over the plate. An upgrade not
 // owned has no layer, so its prop stays as the plate shows it: there, and dark (the film screens on standby).
@@ -19,10 +20,10 @@ export const SCENE_W = 2559;
 export const SCENE_H = 1250;
 // Where each upgrade's lit layer lies in the plate; scripts/art/staff-office.mjs prints these when it renders.
 export const LIT = {
-  film: { x: 1060, y: 37, w: 294, h: 204 },
-  facility: { x: 1470, y: 0, w: 269, h: 219 },
-  nutrition: { x: 1654, y: 0, w: 446, h: 424 },
-  tutor: { x: 732, y: 0, w: 408, h: 289 },
+  film: { x: 1059, y: 38, w: 295, h: 202 },
+  facility: { x: 1237, y: 0, w: 392, h: 236 },
+  nutrition: { x: 1431, y: 0, w: 407, h: 419 },
+  tutor: { x: 732, y: 0, w: 391, h: 289 },
 };
 
 const pct = (n, of) => `${Number(((n / of) * 100).toFixed(3))}%`;
