@@ -415,4 +415,245 @@ export const scenarios = [
   ),
   keepsScroll('upright', PHONE, 'top'),
   keepsScroll('sideways', PHONE_SIDEWAYS, 'left'),
+  // ---- The hero plate, where to act, and the preview (Task 7) ----
+  onPrep(
+    'prep: the hero is Run the week: off with one line that says what to do, then on once a card is placed',
+    async (page, h) => {
+      const foot = () =>
+        page.evaluate(() => {
+          const hero = document.querySelector('#app .pb-hero > button'),
+            line = hero && document.getElementById(hero.getAttribute('aria-describedby') ?? ''),
+            box = el => el.getBoundingClientRect();
+          return {
+            action: hero?.dataset.action ?? hero?.dataset.view ?? null,
+            disabled: !!hero?.disabled,
+            line: line?.textContent.trim() ?? '',
+            lineShown: !!line?.checkVisibility(),
+            under: !!line && box(line).top >= box(hero).bottom - 1,
+            hint: document.querySelector('#app .pb-hero > .pb-hint')?.textContent.trim() ?? '',
+            purple: [...document.querySelectorAll('#app .content .primary')].map(
+              b => b.dataset.action ?? b.dataset.view,
+            ),
+            small: [...document.querySelectorAll('#app .pb-more > button')].map(b => ({
+              to: b.dataset.action ?? b.dataset.view,
+              small: b.matches('.secondary.small'),
+            })),
+            empty: document.querySelector('#app .pb').classList.contains('pb-empty'),
+          };
+        });
+      const none = await foot();
+      h.check(
+        none.action === 'practice-start' && none.disabled,
+        `Run the week is the hero, off (${JSON.stringify(none)})`,
+      );
+      h.check(none.purple.join() === 'practice-start', `it is the one purple plate (${none.purple})`);
+      h.check(
+        none.lineShown && none.under && /Play a session into Day 1/.test(none.line),
+        `one visible line under it says what to do next (“${none.line}”)`,
+      );
+      h.check(
+        none.small.map(b => b.to).join() === 'plan-suggest,game' && none.small.every(b => b.small),
+        `Suggested plan and Go to the game are small secondaries (${JSON.stringify(none.small)})`,
+      );
+      h.check(none.empty, 'the board says nothing is placed');
+      await page.keyboard.press('1');
+      await h.idle();
+      const one = await foot();
+      h.check(
+        one.action === 'practice-start' && !one.disabled,
+        'with a card placed Run the week can be pressed',
+      );
+      h.check(/1 of 3 days planned/.test(one.hint), `and the line counts the plan (“${one.hint}”)`);
+      h.check(!one.empty, 'the board no longer lights where to act');
+    },
+  ),
+  onPrep(
+    'prep: another step first: that step is the hero until a card is placed, then Run the week leads and the step waits small',
+    async (page, h) => {
+      const foot = () =>
+        page.evaluate(() => ({
+          hero: (b => b?.dataset.action ?? b?.dataset.view ?? null)(
+            document.querySelector('#app .pb-hero > button'),
+          ),
+          disabled: !!document.querySelector('#app .pb-hero > button')?.disabled,
+          purple: document.querySelectorAll('#app .content .primary').length,
+          small: [...document.querySelectorAll('#app .pb-more > button')].map(
+            b => b.dataset.action ?? b.dataset.view,
+          ),
+        }));
+      const first = await foot();
+      h.check(
+        first.hero === 'press-open' && !first.disabled,
+        `the press room is the hero (${JSON.stringify(first)})`,
+      );
+      h.check(first.purple === 1, 'one purple plate');
+      h.check(!first.small.includes('practice-start'), 'Run the week is not offered with nothing to run');
+      await page.keyboard.press('3');
+      await h.idle();
+      const placed = await foot();
+      h.check(
+        placed.hero === 'practice-start' && !placed.disabled,
+        `Run the week leads (${JSON.stringify(placed)})`,
+      );
+      h.check(placed.small.includes('press-open'), `the press room waits as a small plate (${placed.small})`);
+      h.check(placed.purple === 1, 'still one purple plate');
+    },
+    { save: 'mid' },
+  ),
+  onPrep(
+    'prep: with nothing placed the open day and the playable cards carry a gold edge, which goes once a card is placed',
+    async (page, h) => {
+      const lit = () =>
+        page.evaluate(() => {
+          const on = el =>
+            getComputedStyle(el, '::after').content !== 'none' &&
+            /inset/.test(getComputedStyle(el, '::after').boxShadow);
+          return {
+            day: on(document.querySelector('#app .pb-day.next')),
+            other: on(document.querySelector('#app .pb-day.open')),
+            cards: [...document.querySelectorAll('#app .pb-card')].filter(on).map(c => c.dataset.plan),
+            off: [...document.querySelectorAll('#app .pb-card[aria-disabled="true"]')].filter(on).length,
+          };
+        });
+      const before = await lit();
+      h.check(
+        before.day && !before.other,
+        `the next open day is lit, the others are not (${JSON.stringify(before)})`,
+      );
+      h.check(before.cards.length === 7 && before.off === 0, `every playable card is lit (${before.cards})`);
+      await page.keyboard.press('1');
+      await h.idle();
+      const after = await lit();
+      h.check(
+        !after.day && after.cards.length === 0,
+        `nothing is lit once a card is placed (${JSON.stringify(after)})`,
+      );
+    },
+  ),
+  onPrep(
+    'prep: reduced motion lights where to act without moving',
+    async (page, h) => {
+      const at = await page.evaluate(() => {
+        const day = document.querySelector('#app .pb-day.next');
+        return {
+          lit: getComputedStyle(day, '::after').content !== 'none',
+          moving: document.getAnimations().filter(a => a.animationName === 'pb-glow').length,
+        };
+      });
+      h.check(at.lit && at.moving === 0, `the edge is drawn and still (${JSON.stringify(at)})`);
+    },
+    { media: { reducedMotion: 'reduce' } },
+  ),
+  onPrep(
+    'prep: a card under the pointer or the focus shows its pending changes in the stat plates, and nothing is saved',
+    async (page, h) => {
+      const SAVE = 'kangs-three-season-v2',
+        before = await page.evaluate(k => localStorage.getItem(k), SAVE);
+      await page.evaluate(() => (window.__board = document.querySelector('#app .pb')));
+      const plates = () =>
+        page.evaluate(() => {
+          const slot = k => document.querySelector(`#app .pb-meters [data-pv-slot="${k}"]`),
+            ghost = slot('energyBar');
+          return {
+            skill: slot('skill').textContent,
+            skillTone: slot('skill').dataset.pvTone ?? '',
+            skillShown: slot('skill').checkVisibility(),
+            dash:
+              document.querySelector('#app .pb-total[data-k="skill"] .pb-none')?.checkVisibility() ?? false,
+            dashText: document.querySelector('#app .pb-total[data-k="tokens"] dd').textContent,
+            energy: slot('energy').textContent,
+            energyTone: slot('energy').dataset.pvTone ?? '',
+            ghost: ghost.style.clipPath,
+            ghostShown: ghost.checkVisibility(),
+            live: document.querySelector('#app .pb').hasAttribute('data-pv-live'),
+            played: document.querySelectorAll('#app .pb-card[aria-pressed="true"]').length,
+            same: window.__board === document.querySelector('#app .pb'),
+          };
+        });
+      await page.mouse.move(5, 5);
+      const rest = await plates();
+      h.check(
+        rest.dash && /—/.test(rest.dashText) && !/0/.test(rest.dashText),
+        `an empty plate shows a dash, not a zero (“${rest.dashText}”)`,
+      );
+      h.check(!rest.live && rest.skill === '' && !rest.ghostShown, 'nothing is pending at rest');
+      await page.hover('#app .pb-card[data-plan="shooting"]');
+      const over = await plates();
+      h.check(
+        over.skill === '+3' && over.skillTone === 'up' && over.skillShown,
+        `Shooting lab under the pointer shows +3 skill (${JSON.stringify(over.skill)})`,
+      );
+      h.check(!over.dash, 'in the dash’s place');
+      h.check(over.energy === '−10' && over.energyTone === 'down', `and −10 energy (${over.energy})`);
+      h.check(
+        over.ghostShown && /inset/.test(over.ghost),
+        `with a striped piece on the energy bar (${over.ghost})`,
+      );
+      h.check(over.live && over.played === 0 && over.same, 'nothing is played and the board is not redrawn');
+      await page.mouse.move(5, 5);
+      const left = await plates();
+      h.check(
+        left.skill === '' && left.energy === '' && !left.ghostShown && !left.live && left.dash,
+        `leaving clears it (${JSON.stringify(left)})`,
+      );
+      await page.focus('#app .pb-card[data-plan="bond"]');
+      const focused = await plates();
+      h.check(
+        /^\+/.test(focused.energy) && focused.energyTone === 'up',
+        `the keyboard’s focus previews Team dinner (${focused.energy})`,
+      );
+      await page.focus('#app .pb-more > button');
+      h.check(!(await plates()).live, 'and leaving with the focus clears it');
+      h.check((await plates()).same, 'the board was never redrawn');
+      h.check(
+        (await page.evaluate(k => localStorage.getItem(k), SAVE)) === before,
+        'the save is byte for byte what it was',
+      );
+      // A card that is placed is counted in the plates themselves, and previews nothing more.
+      await page.click('#app .pb-card[data-plan="shooting"]');
+      await h.idle();
+      await page.hover('#app .pb-card[data-plan="shooting"]');
+      const placed = await plates();
+      h.check(placed.skill === '' && !placed.live, 'a placed card previews nothing');
+      h.check(
+        await page.evaluate(() =>
+          /\+3/.test(document.querySelector('#app .pb-total[data-k="skill"] dd').textContent),
+        ),
+        'its change is in the plate, solid',
+      );
+    },
+  ),
+  onPrep(
+    'prep: the week ends in the game: the opponent and the energy the plan tips off at',
+    async (page, h) => {
+      const plate = () =>
+        page.evaluate(() => {
+          const g = document.querySelector('#app .pb-game'),
+            days = [...document.querySelectorAll('#app .pb-day')].map(d => d.getBoundingClientRect());
+          return {
+            text: g?.textContent.replace(/\s+/g, ' ').trim() ?? '',
+            energy: g?.querySelector('.pb-game-e > b')?.textContent ?? '',
+            after: document.querySelector('#app .pb-to').textContent,
+            afterDays:
+              !!g &&
+              g.getBoundingClientRect().left >= days[2].right - 30 &&
+              Math.abs(g.getBoundingClientRect().top - days[2].top) <= 2,
+            button: !!g?.closest('button') || !!g?.querySelector('button'),
+          };
+        });
+      const at = await plate();
+      h.check(
+        /Bothell/.test(at.text) && at.afterDays && !at.button,
+        `the game is the fourth plate, after day 3 (${JSON.stringify(at)})`,
+      );
+      h.check(at.energy === at.after, `it shows the energy the plan leaves (${at.energy})`);
+      await page.keyboard.press('1');
+      await h.idle();
+      const next = await plate();
+      h.check(
+        next.energy === next.after && +next.energy < +at.energy,
+        `and follows the plan (${at.energy} → ${next.energy})`,
+      );
+    },
+  ),
 ];

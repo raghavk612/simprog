@@ -493,6 +493,9 @@ export default {
       many: '本周还有 {{n}} 个备战日。',
       other: '本周还有 {{n}} 个备战日。',
     },
+    skipTab: '将跳过：{{list}}',
+    tipAnyway: '仍然跳球',
+    backToPrep: '返回备战',
   },
   tactic: { balanced: '均衡', zone: '联防 / 补防', pressure: '压迫防守', perimeter: '拉开空间 / 投三分' },
   pace: { steady: '稳健', fast: '快攻' },
@@ -2146,6 +2149,9 @@ export default {
     playedMany: '完成 {{n}} 项训练',
     hintTouch: '点一张卡，或把它拖到某一天。',
     keys: '按键 1–7',
+    game: '比赛',
+    gameEnergy: '跳球时体能',
+    noChange: '无变化',
   },
   nudge: {
     btn: {
@@ -2282,6 +2288,23 @@ export default {
     ready: '准备好了吗？',
     theirStyle: '对手风格',
     film: '在{{prep}}看录像',
+    before: '跳球之前',
+    step: {
+      lineup: '阵容',
+      plan: '计划',
+      prep: '备战 {{n}}/{{total}}',
+      press: '新闻发布室',
+      inbox: '收件箱',
+      done: '已完成',
+      todo: '待完成',
+    },
+    drain: '打满全场 {{n}}',
+    fx: {
+      counter: '对手投篮命中率 {{n}} pp',
+      steals: '每场约多 {{n}} 次抢断',
+      clock: '对手每回合多用 {{n}} 秒',
+      plain: '改变你的打法，不改变概率',
+    },
   },
   gameplan: {
     title: '比赛计划',

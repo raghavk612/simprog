@@ -2,7 +2,7 @@
    selector here starts with :root[data-mode='full'] (tests/theme.test.js checks).
 
    From the top: the meters, the three days in a row, the seven sessions as slabs in two columns (1–4, then 5–7 with
-   the once-a-week note in the eighth place), and the foot with the hint on the left and the way forward on the right.
+   the once-a-week note in the eighth place), and the foot with the small plates on the left and the hero on the right.
    On a 1280 × 800 laptop the whole board, down to Run the week, is on the first screen: the slabs and the days take
    their height from the window's, and on a short window Prep's page header is a slimmer band. An upright tablet keeps
    the same blocks in the same order; its slabs are narrower, so their chips go under their words.
@@ -12,8 +12,8 @@
 
 /* ---- Sizes that follow the window's height (at text size 1; each use multiplies by the text size) ---- */
 :root[data-mode='full'] {
-  --pb-card-px: clamp(76px, 20vh - 84px, 100px); /* 76 at 800 tall, 96 at 900 */
-  --pb-day-px: clamp(72px, 9vh, 96px);
+  --pb-card-px: clamp(70px, 20vh - 90px, 100px); /* 70 at 800 tall, 90 at 900 */
+  --pb-day-px: clamp(64px, 8vh, 96px);
   --pb-gap: clamp(8px, 1.2vh, 14px);
 }
 
@@ -136,40 +136,40 @@
   border-left: 2px solid var(--line-2);
 }
 
-/* ---- The foot: one row, the hint taking what the buttons leave; the purple button last, at the right ---- */
+/* ---- The foot: the small plates at the left, the hero at the right with its line under it ---- */
 :root[data-mode='full'] .pb-foot {
-  justify-content: flex-end;
+  flex-wrap: nowrap;
   padding-top: var(--pb-gap);
 }
-:root[data-mode='full'] .pb-hint {
-  flex: 1 1 0;
-  min-width: 200px;
-}
-:root[data-mode='full'] .pb-foot > button,
-:root[data-mode='full'] .pb-foot > .page-action > button {
-  width: auto;
-  margin-top: 0;
-}
-:root[data-mode='full'] .pb-foot > .prep-go {
+:root[data-mode='full'] .pb-more {
   order: 1;
+  flex: 1 1 auto;
+  min-width: 0;
 }
-:root[data-mode='full'] .pb-foot > .page-why {
+:root[data-mode='full'] .pb-hero {
   order: 2;
   flex: 0 1 auto;
-  max-width: 200px;
+  justify-items: end;
+  gap: 3px;
+  max-width: 56%;
+}
+:root[data-mode='full'] .pb-hero > button {
+  --h: max(48px, calc(52px * var(--ts, 1) * var(--ls, 1)));
+  width: auto;
+  min-width: calc(250px * var(--ts, 1) * var(--ls, 1));
+  margin-top: 0;
+  font-size: calc(24px * var(--ts, 1) * var(--ls, 1));
+  letter-spacing: 0.08em;
+}
+:root[data-mode='full'] .pb-hint {
   text-align: right;
 }
-:root[data-mode='full'] .pb-foot > .prep-run {
-  order: 3;
+:root[data-mode='full'] :is(.pb-meter-v, .pb-total > dd) {
+  font-size: calc(28px * var(--ts, 1) * var(--ls, 1));
 }
-/* Why Run the week can't be pressed yet sits to the left of it. */
-:root[data-mode='full'] .pb-foot > .page-action {
-  order: 4;
-  flex-flow: row-reverse nowrap;
-}
-:root[data-mode='full'] .pb-foot > .page-action > .page-why {
-  max-width: 200px;
-  text-align: right;
+:root[data-mode='full'] .pb-game {
+  --h: calc(var(--pb-day-px) * var(--ts, 1) * var(--ls, 1));
+  padding-block: 4px;
 }
 /* ---- A window too narrow for the rows above (an upright tablet) ----
    The energy meter takes a row and the six changes share the next; a slab's chips, now under its words, start at
@@ -192,8 +192,5 @@
   :root[data-mode='full'] .pb-fx {
     justify-content: flex-start;
     max-width: none;
-  }
-  :root[data-mode='full'] .pb-hint {
-    flex-basis: 100%;
   }
 }

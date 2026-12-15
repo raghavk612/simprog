@@ -523,6 +523,9 @@ export default {
       many: 'Te quedan {{n}} días de preparación esta semana.',
       other: 'Te quedan {{n}} días de preparación esta semana.',
     },
+    skipTab: 'Te saltas {{list}}',
+    tipAnyway: 'Empezar igualmente',
+    backToPrep: 'Volver a preparar',
   },
   tactic: {
     balanced: 'Equilibrado',
@@ -2357,6 +2360,9 @@ export default {
     playedMany: '{{n}} sesiones jugadas',
     hintTouch: 'Toca una carta, o arrástrala a un día.',
     keys: 'Teclas 1–7',
+    game: 'Partido',
+    gameEnergy: 'Energía al salto inicial',
+    noChange: 'sin cambios',
   },
   nudge: {
     btn: {
@@ -2495,6 +2501,23 @@ export default {
     ready: '¿Listos?',
     theirStyle: 'Su estilo',
     film: 'Ver el video en {{prep}}',
+    before: 'Antes del salto',
+    step: {
+      lineup: 'Alineación',
+      plan: 'Plan',
+      prep: 'Preparación {{n}}/{{total}}',
+      press: 'Sala de prensa',
+      inbox: 'Bandeja',
+      done: 'hecho',
+      todo: 'pendiente',
+    },
+    drain: '{{n}} en un partido entero',
+    fx: {
+      counter: 'Su acierto de tiro {{n}} pp',
+      steals: 'Unos {{n}} robos más por partido',
+      clock: 'Sus posesiones duran {{n}} s más',
+      plain: 'Cambia las jugadas que haces, no las probabilidades',
+    },
   },
   gameplan: {
     title: 'Plan de juego',

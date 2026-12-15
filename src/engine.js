@@ -872,6 +872,11 @@ export function timeout(s, message) {
 export const BREAKS = [16, 32, 48];
 export const HALFTIME = BREAKS[1]; // the break after the 2nd quarter: the halftime report
 export const COUNTER = { perimeter: 'zone', paint: 'pressure', transition: 'balanced' };
+/* What the game plan changes, as the possession model counts it (makePlay, playPossession), named so Game day's
+   preview shows the same numbers: the energy a player on the floor loses each possession at each tempo, what the
+   counter system takes off the visitors' shot chance, and the visitors' chance of having the ball stolen, under
+   pressure and otherwise. */
+export const PLAN_FX = { drain: { steady: 0.1, fast: 0.22 }, counter: 0.035, steal: 0.035, pressSteal: 0.1 };
 const sideStats = (m, i) => {
   const r = { fgm: 0, fga: 0, tpm: 0, tpa: 0 };
   for (const e of m.events || []) {
@@ -1336,7 +1341,7 @@ function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler, opp
   const counter = { perimeter: 'zone', paint: 'pressure', transition: 'balanced' }[opp.style];
   const tactical = home
     ? (s.scouted ? 0.025 : 0) + (mods.offense || 0) * 0.01
-    : (m.tactic === counter ? -0.035 : 0) - (mods.defense || 0) * 0.01;
+    : (m.tactic === counter ? -PLAN_FX.counter : 0) - (mods.defense || 0) * 0.01;
   const impacts = {
     skill: (skill - (home ? orating : 74)) * 0.55,
     energy: (energy - 65) * 0.15,
@@ -1375,8 +1380,8 @@ function makePlay(s, team, shooter, helper, defender, opp, m, reboundFouler, opp
   const stealChance = home
     ? 0.035 + (contest === 'tight' ? 0.04 : 0) + (100 - energy) * 0.0004
     : m.tactic === 'pressure'
-      ? 0.1
-      : 0.035;
+      ? PLAN_FX.pressSteal
+      : PLAN_FX.steal;
   const blockChance = spec.three
     ? TUNING.block3
     : (contest === 'tight' ? TUNING.blockTight : TUNING.block) + (isDunk(kind) ? 0.02 : 0);
@@ -1806,7 +1811,9 @@ export function possession(s) {
       ...m.feedMeta,
     ].slice(0, 8);
   // tiring by the part of the possession each player was on the floor (the whole of it for a 32-minute player)
-  floor.forEach(p => (p.energy = cap(p.energy - (m.pace === 'fast' ? 0.22 : 0.1) * onFloor.get(p))));
+  floor.forEach(
+    p => (p.energy = cap(p.energy - PLAN_FX.drain[m.pace === 'fast' ? 'fast' : 'steady'] * onFloor.get(p))),
+  );
   const n = m.possession - RULES.regulation;
   if (n >= 0 && m.home !== m.away && n % RULES.perOvertime === 0) finish(s);
   return event;

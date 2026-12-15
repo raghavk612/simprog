@@ -521,6 +521,9 @@ export default {
       many: 'You have {{n}} prep days left this week.',
       other: 'You have {{n}} prep days left this week.',
     },
+    skipTab: 'Skips {{list}}',
+    tipAnyway: 'Tip off anyway',
+    backToPrep: 'Back to prep',
   },
   tactic: {
     balanced: 'Balanced',
@@ -2140,6 +2143,9 @@ export default {
     playedMany: '{{n}} sessions played',
     hintTouch: 'Tap a card, or drag it onto a day.',
     keys: 'Keys 1–7',
+    game: 'Game',
+    gameEnergy: 'Energy at tip-off',
+    noChange: 'no change',
   },
   nudge: {
     btn: {
@@ -2277,6 +2283,23 @@ export default {
     ready: 'Ready?',
     theirStyle: 'Their style',
     film: 'Watch film in {{prep}}',
+    before: 'Before tip-off',
+    step: {
+      lineup: 'Lineup',
+      plan: 'Plan',
+      prep: 'Prep {{n}}/{{total}}',
+      press: 'Press room',
+      inbox: 'Inbox',
+      done: 'done',
+      todo: 'to do',
+    },
+    drain: '{{n}} over a full game',
+    fx: {
+      counter: 'Their shot chance {{n}} pp',
+      steals: 'About {{n}} more steals a game',
+      clock: 'Their possessions run {{n}} s longer',
+      plain: 'Changes the moves you run, not the odds',
+    },
   },
   gameplan: {
     title: 'Game plan',

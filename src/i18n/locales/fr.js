@@ -524,6 +524,9 @@ export default {
       many: 'Il vous reste {{n}} jours de préparation cette semaine.',
       other: 'Il vous reste {{n}} jours de préparation cette semaine.',
     },
+    skipTab: 'Fait sauter {{list}}',
+    tipAnyway: 'Lancer quand même',
+    backToPrep: 'Retour à la préparation',
   },
   tactic: {
     balanced: 'Équilibré',
@@ -2419,6 +2422,9 @@ export default {
     playedMany: '{{n}} séances jouées',
     hintTouch: 'Touchez une carte, ou faites-la glisser sur un jour.',
     keys: 'Touches 1–7',
+    game: 'Match',
+    gameEnergy: 'Énergie à l’entre-deux',
+    noChange: 'aucun changement',
   },
   nudge: {
     btn: {
@@ -2560,6 +2566,23 @@ export default {
     ready: 'Prêts ?',
     theirStyle: 'Leur style',
     film: 'Voir la vidéo dans {{prep}}',
+    before: 'Avant l’entre-deux',
+    step: {
+      lineup: 'Cinq',
+      plan: 'Plan',
+      prep: 'Préparation {{n}}/{{total}}',
+      press: 'Salle de presse',
+      inbox: 'Boîte de réception',
+      done: 'fait',
+      todo: 'à faire',
+    },
+    drain: '{{n}} sur un match entier',
+    fx: {
+      counter: 'Leur réussite au tir {{n}} pp',
+      steals: 'Environ {{n}} interceptions de plus par match',
+      clock: 'Leurs possessions durent {{n}} s de plus',
+      plain: 'Change les actions jouées, pas les chances',
+    },
   },
   gameplan: {
     title: 'Plan de jeu',

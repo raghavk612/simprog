@@ -523,6 +523,9 @@ export default {
       many: 'Ti restano {{n}} giorni di preparazione questa settimana.',
       other: 'Ti restano {{n}} giorni di preparazione questa settimana.',
     },
+    skipTab: 'Salta {{list}}',
+    tipAnyway: 'Inizia comunque',
+    backToPrep: 'Torna alla preparazione',
   },
   tactic: {
     balanced: 'Equilibrato',
@@ -2378,6 +2381,9 @@ export default {
     playedMany: '{{n}} sessioni giocate',
     hintTouch: 'Tocca una carta, o trascinala su un giorno.',
     keys: 'Tasti 1–7',
+    game: 'Partita',
+    gameEnergy: 'Energia alla palla a due',
+    noChange: 'nessuna variazione',
   },
   nudge: {
     btn: {
@@ -2516,6 +2522,23 @@ export default {
     ready: 'Pronti?',
     theirStyle: 'Il loro stile',
     film: 'Guarda il video in {{prep}}',
+    before: 'Prima della palla a due',
+    step: {
+      lineup: 'Quintetto',
+      plan: 'Piano',
+      prep: 'Preparazione {{n}}/{{total}}',
+      press: 'Sala stampa',
+      inbox: 'Casella',
+      done: 'fatto',
+      todo: 'da fare',
+    },
+    drain: '{{n}} in una partita intera',
+    fx: {
+      counter: 'La loro percentuale al tiro {{n}} pp',
+      steals: 'Circa {{n}} palle rubate in più a partita',
+      clock: 'I loro possessi durano {{n}} s in più',
+      plain: 'Cambia le giocate, non le probabilità',
+    },
   },
   gameplan: {
     title: 'Piano partita',

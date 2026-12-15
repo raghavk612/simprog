@@ -147,3 +147,17 @@ export function suggestedPlan(s) {
   for (const k of ['shooting', 'defense', 'recovery', 'study', 'bond']) if (!out.includes(k)) out.push(k);
   return out;
 }
+
+// Prep's one hero plate, and the small plates beside it. `planned` is how many sessions are in the week's days.
+//   kind      'run' (Run the week), 'step' (the week's next step, which is somewhere else) or 'game' (Go to the game)
+//   disabled  Run the week with nothing to run yet: the line under it says what to do
+//   more      what else is offered, small: 'step' (the next step, while Run the week leads in its place), 'game'
+// Run the week leads whenever it can run; otherwise the hero is the actual next step.
+export function prepHero(s, planned) {
+  const way = prepPrimary(s),
+    canRun = planCap(s) > 0 && planned > 0 && !s.match && !s.finished,
+    game = prepOffersGame(s) ? ['game'] : [];
+  if (canRun) return { kind: 'run', disabled: false, more: [...(way === 'step' ? ['step'] : []), ...game] };
+  if (way === 'run') return { kind: 'run', disabled: true, more: game };
+  return { kind: way, disabled: false, more: way === 'game' ? [] : game };
+}

@@ -515,6 +515,9 @@ export default {
       many: '今週の準備日はあと{{n}}日あります。',
       other: '今週の準備日はあと{{n}}日あります。',
     },
+    skipTab: '飛ばすもの：{{list}}',
+    tipAnyway: 'それでもティップオフ',
+    backToPrep: '準備に戻る',
   },
   tactic: {
     balanced: 'バランス',
@@ -2296,6 +2299,9 @@ export default {
     playedMany: '{{n}}セッションを実施',
     hintTouch: 'カードをタップするか、日にドラッグしましょう。',
     keys: 'キー 1〜7',
+    game: '試合',
+    gameEnergy: 'ティップオフ時のエネルギー',
+    noChange: '変化なし',
   },
   nudge: {
     btn: {
@@ -2433,6 +2439,23 @@ export default {
     ready: '準備は？',
     theirStyle: '相手のスタイル',
     film: '{{prep}}で映像を見る',
+    before: 'ティップオフの前に',
+    step: {
+      lineup: 'ラインナップ',
+      plan: 'プラン',
+      prep: '準備 {{n}}/{{total}}',
+      press: '記者会見室',
+      inbox: '受信箱',
+      done: '完了',
+      todo: '未完了',
+    },
+    drain: 'フル出場で {{n}}',
+    fx: {
+      counter: '相手のシュート成功率 {{n}} pp',
+      steals: '1試合あたりスティール約 {{n}} 増',
+      clock: '相手のポゼッションが {{n}} 秒長くなる',
+      plain: '使うムーブが変わり、確率は変わりません',
+    },
   },
   gameplan: {
     title: 'ゲームプラン',

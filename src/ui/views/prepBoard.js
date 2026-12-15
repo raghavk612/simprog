@@ -13,6 +13,8 @@ import {
   lastWeekPlan,
 } from '../../prepPlan.js';
 import { readyFigures } from '../pageHead.js';
+import { energyLevel } from '../../teamLabels.js';
+import { packPreview, ghostClip } from '../preview.js';
 import { drawing } from '../drawings/index.js';
 import { esc, html } from '../html.js';
 
@@ -20,6 +22,8 @@ const TOTALS = ['skill', 'morale', 'chem', 'gpa', 'tokens', 'fans']; // the mete
 const FIGURES = ['energy', ...TOTALS]; // and Week complete's chips
 const ENERGY_MAX = 100;
 const GPA_PLACES = 2;
+const LOW_ENERGY = ['tired', 'exhausted']; // the levels Game day's tape writes in red (teamLabels.js energyLevel)
+const NONE = '—'; // a total the plan does not change
 const CROSS =
   '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const TICK =
@@ -58,6 +62,7 @@ export const gameLine = game =>
 //   full         no day is open
 //   locked       nothing can be played or taken back: a game is live, the season is over, the week is running, or
 //                every day has been used
+//   empty        a day is open and no card is in one yet: the board lights where to act
 export function boardModel(s, slots, { run = null, last = null } = {}) {
   const cap = planCap(s),
     used = run ? run.used : slots.length - cap,
@@ -97,6 +102,7 @@ export function boardModel(s, slots, { run = null, last = null } = {}) {
     totals: Object.fromEntries(TOTALS.map(k => [k, sum(k)])),
     full: !days.some(d => d.state === 'next' || d.state === 'open'),
     locked: !!stop || !!run || cap === 0,
+    empty: !stop && !run && days.some(d => d.state === 'next') && !days.some(d => d.state === 'filled'),
   };
 }
 
@@ -176,9 +182,20 @@ function dayHtml(d) {
       ${aria ? ` aria-label="${esc(aria)}"` : ''}${take ? '' : ' aria-disabled="true"'}>${body}</button>`;
 }
 
-function cardHtml(x, { opp, locked }) {
+// What a card that can still be played would change, as its preview (preview.js): each figure it moves in that
+// figure's slot of the meters, and for the energy the striped piece it would add to the bar, from where the plan so far
+// leaves it. A card that is played, blocked or locked previews nothing.
+export function cardPreview(x, energyAfter) {
+  const slots = Object.fromEntries(x.fx.map(c => [c.k, `${sign(c.v)}${figure(c.k, Math.abs(c.v))}`])),
+    energy = x.fx.find(c => c.k === 'energy');
+  if (energy) slots.energyBar = ghostClip(energyAfter, energyAfter + energy.v, ENERGY_MAX);
+  return packPreview(slots);
+}
+
+function cardHtml(x, { opp, locked, energyAfter }) {
   const on = x.played !== null,
     no = why(x.block),
+    preview = on || no || locked ? '' : cardPreview(x, energyAfter),
     fx = x.fx.length
       ? chipsHtml(x.fx)
       : x.key === 'film'
@@ -187,7 +204,8 @@ function cardHtml(x, { opp, locked }) {
   return html`
     <li class="prep-row${on ? ' played' : ''}${no ? ' blocked' : ''}" data-row="${x.key}">
       <button class="pb-card" data-action="plan-toggle" data-plan="${x.key}" aria-pressed="${on}"
-        ${locked || no ? ' aria-disabled="true"' : ''} aria-keyshortcuts="${x.n}" style="--ses:var(--ses-${x.key})">
+        ${locked || no ? ' aria-disabled="true"' : ''} aria-keyshortcuts="${x.n}" style="--ses:var(--ses-${x.key})"
+        ${preview ? ` data-pv-src="${esc(preview)}"` : ''}>
         <span class="pb-art">${drawing('sessions', x.key)}<span class="pb-key" aria-hidden="true">${x.n}</span></span>
         <span class="pb-body">
           <span class="pb-text">
@@ -208,10 +226,15 @@ function metersHtml(m) {
   const total = k => {
     const v = m.totals[k],
       cls = v > 0 ? 'up' : v < 0 ? 'down' : 'zero';
+    // nothing planned changes it: a dash, never a zero (and "no change" for a screen reader). The slot after it takes
+    // what the card under the pointer would add (preview.js): decoration, since that card's own name says it.
+    const value = v
+      ? `<span class="pb-sign">${sign(v)}</span><b data-count="${k}">${figure(k, Math.abs(v))}</b>`
+      : `<b class="pb-none" data-count="${k}"><span aria-hidden="true">${NONE}</span><span class="sr-only">${t('prep.noChange')}</span></b>`;
     return html`
       <div class="pb-total ${cls}" data-k="${k}">
         <dt>${t(`chip.${k}`)}</dt>
-        <dd><span class="pb-sign">${sign(v)}</span><b data-count="${k}">${figure(k, Math.abs(v))}</b></dd>
+        <dd>${value}<span class="pb-pend" data-pv-slot="${k}" aria-hidden="true"></span></dd>
       </div>`;
   };
   return html`
@@ -221,10 +244,12 @@ function metersHtml(m) {
         <span class="pb-meter-v">
           <span class="pb-from">${formatNumber(now)}</span><span class="pb-arrow">→</span>
           <b class="pb-to${dir}" data-count="energy">${formatNumber(after)}</b>
+          <span class="pb-pend" data-pv-slot="energy" aria-hidden="true"></span>
         </span>
         <span class="pb-bar" aria-hidden="true">
           <i class="pb-bar-base" style="transform:${bar.base}"></i>
           <i class="pb-bar-delta${bar.kind ? ` ${bar.kind}` : ''}" style="transform:${bar.delta}"></i>
+          <i class="pb-bar-ghost" data-pv-slot="energyBar" data-pv-as="clip-path"></i>
         </span>
       </div>
       <dl class="pb-totals">${TOTALS.map(total).join('')}</dl>
@@ -258,29 +283,63 @@ function fillsHtml(s, slots, m) {
     adds(suggestedPlan(s)) ? button('suggest', 'plan-suggest') : '',
     adds(lastWeekPlan(s)) ? button('repeat', 'plan-repeat') : '',
   ].join('');
-  return out ? `<div class="pb-fill">${out}</div>` : '';
+  return out;
 }
 
-// The board. ctx: `opp` (the opponent's name, as the save has it), `run` and `last` for the model, and `way`, the
-// way-forward markup screens/prep.js builds (Run the week, or the week's next step). The sessions come first in the page
-// and the days after them, so the keyboard goes pick, check, run; prep.css draws the days on top. The sessions scroll
-// inside themselves on a phone, and render() keeps that scroll (data-keep-scroll). The keys tag is for the eye only:
-// each card's name has its own key.
-export function boardHtml(s, slots, { opp = '', run = null, last = null, way = '' } = {}) {
+// The week's fourth plate, after the three days: the game they lead to, with the energy the rotation would tip off at
+// if the plan so far is run (the meter's "after"), red with its word when that is low. Not a button: Game day has its
+// own tab and the foot's plate.
+function gameHtml(s, m) {
+  if (s.finished) return '';
+  const game = E.opponent(s),
+    level = energyLevel(m.energy.after),
+    low = LOW_ENERGY.includes(level);
+  return html`
+    <div class="pb-game${low ? ' low' : ''}">
+      <span class="pb-day-n">${t('prep.game')}</span>
+      <b class="pb-day-t">${t(game.home ? 'data.vs' : 'data.at')} ${esc(game.opponent)}</b>
+      <span class="pb-game-e">
+        ${t('prep.gameEnergy')} <b>${formatNumber(m.energy.after)}</b>${low ? ` <em>${t(`rv.energy.${level}`)}</em>` : ''}
+      </span>
+    </div>`;
+}
+
+// The board. ctx: `opp` (the opponent's name, as the save has it), `run` and `last` for the model, `hero`, the one
+// purple plate screens/prep.js builds (Run the week, or the week's actual next step), and `more`, the small plates that
+// go beside the one-click plans (Go to the game, the next step). The foot is the hero with one line under it, which
+// says what to do next or why the week can't run yet (it is the hero's description while that is off), then the small
+// plates. The sessions come first in the page and the days after them, so the keyboard goes pick, check, run; prep.css
+// draws the days on top. The sessions scroll inside themselves on a phone, and render() keeps that scroll
+// (data-keep-scroll). The keys tag is for the eye only: each card's name has its own key. The board is the preview's
+// scope: a card under the pointer shows what it would change in the meters (preview.js).
+export const HINT_ID = 'pb-hint';
+export function boardHtml(s, slots, { opp = '', run = null, last = null, hero = '', more = '' } = {}) {
   const m = boardModel(s, slots, { run, last }),
     hint = hintHtml(m),
+    fills = fillsHtml(s, slots, m),
     keys = m.locked ? '' : ` <span class="pb-keys" aria-hidden="true">${t('prep.keys')}</span>`,
-    cls = ['pb', m.locked && 'pb-locked', m.full && 'pb-full'].filter(Boolean).join(' ');
+    cls = ['pb', m.locked && 'pb-locked', m.full && 'pb-full', m.empty && 'pb-empty']
+      .filter(Boolean)
+      .join(' '),
+    card = { opp, locked: m.locked, energyAfter: m.energy.after };
   return html`
-    <div class="${cls}">
+    <div class="${cls}" data-pv-scope>
       <section class="prep-list" aria-label="${esc(t('prep.sessions'))}">
-        <ul class="pb-cards" data-keep-scroll>${m.sessions.map(x => cardHtml(x, { opp, locked: m.locked })).join('')}</ul>
+        <ul class="pb-cards" data-keep-scroll>${m.sessions.map(x => cardHtml(x, card)).join('')}</ul>
         <p class="pb-once">${t('prep.once')}${keys}</p>
       </section>
       <section class="prep-side">
-        <div class="pb-days" role="group" aria-label="${esc(t('prep.weekPlan'))}">${m.days.map(dayHtml).join('')}</div>
+        <div class="pb-days" role="group" aria-label="${esc(t('prep.weekPlan'))}">
+          ${m.days.map(dayHtml).join('')}${gameHtml(s, m)}
+        </div>
         ${metersHtml(m)}
-        <div class="pb-foot">${hint ? `<p class="pb-hint">${hint}</p>` : ''}${fillsHtml(s, slots, m)}${way}</div>
+        <div class="pb-foot">
+          <div class="page-action pb-hero">
+            ${hero}
+            ${hint ? `<p class="pb-hint" id="${HINT_ID}">${hint}</p>` : ''}
+          </div>
+          ${fills || more ? `<div class="pb-more">${fills}${more}</div>` : ''}
+        </div>
       </section>
     </div>`;
 }

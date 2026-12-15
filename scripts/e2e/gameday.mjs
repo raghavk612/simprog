@@ -1,6 +1,6 @@
 // Scenarios for Game day before tip-off (src/ui/views/gameday.js, src/ui/screens/game.js): picking the game plan and
-// seeing it on the sideline, the way from "Not scouted" to Prep's film, Tip off as a secondary while another step comes
-// first, an opponent with no crest, nothing moving on the way into play, a card whose key is not a plan, and Tip off
+// seeing it on the sideline, the way from "Not scouted" to Prep's film, Tip off as the one purple plate with its gold
+// tab and its question while steps remain, the steps as chips, the plan's preview, an opponent with no crest, nothing moving on the way into play, a card whose key is not a plan, and Tip off
 // held back by an injured starter. Each starts on the first week of the season with the break ended, unless it says
 // otherwise. The laptop and phone layouts get their own files beside this
 // one (gameday.full.mjs, gameday.compact.mjs).
@@ -17,6 +17,20 @@ const week = saves => {
   E.endBreak(saves.pre);
   return saves.pre;
 };
+// The same week with its prep days used: nothing is left to do, so Tip off asks nothing.
+const ready = saves => {
+  const s = week(saves);
+  s.actions = 0;
+  return s;
+};
+// Presses Tip off and, when it asks first (steps remain), "Tip off anyway".
+async function tipOffAnyway(page) {
+  await page.click('#app [data-action="start-match"]');
+  const yes = page.locator('.confirm-dlg [data-yes]');
+  if (await yes.count()) await yes.click();
+}
+const SAVE_KEY = 'kangs-three-season-v2';
+const savedNow = key => localStorage.getItem(key);
 const onGameDay = (name, run, extra = {}) => ({
   name,
   viewport: DESKTOP,
@@ -181,7 +195,7 @@ export const scenarios = [
         await page.evaluate(() => document.activeElement?.dataset?.key === 'fast'),
         'the focus stays on the card just picked',
       );
-      await page.click('#app [data-action="start-match"]');
+      await tipOffAnyway(page);
       await page.waitForSelector('#app [data-picker="tactic"]');
       const sideline = await page.evaluate(() => ({
         tactic: document.querySelector('#tactic').value,
@@ -206,32 +220,271 @@ export const scenarios = [
     );
   }),
   onGameDay(
-    'gameday: with the press room pending, Tip off is secondary with the skip line',
+    'gameday: with the press room pending, Tip off is still the one purple plate, and its gold tab lists what it skips',
     async (page, h) => {
       const at = await page.evaluate(() => {
         const tip = document.querySelector('#app [data-action="start-match"]'),
-          why = tip && document.getElementById(tip.getAttribute('aria-describedby'));
+          why = tip && document.getElementById(tip.getAttribute('aria-describedby')),
+          box = el => el.getBoundingClientRect();
         return {
           tip: tip ? [...tip.classList] : null,
           disabled: !!tip?.disabled,
           why: why?.textContent.trim() ?? '',
+          tabOnPlate:
+            !!why &&
+            why.classList.contains('gd-tip-tab') &&
+            Math.abs(box(why).bottom - box(tip).top) <= 3 &&
+            box(why).left >= box(tip).left - 1 &&
+            box(why).right <= box(tip).right + 1,
           purple: [...document.querySelectorAll('#app .content .primary')].map(
             b => b.dataset.action ?? b.dataset.view,
           ),
+          chips: [...document.querySelectorAll('#app .gd-steps > li > *')].map(c => ({
+            state: c.dataset.state,
+            to: c.dataset.view ?? c.dataset.action ?? null,
+            small: c.matches('button.secondary.small'),
+            text: c.textContent.replace(/\s+/g, ' ').trim(),
+          })),
+          edge: !!document.querySelector('#app .gd-tip-edge'),
         };
       });
       h.check(
-        at.tip?.includes('secondary') && !at.tip.includes('primary'),
-        `Tip off is secondary (${at.tip})`,
+        at.tip?.includes('primary') && !at.tip.includes('secondary'),
+        `Tip off is the purple plate (${at.tip})`,
       );
-      h.check(!at.disabled, 'and can still be pressed');
-      h.check(/press room/.test(at.why), `its line says what tipping off now skips (“${at.why}”)`);
+      h.check(!at.disabled, 'and is not disabled');
+      h.check(at.purple.join() === 'start-match', `it is the screen’s one purple button (${at.purple})`);
+      h.check(at.tabOnPlate, 'the gold tab stands on the plate’s top edge, inside its width');
       h.check(
-        at.purple.join() === 'press-open',
-        `the press room is the screen’s one purple button (${at.purple})`,
+        /3 unused prep slots/.test(at.why) && /press room/.test(at.why) && /−10/.test(at.why),
+        `the tab, the button’s description, lists the prep slots and the press room with its cost (“${at.why}”)`,
+      );
+      h.check(!at.edge, 'no gold edge while steps remain');
+      h.check(
+        at.chips.map(c => `${c.to}:${c.state}`).join() ===
+          'roster:done,gd-plan:done,practice:todo,press-open:todo',
+        `the chips are the steps, done or to do (${JSON.stringify(at.chips)})`,
+      );
+      h.check(
+        at.chips.every(c => c.small),
+        'each chip is a small secondary',
+      );
+      h.check(/Prep 0\/3/.test(at.chips[2].text), `prep counts the days used (${at.chips[2].text})`);
+      // A chip goes to its step: Plan puts the focus on the picked system, Prep opens Prep.
+      await page.click('#app .gd-step[data-action="gd-plan"]');
+      h.check(
+        await page.evaluate(() => document.activeElement?.matches('.gd-plan[aria-pressed="true"]')),
+        'the Plan chip puts the focus on the picked system',
+      );
+      await page.click('#app .gd-step[data-view="practice"]');
+      await page.waitForFunction(() => document.body.dataset.view === 'practice').catch(() => {});
+      h.check(
+        await page.evaluate(() => document.body.dataset.view === 'practice'),
+        'the Prep chip opens Prep',
       );
     },
     { save: 'mid' },
+  ),
+  // Tip off is never off while a five can start, whatever else waits.
+  ...['pre', 'mid', 'full'].map(save =>
+    onGameDay(
+      `gameday: Tip off is never disabled with a valid lineup (${save})`,
+      async (page, h) => {
+        const at = await page.evaluate(() => {
+          const tip = document.querySelector('#app [data-action="start-match"]');
+          return {
+            found: !!tip,
+            disabled: !!tip?.disabled || tip?.getAttribute('aria-disabled') === 'true',
+            primary: !!tip?.classList.contains('primary'),
+            purple: document.querySelectorAll('#app .content .primary').length,
+            issues: document.querySelectorAll('#app .tipoff-why').length,
+          };
+        });
+        h.check(
+          at.found && at.issues === 0,
+          `Tip off is offered with no blocking reason (${JSON.stringify(at)})`,
+        );
+        h.check(!at.disabled, 'it is not disabled');
+        h.check(at.primary && at.purple === 1, `it is the one purple plate (${at.purple})`);
+      },
+      { save },
+    ),
+  ),
+  onGameDay(
+    'gameday: Tip off with steps left asks first: Escape stays, Back to prep opens Prep, Tip off anyway plays',
+    async (page, h) => {
+      const before = await page.evaluate(savedNow, SAVE_KEY);
+      await page.click('#app [data-action="start-match"]');
+      const dlg = page.locator('.confirm-dlg');
+      h.check((await dlg.count()) === 1, 'a confirm opens');
+      const asked = await page.evaluate(() => {
+        const d = document.querySelector('.confirm-dlg');
+        return {
+          text: d?.querySelector('#confirm-msg')?.textContent ?? '',
+          yes: d?.querySelector('[data-yes]')?.textContent ?? '',
+          no: d?.querySelector('[data-no]')?.textContent ?? '',
+          focus: document.activeElement?.hasAttribute('data-no'),
+          live: document.body.classList.contains('live-match'),
+        };
+      });
+      h.check(/3 unused prep slots/.test(asked.text), `it names what is skipped (“${asked.text}”)`);
+      h.check(
+        asked.yes === 'Tip off anyway' && asked.no === 'Back to prep',
+        `its buttons (${asked.yes} / ${asked.no})`,
+      );
+      h.check(asked.focus, 'the safe button has the focus');
+      h.check(!asked.live, 'the game has not started');
+      await page.keyboard.press('Escape');
+      h.check((await dlg.count()) === 0, 'Escape closes it');
+      h.check(
+        await page.evaluate(
+          () =>
+            document.body.dataset.view === 'game' &&
+            document.activeElement?.dataset.action === 'start-match' &&
+            !document.body.classList.contains('live-match'),
+        ),
+        'and stays on Game day, the focus back on Tip off',
+      );
+      h.check((await page.evaluate(savedNow, SAVE_KEY)) === before, 'the save is unchanged');
+      await page.click('#app [data-action="start-match"]');
+      await page.click('.confirm-dlg [data-no]');
+      await page.waitForFunction(() => document.body.dataset.view === 'practice').catch(() => {});
+      h.check(
+        await page.evaluate(() => document.body.dataset.view === 'practice'),
+        'Back to prep opens Prep',
+      );
+      h.check(await h.open('game'), 'Game day again');
+      await page.click('#app [data-action="start-match"]');
+      await page.click('.confirm-dlg [data-yes]');
+      await page.waitForFunction(() => document.body.classList.contains('live-match')).catch(() => {});
+      h.check(
+        await page.evaluate(() => document.body.classList.contains('live-match')),
+        'Tip off anyway starts the game',
+      );
+    },
+  ),
+  onGameDay(
+    'gameday: with nothing left Tip off has no tab, asks nothing, and its gold edge is swept once on arrival',
+    async (page, h) => {
+      const at = await page.evaluate(() => {
+        const tip = document.querySelector('#app [data-action="start-match"]'),
+          edge = tip?.querySelector('.gd-tip-edge');
+        return {
+          tab: !!document.querySelector('#app .gd-tip-tab'),
+          described: tip?.hasAttribute('aria-describedby'),
+          edge: !!edge,
+          hidden: edge?.getAttribute('aria-hidden'),
+          sweep: !!edge?.classList.contains('gd-tip-sweep'),
+          anim: (edge?.getAnimations({ subtree: true }) ?? []).map(a => a.animationName),
+          name: tip?.textContent.trim(),
+        };
+      });
+      h.check(!at.tab && !at.described, 'no tab and no description');
+      h.check(at.edge && at.hidden === 'true', 'the plate has its gold edge, as decoration');
+      h.check(at.name === 'Tip off', `the button’s name is its words alone (${at.name})`);
+      h.check(at.sweep && at.anim.includes('gd-tip-sweep'), `a light crosses it on arrival (${at.anim})`);
+      await page.click('#app .gd-plan[data-key="zone"]');
+      await page.evaluate(
+        () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
+      const again = await page.evaluate(() => {
+        const edge = document.querySelector('#app .gd-tip-edge');
+        return { edge: !!edge, sweep: !!edge?.classList.contains('gd-tip-sweep') };
+      });
+      h.check(again.edge && !again.sweep, 'a pick redraws the edge without the light');
+      await page.click('#app [data-action="start-match"]');
+      await page.waitForFunction(() => document.body.classList.contains('live-match')).catch(() => {});
+      h.check(
+        await page.evaluate(
+          () => document.body.classList.contains('live-match') && !document.querySelector('.confirm-dlg'),
+        ),
+        'Tip off starts the game with no question',
+      );
+    },
+    { save: ready },
+  ),
+  onGameDay(
+    'gameday: reduced motion keeps the gold edge and plays no light across it',
+    async (page, h) => {
+      const at = await page.evaluate(() => {
+        const edge = document.querySelector('#app .gd-tip-edge');
+        return {
+          edge: !!edge && getComputedStyle(edge, '::before').borderTopWidth,
+          anim: (edge?.getAnimations({ subtree: true }) ?? []).length,
+          glow: getComputedStyle(edge, '::after').content,
+        };
+      });
+      h.check(at.edge === '3px', `the static gold edge is drawn (${at.edge})`);
+      h.check(at.anim === 0 && at.glow === 'none', `nothing moves on it (${JSON.stringify(at)})`);
+    },
+    { save: ready, media: { reducedMotion: 'reduce' } },
+  ),
+  onGameDay(
+    'gameday: a plan card under the pointer or the focus previews its effect in the Ready plate, and the save never changes',
+    async (page, h) => {
+      const before = await page.evaluate(savedNow, SAVE_KEY);
+      await page.evaluate(() => (window.__screen = document.querySelector('#app .gd')));
+      const slots = () =>
+        page.evaluate(() => {
+          const q = s => document.querySelector(`#app .gd-ready [data-pv-slot="${s}"]`);
+          return {
+            drain: q('drain').textContent,
+            drainOn: q('drain').hasAttribute('data-pv-on'),
+            bar: q('drainBar').style.clipPath,
+            plan: q('plan').textContent,
+            planOn: q('plan').hasAttribute('data-pv-on'),
+            live: document.querySelector('#app .gd').hasAttribute('data-pv-live'),
+            pressed: [...document.querySelectorAll('#app .gd-plan[aria-pressed="true"]')]
+              .map(b => b.dataset.key)
+              .join(),
+            same: window.__screen === document.querySelector('#app .gd'),
+          };
+        });
+      await page.mouse.move(5, 5);
+      const rest = await slots();
+      h.check(
+        /−6/.test(rest.drain) && !rest.drainOn && !rest.live,
+        `at rest the tape shows the picked tempo’s cost (${rest.drain})`,
+      );
+      await page.hover('#app .gd-plan[data-key="fast"]');
+      const fast = await slots();
+      h.check(
+        /−14/.test(fast.drain) && fast.drainOn && fast.live,
+        `Fast break under the pointer shows its cost (${fast.drain})`,
+      );
+      h.check(
+        fast.bar !== rest.bar && /inset/.test(fast.bar),
+        `and a longer striped piece on the energy bar (${rest.bar} → ${fast.bar})`,
+      );
+      h.check(fast.plan === rest.plan && !fast.planOn, 'the system’s line is untouched');
+      h.check(fast.pressed === rest.pressed && fast.same, 'nothing is picked and the screen is not redrawn');
+      await page.hover('#app .gd-plan[data-key="pressure"]');
+      const press = await slots();
+      h.check(/steals/.test(press.plan) && press.planOn, `Pressure shows what it changes (${press.plan})`);
+      h.check(press.drain === rest.drain && !press.drainOn, 'and the tempo’s cost is back at rest');
+      await page.mouse.move(5, 5);
+      const left = await slots();
+      h.check(
+        left.drain === rest.drain && left.plan === rest.plan && left.bar === rest.bar && !left.live,
+        `leaving the card clears the preview (${JSON.stringify(left)})`,
+      );
+      await page.focus('#app .gd-plan[data-key="fast"]');
+      h.check(/−14/.test((await slots()).drain), 'the keyboard’s focus previews it too');
+      await page.focus('#app .gd-model');
+      const blurred = await slots();
+      h.check(blurred.drain === rest.drain && !blurred.live, 'and leaving with the focus clears it');
+      h.check(blurred.same, 'the screen was never redrawn');
+      h.check((await page.evaluate(savedNow, SAVE_KEY)) === before, 'the save is byte for byte what it was');
+      // Picking the card makes its effect the rest state.
+      await page.click('#app .gd-plan[data-key="fast"]');
+      await page.mouse.move(5, 5);
+      await page.focus('#app .gd-model');
+      const picked = await slots();
+      h.check(
+        /−14/.test(picked.drain) && !picked.live,
+        `once picked, its cost is what the tape rests on (${picked.drain})`,
+      );
+    },
   ),
   onGameDay(
     'gameday: an opponent without a crest shows its letters',
@@ -254,14 +507,18 @@ export const scenarios = [
       },
     },
   ),
-  onGameDay('gameday: nothing in #app animates on Tip off', async (page, h) => {
-    await page.click('#app .gd-plan[data-key="zone"]');
-    await h.idle();
-    await page.evaluate(fn => (window.__moving = fn), moving.toString());
-    const after = await page.evaluate(tipOffAndWatch, WATCH_FRAMES);
-    h.check(after.live, 'Tip off goes straight into the live game');
-    h.check(after.moved.length === 0, `nothing moves on the way (${after.moved.join('; ') || 'nothing'})`);
-  }),
+  onGameDay(
+    'gameday: nothing in #app animates on Tip off',
+    async (page, h) => {
+      await page.click('#app .gd-plan[data-key="zone"]');
+      await h.idle();
+      await page.evaluate(fn => (window.__moving = fn), moving.toString());
+      const after = await page.evaluate(tipOffAndWatch, WATCH_FRAMES);
+      h.check(after.live, 'Tip off goes straight into the live game');
+      h.check(after.moved.length === 0, `nothing moves on the way (${after.moved.join('; ') || 'nothing'})`);
+    },
+    { save: ready },
+  ),
   // The ticker through Tip off (ruling R84). At 1440 px the bar before tip-off has no room for it, so it first shows
   // on the live game's row: it must come with no motion of its own, and roll only a beat after the game has arrived.
   onGameDay(
@@ -297,6 +554,7 @@ export const scenarios = [
         );
       h.check(rolled, 'a beat after the game has arrived, it rolls');
     },
+    { save: ready },
   ),
   // Where the bar had room for it before tip-off (1600 px), it was rolling already: Tip off neither stops it nor
   // starts it again.
@@ -307,6 +565,7 @@ export const scenarios = [
         () => document.querySelector('#app .gbar .gt-track')?.getAnimations()[0]?.playState === 'running',
       );
       await page.mouse.move(10, 500);
+      await h.idle(); // the light across Tip off's gold edge has crossed
       await page.evaluate(fn => (window.__moving = fn), moving.toString());
       const after = await page.evaluate(tipOffAndWatch, WATCH_FRAMES);
       h.check(
@@ -319,7 +578,7 @@ export const scenarios = [
       );
       h.check(after.moved.length === 0, `and nothing else moves (${after.moved.join('; ') || 'nothing'})`);
     },
-    { viewport: WIDE },
+    { viewport: WIDE, save: ready },
   ),
   {
     name: 'gameday: the crests slide in on arrival, and a pick does not play them again',
@@ -389,7 +648,7 @@ export const scenarios = [
         `an unknown ${kind} changes nothing (${JSON.stringify(picked)})`,
       );
     }
-    await page.click('#app [data-action="start-match"]');
+    await tipOffAnyway(page);
     await page.waitForSelector('#app [data-picker="tactic"]');
     const sideline = await page.evaluate(() => ({
       tactic: document.querySelector('#tactic').value,

@@ -13,7 +13,7 @@
 /* ---- Sizes that follow the window's height (at text size 1; each use multiplies by the text size) ---- */
 :root[data-mode='full'] {
   --gd-gap: clamp(10px, 1.5vh, 16px);
-  --gd-stage-px: clamp(112px, 58vh - 352px, 180px); /* 112 at 800 tall, 170 at 900 */
+  --gd-stage-px: clamp(96px, 58vh - 368px, 180px); /* 96 at 800 tall, 154 at 900 */
   --gd-five-px: clamp(108px, 28vh - 116px, 143px); /* a starter's card: 108 wide at 800 tall, 136 at 900 */
   --gd-art-px: clamp(60px, 28vh - 148px, 104px); /* a plan card's drawing: 76 at 800 tall, 104 at 900 */
 }
@@ -73,15 +73,14 @@
 
   /* ---- The tape: tighter rows, spread over the column's height ---- */
   :root[data-mode='full'] .gd-ready {
-    display: flex;
-    flex-direction: column;
+    grid-template-rows: auto minmax(0, 1fr);
     padding: 8px 16px 6px;
   }
   :root[data-mode='full'] .gd-travel {
     padding-top: 5px;
   }
   :root[data-mode='full'] .gd-tape {
-    flex: 1;
+    align-self: stretch;
     display: flex;
     flex-direction: column;
     margin-top: 4px;
@@ -106,10 +105,25 @@
     flex-wrap: wrap;
   }
   :root[data-mode='full'] .gd-split {
-    flex-basis: 150px;
+    flex-basis: calc(150px * var(--ts, 1) * var(--ls, 1));
   }
+  /* Their style is one line: the label, then the style, or "Not scouted" over a slimmer way to the film. */
   :root[data-mode='full'] .gd-row-style {
+    flex-wrap: nowrap;
     gap: 2px 8px;
+  }
+  :root[data-mode='full'] .gd-row-style > dd {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+  :root[data-mode='full'] .gd-row-style button {
+    --h: 32px;
+    min-height: 32px;
+  }
+  /* "How the model works" stands in the heading's line without making it taller. */
+  :root[data-mode='full'] .gd-model {
+    margin-block: -6px;
   }
 
   /* ---- The five: the heading and its button beside the cards, which follow the window's height ---- */
@@ -168,19 +182,21 @@
     padding-block: 6px;
   }
 
-  /* ---- The foot: one row, the way forward at the right with the purple button last; the line under them ---- */
+  /* ---- The foot: one row, the steps at the left and the way forward at the right; Tip off is the hero ---- */
   :root[data-mode='full'] .gd-foot {
     flex-wrap: nowrap;
   }
-  :root[data-mode='full'] .gd-foot > button {
-    flex: none;
+  :root[data-mode='full'] .gd-before {
+    flex: 1 1 auto;
   }
   :root[data-mode='full'] .gd-foot .tipoff-action {
+    flex: none;
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 6px 12px;
     min-width: 0;
+    max-width: 60%;
   }
   :root[data-mode='full'] .gd-foot .tipoff-action button {
     width: auto;
@@ -193,13 +209,20 @@
     justify-items: end;
     gap: 6px;
   }
+  :root[data-mode='full'] .gd-foot .gd-tip {
+    justify-items: stretch;
+    gap: 0;
+  }
+  :root[data-mode='full'] .gd-foot .gd-tip > .primary {
+    --h: max(52px, calc(56px * var(--ts, 1) * var(--ls, 1)));
+    min-width: calc(250px * var(--ts, 1) * var(--ls, 1));
+    font-size: calc(26px * var(--ts, 1) * var(--ls, 1));
+    letter-spacing: 0.08em;
+  }
   :root[data-mode='full'] .gd-foot .tipoff-why {
     order: 2;
     flex-basis: 100%;
     text-align: right;
-  }
-  :root[data-mode='full'] .gd-foot .page-action > .tipoff-why {
-    flex-basis: auto;
   }
 }
 
@@ -225,5 +248,16 @@
   }
   :root[data-mode='full'] .gd-plan-name {
     font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='full'] :is(.gd-n, .gd-style) {
+    font-size: calc(26px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='full'] .gd-us-n,
+  :root[data-mode='full'] .gd-them-n {
+    font-size: calc(34px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='full'] .gd-foot .gd-tip > .primary {
+    --h: max(48px, calc(50px * var(--ts, 1) * var(--ls, 1)));
+    font-size: calc(24px * var(--ts, 1) * var(--ls, 1));
   }
 }
