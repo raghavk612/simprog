@@ -1100,6 +1100,8 @@ export default {
     adviceTactic: '暂停：改为{{tactic}}。',
     advicePace: '暂停：节奏改为{{pace}}。',
     goalPay: '体育主任：+{{tokens}}代币，已达成{{n}}/{{total}}个赛季目标。',
+    skipQuarter: '花 {{cost}} 代币跳过了第 {{n}} 节剩余时间。',
+    skipOvertime: '花 {{cost}} 代币跳过了加时剩余时间。',
   },
   error: { title: '无法加载球队项目。', body: '网络恢复后请重新加载。', reload: '重新加载' },
   // Messages thrown by the simulation engine. The English text is the lookup key.
@@ -1175,6 +1177,7 @@ export default {
         camPlayer: '镜头：球员视角',
         camAuto: '镜头：自动（电视风格）',
         rules: '打开规则手册',
+        skipQuarter: '跳过本节（消耗代币）',
       },
       pressKey: '请按一个键……',
       rebind: '更改“{{action}}”的按键，当前为 {{key}}',
@@ -1567,6 +1570,7 @@ export default {
       tab: '不用鼠标也能移动和选择',
       tap: '在手机上，轻触按钮并拖动球馆',
       rebind: '你可以在“设置”中更改这些按键。',
+      skip: '跳过本节剩余时间（消耗代币，会先确认）',
     },
     g: {
       lead: '带领真实的 Lake Washington 球队走完真实赛程。',
@@ -2477,5 +2481,20 @@ export default {
     saved: '你的赛季已保存，下次可继续。',
     close: '现在可以关闭此标签页了。',
     back: '返回标题',
+  },
+  skip: {
+    quarter: '跳过本节 · {{cost}} 代币',
+    overtime: '跳过加时 · {{cost}} 代币',
+    have: '你有 {{n}} 代币。',
+    short: '需要 {{cost}} 代币。你有 {{n}}。',
+    ending: '本节在这一回合结束。',
+    ask: '花 {{cost}} 代币跳过第 {{n}} 节剩余时间？每个回合照常进行，结果与观看完全相同，你将直接来到本节结束。',
+    askOt: '花 {{cost}} 代币跳过加时剩余时间？每个回合照常进行，结果与观看完全相同，你将直接来到加时结束。',
+    yes: '跳过 · {{cost}} 代币',
+    no: '继续观看',
+    landed:
+      '花 {{cost}} 代币跳过了 {{n}} 个回合（剩 {{left}}）。{{period}}结束：Kangs {{home}}，{{opp}} {{away}}。',
+    landedFinal:
+      '花 {{cost}} 代币跳过了 {{n}} 个回合（剩 {{left}}）。终场：Kangs {{home}}，{{opp}} {{away}}。',
   },
 };

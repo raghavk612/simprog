@@ -1,7 +1,7 @@
 // The live game: tip-off, each possession (step), "Watch live", replays, timeouts and quarter breaks.
 // The 3D gym (arena.js) plays each possession's clip and calls syncPresentation as it goes; the numbers come from engine.js.
 import * as E from '../engine.js';
-import { up, t, tu, localeTag } from '../i18n/index.js';
+import { up, t, tu, localeTag, formatNumber } from '../i18n/index.js';
 import { CLIP_SECONDS } from '../basketball.js';
 import { play, setCrowdLevel } from '../audio.js';
 import { crowdLevel, crowdNotes } from '../crowdTension.js';
@@ -13,7 +13,7 @@ import { state, view, save, ui } from './store.js';
 import { issueText, esc, fgPct, html, btn, shot, phase, speedLabel, svg, kbd } from './markup.js';
 import { arena, modal, $ } from './page.js';
 import { setCamera, render, applyArena, go } from './shell.js';
-import { show } from './dialogs.js';
+import { show, confirmDialog } from './dialogs.js';
 import { whyHtml, paintBug } from './screens/game.js';
 import { bugModel, foulNote, periodName, bugNight } from './views/scoreBug.js';
 import { callPlay, feedRows } from './views/playFeed.js';
@@ -30,6 +30,7 @@ import { showCall, clearCalls } from './bugCall.js';
 import { playOnce } from './uiMotion.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
 import * as F from './fastsim.js';
+import { periodEnding as ending } from './views/skipQuarter.js';
 
 let cued = ''; // the last play read out, so each is read once
 // The judge demo's key moments: the instant possessions since the last drawn one (what the next line says was simmed).
@@ -43,6 +44,7 @@ function stopKeys() {
 export function resetFast() {
   stopKeys();
   ui.fastNote = '';
+  ui.skipNote = '';
 }
 export function tipOff() {
   const bad = E.lineupIssues(state);
@@ -411,6 +413,7 @@ export function fpHud() {
 export function step() {
   if (!state.match || arena.isPlaying()) return;
   ui.fastNote = '';
+  ui.skipNote = '';
   const m = state.match;
   playPossession(m, E.possession(state));
 }
@@ -545,6 +548,79 @@ function keyTick() {
   skipped = [];
   ui.fastNote = ''; // the drawn play is the line now, and the next instant ones count afresh
   playPossession(m, r.event);
+}
+// ---- "Skip quarter" (views/skipQuarter.js draws it; engine.js skipQuarter plays it). ----
+const periodEnding = () =>
+  ending({ possession: state?.match?.possession, playing: arena.isPlaying(), replay: !!ui.replayEvent });
+let skipAsking = false;
+/* Asks (the confirm dialog, with the cost), then plays the rest of the period at once, exactly as watching it would
+   (engine.js skipQuarter). The game holds still while it asks; No leaves it as it was. Yes lands as a watched
+   possession does: the quarter break and its adjustments, a timeout called meanwhile, overtime or the result, and
+   Watch live picks up after the break if it was on. A screen reader hears what was skipped and the score. */
+export async function skipQuarter() {
+  const m = state?.match,
+    cost = E.SKIP_QUARTER_COST;
+  if (!m || ui.closingMatch || ui.replayEvent || modal.open || skipAsking || periodEnding()) return;
+  if (!(state.tokens >= cost)) return;
+  const period = E.periodOf(m.possession),
+    was = { auto: ui.auto, paused: arena.paused };
+  ui.auto = false;
+  arena.paused = true;
+  skipAsking = true;
+  let yes = false;
+  try {
+    yes = await confirmDialog(t(period > 4 ? 'skip.askOt' : 'skip.ask', { n: period, cost }), {
+      yes: t('skip.yes', { cost }),
+      no: t('skip.no'),
+    });
+  } finally {
+    skipAsking = false;
+  }
+  if (!yes || state.match !== m || modal.open) {
+    ui.auto = was.auto;
+    arena.paused = was.paused;
+    if (yes) render();
+    return;
+  }
+  stopKeys();
+  const events = E.skipQuarter(state),
+    left = state.tokens; // after the cost, before a final whistle's pay
+  play('confirm');
+  ui.auto = was.auto; // watching goes on after the break (quarterBreak keeps it), and into overtime
+  arena.paused = false;
+  landSkip(events, period, state.match ? state.tokens : left);
+}
+// The page after a skip: no clip left to play, so the gym, the score bug, the play-by-play and the tokens show the
+// game as it stands; the line under the gym and a screen reader say what was skipped; then the break, a called
+// timeout, or the result opens as after a watched possession.
+function landSkip(events, period, left) {
+  arena.clear();
+  ui.gap = 0;
+  save();
+  const last = events.at(-1);
+  if (last?.plays?.[1]?.impacts) ui.lastWhy = whyHtml(last.plays[1]);
+  const m = state.match,
+    r = state.results.at(-1),
+    o = {
+      n: events.length,
+      cost: E.SKIP_QUARTER_COST,
+      left: formatNumber(left),
+      home: m ? m.home : r.home,
+      away: m ? m.away : r.away,
+      opp: m ? E.opponent(state).opponent : r.opponent,
+      period: periodName(period),
+    };
+  ui.fastNote = '';
+  ui.skipNote = t(m ? 'skip.landed' : 'skip.landedFinal', o);
+  announce(ui.skipNote);
+  if (!m) {
+    ui.skipNote = '';
+    openResult(state.results.length - 1);
+    return;
+  }
+  render();
+  maybeBreak();
+  maybeTimeout();
 }
 export function togglePause() {
   arena.paused = !arena.paused;
