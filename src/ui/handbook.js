@@ -93,6 +93,7 @@ export function rules(tab = 0) {
           ${row(kbd('SPACE') + key('nextPlay'), t('hb.c.next'))}
           ${row(key('playPause'), t('hb.c.watch'))}
           ${row(key('timeout'), t('hb.c.timeout'))}
+          ${row(key('skipQuarter'), t('hb.c.skip'))}
           ${row(['camWide', 'camCourt', 'camFollow', 'camPlayer', 'camAuto'].map(key).join(''), t('hb.c.cams'))}
           ${row(key('speed'), t('settings.controls.actions.speed'))}
           ${row(key('sound'), t('settings.controls.actions.sound'))}

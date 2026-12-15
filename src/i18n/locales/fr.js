@@ -1200,6 +1200,8 @@ export default {
     adviceTactic: 'Temps mort : passage en {{tactic}}.',
     advicePace: 'Temps mort : rythme réglé sur {{pace}}.',
     goalPay: 'Directeur sportif : +{{tokens}} jetons, {{n}} objectifs sur {{total}} atteints.',
+    skipQuarter: 'Fin du quart-temps {{n}} passée pour {{cost}} jetons.',
+    skipOvertime: 'Fin de la prolongation passée pour {{cost}} jetons.',
   },
   error: {
     title: 'Le programme n’a pas pu se charger.',
@@ -1290,6 +1292,7 @@ export default {
         camPlayer: 'Caméra : vue du joueur',
         camAuto: 'Caméra : auto (style TV)',
         rules: 'Ouvrir le manuel des règles',
+        skipQuarter: 'Passer le quart-temps (coûte des jetons)',
       },
       pressKey: 'Appuyez sur une touche…',
       rebind: 'Changer la touche de « {{action}} », actuellement {{key}}',
@@ -1759,6 +1762,7 @@ export default {
       tab: 'Se déplacer et valider sans souris',
       tap: 'Sur mobile, touchez les boutons et faites glisser le gymnase',
       rebind: 'Vous pouvez modifier ces touches dans les Réglages.',
+      skip: 'Passer la fin du quart-temps (coûte des jetons, demande d’abord)',
     },
     g: {
       lead: 'Entraînez votre vraie équipe de Lake Washington sur son vrai calendrier.',
@@ -2752,5 +2756,21 @@ export default {
     saved: 'Votre saison est sauvegardée pour la prochaine fois.',
     close: 'Vous pouvez fermer cet onglet maintenant.',
     back: 'Retour à l’écran titre',
+  },
+  skip: {
+    quarter: 'Passer le quart · {{cost}} jetons',
+    overtime: 'Passer la prolongation · {{cost}} jetons',
+    have: 'Vous avez {{n}} jetons.',
+    short: 'Il faut {{cost}} jetons. Vous en avez {{n}}.',
+    ending: 'Ce quart-temps se termine sur cette action.',
+    ask: 'Passer la fin du quart-temps {{n}} pour {{cost}} jetons ? Chaque possession est jouée quand même, exactement comme si vous la regardiez, et vous arrivez à la fin du quart-temps.',
+    askOt:
+      'Passer la fin de la prolongation pour {{cost}} jetons ? Chaque possession est jouée quand même, exactement comme si vous la regardiez, et vous arrivez à la fin de la prolongation.',
+    yes: 'Passer · {{cost}} jetons',
+    no: 'Continuer à regarder',
+    landed:
+      '{{n}} possessions passées pour {{cost}} jetons (il en reste {{left}}). Fin du {{period}} : Kangs {{home}}, {{opp}} {{away}}.',
+    landedFinal:
+      '{{n}} possessions passées pour {{cost}} jetons (il en reste {{left}}). Score final : Kangs {{home}}, {{opp}} {{away}}.',
   },
 };

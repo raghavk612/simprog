@@ -326,3 +326,4 @@ The 3D action is a stylized visualization of the possession model, not a full ba
   (f16c959): 1/0/0, 30/22/12, 52/42/28, 31/27/15, 24/17/8. Buyer 55/50/37 → 52/52/38. At 1,500 seasons buyer is
   54/50/41 at BASE and 52/51/41 with the goals: the athletic director pays buyer 14–21 tokens a season, which moves its
   purchases by a week here and there, and the C Team-over-JV gap for buyer, 4 at BASE, sits within that noise.
+- Skip quarter (feat/skip-quarter): `scripts/balance.mjs` has no skips. `tests/skipQuarter.test.js` proves a skip identical to watching (score, stats, fouls, clock, energy, play-by-play, result, random state), so skips change only tokens, and the balance win rates are an upper bound for a coach who skips a lot (fewer tokens for upgrades and scouting).

@@ -2406,6 +2406,30 @@ dialog:has(.huddle) .modal-content {
   }
 }
 
+/* ---- "Skip quarter" on the live game's sideline, after Timeout (views/skipQuarter.js): the coach's tokens, or why it
+   is off, in a small line over the button, so the button stands level with the others in the row. ---- */
+.skip-q {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.live-match .right-rail .skip-q .wide {
+  margin: 0;
+}
+.skip-q-line {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.3;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .live-match .right-rail .skip-q {
+    flex: 1 1 100%;
+  }
+}
+
 /* ---- Ratings: an overall's tier, the weekly trend and a single rating's colour, wherever they show outside the
    player card (card.css has the card's own). src/tiers.js holds the bands and src/ui/views/tier.js writes the markup.
    Anything that carries data-tier (a Tryouts tile, the profile's hero and its chip, a .tier-chip) has its tier's

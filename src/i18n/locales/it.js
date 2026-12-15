@@ -1191,6 +1191,8 @@ export default {
     adviceTactic: 'Timeout: passaggio a {{tactic}}.',
     advicePace: 'Timeout: ritmo impostato su {{pace}}.',
     goalPay: 'Direttore sportivo: +{{tokens}} gettoni, {{n}} obiettivi su {{total}} raggiunti.',
+    skipQuarter: 'Saltato il resto del quarto {{n}} per {{cost}} gettoni.',
+    skipOvertime: 'Saltato il resto del supplementare per {{cost}} gettoni.',
   },
   error: {
     title: 'Non è stato possibile caricare il programma.',
@@ -1282,6 +1284,7 @@ export default {
         camPlayer: 'Telecamera: vista del giocatore',
         camAuto: 'Telecamera: automatica (stile TV)',
         rules: 'Apri il regolamento',
+        skipQuarter: 'Salta il quarto (costa gettoni)',
       },
       pressKey: 'Premi un tasto…',
       rebind: 'Cambia il tasto di «{{action}}», attualmente {{key}}',
@@ -1737,6 +1740,7 @@ export default {
       tab: 'Spostati e seleziona senza mouse',
       tap: 'Sul telefono, tocca i pulsanti e trascina la palestra',
       rebind: 'Puoi cambiare questi tasti nelle Impostazioni.',
+      skip: 'Salta il resto del quarto (costa gettoni, chiede prima)',
     },
     g: {
       lead: 'Allena la vera squadra di Lake Washington lungo il suo vero calendario.',
@@ -2708,5 +2712,21 @@ export default {
     saved: 'La tua stagione è salvata per la prossima volta.',
     close: 'Ora puoi chiudere questa scheda.',
     back: 'Torna al titolo',
+  },
+  skip: {
+    quarter: 'Salta quarto · {{cost}} gettoni',
+    overtime: 'Salta supplementare · {{cost}} gettoni',
+    have: 'Hai {{n}} gettoni.',
+    short: 'Servono {{cost}} gettoni. Ne hai {{n}}.',
+    ending: 'Questo quarto finisce con questa azione.',
+    ask: 'Saltare il resto del quarto {{n}} per {{cost}} gettoni? Ogni possesso viene giocato comunque, esattamente come se lo guardassi, e arrivi alla fine del quarto.',
+    askOt:
+      'Saltare il resto del supplementare per {{cost}} gettoni? Ogni possesso viene giocato comunque, esattamente come se lo guardassi, e arrivi alla fine del supplementare.',
+    yes: 'Salta · {{cost}} gettoni',
+    no: 'Continua a guardare',
+    landed:
+      '{{n}} possessi saltati per {{cost}} gettoni (ne restano {{left}}). Fine del {{period}}: Kangs {{home}}, {{opp}} {{away}}.',
+    landedFinal:
+      '{{n}} possessi saltati per {{cost}} gettoni (ne restano {{left}}). Finale: Kangs {{home}}, {{opp}} {{away}}.',
   },
 };

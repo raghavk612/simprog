@@ -96,6 +96,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/staff.js`       | Staff: the coaches' cards and the upgrades' tiles (`staffHtml`); no DOM          |
 | `views/staffArt.js`    | Staff's own art: the coaches' portraits, the Nutrition plan's scene; no DOM      |
 | `views/tryouts.js`     | Tryouts: the scouting board's tiles, cards and plates (`tryoutsHtml`); no DOM    |
+| `views/skipQuarter.js` | "Skip quarter": when it is offered, its label, the tokens or why it is off; no DOM    |
 | `views/bugCall.js`     | the score bug's calls: which plays earn one (`playCalls`), its words; no DOM     |
 | `views/keys.js`        | "Keys to the game": the head-to-head rows (`keysRows`), `keysHtml`; no DOM       |
 | `views/pog.js`         | the player of the game: his card and his line (`pogHtml`); no DOM                |

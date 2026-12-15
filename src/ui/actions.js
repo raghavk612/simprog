@@ -48,6 +48,7 @@ import {
   setSpeed,
   simFast,
   toggleKeyMoments,
+  skipQuarter,
 } from './playback.js';
 import {
   toggleTitlePause,
@@ -219,6 +220,8 @@ const ACTIONS = {
   camera: click(el => setCamera(el.dataset.camera)),
   step: click(() => nextPlay()),
   timeout: click(() => askTimeout()),
+  // the rest of the quarter for tokens: it asks first, then lands at the break (views/skipQuarter.js)
+  'skip-quarter': click(() => skipQuarter()),
   'gp-pick': select(el => pickGamePlan(el.dataset.kind, el.dataset.key)),
   speed: select(el => setSpeed(Number(el.dataset.speed))),
   'break-go': click(() => closeBreak()),

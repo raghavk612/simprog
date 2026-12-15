@@ -1185,6 +1185,8 @@ export default {
     adviceTactic: 'Tiempo muerto: cambio a {{tactic}}.',
     advicePace: 'Tiempo muerto: ritmo cambiado a {{pace}}.',
     goalPay: 'Director deportivo: +{{tokens}} fichas, {{n}} de {{total}} objetivos cumplidos.',
+    skipQuarter: 'Saltaste el resto del cuarto {{n}} por {{cost}} fichas.',
+    skipOvertime: 'Saltaste el resto de la prórroga por {{cost}} fichas.',
   },
   error: {
     title: 'No se pudo cargar el programa.',
@@ -1274,6 +1276,7 @@ export default {
         camPlayer: 'Cámara: vista del jugador',
         camAuto: 'Cámara: automática (estilo TV)',
         rules: 'Abrir el manual de reglas',
+        skipQuarter: 'Saltar el cuarto (cuesta fichas)',
       },
       pressKey: 'Pulsa una tecla…',
       rebind: 'Cambiar la tecla de «{{action}}», actualmente {{key}}',
@@ -1722,6 +1725,7 @@ export default {
       tab: 'Moverte y seleccionar sin ratón',
       tap: 'En el móvil, toca los botones y arrastra el gimnasio',
       rebind: 'Puedes cambiar estas teclas en Ajustes.',
+      skip: 'Saltar el resto del cuarto (cuesta fichas, pregunta antes)',
     },
     g: {
       lead: 'Dirige a tu equipo real de Lake Washington a lo largo de su calendario real.',
@@ -2686,5 +2690,21 @@ export default {
     saved: 'Tu temporada está guardada para la próxima vez.',
     close: 'Ya puedes cerrar esta pestaña.',
     back: 'Volver al título',
+  },
+  skip: {
+    quarter: 'Saltar cuarto · {{cost}} fichas',
+    overtime: 'Saltar prórroga · {{cost}} fichas',
+    have: 'Tienes {{n}} fichas.',
+    short: 'Necesitas {{cost}} fichas. Tienes {{n}}.',
+    ending: 'Este cuarto termina con esta jugada.',
+    ask: '¿Saltar el resto del cuarto {{n}} por {{cost}} fichas? Cada posesión se juega igual, exactamente como si la vieras, y llegas al final del cuarto.',
+    askOt:
+      '¿Saltar el resto de la prórroga por {{cost}} fichas? Cada posesión se juega igual, exactamente como si la vieras, y llegas al final de la prórroga.',
+    yes: 'Saltar · {{cost}} fichas',
+    no: 'Seguir viendo',
+    landed:
+      '{{n}} posesiones saltadas por {{cost}} fichas (te quedan {{left}}). Fin del {{period}}: Kangs {{home}}, {{opp}} {{away}}.',
+    landedFinal:
+      '{{n}} posesiones saltadas por {{cost}} fichas (te quedan {{left}}). Final: Kangs {{home}}, {{opp}} {{away}}.',
   },
 };

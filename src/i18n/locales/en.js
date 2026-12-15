@@ -1012,6 +1012,8 @@ export default {
     adviceTactic: 'Timeout: switched to {{tactic}}.',
     advicePace: 'Timeout: tempo set to {{pace}}.',
     goalPay: 'Athletic director: +{{tokens}} tokens, {{n}} of {{total}} season goals met.',
+    skipQuarter: 'Skipped the rest of quarter {{n}} for {{cost}} tokens.',
+    skipOvertime: 'Skipped the rest of overtime for {{cost}} tokens.',
   },
   error: {
     title: 'The program could not load.',
@@ -1102,6 +1104,7 @@ export default {
         camPlayer: 'Camera: player view',
         camAuto: 'Camera: auto (TV style)',
         rules: 'Open the rules handbook',
+        skipQuarter: 'Skip quarter (costs tokens)',
       },
       pressKey: 'Press a key…',
       rebind: 'Change key for {{action}}, currently {{key}}',
@@ -1530,6 +1533,7 @@ export default {
       tab: 'Move and select without a mouse',
       tap: 'On phones, tap buttons and drag the gym',
       rebind: 'You can change these keys in Settings.',
+      skip: 'Skip the rest of the quarter (costs tokens, asks first)',
     },
     g: {
       lead: 'Coach your real Lake Washington team through its real schedule.',
@@ -2469,5 +2473,21 @@ export default {
     saved: 'Your season is saved for next time.',
     close: 'You can close this tab now.',
     back: 'Back to the title',
+  },
+  skip: {
+    quarter: 'Skip quarter · {{cost}} tokens',
+    overtime: 'Skip overtime · {{cost}} tokens',
+    have: 'You have {{n}} tokens.',
+    short: 'Needs {{cost}} tokens. You have {{n}}.',
+    ending: 'This quarter ends on this play.',
+    ask: 'Skip the rest of quarter {{n}} for {{cost}} tokens? Every possession is still played, exactly as if you watched it, and you land at the end of the quarter.',
+    askOt:
+      'Skip the rest of overtime for {{cost}} tokens? Every possession is still played, exactly as if you watched it, and you land at the end of overtime.',
+    yes: 'Skip · {{cost}} tokens',
+    no: 'Keep watching',
+    landed:
+      'Skipped {{n}} possessions for {{cost}} tokens ({{left}} left). End of the {{period}}: Kangs {{home}}, {{opp}} {{away}}.',
+    landedFinal:
+      'Skipped {{n}} possessions for {{cost}} tokens ({{left}} left). Final: Kangs {{home}}, {{opp}} {{away}}.',
   },
 };
