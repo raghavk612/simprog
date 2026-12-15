@@ -598,7 +598,7 @@ export default {
     unlockedTitle: 'Nuova maglia sbloccata',
     unlockedMsg: 'La maglia {{kit}} è tua. Sceglila in Divise, nel Negozio.',
     showcase:
-      'Sei maglie esposte: casa, trasferta e mezzanotte, poi vintage, serata dei senior e blackout, bloccate finché non le guadagni. Usa le frecce sinistra e destra per cambiare il giocatore il cui nome compare sulle maglie.',
+      'Sei maglie esposte: casa, trasferta e mezzanotte, poi vintage, serata dei senior e blackout, bloccate finché non le guadagni.',
     jerseyPlayer: 'Nome e numero sulle maglie',
     jerseyTip: 'Suggerimento: seleziona le maglie e premi ← o → per cambiare giocatore.',
     jerseyNow: 'Le maglie ora mostrano {{num}} {{name}}.',
@@ -645,14 +645,14 @@ export default {
       seniornightNone: 'Questo calendario non ha più partite in casa prima della fase finale.',
       blackout: 'La fase finale inizia alla partita {{cut}} · sei alla partita {{n}}',
     },
-    pickHint: 'Premi una maglia per indossarla. Puntane una per vedere il nome sul retro.',
+    pickHint:
+      'Premi una maglia per indossarla. Le maglie si girano per mostrare il nome quando cambi giocatore.',
     mood: 'Umore {{face}}, morale {{morale}}, energia {{energy}}.',
     wear: 'Indossa',
     worn: 'In uso',
     unlocked: 'Sbloccate',
   },
   locker: {
-    title: 'Divisa della squadra',
     kits: 'Divise',
     home: 'Viola casa',
     away: 'Bianca trasferta',

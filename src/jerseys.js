@@ -500,6 +500,8 @@ export function createJerseyShowcase({ kitKeys = ALL_KITS } = {}) {
       backsUntil = performance.now() + ms;
       wake();
     },
+    // Whose name and number the jerseys carry now.
+    shows: () => ({ ...player }),
     refreshFont(f) {
       font = f || font;
       paint();

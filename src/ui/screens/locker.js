@@ -22,6 +22,7 @@ const BACKS_MS = 1600; // how long the jerseys show their backs after the player
 let jerseys = null; // the showcase: one canvas, created on first use and moved into the page on each draw
 let jerseysTried = false;
 let jerseyId = null; // whose name and number the jerseys show
+let justWorn = null; // the kit just put on: it keeps its front to the coach until the pointer leaves it
 let captainPick = null; // the player picked in the captain list, before confirming
 export function locker() {
   const room = kitSceneHtml(import.meta.env.BASE_URL);
@@ -35,6 +36,7 @@ export function wearKit(k) {
     return;
   }
   E.setKit(state, k);
+  justWorn = k;
   save();
   play('select');
   announce(t('locker.picked', { kit: kitName(k) }));
@@ -85,16 +87,14 @@ function unlockPopup(k) {
       </div>`,
   );
 }
-// Name and number on all the showcase jerseys. Only the textures are repainted; the player list's plate, the caption
-// and the 3D scene are updated in place. `shown`: the coach has just chosen him, so the jerseys turn to show the name.
+// Name and number on all the showcase jerseys. Only the textures are repainted; the player list's plate and the 3D
+// scene are updated in place. `shown`: the coach has just chosen him, so the jerseys turn to show the name.
 export function applyJerseyPlayer(shown = false) {
   const p = jerseyWho(state, jerseyId);
   if (!p) return;
   jerseys?.setPlayer({ name: plateName(p), number: p.number });
   if (shown) jerseys?.showBacks(BACKS_MS);
   syncPicker('jersey-player', p.id);
-  const cap = $('#jersey-caption');
-  if (cap) cap.innerHTML = `<b>${esc(p.number)}</b> ${esc(plateName(p))}`;
 }
 // Naming (or changing) the captain uses the engine's setCaptain; the dialog states the price first.
 export async function makeCaptain(id) {
@@ -151,8 +151,7 @@ export function setJerseyMotion(on) {
   jerseys?.setMotion(on);
 }
 // The showcase into the page render() has just drawn: the canvas over the wall of kits, a jersey in each kit's
-// window. The kit under the pointer or the keyboard's focus shows its back, and the left and right arrows on a kit
-// change the player named on them all.
+// window. The left and right arrows on a kit change the player named on them all.
 export function mountJerseys() {
   const box = $('#jersey-stage');
   if (!box) return;
@@ -175,15 +174,30 @@ export function mountJerseys() {
   jerseys.setKit(state.kit);
   applyJerseyPlayer();
   jerseys.mount(box);
+  // Which kit shows its back: the one under the pointer, or else the one the keyboard is on. Focus a mouse press
+  // left on a kit (which render() puts back on the new button) is not :focus-visible and turns nothing, and the kit
+  // just put on keeps its front to the coach until the pointer leaves it.
   const cards = [...box.querySelectorAll('.jk-card')],
     kitAt = el => cards.indexOf(el?.closest?.('.jk-card') ?? null),
-    focused = () => kitAt(document.activeElement);
-  jerseys.focusKit(focused()); // render() has put the focus back on the kit just pressed
-  box.addEventListener('pointerover', e => jerseys.focusKit(kitAt(e.target)));
-  box.addEventListener('pointerleave', () => jerseys.focusKit(focused()));
-  box.addEventListener('focusin', e => jerseys.focusKit(kitAt(e.target)));
+    keyed = () => {
+      const el = document.activeElement;
+      return el?.matches?.(':focus-visible') ? kitAt(el) : -1;
+    };
+  jerseys.focusKit(keyed());
+  box.addEventListener('pointerover', e => {
+    const i = kitAt(e.target),
+      held = i >= 0 && cards[i].dataset.kit === justWorn;
+    if (i >= 0 && !held) justWorn = null;
+    jerseys.focusKit(i >= 0 && !held ? i : keyed());
+  });
+  box.addEventListener('pointerleave', () => {
+    justWorn = null;
+    jerseys.focusKit(keyed());
+  });
+  box.addEventListener('focusin', () => jerseys.focusKit(keyed()));
   box.addEventListener('focusout', () => jerseys.focusKit(-1));
   box.addEventListener('keydown', e => {
+    jerseys.focusKit(keyed()); // a key makes the focus the keyboard's
     if ((e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
     stepJerseyPlayer(e.key === 'ArrowRight' ? 1 : -1);

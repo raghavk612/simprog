@@ -74,7 +74,7 @@ function wallNow(saveKey) {
   });
   return {
     cards,
-    caption: app.querySelector('#jersey-caption').textContent.trim(),
+    shows: window.__kangsJerseys.shows(),
     player: app.querySelector('#jersey-player').value,
     purple: [...app.querySelectorAll('button.primary')].filter(shown).length,
     wide: document.documentElement.scrollWidth - innerWidth,
@@ -136,6 +136,27 @@ export const scenarios = [
         h.check(c.ariaDisabled === 'true' && !c.disabled, `${k} can still be pressed to see how close it is`);
       }
       h.check(now.purple === 1, `one purple button on the screen (${now.purple})`);
+      // the names a screen reader computes, parts separated
+      for (const name of [
+        'Home purple, Wearing',
+        'Away white, Wear',
+        `Throwback, Locked. ${HOW.throwback} Current streak: 1.`,
+        `Blackout, Locked. ${HOW.blackout}`,
+      ])
+        h.check(
+          (await page.getByRole('button', { name, exact: true }).count()) === 1,
+          `a kit's accessible name is "${name}"`,
+        );
+      const wall = page.getByRole('group', { name: /^Six jerseys on display/ });
+      h.check((await wall.count()) === 1, 'the wall is a named group');
+      const said = await wall.evaluate(el => [
+        el.getAttribute('aria-label'),
+        document.getElementById(el.getAttribute('aria-describedby'))?.textContent ?? '',
+      ]);
+      h.check(
+        !/arrow|←/.test(said[0]) && /←/.test(said[1]),
+        `the arrow keys are said once, by its description ("${said[1]}")`,
+      );
     },
   ),
   onJerseys(
@@ -153,13 +174,32 @@ export const scenarios = [
         'the gold moved to it, and only to it',
       );
       h.check(
-        (await page.textContent('#app .jk-now-name')).trim() === 'Away white',
-        'the Team kit plate names it',
+        (await page.getByRole('button', { name: 'Away white, Wearing', exact: true }).count()) === 1,
+        'its plate says Wearing',
       );
       h.check(
         now.cards.length === 6 && now.cards.every(c => c.inSlot),
         'the jerseys are still in their windows',
       );
+      // the click left focus on the kit and the pointer over it: neither turns the kit just put on
+      await page.waitForTimeout(900);
+      now = await page.evaluate(wallNow, SAVE_KEY);
+      h.check(
+        await page.evaluate(() => document.activeElement?.dataset.kit === 'away'),
+        'focus is back on the kit pressed',
+      );
+      h.check(
+        now.cards.every(c => c.back === false),
+        `and no kit shows its back, the one just put on least of all (${now.cards.filter(c => c.back).map(c => c.kit)})`,
+      );
+      await page.hover('#app .jk-card[data-kit="home"]');
+      await page.waitForFunction(() => window.__kangsJerseys.measure().find(j => j.kit === 'home').back);
+      await page.hover('#app .jk-card[data-kit="away"]');
+      await page.waitForFunction(() => window.__kangsJerseys.measure().find(j => j.kit === 'away').back);
+      h.check(true, 'pointing at another kit, then at it again, turns each to its back');
+      await page.mouse.move(2, 2);
+      await page.waitForFunction(() => window.__kangsJerseys.measure().every(j => !j.back));
+      h.check(true, 'and off the wall they all face front');
       // aria-disabled, which Playwright waits on as if it could not be pressed: a person's click lands all the same
       await page.click('#app .jk-card[data-kit="throwback"]', { force: true });
       await page.waitForSelector('#modal[open] .unlock-pop');
@@ -174,10 +214,7 @@ export const scenarios = [
       const before = await page.evaluate(wallNow, SAVE_KEY);
       await page.focus('#app .jk-card[data-kit="alternate"]');
       await page.keyboard.press('ArrowRight');
-      await page.waitForFunction(
-        was => document.querySelector('#jersey-caption').textContent.trim() !== was,
-        before.caption,
-      );
+      await page.waitForFunction(was => window.__kangsJerseys.shows().number !== was, before.shows.number);
       await page.waitForFunction(() => window.__kangsJerseys.measure().filter(j => j.back).length === 3);
       let now = await page.evaluate(wallNow, SAVE_KEY);
       h.check(
@@ -209,10 +246,7 @@ export const scenarios = [
         'and none is left edge-on',
       );
       await page.keyboard.press('ArrowLeft');
-      await page.waitForFunction(
-        was => document.querySelector('#jersey-caption').textContent.trim() === was,
-        before.caption,
-      );
+      await page.waitForFunction(was => window.__kangsJerseys.shows().number === was, before.shows.number);
       h.check(true, 'the left arrow goes back to the player before');
     },
   ),
@@ -269,6 +303,33 @@ export const scenarios = [
         };
       });
       h.check(row.tops === 1, `on a laptop the six kits stand in one row (${row.tops})`);
+      const chooser = await page.evaluate(() => {
+        const seen = el => {
+          const r = el?.getBoundingClientRect();
+          return (
+            !!r &&
+            r.width > 0 &&
+            r.top >= 0 &&
+            r.bottom <= innerHeight &&
+            r.left >= 0 &&
+            r.right <= innerWidth
+          );
+        };
+        const label = document.getElementById('jersey-player-label');
+        return {
+          label: seen(label) ? label.textContent.trim() : '',
+          trigger: seen(document.getElementById('jersey-player')),
+          steps: [...document.querySelectorAll('#app [data-action="jersey-step"]')].filter(seen).length,
+          inHead: !!document.querySelector('#app .jk-wall > .sf-head #jersey-player'),
+        };
+      });
+      h.check(
+        chooser.inHead &&
+          chooser.trigger &&
+          chooser.steps === 2 &&
+          chooser.label === 'Name and number on the jerseys',
+        `whose name is on the jerseys is chosen at the wall's head, labelled, in view without scrolling (${JSON.stringify(chooser)})`,
+      );
       h.check(
         row.scrolled === 0 && row.foot <= row.window,
         `and every plate, with what earns a locked kit, shows without scrolling (${row.foot} of ${row.window}px)`,

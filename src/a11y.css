@@ -176,9 +176,7 @@
     .jk-name,
     .jk-tag,
     .jk-lock,
-    .jk-cap,
     .jersey-picker > label,
-    .jk-now-name,
     .sf-h,
     .sf-meter,
     .sf-tag,
@@ -3072,7 +3070,7 @@ dialog:has(.settings) .modal-content {
   border-top-color: var(--ink);
   background: var(--page);
 }
-.a11y-high-contrast :is(.jk-name, .jk-how, .jk-cap, .jersey-picker > label, .jk-hint, .jk-tip, .jk-note),
+.a11y-high-contrast :is(.jk-name, .jk-how, .jersey-picker > label, .jk-hint, .jk-note),
 .a11y-high-contrast .jk-card.is-locked .jk-name {
   color: var(--ink);
 }
@@ -3086,11 +3084,8 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .jk-worn::before {
   border-color: var(--score);
 }
-.a11y-high-contrast :is(.jk-lock, .jk-now-name, .jersey-caption b) {
+.a11y-high-contrast .jk-lock {
   color: var(--score);
-}
-.a11y-high-contrast .jersey-caption {
-  background: var(--page);
 }
 .a11y-high-contrast .jp-arrow::before {
   border-color: var(--ink);

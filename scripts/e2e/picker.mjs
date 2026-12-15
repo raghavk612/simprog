@@ -4,9 +4,7 @@
 // the live game's two rows are dropdown triggers too, side by side, so its controls stay close under the gym. A choice
 // must change what the select changed: the save, the page, the stored settings.
 const DESKTOP = [1440, 900];
-// The Jerseys trigger stands in the Team kit plate, under the wall of kits (about 850px down a laptop's page):
-const TALL = [1440, 1200]; // a window with room for the list under it
-const SHORT = [1100, 900]; // one with little room under it, and the trigger in view without scrolling
+const SHORT = [1100, 520]; // a window with little room under the Jerseys trigger
 const ROOM_BELOW_PX = 320; // how much taller that window grows, so the list fits under the trigger
 const PHONE = [390, 844];
 const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
@@ -653,7 +651,7 @@ export const scenarios = [
   },
   {
     name: 'picker: the Jerseys player list opens under its trigger, takes the arrows, Home, End and typeahead, and Esc closes it with focus back',
-    viewport: TALL,
+    viewport: DESKTOP,
     save: 'mid',
     settings: MOVING,
     run: async (page, h) => {
@@ -724,7 +722,7 @@ export const scenarios = [
         `the trigger shows him (${now.shown})`,
       );
       h.check(
-        (await page.textContent('#app #jersey-caption'))?.includes('35'),
+        (await page.evaluate(() => window.__kangsJerseys.shows().number)) === 35,
         'and the jerseys carry his number',
       );
 
@@ -919,7 +917,7 @@ export const scenarios = [
         `a tap on a row takes it (${now.shown})`,
       );
       h.check(
-        (await page.textContent('#app #jersey-caption'))?.includes('15'),
+        (await page.evaluate(() => window.__kangsJerseys.shows().number)) === 15,
         'and the jerseys carry his number',
       );
 

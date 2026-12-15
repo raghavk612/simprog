@@ -348,23 +348,28 @@ write templates over as many lines as you like. Put text from the save or the da
   holds the art page and the picture to it) and takes its header (no ghost word, a scrim under the title), its dark
   tokens in both themes and its absence in high contrast and forced colours: `staff.css`, `theme.css` and `a11y.css`
   name both pages in those rules. **The wall of kits** is six buttons (`kitCards`: worn, open or locked), each a window
-  over a name plate and named by its plate's own words, never an `aria-label`: gold and "Wearing" for the kit worn, a
+  over a name plate and named by its plate's own words, never an `aria-label` (the marks a screen reader hears between
+  them, "Throwback, Locked. Win 5 games in a row.", stand in the words' own text at no size, `.jk-said`: an `.sr-only`
+  box would be spaced apart from its word): gold and "Wearing" for the kit worn, a
   green "Wear" plate for one that can be worn, and for one the season has not earned a dashed rim, "Locked" and what
   earns it (`kitHow`, from `lk.how.<kit>` and `E.KIT_STREAK`); pressing a locked kit still opens how close the season
   is, so it is `aria-disabled`, never `disabled`. The jerseys themselves are one WebGL canvas laid over the grid
   (`src/jerseys.js`; `pointer-events: none`, so the buttons under it take every press): each is drawn in its kit's
   window (`data-jersey-slot`), a CSS pixel to a unit, on a hanger with a light behind it (gold for the kit worn).
   They hang facing front, so every one reads at a glance: a slow sway of a few degrees at most, the kit under the
-  pointer or the keyboard's focus turns to show the name on its back, and all of them do for a moment when the player
-  named on them changes (`showBacks`). Reduced motion hangs them still and makes a turn a cut. A locked kit is its own
+  pointer or the keyboard's focus (`:focus-visible` only: the focus a mouse press leaves turns nothing) turns to show
+  the name on its back, and all of them do for a moment when the player named on them changes (`showBacks`). The kit
+  just put on keeps its front to the coach until the pointer leaves it. Reduced motion hangs them still and makes a turn a cut. A locked kit is its own
   design in the dark with a padlock, and never turns. Without WebGL each window shows a flat shirt instead. The wall
   and the plate under it are size containers with breakpoints in em of the text size, as the Standings page's parts
   are: the kits stand six in a row (a kit's window then as tall as lets the whole row show in a short window), three
-  by two, or two across on a phone. **The Team kit plate** under the wall says the kit worn, one line of help, and whose name and number the jerseys carry: the
-  players' dropdown between two slanted plates that step through the roster; the left and right arrows on a kit do the
-  same. The name on the backs stands at the wall's head (`#jersey-caption`). The page has no purple button of its own:
-  the docked way forward is the screen's one. In dev, `window.__kangsJerseys.measure()` gives each jersey's projected
-  box; `scripts/e2e/jerseys.mjs` checks the page with it.
+  by two, or two across on a phone, where the room is cut off under its shelves (its floor's line of light would lie
+  across the kits). **Whose name and number** the jerseys carry is chosen at the wall's head, so it shows with the kits in a laptop's
+  window: its label, then the players' dropdown between two slanted plates that step through the roster; the left and
+  right arrows on a kit do the same. Under the wall is one plate of help (how a kit is worn, the arrow keys, the note
+  on the designs); the wall is described by the arrow keys' line, so its own name does not repeat it. The page has no
+  purple button of its own: the docked way forward is the screen's one. In dev, `window.__kangsJerseys.measure()` gives each jersey's projected
+  box and `shows()` the name and number on them; `scripts/e2e/jerseys.mjs` checks the page with it.
 - **The Tryouts page** (`views/tryouts.js`, `css/tryouts.css`): a scouting board. A plate says what the team needs
   (its weakest starter, the rating its five are lowest in), then each tryout is a tile, a dark plate with cut corners
   like a Staff card: his player card, how he compares with the starter he would have to beat as a chip

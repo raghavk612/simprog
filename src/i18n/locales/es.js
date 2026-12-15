@@ -598,7 +598,7 @@ export default {
     unlockedTitle: 'Nueva camiseta desbloqueada',
     unlockedMsg: 'Ya puedes lucir la camiseta {{kit}}. Elígela en Camisetas, dentro de la Tienda.',
     showcase:
-      'Seis camisetas expuestas: local, visitante y medianoche, y después retro, noche de despedida y blackout, bloqueadas hasta ganarlas. Usa las flechas izquierda y derecha para cambiar el jugador cuyo nombre aparece en ellas.',
+      'Seis camisetas expuestas: local, visitante y medianoche, y después retro, noche de despedida y blackout, bloqueadas hasta ganarlas.',
     jerseyPlayer: 'Nombre y número en las camisetas',
     jerseyTip: 'Consejo: selecciona las camisetas y pulsa ← o → para cambiar de jugador.',
     jerseyNow: 'Las camisetas muestran ahora {{num}} {{name}}.',
@@ -645,14 +645,14 @@ export default {
       seniornightNone: 'Este calendario no tiene más partidos en casa antes de la fase final.',
       blackout: 'La fase final empieza en el partido {{cut}} · vas por el partido {{n}}',
     },
-    pickHint: 'Pulsa una camiseta para usarla. Apunta a una para ver el nombre en la espalda.',
+    pickHint:
+      'Pulsa una camiseta para usarla. Las camisetas se giran para mostrar el nombre cuando cambias de jugador.',
     mood: 'Ánimo {{face}}, moral {{morale}}, energía {{energy}}.',
     wear: 'Usar',
     worn: 'En uso',
     unlocked: 'Desbloqueadas',
   },
   locker: {
-    title: 'Equipación',
     kits: 'Equipaciones',
     home: 'Morada de local',
     away: 'Blanca de visitante',

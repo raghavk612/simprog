@@ -13,9 +13,13 @@
 :root[data-mode='compact'] .jk-name {
   font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
 }
-:root[data-mode='compact'] .jk-now-name {
-  font-size: calc(28px * var(--ts, 1) * var(--ls, 1));
-}
 :root[data-mode='compact'] .jk-panel {
-  padding: 16px 14px 18px;
+  padding: 12px 14px 13px;
+}
+/* A phone's page is far longer than the room at its scale, so the room ends with its shelves: the floor and its line
+   of light would lie across the kits. */
+:root[data-mode='compact'] .kr-scene > .so-room {
+  mask-image:
+    linear-gradient(90deg, transparent, black 6%, black 94%, transparent),
+    linear-gradient(180deg, black 58%, transparent 72%);
 }

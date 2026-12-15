@@ -88,13 +88,18 @@ export function kitCards(s) {
     };
   });
 }
+// Punctuation a screen reader hears between the parts of a kit's name, which the eye gets from the plate's lines. It
+// stands in the word's own line of text with no size (.jk-said), so the name reads "Throwback, Locked. Win…": a mark
+// positioned out of the way (.sr-only) is a box of its own, and a name is spaced around every box.
+const SAID = mark => `<span class="jk-said">${mark}</span>`;
 const KIT_STATE = {
   worn: () => `<span class="jk-tag jk-worn">${svg(CHECK)}${t('lk.worn')}</span>`,
   open: () => `<span class="jk-tag jk-wear">${t('lk.wear')}</span>`,
   locked: c =>
-    `<span class="jk-lock">${svg(LOCK)}${t('lk.locked')}</span><small class="jk-how">${esc(c.how)}</small>`,
+    `<span class="jk-lock">${svg(LOCK)}<span>${t('lk.locked')}${SAID('.')}</span></span> <small class="jk-how">${esc(c.how)}</small>`,
 };
-/* A kit: one button, named by the words on its plate (its name, then "Wearing", "Wear" or "Locked" and what earns it).
+/* A kit: one button, named by the words on its plate (its name, then "Wearing", "Wear" or "Locked" and what earns it:
+   "Throwback, Locked. Win 5 games in a row.").
    The jersey itself is drawn over the window by the page's one WebGL canvas (src/jerseys.js finds the window by
    data-jersey-slot); the flat shirt inside shows only where WebGL is missing. A locked kit stays a button, since
    pressing it opens how close the season is, so it is aria-disabled, never disabled. */
@@ -103,7 +108,7 @@ function kitCardHtml(c) {
     locked = c.state === 'locked';
   return `<button type="button" class="jk-card is-${c.state}" data-action="${locked ? 'kit-locked' : 'kit'}" data-kit="${k}" ${locked ? 'aria-disabled="true"' : `aria-pressed="${c.state === 'worn'}"`}>
   <span class="jk-win" data-jersey-slot="${k}" aria-hidden="true"><span class="shirt ${k}">K<br><b>11</b></span></span>
-  <span class="jk-plate"><strong class="jk-name">${esc(c.name)}</strong> ${KIT_STATE[c.state](c)}</span></button>`;
+  <span class="jk-plate"><strong class="jk-name">${esc(c.name)}${SAID(',')}</strong> ${KIT_STATE[c.state](c)}</span></button>`;
 }
 
 // Whose name and number the jerseys carry: the arrows step through the roster, and the plate between them opens it as
@@ -128,30 +133,27 @@ function jerseyPicker(s, id, avatar) {
   return `<div class="jersey-picker"><label for="jersey-player" id="jersey-player-label">${t('lk.jerseyPlayer')}</label><div class="jp-row">
   ${arrow(-1, t('rv.prev'), '<path d="M14.5 6l-6 6 6 6"/>')}
   ${list}
-  ${arrow(1, t('rv.next'), '<path d="M9.5 6l6 6-6 6"/>')}</div>
-  <p class="jk-tip" id="jersey-tip">${t('lk.jerseyTip')}</p></div>`;
+  ${arrow(1, t('rv.next'), '<path d="M9.5 6l6 6-6 6"/>')}</div></div>`;
 }
 
-/* The Jerseys page under its header: the wall of kits (the showcase, a button a kit) and the Team kit plate under it
-   (the kit worn, whose name and number the jerseys carry, and one line of help). The name on the jerseys' backs
-   stands at the wall's head, since a jersey hangs facing front. */
+/* The Jerseys page under its header: the wall of kits (the showcase, a button a kit), with whose name and number the
+   jerseys carry chosen at its head, where it shows with the kits in a laptop's window, and under the wall one plate of
+   help: how a kit is worn and its back seen, the arrow keys (said once: the wall is described by that line), and the
+   note on the designs. */
 function jerseysBody(s, { avatar, jerseyId }) {
-  const who = jerseyWho(s, jerseyId),
-    cards = kitCards(s),
+  const cards = kitCards(s),
     open = cards.filter(c => c.state !== 'locked').length;
   return `<div class="jk-row">
   <section class="jk-wall" aria-labelledby="jk-wall-h">
    <div class="sf-head"><h2 class="sf-h" id="jk-wall-h">${t('locker.kits')}</h2>
     <p class="sf-meter"><span class="sf-pips" aria-hidden="true">${cards.map(c => `<i${c.state === 'locked' ? '' : ' class="on"'}></i>`).join('')}</span><b>${formatNumber(open)} / ${formatNumber(cards.length)}</b> <span>${t('lk.unlocked')}</span></p>
-    <p class="sf-tag jersey-caption" id="jersey-caption">${who ? `<b>${esc(who.number)}</b> ${esc(plateName(who))}` : ''}</p></div>
+    ${jerseyPicker(s, jerseyId, avatar)}</div>
    <div id="jersey-stage" class="jersey-stage jk-grid" role="group" aria-label="${esc(t('lk.showcase'))}" aria-describedby="jersey-tip">${cards.map(kitCardHtml).join('')}</div>
   </section>
-  <section class="jk-panel" aria-labelledby="jk-kit-h"><div class="jk-in">
-   <div class="jk-col"><h2 class="sf-h" id="jk-kit-h">${t('locker.title')}</h2>
-    <p class="jk-now"><span class="jk-cap">${t('lk.worn')}</span> <b class="jk-now-name">${esc(kitName(s.kit))}</b></p></div>
-   <div class="jk-col">${jerseyPicker(s, jerseyId, avatar)}</div>
-   <div class="jk-col"><p class="jk-hint">${t('lk.pickHint')}</p><p class="jk-note">${t('locker.note')}</p></div>
-  </div></section></div>`;
+  <div class="jk-panel"><div class="jk-in">
+   <p class="jk-hint">${t('lk.pickHint')} <span id="jersey-tip">${t('lk.jerseyTip')}</span></p>
+   <p class="jk-note">${t('locker.note')}</p>
+  </div></div></div>`;
 }
 
 function captainCard(s, { avatar, pick }) {
