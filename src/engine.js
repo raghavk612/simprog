@@ -376,6 +376,12 @@ export function scout(s) {
 /* Token economy. Income per game = base + fans/10 (capped) + win bonus; costs per game = assistant upkeep + travel to away games. Program upgrades are bought once, in the Coach's office. Tokens never go below zero. */
 export const ECON = { base: 120, fansPer: 10, fansCap: 60, win: 70, upkeep: 30, travel: 40 };
 export const UPG = { facility: 1.1, nutrition: 3, tutor: 0.035 };
+/* Skipping the rest of a quarter (or an overtime) in a live game: the live game's "Skip quarter" (skipQuarter below).
+   A game pays ECON.base (120) plus up to 60 from the fans and 70 for a win, less upkeep and travel: about 120 to 250,
+   so one quarter of a game earns roughly 30 to 60. A skip costs about that, one quarter's pay: less than film study
+   (FILM_COST) or scouting a prospect (SCOUT_COST), so it is affordable, yet skipping all four quarters of every game
+   (160) costs more than the base pay of a loss, so watching stays the free way and a skip is a real choice. */
+export const SKIP_QUARTER_COST = 40;
 export const UPGRADES = [
   { key: 'film', name: 'Film room', cost: 250 },
   { key: 'facility', name: 'Training facility', cost: 450 },
@@ -1077,6 +1083,38 @@ export const inBonus = (m, team) => teamFouls(m, otherTeam(team)) >= RULES.bonus
 export const inTrouble = (n, m) => n >= RULES.foulOut - 1 || (n >= 3 && periodOf(m.possession) < 4);
 const troubled = (m, id) => inTrouble(m.pf?.[id] || 0, m);
 const oppTroubled = (m, name) => inTrouble(m.oppPf?.[name] || 0, m);
+/* The possession count at which the period being played ends: the next quarter break, the end of regulation, or the
+   end of this overtime (n: possessions played). At a break it is the end of the quarter about to start. */
+export const periodEnd = n =>
+  n < RULES.regulation
+    ? (Math.floor(n / RULES.perQuarter) + 1) * RULES.perQuarter
+    : RULES.regulation + (Math.floor((n - RULES.regulation) / RULES.perOvertime) + 1) * RULES.perOvertime;
+/* The live game's "Skip quarter": the rest of the period for SKIP_QUARTER_COST tokens. It plays the same possessions
+   through possession(), one after another, so the score, the box score, the fouls, the clock, the energy, the
+   play-by-play, the result and the random state are exactly those of watching them (the gym only draws a possession
+   already decided). It stops at the period's end, where a quarter break, overtime or the result comes as after a
+   watched possession. Nothing new is stored on the save but the tokens and the decision trail's line. Returns the
+   possessions played. */
+export function skipQuarter(s) {
+  const m = s.match;
+  if (!m) throw Error('No game in progress');
+  if (!(s.tokens >= SKIP_QUARTER_COST)) throw Error('Not enough program tokens.');
+  const period = periodOf(m.possession),
+    end = periodEnd(m.possession);
+  s.tokens -= SKIP_QUARTER_COST;
+  if (period <= 4)
+    log(s, `Skipped the rest of quarter ${period} for ${SKIP_QUARTER_COST} tokens.`, 'skipQuarter', {
+      n: period,
+      cost: SKIP_QUARTER_COST,
+    });
+  else
+    log(s, `Skipped the rest of overtime for ${SKIP_QUARTER_COST} tokens.`, 'skipOvertime', {
+      cost: SKIP_QUARTER_COST,
+    });
+  const events = [];
+  while (s.match && s.match.possession < end) events.push(possession(s));
+  return events;
+}
 /* The clock of a match from before the rules, from the possessions played: an even share of the period is left. */
 export function clockFor(n) {
   const reg = n < RULES.regulation,

@@ -11,6 +11,7 @@ import { render, go } from './shell.js';
 import { show } from './dialogs.js';
 import { modal } from './page.js';
 import { notify } from './toast.js';
+import { demoAfterResult } from './demo.js';
 
 export const PRESS_MAX = 2;
 let pressOpen = false; // the press room dialog is showing a question
@@ -182,6 +183,7 @@ export function postGame() {
     ui.flowPending = false;
     return;
   }
+  if (demoAfterResult()) return; // the judge demo's outcomes chapter goes to the bracket instead
   P.startPress(state, PRESS_MAX);
   save();
   if (view === 'home') render();

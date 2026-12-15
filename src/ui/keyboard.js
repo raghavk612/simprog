@@ -1,5 +1,5 @@
 // Keyboard shortcuts (rebindable in Settings, see keys.js). They press the visible buttons, so a disabled control
-// stays disabled. ? opens Help, J jumps ahead in the judge demo, and 1–3 pick an answer in the press room and inbox.
+// stays disabled (Q, Skip quarter, among them: it still asks first). ? opens Help, J jumps ahead in the judge demo, and 1–3 pick an answer in the press room and inbox.
 // Only in the judge demo: C jumps to a close fourth quarter, and on the live game D, K and F press its fast-forward
 // buttons (fastsim.js DEMO_KEYS); outside the demo those keys do nothing.
 // In `npm run dev` only, ` (backquote) toggles 64× playback for testing whole games quickly; production builds drop it.
@@ -81,6 +81,7 @@ export function onShortcut(e) {
   if (action === 'playPause') press('[data-action="auto"]') || press('[data-action="replay-pause"]');
   else if (action === 'nextPlay') press('[data-action="step"]');
   else if (action === 'timeout') press('[data-action="timeout"]');
+  else if (action === 'skipQuarter') press('[data-action="skip-quarter"]');
   else if (CAMERA_KEYS[action]) {
     // the title gym keeps its own shot, and so does the one behind Home's panels
     if ($('#arena') && !FIXED_SHOT.includes(view)) setCamera(CAMERA_KEYS[action]);

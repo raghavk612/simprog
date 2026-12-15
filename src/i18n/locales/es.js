@@ -595,13 +595,11 @@ export default {
     },
     streak: 'Racha actual: {{n}}.',
     locked: 'Bloqueada',
-    kitLabelLocked: '{{kit}}, bloqueada. {{how}}',
     unlockedTitle: 'Nueva camiseta desbloqueada',
     unlockedMsg: 'Ya puedes lucir la camiseta {{kit}}. Elígela en Camisetas, dentro de la Tienda.',
     showcase:
-      'Seis camisetas expuestas: local, visitante y medianoche arriba; retro, noche de despedida y blackout abajo, bloqueadas hasta ganarlas. Usa las flechas izquierda y derecha para cambiar el jugador cuyo nombre aparece en ellas.',
+      'Seis camisetas expuestas: local, visitante y medianoche, y después retro, noche de despedida y blackout, bloqueadas hasta ganarlas.',
     jerseyPlayer: 'Nombre y número en las camisetas',
-    jerseyTip: 'Consejo: selecciona las camisetas y pulsa ← o → para cambiar de jugador.',
     jerseyNow: 'Las camisetas muestran ahora {{num}} {{name}}.',
     captainKicker: 'Liderazgo',
     captainTitle: 'Rincón del capitán',
@@ -646,14 +644,14 @@ export default {
       seniornightNone: 'Este calendario no tiene más partidos en casa antes de la fase final.',
       blackout: 'La fase final empieza en el partido {{cut}} · vas por el partido {{n}}',
     },
-    pickHint: 'Haz clic en una camiseta para usarla. Las bloqueadas muestran cómo conseguirlas.',
-    wearing: 'Equipación: {{kit}}',
+    pickHint:
+      'Pulsa una camiseta para usarla. Sobre una camiseta, ← y → cambian de jugador, y las camisetas se giran para mostrar el nombre.',
     mood: 'Ánimo {{face}}, moral {{morale}}, energía {{energy}}.',
+    wear: 'Usar',
+    worn: 'En uso',
+    unlocked: 'Desbloqueadas',
   },
   locker: {
-    intro:
-      'Elige la equipación que llevan tus jugadores en el gimnasio 3D. Cambia el nombre de los jugadores desde sus perfiles de la plantilla.',
-    title: 'Equipación',
     kits: 'Equipaciones',
     home: 'Morada de local',
     away: 'Blanca de visitante',
@@ -1185,6 +1183,8 @@ export default {
     adviceTactic: 'Tiempo muerto: cambio a {{tactic}}.',
     advicePace: 'Tiempo muerto: ritmo cambiado a {{pace}}.',
     goalPay: 'Director deportivo: +{{tokens}} fichas, {{n}} de {{total}} objetivos cumplidos.',
+    skipQuarter: 'Saltaste el resto del cuarto {{n}} por {{cost}} fichas.',
+    skipOvertime: 'Saltaste el resto de la prórroga por {{cost}} fichas.',
   },
   error: {
     title: 'No se pudo cargar el programa.',
@@ -1274,6 +1274,7 @@ export default {
         camPlayer: 'Cámara: vista del jugador',
         camAuto: 'Cámara: automática (estilo TV)',
         rules: 'Abrir el manual de reglas',
+        skipQuarter: 'Saltar el cuarto (cuesta fichas)',
       },
       pressKey: 'Pulsa una tecla…',
       rebind: 'Cambiar la tecla de «{{action}}», actualmente {{key}}',
@@ -1722,6 +1723,7 @@ export default {
       tab: 'Moverte y seleccionar sin ratón',
       tap: 'En el móvil, toca los botones y arrastra el gimnasio',
       rebind: 'Puedes cambiar estas teclas en Ajustes.',
+      skip: 'Saltar el resto del cuarto (cuesta fichas, pregunta antes)',
     },
     g: {
       lead: 'Dirige a tu equipo real de Lake Washington a lo largo de su calendario real.',
@@ -1821,48 +1823,73 @@ export default {
     entered:
       'Demo para jueces cargada: una temporada Junior Varsity a mitad de camino ({{w}}–{{l}}). Tu propia temporada guardada no se toca.',
     closed: 'Demo cerrada. Vuelve tu propia temporada.',
-    steps: [
-      {
-        title: 'Datos y calendario reales',
-        body: 'Esto es una simulación de entrenador de los Lake Washington Kangs: plantillas y calendario reales de KingCo, con habilidades, notas y resultados ficticios. Esto es Inicio: cuatro paneles abren todas las partes del juego.',
-      },
-      {
-        title: 'Prepara la rotación',
-        body: 'Elige cinco titulares. Un jugador lesionado, cansado o por debajo de 2.0 de GPA no puede jugar, y el juego lo indica.',
-      },
-      {
-        title: 'Gana el entrenamiento con habilidad',
-        body: 'Las sesiones de entrenamiento se desbloquean ganando un ejercicio: triples, tiros libres, tiempo o un quiz de reglas. Nada se compra.',
-      },
-      {
-        title: 'Dirige el partido en directo',
-        body: 'Ojea al rival, elige sistema y ritmo, pide tiempos muertos y cambia de cámara. Cada posesión se simula a partir de habilidad, energía, química y tácticas. Avance rápido (solo en la demo): simula hasta la próxima decisión, mira solo los momentos clave o simula hasta el final. El resultado es el mismo que viendo cada jugada.',
-      },
-      {
-        title: 'Un final ajustado',
-        body: 'Cuarto cuarto ajustado (C) te lleva a un último cuarto igualado. Simula hasta la próxima decisión (D): los dos últimos minutos. Pide un tiempo muerto, simula hasta la última posesión, elige sistema y ritmo para ella y mira cómo decide el partido.',
-      },
-      {
-        title: 'Mira por qué ocurrió',
-        body: 'El diario de la temporada guarda tu registro de decisiones y las jugadas que decidieron cada resultado.',
-      },
-      {
-        title: 'Abierto a todos',
-        body: 'Ajustes: sonido sintetizado, corrección para daltonismo, alto contraste, tamaño de texto, menos movimiento, ayuda de tiempo, teclas reasignables y siete idiomas.',
-      },
-      {
-        title: 'Fuentes y honestidad',
-        body: 'Aquí se citan todas las fuentes de datos y recursos. Las estadísticas, notas y salud de los jugadores del juego son simuladas, nunca reales.',
-      },
-      {
-        title: 'Gana o a casa',
-        body: 'Salta al tramo final: cuatro partidos, y una derrota termina la temporada.',
-      },
-    ],
     close: 'Cuarto cuarto ajustado',
     closeJumped:
       'Un cuarto cuarto ajustado: Kangs {{home}}, {{opp}} {{away}}, quedan {{clock}}. Te quedan todos los tiempos muertos.',
     noClose: 'Esta temporada de demostración no tiene un cuarto cuarto ajustado.',
+    ch: {
+      opening: {
+        title: 'Camino al campeonato',
+        body: 'Una temporada como entrenador de los Lake Washington Kangs, con una meta: el campeonato estatal. Recluta, entrena, mantén unido al equipo, dirige cada partido en vivo y gana el título. El calendario y las plantillas de KingCo son reales; habilidades, notas y resultados son simulados.',
+      },
+      topic: {
+        title: 'Cada parte del tema',
+        body: 'Cada parte del tema es un lugar del juego. Toca una para abrirla.',
+      },
+      rules: {
+        title: 'Las reglas, en el juego',
+        body: 'Cinco titulares y 160 minutos. Un jugador lesionado, agotado o con promedio bajo 2.0 no puede jugar, y el juego lo nombra. Reglas de secundaria: reloj de tiro de 30 segundos, dos tiros libres desde la quinta falta del equipo, cinco faltas y fuera. El manual (H) y nueve lecciones cortas explican el resto.',
+      },
+      close: {
+        title: 'Un final apretado',
+        body: 'Un cuarto período reñido de esta temporada, igual cada vez. Siguiente decisión (D) avanza a los dos últimos minutos. Pide tiempo muerto, aplica un consejo del asistente, mira la última posesión y abre «¿Por qué ese tiro?».',
+      },
+      outcomes: {
+        title: 'Varios desenlaces',
+        body: 'Cada partido termina con un mapa de tiros y la ventaja tras cada posesión. Los cuatro últimos partidos son a ganar o a casa: quedar fuera del corte, caer en cualquier ronda o ganar el campeonato estatal.',
+      },
+      built: {
+        title: 'Cómo está hecho',
+        body: 'JavaScript, Three.js y Vite, con un motor de temporada puro y con semilla, probado sin pantalla. Cada fuente de datos y recurso se acredita aquí; las estadísticas, notas y salud de los jugadores son simuladas.',
+      },
+      journey: {
+        title: 'Un camino cada semana',
+        body: 'Preparar, jugar, después del partido. Inicio muestra solo el siguiente paso, cada pantalla tiene un botón morado y cada coste se ve antes de elegir.',
+      },
+      access: {
+        title: 'Abierto a todos',
+        body: 'Prueba aquí el alto contraste o el texto más grande, en vivo. Ajustes (O) también tiene corrección de color, movimiento reducido, ayuda de tiempo, teclas configurables y siete idiomas, y cada jugada se escribe como texto.',
+      },
+      closing: {
+        title: 'Decisiones, con motivos',
+        body: 'El diario de la temporada guarda cada decisión y las jugadas que decidieron cada resultado: cada decisión muestra su coste antes y cada resultado tiene un motivo que puedes abrir.',
+      },
+    },
+    topic: {
+      recruit: 'Reclutar: pruebas',
+      develop: 'Desarrollar: árbol de habilidades',
+      practice: 'Entrenamientos: ejercicios',
+      resources: 'Recursos: fichas',
+      morale: 'Moral: la plantilla',
+      challenge: 'Un imprevisto',
+      decisions: 'Decisiones estratégicas',
+      title: 'El campeonato estatal',
+    },
+    clock: 'Reloj de la charla: pulsa para iniciarlo o reiniciarlo desde 0:00',
+    clockWarn: 'Queda 1 min',
+    clockOver: 'Tiempo',
+    chapters: 'Capítulos',
+    chapter: 'Capítulo {{n}}: {{title}}',
+    restart: 'Reiniciar la demo',
+    restarted: 'Demo reiniciada: la misma temporada a mitad de camino, en el capítulo 1.',
+    end: 'Jugar hasta el final de la temporada',
+    endChampion:
+      'Temporada terminada: campeones estatales. El boletín está en el diario de la temporada y el estandarte cuelga en el gimnasio.',
+    endOut:
+      'Temporada terminada: eliminados en el tramo final, {{w}}–{{l}}. El boletín está en el diario de la temporada.',
+    contrast: 'Alto contraste',
+    bigText: 'Texto más grande',
+    clockIdle: 'pulsa para empezar',
   },
   report: {
     kicker: 'Boletín de la temporada',
@@ -2686,5 +2713,21 @@ export default {
     saved: 'Tu temporada está guardada para la próxima vez.',
     close: 'Ya puedes cerrar esta pestaña.',
     back: 'Volver al título',
+  },
+  skip: {
+    quarter: 'Saltar cuarto · {{cost}} fichas',
+    overtime: 'Saltar prórroga · {{cost}} fichas',
+    have: 'Tienes {{n}} fichas.',
+    short: 'Necesitas {{cost}} fichas. Tienes {{n}}.',
+    ending: 'Este cuarto termina con esta jugada.',
+    ask: '¿Saltar el resto del cuarto {{n}} por {{cost}} fichas? Cada posesión se juega igual, exactamente como si la vieras, y llegas al final del cuarto.',
+    askOt:
+      '¿Saltar el resto de la prórroga por {{cost}} fichas? Cada posesión se juega igual, exactamente como si la vieras, y llegas al final de la prórroga.',
+    yes: 'Saltar · {{cost}} fichas',
+    no: 'Seguir viendo',
+    landed:
+      '{{n}} posesiones saltadas por {{cost}} fichas (te quedan {{left}}). Fin del {{period}}: Kangs {{home}}, {{opp}} {{away}}.',
+    landedFinal:
+      '{{n}} posesiones saltadas por {{cost}} fichas (te quedan {{left}}). Final: Kangs {{home}}, {{opp}} {{away}}.',
   },
 };

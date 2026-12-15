@@ -43,9 +43,12 @@ script renders at and `tests/staffScene.test.js` holds the page's defaults to; i
 the Locker room's) is the coaches' office behind the Staff page, modelled and lit in `staff-office.html`: a
 head-height view from the coach's desk. The back wall is glass from the sill up, onto the practice court (maple, a
 purple apron and keys, gold lines, the Kangs mark at centre court and on the far wall, the far basket, banners); the
-study shelf, four film screens on a credenza, a cup on the sill and a drinks fridge stand before the glass, and the
-training rack is across the court. Walnut panels below the sill and on the piers (a glass marker board with two sets
-drawn on it on the left one, the mark in gold on the right one), dark carpet, and the desk at the foot under a warm
+study shelf, four film screens on a credenza, a drinks fridge and a cup on the sill stand before the glass, and the
+training rig is across the court under its sign. The page head's button may lie over the fridge or the rig, by its
+label and the window's width, so the page stands that button on an opaque plate (`css/staff.css`) and nothing of the
+room shows behind it. Walnut panels below the sill and on the piers (a glass
+marker board with two sets drawn on it on the left one, the mark in gold on the right one), dark carpet, and the desk
+at the foot under a warm
 lamp (about 3000 K) with a purple rim light. The camera is tipped down 12° and the frame is the lower part of its view
 (a shifted lens: `pitch`, `top`), so the header's band is the glass and the sill falls where the header ends
 (`sillY`), the cards lie over the walnut and the carpet, and uprights stay upright. After the scene's pass come
@@ -55,7 +58,7 @@ drawn black on white) and a scrim is painted over the cards' part (`dim`, from `
 
 Each program upgrade's prop is dark in the plate (the film screens on standby: a dim blue-grey panel with its lamp,
 `standbyTex`, so they read as off, not as missing). The page renders once more per upgrade with that prop lit
-(`LIT` in the page: the film screens; the rack's lights; the fridge's; the shelf's lamps and its laptop), keeps what
+(`LIT` in the page: the film screens; the rig's light strips, its sign and the wash on the wall; the fridge's; the shelf's lamps and its laptop), keeps what
 differs from the plate, and cuts it to its box: `staff-office-film.webp`, `-facility`, `-nutrition`, `-tutor`,
 transparent WebP in the plate's pixels, which `src/ui/views/staffScene.js` lays over the plate for the upgrades the
 save owns. To re-render, from the repo's root (Chrome encodes the WebP, so nothing else is needed):
@@ -65,6 +68,23 @@ save owns. To re-render, from the repo's root (Chrome encodes the WebP, so nothi
 
 Keep the plate under 150 KB and the four layers under 100 KB together (`quality`, `litQuality`;
 `tests/staffScene.test.js` checks both, and that each layer is the size its box says).
+
+## The Jerseys page's kit wall
+
+`public/images/ui/kit-room.webp` (2559 × 1250, the office's size: `SCENE_W` by `SCENE_H` in
+`src/ui/views/kitScene.js`) is the team store's wall behind the Jerseys page, modelled and lit in `kit-room.html`: a
+square-on view from head height through a shifted lens, the wall drawn at 170 px a metre (`ppm`) with its top at the
+picture's top. Along the top, under a purple neon line, the six kits hang on a chrome rail (the game's own jerseys,
+painted by `jerseyFace` in `src/jerseys.js`) either side of a lightbox with the white Kangs mark; a gold ledge light
+closes that band where the page's header ends (`bandY`). Below it, a slat wall of lit shelves (folded shirts, shoe
+boxes, balls) over a row of drawers, darkened by a scrim where the page's plates lie (`dim`, from `dimTop` to
+`dimOut`); a glass case with a dressed bust at each end, for a wide window; and a polished floor (a mirror under
+dark boards) with a display table and a bench. To re-render, from the repo's root (Chrome encodes the WebP):
+
+    node scripts/art/kit-room.mjs                 # the plate
+    node scripts/art/kit-room.mjs --check=/tmp    # only /tmp/kit-room.png, to look at
+
+Keep the plate under 150 KB (`quality`; `tests/kitScene.test.js` checks it, and that it is the size the view says).
 
 ## The Gear page's pieces
 

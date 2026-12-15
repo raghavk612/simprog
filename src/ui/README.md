@@ -56,7 +56,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `screens/roster.js`    | Team: the court (pick, swap, drag, the motion), full stats, player profile       |
 | `screens/breaks.js`    | Shop: Tryouts, Staff, Skill tree, Gear                                           |
 | `screens/lockers.js`   | Team: the Locker room (the mood board and the lockers, from `src/locker.js`)     |
-| `screens/locker.js`    | Shop: Jerseys (the 3D showcase), captain                                         |
+| `screens/locker.js`    | Shop: Jerseys (the kit wall, its 3D jerseys from `src/jerseys.js`), captain      |
 | `screens/season.js`    | Season tab: journal, bracket, data, report card                                  |
 | `screens/standings.js` | Season tab: Standings, its rows' reorder and its leaders' count                  |
 | `screens/landing.js`   | title screen: the plates over the gym, the start form's sheet, start/continue    |
@@ -64,9 +64,10 @@ write templates over as many lines as you like. Put text from the save or the da
 | `titlePad.js`          | the title menu's arrow keys and controller (Gamepad API)                         |
 | `lessons.js`           | the assistant coach's lessons as data (`LESSONS`), progress, levels; no DOM      |
 | `tutorial.js`          | shows the lessons: cards, ring, Got it / Hide tips / Show me, holding play       |
-| `demo.js`              | the judge demo (`DEMO_VIEWS`)                                                    |
+| `demo.js`              | the judge demo's guide; its chapters, topic links and talk clock are `demoPlan.js` |
 | `handbook.js`          | Help                                                                             |
-| `dialogs.js`           | the dialog (also as a phone's bottom sheet), confirm, Settings, credits          |
+| `dialogs.js`           | the dialog (a phone's bottom sheet too), Settings, credits; re-exports confirm   |
+| `confirm.js`           | the yes/no confirm (`confirmDialog`, re-exported by dialogs.js)                  |
 | `toast.js`             | notifications                                                                    |
 | `files.js`             | export and import of the season file                                             |
 | `avatar.js`            | player portraits                                                                 |
@@ -76,6 +77,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/playerCard.js`  | the player card (`playerCardHtml`): its tier's frame and chip, the trend; no DOM |
 | `views/lockerScene.js` | the Locker room's room behind the page, one inline SVG; no DOM                   |
 | `views/staffScene.js`  | the Staff page's office behind the page, a lit layer per upgrade owned; no DOM   |
+| `views/kitScene.js`    | the Jerseys page's kit wall behind the page, one still plate; no DOM             |
 | `views/tier.js`        | a tier's chip, the weekly trend's arrow, a rating's colour class; no DOM         |
 | `views/prepBoard.js`   | Prep's card board: its model (`boardModel`) and markup (`boardHtml`); no DOM     |
 | `views/gameday.js`     | Game day before tip-off: the plan, the tape and `gamedayHtml`; no DOM            |
@@ -97,6 +99,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/buyPlate.js`    | the shared buy plate: `plateHtml`, its reason `whyHtml`, the owned `stampHtml`   |
 | `views/staffArt.js`    | Staff's own art: the coaches' portraits, the Nutrition plan's scene; no DOM      |
 | `views/tryouts.js`     | Tryouts: the scouting board's tiles, cards and plates (`tryoutsHtml`); no DOM    |
+| `views/skipQuarter.js` | "Skip quarter": when it is offered, its label, the tokens or why it is off; no DOM    |
 | `views/bugCall.js`     | the score bug's calls: which plays earn one (`playCalls`), its words; no DOM     |
 | `views/keys.js`        | "Keys to the game": the head-to-head rows (`keysRows`), `keysHtml`; no DOM       |
 | `views/pog.js`         | the player of the game: his card and his line (`pogHtml`); no DOM                |
@@ -108,7 +111,7 @@ write templates over as many lines as you like. Put text from the save or the da
 
 - **A page:** write `myPage()` in `screens/`, add it to `PAGES` (`shell.js`) and to a group in `NAV` (`nav.js`), and add
   `nav.<route>` to every locale. The lessons and the judge demo name pages by route, so check
-  `LESSONS` (`lessons.js`) and `DEMO_VIEWS` when renaming one. `tests/nav.test.js` checks all of this.
+  `LESSONS` (`lessons.js`) and `CHAPTERS` / `TOPIC` (`demoPlan.js`) when renaming one. `tests/nav.test.js` checks all of this.
 - **A button:** `btn(t('my.label'), 'my-action', 'primary')`, then add `'my-action'` to `ACTIONS` (or to
   `SEASON_ACTIONS` if it changes the season) in `actions.js`. Keep existing `data-action` names; tests and the
   lessons use them.
@@ -234,7 +237,7 @@ write templates over as many lines as you like. Put text from the save or the da
   bar (`--plate-c`, gold unless the page sets it) and whose direct `.eyebrow` is a spaced-capital label. Each plate is
   the element's `::before` (a panel also uses `::after`), so do not give a `.card`, `.primary` or `.secondary`
   pseudo-elements, a background or a border of its own; a button that draws its own plate is left out by name in
-  `plates.css` (`.tt-plate`, `.ct-tool`, `.sf-buy`, `.sf-dismiss`). The way forward ("Open the press room") is the
+  `plates.css` (`.tt-plate`, `.ct-tool`, `.sf-buy`, `.sf-dismiss`, `.jp-arrow`). The way forward ("Open the press room") is the
   same purple slab wherever it stands: docked in a header, in a page's foot, on a phone's bar.
 - **The layout** (`theme.css`, "Layout that fills the screen"): everything sits on one 1600 px grid (`--shell-max`);
   beyond it a wide screen shows the floor texture in the margins. Journal, Bracket and Standings wrap their body
@@ -254,7 +257,7 @@ write templates over as many lines as you like. Put text from the save or the da
   layouts share), `<screen>.full.css` (laptop) and `<screen>.compact.css` (phone), all imported in `main.js` between
   `theme.css` and `a11y.css` (the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`, the
   player profile is `roster-profile.css`, right after `roster.css`, and Home and the hubs are `shell-hubs.css`, right
-  after `shell.css`; the Locker room is `lockers.css` (a scene behind the page, a leaning mood board and a card a player) and the title screen `title.css`, the pickers are `picker.css`, the Staff page is `staff.css` (an office behind the page), Tryouts is `tryouts.css` and Gear `gear.css`; the shared plates are `plates.css`, right after `card.css`, so a screen's own sheet can dress one for its place). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
+  after `shell.css`; the Locker room is `lockers.css` (a scene behind the page, a leaning mood board and a card a player) and the title screen `title.css`, the pickers are `picker.css`, the Staff page is `staff.css` (an office behind the page), Tryouts is `tryouts.css`, Gear `gear.css` and Jerseys `jerseys.css`, which takes the Staff page's room rules; the shared plates are `plates.css`, right after `card.css`, so a screen's own sheet can dress one for its place). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
   `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the
   interface plays once and holds, so no `infinite` in these files. `tests/theme.test.js` checks all of this.
 - **The shared components** (`views/`, drawn by `game.css`, and the card by `card.css`, which loads right after it;
@@ -342,7 +345,7 @@ write templates over as many lines as you like. Put text from the save or the da
   themes", above). The scrim's stops are measured from the column (`--shell-pad`), so it follows the title in a wide window; the
   plate's size is said once (`SCENE_W`, `SCENE_H`; `--so-w`, `--so-h` in the sheet, held in step by
   `tests/staffScene.test.js`); and the page is only as tall as the window has room for (`--so-page`), never scrolled
-  just to show the desk. Each upgrade the save owns lights its prop (the film screens, the training rack
+  just to show the desk. Each upgrade the save owns lights its prop (the film screens, the training rig and its sign
   across the court, the drinks fridge, the study shelf): one `.so-lit` picture a key of `state.upgrades`, placed by
   its box in `LIT`; an upgrade not owned has no layer and its prop stays dark in the plate (the film screens on standby, not black). The
   layers load eagerly, since `render()` draws them again after every purchase. The opened "Next game budget" lies over
@@ -361,6 +364,35 @@ write templates over as many lines as you like. Put text from the save or the da
   and the stamp in the plate's place. The hired or bought card pops once (`staffLanded` in `screens/breaks.js`).
   `scripts/e2e/staff.mjs` checks the page.
 
+- **The Jerseys page** (`src/locker.js` `jerseysBody`, `screens/locker.js`, `css/jerseys.css`): a room like the Staff
+  page's, and by the same rules. **The kit wall** behind the page (`views/kitScene.js`, drawn first by `locker()`) is a
+  still render of the team store (`scripts/art/README.md`, "The Jerseys page's kit wall") in the office's classes
+  (`.so-scene`, `.so-room`, `.so-plate`), so it is the office's size (`SCENE_W` by `SCENE_H`; `tests/kitScene.test.js`
+  holds the art page and the picture to it) and takes its header (a scrim under the title) and its absence in high
+  contrast and forced colours: `staff.css` and `a11y.css` name both pages in those rules. Like every game screen it is
+  dark in both themes ("Dark in both themes", above). **The wall of kits** is six buttons (`kitCards`: worn, open or locked), each a window
+  over a name plate and named by its plate's own words, never an `aria-label` (the marks a screen reader hears between
+  them, "Throwback, Locked. Win 5 games in a row.", stand in the words' own text at no size, `.jk-said`: an `.sr-only`
+  box would be spaced apart from its word): gold and "Wearing" for the kit worn, a
+  green "Wear" plate for one that can be worn, and for one the season has not earned a dashed rim, "Locked" and what
+  earns it (`kitHow`, from `lk.how.<kit>` and `E.KIT_STREAK`); pressing a locked kit still opens how close the season
+  is, so it is `aria-disabled`, never `disabled`. The jerseys themselves are one WebGL canvas laid over the grid
+  (`src/jerseys.js`; `pointer-events: none`, so the buttons under it take every press): each is drawn in its kit's
+  window (`data-jersey-slot`), a CSS pixel to a unit, on a hanger with a light behind it (gold for the kit worn).
+  They hang facing front, so every one reads at a glance: a slow sway of a few degrees at most, the kit under the
+  pointer or the keyboard's focus (`:focus-visible` only: the focus a mouse press leaves turns nothing) turns to show
+  the name on its back, and all of them do for a moment when the player named on them changes (`showBacks`). The kit
+  just put on keeps its front to the coach until the pointer leaves it. Reduced motion hangs them still and makes a turn a cut. A locked kit is its own
+  design in the dark with a padlock, and never turns. Without WebGL each window shows a flat shirt instead. The wall
+  and the plate under it are size containers with breakpoints in em of the text size, as the Standings page's parts
+  are: the kits stand six in a row (a kit's window then as tall as lets the whole row show in a short window), three
+  by two, or two across on a phone, where the room is cut off under its shelves (its floor's line of light would lie
+  across the kits). **Whose name and number** the jerseys carry is chosen at the wall's head, so it shows with the kits in a laptop's
+  window: its label, then the players' dropdown between two slanted plates that step through the roster; the left and
+  right arrows on a kit do the same. Under the wall is one plate of help (how a kit is worn, the arrow keys, the note
+  on the designs); the wall is described by the arrow keys' line, so its own name does not repeat it. The page has no
+  purple button of its own: the docked way forward is the screen's one. In dev, `window.__kangsJerseys.measure()` gives each jersey's projected
+  box and `shows()` the name and number on them; `scripts/e2e/jerseys.mjs` checks the page with it.
 - **The Tryouts page** (`views/tryouts.js`, `css/tryouts.css`): a scouting board. A plate says what the team needs
   (its weakest starter, the rating its five are lowest in), then each tryout is a tile, a dark plate with cut corners
   like a Staff card: his player card, how he compares with the starter he would have to beat as a chip

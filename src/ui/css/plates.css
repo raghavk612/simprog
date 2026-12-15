@@ -12,8 +12,8 @@
 
    Each plate is the button's or the box's ::before, so the element itself stays a rectangle with its focus ring whole
    and nothing that overflows it (a picker's panel, a ring) is clipped. The buttons that draw a plate of their own are
-   left out by name: the title's plates (.tt-plate), the court's tools (.ct-tool), the buy plate and the Staff card's
-   Dismiss. The exclusions are inside :where(), so these rules weigh one class and a page's own rule still wins.
+   left out by name: the title's plates (.tt-plate), the court's tools (.ct-tool), the buy plate, the Staff card's
+   Dismiss and the Jerseys picker's arrows (.jp-arrow). The exclusions are inside :where(), so these rules weigh one class and a page's own rule still wins.
    High contrast and forced colours are in a11y.css ("The shared plates"). */
 
 /* ---- 1. The way forward ---- */
@@ -73,7 +73,7 @@
 
 /* ---- 2. Any other button ----
    The plate is a box skewed about its middle, so it keeps the one angle at any height (a label on two lines). */
-.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)) {
+.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)) {
   --h: 44px;
   --s: calc(var(--h) * var(--slant));
   position: relative;
@@ -88,7 +88,7 @@
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
-.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss))::before {
+.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow))::before {
   content: '';
   position: absolute;
   inset: 0 calc(var(--s) / 2);
@@ -100,35 +100,43 @@
     background-color var(--t-hover),
     border-color var(--t-hover);
 }
-.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)):hover:not(:disabled) {
+.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)):hover:not(
+    :disabled
+  ) {
   background: none;
   filter: none;
 }
-.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)):hover:not(:disabled)::before {
+.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)):hover:not(
+    :disabled
+  )::before {
   border-color: var(--ink-2);
   background: var(--plate-btn-lit);
 }
-.secondary.small:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)) {
+.secondary.small:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)) {
   --h: 36px;
   padding: 4px calc(var(--s) + 10px);
   font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
 }
 /* A phone's finger needs 44px, whatever the plate's size on a laptop. */
 :root[data-mode='compact']
-  .secondary.small:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)) {
+  .secondary.small:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)) {
   --h: 44px;
 }
 /* It cannot be pressed: the plate's rim is dashed and its words dimmed; the reason stands beside it. */
-.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)):disabled {
+.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)):disabled {
   opacity: 1;
   color: var(--ink-3);
 }
-.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)):disabled::before {
+.secondary:where(
+    :not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)
+  ):disabled::before {
   border-style: dashed;
   background: none;
 }
 /* The one in use (a pressed filter): the selected tokens, never the purple fill. */
-.secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss))[aria-pressed='true']::before {
+.secondary:where(
+    :not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)
+  )[aria-pressed='true']::before {
   border-color: var(--selected-line);
   background: var(--selected-bg);
 }

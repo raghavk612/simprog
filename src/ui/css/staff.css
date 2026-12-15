@@ -13,11 +13,14 @@
    The page is a room: the coaches' office is drawn behind it (views/staffScene.js, bled to the window's edges), so the
    page is dark in both themes (theme.css gives what follows the scene the dark tokens). The header's band gives way to the
    office's glass onto the practice court, with a scrim under the title, and the cards lie over the plain walnut under
-   the sill. */
-body[data-view='staff'] .workspace {
+   the sill.
+
+   The Jerseys page is a room by the same rules (its kit wall, views/kitScene.js, in the same classes), so the rules
+   for the room itself, the header over it and the bar above it name both pages. */
+body:is([data-view='staff'], [data-view='locker']) .workspace {
   background-color: var(--so-floor);
 }
-body[data-view='staff'] .content {
+body:is([data-view='staff'], [data-view='locker']) .content {
   position: relative;
   isolation: isolate;
   background: none;
@@ -66,13 +69,15 @@ body[data-view='staff'] .content {
    from the page's column (--shell-pad, whose 100% is the gradient's line here: the window's width), and it follows the
    title in a window wider than the column, where it fades in ahead of the column too rather than lie over the room
    from the window's edge. */
-:root:not(.a11y-high-contrast) body[data-view='staff'] :is(.page-head::after, .ph-hero) {
+:root:not(.a11y-high-contrast)
+  body:is([data-view='staff'], [data-view='locker'])
+  :is(.page-head::after, .ph-hero) {
   display: none;
 }
-:root:not(.a11y-high-contrast) body[data-view='staff'] .page-head {
+:root:not(.a11y-high-contrast) body:is([data-view='staff'], [data-view='locker']) .page-head {
   --ph-art: 0px;
 }
-:root:not(.a11y-high-contrast) body[data-view='staff'] .page-head::before {
+:root:not(.a11y-high-contrast) body:is([data-view='staff'], [data-view='locker']) .page-head::before {
   background: linear-gradient(
     90deg,
     transparent calc(var(--shell-pad) - 260px),
@@ -80,6 +85,19 @@ body[data-view='staff'] .content {
     var(--so-scrim) calc(var(--shell-pad) + 122px),
     transparent calc(var(--shell-pad) + 442px)
   );
+}
+/* The way forward stands on a plate of the cards' own colour, never on the picture: the button keeps to the header's
+   end while the room stays centred, so what is behind it changes with the window's width and the label's length (the
+   fridge, the rig across the court, the shelf when it moves under the title in a narrow window), and a lit prop
+   behind the purple would compete with it. The plate is opaque and as large as the button and its padding, whatever
+   the label (scripts/e2e/staff.mjs holds it to that). On a phone the button is docked in its own bar. */
+@media (min-width: 621px) {
+  :root:not(.a11y-high-contrast) body[data-view='staff'] .page-head > .g-way {
+    margin-block: -9px; /* the plate's padding and edge, so the header's row is no taller for it */
+    padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--art-ink) 30%, var(--art-plate));
+    background: var(--art-plate);
+  }
 }
 /* ---- A card's colour: its prep session's ---- */
 .sf-card[data-tone='shooting'] {

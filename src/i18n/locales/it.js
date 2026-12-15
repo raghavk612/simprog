@@ -595,13 +595,11 @@ export default {
     },
     streak: 'Serie attuale: {{n}}.',
     locked: 'Bloccata',
-    kitLabelLocked: '{{kit}}, bloccata. {{how}}',
     unlockedTitle: 'Nuova maglia sbloccata',
     unlockedMsg: 'La maglia {{kit}} è tua. Sceglila in Divise, nel Negozio.',
     showcase:
-      'Sei maglie esposte: casa, trasferta e mezzanotte in alto; vintage, serata dei senior e blackout in basso, bloccate finché non le guadagni. Usa le frecce sinistra e destra per cambiare il giocatore il cui nome compare sulle maglie.',
+      'Sei maglie esposte: casa, trasferta e mezzanotte, poi vintage, serata dei senior e blackout, bloccate finché non le guadagni.',
     jerseyPlayer: 'Nome e numero sulle maglie',
-    jerseyTip: 'Suggerimento: seleziona le maglie e premi ← o → per cambiare giocatore.',
     jerseyNow: 'Le maglie ora mostrano {{num}} {{name}}.',
     captainKicker: 'Leadership',
     captainTitle: 'L’angolo del capitano',
@@ -646,14 +644,14 @@ export default {
       seniornightNone: 'Questo calendario non ha più partite in casa prima della fase finale.',
       blackout: 'La fase finale inizia alla partita {{cut}} · sei alla partita {{n}}',
     },
-    pickHint: 'Clicca una maglia per indossarla. Quelle bloccate mostrano come ottenerle.',
-    wearing: 'Divisa: {{kit}}',
+    pickHint:
+      'Premi una maglia per indossarla. Su una maglia, ← e → cambiano giocatore, e le maglie si girano per mostrare il nome.',
     mood: 'Umore {{face}}, morale {{morale}}, energia {{energy}}.',
+    wear: 'Indossa',
+    worn: 'In uso',
+    unlocked: 'Sbloccate',
   },
   locker: {
-    intro:
-      'Scegli la divisa che i tuoi giocatori indossano nella palestra 3D. Rinomina i giocatori dai loro profili nella rosa.',
-    title: 'Divisa della squadra',
     kits: 'Divise',
     home: 'Viola casa',
     away: 'Bianca trasferta',
@@ -1191,6 +1189,8 @@ export default {
     adviceTactic: 'Timeout: passaggio a {{tactic}}.',
     advicePace: 'Timeout: ritmo impostato su {{pace}}.',
     goalPay: 'Direttore sportivo: +{{tokens}} gettoni, {{n}} obiettivi su {{total}} raggiunti.',
+    skipQuarter: 'Saltato il resto del quarto {{n}} per {{cost}} gettoni.',
+    skipOvertime: 'Saltato il resto del supplementare per {{cost}} gettoni.',
   },
   error: {
     title: 'Non è stato possibile caricare il programma.',
@@ -1282,6 +1282,7 @@ export default {
         camPlayer: 'Telecamera: vista del giocatore',
         camAuto: 'Telecamera: automatica (stile TV)',
         rules: 'Apri il regolamento',
+        skipQuarter: 'Salta il quarto (costa gettoni)',
       },
       pressKey: 'Premi un tasto…',
       rebind: 'Cambia il tasto di «{{action}}», attualmente {{key}}',
@@ -1737,6 +1738,7 @@ export default {
       tab: 'Spostati e seleziona senza mouse',
       tap: 'Sul telefono, tocca i pulsanti e trascina la palestra',
       rebind: 'Puoi cambiare questi tasti nelle Impostazioni.',
+      skip: 'Salta il resto del quarto (costa gettoni, chiede prima)',
     },
     g: {
       lead: 'Allena la vera squadra di Lake Washington lungo il suo vero calendario.',
@@ -1836,48 +1838,73 @@ export default {
     entered:
       'Demo per i giudici caricata: una stagione Junior Varsity a metà percorso ({{w}}–{{l}}). La tua stagione salvata non viene toccata.',
     closed: 'Demo chiusa. La tua stagione è tornata.',
-    steps: [
-      {
-        title: 'Dati e calendario reali',
-        body: 'Questa è una simulazione da allenatore dei Lake Washington Kangs: rose e calendario reali di KingCo, con abilità, voti e risultati fittizi. Questa è la Home: quattro pannelli aprono ogni parte del gioco.',
-      },
-      {
-        title: 'Imposta la rotazione',
-        body: 'Scegli cinque titolari. Un giocatore infortunato, stanco o sotto il 2.0 di GPA non può giocare, e il gioco lo segnala.',
-      },
-      {
-        title: 'Guadagna l’allenamento con l’abilità',
-        body: 'Le sessioni di allenamento si sbloccano vincendo un esercizio: tiri da tre, tiri liberi, tempismo o un quiz sulle regole. Nulla si compra.',
-      },
-      {
-        title: 'Allena la partita in diretta',
-        body: 'Studia l’avversario, scegli sistema e ritmo, chiedi timeout e cambia telecamera. Ogni possesso è simulato in base ad abilità, energia, intesa e tattica. Avanti veloce (solo nella demo): simula fino alla prossima decisione, guarda solo i momenti chiave o simula fino alla fine. Il risultato è lo stesso che guardando ogni azione.',
-      },
-      {
-        title: 'Un finale combattuto',
-        body: 'Quarto periodo combattuto (C) ti porta in un ultimo quarto in equilibrio. Simula fino alla prossima decisione (D): gli ultimi due minuti. Chiama un timeout, simula fino all’ultimo possesso, scegli sistema e ritmo per quello e guardalo decidere la partita.',
-      },
-      {
-        title: 'Vedi perché è successo',
-        body: 'Il diario della stagione conserva il tuo registro delle decisioni e le azioni che hanno deciso ogni risultato.',
-      },
-      {
-        title: 'Aperto a tutti',
-        body: 'Impostazioni: audio sintetizzato, correzione dei colori, alto contrasto, dimensione del testo, meno movimento, aiuto al tempismo, tasti personalizzabili e sette lingue.',
-      },
-      {
-        title: 'Fonti e onestà',
-        body: 'Tutte le fonti di dati e le risorse sono citate qui. Statistiche, voti e salute dei giocatori nel gioco sono simulati, mai reali.',
-      },
-      {
-        title: 'Vincere o tornare a casa',
-        body: 'Salta alla serie finale: quattro partite, e una sconfitta chiude la stagione.',
-      },
-    ],
     close: 'Quarto periodo combattuto',
     closeJumped:
       'Un quarto periodo combattuto: Kangs {{home}}, {{opp}} {{away}}, restano {{clock}}. Hai ancora tutti i timeout.',
     noClose: 'Questa stagione dimostrativa non ha un quarto periodo combattuto.',
+    ch: {
+      opening: {
+        title: 'La strada verso il campionato',
+        body: 'Una stagione da allenatore dei Lake Washington Kangs, con un obiettivo: il campionato statale. Recluta, allena, tieni unita la squadra, guida ogni partita dal vivo e vinci il titolo. Calendario e rose KingCo sono reali; abilità, voti e risultati sono simulati.',
+      },
+      topic: {
+        title: 'Ogni parte del tema',
+        body: 'Ogni parte del tema è un luogo del gioco. Toccane una per aprirla.',
+      },
+      rules: {
+        title: 'Le regole, nel gioco',
+        body: 'Cinque titolari e 160 minuti. Un giocatore infortunato, stremato o sotto la media 2.0 non può giocare, e il gioco lo nomina. Regole scolastiche: cronometro dei 30 secondi, due tiri liberi dal quinto fallo di squadra, fuori con cinque falli. Il manuale (H) e nove brevi lezioni spiegano il resto.',
+      },
+      close: {
+        title: 'Un finale punto a punto',
+        body: 'Un quarto periodo combattuto di questa stagione, uguale ogni volta. Decisione successiva (D) porta agli ultimi due minuti. Chiama un timeout, segui un consiglio del vice, poi guarda l’ultimo possesso e apri «Perché quel tiro?».',
+      },
+      outcomes: {
+        title: 'Più finali possibili',
+        body: 'Ogni partita finisce con la mappa dei tiri e il margine dopo ogni possesso. Le ultime quattro partite sono a eliminazione: mancare la qualificazione, uscire a qualsiasi turno o vincere il campionato statale.',
+      },
+      built: {
+        title: 'Come è fatto',
+        body: 'JavaScript, Three.js e Vite, con un motore di stagione puro e con seme, testato senza schermo. Ogni fonte di dati e risorsa è citata qui; statistiche, voti e salute dei giocatori sono simulati.',
+      },
+      journey: {
+        title: 'Un percorso ogni settimana',
+        body: 'Preparare, giocare, dopo partita. La Home mostra solo il passo successivo, ogni schermata ha un pulsante viola e ogni costo si vede prima di scegliere.',
+      },
+      access: {
+        title: 'Aperto a tutti',
+        body: 'Prova qui il contrasto elevato o il testo più grande, dal vivo. Le impostazioni (O) hanno anche la correzione dei colori, il movimento ridotto, un aiuto sui tempi, tasti modificabili e sette lingue, e ogni azione è scritta come testo.',
+      },
+      closing: {
+        title: 'Decisioni, con le loro ragioni',
+        body: 'Il diario della stagione conserva ogni decisione e le azioni che hanno deciso ogni risultato: ogni decisione mostra prima il suo costo e ogni risultato ha una ragione da aprire.',
+      },
+    },
+    topic: {
+      recruit: 'Reclutare: provini',
+      develop: 'Sviluppare: albero delle abilità',
+      practice: 'Allenamenti: esercizi',
+      resources: 'Risorse: gettoni',
+      morale: 'Morale: la rosa',
+      challenge: 'Un imprevisto',
+      decisions: 'Decisioni strategiche',
+      title: 'Il campionato statale',
+    },
+    clock: 'Orologio della presentazione: premi per avviarlo, o per ripartire da 0:00',
+    clockWarn: 'Manca 1 min',
+    clockOver: 'Tempo',
+    chapters: 'Capitoli',
+    chapter: 'Capitolo {{n}}: {{title}}',
+    restart: 'Ricomincia la demo',
+    restarted: 'Demo ricominciata: la stessa stagione a metà, al capitolo 1.',
+    end: 'Gioca fino alla fine della stagione',
+    endChampion:
+      'Stagione finita: campioni statali. La pagella è nel diario della stagione e lo stendardo è appeso in palestra.',
+    endOut:
+      'Stagione finita: eliminati nella corsa al titolo, {{w}}–{{l}}. La pagella è nel diario della stagione.',
+    contrast: 'Contrasto elevato',
+    bigText: 'Testo più grande',
+    clockIdle: 'premi per iniziare',
   },
   report: {
     kicker: 'Pagella della stagione',
@@ -2708,5 +2735,21 @@ export default {
     saved: 'La tua stagione è salvata per la prossima volta.',
     close: 'Ora puoi chiudere questa scheda.',
     back: 'Torna al titolo',
+  },
+  skip: {
+    quarter: 'Salta quarto · {{cost}} gettoni',
+    overtime: 'Salta supplementare · {{cost}} gettoni',
+    have: 'Hai {{n}} gettoni.',
+    short: 'Servono {{cost}} gettoni. Ne hai {{n}}.',
+    ending: 'Questo quarto finisce con questa azione.',
+    ask: 'Saltare il resto del quarto {{n}} per {{cost}} gettoni? Ogni possesso viene giocato comunque, esattamente come se lo guardassi, e arrivi alla fine del quarto.',
+    askOt:
+      'Saltare il resto del supplementare per {{cost}} gettoni? Ogni possesso viene giocato comunque, esattamente come se lo guardassi, e arrivi alla fine del supplementare.',
+    yes: 'Salta · {{cost}} gettoni',
+    no: 'Continua a guardare',
+    landed:
+      '{{n}} possessi saltati per {{cost}} gettoni (ne restano {{left}}). Fine del {{period}}: Kangs {{home}}, {{opp}} {{away}}.',
+    landedFinal:
+      '{{n}} possessi saltati per {{cost}} gettoni (ne restano {{left}}). Finale: Kangs {{home}}, {{opp}} {{away}}.',
   },
 };

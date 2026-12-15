@@ -48,7 +48,7 @@ The 3D action is a stylized visualization of the possession model, not a full ba
 ## Judge demo
 
 - `npm test`: 50 passing tests. A new engine test checks that `E.demoSeason` is repeatable, is a valid save in the middle of the season with no game in progress, still qualifies for the final run and can finish the season (`E.playTo`). The seed is chosen at run time (the first of 400 whose story fits: 4–5 wins at mid-season, then qualifying and winning with sensible preparation), so it survives a refresh of the schedule data; building it takes about 0.1 s.
-- Checked in a browser: the title-screen button loads a 4–3 Junior Varsity season, the guide walks through eight pages, **J** and the button jump to 9–4 at the start of the final run, the player's own save is byte-identical afterwards, and leaving the demo returns to the title screen with "Continue" for the real season. English and Spanish guide text were read; the guide was not run through a full timed presentation.
+- Checked in a browser: the title-screen button loads a 5–2 Junior Varsity season, the guide walks through the talk's nine chapters, **J** and its button jump to the start of the final run, the player's own save is byte-identical afterwards, and leaving the demo returns to the title screen with "Continue" for the real season. English and Spanish guide text were read; the guide was not run through a full timed presentation. (Updated December 15, 2026, when the guide became the talk's chapters; `tests/demoPlan.test.js` and `scripts/e2e/demo.mjs` cover them.)
 
 ## Balance pass (D1, D2, D4)
 
@@ -326,3 +326,4 @@ The 3D action is a stylized visualization of the possession model, not a full ba
   (f16c959): 1/0/0, 30/22/12, 52/42/28, 31/27/15, 24/17/8. Buyer 55/50/37 → 52/52/38. At 1,500 seasons buyer is
   54/50/41 at BASE and 52/51/41 with the goals: the athletic director pays buyer 14–21 tokens a season, which moves its
   purchases by a week here and there, and the C Team-over-JV gap for buyer, 4 at BASE, sits within that noise.
+- Skip quarter (feat/skip-quarter): `scripts/balance.mjs` has no skips. `tests/skipQuarter.test.js` proves a skip identical to watching (score, stats, fouls, clock, energy, play-by-play, result, random state), so skips change only tokens, and the balance win rates are an upper bound for a coach who skips a lot (fewer tokens for upgrades and scouting).

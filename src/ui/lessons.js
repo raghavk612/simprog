@@ -65,7 +65,7 @@ const SHOP_SPOT = {
   staff: '.office-section',
   skills: '.st-tree',
   gear: '.gear-layout',
-  locker: '.lk-stage-row',
+  locker: '.jk-wall',
 };
 const shopLesson = tab => ({
   id: `shop:${tab}`,

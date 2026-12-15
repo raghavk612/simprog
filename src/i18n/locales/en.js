@@ -593,13 +593,11 @@ export default {
     },
     streak: 'Current streak: {{n}}.',
     locked: 'Locked',
-    kitLabelLocked: '{{kit}}, locked. {{how}}',
     unlockedTitle: 'New jersey unlocked',
     unlockedMsg: 'The {{kit}} jersey is yours to wear. Pick it on the Jerseys page in the Shop.',
     showcase:
-      'Six jerseys on display: home, away and midnight above; throwback, senior night and blackout below, locked until earned. Press the left and right arrow keys to change the player named on them.',
+      'Six jerseys on display: home, away and midnight, then throwback, senior night and blackout, locked until earned.',
     jerseyPlayer: 'Name and number on the jerseys',
-    jerseyTip: 'Tip: select the jerseys and press ← or → to change the player.',
     jerseyNow: 'Jerseys now show {{num}} {{name}}.',
     captainKicker: 'Leadership',
     captainTitle: 'Captain’s corner',
@@ -639,13 +637,14 @@ export default {
       seniornightNone: 'This schedule has no home game left before the final run.',
       blackout: 'The final run starts at game {{cut}} · you are on game {{n}}',
     },
-    pickHint: 'Click a jersey to wear it. Locked jerseys show how to earn them.',
-    wearing: 'Wearing: {{kit}}',
+    pickHint:
+      'Press a jersey to wear it. On a jersey, ← and → change the player, and the jerseys turn to show the name.',
     mood: 'Mood {{face}}, morale {{morale}}, energy {{energy}}.',
+    wear: 'Wear',
+    worn: 'Wearing',
+    unlocked: 'Unlocked',
   },
   locker: {
-    intro: 'Choose the kit your players wear in the 3D gym. Rename players through their roster profiles.',
-    title: 'Team kit',
     kits: 'Jersey kits',
     home: 'Home purple',
     away: 'Away white',
@@ -1012,6 +1011,8 @@ export default {
     adviceTactic: 'Timeout: switched to {{tactic}}.',
     advicePace: 'Timeout: tempo set to {{pace}}.',
     goalPay: 'Athletic director: +{{tokens}} tokens, {{n}} of {{total}} season goals met.',
+    skipQuarter: 'Skipped the rest of quarter {{n}} for {{cost}} tokens.',
+    skipOvertime: 'Skipped the rest of overtime for {{cost}} tokens.',
   },
   error: {
     title: 'The program could not load.',
@@ -1102,6 +1103,7 @@ export default {
         camPlayer: 'Camera: player view',
         camAuto: 'Camera: auto (TV style)',
         rules: 'Open the rules handbook',
+        skipQuarter: 'Skip quarter (costs tokens)',
       },
       pressKey: 'Press a key…',
       rebind: 'Change key for {{action}}, currently {{key}}',
@@ -1530,6 +1532,7 @@ export default {
       tab: 'Move and select without a mouse',
       tap: 'On phones, tap buttons and drag the gym',
       rebind: 'You can change these keys in Settings.',
+      skip: 'Skip the rest of the quarter (costs tokens, asks first)',
     },
     g: {
       lead: 'Coach your real Lake Washington team through its real schedule.',
@@ -1629,48 +1632,72 @@ export default {
     entered:
       'Judge demo loaded: a Junior Varsity season at the midpoint ({{w}}–{{l}}). Your own saved season is untouched.',
     closed: 'Demo closed. Your own season is back.',
-    steps: [
-      {
-        title: 'Real data, real schedule',
-        body: 'This is a coaching simulation of the Lake Washington Kangs: real KingCo rosters and schedule, with fictional skills, grades and results. This is Home: four panels open every part of the game.',
-      },
-      {
-        title: 'Set the rotation',
-        body: 'Choose five starters. A player who is injured, tired or below the 2.0 GPA line cannot play, and the game names them.',
-      },
-      {
-        title: 'Earn practice with a skill',
-        body: 'Practice sessions are unlocked by winning a drill: three-pointers, free throws, timing or a rules quiz. Nothing is bought.',
-      },
-      {
-        title: 'Coach the game live',
-        body: 'Scout, choose system and tempo, call timeouts and switch cameras. Every possession is simulated from skill, energy, chemistry and tactics. Fast forward (demo only): sim to the next decision, watch only the key moments, or sim to the final. The result is the same as watching every play.',
-      },
-      {
-        title: 'A close finish',
-        body: 'Close 4th quarter (C) jumps into a tight fourth quarter. Sim to the next decision (D): the last two minutes. Call a timeout, sim to the last possession, set system and tempo for it, and watch it decide the game.',
-      },
-      {
-        title: 'See why it happened',
-        body: 'The season journal keeps your decision trail and the plays that decided each result.',
-      },
-      {
-        title: 'Open to everyone',
-        body: 'Settings: synthesized sound, colour-vision correction, high contrast, text size, reduced motion, timing assist, rebindable keys and seven languages.',
-      },
-      {
-        title: 'Sources and honesty',
-        body: 'Every data source and asset is credited here. Player stats, grades and health in the game are simulated, never real.',
-      },
-      {
-        title: 'Win or go home',
-        body: 'Jump ahead to the final run: four games, and a loss ends the season.',
-      },
-    ],
     close: 'Close 4th quarter',
     closeJumped:
       'A close fourth quarter: Kangs {{home}}, {{opp}} {{away}}, {{clock}} left. Every timeout is still yours.',
     noClose: 'This demo season has no close fourth quarter.',
+    ch: {
+      opening: {
+        title: 'Road to the Championship',
+        body: 'One season as coach of the Lake Washington Kangs, with one goal: the state championship. Recruit, practise, keep the team together, coach every game live and win the title. The KingCo schedule and rosters are real; skills, grades and results are simulated.',
+      },
+      topic: {
+        title: 'Every part of the topic',
+        body: 'Each part of the topic is a place in the game. Tap one to open it.',
+      },
+      rules: {
+        title: 'The rules, in the game',
+        body: 'Five starters and 160 minutes. A player who is injured, worn out or under a 2.0 GPA cannot play, and the game names him. High-school rules: a 30-second shot clock, two free throws from the fifth team foul, five fouls out. The handbook (H) and nine short lessons explain the rest.',
+      },
+      close: {
+        title: 'A close finish',
+        body: 'A tight fourth quarter of this season, the same every time. Next decision (D) runs to the last two minutes. Call a timeout, take one piece of the assistant’s advice, then watch the last possession and open “Why that shot?”.',
+      },
+      outcomes: {
+        title: 'Several outcomes',
+        body: 'Every game ends with a shot chart and the margin after each possession. The last four games are win or go home: miss the cut, go out in any round, or win the state championship.',
+      },
+      built: {
+        title: 'How it is built',
+        body: 'Plain JavaScript, Three.js and Vite, with a pure, seeded season engine tested without a screen. Every data source and asset is credited here; player stats, grades and health are simulated.',
+      },
+      journey: {
+        title: 'One path every week',
+        body: 'Prepare, play, postgame. Home shows only the next step, each screen has one purple button, and every cost shows before you choose.',
+      },
+      access: {
+        title: 'Open to everyone',
+        body: 'Try high contrast or larger text here, live. Settings (O) also has colour-vision correction, reduced motion, a timing assist, rebindable keys and seven languages, and every play is written out as text.',
+      },
+      closing: {
+        title: 'Decisions, with reasons',
+        body: 'The season journal keeps every decision and the plays that decided each result: every decision shows its cost first, and every result has a reason you can open.',
+      },
+    },
+    topic: {
+      recruit: 'Recruit: tryouts',
+      develop: 'Develop: skill tree',
+      practice: 'Practices: drills',
+      resources: 'Resources: tokens',
+      morale: 'Morale: the roster',
+      challenge: 'An unexpected challenge',
+      decisions: 'Strategic decisions',
+      title: 'The state championship',
+    },
+    clock: 'Talk clock: press to start it, or to start it again from 0:00',
+    clockWarn: '1 min left',
+    clockOver: 'Time',
+    chapters: 'Chapters',
+    chapter: 'Chapter {{n}}: {{title}}',
+    restart: 'Restart demo',
+    restarted: 'Demo restarted: the same season at the midpoint, at chapter 1.',
+    end: 'Play to the season’s end',
+    endChampion:
+      'Season over: state champions. The report card is on the Season journal and the banner hangs in the gym.',
+    endOut: 'Season over: out in the title run, {{w}}–{{l}}. The report card is on the Season journal.',
+    contrast: 'High contrast',
+    bigText: 'Larger text',
+    clockIdle: 'press to start',
   },
   report: {
     kicker: 'Season report card',
@@ -2469,5 +2496,21 @@ export default {
     saved: 'Your season is saved for next time.',
     close: 'You can close this tab now.',
     back: 'Back to the title',
+  },
+  skip: {
+    quarter: 'Skip quarter · {{cost}} tokens',
+    overtime: 'Skip overtime · {{cost}} tokens',
+    have: 'You have {{n}} tokens.',
+    short: 'Needs {{cost}} tokens. You have {{n}}.',
+    ending: 'This quarter ends on this play.',
+    ask: 'Skip the rest of quarter {{n}} for {{cost}} tokens? Every possession is still played, exactly as if you watched it, and you land at the end of the quarter.',
+    askOt:
+      'Skip the rest of overtime for {{cost}} tokens? Every possession is still played, exactly as if you watched it, and you land at the end of overtime.',
+    yes: 'Skip · {{cost}} tokens',
+    no: 'Keep watching',
+    landed:
+      'Skipped {{n}} possessions for {{cost}} tokens ({{left}} left). End of the {{period}}: Kangs {{home}}, {{opp}} {{away}}.',
+    landedFinal:
+      'Skipped {{n}} possessions for {{cost}} tokens ({{left}} left). Final: Kangs {{home}}, {{opp}} {{away}}.',
   },
 };

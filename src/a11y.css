@@ -171,6 +171,10 @@
     .lc-last,
     .lc-arch,
     .lc-bar i,
+    .jk-name,
+    .jk-tag,
+    .jk-lock,
+    .jersey-picker > label,
     .sf-h,
     .sf-meter,
     .sf-tag,
@@ -190,7 +194,7 @@
     .sf-buy,
     .sf-stamp,
     .primary:where(:not(.tt-plate):not(.ct-tool)),
-    .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)),
+    .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)),
     .card > h2,
     .card > .eyebrow,
     .coach-card .coach-who,
@@ -1239,9 +1243,6 @@ dialog:has(.settings) .modal-content {
 }
 
 /* Jerseys and the captain's corner in high contrast. */
-.a11y-high-contrast .jersey-caption b {
-  color: #ffe28a !important;
-}
 .a11y-high-contrast .lk-chip i {
   background: #ffe28a !important;
   color: #000 !important;
@@ -1259,13 +1260,6 @@ dialog:has(.settings) .modal-content {
   background: #000 !important;
   border: 2px solid #fff !important;
   color: #fff;
-}
-.a11y-high-contrast .kit.locked {
-  border: 2px dashed #fff !important;
-}
-.a11y-high-contrast .kit-how,
-.a11y-high-contrast .kit-lock {
-  color: #fff !important;
 }
 /* 3D drills: high contrast keeps the HUD readable on top of the canvas */
 .a11y-high-contrast .d3-stage {
@@ -2537,6 +2531,12 @@ dialog:has(.settings) .modal-content {
   border: 2px solid var(--ink);
   background: var(--page);
 }
+/* The plate's edge and padding come out of the column the brand shares with the title, so the school's line is set a
+   little closer here: it keeps to one line wherever it does without the plate (a laptop, a desktop), and still breaks
+   between words, inside the plate, at the largest text size. */
+.a11y-high-contrast .tt-school {
+  letter-spacing: 0.07em;
+}
 .a11y-high-contrast :is(.tt-w, .tt-foot, .tt-third-move) {
   background: var(--page);
 }
@@ -2605,7 +2605,7 @@ dialog:has(.settings) .modal-content {
    portrait and the medal), so a card is a plain box in an outline with its words: white on black, the figure in its
    session's colour (7:1 on black), the cost in gold. An owned card has a thick gold edge and its stamp a gold outline;
    a plate that cannot be pressed has a dashed one, and its reason keeps its tag. ---- */
-.a11y-high-contrast body[data-view='staff'] .workspace {
+.a11y-high-contrast body:is([data-view='staff'], [data-view='locker']) .workspace {
   background-color: var(--page);
 }
 .a11y-high-contrast .so-scene {
@@ -2678,7 +2678,7 @@ dialog:has(.settings) .modal-content {
 }
 @media (forced-colors: active) {
   .so-scene,
-  body[data-view='staff'] .page-head::before,
+  body:is([data-view='staff'], [data-view='locker']) .page-head::before,
   .sf-art,
   .sf-coach .sf-top,
   .sf-h::before,
@@ -3061,10 +3061,12 @@ dialog:has(.settings) .modal-content {
   color: var(--ink) !important;
 }
 .a11y-high-contrast .primary:where(:not(.tt-plate):not(.ct-tool)):disabled::before,
-.a11y-high-contrast .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss))::before {
+.a11y-high-contrast
+  .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow))::before {
   display: none;
 }
-.a11y-high-contrast .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)):disabled {
+.a11y-high-contrast
+  .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)):disabled {
   border-style: dashed;
 }
 .a11y-high-contrast .card::before {
@@ -3089,15 +3091,15 @@ dialog:has(.settings) .modal-content {
 }
 @media (forced-colors: active) {
   .primary:where(:not(.tt-plate):not(.ct-tool))::before,
-  .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss))::before,
+  .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow))::before,
   .card > h2::before,
   .coach-face {
     display: none;
   }
-  .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)) {
+  .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)) {
     border-color: ButtonText;
   }
-  .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss)):disabled {
+  .secondary:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)):disabled {
     border-style: dashed;
     border-color: GrayText;
   }
@@ -3116,5 +3118,60 @@ dialog:has(.settings) .modal-content {
     display: block;
     border: 1px solid CanvasText;
     background: Canvas;
+  }
+}
+/* ---- The Jerseys page (src/ui/css/jerseys.css) in high contrast and forced colours: the room goes (the Staff page's
+   rules above hide it), and a kit is a plain box in an outline with its jersey and its words: a thick gold edge for
+   the one worn, with "Wearing" in a gold outline; a dashed one for a locked kit, whose plate still says what earns
+   it. ---- */
+.a11y-high-contrast :is(.jk-card, .jk-panel)::before {
+  border-color: var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast .jk-card.is-worn::before {
+  border-color: var(--score);
+  border-width: 4px;
+}
+.a11y-high-contrast .jk-plate {
+  border-top-color: var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast :is(.jk-name, .jk-how, .jersey-picker > label, .jk-hint, .jk-note),
+.a11y-high-contrast .jk-card.is-locked .jk-name {
+  color: var(--ink);
+}
+.a11y-high-contrast .jk-tag {
+  color: var(--ink);
+}
+.a11y-high-contrast .jk-tag::before {
+  border: 2px solid var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast .jk-worn::before {
+  border-color: var(--score);
+}
+.a11y-high-contrast .jk-lock {
+  color: var(--score);
+}
+.a11y-high-contrast .jp-arrow::before {
+  border-color: var(--ink);
+  background: var(--page);
+}
+@media (forced-colors: active) {
+  :is(.jk-tag, .jp-arrow)::before {
+    display: none;
+  }
+  :is(.jk-card, .jk-panel)::before,
+  .jk-plate {
+    clip-path: none;
+  }
+  .jk-card.is-worn {
+    outline: 3px solid Highlight;
+  }
+  .jk-tag {
+    border: 1px solid;
+  }
+  .jp-arrow {
+    border-color: ButtonText;
   }
 }
