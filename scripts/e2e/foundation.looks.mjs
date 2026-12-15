@@ -5,6 +5,7 @@ const DESKTOP = [1440, 900];
 const STILL = { reducedMotion: true }; // for measuring: every motion is at its end
 const MIN_TEXT_PX = 12;
 const MIN_RING_CONTRAST = 3; // WCAG 1.4.11: a focus ring against what is next to it
+const DARK_PAGE_MAX = 0.05; // a page's luminance at most, to count as dark (the dark page's is 0.009)
 
 const onSheet = (name, run, extra = {}) => ({
   name,
@@ -60,7 +61,7 @@ async function focusRing(page, selector) {
 
 const looks = [
   onSheet(
-    'sheet (light): the focus ring shows on a panel, a card and its profile button',
+    'sheet (light theme): the sheet stays dark, as every game screen does, and the focus ring shows on a panel, a card and its profile button',
     async (page, h) => {
       for (const [what, selector] of [
         ['a panel', '#app .sh-strip .gp-panel:nth-child(2)'],
@@ -69,15 +70,17 @@ const looks = [
       ]) {
         const r = await focusRing(page, selector);
         if (!h.check(r.focused, `${what} takes the keyboard's focus`)) continue;
-        h.check(luminance(rgb(r.page)) > 0.5, `the page is light (${r.page})`);
+        // The game is dark in both themes (ui/stage.js): the light theme lightens only what is read, and the shared
+        // components are never drawn on a light page. So the ring must read on the dark page it stands on.
+        h.check(luminance(rgb(r.page)) < DARK_PAGE_MAX, `the page stays dark in the light theme (${r.page})`);
         h.check(r.style === 'solid' && r.width >= 2, `${what} has a solid ring (${r.style} ${r.width}px)`);
         h.check(r.color === r.token, `${what}'s ring is --art-focus (${r.color}, token ${r.token})`);
         h.check(!!r.halo, `${what}'s ring sits on a halo (none in its box-shadow)`);
         if (!r.halo) continue;
-        const [onPage, onHalo] = [contrast(r.halo, r.page), contrast(r.color, r.halo)];
+        const [onPage, onHalo] = [contrast(r.color, r.page), contrast(r.color, r.halo)];
         h.check(
           onPage >= MIN_RING_CONTRAST && onHalo >= MIN_RING_CONTRAST,
-          `${what}: halo on the light page ${onPage.toFixed(1)}:1, ring on the halo ${onHalo.toFixed(1)}:1; both need ${MIN_RING_CONTRAST}:1`,
+          `${what}: ring on the page ${onPage.toFixed(1)}:1, ring on its halo ${onHalo.toFixed(1)}:1; both need ${MIN_RING_CONTRAST}:1`,
         );
       }
     },
