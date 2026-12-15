@@ -41,6 +41,16 @@ test('render() writes the stage on <body>, the page starts as a game stage, and 
   // a dialog is part of the game wherever it opens (the press room, a profile, Settings, a confirm, the result), so
   // it is dark over the light Data page too; Help is the one dialog light mode names (the test below)
   assert.ok(scopes.includes('#modal'), 'a dialog is a dark scope on every page');
+  // the confirm is a dialog of its own, appended to <body> outside #modal (ui/confirm.js)
+  assert.match(read('../src/ui/confirm.js'), /d\.className = 'confirm-dlg';/);
+  assert.ok(
+    scopes.includes('dialog.confirm-dlg'),
+    'and so is the confirm, which opens over the light Data page too',
+  );
+  // every scope that gets the dark tokens gets the dark ink as its own colour
+  const inked = /\nbody,\s*#arena[^{]*\{\s*color: var\(--ink\);/.exec(theme)[0];
+  for (const scope of ['#modal', 'dialog.confirm-dlg', "body[data-stage='game']"])
+    assert.ok(inked.includes(`${scope},`), `${scope} takes the dark ink`);
   // the window behind a game stage is dark too (the root's own background is outside <body>'s tokens)
   assert.match(
     theme,
@@ -58,8 +68,10 @@ test('light mode reaches what is read: the reading stage through <html>, and the
 });
 test('high contrast names the same scopes, the dialog among them', () => {
   const a11y = read('../src/a11y.css');
-  const hc = /html\.a11y-high-contrast,\s*html\.a11y-high-contrast\s+:is\(([^)]*)\)/.exec(a11y)[1];
-  for (const scope of ["body[data-stage='game']", '#modal', '.gbar', '.ghead'])
+  const HC = /html\.a11y-high-contrast,\s*html\.a11y-high-contrast\s+:is\(([^)]*)\)/;
+  const hc = `${HC.exec(a11y)[1]},${HC.exec(read('../src/theme.css'))[1]}`;
+  assert.equal(hc.split('dialog.confirm-dlg').length, 3, 'in both high-contrast lists');
+  for (const scope of ["body[data-stage='game']", '#modal', 'dialog.confirm-dlg', '.gbar', '.ghead'])
     assert.ok(
       hc
         .split(',')

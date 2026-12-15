@@ -87,7 +87,7 @@ export function sectionHubHtml(s, group, ctx = {}) {
     <div class="sh sh-${group}" data-group="${group}">
       <header class="sh-head">
         <div class="sh-own">
-          <button class="sh-home" data-view="${HOME}">${ctx.icons?.home ?? ''}<span>${t('nav.hub')}</span></button>
+          <button class="g-back sh-home" data-view="${HOME}">${ctx.icons?.home ?? ''}<span>${t('nav.hub')}</span></button>
           <h1 class="sh-title" tabindex="-1">${t(`nav.${HUBS[group]}`)}</h1>
         </div>
         ${ctx.way ?? ''}

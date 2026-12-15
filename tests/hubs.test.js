@@ -186,7 +186,7 @@ test('a hub: the Home button, the title, the docked way, then one button per pag
     assert.match(h, new RegExp(`^<div class="sh sh-${g}" data-group="${g}">`));
     assert.match(
       head,
-      /<button class="sh-home" data-view="hub"><svg id="house"\/><span>Home<\/span><\/button>/,
+      /<button class="g-back sh-home" data-view="hub"><svg id="house"\/><span>Home<\/span><\/button>/,
     );
     assert.match(head, new RegExp(`<h1 class="sh-title" tabindex="-1">${en.nav[HUBS[g]]}</h1>`));
     // R66: the Home button and the title are in .sh-own, which the phone layout hides; the way forward is outside it.

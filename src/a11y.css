@@ -64,7 +64,6 @@
     .gh-home,
     .gh-title,
     .g-back,
-    .sh-home,
     .sh-title,
     .page-head h1,
     .ph-chip dt,
@@ -346,7 +345,17 @@ kbd {
 /* On <html> and on the scopes that keep the dark tokens of their own (theme.css): an inherited value never beats those. */
 html.a11y-high-contrast,
 html.a11y-high-contrast
-  :is(#arena, .landing, body.live-match .content, body[data-stage='game'], #modal, .gbar, .ghead, .d3-stage) {
+  :is(
+    #arena,
+    .landing,
+    body.live-match .content,
+    body[data-stage='game'],
+    #modal,
+    dialog.confirm-dlg,
+    .gbar,
+    .ghead,
+    .d3-stage
+  ) {
   --muted: #ece6f5;
   --border: #fff;
   --purple: #e0cdff;
@@ -1165,17 +1174,19 @@ dialog:has(.settings) .modal-content {
   background: #ffe28a !important;
   color: #000 !important;
 }
-/* Confirm dialog, phone tab bar and opponent logos in high contrast: black and white, danger shown by a dashed border (not colour alone). */
+/* Confirm dialog, phone tab bar and opponent logos in high contrast: black and white, danger shown by dashed rules (not colour alone). */
 .a11y-high-contrast dialog.confirm-dlg::backdrop {
   background: #000000d9;
   backdrop-filter: none;
 }
-.a11y-high-contrast .confirm-actions .primary {
-  border-style: solid;
-}
-.a11y-high-contrast .confirm-actions .danger {
-  border: 3px dashed #000 !important;
-  outline: 2px solid #fff;
+/* The danger button is the white slab too; what sets it apart without colour is a dashed rule along its head and its
+   foot, inside the slab (plates.css draws nothing on a button's ::after). */
+.a11y-high-contrast .primary.danger:where(:not(.tt-plate):not(.ct-tool))::after {
+  content: '';
+  position: absolute;
+  inset: 5px var(--c) 5px var(--s);
+  z-index: -1;
+  border-block: 2px dashed var(--page);
 }
 .a11y-high-contrast .confirm-actions button:focus-visible {
   outline: 4px solid #ffe28a;
@@ -1328,7 +1339,7 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .gh-home::after {
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--si)) 100%, 0 100%);
 }
-.a11y-high-contrast :is(.gb-tool, .hm-tool, .sh-home) {
+.a11y-high-contrast :is(.gb-tool, .hm-tool) {
   border-color: var(--ink);
 }
 /* The Next game matchup (the bar's tile, Home's strip on a phone): the same white ring, white words, and the plate that
@@ -1421,9 +1432,7 @@ dialog:has(.settings) .modal-content {
    border. ---- */
 @media (forced-colors: active) {
   :is(.gb-tab, .wk-tab, .gb-tile, .g-back, .gh-home)::before,
-  :is(.gb-tab, .wk-tab, .gb-tile, .g-back, .gh-home)::after,
-  .g-way > .primary::before,
-  body:not(.live-match) .page-action > .primary::before {
+  :is(.gb-tab, .wk-tab, .gb-tile, .g-back, .gh-home)::after {
     display: none;
   }
   .gb-tab[aria-current],

@@ -100,7 +100,6 @@ small {
 }
 .small {
   font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
-  border: 1px solid var(--border);
   padding: 9px 12px;
   border-radius: 4px;
   font-weight: 600;
@@ -124,12 +123,6 @@ small {
 }
 .danger {
   color: var(--bad);
-}
-.danger-button {
-  color: var(--bad);
-  border: 1px solid var(--bad);
-  padding: 12px;
-  border-radius: 4px;
 }
 .notice {
   padding: 12px 15px;
@@ -1000,13 +993,6 @@ dialog {
   --deep: #171020;
   --muted: #a79cb8;
   --border: #ffffff18;
-}
-.primary {
-  box-shadow: none;
-}
-.secondary,
-.small {
-  border-color: var(--line);
 }
 .card,
 .table-wrap,
@@ -2900,9 +2886,6 @@ dialog.confirm-dlg {
   min-height: 44px;
   padding: 0 18px;
   font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
-}
-.confirm-actions .danger {
-  box-shadow: none;
 }
 .confirm-actions button:focus-visible {
   outline: 3px solid var(--line-2);

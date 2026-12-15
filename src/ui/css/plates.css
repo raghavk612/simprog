@@ -137,6 +137,17 @@
   border-style: dashed;
   background: none;
 }
+/* One that cannot be undone (the profile's Release): the same plate with a red rim and red words. The red way
+   forward of a confirm is .primary.danger, above. */
+.secondary.danger:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)) {
+  color: var(--bad);
+}
+.secondary.danger:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow))::before,
+.secondary.danger:where(:not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)):hover:not(
+    :disabled
+  )::before {
+  border-color: var(--bad);
+}
 /* The one in use (a pressed filter): the selected tokens, never the purple fill, and it stays selected under the
    pointer (a phone keeps hover after a tap). */
 .secondary:where(

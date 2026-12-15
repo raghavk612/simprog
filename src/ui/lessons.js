@@ -594,6 +594,16 @@ export function clearSpot({ w, h, screen, wants, blocks, soft = [] }) {
   }
   return best?.at ?? null;
 }
+// Every place a card of `w` by `h` could stand in the window under `top` (the bar's foot), on a lattice SPOT_GRID px
+// apart from the margin, row by row from the top left. A card that found none of its wanted places clear tries
+// these before it is docked, so it is docked only where the window has no clear place at all.
+export const SPOT_GRID = 12;
+export function gridSpots({ w, h, screen, top = SPOT_MARGIN }) {
+  const out = [];
+  for (let y = Math.max(SPOT_MARGIN, Math.ceil(top)); y + h <= screen.h - SPOT_MARGIN; y += SPOT_GRID)
+    for (let x = SPOT_MARGIN; x + w <= screen.w - SPOT_MARGIN; x += SPOT_GRID) out.push({ left: x, top: y });
+  return out;
+}
 // A card is docked along the foot of a phone (a window up to DOCK_MAX_WIDTH px wide): the page scrolls anything clear
 // of it. A phone on its side (wider than tall and no taller than the compact layout's limit) differs on two screens,
 // whose columns fill the window's height (`screen`):

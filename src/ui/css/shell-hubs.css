@@ -265,8 +265,7 @@ body[data-view='hub'] #arena.hub-arena {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.hm-tool:focus-visible,
-.sh-home:focus-visible {
+.hm-tool:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
@@ -327,41 +326,12 @@ body[data-view='hub'] #arena.hub-arena {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* The hubs' head is the shared page head (theme.css .page-head, css/shell.css .g-back) in its one-row form, since a
-   hub's panels fill the window under it: the way up, to Home, as the same slanted purple plate, then the title in
+/* The hubs' head is the shared page head (theme.css .page-head) in its one-row form, since a hub's panels fill the
+   window under it: the way up, to Home, is the back control itself (css/shell.css .g-back: the slanted purple plate,
+   with its high-contrast and forced-colours rules), carrying the house in the chevron's place; then the title in
    italic capitals after the gold bar. */
 .sh-home {
-  --h: 36px;
-  --s: calc(var(--h) * var(--slant));
-  position: relative;
-  isolation: isolate;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 calc(var(--s) + 10px) 0 calc(var(--s) + 6px);
-  border: 2px solid transparent;
-  background: none;
-  color: var(--art-ink);
-  font: italic 800 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.sh-home::before {
-  content: '';
-  position: absolute;
-  inset: 2px -2px;
-  z-index: -1;
-  background: var(--lr-chip);
-  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
-  transition: background-color var(--t-hover);
-}
-.sh-home:hover {
-  filter: none;
-}
-.sh-home:hover::before {
-  background: color-mix(in srgb, var(--lr-chip) 80%, var(--art-ink));
 }
 .sh-home svg {
   width: 24px;

@@ -538,44 +538,148 @@ test('a panel\u2019s plate and a secondary\u2019s have a colour in every theme, 
 // under the slanted plate (a .primary.small was a flat purple box in Help and the judge demo; a replay's secondary had
 // a panel under it), and one that paints its ::before draws a second plate.
 const OWN_PLATE = /\.(tt-plate|ct-tool|sf-buy|sf-dismiss|jp-arrow)\b/; // the buttons plates.css leaves out by name
-const paintsButton = (sel, body) => {
-  // the button itself or its ::before / ::after, never something inside it
-  // a :not(.primary) says the rule is for some other button
-  const named = sel.replace(/:not\([^()]*\)/g, '');
-  if (!/\.(primary|secondary)\b[^\s>+~]*$/.test(named) || OWN_PLATE.test(sel)) return false;
-  const bg = /(?:^|;)\s*background(?:-color)?:\s*([^;]+)/.exec(body)?.[1].trim();
-  return !!bg && !/^(none|transparent)(\s*!important)?$/.test(bg);
+// Every class the markup writes beside "primary" or "secondary" on a button (danger, small, wide, hb-go...): a rule
+// can reach a button by one of those alone (`.confirm-actions .danger`). Read from the source, so a new one counts.
+const jsFiles = dir =>
+  fs
+    .readdirSync(new URL(dir, import.meta.url), { withFileTypes: true })
+    .flatMap(e =>
+      e.isDirectory()
+        ? jsFiles(`${dir}${e.name}/`)
+        : e.name.endsWith('.js') && !dir.includes('/i18n/')
+          ? [`${dir}${e.name}`]
+          : [],
+    );
+const buttonClassesIn = js => {
+  const out = new Set();
+  const lists = [
+    ...[...js.matchAll(/class="([^"]*)"/g)].map(m => m[1]),
+    ...[...js.matchAll(/'([a-z][\w -]*)'/g)].map(m => m[1]),
+  ].filter(x => /(^|[\s'}])(primary|secondary)\b/.test(x));
+  for (const list of lists) {
+    // a class written inside ${…} counts too: class="primary${danger ? ' danger' : ''}"
+    const names = list
+      .replace(
+        /\$\{([^}]*)\}/g,
+        (_, inner) => ` ${[...inner.matchAll(/'([^']*)'/g)].map(m => m[1]).join(' ')} `,
+      )
+      .split(/\s+/)
+      .filter(x => /^[a-z][\w-]*$/.test(x));
+    // its neighbours dress a plate of its own: a named plate, or the title's (landing.js adds .tt-plate to each)
+    if (names.some(x => OWN_PLATE.test(`.${x}`) || x.startsWith('tt-'))) continue;
+    for (const x of names) if (x !== 'primary' && x !== 'secondary') out.add(x);
+  }
+  return out;
 };
+const BUTTON_CLASSES = new Set(jsFiles('../src/').flatMap(f => [...buttonClassesIn(read(f))]));
+// A selector's subject: its last compound, with the spaces inside its brackets closed up (`:is(:hover, :focus)`).
+const subjectOf = sel => {
+  let depth = 0,
+    tidy = '';
+  for (const ch of sel.trim()) {
+    if (ch === '(' || ch === '[') depth++;
+    if (ch === ')' || ch === ']') depth--;
+    if (!(depth > 0 && /\s/.test(ch))) tidy += ch;
+  }
+  let last = '';
+  depth = 0;
+  for (const ch of tidy) {
+    if (ch === '(' || ch === '[') depth++;
+    if (ch === ')' || ch === ']') depth--;
+    if (depth === 0 && /[\s>+~]/.test(ch)) last = '';
+    else last += ch;
+  }
+  return last;
+};
+// What a declaration block paints on its subject: a background, a background image, a border colour or a shadow.
+const PAINT =
+  /(?:^|;)\s*(background(?:-color|-image)?|border(?:-(?:top|right|bottom|left|block|inline))?(?:-color)?|box-shadow)\s*:\s*([^;]+)/g;
+const paintIn = body =>
+  [...body.matchAll(PAINT)]
+    .map(m => [m[1], m[2].replace(/!important/, '').trim()])
+    .filter(([, v]) => !/^(none|transparent|0|inherit|unset|initial)$/.test(v) && !/\btransparent\b/.test(v))
+    .map(([prop]) => prop);
+const paintsButton = (sel, body, classes = BUTTON_CLASSES) => {
+  if (OWN_PLATE.test(sel)) return false;
+  const subject = subjectOf(sel);
+  // `.small:where(:not(.primary):not(.secondary))` says the rule is for some other button
+  if (/:not\(\.primary\)/.test(subject) && /:not\(\.secondary\)/.test(subject)) return false;
+  const named = subject.replace(/:not\([^()]*\)/g, '');
+  const isButton =
+    /\.(primary|secondary)(?![\w-])/.test(named) ||
+    [...named.matchAll(/\.([a-z][\w-]*)/g)].some(m => classes.has(m[1]));
+  return isButton && paintIn(body).length > 0;
+};
+// Forced colours and high contrast draw a button as the system's or as a plain box, by rules of their own (a11y.css,
+// "The shared plates"): a forced-colours block is left out of the search, and so is a high-contrast rule.
+const withoutForcedColours = css =>
+  css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media \(forced-colors: active\) \{[\s\S]*?\n\}/g, '');
 test('no rule outside plates.css paints a .primary or a .secondary, or its plate', () => {
   const found = [];
   for (const f of CSS_FILES.filter(f => !f.endsWith('/plates.css')))
-    for (const [, sels, body] of rules(read(f)))
+    for (const [, sels, body] of rules(withoutForcedColours(read(f))))
       for (const sel of topLevelSelectors(sels)) {
-        // high contrast and forced colours draw a button as a plain box of their own (a11y.css, "The shared plates")
-        if (f.endsWith('/a11y.css') && /a11y-high-contrast/.test(sel)) continue;
-        if (paintsButton(sel.replace(/\s+/g, ' '), body)) found.push(`${f}: ${sel.replace(/\s+/g, ' ')}`);
+        if (/\.a11y-high-contrast\b/.test(sel)) continue;
+        if (paintsButton(sel, body))
+          found.push(`${f}: ${sel.replace(/\s+/g, ' ')} { ${paintIn(body).join(', ')} }`);
       }
   assert.deepEqual(found, []);
+  for (const k of ['danger', 'small', 'wide'])
+    assert.ok(BUTTON_CLASSES.has(k), `${k} is read from the markup`);
 });
 test('the button check sees a painted button and its plate, and lets layout, its children and the named plates be', () => {
-  assert.equal(paintsButton('.primary.small', 'background: var(--accent); color: var(--on-accent)'), true);
-  assert.equal(paintsButton('.confirm-actions .danger.primary', 'background: var(--bad-solid)'), true);
+  const classes = new Set(['danger', 'small', 'hb-go']);
+  const paints = (sel, body) => paintsButton(sel, body, classes);
+  assert.equal(paints('.primary.small', 'background: var(--accent); color: var(--on-accent)'), true);
   assert.equal(
-    paintsButton('.live-match .replay-layout > .secondary', 'color: red; background: var(--panel)'),
+    paints('.live-match .replay-layout > .secondary', 'color: red; background: var(--panel)'),
     true,
   );
-  assert.equal(paintsButton('.g-way > .primary::before', 'background-color: var(--accent)'), true);
-  assert.equal(paintsButton('.primary:hover:not(:disabled)', 'background: var(--accent-hover)'), true);
-  assert.equal(paintsButton('.primary', 'background: none; padding: 4px'), false, 'no paint');
-  assert.equal(paintsButton('.rail-card > .secondary', 'width: 100%; margin: 0'), false, 'layout only');
-  assert.equal(paintsButton('button.primary *', 'background: red'), false, 'something inside it');
+  assert.equal(paints('.g-way > .primary::before', 'background-color: var(--accent)'), true);
+  assert.equal(paints('.primary:hover:not(:disabled)', 'background: var(--accent-hover)'), true);
+  // a class that reaches a button without naming .primary
+  assert.equal(paints('.confirm-actions .danger', 'background: var(--bad-solid)'), true);
+  assert.equal(paints('.hb-go', 'box-shadow: 0 0 0 2px var(--accent)'), true);
+  // grouped states, an image, a border and a shadow
+  assert.equal(paints('.primary:is(:hover, :focus-visible)', 'background: var(--accent-hover)'), true);
+  assert.equal(paints('.x > .secondary:is(:hover, :focus-visible)::before', 'background: red'), true);
+  assert.equal(paints('.primary', 'background-image: linear-gradient(red, blue)'), true);
+  assert.equal(paints('.secondary', 'border: 1px solid var(--line-2)'), true);
+  assert.equal(paints('.secondary', 'border-color: var(--line)'), true);
+  assert.equal(paints('.primary', 'box-shadow: inset 0 0 0 1px var(--line)'), true);
+  // not paint
+  assert.equal(paints('.primary', 'background: none; box-shadow: none; padding: 4px'), false, 'no paint');
   assert.equal(
-    paintsButton('.tt-plate.primary', 'background: var(--tt-lead-1)'),
+    paints('.primary', 'border: 2px solid transparent; border-radius: 0'),
     false,
-    'a plate of its own',
+    'a clear border',
   );
-  assert.equal(paintsButton('.ct-tool.primary::before', 'background: var(--accent)'), false);
-  assert.equal(paintsButton('.small:not(.primary):not(.secondary)', 'background: var(--panel-3)'), false);
+  assert.equal(paints('.secondary:disabled', 'border-style: dashed'), false, 'a style is not a colour');
+  assert.equal(paints('.rail-card > .secondary', 'width: 100%; margin: 0'), false, 'layout only');
+  assert.equal(paints('button.primary *', 'background: red'), false, 'something inside it');
+  assert.equal(paints('.tt-plate.primary', 'background: var(--tt-lead-1)'), false, 'a plate of its own');
+  assert.equal(paints('.ct-tool.primary::before', 'background: var(--accent)'), false);
+  assert.equal(paints('.small:where(:not(.primary):not(.secondary))', 'background: var(--panel-3)'), false);
+  assert.equal(
+    paints('.danger-zone .note', 'background: red'),
+    false,
+    'another class that only starts alike',
+  );
+  // the markup scan: a class beside primary or secondary counts, one beside a named plate does not
+  const scanned = buttonClassesIn(
+    '`<button class="primary${d ? \' danger\' : \'\'}">` `<button class="secondary wide prep-go">` ' +
+      "btn(x, 'go', 'secondary small advice-do') `<button class=\"tt-plate tt-go primary launch\">`",
+  );
+  assert.deepEqual([...scanned].sort(), ['advice-do', 'danger', 'prep-go', 'small', 'wide']);
+  // a forced-colours block is not searched
+  assert.equal(
+    rules(
+      withoutForcedColours(
+        '@media (forced-colors: active) {\n  .primary {\n    border: 2px solid ButtonText;\n  }\n}\n.a { color: red; }',
+      ),
+    ).length,
+    1,
+  );
 });
 test('the chevron slab is drawn once: the docked way forward and the phone’s bar take the shared one', () => {
   const slabs = CSS_FILES.flatMap(f =>

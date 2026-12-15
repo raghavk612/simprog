@@ -29,6 +29,8 @@ import {
   clearOfBlocks,
   clearSpot,
   spotCovers,
+  gridSpots,
+  SPOT_GRID,
   headRoom,
   SPOT_MARGIN,
 } from '../src/ui/lessons.js';
@@ -668,4 +670,31 @@ test('how much of a set of boxes a card lies on is the sum of what it overlaps, 
     ]),
     100 + 100,
   );
+});
+test('the places a card could stand cover the window under the bar, inside the margin, and none hangs out of it', () => {
+  // Arrange
+  const size = { w: 400, h: 140 },
+    screen = { w: 1280, h: 800 };
+  // Act
+  const spots = gridSpots({ ...size, screen, top: 88 });
+  // Assert
+  assert.ok(spots.length > 1000, `${spots.length} places`);
+  assert.deepEqual(spots[0], { left: SPOT_MARGIN, top: 88 });
+  for (const p of spots) {
+    assert.ok(p.left >= SPOT_MARGIN && p.left + size.w <= screen.w - SPOT_MARGIN);
+    assert.ok(p.top >= 88 && p.top + size.h <= screen.h - SPOT_MARGIN);
+  }
+  assert.equal(spots[1].left - spots[0].left, SPOT_GRID);
+  assert.deepEqual(
+    gridSpots({ w: 1300, h: 140, screen, top: 88 }),
+    [],
+    'a card wider than the window has none',
+  );
+  // a wall of controls with one gap: the only clear places are in the gap
+  const wall = [
+    { left: 0, top: 88, right: 1280, bottom: 400 },
+    { left: 0, top: 560, right: 1280, bottom: 800 },
+  ];
+  const free = spots.filter(p => !spotCovers(p, size, wall));
+  assert.ok(free.length > 0 && free.every(p => p.top >= 400 && p.top + size.h <= 560));
 });

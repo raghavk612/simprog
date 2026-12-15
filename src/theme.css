@@ -7,7 +7,8 @@
    stage is a dark scope here, with everything in it (the page, the dialogs, the assistant coach's card, the
    notifications). The bar and the phone's header are dark on every page, so there is one bar, and so is a dialog
    wherever it opens (the press room, a player's profile, Settings, a confirm, the result: all part of the game),
-   but for Help, which light mode names below. The gym, the title screen, the live game and the drills are named
+   but for Help, which light mode names below. The confirm is a dialog of its own, outside #modal (ui/confirm.js), so
+   it is named beside it. The gym, the title screen, the live game and the drills are named
    too, for what is drawn before the first render. */
 :root,
 #arena,
@@ -15,6 +16,7 @@
 body.live-match .content,
 body[data-stage='game'],
 #modal,
+dialog.confirm-dlg,
 .gbar,
 .ghead,
 .d3-stage {
@@ -292,7 +294,17 @@ html.theme-light:not(.a11y-high-contrast) {
    drills): those declare them on the element, which an inherited value from <html> never beats. */
 html.a11y-high-contrast,
 html.a11y-high-contrast
-  :is(#arena, .landing, body.live-match .content, body[data-stage='game'], #modal, .gbar, .ghead, .d3-stage) {
+  :is(
+    #arena,
+    .landing,
+    body.live-match .content,
+    body[data-stage='game'],
+    #modal,
+    dialog.confirm-dlg,
+    .gbar,
+    .ghead,
+    .d3-stage
+  ) {
   --page: #000;
   --panel: #000;
   --panel-2: #000;
@@ -374,6 +386,7 @@ body,
 body.live-match .content,
 body[data-stage='game'],
 #modal,
+dialog.confirm-dlg,
 .gbar,
 .ghead,
 .d3-stage {
@@ -412,14 +425,15 @@ table {
 
 /* Buttons are the shared plates (ui/css/plates.css): the way forward's chevron slab, a secondary's slanted plate.
    No rule outside that sheet paints a .primary or a .secondary (tests/theme.test.js). A bare .small is a small
-   plain button of its own (a text button in the coach's card, a tool in a table). */
-.small:not(.primary):not(.secondary) {
+   plain button of its own (a tool in a table); the rule weighs one class (:where), so a place that dresses its own
+   small button (the coach's card's text buttons) still wins. */
+.small:where(:not(.primary):not(.secondary)) {
   background: var(--panel-3);
   color: var(--ink);
   border: 1px solid var(--line-2);
   border-radius: 3px;
 }
-.small:not(.primary):not(.secondary):hover:not(:disabled) {
+.small:where(:not(.primary):not(.secondary)):hover:not(:disabled) {
   background: var(--panel-2);
   filter: none;
 }

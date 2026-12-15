@@ -251,7 +251,7 @@ function actionsHtml(p, captain, locked) {
   return html`
     <div class="pf-actions" data-part="actions">
       ${captain ? '' : `<button type="button" class="secondary" data-action="lk-captain" data-id="${esc(p.id)}"${off}>${t('flow.makeCaptain')}</button>`}
-      <button type="button" class="danger-button" data-action="release" data-id="${esc(p.id)}"${off}>${t('profile.release')}</button>
+      <button type="button" class="secondary danger" data-action="release" data-id="${esc(p.id)}"${off}>${t('profile.release')}</button>
     </div>`;
 }
 

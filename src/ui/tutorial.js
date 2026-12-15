@@ -136,7 +136,7 @@ function place(r) {
     // Home and the hubs make room for a docked card (css/shell-hubs.css), so it sits at the very foot there
     panels = $(PANELS),
     // a window with no clear place for the card (a laptop at the largest text size) docks it too: see `crowded`
-    key = `${r.lesson.id}:${r.i}:${innerWidth}x${innerHeight}`,
+    key = `${r.lesson.id}:${r.i}:${innerWidth}x${innerHeight}:${getA11y().textScale}`,
     forced = crowded === key,
     dock =
       forced ||
@@ -171,16 +171,19 @@ function place(r) {
   let top = innerHeight - h - (dock ? foot : 24);
   // Docked on a phone over its target: the page scrolls the target clear (Show me does it), so the card stays docked and
   // covers nothing above. Only a target scrolling cannot clear (the live game's control bar) gets the card just above it.
+  // A card docked for want of room keeps the page's foot free for itself (--coach-h), so a target that scrolls is
+  // scrolled clear, whatever is left to scroll right now; a target fixed in place (the live game's control bar) is
+  // not, so there it rises above its target, as a phone's card does.
+  const fixedAim = pinned(aimEl);
   const lift =
     dock &&
-    !forced && // a card docked for want of room has no better place above its target: that is why it is docked
     L.liftsDocked({
       aim,
       dockTop: top,
       h,
       vh: innerHeight,
-      room: document.documentElement.scrollHeight - innerHeight - scrollY,
-      fixed: pinned(aimEl),
+      room: forced && !fixedAim ? Infinity : document.documentElement.scrollHeight - innerHeight - scrollY,
+      fixed: fixedAim,
     });
   const show = card.querySelector('[data-action="lesson-show"]');
   if (show) show.hidden = !L.outOfView(aim, innerHeight, dock && !lift ? top : null);
@@ -295,6 +298,8 @@ function headWords() {
     bottom = Math.max(...boxes.map(b => b.bottom));
   return { left, top, right, bottom, width: right - left, height: bottom - top };
 }
+// The bar's foot: no card stands on the bar.
+const barFoot = () => $('.gbar')?.getBoundingClientRect().bottom ?? 0;
 // Where the page's own content starts under the bar and the page header, for a card in the top right corner.
 const headFoot = () => ($('.page-head') ?? $('.gbar'))?.getBoundingClientRect().bottom ?? 12;
 // Stands the card at the first of `wants` that covers no control and none of the page header's words (lessons.js
@@ -307,16 +312,22 @@ function setPlace(card, wants, w, h, spot = null) {
     .map(x => x.getBoundingClientRect())
     .filter(shown);
   const soft = spot ? [spot.getBoundingClientRect()] : [];
-  const at =
-    L.clearSpot({ w, h, screen: { w: innerWidth, h: innerHeight }, wants, blocks, soft }) ?? wants[0];
+  const screen = { w: innerWidth, h: innerHeight };
+  let at = L.clearSpot({ w, h, screen, wants, blocks, soft }) ?? wants[0];
+  // none of the wanted places is clear of every control: any place in the window under the bar that is
+  if (L.spotCovers(at, { w, h }, blocks)) {
+    const free = L.gridSpots({ w, h, screen, top: barFoot() }).find(p => !L.spotCovers(p, { w, h }, blocks));
+    if (free) at = free;
+  }
   card.style.left = `${at.left}px`;
   card.style.top = `${at.top}px`;
   return !L.spotCovers(at, { w, h }, blocks);
 }
-// No place in the window is clear of every control (a laptop at the largest text size, where the card is tall and
-// the page is full): the card is docked along the window's foot, as on a phone, and the page keeps its height free
+// No place in the window is clear of every control, not one of the wanted places nor any other under the bar (a
+// laptop at the largest text size, where the card is tall and the page is full): the card is docked along the
+// window's foot, as on a phone, and the page keeps its height free
 // under itself (--coach-h), so anything under the card scrolls clear of it. Remembered for this step in this window,
-// so the card does not jump between its two places as the page redraws.
+// so the card does not jump between its two places as the page redraws; a new text size or window is a new try.
 function dockCrowded(r, key) {
   if (crowded === key) return;
   crowded = key;
