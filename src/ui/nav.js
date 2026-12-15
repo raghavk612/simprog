@@ -44,10 +44,14 @@ export function nextPanel(s) {
 // The next step's name in the locales (flow.now.<key>): a break goes by its own id, and scouting is part of planning
 // practice. `n` is the engine's nextStep.
 export const nextStepKey = n => n.break || (n.id === 'scout' ? 'practice' : n.id);
+// Where the way forward's words are in the locales: the week's next step, opening a break, and ending one. Every label
+// the docked button can carry is under one of these (nextStepLabel, dockedWay), so a check of the longest label reads
+// them from here (scripts/e2e/staff.mjs).
+export const WAY_LABELS = { step: 'nudge.btn', open: 'flow.btn', done: 'flow.done' };
 // What the way forward says: "Open preseason", "Plan practice", "Go to game day".
 export function nextStepLabel(s) {
   const n = E.nextStep(s);
-  return n.break ? t(`flow.btn.${n.break}`) : t(`nudge.btn.${nextStepKey(n)}`);
+  return n.break ? t(`${WAY_LABELS.open}.${n.break}`) : t(`${WAY_LABELS.step}.${nextStepKey(n)}`);
 }
 // The tabs at the top of a page: This week's three pages. The other sections have their hub instead.
 export const subTabs = v => (NAV.week.includes(v) ? NAV.week : []);
@@ -83,7 +87,8 @@ export function dockedGo(s, v) {
 export function dockedWay(s, v) {
   const go = dockedGo(s, v);
   if (!go) return null;
-  if (go === 'break') return { label: t(`flow.done.${E.breakDue(s)}`), action: 'break-done', view: null };
+  if (go === 'break')
+    return { label: t(`${WAY_LABELS.done}.${E.breakDue(s)}`), action: 'break-done', view: null };
   const n = E.nextStep(s);
   return { label: nextStepLabel(s), action: n.action ?? null, view: n.action ? null : n.view };
 }

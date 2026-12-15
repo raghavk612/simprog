@@ -4,6 +4,7 @@
 // on its side, in the longest languages. Most start one game into the season with 5,000 tokens (the `rich` save).
 import { LIT, SCENE_W } from '../../src/ui/views/staffScene.js';
 import { LANGUAGES } from '../../src/i18n/index.js';
+import { WAY_LABELS } from '../../src/ui/nav.js';
 
 const DESKTOP = [1440, 900],
   LAPTOP = [1280, 800],
@@ -18,10 +19,11 @@ const SMALLEST_TEXT = 0.7; // TEXT_SCALE.min in src/settings.js
 const MIN_TARGET_PX = 44;
 const MIN_CONTRAST = 4.5; // WCAG AA for text this size
 // The header's way forward over the room: the full layout's widths where the button is at the header's end (from 900 px),
-// the labels it can carry (nav.js dockedGo), and how far its fill reaches past its box (shell.css .g-way ::before).
+// the narrowest of them, where the button must lie over a prop for the check to mean anything, and how far its fill
+// reaches past its box (shell.css .g-way ::before). The labels it can carry are nav.js's WAY_LABELS.
 const WAY_WIDTHS = [1280, 1100, 960];
+const WAY_NARROWEST = Math.min(...WAY_WIDTHS);
 const WAY_HEIGHT = 800;
-const WAY_LABELS = ['nudge.btn', 'flow.btn'];
 const WAY_FILL_PX = 2;
 
 const onStaff = (name, run, extra = {}) => ({
@@ -520,7 +522,10 @@ export const scenarios = [
       );
       for (const width of WAY_WIDTHS) {
         await page.setViewportSize({ width, height: WAY_HEIGHT });
-        const widest = await page.evaluate(widestWay, [LANGUAGES.map(l => l.code), WAY_LABELS]);
+        const widest = await page.evaluate(widestWay, [
+          LANGUAGES.map(l => l.code),
+          Object.values(WAY_LABELS),
+        ]);
         h.check(
           widest?.tried > 0,
           `${width}: the button carries its widest label (${JSON.stringify(widest)})`,
@@ -529,6 +534,12 @@ export const scenarios = [
         const w = await page.evaluate(wayNow, [LIT, SCENE_W]);
         h.log(`${width}: "${widest.label}" ${widest.width}px, over the box of [${w.over.join(', ')}]`);
         h.check(w.atEnd, `${width}: the button is at the header's end, after the title`);
+        // or the art has moved from under the button and the rest of this proves nothing: test a width where it lies
+        if (width === WAY_NARROWEST)
+          h.check(
+            w.over.length > 0,
+            `${width}: the button lies over a lit prop's box (${w.over.join(', ')})`,
+          );
         h.check(w.wide <= 1, `${width}: the page is no wider than the window (${w.wide}px)`);
         h.check(
           w.plate.left <= w.button.left - WAY_FILL_PX &&
