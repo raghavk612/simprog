@@ -695,8 +695,8 @@ export default {
     why: '理由を見る',
     budget: '予算',
     more: {
-      one: 'ほか{{n}}件の決断',
-      other: 'ほか{{n}}件の決断',
+      one: 'ほか{{n}}件の記録',
+      other: 'ほか{{n}}件の記録',
     },
   },
   ending: {
@@ -1955,7 +1955,7 @@ export default {
     in: '予選通過',
     notIn: '予選敗退',
     trophy: '優勝',
-    lifted: '優勝',
+    lifted: '獲得',
   },
   ev: {
     walkon: {

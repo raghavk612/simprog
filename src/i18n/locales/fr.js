@@ -710,8 +710,8 @@ export default {
     why: 'Voir pourquoi',
     budget: 'Budget',
     more: {
-      one: '{{n}} autre décision',
-      other: '{{n}} autres décisions',
+      one: '{{n}} autre entrée',
+      other: '{{n}} autres entrées',
     },
   },
   ending: {

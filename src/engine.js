@@ -297,6 +297,7 @@ export function createGame(data, name, difficulty = 'standard', seed = Date.now(
 }
 // Entries keep their English text and may also carry a key (k) and parameters (p), which the interface uses to show the line in the player's language.
 export const LOG_MAX = 120; // the decision trail keeps its newest entries
+export const MATCH_START = { tactic: 'balanced', pace: 'steady' }; // the plan and tempo every game starts on
 export function log(s, text, k, p) {
   const entry = { week: s.week + 1, text };
   if (k) {
@@ -835,8 +836,7 @@ export function startMatch(s) {
     possession: 0,
     home: 0,
     away: 0,
-    tactic: 'balanced',
-    pace: 'steady',
+    ...MATCH_START,
     timeouts: TIMEOUTS,
     boost: 0,
     feed: [],

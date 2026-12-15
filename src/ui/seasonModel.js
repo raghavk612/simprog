@@ -102,7 +102,16 @@ const SESSION_OF = { scout: 'film', talkFundraise: 'fundraise' },
   TACTIC_KEYS = ['adjustTactic', 'adviceTactic'],
   PACE_KEYS = ['adjustPace', 'advicePace'],
   SAID = ['train', 'tipoff', 'result', 'forfeit', 'budget', ...TACTIC_KEYS, ...PACE_KEYS],
-  START_PLAN = { tactic: 'balanced', pace: 'steady' }; // what E.startMatch sets
+  // Entries the engine logs once the week has turned (closeWeek adds one to the week, then says the season is over and
+  // unlocks jerseys; a save's late jerseys are unlocked as it loads): each carries the next game's week, and belongs
+  // to the game before it.
+  AFTER_THE_GAME = ['kitUnlocked', 'champions', 'seasonComplete'],
+  // Entries that record what happened, not what the coach decided. Everything else is a decision (an entry without a
+  // kind, from an old save, counts as one). They are listed with a week's entries but never make a row by themselves.
+  NOT_DECISIONS = [...AFTER_THE_GAME, 'injury', 'runEnds', 'goalPay'];
+// The game an entry belongs to, as the week it is filed under (1 for the first game).
+const weekOf = l => (AFTER_THE_GAME.includes(l.k) ? Math.max(1, l.week - 1) : l.week);
+const isDecision = l => !NOT_DECISIONS.includes(l.k);
 // The Prep session an entry records, or null: only a session Prep knows (a save's log is data, not trusted).
 const known = key => (PREP.includes(key) ? key : null);
 const sessionOf = l => known(l.k === 'train' ? l.p?.plan : SESSION_OF[l.k]);
@@ -113,21 +122,22 @@ const countSessions = keys => {
   return [...seen].map(([key, n]) => ({ key, n }));
 };
 
-// One row per played game, newest first, and over them the week now once the coach has decided something in it:
+// One row per played game, newest first, and over them the week now once the coach has decided something in it (a
+// prep session, or any entry that is a decision: a jersey unlocked or a goal paid makes no row):
 // { index, n, state ('won', 'lost' or 'next'), opponent, date, score, forfeit, result (the stored one), sessions ([{ key, n }]: the prep
-// sessions played), plan ({ tactic, pace }: the last called in the game), budget ({ net, entry }), more (the week's
-// other entries, newest first) }. A plate nobody can fill is null, never a guess: the log keeps its newest
+// sessions played), plan ({ tactic, pace }: the last called in the game), budget ({ net, entry }), more (the game's
+// other entries, newest first: decisions and what happened, each under the game it belongs to, weekOf) }. A plate nobody can fill is null, never a guess: the log keeps its newest
 // E.LOG_MAX entries, so an old game's plan and budget go with them (its result and its prep are in the result), and a
 // forfeit had neither.
 export function trailRows(s) {
   const log = Array.isArray(s.log) ? s.log : [],
     // every entry of week `w` is still in the log: it never filled, or an older week's entry is still there
-    whole = w => log.length < E.LOG_MAX || log.at(-1).week < w,
+    whole = w => log.length < E.LOG_MAX || weekOf(log.at(-1)) < w,
     { tiles } = gameTiles(s);
   const row = (tile, r) => {
     const w = tile.index + 1,
       kept = whole(w),
-      entries = kept ? log.filter(l => l.week === w) : [], // newest first
+      entries = kept ? log.filter(l => weekOf(l) === w) : [], // newest first
       last = keys => entries.find(l => keys.includes(l.k)),
       budget = entries.find(l => l.k === 'budget'),
       played = !!r && !r.forfeit;
@@ -147,8 +157,8 @@ export function trailRows(s) {
       plan:
         played && kept
           ? {
-              tactic: last(TACTIC_KEYS)?.p?.tactic ?? START_PLAN.tactic,
-              pace: last(PACE_KEYS)?.p?.pace ?? START_PLAN.pace,
+              tactic: last(TACTIC_KEYS)?.p?.tactic ?? E.MATCH_START.tactic,
+              pace: last(PACE_KEYS)?.p?.pace ?? E.MATCH_START.pace,
             }
           : null,
       budget: played && Number.isFinite(budget?.p?.net) ? { net: budget.p.net, entry: budget } : null,
@@ -157,7 +167,7 @@ export function trailRows(s) {
   };
   const rows = s.results.map((r, i) => tiles[i] && row(tiles[i], r)).filter(Boolean),
     now = !s.finished && tiles[s.week] ? row(tiles[s.week], null) : null;
-  if (now && (now.sessions.length || now.more.length)) rows.push(now);
+  if (now && (now.sessions.length || now.more.some(isDecision))) rows.push(now);
   return rows.reverse();
 }
 

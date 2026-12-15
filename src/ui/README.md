@@ -452,8 +452,10 @@ write templates over as many lines as you like. Put text from the save or the da
   the tokens a goal pays on a gold tab, a gold stamp once met), the season game by game (`gameTiles`: a grid on a
   laptop, one row that scrolls sideways on a phone with the next game kept in view), and the decision trail
   (`trailRows`, `views/journal.js`): one row a game, newest first, of small plates: the result, the prep sessions in
-  their sessions' colours, the plan and tempo the game ended on, the budget; the week's other entries are a row's
-  "more decisions", and its secondary plate says "Replay", or "See why" for a forfeit, whose reason stands in the row.
+  their sessions' colours, the plan and tempo the game ended on, the budget; the game's other entries are a row's
+  "more entries" (decisions and what happened: an entry the engine logs after the week has turned, a jersey unlocked
+  or the season's end, is filed under the game that earned it, `weekOf`; and only a decision makes a row for the game
+  still to come), and its secondary plate says "Replay", or "See why" for a forfeit, whose reason stands in the row.
   The log keeps its newest `E.LOG_MAX` entries, so an old game's plan and budget go with them and are left out, never
   guessed. The gold "Title run" divider stands before the tile at `E.seasonPlan(s).cut`. Pointing at a tile or
   focusing it lights its row, and a row its tile (`seasonLink.js`: the class `.is-lit`, found by `data-game`): it is

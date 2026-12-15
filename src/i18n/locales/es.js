@@ -710,8 +710,8 @@ export default {
     why: 'Ver por qué',
     budget: 'Presupuesto',
     more: {
-      one: '{{n}} decisión más',
-      other: '{{n}} decisiones más',
+      one: '{{n}} anotación más',
+      other: '{{n}} anotaciones más',
     },
   },
   ending: {

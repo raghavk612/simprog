@@ -154,6 +154,31 @@ test('the trail draws a row a game, linked to its tile, with its plates and its 
   assert.equal(count(trail, 'Game 1'), 1, 'the game is named once, not once an entry');
   assert.equal(trailHtml([]), '', 'no rows, no list: the page says so itself');
 });
+test('a row’s drawer is named for what it holds, entries, not all of them decisions; and a won trophy says so once in every language', async () => {
+  const { setLanguage, LANGUAGES, t } = await import('../src/i18n/index.js');
+  const s = season();
+  E.endBreak(s);
+  s.pendingEvent = null;
+  E.startMatch(s);
+  while (s.match) E.possession(s);
+  E.log(s, 'Jersey unlocked: Throwback.', 'kitUnlocked', { kit: 'throwback' });
+  const trail = trailHtml(trailRows(s));
+  assert.match(trail, /<summary>\d+ more (entry|entries)<\/summary>/);
+  assert.doesNotMatch(trail, /more decision/);
+  assert.match(trail, /Jersey unlocked: Throwback/);
+  try {
+    for (const lang of LANGUAGES.map(l => l.code ?? l)) {
+      await setLanguage(lang, { persist: false });
+      assert.notEqual(
+        t('bracket.trophy'),
+        t('bracket.lifted'),
+        `${lang}: the trophy’s name and "won" differ`,
+      );
+    }
+  } finally {
+    await setLanguage('en', { persist: false });
+  }
+});
 test('a forfeit’s row says the forfeit, why, and "See why"', () => {
   const s = season();
   E.endBreak(s);

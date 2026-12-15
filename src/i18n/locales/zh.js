@@ -658,8 +658,8 @@ export default {
     why: '查看原因',
     budget: '预算',
     more: {
-      one: '另有 {{n}} 项决策',
-      other: '另有 {{n}} 项决策',
+      one: '另有 {{n}} 条记录',
+      other: '另有 {{n}} 条记录',
     },
   },
   ending: {

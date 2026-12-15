@@ -291,6 +291,76 @@ test('a save’s log is data: a session Prep does not know is no plate, and a bu
   assert.ok(row.sessions.every(x => PREP.includes(x.key)));
   assert.equal(row.budget, null);
 });
+test('a jersey a game unlocks is filed under that game, and never makes a row for the week after it', () => {
+  const s = playOne(season());
+  // closeWeek turns the week first and unlocks the kit after it, so the entry carries the next game's week
+  const entry = E.log(s, 'Jersey unlocked: Throwback.', 'kitUnlocked', { kit: 'throwback' });
+  assert.equal(entry.week, s.week + 1, 'as the engine files it');
+  const rows = trailRows(s);
+  assert.deepEqual(
+    rows.map(x => x.index),
+    [0],
+    'no row for the game still to come: nothing was decided in its week',
+  );
+  assert.ok(rows[0].more.includes(entry), 'the game that earned it lists it');
+});
+test('only a decision makes the next game’s row: what merely happened in the week does not', () => {
+  const s = playOne(season());
+  E.log(s, 'Athletic director: +40 tokens.', 'goalPay', { tokens: 40, n: 1, total: 3 });
+  E.log(s, 'Someone: simulated ankle strain.', 'injury', { name: 'Someone' });
+  assert.deepEqual(
+    trailRows(s).map(x => x.index),
+    [0],
+    'a payment and an injury are not decisions',
+  );
+  const hire = E.log(s, 'Hired someone.', 'hire', { staff: 'development' });
+  const rows = trailRows(s);
+  assert.deepEqual(
+    rows.map(x => x.index),
+    [1, 0],
+    'a hire is',
+  );
+  assert.equal(rows[0].more[0], hire);
+  assert.equal(rows[0].more.length, 3, 'and the row then lists the week’s other entries with it');
+});
+test('a finished season’s last entries are on its last game’s row: champions, season complete, the run’s end, a last jersey', () => {
+  const END = ['champions', 'seasonComplete', 'runEnds', 'kitUnlocked'],
+    seen = new Set();
+  for (let seed = 1; seed <= 8; seed++) {
+    const s = E.createGame(data, 'End', 'standard', seed);
+    E.autoLineup(s);
+    E.playTo(s, s.schedule.length);
+    assert.ok(s.finished, `seed ${seed} ends`);
+    const rows = trailRows(s),
+      shown = rows.flatMap(x => x.more.map(l => [l, x.index]));
+    assert.ok(!rows.some(x => x.state === 'next'), 'no next row once the season is over');
+    for (const l of s.log.filter(l => END.includes(l.k))) {
+      const at = shown.filter(([x]) => x === l);
+      assert.equal(at.length, 1, `seed ${seed}: ${l.k} is shown once`);
+      seen.add(l.k);
+      if (l.k === 'kitUnlocked')
+        assert.equal(at[0][1], l.week - 2, 'under the game before the week it was logged in');
+      else assert.equal(at[0][1], s.results.length - 1, `${l.k} is on the last game’s row`);
+    }
+  }
+  assert.ok(seen.has('kitUnlocked'), 'the seeds unlock a jersey');
+  assert.ok(seen.has('runEnds') || seen.has('seasonComplete') || seen.has('champions'));
+  // the last game itself, stated: a season played to its last game
+  const done = played(many(season().schedule.length, true), { finished: true });
+  done.champion = true;
+  done.log = [];
+  const champ = E.log(done, 'STATE CHAMPIONS.', 'champions'),
+    kit = E.log(done, 'Jersey unlocked: Blackout.', 'kitUnlocked', { kit: 'blackout' });
+  assert.equal(champ.week, done.schedule.length + 1, 'logged after the last week turned');
+  const last = trailRows(done)[0];
+  assert.equal(last.index, done.schedule.length - 1);
+  assert.ok(last.more.includes(champ) && last.more.includes(kit));
+});
+test('the plan a game starts on is the engine’s', () => {
+  const s = playOne(season());
+  assert.deepEqual(trailRows(s)[0].plan, E.MATCH_START);
+  assert.deepEqual(E.MATCH_START, { tactic: 'balanced', pace: 'steady' });
+});
 test('a forfeit’s row is a loss with no plan and no budget: nothing was played', () => {
   const s = season();
   E.endBreak(s);

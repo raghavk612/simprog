@@ -702,8 +702,8 @@ export default {
     why: 'See why',
     budget: 'Budget',
     more: {
-      one: '{{n}} more decision',
-      other: '{{n}} more decisions',
+      one: '{{n}} more entry',
+      other: '{{n}} more entries',
     },
   },
   ending: {
