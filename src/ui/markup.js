@@ -9,6 +9,7 @@ import { headModel } from './pageHead.js';
 import { dockedWay, parentOf } from './nav.js';
 import { esc, html } from './html.js';
 import { issueText } from './lists.js';
+import { effectHelps, optionHtml, optionModel } from './views/optionPlate.js';
 
 // ---- Escaping and templates (html.js, where the views take them from) ----
 export { esc, html };
@@ -107,10 +108,16 @@ export const capBadge = id =>
 // One effect of a choice (press room, inbox, tip-off), green when it helps the Kangs.
 export const chipHtml = c => {
   const v = Number.isInteger(c.v) ? c.v : Math.round(c.v * 100) / 100,
-    good = c.k === 'oppRating' || c.k === 'injury' ? v < 0 : v > 0,
     who = c.who && c.who !== 'team' && c.who !== 'next' ? `${esc(c.who)}: ` : '';
-  return `<span class="chip ${good ? 'good' : 'bad'}">${who}${v > 0 ? '+' : '−'}${Math.abs(v)} ${t(`chip.${c.k}`)}${c.who === 'next' ? ` · ${t('chip.next')}` : ''}</span>`;
+  return `<span class="chip ${effectHelps({ k: c.k, v }) ? 'good' : 'bad'}">${who}${v > 0 ? '+' : '−'}${Math.abs(v)} ${t(`chip.${c.k}`)}${c.who === 'next' ? ` · ${t('chip.next')}` : ''}</span>`;
 };
+// A choice in a dialog as the shared option plate (views/optionPlate.js), with its words in the player's language.
+export const optionPlateHtml = option =>
+  optionHtml(optionModel(option), {
+    chosen: t('choice.chosen'),
+    off: t('inbox.unavailable'),
+    tone: { up: t('choice.tone.up'), mixed: t('choice.tone.mixed'), down: t('choice.tone.down') },
+  });
 
 // ---- Logos ----
 export const LOGO_WHITE = `${import.meta.env.BASE_URL}images/kangs-logo-white.png`;

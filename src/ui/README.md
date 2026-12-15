@@ -69,6 +69,8 @@ write templates over as many lines as you like. Put text from the save or the da
 | `demo.js`              | the judge demo's guide; its chapters, topic links and talk clock are `demoPlan.js` |
 | `handbook.js`          | Help                                                                             |
 | `dialogs.js`           | the dialog (a phone's bottom sheet too), Settings, credits; re-exports confirm   |
+| `css/dialogs.css`      | the sheet every dialog is, its tabs, Settings and Help                           |
+| `css/choices.css`      | the option plate, the confirm's buttons, the notification card                   |
 | `confirm.js`           | the yes/no confirm (`confirmDialog`, re-exported by dialogs.js)                  |
 | `toast.js`             | notifications                                                                    |
 | `files.js`             | export and import of the season file                                             |
@@ -100,7 +102,8 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/gameTile.js`    | the state-coded game tile (`tileHtml`), shared by Journal and Bracket; no DOM    |
 | `views/journal.js`     | the Journal's strip with the run's divider, the decision trail's rows; no DOM    |
 | `views/climb.js`       | the Bracket's climb: rungs, trophy, qualifying gauge, the phases' plates; no DOM |
-| `views/picker.js`      | the pickers: `segmentedHtml` (a row of plates), `dropdownHtml`; no DOM           |
+| `views/picker.js`      | the pickers: `segmentedHtml` (a row of plates), `tabsHtml`, `dropdownHtml`       |
+| `views/optionPlate.js` | a choice in a dialog as one plate: its key, tone, line and state (`optionHtml`)  |
 | `views/sectionHub.js`  | a section's hub: its pages' lines (`hubPages`), `sectionHubHtml`; no DOM         |
 | `views/staff.js`       | Staff: the coaches' cards and the upgrades' tiles (`staffHtml`); no DOM          |
 | `views/buyPlate.js`    | the shared buy plate: `plateHtml`, its reason `whyHtml`, the owned `stampHtml`   |
@@ -261,6 +264,29 @@ write templates over as many lines as you like. Put text from the save or the da
   Help is light in light mode. Never turn a single page dark or light in its own
   stylesheet: add a reading page to `READING_PAGES`. High contrast names the same scopes (`a11y.css`;
   `tests/theme.test.js` and `tests/stage.test.js` check both).
+- **The dialogs** (`dialogs.js`, `css/dialogs.css` and, for what stands in one, `css/choices.css`, the last two of the
+  interface's sheets): every dialog is a sheet in
+  the game pages' look: a dark plate with two cut corners (a clip of the dialog, with a rim line along each cut that
+  stays put while the content scrolls), its heading in italic capitals after the gold bar, its close control a 44px
+  square. A game dialog and Settings are dark in both themes and Help alone lightens ("Dark in both themes", above), so
+  the sheet takes every colour from a token. **Settings and Help** share a frame: the title, a row of tabs
+  (`tabsHtml` in `views/picker.js`: the segmented row's plates as a `tablist`; ←, → wrap, Home and End reach the
+  ends, `tabStep`) and the foot stay in view and only the panel scrolls; on a phone the whole sheet scrolls under its
+  foot, since nine tabs would leave the panel no room. Settings groups its rows in plates under a label
+  (`.ssection`); a switch is a slanted track whose on state is the picked plate's gold and a tick, never the purple;
+  Done is its one purple button, and "Back to title screen" stands in a group of its own as a small plate with a red
+  rim and asks before it leaves (`ACTIONS.title`). Help's prose is sentence case at 75 characters a line at most; its
+  short labels keep the display type. **A choice** (the press room's answers, the inbox's options, the huddle's
+  messages, the result's replays) is the option plate (`views/optionPlate.js`, drawn through `optionPlateHtml` in
+  `markup.js`): the number key that picks it (1 to 3; only a numbered plate carries `data-pick`), its tone as a mark
+  and a word (`toneOf` sums the effects up: Helps, Trade-off, Costs; the huddle's is "Advised"), its name, and its
+  consequence line (the effects as chips, or "Nothing changes."). Its state is said in words as well as colour:
+  `open`, `advised` (a gold rim), `chosen` (a thick gold rim, a tick and "Chosen"; not a button: the inbox's answer
+  and the press room's "Your answers") and `off` (a dashed rim and "Not available right now"). A choice never has a
+  clock. **A notification** (`toast.js`) is a dark plate with a cut corner and an edge in its kind's colour; its
+  Undo is the shared small plate, its time stops under the pointer and while the keyboard's focus is in it, the stack
+  grows with the text size, and reduced motion and Fewer flashes show it without its slide or its time bar.
+  `scripts/e2e/dialogs.mjs` checks all of it; `tests/optionPlate.test.js` the plate.
 - **The shared plates** (`css/plates.css`, loaded right after `card.css`): what a game page is built from.
   `.primary` is the purple chevron slab (one a screen); `.secondary` is a dark slanted plate with italic capitals,
   `.secondary.small` a smaller one; a button that cannot be pressed keeps its shape, dimmed (a dashed rim on a
@@ -291,7 +317,7 @@ write templates over as many lines as you like. Put text from the save or the da
   `--t-screen` 260 ms, `--t-flight` 460 ms, `--t-feedback` 600 ms, `--t-reveal` 900 ms, `--t-celebrate` 2 s,
   `--t-hold` 700 ms, the pickers' `--t-pick` 160 ms and `--t-drop` 180 ms, a row's `--t-stagger` 60 ms after the row before, `--ease-game`); use them, never a literal duration. Each screen has `<screen>.css` (what both
   layouts share), `<screen>.full.css` (laptop) and `<screen>.compact.css` (phone), all imported in `main.js` between
-  `theme.css` and `a11y.css` (the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`, the
+  `theme.css` and `a11y.css` (the dialogs are `dialogs.css` and `choices.css`, last, the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`, the
   player profile is `roster-profile.css`, right after `roster.css`, and Home and the hubs are `shell-hubs.css`, right
   after `shell.css`; the Locker room is `lockers.css` (a scene behind the page, a leaning mood board and a card a player) and the title screen `title.css`, the pickers are `picker.css`, the Staff page is `staff.css` (an office behind the page), Tryouts is `tryouts.css`, Gear `gear.css` and Jerseys `jerseys.css`, which takes the Staff page's room rules; the shared plates are `plates.css`, right after `card.css`, so a screen's own sheet can dress one for its place). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
   `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the

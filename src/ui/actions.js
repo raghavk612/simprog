@@ -148,7 +148,13 @@ const ACTIONS = {
   'scout-skip': () => finishAll(),
 
   // Title screen and moving between pages
-  title: click(() => {
+  // Settings' way out. It asks first: the season is saved, but the game on screen is left.
+  title: click(async () => {
+    const leave = await confirmDialog(t('settings.game.exitAsk'), {
+      yes: t('settings.game.exit'),
+      no: t('settings.game.exitNo'),
+    });
+    if (!leave) return;
     if (modal.open) modal.close();
     go('landing');
   }),

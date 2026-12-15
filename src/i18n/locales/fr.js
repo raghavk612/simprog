@@ -1302,6 +1302,10 @@ export default {
         tips: 'Conseils seulement',
         off: 'Désactivé',
       },
+      fileTitle: 'Sauvegarde et crédits',
+      leaveTitle: 'Quitter la saison',
+      exitAsk: 'Revenir à l’écran titre ? Votre saison est sauvegardée.',
+      exitNo: 'Rester',
     },
     controls: {
       intro:
@@ -2193,6 +2197,7 @@ export default {
     none: 'Rien ne change.',
     again: 'Ouvrir la salle de presse',
     waiting: 'Conférence de presse en attente',
+    answers: 'Vos réponses',
   },
   pre: {
     plan: {
@@ -2928,5 +2933,13 @@ export default {
     toPrep: 'Ouvrir Préparation',
     noDays:
       'Il ne reste aucun jour de préparation cette semaine : ce match ne peut qu’être déclaré forfait. La semaine prochaine, jouez d’abord Salle d’étude ou Récupération.',
+  },
+  choice: {
+    chosen: 'Choisie',
+    tone: {
+      up: 'Aide',
+      mixed: 'Compromis',
+      down: 'Coûte',
+    },
   },
 };

@@ -1,0 +1,572 @@
+/* The dialogs, in the game pages' look (plates.css): the sheet every dialog is, its close control and heading, and
+   Settings and Help, two sheets with the same tabs. What stands in a dialog (the option plate, the confirm) and the
+   notifications are choices.css, which follows this file. Loaded last of the interface's sheets, so they dress the
+   shared plates and the pickers for their place in a dialog.
+
+   A game dialog and Settings are dark in both themes; Help alone lightens in light mode (theme.css names it), so every
+   colour here is a token. High contrast and forced colours are in a11y.css ("The dialogs"). */
+
+/* ---- 1. The sheet ----
+   A dark plate with two cut corners, as a panel has (.card). The dialog scrolls, so the cut is a clip of the dialog
+   itself and the rim along each cut is a line that stays put while the content moves (sticky). The phone's bottom
+   sheet and the full-screen profile keep their own square shapes. */
+:is(#modal, dialog.confirm-dlg) {
+  --cut: 16px;
+  --plate-c: var(--tier-gold);
+}
+:is(#modal:not(.sheet, .full), dialog.confirm-dlg) {
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+:is(#modal:not(.sheet, .full), dialog.confirm-dlg)::before,
+:is(#modal:not(.sheet, .full), dialog.confirm-dlg)::after {
+  /* a square in the corner whose diagonal lies along the cut; all of it inside the content's box, so the sheet
+     never scrolls a pixel further for it, and taking no room of its own */
+  --corner: calc(var(--cut) - 2px);
+  content: '';
+  position: sticky;
+  z-index: 3;
+  display: block;
+  width: var(--corner);
+  height: var(--corner);
+  background: var(--plate-rim);
+  pointer-events: none;
+}
+:is(#modal:not(.sheet, .full), dialog.confirm-dlg)::before {
+  top: 0;
+  margin-bottom: calc(-1 * var(--corner));
+  clip-path: polygon(0 100%, 100% 0, 100% 1.5px, 1.5px 100%);
+}
+:is(#modal:not(.sheet, .full), dialog.confirm-dlg)::after {
+  bottom: 0;
+  margin: calc(-1 * var(--corner)) 0 0 auto;
+  clip-path: polygon(100% 0, 0 100%, 0 calc(100% - 1.5px), calc(100% - 1.5px) 0);
+}
+/* The confirm's content hangs out of it nowhere: it is clipped to its plate like any other dialog. */
+dialog.confirm-dlg {
+  overflow: hidden;
+}
+
+/* The close control: a square a finger can find, at the sheet's top corner. */
+.close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--ink-2);
+  font: 400 calc(28px * var(--ts, 1)) / 1 var(--body);
+}
+.close:hover:not(:disabled) {
+  color: var(--ink);
+}
+/* In a sheet that scrolls it stays at the top corner (sticky, taking no room of its own), so a long dialog can be
+   closed from anywhere in it. The bottom sheet and the full-screen profile place their own. */
+#modal:not(.sheet, .full) > .close {
+  position: sticky;
+  margin: 4px 4px -48px auto;
+}
+
+/* The heading: italic capitals after a slanted bar, as a page's title is; its label over it in spaced capitals. */
+.modal-content > h1,
+.settings > h1,
+.handbook > h1,
+.inbox-card > h1,
+.huddle > h1 {
+  position: relative;
+  padding-left: 20px;
+  color: var(--ink);
+  font: italic 800 calc(34px * var(--ts, 1) * var(--ls, 1)) / 1.02 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.modal-content > h1::before,
+.settings > h1::before,
+.handbook > h1::before,
+.inbox-card > h1::before,
+.huddle > h1::before {
+  content: '';
+  position: absolute;
+  /* as tall as the first line, so a heading on two lines keeps the bar's one angle and place */
+  top: 0.06em;
+  left: 4px;
+  width: 8px;
+  height: 0.86em;
+  background: var(--plate-c);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.modal-content .eyebrow {
+  display: block;
+  padding-right: 40px; /* clear of the close control */
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--display);
+  letter-spacing: 0.14em;
+}
+.modal-actions {
+  border-top-color: var(--line);
+}
+/* A long dialog's button rests on the sheet's own plate. */
+.modal-actions.sticky {
+  background: var(--plate);
+}
+
+/* ---- 2. The tabs (views/picker.js tabsHtml): the segmented row's plates as a tablist ----
+   As many to a row as their words allow, so nine tabs, a phone and the largest text size each find their own rows. */
+.pk-tabs {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, calc(var(--tab-min, 116px) * var(--ts, 1) * var(--ls, 1))), 1fr)
+  );
+  gap: 6px 0;
+}
+.pk-tabs > .pk-opt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+/* A count on a tab: a dark plate that reads on the gold of the open tab and on a dark plate alike. */
+.pk-tabs .badge {
+  flex: none;
+  min-width: 20px;
+  padding: 2px 6px;
+  border-radius: 0;
+  background: var(--art-dark);
+  color: var(--art-ink);
+  font: 700 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1.4 var(--body);
+  text-align: center;
+}
+
+/* ---- 3. Settings and Help: two sheets with the same frame ----
+   The title, the tabs and the foot stay in view; only the panel between them scrolls. */
+dialog:has(.settings) {
+  width: min(760px, calc(100vw - 30px));
+  overflow: hidden;
+}
+dialog:has(.handbook) {
+  width: min(860px, calc(100vw - 30px));
+  overflow: hidden;
+}
+dialog:has(:is(.settings, .handbook)) .modal-content {
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+  max-height: 88dvh;
+  padding: 0;
+}
+:is(.settings, .handbook) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 24px 32px 18px;
+}
+:is(.settings, .handbook) > h1 {
+  margin: 6px 0 16px;
+}
+:is(.spanel, .rule-panel) {
+  flex: 1 1 auto;
+  min-height: 120px;
+  margin-top: 12px;
+  padding: 2px 10px 4px 2px;
+  overflow-y: auto;
+}
+:is(.spanel, .rule-panel):focus-visible {
+  outline-offset: -2px;
+}
+:is(.sdone, .rule-nav) {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.sdone {
+  justify-content: flex-end;
+}
+.rule-nav {
+  justify-content: space-between;
+}
+
+/* Settings: each group of rows is a plate under its label. */
+.ssection {
+  margin-top: 16px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.ssection:first-child {
+  margin-top: 4px;
+}
+.ssection > h3 {
+  position: relative;
+  margin: 0 -16px;
+  padding: 10px 16px 9px 30px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font: italic 800 calc(17px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.ssection > h3::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 16px;
+  width: 6px;
+  background: var(--plate-c);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.hint {
+  margin: 10px 0 2px;
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1)) !important;
+  line-height: 1.5;
+}
+.srow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ssection > .srow:last-child,
+.spanel > .srow:last-of-type {
+  border-bottom: 0;
+}
+.srow.block {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.srow.block > .stext {
+  flex: 1 1 60%;
+}
+.srow.dim {
+  opacity: 0.5;
+}
+.stext {
+  flex: 1;
+  min-width: 0;
+}
+.stext label,
+.slabel {
+  display: block;
+  margin: 0;
+  color: var(--ink);
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+  font-weight: 700;
+  line-height: 1.35;
+}
+.stext small {
+  display: block;
+  max-width: 72ch;
+  margin-top: 3px;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.45;
+}
+.readout {
+  align-self: flex-start;
+  min-width: 62px;
+  padding: 5px 10px;
+  border: 1px solid var(--line-2);
+  color: var(--ink);
+  font: 700 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  text-align: center;
+}
+.srow input[type='range'] {
+  width: 100%;
+  min-height: 32px;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--sec-team);
+}
+.range-ends {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  color: var(--ink-2);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+/* The switch: a slanted track with a slanted knob. On is the gold of a picked plate and a tick, never the purple. */
+.switch {
+  --sw-skew: skewX(calc(-1 * atan(var(--slant))));
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  width: 58px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid transparent; /* forced colours draw it */
+  border-radius: 0;
+  background: none;
+}
+.switch::before {
+  content: '';
+  position: absolute;
+  inset: -2px 2px;
+  z-index: -1;
+  border: 2px solid var(--line-2);
+  background: var(--panel-3);
+  transform: var(--sw-skew);
+  transition:
+    background-color var(--t-hover),
+    border-color var(--t-hover);
+}
+/* a finger's 44px, whatever the track's size */
+.switch::after {
+  content: '';
+  position: absolute;
+  inset: -8px -2px;
+}
+.switch span {
+  position: absolute;
+  top: 3px;
+  left: 7px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 22px;
+  border-radius: 0;
+  background: var(--ink-2);
+  color: var(--sec-team-ink);
+  font: 900 calc(13px) / 1 var(--body);
+  transform: var(--sw-skew);
+  transition: transform var(--t-pick) var(--ease-game);
+}
+.switch[aria-checked='true']::before {
+  border-color: color-mix(in srgb, var(--sec-team) 55%, var(--ink));
+  background: var(--sec-team);
+}
+.switch[aria-checked='true'] span {
+  background: var(--sec-team-ink);
+  color: var(--sec-team);
+  transform: translateX(22px) var(--sw-skew);
+}
+.switch[aria-checked='true'] span::after {
+  content: '✓';
+}
+/* A key to rebind: a key cap. While it waits for a key its rim is gold and it says so. */
+.keycap {
+  min-width: 92px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid var(--line-2);
+  border-bottom-width: 4px;
+  border-radius: 0;
+  background: var(--plate-btn);
+  color: var(--ink);
+  font: 700 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+}
+.keycap:hover:not(:disabled) {
+  background: var(--plate-btn-lit);
+}
+.keycap.listening {
+  border-color: var(--tier-gold);
+  border-style: dashed;
+}
+/* A choice with a sample (the font, the language): a plate; the chosen one has the gold edge and a tick. */
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(150px * var(--ts, 1))), 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 12px 0;
+}
+.choice-grid.three {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(170px * var(--ts, 1))), 1fr));
+}
+.choice-card {
+  display: block;
+  min-height: 60px;
+  padding: 11px 14px;
+  border: 2px solid var(--line-2);
+  border-left-width: 5px;
+  border-radius: 0;
+  background: var(--plate-btn);
+  color: var(--ink);
+  text-align: left;
+}
+.choice-card:hover:not(:disabled) {
+  background: var(--plate-btn-lit);
+}
+.choice-card.selected {
+  border-color: var(--tier-gold);
+  background: var(--selected-bg);
+}
+.choice-card.selected .choice-name::before {
+  content: '✓ ';
+}
+.choice-name {
+  display: block;
+  font: 700 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+}
+.choice-sample {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+}
+.sfooter {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.statement {
+  max-width: 80ch;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--line-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1)) !important;
+  line-height: 1.6 !important;
+}
+/* The save file and the credits side by side; the way out apart from them, under its own label, a smaller plate. */
+.game-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 0;
+}
+.sleave {
+  margin-top: 28px;
+}
+
+/* Help: what is read. Prose in sentence case at a readable measure; the short labels keep the display type. */
+.handbook {
+  --tab-min: 140px; /* nine tabs: five and four on a laptop */
+}
+.rule-panel > h2 {
+  position: relative;
+  margin: 4px 0 10px;
+  padding-left: 16px;
+  color: var(--ink);
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rule-panel > h2::before {
+  content: '';
+  position: absolute;
+  top: 0.08em;
+  bottom: 0.08em;
+  left: 3px;
+  width: 6px;
+  background: var(--plate-c);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.modal-content .rule-panel > h3 {
+  margin: 18px 0 6px;
+  color: var(--ink-2);
+  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.modal-content .rule-panel p {
+  max-width: 75ch;
+  margin: 10px 0 0;
+  color: var(--ink);
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.6;
+  text-transform: none;
+}
+.modal-content .rule-panel .rule-lead {
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  font-weight: 600;
+  line-height: 1.45;
+}
+.modal-content .rule-panel .muted {
+  color: var(--ink-2);
+}
+.rule-panel .rule-list {
+  max-width: 75ch;
+  margin-inline: 0;
+}
+.rule-dots {
+  display: flex;
+  gap: 6px;
+}
+.rule-dots i {
+  width: 8px;
+  height: 8px;
+  background: var(--panel-3);
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.rule-dots i.on {
+  width: 22px;
+  background: var(--tier-gold);
+}
+
+/* ---- 4. A phone ---- */
+:root[data-mode='compact'] :is(.settings, .handbook) {
+  padding: 20px 14px 14px;
+}
+:root[data-mode='compact'] .srow {
+  flex-wrap: wrap;
+}
+:root[data-mode='compact'] .ssection {
+  padding: 0 12px;
+}
+:root[data-mode='compact'] .ssection > h3 {
+  margin: 0 -12px;
+  padding-left: 26px;
+}
+:root[data-mode='compact'] .ssection > h3::before {
+  left: 12px;
+}
+/* A phone has no room to hold the title and the tabs still (nine tabs, or four at the largest text size, would leave
+   the panel none): the whole sheet scrolls under its foot, which stays. */
+:root[data-mode='compact'] :is(.settings, .handbook) {
+  overflow-y: auto;
+}
+:root[data-mode='compact'] :is(.spanel, .rule-panel) {
+  flex: none;
+  min-height: 0;
+  padding-right: 2px;
+  overflow: visible;
+}
+:root[data-mode='compact'] :is(.sdone, .rule-nav) {
+  position: sticky;
+  bottom: -14px;
+  z-index: 2;
+  margin-inline: -14px;
+  padding: 10px 14px 12px;
+  background: var(--plate);
+}
+:root[data-mode='compact'] .handbook {
+  --tab-min: 80px; /* three to a row, two at the largest text size */
+}
+/* The tabs already say which topic is open; the foot keeps its two buttons. */
+:root[data-mode='compact'] .rule-dots {
+  display: none;
+}
+:root[data-mode='compact'] .rule-nav {
+  flex-wrap: wrap;
+}
+/* A row's words keep a readable width: beside them the switch, or under them where the text is large. */
+:root[data-mode='compact'] .stext {
+  flex: 1 1 calc(180px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .modal-content > h1,
+:root[data-mode='compact'] .settings > h1,
+:root[data-mode='compact'] .handbook > h1,
+:root[data-mode='compact'] .inbox-card > h1,
+:root[data-mode='compact'] .huddle > h1 {
+  /* no wider than a phone has room for a long word, at the largest text size too */
+  font-size: clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 9vw, calc(28px * var(--ts, 1) * var(--ls, 1)));
+}

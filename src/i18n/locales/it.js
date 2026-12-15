@@ -1294,6 +1294,10 @@ export default {
         tips: 'Solo consigli',
         off: 'Disattivati',
       },
+      fileTitle: 'Salvataggio e crediti',
+      leaveTitle: 'Lascia la stagione',
+      exitAsk: 'Tornare alla schermata iniziale? La stagione è salvata.',
+      exitNo: 'Resta',
     },
     controls: {
       intro:
@@ -2155,6 +2159,7 @@ export default {
     none: 'Non cambia nulla.',
     again: 'Apri la sala stampa',
     waiting: 'Conferenza stampa in attesa',
+    answers: 'Le tue risposte',
   },
   pre: {
     plan: {
@@ -2884,5 +2889,13 @@ export default {
     toPrep: 'Apri Preparazione',
     noDays:
       'Non restano giorni di preparazione questa settimana: questa partita può solo essere data per persa. La prossima settimana gioca per prima Sala studio o Recupero.',
+  },
+  choice: {
+    chosen: 'Scelta',
+    tone: {
+      up: 'Aiuta',
+      mixed: 'Compromesso',
+      down: 'Costa',
+    },
   },
 };

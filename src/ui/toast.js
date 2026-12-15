@@ -14,6 +14,8 @@ import { ToastHold } from './toastHold.js';
 // During a live game (or a replay) notifications wait, except errors and `now` ones, which show in a corner kept free
 // of the score, the drawers and the controls (theme.css). They come out at the next quarter break (releaseToasts from
 // playback.js) or when the game ends; ones already on screen at tip-off wait as well.
+const RESUME_MIN_MS = 900,
+  OUT_MS = 260; // the card's exit (css/choices.css toast-out)
 const hold = new ToastHold(),
   isLive = () => document.body.classList.contains('live-match');
 let wasLive = false;
@@ -62,7 +64,7 @@ export function notify(msg, opt = {}) {
             </div>`
           : ''
       }
-      ${opt.action ? `<button type="button" class="text-button small toast-act">${esc(opt.action.label)}</button>` : ''}
+      ${opt.action ? `<button type="button" class="secondary small toast-act">${esc(opt.action.label)}</button>` : ''}
     </div>
     <button type="button" class="toast-close" aria-label="${esc(t('toast.dismiss'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><i class="toast-timer" aria-hidden="true"></i>`;
   const kill = () => {
@@ -72,21 +74,32 @@ export function notify(msg, opt = {}) {
     setTimeout(() => {
       card.remove();
       if (!box.children.length && box.hidePopover && box.matches(':popover-open')) box.hidePopover();
-    }, 260);
+    }, OUT_MS);
   };
+  // The card's time stops while the pointer is over it or the keyboard's focus is in it (on Undo, say), and runs on
+  // from where it stopped, never for less than RESUME_MIN_MS.
   let left = ms,
     start = Date.now(),
-    timer = setTimeout(kill, left);
-  card.addEventListener('mouseenter', () => {
+    timer = setTimeout(kill, left),
+    held = false;
+  const holdCard = () => {
+    if (held) return;
+    held = true;
     clearTimeout(timer);
     left -= Date.now() - start;
     card.classList.add('hold');
-  });
-  card.addEventListener('mouseleave', () => {
+  };
+  const releaseCard = () => {
+    if (!held || card.matches(':hover') || card.contains(document.activeElement)) return;
+    held = false;
     start = Date.now();
     card.classList.remove('hold');
-    timer = setTimeout(kill, Math.max(900, left));
-  });
+    timer = setTimeout(kill, Math.max(RESUME_MIN_MS, left));
+  };
+  card.addEventListener('mouseenter', holdCard);
+  card.addEventListener('mouseleave', releaseCard);
+  card.addEventListener('focusin', holdCard);
+  card.addEventListener('focusout', () => setTimeout(releaseCard, 0)); // once focus has landed elsewhere
   card.querySelector('.toast-close').addEventListener('click', e => {
     e.stopPropagation();
     clearTimeout(timer);

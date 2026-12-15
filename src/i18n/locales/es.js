@@ -1287,6 +1287,10 @@ export default {
         tips: 'Solo consejos',
         off: 'Desactivado',
       },
+      fileTitle: 'Archivo de guardado y créditos',
+      leaveTitle: 'Salir de la temporada',
+      exitAsk: '¿Volver a la pantalla de título? Tu temporada queda guardada.',
+      exitNo: 'Quedarme',
     },
     controls: {
       intro:
@@ -2137,6 +2141,7 @@ export default {
     none: 'No cambia nada.',
     again: 'Abrir la sala de prensa',
     waiting: 'Rueda de prensa pendiente',
+    answers: 'Tus respuestas',
   },
   pre: {
     plan: {
@@ -2863,5 +2868,13 @@ export default {
     toPrep: 'Abrir Preparación',
     noDays:
       'No quedan días de preparación esta semana, así que este partido solo puede darse por perdido. La próxima semana, juega primero Sala de estudio o Recuperación.',
+  },
+  choice: {
+    chosen: 'Elegida',
+    tone: {
+      up: 'Ayuda',
+      mixed: 'A cambio',
+      down: 'Cuesta',
+    },
   },
 };

@@ -6,7 +6,7 @@ import * as E from '../../engine.js';
 import { reasonText, logText, explanationText } from '../../narrative.js';
 import { state, ui } from '../store.js';
 import { weekSnapshot, whatChanged } from '../../recap.js';
-import { html, esc, shot, btn } from '../markup.js';
+import { html, esc, shot, btn, optionPlateHtml } from '../markup.js';
 import { show } from '../dialogs.js';
 import { modal } from '../page.js';
 import { avatar } from '../avatar.js';
@@ -46,7 +46,15 @@ function highlightStrip(r, index) {
       ${list
         .map((h, n) => {
           const kind = t(`hl.kind.${h.kind}`);
-          return `<button class="choice hl-card ${h.kind}" data-action="replay" data-index="${index}" data-event="${h.i}" aria-label="${esc(t('hl.watch', { player: h.player, kind, home: h.home, away: h.away }))}"><i class="hl-rank" aria-hidden="true">${n + 1}</i><span class="hl-body"><em class="hl-tag">${esc(kind)}</em><strong>${esc(h.player)}</strong><span>${esc(h.points ? shot(h.shot) : t(`hl.def.${h.kind}`))}</span></span><b class="hl-score" aria-hidden="true">${esc(up(t('game.kangs')))} ${h.home}–${h.away}</b></button>`;
+          return optionPlateHtml({
+            name: h.player,
+            tone: { kind: h.kind, text: kind },
+            lead: `<i class="hl-rank" aria-hidden="true">${n + 1}</i>`,
+            quote: h.points ? shot(h.shot) : t(`hl.def.${h.kind}`),
+            end: `<b class="hl-score" aria-hidden="true">${esc(up(t('game.kangs')))} ${h.home}–${h.away}</b>`,
+            attrs: `data-action="replay" data-index="${index}" data-event="${h.i}" aria-label="${esc(t('hl.watch', { player: h.player, kind, home: h.home, away: h.away }))}"`,
+            cls: `hl-card ${h.kind}`,
+          });
         })
         .join('')}
     </div>`;
@@ -146,9 +154,14 @@ export function result(index) {
         <h3>${t('result.defining')}</h3>
         ${r.events
           .slice(-5)
-          .map(
-            (e, i) =>
-              `<button class="choice" data-action="replay" data-index="${index}" data-event="${r.events.length - 5 + i}"><strong>${esc(e.player)} · ${e.points ? `+${e.points}` : esc(t(`outcome.${e.plays?.[0]?.outcome || 'miss'}`))}</strong><span>${esc(explanationText(e))}${e.shotChance ? ` ${t('result.shotQuality', { n: e.shotChance })}` : ''}</span><b aria-hidden="true">▶</b></button>`,
+          .map((e, i) =>
+            optionPlateHtml({
+              name: `${e.player} · ${e.points ? `+${e.points}` : t(`outcome.${e.plays?.[0]?.outcome || 'miss'}`)}`,
+              quote: `${explanationText(e)}${e.shotChance ? ` ${t('result.shotQuality', { n: e.shotChance })}` : ''}`,
+              end: '<b class="op-play" aria-hidden="true">▶</b>',
+              attrs: `data-action="replay" data-index="${index}" data-event="${r.events.length - 5 + i}"`,
+              cls: 'op-replay',
+            }),
           )
           .join('')}
         <h3>${t('result.why')}</h3>

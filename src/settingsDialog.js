@@ -1,4 +1,6 @@
-// Settings dialog: controls, sound, accessibility and language. Every change applies immediately and is saved.
+// Settings dialog: controls, sound, accessibility, language and the game's own (the save file, the way out), as a
+// sheet with a row of tabs (ui/views/picker.js tabsHtml) over groups of rows; ui/css/dialogs.css draws it. Every change
+// applies immediately and is saved.
 import { t, tu, LANGUAGES, getLanguage, setLanguage } from './i18n/index.js';
 import { GRAPHICS_LEVELS, PLAYER_MODELS } from './graphics.js';
 import {
@@ -21,7 +23,7 @@ import {
 import { SOUND_KEYS, preview } from './audio.js';
 import { ACTIONS, DEFAULT_KEYS, loadKeys, saveKeys, keyLabel, findConflict } from './keys.js';
 import { announce } from './a11y.js';
-import { segmentedHtml } from './ui/views/picker.js';
+import { segmentedHtml, tabsHtml, tabStep } from './ui/views/picker.js';
 const esc = s =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -55,7 +57,7 @@ const rangeRow = (key, label, desc, value, { min, max, step, low, high, text }) 
   `<div class="srow block"><div class="stext"><label for="s-${key}">${esc(label)}</label><small id="d-${key}">${esc(desc)}</small></div><output class="readout" id="o-${key}" for="s-${key}">${esc(text(value))}</output><input type="range" id="s-${key}" min="${min}" max="${max}" step="${step}" value="${value}" aria-describedby="d-${key}" aria-valuetext="${esc(text(value))}" data-s-range="${key}" data-fk="range:${key}"><div class="range-ends"><span>${esc(low)}</span><span>${esc(high)}</span></div></div>`;
 const section = (title, body) => `<section class="ssection"><h3>${esc(title)}</h3>${body}</section>`;
 const resetButton = (act, label) =>
-  `<div class="sfooter"><button type="button" class="secondary" data-s-act="${act}" data-fk="act:${act}">↺ ${esc(label)}</button></div>`;
+  `<div class="sfooter"><button type="button" class="secondary small" data-s-act="${act}" data-fk="act:${act}">↺ ${esc(label)}</button></div>`;
 
 export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
   let tab = isTouchOnly() ? 'sound' : 'controls',
@@ -70,7 +72,12 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
         on = listening === a;
       return `<div class="srow"><div class="stext"><span class="slabel">${esc(name)}</span></div><button type="button" class="keycap${on ? ' listening' : ''}" data-s-bind="${a}" data-fk="bind:${a}" aria-label="${esc(t('settings.controls.rebind', { action: name, key: keyLabel(keys[a]) }))}">${on ? esc(t('settings.controls.pressKey')) : esc(keyLabel(keys[a]))}</button></div>`;
     }).join('');
-    return `<p class="hint">${esc(t('settings.controls.intro'))}</p>${rows}${resetButton('reset-keys', t('settings.controls.resetDefaults'))}`;
+    return (
+      section(
+        t('settings.tabs.controls'),
+        `<p class="hint">${esc(t('settings.controls.intro'))}</p>${rows}`,
+      ) + resetButton('reset-keys', t('settings.controls.resetDefaults'))
+    );
   }
   function soundPanel() {
     const s = getSound(),
@@ -114,7 +121,7 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
             s.commentary,
             s.muted,
           ) +
-          `<div class="srow"><div class="stext"><span class="slabel">${esc(t('settings.sound.testSound'))}</span><small>${esc(t('settings.sound.testSoundDesc'))}</small></div><button type="button" class="small" data-s-act="test-sound" data-fk="act:test-sound">▶ ${esc(t('settings.sound.play'))}</button></div>`,
+          `<div class="srow"><div class="stext"><span class="slabel">${esc(t('settings.sound.testSound'))}</span><small>${esc(t('settings.sound.testSoundDesc'))}</small></div><button type="button" class="secondary small" data-s-act="test-sound" data-fk="act:test-sound">▶ ${esc(t('settings.sound.play'))}</button></div>`,
       ) +
       section(
         t('settings.sound.individual'),
@@ -245,11 +252,12 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
       `<p class="hint">${esc(t('settings.language.desc'))}</p><div class="choice-grid">${cards}</div>`,
     );
   }
-  // Everything that used to sit in the top bar: appearance, the save file, credits and the way out.
+  // Everything that used to sit in the top bar: appearance, the save file, credits and the way out. The way out
+  // stands apart and lighter than the rest (a small plate with a red rim), and asks before it leaves (actions.js).
   function gamePanel() {
     const a = getA11y(),
-      row = (action, label) =>
-        `<button type="button" class="secondary" data-action="${action}">${esc(label)}</button>`;
+      row = (action, label, cls = 'secondary') =>
+        `<button type="button" class="${cls}" data-action="${action}">${esc(label)}</button>`;
     return (
       section(
         t('settings.tabs.game'),
@@ -265,20 +273,33 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
             t('settings.game.tipsDesc'),
             getPrefs().tips,
             TIP_LEVELS.map(v => [v, t(`settings.game.tipsOptions.${v}`)]),
-          ) +
-          `<div class="game-actions">${row('export', t('top.export'))}${row('credits', t('side.credits'))}${row('title', t('settings.game.exit'))}</div>`,
-      ) + `<p class="statement">${esc(t('side.footerNote'))}</p>`
+          ),
+      ) +
+      section(
+        t('settings.game.fileTitle'),
+        `<div class="game-actions">${row('export', t('top.export'))}${row('credits', t('side.credits'))}</div>`,
+      ) +
+      `<section class="ssection sleave"><h3>${esc(t('settings.game.leaveTitle'))}</h3><div class="game-actions">${row('title', t('settings.game.exit'), 'secondary danger small')}</div></section>` +
+      `<p class="statement">${esc(t('side.footerNote'))}</p>`
     );
   }
   function html() {
     const list = tabs(),
       count = activeA11yCount();
-    const bar = list
-      .map(
-        id =>
-          `<button type="button" role="tab" id="tab-${id}" aria-selected="${tab === id}" aria-controls="panel-${id}" tabindex="${tab === id ? 0 : -1}" data-s-tab="${id}" data-fk="tab:${id}">${esc(t(`settings.tabs.${id}`))}${id === 'accessibility' && count ? `<span class="badge" aria-label="${esc(t('settings.activeCount', { n: count }))}">${count}</span>` : ''}</button>`,
-      )
-      .join('');
+    const bar = tabsHtml({
+      label: t('settings.title'),
+      selected: `tab-${tab}`,
+      tabs: list.map(id => ({
+        id: `tab-${id}`,
+        label: t(`settings.tabs.${id}`),
+        controls: `panel-${id}`,
+        attrs: `data-s-tab="${id}" data-fk="tab:${id}"`,
+        badge:
+          id === 'accessibility' && count
+            ? { text: count, label: t('settings.activeCount', { n: count }) }
+            : null,
+      })),
+    });
     const panel = {
       controls: controlsPanel,
       sound: soundPanel,
@@ -286,14 +307,18 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
       language: languagePanel,
       game: gamePanel,
     }[tab]();
-    return `<div class="settings"><span class="eyebrow">${esc(tu('settings.eyebrow'))}</span><h1>${esc(t('settings.title'))}</h1><div class="tabs" role="tablist" aria-label="${esc(t('settings.title'))}">${bar}</div><div class="spanel" role="tabpanel" id="panel-${tab}" aria-labelledby="tab-${tab}" tabindex="0">${panel}</div><div class="sdone"><button type="button" class="primary" data-s-act="done" data-fk="act:done">${esc(t('settings.done'))}</button></div></div>`;
+    return `<div class="settings"><span class="eyebrow">${esc(tu('settings.eyebrow'))}</span><h1>${esc(t('settings.title'))}</h1>${bar}<div class="spanel" role="tabpanel" id="panel-${tab}" aria-labelledby="tab-${tab}" tabindex="0">${panel}</div><div class="sdone"><button type="button" class="primary" data-s-act="done" data-fk="act:done">${esc(t('settings.done'))}</button></div></div>`;
   }
   function render(focus) {
-    const scroll = modal.querySelector('.spanel')?.scrollTop || 0,
+    // what scrolls is the panel on a laptop and the whole sheet on a phone (css/dialogs.css): both keep their place
+    const SCROLLERS = ['.spanel', '.settings'],
+      scroll = SCROLLERS.map(sel => modal.querySelector(sel)?.scrollTop || 0),
       key = focus ?? document.activeElement?.dataset?.fk;
     show(html());
-    const panel = modal.querySelector('.spanel');
-    if (panel) panel.scrollTop = scroll;
+    SCROLLERS.forEach((sel, i) => {
+      const el = modal.querySelector(sel);
+      if (el) el.scrollTop = scroll[i];
+    });
     if (key) modal.querySelector(`[data-fk="${CSS.escape(key)}"]`)?.focus({ preventScroll: false });
   }
   function stopListening() {
@@ -452,13 +477,7 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
     const tabEl = e.target.closest?.('[data-s-tab]');
     if (!tabEl || !modal.contains(tabEl)) return;
     const list = tabs(),
-      i = list.indexOf(tabEl.dataset.sTab),
-      next = {
-        ArrowRight: (i + 1) % list.length,
-        ArrowLeft: (i - 1 + list.length) % list.length,
-        Home: 0,
-        End: list.length - 1,
-      }[e.key];
+      next = tabStep(e.key, list.indexOf(tabEl.dataset.sTab), list.length);
     if (next === undefined) return;
     e.preventDefault();
     tab = list[next];

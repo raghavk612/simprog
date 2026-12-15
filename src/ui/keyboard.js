@@ -9,7 +9,8 @@ import { setSpeed } from './playback.js';
 import { modal, $ } from './page.js';
 import { setCamera } from './shell.js';
 import { openSettings, toggleSound } from './dialogs.js';
-import { rules } from './handbook.js';
+import { rules, RULE_TAB_COUNT } from './handbook.js';
+import { tabStep } from './views/picker.js';
 import { demo, demoJump, demoClose } from './demo.js';
 import { demoKey } from './fastsim.js';
 import { lessonHoldsKeys } from './tutorial.js';
@@ -35,12 +36,17 @@ export function onShortcut(e) {
   const tg = e.target;
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tg?.tagName) || tg?.isContentEditable) return;
   if (lessonHoldsKeys()) return;
-  // Help's tabs follow the arrow keys.
+  // Help's tabs follow ← and → from anywhere in the dialog, and Home and End from a tab (elsewhere they scroll).
   const rulesTab = modal.open ? modal.querySelector('[data-rules-tab]') : null;
-  if (rulesTab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
-    e.preventDefault();
-    rules(+rulesTab.dataset.rulesTab + (e.key === 'ArrowRight' ? 1 : -1));
-    return;
+  if (rulesTab) {
+    const onTab = !!tg?.closest?.('[role="tab"]'),
+      arrow = e.key === 'ArrowRight' || e.key === 'ArrowLeft',
+      next = onTab || arrow ? tabStep(e.key, +rulesTab.dataset.rulesTab, RULE_TAB_COUNT) : undefined;
+    if (next !== undefined) {
+      e.preventDefault();
+      rules(next);
+      return;
+    }
   }
   if (modal.open) return;
   if (demo && e.code === 'KeyJ') {

@@ -1270,6 +1270,10 @@ export default {
         tips: 'ヒントのみ',
         off: 'オフ',
       },
+      fileTitle: 'セーブデータとクレジット',
+      leaveTitle: 'シーズンを離れる',
+      exitAsk: 'タイトル画面に戻りますか？シーズンは保存されています。',
+      exitNo: '続ける',
     },
     controls: {
       intro:
@@ -2096,6 +2100,7 @@ export default {
     none: '変化はありません。',
     again: '記者会見室を開く',
     waiting: '記者会見が待っています',
+    answers: 'あなたの回答',
   },
   pre: {
     plan: {
@@ -2802,5 +2807,13 @@ export default {
     toPrep: '準備を開く',
     noDays:
       '今週は準備日が残っていないため、この試合は没収にするしかありません。来週はまず自習室か回復を使いましょう。',
+  },
+  choice: {
+    chosen: '選択済み',
+    tone: {
+      up: 'プラス',
+      mixed: '一長一短',
+      down: 'マイナス',
+    },
   },
 };
