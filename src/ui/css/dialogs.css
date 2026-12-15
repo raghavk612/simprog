@@ -395,13 +395,13 @@ dialog:has(:is(.settings, .handbook)) .modal-content {
 /* A choice with a sample (the font, the language): a plate; the chosen one has the gold edge and a tick. */
 .choice-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(150px * var(--ts, 1))), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(150px * var(--ts, 1) * var(--ls, 1))), 1fr));
   gap: 10px;
   width: 100%;
   margin: 12px 0;
 }
 .choice-grid.three {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(170px * var(--ts, 1))), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(170px * var(--ts, 1) * var(--ls, 1))), 1fr));
 }
 .choice-card {
   display: block;

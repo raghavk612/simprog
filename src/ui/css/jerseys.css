@@ -359,6 +359,13 @@
   color: color-mix(in srgb, var(--art-ink) 90%, transparent);
   font: 500 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.4 var(--body);
 }
+/* The line is about the arrow keys, which a touch screen does not have: a kit's own plate already says Wear. It
+   still describes the wall (aria-describedby reads a hidden line). */
+@media (hover: none) {
+  .jk-hint {
+    display: none;
+  }
+}
 .jk-note {
   padding-top: 10px;
   border-top: var(--jk-rule);

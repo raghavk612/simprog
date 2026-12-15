@@ -150,21 +150,19 @@
     gap: 4px;
   }
 
-  /* The tape: a box that scrolls, "How the model works" beside its heading. */
+  /* The tape: a box that scrolls, "How the model works" beside its heading. It scrolls, so its plate is flat (a
+     ::before would scroll away with the rows): the panel's colours, no cut corners, as plates.css does for a table's
+     wrap. */
   :root[data-mode='compact'] .gd-ready {
     grid-area: 2 / 1 / 4 / 2;
     z-index: 1;
     min-block-size: calc(104px * var(--ts, 1));
     padding: 8px 14px;
+    border: 1px solid var(--plate-rim);
+    background: var(--plate);
     overflow: hidden auto;
     contain: size;
     overscroll-behavior-y: auto; /* at its end the page scrolls on */
-  }
-  /* It scrolls, so its plate is flat (a ::before would scroll away with the rows): the panel's colours, no cut
-     corners, as plates.css does for a table's wrap. */
-  :root[data-mode='compact'] .gd-ready {
-    border: 1px solid var(--plate-rim);
-    background: var(--plate);
   }
   :root[data-mode='compact'] .gd-ready::before,
   :root[data-mode='compact'] .gd-ready::after {

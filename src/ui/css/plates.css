@@ -3,7 +3,7 @@
 
    1. The way forward (.primary): the purple chevron slab, on every layout. One a screen.
    2. Any other button (.secondary): a dark slanted plate with italic capitals.
-   3. The buy plate (.sf-buy, markup views/staff.js plateHtml): the word, the cost on a gold token plate, the reason
+   3. The buy plate (.sf-buy, markup views/buyPlate.js plateHtml): the word, the cost on a gold token plate, the reason
       beside it when it cannot be pressed (.sf-why) and the gold stamp once owned (.sf-stamp). It began on the Staff
       page and keeps its names; Tryouts uses it, and any page that sells something does.
    4. A panel (.card): a dark plate with two cut corners, its heading in italic capitals after a slanted bar, its small

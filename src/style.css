@@ -549,7 +549,6 @@ td {
   background: #191126;
   color: #e8b855;
 }
-
 .win,
 .loss {
   width: 25px;
@@ -565,9 +564,6 @@ td {
   color: var(--ink-3);
 }
 
-.section-title {
-  margin: 30px 0 18px;
-}
 .ending {
   margin-top: 22px;
 }
@@ -786,7 +782,6 @@ dialog {
   .table-wrap {
     max-width: 100%;
   }
-
   .workspace > footer {
     margin: 0 15px;
     font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
@@ -888,7 +883,6 @@ dialog {
   --muted: #a79cb8;
   --border: #ffffff18;
 }
-.card,
 .table-wrap,
 .quick,
 .metrics {
@@ -1271,9 +1265,6 @@ body.live-match .workspace > footer {
   border-top: 2px solid var(--border);
   font-weight: 800;
 }
-.good-text {
-  color: var(--good);
-}
 .warn-text {
   color: var(--bad);
 }
@@ -1364,12 +1355,6 @@ body {
 .eyebrow {
   font-family: var(--display);
   font-weight: 700;
-}
-.card {
-  border-radius: 4px;
-  background: var(--panel);
-  border-color: var(--line);
-  box-shadow: inset 0 1px 0 var(--line);
 }
 .card p {
   line-height: 1.55;
@@ -2457,10 +2442,6 @@ dialog.confirm-dlg {
   padding: 0 18px;
   font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
-.confirm-actions button:focus-visible {
-  outline: 3px solid var(--line-2);
-  outline-offset: 2px;
-}
 @media (max-width: 620px) {
   .confirm-actions button {
     flex: 1 1 100%;
@@ -3278,7 +3259,6 @@ img.opp-badge:not(.ph) {
 .inbox-card {
   display: grid;
   gap: 10px;
-  animation: inbox-in 0.28s ease-out;
 }
 @keyframes inbox-in {
   from {
@@ -3431,7 +3411,6 @@ img.opp-badge:not(.ph) {
   user-select: all;
   overflow-wrap: anywhere;
 }
-
 .code-hint {
   display: block;
   margin: -4px 0 12px;

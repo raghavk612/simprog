@@ -36,6 +36,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `tierGlow.js`          | a Legend card's glow as it appears, at most three times a visit (`tierGlow`)       |
 | `seasonModel.js`       | the season's game tiles, the qualifying gauge, the trail's rows, the rail          |
 | `seasonLink.js`        | a Journal tile lights its row in the trail, and the row its tile (DOM only)        |
+| `screenState.js`       | what a screen remembers of one season outside its save; a new save resets it       |
 | `rail.js`              | the context rail beside Journal, Bracket and Standings, its matchup cards          |
 | `renderKeep.js`        | what `render()` keeps from the DOM: open drawers, tables' side scroll              |
 | `layoutMode.js`        | the layout mode and the way up, on `<html>` as `data-mode` and `data-facing`       |
@@ -339,7 +340,7 @@ write templates over as many lines as you like. Put text from the save or the da
   `theme.css` and `a11y.css` (the dialogs are `dialogs.css` and `choices.css`, last, the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`, the
   player profile is `roster-profile.css`, right after `roster.css`, and Home and the hubs are `shell-hubs.css`, right
   after `shell.css`; the Locker room is `lockers.css` (a scene behind the page, a leaning mood board and a card a player) and the title screen `title.css`, the pickers are `picker.css`, the Staff page is `staff.css` (an office behind the page), Tryouts is `tryouts.css`, Gear `gear.css` and Jerseys `jerseys.css`, which takes the Staff page's room rules; the shared plates are `plates.css`, right after `card.css`, so a screen's own sheet can dress one for its place). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
-  `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the
+  `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate, except a plate's hover colour fade (`--t-hover`, 120 ms, which reduced motion removes). The drawings loop; the
   interface plays once and holds, so no `infinite` in these files. `tests/theme.test.js` checks all of this.
 - **The shared components** (`views/`, drawn by `game.css`, and the card by `card.css`, which loads right after it;
   check them at `/?sheet` in `npm run dev`): a screen builds its panels with `panelHtml` (one button that fills the box
@@ -536,8 +537,9 @@ write templates over as many lines as you like. Put text from the save or the da
   "more entries" (decisions and what happened: an entry the engine logs after the week has turned, a jersey unlocked
   or the season's end, is filed under the game that earned it, `weekOf`; and only a decision makes a row for the game
   still to come), and its secondary plate says "Replay", or "See why" for a forfeit, whose reason stands in the row.
-  The log keeps its newest `E.LOG_MAX` entries, so an old game's plan and budget go with them and are left out, never
-  guessed. The gold "Title run" divider stands before the tile at `E.seasonPlan(s).cut`. Pointing at a tile or
+  The plan is the result's own (`result.plan`, the one in force at the final buzzer: Game day's pick and a sideline
+  change are never logged). The log keeps its newest `E.LOG_MAX` entries, so an old game's budget goes with them and
+  is left out, never guessed, and so does the plan of a result from before it was stored. The gold "Title run" divider stands before the tile at `E.seasonPlan(s).cut`. Pointing at a tile or
   focusing it lights its row, and a row its tile (`seasonLink.js`: the class `.is-lit`, found by `data-game`): it is
   never in `state`, since `render()` rebuilds the page. **The Bracket** is a climb, not a tree: the sim plays only the
   Kangs' own run games, so lines between other schools would be made up. `climbModel` gives the run's games as rungs

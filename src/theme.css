@@ -352,9 +352,6 @@ html.a11y-high-contrast
   --shell-max: 1600px;
   --shell-pad: max(28px, calc((100% - var(--shell-max)) / 2 + 28px));
   --slant: 0.2126;
-  /* The room a page header takes above the content (its band plus the gap under it): pages that fit the screen
-     subtract it. The band is 152px; 176px from 1200px wide, where the render sits in it, unless the screen is short. */
-  --ph-room: 172px;
   /* The inset at the screen's foot (a phone's home indicator): real once index.html asks for viewport-fit=cover, and
      --sat-b stands in for it where the browser reports none (the layout scenarios set it, as --sat-l and --sat-r). */
   --safe-b: max(env(safe-area-inset-bottom, 0px), var(--sat-b, 0px));
@@ -364,11 +361,6 @@ html.a11y-high-contrast
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;
-}
-@media (min-width: 1200px) and (min-height: 821px) {
-  :root {
-    --ph-room: 196px;
-  }
 }
 
 /* ---- base ---- */
@@ -463,14 +455,12 @@ a {
   color: var(--ink-2);
   border-left: 3px solid var(--line-2);
 }
-.card,
 .table-wrap,
 .quick {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 4px;
 }
-.card.purple,
 .purple {
   background: var(--panel-2);
   color: var(--ink);
@@ -1288,13 +1278,9 @@ body.live-match .workspace {
     font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
   }
   /* Docked, the way forward is the shared chevron slab (ui/css/plates.css), 48px tall here, on every page: a page's
-     own (Prep, Game day) as much as the docked next step. Its plate changes colour at once (no transition on the way
-     to play). */
+     own (Prep, Game day) as much as the docked next step. */
   body:not(.live-match) .page-action > .primary {
     --h: 48px;
-  }
-  body:not(.live-match) .page-action > .primary::before {
-    transition: none;
   }
   /* The page keeps the bar's height free at its foot (shell.js measures it into --action-bar-h). */
   body:not(.live-match):has(.page-action) .content {
@@ -1573,13 +1559,8 @@ body:has(#modal[open]) .coach-glow:not(#modal *) {
 .lesson-row button {
   flex: none;
 }
-/* A notification's own action (Undo). */
 
-/* ---- Prep's card board is src/ui/css/prep.css. Why its way forward can't be pressed yet, beside it: ---- */
-.page-why {
-  color: var(--ink-2);
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-}
+/* ---- Prep's card board is src/ui/css/prep.css. ---- */
 
 /* Touch: every small control is at least 44 px tall (the live camera and speed buttons, Help's chapter pills). */
 @media (pointer: coarse), (max-width: 620px) {
@@ -1591,10 +1572,6 @@ body:has(#modal[open]) .coach-glow:not(#modal *) {
 }
 
 /* ---- Team and Season: one job per tab ---- */
-.fit-scroll {
-  max-height: calc(100dvh - 240px - var(--ph-room));
-  overflow: auto;
-}
 /* Sortable column headers (Full stats, Season data): the whole header cell is the button; the sorted one is in
    full ink with an arrow, and aria-sort says the same to a screen reader. */
 th.sortable {
@@ -1682,9 +1659,6 @@ body[data-view='game'] .court-panel {
 @media (max-width: 620px) {
   .content {
     padding: 14px 12px 24px;
-  }
-  .fit-scroll {
-    max-height: none;
   }
 }
 
@@ -1811,7 +1785,6 @@ body[data-view='game'] .court-panel {
   width: 100%;
   margin: 0;
 }
-
 .rail-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1863,8 +1836,6 @@ body[data-view='game'] .court-panel {
 .rail-table li.you .rt-pct {
   color: var(--ink);
 }
-
-/* The Journal and the Bracket are css/season.css. */
 
 /* The empty-state render (art.js emptyArt; a 400 × 300 file shown at half size, sharp on a 2x screen): the Journal's
    scorebook. Decorative; high contrast and forced colours hide it. */
@@ -1924,11 +1895,6 @@ dialog:has(.huddle) .modal-content {
   margin: 0 0 20px;
   color: var(--ink-3);
 }
-.huddle-options {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
 .huddle-icon {
   display: grid;
   place-items: center;
@@ -1970,11 +1936,6 @@ dialog:has(.huddle) .modal-content {
 }
 .huddle-stat .chip {
   margin-left: auto;
-}
-@media (max-width: 520px) {
-  .huddle-options {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* ---- The assistant's advice (views/advice.js) in the timeout huddle and the quarter-break card: the lessons' voice

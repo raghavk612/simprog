@@ -11,11 +11,11 @@
   scrollbar-width: thin;
 }
 :root[data-mode='compact'] .sn-strip > .gt {
-  flex: 0 0 calc(128px * var(--ts, 1));
+  flex: 0 0 calc(128px * var(--ts, 1) * var(--ls, 1));
   scroll-snap-align: center;
 }
 :root[data-mode='compact'] .sn-strip > .gt-next {
-  flex-basis: calc(196px * var(--ts, 1));
+  flex-basis: calc(196px * var(--ts, 1) * var(--ls, 1));
 }
 :root[data-mode='compact'] .sn-run {
   flex: none;

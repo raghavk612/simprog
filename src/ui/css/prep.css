@@ -55,7 +55,7 @@
   --s: calc(var(--h) * var(--slant));
   --kl: 1;
   --kr: 1;
-  --plate: polygon(calc(var(--s) * var(--kl)) 0, 100% 0, calc(100% - var(--s) * var(--kr)) 100%, 0 100%);
+  --pb-shape: polygon(calc(var(--s) * var(--kl)) 0, 100% 0, calc(100% - var(--s) * var(--kr)) 100%, 0 100%);
   --burst: var(--ses, var(--tier-gold));
   position: relative;
   isolation: isolate;
@@ -87,7 +87,7 @@
 .pb-day > .ka-scrim {
   position: absolute;
   inset: -2px;
-  clip-path: var(--plate);
+  clip-path: var(--pb-shape);
 }
 .pb-day::before {
   content: '';
@@ -279,7 +279,7 @@
      prep.compact.css say which), as the days' do */
   --kl: 1;
   --kr: 1;
-  --plate: polygon(calc(var(--s) * var(--kl)) 0, 100% 0, calc(100% - var(--s) * var(--kr)) 100%, 0 100%);
+  --pb-shape: polygon(calc(var(--s) * var(--kl)) 0, 100% 0, calc(100% - var(--s) * var(--kr)) 100%, 0 100%);
   position: relative;
   isolation: isolate;
   display: grid;
@@ -305,7 +305,7 @@
   inset: -2px;
   z-index: -1;
   background: var(--panel-2);
-  clip-path: var(--plate);
+  clip-path: var(--pb-shape);
 }
 .pb-art {
   position: relative;
@@ -602,7 +602,7 @@
   box-shadow:
     inset 0 3px 0 var(--tier-gold),
     inset 0 -3px 0 var(--tier-gold);
-  clip-path: var(--plate);
+  clip-path: var(--pb-shape);
   pointer-events: none;
 }
 @keyframes pb-glow {

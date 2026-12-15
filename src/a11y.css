@@ -711,7 +711,8 @@ button.small,
 .a11y-simple .crest {
   display: none !important;
 }
-.a11y-simple .card,
+/* A panel (.card) is not named here: its plate is its own ::before and ::after (ui/css/plates.css), so a background
+   on the box itself would show in its cut corners. */
 .a11y-simple .quick {
   background: var(--panel-2);
   box-shadow: none;
@@ -2740,12 +2741,11 @@ button.small,
   ) {
   border-style: dashed;
 }
-.a11y-high-contrast .card::before {
-  clip-path: none;
-}
+/* A panel's edge is the box's own 2px white border ("high contrast", above), so its two plates are not drawn: with
+   them the edge was 4px. */
+.a11y-high-contrast .card::before,
 .a11y-high-contrast .card::after {
-  inset: 2px;
-  clip-path: none;
+  display: none;
 }
 .a11y-high-contrast .card > h2::before {
   background: var(--score);

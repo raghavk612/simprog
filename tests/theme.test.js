@@ -693,3 +693,23 @@ test('the chevron slab is drawn once: the docked way forward and the phone’s b
   assert.equal(slabs.length, 1, slabs.join(' | '));
   assert.ok(slabs[0].includes('/plates.css'));
 });
+
+// A panel's plate is its ::before and ::after (plates.css), clipped at two corners: a background on the .card box
+// itself shows as triangles in those corners. High contrast alone draws the box (black, with its white border) and
+// hides the plates.
+test('no accessibility rule paints the .card box itself, apart from high contrast', () => {
+  const found = [];
+  for (const [, sels, body] of rules(withoutForcedColours(a11y)))
+    for (const sel of topLevelSelectors(sels)) {
+      const subject = subjectOf(sel);
+      if (!/\.card(?![\w-])/.test(subject) || /::/.test(subject)) continue;
+      if (/\.a11y-high-contrast\b/.test(sel)) continue;
+      if (/(^|[;\s])background(-color|-image)?\s*:\s*(?!none|transparent)/.test(body))
+        found.push(sel.replace(/\s+/g, ' '));
+    }
+  assert.deepEqual(found, []);
+  assert.match(
+    a11y,
+    /\.a11y-high-contrast \.card::before,\s*\.a11y-high-contrast \.card::after \{\s*display: none;/,
+  );
+});

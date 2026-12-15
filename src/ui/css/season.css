@@ -471,7 +471,7 @@ button.gt-face:hover {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, calc(210px * var(--ts, 1))) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, calc(210px * var(--ts, 1) * var(--ls, 1))) minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px 16px;
   margin: 0;

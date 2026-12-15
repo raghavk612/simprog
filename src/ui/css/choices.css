@@ -434,10 +434,10 @@ button.op:active {
     transform: scaleX(0);
   }
 }
-:is(body.reduced, .a11y-reduced-motion, .a11y-no-flash) :is(.toast-card, .toast-card.out) {
+:is(.a11y-reduced-motion, .a11y-no-flash) :is(.toast-card, .toast-card.out) {
   animation: none;
 }
-:is(body.reduced, .a11y-reduced-motion, .a11y-no-flash) .toast-timer {
+:is(.a11y-reduced-motion, .a11y-no-flash) .toast-timer {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
