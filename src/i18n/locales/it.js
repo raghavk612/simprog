@@ -1836,48 +1836,72 @@ export default {
     entered:
       'Demo per i giudici caricata: una stagione Junior Varsity a metà percorso ({{w}}–{{l}}). La tua stagione salvata non viene toccata.',
     closed: 'Demo chiusa. La tua stagione è tornata.',
-    steps: [
-      {
-        title: 'Dati e calendario reali',
-        body: 'Questa è una simulazione da allenatore dei Lake Washington Kangs: rose e calendario reali di KingCo, con abilità, voti e risultati fittizi. Questa è la Home: quattro pannelli aprono ogni parte del gioco.',
-      },
-      {
-        title: 'Imposta la rotazione',
-        body: 'Scegli cinque titolari. Un giocatore infortunato, stanco o sotto il 2.0 di GPA non può giocare, e il gioco lo segnala.',
-      },
-      {
-        title: 'Guadagna l’allenamento con l’abilità',
-        body: 'Le sessioni di allenamento si sbloccano vincendo un esercizio: tiri da tre, tiri liberi, tempismo o un quiz sulle regole. Nulla si compra.',
-      },
-      {
-        title: 'Allena la partita in diretta',
-        body: 'Studia l’avversario, scegli sistema e ritmo, chiedi timeout e cambia telecamera. Ogni possesso è simulato in base ad abilità, energia, intesa e tattica. Avanti veloce (solo nella demo): simula fino alla prossima decisione, guarda solo i momenti chiave o simula fino alla fine. Il risultato è lo stesso che guardando ogni azione.',
-      },
-      {
-        title: 'Un finale combattuto',
-        body: 'Quarto periodo combattuto (C) ti porta in un ultimo quarto in equilibrio. Simula fino alla prossima decisione (D): gli ultimi due minuti. Chiama un timeout, simula fino all’ultimo possesso, scegli sistema e ritmo per quello e guardalo decidere la partita.',
-      },
-      {
-        title: 'Vedi perché è successo',
-        body: 'Il diario della stagione conserva il tuo registro delle decisioni e le azioni che hanno deciso ogni risultato.',
-      },
-      {
-        title: 'Aperto a tutti',
-        body: 'Impostazioni: audio sintetizzato, correzione dei colori, alto contrasto, dimensione del testo, meno movimento, aiuto al tempismo, tasti personalizzabili e sette lingue.',
-      },
-      {
-        title: 'Fonti e onestà',
-        body: 'Tutte le fonti di dati e le risorse sono citate qui. Statistiche, voti e salute dei giocatori nel gioco sono simulati, mai reali.',
-      },
-      {
-        title: 'Vincere o tornare a casa',
-        body: 'Salta alla serie finale: quattro partite, e una sconfitta chiude la stagione.',
-      },
-    ],
     close: 'Quarto periodo combattuto',
     closeJumped:
       'Un quarto periodo combattuto: Kangs {{home}}, {{opp}} {{away}}, restano {{clock}}. Hai ancora tutti i timeout.',
     noClose: 'Questa stagione dimostrativa non ha un quarto periodo combattuto.',
+    ch: {
+      opening: {
+        title: 'La strada verso il campionato',
+        body: 'Una stagione da allenatore dei Lake Washington Kangs, con un obiettivo: il campionato. Recluta, allena, tieni unita la squadra, guida ogni partita dal vivo e vinci il titolo. Calendario e rose KingCo sono reali; abilità, voti e risultati sono simulati.',
+      },
+      topic: {
+        title: 'Ogni parte del tema',
+        body: 'Ogni parte del tema è un luogo del gioco. Toccane una per aprirla.',
+      },
+      rules: {
+        title: 'Le regole, nel gioco',
+        body: 'Cinque titolari e 160 minuti. Un giocatore infortunato, stremato o sotto la media 2.0 non può giocare, e il gioco lo nomina. Regole scolastiche: cronometro dei 30 secondi, due tiri liberi dal quinto fallo di squadra, fuori con cinque falli. Il manuale (H) e nove brevi lezioni spiegano il resto.',
+      },
+      close: {
+        title: 'Un finale punto a punto',
+        body: 'Un quarto periodo combattuto di questa stagione, uguale ogni volta. Decisione successiva (D) porta agli ultimi due minuti. Chiama un timeout, segui un consiglio del vice, poi guarda l’ultimo possesso e apri «Perché quel tiro?».',
+      },
+      outcomes: {
+        title: 'Più finali possibili',
+        body: 'Ogni partita finisce con la mappa dei tiri e il margine dopo ogni possesso. Le ultime quattro partite sono a eliminazione: mancare la qualificazione, uscire a qualsiasi turno o vincere il titolo.',
+      },
+      built: {
+        title: 'Come è fatto',
+        body: 'JavaScript, Three.js e Vite, con un motore di stagione puro e con seme, testato senza schermo. Ogni fonte di dati e risorsa è citata qui; statistiche, voti e salute dei giocatori sono simulati.',
+      },
+      journey: {
+        title: 'Un percorso ogni settimana',
+        body: 'Preparare, giocare, dopo partita. La Home mostra solo il passo successivo, ogni schermata ha un pulsante viola e ogni costo si vede prima di scegliere.',
+      },
+      access: {
+        title: 'Aperto a tutti',
+        body: 'Prova qui il contrasto elevato o il testo più grande, dal vivo. Le impostazioni (O) hanno anche la correzione dei colori, il movimento ridotto, un aiuto sui tempi, tasti modificabili e sette lingue, e ogni azione è scritta come testo.',
+      },
+      closing: {
+        title: 'Decisioni, con le loro ragioni',
+        body: 'Il diario della stagione conserva ogni decisione e le azioni che hanno deciso ogni risultato: ogni decisione mostra prima il suo costo e ogni risultato ha una ragione da aprire.',
+      },
+    },
+    topic: {
+      recruit: 'Reclutare: provini',
+      develop: 'Sviluppare: albero delle abilità',
+      practice: 'Allenamenti: esercizi',
+      resources: 'Risorse: gettoni',
+      morale: 'Morale: la rosa',
+      challenge: 'Un imprevisto',
+      decisions: 'Decisioni strategiche',
+      title: 'Il campionato',
+    },
+    clock: 'Orologio della presentazione {{time}}. Premi per ripartire da 0:00.',
+    clockWarn: 'Manca 1 min',
+    clockOver: 'Tempo',
+    chapters: 'Capitoli',
+    chapter: 'Capitolo {{n}}: {{title}}',
+    restart: 'Ricomincia la demo',
+    restarted: 'Demo ricominciata: la stessa stagione a metà, al capitolo 1.',
+    end: 'Gioca fino alla fine della stagione',
+    endChampion:
+      'Stagione finita: campioni. La pagella è nel diario della stagione e lo stendardo è appeso in palestra.',
+    endOut:
+      'Stagione finita: eliminati nella corsa al titolo, {{w}}–{{l}}. La pagella è nel diario della stagione.',
+    contrast: 'Contrasto elevato',
+    bigText: 'Testo più grande',
   },
   report: {
     kicker: 'Pagella della stagione',

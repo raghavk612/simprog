@@ -21,12 +21,12 @@ import {
   tabNumber,
 } from '../src/ui/nav.js';
 import { LESSONS } from '../src/ui/lessons.js';
+import { CHAPTERS, TOPIC } from '../src/ui/demoPlan.js';
 
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 const shell = read('../src/ui/shell.js'),
   markup = read('../src/ui/markup.js'),
   actions = read('../src/ui/actions.js'),
-  demoSrc = read('../src/ui/demo.js'),
   lessons = read('../src/ui/lessons.js');
 const pages = Object.values(NAV).flat(),
   hubs = Object.values(HUBS);
@@ -251,10 +251,7 @@ test('the gear shop is wired: every button on it has a handler, and the player p
   assert.match(actions, /el\.id === 'gear-player'/);
 });
 test('the judge demo and the lessons only use screens that exist', () => {
-  const demo = /DEMO_VIEWS = \[([^\]]*)\]/
-    .exec(demoSrc)[1]
-    .match(/'(\w+)'/g)
-    .map(x => x.slice(1, -1));
+  const demo = [...CHAPTERS.map(c => c.view), ...TOPIC.map(p => p.view).filter(Boolean)];
   const tour = [
     ...[...lessons.matchAll(/view (?:===|!==) '(\w+)'/g)].map(m => m[1]),
     ...LESSONS.map(l => l.route).filter(Boolean),

@@ -1,5 +1,5 @@
 import * as E from '../engine.js';
-import { t, list } from '../i18n/index.js';
+import { t } from '../i18n/index.js';
 import { state, data, save, KEY, view, plan, setSaveKey, setState, ui } from './store.js';
 import { stopLessons } from './tutorial.js';
 import { clearPlan } from './screens/prep.js';
@@ -8,34 +8,46 @@ import { notify } from './toast.js';
 import { arena, app, modal } from './page.js';
 import { btn, html, esc, hintJ } from './markup.js';
 import { noteWeek } from './screens/results.js';
-import { resetFast } from './playback.js';
+import { resetFast, simFast } from './playback.js';
+import { showEvent } from './postgame.js';
+import { getA11y, setA11y } from '../settings.js';
 import { demoClose as closeGame, clockText, liveClock } from './fastsim.js';
+import { CHAPTERS, TOPIC, talkClock, slotText, demoEvent, playToEnd } from './demoPlan.js';
 
 // Judge demo: a repeatable mid-season save kept under its own key, so a player's own season is never overwritten.
-// It walks through DEMO_VIEWS (route names), from Home, with the steps in the locales (demo.steps); J jumps to the final
-// run, C to a close fourth quarter (CLOSE_STEP). In a live game the demo adds fast forward (playback.js,
+// Its guide walks the chapters of the 7-minute talk in order (demoPlan.js CHAPTERS, words demo.ch.<id>), from Home:
+// Next and Back, or a chapter's number to jump to it. A chapter opens its screen and, where the talk needs it, its state
+// (the close fourth quarter, the finished game's result). The guide's clock counts the talk from the moment the demo
+// opens (pressing it restarts it at 0:00), quietly amber from the 6:00 warning. Restart rebuilds the same season.
+// J jumps to the final run, C to the close fourth quarter. In a live game the demo adds fast forward (playback.js,
 // views/fastBar.js).
 const DEMOKEY = 'kangs-demo-season-v1';
-const DEMO_TIMES = ['0:00', '0:20', '0:40', '1:00', '1:25', '2:25', '2:45', '3:05', '3:25'];
-const DEMO_VIEWS = ['hub', 'roster', 'practice', 'game', 'game', 'season', 'home', 'data', 'game'];
-const CLOSE_STEP = 4,
-  SETTINGS_STEP = 6;
+const LARGE_TEXT = 1.3; // the accessibility chapter's "Larger text" (Settings' slider goes to 1.8)
+const at = id => CHAPTERS.findIndex(c => c.id === id);
 export let demo = null;
-let realState = null;
-export function enterDemo() {
-  if (demo) return;
-  realState = state;
-  setSaveKey(DEMOKEY);
+let realState = null,
+  ticker = 0;
+
+// The demo season, fresh: the same save every time.
+function freshSeason() {
   setState(E.demoSeason(data));
   try {
     E.autoLineup(state);
   } catch {}
-  demo = { step: 0, hidden: false };
+  ui.auto = false;
   resetFast();
-  stopLessons();
   clearPlan();
   save();
-  go(DEMO_VIEWS[0]);
+}
+export function enterDemo() {
+  if (demo) return;
+  realState = state;
+  setSaveKey(DEMOKEY);
+  demo = { step: 0, hidden: false, clockStart: Date.now() };
+  stopLessons();
+  freshSeason();
+  startTicker();
+  go(CHAPTERS[0].view);
   notify(t('demo.entered', { w: state.wins, l: state.losses }), {
     type: 'success',
     title: t('demo.jumpedTitle'),
@@ -43,6 +55,8 @@ export function enterDemo() {
 }
 export function leaveDemo() {
   demo = null;
+  clearInterval(ticker);
+  ticker = 0;
   resetFast();
   setSaveKey(KEY);
   setState(realState);
@@ -53,10 +67,35 @@ export function exitDemo() {
   go('landing');
   notify(t('demo.closed'), { type: 'info', title: t('demo.jumpedTitle') });
 }
+// The same season again, at chapter 1; the talk clock keeps running (a restart mid-talk is a recovery, not a new talk).
+export function restartDemo() {
+  if (!demo || modal.open) return;
+  arena.clear();
+  freshSeason();
+  demo.step = 0;
+  go(CHAPTERS[0].view);
+  notify(t('demo.restarted'), { type: 'success', title: t('demo.jumpedTitle') });
+}
 export function demoStep(delta) {
-  if (!demo) return;
-  demo.step = Math.max(0, Math.min(DEMO_VIEWS.length - 1, demo.step + delta));
-  if (view !== DEMO_VIEWS[demo.step]) go(DEMO_VIEWS[demo.step]);
+  if (demo) demoGo(demo.step + delta);
+}
+// Opens chapter `i`: its screen, and what the talk needs there.
+export function demoGo(i) {
+  if (!demo || modal.open) return;
+  demo.step = Math.max(0, Math.min(CHAPTERS.length - 1, i));
+  const c = CHAPTERS[demo.step];
+  if (c.land === 'close' && !state.match && !ui.closingMatch) {
+    landClose();
+    return;
+  }
+  if ((c.land === 'close' || c.land === 'result') && (state.match || ui.closingMatch)) {
+    // a game in progress stays the presenter's: the close chapter shows it, the outcomes chapter finishes it
+    if (view !== 'game') go('game');
+    if (c.land === 'result') simFast(true);
+    else render();
+    return;
+  }
+  if (view !== c.view) go(c.view);
   else render();
 }
 // Plays the season on with the same sensible preparation until the final run begins.
@@ -77,6 +116,23 @@ export function demoJump() {
   go('game');
   notify(t('demo.jumped'), { type: 'success', title: t('demo.jumpedTitle') });
 }
+// Plays the rest of the season (as the J jump plays it) and opens the Season journal with its report card.
+export function demoEnd() {
+  if (!demo || !state || modal.open) return;
+  if (state.match || ui.closingMatch) {
+    notify(t('demo.busy'), { type: 'error' });
+    return;
+  }
+  const out = playToEnd(state);
+  if (!out) return;
+  save();
+  arena.clear();
+  go('season');
+  notify(out === 'champion' ? t('demo.endChampion') : t('demo.endOut', { w: state.wins, l: state.losses }), {
+    type: 'success',
+    title: t('demo.jumpedTitle'),
+  });
+}
 // Lands in a close fourth quarter of the demo season, the same every time (fastsim.js demoClose): a fresh copy of the
 // demo save played on to its close game. Whatever the demo had done since it started is replaced, but never a game in
 // progress (as J, it says to finish that first).
@@ -86,6 +142,9 @@ export function demoClose() {
     notify(t('demo.busy'), { type: 'error' }); // as J: a game in progress is the presenter's, never replaced
     return;
   }
+  landClose();
+}
+function landClose() {
   const s = closeGame(data, noteWeek);
   if (!s) {
     notify(t('demo.noClose'), { type: 'error' });
@@ -96,7 +155,7 @@ export function demoClose() {
   ui.auto = false;
   resetFast();
   save();
-  demo.step = CLOSE_STEP;
+  demo.step = at('close');
   go('game');
   const m = state.match;
   notify(
@@ -109,15 +168,106 @@ export function demoClose() {
     { type: 'success', title: t('demo.jumpedTitle') },
   );
 }
+// The topic chapter's links: a part's screen, or the coach's inbox with an unexpected challenge (demoPlan.js demoEvent).
+export function demoTopic(id) {
+  const p = TOPIC.find(x => x.id === id);
+  if (!demo || !p || modal.open) return;
+  if (p.view) {
+    go(p.view);
+    return;
+  }
+  if (state.match || ui.closingMatch || state.finished) {
+    notify(t('demo.busy'), { type: 'error' });
+    return;
+  }
+  state.pendingEvent ??= demoEvent(state);
+  save();
+  showEvent();
+}
+// The accessibility chapter's live toggles: the real settings, so Settings shows the same and a second press undoes it.
+export function demoA11y(kind) {
+  const a = getA11y();
+  if (kind === 'contrast') setA11y({ highContrast: !a.highContrast });
+  else setA11y({ textScale: a.textScale >= LARGE_TEXT ? 1 : LARGE_TEXT });
+  render();
+}
+// The talk clock: pressing it starts the talk again at 0:00.
+export function restartClock() {
+  if (!demo) return;
+  demo.clockStart = Date.now();
+  tick();
+}
+function clockParts() {
+  const c = talkClock(Date.now() - demo.clockStart);
+  return {
+    ...c,
+    note: c.phase === 'warn' ? t('demo.clockWarn') : c.phase === 'over' ? t('demo.clockOver') : '',
+  };
+}
+// Each second the clock's own button is brought up to date; nothing else on the page is redrawn.
+function tick() {
+  const el = document.querySelector('.demo-guide .demo-clock');
+  if (!demo || !el) return;
+  const c = clockParts();
+  el.dataset.phase = c.phase;
+  el.querySelector('.demo-clock-time').textContent = c.text;
+  el.querySelector('.demo-clock-note').textContent = c.note;
+  el.setAttribute('aria-label', t('demo.clock', { time: c.text }));
+}
+function startTicker() {
+  clearInterval(ticker);
+  ticker = setInterval(tick, 1000);
+}
 // Hide or show the demo card.
 export function showDemoGuide(show) {
   demo.hidden = !show;
   render();
 }
+const pressed = on => `aria-pressed="${on}"`;
+// What a chapter adds under its words.
+function extras(id) {
+  const a = getA11y();
+  if (id === 'topic')
+    return html`<ul class="demo-topic">
+        ${TOPIC.map(
+          p =>
+            `<li>${btn(esc(t(`demo.topic.${p.id}`)), 'demo-topic', 'text-button', `data-id="${p.id}"`)}</li>`,
+        ).join('')}
+      </ul>`;
+  const row = inner => `<div class="demo-actions">${inner}</div>`;
+  if (id === 'rules')
+    return row(btn(`${esc(t('top.help'))} · H`, 'rules', 'secondary small', 'aria-keyshortcuts="H"'));
+  if (id === 'close')
+    return row(btn(`${esc(t('demo.close'))} · C`, 'demo-close', 'secondary small', 'aria-keyshortcuts="C"'));
+  if (id === 'outcomes')
+    return row(
+      btn(`${esc(t('demo.jump'))} · J`, 'demo-jump', 'secondary small', hintJ) +
+        btn(esc(t('demo.end')), 'demo-end', 'secondary small'),
+    );
+  if (id === 'access')
+    return row(
+      btn(
+        esc(t('demo.contrast')),
+        'demo-a11y',
+        'secondary small',
+        `data-kind="contrast" ${pressed(a.highContrast)}`,
+      ) +
+        btn(
+          esc(t('demo.bigText')),
+          'demo-a11y',
+          'secondary small',
+          `data-kind="text" ${pressed(a.textScale >= LARGE_TEXT)}`,
+        ) +
+        btn(`${esc(t('top.settings'))} · O`, 'settings', 'secondary small', 'aria-keyshortcuts="O"'),
+    );
+  return '';
+}
 export function renderDemoGuide() {
   const el = document.createElement('div'),
-    total = DEMO_VIEWS.length,
-    i = demo.step;
+    total = CHAPTERS.length,
+    i = demo.step,
+    id = CHAPTERS[i].id,
+    last = i === total - 1;
   el.className = 'tutorial demo-guide';
   el.setAttribute('role', 'region');
   el.setAttribute('aria-label', t('demo.label'));
@@ -127,21 +277,32 @@ export function renderDemoGuide() {
     app.append(el);
     return;
   }
-  const S = list('demo.steps')[i] || { title: '', body: '' };
+  const c = clockParts(),
+    title = n => t(`demo.ch.${CHAPTERS[n].id}.title`);
   el.innerHTML = html`
-    <span class="eyebrow">${esc(t('demo.kicker', { n: i + 1, total, time: DEMO_TIMES[i] }))}</span>
-    <h3>${esc(S.title)}</h3>
-    <p>${esc(S.body)}</p>
-    ${i === SETTINGS_STEP ? `<div class="demo-actions">${btn(t('top.settings'), 'settings', 'secondary small')}</div>` : ''}
-    ${i === CLOSE_STEP ? `<div class="demo-actions">${btn(`${t('demo.close')} · C`, 'demo-close', 'secondary small', 'aria-keyshortcuts="C"')}</div>` : ''}
+    <div class="demo-head">
+      <span class="eyebrow">${esc(t('demo.kicker', { n: i + 1, total, time: slotText(i) }))}</span>
+      <button class="demo-clock" data-action="demo-clock" data-phase="${c.phase}" aria-label="${esc(t('demo.clock', { time: c.text }))}">
+        <span class="demo-clock-time">${c.text}</span><span class="demo-clock-note">${esc(c.note)}</span>
+      </button>
+    </div>
+    <h3>${esc(title(i))}</h3>
+    <p>${esc(t(`demo.ch.${id}.body`))}</p>
+    ${extras(id)}
+    <nav class="demo-chapters" aria-label="${esc(t('demo.chapters'))}">
+      ${CHAPTERS.map(
+        (_, n) =>
+          `<button class="demo-chapter" data-action="demo-go" data-step="${n}" aria-label="${esc(t('demo.chapter', { n: n + 1, title: title(n) }))}" title="${esc(title(n))}" ${n === i ? 'aria-current="step"' : ''}>${n + 1}</button>`,
+      ).join('')}
+    </nav>
     <div class="demo-nav">
-      ${btn(t('demo.back'), 'demo-back', 'secondary small', i ? '' : 'disabled')}
-      ${btn(i === total - 1 ? t('demo.finish') : t('demo.next'), i === total - 1 ? 'demo-exit' : 'demo-next', 'primary small')}
+      ${btn(esc(t('demo.back')), 'demo-back', 'secondary small', i ? '' : 'disabled')}
+      ${btn(esc(last ? t('demo.finish') : t('demo.next')), last ? 'demo-exit' : 'demo-next', 'primary small')}
     </div>
     <div class="demo-foot">
-      ${btn(`${t('demo.jump')} · J`, 'demo-jump', 'text-button', hintJ)}
-      ${btn(t('demo.hide'), 'demo-hide', 'text-button')}
-      ${btn(t('demo.exit'), 'demo-exit', 'text-button')}
+      ${btn(esc(t('demo.restart')), 'demo-restart', 'text-button')}
+      ${btn(esc(t('demo.hide')), 'demo-hide', 'text-button')}
+      ${btn(esc(t('demo.exit')), 'demo-exit', 'text-button')}
     </div>`;
   app.append(el);
 }

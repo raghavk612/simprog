@@ -1858,48 +1858,72 @@ export default {
     entered:
       'Démo pour les juges chargée : une saison Junior Varsity à mi-parcours ({{w}}–{{l}}). Votre propre saison sauvegardée n’est pas touchée.',
     closed: 'Démo fermée. Votre propre saison est de retour.',
-    steps: [
-      {
-        title: 'Données et calendrier réels',
-        body: 'Ceci est une simulation d’entraîneur des Lake Washington Kangs : effectifs et calendrier réels de KingCo, avec des compétences, des notes et des résultats fictifs. Voici l’Accueil : quatre panneaux ouvrent toutes les parties du jeu.',
-      },
-      {
-        title: 'Composez la rotation',
-        body: 'Choisissez cinq titulaires. Un joueur blessé, fatigué ou sous 2.0 de GPA ne peut pas jouer, et le jeu l’indique.',
-      },
-      {
-        title: 'Gagnez l’entraînement par l’adresse',
-        body: 'Les séances d’entraînement se débloquent en réussissant un exercice : tirs à trois points, lancers francs, timing ou quiz sur les règles. Rien ne s’achète.',
-      },
-      {
-        title: 'Dirigez le match en direct',
-        body: 'Observez l’adversaire, choisissez système et tempo, demandez des temps morts et changez de caméra. Chaque possession est simulée à partir du talent, de l’énergie, de la cohésion et de la tactique. Avance rapide (démo uniquement) : simulez jusqu’à la prochaine décision, ne regardez que les moments clés, ou simulez jusqu’à la fin. Le résultat est le même qu’en regardant chaque action.',
-      },
-      {
-        title: 'Une fin serrée',
-        body: '4e quart-temps serré (C) vous place dans un dernier quart-temps disputé. Simulez jusqu’à la prochaine décision (D) : les deux dernières minutes. Demandez un temps mort, simulez jusqu’à la dernière possession, choisissez système et tempo pour elle, puis regardez-la décider du match.',
-      },
-      {
-        title: 'Voyez pourquoi',
-        body: 'Le journal de la saison conserve votre historique de décisions et les actions qui ont décidé de chaque résultat.',
-      },
-      {
-        title: 'Ouvert à tous',
-        body: 'Réglages : son synthétisé, correction des couleurs, fort contraste, taille du texte, mouvement réduit, aide au timing, touches modifiables et sept langues.',
-      },
-      {
-        title: 'Sources et honnêteté',
-        body: 'Toutes les sources de données et ressources sont citées ici. Les statistiques, notes et la santé des joueurs du jeu sont simulées, jamais réelles.',
-      },
-      {
-        title: 'Gagner ou rentrer',
-        body: 'Passez à la dernière série : quatre matchs, et une défaite met fin à la saison.',
-      },
-    ],
     close: '4e quart-temps serré',
     closeJumped:
       'Un 4e quart-temps serré : Kangs {{home}}, {{opp}} {{away}}, il reste {{clock}}. Tous vos temps morts sont disponibles.',
     noClose: 'Cette saison de démonstration n’a pas de 4e quart-temps serré.',
+    ch: {
+      opening: {
+        title: 'La route du championnat',
+        body: 'Une saison comme entraîneur des Lake Washington Kangs, avec un but : le championnat. Recrute, entraîne, garde l’équipe unie, dirige chaque match en direct et gagne le titre. Le calendrier et les effectifs KingCo sont réels ; compétences, notes et résultats sont simulés.',
+      },
+      topic: {
+        title: 'Chaque partie du thème',
+        body: 'Chaque partie du thème est un endroit du jeu. Touchez-en une pour l’ouvrir.',
+      },
+      rules: {
+        title: 'Les règles, dans le jeu',
+        body: 'Cinq titulaires et 160 minutes. Un joueur blessé, épuisé ou sous 2.0 de moyenne ne peut pas jouer, et le jeu le nomme. Règles du lycée : chronomètre de tir de 30 secondes, deux lancers francs dès la cinquième faute d’équipe, exclusion à cinq fautes. Le manuel (H) et neuf courtes leçons expliquent le reste.',
+      },
+      close: {
+        title: 'Une fin serrée',
+        body: 'Un quatrième quart-temps serré de cette saison, le même à chaque fois. Décision suivante (D) mène aux deux dernières minutes. Demandez un temps mort, appliquez un conseil de l’adjoint, puis regardez la dernière possession et ouvrez « Pourquoi ce tir ? ».',
+      },
+      outcomes: {
+        title: 'Plusieurs issues',
+        body: 'Chaque match finit par une carte des tirs et l’écart après chaque possession. Les quatre derniers matchs sont à élimination directe : rater la qualification, sortir à n’importe quel tour ou gagner le titre.',
+      },
+      built: {
+        title: 'Comment il est fait',
+        body: 'JavaScript, Three.js et Vite, avec un moteur de saison pur et à graine, testé sans écran. Chaque source de données et chaque ressource est créditée ici ; statistiques, notes et santé des joueurs sont simulées.',
+      },
+      journey: {
+        title: 'Un même chemin chaque semaine',
+        body: 'Préparer, jouer, après-match. L’accueil ne montre que l’étape suivante, chaque écran a un bouton violet et chaque coût s’affiche avant de choisir.',
+      },
+      access: {
+        title: 'Ouvert à tous',
+        body: 'Essayez ici le contraste élevé ou un texte plus grand, en direct. Les paramètres (O) offrent aussi la correction des couleurs, le mouvement réduit, une aide au timing, des touches modifiables et sept langues, et chaque action est écrite en texte.',
+      },
+      closing: {
+        title: 'Des décisions, avec leurs raisons',
+        body: 'Le journal de la saison garde chaque décision et les actions qui ont décidé chaque résultat : chaque décision montre son coût d’abord, et chaque résultat a une raison à ouvrir.',
+      },
+    },
+    topic: {
+      recruit: 'Recruter : sélections',
+      develop: 'Développer : arbre de compétences',
+      practice: 'Entraînements : exercices',
+      resources: 'Ressources : jetons',
+      morale: 'Moral : l’effectif',
+      challenge: 'Un imprévu',
+      decisions: 'Décisions stratégiques',
+      title: 'Le championnat',
+    },
+    clock: 'Chrono de l’exposé {{time}}. Appuyez pour le relancer à 0:00.',
+    clockWarn: '1 min restante',
+    clockOver: 'Temps écoulé',
+    chapters: 'Chapitres',
+    chapter: 'Chapitre {{n}} : {{title}}',
+    restart: 'Relancer la démo',
+    restarted: 'Démo relancée : la même saison à mi-parcours, au chapitre 1.',
+    end: 'Jouer jusqu’à la fin de la saison',
+    endChampion:
+      'Saison terminée : champions. Le bulletin est dans le journal de la saison et la bannière est accrochée au gymnase.',
+    endOut:
+      'Saison terminée : éliminés dans la course au titre, {{w}}–{{l}}. Le bulletin est dans le journal de la saison.',
+    contrast: 'Contraste élevé',
+    bigText: 'Texte plus grand',
   },
   report: {
     kicker: 'Bulletin de la saison',

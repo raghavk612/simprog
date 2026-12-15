@@ -1629,48 +1629,71 @@ export default {
     entered:
       'Judge demo loaded: a Junior Varsity season at the midpoint ({{w}}–{{l}}). Your own saved season is untouched.',
     closed: 'Demo closed. Your own season is back.',
-    steps: [
-      {
-        title: 'Real data, real schedule',
-        body: 'This is a coaching simulation of the Lake Washington Kangs: real KingCo rosters and schedule, with fictional skills, grades and results. This is Home: four panels open every part of the game.',
-      },
-      {
-        title: 'Set the rotation',
-        body: 'Choose five starters. A player who is injured, tired or below the 2.0 GPA line cannot play, and the game names them.',
-      },
-      {
-        title: 'Earn practice with a skill',
-        body: 'Practice sessions are unlocked by winning a drill: three-pointers, free throws, timing or a rules quiz. Nothing is bought.',
-      },
-      {
-        title: 'Coach the game live',
-        body: 'Scout, choose system and tempo, call timeouts and switch cameras. Every possession is simulated from skill, energy, chemistry and tactics. Fast forward (demo only): sim to the next decision, watch only the key moments, or sim to the final. The result is the same as watching every play.',
-      },
-      {
-        title: 'A close finish',
-        body: 'Close 4th quarter (C) jumps into a tight fourth quarter. Sim to the next decision (D): the last two minutes. Call a timeout, sim to the last possession, set system and tempo for it, and watch it decide the game.',
-      },
-      {
-        title: 'See why it happened',
-        body: 'The season journal keeps your decision trail and the plays that decided each result.',
-      },
-      {
-        title: 'Open to everyone',
-        body: 'Settings: synthesized sound, colour-vision correction, high contrast, text size, reduced motion, timing assist, rebindable keys and seven languages.',
-      },
-      {
-        title: 'Sources and honesty',
-        body: 'Every data source and asset is credited here. Player stats, grades and health in the game are simulated, never real.',
-      },
-      {
-        title: 'Win or go home',
-        body: 'Jump ahead to the final run: four games, and a loss ends the season.',
-      },
-    ],
     close: 'Close 4th quarter',
     closeJumped:
       'A close fourth quarter: Kangs {{home}}, {{opp}} {{away}}, {{clock}} left. Every timeout is still yours.',
     noClose: 'This demo season has no close fourth quarter.',
+    ch: {
+      opening: {
+        title: 'Road to the Championship',
+        body: 'One season as coach of the Lake Washington Kangs, with one goal: the championship. Recruit, practise, keep the team together, coach every game live and win the title. The KingCo schedule and rosters are real; skills, grades and results are simulated.',
+      },
+      topic: {
+        title: 'Every part of the topic',
+        body: 'Each part of the topic is a place in the game. Tap one to open it.',
+      },
+      rules: {
+        title: 'The rules, in the game',
+        body: 'Five starters and 160 minutes. A player who is injured, worn out or under a 2.0 GPA cannot play, and the game names him. High-school rules: a 30-second shot clock, two free throws from the fifth team foul, five fouls out. The handbook (H) and nine short lessons explain the rest.',
+      },
+      close: {
+        title: 'A close finish',
+        body: 'A tight fourth quarter of this season, the same every time. Next decision (D) runs to the last two minutes. Call a timeout, take one piece of the assistant’s advice, then watch the last possession and open “Why that shot?”.',
+      },
+      outcomes: {
+        title: 'Several outcomes',
+        body: 'Every game ends with a shot chart and the margin after each possession. The last four games are win or go home: miss the cut, go out in any round, or win the title.',
+      },
+      built: {
+        title: 'How it is built',
+        body: 'Plain JavaScript, Three.js and Vite, with a pure, seeded season engine tested without a screen. Every data source and asset is credited here; player stats, grades and health are simulated.',
+      },
+      journey: {
+        title: 'One path every week',
+        body: 'Prepare, play, postgame. Home shows only the next step, each screen has one purple button, and every cost shows before you choose.',
+      },
+      access: {
+        title: 'Open to everyone',
+        body: 'Try high contrast or larger text here, live. Settings (O) also has colour-vision correction, reduced motion, a timing assist, rebindable keys and seven languages, and every play is written out as text.',
+      },
+      closing: {
+        title: 'Decisions, with reasons',
+        body: 'The season journal keeps every decision and the plays that decided each result: every decision shows its cost first, and every result has a reason you can open.',
+      },
+    },
+    topic: {
+      recruit: 'Recruit: tryouts',
+      develop: 'Develop: skill tree',
+      practice: 'Practices: drills',
+      resources: 'Resources: tokens',
+      morale: 'Morale: the roster',
+      challenge: 'An unexpected challenge',
+      decisions: 'Strategic decisions',
+      title: 'The championship',
+    },
+    clock: 'Talk clock {{time}}. Press to restart it from 0:00.',
+    clockWarn: '1 min left',
+    clockOver: 'Time',
+    chapters: 'Chapters',
+    chapter: 'Chapter {{n}}: {{title}}',
+    restart: 'Restart demo',
+    restarted: 'Demo restarted: the same season at the midpoint, at chapter 1.',
+    end: 'Play to the season’s end',
+    endChampion:
+      'Season over: champions. The report card is on the Season journal and the banner hangs in the gym.',
+    endOut: 'Season over: out in the title run, {{w}}–{{l}}. The report card is on the Season journal.',
+    contrast: 'High contrast',
+    bigText: 'Larger text',
   },
   report: {
     kicker: 'Season report card',

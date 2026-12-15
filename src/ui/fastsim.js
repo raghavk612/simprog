@@ -105,7 +105,7 @@ export const demoKey = (code, inDemo) => (inDemo && DEMO_KEYS[code]) || null;
    (E.playTo and E.demoPrep, as the J jump plays it), each game tipped off with the default plan and played possession by
    possession, until a game is within CLOSE_MARGIN in the fourth quarter with at least 4:00 left (possession 49 to
    CLOSE_LAND_BY). It lands there, every timeout still to call. Everything is seeded, so it is the same every time. With
-   the current data that is the week 11 game against Mount Si, the demo season's one close game (4 down after 50).
+   the current data that is game 9 against Newport, 41–44 after 49 possessions (7:33 left).
    Should refreshed data hold none, it lands in the closest such fourth quarter instead; a score is never made up.
    beforeTip(s) runs on each game's save just before tip-off (the result's "What changed" notes the week there). */
 export const CLOSE_LAND_BY = 56;

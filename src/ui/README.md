@@ -63,7 +63,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `titlePad.js`          | the title menu's arrow keys and controller (Gamepad API)                         |
 | `lessons.js`           | the assistant coach's lessons as data (`LESSONS`), progress, levels; no DOM      |
 | `tutorial.js`          | shows the lessons: cards, ring, Got it / Hide tips / Show me, holding play       |
-| `demo.js`              | the judge demo (`DEMO_VIEWS`)                                                    |
+| `demo.js`              | the judge demo's guide; its chapters, topic links and talk clock are `demoPlan.js` |
 | `handbook.js`          | Help                                                                             |
 | `dialogs.js`           | the dialog (also as a phone's bottom sheet), confirm, Settings, credits          |
 | `toast.js`             | notifications                                                                    |
@@ -106,7 +106,7 @@ write templates over as many lines as you like. Put text from the save or the da
 
 - **A page:** write `myPage()` in `screens/`, add it to `PAGES` (`shell.js`) and to a group in `NAV` (`nav.js`), and add
   `nav.<route>` to every locale. The lessons and the judge demo name pages by route, so check
-  `LESSONS` (`lessons.js`) and `DEMO_VIEWS` when renaming one. `tests/nav.test.js` checks all of this.
+  `LESSONS` (`lessons.js`) and `CHAPTERS` / `TOPIC` (`demoPlan.js`) when renaming one. `tests/nav.test.js` checks all of this.
 - **A button:** `btn(t('my.label'), 'my-action', 'primary')`, then add `'my-action'` to `ACTIONS` (or to
   `SEASON_ACTIONS` if it changes the season) in `actions.js`. Keep existing `data-action` names; tests and the
   lessons use them.
