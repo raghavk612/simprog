@@ -102,7 +102,7 @@ import {
   toggleCaptainPick,
   setJerseyPlayer,
 } from './screens/locker.js';
-import { modelPanel, pickGamePlan } from './screens/game.js';
+import { modelPanel, pickGamePlan, confirmTipOff, focusPlan } from './screens/game.js';
 import { result, noteWeek } from './screens/results.js';
 import { copyCode, refresh, saveReportCard, pickDataLevel } from './screens/season.js';
 
@@ -243,6 +243,7 @@ const ACTIONS = {
   // the rest of the quarter for tokens: it asks first, then lands at the break (views/skipQuarter.js)
   'skip-quarter': click(() => skipQuarter()),
   'gp-pick': select(el => pickGamePlan(el.dataset.kind, el.dataset.key)),
+  'gd-plan': click(() => focusPlan()),
   speed: select(el => setSpeed(Number(el.dataset.speed))),
   'break-go': click(() => closeBreak()),
   advice: el => adviceTap(el.dataset.key, el.dataset.at),
@@ -314,7 +315,9 @@ const SEASON_ACTIONS = {
     ui.rosterPick = null;
     notify(t('roster.bestFive'), { type: 'success' });
   },
-  'start-match': () => {
+  // Tip off asks first while it would skip something (screens/game.js confirmTipOff).
+  'start-match': async () => {
+    if (!(await confirmTipOff())) return false;
     noteWeek(state);
     tipOff();
   },

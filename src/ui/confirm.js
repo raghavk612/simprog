@@ -3,9 +3,11 @@ import { t } from '../i18n/index.js';
 import { html, esc } from './html.js';
 
 // Styled in-page replacement for confirm(): resolves true only on the yes button. The safe (no) button has focus first, Esc / backdrop / no all resolve false. Own <dialog>, so it can stack on top of the player modal.
+// With `detail` it resolves how it was answered instead: 'yes', 'no' (the no button) or 'dismiss' (Escape, the
+// backdrop, or shut by anything else), for a caller whose no button does something a dismissal should not.
 export function confirmDialog(
   message,
-  { yes = t('confirm.yes'), no = t('confirm.no'), danger = false } = {},
+  { yes = t('confirm.yes'), no = t('confirm.no'), danger = false, detail = false } = {},
 ) {
   return new Promise(resolve => {
     const prev = document.activeElement,
@@ -24,7 +26,7 @@ export function confirmDialog(
     // The answer (yes, no, the backdrop, Escape) or any other close: the dialog leaves the page and focus goes back to
     // what opened it now, once. Chrome fires the close event a while after the dialog shuts, so waiting for it left the
     // shut dialog's buttons in the page and gave focus back late, over what had been focused since.
-    const end = v => {
+    const end = how => {
       if (done) return;
       done = true;
       const active = document.activeElement,
@@ -33,20 +35,21 @@ export function confirmDialog(
       d.remove();
       if (heldFocus && prev && prev !== document.body && prev.isConnected)
         prev.focus({ preventScroll: true });
-      resolve(v);
+      resolve(detail ? how : how === 'yes');
     };
     d.addEventListener('click', e => {
-      if (e.target.closest('[data-yes]')) end(true);
-      else if (e.target === d || e.target.closest('[data-no]')) end(false);
+      if (e.target.closest('[data-yes]')) end('yes');
+      else if (e.target.closest('[data-no]')) end('no');
+      else if (e.target === d) end('dismiss');
     });
     d.addEventListener('cancel', e => {
       e.preventDefault();
-      end(false);
+      end('dismiss');
     });
     d.addEventListener('keydown', e => {
       if (e.key !== 'Tab') e.stopPropagation();
     });
-    d.addEventListener('close', () => end(false)); // shut by anything else; after an answer it does nothing
+    d.addEventListener('close', () => end('dismiss')); // shut by anything else; after an answer it does nothing
     document.body.append(d);
     d.showModal();
     d.querySelector('[data-no]').focus();

@@ -317,7 +317,6 @@ export default {
     planP2: '解放したセッションは、すべて決断の記録と試合後の分析に残ります。',
     used: '今週は使用済み',
     pick: '下からセッションを選択',
-    planned: '{{n}} / {{cap}} 計画済み',
     start: '練習を始める',
     startOne: '練習を始める → ドリル1つ',
     startMany: '練習を始める → ドリル{{n}}つ',
@@ -515,6 +514,9 @@ export default {
       many: '今週の準備日はあと{{n}}日あります。',
       other: '今週の準備日はあと{{n}}日あります。',
     },
+    skipTab: '飛ばすもの：{{list}}',
+    tipAnyway: 'それでもティップオフ',
+    backToPrep: '準備に戻る',
   },
   tactic: {
     balanced: 'バランス',
@@ -2285,7 +2287,6 @@ export default {
     filmDone: '分析済み',
     practiceDone: '練習済み',
     allPlanned: '全枠を計画済み',
-    pickFirst: '少なくとも1つのセッションを日に出してください。',
     seasonOver: 'シーズンは終了しました。',
     clinicDesc: '選手たちが午前中に地元の子どもたちを指導します。活動資金になり、観客も増えます。',
     filmFree: 'フィルムルームで無料',
@@ -2308,6 +2309,9 @@ export default {
     playedMany: '{{n}}セッションを実施',
     hintTouch: 'カードをタップするか、日にドラッグしましょう。',
     keys: 'キー 1〜7',
+    game: '試合',
+    gameEnergy: 'ティップオフ時のエネルギー',
+    noChange: '変化なし',
   },
   nudge: {
     btn: {
@@ -2333,7 +2337,6 @@ export default {
     mods: '有効な補正',
     none: '記者会見や受信箱による補正はありません。',
     travel: 'アウェー戦：遠征費は {{n}} トークンです。',
-    homeGame: 'ホーム戦：遠征費はかかりません。',
     model: 'モデルの仕組み',
   },
   model: {
@@ -2445,6 +2448,24 @@ export default {
     ready: '準備は？',
     theirStyle: '相手のスタイル',
     film: '{{prep}}で映像を見る',
+    before: 'ティップオフの前に',
+    step: {
+      lineup: 'ラインナップ',
+      plan: 'プラン',
+      prep: '準備 {{n}}/{{total}}',
+      press: '記者会見室',
+      inbox: '受信箱',
+      done: '完了',
+      todo: '未完了',
+    },
+    drain: 'フル出場で {{n}}',
+    fx: {
+      counter: '相手のシュート成功率 {{n}} pp',
+      steals: '1試合あたりスティール約 {{n}} 増',
+      clock: '相手のポゼッションが {{n}} 秒長くなる',
+      plain: '使うムーブが変わります',
+      unscouted: '何に効くかはスカウトで分かります',
+    },
   },
   gameplan: {
     title: 'ゲームプラン',

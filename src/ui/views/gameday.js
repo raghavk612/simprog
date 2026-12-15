@@ -12,6 +12,7 @@ import { drawing } from '../drawings/index.js';
 import { esc, html } from '../html.js';
 import { slabHtml, sentence } from './panel.js';
 import { playerCardHtml } from './playerCard.js';
+import { tipoffModel, beforeHtml, planSlots, planPreview } from './tipoff.js';
 
 export const TACTICS = ['balanced', 'zone', 'pressure', 'perimeter'];
 export const PACES = ['steady', 'fast'];
@@ -80,15 +81,24 @@ export function tapeRows(s) {
 
 // A bar's fill, from 0 to 1 (the bar is drawn with a transform).
 const share = v => Math.min(1, Math.max(0, v / FULL)).toFixed(2);
-const bar = v => `<span class="gd-bar" aria-hidden="true"><i style="--v:${share(v)}"></i></span>`;
-// A figure with its word and its bar: the word is red when the level is one of `low`.
-const figureRow = (id, label, r, word = '', low = []) => html`
+// `ghost` is the clip of the striped piece the picked tempo takes off the end of the energy bar (a preview slot).
+const bar = (v, ghost = null) => html`
+  <span class="gd-bar" aria-hidden="true">
+    <i style="--v:${share(v)}"></i>
+    ${ghost === null ? '' : `<span class="gd-bar-ghost" data-pv-slot="drainBar" data-pv-as="clip-path" data-pv-rest="${esc(ghost)}" style="clip-path:${esc(ghost)}"></span>`}
+  </span>`;
+// A figure with its word and its bar: the word is red when the level is one of `low`. `rest` (the energy's row) is
+// what the picked tempo costs: the words after the figure and the bar's striped piece, both preview slots, so a tempo
+// card under the pointer shows its own there (preview.js).
+const figureRow = (id, label, r, word = '', low = [], rest = null) => html`
   <div class="gd-row gd-row-${id}">
     <dt>${label}</dt>
     <dd>
       <b class="gd-n">${formatNumber(r.value)}</b>
-      ${word ? `<span class="gd-w ${low.includes(r.level) ? 'bad' : 'good'}">${word}</span>` : ''}${bar(r.value)}
+      ${word ? `<span class="gd-w ${low.includes(r.level) ? 'bad' : 'good'}">${word}</span>` : ''}
+      ${bar(r.value, rest ? rest.drainBar : null)}
     </dd>
+    ${rest ? `<dd class="gd-pv" data-pv-slot="drain" data-pv-rest="${esc(rest.drain)}">${esc(rest.drain)}</dd>` : ''}
   </div>`;
 // One next-game modifier, green when it helps the Kangs (the press room's chips).
 function modChip({ k, v }) {
@@ -97,17 +107,23 @@ function modChip({ k, v }) {
   return `<span class="chip ${good ? 'good' : 'bad'}">${n > 0 ? '+' : '−'}${formatNumber(Math.abs(n))} ${t(`chip.${k}`)}</span>`;
 }
 
-function tapeHtml(s, opp) {
+// The Ready plate. `pick` is the plan picked so far: what its tempo costs stands in the energy's row and what its
+// system changes in the plan's row, and both are preview slots for the plan cards (the plate is their scope).
+function tapeHtml(s, opp, pick) {
   const rows = Object.fromEntries(tapeRows(s).map(r => [r.id, r])),
-    { skill, energy, morale, chem, style, travel, timeouts, mods } = rows;
+    { skill, energy, morale, chem, style, travel, timeouts, mods } = rows,
+    plan = startingPlan(pick),
+    pace = planSlots(s, 'pace', plan.pace),
+    system = planSlots(s, 'tactic', plan.tactic).plan;
   const theirs = style.unscouted
     ? html`
         <span class="gd-w">${t('game.unscouted')}</span>
         ${style.film ? `<button class="secondary small" data-view="practice">${t('gameday.film', { prep: t('nav.practice') })}</button>` : ''}`
     : `<b class="gd-style">${t(`style.${style.style}`)}</b>`;
   return html`
-    <section class="gd-ready" aria-labelledby="gd-ready-h">
-      <h2 class="gd-h" id="gd-ready-h">${t('gameday.ready')}</h2>
+    <section class="card gd-ready" aria-labelledby="gd-ready-h">
+      <h2 id="gd-ready-h">${t('gameday.ready')}</h2>
+      <button class="secondary small gd-model" data-action="model">${t('tipoff.model')}</button>
       <dl class="gd-tape">
         <div class="gd-row gd-row-skill">
           <dt>${t('game.teamSkill')}</dt>
@@ -120,15 +136,19 @@ function tapeHtml(s, opp) {
             <span class="gd-odds ${skill.odds}">${t(`game.odds.${skill.odds}`)}</span>
           </dd>
         </div>
-        ${figureRow('energy', t('tipoff.energy'), energy, t(`rv.energy.${energy.level}`), LOW_ENERGY)}
+        ${figureRow('energy', t('tipoff.energy'), energy, t(`rv.energy.${energy.level}`), LOW_ENERGY, pace)}
         ${figureRow('morale', t('tipoff.morale'), morale, t(`rv.morale.${morale.level}`), LOW_MORALE)}
         ${figureRow('chem', t('metrics.chemistry'), chem)}
         <div class="gd-row gd-row-style"><dt>${t('gameday.theirStyle')}</dt><dd>${theirs}</dd></div>
         <div class="gd-row gd-row-timeouts">
           <dt>${t('tipoff.timeouts')}</dt><dd><b class="gd-n">${formatNumber(timeouts.n)}</b></dd>
         </div>
+        <div class="gd-row gd-row-plan">
+          <dt>${t('gameday.step.plan')}</dt>
+          <dd class="gd-pv" data-pv-slot="plan" data-pv-rest="${esc(system)}">${esc(system)}</dd>
+        </div>
       </dl>
-      <p class="gd-travel">${travel.away ? t('tipoff.travel', { n: formatNumber(travel.cost) }) : t('tipoff.homeGame')}</p>
+      ${travel.away ? `<p class="gd-travel">${t('tipoff.travel', { n: formatNumber(travel.cost) })}</p>` : ''}
       ${
         mods.chips.length
           ? `<div class="gd-mods"><h3>${t('tipoff.mods')}</h3><div class="chips">${mods.chips.map(modChip).join('')}</div></div>`
@@ -230,14 +250,14 @@ function fiveHtml(s, ctx) {
 
 // One plan card: a button whose name is its title, its line and its badge, so a line or a name that the card cuts
 // short is still read whole; everything visible inside it is decoration for that name.
-function planHtml(kind, card, badge) {
+function planHtml(s, kind, card, badge) {
   const title = t(`${kind}.${card.key}`),
     line = t(`gameplan.line.${card.key}`),
     tag = card.counter ? badge : '',
     name = [title, line, tag].map(sentence).filter(Boolean).join('. ');
   return html`
     <button class="gd-plan" data-action="gp-pick" data-kind="${kind}" data-key="${card.key}"
-      aria-pressed="${card.selected}" aria-label="${esc(name)}">
+      aria-pressed="${card.selected}" aria-label="${esc(name)}" data-pv-src="${esc(planPreview(s, kind, card.key))}">
       <span class="gd-plan-art" aria-hidden="true">
         ${drawing('plans', card.key)}<span class="gd-plan-check">${TICK}</span>
         ${tag ? `<span class="gd-plan-badge">${esc(tag)}</span>` : ''}
@@ -254,7 +274,7 @@ function plansHtml(s, o, pick) {
       <section class="gd-picks gd-picks-${kind}">
         <h2 class="gd-h" id="${id}">${title}</h2>
         <div class="gd-plan-row" role="group" aria-labelledby="${id}">
-          ${list.map(card => planHtml(kind, card, badge)).join('')}
+          ${list.map(card => planHtml(s, kind, card, badge)).join('')}
         </div>
       </section>`;
   return (
@@ -267,18 +287,20 @@ function plansHtml(s, o, pick) {
 // opponent's logo, or null) and `crestText` (its letters, shown when there is none), `kangsLogo`, `record` ("3–1"),
 // `stage` (the 3D gym's frame, which stays in the page), `action` (the way forward: Tip off, or the week's next step
 // with Tip off beside it), `pick` (the game plan picked so far) and `arrive` (the screen has just been opened).
-// The order is the reading order, and the keyboard's: the matchup, the gym, the tape, the five, the plan, the way on.
+// The order is the reading order, and the keyboard's: the matchup, the gym, the tape (with "How the model works", whose
+// figures it holds), the five, the plan, then the foot: the steps before tip-off as chips, and the way on. The screen
+// is the preview's scope: a plan card under the pointer shows what it changes in the tape (preview.js).
 export function gamedayHtml(s, ctx) {
   const o = E.opponent(s);
   return html`
-    <div class="gd">
+    <div class="gd" data-pv-scope>
       ${matchupHtml(s, o, ctx)}
       <div class="gd-stage">${ctx.stage}</div>
-      ${tapeHtml(s, o.opponent)}
+      ${tapeHtml(s, o.opponent, ctx.pick)}
       ${fiveHtml(s, ctx)}
       ${plansHtml(s, o, ctx.pick)}
       <div class="gd-foot">
-        <button class="secondary" data-action="model">${t('tipoff.model')}</button>
+        ${beforeHtml(tipoffModel(s))}
         ${ctx.action}
       </div>
     </div>`;

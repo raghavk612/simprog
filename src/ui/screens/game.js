@@ -20,12 +20,13 @@ import {
   shot,
   issueText,
 } from '../markup.js';
-import { show } from '../dialogs.js';
+import { show, confirmDialog } from '../dialogs.js';
 import { app, arena } from '../page.js';
-import { render, stage } from '../shell.js';
+import { goByHand, render, stage } from '../shell.js';
 import { avatar } from '../avatar.js';
-import { playOnce } from '../uiMotion.js';
+import { playOnce, plainEdges } from '../uiMotion.js';
 import { gamedayHtml, startingPlan, TACTICS, PACES } from '../views/gameday.js';
+import { tipoffModel, tipHeroHtml, skipWords, TIP_WHY_ID, TIP_GLINT } from '../views/tipoff.js';
 import { boxTable as boxView } from '../views/boxScore.js';
 import { bugModel, bugNight, bugRecord } from '../views/scoreBug.js';
 import { fastBarHtml } from '../views/fastBar.js';
@@ -266,25 +267,21 @@ function scoreBug(m, o) {
       ${callRowHtml(callNow())}
     </div>`;
 }
-// The way forward before tip-off. When the week's next step is something else, that step is the one purple button
-// (the same as Home's; an ineligible starter is fixed right here), and Tip off is secondary with one line saying what
-// tipping off now skips. When tip-off cannot happen yet, Tip off is disabled and the line says why.
-function skipLine(skips) {
-  const item = x =>
-    x.id === 'slots'
-      ? t(x.n === 1 ? 'game.skip.slot' : 'game.skip.slots', { n: x.n })
-      : x.id === 'press'
-        ? t('game.skip.press', { n: x.n })
-        : t(`game.skip.${x.break}`);
-  return skips.length ? t('game.skips', { list: skips.map(item).join(' · ') }) : '';
-}
-function tipoffAction(lineupBad) {
-  const { blocked, skips } = E.tipoffSkips(state),
+// The way forward before tip-off (views/tipoff.js holds its model). Whenever the game can be played, Tip off is the
+// screen's one purple plate: a gold tab on it says what tipping off now skips, pressing it then asks first
+// (confirmTipOff), and with nothing left it carries a gold edge that a light crosses once, as the screen is arrived at
+// or the last step is done. When the game cannot tip off yet, what unblocks it is the purple button (the week's next
+// step; an ineligible starter is fixed right here) and Tip off is off, with one line saying why.
+let wasReady = false; // Tip off had its gold edge at the last draw
+function tipoffAction(lineupBad, arrive) {
+  const m = tipoffModel(state),
     step = E.nextStep(state),
-    why = 'tipoff-why';
+    why = TIP_WHY_ID,
+    sweep = m.ready && (arrive || !wasReady);
+  wasReady = m.ready;
   // Fewer than five can play: the game cannot tip off. While a prep day is left the way forward is Prep (the next
   // step's button) and the forfeit waits as a secondary button; with none left the forfeit is the way forward.
-  if (blocked === 'short') {
+  if (m.blocked === 'short') {
     const forfeit = cls => btn(t('game.forfeit'), 'forfeit-game', `${cls} wide`);
     return html`
       <div class="tipoff-action">
@@ -293,34 +290,48 @@ function tipoffAction(lineupBad) {
         ${step.id === 'forfeit' ? '' : forfeit('secondary')}
       </div>`;
   }
+  // the light crosses the edge once this draw is on the page; any input ends it, and reduced motion and Fewer flashes
+  // never start it (uiMotion.js playOnce: the class is a glint). No light runs round a rim in high contrast or forced
+  // colours (plainEdges).
+  if (sweep && !plainEdges()) queueMicrotask(() => playOnce(app.querySelector('.gd-tip-edge'), TIP_GLINT));
+  if (!m.blocked) return `<div class="tipoff-action">${tipHeroHtml(m)}</div>`;
   const primary =
-    step.id === 'tipoff'
-      ? ''
-      : step.id === 'issues'
-        ? btn(t('lineup.fix'), 'auto-lineup', 'primary wide')
-        : nextStepButton('primary wide').html;
+    step.id === 'issues'
+      ? btn(t('lineup.fix'), 'auto-lineup', 'primary wide')
+      : nextStepButton('primary wide').html;
   // an ineligible starter while another step comes first (the press room, say): still fixable here, as a secondary
   const fixHere =
     lineupBad.length && step.id !== 'issues' ? btn(t('lineup.fix'), 'auto-lineup', 'secondary wide') : '';
-  const line =
-    blocked === 'issues'
-      ? issueText(lineupBad, true)
-      : blocked
-        ? t(`game.blocked.${blocked}`)
-        : step.id === 'tipoff'
-          ? ''
-          : skipLine(skips);
-  const tip = html`
-    ${btn(t('game.tipOff'), 'start-match', `${primary ? 'secondary' : 'primary'} wide`, `${line ? `aria-describedby="${why}"` : ''} ${blocked ? 'disabled' : ''}`)}
-    ${line ? `<p class="tipoff-why" id="${why}">${line}</p>` : ''}`;
-  // .page-action holds only the purple button (a phone docks it at the screen's foot); a secondary Tip off and its line
-  // stay in the page's flow, under it on a desktop.
+  const line = m.blocked === 'issues' ? issueText(lineupBad, true) : t(`game.blocked.${m.blocked}`);
+  // .page-action holds only the purple button (a phone docks it at the screen's foot); Tip off and its line stay in
+  // the page's flow, under it on a desktop.
   return html`
     <div class="tipoff-action">
       ${fixHere}
-      ${primary ? `<div class="page-action">${primary}</div>${tip}` : `<div class="page-action">${tip}</div>`}
+      <div class="page-action">${primary}</div>
+      ${btn(t('game.tipOff'), 'start-match', 'secondary wide', `aria-describedby="${why}" disabled`)}
+      <p class="tipoff-why" id="${why}">${line}</p>
     </div>`;
 }
+// Tip off was pressed: true when the game should start. While tipping off would skip something it asks first, naming
+// what; "Back to prep" (offered while a prep day is left) opens Prep, and Escape or the backdrop only closes the
+// question (confirm.js says which, with `detail`). The judge demo never asks: its guide has said what comes next, and
+// it runs on a clock.
+export async function confirmTipOff() {
+  const m = tipoffModel(state);
+  if (!m.ask || demo) return true;
+  const prepLeft = m.skips.some(x => x.id === 'slots');
+  const answer = await confirmDialog(t('game.skips', { list: skipWords(m.skips) }), {
+    yes: t('game.tipAnyway'),
+    no: prepLeft ? t('game.backToPrep') : t('confirm.no'),
+    detail: true,
+  });
+  if (answer === 'no' && prepLeft) goByHand('practice');
+  return answer === 'yes';
+}
+// The "Plan" chip: the focus goes to the system that is picked, which scrolls the plan into view on a phone.
+export const focusPlan = () =>
+  app.querySelector('.gd-plan[data-kind="tactic"][aria-pressed="true"]')?.focus();
 // The plan picked before tip-off (ui.gamePlan; tipOff() copies it onto the match). Picking a card presses it and pops
 // it once; the same card again, or anything that is not a system or a tempo, changes nothing (an unknown key must not
 // fall back to the default and so undo a pick).
@@ -336,7 +347,8 @@ export function pickGamePlan(kind, key) {
 // Before tip-off: the matchup screen. render() calls this before it swaps the page, so the screen is being arrived at
 // (and its crests slide in) when the matchup is not what is on screen now; a pick or any other redraw leaves it still.
 function matchup() {
-  const o = E.opponent(state);
+  const o = E.opponent(state),
+    arrive = !app.querySelector('.gd');
   return gamedayHtml(state, {
     avatar,
     crest: opponentLogo(o.opponent),
@@ -344,9 +356,9 @@ function matchup() {
     kangsLogo: LOGO_WHITE,
     record: `${state.wins}–${state.losses}`,
     stage: stage('game-arena'),
-    action: tipoffAction(E.lineupIssues(state)),
+    action: tipoffAction(E.lineupIssues(state), arrive),
     pick: ui.gamePlan,
-    arrive: !app.querySelector('.gd'),
+    arrive,
   });
 }
 // The sideline's system or tempo: a row of plates, each with the line Game day's plan card gives it; on a phone, a plate

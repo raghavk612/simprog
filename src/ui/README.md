@@ -44,6 +44,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `keyboard.js`          | shortcut keys                                                                    |
 | `hold.js`              | press-and-hold buttons (`data-hold`): the fill, its drain, the shake, the ask    |
 | `drag.js`              | dragging a card onto a target (`bindDrag`): the ghost, `.drop-ok`, the drop      |
+| `preview.js`           | the hover preview (`bindPreview`): a card's pending effect in the page's slots   |
 | `picker.js`            | the pickers' behaviour: the sliding highlight, the dropdown's panel, the keys    |
 | `screens/hub.js`       | Home: the four panels over the gym, their arrival, the panels' arrow keys        |
 | `screens/hubs.js`      | the three section hubs, and the Shop pages a break has shown (the badge)         |
@@ -82,6 +83,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/tier.js`        | a tier's chip, the weekly trend's arrow, a rating's colour class; no DOM         |
 | `views/prepBoard.js`   | Prep's card board: its model (`boardModel`) and markup (`boardHtml`); no DOM     |
 | `views/gameday.js`     | Game day before tip-off: the plan, the tape and `gamedayHtml`; no DOM            |
+| `views/tipoff.js`      | what tip-off skips (`tipoffModel`), its chips and plate, a plan's effect; no DOM |
 | `views/court.js`       | the Roster's half court: who stands where, the rating, `courtHtml`; no DOM       |
 | `views/profile.js`     | the player profile: the ratings hexagon, the figures, `profileHtml`; no DOM      |
 | `views/hub.js`         | Home: its four panels' lines (`homePanels`), the strip, `homeHtml`; no DOM       |
@@ -214,6 +216,29 @@ write templates over as many lines as you like. Put text from the save or the da
   primary wraps it in `<div class="page-action">` (the button, its disabled reason, at most one short status line; one
   per page): in the flow on a desktop, a bar docked at the bottom on a phone. A selected tab, filter or toggle uses the
   `--selected-*` tokens in `theme.css`, never the purple fill.
+- **A preview before the choice** (`preview.js`): what a card would change is shown where the number lives while the
+  card is under the pointer or has the focus, and it is held in the DOM only: nothing touches `state`, so `render()` is
+  never called (it would wipe it). The card carries `data-pv-src` (`packPreview({ slot: text })`), the place it changes
+  is a `data-pv-slot` span that already exists (`data-pv-rest` is what it shows otherwise, `data-pv-as` makes the
+  value an inline style, such as `ghostClip`'s clip of a bar's striped piece), and both are inside one `data-pv-scope`.
+  `bindPreview(app)` in `main.js` listens for every page. A finger previews nothing (its tap is the press), and the
+  slots are decoration: a card's own name already says what it changes. Prep's sessions fill the stat plates and
+  Game day's plan cards fill the Ready plate; `tests/preview.test.js` checks the helper.
+- **Game day's way forward** (`views/tipoff.js`, `screens/game.js`): Tip off is the screen's one purple plate
+  whenever a five can start, never greyed out. While steps remain (unused prep days, the press room, a break) a gold
+  tab on it lists what tipping off skips (the button's `aria-describedby`) and pressing it asks first
+  (`confirmTipOff`: "Tip off anyway", or "Back to prep", which opens Prep, while Escape only closes the question:
+  `confirmDialog`'s `detail` option says which; the judge demo never asks). With nothing
+  left it carries a gold edge that a light crosses once (`playOnce` with a glint class; reduced motion, Fewer flashes,
+  high contrast and forced colours keep the edge alone). The steps
+  are the "Before tip-off" chips, small secondaries that go to their step. When the game cannot tip off (the inbox, a
+  lineup problem), what unblocks it is the purple button and Tip off is off with its reason; a short roster keeps the
+  forfeit's rules (`views/gradeWatch.js`).
+- **Prep's foot** (`prepPlan.js prepHero`, `views/prepBoard.js`): one hero plate, Run the week whenever it can run,
+  otherwise the week's actual next step, with the board's hint as the one line under it (its description while it is
+  off); under another step's plate the line says that step comes first, never how to play a card. Suggested plan, Go to the game and the next step (while Run the week leads in its place) are small
+  secondaries. With nothing placed the next open day and the playable cards carry a gold edge (`.pb-empty`), and the
+  week's fourth plate is the game with the energy the plan would tip off at.
 - **A page's header:** start the page with `header(title, subLine)` (`markup.js`). Every page has the Locker room's
   head: the back control of a page under a hub as a slanted purple plate ("‹ Shop") over the title, the title in big
   italic capitals after a gold bar, the sub-line, the page's stat chips (`headChips` in `pageHead.js`: at most three,

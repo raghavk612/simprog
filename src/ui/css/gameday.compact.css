@@ -64,7 +64,7 @@
   :root[data-mode='compact'] .gd-plan-name {
     font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
   }
-  :root[data-mode='compact'] .gd-foot > :is(button, .tipoff-action) {
+  :root[data-mode='compact'] .gd-foot > :is(.gd-before, .tipoff-action) {
     flex: 1 1 100%;
   }
 }
@@ -150,7 +150,7 @@
     gap: 4px;
   }
 
-  /* The tape: a box that scrolls, with its heading held at the top and room in it for "How the model works". */
+  /* The tape: a box that scrolls, "How the model works" beside its heading. */
   :root[data-mode='compact'] .gd-ready {
     grid-area: 2 / 1 / 4 / 2;
     z-index: 1;
@@ -160,16 +160,20 @@
     contain: size;
     overscroll-behavior-y: auto; /* at its end the page scrolls on */
   }
-  :root[data-mode='compact'] .gd-ready > .gd-h {
-    position: sticky;
-    top: 0;
-    z-index: 1;
+  /* It scrolls, so its plate is flat (a ::before would scroll away with the rows): the panel's colours, no cut
+     corners, as plates.css does for a table's wrap. */
+  :root[data-mode='compact'] .gd-ready {
+    border: 1px solid var(--plate-rim);
+    background: var(--plate);
+  }
+  :root[data-mode='compact'] .gd-ready::before,
+  :root[data-mode='compact'] .gd-ready::after {
+    display: none;
+  }
+  :root[data-mode='compact'] .gd-ready > h2 {
     display: flex;
     align-items: center;
-    min-height: 52px;
-    margin: -8px -14px 0;
-    padding: 4px 14px;
-    background: var(--panel);
+    min-height: 44px;
   }
   :root[data-mode='compact'] .gd-tape {
     margin-top: 0;
@@ -192,30 +196,19 @@
   :root[data-mode='compact'] .gd-travel {
     font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
   }
+  /* The foot, under the tape: the way forward (the purple button; when the game cannot tip off, Tip off beside it
+     and the line that says why under them). There is no height here for the steps' chips: Tip off's gold tab names
+     what is left, and the tabs above lead to each step. */
   :root[data-mode='compact'] .gd-foot {
-    display: contents;
-  }
-  :root[data-mode='compact'] .gd-foot > button {
-    grid-area: 2 / 1;
-    z-index: 2;
-    align-self: start;
-    justify-self: end;
-    max-width: 62%;
-    min-height: 44px;
-    margin: 8px 8px 0 0;
-    padding: 0 12px;
-    overflow: hidden;
-    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-    text-align: start; /* a name too long for the heading is cut at its end, not at both */
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* The way forward, under the tape: the purple button, with a secondary Tip off beside it while another step comes
-     first, and the line that says why under them. */
-  :root[data-mode='compact'] .tipoff-action {
     grid-area: 4 / 1;
     align-self: end;
+    display: block;
+    min-width: 0;
+  }
+  :root[data-mode='compact'] .gd-before {
+    display: none;
+  }
+  :root[data-mode='compact'] .tipoff-action {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 8px;

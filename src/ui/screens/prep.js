@@ -11,8 +11,7 @@ import {
   planCap as cap0,
   lastWeekPlan,
   suggestedPlan,
-  prepPrimary,
-  prepOffersGame,
+  prepHero,
   placeCard,
   takeCard,
   fillSlots,
@@ -29,6 +28,7 @@ import {
   runChanges,
   sessionName,
   weekDoneHtml,
+  HINT_ID,
 } from '../views/prepBoard.js';
 import { MOTION_MS, afterMotion, countTo, flight, playOnce, reducedMotion, tween } from '../uiMotion.js';
 import { nextStepButton } from './home.js';
@@ -91,42 +91,32 @@ const seated = (list, cap) => {
 export function practice() {
   noteWeek(state);
   if (!practiceRun) setSlots(seated(slots, planCap()));
-  const cap = planCap(),
-    game = state.finished ? null : E.opponent(state),
+  const game = state.finished ? null : E.opponent(state),
     opp = game ? game.opponent : '';
-  // The way forward, the same as Home's (prepPrimary): Run the week while planning is the next step, with why it can't
-  // run yet or else the plan's count; with no day open, Game day. When another step comes first (the press room, a
-  // break, the lineup), that step is purple and Run the week waits as a secondary button with one line saying so.
-  const way = prepPrimary(state),
-    why = !cap
-      ? ''
-      : state.match
-        ? t('notify.finishFirst')
-        : state.finished
-          ? t('prep.seasonOver')
-          : practicePlan.length
-            ? ''
-            : t('prep.pickFirst'),
-    action =
-      way === 'step'
-        ? html`
-        <div class="page-action">${nextStepButton('primary wide').html}</div>
-        ${cap ? btn(t('flow.run'), 'practice-start', 'secondary wide prep-run', `aria-describedby="run-why" ${why ? 'disabled' : ''}`) : ''}
-        ${cap ? `<small class="page-why" id="run-why">${why || t('prep.afterStep')}</small>` : ''}
-        ${prepOffersGame(state) ? `<button class="secondary wide prep-go" data-view="game">${t('flow.toGame')}</button>` : ''}`
-        : cap
-          ? html`
-        <div class="page-action">
-          ${btn(t('flow.run'), 'practice-start', 'primary wide', why ? 'disabled aria-describedby="run-why"' : '')}
-          ${why ? `<small class="page-why" id="run-why">${why}</small>` : ''}
-          ${why ? '' : `<small class="page-status">${t('practice.planned', { n: practicePlan.length, cap })}</small>`}
-        </div>
-        <button class="secondary wide prep-go" data-view="game">${t('flow.toGame')}</button>`
-          : `<div class="page-action"><button class="primary wide prep-go" data-view="game">${t('flow.toGame')}</button></div>`;
+  // The one hero plate (prepPlan.js prepHero): Run the week whenever it can run, otherwise the week's actual next step
+  // (or Game day once no day is left). Off, it is described by the line under it (the board's hint). What it is not
+  // stands beside the one-click plans as small plates: the next step while Run the week leads, and Go to the game.
+  const way = prepHero(state, practicePlan.length),
+    hero =
+      way.kind === 'run'
+        ? btn(
+            t('flow.run'),
+            'practice-start',
+            'primary wide',
+            way.disabled ? `disabled aria-describedby="${HINT_ID}"` : '',
+          )
+        : way.kind === 'game'
+          ? `<button class="primary wide prep-go" data-view="game">${t('flow.toGame')}</button>`
+          : nextStepButton('primary wide').html,
+    small = {
+      step: () => nextStepButton('secondary small').html,
+      game: () => `<button class="secondary small prep-go" data-view="game">${t('flow.toGame')}</button>`,
+    },
+    more = way.more.map(k => small[k]()).join('');
   return html`
     ${game ? header(t('prep.title', { opp: esc(opp) }), gameLine(game)) : header(t('nav.practice'))}
     ${runNow() ? '' : gradeWatchHtml(state)}
-    ${boardHtml(state, slots, { opp, run: runNow(), last: lastRun, way: action })}`;
+    ${boardHtml(state, slots, { opp, run: runNow(), last: lastRun, hero, more, stepFirst: way.kind === 'step' })}`;
 }
 
 // ---- Playing a card and taking one back ----
@@ -265,7 +255,8 @@ function moveMeters(before, m) {
   const now = shown(m);
   for (const el of app.querySelectorAll('.pb-meters [data-count]')) {
     const k = el.dataset.count;
-    if (k !== 'gpa' && before[k] !== now[k]) countTo(el, Math.abs(before[k]), Math.abs(now[k]));
+    // a total back at nothing keeps its dash: there is no zero to count down to
+    if (k !== 'gpa' && now[k] && before[k] !== now[k]) countTo(el, Math.abs(before[k]), Math.abs(now[k]));
   }
   const base = app.querySelector('.pb-bar-base'),
     delta = app.querySelector('.pb-bar-delta');

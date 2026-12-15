@@ -93,12 +93,15 @@
     .pb-total > dt,
     .pb-meter-v,
     .pb-total > dd,
+    .pb-game-e > b,
     .week-done > h1,
     .gd-name,
     .gd-vs,
     .gd-where,
     .gd-stakes > span,
     .gd-h,
+    .gd-before-h,
+    .gd-step-tag,
     .gd-row > dt,
     .gd-n,
     .gd-style,
@@ -3314,5 +3317,90 @@ dialog:has(.settings) .modal-content {
   }
   .gt-check {
     border: 1px solid CanvasText;
+  }
+}
+
+/* ---- Game day's way forward and Prep's stat plates (css/gameday.css, css/prep.css) in high contrast and forced
+   colours: Tip off's tab is a plain box in the page's accent, its gold edge a line in that accent; the steps' marks,
+   a previewed figure and the pending piece of a bar take the accent too; the stat plates and the week's game plate
+   lose their cut corners and keep their outline; where to act is a thick edge on the day and the cards. ---- */
+/* (!important: over the rule that makes every paragraph white; this one stands on a light box) */
+.a11y-high-contrast .gd-tip-tab {
+  color: var(--page) !important;
+}
+.a11y-high-contrast .gd-tip-tab::before {
+  background: var(--score);
+  transform: none;
+}
+.a11y-high-contrast .gd-tip-edge::before {
+  border-color: var(--score);
+}
+.a11y-high-contrast .gd-tip-glint::after {
+  display: none;
+}
+.a11y-high-contrast [data-state='todo'] > .gd-step-m,
+.a11y-high-contrast :is(.gd-bar-ghost, .pb-bar-ghost) {
+  background: var(--score);
+}
+.a11y-high-contrast .gd-step-m,
+.a11y-high-contrast .gd-row > .gd-pv,
+.a11y-high-contrast .gd-step-tag {
+  color: var(--ink);
+}
+.a11y-high-contrast .gd-row > .gd-pv[data-pv-on] {
+  color: var(--score);
+}
+.a11y-high-contrast :is(.pb-meter, .pb-total) {
+  clip-path: none;
+}
+.a11y-high-contrast .pb-game {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.a11y-high-contrast .pb-game::before {
+  display: none;
+}
+.a11y-high-contrast .pb-game > .pb-day-n,
+.a11y-high-contrast .pb-game-e,
+.a11y-high-contrast .pb-game-e > b {
+  color: var(--ink);
+}
+.a11y-high-contrast .pb-empty .pb-day.next::after,
+.a11y-high-contrast .pb-empty .pb-card:not([aria-disabled='true'])::after {
+  background: none;
+  box-shadow:
+    inset 0 4px 0 var(--score),
+    inset 0 -4px 0 var(--score);
+  clip-path: none;
+  animation: none;
+}
+@media (forced-colors: active) {
+  .gd-tip-tab::before,
+  .gd-tip-glint::after,
+  .pb-game::before {
+    display: none;
+  }
+  .gd-tip-tab,
+  .gd-step-tag,
+  .pb-game {
+    border: 1px solid CanvasText;
+  }
+  .gd-tip-edge::before {
+    border-color: Highlight;
+  }
+  [data-state='todo'] > .gd-step-m,
+  .gd-bar-ghost,
+  .pb-bar-ghost {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  .pb-meter,
+  .pb-total {
+    clip-path: none;
+  }
+  .pb-empty .pb-day.next,
+  .pb-empty .pb-card:not([aria-disabled='true']) {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
   }
 }

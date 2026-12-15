@@ -77,6 +77,7 @@ import { confirmDialog } from './ui/dialogs.js';
 import { installFinishOnInput } from './ui/uiMotion.js';
 import { bindHold } from './ui/hold.js';
 import { bindDrag } from './ui/drag.js';
+import { bindPreview } from './ui/preview.js';
 import { onShortcut, pickWithNumberKeys } from './ui/keyboard.js';
 import { onPickerKey, bindPickers } from './ui/picker.js';
 import { bindSeasonLink } from './ui/seasonLink.js';
@@ -172,6 +173,7 @@ for (const [source, targets] of [
   ['.ct-spot .pc', ['.bn-grid .pc']],
 ])
   bindDrag(app, { source: onCourt([source]), target: onCourt(targets), onDrop: dropOnCard });
+bindPreview(app); // a card under the pointer or the focus shows what it would change (ui/preview.js)
 document.addEventListener('change', onChange);
 document.addEventListener('click', onAction);
 // The pickers: a segmented row's arrow keys and a dropdown's keys come first, so a letter typed at a player list finds a

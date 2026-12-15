@@ -319,7 +319,6 @@ export default {
       'Ogni sessione sbloccata viene registrata nel tuo diario delle decisioni e nell’analisi post-partita.',
     used: 'Usato questa settimana',
     pick: 'Scegli una sessione qui sotto',
-    planned: '{{n}} / {{cap}} pianificati',
     start: 'Inizia l’allenamento',
     startOne: 'Inizia l’allenamento: 1 esercizio',
     startMany: 'Inizia l’allenamento: {{n}} esercizi',
@@ -523,6 +522,9 @@ export default {
       many: 'Ti restano {{n}} giorni di preparazione questa settimana.',
       other: 'Ti restano {{n}} giorni di preparazione questa settimana.',
     },
+    skipTab: 'Salta {{list}}',
+    tipAnyway: 'Inizia comunque',
+    backToPrep: 'Torna alla preparazione',
   },
   tactic: {
     balanced: 'Equilibrato',
@@ -2365,7 +2367,6 @@ export default {
     filmDone: 'Video studiato',
     practiceDone: 'Allenamento fatto',
     allPlanned: 'Tutti gli slot sono pianificati',
-    pickFirst: 'Gioca almeno una sessione in un giorno.',
     seasonOver: 'La stagione è finita.',
     clinicDesc:
       'I tuoi giocatori allenano i ragazzi del quartiere per una mattina. Finanzia il programma e porta pubblico.',
@@ -2390,6 +2391,9 @@ export default {
     playedMany: '{{n}} sessioni giocate',
     hintTouch: 'Tocca una carta, o trascinala su un giorno.',
     keys: 'Tasti 1–7',
+    game: 'Partita',
+    gameEnergy: 'Energia alla palla a due',
+    noChange: 'nessuna variazione',
   },
   nudge: {
     btn: {
@@ -2415,7 +2419,6 @@ export default {
     mods: 'Modificatori attivi',
     none: 'Nessun modificatore da stampa o casella attivo.',
     travel: 'Trasferta: il viaggio costa {{n}} gettoni.',
-    homeGame: 'Partita in casa: nessun costo di trasferta.',
     model: 'Come funziona il modello',
   },
   model: {
@@ -2528,6 +2531,24 @@ export default {
     ready: 'Pronti?',
     theirStyle: 'Il loro stile',
     film: 'Guarda il video in {{prep}}',
+    before: 'Prima della palla a due',
+    step: {
+      lineup: 'Quintetto',
+      plan: 'Piano',
+      prep: 'Preparazione {{n}}/{{total}}',
+      press: 'Sala stampa',
+      inbox: 'Casella',
+      done: 'fatto',
+      todo: 'da fare',
+    },
+    drain: '{{n}} in una partita intera',
+    fx: {
+      counter: 'La loro percentuale al tiro {{n}} pp',
+      steals: 'Circa {{n}} palle rubate in più a partita',
+      clock: 'I loro possessi durano {{n}} s in più',
+      plain: 'Cambia le giocate che fai',
+      unscouted: 'Osservali per vedere cosa contrasta',
+    },
   },
   gameplan: {
     title: 'Piano partita',

@@ -320,7 +320,6 @@ export default {
       'Chaque séance débloquée est consignée dans votre journal de décisions et dans le bilan d’après-match.',
     used: 'Utilisé cette semaine',
     pick: 'Choisissez une séance ci-dessous',
-    planned: '{{n}} / {{cap}} prévus',
     start: 'Commencer l’entraînement',
     startOne: 'Commencer l’entraînement: 1 exercice',
     startMany: 'Commencer l’entraînement: {{n}} exercices',
@@ -524,6 +523,9 @@ export default {
       many: 'Il vous reste {{n}} jours de préparation cette semaine.',
       other: 'Il vous reste {{n}} jours de préparation cette semaine.',
     },
+    skipTab: 'Fait sauter {{list}}',
+    tipAnyway: 'Lancer quand même',
+    backToPrep: 'Retour à la préparation',
   },
   tactic: {
     balanced: 'Équilibré',
@@ -2407,7 +2409,6 @@ export default {
     filmDone: 'Vidéo étudiée',
     practiceDone: 'Entraînement fait',
     allPlanned: 'Tous les créneaux sont prévus',
-    pickFirst: 'Jouez au moins une séance dans un jour.',
     seasonOver: 'La saison est terminée.',
     clinicDesc:
       'Vos joueurs entraînent des enfants du quartier pendant une matinée. Cela finance le programme et attire du public.',
@@ -2431,6 +2432,9 @@ export default {
     playedMany: '{{n}} séances jouées',
     hintTouch: 'Touchez une carte, ou faites-la glisser sur un jour.',
     keys: 'Touches 1–7',
+    game: 'Match',
+    gameEnergy: 'Énergie à l’entre-deux',
+    noChange: 'aucun changement',
   },
   nudge: {
     btn: {
@@ -2456,7 +2460,6 @@ export default {
     mods: 'Modificateurs actifs',
     none: 'Aucun modificateur de presse ou de boîte de réception n’est actif.',
     travel: 'Match à l’extérieur : le déplacement coûte {{n}} jetons.',
-    homeGame: 'Match à domicile : pas de frais de déplacement.',
     model: 'Comment fonctionne le modèle',
   },
   model: {
@@ -2572,6 +2575,24 @@ export default {
     ready: 'Prêts ?',
     theirStyle: 'Leur style',
     film: 'Voir la vidéo dans {{prep}}',
+    before: 'Avant l’entre-deux',
+    step: {
+      lineup: 'Cinq',
+      plan: 'Plan',
+      prep: 'Préparation {{n}}/{{total}}',
+      press: 'Salle de presse',
+      inbox: 'Boîte de réception',
+      done: 'fait',
+      todo: 'à faire',
+    },
+    drain: '{{n}} sur un match entier',
+    fx: {
+      counter: 'Leur réussite au tir {{n}} pp',
+      steals: 'Environ {{n}} interceptions de plus par match',
+      clock: 'Leurs possessions durent {{n}} s de plus',
+      plain: 'Change les actions jouées',
+      unscouted: 'Observez-les pour voir ce qu’il contre',
+    },
   },
   gameplan: {
     title: 'Plan de jeu',

@@ -1,6 +1,6 @@
 /* Prep's card board (src/ui/views/prepBoard.js, src/ui/screens/prep.js): what the laptop and the phone layouts share.
    The components' look (the session cards, the days and their states, the meters, the foot), their motion, and a plain
-   one-column flow that works at any width: the days, the meters, the sessions, then the hint and the way forward.
+   one-column flow that works at any width: the days, the meters, the sessions, then the foot (the hero plate).
    prep.full.css and prep.compact.css lay the same markup out for a laptop and a phone.
 
    A card that flies or is dragged is a copy of it in <body> (uiMotion.js), so a card and a day take their look from
@@ -79,7 +79,7 @@
 .pb-day:first-child {
   --kl: 0;
 }
-.pb-day:last-child {
+.pb-days > :last-child {
   --kr: 0;
 }
 .pb-day::before,
@@ -143,6 +143,56 @@
 .pb-day-why {
   font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
   line-height: 1.3;
+}
+/* The game the days lead to, as the week's fourth plate (not a button): the opponent, and the energy the rotation
+   would tip off at with the plan so far, red with its word when that is low. A phone has no room for it beside the
+   days (prep.compact.css); the meter under them says the same figure. */
+.pb-days:has(> .pb-game) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.1fr);
+}
+.pb-game {
+  --h: calc(88px * var(--ts, 1) * var(--ls, 1));
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: var(--h);
+  padding: 8px 12px 8px calc(var(--s) * 0.8 + 12px);
+  border: 2px solid transparent; /* the days' own, so the four line up */
+  color: var(--ink);
+}
+.pb-game::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-top: 4px solid var(--sec-week-text);
+  background: var(--plate);
+  clip-path: polygon(var(--s) 0, 100% 0, 100% 100%, 0 100%);
+}
+.pb-game > .pb-day-n {
+  color: var(--sec-week-text);
+}
+.pb-game-e {
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.25;
+}
+.pb-game-e > b {
+  color: var(--ink);
+  font: italic 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.pb-game-e > em {
+  font-style: normal;
+  font-weight: 700;
+}
+.pb-game.low .pb-game-e > :is(b, em) {
+  color: var(--bad);
 }
 /* The next open day: where the next card goes. */
 .pb-day.next {
@@ -403,9 +453,12 @@
   display: none;
 }
 
-/* ---- The meters ----
+/* ---- The meters: stat plates ----
    The rotation's energy now and after the planned days, with a bar (its two strips are full width and only their
-   transforms change), and what the plan changes besides. */
+   transforms change), and what the plan changes besides: a dark plate each with a cut corner, its edge and its big
+   italic figure green for a gain and red for a loss, and a dash while the plan changes nothing. After each figure is
+   the slot for what the card under the pointer would add (preview.js): the same big figure, underlined with dashes
+   because it is not played yet, and on the energy bar a striped piece from where the plan leaves it. */
 .pb-meters {
   display: flex;
   flex-wrap: wrap;
@@ -414,9 +467,18 @@
 }
 .pb-meter,
 .pb-total {
+  --cut: 10px;
   min-width: 0;
   padding: 8px 14px;
-  background: var(--panel-2);
+  border-top: 3px solid var(--plate-rim);
+  background: var(--plate);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+}
+.pb-total.up {
+  border-top-color: var(--good);
+}
+.pb-total.down {
+  border-top-color: var(--bad);
 }
 .pb-meter {
   flex: 1 1 220px;
@@ -447,7 +509,7 @@
 .pb-meter-v,
 .pb-total > dd {
   margin: 0;
-  font: italic 800 calc(24px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  font: italic 800 calc(30px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -470,7 +532,27 @@
   color: var(--bad);
 }
 .pb-total.zero > dd {
-  color: var(--ink-2);
+  color: var(--ink-3);
+}
+.pb-pend:empty {
+  display: none;
+}
+.pb-pend {
+  margin-left: 0.3em;
+  border-bottom: 2px dashed currentColor;
+}
+.pb-pend[data-pv-tone='up'] {
+  color: var(--good);
+}
+.pb-pend[data-pv-tone='down'] {
+  color: var(--bad);
+}
+/* A plate with nothing planned shows the pending figure in the dash's place. */
+.pb-total:has(.pb-pend[data-pv-on]) .pb-none {
+  display: none;
+}
+.pb-total:has(.pb-pend[data-pv-on]) .pb-pend {
+  margin-left: 0;
 }
 .pb-bar {
   position: relative;
@@ -494,21 +576,71 @@
 .pb-bar-delta.pb-loss {
   background: var(--bad-solid);
 }
+/* The pending piece: stripes (a mask over a flat colour, game.css --stripes), clipped to its part of the bar. Shown
+   only while a card is previewed; a loss is cut out of the bar's end in the page's dark, a gain is added in green. */
+.pb-bar-ghost {
+  background: var(--good);
+  -webkit-mask: var(--stripes) 0 0 / 6px 6px;
+  mask: var(--stripes) 0 0 / 6px 6px;
+}
+.pb-bar-ghost:not([data-pv-on]) {
+  display: none;
+}
+.pb-meter:has(.pb-pend[data-pv-tone='down']) .pb-bar-ghost {
+  background: var(--bad);
+}
 
-/* ---- The foot: what to do next, the two one-click plans, and the way forward (the page's one purple) ---- */
+/* ---- Where to act, while nothing is placed ----
+   The next open day and every session that can be played carry a gold edge (their ::after: a day's is the burst's
+   when a card lands, by which time the board is no longer empty). It glows up three times and then holds; under
+   reduced motion it only holds. */
+.pb-empty .pb-day.next::after,
+.pb-empty .pb-card:not([aria-disabled='true'])::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--tier-gold) 4%, transparent);
+  box-shadow:
+    inset 0 3px 0 var(--tier-gold),
+    inset 0 -3px 0 var(--tier-gold);
+  clip-path: var(--plate);
+  pointer-events: none;
+}
+@keyframes pb-glow {
+  from {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pb-empty .pb-day.next::after,
+  .pb-empty .pb-card:not([aria-disabled='true'])::after {
+    animation: pb-glow var(--t-feedback) var(--ease-game) 3 alternate both;
+  }
+}
+
+/* ---- The foot: one hero plate, one line under it, and the small plates ----
+   The hero is the page's one purple (Run the week when it can run, otherwise the week's actual next step) in
+   .page-action, with the hint as its one line: what to do next, or why the week can't run yet. Beside it, small: the
+   one-click plans, Go to the game, and the next step while Run the week leads in its place. */
 .pb-foot {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 10px 14px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
+.pb-hero {
+  display: grid;
+  gap: 6px;
+}
 .pb-hint {
-  flex: 1 1 260px;
   margin: 0;
   color: var(--ink-2);
   font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.35;
 }
 /* How a card is played, in two wordings: for a mouse and keys, and on a phone for a finger. (A swap of words, not a
    layout, so it is here and not in prep.compact.css.) */
@@ -519,22 +651,18 @@
 :root[data-mode='compact'] .pb-hint-touch {
   display: inline;
 }
-.pb-fill {
+.pb-more {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 8px 4px;
 }
-.pb-fill > button,
-.pb-foot > button {
-  min-height: 44px;
+.pb-more > button {
+  margin: 0;
 }
-.pb-foot > .page-action > button {
+.pb-hero > button {
   min-width: 220px;
   min-height: 52px;
-}
-/* The plan's count is in the hint; a layout that hides the hint can show it. */
-.pb-foot .page-status {
-  display: none;
 }
 
 /* ---- Motion that plays once (uiMotion.js playOnce; the shake, pop and burst are game.css's) ---- */

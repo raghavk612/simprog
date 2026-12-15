@@ -246,7 +246,6 @@ export default {
     planP2: 'Every unlocked session is recorded in your decision trail and postgame breakdown.',
     used: 'Used this week',
     pick: 'Pick a session below',
-    planned: '{{n}} / {{cap}} planned',
     start: 'Start practice',
     startOne: 'Start practice: 1 drill',
     startMany: 'Start practice: {{n}} drills',
@@ -521,6 +520,9 @@ export default {
       many: 'You have {{n}} prep days left this week.',
       other: 'You have {{n}} prep days left this week.',
     },
+    skipTab: 'Skips {{list}}',
+    tipAnyway: 'Tip off anyway',
+    backToPrep: 'Back to prep',
   },
   tactic: {
     balanced: 'Balanced',
@@ -2129,7 +2131,6 @@ export default {
     filmDone: 'Film studied',
     practiceDone: 'Practice done',
     allPlanned: 'All slots are planned',
-    pickFirst: 'Play at least one session into a day.',
     seasonOver: 'The season is over.',
     clinicDesc: 'Your players coach local kids for a morning. It funds the program and grows the crowd.',
     filmFree: 'Free with the Film room',
@@ -2152,6 +2153,9 @@ export default {
     playedMany: '{{n}} sessions played',
     hintTouch: 'Tap a card, or drag it onto a day.',
     keys: 'Keys 1–7',
+    game: 'Game',
+    gameEnergy: 'Energy at tip-off',
+    noChange: 'no change',
   },
   nudge: {
     btn: {
@@ -2177,7 +2181,6 @@ export default {
     mods: 'Active modifiers',
     none: 'No press or inbox modifiers are active.',
     travel: 'Away game: travel costs {{n}} tokens.',
-    homeGame: 'Home game: no travel cost.',
     model: 'How the model works',
   },
   model: {
@@ -2289,6 +2292,24 @@ export default {
     ready: 'Ready?',
     theirStyle: 'Their style',
     film: 'Watch film in {{prep}}',
+    before: 'Before tip-off',
+    step: {
+      lineup: 'Lineup',
+      plan: 'Plan',
+      prep: 'Prep {{n}}/{{total}}',
+      press: 'Press room',
+      inbox: 'Inbox',
+      done: 'done',
+      todo: 'to do',
+    },
+    drain: '{{n}} over a full game',
+    fx: {
+      counter: 'Their shot chance {{n}} pp',
+      steals: 'About {{n}} more steals a game',
+      clock: 'Their possessions run {{n}} s longer',
+      plain: 'Changes the moves you run',
+      unscouted: 'Scout them to see what it counters',
+    },
   },
   gameplan: {
     title: 'Game plan',

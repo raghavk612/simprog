@@ -9,6 +9,7 @@ import { tv } from '../src/narrative.js';
 import { energyLevel, moraleLevel, matchupLevel, strengthLevel } from '../src/teamLabels.js';
 import { readyFigures } from '../src/ui/pageHead.js';
 import { tapeRows, gamedayHtml } from '../src/ui/views/gameday.js';
+import { planSlots } from '../src/ui/views/tipoff.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 // The first week of a season, the break ended: at Bothell, unscouted, three prep days left.
@@ -112,7 +113,7 @@ test('the tape shows the model’s figures: skill against strength with the odds
   assert.deepEqual(row(rows, 'travel'), { id: 'travel', away: true, cost: E.tipoffPreview(s).travel });
   assert.deepEqual(row(rows, 'timeouts'), { id: 'timeouts', n: E.TIMEOUTS });
   assert.deepEqual(row(rows, 'mods'), { id: 'mods', chips: [] });
-  const tape = words(/<section class="gd-ready"[\s\S]*?<\/section>/.exec(h)[0]);
+  const tape = words(/<section class="card gd-ready"[\s\S]*?<\/section>/.exec(h)[0]);
   for (const part of [
     t('game.teamSkill'),
     formatNumber(Math.round(M.skill)),
@@ -137,7 +138,7 @@ test('next-game modifiers are in the figures and show as chips', () => {
     before = row(tapeRows(s), 'skill').them;
   s.nextMods = { oppRating: -4, morale: 3 };
   const rows = tapeRows(s),
-    tape = words(/<section class="gd-ready"[\s\S]*?<\/section>/.exec(gamedayHtml(s, ctx()))[0]);
+    tape = words(/<section class="card gd-ready"[\s\S]*?<\/section>/.exec(gamedayHtml(s, ctx()))[0]);
   assert.equal(row(rows, 'skill').them, before - 4);
   assert.deepEqual(row(rows, 'mods').chips, [
     { k: 'oppRating', v: -4 },
@@ -172,7 +173,7 @@ test('with an opponent-strength modifier the slab and the tape show one strength
 });
 test('unscouted: Not scouted with a way to Prep’s film while prep days remain; scouted: their style', () => {
   const s = week(),
-    tape = h => /<section class="gd-ready"[\s\S]*?<\/section>/.exec(h)[0];
+    tape = h => /<section class="card gd-ready"[\s\S]*?<\/section>/.exec(h)[0];
   assert.deepEqual(row(tapeRows(s), 'style'), { id: 'style', unscouted: true, film: true });
   const open = tape(gamedayHtml(s, ctx()));
   assert.ok(words(open).includes(t('game.unscouted')));
@@ -261,8 +262,29 @@ test('a starter who can’t play carries the warning on his card', () => {
   assert.match(card, new RegExp(`class="pc-warn"[^>]*>[\\s\\S]*${re(t('status.injured'))}`));
   assert.equal([...five.matchAll(/class="pc-warn"/g)].length, 1, 'only his');
 });
-test('How the model works is a secondary button beside the way forward', () => {
-  const h = gamedayHtml(week(), ctx());
-  assert.match(h, /<button class="secondary[^"]*" data-action="model">/);
+test('How the model works is a small secondary in the Ready plate, whose figures it explains', () => {
+  const h = gamedayHtml(week(), ctx()),
+    tape = /<section class="card gd-ready"[\s\S]*?<\/section>/.exec(h)[0];
+  assert.match(tape, /<button class="secondary small[^"]*" data-action="model">/);
   assert.ok(h.indexOf('data-action="model"') < h.indexOf(ACTION));
+});
+test('the Ready plate is a panel whose rows rest on the picked plan, and each plan card carries its preview', () => {
+  const s = week(),
+    h = gamedayHtml(s, ctx({ pick: { tactic: 'pressure', pace: 'fast' } })),
+    fast = planSlots(s, 'pace', 'fast'),
+    press = planSlots(s, 'tactic', 'pressure');
+  assert.match(h, /<div class="gd" data-pv-scope>/);
+  assert.ok(h.includes(`data-pv-slot="drain" data-pv-rest="${fast.drain}">${fast.drain}</dd>`), fast.drain);
+  assert.ok(
+    h.includes(`data-pv-as="clip-path" data-pv-rest="${fast.drainBar}" style="clip-path:${fast.drainBar}"`),
+  );
+  assert.ok(h.includes(`data-pv-slot="plan" data-pv-rest="${press.plan}">${press.plan}</dd>`), press.plan);
+  for (const key of ['balanced', 'zone', 'pressure', 'perimeter', 'steady', 'fast'])
+    assert.match(plan(h, key), /data-pv-src="\{[^"]+\}"/, key);
+});
+test('the foot holds the steps before tip-off, then the way forward', () => {
+  const h = gamedayHtml(week(), ctx()),
+    foot = h.slice(h.indexOf('<div class="gd-foot">'));
+  assert.ok(foot.indexOf('class="gd-before"') < foot.indexOf(ACTION));
+  assert.match(foot, /<button class="secondary small gd-step" data-state="todo" data-view="practice">/);
 });

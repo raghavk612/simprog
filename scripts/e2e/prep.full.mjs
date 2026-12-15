@@ -41,6 +41,7 @@ function measure() {
     cards: all('.pb-card').map(box),
     rows: all('.prep-row').map(box), // a card's place: the card itself moves 6 px while it has the focus
     run: run && box(run),
+    line: app.querySelector('.pb-hero > .pb-hint') && box(app.querySelector('.pb-hero > .pb-hint')),
     text,
   };
 }
@@ -93,6 +94,10 @@ const sideways = ([width, height]) => ({
     if (!m.run) return;
     const inside = m.run.top >= 0 && m.run.left >= 0 && m.run.right <= width && m.run.bottom <= height;
     h.check(inside, `Run the week is whole inside the window (${JSON.stringify(round(m.run))})`);
+    h.check(
+      !!m.line && m.line.top >= m.run.bottom && m.line.bottom <= height,
+      `and the one line under it is on the first screen too (${JSON.stringify(m.line && round(m.line))})`,
+    );
     const lastCard = Math.max(...m.cards.map(c => c.bottom));
     h.check(m.run.top >= lastCard, 'and it is under the sessions, not over them');
   },

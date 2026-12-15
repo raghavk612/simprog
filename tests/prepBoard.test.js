@@ -11,7 +11,9 @@ import {
   runFigures,
   runChanges,
   weekDoneHtml,
+  cardPreview,
 } from '../src/ui/views/prepBoard.js';
+import { parsePreview, ghostClip } from '../src/ui/preview.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 // A new season after the first break: three open days.
@@ -25,7 +27,7 @@ const ctx = {
   opp: 'Bothell',
   run: null,
   last: null,
-  way: '<button class="primary" data-action="practice-start">Run</button>',
+  hero: '<button class="primary" data-action="practice-start">Run</button>',
 };
 const day = (h, n) => new RegExp(`<button class="pb-day[^>]*data-day="${n}"[^>]*>`).exec(h)[0];
 const card = (h, key) => new RegExp(`<button class="pb-card[^>]*data-plan="${key}"[^>]*>`).exec(h)[0];
@@ -254,6 +256,14 @@ test('the meters: the energy before and after with its bar, and each total with 
   assert.match(h, /<div class="pb-total up" data-k="skill">/);
   assert.match(h, /<div class="pb-total down" data-k="gpa">/);
   assert.match(h, /<div class="pb-total zero" data-k="tokens">/);
+  assert.match(
+    h,
+    new RegExp(
+      `data-k="tokens">[\\s\\S]*?<b class="pb-none" data-count="tokens"><span aria-hidden="true">—</span><span class="sr-only">${t('prep.noChange')}</span></b>`,
+    ),
+    'a total nothing changes is a dash, never a zero',
+  );
+  assert.doesNotMatch(h, /<b data-count="tokens">0<\/b>/);
   assert.match(h, /<b data-count="gpa">0\.03<\/b>/, 'GPA keeps two decimals');
   assert.match(
     h,
@@ -352,4 +362,101 @@ test('the keys tag is decorative, and is left out while the board is locked', ()
 });
 test('the sessions keep their scroll across a redraw', () => {
   assert.match(boardHtml(week(), [null, null, null], ctx), /<ul class="pb-cards" data-keep-scroll>/);
+});
+test('a card that can be played carries what it would change, for the meters’ preview; others carry nothing', () => {
+  const s = week(),
+    m = boardModel(s, ['bond', null, null]),
+    h = boardHtml(s, ['bond', null, null], ctx),
+    shooting = m.sessions.find(x => x.key === 'shooting'),
+    pv = parsePreview(cardPreview(shooting, m.energy.after)),
+    fx = Object.fromEntries(planEffects(s, 'shooting').map(c => [c.k, c.v]));
+  assert.equal(pv.skill, `+${fx.skill}`);
+  assert.equal(pv.energy, `−${Math.abs(fx.energy)}`);
+  assert.equal(
+    pv.energyBar,
+    ghostClip(m.energy.after, m.energy.after + fx.energy),
+    'from where the plan leaves it',
+  );
+  assert.match(card(h, 'shooting'), /data-pv-src="\{[^"]+\}"/);
+  assert.doesNotMatch(card(h, 'bond'), /data-pv-src/, 'a card already in a day');
+  s.tokens = 0;
+  assert.doesNotMatch(card(boardHtml(s, [null, null, null], ctx), 'film'), /data-pv-src/, 'a blocked card');
+  s.match = { possession: 1 };
+  assert.doesNotMatch(boardHtml(s, [null, null, null], ctx), /data-pv-src/, 'a locked board');
+  // every figure has its slot, and the energy bar its ghost
+  for (const k of ['energy', 'skill', 'morale', 'chem', 'gpa', 'tokens', 'fans'])
+    assert.ok(h.includes(`data-pv-slot="${k}" aria-hidden="true"`), k);
+  assert.match(h, /class="pb-bar-ghost" data-pv-slot="energyBar" data-pv-as="clip-path"/);
+  assert.match(h, /<div class="pb[^"]*" data-pv-scope>/);
+});
+test('with nothing placed the board says so (it lights where to act); a placed card or a locked board does not', () => {
+  const s = week();
+  assert.equal(boardModel(s, [null, null, null]).empty, true);
+  assert.match(boardHtml(s, [null, null, null], ctx), /<div class="pb pb-empty"/);
+  assert.equal(boardModel(s, ['bond', null, null]).empty, false);
+  s.actions = 0;
+  assert.equal(boardModel(s, [null, null, null]).empty, false);
+  const live = week();
+  live.match = { possession: 1 };
+  assert.equal(boardModel(live, [null, null, null]).empty, false);
+});
+test('the week ends in the game: the opponent and the energy the plan tips off at, red with its word when low', () => {
+  const s = week(),
+    game = E.opponent(s),
+    h = boardHtml(s, [null, null, null], ctx),
+    plate = /<div class="pb-game[^"]*">[\s\S]*?<\/div>/.exec(h)[0];
+  assert.ok(plate.includes(game.opponent));
+  assert.ok(plate.includes(`<b>${boardModel(s, [null, null, null]).energy.after}</b>`));
+  assert.doesNotMatch(plate, /pb-game low/);
+  for (const p of s.players) p.energy = 30;
+  const tired = boardHtml(s, ['shooting', null, null], ctx);
+  assert.match(tired, /<div class="pb-game low">/);
+  assert.match(/<div class="pb-game low">[\s\S]*?<\/div>/.exec(tired)[0], /<em>[^<]+<\/em>/);
+});
+test('the foot: the hero with the hint as its one line, then the small plates', () => {
+  const s = week(),
+    h = boardHtml(s, [null, null, null], {
+      ...ctx,
+      more: '<button class="secondary small prep-go">Go</button>',
+    }),
+    foot = h.slice(h.indexOf('<div class="pb-foot">'));
+  assert.match(
+    foot,
+    /^<div class="pb-foot"><div class="page-action pb-hero"><button class="primary"[^>]*>Run<\/button><p class="pb-hint" id="pb-hint">/,
+  );
+  assert.ok(foot.indexOf('pb-hint') < foot.indexOf('class="pb-more"'));
+  assert.ok(foot.indexOf('plan-suggest') < foot.indexOf('prep-go'), 'the one-click plans, then the rest');
+  assert.equal(h.match(/class="primary/g).length, 1);
+});
+
+// ---- Fix round 1 ----
+test('when another step is the hero its line says that step comes first, never how to play a card', () => {
+  const s = week(),
+    none = [null, null, null],
+    step = boardHtml(s, none, { ...ctx, stepFirst: true }),
+    line = h => /<p class="pb-hint" id="pb-hint">([\s\S]*?)<\/p>/.exec(h)[1];
+  assert.equal(line(step), t('prep.afterStep'));
+  assert.ok(!step.includes(t('prep.hintPlay', { n: 1 })) && !step.includes(t('prep.hintTouch')));
+  assert.ok(
+    line(boardHtml(s, none, ctx)).includes(t('prep.hintPlay', { n: 1 })),
+    'Run the week keeps the hint',
+  );
+  // a locked board's reason agrees with the step, so it stays
+  const live = week();
+  live.match = { possession: 1 };
+  assert.equal(line(boardHtml(live, none, { ...ctx, stepFirst: true })), t('notify.finishFirst'));
+});
+test('a phone squares Day 3\u2019s end only when the game plate follows it: with none, Day 3 is the last child already', () => {
+  const css = fs.readFileSync(new URL('../src/ui/css/prep.compact.css', import.meta.url), 'utf8'),
+    rules = [...css.matchAll(/([^{}]*nth-last-child\(2\)[^{}]*)\{/g)].map(m => m[1].trim());
+  assert.ok(rules.length > 0);
+  for (const sel of rules)
+    assert.match(sel, /\.pb-days:has\(> \.pb-game\) > \.pb-day:nth-last-child\(2\)/, sel);
+  const over = week();
+  over.finished = true;
+  assert.doesNotMatch(
+    boardHtml(over, [null, null, null], ctx),
+    /class="pb-game/,
+    'a finished season has no game plate',
+  );
 });
