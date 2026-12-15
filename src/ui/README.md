@@ -221,7 +221,7 @@ write templates over as many lines as you like. Put text from the save or the da
   never called (it would wipe it). The card carries `data-pv-src` (`packPreview({ slot: text })`), the place it changes
   is a `data-pv-slot` span that already exists (`data-pv-rest` is what it shows otherwise, `data-pv-as` makes the
   value an inline style, such as `ghostClip`'s clip of a bar's striped piece), and both are inside one `data-pv-scope`.
-  `bindPreview(app)` in `main.js` listens for every page. A finger previews nothing (its tap is the press), and the
+  `bindPreview(app)` in `main.js` listens for every page. A finger previews nothing (its tap is the press), nor does focus that is not the keyboard's (not `:focus-visible`: the one a click leaves, or the page moves on after a press), and the
   slots are decoration: a card's own name already says what it changes. A pending piece of a bar or a slot is striped by the one class `.ghost-stripes` (`css/game.css`). Prep's sessions fill the stat plates, Gear's cards fill the loadout's, and
   Game day's plan cards fill the Ready plate; `tests/preview.test.js` checks the helper.
 - **Game day's way forward** (`views/tipoff.js`, `screens/game.js`): Tip off is the screen's one purple plate
