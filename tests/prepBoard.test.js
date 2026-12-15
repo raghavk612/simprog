@@ -7,6 +7,7 @@ import { PREP, planEffects } from '../src/prepPlan.js';
 import {
   boardModel,
   boardHtml,
+  HINT_ID,
   gameLine,
   runFigures,
   runChanges,
@@ -459,4 +460,20 @@ test('a phone squares Day 3\u2019s end only when the game plate follows it: with
     /class="pb-game/,
     'a finished season has no game plate',
   );
+});
+test('the hero is described by the hint only when the hint is drawn: no id that is not in the page', () => {
+  // the hero as screens/prep.js builds it: it is told the line's id, or '' when there is no line
+  const hero = by => `<button class="primary" disabled${by ? ` aria-describedby="${by}"` : ''}>Run</button>`;
+  const s = week();
+  const withLine = boardHtml(s, [null, null, null], { ...ctx, hero });
+  assert.match(withLine, new RegExp(`aria-describedby="${HINT_ID}"`));
+  assert.match(withLine, new RegExp(`<p class="pb-hint" id="${HINT_ID}"`));
+  // while the week runs the line is empty, so it is not drawn
+  const running = boardHtml(s, ['shooting', 'film', null], {
+    ...ctx,
+    hero,
+    run: { used: 0, now: 'film', passed: ['shooting'] },
+  });
+  assert.doesNotMatch(running, new RegExp(`id="${HINT_ID}"`), 'no line');
+  assert.doesNotMatch(running, /aria-describedby="pb-hint"/, 'so nothing points at it');
 });

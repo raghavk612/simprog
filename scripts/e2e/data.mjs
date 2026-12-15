@@ -4,6 +4,8 @@
 // place, never a literal. What is past depends on the date, so every scenario fixes the page's clock (page.clock):
 // BEFORE the season, when every unscored game is still to come, or MIDSEASON, when some dates have passed.
 import fs from 'node:fs';
+import * as E from '../../src/engine.js';
+import { keyboardFocus } from '../e2e-keys.mjs';
 import { heroChoice, seasonGroups, teamRecord, recordText, sourceName } from '../../src/ui/views/data.js';
 
 const LAPTOP = [1280, 800],
@@ -134,11 +136,6 @@ function dataNow() {
   };
 }
 const now = page => page.evaluate(dataNow);
-async function keyboardFocus(page, sel) {
-  await page.keyboard.press('Tab');
-  await page.focus(sel);
-  return page.evaluate(q => document.querySelector(q).matches(':focus-visible'), sel);
-}
 const tabOf = (state, key) => state.tabs.find(x => x.key === key);
 
 export const scenarios = [
@@ -433,5 +430,34 @@ export const scenarios = [
       h.check(edges, 'every row has an outline the system draws');
     },
     { media: { forcedColors: 'active', reducedMotion: 'reduce' } },
+  ),
+  onData(
+    'a new season opens on the team it coaches, not the one the season before looked at',
+    async (page, h) => {
+      const level = await coachedLevel(page),
+        other = LEVELS.find(k => k !== level),
+        // a season on the third team: neither the one coached now nor the tab about to be opened
+        [difficulty, next] = Object.entries(E.DIFFICULTIES)
+          .map(([key, d]) => [key, d.level])
+          .find(([, l]) => l !== level && l !== other);
+      await page.click(`#app .pk-opt[data-pk="data-team"][data-key="${other}"]`);
+      await page.waitForFunction(k => document.querySelector('#data-team').value === k, other);
+      h.check(tabOf(await now(page), other).checked, `this season looks at ${other}`);
+      // a new season the way screens/landing.js starts one: the store's setState, then a redraw
+      await page.evaluate(async d => {
+        const [engine, store, shell] = await Promise.all([
+          import('/src/engine.js'),
+          import('/src/ui/store.js'),
+          import('/src/ui/shell.js'),
+        ]);
+        store.setState(engine.createGame(store.data, 'Next', d, 11));
+        engine.autoLineup(store.state);
+        shell.render();
+      }, difficulty);
+      await h.idle();
+      const s = await now(page);
+      h.check(s.value === next, `the new ${next} season opens on ${next} (${s.value})`);
+      h.check(tabOf(s, next).checked && tabOf(s, next).yours, 'its tab is the choice and the coached one');
+    },
   ),
 ];

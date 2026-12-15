@@ -65,8 +65,9 @@ export const skipWords = skips =>
 //   notes   a system: { id: 'counter', n } (points off the visitors' shot chance; only once they are scouted, as the
 //           card's badge), { id: 'steals', n } (more a game under pressure), { id: 'clock', n } (seconds a zone adds
 //           to their possessions)
-//   unknown a system before the opponent is scouted: the engine applies the counter either way, so any system may be
-//           it, and the notes cannot say which. The line then says so and never that nothing changes.
+//   unknown a system the engine can name as a counter (E.COUNTER), before the opponent is scouted: the engine
+//           applies the counter either way, so it may be the one, and the notes cannot say. The line then says so and
+//           never that nothing changes. A system that counters no style (Perimeter) is never unknown.
 export function planEffect(s, kind, key) {
   const games = E.RULES.regulation;
   if (kind === 'pace' && Object.hasOwn(E.PLAN_FX.drain, key))
@@ -80,7 +81,7 @@ export function planEffect(s, kind, key) {
       counters ? { id: 'counter', n: -E.PLAN_FX.counter * FULL } : null,
       ...SYSTEM_NOTES[key](games),
     ].filter(Boolean),
-    unknown: !s.scouted,
+    unknown: !s.scouted && Object.values(E.COUNTER).includes(key),
   };
 }
 // What each system changes whoever the opponent is.

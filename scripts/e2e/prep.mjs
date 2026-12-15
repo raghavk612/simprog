@@ -3,6 +3,7 @@
 // the week. Each starts on the first week of the season, the break ended, with three open days. The laptop and phone
 // layouts have their own files beside this one (prep.full.mjs, prep.compact.mjs).
 import * as E from '../../src/engine.js';
+import { keyboardFocus } from '../e2e-keys.mjs';
 
 const DESKTOP = [1440, 900],
   PHONE = [390, 844],
@@ -605,13 +606,16 @@ export const scenarios = [
         left.skill === '' && left.energy === '' && !left.ghostShown && !left.live && left.dash,
         `leaving clears it (${JSON.stringify(left)})`,
       );
-      await page.focus('#app .pb-card[data-plan="bond"]');
+      h.check(
+        await keyboardFocus(page, '#app .pb-card[data-plan="bond"]'),
+        'the keyboard’s focus is on Team dinner',
+      );
       const focused = await plates();
       h.check(
         /^\+/.test(focused.energy) && focused.energyTone === 'up',
         `the keyboard’s focus previews Team dinner (${focused.energy})`,
       );
-      await page.focus('#app .pb-more > button');
+      await keyboardFocus(page, '#app .pb-more > button');
       h.check(!(await plates()).live, 'and leaving with the focus clears it');
       h.check((await plates()).same, 'the board was never redrawn');
       h.check(

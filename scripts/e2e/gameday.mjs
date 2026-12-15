@@ -6,6 +6,7 @@
 // one (gameday.full.mjs, gameday.compact.mjs).
 import * as E from '../../src/engine.js';
 import { MOTION_MS } from '../../src/ui/uiMotion.js';
+import { keyboardFocus } from '../e2e-keys.mjs';
 
 const DESKTOP = [1440, 900],
   WIDE = [1600, 900]; // the bar has room for the headline ticker beside its tiles
@@ -497,9 +498,12 @@ export const scenarios = [
         left.drain === rest.drain && left.plan === rest.plan && left.bar === rest.bar && !left.live,
         `leaving the card clears the preview (${JSON.stringify(left)})`,
       );
-      await page.focus('#app .gd-plan[data-key="fast"]');
+      h.check(
+        await keyboardFocus(page, '#app .gd-plan[data-key="fast"]'),
+        'the keyboard’s focus is on Fast break',
+      );
       h.check(/−14/.test((await slots()).drain), 'the keyboard’s focus previews it too');
-      await page.focus('#app .gd-model');
+      await keyboardFocus(page, '#app .gd-model');
       const blurred = await slots();
       h.check(blurred.drain === rest.drain && !blurred.live, 'and leaving with the focus clears it');
       h.check(blurred.same, 'the screen was never redrawn');

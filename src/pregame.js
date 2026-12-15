@@ -1,6 +1,6 @@
 // The pregame press conference: two or three questions about tonight's matchup, asked when the coach heads to tip-off.
 // Answers use the same next-game modifiers as the post-game press room (addMods), so they land at this game's tip-off.
-import { cap, log, hashStr, seasonPlan, opponent, addMods } from './engine.js';
+import { cap, log, hashStr, seasonPlan, opponent, addMods, FANS } from './engine.js';
 
 /* `player` is a one-off morale change for the player the question names (params.pid). */
 export const PRE_QUESTIONS = [
@@ -241,6 +241,6 @@ export function skipPregame(s) {
   const p = s.pregame;
   if (!p || p.done) return;
   p.done = true;
-  s.fans = Math.max(40, s.fans - 5);
+  s.fans = Math.max(FANS.floor, s.fans - 5);
   log(s, 'Skipped the pregame press conference. Fans −5.', 'pregameSkip');
 }

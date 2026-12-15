@@ -4,7 +4,9 @@
 // 390 px phone and at the largest text. Every number the page shows is read against the engine's, never a literal.
 import * as E from '../../src/engine.js';
 import { standingsRank } from '../../src/recap.js';
+import en from '../../src/i18n/locales/en.js';
 import { firstSeed } from '../fixtures.mjs';
+import { keyboardFocus } from '../e2e-keys.mjs';
 
 const LAPTOP = [1280, 800],
   PHONE = [390, 844];
@@ -24,6 +26,20 @@ const midSeason = saves =>
     const s = E.playTo(reseed(saves, seed), PLAYED_WEEKS);
     return s.wins > 0 && s.losses > 0 && !s.finished && s;
   });
+// The plan the coach picks on Game day for the game played last in `planned`: neither is what a game starts on.
+const PICKED = { tactic: 'zone', pace: 'fast' };
+// midSeason and one more game, tipped off the way playback.js does it: the match starts, then Game day's pick goes
+// onto it. Nothing logs that pick, so only the result can say it.
+const planned = saves => {
+  const s = structuredClone(midSeason(saves));
+  E.demoPrep(s);
+  E.startMatch(s);
+  Object.assign(s.match, PICKED);
+  while (s.match) E.possession(s);
+  s.press = { week: s.week, questions: [], done: true };
+  return s;
+};
+const planWords = plan => `${en.tactic[plan.tactic]} · ${en.pace[plan.pace]}`;
 // In the run: its first game won, its second the game next.
 const inRun = saves =>
   firstSeed('wins its first run game', seed => {
@@ -285,10 +301,27 @@ export const scenarios = [
     'the keyboard reaches a played tile, focus lights its row, and Enter opens the game’s result',
     midSeason,
     async (page, h) => {
-      const game = 1;
-      await page.focus(`#app .sn-strip [data-game="${game}"] .gt-face`);
+      const game = 1,
+        face = `#app .sn-strip [data-game="${game}"] .gt-face`;
+      // the focus a press leaves behind is not the keyboard's: it lights nothing once the pointer has gone
+      await page.hover(face);
+      await page.mouse.down();
+      await page.mouse.move(4, 4);
       let lit = await page.evaluate(litNow, game);
+      h.check(
+        (await page.evaluate(q => document.activeElement === document.querySelector(q), face)) &&
+          lit.row === false,
+        'the focus a press leaves lights nothing',
+      );
+      await page.mouse.up();
+      h.check(await keyboardFocus(page, face), 'the keyboard’s focus is on the tile');
+      lit = await page.evaluate(litNow, game);
       h.check(lit.row === true && lit.others === 1, 'focus lights the row');
+      // the pointer comes and goes: the row the focus lights stays lit
+      await page.hover(face);
+      await page.mouse.move(4, 4);
+      lit = await page.evaluate(litNow, game);
+      h.check(lit.row === true && lit.others === 1, 'the pointer leaving does not unlight what focus holds');
       const ring = await page.evaluate(
         () =>
           getComputedStyle(document.activeElement).outlineStyle !== 'none' ||
@@ -305,7 +338,7 @@ export const scenarios = [
         ),
         'Tab goes to the next played tile',
       );
-      await page.focus(`#app .sn-strip [data-game="${game}"] .gt-face`);
+      await keyboardFocus(page, face);
       await page.keyboard.press('Enter');
       await page.waitForSelector('#modal[open]');
       const s = await page.evaluate(savedNow, SAVE_KEY);
@@ -319,7 +352,7 @@ export const scenarios = [
   ),
   onJournal(
     'the trail has one row a played game, newest first, each with its plates and its way into the result',
-    midSeason,
+    planned,
     async (page, h) => {
       const s = await page.evaluate(savedNow, SAVE_KEY);
       const rows = await page.evaluate(() =>
@@ -329,6 +362,7 @@ export const scenarios = [
           text: li.textContent.replace(/\s+/g, ' ').trim(),
           plates: li.querySelectorAll('.tr-plate').length,
           sessions: li.querySelectorAll('.tr-ses').length,
+          plan: li.querySelector('.tr-plan')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
           open: li.querySelector('[data-action="result"]')?.dataset.index ?? null,
           secondary: !!li.querySelector('button.secondary.tr-open'),
         })),
@@ -342,15 +376,25 @@ export const scenarios = [
         played.every((r, i) => r.game === s.results.length - 1 - i),
         'newest first',
       );
+      const last = s.results.at(-1);
+      h.check(
+        last.plan.tactic === PICKED.tactic && last.plan.pace === PICKED.pace && !last.forfeit,
+        `the last game was played on Game day’s pick (${JSON.stringify(last.plan)})`,
+      );
+      h.check(
+        played[0].plan.includes(planWords(PICKED)) && planWords(PICKED) !== planWords(E.MATCH_START),
+        `and its row says so, not the plan a game starts on (${played[0].plan})`,
+      );
       for (const r of played) {
         const res = s.results[r.game];
         h.check(r.cls.includes(res.won ? 'tr-won' : 'tr-lost'), `game ${r.game + 1}: won or lost`);
         h.check(r.text.includes(`${res.home}–${res.away}`), `game ${r.game + 1}: the result`);
         h.check(+r.open === r.game && r.secondary, `game ${r.game + 1}: a secondary plate opens it`);
         h.check(r.sessions >= 1, `game ${r.game + 1}: its prep sessions`);
+        h.check(/Budget/.test(r.text), `game ${r.game + 1}: the budget`);
         h.check(
-          /Budget/.test(r.text) && /Game plan/.test(r.text),
-          `game ${r.game + 1}: the plan and the budget`,
+          r.plan === `${en.gameplan.title} ${planWords(res.plan)}`,
+          `game ${r.game + 1}: the plan it was played on, ${planWords(res.plan)} (${r.plan})`,
         );
         h.check((r.text.match(/Game \d+/g) ?? []).length === 1, `game ${r.game + 1}: named once`);
       }

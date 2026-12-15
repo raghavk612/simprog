@@ -310,8 +310,9 @@ function gameHtml(s, m) {
 // The board. ctx: `opp` (the opponent's name, as the save has it), `run` and `last` for the model, `hero`, the one
 // purple plate screens/prep.js builds (Run the week, or the week's actual next step), and `more`, the small plates that
 // go beside the one-click plans (Go to the game, the next step). The foot is the hero with one line under it, which
-// says what to do next or why the week can't run yet (it is the hero's description while that is off), then the small
-// plates. `stepFirst` says the hero is another step, so the line is about that step (hintHtml). The sessions come first in the page and the days after them, so the keyboard goes pick, check, run; prep.css
+// says what to do next or why the week can't run yet (it is the hero's description while that is off: `hero` may be a
+// function, which is given the line's id, or '' when no line is drawn, so it never names one that is not there), then
+// the small plates. `stepFirst` says the hero is another step, so the line is about that step (hintHtml). The sessions come first in the page and the days after them, so the keyboard goes pick, check, run; prep.css
 // draws the days on top. The sessions scroll inside themselves on a phone, and render() keeps that scroll
 // (data-keep-scroll). The keys tag is for the eye only: each card's name has its own key. The board is the preview's
 // scope: a card under the pointer shows what it would change in the meters (preview.js).
@@ -323,6 +324,7 @@ export function boardHtml(
 ) {
   const m = boardModel(s, slots, { run, last }),
     hint = hintHtml(m, stepFirst),
+    plate = typeof hero === 'function' ? hero(hint ? HINT_ID : '') : hero,
     fills = fillsHtml(s, slots, m),
     keys = m.locked ? '' : ` <span class="pb-keys" aria-hidden="true">${t('prep.keys')}</span>`,
     cls = ['pb', m.locked && 'pb-locked', m.full && 'pb-full', m.empty && 'pb-empty']
@@ -342,7 +344,7 @@ export function boardHtml(
         ${metersHtml(m)}
         <div class="pb-foot">
           <div class="page-action pb-hero">
-            ${hero}
+            ${plate}
             ${hint ? `<p class="pb-hint" id="${HINT_ID}">${hint}</p>` : ''}
           </div>
           ${fills || more ? `<div class="pb-more">${fills}${more}</div>` : ''}

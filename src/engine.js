@@ -308,6 +308,9 @@ export function createGame(data, name, difficulty = 'standard', seed = Date.now(
 // Entries keep their English text and may also carry a key (k) and parameters (p), which the interface uses to show the line in the player's language.
 export const LOG_MAX = 120; // the decision trail keeps its newest entries
 export const MATCH_START = { tactic: 'balanced', pace: 'steady' }; // the plan and tempo every game starts on
+// The plans and tempos a game can be played on (a save's match, and a result's plan, hold one of each).
+const MATCH_TACTICS = ['balanced', 'zone', 'pressure', 'perimeter'],
+  MATCH_PACES = ['steady', 'fast'];
 export function log(s, text, k, p) {
   const entry = { week: s.week + 1, text };
   if (k) {
@@ -1839,6 +1842,8 @@ function finish(s) {
     home: m.home,
     away: m.away,
     won,
+    // the plan in force at the final buzzer: Game day's pick and a sideline change are never logged
+    plan: { tactic: m.tactic, pace: m.pace },
     box: { ...m.box },
     line: structuredClone(m.line ?? {}),
     stats: m.stats,
@@ -2562,6 +2567,8 @@ export function validSave(s) {
             ['gpa', 'injured', 'tired'].every(
               k => Number.isInteger(r.forfeit[k]) && num(r.forfeit[k], 0, ROSTER_MAX),
             ))) &&
+        (r.plan === undefined ||
+          (!!r.plan && MATCH_TACTICS.includes(r.plan.tactic) && MATCH_PACES.includes(r.plan.pace))) &&
         (r.why === undefined ||
           (!!r.why &&
             num(r.why.chem, 0, 100) &&
@@ -2586,8 +2593,8 @@ export function validSave(s) {
         num(s.match.away, 0, 300) &&
         num(s.match.timeouts, 0, 3) &&
         num(s.match.boost, 0, 8) &&
-        ['balanced', 'zone', 'pressure', 'perimeter'].includes(s.match.tactic) &&
-        ['steady', 'fast'].includes(s.match.pace) &&
+        MATCH_TACTICS.includes(s.match.tactic) &&
+        MATCH_PACES.includes(s.match.pace) &&
         Array.isArray(s.match.feed) &&
         s.match.feed.every(t => text(t, 500)) &&
         (s.match.feedMeta === undefined ||

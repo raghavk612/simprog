@@ -6,6 +6,7 @@
 // E.GEAR), never a literal rule. Screenshots of the looks go to ui-shots/gear/ (git-ignored).
 import fs from 'node:fs';
 import * as E from '../../src/engine.js';
+import { keyboardFocus } from '../e2e-keys.mjs';
 
 const OUT = new URL('../../ui-shots/gear/', import.meta.url).pathname;
 const LAPTOP = [1280, 800],
@@ -125,13 +126,6 @@ function gearNow() {
 const now = page => page.evaluate(gearNow);
 const noGhost = state => E.GEAR_SLOTS.every(k => !state.slots[k].ghost);
 const cardOf = (state, key) => state.cards.find(c => c.key === key);
-// Focus as the keyboard gives it: a key first (so the browser knows the keyboard is in use and draws the ring), then
-// the element. Focus that follows a click or a tap is not the keyboard's, and previews nothing.
-async function keyboardFocus(page, sel) {
-  await page.keyboard.press('Tab');
-  await page.focus(sel);
-  return page.evaluate(q => document.querySelector(q).matches(':focus-visible'), sel);
-}
 const savedGame = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), SAVE_KEY);
 const rawSave = page => page.evaluate(k => localStorage.getItem(k), SAVE_KEY);
 // What the engine says the first player's stats are now and with `key` on, as the page writes them.

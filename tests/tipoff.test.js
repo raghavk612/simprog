@@ -214,7 +214,8 @@ test('an unscouted counter: the engine applies it, so the preview never says the
   const applied = visitorsTactics(s, counter);
   assert.ok(applied < 0, `the engine takes the counter off their shots unscouted (${applied})`);
   assert.equal(visitorsTactics(s, other), 0, 'and nothing for another system');
-  for (const key of ['balanced', 'zone', 'pressure', 'perimeter']) {
+  // every system the engine can name as a counter (Perimeter is none: its own test is below)
+  for (const key of Object.values(E.COUNTER)) {
     const line = planSlots(s, 'tactic', key).plan;
     assert.ok(
       line.includes(t('gameday.fx.unscouted')),
@@ -252,4 +253,20 @@ test('the lineup chip is not done while the inbox hides a lineup problem', () =>
   const fine = week();
   fine.pendingEvent = { id: 'x' };
   assert.equal(step(tipoffModel(fine), 'lineup').done, true);
+});
+test('only a system the engine can name as a counter may be the unscouted one: Perimeter never is', () => {
+  const s = week();
+  assert.equal(s.scouted, false);
+  const counters = Object.values(E.COUNTER);
+  assert.ok(!counters.includes('perimeter'), 'the engine never names Perimeter as a counter');
+  for (const key of counters) assert.equal(planEffect(s, 'tactic', key).unknown, true, key);
+  assert.equal(planEffect(s, 'tactic', 'perimeter').unknown, false);
+  assert.ok(
+    !(planSlots(s, 'tactic', 'perimeter').plan ?? '').includes(t('gameday.fx.unscouted')),
+    'so its line never says to scout them to see what it counters',
+  );
+  assert.ok(planSlots(s, 'tactic', 'zone').plan.includes(t('gameday.fx.unscouted')));
+  s.scouted = true;
+  for (const key of [...counters, 'perimeter'])
+    assert.equal(planEffect(s, 'tactic', key).unknown, false, key);
 });

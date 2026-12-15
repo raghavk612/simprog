@@ -125,10 +125,10 @@ const countSessions = keys => {
 // One row per played game, newest first, and over them the week now once the coach has decided something in it (a
 // prep session, or any entry that is a decision: a jersey unlocked or a goal paid makes no row):
 // { index, n, state ('won', 'lost' or 'next'), opponent, date, score, forfeit, result (the stored one), sessions ([{ key, n }]: the prep
-// sessions played), plan ({ tactic, pace }: the last called in the game), budget ({ net, entry }), more (the game's
+// sessions played), plan ({ tactic, pace }: the one the game ended on), budget ({ net, entry }), more (the game's
 // other entries, newest first: decisions and what happened, each under the game it belongs to, weekOf) }. A plate nobody can fill is null, never a guess: the log keeps its newest
-// E.LOG_MAX entries, so an old game's plan and budget go with them (its result and its prep are in the result), and a
-// forfeit had neither.
+// E.LOG_MAX entries, so an old game's budget goes with them (its result, its prep and its plan are in the result; a
+// result from before the plan was kept has it only while the log does), and a forfeit had neither.
 export function trailRows(s) {
   const log = Array.isArray(s.log) ? s.log : [],
     // every entry of week `w` is still in the log: it never filled, or an older week's entry is still there
@@ -154,13 +154,17 @@ export function trailRows(s) {
       forfeit: tile.forfeit,
       result: r ?? null,
       sessions: countSessions(sessions),
-      plan:
-        played && kept
-          ? {
-              tactic: last(TACTIC_KEYS)?.p?.tactic ?? E.MATCH_START.tactic,
-              pace: last(PACE_KEYS)?.p?.pace ?? E.MATCH_START.pace,
-            }
-          : null,
+      // the result's own (the plan the game ended on); an older save's is the last one its log still says was called
+      plan: !played
+        ? null
+        : r.plan
+          ? { tactic: r.plan.tactic, pace: r.plan.pace }
+          : kept
+            ? {
+                tactic: last(TACTIC_KEYS)?.p?.tactic ?? E.MATCH_START.tactic,
+                pace: last(PACE_KEYS)?.p?.pace ?? E.MATCH_START.pace,
+              }
+            : null,
       budget: played && Number.isFinite(budget?.p?.net) ? { net: budget.p.net, entry: budget } : null,
       more: entries.filter(l => !SAID.includes(l.k) && !sessionOf(l)),
     };

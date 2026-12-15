@@ -16,7 +16,7 @@ import { tipoffModel, beforeHtml, planSlots, planPreview } from './tipoff.js';
 
 export const TACTICS = ['balanced', 'zone', 'pressure', 'perimeter'];
 export const PACES = ['steady', 'fast'];
-export const DEFAULT_PLAN = { tactic: 'balanced', pace: 'steady' };
+export const DEFAULT_PLAN = E.MATCH_START; // what every game starts on, until Game day picks another
 
 // A validated copy of a pick; anything unknown falls back to the defaults.
 export function startingPlan(pick) {

@@ -5,6 +5,7 @@ import * as E from '../src/engine.js';
 import { standingsRows } from '../src/ui/lists.js';
 import { standingsRank } from '../src/recap.js';
 import { PREP } from '../src/prepPlan.js';
+import { startingPlan } from '../src/ui/views/gameday.js';
 import {
   TILE_STATES,
   tileState,
@@ -248,6 +249,8 @@ test('the decision trail has one row per played game, newest first, with the wee
   assert.deepEqual([rows[0].plan, rows[0].budget, rows[0].score], [null, null, null]);
   E.autoLineup(s);
   E.startMatch(s);
+  // Game day's pick goes onto the match as it tips off (playback.js), and it is never logged
+  Object.assign(s.match, startingPlan({ tactic: 'zone', pace: 'fast' }));
   while (s.match) E.possession(s);
   rows = trailRows(s);
   const r = s.results[0],
@@ -256,7 +259,7 @@ test('the decision trail has one row per played game, newest first, with the wee
   assert.equal(rows[0].state, r.won ? 'won' : 'lost');
   assert.equal(rows[0].opponent, r.opponent);
   assert.deepEqual(rows[0].score, { for: r.home, against: r.away });
-  assert.deepEqual(rows[0].plan, { tactic: 'balanced', pace: 'steady' }, 'what every game starts on');
+  assert.deepEqual(rows[0].plan, { tactic: 'zone', pace: 'fast' }, 'the plan the game was played on');
   assert.equal(rows[0].budget.net, budget.p.net);
   assert.equal(rows[0].budget.entry, budget);
   assert.equal(rows[0].sessions.length, 2);
@@ -271,9 +274,10 @@ test('the decision trail has one row per played game, newest first, with the wee
     [1, 0],
   );
 });
-test('a row’s plan is the last one called in that game', () => {
+test('an old result’s plan is the last one its log says was called in that game', () => {
   const s = playOne(season());
   const w = s.results[0].week + 1;
+  delete s.results[0].plan; // a save from before a result kept its plan: the log is all there is
   // the log is newest first
   s.log.unshift({ week: w, text: '', k: 'adjustTactic', p: { q: 1, tactic: 'zone' } });
   s.log.unshift({ week: w, text: '', k: 'advicePace', p: { pace: 'fast' } });
@@ -387,8 +391,49 @@ test('a game whose decisions the log no longer holds keeps its result and its pr
   const row = trailRows(s).find(x => x.index === 0);
   assert.deepEqual(row.score, { for: first.home, against: first.away });
   assert.deepEqual(row.sessions, [{ key: 'study', n: 1 }], 'from what the result kept');
-  assert.deepEqual([row.plan, row.budget, row.more], [null, null, []]);
+  assert.deepEqual([row.budget, row.more], [null, []]);
+  assert.deepEqual(row.plan, first.plan, 'the plan is on the result, so it outlives the log');
   assert.ok(trailRows(s).find(x => x.index === 1).plan, 'the game the log still holds has its plan');
+  delete first.plan; // a save from before results kept their plan
+  assert.equal(trailRows(s).find(x => x.index === 0).plan, null, 'an old result whose log is gone: no guess');
+});
+test('a result keeps the plan in force at the final buzzer, and a forfeit keeps none', () => {
+  const s = season();
+  E.endBreak(s);
+  s.pendingEvent = null;
+  E.startMatch(s);
+  Object.assign(s.match, { tactic: 'pressure', pace: 'fast' });
+  while (s.match) E.possession(s);
+  assert.deepEqual(s.results[0].plan, { tactic: 'pressure', pace: 'fast' });
+  const back = JSON.parse(JSON.stringify(s));
+  assert.equal(E.validSave(back), true, 'a save with a result’s plan loads');
+  assert.deepEqual(trailRows(back)[0].plan, { tactic: 'pressure', pace: 'fast' });
+  const old = structuredClone(back);
+  delete old.results[0].plan;
+  assert.equal(E.validSave(old), true, 'a save from before the plan was kept still loads');
+  assert.deepEqual(
+    trailRows(old)[0].plan,
+    E.MATCH_START,
+    'and with no call in its log it says the starting plan',
+  );
+  for (const plan of [
+    { tactic: 'x', pace: 'fast' },
+    { tactic: 'zone', pace: 7 },
+    { tactic: 'zone' },
+    null,
+    'zone',
+  ]) {
+    const bad = structuredClone(back);
+    bad.results[0].plan = plan;
+    assert.equal(E.validSave(bad), false, JSON.stringify(plan));
+  }
+  const f = season();
+  E.endBreak(f);
+  f.pendingEvent = null;
+  f.players.forEach(p => (p.gpa = 1));
+  E.startMatch(f);
+  assert.ok(f.results[0].forfeit);
+  assert.equal('plan' in f.results[0], false);
 });
 test('your seed if the season ended today is the Standings page’s own place, shown only before the run', () => {
   const s = playOne(season());

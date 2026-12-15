@@ -8,6 +8,7 @@ import { play } from '../../audio.js';
 import { announce } from '../../a11y.js';
 import { html, header, pill, signed, LOGO_WHITE } from '../markup.js';
 import { state, save, ui } from '../store.js';
+import { perSeason } from '../screenState.js';
 import { render } from '../shell.js';
 import { notify } from '../toast.js';
 import { avatar } from '../avatar.js';
@@ -108,18 +109,17 @@ const shopBlocked = () =>
         ? t('office.inboxFirst')
         : '';
 // Gear: buy items with tokens and choose who wears them. Whose loadout is shown and the shop filter (everything, one
-// slot's pieces, or what is owned: an empty loadout slot sets its own) live here, not in the save.
-let gearPlayer = null,
-  gearFilter = 'all';
+// slot's pieces, or what is owned: an empty loadout slot sets its own) are the season's screen state (screenState.js),
+// not in the save.
 export function gear() {
-  return `${header(t('nav.gear'), t('gear.intro'))}${gearBody(state, gearPlayer, gearFilter, { avatar })}`;
+  return `${header(t('nav.gear'), t('gear.intro'))}${gearBody(state, perSeason.gearPlayer, perSeason.gearFilter, { avatar })}`;
 }
 export function setGearPlayer(id) {
-  gearPlayer = id;
+  perSeason.gearPlayer = id;
   render();
 }
 export function setGearFilter(f) {
-  gearFilter = knownFilter(f);
+  perSeason.gearFilter = knownFilter(f);
   render();
 }
 // The skill tree: unlock new moves with tokens (the tree itself is drawn by skillsView.js, and laid out by skills.css).

@@ -10,6 +10,7 @@ import * as E from '../engine.js';
 import { ensureGoals } from '../goals.js';
 import { announceAch, notify } from './toast.js';
 import { nextSort, hasScore } from './lists.js';
+import { resetPerSeason } from './screenState.js';
 
 export let data;
 export let state = null;
@@ -69,7 +70,7 @@ export const ui = {
   replayEvent: null, // the possession being replayed from the journal
   replayOpp: '',
   lastWhy: '', // "Why that shot?" for the latest resolved play
-  gamePlan: { tactic: 'balanced', pace: 'steady' }, // the plan picked on Game day, applied at tip-off
+  gamePlan: { ...E.MATCH_START }, // the plan picked on Game day, applied at tip-off
   skillFx: null, // the move whose unlock celebration is playing on the Skill tree
   rosterPick: null, // the bench player picked on the Roster's court to swap in (his id)
   breakVisited: [], // the Shop pages opened during the break in progress (screens/hubs.js): the hub's badge follows them
@@ -90,9 +91,11 @@ export function setSort(table, key, first) {
 }
 
 // A season that replaces the open one (a new one, an imported file, the judge demo's): one from before the season
-// goals gets its three, and stored targets are brought up to date (goals.js ensureGoals).
+// goals gets its three, and stored targets are brought up to date (goals.js ensureGoals). What a screen remembered
+// about the season before it (screenState.js) goes with that season.
 export function setState(value) {
   state = ensureGoals(value);
+  resetPerSeason();
 }
 export function setData(value) {
   data = value;

@@ -3,6 +3,7 @@
 import * as E from '../../engine.js';
 import { tu, t, counted, formatNumber, formatDateTime } from '../../i18n/index.js';
 import { state, teamLabel, stages, data, lvl, teamName, setData, sorts } from '../store.js';
+import { perSeason } from '../screenState.js';
 import { html, esc, btn, header, LOGO_WHITE } from '../markup.js';
 import { gameTiles, trailRows, climbModel, seasonPhases } from '../seasonModel.js';
 import { withRail } from '../rail.js';
@@ -17,8 +18,6 @@ import { climbHtml, phasesHtml } from '../views/climb.js';
 import { dataHtml } from '../views/data.js';
 import { reportImageOps, REPORT_IMAGE } from '../views/reportImage.js';
 import { seasonGoals } from '../../goals.js';
-
-let dataLevel = null; // the level shown on the data page; defaults to the one being coached
 
 // The season code, a footnote under the Bracket, and copying it.
 function codeNote() {
@@ -261,7 +260,8 @@ export function endscreen() {
 }
 // The Real Kangs data page (views/data.js): the hero plate is the coached team's, the tabs open any of the three.
 export function dataView() {
-  const pick = dataLevel && data.levels[dataLevel] ? dataLevel : lvl();
+  // the team last picked this season (screenState.js), else the one being coached
+  const pick = perSeason.dataLevel && data.levels[perSeason.dataLevel] ? perSeason.dataLevel : lvl();
   return html`
     ${header(t('data.title'), t('data.intro', { season: esc(data.season) }))}
     ${dataHtml({
@@ -277,7 +277,7 @@ export function dataView() {
     })}`;
 }
 export function pickDataLevel(key) {
-  dataLevel = key;
+  perSeason.dataLevel = key;
   render();
 }
 // "Check for updates": loads the published data again, bypassing the cache.

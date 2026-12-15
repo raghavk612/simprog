@@ -28,7 +28,6 @@ import {
   runChanges,
   sessionName,
   weekDoneHtml,
-  HINT_ID,
 } from '../views/prepBoard.js';
 import { MOTION_MS, afterMotion, countTo, flight, playOnce, reducedMotion, tween } from '../uiMotion.js';
 import { nextStepButton } from './home.js';
@@ -99,12 +98,13 @@ export function practice() {
   const way = prepHero(state, practicePlan.length),
     hero =
       way.kind === 'run'
-        ? btn(
-            t('flow.run'),
-            'practice-start',
-            'primary wide',
-            way.disabled ? `disabled aria-describedby="${HINT_ID}"` : '',
-          )
+        ? described =>
+            btn(
+              t('flow.run'),
+              'practice-start',
+              'primary wide',
+              way.disabled ? `disabled${described ? ` aria-describedby="${described}"` : ''}` : '',
+            )
         : way.kind === 'game'
           ? `<button class="primary wide prep-go" data-view="game">${t('flow.toGame')}</button>`
           : nextStepButton('primary wide').html,

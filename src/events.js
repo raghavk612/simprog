@@ -1,6 +1,6 @@
 // The coach's inbox: mid-season events that need a decision. Pure game logic (no page code), so it can be tested on its own.
 // Roughly one game in three ends with an event; none before the second game, none twice in a row, and each choice shows what it does before it is made.
-import { cap, log, hashStr, eligible, addMods, addWalkOn, captainCalm, ROSTER_MAX } from './engine.js';
+import { cap, log, hashStr, eligible, addMods, addWalkOn, captainCalm, ROSTER_MAX, FANS } from './engine.js';
 import en from './i18n/locales/en.js';
 
 const WALKON_NAMES = [
@@ -332,7 +332,7 @@ function apply(s, eff, params) {
       eff.player,
     );
   if (eff.tokens) s.tokens = Math.max(0, s.tokens + eff.tokens);
-  if (eff.fans) s.fans = Math.max(40, s.fans + eff.fans);
+  if (eff.fans) s.fans = Math.max(FANS.floor, s.fans + eff.fans);
   if (eff.chemistry) s.chemistry = cap(s.chemistry + soften(eff.chemistry));
   if (eff.mods) addMods(s, eff.mods);
   if (eff.roster) addWalkOn(s, eff.roster.name, eff.roster.skill);
