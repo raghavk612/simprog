@@ -48,6 +48,7 @@ import './ui/css/standings.compact.css';
 import './ui/css/gear.css';
 import './ui/css/jerseys.css';
 import './ui/css/jerseys.compact.css';
+import './ui/css/grades.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
 import { watchTurnScroll } from './ui/turnScroll.js';

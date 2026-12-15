@@ -475,6 +475,7 @@ export default {
     blocked: {
       inbox: '请先处理教练收件箱。',
       lineup: '请先选出五名首发并分配 160 分钟。',
+      short: '可上场球员不足五人，本场无法开球。',
     },
     teamSkill: '球队技术',
     odds: {
@@ -485,6 +486,13 @@ export default {
     planLocked: '比赛已结束，最后一次进攻的体系和节奏不能再更改。',
     timeoutCalled: '已请求暂停',
     timeoutCalledSay: '已请求暂停。这次进攻会打到哨响，然后开始暂停商议。',
+    forfeit: '弃权本场',
+    forfeitWhy: '记为 0–2。无人上场，因此不会疲劳，也不会掉 GPA。',
+    forfeitPrep: {
+      one: '本周还有 {{n}} 个备战日。',
+      many: '本周还有 {{n}} 个备战日。',
+      other: '本周还有 {{n}} 个备战日。',
+    },
   },
   tactic: { balanced: '均衡', zone: '联防 / 补防', pressure: '压迫防守', perimeter: '拉开空间 / 投三分' },
   pace: { steady: '稳健', fast: '快攻' },
@@ -647,6 +655,8 @@ export default {
       form: '近况',
       formFull: '最近五场比赛，最新的在最后',
     },
+    forfeit: '弃权',
+    why: '查看原因',
   },
   ending: {
     won: '你把冠军带回了家。',
@@ -709,6 +719,8 @@ export default {
       issues: '调整你的阵容。',
       lineup: '选出五名首发。',
       finished: '看看你的赛季如何收场。',
+      short: '让五名球员达到上场条件。',
+      forfeit: '能对阵 {{opp}} 的球员太少。',
     },
     btn: { pre: '打开季前', mid: '打开休整', playoff: '打开休整' },
     step: {
@@ -894,6 +906,9 @@ export default {
     pts: '{{n}} 分',
     pog: '单场最佳球员：{{name}} — {{pts}} 分 · {{reb}} 篮板 · {{ast}} 助攻',
     pogTitle: '本场最佳球员',
+    forfeit: '弃权',
+    forfeitWhy: '{{of}} 名球员中只有 {{n}} 人可以上场。开赛需要 {{need}} 人，因此本场判给 {{opp}}。',
+    forfeitFree: '无人上场：没有技术统计，也没有门票收入，球队得到了休息。',
   },
   notify: {
     storage: '浏览器存储不可用。请导出你的赛季以保留进度。',
@@ -916,6 +931,7 @@ export default {
     releaseYes: '放出球员',
     dismiss: '要解雇你的{{name}}吗？你支付的 {{cost}} 代币将损失，不予退款。',
     dismissYes: '解雇助理教练',
+    forfeit: '确定弃权对阵 {{opp}} 的比赛吗？将记为 0–2 负，且无法撤销。',
   },
   // Play-by-play commentary templates: one sentence per template, filled from the play.
   cm: {
@@ -1100,6 +1116,7 @@ export default {
     goalPay: '体育主任：+{{tokens}}代币，已达成{{n}}/{{total}}个赛季目标。',
     skipQuarter: '花 {{cost}} 代币跳过了第 {{n}} 节剩余时间。',
     skipOvertime: '花 {{cost}} 代币跳过了加时剩余时间。',
+    forfeit: '弃权 {{home}}–{{away}}，对阵 {{opp}}。只有 {{n}} 名球员可以上场；开赛需要 {{need}} 人。',
   },
   error: { title: '无法加载球队项目。', body: '网络恢复后请重新加载。', reload: '重新加载' },
   // Messages thrown by the simulation engine. The English text is the lookup key.
@@ -1598,6 +1615,10 @@ export default {
       ovr: 'OVR 是球员的综合评分，由技术和位置计算得出。“球队”页面和试训卡片使用同一标准。',
       tiers:
         '卡片的边框显示 OVR 的等级：{{list}}。单项评分低于 {{mid}} 为红色，{{mid}} 起为琥珀色，{{high}} 起为绿色。OVR 旁的 ▲ 或 ▼ 是与上周相比的变化。',
+      forfeit:
+        '可上场球员不足五人时，比赛判弃权：记为 0–2 负。概览和备战中的成绩预警会提前数周提醒；自习室和恢复训练能让球员回归。',
+      season:
+        '整个赛季累积的数值会随赛季长度调整：赛程越长，每场比赛和每次高强度训练扣的 GPA 越少，每次训练涨的技能也越少，因此整个赛季的总量不变。',
     },
     p: {
       lead: '每场比赛前，合理使用备战名额和代币。',
@@ -1763,6 +1784,11 @@ export default {
     save: '保存成绩单（图片）',
     saved: '成绩单已保存为图片。',
     failed: '浏览器无法生成图片。',
+    forfeits: {
+      one: '弃权 {{n}} 场：可上场球员不足五人',
+      many: '弃权 {{n}} 场：可上场球员不足五人',
+      other: '弃权 {{n}} 场：可上场球员不足五人',
+    },
   },
   bracket: {
     kicker: '对阵图',
@@ -1778,6 +1804,7 @@ export default {
       upcoming: '待赛',
       out: '已淘汰',
       missed: '未进入',
+      forfeit: '弃权 {{h}}–{{a}}',
     },
     item: '第 {{r}} 轮：{{opp}}，{{status}}',
     title: '季后赛对阵图',
@@ -2131,6 +2158,8 @@ export default {
       scout: '去侦察',
       lineup: '设置轮换',
       tipoff: '前往比赛日',
+      short: '打开备战',
+      forfeit: '前往比赛日',
     },
   },
   tipoff: {
@@ -2348,6 +2377,7 @@ export default {
     scorer: '得分王：{{name}}，场均 {{value}} 分',
     tokens: '上一场：+{{n}} 代币',
     topic: '主题：{{topic}}',
+    forfeit: '弃权负 {{h}}–{{a}}',
   },
   cardTier: {
     bronze: '青铜',
@@ -2373,6 +2403,11 @@ export default {
       one: '下降{{n}}位',
       many: '下降{{n}}位',
       other: '下降{{n}}位',
+    },
+    forfeits: {
+      one: 'Kangs 的战绩中包含 {{n}} 场弃权负。',
+      many: 'Kangs 的战绩中包含 {{n}} 场弃权负。',
+      other: 'Kangs 的战绩中包含 {{n}} 场弃权负。',
     },
   },
   sub: {
@@ -2517,5 +2552,61 @@ export default {
       '花 {{cost}} 代币跳过了 {{n}} 个回合（剩 {{left}}）。{{period}}结束：Kangs {{home}}，{{opp}} {{away}}。',
     landedFinal:
       '花 {{cost}} 代币跳过了 {{n}} 个回合（剩 {{left}}）。终场：Kangs {{home}}，{{opp}} {{away}}。',
+  },
+  grades: {
+    title: '成绩预警',
+    near: {
+      one: '{{n}} 名球员接近 2.0 GPA',
+      many: '{{n}} 名球员接近 2.0 GPA',
+      other: '{{n}} 名球员接近 2.0 GPA',
+    },
+    under: {
+      one: '{{n}} 名球员低于 2.0 GPA',
+      many: '{{n}} 名球员低于 2.0 GPA',
+      other: '{{n}} 名球员低于 2.0 GPA',
+    },
+    nearForfeit: {
+      one: '{{n}} 名球员接近 2.0 GPA：不学习就会弃权',
+      many: '{{n}} 名球员接近 2.0 GPA：不学习就会弃权',
+      other: '{{n}} 名球员接近 2.0 GPA：不学习就会弃权',
+    },
+    short: {
+      one: '只有 {{n}} 名球员可以上场',
+      many: '只有 {{n}} 名球员可以上场',
+      other: '只有 {{n}} 名球员可以上场',
+    },
+    pace: {
+      one: '照这样下去，再打 {{n}} 场后只有 {{able}} 人能上场。必须有五人首发，否则判弃权负。',
+      many: '照这样下去，再打 {{n}} 场后只有 {{able}} 人能上场。必须有五人首发，否则判弃权负。',
+      other: '照这样下去，再打 {{n}} 场后只有 {{able}} 人能上场。必须有五人首发，否则判弃权负。',
+    },
+    watchWhy: '每场比赛都会让上场球员的 GPA 略降，高强度训练降得更多。低于 2.0 的球员不能上场。',
+    doStudy: '对策：在备战中安排自习室，全队 GPA +{{gain}}。',
+    doRecover: '恢复训练能让伤病提前一周痊愈，并恢复体能。',
+    shortWhy: '必须有五人首发，否则本场判弃权负。',
+    outNow: '缺阵：{{list}}。',
+    outGpa: {
+      one: '{{n}} 人 GPA 低于 2.0',
+      many: '{{n}} 人 GPA 低于 2.0',
+      other: '{{n}} 人 GPA 低于 2.0',
+    },
+    outInjured: {
+      one: '{{n}} 人受伤',
+      many: '{{n}} 人受伤',
+      other: '{{n}} 人受伤',
+    },
+    outTired: {
+      one: '{{n}} 人体能耗尽',
+      many: '{{n}} 人体能耗尽',
+      other: '{{n}} 人体能耗尽',
+    },
+    left: {
+      one: '还能打 {{n}} 场',
+      many: '还能打 {{n}} 场',
+      other: '还能打 {{n}} 场',
+    },
+    cannotPlay: '不能上场',
+    toPrep: '打开备战',
+    noDays: '本周已没有备战日，本场只能弃权。下周请先安排自习室或恢复训练。',
   },
 };

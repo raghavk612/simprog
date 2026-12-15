@@ -134,6 +134,14 @@ test('Prep’s purple button is Home’s next step: Run the week only when plann
   assert.equal(E.nextStep(s).id, 'break');
   assert.equal(prepPrimary(s), 'step', 'the deferred preseason break comes next');
   E.endBreak(s);
+  // The game can leave a starter hurt or worn out, whatever the schedule and its dice: fixing the lineup is then the
+  // step (and the purple button), and with the best five picked planning the week is.
+  if (E.lineupIssues(s).length) {
+    assert.equal(E.nextStep(s).id, 'issues');
+    assert.equal(prepPrimary(s), 'step', 'a starter who cannot play comes first');
+    E.autoLineup(s);
+  }
+  assert.equal(E.nextStep(s).id, 'practice');
   assert.equal(prepPrimary(s), 'run');
   while (s.actions > 0) E.train(s, 'recovery');
   E.autoLineup(s);

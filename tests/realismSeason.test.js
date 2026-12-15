@@ -10,6 +10,9 @@ const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', imp
 const LEVELS = ['rookie', 'standard', 'elite'];
 const SEASONS = 200; // per level and seed set, fixed seeds, enough for steady elimination cells
 const MARGIN = 0.5; // every pooled cell on the main seeds sits at least this far inside its band
+const VENUES = ['home', 'away'];
+const VENUE_REPLAYS = 3; // times each run game is hosted by each side: cells of 1,200 games and more, as before
+const PAIR_REPLAYS = 3; // more plays of each elimination game with and without the run's pressure (the pressure test)
 const REPLAYS = 2; // more plays of each elimination game, from the same state with other dice (played)
 
 test('shotChance: the identity up to the knee, then monotonic and never past its ceiling', () => {
@@ -133,10 +136,10 @@ const seasons = {};
 function played(level, set = 0) {
   const key = `${level}.${set}`;
   if (seasons[key]) return seasons[key];
-  const out = { skills: [], calm: { games: 0 } };
+  const out = { skills: [], paired: { games: 0 }, calm: { games: 0 }, forfeits: 0 };
   for (const kind of ['regular', 'elimination']) {
     out[kind] = { games: 0 };
-    for (const v of ['home', 'away']) out[`${kind} ${v}`] = { games: 0 };
+    for (const v of VENUES) out[`${kind} ${v}`] = { games: 0 };
   }
   for (let i = 1; i <= SEASONS; i++) {
     const s = E.createGame(data, 'Season', level, i * 7919 + set),
@@ -146,6 +149,12 @@ function played(level, set = 0) {
       if (s.week === cut) out.skills[i] = s.players.map(p => p.skill);
       practise(s);
       E.autoLineup(s);
+      // a forfeit has no box score to pool (the roster studies when grades slip, so none is expected: see below)
+      if (E.shortRoster(s)) {
+        E.startMatch(s);
+        out.forfeits++;
+        continue;
+      }
       const week = s.week,
         kind = week >= cut ? 'elimination' : 'regular',
         venue = E.venueSide(s, week);
@@ -155,22 +164,48 @@ function played(level, set = 0) {
         for (let r = 1; r <= REPLAYS; r++) {
           const c = structuredClone(s);
           c.seed = (s.seed ^ Math.imul(r, 0x9e3779b9)) >>> 0;
-          if (!set) add(out.calm, calm(c, level));
+          add(out.calm, calm(c, level));
           E.startMatch(c);
           const T = playOut(c);
           add(out[kind], T);
-          if (venue !== 'neutral') add(out[`${kind} ${venue}`], T);
+          add(out.paired, T);
         }
-      if (kind === 'elimination' && !set) add(out.calm, calm(s, level));
+      // more pairs for the pressure's cost alone (the game with the run's pressure and the same game without): the
+      // cost is a few games in a hundred that end the other way, so it needs many more games than a box score does
+      if (kind === 'elimination')
+        for (let r = 1; r <= PAIR_REPLAYS; r++) {
+          const c = structuredClone(s);
+          c.seed = (s.seed ^ Math.imul(REPLAYS + VENUE_REPLAYS * VENUES.length + r, 0x9e3779b9)) >>> 0;
+          add(out.calm, calm(c, level));
+          E.startMatch(c);
+          add(out.paired, playOut(c));
+        }
+      // the run's venue cells: the same game from the same state hosted by each side in turn (other dice again), so
+      // both cells hold every run opponent, whichever one the schedule sends to the Kangs' gym (see the venue test)
+      if (kind === 'elimination' && venue !== 'neutral')
+        for (let r = 0; r < VENUE_REPLAYS * VENUES.length; r++) {
+          const c = structuredClone(s),
+            side = VENUES[r % VENUES.length];
+          c.seed = (s.seed ^ Math.imul(REPLAYS + 1 + r, 0x9e3779b9)) >>> 0;
+          c.schedule[week] = { ...c.schedule[week], home: side === 'home' };
+          E.startMatch(c);
+          add(out[`${kind} ${side}`], playOut(c));
+        }
+      if (kind === 'elimination') add(out.calm, calm(s, level));
       E.startMatch(s);
       const T = playOut(s);
       add(out[kind], T);
-      if (venue !== 'neutral') add(out[`${kind} ${venue}`], T);
+      if (kind === 'elimination') add(out.paired, T);
+      if (kind === 'regular' && venue !== 'neutral') add(out[`${kind} ${venue}`], T);
     }
     out.skills[i] ??= s.players.map(p => p.skill);
   }
   return (seasons[key] = out);
 }
+test('a roster that studies when its grades slip never forfeits, on any level and either seed set', () => {
+  for (const level of LEVELS)
+    for (const set of [0, 1]) assert.equal(played(level, set).forfeits, 0, `${level} ${set}`);
+});
 const BANDS = { 'FG%': [38, 47], '3P%': [29, 35], 'FT%': [60, 72], TOV: [10, 16], points: [48, 66] };
 // The bands a cell misses (both teams), `margin` inside each end.
 function cellMisses(sum, label, margin) {
@@ -210,9 +245,14 @@ for (const set of [0, 1])
     assert.deepEqual(misses, []);
   });
 
-// The same games by venue, neutral floors left out: a judge reads a home playoff box score on its own. These cells are
-// smaller (the C Team plays about 160 away games in the run over 200 seasons, about 480 with the replays) and a season's
-// games share its roster, so they only have to be inside the band, on both seed sets.
+// The same games by venue, neutral floors left out: a judge reads a home playoff box score on its own. The regular
+// season's cells are its games where the schedule plays them. The run is at most four games, so the schedule can send a
+// single school to the Kangs' gym, and that cell then measures the one school's rating, not the home court: on the
+// refreshed 15-game C-Team schedule of December 2026 the run's home cell had its visitors at FG% 37.5, 3P% 28.8 and
+// 47.8 points, under the bands (and 34.2, 27.3 and 45.2 with the weakest school as that one visitor). So each run game
+// is played VENUE_REPLAYS times at home and as many away, from the same state: both cells hold every run opponent, whatever the
+// schedule's length and order. The bands and the margin are unchanged. A season's games share its roster, so these
+// cells only have to be inside the band, on both seed sets.
 test(`a practised roster stays inside the realism bands at home and away, regular season and run (${SEASONS} seasons a level, both seed sets)`, () => {
   const misses = [];
   for (const set of [0, 1])
@@ -228,27 +268,36 @@ test(`a practised roster stays inside the realism bands at home and away, regula
 
 // The State run's opponents are tougher with the ball and on the boards (TUNING.runPressure): the Kangs win fewer of
 // their elimination games than of their regular-season games, and fewer than the same games (same state, same dice)
-// against opponents without the run's pressure. Main seeds, elimination games with their replays.
+// against opponents without the run's pressure. Both seed sets, elimination games with their replays and pairs.
 // Measured: the run 1.0 / 5.1 / 12.0 points below the regular season (C Team / JV / Varsity), and the pressure costing
-// 6.0 / 10.9 / 14.8 points in the same games; the floors below leave room for noise (the paired cost moves little).
+// 6.0 / 10.9 / 14.8 points in the same games on the main seeds' 1,600 games. That sample was too small for the C
+// Team's floor: its cost is about 5.3 points at every schedule length from 12 to 16 games (4.9 to 5.9 over 5,000
+// paired games each), but 1,300 games give anything from 4.0 to 7.8, so the same engine read 3.8 on a 14-game
+// schedule. The cost is now read over both seed sets and PAIR_REPLAYS more pairs a game (about 6,000 pairs a
+// level); the floors are unchanged.
 const RUN_GAP = { rookie: 0, standard: 3, elite: 9 }; // points of win rate, the regular season over the run
 const PRESSURE_COST = { rookie: 4, standard: 8, elite: 11 }; // points of win rate the pressure costs in the same games
 test('the run is harder than the regular season: its opponents protect the ball and crash the boards', () => {
   const pct = c => (100 * c.wins) / c.games,
     misses = [];
+  const both = (level, cell) =>
+    [0, 1]
+      .map(set => played(level, set)[cell])
+      .reduce((a, c) => ({ games: a.games + c.games, wins: a.wins + c.wins }), { games: 0, wins: 0 });
   for (const level of LEVELS) {
     const p = played(level),
       regular = pct(p.regular),
       run = pct(p.elimination),
-      calmRun = pct(p.calm);
+      pressed = both(level, 'paired'),
+      calmed = both(level, 'calm'),
+      cost = pct(calmed) - pct(pressed);
     console.log(
-      `${level}: regular ${regular.toFixed(1)} %, run ${run.toFixed(1)} % (${p.elimination.games} games), the same run games without pressure ${calmRun.toFixed(1)} %`,
+      `${level}: regular ${regular.toFixed(1)} %, run ${run.toFixed(1)} % (${p.elimination.games} games); over ${pressed.games} pairs the run ${pct(pressed).toFixed(1)} %, the same games without pressure ${pct(calmed).toFixed(1)} %`,
     );
-    assert.equal(p.calm.games, p.elimination.games);
+    assert.equal(calmed.games, pressed.games);
     if (regular - run < RUN_GAP[level])
       misses.push(`${level}: the run is ${(regular - run).toFixed(1)} points below`);
-    if (calmRun - run < PRESSURE_COST[level])
-      misses.push(`${level}: pressure costs ${(calmRun - run).toFixed(1)} points`);
+    if (cost < PRESSURE_COST[level]) misses.push(`${level}: pressure costs ${cost.toFixed(1)} points`);
   }
   assert.deepEqual(misses, []);
 });

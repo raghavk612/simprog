@@ -505,6 +505,7 @@ export default {
     blocked: {
       inbox: 'Responde primero a la bandeja del entrenador.',
       lineup: 'Elige primero cinco titulares y asigna 160 minutos.',
+      short: 'Menos de cinco jugadores pueden jugar, así que este partido no puede empezar.',
     },
     teamSkill: 'Nivel del equipo',
     odds: {
@@ -515,6 +516,13 @@ export default {
     planLocked: 'El partido ha terminado: el sistema y el ritmo quedan fijados para la última jugada.',
     timeoutCalled: 'Tiempo muerto pedido',
     timeoutCalledSay: 'Tiempo muerto pedido. La jugada sigue hasta el pitido y luego se abre la reunión.',
+    forfeit: 'Dar el partido por perdido',
+    forfeitWhy: 'Se registra 0–2. Nadie juega, así que nadie se cansa ni pierde GPA.',
+    forfeitPrep: {
+      one: 'Te queda {{n}} día de preparación esta semana.',
+      many: 'Te quedan {{n}} días de preparación esta semana.',
+      other: 'Te quedan {{n}} días de preparación esta semana.',
+    },
   },
   tactic: {
     balanced: 'Equilibrado',
@@ -699,6 +707,8 @@ export default {
       form: 'Racha',
       formFull: 'Últimos cinco partidos, el más reciente al final',
     },
+    forfeit: 'Incomparecencia',
+    why: 'Ver por qué',
   },
   ending: {
     won: 'Lo lograste.',
@@ -762,6 +772,8 @@ export default {
       issues: 'Arregla tu alineación.',
       lineup: 'Elige a tus cinco titulares.',
       finished: 'Mira cómo acabó tu temporada.',
+      short: 'Consigue cinco jugadores listos para jugar.',
+      forfeit: 'Muy pocos jugadores pueden jugar contra {{opp}}.',
     },
     btn: { pre: 'Abrir la pretemporada', mid: 'Abrir el parón', playoff: 'Abrir el parón' },
     step: {
@@ -952,6 +964,10 @@ export default {
     pts: '{{n}} PTS',
     pog: 'Jugador del partido: {{name}} — {{pts}} PTS · {{reb}} REB · {{ast}} AST',
     pogTitle: 'Jugador del partido',
+    forfeit: 'Incomparecencia',
+    forfeitWhy:
+      'Solo {{n}} de {{of}} jugadores podían jugar. Un equipo necesita {{need}} para empezar, así que el partido fue para {{opp}}.',
+    forfeitFree: 'Nadie jugó: no hay estadísticas ni taquilla, y el equipo descansó.',
   },
   notify: {
     storage:
@@ -975,6 +991,8 @@ export default {
     releaseYes: 'Dar de baja al jugador',
     dismiss: '¿Despedir a tu {{name}}? Pierdes las {{cost}} fichas que pagaste: no hay reembolso.',
     dismissYes: 'Despedir al asistente',
+    forfeit:
+      '¿Dar por perdido el partido contra {{opp}}? Se registra como derrota 0–2 y no se puede deshacer.',
   },
   // Play-by-play commentary templates: one sentence per template, filled from the play.
   cm: {
@@ -1185,6 +1203,8 @@ export default {
     goalPay: 'Director deportivo: +{{tokens}} fichas, {{n}} de {{total}} objetivos cumplidos.',
     skipQuarter: 'Saltaste el resto del cuarto {{n}} por {{cost}} fichas.',
     skipOvertime: 'Saltaste el resto de la prórroga por {{cost}} fichas.',
+    forfeit:
+      'INCOMPARECENCIA {{home}}–{{away}} contra {{opp}}. Solo {{n}} jugadores podían jugar; un equipo necesita {{need}} para empezar.',
   },
   error: {
     title: 'No se pudo cargar el programa.',
@@ -1753,6 +1773,10 @@ export default {
       ovr: 'OVR es la valoración global de un jugador, calculada a partir de la habilidad y la posición. La página Equipo y las fichas de las pruebas usan la misma escala.',
       tiers:
         'El marco de una ficha muestra el nivel de su OVR: {{list}}. Una valoración suelta es roja por debajo de {{mid}}, ámbar desde {{mid}} y verde desde {{high}}. ▲ o ▼ junto a un OVR es su cambio desde la semana pasada.',
+      forfeit:
+        'Si menos de cinco jugadores pueden jugar, el partido se pierde por incomparecencia: una derrota, registrada 0–2. El control de notas en Resumen y Preparación te avisa con semanas de antelación; Sala de estudio y Recuperación devuelven jugadores.',
+      season:
+        'Lo que se acumula en una temporada sigue su duración: con un calendario más largo, cada partido y cada ejercicio duro cuesta menos GPA y cada entrenamiento da menos habilidad, así que la temporada entera suma lo mismo.',
     },
     p: {
       lead: 'Usa turnos de preparación y fichas antes de cada partido.',
@@ -1927,6 +1951,11 @@ export default {
     save: 'Guardar boletín (imagen)',
     saved: 'Boletín guardado como imagen.',
     failed: 'Tu navegador no pudo crear la imagen.',
+    forfeits: {
+      one: '{{n}} partido perdido por incomparecencia: menos de cinco jugadores podían jugar',
+      many: '{{n}} partidos perdidos por incomparecencia: menos de cinco jugadores podían jugar',
+      other: '{{n}} partidos perdidos por incomparecencia: menos de cinco jugadores podían jugar',
+    },
   },
   bracket: {
     kicker: 'El cuadro',
@@ -1942,6 +1971,7 @@ export default {
       upcoming: 'Pendiente',
       out: 'Eliminado',
       missed: 'No alcanzado',
+      forfeit: 'Incomparecencia {{h}}–{{a}}',
     },
     item: 'Ronda {{r}}: {{opp}}, {{status}}',
     title: 'Cuadro de eliminatorias',
@@ -2339,6 +2369,8 @@ export default {
       scout: 'Ir a explorar',
       lineup: 'Definir la rotación',
       tipoff: 'Ir al día de partido',
+      short: 'Abrir Preparación',
+      forfeit: 'Ir al día de partido',
     },
   },
   tipoff: {
@@ -2558,6 +2590,7 @@ export default {
     scorer: 'Máximo anotador: {{name}}, {{value}} PTS/P',
     tokens: 'Último partido: +{{n}} fichas',
     topic: 'Tema: {{topic}}',
+    forfeit: 'Derrota por incomparecencia {{h}}–{{a}}',
   },
   cardTier: {
     bronze: 'Bronce',
@@ -2583,6 +2616,11 @@ export default {
       one: 'Baja {{n}} puesto',
       many: 'Baja {{n}} puestos',
       other: 'Baja {{n}} puestos',
+    },
+    forfeits: {
+      one: 'El balance de los Kangs incluye {{n}} derrota por incomparecencia.',
+      many: 'El balance de los Kangs incluye {{n}} derrotas por incomparecencia.',
+      other: 'El balance de los Kangs incluye {{n}} derrotas por incomparecencia.',
     },
   },
   sub: {
@@ -2729,5 +2767,64 @@ export default {
       '{{n}} posesiones saltadas por {{cost}} fichas (te quedan {{left}}). Fin del {{period}}: Kangs {{home}}, {{opp}} {{away}}.',
     landedFinal:
       '{{n}} posesiones saltadas por {{cost}} fichas (te quedan {{left}}). Final: Kangs {{home}}, {{opp}} {{away}}.',
+  },
+  grades: {
+    title: 'Control de notas',
+    near: {
+      one: '{{n}} jugador cerca de 2.0 de GPA',
+      many: '{{n}} jugadores cerca de 2.0 de GPA',
+      other: '{{n}} jugadores cerca de 2.0 de GPA',
+    },
+    under: {
+      one: '{{n}} jugador por debajo de 2.0 de GPA',
+      many: '{{n}} jugadores por debajo de 2.0 de GPA',
+      other: '{{n}} jugadores por debajo de 2.0 de GPA',
+    },
+    nearForfeit: {
+      one: '{{n}} jugador cerca de 2.0 de GPA: estudia o perderás por incomparecencia',
+      many: '{{n}} jugadores cerca de 2.0 de GPA: estudia o perderás por incomparecencia',
+      other: '{{n}} jugadores cerca de 2.0 de GPA: estudia o perderás por incomparecencia',
+    },
+    short: {
+      one: 'Solo {{n}} jugador puede jugar',
+      many: 'Solo {{n}} jugadores pueden jugar',
+      other: 'Solo {{n}} jugadores pueden jugar',
+    },
+    pace: {
+      one: 'A este ritmo solo {{able}} podrán jugar tras {{n}} partido más. Deben salir cinco, o el partido se pierde por incomparecencia.',
+      many: 'A este ritmo solo {{able}} podrán jugar tras {{n}} partidos más. Deben salir cinco, o el partido se pierde por incomparecencia.',
+      other:
+        'A este ritmo solo {{able}} podrán jugar tras {{n}} partidos más. Deben salir cinco, o el partido se pierde por incomparecencia.',
+    },
+    watchWhy:
+      'Cada partido les cuesta un poco de GPA a quienes juegan, y los ejercicios duros cuestan más. Por debajo de 2.0, un jugador no puede jugar.',
+    doStudy: 'Qué hacer: juega Sala de estudio en Preparación, +{{gain}} de GPA para todo el equipo.',
+    doRecover: 'Recuperación cura una lesión una semana antes y devuelve energía.',
+    shortWhy: 'Deben salir cinco, o este partido se pierde por incomparecencia.',
+    outNow: 'Fuera: {{list}}.',
+    outGpa: {
+      one: '{{n}} por debajo de 2.0 de GPA',
+      many: '{{n}} por debajo de 2.0 de GPA',
+      other: '{{n}} por debajo de 2.0 de GPA',
+    },
+    outInjured: {
+      one: '{{n}} lesionado',
+      many: '{{n}} lesionados',
+      other: '{{n}} lesionados',
+    },
+    outTired: {
+      one: '{{n}} agotado',
+      many: '{{n}} agotados',
+      other: '{{n}} agotados',
+    },
+    left: {
+      one: 'le queda {{n}} partido',
+      many: 'le quedan {{n}} partidos',
+      other: 'le quedan {{n}} partidos',
+    },
+    cannotPlay: 'no puede jugar',
+    toPrep: 'Abrir Preparación',
+    noDays:
+      'No quedan días de preparación esta semana, así que este partido solo puede darse por perdido. La próxima semana, juega primero Sala de estudio o Recuperación.',
   },
 };

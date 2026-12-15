@@ -1,0 +1,104 @@
+/* The grade watch and the forfeit (src/ui/views/gradeWatch.js): one dark plate with cut corners, the Staff page's
+   card (staff.css), that stays dark in light mode. Its words are --art-ink and its rim and tag say how near the
+   trouble is: gold for a watch, red when a forfeit is near or here (the title says it in words too). On Overview and
+   Prep it is the early warning, on Game day the forfeit's plate, and in the result dialog a forfeited game's recap. */
+.gw {
+  --gw-c: var(--tier-gold);
+  --cut: 14px;
+  position: relative;
+  isolation: isolate;
+  margin: 0 0 16px;
+  color: var(--art-ink);
+}
+.gw:is(.gw-danger, .gw-short) {
+  --gw-c: var(--art-down);
+}
+.gw::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 2px solid var(--gw-c);
+  background: var(--art-plate);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+.gw-in {
+  display: grid;
+  gap: 6px;
+  padding: 14px 18px 16px;
+}
+.gw-tag {
+  justify-self: start;
+  padding: 3px 9px;
+  background: var(--gw-c);
+  color: var(--art-dark);
+  font: italic 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+/* in a dialog too, whose headings bring their own margins */
+.gw .gw-h {
+  margin: 0;
+}
+.gw-h {
+  color: var(--art-ink);
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.gw :is(.gw-why, .gw-do) {
+  margin: 0;
+  max-width: 70ch;
+  color: var(--art-ink);
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.4;
+}
+.gw .gw-do {
+  font-weight: 700;
+}
+.gw-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gw-p {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--art-ink) 30%, var(--art-plate));
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+}
+.gw-p.out {
+  border-color: var(--gw-c);
+}
+.gw-gpa {
+  color: var(--gw-c);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.gw-p > small {
+  color: var(--art-ink);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  opacity: 0.86;
+}
+.gw-go {
+  justify-self: start;
+  margin-top: 6px;
+}
+/* Overview's bar: the plate lies under the next step, inside the bar's padding. */
+.home-bar > .gw {
+  margin: 0 28px 16px;
+}

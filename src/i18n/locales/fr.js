@@ -505,6 +505,7 @@ export default {
     blocked: {
       inbox: 'Répondez d’abord à la boîte de réception du coach.',
       lineup: 'Choisissez d’abord cinq titulaires et attribuez 160 minutes.',
+      short: 'Moins de cinq joueurs peuvent jouer : ce match ne peut pas commencer.',
     },
     teamSkill: 'Niveau d’équipe',
     odds: {
@@ -516,6 +517,13 @@ export default {
     timeoutCalled: 'Temps mort demandé',
     timeoutCalledSay:
       'Temps mort demandé. L’action continue jusqu’au coup de sifflet, puis le caucus s’ouvre.',
+    forfeit: 'Déclarer forfait',
+    forfeitWhy: 'Il est enregistré 0–2. Personne ne joue : ni fatigue, ni GPA perdu.',
+    forfeitPrep: {
+      one: 'Il vous reste {{n}} jour de préparation cette semaine.',
+      many: 'Il vous reste {{n}} jours de préparation cette semaine.',
+      other: 'Il vous reste {{n}} jours de préparation cette semaine.',
+    },
   },
   tactic: {
     balanced: 'Équilibré',
@@ -699,6 +707,8 @@ export default {
       form: 'Forme',
       formFull: 'Cinq derniers matchs, le plus récent en dernier',
     },
+    forfeit: 'Forfait',
+    why: 'Voir pourquoi',
   },
   ending: {
     won: 'Vous l’avez ramené à la maison.',
@@ -762,6 +772,8 @@ export default {
       issues: 'Corrigez votre composition.',
       lineup: 'Choisissez vos cinq titulaires.',
       finished: 'Voyez comment votre saison s’est terminée.',
+      short: 'Remettez cinq joueurs en état de jouer.',
+      forfeit: 'Trop peu de joueurs peuvent jouer contre {{opp}}.',
     },
     btn: { pre: 'Ouvrir la présaison', mid: 'Ouvrir la pause', playoff: 'Ouvrir la pause' },
     step: {
@@ -960,6 +972,10 @@ export default {
     pts: '{{n}} PTS',
     pog: 'Joueur du match : {{name}} — {{pts}} PTS · {{reb}} REB · {{ast}} PD',
     pogTitle: 'Joueur du match',
+    forfeit: 'Forfait',
+    forfeitWhy:
+      'Seuls {{n}} joueurs sur {{of}} pouvaient jouer. Il en faut {{need}} pour commencer : le match revient à {{opp}}.',
+    forfeitFree: 'Personne n’a joué : ni feuille de match ni recette, et l’équipe s’est reposée.',
   },
   notify: {
     storage:
@@ -984,6 +1000,8 @@ export default {
     releaseYes: 'Libérer le joueur',
     dismiss: 'Renvoyer votre {{name}} ? Vous perdez les {{cost}} jetons payés : aucun remboursement.',
     dismissYes: 'Renvoyer l’adjoint',
+    forfeit:
+      'Déclarer forfait contre {{opp}} ? Le match est enregistré comme une défaite 0–2 et c’est définitif.',
   },
   // Play-by-play commentary templates: one sentence per template, filled from the play.
   cm: {
@@ -1199,6 +1217,8 @@ export default {
     goalPay: 'Directeur sportif : +{{tokens}} jetons, {{n}} objectifs sur {{total}} atteints.',
     skipQuarter: 'Fin du quart-temps {{n}} passée pour {{cost}} jetons.',
     skipOvertime: 'Fin de la prolongation passée pour {{cost}} jetons.',
+    forfeit:
+      'FORFAIT {{home}}–{{away}} contre {{opp}}. Seuls {{n}} joueurs pouvaient jouer ; il en faut {{need}} pour commencer.',
   },
   error: {
     title: 'Le programme n’a pas pu se charger.',
@@ -1789,6 +1809,10 @@ export default {
       ovr: 'OVR est la note globale d’un joueur, calculée à partir de la compétence et du poste. La page Équipe et les cartes des essais utilisent la même échelle.',
       tiers:
         'Le cadre d’une carte indique le niveau de son OVR : {{list}}. Une note seule est rouge sous {{mid}}, ambre à partir de {{mid}} et verte à partir de {{high}}. ▲ ou ▼ à côté d’un OVR, c’est son évolution depuis la semaine dernière.',
+      forfeit:
+        'Si moins de cinq joueurs peuvent jouer, le match est perdu par forfait : une défaite, enregistrée 0–2. Le suivi des notes, dans Aperçu et Préparation, vous prévient des semaines à l’avance ; Salle d’étude et Récupération ramènent des joueurs.',
+      season:
+        'Ce qui s’accumule sur une saison suit sa longueur : avec un calendrier plus long, chaque match et chaque exercice dur coûte moins de GPA et chaque entraînement apporte moins de niveau, si bien que la saison entière revient au même.',
     },
     p: {
       lead: 'Dépensez créneaux de préparation et jetons avant chaque match.',
@@ -1963,6 +1987,11 @@ export default {
     save: 'Enregistrer le bulletin (image)',
     saved: 'Bulletin enregistré en image.',
     failed: 'Votre navigateur n’a pas pu créer l’image.',
+    forfeits: {
+      one: '{{n}} match perdu par forfait : moins de cinq joueurs pouvaient jouer',
+      many: '{{n}} matchs perdus par forfait : moins de cinq joueurs pouvaient jouer',
+      other: '{{n}} matchs perdus par forfait : moins de cinq joueurs pouvaient jouer',
+    },
   },
   bracket: {
     kicker: 'Le tableau',
@@ -1978,6 +2007,7 @@ export default {
       upcoming: 'À venir',
       out: 'Éliminé',
       missed: 'Non atteint',
+      forfeit: 'Forfait {{h}}–{{a}}',
     },
     item: 'Tour {{r}} : {{opp}}, {{status}}',
     title: 'Tableau des playoffs',
@@ -2401,6 +2431,8 @@ export default {
       scout: 'Aller repérer',
       lineup: 'Définir la rotation',
       tipoff: 'Aller au jour de match',
+      short: 'Ouvrir Préparation',
+      forfeit: 'Aller au jour de match',
     },
   },
   tipoff: {
@@ -2623,6 +2655,7 @@ export default {
     scorer: 'Meilleur marqueur : {{name}}, {{value}} PTS/M',
     tokens: 'Dernier match : +{{n}} jetons',
     topic: 'Thème : {{topic}}',
+    forfeit: 'Défaite par forfait {{h}}–{{a}}',
   },
   cardTier: {
     bronze: 'Bronze',
@@ -2648,6 +2681,11 @@ export default {
       one: 'Perd {{n}} place',
       many: 'Perd {{n}} places',
       other: 'Perd {{n}} places',
+    },
+    forfeits: {
+      one: 'Le bilan des Kangs compte {{n}} défaite par forfait.',
+      many: 'Le bilan des Kangs compte {{n}} défaites par forfait.',
+      other: 'Le bilan des Kangs compte {{n}} défaites par forfait.',
     },
   },
   sub: {
@@ -2794,5 +2832,64 @@ export default {
       '{{n}} possessions passées pour {{cost}} jetons (il en reste {{left}}). Fin du {{period}} : Kangs {{home}}, {{opp}} {{away}}.',
     landedFinal:
       '{{n}} possessions passées pour {{cost}} jetons (il en reste {{left}}). Score final : Kangs {{home}}, {{opp}} {{away}}.',
+  },
+  grades: {
+    title: 'Suivi des notes',
+    near: {
+      one: '{{n}} joueur proche de 2.0 de GPA',
+      many: '{{n}} joueurs proches de 2.0 de GPA',
+      other: '{{n}} joueurs proches de 2.0 de GPA',
+    },
+    under: {
+      one: '{{n}} joueur sous 2.0 de GPA',
+      many: '{{n}} joueurs sous 2.0 de GPA',
+      other: '{{n}} joueurs sous 2.0 de GPA',
+    },
+    nearForfeit: {
+      one: '{{n}} joueur proche de 2.0 de GPA : étudiez ou ce sera le forfait',
+      many: '{{n}} joueurs proches de 2.0 de GPA : étudiez ou ce sera le forfait',
+      other: '{{n}} joueurs proches de 2.0 de GPA : étudiez ou ce sera le forfait',
+    },
+    short: {
+      one: 'Seulement {{n}} joueur peut jouer',
+      many: 'Seulement {{n}} joueurs peuvent jouer',
+      other: 'Seulement {{n}} joueurs peuvent jouer',
+    },
+    pace: {
+      one: 'À ce rythme, seuls {{able}} pourront jouer après {{n}} match de plus. Il en faut cinq au coup d’envoi, sinon le match est perdu par forfait.',
+      many: 'À ce rythme, seuls {{able}} pourront jouer après {{n}} matchs de plus. Il en faut cinq au coup d’envoi, sinon le match est perdu par forfait.',
+      other:
+        'À ce rythme, seuls {{able}} pourront jouer après {{n}} matchs de plus. Il en faut cinq au coup d’envoi, sinon le match est perdu par forfait.',
+    },
+    watchWhy:
+      'Chaque match coûte un peu de GPA à ceux qui jouent, et les exercices durs en coûtent davantage. Sous 2.0, un joueur ne peut pas jouer.',
+    doStudy: 'À faire : jouez Salle d’étude dans Préparation, +{{gain}} de GPA pour toute l’équipe.',
+    doRecover: 'Récupération guérit une blessure une semaine plus tôt et rend de l’énergie.',
+    shortWhy: 'Il en faut cinq au coup d’envoi, sinon ce match est perdu par forfait.',
+    outNow: 'Absents : {{list}}.',
+    outGpa: {
+      one: '{{n}} sous 2.0 de GPA',
+      many: '{{n}} sous 2.0 de GPA',
+      other: '{{n}} sous 2.0 de GPA',
+    },
+    outInjured: {
+      one: '{{n}} blessé',
+      many: '{{n}} blessés',
+      other: '{{n}} blessés',
+    },
+    outTired: {
+      one: '{{n}} épuisé',
+      many: '{{n}} épuisés',
+      other: '{{n}} épuisés',
+    },
+    left: {
+      one: 'encore {{n}} match',
+      many: 'encore {{n}} matchs',
+      other: 'encore {{n}} matchs',
+    },
+    cannotPlay: 'ne peut pas jouer',
+    toPrep: 'Ouvrir Préparation',
+    noDays:
+      'Il ne reste aucun jour de préparation cette semaine : ce match ne peut qu’être déclaré forfait. La semaine prochaine, jouez d’abord Salle d’étude ou Récupération.',
   },
 };

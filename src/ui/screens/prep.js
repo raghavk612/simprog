@@ -36,6 +36,7 @@ import { render } from '../shell.js';
 import { app, modal } from '../page.js';
 import { show } from '../dialogs.js';
 import { noteWeek } from './results.js';
+import { gradeWatchHtml } from '../views/gradeWatch.js';
 
 // Prep: the card board (views/prepBoard.js draws it). The week is three days and a session is a card: a click, a drop
 // on a day or its number key plays it into a day, and pressing a filled day (or the card again) takes it back.
@@ -124,6 +125,7 @@ export function practice() {
           : `<div class="page-action"><button class="primary wide prep-go" data-view="game">${t('flow.toGame')}</button></div>`;
   return html`
     ${game ? header(t('prep.title', { opp: esc(opp) }), gameLine(game)) : header(t('nav.practice'))}
+    ${runNow() ? '' : gradeWatchHtml(state)}
     ${boardHtml(state, slots, { opp, run: runNow(), last: lastRun, way: action })}`;
 }
 

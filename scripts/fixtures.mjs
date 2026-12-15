@@ -9,6 +9,9 @@
 //   full      pre with the roster topped up to ROSTER_MAX by walk-ons
 //   hurt      mid with one starter out for two games, so the lineup no longer stands
 //   rich      mid with 5,000 tokens and every move in the skill tree
+//   grades    mid with the whole team a few games from the 2.0 GPA line: the grade watch warns of a forfeit
+//   short     mid with only four who may play and no prep day left: Game day offers the forfeit
+//   forfeit   short, forfeited: a 0–2 loss in the journal, the table and the trail
 import fs from 'node:fs';
 import path from 'node:path';
 import * as E from '../src/engine.js';
@@ -18,7 +21,10 @@ const COACH = 'Taylor',
   SEED = 7,
   LIVE_POSSESSIONS = 10,
   HURT_GAMES = 2,
-  RICH_TOKENS = 5000;
+  RICH_TOKENS = 5000,
+  GRADES_ROOM = [0.2, 0.3, 0.4], // how far over the grade line the `grades` roster sits, player by player
+  GRADES_PACE = 0.16, // and what each lost last week (three shooting drills and a game)
+  SHORT_ELIGIBLE = 4; // the players who may still play in `short`
 
 // What `build(seed)` returns for the first of `tries` seeds from `from` where it returns something; it throws, naming
 // `what`, when none does (so a retune that leaves no such seed fails here, not in a check that reads the save).
@@ -70,5 +76,22 @@ export function buildSaves(root) {
     .flat()
     .map(n => n.key);
 
-  return { pre, mid, live, finished, full, hurt, rich };
+  // the grade watch reads the last two weeks' GPAs: here the team lost GRADES_PACE in the week just played
+  const grades = structuredClone(mid);
+  grades.players.forEach((p, i) => {
+    p.gpa = E.GPA_LINE + GRADES_ROOM[i % GRADES_ROOM.length];
+    p.grades = [p.gpa + GRADES_PACE, p.gpa];
+  });
+
+  const short = structuredClone(mid);
+  short.players.forEach((p, i) => {
+    if (i >= SHORT_ELIGIBLE) p.gpa = E.GPA_LINE - 0.1;
+  });
+  short.actions = 0;
+  short.press = { week: short.week, questions: [], done: true };
+
+  const forfeit = structuredClone(short);
+  E.startMatch(forfeit);
+
+  return { pre, mid, live, finished, full, hurt, rich, grades, short, forfeit };
 }
