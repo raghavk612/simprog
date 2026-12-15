@@ -2,7 +2,8 @@
 // (public/images/ui/staff-office.webp), modelled and rendered with the game's own Three.js by
 // scripts/art/staff-office.html: the glass onto the practice court along the top, with the study shelf, the film
 // screens, the drinks fridge and a cup standing before it and the training rig under its sign across the court (the
-// fridge left of where the page head's button lies, so its light is never behind it); walnut under the sill
+// page head's button can lie over the fridge or the rig, by its label and the window's width, so css/staff.css stands
+// it on an opaque plate); walnut under the sill
 // where the cards lie; the coach's desk at the foot. Each program upgrade the save owns lights its prop: the same
 // camera's render of that prop lit, cut to its box (LIT, in the plate's pixels) and laid over the plate. An upgrade not
 // owned has no layer, so its prop stays as the plate shows it: there, and dark (the film screens on standby).

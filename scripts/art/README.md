@@ -44,10 +44,11 @@ the Locker room's) is the coaches' office behind the Staff page, modelled and li
 head-height view from the coach's desk. The back wall is glass from the sill up, onto the practice court (maple, a
 purple apron and keys, gold lines, the Kangs mark at centre court and on the far wall, the far basket, banners); the
 study shelf, four film screens on a credenza, a drinks fridge and a cup on the sill stand before the glass, and the
-training rig is across the court under its sign (the fridge stays left of 1688 px across the plate, where the page
-head's button begins in a 1280 px window, so it shows whole there and never glows behind the button). Walnut panels
-below the sill and on the piers (a glass marker board with two sets
-drawn on it on the left one, the mark in gold on the right one), dark carpet, and the desk at the foot under a warm
+training rig is across the court under its sign. A 1280 px window shows all of the fridge; a longer label or a
+narrower window brings the page head's button over the fridge or the rig, so the page stands that button on an opaque
+plate (`css/staff.css`) and no prop's light is behind it. Walnut panels below the sill and on the piers (a glass
+marker board with two sets drawn on it on the left one, the mark in gold on the right one), dark carpet, and the desk
+at the foot under a warm
 lamp (about 3000 K) with a purple rim light. The camera is tipped down 12° and the frame is the lower part of its view
 (a shifted lens: `pitch`, `top`), so the header's band is the glass and the sill falls where the header ends
 (`sillY`), the cards lie over the walnut and the carpet, and uprights stay upright. After the scene's pass come

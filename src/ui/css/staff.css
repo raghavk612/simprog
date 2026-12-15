@@ -81,6 +81,19 @@ body[data-view='staff'] .content {
     transparent calc(var(--shell-pad) + 442px)
   );
 }
+/* The way forward stands on a plate of the cards' own colour, never on the picture: the button keeps to the header's
+   end while the room stays centred, so what is behind it changes with the window's width and the label's length (the
+   fridge, the rig across the court, the shelf when it moves under the title in a narrow window), and a lit prop
+   behind the purple would compete with it. The plate is opaque and as large as the button and its padding, whatever
+   the label (scripts/e2e/staff.mjs holds it to that). On a phone the button is docked in its own bar. */
+@media (min-width: 621px) {
+  :root:not(.a11y-high-contrast) body[data-view='staff'] .page-head > .g-way {
+    margin-block: -9px; /* the plate's padding and edge, so the header's row is no taller for it */
+    padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--art-ink) 30%, var(--art-plate));
+    background: var(--art-plate);
+  }
+}
 /* The bar over the room is dark in light mode too (theme.css gives it the dark tokens, as the Locker room's bar has
    its own), so its mark is the white one. */
 html.theme-light:not(.a11y-high-contrast) body[data-view='staff'] .gbar .on-dark {
