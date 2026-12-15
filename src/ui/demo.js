@@ -10,23 +10,48 @@ import { btn, html, esc, hintJ } from './markup.js';
 import { noteWeek } from './screens/results.js';
 import { resetFast, simFast } from './playback.js';
 import { showEvent } from './postgame.js';
-import { getA11y, setA11y } from '../settings.js';
+import { getA11y, setA11y, reloadA11y } from '../settings.js';
 import { demoClose as closeGame, clockText, liveClock } from './fastsim.js';
-import { CHAPTERS, TOPIC, talkClock, slotText, demoEvent, playToEnd } from './demoPlan.js';
+import {
+  CHAPTERS,
+  TOPIC,
+  clockState,
+  slotText,
+  demoEvent,
+  playToEnd,
+  a11yToggle,
+  a11yPressed,
+  noteA11y,
+  restoreA11y,
+} from './demoPlan.js';
 
 // Judge demo: a repeatable mid-season save kept under its own key, so a player's own season is never overwritten.
 // Its guide walks the chapters of the 7-minute talk in order (demoPlan.js CHAPTERS, words demo.ch.<id>), from Home:
 // Next and Back, or a chapter's number to jump to it. A chapter opens its screen and, where the talk needs it, its state
-// (the close fourth quarter, the finished game's result). The guide's clock counts the talk from the moment the demo
-// opens (pressing it restarts it at 0:00), quietly amber from the 6:00 warning. Restart rebuilds the same season.
+// (the close fourth quarter, the finished game's result). The guide's clock counts the talk from the moment it
+// is first pressed or Next first moves on (the demo is loaded in the silent set-up), quietly amber from the 6:00 warning;
+// pressing it again restarts it at 0:00. Restart rebuilds the same season. The accessibility chapter's toggles change the
+// real settings, so the player's own are set aside first and written back exactly on leaving (demoPlan.js noteA11y).
 // J jumps to the final run, C to the close fourth quarter. In a live game the demo adds fast forward (playback.js,
 // views/fastBar.js).
 const DEMOKEY = 'kangs-demo-season-v1';
-const LARGE_TEXT = 1.3; // the accessibility chapter's "Larger text" (Settings' slider goes to 1.8)
 const at = id => CHAPTERS.findIndex(c => c.id === id);
 export let demo = null;
 let realState = null,
   ticker = 0;
+// A page closed or reloaded in the demo after a toggle: the player's own settings come back on the next start.
+const storage = () => {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+};
+function putBackA11y() {
+  const st = storage();
+  if (st && restoreA11y(st) !== null) reloadA11y();
+}
+putBackA11y();
 
 // The demo season, fresh: the same save every time.
 function freshSeason() {
@@ -43,7 +68,13 @@ export function enterDemo() {
   if (demo) return;
   realState = state;
   setSaveKey(DEMOKEY);
-  demo = { step: 0, hidden: false, clockStart: Date.now() };
+  const a = getA11y();
+  demo = {
+    step: 0,
+    hidden: false,
+    clockStart: null,
+    a11yBefore: { highContrast: a.highContrast, textScale: a.textScale },
+  };
   stopLessons();
   freshSeason();
   startTicker();
@@ -55,6 +86,7 @@ export function enterDemo() {
 }
 export function leaveDemo() {
   demo = null;
+  putBackA11y();
   clearInterval(ticker);
   ticker = 0;
   resetFast();
@@ -77,7 +109,9 @@ export function restartDemo() {
   notify(t('demo.restarted'), { type: 'success', title: t('demo.jumpedTitle') });
 }
 export function demoStep(delta) {
-  if (demo) demoGo(demo.step + delta);
+  if (!demo) return;
+  if (delta > 0) demo.clockStart ??= Date.now(); // the first Next starts the talk clock, if it was not pressed
+  demoGo(demo.step + delta);
 }
 // Opens chapter `i`: its screen, and what the talk needs there.
 export function demoGo(i) {
@@ -186,10 +220,22 @@ export function demoTopic(id) {
 }
 // The accessibility chapter's live toggles: the real settings, so Settings shows the same and a second press undoes it.
 export function demoA11y(kind) {
-  const a = getA11y();
-  if (kind === 'contrast') setA11y({ highContrast: !a.highContrast });
-  else setA11y({ textScale: a.textScale >= LARGE_TEXT ? 1 : LARGE_TEXT });
+  if (!demo) return;
+  const patch = a11yToggle(kind, getA11y(), demo.a11yBefore),
+    st = storage();
+  if (!patch) return;
+  if (st) noteA11y(st);
+  setA11y(patch);
   render();
+}
+// The outcomes chapter's game result closed: the demo coach has talked to the press, and the bracket shows where the
+// season stands (instead of the press room and Home). Returns true when it took over (postgame.js postGame).
+export function demoAfterResult() {
+  if (!demo || CHAPTERS[demo.step].id !== 'outcomes' || !state || state.finished) return false;
+  if (E.pressPending(state)) state.press = { week: state.week, questions: [], done: true };
+  save();
+  go('bracket');
+  return true;
 }
 // The talk clock: pressing it starts the talk again at 0:00.
 export function restartClock() {
@@ -197,12 +243,10 @@ export function restartClock() {
   demo.clockStart = Date.now();
   tick();
 }
+const NOTES = { idle: 'demo.clockIdle', warn: 'demo.clockWarn', over: 'demo.clockOver' };
 function clockParts() {
-  const c = talkClock(Date.now() - demo.clockStart);
-  return {
-    ...c,
-    note: c.phase === 'warn' ? t('demo.clockWarn') : c.phase === 'over' ? t('demo.clockOver') : '',
-  };
+  const c = clockState(demo.clockStart, Date.now());
+  return { ...c, note: NOTES[c.phase] ? t(NOTES[c.phase]) : '' };
 }
 // Each second the clock's own button is brought up to date; nothing else on the page is redrawn.
 function tick() {
@@ -212,7 +256,6 @@ function tick() {
   el.dataset.phase = c.phase;
   el.querySelector('.demo-clock-time').textContent = c.text;
   el.querySelector('.demo-clock-note').textContent = c.note;
-  el.setAttribute('aria-label', t('demo.clock', { time: c.text }));
 }
 function startTicker() {
   clearInterval(ticker);
@@ -250,13 +293,13 @@ function extras(id) {
         esc(t('demo.contrast')),
         'demo-a11y',
         'secondary small',
-        `data-kind="contrast" ${pressed(a.highContrast)}`,
+        `data-kind="contrast" ${pressed(a11yPressed('contrast', a, demo.a11yBefore))}`,
       ) +
         btn(
           esc(t('demo.bigText')),
           'demo-a11y',
           'secondary small',
-          `data-kind="text" ${pressed(a.textScale >= LARGE_TEXT)}`,
+          `data-kind="text" ${pressed(a11yPressed('text', a, demo.a11yBefore))}`,
         ) +
         btn(`${esc(t('top.settings'))} · O`, 'settings', 'secondary small', 'aria-keyshortcuts="O"'),
     );
@@ -282,7 +325,7 @@ export function renderDemoGuide() {
   el.innerHTML = html`
     <div class="demo-head">
       <span class="eyebrow">${esc(t('demo.kicker', { n: i + 1, total, time: slotText(i) }))}</span>
-      <button class="demo-clock" data-action="demo-clock" data-phase="${c.phase}" aria-label="${esc(t('demo.clock', { time: c.text }))}">
+      <button class="demo-clock" data-action="demo-clock" data-phase="${c.phase}" aria-label="${esc(t('demo.clock'))}">
         <span class="demo-clock-time">${c.text}</span><span class="demo-clock-note">${esc(c.note)}</span>
       </button>
     </div>

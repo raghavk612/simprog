@@ -68,3 +68,48 @@ export function playToEnd(s) {
   E.playTo(s, s.schedule.length);
   return s.finished ? (s.champion ? 'champion' : 'out') : null;
 }
+
+/** The talk clock from the moment the presenter started it (`start`, ms), or 'idle' at 0:00 until then: the demo is
+ *  loaded in the silent set-up, and the talk is timed from its first word. */
+export const clockState = (start, now) =>
+  start == null ? { text: '0:00', phase: 'idle' } : talkClock(now - start);
+
+// The accessibility chapter's live toggles go between the player's own setting (`before`, read when the demo opened) and
+// the demo's: high contrast the other way, text larger than theirs (Settings' slider ends at 1.8). Each returns the
+// settings patch, or null when there is nothing to change.
+const MAX_TEXT = 1.8,
+  LARGE_TEXT = 1.3;
+const largerText = ts => Math.min(MAX_TEXT, Math.max(LARGE_TEXT, Math.round((ts + 0.3) * 20) / 20));
+export function a11yToggle(kind, now, before) {
+  if (kind === 'contrast')
+    return {
+      highContrast: now.highContrast === before.highContrast ? !before.highContrast : before.highContrast,
+    };
+  if (now.textScale !== before.textScale) return { textScale: before.textScale };
+  const big = largerText(before.textScale);
+  return big > before.textScale ? { textScale: big } : null;
+}
+export const a11yPressed = (kind, now, before) =>
+  kind === 'contrast' ? now.highContrast !== before.highContrast : now.textScale !== before.textScale;
+
+// The player's stored settings are set aside, as stored, before the demo first changes one (noteA11y), and written
+// back exactly when the demo is left, or on the next start if the page was closed or reloaded in the demo (restoreA11y).
+export const A11Y_KEY = 'kangs_accessibility',
+  A11Y_ASIDE = 'kangs-demo-a11y-aside';
+export function noteA11y(storage) {
+  if (storage.getItem(A11Y_ASIDE) === null)
+    storage.setItem(A11Y_ASIDE, JSON.stringify({ raw: storage.getItem(A11Y_KEY) }));
+}
+/** Writes the set-aside settings back. Returns what was restored ('' for none stored), or null with nothing aside. */
+export function restoreA11y(storage) {
+  const aside = storage.getItem(A11Y_ASIDE);
+  if (aside === null) return null;
+  let raw = null;
+  try {
+    raw = JSON.parse(aside).raw ?? null;
+  } catch {}
+  if (raw === null) storage.removeItem(A11Y_KEY);
+  else storage.setItem(A11Y_KEY, raw);
+  storage.removeItem(A11Y_ASIDE);
+  return raw ?? '';
+}

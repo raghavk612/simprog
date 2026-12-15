@@ -1636,7 +1636,7 @@ export default {
     ch: {
       opening: {
         title: 'Road to the Championship',
-        body: 'One season as coach of the Lake Washington Kangs, with one goal: the championship. Recruit, practise, keep the team together, coach every game live and win the title. The KingCo schedule and rosters are real; skills, grades and results are simulated.',
+        body: 'One season as coach of the Lake Washington Kangs, with one goal: the state championship. Recruit, practise, keep the team together, coach every game live and win the title. The KingCo schedule and rosters are real; skills, grades and results are simulated.',
       },
       topic: {
         title: 'Every part of the topic',
@@ -1652,7 +1652,7 @@ export default {
       },
       outcomes: {
         title: 'Several outcomes',
-        body: 'Every game ends with a shot chart and the margin after each possession. The last four games are win or go home: miss the cut, go out in any round, or win the title.',
+        body: 'Every game ends with a shot chart and the margin after each possession. The last four games are win or go home: miss the cut, go out in any round, or win the state championship.',
       },
       built: {
         title: 'How it is built',
@@ -1679,9 +1679,9 @@ export default {
       morale: 'Morale: the roster',
       challenge: 'An unexpected challenge',
       decisions: 'Strategic decisions',
-      title: 'The championship',
+      title: 'The state championship',
     },
-    clock: 'Talk clock {{time}}. Press to restart it from 0:00.',
+    clock: 'Talk clock: press to start it, or to start it again from 0:00',
     clockWarn: '1 min left',
     clockOver: 'Time',
     chapters: 'Chapters',
@@ -1690,10 +1690,11 @@ export default {
     restarted: 'Demo restarted: the same season at the midpoint, at chapter 1.',
     end: 'Play to the season’s end',
     endChampion:
-      'Season over: champions. The report card is on the Season journal and the banner hangs in the gym.',
+      'Season over: state champions. The report card is on the Season journal and the banner hangs in the gym.',
     endOut: 'Season over: out in the title run, {{w}}–{{l}}. The report card is on the Season journal.',
     contrast: 'High contrast',
     bigText: 'Larger text',
+    clockIdle: 'press to start',
   },
   report: {
     kicker: 'Season report card',

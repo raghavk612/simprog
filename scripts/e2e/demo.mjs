@@ -32,6 +32,7 @@ export const scenarios = [
     settings: LOW,
     run: async (page, h) => {
       await enterDemo(page, h);
+      h.check((await guide(page)).phase === 'idle', 'the talk clock waits during set-up');
       const seen = [];
       for (let i = 0; i < CHAPTERS.length; i++) {
         if (i) {
@@ -55,18 +56,21 @@ export const scenarios = [
           await page.waitForSelector('#modal[open]');
           const s = await demoSave(page);
           h.check(!s.match, `${c.id}: the close game is finished and its result is open`);
-          // the result, then the press room it leads to
-          for (let k = 0; k < 4 && (await page.$('#modal[open]')); k++) {
-            await page.keyboard.press('Escape');
-            await page.waitForTimeout(400);
-          }
-          h.check(!(await page.$('#modal[open]')), `${c.id}: Escape closes the result and the press room`);
+          // one Escape closes the result, and the demo lands on the bracket (no press room)
+          await page.keyboard.press('Escape');
+          await page.waitForFunction(() => document.body.dataset.view === 'bracket');
+          await page.waitForTimeout(400);
+          h.check(
+            !(await page.$('#modal[open]')),
+            `${c.id}: one Escape, and the bracket shows with nothing over it`,
+          );
         } else {
           await page.waitForFunction(v => document.body.dataset.view === v, c.view);
           h.check((await view(page)) === c.view, `${c.id}: ${c.view}`);
         }
         seen.push((await guide(page)).title);
       }
+      h.check((await guide(page)).phase !== 'idle', 'the first Next started the talk clock');
       h.check(new Set(seen).size === CHAPTERS.length, `every chapter has its own title: ${seen.join(' | ')}`);
       h.check(
         !!(await page.$('#app .demo-guide [data-action="demo-exit"].primary')),
@@ -118,10 +122,22 @@ export const scenarios = [
       await enterDemo(page, h);
       const start = await demoSave(page);
       await page.waitForTimeout(2300);
-      const g = await guide(page);
-      h.check(/^0:0[2-3]$/.test(g.clock) && g.phase === 'ok', `the clock counts (${g.clock}, ${g.phase})`);
+      let g = await guide(page);
+      h.check(
+        g.clock === '0:00' && g.phase === 'idle',
+        `the clock waits at 0:00 until pressed (${g.clock}, ${g.phase})`,
+      );
+      const label = await page.getAttribute('#app .demo-guide .demo-clock', 'aria-label');
       await press(page, '#app .demo-guide [data-action="demo-clock"]');
-      h.check((await guide(page)).clock === '0:00', 'pressing it starts it again at 0:00');
+      await page.waitForTimeout(2300);
+      g = await guide(page);
+      h.check(/^0:0[1-3]$/.test(g.clock) && g.phase === 'ok', `pressed, it counts (${g.clock}, ${g.phase})`);
+      h.check(
+        (await page.getAttribute('#app .demo-guide .demo-clock', 'aria-label')) === label,
+        'its label stays the same as it counts (the time is visible text only)',
+      );
+      await press(page, '#app .demo-guide [data-action="demo-clock"]');
+      h.check((await guide(page)).clock === '0:00', 'pressing it again starts it again at 0:00');
       // the close chapter changes the save; Restart brings back the same season at chapter 1
       await press(page, `#app .demo-guide [data-action="demo-go"][data-step="${at('close')}"]`);
       await page.waitForSelector('#app [data-action="fast-decision"]');
@@ -158,6 +174,51 @@ export const scenarios = [
     },
   },
   {
+    name: 'demo: the live accessibility toggles leave the player’s own stored settings byte for byte on Exit',
+    viewport: DESKTOP,
+    settings: { graphics: 'low', textScale: 1.4 },
+    run: async (page, h) => {
+      const stored = () => page.evaluate(() => localStorage.getItem('kangs_accessibility'));
+      const ts = () =>
+        page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ts').trim());
+      const before = await stored();
+      await enterDemo(page, h);
+      await press(page, `#app .demo-guide [data-action="demo-go"][data-step="${at('access')}"]`);
+      const text = '#app .demo-guide [data-action="demo-a11y"][data-kind="text"]',
+        contrast = '#app .demo-guide [data-action="demo-a11y"][data-kind="contrast"]';
+      await page.waitForSelector(text);
+      h.check(
+        (await page.getAttribute(text, 'aria-pressed')) === 'false',
+        'Larger text starts unpressed at the player’s 1.4',
+      );
+      await press(page, text);
+      h.check(+(await ts()) > 1.4, `Larger text is larger than the player’s own (${await ts()})`);
+      await press(page, text);
+      h.check((await ts()) === '1.4', `and back to exactly theirs (${await ts()})`);
+      await press(page, text);
+      await press(page, contrast);
+      h.check(
+        await page.evaluate(() => document.documentElement.classList.contains('a11y-high-contrast')),
+        'high contrast on',
+      );
+      await press(page, '#app .demo-guide [data-action="demo-exit"]');
+      await page.waitForSelector('[data-action="demo-start"]', { state: 'attached' });
+      h.check(
+        (await stored()) === before,
+        `the stored settings are byte-identical after Exit: ${await stored()}`,
+      );
+      h.check((await ts()) === '1.4', 'the page is back at the player’s text size');
+      h.check(
+        !(await page.evaluate(() => document.documentElement.classList.contains('a11y-high-contrast'))),
+        'and without high contrast',
+      );
+      h.check(
+        (await page.evaluate(() => localStorage.getItem('kangs-demo-a11y-aside'))) === null,
+        'nothing is left set aside',
+      );
+    },
+  },
+  {
     name: 'demo: on a phone the guide in the live game leaves the sideline’s controls in view',
     viewport: PHONE,
     touch: true,
@@ -178,6 +239,16 @@ export const scenarios = [
       h.check(
         r.gBottom <= r.tTop || r.tTop > r.h,
         `it ends above the timeout button (${Math.round(r.gBottom)} / ${Math.round(r.tTop)})`,
+      );
+      const next = await page.evaluate(() => {
+        const b = document.querySelector('#app .demo-guide [data-action="demo-next"]'),
+          r = b.getBoundingClientRect(),
+          hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { inView: r.top >= 0 && r.bottom <= innerHeight, top: hit === b || b.contains(hit) };
+      });
+      h.check(
+        next.inView && next.top,
+        `Next is in view and not covered or clipped (${JSON.stringify(next)})`,
       );
     },
   },

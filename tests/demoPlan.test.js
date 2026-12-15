@@ -107,3 +107,65 @@ test('playing the demo season to its end gives an outcome to show: the title, wi
   assert.equal(P.playToEnd(live), null);
   assert.ok(live.match, 'the game in progress is kept');
 });
+
+test('the talk clock waits at 0:00 until the presenter starts it (set-up is silent and timed apart)', () => {
+  assert.deepEqual(P.clockState(null, 123_456), { text: '0:00', phase: 'idle' });
+  assert.deepEqual(P.clockState(1_000, 66_000), { text: '1:05', phase: 'ok' });
+  assert.deepEqual(P.clockState(0, 361_000), { text: '6:01', phase: 'warn' });
+});
+
+test('the accessibility chapter’s toggles go between the player’s own value and the demo’s, never losing theirs', () => {
+  const own = (highContrast, textScale) => ({ highContrast, textScale });
+  // high contrast: on, then back to the player's off; a player who keeps it on sees it go off and back on
+  let before = own(false, 1);
+  assert.deepEqual(P.a11yToggle('contrast', before, before), { highContrast: true });
+  assert.deepEqual(P.a11yToggle('contrast', own(true, 1), before), { highContrast: false });
+  before = own(true, 1);
+  assert.deepEqual(P.a11yToggle('contrast', before, before), { highContrast: false });
+  assert.deepEqual(P.a11yToggle('contrast', own(false, 1), before), { highContrast: true });
+  // larger text: always larger than the player's own, and back to exactly theirs
+  for (const ts of [0.8, 1, 1.2, 1.4, 1.5, 1.7]) {
+    before = own(false, ts);
+    const on = P.a11yToggle('text', before, before);
+    assert.ok(on.textScale > ts, `${ts}: larger (${on.textScale})`);
+    assert.ok(on.textScale <= 1.8, `${ts}: within the slider`);
+    assert.deepEqual(
+      P.a11yToggle('text', { ...before, ...on }, before),
+      { textScale: ts },
+      `${ts}: back to it`,
+    );
+    assert.equal(P.a11yPressed('text', before, before), false);
+    assert.equal(P.a11yPressed('text', { ...before, ...on }, before), true);
+  }
+  // at the slider's end there is nothing larger: the toggle does nothing
+  before = own(false, 1.8);
+  assert.equal(P.a11yToggle('text', before, before), null);
+});
+
+test('leaving the demo puts back exactly what the player had stored, even after a reload in the middle', () => {
+  const store = new Map(),
+    storage = {
+      getItem: k => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: k => store.delete(k),
+    };
+  const raw = '{"graphics":"low","textScale":1.4}';
+  store.set(P.A11Y_KEY, raw);
+  P.noteA11y(storage); // the demo is about to change a setting: the player's own is kept aside
+  store.set(P.A11Y_KEY, '{"graphics":"low","textScale":1.7,"highContrast":true}');
+  P.noteA11y(storage); // a second change keeps the first copy
+  assert.equal(P.restoreA11y(storage), raw, 'the player’s own text');
+  assert.equal(store.get(P.A11Y_KEY), raw, 'byte for byte');
+  assert.equal(storage.getItem(P.A11Y_ASIDE), null, 'nothing left aside');
+  assert.equal(P.restoreA11y(storage), null, 'nothing to restore twice');
+  // a player with no stored settings gets none back
+  store.clear();
+  P.noteA11y(storage);
+  store.set(P.A11Y_KEY, '{"highContrast":true}');
+  assert.equal(P.restoreA11y(storage), '');
+  assert.equal(store.has(P.A11Y_KEY), false);
+});
+
+test('the set-aside settings are the ones Settings stores', () => {
+  assert.match(read('../src/settings.js'), new RegExp(`a11y: '${P.A11Y_KEY}'`));
+});

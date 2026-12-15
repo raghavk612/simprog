@@ -131,6 +131,12 @@ export const setSound = patch =>
 export const resetSound = () => commitSound(normalizeSound(null));
 export const setA11y = patch => commitA11y(normalizeA11y({ ...getA11y(), ...patch }));
 export const resetA11y = () => commitA11y({ ...A11Y_DEFAULTS });
+// The stored settings were written back from outside (the judge demo restores the player's own): read and apply them again.
+export function reloadA11y() {
+  delete cache.a11y;
+  applyA11y(getA11y());
+  emit('a11y');
+}
 // Number of accessibility options that differ from their defaults (shown as a badge on the tab).
 export const activeA11yCount = (s = getA11y()) =>
   Object.keys(A11Y_DEFAULTS).filter(

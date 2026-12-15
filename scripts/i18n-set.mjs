@@ -6,7 +6,8 @@
 //   { "en": { "recruit.full": "Roster full" }, "es": { "recruit.full": "Plantilla completa" }, ... }
 // A key that exists has its value replaced; a missing key is added at the end of its block (missing blocks are created).
 // Use null as the value to delete a key. A number in the path is an element of an array of blocks, as in
-// "demo.steps.4.title"; the element after the last one is added (so a new step is its title and body).
+// "guide.steps.4.title" for a `steps: [{ title, body }, ...]` block; the element after the last one is added (so a new
+// step is its title and body). Dotted keys name nested blocks as usual: "demo.ch.close.title".
 // Run `npm run format` and `npm test` afterwards (tests/i18n.test.js checks
 // that every locale has the same keys and placeholders).
 import fs from 'node:fs';

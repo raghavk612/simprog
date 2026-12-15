@@ -1828,7 +1828,7 @@ export default {
     ch: {
       opening: {
         title: 'Camino al campeonato',
-        body: 'Una temporada como entrenador de los Lake Washington Kangs, con una meta: el campeonato. Recluta, entrena, mantén unido al equipo, dirige cada partido en vivo y gana el título. El calendario y las plantillas de KingCo son reales; habilidades, notas y resultados son simulados.',
+        body: 'Una temporada como entrenador de los Lake Washington Kangs, con una meta: el campeonato estatal. Recluta, entrena, mantén unido al equipo, dirige cada partido en vivo y gana el título. El calendario y las plantillas de KingCo son reales; habilidades, notas y resultados son simulados.',
       },
       topic: {
         title: 'Cada parte del tema',
@@ -1844,7 +1844,7 @@ export default {
       },
       outcomes: {
         title: 'Varios desenlaces',
-        body: 'Cada partido termina con un mapa de tiros y la ventaja tras cada posesión. Los cuatro últimos partidos son a ganar o a casa: quedar fuera del corte, caer en cualquier ronda o ganar el título.',
+        body: 'Cada partido termina con un mapa de tiros y la ventaja tras cada posesión. Los cuatro últimos partidos son a ganar o a casa: quedar fuera del corte, caer en cualquier ronda o ganar el campeonato estatal.',
       },
       built: {
         title: 'Cómo está hecho',
@@ -1871,9 +1871,9 @@ export default {
       morale: 'Moral: la plantilla',
       challenge: 'Un imprevisto',
       decisions: 'Decisiones estratégicas',
-      title: 'El campeonato',
+      title: 'El campeonato estatal',
     },
-    clock: 'Reloj de la charla {{time}}. Pulsa para reiniciarlo desde 0:00.',
+    clock: 'Reloj de la charla: pulsa para iniciarlo o reiniciarlo desde 0:00',
     clockWarn: 'Queda 1 min',
     clockOver: 'Tiempo',
     chapters: 'Capítulos',
@@ -1882,11 +1882,12 @@ export default {
     restarted: 'Demo reiniciada: la misma temporada a mitad de camino, en el capítulo 1.',
     end: 'Jugar hasta el final de la temporada',
     endChampion:
-      'Temporada terminada: campeones. El boletín está en el diario de la temporada y el estandarte cuelga en el gimnasio.',
+      'Temporada terminada: campeones estatales. El boletín está en el diario de la temporada y el estandarte cuelga en el gimnasio.',
     endOut:
       'Temporada terminada: eliminados en el tramo final, {{w}}–{{l}}. El boletín está en el diario de la temporada.',
     contrast: 'Alto contraste',
     bigText: 'Texto más grande',
+    clockIdle: 'pulsa para empezar',
   },
   report: {
     kicker: 'Boletín de la temporada',

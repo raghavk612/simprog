@@ -1671,7 +1671,7 @@ export default {
     ch: {
       opening: {
         title: '冠军之路',
-        body: '担任 Lake Washington Kangs 主教练的一个赛季，目标只有一个：夺冠。招募球员、组织训练、团结球队、实时指挥每场比赛并赢得冠军。KingCo 的赛程和名单是真实的；能力、成绩和比赛结果是模拟的。',
+        body: '担任 Lake Washington Kangs 主教练的一个赛季，目标只有一个：州冠军。招募球员、组织训练、团结球队、实时指挥每场比赛并赢得冠军。KingCo 的赛程和名单是真实的；能力、成绩和比赛结果是模拟的。',
       },
       topic: {
         title: '主题的每一部分',
@@ -1687,7 +1687,7 @@ export default {
       },
       outcomes: {
         title: '多种结局',
-        body: '每场比赛结束时都有投篮图和每次进攻后的分差。最后四场是淘汰赛：可能未能晋级、在任何一轮出局，或赢得冠军。',
+        body: '每场比赛结束时都有投篮图和每次进攻后的分差。最后四场是淘汰赛：可能未能晋级、在任何一轮出局，或赢得州冠军。',
       },
       built: {
         title: '如何制作',
@@ -1714,9 +1714,9 @@ export default {
       morale: '士气：球员名单',
       challenge: '突发挑战',
       decisions: '战略决策',
-      title: '冠军',
+      title: '州冠军',
     },
-    clock: '演讲计时 {{time}}。按下可从 0:00 重新开始。',
+    clock: '演讲计时：按下开始，或从 0:00 重新开始',
     clockWarn: '还剩 1 分钟',
     clockOver: '时间到',
     chapters: '章节',
@@ -1724,10 +1724,11 @@ export default {
     restart: '重新开始演示',
     restarted: '演示已重新开始：同一个赛季的中段，第 1 章。',
     end: '打到赛季结束',
-    endChampion: '赛季结束：冠军。成绩单在赛季日志中，冠军旗帜已挂在体育馆。',
+    endChampion: '赛季结束：州冠军。成绩单在赛季日志中，冠军旗帜已挂在体育馆。',
     endOut: '赛季结束：在冠军赛中出局，{{w}}–{{l}}。成绩单在赛季日志中。',
     contrast: '高对比度',
     bigText: '大号文字',
+    clockIdle: '按下开始',
   },
   report: {
     kicker: '赛季成绩单',

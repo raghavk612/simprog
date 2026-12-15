@@ -892,6 +892,16 @@ body[data-view='home'] #arena.home-arena {
     top: 150px;
     bottom: auto;
     max-height: 40vh;
+    padding-bottom: 0;
+  }
+  /* Back and Next stay at the foot of the sheet while its words scroll under them. */
+  .demo-guide:not(.collapsed) .demo-nav {
+    position: sticky;
+    bottom: 0;
+    margin: 0 -14px;
+    padding: 8px 14px;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
   }
   .demo-guide:not(.collapsed) p {
     margin-bottom: 8px;

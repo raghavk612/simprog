@@ -1865,7 +1865,7 @@ export default {
     ch: {
       opening: {
         title: 'La route du championnat',
-        body: 'Une saison comme entraîneur des Lake Washington Kangs, avec un but : le championnat. Recrute, entraîne, garde l’équipe unie, dirige chaque match en direct et gagne le titre. Le calendrier et les effectifs KingCo sont réels ; compétences, notes et résultats sont simulés.',
+        body: 'Une saison comme entraîneur des Lake Washington Kangs, avec un but : le championnat de l’État. Recrute, entraîne, garde l’équipe unie, dirige chaque match en direct et gagne le titre. Le calendrier et les effectifs KingCo sont réels ; compétences, notes et résultats sont simulés.',
       },
       topic: {
         title: 'Chaque partie du thème',
@@ -1881,7 +1881,7 @@ export default {
       },
       outcomes: {
         title: 'Plusieurs issues',
-        body: 'Chaque match finit par une carte des tirs et l’écart après chaque possession. Les quatre derniers matchs sont à élimination directe : rater la qualification, sortir à n’importe quel tour ou gagner le titre.',
+        body: 'Chaque match finit par une carte des tirs et l’écart après chaque possession. Les quatre derniers matchs sont à élimination directe : rater la qualification, sortir à n’importe quel tour ou gagner le championnat de l’État.',
       },
       built: {
         title: 'Comment il est fait',
@@ -1908,9 +1908,9 @@ export default {
       morale: 'Moral : l’effectif',
       challenge: 'Un imprévu',
       decisions: 'Décisions stratégiques',
-      title: 'Le championnat',
+      title: 'Le championnat de l’État',
     },
-    clock: 'Chrono de l’exposé {{time}}. Appuyez pour le relancer à 0:00.',
+    clock: 'Chrono de l’exposé : appuyez pour le lancer, ou le relancer à 0:00',
     clockWarn: '1 min restante',
     clockOver: 'Temps écoulé',
     chapters: 'Chapitres',
@@ -1919,11 +1919,12 @@ export default {
     restarted: 'Démo relancée : la même saison à mi-parcours, au chapitre 1.',
     end: 'Jouer jusqu’à la fin de la saison',
     endChampion:
-      'Saison terminée : champions. Le bulletin est dans le journal de la saison et la bannière est accrochée au gymnase.',
+      'Saison terminée : champions de l’État. Le bulletin est dans le journal de la saison et la bannière est accrochée au gymnase.',
     endOut:
       'Saison terminée : éliminés dans la course au titre, {{w}}–{{l}}. Le bulletin est dans le journal de la saison.',
     contrast: 'Contraste élevé',
     bigText: 'Texte plus grand',
+    clockIdle: 'appuyez pour lancer',
   },
   report: {
     kicker: 'Bulletin de la saison',

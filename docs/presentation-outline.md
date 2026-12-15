@@ -16,7 +16,7 @@ scan codes, so nothing in the talk depends on them opening anything.
 
 | Device | What it shows | Set-up step |
 | --- | --- | --- |
-| Laptop 1 (faces the judges) | The game, production build served from the laptop, network off | Title screen open, sound on at full volume, Graphics on Medium (Low if the battery is under half). Press **Judge demo**: it loads the Junior Varsity season at the midpoint under its own save key (`src/ui/demo.js`). As the talk starts, press the guide's clock so it reads 0:00 |
+| Laptop 1 (faces the judges) | The game, production build served from the laptop, network off | Title screen open, sound on at full volume, Graphics on Medium (Low if the battery is under half). Press **Judge demo**: it loads the Junior Varsity season at the midpoint under its own save key (`src/ui/demo.js`). The guide's clock waits at 0:00 ("press to start") through set-up; click it as the talk starts (the first **Next** also starts it) |
 | Laptop or tablet 2 (beside it) | The fallback: a second copy of the build with the demo loaded, or, if that fails, a folder of screenshots in talk order (from `npm run check:ui -- --shots` and the gym's contact sheets in `docs/sheets/`) | Opened to the first screenshot, screen brightness up |
 | Phone (optional) | A timer for Presenter A, face down | Started when the talk starts |
 
@@ -33,9 +33,10 @@ fourth quarter, the finished game's result). The demo itself is about three and 
 is for the rows a demo cannot show: tools and their evaluation, how the graphics were made, the user journey and
 accessibility.
 
-The guide's clock (top right of the card) counts the talk: it turns amber with "1 min left" at 6:00 and red at 7:00, so
-the presenter driving sees the warning too. If anything goes wrong on stage, press the chapter's number to jump straight
-to it, or **Restart demo** for the same season at chapter 1 (the clock keeps running). The keys still work: **C**,
+The guide's clock (top right of the card) waits at 0:00 through the silent set-up and starts when it is clicked or at
+the first **Next**. It turns amber with "1 min left" at 6:00 and red at 7:00, so the presenter driving sees the warning
+too. If anything goes wrong on stage, click the chapter's number in the guide to jump straight to it (the number keys
+switch cameras; they do not change chapters), or **Restart demo** for the same season at chapter 1 (the clock keeps running). The keys still work: **C**,
 **D**, **J**, **O**, **H**.
 
 **How to read this section.** Only the block quotes (lines starting with `>`) are said aloud; everything else is what to
@@ -110,8 +111,8 @@ Sources: `src/stakes.js`; `src/crowdTension.js`; `src/advice.js` (`lateDown`, `t
 **Outcomes and innovation, 5 + 5 points (Presenter C, 2:50–3:30).** "Exceeds" asks for several outcomes.
 
 Do: **Next** (chapter 5 finishes the close game if it is still going and opens its result: shot chart, margin graph);
-**Esc** twice (the result, then the press room); press **J**, or **Play to the season's end** for the bracket, the
-report card and the banner.
+**Esc** closes it and the demo lands on the bracket (the demo coach has already met the press); press **J**, or click
+**Play to the season's end** for the report card and the banner.
 
 > "After every game, a shot chart and the margin after each possession. The last four games are win or go home: you
 > can miss the cut, go out in any round, or win the title. The athletic director sets three season goals, and the
@@ -197,8 +198,9 @@ Decide in set-up, silently: if Laptop 1 will not start the game in the first min
 - **No sound:** say "The crowd gets louder in close late games; on this laptop it's quiet, so watch the score bug's
   stakes line instead." Do not bring speakers: they are not allowed in the preliminary round.
 - **Slow frames on battery:** Settings, Graphics, Low. Auto steps down on its own as well (`src/graphics.js`).
-- **A wrong click on stage:** press the segment's chapter number in the guide; if the season itself went astray,
-  **Restart demo** (same season, chapter 1, the clock keeps running), then the chapter number.
+- **A wrong click on stage:** click the segment's chapter number in the guide (not the number key: those switch
+  cameras); if the season itself went astray, click **Restart demo** (same season, chapter 1, the clock keeps running),
+  then the chapter number.
 
 ## Protocol checklist (10 points)
 

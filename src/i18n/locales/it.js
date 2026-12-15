@@ -1843,7 +1843,7 @@ export default {
     ch: {
       opening: {
         title: 'La strada verso il campionato',
-        body: 'Una stagione da allenatore dei Lake Washington Kangs, con un obiettivo: il campionato. Recluta, allena, tieni unita la squadra, guida ogni partita dal vivo e vinci il titolo. Calendario e rose KingCo sono reali; abilità, voti e risultati sono simulati.',
+        body: 'Una stagione da allenatore dei Lake Washington Kangs, con un obiettivo: il campionato statale. Recluta, allena, tieni unita la squadra, guida ogni partita dal vivo e vinci il titolo. Calendario e rose KingCo sono reali; abilità, voti e risultati sono simulati.',
       },
       topic: {
         title: 'Ogni parte del tema',
@@ -1859,7 +1859,7 @@ export default {
       },
       outcomes: {
         title: 'Più finali possibili',
-        body: 'Ogni partita finisce con la mappa dei tiri e il margine dopo ogni possesso. Le ultime quattro partite sono a eliminazione: mancare la qualificazione, uscire a qualsiasi turno o vincere il titolo.',
+        body: 'Ogni partita finisce con la mappa dei tiri e il margine dopo ogni possesso. Le ultime quattro partite sono a eliminazione: mancare la qualificazione, uscire a qualsiasi turno o vincere il campionato statale.',
       },
       built: {
         title: 'Come è fatto',
@@ -1886,9 +1886,9 @@ export default {
       morale: 'Morale: la rosa',
       challenge: 'Un imprevisto',
       decisions: 'Decisioni strategiche',
-      title: 'Il campionato',
+      title: 'Il campionato statale',
     },
-    clock: 'Orologio della presentazione {{time}}. Premi per ripartire da 0:00.',
+    clock: 'Orologio della presentazione: premi per avviarlo, o per ripartire da 0:00',
     clockWarn: 'Manca 1 min',
     clockOver: 'Tempo',
     chapters: 'Capitoli',
@@ -1897,11 +1897,12 @@ export default {
     restarted: 'Demo ricominciata: la stessa stagione a metà, al capitolo 1.',
     end: 'Gioca fino alla fine della stagione',
     endChampion:
-      'Stagione finita: campioni. La pagella è nel diario della stagione e lo stendardo è appeso in palestra.',
+      'Stagione finita: campioni statali. La pagella è nel diario della stagione e lo stendardo è appeso in palestra.',
     endOut:
       'Stagione finita: eliminati nella corsa al titolo, {{w}}–{{l}}. La pagella è nel diario della stagione.',
     contrast: 'Contrasto elevato',
     bigText: 'Testo più grande',
+    clockIdle: 'premi per iniziare',
   },
   report: {
     kicker: 'Pagella della stagione',
