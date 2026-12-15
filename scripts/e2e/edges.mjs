@@ -220,8 +220,11 @@ const phone = (viewport, lie) => ({
   },
 });
 
-// Prep: the days are a row of three (a phone turned sideways stacks them) and the cards two columns on a laptop, a
-// stack upright on a phone.
+// Prep: the week is a row of panels, the three days and then the game they lead to (the week's fourth plate, which is
+// the row's last panel on a laptop: its outer edge is the one that must stand straight at the box's end). A phone has
+// no room for the game plate and does not draw it, so there Day 3 ends the row; a phone turned sideways stacks the
+// days. The cards are two columns on a laptop, a stack upright on a phone.
+const WEEK_PANELS = '.pb-day, .pb-game';
 const prep = (viewport, { days, cards }, touch = viewport[0] < 900) => ({
   name: `edges: Prep at ${size(viewport)}: its days${cards ? ' and its cards' : ''} stand straight at their box's edges`,
   viewport,
@@ -230,10 +233,26 @@ const prep = (viewport, { days, cards }, touch = viewport[0] < 900) => ({
   touch,
   run: async (page, h) => {
     h.check(await h.open('practice'), 'Prep opens');
+    // what the row ends in: the game plate where it is drawn, otherwise Day 3
+    const week = await page.evaluate(sel => {
+      const drawn = [...document.querySelectorAll(`#app .pb-days > :is(${sel})`)].filter(
+        el => el.getClientRects().length,
+      );
+      return {
+        game: drawn.some(el => el.matches('.pb-game')),
+        last: drawn.at(-1)?.className.split(' ')[0] ?? null,
+        days: drawn.filter(el => el.matches('.pb-day')).length,
+      };
+    }, WEEK_PANELS);
+    h.check(week.days === 3, `the week has its three days (${week.days})`);
+    h.check(
+      week.game === !touch && week.last === (touch ? 'pb-day' : 'pb-game'),
+      `the row ends in ${touch ? 'Day 3: a phone draws no game plate' : 'the game plate'} (${JSON.stringify(week)})`,
+    );
     await expectFilled(page, h, 'the days', {
       box: '#app .pb-days',
-      items: '.pb-day',
-      plate: '#app .pb-day',
+      items: week.game ? WEEK_PANELS : '.pb-day',
+      plate: `#app :is(${week.game ? WEEK_PANELS : '.pb-day'})`,
       lie: days,
     });
     if (!cards) return;
