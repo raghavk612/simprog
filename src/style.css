@@ -567,26 +567,6 @@ td {
   margin-top: 16px;
   font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
 }
-.kit-options {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
-  margin: 25px 0;
-}
-.kit {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 20px 6px 15px;
-}
-.kit.selected {
-  border: 2px solid var(--purple);
-  background: var(--panel-2);
-}
-.kit strong {
-  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
-  display: block;
-  margin-top: 15px;
-}
 .shirt {
   width: 60px;
   height: 75px;
@@ -1086,12 +1066,6 @@ select {
 .quick {
   min-height: 100px;
   border-left: 3px solid var(--accent-ink);
-}
-.kit.selected {
-  background: var(--panel-2);
-}
-.kit.selected {
-  border-color: var(--accent-ink);
 }
 .shirt.away {
   color: #6832ab;
@@ -3988,39 +3962,6 @@ img.opp-badge:not(.ph) {
 }
 
 /* ---- locker room: three rotating jerseys ---- */
-.jersey-stage {
-  position: relative;
-  min-height: 540px;
-  border-radius: 4px;
-  overflow: hidden;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-}
-.jersey-canvas {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  touch-action: pan-y;
-}
-.jersey-stage.no-webgl::after {
-  content: '';
-  display: block;
-}
-@media (max-width: 1150px) {
-  .jersey-stage {
-    min-height: 420px;
-  }
-}
-@media (max-width: 620px) {
-  .jersey-stage {
-    min-height: 300px;
-  }
-}
-.kit-options .kit.selected {
-  box-shadow: 0 0 0 3px var(--score);
-}
 /* Development arcs (roster card, profile) and tryout scouting. Sizes follow the text-size setting. */
 .arc {
   flex-basis: 100%;
@@ -4112,111 +4053,9 @@ img.opp-badge:not(.ph) {
   font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
 }
 
-/* ---- locker room hub: showcase + kits, captain's corner, mood board, player lockers ---- */
-.lk-stage-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 22px;
-  margin-bottom: 22px;
-}
-.jersey-stage:focus-visible {
-  outline: 3px solid var(--accent-ink);
-  outline-offset: 3px;
-}
-.jersey-caption {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
-  padding: 6px 18px;
-  border-radius: 999px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  font: 800 calc(21px * var(--ts, 1) * var(--ls, 1)) var(--display);
-  pointer-events: none;
-  white-space: nowrap;
-  max-width: calc(100% - 24px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.jersey-caption b {
-  color: var(--score);
-  margin-right: 6px;
-}
-.lk-kits h2,
+/* ---- the captain's corner (the Jerseys page's own rules are ui/css/jerseys.css) ---- */
 .lk-captain h2 {
   margin: 0 0 4px;
-}
-.lk-kits .kit-options {
-  margin: 18px 0 16px;
-}
-.lk-kits .kit {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 14px 6px 12px;
-  background: #ffffff08;
-  border-color: #ffffff1f;
-}
-.lk-kits .kit strong {
-  margin-top: 10px;
-}
-.kit .shirt {
-  flex: none;
-}
-.kit.locked {
-  background: transparent;
-  border-style: dashed;
-  color: var(--muted);
-}
-.kit.locked strong {
-  color: var(--ink-2);
-}
-.kit.locked .shirt {
-  background: #4b4658;
-  color: #d6cfe2;
-  display: grid;
-  place-items: center;
-  padding-top: 10px;
-}
-.shirt-lock {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.kit-how {
-  display: block;
-  margin-top: 7px;
-  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
-  line-height: 1.35;
-  color: var(--muted);
-  font-weight: 500;
-}
-.kit-lock {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  margin-bottom: 3px;
-  color: var(--score);
-  font-weight: 700;
-  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
-}
-.kit-lock svg {
-  width: 13px;
-  height: 13px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .shirt.throwback {
   background: linear-gradient(#f1e6c8 0 42%, #6832ab 42% 54%, #e9b858 54% 60%, #f1e6c8 60%);
@@ -4229,38 +4068,6 @@ img.opp-badge:not(.ph) {
 .shirt.blackout {
   background: linear-gradient(0deg, #9d5cf2 0 7%, #0b0910 7%);
   color: #e9b858;
-}
-.jersey-picker {
-  margin: 4px 0 6px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-.jersey-picker label {
-  display: block;
-  font-weight: 700;
-  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
-}
-.jp-row {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  gap: 8px;
-  align-items: center;
-  margin-top: 8px;
-}
-.jp-arrow {
-  height: 44px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-}
-.jp-arrow svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .lk-captain {
   display: grid;
@@ -4384,11 +4191,6 @@ img.opp-badge:not(.ph) {
   cursor: not-allowed;
 }
 @media (max-width: 1150px) {
-  .lk-stage-row .jersey-stage {
-    min-height: 520px;
-  }
-}
-@media (max-width: 1150px) {
   .lk-captain {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
   }
@@ -4400,69 +4202,14 @@ img.opp-badge:not(.ph) {
   .lk-captain {
     grid-template-columns: minmax(0, 1fr);
   }
-  .lk-stage-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .lk-stage-row .jersey-stage {
-    min-height: 440px;
-  }
 }
 @media (max-width: 620px) {
-  .lk-stage-row {
-    gap: 16px;
-    margin-bottom: 16px;
-  }
   .lk-captain {
     gap: 18px;
-  }
-  .lk-stage-row .jersey-stage {
-    min-height: 400px;
-  }
-  .jersey-caption {
-    font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
-    bottom: 10px;
-  }
-  .lk-kits .kit-options {
-    gap: 6px;
-  }
-  .lk-kits .kit {
-    padding: 10px 3px;
-  }
-  .kit-how {
-    font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
   }
 }
 
 /* ---- locker: kit hint (the 3D jerseys are the picker) + animated how-to-unlock card ---- */
-.lk-kits .kit-hint {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  margin: 6px 0 4px;
-  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
-  color: var(--ink-2);
-  line-height: 1.45;
-}
-.lk-kits .kit-hint svg {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: var(--accent-ink);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  margin-top: 1px;
-}
-.lk-kits .kit-wearing {
-  margin: 4px 0 14px;
-  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
-  color: var(--ink-2);
-}
-.lk-kits .kit-wearing b {
-  font-weight: 600;
-  color: var(--ink);
-}
 dialog:has(.unlock-pop) {
   width: min(470px, calc(100vw - 24px));
 }
@@ -5060,21 +4807,9 @@ dialog:has(.unlock-pop) {
   }
 }
 
-/* The LOCKED stamp marks unlockable items only (jersey kits, achievements, the unlock popup; the 3D jerseys paint their own).
-   Actions that are simply unavailable (signing, scouting, buying, office actions) keep their normal disabled look. */
-.kit.locked {
-  position: relative;
-}
-.kit.locked::after {
-  content: '';
-  position: absolute;
-  right: 4px;
-  top: 8px;
-  width: 72px;
-  height: 38px;
-  background: url('/images/locked-stamp.png') center/contain no-repeat;
-  pointer-events: none;
-}
+/* The LOCKED stamp marks unlockable items only (achievements, the unlock popup; a locked kit on the Jerseys page says
+   what earns it on its plate). Actions that are simply unavailable (signing, scouting, buying, office actions) keep
+   their normal disabled look. */
 .unlock-pop .up-lock {
   width: 110px;
   height: 60px;

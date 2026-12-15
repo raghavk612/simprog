@@ -1,0 +1,380 @@
+/* The Jerseys page (src/locker.js jerseysBody, src/ui/screens/locker.js): what the laptop and the phone layouts share.
+   The page is a room, as the Staff page is: the team store's kit wall is drawn behind it (views/kitScene.js, laid out
+   by staff.css's .so-scene, .so-room and .so-plate, with the header's scrim and the dark bar that go with them), so
+   it is dark in both themes. Its type is the Staff page's too: the headings, the meter and the tag are .sf-h,
+   .sf-meter and .sf-tag.
+
+   The wall is six kits, a button each: a window the jersey hangs in (the page's one WebGL canvas lies over the whole
+   grid and draws each jersey in its window, src/jerseys.js) over a name plate. Gold is the kit worn (the rim and the
+   "Wearing" plate), the Shop's green the kits that can be worn, and a dashed rim a kit the season has not earned,
+   whose plate says what earns it. Whose name and number the jerseys carry is chosen at the wall's head (the players'
+   list between two slanted plates), and under the wall is one plate of help: a dark plate with cut corners.
+
+   The wall and the plate are size containers whose font size is the text size setting's, and their breakpoints are
+   in em (as the Standings page's parts are), so each re-arranges when its words stop fitting, on a phone or at a
+   large text size, not at a window width: the kits stand six in a row, or three by two, or two across, the chooser
+   stands at the head's end or on a line of its own, and the plate's two parts lie side by side or stacked. jerseys.compact.css tightens a phone's gaps and ends the room
+   under its shelves there. High contrast and forced colours are at the end of a11y.css. */
+.jk-row {
+  display: grid;
+  gap: 22px;
+  margin-bottom: 22px;
+}
+.jk-wall {
+  container: jk-wall / inline-size;
+  min-width: 0;
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+.jk-wall > .sf-head {
+  margin-bottom: 12px;
+}
+/* Whose name and number the jerseys carry, at the head's end: its label, then the list between two slanted plates
+   that step through the roster. On a line of its own, the label over the row, where the wall is under 62em wide. */
+.jersey-picker {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.jersey-picker > label {
+  display: block;
+  color: color-mix(in srgb, var(--art-ink) 86%, transparent);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.jp-row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  gap: 8px;
+  align-items: center;
+}
+@container jk-wall (min-width: 62em) {
+  .jersey-picker {
+    flex: 0 1 auto;
+    grid-template-columns: auto minmax(0, 26em);
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+  }
+  .jersey-picker > label {
+    max-width: 20em;
+    text-align: right;
+  }
+}
+.jp-arrow {
+  --s: calc(46px * var(--slant));
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 2px solid transparent; /* forced colours draw it as the button's outline */
+  border-radius: 0;
+  background: none;
+  color: var(--art-ink);
+}
+.jp-arrow::before {
+  content: '';
+  position: absolute;
+  inset: -2px calc(var(--s) / 2 - 2px);
+  z-index: -1;
+  border: 2px solid color-mix(in srgb, var(--art-ink) 46%, var(--art-plate));
+  background: color-mix(in srgb, var(--art-ink) 10%, var(--art-plate));
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.jp-arrow:hover:not(:disabled) {
+  background: none;
+  filter: none;
+}
+.jp-arrow:hover::before {
+  border-color: var(--sec-shop);
+  background: color-mix(in srgb, var(--art-ink) 20%, var(--art-plate));
+}
+.jp-arrow:focus-visible {
+  outline: 3px solid var(--art-focus);
+  outline-offset: 3px;
+}
+.jp-arrow > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.8;
+}
+
+/* ---- The wall: the grid the canvas lies over. Two kits across, three from 32em and all six in a row from 62em,
+   where a kit's window (--jk-win) is as tall as lets the whole row show under the bar and the header in a short
+   window, from 150px to 270px. ---- */
+.jk-grid {
+  --jk-win: 132px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+@container jk-wall (min-width: 32em) {
+  .jk-grid {
+    --jk-win: 190px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container jk-wall (min-width: 62em) {
+  .jk-grid {
+    --jk-win: clamp(150px, calc(100dvh - 505px), 270px);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.jersey-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none; /* the kits under it are the buttons */
+}
+
+/* ---- A kit: the plate with its cut corners is the ::before, so the button stays a rectangle with its focus ring ---- */
+.jk-card {
+  --rim: color-mix(in srgb, var(--art-ink) 30%, var(--art-plate));
+  --cut: 14px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--art-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.jk-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 2px solid var(--rim);
+  background: color-mix(
+    in srgb,
+    var(--art-dark) 74%,
+    transparent
+  ); /* the wall shows faintly behind the jersey */
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+.jk-card:hover:not(:disabled) {
+  background: none;
+  filter: none;
+}
+.jk-card.is-worn {
+  --rim: var(--tier-gold);
+}
+.jk-card.is-worn::before {
+  border-width: 3px;
+}
+.jk-card.is-locked::before {
+  border-style: dashed;
+}
+.jk-card.is-open:is(:hover, :focus-visible) {
+  --rim: var(--sec-shop);
+}
+.jk-card:focus-visible {
+  outline: 3px solid var(--art-focus);
+  outline-offset: 3px;
+}
+/* The window the jersey hangs in. */
+.jk-win {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: var(--jk-win);
+}
+.jk-win > .shirt {
+  display: none; /* the flat shirt: only where WebGL is missing */
+}
+.jersey-stage.no-webgl .jk-win > .shirt {
+  display: block;
+}
+.jersey-stage.no-webgl .is-locked .shirt {
+  opacity: 0.35;
+}
+.jk-plate {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  padding: 10px 12px 13px;
+  border-top: 3px solid var(--rim);
+  background: var(--art-plate);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--cut) + 3px),
+    calc(100% - var(--cut) + 3px) 100%,
+    0 100%
+  );
+}
+.jk-card.is-locked .jk-plate {
+  border-top-style: dashed;
+}
+.jk-name {
+  max-width: 100%;
+  color: var(--art-ink);
+  font: italic 800 calc(21px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+.jk-card.is-locked .jk-name {
+  color: color-mix(in srgb, var(--art-ink) 78%, var(--art-plate));
+}
+/* A mark only a screen reader hears, in its word's line of text: no size, so it takes no room. */
+.jk-said {
+  font-size: 0;
+}
+/* What a kit's plate says under its name: a slanted plate, gold for the one worn and the Shop's green for one that
+   can be worn. The plate is the ::before, skewed about its middle, so it keeps the one angle. */
+.jk-tag {
+  --h: calc(28px * var(--ts, 1) * var(--ls, 1));
+  --s: calc(var(--h) * var(--slant));
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: var(--h);
+  padding: 3px calc(var(--s) + 10px);
+  font: italic 800 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.jk-tag::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--s) / 2);
+  z-index: -1;
+  transform: skewX(calc(-1 * atan(var(--slant))));
+}
+.jk-worn {
+  color: var(--art-dark);
+}
+.jk-worn::before {
+  background: var(--tier-gold);
+}
+.jk-wear {
+  color: var(--sec-shop-ink);
+}
+.jk-wear::before {
+  background: var(--sec-shop);
+}
+:root:not(.a11y-high-contrast) .jk-card.is-open:hover .jk-wear::before {
+  background: color-mix(in srgb, var(--sec-shop) 78%, var(--art-ink));
+}
+:is(.jk-tag, .jk-lock, .jp-arrow) > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Locked: the word in gold with its padlock, then what earns the kit, in plain type. */
+.jk-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tier-gold);
+  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.jk-lock > svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.6;
+}
+.jk-how {
+  color: color-mix(in srgb, var(--art-ink) 88%, transparent);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+}
+
+/* ---- The plate of help under the wall: how a kit is worn and the arrow keys, then the note on the designs, stacked,
+   or side by side from 60em with a rule between them ---- */
+.jk-panel {
+  --cut: 14px;
+  --jk-rule: 1px solid color-mix(in srgb, var(--art-ink) 18%, transparent);
+  container: jk-panel / inline-size;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: 14px 20px 15px;
+  color: var(--art-ink);
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+.jk-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 2px solid color-mix(in srgb, var(--art-ink) 30%, var(--art-plate));
+  background: var(--art-plate);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+.jk-in {
+  display: grid;
+  gap: 10px;
+}
+.jk-hint,
+.jk-note {
+  min-width: 0;
+  margin: 0;
+}
+.jk-hint {
+  color: color-mix(in srgb, var(--art-ink) 90%, transparent);
+  font: 500 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.4 var(--body);
+}
+.jk-note {
+  padding-top: 10px;
+  border-top: var(--jk-rule);
+  color: color-mix(in srgb, var(--art-ink) 68%, var(--art-plate));
+  font: 500 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.4 var(--body);
+}
+@container jk-panel (min-width: 60em) {
+  .jk-in {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+  }
+  .jk-note {
+    padding-top: 0;
+    padding-left: 24px;
+    border-top: 0;
+    border-left: var(--jk-rule);
+  }
+}

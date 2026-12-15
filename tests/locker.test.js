@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { CORE_KITS, SPECIAL_KITS, ALL_KITS, KITS, gymColors } from '../src/kits.js';
-import { lockerBody, lockerFace } from '../src/locker.js';
+import { lockerBody, lockerFace, kitCards } from '../src/locker.js';
 import { tierOf, weekTrend } from '../src/tiers.js';
 import { t } from '../src/i18n/index.js';
 // Locker-room upgrades: special jerseys earned in the season, the morale history behind the mood board, and the save checks that go with them.
@@ -535,4 +535,132 @@ test('an injured player’s locker never smiles: the face is level, whatever his
   assert.match(of(hurt), /<span class="lr-tag bad">Injured<\/span>/);
   assert.ok(of(hurt).includes('Mood happy, morale 90'), 'the words keep his real mood');
   assert.match(of(happy), /<svg class="lr-face happy"/);
+});
+
+// The Jerseys page (lockerBody's default part): the wall of kits, a button each, with the player chooser at its head, and the plate of help.
+const jerseysPage = (s, jerseyId) => lockerBody({ state: s, avatar, jerseyId });
+const kitButtons = html => html.match(/<button type="button" class="jk-card[\s\S]*?<\/button>/g) ?? [];
+// A kit's name as its markup spells it for a screen reader: its text, less the window's flat shirt (aria-hidden).
+const nameOf = button =>
+  button
+    .replace(/<span class="jk-win"[\s\S]*?<\/span><\/span>/, '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+test('a new season shows six kits: home worn, two that can be worn, three locked with what earns each', () => {
+  // Arrange
+  const s = fresh(8);
+  // Act
+  const cards = kitCards(s);
+  // Assert
+  assert.deepEqual(
+    cards.map(c => c.key),
+    ALL_KITS,
+  );
+  assert.deepEqual(
+    cards.map(c => c.state),
+    ['worn', 'open', 'open', 'locked', 'locked', 'locked'],
+  );
+  assert.equal(
+    cards[3].how,
+    `${t('lk.how.throwback', { n: E.KIT_STREAK })} ${t('lk.streak', { n: 0 })}`,
+    'the Throwback says the streak it needs, from the engine, and the streak now',
+  );
+  assert.equal(cards[4].how, t('lk.how.seniornight'));
+  assert.equal(cards[5].how, t('lk.how.blackout'));
+  for (const c of cards.slice(0, 3)) assert.equal(c.how, '', `${c.key} has nothing to earn`);
+});
+
+test('an earned kit can be worn, and wearing it moves the gold: one kit is worn at a time', () => {
+  // Arrange
+  const s = fresh(8);
+  s.unlockedKits = ['blackout'];
+  // Act
+  const earned = kitCards(s).find(c => c.key === 'blackout');
+  E.setKit(s, 'blackout');
+  const after = kitCards(s);
+  // Assert
+  assert.equal(earned.state, 'open');
+  assert.equal(earned.how, '');
+  assert.deepEqual(
+    after.filter(c => c.state === 'worn').map(c => c.key),
+    ['blackout'],
+  );
+  assert.equal(after.find(c => c.key === 'home').state, 'open');
+});
+
+test('every kit is a button named by the words on its plate: its name and its state, and a locked one what earns it', () => {
+  // Arrange
+  const s = fresh(8);
+  // Act
+  const html = jerseysPage(s),
+    buttons = kitButtons(html);
+  // Assert
+  assert.equal(buttons.length, ALL_KITS.length);
+  for (const [i, b] of buttons.entries()) {
+    const k = ALL_KITS[i];
+    assert.match(b, new RegExp(`data-kit="${k}"`));
+    assert.ok(!/aria-label=/.test(b), `${k} is named by its own text`);
+    assert.match(b, new RegExp(`<span class="jk-win" data-jersey-slot="${k}" aria-hidden="true">`));
+    assert.ok(!/<(div|p|h\d)\b/.test(b), `${k}: only phrasing content in a button`);
+  }
+  assert.equal(nameOf(buttons[0]), `${t('locker.home')}, ${t('lk.worn')}`);
+  assert.match(buttons[0], /class="jk-card is-worn" data-action="kit" data-kit="home" aria-pressed="true"/);
+  assert.equal(nameOf(buttons[1]), `${t('locker.away')}, ${t('lk.wear')}`);
+  assert.match(buttons[1], /class="jk-card is-open" data-action="kit" data-kit="away" aria-pressed="false"/);
+  // a locked kit stays pressable (it opens how close the season is), so it is aria-disabled and never disabled
+  assert.match(
+    buttons[5],
+    /class="jk-card is-locked" data-action="kit-locked" data-kit="blackout" aria-disabled="true"/,
+  );
+  assert.ok(!/ disabled[ >]/.test(buttons[5]));
+  // the parts are separated for a screen reader: "Blackout, Locked. Win an elimination game in the final run."
+  assert.equal(nameOf(buttons[5]), `${t('lk.kit.blackout')}, ${t('lk.locked')}. ${t('lk.how.blackout')}`);
+  assert.match(buttons[5], /Blackout<span class="jk-said">,<\/span><\/strong> /);
+  assert.match(buttons[5], /<span>Locked<span class="jk-said">\.<\/span><\/span>/);
+  assert.ok(
+    !buttons[5].includes('sr-only'),
+    'a mark out of the text’s line would be spaced apart from its word',
+  );
+  assert.match(buttons[3], new RegExp(`<small class="jk-how">${t('lk.how.throwback', { n: E.KIT_STREAK })}`));
+});
+
+test('the Jerseys page: the wall with its count and the player chooser at its head, then one plate of help, and no purple button', () => {
+  // Arrange
+  const s = fresh(8),
+    who = s.players[4];
+  s.unlockedKits = ['throwback'];
+  // Act
+  const html = jerseysPage(s, who.id),
+    head = html.slice(html.indexOf('class="sf-head"'), html.indexOf('id="jersey-stage"'));
+  // Assert
+  assert.ok(html.indexOf('class="jk-wall"') < html.indexOf('class="jk-panel'), 'the wall comes first');
+  assert.match(html, /<b>4 \/ 6<\/b> <span>Unlocked<\/span>/);
+  assert.equal((html.match(/<i class="on"><\/i>/g) ?? []).length, 4);
+  // whose name and number: labelled, in the wall's head, the list between its two steps
+  assert.match(
+    head,
+    new RegExp(`<label for="jersey-player" id="jersey-player-label">${t('lk.jerseyPlayer')}</label>`),
+  );
+  assert.match(head, new RegExp(`id="jersey-player" value="${who.id}"`));
+  assert.equal((head.match(/data-action="jersey-step"/g) ?? []).length, 2);
+  assert.ok(
+    head.indexOf('data-step="-1"') < head.indexOf('id="jersey-player"') &&
+      head.indexOf('id="jersey-player"') < head.indexOf('data-step="1"'),
+    'previous, the list, next',
+  );
+  assert.ok(!html.includes('jersey-caption'), 'no unlabelled stand-in for the chooser');
+  // the arrow keys are said once: the wall is described by the help's line, and its own name does not repeat them
+  const stage = /<div id="jersey-stage"[^>]*>/.exec(html)[0];
+  assert.match(
+    stage,
+    /class="jersey-stage jk-grid" role="group" aria-label="[^"]+" aria-describedby="jersey-tip"/,
+  );
+  assert.ok(!/arrow|←|→/.test(stage), stage);
+  assert.equal((html.match(/id="jersey-tip"/g) ?? []).length, 1);
+  assert.match(html, new RegExp(`<p class="jk-hint" id="jersey-tip">${t('lk.pickHint')}</p>`));
+  assert.equal((t('lk.pickHint').match(/←/g) ?? []).length, 1, 'the help says the arrow keys once');
+  assert.ok(!/class="[^"]*\bprimary\b/.test(html), 'the page’s one purple button is the docked way forward');
+  assert.ok(!/<select\b/.test(html));
 });

@@ -1,0 +1,305 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head>
+<body><script type="module">
+// The Jerseys page's environment plate (public/images/ui/kit-room.webp), modelled and lit here with the game's own
+// Three.js: the team store's kit wall, seen square on from head height. Along the top, under a purple neon line, the
+// six kits hang on a chrome rail (the game's own jerseys, painted by src/jerseys.js) either side of a lightbox with
+// the Kangs mark (images/kangs-logo-white.png, unchanged); a gold ledge light closes that band, which is the page's header.
+// Below it a tall slat wall of lit shelves (folded shirts, shoe boxes, balls) over a row of drawers, where the page's
+// own plates lie; a glass case with a dressed bust stands at each end, for a wide window; and at the foot a polished
+// floor that mirrors the wall, with a display table and a bench. Run by kit-room.mjs, which serves the repo and saves
+// the picture. Nothing here ships with the game.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { jerseyFace, KITS } from '/src/jerseys.js';
+
+const P = Object.assign(
+  { ew: 2559, eh: 1250, scale: 1.5, ppm: 170, camY: 1.7, dist: 9, wallH: 5.75, exposure: 1.05, bloom: 0.3,
+    bandY: 196, wash: 18, dim: 0.5, dimTop: 204, dimFull: 262, dimEnd: 900, dimOut: 1010, floorGloss: 0.85, quality: 0.84 },
+  JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}')),
+);
+// The picture is ew by eh. The wall stands at z = 0 and is drawn at ppm pixels a metre, its top (wallH) at the
+// picture's top edge; the camera looks level from camY, dist metres back, and the frame is the part of its view from
+// the wall's top down (a shifted lens), so uprights stay upright. bandY is where the header's band ends in the picture.
+const W = Math.round(P.ew * P.scale),
+  H = Math.round(P.eh * P.scale);
+const FULL_H = 2 * (P.wallH - P.camY) * P.ppm; // the level view's whole height in the picture's pixels
+const HALF_W = P.ew / 2 / P.ppm; // metres of wall either side of the centre
+
+// ---------- small helpers ----------
+let seed = 23;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const pick = list => list[Math.floor(rnd() * list.length)];
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+const tex = (c, rep = [1, 1], srgb = true) => {
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(...rep);
+  t.anisotropy = 16;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+};
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+const std = o => new THREE.MeshStandardMaterial(o);
+const lit = (color, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
+const scene = new THREE.Scene();
+const box = (w, h, d, mat, x, y, z, parent = scene) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  parent.add(m);
+  return m;
+};
+const logo = await loadImg('/public/images/kangs-logo-white.png');
+const yOf = px => P.wallH - px / P.ppm; // the wall's height at a row of the picture
+
+// ---------- textures ----------
+function slatTex() {
+  // the wall: narrow plum-black slats with dark reveals between them, a tile a metre square
+  const c = canvas(512, 512), g = c.getContext('2d');
+  g.fillStyle = '#050308'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 8; i++) {
+    const t = rnd();
+    g.fillStyle = `rgb(${Math.round(34 + t * 10)},${Math.round(24 + t * 7)},${Math.round(46 + t * 12)})`;
+    g.fillRect(i * 64 + 5, 0, 54, 512);
+    g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(i * 64 + 5, 0, 2, 512);
+    for (let k = 0; k < 26; k++) { g.fillStyle = `rgba(0,0,0,${rnd() * 0.16})`; g.fillRect(i * 64 + 5 + rnd() * 54, 0, 1 + rnd() * 2, 512); }
+  }
+  return c;
+}
+function woodTex() {
+  // the floor: dark boards running towards the wall
+  const c = canvas(1024, 1024), g = c.getContext('2d');
+  for (let x = 0; x < 1024; x += 64) {
+    let y = -rnd() * 400;
+    while (y < 1024) {
+      const len = 260 + rnd() * 300, t = rnd();
+      g.fillStyle = `rgb(${Math.round(30 + t * 14)},${Math.round(19 + t * 9)},${Math.round(30 + t * 12)})`;
+      g.fillRect(x, y, 64, len);
+      g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x, y, 64, 2);
+      y += len;
+    }
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, 0, 2, 1024);
+  }
+  return c;
+}
+function ballTex() {
+  const c = canvas(256, 128), g = c.getContext('2d');
+  g.fillStyle = '#c2622a'; g.fillRect(0, 0, 256, 128);
+  g.strokeStyle = '#1c0f0a'; g.lineWidth = 3;
+  for (const x of [0, 64, 128, 192, 256]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 128); g.stroke(); }
+  g.beginPath(); g.moveTo(0, 64); g.lineTo(256, 64); g.stroke();
+  return c;
+}
+function signTex() {
+  // the lightbox: the white mark, lit, on a deep purple panel
+  const c = canvas(768, 400), g = c.getContext('2d');
+  g.fillStyle = '#2a1050'; g.fillRect(0, 0, 768, 400);
+  const h = 300, w = (h * logo.width) / logo.height;
+  g.drawImage(logo, (768 - w) / 2, 50, w, h);
+  return c;
+}
+const KIT_KEYS = Object.keys(KITS);
+const faceMap = Object.fromEntries(KIT_KEYS.map(k => {
+  const t = new THREE.CanvasTexture(jerseyFace(KITS[k], 'front', { number: 11, name: 'KANGS' }, 'Arial Narrow, Arial, sans-serif'));
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
+  return [k, t];
+}));
+
+// ---------- renderer and camera ----------
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(W, H);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = P.exposure;
+r.outputColorSpace = THREE.SRGBColorSpace;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(r.domElement);
+scene.background = new THREE.Color('#05030a');
+const fov = 2 * THREE.MathUtils.radToDeg(Math.atan((FULL_H / 2 / P.ppm) / P.dist));
+const cam = new THREE.PerspectiveCamera(fov, P.ew / FULL_H, 0.05, 60);
+cam.position.set(0, P.camY, P.dist);
+cam.lookAt(0, P.camY, 0);
+cam.setViewOffset(P.ew, FULL_H, 0, 0, P.ew, P.eh);
+cam.updateProjectionMatrix();
+
+// ---------- the room's shell ----------
+const WALL_W = 2 * HALF_W + 3, DEPTH = 12;
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(WALL_W, P.wallH), std({ map: tex(slatTex(), [WALL_W, P.wallH]), roughness: 0.62, metalness: 0.1 }));
+wall.position.set(0, P.wallH / 2, 0); wall.receiveShadow = true; scene.add(wall);
+const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(WALL_W, DEPTH), std({ color: '#07050b', roughness: 0.9 }));
+ceiling.rotation.x = Math.PI / 2; ceiling.position.set(0, P.wallH, DEPTH / 2); scene.add(ceiling);
+// the floor: a mirror under dark boards that let part of it through, so the wall's lights lie on the polish
+const mirror = new Reflector(new THREE.PlaneGeometry(WALL_W, DEPTH), { textureWidth: W, textureHeight: H, color: new THREE.Color().setScalar(P.floorGloss) });
+mirror.rotation.x = -Math.PI / 2; mirror.position.set(0, 0, DEPTH / 2); scene.add(mirror);
+const boards = new THREE.Mesh(new THREE.PlaneGeometry(WALL_W, DEPTH), std({ map: tex(woodTex(), [WALL_W / 3, DEPTH / 3]), roughness: 0.5, transparent: true, opacity: 0.5 }));
+boards.rotation.x = -Math.PI / 2; boards.position.set(0, 0.004, DEPTH / 2); boards.receiveShadow = true; scene.add(boards);
+
+// ---------- the header's band: neon, the rail of kits, the lightbox, the ledge ----------
+const purple = '#a55cff', gold = '#f2b233';
+const RAIL_Y = yOf(40), LEDGE_Y = yOf(P.bandY), RAIL_Z = 0.42;
+box(WALL_W, 0.035, 0.035, lit(purple, 2.6), 0, yOf(14), 0.05); // the neon line under the ceiling
+box(WALL_W, 0.02, 0.02, lit(gold, 2.2), 0, LEDGE_Y, 0.2); // the ledge's light
+box(WALL_W, 0.07, 0.22, std({ color: '#0d0912', roughness: 0.4, metalness: 0.5 }), 0, LEDGE_Y + 0.045, 0.1);
+const chrome = std({ color: '#cfc9da', roughness: 0.18, metalness: 1, envMapIntensity: 3 });
+{
+  const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, WALL_W, 16), chrome);
+  rail.rotation.z = Math.PI / 2; rail.position.set(0, RAIL_Y, RAIL_Z); scene.add(rail);
+  for (let x = -Math.floor(HALF_W); x <= HALF_W; x += 2) box(0.03, 0.03, RAIL_Z, chrome, x + 0.33, RAIL_Y, RAIL_Z / 2);
+}
+const SIGN = { x: 1.05, w: 1.5, h: 0.78 }; // the lightbox, right of the page's title and left of its way forward
+const JERSEY_H = 0.74, JERSEY_W = JERSEY_H * 0.8, PITCH = 0.66;
+function hangJersey(x, kitKey, yaw) {
+  const g = new THREE.Group();
+  const geo = new THREE.PlaneGeometry(JERSEY_W, JERSEY_H, 16, 16), p = geo.attributes.position;
+  for (let k = 0; k < p.count; k++) { const u = p.getX(k) / (JERSEY_W / 2); p.setZ(k, 0.045 * (1 - u * u)); }
+  geo.computeVertexNormals();
+  const cloth = new THREE.Mesh(geo, std({ map: faceMap[kitKey], alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.75 }));
+  cloth.position.y = -JERSEY_H / 2 - 0.07; cloth.castShadow = true;
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 8, 20, Math.PI * 1.5), chrome);
+  hook.position.y = -0.03; hook.rotation.z = -Math.PI * 0.75;
+  g.add(cloth, hook);
+  g.position.set(x, RAIL_Y, RAIL_Z); g.rotation.y = yaw;
+  scene.add(g);
+}
+{
+  let n = 0;
+  for (let x = -HALF_W - 0.3; x <= HALF_W + 0.3; x += PITCH) {
+    if (Math.abs(x - SIGN.x) < SIGN.w / 2 + 0.42) continue;
+    hangJersey(x, KIT_KEYS[n++ % KIT_KEYS.length], (rnd() - 0.5) * 0.5);
+  }
+  const y = (RAIL_Y + LEDGE_Y) / 2 + 0.06;
+  box(SIGN.w + 0.08, SIGN.h + 0.08, 0.16, std({ color: '#0b0710', roughness: 0.4, metalness: 0.6 }), SIGN.x, y, 0.1);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(SIGN.w, SIGN.h), new THREE.MeshBasicMaterial({ map: tex(signTex()), color: new THREE.Color().setScalar(1.5) }));
+  face.position.set(SIGN.x, y, 0.185); scene.add(face);
+  const glowOfSign = new THREE.PointLight('#c9a0ff', 3, 4, 1.6); glowOfSign.position.set(SIGN.x, y, 0.8); scene.add(glowOfSign);
+}
+
+// ---------- the wall of shelves, under the ledge ----------
+const shelfMat = std({ color: '#120d18', roughness: 0.35, metalness: 0.4 });
+const KIT_CLOTH = KIT_KEYS.map(k => KITS[k].body);
+const SHELVES = [3.55, 2.6, 1.65], BASE_H = 0.78, SHELF_D = 0.42, BAY = 2.4;
+const cloth = c => std({ color: c, roughness: 0.85 });
+function stack(x, y, z) {
+  // folded shirts, one kit's colour, three to six high
+  const n = 3 + Math.floor(rnd() * 4), c = pick(KIT_CLOTH);
+  for (let i = 0; i < n; i++) box(0.3, 0.045, 0.26, cloth(c), x + (rnd() - 0.5) * 0.012, y + 0.024 + i * 0.047, z + (rnd() - 0.5) * 0.012);
+}
+function shoeBox(x, y, z) {
+  const c = pick(['#4a1f80', '#16121b', '#ece6f5']);
+  box(0.33, 0.12, 0.2, std({ color: c, roughness: 0.6 }), x, y + 0.06, z);
+  box(0.34, 0.025, 0.21, std({ color: gold, roughness: 0.5, metalness: 0.3 }), x, y + 0.13, z);
+  if (rnd() > 0.5) { box(0.33, 0.12, 0.2, std({ color: pick(['#4a1f80', '#16121b']), roughness: 0.6 }), x + 0.01, y + 0.2, z); }
+}
+const ballMat = std({ map: tex(ballTex()), roughness: 0.8 });
+function ball(x, y, z, parent = scene) {
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.12, 40, 24), ballMat);
+  b.position.set(x, y + 0.12, z); b.rotation.set(rnd() * 3, rnd() * 3, 0); b.castShadow = true; parent.add(b);
+}
+for (const y of SHELVES) {
+  box(WALL_W, 0.04, SHELF_D, shelfMat, 0, y, SHELF_D / 2);
+  box(WALL_W, 0.012, 0.012, lit('#cdb2ff', 1.5), 0, y - 0.03, SHELF_D - 0.02); // the light under its front edge
+  for (let x = -HALF_W - 0.2; x < HALF_W + 0.2; x += 0.46) {
+    const k = rnd(), at = x + (rnd() - 0.5) * 0.06;
+    if (k < 0.5) stack(at, y + 0.02, 0.22);
+    else if (k < 0.74) shoeBox(at, y + 0.02, 0.2);
+    else if (k < 0.86) ball(at, y + 0.02, 0.22);
+  }
+}
+for (let x = -Math.ceil(HALF_W / BAY) * BAY; x <= HALF_W + 1; x += BAY) {
+  box(0.06, yOf(P.bandY) - BASE_H, SHELF_D + 0.03, shelfMat, x, (yOf(P.bandY) + BASE_H) / 2, SHELF_D / 2); // an upright
+  box(0.012, yOf(P.bandY) - BASE_H - 0.1, 0.012, lit(purple, 1.4), x, (yOf(P.bandY) + BASE_H) / 2, SHELF_D + 0.03);
+}
+// the drawers along the foot of the wall
+box(WALL_W, BASE_H, 0.55, std({ color: '#150f1c', roughness: 0.32, metalness: 0.35 }), 0, BASE_H / 2, 0.275);
+box(WALL_W, 0.03, 0.57, std({ color: '#2a1c3a', roughness: 0.25, metalness: 0.5 }), 0, BASE_H + 0.015, 0.285);
+for (let x = -Math.ceil(HALF_W / 0.8) * 0.8; x <= HALF_W + 1; x += 0.8)
+  for (const y of [0.2, 0.56]) box(0.26, 0.016, 0.02, std({ color: gold, roughness: 0.3, metalness: 1 }), x + 0.4, y, 0.56);
+box(WALL_W, 0.012, 0.012, lit(purple, 1.6), 0, 0.03, 0.57); // the plinth's light, which the floor mirrors
+
+// ---------- a glass case with a dressed bust at each end (a wide window's margins) ----------
+function showcase(x) {
+  const g = new THREE.Group(), w = 1.3, h = 2.5, d = 0.8, y0 = 0.5;
+  box(w + 0.1, y0, d + 0.1, std({ color: '#0f0a15', roughness: 0.3, metalness: 0.5 }), 0, y0 / 2, 0, g);
+  box(w + 0.1, 0.08, d + 0.1, std({ color: '#0f0a15', roughness: 0.3, metalness: 0.5 }), 0, y0 + h + 0.04, 0, g);
+  box(w - 0.1, 0.015, d - 0.1, lit('#ffe3bd', 0.9), 0, y0 + h - 0.01, 0, g);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.03, h, 0.03, chrome, (sx * w) / 2, y0 + h / 2, (sz * d) / 2, g);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshPhysicalMaterial({ color: '#cbb8ff', transparent: true, opacity: 0.08, roughness: 0.05, metalness: 0, envMapIntensity: 2 }));
+  glass.position.set(0, y0 + h / 2, 0); g.add(glass);
+  // the bust: a dark torso form on a post, wearing a kit
+  const form = std({ color: '#1d1626', roughness: 0.4, metalness: 0.2 });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.42, 8, 24), form);
+  torso.scale.set(1.25, 1, 0.7); torso.position.set(0, y0 + 1.45, 0); g.add(torso);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.1, 12), chrome); post.position.set(0, y0 + 0.55, 0); g.add(post);
+  const kitKey = x < 0 ? 'home' : 'seniornight';
+  const geo = new THREE.PlaneGeometry(0.66, 0.82, 16, 16), p = geo.attributes.position;
+  for (let k = 0; k < p.count; k++) { const u = p.getX(k) / 0.33; p.setZ(k, 0.16 * (1 - u * u)); }
+  geo.computeVertexNormals();
+  const shirt = new THREE.Mesh(geo, std({ map: faceMap[kitKey], alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.75 }));
+  shirt.position.set(0, y0 + 1.42, 0.02); g.add(shirt);
+  ball(-0.36, y0, 0.12, g);
+  const down = new THREE.SpotLight('#ffe2bf', 14, 4, 0.5, 0.6, 1.4);
+  down.position.set(0, y0 + h - 0.05, 0.25); down.target.position.set(0, y0 + 1.2, 0); g.add(down, down.target);
+  g.position.set(x, 0, 1.3); g.rotation.y = x < 0 ? 0.22 : -0.22;
+  scene.add(g);
+}
+showcase(-5.75); showcase(5.75);
+
+// ---------- at the foot: a display table and a bench before the wall ----------
+{
+  const walnut = std({ color: '#2a1a14', roughness: 0.35, metalness: 0.1 });
+  const tx = 3.0, tz = 3.2;
+  box(1.7, 0.07, 0.8, walnut, tx, 0.78, tz);
+  box(1.72, 0.012, 0.012, lit(gold, 1.6), tx, 0.74, tz + 0.4);
+  for (const sx of [-0.78, 0.78]) box(0.05, 0.75, 0.7, std({ color: '#0c0810', roughness: 0.4, metalness: 0.6 }), tx + sx, 0.375, tz);
+  stack(tx - 0.5, 0.815, tz); stack(tx - 0.12, 0.815, tz + 0.05); shoeBox(tx + 0.3, 0.815, tz - 0.05); ball(tx + 0.64, 0.815, tz + 0.1);
+  const bx = -3.3, bz = 3.6;
+  box(1.9, 0.16, 0.5, std({ color: '#4a2062', roughness: 0.5 }), bx, 0.44, bz);
+  box(1.8, 0.36, 0.4, std({ color: '#0c0610', roughness: 0.5, metalness: 0.4 }), bx, 0.18, bz);
+  ball(bx + 0.5, 0.52, bz); ball(bx + 1.5, 0, bz + 0.5);
+}
+
+// ---------- light ----------
+const pm = new THREE.PMREMGenerator(r);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.06;
+scene.add(new THREE.HemisphereLight('#6a3a9a', '#150a20', 0.55));
+// track heads along the ceiling wash the rail and the wall: warm on the kits, purple between
+for (let x = -Math.floor(HALF_W) - 0.5, i = 0; x <= HALF_W + 1; x += 1.3, i++) {
+  const warmHead = i % 2 === 0;
+  const s = new THREE.SpotLight(warmHead ? '#fff0dc' : '#b47bff', P.wash * (warmHead ? 1 : 2.2), 9, warmHead ? 0.5 : 0.62, 0.8, 1.5);
+  s.position.set(x, P.wallH - 0.1, 1.9);
+  s.target.position.set(x, warmHead ? RAIL_Y - 0.6 : 2.4, 0.2);
+  if (i % 3 === 0) { s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -0.0006; }
+  scene.add(s, s.target);
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.14, 16), std({ color: '#08060c', roughness: 0.5 }));
+  head.position.copy(s.position); head.rotation.x = -0.5; scene.add(head);
+}
+{
+  const over = new THREE.SpotLight('#ffe8cc', 90, 9, 0.62, 0.8, 1.5); // on the table and the bench
+  over.position.set(0, P.wallH - 0.1, 4.6); over.target.position.set(0, 0.6, 3.4); over.castShadow = true; over.shadow.mapSize.set(2048, 2048); over.shadow.bias = -0.0006;
+  scene.add(over, over.target);
+}
+
+// ---------- render ----------
+const composer = new EffectComposer(r, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, cam));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), P.bloom, 0.5, 0.85));
+composer.addPass(new OutputPass());
+composer.render();
+// Then, in a 2D canvas, the scrim over the part the page's plates lie on (from dimTop to dimOut down the picture):
+// the band at the top and the floor at the foot keep their light.
+const full = canvas(W, H), g = full.getContext('2d');
+g.drawImage(r.domElement, 0, 0);
+const grad = g.createLinearGradient(0, 0, 0, H), at = y => Math.min(1, (y * P.scale) / H), k = `rgba(5,3,10,${P.dim})`;
+grad.addColorStop(at(P.dimTop), 'rgba(5,3,10,0)'); grad.addColorStop(at(P.dimFull), k);
+grad.addColorStop(at(P.dimEnd), k); grad.addColorStop(at(P.dimOut), 'rgba(5,3,10,0)');
+g.fillStyle = grad; g.fillRect(0, 0, W, H);
+const plate = canvas(P.ew, P.eh), s = plate.getContext('2d');
+s.imageSmoothingQuality = 'high'; s.drawImage(full, 0, 0, P.ew, P.eh);
+window.out = { plate: plate.toDataURL('image/webp', P.quality), png: plate.toDataURL('image/png') };
+window.done = true;
+</script></body></html>

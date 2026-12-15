@@ -173,6 +173,10 @@
     .lc-last,
     .lc-arch,
     .lc-bar i,
+    .jk-name,
+    .jk-tag,
+    .jk-lock,
+    .jersey-picker > label,
     .sf-h,
     .sf-meter,
     .sf-tag,
@@ -345,8 +349,11 @@ html.a11y-high-contrast
     body.live-match .content,
     .so-scene ~ *,
     body[data-view='staff'] .gbar,
+    body[data-view='locker'] .gbar,
     body[data-view='staff'] .coach-card,
+    body[data-view='locker'] .coach-card,
     body[data-view='staff'] .coach-ring,
+    body[data-view='locker'] .coach-ring,
     .d3-stage
   ) {
   --muted: #ece6f5;
@@ -1245,9 +1252,6 @@ dialog:has(.settings) .modal-content {
 }
 
 /* Jerseys and the captain's corner in high contrast. */
-.a11y-high-contrast .jersey-caption b {
-  color: #ffe28a !important;
-}
 .a11y-high-contrast .lk-chip i {
   background: #ffe28a !important;
   color: #000 !important;
@@ -1265,13 +1269,6 @@ dialog:has(.settings) .modal-content {
   background: #000 !important;
   border: 2px solid #fff !important;
   color: #fff;
-}
-.a11y-high-contrast .kit.locked {
-  border: 2px dashed #fff !important;
-}
-.a11y-high-contrast .kit-how,
-.a11y-high-contrast .kit-lock {
-  color: #fff !important;
 }
 /* 3D drills: high contrast keeps the HUD readable on top of the canvas */
 .a11y-high-contrast .d3-stage {
@@ -2630,7 +2627,7 @@ dialog:has(.settings) .modal-content {
    portrait and the medal), so a card is a plain box in an outline with its words: white on black, the figure in its
    session's colour (7:1 on black), the cost in gold. An owned card has a thick gold edge and its stamp a gold outline;
    a plate that cannot be pressed has a dashed one, and its reason keeps its tag. ---- */
-.a11y-high-contrast body[data-view='staff'] .workspace {
+.a11y-high-contrast body:is([data-view='staff'], [data-view='locker']) .workspace {
   background-color: var(--page);
 }
 .a11y-high-contrast .so-scene {
@@ -2703,7 +2700,7 @@ dialog:has(.settings) .modal-content {
 }
 @media (forced-colors: active) {
   .so-scene,
-  body[data-view='staff'] .page-head::before,
+  body:is([data-view='staff'], [data-view='locker']) .page-head::before,
   .sf-art,
   .sf-coach .sf-top,
   .sf-h::before,
@@ -3060,5 +3057,61 @@ dialog:has(.settings) .modal-content {
   .tc-bar > i {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+}
+
+/* ---- The Jerseys page (src/ui/css/jerseys.css) in high contrast and forced colours: the room goes (the Staff page's
+   rules above hide it), and a kit is a plain box in an outline with its jersey and its words: a thick gold edge for
+   the one worn, with "Wearing" in a gold outline; a dashed one for a locked kit, whose plate still says what earns
+   it. ---- */
+.a11y-high-contrast :is(.jk-card, .jk-panel)::before {
+  border-color: var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast .jk-card.is-worn::before {
+  border-color: var(--score);
+  border-width: 4px;
+}
+.a11y-high-contrast .jk-plate {
+  border-top-color: var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast :is(.jk-name, .jk-how, .jersey-picker > label, .jk-hint, .jk-note),
+.a11y-high-contrast .jk-card.is-locked .jk-name {
+  color: var(--ink);
+}
+.a11y-high-contrast .jk-tag {
+  color: var(--ink);
+}
+.a11y-high-contrast .jk-tag::before {
+  border: 2px solid var(--ink);
+  background: var(--page);
+}
+.a11y-high-contrast .jk-worn::before {
+  border-color: var(--score);
+}
+.a11y-high-contrast .jk-lock {
+  color: var(--score);
+}
+.a11y-high-contrast .jp-arrow::before {
+  border-color: var(--ink);
+  background: var(--page);
+}
+@media (forced-colors: active) {
+  :is(.jk-tag, .jp-arrow)::before {
+    display: none;
+  }
+  :is(.jk-card, .jk-panel)::before,
+  .jk-plate {
+    clip-path: none;
+  }
+  .jk-card.is-worn {
+    outline: 3px solid Highlight;
+  }
+  .jk-tag {
+    border: 1px solid;
+  }
+  .jp-arrow {
+    border-color: ButtonText;
   }
 }
