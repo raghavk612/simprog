@@ -299,7 +299,7 @@ test('on the schedule a level was balanced on, a game and a drill cost what they
     const s = game(level);
     assert.equal(s.schedule.length, longSeason(data, 0).levels[key].games.length);
     if (s.schedule.length !== E.GRADES.games[key]) continue; // a refreshed snapshot of another length is scaled
-    assert.equal(E.gradeScale(s), 1);
+    assert.equal(E.seasonScale(s), 1);
     assert.equal(E.gameGpaCost(s), E.GRADES.game);
     assert.equal(E.planGpa(s, 'shooting'), E.plans.shooting.gpa);
   }
@@ -327,9 +327,65 @@ test('a longer season costs the same GPA in all: games and drills are scaled, st
   }
 });
 
+test('a practice builds the same skill over a whole season at any length: its gain is scaled like the GPA it costs', () => {
+  const gain = games => {
+    const s = game('rookie', 5, longSeason(data, games)),
+      p = s.players[0],
+      was = p.skill;
+    E.train(s, 'shooting');
+    return {
+      per: p.skill - was,
+      n: s.schedule.length,
+      chip: planEffects(s, 'shooting').find(c => c.k === 'skill').v,
+    };
+  };
+  const balanced = gain(12);
+  if (balanced.n === E.GRADES.games.c)
+    assert.equal(balanced.chip, E.plans.shooting.skill, 'unchanged at 12 games');
+  for (const games of [13, 15, 16]) {
+    const g = gain(games);
+    // a session's gain is kept to a tenth of a point on the player, so it is within a tenth of the scaled one
+    assert.ok(
+      Math.abs(g.per - (balanced.per * balanced.n) / g.n) <= 0.1 + 1e-9,
+      `${g.n} games: ${g.per} a session against ${balanced.per} at ${balanced.n}`,
+    );
+    assert.equal(
+      g.chip,
+      Math.round(
+        E.plans.shooting.skill * E.seasonScale({ ...game('rookie', 5, longSeason(data, games)) }) * 100,
+      ) / 100,
+    );
+  }
+});
+
+test('the run’s opponents play the same styles at any schedule length, and the regular season counts from the opener', () => {
+  const styles = games => {
+    const s = game('rookie', 5, longSeason(data, games));
+    return s.schedule.map((_, week) => E.opponentStyle(s, week));
+  };
+  const balanced = styles(12);
+  for (const level of ['rookie', 'standard', 'elite']) {
+    const s = game(level);
+    if (s.schedule.length !== E.GRADES.games[s.level]) continue;
+    s.schedule.forEach((_, week) =>
+      assert.equal(E.opponentStyle(s, week), E.STYLES[week % 3], `${level} week ${week}`),
+    );
+  }
+  for (const games of [13, 14, 15, 16]) {
+    const got = styles(games),
+      cut = got.length - 4;
+    assert.deepEqual(got.slice(-4), balanced.slice(-4), `${got.length} games: the run`);
+    got
+      .slice(0, cut)
+      .forEach((style, week) => assert.equal(style, E.STYLES[week % 3], `${got.length} games, week ${week}`));
+  }
+  const s = game();
+  assert.equal(E.opponent(s).style, E.opponentStyle(s));
+});
+
 test('train and a played game take the scaled cost from every player they should', () => {
   const s = game('rookie', 5, longSeason(data, 15)),
-    scale = E.gradeScale(s),
+    scale = E.seasonScale(s),
     was = s.players.map(p => p.gpa);
   E.train(s, 'shooting');
   s.players.forEach((p, i) => assert.ok(Math.abs(was[i] + E.plans.shooting.gpa * scale - p.gpa) < 1e-9));

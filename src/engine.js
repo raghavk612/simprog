@@ -86,22 +86,26 @@ export function seasonPlan(s) {
     runName: varsity ? 'State run' : 'Title run',
   };
 }
-/* ---- Grades over a season ----
-   A game costs a rotation player GRADES.game of GPA and a hard drill its plan's cost, on the schedule length the level
-   was balanced on (GRADES.games). A longer or shorter real schedule (the data is refreshed during the season) scales
-   both, so a whole season of games and drills costs the same GPA however many games it has. Study hall is never scaled. */
+/* ---- A season of any length ----
+   The schedule is real data, refreshed during the season, and its length changes (the C Team's went from 12 games to
+   15). A level is balanced on one length (GRADES.games); what adds up week after week is scaled to the real one
+   (seasonScale), so a whole season comes to the same thing however many games it has: the GPA a game and a hard drill
+   cost, and the skill a practice builds (three more weeks of drills made a roster the run's opponents could not score
+   on). Study hall, energy and morale are not scaled: they answer the week, they do not add up. On the balanced
+   length the scale is exactly 1.
+   A game costs a rotation player GRADES.game of GPA and a hard drill its plan's cost. */
 export const GRADES = { game: 0.07, games: { c: 12, jv: 17, varsity: 18 }, watch: 3 };
-export const gradeScale = s => {
+export const seasonScale = s => {
   const balanced = GRADES.games[s.level],
     n = s.schedule?.length;
   return balanced && n ? balanced / n : 1;
 };
 /* What one game costs a rotation player's GPA (the Tutor center halves it). */
-export const gameGpaCost = s => (hasUpgrade(s, 'tutor') ? UPG.tutor : GRADES.game) * gradeScale(s);
+export const gameGpaCost = s => (hasUpgrade(s, 'tutor') ? UPG.tutor : GRADES.game) * seasonScale(s);
 /* What a practice does to GPA this season: a cost is scaled to the schedule, a gain (study hall) is not. */
 export const planGpa = (s, type) => {
   const gpa = plans[type]?.gpa ?? 0;
-  return gpa < 0 ? gpa * gradeScale(s) : gpa;
+  return gpa < 0 ? gpa * seasonScale(s) : gpa;
 };
 /* Fewer than five players who may play: { eligible, need, gpa, injured, tired } (how many are out, by the first reason
    that applies), or null when a five can start. */
@@ -338,7 +342,8 @@ export function train(s, type, id = 'all', opts = {}) {
           focus *
           growthRoom(p.skill, p.ceil) *
           workMult(p) *
-          (hasUpgrade(s, 'facility') ? UPG.facility : 1)
+          (hasUpgrade(s, 'facility') ? UPG.facility : 1) *
+          seasonScale(s)
         : 0,
       before = p.skill;
     p.skill = Math.round(cap(p.skill + gain, 35, Math.max(p.ceil ?? GROWTH.ceil, p.skill)) * 10) / 10;
@@ -760,6 +765,20 @@ export const homeCourt = (s, week = s.week) => (venueSide(s, week) === 'home' ? 
 /* The same for the visitors: on the Kangs' away games the home team gets the same-sized term (+1.0, +1.5 for Juanita
    or an elimination game); 0 when the Kangs are at home or on a neutral floor. */
 export const visitorCourt = (s, week = s.week) => (venueSide(s, week) === 'away' ? courtSize(s, week) : 0);
+/* How the opponent of game `week` likes to play: the three styles in turn, week by week. On the schedule length a
+   level is balanced on (GRADES.games) that is the week modulo 3, as it always was. On a real schedule that is longer
+   or shorter the regular season still counts from the opener, and the elimination run counts back from the last game,
+   so the run's four opponents meet the Kangs with the same styles however many games there are (the turn skips or
+   repeats once, where the run starts). By the week alone, one more game gave every run opponent another style, and
+   the run's box scores moved with the schedule's length: a perimeter team takes more threes and makes fewer of its
+   shots, and a C Team run that opens against one holds its opponents about a point of FG% lower. */
+export const STYLES = ['perimeter', 'paint', 'transition'];
+export function opponentStyle(s, week = s.week) {
+  const { n, cut } = seasonPlan(s),
+    extra = n - (GRADES.games[s.level] ?? n),
+    turn = week < cut ? week : week - extra;
+  return STYLES[((turn % STYLES.length) + STYLES.length) % STYLES.length];
+}
 export function opponent(s) {
   const g = s.schedule[s.week];
   return {
@@ -767,7 +786,7 @@ export function opponent(s) {
     roster: oppRoster(s, g.opponent),
     realRoster: !!s.opponents?.[g.opponent]?.real,
     rating: opponentRating(s, g),
-    style: ['perimeter', 'paint', 'transition'][s.week % 3],
+    style: opponentStyle(s),
   };
 }
 export function startMatch(s) {

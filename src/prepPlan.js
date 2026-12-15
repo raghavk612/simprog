@@ -42,7 +42,8 @@ export function planEffects(s, key) {
       v: p.skill
         ? r2(
             (p.skill + (s.assistant === 'development' ? 1 : 0)) *
-              (E.hasUpgrade(s, 'facility') ? E.UPG.facility : 1),
+              (E.hasUpgrade(s, 'facility') ? E.UPG.facility : 1) *
+              E.seasonScale(s),
           )
         : 0,
     },
