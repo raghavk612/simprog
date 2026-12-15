@@ -537,7 +537,7 @@ test('an injured player’s locker never smiles: the face is level, whatever his
   assert.match(of(happy), /<svg class="lr-face happy"/);
 });
 
-// The Jerseys page (lockerBody's default part): the wall of kits, a button each, and the Team kit plate.
+// The Jerseys page (lockerBody's default part): the wall of kits, a button each, with the player chooser at its head, and the plate of help.
 const jerseysPage = (s, jerseyId) => lockerBody({ state: s, avatar, jerseyId });
 const kitButtons = html => html.match(/<button type="button" class="jk-card[\s\S]*?<\/button>/g) ?? [];
 // A kit's name as its markup spells it for a screen reader: its text, less the window's flat shirt (aria-hidden).
@@ -659,7 +659,8 @@ test('the Jerseys page: the wall with its count and the player chooser at its he
   );
   assert.ok(!/arrow|←|→/.test(stage), stage);
   assert.equal((html.match(/id="jersey-tip"/g) ?? []).length, 1);
-  assert.match(html, new RegExp(`<span id="jersey-tip">${t('lk.jerseyTip')}</span>`));
+  assert.match(html, new RegExp(`<p class="jk-hint" id="jersey-tip">${t('lk.pickHint')}</p>`));
+  assert.equal((t('lk.pickHint').match(/←/g) ?? []).length, 1, 'the help says the arrow keys once');
   assert.ok(!/class="[^"]*\bprimary\b/.test(html), 'the page’s one purple button is the docked way forward');
   assert.ok(!/<select\b/.test(html));
 });

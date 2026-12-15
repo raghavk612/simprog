@@ -600,7 +600,6 @@ export default {
     showcase:
       'Sei maglie esposte: casa, trasferta e mezzanotte, poi vintage, serata dei senior e blackout, bloccate finché non le guadagni.',
     jerseyPlayer: 'Nome e numero sulle maglie',
-    jerseyTip: 'Suggerimento: seleziona le maglie e premi ← o → per cambiare giocatore.',
     jerseyNow: 'Le maglie ora mostrano {{num}} {{name}}.',
     captainKicker: 'Leadership',
     captainTitle: 'L’angolo del capitano',
@@ -646,7 +645,7 @@ export default {
       blackout: 'La fase finale inizia alla partita {{cut}} · sei alla partita {{n}}',
     },
     pickHint:
-      'Premi una maglia per indossarla. Le maglie si girano per mostrare il nome quando cambi giocatore.',
+      'Premi una maglia per indossarla. Su una maglia, ← e → cambiano giocatore, e le maglie si girano per mostrare il nome.',
     mood: 'Umore {{face}}, morale {{morale}}, energia {{energy}}.',
     wear: 'Indossa',
     worn: 'In uso',

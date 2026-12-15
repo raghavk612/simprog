@@ -559,7 +559,6 @@ export default {
     showcase:
       '展示六件球衣：主场、客场和午夜款，然后是复古款、毕业生之夜和全黑款，后三件获得前处于锁定状态。',
     jerseyPlayer: '球衣上的姓名和号码',
-    jerseyTip: '提示：选中球衣后按 ← 或 → 可切换球员。',
     jerseyNow: '球衣现在显示 {{num}} {{name}}。',
     captainKicker: '领导力',
     captainTitle: '队长角',
@@ -597,7 +596,7 @@ export default {
       seniornightNone: '本赛程在最终阶段前已没有主场比赛。',
       blackout: '最终阶段从第 {{cut}} 场开始 · 你现在是第 {{n}} 场',
     },
-    pickHint: '点按球衣即可穿上。更换球员时，球衣会转过来显示背后的名字。',
+    pickHint: '点按球衣即可穿上。在球衣上按 ← 或 → 可更换球员，球衣会转过来显示名字。',
     mood: '情绪{{face}}，士气 {{morale}}，体力 {{energy}}。',
     wear: '穿上',
     worn: '穿着中',

@@ -598,7 +598,6 @@ export default {
     showcase:
       'Six jerseys on display: home, away and midnight, then throwback, senior night and blackout, locked until earned.',
     jerseyPlayer: 'Name and number on the jerseys',
-    jerseyTip: 'Tip: select the jerseys and press ← or → to change the player.',
     jerseyNow: 'Jerseys now show {{num}} {{name}}.',
     captainKicker: 'Leadership',
     captainTitle: 'Captain’s corner',
@@ -638,7 +637,8 @@ export default {
       seniornightNone: 'This schedule has no home game left before the final run.',
       blackout: 'The final run starts at game {{cut}} · you are on game {{n}}',
     },
-    pickHint: 'Press a jersey to wear it. The jerseys turn to show the name when you change the player.',
+    pickHint:
+      'Press a jersey to wear it. On a jersey, ← and → change the player, and the jerseys turn to show the name.',
     mood: 'Mood {{face}}, morale {{morale}}, energy {{energy}}.',
     wear: 'Wear',
     worn: 'Wearing',

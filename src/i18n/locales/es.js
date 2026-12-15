@@ -600,7 +600,6 @@ export default {
     showcase:
       'Seis camisetas expuestas: local, visitante y medianoche, y después retro, noche de despedida y blackout, bloqueadas hasta ganarlas.',
     jerseyPlayer: 'Nombre y número en las camisetas',
-    jerseyTip: 'Consejo: selecciona las camisetas y pulsa ← o → para cambiar de jugador.',
     jerseyNow: 'Las camisetas muestran ahora {{num}} {{name}}.',
     captainKicker: 'Liderazgo',
     captainTitle: 'Rincón del capitán',
@@ -646,7 +645,7 @@ export default {
       blackout: 'La fase final empieza en el partido {{cut}} · vas por el partido {{n}}',
     },
     pickHint:
-      'Pulsa una camiseta para usarla. Las camisetas se giran para mostrar el nombre cuando cambias de jugador.',
+      'Pulsa una camiseta para usarla. Sobre una camiseta, ← y → cambian de jugador, y las camisetas se giran para mostrar el nombre.',
     mood: 'Ánimo {{face}}, moral {{morale}}, energía {{energy}}.',
     wear: 'Usar',
     worn: 'En uso',

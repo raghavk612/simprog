@@ -13,8 +13,8 @@
    The wall and the plate are size containers whose font size is the text size setting's, and their breakpoints are
    in em (as the Standings page's parts are), so each re-arranges when its words stop fitting, on a phone or at a
    large text size, not at a window width: the kits stand six in a row, or three by two, or two across, the chooser
-   stands at the head's end or on a line of its own, and the plate's two parts lie side by side or stacked. jerseys.compact.css only tightens a phone's gaps. High contrast and forced
-   colours are at the end of a11y.css. */
+   stands at the head's end or on a line of its own, and the plate's two parts lie side by side or stacked. jerseys.compact.css tightens a phone's gaps and ends the room
+   under its shelves there. High contrast and forced colours are at the end of a11y.css. */
 .jk-row {
   display: grid;
   gap: 22px;

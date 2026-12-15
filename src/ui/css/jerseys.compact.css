@@ -1,6 +1,6 @@
 /* The Jerseys page on a phone (compact mode). Every selector starts with :root[data-mode='compact']; what both layouts
-   share is jerseys.css, whose containers already stand the kits two across upright and three sideways. Here only a
-   phone's tighter gaps and smaller names. */
+   share is jerseys.css, whose containers already stand the kits two across upright and three sideways. Here a phone's
+   tighter gaps and smaller names, and the room cut off under its shelves. */
 :root[data-mode='compact'] .jk-row {
   gap: 16px;
 }

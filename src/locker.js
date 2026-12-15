@@ -138,8 +138,8 @@ function jerseyPicker(s, id, avatar) {
 
 /* The Jerseys page under its header: the wall of kits (the showcase, a button a kit), with whose name and number the
    jerseys carry chosen at its head, where it shows with the kits in a laptop's window, and under the wall one plate of
-   help: how a kit is worn and its back seen, the arrow keys (said once: the wall is described by that line), and the
-   note on the designs. */
+   help: one line (how a kit is worn, the arrow keys and the turn to the name, each said once; the wall is described by
+   it), and the note on the designs. */
 function jerseysBody(s, { avatar, jerseyId }) {
   const cards = kitCards(s),
     open = cards.filter(c => c.state !== 'locked').length;
@@ -151,7 +151,7 @@ function jerseysBody(s, { avatar, jerseyId }) {
    <div id="jersey-stage" class="jersey-stage jk-grid" role="group" aria-label="${esc(t('lk.showcase'))}" aria-describedby="jersey-tip">${cards.map(kitCardHtml).join('')}</div>
   </section>
   <div class="jk-panel"><div class="jk-in">
-   <p class="jk-hint">${t('lk.pickHint')} <span id="jersey-tip">${t('lk.jerseyTip')}</span></p>
+   <p class="jk-hint" id="jersey-tip">${t('lk.pickHint')}</p>
    <p class="jk-note">${t('locker.note')}</p>
   </div></div></div>`;
 }
