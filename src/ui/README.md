@@ -268,7 +268,7 @@ write templates over as many lines as you like. Put text from the save or the da
   interface's sheets): every dialog is a sheet in
   the game pages' look: a dark plate with two cut corners (a clip of the dialog, with a rim line along each cut that
   stays put while the content scrolls), its heading in italic capitals after the gold bar, its close control a 44px
-  square. A game dialog and Settings are dark in both themes and Help alone lightens ("Dark in both themes", above), so
+  square that stays at the top corner on a plate of its own while the sheet scrolls. A game dialog and Settings are dark in both themes and Help alone lightens ("Dark in both themes", above), so
   the sheet takes every colour from a token. **Settings and Help** share a frame: the title, a row of tabs
   (`tabsHtml` in `views/picker.js`: the segmented row's plates as a `tablist`; ←, → wrap, Home and End reach the
   ends, `tabStep`) and the foot stay in view and only the panel scrolls; on a phone the whole sheet scrolls under its
@@ -282,7 +282,7 @@ write templates over as many lines as you like. Put text from the save or the da
   and a word (`toneOf` sums the effects up: Helps, Trade-off, Costs; the huddle's is "Advised"), its name, and its
   consequence line (the effects as chips, or "Nothing changes."). Its state is said in words as well as colour:
   `open`, `advised` (a gold rim), `chosen` (a thick gold rim, a tick and "Chosen"; not a button: the inbox's answer
-  and the press room's "Your answers") and `off` (a dashed rim and "Not available right now"). A choice never has a
+  and the answers the press room ends on) and `off` (a dashed rim and "Not available right now", with no tone, since its effects are not on show). A held number key picks once. A choice never has a
   clock. **A notification** (`toast.js`) is a dark plate with a cut corner and an edge in its kind's colour; its
   Undo is the shared small plate, its time stops under the pointer and while the keyboard's focus is in it, the stack
   grows with the text size, and reduced motion and Fewer flashes show it without its slide or its time bar.

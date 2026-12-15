@@ -177,14 +177,8 @@
   }
 }
 
-/* The result dialog's own two controls are full-size targets: its close button and the "Full breakdown" drawer's
-   summary were 35px and 41px. The close button keeps its centre where it was. */
-#modal:has(.analysis-drawer) > .close {
-  top: 4px;
-  right: 8px;
-  width: 44px;
-  height: 44px;
-}
+/* The result dialog's "Full breakdown" drawer's summary is a full-size target (it was 41px); its close control is
+   every dialog's (css/dialogs.css). */
 .analysis-drawer > summary {
   box-sizing: border-box;
   min-height: 44px;

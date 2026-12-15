@@ -1295,7 +1295,7 @@ export default {
         off: 'Disattivati',
       },
       fileTitle: 'Salvataggio e crediti',
-      leaveTitle: 'Lascia la stagione',
+      leaveTitle: 'Esci al titolo',
       exitAsk: 'Tornare alla schermata iniziale? La stagione è salvata.',
       exitNo: 'Resta',
     },
@@ -2159,7 +2159,6 @@ export default {
     none: 'Non cambia nulla.',
     again: 'Apri la sala stampa',
     waiting: 'Conferenza stampa in attesa',
-    answers: 'Le tue risposte',
   },
   pre: {
     plan: {
@@ -2262,7 +2261,6 @@ export default {
     blocked: 'Rispondi a questo prima di preparare la prossima partita.',
     unavailable: 'Non disponibile ora',
     hint: 'Premi 1–3 per scegliere.',
-    chose: 'Hai scelto: {{choice}}',
     continue: 'Continua',
     last: 'Ultima decisione',
   },

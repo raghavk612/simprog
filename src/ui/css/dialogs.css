@@ -65,7 +65,7 @@ dialog.confirm-dlg {
   height: 44px;
   padding: 0;
   color: var(--ink-2);
-  font: 400 calc(28px * var(--ts, 1)) / 1 var(--body);
+  font: 400 calc(28px * var(--ts, 1) * var(--ls, 1)) / 1 var(--body);
 }
 .close:hover:not(:disabled) {
   color: var(--ink);
@@ -75,6 +75,11 @@ dialog.confirm-dlg {
 #modal:not(.sheet, .full) > .close {
   position: sticky;
   margin: 4px 4px -48px auto;
+  /* on the sheet's own plate, so what scrolls under it never shows through the × */
+  background: var(--plate);
+}
+#modal:not(.sheet, .full) > .close:hover:not(:disabled) {
+  background: var(--plate);
 }
 
 /* The heading: italic capitals after a slanted bar, as a page's title is; its label over it in spaced capitals. */
@@ -84,7 +89,7 @@ dialog.confirm-dlg {
 .inbox-card > h1,
 .huddle > h1 {
   position: relative;
-  padding-left: 20px;
+  padding: 0 40px 0 20px; /* the bar before it, and clear of the close control after it */
   color: var(--ink);
   font: italic 800 calc(34px * var(--ts, 1) * var(--ls, 1)) / 1.02 var(--display);
   letter-spacing: 0.03em;
@@ -346,7 +351,6 @@ dialog:has(:is(.settings, .handbook)) .modal-content {
   border-radius: 0;
   background: var(--ink-2);
   color: var(--sec-team-ink);
-  font: 900 calc(13px) / 1 var(--body);
   transform: var(--sw-skew);
   transition: transform var(--t-pick) var(--ease-game);
 }
@@ -359,8 +363,15 @@ dialog:has(:is(.settings, .handbook)) .modal-content {
   color: var(--sec-team);
   transform: translateX(22px) var(--sw-skew);
 }
+/* The tick is drawn, not typed: the knob is a fixed size, so a glyph at the text size would not fit it. */
 .switch[aria-checked='true'] span::after {
-  content: '✓';
+  content: '';
+  width: 5px;
+  height: 10px;
+  margin-top: -2px;
+  border: solid currentColor;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
 }
 /* A key to rebind: a key cap. While it waits for a key its rim is gold and it says so. */
 .keycap {

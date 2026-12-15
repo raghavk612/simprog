@@ -15,6 +15,7 @@ import { demo, demoJump, demoClose } from './demo.js';
 import { demoKey } from './fastsim.js';
 import { lessonHoldsKeys } from './tutorial.js';
 
+const TYPING = ['INPUT', 'SELECT', 'TEXTAREA']; // a key typed into one of these is the field's own
 const press = sel => {
   const b = document.querySelector(sel);
   if (b && !b.disabled) {
@@ -34,7 +35,7 @@ const CAMERA_KEYS = {
 export function onShortcut(e) {
   if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   const tg = e.target;
-  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tg?.tagName) || tg?.isContentEditable) return;
+  if (TYPING.includes(tg?.tagName) || tg?.isContentEditable) return;
   if (lessonHoldsKeys()) return;
   // Help's tabs follow ← and → from anywhere in the dialog, and Home and End from a tab (elsewhere they scroll).
   const rulesTab = modal.open ? modal.querySelector('[data-rules-tab]') : null;
@@ -99,9 +100,11 @@ export function onShortcut(e) {
   else if (action === 'settings') openSettings();
   else if (action === 'rules') rules();
 }
-// In the press room and the inbox, 1–3 pick the matching answer.
+// In the press room, the inbox and the huddle, 1–3 pick the matching option. A key held down picks once (its repeats
+// would answer the next question too), and a digit typed into a field is the field's.
 export function pickWithNumberKeys(e) {
-  if (!/^[1-3]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!/^[1-3]$/.test(e.key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  if (TYPING.includes(e.target?.tagName) || e.target?.isContentEditable) return;
   const b = modal.querySelectorAll('[data-pick]')[+e.key - 1];
   if (b && !b.disabled) {
     e.preventDefault();

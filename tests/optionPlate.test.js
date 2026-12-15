@@ -132,6 +132,22 @@ test('a plate that is off is disabled, keeps its key cap’s place and says why 
   assert.match(h, /<kbd class="key op-key">3<\/kbd>/);
   assert.match(h, /<span class="op-line"><span class="chip bad">Not available right now<\/span><\/span>/);
 });
+test('a plate that is off shows no tone: its effects are not on show, so nothing sums them up', () => {
+  const h = plate({
+    n: 1,
+    name: 'Sign him',
+    state: 'off',
+    tone: 'mixed',
+    line: '<span class="chip good">+1</span>',
+  });
+  assert.doesNotMatch(h, /op-tone/);
+  assert.doesNotMatch(h, /Trade-off|\+1/);
+  assert.match(
+    plate({ n: 1, name: 'Sign him', tone: 'mixed' }),
+    /op-tone-mixed/,
+    'the same option, available, has it',
+  );
+});
 test('a plate with no number has no key cap, and may carry a lead, a quote and an end piece', () => {
   const h = plate({
     name: 'Wylie Davis',
@@ -176,4 +192,21 @@ test('the view runs under node: it imports only html.js', () => {
 test('the number keys pick in any dialog that numbers its options, by data-pick', () => {
   assert.match(read('../src/ui/keyboard.js'), /querySelectorAll\('\[data-pick\]'\)\[\+e\.key - 1\]/);
   assert.match(read('../src/ui/keyboard.js'), /\/\^\[1-3\]\$\//);
+});
+test('a held number key picks once, and a digit typed into a field is the field’s', () => {
+  const src = read('../src/ui/keyboard.js'),
+    pick = src.slice(src.indexOf('export function pickWithNumberKeys'));
+  assert.match(pick, /e\.repeat/, 'repeats are ignored');
+  assert.match(pick, /TYPING\.includes\(e\.target\?\.tagName\)/);
+  assert.match(pick, /isContentEditable/);
+  assert.match(src, /const TYPING = \['INPUT', 'SELECT', 'TEXTAREA'\]/);
+});
+test('a notification leaves in the time its stylesheet takes: both are the screen token', async () => {
+  const { MOTION_MS } = await import('../src/ui/uiMotion.js');
+  assert.match(read('../src/ui/toast.js'), /OUT_MS = MOTION_MS\.screen/);
+  assert.match(
+    read('../src/ui/css/choices.css'),
+    /\.toast-card\.out\s*\{[^}]*animation:\s*toast-out var\(--t-screen\)/,
+  );
+  assert.match(read('../src/ui/css/game.css'), new RegExp(`--t-screen:\\s*${MOTION_MS.screen}ms`));
 });

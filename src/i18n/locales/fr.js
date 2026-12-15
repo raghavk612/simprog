@@ -1303,7 +1303,7 @@ export default {
         off: 'Désactivé',
       },
       fileTitle: 'Sauvegarde et crédits',
-      leaveTitle: 'Quitter la saison',
+      leaveTitle: 'Retour au titre',
       exitAsk: 'Revenir à l’écran titre ? Votre saison est sauvegardée.',
       exitNo: 'Rester',
     },
@@ -2197,7 +2197,6 @@ export default {
     none: 'Rien ne change.',
     again: 'Ouvrir la salle de presse',
     waiting: 'Conférence de presse en attente',
-    answers: 'Vos réponses',
   },
   pre: {
     plan: {
@@ -2304,7 +2303,6 @@ export default {
     blocked: 'Répondez avant de préparer le prochain match.',
     unavailable: 'Indisponible pour l’instant',
     hint: 'Appuyez sur 1–3 pour choisir.',
-    chose: 'Vous avez choisi : {{choice}}',
     continue: 'Continuer',
     last: 'Dernière décision',
   },
@@ -2937,7 +2935,7 @@ export default {
   choice: {
     chosen: 'Choisie',
     tone: {
-      up: 'Aide',
+      up: 'Favorable',
       mixed: 'Compromis',
       down: 'Coûte',
     },

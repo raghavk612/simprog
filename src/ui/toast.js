@@ -10,12 +10,13 @@ import { $ } from './page.js';
 import { html, TOAST_ICONS, esc, signed, cap1 } from './markup.js';
 import { state } from './store.js';
 import { ToastHold } from './toastHold.js';
+import { MOTION_MS } from './uiMotion.js';
 
 // During a live game (or a replay) notifications wait, except errors and `now` ones, which show in a corner kept free
 // of the score, the drawers and the controls (theme.css). They come out at the next quarter break (releaseToasts from
 // playback.js) or when the game ends; ones already on screen at tip-off wait as well.
 const RESUME_MIN_MS = 900,
-  OUT_MS = 260; // the card's exit (css/choices.css toast-out)
+  OUT_MS = MOTION_MS.screen; // the card's exit lasts --t-screen (css/choices.css toast-out)
 const hold = new ToastHold(),
   isLive = () => document.body.classList.contains('live-match');
 let wasLive = false;

@@ -145,7 +145,6 @@ export function choosePress(qi, ans) {
             <span class="eyebrow">${tu('press.kicker')}</span>
             <h1>${t('press.title')}</h1>
             <p class="inbox-text">${t('press.done')}</p>
-            <h2>${t('press.answers')}</h2>
             <div class="inbox-options">
               ${state.press.questions
                 .filter(x => x.answer)

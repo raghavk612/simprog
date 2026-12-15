@@ -1271,7 +1271,7 @@ export default {
         off: 'オフ',
       },
       fileTitle: 'セーブデータとクレジット',
-      leaveTitle: 'シーズンを離れる',
+      leaveTitle: 'タイトルへ戻る',
       exitAsk: 'タイトル画面に戻りますか？シーズンは保存されています。',
       exitNo: '続ける',
     },
@@ -2100,7 +2100,6 @@ export default {
     none: '変化はありません。',
     again: '記者会見室を開く',
     waiting: '記者会見が待っています',
-    answers: 'あなたの回答',
   },
   pre: {
     plan: {
@@ -2191,7 +2190,6 @@ export default {
     blocked: '次の試合の準備の前に、これに答えてください。',
     unavailable: '今は選べません',
     hint: '1〜3キーで選べます。',
-    chose: '選んだのは：{{choice}}',
     continue: '続ける',
     last: '直近の決断',
   },

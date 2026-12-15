@@ -1288,7 +1288,7 @@ export default {
         off: 'Desactivado',
       },
       fileTitle: 'Archivo de guardado y créditos',
-      leaveTitle: 'Salir de la temporada',
+      leaveTitle: 'Salir al título',
       exitAsk: '¿Volver a la pantalla de título? Tu temporada queda guardada.',
       exitNo: 'Quedarme',
     },
@@ -2141,7 +2141,6 @@ export default {
     none: 'No cambia nada.',
     again: 'Abrir la sala de prensa',
     waiting: 'Rueda de prensa pendiente',
-    answers: 'Tus respuestas',
   },
   pre: {
     plan: {
@@ -2244,7 +2243,6 @@ export default {
     blocked: 'Responde esto antes de preparar el próximo partido.',
     unavailable: 'No disponible ahora',
     hint: 'Pulsa 1–3 para elegir.',
-    chose: 'Has elegido: {{choice}}',
     continue: 'Continuar',
     last: 'Última decisión',
   },
@@ -2872,7 +2870,7 @@ export default {
   choice: {
     chosen: 'Elegida',
     tone: {
-      up: 'Ayuda',
+      up: 'Favorable',
       mixed: 'A cambio',
       down: 'Cuesta',
     },

@@ -271,11 +271,22 @@ const numberKeys = {
       waited.open && waited.answered === 0,
       'left alone, the question waits: nothing is answered for the coach',
     );
-    await page.keyboard.press('2');
-    const picked = await page.evaluate(
-      async () => (await import('/src/ui/store.js')).state.press.questions[0].answer,
+    // 2 held down: the first press answers, and its repeats answer nothing more
+    await page.keyboard.down('2');
+    await page.waitForFunction(
+      async () => !!(await import('/src/ui/store.js')).state.press.questions[0].answer,
     );
-    h.check(picked === asked.plates[1].answer, `2 gives the second answer (${picked})`);
+    await page.waitForSelector('#modal[open] :is(.op[data-pick], .op-chosen)');
+    for (let i = 0; i < 3; i++) await page.keyboard.down('2'); // a key already down repeats
+    await page.keyboard.up('2');
+    const held = await page.evaluate(async () =>
+      (await import('/src/ui/store.js')).state.press.questions.map(q => q.answer),
+    );
+    h.check(held[0] === asked.plates[1].answer, `2 gives the second answer (${held[0]})`);
+    h.check(
+      held.slice(1).every(a => !a),
+      `held down, it answers that question only (${JSON.stringify(held)})`,
+    );
     // the last answer shows what was said, as chosen plates
     await page.waitForSelector('#modal[open] :is(.op[data-pick], .op-chosen)');
     while (await page.$('#modal[open] .op[data-pick]')) {
@@ -290,6 +301,8 @@ const numberKeys = {
     }
     const said = await page.evaluate(() =>
       [...document.querySelectorAll('#modal .op-chosen')].map(el => ({
+        cursor: getComputedStyle(el).cursor,
+        tab: el.tabIndex,
         tag: el.tagName,
         mark: el.querySelector('.op-mark')?.textContent.trim(),
         pick: el.hasAttribute('data-pick'),
@@ -299,6 +312,17 @@ const numberKeys = {
     h.check(
       said.every(x => x.tag === 'DIV' && /✓/.test(x.mark) && /Chosen/.test(x.mark) && !x.pick),
       `each says Chosen with a tick, in words, and is no longer a button (${JSON.stringify(said)})`,
+    );
+    h.check(
+      said.every(x => x.cursor === 'default' && x.tab === -1),
+      'and none looks or acts pressable: no pointer, not in the Tab order',
+    );
+    const once = await page.evaluate(
+      () => document.querySelector('#modal').textContent.match(/Chosen/gi).length,
+    );
+    h.check(
+      once === said.length,
+      `"Chosen" is said once a plate, with no heading that says it again (${once})`,
     );
     await page.evaluate(() => document.querySelector('#modal [data-action="press-after"]').click());
     await page.waitForFunction(() => !document.querySelector('#modal[open] [data-action="press-after"]'));
@@ -316,6 +340,8 @@ const numberKeys = {
       options.length >= 2 && options.every((o, i) => o.key === String(i + 1)),
       `its options are numbered plates (${JSON.stringify(options)})`,
     );
+    const offTones = await page.evaluate(() => document.querySelectorAll('#modal .op-off .op-tone').length);
+    h.check(offTones === 0, 'an option that is off shows no tone');
     const n = options.findIndex(o => !o.off) + 1;
     const name = await page.evaluate(
       n => document.querySelectorAll('#modal .op[data-pick] .op-name')[n - 1].textContent,
@@ -655,7 +681,61 @@ const largeText = ['es', 'fr', 'hi'].map(lang => ({
   },
 }));
 
+// During the live game the notifications stand in their own corner: they grow with the text size there too, and stay
+// inside a phone.
+const liveToast = {
+  name: 'dialog: during the live game a notification grows with the text size and stays inside a 390 px phone at the largest',
+  viewport: DESKTOP,
+  save: 'live',
+  settings: LOW,
+  run: async (page, h) => {
+    h.check(await h.open('game'), 'Game day opens');
+    const card = async () => {
+      await page.evaluate(async () => {
+        document.querySelectorAll('#toast .toast-card').forEach(c => c.remove());
+        const { notify } = await import('/src/ui/toast.js');
+        notify('That key is already used by another control on the sideline.', { type: 'error', ms: 60000 });
+      });
+      await page.waitForSelector('#toast .toast-card');
+      // its slide in has ended (the card's own motion: its time bar runs on)
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .querySelector('#toast .toast-card')
+            .getAnimations()
+            .map(a => a.finished),
+        ),
+      );
+      return page.evaluate(() => {
+        const r = document.querySelector('#toast .toast-card').getBoundingClientRect();
+        return {
+          live: document.body.classList.contains('live-match'),
+          width: Math.round(r.width),
+          inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0,
+          page: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+    };
+    const plain = await card();
+    h.check(
+      plain.live && plain.inside,
+      `the live game shows it, inside the window (${JSON.stringify(plain)})`,
+    );
+    await h.settings({ textScale: LARGEST_TEXT });
+    const large = await card();
+    h.check(
+      large.width > plain.width * 1.5 && large.inside,
+      `at the largest text size it is wider (${plain.width} → ${large.width}px)`,
+    );
+    await page.setViewportSize({ width: PHONE[0], height: PHONE[1] });
+    await page.waitForFunction(() => document.documentElement.dataset.mode === 'compact');
+    const phone = await card();
+    h.check(phone.inside && phone.page <= 1, `on a 390 px phone it stays inside (${JSON.stringify(phone)})`);
+  },
+};
+
 scenarios.push(
+  liveToast,
   tabsByKeyboard,
   numberKeys,
   huddleKeys,

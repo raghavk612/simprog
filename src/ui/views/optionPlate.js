@@ -9,7 +9,7 @@
 //   open     can be picked
 //   advised  can be picked, and the assistant points at it (the caller words the tone: "Advised")
 //   chosen   the choice that was made: a tick and the word, not a button
-//   off      cannot be picked now: disabled, and its line says so
+//   off      cannot be picked now: disabled, and its line says so in place of its effects (so it shows no tone)
 // Only a numbered plate carries data-pick, so the number keys never press a plate that shows no key.
 import { esc, html } from '../html.js';
 
@@ -85,7 +85,7 @@ export function optionHtml(model, words) {
     ${key ? `<kbd class="key op-key">${key}</kbd>` : ''}
     ${model.lead ? `<span class="op-lead">${model.lead}</span>` : ''}
     <span class="op-body">
-      ${toneHtml(model.tone, words)}
+      ${state === 'off' ? '' : toneHtml(model.tone, words)}
       <strong class="op-name">${esc(model.name)}</strong>
       ${model.quote ? `<span class="op-quote">${esc(model.quote)}</span>` : ''}
       ${line ? `<span class="op-line">${line}</span>` : ''}

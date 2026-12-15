@@ -1733,10 +1733,6 @@ button kbd.key {
 .ctl-grid {
   gap: 8px;
 }
-.modal-content:has(.rule-tabs) {
-  padding-top: 24px;
-  padding-bottom: 22px;
-}
 button kbd.key.kw {
   min-width: 0;
 }
@@ -2455,9 +2451,6 @@ button kbd.key {
 .live-match .court-panel {
   position: relative;
 }
-dialog:has(.rule-tabs) {
-  width: min(820px, calc(100vw - 30px));
-}
 
 /* ---- bigger stadium on Home ---- */
 body[data-view='home'] #arena {
@@ -2472,7 +2465,6 @@ body[data-view='home'] #arena {
 /* ---- styled confirm dialog (replaces confirm()) ---- */
 dialog.confirm-dlg {
   width: min(420px, calc(100vw - 30px));
-  overflow: visible;
 }
 .confirm-dlg .modal-content {
   padding: 26px 26px 22px;

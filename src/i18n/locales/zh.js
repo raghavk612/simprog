@@ -1187,7 +1187,7 @@ export default {
         off: '关闭',
       },
       fileTitle: '存档与制作名单',
-      leaveTitle: '离开赛季',
+      leaveTitle: '退出到标题画面',
       exitAsk: '返回标题画面吗？赛季已保存。',
       exitNo: '留下',
     },
@@ -1958,7 +1958,6 @@ export default {
     none: '没有任何变化。',
     again: '打开新闻发布室',
     waiting: '发布会待举行',
-    answers: '你的回答',
   },
   pre: {
     plan: {
@@ -2041,7 +2040,6 @@ export default {
     blocked: '准备下一场比赛前，请先处理这件事。',
     unavailable: '暂时不可用',
     hint: '按 1–3 选择。',
-    chose: '你选择了：{{choice}}',
     continue: '继续',
     last: '最近的决定',
   },

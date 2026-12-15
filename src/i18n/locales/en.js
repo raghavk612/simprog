@@ -1116,7 +1116,7 @@ export default {
         off: 'Off',
       },
       fileTitle: 'Save file and credits',
-      leaveTitle: 'Leave the season',
+      leaveTitle: 'Exit to title',
       exitAsk: 'Go back to the title screen? Your season is saved.',
       exitNo: 'Stay',
     },
@@ -1940,7 +1940,6 @@ export default {
     none: 'Nothing changes.',
     again: 'Open the press room',
     waiting: 'Press conference waiting',
-    answers: 'Your answers',
   },
   pre: {
     plan: {
@@ -2035,7 +2034,6 @@ export default {
     blocked: 'Answer this before preparing for the next game.',
     unavailable: 'Not available right now',
     hint: 'Press 1–3 to choose.',
-    chose: 'You chose: {{choice}}',
     continue: 'Continue',
     last: 'Last decision',
   },

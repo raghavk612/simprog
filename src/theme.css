@@ -1689,7 +1689,7 @@ body[data-view='data'] .table-wrap {
    rest for the quarter break), in a corner of the court clear of the score bug, the drawers and the controls. ---- */
 body.live-match #toast {
   inset: 144px auto auto 24px;
-  width: min(360px, calc(100vw - 48px));
+  width: min(calc(360px * var(--ts, 1)), calc(100vw - 48px));
 }
 @media (max-width: 760px) {
   body.live-match #toast {
