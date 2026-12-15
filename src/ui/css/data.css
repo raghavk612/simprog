@@ -1,0 +1,510 @@
+/* The Real Kangs data page (views/data.js): the one page that is read, not played, so it is light in the light theme
+   and dark in the dark one (ui/stage.js). It is built from the shared plates (plates.css): the hero, the season, the
+   roster and the opponents are cut-corner panels, the update button a secondary, the team tabs the pickers' segmented
+   row (picker.css). Italic capitals and spaced labels are the season's .sn-i and .sn-l (season.css), so the scripts
+   and fonts that keep type upright are named once.
+
+   Two rules run through the page: gold is the next game, and a dashed outline is what the game made up (an assigned
+   jersey number, an opponent's fictional names), each also said in words. W and L are letters with a word for a
+   screen reader; green and red only repeat them.
+
+   The season's rows and the hero fold by their own width (container queries), so a phone, a narrow column and the
+   largest text take the same two-line form. Nothing here moves. High contrast and forced colours are at the end of
+   a11y.css. */
+.dk {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.dk-top {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+:where(.dk) :where(p, h2, h3, ol, ul, dl, dd) {
+  margin: 0;
+}
+:where(.dk) :where(ol, ul) {
+  padding: 0;
+  list-style: none;
+}
+.dk .card {
+  min-width: 0;
+  margin: 0;
+  padding: 16px 18px 18px;
+}
+.dk-none {
+  color: var(--ink-2);
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+}
+
+/* ---- A crest on its disc (views/crest.js): white for a school's logo or letters, the Kangs' purple for their own ---- */
+.dk-crest {
+  --d: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--d);
+  height: var(--d);
+  padding: calc(var(--d) * 0.12);
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  background: var(--art-ink);
+  color: var(--art-dark);
+}
+.dk-crest > img {
+  width: 100%;
+  height: 100%;
+  min-height: 0; /* a tall logo stays inside its disc */
+  object-fit: contain;
+}
+.dk-crest.dk-own {
+  padding: calc(var(--d) * 0.16);
+  background: var(--pc-face-2);
+}
+.dk-crest.dk-letters {
+  font: 800 calc(var(--d) * 0.34) / 1 var(--display);
+}
+
+/* ---- W or L: a chip with its letter ---- */
+.dk-chip {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.7em;
+  padding: 0.12em 0.3em;
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.2;
+}
+.dk-w {
+  background: var(--good-soft);
+  color: var(--good);
+}
+.dk-l {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+/* ---- The hero plate: the coached team's next game, or its last result ---- */
+.dk-hero {
+  container-type: inline-size;
+}
+.dk-match {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 20px;
+}
+.dk-crests {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dk-crests > .dk-crest {
+  --d: 56px;
+}
+.dk-crests > .dk-va {
+  color: var(--ink-2);
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+.dk-hero-who,
+.dk-hero-when {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.3;
+}
+.dk-hero-when {
+  justify-items: end;
+  text-align: right;
+}
+.dk-hero-opp,
+.dk-hero-date,
+.dk-hero-score {
+  color: var(--ink);
+  font-size: calc(34px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.dk-hero-res {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.dk-hero-res > .dk-chip {
+  font-size: calc(20px * var(--ts, 1) * var(--ls, 1));
+}
+.dk-hero-score {
+  font-variant-numeric: tabular-nums;
+}
+/* the loser's number steps back; the winner's is bold in the markup */
+.dk-hero-score,
+.dk-score {
+  font-weight: 500;
+}
+:is(.dk-hero-score, .dk-score) > b {
+  font-weight: 800;
+}
+@container (max-width: 620px) {
+  .dk-match {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dk-hero-when {
+    justify-items: start;
+    text-align: left;
+  }
+  .dk-hero-opp,
+  .dk-hero-date,
+  .dk-hero-score {
+    font-size: calc(26px * var(--ts, 1) * var(--ls, 1));
+  }
+}
+
+/* ---- The source strip: where the figures come from, when they were last checked, the update button ---- */
+.dk-src {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 32px;
+  padding: 12px 18px;
+  border: 1px solid var(--plate-rim);
+  border-left: 4px solid var(--good);
+  background: var(--plate);
+}
+.dk-src-head {
+  display: grid;
+  gap: 4px;
+}
+.dk-src-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--good);
+}
+.dk-src-mark > svg {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+}
+.dk-src-school {
+  color: var(--ink);
+  font: 700 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+}
+.dk-src-facts {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+}
+.dk-src-facts > div {
+  display: grid;
+  gap: 3px;
+}
+.dk-src-facts dt {
+  color: var(--ink-2);
+}
+.dk-src-facts dd {
+  color: var(--ink);
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+  font-weight: 600;
+}
+.dk-src-date {
+  font-variant-numeric: tabular-nums;
+}
+.dk-src > button {
+  flex: 0 1 auto;
+}
+.dk-src-notes {
+  flex: 1 1 100%;
+  max-width: 110ch;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.45;
+}
+.dk-src-notes > b {
+  color: var(--ink);
+}
+
+/* ---- The team tabs: the segmented row, each plate a team and its record; the coached team's says so ---- */
+.dk-tabs {
+  max-width: calc(760px * var(--ts, 1));
+}
+.dk-tabs .pk-opt {
+  align-content: center;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.dk-tabs .pk-opt[data-yours]::after {
+  content: attr(data-yours);
+  color: var(--pk-c-text);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  letter-spacing: 0.02em;
+}
+.dk-tabs .pk-opt[data-yours][aria-checked='true']::after {
+  color: var(--pk-on);
+}
+
+/* ---- The two columns: the season, and the roster over the opponents ---- */
+.dk-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+  align-items: start;
+  gap: 14px;
+  min-width: 0;
+}
+.dk-side {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* ---- The season: Upcoming, then Final; a row a game ---- */
+.dk-season {
+  container-type: inline-size;
+}
+.dk-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 8px;
+  color: var(--ink-2);
+}
+.dk-count {
+  min-width: 1.9em;
+  padding: 0.15em 0.4em;
+  background: var(--panel-3);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-align: center;
+}
+.dk-games {
+  display: grid;
+  gap: 4px;
+}
+.dk-game {
+  --dk-c: var(--line-2);
+  display: grid;
+  grid-template-columns: calc(76px * var(--ts, 1)) auto minmax(0, 1fr) auto;
+  grid-template-areas: 'date crest who res';
+  align-items: center;
+  gap: 2px 12px;
+  min-height: 52px;
+  padding: 7px 12px 7px 14px;
+  border-left: 4px solid var(--dk-c);
+  background: var(--panel-2);
+}
+.dk-game.dk-next {
+  --dk-c: var(--tier-gold);
+  background: var(--panel-3);
+}
+.dk-game:has(.dk-w) {
+  --dk-c: var(--good);
+}
+.dk-game:has(.dk-l) {
+  --dk-c: var(--bad);
+}
+.dk-date {
+  grid-area: date;
+  display: grid;
+  gap: 2px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.dk-date > b {
+  font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.1;
+}
+.dk-date > small,
+.dk-who > small {
+  color: var(--ink-2);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.3;
+}
+.dk-game > .dk-crest {
+  grid-area: crest;
+}
+.dk-who {
+  grid-area: who;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dk-opp {
+  color: var(--ink);
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.2;
+}
+.dk-opp > .dk-va {
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+.dk-res {
+  grid-area: res;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dk-score {
+  color: var(--ink);
+  font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dk-flag {
+  padding: 0.3em 0.6em;
+  background: var(--sec-team);
+  color: var(--sec-team-ink);
+}
+/* a narrow list: the date goes over the opponent, so the name keeps the row's width */
+@container (max-width: 470px) {
+  .dk-game {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'crest date res'
+      'crest who who';
+  }
+  .dk-date {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+  }
+  /* the next game's flag takes a line of its own, so its date is never squeezed */
+  .dk-game.dk-next {
+    grid-template-areas:
+      'crest date date'
+      'crest who who'
+      'crest res res';
+  }
+  .dk-next > .dk-res {
+    justify-content: flex-start;
+    margin-top: 4px;
+  }
+}
+
+/* ---- The roster: the published table inside its panel; a dashed badge is a number the game assigned ---- */
+.dk-table {
+  border: 0;
+  background: none;
+}
+.dk-table table {
+  font-variant-numeric: tabular-nums;
+}
+.dk-table th {
+  background: none;
+  border-bottom: 2px solid var(--plate-rim);
+}
+.dk-table :is(th .sort-btn, td) {
+  padding: 8px 10px;
+}
+.dk-table td {
+  border-color: var(--line);
+}
+.dk-name {
+  font-weight: 600;
+}
+/* a finger's 44px for what can be pressed: a name that opens its player takes its row's height, the source's link
+   reaches past its line (the negative margin keeps the strip's height), and the team's link stands on its own line */
+.dk-table td.dk-name:has(.player-link) {
+  padding-block: 0;
+}
+.dk :is(.player-link, .dk-note > a, .dk-src-facts a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.dk-src-facts a {
+  margin-block: -12px;
+}
+.dk-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.3em;
+  min-height: 1.9em;
+  padding: 0 0.3em;
+  border: 2px solid var(--line-2);
+  background: var(--panel-2);
+  color: var(--ink);
+  font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+.dk-num-set {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  border-color: var(--ink-2);
+  background: none;
+}
+.dk-note {
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.4;
+}
+/* the note wears the badge's dashed edge, so the asterisk and the outline are explained in one place */
+.dk-note-set {
+  padding: 6px 10px;
+  border: 2px dashed var(--ink-2);
+}
+
+/* ---- The opponents' rosters: a drawer; each school says whether its names are KingCo's or made up ---- */
+.dk-drawer > summary {
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--ink);
+  cursor: pointer;
+  font: 700 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+.dk-opp-teams {
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+}
+.dk-opp-team {
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.dk-opp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: var(--ink);
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+.dk-tag {
+  padding: 0.2em 0.6em;
+  border: 2px solid var(--line-2);
+  color: var(--ink-2);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  font-weight: 600;
+  line-height: 1.3;
+}
+.dk-tag.dk-real {
+  border-color: var(--good);
+  color: var(--good);
+}
+.dk-tag.dk-fiction {
+  border-style: dashed;
+  border-color: var(--ink-2);
+}
+.dk-opp-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  color: var(--ink-2);
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}

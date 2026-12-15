@@ -112,6 +112,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/pog.js`         | the player of the game: his card and his line (`pogHtml`); no DOM                |
 | `views/standings.js`   | Standings: the League table, the leaders, the trophy case, as markup; no DOM     |
 | `views/crest.js`       | a team's crest on its disc, for the League table and the matchup cards; no DOM   |
+| `views/data.js`        | Real Kangs data: the hero's choice, a team's record, `dataHtml`; no DOM          |
 | `sheet.js`             | dev only: every shared component on one page at `/?sheet` (`npm run dev`)        |
 
 ## Adding things
@@ -261,6 +262,18 @@ write templates over as many lines as you like. Put text from the save or the da
   Help is light in light mode. Never turn a single page dark or light in its own
   stylesheet: add a reading page to `READING_PAGES`. High contrast names the same scopes (`a11y.css`;
   `tests/theme.test.js` and `tests/stage.test.js` check both).
+- **The Real Kangs data page** (`views/data.js`, `css/data.css`; the screen is `dataView` in `screens/season.js`): the
+  one reading page, light in the light theme. Under the shared header: a hero plate (a `.card`, never a button and
+  never purple) with the coached team's next game, or its last result once nothing is upcoming (`heroChoice`); the
+  source strip (the snapshot's own link named by its site, the last successful check, the `refresh` secondary and what
+  KingCo does not publish); the team tabs, a `segmentedHtml` row (id `data-team`, handled in `onChange`) with each
+  team's record (`teamRecord`) and the coached team marked from `data-yours`; the season as one list, Upcoming in
+  schedule order with the next game flagged, then Final from the latest back, W and L as letters with their word and
+  the winner's score bold; the roster table (its sort is `sorts.data`) and the opponents' rosters in a drawer. A game
+  is final when the snapshot holds both scores (`lists.js hasScore`), never by today's date. Two marks run through the
+  page: gold is the next game, and a dashed outline is what the game made up (an assigned jersey number, fictional
+  names), each also said in words. The rows and the hero fold by their own width (container queries), so there is no
+  compact file. `tests/dataView.test.js` and `scripts/e2e/data.mjs` cover it; refreshing never touches the save.
 - **The shared plates** (`css/plates.css`, loaded right after `card.css`): what a game page is built from.
   `.primary` is the purple chevron slab (one a screen); `.secondary` is a dark slanted plate with italic capitals,
   `.secondary.small` a smaller one; a button that cannot be pressed keeps its shape, dimmed (a dashed rim on a

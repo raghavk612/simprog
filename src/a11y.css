@@ -696,9 +696,6 @@ button.small,
   background: #fff !important;
   color: #000 !important;
 }
-.a11y-high-contrast .opp-roster {
-  color: #fff !important;
-}
 
 /* ---- Reduced motion ---- */
 .a11y-reduced-motion,
@@ -3528,5 +3525,57 @@ dialog:has(.settings) .modal-content {
     background: Canvas;
     outline: 2px dashed Highlight;
     outline-offset: -5px;
+  }
+}
+
+/* ---- The Real Kangs data page (src/ui/css/data.css) in high contrast and forced colours: a game's row and the source
+   strip are the page's black in an outline; the next game has the thick gold edge and says "Next game"; W and L are
+   their letters in an outline; a number the game assigned and a fictional roster keep their dashed outline and their
+   words; the coached team's mark stays on its tab. ---- */
+.a11y-high-contrast :is(.dk-game, .dk-src, .dk-chip, .dk-count) {
+  border: 1px solid var(--ink);
+  background: var(--page);
+  color: var(--ink);
+}
+.a11y-high-contrast .dk-game {
+  border-left-width: 4px;
+}
+.a11y-high-contrast .dk-game.dk-next {
+  border-color: var(--score);
+  border-left-width: 8px;
+}
+.a11y-high-contrast .dk-flag {
+  border: 2px solid var(--score);
+  background: var(--page);
+  color: var(--score);
+}
+.a11y-high-contrast :is(.dk-src-mark, .dk-tag.dk-real) {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.a11y-high-contrast .dk-tabs .pk-opt[data-yours]::after {
+  color: var(--ink);
+}
+.a11y-high-contrast .dk-tabs .pk-opt[data-yours][aria-checked='true']::after {
+  color: var(--page);
+}
+@media (forced-colors: active) {
+  :is(.dk-game, .dk-src, .dk-chip, .dk-count, .dk-flag) {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+  .dk-game {
+    border-left-width: 4px;
+  }
+  .dk-game.dk-next {
+    border-color: Highlight;
+    border-left-width: 8px;
+  }
+  .dk-crest {
+    forced-color-adjust: none;
+  }
+  .dk-tabs .pk-opt[data-yours]::after {
+    color: inherit;
   }
 }

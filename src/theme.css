@@ -1650,50 +1650,6 @@ th.sorted {
   background: var(--bad);
 }
 
-.level-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 12px 0;
-}
-/* Selected stays selected under the pointer: this outranks .secondary:hover (a phone keeps hover after a tap). */
-.level-tabs button[aria-pressed='true']:not(:disabled) {
-  color: var(--selected-ink);
-}
-.level-tabs button[aria-pressed='true']:not(:disabled)::before {
-  border-color: var(--selected-line);
-  background: var(--selected-bg);
-  box-shadow: inset 0 0 0 1px var(--selected-line);
-}
-body[data-view='data'] .section-title {
-  margin: 0 0 8px;
-}
-body[data-view='data'] .table-wrap {
-  max-height: calc(100dvh - 520px - var(--ph-room));
-  min-height: 180px;
-}
-.data-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  gap: 14px;
-  align-items: start;
-}
-.data-cols .footnote {
-  margin: 6px 0;
-}
-.data-cols .schedule-drawer summary {
-  padding: 0 0 6px;
-}
-.card.source-summary {
-  padding: 12px 16px;
-}
-.source-summary h2 {
-  margin: 4px 0;
-}
-.source-summary p {
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-  line-height: 1.4;
-}
 .game-actions {
   display: grid;
   gap: 8px;
@@ -1738,16 +1694,12 @@ body[data-view='game'] .court-panel {
   body.live-match .demo-guide.collapsed {
     right: 190px;
   }
-  .data-cols {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media (max-width: 620px) {
   .content {
     padding: 14px 12px 24px;
   }
-  .fit-scroll,
-  body[data-view='data'] .table-wrap {
+  .fit-scroll {
     max-height: none;
   }
 }

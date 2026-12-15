@@ -4,6 +4,9 @@
 import { localeTag, t } from '../i18n/index.js';
 import { esc } from './html.js';
 
+// A game of the snapshot has a result once both scores are published; until then it is upcoming.
+export const hasScore = g => Number.isInteger(g?.points) && Number.isInteger(g?.against);
+
 // The next sort after a click on column `key`: the same column flips, a new one starts its natural way
 // ('desc' for numbers, highest first; 'asc' for names).
 export function nextSort(cur, key, first = 'desc') {

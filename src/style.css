@@ -591,15 +591,6 @@ td {
   color: var(--ink-3);
 }
 
-.source-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 25px;
-}
-.source-summary > button {
-  flex-shrink: 0;
-}
 .section-title {
   margin: 30px 0 18px;
 }
@@ -756,12 +747,6 @@ dialog {
   }
   .cards.two {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .source-summary {
-    display: block;
-  }
-  .source-summary > button {
-    margin-top: 15px;
   }
   .quick {
     padding: 14px 10px;
@@ -1333,15 +1318,6 @@ body.live-match .workspace > footer {
 .warn-text {
   color: var(--bad);
 }
-.schedule-drawer {
-  margin: 4px 0 6px;
-}
-.schedule-drawer summary {
-  cursor: pointer;
-  font-weight: 700;
-  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
-  padding: 8px 0;
-}
 /* Keep overlay labels legible over the 3D scene */
 .arena-top .pill,
 .arena-top > span {
@@ -1406,11 +1382,6 @@ body.live-match .workspace > footer {
     text-overflow: ellipsis;
     vertical-align: bottom;
   }
-}
-.opp-roster {
-  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
-  line-height: 1.6;
-  margin: 0 0 12px;
 }
 
 /* ---- v4 polish: type, sidebar, tracker, icons, notifications ---- */
@@ -3408,8 +3379,7 @@ dialog:has(.drill-shell) {
   object-fit: contain;
   flex: none;
 }
-td .opp-badge,
-.opp-roster .opp-badge {
+td .opp-badge {
   position: relative;
   top: -1px;
 }

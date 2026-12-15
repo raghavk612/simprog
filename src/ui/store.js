@@ -9,7 +9,7 @@ import { t } from '../i18n/index.js';
 import * as E from '../engine.js';
 import { ensureGoals } from '../goals.js';
 import { announceAch, notify } from './toast.js';
-import { nextSort } from './lists.js';
+import { nextSort, hasScore } from './lists.js';
 
 export let data;
 export let state = null;
@@ -28,7 +28,6 @@ export const stages = () => ({
   run: t(lvl() === 'varsity' ? 'season.runState' : 'season.runTitle'),
   stretch: t(lvl() === 'varsity' ? 'season.stretchDistrict' : 'season.stretchLeague'),
 });
-export const hasScore = g => Number.isInteger(g?.points) && Number.isInteger(g?.against);
 // Where estimated player stats come from: this season's final scores once any exist, else last season's average.
 export const estSrc = () => (state?.schedule?.some(hasScore) ? t('rv.srcReal') : t('rv.srcLast'));
 

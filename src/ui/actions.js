@@ -85,6 +85,7 @@ import {
   cancelPick,
 } from './screens/roster.js';
 import { bestFiveStands } from './views/court.js';
+import { TEAM_PICKER } from './views/data.js';
 import { finishAll, playOnce } from './uiMotion.js';
 import { toggleCard, takeDay, startPractice, nextDrill, fillFrom } from './screens/prep.js';
 import {
@@ -133,7 +134,6 @@ const ACTIONS = {
   export: () => exportSeason(),
   import: click(() => importSeason()),
   refresh: () => refresh(),
-  'data-level': select(el => pickDataLevel(el.dataset.key)),
 
   // The pickers (picker.js): a plate of a segmented row, a dropdown's trigger and a row of its panel. The choice itself
   // arrives as a change event (onChange below), which plays its sound
@@ -437,6 +437,11 @@ export function onChange(e) {
   if (el.id === 'gear-player' && state) {
     play('select');
     setGearPlayer(+el.value);
+    return;
+  }
+  if (el.id === TEAM_PICKER) {
+    play('select');
+    pickDataLevel(el.value);
     return;
   }
   if (el.id === 'gear-filter' && state) {

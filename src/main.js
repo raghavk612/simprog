@@ -53,6 +53,7 @@ import './ui/css/season.css';
 import './ui/css/climb.css';
 import './ui/css/season.full.css';
 import './ui/css/season.compact.css';
+import './ui/css/data.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
 import { watchTurnScroll } from './ui/turnScroll.js';

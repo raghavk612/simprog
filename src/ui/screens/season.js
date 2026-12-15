@@ -1,11 +1,9 @@
 // The Season tab: the journal (the goals, the season game by game and the decision trail), the final run's climb and
 // the real team data. A finished season adds the report card. The Standings page is screens/standings.js.
 import * as E from '../../engine.js';
-import { tu, t, counted, formatDate, formatNumber, formatDateTime } from '../../i18n/index.js';
-import { tv } from '../../narrative.js';
-import { state, teamLabel, stages, data, lvl, hasScore, teamName, setData, sorts } from '../store.js';
-import { sortRows, sortHead, yearRank, heightInches } from '../lists.js';
-import { html, esc, btn, oppBadge, header, LOGO_WHITE, pill } from '../markup.js';
+import { tu, t, counted, formatNumber, formatDateTime } from '../../i18n/index.js';
+import { state, teamLabel, stages, data, lvl, teamName, setData, sorts } from '../store.js';
+import { html, esc, btn, header, LOGO_WHITE } from '../markup.js';
 import { gameTiles, trailRows, climbModel, seasonPhases } from '../seasonModel.js';
 import { withRail } from '../rail.js';
 import { emptyArt, emptyPicture } from '../art.js';
@@ -16,6 +14,7 @@ import { clearPreviews } from './landing.js';
 import { goalsCardHtml, goalsListHtml, goalsCount } from '../views/goals.js';
 import { stripHtml, trailHtml } from '../views/journal.js';
 import { climbHtml, phasesHtml } from '../views/climb.js';
+import { dataHtml } from '../views/data.js';
 import { reportImageOps, REPORT_IMAGE } from '../views/reportImage.js';
 import { seasonGoals } from '../../goals.js';
 
@@ -260,119 +259,21 @@ export function endscreen() {
     </section>
     ${reportCard()}`;
 }
+// The Real Kangs data page (views/data.js): the hero plate is the coached team's, the tabs open any of the three.
 export function dataView() {
-  const levels = Object.entries(data.levels),
-    pick = dataLevel && data.levels[dataLevel] ? dataLevel : lvl(),
-    rec = lv => {
-      const done = lv.games.filter(hasScore),
-        left = lv.games.length - done.length;
-      return done.length
-        ? `${done.filter(g => g.points > g.against).length}–${done.filter(g => g.points < g.against).length}${left ? ` · ${t('data.upcomingN', { n: left })}` : ''}`
-        : t('data.upcomingGames', { n: left });
-    };
+  const pick = dataLevel && data.levels[dataLevel] ? dataLevel : lvl();
   return html`
     ${header(t('data.title'), t('data.intro', { season: esc(data.season) }))}
-    <section class="card source-summary">
-      <div>
-        ${pill(tu('data.badge'), 'good')}
-        <h2>${t('data.school')}</h2>
-        <p>${t('data.checked', { date: formatDateTime(data.checkedAt) })}</p>
-        <p>${t('data.notice')}</p>
-      </div>
-      ${btn(t('data.refresh'), 'refresh', 'secondary')}
-    </section>
-    <div class="level-tabs" role="group" aria-label="${esc(t('data.title'))}">
-      ${levels.map(([k]) => btn(esc(teamName(k)), 'data-level', 'secondary small', `data-key="${k}" aria-pressed="${k === pick}"`)).join('')}
-    </div>
-    ${levels
-      .filter(([key]) => key === pick)
-      .map(
-        ([key, lv]) =>
-          html`
-            <h2 class="section-title">${esc(teamName(key))} · ${rec(lv)}</h2>
-            <div class="data-cols">
-              <div>
-                <div class="table-wrap">
-                  <table aria-label="${esc(teamName(key))}">
-                    <thead>
-                      <tr>
-                        ${dataHead('num', '#', 'asc')}${dataHead('name', t('data.player'), 'asc')}${dataHead('pos', t('data.position'), 'asc')}${dataHead('height', t('data.height'), 'desc')}${dataHead('year', t('data.grade'), 'desc')}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      ${sortRows(lv.players, sorts.data, dataValue)
-                        .map(p => {
-                          // on the coached level, a name still on the roster opens that player's profile
-                          const own = key === lvl() && state.players.find(x => x.originalName === p.name);
-                          return html`
-                            <tr>
-                              <td>${p.number}${p.numberAssigned ? `<span class="muted" title="${esc(t('data.assignedTitle'))}">*</span>` : ''}</td><td>${own ? `<button class="player-link" data-action="player" data-id="${own.id}">${esc(p.name)}</button>` : esc(p.name)}</td><td>${esc(tv(p.position))}</td><td>${esc(p.height)}</td><td>${esc(tv(p.year))}</td>
-                            </tr>`;
-                        })
-                        .join('')}
-                    </tbody>
-                  </table>
-                </div>
-                <p class="footnote">
-                  ${t('data.rosterNote', { season: esc(lv.rosterSeason || data.season) })}
-                  ${lv.players.some(p => p.numberAssigned) ? ` ${t('data.assignedNote')}` : ''}
-                </p>
-              </div>
-              <div>
-                <details class="schedule-drawer" open>
-                  <summary>
-                    ${t('data.scheduleSummary', { team: esc(teamName(key)), season: esc(data.season), n: lv.games.length })}
-                  </summary>
-                  <div class="table-wrap">
-                    <table aria-label="${esc(t('data.scheduleSummary', { team: teamName(key), season: data.season, n: lv.games.length }))}">
-                      <thead>
-                        <tr>
-                          <th scope="col">${t('data.date')}</th><th scope="col">${t('data.time')}</th><th scope="col">${t('data.opponent')}</th><th scope="col">${t('data.type')}</th><th scope="col">${t('data.score')}</th><th scope="col">${t('data.venue')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        ${lv.games
-                          .map(
-                            g => html`
-                              <tr>
-                                <td>${esc(formatDate(g.date))}</td><td>${esc(g.time || '')}</td><td>${t(g.home ? 'data.vs' : 'data.at')} ${esc(g.opponent)}</td><td>${esc(tv(g.type))}</td>${hasScore(g) ? `<td class="${g.points > g.against ? 'good-text' : 'warn-text'}"><span aria-hidden="true">${g.points > g.against ? 'W' : 'L'}</span><span class="sr-only">${g.points > g.against ? t('result.win') : t('result.loss')}</span> ${g.points}–${g.against}</td>` : `<td class="muted">${t('data.upcoming')}</td>`}<td>${esc(g.venue)}</td>
-                              </tr>`,
-                          )
-                          .join('')}
-                      </tbody>
-                    </table>
-                  </div>
-                </details>
-                ${(o => html`
-                  <details class="schedule-drawer">
-                    <summary>
-                      ${t('data.oppSummary', { team: esc(teamName(key)), real: o.filter(([, v]) => v.real).length, fiction: o.filter(([, v]) => !v.real).length })}
-                    </summary>
-                    ${o
-                      .map(
-                        ([n, v]) => html`
-                          <p class="opp-roster">
-                            <b>${oppBadge(n)}${esc(n)}</b> <span class="muted">${t(v.real ? 'data.oppReal' : 'data.oppFictional')}</span><br>${v.players.map(x => `#${x.number} ${esc(x.name)}`).join(' · ')}
-                          </p>`,
-                      )
-                      .join('')}
-                  </details>`)(Object.entries(lv.opponents || {}))}
-                <p class="footnote">
-                  <a href="${esc(lv.source)}" target="_blank" rel="noreferrer">${t('data.openPage', { team: esc(teamName(key)) })}<span class="sr-only"> (${t('a11y.newTab')})</span></a>
-                </p>
-              </div>
-            </div>`,
-      )
-      .join('')}`;
-}
-// The real roster table's sortable columns (the sort is kept in the store, shared by the three levels).
-const dataHead = (key, label, first) => sortHead('data', sorts.data, key, label, { first });
-function dataValue(p, k) {
-  if (k === 'num') return p.number;
-  if (k === 'name') return p.name;
-  if (k === 'pos') return tv(p.position);
-  if (k === 'height') return heightInches(p.height);
-  return yearRank(p.year);
+    ${dataHtml({
+      data,
+      pick,
+      coached: lvl(),
+      kangsLogo: LOGO_WHITE,
+      sort: sorts.data,
+      teamName,
+      // a name still on the coached roster opens that player's profile
+      ownId: name => state.players.find(p => p.originalName === name)?.id ?? null,
+    })}`;
 }
 export function pickDataLevel(key) {
   dataLevel = key;
