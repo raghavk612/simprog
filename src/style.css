@@ -94,11 +94,6 @@ small {
   gap: 12px;
   min-height: 44px;
 }
-.secondary {
-  background: var(--panel-2);
-  border: 1px solid var(--line-2);
-  color: var(--purple);
-}
 .wide {
   width: 100%;
   margin-top: 12px;
@@ -1334,11 +1329,6 @@ body.live-match .workspace > footer {
   .live-match .replay-layout .play-call {
     bottom: 160px;
   }
-}
-.live-match .replay-layout > .secondary {
-  background: var(--panel);
-  color: var(--ink);
-  border-color: var(--accent-ink);
 }
 .live-match .replay-layout > .playback-controls {
   background: var(--panel);
@@ -4185,10 +4175,6 @@ img.opp-badge:not(.ph) {
 }
 .lk-captain .primary {
   margin-top: 12px;
-}
-.lk-captain .primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 @media (max-width: 1150px) {
   .lk-captain {

@@ -533,3 +533,56 @@ test('a panel\u2019s plate and a secondary\u2019s have a colour in every theme, 
     'a game stage is dark in light mode',
   );
 });
+
+// A button's look is the shared plate's alone. A rule that paints a .primary or a .secondary itself puts a rectangle
+// under the slanted plate (a .primary.small was a flat purple box in Help and the judge demo; a replay's secondary had
+// a panel under it), and one that paints its ::before draws a second plate.
+const OWN_PLATE = /\.(tt-plate|ct-tool|sf-buy|sf-dismiss|jp-arrow)\b/; // the buttons plates.css leaves out by name
+const paintsButton = (sel, body) => {
+  // the button itself or its ::before / ::after, never something inside it
+  // a :not(.primary) says the rule is for some other button
+  const named = sel.replace(/:not\([^()]*\)/g, '');
+  if (!/\.(primary|secondary)\b[^\s>+~]*$/.test(named) || OWN_PLATE.test(sel)) return false;
+  const bg = /(?:^|;)\s*background(?:-color)?:\s*([^;]+)/.exec(body)?.[1].trim();
+  return !!bg && !/^(none|transparent)(\s*!important)?$/.test(bg);
+};
+test('no rule outside plates.css paints a .primary or a .secondary, or its plate', () => {
+  const found = [];
+  for (const f of CSS_FILES.filter(f => !f.endsWith('/plates.css')))
+    for (const [, sels, body] of rules(read(f)))
+      for (const sel of topLevelSelectors(sels)) {
+        // high contrast and forced colours draw a button as a plain box of their own (a11y.css, "The shared plates")
+        if (f.endsWith('/a11y.css') && /a11y-high-contrast/.test(sel)) continue;
+        if (paintsButton(sel.replace(/\s+/g, ' '), body)) found.push(`${f}: ${sel.replace(/\s+/g, ' ')}`);
+      }
+  assert.deepEqual(found, []);
+});
+test('the button check sees a painted button and its plate, and lets layout, its children and the named plates be', () => {
+  assert.equal(paintsButton('.primary.small', 'background: var(--accent); color: var(--on-accent)'), true);
+  assert.equal(paintsButton('.confirm-actions .danger.primary', 'background: var(--bad-solid)'), true);
+  assert.equal(
+    paintsButton('.live-match .replay-layout > .secondary', 'color: red; background: var(--panel)'),
+    true,
+  );
+  assert.equal(paintsButton('.g-way > .primary::before', 'background-color: var(--accent)'), true);
+  assert.equal(paintsButton('.primary:hover:not(:disabled)', 'background: var(--accent-hover)'), true);
+  assert.equal(paintsButton('.primary', 'background: none; padding: 4px'), false, 'no paint');
+  assert.equal(paintsButton('.rail-card > .secondary', 'width: 100%; margin: 0'), false, 'layout only');
+  assert.equal(paintsButton('button.primary *', 'background: red'), false, 'something inside it');
+  assert.equal(
+    paintsButton('.tt-plate.primary', 'background: var(--tt-lead-1)'),
+    false,
+    'a plate of its own',
+  );
+  assert.equal(paintsButton('.ct-tool.primary::before', 'background: var(--accent)'), false);
+  assert.equal(paintsButton('.small:not(.primary):not(.secondary)', 'background: var(--panel-3)'), false);
+});
+test('the chevron slab is drawn once: the docked way forward and the phone’s bar take the shared one', () => {
+  const slabs = CSS_FILES.flatMap(f =>
+    rules(read(f))
+      .filter(([, sel, body]) => /\.primary/.test(sel) && /clip-path:[^;]*100% 50%/.test(body))
+      .map(([, sel]) => `${f}: ${sel.trim().replace(/\s+/g, ' ')}`),
+  );
+  assert.equal(slabs.length, 1, slabs.join(' | '));
+  assert.ok(slabs[0].includes('/plates.css'));
+});

@@ -25,6 +25,9 @@ let logged = false;
 const FOCUSABLE = 'button,a[href],input,select,textarea,summary,[tabindex]';
 const PANELS = '.hm-panels, .sh-pages';
 const PANEL_TEXT = ':is(.hm-panels, .sh-pages) .gp-panel :is(.gp-text, .gp-way)';
+// The step, in the window, whose card found no clear place and is docked (place(), dockCrowded()); null otherwise.
+let crowded = null;
+const CROWDED_FOOT = 16; // a card docked for want of room: its gap to the window's foot
 const PAGE_FOOT = 84, // a docked card's gap to the foot of a page
   PANEL_FOOT = 12; // ...and of Home and the hubs, whose panels end above the card
 // The assistant on the card: the development coach's portrait (views/staffArt.js), decoration only.
@@ -79,6 +82,7 @@ const target = r => (r ? visible(step(r).act) || visible(step(r).spot) : null);
 function clearDom() {
   document.querySelectorAll('.coach-card,.coach-ring,.coach-line').forEach(x => x.remove());
   document.documentElement.style.removeProperty('--coach-h');
+  crowded = null;
   document.querySelectorAll('.coach-glow').forEach(x => x.classList.remove('coach-glow'));
 }
 const acts = s =>
@@ -131,16 +135,23 @@ function place(r) {
     h = card.offsetHeight,
     // Home and the hubs make room for a docked card (css/shell-hubs.css), so it sits at the very foot there
     panels = $(PANELS),
-    dock = L.docksCard({
-      width: innerWidth,
-      height: innerHeight,
-      screen: $('.hm-panels') ? 'home' : panels ? 'hub' : null,
-    }),
+    // a window with no clear place for the card (a laptop at the largest text size) docks it too: see `crowded`
+    key = `${r.lesson.id}:${r.i}:${innerWidth}x${innerHeight}`,
+    forced = crowded === key,
+    dock =
+      forced ||
+      L.docksCard({
+        width: innerWidth,
+        height: innerHeight,
+        screen: $('.hm-panels') ? 'home' : panels ? 'hub' : null,
+      }),
     // a phone's way-forward bar (.page-action, docked at the bottom): the card sits above it, never over it. The bar
     // holds the home indicator's inset in its own padding; with no bar the card keeps clear of that inset itself.
     bar = $('.page-action'),
     barDocked = !!bar && getComputedStyle(bar).position === 'fixed',
-    foot = (panels ? PANEL_FOOT : PAGE_FOOT) + (!dock ? 0 : barDocked ? bar.offsetHeight : footInset());
+    foot = forced
+      ? CROWDED_FOOT
+      : (panels ? PANEL_FOOT : PAGE_FOOT) + (!dock ? 0 : barDocked ? bar.offsetHeight : footInset());
   if (ring) {
     ring.hidden = !rect;
     if (rect)
@@ -162,6 +173,7 @@ function place(r) {
   // covers nothing above. Only a target scrolling cannot clear (the live game's control bar) gets the card just above it.
   const lift =
     dock &&
+    !forced && // a card docked for want of room has no better place above its target: that is why it is docked
     L.liftsDocked({
       aim,
       dockTop: top,
@@ -197,13 +209,13 @@ function place(r) {
       ],
       w,
       h,
-    );
+    ) || dockCrowded(r, key);
     return;
   }
-  // Below first, then to the left; where neither fits, the page header's free middle (over the ghost word, never on the
-  // title or sub-line) before the space above the spot, which is the page's own content; the bottom right as a last
-  // resort (the top right is where notifications appear). Any place that would cover the header's text moves into the
-  // header's free middle too, or, where the header has none left (a page's stat chips can fill it), to that last resort.
+  // The place beside the spot, worked out here: below it first, then to its left, then above it, then the window's
+  // bottom right (the top right is where notifications appear). setPlace() then tries the page header's free middle
+  // before it, and the spot's other sides and the window's corners after it, and takes the first that covers no
+  // control and none of the header's words.
   const headText = headWords(),
     head = L.headRoom({
       head: $('.page-head')?.getBoundingClientRect(),
@@ -249,7 +261,7 @@ function place(r) {
   // place worked out above, the spot's other sides and the window's corners.
   const low = innerHeight - h - 24,
     right = innerWidth - w - 12;
-  setPlace(
+  const free = setPlace(
     card,
     [
       ...(head ? [head] : []),
@@ -267,6 +279,7 @@ function place(r) {
     h,
     el,
   );
+  if (!free) dockCrowded(r, key);
 }
 // The page header's words as one box: the back control, the title and the sub-line, each as wide as its own words
 // (the text's column is half the header, most of it empty beside a short title). null where the page has no header.
@@ -285,12 +298,12 @@ function headWords() {
 // Where the page's own content starts under the bar and the page header, for a card in the top right corner.
 const headFoot = () => ($('.page-head') ?? $('.gbar'))?.getBoundingClientRect().bottom ?? 12;
 // Stands the card at the first of `wants` that covers no control and none of the page header's words (lessons.js
-// clearSpot). The spot it talks about is kept clear too where a place allows it, but a card lies on its spot before
-// it lies on a button or the title; a control inside the spot is the spot's own.
+// clearSpot), and says whether that place is clear of them all. The spot it talks about is kept clear too where a place allows it, but a card lies on its spot's
+// plain parts before it lies on a button or the title.
 function setPlace(card, wants, w, h, spot = null) {
   const shown = b => b.width && b.height && b.bottom > 0 && b.top < innerHeight;
   const blocks = [...document.querySelectorAll(CONTROLS), ...document.querySelectorAll(HEAD_WORDS)]
-    .filter(x => !spot?.contains(x))
+    .filter(x => x !== spot)
     .map(x => x.getBoundingClientRect())
     .filter(shown);
   const soft = spot ? [spot.getBoundingClientRect()] : [];
@@ -298,6 +311,16 @@ function setPlace(card, wants, w, h, spot = null) {
     L.clearSpot({ w, h, screen: { w: innerWidth, h: innerHeight }, wants, blocks, soft }) ?? wants[0];
   card.style.left = `${at.left}px`;
   card.style.top = `${at.top}px`;
+  return !L.spotCovers(at, { w, h }, blocks);
+}
+// No place in the window is clear of every control (a laptop at the largest text size, where the card is tall and
+// the page is full): the card is docked along the window's foot, as on a phone, and the page keeps its height free
+// under itself (--coach-h), so anything under the card scrolls clear of it. Remembered for this step in this window,
+// so the card does not jump between its two places as the page redraws.
+function dockCrowded(r, key) {
+  if (crowded === key) return;
+  crowded = key;
+  place(r);
 }
 // The inset at the screen's foot (theme.css --safe-b, a length in px), or 0 where the browser cannot say.
 const footInset = () =>

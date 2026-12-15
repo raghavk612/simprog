@@ -216,7 +216,9 @@ write templates over as many lines as you like. Put text from the save or the da
   never a number the bar's tiles show), and a page without its own way forward gets the docked one at the header's
   end. There is no ghost word. From 1200 px one page of each group shows the group's render at the header's end
   (`HERO_PAGES` in `pageHead.js`: Prep, the Roster, Standings, Tryouts), so a section never repeats one picture on all
-  its pages; the Locker room and Staff lay a room behind the header instead. Home has no header. The title slides in
+  its pages; the Locker room and Staff lay a room behind the header instead. Home has no header. A section's hub has the
+  same head in its one-row form (`views/sectionHub.js`, `css/shell-hubs.css`: the Home plate, then the title after
+  the gold bar), since its panels fill the window under it. The title slides in
   only when the page changes. The title keeps its words whole: its size is capped by the window's width, and in a
   full-mode window under 900 px the chips and the way forward go under it. A header slimmed for a short window (the
   Roster, the Skill tree) puts the back control beside the title again (`theme.css` `.page-head`, `css/shell.css`
@@ -225,7 +227,9 @@ write templates over as many lines as you like. Put text from the save or the da
   theme lightens only what is read: the Real Kangs data page and the Help dialog. `render()` writes the page's stage
   on `<body>` (`data-stage`: `game`, or `read` for a page in `READING_PAGES`), and `theme.css` makes a game stage a
   dark scope, with everything in it (the page, the dialogs, the assistant coach's card, notifications). The bar and
-  the phone's header are dark on every page, so there is one bar. Never turn a single page dark or light in its own
+  the phone's header are dark on every page, so there is one bar, and so is a dialog wherever it opens (`#modal`: the
+  press room, a profile, Settings, a confirm, the result are part of the game, over the light Data page too); only
+  Help is light in light mode. Never turn a single page dark or light in its own
   stylesheet: add a reading page to `READING_PAGES`. High contrast names the same scopes (`a11y.css`;
   `tests/theme.test.js` and `tests/stage.test.js` check both).
 - **The shared plates** (`css/plates.css`, loaded right after `card.css`): what a game page is built from.
@@ -239,7 +243,9 @@ write templates over as many lines as you like. Put text from the save or the da
   the element's `::before` (a panel also uses `::after`), so do not give a `.card`, `.primary` or `.secondary`
   pseudo-elements, a background or a border of its own; a button that draws its own plate is left out by name in
   `plates.css` (`.tt-plate`, `.ct-tool`, `.sf-buy`, `.sf-dismiss`, `.jp-arrow`). The way forward ("Open the press room") is the
-  same purple slab wherever it stands: docked in a header, in a page's foot, on a phone's bar.
+  same purple slab wherever it stands: docked in a header, in a page's foot, on a phone's bar, and it is drawn once:
+  no rule outside `plates.css` paints a `.primary` or a `.secondary` or draws a second slab (`tests/theme.test.js`
+  checks both), so a page sizes or places a button and never colours it.
 - **The layout** (`theme.css`, "Layout that fills the screen"): everything sits on one 1600 px grid (`--shell-max`);
   beyond it a wide screen shows the floor texture in the margins. Journal, Bracket and Standings wrap their body
   in `withRail()` (`rail.js`): a 320 px rail from 1440 px, under the page below that, with information and secondary
@@ -442,7 +448,9 @@ glowing `act`); `tutorial.js` shows them and nothing on the page is ever locked.
 assistant's portrait (`css/plates.css`, `views/staffArt.js`). On a laptop it stands in the page header's free middle
 when there is room, else beside what it talks about, and never on a control: `place()` gives `clearSpot`
 (`lessons.js`) the places it may stand, best first, and the boxes of everything that can be pressed. A phone docks it
-at the foot. A step closes when the coach does the
+at the foot, and so does a laptop whose window has no clear place at all (the largest text size: `dockCrowded`), where
+the page keeps the card's height free under itself so everything scrolls clear. `scripts/e2e/lessons.clear.mjs` checks
+it on the five pages where it used to cover something. A step closes when the coach does the
 real thing anywhere, and a step already done is skipped. The level (Lessons, Tips only, Off) is a preference in
 `settings.js` (Settings > Game, and the start form's question); progress is in `localStorage` under `kangs-lessons-v1`,
 and Help's Lessons tab replays any of them. A new feature should ship with its own lesson or tip: add it to `LESSONS`,

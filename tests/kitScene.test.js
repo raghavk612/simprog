@@ -70,10 +70,7 @@ test('the Jerseys page takes the room’s rules with the Staff page: dark tokens
   for (const v of ['staff', 'locker']) assert.equal(stageOf(v), 'game', v);
   for (const css of [theme, a11y]) {
     assert.ok(css.includes("body[data-stage='game']"), 'a game stage is a dark scope');
-    assert.ok(
-      css.includes("body[data-stage='game'], .gbar,") || /body\[data-stage='game'\],\s*\.gbar,/.test(css),
-      'and so is the bar, on every page',
-    );
+    assert.ok(/body\[data-stage='game'\],[\s\S]{0,40}\.gbar,/.test(css), 'and so is the bar, on every page');
     assert.ok(!css.includes("body[data-view='locker'] .gbar"), 'no page is turned dark on its own');
   }
   assert.ok(staff.includes(`${both} .workspace`));

@@ -1,5 +1,5 @@
-/* The grade watch and the forfeit (src/ui/views/gradeWatch.js): one dark plate with cut corners, the Staff page's
-   card (staff.css), that stays dark in light mode. Its words are --art-ink and its rim and tag say how near the
+/* The grade watch and the forfeit (src/ui/views/gradeWatch.js): one dark plate with cut corners, drawn as the shared
+   panel is (plates.css .card: a rim under a face, so the rim follows the cut corners), on every game screen. Its words are --art-ink and its rim and tag say how near the
    trouble is: gold for a watch, red when a forfeit is near or here (the title says it in words too). On Overview and
    Prep it is the early warning, on Game day the forfeit's plate, and in the result dialog a forfeited game's recap. */
 .gw {
@@ -13,13 +13,13 @@
 .gw:is(.gw-danger, .gw-short) {
   --gw-c: var(--art-down);
 }
-.gw::before {
+.gw::before,
+.gw::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  border: 2px solid var(--gw-c);
-  background: var(--art-plate);
+  background: var(--gw-c);
   clip-path: polygon(
     var(--cut) 0,
     100% 0,
@@ -28,6 +28,13 @@
     0 100%,
     0 var(--cut)
   );
+}
+/* The plate's face, 2px inside its rim on every side, the cut corners too: a border would stop at the cut, as a
+   panel's would (plates.css .card). */
+.gw::after {
+  --cut: 12.8px;
+  inset: 2px;
+  background: var(--art-plate);
 }
 .gw-in {
   display: grid;

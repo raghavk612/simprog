@@ -28,6 +28,7 @@ import {
   forgetChapters,
   clearOfBlocks,
   clearSpot,
+  spotCovers,
   headRoom,
   SPOT_MARGIN,
 } from '../src/ui/lessons.js';
@@ -652,5 +653,19 @@ test("the header's free middle ends before the way forward or the render at the 
     headRoom({ head, text, end: { left: 0, width: 0 }, card, screen: SCREEN }),
     free,
     'hidden',
+  );
+});
+test('how much of a set of boxes a card lies on is the sum of what it overlaps, and nothing for a box it only touches', () => {
+  const at = { left: 100, top: 100 },
+    size = { w: 200, h: 100 };
+  assert.equal(spotCovers(at, size, []), 0);
+  assert.equal(spotCovers(at, size, [{ left: 300, top: 100, right: 400, bottom: 200 }]), 0, 'edge to edge');
+  assert.equal(spotCovers(at, size, [{ left: 250, top: 150, right: 400, bottom: 400 }]), 50 * 50);
+  assert.equal(
+    spotCovers(at, size, [
+      { left: 0, top: 0, right: 110, bottom: 110 },
+      { left: 290, top: 190, right: 500, bottom: 500 },
+    ]),
+    100 + 100,
   );
 });

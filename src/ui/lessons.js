@@ -572,22 +572,23 @@ export function clearOfBlocks({ left, top, w, h }, blocks) {
 // least of `blocks` does, then the least of `soft`, then the earliest: so the card always has a place, and lies on
 // what it talks about before it lies on a button. null only when there is no place to try.
 export const SPOT_MARGIN = 12;
+// How much of `boxes` a card of `w` by `h` standing at `at` lies on, in px².
+export const spotCovers = (at, { w, h }, boxes) =>
+  boxes.reduce((sum, b) => {
+    const x = Math.min(at.left + w, b.right) - Math.max(at.left, b.left),
+      y = Math.min(at.top + h, b.bottom) - Math.max(at.top, b.top);
+    return x > 0 && y > 0 ? sum + x * y : sum;
+  }, 0);
 export function clearSpot({ w, h, screen, wants, blocks, soft = [] }) {
   const inside = ({ left, top }) => ({
     left: Math.max(SPOT_MARGIN, Math.min(screen.w - w - SPOT_MARGIN, left)),
     top: Math.max(SPOT_MARGIN, Math.min(screen.h - h - SPOT_MARGIN, top)),
   });
-  const covered = (at, boxes) =>
-    boxes.reduce((sum, b) => {
-      const x = Math.min(at.left + w, b.right) - Math.max(at.left, b.left),
-        y = Math.min(at.top + h, b.bottom) - Math.max(at.top, b.top);
-      return x > 0 && y > 0 ? sum + x * y : sum;
-    }, 0);
   let best = null;
   for (const want of wants) {
     const at = inside(want),
-      hard = covered(at, blocks),
-      mild = covered(at, soft);
+      hard = spotCovers(at, { w, h }, blocks),
+      mild = spotCovers(at, { w, h }, soft);
     if (!hard && !mild) return at;
     if (!best || hard < best.hard || (hard === best.hard && mild < best.mild)) best = { at, hard, mild };
   }

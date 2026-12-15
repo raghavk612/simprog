@@ -64,10 +64,8 @@
     .gh-home,
     .gh-title,
     .g-back,
-    .g-way > .primary,
     .sh-home,
     .sh-title,
-    body:not(.live-match) .page-action > .primary,
     .page-head h1,
     .ph-chip dt,
     .rail-card h2,
@@ -348,7 +346,7 @@ kbd {
 /* On <html> and on the scopes that keep the dark tokens of their own (theme.css): an inherited value never beats those. */
 html.a11y-high-contrast,
 html.a11y-high-contrast
-  :is(#arena, .landing, body.live-match .content, body[data-stage='game'], .gbar, .ghead, .d3-stage) {
+  :is(#arena, .landing, body.live-match .content, body[data-stage='game'], #modal, .gbar, .ghead, .d3-stage) {
   --muted: #ece6f5;
   --border: #fff;
   --purple: #e0cdff;
@@ -1392,26 +1390,6 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .gt-view::after {
   display: none;
 }
-.a11y-high-contrast .g-way > .primary {
-  background: transparent !important;
-  border-color: transparent;
-  color: var(--page) !important;
-}
-.a11y-high-contrast .g-way > .primary::before {
-  background: var(--ink);
-}
-@media (max-width: 620px) {
-  /* the docked way forward on every page of a phone: the same white plate with black text */
-  .a11y-high-contrast body:not(.live-match) .page-action > .primary {
-    background: transparent !important;
-    border-color: transparent;
-    color: var(--page) !important;
-  }
-  .a11y-high-contrast body:not(.live-match) .page-action > .primary::before {
-    background: var(--ink);
-  }
-}
-
 /* ---- Page headers in high contrast: no render, no tint; a white rule closes the band, and the stat
    chips keep their slanted plates as a white ring (the same device as the slabs). ---- */
 .a11y-high-contrast .ph-hero,
@@ -2630,6 +2608,9 @@ dialog:has(.settings) .modal-content {
   background: var(--page);
   clip-path: none;
 }
+.a11y-high-contrast .gw::after {
+  display: none;
+}
 .a11y-high-contrast .gw-tag {
   background: var(--ink);
   color: var(--page);
@@ -2709,6 +2690,13 @@ dialog:has(.settings) .modal-content {
   .sf-card::before,
   .gw::before {
     clip-path: none;
+  }
+  .gw::before {
+    border: 2px solid CanvasText;
+    background: Canvas;
+  }
+  .gw::after {
+    display: none;
   }
   .sf-card.is-owned::before {
     border-width: 4px;

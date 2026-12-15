@@ -5,13 +5,16 @@
    light theme lightens only what is read, not played: the Real Kangs data page and the Help dialog. One mechanism says
    which: shell.js render() writes the page's stage on <body> (ui/stage.js stageOf: 'game' or 'read'), and a game
    stage is a dark scope here, with everything in it (the page, the dialogs, the assistant coach's card, the
-   notifications). The bar and the phone's header are dark on every page, so there is one bar. The gym, the title
-   screen, the live game and the drills are named too, for what is drawn before the first render. */
+   notifications). The bar and the phone's header are dark on every page, so there is one bar, and so is a dialog
+   wherever it opens (the press room, a player's profile, Settings, a confirm, the result: all part of the game),
+   but for Help, which light mode names below. The gym, the title screen, the live game and the drills are named
+   too, for what is drawn before the first render. */
 :root,
 #arena,
 .landing,
 body.live-match .content,
 body[data-stage='game'],
+#modal,
 .gbar,
 .ghead,
 .d3-stage {
@@ -65,6 +68,9 @@ body[data-stage='game'],
   --bad-soft: #452528;
   --warn-soft: #3f3320;
   --shade: #0000004d;
+  /* The stripes of the empty stretches beside a page header past 1600px. Declared with the colours, in every dark
+     scope, so a game stage in light mode mixes them from its own dark --ink, not from the root's. */
+  --stripe: color-mix(in srgb, var(--ink) 8%, transparent);
   /* The window behind a game screen (the root's own background, which <body>'s tokens cannot reach). */
   --stage-floor: #17181c;
   /* The shared plates (css/plates.css): a panel's plate and its rim, a secondary button's plate and that plate under
@@ -142,17 +148,14 @@ body[data-stage='game'],
   --pc-energy: #62cc90;
   --pc-morale: #9bc4ff;
   /* The Locker room's scene (css/lockers.css) is a dark render in both themes: the greens and blue of its energy and
-     morale bars and "all clear", the edge of its cards, the floor colour under the scene, the bar over it, the mood
-     board's plate, the top of a card, the back chip and the way forward's fill. */
+     morale bars and "all clear", the floor colour under the scene, the mood board's plate, the top of a card, and
+     the back plate's purple (every page's back plate and the hubs' Home plate use it: css/shell.css .g-back). */
   --lr-go: #3ddc5a;
   --lr-blue: #3d8bff;
-  --lr-edge: #8a63d6;
   --lr-floor: #130a22;
-  --lr-bar: #1f092c;
   --lr-plum: #160622;
   --lr-top: #461a66;
   --lr-chip: #4f1c78;
-  --lr-button: #4a1569;
   /* The Staff page's office (css/staff.css), a dark render in both themes too: the colour under the render, where its
      edges fade to, and the scrim under the page's title. */
   --so-floor: #0a0610;
@@ -265,17 +268,14 @@ html.theme-light:not(.a11y-high-contrast) {
   --pc-energy: #62cc90;
   --pc-morale: #9bc4ff;
   /* The Locker room's scene (css/lockers.css) is a dark render in both themes: the greens and blue of its energy and
-     morale bars and "all clear", the edge of its cards, the floor colour under the scene, the bar over it, the mood
-     board's plate, the top of a card, the back chip and the way forward's fill. */
+     morale bars and "all clear", the floor colour under the scene, the mood board's plate, the top of a card, and
+     the back plate's purple (every page's back plate and the hubs' Home plate use it: css/shell.css .g-back). */
   --lr-go: #3ddc5a;
   --lr-blue: #3d8bff;
-  --lr-edge: #8a63d6;
   --lr-floor: #130a22;
-  --lr-bar: #1f092c;
   --lr-plum: #160622;
   --lr-top: #461a66;
   --lr-chip: #4f1c78;
-  --lr-button: #4a1569;
   /* The Staff page's office (css/staff.css), a dark render in both themes too: the colour under the render, where its
      edges fade to, and the scrim under the page's title. */
   --so-floor: #0a0610;
@@ -292,7 +292,7 @@ html.theme-light:not(.a11y-high-contrast) {
    drills): those declare them on the element, which an inherited value from <html> never beats. */
 html.a11y-high-contrast,
 html.a11y-high-contrast
-  :is(#arena, .landing, body.live-match .content, body[data-stage='game'], .gbar, .ghead, .d3-stage) {
+  :is(#arena, .landing, body.live-match .content, body[data-stage='game'], #modal, .gbar, .ghead, .d3-stage) {
   --page: #000;
   --panel: #000;
   --panel-2: #000;
@@ -340,7 +340,6 @@ html.a11y-high-contrast
   --shell-max: 1600px;
   --shell-pad: max(28px, calc((100% - var(--shell-max)) / 2 + 28px));
   --slant: 0.2126;
-  --stripe: color-mix(in srgb, var(--ink) 8%, transparent);
   /* The room a page header takes above the content (its band plus the gap under it): pages that fit the screen
      subtract it. The band is 152px; 176px from 1200px wide, where the render sits in it, unless the screen is short. */
   --ph-room: 172px;
@@ -374,6 +373,7 @@ body,
 .landing,
 body.live-match .content,
 body[data-stage='game'],
+#modal,
 .gbar,
 .ghead,
 .d3-stage {
@@ -410,41 +410,21 @@ table {
   font-variant-numeric: tabular-nums;
 }
 
-.primary {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-radius: 3px;
-}
-.primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  filter: none;
-}
-.secondary,
-.small {
+/* Buttons are the shared plates (ui/css/plates.css): the way forward's chevron slab, a secondary's slanted plate.
+   No rule outside that sheet paints a .primary or a .secondary (tests/theme.test.js). A bare .small is a small
+   plain button of its own (a text button in the coach's card, a tool in a table). */
+.small:not(.primary):not(.secondary) {
   background: var(--panel-3);
   color: var(--ink);
   border: 1px solid var(--line-2);
   border-radius: 3px;
 }
-.secondary:hover:not(:disabled),
-.small:hover:not(:disabled) {
+.small:not(.primary):not(.secondary):hover:not(:disabled) {
   background: var(--panel-2);
   filter: none;
 }
-.primary.small {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
-}
-.primary.small:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
 button.primary * {
   color: inherit;
-}
-.confirm-actions .danger {
-  background: var(--bad-solid);
-  color: var(--on-accent);
 }
 .text-button,
 a {
@@ -1306,37 +1286,14 @@ body.live-match .workspace {
     margin: 0;
     font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
   }
-  /* Docked, the way forward is the chevron slab on every page, a page's own (Prep, Game day) as much as the docked
-     next step (css/shell.css .g-way): the same action keeps the same shape. Its plate changes colour at once (no transition on the way to play). */
+  /* Docked, the way forward is the shared chevron slab (ui/css/plates.css), 48px tall here, on every page: a page's
+     own (Prep, Game day) as much as the docked next step. Its plate changes colour at once (no transition on the way
+     to play). */
   body:not(.live-match) .page-action > .primary {
-    --s: calc(48px * var(--slant));
-    --c: 0.8em;
-    position: relative;
-    isolation: isolate;
-    min-height: 48px;
-    padding: 0 calc(var(--c) + 0.9em) 0 calc(var(--s) + 0.6em);
-    border: 2px solid transparent;
-    border-radius: 0;
-    background: transparent;
-    color: var(--on-accent);
-    font: italic 800 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+    --h: 48px;
   }
   body:not(.live-match) .page-action > .primary::before {
-    content: '';
-    position: absolute;
-    inset: -2px;
-    z-index: -1;
-    background: var(--accent);
-    clip-path: polygon(var(--s) 0, calc(100% - var(--c)) 0, 100% 50%, calc(100% - var(--c)) 100%, 0 100%);
     transition: none;
-  }
-  body:not(.live-match) .page-action > .primary:hover:not(:disabled) {
-    background: transparent;
-  }
-  body:not(.live-match) .page-action > .primary:hover:not(:disabled)::before {
-    background: var(--accent-hover);
   }
   /* The page keeps the bar's height free at its foot (shell.js measures it into --action-bar-h). */
   body:not(.live-match):has(.page-action) .content {

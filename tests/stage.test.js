@@ -38,6 +38,9 @@ test('render() writes the stage on <body>, the page starts as a game stage, and 
   assert.ok(scopes.includes("body[data-stage='game']"), 'one mechanism: a game stage is a dark scope');
   assert.ok(scopes.includes('.gbar') && scopes.includes('.ghead'), 'one bar: dark on every page');
   assert.ok(!scopes.some(x => /data-view=/.test(x)), 'no page is named one by one');
+  // a dialog is part of the game wherever it opens (the press room, a profile, Settings, a confirm, the result), so
+  // it is dark over the light Data page too; Help is the one dialog light mode names (the test below)
+  assert.ok(scopes.includes('#modal'), 'a dialog is a dark scope on every page');
   // the window behind a game stage is dark too (the root's own background is outside <body>'s tokens)
   assert.match(
     theme,
@@ -52,4 +55,31 @@ test('light mode reaches what is read: the reading stage through <html>, and the
   // no stylesheet turns a single page dark or light on its own any more
   for (const f of fs.readdirSync(new URL('../src/ui/css/', import.meta.url)))
     assert.doesNotMatch(read(`../src/ui/css/${f}`), /theme-light/, f);
+});
+test('high contrast names the same scopes, the dialog among them', () => {
+  const a11y = read('../src/a11y.css');
+  const hc = /html\.a11y-high-contrast,\s*html\.a11y-high-contrast\s+:is\(([^)]*)\)/.exec(a11y)[1];
+  for (const scope of ["body[data-stage='game']", '#modal', '.gbar', '.ghead'])
+    assert.ok(
+      hc
+        .split(',')
+        .map(x => x.trim())
+        .includes(scope),
+      scope,
+    );
+});
+test('the stripes beside a page header are mixed in every dark scope, not once at the root', () => {
+  const theme = read('../src/theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const dark = /:root,\s*#arena[^{]*\{([^}]*)\}/.exec(theme)[1];
+  assert.match(
+    dark,
+    /--stripe:\s*color-mix\(in srgb, var\(--ink\)/,
+    'the dark block mixes them from its own ink',
+  );
+  const elsewhere = [...theme.matchAll(/([^{}]*)\{([^{}]*--stripe:[^{}]*)\}/g)].map(m => m[1].trim());
+  assert.equal(
+    elsewhere.length,
+    2,
+    `the dark block and light mode only: ${elsewhere.map(x => x.slice(-40))}`,
+  );
 });

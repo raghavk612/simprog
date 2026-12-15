@@ -55,6 +55,10 @@
   padding-block: 4px;
   font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
 }
+/* A phone's finger needs 44px, whatever the slab's size on a laptop. */
+:root[data-mode='compact'] .primary.small:where(:not(.tt-plate):not(.ct-tool)) {
+  --h: max(44px, 2.5em);
+}
 /* It cannot be pressed: the same slab in the page's own grey, its words dimmed but read. Its reason stands beside
    it (the project's rule), so the plate never has to say why. */
 .primary:where(:not(.tt-plate):not(.ct-tool)):disabled {
@@ -133,18 +137,22 @@
   border-style: dashed;
   background: none;
 }
-/* The one in use (a pressed filter): the selected tokens, never the purple fill. */
+/* The one in use (a pressed filter): the selected tokens, never the purple fill, and it stays selected under the
+   pointer (a phone keeps hover after a tap). */
 .secondary:where(
     :not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)
-  )[aria-pressed='true']::before {
+  )[aria-pressed='true']::before,
+.secondary:where(
+    :not(.tt-plate):not(.ct-tool):not(.sf-buy):not(.sf-dismiss):not(.jp-arrow)
+  )[aria-pressed='true']:hover:not(:disabled)::before {
   border-color: var(--selected-line);
   background: var(--selected-bg);
 }
 
 /* ---- 3. The buy plate ----
    The button is a rectangle with its focus ring whole, the slanted plate its ::before. The word stands at its start
-   and the cost at its end, on a dark plate of its own, in gold. The plate is the Shop's green (--buy-c, which a page
-   may set: Tryouts' Scout is dark), never the purple. */
+   and the cost at its end, on a dark plate of its own, in gold. The plate is the Shop's green, never the purple; a
+   page may dress its own (Tryouts' Scout is dark: css/tryouts.css). */
 .sf-act {
   display: flex;
   flex-wrap: wrap;
@@ -390,7 +398,8 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: 12px;
-  width: min(380px, calc(100vw - 24px));
+  /* wider with the text size, so its words keep to about the same lines and it does not grow tall */
+  width: min(calc(380px * var(--ts, 1)), calc(100vw - 24px));
   padding: 12px 16px 12px 10px;
   border: 0;
   border-radius: 0;
