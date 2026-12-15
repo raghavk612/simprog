@@ -948,8 +948,7 @@ export const scenarios = [
               })),
             )
             .catch(() => null),
-        // closed and gone: a confirm leaves the page only on its close event, which can come a while after it shuts,
-        // and until then its buttons still match a selector
+        // closed and gone (a confirm leaves the page as it is answered: dialogs.mjs holds it to that)
         closed = () =>
           page
             .waitForFunction(() => !document.querySelector('dialog[open], dialog.confirm-dlg'))

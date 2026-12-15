@@ -66,6 +66,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `demo.js`              | the judge demo (`DEMO_VIEWS`)                                                    |
 | `handbook.js`          | Help                                                                             |
 | `dialogs.js`           | the dialog (also as a phone's bottom sheet), confirm, Settings, credits          |
+| `confirm.js`           | the yes/no confirm (`confirmDialog`, re-exported by dialogs.js)                  |
 | `toast.js`             | notifications                                                                    |
 | `files.js`             | export and import of the season file                                             |
 | `avatar.js`            | player portraits                                                                 |

@@ -1,4 +1,4 @@
-// The dialog (show), the yes/no confirm, Settings, the sound toggle and the credits.
+// The dialog (show), Settings, the sound toggle and the credits; the yes/no confirm lives in confirm.js.
 import { t, tu } from '../i18n/index.js';
 import { stopCrowd, play } from '../audio.js';
 import { stopSpeech } from '../speech.js';
@@ -11,52 +11,7 @@ import { notify } from './toast.js';
 import { data, setKeys } from './store.js';
 import { render } from './shell.js';
 
-// Styled in-page replacement for confirm(): resolves true only on the yes button. The safe (no) button has focus first, Esc / backdrop / no all resolve false. Own <dialog>, so it can stack on top of the player modal.
-export function confirmDialog(
-  message,
-  { yes = t('confirm.yes'), no = t('confirm.no'), danger = false } = {},
-) {
-  return new Promise(resolve => {
-    const prev = document.activeElement,
-      d = document.createElement('dialog');
-    let done = false;
-    d.className = 'confirm-dlg';
-    d.setAttribute('role', 'alertdialog');
-    d.setAttribute('aria-labelledby', 'confirm-msg');
-    d.innerHTML = html`
-      <div class="modal-content">
-        <p id="confirm-msg">${esc(message)}</p>
-        <div class="confirm-actions">
-          <button type="button" class="secondary" data-no>${esc(no)}</button><button type="button" class="primary${danger ? ' danger' : ''}" data-yes>${esc(yes)}</button>
-        </div>
-      </div>`;
-    const end = v => {
-      if (done) return;
-      done = true;
-      resolve(v);
-      d.close();
-    };
-    d.addEventListener('click', e => {
-      if (e.target.closest('[data-yes]')) end(true);
-      else if (e.target === d || e.target.closest('[data-no]')) end(false);
-    });
-    d.addEventListener('cancel', e => {
-      e.preventDefault();
-      end(false);
-    });
-    d.addEventListener('keydown', e => {
-      if (e.key !== 'Tab') e.stopPropagation();
-    });
-    d.addEventListener('close', () => {
-      end(false);
-      d.remove();
-      if (prev?.isConnected) prev.focus({ preventScroll: true });
-    });
-    document.body.append(d);
-    d.showModal();
-    d.querySelector('[data-no]').focus();
-  });
-}
+export { confirmDialog } from './confirm.js';
 // What had focus when the dialog opened. Its id is kept too: a render() while the dialog is open replaces the page, so
 // the element is then found again by its id.
 let opener = null;
