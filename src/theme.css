@@ -2,7 +2,7 @@
    Loaded after style.css and before a11y.css, so high contrast still wins. New colours go here, not into style.css (scripts/theme-tokens.mjs converts any that slip in). */
 
 /* Anything sitting on the 3D gym stays dark in both modes: the gym itself, the title screen, the live game and the drills.
-   So does the Staff page, which lies over its office's render (css/staff.css): everything after the scene in the page,
+   So do the Staff page, which lies over its office's render (css/staff.css), and the Jerseys page, over its kit wall: everything after the scene in the page,
    and what stands round it, so no light slab lies on the dark room: the bar above it and the assistant coach's card
    and ring (tutorial.js appends those to the body). */
 :root,
@@ -11,8 +11,11 @@
 body.live-match .content,
 .so-scene ~ *,
 body[data-view='staff'] .gbar,
+body[data-view='locker'] .gbar,
 body[data-view='staff'] .coach-card,
+body[data-view='locker'] .coach-card,
 body[data-view='staff'] .coach-ring,
+body[data-view='locker'] .coach-ring,
 .d3-stage {
   color-scheme: dark;
   --page: #17181c;
@@ -282,8 +285,11 @@ html.a11y-high-contrast
     body.live-match .content,
     .so-scene ~ *,
     body[data-view='staff'] .gbar,
+    body[data-view='locker'] .gbar,
     body[data-view='staff'] .coach-card,
+    body[data-view='locker'] .coach-card,
     body[data-view='staff'] .coach-ring,
+    body[data-view='locker'] .coach-ring,
     .d3-stage
   ) {
   --page: #000;
@@ -359,8 +365,11 @@ body,
 body.live-match .content,
 .so-scene ~ *,
 body[data-view='staff'] .gbar,
+body[data-view='locker'] .gbar,
 body[data-view='staff'] .coach-card,
+body[data-view='locker'] .coach-card,
 body[data-view='staff'] .coach-ring,
+body[data-view='locker'] .coach-ring,
 .d3-stage {
   color: var(--ink);
 }
@@ -1588,13 +1597,6 @@ body:has(#modal[open]) .coach-glow:not(#modal *) {
 }
 
 /* ---- Team and Season: one job per tab ---- */
-.lk-stage-row {
-  align-items: stretch;
-}
-.lk-stage-row .jersey-stage {
-  height: calc(100dvh - 150px - var(--ph-room));
-  min-height: 420px;
-}
 .fit-scroll {
   max-height: calc(100dvh - 240px - var(--ph-room));
   overflow: auto;

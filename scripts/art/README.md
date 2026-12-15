@@ -66,6 +66,23 @@ save owns. To re-render, from the repo's root (Chrome encodes the WebP, so nothi
 Keep the plate under 150 KB and the four layers under 100 KB together (`quality`, `litQuality`;
 `tests/staffScene.test.js` checks both, and that each layer is the size its box says).
 
+## The Jerseys page's kit wall
+
+`public/images/ui/kit-room.webp` (2559 × 1250, the office's size: `SCENE_W` by `SCENE_H` in
+`src/ui/views/kitScene.js`) is the team store's wall behind the Jerseys page, modelled and lit in `kit-room.html`: a
+square-on view from head height through a shifted lens, the wall drawn at 170 px a metre (`ppm`) with its top at the
+picture's top. Along the top, under a purple neon line, the six kits hang on a chrome rail (the game's own jerseys,
+painted by `jerseyFace` in `src/jerseys.js`) either side of a lightbox with the white Kangs mark; a gold ledge light
+closes that band where the page's header ends (`bandY`). Below it, a slat wall of lit shelves (folded shirts, shoe
+boxes, balls) over a row of drawers, darkened by a scrim where the page's plates lie (`dim`, from `dimTop` to
+`dimOut`); a glass case with a dressed bust at each end, for a wide window; and a polished floor (a mirror under
+dark boards) with a display table and a bench. To re-render, from the repo's root (Chrome encodes the WebP):
+
+    node scripts/art/kit-room.mjs                 # the plate
+    node scripts/art/kit-room.mjs --check=/tmp    # only /tmp/kit-room.png, to look at
+
+Keep the plate under 150 KB (`quality`; `tests/kitScene.test.js` checks it, and that it is the size the view says).
+
 ## The Gear page's pieces
 
 The six pieces of gear (`public/images/gear/<key>.webp`) are modelled from Three.js shapes in `gearModels.js` (shoes

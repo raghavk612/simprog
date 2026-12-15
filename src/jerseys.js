@@ -1,17 +1,19 @@
-// The locker-room showcase: six tank-top jerseys under a spotlight (home, away and midnight above; throwback, senior night and blackout below).
-// The special kits show a padlock until the season earns them. All six wear the selected player's name and number.
-// One WebGL canvas is created once and moved into whichever page shows it, so switching pages never piles up WebGL contexts.
+// The Jerseys page's showcase: the six kits as tank tops on hangers (home, away and midnight; throwback, senior night
+// and blackout), each lit from behind. They hang facing front, so every one reads at a glance: a slow sway at most,
+// and the one under the pointer or the keyboard's focus turns to show the name on its back. A kit the season has not
+// earned is its own design in the dark, with a padlock on its chest and no lettering. All six carry the chosen
+// player's name and number.
+// One WebGL canvas is created once and moved into whichever page shows it, so switching pages never piles up WebGL
+// contexts. The page lays the kits out (a box per kit, [data-jersey-slot]); the canvas lies over them and each jersey
+// is drawn in its box, a CSS pixel to a unit, so the picture and the page's plates always line up.
 import * as THREE from 'three';
 import { KITS, ALL_KITS, SPECIAL_KITS } from './kits.js';
 export { KITS };
 
-const lockedStamp = typeof Image === 'undefined' ? null : new Image();
-if (lockedStamp) lockedStamp.src = `${import.meta.env?.BASE_URL ?? '/'}images/locked-stamp.png`;
-const ORDER = ALL_KITS,
-  SPACING = 2.3,
-  ROW_Y = [1.5, -1.55];
 // The front reads "Lake" / number / "Washington" in a script like the school's real jerseys (Yellowtail, bundled locally).
 export const SCRIPT_FONT = '"Yellowtail","Brush Script MT","Segoe Script",cursive';
+const BLOCK_FONT = '"Barlow Condensed",Arial,sans-serif';
+const LOCKED_SHADE = 'rgba(9, 6, 16, 0.6)'; // laid over a locked kit's cloth: its design shows, in the dark
 
 // The outline of a tank top in a 0..W by 0..H box (y down), drawn into a 2D canvas path.
 function outline(x, W, H) {
@@ -71,15 +73,16 @@ function fitText(x, text, maxPx, maxW, weight, font, min = 34) {
     size -= 2;
   } while (x.measureText(text).width > maxW && size > min);
 }
-// One face of the jersey as a texture: the silhouette (transparent outside), trim along the neck and arm holes, and the lettering.
-function faceTexture(kit, side, { number, name }, font, locked) {
+// One face of the jersey as a picture: the silhouette (transparent outside), trim along the neck and arm holes, and the
+// lettering. Locked, it is the same cloth in the dark with a padlock and no lettering. Also drawn by the art page that
+// renders the room behind the Jerseys page (scripts/art/kit-room.html), so the wall's jerseys are the game's own kits.
+export function jerseyFace(kit, side, { number, name }, font = BLOCK_FONT, locked = false) {
   const W = 512,
     H = 640,
     cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
   const x = cv.getContext('2d');
-  if (locked) kit = { body: '#4b4658', dark: '#2c2836', trim: '#6a6478', ink: '#8f879e', accent: '#3a3546' };
   x.save();
   outline(x, W, H);
   x.clip();
@@ -157,15 +160,12 @@ function faceTexture(kit, side, { number, name }, font, locked) {
   x.bezierCurveTo(W * 0.3, H * 0.2, W * 0.16, H * 0.22, W * 0.04, H * 0.3);
   x.stroke();
   if (locked) {
-    if (lockedStamp?.complete && lockedStamp.naturalWidth)
-      x.drawImage(
-        lockedStamp,
-        W * 0.12,
-        H * 0.32,
-        W * 0.76,
-        (W * 0.76 * lockedStamp.naturalHeight) / lockedStamp.naturalWidth,
-      );
-    else padlock(x, W, H);
+    x.save();
+    x.globalCompositeOperation = 'source-atop';
+    x.fillStyle = LOCKED_SHADE;
+    x.fillRect(0, 0, W, H);
+    x.restore();
+    padlock(x, W, H);
   } else {
     x.fillStyle = kit.ink;
     x.textAlign = 'center';
@@ -218,25 +218,81 @@ function faceTexture(kit, side, { number, name }, font, locked) {
       star(x, W / 2 + 74, H * 0.9 + 6, 17, kit.accent);
     }
   }
-  const t = new THREE.CanvasTexture(cv);
+  return cv;
+}
+function faceTexture(...args) {
+  const t = new THREE.CanvasTexture(jerseyFace(...args));
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
 }
-function glow(color) {
+// The light behind a jersey: a soft disc, white so the material's colour tints it.
+function glowTexture() {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 128;
   const x = cv.getContext('2d'),
-    g = x.createRadialGradient(64, 64, 6, 64, 64, 64);
-  g.addColorStop(0, color);
-  g.addColorStop(1, 'rgba(0,0,0,0)');
+    g = x.createRadialGradient(64, 64, 4, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.45, 'rgba(255,255,255,.42)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = g;
   x.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(cv);
-  return t;
+  return new THREE.CanvasTexture(cv);
 }
 
-export function createJerseyShowcase({ onPick, kitKeys = ORDER, preview = false } = {}) {
+// A jersey is JERSEY_W by JERSEY_H units and its hanger stands HANGER_H over it; a unit is a CSS pixel times the
+// scale that fits the whole of it into its slot.
+const JERSEY_W = 2,
+  JERSEY_H = 2.5,
+  HANGER_H = 0.42,
+  BULGE = 0.15, // how far the chest stands out from the side seams
+  FIT_W = 0.8, // the share of a slot's width and height a jersey may fill
+  FIT_H = 0.92,
+  CAMERA_Z = 1000,
+  SWAY = 0.09, // radians each way: a hanging shirt, never edge-on
+  SWAY_MS = 1100,
+  TURN_RATE = 7, // how fast a jersey turns to its back and to the front again (per second)
+  EASE_RATE = 9,
+  SELECTED_SCALE = 1.05,
+  LIFT = 0.07, // units a jersey rises under the pointer
+  GLOW = { open: 0xa06bff, selected: 0xf2b233, locked: 0x4a3a66 },
+  GLOW_OPACITY = { open: 0.5, selected: 0.72, locked: 0.22 };
+
+function jerseyGeometry() {
+  const gm = new THREE.PlaneGeometry(JERSEY_W, JERSEY_H, 28, 36),
+    p = gm.attributes.position;
+  for (let k = 0; k < p.count; k++) {
+    const u = p.getX(k) / (JERSEY_W / 2);
+    p.setZ(k, BULGE * (1 - u * u) * (1 - 0.25 * (p.getY(k) / (JERSEY_H / 2))));
+  }
+  gm.computeVertexNormals();
+  return gm;
+}
+const clothMaterial = () =>
+  new THREE.MeshStandardMaterial({
+    alphaTest: 0.5,
+    side: THREE.DoubleSide,
+    roughness: 0.72,
+    metalness: 0.04,
+  });
+
+// The hanger: a bar through the shoulders (seen in the neck), a stem and a hook.
+function hanger(metal) {
+  const g = new THREE.Group(),
+    top = JERSEY_H / 2,
+    bar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, JERSEY_W * 0.52, 10), metal),
+    stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.2, 8), metal),
+    hook = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.022, 8, 24, Math.PI * 1.45), metal);
+  bar.rotation.z = Math.PI / 2;
+  bar.position.set(0, top - 0.04, -0.02);
+  stem.position.set(0, top + 0.07, -0.02);
+  hook.position.set(0, top + 0.25, -0.02);
+  hook.rotation.z = -Math.PI * 0.72;
+  g.add(bar, stem, hook);
+  return g;
+}
+
+export function createJerseyShowcase({ kitKeys = ALL_KITS } = {}) {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -248,74 +304,46 @@ export function createJerseyShowcase({ onPick, kitKeys = ORDER, preview = false 
   const canvas = renderer.domElement;
   canvas.className = 'jersey-canvas';
   canvas.setAttribute('aria-hidden', 'true');
+  // The camera looks straight at the page: x runs right and y up from the canvas's top left corner, in CSS pixels.
   const scene = new THREE.Scene(),
-    camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
-  camera.position.set(0, 0.2, 6.4);
-  camera.lookAt(0, 0, 0);
+    camera = new THREE.OrthographicCamera(0, 1, 0, -1, 0.1, CAMERA_Z * 2);
+  camera.position.z = CAMERA_Z;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x3b2760, 1.15));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2);
-  key.position.set(2.5, 4, 5);
-  scene.add(key);
-  const rim = new THREE.PointLight(0x9d5cf2, 40, 14);
-  rim.position.set(-3, 1, -2);
-  scene.add(rim);
-  const spot = new THREE.PointLight(0xe9b858, 16, 10);
-  spot.position.set(0, 3, 3);
-  scene.add(spot);
-  const floorGlow = glow('rgba(180,138,255,.55)'),
-    goldGlow = glow('rgba(233,184,88,.9)');
+  const key = new THREE.DirectionalLight(0xffffff, 2.1);
+  key.position.set(0.5, 0.9, 1);
+  const rim = new THREE.DirectionalLight(0x9d5cf2, 1.6);
+  rim.position.set(-1, 0.3, -0.7);
+  const warm = new THREE.DirectionalLight(0xe9b858, 0.5);
+  warm.position.set(0, 1, 0.3);
+  scene.add(key, rim, warm);
+  const glowMap = glowTexture(),
+    metal = new THREE.MeshStandardMaterial({ color: 0x8d8799, roughness: 0.35, metalness: 0.8 });
   const pieces = kitKeys.map((kitKey, i) => {
-    const col = preview ? 1 : i % 3,
-      row = Math.floor(i / 3),
-      baseY = preview ? 0 : ROW_Y[row],
-      group = new THREE.Group();
-    group.position.set((col - 1) * SPACING, baseY, 0);
-    const geo = () => {
-      const gm = new THREE.PlaneGeometry(2, 2.5, 28, 36),
-        p = gm.attributes.position;
-      for (let k = 0; k < p.count; k++) {
-        const u = p.getX(k) / 1;
-        p.setZ(k, 0.15 * (1 - u * u) * (1 - 0.25 * (p.getY(k) / 1.25)));
-      }
-      gm.computeVertexNormals();
-      return gm;
-    };
-    const mat = () =>
-      new THREE.MeshStandardMaterial({
-        transparent: false,
-        alphaTest: 0.5,
-        side: THREE.DoubleSide,
-        roughness: 0.72,
-        metalness: 0.04,
-      });
-    const front = new THREE.Mesh(geo(), mat()),
-      back = new THREE.Mesh(geo(), mat());
+    const group = new THREE.Group(), // stands in its slot
+      turn = new THREE.Group(), // what sways and turns: the cloth and its hanger
+      front = new THREE.Mesh(jerseyGeometry(), clothMaterial()),
+      back = new THREE.Mesh(jerseyGeometry(), clothMaterial()),
+      glow = new THREE.Mesh(
+        new THREE.PlaneGeometry(JERSEY_W * 1.9, JERSEY_H * 1.35),
+        new THREE.MeshBasicMaterial({ map: glowMap, transparent: true, depthWrite: false, opacity: 0 }),
+      );
     back.rotation.y = Math.PI;
-    back.scale.z = 1;
-    group.add(front, back);
-    const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(1.3, 32),
-      new THREE.MeshBasicMaterial({ map: floorGlow, transparent: true, depthWrite: false }),
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = -1.5;
-    group.add(shadow);
-    const ring = new THREE.Mesh(
-      new THREE.CircleGeometry(1.45, 40),
-      new THREE.MeshBasicMaterial({ map: goldGlow, transparent: true, depthWrite: false, opacity: 0 }),
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = -1.49;
-    group.add(ring);
+    glow.position.z = -JERSEY_W; // behind the jersey however it is turned
+    turn.add(front, back, hanger(metal));
+    group.add(glow, turn);
+    group.visible = false; // until its slot is known
     scene.add(group);
     return {
       kitKey,
       group,
+      turn,
       front,
       back,
-      ring,
-      col,
-      baseY,
+      glow,
+      unit: 1,
+      x: 0,
+      y: 0,
+      turned: 0,
       hover: 0,
       sel: 0,
       phase: i * 1.7,
@@ -323,15 +351,16 @@ export function createJerseyShowcase({ onPick, kitKeys = ORDER, preview = false 
     };
   });
   let resizer = null,
+    slots = [],
     player = { number: 11, name: 'KANGS' },
-    font = '"Barlow Condensed",Arial,sans-serif',
-    selected = preview ? null : 'home',
+    font = BLOCK_FONT,
+    selected = 'home',
     motion = true,
-    hoverIdx = -1,
     raf = 0,
     last = performance.now(),
     size = { w: 0, h: 0 },
-    focusIdx = -1;
+    focusIdx = -1,
+    backsUntil = 0;
   const paint = () => {
     for (const p of pieces) {
       const kit = KITS[p.kitKey];
@@ -345,80 +374,57 @@ export function createJerseyShowcase({ onPick, kitKeys = ORDER, preview = false 
       }
     }
   };
-  const ray = new THREE.Raycaster(),
-    ndc = new THREE.Vector2();
-  const pick = e => {
-    const r = canvas.getBoundingClientRect();
-    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
-    ray.setFromCamera(ndc, camera);
-    const hits = ray.intersectObjects(pieces.flatMap(p => [p.front, p.back]));
-    const h = hits[0]?.object;
-    return pieces.findIndex(p => p.front === h || p.back === h);
-  };
-  canvas.addEventListener('pointermove', e => {
-    const i = pick(e);
-    if (i !== hoverIdx) {
-      hoverIdx = i;
-      canvas.style.cursor = i >= 0 && onPick ? 'pointer' : 'default';
-      wake();
+  // The canvas to its box's size, and each jersey to its slot: centred, as large as the slot holds with its hanger.
+  function layout() {
+    const box = canvas.parentElement?.getBoundingClientRect();
+    if (!box || !box.width || !box.height) return false;
+    if (Math.abs(box.width - size.w) >= 1 || Math.abs(box.height - size.h) >= 1) {
+      size = { w: box.width, h: box.height };
+      renderer.setSize(box.width, box.height, false);
+      camera.right = box.width;
+      camera.bottom = -box.height;
+      camera.updateProjectionMatrix();
     }
-  });
-  canvas.addEventListener('pointerleave', () => {
-    hoverIdx = -1;
-    wake();
-  });
-  canvas.addEventListener('click', e => {
-    if (!onPick) return;
-    const i = pick(e);
-    if (i >= 0) {
-      const p = pieces[i];
-      if (!p.locked) selected = p.kitKey;
-      onPick?.(p.kitKey);
-      wake();
-    }
-  });
-  function resize() {
-    const r = canvas.parentElement?.getBoundingClientRect();
-    if (!r || !r.width || !r.height) return;
-    if (Math.abs(r.width - size.w) < 1 && Math.abs(r.height - size.h) < 1) return;
-    size = { w: r.width, h: r.height };
-    renderer.setSize(r.width, r.height, false);
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    camera.aspect = r.width / r.height;
-    // keep all six jerseys in view, whichever of width or height is the tight one
-    const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)),
-      needW = (preview ? 2.8 : 2 * SPACING + 2.5) / (2 * half * Math.max(camera.aspect, 0.1)),
-      needH = (preview ? 3.5 : ROW_Y[0] - ROW_Y[1] + 3.5) / (2 * half);
-    camera.position.z = Math.max(5.4, needW, needH);
-    camera.position.y = (ROW_Y[0] + ROW_Y[1]) / 2 + 0.1;
-    camera.lookAt(0, (ROW_Y[0] + ROW_Y[1]) / 2, 0);
-    camera.updateProjectionMatrix();
+    pieces.forEach((p, i) => {
+      const r = slots[i]?.getBoundingClientRect();
+      p.group.visible = !!r && r.width > 0 && r.height > 0;
+      if (!p.group.visible) return;
+      p.unit = Math.min((r.width * FIT_W) / JERSEY_W, (r.height * FIT_H) / (JERSEY_H + HANGER_H));
+      p.x = r.left - box.left + r.width / 2;
+      p.y = -(r.top - box.top + r.height / 2) - (HANGER_H / 2) * p.unit;
+    });
+    return true;
   }
+  const facesBack = (p, i, now) => !p.locked && (i === focusIdx || now < backsUntil);
+  const stateOf = p => (p.locked ? 'locked' : p.kitKey === selected ? 'selected' : 'open');
+  const glowColor = new THREE.Color();
   function frame(now) {
     raf = 0;
-    if (!canvas.isConnected) return;
+    if (!canvas.isConnected || !layout()) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    resize();
-    let moving = false;
+    let moving = now < backsUntil;
     pieces.forEach((p, i) => {
-      p.group.rotation.y = ((p.group.rotation.y % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-      const isSel = p.kitKey === selected;
-      p.sel += ((isSel ? 1 : 0) - p.sel) * Math.min(1, dt * 8);
-      p.hover += ((i === hoverIdx || i === focusIdx ? 1 : 0) - p.hover) * Math.min(1, dt * 10);
-      if (motion) p.group.rotation.y += dt * (0.55 + 0.2 * Math.sin(p.phase));
-      else
-        p.group.rotation.y += (Math.PI + 0.3 - (p.col - 1) * 0.14 - p.group.rotation.y) * Math.min(1, dt * 6); // still: turned to show the back, where the name is
-      const s = 1 + 0.14 * p.sel + 0.05 * p.hover;
-      p.group.scale.setScalar(s);
-      p.group.position.y = p.baseY + 0.15 * p.hover + (motion ? 0.04 * Math.sin(now / 700 + p.phase) : 0);
-      p.ring.material.opacity = p.sel;
-      if (
-        Math.abs(p.sel - (isSel ? 1 : 0)) > 0.01 ||
-        Math.abs(p.hover - (i === hoverIdx || i === focusIdx ? 1 : 0)) > 0.01
-      )
-        moving = true;
+      if (!p.group.visible) return;
+      const isSel = p.kitKey === selected,
+        over = i === focusIdx ? 1 : 0,
+        target = facesBack(p, i, now) ? Math.PI : 0,
+        ease = rate => (motion ? Math.min(1, dt * rate) : 1);
+      p.sel += ((isSel ? 1 : 0) - p.sel) * ease(EASE_RATE);
+      p.hover += (over - p.hover) * ease(EASE_RATE);
+      p.turned += (target - p.turned) * ease(TURN_RATE);
+      if (Math.abs(p.turned - target) < 0.002) p.turned = target;
+      else moving = true;
+      const sway = motion ? Math.sin(now / SWAY_MS + p.phase) : 0;
+      p.turn.rotation.y = p.turned + SWAY * sway;
+      p.turn.rotation.z = motion ? 0.012 * Math.sin(now / (SWAY_MS * 1.4) + p.phase) : 0;
+      p.group.scale.setScalar(p.unit * (1 + (SELECTED_SCALE - 1) * p.sel));
+      p.group.position.set(p.x, p.y + LIFT * p.unit * p.hover, 0);
+      const look = stateOf(p);
+      p.glow.material.color.lerp(glowColor.set(GLOW[look]), ease(EASE_RATE));
+      p.glow.material.opacity +=
+        (GLOW_OPACITY[look] + 0.12 * p.hover - p.glow.material.opacity) * ease(EASE_RATE);
+      if (Math.abs(p.sel - (isSel ? 1 : 0)) > 0.01 || Math.abs(p.hover - over) > 0.01) moving = true;
     });
     renderer.render(scene, camera);
     if (motion || moving) raf = requestAnimationFrame(frame);
@@ -433,16 +439,14 @@ export function createJerseyShowcase({ onPick, kitKeys = ORDER, preview = false 
     if (!document.hidden) wake();
   };
   document.addEventListener('visibilitychange', onVisibility);
-  const refreshStamp = () => {
-    paint();
-    wake();
-  };
-  lockedStamp?.addEventListener('load', refreshStamp);
   paint();
   return {
     canvas,
+    // Into the page: `container` is the box the canvas fills, and each kit's jersey is drawn in the
+    // [data-jersey-slot="<kit>"] box inside it.
     mount(container) {
       if (canvas.parentElement !== container) container.appendChild(canvas);
+      slots = kitKeys.map(k => container.querySelector(`[data-jersey-slot="${k}"]`));
       size = { w: 0, h: 0 };
       focusIdx = -1;
       resizer?.disconnect();
@@ -453,7 +457,7 @@ export function createJerseyShowcase({ onPick, kitKeys = ORDER, preview = false 
       wake();
     },
     setKit(k) {
-      if (ORDER.includes(k)) {
+      if (kitKeys.includes(k)) {
         selected = k;
         wake();
       }
@@ -463,13 +467,6 @@ export function createJerseyShowcase({ onPick, kitKeys = ORDER, preview = false 
       const nm = String(name || 'KANGS').toUpperCase();
       if (nm !== player.name || n !== player.number) {
         player = { name: nm, number: n };
-        paint();
-        wake();
-      }
-    },
-    setNumber(n) {
-      if (n !== player.number) {
-        player = { ...player, number: n };
         paint();
         wake();
       }
@@ -488,12 +485,19 @@ export function createJerseyShowcase({ onPick, kitKeys = ORDER, preview = false 
         wake();
       }
     },
+    // Reduced motion: no sway, and a turn is a cut.
     setMotion(on) {
       motion = !!on;
       wake();
     },
+    // The kit under the pointer or the keyboard's focus (-1: none) shows its back.
     focusKit(i) {
       focusIdx = i;
+      wake();
+    },
+    // Every unlocked jersey shows its back for `ms`, then turns to the front again: the name just chosen.
+    showBacks(ms) {
+      backsUntil = performance.now() + ms;
       wake();
     },
     refreshFont(f) {
@@ -501,8 +505,31 @@ export function createJerseyShowcase({ onPick, kitKeys = ORDER, preview = false 
       paint();
       wake();
     },
+    // Each jersey's cloth as it is drawn now, in CSS pixels (its projected box), for the page's checks.
+    measure() {
+      scene.updateMatrixWorld(true);
+      const v = new THREE.Vector3();
+      return pieces
+        .filter(p => p.group.visible)
+        .map(p => {
+          const pos = p.front.geometry.attributes.position,
+            box = new THREE.Box2();
+          for (let k = 0; k < pos.count; k++) {
+            v.fromBufferAttribute(pos, k).applyMatrix4(p.front.matrixWorld);
+            box.expandByPoint(new THREE.Vector2(v.x, v.y));
+          }
+          return {
+            kit: p.kitKey,
+            locked: p.locked,
+            back: Math.cos(p.turn.rotation.y) < 0, // turned to show the name
+            x: box.min.x,
+            y: -box.max.y,
+            w: box.max.x - box.min.x,
+            h: box.max.y - box.min.y,
+          };
+        });
+    },
     dispose() {
-      lockedStamp?.removeEventListener('load', refreshStamp);
       cancelAnimationFrame(raf);
       resizer?.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
@@ -513,6 +540,7 @@ export function createJerseyShowcase({ onPick, kitKeys = ORDER, preview = false 
           o.material.dispose();
         }
       });
+      glowMap.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

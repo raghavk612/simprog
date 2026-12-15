@@ -13,11 +13,14 @@
    The page is a room: the coaches' office is drawn behind it (views/staffScene.js, bled to the window's edges), so the
    page is dark in both themes (theme.css gives what follows the scene the dark tokens). The header's band gives way to the
    office's glass onto the practice court, with a scrim under the title, and the cards lie over the plain walnut under
-   the sill. */
-body[data-view='staff'] .workspace {
+   the sill.
+
+   The Jerseys page is a room by the same rules (its kit wall, views/kitScene.js, in the same classes), so the rules
+   for the room itself, the header over it and the bar above it name both pages. */
+body:is([data-view='staff'], [data-view='locker']) .workspace {
   background-color: var(--so-floor);
 }
-body[data-view='staff'] .content {
+body:is([data-view='staff'], [data-view='locker']) .content {
   position: relative;
   isolation: isolate;
   background: none;
@@ -66,13 +69,15 @@ body[data-view='staff'] .content {
    from the page's column (--shell-pad, whose 100% is the gradient's line here: the window's width), and it follows the
    title in a window wider than the column, where it fades in ahead of the column too rather than lie over the room
    from the window's edge. */
-:root:not(.a11y-high-contrast) body[data-view='staff'] :is(.page-head::after, .ph-ghost, .ph-hero) {
+:root:not(.a11y-high-contrast)
+  body:is([data-view='staff'], [data-view='locker'])
+  :is(.page-head::after, .ph-ghost, .ph-hero) {
   display: none;
 }
-:root:not(.a11y-high-contrast) body[data-view='staff'] .page-head {
+:root:not(.a11y-high-contrast) body:is([data-view='staff'], [data-view='locker']) .page-head {
   --ph-art: 0px;
 }
-:root:not(.a11y-high-contrast) body[data-view='staff'] .page-head::before {
+:root:not(.a11y-high-contrast) body:is([data-view='staff'], [data-view='locker']) .page-head::before {
   background: linear-gradient(
     90deg,
     transparent calc(var(--shell-pad) - 260px),
@@ -83,10 +88,10 @@ body[data-view='staff'] .content {
 }
 /* The bar over the room is dark in light mode too (theme.css gives it the dark tokens, as the Locker room's bar has
    its own), so its mark is the white one. */
-html.theme-light:not(.a11y-high-contrast) body[data-view='staff'] .gbar .on-dark {
+html.theme-light:not(.a11y-high-contrast) body:is([data-view='staff'], [data-view='locker']) .gbar .on-dark {
   display: block;
 }
-html.theme-light:not(.a11y-high-contrast) body[data-view='staff'] .gbar .on-light {
+html.theme-light:not(.a11y-high-contrast) body:is([data-view='staff'], [data-view='locker']) .gbar .on-light {
   display: none;
 }
 

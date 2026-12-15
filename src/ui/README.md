@@ -55,7 +55,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `screens/roster.js`    | Team: the court (pick, swap, drag, the motion), full stats, player profile       |
 | `screens/breaks.js`    | Shop: Tryouts, Staff, Skill tree, Gear                                           |
 | `screens/lockers.js`   | Team: the Locker room (the mood board and the lockers, from `src/locker.js`)     |
-| `screens/locker.js`    | Shop: Jerseys (the 3D showcase), captain                                         |
+| `screens/locker.js`    | Shop: Jerseys (the kit wall, its 3D jerseys from `src/jerseys.js`), captain      |
 | `screens/season.js`    | Season tab: journal, bracket, data, report card                                  |
 | `screens/standings.js` | Season tab: Standings, its rows' reorder and its leaders' count                  |
 | `screens/landing.js`   | title screen: the plates over the gym, the start form's sheet, start/continue    |
@@ -75,6 +75,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/playerCard.js`  | the player card (`playerCardHtml`): its tier's frame and chip, the trend; no DOM |
 | `views/lockerScene.js` | the Locker room's room behind the page, one inline SVG; no DOM                   |
 | `views/staffScene.js`  | the Staff page's office behind the page, a lit layer per upgrade owned; no DOM   |
+| `views/kitScene.js`    | the Jerseys page's kit wall behind the page, one still plate; no DOM             |
 | `views/tier.js`        | a tier's chip, the weekly trend's arrow, a rating's colour class; no DOM         |
 | `views/prepBoard.js`   | Prep's card board: its model (`boardModel`) and markup (`boardHtml`); no DOM     |
 | `views/gameday.js`     | Game day before tip-off: the plan, the tape and `gamedayHtml`; no DOM            |
@@ -232,7 +233,7 @@ write templates over as many lines as you like. Put text from the save or the da
   layouts share), `<screen>.full.css` (laptop) and `<screen>.compact.css` (phone), all imported in `main.js` between
   `theme.css` and `a11y.css` (the Skill tree's unlock celebration is `skills-fx.css`, right after `skills.css`, the
   player profile is `roster-profile.css`, right after `roster.css`, and Home and the hubs are `shell-hubs.css`, right
-  after `shell.css`; the Locker room is `lockers.css` (a scene behind the page, a leaning mood board and a card a player, all dark in both themes) and the title screen `title.css`, the pickers are `picker.css`, the Staff page is `staff.css` (an office behind the page, dark in both themes), Tryouts is `tryouts.css` and Gear `gear.css`). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
+  after `shell.css`; the Locker room is `lockers.css` (a scene behind the page, a leaning mood board and a card a player, all dark in both themes) and the title screen `title.css`, the pickers are `picker.css`, the Staff page is `staff.css` (an office behind the page, dark in both themes), Tryouts is `tryouts.css`, Gear `gear.css` and Jerseys `jerseys.css`, which takes the Staff page's room rules). Every selector in a `.full.css` starts with `:root[data-mode='full']`, and every one in a
   `.compact.css` with `:root[data-mode='compact']` (either quote style; the formatter writes double). Only transform and opacity animate. The drawings loop; the
   interface plays once and holds, so no `infinite` in these files. `tests/theme.test.js` checks all of this.
 - **The shared components** (`views/`, drawn by `game.css`, and the card by `card.css`, which loads right after it;
@@ -340,6 +341,30 @@ write templates over as many lines as you like. Put text from the save or the da
   and the stamp in the plate's place. The hired or bought card pops once (`staffLanded` in `screens/breaks.js`).
   `scripts/e2e/staff.mjs` checks the page.
 
+- **The Jerseys page** (`src/locker.js` `jerseysBody`, `screens/locker.js`, `css/jerseys.css`): a room like the Staff
+  page's, and by the same rules. **The kit wall** behind the page (`views/kitScene.js`, drawn first by `locker()`) is a
+  still render of the team store (`scripts/art/README.md`, "The Jerseys page's kit wall") in the office's classes
+  (`.so-scene`, `.so-room`, `.so-plate`), so it is the office's size (`SCENE_W` by `SCENE_H`; `tests/kitScene.test.js`
+  holds the art page and the picture to it) and takes its header (no ghost word, a scrim under the title), its dark
+  tokens in both themes and its absence in high contrast and forced colours: `staff.css`, `theme.css` and `a11y.css`
+  name both pages in those rules. **The wall of kits** is six buttons (`kitCards`: worn, open or locked), each a window
+  over a name plate and named by its plate's own words, never an `aria-label`: gold and "Wearing" for the kit worn, a
+  green "Wear" plate for one that can be worn, and for one the season has not earned a dashed rim, "Locked" and what
+  earns it (`kitHow`, from `lk.how.<kit>` and `E.KIT_STREAK`); pressing a locked kit still opens how close the season
+  is, so it is `aria-disabled`, never `disabled`. The jerseys themselves are one WebGL canvas laid over the grid
+  (`src/jerseys.js`; `pointer-events: none`, so the buttons under it take every press): each is drawn in its kit's
+  window (`data-jersey-slot`), a CSS pixel to a unit, on a hanger with a light behind it (gold for the kit worn).
+  They hang facing front, so every one reads at a glance: a slow sway of a few degrees at most, the kit under the
+  pointer or the keyboard's focus turns to show the name on its back, and all of them do for a moment when the player
+  named on them changes (`showBacks`). Reduced motion hangs them still and makes a turn a cut. A locked kit is its own
+  design in the dark with a padlock, and never turns. Without WebGL each window shows a flat shirt instead. The wall
+  and the plate under it are size containers with breakpoints in em of the text size, as the Standings page's parts
+  are: the kits stand six in a row (a kit's window then as tall as lets the whole row show in a short window), three
+  by two, or two across on a phone. **The Team kit plate** under the wall says the kit worn, one line of help, and whose name and number the jerseys carry: the
+  players' dropdown between two slanted plates that step through the roster; the left and right arrows on a kit do the
+  same. The name on the backs stands at the wall's head (`#jersey-caption`). The page has no purple button of its own:
+  the docked way forward is the screen's one. In dev, `window.__kangsJerseys.measure()` gives each jersey's projected
+  box; `scripts/e2e/jerseys.mjs` checks the page with it.
 - **The Tryouts page** (`views/tryouts.js`, `css/tryouts.css`): a scouting board. A plate says what the team needs
   (its weakest starter, the rating its five are lowest in), then each tryout is a tile, a dark plate with cut corners
   like a Staff card: his player card, how he compares with the starter he would have to beat as a chip

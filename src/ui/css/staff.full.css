@@ -7,10 +7,14 @@
    foot is cut at the page's. Only with the room behind the page: high contrast and forced colours hide it (a11y.css),
    and the header and the page keep their own heights there. */
 @media (forced-colors: none) {
-  :root[data-mode='full']:not(.a11y-high-contrast) body[data-view='staff'] .page-head {
+  :root[data-mode='full']:not(.a11y-high-contrast)
+    body:is([data-view='staff'], [data-view='locker'])
+    .page-head {
     min-height: 190px;
   }
-  :root[data-mode='full']:not(.a11y-high-contrast) body[data-view='staff'] .content {
+  :root[data-mode='full']:not(.a11y-high-contrast)
+    body:is([data-view='staff'], [data-view='locker'])
+    .content {
     --so-page: 1010px;
     min-height: min(var(--so-page), calc(100dvh - var(--gb-h, 88px)));
   }

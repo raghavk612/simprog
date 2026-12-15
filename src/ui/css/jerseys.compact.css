@@ -1,0 +1,21 @@
+/* The Jerseys page on a phone (compact mode). Every selector starts with :root[data-mode='compact']; what both layouts
+   share is jerseys.css, whose containers already stand the kits two across upright and three sideways. Here only a
+   phone's tighter gaps and smaller names. */
+:root[data-mode='compact'] .jk-row {
+  gap: 16px;
+}
+:root[data-mode='compact'] .jk-grid {
+  gap: 10px;
+}
+:root[data-mode='compact'] .jk-plate {
+  padding: 8px 9px 11px;
+}
+:root[data-mode='compact'] .jk-name {
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .jk-now-name {
+  font-size: calc(28px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .jk-panel {
+  padding: 16px 14px 18px;
+}

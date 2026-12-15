@@ -596,11 +596,10 @@ export default {
     },
     streak: 'Série en cours : {{n}}.',
     locked: 'Verrouillé',
-    kitLabelLocked: '{{kit}}, verrouillé. {{how}}',
     unlockedTitle: 'Nouveau maillot débloqué',
     unlockedMsg: 'Le maillot {{kit}} est à vous. Choisissez-le dans Maillots, à la Boutique.',
     showcase:
-      'Six maillots exposés : domicile, extérieur et minuit en haut ; rétro, soirée des seniors et blackout en bas, verrouillés tant qu’ils ne sont pas gagnés. Utilisez les flèches gauche et droite pour changer le joueur dont le nom figure dessus.',
+      'Six maillots exposés : domicile, extérieur et minuit, puis rétro, soirée des seniors et blackout, verrouillés tant qu’ils ne sont pas gagnés. Utilisez les flèches gauche et droite pour changer le joueur dont le nom figure dessus.',
     jerseyPlayer: 'Nom et numéro sur les maillots',
     jerseyTip: 'Astuce : sélectionnez les maillots et appuyez sur ← ou → pour changer de joueur.',
     jerseyNow: 'Les maillots affichent maintenant {{num}} {{name}}.',
@@ -646,14 +645,13 @@ export default {
       seniornightNone: 'Ce calendrier n’a plus de match à domicile avant la phase finale.',
       blackout: 'La phase finale commence au match {{cut}} · vous en êtes au match {{n}}',
     },
-    pickHint:
-      'Cliquez sur un maillot pour le porter. Les maillots verrouillés indiquent comment les obtenir.',
-    wearing: 'Tenue : {{kit}}',
+    pickHint: 'Appuyez sur un maillot pour le porter. Pointez-en un pour voir le nom au dos.',
     mood: 'Humeur {{face}}, moral {{morale}}, énergie {{energy}}.',
+    wear: 'Porter',
+    worn: 'Porté',
+    unlocked: 'Débloqués',
   },
   locker: {
-    intro:
-      'Choisissez la tenue que portent vos joueurs dans le gymnase 3D. Renommez les joueurs depuis leur profil dans l’effectif.',
     title: 'Tenue de l’équipe',
     kits: 'Tenues',
     home: 'Violet domicile',

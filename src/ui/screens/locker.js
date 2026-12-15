@@ -14,14 +14,18 @@ import { render } from '../shell.js';
 import { show, confirmDialog } from '../dialogs.js';
 import { notify } from '../toast.js';
 import { syncPicker } from '../picker.js';
+import { kitSceneHtml } from '../views/kitScene.js';
 
-// Locker room (a break screen): the kits on rotating 3D jerseys, whose name is on them, and the captain.
-let jerseys = null; // the locker room showcase: one canvas, created on first use and moved into the page on each draw
+// Jerseys (a Shop page): the team store's wall behind the page (views/kitScene.js), the six kits as 3D jerseys on
+// their hangers, whose name is on them, and the captain. The page's one purple button is the docked way forward.
+const BACKS_MS = 1600; // how long the jerseys show their backs after the player named on them changes
+let jerseys = null; // the showcase: one canvas, created on first use and moved into the page on each draw
 let jerseysTried = false;
 let jerseyId = null; // whose name and number the jerseys show
 let captainPick = null; // the player picked in the captain list, before confirming
 export function locker() {
-  return `${header(t('nav.locker'), t('locker.intro'))}${lockerBody({ state, avatar, jerseyId, captainPick })}`;
+  const room = kitSceneHtml(import.meta.env.BASE_URL);
+  return `${room}${header(t('nav.locker'))}${lockerBody({ state, avatar, jerseyId, captainPick })}`;
 }
 // Wearing a kit: core kits always, special kits once the season has earned them (E.setKit refuses a locked one).
 export function wearKit(k) {
@@ -81,11 +85,13 @@ function unlockPopup(k) {
       </div>`,
   );
 }
-// Name and number on all the showcase jerseys. Only the textures are repainted; the player list's plate, the caption and the 3D scene are updated in place.
-export function applyJerseyPlayer() {
+// Name and number on all the showcase jerseys. Only the textures are repainted; the player list's plate, the caption
+// and the 3D scene are updated in place. `shown`: the coach has just chosen him, so the jerseys turn to show the name.
+export function applyJerseyPlayer(shown = false) {
   const p = jerseyWho(state, jerseyId);
   if (!p) return;
   jerseys?.setPlayer({ name: plateName(p), number: p.number });
+  if (shown) jerseys?.showBacks(BACKS_MS);
   syncPicker('jersey-player', p.id);
   const cap = $('#jersey-caption');
   if (cap) cap.innerHTML = `<b>${esc(p.number)}</b> ${esc(plateName(p))}`;
@@ -121,7 +127,7 @@ export function toggleCaptainPick(id) {
 export function setJerseyPlayer(id) {
   jerseyId = id;
   play('select');
-  applyJerseyPlayer();
+  applyJerseyPlayer(true);
 }
 export function stepJerseyPlayer(step) {
   const list = byNumber(state.players),
@@ -132,7 +138,7 @@ export function stepJerseyPlayer(step) {
     );
   jerseyId = list[(i + step + list.length) % list.length].id;
   play('select');
-  applyJerseyPlayer();
+  applyJerseyPlayer(true);
   announce(
     t('lk.jerseyNow', {
       num: jerseyWho(state, jerseyId).number,
@@ -140,22 +146,26 @@ export function stepJerseyPlayer(step) {
     }),
   );
 }
-// Reduced motion stops the jerseys turning.
+// Reduced motion: the jerseys hang still, and a turn to the back is a cut.
 export function setJerseyMotion(on) {
   jerseys?.setMotion(on);
 }
+// The showcase into the page render() has just drawn: the canvas over the wall of kits, a jersey in each kit's
+// window. The kit under the pointer or the keyboard's focus shows its back, and the left and right arrows on a kit
+// change the player named on them all.
 export function mountJerseys() {
   const box = $('#jersey-stage');
   if (!box) return;
   if (!jerseysTried) {
     jerseysTried = true;
-    jerseys = createJerseyShowcase({ onPick: wearKit });
+    jerseys = createJerseyShowcase();
     jerseys?.setMotion(!getA11y().reducedMotion);
     document.fonts?.ready.then(() => jerseys?.refreshFont());
     document.fonts
       ?.load(`400 100px ${SCRIPT_FONT}`)
       .then(() => jerseys?.refreshFont())
       .catch(() => {});
+    if (import.meta.env.DEV) window.__kangsJerseys = jerseys; // dev only, as window.__kangsArena: the e2e measures it
   }
   if (!jerseys) {
     box.classList.add('no-webgl');
@@ -165,30 +175,17 @@ export function mountJerseys() {
   jerseys.setKit(state.kit);
   applyJerseyPlayer();
   jerseys.mount(box);
+  const cards = [...box.querySelectorAll('.jk-card')],
+    kitAt = el => cards.indexOf(el?.closest?.('.jk-card') ?? null),
+    focused = () => kitAt(document.activeElement);
+  jerseys.focusKit(focused()); // render() has put the focus back on the kit just pressed
+  box.addEventListener('pointerover', e => jerseys.focusKit(kitAt(e.target)));
+  box.addEventListener('pointerleave', () => jerseys.focusKit(focused()));
+  box.addEventListener('focusin', e => jerseys.focusKit(kitAt(e.target)));
+  box.addEventListener('focusout', () => jerseys.focusKit(-1));
   box.addEventListener('keydown', e => {
-    if (
-      (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') ||
-      e.target !== box ||
-      e.ctrlKey ||
-      e.metaKey ||
-      e.altKey
-    )
-      return;
+    if ((e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
     stepJerseyPlayer(e.key === 'ArrowRight' ? 1 : -1);
-  });
-  const group = $('.kit-options');
-  group?.addEventListener('focusin', e => {
-    const i = [...group.querySelectorAll('button')].indexOf(e.target.closest('button'));
-    jerseys.focusKit(i);
-  });
-  group?.addEventListener('focusout', () => jerseys.focusKit(-1));
-  group?.addEventListener('keydown', e => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    const b = [...group.querySelectorAll('button')],
-      i = b.indexOf(document.activeElement);
-    if (i < 0) return;
-    e.preventDefault();
-    b[(i + (e.key === 'ArrowRight' ? 1 : b.length - 1)) % b.length].focus();
   });
 }

@@ -4,7 +4,9 @@
 // the live game's two rows are dropdown triggers too, side by side, so its controls stay close under the gym. A choice
 // must change what the select changed: the save, the page, the stored settings.
 const DESKTOP = [1440, 900];
-const SHORT = [1100, 620]; // a window with little room under the Jerseys trigger
+// The Jerseys trigger stands in the Team kit plate, under the wall of kits (about 850px down a laptop's page):
+const TALL = [1440, 1200]; // a window with room for the list under it
+const SHORT = [1100, 900]; // one with little room under it, and the trigger in view without scrolling
 const ROOM_BELOW_PX = 320; // how much taller that window grows, so the list fits under the trigger
 const PHONE = [390, 844];
 const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
@@ -651,7 +653,7 @@ export const scenarios = [
   },
   {
     name: 'picker: the Jerseys player list opens under its trigger, takes the arrows, Home, End and typeahead, and Esc closes it with focus back',
-    viewport: DESKTOP,
+    viewport: TALL,
     save: 'mid',
     settings: MOVING,
     run: async (page, h) => {
@@ -767,6 +769,7 @@ export const scenarios = [
       await page.setViewportSize({ width, height: height + ROOM_BELOW_PX });
       await page.waitForFunction(h => innerHeight === h, height + ROOM_BELOW_PX);
       await page.evaluate(frames);
+      await h.idle(); // placed under the trigger, the panel drops in again
       const taller = await page.evaluate(listNow, 'jersey-player');
       h.check(
         taller.popOpen && taller.onScreen,
