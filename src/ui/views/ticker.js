@@ -94,7 +94,7 @@ function resultItem(s) {
     away = rows(s.schedule)[r.week]?.home === false;
   return item(
     'result',
-    `${r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)} ${away ? t('data.at') : t('data.vs')} ${r.opponent}`,
+    `${r.forfeit ? t('ticker.forfeit', figures) : r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)} ${away ? t('data.at') : t('data.vs')} ${r.opponent}`,
   );
 }
 // "Won 3 in a row": how many of the latest results in a row ended the way the last one did.

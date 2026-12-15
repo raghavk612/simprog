@@ -49,6 +49,7 @@ import {
 } from './postgame.js';
 import {
   tipOff,
+  forfeitGame,
   timeoutCalled,
   toggleWatch,
   nextPlay,
@@ -316,6 +317,14 @@ const SEASON_ACTIONS = {
   'start-match': () => {
     noteWeek(state);
     tipOff();
+  },
+  // A forfeit cannot be taken back, and on a phone its button is docked away from the plate that explains it: ask.
+  'forfeit-game': async () => {
+    const opp = E.opponent(state).opponent;
+    if (!(await confirmDialog(t('confirm.forfeit', { opp }), { yes: t('game.forfeit'), danger: true })))
+      return false;
+    noteWeek(state);
+    forfeitGame();
   },
   auto: () => toggleWatch(),
   huddle: el => {

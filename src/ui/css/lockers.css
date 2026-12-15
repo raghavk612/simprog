@@ -275,6 +275,7 @@ body[data-view='lockers'] .g-way > .primary::after {
   gap: 0.5em;
 }
 .lr-spark-foot > b {
+  color: var(--art-ink); /* the room is dark in both themes: never the page's ink */
   font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
 }
 .lr-delta {

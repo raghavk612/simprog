@@ -36,6 +36,7 @@ function recordsOf(s) {
 //           oldest first, true for a win; null where the save cannot tell them), `move` (places gained since last
 //           week, negative for lost; null where that is not known) and its crest (`logo`, or `letters` to show).
 //   before  the schools in last week's order, or null: before the second game there is no table to have moved from.
+//   forfeits  how many of the Kangs' losses were forfeits (the table's note says so)
 //   key     changes when the table does (the season and the games played), for what plays once per change.
 export function leagueModel(s) {
   const history = leagueHistory(s),
@@ -47,6 +48,7 @@ export function leagueModel(s) {
   return {
     key: `${s.seed0 ?? ''}:${s.level ?? ''}:${results.length}`,
     before: lastWeek ? lastWeek.map(r => r.name) : null,
+    forfeits: results.filter(r => r.forfeit).length,
     rows: rows.map(r => {
       const games = r.you ? own : history?.games[r.name];
       return {
@@ -154,6 +156,7 @@ export function leagueTableHtml(model, ctx) {
           ${model.rows.map(r => rowHtml(r, ctx)).join('')}
         </tbody>
       </table>
+      ${model.forfeits ? `<p class="lg-note">${counted('standings.forfeits', model.forfeits, { n: formatNumber(model.forfeits) })}</p>` : ''}
     </section>`;
 }
 

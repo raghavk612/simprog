@@ -73,15 +73,22 @@ test('made and missed shots add up to the box score, game after game', () => {
   }
 });
 
+const OVERTIME_SEARCH = 200; // seeds tried for a game that goes to overtime (about one game in twenty does)
 test('the margin graph has one point per possession, overtime included', () => {
-  // seed 16 goes to overtime (69 possessions)
-  for (const seed of [3, 11, 16, 29, 47]) {
+  // Five seeds, and the first seed whose game goes to overtime: which seed that is depends on the opponent's rating,
+  // so on the schedule and its real scores, and it is searched for rather than named (it was 16 on a 12-game schedule).
+  const overtime = Array.from({ length: OVERTIME_SEARCH }, (_, i) => i + 1).find(seed => {
+    const s = newGame(seed);
+    return playOut(s).events.length > E.RULES.regulation;
+  });
+  assert.ok(overtime, `an overtime game among the first ${OVERTIME_SEARCH} seeds`);
+  for (const seed of [3, 11, 16, 29, 47, overtime]) {
     const s = newGame(seed),
       m = playOut(s),
       r = s.results.at(-1),
       { margin } = C.readChart(r.chart);
     assert.equal(margin.length, m.events.length);
-    if (seed === 16) assert.ok(m.events.length > E.RULES.regulation, 'an overtime game');
+    if (seed === overtime) assert.ok(m.events.length > E.RULES.regulation, 'an overtime game');
     assert.equal(margin.at(-1), r.home - r.away);
     m.events.forEach((e, i) => assert.equal(margin[i], e.home - e.visitor));
     const svg = marginSvg(margin, 'label'),

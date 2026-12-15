@@ -121,7 +121,7 @@ test('every key built at run time resolves to a string for each value it can tak
   for (const v of ['perimeter', 'paint', 'transition']) need.push(`style.${v}`, `game.advice.${v}`);
   // Game day before tip-off: what tipping off skips (E.tipoffSkips), why it is blocked, the energy and morale words.
   for (const v of ['pre', 'mid', 'playoff']) need.push(`game.skip.${v}`);
-  for (const v of ['inbox', 'lineup']) need.push(`game.blocked.${v}`);
+  for (const v of ['inbox', 'lineup', 'short']) need.push(`game.blocked.${v}`);
   for (const v of ['low', 'medium', 'high']) need.push(`game.strengthLevel.${v}`);
   for (const v of ['favoured', 'even', 'underdog']) need.push(`game.odds.${v}`); // matchupLevel()
   for (const v of ['balanced', 'zone', 'pressure', 'perimeter']) need.push(`tactic.${v}`);
@@ -261,8 +261,21 @@ test('every key built at run time resolves to a string for each value it can tak
     need.push(`hb.tabs.${v}`);
   for (const u of UPGRADES)
     need.push(`upg.${u.key}.name`, `upg.${u.key}.fx`, `upg.${u.key}.big`, `upg.${u.key}.unit`);
-  for (const v of ['finished', 'live', 'inbox', 'press', 'issues', 'practice', 'scout', 'lineup', 'tipoff'])
+  for (const v of [
+    'finished',
+    'live',
+    'inbox',
+    'press',
+    'short',
+    'forfeit',
+    'issues',
+    'practice',
+    'scout',
+    'lineup',
+    'tipoff',
+  ])
     need.push(`nudge.btn.${v}`); // the button on Home's next step
+  for (const v of ['short', 'forfeit']) need.push(`flow.now.${v}`); // and its sentence, with fewer than five who may play
   for (const v of ['upgrade', 'budget']) need.push(`log.${v}`);
   need.push('toast.titles.upgrade', 'toast.titles.gear');
   for (const v of ['shooting', 'bond', 'defense', 'recovery', 'study'])
@@ -271,7 +284,8 @@ test('every key built at run time resolves to a string for each value it can tak
   for (const v of ['auto', 'player']) need.push(`stage.${v}`);
   for (const v of ['ins', 'mid', 'tpt', 'perd', 'insd']) need.push(`rv.${v}`, `rv.${v}T`);
   for (const v of [0, 1, 2, 3]) need.push(`bracket.round.${v}`);
-  for (const v of ['won', 'lost', 'next', 'upcoming', 'out', 'missed']) need.push(`bracket.status.${v}`);
+  for (const v of ['won', 'lost', 'forfeit', 'next', 'upcoming', 'out', 'missed'])
+    need.push(`bracket.status.${v}`);
   for (const v of ['mvp', 'defense', 'improved', 'pog']) need.push(`report.award.${v}`, `report.value.${v}`);
   for (const v of ['wins', 'postseason', 'development', 'academics', 'chemistry'])
     need.push(`report.parts.${v}`);

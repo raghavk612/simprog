@@ -16,7 +16,8 @@
 //   --themes=dark,light,hc   # hc is high contrast, where text needs 7:1 (large text 4.5:1) rather than 4.5:1 (3:1)
 //   --langs=es,ja,hi         # any of the game's languages
 //   --ts=1.8                 # the text size setting, 0.7 to 1.8
-//   --saves=pre,full         # which saves (scripts/fixtures.mjs): pre, mid, live, finished, full, hurt, rich
+//   --saves=pre,full         # which saves (scripts/fixtures.mjs): pre, mid, live, finished, full, hurt, rich,
+//                            # grades, short, forfeit
 //   --views=home,roster      # only these pages; the title screen's form and the dialogs are then left out
 //
 // It starts its own Vite server and builds its saves from the engine, so nothing needs to be running. It drives

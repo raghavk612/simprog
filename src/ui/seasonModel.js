@@ -22,7 +22,9 @@ export function seasonStrip(s) {
       home: next ? null : !!g.home,
       date: next ? null : g.date,
       status: track[i],
-      result: r ? { won: r.won, for: r.home, against: r.away } : null,
+      result: r
+        ? { won: r.won, for: r.home, against: r.away, ...(r.forfeit ? { forfeit: true } : {}) }
+        : null,
     };
   });
 }
@@ -72,6 +74,7 @@ export function railModel(s, v) {
           for: r.home,
           against: r.away,
           date: r.date,
+          ...(r.forfeit ? { forfeit: true } : {}),
         }
       : null;
   let top = null;
