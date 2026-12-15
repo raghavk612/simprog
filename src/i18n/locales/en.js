@@ -246,7 +246,6 @@ export default {
     planP2: 'Every unlocked session is recorded in your decision trail and postgame breakdown.',
     used: 'Used this week',
     pick: 'Pick a session below',
-    planned: '{{n}} / {{cap}} planned',
     start: 'Start practice',
     startOne: 'Start practice: 1 drill',
     startMany: 'Start practice: {{n}} drills',
@@ -2120,7 +2119,6 @@ export default {
     filmDone: 'Film studied',
     practiceDone: 'Practice done',
     allPlanned: 'All slots are planned',
-    pickFirst: 'Play at least one session into a day.',
     seasonOver: 'The season is over.',
     clinicDesc: 'Your players coach local kids for a morning. It funds the program and grows the crowd.',
     filmFree: 'Free with the Film room',
@@ -2171,7 +2169,6 @@ export default {
     mods: 'Active modifiers',
     none: 'No press or inbox modifiers are active.',
     travel: 'Away game: travel costs {{n}} tokens.',
-    homeGame: 'Home game: no travel cost.',
     model: 'How the model works',
   },
   model: {
@@ -2298,7 +2295,8 @@ export default {
       counter: 'Their shot chance {{n}} pp',
       steals: 'About {{n}} more steals a game',
       clock: 'Their possessions run {{n}} s longer',
-      plain: 'Changes the moves you run, not the odds',
+      plain: 'Changes the moves you run',
+      unscouted: 'Scout them to see what it counters',
     },
   },
   gameplan: {

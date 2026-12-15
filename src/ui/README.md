@@ -223,14 +223,16 @@ write templates over as many lines as you like. Put text from the save or the da
 - **Game day's way forward** (`views/tipoff.js`, `screens/game.js`): Tip off is the screen's one purple plate
   whenever a five can start, never greyed out. While steps remain (unused prep days, the press room, a break) a gold
   tab on it lists what tipping off skips (the button's `aria-describedby`) and pressing it asks first
-  (`confirmTipOff`: "Tip off anyway", or "Back to prep", which opens Prep; the judge demo never asks). With nothing
-  left it carries a gold edge that a light crosses once (`playOnce`; reduced motion keeps the edge alone). The steps
+  (`confirmTipOff`: "Tip off anyway", or "Back to prep", which opens Prep, while Escape only closes the question:
+  `confirmDialog`'s `detail` option says which; the judge demo never asks). With nothing
+  left it carries a gold edge that a light crosses once (`playOnce` with a glint class; reduced motion, Fewer flashes,
+  high contrast and forced colours keep the edge alone). The steps
   are the "Before tip-off" chips, small secondaries that go to their step. When the game cannot tip off (the inbox, a
   lineup problem), what unblocks it is the purple button and Tip off is off with its reason; a short roster keeps the
   forfeit's rules (`views/gradeWatch.js`).
 - **Prep's foot** (`prepPlan.js prepHero`, `views/prepBoard.js`): one hero plate, Run the week whenever it can run,
   otherwise the week's actual next step, with the board's hint as the one line under it (its description while it is
-  off). Suggested plan, Go to the game and the next step (while Run the week leads in its place) are small
+  off); under another step's plate the line says that step comes first, never how to play a card. Suggested plan, Go to the game and the next step (while Run the week leads in its place) are small
   secondaries. With nothing placed the next open day and the playable cards carry a gold edge (`.pb-empty`), and the
   week's fourth plate is the game with the energy the plan would tip off at.
 - **A page's header:** start the page with `header(title, subLine)` (`markup.js`). Every page has the Locker room's

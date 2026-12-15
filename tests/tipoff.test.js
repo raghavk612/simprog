@@ -13,6 +13,7 @@ import {
   beforeHtml,
   planEffect,
   planPreview,
+  planSlots,
 } from '../src/ui/views/tipoff.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
@@ -181,7 +182,7 @@ test('a system’s effect: the counter only once scouted, pressure’s steals, t
   const steals = planEffect(s, 'tactic', 'pressure').notes.find(n => n.id === 'steals');
   assert.equal(steals.n, Math.round((E.PLAN_FX.pressSteal - E.PLAN_FX.steal) * E.RULES.regulation));
   assert.ok(planEffect(s, 'tactic', 'zone').notes.some(n => n.id === 'clock' && n.n === E.TUNING.packed));
-  assert.deepEqual(planEffect(s, 'tactic', 'nope'), { drain: null, notes: [] });
+  assert.deepEqual(planEffect(s, 'tactic', 'nope'), { drain: null, notes: [], unknown: false });
 });
 test('a card’s preview names the Ready plate’s slots: the drain and its ghost for a tempo, a line for a system', () => {
   const s = week(),
@@ -192,4 +193,63 @@ test('a card’s preview names the Ready plate’s slots: the drain and its ghos
   assert.match(fast.drainBar, /^inset\(0 [\d.]+% 0 [\d.]+%\)$/);
   assert.deepEqual(Object.keys(press), ['plan']);
   assert.ok(press.plan.length > 0);
+});
+
+// ---- Fix round 1 ----
+
+// The visitors' shot factor the engine itself records for a system, on a game it plays: the first visitors' play of the
+// first possession. Read from the play, so the test holds the preview to the engine's rule, whatever its formula.
+const visitorsTactics = (s, tactic) => {
+  const g = structuredClone(s);
+  E.startMatch(g);
+  g.match.tactic = tactic;
+  const play = E.possession(g).plays.find(p => p.team === 'away');
+  return play.impacts.tactics;
+};
+test('an unscouted counter: the engine applies it, so the preview never says the plan leaves the odds alone', () => {
+  const s = week(),
+    counter = E.COUNTER[E.opponent(s).style],
+    other = ['balanced', 'zone', 'pressure', 'perimeter'].find(k => k !== counter);
+  assert.equal(s.scouted, false);
+  const applied = visitorsTactics(s, counter);
+  assert.ok(applied < 0, `the engine takes the counter off their shots unscouted (${applied})`);
+  assert.equal(visitorsTactics(s, other), 0, 'and nothing for another system');
+  for (const key of ['balanced', 'zone', 'pressure', 'perimeter']) {
+    const line = planSlots(s, 'tactic', key).plan;
+    assert.ok(
+      line.includes(t('gameday.fx.unscouted')),
+      `${key}: says scouting shows what it counters (“${line}”)`,
+    );
+    assert.ok(!/odds/i.test(line), `${key}: denies nothing (“${line}”)`);
+  }
+  // nothing gives away which system is the counter before scouting
+  assert.equal(
+    planEffect(s, 'tactic', counter).notes.some(n => n.id === 'counter'),
+    false,
+  );
+  assert.equal(planEffect(s, 'tactic', counter).unknown, true);
+  // scouted, the counter's line carries the engine's own figure, and no other system's does
+  s.scouted = true;
+  const note = planEffect(s, 'tactic', counter).notes.find(n => n.id === 'counter');
+  assert.equal(note.n, applied, 'the figure is the one the engine recorded');
+  assert.ok(!planSlots(s, 'tactic', counter).plan.includes(t('gameday.fx.unscouted')));
+  assert.equal(
+    planEffect(s, 'tactic', other).notes.some(n => n.id === 'counter'),
+    false,
+  );
+  assert.equal(planEffect(s, 'tactic', other).unknown, false);
+});
+test('no plan line says the plan changes nothing: the plain line only says the moves change', () => {
+  assert.ok(!/odds|nothing|no change/i.test(t('gameday.fx.plain')), t('gameday.fx.plain'));
+});
+test('the lineup chip is not done while the inbox hides a lineup problem', () => {
+  const s = week();
+  s.players.find(p => p.starter).injury = 2;
+  s.pendingEvent = { id: 'x' };
+  const m = tipoffModel(s);
+  assert.equal(m.blocked, 'inbox', 'the inbox is what blocks tip-off');
+  assert.equal(step(m, 'lineup').done, false, 'and the lineup still has its problem');
+  const fine = week();
+  fine.pendingEvent = { id: 'x' };
+  assert.equal(step(tipoffModel(fine), 'lineup').done, true);
 });

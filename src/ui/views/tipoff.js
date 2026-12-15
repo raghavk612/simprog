@@ -19,6 +19,17 @@ export const TIP_WHY_ID = 'tipoff-why';
 //   ready    nothing is left to do: the plate gets its gold edge
 //   steps    the chips, in order: { id, done, view | action } and for prep { n, total } (days used of the week's),
 //            for a break { break }. A done step with nowhere to go has neither a view nor an action.
+// The lineup can start as it stands. Asked of the engine directly: tipoffSkips names one reason only, so a pending
+// inbox would hide a lineup problem behind it.
+function lineupFine(s) {
+  if (E.shortRoster(s) || E.lineupIssues(s).length) return false;
+  try {
+    E.validateLineup(s);
+    return true;
+  } catch {
+    return false;
+  }
+}
 export function tipoffModel(s) {
   const { blocked, skips } = E.tipoffSkips(s),
     pause = E.breakDue(s),
@@ -27,7 +38,7 @@ export function tipoffModel(s) {
   const steps = [
     s.pendingEvent ? { id: 'inbox', done: false, action: 'inbox-open' } : null,
     pause ? { id: 'break', break: pause, done: false, view: 'recruit' } : null,
-    { id: 'lineup', done: !['short', 'issues', 'lineup'].includes(blocked), view: 'roster' },
+    { id: 'lineup', done: lineupFine(s), view: 'roster' },
     { id: 'plan', done: true, action: 'gd-plan' },
     { id: 'prep', done: s.actions <= 0, n: E.PREP_SLOTS - s.actions, total: E.PREP_SLOTS, view: 'practice' },
     last && !last.forfeit
@@ -54,23 +65,31 @@ export const skipWords = skips =>
 //   notes   a system: { id: 'counter', n } (points off the visitors' shot chance; only once they are scouted, as the
 //           card's badge), { id: 'steals', n } (more a game under pressure), { id: 'clock', n } (seconds a zone adds
 //           to their possessions)
+//   unknown a system before the opponent is scouted: the engine applies the counter either way, so any system may be
+//           it, and the notes cannot say which. The line then says so and never that nothing changes.
 export function planEffect(s, kind, key) {
   const games = E.RULES.regulation;
   if (kind === 'pace' && Object.hasOwn(E.PLAN_FX.drain, key))
-    return { drain: Math.round(games * E.PLAN_FX.drain[key]), notes: [] };
-  if (kind !== 'tactic') return { drain: null, notes: [] };
+    return { drain: Math.round(games * E.PLAN_FX.drain[key]), notes: [], unknown: false };
+  if (kind !== 'tactic' || !Object.hasOwn(SYSTEM_NOTES, key))
+    return { drain: null, notes: [], unknown: false };
   const counters = s.scouted && E.COUNTER[E.opponent(s).style] === key;
   return {
     drain: null,
     notes: [
       counters ? { id: 'counter', n: -E.PLAN_FX.counter * FULL } : null,
-      key === 'pressure'
-        ? { id: 'steals', n: Math.round((E.PLAN_FX.pressSteal - E.PLAN_FX.steal) * games) }
-        : null,
-      key === 'zone' ? { id: 'clock', n: E.TUNING.packed } : null,
+      ...SYSTEM_NOTES[key](games),
     ].filter(Boolean),
+    unknown: !s.scouted,
   };
 }
+// What each system changes whoever the opponent is.
+const SYSTEM_NOTES = {
+  balanced: () => [],
+  perimeter: () => [],
+  pressure: games => [{ id: 'steals', n: Math.round((E.PLAN_FX.pressSteal - E.PLAN_FX.steal) * games) }],
+  zone: () => [{ id: 'clock', n: E.TUNING.packed }],
+};
 const signed = n => `${n > 0 ? '+' : '−'}${formatNumber(Math.abs(Math.round(n * 10) / 10))}`;
 const noteText = x => t(`gameday.fx.${x.id}`, { n: x.id === 'counter' ? signed(x.n) : formatNumber(x.n) });
 // The Ready plate's slots for one card: a tempo fills `drain` (its words) and `drainBar` (the striped piece at the end
@@ -85,8 +104,10 @@ export function planSlots(s, kind, key) {
       drainBar: ghostClip(energy - lost, energy),
     };
   }
-  if (kind !== 'tactic' || !fx.notes) return {};
-  return { plan: fx.notes.length ? fx.notes.map(noteText).join(' · ') : t('gameday.fx.plain') };
+  if (kind !== 'tactic') return {};
+  // before scouting, what it counters is not known: said after its own notes, or in the plain line's place
+  const parts = [...fx.notes.map(noteText), fx.unknown ? t('gameday.fx.unscouted') : ''].filter(Boolean);
+  return { plan: parts.length ? parts.join(' · ') : t('gameday.fx.plain') };
 }
 // The same as a card's data-pv-src value.
 export const planPreview = (s, kind, key) => packPreview(planSlots(s, kind, key));
@@ -121,8 +142,9 @@ export const beforeHtml = m => html`
 
 // Tip off, the screen's one purple plate, whenever the game can be played ('' when it is blocked: the screen then
 // shows what unblocks it). While steps remain, a gold tab on it says what tipping off skips, and is the button's
-// description; with nothing left it carries a gold edge (the screen plays a light across it once: TIP_SWEEP).
-export const TIP_SWEEP = 'gd-tip-sweep';
+// description; with nothing left it carries a gold edge (the screen plays a light across it once: TIP_GLINT, a glint,
+// so Fewer flashes leaves it out).
+export const TIP_GLINT = 'gd-tip-glint';
 export function tipHeroHtml(m) {
   if (m.blocked) return '';
   const tab = m.ask

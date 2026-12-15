@@ -191,3 +191,29 @@ test('focus is not sent to an opener that has left the page, nor taken when the 
     await b.answer;
     assert.equal(page.doc.activeElement, other);
   }));
+
+// With `detail` a caller hears how it was answered; without it every caller gets the boolean it always has.
+for (const [how, expected] of [
+  ['yes', 'yes'],
+  ['no', 'no'],
+  ['backdrop', 'dismiss'],
+  ['Escape', 'dismiss'],
+]) {
+  test(`with detail, a confirm answered by ${how} resolves '${expected}'`, () =>
+    withPage(async page => {
+      page.element().focus();
+      const answer = confirmDialog('Tip off?', { detail: true }),
+        d = page.dialogs.at(-1);
+      if (how === 'Escape') d.dispatch('cancel');
+      else press(d, how);
+      assert.equal(await answer, expected);
+    }));
+}
+test('with detail, a confirm shut by anything else resolves dismiss', () =>
+  withPage(async page => {
+    page.element().focus();
+    const answer = confirmDialog('Tip off?', { detail: true }),
+      d = page.dialogs.at(-1);
+    d.dispatch('close');
+    assert.equal(await answer, 'dismiss');
+  }));

@@ -428,3 +428,35 @@ test('the foot: the hero with the hint as its one line, then the small plates', 
   assert.ok(foot.indexOf('plan-suggest') < foot.indexOf('prep-go'), 'the one-click plans, then the rest');
   assert.equal(h.match(/class="primary/g).length, 1);
 });
+
+// ---- Fix round 1 ----
+test('when another step is the hero its line says that step comes first, never how to play a card', () => {
+  const s = week(),
+    none = [null, null, null],
+    step = boardHtml(s, none, { ...ctx, stepFirst: true }),
+    line = h => /<p class="pb-hint" id="pb-hint">([\s\S]*?)<\/p>/.exec(h)[1];
+  assert.equal(line(step), t('prep.afterStep'));
+  assert.ok(!step.includes(t('prep.hintPlay', { n: 1 })) && !step.includes(t('prep.hintTouch')));
+  assert.ok(
+    line(boardHtml(s, none, ctx)).includes(t('prep.hintPlay', { n: 1 })),
+    'Run the week keeps the hint',
+  );
+  // a locked board's reason agrees with the step, so it stays
+  const live = week();
+  live.match = { possession: 1 };
+  assert.equal(line(boardHtml(live, none, { ...ctx, stepFirst: true })), t('notify.finishFirst'));
+});
+test('a phone squares Day 3\u2019s end only when the game plate follows it: with none, Day 3 is the last child already', () => {
+  const css = fs.readFileSync(new URL('../src/ui/css/prep.compact.css', import.meta.url), 'utf8'),
+    rules = [...css.matchAll(/([^{}]*nth-last-child\(2\)[^{}]*)\{/g)].map(m => m[1].trim());
+  assert.ok(rules.length > 0);
+  for (const sel of rules)
+    assert.match(sel, /\.pb-days:has\(> \.pb-game\) > \.pb-day:nth-last-child\(2\)/, sel);
+  const over = week();
+  over.finished = true;
+  assert.doesNotMatch(
+    boardHtml(over, [null, null, null], ctx),
+    /class="pb-game/,
+    'a finished season has no game plate',
+  );
+});

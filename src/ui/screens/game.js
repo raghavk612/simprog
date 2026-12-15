@@ -24,9 +24,9 @@ import { show, confirmDialog } from '../dialogs.js';
 import { app, arena } from '../page.js';
 import { goByHand, render, stage } from '../shell.js';
 import { avatar } from '../avatar.js';
-import { playOnce } from '../uiMotion.js';
+import { playOnce, plainEdges } from '../uiMotion.js';
 import { gamedayHtml, startingPlan, TACTICS, PACES } from '../views/gameday.js';
-import { tipoffModel, tipHeroHtml, skipWords, TIP_WHY_ID, TIP_SWEEP } from '../views/tipoff.js';
+import { tipoffModel, tipHeroHtml, skipWords, TIP_WHY_ID, TIP_GLINT } from '../views/tipoff.js';
 import { boxTable as boxView } from '../views/boxScore.js';
 import { bugModel, bugNight, bugRecord } from '../views/scoreBug.js';
 import { fastBarHtml } from '../views/fastBar.js';
@@ -290,8 +290,10 @@ function tipoffAction(lineupBad, arrive) {
         ${step.id === 'forfeit' ? '' : forfeit('secondary')}
       </div>`;
   }
-  // the light crosses the edge once this draw is on the page; any input ends it (uiMotion.js playOnce)
-  if (sweep) queueMicrotask(() => playOnce(app.querySelector('.gd-tip-edge'), TIP_SWEEP));
+  // the light crosses the edge once this draw is on the page; any input ends it, and reduced motion and Fewer flashes
+  // never start it (uiMotion.js playOnce: the class is a glint). No light runs round a rim in high contrast or forced
+  // colours (plainEdges).
+  if (sweep && !plainEdges()) queueMicrotask(() => playOnce(app.querySelector('.gd-tip-edge'), TIP_GLINT));
   if (!m.blocked) return `<div class="tipoff-action">${tipHeroHtml(m)}</div>`;
   const primary =
     step.id === 'issues'
@@ -313,23 +315,19 @@ function tipoffAction(lineupBad, arrive) {
 }
 // Tip off was pressed: true when the game should start. While tipping off would skip something it asks first, naming
 // what; "Back to prep" (offered while a prep day is left) opens Prep, and Escape or the backdrop only closes the
-// question. The judge demo never asks: its guide has said what comes next, and it runs on a clock.
+// question (confirm.js says which, with `detail`). The judge demo never asks: its guide has said what comes next, and
+// it runs on a clock.
 export async function confirmTipOff() {
   const m = tipoffModel(state);
   if (!m.ask || demo) return true;
   const prepLeft = m.skips.some(x => x.id === 'slots');
-  let back = false;
-  const heard = e => {
-    if (e.target.closest?.('.confirm-dlg [data-no]')) back = true;
-  };
-  document.addEventListener('click', heard, true);
-  const yes = await confirmDialog(t('game.skips', { list: skipWords(m.skips) }), {
+  const answer = await confirmDialog(t('game.skips', { list: skipWords(m.skips) }), {
     yes: t('game.tipAnyway'),
     no: prepLeft ? t('game.backToPrep') : t('confirm.no'),
+    detail: true,
   });
-  document.removeEventListener('click', heard, true);
-  if (!yes && back && prepLeft) goByHand('practice');
-  return yes;
+  if (answer === 'no' && prepLeft) goByHand('practice');
+  return answer === 'yes';
 }
 // The "Plan" chip: the focus goes to the system that is picked, which scrolls the plan into view on a phone.
 export const focusPlan = () =>

@@ -319,7 +319,6 @@ export default {
       'Ogni sessione sbloccata viene registrata nel tuo diario delle decisioni e nell’analisi post-partita.',
     used: 'Usato questa settimana',
     pick: 'Scegli una sessione qui sotto',
-    planned: '{{n}} / {{cap}} pianificati',
     start: 'Inizia l’allenamento',
     startOne: 'Inizia l’allenamento: 1 esercizio',
     startMany: 'Inizia l’allenamento: {{n}} esercizi',
@@ -2356,7 +2355,6 @@ export default {
     filmDone: 'Video studiato',
     practiceDone: 'Allenamento fatto',
     allPlanned: 'Tutti gli slot sono pianificati',
-    pickFirst: 'Gioca almeno una sessione in un giorno.',
     seasonOver: 'La stagione è finita.',
     clinicDesc:
       'I tuoi giocatori allenano i ragazzi del quartiere per una mattina. Finanzia il programma e porta pubblico.',
@@ -2409,7 +2407,6 @@ export default {
     mods: 'Modificatori attivi',
     none: 'Nessun modificatore da stampa o casella attivo.',
     travel: 'Trasferta: il viaggio costa {{n}} gettoni.',
-    homeGame: 'Partita in casa: nessun costo di trasferta.',
     model: 'Come funziona il modello',
   },
   model: {
@@ -2537,7 +2534,8 @@ export default {
       counter: 'La loro percentuale al tiro {{n}} pp',
       steals: 'Circa {{n}} palle rubate in più a partita',
       clock: 'I loro possessi durano {{n}} s in più',
-      plain: 'Cambia le giocate, non le probabilità',
+      plain: 'Cambia le giocate che fai',
+      unscouted: 'Osservali per vedere cosa contrasta',
     },
   },
   gameplan: {

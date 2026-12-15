@@ -116,7 +116,7 @@ export function practice() {
   return html`
     ${game ? header(t('prep.title', { opp: esc(opp) }), gameLine(game)) : header(t('nav.practice'))}
     ${runNow() ? '' : gradeWatchHtml(state)}
-    ${boardHtml(state, slots, { opp, run: runNow(), last: lastRun, hero, more })}`;
+    ${boardHtml(state, slots, { opp, run: runNow(), last: lastRun, hero, more, stepFirst: way.kind === 'step' })}`;
 }
 
 // ---- Playing a card and taking one back ----

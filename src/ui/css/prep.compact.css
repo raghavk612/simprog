@@ -27,7 +27,8 @@
 :root[data-mode='compact'] .pb-days:has(> .pb-game) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-:root[data-mode='compact'] .pb-day:nth-last-child(2) {
+/* Day 3 then ends the row (when there is no game plate, it is the last child and prep.css squares it already). */
+:root[data-mode='compact'] .pb-days:has(> .pb-game) > .pb-day:nth-last-child(2) {
   --kr: 0;
 }
 /* A turn of the phone must not rebuild the list's box, or the browser forgets the card it was snapped to. The page's

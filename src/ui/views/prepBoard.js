@@ -259,11 +259,14 @@ function metersHtml(m) {
 // What to do next, under the days: why the board is locked, play a card into the next open day, or take one back.
 // How a card is played is said twice, for a mouse and keys and for a finger; prep.css shows the one that fits the
 // layout mode.
-function hintHtml(m) {
+// When another step is the hero (`stepFirst`), the line is that step's: it comes first. How to play a card would tell
+// the coach to do something other than the plate above it.
+function hintHtml(m, stepFirst = false) {
   const stop = m.days.find(d => d.state === 'locked');
   if (stop) return why(stop.reason);
   if (m.days.some(d => d.state === 'running')) return '';
   if (m.cap === 0) return t('prep.hintDone');
+  if (stepFirst) return t('prep.afterStep');
   const planned = m.days.filter(d => d.state === 'filled').length,
     next = m.days.find(d => d.state === 'next');
   if (planned) return t('prep.hintPlanned', { n: planned, cap: m.cap });
@@ -308,14 +311,18 @@ function gameHtml(s, m) {
 // purple plate screens/prep.js builds (Run the week, or the week's actual next step), and `more`, the small plates that
 // go beside the one-click plans (Go to the game, the next step). The foot is the hero with one line under it, which
 // says what to do next or why the week can't run yet (it is the hero's description while that is off), then the small
-// plates. The sessions come first in the page and the days after them, so the keyboard goes pick, check, run; prep.css
+// plates. `stepFirst` says the hero is another step, so the line is about that step (hintHtml). The sessions come first in the page and the days after them, so the keyboard goes pick, check, run; prep.css
 // draws the days on top. The sessions scroll inside themselves on a phone, and render() keeps that scroll
 // (data-keep-scroll). The keys tag is for the eye only: each card's name has its own key. The board is the preview's
 // scope: a card under the pointer shows what it would change in the meters (preview.js).
 export const HINT_ID = 'pb-hint';
-export function boardHtml(s, slots, { opp = '', run = null, last = null, hero = '', more = '' } = {}) {
+export function boardHtml(
+  s,
+  slots,
+  { opp = '', run = null, last = null, hero = '', more = '', stepFirst = false } = {},
+) {
   const m = boardModel(s, slots, { run, last }),
-    hint = hintHtml(m),
+    hint = hintHtml(m, stepFirst),
     fills = fillsHtml(s, slots, m),
     keys = m.locked ? '' : ` <span class="pb-keys" aria-hidden="true">${t('prep.keys')}</span>`,
     cls = ['pb', m.locked && 'pb-locked', m.full && 'pb-full', m.empty && 'pb-empty']

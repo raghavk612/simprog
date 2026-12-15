@@ -781,7 +781,7 @@
   inset: 0;
   border-block: 3px solid var(--tier-gold);
 }
-@keyframes gd-tip-sweep {
+@keyframes gd-tip-glint {
   from {
     opacity: 0.7;
     transform: translateX(-140%) skewX(-24deg);
@@ -791,15 +791,16 @@
     transform: translateX(520%) skewX(-24deg);
   }
 }
-/* The light: a class for playOnce (screens/game.js), so any input ends it and reduced motion never starts it. */
-.gd-tip-sweep::after {
+/* The light: a class for playOnce (screens/game.js), so any input ends it and reduced motion never starts it; a glint
+   by name, so Fewer flashes leaves it out, and the screen does not play it in high contrast or forced colours. */
+.gd-tip-glint::after {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
   width: 24%;
   background: var(--tier-gold);
   opacity: 0;
-  animation: gd-tip-sweep var(--t-reveal) var(--ease-game) 1 both;
+  animation: gd-tip-glint var(--t-reveal) var(--ease-game) 1 both;
 }
 .tipoff-why {
   margin: 0;

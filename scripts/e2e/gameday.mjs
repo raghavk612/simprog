@@ -346,8 +346,15 @@ export const scenarios = [
         'and stays on Game day, the focus back on Tip off',
       );
       h.check((await page.evaluate(savedNow, SAVE_KEY)) === before, 'the save is unchanged');
-      await page.click('#app [data-action="start-match"]');
-      await page.click('.confirm-dlg [data-no]');
+      // by the keyboard alone: Enter on Tip off opens the question with the focus on Back to prep; Enter presses it
+      await page.focus('#app [data-action="start-match"]');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('.confirm-dlg');
+      h.check(
+        await page.evaluate(() => document.activeElement?.textContent === 'Back to prep'),
+        'the keyboard’s focus is on Back to prep',
+      );
+      await page.keyboard.press('Enter');
       await page.waitForFunction(() => document.body.dataset.view === 'practice').catch(() => {});
       h.check(
         await page.evaluate(() => document.body.dataset.view === 'practice'),
@@ -374,7 +381,7 @@ export const scenarios = [
           described: tip?.hasAttribute('aria-describedby'),
           edge: !!edge,
           hidden: edge?.getAttribute('aria-hidden'),
-          sweep: !!edge?.classList.contains('gd-tip-sweep'),
+          sweep: !!edge?.classList.contains('gd-tip-glint'),
           anim: (edge?.getAnimations({ subtree: true }) ?? []).map(a => a.animationName),
           name: tip?.textContent.trim(),
         };
@@ -382,14 +389,14 @@ export const scenarios = [
       h.check(!at.tab && !at.described, 'no tab and no description');
       h.check(at.edge && at.hidden === 'true', 'the plate has its gold edge, as decoration');
       h.check(at.name === 'Tip off', `the button’s name is its words alone (${at.name})`);
-      h.check(at.sweep && at.anim.includes('gd-tip-sweep'), `a light crosses it on arrival (${at.anim})`);
+      h.check(at.sweep && at.anim.includes('gd-tip-glint'), `a light crosses it on arrival (${at.anim})`);
       await page.click('#app .gd-plan[data-key="zone"]');
       await page.evaluate(
         () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))),
       );
       const again = await page.evaluate(() => {
         const edge = document.querySelector('#app .gd-tip-edge');
-        return { edge: !!edge, sweep: !!edge?.classList.contains('gd-tip-sweep') };
+        return { edge: !!edge, sweep: !!edge?.classList.contains('gd-tip-glint') };
       });
       h.check(again.edge && !again.sweep, 'a pick redraws the edge without the light');
       await page.click('#app [data-action="start-match"]');
@@ -402,6 +409,28 @@ export const scenarios = [
       );
     },
     { save: ready },
+  ),
+  // The light is a glint: Fewer flashes leaves it out, and no light runs round a rim in high contrast.
+  ...[
+    ['Fewer flashes', { ...MOVING, flashReduction: true }],
+    ['high contrast', { ...MOVING, highContrast: true }],
+  ].map(([name, settings]) =>
+    onGameDay(
+      `gameday: ${name} keeps the gold edge and plays no light across it`,
+      async (page, h) => {
+        const at = await page.evaluate(() => {
+          const edge = document.querySelector('#app .gd-tip-edge');
+          return {
+            edge: !!edge && getComputedStyle(edge, '::before').borderTopWidth,
+            glint: !!edge?.classList.contains('gd-tip-glint'),
+            anim: (edge?.getAnimations({ subtree: true }) ?? []).length,
+          };
+        });
+        h.check(at.edge === '3px', `the static gold edge is drawn (${at.edge})`);
+        h.check(!at.glint && at.anim === 0, `no light is played (${JSON.stringify(at)})`);
+      },
+      { save: ready, settings, media: { reducedMotion: 'no-preference' } },
+    ),
   ),
   onGameDay(
     'gameday: reduced motion keeps the gold edge and plays no light across it',

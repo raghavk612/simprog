@@ -472,6 +472,7 @@ export const scenarios = [
     async (page, h) => {
       const foot = () =>
         page.evaluate(() => ({
+          line: document.querySelector('#app .pb-hero > .pb-hint')?.textContent.trim() ?? '',
           hero: (b => b?.dataset.action ?? b?.dataset.view ?? null)(
             document.querySelector('#app .pb-hero > button'),
           ),
@@ -487,6 +488,10 @@ export const scenarios = [
         `the press room is the hero (${JSON.stringify(first)})`,
       );
       h.check(first.purple === 1, 'one purple plate');
+      h.check(
+        /next step comes first/.test(first.line) && !/Play a session|Tap a card/.test(first.line),
+        `the line under it is about that step, not about playing a card (“${first.line}”)`,
+      );
       h.check(!first.small.includes('practice-start'), 'Run the week is not offered with nothing to run');
       await page.keyboard.press('3');
       await h.idle();
@@ -497,6 +502,10 @@ export const scenarios = [
       );
       h.check(placed.small.includes('press-open'), `the press room waits as a small plate (${placed.small})`);
       h.check(placed.purple === 1, 'still one purple plate');
+      h.check(
+        /1 of 3 days planned/.test(placed.line),
+        `and the line is Run the week’s again (“${placed.line}”)`,
+      );
     },
     { save: 'mid' },
   ),

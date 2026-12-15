@@ -3212,6 +3212,9 @@ dialog:has(.settings) .modal-content {
 .a11y-high-contrast .gd-tip-edge::before {
   border-color: var(--score);
 }
+.a11y-high-contrast .gd-tip-glint::after {
+  display: none;
+}
 .a11y-high-contrast [data-state='todo'] > .gd-step-m,
 .a11y-high-contrast :is(.gd-bar-ghost, .pb-bar-ghost) {
   background: var(--score);
@@ -3250,6 +3253,7 @@ dialog:has(.settings) .modal-content {
 }
 @media (forced-colors: active) {
   .gd-tip-tab::before,
+  .gd-tip-glint::after,
   .pb-game::before {
     display: none;
   }

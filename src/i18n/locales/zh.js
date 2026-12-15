@@ -306,7 +306,6 @@ export default {
     planP2: '每个解锁的训练都会记录在你的决策记录和赛后分析中。',
     used: '本周已用',
     pick: '请在下方选择训练',
-    planned: '已计划 {{n}} / {{cap}}',
     start: '开始训练',
     startOne: '开始训练: 1 个小游戏',
     startMany: '开始训练: {{n}} 个小游戏',
@@ -2126,7 +2125,6 @@ export default {
     filmDone: '已研究录像',
     practiceDone: '训练完成',
     allPlanned: '时段已排满',
-    pickFirst: '请至少把一项训练打到某一天。',
     seasonOver: '赛季已经结束。',
     clinicDesc: '你的球员花一个上午指导本地孩子。为项目筹集资金，也吸引更多观众。',
     filmFree: '有录像室即免费',
@@ -2177,7 +2175,6 @@ export default {
     mods: '当前修正',
     none: '目前没有来自发布会或收件箱的修正。',
     travel: '客场比赛：出行花费 {{n}} 代币。',
-    homeGame: '主场比赛：无出行费用。',
     model: '模型如何运作',
   },
   model: {
@@ -2303,7 +2300,8 @@ export default {
       counter: '对手投篮命中率 {{n}} pp',
       steals: '每场约多 {{n}} 次抢断',
       clock: '对手每回合多用 {{n}} 秒',
-      plain: '改变你的打法，不改变概率',
+      plain: '改变你的打法',
+      unscouted: '侦察对手后可知它克制什么',
     },
   },
   gameplan: {

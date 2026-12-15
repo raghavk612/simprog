@@ -320,7 +320,6 @@ export default {
       'Chaque séance débloquée est consignée dans votre journal de décisions et dans le bilan d’après-match.',
     used: 'Utilisé cette semaine',
     pick: 'Choisissez une séance ci-dessous',
-    planned: '{{n}} / {{cap}} prévus',
     start: 'Commencer l’entraînement',
     startOne: 'Commencer l’entraînement: 1 exercice',
     startMany: 'Commencer l’entraînement: {{n}} exercices',
@@ -2398,7 +2397,6 @@ export default {
     filmDone: 'Vidéo étudiée',
     practiceDone: 'Entraînement fait',
     allPlanned: 'Tous les créneaux sont prévus',
-    pickFirst: 'Jouez au moins une séance dans un jour.',
     seasonOver: 'La saison est terminée.',
     clinicDesc:
       'Vos joueurs entraînent des enfants du quartier pendant une matinée. Cela finance le programme et attire du public.',
@@ -2450,7 +2448,6 @@ export default {
     mods: 'Modificateurs actifs',
     none: 'Aucun modificateur de presse ou de boîte de réception n’est actif.',
     travel: 'Match à l’extérieur : le déplacement coûte {{n}} jetons.',
-    homeGame: 'Match à domicile : pas de frais de déplacement.',
     model: 'Comment fonctionne le modèle',
   },
   model: {
@@ -2581,7 +2578,8 @@ export default {
       counter: 'Leur réussite au tir {{n}} pp',
       steals: 'Environ {{n}} interceptions de plus par match',
       clock: 'Leurs possessions durent {{n}} s de plus',
-      plain: 'Change les actions jouées, pas les chances',
+      plain: 'Change les actions jouées',
+      unscouted: 'Observez-les pour voir ce qu’il contre',
     },
   },
   gameplan: {
