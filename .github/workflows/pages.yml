@@ -24,11 +24,13 @@ jobs:
       - run: npm ci
       # KingCo (WPA Network) being down or serving something unusable is not a build failure: the step stays green, keeps
       # the committed snapshot and raises a warning with the script's last line (its reason, or a crash's exception).
+      # A refresh that succeeds raises one warning per schedule row it skipped for naming no opponent.
       - name: Refresh public source snapshot
         run: |
           log="$RUNNER_TEMP/refresh-data.log"
           if python3 scripts/refresh-data.py 2>"$log"; then
             cat "$log"
+            sed -n 's/^warning: \(.*: skipped the .*\)$/::warning title=KingCo schedule row skipped::\1/p' "$log"
           else
             status=$?
             cat "$log"
@@ -38,8 +40,12 @@ jobs:
       - name: Test (fall back to the committed snapshot if refreshed data fails)
         run: |
           if npm test; then exit 0; fi
-          echo "::warning title=Tests failed on this build's data::npm test failed (see the log above), so the committed public/data/kangs.json is restored and the tests run again. If they pass, this build publishes the committed snapshot, not refreshed data."
-          git checkout -- public/data/kangs.json
+          if git diff --quiet -- public/data/kangs.json; then
+            echo "::warning title=Tests failed on the committed data::npm test failed on the committed public/data/kangs.json (this build did not refresh it; see the log above), so the tests run once more."
+          else
+            echo "::warning title=Tests failed on the refreshed data::npm test failed on the refreshed public/data/kangs.json (see the log above), so the committed snapshot is restored and the tests run again. If they pass, this build publishes the committed snapshot, not refreshed data."
+            git checkout -- public/data/kangs.json
+          fi
           npm test
       - run: npm run build
       - uses: actions/configure-pages@v5

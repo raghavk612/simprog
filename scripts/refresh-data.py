@@ -53,7 +53,8 @@ def fetch(url):
     r = subprocess.run(['curl', '--fail', '--location', '--silent', '--show-error', '--max-time', '30', '-A', 'Mozilla/5.0', url],
                        capture_output=True, text=True)
     if r.returncode:
-        raise RefreshSkipped(f"could not read {url} ({r.stderr.strip() or f'curl exit {r.returncode}'})")
+        reason = ' '.join(r.stderr.split()) or f'curl exit {r.returncode}'  # one line, whatever curl printed
+        raise RefreshSkipped(f'could not read {url} ({reason})')
     return r.stdout
 
 
@@ -179,17 +180,19 @@ def game_row(g, year_slug):
 
 
 def playable_rows(key, schedule):
-    """Dated schedule rows that name an opponent. A dated row with no opponent (the widget printed no team for it)
-    cannot be played, so it is skipped with a warning instead of failing the whole refresh."""
-    rows = []
+    """(rows, skipped): the dated schedule rows that name an opponent, and how many dated rows did not. A dated row with
+    no opponent (the widget printed no team for it) cannot be played, so it is skipped with a warning instead of
+    failing the whole refresh."""
+    rows, skipped = [], 0
     for g in schedule:
         if not g.get('date'): continue
         if not (g.get('opponent') or '').strip():
             print(f"warning: {key}: skipped the {g['date']} schedule row ({g.get('type') or 'no type'}, "
                   f"{g.get('venue') or 'no venue'}): it names no opponent", file=sys.stderr)
+            skipped += 1
             continue
         rows.append(g)
-    return rows
+    return rows, skipped
 
 
 def ref_ppg(prev_level):
@@ -204,7 +207,8 @@ def ref_ppg(prev_level):
 
 def build_level(key, raw, year_slug, prev=None, update_rosters=False):
     meta = LEVELS[key]
-    games = [game_row(g, year_slug) for g in playable_rows(key, raw['schedule'])]
+    rows, skipped = playable_rows(key, raw['schedule'])
+    games = [game_row(g, year_slug) for g in rows]
     taken = {int(p['number']) for p in raw['roster'] if p['number'].isdigit()}
     spare = iter(n for n in [3, 5, 10, 11, 12, 13, 14, 15, 20, 21, 22, 23, 24, 25, 30, 31, 32, 33, 34, 35, 40, 41, 42, 44] if n not in taken)
     players = []
@@ -228,7 +232,7 @@ def build_level(key, raw, year_slug, prev=None, update_rosters=False):
               f"keeping the existing {prev.get('rosterSeason', '2025–26')} roster", file=sys.stderr)
         players, roster_season = copy.deepcopy(prev['players']), prev.get('rosterSeason', '2025–26')  # none published yet: keep the roster
     if len(games) < MIN_GAMES:
-        raise RefreshSkipped(f'{key}: only {len(games)} scheduled games')
+        raise RefreshSkipped(f'{key}: only {len(games)} scheduled games' + (f' ({skipped} skipped: no opponent)' if skipped else ''))
     ppg, note = ref_ppg(prev)
     level = dict(label=meta['label'], levelId=meta['level_id'], difficulty=meta['difficulty'],
                  source=TEAM_PAGE.format(year=year_slug, level=meta['level_id']), rosterSeason=roster_season, players=players, games=games)
