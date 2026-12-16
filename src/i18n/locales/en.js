@@ -651,12 +651,12 @@ export default {
       seniornightNone: 'This schedule has no home game left before the final run.',
       blackout: 'The final run starts at game {{cut}} · you are on game {{n}}',
     },
-    pickHint:
-      'Press a jersey to wear it. On a jersey, ← and → change the player, and the jerseys turn to show the name.',
+    pickHint: 'Press a jersey to wear it.',
     mood: 'Mood {{face}}, morale {{morale}}, energy {{energy}}.',
     wear: 'Wear',
     worn: 'Wearing',
     unlocked: 'Unlocked',
+    pickKeys: 'On a jersey, ← and → change the player, and the jerseys turn to show the name.',
   },
   locker: {
     kits: 'Jersey kits',

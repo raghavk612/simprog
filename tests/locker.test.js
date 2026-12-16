@@ -659,8 +659,21 @@ test('the Jerseys page: the wall with its count and the player chooser at its he
   );
   assert.ok(!/arrow|←|→/.test(stage), stage);
   assert.equal((html.match(/id="jersey-tip"/g) ?? []).length, 1);
-  assert.match(html, new RegExp(`<p class="jk-hint" id="jersey-tip">${t('lk.pickHint')}</p>`));
-  assert.equal((t('lk.pickHint').match(/←/g) ?? []).length, 1, 'the help says the arrow keys once');
+  assert.match(
+    html,
+    new RegExp(
+      `<p class="jk-hint" id="jersey-tip">${t('lk.pickHint')} <span class="jk-keys">${t('lk.pickKeys')}</span></p>`,
+    ),
+  );
+  // A phone hides only the keys' sentence: "press a jersey" stays for touch.
+  const css = fs.readFileSync(new URL('../src/ui/css/jerseys.css', import.meta.url), 'utf8');
+  assert.match(css, /@media \(hover: none\) \{\s*\.jk-keys \{\s*display: none;/);
+  assert.doesNotMatch(css, /@media \(hover: none\) \{\s*\.jk-hint \{/);
+  assert.equal(
+    (`${t('lk.pickHint')} ${t('lk.pickKeys')}`.match(/←/g) ?? []).length,
+    1,
+    'the help says the arrow keys once',
+  );
   assert.ok(!/class="[^"]*\bprimary\b/.test(html), 'the page’s one purple button is the docked way forward');
   assert.ok(!/<select\b/.test(html));
 });

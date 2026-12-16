@@ -610,11 +610,12 @@ export default {
       seniornightNone: '本赛程在最终阶段前已没有主场比赛。',
       blackout: '最终阶段从第 {{cut}} 场开始 · 你现在是第 {{n}} 场',
     },
-    pickHint: '点按球衣即可穿上。在球衣上按 ← 或 → 可更换球员，球衣会转过来显示名字。',
+    pickHint: '点按球衣即可穿上。',
     mood: '情绪{{face}}，士气 {{morale}}，体力 {{energy}}。',
     wear: '穿上',
     worn: '穿着中',
     unlocked: '已解锁',
+    pickKeys: '在球衣上按 ← 或 → 可更换球员，球衣会转过来显示名字。',
   },
   locker: {
     kits: '球衣款式',

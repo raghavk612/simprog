@@ -361,8 +361,9 @@
 }
 /* The line is about the arrow keys, which a touch screen does not have: a kit's own plate already says Wear. It
    still describes the wall (aria-describedby reads a hidden line). */
+/* A phone has no arrow keys: the line keeps "press a jersey" and drops the keys' sentence. */
 @media (hover: none) {
-  .jk-hint {
+  .jk-keys {
     display: none;
   }
 }

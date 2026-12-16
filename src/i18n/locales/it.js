@@ -658,12 +658,12 @@ export default {
       seniornightNone: 'Questo calendario non ha più partite in casa prima della fase finale.',
       blackout: 'La fase finale inizia alla partita {{cut}} · sei alla partita {{n}}',
     },
-    pickHint:
-      'Premi una maglia per indossarla. Su una maglia, ← e → cambiano giocatore, e le maglie si girano per mostrare il nome.',
+    pickHint: 'Premi una maglia per indossarla.',
     mood: 'Umore {{face}}, morale {{morale}}, energia {{energy}}.',
     wear: 'Indossa',
     worn: 'In uso',
     unlocked: 'Sbloccate',
+    pickKeys: 'Su una maglia, ← e → cambiano giocatore, e le maglie si girano per mostrare il nome.',
   },
   locker: {
     kits: 'Divise',

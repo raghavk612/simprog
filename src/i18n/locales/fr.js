@@ -658,12 +658,12 @@ export default {
       seniornightNone: 'Ce calendrier n’a plus de match à domicile avant la phase finale.',
       blackout: 'La phase finale commence au match {{cut}} · vous en êtes au match {{n}}',
     },
-    pickHint:
-      'Appuyez sur un maillot pour le porter. Sur un maillot, ← et → changent de joueur, et les maillots se retournent pour montrer le nom.',
+    pickHint: 'Appuyez sur un maillot pour le porter.',
     mood: 'Humeur {{face}}, moral {{morale}}, énergie {{energy}}.',
     wear: 'Porter',
     worn: 'Porté',
     unlocked: 'Débloqués',
+    pickKeys: 'Sur un maillot, ← et → changent de joueur, et les maillots se retournent pour montrer le nom.',
   },
   locker: {
     kits: 'Tenues',

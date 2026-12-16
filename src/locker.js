@@ -151,7 +151,7 @@ function jerseysBody(s, { avatar, jerseyId }) {
    <div id="jersey-stage" class="jersey-stage jk-grid" role="group" aria-label="${esc(t('lk.showcase'))}" aria-describedby="jersey-tip">${cards.map(kitCardHtml).join('')}</div>
   </section>
   <div class="jk-panel"><div class="jk-in">
-   <p class="jk-hint" id="jersey-tip">${t('lk.pickHint')}</p>
+   <p class="jk-hint" id="jersey-tip">${t('lk.pickHint')} <span class="jk-keys">${t('lk.pickKeys')}</span></p>
    <p class="jk-note">${t('locker.note')}</p>
   </div></div></div>`;
 }
