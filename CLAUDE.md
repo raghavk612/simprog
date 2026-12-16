@@ -10,6 +10,7 @@ Read that first for any interface change.
 npm run dev            # http://127.0.0.1:5173
 npm test               # node --test, about 70 s on a 2-core machine; must stay green
 npm run test:long      # the same suite on a 15-game C-Team schedule (KANGS_C_GAMES=13 for another length); must stay green too
+KANGS_SNAPSHOT=/tmp/prev.json npm test   # either suite on another snapshot file (e.g. `git show <commit>:public/data/kangs.json`) instead of public/data/kangs.json
 npm run format         # Prettier over src, tests and scripts (format:check only reports)
 npm run check:ui       # every page in Chrome, dark/light, desktop/phone: script errors, low contrast, overflow
 npm run check:ui -- --shots   # same, plus a screenshot of each page in ui-shots/ to look at

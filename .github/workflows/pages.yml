@@ -37,6 +37,8 @@ jobs:
             git checkout -- public/data/kangs.json
             echo "::warning title=KingCo data not refreshed::$(tail -n 1 "$log") (exit $status) This build tests and publishes the committed public/data/kangs.json."
           fi
+      # The tests must hold on any snapshot the source publishes. To reproduce a failure on refreshed data locally, save
+      # that snapshot and run `KANGS_SNAPSHOT=/path/to/kangs.json npm test` (tests/fixtures/preloadSnapshot.mjs).
       - name: Test (fall back to the committed snapshot if refreshed data fails)
         run: |
           if npm test; then exit 0; fi
