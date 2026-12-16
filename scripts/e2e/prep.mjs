@@ -15,10 +15,23 @@ const CLONE_GONE_MS = 1000;
 const TAP_MS = 40;
 const SCROLL_NEAR_PX = 2;
 const SETTLE_MS = 2000; // a scroll's snap, at most
+const SAVE = 'kangs-three-season-v2'; // where the page keeps the season
 
 const week = saves => {
   E.endBreak(saves.pre);
   return saves.pre;
+};
+// The scenario's season, as the page holds it.
+const savedGame = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), SAVE);
+// What these sessions add to the skill as the board writes it for this save: each plan's own figure scaled to the
+// length of the save's schedule (engine.js seasonScale) and kept to a tenth, as prepPlan.js shows it, then added up.
+// On the length a level is balanced on that is the plan's figure itself ("+3" for a Shooting lab).
+const TENTH = 10,
+  HUNDREDTH = 100;
+const skillGain = (save, ...sessions) => {
+  const one = key => Math.round(E.plans[key].skill * E.seasonScale(save) * TENTH) / TENTH,
+    total = sessions.reduce((sum, key) => sum + one(key), 0);
+  return `+${Math.round(total * HUNDREDTH) / HUNDREDTH}`;
 };
 const onPrep = (name, run, extra = {}) => ({
   name,
@@ -174,7 +187,11 @@ export const scenarios = [
       meter.base === meter.to && meter.loss[0] === meter.to && meter.loss[1] === meter.from,
       `the bar shows the loss from ${meter.to} to ${meter.from} (${JSON.stringify(meter)})`,
     );
-    h.check(meter.skill === '+5', `and the totals add up (skill ${meter.skill})`);
+    const both = skillGain(await savedGame(page), 'shooting', 'defense');
+    h.check(
+      meter.skill === both,
+      `and the totals add up (skill ${meter.skill}, the two sessions give ${both})`,
+    );
   }),
   onPrep('prep: a fourth card shakes the days and changes nothing', async (page, h) => {
     for (const k of ['1', '2', '3']) await page.keyboard.press(k);
@@ -557,8 +574,7 @@ export const scenarios = [
   onPrep(
     'prep: a card under the pointer or the focus shows its pending changes in the stat plates, and nothing is saved',
     async (page, h) => {
-      const SAVE = 'kangs-three-season-v2',
-        before = await page.evaluate(k => localStorage.getItem(k), SAVE);
+      const before = await page.evaluate(k => localStorage.getItem(k), SAVE);
       await page.evaluate(() => (window.__board = document.querySelector('#app .pb')));
       const plates = () =>
         page.evaluate(() => {
@@ -589,9 +605,10 @@ export const scenarios = [
       h.check(!rest.live && rest.skill === '' && !rest.ghostShown, 'nothing is pending at rest');
       await page.hover('#app .pb-card[data-plan="shooting"]');
       const over = await plates();
+      const gain = skillGain(await savedGame(page), 'shooting');
       h.check(
-        over.skill === '+3' && over.skillTone === 'up' && over.skillShown,
-        `Shooting lab under the pointer shows +3 skill (${JSON.stringify(over.skill)})`,
+        over.skill === gain && over.skillTone === 'up' && over.skillShown,
+        `Shooting lab under the pointer shows its ${gain} skill (${JSON.stringify(over.skill)})`,
       );
       h.check(!over.dash, 'in the dash’s place');
       h.check(over.energy === '−10' && over.energyTone === 'down', `and −10 energy (${over.energy})`);
@@ -628,12 +645,10 @@ export const scenarios = [
       await page.hover('#app .pb-card[data-plan="shooting"]');
       const placed = await plates();
       h.check(placed.skill === '' && !placed.live, 'a placed card previews nothing');
-      h.check(
-        await page.evaluate(() =>
-          /\+3/.test(document.querySelector('#app .pb-total[data-k="skill"] dd').textContent),
-        ),
-        'its change is in the plate, solid',
+      const solid = await page.evaluate(
+        () => document.querySelector('#app .pb-total[data-k="skill"] dd').textContent,
       );
+      h.check(solid.includes(gain), `its change is in the plate, solid (${solid})`);
     },
   ),
   onPrep(

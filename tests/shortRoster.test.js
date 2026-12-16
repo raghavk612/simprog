@@ -415,8 +415,8 @@ test('a practice builds the same skill over a whole season at any length: its ga
     assert.equal(
       g.chip,
       Math.round(
-        E.plans.shooting.skill * E.seasonScale({ ...game('rookie', 5, longSeason(data, games)) }) * 100,
-      ) / 100,
+        E.plans.shooting.skill * E.seasonScale({ ...game('rookie', 5, longSeason(data, games)) }) * 10,
+      ) / 10,
     );
   }
 });

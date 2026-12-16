@@ -24,11 +24,12 @@ const week = () => {
   E.endBreak(s);
   return s;
 };
-// The same save on a schedule of the length its level is balanced on (GRADES.games), where a practice's figures are
-// the plan's own: the real schedule's length changes with the data, and seasonScale scales what adds up to it.
-const balanced = s => ({
+// The same save on a schedule of `games` games: by default the length its level is balanced on (GRADES.games), where a
+// practice's figures are the plan's own. The real schedule's length changes with the data, and seasonScale scales
+// what adds up to it.
+const balanced = (s, games = E.GRADES.games[s.level]) => ({
   ...s,
-  schedule: Array.from({ length: E.GRADES.games[s.level] }, (_, i) => s.schedule[i % s.schedule.length]),
+  schedule: Array.from({ length: games }, (_, i) => s.schedule[i % s.schedule.length]),
 });
 const ctx = {
   opp: 'Bothell',
@@ -245,6 +246,13 @@ test('a played card is pressed and shows its day; every card carries its drawing
     'and the filled day',
   );
   assert.match(h, /<span class="chip good">\+3 skill<\/span>/);
+  // a season one game longer scales the gain (3 × 17/18): the card, its preview and the week's total show it to a
+  // tenth, as the engine keeps it
+  const longer = balanced(week(), E.GRADES.games.jv + 1),
+    lh = boardHtml(longer, ['shooting', null, null], ctx);
+  assert.match(lh, /<span class="chip good">\+2\.8 skill<\/span>/);
+  assert.doesNotMatch(lh, /2\.83/);
+  assert.equal(boardModel(longer, ['shooting', 'shooting', null]).totals.skill, 5.6);
   assert.ok(h.includes('Learn how Bothell plays.'), 'the film names the opponent');
 });
 test('a blocked card shows its reason in place of its line, and the opponent’s name is escaped', () => {

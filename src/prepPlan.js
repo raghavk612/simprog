@@ -23,6 +23,7 @@ export function prepOffersGame(s) {
 }
 
 const r2 = n => Math.round(n * 100) / 100;
+const r1 = n => Math.round(n * 10) / 10; // skill, as the engine keeps it on a player (train rounds to a tenth)
 // What a pick changes for the whole team, as chips ({ k, v }) for chipHtml, with the hired assistant's and the
 // Training facility's bonuses included (the same rules as E.train). Zero changes are left out.
 export function planEffects(s, key) {
@@ -40,7 +41,7 @@ export function planEffects(s, key) {
     {
       k: 'skill',
       v: p.skill
-        ? r2(
+        ? r1(
             (p.skill + (s.assistant === 'development' ? 1 : 0)) *
               (E.hasUpgrade(s, 'facility') ? E.UPG.facility : 1) *
               E.seasonScale(s),

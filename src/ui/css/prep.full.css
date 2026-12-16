@@ -113,8 +113,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Wide enough for a session's five changes in two rows when the skill has a decimal ("+2.8 skill", a season longer
+   than the level's balanced one): at 210px they took a third row, the card grew 10px and Run the week's line left a
+   1280×800 window. */
 :root[data-mode='full'] .pb-fx {
-  max-width: calc(210px * var(--ts, 1) * var(--ls, 1));
+  max-width: calc(224px * var(--ts, 1) * var(--ls, 1));
 }
 @media (max-height: 860px) {
   :root[data-mode='full'] .pb-line {

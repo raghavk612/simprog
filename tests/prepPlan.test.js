@@ -34,11 +34,12 @@ const playWeek = (s, picks) => {
   E.startMatch(s);
   while (s.match) E.possession(s);
 };
-// The same save on a schedule of the length its level is balanced on (GRADES.games), where a practice's figures are
-// the plan's own: the real schedule's length changes with the data, and seasonScale scales what adds up to it.
-const balanced = s => ({
+// The same save on a schedule of `games` games: by default the length its level is balanced on (GRADES.games), where a
+// practice's figures are the plan's own. The real schedule's length changes with the data, and seasonScale scales
+// what adds up to it.
+const balanced = (s, games = E.GRADES.games[s.level]) => ({
   ...s,
-  schedule: Array.from({ length: E.GRADES.games[s.level] }, (_, i) => s.schedule[i % s.schedule.length]),
+  schedule: Array.from({ length: games }, (_, i) => s.schedule[i % s.schedule.length]),
 });
 const fx = (s, k) => Object.fromEntries(planEffects(s, k).map(c => [c.k, c.v]));
 
@@ -48,9 +49,19 @@ test('each Prep pick lists what it changes, with the staff bonuses that apply', 
   assert.equal(E.seasonScale(s), 1);
   assert.equal(
     fx(real, 'shooting').skill,
-    Math.round(E.plans.shooting.skill * E.seasonScale(real) * 100) / 100,
+    Math.round(E.plans.shooting.skill * E.seasonScale(real) * 10) / 10,
     'on the real schedule the skill is scaled to its length',
   );
+  // one game more than the balanced length: the skill to a tenth, as the engine keeps it on a player (3 × 17/18 is
+  // 2.83, shown as 2.8), with the staff and the facility
+  const longer = balanced(real, E.GRADES.games[real.level] + 1),
+    tenth = n => Math.round(n * E.seasonScale(longer) * 10) / 10;
+  assert.equal(E.GRADES.games[real.level], 17);
+  assert.equal(fx(longer, 'shooting').skill, 2.8);
+  assert.equal(fx({ ...longer, assistant: 'development' }, 'shooting').skill, tenth(4));
+  assert.equal(fx({ ...longer, upgrades: ['facility'] }, 'defense').skill, tenth(2 * E.UPG.facility));
+  for (const k of ['shooting', 'defense'])
+    assert.equal(fx(longer, k).skill, +fx(longer, k).skill.toFixed(1), `${k}: no second decimal`);
   assert.deepEqual(fx(s, 'shooting'), { skill: 3, energy: -10, morale: 1, chem: 1, gpa: -0.03 });
   assert.deepEqual(fx(s, 'recovery'), { energy: 20, morale: 2 });
   assert.deepEqual(fx(s, 'fundraise'), { tokens: 180, fans: 40, energy: -5 });
