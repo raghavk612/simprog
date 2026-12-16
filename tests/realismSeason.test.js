@@ -311,7 +311,10 @@ test(`a practised roster stays inside the realism bands at home and away, regula
 // is left between them is the floor: the visitors make fewer of their shots in the Kangs' gym than in their own, and
 // the Kangs more. Each cell is 2,400 games and more; both seed sets are read together (about 5,000 games a cell).
 // Measured: the visitors 0.87 / 1.07 / 1.28 points of FG% lower (C Team / JV / Varsity), the Kangs 1.15 / 1.09 / 0.84
-// higher.
+// higher. The engine gives the home side HOME_COURT.base points of shot chance (HOME_COURT.big against Juanita), so
+// both differences must be the home court's size: no less than HOME_GAP.least of the base, no more than HOME_GAP.most
+// of the big one (0.4 to 1.8 points today). A direction alone would pass with a home court ten times too large.
+const HOME_GAP = { least: 0.4, most: 1.2 };
 test('the home court shows in the regular season: the visitors shoot lower at the Kangs’ gym than in their own, the Kangs higher', () => {
   const fg = (level, venue, team) => {
     const cells = [0, 1].map(set => played(level, set)[`regular ${venue}`]),
@@ -324,11 +327,17 @@ test('the home court shows in the regular season: the visitors shoot lower at th
     console.log(
       `${level}: at the Kangs’ gym the visitors shoot ${visitors.toFixed(2)} points of FG% lower, the Kangs ${kangs.toFixed(2)} higher`,
     );
+    const least = HOME_GAP.least * E.HOME_COURT.base,
+      most = HOME_GAP.most * E.HOME_COURT.big,
+      sized = gap => gap >= least && gap <= most;
     assert.ok(
-      visitors > 0,
-      `${level}: the visitors shoot ${visitors.toFixed(2)} points lower at the Kangs’ gym`,
+      sized(visitors),
+      `${level}: the visitors shoot ${visitors.toFixed(2)} points lower at the Kangs’ gym (${least} to ${most})`,
     );
-    assert.ok(kangs > 0, `${level}: the Kangs shoot ${kangs.toFixed(2)} points higher at home`);
+    assert.ok(
+      sized(kangs),
+      `${level}: the Kangs shoot ${kangs.toFixed(2)} points higher at home (${least} to ${most})`,
+    );
   }
 });
 
