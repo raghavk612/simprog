@@ -49,6 +49,7 @@ for (const level of Object.keys(LEVELS)) {
     assert.deepEqual(indexes(s, 'finale'), [P.cut - 1]);
     assert.deepEqual(indexes(s, 'senior'), [E.lastHomeGame(s)]);
     assert.ok(E.lastHomeGame(s) >= 0 && E.lastHomeGame(s) < P.cut);
+    assert.equal(E.venueSide(s, E.lastHomeGame(s)), 'home', 'Senior Night is in the Kangs’ own gym');
     assert.deepEqual(
       indexes(s, 'run'),
       s.schedule.map((_, i) => i).filter(i => i >= P.cut),
@@ -94,6 +95,40 @@ for (const level of Object.keys(LEVELS)) {
   });
 }
 
+test('Senior Night is the last game in the Kangs’ own gym: a neutral floor listed as a home game is not it', () => {
+  // Arrange: a Varsity season whose last two regular-season games are listed as home games on neutral floors (the
+  // ShoWare showcase, and a game marked neutral), after a real home game three games before the run
+  const base = staged('varsity', cut => ({ rival: [cut], senior: cut - 3 })),
+    cut = E.seasonPlan(base).cut,
+    s = {
+      ...base,
+      schedule: base.schedule.map((g, i) =>
+        i === cut - 2
+          ? { ...g, home: true, venue: E.NEUTRAL_VENUES[0] }
+          : i === cut - 1
+            ? { ...g, home: true, neutral: true }
+            : g,
+      ),
+    };
+  assert.deepEqual(
+    [cut - 3, cut - 2, cut - 1].map(i => E.venueSide(s, i)),
+    ['home', 'neutral', 'neutral'],
+  );
+
+  // Act / Assert: the night, the jersey it unlocks and the score bug all fall on the real home game
+  assert.equal(E.lastHomeGame(s), cut - 3);
+  assert.deepEqual(indexes(s, 'senior'), [cut - 3]);
+  assert.ok(!E.earnedKits({ ...s, week: cut - 4 }).includes('seniornight'));
+  assert.ok(E.earnedKits({ ...s, week: cut - 3 }).includes('seniornight'));
+  const played = { ...s, results: record(cut - 2, 0), week: cut - 2 };
+  assert.equal(bugNight(played, true).cls, ' bug-night-senior', 'the game just finished');
+  assert.equal(bugNight(played, false).cls, '', 'the showcase after it is no Senior Night');
+  // a regular season with no game in the Kangs' gym has no Senior Night
+  const road = { ...s, schedule: s.schedule.map(g => ({ ...g, neutral: true })) };
+  assert.equal(E.lastHomeGame(road), -1);
+  assert.deepEqual(indexes(road, 'senior'), []);
+});
+
 test('one line by a fixed priority: run, clinch, rivalry, senior, finale, opener; tags list every one', () => {
   // Arrange: a C-team season where Senior Night is also the finale and Juanita comes early and again in the run
   const c = staged('c', cut => ({ rival: [1, cut], senior: cut - 1 })),
@@ -104,10 +139,16 @@ test('one line by a fixed priority: run, clinch, rivalry, senior, finale, opener
   // Act
   const run = gameStakes(c, juanitaRun),
     senior = gameStakes(c, P.cut - 1);
-  // Juanita moved to the sixth game, with need − 1 wins before it
-  const moved = { ...c, schedule: c.schedule.map((g, i) => (i === 5 ? { ...g, opponent: RIVAL } : g)) };
-  moved.results = record(5, P.need - 1);
-  const clinchRival = gameStakes(moved, 5);
+  // Juanita moved to a middle game with need − 1 wins before it (game `need`: far enough in for that many wins on a
+  // schedule of any length, and before the finale)
+  const clinchAt = P.need;
+  assert.ok(clinchAt > juanitaEarly && clinchAt < P.cut - 1);
+  const moved = {
+    ...c,
+    schedule: c.schedule.map((g, i) => (i === clinchAt ? { ...g, opponent: RIVAL } : g)),
+  };
+  moved.results = record(clinchAt, P.need - 1);
+  const clinchRival = gameStakes(moved, clinchAt);
   c.results = [];
   const rival = gameStakes(c, juanitaEarly),
     openerRival = gameStakes(

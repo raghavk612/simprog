@@ -621,14 +621,11 @@ export const captainCalm = s => {
    Throwback: a 5-game win streak. Senior Night: the next game is the last home game before the elimination run (and it stays unlocked). Blackout: winning an elimination game. ---- */
 export const KIT_STREAK = 5;
 export const KIT_UNLOCKS = { throwback: { streak: KIT_STREAK }, seniornight: {}, blackout: {} };
-/* Index of the last home game before the elimination run, or -1 if the regular season has none. */
+/* Index of the last game in the Kangs' own gym before the elimination run (Senior Night), or -1 if the regular season
+   has none. A neutral floor the schedule lists as a home game (venueSide: the ShoWare showcase) is not one. */
 export function lastHomeGame(s) {
   const cut = seasonPlan(s).cut;
-  let last = -1;
-  s.schedule.forEach((g, i) => {
-    if (i < cut && g.home !== false) last = i;
-  });
-  return last;
+  return s.schedule.findLastIndex((_, i) => i < cut && venueSide(s, i) === 'home');
 }
 export function winStreak(s) {
   let best = 0,

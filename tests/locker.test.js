@@ -113,7 +113,9 @@ test('Senior Night arrives when the next game is the last home game before the f
       games = data.levels[level].games;
     assert.ok(last >= 0 && last < cut);
     assert.notEqual(games[last].home, false);
-    for (let i = last + 1; i < cut; i++) assert.equal(games[i].home, false, `${diff}: game ${i} is away`);
+    assert.equal(E.venueSide(s, last), 'home');
+    for (let i = last + 1; i < cut; i++)
+      assert.notEqual(E.venueSide(s, i), 'home', `${diff}: game ${i} is away or on a neutral floor`);
     assert.ok(
       !E.earnedKits(withResults(Array(last - 1).fill(0), last - 1, diff)).includes('seniornight'),
       `${diff}: two games out`,

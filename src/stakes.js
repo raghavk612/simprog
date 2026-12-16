@@ -5,8 +5,8 @@
 //   opener   the first game of the schedule
 //   rivalry  the opponent is Juanita, the other Kirkland high school, tied for the Kangs' most frequent league opponent. The
 //            rivalry is the game's own choice (the credits say so), not a claim about the real schools.
-//   senior   Senior Night: the last home game before the elimination run (engine.js lastHomeGame, the game that
-//            unlocks the Senior Night jersey)
+//   senior   Senior Night: the last game in the Kangs' own gym before the elimination run (engine.js lastHomeGame,
+//            the game that unlocks the Senior Night jersey; a neutral floor listed as a home game is not one)
 //   run      an elimination game: the last four games of the schedule (engine.js seasonPlan cut)
 //   finale   the last regular-season game, the one before the run
 //   clinch   one more win reaches the qualifying gate (seasonPlan need): before this game the Kangs have need − 1 wins
