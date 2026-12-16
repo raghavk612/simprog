@@ -360,7 +360,7 @@ test('on the schedule a level was balanced on, a game and a drill cost what they
     ['elite', 'varsity'],
   ]) {
     const s = game(level);
-    assert.equal(s.schedule.length, longSeason(data, 0).levels[key].games.length);
+    assert.equal(s.schedule.length, data.levels[key].games.length);
     if (s.schedule.length !== E.GRADES.games[key]) continue; // a refreshed snapshot of another length is scaled
     assert.equal(E.seasonScale(s), 1);
     assert.equal(E.gameGpaCost(s), E.GRADES.game);
@@ -372,7 +372,7 @@ test('a longer season costs the same GPA in all: games and drills are scaled, st
   for (const games of [12, 13, 15, 18]) {
     // Arrange
     const s = game('rookie', 5, longSeason(data, games));
-    assert.equal(s.schedule.length, Math.max(games, data.levels.c.games.length));
+    assert.equal(s.schedule.length, games, 'the fixture builds exactly this length, longer or shorter');
     const n = s.schedule.length;
 
     // Assert: a rotation player's season of games, and a season of three shooting drills a week

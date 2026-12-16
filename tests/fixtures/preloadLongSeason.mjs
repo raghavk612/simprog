@@ -1,17 +1,19 @@
-// `npm run test:long` preloads this (node --import): every read of public/data/kangs.json in the run gets the committed
-// snapshot with a C-Team schedule of KANGS_C_GAMES games (15 by default, see longSeason.mjs), so the whole suite is
-// checked on a longer season without a second data file to go stale and without fetching anything.
+// `npm run test:long` preloads this (node --import): every read of public/data/kangs.json in the run gets the snapshot
+// with a C-Team schedule of exactly KANGS_C_GAMES games, longer or shorter than the real one (by default three more
+// than the snapshot has, see longSeason.mjs), so the whole suite is checked on a season of another length without a
+// second data file to go stale and without fetching anything. A KANGS_C_GAMES that is not a length stops the run.
 import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
+import nodePath from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { longSeason } from './longSeason.mjs';
 
 const DATA = fileURLToPath(new URL('../../public/data/kangs.json', import.meta.url));
-const games = Number(process.env.KANGS_C_GAMES) || undefined;
+const games = process.env.KANGS_C_GAMES ? Number(process.env.KANGS_C_GAMES) : undefined;
 const read = fs.readFileSync;
 const isData = path => {
   try {
-    return (path instanceof URL ? fileURLToPath(path) : String(path)) === DATA;
+    return nodePath.resolve(path instanceof URL ? fileURLToPath(path) : String(path)) === DATA;
   } catch {
     return false;
   }
