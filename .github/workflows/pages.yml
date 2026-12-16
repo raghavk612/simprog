@@ -53,13 +53,16 @@ jobs:
           fi
           npm test
       # Present only when the tests failed on refreshed data (the step above copies it); nothing is uploaded otherwise.
+      # It is a diagnostic: a failed upload never blocks the deploy, and a re-run of the job replaces its own artifact.
       - name: Keep the refreshed snapshot the tests failed on
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: refreshed-kangs-snapshot
           path: ${{ runner.temp }}/refreshed-kangs.json
           if-no-files-found: ignore
+          overwrite: true
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
