@@ -19,7 +19,7 @@ const HUBS = { hubTeam: 2, hubSeason: 4, hubShop: 5 }; // each hub's pages
 const HUB_ROW = '#app .sh-pages';
 const EDGE_CONTRAST = 3; // WCAG 1.4.11: a mark that is not text, against what it stands on
 const EDGE_PX = 2; // the legend's swatches and the status rows they explain, as on a laptop (lockers.full.css)
-const SWATCH_PX = 16;
+const LAPTOP = [1280, 800]; // the window the swatch is measured in, to compare the phone's with
 const LARGEST_TEXT = 1.8;
 const TITLE_OVER_LINE = 1.3; // a panel's title against its line, at least: under that the two read as one size
 const LINE_PX = 16; // a panel's line at text size 1
@@ -488,7 +488,7 @@ export const scenarios = [
       `upright, the header and the docked button keep clear of it (${under.slice(0, 6).join('; ')})`,
     );
   }),
-  onPhone('lockers layout: phone: the strip, then the lockers in a grid', UPRIGHT, async (page, h) => {
+  onPhone('lockers layout: phone: the mood board, then the lockers in a grid', UPRIGHT, async (page, h) => {
     const lockersNow = () => {
       const app = document.querySelector('#app'),
         rect = el => {
@@ -506,11 +506,11 @@ export const scenarios = [
         way = [...app.querySelectorAll('.page-action')].find(el => el.checkVisibility()),
         root = document.scrollingElement;
       return {
-        strip: rect(app.querySelector('.lr-strip')),
+        board: rect(app.querySelector('.lr-board')),
         wall: rect(app.querySelector('.lr-wall')),
         cards,
         columns: new Set(cards.map(c => Math.round(c.left))).size,
-        players: app.querySelectorAll('.lr-locker .pc').length,
+        players: app.querySelectorAll('.lr-locker .lc').length,
         way: way && { ...rect(way), fixed: getComputedStyle(way).position === 'fixed' },
         window: { width: innerWidth, height: innerHeight },
         page: { tall: root.scrollHeight, wide: root.scrollWidth, y: root.scrollTop },
@@ -528,13 +528,13 @@ export const scenarios = [
       h.check(await h.open('lockers'), `the Locker room opens ${way}`);
       const at = await page.evaluate(lockersNow);
       h.log(
-        `${way} Locker room: strip ${round(at.strip.height)} px tall, ${at.columns} columns of ${round(at.cards[0].width)} px`,
+        `${way} Locker room: mood board ${round(at.board.height)} px tall, ${at.columns} columns of ${round(at.cards[0].width)} px`,
       );
       h.check(
         at.players > 0 && at.players === at.cards.length,
         `one locker per player (${at.players} of ${at.cards.length})`,
       );
-      h.check(at.strip.bottom <= at.wall.top + NEAR_PX, `${way}: the strip, then the lockers`);
+      h.check(at.board.bottom <= at.wall.top + NEAR_PX, `${way}: the mood board, then the lockers`);
       h.check(
         at.columns >= minColumns,
         `${way}: the lockers are a grid of at least ${minColumns} columns (${at.columns})`,
@@ -627,16 +627,27 @@ export const scenarios = [
       async (page, h) => {
         h.check(await h.open('lockers'), 'the Locker room opens');
         const m = await page.evaluate(legendNow);
+        // the laptop's swatch, measured here: the same page in a laptop window, then back to the phone's
+        const phone = page.viewportSize();
+        await page.setViewportSize({ width: LAPTOP[0], height: LAPTOP[1] });
+        const laptop = await page.evaluate(legendNow);
+        await page.setViewportSize(phone);
+        h.check(
+          laptop.keys.length === 2,
+          `the legend has its two swatches on a laptop too (${laptop.keys.length})`,
+        );
         h.check(m.keys.length === 2, `the legend has its two swatches (${m.keys.length})`);
-        for (const k of m.keys) {
+        for (const [i, k] of m.keys.entries()) {
           const c = contrast(k.edge, m.under);
           h.check(
             k.edgePx >= EDGE_PX && c >= EDGE_CONTRAST,
             `the ${k.kind} swatch's edge reads on the wall at ${EDGE_CONTRAST}:1 or better (${c.toFixed(2)}:1, ${k.edge} on ${m.under}, ${k.edgePx} px)`,
           );
           h.check(
-            Math.abs(k.w - SWATCH_PX) <= NEAR_PX && Math.abs(k.h - SWATCH_PX) <= NEAR_PX,
-            `the ${k.kind} swatch is ${SWATCH_PX} px either way, as on a laptop (${round(k.w)}×${round(k.h)})`,
+            !!laptop.keys[i] &&
+              Math.abs(k.w - laptop.keys[i].w) <= NEAR_PX &&
+              Math.abs(k.h - laptop.keys[i].h) <= NEAR_PX,
+            `the ${k.kind} swatch is the size it is on a laptop (${round(k.w)}×${round(k.h)} here, ${round(laptop.keys[i]?.w)}×${round(laptop.keys[i]?.h)} there)`,
           );
         }
         h.check(
