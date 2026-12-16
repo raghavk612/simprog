@@ -5,6 +5,7 @@ import * as E from '../../src/engine.js';
 
 const LAPTOP = [1280, 800],
   DESKTOP = [1440, 900],
+  TABLET_SIDEWAYS = [1180, 820], // an iPad turned sideways: the narrowest full-mode window with the chips beside the words
   TABLET = [820, 1180];
 const MIN_TEXT_PX = 12;
 const SAME_PX = 1; // two edges this close are one edge (sub-pixel rounding)
@@ -106,6 +107,7 @@ const sideways = ([width, height]) => ({
 export const scenarios = [
   sideways(LAPTOP),
   sideways(DESKTOP),
+  sideways(TABLET_SIDEWAYS),
   {
     name: 'prep layout: tablet 820×1180: the same blocks stacked, the days row above the two columns',
     viewport: TABLET,
