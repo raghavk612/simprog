@@ -12,6 +12,7 @@ const SEASONS = 200; // per level and seed set, fixed seeds, enough for steady e
 const MARGIN = 0.5; // every pooled cell on the main seeds sits at least this far inside its band
 const VENUES = ['home', 'away'];
 const VENUE_REPLAYS = 3; // times each run game is hosted by each side: cells of 1,200 games and more, as before
+const VENUE_FLIP = 1; // the dice of a regular-season game's one more play, hosted by the other side
 const PAIR_REPLAYS = 3; // more plays of each elimination game with and without the run's pressure (the pressure test)
 const REPLAYS = 2; // more plays of each elimination game, from the same state with other dice (played)
 
@@ -131,7 +132,7 @@ function calm(s, level) {
 }
 // Plays every level's seasons once per seed set (0: the main set, i * 7919; 1: a held-out set, i * 7919 + 1); the tests
 // below read the result. Each game goes into its kind (regular or elimination) and, unless it is on a neutral floor,
-// into its kind's venue cell (the Kangs at home or away).
+// into its kind's venue cell (the Kangs at home or away); the venue cells also take the plays hosted by the other side.
 const seasons = {};
 function played(level, set = 0) {
   const key = `${level}.${set}`;
@@ -191,6 +192,16 @@ function played(level, set = 0) {
           E.startMatch(c);
           add(out[`${kind} ${side}`], playOut(c));
         }
+      // the regular season's venue cells, the same way: the game from the same state once more (other dice) with the
+      // other side as host, so both cells hold every regular-season opponent with its rating and its style
+      if (kind === 'regular' && venue !== 'neutral') {
+        const c = structuredClone(s),
+          side = VENUES.find(v => v !== venue);
+        c.seed = (s.seed ^ Math.imul(VENUE_FLIP, 0x9e3779b9)) >>> 0;
+        c.schedule[week] = { ...c.schedule[week], home: side === 'home' };
+        E.startMatch(c);
+        add(out[`${kind} ${side}`], playOut(c));
+      }
       if (kind === 'elimination') add(out.calm, calm(s, level));
       E.startMatch(s);
       const T = playOut(s);
@@ -245,14 +256,25 @@ for (const set of [0, 1])
     assert.deepEqual(misses, []);
   });
 
-// The same games by venue, neutral floors left out: a judge reads a home playoff box score on its own. The regular
-// season's cells are its games where the schedule plays them. The run is at most four games, so the schedule can send a
-// single school to the Kangs' gym, and that cell then measures the one school's rating, not the home court: on the
-// refreshed 15-game C-Team schedule of December 2026 the run's home cell had its visitors at FG% 37.5, 3P% 28.8 and
-// 47.8 points, under the bands (and 34.2, 27.3 and 45.2 with the weakest school as that one visitor). So each run game
-// is played VENUE_REPLAYS times at home and as many away, from the same state: both cells hold every run opponent, whatever the
-// schedule's length and order. The bands and the margin are unchanged. A season's games share its roster, so these
-// cells only have to be inside the band, on both seed sets.
+// The same games by venue, neutral floors left out: a judge reads a home playoff box score on its own. A cell filled
+// only by the games the schedule plays there measures which schools it sends there, not the home court, twice over:
+// - The run is at most four games, so the schedule can send a single school to the Kangs' gym: on the refreshed 15-game
+//   C-Team schedule of December 2026 the run's home cell had its visitors at FG% 37.5, 3P% 28.8 and 47.8 points, under
+//   the bands (and 34.2, 27.3 and 45.2 with the weakest school as that one visitor). So each run game is played
+//   VENUE_REPLAYS times at home and as many away, from the same state.
+// - The regular season's opponents differ by more than the home court's one point: by style (opponentStyle turns with
+//   the week, and a perimeter team makes about five points of FG% fewer of its shots than a transition team of the
+//   same rating) and by rating (a published real result sets it, engine.js opponentRating). On the snapshot of 14
+//   December 2026 the Varsity's seven home games were four paint and three perimeter teams, no transition team, and
+//   three of them schools the real Kangs had just beaten by 9 to 49 (ratings 66 to 69.3, from 71.1 to 76.5 without
+//   those results): the home cell had its visitors at FG% 37.8 (37.5 on the held-out seeds), under the band, where
+//   the snapshot before it gave 39.0, and the same seven games with the real results taken out 39.0 again. The away
+//   cell's visitors shot 41.7. So each regular-season game is played once more from the same state with the other
+//   side as host: both cells hold every regular-season opponent, and their visitors shoot 39.1 at the Kangs' gym and
+//   40.0 in their own (39.0 and 40.3 held-out; C Team 39.2 and 40.0, JV 39.3 and 40.3), which is the home court.
+// Both kinds of cell hold every opponent of their kind, whatever the schedule's length, order and results. The bands
+// and the margin are unchanged. A season's games share its roster, so these cells only have to be inside the band, on
+// both seed sets. The regular season's second plays took the file from 177 s to 202 s on the machine that measured it.
 test(`a practised roster stays inside the realism bands at home and away, regular season and run (${SEASONS} seasons a level, both seed sets)`, () => {
   const misses = [];
   for (const set of [0, 1])
