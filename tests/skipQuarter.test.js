@@ -47,7 +47,7 @@ const game = s =>
     finished: !!s.finished,
   });
 const SKIP_LOG = ['skipQuarter', 'skipOvertime'];
-const OVERTIME_SEEDS = 2000; // seeds searched for a double-overtime opener (6 to 10 of them play one on the snapshots seen)
+const OVERTIME_SEEDS = 2000; // seeds searched for a double-overtime opener (6 to 10 of them play two overtimes on the snapshots seen)
 const trail = s => JSON.stringify(s.log.filter(l => !SKIP_LOG.includes(l.k)));
 
 test('the cost is one named constant, from the economy: a real but affordable part of one game', () => {
@@ -127,7 +127,6 @@ test('a whole game skipped quarter by quarter, overtimes too, is the watched gam
     seed => overtimesWatched(seed) >= 2,
   );
   assert.ok(twice, `a seed in 1–${OVERTIME_SEEDS} plays two overtimes`);
-  let overtimes = 0;
   for (const seed of [7, 16, twice])
     for (const decisions of [false, true]) {
       const a = tipped(seed),
@@ -150,10 +149,8 @@ test('a whole game skipped quarter by quarter, overtimes too, is the watched gam
       assert.equal(skips, E.periodOf(played - 1), 'one skip a period');
       const skipped = b.log.filter(l => l.k === 'skipOvertime').length;
       if (seed === twice && !decisions)
-        assert.ok(skipped >= 2, `seed ${seed}: both overtimes skipped (${skipped})`);
-      overtimes += skipped;
+        assert.ok(skipped >= 2, `overtimes skipped too: seed ${seed} plays two (${skipped})`);
     }
-  assert.ok(overtimes >= 2, `overtimes skipped too (${overtimes}; seed ${twice} plays two)`);
 });
 
 test('without enough tokens, or without a game, nothing changes', () => {

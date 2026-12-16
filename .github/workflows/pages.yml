@@ -37,18 +37,29 @@ jobs:
             git checkout -- public/data/kangs.json
             echo "::warning title=KingCo data not refreshed::$(tail -n 1 "$log") (exit $status) This build tests and publishes the committed public/data/kangs.json."
           fi
-      # The tests must hold on any snapshot the source publishes. To reproduce a failure on refreshed data locally, save
-      # that snapshot and run `KANGS_SNAPSHOT=/path/to/kangs.json npm test` (tests/fixtures/preloadSnapshot.mjs).
+      # The tests must hold on any snapshot the source publishes. When they fail on refreshed data, that snapshot is kept
+      # before the committed one is restored and uploaded below as the artifact "refreshed-kangs-snapshot": download
+      # it and run `KANGS_SNAPSHOT=/path/to/refreshed-kangs.json npm test` to see the failure locally
+      # (tests/fixtures/preloadSnapshot.mjs).
       - name: Test (fall back to the committed snapshot if refreshed data fails)
         run: |
           if npm test; then exit 0; fi
           if git diff --quiet -- public/data/kangs.json; then
             echo "::warning title=Tests failed on the committed data::npm test failed on the committed public/data/kangs.json (this build did not refresh it; see the log above), so the tests run once more."
           else
-            echo "::warning title=Tests failed on the refreshed data::npm test failed on the refreshed public/data/kangs.json (see the log above), so the committed snapshot is restored and the tests run again. If they pass, this build publishes the committed snapshot, not refreshed data."
+            echo "::warning title=Tests failed on the refreshed data::npm test failed on the refreshed public/data/kangs.json (see the log above), so the committed snapshot is restored and the tests run again. If they pass, this build publishes the committed snapshot, not refreshed data. The refreshed snapshot is this run's artifact refreshed-kangs-snapshot."
+            cp public/data/kangs.json "$RUNNER_TEMP/refreshed-kangs.json"
             git checkout -- public/data/kangs.json
           fi
           npm test
+      # Present only when the tests failed on refreshed data (the step above copies it); nothing is uploaded otherwise.
+      - name: Keep the refreshed snapshot the tests failed on
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: refreshed-kangs-snapshot
+          path: ${{ runner.temp }}/refreshed-kangs.json
+          if-no-files-found: ignore
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
