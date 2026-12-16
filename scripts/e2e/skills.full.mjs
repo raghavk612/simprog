@@ -3,6 +3,7 @@
 // yet, tier 1 ready to unlock and Corner three selected, so the panel holds its tallest content short of a blocked hold.
 const LAPTOP = [1280, 800],
   DESKTOP = [1440, 900],
+  WIDE = [2880, 1330],
   TABLET = [820, 1180];
 const MIN_TEXT_PX = 12;
 const SAME_PX = 1; // two edges this close are one edge (sub-pixel rounding)
@@ -45,6 +46,10 @@ function measure() {
       branch: lane.dataset.branch,
       box: box(lane),
       head: box(lane.querySelector('.st-lane-head h3')),
+      hint: box(lane.querySelector('.st-lane-head p')),
+      top: all('.st-node, .st-soon', lane)
+        .map(box)
+        .sort((a, b) => a.top - b.top)[0],
       nodes: all('.st-node', lane).map(box),
     })),
     text,
@@ -104,6 +109,13 @@ async function sharedChecks(page, h) {
       `${lane.branch}: the lane leans right at --slant (${lean.toFixed(3)}, wanted ${SLANT})`,
     );
     h.check(above(lane.head, last), `${lane.branch}: the lane's name is above its moves`);
+    if (m.window[0] >= 1180) {
+      const gap = lane.top.top - lane.hint.bottom;
+      h.check(
+        gap >= 0 && gap <= 24,
+        `${lane.branch}: the heading stays close to the top tier (${Math.round(gap)}px below the hint)`,
+      );
+    }
     h.check(
       above(first, m.base) && Math.abs(lane.box.bottom - m.base.top) <= SAME_PX,
       `${lane.branch}: the lane stands on the base plate (${show(lane.box)}, base ${show(m.base)})`,
@@ -149,6 +161,18 @@ const sideways = ([width, height]) => ({
 export const scenarios = [
   sideways(LAPTOP),
   sideways(DESKTOP),
+  sideways(WIDE),
+  {
+    name: 'skills layout: largest text on a wide desktop keeps headings close to their top tiers and every tier aligned',
+    viewport: [1920, 1080],
+    settings: { textScale: 1.8 },
+    save: 'mid',
+    run: async (page, h) => {
+      const m = await sharedChecks(page, h);
+      if (!m) return;
+      h.check(leftOf(m.tree, m.detail), 'the detail panel remains beside the tree');
+    },
+  },
   {
     name: 'skills layout: tablet 820×1180: the same leaning lanes on the base plate, the panel under the tree',
     viewport: TABLET,

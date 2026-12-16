@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-export const GARMENT = { width: 1.82, height: 2.5, neck: 0.45, underarm: 0.3, columns: 40, rows: 60 };
+export const GARMENT = { width: 1.82, height: 2.5, neck: 0.45, underarm: 0.3, columns: 80, rows: 60 };
 const mix = THREE.MathUtils.lerp;
 
 export function garmentPoint(u, v, back = false) {
@@ -14,16 +14,25 @@ export function garmentPoint(u, v, back = false) {
     // Narrow shoulders, scooped arm openings, a fitted waist and a softly flared hem.
     half =
       v < 0.3
-        ? 0.59 + 0.27 * Math.pow(v / 0.3, 1.65)
+        ? 0.65 + 0.21 * Math.pow(v / 0.3, 1.75) - 0.16 * Math.sin((v / 0.3) * Math.PI)
         : v < 0.68
           ? mix(0.86, 0.765, (v - 0.3) / 0.38)
           : mix(0.765, 0.815, (v - 0.68) / 0.32),
-    sideFold = Math.sin(u * 16 + v * 3) * 0.036 * Math.pow(a, 1.5) * Math.sin(v * Math.PI),
+    // Tension travels down from the arm openings. Two unequal folds leave the chest print calm; the back has
+    // its own drape rather than being a mirrored corrugated front panel.
+    fold = (center, width) => Math.exp(-Math.pow((u - center) / width, 2)),
+    shift = back ? 0.045 : 0,
+    sideFold = Math.sin(u * 10 + v * 2.4 + (back ? 0.8 : 0)) * 0.018 * a * a * Math.sin(v * Math.PI),
     drape =
-      Math.sin(u * 10 - v * 2.6) * 0.04 * Math.pow(v, 1.6) +
-      Math.sin(u * 20 + v * 5) * 0.013 * Math.pow(v, 2),
-    chest = 0.066 + 0.125 * Math.pow(Math.max(0, 1 - u * u), 0.62),
-    depth = chest * (0.8 + 0.2 * Math.sin(v * Math.PI)) + sideFold + drape;
+      (back ? 0.76 : 1) *
+      THREE.MathUtils.smoothstep(v, 0.12, 0.8) *
+      (0.12 * fold(-0.62 + v * 0.25 + shift, 0.072) -
+        0.047 * fold(-0.47 + v * 0.23 + shift, 0.1) +
+        0.087 * fold(0.61 - v * 0.14 - shift, 0.088) -
+        0.039 * fold(0.44 - v * 0.12 - shift, 0.085)),
+    hemCurl = 0.037 * Math.exp(-(1 - v) / 0.045) * (1 - u * u),
+    chest = 0.075 + 0.145 * Math.pow(Math.max(0, 1 - u * u), 0.7),
+    depth = chest * (0.8 + 0.2 * Math.sin(v * Math.PI)) + sideFold + drape + hemCurl;
   return new THREE.Vector3(u * half, mix(top, hem, v), (back ? -1 : 1) * depth);
 }
 
@@ -51,14 +60,28 @@ function patch(cols, rows, point, reverse = false, backUV = false) {
   return geometry;
 }
 const path = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n));
-function piping(points, radius, closed = false) {
-  return new THREE.TubeGeometry(
-    new THREE.CatmullRomCurve3(points, closed, 'centripetal'),
-    Math.max(32, points.length * 2),
-    radius,
-    6,
-    closed,
-  );
+function piping(points, radius, closed = false, flat = false) {
+  const curve = new THREE.CatmullRomCurve3(points, closed, 'centripetal'),
+    segments = Math.max(32, points.length * 2),
+    geometry = new THREE.TubeGeometry(curve, segments, radius, 6, closed);
+  if (flat) {
+    // Rib-knit binding is a thin folded band, not a round cord. Keep its width along the garment and compress
+    // its cross-section through the cloth; the remaining lip catches a narrow, sewn-edge highlight.
+    const p = geometry.attributes.position,
+      offset = new THREE.Vector3();
+    for (let row = 0; row <= segments; row++) {
+      const center = curve.getPointAt(row / segments),
+        normal = new THREE.Vector3(center.x * 0.18, 0, center.z).normalize();
+      for (let radial = 0; radial <= 6; radial++) {
+        const i = row * 7 + radial;
+        offset.fromBufferAttribute(p, i).sub(center);
+        offset.addScaledVector(normal, -offset.dot(normal) * 0.82).add(center);
+        p.setXYZ(i, offset.x, offset.y, offset.z);
+      }
+    }
+    geometry.computeVertexNormals();
+  }
+  return geometry;
 }
 function merged(parts) {
   const result = mergeGeometries(parts);
@@ -78,8 +101,8 @@ export function createJerseyGeometry() {
         8,
         rows * (1 - underarm),
         (u, v) => {
-          const p = garmentPoint(side, mix(underarm, 1, v));
-          p.z = mix(p.z, -p.z, u);
+          const at = mix(underarm, 1, v),
+            p = garmentPoint(side, at).lerp(garmentPoint(side, at, true), u);
           // A rounded side panel, not a slab joining the two faces.
           p.x += side * 0.018 * Math.sin(u * Math.PI);
           return p;
@@ -113,13 +136,13 @@ export function createJerseyGeometry() {
       ...path(24, t => garmentPoint(mix(-neck, neck, t), 0)),
       ...path(24, t => garmentPoint(mix(neck, -neck, t), 0, true)),
     ],
-    bindings = [piping(neckLoop, 0.022, true)];
+    bindings = [piping(neckLoop, 0.036, true, true)];
   for (const side of [-1, 1]) {
     const loop = [
       ...path(18, v => garmentPoint(side, underarm * v)),
       ...path(18, v => garmentPoint(side, underarm * (1 - v), true)),
     ];
-    bindings.push(piping(loop, 0.021, true));
+    bindings.push(piping(loop, 0.035, true, true));
   }
   const hem = [
     ...path(40, t => garmentPoint(mix(-1, 1, t), 1)),

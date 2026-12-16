@@ -191,9 +191,9 @@
     gap: 0 10px;
   }
   /* From the box's height: the drawing is as large as a third of the height allows, up to what the slab's width leaves
-     beside a column for its words (--st-words); the paths take what the slabs leave, up to a limit; past that the
-     slabs grow a little taller (a panel made tall by large text stretches the lanes); and the heading takes what is
-     left, so heading, slabs and paths always add up to the lane.
+     beside a column for its words (--st-words); the paths take what the slabs leave, up to a limit. The slabs share
+     any remaining height equally, while the heading keeps only the room its two lines need. Capping the slabs put
+     all spare height below the heading on large windows, separating a branch's name from its top move.
      --st-col is a lane's width: the box less the lean and the two gaps, in three. A slab is 48 px narrower than its
      lane before its drawing and its words: the lane's padding, its own edge and padding, and the gap between the two.
      The lengths are worked out once on each lane (and on the room for the lean), where the container units mean the
@@ -213,13 +213,9 @@
     );
     --st-h-fit: max(var(--st-art) + 22px, var(--st-h-min));
     --st-p: clamp(var(--st-p-min), (100cqh - var(--st-head-min) - 3 * var(--st-h-fit)) / 3, 44px);
-    --st-h: clamp(
-      var(--st-h-fit),
-      (100cqh - var(--st-head-min) - 3 * var(--st-p)) / 3,
-      1.3 * var(--st-h-fit)
-    );
+    --st-h: max(var(--st-h-fit), (100cqh - var(--st-head-min) - 3 * var(--st-p)) / 3);
     --st-step: calc(var(--st-h) + var(--st-p));
-    --st-head-h: max(var(--st-head-min), 100cqh - 3 * var(--st-step));
+    --st-head-h: var(--st-head-min);
     --st-lean: calc((var(--st-head-h) + 3 * var(--st-step)) * var(--slant));
   }
   /* Room on the right for the last lane's lean (the gap before it is part of that room). */

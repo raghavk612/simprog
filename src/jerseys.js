@@ -305,8 +305,8 @@ function fabricMaps() {
   };
   return { normal: texture(normals), roughness: texture(roughness) };
 }
-const clothMaterial = fabric =>
-  new THREE.MeshPhysicalMaterial({
+const clothMaterial = fabric => {
+  const material = new THREE.MeshPhysicalMaterial({
     side: THREE.DoubleSide,
     roughness: 0.86,
     metalness: 0,
@@ -316,8 +316,19 @@ const clothMaterial = fabric =>
     normalMap: fabric.normal,
     normalScale: new THREE.Vector2(0.2, 0.2),
     roughnessMap: fabric.roughness,
-    envMapIntensity: 0.12,
+    envMapIntensity: 0.055,
   });
+  // With no costly per-card shadow render, a back-facing lining still needs its own light response. Otherwise
+  // the back panel seen through the neck is lit like an outside chest and the actual opening reads as a decal.
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      '#include <color_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb *= 0.34;',
+    );
+  };
+  material.customProgramCacheKey = () => 'jersey-cloth-lining-v1';
+  return material;
+};
 
 export function createJerseyShowcase({ kitKeys = ALL_KITS } = {}) {
   let renderer;
@@ -329,7 +340,7 @@ export function createJerseyShowcase({ kitKeys = ALL_KITS } = {}) {
   renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.88;
+  renderer.toneMappingExposure = 0.82;
   const canvas = renderer.domElement;
   canvas.className = 'jersey-canvas';
   canvas.setAttribute('aria-hidden', 'true');
@@ -337,12 +348,12 @@ export function createJerseyShowcase({ kitKeys = ALL_KITS } = {}) {
   const scene = new THREE.Scene(),
     camera = new THREE.OrthographicCamera(0, 1, 0, -1, 0.1, CAMERA_Z * 2);
   camera.position.z = CAMERA_Z;
-  scene.add(new THREE.HemisphereLight(0xf1eef4, 0x211a25, 0.28));
-  const key = new THREE.DirectionalLight(0xfff9f1, 2.35);
-  key.position.set(-4, 2.5, 3);
-  const rim = new THREE.DirectionalLight(0xf1eaff, 1.65);
+  scene.add(new THREE.HemisphereLight(0xf1eef4, 0x211a25, 0.16));
+  const key = new THREE.DirectionalLight(0xfff9f1, 4.2);
+  key.position.set(-5.5, 3, 2);
+  const rim = new THREE.DirectionalLight(0xf1eaff, 1.35);
   rim.position.set(3, 1, -2);
-  const fill = new THREE.DirectionalLight(0xe5e8ef, 0.22);
+  const fill = new THREE.DirectionalLight(0xe5e8ef, 0.08);
   fill.position.set(3, 0, 2);
   scene.add(key, rim, fill);
   const pmrem = new THREE.PMREMGenerator(renderer),
