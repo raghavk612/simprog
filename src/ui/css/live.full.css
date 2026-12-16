@@ -1,3 +1,68 @@
-/* The live game's broadcast layer on a laptop (live.css is what both layouts share). Nothing yet: the score bug's row
-   follows the bug's own breakpoint, and the result's board and "Keys to the game" are sized by their dialog. Every
-   selector here starts with :root[data-mode='full']. */
+/* A compact broadcast overlay leaves the arena in view. The full transcript remains an explicit drawer. */
+:root[data-mode='full'] body.live-match .score-strip.bug2k {
+  top: 22px;
+  width: min(700px, 78%);
+  grid-template-columns: minmax(0, 1fr) 106px minmax(0, 1fr);
+}
+:root[data-mode='full'] body.live-match .bug2k > .bug-team {
+  padding: 6px 14px;
+  gap: 9px;
+}
+:root[data-mode='full'] body.live-match .bug2k .bug-team img.bug-logo,
+:root[data-mode='full'] body.live-match .bug2k .bug-team.home img {
+  width: 42px;
+}
+:root[data-mode='full'] body.live-match .score-strip.bug2k strong {
+  font-size: calc(34px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='full'] body.live-match .score-strip.bug2k .bug-mid strong {
+  font-size: calc(24px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='full'] body.live-match .game-arena .arena-top {
+  top: 106px;
+}
+:root[data-mode='full'] body.live-match .game-layout > .right-rail {
+  padding: 9px 20px 10px;
+}
+:root[data-mode='full'] body.live-match .right-rail > .card {
+  row-gap: 6px;
+}
+:root[data-mode='full'] body.live-match .right-rail .wide {
+  min-height: 36px;
+  padding: 7px 12px;
+}
+:root[data-mode='full'] body.live-match .play-call {
+  left: 20px;
+  right: 20px;
+  min-height: 32px;
+  padding: 7px 14px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+}
+
+/* Summaries form one shallow row; opening one reveals its readable overlay. */
+:root[data-mode='full'] body.live-match .court-drawers {
+  top: 108px;
+  right: 20px;
+  width: auto;
+  max-width: calc(100% - 40px);
+  display: flex;
+  gap: 6px;
+}
+:root[data-mode='full'] body.live-match .court-drawer > summary {
+  min-height: 44px;
+  padding: 11px 14px;
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='full'] body.live-match .court-drawer[open] > summary {
+  background: var(--panel-3);
+}
+:root[data-mode='full'] body.live-match .court-drawer > .drawer-body {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(420px, calc(100vw - 40px));
+  max-height: 45vh;
+  padding: 12px 14px;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+}

@@ -44,7 +44,7 @@ test('every theme colour used in the stylesheets is defined', () => {
     for (const m of read(file).matchAll(/var\((--[a-z0-9-]+)/g))
       if (names.some(n => m[1].startsWith(n))) assert.ok(defined.has(m[1]), `${file}: ${m[1]}`);
 });
-test('no fading gradients: only flat colour blocks on jerseys, the timing ruler, the high-contrast stripes, the page header’s band, the scrim under words on drawings, the player card’s metal, the hold button’s fill, the Locker room’s and the office’s fade into their floors, the title screen’s dress', () => {
+test('fading gradients stay scoped to approved art, readability, progress fills and the reference title and kit shop', () => {
   // .page-head / .ph-hero: the header band's purple tint and the render's fade into it;
   // .ka-scrim: the scrim that keeps a panel's words readable over its drawing (readability);
   // .pc-rim / .pc-face: the player card's metallic rim and face (the approved card look);
@@ -59,9 +59,20 @@ test('no fading gradients: only flat colour blocks on jerseys, the timing ruler,
   //   tools bar, the lower third and the Back button are flat
   const allowed =
     /\.shirt|\.timing-bar|a11y-high-contrast|\.page-head|\.ph-hero|\.ka-scrim|\.pc-rim|\.pc-face|\.lr-locker|\.st-hold|\.lr-room|\.so-room|\.tt-w-[ab]|\.tt-brand|\.tt-(lead|plate)\.primary|\.tt-alt::after/;
+  // The supplied kit-shop reference uses lit purple merchandise frames, a dark showroom and a fabric crest panel.
+  // Keep this exception to these five art surfaces in the jersey sheet; other controls retain the flat-colour rule.
+  const kitShop = new Set([
+    ".jk-rail > button[aria-current='page']",
+    '.jk-wall',
+    '.jk-card::before',
+    '.jk-card.is-worn::before',
+    '.jk-equipped-art',
+  ]);
   for (const file of CSS_FILES) {
     const found = [...read(file).matchAll(/([^{}]*)\{([^{}]*gradient\([^{}]*)\}/g)].filter(
-      m => !allowed.test(m[1]),
+      m =>
+        !allowed.test(m[1]) &&
+        !(file === '../src/ui/css/jerseys.css' && kitShop.has(m[1].split('*/').at(-1).trim())),
     );
     assert.deepEqual(
       found.map(m => m[1].trim().slice(-60)),

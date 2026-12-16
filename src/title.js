@@ -40,18 +40,13 @@ export const SWEEP = 60;
 export const HERO = { x: -4.2, z: 2.6 };
 export const END = { position: [0, 7.5, 15.5], target: [0, 1, 0] };
 
-/** The title jib: it stands on the near sideline a little to the hero's right (azimuth `az` +- `swing` degrees about
- *  +z, seen from its pivot) and trucks two thirds of a metre either way, `dist` from the pivot, `y` +- `bob` up: highest at the two
- *  ends of its travel, over the heads of the fans in the rows in front of it. The pivot is on the far wall, in the
- *  scoreboard's plane, left of the board: so the board holds its place in the frame while the camera moves, and only
- *  the court slides under it. */
-export const JIB = { az: 8.5, swing: 1.5, dist: 25.3, y: 4.1, bob: 0.3, target: [-8.3, 2.75, -11] };
+/** The arena establishing jib looks over the near lower bowl toward a pivot left of center court. Its height clears
+ *  the courtside fans; the outer bowl's cutaway opens the near upper deck. The center-hung display holds the upper
+ *  right while the full-body hero stays below it, safely above the title's footer. Close reel shots stay courtside. */
+export const JIB = { az: 0, swing: 0.8, dist: 30, y: 10, bob: 0.15, target: [-9.5, 6.5, 0] };
 
-/** Slow broadcast-jib drift along the near sideline, periodic every SWEEP seconds, between 3.8 and 4.4 m up.
- *  With the title lens (titleFov) the whole scoreboard, with the real next game, stays right of the menu column's
- *  panel and its gold rule (past 55% of a laptop's or a desktop's width) and inside the frame, and the dribbler
- *  stays right of the menu and left of the lower third's corner, in front of the board's near end
- *  (tests/title.test.js holds these for the whole sweep). */
+/** Slow, periodic establishing drift. Tests project the real four-sided jumbotron and its marquee, rather than the
+ *  previous gym's wall board, and keep the hero's feet clear of the bottom utility bar throughout the sweep. */
 export function titleCamera(time) {
   const p = (2 * Math.PI * time) / SWEEP,
     az = ((JIB.az + JIB.swing * Math.sin(p)) * Math.PI) / 180,
@@ -66,7 +61,7 @@ export function titleCamera(time) {
   };
 }
 
-/** The reduced-motion still: the sweep moment (the jib furthest left, and at its highest) that holds the hero furthest right of the menu. */
+/** A stable establishing composition for reduced motion; the frame retains the hero and center-hung display. */
 export const STILL = 45;
 
 /** The broadcast lens the fly-in lands on (65deg when tall, aspect < .8, like the other views). */
@@ -127,7 +122,7 @@ export function heroYaw() {
 
 /** Seconds: a shot plays at least minShot before a new move may cut away from it, a showpiece move (FEATURE) may cut
  *  in after showCut, and no shot outlasts maxShot. */
-export const REEL = { minShot: 2.6, showCut: 1.2, maxShot: 7 };
+export const REEL = { minShot: 2.6, showCut: 1.2, maxShot: 7, establish: 3 };
 /** The shots round the hero, each a move from its first value to its second over `over` seconds (then held):
  *  az, degrees round him from the way he faces (+ toward his left, the viewer's right); dist and y, the camera's
  *  distance and height in metres; aim, the height on him it looks at; fov, the lens on wide screens, and tall, on an
@@ -164,8 +159,10 @@ export function reelShot(n, move, from = 'wide') {
  *  hero in `move`. A new object when it cuts or the move changes, else `prev`. */
 export function reelStep(prev, { clock, move }) {
   const was = prev ?? { shot: 'wide', n: 0, t0: clock, move: null },
-    changed = move !== was.move;
-  if (cutDue({ since: clock - was.t0, changed, move }))
+    changed = move !== was.move,
+    // Show the arena briefly, then give the foreground player the screen. Never interrupt his walk to the spot.
+    established = was.n === 0 && move && move !== 'walkUp' && clock - was.t0 >= REEL.establish;
+  if (established || cutDue({ since: clock - was.t0, changed, move }))
     return { shot: reelShot(was.n + 1, move, was.shot), n: was.n + 1, t0: clock, move };
   return changed || !prev ? { ...was, move } : prev;
 }

@@ -25,8 +25,9 @@ let jerseyId = null; // whose name and number the jerseys show
 let justWorn = null; // the kit just put on: it keeps its front to the coach until the pointer leaves it
 let captainPick = null; // the player picked in the captain list, before confirming
 export function locker() {
-  const room = kitSceneHtml(import.meta.env.BASE_URL);
-  return `${room}${header(t('nav.locker'))}${lockerBody({ state, avatar, jerseyId, captainPick })}`;
+  const room = kitSceneHtml(import.meta.env.BASE_URL),
+    art = `<img src="${import.meta.env.BASE_URL}images/kangs-logo-white.png" alt="" width="581" height="433">`;
+  return `${room}${header(t('nav.locker'), t('lk.tagline'))}${lockerBody({ state, avatar, jerseyId, captainPick, art })}`;
 }
 // Wearing a kit: core kits always, special kits once the season has earned them (E.setKit refuses a locked one).
 export function wearKit(k) {

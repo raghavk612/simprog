@@ -602,6 +602,7 @@ export default {
     back: 'Retour au journal de la saison',
   },
   lk: {
+    tagline: 'Portez les couleurs de Lake Washington sur le terrain.',
     kit: { throwback: 'Rétro', seniornight: 'Soirée des seniors', blackout: 'Blackout' },
     how: {
       throwback: 'Gagnez {{n}} matchs de suite.',

@@ -19,6 +19,7 @@ import { buildCrowd } from '../crowd.js';
 import { KANGS_PURPLE, KITS } from '../kits.js';
 import { BANNER_MAX, bannersKey } from '../banners.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildArenaBowl, buildJumbotron, applyBowlCutaway } from './stadium.js';
 
 // Where hangBanners hangs banner i: z on the -x end wall (the LAKE WASHINGTON KANGS sign spans z -8.5..8.5), the first
 // three toward the far corner, read left to right from the court, then three on the sign's near side.
@@ -367,25 +368,7 @@ export const gymMethods = {
     floor.receiveShadow = true;
     this.scene.add(floor);
     this.floor = floor;
-    // Gym shell: cut-away room of four inward-facing one-sided walls (+ light bands). Walls between an orbiting camera and the court are back-face culled, so every angle sees in while the far walls still close the room.
-    const panel = (w, h, c, x, y, z, ry) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), this.mat(c));
-      m.position.set(x, y, z);
-      m.rotation.y = ry;
-      m.receiveShadow = true;
-      this.scene.add(m);
-      return m;
-    };
-    for (const [w, x, z, ry] of [
-      [39, 0, -16, 0],
-      [32, -19.5, 0, Math.PI / 2],
-      [32, 19.5, 0, -Math.PI / 2],
-      [39, 0, 16, Math.PI],
-    ]) {
-      panel(w, 9.3, 0x2c1d3d, x, 4.35, z, ry);
-      this.glow(panel(w, 0.14, 0xa76aff, x * 0.999, 4.75, z * 0.999, ry), 0x8e43ed);
-    }
-    this.sign('LAKE WASHINGTON KANGS', 17, 2, -19.45, 6.5, 0, { ry: Math.PI / 2 });
+    buildArenaBowl(this);
     this.stands();
     // The hoops at real size (1 ft = 0.3306): ring 18 in across, 10 ft up; backboard 6 x 3.5 ft, its face 15 in behind the
     // ring's centre, its bottom 6 in below the ring; the shooter's square 24 x 18 in. The ring and net sit in one group at
@@ -466,11 +449,6 @@ export const gymMethods = {
       this.nets.push({ mesh: net, side });
       this.hoops.push(hoop);
     }
-    for (let i = 0; i < 4; i++)
-      this.sign(i === 3 ? 'YOUR\nSEASON' : `KANGS\n${2023 + i}`, 2, 2.8, -17.6 + i * 2.5, 6.5, -15.95, {
-        border: '#e9b858',
-        scale: 0.5,
-      });
     /* LED video board modelled on the real Lake Washington gym board (see src/scoreboard.js); unlit material so it glows. */ this.boardCanvas =
       document.createElement('canvas');
     this.boardCanvas.width = 2048;
@@ -478,20 +456,7 @@ export const gymMethods = {
     this.boardTex = new THREE.CanvasTexture(this.boardCanvas);
     this.boardTex.colorSpace = THREE.SRGBColorSpace;
     this.boardTex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-    this.scoreboard = new THREE.Mesh(
-      new THREE.PlaneGeometry(12, 4.5),
-      new THREE.MeshBasicMaterial({ map: this.boardTex, toneMapped: false }),
-    );
-    this.scoreboard.position.set(0, 8.2, -11);
-    this.scene.add(this.scoreboard);
-    this.box(12.7, 5.2, 0.45, 0x0b0c16, 0, 8.2, -11.3);
-    const boardRim = new THREE.Mesh(
-      new THREE.PlaneGeometry(12.24, 4.74),
-      new THREE.MeshBasicMaterial({ color: 0x2d57c8, toneMapped: false }),
-    );
-    boardRim.position.set(0, 8.2, -11.03);
-    this.scene.add(boardRim);
-    for (const x of [-5, 5]) this.box(0.07, 2.6, 0.07, 0x2a2a33, x, 12, -11.3);
+    buildJumbotron(this);
     this.score(0, 0);
     {
       const img = new Image();
@@ -595,11 +560,14 @@ export const gymMethods = {
     and the instanced seated crowd (src/crowd.js) sized to the players, turned to face the court. Seats on the title jib's path stay empty so no fan fills its lens. */
   stands() {
     const { risers, rails, seats } = seatLayout(titlePath());
-    for (const [w, h, d, x, y, z] of rails) this.glow(this.box(w, h, d, 0xa76aff, x, y, z), 0x8e43ed, 2.4);
+    for (const [w, h, d, x, y, z] of rails) this.glow(this.box(w, h, d, 0x6937a3, x, y, z), 0x7137aa, 0.45);
     for (const [w, h, d, x, y, z, odd] of risers) this.box(w, h, d, odd ? 0x7e51b1 : 0x4e2b78, x, y, z);
     // the seated crowd (src/crowd.js): four instanced meshes, swaying on the GPU
-    this.fans = buildCrowd(seats, hash);
-    for (const o of this.fans.meshes) this.scene.add(o);
+    this.fans = buildCrowd([...seats, ...(this.upperSeating?.seats || [])], hash);
+    for (const o of this.fans.meshes) {
+      applyBowlCutaway(o.material, { preserveLowerCrowd: true });
+      this.scene.add(o);
+    }
     this.crowd = this.fans.meshes;
   },
   async importModels() {

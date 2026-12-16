@@ -1,19 +1,21 @@
-// The Jerseys page's showcase: the six kits as tank tops on hangers (home, away and midnight; throwback, senior night
-// and blackout), each lit from behind. They hang facing front, so every one reads at a glance: a slow sway at most,
+// The Jerseys page's showcase: six hollow cloth garments (home, away and midnight; throwback, senior night
+// and blackout), with a soft studio key and rim. They face front, so every one reads at a glance: a slow sway at most,
 // and the one under the pointer or the keyboard's focus turns to show the name on its back. A kit the season has not
-// earned is its own design in the dark, with a padlock on its chest and no lettering. All six carry the chosen
+// earned is its own design dimmed, with a small padlock near its hem. All six carry the chosen
 // player's name and number.
 // One WebGL canvas is created once and moved into whichever page shows it, so switching pages never piles up WebGL
 // contexts. The page lays the kits out (a box per kit, [data-jersey-slot]); the canvas lies over them and each jersey
 // is drawn in its box, a CSS pixel to a unit, so the picture and the page's plates always line up.
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { KITS, ALL_KITS, SPECIAL_KITS } from './kits.js';
+import { createJerseyGeometry } from './jerseyGarment.js';
 export { KITS };
 
-// The front reads "Lake" / number / "Washington" in a script like the school's real jerseys (Yellowtail, bundled locally).
+// Script Lake over compact WASHINGTON and the player's number, like a sewn school uniform.
 export const SCRIPT_FONT = '"Yellowtail","Brush Script MT","Segoe Script",cursive';
 const BLOCK_FONT = '"Barlow Condensed",Arial,sans-serif';
-const LOCKED_SHADE = 'rgba(9, 6, 16, 0.6)'; // laid over a locked kit's cloth: its design shows, in the dark
+const LOCKED_SHADE = 'rgba(9, 6, 16, 0.32)'; // keep the special kit's identity visible before it is earned
 
 // The outline of a tank top in a 0..W by 0..H box (y down), drawn into a 2D canvas path.
 function outline(x, W, H) {
@@ -43,40 +45,40 @@ function star(x, cx, cy, r, fill) {
 }
 function padlock(x, W, H) {
   const cx = W / 2,
-    cy = H * 0.52;
+    cy = H * 0.85;
   x.save();
-  x.lineWidth = 22;
+  x.lineWidth = 7;
   x.lineCap = 'round';
   x.strokeStyle = '#8f879e';
   x.beginPath();
-  x.arc(cx, cy - 34, 46, Math.PI, 0);
-  x.lineTo(cx + 46, cy - 6);
-  x.moveTo(cx - 46, cy - 34);
-  x.lineTo(cx - 46, cy - 6);
+  x.arc(cx, cy - 14, 17, Math.PI, 0);
+  x.lineTo(cx + 17, cy);
+  x.moveTo(cx - 17, cy - 14);
+  x.lineTo(cx - 17, cy);
   x.stroke();
   x.fillStyle = '#a49cb3';
   x.beginPath();
-  x.roundRect(cx - 76, cy - 8, 152, 118, 16);
+  x.roundRect(cx - 27, cy - 3, 54, 42, 6);
   x.fill();
   x.fillStyle = '#4a4358';
   x.beginPath();
-  x.arc(cx, cy + 38, 14, 0, Math.PI * 2);
+  x.arc(cx, cy + 13, 5, 0, Math.PI * 2);
   x.fill();
-  x.fillRect(cx - 6, cy + 38, 12, 34);
+  x.fillRect(cx - 2, cy + 13, 4, 13);
   x.restore();
 }
 // Fit a line of lettering into a width by shrinking the font size.
-function fitText(x, text, maxPx, maxW, weight, font, min = 34) {
+function fitText(x, text, maxPx, maxW, weight, font, min = 34, italic = true) {
   let size = maxPx;
   do {
-    x.font = `italic ${weight} ${size}px ${font}`;
+    x.font = `${italic ? 'italic ' : ''}${weight} ${size}px ${font}`;
     size -= 2;
   } while (x.measureText(text).width > maxW && size > min);
 }
 // One face of the jersey as a picture: the silhouette (transparent outside), trim along the neck and arm holes, and the
-// lettering. Locked, it is the same cloth in the dark with a padlock and no lettering. Also drawn by the art page that
+// lettering. Locked, it retains its print under a soft shade and a small padlock. Also drawn by the art page that
 // renders the room behind the Jerseys page (scripts/art/kit-room.html), so the wall's jerseys are the game's own kits.
-export function jerseyFace(kit, side, { number, name }, font = BLOCK_FONT, locked = false) {
+export function jerseyFace(kit, side, { number, name }, font = BLOCK_FONT, locked = false, surface = false) {
   const W = 512,
     H = 640,
     cv = document.createElement('canvas');
@@ -84,8 +86,10 @@ export function jerseyFace(kit, side, { number, name }, font = BLOCK_FONT, locke
   cv.height = H;
   const x = cv.getContext('2d');
   x.save();
-  outline(x, W, H);
-  x.clip();
+  if (!surface) {
+    outline(x, W, H);
+    x.clip();
+  }
   const g = x.createLinearGradient(0, 0, W, H);
   g.addColorStop(0, kit.body);
   g.addColorStop(1, kit.dark);
@@ -128,12 +132,12 @@ export function jerseyFace(kit, side, { number, name }, font = BLOCK_FONT, locke
   // side panels and a hem stripe
   x.fillStyle = kit.trim;
   x.globalAlpha = 0.9;
-  x.fillRect(0, H - 26, W, 26);
-  x.fillRect(W * 0.04, H * 0.34, 16, H);
-  x.fillRect(W - W * 0.04 - 16, H * 0.34, 16, H);
+  x.fillRect(0, H - 8, W, 8);
+  x.fillRect(W * 0.075, H * 0.32, 7, H);
+  x.fillRect(W * 0.925 - 7, H * 0.32, 7, H);
   x.globalAlpha = 1;
   x.fillStyle = kit.stripe || kit.accent;
-  x.fillRect(0, H - 34, W, 8);
+  x.fillRect(0, H - 12, W, 3);
   if (kit.vintage && side === 'back') {
     // retro chest bands, purple over gold
     const y = H * 0.4;
@@ -143,30 +147,25 @@ export function jerseyFace(kit, side, { number, name }, font = BLOCK_FONT, locke
     x.fillRect(0, y + 30, W, 9);
   }
   x.restore();
-  // trim around the neck and arm holes
-  x.lineWidth = kit.star ? 18 : 14;
-  x.strokeStyle = kit.trim;
-  x.lineJoin = 'round';
-  x.beginPath();
-  x.moveTo(W * 0.38, 2);
-  x.quadraticCurveTo(W / 2, H * (side === 'front' ? 0.19 : 0.1), W * 0.62, 2);
-  x.stroke();
-  x.beginPath();
-  x.moveTo(W * 0.7, 2);
-  x.bezierCurveTo(W * 0.7, H * 0.2, W * 0.84, H * 0.22, W * 0.96, H * 0.3);
-  x.stroke();
-  x.beginPath();
-  x.moveTo(W * 0.3, 2);
-  x.bezierCurveTo(W * 0.3, H * 0.2, W * 0.16, H * 0.22, W * 0.04, H * 0.3);
-  x.stroke();
-  if (locked) {
-    x.save();
-    x.globalCompositeOperation = 'source-atop';
-    x.fillStyle = LOCKED_SHADE;
-    x.fillRect(0, 0, W, H);
-    x.restore();
-    padlock(x, W, H);
-  } else {
+  // The 2D art export keeps its outline; the live garment has actual sewn binding.
+  if (!surface) {
+    x.lineWidth = kit.star ? 18 : 14;
+    x.strokeStyle = kit.trim;
+    x.lineJoin = 'round';
+    x.beginPath();
+    x.moveTo(W * 0.38, 2);
+    x.quadraticCurveTo(W / 2, H * (side === 'front' ? 0.19 : 0.1), W * 0.62, 2);
+    x.stroke();
+    x.beginPath();
+    x.moveTo(W * 0.7, 2);
+    x.bezierCurveTo(W * 0.7, H * 0.2, W * 0.84, H * 0.22, W * 0.96, H * 0.3);
+    x.stroke();
+    x.beginPath();
+    x.moveTo(W * 0.3, 2);
+    x.bezierCurveTo(W * 0.3, H * 0.2, W * 0.16, H * 0.22, W * 0.04, H * 0.3);
+    x.stroke();
+  }
+  {
     x.fillStyle = kit.ink;
     x.textAlign = 'center';
     x.textBaseline = 'alphabetic';
@@ -191,21 +190,27 @@ export function jerseyFace(kit, side, { number, name }, font = BLOCK_FONT, locke
           s -= 4;
           x.font = `400 ${s}px ${SCRIPT_FONT}`;
         }
-        x.lineWidth = Math.max(6, s / 9);
+        x.lineWidth = Math.max(2, s / 32);
         x.strokeStyle = kit.scriptLine || kit.trim;
         x.strokeText(text, 0, 0);
         x.fillStyle = kit.script || kit.ink;
         x.fillText(text, 0, 0);
         x.restore();
       };
-      script('Lake', 112, H * 0.35, W * 0.4, -0.06);
-      x.font = `800 188px ${font}`;
-      x.lineWidth = 22;
+      script('Lake', 103, H * 0.365, W * 0.44, -0.065);
+      fitText(x, 'WASHINGTON', 43, W * 0.48, 700, font, 34, false);
+      x.fillStyle = kit.ink;
+      x.fillText('WASHINGTON', W / 2, H * 0.435);
+      x.font = `800 164px ${font}`;
+      x.lineWidth = kit.num ? 7 : 2;
       x.strokeStyle = kit.numLine || kit.trim;
-      x.strokeText(String(number), W / 2, H * 0.635);
+      x.strokeText(String(number), W / 2, H * 0.685);
       x.fillStyle = kit.num || kit.ink;
-      x.fillText(String(number), W / 2, H * 0.635);
-      script('Washington', 92, H * 0.81, W * 0.62, -0.045);
+      x.fillText(String(number), W / 2, H * 0.685);
+      // Small stitched team monogram, kept clear of the centre print.
+      x.font = `italic 800 22px ${font}`;
+      x.fillStyle = kit.ink;
+      x.fillText('LW', W * 0.7, H * 0.205);
     } else {
       fitText(x, name, 92, W * 0.62, 800, font);
       letter(name, 72, H * 0.33);
@@ -217,6 +222,14 @@ export function jerseyFace(kit, side, { number, name }, font = BLOCK_FONT, locke
       star(x, W / 2 - 74, H * 0.9 + 6, 17, kit.accent);
       star(x, W / 2 + 74, H * 0.9 + 6, 17, kit.accent);
     }
+  }
+  if (locked) {
+    x.save();
+    x.globalCompositeOperation = 'source-atop';
+    x.fillStyle = LOCKED_SHADE;
+    x.fillRect(0, 0, W, H);
+    x.restore();
+    padlock(x, W, H);
   }
   return cv;
 }
@@ -240,57 +253,71 @@ function glowTexture() {
   return new THREE.CanvasTexture(cv);
 }
 
-// A jersey is JERSEY_W by JERSEY_H units and its hanger stands HANGER_H over it; a unit is a CSS pixel times the
-// scale that fits the whole of it into its slot.
-const JERSEY_W = 2,
+// Product proportions fit the garment itself; the previews do not reserve space for a hanger.
+const JERSEY_W = 1.82,
   JERSEY_H = 2.5,
-  HANGER_H = 0.42,
-  BULGE = 0.15, // how far the chest stands out from the side seams
-  FIT_W = 0.8, // the share of a slot's width and height a jersey may fill
-  FIT_H = 0.92,
+  FIT_W = 0.9,
+  FIT_H = 0.94,
   CAMERA_Z = 1000,
-  SWAY = 0.09, // radians each way: a hanging shirt, never edge-on
+  SWAY = 0.075,
   SWAY_MS = 1100,
-  TURN_RATE = 7, // how fast a jersey turns to its back and to the front again (per second)
+  TURN_RATE = 7,
   EASE_RATE = 9,
-  SELECTED_SCALE = 1.05,
-  LIFT = 0.07, // units a jersey rises under the pointer
-  GLOW = { open: 0xa06bff, selected: 0xf2b233, locked: 0x4a3a66 },
-  GLOW_OPACITY = { open: 0.5, selected: 0.72, locked: 0.22 };
+  SELECTED_SCALE = 1.025,
+  LIFT = 0.035,
+  GLOW = { open: 0x7948ba, selected: 0xa663ef, locked: 0x4a3a66 },
+  GLOW_OPACITY = { open: 0.15, selected: 0.32, locked: 0.08 };
 
-function jerseyGeometry() {
-  const gm = new THREE.PlaneGeometry(JERSEY_W, JERSEY_H, 28, 36),
-    p = gm.attributes.position;
-  for (let k = 0; k < p.count; k++) {
-    const u = p.getX(k) / (JERSEY_W / 2);
-    p.setZ(k, BULGE * (1 - u * u) * (1 - 0.25 * (p.getY(k) / (JERSEY_H / 2))));
-  }
-  gm.computeVertexNormals();
-  return gm;
+// A small repeating woven-knit normal/roughness pair. Generated once per showcase, with mipmaps so the fabric
+// becomes a quiet satin response at card size instead of sparkling individual pixels.
+function fabricMaps() {
+  const size = 128,
+    normals = new Uint8Array(size * size * 4),
+    roughness = new Uint8Array(size * size * 4),
+    height = (x, y) =>
+      Math.sin((x * Math.PI) / 4) * Math.cos((y * Math.PI) / 4) * 0.48 +
+      Math.sin(((x + y) * Math.PI) / 2) * 0.12;
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4,
+        n = new THREE.Vector3(
+          (height(x - 1, y) - height(x + 1, y)) * 0.8,
+          (height(x, y - 1) - height(x, y + 1)) * 0.8,
+          1,
+        ).normalize();
+      normals.set(
+        [Math.round((n.x + 1) * 127.5), Math.round((n.y + 1) * 127.5), Math.round((n.z + 1) * 127.5), 255],
+        i,
+      );
+      const r = Math.round(228 + height(x, y) * 22);
+      roughness.set([r, r, r, 255], i);
+    }
+  const texture = pixels => {
+    const t = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(7, 9);
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.anisotropy = 4;
+    t.needsUpdate = true;
+    return t;
+  };
+  return { normal: texture(normals), roughness: texture(roughness) };
 }
-const clothMaterial = () =>
-  new THREE.MeshStandardMaterial({
-    alphaTest: 0.5,
+const clothMaterial = fabric =>
+  new THREE.MeshPhysicalMaterial({
     side: THREE.DoubleSide,
-    roughness: 0.72,
-    metalness: 0.04,
+    roughness: 0.86,
+    metalness: 0,
+    sheen: 0.18,
+    sheenRoughness: 0.9,
+    sheenColor: new THREE.Color(0x403a49),
+    normalMap: fabric.normal,
+    normalScale: new THREE.Vector2(0.2, 0.2),
+    roughnessMap: fabric.roughness,
+    envMapIntensity: 0.12,
   });
-
-// The hanger: a bar through the shoulders (seen in the neck), a stem and a hook.
-function hanger(metal) {
-  const g = new THREE.Group(),
-    top = JERSEY_H / 2,
-    bar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, JERSEY_W * 0.52, 10), metal),
-    stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.2, 8), metal),
-    hook = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.022, 8, 24, Math.PI * 1.45), metal);
-  bar.rotation.z = Math.PI / 2;
-  bar.position.set(0, top - 0.04, -0.02);
-  stem.position.set(0, top + 0.07, -0.02);
-  hook.position.set(0, top + 0.25, -0.02);
-  hook.rotation.z = -Math.PI * 0.72;
-  g.add(bar, stem, hook);
-  return g;
-}
 
 export function createJerseyShowcase({ kitKeys = ALL_KITS } = {}) {
   let renderer;
@@ -301,6 +328,8 @@ export function createJerseyShowcase({ kitKeys = ALL_KITS } = {}) {
   }
   renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.88;
   const canvas = renderer.domElement;
   canvas.className = 'jersey-canvas';
   canvas.setAttribute('aria-hidden', 'true');
@@ -308,28 +337,38 @@ export function createJerseyShowcase({ kitKeys = ALL_KITS } = {}) {
   const scene = new THREE.Scene(),
     camera = new THREE.OrthographicCamera(0, 1, 0, -1, 0.1, CAMERA_Z * 2);
   camera.position.z = CAMERA_Z;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x3b2760, 1.15));
-  const key = new THREE.DirectionalLight(0xffffff, 2.1);
-  key.position.set(0.5, 0.9, 1);
-  const rim = new THREE.DirectionalLight(0x9d5cf2, 1.6);
-  rim.position.set(-1, 0.3, -0.7);
-  const warm = new THREE.DirectionalLight(0xe9b858, 0.5);
-  warm.position.set(0, 1, 0.3);
-  scene.add(key, rim, warm);
+  scene.add(new THREE.HemisphereLight(0xf1eef4, 0x211a25, 0.28));
+  const key = new THREE.DirectionalLight(0xfff9f1, 2.35);
+  key.position.set(-4, 2.5, 3);
+  const rim = new THREE.DirectionalLight(0xf1eaff, 1.65);
+  rim.position.set(3, 1, -2);
+  const fill = new THREE.DirectionalLight(0xe5e8ef, 0.22);
+  fill.position.set(3, 0, 2);
+  scene.add(key, rim, fill);
+  const pmrem = new THREE.PMREMGenerator(renderer),
+    studio = new RoomEnvironment(),
+    environment = pmrem.fromScene(studio, 0.04);
+  scene.environment = environment.texture;
+  studio.dispose();
+  pmrem.dispose();
   const glowMap = glowTexture(),
-    metal = new THREE.MeshStandardMaterial({ color: 0x8d8799, roughness: 0.35, metalness: 0.8 });
+    fabric = fabricMaps(),
+    garment = createJerseyGeometry();
   const pieces = kitKeys.map((kitKey, i) => {
     const group = new THREE.Group(), // stands in its slot
-      turn = new THREE.Group(), // what sways and turns: the cloth and its hanger
-      front = new THREE.Mesh(jerseyGeometry(), clothMaterial()),
-      back = new THREE.Mesh(jerseyGeometry(), clothMaterial()),
+      turn = new THREE.Group(),
+      front = new THREE.Mesh(garment.front, clothMaterial(fabric)),
+      back = new THREE.Mesh(garment.back, clothMaterial(fabric)),
+      panels = new THREE.Mesh(garment.panels, clothMaterial(fabric)),
+      binding = new THREE.Mesh(garment.binding, clothMaterial(fabric)),
+      seams = new THREE.Mesh(garment.seams, clothMaterial(fabric)),
       glow = new THREE.Mesh(
         new THREE.PlaneGeometry(JERSEY_W * 1.9, JERSEY_H * 1.35),
         new THREE.MeshBasicMaterial({ map: glowMap, transparent: true, depthWrite: false, opacity: 0 }),
       );
-    back.rotation.y = Math.PI;
     glow.position.z = -JERSEY_W; // behind the jersey however it is turned
-    turn.add(front, back, hanger(metal));
+    turn.rotation.x = -0.035;
+    turn.add(front, back, panels, binding, seams);
     group.add(glow, turn);
     group.visible = false; // until its slot is known
     scene.add(group);
@@ -339,6 +378,9 @@ export function createJerseyShowcase({ kitKeys = ALL_KITS } = {}) {
       turn,
       front,
       back,
+      panels,
+      binding,
+      seams,
       glow,
       unit: 1,
       x: 0,
@@ -364,12 +406,15 @@ export function createJerseyShowcase({ kitKeys = ALL_KITS } = {}) {
   const paint = () => {
     for (const p of pieces) {
       const kit = KITS[p.kitKey];
+      p.panels.material.color.set(kit.body).multiplyScalar(p.locked ? 0.57 : 0.78);
+      p.binding.material.color.set(kit.trim).multiplyScalar(p.locked ? 0.58 : 0.95);
+      p.seams.material.color.set(kit.dark).multiplyScalar(p.locked ? 0.65 : 1.08);
       for (const [m, side] of [
         [p.front, 'front'],
         [p.back, 'back'],
       ]) {
         m.material.map?.dispose();
-        m.material.map = faceTexture(kit, side, player, font, p.locked);
+        m.material.map = faceTexture(kit, side, player, font, p.locked, true);
         m.material.needsUpdate = true;
       }
     }
@@ -389,9 +434,9 @@ export function createJerseyShowcase({ kitKeys = ALL_KITS } = {}) {
       const r = slots[i]?.getBoundingClientRect();
       p.group.visible = !!r && r.width > 0 && r.height > 0;
       if (!p.group.visible) return;
-      p.unit = Math.min((r.width * FIT_W) / JERSEY_W, (r.height * FIT_H) / (JERSEY_H + HANGER_H));
+      p.unit = Math.min((r.width * FIT_W) / JERSEY_W, (r.height * FIT_H) / JERSEY_H);
       p.x = r.left - box.left + r.width / 2;
-      p.y = -(r.top - box.top + r.height / 2) - (HANGER_H / 2) * p.unit;
+      p.y = -(r.top - box.top + r.height / 2);
     });
     return true;
   }
@@ -416,7 +461,7 @@ export function createJerseyShowcase({ kitKeys = ALL_KITS } = {}) {
       if (Math.abs(p.turned - target) < 0.002) p.turned = target;
       else moving = true;
       const sway = motion ? Math.sin(now / SWAY_MS + p.phase) : 0;
-      p.turn.rotation.y = p.turned + SWAY * sway;
+      p.turn.rotation.y = p.turned - 0.1 + SWAY * sway;
       p.turn.rotation.z = motion ? 0.012 * Math.sin(now / (SWAY_MS * 1.4) + p.phase) : 0;
       p.group.scale.setScalar(p.unit * (1 + (SELECTED_SCALE - 1) * p.sel));
       p.group.position.set(p.x, p.y + LIFT * p.unit * p.hover, 0);
@@ -535,14 +580,22 @@ export function createJerseyShowcase({ kitKeys = ALL_KITS } = {}) {
       cancelAnimationFrame(raf);
       resizer?.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
+      const geometries = new Set(),
+        materials = new Set(),
+        maps = new Set();
       scene.traverse(o => {
-        o.geometry?.dispose();
+        if (o.geometry) geometries.add(o.geometry);
         if (o.material) {
-          o.material.map?.dispose();
-          o.material.dispose();
+          materials.add(o.material);
+          if (o.material.map) maps.add(o.material.map);
         }
       });
-      glowMap.dispose();
+      geometries.forEach(g => g.dispose());
+      materials.forEach(m => m.dispose());
+      maps.forEach(t => t.dispose());
+      fabric.normal.dispose();
+      fabric.roughness.dispose();
+      environment.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

@@ -126,10 +126,11 @@ test('seating: seats on the title jib and fly-in path are left empty so no fan f
           return dense.some(p => bb.distanceToPoint(p) < r);
         }),
       );
-  assert.ok(
-    near(L, CAMERA_CLEAR - 0.3).length > 0,
-    'without the clearance some fans would sit on the camera path',
-  );
+  // An overhead establishing path can clear the whole lower bowl naturally. Still verify that the seat-exclusion
+  // mechanism removes a real occupied seat when a camera is placed there, independent of that art direction.
+  const occupied = L.seats[0],
+    station = [occupied.x, occupied.y + occupied.h + 0.65, occupied.z];
+  assert.ok(!seatLayout([station]).seats.some(s => s.n === occupied.n));
   const clear = seatLayout(titlePath());
   assert.deepEqual(
     near(clear, CAMERA_CLEAR - 0.3).map(s => s.n),

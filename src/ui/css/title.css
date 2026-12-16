@@ -105,7 +105,7 @@
 .tt-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.8em;
+  gap: 0.65em;
   min-width: 0;
   color: var(--ink);
   font-size: var(
@@ -117,12 +117,12 @@
   flex: none;
   width: auto;
   height: var(--tt-crest, 64px);
-  aspect-ratio: 633 / 485; /* the picture and the room for its edges (landing.js CREST) */
-  filter: drop-shadow(0 0.25em 0.5em var(--shade));
+  aspect-ratio: 609 / 461; /* the picture and the room for its edge (landing.js CREST) */
+  filter: drop-shadow(0 0.15em 0.3em var(--shade));
 }
-/* The crest's two edges, grown from the white mark's outline. */
-.tt-crest-gold {
-  flood-color: var(--score);
+/* A white edge and a saturated purple face, grown from the school's own mark. */
+.tt-crest-edge {
+  flood-color: var(--ink);
 }
 .tt-crest-purple {
   flood-color: var(--tt-lead-2);
@@ -142,11 +142,11 @@
 .tt-brand .gb-word,
 .tt-w-a,
 .tt-lead.primary .tt-lead-name {
-  background: linear-gradient(180deg, var(--ink) 38%, var(--ink-2) 96%);
+  background: linear-gradient(180deg, var(--ink) 65%, color-mix(in srgb, var(--ink) 88%, var(--ink-2)));
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0.045em 0 var(--tt-panel-deep)) drop-shadow(0 0.08em 0.1em var(--shade));
+  filter: drop-shadow(0 0.025em 0 var(--tt-panel-deep));
 }
 .tt-brand .gb-word {
   padding: 0.04em 0.08em 0.06em 0; /* room for the italic's lean and the foot of the letters inside the cut */
@@ -157,7 +157,7 @@
   font-family: var(--body);
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 .tt-sport {
@@ -216,27 +216,21 @@
   display: inline-block;
   transform-origin: 0 100%;
 }
-/* The gold is a background cut to the letters (the box is a little wider than the word, for the italic's lean): pale
-   across the top, amber at the foot. Round it a thin dark edge (four hard shadows, one each way), a thicker one under
-   it, and a soft shadow. The colour stays gold for whatever cannot clip a background to text. */
+/* Warm gold, with enough space for the italic's lean and one small edge beneath. Keeping the face nearly flat makes
+   the championship line read as crisp lettering rather than a heavy extruded badge. */
 .tt-w-b {
-  --e: 0.014em;
   margin-right: -0.1em;
   padding: 0.02em 0.1em 0.04em 0;
   background: linear-gradient(
     180deg,
-    var(--tt-gold-1) 0 26%,
-    var(--tt-gold-2) 54%,
-    var(--tt-gold-3) 84%,
-    var(--tt-gold-2) 100%
+    var(--tt-gold-1),
+    var(--tt-gold-2) 68%,
+    color-mix(in srgb, var(--tt-gold-2) 82%, var(--tt-gold-3))
   );
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(var(--e) 0 0 var(--tt-gold-shade))
-    drop-shadow(calc(-1 * var(--e)) 0 0 var(--tt-gold-shade))
-    drop-shadow(0 calc(-1 * var(--e)) 0 var(--tt-gold-shade)) drop-shadow(0 0.04em 0 var(--tt-gold-shade))
-    drop-shadow(0 0.07em 0.09em var(--shade));
+  filter: drop-shadow(0 0.025em 0 var(--tt-panel-deep));
 }
 /* The swoosh (landing.js SWOOSH): under the gold word, from below its first letters up to its last, glowing. */
 .tt-swoosh {
@@ -246,7 +240,7 @@
   margin: 0.03em 0 -0.12em 16%;
   overflow: visible;
   fill: var(--tt-swoosh);
-  filter: drop-shadow(0 0 0.05em var(--tt-swoosh)) drop-shadow(0 0 0.16em var(--tt-swoosh));
+  filter: drop-shadow(0 0 0.045em var(--tt-swoosh));
 }
 .tt-swoosh-core {
   fill: var(--tt-edge);
@@ -368,17 +362,17 @@
 .tt-plate.primary,
 .tt-pad .tt-plate.primary:focus {
   --tt-rim: var(--score);
-  --tt-rim-w: 3px;
-  --tt-glow: drop-shadow(0 0 0.28em color-mix(in srgb, var(--score) 55%, transparent));
+  --tt-rim-w: 2px;
+  --tt-glow: drop-shadow(0 0 0.18em color-mix(in srgb, var(--score) 30%, transparent));
   background: none;
   color: var(--on-accent);
 }
 .tt-plate.primary::after,
 .tt-pad .tt-plate.primary:focus::after {
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--ink) 38%, transparent) 0 2px, transparent 2px),
-    linear-gradient(180deg, color-mix(in srgb, var(--ink) 16%, transparent), transparent 48%),
-    var(--accent) linear-gradient(180deg, var(--tt-lead-1), var(--tt-lead-2));
+    linear-gradient(110deg, color-mix(in srgb, var(--tt-lead-1) 65%, transparent), transparent 36%),
+    linear-gradient(180deg, color-mix(in srgb, var(--ink) 12%, transparent) 0 1px, transparent 1px),
+    var(--accent) linear-gradient(110deg, var(--tt-lead-2), var(--tt-panel-deep));
 }
 .tt-plate.primary:hover::after {
   filter: brightness(1.14);
@@ -498,7 +492,7 @@
    icon and the name from the left. */
 .tt-alt {
   --h: 2.7em;
-  --tt-glow: drop-shadow(0 0 0.3em color-mix(in srgb, var(--tt-edge) 50%, transparent));
+  --tt-glow: none;
   flex: 1 1 0;
   justify-content: flex-start;
   gap: 0.6em;
@@ -508,12 +502,12 @@
   white-space: nowrap;
 }
 .tt-alt::after {
-  background: color-mix(in srgb, var(--tt-panel-deep) 72%, transparent)
+  background: color-mix(in srgb, var(--tt-panel-deep) 90%, transparent)
     linear-gradient(
       180deg,
-      color-mix(in srgb, var(--tt-edge) 46%, transparent),
-      color-mix(in srgb, var(--tt-lead-2) 50%, transparent) 46%,
-      color-mix(in srgb, var(--tt-panel) 40%, transparent)
+      color-mix(in srgb, var(--tt-edge) 20%, transparent),
+      color-mix(in srgb, var(--tt-lead-2) 20%, transparent) 46%,
+      transparent
     );
 }
 .tt-alt:is(:hover, :focus-visible)::after,

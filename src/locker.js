@@ -93,8 +93,8 @@ export function kitCards(s) {
 // positioned out of the way (.sr-only) is a box of its own, and a name is spaced around every box.
 const SAID = mark => `<span class="jk-said">${mark}</span>`;
 const KIT_STATE = {
-  worn: () => `<span class="jk-tag jk-worn">${svg(CHECK)}${t('lk.worn')}</span>`,
-  open: () => `<span class="jk-tag jk-wear">${t('lk.wear')}</span>`,
+  worn: () => `<span class="jk-tag jk-worn">${svg(CHECK)}<span>${t('lk.worn')}</span></span>`,
+  open: () => `<span class="jk-tag jk-wear">${svg(CHECK)}<span>${t('gear.owned')}</span></span>`,
   locked: c =>
     `<span class="jk-lock">${svg(LOCK)}<span>${t('lk.locked')}${SAID('.')}</span></span> <small class="jk-how">${esc(c.how)}</small>`,
 };
@@ -108,6 +108,7 @@ function kitCardHtml(c) {
     locked = c.state === 'locked';
   return `<button type="button" class="jk-card is-${c.state}" data-action="${locked ? 'kit-locked' : 'kit'}" data-kit="${k}" ${locked ? 'aria-disabled="true"' : `aria-pressed="${c.state === 'worn'}"`}>
   <span class="jk-win" data-jersey-slot="${k}" aria-hidden="true"><span class="shirt ${k}">K<br><b>11</b></span></span>
+  ${c.state === 'worn' || locked ? `<span class="jk-card-mark" aria-hidden="true">${svg(locked ? LOCK : CHECK)}</span>` : ''}
   <span class="jk-plate"><strong class="jk-name">${esc(c.name)}${SAID(',')}</strong> ${KIT_STATE[c.state](c)}</span></button>`;
 }
 
@@ -136,24 +137,41 @@ function jerseyPicker(s, id, avatar) {
   ${arrow(1, t('rv.next'), '<path d="M9.5 6l6 6-6 6"/>')}</div></div>`;
 }
 
-/* The Jerseys page under its header: the wall of kits (the showcase, a button a kit), with whose name and number the
-   jerseys carry chosen at its head, where it shows with the kits in a laptop's window, and under the wall one plate of
-   help: one line (how a kit is worn, the arrow keys and the turn to the name, each said once; the wall is described by
-   it), and the note on the designs. */
-function jerseysBody(s, { avatar, jerseyId }) {
+/* The kit shop: real destinations down the category rail, the six jerseys in a gallery, and the equipped kit with
+   the player-name chooser beneath it. A press still wears an owned kit immediately; special kits are earned by
+   their original season milestones, never by a made-up store price. */
+function jerseysBody(s, { avatar, jerseyId, art }) {
   const cards = kitCards(s),
-    open = cards.filter(c => c.state !== 'locked').length;
+    open = cards.filter(c => c.state !== 'locked').length,
+    worn = cards.find(c => c.state === 'worn') || cards[0],
+    destinations = [
+      ['locker', '<path d="M7 4l3-1a3 3 0 004 0l3 1 4 3-3 4-2-1v11H8V10l-2 1-3-4z"/>'],
+      ['gear', '<path d="M5 13l2-8 4 1 1 6 4 3 5 1v4H3v-5zM6 12l5 1M6 9l5 1"/>'],
+      [
+        'lockers',
+        '<rect x="4" y="2" width="16" height="20" rx="1"/><path d="M12 2v20M7 6h2M7 9h2M15 6h2M15 9h2M9 14v3M15 14v3"/>',
+      ],
+    ];
   return `<div class="jk-row">
+  <nav class="jk-rail" aria-label="${esc(t('nav.groups.shop'))}">${destinations
+    .map(
+      ([view, icon]) =>
+        `<button type="button" data-view="${view}"${view === 'locker' ? ' aria-current="page"' : ''}>${svg(icon)}<span>${t(`nav.${view}`)}</span></button>`,
+    )
+    .join('')}</nav>
   <section class="jk-wall" aria-labelledby="jk-wall-h">
    <div class="sf-head"><h2 class="sf-h" id="jk-wall-h">${t('locker.kits')}</h2>
     <p class="sf-meter"><span class="sf-pips" aria-hidden="true">${cards.map(c => `<i${c.state === 'locked' ? '' : ' class="on"'}></i>`).join('')}</span><b>${formatNumber(open)} / ${formatNumber(cards.length)}</b> <span>${t('lk.unlocked')}</span></p>
-    ${jerseyPicker(s, jerseyId, avatar)}</div>
+    </div>
    <div id="jersey-stage" class="jersey-stage jk-grid" role="group" aria-label="${esc(t('lk.showcase'))}" aria-describedby="jersey-tip">${cards.map(kitCardHtml).join('')}</div>
   </section>
-  <div class="jk-panel"><div class="jk-in">
+  <section class="jk-panel jk-equipped" aria-labelledby="jk-equipped-h"><div class="jk-in">
+   <div class="jk-equipped-summary">${art ? `<div class="jk-equipped-art" aria-hidden="true">${art}</div>` : ''}<div class="jk-equipped-copy"><span class="jk-kicker">${svg(CHECK)}${t('gear.equipped')}</span><h2 id="jk-equipped-h">${esc(worn.name)}</h2>
+   <span class="jk-equipped-state">${t('lk.worn')}</span></div></div>
+   ${jerseyPicker(s, jerseyId, avatar)}
    <p class="jk-hint" id="jersey-tip">${t('lk.pickHint')} <span class="jk-keys">${t('lk.pickKeys')}</span></p>
    <p class="jk-note">${t('locker.note')}</p>
-  </div></div></div>`;
+  </div></section></div>`;
 }
 
 function captainCard(s, { avatar, pick }) {
@@ -292,5 +310,5 @@ function lockerGrid(s, avatar) {
 export function lockerBody({ state: s, avatar, jerseyId, captainPick, art = '', part = 'jerseys' }) {
   if (part === 'captain') return captainCard(s, { avatar, pick: captainPick });
   if (part === 'lockers') return `<div class="lr">${art}${moodBoard(s)}${lockerGrid(s, avatar)}</div>`;
-  return jerseysBody(s, { avatar, jerseyId });
+  return jerseysBody(s, { avatar, jerseyId, art });
 }

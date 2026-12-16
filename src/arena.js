@@ -17,7 +17,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CLIP_SECONDS, family, dribbleAt, DRIBBLE } from './basketball.js';
-import { drawScoreboard, scoreboardData, scoreboardKey, setScoreboardOpponentLogo } from './scoreboard.js';
+import {
+  drawScoreboard,
+  drawJumbotron,
+  scoreboardData,
+  scoreboardKey,
+  setScoreboardOpponentLogo,
+} from './scoreboard.js';
 import { qualityProfile, autoStep, medianMs, probeDone, PROBE } from './graphics.js';
 import { loadOpponentLogo } from './logos.js';
 import { BroadcastLook } from './broadcast.js';
@@ -223,7 +229,12 @@ export class Arena {
     const key = scoreboardKey(data);
     if (this.boardKey === key) return;
     this.boardKey = key;
-    drawScoreboard(this.boardCanvas.getContext('2d'), this.boardCanvas.width, this.boardCanvas.height, data);
+    (this.jumbotron ? drawJumbotron : drawScoreboard)(
+      this.boardCanvas.getContext('2d'),
+      this.boardCanvas.width,
+      this.boardCanvas.height,
+      data,
+    );
     this.boardTex.needsUpdate = true;
   }
   update(s) {

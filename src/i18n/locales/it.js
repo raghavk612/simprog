@@ -601,6 +601,7 @@ export default {
     back: 'Torna al diario della stagione',
   },
   lk: {
+    tagline: 'Rappresenta Lake Washington in campo.',
     kit: { throwback: 'Vintage', seniornight: 'Serata dei senior', blackout: 'Blackout' },
     how: {
       throwback: 'Vinci {{n}} partite di fila.',

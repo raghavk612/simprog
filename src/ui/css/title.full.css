@@ -11,21 +11,21 @@
   /* the title and the brand follow the window, wide or short, and never crowd the menu off a short one */
   --tt-title: clamp(
     calc(12px * var(--ts, 1) * var(--ls, 1)),
-    max(min(8.3vw, 14vh) * var(--tt-give), 44px),
+    max(min(8.05vw, 13.8vh) * var(--tt-give), 44px),
     calc(150px * var(--ts, 1) * var(--ls, 1))
   );
   --tt-brand: clamp(
     calc(12px * var(--ts, 1) * var(--ls, 1)),
-    min(1.36vw, 2.2vh),
+    min(1.2vw, 2.1vh),
     calc(20px * var(--ts, 1) * var(--ls, 1))
   );
   /* the wordmark grows a little with the text size (it is a logo: the crest beside it gives it the room) */
   --tt-word: clamp(
     calc(12px * var(--ts, 1) * var(--ls, 1)),
-    min(6.6vw, 10.4vh) * (0.86 + 0.14 * var(--ts, 1)),
+    min(6.3vw, 10.2vh) * (0.86 + 0.14 * var(--ts, 1)),
     calc(96px * var(--ts, 1) * var(--ls, 1))
   );
-  --tt-crest: clamp(56px, min(14vw, 22vh) * var(--tt-give), 210px);
+  --tt-crest: clamp(56px, min(14.3vw, 22vh) * var(--tt-give), 210px);
   /* the plates' names follow the window too, and grow with the text size as far as the column lets them */
   --tt-lead-name: clamp(
     calc(12px * var(--ts, 1) * var(--ls, 1)),
@@ -47,8 +47,9 @@
   --tt-gap: clamp(8px, 2vh * var(--tt-give), 20px);
   display: grid;
   grid-template:
-    'brand .' auto 'title .' 1fr 'lead third' auto 'alt third' auto 'bar bar' auto 'foot foot' auto / fit-content(
-      min(760px, 45vw)
+    'brand .' auto 'title .' 1fr 'lead third' auto 'alt third' auto 'bar bar' auto 'foot foot' auto / minmax(
+      0,
+      min(740px, 43vw)
     )
     minmax(0, 1fr);
   gap: var(--tt-gap) clamp(16px, 2.4vw, 36px);
@@ -61,57 +62,65 @@
     linear-gradient(0deg, color-mix(in srgb, var(--page) 82%, transparent) 0%, transparent 22%),
     linear-gradient(
       102deg,
-      color-mix(in srgb, var(--tt-panel) 96%, transparent) 0%,
-      color-mix(in srgb, var(--tt-panel) 90%, transparent) 20%,
-      color-mix(in srgb, var(--tt-panel) 72%, transparent) 35%,
-      color-mix(in srgb, var(--tt-panel-deep) 38%, transparent) 47%,
-      transparent 60%
+      color-mix(in srgb, var(--tt-panel-deep) 98%, transparent) 0%,
+      color-mix(in srgb, var(--tt-panel-deep) 95%, transparent) 24%,
+      color-mix(in srgb, var(--tt-panel-deep) 80%, transparent) 36%,
+      color-mix(in srgb, var(--tt-panel-deep) 32%, transparent) 48%,
+      transparent 61%
     ),
     linear-gradient(180deg, color-mix(in srgb, var(--page) 50%, transparent) 0%, transparent 14%);
 }
-/* The mesh: a band of jersey cloth down the panel's left edge, wide at the top (behind the crest) and narrow at the
-   foot, its right edge a diagonal. Rows of holes, each a dark dot with a lit lower lip, every other row offset; and
-   over them two lighter folds along the band (::after). Decoration only: it is faint, and it fades out to its right
-   edge so no word stands on a hard line. */
+/* A diagonal fold of jersey fabric. Fine cross-woven threads and tiny perforations stay below the lettering's
+   contrast; broad purple light across the fold provides the shape, rather than visible rows of large dots. */
 :root[data-mode='full'] .tt > .ka-scrim::before,
 :root[data-mode='full'] .tt > .ka-scrim::after {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
-  width: 24vw;
-  clip-path: polygon(0 0, 100% 0, 12% 100%, 0 100%);
+  width: 36vw;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 :root[data-mode='full'] .tt > .ka-scrim::before {
   --hole: radial-gradient(
-    circle at 50% 46%,
-    color-mix(in srgb, var(--tt-panel-deep) 92%, transparent) 2.1px,
-    color-mix(in srgb, var(--tt-edge) 34%, transparent) 2.6px 3.3px,
-    transparent 3.9px
+    ellipse at center,
+    color-mix(in srgb, var(--tt-panel-deep) 50%, transparent) 0.7px,
+    transparent 1.2px
   );
   background:
-    var(--hole) 0 0 / 11px 11px,
-    var(--hole) 5.5px 5.5px / 11px 11px,
+    var(--hole) 0 0 / 5px 5px,
+    repeating-linear-gradient(
+      35deg,
+      transparent 0 2px,
+      color-mix(in srgb, var(--tt-edge) 12%, transparent) 2px 3px
+    ),
+    repeating-linear-gradient(
+      125deg,
+      transparent 0 2px,
+      color-mix(in srgb, var(--tt-panel-deep) 22%, transparent) 2px 3px
+    ),
     linear-gradient(
-      100deg,
-      color-mix(in srgb, var(--tt-edge) 38%, transparent),
-      color-mix(in srgb, var(--tt-lead-2) 46%, transparent) 55%,
-      transparent
+      125deg,
+      var(--tt-panel-deep) 6%,
+      color-mix(in srgb, var(--tt-lead-2) 80%, var(--tt-panel-deep)) 24%,
+      var(--tt-panel-deep) 40%,
+      color-mix(in srgb, var(--tt-lead-2) 80%, var(--tt-panel-deep)) 57%,
+      var(--tt-panel-deep) 80%
     );
-  mask-image: linear-gradient(100deg, var(--page) 30%, transparent 90%);
+  mask-image: linear-gradient(100deg, var(--page) 50%, transparent);
 }
 :root[data-mode='full'] .tt > .ka-scrim::after {
   background:
     linear-gradient(
-      101deg,
-      transparent 27%,
-      color-mix(in srgb, var(--tt-edge) 45%, transparent) 30%,
-      transparent 36%
+      125deg,
+      transparent 21%,
+      color-mix(in srgb, var(--tt-edge) 22%, transparent) 24%,
+      transparent 31%
     ),
     linear-gradient(
-      101deg,
-      transparent 8%,
-      color-mix(in srgb, var(--tt-edge) 34%, transparent) 10%,
-      transparent 13%
+      125deg,
+      transparent 49%,
+      color-mix(in srgb, var(--tt-edge) 18%, transparent) 54%,
+      transparent 61%
     );
 }
 /* The panel's slanted edge and its gold rule, over the brand: both hang from the brand's own right side (--cut-gap
@@ -125,7 +134,7 @@
   --cut-cos: 0.922; /* that angle's cosine: the edge's distance from a corner, measured across it */
   --cut-gap: 0.8em;
   --cut-fade: 4vw;
-  --cut-rule: 9vh;
+  --cut-rule: 11vh;
   --cut-top: clamp(10px, 3.8vh * var(--tt-give), 40px); /* the page's top padding: up to the window's edge */
   --cut-run: calc((var(--tt-crest) + var(--cut-top)) * var(--cut)); /* how far it runs left on its way down */
   position: relative;
@@ -144,8 +153,8 @@
   right: calc(-1 * var(--cut-gap) - var(--cut-run, 0px));
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--tt-panel) 92%, transparent),
-    color-mix(in srgb, var(--tt-panel) 55%, transparent) 55%,
+    color-mix(in srgb, var(--tt-panel-deep) 92%, transparent),
+    color-mix(in srgb, var(--tt-panel-deep) 55%, transparent) 55%,
     transparent
   );
   mask-image: linear-gradient(
@@ -158,8 +167,8 @@
   left: calc(100% + var(--cut-gap) + var(--cut-run, 0px));
   bottom: auto;
   height: min(var(--cut-rule), 100% + var(--cut-top));
-  width: 3px;
-  background: linear-gradient(180deg, var(--score) 20%, transparent 92%);
+  width: 2px;
+  background: linear-gradient(180deg, var(--score) 45%, transparent 98%);
   transform: skewX(var(--cut-skew));
   transform-origin: 50% 0;
 }
@@ -171,7 +180,7 @@
 :root[data-mode='full'] .tt-title {
   grid-area: title;
   align-self: start;
-  margin-top: clamp(0px, 2.6vh * var(--tt-give), 26px);
+  margin-top: clamp(0px, 2.2vh * var(--tt-give), 24px);
 }
 /* The menu spans the lead tile's row to the bar's and both columns, on the page's own tracks: its first two rows
    keep to the left column, its tools run the window's width. */
@@ -233,8 +242,8 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-block: 1px solid var(--tt-edge);
-  background: color-mix(in srgb, var(--tt-slab) 92%, transparent);
+  border-block: 1px solid color-mix(in srgb, var(--tt-edge) 62%, transparent);
+  background: color-mix(in srgb, var(--tt-panel-deep) 90%, transparent);
   clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
 }
 :root[data-mode='full'] .tt-quiet-plate {
@@ -244,7 +253,7 @@
   gap: 0.75em;
   padding-inline: 0.9em;
   font-size: var(--tt-tool);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
 /* A tool is a flat stretch of the bar, so its focus is a flat box inside it (the lit fill and the gold bar too). */
 :root[data-mode='full'] .tt-quiet-plate:focus-visible,
@@ -261,7 +270,7 @@
   inset: calc(50% - 0.7em) auto calc(50% - 0.7em) -1px;
   z-index: -1;
   width: 1px;
-  background: var(--score);
+  background: color-mix(in srgb, var(--score) 72%, transparent);
   clip-path: none;
 }
 :root[data-mode='full'] .tt-quiet-plate:first-child::before {
@@ -294,8 +303,9 @@
 }
 :root[data-mode='full'] .tt-foot {
   grid-area: foot;
-  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
-  letter-spacing: 0.34em;
+  font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
+  letter-spacing: 0.28em;
+  color: var(--ink-2);
 }
 /* The lower third: beside the plates, its foot on the secondary plates' line, just above the bar. */
 :root[data-mode='full'] .tt-third {

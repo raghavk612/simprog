@@ -40,9 +40,9 @@ import { demo } from '../demo.js';
 import { endscreen } from './season.js';
 import { nextStepButton } from './home.js';
 
-// The play-by-play is the game's story, so on a desktop it starts open; once the coach closes it (or opens another
-// drawer, which closes it) it stays as they left it. Kept here, not in the DOM, because render() rebuilds the drawers.
-let feedOpen = true;
+// The latest call stays on the court; the full transcript opens on demand and remembers the coach's choice.
+// Kept here, not in the DOM, because render() rebuilds the drawers.
+let feedOpen = false;
 if (typeof document !== 'undefined')
   document.addEventListener(
     'toggle',

@@ -348,6 +348,70 @@ function monogram(ctx, cx, cy, size) {
   ctx.restore();
 }
 
+/** The center-hung arena display: school crest first, with one readable, live score strip below it.
+ * Uses the same scoreboardData contract and loaded logos as the detailed wall board. */
+export function drawJumbotron(ctx, w, h, data) {
+  const d = data || scoreboardData(null);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.scale(w / 2048, h / 768);
+  ctx.fillStyle = grad(ctx, 0, 768, '#4d188c', '#1b092e');
+  ctx.fillRect(0, 0, 2048, 768);
+  // Broad diagonal school-colour ribbons frame the crest; no tiny text competing with the game strip.
+  for (const [x, width, opacity] of [
+    [-100, 320, 0.32],
+    [360, 100, 0.16],
+    [1610, 170, 0.24],
+    [1970, 400, 0.16],
+  ]) {
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    ctx.fillStyle = '#a154f4';
+    poly(ctx, [
+      [x, 0],
+      [x + width, 0],
+      [x + width - 340, 535],
+      [x - 340, 535],
+    ]);
+    ctx.fill();
+    ctx.restore();
+  }
+  if (!logo(ctx, 1024, 267, 1120, 470)) monogram(ctx, 1024, 267, 350);
+  ctx.fillStyle = '#090a10';
+  ctx.fillRect(0, 534, 2048, 234);
+  ctx.fillStyle = '#d6b570';
+  ctx.fillRect(0, 531, 2048, 4);
+  ctx.fillStyle = '#6e4d8a';
+  ctx.fillRect(738, 548, 2, 200);
+  ctx.fillRect(1308, 548, 2, 200);
+  const quiet = { glow: false };
+  if (!logo(ctx, 145, 649, 176, 148)) monogram(ctx, 145, 649, 92);
+  text(ctx, d.home, 456, 580, 78, 440, quiet);
+  text(ctx, d.homeScore, 456, 692, 150, 400, quiet);
+  if (!oppLogo(ctx, d.opponent, 1455, 649, 150, 146)) {
+    shield(ctx, 1455, 590, 110, 124);
+    ctx.fillStyle = '#3e235e';
+    ctx.fill();
+    ctx.strokeStyle = '#b69cd2';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    text(ctx, d.crest, 1455, 650, 59, 92, quiet);
+  }
+  text(ctx, d.away, 1730, 580, 78, 440, quiet);
+  text(ctx, d.awayScore, 1730, 692, 150, 400, quiet);
+  text(ctx, d.clock, 1024, 615, 130, 480, { glow: false, color: '#fff9e9' });
+  const status = d.final
+    ? 'FINAL'
+    : d.pre
+      ? 'NEXT GAME'
+      : d.period === 'OT'
+        ? 'OVERTIME'
+        : `PERIOD ${d.period}`;
+  text(ctx, status, 1024, 716, 46, 480, { glow: false, color: '#d6b570' });
+  ctx.restore();
+}
+
 /**
  * Draw the board into a 2D context of size w x h (designed at 2048 x 768; other sizes scale).
  * `data` comes from scoreboardData().

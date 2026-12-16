@@ -87,3 +87,52 @@ export function seatLayout(stations = []) {
   }
   return { risers, rails, slots, seats: slots.filter(s => s.taken) };
 }
+
+/* The upper bowl is separate from the original courtside seating: its concourse and six rows sit outside the old
+   gym footprint, so the office, locker room, title jib and every existing lower-camera clearance stay intact. */
+export const UPPER_SECTIONS = [
+  { axis: 'z', side: -1, front: 16.8, from: -20, to: 20, id: 10000 },
+  { axis: 'z', side: 1, front: 16.8, from: -20, to: 20, id: 12000 },
+  { axis: 'x', side: -1, front: 20.8, from: -15.6, to: 15.6, id: 14000 },
+  { axis: 'x', side: 1, front: 20.8, from: -15.6, to: 15.6, id: 16000 },
+];
+export function upperSeatLayout() {
+  const risers = [],
+    rails = [],
+    slots = [];
+  for (const { axis, side, front, from, to, id } of UPPER_SECTIONS) {
+    const len = to - from,
+      n = Math.floor((len - 1) / 0.76),
+      mid = (from + to) / 2,
+      ry = axis === 'z' ? (side > 0 ? Math.PI : 0) : (-side * Math.PI) / 2,
+      put = (across, along) => (axis === 'z' ? [across, along] : [along, across]),
+      size = (w, d) => (axis === 'z' ? [w, d] : [d, w]);
+    const [rw, rd] = size(len, 0.12),
+      [rx, rz] = put(mid, side * (front - 0.2));
+    rails.push([rw, 0.13, rd, rx, 7.72, rz]);
+    for (let row = 0; row < 6; row++) {
+      const y = 7 + row * 0.53,
+        [w, d] = size(len, 0.98),
+        [x, z] = put(mid, side * (front + row * 0.98 + 0.49));
+      risers.push([w, 0.53, d, x, y - 0.265, z, row % 2]);
+      for (let i = 0; i < n; i++) {
+        const k = id + row * 100 + i,
+          aisle = i % 17 === 0 || i % 17 === 1,
+          [sx, sz] = put(from + (len - (n - 1) * 0.76) / 2 + i * 0.76, side * (front + row * 0.98 + 0.7));
+        slots.push({
+          x: sx,
+          y,
+          z: sz,
+          h: 0,
+          ry,
+          n: k,
+          axis,
+          tier: 'upper',
+          aisle,
+          taken: !aisle && R(k) > 0.07,
+        });
+      }
+    }
+  }
+  return { risers, rails, slots, seats: slots.filter(s => s.taken) };
+}

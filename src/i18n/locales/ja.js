@@ -593,6 +593,7 @@ export default {
     back: 'シーズン日誌に戻る',
   },
   lk: {
+    tagline: 'コートでレイク・ワシントンの誇りを。',
     kit: { throwback: 'スローバック', seniornight: 'シニアナイト', blackout: 'ブラックアウト' },
     how: {
       throwback: '{{n}}連勝する。',

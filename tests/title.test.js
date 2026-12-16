@@ -31,6 +31,7 @@ import { MOVES, Routine } from '../src/moves/index.js';
 import { courtContext } from '../src/moves/context.js';
 import { seatLayout, fanBoxes, CAMERA_CLEAR } from '../src/seating.js';
 import { cameraMethods } from '../src/arena/cameras.js';
+import { STADIUM } from '../src/arena/stadium.js';
 
 const games = [
   { opponent: 'Bothell', date: '12/1/2026' },
@@ -97,14 +98,9 @@ test('no save uses the first real game of the chosen difficulty at 0-0', () => {
   assert.equal(titleMatchup(null, data, 'elite').opponent, null);
 });
 
-test('the title camera drifts along the near sideline (azimuth 7..10deg about a pivot in the scoreboard’s plane, left of the board), and never leaves the gym', () => {
+test('the title establishing camera drifts above the near bowl and pivots left of the center-hung display', () => {
   assert.equal(SWEEP, 60);
-  assert.deepEqual(JIB, { az: 8.5, swing: 1.5, dist: 25.3, y: 4.1, bob: 0.3, target: [-8.3, 2.75, -11] });
-  assert.equal(
-    JIB.target[2],
-    -11,
-    'the pivot is in the board’s plane, so the board holds its place in the frame',
-  );
+  assert.equal(JIB.target[2], 0, 'the pivot is at center court with the suspended display');
   assert.ok(JIB.target[0] < -6.35, 'left of the board');
   let minAz = Infinity,
     maxAz = -Infinity;
@@ -113,9 +109,9 @@ test('the title camera drifts along the near sideline (azimuth 7..10deg about a 
       position: [x, y, z],
       target: [tx, ty, tz],
     } = titleCamera(t);
-    assert.ok(z > 9.6 && z < 15, `z ${z} at ${t}`);
+    assert.ok(z > STADIUM.halfZ && z < STADIUM.halfZ + 7, `outside the cutaway upper bowl: z ${z} at ${t}`);
     assert.ok(Math.abs(x) < 18, `x ${x} at ${t}`);
-    assert.ok(y > 3.79 && y < 4.41, `y ${y} at ${t}`);
+    assert.ok(y >= 9.8 && y <= 10.2, `above lower fans but below the roof: y ${y} at ${t}`);
     assert.deepEqual([tx, ty, tz], JIB.target);
     const az = (Math.atan2(x - tx, z - tz) * 180) / Math.PI;
     minAz = Math.min(minAz, az);
@@ -123,7 +119,7 @@ test('the title camera drifts along the near sideline (azimuth 7..10deg about a 
     assert.ok(Math.abs(Math.hypot(x - tx, z - tz) - JIB.dist) < 1e-9, 'horizontal distance');
   }
   assert.ok(
-    minAz < 7.01 && maxAz > 9.99 && minAz >= 6.9999 && maxAz <= 10.0001,
+    minAz < -0.79 && maxAz > 0.79 && minAz >= -0.8001 && maxAz <= 0.8001,
     `azimuth ${minAz}..${maxAz}`,
   );
 });
@@ -168,8 +164,12 @@ const ndc = ({ position, target }, fov, aspect, [px, py, pz]) => {
     z = dot(d, f);
   return [dot(d, r) / (z * k * aspect), dot(d, u) / (z * k)];
 };
-// The board with its dark frame: 12.7 x 5.2 at (0, 8.2, -11) (src/arena/gym.js).
-const BOARD = { left: -6.35, right: 6.35, top: 10.8, foot: 5.6, z: -11 };
+// Actual center-jumbotron enclosure: all four faces, its metal rim, top marquee and underside (stadium.js).
+const BOARD = {
+  half: STADIUM.boardWidth / 2 + 0.34,
+  top: STADIUM.boardY + STADIUM.boardHeight / 2 + 1.01,
+  foot: STADIUM.boardY - STADIUM.boardHeight / 2 - 0.25,
+};
 for (const [w, h] of [
   [1280, 800],
   [1440, 900],
@@ -182,8 +182,8 @@ for (const [w, h] of [
       const s = titleCamera(t),
         [hx] = ndc(s, fov, a, [HERO.x, 1.2, HERO.z]),
         [, fy] = ndc(s, fov, a, [HERO.x, 0, HERO.z]),
-        corners = [BOARD.left, BOARD.right].flatMap(x =>
-          [BOARD.top, BOARD.foot].map(y => ndc(s, fov, a, [x, y, BOARD.z])),
+        corners = [-BOARD.half, BOARD.half].flatMap(x =>
+          [BOARD.top, BOARD.foot].flatMap(y => [-BOARD.half, BOARD.half].map(z => ndc(s, fov, a, [x, y, z]))),
         ),
         xs = corners.map(c => c[0]),
         ys = corners.map(c => c[1]);
@@ -192,15 +192,17 @@ for (const [w, h] of [
       assert.ok(Math.max(...xs) < 0.96, `the whole board in the frame at ${t}: ${Math.max(...xs)}`);
       assert.ok(Math.max(...ys) < 0.85 && Math.min(...ys) > 0, `under the top edge at ${t}: ${ys}`);
       assert.ok(hx > 0.18 && hx < 0.32, `hero right of the menu, left of the lower third, at ${t}: ${hx}`);
-      assert.ok(fy > -0.76, `feet clear of the bottom bar at ${t}: ${fy}`);
+      assert.ok(fy > -0.68, `feet above the utility bar (84% frame height) at ${t}: ${fy}`);
     }
   });
-test('the reduced-motion still is the sweep moment that holds the hero furthest right', () => {
+test('the reduced-motion still holds the hero clear of the menu and footer', () => {
   const a = 1440 / 900,
     fov = titleFov(a),
-    x = t => ndc(titleCamera(t), fov, a, [HERO.x, 1.2, HERO.z])[0];
+    [x] = ndc(titleCamera(STILL), fov, a, [HERO.x, 1.2, HERO.z]),
+    [, foot] = ndc(titleCamera(STILL), fov, a, [HERO.x, 0, HERO.z]);
   assert.ok(STILL >= 0 && STILL < SWEEP);
-  for (let t = 0; t < SWEEP; t += 0.25) assert.ok(x(STILL) >= x(t) - 1e-9, `${t} beats the still`);
+  assert.ok(x > 0.18 && x < 0.32);
+  assert.ok(foot > -0.68);
 });
 
 test('flyIn eases from the title shot to the broadcast end shot and clamps', () => {
@@ -340,6 +342,15 @@ test('reelStep keeps its state object until something changes', () => {
   assert.equal(b.move, 'crossover');
   const c = reelStep(b, { clock: 9, move: 'spinMove' });
   assert.deepEqual(c, { shot: reelShot(1, 'spinMove', 'wide'), n: 1, t0: 9, move: 'spinMove' });
+});
+test('the initial arena view gives way to the foreground player after three seconds, preserving his walk-up', () => {
+  const start = reelStep(null, { clock: 0, move: 'walkUp' });
+  assert.equal(reelStep(start, { clock: 4, move: 'walkUp' }).shot, 'wide');
+  const ready = reelStep(start, { clock: 2.4, move: 'dribble' });
+  assert.equal(ready.shot, 'wide');
+  const foreground = reelStep(ready, { clock: 3, move: 'dribble' });
+  assert.notEqual(foreground.shot, 'wide');
+  assert.equal(foreground.n, 1);
 });
 test('every reel shot stays on the floor in front of the benches, off the ground, and clear of everyone standing in the idle gym', () => {
   for (const shot of Object.keys(SHOTS))

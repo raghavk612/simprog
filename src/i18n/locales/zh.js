@@ -560,6 +560,7 @@ export default {
     back: '返回赛季日志',
   },
   lk: {
+    tagline: '身披华盛顿湖校队战袍，驰骋球场。',
     kit: { throwback: '复古款', seniornight: '毕业生之夜', blackout: '全黑款' },
     how: {
       throwback: '取得 {{n}} 连胜。',

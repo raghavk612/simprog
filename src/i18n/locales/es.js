@@ -601,6 +601,7 @@ export default {
     back: 'Volver al diario de la temporada',
   },
   lk: {
+    tagline: 'Representa a Lake Washington en la cancha.',
     kit: { throwback: 'Retro', seniornight: 'Noche de despedida', blackout: 'Blackout' },
     how: {
       throwback: 'Gana {{n}} partidos seguidos.',

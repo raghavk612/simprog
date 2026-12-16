@@ -72,8 +72,8 @@ void main(){
 const GRADE = {
   uniforms: {
     tDiffuse: { value: null },
-    warmth: { value: new THREE.Vector3(1.045, 1, 0.935) },
-    saturation: { value: 1.08 },
+    warmth: { value: new THREE.Vector3(1.02, 1, 0.98) },
+    saturation: { value: 1.04 },
     vignette: { value: 0.22 },
   },
   vertexShader:
@@ -171,11 +171,10 @@ export class BroadcastLook {
         top = mats[2];
       const gloss = new THREE.MeshPhysicalMaterial({
         map: top.map,
-        roughness: 0.55,
-        // times the wear map: 0.27 fresh, 0.6 worn. A spotlight's highlight peaks at about clearcoat / roughness^2, here about
-        // five times the old matte finish: a visible sheen that does not bloom into a glare over the players
-        clearcoat: dbg.clearcoat ?? 0.45,
-        clearcoatRoughness: 0.6,
+        roughness: 0.5,
+        // Wear varies the finish; keep the coat broad enough that fixtures do not wash out the players.
+        clearcoat: dbg.clearcoat ?? 0.5,
+        clearcoatRoughness: 0.58,
         clearcoatRoughnessMap: a.courtWear || null,
       });
       mats[2] = gloss;
@@ -245,17 +244,23 @@ export class BroadcastLook {
       this.add(l);
     }
     // the truss and its glowing light banks (they bloom)
-    const metal = new THREE.MeshStandardMaterial({ color: 0x2b2b33, roughness: 0.45, metalness: 0.6 }),
-      glow = new THREE.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0xfff4e0, emissiveIntensity: 3.2 });
-    for (const t of RIG.trusses) {
-      const [w, h, d] = toGame(t.size);
-      const m = this.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), metal));
-      m.position.fromArray(toGame(t.position));
-    }
-    for (const b of RIG.banks) {
-      const [w, h, d] = toGame(b.size);
-      const m = this.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), glow));
-      m.position.fromArray(toGame(b.position));
+    if (!a.roofRig) {
+      const metal = new THREE.MeshStandardMaterial({ color: 0x2b2b33, roughness: 0.45, metalness: 0.6 }),
+        glow = new THREE.MeshStandardMaterial({
+          color: 0xfffaf0,
+          emissive: 0xfff4e0,
+          emissiveIntensity: 3.2,
+        });
+      for (const t of RIG.trusses) {
+        const [w, h, d] = toGame(t.size);
+        const m = this.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), metal));
+        m.position.fromArray(toGame(t.position));
+      }
+      for (const b of RIG.banks) {
+        const [w, h, d] = toGame(b.size);
+        const m = this.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), glow));
+        m.position.fromArray(toGame(b.position));
+      }
     }
     // court reflections (High)
     if (f.reflections) {
@@ -284,7 +289,7 @@ export class BroadcastLook {
         skip = new Set([g, a.floor, ...a.people]);
       s.updateMatrixWorld(true);
       s.traverse(o => {
-        if (skip.has(o) || this.blobs?.includes(o)) return;
+        if (skip.has(o) || this.blobs?.includes(o) || o.userData.excludeCourtReflection) return;
         let on = false;
         if (o.isLight) on = true;
         else if (o.isMesh || o.isLine) {
@@ -361,6 +366,11 @@ export class BroadcastLook {
         ao.render = (...args) => {
           const off = a.people.filter(p => p.visible && (p.userData.nearFade ?? 1) < 0.999);
           if (a.ball?.visible && (a.ballNearFade ?? 1) < 0.999) off.push(a.ball);
+          // GTAO substitutes its own normal material, bypassing the bowl/crowd cutaway shaders. Outside the bowl,
+          // leave those distant structures out of this pass so invisible near decks cannot darken live play.
+          if (Math.abs(a.camera.position.z) > 16.3 || Math.abs(a.camera.position.x) > 20.3)
+            for (const mesh of [a.arenaBowl, a.roofRig, ...(a.crowd || [])])
+              if (mesh?.visible) off.push(mesh);
           for (const p of off) p.visible = false;
           try {
             aoRender(...args);

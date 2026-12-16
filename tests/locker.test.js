@@ -572,7 +572,7 @@ test('a new season shows six kits: home worn, two that can be worn, three locked
   for (const c of cards.slice(0, 3)) assert.equal(c.how, '', `${c.key} has nothing to earn`);
 });
 
-test('an earned kit can be worn, and wearing it moves the gold: one kit is worn at a time', () => {
+test('an earned kit can be worn, and wearing it moves the selection: one kit is worn at a time', () => {
   // Arrange
   const s = fresh(8);
   s.unlockedKits = ['blackout'];
@@ -607,7 +607,7 @@ test('every kit is a button named by the words on its plate: its name and its st
   }
   assert.equal(nameOf(buttons[0]), `${t('locker.home')}, ${t('lk.worn')}`);
   assert.match(buttons[0], /class="jk-card is-worn" data-action="kit" data-kit="home" aria-pressed="true"/);
-  assert.equal(nameOf(buttons[1]), `${t('locker.away')}, ${t('lk.wear')}`);
+  assert.equal(nameOf(buttons[1]), `${t('locker.away')}, ${t('gear.owned')}`);
   assert.match(buttons[1], /class="jk-card is-open" data-action="kit" data-kit="away" aria-pressed="false"/);
   // a locked kit stays pressable (it opens how close the season is), so it is aria-disabled and never disabled
   assert.match(
@@ -626,28 +626,32 @@ test('every kit is a button named by the words on its plate: its name and its st
   assert.match(buttons[3], new RegExp(`<small class="jk-how">${t('lk.how.throwback', { n: E.KIT_STREAK })}`));
 });
 
-test('the Jerseys page: the wall with its count and the player chooser at its head, then one plate of help, and no purple button', () => {
+test('the Jerseys page: functional destinations, collection count, equipped detail and player chooser', () => {
   // Arrange
   const s = fresh(8),
     who = s.players[4];
   s.unlockedKits = ['throwback'];
   // Act
   const html = jerseysPage(s, who.id),
-    head = html.slice(html.indexOf('class="sf-head"'), html.indexOf('id="jersey-stage"'));
+    detail = html.slice(html.indexOf('class="jk-panel'));
   // Assert
   assert.ok(html.indexOf('class="jk-wall"') < html.indexOf('class="jk-panel'), 'the wall comes first');
   assert.match(html, /<b>4 \/ 6<\/b> <span>Unlocked<\/span>/);
   assert.equal((html.match(/<i class="on"><\/i>/g) ?? []).length, 4);
-  // whose name and number: labelled, in the wall's head, the list between its two steps
+  assert.match(html, /data-view="locker" aria-current="page"/);
+  for (const view of ['gear', 'lockers']) assert.match(html, new RegExp(`data-view="${view}"`));
+  assert.match(detail, new RegExp(`<h2 id="jk-equipped-h">${t('locker.home')}</h2>`));
+  assert.match(detail, new RegExp(`class="jk-equipped-state">${t('lk.worn')}</span>`));
+  // Whose name and number: labelled, beside the equipped kit, with the list between its two steps.
   assert.match(
-    head,
+    detail,
     new RegExp(`<label for="jersey-player" id="jersey-player-label">${t('lk.jerseyPlayer')}</label>`),
   );
-  assert.match(head, new RegExp(`id="jersey-player" value="${who.id}"`));
-  assert.equal((head.match(/data-action="jersey-step"/g) ?? []).length, 2);
+  assert.match(detail, new RegExp(`id="jersey-player" value="${who.id}"`));
+  assert.equal((detail.match(/data-action="jersey-step"/g) ?? []).length, 2);
   assert.ok(
-    head.indexOf('data-step="-1"') < head.indexOf('id="jersey-player"') &&
-      head.indexOf('id="jersey-player"') < head.indexOf('data-step="1"'),
+    detail.indexOf('data-step="-1"') < detail.indexOf('id="jersey-player"') &&
+      detail.indexOf('id="jersey-player"') < detail.indexOf('data-step="1"'),
     'previous, the list, next',
   );
   assert.ok(!html.includes('jersey-caption'), 'no unlabelled stand-in for the chooser');
@@ -676,4 +680,6 @@ test('the Jerseys page: the wall with its count and the player chooser at its he
   );
   assert.ok(!/class="[^"]*\bprimary\b/.test(html), 'the page’s one purple button is the docked way forward');
   assert.ok(!/<select\b/.test(html));
+  E.setKit(s, 'away');
+  assert.match(jerseysPage(s), new RegExp(`<h2 id="jk-equipped-h">${t('locker.away')}</h2>`));
 });

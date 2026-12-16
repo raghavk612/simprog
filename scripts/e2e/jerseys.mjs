@@ -15,7 +15,7 @@ const HOW = {
   seniornight: 'Reach the last home game of the regular season.',
   blackout: 'Win an elimination game in the final run.',
 };
-const MIN_FACE = 0.7; // a jersey's projected width over its height: 0.8 square on, under 0.7 it is turning away
+const MIN_FACE = 0.62; // the shaped tank is ~0.69 square on; lower than 0.62 signals a substantial turn away
 const SWAY_WATCH = 8; // samples of the sway,
 const SWAY_GAP_MS = 320; // this far apart: more than one whole swing
 const BACKS_MS = 1600; // screens/locker.js: how long the backs show after the player changes
@@ -139,7 +139,7 @@ export const scenarios = [
       // the names a screen reader computes, parts separated
       for (const name of [
         'Home purple, Wearing',
-        'Away white, Wear',
+        'Away white, Owned',
         `Throwback, Locked. ${HOW.throwback} Current streak: 1.`,
         `Blackout, Locked. ${HOW.blackout}`,
       ])
@@ -171,11 +171,15 @@ export const scenarios = [
           .filter(c => c.state === 'worn')
           .map(c => c.kit)
           .join() === 'away',
-        'the gold moved to it, and only to it',
+        'the selected rim moved to it, and only to it',
       );
       h.check(
         (await page.getByRole('button', { name: 'Away white, Wearing', exact: true }).count()) === 1,
         'its plate says Wearing',
+      );
+      h.check(
+        (await page.locator('#jk-equipped-h').textContent()) === 'Away white',
+        'the equipped detail reflects the jersey just worn',
       );
       h.check(
         now.cards.length === 6 && now.cards.every(c => c.inSlot),
@@ -207,6 +211,39 @@ export const scenarios = [
       h.check(now.popup, 'a locked kit opens how to unlock it');
       h.check(now.kit === 'away', `and the save still wears the away kit (${now.kit})`);
     },
+  ),
+  onJerseys('jerseys: category rail opens the gear shop and the team locker room', async (page, h) => {
+    for (const view of ['gear', 'lockers']) {
+      await page.click(`#app .jk-rail [data-view="${view}"]`);
+      await page.waitForFunction(v => document.body.dataset.view === v, view);
+      h.check(true, `the category rail opens ${view}`);
+      h.check(await h.open('locker'), 'the jersey shop can be reopened');
+    }
+  }),
+  onJerseys(
+    'jerseys: a short laptop shows the equipped jersey and player picker below the gallery',
+    async (page, h) => {
+      const visible = await page.evaluate(() => {
+        const inView = selector => {
+          const r = document.querySelector(selector)?.getBoundingClientRect();
+          return !!r && r.width > 0 && r.top >= 0 && r.bottom <= innerHeight;
+        };
+        return {
+          title: inView('#jk-equipped-h'),
+          player: inView('#jersey-player'),
+          tagline: document.querySelector('.page-head .ph-sub')?.textContent.trim(),
+        };
+      });
+      h.check(
+        visible.title && visible.player,
+        `equipped detail is in the first screen (${JSON.stringify(visible)})`,
+      );
+      h.check(
+        visible.tagline === 'Represent Lake Washington on the court.',
+        'the hero has its short tagline',
+      );
+    },
+    { viewport: [1280, 720] },
   ),
   onJerseys(
     'jerseys: the arrows on a kit change the player on the backs, which show the name and turn to the front again, but for the kit in focus',
@@ -320,15 +357,18 @@ export const scenarios = [
           label: seen(label) ? label.textContent.trim() : '',
           trigger: seen(document.getElementById('jersey-player')),
           steps: [...document.querySelectorAll('#app [data-action="jersey-step"]')].filter(seen).length,
-          inHead: !!document.querySelector('#app .jk-wall > .sf-head #jersey-player'),
+          inDetail: !!document.querySelector('#app .jk-equipped #jersey-player'),
         };
       });
       h.check(
-        chooser.inHead &&
+        chooser.inDetail &&
           chooser.trigger &&
           chooser.steps === 2 &&
           chooser.label === 'Name and number on the jerseys',
-        `whose name is on the jerseys is chosen at the wall's head, labelled, in view without scrolling (${JSON.stringify(chooser)})`,
+        `whose name is on the jerseys is chosen beside the equipped kit, labelled, in view without scrolling (${JSON.stringify(chooser)})`,
+      );
+      h.log(
+        `gallery foot ${row.foot}px; viewport ${row.window}px; equipped picker visible ${chooser.trigger}`,
       );
       h.check(
         row.scrolled === 0 && row.foot <= row.window,

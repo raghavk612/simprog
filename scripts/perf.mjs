@@ -81,6 +81,7 @@ const result = {
   label,
   date: new Date().toISOString(),
   commit: git('rev-parse --short HEAD'),
+  worktreeDirty: !!git('status --porcelain'),
   chunks,
   runs: {},
 };
@@ -124,6 +125,9 @@ try {
         const liveStats = await page.evaluate(() => __gym.measure(600));
         // replay close-up: into the finish of the first play, on the director's rim camera
         await stagePlay(page, replay, { replay: true, mode: 'auto' });
+        // The real UI can return to Home when the previous presentation finishes, hiding the singleton host.
+        // Restaging an event only changes Arena state; explicitly remount its measurable surface for this scene.
+        await fullFrame(page);
         await page.evaluate(() =>
           __gym.until(
             a =>
@@ -134,6 +138,8 @@ try {
           ...__gym.measure(60),
           shot: window.__kangsArena.director.shot,
         }));
+        if (!replayStats.calls)
+          throw new Error(`${key}: replay drew no frames; refusing an invalid performance sample`);
         await page.waitForLoadState('networkidle');
         for (const [name, s] of [
           ['title', title],

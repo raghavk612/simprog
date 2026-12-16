@@ -2,7 +2,37 @@
    share is jerseys.css, whose containers already stand the kits two across upright and three sideways. Here a phone's
    tighter gaps and smaller names, and the room cut off under its shelves. */
 :root[data-mode='compact'] .jk-row {
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+}
+:root[data-mode='compact'] .jk-rail {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0;
+  border: 0;
+}
+:root[data-mode='compact'] .jk-rail > button {
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 8px 5px;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .jk-rail svg {
+  width: 19px;
+  height: 19px;
+}
+:root[data-mode='compact'] .jk-wall {
+  padding: 12px;
+}
+:root[data-mode='compact'] .jk-wall > .sf-head {
+  gap: 8px;
+}
+:root[data-mode='compact'] .jk-wall .sf-h {
+  font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .jk-wall .sf-meter {
+  margin-left: 0;
 }
 :root[data-mode='compact'] .jk-grid {
   gap: 10px;
@@ -14,7 +44,14 @@
   font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
 }
 :root[data-mode='compact'] .jk-panel {
+  grid-column: 1;
   padding: 12px 14px 13px;
+}
+:root[data-mode='compact'] .jk-equipped-summary {
+  gap: 12px;
+}
+:root[data-mode='compact'] .jk-equipped-art {
+  flex-basis: 80px;
 }
 /* A phone's page is far longer than the room at its scale, so the room ends with its shelves: the floor and its line
    of light would lie across the kits. */

@@ -45,20 +45,18 @@ const bgPaused = () => {
 };
 /** Whether the title's gym is held still by its pause (titleReel.js plays nothing then). */
 export const titleBgPaused = () => bgPaused();
-// The crest on the brand lockup: the white kangaroo, with a purple edge round it and a gold one round that. Both edges
-// are drawn from the mark's own outline (grown by a filter, in the picture's own units so they scale with it), in the
-// title's colours (css/title.css .tt-crest-*); the purple also fills the mark's inner lines.
+// The reference's school crest: a purple kangaroo in a clean white outline. Build the edge from the transparent
+// school mark so it stays sharp at any title size; the original art remains the high-contrast fallback.
 const CREST_SIZE = { w: 581, h: 433 }, // the picture's px
-  CREST_EDGE = { purple: 13, gold: 22 }, // how far each edge reaches beyond the mark, in the picture's px
-  CREST_ROOM = CREST_EDGE.gold + 4; // room round the picture for its edges
+  CREST_EDGE = 10,
+  CREST_ROOM = CREST_EDGE + 4; // room round the picture for its edge
 const CREST = html`
   <svg class="tt-mark" viewBox="${-CREST_ROOM} ${-CREST_ROOM} ${CREST_SIZE.w + 2 * CREST_ROOM} ${CREST_SIZE.h + 2 * CREST_ROOM}" aria-hidden="true" focusable="false">
     <filter id="tt-crest-edges" filterUnits="userSpaceOnUse" x="${-CREST_ROOM}" y="${-CREST_ROOM}" width="${CREST_SIZE.w + 2 * CREST_ROOM}" height="${CREST_SIZE.h + 2 * CREST_ROOM}" color-interpolation-filters="sRGB">
-      <feMorphology in="SourceAlpha" operator="dilate" radius="${CREST_EDGE.gold}" result="outer"/>
-      <feFlood class="tt-crest-gold"/><feComposite in2="outer" operator="in" result="gold"/>
-      <feMorphology in="SourceAlpha" operator="dilate" radius="${CREST_EDGE.purple}" result="inner"/>
-      <feFlood class="tt-crest-purple"/><feComposite in2="inner" operator="in" result="purple"/>
-      <feMerge><feMergeNode in="gold"/><feMergeNode in="purple"/><feMergeNode in="SourceGraphic"/></feMerge>
+      <feMorphology in="SourceAlpha" operator="dilate" radius="${CREST_EDGE}" result="outer"/>
+      <feFlood class="tt-crest-edge"/><feComposite in2="outer" operator="in" result="edge"/>
+      <feFlood class="tt-crest-purple"/><feComposite in2="SourceAlpha" operator="in" result="purple"/>
+      <feMerge><feMergeNode in="edge"/><feMergeNode in="purple"/></feMerge>
     </filter>
     <image class="tt-mark-art" href="${import.meta.env.BASE_URL}images/kangs-logo-white.png" width="${CREST_SIZE.w}" height="${CREST_SIZE.h}" filter="url(#tt-crest-edges)"/>
   </svg>`;

@@ -89,7 +89,7 @@ export const cameraMethods = {
         ] =
           mode === 'court'
             ? [tall ? 62 : 47, tall ? 21 : 19, 1, tall ? 1.75 : 1.3, tall ? 1.75 : 1.3]
-            : [tall ? 70 : 33, tall ? 40 : 32, 0, tall ? 1.12 : 0.97, tall ? 0.9 : 0.8],
+            : [tall ? 70 : 10, tall ? 36 : 19, 1.2, tall ? 1.12 : 0.96, tall ? 0.9 : 0.8],
         r = Math.PI / 180,
         cam = (this.fitCam ||= new THREE.PerspectiveCamera()),
         dir = new THREE.Vector3(
@@ -173,7 +173,8 @@ export const cameraMethods = {
         : null;
     this.look?.setDof(
       heroFocus || (directed && directed !== 'player' ? this.director.focusPoint : null),
-      heroFocus ? 0.45 : this.director.dof,
+      // The title is an arena composition too: keep the scoreboard and upper bowl crisp.
+      heroFocus ? 0 : this.director.dof,
       dt,
     );
     if (this.camera.fov !== fov) {

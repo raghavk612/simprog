@@ -599,6 +599,7 @@ export default {
     back: 'Back to season journal',
   },
   lk: {
+    tagline: 'Represent Lake Washington on the court.',
     kit: { throwback: 'Throwback', seniornight: 'Senior Night', blackout: 'Blackout' },
     how: {
       throwback: 'Win {{n}} games in a row.',

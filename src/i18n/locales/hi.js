@@ -589,6 +589,7 @@ export default {
     back: 'सीज़न डायरी पर लौटें',
   },
   lk: {
+    tagline: 'कोर्ट पर लेक वॉशिंगटन का प्रतिनिधित्व करें।',
     kit: { throwback: 'थ्रोबैक', seniornight: 'सीनियर नाइट', blackout: 'ब्लैकआउट' },
     how: {
       throwback: 'लगातार {{n}} मैच जीतें।',

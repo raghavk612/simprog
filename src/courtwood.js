@@ -18,13 +18,13 @@ const noise = (x, seed) => {
     o = (seed * 131) & 4095;
   return TABLE[(i + o) & 4095] * (1 - u) + TABLE[(i + 1 + o) & 4095] * u;
 };
-// Maple tones (sRGB 0..255): mostly pale, some honey, a few darker boards, weighted by how often each appears.
+// Amber-finished maple: board variation remains visible under the bright white arena lights.
 const TONES = [
-  [226, 184, 132, 0.34],
-  [219, 174, 120, 0.3],
-  [231, 193, 143, 0.18],
-  [208, 160, 106, 0.13],
-  [194, 146, 95, 0.05],
+  [214, 157, 99, 0.34],
+  [204, 144, 85, 0.3],
+  [228, 178, 119, 0.18],
+  [190, 130, 73, 0.13],
+  [177, 115, 64, 0.05],
 ];
 function tone(r) {
   let acc = 0;
