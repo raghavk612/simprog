@@ -46,7 +46,9 @@ function measure() {
       branch: lane.dataset.branch,
       box: box(lane),
       head: box(lane.querySelector('.st-lane-head h3')),
+      heading: box(lane.querySelector('.st-lane-head')),
       hint: box(lane.querySelector('.st-lane-head p')),
+      stack: box(lane.querySelector('.st-moves')),
       top: all('.st-node, .st-soon', lane)
         .map(box)
         .sort((a, b) => a.top - b.top)[0],
@@ -68,8 +70,8 @@ const inWindow = (box, [width, height]) =>
 
 // What every full-mode size shares: three leaning lanes side by side that grow up from the base plate, readable words,
 // no sideways scroll. Returns the measurements for the checks that differ by size, or null when a block is missing.
-async function sharedChecks(page, h) {
-  h.check(await h.open('skills'), 'the Skill tree opens');
+async function sharedChecks(page, h, open = true) {
+  if (open) h.check(await h.open('skills'), 'the Skill tree opens');
   h.check((await h.layout()).mode === 'full', 'the window is in full mode');
   await h.idle();
   const m = await page.evaluate(measure);
@@ -114,6 +116,11 @@ async function sharedChecks(page, h) {
       h.check(
         gap >= 0 && gap <= 24,
         `${lane.branch}: the heading stays close to the top tier (${Math.round(gap)}px below the hint)`,
+      );
+      h.check(
+        Math.abs(lane.stack.top - lane.heading.bottom) <= SAME_PX &&
+          Math.abs(lane.top.top - lane.stack.top) <= SAME_PX,
+        `${lane.branch}: the first painted card starts directly after its heading, with no spare band inside the stack`,
       );
     }
     h.check(
@@ -173,6 +180,31 @@ export const scenarios = [
       h.check(leftOf(m.tree, m.detail), 'the detail panel remains beside the tree');
     },
   },
+  ...['chrome', 'webkit'].map(browser => ({
+    name: `skills layout: ${browser} keeps cards attached to headings through wide-screen resize and text-size changes`,
+    browser,
+    viewport: [1440, 665],
+    save: 'mid',
+    settings: { graphics: 'low', reducedMotion: true },
+    run: async (page, h) => {
+      await sharedChecks(page, h);
+      for (const [width, height] of [
+        [2560, 1330],
+        [2880, 1330],
+        [3840, 1800],
+        [1440, 900],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(
+          () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        );
+        await sharedChecks(page, h, false);
+      }
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await h.settings({ textScale: 1.8 });
+      await sharedChecks(page, h, false);
+    },
+  })),
   {
     name: 'skills layout: tablet 820×1180: the same leaning lanes on the base plate, the panel under the tree',
     viewport: TABLET,

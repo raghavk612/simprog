@@ -223,6 +223,23 @@
     content: '';
     width: calc(var(--st-lean) - 10px);
   }
+  /* Keep the stack attached to its heading through resize and text-size changes. Flex layout, rather than a
+     computed height plus an automatic top margin, distributes the room between the three cards. The fitted lengths
+     above still position the diagonal paths; a delayed container-unit update cannot become an empty header gap. */
+  :root[data-mode='full'] .st-lane-head {
+    flex: none;
+  }
+  :root[data-mode='full'] .st-moves {
+    flex: 1;
+    min-height: 0;
+    margin-top: 0;
+  }
+  :root[data-mode='full'] .st-node,
+  :root[data-mode='full'] .st-soon {
+    flex: 1 1 var(--st-h-min);
+    height: auto;
+    min-height: var(--st-h-min);
+  }
   /* The panel: a column as tall as the tree. Its drawing takes the spare height, and its action sits at its foot. */
   :root[data-mode='full'] .st-board > .st-detail {
     flex: 0 0 clamp(300px, 26vw, 400px);

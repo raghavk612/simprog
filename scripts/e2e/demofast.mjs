@@ -18,7 +18,17 @@ const demoSave = () => page => page.evaluate(() => JSON.parse(localStorage.getIt
 // The sideline's own controls, in order: the system (its four plates, then the trigger a phone shows in their place
 // and that trigger's four rows) and the tempo (two plates, its trigger and two rows), the speeds and the buttons.
 const row = n => [...Array(n).fill('pick'), 'pick-open', ...Array(n).fill('pick-item')];
-const SIDELINE = [...row(4), ...row(2), 'speed', 'speed', 'speed', 'auto', 'step', 'timeout'].join();
+const SIDELINE = [
+  ...row(4),
+  ...row(2),
+  'speed',
+  'speed',
+  'speed',
+  'auto',
+  'step',
+  'timeout',
+  'skip-quarter',
+].join();
 // What the real live game shows that the demo could leave behind: the play-call line and the sideline's controls.
 const liveLook = page =>
   page.evaluate(() => ({

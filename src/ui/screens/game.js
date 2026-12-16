@@ -32,7 +32,6 @@ import { bugModel, bugNight, bugRecord } from '../views/scoreBug.js';
 import { fastBarHtml } from '../views/fastBar.js';
 import { skipQuarterHtml, skipOffered, skipModel, periodEnding } from '../views/skipQuarter.js';
 import { ariaKey, keyLabel } from '../../keys.js';
-import { getPrefs } from '../../settings.js';
 import { segmentedHtml } from '../views/picker.js';
 import { callRowHtml } from '../views/bugCall.js';
 import { callNow, CALLING } from '../bugCall.js';
@@ -381,13 +380,12 @@ const planPicker = (kind, keys, m) =>
     cls: `live-${kind}`,
     options: keys.map(key => ({ value: key, label: t(`${kind}.${key}`), desc: t(`gameplan.line.${key}`) })),
   });
-// "Skip quarter" under Timeout (views/skipQuarter.js): for a live game still being played, never in the judge demo nor
-// in the first-game walkthrough (the lessons on, and no game played yet). While the period's last possession is drawn
+// "Skip quarter" under Timeout (views/skipQuarter.js): available from the first live game, including guided play and
+// the judge demo, with the same visible token cost. While the period's last possession is drawn
 // it is off and says why, and names that period, so it never tells of an overtime before the gym has shown the tie.
 function skipControl() {
-  const m = state.match,
-    walkthrough = getPrefs().tips === 'lessons' && !state.results.length;
-  if (!skipOffered({ demo: !!demo, match: !!m, closing: !!ui.closingMatch, walkthrough })) return '';
+  const m = state.match;
+  if (!skipOffered({ match: !!m, closing: !!ui.closingMatch })) return '';
   const ending = periodEnding({
     possession: m.possession,
     playing: arena.isPlaying(),

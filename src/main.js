@@ -255,7 +255,7 @@ setInterval(async () => {
 }, 300000);
 if (import.meta.env.PROD && 'serviceWorker' in navigator)
   navigator.serviceWorker
-    .register(`${import.meta.env.BASE_URL}sw.js`)
+    .register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' })
     .catch(error =>
       console.warn(
         'Browser offline cache unavailable; local offline bundle remains supported.',

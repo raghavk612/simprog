@@ -192,13 +192,13 @@ test('the button: secondary, its cost, Skip overtime in overtime, disabled with 
   assert.match(ending, /id="skip-why"[^>]*>skip\.ending/);
 });
 
-test('it is offered only in a live game of the coach’s own season, outside the first-game walkthrough', () => {
+test('every active game offers the paid skip, including the first-game walkthrough and demo', () => {
   const live = { demo: false, match: true, closing: false, walkthrough: false };
   assert.equal(skipOffered(live), true);
   assert.equal(skipOffered({ ...live, match: false }), false, 'no game');
   assert.equal(skipOffered({ ...live, closing: true }), false, 'the game is over');
-  assert.equal(skipOffered({ ...live, walkthrough: true }), false, 'the first-game walkthrough');
-  assert.equal(skipOffered({ ...live, demo: true }), false, 'the judge demo has its own fast forward');
+  assert.equal(skipOffered({ ...live, walkthrough: true }), true, 'the first-game walkthrough');
+  assert.equal(skipOffered({ ...live, demo: true }), true, 'the judge demo also shows the paid skip');
   assert.equal(skipQuarterHtml(null), '');
 });
 

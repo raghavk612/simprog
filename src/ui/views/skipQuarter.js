@@ -8,11 +8,9 @@ import { esc, html } from '../html.js';
 
 const WHY = 'skip-why';
 
-/* Whether the button is offered at all: a live game of the coach's own season that is still being played, and not the
-   first-game walkthrough (its cards are about watching that game) or the judge demo (it has its own fast forward,
-   views/fastBar.js). */
-export const skipOffered = ({ demo = false, match = false, closing = false, walkthrough = false } = {}) =>
-  !demo && !!match && !closing && !walkthrough;
+/* Every active game offers the same paid skip, including the first-game walkthrough and judge demo. Hiding it in
+   those modes made it look as though the feature was missing. A finished game has no quarter left to skip. */
+export const skipOffered = ({ match = false, closing = false } = {}) => !!match && !closing;
 
 /* The possession on the court is the last of its period (possession: the save's count, already past it): its whistle
    brings the quarter break, overtime or the result, so nothing of that period is left to skip until it is drawn. */
