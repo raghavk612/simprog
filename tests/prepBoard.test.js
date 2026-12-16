@@ -24,6 +24,12 @@ const week = () => {
   E.endBreak(s);
   return s;
 };
+// The same save on a schedule of the length its level is balanced on (GRADES.games), where a practice's figures are
+// the plan's own: the real schedule's length changes with the data, and seasonScale scales what adds up to it.
+const balanced = s => ({
+  ...s,
+  schedule: Array.from({ length: E.GRADES.games[s.level] }, (_, i) => s.schedule[i % s.schedule.length]),
+});
 const ctx = {
   opp: 'Bothell',
   run: null,
@@ -224,7 +230,7 @@ test('a day is one button: an empty one says so, a filled one names its session 
   assert.match(day(h, 3), /class="pb-day open"/);
 });
 test('a played card is pressed and shows its day; every card carries its drawing, key number and effects', () => {
-  const s = week(),
+  const s = balanced(week()),
     h = boardHtml(s, ['shooting', null, null], ctx);
   assert.match(card(h, 'shooting'), /data-plan="shooting" aria-pressed="true"/);
   assert.match(h, new RegExp(`<li class="prep-row played" data-row="shooting"`));

@@ -498,10 +498,29 @@ test('opponent strength follows the school, not the week, and real results set i
     rating = n => E.opponentRating(s, { opponent: n });
   assert.equal(rating('Bothell'), rating('Bothell'));
   assert.ok(new Set(s.schedule.map(g => rating(g.opponent))).size >= 4, 'opponents differ from one another');
-  for (const g of s.schedule) {
-    const r = E.opponentRating(s, g, 0);
-    assert.ok(r >= 67 && r <= 77.5, `${g.opponent} ${r}`);
-  }
+  // the engine's documented range around 72: a published real result reaches ±6, a school without one ±4.5, and the
+  // run's games are TUNING.runEdge tougher (the snapshot gains real results all season: an 81–32 win gives 66)
+  const firstRun = E.seasonPlan(s).cut;
+  s.schedule.forEach((g, week) => {
+    const real = Number.isInteger(g.points) && Number.isInteger(g.against),
+      reach = real ? 6 : 4.5,
+      mid = 72 + (week >= firstRun ? E.TUNING.runEdge : 0),
+      r = E.opponentRating(s, g, week);
+    assert.ok(
+      r >= mid - reach && r <= mid + reach,
+      `${g.opponent} ${r} (week ${week}${real ? ', real' : ''})`,
+    );
+  });
+  for (const [points, against, want] of [
+    [81, 32, 66],
+    [32, 81, 78],
+    [50, 60, 75],
+  ])
+    assert.equal(
+      E.opponentRating(s, { opponent: 'Bothell', points, against }, 0),
+      want,
+      'a real result, capped at ±6',
+    );
   const a = { opponent: 'Bothell' },
     played = { opponent: 'Bothell', points: 50, against: 62 };
   assert.ok(

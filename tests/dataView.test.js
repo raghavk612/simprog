@@ -343,8 +343,16 @@ test('with no score and nothing to come the hero names the latest game and says 
 });
 
 test('the group of unpublished games shows only when there is one', () => {
-  assert.equal(count(page(), 'data-state="unpublished"'), 0);
-  assert.equal(count(page(), `>${t('data.unpublished')} <`), 0, 'no empty group');
+  // a schedule built here: the published one may hold a game whose score never came (JV's 12/5 Redmond game did)
+  const none = page({ data: withGames([game('Blaine', 61, 50), game('Anacortes')]) });
+  assert.equal(count(none, 'data-state="unpublished"'), 0);
+  assert.equal(count(none, `>${t('data.unpublished')} <`), 0, 'no empty group');
+  // the published schedule before its first game: only an unscored game with a final after it is unpublished
+  const jv = snapshot.levels.jv.games,
+    gaps = jv.filter((g, i) => !hasScore(g) && i < jv.findLastIndex(hasScore)).length,
+    early = page();
+  assert.equal(count(early, 'data-state="unpublished"'), gaps);
+  assert.equal(count(early, `>${t('data.unpublished')} <`), gaps ? 1 : 0, 'one group, or none');
   const some = page({ today: AFTER });
   assert.equal(
     count(some, 'data-state="unpublished"'),

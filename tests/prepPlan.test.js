@@ -34,10 +34,23 @@ const playWeek = (s, picks) => {
   E.startMatch(s);
   while (s.match) E.possession(s);
 };
+// The same save on a schedule of the length its level is balanced on (GRADES.games), where a practice's figures are
+// the plan's own: the real schedule's length changes with the data, and seasonScale scales what adds up to it.
+const balanced = s => ({
+  ...s,
+  schedule: Array.from({ length: E.GRADES.games[s.level] }, (_, i) => s.schedule[i % s.schedule.length]),
+});
 const fx = (s, k) => Object.fromEntries(planEffects(s, k).map(c => [c.k, c.v]));
 
 test('each Prep pick lists what it changes, with the staff bonuses that apply', () => {
-  const s = game();
+  const real = game(),
+    s = balanced(real);
+  assert.equal(E.seasonScale(s), 1);
+  assert.equal(
+    fx(real, 'shooting').skill,
+    Math.round(E.plans.shooting.skill * E.seasonScale(real) * 100) / 100,
+    'on the real schedule the skill is scaled to its length',
+  );
   assert.deepEqual(fx(s, 'shooting'), { skill: 3, energy: -10, morale: 1, chem: 1, gpa: -0.03 });
   assert.deepEqual(fx(s, 'recovery'), { energy: 20, morale: 2 });
   assert.deepEqual(fx(s, 'fundraise'), { tokens: 180, fans: 40, energy: -5 });

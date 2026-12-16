@@ -20,6 +20,7 @@ const week = () => {
   return s;
 };
 const byGroup = panels => Object.fromEntries(panels.map(p => [p.group, p]));
+const GAMES = season().schedule.length; // the real schedule's length changes with the data (JV: 17, then 18)
 const fill = (text, params) => text.replace(/\{\{(\w+)\}\}/g, (_, k) => params[k]);
 const buttons = h => h.match(/<button\b[^>]*>/g) || [];
 const ICONS = {
@@ -29,7 +30,7 @@ const ICONS = {
   shop: '<svg id="h"/>',
 };
 
-test('a new season: 12/15 players · 5 starters, 0–0 · Game 1 of 17, the tokens, and prep is the next step', () => {
+test('a new season: 12/15 players · 5 starters, 0–0 · Game 1 of the schedule’s length, the tokens, and prep is the next step', () => {
   const s = week(),
     opp = E.opponent(s).opponent,
     panels = homePanels(s, { planned: 1 }),
@@ -40,7 +41,7 @@ test('a new season: 12/15 players · 5 starters, 0–0 · Game 1 of 17, the toke
     ['week', 'team', 'season', 'shop'],
   );
   assert.equal(p.team.line, '12/15 players · 5 starters');
-  assert.equal(p.season.line, '0–0 · Game 1 of 17');
+  assert.equal(p.season.line, `0–0 · Game 1 of ${GAMES}`);
   // the preseason break pays for no goal: GPA counts from the midseason break on
   assert.equal(p.shop.line, '1,000 tokens');
   assert.equal(p.week.line, `Plan your week for ${opp} · 1/3 days planned`);
@@ -78,7 +79,7 @@ test('This week’s line follows the step: scouting counts as prep, tip-off name
   assert.equal(E.nextStep(press).id, 'press');
   const p = homePanels(press)[0];
   assert.deepEqual([p.line, p.view, p.next], ['Talk to the press', 'home', true]);
-  assert.equal(homePanels(press)[2].line, `${press.wins}–${press.losses} · Game 2 of 17`);
+  assert.equal(homePanels(press)[2].line, `${press.wins}–${press.losses} · Game 2 of ${GAMES}`);
 });
 test('the lineup’s problem replaces Team’s line, and Team holds the next step', () => {
   const s = week(),

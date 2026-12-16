@@ -47,6 +47,7 @@ const game = s =>
     finished: !!s.finished,
   });
 const SKIP_LOG = ['skipQuarter', 'skipOvertime'];
+const OVERTIME_SEEDS = 2000; // seeds searched for a double-overtime opener (6 to 10 of them play one on the snapshots seen)
 const trail = s => JSON.stringify(s.log.filter(l => !SKIP_LOG.includes(l.k)));
 
 test('the cost is one named constant, from the economy: a real but affordable part of one game', () => {
@@ -111,8 +112,23 @@ test('a whole game skipped quarter by quarter, overtimes too, is the watched gam
     }
     if (m?.possession === 32 && m.timeouts > 0) E.timeout(s, 'calm');
   };
+  // a game that goes to a second overtime, found on this data (which seed plays one changes with the snapshot: the
+  // opener's real result, once published, sets the opponent's strength)
+  const overtimesWatched = seed => {
+    const s = tipped(seed);
+    let played = 0;
+    while (s.match) {
+      E.possession(s);
+      played++;
+    }
+    return E.periodOf(played - 1) - 4;
+  };
+  const twice = Array.from({ length: OVERTIME_SEEDS }, (_, i) => i + 1).find(
+    seed => overtimesWatched(seed) >= 2,
+  );
+  assert.ok(twice, `a seed in 1–${OVERTIME_SEEDS} plays two overtimes`);
   let overtimes = 0;
-  for (const seed of [7, 16, 17])
+  for (const seed of [7, 16, twice])
     for (const decisions of [false, true]) {
       const a = tipped(seed),
         b = tipped(seed);
@@ -132,9 +148,12 @@ test('a whole game skipped quarter by quarter, overtimes too, is the watched gam
       assert.equal(trail(b), trail(a));
       assert.equal(b.tokens, a.tokens - skips * E.SKIP_QUARTER_COST);
       assert.equal(skips, E.periodOf(played - 1), 'one skip a period');
-      overtimes += b.log.filter(l => l.k === 'skipOvertime').length;
+      const skipped = b.log.filter(l => l.k === 'skipOvertime').length;
+      if (seed === twice && !decisions)
+        assert.ok(skipped >= 2, `seed ${seed}: both overtimes skipped (${skipped})`);
+      overtimes += skipped;
     }
-  assert.ok(overtimes >= 3, `overtimes skipped too (${overtimes}; seed 17 plays two)`);
+  assert.ok(overtimes >= 2, `overtimes skipped too (${overtimes}; seed ${twice} plays two)`);
 });
 
 test('without enough tokens, or without a game, nothing changes', () => {

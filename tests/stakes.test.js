@@ -17,6 +17,23 @@ const season = level => E.createGame(data, 'Stakes', LEVELS[level], 7);
 // The first `n` results, the first `wins` of them won.
 const record = (n, wins) => Array.from({ length: n }, (_, i) => ({ won: i < wins }));
 const tagsAt = (s, i) => gameStakes(s, i).tags;
+// A season whose nights the test places itself, whatever this week's KingCo schedule says: Juanita on the games
+// `rival` and nowhere else, and the last home game before the run on `senior` (the regular-season games after it away).
+const OTHER = 'Bothell';
+const staged = (level, place) => {
+  const s = season(level),
+    cut = E.seasonPlan(s).cut,
+    { rival, senior } = place(cut);
+  return {
+    ...s,
+    schedule: s.schedule.map((g, i) => ({
+      ...g,
+      opponent: rival.includes(i) ? RIVAL : g.opponent === RIVAL ? OTHER : g.opponent,
+      home: i === senior ? true : i > senior && i < cut ? false : g.home,
+      venue: i === senior ? 'Lake Washington HS' : g.venue,
+    })),
+  };
+};
 const indexes = (s, tag) => s.schedule.flatMap((_, i) => (tagsAt(s, i).includes(tag) ? [i] : []));
 
 for (const level of Object.keys(LEVELS)) {
@@ -78,8 +95,8 @@ for (const level of Object.keys(LEVELS)) {
 }
 
 test('one line by a fixed priority: run, clinch, rivalry, senior, finale, opener; tags list every one', () => {
-  // Arrange: the C team's schedule, where Senior Night is also the finale and Juanita comes in the run
-  const c = season('c'),
+  // Arrange: a C-team season where Senior Night is also the finale and Juanita comes early and again in the run
+  const c = staged('c', cut => ({ rival: [1, cut], senior: cut - 1 })),
     P = E.seasonPlan(c),
     juanitaRun = c.schedule.findIndex((g, i) => i >= P.cut && g.opponent === RIVAL),
     juanitaEarly = c.schedule.findIndex(g => g.opponent === RIVAL);
@@ -233,9 +250,12 @@ test('every answer is a fresh object: an ordinary night’s tags can be changed 
 });
 
 test('the bug’s night follows the game on it: the one just finished while its last play is shown', () => {
-  // Arrange: JV Senior Night (week 10) just played, so the save's next game (week 11) is an ordinary one
-  const s = season('jv'),
+  // Arrange: a JV season with Senior Night three games before the run and Juanita in the run's first game; Senior
+  // Night was just played, so the save's next game is an ordinary one
+  const s = staged('jv', cut => ({ rival: [cut], senior: cut - 3 })),
+    firstRun = E.seasonPlan(s).cut,
     senior = E.lastHomeGame(s);
+  assert.equal(senior, firstRun - 3);
   s.results = record(senior + 1, 3); // too few wins for a clinch
   s.week = senior + 1;
 
@@ -249,7 +269,7 @@ test('the bug’s night follows the game on it: the one just finished while its 
   assert.equal(closing.stakes.line.key, 'stakes.senior');
   assert.equal(next.index, senior + 1);
   assert.equal(next.cls, '');
-  assert.deepEqual(bugNight({ ...s, week: 13 }, false).cls, ' bug-night-run bug-night-rivalry');
+  assert.deepEqual(bugNight({ ...s, week: firstRun }, false).cls, ' bug-night-run bug-night-rivalry');
 });
 
 test('the Game day plate wraps rather than cutting its line short, and the run’s plate is not a second gold fill', () => {
