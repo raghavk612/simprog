@@ -6,10 +6,12 @@ import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import nodePath from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { longSeason } from './longSeason.mjs';
+import { longSeason, checkGames } from './longSeason.mjs';
 
 const DATA = fileURLToPath(new URL('../../public/data/kangs.json', import.meta.url));
-const games = process.env.KANGS_C_GAMES ? Number(process.env.KANGS_C_GAMES) : undefined;
+// checked once, here, before any test file runs: a bad length stops the run with one message, not one per file
+const asked = process.env.KANGS_C_GAMES;
+const games = asked ? checkGames(Number(asked), `KANGS_C_GAMES=${asked}`) : undefined;
 const read = fs.readFileSync;
 const isData = path => {
   try {
