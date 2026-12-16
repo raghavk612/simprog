@@ -6,7 +6,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
-const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
+// The seasons are played on the snapshot's schedules with no real result: every school then has the standing the engine
+// gives it by design (opponentRating's fixed spread of ±4.5 around 72), and the bands measure the engine. With the
+// published results left in they measured the real Kangs' season as well: a real result sets that opponent's rating
+// (to ±6), so a Varsity that wins its real games by 30 meets weaker and weaker schools in here, and their FG% slides
+// under the floor although nothing in the engine changed. On the snapshot of 14 December 2026 (five real Varsity
+// wins by 9 to 49) the pooled regular-season cell had the Varsity's opponents at FG% 39.3 against a floor of 38.5
+// with the margin, and every further blowout win was estimated to take about 0.15 off it: three to five weeks from
+// failing on data alone. With the results taken out the same cell reads 40.4 (JV 40.0, C Team 39.2), and it reads
+// the same on every snapshot of a schedule. What a real result does to a rating is pinned where it is decided
+// (tests/engine.test.js: 81–32 gives 66, 32–81 gives 78, 50–60 gives 75).
+const unplayed = snapshot => ({
+  ...snapshot,
+  levels: Object.fromEntries(
+    Object.entries(snapshot.levels).map(([key, level]) => [
+      key,
+      { ...level, games: level.games.map(g => ({ ...g, points: null, against: null })) },
+    ]),
+  ),
+});
+const data = unplayed(JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url))));
 const LEVELS = ['rookie', 'standard', 'elite'];
 const SEASONS = 200; // per level and seed set, fixed seeds, enough for steady elimination cells
 const MARGIN = 0.5; // every pooled cell on the main seeds sits at least this far inside its band
@@ -264,17 +283,17 @@ for (const set of [0, 1])
 //   VENUE_REPLAYS times at home and as many away, from the same state.
 // - The regular season's opponents differ by more than the home court's one point: by style (opponentStyle turns with
 //   the week, and a perimeter team makes about five points of FG% fewer of its shots than a transition team of the
-//   same rating) and by rating (a published real result sets it, engine.js opponentRating). On the snapshot of 14
-//   December 2026 the Varsity's seven home games were four paint and three perimeter teams, no transition team, and
-//   three of them schools the real Kangs had just beaten by 9 to 49 (ratings 66 to 69.3, from 71.1 to 76.5 without
-//   those results): the home cell had its visitors at FG% 37.8 (37.5 on the held-out seeds), under the band, where
-//   the snapshot before it gave 39.0, and the same seven games with the real results taken out 39.0 again. The away
-//   cell's visitors shot 41.7. So each regular-season game is played once more from the same state with the other
-//   side as host: both cells hold every regular-season opponent, and their visitors shoot 39.1 at the Kangs' gym and
-//   40.0 in their own (39.0 and 40.3 held-out; C Team 39.2 and 40.0, JV 39.3 and 40.3), which is the home court.
-// Both kinds of cell hold every opponent of their kind, whatever the schedule's length, order and results. The bands
-// and the margin are unchanged. A season's games share its roster, so these cells only have to be inside the band, on
-// both seed sets. The regular season's second plays took the file from 177 s to 202 s on the machine that measured it.
+//   same rating) and by rating. On the snapshot of 14 December 2026 the Varsity's seven home games were four paint
+//   and three perimeter teams, no transition team: with no real result (see `unplayed` above) the home cell had its
+//   visitors at FG% 39.0 and the away cell 43.0, four points apart for a home court worth one. (With the published
+//   results left in, three of the seven were schools the real Kangs had just beaten, rated 66 to 69.3, and the home
+//   cell read 37.8, 37.5 on the held-out seeds: under the band.) So each regular-season game is played once more
+//   from the same state with the other side as host: both cells hold every regular-season opponent, and the
+//   Varsity's visitors shoot 40.2 at the Kangs' gym and 41.4 in their own (40.0 and 41.3 held-out; C Team 38.8 and
+//   39.5, JV 39.6 and 40.7). What is left between the cells is the home court, and the next test holds it.
+// Both kinds of cell hold every opponent of their kind, whatever the schedule's length and order. The bands and the
+// margin are unchanged. A season's games share its roster, so these cells only have to be inside the band, on both
+// seed sets. The regular season's second plays took the file from 177 s to 202 s on the machine that measured it.
 test(`a practised roster stays inside the realism bands at home and away, regular season and run (${SEASONS} seasons a level, both seed sets)`, () => {
   const misses = [];
   for (const set of [0, 1])
@@ -286,6 +305,31 @@ test(`a practised roster stays inside the realism bands at home and away, regula
           misses.push(...cellMisses(sum, `${level} ${set ? 'held-out' : 'main'} ${kind} ${venue}`, 0));
         }
   assert.deepEqual(misses, []);
+});
+
+// The home court itself. The regular season's two venue cells hold the same opponents from the same states, so what
+// is left between them is the floor: the visitors make fewer of their shots in the Kangs' gym than in their own, and
+// the Kangs more. Each cell is 2,400 games and more; both seed sets are read together (about 5,000 games a cell).
+// Measured: the visitors 0.87 / 1.07 / 1.28 points of FG% lower (C Team / JV / Varsity), the Kangs 1.15 / 1.09 / 0.84
+// higher.
+test('the home court shows in the regular season: the visitors shoot lower at the Kangs’ gym than in their own, the Kangs higher', () => {
+  const fg = (level, venue, team) => {
+    const cells = [0, 1].map(set => played(level, set)[`regular ${venue}`]),
+      sum = k => cells.reduce((a, c) => a + c[`${team}.${k}`], 0);
+    return (100 * sum('fgm')) / sum('fga');
+  };
+  for (const level of LEVELS) {
+    const visitors = fg(level, 'away', 'away') - fg(level, 'home', 'away'),
+      kangs = fg(level, 'home', 'home') - fg(level, 'away', 'home');
+    console.log(
+      `${level}: at the Kangs’ gym the visitors shoot ${visitors.toFixed(2)} points of FG% lower, the Kangs ${kangs.toFixed(2)} higher`,
+    );
+    assert.ok(
+      visitors > 0,
+      `${level}: the visitors shoot ${visitors.toFixed(2)} points lower at the Kangs’ gym`,
+    );
+    assert.ok(kangs > 0, `${level}: the Kangs shoot ${kangs.toFixed(2)} points higher at home`);
+  }
 });
 
 // The State run's opponents are tougher with the ball and on the boards (TUNING.runPressure): the Kangs win fewer of
