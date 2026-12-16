@@ -72,11 +72,9 @@ for (const level of Object.keys(LEVELS)) {
       pool = GOAL_POOL[level];
     assert.equal(goalStanding(s, 'run').target, 2);
     assert.ok(pool.run < P.n - P.cut, 'a stage of the run, short of the title');
-    assert.equal(goalStanding(s, 'wins').target, pool.wins);
-    assert.ok(
-      pool.wins > P.need && pool.wins <= P.cut,
-      'more wins than the gate, no more than the regular season',
-    );
+    const wins = goalStanding(s, 'wins').target;
+    assert.ok(wins > P.need && wins <= P.cut, 'more wins than the gate, no more than the regular season');
+    if (pool.wins > P.need && pool.wins <= P.cut) assert.equal(wins, pool.wins);
     assert.equal(goalStanding(s, 'rival').target, pool.rival);
     assert.ok(rivalWeeks(s).length >= pool.rival);
     assert.equal(goalStanding(s, 'gpa').target, 3);
@@ -84,6 +82,28 @@ for (const level of Object.keys(LEVELS)) {
     assert.equal(goalStanding(s, 'chem').target, 70);
   });
 }
+
+test('the wins goal stays above the qualifying gate on a schedule of any length', () => {
+  // the gate (seasonPlan need) grows with the schedule and the pool's figure does not: a 19-game C-Team season needs 7
+  // wins to qualify, which is the pool's 7
+  for (const level of Object.keys(LEVELS))
+    for (const games of [9, 12, 16, 19, 22, 26, 30]) {
+      const s = season(level),
+        long = { ...s, schedule: Array.from({ length: games }, (_, i) => s.schedule[i % s.schedule.length]) },
+        P = E.seasonPlan(long),
+        target = goalStanding(long, 'wins').target;
+      assert.ok(
+        target > P.need && target <= P.cut,
+        `${level}, ${games} games: ${target} wins, gate ${P.need}`,
+      );
+      if (GOAL_POOL[level].wins > P.need && GOAL_POOL[level].wins <= P.cut)
+        assert.equal(
+          target,
+          GOAL_POOL[level].wins,
+          `${level}, ${games} games: the pool's own figure where it fits`,
+        );
+    }
+});
 
 test('the pool: goals the brief names; no chemistry goal (every practising coach meets it), no rivalry goal at C Team', () => {
   for (const pool of Object.values(GOAL_POOL)) {

@@ -57,8 +57,11 @@ export function goalTarget(s, id) {
   switch (id) {
     case 'run':
       return Math.min(pool.run, seasonPlan(s).n - seasonPlan(s).cut);
-    case 'wins':
-      return Math.min(pool.wins, seasonPlan(s).cut);
+    // more than the qualifying gate (which grows with the schedule) and no more than the regular season has games
+    case 'wins': {
+      const { need, cut } = seasonPlan(s);
+      return Math.min(Math.max(pool.wins, need + 1), cut);
+    }
     case 'rival':
       return Math.max(1, Math.min(pool.rival, rivalGames(s).length));
     case 'gpa':
