@@ -76,7 +76,7 @@ async function chargeKeyboard(page, h) {
   h.check((await page.locator(`${STAGE} .d3-arc b`).textContent()) !== before, 'arrow keys adjust the arc');
   await page.keyboard.down('Space');
   await phase(page, 'charge');
-  await page.waitForFunction(() => parseFloat(document.querySelector('#modal .d3-fill').style.height) > 10);
+  await page.waitForFunction(() => parseFloat(document.querySelector('#modal .d3-fill').style.height) > 20);
   h.check(
     (await page.locator(`${STAGE} .d3-power-value`).textContent()) !== '0%',
     'holding Space raises the visible power',
@@ -98,7 +98,7 @@ async function chargeButton(page, h) {
     (await page.locator(SHOOT).textContent()).trim() === 'Release',
     'one press starts charging and labels the next action',
   );
-  await page.waitForFunction(() => parseFloat(document.querySelector('#modal .d3-fill').style.height) > 10);
+  await page.waitForFunction(() => parseFloat(document.querySelector('#modal .d3-fill').style.height) > 20);
   await page.click(SHOOT);
 }
 
@@ -121,18 +121,36 @@ async function oneResult(page, h) {
   h.check(!!status.result && !!status.said, 'the shot result is visible and announced');
 }
 
+async function waitForDisposal(page, h, key, message) {
+  await page.waitForSelector(MODAL, { state: 'hidden' });
+  // dialog.close() removes `open` before its queued close event runs. main.js ends the practice run in that event,
+  // so visibility alone does not mean its renderer has been disposed. Check the captured stage, with a short bound.
+  const disposed = await page
+    .waitForFunction(
+      name => {
+        const s = window[name];
+        return !!s?.dead && !s.canvas.isConnected && s.scene.children.length === 0;
+      },
+      key,
+      { timeout: 2000 },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+  h.check(disposed, `${message} within 2 seconds`);
+  if (disposed) h.log(message);
+}
+
 async function closeAndReopen(page, h, before) {
   await page.evaluate(() => {
     window.__closedDrillStage = window.__kangsStage;
   });
   await page.click(CLOSE);
-  await page.waitForSelector(MODAL, { state: 'hidden' });
-  h.log('the first drill closed');
-  h.check(
-    await page.evaluate(() => {
-      const s = window.__closedDrillStage;
-      return s.dead && !s.canvas.isConnected && s.scene.children.length === 0;
-    }),
+  await waitForDisposal(
+    page,
+    h,
+    '__closedDrillStage',
     'closing disposes the renderer stage and removes its scene and canvas',
   );
   // A shot result schedules the next spot. Closing before that timer fires must not award a session or revive its stage.
@@ -152,9 +170,11 @@ async function closeAndReopen(page, h, before) {
     (await page.locator('#modal .drill-pips i.done').count()) === 0,
     'reopening begins with no stale attempts',
   );
+  await page.evaluate(() => {
+    window.__reopenedDrillStage = window.__kangsStage;
+  });
   await page.keyboard.press('Escape');
-  await page.waitForSelector(MODAL, { state: 'hidden' });
-  h.check(await page.evaluate(() => window.__kangsStage.dead), 'Escape also cleans up the stage');
+  await waitForDisposal(page, h, '__reopenedDrillStage', 'Escape also cleans up the reopened stage');
 }
 
 const scenario = (
