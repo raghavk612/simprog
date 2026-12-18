@@ -65,9 +65,9 @@ const RIGS = [
   ['figure', figure],
   ['athlete', athlete],
 ];
-const frames = set => [
-  ...Array.from({ length: 21 }, (_, i) => [-1, i / 20]),
-  ...Array.from({ length: 40 }, (_, i) => [(i / 40) * D.RISE, 1]),
+const frames = () => [
+  ...Array.from({ length: 21 }, (_, i) => [-1, i / 20, i / 20]),
+  ...[0.2, 0.5, 1].flatMap(c0 => Array.from({ length: 40 }, (_, i) => [(i / 40) * D.RISE, c0, c0])),
 ];
 
 test('the shooting hand stays on the ball from the gather to the release, on both rigs, facing any way', async () => {
@@ -82,8 +82,8 @@ test('the shooting hand stays on the ball from the gather to the release, on bot
       for (const set of [false, true]) {
         rig.place(x, z, yaw);
         let worst = 0;
-        for (const [u, crouch] of frames(set)) {
-          const f = D.shotFrame(u, { crouch, c0: 1, set, figure: !rig.athlete });
+        for (const [u, crouch, c0] of frames()) {
+          const f = D.shotFrame(u, { crouch, c0, set, figure: !rig.athlete });
           poseShot(rig, f, ball);
           const hand = W(rig.hands[0]),
             gap = Math.abs(hand.distanceTo(ball.position) - rig.palm);

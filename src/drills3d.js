@@ -8,6 +8,7 @@ import { athleteBody, lookFor, buildFor, loadAthletes, loadedAthletes } from './
 import { RIM_H, RIM_R, BALL_R, BOARD_Z, BOARD, BASELINE_Z } from './shotphysics.js';
 import { solveArm } from './motion.js';
 import { REACH, PALM } from './drillshot.js';
+import { buildTrainingHall } from './drillGym.js';
 
 export const PURPLE = 0x6832ab,
   GOLD = 0xe9b858,
@@ -360,14 +361,14 @@ function courtTexture(S) {
   };
   const draw = () => {
     x.setTransform(k, 0, 0, k, -X0 * k, -Z0 * k);
-    x.fillStyle = '#5a2b94';
+    x.fillStyle = '#463a51';
     x.fillRect(X0, Z0, X1 - X0, Z1 - Z0);
     // boards run the length of the court
     x.save();
     x.beginPath();
     x.rect(-25, BASELINE_Z, 50, Z1 - BASELINE_Z);
     x.clip();
-    const tones = ['#dcb07a', '#d3a56e', '#e0b886', '#d7aa75'];
+    const tones = ['#cda572', '#c29a67', '#d3af7d', '#c9a16e'];
     for (let i = 0, px = -25; px < 25; i++, px += 0.42) {
       for (let z = BASELINE_Z - R(i + 1) * 6, j = 0; z < Z1; j++) {
         const len = 4 + R(i * 31 + j) * 4;
@@ -386,7 +387,7 @@ function courtTexture(S) {
     }
     x.restore();
     // the lane is painted Kangs purple, 12 ft wide, from the baseline to the free-throw line
-    x.fillStyle = '#6934a5';
+    x.fillStyle = '#574065';
     x.fillRect(-6, BASELINE_Z, 12, 19);
     x.strokeStyle = WOOD_LINE;
     x.fillStyle = WOOD_LINE;
@@ -541,13 +542,12 @@ function makeNet() {
 
 // Builds the whole half-court gym and returns handles to the pieces drills animate.
 export function buildGym(S) {
-  const scene = S.scene,
-    lowQ = S.profile.pixelRatio <= 1 && !S.profile.shadows;
-  scene.background = new THREE.Color('#100e22');
-  scene.fog = new THREE.Fog('#100e22', 70, 190);
-  scene.add(new THREE.HemisphereLight(0xded5ff, 0x2a1f3c, 1.05));
-  const sun = new THREE.DirectionalLight(0xffeee2, 2.1);
-  sun.position.set(14, 44, 30);
+  const scene = S.scene;
+  scene.background = new THREE.Color('#343638');
+  scene.fog = new THREE.Fog('#787974', 110, 230);
+  scene.add(new THREE.HemisphereLight(0xf4f1e5, 0x514a40, 1.1));
+  const sun = new THREE.DirectionalLight(0xfff1dc, 2.05);
+  sun.position.set(14, 32, 26);
   sun.target.position.set(0, 0, 12);
   scene.add(sun, sun.target);
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 32, bottom: -22, near: 5, far: 120 });
@@ -558,169 +558,23 @@ export function buildGym(S) {
   sun.shadow.radius = 3;
   S.sun = sun;
   S.applyLevel();
-  const fill = new THREE.PointLight(0x9e61ff, 2200, 150);
-  fill.position.set(-34, 18, -6);
+  const fill = new THREE.PointLight(0xe8edf0, 1250, 145);
+  fill.position.set(-28, 22, 4);
   scene.add(fill);
-  const warm = new THREE.PointLight(0xffe2c4, 1400, 110);
-  warm.position.set(20, 16, 12);
+  const warm = new THREE.PointLight(0xffead0, 1050, 120);
+  warm.position.set(22, 22, -6);
   scene.add(warm);
   // floor
   const ct = courtTexture(S),
     floor = new THREE.Mesh(
       new THREE.PlaneGeometry(ct.w, ct.d),
-      new THREE.MeshStandardMaterial({ map: ct.tex, roughness: 0.4, metalness: 0.0 }),
+      new THREE.MeshStandardMaterial({ map: ct.tex, roughness: 0.48, metalness: 0.0 }),
     );
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0, ct.zMid);
   floor.receiveShadow = true;
   scene.add(floor);
-  box(S, 200, 1, 200, 0x15101f, 0, -0.52, 20, { cast: false });
-  // shell: padded wall, light band, banners, sign
-  const wall = (w, h, c, x, y, z, ry) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(c));
-    m.position.set(x, y, z);
-    m.rotation.y = ry;
-    m.receiveShadow = true;
-    scene.add(m);
-    return m;
-  };
-  // the end wall behind the basket is lit from above: brighter where the lights wash it, darker toward the roof
-  const endWall = wall(170, 30, 0xffffff, 0, 15, -17, 0);
-  endWall.material.map = textTexture(
-    S,
-    (x, w, h) => {
-      const g = x.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, '#120c1d');
-      g.addColorStop(0.42, '#2a1b40');
-      g.addColorStop(0.62, '#3a2558');
-      g.addColorStop(1, '#2c1d3d');
-      x.fillStyle = g;
-      x.fillRect(0, 0, w, h);
-    },
-    4,
-    128,
-  );
-  wall(150, 30, 0x2c1d3d, -48, 15, 25, Math.PI / 2);
-  wall(150, 30, 0x2c1d3d, 48, 15, 25, -Math.PI / 2);
-  box(S, 170, 7.5, 0.4, 0x3d2467, 0, 3.75, -16.8, { cast: false });
-  box(S, 0.4, 7.5, 150, 0x3d2467, -47.8, 3.75, 25, { cast: false });
-  box(S, 0.4, 7.5, 150, 0x3d2467, 47.8, 3.75, 25, { cast: false });
-  const band = box(S, 170, 0.5, 0.2, 0xa76aff, 0, 7.8, -16.6, {
-    cast: false,
-    emissive: 0x8e43ed,
-    emissiveIntensity: 2.2,
-  });
-  const sign = textTexture(
-    S,
-    (x, w, h) => {
-      x.fillStyle = '#562494';
-      x.fillRect(0, 0, w, h);
-      x.fillStyle = '#e9b858';
-      x.fillRect(0, h * 0.06, w, h * 0.05);
-      x.fillRect(0, h * 0.89, w, h * 0.05);
-      x.fillStyle = '#fff';
-      x.font = FONT(900, h * 0.6);
-      x.textAlign = 'center';
-      x.textBaseline = 'middle';
-      x.fillText('LAKE WASHINGTON KANGS', w / 2, h * 0.53);
-    },
-    2048,
-    192,
-  );
-  const signM = new THREE.Mesh(
-    new THREE.PlaneGeometry(52, 4.9),
-    new THREE.MeshBasicMaterial({ map: sign, toneMapped: false }),
-  );
-  signM.position.set(0, 15.5, -16.6);
-  scene.add(signM);
-  for (let i = 0; i < 4; i++) {
-    const tx = textTexture(
-      S,
-      (x, w, h) => {
-        x.fillStyle = '#562494';
-        x.fillRect(0, 0, w, h);
-        x.strokeStyle = '#e9b858';
-        x.lineWidth = 8;
-        x.strokeRect(10, 10, w - 20, h - 20);
-        x.fillStyle = '#fff';
-        x.textAlign = 'center';
-        x.textBaseline = 'middle';
-        x.font = FONT(900, h * 0.2);
-        x.fillText('KANGS', w / 2, h * 0.38);
-        x.font = FONT(900, h * 0.27);
-        x.fillStyle = '#e9b858';
-        x.fillText(String(2023 + i), w / 2, h * 0.62);
-      },
-      256,
-      360,
-    );
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(5, 7),
-      new THREE.MeshBasicMaterial({ map: tx, toneMapped: false }),
-    );
-    m.position.set([-34, -26, 26, 34][i], 12, -16.6);
-    scene.add(m);
-  }
-  // bleachers along both sidelines
-  if (!lowQ)
-    for (const s of [-1, 1])
-      for (let r = 0; r < 4; r++) {
-        box(S, 2.4, 1.1 + r * 1.1, 52, 0x241a38, s * (28.6 + r * 2.4), (1.1 + r * 1.1) / 2, 18, {
-          cast: false,
-        });
-        if (r === 0)
-          box(S, 0.2, 0.3, 52, 0xa76aff, s * 27.3, 1.18, 18, {
-            cast: false,
-            emissive: 0x8e43ed,
-            emissiveIntensity: 2,
-          });
-      }
-  // behind the basket: three rows of the gym's bleachers (src/arena/gym.js stands: purple risers, a lit rail along the
-  // front), a row of championship banners and wall pads, so the wall behind the hoop is not an empty dark field. Boxes
-  // and two small canvases: nothing to download.
-  for (let r = 0; r < 3; r++) {
-    const h = 1.25 + r * 1.25,
-      z = -11.2 - r * 1.9;
-    box(S, 34, h, 1.9, r % 2 ? 0x7e51b1 : 0x4e2b78, 0, h / 2, z, { cast: false });
-    // the seat boards: a lighter step on each row
-    box(S, 34, 0.18, 0.7, 0x9a76c8, 0, h + 0.09, z + 0.45, { cast: false });
-  }
-  box(S, 34.2, 0.2, 0.25, 0xa76aff, 0, 1.36, -10.2, {
-    cast: false,
-    emissive: 0x8e43ed,
-    emissiveIntensity: 2.2,
-  });
-  for (const sx of [-1, 1]) box(S, 0.25, 5.2, 6, 0x3d2467, sx * 17.1, 2.6, -13.1, { cast: false });
-  const pennant = (label, year) =>
-    textTexture(
-      S,
-      (x, w, h) => {
-        x.fillStyle = '#562494';
-        x.fillRect(0, 0, w, h);
-        x.fillStyle = '#e9b858';
-        x.fillRect(0, h * 0.06, w, h * 0.04);
-        x.fillRect(0, h * 0.9, w, h * 0.04);
-        x.fillStyle = '#fff';
-        x.textAlign = 'center';
-        x.textBaseline = 'middle';
-        x.font = FONT(900, h * 0.15);
-        x.fillText(label, w / 2, h * 0.3);
-        x.font = FONT(900, h * 0.24);
-        x.fillStyle = '#e9b858';
-        x.fillText(year, w / 2, h * 0.58);
-      },
-      192,
-      288,
-    );
-  const years = ['2019', '2021', '2022', '2024'];
-  [-21.5, -16, 16, 21.5].forEach((bx, i) => {
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.6, 5.4),
-      new THREE.MeshBasicMaterial({ map: pennant('KANGS', years[i]), toneMapped: false, color: 0xd8d0e6 }),
-    );
-    m.position.set(bx, 11.6, -16.7);
-    scene.add(m);
-  });
+  buildTrainingHall(S, textTexture);
   // the basket: padded stanchion, arm, glass backboard with shooter's square, rim, net
   const hoop = new THREE.Group();
   scene.add(hoop);
@@ -1703,7 +1557,7 @@ export function poseShot(rig, f, ball) {
     }
   });
   // the fingers round the ball while it is held, open after the release
-  A?.body.setGrip?.(f.R.on ? 0.45 : 0.25, f.L.on ? 0.4 : 0.25);
+  A?.body.setGrip?.(f.R.grip ?? (f.R.on ? 0.45 : 0.25), f.L.grip ?? (f.L.on ? 0.4 : 0.25));
   rig.root.updateMatrixWorld(true);
 }
 const W = (o, out) => o.getWorldPosition(out);

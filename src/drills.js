@@ -50,6 +50,7 @@ const shuffle = (a, r = Math.random) => {
 export function mountDrill(root, key, onDone) {
   const spec = DRILLS[key] && { ...DRILLS[key], key };
   if (!spec) throw Error('Unknown drill');
+  root.closest('dialog')?.setAttribute('aria-labelledby', 'drill-title');
   const mount2d = () => {
     if (spec.kind === 'three' || spec.kind === 'freethrow') return shotDrill(root, spec, onDone);
     if (spec.kind === 'quiz') return quizDrill(root, spec, onDone);
@@ -102,8 +103,9 @@ export function mountDrill(root, key, onDone) {
   };
 }
 
-function header(spec, made, i, total, need) {
-  return `<div class="drill-head"><div><span class="eyebrow">${tu('drill.skillCheck')}</span><h3>${t(`drill.${spec.key}.name`)}</h3><p>${t(`drill.${spec.key}.how`)}</p></div><div class="drill-score" aria-live="polite"><b>${made}</b><span>${t('drill.madeNeed', { n: need })}</span><div class="drill-pips">${Array.from({ length: total }, (_, k) => `<i class="${k < i ? 'done' : ''}"></i>`).join('')}</div></div></div>`;
+function header(spec, made, i, total, need, outcomes = []) {
+  const shooting = spec.kind === 'three' || spec.kind === 'freethrow';
+  return `<div class="drill-head"><div class="drill-heading"><span class="eyebrow">${tu('drill.skillCheck')}</span><h3 id="drill-title">${t(`drill.${spec.key}.name`)}</h3><p>${shooting ? t('drill.goal', { need, total }) : t(`drill.${spec.key}.how`)}</p></div><div class="drill-score" aria-live="polite"><div class="drill-score-count"><b>${made}</b><span>${t('drill.madeNeed', { n: need })}</span></div><div class="drill-progress"><span class="drill-attempts">${t('drill.attempts')} <strong>${i} / ${total}</strong></span><div class="drill-pips" aria-hidden="true">${Array.from({ length: total }, (_, k) => `<i class="${k < i ? `done ${outcomes[k] === true ? 'hit' : outcomes[k] === false ? 'miss' : ''}` : k === i ? 'current' : ''}">${outcomes[k] === true ? '✓' : outcomes[k] === false ? '×' : ''}</i>`).join('')}</div></div></div></div>`;
 }
 function finish(root, spec, made, total, need, onDone) {
   const passed = made >= need,

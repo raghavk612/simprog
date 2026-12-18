@@ -478,7 +478,7 @@ export function loadAthletes(level = 'high') {
 }
 
 /* The locker-room lettering for one side of the jersey, transparent round the letters, in the same layout and colours as
-   the 3D jerseys in the locker room (jerseys.js): front "Lake" in script, the number, "Washington" in script; back the name
+   the 3D jerseys in the locker room (jerseys.js): front "Lake" in script, "WASHINGTON", the number; back the name
    and a big number. The canvas is the lettering band of the locker jersey (from 20% down its height). */
 const SCRIPT = '"Yellowtail","Brush Script MT","Segoe Script",cursive',
   BLOCK = '"Barlow Condensed","Arial Narrow",Arial,sans-serif';
@@ -512,8 +512,8 @@ export function frontLayout(kit, num, measure) {
   if (!kit.plain)
     return [
       { kind: 'script', text: 'Lake' },
+      { kind: 'school', text: 'WASHINGTON' },
       { kind: 'number', text: num },
-      { kind: 'script', text: 'Washington' },
     ];
   const text = kit.wordmark || '';
   if (!text) {
@@ -593,21 +593,23 @@ export function kitLettering(kitKey, side, number, name) {
           s -= 4;
           x.font = `400 ${s}px ${SCRIPT}`;
         }
-        x.lineWidth = Math.max(6, s / 9);
+        x.lineWidth = Math.max(2, s / 32);
         x.strokeStyle = kit.scriptLine || kit.trim;
         x.strokeText(text, 0, 0);
         x.fillStyle = kit.script || kit.ink;
         x.fillText(text, 0, 0);
         x.restore();
       };
-      script('Lake', 112, F * 0.35, W * 0.4, -0.06);
-      x.font = `800 188px ${BLOCK}`;
-      x.lineWidth = 22;
+      script('Lake', 110, F * 0.35, W * 0.46, -0.06);
+      x.font = `700 43px ${BLOCK}`;
+      x.fillStyle = kit.ink;
+      x.fillText('WASHINGTON', W / 2, F * 0.43);
+      x.font = `800 178px ${BLOCK}`;
+      x.lineWidth = 7;
       x.strokeStyle = kit.numLine || kit.trim;
-      x.strokeText(num, W / 2, F * 0.635);
+      x.strokeText(num, W / 2, F * 0.7);
       x.fillStyle = kit.num || kit.ink;
-      x.fillText(num, W / 2, F * 0.635);
-      script('Washington', 92, F * 0.81, W * 0.62, -0.045);
+      x.fillText(num, W / 2, F * 0.7);
     } else {
       const plate = String(name || '').toUpperCase();
       let size = 92;

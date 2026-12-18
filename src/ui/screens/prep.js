@@ -301,7 +301,7 @@ export function startPractice() {
 const drillResult = (passed, badge, msg, last) =>
   html`
     <div class="drill-result ${passed ? 'pass' : 'fail'}" role="status">
-      <b>${badge}</b>
+      <b id="drill-title">${badge}</b>
       <p>${esc(msg)}</p>
       ${btn(t(last ? 'practice.finish' : 'practice.nextDrill'), 'practice-next', 'primary')}
     </div>`;
@@ -355,10 +355,11 @@ export function nextDrill() {
   show(
     html`
       <div class="drill-shell">
-        <span class="eyebrow">${esc(t('practice.session', { name }))}${left ? `, ${esc(t('practice.more', { n: left }))}` : ''}</span>
+        <div class="drill-session"><span class="eyebrow">${esc(t('practice.session', { name }))}</span>${left ? `<span class="drill-remaining">${esc(t('practice.more', { n: left }))}</span>` : ''}</div>
         <div id="drill-root"></div>
       </div>`,
   );
+  modal.setAttribute('aria-labelledby', 'drill-title');
   if (!E.plans[key]) {
     let ok = true,
       msg;

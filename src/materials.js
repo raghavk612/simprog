@@ -92,7 +92,7 @@ export const MAPS = {
 
 /* ---------- shader patch: triplanar bump detail on the rest pose, plus optional wrap lighting (subsurface look) ---------- */
 export const DETAIL_PARS = `
-varying vec3 vKRest; varying vec3 vKRestN;
+varying vec3 vKRest; varying vec3 vKRestN; varying float vKWorldScale;
 uniform sampler2D kDetailMap; uniform float kDetailScale; uniform float kDetailBump; uniform float kFadeFar;
 // normalize() that never returns NaN: the interpolated rest normal can come out (near) zero between opposite vertex
 // normals on a crease, and normalize of a zero vector is NaN (on Safari's fast math, a NaN that spreads; src/sanitize.js)
@@ -244,6 +244,7 @@ function patch(
     hair = false,
     rim = false,
     girth = false,
+    complexion = false,
   } = {},
 ) {
   // sway: the loose shorts lag and flutter (a spring motion.js drives from the body's acceleration, kSway, in the body's
@@ -346,7 +347,7 @@ function patch(
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 vKRest; varying vec3 vKRestN;' +
+        '#include <common>\nvarying vec3 vKRest; varying vec3 vKRestN; varying float vKWorldScale;' +
           (strands ? ' varying vec3 vKUp;' : '') +
           (cover ? ' attribute vec3 kCover; varying vec3 vKCover;' : '') +
           (hands ? HAND_CURL : '') +
@@ -384,7 +385,7 @@ function patch(
           (hands
             ? '\n { transformed.z += kFan(position); vec3 kPiv; float kA = kCurl(position, kPiv); if (kA != 0.0) transformed = kPiv + kRotZ(transformed - kPiv, kA); }'
             : '') +
-          '\nvKRest = transformed;' +
+          '\nvKRest = transformed; vKWorldScale = max(length(modelMatrix[0].xyz), 1e-4);' +
           (girth ? GIRTH_GLSL : '') +
           (sway
             ? '\n { float kW = clamp((kSwayRange.x - position.y) / max(kSwayRange.x - kSwayRange.y, 1e-3), 0.0, 1.0); transformed += kSway * kW * kW; }'
@@ -417,7 +418,7 @@ function patch(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
  {
-  float kFade = 1.0 - smoothstep(kFadeFar * 0.35, kFadeFar, length(vViewPosition));
+  float kFade = 1.0 - smoothstep(kFadeFar * 0.35, kFadeFar, length(vViewPosition) / vKWorldScale);
   if (kFade > 0.0) {
    float h = kHeight(vKRest * kDetailScale, kNrm(vKRestN));
    normal = kPerturb(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * kDetailBump * kFade, faceDirection);
@@ -442,7 +443,7 @@ function patch(
         .replace(
           '#include <clearcoat_normal_fragment_begin>',
           ` if (kSock > 0.0) {
-  float kRf = 1.0 - smoothstep(1.2, 4.0, length(vViewPosition));
+  float kRf = 1.0 - smoothstep(1.2, 4.0, length(vViewPosition) / vKWorldScale);
   if (kRf > 0.0) {
    vec3 rn = kNrm(vKRestN);
    float wx = rn.x * rn.x, wz = rn.z * rn.z, f = 6.2831853 / 0.0055;
@@ -459,7 +460,22 @@ function patch(
  material.specularColor *= 1.0 - 0.6 * kSock;
  #ifdef USE_CLEARCOAT
  material.clearcoat *= 1.0 - kSock;
- #endif`,
+#endif`,
+        );
+    // A broad, low-contrast skin variation breaks up a uniform plastic highlight. It uses the existing pore map at
+    // a lower frequency in the bind pose, so it stays on the body and costs no new texture. The sock replaces its colour
+    // afterwards; its own roughness remains independent. Detail distance is in body units, also in the feet-scaled drills.
+    if (complexion)
+      frag = frag
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+ float kSkinGrain = kHeight(vKRest * 0.65, kNrm(vKRestN));
+ diffuseColor.rgb *= mix(vec3(0.965, 0.95, 0.94), vec3(1.035, 1.03, 1.02), kSkinGrain);`,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, clamp(roughnessFactor + (kSkinGrain - 0.5) * 0.16, 0.48, 0.72), 1.0 - kSock);',
         );
     // hair: dense hair away from its edge, thinning into the skin over the last few millimetres of the hairline (kHairEdge,
     // src/clothFit.js hairEdge), and for the fade also up the sides from the hairline to the high top's walls (head-local
@@ -600,30 +616,30 @@ function patch(
     shader.fragmentShader = frag;
   };
   material.customProgramCacheKey = () =>
-    `kangs-${map.uuid}-${wrap}-${face ? 1 : 0}-${inflate}-${print ? 1 : 0}-${strands ? 1 : 0}-${cover ? 1 : 0}-${hands ? 1 : 0}-${sway ? 1 : 0}-${push ? 1 : 0}-${cut ? 1 : 0}-${sock ? 1 : 0}-${hair ? 1 : 0}-${rim ? 1 : 0}-${girth ? 1 : 0}`;
+    `kangs-surface2-${map.uuid}-${wrap}-${face ? 1 : 0}-${inflate}-${print ? 1 : 0}-${strands ? 1 : 0}-${cover ? 1 : 0}-${hands ? 1 : 0}-${sway ? 1 : 0}-${push ? 1 : 0}-${cut ? 1 : 0}-${sock ? 1 : 0}-${hair ? 1 : 0}-${rim ? 1 : 0}-${girth ? 1 : 0}-${complexion ? 1 : 0}`;
   return material;
 }
 
 /* ---------- the materials ---------- */
 // Skin: physically based, light wrap (soft subsurface look, reddish where light bleeds round the edge), fine pores and a slight sweat sheen.
-// F0 = 0.028 (ior 1.4 at full specular intensity), the value measured for skin (GPU Gems 3, ch. 14); roughness .55.
+// F0 = 0.028 (ior 1.4 at full specular intensity), the value measured for skin (GPU Gems 3, ch. 14).
 export function skinMaterial(color, face = null) {
   return patch(
     new THREE.MeshPhysicalMaterial({
       color,
-      roughness: 0.55,
+      roughness: 0.6,
       ior: 1.4,
       specularIntensity: 1,
-      clearcoat: 0.1,
-      clearcoatRoughness: 0.35,
+      clearcoat: 0.035,
+      clearcoatRoughness: 0.5,
       name: 'skin',
     }),
     {
       map: MAPS.skin(),
       scale: 9,
-      bump: 0.35,
+      bump: 0.18,
       fadeFar: 7,
-      wrap: 0.35,
+      wrap: 0.28,
       scatter: [0.75, 0.32, 0.22],
       face,
       cover: true,
@@ -631,6 +647,7 @@ export function skinMaterial(color, face = null) {
       sock: true,
       rim: true,
       girth: true,
+      complexion: true,
     },
   );
 }
@@ -641,11 +658,11 @@ export function clothMaterial(color) {
   return patch(
     new THREE.MeshPhysicalMaterial({
       color,
-      roughness: 0.74,
-      sheen: 0.28,
-      sheenRoughness: 0.45,
-      sheenColor: new THREE.Color(0.75, 0.75, 0.8),
-      specularIntensity: 0.3,
+      roughness: 0.86,
+      sheen: 0.2,
+      sheenRoughness: 0.8,
+      sheenColor: new THREE.Color(0.44, 0.43, 0.46),
+      specularIntensity: 0.2,
       name: 'kit',
     }),
     {
@@ -661,7 +678,7 @@ export function clothMaterial(color) {
     },
   );
 }
-// Shoes: smooth leather-like upper with a little gloss, matte rubber below; coloured by zone from a colourway (src/kits.js)
+// Shoes: mesh upper, reinforced heel and side panel, matte rubber below; coloured by zone from a colourway (src/kits.js)
 // in the shader. The zones (src/clothFit.js shoeZones and shoeZoneAt; keep SHOE_ZONE_GLSL alike) are worked out per
 // variant in the bind pose, so they stay on the shoe as it moves. Zones: 0 upper, 1 toe box, 2 heel counter, 3 side panel,
 // 4 midsole band, 5 outsole. The upper and the sole share one set of uniforms (shoeUniforms) per body.
@@ -711,14 +728,14 @@ function shoePatch(material, u, sole) {
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
- float kZR = 0.36, kZC = 1.0;
+ float kZR = 0.76, kZC = 0.12;
  {
   int z = kShoeZone(vKShoeP, vKShoeN * inversesqrt(max(dot(vKShoeN, vKShoeN), 1e-12)), ${sole ? 'true' : 'false'});
   vec3 c = kShoeCol[0];
-  if (z == 1) { c = mix(kShoeCol[0], kShoeCol[1], 0.35); kZR = 0.46; kZC = 0.8; }
-  else if (z == 2) { c = kShoeCol[1]; kZR = 0.32; }
-  else if (z == 3) { c = kShoeCol[1]; kZR = 0.4; }
-  else if (z == 4) { c = kShoeCol[2]; kZR = 0.55; kZC = 0.0; }
+  if (z == 1) { c = mix(kShoeCol[0], kShoeCol[1], 0.35); kZR = 0.65; kZC = 0.2; }
+  else if (z == 2) { c = kShoeCol[1]; kZR = 0.48; kZC = 0.8; }
+  else if (z == 3) { c = kShoeCol[1]; kZR = 0.54; kZC = 0.5; }
+  else if (z == 4) { c = kShoeCol[2]; kZR = 0.78; kZC = 0.0; }
   else if (z == 5) { c = kShoeCol[3]; kZR = 0.85; kZC = 0.0; }
   diffuseColor.rgb *= c;
  }`,
@@ -733,16 +750,16 @@ function shoePatch(material, u, sole) {
         ),
     );
   };
-  material.customProgramCacheKey = () => `kangs-shoe-${sole ? 1 : 0}`;
+  material.customProgramCacheKey = () => `kangs-shoe-mesh-${sole ? 1 : 0}`;
   return material;
 }
 export const shoeMaterial = (u = shoeUniforms()) =>
   shoePatch(
     new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      roughness: 0.36,
-      clearcoat: 0.55,
-      clearcoatRoughness: 0.22,
+      roughness: 0.76,
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.46,
       name: 'shoes',
     }),
     u,
@@ -789,9 +806,11 @@ export const fabricMaterial = (
   patch(
     new THREE.MeshPhysicalMaterial({
       color,
-      roughness: 0.55,
-      sheen: 0.4,
-      sheenRoughness: 0.35,
+      roughness: push ? 0.88 : 0.76,
+      specularIntensity: 0.25,
+      sheen: push ? 0.16 : 0.22,
+      sheenRoughness: 0.78,
+      sheenColor: new THREE.Color(0.4, 0.4, 0.42),
       name: 'sleeve',
     }),
     { map: MAPS.mesh(), scale: 30, bump: 0.15, fadeFar: 3, inflate, push, sway, cut, girth },
@@ -1074,7 +1093,7 @@ export function faceTexture(
   };
   for (const s of [-1, 1]) {
     brow(s, 1.35, 0.28, hairHex);
-    brow(s, 1, 0.92, '#140e0a');
+    brow(s, 1, 0.86, hairHex);
     x.save();
     x.strokeStyle = '#120c09';
     x.globalAlpha = 0.35;
@@ -1091,7 +1110,7 @@ export function faceTexture(
   }
   // eyes: an almond on the closed-lid bulge, open and looking ahead: the iris sits in the middle of the opening with the
   // white showing either side of it (lighter than before, still kept off pure white so it does not glow at a distance)
-  const white = hex(base.clone().lerp(new THREE.Color(0xe6ded3), 0.62).multiplyScalar(0.92));
+  const white = hex(base.clone().lerp(new THREE.Color(0xe6ded3), 0.52).multiplyScalar(0.9));
   // each eye is drawn in its own mirrored frame: lx runs from the outer corner (-w) to the inner corner (+w), so both eyes match,
   // and the outer corner sits a little higher than the inner one (a young, alert eye; a drooping outer corner reads tired)
   for (const s of [-1, 1]) {
@@ -1116,7 +1135,11 @@ export function faceTexture(
     x.fillStyle = white;
     x.fill();
     x.clip();
-    x.fillStyle = iris;
+    const irisFill = x.createRadialGradient(cx, iy, 1.7 * mm, cx, iy, 4.7 * mm);
+    irisFill.addColorStop(0, iris);
+    irisFill.addColorStop(0.72, iris);
+    irisFill.addColorStop(1, '#17110c');
+    x.fillStyle = irisFill;
     x.beginPath();
     x.arc(cx + s * 0.3 * mm, iy, 4.7 * mm, 0, Math.PI * 2);
     x.fill();
@@ -1129,15 +1152,15 @@ export function faceTexture(
     lid.addColorStop(1, 'rgba(10,6,4,0)');
     x.fillStyle = lid;
     x.fillRect(cx - w, cy - up * 1.4, 2 * w, up * 0.9); // the lashes' shadow on the top of the eye only
-    x.fillStyle = 'rgba(255,255,255,.45)';
+    x.fillStyle = 'rgba(255,255,255,.3)';
     x.beginPath();
-    x.arc(cx - 1.4 * mm, iy - 1.5 * mm, 0.75 * mm, 0, Math.PI * 2);
+    x.arc(cx - 1.4 * mm, iy - 1.5 * mm, 0.5 * mm, 0, Math.PI * 2);
     x.fill();
     x.restore(); // catchlight: same side on both eyes (one light)
     x.save();
-    x.strokeStyle = '#0c0806';
+    x.strokeStyle = tone(0.28);
     x.lineCap = 'round';
-    x.lineWidth = 1.8 * mm;
+    x.lineWidth = 1.0 * mm;
     x.beginPath();
     x.moveTo(...P(-w * 1.08, -a * 1.5));
     x.bezierCurveTo(...P(-w * 0.35, -up * 1.38), ...P(w * 0.5, -up * 1.34), ...P(w * 1.02, a * 0.8));
@@ -1195,10 +1218,10 @@ export function faceTexture(
   };
   x.save();
   x.globalAlpha = 0.85;
-  x.fillStyle = lip(0.72);
+  x.fillStyle = lip(0.79);
   upper();
   x.fill();
-  x.fillStyle = lip(0.84);
+  x.fillStyle = lip(0.91);
   lower();
   x.fill();
   x.globalAlpha = 0.35;
@@ -1211,9 +1234,9 @@ export function faceTexture(
   x.restore();
   B(0, M.mouth, mouthUp - 3.5, 9, 2, tone(1.06), 0.3, 0.3); // soft light on the lower lip
   x.save();
-  x.globalAlpha = 0.9;
+  x.globalAlpha = 0.72;
   x.strokeStyle = tone(0.3);
-  x.lineWidth = 1.4 * mm;
+  x.lineWidth = 0.9 * mm;
   x.lineCap = 'round';
   x.beginPath();
   x.moveTo(W / 2 - mw * 0.96, m);

@@ -235,9 +235,9 @@ function bindPress(root, S, fire) {
     window.removeEventListener('keyup', key, true);
   };
 }
-const setHeader = (root, kit, spec, made, i, total, need) => {
+const setHeader = (root, kit, spec, made, i, total, need, outcomes) => {
   const h = root.querySelector('.drill-head');
-  if (h) h.outerHTML = kit.header(spec, made, i, total, need);
+  if (h) h.outerHTML = kit.header(spec, made, i, total, need, outcomes);
 };
 const banner = (el, text, cls) => {
   el.textContent = text;
@@ -290,11 +290,13 @@ function shot3d(kit, root, spec, onDone) {
     reduced = reducedMotion();
   const sweet = assist ? P.SWEET_ASSIST : P.SWEET;
   root.innerHTML = `<div class="drill shot-drill d3-drill">${header(spec, 0, 0, total, need)}
-   <div class="d3-stage" role="img" aria-label="${esc(t('drill.d3.canvasShot'))}"><div class="d3-hud" aria-hidden="true">
+   <div class="d3-stage" data-shot-phase="idle" role="img" aria-label="${esc(t('drill.d3.canvasShot'))}"><div class="d3-hud" aria-hidden="true">
     <span class="d3-chip d3-spot"></span>
-    <div class="d3-meter"><em>${esc(tu('drill.power'))}</em><div class="d3-track"><i class="d3-fill"></i><i class="d3-band-made"></i><i class="d3-band-swish"></i><b class="d3-cursor"></b></div></div>
+    <div class="d3-meter"><em>${esc(tu('drill.power'))}</em><strong class="d3-power-value">0%</strong><div class="d3-track"><i class="d3-fill"></i><i class="d3-band-made"></i><i class="d3-band-swish"></i><b class="d3-cursor"></b></div></div>
+    <span class="d3-phase">${esc(t('drill.d3.ready'))}</span>
     <div class="d3-arc"><b>55°</b><small>${esc(tu('drill.arc'))}</small></div><div class="d3-banner"></div></div></div>
-   <div class="drill-controls d3-controls"><button class="primary drill-go" type="button">${esc(t('drill.shoot'))}</button><p class="d3-keys muted">${esc(t('drill.d3.keys'))}</p><p class="d3-tip" aria-hidden="true">${esc(t('drill.d3.tipShot'))}</p></div>
+   <div class="drill-controls d3-controls"><ol class="d3-shot-guide">${['aim', 'hold', 'release'].map((step, i) => `<li data-shot-step="${step}"><span>${i + 1}</span><div><b>${esc(t(`drill.d3.${step}Step`))}</b><small>${esc(t(`drill.d3.${step}Hint`))}</small></div></li>`).join('')}</ol><button class="primary drill-go" type="button">${esc(t('drill.shoot'))}</button></div>
+   <p class="sr-only">${esc(t('drill.d3.keys'))}</p>
    <p class="drill-msg muted" aria-live="polite"></p><p class="sr-only d3-sr" aria-live="polite"></p></div>`;
   const $ = s => root.querySelector(s),
     stageEl = $('.d3-stage');
@@ -367,6 +369,21 @@ function shot3d(kit, root, spec, onDone) {
     sr: $('.d3-sr'),
     btn: $('.drill-go'),
     meter: $('.d3-meter'),
+    power: $('.d3-power-value'),
+    phase: $('.d3-phase'),
+  };
+  const outcomes = [];
+  const showPhase = phase => {
+    stageEl.dataset.shotPhase = phase;
+    el.phase.textContent = t(
+      phase === 'idle'
+        ? 'drill.d3.ready'
+        : phase === 'charge'
+          ? 'drill.d3.charging'
+          : phase === 'rise'
+            ? 'drill.release'
+            : 'drill.d3.inFlight',
+    );
   };
 
   const queue = three ? shuffle(P.THREE_SPOTS).slice(0, total) : Array(total).fill(P.FT_SPOT);
@@ -470,6 +487,7 @@ function shot3d(kit, root, spec, onDone) {
   function beginCharge(src) {
     if (phase !== 'idle' || ended || disposed) return;
     phase = 'charge';
+    showPhase(phase);
     chargeT0 = S.now();
     chargeSrc = src;
     el.btn.textContent = t('drill.release');
@@ -479,10 +497,12 @@ function shot3d(kit, root, spec, onDone) {
   function cancelCharge() {
     if (phase !== 'charge') return;
     phase = 'idle';
+    showPhase(phase);
     el.btn.textContent = t('drill.shoot');
     el.meter.classList.remove('live');
     el.fill.style.height = '0%';
     el.cursor.style.bottom = '0%';
+    el.power.textContent = '0%';
   }
   function releaseShot() {
     if (phase !== 'charge') return;
@@ -497,6 +517,7 @@ function shot3d(kit, root, spec, onDone) {
     chargeCrouch = smooth(held / 0.5); // how deep the dip was: the rise starts from there
     result = P.simulateShot({ spot, angle: arc, aim: aimEff(), power });
     phase = 'rise';
+    showPhase(phase);
     riseT0 = S.now();
     evIdx = 0;
     lockBtn(el.btn, true);
@@ -509,6 +530,7 @@ function shot3d(kit, root, spec, onDone) {
   }
   function launch(now) {
     phase = 'flight';
+    showPhase(phase);
     launchT = now;
     spin = 0;
     // The ball leaves his hand above his head, higher than the flight's start (REL_H, the rules' release point): the flight
@@ -533,9 +555,11 @@ function shot3d(kit, root, spec, onDone) {
   }
   function resolve(now) {
     phase = 'after';
+    stageEl.dataset.shotPhase = 'after';
     afterT = now;
     shot++;
     if (result.made) made++;
+    outcomes.push(result.made);
     const r = result;
     const text = r.made
       ? t(r.reason === 'bank' ? 'drill.d3.bank' : r.reason === 'rattle' ? 'drill.d3.rattle' : 'drill.swish')
@@ -570,7 +594,7 @@ function shot3d(kit, root, spec, onDone) {
       r.made ? 'ok' : 'bad',
     );
     el.sr.textContent = text;
-    setHeader(root, kit, spec, made, shot, total, need);
+    setHeader(root, kit, spec, made, shot, total, need, outcomes);
     const done = shot >= total || total - shot + made < need;
     if (done) {
       ended = true;
@@ -586,6 +610,10 @@ function shot3d(kit, root, spec, onDone) {
       if (disposed) return;
       setSpot(nextSp);
       phase = 'idle';
+      showPhase(phase);
+      el.fill.style.height = '0%';
+      el.cursor.style.bottom = '0%';
+      el.power.textContent = '0%';
       hideBanner(el.banner);
       guide.visible = true;
       floorLine.visible = true;
@@ -624,6 +652,7 @@ function shot3d(kit, root, spec, onDone) {
         m = P.meterAt(held);
       el.fill.style.height = m + '%';
       el.cursor.style.bottom = m + '%';
+      el.power.textContent = `${Math.round(m)}%`;
     }
     // shooter + ball: while he holds it the ball is placed by the shot and his hands by arm IK on it
     let f;

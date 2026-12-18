@@ -68,10 +68,13 @@ test('fading gradients stay scoped to approved art, readability, progress fills 
     '.jk-card.is-worn::before',
     '.jk-equipped-art',
   ]);
+  // The training court has a shallow scrim at its top and foot, keeping the shot HUD legible over pale wood.
+  const drillReadability = '.shot-drill .d3-hud::before';
   for (const file of CSS_FILES) {
     const found = [...read(file).matchAll(/([^{}]*)\{([^{}]*gradient\([^{}]*)\}/g)].filter(
       m =>
         !allowed.test(m[1]) &&
+        !(file === '../src/ui/css/drills.css' && m[1].split('*/').at(-1).trim() === drillReadability) &&
         !(file === '../src/ui/css/jerseys.css' && kitShop.has(m[1].split('*/').at(-1).trim())),
     );
     assert.deepEqual(

@@ -55,7 +55,9 @@ function curve(pts, s) {
     p0 = pts[Math.max(0, i - 1)],
     p1 = pts[i],
     p2 = pts[i + 1],
-    p3 = pts[Math.min(n, i + 2)],
+    // Continue through the release with a faster outgoing tangent. Duplicating the endpoint makes the lift brake
+    // just as the fingers should be sending the ball up and toward the rim.
+    p3 = i + 2 <= n ? pts[i + 2] : p2.map((v, j) => 3 * v - 2 * p1[j]),
     k2 = k * k,
     k3 = k2 * k;
   return p1.map(
@@ -73,7 +75,7 @@ export const BALL = {
   ready: [-0.2, -1.5, 0.85], // held at the waist, in front
   pocket: [-0.38, -1.12, 0.72], // the shooting pocket: right of the chest
   chest: [-0.3, -0.25, 0.78], // on its way up, just right of the midline
-  set: [-0.18, 1.3, 0.72], // the set point: above and in front of the forehead
+  set: [-0.18, 1.4, 0.8], // the set point: above and in front of the forehead, elbow comfortably open
   release: [-0.1, 1.95, 1.1], // the arm extended, at the top of the jump
 };
 // ball centre to the wrist (unit directions): the shooting hand behind and under the ball, the guide hand on its side
@@ -113,6 +115,8 @@ const BODY = {
   ready: { lean: 0.07, hip: [-0.3, -0.3], knee: [0.6, 0.6] },
   dip: { lean: 0.2, hip: [-0.8, -0.78], knee: [1.42, 1.38] },
   air: { lean: 0.02, hip: [-0.06, -0.14], knee: [0.12, 0.3] },
+  apex: { lean: 0.01, hip: [-0.025, -0.08], knee: [0.08, 0.18] },
+  touch: { lean: 0.065, hip: [-0.17, -0.2], knee: [0.36, 0.42] },
   land: { lean: 0.12, hip: [-0.55, -0.5], knee: [1.05, 0.98] },
   upright: { lean: 0.02, hip: [-0.02, -0.04], knee: [0.04, 0.06] }, // a set shot's release: legs straight, on his toes
 };
@@ -120,7 +124,7 @@ const BODY = {
 /* The shot at time u (seconds from letting go; negative while he gathers, when `crouch` (0..1) says how far into the dip
    he is, 0 being his ready stance), for a jump shot or a set shot (free throw), with either hand. Returns
    { body: {y, lean, head, hip, knee} (the drill pose fields; hip/knee [right, left]), held, ball (shoulder frame, or null
-   once it is away), R, L: {p: the wrist (shoulder frame), pole, flex (+ toward the palm), pron, on (the hand is on the
+   once it is away), R, L: {p: the wrist (shoulder frame), pole, flex (+ toward the palm), pron, grip (finger curl), on (the hand is on the
    ball), pv (1: placed from the pivot, keeping its distance to it; 0: from his shoulders)}, pivot (the point a smaller
    arm's frame is scaled about: the ball while held), clear (0..1: the room round his head the ball takes as it passes) }. c0: how far into the dip he was when he let go (so the rise starts from there). */
 export function shotFrame(u, { crouch = 0, c0 = 1, set = false, hand = 'R', figure = false } = {}) {
@@ -133,6 +137,10 @@ function rightShot(u, crouch, c0, set, Q) {
     const d = mixBody(BODY.ready, BODY.dip, c * dipK);
     return d;
   };
+  const gather = sm(clamp(u < 0 ? crouch : c0) * 1.25),
+    pocket = mix(BALL.ready, BALL.pocket, gather),
+    gripS = mix(NORMAL.shoot.ready, NORMAL.shoot.pocket, gather),
+    gripG = mix(NORMAL.guide.ready, NORMAL.guide.pocket, gather);
   let body,
     y = 0,
     ball = null,
@@ -143,9 +151,9 @@ function rightShot(u, crouch, c0, set, Q) {
   if (u < 0) {
     body = bodyAt(crouch);
     k = 0;
-    ball = mix(BALL.ready, BALL.pocket, sm(crouch * 1.25));
-    nS = unit(mix(NORMAL.shoot.ready, NORMAL.shoot.pocket, sm(crouch * 1.25)));
-    nG = unit(mix(NORMAL.guide.ready, NORMAL.guide.pocket, sm(crouch * 1.25)));
+    ball = pocket;
+    nS = unit(gripS);
+    nG = unit(gripG);
   } else {
     // the legs: from the dip he let go at, extend, leave the floor, the air, land soft, stand back up
     const start = bodyAt(c0);
@@ -157,23 +165,26 @@ function rightShot(u, crouch, c0, set, Q) {
       y = u < RISE ? 0.08 * sm(u / RISE) : 0.08 * (1 - sm((u - RISE - 0.2) / 0.3)); // up on his toes
     } else {
       if (u < TAKEOFF) body = mixBody(start, BODY.air, sm(u / TAKEOFF));
-      else if (u < LAND) body = BODY.air;
-      else if (u < LAND + 0.1) body = mixBody(BODY.air, BODY.land, sm((u - LAND) / 0.1));
-      else body = mixBody(BODY.land, BODY.ready, sm((u - LAND - 0.1) / 0.45));
+      else if (u < RISE) body = mixBody(BODY.air, BODY.apex, sm((u - TAKEOFF) / (RISE - TAKEOFF)));
+      else if (u < LAND) body = mixBody(BODY.apex, BODY.touch, sm((u - RISE) / (LAND - RISE)));
+      else if (u < LAND + 0.1) body = mixBody(BODY.touch, BODY.land, sm((u - LAND) / 0.1));
+      else body = mixBody(BODY.land, BODY.ready, sm((u - LAND - 0.1) / 0.48));
       const a = u - TAKEOFF;
-      y = u > TAKEOFF && u < LAND ? Math.max(0, (RISE - TAKEOFF) * G * a - (G * a * a) / 2) : 0;
+      // The same takeoff, apex and touchdown, with a brief push through the toes and soft contact at either end.
+      // Easing only those edges avoids snapping the root from a planted foot to its full airborne velocity.
+      y =
+        u > TAKEOFF && u < LAND
+          ? Math.max(0, (RISE - TAKEOFF) * G * a - (G * a * a) / 2) * sm(a / 0.025) * sm((LAND - u) / 0.035)
+          : 0;
     }
     if (u < RISE) {
-      // one motion: the ball speeds up all the way to the release (no stop at the set point)
-      k = (u / RISE) ** 2.4;
-      ball = curve([BALL.pocket, Q.chest, Q.set, Q.release], k);
+      // Start lifting with the legs, instead of keeping the ball at the waist until the last few frames. A short
+      // charge starts at the actual gathered position, so letting go never teleports the ball into the full pocket.
+      k = (u / RISE) ** 1.65;
+      ball = curve([pocket, Q.chest, Q.set, Q.release], k);
       const w = sm((k - 0.35) / 0.5);
-      nS = unit(
-        mix(NORMAL.shoot.pocket, mix(NORMAL.shoot.set, NORMAL.shoot.release, sm((k - 0.7) / 0.3)), w),
-      );
-      nG = unit(
-        mix(NORMAL.guide.pocket, mix(NORMAL.guide.set, NORMAL.guide.release, sm((k - 0.7) / 0.3)), w),
-      );
+      nS = unit(mix(gripS, mix(NORMAL.shoot.set, NORMAL.shoot.release, sm((k - 0.7) / 0.3)), w));
+      nG = unit(mix(gripG, mix(NORMAL.guide.set, NORMAL.guide.release, sm((k - 0.7) / 0.3)), w));
     } else held = false;
   }
   const head = -0.14 - body.lean * 0.8; // eyes on the rim
@@ -187,6 +198,7 @@ function rightShot(u, crouch, c0, set, Q) {
       pole: unit(mix(POLE.shoot.low, POLE.shoot.high, hi)),
       flex: -0.8 * sm((k - 0.3) / 0.4) + (u >= 0 ? sm((u - (RISE - 0.03)) / 0.03) * 0.4 : 0),
       pron: 0.5 * hi,
+      grip: mix(0.45, 0.18, u >= 0 ? sm((u - (RISE - 0.025)) / 0.025) : 0),
       on: true,
       pv: 1,
     };
@@ -197,6 +209,7 @@ function rightShot(u, crouch, c0, set, Q) {
       pole: unit(mix(POLE.guide.low, POLE.guide.high, hi)),
       flex: 0.15 * hi,
       pron: 0,
+      grip: mix(0.4, 0.15, off),
       on: off < 0.5,
       pv: 1 - off,
     };
@@ -206,8 +219,8 @@ function rightShot(u, crouch, c0, set, Q) {
     // height says (forward under a high hand, back behind a low one), so the arms never twist on the way down.
     const v = u - RISE,
       landV = LAND - RISE,
-      hold = landV + 0.12,
-      down = sm((v - hold) / 0.6),
+      hold = landV + 0.26,
+      down = sm((v - hold) / 0.68),
       r =
         v < 0.1
           ? mix(relS, Q.follow, sm(v / 0.1))
@@ -227,17 +240,19 @@ function rightShot(u, crouch, c0, set, Q) {
     R = {
       p: r,
       pole: unit(mix(POLE.shoot.low, POLE.shoot.high, high(r))),
-      flex: FOLLOW_FLEX * (1 - down) + 0.1 * down, // the goose neck, then the wrist relaxes
+      flex: mix(-0.4, FOLLOW_FLEX, snap) * (1 - down) + 0.1 * down,
       pron: mix(0.5, FOLLOW_PRON, snap) * (1 - down),
+      grip: mix(mix(0.18, 0.08, snap), 0.25, down),
       on: false,
       pv: 1,
     };
     L = {
       p: l,
       // the guide elbow down and out, the forearm up: the hand beside his head, fingers up, not across it
-      pole: unit(mix(POLE.guide.low, POLE.guide.after, high(l))),
-      flex: 0, // the guide wrist straight (a bend would turn the hand in over his head)
+      pole: unit(mix(POLE.guide.high, mix(POLE.guide.low, POLE.guide.after, high(l)), sm(v / 0.1))),
+      flex: 0.15 * (1 - snap), // soften into the straight guide wrist instead of flipping its joint at release
       pron: 0,
+      grip: mix(mix(0.15, 0.12, snap), 0.25, down),
       on: false,
       pv: 0,
     };

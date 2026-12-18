@@ -241,7 +241,14 @@
     .modal-content .rule-panel > h3,
     .op-tone,
     .op-mark,
-    .toast-body b
+    .toast-body b,
+    .drill-session .eyebrow,
+    .drill-shell .drill-head h3,
+    .drill-shell .drill-attempts,
+    .shot-drill .d3-meter em,
+    .d3-phase,
+    .d3-shot-guide b,
+    .drill-shell .drill-result b
   ) {
   font-style: normal;
   font-synthesis-style: none;
@@ -930,6 +937,8 @@ button.small,
 .a11y-high-contrast .d3-chip,
 .a11y-high-contrast .d3-arc,
 .a11y-high-contrast .d3-banner,
+.a11y-high-contrast .d3-meter,
+.a11y-high-contrast .d3-phase,
 .a11y-high-contrast .d3-cue {
   background: #000 !important;
   border: 2px solid #fff !important;
@@ -944,6 +953,9 @@ button.small,
 }
 .a11y-high-contrast .d3-fill {
   background: #b48aff !important;
+}
+.a11y-high-contrast .shot-drill .d3-hud::before {
+  display: none;
 }
 .a11y-high-contrast .quiz-opts button.good {
   border-color: #4ade80 !important;

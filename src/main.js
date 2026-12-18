@@ -56,6 +56,7 @@ import './ui/css/season.compact.css';
 import './ui/css/data.css';
 import './ui/css/dialogs.css';
 import './ui/css/choices.css';
+import './ui/css/drills.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
 import { watchTurnScroll } from './ui/turnScroll.js';

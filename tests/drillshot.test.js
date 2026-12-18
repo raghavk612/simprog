@@ -180,6 +180,56 @@ test('the motion is continuous: no jumps in the ball, the wrists or the body fro
   assert.ok(v[1] > 10 && v[2] > 0, `release velocity ${v.map(x => x.toFixed(1))}`);
 });
 
+test('releasing an incomplete gather preserves the ball, both wrists and the body without a reset to the full pocket', () => {
+  for (const figure of [false, true])
+    for (const set of [false, true])
+      for (const hand of ['R', 'L'])
+        for (const c of [0, 0.2, 0.45, 0.7, 1]) {
+          const a = D.shotFrame(-1, { crouch: c, figure, set, hand }),
+            b = D.shotFrame(0, { c0: c, figure, set, hand }),
+            tag = `${figure ? 'figure' : 'athlete'} ${set ? 'set' : 'jump'} ${hand} gather ${c}`;
+          assert.ok(dist(a.ball, b.ball) < 1e-8, `${tag}: ball`);
+          assert.deepEqual(a.body, b.body, `${tag}: body`);
+          for (const side of ['R', 'L']) {
+            assert.ok(dist(a[side].p, b[side].p) < 1e-8, `${tag}: ${side} wrist`);
+            assert.ok(dist(a[side].pole, b[side].pole) < 1e-8, `${tag}: ${side} elbow`);
+          }
+        }
+});
+
+test('release changes contact without snapping a wrist or flipping the guide elbow', () => {
+  const eps = 1e-6;
+  for (const figure of [false, true])
+    for (const hand of ['R', 'L']) {
+      const a = D.shotFrame(D.RISE - eps, { figure, hand }),
+        b = D.shotFrame(D.RISE + eps, { figure, hand });
+      assert.ok(a.held && !b.held, 'the ball still leaves at the original release time');
+      for (const side of ['R', 'L']) {
+        assert.ok(dist(a[side].p, b[side].p) < 1e-3, `${side}: wrist position`);
+        assert.ok(dist(a[side].pole, b[side].pole) < 1e-3, `${side}: elbow direction`);
+        assert.ok(Math.abs(a[side].flex - b[side].flex) < 1e-3, `${side}: wrist flex`);
+        assert.ok(Math.abs(a[side].pron - b[side].pron) < 1e-3, `${side}: forearm rotation`);
+        assert.ok(Math.abs(a[side].grip - b[side].grip) < 1e-3, `${side}: fingers`);
+      }
+    }
+});
+
+test('the legs extend through the jump, prepare for contact, and enter and leave the floor without a velocity snap', () => {
+  const launch = D.shotFrame(D.TAKEOFF).body,
+    apex = D.shotFrame(D.RISE).body,
+    touch = D.shotFrame(D.LAND).body,
+    absorb = D.shotFrame(D.LAND + 0.1).body;
+  assert.ok(apex.knee[0] < launch.knee[0], 'extension continues after leaving the floor');
+  assert.ok(touch.knee[0] > apex.knee[0] + 0.2, 'knees prepare for landing during the descent');
+  assert.ok(absorb.knee[0] > touch.knee[0] + 0.5, 'landing absorbs the fall with the legs');
+  const dt = 1e-4;
+  assert.ok(D.shotFrame(D.TAKEOFF + dt).body.y / dt < 0.01, 'the upward root velocity starts smoothly');
+  assert.ok(
+    D.shotFrame(D.LAND - dt).body.y / dt < 0.01,
+    'the downward root velocity settles at floor contact',
+  );
+});
+
 test('a left-hander mirrors the shot', () => {
   for (const u of [-1, 0.1, D.RISE * 0.8, 0.5]) {
     const r = D.shotFrame(u, { crouch: 0.7 }),

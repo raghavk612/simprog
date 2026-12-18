@@ -1,0 +1,474 @@
+/* Practice is a contained training screen: the court gets the room, with the goal above and the controls below.
+   Scoped to the drill dialog so score pips used by postgame and the rest of the shared sheets keep their styles. */
+#modal:has(.drill-shell) {
+  width: min(1240px, calc(100vw - 40px));
+  max-height: calc(100dvh - 32px);
+  clip-path: none;
+  border: 1px solid var(--line-2);
+  border-top: 3px solid var(--accent-ink);
+  border-radius: 16px;
+  background: var(--plate);
+  box-shadow: 0 28px 90px var(--shade);
+}
+#modal:has(.drill-shell)::before,
+#modal:has(.drill-shell)::after {
+  display: none;
+}
+#modal:has(.drill-shell)::backdrop {
+  background: color-mix(in srgb, var(--art-dark) 80%, transparent);
+  backdrop-filter: blur(7px);
+}
+#modal:has(.drill-shell) > .modal-content {
+  padding: 22px 26px 18px;
+}
+#modal:has(.drill-shell) > .close {
+  border-radius: 9px;
+  margin: 8px 8px -52px auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.drill-session {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 0 46px 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.drill-session .eyebrow {
+  color: var(--accent-ink);
+  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.drill-remaining {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
+  color: var(--ink-2);
+}
+.drill-shell .drill-head {
+  align-items: center;
+  gap: 18px;
+  margin: 16px 0;
+}
+.drill-heading {
+  min-width: 0;
+}
+.drill-heading > .eyebrow {
+  display: none;
+}
+.drill-shell .drill-head h3 {
+  margin: 0 0 4px;
+  font: italic 900 calc(34px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  text-transform: uppercase;
+  letter-spacing: -0.015em;
+}
+.drill-shell .drill-head p {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.4;
+  max-width: 65ch;
+}
+.drill-shell .drill-score {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 15px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+.drill-score-count {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.drill-shell .drill-score b {
+  font: 900 calc(40px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.drill-score-count > span {
+  max-width: 5.5em;
+  text-align: left;
+  line-height: 1.25;
+}
+.drill-progress {
+  padding-left: 16px;
+  border-left: 1px solid var(--line-2);
+}
+.drill-shell .drill-attempts {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font: 700 calc(10px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.drill-attempts strong {
+  color: var(--ink);
+}
+.drill-shell .drill-pips {
+  gap: 5px;
+  margin-top: 7px;
+}
+.drill-shell .drill-pips i {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  width: 23px;
+  height: 20px;
+  border: 1px solid var(--line-2);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--ink-2);
+  font: 800 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1 var(--body);
+}
+.drill-shell .drill-pips i.current {
+  border-color: var(--accent-ink);
+  box-shadow: inset 0 -2px var(--accent-ink);
+}
+.drill-shell .drill-pips i.done {
+  background: var(--warn-soft);
+  border-color: var(--score);
+}
+.drill-shell .drill-pips i.hit {
+  background: var(--good-soft);
+  color: var(--good);
+  border-color: var(--good);
+}
+.drill-shell .drill-pips i.miss {
+  background: var(--bad-soft);
+  color: var(--bad);
+  border-color: var(--bad);
+}
+.drill-shell .d3-stage {
+  border-radius: 10px;
+  max-height: min(57dvh, 610px);
+  min-height: 260px;
+  border-color: var(--line-2);
+}
+.shot-drill .d3-hud::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--art-dark) 28%, transparent),
+    transparent 23%,
+    transparent 72%,
+    color-mix(in srgb, var(--art-dark) 38%, transparent)
+  );
+}
+.shot-drill .d3-chip {
+  top: 15px;
+  left: 15px;
+  padding: 7px 11px;
+  border-radius: 6px;
+  border-color: var(--line-2);
+  background: color-mix(in srgb, var(--art-dark) 90%, transparent);
+  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  box-shadow: 0 3px 10px var(--shade);
+}
+.shot-drill .d3-chip.d3-right {
+  left: auto;
+  right: 15px;
+}
+.shot-drill .d3-meter {
+  top: auto;
+  bottom: 64px;
+  right: 14px;
+  height: min(53%, 250px);
+  width: 52px;
+  padding: 10px 6px;
+  gap: 5px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--art-dark) 92%, transparent);
+}
+.shot-drill .d3-meter em {
+  color: var(--ink-2);
+  font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.d3-power-value {
+  font: 800 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.shot-drill .d3-track {
+  width: 13px;
+  min-height: 30px;
+  border-color: var(--line-2);
+}
+.shot-drill .d3-fill {
+  background: var(--accent-ink);
+}
+.shot-drill .d3-cursor {
+  background: var(--ink);
+}
+.shot-drill .d3-meter.live {
+  border-color: var(--accent-ink);
+}
+.shot-drill .d3-arc {
+  right: 14px;
+  bottom: 14px;
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--art-dark) 92%, transparent);
+  border-color: var(--line-2);
+}
+.d3-phase {
+  position: absolute;
+  left: 15px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--art-ink);
+  font: 700 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 7px 10px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--art-dark) 88%, transparent);
+}
+.d3-phase::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-ink);
+}
+[data-shot-phase='charge'] .d3-phase::before {
+  background: var(--score);
+}
+[data-shot-phase='after'] .d3-phase {
+  visibility: hidden;
+}
+.shot-drill .d3-banner {
+  top: auto;
+  bottom: 16%;
+  border-width: 1px;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: calc(24px * var(--ts, 1) * var(--ls, 1));
+  box-shadow: 0 8px 20px var(--shade);
+}
+.shot-drill .d3-controls {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  margin-top: 14px;
+}
+.d3-shot-guide {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: 1;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.modal-content .d3-shot-guide li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  line-height: 1.25;
+}
+.d3-shot-guide li > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  color: var(--accent-ink);
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+.d3-shot-guide b,
+.d3-shot-guide small {
+  display: block;
+}
+.d3-shot-guide b {
+  font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  text-transform: uppercase;
+}
+.d3-shot-guide small {
+  margin-top: 3px;
+  color: var(--ink-2);
+  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
+}
+.shot-drill:has([data-shot-phase='charge']) [data-shot-step='hold'] > span,
+.shot-drill:has([data-shot-phase='rise']) [data-shot-step='release'] > span {
+  background: var(--warn-soft);
+  color: var(--score);
+  border-color: var(--score);
+}
+.shot-drill .d3-controls .drill-go {
+  min-width: 165px;
+  min-height: 52px;
+  margin: 0;
+  border-radius: 7px;
+}
+.drill-shell .drill-msg {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.drill-shell .drill-result {
+  padding: 42px 12px;
+}
+.drill-shell .drill-result b {
+  font-style: italic;
+  text-transform: uppercase;
+}
+@media (max-width: 700px) {
+  #modal:has(.drill-shell) {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    border-radius: 12px;
+  }
+  #modal:has(.drill-shell) > .modal-content {
+    padding: 16px 12px 14px;
+  }
+  .drill-session {
+    gap: 5px;
+    padding-bottom: 10px;
+    min-height: 34px;
+  }
+  .drill-session .eyebrow {
+    font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
+    letter-spacing: 0.07em;
+  }
+  .drill-remaining {
+    padding: 0;
+    border: 0;
+  }
+  .drill-shell .drill-head {
+    margin: 12px 0;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .drill-shell .drill-head h3 {
+    font-size: calc(25px * var(--ts, 1) * var(--ls, 1));
+  }
+  .modal-content .drill-shell .drill-head p {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  }
+  .drill-shell .drill-score {
+    display: block;
+    padding: 7px 8px;
+    min-width: 84px;
+    border-radius: 7px;
+  }
+  .drill-shell .drill-score b {
+    font-size: calc(28px * var(--ts, 1) * var(--ls, 1));
+  }
+  .drill-score-count {
+    gap: 5px;
+    justify-content: center;
+  }
+  .drill-score-count > span {
+    font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
+  }
+  .drill-progress {
+    margin-top: 6px;
+    padding-left: 0;
+    border: 0;
+  }
+  .drill-shell .drill-attempts {
+    display: none;
+  }
+  .drill-shell .drill-pips {
+    gap: 3px;
+    margin-top: 0;
+  }
+  .drill-shell .drill-pips i {
+    width: 16px;
+    height: 15px;
+    font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
+  }
+  .drill-shell .d3-stage {
+    aspect-ratio: 1 / 1;
+    max-height: 47dvh;
+    min-height: 265px;
+    border-radius: 7px;
+  }
+  .shot-drill .d3-chip {
+    top: 10px;
+    left: 10px;
+    font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
+  }
+  .shot-drill .d3-meter {
+    right: 8px;
+    bottom: 48px;
+    width: 42px;
+    padding: 6px 4px;
+  }
+  .shot-drill .d3-arc {
+    right: 8px;
+    bottom: 8px;
+    padding: 5px 8px;
+  }
+  .d3-phase {
+    left: 10px;
+    bottom: 10px;
+    font-size: calc(9px * var(--ts, 1) * var(--ls, 1));
+  }
+  .shot-drill .d3-controls {
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .d3-shot-guide {
+    flex: none;
+    gap: 6px;
+  }
+  .modal-content .d3-shot-guide li {
+    gap: 5px;
+    align-items: flex-start;
+  }
+  .d3-shot-guide li > span {
+    width: 20px;
+    height: 20px;
+    font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
+  }
+  .d3-shot-guide b {
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  }
+  .d3-shot-guide small {
+    font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
+  }
+  .shot-drill .d3-controls .drill-go {
+    flex: none;
+    width: 100%;
+    min-height: 48px;
+  }
+  .shot-drill .d3-banner {
+    font-size: calc(19px * var(--ts, 1) * var(--ls, 1));
+    padding: 8px 12px;
+    max-width: 68%;
+  }
+}
+@media (max-width: 420px) {
+  .drill-shell .drill-head {
+    flex-wrap: wrap;
+  }
+  .drill-heading {
+    flex: 1 1 180px;
+  }
+}
