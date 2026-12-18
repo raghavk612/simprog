@@ -9,7 +9,7 @@ const LAPTOP = [1280, 800],
   TABLET = [820, 1180];
 const MIN_TEXT_PX = 12;
 const SAME_PX = 1; // two edges this close are one edge (sub-pixel rounding)
-const SESSIONS = 7,
+const SESSIONS = 8,
   DAYS = 3,
   COLUMNS = 2;
 
@@ -41,6 +41,7 @@ function measure() {
     days: all('.pb-day').map(box),
     cards: all('.pb-card').map(box),
     rows: all('.prep-row').map(box), // a card's place: the card itself moves 6 px while it has the focus
+    note: box(app.querySelector('.pb-once')),
     run: run && box(run),
     line: app.querySelector('.pb-hero > .pb-hint') && box(app.querySelector('.pb-hero > .pb-hint')),
     text,
@@ -60,7 +61,11 @@ async function sharedChecks(page, h) {
   h.check((await h.layout()).mode === 'full', 'the window is in full mode');
   await h.idle();
   const m = await page.evaluate(measure);
-  h.check(m.days.length === DAYS && m.cards.length === SESSIONS, 'three days and seven sessions are shown');
+  h.check(m.days.length === DAYS && m.cards.length === SESSIONS, 'three days and eight sessions are shown');
+  h.check(
+    m.note.top >= Math.max(...m.cards.map(c => c.bottom)) && m.note.bottom > m.note.top,
+    'the weekly limit note is visible below every card, including 1v1',
+  );
   const tops = distinct(m.days.map(d => d.top));
   h.check(tops.length === 1, `the three days share one top (${m.days.map(d => Math.round(d.top))})`);
   const lefts = distinct(m.rows.map(r => r.left));

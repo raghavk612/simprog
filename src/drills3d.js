@@ -6,7 +6,7 @@ import { getA11y } from './settings.js';
 import { qualityProfile, lowerLevel, autoDowngrade, probeDone, PROBE, effectivePlayers } from './graphics.js';
 import { athleteBody, lookFor, buildFor, loadAthletes, loadedAthletes } from './players.js';
 import { RIM_H, RIM_R, BALL_R, BOARD_Z, BOARD, BASELINE_Z } from './shotphysics.js';
-import { solveArm } from './motion.js';
+import { solveArm, legIK } from './motion.js';
 import { REACH, PALM } from './drillshot.js';
 import { buildTrainingHall } from './drillGym.js';
 
@@ -1291,6 +1291,12 @@ export function toAthlete(
     }));
   rig.inner = inner;
   rig.athlete = { body, b, legs, s };
+  rig.root.updateMatrixWorld(true);
+  rig.athlete.restFeet = ['R', 'L'].map(k => ({
+    ankle: rig.root.worldToLocal(b['ankle_' + k].getWorldPosition(new THREE.Vector3())),
+    hip: rig.root.worldToLocal(b['hip_' + k].getWorldPosition(new THREE.Vector3())),
+  }));
+  rig.athlete.shoulderHalf = Math.abs(b.shoulder_R.position.x) * s;
   rig.arms = null; // measured again for the athlete's arms (poseShot)
   rig.hands = [b.wrist_R, b.wrist_L];
   rig.handMid = out => {
@@ -1413,6 +1419,7 @@ export function mixPose(a, b, k) {
   return o;
 }
 export function applyPose(rig, p) {
+  rig.inner.position.z = 0;
   const A = rig.athlete;
   if (A) {
     // the same pose on the athlete's bones (same joint conventions as the simple figure)
@@ -1427,6 +1434,7 @@ export function applyPose(rig, p) {
         k = i ? 'L' : 'R';
       L.hip.rotation.set(p.hip[i], 0, 0);
       L.knee.rotation.set(p.knee[i], 0, 0);
+      b['ankle_' + k].rotation.set(-p.hip[i] - p.knee[i], 0, 0);
       b['shoulder_' + k].rotation.set(p.sh[i], 0, -side * p.sp[i]);
       b['elbow_' + k].rotation.set(p.el[i], 0, 0);
       reach = Math.max(reach, L.thigh * Math.cos(p.hip[i]) + L.shin * Math.cos(p.hip[i] + p.knee[i]));
@@ -1470,11 +1478,55 @@ function rigArms(rig) {
   arms[0].sh.parent.updateWorldMatrix(true, false);
   arms[0].sh.parent.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), sc);
   arms.reach = (arms[0].L1 + arms[0].L2) * sc.x;
+  if (A) {
+    const mesh = A.body.root.getObjectByName('body_mesh');
+    for (let j = 0; j < arms.length; j++) {
+      const palm = shotPalm(mesh, j ? 'L' : 'R');
+      if (palm) Object.assign(arms[j], palm, { palmScale: sc.x });
+    }
+  }
   // the simple figure's head is a big ball (0.6 ft round): the shot passes it a little higher and farther in front
   arms.room = A ? [0, 0, 0] : FIGURE_ROOM;
   rig.arms = arms;
   rig.palm = PALM; // the hand ball's centre (simple figure) and the wrist (athlete) both sit a palm from the ball
   return arms;
+}
+// Pick an actual rigid palm vertex above the knuckles, where finger curl never moves it. The wrist is behind and
+// below this surface: treating the wrist itself as the palm leaves the ball visibly floating ahead of the hand.
+function shotPalm(mesh, side) {
+  if (!mesh?.skeleton) return null;
+  const sk = mesh.skeleton,
+    wi = sk.bones.findIndex(b => b.name === `wrist_${side}`),
+    { position: p, normal: n, skinIndex: si, skinWeight: sw } = mesh.geometry.attributes;
+  if (wi < 0 || !si || !sw || !n) return null;
+  const bind = sk.boneInverses[wi],
+    joint = new THREE.Vector3().setFromMatrixPosition(bind.clone().invert()),
+    sign = side === 'R' ? 1 : -1,
+    ids = [];
+  for (let i = 0; i < p.count; i++) if (si.getX(i) === wi && sw.getX(i) > 0.99) ids.push(i);
+  if (!ids.length) return null;
+  const length = joint.y - Math.min(...ids.map(i => p.getY(i))),
+    centerY = joint.y - length * 0.26;
+  let best = null,
+    score = Infinity;
+  for (const i of ids) {
+    if (n.getX(i) * sign < 0.98 || p.getY(i) < joint.y - length * 0.42 || p.getY(i) > joint.y - length * 0.12)
+      continue;
+    const d = (p.getY(i) - centerY) ** 2 + (p.getZ(i) - joint.z) ** 2;
+    if (d < score) {
+      best = i;
+      score = d;
+    }
+  }
+  if (best === null) return null;
+  return {
+    palmVertex: best,
+    palmPoint: new THREE.Vector3()
+      .fromBufferAttribute(p, best)
+      .applyMatrix4(mesh.bindMatrix)
+      .applyMatrix4(bind),
+    palmNormal: new THREE.Vector3().fromBufferAttribute(n, best).transformDirection(bind),
+  };
 }
 const _q = new THREE.Quaternion(),
   _m0 = new THREE.Matrix4(),
@@ -1502,6 +1554,7 @@ const quatFrom = (u0, b0, u, b, out) => {
    simple figure's ball passes his big head with FIGURE_ROOM to spare. */
 export function poseShot(rig, f, ball) {
   rig.pose({ ...POSE.stand, ...f.body });
+  if (f.body.plantShot !== false) plantShotFeet(rig, f.body);
   const arms = rigArms(rig),
     k = arms.reach / REACH,
     yaw = rig.root.rotation.y,
@@ -1526,7 +1579,27 @@ export function poseShot(rig, f, ball) {
       side = j ? 1 : -1,
       P = a.sh.parent;
     P.updateWorldMatrix(true, false);
-    const T = P.worldToLocal(at(h.p, _t, h.pv ?? 1)),
+    let handWorld = null,
+      palmWorld = null;
+    if (A && h.palm && h.fingers) {
+      const turn = v => new THREE.Vector3(v[0] * cy + v[2] * sy, v[1], -v[0] * sy + v[2] * cy);
+      palmWorld = turn(h.palm).normalize();
+      const x = palmWorld.clone().multiplyScalar(-side),
+        y = turn(h.fingers).negate();
+      y.addScaledVector(x, -y.dot(x)).normalize();
+      const z = new THREE.Vector3().crossVectors(x, y).normalize();
+      handWorld = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+    }
+    at(h.p, _t, h.pv ?? 1);
+    if (handWorld && a.palmPoint && (h.contact ?? 0) > 0) {
+      const offset = a.palmPoint.clone().multiplyScalar(a.palmScale).applyQuaternion(handWorld),
+        correction = palmWorld
+          .clone()
+          .multiplyScalar(PALM - BALL_R)
+          .sub(offset);
+      _t.addScaledVector(correction, h.contact);
+    }
+    const T = P.worldToLocal(_t),
       o = P.worldToLocal(_o.copy(anchor)),
       pole = P.worldToLocal(
         _p.set(
@@ -1552,13 +1625,79 @@ export function poseShot(rig, f, ball) {
       aim.add(T).sub(got);
     }
     if (A) {
-      a.wr.rotation.order = 'YZX';
-      a.wr.rotation.set(0, 0, -side * (h.flex ?? 0));
+      if (handWorld) {
+        // The hand's bind palm points inward (+X on the right, -X on the left); its fingers run down -Y.
+        // Solve its complete basis, rather than rotating a wrist whose forearm may be facing any direction.
+        a.wr.quaternion.copy(a.el.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(handWorld));
+      } else {
+        a.wr.rotation.order = 'YZX';
+        a.wr.rotation.set(0, 0, -side * (h.flex ?? 0));
+      }
     }
   });
   // the fingers round the ball while it is held, open after the release
   A?.body.setGrip?.(f.R.grip ?? (f.R.on ? 0.45 : 0.25), f.L.grip ?? (f.L.on ? 0.4 : 0.25));
+  A?.body.setSpread?.(f.R.on ? 0.48 : 0.24, f.L.on ? 0.65 : 0.35);
   rig.root.updateMatrixWorld(true);
+}
+
+// A balanced shooting base: feet shoulder-width apart, shooting foot slightly ahead, knees over the toes.
+// Targets stay fixed during the dip and landing. The ankles counter the leg bend; heel lift pivots on the toe.
+function plantShotFeet(rig, p) {
+  const A = rig.athlete;
+  if (!A) return;
+  const hand = p.hand === 'L' ? 1 : -1,
+    half = A.shoulderHalf * 0.92,
+    lift = p.setShot ? 0 : p.y || 0,
+    roll = p.setShot ? Math.min(0.28, Math.max(0, p.y || 0) * 3) : Math.min(0.18, lift * 0.6),
+    feet = A.restFeet.map((rest, i) => {
+      const side = i ? 1 : -1,
+        q = new THREE.Quaternion().setFromEuler(new THREE.Euler(roll, side * 0.07, 0, 'YXZ')),
+        toe = new THREE.Vector3(0, -rest.ankle.y, (A.body.feet?.toeBox - A.body.feet?.ankle[2] || 0.1) * A.s),
+        target = rest.ankle
+          .clone()
+          .setX(side * half)
+          .setZ(rest.ankle.z + side * hand * 0.14);
+      target.add(toe.clone().sub(toe.clone().applyQuaternion(q))).y += lift;
+      return { target, q };
+    });
+  // The requested knee bend controls pelvis height; solve both legs to their own stationary ankle targets.
+  rig.inner.position.z = -Math.max(0, p.lean || 0) * 0.55;
+  rig.inner.position.y = Math.min(
+    ...feet.map(({ target }, i) => {
+      const L = A.legs[i],
+        rest = A.restFeet[i],
+        bend = Math.max(0.12, p.knee[i]),
+        length2 = (L.thigh * L.thigh + L.shin * L.shin + 2 * L.thigh * L.shin * Math.cos(bend)) * A.s * A.s,
+        dx = target.x - rest.hip.x,
+        dz = target.z - rest.hip.z - rig.inner.position.z;
+      return target.y + Math.sqrt(Math.max(length2 - dx * dx - dz * dz, 0.01)) - rest.hip.y;
+    }),
+  );
+  rig.root.updateMatrixWorld(true);
+  feet.forEach(({ target, q }, i) => {
+    const side = i ? 'L' : 'R',
+      L = A.legs[i],
+      hip = L.hip,
+      knee = L.knee,
+      ankle = A.b['ankle_' + side],
+      parent = hip.parent;
+    const world = rig.root.localToWorld(target.clone()),
+      want = parent.worldToLocal(world.clone()).sub(hip.position),
+      aim = want.clone(),
+      pole = new THREE.Vector3(0, 0, 1).applyQuaternion(q),
+      u0 = knee.position.clone().normalize();
+    for (let pass = 0; pass < 3; pass++) {
+      const sol = legIK(aim, L.thigh, L.shin, pole, u0);
+      if (!sol) break;
+      hip.quaternion.copy(sol.q);
+      knee.rotation.set(sol.knee, 0, 0);
+      ankle.updateWorldMatrix(true, false);
+      aim.add(want).sub(parent.worldToLocal(ankle.getWorldPosition(new THREE.Vector3())).sub(hip.position));
+    }
+    const worldQ = rig.root.getWorldQuaternion(new THREE.Quaternion()).multiply(q);
+    ankle.quaternion.copy(knee.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(worldQ));
+  });
 }
 const W = (o, out) => o.getWorldPosition(out);
 

@@ -40,7 +40,7 @@ const ctx = {
 const day = (h, n) => new RegExp(`<button class="pb-day[^>]*data-day="${n}"[^>]*>`).exec(h)[0];
 const card = (h, key) => new RegExp(`<button class="pb-card[^>]*data-plan="${key}"[^>]*>`).exec(h)[0];
 
-test('a new week: three open days, the first marked next, seven sessions numbered 1–7 in Prep’s order', () => {
+test('a new week: three open days, the first marked next, eight sessions numbered 1–8 in Prep’s order', () => {
   const m = boardModel(week(), [null, null, null]);
   assert.deepEqual(
     m.days.map(d => d.state),
@@ -368,7 +368,7 @@ test('the header’s sub-line says at or vs the opponent and the game’s date, 
 test('the keys tag is decorative, and is left out while the board is locked', () => {
   const s = week(),
     tag = `<span class="pb-keys" aria-hidden="true">${t('prep.keys')}</span>`;
-  assert.equal(t('prep.keys'), 'Keys 1–7');
+  assert.equal(t('prep.keys'), 'Keys 1–8');
   assert.ok(boardHtml(s, [null, null, null], ctx).includes(tag), 'on an open board');
   s.match = {};
   const locked = boardHtml(s, [null, null, null], ctx);

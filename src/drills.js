@@ -16,6 +16,7 @@ export const DRILLS = {
   defense: { kind: 'closeout' },
   recovery: { kind: 'breathe' },
   study: { kind: 'quiz' },
+  duel: { kind: 'duel' },
 };
 export const drillName = key => t(`drill.${key}.name`);
 
@@ -52,6 +53,10 @@ export function mountDrill(root, key, onDone) {
   if (!spec) throw Error('Unknown drill');
   root.closest('dialog')?.setAttribute('aria-labelledby', 'drill-title');
   const mount2d = () => {
+    if (spec.kind === 'duel') {
+      root.innerHTML = `<div class="drill duel-drill">${header(spec, 0, 0, 4, 2)}<p role="status">${t('drill.duel.unavailable')}</p></div>`;
+      return () => {};
+    }
     if (spec.kind === 'three' || spec.kind === 'freethrow') return shotDrill(root, spec, onDone);
     if (spec.kind === 'quiz') return quizDrill(root, spec, onDone);
     return timingDrill(root, spec, onDone);

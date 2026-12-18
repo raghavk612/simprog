@@ -423,7 +423,7 @@ export const scenarios = [
       const phone = await shown();
       h.check(phone.join() === 'pb-hint-touch', `compact mode shows the tap and drag hint (${phone})`);
       const text = await page.locator('#app .pb-hint-touch').textContent();
-      h.check(/tap/i.test(text) && !/1–7/.test(text), `which names no keys (${text})`);
+      h.check(/tap/i.test(text) && !/1–8/.test(text), `which names no keys (${text})`);
       await page.keyboard.press('1');
       h.check(
         (await page.locator('#app .pb-hint > span').count()) === 0,
@@ -547,7 +547,7 @@ export const scenarios = [
         before.day && !before.other,
         `the next open day is lit, the others are not (${JSON.stringify(before)})`,
       );
-      h.check(before.cards.length === 7 && before.off === 0, `every playable card is lit (${before.cards})`);
+      h.check(before.cards.length === 8 && before.off === 0, `every playable card is lit (${before.cards})`);
       await page.keyboard.press('1');
       await h.idle();
       const after = await lit();

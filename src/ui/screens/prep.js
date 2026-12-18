@@ -195,7 +195,7 @@ function focusWay() {
     app.querySelector('.page-head h1');
   to?.focus();
 }
-// The number keys play the sessions, 1–7 in the board's order. Registered before the shortcut keys (main.js), whose
+// The number keys play the sessions, 1–8 in the board's order. Registered before the shortcut keys (main.js), whose
 // Digit1–5 are the cameras: nothing on Prep uses those.
 export function onPrepKey(e) {
   if (view !== 'practice' || e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;

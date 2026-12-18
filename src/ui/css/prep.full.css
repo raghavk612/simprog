@@ -1,8 +1,8 @@
 /* Prep's card board on a laptop or a tablet (full mode): the layout only. prep.css holds what both layouts share. Every
    selector here starts with :root[data-mode='full'] (tests/theme.test.js checks).
 
-   From the top: the meters, the three days in a row, the seven sessions as slabs in two columns (1–4, then 5–7 with
-   the once-a-week note in the eighth place), and the foot with the small plates on the left and the hero on the right.
+   From the top: the meters, the three days in a row, eight sessions as slabs in two columns (1–4, then 5–8), and the
+   foot with the once-a-week note and small plates on the left and the hero on the right.
    On a 1280 × 800 laptop the whole board, down to Run the week, is on the first screen: the slabs and the days take
    their height from the window's, and on a short window Prep's page header is a slimmer band. An upright tablet keeps
    the same blocks in the same order; its slabs are narrower, so their chips go under their words.
@@ -132,21 +132,6 @@
     -webkit-line-clamp: 1;
   }
 }
-/* The once-a-week note takes the eighth place, under the seventh session. */
-:root[data-mode='full'] .pb-once {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  width: calc(50% - 7px);
-  min-height: calc(var(--pb-card-px) * var(--ts, 1) * var(--ls, 1));
-  margin: 0;
-  padding: 0 16px 0 20px;
-  border-left: 2px solid var(--line-2);
-}
-
 /* ---- The foot: the small plates at the left, the hero at the right with its line under it ---- */
 :root[data-mode='full'] .pb-foot {
   flex-wrap: nowrap;

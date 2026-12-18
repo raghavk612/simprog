@@ -76,7 +76,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `toast.js`             | notifications                                                                      |
 | `files.js`             | export and import of the season file                                               |
 | `avatar.js`            | player portraits                                                                   |
-| `drawings/index.js`    | the 44 inline drawings: `drawing()`, `drawingCss()`, `syncDrawings()`              |
+| `drawings/index.js`    | the 45 inline drawings: `drawing()`, `drawingCss()`, `syncDrawings()`              |
 | `drawings/*.js`        | the art by group, and its still frame for reduced motion and Low graphics          |
 | `views/panel.js`       | the drawn panel (`panelHtml`) and the broadcast slab (`slabHtml`); no DOM          |
 | `views/playerCard.js`  | the player card (`playerCardHtml`): its tier's frame and chip, the trend; no DOM   |

@@ -312,7 +312,8 @@ function gameHtml(s, m) {
 // go beside the one-click plans (Go to the game, the next step). The foot is the hero with one line under it, which
 // says what to do next or why the week can't run yet (it is the hero's description while that is off: `hero` may be a
 // function, which is given the line's id, or '' when no line is drawn, so it never names one that is not there), then
-// the small plates. `stepFirst` says the hero is another step, so the line is about that step (hintHtml). The sessions come first in the page and the days after them, so the keyboard goes pick, check, run; prep.css
+// the small plates and once-per-week note, leaving every card's grid cell free. `stepFirst` says the hero is another
+// step, so the line is about that step (hintHtml). The sessions come first in the page and the days after them, so the keyboard goes pick, check, run; prep.css
 // draws the days on top. The sessions scroll inside themselves on a phone, and render() keeps that scroll
 // (data-keep-scroll). The keys tag is for the eye only: each card's name has its own key. The board is the preview's
 // scope: a card under the pointer shows what it would change in the meters (preview.js).
@@ -335,7 +336,6 @@ export function boardHtml(
     <div class="${cls}" data-pv-scope>
       <section class="prep-list" aria-label="${esc(t('prep.sessions'))}">
         <ul class="pb-cards" data-keep-scroll>${m.sessions.map(x => cardHtml(x, card)).join('')}</ul>
-        <p class="pb-once">${t('prep.once')}${keys}</p>
       </section>
       <section class="prep-side">
         <div class="pb-days" role="group" aria-label="${esc(t('prep.weekPlan'))}">
@@ -347,7 +347,10 @@ export function boardHtml(
             ${plate}
             ${hint ? `<p class="pb-hint" id="${HINT_ID}">${hint}</p>` : ''}
           </div>
-          ${fills || more ? `<div class="pb-more">${fills}${more}</div>` : ''}
+          <div class="pb-more">
+            <p class="pb-once">${t('prep.once')}${keys}</p>
+            ${fills}${more}
+          </div>
         </div>
       </section>
     </div>`;

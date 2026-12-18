@@ -36,6 +36,7 @@ import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
 import { buildSaves } from './fixtures.mjs';
 import * as P from '../src/shotphysics.js';
+import { RISE, TAKEOFF, LAND } from '../src/drillshot.js';
 
 const args = Object.fromEntries(
   process.argv
@@ -245,21 +246,29 @@ try {
     await centreAim(page);
     const hold = await spotHold(page);
     // moments: [name, seconds to step before the picture, key event before stepping]
+    const afterRelease = [
+      ['lift', TAKEOFF * 0.58],
+      ['takeoff', TAKEOFF],
+      ['set point', RISE * 0.72],
+      ['release', RISE - 0.005],
+      ['follow', RISE + 0.1],
+      ['follow', LAND + 0.06],
+      ['landing', LAND + 0.1],
+      ['settled', LAND + 0.35],
+      ['relax', LAND + 1],
+    ];
+    let previous = 1 / 60;
     const moments = [
       ['idle', 0.3, null],
       ['dip (hold 0.15 s)', 0.15, 'down'],
       ['gather (hold 0.5 s)', 0.35, null],
       ['held', hold - 0.5, null],
       ['let go', 1 / 60, 'up'],
-      ['rise 0.10 s', 0.1 - 1 / 60, null],
-      ['rise 0.17 s', 0.07, null],
-      ['set point 0.22 s', 0.05, null],
-      ['release 0.255 s', 0.035, null],
-      ['follow 0.35 s', 0.095, null],
-      ['follow 0.5 s', 0.15, null],
-      ['landing 0.6 s', 0.1, null],
-      ['landed 0.85 s', 0.25, null],
-      ['relax 1.3 s', 0.45, null],
+      ...afterRelease.map(([name, at]) => {
+        const step = at - previous;
+        previous = at;
+        return [`${name} ${at.toFixed(3)} s`, step, null];
+      }),
     ];
 
     const cells = [];
@@ -378,29 +387,30 @@ try {
         fov0 = cam.fov;
       const els = A ? [A.b.elbow_R, A.b.elbow_L] : rig.elbows,
         wrs = A ? [A.b.wrist_R, A.b.wrist_L] : [null, null],
-        base = els.map((e, j) => [e.rotation.y, wrs[j]?.rotation.z ?? 0]);
+        base = els.map((e, j) => [e.quaternion.clone(), wrs[j]?.quaternion.clone()]);
       for (const v of variants) {
         els.forEach((e, j) => {
           const k = j ? 'L' : 'R';
-          e.rotation.y = v['pron' + k] ?? base[j][0];
+          e.quaternion.copy(base[j][0]);
+          if (v['pron' + k] != null) e.rotation.y = v['pron' + k];
           if (wrs[j]) {
-            wrs[j].rotation.order = 'YZX';
-            wrs[j].rotation.z = v['flex' + k] ?? base[j][1];
+            wrs[j].quaternion.copy(base[j][1]);
+            if (v['flex' + k] != null) wrs[j].rotation.z = v['flex' + k];
             if (v['flexX' + k] != null) wrs[j].rotation.x = v['flexX' + k];
           }
         });
         rig.root.updateMatrixWorld(true);
         // the drill camera, zoomed on him
         cam.position.copy(pos0);
-        cam.fov = 6;
+        cam.fov = 9;
         cam.updateProjectionMatrix();
-        cam.lookAt(p.x, 5.6, p.z);
+        cam.lookAt(p.x, 6.1, p.z);
         out.push([`drill cam ${JSON.stringify(v)}`, window.__d.snap()]);
         // from his right
         cam.fov = 30;
         cam.updateProjectionMatrix();
-        cam.position.set(p.x - Math.cos(yaw) * 11, 5.5, p.z + Math.sin(yaw) * 11);
-        cam.lookAt(p.x, 5.5, p.z);
+        cam.position.set(p.x - Math.cos(yaw) * 11, 6, p.z + Math.sin(yaw) * 11);
+        cam.lookAt(p.x, 6, p.z);
         out.push([`right ${JSON.stringify(v)}`, window.__d.snap()]);
       }
       cam.position.copy(pos0);
@@ -413,6 +423,7 @@ try {
     shots.forEach(([n, d], i) => {
       const f = path.join(tmp, `${String(i).padStart(2, '0')}.png`);
       writeData(f, d);
+      if (args.frames) fs.copyFileSync(f, path.join(outDir, `probe-${kind}-${level}-${label}-${i}.png`));
       files.push('-label', n, f);
     });
     const out = args.out || path.join(outDir, `probe-${kind}-${level}-${label}.png`);
@@ -701,12 +712,12 @@ try {
       ['pass', () => rd.catchT * 0.5],
       ['catch', () => rd.catchT],
       ['jab', () => rd.catchT + 0.35],
-      ['dip', async () => (await TR()) - 0.26 - 0.2],
-      ['let go', async () => (await TR()) - 0.26],
-      ['set point', async () => (await TR()) - 0.04],
+      ['dip', async () => (await TR()) - RISE - 0.2],
+      ['let go', async () => (await TR()) - RISE],
+      ['set point', async () => (await TR()) - RISE * 0.28],
       ['release', async () => (await TR()) + 0.005],
       ['follow-through', async () => (await TR()) + 0.12],
-      ['landing', async () => (await TR()) + 0.3],
+      ['landing', async () => (await TR()) + LAND - RISE + 0.1],
       ['ball rising', async () => (await TR()) + 0.45],
       ['ball at the rim', async () => (await TR()) + 0.95],
       ['result', async () => (await TR()) + 1.9],

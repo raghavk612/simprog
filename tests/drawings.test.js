@@ -18,7 +18,7 @@ const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 
 const ids = s => [...s.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
 const refs = s => [...s.matchAll(/url\(#([^)]+)\)|href="#([^"]+)"/g)].map(m => m[1] || m[2]);
-test('44 drawings: 4 sections, 14 pages, 7 sessions, 13 moves and 6 game plans, keyed like the game', () => {
+test('45 drawings: 4 sections, 14 pages, 8 sessions, 13 moves and 6 game plans, keyed like the game', () => {
   assert.deepEqual(DRAWING_KEYS.sessions, PREP);
   assert.deepEqual(
     [...DRAWING_KEYS.moves].sort(),
@@ -30,7 +30,7 @@ test('44 drawings: 4 sections, 14 pages, 7 sessions, 13 moves and 6 game plans, 
     ].sort(),
   );
   assert.deepEqual(DRAWING_KEYS.plans, ['balanced', 'zone', 'pressure', 'perimeter', 'steady', 'fast']);
-  assert.equal(Object.values(DRAWING_KEYS).flat().length, 44);
+  assert.equal(Object.values(DRAWING_KEYS).flat().length, 45);
   for (const [g, keys] of Object.entries(DRAWING_KEYS))
     for (const k of keys) assert.match(drawing(g, k), /^<span class="ka-art ka-art-/, `${g}.${k}`);
 });

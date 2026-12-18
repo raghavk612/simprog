@@ -220,3 +220,76 @@ test('kit edges: the neck, armholes, waist and legs end inside their binding (no
     assert.ok(folded <= 12, `${v}: ${folded} triangles folded`);
   }
 });
+
+test('tailored kit: shallower armholes and tapered hems preserve the rig, seams and tangent frames', async () => {
+  const { boundaryLoops } = await import('../scripts/kit-topology.mjs');
+  for (const variant of ['guard', 'forward', 'center']) {
+    const g = await load(variant),
+      named = {},
+      bones = {};
+    g.scene.updateMatrixWorld(true);
+    g.scene.traverse(o => {
+      if (o.isMesh) named[o.name] = o;
+      if (o.isBone) bones[o.name] = o;
+    });
+    const shoulder = bones.shoulder_L.getWorldPosition(new THREE.Vector3()),
+      scale = shoulder.y / 1.65734,
+      jersey = named.jersey_mesh.geometry,
+      shorts = named.shorts_mesh.geometry,
+      jp = jersey.attributes.position,
+      sp = shorts.attributes.position,
+      lowerArmhole = [],
+      rawShorts = sp.array.slice(),
+      minY = Math.min(...Array.from({ length: sp.count }, (_, i) => sp.getY(i))),
+      hems = Array.from({ length: sp.count }, (_, i) => i).filter(i => sp.getY(i) < minY + 0.025 * scale),
+      rig = Object.fromEntries(Object.entries(bones).map(([name, b]) => [name, b.position.toArray()])),
+      attributes = Object.fromEntries(
+        ['jersey_mesh', 'shorts_mesh', 'trim_mesh'].map(name => [
+          name,
+          Object.fromEntries(
+            ['uv', 'skinIndex', 'skinWeight'].map(key => [
+              key,
+              named[name].geometry.attributes[key].array.slice(),
+            ]),
+          ),
+        ]),
+      );
+    for (let i = 0; i < jp.count; i++)
+      if (
+        Math.abs(jp.getX(i)) > shoulder.x * 0.65 &&
+        jp.getY(i) > shoulder.y - 0.24 * scale &&
+        jp.getY(i) < shoulder.y - 0.19 * scale
+      )
+        lowerArmhole.push([i, jp.getY(i)]);
+    assert.ok(lowerArmhole.length > 5, `${variant}: sampled the bottom of each armhole`);
+    prepareCloth(g);
+    const lift = lowerArmhole.reduce((sum, [i, y]) => sum + jp.getY(i) - y, 0) / lowerArmhole.length;
+    assert.ok(lift > 0.02 * scale, `${variant}: underarms rise ${(lift * 100).toFixed(1)} cm`);
+    const width = array => Math.max(...hems.map(i => Math.abs(array[i * 3]))),
+      taper = width(sp.array) / width(rawShorts);
+    assert.ok(taper < 0.96 && taper > 0.86, `${variant}: hem width ratio ${taper.toFixed(3)}`);
+    for (const [name, values] of Object.entries(attributes)) {
+      const mesh = named[name],
+        geometry = mesh.geometry;
+      for (const [key, raw] of Object.entries(values))
+        assert.deepEqual(geometry.attributes[key].array, raw, `${variant} ${name}: ${key} unchanged`);
+      const normal = geometry.attributes.normal,
+        tangent = geometry.attributes.tangent;
+      for (let i = 0; i < normal.count; i++) {
+        const n = new THREE.Vector3().fromBufferAttribute(normal, i),
+          t = new THREE.Vector3().fromBufferAttribute(tangent, i);
+        assert.ok(Math.abs(n.length() - 1) < 1e-4 && Math.abs(t.length() - 1) < 1e-4);
+        assert.ok(Math.abs(n.dot(t)) < 1e-4, `${variant} ${name}: valid normal-map tangent frame`);
+      }
+    }
+    for (const [name, position] of Object.entries(rig))
+      assert.deepEqual(bones[name].position.toArray(), position);
+    for (const [mesh, count] of [
+      [jersey, 4],
+      [shorts, 3],
+    ]) {
+      const loops = boundaryLoops(mesh.attributes.position.array, mesh.index.array, 0.001);
+      assert.equal(loops.loops.length, count, `${variant}: every garment opening stays whole`);
+    }
+  }
+});

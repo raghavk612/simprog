@@ -167,9 +167,6 @@
     justify-content: flex-start;
     max-width: none;
   }
-  :root[data-mode='compact'] .pb-once {
-    margin-top: 6px;
-  }
 }
 
 /* ---- Sideways ----
@@ -341,9 +338,6 @@
     right: 12px;
     bottom: auto;
     left: auto;
-  }
-  :root[data-mode='compact'] .pb-once {
-    display: none; /* a played card dims and shows its day */
   }
 }
 

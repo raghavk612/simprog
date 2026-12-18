@@ -61,6 +61,12 @@ async function athlete() {
   return rig;
 }
 const W = o => o.getWorldPosition(new THREE.Vector3());
+const contact = (rig, j = 0) => {
+  if (!rig.athlete) return W(rig.hands[j]);
+  const mesh = rig.athlete.body.root.getObjectByName('body_mesh');
+  return mesh.localToWorld(mesh.getVertexPosition(rig.arms[j].palmVertex, new THREE.Vector3()));
+};
+const contactRadius = rig => (rig.athlete ? 0.39 : rig.palm);
 const RIGS = [
   ['figure', figure],
   ['athlete', athlete],
@@ -85,8 +91,8 @@ test('the shooting hand stays on the ball from the gather to the release, on bot
         for (const [u, crouch, c0] of frames()) {
           const f = D.shotFrame(u, { crouch, c0, set, figure: !rig.athlete });
           poseShot(rig, f, ball);
-          const hand = W(rig.hands[0]),
-            gap = Math.abs(hand.distanceTo(ball.position) - rig.palm);
+          const hand = contact(rig),
+            gap = Math.abs(hand.distanceTo(ball.position) - contactRadius(rig));
           worst = Math.max(worst, gap);
           if (process.env.DBG && gap > 0.02)
             console.log(
@@ -239,7 +245,7 @@ test('close-out: the shooting hand stays on the ball from the catch to the relea
             });
           f.body.y += 0.06 * Math.sin(rt * 5) * s.bob;
           poseShot(rig, f, ball);
-          worst = Math.max(worst, Math.abs(W(rig.hands[0]).distanceTo(ball.position) - rig.palm));
+          worst = Math.max(worst, Math.abs(contact(rig).distanceTo(ball.position) - contactRadius(rig)));
         }
         assert.ok(
           worst < 0.03,

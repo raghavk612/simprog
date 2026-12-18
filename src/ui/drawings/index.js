@@ -1,4 +1,4 @@
-// The drawings: 44 inline SVGs that loop (sections, pages, prep sessions, move badges and game plans), ported from the
+// The drawings: 45 inline SVGs that loop (sections, pages, prep sessions, move badges and game plans), ported from the
 // approved art sheets in docs/superpowers/specs/2026-11-27-game-screens/art/. drawing() gives one as markup, decoration
 // only; drawingCss() is every group's loops plus the still frame, added to the page once by installDrawings(); and
 // syncDrawings() keeps each loop's phase across a redraw. Nothing here touches the DOM until it is called.

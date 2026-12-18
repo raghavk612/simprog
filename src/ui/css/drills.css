@@ -1,5 +1,199 @@
 /* Practice is a contained training screen: the court gets the room, with the goal above and the controls below.
    Scoped to the drill dialog so score pips used by postgame and the rest of the shared sheets keep their styles. */
+.duel-stage {
+  touch-action: none;
+}
+.duel-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--art-ink);
+}
+.duel-possession,
+.duel-clock,
+.duel-pressure {
+  position: absolute;
+  top: 12px;
+  padding: 7px 11px;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  background: var(--art-dark);
+  font: 700 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+}
+.duel-possession {
+  left: 12px;
+}
+.duel-clock {
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 48px;
+  text-align: center;
+  color: var(--score);
+}
+.duel-pressure {
+  right: 12px;
+}
+.duel-pressure.open {
+  border-color: var(--good);
+}
+.duel-shot-meter {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: min(260px, 65%);
+  height: 20px;
+  background: var(--art-dark);
+  border: 2px solid var(--line-2);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.duel-meter-fill,
+.duel-meter-target,
+.duel-meter-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.duel-meter-fill {
+  left: 0;
+  background: var(--accent-ink);
+}
+.duel-meter-target {
+  background: var(--good);
+  opacity: 0.9;
+}
+.duel-meter-cursor {
+  width: 3px;
+  background: var(--art-ink);
+}
+.duel-controls {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 14px;
+}
+.duel-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(2, 44px);
+  gap: 4px;
+  flex-shrink: 0;
+}
+.duel-pad button {
+  --slant: 0;
+  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
+  clip-path: none;
+  border-radius: 7px;
+  touch-action: none;
+}
+.duel-pad [data-duel-move='up'] {
+  grid-column: 2;
+}
+.duel-pad [data-duel-move='left'] {
+  grid-row: 2;
+  grid-column: 1;
+}
+.duel-pad [data-duel-move='down'] {
+  grid-row: 2;
+  grid-column: 2;
+}
+.duel-pad [data-duel-move='right'] {
+  grid-row: 2;
+  grid-column: 3;
+}
+.duel-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex: 1;
+  flex-wrap: wrap;
+}
+.duel-actions button,
+.duel-next {
+  min-height: 48px;
+  padding: 10px 16px;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+  touch-action: none;
+}
+.duel-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.duel-actions button kbd {
+  font: inherit;
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  opacity: 0.75;
+}
+.duel-actions button small {
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+.duel-actions button[aria-pressed='true'],
+.duel-pad button:active,
+.duel-pad button.pressed {
+  --plate-rim: var(--accent-ink);
+  --plate-btn: var(--accent-soft);
+}
+.duel-dunk.ready {
+  --plate-rim: var(--good);
+  --plate-btn: var(--good-soft);
+}
+.duel-shoot {
+  flex: 1;
+}
+.duel-next[hidden] {
+  display: none;
+}
+.duel-help {
+  margin: 10px 0 0;
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  color: var(--ink-2);
+}
+.duel-keyboard-help {
+  display: block;
+  margin-top: 4px;
+}
+.duel-drill .drill-msg {
+  margin-top: 10px;
+  min-height: 1.4em;
+}
+@media (pointer: coarse) {
+  .duel-actions kbd,
+  .duel-keyboard-help {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .duel-controls {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .duel-actions {
+    flex-basis: calc(100% - 156px);
+    gap: 5px;
+  }
+  .duel-actions button {
+    flex: 1 1 45%;
+    padding: 8px 6px;
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  }
+  .duel-actions .duel-shoot {
+    flex-basis: 100%;
+  }
+  .duel-possession,
+  .duel-clock,
+  .duel-pressure {
+    font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
+    padding: 6px;
+  }
+  .duel-next {
+    width: 100%;
+  }
+}
 #modal:has(.drill-shell) {
   width: min(1240px, calc(100vw - 40px));
   max-height: calc(100dvh - 32px);

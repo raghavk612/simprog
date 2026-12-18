@@ -434,12 +434,12 @@
   filter: drop-shadow(0 10px 18px var(--shade));
 }
 .pb-once {
-  margin: 10px 0 0;
+  flex-basis: 100%;
+  margin: 0;
   color: var(--ink-2);
   font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
 }
-/* "Keys 1–7", beside the note: for the eye only (each card's name has its key), and a phone has no keys.
-   prep.full.css places it. */
+/* "Keys 1–8", beside the footer note: for the eye only (each card's name has its key), and a phone has no keys. */
 .pb-keys {
   display: inline-block;
   margin-inline-start: 6px;

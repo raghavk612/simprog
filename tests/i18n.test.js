@@ -278,7 +278,7 @@ test('every key built at run time resolves to a string for each value it can tak
   for (const v of ['short', 'forfeit']) need.push(`flow.now.${v}`); // and its sentence, with fewer than five who may play
   for (const v of ['upgrade', 'budget']) need.push(`log.${v}`);
   need.push('toast.titles.upgrade', 'toast.titles.gear');
-  for (const v of ['shooting', 'bond', 'defense', 'recovery', 'study'])
+  for (const v of ['shooting', 'bond', 'defense', 'recovery', 'study', 'duel'])
     need.push(`drill.${v}.name`, `drill.${v}.how`);
   for (const v of ['starter', 'rotation', 'bench']) need.push(`status.${v}`);
   for (const v of ['auto', 'player']) need.push(`stage.${v}`);

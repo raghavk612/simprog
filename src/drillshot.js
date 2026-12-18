@@ -17,11 +17,11 @@
 // The frame is the shooter's own, from the midpoint of his shoulders: +x his left, +y up, +z the way he faces, in feet for
 // an arm of REACH (the drill's athlete); poseShot scales it to the rig's arm.
 
-export const RISE = 0.26, // seconds from letting go to the release (drillscenes.js launches the ball then)
+export const RISE = 0.42, // seconds from letting go to the release (drillscenes.js launches the ball then)
   REACH = 2.0, // shoulder to wrist, feet, of the athlete the shot is written for
   PALM = 0.62, // ball centre to the wrist with the hand on the ball (ball radius 0.39 plus the hand)
   SHOULDER_X = 0.715, // half the shoulder width (the athlete's), feet
-  TAKEOFF = 0.08, // the feet leave the floor (the legs have extended)
+  TAKEOFF = 0.24, // lift the ball with the legs before leaving the floor
   G = 32.2;
 export const JUMP = (G * (RISE - TAKEOFF) ** 2) / 2, // he releases at the top of the jump: about 6 inches
   LAND = RISE + (RISE - TAKEOFF);
@@ -33,7 +33,11 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
   unit = v => {
     const l = Math.hypot(...v) || 1;
     return v.map(x => x / l);
-  };
+  },
+  // Keep a complete hand plane: the palm normal faces the ball and the fingers run along its surface. A wrist
+  // position alone cannot tell the rig which side of the hand should touch the ball.
+  tangent = (normal, hint) => unit(add(hint, normal, -normal.reduce((s, v, i) => s + v * hint[i], 0))),
+  turn = (v, a) => [v[0], v[1] * Math.cos(a) - v[2] * Math.sin(a), v[1] * Math.sin(a) + v[2] * Math.cos(a)];
 /* A value along keyframes [[time, value], ...], eased between keys and held outside them. */
 export function track(keys, t) {
   if (t <= keys[0][0]) return keys[0][1];
@@ -73,10 +77,10 @@ function curve(pts, s) {
 /* ---- The shot's places (right-handed) ---- */
 export const BALL = {
   ready: [-0.2, -1.5, 0.85], // held at the waist, in front
-  pocket: [-0.38, -1.12, 0.72], // the shooting pocket: right of the chest
-  chest: [-0.3, -0.25, 0.78], // on its way up, just right of the midline
-  set: [-0.18, 1.4, 0.8], // the set point: above and in front of the forehead, elbow comfortably open
-  release: [-0.1, 1.95, 1.1], // the arm extended, at the top of the jump
+  pocket: [-0.42, -0.98, 0.84], // on the shooting side; the elbow stays under this same vertical path
+  chest: [-0.42, -0.2, 0.94],
+  set: [-0.42, 1.35, 0.94], // above the shooting eye, with the forearm under the ball
+  release: [-0.42, 2.18, 1.1], // reach up through the release, with the elbow almost straight
 };
 // ball centre to the wrist (unit directions): the shooting hand behind and under the ball, the guide hand on its side
 const NORMAL = {
@@ -103,17 +107,17 @@ export const FOLLOW_PRON = 1.25,
   FOLLOW_FLEX = 1.1;
 // the wrists off the ball (from the shoulders' midpoint): the follow-through and the arms let down
 const WRIST = {
-  follow: [-0.5, 1.45, 1.25], // shooting arm long and up at the rim, above his head (just short of straight)
-  followLand: [-0.5, 1.25, 1.35], // still up as he lands
+  follow: [-0.56, 1.63, 1.1], // continue along the shooting shoulder instead of sweeping sideways after release
+  followLand: [-0.56, 1.53, 1.16], // keep the arm long while the landing softens
   guideOff: 0.14, // the guide hand comes off the ball this far to his left...
-  guideHold: [1.3, 0.95, 0.6], // ...and stays up at his side, out of the ball's way
-  guideLand: [1.32, 0.88, 0.6],
+  guideHold: [0.95, 1.1, 0.65], // stay open beside the head without throwing the arm out to the side
+  guideLand: [1.02, 0.93, 0.6],
   rest: [-0.78, -1.86, 0.25], // arms hanging, no ball (after the shot until the next one)
 };
 // the body: ready stance, gathered (the dip), in the air, landed
 const BODY = {
   ready: { lean: 0.07, hip: [-0.3, -0.3], knee: [0.6, 0.6] },
-  dip: { lean: 0.2, hip: [-0.8, -0.78], knee: [1.42, 1.38] },
+  dip: { lean: 0.15, hip: [-0.56, -0.54], knee: [1.08, 1.04] },
   air: { lean: 0.02, hip: [-0.06, -0.14], knee: [0.12, 0.3] },
   apex: { lean: 0.01, hip: [-0.025, -0.08], knee: [0.08, 0.18] },
   touch: { lean: 0.065, hip: [-0.17, -0.2], knee: [0.36, 0.42] },
@@ -124,7 +128,7 @@ const BODY = {
 /* The shot at time u (seconds from letting go; negative while he gathers, when `crouch` (0..1) says how far into the dip
    he is, 0 being his ready stance), for a jump shot or a set shot (free throw), with either hand. Returns
    { body: {y, lean, head, hip, knee} (the drill pose fields; hip/knee [right, left]), held, ball (shoulder frame, or null
-   once it is away), R, L: {p: the wrist (shoulder frame), pole, flex (+ toward the palm), pron, grip (finger curl), on (the hand is on the
+   once it is away), R, L: {p: the wrist (shoulder frame), pole, palm (normal), fingers (tangent), flex (+ toward the palm), pron, grip (finger curl), on (the hand is on the
    ball), pv (1: placed from the pivot, keeping its distance to it; 0: from his shoulders)}, pivot (the point a smaller
    arm's frame is scaled about: the ball while held), clear (0..1: the room round his head the ball takes as it passes) }. c0: how far into the dip he was when he let go (so the rise starts from there). */
 export function shotFrame(u, { crouch = 0, c0 = 1, set = false, hand = 'R', figure = false } = {}) {
@@ -180,7 +184,7 @@ function rightShot(u, crouch, c0, set, Q) {
     if (u < RISE) {
       // Start lifting with the legs, instead of keeping the ball at the waist until the last few frames. A short
       // charge starts at the actual gathered position, so letting go never teleports the ball into the full pocket.
-      k = (u / RISE) ** 1.65;
+      k = (u / RISE) ** 1.25;
       ball = curve([pocket, Q.chest, Q.set, Q.release], k);
       const w = sm((k - 0.35) / 0.5);
       nS = unit(mix(gripS, mix(NORMAL.shoot.set, NORMAL.shoot.release, sm((k - 0.7) / 0.3)), w));
@@ -199,6 +203,7 @@ function rightShot(u, crouch, c0, set, Q) {
       flex: -0.8 * sm((k - 0.3) / 0.4) + (u >= 0 ? sm((u - (RISE - 0.03)) / 0.03) * 0.4 : 0),
       pron: 0.5 * hi,
       grip: mix(0.45, 0.18, u >= 0 ? sm((u - (RISE - 0.025)) / 0.025) : 0),
+      contact: 1,
       on: true,
       pv: 1,
     };
@@ -210,6 +215,7 @@ function rightShot(u, crouch, c0, set, Q) {
       flex: 0.15 * hi,
       pron: 0,
       grip: mix(0.4, 0.15, off),
+      contact: 1 - off,
       on: off < 0.5,
       pv: 1 - off,
     };
@@ -219,20 +225,20 @@ function rightShot(u, crouch, c0, set, Q) {
     // height says (forward under a high hand, back behind a low one), so the arms never twist on the way down.
     const v = u - RISE,
       landV = LAND - RISE,
-      hold = landV + 0.26,
+      hold = landV + 0.32,
       down = sm((v - hold) / 0.68),
       r =
-        v < 0.1
-          ? mix(relS, Q.follow, sm(v / 0.1))
+        v < 0.14
+          ? mix(relS, Q.follow, sm(v / 0.14))
           : v < hold
-            ? mix(Q.follow, Q.followLand, sm((v - 0.1) / (hold - 0.1)))
+            ? mix(Q.follow, Q.followLand, sm((v - 0.14) / (hold - 0.14)))
             : mix(Q.followLand, WRIST.rest, down),
       l =
-        v < 0.12
-          ? mix(Q.guideUp, WRIST.guideHold, sm(v / 0.12))
+        v < 0.18
+          ? mix(Q.guideUp, Q.guideHold, sm(v / 0.18))
           : v < hold
-            ? mix(WRIST.guideHold, WRIST.guideLand, sm((v - 0.12) / (hold - 0.12)))
-            : mix(WRIST.guideLand, [-WRIST.rest[0], WRIST.rest[1], WRIST.rest[2]], down),
+            ? mix(Q.guideHold, Q.guideLand, sm((v - 0.18) / (hold - 0.18)))
+            : mix(Q.guideLand, [-WRIST.rest[0], WRIST.rest[1], WRIST.rest[2]], down),
       high = p => sm((p[1] + 0.3) / 0.8);
     // the wrist snaps about the palm's own axis: the forearm turns the palm to face the rim (FOLLOW_PRON) as it goes
     // through, so the bend shows as fingers reaching over toward the rim, not as the hand curling in over his head
@@ -243,6 +249,7 @@ function rightShot(u, crouch, c0, set, Q) {
       flex: mix(-0.4, FOLLOW_FLEX, snap) * (1 - down) + 0.1 * down,
       pron: mix(0.5, FOLLOW_PRON, snap) * (1 - down),
       grip: mix(mix(0.18, 0.08, snap), 0.25, down),
+      contact: 1 - sm(v / 0.14),
       on: false,
       pv: 1,
     };
@@ -253,6 +260,7 @@ function rightShot(u, crouch, c0, set, Q) {
       flex: 0.15 * (1 - snap), // soften into the straight guide wrist instead of flipping its joint at release
       pron: 0,
       grip: mix(mix(0.15, 0.12, snap), 0.25, down),
+      contact: 0,
       on: false,
       pv: 0,
     };
@@ -261,10 +269,30 @@ function rightShot(u, crouch, c0, set, Q) {
   // so the palm keeps its size, then the release point, moving to the shoulders as the arms come down
   const down = held ? 0 : sm((u - LAND - 0.25) / 0.55),
     pivot = held ? ball : mix(Q.release, [0, 0, 0], down);
+  if (held) {
+    R.palm = nS.map(v => -v);
+    L.palm = nG.map(v => -v);
+    R.fingers = tangent(R.palm, [0, 1, 0]);
+    L.fingers = tangent(L.palm, [0, 1, 0]);
+  } else {
+    const v = u - RISE,
+      relax = sm((v - (LAND - RISE + 0.32)) / 0.68),
+      releasePalm = unit(NORMAL.shoot.release.map(x => -x)),
+      roll = 2.55 * sm(v / 0.16),
+      // Rotate the whole hand basis, rather than blending opposite finger directions through zero. It leaves the
+      // ball with the same orientation and rolls over toward the rim before relaxing beside the hip.
+      palm = turn(releasePalm, roll),
+      fingers = turn(tangent(releasePalm, [0, 1, 0]), roll),
+      guidePalm = unit(mix(unit(NORMAL.guide.release.map(x => -x)), [0, 0, 1], sm(v / 0.22)));
+    R.palm = unit(mix(palm, [1, 0, 0], relax));
+    R.fingers = tangent(R.palm, mix(fingers, [0, -1, 0], relax));
+    L.palm = unit(mix(guidePalm, [-1, 0, 0], relax));
+    L.fingers = tangent(L.palm, [0, Math.cos(Math.PI * relax), Math.sin(Math.PI * relax)]);
+  }
   // clear: how much of a rig's room round its head (drills3d.js FIGURE_ROOM) the shot takes: all of it while the ball
   // passes his head on the way up, none in the pocket or at the release
   const clear = held && u >= 0 ? sm((k - 0.15) / 0.3) * (1 - sm((k - 0.78) / 0.22)) : 0;
-  return { body: { ...body, y, head }, held, ball, R, L, k, pivot, clear };
+  return { body: { ...body, y, head, setShot: set, hand: 'R' }, held, ball, R, L, k, pivot, clear };
 }
 // where the guide hand comes off the ball (how far up the ball is, 0..1) and where it then stays: on the ball's side there,
 // a little out to his left
@@ -290,8 +318,10 @@ export const FIGURE_PLACES = {
   release: [-0.64, 2.28, 0.88],
   follow: [-1.0, 1.5, 1.35], // out over its right shoulder, clear of its head from behind
   followLand: [-1.0, 1.35, 1.4],
-  offK: 0.35, // its short guide arm lets go of the ball at the chin...
+  offK: 0.28, // its short guide arm lets go of the ball at the chin...
   guideUp: [1.35, 1.0, 0.53], // ...and stays up beside its head
+  guideHold: [1.3, 0.95, 0.6],
+  guideLand: [1.32, 0.88, 0.6],
 };
 const PLACES = {
   athlete: {
@@ -300,6 +330,8 @@ const PLACES = {
     release: BALL.release,
     follow: WRIST.follow,
     followLand: WRIST.followLand,
+    guideHold: WRIST.guideHold,
+    guideLand: WRIST.guideLand,
     offK: GUIDE_OFF_K,
   },
   figure: FIGURE_PLACES,
@@ -311,10 +343,15 @@ function mixBody(a, b, k) {
 // a left-hander: the same shot through his own middle
 function mirror(f) {
   const mx = p => (p ? [-p[0], p[1], p[2]] : p),
-    hand = h => ({ ...h, p: mx(h.p), pole: mx(h.pole) });
+    hand = h => ({ ...h, p: mx(h.p), pole: mx(h.pole), palm: mx(h.palm), fingers: mx(h.fingers) });
   return {
     ...f,
-    body: { ...f.body, hip: [f.body.hip[1], f.body.hip[0]], knee: [f.body.knee[1], f.body.knee[0]] },
+    body: {
+      ...f.body,
+      hand: 'L',
+      hip: [f.body.hip[1], f.body.hip[0]],
+      knee: [f.body.knee[1], f.body.knee[0]],
+    },
     ball: mx(f.ball),
     pivot: mx(f.pivot),
     clear: f.clear,

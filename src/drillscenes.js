@@ -5,6 +5,7 @@ import { getA11y } from './settings.js';
 import { play } from './audio.js';
 import * as P from './shotphysics.js';
 import * as TM from './drilltiming.js';
+import { mountDuel } from './drill1v1.js';
 import {
   shotFrame,
   shotCamera,
@@ -67,6 +68,7 @@ export function mount3d(kit, root, spec, onDone) {
     else if (spec.kind === 'closeout') cleanup = closeout3d(kit, root, spec, onDone);
     else if (spec.kind === 'breathe') cleanup = breathe3d(kit, root, spec, onDone);
     else if (spec.kind === 'quiz') cleanup = quiz3d(kit, root, spec, onDone);
+    else if (spec.kind === 'duel') cleanup = mountDuel(root, spec, onDone, kit);
   } catch (err) {
     abortStage();
     root.innerHTML = '';

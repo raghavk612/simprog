@@ -2,8 +2,8 @@
 // ("Suggested plan", "Repeat last week"). Pure functions of the save; src/ui/screens/prep.js shows them.
 import * as E from './engine.js';
 
-// Everything a week can hold, in the order Prep lists it: the practice sessions, then the clinic and the film.
-export const PREP = [...Object.keys(E.plans), 'fundraise', 'film'];
+// Everything a week can hold, in the order Prep lists it: the original sessions, clinic and film, then 1v1 on key 8.
+export const PREP = [...Object.keys(E.plans).filter(k => k !== 'duel'), 'fundraise', 'film', 'duel'];
 
 export const planCap = s => Math.max(0, Math.min(3, s?.actions ?? 0));
 

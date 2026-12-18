@@ -115,6 +115,7 @@ dialog.confirm-dlg,
   --ses-bond: #ff5fa2;
   --ses-fundraise: #7bd94a;
   --ses-film: #ff4d5e;
+  --ses-duel: var(--accent-ink);
   /* Player card tiers: the cards stay dark in both themes, so light mode keeps these as they are. */
   --tier-gold: #f2b233;
   --tier-silver: #c8b6ff;
@@ -242,6 +243,7 @@ html.theme-light:not(.a11y-high-contrast) {
   --ses-bond: #ff5fa2;
   --ses-fundraise: #7bd94a;
   --ses-film: #ff4d5e;
+  --ses-duel: var(--accent-ink);
   /* Player card tiers: the cards stay dark in both themes, unchanged. */
   --tier-gold: #f2b233;
   --tier-silver: #c8b6ff;

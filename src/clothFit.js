@@ -32,6 +32,99 @@ function worldPositions(mesh) {
 const triIndex = g =>
   g.index ? g.index.array : Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i);
 
+/* Fit the imported kit to an athletic silhouette without changing its topology or the skeleton. The source tank's
+   armholes are very deep and its shoulder straps stand above the deltoids; its shorts flare into square tubes. One
+   smooth deformation moves fabric and binding together, keeping the UV atlas, skin weights and open seams intact.
+   Normals and tangents follow the deformation's Jacobian, so existing baked cloth detail remains in its tangent frame.
+   This runs once on the shared template, including its far mesh, never while a player moves. */
+export function tailorKit(named, bones) {
+  const shoulder = bones.shoulder_L?.getWorldPosition(new THREE.Vector3()),
+    hip = bones.hip_L?.getWorldPosition(new THREE.Vector3());
+  if (!shoulder || !hip) return { moved: 0, worst: 0 };
+  const scale = shoulder.y / 1.65734,
+    sx = shoulder.x,
+    sy = shoulder.y,
+    waist = hip.y + 0.148 * scale,
+    smooth = (lo, hi, v) => {
+      const t = THREE.MathUtils.clamp((v - lo) / (hi - lo), 0, 1);
+      return t * t * (3 - 2 * t);
+    },
+    bell = (v, at, width) => Math.exp(-(((v - at) / width) ** 2)),
+    deform = (x, y, z) => {
+      const side = smooth(sx * 0.45, sx * 0.77, Math.abs(x)),
+        upper = smooth(sy - 0.39 * scale, sy - 0.23 * scale, y),
+        // Lift the lower armhole and move its front/back edges toward the arm, giving the straps useful width.
+        underarm = side * bell(y, sy - 0.22 * scale, 0.105 * scale),
+        strap = side * upper * bell(y, sy + 0.045 * scale, 0.13 * scale),
+        lower = 1 - smooth(waist - 0.34 * scale, waist + 0.02 * scale, y),
+        tuck = bell(y, waist, 0.075 * scale);
+      let px = x + Math.sign(x) * 0.012 * scale * strap,
+        py = y + 0.045 * scale * underarm,
+        pz = z;
+      // Narrow each leg about its own axis; leave the hem height unchanged because the underlying mesh is cut there.
+      const axis = Math.sign(x) * hip.x;
+      px -= (x - axis) * 0.17 * lower;
+      pz *= 1 - 0.11 * lower;
+      px *= 1 - 0.025 * tuck;
+      pz *= 1 - 0.035 * tuck;
+      return [px, py, pz];
+    },
+    seen = new Set(),
+    jacobian = new THREE.Matrix3(),
+    normalMatrix = new THREE.Matrix3(),
+    n = new THREE.Vector3(),
+    tangent = new THREE.Vector3(),
+    eps = 0.0001 * scale;
+  let moved = 0,
+    worst = 0;
+  for (const [name, mesh] of Object.entries(named)) {
+    if (!/^(jersey|shorts|trim)_mesh(?:_lod1)?$/.test(name)) continue;
+    const g = mesh.geometry,
+      p = g.attributes.position,
+      normal = g.attributes.normal,
+      push = g.attributes.kPush,
+      t = g.attributes.tangent;
+    if (seen.has(p)) continue;
+    seen.add(p);
+    for (let i = 0; i < p.count; i++) {
+      const v = [p.getX(i), p.getY(i), p.getZ(i)],
+        q = deform(...v),
+        cols = v.map((_, k) => {
+          const a = [...v],
+            b = [...v];
+          a[k] += eps;
+          b[k] -= eps;
+          const hi = deform(...a),
+            lo = deform(...b);
+          return hi.map((x, j) => (x - lo[j]) / (2 * eps));
+        });
+      jacobian.set(...[0, 1, 2].flatMap(k => cols.map(c => c[k])));
+      normalMatrix.copy(jacobian).invert().transpose();
+      n.fromBufferAttribute(normal, i).applyMatrix3(normalMatrix).normalize();
+      normal.setXYZ(i, n.x, n.y, n.z);
+      if (push) {
+        tangent.fromBufferAttribute(push, i).applyMatrix3(normalMatrix).normalize();
+        push.setXYZ(i, tangent.x, tangent.y, tangent.z);
+      }
+      if (t) {
+        tangent.fromBufferAttribute(t, i).applyMatrix3(jacobian);
+        tangent.addScaledVector(n, -tangent.dot(n)).normalize();
+        t.setXYZ(i, tangent.x, tangent.y, tangent.z);
+      }
+      p.setXYZ(i, ...q);
+      const d = Math.hypot(...q.map((x, k) => x - v[k]));
+      if (d > 1e-5) moved++;
+      worst = Math.max(worst, d);
+    }
+    p.needsUpdate = normal.needsUpdate = true;
+    if (t) t.needsUpdate = true;
+    if (push) push.needsUpdate = true;
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
+  }
+  return { moved, worst };
+}
+
 /* Nearest-point distances to a point set, through a uniform grid. */
 function pointGrid(pos, cell) {
   const grid = new Map(),
@@ -223,6 +316,56 @@ export function tubeRings(trim) {
   trim.userData.tubeRings = ring;
   return ring;
 }
+
+/* A sewn binding is a broad, thin band, not a round cord. Flatten each original tube ring toward the cloth, widening
+   it within the cloth's plane. Its centre line and skin weights stay fixed, including at the shoulder turns. */
+function flattenBinding(trim) {
+  const g = trim.geometry,
+    p = g.attributes.position,
+    normal = g.attributes.normal,
+    tangent = g.attributes.tangent,
+    push = g.attributes.kPush,
+    rings = trim.userData.tubeRings,
+    centers = new Map(),
+    delta = new THREE.Vector3(),
+    out = new THREE.Vector3(),
+    n = new THREE.Vector3();
+  if (!rings || !push) return;
+  for (let i = 0; i < p.count; i++) {
+    const id = rings[i];
+    if (!centers.has(id)) centers.set(id, { sum: new THREE.Vector3(), count: 0 });
+    const c = centers.get(id);
+    c.sum.add(delta.fromBufferAttribute(p, i));
+    c.count++;
+  }
+  for (const c of centers.values()) c.sum.divideScalar(c.count);
+  for (let i = 0; i < p.count; i++) {
+    const c = centers.get(rings[i]).sum;
+    out.fromBufferAttribute(push, i).normalize();
+    delta.fromBufferAttribute(p, i).sub(c);
+    const depth = delta.dot(out);
+    delta
+      .multiplyScalar(1.45)
+      .addScaledVector(out, depth * (0.5 - 1.45))
+      .add(c);
+    p.setXYZ(i, delta.x, delta.y, delta.z);
+    n.fromBufferAttribute(normal, i);
+    const facing = n.dot(out);
+    n.multiplyScalar(1 / 1.45)
+      .addScaledVector(out, facing * (2 - 1 / 1.45))
+      .normalize();
+    normal.setXYZ(i, n.x, n.y, n.z);
+    if (tangent) {
+      delta.fromBufferAttribute(tangent, i);
+      const d = delta.dot(out);
+      delta.multiplyScalar(1.45).addScaledVector(out, d * (0.5 - 1.45));
+      delta.addScaledVector(n, -delta.dot(n)).normalize();
+      tangent.setXYZ(i, delta.x, delta.y, delta.z);
+    }
+  }
+  p.needsUpdate = normal.needsUpdate = true;
+  if (tangent) tangent.needsUpdate = true;
+}
 /* The binding as drawn, as a centre line: each ring's centre and radius (tubeRings), and the segments between the
    rings a face joins, by tube (one closed tube per opening). tp: the tube's vertex positions (flat xyz). */
 function tubeLines(tp, idx, ringOf) {
@@ -381,7 +524,7 @@ export function fitKitEdges(cloth, trim, opts = {}) {
     at(w);
     const b = nearest(tube),
       inner = Math.max(0.001, b.r * INSCRIBED - EDGE_DEPTH);
-    if (b.d <= inner + 1e-6) continue; // already inside
+    if (b.d <= inner + 0.00015) continue; // seated to within 0.15 mm; ignore floating-point seam chatter
     const d = P.clone()
       .sub(b.c)
       .multiplyScalar(inner / b.d - 1);
@@ -399,6 +542,7 @@ export function fitKitEdges(cloth, trim, opts = {}) {
       shift.set(w, m.d);
       continue;
     }
+    if (pass > 0 && edge.has(w)) continue; // keep an already seated edge fixed during the correction passes
     // (an edge vertex already inside the tube moves with its neighbours, so the fabric between them does not fold)
     const i = rep[w];
     P.set(cp[i * 3], cp[i * 3 + 1], cp[i * 3 + 2]);
@@ -429,8 +573,8 @@ export function fitKitEdges(cloth, trim, opts = {}) {
   }
   a.needsUpdate = true;
   g.computeBoundingSphere();
-  // once more for the few an edge vertex's neighbours carried back out
-  if (pass === 0) fitKitEdges(cloth, trim, { ...opts, pass: 1 });
+  // Two small correction passes catch the few vertices an edge neighbour carried back out, including the tapered hems.
+  if (pass < 2) fitKitEdges(cloth, trim, { ...opts, pass: pass + 1 });
   return { moved: moves.length, worst };
 }
 
@@ -714,10 +858,12 @@ export function prepareCloth(template) {
   template.userData ??= {};
   if (template.userData.clothFit) return template.userData.clothFit;
   const scene = template.scene,
-    named = {};
+    named = {},
+    bones = {};
   scene.updateMatrixWorld(true);
   scene.traverse(o => {
     if (o.isMesh && o.name) named[o.name] = o;
+    if (o.isBone) bones[o.name] = o;
   });
   const out = { covered: {}, edges: {} };
   // the far mesh (scripts/player_lods.mjs) keeps the near mesh's vertices and only drops triangles: copy, do not redo
@@ -734,6 +880,7 @@ export function prepareCloth(template) {
     if (far?.geometry.attributes.position === named.trim_mesh.geometry.attributes.position)
       far.userData.tubeRings = named.trim_mesh.userData.tubeRings;
   }
+  const preparedTrim = new Set();
   for (const lod of ['', '_lod1']) {
     const trim = named[`trim_mesh${lod}`],
       jersey = named[`jersey_mesh${lod}`],
@@ -757,10 +904,14 @@ export function prepareCloth(template) {
         named.trim_mesh,
       ).reduce((c, v, i) => ((c[i % 3] += v), c), [0, 0, 0]);
     if (trim) {
-      smoothTrim(trim); // after the coverage, which reads where the openings are from the tube as modelled
-      if (lod && sameVerts(named.trim_mesh, trim) && named.trim_mesh.geometry.attributes.kPush)
+      if (preparedTrim.has(trim.geometry.attributes.position)) {
         trim.geometry.setAttribute('kPush', named.trim_mesh.geometry.attributes.kPush);
-      else if (body) trimPush(trim, body);
+      } else {
+        smoothTrim(trim); // after the coverage, which reads where the openings are from the tube as modelled
+        if (body) trimPush(trim, body);
+        flattenBinding(trim);
+        preparedTrim.add(trim.geometry.attributes.position);
+      }
     }
   }
   // the kit's open edges into the binding, once the binding is as drawn (the far meshes share the near ones' vertex
@@ -773,6 +924,17 @@ export function prepareCloth(template) {
       if (lod && cloth.geometry.attributes.position === named[`${name}_mesh`]?.geometry.attributes.position)
         continue;
       out.edges[`${name}${lod}`] = fitKitEdges(cloth, trim);
+    }
+  out.fit = tailorKit(named, bones);
+  // The silhouette also bends the shader's inflation directions; reseat the cut edge under its transformed binding.
+  for (const name of ['jersey', 'shorts'])
+    for (const lod of ['', '_lod1']) {
+      const cloth = named[`${name}_mesh${lod}`],
+        trim = named[`trim_mesh${lod}`];
+      if (!cloth || !trim) continue;
+      if (lod && cloth.geometry.attributes.position === named[`${name}_mesh`]?.geometry.attributes.position)
+        continue;
+      fitKitEdges(cloth, trim);
     }
   if (named.body_mesh) out.hands = handFit(named.body_mesh);
   // the soft hairline of every hair style (the far mesh keeps the near one's vertices: it shares the attribute)

@@ -54,7 +54,7 @@ test('the set point: ball above and in front of the forehead, shooting elbow nea
     f = D.shotFrame(u);
   assert.ok(u > 0.6 * D.RISE && u < D.RISE, `reached late in the rise (${u})`);
   assert.ok(f.ball[2] > 0.4, 'in front of the face');
-  assert.ok(f.ball[0] < 0 && f.ball[0] > -0.4, 'just right of the middle');
+  assert.ok(f.ball[0] < -0.25 && f.ball[0] > -0.6, 'above the shooting eye');
   assert.ok(f.R.flex < -0.5, 'wrist cocked back');
   for (const [name, rig] of Object.entries(RIGS)) {
     const fr = rig.figure
@@ -153,7 +153,7 @@ test('seen from behind the follow-through reaches at the rim, not over the head:
         `${u}: shooting hand ${f.R.p[0].toFixed(2)} in line with the right shoulder`,
       );
       assert.ok(f.R.p[2] > 1.0, `${u}: shooting hand reaching forward (${f.R.p[2].toFixed(2)})`);
-      assert.ok(f.L.p[0] > D.SHOULDER_X + 0.3, `${u}: guide hand out to his left (${f.L.p[0].toFixed(2)})`);
+      assert.ok(f.L.p[0] > 0.6, `${u}: guide hand beside his face (${f.L.p[0].toFixed(2)})`);
       assert.ok(f.R.pron > 1, `${u}: the palm turned to the rim before the wrist bends`);
       assert.equal(f.L.flex, 0, 'the guide wrist straight');
     }
@@ -203,7 +203,7 @@ test('release changes contact without snapping a wrist or flipping the guide elb
     for (const hand of ['R', 'L']) {
       const a = D.shotFrame(D.RISE - eps, { figure, hand }),
         b = D.shotFrame(D.RISE + eps, { figure, hand });
-      assert.ok(a.held && !b.held, 'the ball still leaves at the original release time');
+      assert.ok(a.held && !b.held, 'the ball leaves at the declared release time');
       for (const side of ['R', 'L']) {
         assert.ok(dist(a[side].p, b[side].p) < 1e-3, `${side}: wrist position`);
         assert.ok(dist(a[side].pole, b[side].pole) < 1e-3, `${side}: elbow direction`);
@@ -230,6 +230,66 @@ test('the legs extend through the jump, prepare for contact, and enter and leave
   );
 });
 
+test('the legs and ball rise together, then the shooting arm extends through the same shooting-side lane', () => {
+  const launch = D.shotFrame(D.TAKEOFF),
+    release = D.shotFrame(D.RISE - 1e-5),
+    follow = D.shotFrame(D.RISE + 0.18);
+  assert.ok(D.RISE >= 0.38 && D.RISE <= 0.5, 'enough time to read the coordinated lift');
+  assert.ok(launch.ball[1] > 0.4, 'the ball has lifted above the shoulders before takeoff');
+  assert.ok(release.ball[1] > launch.ball[1], 'the elbow continues extending while airborne');
+  for (const f of [release, follow]) {
+    const a = elbowAngle(D.shoulders()[0], f.R.p, 1.06, 0.94);
+    assert.ok(a > 145 && a < 178, `long shooting arm without a locked elbow (${a.toFixed(1)}°)`);
+  }
+  assert.ok(Math.abs(follow.R.p[0] - release.R.p[0]) < 0.2, 'no sideways sweep after the release');
+  const dt = 1 / 240;
+  for (const t of times(dt, D.TAKEOFF, dt)) {
+    const a = D.shotFrame(t - dt).body,
+      b = D.shotFrame(t).body;
+    assert.ok(Math.abs(b.knee[0] - a.knee[0]) / dt < 8, 'the legs extend instead of popping straight');
+  }
+});
+
+test('hand orientation keeps the palm on the ball and rolls continuously into an open follow-through', () => {
+  const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+  for (const figure of [false, true])
+    for (const hand of ['R', 'L']) {
+      let prev = null;
+      for (const u of times(0, 2, 1 / 240)) {
+        const f = D.shotFrame(u, { figure, hand });
+        for (const side of ['R', 'L']) {
+          const h = f[side];
+          assert.ok(Math.abs(Math.hypot(...h.palm) - 1) < 1e-8, 'unit palm normal');
+          assert.ok(Math.abs(Math.hypot(...h.fingers) - 1) < 1e-8, 'unit finger direction');
+          assert.ok(Math.abs(dot(h.palm, h.fingers)) < 1e-8, 'fingers lie in the hand plane');
+          if (prev) {
+            assert.ok(dot(h.palm, prev[side].palm) > 0.99, 'palm never flips between frames');
+            assert.ok(dot(h.fingers, prev[side].fingers) > 0.99, 'fingers never flip between frames');
+          }
+        }
+        const h = f[hand];
+        if (f.held)
+          assert.ok(
+            dot(
+              h.palm,
+              sub(f.ball, h.p).map(v => v / D.PALM),
+            ) > 0.999999,
+            'palm faces ball',
+          );
+        prev = f;
+      }
+      const before = D.shotFrame(D.RISE - 1e-6, { figure, hand }),
+        after = D.shotFrame(D.RISE + 1e-6, { figure, hand }),
+        follow = D.shotFrame(D.RISE + 0.18, { figure, hand })[hand];
+      for (const side of ['R', 'L']) {
+        assert.ok(dot(before[side].palm, after[side].palm) > 0.999999, 'release palm continuity');
+        assert.ok(dot(before[side].fingers, after[side].fingers) > 0.999999, 'release finger continuity');
+      }
+      assert.ok(follow.palm[1] < -0.85, 'the shooting palm rolls down');
+      assert.ok(follow.fingers[2] > 0.8 && follow.fingers[1] < 0, 'fingers reach forward and down');
+    }
+});
+
 test('a left-hander mirrors the shot', () => {
   for (const u of [-1, 0.1, D.RISE * 0.8, 0.5]) {
     const r = D.shotFrame(u, { crouch: 0.7 }),
@@ -237,6 +297,8 @@ test('a left-hander mirrors the shot', () => {
     if (r.ball) assert.deepEqual(l.ball, [-r.ball[0], r.ball[1], r.ball[2]]);
     assert.deepEqual(l.L.p, [-r.R.p[0], r.R.p[1], r.R.p[2]]);
     assert.deepEqual(l.R.p, [-r.L.p[0], r.L.p[1], r.L.p[2]]);
+    assert.deepEqual(l.L.palm, [-r.R.palm[0], r.R.palm[1], r.R.palm[2]]);
+    assert.deepEqual(l.L.fingers, [-r.R.fingers[0], r.R.fingers[1], r.R.fingers[2]]);
     assert.deepEqual(l.body.knee, [r.body.knee[1], r.body.knee[0]]);
     assert.equal(l.L.flex, r.R.flex);
   }

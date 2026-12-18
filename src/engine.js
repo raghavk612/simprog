@@ -39,6 +39,7 @@ export const plans = {
   recovery: { name: 'Recovery & mobility', cost: 60, skill: 0, energy: 20, morale: 2, chem: 0, gpa: 0 },
   study: { name: 'Study hall', cost: 40, skill: 0, energy: 4, morale: 0, chem: 1, gpa: 0.25 },
   bond: { name: 'Team dinner', cost: 100, skill: 0, energy: 6, morale: 8, chem: 8, gpa: 0 },
+  duel: { name: '1v1', cost: 0, skill: 3, energy: -12, morale: 2, chem: 0, gpa: -0.03 },
 };
 export const staff = [
   { name: 'Development specialist', cost: 300, detail: '+1 skill on skill practices', key: 'development' },
