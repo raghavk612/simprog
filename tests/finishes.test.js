@@ -151,3 +151,58 @@ test('finishes: the cached keyframes give the same frames whatever ran before (a
   assert.deepEqual(frames(made), first);
   assert.notDeepEqual(frames(blocked), first, 'a blocked dunk has its own landing');
 });
+test('v5 made dunks grip the rim longer, land within the clip, and leave old finishes unchanged', () => {
+  const at = (c, tr) => {
+    const T = shotTiming(c.kind),
+      t = T.release * S + tr,
+      p = sampleClip(c, t),
+      a = p.actors[c.team === 'home' ? 0 : 5];
+    return finishFrame(c, t, { ...a, scale: 1 }, p.ball, sampleClip(c, T.release * S + 1e-9).ball);
+  };
+  for (const kind of ['dunk', 'alley'])
+    for (const team of ['home', 'away']) {
+      const old = clipOf(kind, { team, v: 4 }),
+        fresh = { ...old, v: 5 },
+        before = at(old, 0.3),
+        now = at(fresh, 0.3);
+      for (const hand of Object.values(now.hands)) {
+        assert.ok(Math.abs(hand.p[1] - BALL.rim) < 0.04, 'hands grip the ring');
+        assert.ok(hand.w > 0.99, 'grip stays fully weighted');
+      }
+      const playY = sampleClip(fresh, shotTiming(kind).release * S + 0.3).actors[team === 'home' ? 0 : 5].y;
+      assert.ok(
+        now.lift + playY > 0.95 && now.lift + playY < 1.05,
+        'body hangs below the rim with room to extend the arms',
+      );
+      const landed = at(fresh, S - shotTiming(kind).release * S - 0.02);
+      assert.ok(Math.abs(landed.lift) < 1e-6, 'both feet return to court before the next play');
+      assert.deepEqual(at(old, 0.3), before, 'new finish cache cannot change old clips');
+      for (const outcome of ['miss', 'block'])
+        assert.deepEqual(
+          at({ ...fresh, outcome }, 0.3),
+          at({ ...old, outcome }, 0.3),
+          'failed dunk has no extra hang',
+        );
+    }
+});
+test('the original dunk suspension is numerically unchanged for pre-v5 replays', () => {
+  const T = shotTiming('dunk'),
+    hang = 0.18,
+    top = T.jump + 0.28,
+    y = top - 0.06;
+  for (const t of [-0.4, -0.1, 0, 0.05, 0.12, 0.17, 0.2, 0.5, 0.9]) {
+    const sm = x => {
+        x = Math.max(0, Math.min(1, x));
+        return x * x * (3 - 2 * x);
+      },
+      playY = Math.max(0, T.jump - 0.5 * BALL.g * t * t),
+      takeoff = (T.takeoff - T.release) * S,
+      oldY =
+        t < 0
+          ? playY + 0.28 * sm((t - takeoff) / -takeoff)
+          : t < hang
+            ? top - 0.06 * sm(t / hang)
+            : Math.max(0, y - 0.5 * BALL.g * (t - hang) ** 2);
+    assert.equal(dunkLift(T, t).lift, oldY - playY);
+  }
+});

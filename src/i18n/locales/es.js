@@ -1752,9 +1752,9 @@ export default {
       goal: 'Anota 2 de 4 ante un defensor activo.',
       move: 'Mover',
       controls:
-        'WASD / flechas · 1 cambio de mano · 2 giro · 3 paso atrás · Mantén Espacio para tirar · E mate',
+        'WASD / flechas · 1 cambio de mano · 2 giro · 3 paso atrás · 4 entre las piernas · 5 por la espalda · 6 cambio de ritmo · 7 finta de tiro · Mantén Espacio para tirar · E mate',
       touchHelp:
-        'Muévete con la cruceta. Usa una habilidad para desmarcarte y luego mantén pulsado Tirar y suelta en la zona verde.',
+        'Muévete con la cruceta. Prueba un cambio de mano, giro, paso atrás, bote entre las piernas o por la espalda, cambio de ritmo o finta de tiro para desmarcarte. Mantén Tirar y suelta en la zona verde.',
       crossover: 'Cambio de mano',
       spin: 'Giro',
       stepback: 'Paso atrás',
@@ -1779,6 +1779,12 @@ export default {
       left: 'Mover a la izquierda',
       right: 'Mover a la derecha',
       canvasAria: '1v1 a media cancha. Supera al defensor, usa habilidades y tira o haz un mate.',
+      between: 'Entre las piernas',
+      behind: 'Por la espalda',
+      hesitation: 'Cambio de ritmo',
+      pumpfake: 'Finta de tiro',
+      jumping: 'Defensor en el aire',
+      recovering: 'Defensor recuperándose',
     },
   },
   hb: {

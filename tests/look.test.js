@@ -199,7 +199,12 @@ test('visitor side panel: in their second colour down the sides of the jersey an
     '#c8642a',
   );
   b.setLettering('15', 'JONES', '#6832ab', '#ffffff', 'home');
-  assert.equal(P.kPanel.value.w, 0, 'the Kangs do not');
+  assert.equal(P.kPanel.value.w, 1, 'the Kangs use their shop kit side panel');
+  assert.equal(
+    '#' + new THREE.Color(P.kPanel.value.x, P.kPanel.value.y, P.kPanel.value.z).getHexString(),
+    '#4a1f80',
+    'the home panel is its dark purple, not the previous visitor accent',
+  );
   assert.match(compile(b.parts.jersey).fragmentShader, /kPanel/);
 });
 
@@ -217,7 +222,8 @@ test('builds: shoulder and arm girth within 4% per person (three builds), drawn 
     seen.set(BUILDS.indexOf(b), (seen.get(BUILDS.indexOf(b)) || 0) + 1);
   }
   for (const [k, n] of seen) assert.ok(n > 120, `build ${k}: ${n} of 600`);
-  // a body: its bones are the template's exactly (the IK measures them); the girth is a uniform on every skinned material
+  // A body's bones are the template's exactly (the IK measures them). Body/cloth materials carry girth;
+  // the small rigid eye patches follow the head and must not be stretched by shoulder/arm variation.
   const g = await loadGlb('forward'),
     rest = {};
   g.scene.updateMatrixWorld(true);
@@ -239,7 +245,7 @@ test('builds: shoulder and arm girth within 4% per person (three builds), drawn 
     b.root.traverse(o => {
       if (
         !o.isSkinnedMesh ||
-        /^hair_|^headband|^shoes|sole/.test(o.name) ||
+        /^hair_|^headband|^shoes|sole|^eyes_mesh$/.test(o.name) ||
         /hair|shoes|sole/.test(o.material.name)
       )
         return;

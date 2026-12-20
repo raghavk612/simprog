@@ -11,7 +11,7 @@
 // between angles that a director would cut between.
 import * as THREE from 'three';
 import { RIG, toGame } from './broadcastRig.js';
-import { family, CLIP_SECONDS } from './basketball.js';
+import { family, CLIP_SECONDS, shotTiming } from './basketball.js';
 
 export const CAMERAS = Object.fromEntries(
   Object.entries(RIG.cameras).map(([k, v]) => [
@@ -22,15 +22,23 @@ export const CAMERAS = Object.fromEntries(
 export const RIM_X = 12.15,
   RIM_Y = 3.05;
 /* Field of view per angle (degrees, 16:9). The sideline cameras are long lenses, which flattens the court like TV. */
-export const LENS = { wide: 30, track: 22, baseline: 22, freeThrow: 46, replayClose: 40 };
+export const LENS = { wide: 30, track: 22, baseline: 22, freeThrow: 46, replayClose: 40, dunkClose: 36 };
 /* Depth of field per angle: aperture scales the blur (0 = none). Only the replay close-up uses it: in live play a shot is
    watched sharp, both teams in focus (the blur made the defenders and the shooter's teammates look smudged). */
-export const APERTURE = { freeThrow: 0, replayClose: 3, track: 0, wide: 0, baseline: 0 };
+export const APERTURE = { freeThrow: 0, replayClose: 3, track: 0, wide: 0, baseline: 0, dunkClose: 0 };
 const JUMPERS = new Set(['catch', 'pullup', 'stepback']);
-export const CUTS = new Set(['baseline', 'freeThrow', 'replayClose', 'player']);
+export const CUTS = new Set(['baseline', 'freeThrow', 'replayClose', 'player', 'dunkClose']);
 
 /* Which angle at a point in a possession (ct = 0..1 through the clip). */
-export function pickShot(ct, { team = 'home', kind = 'pullup', replay = false, outcome = '' } = {}) {
+export function pickShot(ct, { team = 'home', kind = 'pullup', replay = false, outcome = '', v = 0 } = {}) {
+  // Dunks are already occasional, earned plays in the simulation. Give successful finishes a courtside shot from
+  // the gather through the grip and landing, instead of hiding the dunker's body behind his first-person camera.
+  // Reduced motion and manually chosen cameras bypass this director in arena/cameras.js.
+  if (v >= 5 && family(kind) === 'dunk' && outcome === 'made' && !replay) {
+    const release = shotTiming(kind).release;
+    if (ct >= release - 0.6 / CLIP_SECONDS && ct < release + 0.94 / CLIP_SECONDS) return 'dunkClose';
+    return ct < 0.26 ? 'wide' : 'track';
+  }
   if (ct < 0.26) return 'wide';
   if (ct < 0.58) return 'track';
   if (ct < 0.86) {
@@ -82,6 +90,15 @@ export function framing(shot, dir, focus, lead = { x: 0, z: 0 }) {
         c.target[1] - 0.5,
         c.target[2] + (focus.z - c.target[2]) * k,
       ],
+    };
+  }
+  if (shot === 'dunkClose') {
+    // On the near corner, in front of the attacker: his face, hands and the ring share the frame. A small push toward
+    // the finish follows his approach, with the whole leap fitted into the UI's safe area below.
+    const push = Math.max(0, Math.min(1, (focus.x * dir - 9) / 3));
+    return {
+      position: [(RIM_X + 3.9 - push * 0.6) * dir, 2.05 + push * 0.15, 6.4 - push * 0.45],
+      target: [(RIM_X - 0.5) * dir, 2.1, focus.z * 0.15],
     };
   }
   if (shot === 'freeThrow') {
@@ -171,7 +188,15 @@ export function fitFrame(position, target, fov, aspect, points, safe = SAFE, max
    target, fov}. */
 export function frameShot(shot, dir, focus, lead, aspect, points, lens) {
   const fr = framing(shot, dir, focus, lead),
-    fit = fitFrame(fr.position, fr.target, lens(shot), aspect, points);
+    fit = fitFrame(
+      fr.position,
+      fr.target,
+      lens(shot),
+      aspect,
+      points,
+      SAFE,
+      shot === 'dunkClose' ? Math.min(80, lens(shot) * 1.8) : undefined,
+    );
   if (fit.ok || shot === 'track') return { shot, position: fr.position, target: fit.target, fov: fit.fov };
   return frameShot('track', dir, focus, lead, aspect, points, lens);
 }
@@ -234,11 +259,7 @@ export class Director {
     // free throws (src/freeThrows.js, drawn by the Arena after the play that earned them) are watched from behind the
     // shooter at the line: the free-throw angle, as its name says
     const fts = a.stop?.i === pr.index && a.stop.sc.kind === 'ft';
-    const shot = follow
-      ? 'track'
-      : fts
-        ? 'freeThrow'
-        : pickShot(ct, { team: clip.team, kind: clip.kind, replay: a.replaying, outcome: clip.outcome });
+    const shot = follow ? 'track' : fts ? 'freeThrow' : pickShot(ct, { ...clip, replay: a.replaying });
     const cut = shot !== this.shot && (this.shot === null || CUTS.has(shot) || CUTS.has(this.shot));
     if (shot !== this.shot) {
       if (this.shot === 'player' && a.fpLook) a.controls.target.copy(a.fpLook);
@@ -257,7 +278,7 @@ export class Director {
     // gather on the ball in the air (shot by shot, so a cut lands on a good frame)
     if (shot !== 'wide') {
       const pts = [
-        [f.x, 0, f.z],
+        [f.x, shot === 'dunkClose' ? Math.max(0, f.y) : 0, f.z],
         [f.x, 2.3 + (f.y || 0), f.z],
       ];
       // the hoop: the ring and the top corners of the backboard behind it; on a block, the blocker instead (the duel
@@ -277,7 +298,8 @@ export class Director {
       this.tgt.fromArray(fr.target);
       this.pv = [0, 0, 0];
       this.tv = [0, 0, 0];
-      this.fov = fov;
+      // Start a little wider on the cut and settle into the fitted close framing: a short broadcast push-in.
+      this.fov = shot === 'dunkClose' ? Math.min(80, fov + 7) : fov;
       this.fv = 0;
     } else {
       const st = shot === 'wide' ? 0.9 : 0.55,
@@ -288,7 +310,7 @@ export class Director {
         [this.pos[c], this.pv[i]] = smoothDamp(this.pos[c], P[i], this.pv[i], st, dt);
         [this.tgt[c], this.tv[i]] = smoothDamp(this.tgt[c], T[i], this.tv[i], st * 0.6, dt);
       }
-      [this.fov, this.fv] = smoothDamp(this.fov, fov, this.fv, 0.6, dt);
+      [this.fov, this.fv] = smoothDamp(this.fov, fov, this.fv, shot === 'dunkClose' ? 0.22 : 0.6, dt);
     }
     a.camera.position.copy(this.pos);
     a.camera.lookAt(this.tgt);

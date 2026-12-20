@@ -20,6 +20,7 @@ import {
   bentPlane,
   decalMaterial,
   faceTexture,
+  faceFeatures,
   shoeUniforms,
   setShoeZones,
   setShoeColours,
@@ -30,6 +31,7 @@ import {
 } from './materials.js';
 import { AthleteMaps, ATLAS_OF, mapsOn, setMaterialMaps } from './playerMaps.js';
 import { prepareCloth, PANEL_WIDTH } from './clothFit.js';
+import { prepareAnatomy, makeAthleteEyes } from './playerAppearance.js';
 
 export const BODY_PARTS = ['jersey', 'head', 'hair', 'number', 'nameplate', 'capBadge', 'legs', 'arms'];
 // Which body variant a roster position wears (realistic style). Unknown positions fall back to forward.
@@ -301,7 +303,7 @@ export function disposeBody(body, keep = new Set()) {
   const mats = new Set();
   body.root.traverse(o => {
     if (o.isMesh) {
-      if (!body.sharedGeometry || !o.isSkinnedMesh) o.geometry?.dispose();
+      if (!body.sharedGeometry || !o.isSkinnedMesh || o.userData.ownedGeometry) o.geometry?.dispose();
       (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m && !keep.has(m) && mats.add(m));
     }
   });
@@ -547,7 +549,12 @@ export function kitLettering(kitKey, side, number, name) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   const num = String(number);
+  let disposed = false;
+  t.addEventListener('dispose', () => {
+    disposed = true;
+  });
   const draw = () => {
+    if (disposed) return;
     x.clearRect(0, 0, W, H);
     x.save();
     x.translate(0, -top);
@@ -610,6 +617,10 @@ export function kitLettering(kitKey, side, number, name) {
       x.strokeText(num, W / 2, F * 0.7);
       x.fillStyle = kit.num || kit.ink;
       x.fillText(num, W / 2, F * 0.7);
+      // The same small chest monogram as the shop garment, leaving Lake / WASHINGTON and the number uncluttered.
+      x.font = `italic 800 22px ${BLOCK}`;
+      x.fillStyle = kit.ink;
+      x.fillText('LW', W * 0.7, F * 0.235);
     } else {
       const plate = String(name || '').toUpperCase();
       let size = 92;
@@ -620,6 +631,26 @@ export function kitLettering(kitKey, side, number, name) {
       letter(plate, 72, F * 0.33);
       x.font = `italic 900 300px ${BLOCK}`;
       letter(num, 300, F * 0.8);
+      if (kit.star) {
+        x.fillStyle = kit.accent;
+        for (const [cx, cy, radius] of [
+          [W / 2, F * 0.89, 19],
+          [W / 2 - 52, F * 0.9, 11],
+          [W / 2 + 52, F * 0.9, 11],
+        ]) {
+          x.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const a = -Math.PI / 2 + (i * Math.PI) / 5,
+              r = radius * (i % 2 ? 0.45 : 1);
+            const px = cx + Math.cos(a) * r,
+              py = cy + Math.sin(a) * r;
+            if (i) x.lineTo(px, py);
+            else x.moveTo(px, py);
+          }
+          x.closePath();
+          x.fill();
+        }
+      }
     }
     x.restore();
     t.needsUpdate = true;
@@ -647,6 +678,7 @@ export function athleteBody(
   look = lookFor(i),
   { level = null, build = BUILDS[1], rim = true } = {},
 ) {
+  prepareAnatomy(template);
   prepareCloth(template); // the flat bindings and the skin under the clothes (src/clothFit.js), once per variant
   const root = cloneSkinned(template.scene),
     bones = {},
@@ -766,6 +798,21 @@ export function athleteBody(
       o.boundingSphere = cullSphere;
     }
   });
+  const eyes =
+    face && objs.head_mesh && skeleton
+      ? makeAthleteEyes(
+          objs.head_mesh,
+          skeleton,
+          face.center,
+          face.size,
+          faceFeatures(look.face ?? i, { ...(info.faceMarks || {}), aspect: face.size.x / face.size.y }),
+          look.face ?? i,
+        )
+      : null;
+  if (eyes) {
+    eyes.frustumCulled = true;
+    eyes.boundingSphere = cullSphere;
+  }
   // the finger curl (materials.js hands): which bones are the wrists, where the knuckles are
   const hands = template.userData?.clothFit?.hands,
     H = skin.userData.hands;
@@ -854,6 +901,7 @@ export function athleteBody(
     detail = { level, lod: 0 },
     body = {};
   const applyMaps = () => {
+    if (eyes) eyes.visible = detail.lod === 0 && mapsOn(detail.level);
     // the rim on the kit and the skin (materials.js rimFor): Medium and High, near and far; never on a body made with
     // rim: false (the practice drills, whose scenes are not the gym's court)
     const r = rim ? rimFor(detail.level) : RIM_OFF;
@@ -921,8 +969,14 @@ export function athleteBody(
       trim.color.set(fg);
     }
     if (!U) return;
-    const pc = new THREE.Color(panel && !kitKey ? panel : 0xffffff);
-    U.kPanel.value.set(pc.r, pc.g, pc.b, panel && !kitKey ? 1 : 0);
+    const pc = new THREE.Color(kitKey ? kit.dark : panel || 0xffffff);
+    U.kPanel.value.set(pc.r, pc.g, pc.b, kitKey || panel ? 1 : 0);
+    const cloth = jersey.userData.construction;
+    if (cloth) {
+      const stripe = new THREE.Color(kit.stripe || (kit.vintage ? kit.accent : kit.body || bg));
+      cloth.kClothStripe.value.set(stripe.r, stripe.g, stripe.b, kit.stripe ? 0.42 : kit.vintage ? 0.08 : 0);
+      cloth.kClothTrim.value.set(kit.trim);
+    }
     for (const [k, side] of [
       ['kPrintF', 'front'],
       ['kPrintB', 'back'],

@@ -68,13 +68,15 @@
   background: var(--art-ink);
 }
 .duel-controls {
-  display: flex;
-  align-items: center;
-  gap: 18px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 14px;
   margin-top: 14px;
 }
 .duel-pad {
   display: grid;
+  width: max-content;
   grid-template-columns: repeat(3, 44px);
   grid-template-rows: repeat(2, 44px);
   gap: 4px;
@@ -105,11 +107,19 @@
   grid-column: 3;
 }
 .duel-actions {
-  display: flex;
-  align-items: stretch;
+  display: grid;
+  min-width: 0;
   gap: 8px;
-  flex: 1;
-  flex-wrap: wrap;
+}
+.duel-skills {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.duel-finishes {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 8px;
 }
 .duel-actions button,
 .duel-next {
@@ -123,6 +133,23 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
+}
+.duel-skills button {
+  --slant: 5px;
+  position: relative;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 3px 6px;
+  min-width: 0;
+  padding: 8px 6px;
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.15;
+}
+.duel-skills button span {
+  overflow-wrap: anywhere;
+}
+.duel-skills button small:empty {
+  display: none;
 }
 .duel-actions button kbd {
   font: inherit;
@@ -148,6 +175,9 @@
 .duel-next[hidden] {
   display: none;
 }
+.duel-next {
+  grid-column: 1 / -1;
+}
 .duel-help {
   margin: 10px 0 0;
   font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
@@ -167,22 +197,49 @@
     display: none;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .duel-controls {
-    flex-wrap: wrap;
+    grid-template-columns: 1fr;
     gap: 10px;
   }
+  .duel-pad {
+    grid-column: 1;
+    grid-row: 2;
+    z-index: 1;
+  }
   .duel-actions {
-    flex-basis: calc(100% - 156px);
-    gap: 5px;
+    display: contents;
+  }
+  .duel-skills {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px 0 6px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+  }
+  .duel-skills button {
+    flex: 0 0 92px;
+    scroll-snap-align: start;
+    min-height: 52px;
+    touch-action: pan-x;
+  }
+  .duel-finishes {
+    grid-column: 1;
+    grid-row: 2;
+    margin-left: 148px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, 44px);
+    gap: 4px;
   }
   .duel-actions button {
-    flex: 1 1 45%;
     padding: 8px 6px;
     font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
   }
-  .duel-actions .duel-shoot {
-    flex-basis: 100%;
+  .duel-finishes button {
+    min-height: 44px;
   }
   .duel-possession,
   .duel-clock,

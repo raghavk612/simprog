@@ -67,6 +67,25 @@ export function tailorKit(named, bones) {
       pz *= 1 - 0.11 * lower;
       px *= 1 - 0.025 * tuck;
       pz *= 1 - 0.035 * tuck;
+      // Cloth pulls from the arm openings into an uneven tuck, rather than following the torso like a plastic shell.
+      // These broad, unequal ridges leave the chest print quiet; the shorts gather separately below the waistband.
+      const normalizedX = x / scale,
+        drop = (waist + 0.47 * scale - y) / scale,
+        jersey = smooth(waist - 0.01 * scale, waist + 0.045 * scale, y),
+        frontBack = smooth(0.035 * scale, 0.085 * scale, Math.abs(z)),
+        ridge = (at, width) => Math.exp(-Math.pow((normalizedX - at) / width, 2)),
+        drape =
+          smooth(0.03, 0.4, drop) *
+          (0.01 * ridge(-0.14 + drop * 0.16, 0.022) +
+            0.007 * ridge(0.15 - drop * 0.1, 0.026) -
+            0.003 * ridge(-0.105 + drop * 0.16, 0.023)),
+        legX = (x - Math.sign(x) * hip.x) / scale,
+        legFold =
+          smooth(waist - 0.015 * scale, waist - 0.25 * scale, y) *
+          (0.007 * Math.exp(-Math.pow((legX + 0.045) / 0.022, 2)) +
+            0.004 * Math.exp(-Math.pow((legX - 0.065) / 0.028, 2))),
+        wrinkle = jersey * drape + (1 - jersey) * legFold;
+      pz += Math.sign(z) * scale * frontBack * wrinkle;
       return [px, py, pz];
     },
     seen = new Set(),
@@ -404,6 +423,37 @@ function tubeLines(tp, idx, ringOf) {
   }
   for (const s of segs) s.tube = tf(s.ra);
   return segs;
+}
+
+/* Distance from the actual sewn opening, carried as a vertex attribute through skinning. The shader can put two
+   rows of stitching just inside a curved neckline/armhole/hem without guessing its shape or allocating another mesh. */
+export function clothSeams(cloth, trim) {
+  const p = cloth.geometry.attributes.position,
+    tp = trim.geometry.attributes.position,
+    lines = tubeLines(tp.array, triIndex(trim.geometry), trim.userData.tubeRings || tubeRings(trim)),
+    segments = lines.map(({ a, b }) => {
+      const dx = b.c.x - a.c.x,
+        dy = b.c.y - a.c.y,
+        dz = b.c.z - a.c.z;
+      return [a.c.x, a.c.y, a.c.z, dx, dy, dz, Math.max(dx * dx + dy * dy + dz * dz, 1e-12)];
+    }),
+    values = new Float32Array(p.count);
+  for (let i = 0; i < p.count; i++) {
+    let best = 0.12 ** 2;
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i);
+    for (const [ax, ay, az, dx, dy, dz, length2] of segments) {
+      if (Math.abs(y - ay) > 0.16) continue;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / length2)),
+        d = (x - ax - dx * t) ** 2 + (y - ay - dy * t) ** 2 + (z - az - dz * t) ** 2;
+      best = Math.min(best, d);
+    }
+    values[i] = Math.sqrt(best);
+  }
+  const attribute = new THREE.Float32BufferAttribute(values, 1);
+  cloth.geometry.setAttribute('kClothSeam', attribute);
+  return attribute;
 }
 /* The kit's open edges into the binding. The build sweeps the binding along each opening's cut edge after smoothing that
    edge's line (scripts/build_players.py add_trim), so where the cut wanders the fabric's edge runs up to 4 cm outside
@@ -936,6 +986,14 @@ export function prepareCloth(template) {
         continue;
       fitKitEdges(cloth, trim);
     }
+  for (const name of ['jersey', 'shorts']) {
+    const near = named[`${name}_mesh`],
+      far = named[`${name}_mesh_lod1`];
+    if (near && named.trim_mesh) clothSeams(near, named.trim_mesh);
+    if (far && near?.geometry.attributes.position === far.geometry.attributes.position)
+      far.geometry.setAttribute('kClothSeam', near.geometry.attributes.kClothSeam);
+    else if (far && named.trim_mesh_lod1) clothSeams(far, named.trim_mesh_lod1);
+  }
   if (named.body_mesh) out.hands = handFit(named.body_mesh);
   // the soft hairline of every hair style (the far mesh keeps the near one's vertices: it shares the attribute)
   for (const [name, m] of Object.entries(named)) {

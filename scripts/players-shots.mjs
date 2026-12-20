@@ -17,7 +17,17 @@
 // when another job shares the machine, and --levels medium,low here (High does not draw under llvmpipe).
 import fs from 'node:fs';
 import path from 'node:path';
-import { root, serve, launch, fixture, openGym, takeOver, toGame, forceLevel } from './gym-harness.mjs';
+import {
+  root,
+  serve,
+  launch,
+  fixture,
+  openGym,
+  takeOver,
+  toGame,
+  forceLevel,
+  fullFrame,
+} from './gym-harness.mjs';
 import { sampleClip, shotTiming, SHOTS } from '../src/basketball.js';
 import { S, HOME, shotMoments, sideCam } from './sheet-cams.mjs';
 
@@ -169,6 +179,22 @@ try {
           if (names.includes(`auto-${t}`)) await grab(`auto-${t}`, true);
         }
       }
+      // The replay UI can hide #scene when its original possession completes. Close-up inspection owns the render
+      // loop, so keep its canvas visible at the original dimensions and fail rather than save a stale frame.
+      if (closes.some(c => names.includes(c.name))) {
+        const height = await page.evaluate(() => window.__kangsArena.h || innerHeight);
+        await fullFrame(page);
+        await page.addStyleTag({ content: `#scene{height:${height}px!important;bottom:auto!important}` });
+        await page.evaluate(() => {
+          const a = window.__kangsArena,
+            frame = a.frame.bind(a);
+          a.frame = () => {
+            a.host.hidden = false;
+            a.paused = false;
+            return frame();
+          };
+        });
+      }
       // the close cameras on one player, the canvas only
       for (const c of closes.filter(c => names.includes(c.name))) {
         await page.evaluate(
@@ -197,6 +223,8 @@ try {
               a.controls.target.set(...c.camera.target);
             }
             a.controls.update();
+            if (a.playTime < start + c.m || a.clipIndex !== c.clipIndex)
+              throw Error(`Stalled capture ${c.name}: time ${a.playTime}, clip ${a.clipIndex}`);
           },
           [event, c, fast],
         );

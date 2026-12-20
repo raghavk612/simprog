@@ -1787,9 +1787,9 @@ export default {
       goal: 'Marquez 2 paniers en 4 possessions face à un défenseur actif.',
       move: 'Déplacement',
       controls:
-        'WASD / flèches · 1 crossover · 2 rotation · 3 stepback · Maintenir Espace pour tirer · E dunk',
+        'WASD / flèches · 1 dribble croisé · 2 pivot · 3 pas de recul · 4 entre les jambes · 5 dans le dos · 6 hésitation · 7 feinte de tir · Maintenir Espace pour tirer · E dunk',
       touchHelp:
-        'Déplacez-vous avec la croix directionnelle. Utilisez une technique pour vous démarquer, puis maintenez Tirer et relâchez dans la zone verte.',
+        'Déplace-toi avec la croix. Essaie un dribble croisé, un pivot, un pas de recul, un dribble entre les jambes ou dans le dos, une hésitation ou une feinte de tir pour te démarquer. Maintiens Tirer, puis relâche dans la zone verte.',
       crossover: 'Crossover',
       spin: 'Rotation',
       stepback: 'Stepback',
@@ -1814,6 +1814,12 @@ export default {
       left: 'Aller à gauche',
       right: 'Aller à droite',
       canvasAria: '1v1 sur demi-terrain. Débordez le défenseur, utilisez des techniques et tirez ou dunkez.',
+      between: 'Entre les jambes',
+      behind: 'Dans le dos',
+      hesitation: 'Hésitation',
+      pumpfake: 'Feinte de tir',
+      jumping: 'Défenseur en l’air',
+      recovering: 'Défenseur en récupération',
     },
   },
   hb: {

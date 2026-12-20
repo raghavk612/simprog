@@ -1765,9 +1765,9 @@ export default {
       goal: 'Segna 2 canestri in 4 possessi contro un difensore attivo.',
       move: 'Muovi',
       controls:
-        'WASD / frecce · 1 crossover · 2 giro · 3 stepback · Tieni premuto Spazio per tirare · E schiacciata',
+        'WASD / frecce · 1 cambio di mano · 2 giro · 3 passo indietro · 4 tra le gambe · 5 dietro la schiena · 6 esitazione · 7 finta di tiro · Tieni premuto Spazio per tirare · E schiacciata',
       touchHelp:
-        'Muoviti con il pad direzionale. Usa un’abilità per liberarti, poi tieni premuto Tira e rilascia nella zona verde.',
+        'Muoviti con il pad. Prova un cambio di mano, un giro, un passo indietro, un palleggio tra le gambe o dietro la schiena, un’esitazione o una finta di tiro per liberarti. Tieni premuto Tira e rilascia nella zona verde.',
       crossover: 'Crossover',
       spin: 'Giro',
       stepback: 'Stepback',
@@ -1792,6 +1792,12 @@ export default {
       left: 'Muoviti a sinistra',
       right: 'Muoviti a destra',
       canvasAria: '1v1 a metà campo. Supera il difensore, usa le abilità e tira o schiaccia.',
+      between: 'Tra le gambe',
+      behind: 'Dietro la schiena',
+      hesitation: 'Esitazione',
+      pumpfake: 'Finta di tiro',
+      jumping: 'Difensore in aria',
+      recovering: 'Difensore in recupero',
     },
   },
   hb: {

@@ -1557,8 +1557,10 @@ export default {
       how: 'Make 2 of 4 against a live defender.',
       goal: 'Make 2 of 4 against a live defender.',
       move: 'Move',
-      controls: 'WASD / arrows · 1 crossover · 2 spin · 3 stepback · Hold Space to shoot · E dunk',
-      touchHelp: 'Move with the pad. Use a skill to get open, then hold and release Shoot in the green zone.',
+      controls:
+        'WASD / arrows · 1 crossover · 2 spin · 3 stepback · 4 between legs · 5 behind back · 6 hesitation · 7 pump fake · Hold Space to shoot · E dunk',
+      touchHelp:
+        'Move with the pad. Try a crossover, spin, stepback, between legs, behind back, hesitation or pump fake to get open. Hold Shoot, then release in the green zone.',
       crossover: 'Crossover',
       spin: 'Spin',
       stepback: 'Stepback',
@@ -1583,6 +1585,12 @@ export default {
       left: 'Move left',
       right: 'Move right',
       canvasAria: 'Half-court 1v1. Move past the defender, use skills, and shoot or dunk.',
+      between: 'Between legs',
+      behind: 'Behind back',
+      hesitation: 'Hesitation',
+      pumpfake: 'Pump fake',
+      jumping: 'Defender airborne',
+      recovering: 'Defender recovering',
     },
   },
   hb: {

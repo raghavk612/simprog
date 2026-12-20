@@ -7,6 +7,7 @@ const MODAL = '#modal[open]',
   STAGE = `${MODAL} .duel-stage`,
   SAVE = 'kangs-three-season-v2',
   SHOTS = new URL('../../ui-shots/drill-duel/', import.meta.url);
+const MOVES = ['crossover', 'spin', 'stepback', 'between', 'behind', 'hesitation', 'pumpfake'];
 const week = saves => {
   const s = structuredClone(saves.pre);
   E.endBreak(s);
@@ -31,6 +32,8 @@ const state = page =>
       attempts: s.outcomes.length,
       skill: s.skill?.name,
       cooldowns: { ...s.cooldowns },
+      defenderY: window.__kangsStage.cast.defender.inner.position.y,
+      jump: s.defender.jump && { ...s.defender.jump },
     };
   });
 const capture = async (page, name) => {
@@ -64,7 +67,13 @@ async function open(page, h, phone) {
   });
   h.check(!layout.overflow, `court and controls have no horizontal overflow (${JSON.stringify(layout)})`);
   h.check(layout.width >= 260 && layout.height >= 200, 'the half court has usable room');
-  h.check(layout.controls === 9, 'four movement, three skill and two finish buttons are present');
+  h.check(layout.controls === 13, 'four movement, seven skill and two finish buttons are present');
+  h.check(
+    JSON.stringify(
+      await page.locator('[data-duel-skill]').evaluateAll(bs => bs.map(b => b.dataset.duelSkill)),
+    ) === JSON.stringify(MOVES),
+    'all seven moves appear in the advertised keyboard order',
+  );
   if (phone)
     h.check(!layout.tooSmall.length, `touch controls are at least 44px (${layout.tooSmall.join(', ')})`);
   h.check((await state(page)).clock === 20, 'the clock waits until the first input');
@@ -73,14 +82,88 @@ async function open(page, h, phone) {
     'the 3D court has its accessible description',
   );
 }
-async function holdTouch(page, h, selector, milliseconds) {
+async function touchTarget(page, h, selector) {
   const button = page.locator(selector);
   await button.scrollIntoViewIfNeeded();
-  const r = await button.boundingBox();
-  h.check(!!r, `the touch control exists (${selector})`);
+  const hit = await button.evaluate(el => {
+    const r = el.getBoundingClientRect(),
+      x = r.x + r.width / 2,
+      y = r.y + r.height / 2,
+      stack = document.elementsFromPoint(x, y),
+      describe = node => `${node.tagName.toLowerCase()}.${[...node.classList].join('.')}`;
+    return {
+      x: r.x,
+      y: r.y,
+      width: r.width,
+      height: r.height,
+      reachable: !!stack[0] && el.contains(stack[0]),
+      disabled: el.disabled,
+      stack: stack.slice(0, 5).map(describe),
+      touchAction: getComputedStyle(el).touchAction,
+    };
+  });
+  if (!hit.reachable || hit.disabled) {
+    await capture(page, 'phone-touch-intercepted');
+    throw Error(
+      `Touch target ${selector} is ${hit.disabled ? 'disabled' : 'intercepted'}: ${JSON.stringify(hit)}`,
+    );
+  }
+  h.check(true, `the touch center reaches ${selector}`);
+  return hit;
+}
+async function tapTouch(page, h, selector) {
+  await touchTarget(page, h, selector);
+  await page.tap(selector);
+}
+async function holdTouch(page, h, selector, milliseconds) {
+  const r = await touchTarget(page, h, selector);
   await h.touchPress(r.x + r.width / 2, r.y + r.height / 2, milliseconds);
 }
-async function resultAndClose(page, h, before, name) {
+async function move(page, h, name, touch = false) {
+  const before = await state(page),
+    selector = `[data-duel-skill="${name}"]`;
+  await page.waitForFunction(() => window.__kangsStage.duel.skill === null);
+  if (touch) {
+    h.log(`touch move: ${name}`);
+    await tapTouch(page, h, selector);
+  } else await page.keyboard.press(`Digit${MOVES.indexOf(name) + 1}`);
+  await page.waitForFunction(name => window.__kangsStage.duel.skill?.name === name, name);
+  h.check(
+    (await state(page)).cooldowns[name] > 0,
+    `${touch ? 'touch' : 'keyboard'} ${name} starts its own move and cooldown`,
+  );
+  await page.waitForFunction(name => document.querySelector(`[data-duel-skill="${name}"]`).disabled, name);
+  h.check(await page.locator('.duel-shoot').isDisabled(), 'shooting waits for the active move to finish');
+  if (name === 'pumpfake') {
+    await page.waitForFunction(baseline => {
+      const stage = window.__kangsStage;
+      return (
+        stage.duel.defender.jump?.reason === 'pumpfake' &&
+        stage.cast.defender.inner.position.y > baseline + 0.3
+      );
+    }, before.defenderY);
+    const faked = await state(page);
+    h.check(
+      faked.phase === 'play' && faked.attempts === before.attempts,
+      'the pump fake draws a visible jump without spending a shot',
+    );
+    await capture(page, touch ? 'phone-pumpfake' : 'laptop-pumpfake');
+  }
+  await page.waitForFunction(() => window.__kangsStage.duel.skill === null);
+  if (name === 'pumpfake') {
+    await page.waitForFunction(() => {
+      const j = window.__kangsStage.duel.defender.jump;
+      return j && j.age >= j.windup + j.flight;
+    });
+    h.check(
+      (await page.locator('.duel-pressure').textContent()).includes('recovering'),
+      'landing exposes the defender recovery window in the HUD',
+    );
+    await page.waitForFunction(() => window.__kangsStage.duel.defender.jump === null);
+  }
+  h.check((await state(page)).cooldowns[name] > 0, `${name} cannot be immediately repeated`);
+}
+async function resultAndClose(page, h, before, name, touch = false) {
   await page.waitForFunction(() => window.__kangsStage.duel.outcomes.length === 1, null, { timeout: 12000 });
   const result = await state(page);
   h.check(
@@ -93,7 +176,8 @@ async function resultAndClose(page, h, before, name) {
     'the result is announced',
   );
   await capture(page, `${name}-result`);
-  await page.click(`${MODAL} .duel-next`);
+  if (touch) await tapTouch(page, h, `${MODAL} .duel-next`);
+  else await page.click(`${MODAL} .duel-next`);
   await page.waitForSelector(`${STAGE}[data-duel-phase="play"]`);
   const reset = await state(page);
   h.check(
@@ -104,7 +188,8 @@ async function resultAndClose(page, h, before, name) {
   await page.evaluate(() => {
     window.__closedDuel = window.__kangsStage;
   });
-  await page.click(`${MODAL} [data-action="close"]`);
+  if (touch) await tapTouch(page, h, `${MODAL} [data-action="close"]`);
+  else await page.click(`${MODAL} [data-action="close"]`);
   await page.waitForFunction(
     () =>
       window.__closedDuel.dead &&
@@ -131,7 +216,7 @@ async function resultAndClose(page, h, before, name) {
 
 export const scenarios = [
   {
-    name: 'drill duel: laptop keyboard movement, skills, shot, next possession and disposal',
+    name: 'drill duel: seven keyboard moves, visible pump fake, shot, next possession and disposal',
     viewport: [1280, 800],
     save: week,
     settings: { graphics: 'medium' },
@@ -140,6 +225,8 @@ export const scenarios = [
       const before = await saved(page),
         initial = await state(page);
       await page.locator(STAGE).focus();
+      // The initial defender is in front and close enough to bite. Check the mesh rising as well as the rule state.
+      await move(page, h, 'pumpfake');
       await page.keyboard.down('KeyD');
       await page.waitForFunction(x => window.__kangsStage.duel.player.x > x + 3, initial.x);
       await page.keyboard.up('KeyD');
@@ -149,17 +236,7 @@ export const scenarios = [
         'holding D moves the actual player and starts the clock',
       );
       h.check(moved.defender.x > initial.defender.x + 0.5, 'the defender follows the drive');
-      await page.keyboard.press('Digit1');
-      await page.waitForFunction(() => window.__kangsStage.duel.skill?.name === 'crossover');
-      const crossed = await state(page);
-      h.check(crossed.cooldowns.crossover > 1, 'crossover starts a real cooldown');
-      await page.waitForFunction(() => document.querySelector('[data-duel-skill="crossover"]').disabled);
-      h.check(
-        await page.locator('[data-duel-skill="crossover"]').isDisabled(),
-        'the cooling skill button is disabled',
-      );
-      await page.keyboard.press('Digit1');
-      await page.waitForFunction(() => window.__kangsStage.duel.skill === null);
+      for (const name of MOVES.filter(name => name !== 'pumpfake')) await move(page, h, name);
       await capture(page, 'laptop-play');
       await page.keyboard.down('Space');
       await page.waitForSelector(`${STAGE}[data-duel-phase="charge"]`);
@@ -212,8 +289,70 @@ export const scenarios = [
       await resultAndClose(page, h, before, 'laptop-dunk');
     },
   },
+  ...['blocked', 'open'].map(kind => ({
+    name: `drill duel: ${kind === 'blocked' ? 'a nearby jumping defender physically blocks the ball' : 'a stepback creates an open green shot that scores'}`,
+    viewport: [1280, 800],
+    save: week,
+    settings: { graphics: 'medium' },
+    run: async (page, h) => {
+      await open(page, h, false);
+      const before = await saved(page),
+        groundedY = (await state(page)).defenderY;
+      await page.locator(STAGE).focus();
+      if (kind === 'open') await move(page, h, 'stepback');
+      await page.keyboard.down('Space');
+      // The same green release in both scenarios: separation, not a different release or a forced result, decides the contest.
+      await page.waitForFunction(() => window.__kangsStage.duel.charge >= 0.82);
+      await page.keyboard.up('Space');
+      await page.waitForFunction(() => window.__kangsStage.duel.attempt !== null);
+      const meter = await page.evaluate(() => window.__kangsStage.duel.attempt.meter);
+      h.check(meter >= 57 && meter <= 73, `the shot releases inside the green zone (${meter.toFixed(1)})`);
+      if (kind === 'blocked') {
+        await page.waitForFunction(() => !!window.__kangsStage.duel.attempt?.block);
+        const contact = await page.evaluate(() => {
+          const stage = window.__kangsStage,
+            a = stage.duel.attempt,
+            { ball, hand } = a.block;
+          return {
+            distance: Math.hypot(ball.x - hand.x, ball.y - hand.y, ball.z - hand.z),
+            jumping: stage.duel.defender.jump?.reason === 'shot',
+            lifted: stage.cast.defender.inner.position.y,
+            events: a.result.events.filter(e => e.type === 'block').length,
+          };
+        });
+        h.check(
+          contact.distance < 0.58 && contact.jumping,
+          'a jumping hand actually meets the ball before the block is awarded',
+        );
+        h.check(contact.lifted > groundedY + 0.3, 'the defender is visibly airborne at the block');
+        h.check(contact.events === 1, 'hand contact records exactly one deflection');
+        await capture(page, 'laptop-block-contact');
+      }
+      await page.waitForFunction(() => window.__kangsStage.duel.outcomes.length === 1, null, {
+        timeout: 12000,
+      });
+      const outcome = await page.evaluate(() => {
+        const s = window.__kangsStage.duel;
+        return {
+          made: s.made,
+          reason: s.result.reason,
+          blocked: !!s.attempt.block,
+          net: s.result.events.some(e => e.type === 'net'),
+        };
+      });
+      h.check(
+        kind === 'blocked'
+          ? outcome.made === 0 && outcome.reason === 'blocked' && outcome.blocked && !outcome.net
+          : outcome.made === 1 && !outcome.blocked && outcome.net,
+        kind === 'blocked'
+          ? 'the deflected ball misses and spends one possession'
+          : 'the open ball crosses the rim and scores once',
+      );
+      await resultAndClose(page, h, before, `laptop-${kind}`);
+    },
+  })),
   {
-    name: 'drill duel: 390px touch movement, spin, held shooting and clean close',
+    name: 'drill duel: 390px touch pad, all seven moves, held shooting and clean close',
     viewport: [390, 844],
     touch: true,
     save: week,
@@ -222,23 +361,52 @@ export const scenarios = [
       await open(page, h, true);
       const before = await saved(page),
         initial = await state(page);
-      h.log('starting held touch movement');
-      await holdTouch(page, h, '[data-duel-move="right"]', 550);
-      const moved = await state(page);
-      h.check(moved.x > initial.x + 2, 'holding the touch pad moves the player');
-      await page.tap('[data-duel-skill="spin"]');
-      await page.waitForFunction(() => window.__kangsStage.duel.cooldowns.spin > 0);
-      await page.waitForFunction(() => window.__kangsStage.duel.skill === null);
-      h.log('touch spin completed');
+      h.log('checking touch dunk range');
+      await tapTouch(page, h, '.duel-dunk');
       h.check(
-        (await state(page)).cooldowns.spin > 1,
-        'touch spin remains on cooldown after its motion finishes',
+        (await page.locator(`${MODAL} .drill-msg`).textContent()).includes('Get closer') &&
+          (await state(page)).attempts === 0,
+        'the touch dunk control explains its range instead of spending an invalid attempt',
       );
+      const strip = await page.locator('.duel-skills').boundingBox(),
+        scrollBefore = await page.locator('.duel-skills').evaluate(el => el.scrollLeft);
+      h.log('swiping the skill strip from a button');
+      await h.touchDrag(
+        [strip.x + strip.width - 48, strip.y + strip.height / 2],
+        [strip.x + 24, strip.y + strip.height / 2],
+      );
+      await page.waitForFunction(
+        before => document.querySelector('.duel-skills').scrollLeft > before + 40,
+        scrollBefore,
+        { timeout: 2000 },
+      );
+      h.check(
+        (await state(page)).clock === 20 && (await state(page)).skill == null,
+        'swiping across the skill buttons scrolls the strip without triggering a move',
+      );
+      await move(page, h, 'pumpfake', true);
+      h.log('starting held touch movement');
+      await holdTouch(page, h, '[data-duel-move="right"]', 350);
+      const moved = await state(page);
+      h.check(moved.x > initial.x + 1, 'holding the right touch pad moves the player');
+      for (const [direction, axis, sign] of [
+        ['left', 'x', -1],
+        ['down', 'z', 1],
+        ['up', 'z', -1],
+      ]) {
+        const from = await state(page);
+        await holdTouch(page, h, `[data-duel-move="${direction}"]`, 350);
+        h.check(
+          ((await state(page))[axis] - from[axis]) * sign > 0.7,
+          `the ${direction} touch pad moves in its advertised direction`,
+        );
+      }
+      for (const name of MOVES.filter(name => name !== 'pumpfake')) await move(page, h, name, true);
       await capture(page, 'phone-play');
       await holdTouch(page, h, '.duel-shoot', 650);
       await page.waitForFunction(() => ['shot', 'result'].includes(window.__kangsStage.duel.phase));
       h.check(true, 'a held finger and release launch a shot without scrolling the controls');
-      await resultAndClose(page, h, before, 'phone');
+      await resultAndClose(page, h, before, 'phone', true);
     },
   },
 ];

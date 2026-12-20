@@ -25,9 +25,11 @@ export const CLIP_SECONDS = 4.4; // one side's play; the run between plays happe
      4         version 3's movement exactly (the same seeded bodies: the play's key reads min(v, 3)); the pose says so
                (bodyVersion 4) and the gym's bodies keep to themselves: hands out of the head and torso, knees over the
                feet in a defensive stance, the dribbled ball clear of the legs, the heel lifting late in a stride
-               (src/motion.js; a play of version 1 to 3 is posed bit-identically as before) */
-export const MOTION_VERSION = 4;
-/* The version whose movement a play has (version 4 moves as version 3: only the pose changes). */
+               (src/motion.js; a play of version 1 to 3 is posed bit-identically as before)
+     5         version 4's simulation and ball flight, with a readable two-hand rim hang on made dunks and a live
+               courtside dunk camera. Earlier clips keep their original finish timing and camera selection. */
+export const MOTION_VERSION = 5;
+/* The version whose movement a play has (versions 4 and 5 move as version 3: only presentation changes). */
 const moveV = c => Math.min(c.v ?? 0, 3);
 export const SHOTS = {
   catch: { label: 'Catch-and-shoot three', three: true, base: -0.035, finish: [4.2, 5.5], arc: 3.8 },

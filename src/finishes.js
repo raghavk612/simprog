@@ -317,16 +317,16 @@ export function finishTimes(kind) {
 /* The dunker's drawn height above the play's jump (presentation): he rises `boost` higher so his hands reach over the
    rim, hangs on it for `hang` seconds (sagging a little), then falls under gravity from there. Returns {lift, land}: the
    height to add to the play's jump at tr seconds from the release, and when he lands (seconds from the release). */
-export function dunkLift(T, tr, { boost = 0.28, hang = 0.18 } = {}) {
+export function dunkLift(T, tr, { boost = 0.28, hang = 0.18, sag = 0.06, settle = hang } = {}) {
   const J = T.jump,
     playY = tr => Math.max(0, J - 0.5 * BALL.g * tr * tr),
     takeoffS = (T.takeoff - T.release) * S,
     top = J + boost,
-    hangY = top - 0.06,
+    hangY = top - sag,
     land = hang + Math.sqrt((2 * hangY) / BALL.g);
   let y;
   if (tr < 0) y = playY(tr) + boost * sm((tr - takeoffS) / -takeoffS);
-  else if (tr < hang) y = top - 0.06 * sm(tr / hang);
+  else if (tr < hang) y = top - sag * sm(tr / settle);
   else y = Math.max(0, hangY - 0.5 * BALL.g * (tr - hang) ** 2);
   return { lift: y - playY(tr), land };
 }
@@ -343,7 +343,17 @@ export function finishFrame(clip, time, me, playBall, release) {
     tr = time - T.release * S,
     dunk = kind === 'dunk' || kind === 'alley',
     hangs = dunk && clip.outcome !== 'block', // a blocked dunk never reaches the rim
-    DL = dunk ? dunkLift(T, tr, hangs ? {} : { hang: 0, boost: 0.18 }) : null,
+    // Only new made finishes get the longer grip. A missed or blocked dunk must not celebrate, and old replays
+    // retain their original timing. The release and the play's ball trajectory are untouched.
+    highlight = clip.v >= 5 && clip.outcome === 'made',
+    hang = highlight ? 0.34 : 0.18,
+    DL = dunk
+      ? dunkLift(
+          T,
+          tr,
+          hangs ? (highlight ? { hang, boost: 0.1, sag: 0.3, settle: 0.16 } : {}) : { hang: 0, boost: 0.18 },
+        )
+      : null,
     landS = dunk ? DL.land : F.landS,
     K = keysFor(clip.kind, kind, F, landS);
   // over once the follow-through has faded (fade below): a reaction (src/reactions.js) can take his arms from there
@@ -401,9 +411,9 @@ export function finishFrame(clip, time, me, playBall, release) {
           BALL.rim + 0.02,
           (h === 'R' ? -1 : 1) * 0.11 * Math.sign(rimX),
         ],
-        onRim = sm(tr / 0.06) * (1 - sm((tr - 0.18) / 0.08));
+        onRim = sm(tr / 0.06) * (1 - sm((tr - hang) / 0.08));
       p = mix(W(M([0, 2.3, 0.5])), rimFront, onRim);
-      w *= 1 - sm((tr - 0.24) / 0.3);
+      w *= 1 - sm((tr - (hang + 0.06)) / 0.3);
     } else if (role === 'R') p = W(M(track(K.follow, tr)));
     else if (spec.p) p = W(M(track(spec.p, tr)));
     if (!p) continue;

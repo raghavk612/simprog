@@ -13,6 +13,7 @@ import {
 } from '../src/director.js';
 import * as THREE from 'three';
 import { RIG, toGame } from '../src/broadcastRig.js';
+import { shotTiming, CLIP_SECONDS } from '../src/basketball.js';
 const V = a => ({ x: a[0], y: a[1], z: a[2] });
 test('director: the angles follow a possession, with close angles for jump shots and replays', () => {
   assert.equal(pickShot(0.1), 'wide');
@@ -50,6 +51,57 @@ test('director: angles come from the Spline rig, mirrored for the visitors, side
     assert.ok(toShooter[0] * toRim[0] + toShooter[1] * toRim[1] > 0, 'camera behind the shooter');
     assert.ok(Math.sign(r.target[0]) === dir, 'looks at the attacked rim');
   }
+});
+test('new live made dunks get a close camera through the rim grip, then return to tracking', () => {
+  for (const kind of ['dunk', 'alley'])
+    for (const team of ['home', 'away']) {
+      const release = shotTiming(kind).release,
+        clip = { kind, team, outcome: 'made', v: 5 };
+      for (const seconds of [-0.5, 0, 0.3, 0.85])
+        assert.equal(pickShot(release + seconds / CLIP_SECONDS, clip), 'dunkClose');
+      assert.equal(pickShot(release + 0.96 / CLIP_SECONDS, clip), 'track');
+      for (const v of [undefined, 1, 2, 3, 4])
+        assert.notEqual(pickShot(release, { ...clip, v }), 'dunkClose', 'old replay camera unchanged');
+      for (const outcome of ['miss', 'block', 'steal'])
+        assert.notEqual(pickShot(release, { ...clip, outcome }), 'dunkClose', 'no false highlight');
+      assert.equal(pickShot(release, { ...clip, replay: true }), 'replayClose');
+    }
+});
+test('dunk close camera holds the airborne player, rim and board on desktop and phone', () => {
+  for (const dir of [1, -1])
+    for (const aspect of [16 / 9, 390 / 550]) {
+      const focus = { x: 11.95 * dir, y: 1.2, z: 0.12 },
+        points = [
+          [focus.x, 0, focus.z],
+          [focus.x, 3.65, focus.z],
+          [RIM_X * dir, 3.28, 0],
+          [(RIM_X + 0.41) * dir, 4.28, 0.99],
+          [(RIM_X + 0.41) * dir, 4.28, -0.99],
+        ],
+        fit = frameShot(
+          'dunkClose',
+          dir,
+          focus,
+          { x: 0, z: 0 },
+          aspect,
+          points,
+          s => LENS[s] * (aspect < 0.8 ? 1.5 : 1),
+        ),
+        cam = new THREE.PerspectiveCamera(fit.fov, aspect, 0.1, 300);
+      assert.equal(fit.shot, 'dunkClose', 'the close angle can contain the entire finish');
+      cam.position.set(...fit.position);
+      cam.lookAt(...fit.target);
+      cam.updateMatrixWorld();
+      for (const p of points) {
+        const q = new THREE.Vector3(...p).project(cam);
+        assert.ok(
+          q.x >= SAFE.left - 0.03 &&
+            q.x <= SAFE.right + 0.03 &&
+            q.y >= SAFE.bottom - 0.03 &&
+            q.y <= SAFE.top + 0.03,
+        );
+      }
+    }
 });
 test('director: camera springs settle, never overshoot, and do not depend on frame rate', () => {
   const run = (fps, secs) => {

@@ -6,8 +6,8 @@ import * as L from '../scripts/motion-lib.mjs';
 // a spread of plays: every shot kind, each outcome, both teams (the full set is npm run motion:qa)
 const SAMPLE = L.clipSet().filter((_, i) => i % 23 === 0);
 
-test("motion version 4 is the current one: version 3's movement exactly, flagged for the body fixes the pose reads", () => {
-  assert.equal(B.MOTION_VERSION, 4);
+test("motion version 5 keeps version 4's simulation and version 3's movement; new finish timing is presentation only", () => {
+  assert.equal(B.MOTION_VERSION, 5);
   // every player and the ball where version 3 puts them (the seeded bodies too), and only the flag added, with the
   // changes of hands the ball makes (src/ballsim.js: the handler's body performs them, src/moves/stage.js)
   let changes = 0;
@@ -28,6 +28,12 @@ test("motion version 4 is the current one: version 3's movement exactly, flagged
     );
     changes += S4[0].changes.length;
     assert.equal(L.hashSamples(S4.map(({ bodyVersion, changes, ...p }) => p)), L.hashSamples(S3), id);
+    const withoutVersion = frames => frames.map(({ bodyVersion, ...p }) => p);
+    assert.equal(
+      L.hashSamples(withoutVersion(L.samples({ ...clip, v: 5 }))),
+      L.hashSamples(withoutVersion(S4)),
+      `${id}: v5 simulation unchanged`,
+    );
   }
   assert.ok(changes > 0, 'some of these plays change hands');
 });

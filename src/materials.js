@@ -3,6 +3,7 @@
 // generated here once, applied as bump detail in the shader with triplanar mapping on the model's rest pose, so it stays
 // glued to a moving, skinned body and needs no texture downloads. It fades out with distance, where it would only shimmer.
 import * as THREE from 'three';
+import { CLOTH, clothConstruction } from './clothSurface.js';
 
 /* ---------- tiling height maps (0..1 in the red channel) ---------- */
 const SIZE = 256;
@@ -51,7 +52,7 @@ export const MAPS = {
         0.3 * valueNoise(u * 16, v * 16, 16, 2) +
         0.15 * (1 - Math.pow(valueNoise(u * 128, v * 128, 128, 3), 0.35)),
     )),
-  // athletic mesh: staggered rows of round perforations
+  // Open athletic knit: staggered mesh holes between interlocked yarns, not uniformly stamped circular pits.
   mesh: () =>
     (cache.mesh ??= heightTexture((u, v) => {
       const rows = 24,
@@ -62,10 +63,17 @@ export const MAPS = {
       const dx = c - Math.floor(c) - 0.5,
         dy = r - row - 0.5,
         d = Math.hypot(dx * 1.15, dy);
-      return (
-        0.25 + 0.75 * Math.min(1, Math.max(0, (d - 0.17) / 0.12)) - 0.05 * valueNoise(u * 48, v * 48, 48, 4)
-      );
+      const hole = Math.min(1, Math.max(0, (d - 0.12) / 0.14)),
+        yarn = Math.sin(c * Math.PI * 4 + Math.sin(r * Math.PI * 2) * 0.7) * Math.cos(r * Math.PI * 4);
+      return 0.22 + 0.65 * hole + 0.075 * yarn - 0.035 * valueNoise(u * 48, v * 48, 48, 4);
     })),
+  rib: () =>
+    (cache.rib ??= heightTexture(
+      (u, v) =>
+        0.5 +
+        0.3 * Math.cos(u * Math.PI * 48) +
+        0.05 * Math.cos(v * Math.PI * 96 + Math.sin(u * Math.PI * 48)),
+    )),
   // pebbled leather: rounded bumps in a jittered grid
   pebble: () =>
     (cache.pebble ??= heightTexture((u, v) => {
@@ -471,7 +479,9 @@ function patch(
           '#include <color_fragment>',
           `#include <color_fragment>
  float kSkinGrain = kHeight(vKRest * 0.65, kNrm(vKRestN));
- diffuseColor.rgb *= mix(vec3(0.965, 0.95, 0.94), vec3(1.035, 1.03, 1.02), kSkinGrain);`,
+ float kPigment = kHeight(vKRest * 0.19 + vec3(0.23, 0.47, 0.11), kNrm(vKRestN));
+ diffuseColor.rgb *= mix(vec3(0.955, 0.93, 0.92), vec3(1.045, 1.035, 1.02), kPigment);
+ diffuseColor.rgb *= mix(vec3(0.975), vec3(1.025), kSkinGrain);`,
         )
         .replace(
           '#include <roughnessmap_fragment>',
@@ -627,20 +637,20 @@ export function skinMaterial(color, face = null) {
   return patch(
     new THREE.MeshPhysicalMaterial({
       color,
-      roughness: 0.6,
+      roughness: 0.57,
       ior: 1.4,
       specularIntensity: 1,
-      clearcoat: 0.035,
-      clearcoatRoughness: 0.5,
+      clearcoat: 0.055,
+      clearcoatRoughness: 0.42,
       name: 'skin',
     }),
     {
       map: MAPS.skin(),
       scale: 9,
-      bump: 0.18,
+      bump: 0.14,
       fadeFar: 7,
-      wrap: 0.28,
-      scatter: [0.75, 0.32, 0.22],
+      wrap: 0.24,
+      scatter: [0.7, 0.36, 0.26],
       face,
       cover: true,
       hands: true,
@@ -655,27 +665,29 @@ export const KIT_INFLATE = 0.012; // how far the jersey and shorts are pushed of
 export const PANEL_SIDE = 0.86; // the side panel: where the surface faces within about 30 degrees of straight out
 // Jersey and shorts: soft cloth sheen and the perforated athletic mesh.
 export function clothMaterial(color) {
-  return patch(
-    new THREE.MeshPhysicalMaterial({
-      color,
-      roughness: 0.86,
-      sheen: 0.2,
-      sheenRoughness: 0.8,
-      sheenColor: new THREE.Color(0.44, 0.43, 0.46),
-      specularIntensity: 0.2,
-      name: 'kit',
-    }),
-    {
-      map: MAPS.mesh(),
-      scale: 22,
-      bump: 0.18,
-      fadeFar: 3.2,
-      inflate: KIT_INFLATE,
-      print: true,
-      sway: true,
-      rim: true,
-      girth: true,
-    },
+  return clothConstruction(
+    patch(
+      new THREE.MeshPhysicalMaterial({
+        color,
+        roughness: CLOTH.roughness,
+        sheen: CLOTH.sheen,
+        sheenRoughness: 0.9,
+        sheenColor: new THREE.Color(0.32, 0.31, 0.34),
+        specularIntensity: 0.16,
+        name: 'kit',
+      }),
+      {
+        map: MAPS.mesh(),
+        scale: 14,
+        bump: 0.23,
+        fadeFar: 5.5,
+        inflate: KIT_INFLATE,
+        print: true,
+        sway: true,
+        rim: true,
+        girth: true,
+      },
+    ),
   );
 }
 // Shoes: mesh upper, reinforced heel and side panel, matte rubber below; coloured by zone from a colourway (src/kits.js)
@@ -777,17 +789,17 @@ export function hairMaterial(color, { skin = 0x6b4a33, style = null } = {}) {
   const m = patch(
     new THREE.MeshPhysicalMaterial({
       color,
-      roughness: 0.52,
-      anisotropy: 0.6,
+      roughness: 0.67,
+      anisotropy: 0.42,
       anisotropyRotation: Math.PI / 2,
-      specularIntensity: 0.5,
+      specularIntensity: 0.42,
       sheen: 0.08,
       sheenRoughness: 0.6,
       sheenColor: new THREE.Color(0.22, 0.19, 0.17),
       envMapIntensity: 0.4,
       name: 'hair',
     }),
-    { map: MAPS.strands(), scale: 14, bump: 0.8, fadeFar: 6, strands: true, hair: true },
+    { map: MAPS.strands(), scale: 14, bump: 0.5, fadeFar: 6, strands: true, hair: true },
   );
   const U = m.userData.hair;
   U.kHairSkin.value.set(skin);
@@ -813,7 +825,17 @@ export const fabricMaterial = (
       sheenColor: new THREE.Color(0.4, 0.4, 0.42),
       name: 'sleeve',
     }),
-    { map: MAPS.mesh(), scale: 30, bump: 0.15, fadeFar: 3, inflate, push, sway, cut, girth },
+    {
+      map: push ? MAPS.rib() : MAPS.mesh(),
+      scale: push ? 14 : 30,
+      bump: push ? 0.2 : 0.15,
+      fadeFar: push ? 5 : 3,
+      inflate,
+      push,
+      sway,
+      cut,
+      girth,
+    },
   );
 // Ball: pebbled orange leather.
 export function ballMaterial() {
@@ -951,8 +973,8 @@ export function faceFeatures(seed = 0, marks = FACE_MARKS, { facialHair = null }
     browUp: (r(1) - 0.5) * 3,
     spread: (r(2) - 0.5) * 2,
     mouthUp: (r(3) - 0.5) * 2,
-    browW: 6.4 + r(4) * 2.6, // fuller than before (5-7 mm)
-    browArch: 1.6 + r(12) * 2.4,
+    browW: 4.5 + r(4) * 2.2,
+    browArch: 1.3 + r(12) * 1.8,
     eyeW: 13.2 + r(5) * 1.4,
     lipFull: 0.9 + r(10) * 0.25,
     noseW: 0.92 + r(11) * 0.18,
@@ -1035,8 +1057,8 @@ export function faceTexture(
   const B = (dx, row, up, rx, ry, color, alpha, soft) =>
     blob(X(dx), Y(row, up), rx * mm, ry * mm, color, alpha, soft); // a blob placed in mm
   const { browUp, spread, mouthUp, browW, browArch, eyeW, iris, lipFull, noseW } = F;
-  const shadow = tone(0.42),
-    deep = tone(0.3),
+  const shadow = tone(0.54),
+    deep = tone(0.37),
     // facial hair and brows: the hair's own colour, a little lifted so it reads against the deepest skin
     hairC = new THREE.Color(hairColor).lerp(new THREE.Color(0x1a120d), 0.5),
     hairHex = hex(hairC);
@@ -1045,8 +1067,8 @@ export function faceTexture(
   x.save();
   x.translate(0, HH);
   for (const s of [-1, 1]) {
-    B(s * 31, M.eye, 5, 19, 9, deep, 0.55, 0.3);
-    B(s * 16, M.eye, 3, 7, 7, deep, 0.4, 0.3);
+    B(s * 31, M.eye, 5, 19, 9, deep, 0.35, 0.3);
+    B(s * 16, M.eye, 3, 7, 7, deep, 0.28, 0.3);
   } // under the brow shelf, into the sockets
   B(0, M.nose, 2, 13 * noseW, 7, deep, 0.55, 0.35); // under the nose tip and wings (kept narrow)
   B(0, M.mouth, mouthUp - 9, 17, 6, shadow, 0.5, 0.3); // under the lower lip, over the chin
@@ -1071,8 +1093,8 @@ export function faceTexture(
   // eye sockets: the shade under the brow shelf, a little deeper at the inner corner, and the lid crease
   for (const s of [-1, 1]) {
     const ex = s * (33 + spread);
-    B(ex * 0.96, M.eye, 3, 19, 11, shadow, 0.3, 0.2);
-    B(s * 17, M.eye, 1.5, 6.5, 8, deep, 0.22, 0.2);
+    B(ex * 0.96, M.eye, 3, 19, 11, shadow, 0.18, 0.2);
+    B(s * 17, M.eye, 1.5, 6.5, 8, deep, 0.15, 0.2);
     B(ex, M.eye, 7.4, 13, 2.8, deep, 0.2, 0.3); // the lid crease, above the open lid
   }
   // brows: full and dark, tapering toward the temple, with a soft edge and a hint of hairs along the top
@@ -1092,8 +1114,8 @@ export function faceTexture(
     x.restore();
   };
   for (const s of [-1, 1]) {
-    brow(s, 1.35, 0.28, hairHex);
-    brow(s, 1, 0.86, hairHex);
+    brow(s, 1.25, 0.2, hairHex);
+    brow(s, 1, 0.78, hairHex);
     x.save();
     x.strokeStyle = '#120c09';
     x.globalAlpha = 0.35;

@@ -4,6 +4,7 @@ import { getA11y } from './settings.js';
 import { play } from './audio.js';
 import { meterAt, sampleAt } from './shotphysics.js';
 import { shotFrame, RISE } from './drillshot.js';
+import { duelHandleFrame, duelDefenderFrame, duelDunkFrame, duelShotFrame } from './drillduelPose.js';
 import {
   createStage,
   buildGym,
@@ -14,7 +15,6 @@ import {
   whenFonts,
   reducedMotion,
   poseShot,
-  POSE,
   SKINS,
   GOLD,
   v3,
@@ -33,6 +33,7 @@ import {
   tryDunk,
   nextPossession,
   pressure,
+  defenderReach,
 } from './drillduel.js';
 
 const esc = s =>
@@ -52,7 +53,7 @@ const keysToMove = {
   KeyD: 'right',
   ArrowRight: 'right',
 };
-const keysToSkill = { Digit1: 'crossover', Digit2: 'spin', Digit3: 'stepback' };
+const keysToSkill = Object.fromEntries(Object.keys(SKILLS).map((name, i) => [`Digit${i + 1}`, name]));
 
 export function mountDuel(root, spec, onDone, kit) {
   const timers = kit.bag(),
@@ -76,14 +77,14 @@ export function mountDuel(root, spec, onDone, kit) {
             `<button type="button" class="secondary duel-direction duel-${dir}" data-duel-move="${dir}" aria-label="${words(dir)}">${arrow}</button>`,
         )
         .join('')}</div>
-      <div class="duel-actions">${Object.keys(SKILLS)
+      <div class="duel-actions"><div class="duel-skills">${Object.keys(SKILLS)
         .map(
           (skill, i) =>
             `<button type="button" class="secondary duel-skill" data-duel-skill="${skill}"><kbd>${i + 1}</kbd><span>${words(skill)}</span><small></small></button>`,
         )
         .join('')}
-        <button type="button" class="primary duel-shoot"><span>${words('shoot')}</span><kbd>Space</kbd></button>
-        <button type="button" class="secondary duel-dunk"><span>${words('dunk')}</span><kbd>E</kbd></button>
+        </div><div class="duel-finishes"><button type="button" class="primary duel-shoot"><span>${words('shoot')}</span><kbd>Space</kbd></button>
+        <button type="button" class="secondary duel-dunk"><span>${words('dunk')}</span><kbd>E</kbd></button></div>
       </div>
       <button type="button" class="primary duel-next" hidden>${words('next')}</button>
     </div>
@@ -118,7 +119,7 @@ export function mountDuel(root, spec, onDone, kit) {
     defenderRing = makeRing(S, 0xffffff, 0.45);
   ring.userData.set(1.08, 1.19);
   defenderRing.userData.set(1.08, 1.16);
-  S.camera.position.set(0, 26, 44);
+  S.camera.position.set(7.5, 23, 41);
   S.camera.lookAt(0, 3.2, 12);
   S.cast = { shooter, defender, ball };
   S.duel = state; // the same local state shown by the HUD, useful to the existing development scene inspector
@@ -147,7 +148,6 @@ export function mountDuel(root, spec, onDone, kit) {
     renderedOutcome = 0,
     lastStatus = '',
     lastAttempt = null,
-    flightLead = 0,
     eventIndex = 0,
     stride = 0,
     defenderStride = 0,
@@ -334,72 +334,38 @@ export function mountDuel(root, spec, onDone, kit) {
   S.canvas.style.touchAction = 'none';
   for (const button of [...el.directions, el.shoot]) button.style.touchAction = 'none';
 
+  const localVelocity = (p, yaw) => [
+    p.vx * Math.cos(yaw) - p.vz * Math.sin(yaw),
+    p.vx * Math.sin(yaw) + p.vz * Math.cos(yaw),
+  ];
   function drawDribble() {
     const p = state.player,
       speed = Math.hypot(p.vx, p.vz),
       baseYaw = Math.atan2(-p.x, -p.z),
-      sk = state.skill,
-      turn = sk?.name === 'spin' ? sk.side * Math.PI * 2 * smooth(sk.age / sk.duration) : 0,
-      yaw = baseYaw + turn,
-      bounce = Math.abs(Math.cos(dribbleTime * 7.4)),
-      hand = sk?.name === 'crossover' ? p.hand * (smooth(sk.age / sk.duration) * 2 - 1) : p.hand,
-      localX = -hand * 1.05,
-      localZ = 0.8,
-      f = shotFrame(-1, { crouch: 0.12, figure: !shooter.athlete });
-    f.held = false;
-    f.pivot = [0, 0, 0];
-    const swing = Math.sin(stride) * Math.min(0.42, speed / 18);
-    f.body = {
-      ...f.body,
-      plantShot: false,
-      lean: 0.12,
-      hip: [-0.22 + swing, -0.22 - swing],
-      knee: [0.44 + Math.max(0, -swing), 0.44 + Math.max(0, swing)],
-    };
-    const dribbling = {
-        p: [localX, -1.75 + bounce * 0.17, localZ],
-        pole: [Math.sign(localX) * 0.45, -0.8, 0.4],
-        flex: 0.2 - bounce * 0.2,
-        pron: 0,
-        grip: 0.22,
-        on: false,
-        pv: 0,
-      },
-      off = {
-        p: [-Math.sign(localX) * 0.9, -1.65, 0.3],
-        pole: [-Math.sign(localX) * 0.7, -0.6, 0.45],
-        flex: 0,
-        pron: 0,
-        grip: 0.18,
-        on: false,
-        pv: 0,
-      };
-    f.R = localX < 0 ? dribbling : off;
-    f.L = localX < 0 ? off : dribbling;
+      pose = duelHandleFrame({
+        time: dribbleTime,
+        stride,
+        speed,
+        hand: p.hand,
+        skill: state.skill,
+        velocity: localVelocity(p, baseYaw),
+      }),
+      yaw = baseYaw + pose.yaw;
     shooter.place(p.x, p.z, yaw);
-    poseShot(shooter, f, ball);
-    ball.position.set(
-      p.x + localX * Math.cos(yaw) + localZ * Math.sin(yaw),
-      0.42 + bounce * 2.8,
-      p.z - localX * Math.sin(yaw) + localZ * Math.cos(yaw),
-    );
+    poseShot(shooter, pose.frame, null);
+    shooter.root.localToWorld(ball.position.fromArray(pose.ball));
     ball.rotation.x = -dribbleTime * 5;
+    S.cast.handlePose = pose;
   }
   function drawDunk(a, held) {
-    const k = smooth(clamp(a.age / DUEL.dunkRelease, 0, 1)),
+    const pose = duelDunkFrame(a.age, a.releaseAt),
+      k = pose.approach,
       x = a.spot.x * (1 - k),
       z = a.spot.z + (1.15 - a.spot.z) * k,
-      yaw = Math.atan2(-a.spot.x, -a.spot.z),
-      progress = clamp(a.age / 0.94, 0, 1),
-      f = shotFrame(
-        held
-          ? Math.min(RISE - 1e-4, (a.age / DUEL.dunkRelease) * RISE)
-          : RISE + Math.max(0, a.age - DUEL.dunkRelease),
-        { c0: 0.6, figure: !shooter.athlete },
-      );
-    f.body.y = Math.sin(Math.PI * progress) * 3.1;
+      yaw = Math.atan2(-a.spot.x, -a.spot.z);
     shooter.place(x, z, yaw);
-    poseShot(shooter, f, ball);
+    poseShot(shooter, pose.frame, null);
+    if (held) shooter.root.localToWorld(ball.position.fromArray(pose.ball));
   }
   function drawAttempt(a, now) {
     const yaw = Math.atan2(-a.spot.x, -a.spot.z);
@@ -407,7 +373,7 @@ export function mountDuel(root, spec, onDone, kit) {
       if (a.kind === 'dunk') drawDunk(a, true);
       else {
         shooter.place(a.spot.x, a.spot.z, yaw);
-        poseShot(shooter, shotFrame(a.age, { c0: a.crouch, figure: !shooter.athlete }), ball);
+        poseShot(shooter, duelShotFrame(a.age, { c0: a.crouch, figure: !shooter.athlete }), ball);
       }
       return;
     }
@@ -417,32 +383,22 @@ export function mountDuel(root, spec, onDone, kit) {
       if (a.kind === 'dunk') drawDunk({ ...a, age: a.releaseAt }, true);
       else {
         shooter.place(a.spot.x, a.spot.z, yaw);
-        poseShot(shooter, shotFrame(RISE - 1e-4, { c0: a.crouch, figure: !shooter.athlete }), ball);
+        poseShot(shooter, duelShotFrame(RISE - 1e-4, { c0: a.crouch, figure: !shooter.athlete }), ball);
       }
-      flightLead = 0;
-      if (a.kind === 'shot') {
-        let best = Infinity;
-        for (let tt = 0; tt < 0.12; tt += 1 / 240) {
-          const q = sampleAt(a.result.path, tt),
-            dist = Math.hypot(q.x - ball.position.x, q.y - ball.position.y, q.z - ball.position.z);
-          if (dist < best) {
-            best = dist;
-            flightLead = tt;
-          }
-        }
-      }
-      const start = sampleAt(a.result.path, flightLead);
+      const start = sampleAt(a.result.path, 0);
       join.set(ball.position.x - start.x, ball.position.y - start.y, ball.position.z - start.z);
+      if (a.kind === 'shot') join.set(0, 0, 0);
     }
     if (a.kind === 'dunk') drawDunk(a, false);
     else {
       shooter.place(a.spot.x, a.spot.z, yaw);
-      poseShot(shooter, shotFrame(a.age, { c0: a.crouch, figure: !shooter.athlete }), ball);
+      poseShot(shooter, duelShotFrame(a.age, { c0: a.crouch, figure: !shooter.athlete }), ball);
     }
     const elapsed = Math.max(0, a.age - a.releaseAt),
-      flight = elapsed + flightLead,
+      flight = elapsed,
       q = sampleAt(a.result.path, Math.min(flight, a.result.flight)),
-      bridge = 1 - smooth(elapsed / (a.kind === 'dunk' ? 0.085 : 0.14));
+      bridge =
+        1 - smooth(elapsed / (a.block ? Math.max(a.block.t, 1 / 240) : a.kind === 'dunk' ? 0.085 : 0.14));
     ball.position.set(q.x + join.x * bridge, q.y + join.y * bridge, q.z + join.z * bridge);
     ball.rotation.x = -elapsed * 10;
     while (eventIndex < a.result.events.length && a.result.events[eventIndex].t <= flight) {
@@ -451,6 +407,9 @@ export function mountDuel(root, spec, onDone, kit) {
         play('swish');
         gym.net.kick(now, 1);
         if (a.kind === 'dunk' && !reduced) gym.rattle(now, 1.1);
+      } else if (ev.type === 'block') {
+        play('rim');
+        message('blocked');
       } else if (ev.type === 'rim' || ev.type === 'board') {
         play('rim');
         if (!reduced) gym.rattle(now, 0.6);
@@ -460,19 +419,20 @@ export function mountDuel(root, spec, onDone, kit) {
   function drawDefender() {
     const p = state.player,
       d = state.defender,
-      a = state.attempt,
-      contest =
-        (state.phase === 'shot' || state.phase === 'dunk') &&
-        a &&
-        a.age < a.releaseAt + 0.4 &&
-        Math.hypot(p.x - d.x, p.z - d.z) < 5,
-      step = Math.sin(defenderStride) * Math.min(0.22, Math.hypot(d.vx, d.vz) / 30),
-      pose = { ...(contest ? POSE.contest : POSE.stance) };
-    pose.hip = [pose.hip[0] + step, pose.hip[1] - step];
-    pose.knee = [pose.knee[0] + Math.max(0, -step), pose.knee[1] + Math.max(0, step)];
-    pose.y = contest ? Math.sin(clamp(a.age / (a.releaseAt + 0.4), 0, 1) * Math.PI) * 0.8 : 0;
-    defender.place(d.x, d.z, Math.atan2(p.x - d.x, p.z - d.z));
-    defender.pose(pose);
+      reach = defenderReach(state),
+      yaw = d.jump ? Math.atan2(d.jump.aim.x, d.jump.aim.z) : Math.atan2(p.x - d.x, p.z - d.z),
+      f = duelDefenderFrame({
+        reach,
+        stride: defenderStride,
+        speed: Math.hypot(d.vx, d.vz),
+        velocity: localVelocity(d, yaw),
+        yaw,
+        ball: ball.position,
+        jump: d.jump,
+      });
+    defender.place(d.x, d.z, yaw);
+    poseShot(defender, f, null);
+    S.cast.defenderReach = reach;
   }
   function hud() {
     const live = state.phase === 'play' || state.phase === 'charge',
@@ -483,7 +443,17 @@ export function mountDuel(root, spec, onDone, kit) {
     host.dataset.duelOpen = String(open);
     el.possession.textContent = t('drill.duel.possession', { n: state.possession + 1, total: DUEL.total });
     el.clock.textContent = t('drill.duel.clock', { seconds: Math.ceil(state.clock) });
-    el.pressure.textContent = t(open ? 'drill.duel.open' : 'drill.duel.guarded');
+    const reach = defenderReach(state);
+    host.dataset.duelDefender = reach.phase;
+    el.pressure.textContent = t(
+      reach.active
+        ? 'drill.duel.jumping'
+        : reach.phase === 'recovery'
+          ? 'drill.duel.recovering'
+          : open
+            ? 'drill.duel.open'
+            : 'drill.duel.guarded',
+    );
     el.pressure.classList.toggle('open', open);
     el.meter.classList.toggle('live', charging);
     el.meter.setAttribute('aria-valuenow', String(Math.round(meter)));
@@ -539,10 +509,10 @@ export function mountDuel(root, spec, onDone, kit) {
     // athletes to dots. This is direct navigation, with no orbit, shake or eased camera motion in reduced mode.
     const narrow = clamp((2.1 - S.size.w / S.size.h) / 0.8, 0, 1),
       cameraX = state.player.x * 0.62 * narrow;
-    S.camera.position.x = cameraX;
+    S.camera.position.x = cameraX + 7.5;
     S.camera.lookAt(cameraX, 3.2, 12);
-    stride += Math.hypot(state.player.vx, state.player.vz) * dt * 1.25;
-    defenderStride += Math.hypot(state.defender.vx, state.defender.vz) * dt * 1.35;
+    stride += Math.hypot(state.player.vx, state.player.vz) * dt * 2.34;
+    defenderStride += Math.hypot(state.defender.vx, state.defender.vz) * dt * 2.34;
     if (state.attempt) drawAttempt(state.attempt, now);
     else if (state.phase === 'charge') {
       shooter.place(state.player.x, state.player.z, Math.atan2(-state.player.x, -state.player.z));

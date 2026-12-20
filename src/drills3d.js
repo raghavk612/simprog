@@ -1263,8 +1263,9 @@ export function toAthlete(
   body.setLettering(String(number), name, numberBg, numberFg, jersey === PURPLE ? 'home' : null);
   body.root.traverse(o => {
     if (o.isMesh) {
-      o.userData.sharedGeometry = !!o.isSkinnedMesh;
-      o.castShadow = true;
+      // The imported body is shared; generated details such as the eyes belong to this stage.
+      o.userData.sharedGeometry = !!o.isSkinnedMesh && !o.userData.ownedGeometry;
+      // Keep each part's shadow policy: the eye surface deliberately has no separate shadow pass.
     }
   });
   // the size the drill athletes were tuned at (head joint, then at 0.875 of the height, plus 0.12); the head joint now sits
@@ -1572,7 +1573,16 @@ export function poseShot(rig, f, ball) {
         q = [0, 1, 2].map(i => k * p[i] + pv * (k * c[i] + p[i] - c[i] - k * p[i]) + o[i] * w);
       return out.set(anchor.x + q[0] * cy + q[2] * sy, anchor.y + q[1], anchor.z - q[0] * sy + q[2] * cy);
     };
-  if (f.held && ball) at(f.ball, ball.position);
+  const releaseOffset = f.releaseTarget
+    ? rig.root
+        .localToWorld(new THREE.Vector3().fromArray(f.releaseTarget))
+        .sub(at(f.releaseReference, new THREE.Vector3()))
+        .multiplyScalar(f.releaseWeight ?? 1)
+    : null;
+  if (f.held && ball) {
+    at(f.ball, ball.position);
+    if (releaseOffset) ball.position.add(releaseOffset);
+  }
   const A = rig.athlete;
   arms.forEach((a, j) => {
     const h = j ? f.L : f.R,
@@ -1591,7 +1601,17 @@ export function poseShot(rig, f, ball) {
       handWorld = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
     }
     at(h.p, _t, h.pv ?? 1);
-    if (handWorld && a.palmPoint && (h.contact ?? 0) > 0) {
+    if (releaseOffset) _t.add(releaseOffset);
+    if (h.palmWorld || h.palmTarget) {
+      // Handling and blocks specify the visible palm surface, in court or player ground coordinates.
+      // The old shooting-frame target remains unchanged when neither field is supplied.
+      const target = new THREE.Vector3();
+      if (h.palmWorld) target.fromArray(h.palmWorld);
+      else rig.root.localToWorld(target.fromArray(h.palmTarget));
+      if (handWorld && a.palmPoint)
+        target.sub(a.palmPoint.clone().multiplyScalar(a.palmScale).applyQuaternion(handWorld));
+      _t.lerp(target, h.targetWeight ?? 1);
+    } else if (handWorld && a.palmPoint && (h.contact ?? 0) > 0) {
       const offset = a.palmPoint.clone().multiplyScalar(a.palmScale).applyQuaternion(handWorld),
         correction = palmWorld
           .clone()
@@ -1658,7 +1678,12 @@ function plantShotFeet(rig, p) {
           .clone()
           .setX(side * half)
           .setZ(rest.ankle.z + side * hand * 0.14);
-      target.add(toe.clone().sub(toe.clone().applyQuaternion(q))).y += lift;
+      const step = p.feet?.[i];
+      if (step) {
+        q.setFromEuler(new THREE.Euler(step.roll || 0, side * 0.07, 0, 'YXZ'));
+        target.set(step.x, rest.ankle.y + step.y + lift, step.z);
+      }
+      target.add(toe.clone().sub(toe.clone().applyQuaternion(q))).y += step ? 0 : lift;
       return { target, q };
     });
   // The requested knee bend controls pelvis height; solve both legs to their own stationary ankle targets.

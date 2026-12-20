@@ -163,6 +163,12 @@ test('athlete maps: on Medium and High, the right skin size per level, none on L
   const mats = materials(body);
   const expect = level => {
     for (const [key, m] of mats) {
+      if (m.name === 'eye') {
+        assert.ok(m.map, 'the eyes retain their own small iris map');
+        assert.equal(m.normalMap, null, 'the eye surface does not sample the skin atlas');
+        assert.equal(m.aoMap, null, 'the eye surface does not sample the skin AO atlas');
+        continue;
+      }
       const atlas = ATLAS_OF[m.name];
       if (!mapsOn(level)) {
         assert.equal(m.normalMap, null, `${level}: no normal map on ${key}`);

@@ -2,6 +2,33 @@
 
 The brief is docs/MOTION-BRIEF.md. Decisions made without the owner are marked **Decision**.
 
+## December 2026: readable live dunk finishes (motion version 5)
+
+New plays are stamped `v: 5`. The simulation, seeded routes, ball flight, scoring and skill unlocks remain identical to
+version 4. Successful dunk and alley-oop plays in Auto use a courtside three-quarter camera from gather through
+landing, with a brief push-in and a return to tracking. Manual cameras and reduced motion retain their existing behavior.
+The dunker's hands grip the ring for 0.34 seconds while the torso settles beneath it, leaving room to extend the arms;
+the feet land before the clip ends. Failed dunks retain their previous timing. Versions 1–4 retain the original
+suspension and camera selection, with numerical regression checks for the old suspension curve.
+
+`scripts/dunk-shots.mjs` steps the actual live renderer and checks home and away finishes on desktop and phone: camera
+entry/return, full two-hand grip, visible head, airborne torso and completed landing. It saves twelve real frames in
+`ui-shots/live-dunks/` and rejects a stalled or hidden scene instead of accepting a stale screenshot. Shared appearance
+changes are documented separately in `docs/player-realism.md`; 1v1 practice uses its own controller and pose functions.
+
+Compatibility was checked against clean commit `29dbf62` using identical inputs: 936 combinations plus 96 generated
+engine clips, sampled at 60 Hz (265 frames per clip). Versions 1–4 produced **zero hash differences and zero exact
+serialized-frame differences** across 1,093,920 paired frames. Version 5 versus version 4 also produced zero physics
+hash differences across 273,480 paired frames after excluding the expected `bodyVersion` presentation label.
+
+The optional `motion:qa` command reports **93 pre-existing engine-baseline mismatches** on both clean `29dbf62` and
+this change, with exactly the same clip IDs: 92 differ in versions 1–3 and one differs only in version 3. All 936
+combination cases and current physical-limit checks pass. The frozen baseline (last updated in `e4b55eb`, November 28)
+stores hashes and anchors, not clip inputs; `engineClips()` regenerates those inputs from the current engine and snapshot
+while reusing seed/index IDs. Later engine rules and the `fadb641` snapshot refresh changed what those IDs describe.
+For example, the frozen first engine clip's anchors describe a roll, while its current input is an open catch-and-shoot
+on the opposite lane. This is fixture-input drift, not an old-physics change. The frozen baseline was left unchanged.
+
 ## Setup
 
 - Branch: `polish-pass` (the realism and polish work), as the brief says; no new branch.
