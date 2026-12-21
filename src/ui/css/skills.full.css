@@ -6,7 +6,10 @@
    arithmetic on two lengths, a move's height (--st-h) and a path's (--st-p). Whatever sits y above the base plate is
    moved right by y × --slant, with the `translate` property, so the hover lift and the celebration, which animate
    `transform`, play on top of it untouched. A path is also skewed at the angle, so the three paths of a lane are one
-   straight line through its moves; the lane's tinted band is a ::before skewed the same way.
+   straight line through its moves. The lane's tinted band is a ::before cut to a slant whose top is --st-lean right of
+   its foot: the same length the heading and the moves are moved by, so they stay inside the band even where a browser
+   works the lengths out short of the lane's real height (Safari 27 did, by about a quarter, and the names stood over the
+   lane before theirs). Skewing the band by the angle instead leant it by the lane's real height, not by --st-lean.
 
    On a window 1180 px wide or wider the page is as tall as the window: the tree and the panel both run down to its
    foot, the base plate is as wide as the tree, and the lanes take the height the base plate leaves. A move is a slab
@@ -39,9 +42,11 @@
 }
 :root[data-mode='full'] .st-lane:nth-child(1 of .st-lane)::before {
   left: calc(-2 * var(--st-lean));
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--st-lean)) 100%, 0 100%);
 }
 :root[data-mode='full'] .st-lane:nth-last-child(1 of .st-lane)::before {
   right: calc(-2 * var(--st-lean));
+  clip-path: polygon(var(--st-lean) 0, 100% 0, 100% 100%, 0 100%);
 }
 :root[data-mode='full'] .st-base {
   margin-right: calc(-1 * var(--st-lean));
@@ -55,12 +60,11 @@
 :root[data-mode='full'] .st-lane::before {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: 0 calc(-1 * var(--st-lean)) 0 0; /* the lane and its lean: the band's top runs from --st-lean to its end */
   z-index: -1;
   border-top: 4px solid var(--br-text);
   background: color-mix(in srgb, var(--br-text) 11%, transparent);
-  transform: skewX(calc(-1 * atan(var(--slant))));
-  transform-origin: 0 100%;
+  clip-path: polygon(var(--st-lean) 0, 100% 0, calc(100% - var(--st-lean)) 100%, 0 100%);
 }
 :root[data-mode='full'].a11y-high-contrast .st-lane::before {
   background: none;

@@ -58,6 +58,7 @@ function measure() {
     lanes: all('.st-lane').map(lane => ({
       branch: lane.dataset.branch,
       box: box(lane),
+      lean: parseFloat(getComputedStyle(lane).getPropertyValue('--st-lean')), // how far right its band's top is
       head: box(lane.querySelector('.st-lane-head h3')),
       heading: box(lane.querySelector('.st-lane-head')),
       hint: box(lane.querySelector('.st-lane-head p')),
@@ -130,9 +131,10 @@ async function sharedChecks(page, h, open = true) {
       `${lane.branch}: the lane leans right at --slant (${lean.toFixed(3)}, wanted ${SLANT})`,
     );
     h.check(above(lane.head, last), `${lane.branch}: the lane's name is above its moves`);
-    // The lane's band is skewed from its foot, so its left edge at a height y is (foot − y) × --slant right of the
-    // lane's box. A word that starts left of that is drawn over the lane before it.
-    const bandLeft = y => lane.box.left + (lane.box.bottom - y) * SLANT;
+    // The lane's band is cut from its foot to --st-lean right at its top, so its left edge at a height y is that share
+    // of the lean right of the lane's box. A word that starts left of that is drawn over the lane before it.
+    const bandLeft = y =>
+      lane.box.left + (lane.lean * (lane.box.bottom - y)) / (lane.box.bottom - lane.box.top);
     const outside = lane.words.filter(w => w.left < bandLeft(w.top) + WORDS_INSET_PX);
     h.check(
       lane.words.length === 2 && outside.length === 0,
