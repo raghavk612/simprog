@@ -38,9 +38,9 @@
   top: calc(100% + 3px);
   bottom: auto;
 }
-/* the venue's tag starts under the taller foul plates */
+/* the venue's tag starts under the taller foul plates, at any text size (the bug and the plates grow with it) */
 :root[data-mode='full'].demo-on body.live-match .game-arena .arena-top {
-  top: 114px;
+  top: calc(33px + 81px * var(--ts, 1) * var(--ls, 1));
 }
 
 /* ---- The gym's own lines ---- */

@@ -2,7 +2,8 @@
    guideMode). The full guide's card is older: its layout is in style.css and its parts in theme.css.
 
    Compact is the chapter's title with its number, the talk clock, the size toggle, one thing to do (the close finish's
-   next action, or the chapter's own buttons), Back and Next, and in the close finish what the timeout changed.
+   next action, or the chapter's own buttons), Back and Next, and in the close finish what the timeout changed. (The
+   full guide's toggle is one of its foot's text buttons.)
 
    In the live game it is part of the game's layout (demo.js placeGuide), and its place comes from the screen as
    measured, following the live game's own breakpoint (760px, style.css), not the layout mode:
@@ -70,13 +71,6 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* the full guide's toggle is one of its foot's text buttons */
-.demo-foot .demo-size {
-  display: inline;
-  width: auto;
-  height: auto;
-  border: 0;
-}
 .demo-guide.compact .demo-next-action {
   margin: 6px 0;
   padding: 5px 8px;
@@ -112,10 +106,12 @@
    On the pages the compact guide stands at the bottom left. The bottom right, where the full guide stands, is where a
    page keeps its way forward and its buy or unlock button (Tip off, Prep's next step, the Skill tree's "Hold to
    unlock"): measured on every chapter's and topic part's page at 1366x768 and 1440x900, the compact guide covers no
-   purple button from the bottom left and one on four pages from the bottom right. Before tip-off the full guide
+   purple button from the bottom left and one on four pages from the bottom right. Home, the section hubs and Overview
+   are the exception: the hubs' panels fill the page and the first one's caption, with Home's next step, is at the
+   bottom left, as Overview's next step is, so there it keeps the full guide's corner. Before tip-off the full guide
    stands at the bottom left too, clear of the game plan's plates and Tip off. */
 @media (min-width: 761px) {
-  body:not(.live-match) .demo-guide.compact {
+  body:not(.live-match, [data-view^='hub'], [data-view='home']) .demo-guide.compact {
     inset: auto auto 20px 20px;
   }
   body[data-view='game']:not(.live-match) .demo-guide.full {

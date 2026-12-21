@@ -67,7 +67,9 @@ write templates over as many lines as you like. Put text from the save or the da
 | `titlePad.js`          | the title menu's arrow keys and controller (Gamepad API)                           |
 | `lessons.js`           | the assistant coach's lessons as data (`LESSONS`), progress, levels; no DOM        |
 | `tutorial.js`          | shows the lessons: cards, ring, Got it / Hide tips / Show me, holding play         |
-| `demo.js`              | the judge demo's guide; its chapters, topic links, talk clock and the close finish's next action are `demoPlan.js` |
+| `demo.js`              | the judge demo's guide; its chapters, topic links, talk clock, sizes and the close finish's next action are `demoPlan.js` |
+| `css/demo.css`         | the guide's compact form and where it stands in the live game (beside the score bug; a phone's strip)             |
+| `css/demo.full.css`    | the demo's larger type on the live game's score bug and sideline (`html.demo-on`), a laptop only                   |
 | `handbook.js`          | Help                                                                               |
 | `dialogs.js`           | the dialog (a phone's bottom sheet too), Settings, credits; re-exports confirm     |
 | `css/dialogs.css`      | the sheet every dialog is, its tabs, Settings and Help                             |

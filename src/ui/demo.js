@@ -457,13 +457,16 @@ const DEMO_CLASS = 'demo-on',
   DOCK_HEIGHT = '--demo-dock-h';
 const isLive = () => document.body.classList.contains('live-match');
 /* The size toggle (its button, or G): the other form, where the presenter is. Only the guide is drawn again, so a
-   play on the court, an open drawer and the page's scroll are left as they are. */
+   play on the court, an open drawer and the page's scroll are left as they are. The keyboard's focus stays on the
+   toggle when it was in the guide; pressed with G from the page, it stays on the page (Space is still Next play). */
 export function demoSize() {
   if (!demo || demo.hidden) return;
+  const old = app.querySelector('.demo-guide'),
+    focused = !!old?.contains(document.activeElement);
   demo.size = guideToggled(demo.size, isLive());
-  app.querySelector('.demo-guide')?.remove();
+  old?.remove();
   renderDemoGuide();
-  app.querySelector('.demo-guide [data-action="demo-size"]')?.focus({ preventScroll: true });
+  if (focused) app.querySelector('.demo-guide [data-action="demo-size"]')?.focus({ preventScroll: true });
 }
 /* Where the guide's element goes. In the live game the compact guide and the hidden guide's button are part of the
    game's layout, after the court: css/demo.css sets them beside the score bug on a laptop and as a strip between the
