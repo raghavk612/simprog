@@ -5,12 +5,25 @@ const LAPTOP = [1280, 800],
   DESKTOP = [1440, 900],
   WIDE = [2880, 1330],
   TABLET = [820, 1180];
+// windows people really use, short and tall (a short one leaves the lanes their least room, a tall one their most)
+const COMMON_WINDOWS = [
+  [1180, 700],
+  [1280, 720],
+  [1366, 768],
+  [1536, 864],
+  [1680, 1050],
+  [1920, 1080],
+  [1280, 1024],
+  [1440, 1300],
+  [2560, 1440],
+];
 const MIN_TEXT_PX = 12;
 const SAME_PX = 1; // two edges this close are one edge (sub-pixel rounding)
 const BRANCHES = ['shooter', 'slasher', 'post'];
 const BASICS = 5;
 const SLANT = 0.2126; // --slant in theme.css: tan 12°
 const SLANT_SLACK = 0.02; // the lean is the one angle, to within a pixel or two over a lane's height
+const WORDS_INSET_PX = 4; // how far inside its lane's slanted band a heading's words start
 
 // ---- In the page ----
 
@@ -48,6 +61,12 @@ function measure() {
       head: box(lane.querySelector('.st-lane-head h3')),
       heading: box(lane.querySelector('.st-lane-head')),
       hint: box(lane.querySelector('.st-lane-head p')),
+      // the heading's words as drawn (a Range round each line's text, not its block, which runs the lane's width)
+      words: [...lane.querySelectorAll('.st-lane-head :is(h3, p)')].map(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return box(range);
+      }),
       stack: box(lane.querySelector('.st-moves')),
       top: all('.st-node, .st-soon', lane)
         .map(box)
@@ -111,6 +130,14 @@ async function sharedChecks(page, h, open = true) {
       `${lane.branch}: the lane leans right at --slant (${lean.toFixed(3)}, wanted ${SLANT})`,
     );
     h.check(above(lane.head, last), `${lane.branch}: the lane's name is above its moves`);
+    // The lane's band is skewed from its foot, so its left edge at a height y is (foot − y) × --slant right of the
+    // lane's box. A word that starts left of that is drawn over the lane before it.
+    const bandLeft = y => lane.box.left + (lane.box.bottom - y) * SLANT;
+    const outside = lane.words.filter(w => w.left < bandLeft(w.top) + WORDS_INSET_PX);
+    h.check(
+      lane.words.length === 2 && outside.length === 0,
+      `${lane.branch}: its name and hint start inside its own band (${lane.words.map(w => `${Math.round(w.left)} vs ${Math.round(bandLeft(w.top))}`)})`,
+    );
     if (m.window[0] >= 1180) {
       const gap = lane.top.top - lane.hint.bottom;
       h.check(
@@ -205,6 +232,22 @@ export const scenarios = [
       await sharedChecks(page, h, false);
     },
   })),
+  {
+    name: 'skills layout: on common laptop and desktop windows each lane heading stays inside its own band',
+    viewport: [1440, 900],
+    save: 'mid',
+    settings: { graphics: 'low', reducedMotion: true },
+    run: async (page, h) => {
+      await sharedChecks(page, h);
+      for (const [width, height] of COMMON_WINDOWS) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(
+          () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        );
+        await sharedChecks(page, h, false);
+      }
+    },
+  },
   {
     name: 'skills layout: tablet 820×1180: the same leaning lanes on the base plate, the panel under the tree',
     viewport: TABLET,
