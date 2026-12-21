@@ -285,5 +285,5 @@ test('outside the demo: no new controls, and the new keys do nothing', () => {
   assert.match(demo, /const inClose = \(\) => !!demo && CHAPTERS\[demo\.step\]\.id === 'close';/);
   assert.match(demo, /export const demoHoldsResult = \(\) => inClose\(\);/);
   // and "Why that shot?" marks rows only from what the demo's guide recorded (null outside it)
-  assert.match(demo, /const d = demo\?\.close\.decision/);
+  assert.match(demo, /const d = demo \? notes\(\)\.decision : null;/);
 });

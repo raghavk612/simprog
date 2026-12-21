@@ -47,10 +47,10 @@ const at = id => CHAPTERS.findIndex(c => c.id === id);
 export let demo = null;
 let realState = null,
   ticker = 0;
-// The close finish, since the demo landed in it: `advised` once a piece of the assistant's advice is taken, `before`
-// the system and tempo before it, `decision` the huddle's message and its game, `facts` what the timeout changed
-// (demoPlan.js decisionFacts).
-const freshClose = () => ({ advised: false, before: null, decision: null, facts: [] });
+// What the close finish's guide keeps about one game (`game`: its match's seedStart): `advised` once a piece of the
+// assistant's advice is taken, `before` the system and tempo before it, `decision` the huddle's message, `facts` what
+// the timeout changed (demoPlan.js decisionFacts). A landing starts it afresh, and so does another game on screen.
+const freshClose = (game = null) => ({ game, advised: false, before: null, decision: null, facts: [] });
 // A page closed or reloaded in the demo after a toggle: the player's own settings come back on the next start.
 const storage = () => {
   try {
@@ -283,10 +283,16 @@ const closeOnScreen = () => inClose() && view === 'game' && !!(state?.match || u
 /* While the demo is in the close finish a finished game's result waits (playback.js syncPresentation): the last play
    and "Why that shot?" stay on screen until the presenter presses Next, whose chapter opens it (demoGo). */
 export const demoHoldsResult = () => inClose();
+// The notes of the game on screen (the live one, or the one whose last play is still drawn).
+function notes() {
+  const game = (state?.match || ui.closingMatch)?.seedStart ?? null;
+  if (demo.close.game !== game) demo.close = freshClose(game);
+  return demo.close;
+}
 const planNow = () => ({ tactic: state.match.tactic, pace: state.match.pace });
 const factsNow = (message, preview) =>
   decisionFacts({
-    before: demo.close.before ?? planNow(),
+    before: notes().before ?? planNow(),
     after: planNow(),
     message,
     preview,
@@ -295,24 +301,25 @@ const factsNow = (message, preview) =>
 /* One of the assistant's adjustments was applied in a timeout (playback.js adviceTap); `was`: the plan before it. */
 export function demoAdviceTaken(was) {
   if (!demo || !state?.match || !was) return;
-  demo.close.before ??= was;
-  demo.close.advised = true;
-  demo.close.facts = factsNow(null, null);
+  const n = notes();
+  n.before ??= was;
+  n.advised = true;
+  n.facts = factsNow(null, null);
 }
 /* A huddle message is about to be given (actions.js huddle, before engine.js timeout): the rotation's energy and
    morale are read now, so the guide can say what the message moved. */
 export function demoHuddlePicked(message) {
   if (!demo || !state?.match) return;
-  demo.close.facts = factsNow(message, E.huddlePreview(state));
-  demo.close.decision = { message, game: state.match.seedStart };
-  demo.close.before = null; // a later timeout is told from the plan as it then stands
+  const n = notes();
+  n.facts = factsNow(message, E.huddlePreview(state));
+  n.decision = { message };
+  n.before = null; // a later timeout is told from the plan as it then stands
 }
 /* What "Why that shot?" marks on a play: the rows the timeout of this game moved (demoPlan.js whyMarks), and the
    message that moved them. Null outside the demo and for another game's plays. */
 export function demoWhy(clip) {
-  const d = demo?.close.decision,
-    m = state?.match || ui.closingMatch;
-  return d && m?.seedStart === d.game ? { ...whyMarks(clip, d, state.difficulty), message: d.message } : null;
+  const d = demo ? notes().decision : null;
+  return d ? { ...whyMarks(clip, d, state.difficulty), message: d.message } : null;
 }
 // The names a row of what the timeout changed carries, in the coach's language, and its numbers in the locale's form.
 function factText(x) {
@@ -358,7 +365,7 @@ const STEP_UI = {
 const stepNow = () =>
   closeStep(state, {
     huddle: modal.open && !!modal.querySelector('.huddle'),
-    advised: demo.close.advised,
+    advised: notes().advised,
     held: !state.match && !!ui.closingMatch,
     why: whyOpen,
   });
@@ -490,7 +497,7 @@ export function renderDemoGuide() {
   const c = clockParts(),
     title = n => t(`demo.ch.${CHAPTERS[n].id}.title`),
     // the close finish with its game on screen: the next action and what the timeout changed, in the words' place
-    close = closeOnScreen() ? nextActionHtml(stepNow()) + decisionHtml(demo.close.facts) : '';
+    close = closeOnScreen() ? nextActionHtml(stepNow()) + decisionHtml(notes().facts) : '';
   el.innerHTML = html`
     <div class="demo-head">
       <span class="eyebrow">${esc(t('demo.kicker', { n: i + 1, total, time: slotText(i) }))}</span>
