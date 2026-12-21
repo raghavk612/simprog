@@ -38,6 +38,7 @@ import {
   restartDemo,
   restartClock,
   showDemoGuide,
+  demoSize,
 } from './demo.js';
 import {
   showEvent,
@@ -191,6 +192,7 @@ const ACTIONS = {
   'demo-exit': click(() => exitDemo()),
   'demo-hide': click(() => showDemoGuide(false)),
   'demo-show': click(() => showDemoGuide(true)),
+  'demo-size': click(() => demoSize()),
   'demo-jump': click(() => demoJump()),
   'demo-close': click(() => demoClose()),
   'demo-go': click(el => demoGo(+el.dataset.step)),

@@ -1,0 +1,229 @@
+/* The judge demo's guide in its compact form, and where the guide stands in the live game (ui/demo.js; demoPlan.js
+   guideMode). The full guide's card is older: its layout is in style.css and its parts in theme.css.
+
+   Compact is the chapter's title with its number, the talk clock, the size toggle, one thing to do (the close finish's
+   next action, or the chapter's own buttons), Back and Next, and in the close finish what the timeout changed.
+
+   In the live game it is part of the game's layout (demo.js placeGuide), and its place comes from the screen as
+   measured, following the live game's own breakpoint (760px, style.css), not the layout mode:
+   - from 1280px wide it stands in the score bug's band, left of the bug, over the stands: the bug is 700px wide and
+     centred, so the room beside it is half the width less 350px, less the 20px margin and a 12px gap. The venue's tag
+     moves right by as much, and notifications show under the bug instead of in the corner the guide stands in;
+   - narrower, it stands under that band at the left edge, where the full guide stood, a third of its height;
+   - on a phone it is a strip in the page's flow between the court and the sideline. The court gives up the strip's
+     height (--demo-dock-h, measured by demo.js), so the sideline's controls stay where they were, and nothing is
+     covered at any scroll position. */
+.demo-guide.compact {
+  width: 320px;
+  padding: 10px 12px;
+}
+.demo-guide.compact .demo-head {
+  gap: 8px;
+}
+.demo-guide.compact h3 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.demo-n {
+  margin-right: 4px;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.demo-guide.compact .demo-clock {
+  flex: none;
+}
+/* "press to start" is the clock's label and tooltip here; the warning and "Time" still show */
+.demo-guide.compact .demo-clock[data-phase='idle'] .demo-clock-note {
+  display: none;
+}
+.demo-size {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.demo-size:hover {
+  color: var(--ink);
+  border-color: var(--accent-ink);
+}
+.demo-size svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* the full guide's toggle is one of its foot's text buttons */
+.demo-foot .demo-size {
+  display: inline;
+  width: auto;
+  height: auto;
+  border: 0;
+}
+.demo-guide.compact .demo-next-action {
+  margin: 6px 0;
+  padding: 5px 8px;
+}
+.demo-guide.compact .demo-next-do {
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+.demo-guide.compact .demo-actions {
+  margin: 6px 0;
+}
+.demo-guide.compact .demo-nav {
+  flex-wrap: nowrap;
+  margin: 6px 0 0;
+}
+.demo-guide.compact .demo-decision {
+  margin: 8px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.demo-guide.compact .demo-decision li {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.3;
+}
+/* The hidden guide is its one button: the rest of its box lets the page through. */
+.demo-guide.collapsed {
+  pointer-events: none;
+}
+.demo-guide.collapsed > * {
+  pointer-events: auto;
+}
+
+/* ---- Wider than a phone ----
+   On the pages the compact guide stands at the bottom left. The bottom right, where the full guide stands, is where a
+   page keeps its way forward and its buy or unlock button (Tip off, Prep's next step, the Skill tree's "Hold to
+   unlock"): measured on every chapter's and topic part's page at 1366x768 and 1440x900, the compact guide covers no
+   purple button from the bottom left and one on four pages from the bottom right. Before tip-off the full guide
+   stands at the bottom left too, clear of the game plan's plates and Tip off. */
+@media (min-width: 761px) {
+  body:not(.live-match) .demo-guide.compact {
+    inset: auto auto 20px 20px;
+  }
+  body[data-view='game']:not(.live-match) .demo-guide.full {
+    left: 20px;
+    right: auto;
+  }
+  .live-match .game-layout > .demo-guide.compact {
+    position: absolute;
+    inset: 106px auto auto 20px;
+  }
+}
+@media (min-width: 1280px) {
+  .live-match .game-layout > .demo-guide.compact {
+    top: 6px;
+    width: min(360px, calc(50% - 382px));
+  }
+  :root[data-demo-guide='compact'] body.live-match .game-arena .arena-top {
+    left: calc(min(360px, 50% - 382px) + 32px);
+  }
+  :root.demo-on body.live-match #toast {
+    top: 164px;
+    left: calc(50% - min(calc(360px * var(--ts, 1)), calc(100vw - 48px)) / 2);
+  }
+}
+
+/* ---- A phone ---- */
+@media (max-width: 760px) {
+  /* on the pages the compact guide keeps the bottom sheet's place, with nothing to scroll */
+  .tutorial.demo-guide.compact {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 6px 12px;
+  }
+  .tutorial.demo-guide.compact > :is(.demo-head, .demo-decision) {
+    grid-column: 1 / -1;
+  }
+  .tutorial.demo-guide.compact > :is(.demo-next-action, .demo-actions) {
+    grid-column: 1;
+    margin: 0;
+  }
+  .tutorial.demo-guide.compact > .demo-nav {
+    grid-column: 2;
+    position: static;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  /* with nothing to do beside them, Back and Next take the row */
+  .tutorial.demo-guide.compact > .demo-head + .demo-nav {
+    grid-column: 1 / -1;
+  }
+  /* the gold edge and the key say it is the next action: its label is for screen readers here */
+  .tutorial.demo-guide.compact .demo-next-action > .eyebrow {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tutorial.demo-guide.compact .demo-next-do {
+    margin: 0;
+    font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+  }
+  .tutorial.demo-guide.compact .demo-decision {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .tutorial.demo-guide.compact .demo-decision li {
+    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  }
+  .tutorial.demo-guide.compact .demo-nav > :is(.primary, .secondary) {
+    min-height: 44px;
+  }
+  .tutorial.demo-guide.compact :is(.demo-clock, .demo-size) {
+    min-height: 32px;
+  }
+  .tutorial.demo-guide.compact .demo-size {
+    width: 32px;
+  }
+  .demo-guide.collapsed {
+    right: auto;
+  }
+  /* the live game: a strip between the court and the sideline */
+  .live-match .game-layout > .tutorial.demo-guide:is(.compact, .collapsed) {
+    position: static;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    overflow: visible;
+    border-width: 2px 0;
+    border-radius: 0;
+  }
+  .live-match .game-layout > .tutorial.demo-guide.collapsed {
+    padding: 6px 12px;
+    border-width: 1px 0;
+    border-color: var(--line);
+    background: var(--page);
+    text-align: right;
+  }
+  :root:is([data-demo-guide='compact'], [data-demo-guide='hidden']) body.live-match .game-arena {
+    height: calc(100svh - 120px - var(--demo-dock-h, 0px)) !important;
+    /* "Why that shot?" opens 524px tall from the court's top: the court never ends above it */
+    min-height: 530px;
+  }
+}

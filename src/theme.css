@@ -978,10 +978,11 @@ body:has(#modal[open]) .demo-target:not(#modal *) {
     right: 20px;
     bottom: 20px;
   }
+  /* Overview: at the left over the gym, under the week's tabs (they end 139px down) */
   body[data-view='home'] .demo-guide {
     left: 16px;
     right: auto;
-    top: 112px;
+    top: 150px;
     bottom: auto;
   }
   body .demo-guide.collapsed,

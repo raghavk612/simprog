@@ -29,6 +29,10 @@ import {
   closeStep,
   decisionFacts,
   whyMarks,
+  guideMode,
+  guideToggled,
+  guideSeen,
+  compactBody,
 } from './demoPlan.js';
 
 // Judge demo: a repeatable mid-season save kept under its own key, so a player's own season is never overwritten.
@@ -42,6 +46,10 @@ import {
 // views/fastBar.js). In the close finish the guide shows the one next action (demoPlan.js closeStep), then what the
 // timeout changed in the engine's numbers, and holds the game's result until Next so the last play and its
 // "Why that shot?" stay on screen.
+// The guide has two sizes (demoPlan.js guideMode): compact in the live game, where it docks clear of the score, the
+// court's controls and the sideline (css/demo.css), and full elsewhere; G, or its own button, changes it. While the demo
+// is on, <html> carries `demo-on` (the live game's larger type, css/demo.full.css) and `data-demo-guide` (the guide's
+// form: compact, full or hidden).
 const DEMOKEY = 'kangs-demo-season-v1';
 const at = id => CHAPTERS.findIndex(c => c.id === id);
 export let demo = null;
@@ -89,7 +97,9 @@ export function enterDemo() {
     clockStart: null,
     a11yBefore: { highContrast: a.highContrast, textScale: a.textScale },
     close: freshClose(),
+    size: { pick: null, livePick: null }, // the presenter's choice of the guide's size (demoPlan.js guideMode)
   };
+  document.documentElement.classList.add(DEMO_CLASS);
   stopLessons();
   freshSeason();
   startTicker();
@@ -101,6 +111,7 @@ export function enterDemo() {
 }
 export function leaveDemo() {
   demo = null;
+  clearGuideMarks();
   putBackA11y();
   clearInterval(ticker);
   ticker = 0;
@@ -440,6 +451,55 @@ export function showDemoGuide(show) {
   demo.hidden = !show;
   render();
 }
+
+// ---- The guide's size and place ----
+const DEMO_CLASS = 'demo-on',
+  DOCK_HEIGHT = '--demo-dock-h';
+const isLive = () => document.body.classList.contains('live-match');
+/* The size toggle (its button, or G): the other form, where the presenter is. Only the guide is drawn again, so a
+   play on the court, an open drawer and the page's scroll are left as they are. */
+export function demoSize() {
+  if (!demo || demo.hidden) return;
+  demo.size = guideToggled(demo.size, isLive());
+  app.querySelector('.demo-guide')?.remove();
+  renderDemoGuide();
+  app.querySelector('.demo-guide [data-action="demo-size"]')?.focus({ preventScroll: true });
+}
+/* Where the guide's element goes. In the live game the compact guide and the hidden guide's button are part of the
+   game's layout, after the court: css/demo.css sets them beside the score bug on a laptop and as a strip between the
+   court and the sideline on a phone, where the court gives up the strip's height (DOCK_HEIGHT, measured here) so the
+   sideline's controls stay where they were. Everywhere else, and for the full guide, it floats over the page. */
+let dockWatch = null;
+function placeGuide(el, docked) {
+  const court = docked ? app.querySelector('.game-layout > .court-panel') : null,
+    root = document.documentElement;
+  dockWatch?.disconnect();
+  dockWatch = null;
+  if (!court) {
+    app.append(el);
+    root.style.removeProperty(DOCK_HEIGHT);
+    return;
+  }
+  court.after(el);
+  // in the layout's flow (the phone's strip) it takes room; set beside the score bug (a laptop) it takes none
+  const measure = () =>
+    root.style.setProperty(
+      DOCK_HEIGHT,
+      `${el.isConnected && getComputedStyle(el).position === 'static' ? el.getBoundingClientRect().height : 0}px`,
+    );
+  measure();
+  if (typeof ResizeObserver !== 'function') return;
+  dockWatch = new ResizeObserver(measure);
+  dockWatch.observe(el);
+}
+function clearGuideMarks() {
+  const root = document.documentElement;
+  dockWatch?.disconnect();
+  dockWatch = null;
+  root.classList.remove(DEMO_CLASS);
+  delete root.dataset.demoGuide;
+  root.style.removeProperty(DOCK_HEIGHT);
+}
 const pressed = on => `aria-pressed="${on}"`;
 // What a chapter adds under its words.
 function extras(id) {
@@ -479,50 +539,84 @@ function extras(id) {
     );
   return '';
 }
-export function renderDemoGuide() {
-  const el = document.createElement('div'),
-    total = CHAPTERS.length,
-    i = demo.step,
+const clockHtml = c => html`
+  <button class="demo-clock" data-action="demo-clock" data-phase="${c.phase}" aria-label="${esc(t('demo.clock'))}">
+    <span class="demo-clock-time">${c.text}</span><span class="demo-clock-note">${esc(c.note)}</span>
+  </button>`;
+const navHtml = (i, last) =>
+  btn(esc(t('demo.back')), 'demo-back', 'secondary small', i ? '' : 'disabled') +
+  btn(esc(last ? t('demo.finish') : t('demo.next')), last ? 'demo-exit' : 'demo-next', 'primary small');
+// The size toggle names the form it changes to: a text button at the full guide's foot, and in the compact guide's
+// head a small button with the same name.
+const SIZE_KEY = 'G',
+  EXPAND =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>';
+const sizeButton = mode => {
+  const name = esc(t(mode === 'compact' ? 'demo.full' : 'demo.compact')),
+    keys = `aria-keyshortcuts="${SIZE_KEY}"`;
+  return mode === 'compact'
+    ? `<button class="demo-size" data-action="demo-size" ${keys} aria-label="${name}" title="${name} · ${SIZE_KEY}">${EXPAND}</button>`
+    : btn(`${name} · ${SIZE_KEY}`, 'demo-size', 'text-button', keys);
+};
+const chapterTitle = n => t(`demo.ch.${CHAPTERS[n].id}.title`);
+// The compact guide: the chapter's title, one thing to do (demoPlan.js compactBody), Back and Next, the talk clock;
+// and in the close finish what the timeout changed, as a tight block under them.
+function compactHtml(i) {
+  const total = CHAPTERS.length,
     id = CHAPTERS[i].id,
-    last = i === total - 1;
-  el.className = 'tutorial demo-guide';
-  el.setAttribute('role', 'region');
-  el.setAttribute('aria-label', t('demo.label'));
-  if (demo.hidden) {
-    el.classList.add('collapsed');
-    el.innerHTML = btn(t('demo.show'), 'demo-show', 'primary small');
-    app.append(el);
-    return;
-  }
-  const c = clockParts(),
-    title = n => t(`demo.ch.${CHAPTERS[n].id}.title`),
+    onScreen = closeOnScreen(),
+    body = compactBody(id, onScreen);
+  return html`
+    <div class="demo-head">
+      <h3><span class="demo-n">${i + 1}/${total}</span> ${esc(chapterTitle(i))}</h3>
+      ${clockHtml(clockParts())} ${sizeButton('compact')}
+    </div>
+    ${body === 'next' ? nextActionHtml(stepNow()) : body === 'actions' ? extras(id) : ''}
+    <div class="demo-nav">${navHtml(i, i === total - 1)}</div>
+    ${onScreen ? decisionHtml(notes().facts) : ''}`;
+}
+function fullHtml(i) {
+  const total = CHAPTERS.length,
+    id = CHAPTERS[i].id,
     // the close finish with its game on screen: the next action and what the timeout changed, in the words' place
     close = closeOnScreen() ? nextActionHtml(stepNow()) + decisionHtml(notes().facts) : '';
-  el.innerHTML = html`
+  return html`
     <div class="demo-head">
       <span class="eyebrow">${esc(t('demo.kicker', { n: i + 1, total, time: slotText(i) }))}</span>
-      <button class="demo-clock" data-action="demo-clock" data-phase="${c.phase}" aria-label="${esc(t('demo.clock'))}">
-        <span class="demo-clock-time">${c.text}</span><span class="demo-clock-note">${esc(c.note)}</span>
-      </button>
+      ${clockHtml(clockParts())}
     </div>
-    <h3>${esc(title(i))}</h3>
+    <h3>${esc(chapterTitle(i))}</h3>
     ${close || `<p>${esc(t(`demo.ch.${id}.body`))}</p>`}
     ${extras(id)}
     <nav class="demo-chapters" aria-label="${esc(t('demo.chapters'))}">
       ${CHAPTERS.map(
         (_, n) =>
-          `<button class="demo-chapter" data-action="demo-go" data-step="${n}" aria-label="${esc(t('demo.chapter', { n: n + 1, title: title(n) }))}" title="${esc(title(n))}" ${n === i ? 'aria-current="step"' : ''}>${n + 1}</button>`,
+          `<button class="demo-chapter" data-action="demo-go" data-step="${n}" aria-label="${esc(t('demo.chapter', { n: n + 1, title: chapterTitle(n) }))}" title="${esc(chapterTitle(n))}" ${n === i ? 'aria-current="step"' : ''}>${n + 1}</button>`,
       ).join('')}
     </nav>
-    <div class="demo-nav">
-      ${btn(esc(t('demo.back')), 'demo-back', 'secondary small', i ? '' : 'disabled')}
-      ${btn(esc(last ? t('demo.finish') : t('demo.next')), last ? 'demo-exit' : 'demo-next', 'primary small')}
-    </div>
+    <div class="demo-nav">${navHtml(i, i === total - 1)}</div>
     <div class="demo-foot">
+      ${sizeButton('full')}
       ${btn(esc(t('demo.restart')), 'demo-restart', 'text-button')}
       ${btn(esc(t('demo.hide')), 'demo-hide', 'text-button')}
       ${btn(esc(t('demo.exit')), 'demo-exit', 'text-button')}
     </div>`;
-  app.append(el);
-  queueMicrotask(refreshNext); // once the redraw has opened the drawers again
+}
+export function renderDemoGuide() {
+  const el = document.createElement('div'),
+    live = isLive();
+  demo.size = guideSeen(demo.size, live);
+  const mode = guideMode({ live, ...demo.size });
+  document.documentElement.dataset.demoGuide = demo.hidden ? 'hidden' : mode;
+  el.className = `tutorial demo-guide ${demo.hidden ? 'collapsed' : mode}`;
+  el.dataset.step = demo.step; // the chapter it is on, in every form
+  el.setAttribute('role', 'region');
+  el.setAttribute('aria-label', t('demo.label'));
+  el.innerHTML = demo.hidden
+    ? btn(t('demo.show'), 'demo-show', 'primary small')
+    : mode === 'compact'
+      ? compactHtml(demo.step)
+      : fullHtml(demo.step);
+  placeGuide(el, live && (demo.hidden || mode === 'compact'));
+  if (!demo.hidden) queueMicrotask(refreshNext); // once the redraw has opened the drawers again
 }

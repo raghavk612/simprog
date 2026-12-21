@@ -104,9 +104,15 @@ export function keyStep(s) {
 }
 
 // The demo's keys: D sims to the next decision, K turns key moments on or off, F sims to the final, C jumps to the close
-// fourth quarter (J, the final run, stays in keyboard.js). None is a default shortcut (keys.js); outside the demo none
-// does anything.
-export const DEMO_KEYS = { KeyD: 'fast-decision', KeyK: 'fast-keys', KeyF: 'fast-final', KeyC: 'demo-close' };
+// fourth quarter, G changes the guide's size (J, the final run, stays in keyboard.js). None is a default shortcut
+// (keys.js); outside the demo none does anything.
+export const DEMO_KEYS = {
+  KeyD: 'fast-decision',
+  KeyK: 'fast-keys',
+  KeyF: 'fast-final',
+  KeyC: 'demo-close',
+  KeyG: 'demo-size',
+};
 export const demoKey = (code, inDemo) => (inDemo && DEMO_KEYS[code]) || null;
 
 /* The judge demo's close fourth quarter. It is a real moment of the demo season: that season played on, week by week,
