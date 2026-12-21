@@ -192,6 +192,65 @@ const game = (possession, sec, o = {}) => ({
 });
 const ids = (s, flags) => P.closeStep(s, flags).id;
 
+test('the guide is compact in the live game and full elsewhere, until the presenter picks otherwise', () => {
+  const none = { pick: null, livePick: null };
+  assert.equal(
+    P.guideMode({ live: true, ...none }),
+    'compact',
+    'the live game: compact, so its controls stay clear',
+  );
+  assert.equal(P.guideMode({ live: false, ...none }), 'full', 'every other page: the full guide');
+  assert.equal(P.guideMode(), 'full', 'nothing known: the full guide');
+  // one press goes to the other form, where the presenter is
+  const shrunk = P.guideToggled(none, false);
+  assert.deepEqual(shrunk, { pick: 'compact', livePick: null });
+  assert.equal(P.guideMode({ live: false, ...shrunk }), 'compact');
+  assert.equal(P.guideMode({ live: false, ...P.guideToggled(shrunk, false) }), 'full', 'and back');
+  const grown = P.guideToggled(none, true);
+  assert.deepEqual(grown, { pick: null, livePick: 'full' });
+  assert.equal(P.guideMode({ live: true, ...grown }), 'full');
+  assert.equal(P.guideMode({ live: true, ...P.guideToggled(grown, true) }), 'compact', 'and back');
+  assert.deepEqual(
+    none,
+    { pick: null, livePick: null },
+    'a toggle returns new picks and leaves the old ones alone',
+  );
+});
+
+test('the presenter’s choice outside the live game is kept for the session; the live game starts compact each time', () => {
+  // compact on the pages, then into the live game and out again: still compact on the pages
+  let picks = P.guideToggled({ pick: null, livePick: null }, false);
+  picks = P.guideSeen(picks, true);
+  assert.equal(P.guideMode({ live: true, ...picks }), 'compact');
+  picks = P.guideSeen(picks, false);
+  assert.equal(
+    P.guideMode({ live: false, ...picks }),
+    'compact',
+    'the choice outside the live game is remembered',
+  );
+  // full in the live game says nothing about the pages, and is forgotten once the game leaves the screen
+  picks = P.guideToggled({ pick: null, livePick: null }, true);
+  assert.equal(P.guideMode({ live: false, ...picks }), 'full');
+  assert.deepEqual(P.guideSeen(picks, true), picks, 'kept while the live game is on screen');
+  picks = P.guideSeen(picks, false);
+  assert.equal(P.guideMode({ live: true, ...picks }), 'compact', 'the next live game is compact again');
+  // a choice of the full guide on the pages never makes the live game's guide full
+  picks = P.guideToggled(P.guideToggled({ pick: null, livePick: null }, false), false);
+  assert.equal(picks.pick, 'full');
+  assert.equal(P.guideMode({ live: true, ...picks }), 'compact');
+});
+
+test('the compact guide shows one thing under the title: the next action, the chapter’s own buttons, or nothing', () => {
+  assert.equal(P.compactBody('close', true), 'next', 'the close finish on screen: its one next action');
+  assert.equal(P.compactBody('close', false), 'actions', 'before it lands: the button that lands it');
+  for (const id of ['rules', 'outcomes', 'access']) assert.equal(P.compactBody(id, false), 'actions', id);
+  for (const id of ['opening', 'built', 'journey', 'closing'])
+    assert.equal(P.compactBody(id, false), 'none', id);
+  assert.equal(P.compactBody('topic', false), 'none', 'the topic’s eight links are the full guide’s');
+  for (const c of P.CHAPTERS)
+    assert.ok(['next', 'actions', 'none'].includes(P.compactBody(c.id, false)), `${c.id} has an answer`);
+});
+
 test('the close finish has one next action at every moment, in the talk’s order', () => {
   assert.deepEqual(P.CLOSE_STEPS, [
     'toLate',

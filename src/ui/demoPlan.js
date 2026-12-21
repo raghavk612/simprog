@@ -116,6 +116,30 @@ export function restoreA11y(storage) {
   return raw ?? '';
 }
 
+// ---- The guide's size ----
+//
+// The guide has two forms: full (the chapter's words, its links and buttons, the chapter numbers, Restart, Hide and
+// Exit) and compact (the chapter's title, one thing to do, Back and Next, the talk clock). In the live game it is
+// compact, so the score, the court and the sideline's controls stay clear; everywhere else it is full. One press
+// changes it where the presenter is (`picks`): `pick` is the choice on the pages, kept for the demo session;
+// `livePick` the choice in the live game, which lasts while that game is on screen.
+export const guideMode = ({ live = false, pick = null, livePick = null } = {}) =>
+  live ? (livePick ?? 'compact') : (pick ?? 'full');
+/** The picks after the size toggle is pressed (`live`: in the live game). */
+export function guideToggled(picks, live) {
+  const next = guideMode({ live, ...picks }) === 'compact' ? 'full' : 'compact';
+  return live ? { ...picks, livePick: next } : { ...picks, pick: next };
+}
+/** The picks once the guide is drawn: off the live game, its own choice is forgotten (the next one starts compact). */
+export const guideSeen = (picks, live) =>
+  live || picks.livePick == null ? picks : { ...picks, livePick: null };
+// What the compact guide shows under the title: the close finish's next action while its game is on screen ('next'),
+// else the chapter's own buttons (Help, the close quarter, the jumps, the live toggles: 'actions'), else nothing
+// ('none'; the topic's eight links are the full guide's).
+const COMPACT_ACTIONS = ['rules', 'close', 'outcomes', 'access'];
+export const compactBody = (id, closeOnScreen) =>
+  closeOnScreen ? 'next' : COMPACT_ACTIONS.includes(id) ? 'actions' : 'none';
+
 // ---- The close finish (chapter 4) ----
 //
 // The guide shows one next action at a time, worked out from the game as it stands (closeStep), so a presenter who does
