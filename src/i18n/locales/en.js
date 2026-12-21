@@ -1819,6 +1819,8 @@ export default {
       moved: 'Your timeout',
       boost: 'Huddle lift',
     },
+    compact: 'Compact',
+    full: 'Full guide',
   },
   report: {
     kicker: 'Season report card',

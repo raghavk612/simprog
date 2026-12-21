@@ -1979,6 +1979,8 @@ export default {
       moved: 'あなたのタイムアウト',
       boost: '作戦会議の後押し',
     },
+    compact: 'コンパクト',
+    full: 'ガイド全体',
   },
   report: {
     kicker: 'シーズン通知表',

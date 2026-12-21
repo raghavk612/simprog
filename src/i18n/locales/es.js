@@ -2014,6 +2014,8 @@ export default {
       moved: 'Tu tiempo muerto',
       boost: 'Impulso de la charla',
     },
+    compact: 'Compacta',
+    full: 'Guía completa',
   },
   report: {
     kicker: 'Boletín de la temporada',

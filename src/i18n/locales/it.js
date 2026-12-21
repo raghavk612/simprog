@@ -2027,6 +2027,8 @@ export default {
       moved: 'Il tuo timeout',
       boost: 'Spinta della riunione',
     },
+    compact: 'Compatta',
+    full: 'Guida completa',
   },
   report: {
     kicker: 'Pagella della stagione',

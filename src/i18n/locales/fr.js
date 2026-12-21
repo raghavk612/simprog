@@ -2049,6 +2049,8 @@ export default {
       moved: 'Votre temps mort',
       boost: 'Élan du briefing',
     },
+    compact: 'Compact',
+    full: 'Guide complet',
   },
   report: {
     kicker: 'Bulletin de la saison',

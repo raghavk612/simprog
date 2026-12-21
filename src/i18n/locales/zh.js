@@ -1851,6 +1851,8 @@ export default {
       moved: '你的暂停',
       boost: '暂停加成',
     },
+    compact: '精简',
+    full: '完整指南',
   },
   report: {
     kicker: '赛季成绩单',
