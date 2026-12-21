@@ -1,0 +1,73 @@
+/* The judge demo on a laptop: the live game's score bug and sideline in larger type, read from across a table
+   (item 7 of the demo's brief). Only while the demo is on (<html class="demo-on">, ui/demo.js): ordinary play keeps
+   its sizes. Every selector here starts with :root[data-mode='full'].
+
+   Sizes at 1366x768, before and in the demo (px): the bug's period 14 to 16, the shot clock's word and number 9 and
+   13 to 11 and 16, the record and the opponent's name 12 to 14, the night's line and the slogan 12 to 14, team fouls
+   11 to 14; on the sideline "System" and "Tempo" and their lines 12 to 14, "Viewing speed" and "Fast forward" 10 to
+   14, the fast-forward buttons 14 to 15 with their key caps 11 to 13, Watch live, Next play, Timeout and Skip quarter
+   13 to 15, the tokens' line 11 to 14; the drawers' summaries 13 to 15 and the play line 15 to 16. Colours are as
+   they were. */
+
+/* ---- The score bug: 3px lower, so the night's taller line still stands under the bar; its middle a little wider
+   for the larger shot clock; the plates under it start where they did ---- */
+:root[data-mode='full'].demo-on body.live-match .score-strip.bug2k {
+  top: 25px;
+  grid-template-columns: minmax(0, 1fr) 116px minmax(0, 1fr);
+}
+:root[data-mode='full'].demo-on body.live-match .bug2k .bug-mid > span {
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='full'].demo-on body.live-match .bug2k .bug-mid .bug-shot {
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='full'].demo-on body.live-match .bug2k .bug-mid .bug-shot i {
+  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='full'].demo-on body.live-match .bug2k .bug-name small {
+  margin-top: 2px;
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='full'].demo-on body.live-match .bug2k :is(.bug-tag, .bug-slogan, .bug-fouls) {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='full'].demo-on body.live-match .bug2k .bug-tag {
+  top: calc(-21px - 4px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='full'].demo-on body.live-match .bug2k :is(.bug-slogan, .bug-fouls) {
+  top: calc(100% + 3px);
+  bottom: auto;
+}
+/* the venue's tag starts under the taller foul plates */
+:root[data-mode='full'].demo-on body.live-match .game-arena .arena-top {
+  top: 114px;
+}
+
+/* ---- The gym's own lines ---- */
+:root[data-mode='full'].demo-on body.live-match .court-drawer > summary {
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='full'].demo-on body.live-match .play-call {
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+
+/* ---- The sideline ---- */
+:root[data-mode='full'].demo-on body.live-match .live-plan :is(.pk-cap, .pk-desc),
+:root[data-mode='full'].demo-on body.live-match .right-rail :is(.live-plan-why, .fast-why, .skip-q-line),
+:root[data-mode='full'].demo-on body.live-match .right-rail :is(.playback-controls, .fast-controls) > span {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='full'].demo-on body.live-match .right-rail :is(.wide, .fast-buttons button) {
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='full'].demo-on body.live-match .right-rail button kbd.key {
+  height: 24px;
+  min-width: 24px;
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+/* With the game over and its final play on, the line that says why the plan is off shares the buttons' row: it gives
+   way and takes two lines, so Timeout stays on that row. */
+:root[data-mode='full'].demo-on body.live-match .right-rail .live-plan-why {
+  flex: 1 1 200px;
+  min-width: 0;
+}
