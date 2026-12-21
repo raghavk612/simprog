@@ -7,6 +7,8 @@
 // demo.ch.<id> in the locales.
 import * as E from '../engine.js';
 import { EVENTS } from '../events.js';
+import { advice } from '../advice.js';
+import { inLate, lastNext } from './fastsim.js';
 
 export const CHAPTERS = [
   { id: 'opening', view: 'hub', at: 0 },
@@ -112,4 +114,96 @@ export function restoreA11y(storage) {
   else storage.setItem(A11Y_KEY, raw);
   storage.removeItem(A11Y_ASIDE);
   return raw ?? '';
+}
+
+// ---- The close finish (chapter 4) ----
+//
+// The guide shows one next action at a time, worked out from the game as it stands (closeStep), so a presenter who does
+// what it says goes: the last two minutes, a timeout, one piece of the assistant's advice, a message, the last
+// possession, "Why that shot?", Next. Nothing here plays or changes the game: every result is the engine's.
+export const CLOSE_STEPS = ['toLate', 'timeout', 'advice', 'message', 'toLast', 'watch', 'why', 'done'];
+// The message picked when the advice marks none: the first card of the huddle.
+const MESSAGES = ['calm', 'belief'];
+/* The next action for the save `s` and what the screen shows:
+     huddle   the timeout's dialog is open
+     advised  one piece of advice has been taken since the demo landed here
+     held     the game is over and its last play is still on the court (the result waits for Next)
+     why      "Why that shot?" is open
+   Returns { id } from CLOSE_STEPS, with the advice's { key, action } to tap, or the { message, advised, n } to pick
+   (advised: the assistant marks it; n: its number key).
+     toLate   sim to the last two minutes (D)        toLast  sim to the last possession (D)
+     timeout  call a timeout                         watch   play the last possession
+     advice   tap the advice's button                why     open "Why that shot?"
+     message  pick the message                       done    Next: the result */
+export function closeStep(s, { huddle = false, advised = false, held = false, why = false } = {}) {
+  const m = s?.match;
+  if (!m) return { id: held && !why ? 'why' : 'done' };
+  if (huddle) {
+    // one piece of advice: the most urgent item that has an action. A button is tapped, then a message picked; when
+    // it is a message itself, picking it is the advice taken
+    const items = advice(s, { at: 'timeout' }).items,
+      first = items.find(x => x.action),
+      tap = !advised && first && !first.action.huddle ? first : null;
+    if (tap) return { id: 'advice', key: tap.key, action: tap.action };
+    const marked = items.find(x => x.action?.huddle)?.action.huddle,
+      message = marked ?? MESSAGES[0];
+    return { id: 'message', message, advised: !!marked, n: MESSAGES.indexOf(message) + 1 };
+  }
+  const decided = m.timeouts < E.TIMEOUTS || !(m.timeouts > 0); // the timeout is spent, or there is none to call
+  if (!decided) return { id: inLate(m) || lastNext(m) ? 'timeout' : 'toLate' };
+  return { id: lastNext(m) ? 'watch' : 'toLast' };
+}
+
+/* What a timeout decision changed, in the engine's own numbers, and only what moved:
+     before, after  the match's { tactic, pace } before the advice and now
+     message        the huddle's message, once picked; preview: E.huddlePreview(s) read just before it
+     style          the opponent's style (E.COUNTER names the system that counters it)
+   Rows: { id: 'steal', tactic, from, to }     the visitors' chance of a steal against them, each possession (%)
+         { id: 'counter', tactic, pp, on }     the counter system: points off each of the visitors' shots, on or lost
+         { id: 'tactic', tactic }              a system that moves neither (nothing is claimed for it)
+         { id: 'drain', pace, from, to }       the energy a player on the floor loses each possession
+         { id: 'energy' | 'morale', message, from, to }   the rotation's average the message moved
+         { id: 'boost', pp, n }                the huddle's lift on every Kangs shot, and for how many possessions */
+const pct = x => Math.round(x * 1000) / 10;
+export function decisionFacts({ before, after, message = null, preview = null, style = null }) {
+  const rows = [];
+  if (before.tactic !== after.tactic) {
+    const press = t => t === 'pressure',
+      counters = t => !!style && E.COUNTER[style] === t,
+      steal = t => pct(press(t) ? E.PLAN_FX.pressSteal : E.PLAN_FX.steal),
+      from = rows.length;
+    if (press(before.tactic) !== press(after.tactic))
+      rows.push({ id: 'steal', tactic: after.tactic, from: steal(before.tactic), to: steal(after.tactic) });
+    if (counters(before.tactic) !== counters(after.tactic))
+      rows.push({
+        id: 'counter',
+        tactic: after.tactic,
+        pp: pct(E.PLAN_FX.counter),
+        on: counters(after.tactic),
+      });
+    if (rows.length === from) rows.push({ id: 'tactic', tactic: after.tactic });
+  }
+  const drain = pace => E.PLAN_FX.drain[pace === 'fast' ? 'fast' : 'steady']; // as engine.js possession()
+  if (drain(before.pace) !== drain(after.pace))
+    rows.push({ id: 'drain', pace: after.pace, from: drain(before.pace), to: drain(after.pace) });
+  if (message) {
+    const side = preview?.[message];
+    if (side && side.after !== side.now)
+      rows.push({ id: side.stat, message, from: side.now, to: side.after });
+    rows.push({ id: 'boost', pp: pct(E.MODEL.boost), n: E.HUDDLE.boost });
+  }
+  return rows;
+}
+
+/* What "Why that shot?" marks on the play `clip` after the timeout `decision` ({ message }, or null for none):
+     stat   the factor row the message feeds (calm: energy, belief: morale) on a Kangs shot
+     boost  the huddle's lift in percentage points when this shot's chance carries it, else 0. Read off the play
+            itself: its stored chance is the model's with the lift and not without (a chance at the model's limits is
+            the same either way, so nothing is claimed there). */
+export function whyMarks(clip, decision, difficulty) {
+  if (!decision?.message || clip?.team !== 'home' || !clip.impacts) return { boost: 0, stat: null };
+  const chance = boost =>
+      Math.round(E.modelChance(clip.impacts, { three: !!clip.three, boost, difficulty }) * 100),
+    lifted = chance(true) === clip.shotChance && chance(false) !== clip.shotChance;
+  return { boost: lifted ? pct(E.MODEL.boost) : 0, stat: E.HUDDLE[decision.message]?.stat ?? null };
 }
