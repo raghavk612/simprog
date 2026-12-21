@@ -40,6 +40,12 @@ export function releaseToasts() {
   for (const x of hold.release()) notify(x.msg, { ...x.opt, now: true });
 }
 
+// Forgets the notifications that waited. The judge demo lands in a game of its own (demo.js): what was on screen was
+// about the season it left, and must not open over that game's result.
+export function dropHeldToasts() {
+  hold.release();
+}
+
 // Notification cards: a few at a time, each dismissable, paused while hovered. The text and the title are already in the player's language.
 // opt.action = { label, run } adds a button (e.g. Undo) that runs once and closes the card; such a card stays longer.
 export function notify(msg, opt = {}) {

@@ -31,6 +31,7 @@ import { playOnce } from './uiMotion.js';
 import { announceKits, notify, releaseToasts } from './toast.js';
 import * as F from './fastsim.js';
 import { periodEnding as ending, skipStep } from './views/skipQuarter.js';
+import { demo, demoHoldsResult, demoAdviceTaken, refreshNext } from './demo.js';
 
 let cued = ''; // the last play read out, so each is read once
 // The judge demo's key moments: the instant possessions since the last drawn one (what the next line says was simmed).
@@ -358,18 +359,33 @@ export function syncPresentation(p) {
     });
     feed.innerHTML = rows.map((text, i) => `<p class="${i === 0 ? 'new' : ''}">${esc(text)}</p>`).join('');
   }
-  if (p.resolved && p.clip?.impacts) {
+  // (the judge demo keeps the Kangs' shot of a game's last possession there: the one its timeout moved)
+  if (p.resolved && p.clip?.impacts && !(demo && gameOver() && p.clip.team !== 'home')) {
     ui.lastWhy = whyHtml(p.clip);
     const w = $('#why-body');
     if (w) w.innerHTML = ui.lastWhy;
   }
   const next = $('[data-action="step"]');
   if (next) next.disabled = arena.isPlaying() || !!ui.closingMatch;
-  if (p.done && ui.pendingResult !== null) openResult(ui.pendingResult);
-  else if (p.done) {
+  if (p.done && ui.pendingResult !== null) {
+    // the judge demo's close finish holds the result: the last play and its reason stay up until Next (demo.js)
+    if (!demoHoldsResult()) openResult(ui.pendingResult);
+  } else if (p.done) {
     maybeBreak();
     maybeTimeout();
   }
+}
+// The game is over and its last possession is still on screen, its result yet to open.
+const gameOver = () => !state?.match && !!ui.closingMatch;
+/* The judge demo leaves a finished game whose result it had not opened (a restart, another landing, a jump to another
+   chapter, Exit): nothing of that game stays on screen or waits to open. The game itself is in the save's results. */
+export function dropHeldResult() {
+  if (state?.match) return;
+  ui.pendingResult = null;
+  ui.closingMatch = null;
+  ui.timeoutCalled = false;
+  arena.crowdLevel = null;
+  clearCalls();
 }
 function openResult(index) {
   arena.crowdLevel = null;
@@ -492,8 +508,9 @@ function landFast(events, reason, say = true) {
   restCrowd(); // the crowd as the game now stands, not at the last drawn play
   ui.gap = 0;
   save();
+  // "Why that shot?" after a sim explains the Kangs' latest shot: the one the coach's decisions move
   const last = events.at(-1);
-  if (last?.plays?.[1]?.impacts) ui.lastWhy = whyHtml(last.plays[1]);
+  if (last?.plays?.[0]?.impacts) ui.lastWhy = whyHtml(last.plays[0]);
   const m = state.match,
     r = state.results.at(-1),
     n = m ? m.possession : last.number,
@@ -743,12 +760,15 @@ function huddle(redraw = false) {
       </div>`,
   );
   if (redraw) modal.querySelector('[data-action="huddle"]')?.focus({ preventScroll: true });
+  refreshNext(); // the judge demo's guide: the huddle opens with no page redraw
 }
 // One tap on an advice item: its system or tempo, set as the sideline menu sets it (the menu changes it back). At a
 // quarter break the break ends, as with any adjustment; in the huddle the coach still picks the message, so the huddle
 // is drawn again without that item.
 export function adviceTap(key, at) {
+  const was = state.match && { tactic: state.match.tactic, pace: state.match.pace };
   const e = applyAdvice(state, key, { at });
+  if (at !== 'break') demoAdviceTaken(was); // the judge demo's guide tells what the decision changed
   save();
   play('confirm');
   if (at === 'break') {

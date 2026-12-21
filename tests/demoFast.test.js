@@ -278,4 +278,12 @@ test('outside the demo: no new controls, and the new keys do nothing', () => {
   // the live game reaches the new controls only through the demo
   const game = read('../src/ui/screens/game.js');
   assert.match(game, /fastBarHtml\(\{\s*demo: !!demo/);
+  // a finished game's result waits only in the demo's close finish: everywhere else it opens as the last play ends
+  const playback = read('../src/ui/playback.js'),
+    demo = read('../src/ui/demo.js');
+  assert.match(playback, /if \(!demoHoldsResult\(\)\) openResult\(ui\.pendingResult\);/);
+  assert.match(demo, /const inClose = \(\) => !!demo && CHAPTERS\[demo\.step\]\.id === 'close';/);
+  assert.match(demo, /export const demoHoldsResult = \(\) => inClose\(\);/);
+  // and "Why that shot?" marks rows only from what the demo's guide recorded (null outside it)
+  assert.match(demo, /const d = demo\?\.close\.decision/);
 });

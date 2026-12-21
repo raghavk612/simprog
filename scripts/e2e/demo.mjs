@@ -2,7 +2,10 @@
 // screen and the state the talk needs (the close fourth quarter, the finished game's result); a chapter's number jumps
 // to it; the topic chapter opens a real coach's-inbox event; the outcomes chapter plays to the season's end; the
 // accessibility chapter switches high contrast live and back; the talk clock counts and restarts; Restart rebuilds the
-// same season; and on a phone the guide never hides the live game's controls.
+// same season; and on a phone the guide never hides the live game's controls. The close finish is walked by doing only
+// what the guide's next action says, to the result the engine gives from the pinned landing (tests/demoPlan.test.js
+// pins the same one in node), with "Why that shot?" on screen until Next.
+import * as E from '../../src/engine.js';
 import { CHAPTERS } from '../../src/ui/demoPlan.js';
 
 const DESKTOP = [1366, 768],
@@ -24,6 +27,49 @@ async function enterDemo(page, h) {
   h.check(!!(await page.waitForSelector('#app .demo-guide h3')), 'the demo guide shows');
 }
 const at = id => CHAPTERS.findIndex(c => c.id === id);
+
+// The close finish as the engine plays it from the pinned landing when the guide is followed (the unit test's
+// CLOSE_FINISH): the landing, the final score, and the Kangs shot that decides it.
+const CLOSE = {
+  opponent: 'Issaquah',
+  land: [52, 57],
+  final: [65, 62],
+  shooter: 'Mitchell Balser',
+  chance: 33,
+};
+const CLIP_TIMEOUT_MS = 45_000; // the last possession, watched at 1×
+// What the guide says to do next, as a presenter reads it: how many next actions show, the key on it, its words, and
+// the name it quotes.
+const nextAction = page =>
+  page.evaluate(() => {
+    const shown = [...document.querySelectorAll('.demo-next-action')].filter(el => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+    });
+    const el = shown[0],
+      text = el?.querySelector('.demo-next-do b')?.textContent.trim() ?? '';
+    return {
+      count: shown.length,
+      key: el?.querySelector('kbd')?.textContent.trim() ?? '',
+      text,
+      quoted: /[“"«「](.+?)[”"»」]/.exec(text)?.[1]?.trim() ?? '',
+      rings: document.querySelectorAll('.demo-target').length,
+    };
+  });
+// Does what the next action says, and nothing else: its key when it shows one, else the control it names, else Next.
+async function follow(page, a) {
+  if (a.key) return page.keyboard.press(a.key.length === 1 ? a.key.toLowerCase() : a.key);
+  if (!a.quoted) return press(page, '#app .demo-guide [data-action="demo-next"]');
+  const done = await page.evaluate(name => {
+    const scope = document.querySelector('#modal[open]') || document.querySelector('#app');
+    const el = [...scope.querySelectorAll('button, summary')].find(
+      x => x.textContent.trim().toLowerCase().includes(name.toLowerCase()) && !x.closest('.demo-guide'),
+    );
+    el?.click();
+    return !!el;
+  }, a.quoted);
+  if (!done) throw Error(`nothing on screen is named “${a.quoted}”`);
+}
 
 export const scenarios = [
   {
@@ -250,6 +296,153 @@ export const scenarios = [
         next.inView && next.top,
         `Next is in view and not covered or clipped (${JSON.stringify(next)})`,
       );
+    },
+  },
+  {
+    name: 'demo: the close finish, following only the guide’s next action, ends as pinned with “Why that shot?” up until Next',
+    viewport: DESKTOP,
+    settings: LOW,
+    run: async (page, h) => {
+      await enterDemo(page, h);
+      const started = Date.now();
+      await press(page, `#app .demo-guide [data-action="demo-go"][data-step="${at('close')}"]`);
+      await page.waitForSelector('#app .demo-guide .demo-next-action');
+      const land = (await demoSave(page)).match;
+      h.check(
+        land.home === CLOSE.land[0] && land.away === CLOSE.land[1] && land.timeouts === 3,
+        `it lands in the pinned moment, every timeout to call (${land.home}–${land.away}, possession ${land.possession})`,
+      );
+      const said = [];
+      for (let n = 0; n < 12; n++) {
+        const a = await nextAction(page);
+        if (!h.check(a.count === 1, `exactly one next action shows (${a.count}) after: ${said.join(' → ')}`))
+          return;
+        h.check(a.rings === 1, `and one control carries its ring (${a.rings}) at “${a.text}”`);
+        said.push(`${a.key ? `[${a.key}] ` : ''}${a.text}`);
+        const over = !(await demoSave(page)).match;
+        if (over && !a.key && !a.quoted) break; // the last one: Next
+        await follow(page, a);
+        await page.waitForFunction(
+          was => document.querySelector('.demo-next-action .demo-next-do b')?.textContent.trim() !== was,
+          a.text,
+        );
+      }
+      h.log(`the guide said: ${said.join(' → ')}`);
+      h.check(said.length === 8, `eight actions, one press each (${said.length})`);
+      const facts = await page.evaluate(() =>
+        [...document.querySelectorAll('#app .demo-guide .demo-decision li')].map(li => li.textContent.trim()),
+      );
+      h.log(`what the timeout changed: ${facts.join(' | ')}`);
+      h.check(
+        facts.length === 3 &&
+          /3\.5% → 10%/.test(facts[0]) &&
+          /81 → 85/.test(facts[1]) &&
+          /\+4 pp.*8 possessions/.test(facts[2]),
+        `the guide tells what the timeout changed, in the engine’s numbers: ${facts.join(' | ')}`,
+      );
+      // the last possession plays out at 1×; its result waits, and the reason for the Kangs' shot stays up
+      await page.waitForFunction(() => !window.__kangsArena.isPlaying(), null, { timeout: CLIP_TIMEOUT_MS });
+      await page.waitForTimeout(1500);
+      const end = await page.evaluate(() => {
+        const d = document.querySelector('#app .why-drawer'),
+          body = d?.querySelector('.drawer-body')?.getBoundingClientRect(),
+          head = d?.querySelector('.why-head');
+        return {
+          view: document.body.dataset.view,
+          modal: !!document.querySelector('#modal[open]'),
+          open: !!d?.open,
+          inView: !!body && body.width > 0 && body.top >= 0 && body.left >= 0 && body.right <= innerWidth,
+          head: head?.textContent.trim() ?? '',
+          headInView: !!head && head.getBoundingClientRect().bottom <= innerHeight,
+          moved: [...(d?.querySelectorAll('li.moved') ?? [])].map(li =>
+            li.textContent.replace(/\s+/g, ' ').trim(),
+          ),
+          score: [
+            document.querySelector('#live-home')?.textContent,
+            document.querySelector('#live-away')?.textContent,
+          ],
+        };
+      });
+      const r = (await demoSave(page)).results.at(-1);
+      h.check(
+        r.home === CLOSE.final[0] && r.away === CLOSE.final[1] && r.won && r.opponent === CLOSE.opponent,
+        `the engine’s result is the pinned one: ${r.home}–${r.away} against ${r.opponent}`,
+      );
+      h.check(
+        end.view === 'game' && !end.modal && end.score.join('–') === CLOSE.final.join('–'),
+        `the game stays on screen with its final score, no result over it (${end.view}, ${end.score.join('–')})`,
+      );
+      h.check(
+        end.open && end.inView && end.headInView,
+        `“Why that shot?” is open and in view after the last play (${JSON.stringify([end.open, end.inView, end.headInView])})`,
+      );
+      h.check(
+        end.head.includes(CLOSE.shooter) && end.head.includes(`${CLOSE.chance}%`),
+        `it explains the Kangs’ last shot, not the visitors’ reply: ${end.head}`,
+      );
+      h.check(
+        end.moved.length === 2 && /\+4\.0 pp/.test(end.moved[0]),
+        `and marks the rows the timeout moved, the huddle’s lift first: ${end.moved.join(' | ')}`,
+      );
+      const last = await nextAction(page);
+      h.check(last.count === 1 && !last.key && !last.quoted, `the last action is Next: “${last.text}”`);
+      await follow(page, last);
+      await page.waitForSelector('#modal[open]');
+      const result = await page.evaluate(() => document.querySelector('#modal[open]').innerText);
+      h.check(
+        result.includes(String(CLOSE.final[0])) && result.includes(String(CLOSE.final[1])),
+        'Next opens the held result',
+      );
+      h.check((await guide(page)).current === String(at('outcomes')), 'in the outcomes chapter');
+      h.log(
+        `chapter 4, landing to its result, with every press made at once: ${((Date.now() - started) / 1000).toFixed(1)} s`,
+      );
+    },
+  },
+  {
+    name: 'demo: outside the demo a watched game’s last possession opens its result by itself, and nothing is marked',
+    viewport: DESKTOP,
+    settings: LOW,
+    // an ordinary season's game, one possession from the end of regulation
+    save: saves => {
+      const s = saves.live;
+      while (s.match.possession < E.RULES.regulation - 1) E.possession(s);
+      return s;
+    },
+    run: async (page, h) => {
+      await h.open('game');
+      await page.waitForSelector('#app [data-action="step"]');
+      h.check(
+        !(await page.$('.demo-guide')) && !(await page.$('.demo-next-action')),
+        'no demo guide, no next action',
+      );
+      await press(page, '#app [data-action="speed"][data-speed="4"]');
+      // the last possession (and any overtime a tie brings), watched: the result then opens over Home, unasked
+      for (let n = 0; n < 12 && !(await page.$('#modal[open]')); n++) {
+        if (await page.$('#app [data-action="step"]:not([disabled])')) await page.keyboard.press('n');
+        await page
+          .waitForFunction(
+            () =>
+              document.querySelector('#modal[open]') ||
+              document.querySelector('#app [data-action="step"]:not([disabled])'),
+            null,
+            { timeout: CLIP_TIMEOUT_MS },
+          )
+          .catch(() => {});
+      }
+      const end = await page.evaluate(() => ({
+        modal: document.querySelector('#modal[open]')?.innerText ?? '',
+        view: document.body.dataset.view,
+        marked: document.querySelectorAll('.why-moved, .demo-target, .demo-decision').length,
+      }));
+      const save = await page.evaluate(() => JSON.parse(localStorage.getItem('kangs-three-season-v2'))),
+        r = save.results.at(-1);
+      h.check(!save.match, 'the game is over');
+      h.check(
+        end.view === 'home' && end.modal.includes(`${r.home}`) && end.modal.includes(`${r.away}`),
+        `its result opened by itself over Home (${end.view}, ${r.home}–${r.away})`,
+      );
+      h.check(end.marked === 0, `nothing of the demo is on the page (${end.marked})`);
     },
   },
 ];

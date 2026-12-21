@@ -34,6 +34,7 @@ import {
   demoClose,
   demoTopic,
   demoA11y,
+  demoHuddlePicked,
   restartDemo,
   restartClock,
   showDemoGuide,
@@ -341,6 +342,7 @@ const SEASON_ACTIONS = {
   },
   auto: () => toggleWatch(),
   huddle: el => {
+    demoHuddlePicked(el.dataset.message); // the judge demo's guide tells what the timeout changed
     E.timeout(state, el.dataset.message);
     modal.close();
     arena.paused = false;

@@ -15,7 +15,8 @@ const words = params => {
   if (p.name !== undefined) p.name = esc(p.name);
   return p;
 };
-const actionLabel = a =>
+/* The words on an item's button (the judge demo's guide names the button by them). */
+export const actionLabel = a =>
   a.tactic
     ? t('advice.do.tactic', { tactic: t(`tactic.${a.tactic}`) })
     : t('advice.do.pace', { pace: t(`pace.${a.pace}`) });

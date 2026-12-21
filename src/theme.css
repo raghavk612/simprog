@@ -881,6 +881,64 @@ body[data-view='home'] #arena.home-arena {
   color: var(--selected-ink);
   font-weight: 700;
 }
+/* The close finish (demo.js): the guide's one next action with its key, then what the timeout changed in the engine's
+   numbers; the ring on the control that action presses (quiet behind a dialog, as the lessons' glow); and in
+   "Why that shot?" the rows the timeout moved. */
+.demo-next-action {
+  margin: 8px 0 10px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--score);
+  background: var(--panel-2);
+}
+.demo-guide .demo-next-do {
+  margin: 2px 0 0;
+  font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.3;
+  color: var(--ink);
+}
+.demo-decision {
+  margin: 0 0 10px;
+}
+.demo-decision ul {
+  display: grid;
+  gap: 3px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.demo-decision li {
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.35;
+  color: var(--ink);
+}
+.demo-target {
+  outline: 2px solid var(--score);
+  outline-offset: 3px;
+  animation: coach-pulse 1.6s ease-in-out 3; /* noticed, then still */
+}
+body:has(#modal[open]) .demo-target:not(#modal *) {
+  outline: none;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-target {
+    animation: none;
+  }
+}
+.why-drawer li.moved {
+  padding: 4px 6px;
+  border-left: 3px solid var(--score);
+  background: var(--warn-soft);
+}
+.why-moved {
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--score);
+  border-radius: 3px;
+  font-style: normal;
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  white-space: nowrap;
+}
 /* On a phone the guide is a sheet along the bottom, never taller than half the screen; in a live game it hangs under
    the score bug instead, at most two fifths of the screen, so the sideline's controls stay in reach. */
 @media (max-width: 760px) {

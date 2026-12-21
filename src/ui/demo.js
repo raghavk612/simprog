@@ -1,17 +1,20 @@
 import * as E from '../engine.js';
-import { t } from '../i18n/index.js';
-import { state, data, save, KEY, view, plan, setSaveKey, setState, ui } from './store.js';
+import { t, formatNumber } from '../i18n/index.js';
+import { keyLabel } from '../keys.js';
+import { state, data, save, KEY, view, plan, setSaveKey, setState, ui, keys } from './store.js';
 import { stopLessons } from './tutorial.js';
 import { clearPlan } from './screens/prep.js';
 import { go, render } from './shell.js';
-import { notify } from './toast.js';
+import { notify, dropHeldToasts } from './toast.js';
+import { announce } from '../a11y.js';
 import { arena, app, modal } from './page.js';
 import { btn, html, esc, hintJ } from './markup.js';
 import { noteWeek } from './screens/results.js';
-import { resetFast, simFast } from './playback.js';
+import { resetFast, simFast, dropHeldResult } from './playback.js';
+import { actionLabel } from './views/advice.js';
 import { showEvent } from './postgame.js';
 import { getA11y, setA11y, reloadA11y } from '../settings.js';
-import { demoClose as closeGame, clockText, liveClock } from './fastsim.js';
+import { demoClose as closeGame, clockText, liveClock, DEMO_KEYS } from './fastsim.js';
 import {
   CHAPTERS,
   TOPIC,
@@ -23,6 +26,9 @@ import {
   a11yPressed,
   noteA11y,
   restoreA11y,
+  closeStep,
+  decisionFacts,
+  whyMarks,
 } from './demoPlan.js';
 
 // Judge demo: a repeatable mid-season save kept under its own key, so a player's own season is never overwritten.
@@ -33,12 +39,18 @@ import {
 // pressing it again restarts it at 0:00. Restart rebuilds the same season. The accessibility chapter's toggles change the
 // real settings, so the player's own are set aside first and written back exactly on leaving (demoPlan.js noteA11y).
 // J jumps to the final run, C to the close fourth quarter. In a live game the demo adds fast forward (playback.js,
-// views/fastBar.js).
+// views/fastBar.js). In the close finish the guide shows the one next action (demoPlan.js closeStep), then what the
+// timeout changed in the engine's numbers, and holds the game's result until Next so the last play and its
+// "Why that shot?" stay on screen.
 const DEMOKEY = 'kangs-demo-season-v1';
 const at = id => CHAPTERS.findIndex(c => c.id === id);
 export let demo = null;
 let realState = null,
   ticker = 0;
+// The close finish, since the demo landed in it: `advised` once a piece of the assistant's advice is taken, `before`
+// the system and tempo before it, `decision` the huddle's message and its game, `facts` what the timeout changed
+// (demoPlan.js decisionFacts).
+const freshClose = () => ({ advised: false, before: null, decision: null, facts: [] });
 // A page closed or reloaded in the demo after a toggle: the player's own settings come back on the next start.
 const storage = () => {
   try {
@@ -61,6 +73,8 @@ function freshSeason() {
   } catch {}
   ui.auto = false;
   resetFast();
+  dropHeldResult();
+  if (demo) demo.close = freshClose();
   clearPlan();
   save();
 }
@@ -74,6 +88,7 @@ export function enterDemo() {
     hidden: false,
     clockStart: null,
     a11yBefore: { highContrast: a.highContrast, textScale: a.textScale },
+    close: freshClose(),
   };
   stopLessons();
   freshSeason();
@@ -90,6 +105,7 @@ export function leaveDemo() {
   clearInterval(ticker);
   ticker = 0;
   resetFast();
+  dropHeldResult();
   setSaveKey(KEY);
   setState(realState);
   realState = null;
@@ -129,13 +145,29 @@ export function demoGo(i) {
     else render();
     return;
   }
+  // any other chapter leaves a finished game the close finish was holding: its result is in the save, and nothing of
+  // it waits to open over the talk
+  if (!state.match && ui.closingMatch) {
+    dropHeldResult();
+    arena.clear();
+  }
   if (view !== c.view) go(c.view);
   else render();
+}
+// A game in progress is the presenter's and is never replaced (J, C, the season's end and the inbox say to finish it).
+// A finished game whose result the close finish holds is not in progress: it is let go.
+function gameInProgress() {
+  if (state?.match) return true;
+  if (ui.closingMatch) {
+    dropHeldResult();
+    arena.clear();
+  }
+  return false;
 }
 // Plays the season on with the same sensible preparation until the final run begins.
 export function demoJump() {
   if (!demo || !state) return;
-  if (state.match || ui.closingMatch) {
+  if (gameInProgress()) {
     notify(t('demo.busy'), { type: 'error' });
     return;
   }
@@ -153,7 +185,7 @@ export function demoJump() {
 // Plays the rest of the season (as the J jump plays it) and opens the Season journal with its report card.
 export function demoEnd() {
   if (!demo || !state || modal.open) return;
-  if (state.match || ui.closingMatch) {
+  if (gameInProgress()) {
     notify(t('demo.busy'), { type: 'error' });
     return;
   }
@@ -172,7 +204,7 @@ export function demoEnd() {
 // progress (as J, it says to finish that first).
 export function demoClose() {
   if (!demo || modal.open) return;
-  if (state?.match || ui.closingMatch) {
+  if (gameInProgress()) {
     notify(t('demo.busy'), { type: 'error' }); // as J: a game in progress is the presenter's, never replaced
     return;
   }
@@ -187,20 +219,26 @@ function landClose() {
   setState(s);
   clearPlan();
   ui.auto = false;
+  ui.lastWhy = '';
   resetFast();
+  dropHeldResult();
+  demo.close = freshClose();
   save();
   demo.step = at('close');
-  go('game');
   const m = state.match;
-  notify(
-    t('demo.closeJumped', {
-      opp: E.opponent(state).opponent,
-      home: m.home,
-      away: m.away,
-      clock: clockText(liveClock(m).sec),
-    }),
-    { type: 'success', title: t('demo.jumpedTitle') },
-  );
+  // Where it landed is the line under the gym (as what a sim did is: the next sim or play replaces it) and is read
+  // out. It is no notification: during a game those show in the corner the guide stands in, and one set aside for
+  // the game's end would open over its result.
+  ui.fastNote = t('demo.closeJumped', {
+    opp: E.opponent(state).opponent,
+    home: m.home,
+    away: m.away,
+    clock: clockText(liveClock(m).sec),
+  });
+  go('game');
+  announce(ui.fastNote);
+  // what was still on screen from before the landing is set aside once the page has gone live (toast.js): let it go
+  setTimeout(() => demo && dropHeldToasts(), 0);
 }
 // The topic chapter's links: a part's screen, or the coach's inbox with an unexpected challenge (demoPlan.js demoEvent).
 export function demoTopic(id) {
@@ -210,7 +248,7 @@ export function demoTopic(id) {
     go(p.view);
     return;
   }
-  if (state.match || ui.closingMatch || state.finished) {
+  if (gameInProgress() || state.finished) {
     notify(t('demo.busy'), { type: 'error' });
     return;
   }
@@ -237,6 +275,135 @@ export function demoAfterResult() {
   go('bracket');
   return true;
 }
+
+// ---- The close finish (chapter 4) ----
+const inClose = () => !!demo && CHAPTERS[demo.step].id === 'close';
+// The close game is on screen: live, or over with its last play still drawn.
+const closeOnScreen = () => inClose() && view === 'game' && !!(state?.match || ui.closingMatch);
+/* While the demo is in the close finish a finished game's result waits (playback.js syncPresentation): the last play
+   and "Why that shot?" stay on screen until the presenter presses Next, whose chapter opens it (demoGo). */
+export const demoHoldsResult = () => inClose();
+const planNow = () => ({ tactic: state.match.tactic, pace: state.match.pace });
+const factsNow = (message, preview) =>
+  decisionFacts({
+    before: demo.close.before ?? planNow(),
+    after: planNow(),
+    message,
+    preview,
+    style: E.opponent(state).style,
+  });
+/* One of the assistant's adjustments was applied in a timeout (playback.js adviceTap); `was`: the plan before it. */
+export function demoAdviceTaken(was) {
+  if (!demo || !state?.match || !was) return;
+  demo.close.before ??= was;
+  demo.close.advised = true;
+  demo.close.facts = factsNow(null, null);
+}
+/* A huddle message is about to be given (actions.js huddle, before engine.js timeout): the rotation's energy and
+   morale are read now, so the guide can say what the message moved. */
+export function demoHuddlePicked(message) {
+  if (!demo || !state?.match) return;
+  demo.close.facts = factsNow(message, E.huddlePreview(state));
+  demo.close.decision = { message, game: state.match.seedStart };
+  demo.close.before = null; // a later timeout is told from the plan as it then stands
+}
+/* What "Why that shot?" marks on a play: the rows the timeout of this game moved (demoPlan.js whyMarks), and the
+   message that moved them. Null outside the demo and for another game's plays. */
+export function demoWhy(clip) {
+  const d = demo?.close.decision,
+    m = state?.match || ui.closingMatch;
+  return d && m?.seedStart === d.game ? { ...whyMarks(clip, d, state.difficulty), message: d.message } : null;
+}
+// The names a row of what the timeout changed carries, in the coach's language, and its numbers in the locale's form.
+function factText(x) {
+  const p = { ...x };
+  for (const k of ['from', 'to', 'pp', 'n']) if (k in p) p[k] = formatNumber(p[k]);
+  if (p.tactic) p.tactic = t(`tactic.${p.tactic}`);
+  if (p.pace) p.pace = t(`pace.${p.pace}`);
+  if (p.message) p.message = t(`timeout.${p.message}Name`);
+  return t(`demo.changed.${x.id === 'counter' ? (x.on ? 'counterOn' : 'counterOff') : x.id}`, p);
+}
+const decisionHtml = facts =>
+  facts.length
+    ? html`<div class="demo-decision">
+        <span class="eyebrow">${esc(t('demo.changed.title'))}</span>
+        <ul>
+          ${facts.map(x => `<li>${esc(factText(x))}</li>`).join('')}
+        </ul>
+      </div>`
+    : '';
+// "Why that shot?" is open (kept here: a redraw closes the drawers and opens them again after the guide is drawn).
+let whyOpen = false;
+const codeOf = action => Object.keys(DEMO_KEYS).find(c => DEMO_KEYS[c] === action);
+const SIM_KEY = () => keyLabel(codeOf('fast-decision'));
+// Each step's key (where it has one), the control it presses, and its words' names.
+const STEP_UI = {
+  toLate: { key: SIM_KEY, target: () => '#app [data-action="fast-decision"]' },
+  timeout: { key: () => keyLabel(keys.timeout), target: () => '#app [data-action="timeout"]' },
+  advice: {
+    target: s => `#modal [data-action="advice"][data-key="${s.key}"]`,
+    params: s => ({ label: actionLabel(s.action) }),
+  },
+  message: {
+    key: s => String(s.n),
+    target: s => `#modal [data-action="huddle"][data-message="${s.message}"]`,
+    params: s => ({ name: t(`timeout.${s.message}Name`) }),
+    words: s => (s.advised ? 'messageAdvised' : 'message'),
+  },
+  toLast: { key: SIM_KEY, target: () => '#app [data-action="fast-decision"]' },
+  watch: { key: () => keyLabel(keys.nextPlay), target: () => '#app [data-action="step"]' },
+  why: { target: () => '#app .why-drawer > summary', params: () => ({ name: t('game.why') }) },
+  done: { target: () => '#app .demo-guide [data-action="demo-next"]' },
+};
+const stepNow = () =>
+  closeStep(state, {
+    huddle: modal.open && !!modal.querySelector('.huddle'),
+    advised: demo.close.advised,
+    held: !state.match && !!ui.closingMatch,
+    why: whyOpen,
+  });
+// Which advice or message a step names (the same step can name another one after a redraw of the huddle).
+const whatOf = step => step.key ?? step.message ?? '';
+// The guide's next action: one line, with the key where the step has one. Its own element, drawn with the guide and
+// brought up to date in place when the game moves on without a redraw (refreshNext).
+function nextActionHtml(step) {
+  const u = STEP_UI[step.id],
+    key = u.key?.(step),
+    text = t(`demo.closeStep.${u.words?.(step) ?? step.id}`, u.params?.(step) ?? {});
+  return html`<div class="demo-next-action" data-step="${step.id}" data-what="${esc(whatOf(step))}">
+      <span class="eyebrow">${esc(t('demo.closeStep.label'))}</span>
+      <p class="demo-next-do">${key ? `<kbd class="key">${esc(key)}</kbd> ` : ''}<b>${esc(text)}</b></p>
+    </div>`;
+}
+const TARGET = 'demo-target';
+// The control the next action presses carries a ring, on the page or in the huddle.
+function markTarget(step) {
+  const want = step ? document.querySelector(STEP_UI[step.id].target(step)) : null;
+  for (const el of document.querySelectorAll(`.${TARGET}`)) if (el !== want) el.classList.remove(TARGET);
+  want?.classList.add(TARGET);
+  // in the huddle the keyboard's focus goes with it, so one ring shows and Enter presses it
+  if (want && modal.contains(want) && document.activeElement !== want) want.focus({ preventScroll: true });
+}
+/* Brings the guide's next action up to date where the game moved on without a page redraw: the huddle opened or
+   closed, "Why that shot?" was opened. A page redraw draws it afresh (renderDemoGuide) and then calls this once the
+   drawers are open again. */
+export function refreshNext() {
+  if (!demo) return;
+  whyOpen = !!app.querySelector('.why-drawer[open]');
+  const el = app.querySelector('.demo-guide .demo-next-action');
+  if (!el || !closeOnScreen()) {
+    markTarget(null);
+    return;
+  }
+  const step = stepNow();
+  if (el.dataset.step !== step.id || el.dataset.what !== whatOf(step)) el.outerHTML = nextActionHtml(step);
+  markTarget(step);
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('toggle', e => e.target.matches?.('.why-drawer') && refreshNext(), true);
+  modal.addEventListener('close', refreshNext);
+}
+
 // The talk clock: pressing it starts the talk again at 0:00.
 export function restartClock() {
   if (!demo) return;
@@ -321,7 +488,9 @@ export function renderDemoGuide() {
     return;
   }
   const c = clockParts(),
-    title = n => t(`demo.ch.${CHAPTERS[n].id}.title`);
+    title = n => t(`demo.ch.${CHAPTERS[n].id}.title`),
+    // the close finish with its game on screen: the next action and what the timeout changed, in the words' place
+    close = closeOnScreen() ? nextActionHtml(stepNow()) + decisionHtml(demo.close.facts) : '';
   el.innerHTML = html`
     <div class="demo-head">
       <span class="eyebrow">${esc(t('demo.kicker', { n: i + 1, total, time: slotText(i) }))}</span>
@@ -330,7 +499,7 @@ export function renderDemoGuide() {
       </button>
     </div>
     <h3>${esc(title(i))}</h3>
-    <p>${esc(t(`demo.ch.${id}.body`))}</p>
+    ${close || `<p>${esc(t(`demo.ch.${id}.body`))}</p>`}
     ${extras(id)}
     <nav class="demo-chapters" aria-label="${esc(t('demo.chapters'))}">
       ${CHAPTERS.map(
@@ -348,4 +517,5 @@ export function renderDemoGuide() {
       ${btn(esc(t('demo.exit')), 'demo-exit', 'text-button')}
     </div>`;
   app.append(el);
+  queueMicrotask(refreshNext); // once the redraw has opened the drawers again
 }
