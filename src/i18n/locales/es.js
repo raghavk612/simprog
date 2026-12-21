@@ -1939,7 +1939,7 @@ export default {
       },
       close: {
         title: 'Un final apretado',
-        body: 'Un cuarto período reñido de esta temporada, igual cada vez. Siguiente decisión (D) avanza a los dos últimos minutos. Pide tiempo muerto, aplica un consejo del asistente, mira la última posesión y abre «¿Por qué ese tiro?».',
+        body: 'Un cuarto período real de esta temporada, igual cada vez. La simulación decide cómo termina.',
       },
       outcomes: {
         title: 'Varios desenlaces',
@@ -1987,6 +1987,33 @@ export default {
     contrast: 'Alto contraste',
     bigText: 'Texto más grande',
     clockIdle: 'pulsa para empezar',
+    closeStep: {
+      label: 'Siguiente acción',
+      toLate: 'Avanza a los dos últimos minutos',
+      timeout: 'Pide tiempo muerto',
+      advice: 'Aplica el consejo: «{{label}}»',
+      message: 'Elige un mensaje: «{{name}}»',
+      messageAdvised: 'Elige el mensaje recomendado: «{{name}}»',
+      toLast: 'Avanza a la última posesión',
+      watch: 'Juega la última posesión',
+      why: 'Abre «{{name}}»',
+      done: 'Pulsa Siguiente para ver el resultado',
+    },
+    changed: {
+      title: 'Lo que cambió el tiempo muerto',
+      steal: '{{tactic}}: su riesgo de robo en cada posesión, {{from}} % → {{to}} %',
+      counterOn: '{{tactic}} contrarresta su estilo: −{{pp}} pp en cada tiro suyo',
+      counterOff: '{{tactic}} ya no contrarresta su estilo: sus tiros recuperan {{pp}} pp',
+      tactic: 'Sistema: {{tactic}}',
+      drain: '{{pace}}: energía perdida por posesión, {{from}} → {{to}}',
+      energy: '{{message}}: energía del equipo {{from}} → {{to}}',
+      morale: '{{message}}: moral del equipo {{from}} → {{to}}',
+      boost: 'Charla: +{{pp}} pp en cada tiro de los Kangs durante {{n}} posesiones',
+    },
+    why: {
+      moved: 'Tu tiempo muerto',
+      boost: 'Impulso de la charla',
+    },
   },
   report: {
     kicker: 'Boletín de la temporada',

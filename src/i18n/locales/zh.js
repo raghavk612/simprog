@@ -1778,7 +1778,7 @@ export default {
       },
       close: {
         title: '胶着的结尾',
-        body: '本赛季一场胶着的第四节，每次都相同。下一个决定（D）推进到最后两分钟。叫暂停，采纳助理教练的一条建议，然后观看最后一次进攻并打开“为什么这样投？”。',
+        body: '本赛季一场真实的第四节，每次都相同。结局由模拟决定。',
       },
       outcomes: {
         title: '多种结局',
@@ -1824,6 +1824,33 @@ export default {
     contrast: '高对比度',
     bigText: '大号文字',
     clockIdle: '按下开始',
+    closeStep: {
+      label: '下一步操作',
+      toLate: '推进到最后两分钟',
+      timeout: '叫暂停',
+      advice: '采纳建议：“{{label}}”',
+      message: '选择一句话：“{{name}}”',
+      messageAdvised: '选择建议的那句话：“{{name}}”',
+      toLast: '推进到最后一个回合',
+      watch: '打最后一个回合',
+      why: '打开“{{name}}”',
+      done: '按“下一步”查看结果',
+    },
+    changed: {
+      title: '这次暂停改变了什么',
+      steal: '{{tactic}}：对手每回合被抢断的概率 {{from}}% → {{to}}%',
+      counterOn: '{{tactic}}克制对手的打法：对手每次投篮 −{{pp}} pp',
+      counterOff: '{{tactic}}不再克制对手的打法：对手投篮回升 {{pp}} pp',
+      tactic: '体系：{{tactic}}',
+      drain: '{{pace}}：每回合消耗的体能 {{from}} → {{to}}',
+      energy: '{{message}}：球队体能 {{from}} → {{to}}',
+      morale: '{{message}}：球队士气 {{from}} → {{to}}',
+      boost: '战术布置：接下来 {{n}} 个回合，Kangs 每次投篮 +{{pp}} pp',
+    },
+    why: {
+      moved: '你的暂停',
+      boost: '暂停加成',
+    },
   },
   report: {
     kicker: '赛季成绩单',

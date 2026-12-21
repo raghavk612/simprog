@@ -1952,7 +1952,7 @@ export default {
       },
       close: {
         title: 'Un finale punto a punto',
-        body: 'Un quarto periodo combattuto di questa stagione, uguale ogni volta. Decisione successiva (D) porta agli ultimi due minuti. Chiama un timeout, segui un consiglio del vice, poi guarda l’ultimo possesso e apri «Perché quel tiro?».',
+        body: 'Un vero quarto periodo di questa stagione, uguale ogni volta. È la simulazione a decidere come finisce.',
       },
       outcomes: {
         title: 'Più finali possibili',
@@ -2000,6 +2000,33 @@ export default {
     contrast: 'Contrasto elevato',
     bigText: 'Testo più grande',
     clockIdle: 'premi per iniziare',
+    closeStep: {
+      label: 'Prossima azione',
+      toLate: 'Vai agli ultimi due minuti',
+      timeout: 'Chiama un timeout',
+      advice: 'Segui il consiglio: «{{label}}»',
+      message: 'Scegli un messaggio: «{{name}}»',
+      messageAdvised: 'Scegli il messaggio consigliato: «{{name}}»',
+      toLast: 'Vai all’ultimo possesso',
+      watch: 'Gioca l’ultimo possesso',
+      why: 'Apri «{{name}}»',
+      done: 'Premi Avanti per il risultato',
+    },
+    changed: {
+      title: 'Che cosa ha cambiato il timeout',
+      steal: '{{tactic}}: il loro rischio di palla rubata a ogni possesso, {{from}}% → {{to}}%',
+      counterOn: '{{tactic}} contrasta il loro stile: −{{pp}} pp su ogni loro tiro',
+      counterOff: '{{tactic}} non contrasta più il loro stile: i loro tiri recuperano {{pp}} pp',
+      tactic: 'Sistema: {{tactic}}',
+      drain: '{{pace}}: energia persa a possesso, {{from}} → {{to}}',
+      energy: '{{message}}: energia della squadra {{from}} → {{to}}',
+      morale: '{{message}}: morale della squadra {{from}} → {{to}}',
+      boost: 'Riunione: +{{pp}} pp su ogni tiro dei Kangs per {{n}} possessi',
+    },
+    why: {
+      moved: 'Il tuo timeout',
+      boost: 'Spinta della riunione',
+    },
   },
   report: {
     kicker: 'Pagella della stagione',

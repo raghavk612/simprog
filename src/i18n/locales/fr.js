@@ -1974,7 +1974,7 @@ export default {
       },
       close: {
         title: 'Une fin serrée',
-        body: 'Un quatrième quart-temps serré de cette saison, le même à chaque fois. Décision suivante (D) mène aux deux dernières minutes. Demandez un temps mort, appliquez un conseil de l’adjoint, puis regardez la dernière possession et ouvrez « Pourquoi ce tir ? ».',
+        body: 'Un vrai quatrième quart-temps de cette saison, le même à chaque fois. La simulation décide de la fin.',
       },
       outcomes: {
         title: 'Plusieurs issues',
@@ -2022,6 +2022,33 @@ export default {
     contrast: 'Contraste élevé',
     bigText: 'Texte plus grand',
     clockIdle: 'appuyez pour lancer',
+    closeStep: {
+      label: 'Action suivante',
+      toLate: 'Avancez aux deux dernières minutes',
+      timeout: 'Demandez un temps mort',
+      advice: 'Appliquez le conseil : « {{label}} »',
+      message: 'Choisissez un message : « {{name}} »',
+      messageAdvised: 'Choisissez le message conseillé : « {{name}} »',
+      toLast: 'Avancez à la dernière possession',
+      watch: 'Jouez la dernière possession',
+      why: 'Ouvrez « {{name}} »',
+      done: 'Appuyez sur Suivant pour le résultat',
+    },
+    changed: {
+      title: 'Ce que le temps mort a changé',
+      steal: '{{tactic}} : leur risque d’interception à chaque possession, {{from}} % → {{to}} %',
+      counterOn: '{{tactic}} contre leur style : −{{pp}} pp sur chacun de leurs tirs',
+      counterOff: '{{tactic}} ne contre plus leur style : leurs tirs reprennent {{pp}} pp',
+      tactic: 'Système : {{tactic}}',
+      drain: '{{pace}} : énergie perdue par possession, {{from}} → {{to}}',
+      energy: '{{message}} : énergie de l’équipe {{from}} → {{to}}',
+      morale: '{{message}} : moral de l’équipe {{from}} → {{to}}',
+      boost: 'Briefing : +{{pp}} pp sur chaque tir des Kangs pendant {{n}} possessions',
+    },
+    why: {
+      moved: 'Votre temps mort',
+      boost: 'Élan du briefing',
+    },
   },
   report: {
     kicker: 'Bulletin de la saison',

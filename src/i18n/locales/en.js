@@ -1745,7 +1745,7 @@ export default {
       },
       close: {
         title: 'A close finish',
-        body: 'A tight fourth quarter of this season, the same every time. Next decision (D) runs to the last two minutes. Call a timeout, take one piece of the assistant’s advice, then watch the last possession and open “Why that shot?”.',
+        body: 'A real fourth quarter of this season, the same every time. The simulation decides how it ends.',
       },
       outcomes: {
         title: 'Several outcomes',
@@ -1792,6 +1792,33 @@ export default {
     contrast: 'High contrast',
     bigText: 'Larger text',
     clockIdle: 'press to start',
+    closeStep: {
+      label: 'Next action',
+      toLate: 'Run to the last two minutes',
+      timeout: 'Call a timeout',
+      advice: 'Take the advice: “{{label}}”',
+      message: 'Pick a message: “{{name}}”',
+      messageAdvised: 'Pick the advised message: “{{name}}”',
+      toLast: 'Run to the last possession',
+      watch: 'Play the last possession',
+      why: 'Open “{{name}}”',
+      done: 'Press Next for the result',
+    },
+    changed: {
+      title: 'What the timeout changed',
+      steal: '{{tactic}}: their steal risk each possession {{from}}% → {{to}}%',
+      counterOn: '{{tactic}} counters their style: −{{pp}} pp on each of their shots',
+      counterOff: '{{tactic}} no longer counters their style: their shots get {{pp}} pp back',
+      tactic: 'System: {{tactic}}',
+      drain: '{{pace}}: energy lost per possession {{from}} → {{to}}',
+      energy: '{{message}}: team energy {{from}} → {{to}}',
+      morale: '{{message}}: team morale {{from}} → {{to}}',
+      boost: 'Huddle: +{{pp}} pp on every Kangs shot for {{n}} possessions',
+    },
+    why: {
+      moved: 'Your timeout',
+      boost: 'Huddle lift',
+    },
   },
   report: {
     kicker: 'Season report card',

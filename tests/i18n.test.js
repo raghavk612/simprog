@@ -56,6 +56,7 @@ const placeholders = s =>
     .sort()
     .join(',');
 const codes = LANGUAGES.map(l => l.code).filter(c => c !== 'en');
+import { CLOSE_STEPS } from '../src/ui/demoPlan.js';
 import { MOVES } from '../src/moves/index.js';
 
 test('every language is listed, supported and has a locale file', () => {
@@ -322,6 +323,22 @@ test('every key built at run time resolves to a string for each value it can tak
   for (const k of ['starters', 'tokens', 'planned'])
     for (const v of ['one', 'many', 'other']) need.push(`home.line.${k}.${v}`); // the counts' plural forms
   for (const v of ['one', 'many', 'other']) need.push(`nextgame.prepDays.${v}`); // the Next game tile's day word
+  // The judge demo's close finish: each next action of its guide (demoPlan.js closeStep; a message the advice marks
+  // has its own words) and each row of what a timeout changed (decisionFacts; a counter is on or lost).
+  for (const v of CLOSE_STEPS) need.push(`demo.closeStep.${v}`);
+  need.push('demo.closeStep.messageAdvised', 'demo.closeStep.label');
+  for (const v of [
+    'title',
+    'steal',
+    'counterOn',
+    'counterOff',
+    'tactic',
+    'drain',
+    'energy',
+    'morale',
+    'boost',
+  ])
+    need.push(`demo.changed.${v}`);
   for (const k of need) assert.equal(typeof flat[k], 'string', k);
   assert.ok(
     Array.isArray(en.drill.quiz) && en.drill.quiz.length >= 6 && en.drill.quiz.every(q => q.length === 4),

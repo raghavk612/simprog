@@ -1906,7 +1906,7 @@ export default {
       },
       close: {
         title: '接戦の終盤',
-        body: 'このシーズンの接戦の第 4 クォーター。毎回同じです。次の判断（D）で残り 2 分まで進みます。タイムアウトを取り、アシスタントの助言を一つ使い、最後のポゼッションを見て「なぜそのシュート？」を開きましょう。',
+        body: 'このシーズンの実際の第 4 クォーター。毎回同じです。結末はシミュレーションが決めます。',
       },
       outcomes: {
         title: 'いくつもの結末',
@@ -1952,6 +1952,33 @@ export default {
     contrast: 'ハイコントラスト',
     bigText: '大きな文字',
     clockIdle: '押して開始',
+    closeStep: {
+      label: '次の操作',
+      toLate: '残り 2 分まで進める',
+      timeout: 'タイムアウトを取る',
+      advice: '助言を使う：「{{label}}」',
+      message: 'メッセージを選ぶ：「{{name}}」',
+      messageAdvised: 'おすすめのメッセージを選ぶ：「{{name}}」',
+      toLast: '最後のポゼッションまで進める',
+      watch: '最後のポゼッションをプレーする',
+      why: '「{{name}}」を開く',
+      done: '「次へ」で結果へ',
+    },
+    changed: {
+      title: 'タイムアウトで変わったこと',
+      steal: '{{tactic}}：相手が毎ポゼッションでスティールされる確率 {{from}}% → {{to}}%',
+      counterOn: '{{tactic}}が相手のスタイルに有効：相手のシュートごとに −{{pp}} pp',
+      counterOff: '{{tactic}}は相手のスタイルに有効でなくなった：相手のシュートが {{pp}} pp 戻る',
+      tactic: 'システム：{{tactic}}',
+      drain: '{{pace}}：1 ポゼッションで失う体力 {{from}} → {{to}}',
+      energy: '{{message}}：チームの体力 {{from}} → {{to}}',
+      morale: '{{message}}：チームの士気 {{from}} → {{to}}',
+      boost: '作戦会議：次の {{n}} ポゼッション、Kangs のシュートごとに +{{pp}} pp',
+    },
+    why: {
+      moved: 'あなたのタイムアウト',
+      boost: '作戦会議の後押し',
+    },
   },
   report: {
     kicker: 'シーズン通知表',
