@@ -44,6 +44,18 @@ test('each model is a real, finite mesh centred on its spin axis', () => {
   assert.equal(buildGearModel('nope'), null);
 });
 
+test('a strip is addressed from the page, not from the stylesheet that draws it', () => {
+  // A build's base is './' (vite.config.js), and a url() inside a custom property is read against the stylesheet
+  // that uses it (assets/), so the address has to be whole before it goes into the style.
+  const page = 'https://example.test/simprog/index.html';
+  assert.equal(
+    gearStrip('headband', { base: './', page }),
+    'https://example.test/simprog/images/gear/headband.webp',
+  );
+  assert.equal(gearStrip('headband', { base: '/', page }), 'https://example.test/images/gear/headband.webp');
+  assert.equal(gearStrip('headband', { base: './', page: undefined }), './images/gear/headband.webp');
+});
+
 test('a card shows the strip and keeps the line drawing for high contrast', () => {
   const html = gearArt({ key: 'headband' }, '<svg class="gear-art headband"></svg>');
   assert.match(html, /class="gear-art gear-3d headband"/);

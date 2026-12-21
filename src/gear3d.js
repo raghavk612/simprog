@@ -5,8 +5,14 @@
 export const FRAMES = 24; // angles round the turntable, 15° apart
 export const FRAME_PX = 240; // each frame's size in the strip (24 × 240 = 5760 px wide)
 
-const base = import.meta.env?.BASE_URL ?? '/';
-export const gearStrip = key => `${base}images/gear/${key}.webp`;
+const BASE = import.meta.env?.BASE_URL ?? '/';
+// The strip's whole address. It reaches gear.css through a custom property, and a url() in a custom property is read
+// against the stylesheet that uses it (assets/ in a build), not the page; a build's base is './' (vite.config.js), so a
+// relative address would point into assets/ and no picture would show. Without a page (the tests) it stays relative.
+export const gearStrip = (key, { base = BASE, page = globalThis.document?.baseURI } = {}) => {
+  const path = `${base}images/gear/${key}.webp`;
+  return page ? new URL(path, page).href : path;
+};
 
 // The piece's picture for a card. `flat` (the line drawing) stays inside for high contrast and forced colours, which
 // show it instead (gear.css).
