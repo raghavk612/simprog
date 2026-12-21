@@ -4,7 +4,10 @@
 // accessibility chapter switches high contrast live and back; the talk clock counts and restarts; Restart rebuilds the
 // same season; and on a phone the guide never hides the live game's controls. The close finish is walked by doing only
 // what the guide's next action says, to the result the engine gives from the pinned landing (tests/demoPlan.test.js
-// pins the same one in node), with "Why that shot?" on screen until Next.
+// pins the same one in node), with "Why that shot?" on screen until Next. The guide's compact form (the live game's)
+// is measured at 1366x768, 1440x900 and on a phone at every step of the close finish: it never covers the score bug,
+// the timeout button or "Why that shot?", and what else it stands over is logged. The live game's larger type is the
+// demo's only.
 import * as E from '../../src/engine.js';
 import { CHAPTERS } from '../../src/ui/demoPlan.js';
 
@@ -15,7 +18,7 @@ const view = page => page.evaluate(() => document.body.dataset.view);
 const guide = page =>
   page.evaluate(() => ({
     title: document.querySelector('#app .demo-guide h3')?.textContent.trim(),
-    current: document.querySelector('#app .demo-guide .demo-chapter[aria-current="step"]')?.dataset.step,
+    current: document.querySelector('#app .demo-guide')?.dataset.step, // in both of its sizes
     clock: document.querySelector('#app .demo-guide .demo-clock-time')?.textContent,
     phase: document.querySelector('#app .demo-guide .demo-clock')?.dataset.phase,
   }));
@@ -71,6 +74,163 @@ async function follow(page, a) {
   if (!done) throw Error(`nothing on screen is named “${a.quoted}”`);
 }
 
+// ---- The guide's size and place ----
+const LAPTOP_TALL = [1440, 900];
+// What the guide must never cover, and what it should stay off: [name, selector]. Several elements are one box.
+const NEVER = [
+  ['the score bug', '#app .score-strip.bug2k'],
+  ['the timeout button', '#app [data-action="timeout"]'],
+  ['“Why that shot?”', '#app .why-drawer > summary'],
+  ['the open “Why that shot?” drawer', '#app .why-drawer[open] > .drawer-body'],
+];
+const ALSO = [
+  ['the camera buttons', '#app .camera-controls'],
+  ['the play line', '#app .play-call'],
+  ['the fast-forward buttons', '#app .fast-buttons'],
+  ['Watch live', '#app [data-action="auto"]'],
+  ['Next play', '#app [data-action="step"]'],
+  ['the other drawers', '#app .court-drawer:not(.why-drawer) > summary'],
+  ['the system and tempo', '#app .live-plan'],
+  ['the team fouls', '#app .bug-fouls'],
+  ['the night’s line', '#app .bug-tag'],
+  ['a notification', '#toast .toast-card'],
+];
+// The guide's boxes (the guide itself and anything of it set apart from it) against each of `list`: the names it
+// overlaps, with the overlap in px. Also the guide's box, and the gaps to the score bug, the timeout and "Why".
+const guideOver = (page, list) =>
+  page.evaluate(list => {
+    const box = el => el.getBoundingClientRect(),
+      shown = el => box(el).width > 0 && box(el).height > 0,
+      g = document.querySelector('#app .demo-guide'),
+      mine = [g, ...g.querySelectorAll('*')]
+        .filter(el => el === g || getComputedStyle(el).position === 'fixed')
+        .filter(shown)
+        .map(box),
+      over = (a, b) => ({
+        w: Math.min(a.right, b.right) - Math.max(a.left, b.left),
+        h: Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top),
+      });
+    const hits = [];
+    for (const [name, sel] of list)
+      for (const el of [...document.querySelectorAll(sel)].filter(shown))
+        for (const a of mine) {
+          const o = over(a, box(el));
+          if (o.w > 0.5 && o.h > 0.5) hits.push(`${name} (${Math.round(o.w)}×${Math.round(o.h)} px)`);
+        }
+    // the nearest edge-to-edge distance to a box (0 when they touch or overlap)
+    const gap = sel => {
+      const el = [...document.querySelectorAll(sel)].find(shown);
+      if (!el) return null;
+      const a = box(g),
+        b = box(el),
+        dx = Math.max(0, b.left - a.right, a.left - b.right),
+        dy = Math.max(0, b.top - a.bottom, a.top - b.bottom);
+      return Math.round(Math.hypot(dx, dy));
+    };
+    const r = box(g);
+    return {
+      hits: [...new Set(hits)],
+      rect: [r.left, r.top, r.width, r.height].map(Math.round).join(','),
+      gaps: list.map(([name, sel]) => `${name} ${gap(sel) ?? '–'}`).join(', '),
+      mode: document.documentElement.dataset.demoGuide,
+    };
+  }, list);
+// The close finish, step by step, by the controls themselves (a phone shows no key caps): `at(name)` is called at each
+// moment the guide must be clear in.
+async function walkClose(page, at) {
+  const until = id =>
+    page.waitForFunction(x => document.querySelector('.demo-next-action')?.dataset.step === x, id);
+  await press(
+    page,
+    `#app .demo-guide [data-action="demo-go"][data-step="${CHAPTERS.findIndex(c => c.id === 'close')}"]`,
+  );
+  await until('toLate');
+  await at('landed');
+  await press(page, '#app [data-action="fast-decision"]');
+  await until('timeout');
+  await at('in the last two minutes');
+  await press(page, '#app [data-action="timeout"]');
+  await until('advice');
+  await press(page, '#modal .demo-target');
+  await until('message');
+  await press(page, '#modal .demo-target');
+  await until('toLast');
+  await page.waitForFunction(() => !document.querySelector('#modal[open]'));
+  await page.waitForSelector('#toast .toast-card'); // "Adjustment made" is up: it must not land on the guide
+  await at('the huddle closed after the timeout');
+  await press(page, '#app [data-action="fast-decision"]');
+  await until('watch');
+  await press(page, '#app [data-action="speed"][data-speed="4"]');
+  await press(page, '#app [data-action="step"]');
+  await until('why');
+  await page.waitForFunction(() => !window.__kangsArena.isPlaying(), null, { timeout: CLIP_TIMEOUT_MS });
+  await page.waitForTimeout(300);
+  await at('the last possession drawn');
+  await press(page, '#app .why-drawer > summary');
+  await page.waitForFunction(() => document.querySelector('.demo-next-action')?.dataset.step === 'done');
+  await page.waitForTimeout(300);
+  await at('“Why that shot?” open');
+}
+const clearOfControls = ([w, h], touch) => ({
+  name: `demo: at ${w}×${h} the live game’s guide is compact and covers neither the score bug, the timeout button nor “Why that shot?” at any step of the close finish`,
+  viewport: [w, h],
+  touch,
+  settings: LOW,
+  run: async (page, hh) => {
+    await enterDemo(page, hh);
+    const phone = w < 761;
+    let timeoutTop = null;
+    await walkClose(page, async step => {
+      for (const y of phone ? [0, 1e6] : [0]) {
+        await page.evaluate(top => window.scrollTo(0, top), y);
+        const never = await guideOver(page, NEVER),
+          also = await guideOver(page, ALSO);
+        if (!y) {
+          hh.check(never.mode === 'compact', `${step}: the guide is compact (${never.mode})`);
+          hh.log(
+            `${step}: guide ${never.rect}; px to ${never.gaps}; also over: ${also.hits.join(', ') || 'nothing but the gym'}`,
+          );
+        }
+        hh.check(
+          never.hits.length === 0,
+          `${step}${y ? ', scrolled to the controls' : ''}: the guide (${never.rect}) covers ${never.hits.join(', ') || 'none of them'}`,
+        );
+        hh.check(
+          !also.hits.some(x => x.startsWith('a notification')),
+          `${step}: no notification lands on the guide (${also.hits.join(', ')})`,
+        );
+      }
+      await page.evaluate(() => window.scrollTo(0, 0));
+      if (!phone || step !== 'the huddle closed after the timeout') return;
+      // a phone, with the guide at its tallest (what the timeout changed is in it): the sideline is where it is with
+      // the full guide, which floats over the page and takes no room
+      const top = () =>
+        page.evaluate(
+          () => document.querySelector('#app [data-action="timeout"]').getBoundingClientRect().top,
+        );
+      timeoutTop = await top();
+      await page.keyboard.press('g');
+      const floating = await top();
+      await page.keyboard.press('g');
+      hh.check(
+        timeoutTop <= floating + 1,
+        `the timeout button is no lower with the strip than without it (${Math.round(timeoutTop)} / ${Math.round(floating)})`,
+      );
+      const next = await page.evaluate(() => {
+        const b = document.querySelector('#app .demo-guide [data-action="demo-next"]'),
+          r = b.getBoundingClientRect(),
+          hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { inView: r.top >= 0 && r.bottom <= innerHeight, top: hit === b || b.contains(hit), y: r.top };
+      });
+      hh.check(
+        next.inView && next.top && next.y > h / 2,
+        `Next is in view, in the thumb’s half of the screen, and nothing is over it (${JSON.stringify(next)})`,
+      );
+    });
+    if (phone) hh.check(timeoutTop !== null, 'the phone’s sideline was measured');
+  },
+});
+
 export const scenarios = [
   {
     name: 'demo: Next walks the talk’s chapters in order, each on its screen and in the state the talk needs',
@@ -84,9 +244,7 @@ export const scenarios = [
         if (i) {
           await press(page, '#app .demo-guide [data-action="demo-next"]');
           await page.waitForFunction(
-            n =>
-              document.querySelector('#app .demo-guide .demo-chapter[aria-current="step"]')?.dataset.step ===
-              n,
+            n => document.querySelector('#app .demo-guide')?.dataset.step === n,
             String(i),
           );
         }
@@ -191,7 +349,8 @@ export const scenarios = [
       await page.waitForFunction(() =>
         /Simmed/.test(document.querySelector('#app .play-call')?.textContent || ''),
       );
-      // a game in progress: Restart still replaces it with the demo's own season
+      // a game in progress: Restart (in the full guide, one press of G away) still replaces it with the demo's own season
+      await page.keyboard.press('g');
       await press(page, '#app .demo-guide [data-action="demo-restart"]');
       await page.waitForFunction(() => document.body.dataset.view === 'hub');
       const again = await demoSave(page);
@@ -517,4 +676,245 @@ export const scenarios = [
       h.check(end.marked === 0, `nothing of the demo is on the page (${end.marked})`);
     },
   },
+  clearOfControls(DESKTOP, false),
+  clearOfControls(LAPTOP_TALL, false),
+  clearOfControls(PHONE, true),
+  {
+    name: 'demo: the compact guide shows the title, the next action, Back, Next and the clock; G or its button changes its size, and the choice on the pages is remembered',
+    viewport: DESKTOP,
+    settings: LOW,
+    run: async (page, h) => {
+      await enterDemo(page, h);
+      const look = () =>
+        page.evaluate(() => {
+          const g = document.querySelector('#app .demo-guide'),
+            seen = sel =>
+              [...g.querySelectorAll(sel)].filter(el => {
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+              }).length;
+          return {
+            mode: document.documentElement.dataset.demoGuide,
+            cls: g.classList.contains('compact') ? 'compact' : g.classList.contains('full') ? 'full' : '?',
+            title: seen('h3'),
+            action: seen('.demo-next-action .demo-next-do'),
+            back: seen('[data-action="demo-back"]'),
+            next: seen('[data-action="demo-next"]'),
+            clock: seen('.demo-clock .demo-clock-time'),
+            size: seen('[data-action="demo-size"]'),
+            words: seen(':scope > p'),
+            chapters: seen('.demo-chapter'),
+            foot: seen('.demo-foot button'),
+            links: seen('[data-action="demo-topic"]'),
+            h: Math.round(g.getBoundingClientRect().height),
+          };
+        });
+      const size = want => page.waitForFunction(m => document.documentElement.dataset.demoGuide === m, want);
+      let g = await look();
+      h.check(
+        g.mode === 'full' &&
+          g.cls === 'full' &&
+          g.words === 1 &&
+          g.chapters === CHAPTERS.length &&
+          g.foot === 4,
+        `on a page the guide is full: its words, ${CHAPTERS.length} chapter numbers, and Compact, Restart, Hide and Exit (${JSON.stringify(g)})`,
+      );
+      const fullHeight = g.h;
+      // G: compact, where the presenter is
+      await page.keyboard.press('g');
+      await size('compact');
+      g = await look();
+      h.check(
+        g.cls === 'compact' && g.title === 1 && g.back === 1 && g.next === 1 && g.clock === 1 && g.size === 1,
+        `G makes it compact: the title, Back, Next, the clock and the way back to the full guide (${JSON.stringify(g)})`,
+      );
+      h.check(
+        !g.words && !g.chapters && !g.foot && !g.links && g.h < fullHeight / 2,
+        `and nothing else: no words, numbers or foot, under half the height (${g.h} of ${fullHeight} px)`,
+      );
+      // the choice is kept on the next page
+      await press(page, '#app .demo-guide [data-action="demo-next"]');
+      await page.waitForFunction(() => document.body.dataset.view === 'recruit');
+      g = await look();
+      h.check(g.cls === 'compact' && !g.links, `the next chapter’s page keeps the choice (${g.cls})`);
+      h.check((await guide(page)).phase !== 'idle', 'Next still starts the talk clock');
+      // its own button goes back to the full guide, and the clock still restarts when pressed
+      await press(page, '#app .demo-guide [data-action="demo-size"]');
+      await size('full');
+      g = await look();
+      h.check(
+        g.cls === 'full' && g.links === 8 && g.chapters === CHAPTERS.length,
+        'its button brings the full guide back',
+      );
+      // the live game: compact without being asked, with the one next action
+      await press(page, `#app .demo-guide [data-action="demo-go"][data-step="${at('close')}"]`);
+      await page.waitForSelector('#app .demo-guide .demo-next-action');
+      g = await look();
+      h.check(
+        g.cls === 'compact' &&
+          g.title === 1 &&
+          g.action === 1 &&
+          g.back === 1 &&
+          g.next === 1 &&
+          g.clock === 1,
+        `in the live game it is compact: the title, one next action, Back, Next and the clock (${JSON.stringify(g)})`,
+      );
+      h.check(!g.words && !g.chapters && !g.foot, 'with no words, chapter numbers or foot');
+      const title = (await guide(page)).title;
+      h.check(/close finish/i.test(title), `its title is the chapter’s (${title})`);
+      await press(page, '#app .demo-guide [data-action="demo-clock"]');
+      h.check((await guide(page)).clock === '0:00', 'its clock restarts when pressed');
+      // G in the live game: the full guide, with everything it had (the numbers, Restart, Hide, Exit)
+      await page.keyboard.press('g');
+      await size('full');
+      g = await look();
+      h.check(
+        g.cls === 'full' && g.action === 1 && g.chapters === CHAPTERS.length && g.foot === 4,
+        `G brings the full guide to the live game, the next action still in it (${JSON.stringify(g)})`,
+      );
+      h.check(
+        !!(await page.$('#app .demo-guide [data-action="demo-restart"]')) &&
+          !!(await page.$('#app .demo-guide [data-action="demo-hide"]')) &&
+          !!(await page.$('#app .demo-guide [data-action="demo-exit"]')),
+        'Restart, Hide and Exit are in it',
+      );
+      // that choice was the live game's: the pages keep theirs (full), and the next live game starts compact
+      await press(page, '#app .demo-guide [data-action="demo-back"]');
+      await page.waitForFunction(v => document.body.dataset.view === v, CHAPTERS[at('close') - 1].view);
+      h.check(
+        (await look()).cls === 'full',
+        'back on a page the guide is as the presenter left it there: full',
+      );
+      await press(page, '#app .demo-guide [data-action="demo-next"]');
+      await page.waitForSelector('#app .demo-guide .demo-next-action');
+      h.check((await look()).cls === 'compact', 'and the live game’s guide is compact again');
+      // Hide and show keep the size
+      await page.keyboard.press('g');
+      await size('full');
+      await press(page, '#app .demo-guide [data-action="demo-hide"]');
+      await size('hidden');
+      await page.keyboard.press('g'); // nothing to change while hidden
+      await press(page, '#app .demo-guide [data-action="demo-show"]');
+      await size('full');
+      h.check((await look()).cls === 'full', 'Hide and Demo guide bring it back in the size it had');
+    },
+  },
+  ...[DESKTOP, PHONE].map(([w, hpx]) => ({
+    name: `demo: at ${w}×${hpx} the live game’s larger type is the demo’s only${w < 761 ? ', and a phone keeps its own sizes in the demo too' : ''}`,
+    viewport: [w, hpx],
+    touch: w < 761,
+    save: saves => saves.live,
+    at: 'title',
+    settings: LOW,
+    run: async (page, h) => {
+      // the font sizes of what both the demo's live game and an ordinary one show
+      const TEXT = {
+        period: '#live-period',
+        shotClock: '#live-shot b',
+        record: '.bug-team.home .bug-name small',
+        fouls: '.bug-fouls.home',
+        nightLine: '.bug-tag',
+        system: '.live-plan .pk-cap',
+        speedLabel: '#speed-label',
+        watch: '[data-action="auto"]',
+        nextPlay: '[data-action="step"]',
+        timeout: '[data-action="timeout"]',
+        why: '.why-drawer > summary',
+      };
+      const sizes = () =>
+        page.evaluate(
+          T =>
+            Object.fromEntries(
+              Object.entries(T).map(([k, sel]) => {
+                const el = document.querySelector(`#app ${sel}`);
+                return [k, el ? Math.round(parseFloat(getComputedStyle(el).fontSize) * 10) / 10 : null];
+              }),
+            ),
+          TEXT,
+        );
+      const marks = () =>
+        page.evaluate(() => ({
+          on: document.documentElement.classList.contains('demo-on'),
+          guide: document.documentElement.dataset.demoGuide ?? null,
+          dock: document.documentElement.style.getPropertyValue('--demo-dock-h'),
+          fits: document.documentElement.scrollWidth <= innerWidth,
+        }));
+      await enterDemo(page, h);
+      await page.keyboard.press('c');
+      await page.waitForSelector('#app [data-action="fast-decision"]');
+      const inDemo = await sizes(),
+        m = await marks();
+      h.check(m.on && m.guide === 'compact', `the demo marks the page (${JSON.stringify(m)})`);
+      h.check(m.fits, 'the live game does not scroll sideways in the demo');
+      if (w >= 761) {
+        // nothing in the sideline or the bug is cut off or pushed out of the window by the larger type
+        const cut = await page.evaluate(() =>
+          [...document.querySelectorAll('#app .right-rail button, #app .right-rail .pk-cap, #app .bug2k > *')]
+            .filter(el => {
+              const r = el.getBoundingClientRect();
+              return r.width && (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1);
+            })
+            .map(el => el.textContent.trim().slice(0, 20)),
+        );
+        h.check(cut.length === 0, `the sideline and the bug stay inside the window (${cut.join(' | ')})`);
+        const rows = await page.evaluate(() => {
+          const tops = ['auto', 'step', 'timeout', 'skip-quarter'].map(a =>
+            Math.round(document.querySelector(`#app [data-action="${a}"]`).getBoundingClientRect().bottom),
+          );
+          return new Set(tops).size;
+        });
+        h.check(rows === 1, 'Watch live, Next play, Timeout and Skip quarter are still one row');
+      }
+      await page.keyboard.press('g'); // Exit is in the full guide
+      await press(page, '#app .demo-guide [data-action="demo-exit"]');
+      await page.waitForSelector('[data-action="continue"]', { state: 'attached' });
+      await press(page, '[data-action="continue"]');
+      await page.waitForFunction(
+        () => ['hub', 'home'].includes(document.body.dataset.view) && document.querySelector('#app main'),
+      );
+      await page.waitForTimeout(500); // the season's entrance
+      h.check(await h.open('game'), 'the coach’s own Game day opens');
+      await page.waitForSelector('#app [data-action="auto"]');
+      const own = await sizes(),
+        after = await marks();
+      h.check(
+        !after.on && after.guide === null && after.dock === '',
+        `nothing of the demo marks the page after it (${JSON.stringify(after)})`,
+      );
+      h.log(`in the demo ${JSON.stringify(inDemo)}`);
+      h.log(`ordinary play ${JSON.stringify(own)}`);
+      const keys = Object.keys(TEXT);
+      if (w >= 761) {
+        // ordinary play is as it was measured before the change, and the demo is larger everywhere
+        const WAS = {
+          period: 14,
+          shotClock: 13,
+          record: 12,
+          fouls: 11,
+          nightLine: 12,
+          system: 12,
+          speedLabel: 10,
+        };
+        h.check(
+          Object.entries(WAS).every(([k, px]) => own[k] === px) &&
+            ['watch', 'nextPlay', 'timeout', 'why'].every(k => own[k] === 13),
+          'ordinary play keeps its sizes (14, 13, 12, 11, 12, 12, 10 px; buttons 13)',
+        );
+        h.check(
+          keys.every(k => inDemo[k] > own[k]),
+          `every one is larger in the demo (${keys.filter(k => !(inDemo[k] > own[k])).join(', ') || 'all'})`,
+        );
+        h.check(
+          ['period', 'shotClock', 'record', 'fouls', 'nightLine', 'system', 'speedLabel'].every(
+            k => inDemo[k] >= 14,
+          ) && ['watch', 'nextPlay', 'timeout', 'why'].every(k => inDemo[k] >= 15),
+          'second-tier text is at least 14 px and the buttons 15 px in the demo',
+        );
+      } else
+        h.check(
+          keys.every(k => inDemo[k] === own[k]),
+          `a phone’s sizes are the same in the demo (${keys.filter(k => inDemo[k] !== own[k]).join(', ') || 'all equal'})`,
+        );
+    },
+  })),
 ];
