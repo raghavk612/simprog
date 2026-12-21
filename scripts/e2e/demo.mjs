@@ -400,6 +400,78 @@ export const scenarios = [
     },
   },
   {
+    name: 'demo: a held close finish is let go by C, Back and a chapter’s number: the same moment lands afresh, and no result opens later',
+    viewport: DESKTOP,
+    settings: LOW,
+    run: async (page, h) => {
+      await enterDemo(page, h);
+      const step = () => page.evaluate(() => document.querySelector('.demo-next-action')?.dataset.step ?? '');
+      const until = id =>
+        page.waitForFunction(x => document.querySelector('.demo-next-action')?.dataset.step === x, id);
+      // the guide's script, quickly: the keys it shows, the advice it rings, the last possession at 4×
+      const playOut = async () => {
+        await until('toLate');
+        await page.keyboard.press('d');
+        await until('timeout');
+        await page.keyboard.press('t');
+        await until('advice');
+        await press(page, '#modal .demo-target');
+        await until('message');
+        await page.keyboard.press('1');
+        await until('toLast');
+        await page.keyboard.press('d');
+        await until('watch');
+        await press(page, '#app [data-action="speed"][data-speed="4"]');
+        await page.keyboard.press('n');
+        await until('why');
+        await page.waitForFunction(() => !window.__kangsArena.isPlaying(), null, {
+          timeout: CLIP_TIMEOUT_MS,
+        });
+      };
+      const landed = async how => {
+        await page.waitForFunction(
+          () => document.querySelector('.demo-next-action')?.dataset.step === 'toLate',
+        );
+        const m = (await demoSave(page)).match,
+          left = await page.evaluate(() => ({
+            facts: document.querySelectorAll('.demo-decision li').length,
+            marks: document.querySelectorAll('.why-moved').length,
+            stepOff: document.querySelector('#app [data-action="step"]')?.disabled,
+            modal: !!document.querySelector('#modal[open]'),
+            view: document.body.dataset.view,
+          }));
+        h.check(
+          m && m.home === CLOSE.land[0] && m.away === CLOSE.land[1] && m.timeouts === 3,
+          `${how}: the same moment again, every timeout to call (${m?.home}–${m?.away})`,
+        );
+        h.check(
+          left.view === 'game' && !left.modal && !left.facts && !left.marks && left.stepOff === false,
+          `${how}: nothing of the game before is left (${JSON.stringify(left)})`,
+        );
+      };
+      await press(page, `#app .demo-guide [data-action="demo-go"][data-step="${at('close')}"]`);
+      await playOut();
+      h.check(!(await page.$('#modal[open]')) && (await step()) === 'why', 'the result is held');
+      // C: the finished game is not "in progress", so the close fourth quarter lands again
+      await page.keyboard.press('c');
+      await landed('C');
+      await playOut();
+      // Back: the held game is let go, and its result never opens over the talk
+      await press(page, '#app .demo-guide [data-action="demo-back"]');
+      await page.waitForFunction(v => document.body.dataset.view === v, CHAPTERS[at('close') - 1].view);
+      await page.waitForTimeout(1500);
+      h.check(!(await page.$('#modal[open]')), 'Back: no result opens over the chapter before');
+      const s = await demoSave(page);
+      h.check(
+        !s.match && s.results.at(-1).home === CLOSE.final[0] && s.results.at(-1).away === CLOSE.final[1],
+        `the game itself is in the season (${s.results.at(-1).home}–${s.results.at(-1).away})`,
+      );
+      // the chapter's number: no game is on screen now, so it lands in the same moment afresh
+      await press(page, `#app .demo-guide [data-action="demo-go"][data-step="${at('close')}"]`);
+      await landed('chapter 4 again');
+    },
+  },
+  {
     name: 'demo: outside the demo a watched game’s last possession opens its result by itself, and nothing is marked',
     viewport: DESKTOP,
     settings: LOW,
