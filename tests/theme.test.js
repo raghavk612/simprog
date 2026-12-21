@@ -202,6 +202,19 @@ const strayModeSelectors = (css, mode) =>
     .flatMap(([, sel]) => topLevelSelectors(sel))
     .filter(x => !/^(from|to|[\d.]+%)$/.test(x))
     .filter(x => !new RegExp(`^:root\\[data-mode=(['"])${mode}\\1\\]`).test(x));
+test('only --safe-b is registered as a length: Safari at page zoom scales a registered length again where var() reads it', () => {
+  // At 85% zoom a registered 100px laid out as 85px, so the Skill tree's moves and names fell short of their lanes'
+  // lean. --safe-b is read by script in px (tutorial.js) and is 0 on a laptop.
+  const registered = CSS_FILES.flatMap(f =>
+    [
+      ...read(f)
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .matchAll(/@property\s+(--[\w-]+)\s*\{[^}]*syntax:\s*['"]<length/g),
+    ].map(m => m[1]),
+  );
+  assert.deepEqual(registered, ['--safe-b']);
+});
+
 test('laptop and phone layouts stay in their own files', () => {
   for (const f of UI_CSS.filter(f => /\.(full|compact)\.css$/.test(f)))
     assert.deepEqual(strayModeSelectors(read(f), f.endsWith('.full.css') ? 'full' : 'compact'), [], f);

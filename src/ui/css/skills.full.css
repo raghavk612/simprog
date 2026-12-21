@@ -7,9 +7,8 @@
    moved right by y × --slant, with the `translate` property, so the hover lift and the celebration, which animate
    `transform`, play on top of it untouched. A path is also skewed at the angle, so the three paths of a lane are one
    straight line through its moves. The lane's tinted band is a ::before cut to a slant whose top is --st-lean right of
-   its foot: the same length the heading and the moves are moved by, so they stay inside the band even where a browser
-   works the lengths out short of the lane's real height (Safari 27 did, by about a quarter, and the names stood over the
-   lane before theirs). Skewing the band by the angle instead leant it by the lane's real height, not by --st-lean.
+   its foot: the same length the heading and the moves are moved by, so the band and what stands in it agree by
+   construction. The lengths are plain custom properties, not registered ones (skills.css says why: Safari's zoom).
 
    On a window 1180 px wide or wider the page is as tall as the window: the tree and the panel both run down to its
    foot, the base plate is as wide as the tree, and the lanes take the height the base plate leaves. A move is a slab
@@ -200,9 +199,8 @@
      all spare height below the heading on large windows, separating a branch's name from its top move.
      --st-col is a lane's width: the box less the lean and the two gaps, in three. A slab is 48 px narrower than its
      lane before its drawing and its words: the lane's padding, its own edge and padding, and the gap between the two.
-     The lengths are worked out once on each lane (and on the room for the lean), where the container units mean the
-     box, and everything inside a lane inherits them as plain lengths: the six a move, a path and a heading use are
-     registered as lengths (skills.css). */
+     The lengths are set on each lane (and on the room for the lean) and inherited as text, so each is worked out where
+     it is used; the container units still mean this box, the only query container in the lanes. */
   :root[data-mode='full'] .st-lanes-box > .st-lane,
   :root[data-mode='full'] .st-lanes-box::after {
     --st-col: calc((100cqw - 100cqh * var(--slant) - 20px) / 3);

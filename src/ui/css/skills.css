@@ -26,39 +26,12 @@
   --br-text: var(--br-post-text);
 }
 
-/* ---- The lengths a laptop's leaning lanes are built from (skills.full.css), registered as lengths ----
-   So each is worked out where it is set and inherited as a plain length, not as text that every move and path under
-   it must work out again each time the lanes' box changes height. */
-@property --st-art {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-@property --st-h {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-@property --st-p {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-@property --st-step {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-@property --st-head-h {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-@property --st-lean {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
+/* ---- The lengths a laptop's leaning lanes are built from (skills.full.css) are plain custom properties ----
+   They were once registered as lengths (@property), but Safari at a page zoom other than 100% (⌘− / ⌘+) scales a
+   registered length a second time wherever var() reads it: at 85% a registered 100px laid out as 85px. Every move,
+   path and heading then sat 15% short of the lean they follow, and the lane names spilled into the lane on their left.
+   As plain text the lengths are worked out where they are used, against the same box (the lanes' box is their only
+   query container), and come out right at any zoom. tests/theme.test.js keeps them unregistered. */
 
 /* ---- The flow ---- */
 .skill-tree {
