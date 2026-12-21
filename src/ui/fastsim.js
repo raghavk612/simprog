@@ -10,12 +10,19 @@
 import * as E from '../engine.js';
 import { isDunk } from '../basketball.js';
 import { timeoutSymptom } from './lessons.js';
+import { ADVICE } from '../advice.js';
+import { liveClock } from '../gameClock.js';
 
 // A close game: within five, inside quarterReport's six-point line (down six asks for pressure, up six is safe).
 export const CLOSE_MARGIN = 5;
-// The last two minutes: sixteen possessions share a quarter's eight minutes, so about 2:00 is left in the fourth after
-// possession 60 (eventClock's even share; the real clock, engine.js runClock, is within a few seconds of it).
-export const LATE_FROM = 60;
+// The last two minutes, on the game clock the assistant's advice reads (advice.js ADVICE.late, gameClock.js liveClock):
+// 2:00 or less left in the fourth quarter or an overtime. Read off the same clock, a stop "in the last two minutes" is
+// one where the advice is the late game's too (sixty possessions played can still leave 2:11).
+export const LATE_SEC = ADVICE.late;
+export const inLate = m => {
+  const c = liveClock(m);
+  return c.period >= 4 && c.sec <= LATE_SEC;
+};
 const REGULATION = E.RULES.regulation,
   OT_LENGTH = E.RULES.perOvertime; // engine.js possession(): the game ends after 64, or after each further 5, once the score is not tied
 
@@ -37,7 +44,7 @@ export const cuesOf = c => {
     c?.outcome === 'made' ? (c.three ? 'three' : 'swish') : c?.outcome === 'miss' ? 'rim' : c?.outcome;
   return c?.foul ? [shot, 'whistle'] : [shot];
 };
-export const closeLate = m => !!m && m.possession >= LATE_FROM && Math.abs(m.home - m.away) <= CLOSE_MARGIN;
+export const closeLate = m => !!m && inLate(m) && Math.abs(m.home - m.away) <= CLOSE_MARGIN;
 // The next possession can end the game: the last of regulation or of an overtime period.
 export const lastNext = m =>
   !!m && m.possession + 1 >= REGULATION && (m.possession + 1 - REGULATION) % OT_LENGTH === 0;
@@ -49,6 +56,7 @@ export const snap = s => ({
   possession: s.match.possession,
   home: s.match.home,
   away: s.match.away,
+  clock: s.match.clock && { ...s.match.clock },
   run: onRun(s),
 });
 /* Why "sim to next decision" stops after a possession, or null to go on. `before` is snap() from before it.
@@ -101,27 +109,55 @@ export function keyStep(s) {
 export const DEMO_KEYS = { KeyD: 'fast-decision', KeyK: 'fast-keys', KeyF: 'fast-final', KeyC: 'demo-close' };
 export const demoKey = (code, inDemo) => (inDemo && DEMO_KEYS[code]) || null;
 
-/* The judge demo's close fourth quarter: the demo season played on, week by week, with the demo's own preparation
-   (E.playTo and E.demoPrep, as the J jump plays it), each game tipped off with the default plan and played possession by
-   possession, until a game is within CLOSE_MARGIN in the fourth quarter with at least 4:00 left (possession 49 to
-   CLOSE_LAND_BY). It lands there, every timeout still to call. Everything is seeded, so it is the same every time. With
-   the current data that is game 9 against Newport, 41–44 after 49 possessions (7:33 left).
-   Should refreshed data hold none, it lands in the closest such fourth quarter instead; a score is never made up.
+/* The judge demo's close fourth quarter. It is a real moment of the demo season: that season played on, week by week,
+   with the demo's own preparation (E.playTo and E.demoPrep, as the J jump plays it), the game tipped off with the
+   default plan and played possession by possession up to the moment. It lands there, every timeout still to call.
+   Everything is seeded, so it is the same every time.
+
+   WHICH moment is chosen (CLOSE_PIN); what happens in it and after it is computed by the engine, never set. Every
+   fourth-quarter moment of the season was played with the guide's script (the last two minutes, a timeout, the
+   advice, a message, the last possession) and this one picked: game 10 against Issaquah, Kangs 52–57 with 3:30 left,
+   where the advice in the last two minutes is the late game's (down five: the press), the game is tied going into
+   the last possession, and the Kangs' shot there decides it. tests/demoPlan.test.js plays that script and fails when
+   refreshed data changes what it gives, saying to choose again.
+
+   The chosen moment is used only while it is a close fourth quarter before the last two minutes. Should refreshed
+   data no longer hold it, the rule lands instead: the first game within CLOSE_MARGIN in the fourth quarter with at
+   least 4:00 left (possession 49 to CLOSE_LAND_BY), or the closest such fourth quarter; a score is never made up.
    beforeTip(s) runs on each game's save just before tip-off (the result's "What changed" notes the week there). */
+export const CLOSE_PIN = { week: 9, possession: 57 };
 export const CLOSE_LAND_BY = 56;
-export function demoClose(data, beforeTip = () => {}) {
+const fourth = m => !!m && m.possession > E.BREAKS.at(-1);
+// The demo season at tip-off of week `w`, or null when it never gets there.
+function tipped(base, w, beforeTip) {
+  const s = E.playTo(structuredClone(base), w);
+  if (s.finished || s.week !== w) return null;
+  E.demoPrep(s);
+  beforeTip(s);
+  E.startMatch(s);
+  return s;
+}
+function pinnedClose(base, pin, beforeTip) {
+  if (!pin || pin.week < base.week || pin.week >= base.schedule.length) return null;
+  const s = tipped(base, pin.week, beforeTip);
+  while (s?.match && s.match.possession < pin.possession) E.possession(s);
+  const m = s?.match;
+  const holds =
+    fourth(m) && m.possession === pin.possession && Math.abs(m.home - m.away) <= CLOSE_MARGIN && !inLate(m);
+  return holds ? s : null;
+}
+export function demoClose(data, beforeTip = () => {}, pin = CLOSE_PIN) {
   const base = E.demoSeason(data);
+  const chosen = pinnedClose(base, pin, beforeTip);
+  if (chosen) return chosen;
   let best = null;
   for (let w = base.week; w < base.schedule.length; w++) {
-    const s = E.playTo(structuredClone(base), w);
-    if (s.finished || s.week !== w) break;
-    E.demoPrep(s);
-    beforeTip(s);
-    E.startMatch(s);
+    const s = tipped(base, w, beforeTip);
+    if (!s) break;
     while (s.match && s.match.possession < CLOSE_LAND_BY) {
       E.possession(s);
       const m = s.match;
-      if (!m || m.possession <= E.BREAKS.at(-1)) continue;
+      if (!fourth(m)) continue;
       const gap = Math.abs(m.home - m.away);
       if (gap <= CLOSE_MARGIN) return s;
       if (!best || gap < best.gap) best = { gap, s: structuredClone(s) };

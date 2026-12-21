@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { DEFAULT_KEYS } from '../src/keys.js';
+import { ADVICE, advice } from '../src/advice.js';
 import * as F from '../src/ui/fastsim.js';
 import { fastBarHtml } from '../src/ui/views/fastBar.js';
 
@@ -106,10 +107,10 @@ for (const [name, make] of Object.entries(SAVES))
     });
 
 // A match as the stop rule reads it: possessions played, score, timeouts, and the visitors' latest scores.
-function at(possession, home, away, { timeouts = 3, runAway = 0 } = {}) {
+function at(possession, home, away, { timeouts = 3, runAway = 0, clock } = {}) {
   const events = [{ points: 2, away: 0 }];
   for (let left = runAway; left > 0; left -= 2) events.push({ points: 0, away: Math.min(2, left) });
-  return { players: [], match: { possession, home, away, timeouts, events } };
+  return { players: [], match: { possession, home, away, timeouts, events, ...(clock ? { clock } : {}) } };
 }
 const before = (possession, home, away, o) => F.snap(at(possession, home, away, o));
 
@@ -121,7 +122,8 @@ test('the stop rule: a quarter break, overtime, the end', () => {
   assert.equal(F.stopAfter(before(63, 60, 50), { players: [], match: null }), 'end');
 });
 test('the stop rule: entering the last two minutes of a close game, and the last possession', () => {
-  assert.equal(F.LATE_FROM, 60, 'two possessions a minute: 2:00 left in the fourth after 60');
+  assert.equal(F.LATE_SEC, ADVICE.late, 'the last two minutes are the advice’s: 2:00 on the game clock');
+  // a match without a clock (from before it) gets an even share: 2:00 left in the fourth after 60 possessions
   assert.equal(F.clockText(F.eventClock({ events: [] }, 60).sec), '2:00');
   assert.equal(F.clockText(F.eventClock({ events: [] }, 59).sec), '2:30');
   assert.equal(F.stopAfter(before(59, 50, 47), at(60, 52, 48)), 'close', 'within the margin at 2:00');
@@ -144,6 +146,27 @@ test('the stop rule: entering the last two minutes of a close game, and the last
   );
   assert.ok(
     F.lastNext({ possession: 63 }) && F.lastNext({ possession: 68 }) && !F.lastNext({ possession: 64 }),
+  );
+});
+test('the stop rule: the last two minutes are read off the game clock, as the advice reads them', () => {
+  const clock = sec => ({ clock: { period: 4, sec } });
+  // sixty possessions played but 2:11 on the clock: not the last two minutes yet, whatever the count says
+  assert.equal(F.closeLate(at(60, 56, 53, clock(131)).match), false, '2:11 is not the last two minutes');
+  assert.equal(F.stopAfter(before(59, 54, 53, clock(160)), at(60, 56, 53, clock(131))), null);
+  assert.equal(F.stopAfter(before(60, 56, 53, clock(131)), at(61, 56, 53, clock(104))), 'close', '1:44 is');
+  assert.equal(F.stopAfter(before(58, 54, 53, clock(150)), at(59, 56, 53, clock(120))), 'close', '2:00 is');
+  assert.equal(F.stopAfter(before(60, 56, 46, clock(131)), at(61, 56, 46, clock(104))), null, 'not close');
+  // overtime: its last two minutes too
+  const ot = sec => ({ clock: { period: 5, sec } });
+  assert.equal(F.closeLate(at(65, 60, 60, ot(190)).match), false);
+  assert.equal(F.closeLate(at(66, 62, 60, ot(118)).match), true);
+  // at that stop the advice's own "final two minutes" holds: up by a little at a fast tempo, it says to slow down
+  const s = at(61, 56, 53, clock(104));
+  Object.assign(s.match, { pace: 'fast', tactic: 'balanced' });
+  assert.equal(F.closeLate(s.match), true);
+  assert.ok(
+    advice(s, { at: 'timeout' }).items.some(x => x.key === 'lateUp'),
+    'where the demo stops, the advice is the late game’s',
   );
 });
 test('the stop rule: the visitors start a run that would prompt a timeout', () => {
@@ -183,7 +206,11 @@ test('the close fourth quarter: the same every time, in the fourth, within the c
   const m = a.match;
   assert.ok(m, 'a live game');
   assert.equal(Math.ceil(m.possession / 16), 4, `fourth quarter (possession ${m.possession})`);
-  assert.ok(m.possession > 48 && m.possession <= F.CLOSE_LAND_BY, 'with time left to coach');
+  assert.ok(m.possession > E.BREAKS.at(-1), 'after the third quarter break');
+  assert.ok(
+    !F.inLate(m),
+    `with time left to coach before the last two minutes (${F.clockText(F.liveClock(m).sec)})`,
+  );
   assert.ok(Math.abs(m.home - m.away) <= F.CLOSE_MARGIN, `close: ${m.home}–${m.away}`);
   assert.equal(m.timeouts, E.TIMEOUTS, 'every timeout still to call');
   assert.ok(E.validSave(a), 'a valid save');
@@ -194,6 +221,46 @@ test('the close fourth quarter: the same every time, in the fourth, within the c
     a.results.map(r => [r.home, r.away]),
     played.results.map(r => [r.home, r.away]),
   );
+});
+
+test('the close fourth quarter is the chosen moment when the season has it, and the rule’s first one when it has not', () => {
+  const pin = F.CLOSE_PIN;
+  assert.ok(
+    Number.isInteger(pin.week) && pin.possession > E.BREAKS.at(-1),
+    'a week and a fourth-quarter possession',
+  );
+  // the chosen moment, played by hand: the demo season to that week with its own preparation, then possession by
+  // possession. Nothing but the choice of moment is the demo's.
+  const base = E.playTo(structuredClone(demoBase), pin.week);
+  let byHand = null;
+  if (!base.finished && base.week === pin.week) {
+    E.demoPrep(base);
+    E.startMatch(base);
+    while (base.match && base.match.possession < pin.possession) E.possession(base);
+    const m = base.match;
+    if (m && Math.abs(m.home - m.away) <= F.CLOSE_MARGIN && !F.inLate(m)) byHand = base;
+  }
+  const landed = F.demoClose(data);
+  if (byHand)
+    assert.equal(JSON.stringify(landed), JSON.stringify(byHand), 'the chosen moment, exactly as played');
+  // a chosen moment the season does not have (no such week; not close there): the rule's first close fourth quarter
+  for (const none of [
+    { week: 999, possession: 57 },
+    { week: pin.week, possession: 200 },
+  ]) {
+    const s = F.demoClose(data, () => {}, none),
+      m = s.match;
+    assert.ok(
+      m.possession > E.BREAKS.at(-1) && m.possession <= F.CLOSE_LAND_BY,
+      `the rule (possession ${m.possession})`,
+    );
+    assert.ok(Math.abs(m.home - m.away) <= F.CLOSE_MARGIN);
+    assert.equal(
+      JSON.stringify(s),
+      JSON.stringify(F.demoClose(data, () => {}, null)),
+      'the same as with no choice',
+    );
+  }
 });
 
 test('outside the demo: no new controls, and the new keys do nothing', () => {
