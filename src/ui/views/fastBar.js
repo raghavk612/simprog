@@ -5,6 +5,8 @@
 //   keyMoments  key moments is playing (the toggle is pressed)
 //   closing     the game's last possession is on the court: nothing is left to sim but the result, and key moments
 //               cannot start (the line under the buttons says so)
+//   held        the demo's close finish holds that result for its next chapter: nothing here opens it, and the line
+//               says Next does
 // What a sim did ("Simmed 12 possessions: ...") is the play-call line under the gym (ui.fastNote), not part of this group.
 import { t, tu } from '../../i18n/index.js';
 import { esc, html } from '../html.js';
@@ -13,17 +15,18 @@ const key = k => `<kbd class="key">${k}</kbd>`; // as markup.js kbd draws a key
 const button = (action, label, k, extra = '', cls = '') =>
   `<button class="secondary small ${cls}" data-action="${action}" data-fast aria-keyshortcuts="${k}" ${extra}>${esc(label)} ${key(k)}</button>`;
 
-export function fastBarHtml({ demo = false, keyMoments = false, closing = false } = {}) {
+export function fastBarHtml({ demo = false, keyMoments = false, closing = false, held = false } = {}) {
   if (!demo) return '';
-  const why = 'fast-why';
+  const why = 'fast-why',
+    off = `disabled aria-describedby="${why}"`;
   return html`
     <div class="fast-controls" role="group" aria-labelledby="fast-label">
       <span id="fast-label">${tu('fast.label')}</span>
       <div class="fast-buttons">
-        ${button('fast-decision', t('fast.decision'), 'D')}
-        ${button('fast-keys', t('fast.keys'), 'K', `aria-pressed="${keyMoments && !closing}" ${closing ? `disabled aria-describedby="${why}"` : ''}`, keyMoments && !closing ? 'selected' : '')}
-        ${button('fast-final', t('fast.final'), 'F')}
+        ${button('fast-decision', t('fast.decision'), 'D', held ? off : '')}
+        ${button('fast-keys', t('fast.keys'), 'K', `aria-pressed="${keyMoments && !closing}" ${closing ? off : ''}`, keyMoments && !closing ? 'selected' : '')}
+        ${button('fast-final', t('fast.final'), 'F', held ? off : '')}
       </div>
-      ${closing ? `<p class="fast-why" id="${why}">${esc(t('fast.closing'))}</p>` : ''}
+      ${closing ? `<p class="fast-why" id="${why}">${esc(t(held ? 'demo.closeStep.done' : 'fast.closing'))}</p>` : ''}
     </div>`;
 }

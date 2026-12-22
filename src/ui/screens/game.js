@@ -35,7 +35,7 @@ import { ariaKey, keyLabel } from '../../keys.js';
 import { segmentedHtml } from '../views/picker.js';
 import { callRowHtml } from '../views/bugCall.js';
 import { callNow, CALLING } from '../bugCall.js';
-import { demo, demoWhy } from '../demo.js';
+import { demo, demoWhy, demoHoldsResult } from '../demo.js';
 import { endscreen } from './season.js';
 import { nextStepButton } from './home.js';
 
@@ -445,7 +445,7 @@ function liveGame(m) {
           <div class="live-plan">${planPicker('tactic', TACTICS, m)}${planPicker('pace', PACES, m)}</div>
           ${speedControls()}
           ${planWhy()}
-          ${fastBarHtml({ demo: !!demo, keyMoments: ui.auto && ui.keyMoments, closing: !!ui.closingMatch })}
+          ${fastBarHtml({ demo: !!demo, keyMoments: ui.auto && ui.keyMoments, closing: !!ui.closingMatch, held: !!ui.closingMatch && demoHoldsResult() })}
           ${btn(
             ui.closingMatch
               ? arena.paused

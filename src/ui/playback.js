@@ -537,7 +537,8 @@ function landFast(events, reason, say = true) {
 export function simFast(final = false) {
   if (!state || modal.open) return;
   if (ui.closingMatch && ui.pendingResult !== null) {
-    openResult(ui.pendingResult); // the game is over: only its result is left
+    // the game is over: only its result is left, unless the demo's close finish holds it for its next chapter
+    if (!demoHoldsResult()) openResult(ui.pendingResult);
     return;
   }
   if (!state.match) return;

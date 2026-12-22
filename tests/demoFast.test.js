@@ -287,3 +287,24 @@ test('outside the demo: no new controls, and the new keys do nothing', () => {
   // and "Why that shot?" marks rows only from what the demo's guide recorded (null outside it)
   assert.match(demo, /const d = demo \? notes\(\)\.decision : null;/);
 });
+
+test('a result the close finish holds: D and F are off, saying Next opens it; the key presses do nothing', () => {
+  const held = fastBarHtml({ demo: true, closing: true, held: true });
+  for (const a of ['fast-decision', 'fast-keys', 'fast-final'])
+    assert.match(held, new RegExp(`data-action="${a}"[^>]*\\sdisabled`), `${a} is off`);
+  assert.match(held, /Press Next for the result/, 'the line under the buttons says what to do');
+  const free = fastBarHtml({ demo: true, closing: true, held: false });
+  for (const a of ['fast-decision', 'fast-final'])
+    assert.doesNotMatch(
+      free,
+      new RegExp(`data-action="${a}"[^>]*\\sdisabled`),
+      `${a} works when nothing is held`,
+    );
+  // simFast leaves a held result alone, so D and F never open it in chapter 4
+  const playback = read('../src/ui/playback.js');
+  assert.match(
+    playback,
+    /if \(ui\.closingMatch && ui\.pendingResult !== null\) \{\s*(\/\/[^\n]*\n\s*)?if \(!demoHoldsResult\(\)\) openResult\(ui\.pendingResult\);/,
+  );
+  assert.match(read('../src/ui/screens/game.js'), /held: !!ui\.closingMatch && demoHoldsResult\(\)/);
+});

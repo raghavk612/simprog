@@ -1131,6 +1131,25 @@ export const scenarios = [
         end.moved.length === 2 && /\+4\.0 pp/.test(end.moved[0]),
         `and marks the rows the timeout moved, the huddle’s lift first: ${end.moved.join(' | ')}`,
       );
+      // D and F, by key and by button, leave the held result alone: it is Next's, in chapter 5
+      const fastOff = await page.evaluate(() =>
+        ['fast-decision', 'fast-final'].map(
+          a => document.querySelector(`#app [data-action="${a}"]`)?.disabled,
+        ),
+      );
+      h.check(fastOff.join() === 'true,true', `D and F are off while the result is held (${fastOff.join()})`);
+      for (const k of ['d', 'f']) await page.keyboard.press(k);
+      await press(page, '#app [data-action="fast-decision"]');
+      await page.waitForTimeout(400);
+      const stillHeld = await page.evaluate(() => ({
+        modal: !!document.querySelector('#modal[open]'),
+        why: document.querySelector('.fast-why')?.textContent.trim() ?? '',
+        step: document.querySelector('#app .demo-guide')?.dataset.step,
+      }));
+      h.check(
+        !stillHeld.modal && stillHeld.step === String(at('close')) && /Next/.test(stillHeld.why),
+        `D and F open no result in chapter 4; the line under them says Next does (${JSON.stringify(stillHeld)})`,
+      );
       const last = await nextAction(page);
       h.check(last.count === 1 && !last.key && !last.quoted, `the last action is Next: “${last.text}”`);
       await follow(page, last);
