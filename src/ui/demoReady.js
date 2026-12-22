@@ -248,7 +248,9 @@ export function startReady() {
   // enough entries kept for every file the talk loads (the browser keeps 250), from the demo's start
   performance.setResourceTimingBufferSize?.(RESOURCE_BUFFER);
   frames = null;
-  run = { items: [], done: 0, failed: 0, bytes: 0, offline: { mode: 'waiting' } };
+  // a dev server never has an offline cache, so the row says so from the start, not only once the preload is done
+  const offline = { mode: import.meta.env?.PROD ? 'waiting' : 'dev' };
+  run = { items: [], done: 0, failed: 0, bytes: 0, offline };
   run.items = preloadItems();
   readBattery();
   refresh();
