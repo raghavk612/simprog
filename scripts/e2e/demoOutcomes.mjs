@@ -3,7 +3,8 @@
 // chart in view, the season's end with the report card, and the banner in the gym, where the gym's camera looks at
 // the end wall (the banners project inside the window, clear of the guide, at a size read across a table). It is
 // walked from a played-out chapter 4 (the held result), from a skipped one (the close game is played to its end,
-// honestly) and with a season that ended without the title (no banner, and it says so). The other seeded season is
+// honestly), from one simmed to its final there (its result is the next action) and with a season that ended
+// without the title (no banner, and it says so). The other seeded season is
 // one press away and one press back, the demo's own save byte for byte. The last chapter's Q&A list opens 1v1, the
 // box score, the skill tree and Gear, each one press back, and never leaves the demo. No button of the guide is the
 // page's purple primary. tests/demoOutcomes.test.js pins the same outcomes in node.
@@ -347,6 +348,49 @@ export const scenarios = [
       h.check(
         (await saveText(page)) === own && /15–3/.test((await journalNow(page)).summary),
         'a chapter’s number puts the demo’s season back as well',
+      );
+    },
+  },
+  {
+    name: 'demo: a close game simmed to its final in chapter 4 has its result, charts first, one press away in chapter 5',
+    viewport: DESKTOP,
+    settings: LOW,
+    run: async (page, h) => {
+      await enterDemo(page, h);
+      await chapter(page, 'close');
+      await page.waitForSelector('#app [data-action="fast-final"]');
+      await page.keyboard.press('f'); // the game to its end, in chapter 4: its result opens there, as in a real week
+      await page.waitForSelector('#modal[open]');
+      // closed, with whatever follows it there (the press room)
+      for (let n = 0; n < 4 && (await page.$('#modal[open]')); n++) {
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(300);
+      }
+      h.check(
+        !(await page.$('#modal[open]')) && !(await demoSave(page)).match,
+        'the close game is over and nothing is open',
+      );
+      await chapter(page, 'outcomes');
+      await onView(page, 'bracket');
+      let o = await out(page);
+      h.check(
+        o.step === 'result' && o.button && !(await page.$('#modal[open]')),
+        `chapter 5 opens nothing by itself; its next action is the game’s result (${o.words})`,
+      );
+      await act(page);
+      await page.waitForSelector('#modal[open] .result-charts');
+      const r = await resultNow(page),
+        game = (await demoSave(page)).results.at(-1);
+      h.check(
+        r.score === `${game.home}–${game.away}` && r.versus.includes(CLOSE.opponent) && r.leads && r.inView,
+        `one press opens the close game’s result with its shot chart in view (${r.score}, ${r.rect})`,
+      );
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'));
+      o = await out(page);
+      h.check(
+        o.step === 'season' && (await view(page)) === 'bracket',
+        `closed, the season’s end is next (${o.step})`,
       );
     },
   },
