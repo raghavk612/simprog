@@ -84,7 +84,9 @@ function drillDone(result) {
       <p>${esc(t(v.words, v.params))}</p>
       ${backButton('primary')}
     </div>`;
-  modal.querySelector('.demo-drill .demo-drill-top [data-action="demo-topic-back"]')?.remove(); // one way back on screen
+  // one way back on screen, and no more shots to say how to take
+  for (const el of modal.querySelectorAll('.demo-drill-top [data-action="demo-topic-back"], .demo-drill-how'))
+    el.remove();
   root.querySelector('[data-action="demo-topic-back"]')?.focus();
 }
 export function openTopicDrill() {
@@ -94,7 +96,10 @@ export function openTopicDrill() {
       <div class="drill-session demo-drill-top">
         <div class="demo-drill-line">
           <span class="eyebrow">${esc(t('demo.plate.practice'))}</span>
-          <p><b>${esc(t('demo.drill.line'))}</b> ${esc(t('demo.drill.how', { shoot: t('drill.shoot') }))}</p>
+          <p>
+            <b>${esc(t('demo.drill.line'))}</b>
+            <span class="demo-drill-how"> ${esc(t('demo.drill.how', { shoot: t('drill.shoot') }))}</span>
+          </p>
         </div>
         ${backButton('secondary small')}
       </div>
