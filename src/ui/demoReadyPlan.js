@@ -34,6 +34,14 @@ export function suggestLevel(setting, level, frames) {
   return MENU_LEVELS.filter(l => rank(l) < rank(now)).at(-1) ?? null;
 }
 
+/** A file's size in bytes from its performance entries (any of its loads): the largest any reports, or 0 when none
+ *  reports one. A load the service worker answered from its cache (after an offline reload) can report nothing, so
+ *  the caller then reads the size from the cache itself. */
+export function loadedBytes(entries) {
+  const sizes = entries.map(e => e.decodedBodySize || e.encodedBodySize || e.transferSize || 0);
+  return sizes.length ? Math.max(...sizes) : 0;
+}
+
 const oneDecimal = x => Math.round(x * 10) / 10;
 const row = (id, tone, words, params = {}) => ({ id, tone, words, params });
 function assetsRow({ done, total, failed, bytes }) {

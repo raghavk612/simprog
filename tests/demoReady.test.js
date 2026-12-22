@@ -235,3 +235,18 @@ test('every row, state and level the check can show has its words in all 7 langu
     }
   }
 });
+
+test('a file’s size: the largest its loads report, and 0 when every load reports none (the caller then asks the cache)', () => {
+  const load = (decodedBodySize, encodedBodySize = 0, transferSize = 0) => ({
+    decodedBodySize,
+    encodedBodySize,
+    transferSize,
+  });
+  assert.equal(R.loadedBytes([]), 0, 'never loaded');
+  assert.equal(R.loadedBytes([load(5000, 3000, 3300)]), 5000, 'the file as the page holds it');
+  assert.equal(R.loadedBytes([load(0, 0, 0), load(5000)]), 5000, 'any load that reports it');
+  assert.equal(R.loadedBytes([load(0, 4000)]), 4000);
+  // a load the service worker answered from its cache after an offline reload can report nothing at all
+  assert.equal(R.loadedBytes([load(0, 0, 0)]), 0);
+  assert.equal(R.loadedBytes([load(0, 0, 0)]) || 7000, 7000, 'so the cache’s own size is used');
+});

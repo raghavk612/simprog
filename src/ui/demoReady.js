@@ -31,7 +31,7 @@ import { LOGO_WHITE, btn, esc, html } from './markup.js';
 import { arena, app } from './page.js';
 import { data } from './store.js';
 import { noteA11y } from './demoPlan.js';
-import { readiness, mapLevels, MENU_LEVELS } from './demoReadyPlan.js';
+import { readiness, mapLevels, MENU_LEVELS, loadedBytes } from './demoReadyPlan.js';
 
 const BASE = import.meta.env?.BASE_URL ?? '/',
   CONCURRENCY = 2, // files loading at once
@@ -51,13 +51,17 @@ let frames = null, // { median, n } of the last window measured, or null while m
   keep = []; // the preloaded images, held so the page's memory cache keeps them
 
 // ---- What is preloaded ----
-// The bytes of a file as the page loaded it (any of its loads): its performance entry, or 0 when there is none.
-function entryBytes(url) {
-  const sizes = performance
-    .getEntriesByName(abs(url))
-    .map(e => e.decodedBodySize || e.encodedBodySize || e.transferSize || 0);
-  return sizes.length ? Math.max(...sizes) : 0;
+// The bytes of a file as the page loaded it: its performance entries, else (a load the service worker answered from
+// its cache reports no size) the copy in the offline cache, else 0.
+async function cachedBytes(url) {
+  try {
+    const hit = typeof caches !== 'undefined' && (await caches.match(abs(url), { ignoreSearch: true }));
+    return hit ? (await hit.blob()).size : 0;
+  } catch {
+    return 0; // no cache to ask (a dev server, a private window): the size stays unknown
+  }
 }
+const entryBytes = async url => loadedBytes(performance.getEntriesByName(abs(url))) || cachedBytes(url);
 const fetched = url =>
   fetch(url).then(r => {
     if (!r.ok) throw Error(`${url}: ${r.status}`);
@@ -143,7 +147,8 @@ function codeItem() {
       .getEntriesByType('resource')
       .filter(e => !before.has(e.name) && /\.js(\?|$)/.test(e.name))
       .map(e => e.name);
-    return item.urls.reduce((n, u) => n + entryBytes(u), 0);
+    const sizes = await Promise.all(item.urls.map(entryBytes));
+    return sizes.reduce((n, b) => n + b, 0);
   };
   return item;
 }
