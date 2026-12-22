@@ -1,8 +1,8 @@
 // Scenarios for the judge demo's low-power readiness (src/ui/demoReady.js; its rows are demoReadyPlan.js): entering the
 // demo starts the preload, and the guide's Ready check counts the assets up to loaded, says honestly that a dev server
 // does not work offline and names the graphics level; afterwards the shooting drill and the live game ask the network for
-// no code, model or texture. The check shows in chapter 1 until the talk starts, one press brings it back from the full
-// guide's foot, and it never shows in the live game's compact guide. Slow frames (every frame made 50 ms long) suggest a lower
+// no code, model or texture, nor does 1v1 opened from the Q&A list. The check shows in chapter 1 until the talk starts,
+// one press brings it back from the full guide's foot, and it never shows in the live game's compact guide. Slow frames (every frame made 50 ms long) suggest a lower
 // graphics level, a secondary button, never the purple; one press applies it as a real setting, and Exit gives the
 // player's own stored settings back byte for byte. The production build's offline cache is checked by hand (a dev
 // server has no service worker).
@@ -126,6 +126,43 @@ export const scenarios = [
       h.check(
         f.words !== 'framesPending',
         `the live game’s gym is measured: ${f.words} ${JSON.stringify(f.params)}`,
+      );
+    },
+  },
+  {
+    name: 'demo ready: after the preload, 1v1 opened from the Q&A list loads no code, model or texture, and one press returns',
+    viewport: DESKTOP,
+    run: async (page, h) => {
+      let phase = 'set-up';
+      const asked = [];
+      page.on('request', r => asked.push({ phase, url: r.url() }));
+      await enterDemo(page, h);
+      h.check(
+        await toneIs(page, 'assets', ['ok']),
+        `the preload is done: ${(await rowOf(page, 'assets'))?.text}`,
+      );
+      await press(page, `${GUIDE} [data-action="demo-go"][data-step="${at('closing')}"]`);
+      await page.waitForFunction(() => document.body.dataset.view === 'season');
+      phase = 'q&a';
+      await press(page, `${GUIDE} [data-action="demo-qa"][data-id="duel"]`);
+      h.check(
+        !!(await page
+          .waitForSelector('#modal[open] .demo-drill canvas', { timeout: 20_000 })
+          .catch(() => null)),
+        '1v1 opens in 3D from the Q&A list',
+      );
+      await page.waitForTimeout(2500);
+      const loaded = asked.filter(a => a.phase === 'q&a' && kindOf(a.url));
+      h.check(
+        loaded.length === 0,
+        `opening 1v1 loads no code, model or texture: ${loaded.map(a => `${kindOf(a.url)} ${a.url}`).join(', ') || 'none'}`,
+      );
+      h.log(`other requests opening 1v1: ${asked.filter(a => a.phase === 'q&a' && !kindOf(a.url)).length}`);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'));
+      h.check(
+        (await page.evaluate(() => document.body.dataset.view)) === 'season',
+        'Esc is back on the journal',
       );
     },
   },
