@@ -1,0 +1,190 @@
+// The judge demo's Ready check (src/ui/demoReadyPlan.js): which detail maps the set-up preloads for the levels the gym and
+// the drill will draw, what each row of the check says from the counts, the offline cache, the graphics level, the
+// frames and the battery, and the one lower graphics level it suggests when frames are slow.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PROBE } from '../src/graphics.js';
+import * as R from '../src/ui/demoReadyPlan.js';
+
+const MB = 1024 * 1024;
+const SMOOTH = { median: 16.7, n: 120 },
+  SLOW = { median: 50, n: 40 };
+const base = {
+  assets: { done: 40, total: 40, failed: 0, bytes: 17.3 * MB },
+  offline: { mode: 'ready', cached: 61, total: 61 },
+  graphics: { setting: 'auto', level: 'high' },
+  frames: SMOOTH,
+  battery: null,
+};
+const row = (r, id) => r.rows.find(x => x.id === id);
+
+test('the drill draws Auto as High, as its stage does; a chosen level as chosen', () => {
+  assert.equal(R.drillLevel('auto'), 'high');
+  for (const l of ['low', 'medium', 'high']) assert.equal(R.drillLevel(l), l);
+});
+
+test('the maps warmed are those of the levels the gym and the drill draw; on Auto, Medium is kept as a spare', () => {
+  assert.deepEqual(R.mapLevels('auto', 'high'), { warm: ['high'], spare: ['medium'] });
+  // Auto already stepped the gym down: both sizes are drawn (the drill still opens on High)
+  assert.deepEqual(R.mapLevels('auto', 'medium'), { warm: ['medium', 'high'], spare: [] });
+  // Lite and Low draw no detail maps in the gym
+  assert.deepEqual(R.mapLevels('auto', 'lite'), { warm: ['high'], spare: ['medium'] });
+  assert.deepEqual(R.mapLevels('medium', 'medium'), { warm: ['medium'], spare: [] });
+  assert.deepEqual(R.mapLevels('high', 'high'), { warm: ['high'], spare: [] });
+  assert.deepEqual(R.mapLevels('low', 'low'), { warm: [], spare: [] });
+});
+
+test('frames are slow past the threshold Auto uses, and only once enough were measured', () => {
+  assert.equal(R.framesSlow(SLOW), true);
+  assert.equal(R.framesSlow(SMOOTH), false);
+  assert.equal(R.framesSlow({ median: PROBE.slowMs, n: 100 }), false, 'at the threshold is not slower than it');
+  assert.equal(R.framesSlow({ median: 80, n: PROBE.minFrames - 1 }), false, 'too few frames to say');
+  assert.equal(R.framesSlow(null), false);
+});
+
+test('slow frames suggest the next level down of the Settings menu, from what the gym draws now', () => {
+  assert.equal(R.suggestLevel('auto', 'high', SLOW), 'medium');
+  assert.equal(R.suggestLevel('high', 'high', SLOW), 'medium');
+  assert.equal(R.suggestLevel('auto', 'medium', SLOW), 'low');
+  assert.equal(R.suggestLevel('medium', 'medium', SLOW), 'low');
+  assert.equal(R.suggestLevel('auto', 'lite', SLOW), 'low', 'Lite is not in the menu: Low is next');
+  assert.equal(R.suggestLevel('low', 'low', SLOW), null, 'nothing lower than Low');
+  assert.equal(R.suggestLevel('auto', 'high', SMOOTH), null, 'smooth frames suggest nothing');
+  assert.equal(R.suggestLevel('auto', 'high', null), null, 'nothing before frames are measured');
+});
+
+test('all loaded and cached, smooth, on Auto: ready, with each row saying so', () => {
+  const r = R.readiness(base);
+  assert.equal(r.state, 'ready');
+  assert.equal(r.suggest, null);
+  assert.deepEqual(
+    r.rows.map(x => x.id),
+    ['assets', 'offline', 'graphics', 'frames'],
+    'no battery row when the browser reports none',
+  );
+  assert.deepEqual(row(r, 'assets'), {
+    id: 'assets',
+    tone: 'ok',
+    words: 'assetsLoaded',
+    params: { n: 40, total: 40, mb: 17.3 },
+  });
+  assert.deepEqual(row(r, 'offline'), {
+    id: 'offline',
+    tone: 'ok',
+    words: 'offlineReady',
+    params: { n: 61, total: 61 },
+  });
+  assert.deepEqual(row(r, 'graphics'), {
+    id: 'graphics',
+    tone: 'ok',
+    words: 'graphicsAuto',
+    params: { level: 'high' },
+  });
+  assert.deepEqual(row(r, 'frames'), {
+    id: 'frames',
+    tone: 'ok',
+    words: 'framesOk',
+    params: { ms: 17, fps: 60 },
+  });
+});
+
+test('still loading: n of N with the size so far, and the check waits', () => {
+  const r = R.readiness({
+    ...base,
+    assets: { done: 12, total: 40, failed: 0, bytes: 3.04 * MB },
+    offline: { mode: 'waiting' },
+  });
+  assert.equal(r.state, 'wait');
+  assert.deepEqual(row(r, 'assets'), {
+    id: 'assets',
+    tone: 'wait',
+    words: 'assetsLoading',
+    params: { n: 12, total: 40, mb: 3 },
+  });
+  assert.equal(row(r, 'offline').tone, 'wait');
+  assert.equal(row(r, 'offline').words, 'offlineWaiting');
+});
+
+test('a file that failed is a warning, counted', () => {
+  const r = R.readiness({ ...base, assets: { done: 40, total: 40, failed: 2, bytes: 10 * MB } });
+  assert.equal(r.state, 'check');
+  assert.deepEqual(row(r, 'assets'), {
+    id: 'assets',
+    tone: 'warn',
+    words: 'assetsFailed',
+    params: { n: 2, total: 40, mb: 10 },
+  });
+});
+
+test('offline: honest in dev, counted while checking, a warning for files missing from the cache or no worker', () => {
+  const off = offline => row(R.readiness({ ...base, offline }), 'offline');
+  assert.deepEqual(off({ mode: 'dev' }), { id: 'offline', tone: 'info', words: 'offlineDev', params: {} });
+  assert.equal(R.readiness({ ...base, offline: { mode: 'dev' } }).state, 'online');
+  assert.deepEqual(off({ mode: 'checking', cached: 30, total: 61 }), {
+    id: 'offline',
+    tone: 'wait',
+    words: 'offlineChecking',
+    params: { n: 30, total: 61 },
+  });
+  assert.deepEqual(off({ mode: 'missing', cached: 58, total: 61 }), {
+    id: 'offline',
+    tone: 'warn',
+    words: 'offlineMissing',
+    params: { n: 3, total: 61 },
+  });
+  assert.deepEqual(off({ mode: 'unsupported' }), {
+    id: 'offline',
+    tone: 'warn',
+    words: 'offlineNone',
+    params: {},
+  });
+  assert.equal(R.readiness({ ...base, offline: { mode: 'missing', cached: 1, total: 2 } }).state, 'check');
+});
+
+test('graphics names the setting, and on Auto the level Auto picked', () => {
+  const g = graphics => row(R.readiness({ ...base, graphics }), 'graphics');
+  assert.deepEqual(g({ setting: 'auto', level: 'lite' }).params, { level: 'lite' });
+  assert.equal(g({ setting: 'auto', level: 'lite' }).words, 'graphicsAuto');
+  assert.deepEqual(g({ setting: 'medium', level: 'medium' }), {
+    id: 'graphics',
+    tone: 'ok',
+    words: 'graphicsSet',
+    params: { level: 'medium' },
+  });
+});
+
+test('slow frames: a warning with the numbers, and the lower level to try', () => {
+  const r = R.readiness({ ...base, frames: SLOW });
+  assert.equal(r.state, 'check');
+  assert.equal(r.suggest, 'medium');
+  assert.deepEqual(row(r, 'frames'), {
+    id: 'frames',
+    tone: 'warn',
+    words: 'framesSlow',
+    params: { ms: 50, fps: 20 },
+  });
+  const waiting = R.readiness({ ...base, frames: null });
+  assert.equal(row(waiting, 'frames').tone, 'wait');
+  assert.equal(row(waiting, 'frames').words, 'framesMeasuring');
+  assert.equal(waiting.state, 'wait');
+});
+
+test('battery: shown only when reported, its level and charging; low and unplugged is a warning', () => {
+  const b = battery => row(R.readiness({ ...base, battery }), 'battery');
+  assert.deepEqual(b({ level: 0.82, charging: true }), {
+    id: 'battery',
+    tone: 'ok',
+    words: 'batteryCharging',
+    params: { pct: 82 },
+  });
+  assert.deepEqual(b({ level: 0.64, charging: false }), {
+    id: 'battery',
+    tone: 'ok',
+    words: 'battery',
+    params: { pct: 64 },
+  });
+  assert.equal(b({ level: R.LOW_BATTERY - 0.01, charging: false }).tone, 'warn');
+  assert.equal(b({ level: 0.1, charging: true }).tone, 'ok', 'plugged in, a low battery only rises');
+  assert.equal(R.readiness({ ...base, battery: { level: 0.1, charging: false } }).state, 'check');
+  assert.equal(row(R.readiness({ ...base, battery: { level: NaN, charging: false } }), 'battery'), undefined);
+});
