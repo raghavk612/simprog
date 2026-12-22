@@ -462,6 +462,43 @@ const topicScenarios = [
     },
   },
   {
+    name: 'demo: in a window 650 px tall (a 768 px laptop not in full screen) the topic’s eight plates, Back and Next are in view together',
+    viewport: [DESKTOP[0], 650],
+    settings: LOW,
+    run: async (page, h) => {
+      await toTopic(page, h);
+      const all = await plates(page);
+      h.check(
+        all.length === 8 && all.every(p => p.inView && p.headPx >= MIN_HEAD_PX && p.h >= MIN_PLATE_PX),
+        `eight plates in view, their type at least ${MIN_HEAD_PX} px (${all.map(p => `${p.headPx}px ${p.w}×${p.h}`).join(' ')})`,
+      );
+      const nav = await page.evaluate(() => {
+        const g = document.querySelector('#app .demo-guide'),
+          last = [...g.querySelectorAll('.demo-plate')].at(-1).getBoundingClientRect(),
+          seen = sel => {
+            const r = g.querySelector(sel).getBoundingClientRect();
+            return r.height > 0 && r.top >= last.bottom - 0.5 && r.bottom <= innerHeight;
+          };
+        return { back: seen('[data-action="demo-back"]'), next: seen('[data-action="demo-next"]') };
+      });
+      h.check(nav.back && nav.next, `Back and Next are in view under the plates (${JSON.stringify(nav)})`);
+      // scrolled to its end, the column still holds Next at its foot, with the chapter numbers and its foot above it
+      const end = await page.evaluate(() => {
+        const g = document.querySelector('#app .demo-guide');
+        g.scrollTop = g.scrollHeight;
+        const r = g.querySelector('[data-action="demo-next"]').getBoundingClientRect(),
+          foot = g.querySelector('.demo-foot').getBoundingClientRect();
+        return {
+          next: r.bottom <= innerHeight && r.top >= 0,
+          foot: foot.bottom <= innerHeight,
+          scrolled: g.scrollTop,
+        };
+      });
+      h.check(end.next, `scrolled to its end (${end.scrolled} px) the column keeps Next in view`);
+      h.check(end.foot, 'and its foot (Compact, Restart, Hide, Exit) can be reached');
+    },
+  },
+  {
     name: 'demo: the unexpected challenge opens the inbox; Esc is back on the topic with nothing pending, and an answer is the real game’s',
     viewport: DESKTOP,
     settings: LOW,

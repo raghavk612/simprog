@@ -643,8 +643,9 @@ function fullHtml(i) {
     ${footHtml()}`;
 }
 // The topic chapter on Tryouts: the chapter's number and title (the title alone is the heading, as in the full guide)
-// and the talk clock, the eight plates, Back and Next; the full guide adds the chapter numbers and its foot, the
-// compact one keeps its size toggle in the head.
+// and the talk clock, the eight plates, Back and Next; the full guide adds the chapter numbers and its foot under
+// them (in a short window those are what scrolls out of view, never the plates or Next), the compact one keeps its
+// size toggle in the head.
 function boardHtml(i, mode) {
   const full = mode === 'full';
   return html`
@@ -654,9 +655,8 @@ function boardHtml(i, mode) {
       ${clockHtml(clockParts())} ${full ? '' : sizeButton('compact')}
     </div>
     ${platesHtml()}
-    ${full ? chaptersHtml(i) : ''}
     <div class="demo-nav">${navHtml(i, false)}</div>
-    ${full ? footHtml() : ''}`;
+    ${full ? chaptersHtml(i) + footHtml() : ''}`;
 }
 export function renderDemoGuide() {
   const el = document.createElement('div'),
