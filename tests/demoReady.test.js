@@ -37,7 +37,11 @@ test('the maps warmed are those of the levels the gym and the drill draw; on Aut
 test('frames are slow past the threshold Auto uses, and only once enough were measured', () => {
   assert.equal(R.framesSlow(SLOW), true);
   assert.equal(R.framesSlow(SMOOTH), false);
-  assert.equal(R.framesSlow({ median: PROBE.slowMs, n: 100 }), false, 'at the threshold is not slower than it');
+  assert.equal(
+    R.framesSlow({ median: PROBE.slowMs, n: 100 }),
+    false,
+    'at the threshold is not slower than it',
+  );
   assert.equal(R.framesSlow({ median: 80, n: PROBE.minFrames - 1 }), false, 'too few frames to say');
   assert.equal(R.framesSlow(null), false);
 });
@@ -187,4 +191,38 @@ test('battery: shown only when reported, its level and charging; low and unplugg
   assert.equal(b({ level: 0.1, charging: true }).tone, 'ok', 'plugged in, a low battery only rises');
   assert.equal(R.readiness({ ...base, battery: { level: 0.1, charging: false } }).state, 'check');
   assert.equal(row(R.readiness({ ...base, battery: { level: NaN, charging: false } }), 'battery'), undefined);
+});
+
+test('every row, state and level the check can show has its words in all 7 languages', async () => {
+  const words = new Set(),
+    each = [
+      { ...base, frames: null, offline: { mode: 'dev' } },
+      {
+        ...base,
+        frames: SLOW,
+        assets: { ...base.assets, failed: 1 },
+        battery: { level: 0.1, charging: false },
+      },
+      { ...base, assets: { ...base.assets, done: 1 }, battery: { level: 0.9, charging: true } },
+      ...['unsupported', 'waiting', 'checking', 'missing'].map(mode => ({
+        ...base,
+        offline: { mode, cached: 1, total: 2 },
+      })),
+      { ...base, graphics: { setting: 'medium', level: 'medium' } },
+    ];
+  for (const input of each) {
+    const r = R.readiness(input);
+    words.add(`state.${r.state}`);
+    for (const x of r.rows) words.add(x.words);
+  }
+  for (const l of ['auto', 'lite', ...R.MENU_LEVELS]) words.add(`level.${l}`);
+  words.add('title').add('use').add('state.ready');
+  const { LANGUAGES } = await import('../src/i18n/index.js');
+  for (const { code } of LANGUAGES) {
+    const d = (await import(`../src/i18n/locales/${code}.js`)).default.demo.ready;
+    for (const w of words) {
+      const v = w.split('.').reduce((o, k) => o?.[k], d);
+      assert.equal(typeof v, 'string', `${code}: demo.ready.${w}`);
+    }
+  }
 });

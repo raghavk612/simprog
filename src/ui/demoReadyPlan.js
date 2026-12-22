@@ -58,7 +58,9 @@ const graphicsRow = g =>
 function framesRow(f) {
   if (!f) return row('frames', 'wait', 'framesMeasuring');
   const params = { ms: Math.round(f.median), fps: Math.round(1000 / f.median) };
-  return framesSlow(f) ? row('frames', 'warn', 'framesSlow', params) : row('frames', 'ok', 'framesOk', params);
+  return framesSlow(f)
+    ? row('frames', 'warn', 'framesSlow', params)
+    : row('frames', 'ok', 'framesOk', params);
 }
 // Only a battery the browser reports (navigator.getBattery): a level from 0 to 1.
 function batteryRow(b) {
@@ -79,7 +81,7 @@ export function readiness({ assets, offline, graphics, frames, battery }) {
     framesRow(frames),
     batteryRow(battery),
   ].filter(Boolean);
-  const has = tone => rows.some(r => r.tone === tone),
-    state = has('warn') ? 'check' : has('wait') ? 'wait' : has('info') ? 'online' : 'ready';
+  const anyTone = tone => rows.some(r => r.tone === tone),
+    state = anyTone('warn') ? 'check' : anyTone('wait') ? 'wait' : anyTone('info') ? 'online' : 'ready';
   return { rows, state, suggest: suggestLevel(graphics.setting, graphics.level, frames) };
 }
