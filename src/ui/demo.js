@@ -707,10 +707,11 @@ const chaptersHtml = i => html`
         `<button class="demo-chapter" data-action="demo-go" data-step="${n}" aria-label="${esc(t('demo.chapter', { n: n + 1, title: chapterTitle(n) }))}" title="${esc(chapterTitle(n))}" ${n === i ? 'aria-current="step"' : ''}>${n + 1}</button>`,
     ).join('')}
   </nav>`;
-const footHtml = i => html`
+// The Ready check's button is in every full guide's foot but the topic's board, whose plates fill the column.
+const footHtml = (i, ready = true) => html`
   <div class="demo-foot">
     ${sizeButton('full')}
-    ${btn(esc(t('demo.ready.title')), 'demo-ready', 'text-button', `aria-expanded="${readyShown(i)}"`)}
+    ${ready ? btn(esc(t('demo.ready.title')), 'demo-ready', 'text-button', `aria-expanded="${readyShown(i)}"`) : ''}
     ${btn(esc(t('demo.restart')), 'demo-restart', 'text-button')}
     ${btn(esc(t('demo.hide')), 'demo-hide', 'text-button')}
     ${btn(esc(t('demo.exit')), 'demo-exit', 'text-button')}
@@ -758,7 +759,7 @@ function boardHtml(i, mode) {
     </div>
     ${platesHtml()}
     <div class="demo-nav">${navHtml(i)}</div>
-    ${full ? (readyShown(i) ? readyHtml() : '') + chaptersHtml(i) + footHtml(i) : ''}`;
+    ${full ? chaptersHtml(i) + footHtml(i, false) : ''}`;
 }
 export function renderDemoGuide() {
   const el = document.createElement('div'),

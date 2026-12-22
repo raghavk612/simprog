@@ -44,7 +44,7 @@ if (typeof performance !== 'undefined') performance.setResourceTimingBufferSize?
 const abs = url => new URL(url, document.baseURI).href;
 const pause = () => new Promise(r => setTimeout(r, PAUSE_MS));
 
-let run = null; // the current preload: { gen, items, done, failed, bytes, offline }
+let run = null; // the current preload: { items, done, failed, bytes, offline }
 let frames = null, // { median, n } of the last window measured, or null while measuring
   battery = null, // { level, charging } when the browser reports one
   gen = 0, // bumped when the demo is left or the preload starts again, so a late result changes nothing

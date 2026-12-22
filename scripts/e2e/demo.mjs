@@ -1305,8 +1305,8 @@ export const scenarios = [
           g.cls === 'full' &&
           g.words === 1 &&
           g.chapters === CHAPTERS.length &&
-          g.foot === 4,
-        `on a page the guide is full: its words, ${CHAPTERS.length} chapter numbers, and Compact, Restart, Hide and Exit (${JSON.stringify(g)})`,
+          g.foot === 5,
+        `on a page the guide is full: its words, ${CHAPTERS.length} chapter numbers, and Compact, Ready check, Restart, Hide and Exit (${JSON.stringify(g)})`,
       );
       const fullHeight = g.h;
       // G: compact, where the presenter is
@@ -1361,7 +1361,7 @@ export const scenarios = [
       await size('full');
       g = await look();
       h.check(
-        g.cls === 'full' && g.action === 1 && g.chapters === CHAPTERS.length && g.foot === 4,
+        g.cls === 'full' && g.action === 1 && g.chapters === CHAPTERS.length && g.foot === 5,
         `G brings the full guide to the live game, the next action still in it (${JSON.stringify(g)})`,
       );
       h.check(
