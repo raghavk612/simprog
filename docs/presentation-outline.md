@@ -347,7 +347,7 @@ close game's), **Skill tree** and **Gear**. They were preloaded in set-up, so no
 
     TEAM DECISION (not to be said): the wording of this AI-help answer, and of the credits, is the team's to decide. The
     numbers above were corrected from git on December 22, 2026; nothing else in this answer or in the credits was
-    changed. The judge-demo branch (`feat/judge-demo-2`) adds 42 commits (December 22, 2026), all from the team's account with a
+    changed. The judge-demo branch (`feat/judge-demo-2`) adds 44 commits (December 22, 2026), all from the team's account with a
     Claude co-author line; count again once it is merged (`git log --format=%an | sort | uniq -c`).
 
 15. **Does home court matter?** A little, like real games: the home side gets +1.0 percentage point on each shot, +1.5
