@@ -268,3 +268,33 @@ test('the compact guide shows the outcomes chapter’s next action as its one th
   assert.equal(P.compactBody('closing', false, null, 'home'), 'qa');
   assert.equal(P.compactBody('closing', false, null, 'away'), 'actions');
 });
+
+test('every next action and every ending has its words, in every language', () => {
+  const need = [
+    ...P.OUTCOME_STEPS.map(id => `demo.out.${id}`),
+    'demo.out.seasonOver',
+    ...['champion', 'final', 'run', 'cut'].map(kind => `demo.ended.${kind}`),
+    'demo.over',
+    'demo.other.open',
+    'demo.other.label',
+    'demo.other.same',
+    'demo.other.back',
+    'demo.qa.title',
+    'demo.qa.back',
+    'demo.qa.duel',
+  ];
+  for (const lang of ['en', 'es', 'zh', 'fr', 'ja', 'it', 'hi']) {
+    const src = fs.readFileSync(new URL(`../src/i18n/locales/${lang}.js`, import.meta.url), 'utf8'),
+      from = src.indexOf('\n  demo: {'),
+      demo = src.slice(from, src.indexOf('\n  },', from));
+    for (const key of need) {
+      const [, block, leaf] = key.split('.');
+      const found = leaf
+        ? new RegExp(`\\n {4}${block}: \\{[\\s\\S]*?\\n {6}${leaf}:`).test(demo)
+        : new RegExp(`\\n {4}${block}:`).test(demo);
+      assert.ok(found, `${lang}: ${key}`);
+    }
+    // the words the guide no longer uses are gone: the last chapter has no Finish
+    assert.doesNotMatch(demo, /\n {4}(finish|endChampion|endOut):/, `${lang}: no Finish`);
+  }
+});

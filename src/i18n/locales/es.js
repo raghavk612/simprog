@@ -1908,7 +1908,6 @@ export default {
     kicker: 'Guía de la demo · {{n}}/{{total}} · {{time}}',
     back: '← Atrás',
     next: 'Siguiente',
-    finish: 'Terminar',
     exit: 'Salir de la demo',
     hide: 'Ocultar',
     show: 'Guía de la demo',
@@ -1979,11 +1978,6 @@ export default {
     chapter: 'Capítulo {{n}}: {{title}}',
     restart: 'Reiniciar la demo',
     restarted: 'Demo reiniciada: la misma temporada a mitad de camino, en el capítulo 1.',
-    end: 'Jugar hasta el final de la temporada',
-    endChampion:
-      'Temporada terminada: campeones estatales. El boletín está en el diario de la temporada y el estandarte cuelga en el gimnasio.',
-    endOut:
-      'Temporada terminada: eliminados en el tramo final, {{w}}–{{l}}. El boletín está en el diario de la temporada.',
     contrast: 'Alto contraste',
     bigText: 'Texto más grande',
     clockIdle: 'pulsa para empezar',
@@ -2038,6 +2032,35 @@ export default {
       won: '{{made}} de {{total}}. En una semana real, esta victoria desbloquea la sesión de entrenamiento y el equipo entrena. La temporada de la demo queda como estaba.',
       missed:
         '{{made}} de {{total}}. En una semana real, la sesión sigue bloqueada y su día queda libre para reintentarlo. La temporada de la demo queda como estaba.',
+    },
+    over: 'La temporada ya ha terminado.',
+    ended: {
+      champion: '{{title}}: la temporada termina {{w}}–{{l}}.',
+      final: 'Final perdida ante {{opp}}, {{home}}–{{away}}: la temporada termina {{w}}–{{l}}.',
+      run: 'Eliminados en el tramo final, {{home}}–{{away}} ante {{opp}}: la temporada termina {{w}}–{{l}}.',
+      cut: 'Sin plaza para el tramo final: la temporada termina {{w}}–{{l}}.',
+    },
+    out: {
+      finish: 'Terminar el partido',
+      play: 'Jugar el partido igualado hasta el final',
+      result: 'El resultado del partido y su mapa de tiros',
+      season: 'Jugar hasta el final de la temporada',
+      seasonOver: 'Abrir el final de la temporada',
+      banner: 'El estandarte en el gimnasio',
+      noBanner: 'Esta vez no hay estandarte: la temporada terminó sin el título. Pulsa Siguiente.',
+      done: 'El estandarte cuelga en el gimnasio. Pulsa Siguiente.',
+    },
+    other: {
+      open: 'Una temporada sin el título',
+      label: 'Otra temporada con semilla · semilla {{seed}}',
+      same: 'El mismo equipo y la misma preparación con otra semilla. No cuelga ningún estandarte por ella.',
+      back: 'Volver a la temporada de la demo',
+      none: 'Ninguna otra temporada con semilla termina sin el título.',
+    },
+    qa: {
+      title: 'Preguntas',
+      back: 'Volver a Preguntas',
+      duel: 'Uno contra uno ante un defensor en vivo: libérate con un movimiento y luego tira o machaca.',
     },
   },
   report: {

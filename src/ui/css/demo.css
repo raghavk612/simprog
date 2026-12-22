@@ -100,6 +100,68 @@
   font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
   line-height: 1.3;
 }
+/* ---- The guide's way forward (demoPlan.js guideWay): Next, or the chapter's own way (the outcomes chapter's next
+   action, back to the topic, back to Q&A, back from the other season), and the hidden guide's one button. It has the
+   shape of a page's way forward in the demo's own gold, never its purple, so the page under the guide keeps its one
+   purple button. The gold is the Team section's (the same in both themes, and its own in high contrast). ---- */
+.demo-way {
+  --h: max(40px, 2.5em);
+  --s: calc(var(--h) * var(--slant));
+  --c: 0.8em;
+  position: relative;
+  isolation: isolate;
+  min-height: var(--h);
+  padding: 4px calc(var(--c) + 1em) 4px calc(var(--s) + 0.8em);
+  border: 2px solid transparent; /* forced colours draw it as the button's outline */
+  color: var(--sec-team-ink);
+  font: italic 800 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+.demo-way::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: var(--sec-team);
+  clip-path: polygon(var(--s) 0, calc(100% - var(--c)) 0, 100% 50%, calc(100% - var(--c)) 100%, 0 100%);
+}
+.demo-way:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+:root[data-mode='compact'] .demo-way {
+  --h: max(44px, 2.5em);
+}
+@media (forced-colors: active) {
+  .demo-way::before {
+    display: none;
+  }
+}
+
+/* ---- The outcomes chapter's next action (demoOutcome.js): its button in the block, and under the other seeded
+   season's line what it is. The last chapter's Q&A list (demoQa.js) is a row of ordinary buttons under its label,
+   and its box score a dialog. ---- */
+.demo-outcome .demo-way,
+.demo-other .demo-way {
+  margin-top: 6px;
+}
+.demo-guide .demo-other-note {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.35;
+}
+.demo-qa {
+  margin-bottom: 2px;
+}
+.demo-qa .demo-actions {
+  margin-top: 4px;
+}
+.demo-box h1 {
+  margin-bottom: 12px;
+}
+
 /* The hidden guide is its one button: the rest of its box lets the page through. */
 .demo-guide.collapsed {
   pointer-events: none;
@@ -370,10 +432,10 @@
   color: var(--ink);
   font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
 }
-.demo-drill-top > [data-action='demo-topic-back'] {
+.demo-drill-top > .demo-drill-back {
   flex: none;
 }
-.demo-drill .drill-result [data-action='demo-topic-back'] {
+.demo-drill .drill-result .demo-drill-back {
   margin-top: 6px;
 }
 @media (max-width: 760px) {
@@ -406,7 +468,7 @@
   .demo-drill-line b {
     font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
   }
-  .demo-drill-top > [data-action='demo-topic-back'] {
+  .demo-drill-top > .demo-drill-back {
     min-height: 44px;
   }
 }

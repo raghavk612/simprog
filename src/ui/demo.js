@@ -8,17 +8,27 @@ import { go, render } from './shell.js';
 import { notify, dropHeldToasts } from './toast.js';
 import { announce } from '../a11y.js';
 import { arena, app, modal } from './page.js';
-import { btn, html, esc, hintJ } from './markup.js';
+import { btn, html, esc } from './markup.js';
 import { noteWeek } from './screens/results.js';
-import { resetFast, simFast, dropHeldResult } from './playback.js';
+import { resetFast, dropHeldResult } from './playback.js';
 import { actionLabel } from './views/advice.js';
 import {
   platesHtml,
   topicBackHtml,
   openTopicDrill,
   openTopicChallenge,
-  closeTopicDialog,
+  closeDemoDialog,
 } from './demoTopic.js';
+import {
+  freshOutcome,
+  outcomeHtml,
+  outcomeNow,
+  finishGame,
+  syncOutcome,
+  leaveOther,
+  endText,
+} from './demoOutcome.js';
+import { qaHtml, qaBackHtml, openQaDrill, openQaBox } from './demoQa.js';
 import { getA11y, setA11y, reloadA11y } from '../settings.js';
 import { demoClose as closeGame, clockText, liveClock, DEMO_KEYS } from './fastsim.js';
 import {
@@ -27,6 +37,11 @@ import {
   TOPIC_BACK,
   topicPlace,
   topicPart,
+  QA,
+  QA_BACK,
+  qaPlace,
+  guideWay,
+  outcomeGame,
   settlePress,
   clockState,
   slotText,
@@ -62,6 +77,11 @@ import {
 // The topic chapter stands on Tryouts with the topic's eight parts as plates in the guide, which there is a column
 // beside the page (css/demo.full.css) or a phone's sheet; demoTopic.js draws the plates and opens the drill and the
 // inbox, and from anywhere else in the chapter the guide's "Back to the topic" lands on Tryouts again.
+// The outcomes chapter shows one next action too (demoOutcome.js: the game's result with its shot chart, the season's
+// end, the banner in the gym, and the season without the title), and the last chapter a Q&A list (demoQa.js). The last
+// chapter never leaves the demo: its season stays on screen for questions, and Exit is in the guide's foot.
+// The guide's one forward button has the demo's own look (css/demo.css .demo-way), never the purple of the page's own
+// way forward (demoPlan.js guideWay says which button it is).
 const DEMOKEY = 'kangs-demo-season-v1';
 const at = id => CHAPTERS.findIndex(c => c.id === id);
 export let demo = null;
@@ -96,7 +116,11 @@ function freshSeason() {
   ui.auto = false;
   resetFast();
   dropHeldResult();
-  if (demo) demo.close = freshClose();
+  if (demo) {
+    demo.close = freshClose();
+    demo.out = freshOutcome(state);
+    demo.aside = null; // the other seeded season, if it was on screen, goes with the old one
+  }
   clearPlan();
   save();
 }
@@ -111,6 +135,8 @@ export function enterDemo() {
     clockStart: null,
     a11yBefore: { highContrast: a.highContrast, textScale: a.textScale },
     close: freshClose(),
+    out: null, // what the outcomes chapter keeps about the season (demoOutcome.js freshOutcome)
+    aside: null, // the demo's own season while the other seeded one is on screen (demoOutcome.js demoOther)
     size: { pick: null, livePick: null }, // the presenter's choice of the guide's size (demoPlan.js guideMode)
   };
   document.documentElement.classList.add(DEMO_CLASS);
@@ -157,6 +183,7 @@ export function demoStep(delta) {
 // Opens chapter `i`: its screen, and what the talk needs there.
 export function demoGo(i) {
   if (!demo || modal.open) return;
+  leaveOther(); // any chapter is the demo's own season again
   demo.step = Math.max(0, Math.min(CHAPTERS.length - 1, i));
   const c = CHAPTERS[demo.step];
   if (c.land === 'close' && !state.match && !ui.closingMatch) {
@@ -165,8 +192,8 @@ export function demoGo(i) {
   }
   if ((c.land === 'close' || c.land === 'result') && (state.match || ui.closingMatch)) {
     // a game in progress stays the presenter's: the close chapter shows it, the outcomes chapter finishes it
-    if (view !== 'game') go('game');
-    if (c.land === 'result') simFast(true);
+    if (c.land === 'result') finishGame();
+    else if (view !== 'game') go('game');
     else render();
     return;
   }
@@ -181,7 +208,7 @@ export function demoGo(i) {
 }
 // A game in progress is the presenter's and is never replaced (J, C, the season's end and the inbox say to finish it).
 // A finished game whose result the close finish holds is not in progress: it is let go.
-function gameInProgress() {
+export function gameInProgress() {
   if (state?.match) return true;
   if (ui.closingMatch) {
     dropHeldResult();
@@ -191,9 +218,15 @@ function gameInProgress() {
 }
 // Plays the season on with the same sensible preparation until the final run begins.
 export function demoJump() {
-  if (!demo || !state) return;
+  if (!demo || !state || modal.open) return;
+  const back = leaveOther();
+  if (back) go(back);
   if (gameInProgress()) {
     notify(t('demo.busy'), { type: 'error' });
+    return;
+  }
+  if (state.finished) {
+    sayOver();
     return;
   }
   const P = plan();
@@ -207,39 +240,48 @@ export function demoJump() {
   go('game');
   notify(t('demo.jumped'), { type: 'success', title: t('demo.jumpedTitle') });
 }
-// Plays the rest of the season (as the J jump plays it) and opens the Season journal with its report card.
+// The season is over already: said, with how it ended (a press that would play it on never does nothing silently).
+const sayOver = () =>
+  notify(`${t('demo.over')} ${endText(state)}`, { type: 'info', title: t('demo.jumpedTitle') });
+// Plays the rest of the season (as the J jump plays it) and opens the Season journal with its report card. A season
+// already over opens there too, and says so.
 export function demoEnd() {
   if (!demo || !state || modal.open) return;
+  leaveOther();
   if (gameInProgress()) {
     notify(t('demo.busy'), { type: 'error' });
     return;
   }
   const out = playToEnd(state);
-  if (!out) return;
-  save();
-  arena.clear();
+  if (out) {
+    save();
+    arena.clear();
+  }
   go('season');
-  notify(out === 'champion' ? t('demo.endChampion') : t('demo.endOut', { w: state.wins, l: state.losses }), {
-    type: 'success',
-    title: t('demo.jumpedTitle'),
-  });
+  if (!out) sayOver();
+  else
+    notify(endText(state), { type: out === 'champion' ? 'success' : 'info', title: t('demo.jumpedTitle') });
 }
 // Lands in a close fourth quarter of the demo season, the same every time (fastsim.js demoClose): a fresh copy of the
 // demo save played on to its close game. Whatever the demo had done since it started is replaced, but never a game in
 // progress (as J, it says to finish that first).
 export function demoClose() {
   if (!demo || modal.open) return;
+  leaveOther();
   if (gameInProgress()) {
     notify(t('demo.busy'), { type: 'error' }); // as J: a game in progress is the presenter's, never replaced
     return;
   }
   landClose();
 }
-function landClose() {
+/* The demo's save becomes the close game at its landing, every timeout still to call. Returns whether there is one
+   (it says so when there is none). The close chapter then shows it (landClose); the outcomes chapter, with chapter 4
+   skipped, plays it straight to its end (demoOutcome.js). */
+export function placeClose() {
   const s = closeGame(data, noteWeek);
   if (!s) {
     notify(t('demo.noClose'), { type: 'error' });
-    return;
+    return false;
   }
   setState(s);
   clearPlan();
@@ -248,7 +290,12 @@ function landClose() {
   resetFast();
   dropHeldResult();
   demo.close = freshClose();
+  demo.out = freshOutcome(state, state.results.length); // the place its result will take
   save();
+  return true;
+}
+function landClose() {
+  if (!placeClose()) return;
   demo.step = at('close');
   const m = state.match;
   // Where it landed is the line under the gym (as what a sim did is: the next sim or play replaces it) and is read
@@ -288,10 +335,26 @@ export function demoTopic(id) {
 // is) or the inbox.
 export function demoTopicBack() {
   if (!demo) return;
-  closeTopicDialog();
+  closeDemoDialog();
   const moved = demo.step !== TOPIC_BACK.step || view !== TOPIC_BACK.view;
   demo.step = TOPIC_BACK.step;
   if (moved) go(TOPIC_BACK.view);
+}
+// The last chapter's Q&A list: the one-on-one drill, the close game's box score, or a page (demoQa.js).
+export function demoQa(id) {
+  const q = QA.find(x => x.id === id);
+  if (!demo || !q || modal.open) return;
+  if (q.view) go(q.view);
+  else if (q.drill) openQaDrill(q.drill);
+  else openQaBox(outcomeGame(state, demo.out.closeIndex));
+}
+// One press back to the last chapter and its list: from a page, the drill (wherever its play is) or the box score.
+export function demoQaBack() {
+  if (!demo) return;
+  closeDemoDialog();
+  const moved = demo.step !== QA_BACK.step || view !== QA_BACK.view;
+  demo.step = QA_BACK.step;
+  if (moved) go(QA_BACK.view);
 }
 // The accessibility chapter's live toggles: the real settings, so Settings shows the same and a second press undoes it.
 export function demoA11y(kind) {
@@ -530,22 +593,29 @@ function clearGuideMarks() {
   root.style.removeProperty(DOCK_HEIGHT);
 }
 const pressed = on => `aria-pressed="${on}"`;
-// Where the topic chapter is: 'home' on Tryouts, 'away' on any other screen, null in another chapter.
+// Where the topic chapter is: 'home' on Tryouts, 'away' on any other screen, null in another chapter; and the last
+// chapter the same way about its Season journal.
 const topicNow = () => topicPlace(CHAPTERS[demo.step].id, view);
+const qaNow = () => qaPlace(CHAPTERS[demo.step].id, view);
+// Which button is the guide's one way forward (demoPlan.js guideWay).
+const wayNow = () =>
+  guideWay({
+    step: demo.step,
+    place: topicNow(),
+    qa: qaNow(),
+    outcome: outcomeNow(),
+    other: !!demo.aside,
+  });
 // What a chapter adds under its words.
 function extras(id) {
   const a = getA11y();
   if (id === 'topic') return topicNow() === 'away' ? topicBackHtml() : '';
+  if (id === 'closing') return qaNow() === 'away' ? qaBackHtml() : qaHtml();
   const row = inner => `<div class="demo-actions">${inner}</div>`;
   if (id === 'rules')
     return row(btn(`${esc(t('top.help'))} · H`, 'rules', 'secondary small', 'aria-keyshortcuts="H"'));
   if (id === 'close')
     return row(btn(`${esc(t('demo.close'))} · C`, 'demo-close', 'secondary small', 'aria-keyshortcuts="C"'));
-  if (id === 'outcomes')
-    return row(
-      btn(`${esc(t('demo.jump'))} · J`, 'demo-jump', 'secondary small', hintJ) +
-        btn(esc(t('demo.end')), 'demo-end', 'secondary small'),
-    );
   if (id === 'access')
     return row(
       btn(
@@ -568,15 +638,14 @@ const clockHtml = c => html`
   <button class="demo-clock" data-action="demo-clock" data-phase="${c.phase}" aria-label="${esc(t('demo.clock'))}">
     <span class="demo-clock-time">${c.text}</span><span class="demo-clock-note">${esc(c.note)}</span>
   </button>`;
-// Back and Next. Next is the guide's way forward, but for the topic chapter away from Tryouts, where the way forward
-// is back to the topic (`quiet`).
-const navHtml = (i, last, quiet = false) =>
+// Back and Next. Next is the guide's way forward (WAY: the demo's own look, never the page's purple) unless the
+// chapter shows a way of its own, where it is an ordinary button; the last chapter has no Next, and never exits.
+const WAY = 'demo-way';
+const navHtml = (i, way = wayNow()) =>
   btn(esc(t('demo.back')), 'demo-back', 'secondary small', i ? '' : 'disabled') +
-  btn(
-    esc(last ? t('demo.finish') : t('demo.next')),
-    last ? 'demo-exit' : 'demo-next',
-    `${quiet ? 'secondary' : 'primary'} small`,
-  );
+  (i < CHAPTERS.length - 1
+    ? btn(esc(t('demo.next')), 'demo-next', way === 'next' ? WAY : 'secondary small')
+    : '');
 // The size toggle names the form it changes to: a text button at the full guide's foot, and in the compact guide's
 // head a small button with the same name.
 const SIZE_KEY = 'G',
@@ -597,14 +666,21 @@ function compactHtml(i) {
     id = CHAPTERS[i].id,
     onScreen = closeOnScreen(),
     place = topicNow(),
-    body = compactBody(id, onScreen, place);
+    body = compactBody(id, onScreen, place, qaNow()),
+    BODY = {
+      next: () => nextActionHtml(stepNow()),
+      outcome: () => outcomeHtml(false),
+      actions: () => extras(id),
+      qa: () => extras(id),
+      none: () => '',
+    };
   return html`
     <div class="demo-head">
       <h3><span class="demo-n">${i + 1}/${total}</span> ${esc(chapterTitle(i))}</h3>
       ${clockHtml(clockParts())} ${sizeButton('compact')}
     </div>
-    ${body === 'next' ? nextActionHtml(stepNow()) : body === 'actions' ? extras(id) : ''}
-    <div class="demo-nav">${navHtml(i, i === total - 1, place === 'away')}</div>
+    ${BODY[body]()}
+    <div class="demo-nav">${navHtml(i)}</div>
     ${onScreen ? decisionHtml(notes().facts) : ''}`;
 }
 const chaptersHtml = i => html`
@@ -626,20 +702,29 @@ function fullHtml(i) {
     id = CHAPTERS[i].id,
     place = topicNow(),
     part = place === 'away' ? topicPart(view) : null,
-    // the close finish with its game on screen: the next action and what the timeout changed, in the words' place
-    close = closeOnScreen() ? nextActionHtml(stepNow()) + decisionHtml(notes().facts) : '',
-    // the topic chapter on a part's screen: the part's name
-    words = part ? t(`demo.topic.${part.id}`) : t(`demo.ch.${id}.body`);
+    // the close finish with its game on screen: the next action and what the timeout changed, in the words' place;
+    // the outcomes chapter: its next action, with what the season came to
+    own = closeOnScreen()
+      ? nextActionHtml(stepNow()) + decisionHtml(notes().facts)
+      : id === 'outcomes'
+        ? outcomeHtml(true)
+        : '',
+    // the topic chapter on a part's screen: the part's name; the last chapter on a page its list opened: the page's
+    words = part
+      ? t(`demo.topic.${part.id}`)
+      : qaNow() === 'away'
+        ? t(`nav.${view}`)
+        : t(`demo.ch.${id}.body`);
   return html`
     <div class="demo-head">
       <span class="eyebrow">${esc(t('demo.kicker', { n: i + 1, total, time: slotText(i) }))}</span>
       ${clockHtml(clockParts())}
     </div>
     <h3>${esc(chapterTitle(i))}</h3>
-    ${close || `<p>${esc(words)}</p>`}
+    ${own || `<p>${esc(words)}</p>`}
     ${extras(id)}
     ${chaptersHtml(i)}
-    <div class="demo-nav">${navHtml(i, i === total - 1, place === 'away')}</div>
+    <div class="demo-nav">${navHtml(i)}</div>
     ${footHtml()}`;
 }
 // The topic chapter on Tryouts: the chapter's number and title (the title alone is the heading, as in the full guide)
@@ -655,7 +740,7 @@ function boardHtml(i, mode) {
       ${clockHtml(clockParts())} ${full ? '' : sizeButton('compact')}
     </div>
     ${platesHtml()}
-    <div class="demo-nav">${navHtml(i, false)}</div>
+    <div class="demo-nav">${navHtml(i)}</div>
     ${full ? chaptersHtml(i) + footHtml() : ''}`;
 }
 export function renderDemoGuide() {
@@ -670,12 +755,13 @@ export function renderDemoGuide() {
   el.setAttribute('role', 'region');
   el.setAttribute('aria-label', t('demo.label'));
   el.innerHTML = demo.hidden
-    ? btn(t('demo.show'), 'demo-show', 'primary small')
+    ? btn(t('demo.show'), 'demo-show', WAY)
     : board
       ? boardHtml(demo.step, mode)
       : mode === 'compact'
         ? compactHtml(demo.step)
         : fullHtml(demo.step);
   placeGuide(el, live && (demo.hidden || mode === 'compact'));
+  syncOutcome(); // the banner shot belongs to its step's screen, framed beside the guide as it now stands
   if (!demo.hidden) queueMicrotask(refreshNext); // once the redraw has opened the drawers again
 }

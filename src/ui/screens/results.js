@@ -17,6 +17,7 @@ import { boxTable } from './game.js';
 import { readChart } from '../../charts.js';
 import { marginHtml, shotChartHtml } from '../views/charts.js';
 import { forfeitRecapHtml } from '../views/gradeWatch.js';
+import { demoOutcomes } from '../demoOutcome.js';
 
 // The result's broadcast board: the player of the game (views/pog.js) beside "Keys to the game" (views/keys.js), the
 // two teams' totals for the whole game head to head. Either may be missing in an old result; `post-two` is both.
@@ -122,9 +123,12 @@ const recapList = list =>
 export function result(index) {
   const r = state.results[index];
   if (!r) return;
+  // The judge demo's outcomes chapter leads with the charts, so the shot chart is in view as the dialog opens, and
+  // goes on with the chapter when it closes (no press room: demo.js demoAfterResult).
+  const lead = demoOutcomes();
   // The one next step: closing the dialog right after a game opens the press room (main.js runs the postgame).
   const next =
-    ui.flowPending && E.nextStep(state).id === 'press' ? t('nudge.btn.press') : t('inbox.continue');
+    ui.flowPending && !lead && E.nextStep(state).id === 'press' ? t('nudge.btn.press') : t('inbox.continue');
   // A forfeit was never played: its recap is the reason and what to do, with no board, charts or box score.
   if (r.forfeit) {
     show(html`
@@ -142,9 +146,10 @@ export function result(index) {
       <h1>${r.home}–${r.away}</h1>
       <h2>${t('game.vs', { opp: esc(r.opponent) })}</h2>
       <p>${esc(reasonText(r))}</p>
+      ${lead ? chartsHtml(r) : ''}
       ${boardHtml(r)}
       ${highlightStrip(r, index)}
-      ${chartsHtml(r)}
+      ${lead ? '' : chartsHtml(r)}
       ${recapList(recapFor(r, index))}
       <div class="modal-actions sticky">${btn(next, 'close', 'primary')}</div>
       <details class="analysis-drawer">

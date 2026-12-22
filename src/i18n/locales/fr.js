@@ -1943,7 +1943,6 @@ export default {
     kicker: 'Guide de la démo · {{n}}/{{total}} · {{time}}',
     back: '← Retour',
     next: 'Suivant',
-    finish: 'Terminer',
     exit: 'Quitter la démo',
     hide: 'Masquer',
     show: 'Guide de la démo',
@@ -2014,11 +2013,6 @@ export default {
     chapter: 'Chapitre {{n}} : {{title}}',
     restart: 'Relancer la démo',
     restarted: 'Démo relancée : la même saison à mi-parcours, au chapitre 1.',
-    end: 'Jouer jusqu’à la fin de la saison',
-    endChampion:
-      'Saison terminée : champions de l’État. Le bulletin est dans le journal de la saison et la bannière est accrochée au gymnase.',
-    endOut:
-      'Saison terminée : éliminés dans la course au titre, {{w}}–{{l}}. Le bulletin est dans le journal de la saison.',
     contrast: 'Contraste élevé',
     bigText: 'Texte plus grand',
     clockIdle: 'appuyez pour lancer',
@@ -2073,6 +2067,35 @@ export default {
       won: '{{made}} sur {{total}}. Dans une vraie semaine, cette réussite débloque la séance d’entraînement et l’équipe s’entraîne. La saison de la démo reste telle qu’elle était.',
       missed:
         '{{made}} sur {{total}}. Dans une vraie semaine, la séance reste verrouillée et son créneau reste libre pour réessayer. La saison de la démo reste telle qu’elle était.',
+    },
+    over: 'La saison est déjà terminée.',
+    ended: {
+      champion: '{{title}} : la saison se termine à {{w}}–{{l}}.',
+      final: 'Finale perdue contre {{opp}}, {{home}}–{{away}} : la saison se termine à {{w}}–{{l}}.',
+      run: 'Éliminés dans la dernière série, {{home}}–{{away}} contre {{opp}} : la saison se termine à {{w}}–{{l}}.',
+      cut: 'Qualification manquée pour la dernière série : la saison se termine à {{w}}–{{l}}.',
+    },
+    out: {
+      finish: 'Terminer le match',
+      play: 'Jouer le match serré jusqu’au bout',
+      result: 'Le résultat du match et sa carte des tirs',
+      season: 'Jouer jusqu’à la fin de la saison',
+      seasonOver: 'Ouvrir la fin de la saison',
+      banner: 'La bannière dans le gymnase',
+      noBanner: 'Pas de bannière cette fois : la saison s’est terminée sans le titre. Appuyez sur Suivant.',
+      done: 'La bannière est accrochée au gymnase. Appuyez sur Suivant.',
+    },
+    other: {
+      open: 'Une saison sans le titre',
+      label: 'Une autre saison à graine · graine {{seed}}',
+      same: 'La même équipe et la même préparation avec une autre graine. Aucune bannière n’est accrochée pour elle.',
+      back: 'Retour à la saison de la démo',
+      none: 'Aucune autre saison à graine ne se termine sans le titre.',
+    },
+    qa: {
+      title: 'Questions',
+      back: 'Retour aux questions',
+      duel: 'Un contre un face à un défenseur en direct : démarquez-vous d’un geste, puis tirez ou dunkez.',
     },
   },
   report: {

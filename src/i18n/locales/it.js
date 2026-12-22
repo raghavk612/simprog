@@ -1921,7 +1921,6 @@ export default {
     kicker: 'Guida della demo · {{n}}/{{total}} · {{time}}',
     back: '← Indietro',
     next: 'Avanti',
-    finish: 'Fine',
     exit: 'Esci dalla demo',
     hide: 'Nascondi',
     show: 'Guida della demo',
@@ -1992,11 +1991,6 @@ export default {
     chapter: 'Capitolo {{n}}: {{title}}',
     restart: 'Ricomincia la demo',
     restarted: 'Demo ricominciata: la stessa stagione a metà, al capitolo 1.',
-    end: 'Gioca fino alla fine della stagione',
-    endChampion:
-      'Stagione finita: campioni statali. La pagella è nel diario della stagione e lo stendardo è appeso in palestra.',
-    endOut:
-      'Stagione finita: eliminati nella corsa al titolo, {{w}}–{{l}}. La pagella è nel diario della stagione.',
     contrast: 'Contrasto elevato',
     bigText: 'Testo più grande',
     clockIdle: 'premi per iniziare',
@@ -2051,6 +2045,35 @@ export default {
       won: '{{made}} su {{total}}. In una settimana vera questa vittoria sblocca la sessione di allenamento e la squadra si allena. La stagione della demo resta com’era.',
       missed:
         '{{made}} su {{total}}. In una settimana vera la sessione resta bloccata e il suo giorno resta libero per riprovare. La stagione della demo resta com’era.',
+    },
+    over: 'La stagione è già finita.',
+    ended: {
+      champion: '{{title}}: la stagione finisce {{w}}–{{l}}.',
+      final: 'Finale persa contro {{opp}}, {{home}}–{{away}}: la stagione finisce {{w}}–{{l}}.',
+      run: 'Eliminati nella serie finale, {{home}}–{{away}} contro {{opp}}: la stagione finisce {{w}}–{{l}}.',
+      cut: 'Serie finale mancata: la stagione finisce {{w}}–{{l}}.',
+    },
+    out: {
+      finish: 'Finisci la partita',
+      play: 'Gioca la partita equilibrata fino alla fine',
+      result: 'Il risultato della partita e la mappa dei tiri',
+      season: 'Gioca fino alla fine della stagione',
+      seasonOver: 'Apri la fine della stagione',
+      banner: 'Lo stendardo in palestra',
+      noBanner: 'Stavolta niente stendardo: la stagione è finita senza il titolo. Premi Avanti.',
+      done: 'Lo stendardo è appeso in palestra. Premi Avanti.',
+    },
+    other: {
+      open: 'Una stagione senza il titolo',
+      label: 'Un’altra stagione con seme · seme {{seed}}',
+      same: 'La stessa squadra e la stessa preparazione con un altro seme. Nessuno stendardo è appeso per lei.',
+      back: 'Torna alla stagione della demo',
+      none: 'Nessun’altra stagione con seme finisce senza il titolo.',
+    },
+    qa: {
+      title: 'Domande',
+      back: 'Torna alle domande',
+      duel: 'Uno contro uno con un difensore vero: liberati con una mossa, poi tira o schiaccia.',
     },
   },
   report: {

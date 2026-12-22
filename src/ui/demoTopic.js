@@ -6,7 +6,7 @@
 // "Back to the topic" lands on Tryouts again (demo.js demoTopicBack).
 //
 // The Practices plate opens the three-point drill itself, in the dialog a week's practice runs it in (drills.js
-// mountDrill), over Tryouts: closing it by its "Back to the topic", the × or Esc, at any moment of a shot, is back on
+// mountDrill; openDemoDrill here, which the Q&A list's one-on-one uses too), over Tryouts: closing it by its "Back to the topic", the × or Esc, at any moment of a shot, is back on
 // the plates. A line over the drill ties it to the topic (winning it unlocks the practice session) and says how to
 // shoot with the keys and plain presses of its button, which a trackpad does well. The drill is not part of a week
 // here: nothing reads or changes the save, so a make, a miss or a finished drill leave the demo season exactly as it
@@ -61,17 +61,21 @@ export const platesHtml = () =>
   html`<nav class="demo-plates" aria-label="${esc(t('demo.plates'))}">${TOPIC.map(plateHtml).join('')}</nav>`;
 /** The way back to Tryouts and its plates, for the guide on any other screen of the chapter. */
 export const topicBackHtml = () =>
-  `<div class="demo-actions">${btn(esc(t('demo.topicBack')), 'demo-topic-back', 'primary small')}</div>`;
+  `<div class="demo-actions">${btn(esc(t('demo.topicBack')), 'demo-topic-back', 'demo-way')}</div>`;
 
-// ---- The three-point drill, over Tryouts ----
-const DRILL = 'shooting';
-let drill = null; // the open drill's teardown, until its dialog closes or it is finished
+// ---- A drill mounted by the demo, over the page ----
+// The dialog a week's practice runs a drill in, with one line over it and one press back (`back`: its words and its
+// action). It is no part of a week: nothing reads or changes the save, so it opens on a finished season too. The
+// topic's three-point drill and the Q&A list's one-on-one (demoQa.js) are both this.
+let drill = null, // the open drill's teardown, until its dialog closes or it is finished
+  wayBack = null; // the open drill's way back
 function endDrill() {
   const stop = drill;
   drill = null;
   stop?.();
 }
-const backButton = cls => btn(`${esc(t('demo.topicBack'))} ${kbd('Esc')}`, 'demo-topic-back', cls);
+const backButton = cls =>
+  btn(`${esc(wayBack.label)} ${kbd('Esc')}`, wayBack.action, `${cls} demo-drill-back`);
 // A finished drill: what it would have earned in a real week. Nothing was trained.
 function drillDone(result) {
   endDrill();
@@ -85,20 +89,23 @@ function drillDone(result) {
       ${backButton('primary')}
     </div>`;
   // one way back on screen, and no more shots to say how to take
-  for (const el of modal.querySelectorAll('.demo-drill-top [data-action="demo-topic-back"], .demo-drill-how'))
-    el.remove();
-  root.querySelector('[data-action="demo-topic-back"]')?.focus();
+  for (const el of modal.querySelectorAll('.demo-drill-top .demo-drill-back, .demo-drill-how')) el.remove();
+  root.querySelector('.demo-drill-back')?.focus();
 }
-export function openTopicDrill() {
+/** Opens the drill `key` over the page: `eyebrow` and `line` tie it to what the talk is on, `how` is a quieter line
+ *  after it, `back` ({ label, action }) the one press that leaves it. */
+export function openDemoDrill({ key, eyebrow, line, how = '', back }) {
   if (modal.open) return;
+  endDrill(); // one closed by Esc a moment ago, whose dialog has not said so yet
+  wayBack = back;
   show(html`
     <div class="drill-shell demo-drill">
       <div class="drill-session demo-drill-top">
         <div class="demo-drill-line">
-          <span class="eyebrow">${esc(t('demo.plate.practice'))}</span>
+          <span class="eyebrow">${esc(eyebrow)}</span>
           <p>
-            <b>${esc(t('demo.drill.line'))}</b>
-            <span class="demo-drill-how"> ${esc(t('demo.drill.how', { shoot: t('drill.shoot') }))}</span>
+            <b>${esc(line)}</b>
+            ${how ? `<span class="demo-drill-how"> ${esc(how)}</span>` : ''}
           </p>
         </div>
         ${backButton('secondary small')}
@@ -106,8 +113,17 @@ export function openTopicDrill() {
       <div id="drill-root"></div>
     </div>`);
   modal.setAttribute('aria-labelledby', 'drill-title');
-  drill = mountDrill(modal.querySelector('#drill-root'), DRILL, drillDone);
+  drill = mountDrill(modal.querySelector('#drill-root'), key, drillDone);
 }
+// The three-point drill, over Tryouts.
+export const openTopicDrill = () =>
+  openDemoDrill({
+    key: 'shooting',
+    eyebrow: t('demo.plate.practice'),
+    line: t('demo.drill.line'),
+    how: t('demo.drill.how', { shoot: t('drill.shoot') }),
+    back: { label: t('demo.topicBack'), action: 'demo-topic-back' },
+  });
 
 // ---- The unexpected challenge, in the coach's inbox ----
 let challenge = null; // what the inbox held before the demo's event went in (demoPlan.js challengeOpened)
@@ -117,15 +133,16 @@ export function openTopicChallenge() {
   if (!showEvent()) challenge = null; // nothing to show: the inbox cleared it itself
 }
 
-/** Closes whatever the chapter has open in the dialog, at once (the dialog's own close event comes a moment later). */
-export function closeTopicDialog() {
+/** Closes whatever the demo has open in the dialog, at once (the dialog's own close event comes a moment later). */
+export function closeDemoDialog() {
   endDrill();
   if (modal.open) modal.close();
 }
 // Every way the dialog closes comes here (the ×, Esc, the dialog's own buttons): the drill is torn down wherever its
-// shot was, and an unanswered challenge of the demo's is taken back.
+// shot was, and an unanswered challenge of the demo's is taken back. The dialog says it closed a moment after it
+// did: when a drill has been opened again by then, that one is left alone (the one that closed is already down).
 modal.addEventListener('close', () => {
-  endDrill();
+  if (!modal.open) endDrill();
   const held = challenge;
   challenge = null;
   if (held && state && challengeClosed(state, held)) {
