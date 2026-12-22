@@ -39,8 +39,6 @@ const BASE = import.meta.env?.BASE_URL ?? '/',
   RESOURCE_BUFFER = 2000, // performance entries kept (the browser's default, 250, is too few in a dev server)
   PROPS = ['bench', 'chair', 'table', 'bookcaseClosedDoors', 'plantSmall1'], // the gym's furniture (arena/gym.js)
   IMAGES = ['images/kangs-logo.png', 'images/locked-stamp.png'];
-// From the start, so the files loaded before the demo (the title's athletes and maps) still have their sizes.
-if (typeof performance !== 'undefined') performance.setResourceTimingBufferSize?.(RESOURCE_BUFFER);
 const abs = url => new URL(url, document.baseURI).href;
 const pause = () => new Promise(r => setTimeout(r, PAUSE_MS));
 
@@ -246,6 +244,8 @@ async function preload(mine) {
 /** Starts (or starts again) the set-up's preload, the frames and the offline check. The battery is read once. */
 export function startReady() {
   const mine = ++gen;
+  // enough entries kept for every file the talk loads (the browser keeps 250), from the demo's start
+  performance.setResourceTimingBufferSize?.(RESOURCE_BUFFER);
   frames = null;
   run = { items: [], done: 0, failed: 0, bytes: 0, offline: { mode: 'waiting' } };
   run.items = preloadItems();

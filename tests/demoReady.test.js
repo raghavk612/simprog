@@ -3,6 +3,7 @@
 // frames and the battery, and the one lower graphics level it suggests when frames are slow.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { PROBE } from '../src/graphics.js';
 import * as R from '../src/ui/demoReadyPlan.js';
 
@@ -272,4 +273,16 @@ test('the offline worker: ready once one is active; a worker that never activate
   const r = R.readiness({ ...base, offline: { mode: 'unavailable' } });
   const row = r.rows.find(x => x.id === 'offline');
   assert.deepEqual([row.tone, row.words, r.state], ['warn', 'offlineUnavailable', 'check']);
+});
+
+const readySource = () => fs.readFileSync(new URL('../src/ui/demoReady.js', import.meta.url), 'utf8');
+const between = (src, a, b) => src.slice(src.indexOf(a), src.indexOf(b));
+
+test('the resource-timing buffer is raised when the demo starts, never at import for every player', () => {
+  const src = readySource();
+  assert.doesNotMatch(between(src, '', 'export function startReady'), /^if .*setResourceTimingBufferSize/m);
+  assert.match(
+    between(src, 'export function startReady', 'export function stopReady'),
+    /setResourceTimingBufferSize/,
+  );
 });
