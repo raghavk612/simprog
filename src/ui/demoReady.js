@@ -45,6 +45,7 @@ const pause = () => new Promise(r => setTimeout(r, PAUSE_MS));
 let run = null; // the current preload: { items, done, failed, bytes, offline }
 let frames = null, // { median, n } of the last window measured, or null while measuring
   battery = null, // { level, charging } when the browser reports one
+  batteryWatch = null, // the browser's battery and the listener on it, once asked for (removed when the demo is left)
   gen = 0, // bumped when the demo is left or the preload starts again, so a late result changes nothing
   keep = []; // the preloaded images, held so the page's memory cache keeps them
 
@@ -258,6 +259,13 @@ export function stopReady() {
   gen++;
   run = null;
   keep = [];
+  const w = batteryWatch;
+  batteryWatch = null;
+  battery = null;
+  if (w?.b) {
+    w.b.removeEventListener('levelchange', w.note);
+    w.b.removeEventListener('chargingchange', w.note);
+  }
 }
 
 // ---- Offline ----
@@ -367,17 +375,20 @@ function measureFrames(mine) {
   requestAnimationFrame(step);
 }
 function readBattery() {
-  if (battery || typeof navigator.getBattery !== 'function') return;
+  if (batteryWatch || typeof navigator.getBattery !== 'function') return;
+  const w = (batteryWatch = { b: null, note: null });
   navigator
     .getBattery()
     .then(b => {
-      const note = () => {
+      if (batteryWatch !== w) return; // the demo was left meanwhile
+      w.b = b;
+      w.note = () => {
         battery = { level: b.level, charging: b.charging };
         refresh();
       };
-      note();
-      b.addEventListener('levelchange', note);
-      b.addEventListener('chargingchange', note);
+      w.note();
+      b.addEventListener('levelchange', w.note);
+      b.addEventListener('chargingchange', w.note);
     })
     .catch(() => {
       // not reported: the check says nothing about it

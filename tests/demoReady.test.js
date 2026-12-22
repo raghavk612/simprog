@@ -291,3 +291,12 @@ test('a lower graphics level is applied only once the player’s settings were s
   const use = between(readySource(), 'export function useLevel', '// ---- The check in the guide');
   assert.match(use, /catch \(error\) \{[^}]*return;/);
 });
+
+test('the battery’s listeners are added once and removed when the demo is left', () => {
+  const src = readySource(),
+    stop = between(src, 'export function stopReady', '// ---- Offline'),
+    read = between(src, 'function readBattery', 'export function useLevel');
+  assert.match(read, /if \(batteryWatch \|\|/, 'asked for once, however often the check starts again');
+  assert.match(stop, /removeEventListener\('levelchange'/);
+  assert.match(stop, /removeEventListener\('chargingchange'/);
+});
