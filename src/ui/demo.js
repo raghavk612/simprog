@@ -560,8 +560,15 @@ export function showDemoGuide(show) {
 
 // ---- The guide's size and place ----
 const DEMO_CLASS = 'demo-on',
-  DOCK_HEIGHT = '--demo-dock-h';
+  DOCK_HEIGHT = '--demo-dock-h',
+  SHEET_HEIGHT = '--demo-sheet-h',
+  PHONE = '(max-width: 760px)',
+  JOURNAL = 'season';
 const isLive = () => document.body.classList.contains('live-match');
+const onPhone = () => typeof matchMedia === 'function' && matchMedia(PHONE).matches;
+// The Season journal on a phone: the guide starts compact over it, so its season's end and report card stay readable
+// (chapter 5's second step and chapter 9 show them).
+const tallPage = () => !isLive() && view === JOURNAL && onPhone();
 /* The size toggle (its button, or G): the other form, where the presenter is. Only the guide is drawn again, so a
    play on the court, an open drawer and the page's scroll are left as they are. The keyboard's focus stays on the
    toggle when it was in the guide; pressed with G from the page, it stays on the page (Space is still Next play). */
@@ -569,7 +576,7 @@ export function demoSize() {
   if (!demo || demo.hidden) return;
   const old = app.querySelector('.demo-guide'),
     focused = !!old?.contains(document.activeElement);
-  demo.size = guideToggled(demo.size, isLive());
+  demo.size = guideToggled(demo.size, isLive(), tallPage());
   old?.remove();
   renderDemoGuide();
   if (focused) app.querySelector('.demo-guide [data-action="demo-size"]')?.focus({ preventScroll: true });
@@ -578,7 +585,25 @@ export function demoSize() {
    game's layout, after the court: css/demo.css sets them beside the score bug on a laptop and as a strip between the
    court and the sideline on a phone, where the court gives up the strip's height (DOCK_HEIGHT, measured here) so the
    sideline's controls stay where they were. Everywhere else, and for the full guide, it floats over the page. */
-let dockWatch = null;
+let dockWatch = null,
+  sheetWatch = null;
+/* On a phone the guide over a page is a sheet along its bottom: the page keeps the sheet's height free under its end
+   (SHEET_HEIGHT, measured here; css/demo.css), so whatever the page ends with can be scrolled up above the sheet. */
+function watchSheet(el) {
+  const root = document.documentElement;
+  sheetWatch?.disconnect();
+  sheetWatch = null;
+  if (!el) return root.style.removeProperty(SHEET_HEIGHT);
+  const measure = () =>
+    root.style.setProperty(
+      SHEET_HEIGHT,
+      `${el.isConnected && onPhone() && getComputedStyle(el).position === 'fixed' ? Math.ceil(el.getBoundingClientRect().height) : 0}px`,
+    );
+  measure();
+  if (typeof ResizeObserver !== 'function') return;
+  sheetWatch = new ResizeObserver(measure);
+  sheetWatch.observe(el);
+}
 function placeGuide(el, docked) {
   const court = docked ? app.querySelector('.game-layout > .court-panel') : null,
     root = document.documentElement;
@@ -587,8 +612,10 @@ function placeGuide(el, docked) {
   if (!court) {
     app.append(el);
     root.style.removeProperty(DOCK_HEIGHT);
+    watchSheet(el);
     return;
   }
+  watchSheet(null);
   court.after(el);
   // in the layout's flow (the phone's strip) it takes room; set beside the score bug (a laptop) it takes none
   const measure = () =>
@@ -605,6 +632,7 @@ function clearGuideMarks() {
   const root = document.documentElement;
   dockWatch?.disconnect();
   dockWatch = null;
+  watchSheet(null);
   root.classList.remove(DEMO_CLASS);
   delete root.dataset.demoGuide;
   root.style.removeProperty(DOCK_HEIGHT);
@@ -761,11 +789,15 @@ function boardHtml(i, mode) {
     <div class="demo-nav">${navHtml(i)}</div>
     ${full ? chaptersHtml(i) + footHtml(i, false) : ''}`;
 }
+// Arriving on the Season journal on a phone: the season's end and its report card scrolled up, above the guide.
+function reportInView() {
+  if (tallPage()) app.querySelector('#main .card.purple, #main .report')?.scrollIntoView({ block: 'start' });
+}
 export function renderDemoGuide() {
   const el = document.createElement('div'),
     live = isLive();
   demo.size = guideSeen(demo.size, live);
-  const mode = guideMode({ live, ...demo.size }),
+  const mode = guideMode({ live, tall: tallPage(), ...demo.size }),
     board = !demo.hidden && !live && topicNow() === 'home';
   document.documentElement.dataset.demoGuide = demo.hidden ? 'hidden' : mode;
   el.className = `tutorial demo-guide ${demo.hidden ? 'collapsed' : mode}${board ? ' board' : ''}`;
@@ -780,6 +812,8 @@ export function renderDemoGuide() {
         ? compactHtml(demo.step)
         : fullHtml(demo.step);
   placeGuide(el, live && (demo.hidden || mode === 'compact'));
+  if (view !== demo.drawnOn && tallPage()) requestAnimationFrame(reportInView);
+  demo.drawnOn = view;
   syncOutcome(); // the banner shot belongs to its step's screen, framed beside the guide as it now stands
   if (!demo.hidden) queueMicrotask(refreshNext); // once the redraw has opened the drawers again
 }

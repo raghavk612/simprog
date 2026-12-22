@@ -170,12 +170,13 @@ export function restoreA11y(storage) {
 // Exit) and compact (the chapter's title, one thing to do, Back and Next, the talk clock). In the live game it is
 // compact, so the score, the court and the sideline's controls stay clear; everywhere else it is full. One press
 // changes it where the presenter is (`picks`): `pick` is the choice on the pages, kept for the demo session;
-// `livePick` the choice in the live game, which lasts while that game is on screen.
-export const guideMode = ({ live = false, pick = null, livePick = null } = {}) =>
-  live ? (livePick ?? 'compact') : (pick ?? 'full');
-/** The picks after the size toggle is pressed (`live`: in the live game). */
-export function guideToggled(picks, live) {
-  const next = guideMode({ live, ...picks }) === 'compact' ? 'full' : 'compact';
+// `livePick` the choice in the live game, which lasts while that game is on screen. `tall`: a page whose foot the
+// talk shows, under a phone's bottom sheet (the Season journal's report card), where it starts compact as well.
+export const guideMode = ({ live = false, pick = null, livePick = null, tall = false } = {}) =>
+  live ? (livePick ?? 'compact') : (pick ?? (tall ? 'compact' : 'full'));
+/** The picks after the size toggle is pressed (`live`: in the live game; `tall` as guideMode). */
+export function guideToggled(picks, live, tall = false) {
+  const next = guideMode({ live, tall, ...picks }) === 'compact' ? 'full' : 'compact';
   return live ? { ...picks, livePick: next } : { ...picks, pick: next };
 }
 /** The picks once the guide is drawn: off the live game, its own choice is forgotten (the next one starts compact). */

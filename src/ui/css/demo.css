@@ -207,6 +207,10 @@
 
 /* ---- A phone ---- */
 @media (max-width: 760px) {
+  /* the page keeps the guide's sheet's height free under its end (demo.js watchSheet), so its foot scrolls up above it */
+  :root.demo-on body:not(.live-match) .shell {
+    padding-bottom: calc(var(--demo-sheet-h, 0px) + 27px);
+  }
   /* on the pages the compact guide keeps the bottom sheet's place, with nothing to scroll */
   .tutorial.demo-guide.compact {
     display: grid;

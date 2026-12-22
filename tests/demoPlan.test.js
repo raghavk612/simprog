@@ -253,6 +253,23 @@ test('the presenter’s choice outside the live game is kept for the session; th
   assert.equal(P.guideMode({ live: true, ...picks }), 'compact');
 });
 
+test('on a phone over the Season journal the guide starts compact, so the report card stays readable; a pick still wins', () => {
+  const none = { pick: null, livePick: null };
+  assert.equal(
+    P.guideMode({ live: false, tall: true, ...none }),
+    'compact',
+    'the journal on a phone: compact',
+  );
+  assert.equal(P.guideMode({ live: false, tall: false, ...none }), 'full', 'any other page: full');
+  // one press is the full guide there, and that pick is the presenter's from then on
+  const grown = P.guideToggled(none, false, true);
+  assert.deepEqual(grown, { pick: 'full', livePick: null });
+  assert.equal(P.guideMode({ live: false, tall: true, ...grown }), 'full');
+  assert.equal(P.guideMode({ live: false, tall: true, ...P.guideToggled(grown, false, true) }), 'compact');
+  // a pick of the compact guide on the pages is compact there too
+  assert.equal(P.guideMode({ live: false, tall: true, pick: 'compact', livePick: null }), 'compact');
+});
+
 test('the compact guide shows one thing under the title: the next action, the chapter’s own buttons, or nothing', () => {
   assert.equal(P.compactBody('close', true), 'next', 'the close finish on screen: its one next action');
   assert.equal(P.compactBody('close', false), 'actions', 'before it lands: the button that lands it');
