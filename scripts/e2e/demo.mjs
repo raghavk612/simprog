@@ -1,6 +1,7 @@
 // Scenarios for the judge demo's guide (src/ui/demo.js, demoPlan.js): its chapters follow the talk, each landing on its
 // screen and the state the talk needs (the close fourth quarter, the finished game's result); a chapter's number jumps
-// to it; the topic chapter opens a real coach's-inbox event; the outcomes chapter plays to the season's end; the
+// to it; the topic chapter opens a real coach's-inbox event; the outcomes chapter and the Q&A list are walked in
+// demoOutcomes.mjs, which uses this file's helpers; no button of the guide is the page's purple primary; the
 // accessibility chapter switches high contrast live and back; the talk clock counts and restarts; Restart rebuilds the
 // same season; and on a phone the guide never hides the live game's controls. The close finish is walked by doing only
 // what the guide's next action says, to the result the engine gives from the pinned landing (tests/demoPlan.test.js
@@ -16,39 +17,39 @@
 import * as E from '../../src/engine.js';
 import { CHAPTERS } from '../../src/ui/demoPlan.js';
 
-const DESKTOP = [1366, 768],
+export const DESKTOP = [1366, 768],
   PHONE = [390, 844];
-const LOW = { graphics: 'low' }; // the gym's look plays no part here
-const view = page => page.evaluate(() => document.body.dataset.view);
-const guide = page =>
+export const LOW = { graphics: 'low' }; // the gym's look plays no part here
+export const view = page => page.evaluate(() => document.body.dataset.view);
+export const guide = page =>
   page.evaluate(() => ({
     title: document.querySelector('#app .demo-guide h3')?.textContent.trim(),
     current: document.querySelector('#app .demo-guide')?.dataset.step, // in both of its sizes
     clock: document.querySelector('#app .demo-guide .demo-clock-time')?.textContent,
     phase: document.querySelector('#app .demo-guide .demo-clock')?.dataset.phase,
   }));
-const press = (page, sel) => page.evaluate(s => document.querySelector(s).click(), sel);
-const demoSave = page => page.evaluate(() => JSON.parse(localStorage.getItem('kangs-demo-season-v1')));
-async function enterDemo(page, h) {
+export const press = (page, sel) => page.evaluate(s => document.querySelector(s).click(), sel);
+export const demoSave = page => page.evaluate(() => JSON.parse(localStorage.getItem('kangs-demo-season-v1')));
+export async function enterDemo(page, h) {
   await page.waitForSelector('[data-action="demo-start"]', { state: 'attached' });
   await press(page, '[data-action="demo-start"]');
   h.check(!!(await page.waitForSelector('#app .demo-guide h3')), 'the demo guide shows');
 }
-const at = id => CHAPTERS.findIndex(c => c.id === id);
+export const at = id => CHAPTERS.findIndex(c => c.id === id);
 
 // The close finish as the engine plays it from the pinned landing when the guide is followed (the unit test's
 // CLOSE_FINISH): the landing, the final score, and the Kangs shot that decides it.
-const CLOSE = {
+export const CLOSE = {
   opponent: 'Issaquah',
   land: [52, 57],
   final: [65, 62],
   shooter: 'Mitchell Balser',
   chance: 33,
 };
-const CLIP_TIMEOUT_MS = 45_000; // the last possession, watched at 1×
+export const CLIP_TIMEOUT_MS = 45_000; // the last possession, watched at 1×
 // What the guide says to do next, as a presenter reads it: how many next actions show, the key on it, its words, and
 // the name it quotes.
-const nextAction = page =>
+export const nextAction = page =>
   page.evaluate(() => {
     const shown = [...document.querySelectorAll('.demo-next-action')].filter(el => {
       const r = el.getBoundingClientRect();
@@ -65,7 +66,7 @@ const nextAction = page =>
     };
   });
 // Does what the next action says, and nothing else: its key when it shows one, else the control it names, else Next.
-async function follow(page, a) {
+export async function follow(page, a) {
   if (a.key) return page.keyboard.press(a.key.length === 1 ? a.key.toLowerCase() : a.key);
   if (!a.quoted) return press(page, '#app .demo-guide [data-action="demo-next"]');
   const done = await page.evaluate(name => {
@@ -434,14 +435,17 @@ const topicScenarios = [
         const away = await page.evaluate(() => ({
           plates: document.querySelectorAll('#app .demo-guide .demo-plate').length,
           backs: document.querySelectorAll('#app .demo-guide [data-action="demo-topic-back"]').length,
-          purple: [...document.querySelectorAll('#app .demo-guide .primary')]
-            .map(b => b.dataset.action)
-            .join(),
+          purple: document.querySelectorAll('#app .demo-guide .primary').length,
+          way: [...document.querySelectorAll('#app .demo-guide .demo-way')].map(b => b.dataset.action).join(),
           step: document.querySelector('#app .demo-guide').dataset.step,
         }));
         h.check(
-          away.backs === 1 && away.purple === 'demo-topic-back' && !away.plates && away.step === '1',
-          `${id}: ${to} opens, and the guide’s one purple button is “Back to the topic” (${JSON.stringify(away)})`,
+          away.backs === 1 &&
+            away.way === 'demo-topic-back' &&
+            !away.purple &&
+            !away.plates &&
+            away.step === '1',
+          `${id}: ${to} opens, and the guide’s one way forward is “Back to the topic”, in the demo’s own look, not the page’s purple (${JSON.stringify(away)})`,
         );
         await page.click('#app .demo-guide [data-action="demo-topic-back"]');
         await page.waitForSelector(PLATE('recruit'));
@@ -841,17 +845,37 @@ export const scenarios = [
           h.check((await view(page)) === c.view, `${c.id}: ${c.view}`);
         }
         seen.push((await guide(page)).title);
+        // the guide's forward button has the demo's own look, so the page under it keeps its one purple button
+        const ways = await page.evaluate(() => ({
+          purple: document.querySelectorAll('#app .demo-guide .primary').length,
+          way: [...document.querySelectorAll('#app .demo-guide .demo-way')].map(b => b.dataset.action),
+        }));
+        h.check(ways.purple === 0, `${c.id}: no button of the guide is the purple primary (${ways.purple})`);
+        h.check(
+          ways.way.length === (i === CHAPTERS.length - 1 ? 0 : 1),
+          `${c.id}: the guide has one way forward (${ways.way.join() || 'none'})`,
+        );
       }
       h.check((await guide(page)).phase !== 'idle', 'the first Next started the talk clock');
       h.check(new Set(seen).size === CHAPTERS.length, `every chapter has its own title: ${seen.join(' | ')}`);
+      // the last chapter keeps its season on screen for questions: nothing in it leaves the demo but Exit, in the foot
+      const last = await page.evaluate(() => ({
+        next: document.querySelectorAll('#app .demo-guide [data-action="demo-next"]').length,
+        exits: [...document.querySelectorAll('#app .demo-guide [data-action="demo-exit"]')].map(
+          b => b.parentElement.className,
+        ),
+        qa: document.querySelectorAll('#app .demo-guide [data-action="demo-qa"]').length,
+        view: document.body.dataset.view,
+      }));
       h.check(
-        !!(await page.$('#app .demo-guide [data-action="demo-exit"].primary')),
-        'the last chapter’s way forward finishes the demo',
+        last.next === 0 && last.exits.join() === 'demo-foot' && last.view === 'season',
+        `the last chapter has no Next and no Finish; Exit stays in the guide’s foot (${JSON.stringify(last)})`,
       );
+      h.check(last.qa === 4, `and its Q&A list has four entries (${last.qa})`);
     },
   },
   {
-    name: 'demo: a chapter’s number jumps to it; the topic opens an inbox event; outcomes plays to the season’s end',
+    name: 'demo: a chapter’s number jumps to it; the topic opens an inbox event; outcomes opens the bracket with its next action',
     viewport: DESKTOP,
     settings: LOW,
     run: async (page, h) => {
@@ -872,17 +896,13 @@ export const scenarios = [
       await press(page, '#app .demo-guide [data-action="demo-topic"][data-id="develop"]');
       await page.waitForFunction(() => document.body.dataset.view === 'skills');
       h.check(true, 'Develop opens the skill tree');
-      // outcomes by its number: no game in progress, so it opens the bracket
+      // outcomes by its number: no game in progress, so it opens the bracket, with the chapter's next action
+      // (demoOutcomes.mjs walks the chapter from there)
       await press(page, `#app .demo-guide [data-action="demo-go"][data-step="${at('outcomes')}"]`);
       await page.waitForFunction(() => document.body.dataset.view === 'bracket');
-      h.check(true, 'Outcomes opens the bracket');
-      await press(page, '#app .demo-guide [data-action="demo-end"]');
-      await page.waitForFunction(() => document.body.dataset.view === 'season');
-      const s = await demoSave(page);
-      h.check(s.finished && s.champion, `the season is over: champions (${s.wins}–${s.losses})`);
       h.check(
-        await page.evaluate(() => /report card/i.test(document.querySelector('#app main')?.innerText || '')),
-        'the Season journal shows the report card',
+        (await page.$$('#app .demo-guide .demo-outcome [data-action="demo-outcome"]')).length === 1,
+        'Outcomes opens the bracket, with one next action in the guide',
       );
     },
   },
