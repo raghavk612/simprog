@@ -2130,6 +2130,8 @@ export default {
         high: 'Élevé',
       },
       framesPending: 'Images : mesurées quand le gymnase est à l’écran',
+      offlineUnavailable:
+        'Hors ligne : non, le cache hors ligne ne s’est pas installé. Rechargez en ligne pour réessayer',
     },
   },
   report: {

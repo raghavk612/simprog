@@ -2094,6 +2094,8 @@ export default {
         high: 'Alto',
       },
       framesPending: 'Fotogramas: se miden mientras el gimnasio está en pantalla',
+      offlineUnavailable:
+        'Sin conexión: no, la caché sin conexión no se instaló. Recarga con conexión para intentarlo de nuevo',
     },
   },
   report: {

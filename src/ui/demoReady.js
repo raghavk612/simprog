@@ -31,7 +31,7 @@ import { LOGO_WHITE, btn, esc, html } from './markup.js';
 import { arena, app } from './page.js';
 import { data } from './store.js';
 import { noteA11y } from './demoPlan.js';
-import { readiness, mapLevels, MENU_LEVELS, loadedBytes } from './demoReadyPlan.js';
+import { readiness, mapLevels, MENU_LEVELS, loadedBytes, workerStatus } from './demoReadyPlan.js';
 
 const BASE = import.meta.env?.BASE_URL ?? '/',
   CONCURRENCY = 2, // files loading at once
@@ -293,6 +293,22 @@ async function storeMissing(urls) {
     }
   }
 }
+// Waits for the offline worker to be active (navigator.serviceWorker.ready would wait forever for one whose install
+// failed); false when it is unavailable, or the demo was left meanwhile.
+const WORKER_POLL_MS = 500;
+async function workerActive(mine) {
+  const since = Date.now();
+  while (live(mine)) {
+    const reg = await navigator.serviceWorker.getRegistration(),
+      status = workerStatus(
+        reg && { active: !!reg.active, installing: !!reg.installing, waiting: !!reg.waiting },
+        Date.now() - since,
+      );
+    if (status !== 'waiting') return status === 'active';
+    await new Promise(r => setTimeout(r, WORKER_POLL_MS));
+  }
+  return false;
+}
 async function checkOffline(mine) {
   const set = offline => {
     if (!live(mine)) return false;
@@ -303,7 +319,7 @@ async function checkOffline(mine) {
   if (!import.meta.env.PROD) return set({ mode: 'dev' });
   if (!('serviceWorker' in navigator) || typeof caches === 'undefined') return set({ mode: 'unsupported' });
   try {
-    await navigator.serviceWorker.ready;
+    if (!(await workerActive(mine))) return live(mine) && set({ mode: 'unavailable' });
     if (!live(mine)) return;
     const urls = pageFiles();
     let missing = await missingFrom(urls);

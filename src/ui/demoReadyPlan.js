@@ -58,7 +58,19 @@ const OFFLINE = {
   checking: o => row('offline', 'wait', 'offlineChecking', { n: o.cached, total: o.total }),
   ready: o => row('offline', 'ok', 'offlineReady', { n: o.cached, total: o.total }),
   missing: o => row('offline', 'warn', 'offlineMissing', { n: o.total - o.cached, total: o.total }),
+  unavailable: () => row('offline', 'warn', 'offlineUnavailable'),
 };
+/* The offline worker, from its registration ({ active, installing, waiting }: whether each is there; null before the
+   page has registered one) and how long the check has waited for it (ms): 'active' (its cache can be checked),
+   'waiting', or 'unavailable' (its install failed, or it never activated within WORKER_WAIT_MS; one file the worker
+   could not fetch fails its whole install, so it would never be ready). */
+export const WORKER_WAIT_MS = 20_000;
+export function workerStatus(reg, waited) {
+  if (reg?.active) return 'active';
+  if (waited >= WORKER_WAIT_MS) return 'unavailable';
+  if (reg && !reg.installing && !reg.waiting) return 'unavailable';
+  return 'waiting';
+}
 const graphicsRow = g =>
   row('graphics', 'ok', g.setting === 'auto' ? 'graphicsAuto' : 'graphicsSet', {
     level: g.setting === 'auto' ? g.level : g.setting,

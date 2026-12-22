@@ -2107,6 +2107,7 @@ export default {
         high: 'Alta',
       },
       framesPending: 'Fotogrammi: misurati quando la palestra è sullo schermo',
+      offlineUnavailable: 'Offline: no, la cache offline non si è installata. Ricarica online per riprovare',
     },
   },
   report: {

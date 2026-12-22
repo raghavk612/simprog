@@ -213,7 +213,7 @@ test('every row, state and level the check can show has its words in all 7 langu
         battery: { level: 0.1, charging: false },
       },
       { ...base, assets: { ...base.assets, done: 1 }, battery: { level: 0.9, charging: true } },
-      ...['unsupported', 'waiting', 'checking', 'missing'].map(mode => ({
+      ...['unsupported', 'waiting', 'checking', 'missing', 'unavailable'].map(mode => ({
         ...base,
         offline: { mode, cached: 1, total: 2 },
       })),
@@ -249,4 +249,27 @@ test('a file’s size: the largest its loads report, and 0 when every load repor
   // a load the service worker answered from its cache after an offline reload can report nothing at all
   assert.equal(R.loadedBytes([load(0, 0, 0)]), 0);
   assert.equal(R.loadedBytes([load(0, 0, 0)]) || 7000, 7000, 'so the cache’s own size is used');
+});
+
+test('the offline worker: ready once one is active; a worker that never activates is reported, not waited on forever', () => {
+  const reg = (w = {}) => ({ active: false, installing: false, waiting: false, ...w });
+  assert.equal(R.workerStatus(reg({ active: true }), 0), 'active');
+  assert.equal(R.workerStatus(null, 0), 'waiting', 'the page registers its worker after it loads');
+  assert.equal(R.workerStatus(reg({ installing: true }), 1000), 'waiting', 'still installing');
+  assert.equal(R.workerStatus(reg({ waiting: true }), 1000), 'waiting');
+  assert.equal(
+    R.workerStatus(reg(), 1000),
+    'unavailable',
+    'registered, but its install failed: nothing to wait for',
+  );
+  assert.equal(R.workerStatus(null, R.WORKER_WAIT_MS), 'unavailable', 'never registered in time');
+  assert.equal(
+    R.workerStatus(reg({ installing: true }), R.WORKER_WAIT_MS),
+    'unavailable',
+    'never activated in time',
+  );
+  // the check says so plainly, as a row to look at
+  const r = R.readiness({ ...base, offline: { mode: 'unavailable' } });
+  const row = r.rows.find(x => x.id === 'offline');
+  assert.deepEqual([row.tone, row.words, r.state], ['warn', 'offlineUnavailable', 'check']);
 });

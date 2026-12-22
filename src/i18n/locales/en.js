@@ -1900,6 +1900,8 @@ export default {
         high: 'High',
       },
       framesPending: 'Frames: measured while the gym is on screen',
+      offlineUnavailable:
+        'Works offline: no, the offline cache did not install. Reload once online to try again',
     },
   },
   report: {

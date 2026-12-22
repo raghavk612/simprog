@@ -2061,6 +2061,8 @@ export default {
         high: '高',
       },
       framesPending: 'フレーム：体育館が表示されている間に測定します',
+      offlineUnavailable:
+        'オフライン動作：不可。オフラインキャッシュをインストールできませんでした。オンラインで再読み込みしてやり直してください',
     },
   },
   report: {

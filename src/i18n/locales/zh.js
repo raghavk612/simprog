@@ -1933,6 +1933,7 @@ export default {
         high: '高',
       },
       framesPending: '帧率：在球馆画面显示时测量',
+      offlineUnavailable: '离线可用：否，离线缓存未能安装。请联网后重新加载再试',
     },
   },
   report: {
