@@ -55,17 +55,17 @@ behind at the one-minute warning (6:00).
 | Segment | Slot | Presenter | Spoken words | At 140 wpm | Machine time |
 | --- | --- | --- | --- | --- | --- |
 | 1 Opening | 0:00–0:20 (20 s) | A | 31 | 13 s | under 1 s |
-| 2 Topic, with the drill | 0:20–1:10 (50 s) | A | 60 | 26 s | 8 s (one shot 6 s) |
-| 3 Rules | 1:10–1:45 (35 s) | B | 48 | 21 s | 1 s |
+| 2 Topic, with the drill | 0:20–1:10 (50 s) | A | 60 | 26 s | 6 s (one shot) |
+| 3 Rules | 1:10–1:45 (35 s) | B | 48 | 21 s | under 1 s |
 | 4 A close finish | 1:45–2:55 (70 s) | B (A drives) | 88 | 38 s | 22 s (last possession 17.5 s) |
-| 5 Outcomes | 2:55–3:35 (40 s) | C | 54 | 23 s | 4 s |
+| 5 Outcomes | 2:55–3:35 (40 s) | C | 54 | 23 s | under 1 s |
 | 6a Tools: rationale, evaluation, improvements | 3:35–4:30 (55 s) | C | 103 | 44 s | under 1 s |
 | 6b How the graphics were made | 4:30–5:00 (30 s) | C | 45 | 19 s | – |
 | 6c Consistency and design | 5:00–5:15 (15 s) | C | 24 | 10 s | – |
 | 7 Title screen and journey | 5:15–5:50 (35 s) | B | 62 | 27 s | under 1 s |
-| 8 Accessibility | 5:50–6:30 (40 s) | B | 45 | 19 s | 2 s |
+| 8 Accessibility | 5:50–6:30 (40 s) | B | 45 | 19 s | under 1 s |
 | 9 Close | 6:30–7:00 (30 s) | A | 32 | 14 s | under 1 s |
-| **Total** | **7:00** | | **592** | **4:14** | **about 40 s** |
+| **Total** | **7:00** | | **592** | **4:14** | **about 25 s** |
 
 Count again after any edit: the spoken words are the words on the `>` lines, segment by segment. One way, for the
 whole talk: `sed -n '/^## The talk/,/^## If the demo/p' docs/presentation-outline.md | grep '^>' | sed 's/^>//' | wc -w`
@@ -171,7 +171,7 @@ Do: **Next** (chapter 6, Real Kangs data and sources).
 > title rates, so we made practice pay through defense and rebounding instead. Next: a real screen-reader test and
 > more than one season."
 
-Sources: `npm test` (TEST_COUNT passing on December 22, 2026: say the number from the last run before the competition);
+Sources: `npm test` (1,621 passing on December 22, 2026: say the number from the last run before the competition);
 `tests/golden.test.js`; `docs/verification.md` Task 5b (C Team mix title rate 51 → 30 %); README "Season model" (one
 season). Cut first: "even offline".
 
@@ -313,7 +313,7 @@ close game's), **Skill tree** and **Gear**. They were preloaded in set-up, so no
    `npm run motion:qa` over 1,032 seeded plays.
 
 10. **How do you know it works?** Automated tests run whole seasons, rules, saves and all seven languages (`npm test`:
-    say the count from the last run; TEST_COUNT passing on December 22, 2026). The judge demo itself is walked end to end
+    say the count from the last run; 1,621 passing on December 22, 2026). The judge demo itself is walked end to end
     in Chrome, all nine chapters in the talk's order (`npm run e2e:screens -- "--only=demo"`). `npm run check:ui` opens every page in Chrome,
     dark and light, laptop and phone, and fails on script errors, low contrast or overflow.
 
@@ -347,7 +347,7 @@ close game's), **Skill tree** and **Gear**. They were preloaded in set-up, so no
 
     TEAM DECISION (not to be said): the wording of this AI-help answer, and of the credits, is the team's to decide. The
     numbers above were corrected from git on December 22, 2026; nothing else in this answer or in the credits was
-    changed. The judge-demo branch (`feat/judge-demo-2`) adds BRANCH_COMMITS commits, all from the team's account with a
+    changed. The judge-demo branch (`feat/judge-demo-2`) adds 42 commits (December 22, 2026), all from the team's account with a
     Claude co-author line; count again once it is merged (`git log --format=%an | sort | uniq -c`).
 
 15. **Does home court matter?** A little, like real games: the home side gets +1.0 percentage point on each shot, +1.5
