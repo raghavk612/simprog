@@ -1920,7 +1920,6 @@ export default {
       offlineMissing: '离线可用：{{total}} 个文件中有 {{n}} 个未缓存',
       graphicsAuto: '画质：自动，当前为{{level}}',
       graphicsSet: '画质：{{level}}',
-      framesMeasuring: '帧率：测量中…',
       framesOk: '帧率：流畅，{{ms}} 毫秒（{{fps}} fps）',
       framesSlow: '帧率：较慢，{{ms}} 毫秒（{{fps}} fps）',
       batteryCharging: '电池：{{pct}}%，正在充电',
@@ -1933,6 +1932,7 @@ export default {
         medium: '中',
         high: '高',
       },
+      framesPending: '帧率：在球馆画面显示时测量',
     },
   },
   report: {

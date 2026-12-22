@@ -90,8 +90,11 @@ export const scenarios = [
         (await page.evaluate(g => document.querySelectorAll(`${g} .primary`).length, GUIDE)) === 0,
         'no button of the guide is the page’s purple',
       );
-      await toneIs(page, 'frames', ['ok', 'warn']);
-      h.log(`frames: ${(await rowOf(page, 'frames'))?.text}`);
+      const pending = await rowOf(page, 'frames');
+      h.check(
+        pending?.tone === 'info' && /while the gym is on screen/.test(pending.text),
+        `Home shows no gym, so the frames wait for it, without holding the check up: ${pending?.text}`,
+      );
 
       // the talk: the topic's drill, then the close game
       phase = 'talk';
@@ -114,6 +117,16 @@ export const scenarios = [
         `opening the drill and the live game loads no code, model or texture: ${loaded.map(a => `${kindOf(a.url)} ${a.url}`).join(', ') || 'none'}`,
       );
       h.log(`other requests in the talk: ${asked.filter(a => a.phase === 'talk' && !kindOf(a.url)).length}`);
+      const measured = await page.waitForFunction(
+        async () => (await import('/src/ui/demoReady.js')).readyNow()?.rows.find(r => r.id === 'frames'),
+        null,
+        { polling: 500, timeout: 20_000 },
+      );
+      const f = await measured.jsonValue();
+      h.check(
+        f.words !== 'framesPending',
+        `the live game’s gym is measured: ${f.words} ${JSON.stringify(f.params)}`,
+      );
     },
   },
   {
@@ -154,6 +167,13 @@ export const scenarios = [
       const before = await stored();
       await enterDemo(page, h);
       h.check(await toneIs(page, 'assets', ['ok']), 'the preload finishes first');
+      // the live game's gym, its full guide and the check opened from its foot
+      await page.keyboard.press('c');
+      await page.waitForSelector('body.live-match', { timeout: 20_000 });
+      await page.keyboard.press('g');
+      await page.waitForSelector(`${GUIDE}.full`);
+      await press(page, `${GUIDE} [data-action="demo-ready"]`);
+      await page.waitForSelector(READY);
       await page.evaluate(ms => {
         window.__busy = true;
         const spin = () => {
@@ -164,8 +184,6 @@ export const scenarios = [
         };
         requestAnimationFrame(spin);
       }, BUSY_MS);
-      // the check runs again from now (as it does when a level is applied), so its frames are measured slowed down
-      await page.evaluate(async () => (await import('/src/ui/demoReady.js')).startReady());
       const slow = await toneIs(page, 'frames', ['warn'], 90_000);
       await page.evaluate(() => (window.__busy = false));
       h.check(

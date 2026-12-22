@@ -2094,7 +2094,6 @@ export default {
       offlineMissing: 'Offline: {{n}} di {{total}} file non in cache',
       graphicsAuto: 'Grafica: Auto, ora {{level}}',
       graphicsSet: 'Grafica: {{level}}',
-      framesMeasuring: 'Fotogrammi: misurazione…',
       framesOk: 'Fotogrammi: fluidi, {{ms}} ms ({{fps}} fps)',
       framesSlow: 'Fotogrammi: lenti, {{ms}} ms ({{fps}} fps)',
       batteryCharging: 'Batteria: {{pct}}%, in carica',
@@ -2107,6 +2106,7 @@ export default {
         medium: 'Media',
         high: 'Alta',
       },
+      framesPending: 'Fotogrammi: misurati quando la palestra è sullo schermo',
     },
   },
   report: {

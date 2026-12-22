@@ -2048,7 +2048,6 @@ export default {
       offlineMissing: 'オフライン動作：{{total}} ファイル中 {{n}} 件が未キャッシュ',
       graphicsAuto: 'グラフィック：自動（現在 {{level}}）',
       graphicsSet: 'グラフィック：{{level}}',
-      framesMeasuring: 'フレーム：測定中…',
       framesOk: 'フレーム：滑らか、{{ms}} ms（{{fps}} fps）',
       framesSlow: 'フレーム：遅い、{{ms}} ms（{{fps}} fps）',
       batteryCharging: 'バッテリー：{{pct}}%、充電中',
@@ -2061,6 +2060,7 @@ export default {
         medium: '中',
         high: '高',
       },
+      framesPending: 'フレーム：体育館が表示されている間に測定します',
     },
   },
   report: {

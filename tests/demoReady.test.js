@@ -167,10 +167,19 @@ test('slow frames: a warning with the numbers, and the lower level to try', () =
     words: 'framesSlow',
     params: { ms: 50, fps: 20 },
   });
-  const waiting = R.readiness({ ...base, frames: null });
-  assert.equal(row(waiting, 'frames').tone, 'wait');
-  assert.equal(row(waiting, 'frames').words, 'framesMeasuring');
-  assert.equal(waiting.state, 'wait');
+});
+
+test('frames are measured only while the gym draws: until then the row says so, and the check is not held up', () => {
+  const pending = R.readiness({ ...base, frames: null });
+  assert.deepEqual(row(pending, 'frames'), {
+    id: 'frames',
+    tone: 'info',
+    words: 'framesPending',
+    params: {},
+  });
+  assert.equal(pending.state, 'ready', 'Home shows no gym in the set-up: the rest decides');
+  assert.equal(pending.suggest, null);
+  assert.equal(R.readiness({ ...base, frames: null, offline: { mode: 'dev' } }).state, 'online');
 });
 
 test('battery: shown only when reported, its level and charging; low and unplugged is a warning', () => {

@@ -2081,7 +2081,6 @@ export default {
       offlineMissing: 'Sin conexión: faltan {{n}} de {{total}} archivos en la caché',
       graphicsAuto: 'Gráficos: Automático, ahora {{level}}',
       graphicsSet: 'Gráficos: {{level}}',
-      framesMeasuring: 'Fotogramas: midiendo…',
       framesOk: 'Fotogramas: fluidos, {{ms}} ms ({{fps}} fps)',
       framesSlow: 'Fotogramas: lentos, {{ms}} ms ({{fps}} fps)',
       batteryCharging: 'Batería: {{pct}} %, cargando',
@@ -2094,6 +2093,7 @@ export default {
         medium: 'Medio',
         high: 'Alto',
       },
+      framesPending: 'Fotogramas: se miden mientras el gimnasio está en pantalla',
     },
   },
   report: {

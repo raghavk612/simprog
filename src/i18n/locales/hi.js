@@ -2040,7 +2040,6 @@ export default {
       offlineMissing: 'ऑफ़लाइन: {{total}} में से {{n}} फ़ाइलें कैश में नहीं',
       graphicsAuto: 'ग्राफ़िक्स: ऑटो, अभी {{level}}',
       graphicsSet: 'ग्राफ़िक्स: {{level}}',
-      framesMeasuring: 'फ़्रेम: माप रहे हैं…',
       framesOk: 'फ़्रेम: सहज, {{ms}} ms ({{fps}} fps)',
       framesSlow: 'फ़्रेम: धीमे, {{ms}} ms ({{fps}} fps)',
       batteryCharging: 'बैटरी: {{pct}}%, चार्ज हो रही है',
@@ -2053,6 +2052,7 @@ export default {
         medium: 'मध्यम',
         high: 'उच्च',
       },
+      framesPending: 'फ़्रेम: जिम स्क्रीन पर होने पर मापे जाते हैं',
     },
   },
   report: {

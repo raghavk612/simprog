@@ -1887,7 +1887,6 @@ export default {
       offlineMissing: 'Works offline: {{n}} of {{total}} files not cached',
       graphicsAuto: 'Graphics: Auto, now {{level}}',
       graphicsSet: 'Graphics: {{level}}',
-      framesMeasuring: 'Frames: measuring…',
       framesOk: 'Frames: smooth, {{ms}} ms ({{fps}} fps)',
       framesSlow: 'Frames: slow, {{ms}} ms ({{fps}} fps)',
       batteryCharging: 'Battery: {{pct}}%, charging',
@@ -1900,6 +1899,7 @@ export default {
         medium: 'Medium',
         high: 'High',
       },
+      framesPending: 'Frames: measured while the gym is on screen',
     },
   },
   report: {

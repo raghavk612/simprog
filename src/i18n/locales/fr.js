@@ -2117,7 +2117,6 @@ export default {
       offlineMissing: 'Hors ligne : {{n}} fichiers sur {{total}} absents du cache',
       graphicsAuto: 'Graphismes : Auto, actuellement {{level}}',
       graphicsSet: 'Graphismes : {{level}}',
-      framesMeasuring: 'Images : mesure en cours…',
       framesOk: 'Images : fluides, {{ms}} ms ({{fps}} i/s)',
       framesSlow: 'Images : lentes, {{ms}} ms ({{fps}} i/s)',
       batteryCharging: 'Batterie : {{pct}} %, en charge',
@@ -2130,6 +2129,7 @@ export default {
         medium: 'Moyen',
         high: 'Élevé',
       },
+      framesPending: 'Images : mesurées quand le gymnase est à l’écran',
     },
   },
   report: {

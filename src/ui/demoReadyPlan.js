@@ -3,8 +3,8 @@
 // During the silent set-up the demo loads what the talk will show (demoReady.js), and the guide's Ready check says, one row
 // each: the assets loaded (n of N, and their size), whether the game works offline (the service worker holds every file
 // the page has loaded; never in a dev server), the graphics level (the setting, and on Auto the level Auto picked), the
-// frames (measured over a short window, with the threshold Auto itself steps down at) and the battery, only when the
-// browser reports one. Slow frames suggest the next lower level of the Settings menu, which one press applies.
+// frames (measured over short windows while the gym is on screen, with the threshold Auto itself steps down at; Home,
+// where the set-up starts, shows no gym) and the battery, only when the browser reports one. Slow frames suggest the next lower level of the Settings menu, which one press applies.
 import { AUTO_LEVELS, PROBE } from '../graphics.js';
 import { mapsOn } from '../playerMaps.js';
 
@@ -56,7 +56,7 @@ const graphicsRow = g =>
     level: g.setting === 'auto' ? g.level : g.setting,
   });
 function framesRow(f) {
-  if (!f) return row('frames', 'wait', 'framesMeasuring');
+  if (!f) return row('frames', 'info', 'framesPending'); // the gym has not been on screen since the preload
   const params = { ms: Math.round(f.median), fps: Math.round(1000 / f.median) };
   return framesSlow(f)
     ? row('frames', 'warn', 'framesSlow', params)
@@ -82,6 +82,12 @@ export function readiness({ assets, offline, graphics, frames, battery }) {
     batteryRow(battery),
   ].filter(Boolean);
   const anyTone = tone => rows.some(r => r.tone === tone),
-    state = anyTone('warn') ? 'check' : anyTone('wait') ? 'wait' : anyTone('info') ? 'online' : 'ready';
+    state = anyTone('warn')
+      ? 'check'
+      : anyTone('wait')
+        ? 'wait'
+        : offline?.mode === 'dev'
+          ? 'online'
+          : 'ready';
   return { rows, state, suggest: suggestLevel(graphics.setting, graphics.level, frames) };
 }

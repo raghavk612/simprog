@@ -13,8 +13,9 @@
 // is done and a worker is active, every same-origin file this page has loaded is looked up in its cache, and any missing
 // one is fetched and put there by the cache's own name. A dev server has no worker, and the check says so.
 //
-// The check also measures the frames over a short window once the preload is done, and when they are slower than Auto's
-// threshold suggests the next lower graphics level, one press. That press is a real setting: the player's own settings are
+// The check also measures the gym's frames in short windows whenever the gym is on screen (from chapter 4's live game in
+// a rehearsal; Home shows none), and when they are slower than Auto's threshold suggests the next lower graphics level,
+// one press. That press is a real setting: the player's own settings are
 // set aside first (demoPlan.js noteA11y) and written back exactly when the demo is left.
 import { t, formatNumber } from '../i18n/index.js';
 import { getA11y, setA11y } from '../settings.js';
@@ -315,19 +316,32 @@ async function checkOffline(mine) {
 }
 
 // ---- Frames and battery ----
-// A short window of frames once the preload is done (its own loading would make them look slow): Auto's own warm-up and
-// window (graphics.js PROBE).
+// The gym's frames, from when the preload is done (its own loading would make them look slow) until the demo is left:
+// windows of frames in a row that the gym drew (its renderer's frame count moved), with Auto's own warm-up and window
+// (graphics.js PROBE); the latest window is the one shown. A page without the gym (Home, where the set-up starts)
+// measures nothing, and a drill draws with its own renderer.
+const gymFrame = () => arena.renderer?.info?.render?.frame ?? 0;
 function measureFrames(mine) {
-  const times = [];
-  let last = 0,
-    seen = 0;
+  let times = [],
+    last = 0,
+    seen = 0,
+    drawn = gymFrame();
   const step = now => {
     if (mine !== gen) return;
-    if (last && ++seen > PROBE.warmup) times.push(now - last);
-    last = now;
-    if (!probeDone(times)) return requestAnimationFrame(step);
-    frames = { median: medianMs(times), n: times.length };
-    refresh();
+    const count = gymFrame(),
+      drew = count !== drawn;
+    drawn = count;
+    if (!drew) {
+      times = [];
+      seen = 0;
+    } else if (last && ++seen > PROBE.warmup) times.push(now - last);
+    last = drew ? now : 0;
+    if (probeDone(times)) {
+      frames = { median: medianMs(times), n: times.length };
+      times = [];
+      refresh();
+    }
+    requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
