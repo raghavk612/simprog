@@ -286,3 +286,8 @@ test('the resource-timing buffer is raised when the demo starts, never at import
     /setResourceTimingBufferSize/,
   );
 });
+
+test('a lower graphics level is applied only once the player’s settings were set aside, so Exit can restore them', () => {
+  const use = between(readySource(), 'export function useLevel', '// ---- The check in the guide');
+  assert.match(use, /catch \(error\) \{[^}]*return;/);
+});

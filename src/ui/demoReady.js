@@ -390,8 +390,10 @@ export function useLevel(level) {
   if (!MENU_LEVELS.includes(level)) return;
   try {
     noteA11y(localStorage);
-  } catch {
-    // no storage: the setting lasts for this page only
+  } catch (error) {
+    // the player's settings could not be set aside, so Exit could not bring them back: change nothing
+    console.warn('Judge demo: the graphics level was left as it is', error);
+    return;
   }
   setA11y({ graphics: level });
   startReady();
