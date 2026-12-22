@@ -25,11 +25,20 @@ test('the chapters follow the talk: in order, inside its 7 minutes, each on a sc
   assert.ok(P.CHAPTERS.at(-1).at < P.TALK.length, 'the last chapter starts inside the talk');
   for (const c of P.CHAPTERS) assert.ok(ROUTES.includes(c.view), `${c.id}: ${c.view} is a route`);
   assert.equal(new Set(P.CHAPTERS.map(c => c.id)).size, P.CHAPTERS.length, 'ids are unique');
-  // the slots are the outline's: the close finish at 1:50, outcomes at 2:50, the close at 6:30
+  // the slots are the outline's: the close finish at 1:45, outcomes at 2:55, how it is built at 3:35, the close at 6:30
   const at = id => P.CHAPTERS.find(c => c.id === id).at;
-  assert.equal(at('close'), 110);
-  assert.equal(at('outcomes'), 170);
+  assert.equal(at('close'), 105);
+  assert.equal(at('outcomes'), 175);
+  assert.equal(at('built'), 215);
   assert.equal(at('closing'), 390);
+  // the brief's lengths: the topic (its drill included) at most 50 s, the close finish 60 to 75 s, outcomes about 40 s
+  const length = id => {
+    const i = P.CHAPTERS.findIndex(c => c.id === id);
+    return (P.CHAPTERS[i + 1]?.at ?? P.TALK.length) - P.CHAPTERS[i].at;
+  };
+  assert.ok(length('topic') <= 50, `the topic slot is ${length('topic')} s`);
+  assert.ok(length('close') >= 60 && length('close') <= 75, `the close finish slot is ${length('close')} s`);
+  assert.equal(length('outcomes'), 40);
 });
 
 test('every chapter has a title and a body in every language', () => {
@@ -79,8 +88,12 @@ test('the chapter for a moment of the talk: the one whose slot holds it', () => 
   assert.equal(P.chapterAt(19), 0);
   assert.equal(P.chapterAt(20), 1);
   assert.equal(
-    P.chapterAt(110),
+    P.chapterAt(105),
     P.CHAPTERS.findIndex(c => c.id === 'close'),
+  );
+  assert.equal(
+    P.chapterAt(104),
+    P.CHAPTERS.findIndex(c => c.id === 'rules'),
   );
   assert.equal(P.chapterAt(1000), P.CHAPTERS.length - 1);
 });
