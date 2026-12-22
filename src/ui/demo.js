@@ -758,7 +758,7 @@ function boardHtml(i, mode) {
     </div>
     ${platesHtml()}
     <div class="demo-nav">${navHtml(i)}</div>
-    ${full ? chaptersHtml(i) + footHtml(i) : ''}`;
+    ${full ? (readyShown(i) ? readyHtml() : '') + chaptersHtml(i) + footHtml(i) : ''}`;
 }
 export function renderDemoGuide() {
   const el = document.createElement('div'),
