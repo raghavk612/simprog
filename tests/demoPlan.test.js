@@ -243,12 +243,17 @@ test('the presenter’s choice outside the live game is kept for the session; th
 test('the compact guide shows one thing under the title: the next action, the chapter’s own buttons, or nothing', () => {
   assert.equal(P.compactBody('close', true), 'next', 'the close finish on screen: its one next action');
   assert.equal(P.compactBody('close', false), 'actions', 'before it lands: the button that lands it');
-  for (const id of ['rules', 'outcomes', 'access']) assert.equal(P.compactBody(id, false), 'actions', id);
-  for (const id of ['opening', 'built', 'journey', 'closing'])
-    assert.equal(P.compactBody(id, false), 'none', id);
+  for (const id of ['rules', 'access']) assert.equal(P.compactBody(id, false), 'actions', id);
+  assert.equal(P.compactBody('outcomes', false), 'outcome', 'the outcomes chapter: its own next action');
+  for (const id of ['opening', 'built', 'journey']) assert.equal(P.compactBody(id, false), 'none', id);
   assert.equal(P.compactBody('topic', false), 'none', 'the topic’s eight links are the full guide’s');
   for (const c of P.CHAPTERS)
-    assert.ok(['next', 'actions', 'none'].includes(P.compactBody(c.id, false)), `${c.id} has an answer`);
+    assert.ok(
+      ['next', 'actions', 'outcome', 'qa', 'none'].includes(
+        P.compactBody(c.id, false, P.topicPlace(c.id, c.view), P.qaPlace(c.id, c.view)),
+      ),
+      `${c.id} has an answer`,
+    );
 });
 
 test('the close finish has one next action at every moment, in the talk’s order', () => {

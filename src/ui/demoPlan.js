@@ -184,9 +184,150 @@ export const guideSeen = (picks, live) =>
 // What the compact guide shows under the title: the close finish's next action while its game is on screen ('next'),
 // else the chapter's own buttons (Help, the close quarter, the jumps, the live toggles, and in the topic chapter away
 // from Tryouts the way back to it: 'actions'), else nothing ('none'; on Tryouts the topic's plates are the guide).
-const COMPACT_ACTIONS = ['rules', 'close', 'outcomes', 'access'];
-export const compactBody = (id, closeOnScreen, place = null) =>
-  closeOnScreen ? 'next' : COMPACT_ACTIONS.includes(id) || place === 'away' ? 'actions' : 'none';
+// The outcomes chapter's one thing is its own next action ('outcome'), and the last chapter's is its Q&A list ('qa').
+const COMPACT_ACTIONS = ['rules', 'close', 'access'];
+export const compactBody = (id, closeOnScreen, place = null, qa = null) =>
+  closeOnScreen
+    ? 'next'
+    : id === 'outcomes'
+      ? 'outcome'
+      : qa === 'home'
+        ? 'qa'
+        : COMPACT_ACTIONS.includes(id) || place === 'away' || qa === 'away'
+          ? 'actions'
+          : 'none';
+/* The guide's one forward button (its own style, never the page's purple): Next ('next'), or the chapter's own way
+   ('own': back to the topic or to the Q&A list, the outcomes chapter's next action, back from the other season), where
+   Next is then an ordinary button. The last chapter on its own screen has nothing after it ('none'): it never leaves
+   the demo, so its season stays on screen for questions, and Exit is in the guide's foot.
+     step     the chapter's index                 place  topicPlace()         qa  qaPlace()
+     outcome  the outcomes chapter's next action  other  the other seeded season is on screen */
+export function guideWay({ step, place = null, qa = null, outcome = null, other = false }) {
+  if (other || place === 'away' || qa === 'away' || (outcome && outcomePress(outcome))) return 'own';
+  return step >= CHAPTERS.length - 1 ? 'none' : 'next';
+}
+
+// ---- The outcomes (chapter 5) ----
+//
+// In about 40 seconds: the close game's result with its shot chart, the season's end with the report card, the banner
+// in the gym. The guide shows one next action, worked out from the save and the screen (outcomeStep), so the chapter
+// goes on from wherever it starts: the close finish played out, a game still live, or chapter 4 skipped. Nothing here
+// decides a result: the engine plays every game, and a season that ends without the title says so.
+export const OUTCOME_STEPS = ['finish', 'play', 'result', 'season', 'banner', 'noBanner', 'done'];
+/** Whether a step has a button of its own in the guide (the others leave Next as the way forward). */
+export const outcomePress = id => !['noBanner', 'done'].includes(id) && OUTCOME_STEPS.includes(id);
+/* The next action for the save `s` and what the screen shows:
+     held    a finished game's last play is still on the court (the close finish holds its result)
+     played  a game has been played since the demo's season began
+     seen    the game's result has been shown in this chapter
+     view    the screen
+     banner  the gym is on screen with the camera on its banners
+   finish  finish the game on the court: its result       season    play to the season's end, or open it: the journal
+   play    play the close game to its end: its result     banner    the banner in the gym
+   result  open the game's result                          noBanner  this season ended without the title: no banner
+                                                           done      Next */
+export function outcomeStep(
+  s,
+  { held = false, played = false, seen = false, view = '', banner = false } = {},
+) {
+  if (s.match || held) return 'finish';
+  if (!s.finished) return !played ? 'play' : !seen ? 'result' : 'season';
+  if (banner && s.champion) return 'done';
+  if (view !== 'season') return 'season';
+  return s.champion ? 'banner' : 'noBanner';
+}
+/** The result the chapter shows: the close game's (`closeIndex`, its place in the results) once it is played, else
+ *  the latest game's; -1 with no game played. */
+export const outcomeGame = (s, closeIndex) =>
+  closeIndex != null && s.results[closeIndex] ? closeIndex : s.results.length - 1;
+/* How a finished season ended, from the save: `kind` is 'champion', 'final' (the last game lost), 'run' (out earlier
+   in the final run) or 'cut' (the regular season missed the cut); with the record, and the game that ended a run. */
+export function seasonEnd(s) {
+  const last = s.results.at(-1),
+    kind = s.champion
+      ? 'champion'
+      : s.results.length <= E.seasonPlan(s).cut
+        ? 'cut'
+        : s.results.length === s.schedule.length
+          ? 'final'
+          : 'run';
+  return {
+    kind,
+    w: s.wins,
+    l: s.losses,
+    opp: last?.opponent ?? '',
+    home: last?.home ?? 0,
+    away: last?.away ?? 0,
+  };
+}
+
+/* A season that ends without the title, to show beside the demo's own: the same team, coach and preparation on
+   another seed (seededSeason is what E.demoSeason builds for each seed it tries; tests/demoOutcomes.test.js checks
+   they are the same), played to its end by E.playTo as the demo season is. WHICH seed is chosen (OTHER_SEED: the same
+   5–2 midpoint as the demo season, into the final run, and the final lost); what happens in it is the engine's.
+   Should refreshed data give that seed the title, the next seed that ends without it is used instead. */
+export const OTHER_SEED = 37;
+export function seededSeason(data, seed) {
+  const g = E.createGame(data, 'Judge', E.DEMO.difficulty, seed);
+  g.skills = ['euro', 'dunk'];
+  return E.playTo(g, E.DEMO.week);
+}
+/** { seed, state }: the season played to its end; null when no seed within reach ends without the title. */
+export function otherSeason(data, pin = OTHER_SEED) {
+  for (let i = 0; i < E.DEMO.seeds; i++) {
+    const seed = pin + i,
+      state = E.playTo(seededSeason(data, seed), Infinity);
+    if (state.finished && !state.champion) return { seed, state };
+  }
+  return null;
+}
+
+/* Where the gym's camera stands to show the banners on its end wall, from the demo's side (demoOutcome.js sets the
+   gym's own camera and orbit target to it):
+     box      the hung banners' bounds, { min: [x, y, z], max: [x, y, z] }: a wall across z that faces +x
+     aspect   the view's width over its height        fov  its vertical field of view, in degrees
+     covered  the share of the view's width, from its left, that the guide stands over
+   The banners fill BANNER_VIEW.tall of the view's height, or less where its free width is the limit (wide), centred
+   in the free part. The camera looks down a little (pitch), as the gym's orbit allows, and its target is at least
+   `reach` away, the orbit's nearest. Returns { position, target }, or null with no banners. */
+export const BANNER_VIEW = { tall: 0.62, wide: 0.88, pitch: 8, reach: 8 };
+export function bannerShot(box, { aspect, fov, covered = 0 }) {
+  if (!box) return null;
+  const [x, y0, z0] = box.min,
+    [, y1, z1] = box.max,
+    half = Math.tan((fov * Math.PI) / 360),
+    pitch = (BANNER_VIEW.pitch * Math.PI) / 180,
+    free = 1 - covered,
+    // the distance that fits the banners' height, and the one that fits their width into the free part
+    d = Math.max(
+      (y1 - y0) / (BANNER_VIEW.tall * 2 * half),
+      (z1 - z0) / (BANNER_VIEW.wide * free * 2 * half * aspect),
+    ),
+    // looking toward -x the view's right is -z: the aim moves toward +z by half of what the guide covers
+    aim = [x, (y0 + y1) / 2, (z0 + z1) / 2 + (covered / 2) * 2 * half * aspect * d],
+    dir = [-Math.cos(pitch), -Math.sin(pitch), 0],
+    position = aim.map((v, i) => v - dir[i] * d),
+    reach = Math.max(d, BANNER_VIEW.reach);
+  return { position, target: position.map((v, i) => v + dir[i] * reach) };
+}
+
+// ---- The Q&A list (the last chapter) ----
+//
+// Four things the judges ask to see, each one press from the last chapter's guide and one press back: the one-on-one
+// drill (mounted by the demo as the topic's drill is, so it works on a finished season and trains nothing), the close
+// game's box score, the skill tree and Gear. 1v1 is here only, never in the timed talk. Words: demo.qa.<id>.
+export const QA = [
+  { id: 'duel', drill: 'duel' },
+  { id: 'box' },
+  { id: 'skills', view: 'skills' },
+  { id: 'gear', view: 'gear' },
+];
+const QA_STEP = CHAPTERS.length - 1;
+export const QA_BACK = { step: QA_STEP, view: CHAPTERS[QA_STEP].view };
+/** Where the last chapter is: 'home' (its own screen, with the list), 'away' (a screen the list opened: the guide
+ *  shows the way back), or null in another chapter. */
+export const qaPlace = (chapterId, view) =>
+  chapterId !== CHAPTERS[QA_STEP].id ? null : view === QA_BACK.view ? 'home' : 'away';
 
 // ---- The close finish (chapter 4) ----
 //
