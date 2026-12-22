@@ -7,7 +7,12 @@
 // pins the same one in node), with "Why that shot?" on screen until Next. The guide's compact form (the live game's)
 // is measured at 1366x768, 1440x900 and on a phone at every step of the close finish: it never covers the score bug,
 // the timeout button or "Why that shot?", and what else it stands over is logged. The live game's larger type is the
-// demo's only.
+// demo's only. The topic chapter stands on Tryouts with the topic's eight parts as large plates beside the page (a
+// phone's sheet holds them as 44 px targets): Practices opens the three-point drill in one press, and one press leaves
+// it after a make, after a miss and mid-shot, on the plates again with the save byte for byte; the drill is shot as a
+// trackpad shoots it (a press and small moves, plain presses of its button), where a plain click and a two-finger
+// scroll do nothing; the inbox closed with Esc leaves nothing pending; every other plate opens its screen and one
+// press returns.
 import * as E from '../../src/engine.js';
 import { CHAPTERS } from '../../src/ui/demoPlan.js';
 
@@ -230,6 +235,532 @@ const clearOfControls = ([w, h], touch) => ({
     if (phone) hh.check(timeoutTop !== null, 'the phone’s sideline was measured');
   },
 });
+
+// ---- The topic chapter ----
+const DEMO_SAVE = 'kangs-demo-season-v1';
+const saveText = page => page.evaluate(k => localStorage.getItem(k), DEMO_SAVE);
+const PLATE = id => `#app .demo-guide .demo-plate[data-id="${id}"]`;
+const MIN_HEAD_PX = 20, // a plate's label, read from across a table
+  MIN_PLATE_PX = 44;
+async function toTopic(page, h) {
+  await enterDemo(page, h);
+  await press(page, '#app .demo-guide [data-action="demo-next"]');
+  await page.waitForSelector(PLATE('recruit'));
+}
+// The topic chapter as it stands on Tryouts: the screen, the chapter, the plates, and that no dialog is open.
+const topicHome = page =>
+  page.evaluate(
+    () =>
+      document.body.dataset.view === 'recruit' &&
+      document.querySelector('#app .demo-guide')?.dataset.step === '1' &&
+      document.querySelectorAll('#app .demo-guide .demo-plate').length === 8 &&
+      !document.querySelector('dialog[open]'),
+  );
+const plates = page =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('#app .demo-guide .demo-plate')].map(b => {
+      const r = b.getBoundingClientRect(),
+        head = b.querySelector('.dp-head');
+      return {
+        id: b.dataset.id,
+        kind: b.dataset.plate,
+        w: Math.round(r.width),
+        h: Math.round(r.height),
+        inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth,
+        head: head.textContent.trim(),
+        headPx: parseFloat(getComputedStyle(head).fontSize),
+        where: b.querySelector('.dp-where').textContent.trim(),
+        icon: !!b.querySelector('.dp-icon svg'),
+        chip: b.querySelector('.dp-chip')?.textContent.trim() ?? '',
+        current: b.getAttribute('aria-current'),
+      };
+    }),
+  );
+// The drill as a presenter sees it: where the shot is, the attempts used and made, and the aim it reads out.
+const drill = page =>
+  page.evaluate(() => {
+    const stage = document.querySelector('#modal[open] .demo-drill .d3-stage');
+    if (!stage) return null;
+    const [used, total] = document
+        .querySelector('#modal .drill-attempts strong')
+        .textContent.split('/')
+        .map(Number),
+      aim = /([\d.]+) degrees (left|right|on)/.exec(document.querySelector('#modal .d3-sr').textContent);
+    return {
+      phase: stage.dataset.shotPhase,
+      used,
+      total,
+      made: +document.querySelector('#modal .drill-score-count b').textContent,
+      aim: aim ? (aim[2] === 'on' ? 0 : (aim[2] === 'left' ? -1 : 1) * +aim[1]) : null,
+      msg: document.querySelector('#modal .drill-msg').textContent,
+    };
+  });
+async function openDrill(page) {
+  await page.click(PLATE('practice')); // one press
+  await page.waitForSelector('#modal[open] .demo-drill .d3-stage canvas');
+  await page.waitForFunction(() =>
+    /degrees/.test(document.querySelector('#modal .d3-sr')?.textContent ?? ''),
+  );
+}
+const AIM_STEP = 0.25, // degrees an arrow key moves the aim (Shift: four times that)
+  AIM_READ_MS = 400; // the drill reads its aim out at most this often
+// The test steers the aim with the drill's own keys: onto the rim's line for a make, to its limit for a miss. The
+// shot itself is the drill's, as ever.
+async function aimAt(page, target) {
+  await page.waitForTimeout(AIM_READ_MS);
+  await page.keyboard.press('ArrowRight'); // the drill reads the aim out when a key moves it
+  const { aim } = await drill(page),
+    n = Math.round((target - aim) / AIM_STEP);
+  for (let i = 0; i < Math.abs(n); i++) await page.keyboard.press(n > 0 ? 'ArrowRight' : 'ArrowLeft');
+}
+async function aimWide(page) {
+  for (let i = 0; i < 20; i++) await page.keyboard.press('Shift+ArrowLeft');
+}
+// The power meter's cursor is inside the gold mark.
+const atGoldMark = page =>
+  page.waitForFunction(
+    () => {
+      const pct = x => parseFloat(x) || 0,
+        cursor = pct(document.querySelector('#modal .d3-cursor').style.bottom),
+        mark = document.querySelector('#modal .d3-band-swish'),
+        lo = pct(mark.style.bottom);
+      return cursor >= lo + 0.5 && cursor <= lo + pct(mark.style.height);
+    },
+    null,
+    { polling: 'raf' },
+  );
+const phaseIs = (page, phase) =>
+  page.waitForFunction(
+    p => document.querySelector('#modal[open] .demo-drill .d3-stage')?.dataset.shotPhase === p,
+    phase,
+  );
+// The shot has landed and the next one is ready (or the drill is over).
+const shotOver = (page, used) =>
+  page.waitForFunction(n => {
+    if (document.querySelector('#modal .drill-result')) return true;
+    const stage = document.querySelector('#modal[open] .demo-drill .d3-stage'),
+      now = Number(document.querySelector('#modal .drill-attempts strong')?.textContent.split('/')[0]);
+    return stage?.dataset.shotPhase === 'idle' && now > n;
+  }, used);
+// One shot with the keys: hold Space, let go at the gold mark.
+async function shootWithKeys(page) {
+  await page.keyboard.down('Space');
+  await atGoldMark(page);
+  await page.keyboard.up('Space');
+}
+const topicScenarios = [
+  {
+    name: 'demo: the topic chapter stands on Tryouts with eight large plates beside it, two marked to press; every other plate opens its screen and one press returns',
+    viewport: DESKTOP,
+    settings: LOW,
+    run: async (page, h) => {
+      await toTopic(page, h);
+      h.check(await topicHome(page), 'the topic chapter’s first screen is Tryouts, with the plates');
+      const all = await plates(page);
+      h.check(all.length === 8, `eight plates (${all.length})`);
+      h.check(
+        all.every(p => p.headPx >= MIN_HEAD_PX && p.h >= MIN_PLATE_PX && p.icon && p.where && p.inView),
+        `each has an icon, its part in type of at least ${MIN_HEAD_PX} px and the screen it opens, in view (${all.map(p => `${p.head} ${p.headPx}px ${p.w}×${p.h}`).join(' | ')})`,
+      );
+      h.log(`plates: ${all.map(p => `${p.head} → ${p.where}`).join(' | ')}`);
+      const marked = all.filter(p => p.kind === 'press');
+      h.check(
+        marked.map(p => p.id).join() === 'practice,challenge' && marked.every(p => /open/i.test(p.chip)),
+        `Practices and the unexpected challenge are marked “Open” (${marked.map(p => `${p.id}: ${p.chip}`).join(', ')})`,
+      );
+      h.check(
+        all.filter(p => p.kind === 'point').length === 5 && all.every(p => p.kind !== 'point' || !p.chip),
+        'the other five are there, unmarked',
+      );
+      const here = all.find(p => p.id === 'recruit');
+      h.check(
+        here.kind === 'here' && here.current === 'page',
+        'Tryouts’ own plate is the screen the talk is on',
+      );
+      // beside the page: nothing of Tryouts is under the guide, and the guide is whole on the screen
+      const room = await page.evaluate(() => {
+        const box = el => el.getBoundingClientRect(),
+          g = box(document.querySelector('#app .demo-guide')),
+          over = [...document.querySelectorAll('#app .page-head, #app main.content > *')]
+            .filter(el => {
+              const r = box(el);
+              return (
+                r.width > 0 &&
+                r.right > g.left + 0.5 &&
+                r.left < g.right &&
+                r.bottom > g.top &&
+                r.top < g.bottom
+              );
+            })
+            .map(el => el.className);
+        const nav = box(document.querySelector('#app .demo-guide [data-action="demo-next"]')),
+          foot = box(document.querySelector('#app .demo-guide .demo-foot'));
+        return {
+          over,
+          guide: [g.left, g.top, g.width, g.height].map(Math.round).join(','),
+          whole:
+            g.top >= 0 &&
+            g.bottom <= innerHeight &&
+            nav.bottom <= innerHeight &&
+            foot.bottom <= g.bottom + 0.5,
+          tryouts: Math.round(box(document.querySelector('#app .tryouts')).width),
+          cards: document.querySelectorAll('#app .tryouts article, #app .tryouts .ty-card').length,
+        };
+      });
+      h.check(
+        room.over.length === 0,
+        `the guide covers nothing of Tryouts (${room.over.join(', ') || 'clear'})`,
+      );
+      h.check(room.whole, `the guide is whole on the screen, Next and its foot in view (${room.guide})`);
+      h.log(`guide ${room.guide}; Tryouts is ${room.tryouts} px wide beside it`);
+      // no press room waits in the demo's fresh season
+      const fresh = await demoSave(page);
+      h.check(!E.pressPending(fresh), 'the demo coach has talked to the press');
+      h.check(
+        !(await page.$('#app [data-action="press-open"]')),
+        `no “Open the press room” on the page (next step: ${E.nextStep(fresh).id})`,
+      );
+      // the five that are pointed at: each opens its screen, and one press is back on the plates
+      const before = await saveText(page);
+      for (const [id, to] of [
+        ['develop', 'skills'],
+        ['resources', 'hubShop'],
+        ['morale', 'roster'],
+        ['decisions', 'game'],
+        ['title', 'bracket'],
+      ]) {
+        await page.click(PLATE(id));
+        await page.waitForFunction(v => document.body.dataset.view === v, to);
+        const away = await page.evaluate(() => ({
+          plates: document.querySelectorAll('#app .demo-guide .demo-plate').length,
+          backs: document.querySelectorAll('#app .demo-guide [data-action="demo-topic-back"]').length,
+          purple: [...document.querySelectorAll('#app .demo-guide .primary')]
+            .map(b => b.dataset.action)
+            .join(),
+          step: document.querySelector('#app .demo-guide').dataset.step,
+        }));
+        h.check(
+          away.backs === 1 && away.purple === 'demo-topic-back' && !away.plates && away.step === '1',
+          `${id}: ${to} opens, and the guide’s one purple button is “Back to the topic” (${JSON.stringify(away)})`,
+        );
+        await page.click('#app .demo-guide [data-action="demo-topic-back"]');
+        await page.waitForSelector(PLATE('recruit'));
+        h.check(await topicHome(page), `${id}: one press is back on Tryouts with the plates`);
+      }
+      h.check((await saveText(page)) === before, 'looking at the five changed nothing in the save');
+      // the compact guide has the way back too
+      await page.keyboard.press('g');
+      await page.click(PLATE('develop'));
+      await page.waitForFunction(() => document.body.dataset.view === 'skills');
+      h.check(
+        (await page.$$('#app .demo-guide.compact [data-action="demo-topic-back"]')).length === 1,
+        'the compact guide shows “Back to the topic” on a part’s screen',
+      );
+      await page.click('#app .demo-guide [data-action="demo-topic-back"]');
+      await page.waitForSelector(PLATE('recruit'));
+      h.check(await topicHome(page), 'and it lands on the plates');
+    },
+  },
+  {
+    name: 'demo: the unexpected challenge opens the inbox; Esc is back on the topic with nothing pending, and an answer is the real game’s',
+    viewport: DESKTOP,
+    settings: LOW,
+    run: async (page, h) => {
+      await toTopic(page, h);
+      const before = await saveText(page);
+      await page.click(PLATE('challenge'));
+      await page.waitForSelector('#modal[open] [data-action="pick-event"]');
+      const inbox = await page.evaluate(() => document.querySelector('#modal[open]').innerText);
+      h.check(
+        /inbox/i.test(inbox) && /recruiter/i.test(inbox),
+        'one press opens the coach’s inbox: a rival recruiter',
+      );
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'));
+      h.check(await topicHome(page), 'Esc is back on Tryouts with the plates');
+      h.check(
+        (await saveText(page)) === before,
+        'closed without an answer, the save is byte for byte as it was',
+      );
+      const s = await demoSave(page);
+      h.check(
+        s.pendingEvent == null && E.nextStep(s).id !== 'inbox',
+        `nothing is pending: the next step is ${E.nextStep(s).id}`,
+      );
+      await h.open('practice');
+      h.check(
+        !(await page.$('#app [data-action="inbox-open"]')),
+        'Prep’s way forward is not “Open the inbox”, and practice is not blocked',
+      );
+      await page.click('#app .demo-guide [data-action="demo-topic-back"]');
+      await page.waitForSelector(PLATE('recruit'));
+      // × closes it the same way
+      await page.click(PLATE('challenge'));
+      await page.waitForSelector('#modal[open] [data-action="pick-event"]');
+      await page.click('#modal [data-action="close"]');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'));
+      h.check(
+        (await saveText(page)) === before && (await topicHome(page)),
+        '× leaves nothing pending either',
+      );
+      // an answer is the real game's
+      await page.click(PLATE('challenge'));
+      await page.waitForSelector('#modal[open] [data-action="pick-event"]');
+      await page.keyboard.press('1');
+      await page.waitForSelector('#modal[open] [data-action="inbox-done"]');
+      await page.click('#modal [data-action="inbox-done"]');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'));
+      const after = await demoSave(page);
+      h.check(
+        after.pendingEvent == null && after.eventLog?.at(-1)?.id === 'recruiter',
+        `the answer is in the season’s record (${JSON.stringify(after.eventLog?.at(-1))})`,
+      );
+      h.check(await topicHome(page), 'and the talk is back on the plates');
+    },
+  },
+  {
+    name: 'demo: Practices opens the three-point drill in one press; one press leaves it after a make, after a miss and mid-shot, on the topic chapter with the save byte for byte',
+    viewport: DESKTOP,
+    settings: LOW,
+    run: async (page, h) => {
+      await toTopic(page, h);
+      const before = await saveText(page);
+      const leftBy = async how => {
+        await page.waitForFunction(() => !document.querySelector('#modal[open]'));
+        h.check(await topicHome(page), `${how}: one press, and the talk is on Tryouts with the plates`);
+        h.check(!(await page.$('dialog.confirm-dlg[open]')), `${how}: nothing asked to confirm`);
+        h.check((await saveText(page)) === before, `${how}: the save is byte for byte as it was`);
+      };
+      // one press opens it, with the line that ties it to the topic
+      await openDrill(page);
+      let d = await drill(page);
+      h.check(
+        d.phase === 'idle' && d.used === 0 && d.total === 4,
+        `the drill is open and ready (${JSON.stringify(d)})`,
+      );
+      const line = await page.evaluate(() => {
+        const b = document.querySelector('#modal .demo-drill-line b'),
+          r = b.getBoundingClientRect();
+        return {
+          text: document.querySelector('#modal .demo-drill-line').innerText.replace(/\s+/g, ' '),
+          px: parseFloat(getComputedStyle(b).fontSize),
+          inView: r.width > 0 && r.top >= 0 && r.bottom <= innerHeight,
+          fits:
+            document.querySelector('#modal').scrollHeight <=
+            document.querySelector('#modal').clientHeight + 1,
+        };
+      });
+      h.check(
+        /unlock/i.test(line.text) && /practice session/i.test(line.text) && line.inView && line.px >= 15,
+        `a line over the drill ties it to the topic (${line.px}px): ${line.text}`,
+      );
+      h.check(
+        /Shoot/.test(line.text) && /←/.test(line.text),
+        'and says how to shoot: the arrows, then the Shoot button',
+      );
+      h.check(line.fits, 'the drill and its line fit the window with nothing to scroll');
+      // before a shot
+      await page.keyboard.press('Escape');
+      await leftBy('before a shot, Esc');
+      // after a make: the test aims at the rim with the drill's own keys; the shot is the drill's
+      await openDrill(page);
+      await aimAt(page, 0);
+      await shootWithKeys(page);
+      await shotOver(page, 0);
+      d = await drill(page);
+      h.check(d.used === 1 && d.made === 1, `a shot on the rim’s line at the gold mark goes in (${d.msg})`);
+      await page.click('#modal [data-action="demo-topic-back"]');
+      await leftBy('after a make, “Back to the topic”');
+      // after a miss
+      await openDrill(page);
+      await aimWide(page);
+      await shootWithKeys(page);
+      await shotOver(page, 0);
+      d = await drill(page);
+      h.check(d.used === 1 && d.made === 0, `a shot aimed wide misses (${d.msg})`);
+      await page.keyboard.press('Escape');
+      await leftBy('after a miss, Esc');
+      // mid-shot: the ball is in the air
+      await openDrill(page);
+      await shootWithKeys(page);
+      await phaseIs(page, 'flight');
+      await page.click('#modal [data-action="close"]');
+      await leftBy('mid-shot, ×');
+      // and while the meter is still charging
+      await openDrill(page);
+      await page.keyboard.down('Space');
+      await phaseIs(page, 'charge');
+      await page.click('#modal [data-action="demo-topic-back"]');
+      await page.keyboard.up('Space');
+      await leftBy('while charging, “Back to the topic”');
+      // the plate that opened it has the focus again, so Enter opens it once more
+      h.check(
+        await page.evaluate(() => document.activeElement?.id === 'demo-plate-practice'),
+        'the focus is back on the Practices plate',
+      );
+    },
+  },
+  {
+    name: 'demo: the drill on a trackpad: a press with small moves shoots, the Shoot button shoots in two plain presses, a plain click and a two-finger scroll do nothing; a finished drill trains nothing and says so',
+    viewport: DESKTOP,
+    settings: LOW,
+    run: async (page, h) => {
+      await toTopic(page, h);
+      const before = await saveText(page);
+      await openDrill(page);
+      const box = await page.locator('#modal .d3-stage canvas').boundingBox(),
+        mid = [box.x + box.width / 2, box.y + box.height / 2];
+      const same = (a, b) => a.phase === b.phase && a.used === b.used && a.made === b.made;
+      const start = await drill(page);
+      // a plain click (a tap on the trackpad): down and up at once
+      await page.mouse.click(...mid);
+      await page.waitForTimeout(250);
+      let d = await drill(page);
+      h.check(same(d, start), `a plain click on the court takes no shot (${d.msg})`);
+      // a two-finger scroll over the court
+      await page.mouse.move(...mid);
+      await page.mouse.wheel(0, 240);
+      await page.mouse.wheel(60, -120);
+      await page.waitForTimeout(250);
+      d = await drill(page);
+      const still = await page.evaluate(() => ({
+        y: scrollY,
+        open: !!document.querySelector('#modal[open]'),
+      }));
+      h.check(
+        same(d, start) && still.open && still.y === 0,
+        `a two-finger scroll moves nothing: no shot, the drill open, the page where it was (${JSON.stringify(still)})`,
+      );
+      // a press, small moves, let go at the gold mark: a trackpad's press and drag
+      await page.mouse.down();
+      for (let i = 1; i <= 6; i++) {
+        await page.mouse.move(mid[0] + i * 2, mid[1] - i);
+        await page.waitForTimeout(30);
+      }
+      h.check(
+        (await drill(page)).phase === 'charge',
+        'a press on the court starts the meter, and small moves aim',
+      );
+      await atGoldMark(page);
+      await page.mouse.up();
+      await shotOver(page, 0);
+      d = await drill(page);
+      h.check(d.used === 1, `letting go shoots (${d.msg})`);
+      // the route the line names: aim with the arrows, press Shoot to start the meter, press it again at the mark
+      if (!(await page.$('#modal .drill-result'))) {
+        await aimAt(page, 0);
+        const shoot = await page.locator('#modal .drill-go').boundingBox(),
+          at = [shoot.x + shoot.width / 2, shoot.y + shoot.height / 2];
+        await page.mouse.click(...at);
+        h.check((await drill(page)).phase === 'charge', 'one plain press of Shoot starts the meter');
+        await atGoldMark(page);
+        await page.mouse.click(...at);
+        await shotOver(page, 1);
+        d = await drill(page);
+        h.check(
+          d.used === 2 && d.made >= 1,
+          `a second plain press at the gold mark shoots, and on the rim’s line it goes in (${d.msg})`,
+        );
+      }
+      // finish the drill, whatever it gives: its end says what a win does in a real week, and nothing was trained
+      for (let n = 2; n < 4 && !(await page.$('#modal .drill-result')); n++) {
+        await aimAt(page, 0);
+        await shootWithKeys(page);
+        await shotOver(page, n);
+      }
+      await page.waitForSelector('#modal .drill-result');
+      const end = await page.evaluate(() => ({
+        text: document.querySelector('#modal .drill-result').innerText.replace(/\s+/g, ' '),
+        won: document.querySelector('#modal .drill-result').classList.contains('pass'),
+        backs: document.querySelectorAll('#modal [data-action="demo-topic-back"]').length,
+        focus: document.activeElement?.dataset.action,
+        next: !!document.querySelector('#modal [data-action="practice-next"]'),
+      }));
+      h.check(
+        /in a real week/i.test(end.text) && /demo season is left as it was/i.test(end.text) && !end.next,
+        `the finished drill says what it does in a real week: ${end.text}`,
+      );
+      h.check(
+        end.backs === 1 && end.focus === 'demo-topic-back',
+        'with one way on: “Back to the topic”, in focus',
+      );
+      h.check(
+        (await saveText(page)) === before,
+        `the drill ${end.won ? 'won' : 'not won'}: the save is byte for byte as it was`,
+      );
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'));
+      h.check(await topicHome(page), 'one press, and the talk is on Tryouts with the plates');
+      const s = await demoSave(page);
+      h.check(s.actions === JSON.parse(before).actions, `no prep day was used (${s.actions})`);
+    },
+  },
+  {
+    name: 'demo: on a phone the topic’s eight plates fit the guide’s sheet as 44 px targets over Tryouts, and the drill opens and closes in one tap each',
+    viewport: PHONE,
+    touch: true,
+    settings: LOW,
+    run: async (page, h) => {
+      await toTopic(page, h);
+      const all = await plates(page);
+      h.check(
+        all.length === 8 && all.every(p => p.inView && p.h >= MIN_PLATE_PX && p.w >= MIN_PLATE_PX && p.icon),
+        `eight plates in view, each at least ${MIN_PLATE_PX} px (${all.map(p => `${p.w}×${p.h}`).join(' ')})`,
+      );
+      h.check(
+        all.every(p => p.headPx >= 16),
+        `their type is at least 16 px (${[...new Set(all.map(p => p.headPx))].join(', ')})`,
+      );
+      const small = await h.targets('#app .demo-guide .demo-plates');
+      h.check(small.length === 0, `no plate is under 44 × 44 px (${small.join('; ') || 'none'})`);
+      const sheet = await page.evaluate(() => {
+        const box = el => el.getBoundingClientRect(),
+          g = box(document.querySelector('#app .demo-guide')),
+          next = box(document.querySelector('#app .demo-guide [data-action="demo-next"]')),
+          head = box(document.querySelector('#app .ghead, #app .page-head'));
+        return {
+          top: Math.round(g.top),
+          share: Math.round((g.height / innerHeight) * 100),
+          next: next.height >= 44 && next.bottom <= innerHeight,
+          tryouts: Math.round(g.top - head.bottom),
+          wide: document.documentElement.scrollWidth <= innerWidth,
+        };
+      });
+      h.check(
+        sheet.share <= 62 && sheet.tryouts > 100 && sheet.wide,
+        `the sheet takes ${sheet.share}% of the screen: ${sheet.tryouts} px of Tryouts show over it, and nothing is wider than the screen`,
+      );
+      h.check(sheet.next, 'Next is a 44 px target in view');
+      const before = await saveText(page);
+      await page.tap(PLATE('practice'));
+      await page.waitForSelector('#modal[open] .demo-drill .d3-stage canvas');
+      const back = await page.evaluate(() => {
+        const r = document.querySelector('#modal [data-action="demo-topic-back"]').getBoundingClientRect();
+        return {
+          w: Math.round(r.width),
+          h: Math.round(r.height),
+          inView: r.top >= 0 && r.bottom <= innerHeight,
+        };
+      });
+      h.check(
+        back.h >= 44 && back.inView,
+        `one tap opens the drill, with “Back to the topic” a 44 px target (${back.w}×${back.h})`,
+      );
+      h.check(
+        await page.evaluate(() =>
+          /unlock/i.test(document.querySelector('#modal .demo-drill-line').innerText),
+        ),
+        'and the line that ties it to the topic',
+      );
+      await page.tap('#modal [data-action="demo-topic-back"]');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'));
+      h.check(
+        (await topicHome(page)) && (await saveText(page)) === before,
+        'one tap is back on the plates, the save as it was',
+      );
+    },
+  },
+];
 
 export const scenarios = [
   {
@@ -679,6 +1210,7 @@ export const scenarios = [
   clearOfControls(DESKTOP, false),
   clearOfControls(LAPTOP_TALL, false),
   clearOfControls(PHONE, true),
+  ...topicScenarios,
   {
     name: 'demo: the compact guide shows the title, the next action, Back, Next and the clock; G or its button changes its size, and the choice on the pages is remembered',
     viewport: DESKTOP,
@@ -736,7 +1268,10 @@ export const scenarios = [
       await press(page, '#app .demo-guide [data-action="demo-next"]');
       await page.waitForFunction(() => document.body.dataset.view === 'recruit');
       g = await look();
-      h.check(g.cls === 'compact' && !g.links, `the next chapter’s page keeps the choice (${g.cls})`);
+      h.check(
+        g.cls === 'compact' && g.links === 8 && !g.chapters && !g.foot,
+        `the next chapter’s page keeps the choice: the topic’s plates, with no numbers or foot (${JSON.stringify(g)})`,
+      );
       h.check((await guide(page)).phase !== 'idle', 'Next still starts the talk clock');
       // its own button goes back to the full guide, and the clock still restarts when pressed
       await press(page, '#app .demo-guide [data-action="demo-size"]');
