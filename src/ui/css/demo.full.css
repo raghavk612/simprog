@@ -7,7 +7,7 @@
    11 to 14; on the sideline "System" and "Tempo" and their lines 12 to 14, "Viewing speed" and "Fast forward" 10 to
    14, the fast-forward buttons 14 to 15 with their key caps 11 to 13, Watch live, Next play, Timeout and Skip quarter
    13 to 15, the tokens' line 11 to 14; the drawers' summaries 13 to 15 and the play line 15 to 16. Colours are as
-   they were. */
+   they were. The file's last part is the topic chapter's column of plates beside Tryouts (demoTopic.js). */
 
 /* ---- The score bug: 3px lower, so the night's taller line still stands under the bar; its middle a little wider
    for the larger shot clock; the plates under it start where they did ---- */
@@ -70,4 +70,57 @@
 :root[data-mode='full'].demo-on body.live-match .right-rail .live-plan-why {
   flex: 1 1 200px;
   min-width: 0;
+}
+
+/* ---- The topic chapter on Tryouts: the guide is a column beside the page, from under the bar to the foot of the
+   window, and the page gives it the room, so Tryouts stands whole beside the eight plates and nothing of it is
+   covered. One plate to a row, sharing what height the column has to spare (never under 48px); with the full guide's
+   chapter numbers and foot the column still fits 768px, and it scrolls where larger text makes it taller. Narrower than 1100px the
+   guide keeps its card. ---- */
+@media (min-width: 1100px) {
+  :root[data-mode='full'] body:not(.live-match) .demo-guide.board {
+    inset: 96px 16px 16px auto;
+    display: flex;
+    flex-direction: column;
+    width: 324px;
+    max-height: none;
+    padding: 12px 14px;
+    overflow-y: auto;
+  }
+  :root[data-mode='full'] body:not(.live-match):has(.demo-guide.board) main.content {
+    padding-right: 360px;
+  }
+  :root[data-mode='full'] .demo-guide.board > * {
+    flex: none;
+  }
+  :root[data-mode='full'] .demo-guide.board .demo-plates {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    max-height: 650px;
+  }
+  :root[data-mode='full'] .demo-guide.board .demo-plate {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    min-height: 48px;
+    padding: 4px 10px;
+  }
+  :root[data-mode='full'] .demo-guide.board .dp-icon svg {
+    width: 30px;
+    height: 30px;
+  }
+  :root[data-mode='full'] .demo-guide.board .dp-head {
+    font-size: calc(23px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='full'] .demo-guide.board .dp-where {
+    font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='full'] .demo-guide.board .dp-chip {
+    grid-column: 3;
+    justify-self: end;
+    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  }
+  :root[data-mode='full'] .demo-guide.board :is(.demo-chapters, .demo-nav) {
+    margin-bottom: 8px;
+  }
 }

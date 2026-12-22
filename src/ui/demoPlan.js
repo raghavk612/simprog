@@ -26,17 +26,32 @@ export const TALK = { warn: 360, length: 420 };
 
 // The topic's parts as FBLA words them ("recruit and develop athletes, manage practices and resources, maintain team
 // morale, respond to unexpected challenges, make strategic decisions ... win the state championship"), each with the
-// screen that holds it, or the guide's own action (the coach's inbox). Words: demo.topic.<id>.
+// screen that holds it, or the guide's own action: `drill` opens the three-point drill itself (the skill drill that
+// unlocks a practice session), `inbox` the coach's inbox with an unexpected challenge. `press` marks the two the talk
+// opens; the others are pointed at. Words: demo.plate.<id> on the plate, demo.topic.<id> in the guide.
 export const TOPIC = [
   { id: 'recruit', view: 'recruit' },
   { id: 'develop', view: 'skills' },
-  { id: 'practice', view: 'practice' },
+  { id: 'practice', action: 'drill', press: true },
   { id: 'resources', view: 'hubShop' },
   { id: 'morale', view: 'roster' },
-  { id: 'challenge', action: 'inbox' },
+  { id: 'challenge', action: 'inbox', press: true },
   { id: 'decisions', view: 'game' },
   { id: 'title', view: 'bracket' },
 ];
+// The topic chapter's first screen is Tryouts: the eight parts stand beside it as plates, and "Back to the topic"
+// lands there from any screen, dialog or drill the chapter opened (TOPIC_BACK: the chapter and its screen).
+const TOPIC_STEP = CHAPTERS.findIndex(c => c.id === 'topic');
+export const TOPIC_HOME = CHAPTERS[TOPIC_STEP].view;
+export const TOPIC_BACK = { step: TOPIC_STEP, view: TOPIC_HOME };
+/** How a part's plate shows: 'here' (the screen the chapter stands on), 'press' (the talk opens it) or 'point'. */
+export const plateState = p => (p.view === TOPIC_HOME ? 'here' : p.press ? 'press' : 'point');
+/** Where the topic chapter is: 'home' (Tryouts, with the plates), 'away' (any other screen: the guide shows the way
+ *  back), or null in another chapter. */
+export const topicPlace = (chapterId, view) =>
+  chapterId !== 'topic' ? null : view === TOPIC_HOME ? 'home' : 'away';
+/** The part whose screen `view` is, for the guide to name while it is open; null at home and on any other screen. */
+export const topicPart = view => (view === TOPIC_HOME ? null : (TOPIC.find(p => p.view === view) ?? null));
 
 const two = n => String(n).padStart(2, '0');
 /** The talk clock for `ms` since it started: "m:ss", and its phase: ok, warn (from the 6:00 warning) or over (7:00). */
@@ -70,6 +85,39 @@ export function playToEnd(s) {
   E.playTo(s, s.schedule.length);
   return s.finished ? (s.champion ? 'champion' : 'out') : null;
 }
+
+/** The demo coach has talked to the press (as E.demoPrep settles it before each game the demo plays): no press room
+ *  waits on Home or over the topic's pages. Returns whether there was one to settle. It costs and writes nothing. */
+export function settlePress(s) {
+  if (!E.pressPending(s)) return false;
+  s.press = { week: s.week, questions: [], done: true };
+  return true;
+}
+/* The topic chapter's unexpected challenge. Opening it puts the demo's event in the inbox, unless the game has one
+   waiting there already (then that one shows, and is the game's own). Closing the inbox without an answer takes the
+   demo's event back, so nothing stays pending: practice is not blocked and no page's way forward becomes "Open the
+   inbox". An answer is the real game's (events.js resolveEvent): it clears the inbox itself and its effects stay.
+   challengeOpened returns what challengeClosed needs; challengeClosed returns whether it took the event back. */
+export function challengeOpened(s) {
+  if (s.pendingEvent) return { mine: null, was: s.pendingEvent };
+  const was = s.pendingEvent;
+  s.pendingEvent = demoEvent(s);
+  return { mine: s.pendingEvent, was };
+}
+export function challengeClosed(s, held) {
+  if (!held?.mine || s.pendingEvent !== held.mine) return false;
+  s.pendingEvent = held.was;
+  return true;
+}
+/* The topic chapter's drill, finished: what its end screen says. The real rule is that a win unlocks the practice
+   session and the team then trains (screens/prep.js); the demo's drill is not part of a week, so nothing is trained
+   and the end says what a win does in a real week. `r` is the drill's own result ({ passed, made, total }). */
+export const drillVerdict = r => ({
+  tone: r.passed ? 'pass' : 'fail',
+  badge: r.passed ? 'demo.drill.wonBadge' : 'demo.drill.missedBadge',
+  words: r.passed ? 'demo.drill.won' : 'demo.drill.missed',
+  params: { made: r.made, total: r.total },
+});
 
 /** The talk clock from the moment the presenter started it (`start`, ms), or 'idle' at 0:00 until then: the demo is
  *  loaded in the silent set-up, and the talk is timed from its first word. */
@@ -134,11 +182,11 @@ export function guideToggled(picks, live) {
 export const guideSeen = (picks, live) =>
   live || picks.livePick == null ? picks : { ...picks, livePick: null };
 // What the compact guide shows under the title: the close finish's next action while its game is on screen ('next'),
-// else the chapter's own buttons (Help, the close quarter, the jumps, the live toggles: 'actions'), else nothing
-// ('none'; the topic's eight links are the full guide's).
+// else the chapter's own buttons (Help, the close quarter, the jumps, the live toggles, and in the topic chapter away
+// from Tryouts the way back to it: 'actions'), else nothing ('none'; on Tryouts the topic's plates are the guide).
 const COMPACT_ACTIONS = ['rules', 'close', 'outcomes', 'access'];
-export const compactBody = (id, closeOnScreen) =>
-  closeOnScreen ? 'next' : COMPACT_ACTIONS.includes(id) ? 'actions' : 'none';
+export const compactBody = (id, closeOnScreen, place = null) =>
+  closeOnScreen ? 'next' : COMPACT_ACTIONS.includes(id) || place === 'away' ? 'actions' : 'none';
 
 // ---- The close finish (chapter 4) ----
 //

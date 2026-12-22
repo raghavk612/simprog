@@ -12,15 +12,24 @@ import { btn, html, esc, hintJ } from './markup.js';
 import { noteWeek } from './screens/results.js';
 import { resetFast, simFast, dropHeldResult } from './playback.js';
 import { actionLabel } from './views/advice.js';
-import { showEvent } from './postgame.js';
+import {
+  platesHtml,
+  topicBackHtml,
+  openTopicDrill,
+  openTopicChallenge,
+  closeTopicDialog,
+} from './demoTopic.js';
 import { getA11y, setA11y, reloadA11y } from '../settings.js';
 import { demoClose as closeGame, clockText, liveClock, DEMO_KEYS } from './fastsim.js';
 import {
   CHAPTERS,
   TOPIC,
+  TOPIC_BACK,
+  topicPlace,
+  topicPart,
+  settlePress,
   clockState,
   slotText,
-  demoEvent,
   playToEnd,
   a11yToggle,
   a11yPressed,
@@ -50,6 +59,9 @@ import {
 // court's controls and the sideline (css/demo.css), and full elsewhere; G, or its own button, changes it. While the demo
 // is on, <html> carries `demo-on` (the live game's larger type, css/demo.full.css) and `data-demo-guide` (the guide's
 // form: compact, full or hidden).
+// The topic chapter stands on Tryouts with the topic's eight parts as plates in the guide, which there is a column
+// beside the page (css/demo.full.css) or a phone's sheet; demoTopic.js draws the plates and opens the drill and the
+// inbox, and from anywhere else in the chapter the guide's "Back to the topic" lands on Tryouts again.
 const DEMOKEY = 'kangs-demo-season-v1';
 const at = id => CHAPTERS.findIndex(c => c.id === id);
 export let demo = null;
@@ -73,12 +85,14 @@ function putBackA11y() {
 }
 putBackA11y();
 
-// The demo season, fresh: the same save every time.
+// The demo season, fresh: the same save every time. Its coach has talked to the press, so no press room waits on Home
+// or over the topic's pages (demoPlan.js settlePress: what E.demoPrep does before each game the demo plays).
 function freshSeason() {
   setState(E.demoSeason(data));
   try {
     E.autoLineup(state);
   } catch {}
+  settlePress(state);
   ui.auto = false;
   resetFast();
   dropHeldResult();
@@ -251,21 +265,33 @@ function landClose() {
   // what was still on screen from before the landing is set aside once the page has gone live (toast.js): let it go
   setTimeout(() => demo && dropHeldToasts(), 0);
 }
-// The topic chapter's links: a part's screen, or the coach's inbox with an unexpected challenge (demoPlan.js demoEvent).
+// The topic chapter's plates: a part's screen, the three-point drill, or the coach's inbox with an unexpected challenge
+// (demoTopic.js). Tryouts' own plate is the screen the chapter stands on.
 export function demoTopic(id) {
   const p = TOPIC.find(x => x.id === id);
   if (!demo || !p || modal.open) return;
   if (p.view) {
-    go(p.view);
+    if (view !== p.view) go(p.view);
+    return;
+  }
+  if (p.action === 'drill') {
+    openTopicDrill();
     return;
   }
   if (gameInProgress() || state.finished) {
     notify(t('demo.busy'), { type: 'error' });
     return;
   }
-  state.pendingEvent ??= demoEvent(state);
-  save();
-  showEvent();
+  openTopicChallenge();
+}
+// One press back to the topic chapter on Tryouts, with its plates: from a part's screen, the drill (wherever its shot
+// is) or the inbox.
+export function demoTopicBack() {
+  if (!demo) return;
+  closeTopicDialog();
+  const moved = demo.step !== TOPIC_BACK.step || view !== TOPIC_BACK.view;
+  demo.step = TOPIC_BACK.step;
+  if (moved) go(TOPIC_BACK.view);
 }
 // The accessibility chapter's live toggles: the real settings, so Settings shows the same and a second press undoes it.
 export function demoA11y(kind) {
@@ -281,7 +307,7 @@ export function demoA11y(kind) {
 // season stands (instead of the press room and Home). Returns true when it took over (postgame.js postGame).
 export function demoAfterResult() {
   if (!demo || CHAPTERS[demo.step].id !== 'outcomes' || !state || state.finished) return false;
-  if (E.pressPending(state)) state.press = { week: state.week, questions: [], done: true };
+  settlePress(state);
   save();
   go('bracket');
   return true;
@@ -504,16 +530,12 @@ function clearGuideMarks() {
   root.style.removeProperty(DOCK_HEIGHT);
 }
 const pressed = on => `aria-pressed="${on}"`;
+// Where the topic chapter is: 'home' on Tryouts, 'away' on any other screen, null in another chapter.
+const topicNow = () => topicPlace(CHAPTERS[demo.step].id, view);
 // What a chapter adds under its words.
 function extras(id) {
   const a = getA11y();
-  if (id === 'topic')
-    return html`<ul class="demo-topic">
-        ${TOPIC.map(
-          p =>
-            `<li>${btn(esc(t(`demo.topic.${p.id}`)), 'demo-topic', 'text-button', `data-id="${p.id}"`)}</li>`,
-        ).join('')}
-      </ul>`;
+  if (id === 'topic') return topicNow() === 'away' ? topicBackHtml() : '';
   const row = inner => `<div class="demo-actions">${inner}</div>`;
   if (id === 'rules')
     return row(btn(`${esc(t('top.help'))} · H`, 'rules', 'secondary small', 'aria-keyshortcuts="H"'));
@@ -546,9 +568,15 @@ const clockHtml = c => html`
   <button class="demo-clock" data-action="demo-clock" data-phase="${c.phase}" aria-label="${esc(t('demo.clock'))}">
     <span class="demo-clock-time">${c.text}</span><span class="demo-clock-note">${esc(c.note)}</span>
   </button>`;
-const navHtml = (i, last) =>
+// Back and Next. Next is the guide's way forward, but for the topic chapter away from Tryouts, where the way forward
+// is back to the topic (`quiet`).
+const navHtml = (i, last, quiet = false) =>
   btn(esc(t('demo.back')), 'demo-back', 'secondary small', i ? '' : 'disabled') +
-  btn(esc(last ? t('demo.finish') : t('demo.next')), last ? 'demo-exit' : 'demo-next', 'primary small');
+  btn(
+    esc(last ? t('demo.finish') : t('demo.next')),
+    last ? 'demo-exit' : 'demo-next',
+    `${quiet ? 'secondary' : 'primary'} small`,
+  );
 // The size toggle names the form it changes to: a text button at the full guide's foot, and in the compact guide's
 // head a small button with the same name.
 const SIZE_KEY = 'G',
@@ -568,58 +596,86 @@ function compactHtml(i) {
   const total = CHAPTERS.length,
     id = CHAPTERS[i].id,
     onScreen = closeOnScreen(),
-    body = compactBody(id, onScreen);
+    place = topicNow(),
+    body = compactBody(id, onScreen, place);
   return html`
     <div class="demo-head">
       <h3><span class="demo-n">${i + 1}/${total}</span> ${esc(chapterTitle(i))}</h3>
       ${clockHtml(clockParts())} ${sizeButton('compact')}
     </div>
     ${body === 'next' ? nextActionHtml(stepNow()) : body === 'actions' ? extras(id) : ''}
-    <div class="demo-nav">${navHtml(i, i === total - 1)}</div>
+    <div class="demo-nav">${navHtml(i, i === total - 1, place === 'away')}</div>
     ${onScreen ? decisionHtml(notes().facts) : ''}`;
 }
+const chaptersHtml = i => html`
+  <nav class="demo-chapters" aria-label="${esc(t('demo.chapters'))}">
+    ${CHAPTERS.map(
+      (_, n) =>
+        `<button class="demo-chapter" data-action="demo-go" data-step="${n}" aria-label="${esc(t('demo.chapter', { n: n + 1, title: chapterTitle(n) }))}" title="${esc(chapterTitle(n))}" ${n === i ? 'aria-current="step"' : ''}>${n + 1}</button>`,
+    ).join('')}
+  </nav>`;
+const footHtml = () => html`
+  <div class="demo-foot">
+    ${sizeButton('full')}
+    ${btn(esc(t('demo.restart')), 'demo-restart', 'text-button')}
+    ${btn(esc(t('demo.hide')), 'demo-hide', 'text-button')}
+    ${btn(esc(t('demo.exit')), 'demo-exit', 'text-button')}
+  </div>`;
 function fullHtml(i) {
   const total = CHAPTERS.length,
     id = CHAPTERS[i].id,
+    place = topicNow(),
+    part = place === 'away' ? topicPart(view) : null,
     // the close finish with its game on screen: the next action and what the timeout changed, in the words' place
-    close = closeOnScreen() ? nextActionHtml(stepNow()) + decisionHtml(notes().facts) : '';
+    close = closeOnScreen() ? nextActionHtml(stepNow()) + decisionHtml(notes().facts) : '',
+    // the topic chapter on a part's screen: the part's name
+    words = part ? t(`demo.topic.${part.id}`) : t(`demo.ch.${id}.body`);
   return html`
     <div class="demo-head">
       <span class="eyebrow">${esc(t('demo.kicker', { n: i + 1, total, time: slotText(i) }))}</span>
       ${clockHtml(clockParts())}
     </div>
     <h3>${esc(chapterTitle(i))}</h3>
-    ${close || `<p>${esc(t(`demo.ch.${id}.body`))}</p>`}
+    ${close || `<p>${esc(words)}</p>`}
     ${extras(id)}
-    <nav class="demo-chapters" aria-label="${esc(t('demo.chapters'))}">
-      ${CHAPTERS.map(
-        (_, n) =>
-          `<button class="demo-chapter" data-action="demo-go" data-step="${n}" aria-label="${esc(t('demo.chapter', { n: n + 1, title: chapterTitle(n) }))}" title="${esc(chapterTitle(n))}" ${n === i ? 'aria-current="step"' : ''}>${n + 1}</button>`,
-      ).join('')}
-    </nav>
-    <div class="demo-nav">${navHtml(i, i === total - 1)}</div>
-    <div class="demo-foot">
-      ${sizeButton('full')}
-      ${btn(esc(t('demo.restart')), 'demo-restart', 'text-button')}
-      ${btn(esc(t('demo.hide')), 'demo-hide', 'text-button')}
-      ${btn(esc(t('demo.exit')), 'demo-exit', 'text-button')}
-    </div>`;
+    ${chaptersHtml(i)}
+    <div class="demo-nav">${navHtml(i, i === total - 1, place === 'away')}</div>
+    ${footHtml()}`;
+}
+// The topic chapter on Tryouts: the chapter's number and title (the title alone is the heading, as in the full guide)
+// and the talk clock, the eight plates, Back and Next; the full guide adds the chapter numbers and its foot, the
+// compact one keeps its size toggle in the head.
+function boardHtml(i, mode) {
+  const full = mode === 'full';
+  return html`
+    <div class="demo-head">
+      <span class="demo-n">${i + 1}/${CHAPTERS.length}</span>
+      <h3>${esc(chapterTitle(i))}</h3>
+      ${clockHtml(clockParts())} ${full ? '' : sizeButton('compact')}
+    </div>
+    ${platesHtml()}
+    ${full ? chaptersHtml(i) : ''}
+    <div class="demo-nav">${navHtml(i, false)}</div>
+    ${full ? footHtml() : ''}`;
 }
 export function renderDemoGuide() {
   const el = document.createElement('div'),
     live = isLive();
   demo.size = guideSeen(demo.size, live);
-  const mode = guideMode({ live, ...demo.size });
+  const mode = guideMode({ live, ...demo.size }),
+    board = !demo.hidden && !live && topicNow() === 'home';
   document.documentElement.dataset.demoGuide = demo.hidden ? 'hidden' : mode;
-  el.className = `tutorial demo-guide ${demo.hidden ? 'collapsed' : mode}`;
+  el.className = `tutorial demo-guide ${demo.hidden ? 'collapsed' : mode}${board ? ' board' : ''}`;
   el.dataset.step = demo.step; // the chapter it is on, in every form
   el.setAttribute('role', 'region');
   el.setAttribute('aria-label', t('demo.label'));
   el.innerHTML = demo.hidden
     ? btn(t('demo.show'), 'demo-show', 'primary small')
-    : mode === 'compact'
-      ? compactHtml(demo.step)
-      : fullHtml(demo.step);
+    : board
+      ? boardHtml(demo.step, mode)
+      : mode === 'compact'
+        ? compactHtml(demo.step)
+        : fullHtml(demo.step);
   placeGuide(el, live && (demo.hidden || mode === 'compact'));
   if (!demo.hidden) queueMicrotask(refreshNext); // once the redraw has opened the drawers again
 }

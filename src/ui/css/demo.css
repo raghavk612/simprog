@@ -13,7 +13,13 @@
    - narrower, it stands under that band at the left edge, where the full guide stood, a third of its height;
    - on a phone it is a strip in the page's flow between the court and the sideline. The court gives up the strip's
      height (--demo-dock-h, measured by demo.js), so the sideline's controls stay where they were, and nothing is
-     covered at any scroll position. */
+     covered at any scroll position.
+
+   The topic chapter on Tryouts (.board, demoTopic.js): the topic's eight parts as plates, read from across a table.
+   A plate is the part in large type over the screen it opens, with an icon; the two the talk opens carry a gold edge
+   and the word "Open", and Tryouts' own is the selected one. Here they are two to a row, in the guide's card or a
+   phone's sheet; on a laptop the guide is a column beside the page, one plate to a row (demo.full.css). Over the
+   drill the chapter opens, one line ties it to the topic and says how to shoot (.demo-drill). */
 .demo-guide.compact {
   width: 320px;
   padding: 10px 12px;
@@ -147,7 +153,7 @@
     gap: 4px 10px;
     padding: 6px 12px;
   }
-  .tutorial.demo-guide.compact > :is(.demo-head, .demo-decision) {
+  .tutorial.demo-guide.compact > :is(.demo-head, .demo-decision, .demo-plates) {
     grid-column: 1 / -1;
   }
   .tutorial.demo-guide.compact > :is(.demo-next-action, .demo-actions) {
@@ -222,4 +228,189 @@
     /* "Why that shot?" opens 524px tall from the court's top: the court never ends above it */
     min-height: 530px;
   }
+}
+
+/* ---- The topic chapter's plates ---- */
+.demo-guide.board .demo-head {
+  gap: 6px;
+}
+.demo-guide.board .demo-n {
+  flex: none;
+  margin: 0;
+}
+.demo-guide.board h3 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.2;
+}
+.demo-guide.board .demo-clock {
+  flex: none;
+}
+.demo-guide.board .demo-clock[data-phase='idle'] .demo-clock-note {
+  display: none;
+}
+.demo-plates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0;
+}
+.demo-plate {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 8px;
+  min-height: 52px;
+  padding: 6px 8px;
+  border: 1px solid var(--line-2);
+  border-left-width: 4px;
+  border-radius: 4px;
+  background: var(--panel-2);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--t-hover);
+}
+.demo-plate:hover {
+  background: var(--panel-3);
+}
+.dp-icon {
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+}
+.dp-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dp-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.dp-head {
+  font: 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.01em;
+  overflow-wrap: break-word;
+}
+.dp-where {
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.2;
+}
+.dp-chip {
+  grid-column: 2;
+  justify-self: start;
+  padding: 0 6px;
+  border: 1px solid var(--score);
+  border-radius: 3px;
+  color: var(--ink);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.5 var(--display);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+/* the two the talk opens */
+.demo-plate[data-plate='press'] {
+  border-color: var(--score);
+  background: var(--warn-soft);
+}
+.demo-plate[data-plate='press'] .dp-icon {
+  color: var(--ink);
+}
+.demo-plate[data-plate='press']:hover {
+  box-shadow: inset 0 0 0 1px var(--score);
+}
+/* the screen the chapter stands on */
+.demo-plate[data-plate='here'] {
+  border-color: var(--selected-line);
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+  cursor: default;
+}
+.demo-plate[data-plate='here'] .dp-chip {
+  border-color: var(--selected-line);
+}
+
+/* ---- The topic chapter's drill: one line over it, and the way back ---- */
+.demo-drill-top {
+  flex-wrap: nowrap;
+  gap: 14px;
+  padding: 0 54px 8px 0;
+}
+/* the line's second row of words is made up for here, so the drill is as tall as in a week's practice */
+.demo-drill .drill-head {
+  margin: 4px 0 8px;
+}
+.demo-drill-line {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  padding-left: 10px;
+  border-left: 3px solid var(--score);
+}
+.modal-content .demo-drill-line p {
+  flex: 1 1 320px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.35;
+}
+.demo-drill-line b {
+  color: var(--ink);
+  font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+}
+.demo-drill-top > [data-action='demo-topic-back'] {
+  flex: none;
+}
+.demo-drill .drill-result [data-action='demo-topic-back'] {
+  margin-top: 6px;
+}
+@media (max-width: 760px) {
+  /* a phone's sheet holds the eight plates and stays under two thirds of the screen: Tryouts shows over it */
+  .demo-guide.board:not(.collapsed) {
+    max-height: 62vh;
+  }
+  .demo-plate {
+    min-height: 48px;
+    padding: 4px 6px;
+    gap: 1px 6px;
+  }
+  .dp-head {
+    font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+  }
+  .dp-where {
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  }
+  .demo-drill-top {
+    flex-wrap: wrap;
+    padding-right: 0;
+  }
+  .demo-drill-line {
+    flex-basis: 100%;
+    margin-right: 46px; /* the dialog's × */
+  }
+  .modal-content .demo-drill-line p {
+    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  }
+  .demo-drill-line b {
+    font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  }
+  .demo-drill-top > [data-action='demo-topic-back'] {
+    min-height: 44px;
+  }
+}
+/* A two-finger scroll over the drill moves nothing behind it: Tryouts is where it was when the drill closes. */
+:root:has(#modal[open] .demo-drill) {
+  overflow: hidden;
 }

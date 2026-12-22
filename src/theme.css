@@ -795,8 +795,8 @@ body[data-view='home'] #arena.home-arena {
   }
 }
 
-/* The judge demo guide's head (chapter and its slot in the talk, then the talk clock), the topic's links and the
-   chapter numbers (demo.js). The clock is quiet until the judges' one-minute warning: amber from 6:00, red from 7:00. */
+/* The judge demo guide's head (chapter and its slot in the talk, then the talk clock) and the chapter numbers
+   (demo.js); the topic chapter's plates are in css/demo.css. The clock is quiet until the judges' one-minute warning: amber from 6:00, red from 7:00. */
 .demo-head {
   display: flex;
   align-items: center;
@@ -832,21 +832,6 @@ body[data-view='home'] #arena.home-arena {
 }
 .demo-clock-note {
   font-weight: 700;
-}
-.demo-guide .demo-topic {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px 12px;
-  margin: 0 0 10px;
-  padding: 0;
-  list-style: none;
-}
-.demo-topic .text-button {
-  min-height: 28px;
-  color: var(--ink);
-  padding: 2px 0;
-  text-align: left;
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
 }
 .demo-actions [aria-pressed='true'] {
   background: var(--selected-bg);
