@@ -29,6 +29,7 @@ import {
   endText,
 } from './demoOutcome.js';
 import { qaHtml, qaBackHtml, openQaDrill, openQaBox } from './demoQa.js';
+import { startReady, stopReady, readyHtml, useLevel } from './demoReady.js';
 import { getA11y, setA11y, reloadA11y } from '../settings.js';
 import { demoClose as closeGame, clockText, liveClock, DEMO_KEYS } from './fastsim.js';
 import {
@@ -80,6 +81,8 @@ import {
 // The outcomes chapter shows one next action too (demoOutcome.js: the game's result with its shot chart, the season's
 // end, the banner in the gym, and the season without the title), and the last chapter a Q&A list (demoQa.js). The last
 // chapter never leaves the demo: its season stays on screen for questions, and Exit is in the guide's foot.
+// The set-up preloads what the talk shows and the guide's Ready check says whether it is ready (demoReady.js): open in
+// chapter 1 until the talk clock starts, and one press away later at the foot of the full guide.
 // The guide's one forward button has the demo's own look (css/demo.css .demo-way), never the purple of the page's own
 // way forward (demoPlan.js guideWay says which button it is).
 const DEMOKEY = 'kangs-demo-season-v1';
@@ -138,11 +141,13 @@ export function enterDemo() {
     out: null, // what the outcomes chapter keeps about the season (demoOutcome.js freshOutcome)
     aside: null, // the demo's own season while the other seeded one is on screen (demoOutcome.js demoOther)
     size: { pick: null, livePick: null }, // the presenter's choice of the guide's size (demoPlan.js guideMode)
+    ready: null, // the Ready check opened (true) or closed (false) by its button; null: open in the set-up only
   };
   document.documentElement.classList.add(DEMO_CLASS);
   stopLessons();
   freshSeason();
   startTicker();
+  startReady(); // before the guide is first drawn, which shows its check
   go(CHAPTERS[0].view);
   notify(t('demo.entered', { w: state.wins, l: state.losses }), {
     type: 'success',
@@ -151,6 +156,7 @@ export function enterDemo() {
 }
 export function leaveDemo() {
   demo = null;
+  stopReady();
   clearGuideMarks();
   putBackA11y();
   clearInterval(ticker);
@@ -535,6 +541,17 @@ function startTicker() {
   clearInterval(ticker);
   ticker = setInterval(tick, 1000);
 }
+// The Ready check: shown in the set-up (chapter 1 before the talk clock starts) until its button says otherwise.
+const readyShown = i => demo.ready ?? (i === 0 && demo.clockStart === null);
+export function demoReady() {
+  if (!demo) return;
+  demo.ready = !readyShown(demo.step);
+  render();
+}
+// Its suggested lower graphics level, applied (demoReady.js useLevel sets the player's own settings aside first).
+export function demoReadyUse(level) {
+  if (demo) useLevel(level);
+}
 // Hide or show the demo card.
 export function showDemoGuide(show) {
   demo.hidden = !show;
@@ -690,9 +707,10 @@ const chaptersHtml = i => html`
         `<button class="demo-chapter" data-action="demo-go" data-step="${n}" aria-label="${esc(t('demo.chapter', { n: n + 1, title: chapterTitle(n) }))}" title="${esc(chapterTitle(n))}" ${n === i ? 'aria-current="step"' : ''}>${n + 1}</button>`,
     ).join('')}
   </nav>`;
-const footHtml = () => html`
+const footHtml = i => html`
   <div class="demo-foot">
     ${sizeButton('full')}
+    ${btn(esc(t('demo.ready.title')), 'demo-ready', 'text-button', `aria-expanded="${readyShown(i)}"`)}
     ${btn(esc(t('demo.restart')), 'demo-restart', 'text-button')}
     ${btn(esc(t('demo.hide')), 'demo-hide', 'text-button')}
     ${btn(esc(t('demo.exit')), 'demo-exit', 'text-button')}
@@ -722,10 +740,9 @@ function fullHtml(i) {
     </div>
     <h3>${esc(chapterTitle(i))}</h3>
     ${own || `<p>${esc(words)}</p>`}
-    ${extras(id)}
-    ${chaptersHtml(i)}
+    ${extras(id)} ${readyShown(i) ? readyHtml() : ''} ${chaptersHtml(i)}
     <div class="demo-nav">${navHtml(i)}</div>
-    ${footHtml()}`;
+    ${footHtml(i)}`;
 }
 // The topic chapter on Tryouts: the chapter's number and title (the title alone is the heading, as in the full guide)
 // and the talk clock, the eight plates, Back and Next; the full guide adds the chapter numbers and its foot under
@@ -741,7 +758,7 @@ function boardHtml(i, mode) {
     </div>
     ${platesHtml()}
     <div class="demo-nav">${navHtml(i)}</div>
-    ${full ? chaptersHtml(i) + footHtml() : ''}`;
+    ${full ? chaptersHtml(i) + footHtml(i) : ''}`;
 }
 export function renderDemoGuide() {
   const el = document.createElement('div'),

@@ -476,3 +476,63 @@
 :root:has(#modal[open] .demo-drill) {
   overflow: hidden;
 }
+
+/* The Ready check (demoReady.js), in the full guide during the set-up and from its foot later: its state, then one
+   quiet row each with a mark for its tone (✓ ok, … waiting, ! check it, i for information), and a secondary button
+   when a lower graphics level is suggested. Tight, so the guide grows by a few lines only. */
+.demo-ready {
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--line-2);
+  background: var(--panel-2);
+}
+.demo-ready[data-state='ready'],
+.demo-ready[data-state='online'] {
+  border-left-color: var(--good-solid);
+}
+.demo-ready[data-state='check'] {
+  border-left-color: var(--score);
+}
+.demo-ready-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+.demo-ready-state {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  color: var(--ink);
+}
+.demo-ready ul {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.demo-ready li {
+  display: flex;
+  gap: 6px;
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+.demo-ready-mark {
+  flex: none;
+  width: 1.1em;
+  font-weight: 700;
+  text-align: center;
+}
+.demo-ready li[data-tone='ok'] .demo-ready-mark {
+  color: var(--good);
+}
+.demo-ready li[data-tone='warn'] {
+  color: var(--ink);
+}
+.demo-ready li[data-tone='warn'] .demo-ready-mark {
+  color: var(--score);
+}
+.demo-ready .secondary {
+  margin-top: 6px;
+}

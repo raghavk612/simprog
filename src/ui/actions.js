@@ -41,6 +41,8 @@ import {
   restartClock,
   showDemoGuide,
   demoSize,
+  demoReady,
+  demoReadyUse,
 } from './demo.js';
 import { demoOutcome, demoOther, demoOtherBack } from './demoOutcome.js';
 import {
@@ -196,6 +198,8 @@ const ACTIONS = {
   'demo-hide': click(() => showDemoGuide(false)),
   'demo-show': click(() => showDemoGuide(true)),
   'demo-size': click(() => demoSize()),
+  'demo-ready': click(() => demoReady()),
+  'demo-ready-use': click(el => demoReadyUse(el.dataset.level)),
   'demo-jump': click(() => demoJump()),
   'demo-close': click(() => demoClose()),
   'demo-go': click(el => demoGo(+el.dataset.step)),
