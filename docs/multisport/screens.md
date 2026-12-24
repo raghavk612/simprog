@@ -93,6 +93,9 @@ chart, hidden, help) is football's, and a sport that plugs in brings the same bl
 - Home's and the hubs' panels and Prep's cards show football's own picture, a shared one with nothing of basketball
   in it, or none (`art`); football has no art of its own for the panels yet. The Locker room's and Staff's rooms,
   Staff's cards and Gear's items are still basketball's art.
+- The skill tree is hidden for football, not mapped to its attributes as `plan.md` T5 asks (recorded there, for
+  the controller to accept): a sport's tree needs a `skills` key here (moves with a cost, a prerequisite and a boost
+  to one of its `ATTRS`, read by `skillsView`) and the season layer adding the learned boosts to the engine's player.
 - Help's guide is basketball's (it says so for another sport); the title's Judge demo plate stays and says the demo
   is a basketball season.
 - The depth chart is drawn by the sport (the best who may play); a coach cannot pin a player to a slot yet. The
