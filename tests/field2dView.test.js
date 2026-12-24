@@ -203,3 +203,24 @@ test('onPresentation is called as a play starts, resolves and is done, as the gy
   assert.equal(view.live.textContent, '', 'nor is the last play of a simmed stretch');
   view.destroy();
 });
+
+test('the situation the page set is kept through an event with no place on the field, and dropped by the next play', () => {
+  const page = fakePage(),
+    view = makeView(page),
+    told = { phase: 'scrimmage', side: 'home', down: 1, toGo: 20, yardLine: 41, goal: false },
+    cells = () => view.el.childNodes[1].children.map(c => c.lastChild.textContent);
+  view.reset(events.slice(0, 3));
+  view.situation = told;
+  const before = { lines: view.snapshot().lines, cells: cells() };
+  assert.deepEqual(before.lines, { scrimmage: 41, gain: 61 });
+  view.play({ ...whistle(3, events[2].score), kind: 'timeout', side: 'home' });
+  assert.deepEqual(view.snapshot().lines, before.lines, 'while the timeout is played');
+  assert.deepEqual(cells(), before.cells);
+  page.run();
+  assert.deepEqual(view.snapshot().lines, before.lines, 'and after it');
+  assert.deepEqual(cells(), before.cells);
+  assert.deepEqual(view.situation, told);
+  view.play({ ...events[3], n: 4 });
+  assert.equal(view.situation, null, 'a play on the field starts from its own snap');
+  view.destroy();
+});

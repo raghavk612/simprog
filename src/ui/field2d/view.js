@@ -19,7 +19,8 @@
 //                           the play being drawn to its end and drops the ones waiting. Neither tells the page or the
 //                           live region anything: the page knows what it did
 //   view.situation          the real down, distance and spot at rest ({ phase, side, down, toGo, yardLine }), when the
-//                           page knows better than the event; forgotten when the next play starts
+//                           page knows better than the event; forgotten when the next play on the field starts (an
+//                           event with no place on it, a timeout, keeps it)
 //   view.destroy()
 //
 // The view owns time, the DOM and accessibility; the renderer (football.js, soccer.js) owns the drawing. The canvas
@@ -197,7 +198,8 @@ export function createFieldView(host, renderer, opts = {}) {
       fade: at ? at.fade : 1,
       sinceResolved: current ? Math.max(0, current.elapsed - current.tl.resolveAt) : Infinity,
       reduced: current ? current.tl.reduced : isReduced(),
-      situation: current ? null : situation,
+      // a play on the field shows its own snap; at rest, or during a timeout, the situation the page knows
+      situation: current && onField(current.event) ? null : situation,
     };
   }
 
@@ -275,7 +277,7 @@ export function createFieldView(host, renderer, opts = {}) {
     queue = rest;
     history = [...history, event];
     model = renderer.model(history, startScore);
-    situation = null;
+    if (onField(event)) situation = null;
     const plan = renderer.plan(event);
     current = {
       event,

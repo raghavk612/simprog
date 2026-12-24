@@ -163,7 +163,7 @@ do); an event on the field must have `side` `'home'` or `'away'`, or `play()` th
 event by the plain rules (`driveChart.js` `nextSituation`: a first down is ten yards or the goal line; a touchback and
 a missed field goal come out to the 20). The engine knows better (a penalty enforced after the play, a spot foul), so
 the live page should set `view.situation` from the match after each play when it can. It is forgotten when the next
-play starts.
+play on the field starts; an event with no place on the field (a timeout) keeps it.
 
 Rules the numbers come from (`geometry.js` `FOOTBALL_FIELD`): NFHS Rule 1-2 (hash marks 53 ft 4 in from each
 sideline), Rule 1-5 (posts 23 ft 4 in apart on the end line), 6-1-1 (kickoff from the 40), 8-3-1 (the try from the 3),
