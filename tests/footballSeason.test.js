@@ -420,6 +420,23 @@ test('a short roster forfeits at kickoff: 0–1, no match, and the results dialo
   assert.ok(F.validSave(roundTrip(s)));
 });
 
+test('a one-game energy edge that tires the team under eleven forfeits at kickoff instead of throwing', () => {
+  const s = season('standard', 5);
+  for (const p of s.players) p.energy = 16; // every player just over the line (engine.js eligible: 15)
+  E.addMods(s, { energy: -3 }); // a press answer's cost, applied at kickoff
+  assert.equal(F.match.team(s).players.length, s.players.length, 'everyone may play before kickoff');
+  const result = F.match.start(s);
+  assert.ok(result?.forfeit, 'a forfeit, not a throw');
+  assert.deepEqual([result.home, result.away, result.won], [0, 1, false]);
+  assert.equal(result.forfeit.eligible, 0);
+  assert.equal(s.match, null);
+  assert.deepEqual(s.lastGame, { week: 0, opp: s.schedule[0].opponent, forfeit: result.forfeit, won: false });
+  assert.deepEqual([s.losses, s.week, s.nextMods], [1, 1, null]);
+  assert.equal(s.log[0].k, 'forfeit');
+  assert.ok(!s.log.some(l => l.k === 'kickoff'), 'no kickoff was logged');
+  assert.ok(F.validSave(roundTrip(s)));
+});
+
 test('the sports’ saves never load as each other', () => {
   const football = season('standard', 5),
     basketball = E.createGame(kangs, 'Coach', 'standard', 5);

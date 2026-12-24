@@ -237,7 +237,8 @@ const moraleMark = s => {
  * Opens the week's game, as engine.js startMatch does: refused while the season is over, a game is on or the inbox
  * waits; the open break ends, a press room left pending costs its fans, the one-game modifiers are applied. Returns
  * what the sport needs to build its match ({ game, opp, home, kangs, rating, seed, playoff }), or { forfeit: result }
- * when too few may play (the game is then already settled as a forfeit).
+ * when too few may play, before the modifiers or once they are applied (the game is then already settled as a
+ * forfeit), so the sport's match always has the sport's minimum.
  */
 export function beginGame(s, spec) {
   if (s.finished) throw Error('This season is complete. Start a new season to play again.');
@@ -262,6 +263,9 @@ export function beginGame(s, spec) {
     s.fans = Math.max(E.FANS.floor, s.fans + (mods.fans || 0));
   }
   s.nextMods = null;
+  // the one-game edges can tire the team under the line (a press answer's energy): then too few may play after all
+  const tired = shortRoster(s, spec);
+  if (tired) return { forfeit: forfeitGame(s, spec, tired) };
   const g = s.schedule[s.week];
   E.random(s); // the game's own seed: the season's random state, moved on once
   E.log(s, `Kickoff vs ${g.opponent}.`, 'kickoff', { opp: g.opponent });
