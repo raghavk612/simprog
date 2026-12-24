@@ -9,8 +9,9 @@
 //   gain, endLine           the yards gained and where the ball was dead (100 is the opponent's goal line)
 //   via                     on a 'td', 'safety' or 'fumble': the play it came from ('run', 'pass' or 'sack')
 //   next { side, yardLine } the next snap. The path's last point is there: where the rules place the ball (after
-//                           a score, a touchback or an incompletion) the path ends with an `a: 'spot'` point
-//   possChange              the other team snaps next
+//                           a score, a touchback or an incompletion) the path ends with an `a: 'spot'` point. The
+//                           last play of a half or of the game has neither: no snap follows it
+//   possChange              the other team snaps next (with no next snap: the play itself gave the ball away)
 //   turnover                'int', 'fumble' or 'downs'
 //   scored { side, pts }    the points this event put on the board
 //   firstDown, touchback, onside   flags
@@ -405,6 +406,15 @@ function startOvertime(m, n) {
   m.timeouts = { home: RULES.overtime.timeouts, away: RULES.overtime.timeouts };
   startSeries(m, first, 100 - line);
 }
+/* The half, regulation or the game ends before another snap, so the last play's `next` and the ball placed for it
+   name a snap that will not come: they go. (The clock can run out between plays, so this is known only now.) */
+function noSnapAfter(m) {
+  const e = m.events.findLast(x => x.path || x.kind === 'period');
+  if (!e?.next) return;
+  delete e.next;
+  if (e.path.at(-1).a === 'spot') e.path.pop();
+  e.possChange = !!e.turnover || e.kind === 'punt' || e.kind === 'kickoff';
+}
 /* The whistle at the end of a period: the next quarter, half-time, overtime or the end of the game. */
 function endPeriod(m) {
   const { period } = m.clock,
@@ -412,6 +422,7 @@ function endPeriod(m) {
       push(m, { side: null, kind: 'period', period: kind, text: say(m, `period.${stem}`, params), ...extra }),
     level = m.score.home === m.score.away;
   m.clock.running = false;
+  if (period >= RULES.periods || period === 2) noSnapAfter(m);
   if (period >= RULES.periods && !level) {
     m.over = true;
     m.phase = 'over';

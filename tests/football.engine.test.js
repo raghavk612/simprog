@@ -141,7 +141,8 @@ test('every event: one record with the clock, the side, the score, the text and 
 });
 
 test('every path ends where the next snap is; downs and distance follow from the gain', () => {
-  let checked = 0;
+  let checked = 0,
+    ends = 0;
   for (let seed = 1; seed <= GAMES; seed++) {
     const { events } = played(seed);
     for (let i = 0; i < events.length; i++) {
@@ -150,7 +151,13 @@ test('every path ends where the next snap is; downs and distance follow from the
       let j = i + 1,
         newBall = false;
       for (; j < events.length && !events[j].path; j++) newBall ||= !!events[j].newBall;
-      if (j === events.length || newBall) continue;
+      if (j === events.length || newBall) {
+        // the half, regulation or the game ended before another snap: the play names no next snap
+        assert.equal(e.next, undefined, `seed ${seed} event ${i} (${e.kind}): a next snap that never comes`);
+        assert.notEqual(e.path.at(-1).a, 'spot', `seed ${seed} event ${i}: no ball placed for it`);
+        ends++;
+        continue;
+      }
       const n = events[j],
         last = e.path.at(-1);
       assert.equal(
@@ -171,6 +178,7 @@ test('every path ends where the next snap is; downs and distance follow from the
     }
   }
   assert.ok(checked > GAMES * 120, `${checked} pairs checked`);
+  assert.ok(ends >= GAMES * 2, `${ends} last plays of a half or a game`);
 });
 
 test('every chance adds up: p = base + the factors, and it is the number the play was decided by', () => {
