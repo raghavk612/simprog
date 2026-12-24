@@ -4588,7 +4588,7 @@ export default {
         },
       },
       provider: {
-        q: '{{name}} preparó los goles hoy (asistencias: {{n}}). ¿Qué tan importante es su visión?',
+        q: '{{name}} fue el asistidor del partido (asistencias: {{n}}). ¿Qué tan importante es su visión?',
         a: {
           praise: 'Elogiarlo',
           vision: 'Es el pase que entrenamos toda la semana',

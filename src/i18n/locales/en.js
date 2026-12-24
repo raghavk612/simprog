@@ -4363,7 +4363,7 @@ export default {
         },
       },
       provider: {
-        q: '{{name}} set up the goals today (assists: {{n}}). How important is his vision?',
+        q: '{{name}} turned provider today (assists: {{n}}). How important is his vision?',
         a: {
           praise: 'Praise him',
           vision: 'That’s the pass we drill all week',

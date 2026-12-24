@@ -4652,7 +4652,7 @@ export default {
         },
       },
       provider: {
-        q: '{{name}} a préparé les buts aujourd’hui (passes décisives : {{n}}). Quelle importance a sa vision du jeu ?',
+        q: '{{name}} a été le passeur du jour (passes décisives : {{n}}). Quelle importance a sa vision du jeu ?',
         a: {
           praise: 'Le féliciter',
           vision: 'C’est la passe qu’on travaille toute la semaine',

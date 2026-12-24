@@ -4605,7 +4605,7 @@ export default {
         },
       },
       provider: {
-        q: '{{name}} ha servito i gol oggi (assist: {{n}}). Quanto conta la sua visione di gioco?',
+        q: '{{name}} è stato il rifinitore di giornata (assist: {{n}}). Quanto conta la sua visione di gioco?',
         a: {
           praise: 'Lodarlo',
           vision: 'È il passaggio che proviamo tutta la settimana',
