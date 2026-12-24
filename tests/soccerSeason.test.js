@@ -284,7 +284,9 @@ test('a playoff match level after 80 minutes goes to golden-goal overtime, then 
     last.shots.every(shot => shot.from !== 'shootout'),
     'a kick from the mark is no shot of the match',
   );
-  assert.equal(kicks.finished && !kicks.champion, !last.won || kicks.week === kicks.schedule.length);
+  // beaten on kicks, the run is over; won, it goes on, unless it was the final and that is the title
+  const final = kicks.week === kicks.schedule.length;
+  assert.deepEqual([kicks.finished, kicks.champion], [!last.won || final, last.won && final]);
   assert.ok(K.validSave(kicks) && K.validSave(roundTrip(kicks)));
 
   const golden = seasonWhere('rookie', g => g.overtime > 0 && !g.shootout, true),

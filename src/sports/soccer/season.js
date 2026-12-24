@@ -330,9 +330,12 @@ function finish(s) {
 
 /* ---- the save's validator: soccer's part (the live match and the last game: saveCheck.js) ---- */
 
-/* A walk-on the inbox has just added has neither yet (adopt gives him both at the next kickoff). */
+/* A walk-on the inbox has just added has no position and no attributes yet (adopt gives him both at the next kickoff):
+   the shared layer's word for one is on him, never a name every object inherits. Everyone else's position is `pos`. */
 const validPlayer = p =>
-  (p.pos === undefined && p.attrs === undefined) || (RULES.positions.includes(p.pos) && attrsOk(p.attrs));
+  p.pos === undefined && p.attrs === undefined
+    ? !(p.position in {})
+    : RULES.positions.includes(p.pos) && p.position === p.pos && attrsOk(p.attrs);
 /* The eleven is derived (refresh: at kickoff and after every result), so between the two it may name a player the
    coach has since released: only its shape is checked. depthChart(s) draws it fresh. */
 const playerId = id => int(id, 0, 999);
@@ -381,8 +384,10 @@ export const SPEC = {
   forfeitScore: { us: 0, them: 1 },
   blowout: 4, // four goals
   gameEnergy: 8, // what a whole match costs, as basketball's does
-  /* About one player in four matches is hurt and misses the next: some fifteen play, so the chance each carries is
-     under basketball's (0.025, engine.js finish) for a like share of the squad. */
+  /* Some fifteen play, so the chance each carries is under basketball's (0.025, engine.js finish) for a like share of
+     the squad. With rested legs about one match in four hurts a player, who misses the next. The eleven is picked on
+     ability, so week after week its legs go under 45 and the chance is `tired`: over a season a coach who rests the
+     squad by its average alone has one hurt every other match. */
   injury: { base: 0.015, tired: 0.05, weeks: 2 },
   statKeys: STAT_KEYS,
   roster,

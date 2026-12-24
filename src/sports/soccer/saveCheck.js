@@ -40,7 +40,7 @@ const side = v => SIDES.includes(v);
 const both = ok => SIDES.every(ok);
 const enginePlayerOk = p =>
   obj(p) &&
-  (int(p.id, 0, 999) || text(p.id, 40)) &&
+  (int(p.id, 0, 999) || (text(p.id, 40) && !(p.id in {}))) && // his line of the box score is kept under it
   text(p.name, 80) &&
   num(p.number, 0, 99) &&
   RULES.positions.includes(p.pos) &&
@@ -55,10 +55,9 @@ const teamOk = team =>
   team.players.length >= RULES.minPlayers &&
   team.players.length <= RULES.rosterMax &&
   team.players.every(enginePlayerOk);
-/* The eleven: indexes into the team's players (null: nobody), nobody twice, a keeper and at least one more; and who is
-   off, pinned or waiting. How many more is not asked: a side can be short by the players sent off and, until its next
-   stoppage, by those cautioned with nobody to come on for them (subs.js). */
-const FEWEST_ON = 2;
+/* The eleven: indexes into the team's players (null: nobody), nobody twice, somebody at least; and who is off, pinned
+   or waiting. How many is not asked: a side can be short by the players sent off and, until its next stoppage, by those
+   cautioned with nobody to come on for them (subs.js). */
 function lineupOk(lineup, size) {
   const index = i => int(i, 0, size - 1),
     indexes = a => list(a, size, index);
@@ -66,7 +65,7 @@ function lineupOk(lineup, size) {
   const on = lineup.slots.filter(i => i !== null);
   return (
     on.every(index) &&
-    on.length >= FEWEST_ON &&
+    on.length > 0 &&
     new Set(on).size === on.length &&
     indexes(lineup.off) &&
     indexes(lineup.pinned) &&
@@ -118,10 +117,12 @@ function shootoutOk(s, m) {
     obj(s.taken) &&
     obj(s.order) &&
     obj(s.chance) &&
+    Math.abs(s.taken.home - s.taken.away) <= 1 && // the teams kick in turn
+    !(s.done && s.goals.home === s.goals.away) &&
     both(
       name =>
-        int(s.goals[name], 0, MOST_KICKS) &&
         int(s.taken[name], 0, MOST_KICKS) &&
+        int(s.goals[name], 0, s.taken[name]) &&
         Array.isArray(s.order[name]) &&
         s.order[name].length >= 1 &&
         s.order[name].length <= RULES.onField &&
@@ -147,13 +148,14 @@ const pointOk = p =>
   num(p.x, -OFF_PITCH, 100 + OFF_PITCH) &&
   num(p.y, -OFF_PITCH, 100 + OFF_PITCH) &&
   num(p.t, 0, 1000);
-/* A shot's chance: its parts are read apart, so each is a number (chance.js). */
+/* A shot's chance: its parts are read apart, so each is a number (chance.js). A part alone can be past 100 points
+   either way (a centre-back's shot at a fine keeper): only what they sum to is a probability. */
 const chanceOk = c =>
   obj(c) &&
   num(c.base, 0, 1) &&
   num(c.p, 0, 1) &&
   typeof c.made === 'boolean' &&
-  list(c.factors, 20, f => obj(f) && typeof f.key === 'string' && num(f.pp, -100, 100));
+  list(c.factors, 20, f => obj(f) && typeof f.key === 'string' && Number.isFinite(f.pp));
 /* An event is read again after a reload: the pitch draws its path, the shot map and the xG timeline add its shots up
    and the kicks from the mark are counted from it. Only a whistle belongs to neither side. */
 const eventOk = e =>
@@ -181,6 +183,14 @@ export const momentOk = e =>
   typeof e.kind === 'string' &&
   lineOk(e.text) &&
   countOk(e.score, MOST_GOALS);
+
+/* Where the match is, told in one voice: over in its last phase only, at the kicks only with a record of them, and a
+   playoff never over without a winner (season.js finish settles it as won or lost). */
+const level = m => m.score.home === m.score.away && m.shootout?.goals.home === m.shootout?.goals.away;
+const stageOk = m =>
+  m.over === (m.phase === 'over') &&
+  (m.phase !== 'shootout' || m.shootout !== null) &&
+  !(m.over && m.playoff && level(m));
 
 /** The live match (s.match = { m, kangs, ... }): the engine's object, whole and in range, and the Kangs' side of it
     made of players the save has. */
@@ -244,6 +254,7 @@ export function validMatch(match, s) {
         index(m.forced.side)(m.forced.out) &&
         index(m.forced.side)(m.forced.into))) &&
     shootoutOk(m.shootout, m) &&
+    stageOk(m) &&
     list(m.events, MOST_EVENTS, eventOk)
   );
 }

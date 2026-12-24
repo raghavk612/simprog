@@ -8,12 +8,17 @@ import * as E from '../src/engine.js';
 import { YOU } from '../src/league.js';
 import * as SC from '../src/sports/soccer/engine.js';
 import * as K from '../src/sports/soccer/season.js';
+import * as F from '../src/sports/football/season.js';
+import { SPORT_IDS, importRefusal, readSave, sportById } from '../src/sports/index.js';
+import { loadSeason, saveKeyOf } from '../src/sports/saves.js';
+import '../src/sports/register.js';
 
-const data = JSON.parse(fs.readFileSync(new URL('./fixtures/soccer.json', import.meta.url), 'utf8'));
+const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), 'utf8'));
+const data = read('./fixtures/soccer.json');
 const season = (difficulty = 'standard', seed = 7) => K.createGame(data, 'Soccer saves', difficulty, seed);
 const roundTrip = s => JSON.parse(JSON.stringify(s));
 
-test('a schedule or a league table that do not name the same schools is refused', () => {
+test('a schedule and a league table that do not name the same schools, or a position that is none, are refused', () => {
   const good = roundTrip(season());
   assert.ok(K.validSave(good));
   const opponent = good.schedule[0].opponent;
@@ -32,6 +37,10 @@ test('a schedule or a league table that do not name the same schools is refused'
     'no row for an opponent': s => delete s.standings[opponent],
     'no row for the Kangs': s => delete s.standings[YOU],
     'a row under another school’s name': s => (s.standings[opponent].name = YOU),
+    'a position no object of words has': s => (s.players[0].position = '__proto__'),
+    'the same of a walk-on, before he has one': s => {
+      Object.assign(s.players[0], { position: 'constructor', pos: undefined, attrs: undefined });
+    },
   };
   for (const [what, damage] of Object.entries(broken)) {
     const s = roundTrip(good);
@@ -102,12 +111,18 @@ test('a live match whose record of play is damaged is refused: it would fail at 
 
 test('a kick from the mark without its count, a result without its figures, and a season past its end are refused', () => {
   const kicks = roundTrip(kicksSave());
+  kicks.match.m.shootout.goals = { home: 1, away: 1 };
   assert.ok(K.validSave(kicks), 'a save in the middle of the kicks is valid');
   const kick = kicks.match.m.events.findIndex(e => e.kind === 'pk');
   for (const damage of [
     s => delete s.match.m.events[kick].shootout,
     s => (s.match.m.events[kick].shootout = { home: 'x', away: 0 }),
     s => delete s.match.m.events[kick].chance,
+    s => (s.match.m.shootout = null),
+    s => (s.match.m.shootout.done = true), // level, so nothing is decided
+    s => (s.match.m.shootout.taken.home += 40),
+    s => Object.assign(s.match.m, { phase: 'over', over: true }), // a playoff nobody has won
+    s => (s.match.m.over = true),
   ]) {
     const s = roundTrip(kicks);
     damage(s);
@@ -135,5 +150,100 @@ test('a kick from the mark without its count, a result without its figures, and 
     const s = roundTrip(good);
     damage(s);
     assert.equal(K.validSave(s), false, String(damage));
+  }
+});
+
+/* Every place in a save, one of a kind: the paths whose array indexes and ids are taken out are the same place. */
+function places(save) {
+  const seen = new Map(),
+    walk = (o, path) => {
+      if (!o || typeof o !== 'object') return;
+      for (const key of Object.keys(o)) {
+        const at = [...path, key],
+          kind = at.map(k => (/^\d+$|^sc\w+-\d+$/.test(k) ? '#' : k)).join('.');
+        if (!seen.has(kind)) seen.set(kind, at);
+        walk(o[key], at);
+      }
+    };
+  walk(save, []);
+  return [...seen.values()];
+}
+const VALUES = [null, -1, 0, 7, 1e9, 'x', '__proto__', [], {}, true, [null]];
+const GONE = Symbol('gone');
+
+test('any one field changed: the save is refused, or the season plays on from it to another valid save', () => {
+  const live = liveSave('elite', 11, m => m.events.length >= 90),
+    kicks = kicksSave();
+  // the season's own fields are tried in the first save, the match's in both
+  const saves = [
+    [roundTrip(live), 3, () => true],
+    [roundTrip(kicks), 5, path => path[0] === 'match'],
+  ];
+  let refused = 0,
+    played = 0;
+  for (const [good, every, wanted] of saves) {
+    const tries = places(good)
+      .filter(wanted)
+      .flatMap(path => [...VALUES, GONE].map(value => [path, value]))
+      .filter((_, i) => i % every === 0);
+    for (const [path, value] of tries) {
+      const s = roundTrip(good),
+        parent = path.slice(0, -1).reduce((o, key) => o[key], s),
+        what = `${path.join('.')} = ${value === GONE ? 'gone' : JSON.stringify(value)}`;
+      if (value === GONE) delete parent[path.at(-1)];
+      else parent[path.at(-1)] = structuredClone(value);
+      const stored = roundTrip(s); // as a file holds it: an array's missing place is null
+      if (!K.validSave(stored)) {
+        refused++;
+        continue;
+      }
+      played++;
+      try {
+        if (stored.match) finishMatch(stored);
+        assert.ok(K.validSave(roundTrip(stored)), 'the save after the whistle is refused');
+        if (!stored.finished) {
+          stored.pendingEvent = null;
+          K.match.start(stored);
+        }
+        assert.ok(K.validSave(roundTrip(stored)), 'the save after the next kickoff is refused');
+        K.bracket(stored);
+        K.reportCard(stored);
+      } catch (e) {
+        assert.fail(`${what} was accepted, then: ${e.message}`);
+      }
+      assert.deepEqual(Object.keys(Object.prototype), [], what);
+    }
+  }
+  assert.ok(refused > 500 && played > 100, `${refused} refused, ${played} played on`);
+});
+
+test('the three sports’ saves are never each other’s: relabelled, under another key or imported', () => {
+  const saves = {
+    basketball: E.createGame(read('../public/data/kangs.json'), 'Three sports', 'standard', 7),
+    football: F.createGame(read('./fixtures/football.json'), 'Three sports', 'standard', 7),
+    soccer: season(),
+  };
+  assert.deepEqual(Object.keys(saves).sort(), [...SPORT_IDS].sort());
+  assert.equal(new Set(SPORT_IDS.map(saveKeyOf)).size, SPORT_IDS.length, 'a key each');
+  for (const [sport, save] of Object.entries(saves)) {
+    const text = JSON.stringify(save),
+      under = key => ({ getItem: k => (k === key ? text : null), setItem() {} });
+    assert.ok(sportById(sport).validSave(JSON.parse(text)), `${sport}: its own`);
+    assert.deepEqual(readSave(under(saveKeyOf(sport)), sport), JSON.parse(text));
+    assert.equal(importRefusal(JSON.parse(text), sport), null);
+    for (const other of SPORT_IDS.filter(id => id !== sport)) {
+      const { sport: label, ...bare } = JSON.parse(text);
+      assert.equal(readSave(under(saveKeyOf(other)), other), null, `${sport} under ${other}'s key`);
+      assert.equal(loadSeason(under(saveKeyOf(other)), other).state, null);
+      assert.equal(readSave(under(saveKeyOf(sport)), other), null, `${other} reads only its own key`);
+      assert.deepEqual(importRefusal(JSON.parse(text), other), { sport }, 'the import names the sport');
+      assert.equal(sportById(other).validSave({ ...bare, sport: other }), false, `${label} as ${other}`);
+      assert.equal(sportById(other).validSave(bare), false, `${sport} without its label as ${other}`);
+      assert.deepEqual(
+        importRefusal({ ...bare, sport: other }, other),
+        { bad: true },
+        `a ${sport} file relabelled ${other}`,
+      );
+    }
   }
 });
