@@ -6,9 +6,9 @@ import { factors } from './chance.js';
 import { credit, creditTeam } from './stats.js';
 import { point } from './plays.js';
 
-/* An average school kicker (kicking 70) sends a kickoff 38 yards and a punt 31; each kicking point adds or takes
-   a little under half a yard. Returns are short, and a kick that reaches the end zone is dead there (NFHS 8-5-3:
-   a touchback, also for a field goal that misses). */
+/* An average school kicker (kicking 70) sends a kickoff 42 yards and a punt 33 (KICK.*.dist); each kicking point
+   adds 0.7 of a yard to a kickoff and 0.4 to a punt (perPoint). Returns are short, and a kick that reaches the end
+   zone is dead there (NFHS 8-5-3: a touchback, also for a field goal that misses). */
 export const KICK = {
   par: 70,
   kickoff: { dist: 42, perPoint: 0.7, spread: 9, min: 22, max: 65, retMin: 4, ret: 9 },
