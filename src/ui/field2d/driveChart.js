@@ -60,11 +60,14 @@ export function classify(event, before) {
     touchdown =
       !atPosts && !safety && (event.kind === 'td' || acts.has('score') || points >= TOUCHDOWN_POINTS),
     taken = TAKEN.some(a => acts.has(a)),
+    penalty = event.kind === 'penalty' || !!event.penalty || acts.has('flag'),
+    // a fourth down that fell short; a flag on it replays the down instead
     downs =
       !isKick &&
       !isTry &&
       !touchdown &&
       !taken &&
+      !penalty &&
       event.down === 4 &&
       isNumber(event.gain) &&
       event.gain < event.toGo,
@@ -72,7 +75,7 @@ export function classify(event, before) {
     scored = touchdown || safety || made;
   return {
     tone: turnover ? 'turnover' : scored ? 'score' : isKick ? 'kick' : 'play',
-    penalty: event.kind === 'penalty' || !!event.penalty || acts.has('flag'),
+    penalty,
     points,
     touchdown,
     safety,

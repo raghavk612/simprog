@@ -351,6 +351,33 @@ test('the fixture’s drives: a change of possession starts a new one, a kickoff
     assert.equal(segmentDrives(events.slice(0, i)).at(-1).bars.at(-1).n, i - 1);
   assert.deepEqual(segmentDrives([]), []);
 });
+test('a penalty on fourth down replays the down: no turnover on downs, the drive goes on', () => {
+  const delay = { n: 1, side: 'home', kind: 'penalty', down: 4, toGo: 3, yardLine: 40, gain: -5 },
+    c = classify(delay);
+  assert.deepEqual([c.tone, c.downs, c.flips, c.penalty], ['play', false, false, true]);
+  assert.deepEqual(nextSituation(delay), {
+    phase: 'scrimmage',
+    side: 'home',
+    down: 4,
+    toGo: 8,
+    yardLine: 35,
+    goal: false,
+  });
+  // the defence's five yards on 4th & 8 leave 4th & 3, still home's ball
+  const offside = { ...delay, toGo: 8, gain: 5, path: [{ x: 40, y: 26, t: 0, a: 'flag' }] };
+  assert.equal(classify(offside).tone, 'play');
+  assert.deepEqual(
+    [nextSituation(offside).side, nextSituation(offside).down, nextSituation(offside).toGo],
+    ['home', 4, 3],
+  );
+  const run = { n: 0, side: 'home', kind: 'run', down: 3, toGo: 5, yardLine: 38, gain: 2 },
+    punt = { ...byKind('punt'), n: 2, down: 4, toGo: 8, yardLine: 35 },
+    drives = segmentDrives([run, delay, punt]);
+  assert.deepEqual(
+    drives.map(d => [d.side, d.bars.length, d.result]),
+    [['home', 3, 'punt']],
+  );
+});
 test('a same-side run of plays is split where a drive ended: a punt the kicking side recovers starts a new drive', () => {
   const punt = byKind('punt'),
     muffed = {

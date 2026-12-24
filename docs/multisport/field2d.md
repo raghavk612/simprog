@@ -143,7 +143,8 @@ quarterback, the sacker); kicker, returner, tackler. Or name them: `event.roles 
 
 **Kinds** are read loosely, so the engine can name plays as it likes. A touchdown is `kind: 'td'`, or a `score` action,
 or six or more points on the event's `score`. A turnover is `kind: 'turnover'`, an `intercept` or `recover` action, or
-a fourth down that fell short. A penalty is `kind: 'penalty'`, a truthy `event.penalty`, or a `flag` action. A made
+a fourth down that fell short (a penalty on it is not: the down is played again). A penalty is `kind: 'penalty'`, a
+truthy `event.penalty`, or a `flag` action. A made
 kick is a `good` action, else the score moving, else `chance.made`.
 
 **An event with no place on the field** (no `yardLine` and no `path`: a timeout, the end of a quarter) is played and
