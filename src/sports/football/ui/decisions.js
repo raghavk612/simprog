@@ -17,13 +17,13 @@
 // against); a try that is the game's last play is worth its result (afterTry).
 import { step, winProb, setTactic, decideFourth, FOURTH_CALLS, RULES, TACTICS } from '../engine.js';
 import { fgChance } from '../kicks.js';
-import { fgDistance, other } from '../rules.js';
+import { fgBase, fgDistance, other } from '../rules.js';
 import { scramble } from '../seed.js';
 
 export const SAMPLES = 200; // snaps played per fourth-down choice
 export const TRY_SAMPLES = 48; // two-point plays looked at for their chance (a run or a pass, to one of five men)
 export const STAFF = 'staff'; // "let the staff decide": the team's own policy
-export const FG_RANGE = 0.05; // a field goal made less often than this is not offered
+export const FG_RANGE = 0.05; // a field goal made less often than this, by an average kicker or this one, is not offered
 export const TOSS_UP = 0.01; // choices within a point of win probability of each other are a toss-up
 // Events stepped to reach the snap: before it may come one timeout (it stops the clock, so no second one follows) or
 // the end of a quarter (a new quarter starts with the clock stopped), never both; the rest is a margin.
@@ -119,7 +119,9 @@ function weighFourth(m, side, id) {
 export function fourthOptions(m, side) {
   const { yardLine } = m.ball,
     kick = fgChance(m, side, yardLine).p,
-    refused = { punt: m.ot ? 'overtime' : null, fg: kick < FG_RANGE ? 'range' : null },
+    // out of range by the kick's length (an average kicker's chance), whatever the kicker's own bonus adds to it
+    long = fgBase(fgDistance(yardLine)) < FG_RANGE,
+    refused = { punt: m.ot ? 'overtime' : null, fg: long || kick < FG_RANGE ? 'range' : null },
     options = FOURTH_CALLS.map(id => {
       const extra = id === 'fg' ? { p: kick, yards: fgDistance(yardLine) } : {};
       if (refused[id]) return { id, available: false, reason: refused[id], ...extra };

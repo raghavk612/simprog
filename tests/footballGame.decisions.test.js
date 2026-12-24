@@ -13,7 +13,9 @@ import {
   clearStaleCall,
   forSide,
   STAFF,
+  FG_RANGE,
 } from '../src/sports/football/ui/decisions.js';
+import { fgChance } from '../src/sports/football/kicks.js';
 
 const teams = (home = 70, away = 70) => ({
   home: F.makeOpponent('Lake Washington', home, 11),
@@ -140,6 +142,17 @@ test('fourth and inches at the goal line says go; fourth and 15 at the own 10 sa
   const kick = byId(long.options, 'fg');
   assert.equal(kick.available, false, 'a 107-yard field goal is not offered');
   assert.equal(kick.reason, 'range');
+});
+test('a field goal from the own half is never offered, however good the kicker', () => {
+  const m = match(7, [84, 60]);
+  for (const yardLine of [1, 18, 35, 50]) {
+    F.placeBall(m, { side: 'home', down: 4, toGo: 10, yardLine, period: 2, sec: 500 });
+    assert.ok(fgChance(m, 'home', yardLine).p >= FG_RANGE, 'the kicker’s bonus alone would put it in range');
+    const kick = byId(fourthOptions(m, 'home').options, 'fg');
+    assert.deepEqual([kick.available, kick.reason], [false, 'range'], `a ${kick.yards}-yard kick`);
+  }
+  F.placeBall(m, { side: 'home', down: 4, toGo: 10, yardLine: 70, period: 2, sec: 500 });
+  assert.equal(byId(fourthOptions(m, 'home').options, 'fg').available, true, 'a 47-yard kick is');
 });
 test('fourth down: the win probability is the Kangs’ whichever side they are', () => {
   const m = fourth({ yardLine: 60, toGo: 4 }, { score: { home: 20, away: 3 } });
