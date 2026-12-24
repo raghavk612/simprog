@@ -34,6 +34,21 @@ const closeDialog = async page => {
   await page.waitForFunction(() => !document.querySelector('#modal[open]'));
 };
 const football = (name, run, extra = {}) => ({ name, viewport: DESKTOP, at: 'title', run, ...extra });
+// The chart's players whose surname is cut (its box runs past the name's, or it is cut itself), and how many players
+// there are: the given name is the part that gives way.
+const cutSurnames = (page, names = '#app .dc-name') =>
+  page.evaluate(selector => {
+    const all = [...document.querySelectorAll(selector)],
+      cut = all.filter(n => {
+        const b = n.querySelector('b');
+        return (
+          b.getBoundingClientRect().right > n.getBoundingClientRect().right + 1 ||
+          b.scrollWidth > b.clientWidth + 1
+        );
+      });
+    return { cut: cut.map(n => n.textContent.trim()), of: all.length };
+  }, names);
+const TEXT_SIZES = [1, 1.2, 1.4, 1.6, 1.8];
 
 export const scenarios = [
   football(
@@ -273,6 +288,45 @@ export const scenarios = [
       h.check((await press('Home')) === 0, 'Home does not go to the first tab');
       await closeDialog(page);
     },
+  ),
+  football(
+    'sport screens: at every text size the depth chart keeps each player’s surname whole',
+    async (page, h) => {
+      await enter(page);
+      for (const textScale of TEXT_SIZES) {
+        await h.settings({ textScale });
+        await h.open('roster');
+        const { cut, of } = await cutSurnames(page);
+        const cols = await page.evaluate(() => {
+          const g = document.querySelector('#app .dc-units-grid');
+          return `${getComputedStyle(g).gridTemplateColumns.split(' ').length} columns in ${g.clientWidth}px`;
+        });
+        h.log(`text ${textScale}: ${cut.length} of ${of} surnames cut, ${cols}`);
+        h.check(of > 0 && !cut.length, `at text size ${textScale} surnames are cut: ${cut.join('; ')}`);
+      }
+      // a smaller laptop, at the text sizes where its groups stand side by side and where they stack
+      await page.setViewportSize({ width: 1100, height: 768 });
+      for (const textScale of [1, 1.2]) {
+        await h.settings({ textScale });
+        await h.open('roster');
+        const { cut } = await cutSurnames(page);
+        h.check(!cut.length, `at 1100 px and text size ${textScale} surnames are cut: ${cut.join('; ')}`);
+      }
+    },
+  ),
+  football(
+    'sport screens: on a phone at every text size the depth chart keeps each player’s surname whole',
+    async (page, h) => {
+      await enter(page);
+      for (const textScale of TEXT_SIZES) {
+        await h.settings({ textScale });
+        await h.open('roster');
+        const { cut, of } = await cutSurnames(page);
+        h.log(`text ${textScale}: ${cut.length} of ${of} surnames cut`);
+        h.check(of > 0 && !cut.length, `at text size ${textScale} surnames are cut: ${cut.join('; ')}`);
+      }
+    },
+    { viewport: PHONE, touch: true },
   ),
   football(
     'sport screens: a phone shows the chart, the stat sheet and Prep without widening the page',

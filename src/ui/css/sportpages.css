@@ -173,17 +173,30 @@
   gap: 3px;
   min-width: 0;
 }
+/* A player's name, his given name small before his surname. Where the plate is narrow the given name gives way
+   first (it shrinks to an ellipsis, then to nothing), so the surname, the part a coach reads, is cut only once the
+   given name is gone. */
 .dc-name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+  min-width: 0;
+}
+.dc-name > i,
+.dc-name > b {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .dc-name > i {
+  flex: 0 1000 auto;
   color: var(--ink-2);
   font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
   font-style: normal;
 }
 .dc-name > b {
+  flex: 0 1 auto;
   font: 800 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
   letter-spacing: 0.03em;
   text-transform: uppercase;

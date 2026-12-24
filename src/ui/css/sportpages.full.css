@@ -1,12 +1,13 @@
 /* Another sport's coaching pages on a laptop or a tablet (full mode): the layout only. sportpages.css holds what both
    layouts share. Every selector here starts with :root[data-mode='full'] (tests/theme.test.js checks).
 
-   The depth chart: from 1100 px the offence and the defence stand side by side, and under them the special teams
-   beside everyone the chart has no place for. */
-@media (min-width: 1100px) {
-  :root[data-mode='full'] .dc-units-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+   The depth chart: the offence and the defence stand side by side where each has room for its slots and three
+   strings at the chosen text size (--dc-unit-min, which grows with it), and under them the special teams beside
+   everyone the chart has no place for; narrower, or at a larger text size, the groups stand one under another, so a
+   bigger name gets a wider plate rather than being cut. */
+:root[data-mode='full'] .dc-units-grid {
+  --dc-unit-min: calc(600px * var(--ts, 1) * var(--ls, 1));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--dc-unit-min)), 1fr));
 }
 :root[data-mode='full'] .dc-unit-h {
   padding-inline: 16px;

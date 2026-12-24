@@ -54,3 +54,19 @@
 :root[data-mode='compact'] .dc-meter {
   flex: 1 1 100%;
 }
+/* At a large text size on a narrow phone (the chart narrower than 21 of its own ems: from about 1.2 on a 390 px
+   phone) a slot's name stands over its players instead of beside them, and its strings one under another, so each
+   plate has the row's whole width and no surname is cut. The ems are the table's, which grow with the text size. */
+:root[data-mode='compact'] .dc-table tbody {
+  container-type: inline-size;
+}
+@container (max-width: 21em) {
+  :root[data-mode='compact'] .dc-table tbody tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-mode='compact'] .dc-table tbody .dc-slot,
+  :root[data-mode='compact'] .dc-table .dc-cell-first {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+}
