@@ -264,7 +264,7 @@ test('season figures are counted totals by position: nothing before a match, an 
   );
   assert.equal(statOf(striker, 'goals').value, striker.stats.goals || 0);
   assert.equal(statOf(striker, 'goals').text, null);
-  const shooter = s.players.find(p => p.stats.xg > 0);
+  const shooter = s.players.find(p => p.stats.xg >= 0.1); // (less than that is written as nothing)
   assert.match(statOf(shooter, 'xg').text, /^\d+\.\d$/, 'expected goals to one decimal');
   for (const save of Object.values(soccer))
     for (const p of save.players) {

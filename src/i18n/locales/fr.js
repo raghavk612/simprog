@@ -4298,7 +4298,7 @@ export default {
         },
         f532: {
           name: '5-3-2',
-          hint: 'Trois défenseurs centraux et deux latéraux : difficile à percer, peu de jeu offensif sur les ailes.',
+          hint: 'Trois défenseurs centraux et deux latéraux : solide dans l’axe, peu de danger sur les ailes en attaque.',
         },
       },
       pressing: {
@@ -4368,7 +4368,7 @@ export default {
         },
         wings: {
           name: 'Passer par les ailes',
-          hint: 'La plupart des attaques passent par les côtés et finissent par un centre.',
+          hint: 'Plus de la moitié des attaques passent par les ailes.',
         },
         shootOnSight: {
           name: 'Tirer dès que possible',

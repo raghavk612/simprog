@@ -1174,7 +1174,8 @@ test('a cautioned player leaves the field (NFHS 3-3-1): replaced at once, back n
       backs++;
     }
     assert.ok(
-      events.slice(0, -1).some(e => PLAY.includes(e.kind) || e.kind === 'kickoff'),
+      // (or the half is over: booked in its last second, he is back after the break)
+      events.slice(0, -1).some(e => PLAY.includes(e.kind) || e.kind === 'kickoff' || e.kind === 'period'),
       'not before the ball has been in play',
     );
     assert.equal(onPitch(m, 'home').length, (back.forced ? 10 : 11) - m.reds.home);
@@ -1663,7 +1664,7 @@ test('fit in a match: with the keeper up front and a striker in goal, a team sco
 test('result: the score, the winner, team and player stats that agree, ratings and the key moments', () => {
   const marks = { matches: 0, above: 0, gap: 0 };
   let penalties = 0;
-  for (let seed = 1; seed <= GAMES; seed++) {
+  for (let seed = 1; seed <= GAMES || (penalties < 2 && seed <= 300); seed++) {
     const m = played(seed, { playoff: seed % 3 === 0 }),
       r = S.result(m),
       shots = m.events.filter(e => SHOTS.includes(e.kind));

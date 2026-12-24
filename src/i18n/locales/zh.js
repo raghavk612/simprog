@@ -4004,7 +4004,7 @@ export default {
         },
         f532: {
           name: '5-3-2',
-          hint: '三中卫加两边后卫：防守稳固，边路进攻乏力。',
+          hint: '三名中卫加两名边后卫：中路稳固，进攻时边路威胁不大。',
         },
       },
       pressing: {
@@ -4074,7 +4074,7 @@ export default {
         },
         wings: {
           name: '主打边路',
-          hint: '大多数进攻走边路并以传中结束。',
+          hint: '一半以上的进攻走边路。',
         },
         shootOnSight: {
           name: '见机就射',

@@ -4235,7 +4235,7 @@ export default {
         },
         f532: {
           name: '5-3-2',
-          hint: 'Tres centrales y dos laterales: difícil de romper, poco ataque por las bandas.',
+          hint: 'Tres centrales y dos laterales: sólido por el centro, poco por las bandas en ataque.',
         },
       },
       pressing: {
@@ -4305,7 +4305,7 @@ export default {
         },
         wings: {
           name: 'Atacar por las bandas',
-          hint: 'La mayoría de los ataques van por fuera y acaban en centro.',
+          hint: 'Más de la mitad de los ataques van por las bandas.',
         },
         shootOnSight: {
           name: 'Tirar en cuanto se pueda',

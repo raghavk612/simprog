@@ -4012,7 +4012,7 @@ export default {
         },
         f532: {
           name: '5-3-2',
-          hint: 'Three center-backs and two full-backs: hard to break down, little on the wings going forward.',
+          hint: 'Three center-backs and two full-backs: solid through the middle, little on the wings going forward.',
         },
       },
       pressing: {
@@ -4082,7 +4082,7 @@ export default {
         },
         wings: {
           name: 'Go down the wings',
-          hint: 'Most attacks go wide and end in a cross.',
+          hint: 'More than half the attacks go down the wings.',
         },
         shootOnSight: {
           name: 'Shoot on sight',

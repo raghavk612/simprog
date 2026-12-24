@@ -4254,7 +4254,7 @@ export default {
         },
         f532: {
           name: '5-3-2',
-          hint: 'Tre centrali e due terzini: difficile da scardinare, poca spinta sulle fasce.',
+          hint: 'Tre centrali e due terzini: solido al centro, poco sulle fasce in attacco.',
         },
       },
       pressing: {
@@ -4324,7 +4324,7 @@ export default {
         },
         wings: {
           name: 'Giocare sulle fasce',
-          hint: 'La maggior parte degli attacchi passa dall’esterno e finisce con un cross.',
+          hint: 'Più della metà degli attacchi passa dalle fasce.',
         },
         shootOnSight: {
           name: 'Tirare appena possibile',
