@@ -30,9 +30,13 @@ export function openSportPicker() {
   show(sportPickerHtml({ current: currentSport(), sports: allSports() }));
   modal.querySelector('.sp-card[aria-current="true"]')?.focus();
 }
+// The status line (a live region, which speaks only a change): emptied first and filled on the next frame, so the same
+// card pressed again says why again.
 const say = text => {
   const note = modal.querySelector('.sp-note');
-  if (note) note.textContent = text;
+  if (!note) return;
+  note.textContent = '';
+  requestAnimationFrame(() => (note.textContent = text));
 };
 /** A card was pressed (a click, Enter, Space or its number key). */
 export async function pickSport(el) {

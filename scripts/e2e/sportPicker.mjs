@@ -52,6 +52,12 @@ const pressCard = async (page, sport, finger = false) => {
   else await page.mouse.click(x, y);
 };
 const tag = page => page.evaluate(() => document.querySelector('#app .tt-sport')?.textContent.trim());
+// The dialog's status line once it says something (it is emptied first and filled on the next frame, sport.js say).
+const noteSaid = page =>
+  page
+    .waitForFunction(() => document.querySelector('#modal .sp-note')?.textContent, null, { timeout: 4000 })
+    .then(r => r.jsonValue())
+    .catch(() => '');
 // A controller in the standard mapping, held by the test (as scripts/e2e/title.mjs plugs one): window.__pad.press(name).
 function plugPad() {
   const pad = {
@@ -173,11 +179,11 @@ export const scenarios = [
       h.check(await openPicker(page), 'the dialog opens');
       await page.keyboard.press('ArrowRight');
       await page.keyboard.press('Enter');
-      const note = await page.evaluate(() => document.querySelector('#modal .sp-note')?.textContent ?? '');
+      const note = await noteSaid(page);
       h.check(/football is coming in this build/i.test(note), `Enter on football says why (${note})`);
       h.check(await dialogOpen(page), 'and the dialog stays open');
       await pressCard(page, 'soccer');
-      const note2 = await page.evaluate(() => document.querySelector('#modal .sp-note')?.textContent ?? '');
+      const note2 = await noteSaid(page);
       h.check(/soccer is coming in this build/i.test(note2), `a click on soccer says why (${note2})`);
       const after = await stored(page);
       h.check(after.save === before.save, 'the basketball save is untouched');
@@ -222,7 +228,7 @@ export const scenarios = [
       const tiny = await h.targets('#modal');
       h.check(tiny.length === 0, `every control in the dialog is big enough (${tiny.join('; ')})`);
       await pressCard(page, 'football', true);
-      const note = await page.evaluate(() => document.querySelector('#modal .sp-note')?.textContent ?? '');
+      const note = await noteSaid(page);
       h.check(/coming in this build/i.test(note), `a tap on football says why (${note})`);
     },
   },
@@ -291,12 +297,7 @@ export const scenarios = [
       await pad('down');
       h.check((await focusNow(page)) === 'football', 'the d-pad walks the cards');
       await pad('a');
-      const note = await page
-        .waitForFunction(() => document.querySelector('#modal .sp-note')?.textContent, null, {
-          timeout: 4000,
-        })
-        .then(r => r.jsonValue())
-        .catch(() => '');
+      const note = await noteSaid(page);
       h.check(
         /football is coming in this build/i.test(note),
         `A presses it and the dialog says why (${note})`,
@@ -361,6 +362,47 @@ export const scenarios = [
       h.check(
         on.style === 'solid' && on.icon === 1,
         `a focused ready card is solid with its icon full (${JSON.stringify(on)})`,
+      );
+    },
+  },
+  {
+    name: 'sportPicker: pressing a sport not ready again says why again (the status line changes each time)',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'pre',
+    run: async (page, h) => {
+      h.check(await openPicker(page), 'the dialog opens');
+      // what a screen reader hears from the live region: its text at each change
+      await page.evaluate(() => {
+        const note = document.querySelector('#modal .sp-note');
+        window.__said = [];
+        new MutationObserver(() => window.__said.push(note.textContent)).observe(note, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+      });
+      const heard = async press => {
+        await press();
+        await page.waitForFunction(() => window.__said.at(-1), null, { timeout: 4000 }).catch(() => null);
+        return page.evaluate(() => window.__said.splice(0));
+      };
+      await page.keyboard.press('ArrowRight');
+      const first = await heard(() => page.keyboard.press('Enter'));
+      h.check(
+        /football is coming in this build/i.test(first.at(-1) ?? ''),
+        `the first press says why (${first})`,
+      );
+      const again = await heard(() => page.keyboard.press('Enter'));
+      h.check(
+        again.length >= 2 && again[0] === '' && again.at(-1) === first.at(-1),
+        `the same card again: the line is emptied, then says it again (${JSON.stringify(again)})`,
+      );
+      await heard(() => page.keyboard.press('3'));
+      const three = await heard(() => page.keyboard.press('3'));
+      h.check(
+        three[0] === '' && /soccer is coming in this build/i.test(three.at(-1) ?? ''),
+        `and the number key twice too (${JSON.stringify(three)})`,
       );
     },
   },
