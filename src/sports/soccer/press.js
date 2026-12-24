@@ -11,6 +11,7 @@ const LATE = 70; // of 80 minutes: a winner from here on is a late one (golden-g
 const DESERVED = 0.8; // xG ahead by this much: the win was earned
 const LUCKY = 0.5; // xG behind by this much and won anyway
 const UNLUCKY = 0.8; // xG ahead by this much and did not win
+const XG = ['us', 'them']; // the xG questions' fractions: written with one decimal, a whole number too ("2.0")
 
 const n = v => v || 0;
 const round1 = x => Math.round(n(x) * 10) / 10;
@@ -43,8 +44,9 @@ const sentOff = (s, lines) => {
   const red = lines.find(([, l]) => n(l.red) > 0);
   return red ? playerOf(s, red[0]) : null;
 };
-/* The winner, when the Kangs' last goal came late and broke a level score. Its scorer is the first of the goal's players
-   (the report's moments are the engine's events); the result's own moments keep only the words, which name him. */
+/* The winner, when the Kangs' last goal came late and broke a level score. Its scorer is the first of the goal's
+   players (the report's moments are the engine's events); the result's own moments keep only the words, which name
+   him. */
 function lateWinner(s, r, moments) {
   const us = r.kangs ?? 'home',
     goals = moments.filter(e => e.kind === 'goal' && e.score),
@@ -154,6 +156,7 @@ export const QUESTIONS = [
     story: true,
     when: c => c.luck === 'deserved',
     params: c => ({ us: c.xg.us, them: c.xg.them }),
+    fractions: XG,
     answers: [
       { id: 'process', mods: { chem: 2 } },
       { id: 'more', mods: { offense: 1, morale: -2 } },
@@ -165,6 +168,7 @@ export const QUESTIONS = [
     story: true,
     when: c => c.luck === 'lucky',
     params: c => ({ us: c.xg.us, them: c.xg.them }),
+    fractions: XG,
     answers: [
       { id: 'honest', mods: { defense: 1, morale: -2 } },
       { id: 'earned', mods: { morale: 2 } },
@@ -176,6 +180,7 @@ export const QUESTIONS = [
     story: true,
     when: c => c.luck === 'unlucky',
     params: c => ({ us: c.xg.us, them: c.xg.them }),
+    fractions: XG,
     answers: [
       { id: 'keepgoing', mods: { morale: 3 } },
       { id: 'finishing', mods: { offense: 2, morale: -2 } },

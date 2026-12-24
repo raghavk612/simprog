@@ -21,18 +21,16 @@ let pressOpen = false; // the press room dialog is showing a question
 const escParams = params =>
   Object.fromEntries(Object.entries(params || {}).map(([k, v]) => [k, typeof v === 'string' ? esc(v) : v]));
 // A press question's words: basketball's under `press`, another sport's under its own (press.js pressWords). Its
-// parameters are escaped, and a fraction (soccer's expected goals) is written the language's way.
-const pressText = (key, params) =>
+// parameters are escaped, and those its preview calls fractions (soccer's expected goals) are written the language's
+// way with one decimal, a whole number too ("2.0 to 0.4", not "2 to 0.4").
+const oneDecimal = v =>
+  Number(v).toLocaleString(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const pressText = (key, params, fractions = []) =>
   t(
     `${P.pressWords(state)}.${key}`,
     escParams(
       Object.fromEntries(
-        Object.entries(params || {}).map(([k, v]) => [
-          k,
-          typeof v === 'number' && !Number.isInteger(v)
-            ? v.toLocaleString(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-            : v,
-        ]),
+        Object.entries(params || {}).map(([k, v]) => [k, fractions.includes(k) ? oneDecimal(v) : v]),
       ),
     ),
   );
@@ -124,7 +122,7 @@ export function showPress() {
   if (i < 0) return false;
   const q = pr.questions[i],
     pv = prev[i];
-  const qText = pressText(`${q.id}.q`, q.params);
+  const qText = pressText(`${q.id}.q`, q.params, pv.fractions);
   show(
     html`
       <div class="inbox-card press">

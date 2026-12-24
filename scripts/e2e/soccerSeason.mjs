@@ -343,6 +343,33 @@ export const scenarios = [
     },
   },
   {
+    name: 'soccerSeason: the press room writes expected goals with one decimal, a whole number too',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      await startFromTitle(page);
+      h.check(await h.open('game'), 'Game day opens');
+      h.check(await kickOff(page), 'the match is on');
+      h.check(await toFinal(page), 'the results dialog opens');
+      await page.click('#modal [data-sc="results-close"]');
+      const open = await page
+        .waitForSelector('#modal[open] [data-action="pick-press"]', { timeout: 3000 })
+        .catch(() => null);
+      h.check(!!open, 'closing it opens the press room');
+      // its question made the one on expected goals, exactly 2 against 0.4, and the dialog drawn again
+      await page.evaluate(async () => {
+        const { state } = await import('/src/ui/store.js');
+        const { showPress } = await import('/src/ui/postgame.js');
+        state.press.questions = [{ id: 'deserved', params: { us: 2, them: 0.4 }, answer: null }];
+        showPress();
+      });
+      await page.waitForTimeout(SETTLE_MS);
+      const asked = await page.evaluate(
+        () => document.querySelector('#modal[open] .inbox-text')?.textContent ?? '',
+      );
+      h.check(/\b2\.0 to 0\.4\b/.test(asked), `2 is written 2.0 (“${asked.trim()}”)`);
+    },
+  },
+  {
     name: 'soccerSeason: soccer’s match clock runs only while a match is on: none in a basketball session',
     viewport: LAPTOP,
     run: async (page, h) => {

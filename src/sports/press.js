@@ -7,9 +7,11 @@
 // A bank (src/sports/football/press.js is the worked example):
 //
 //   words       where its words are: `<words>.<question>.q` and `<words>.<question>.a.<answer>`
-//   questions   [{ id, story, when(c), params(c), answers: [{ id, mods, player? }] }]: `story` is a question about this
-//               game (asked before the season's: what comes next, a run, the final stretch); `params` are the words'
-//               placeholders, and `pid` and `name` the player whose morale an answer's `player` changes
+//   questions   [{ id, story, when(c), params(c), fractions?, answers: [{ id, mods, player? }] }]: `story` is a
+//               question about this game (asked before the season's: what comes next, a run, the final stretch);
+//               `params` are the words' placeholders, and `pid` and `name` the player whose morale an answer's
+//               `player` changes; `fractions` the params the words write with one decimal (soccer's expected goals),
+//               whole or not
 //   opening(c)  the first question's id (how the game went)
 //   facts(s, r, last)   what happened, from the result (`r`, told from the Kangs' side) and the results dialog's report
 //               of the same game (`last`, null when it is gone)
@@ -86,8 +88,9 @@ export function pressRoom(bank) {
             id: x.id,
             answered: x.answer,
             answers: d.answers.map(a => ({ id: a.id, chips: answerChips(x, a) })),
+            fractions: d.fractions ?? [],
           }
-        : { id: x.id, answers: [] };
+        : { id: x.id, answers: [], fractions: [] };
     });
   }
   function answer(s, index, answerId) {

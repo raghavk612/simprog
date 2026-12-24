@@ -115,8 +115,9 @@ line and ripple). A bank (`src/sports/football/press.js`, `src/sports/soccer/pre
 opening(c), facts(s, r, last) }`: `facts` reads the result and the results dialog's report of the same game
 (`s.lastGame`, when its week matches); a question with `story: true` is about this game and is asked before the
 season's (the next opponent, a run, the final stretch), so the dialog's two questions are how the game went and its
-story. Words: `<words>.<question>.q` and `.a.<answer>` (`football.press`, `soccer.press`; basketball's stay
-`press`), in `src/sports/press.strings.json`. `tests/sportPress.test.js` holds the facts each sport reads.
+story; its `fractions` are the params its words write with one decimal, a whole number too (soccer's xG: "2.0 to
+0.4"), passed to the dialog in `previewPress`. Words: `<words>.<question>.q` and `.a.<answer>` (`football.press`,
+`soccer.press`; basketball's stay `press`), in `src/sports/press.strings.json`. `tests/sportPress.test.js` holds the facts each sport reads.
 
 - Football: the player of the game as passer, runner, receiver, defender or kicker with his line; three or more
   turnovers; a fourth-down try that worked or failed; a comeback from ten down; a rout either way (21); a one-score

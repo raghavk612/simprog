@@ -311,6 +311,24 @@ test('soccer: a real late winner is asked about, its scorer named from the goal 
   assert.equal(found.length, 2, 'two late winners in the seeded seasons');
 });
 
+test('soccer: the preview says which words are fractions, so expected goals keep their decimal when whole', () => {
+  const s = soccer({ stats: { home: scTeam({ xg: 1.96 }), away: scTeam({ xg: 0.4 }) } });
+  s.press = {
+    week: 1,
+    done: false,
+    questions: [
+      { id: 'winwhy', params: {}, answer: null },
+      { id: 'deserved', params: { us: 2, them: 0.4 }, answer: null },
+    ],
+  };
+  assert.deepEqual(
+    P.previewPress(s).map(q => q.fractions),
+    [[], ['us', 'them']],
+  );
+  for (const id of ['deserved', 'lucky', 'unlucky'])
+    assert.deepEqual(SOCCER.questions.find(q => q.id === id).fractions, ['us', 'them'], id);
+});
+
 test('soccer: a draw opens with a draw’s question, and its questions are soccer’s', () => {
   const s = soccer({ home: 1, away: 1, won: false, tied: true, box: { 1: 1 } });
   const ids = P.startPress(s, 5).questions.map(q => q.id);
