@@ -3297,7 +3297,7 @@ export default {
         methodTry: '各選択肢は「成功確率 × その得点が勝利確率に与える価値」で評価しています。',
         current: '現在の指示',
         methodDefense:
-          '数値は攻撃側の各確率（サック、ランの突破、パス成功）に加わるポイントです。ロングゲインは倍率です。',
+          '攻撃側のサック、ランの突破、ショートパス・ロングパス成功の各確率に加わるポイントです。ロングゲインは倍率です。',
       },
       opt: {
         go: 'ギャンブル',
@@ -3325,8 +3325,8 @@ export default {
       fx: {
         sack: 'サック {{pp}}',
         runBreak: 'ラン {{pp}}',
-        shortPass: 'ショートパス {{pp}}',
-        deepPass: 'ロングパス {{pp}}',
+        shortPass: 'ショート {{pp}}',
+        deepPass: 'ロング {{pp}}',
         bigPlay: 'ロングゲイン ×{{times}}',
       },
       why: {

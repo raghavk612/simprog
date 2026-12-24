@@ -20,7 +20,8 @@
 //   keys()                       { playPause, nextPlay, timeout, speed }: the coach's shortcut keys (KeyboardEvent.code)
 //   game(s)                      the next game for the page before kickoff (views/pregame.js), or null
 //   plan(s), setPlan(s, g, key)  the standing game plan in the save
-//   blocked(s)                   why the game cannot start yet, or ''
+//   blocked(s)                   optional: why the game cannot start yet, or ''
+//   resultClosed(s)              optional: called once the results dialog has been closed and the page redrawn
 //
 // shell.js render() rebuilds the page, so the field view is made once per match and kept here: after every redraw
 // it is put back into the page's slot (a MutationObserver on root() sees the redraw; docs/multisport/field2d.md).
@@ -67,6 +68,8 @@ export function createFootballGame(host) {
   const doc = typeof document === 'undefined' ? null : document;
   const $ = selector => host.root().querySelector(selector);
   const onScreen = () => !!live && !!$('[data-fbg="live"]');
+  // any dialog over the page (the result, a question, Settings): the game waits and the page's keys are its own
+  const dialogOpen = () => !!doc.querySelector('dialog[open]');
 
   /* ---- the match on the page ---- */
 
@@ -328,6 +331,7 @@ export function createFootballGame(host) {
     live.view.paused = false;
     if (!drawing()) return;
     live.view.clear();
+    live.view.situation = situationOf(live.m);
     live.said = live.m.events.length - 1;
     paintLast();
     paintPanels();
@@ -414,7 +418,7 @@ export function createFootballGame(host) {
   }
   function tick() {
     if (!live?.watching || live.closing || !live.view || live.view.paused) return;
-    if (!onScreen() || host.dialog.el.open || drawing() || live.decision) return;
+    if (!onScreen() || dialogOpen() || drawing() || live.decision) return;
     live.gap += TICK_MS;
     const a = host.settings(),
       wait = a.timingAssist ? ASSIST_MS : BETWEEN_MS / live.speed;
@@ -522,6 +526,7 @@ export function createFootballGame(host) {
   function leave() {
     close();
     host.render();
+    $('[data-fbg] h1')?.focus({ preventScroll: true });
     host.resultClosed?.(host.state());
   }
 
@@ -583,7 +588,7 @@ export function createFootballGame(host) {
   // Space and the coach's own keys play and pause, N and the right arrow play the next snap, D goes to the next
   // decision, K turns key moments on, F sims to the final, and the number keys make the call a decision asks for.
   function onKey(e) {
-    if (!onScreen() || host.dialog.el.open) return;
+    if (!onScreen() || dialogOpen()) return;
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
     const target = e.target;
     if (TYPING.includes(target?.tagName) || target?.isContentEditable) return;

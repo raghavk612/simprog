@@ -63,8 +63,8 @@
     "football.ui.boost.two": "Going for two: {{pp}} points of win probability against the kick.",
     "football.ui.fx.sack": "Sacks {{pp}}",
     "football.ui.fx.runBreak": "Runs {{pp}}",
-    "football.ui.fx.shortPass": "Short passes {{pp}}",
-    "football.ui.fx.deepPass": "Deep passes {{pp}}",
+    "football.ui.fx.shortPass": "Short {{pp}}",
+    "football.ui.fx.deepPass": "Deep {{pp}}",
     "football.ui.fx.bigPlay": "Long gains ×{{times}}",
     "football.ui.why.title": "Why that play?",
     "football.ui.why.none": "A play that was decided by a chance shows its reasons here.",
@@ -136,7 +136,7 @@
     "football.ui.say.score": "{{home}} {{hs}}, {{away}} {{as}}.",
     "football.ui.say.simmed": "Simmed {{n}} plays.",
     "football.ui.say.chose": "Your call: {{choice}}.",
-    "football.ui.decision.methodDefense": "The figures are percentage points on the offense’s chance of each (a sack, a run that breaks through, a pass caught); long gains are multiplied."
+    "football.ui.decision.methodDefense": "Percentage points on the offense’s chance of a sack, of a run breaking through and of a short or a deep pass being caught; long gains are multiplied."
   },
   "es": {
     "football.ui.period.q1": "1.º",
@@ -202,9 +202,9 @@
     "football.ui.boost.two": "Ir por dos: {{pp}} puntos de probabilidad de victoria frente a la patada.",
     "football.ui.fx.sack": "Capturas {{pp}}",
     "football.ui.fx.runBreak": "Carreras {{pp}}",
-    "football.ui.fx.shortPass": "Pases cortos {{pp}}",
-    "football.ui.fx.deepPass": "Pases profundos {{pp}}",
-    "football.ui.fx.bigPlay": "Jugadas largas ×{{times}}",
+    "football.ui.fx.shortPass": "Cortos {{pp}}",
+    "football.ui.fx.deepPass": "Profundos {{pp}}",
+    "football.ui.fx.bigPlay": "Largas ×{{times}}",
     "football.ui.why.title": "¿Por qué esa jugada?",
     "football.ui.why.none": "Una jugada decidida por una probabilidad muestra aquí sus motivos.",
     "football.ui.why.base": "Probabilidad base",
@@ -275,7 +275,7 @@
     "football.ui.say.score": "{{home}} {{hs}}, {{away}} {{as}}.",
     "football.ui.say.simmed": "Se simularon {{n}} jugadas.",
     "football.ui.say.chose": "Tu decisión: {{choice}}.",
-    "football.ui.decision.methodDefense": "Las cifras son puntos porcentuales sobre la probabilidad del ataque en cada caso (una captura, una carrera que rompe la línea, un pase completo); las jugadas largas se multiplican."
+    "football.ui.decision.methodDefense": "Puntos porcentuales sobre la probabilidad del ataque de sufrir una captura, de romper la línea por tierra y de completar un pase corto o profundo; las jugadas largas se multiplican."
   },
   "zh": {
     "football.ui.period.q1": "第1节",
@@ -414,7 +414,7 @@
     "football.ui.say.score": "{{home}} {{hs}}，{{away}} {{as}}。",
     "football.ui.say.simmed": "已模拟{{n}}档。",
     "football.ui.say.chose": "你的决定：{{choice}}。",
-    "football.ui.decision.methodDefense": "数字是进攻方各项概率（被擒杀、跑球突破、传球成功）变化的百分点；长码数为倍数。"
+    "football.ui.decision.methodDefense": "数字是进攻方被擒杀、跑球突破、短传和长传成功这几项概率变化的百分点；长码数为倍数。"
   },
   "fr": {
     "football.ui.period.q1": "1er",
@@ -480,8 +480,8 @@
     "football.ui.boost.two": "Tenter deux points : {{pp}} points de probabilité de victoire par rapport au coup de pied.",
     "football.ui.fx.sack": "Sacks {{pp}}",
     "football.ui.fx.runBreak": "Courses {{pp}}",
-    "football.ui.fx.shortPass": "Passes courtes {{pp}}",
-    "football.ui.fx.deepPass": "Passes longues {{pp}}",
+    "football.ui.fx.shortPass": "Courtes {{pp}}",
+    "football.ui.fx.deepPass": "Longues {{pp}}",
     "football.ui.fx.bigPlay": "Longs gains ×{{times}}",
     "football.ui.why.title": "Pourquoi cette action ?",
     "football.ui.why.none": "Une action décidée par une probabilité affiche ici ses raisons.",
@@ -553,7 +553,7 @@
     "football.ui.say.score": "{{home}} {{hs}}, {{away}} {{as}}.",
     "football.ui.say.simmed": "{{n}} actions simulées.",
     "football.ui.say.chose": "Votre choix : {{choice}}.",
-    "football.ui.decision.methodDefense": "Les chiffres sont des points de pourcentage sur la chance de l’attaque pour chaque cas (un sack, une course qui perce, une passe captée) ; les longs gains sont multipliés."
+    "football.ui.decision.methodDefense": "Points de pourcentage sur la chance de l’attaque de subir un sack, de percer à la course et de réussir une passe courte ou longue ; les longs gains sont multipliés."
   },
   "ja": {
     "football.ui.period.q1": "第1Q",
@@ -619,8 +619,8 @@
     "football.ui.boost.two": "2点狙い：キックと比べて勝利確率{{pp}}ポイント。",
     "football.ui.fx.sack": "サック {{pp}}",
     "football.ui.fx.runBreak": "ラン {{pp}}",
-    "football.ui.fx.shortPass": "ショートパス {{pp}}",
-    "football.ui.fx.deepPass": "ロングパス {{pp}}",
+    "football.ui.fx.shortPass": "ショート {{pp}}",
+    "football.ui.fx.deepPass": "ロング {{pp}}",
     "football.ui.fx.bigPlay": "ロングゲイン ×{{times}}",
     "football.ui.why.title": "なぜそのプレー？",
     "football.ui.why.none": "確率で決まったプレーの理由がここに表示されます。",
@@ -692,7 +692,7 @@
     "football.ui.say.score": "{{home}} {{hs}}、{{away}} {{as}}。",
     "football.ui.say.simmed": "{{n}}プレーをシミュレートしました。",
     "football.ui.say.chose": "あなたの判断：{{choice}}。",
-    "football.ui.decision.methodDefense": "数値は攻撃側の各確率（サック、ランの突破、パス成功）に加わるポイントです。ロングゲインは倍率です。"
+    "football.ui.decision.methodDefense": "攻撃側のサック、ランの突破、ショートパス・ロングパス成功の各確率に加わるポイントです。ロングゲインは倍率です。"
   },
   "it": {
     "football.ui.period.q1": "1º",
@@ -758,9 +758,9 @@
     "football.ui.boost.two": "Tentare i due punti: {{pp}} punti di probabilità di vittoria rispetto al calcio.",
     "football.ui.fx.sack": "Sack {{pp}}",
     "football.ui.fx.runBreak": "Corse {{pp}}",
-    "football.ui.fx.shortPass": "Passaggi corti {{pp}}",
-    "football.ui.fx.deepPass": "Passaggi lunghi {{pp}}",
-    "football.ui.fx.bigPlay": "Giocate lunghe ×{{times}}",
+    "football.ui.fx.shortPass": "Corti {{pp}}",
+    "football.ui.fx.deepPass": "Lunghi {{pp}}",
+    "football.ui.fx.bigPlay": "Lunghe ×{{times}}",
     "football.ui.why.title": "Perché quell’azione?",
     "football.ui.why.none": "Un’azione decisa da una probabilità mostra qui le sue ragioni.",
     "football.ui.why.base": "Probabilità di base",
@@ -831,7 +831,7 @@
     "football.ui.say.score": "{{home}} {{hs}}, {{away}} {{as}}.",
     "football.ui.say.simmed": "{{n}} azioni simulate.",
     "football.ui.say.chose": "La tua scelta: {{choice}}.",
-    "football.ui.decision.methodDefense": "Le cifre sono punti percentuali sulla probabilità dell’attacco in ciascun caso (un sack, una corsa che sfonda, un passaggio completato); le giocate lunghe sono moltiplicate."
+    "football.ui.decision.methodDefense": "Punti percentuali sulla probabilità dell’attacco di subire un sack, di sfondare su corsa e di completare un passaggio corto o lungo; le giocate lunghe sono moltiplicate."
   },
   "hi": {
     "football.ui.period.q1": "पहला",
@@ -897,8 +897,8 @@
     "football.ui.boost.two": "दो के लिए जाना: किक के मुक़ाबले जीत की संभावना में {{pp}} अंक।",
     "football.ui.fx.sack": "सैक {{pp}}",
     "football.ui.fx.runBreak": "दौड़ {{pp}}",
-    "football.ui.fx.shortPass": "छोटे पास {{pp}}",
-    "football.ui.fx.deepPass": "लंबे पास {{pp}}",
+    "football.ui.fx.shortPass": "छोटे {{pp}}",
+    "football.ui.fx.deepPass": "लंबे {{pp}}",
     "football.ui.fx.bigPlay": "लंबी बढ़त ×{{times}}",
     "football.ui.why.title": "वह प्ले क्यों?",
     "football.ui.why.none": "संभावना से तय हुए प्ले की वजहें यहाँ दिखती हैं।",
@@ -970,6 +970,6 @@
     "football.ui.say.score": "{{home}} {{hs}}, {{away}} {{as}}।",
     "football.ui.say.simmed": "{{n}} प्ले सिमुलेट किए गए।",
     "football.ui.say.chose": "आपका फ़ैसला: {{choice}}।",
-    "football.ui.decision.methodDefense": "आँकड़े ऑफ़ेंस की हर संभावना (सैक, लाइन तोड़ती दौड़, पकड़ा गया पास) पर प्रतिशत अंकों में हैं; लंबी बढ़त गुणा होती है।"
+    "football.ui.decision.methodDefense": "ऑफ़ेंस के सैक खाने, दौड़ से लाइन तोड़ने और छोटा या लंबा पास पूरा करने की संभावना पर प्रतिशत अंक; लंबी बढ़त गुणा होती है।"
   }
 }

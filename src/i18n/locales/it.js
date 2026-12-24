@@ -3382,7 +3382,7 @@ export default {
           'Ogni scelta vale la sua probabilità di riuscita per quanto pesano quei punti nella probabilità di vittoria.',
         current: 'Scelta attuale',
         methodDefense:
-          'Le cifre sono punti percentuali sulla probabilità dell’attacco in ciascun caso (un sack, una corsa che sfonda, un passaggio completato); le giocate lunghe sono moltiplicate.',
+          'Punti percentuali sulla probabilità dell’attacco di subire un sack, di sfondare su corsa e di completare un passaggio corto o lungo; le giocate lunghe sono moltiplicate.',
       },
       opt: {
         go: 'Provarci',
@@ -3410,9 +3410,9 @@ export default {
       fx: {
         sack: 'Sack {{pp}}',
         runBreak: 'Corse {{pp}}',
-        shortPass: 'Passaggi corti {{pp}}',
-        deepPass: 'Passaggi lunghi {{pp}}',
-        bigPlay: 'Giocate lunghe ×{{times}}',
+        shortPass: 'Corti {{pp}}',
+        deepPass: 'Lunghi {{pp}}',
+        bigPlay: 'Lunghe ×{{times}}',
       },
       why: {
         title: 'Perché quell’azione?',

@@ -3426,7 +3426,7 @@ export default {
           'Chaque choix vaut sa chance de réussir multipliée par ce que ces points pèsent en probabilité de victoire.',
         current: 'Choix actuel',
         methodDefense:
-          'Les chiffres sont des points de pourcentage sur la chance de l’attaque pour chaque cas (un sack, une course qui perce, une passe captée) ; les longs gains sont multipliés.',
+          'Points de pourcentage sur la chance de l’attaque de subir un sack, de percer à la course et de réussir une passe courte ou longue ; les longs gains sont multipliés.',
       },
       opt: {
         go: 'Tenter le coup',
@@ -3454,8 +3454,8 @@ export default {
       fx: {
         sack: 'Sacks {{pp}}',
         runBreak: 'Courses {{pp}}',
-        shortPass: 'Passes courtes {{pp}}',
-        deepPass: 'Passes longues {{pp}}',
+        shortPass: 'Courtes {{pp}}',
+        deepPass: 'Longues {{pp}}',
         bigPlay: 'Longs gains ×{{times}}',
       },
       why: {

@@ -3362,7 +3362,7 @@ export default {
           'Cada opción es su probabilidad de anotar por lo que valen esos puntos en probabilidad de victoria.',
         current: 'Defensa actual',
         methodDefense:
-          'Las cifras son puntos porcentuales sobre la probabilidad del ataque en cada caso (una captura, una carrera que rompe la línea, un pase completo); las jugadas largas se multiplican.',
+          'Puntos porcentuales sobre la probabilidad del ataque de sufrir una captura, de romper la línea por tierra y de completar un pase corto o profundo; las jugadas largas se multiplican.',
       },
       opt: {
         go: 'Jugársela',
@@ -3390,9 +3390,9 @@ export default {
       fx: {
         sack: 'Capturas {{pp}}',
         runBreak: 'Carreras {{pp}}',
-        shortPass: 'Pases cortos {{pp}}',
-        deepPass: 'Pases profundos {{pp}}',
-        bigPlay: 'Jugadas largas ×{{times}}',
+        shortPass: 'Cortos {{pp}}',
+        deepPass: 'Profundos {{pp}}',
+        bigPlay: 'Largas ×{{times}}',
       },
       why: {
         title: '¿Por qué esa jugada?',

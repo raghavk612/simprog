@@ -3142,7 +3142,7 @@ export default {
           'Each choice is its chance of scoring times what those points are worth in win probability.',
         current: 'Current call',
         methodDefense:
-          'The figures are percentage points on the offense’s chance of each (a sack, a run that breaks through, a pass caught); long gains are multiplied.',
+          'Percentage points on the offense’s chance of a sack, of a run breaking through and of a short or a deep pass being caught; long gains are multiplied.',
       },
       opt: {
         go: 'Go for it',
@@ -3170,8 +3170,8 @@ export default {
       fx: {
         sack: 'Sacks {{pp}}',
         runBreak: 'Runs {{pp}}',
-        shortPass: 'Short passes {{pp}}',
-        deepPass: 'Deep passes {{pp}}',
+        shortPass: 'Short {{pp}}',
+        deepPass: 'Deep {{pp}}',
         bigPlay: 'Long gains ×{{times}}',
       },
       why: {

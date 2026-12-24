@@ -14,7 +14,7 @@ function planRow(c, group, value) {
   const id = `fbp-l-${group}`;
   return html`
     <div class="fbp-row">
-      <span class="fbg-lab" id="${id}">${esc(c.up(ui(c, `pre.${group}`)))}</span>
+      <p class="fbp-rowhead"><span class="fbg-lab" id="${id}">${esc(c.up(ui(c, `pre.${group}`)))}</span><span class="fbg-hint">${esc(tacticHint(c, group, value))}</span></p>
       <div class="fbg-seg" role="group" aria-labelledby="${id}">
         ${PLAN_GROUPS[group]
           .map(
@@ -23,7 +23,6 @@ function planRow(c, group, value) {
           )
           .join('')}
       </div>
-      <p class="fbg-hint">${esc(tacticHint(c, group, value))}</p>
     </div>`;
 }
 const teamHtml = (c, team, cls) => html`

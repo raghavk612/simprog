@@ -754,7 +754,14 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 14px;
-  padding: 16px 18px;
+  padding: 12px 16px;
+}
+.fbp-rowhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin: 0;
 }
 .fbp-team {
   display: grid;
@@ -764,9 +771,9 @@
 }
 .fbp-team .fbg-crest {
   grid-row: span 2;
-  width: 64px;
-  height: 64px;
-  font-size: calc(24px * var(--ts, 1) * var(--ls, 1));
+  width: 56px;
+  height: 56px;
+  font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
 }
 .fbp-team b {
   align-self: end;
