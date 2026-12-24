@@ -2,7 +2,8 @@
 
 Basketball is untouched: its save has no `sport` field and its code is called, never changed. A new sport is five
 things: a registry entry, a season built by the shared season layer, the sport's own adapters over its match engine,
-its pages, and its strings. Soccer adds the same five under `src/sports/soccer/`.
+its pages, and its strings. Soccer adds the same five under `src/sports/soccer/`: `docs/multisport/soccer-game.md`
+says what it does differently (a draw stands, a playoff goes to overtime and kicks, seven may start a match).
 
 | What | Where | Football's |
 | --- | --- | --- |

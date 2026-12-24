@@ -28,6 +28,8 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
 | `subs.js`, `ai.js`, `cast.js`, `chance.js`, `text.js` | substitutions, the AI, who is where, the chance that adds up, lines as keys                                                                                      |
 | `stats.js`                                            | the box score, ratings, key moments, win probability, per-minute momentum                                                                                        |
 | `strings.json`                                        | every key in seven languages (`node scripts/i18n-set.mjs src/sports/soccer/strings.json`)                                                                        |
+| `season.js`, `saveCheck.js`, `report.js`              | the season on the shared layer, the save's check of a live match, the shot map and xG timeline (`docs/multisport/soccer-game.md`)                                |
+| `ui/`                                                 | the Game day page: before kick-off, the live match, the results dialog (the same doc)                                                                            |
 
 ## What the page reads
 
