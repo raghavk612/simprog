@@ -389,7 +389,7 @@ test('the panels: play-by-play with a Why on every shot, the chance’s parts, t
   assert.ok(plain.indexOf('On the pitch') < plain.indexOf('>Bench<'));
   const picked = clean(squadHtml(c, squadModel(live, 'home', squad.on[10].id)));
   assert.match(picked, /aria-pressed="true"/);
-  assert.match(picked, /Who comes on for .+\? He plays ST at \d+ now/);
+  assert.match(picked, /Who comes on for .+\? He rates \d+ at ST now/);
   assert.match(picked, /class="scg-note">\d+ at ST</);
   assert.ok(
     picked.indexOf('>Bench<') < picked.indexOf('On the pitch'),
