@@ -459,6 +459,27 @@ test('the clock: two 40-minute halves, a kick-off each, and a league match can e
   assert.ok(draws >= 4, `${draws} draws in ${GAMES}`);
 });
 
+test('a miss ends outside the posts, a goal and a save between them: the path agrees with "wide"', () => {
+  const half = (RULES.pitch.goal / RULES.pitch.width) * 50, // the posts are at 50 ± this across the pitch
+    count = { miss: 0, goal: 0, save: 0 };
+  for (let seed = 1; seed <= 60; seed++)
+    for (const e of played(seed, { playoff: true }).events) {
+      if (!['miss', 'goal', 'save'].includes(e.kind) && !(e.kind === 'pk' && e.path)) continue;
+      const end = e.path.at(-1),
+        off = Math.abs(end.y - 50),
+        where = `seed ${seed} event ${e.n} (${e.text.key}): the ball ends at y ${end.y}, the posts are at ${(50 - half).toFixed(1)} and ${(50 + half).toFixed(1)}`;
+      if (end.a === 'miss') {
+        count.miss++;
+        assert.ok(off >= half + 1.5, `${where}: a miss inside or on a post`);
+        assert.ok([0, 100].includes(end.x), where);
+      } else if (end.a === 'goal' || end.a === 'save') {
+        count[end.a]++;
+        assert.ok(off < half - 0.3, `${where}: a ${end.a} outside the posts`);
+      }
+    }
+  assert.ok(count.miss > 400 && count.goal > 100 && count.save > 300, JSON.stringify(count));
+});
+
 test('a penalty given as time runs out is still taken, and then the whistle goes (NFHS 7-1-3)', () => {
   for (const period of [1, 2]) {
     const m = match(11);

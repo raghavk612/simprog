@@ -72,8 +72,8 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
 
 ## Measured (tests/soccer.realism.test.js, 2,000 seeded matches each)
 
-Equal teams: 1.44 goals and 11.4 shots a team (4.7 on target, 0.123 xG a shot), 26.2% drawn, 4.0 corners, 10.2 fouls,
+Equal teams: 1.42 goals and 11.4 shots a team (4.7 on target, 0.123 xG a shot), 26.4% drawn, 4.0 corners, 10.2 fouls,
 1.2 cautions and 0.05 players sent off a team, 0.32 penalties a match, possession 5.7 points from 50% on average. Ten
-rating points better wins 57.9% and has 63% of the ball; fifteen below wins 11.3%. About 170 events a match, 1.6 ms to
+rating points better wins 57.8% and has 63% of the ball; fifteen below wins 11.6%. About 170 events a match, 1.6 ms to
 play one. Against the AI neither a low line, nor every defensive choice at once, nor any width is a free win
 (tests/soccer.tactics.test.js).

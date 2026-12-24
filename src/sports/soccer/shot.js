@@ -1,6 +1,7 @@
 // A shot: the chance it goes in, with every part of it named, and what happens when it does not. Open play, a
 // corner, a free kick and a penalty all end here, so "Why that shot?" reads the same everywhere.
 import { random } from '../../engine.js';
+import { RULES } from './rules.js';
 import { LANES, laneOf } from './grid.js';
 import { xg, shotGeometry, XG } from './xg.js';
 import { factors } from './chance.js';
@@ -36,7 +37,12 @@ export const SHOT = {
   penaltyPerPoint: 0.004,
   penaltySave: 0.6,
 };
-const GOAL_Y = 3.2; // half the goal's width in pitch units, less a ball
+/* Across the pitch a post stands (goal / width) × 50 = 5.4 units from the middle of the goal. A goal or a save ends
+   within `GOAL_Y` of the middle, well between the posts; a miss at least `WIDE[0]` from it (a unit and a half
+   outside a post) and at most `WIDE[1]`. */
+const GOAL_Y = 3.2,
+  POST = (RULES.pitch.goal / RULES.pitch.width) * 50,
+  WIDE = [POST + 1.5, 14.2];
 const ids = (...players) => players.filter(Boolean).map(p => p.id);
 const spread = (m, lo, hi) => (random(m) < 0.5 ? -1 : 1) * (lo + random(m) * (hi - lo));
 
@@ -95,7 +101,7 @@ export function finish(m, how, x, y, t) {
   if (how === 'goal') return point(100, 50 + spread(m, 0, GOAL_Y), t, 'goal');
   if (how === 'save') return point(99, 50 + spread(m, 0, GOAL_Y), t, 'save');
   if (how === 'block') return point(x + (100 - x) * 0.3, y + (50 - y) * 0.3, t, 'block');
-  return point(100, 50 + spread(m, GOAL_Y + 1.2, GOAL_Y + 11), t, 'miss');
+  return point(100, 50 + spread(m, WIDE[0], WIDE[1]), t, 'miss');
 }
 
 function stemOf(a, how, header, distance, corner, maker) {
