@@ -7,7 +7,8 @@
 // the same play, through the hub's next step. A whole season plays to its end and the Journal's report card (a strong
 // roster, so its playoff game days are seen naming their round). Kick off waits for the inbox; a short roster is warned
 // before Kick off, forfeits, and its recap leads to the post-game flow. A final whistle still being drawn when the
-// coach leaves for the title opens its result on Game day, not over the title. The page is looked at on a phone.
+// coach leaves for the title opens its result on Game day, not over the title. Football's game clock (live.js tick)
+// runs only while a match is on, so a basketball session carries none. The page is looked at on a phone.
 // No save is seeded (the harness's saves are basketball's): each scenario starts on the title screen.
 
 const LAPTOP = [1366, 768],
@@ -547,6 +548,40 @@ export const scenarios = [
       const flow = await postGame(page);
       h.check(flow[0] === 'press', `the press room follows (${flow.join(', ')})`);
       h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
+    },
+  },
+  {
+    name: 'footballSeason: football’s game clock runs only while a match is on: none in a basketball session',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      // every interval live.js starts and has not cleared, counted from before the app loads
+      await page.addInitScript(() => {
+        const open = new Set(),
+          [start, stop] = [window.setInterval, window.clearInterval];
+        window.__fbClocks = () => open.size;
+        window.setInterval = function (...args) {
+          const id = start.apply(this, args);
+          if (/football\/ui\/live\.js/.test(new Error().stack ?? '')) open.add(id);
+          return id;
+        };
+        window.clearInterval = function (id) {
+          open.delete(id);
+          return stop.call(this, id);
+        };
+      });
+      await page.reload();
+      await page.waitForSelector('#app [data-action="new-season-form"]');
+      const clocks = () => page.evaluate(() => window.__fbClocks());
+      h.check((await clocks()) === 0, `none on the title of a basketball session (${await clocks()})`);
+      await startFromTitle(page);
+      h.check(await h.open('game'), 'Game day opens');
+      h.check((await clocks()) === 0, `none before the kickoff (${await clocks()})`);
+      h.check(await kickOff(page), 'the match is on');
+      h.check((await clocks()) === 1, `one while it is played (${await clocks()})`);
+      h.check(await toFinal(page), 'the results dialog opens');
+      await page.click('#modal [data-fb="results-close"]');
+      await postGame(page);
+      h.check((await clocks()) === 0, `none once its result is closed (${await clocks()})`);
     },
   },
   {

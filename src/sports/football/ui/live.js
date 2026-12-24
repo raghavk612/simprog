@@ -72,6 +72,7 @@ const TYPING = ['INPUT', 'SELECT', 'TEXTAREA'];
 /** A football game-day page on `host`. */
 export function createFootballGame(host) {
   let live = null; // the match being played: see open()
+  let timer = 0; // the watched game's clock (tick), running only while a match is on the page
   const doc = typeof document === 'undefined' ? null : document;
   const $ = selector => host.root().querySelector(selector);
   const onScreen = () => !!live && !!$('[data-fbg="live"]');
@@ -113,13 +114,18 @@ export function createFootballGame(host) {
   function close() {
     live?.view?.destroy();
     live = null;
+    clearInterval(timer);
+    timer = 0;
   }
   // The match the page is on: the save's, or the one just finished for as long as its result is on screen.
   function current() {
     const match = host.state()?.match;
     if (live && ((live.closing && host.dialog.el.open) || live.m === match?.m)) return live;
     close();
-    if (match?.m) live = open(match);
+    if (match?.m) {
+      live = open(match);
+      if (doc) timer = setInterval(tick, TICK_MS);
+    }
     return live;
   }
   const context = () => ({
@@ -678,12 +684,10 @@ export function createFootballGame(host) {
   }
   const $$ = selector => [...host.root().querySelectorAll(selector)];
 
-  let timer = 0,
-    watcher = null;
+  let watcher = null;
   if (doc) {
     doc.addEventListener('click', onClick);
     doc.addEventListener('keydown', onKey);
-    timer = setInterval(tick, TICK_MS);
     watcher = new MutationObserver(mount);
     watcher.observe(host.root(), { childList: true });
   }
@@ -699,7 +703,6 @@ export function createFootballGame(host) {
         doc.removeEventListener('click', onClick);
         doc.removeEventListener('keydown', onKey);
       }
-      clearInterval(timer);
       watcher?.disconnect();
       close();
     },

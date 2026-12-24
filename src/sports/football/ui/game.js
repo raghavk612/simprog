@@ -94,7 +94,7 @@ function finish(s) {
   return last;
 }
 
-const page = createFootballGame({
+const host = {
   state: () => state,
   save,
   render,
@@ -120,9 +120,18 @@ const page = createFootballGame({
   confirmKickoff,
   forfeited,
   resultClosed,
-});
+};
+// The page's controller is made when Game day is first drawn in a football season, so a basketball session carries
+// none of its listeners. Made inside the shell's render, its watch on #app sees the page it is about to draw.
+let controller = null;
+const page = () => (controller ??= createFootballGame(host));
 
 /** Football's Game day page (the registry's `pages.game`). */
-export const game = () => page.page();
-/** The page's controller: its `live` match and field view, for the browser checks (scripts/e2e/footballSeason.mjs). */
-export const footballGame = page;
+export const game = () => page().page();
+/** The match on the page and its field view (null before Game day is first drawn), for the browser checks
+ *  (scripts/e2e/footballSeason.mjs). */
+export const footballGame = {
+  get live() {
+    return controller?.live ?? null;
+  },
+};
