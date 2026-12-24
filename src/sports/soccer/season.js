@@ -21,19 +21,19 @@ import { validMatch, validLast, attrsOk, planOk, teamLineOk, momentOk, obj, int,
    levels are alike, and a level is hard by its league: how many weeks it plays under its opponents before practice
    tells. A place in the playoffs takes wins in 46 % of the league matches (engine.js seasonPlan) and a draw is no win,
    while about a match in five is drawn. The C Team starts well over its opponents, the JV under them, the Varsity far
-   under. Over 300 seeded seasons a level (measured on the match engine as of f71be0d; a change to it moves them), a
-   coach who practises sensibly (tests/soccerSeason.test.js `prepare`) reaches the playoffs in 90 / 65 / 37 % of them
-   (C Team / JV / Varsity) and wins the title in 36 / 31 / 18 %, near basketball's ladder (36 / 29 / 16); one who also
-   hires, buys, scouts and uses the press room and the inbox wins it in 55 / 49 / 24 %, and one who does nothing in
-   3 / 0 / 0 %. A title rate over 300 seasons is good to about 3 points either way. One playoff match in five goes to
+   under. Over 300 to 600 seeded seasons a level, a coach who practises sensibly (tests/soccerSeason.test.js `prepare`)
+   reaches the playoffs in 93 / 70 / 46 % of them (C Team / JV / Varsity) and wins the title in 34 / 29 / 17 %, near
+   basketball's ladder (36 / 29 / 16); one who also hires, buys, studies film and uses the press room and the inbox
+   wins it in 57 / 52 / 47 %, and one who does nothing in 3 / 0 / 0 %. A title rate over 300 seasons is good to about 3
+   points either way, and any change to the match engine or its tactics moves these. One playoff match in five goes to
    overtime.
    `film` is what a week's film study takes off the opponent (SPEC.scoutEdge), in rating points. It is paid for with a
    day of practice, which is worth more the further a squad has to go: at one point a match, as in football, a Varsity
    coach who studied film every week gave up most of his titles (18 % to 5). Titles over 300 seasons without film, with
-   it every week, and with it for the stronger opponents and the playoffs only: 25 / 48 / 42 % (C Team, whose squad has
-   little left to learn), 23 / 19 / 29 % (JV) and 15 / 11 / 23 % (Varsity). Bigger steps between the levels
-   break the ladder: at 1, 4 and 6 points the coach who does everything won more titles at the Varsity than at the C
-   Team. */
+   it every week, and with it for the stronger opponents and the playoffs only: 34 / 44 / 44 % (C Team, whose squad has
+   little left to learn), 29 / 32 / 35 % (JV) and 17 / 11 / 31 % (Varsity; 16 % on Prep's suggested plan, which has film
+   in it every week). Bigger steps between the levels break the ladder: at 1, 4 and 6 points the coach who does
+   everything won more titles at the Varsity than at the C Team. */
 export const LEVEL = {
   c: { rating: 84, film: 2, years: ['Freshman', 'Sophomore'] },
   jv: { rating: 67, film: 3, years: ['Sophomore', 'Junior'] },
