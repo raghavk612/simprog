@@ -53,6 +53,21 @@ export const opponentRating = s =>
 /** How the sport's league table counts, where it counts points: { points: { win, draw } } (soccer: three for a win,
     one for a draw); null for a table ranked by winning percentage (basketball's, football's). */
 export const pointsTable = s => otherSport(s)?.table ?? null;
+/** A word of the league table or the record in the sport's own block where its table counts points
+    (<names>.table.<word>: soccer's "Draw", "W–D–L"), else the shared key every other sport's pages use. */
+export const tableKey = (entry, word, shared) => (entry?.table ? nameKey(entry, 'table', word) : shared);
+/** A level game's letter and word, as locale keys, in the sport's own words: a points table's draw ("D", "Draw"),
+    else a tie ("T", "Tie"). */
+export const levelWords = entry => ({
+  letter: tableKey(entry, 'col.d', 'sportScreens.col.t'),
+  word: tableKey(entry, 'draw', 'sportScreens.tie'),
+});
+/** A school's record from its row of the standings ({ w, l, t? }), in the order the save's sport writes a record:
+    wins and losses, with another sport's ties after them, or wins, draws, losses where its table counts points. */
+export function rowRecord(s, row) {
+  if (pointsTable(s)) return [row.w, row.t ?? 0, row.l];
+  return otherSport(s) ? [row.w, row.l, row.t ?? 0] : [row.w, row.l];
+}
 /** The coached team's record as its pages count it: [wins, losses], and the ties after them where the sport's table
     has a ties' column (another sport's, drawn games or none; a basketball save has no ties). A points table's record
     reads wins, draws, losses. */

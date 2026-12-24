@@ -43,10 +43,40 @@ export const pctText = v =>
         .toLocaleString(localeTag(), { minimumFractionDigits: 3, maximumFractionDigits: 3 })
         .replace(/^0(?=\D)/, '');
 
+// A table that counts points (another sport's: soccer's { win: 3, draw: 1 }): by points, then more wins, then fewer
+// defeats; schools level on all three share a place. Every row carries `t` (its draws) and `pts`.
+function pointsRows(standings, you, points) {
+  const rows = Object.values(standings)
+    .map((t, i) => {
+      const drawn = t.t || 0,
+        games = t.w + t.l + drawn;
+      return {
+        i,
+        r: {
+          name: t.name,
+          w: t.w,
+          l: t.l,
+          t: drawn,
+          pts: t.w * points.win + drawn * points.draw,
+          pct: games ? (t.w + drawn / 2) / games : null,
+          you: t.name === you,
+        },
+      };
+    })
+    .sort((a, b) => b.r.pts - a.r.pts || b.r.w - a.r.w || a.r.l - b.r.l || a.i - b.i)
+    .map(x => x.r);
+  return rows.map(r => ({
+    ...r,
+    rank: rows.findIndex(x => x.pts === r.pts && x.w === r.w && x.l === r.l) + 1,
+  }));
+}
+
 // The standings table: by winning percentage (then more wins), level records share a place, games behind the leader.
 // A table with ties (only another sport's has them: a school's `t`) counts a tie as half a win and half a loss, as a
-// W-L-T record does, and its rows carry `t`; a table without any is exactly basketball's.
-export function standingsRows(standings, you = 'Lake Washington') {
+// W-L-T record does, and its rows carry `t`; a table without any is exactly basketball's. `points` is given for a
+// sport whose table counts them instead (src/sports/screens.js pointsTable): it is ranked by pointsRows above.
+export function standingsRows(standings, you = 'Lake Washington', points = null) {
+  if (points) return pointsRows(standings, you, points);
   const ties = Object.values(standings).some(t => t.t > 0),
     drawn = t => t.t || 0,
     games = t => t.w + t.l + drawn(t);

@@ -458,7 +458,7 @@ test('the box score and the report: the engine’s own figures, the players by t
   );
 });
 
-test('before the kick-off: the next match with a W–L–T record, the plan, and the eleven it starts in its shape', () => {
+test('before the kick-off: the next match with a W–D–L record, the plan, and the eleven it starts in its shape', () => {
   const s = K.createGame(data, 'Coach', 'standard', 7),
     kangs = K.match.team(s),
     game = nextGameOf(s, kangs, {
@@ -467,7 +467,7 @@ test('before the kick-off: the next match with a W–L–T record, the plan, and
       round: id => `round:${id}`,
     }),
     g = s.schedule[0];
-  assert.deepEqual(game.kangs, { name: 'Lake Washington', short: 'LW', record: '0–0' });
+  assert.deepEqual(game.kangs, { name: 'Lake Washington', short: 'LW', record: '0–0–0' });
   assert.deepEqual([game.opp.name, game.home, game.playoff], [g.opponent, g.home !== false, false]);
   assert.match(game.when, /^on \d+\/\d+\/\d{4}, /);
   assert.equal(game.type, g.type.toLowerCase());
@@ -476,7 +476,11 @@ test('before the kick-off: the next match with a W–L–T record, the plan, and
   s.ties = 2;
   s.standings[g.opponent] = { name: g.opponent, w: 2, l: 2, t: 1 };
   const later = nextGameOf(s, kangs);
-  assert.deepEqual([later.kangs.record, later.opp.record], ['3–1–2', '2–2–1'], 'draws are in the record');
+  assert.deepEqual(
+    [later.kangs.record, later.opp.record],
+    ['3–2–1', '2–1–2'],
+    'wins, draws, losses: as the table and every other page write a record',
+  );
   s.week = E.seasonPlan(s).cut;
   const cup = nextGameOf(s, kangs, { round: id => `round:${id}` });
   assert.deepEqual([cup.playoff, cup.type], [true, 'round:round16']);

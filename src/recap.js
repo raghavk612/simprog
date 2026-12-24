@@ -4,12 +4,14 @@
 import * as E from './engine.js';
 
 import { standingsRows } from './ui/lists.js';
+import { pointsTable } from './sports/screens.js';
 
 const RATINGS_SHOWN = 3;
 
-// The Kangs' place in the standings (1 = first): the Standings page's own ranking (standingsRows), so the two agree.
+// The Kangs' place in the standings (1 = first): the Standings page's own ranking (standingsRows; by points where the
+// save's sport counts them), so the two agree.
 export function standingsRank(s) {
-  const rows = standingsRows(s.standings || {});
+  const rows = standingsRows(s.standings || {}, undefined, pointsTable(s)?.points);
   return { rank: rows.find(r => r.you)?.rank ?? null, of: rows.length };
 }
 

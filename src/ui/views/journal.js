@@ -33,13 +33,13 @@ function rowHtml(row) {
   const played = row.state !== 'next',
     more = row.more.length;
   return html`
-    <li class="tr-row tr-${row.state}" data-game="${row.index}">
+    <li class="tr-row tr-${row.state}${row.level ? ' tr-level' : ''}" data-game="${row.index}">
       <p class="tr-head">
         <span class="tr-n sn-i" aria-hidden="true">${row.n}</span><span class="sr-only">${gameWords(row.n)} </span>
         <span class="tr-who"><b class="tr-opp sn-i">${esc(row.opponent)}</b><small>${esc(formatDate(row.date))}</small></span>
       </p>
       <div class="tr-plates">
-        ${played ? plate(`tr-res gt-${row.state}`, '', resultHtml(row)) : plate('tr-now', '', `<b class="sn-i">${t('bracket.status.next')}</b>`)}
+        ${played ? plate(`tr-res gt-${row.state}${row.level ? ' gt-level' : ''}`, '', resultHtml(row)) : plate('tr-now', '', `<b class="sn-i">${t('bracket.status.next')}</b>`)}
         ${row.sessions.map(sessionPlate).join('')}
         ${row.plan ? plate('tr-plan', t('gameplan.title'), `${esc(t(`tactic.${row.plan.tactic}`))} · ${esc(t(`pace.${row.plan.pace}`))}`) : ''}
         ${

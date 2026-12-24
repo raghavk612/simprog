@@ -460,8 +460,31 @@
   white-space: nowrap;
 }
 
-/* ---- The League table with ties (another sport's): a drawn game's dot ---- */
+/* ---- The League table with ties (another sport's): a drawn game's dot, a played game's solid ring in neither the
+   win's nor the loss's tone; on the Kangs' gold plate, in the plate's own dark ---- */
 .lg-dot.t {
-  border-color: var(--ink-2);
+  border: 1.5px solid var(--ink-2);
+  background: var(--panel-3);
   color: var(--ink);
+}
+.lg-table .lg-row.you .lg-dot.t {
+  border-color: var(--art-dark);
+  background: none;
+  color: var(--art-dark);
+}
+
+/* ---- A level game (another sport's draw or tie) wherever a result is a tile, a row or the rail's plate
+   (views/gameTile.js, views/journal.js, rail.js): the lost game's shape, without its red ---- */
+.gt.gt-level,
+.tr-plate.tr-res.gt-level {
+  --gt-c: var(--ink-2);
+  --tr-pc: var(--ink-2);
+}
+.gt.gt-level .gt-wl,
+.gt.gt-level .gt-opp,
+.tr-res.gt-level .gt-wl {
+  color: var(--ink);
+}
+.tr-row.tr-level {
+  --tr-c: var(--ink-2);
 }

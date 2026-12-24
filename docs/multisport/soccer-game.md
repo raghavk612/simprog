@@ -43,8 +43,8 @@ soccer does differently:
   match on (80 minutes empty about 60 of it). `matchFitness` turns one into the other: a player kicks off with a full
   tank less 40% of what the week has taken out of him (88 is 95 on the pitch, 50 is 80). Without it a tired week was a
   lost match before kick-off.
-- **A draw stands**: a league match that ends level is settled `tied` (W-L-T in the record, the standings and the
-  log). A level playoff match goes to two golden-goal overtime periods and then kicks from the mark, so it is settled
+- **A draw stands**: a league match that ends level is settled `tied` (the save keeps `wins`, `losses` and `ties`;
+  every page writes the record wins–draws–losses, as the points table does: `src/sports/screens.js` `recordOf`). A level playoff match goes to two golden-goal overtime periods and then kicks from the mark, so it is settled
   with `won` and `shootout: { us, them }`; the score stays level.
 - **Limits**: 24 on the roster at most; `release` keeps eleven (`E.setSportRoster`), but a team may start with seven
   (NFHS 3-1-1), so a forfeit (recorded 0–1) is fewer than seven who may play.

@@ -18,7 +18,7 @@ import { climbHtml, phasesHtml } from '../views/climb.js';
 import { dataHtml } from '../views/data.js';
 import { reportImageOps, REPORT_IMAGE } from '../views/reportImage.js';
 import { seasonGoals } from '../../goals.js';
-import { otherSport, awardsOf, nameKey } from '../../sports/screens.js';
+import { otherSport, awardsOf, nameKey, tableKey } from '../../sports/screens.js';
 import { currentSport, sportById } from '../../sports/index.js';
 import { recordParams } from '../record.js';
 
@@ -118,7 +118,11 @@ function reportOf(s) {
   return {
     R: { ...R, awards: awardsOf(s) },
     record: sport
-      ? t('sportScreens.reportRecord', { w: R.record[0], l: R.record[1], t: R.ties ?? 0 })
+      ? t(tableKey(sport, 'reportRecord', 'sportScreens.reportRecord'), {
+          w: R.record[0],
+          l: R.record[1],
+          t: R.ties ?? 0,
+        })
       : t('report.record', { w: R.record[0], l: R.record[1] }),
     practice: sport
       ? t('sportScreens.reportPractice', { n: R.sessions })
