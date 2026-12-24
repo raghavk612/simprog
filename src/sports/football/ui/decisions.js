@@ -24,7 +24,7 @@ export const SAMPLES = 200; // snaps played per fourth-down choice
 export const TRY_SAMPLES = 48; // two-point plays looked at for their chance (a run or a pass, to one of five men)
 export const STAFF = 'staff'; // "let the staff decide": the team's own policy
 export const FG_RANGE = 0.05; // a field goal made less often than this, by an average kicker or this one, is not offered
-export const TOSS_UP = 0.01; // choices within a point of win probability of each other are a toss-up
+export const TOSS_UP = 0.01; // going for it (or for two) within a point of win probability of the kick is a toss-up
 // Events stepped to reach the snap: before it may come one timeout (it stops the clock, so no second one follows) or
 // the end of a quarter (a new quarter starts with the clock stopped), never both; the rest is a margin.
 const MAX_LOOKAHEAD = 4;
@@ -131,18 +131,20 @@ export function fourthOptions(m, side) {
   return { now: forSide(winProb(m), side), ...rank(options, 'go'), samples: SAMPLES };
 }
 
-// The recommendation among the choices on offer, and what the first one (`lead`) adds over the best of the others.
+// The recommendation among the choices on offer, and what the first one (`lead`) adds over the best of the others:
+// the boost. A toss-up is a boost under a point either way, so it says the same as the boost it is read beside (two
+// kicks within a point of each other, with going for it well behind, are not one).
 function rank(options, lead) {
   const open = options.filter(o => o.available),
     best = open.reduce((a, o) => (o.wp > a.wp ? o : a)),
     first = open.find(o => o.id === lead),
     rest = open.filter(o => o.id !== lead),
-    second = open.filter(o => o !== best).reduce((a, o) => (!a || o.wp > a.wp ? o : a), null);
+    boost = first && rest.length ? first.wp - Math.max(...rest.map(o => o.wp)) : null;
   return {
     options,
-    goBoost: first && rest.length ? (first.wp - Math.max(...rest.map(o => o.wp))) * 100 : null,
+    goBoost: boost === null ? null : boost * 100,
     recommend: best.id,
-    tossUp: !!second && best.wp - second.wp < TOSS_UP,
+    tossUp: boost !== null && Math.abs(boost) < TOSS_UP,
   };
 }
 

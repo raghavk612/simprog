@@ -143,6 +143,15 @@ test('fourth and inches at the goal line says go; fourth and 15 at the own 10 sa
   assert.equal(kick.available, false, 'a 107-yard field goal is not offered');
   assert.equal(kick.reason, 'range');
 });
+test('a toss-up is going for it within a point of the better kick, not two kicks within a point of each other', () => {
+  const m = fourth({ yardLine: 68, toGo: 15 }),
+    w = fourthOptions(m, 'home'),
+    [punt, fg] = ['punt', 'fg'].map(id => byId(w.options, id).wp);
+  assert.ok(Math.abs(punt - fg) < 0.01 && w.goBoost < -1, `the kicks are close (${punt}, ${fg}), go is not`);
+  assert.equal(w.tossUp, false, 'the go boost says go is behind: not a toss-up');
+  const short = fourthOptions(fourth({ yardLine: 66, toGo: 2 }), 'home');
+  assert.equal(short.tossUp, Math.abs(short.goBoost) < 1);
+});
 test('a field goal from the own half is never offered, however good the kicker', () => {
   const m = match(7, [84, 60]);
   for (const yardLine of [1, 18, 35, 50]) {
