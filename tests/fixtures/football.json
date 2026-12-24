@@ -1,0 +1,415 @@
+{
+  "season": "2026\u201327",
+  "checkedAt": "2026-12-24T06:12:43.967802+00:00",
+  "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=1",
+  "levels": {
+    "varsity": {
+      "label": "Varsity",
+      "levelId": 12,
+      "difficulty": "elite",
+      "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=1&schoolyear=2026-27&levelid=12",
+      "rosterSeason": "2026\u201327",
+      "players": [],
+      "games": [
+        {
+          "date": "9/4/2026",
+          "opponent": "Redmond",
+          "points": 40,
+          "against": 18,
+          "venue": "Redmond HS",
+          "time": "7:00 PM",
+          "type": "Non-Conference",
+          "home": false
+        },
+        {
+          "date": "9/11/2026",
+          "opponent": "Wenatchee",
+          "points": 12,
+          "against": 27,
+          "venue": "Lake Washington HS",
+          "time": "7:00 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "9/18/2026",
+          "opponent": "Yelm",
+          "points": 28,
+          "against": 6,
+          "venue": "Yelm HS",
+          "time": "7:00 PM",
+          "type": "Non-Conference",
+          "home": false
+        },
+        {
+          "date": "9/25/2026",
+          "opponent": "Juanita",
+          "points": 14,
+          "against": 16,
+          "venue": "Juanita HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "10/2/2026",
+          "opponent": "North Creek",
+          "points": 20,
+          "against": 24,
+          "venue": "Lake Washington HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "10/10/2026",
+          "opponent": "Woodinville",
+          "points": 14,
+          "against": 17,
+          "venue": "Pop Keeney",
+          "time": "1:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "10/16/2026",
+          "opponent": "Inglemoor",
+          "points": 6,
+          "against": 21,
+          "venue": "Lake Washington HS",
+          "time": "7:00 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "10/23/2026",
+          "opponent": "Bothell",
+          "points": 14,
+          "against": 21,
+          "venue": "Lake Washington HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "10/30/2026",
+          "opponent": "Skyline",
+          "points": 29,
+          "against": 9,
+          "venue": "Skyline HS",
+          "time": "7:00 PM",
+          "type": "Non-Conference",
+          "home": false
+        },
+        {
+          "date": "11/6/2026",
+          "opponent": "Lake Stevens",
+          "points": 13,
+          "against": 58,
+          "venue": "Lake Stevens HS",
+          "time": "7:00 PM",
+          "type": "Postseason",
+          "home": false
+        }
+      ],
+      "refPointsPerGame": 19.0,
+      "refPointsNote": "2026\u201327 team average points per game over 10 completed games.",
+      "opponents": {
+        "Redmond": {
+          "real": true,
+          "schoolId": 68,
+          "players": []
+        },
+        "Wenatchee": {
+          "real": true,
+          "schoolId": null,
+          "players": []
+        },
+        "Yelm": {
+          "real": true,
+          "schoolId": 149,
+          "players": []
+        },
+        "Juanita": {
+          "real": true,
+          "schoolId": 88,
+          "players": []
+        },
+        "North Creek": {
+          "real": true,
+          "schoolId": 2616,
+          "players": []
+        },
+        "Woodinville": {
+          "real": true,
+          "schoolId": 71,
+          "players": []
+        },
+        "Inglemoor": {
+          "real": true,
+          "schoolId": 64,
+          "players": []
+        },
+        "Bothell": {
+          "real": true,
+          "schoolId": 61,
+          "players": []
+        },
+        "Skyline": {
+          "real": true,
+          "schoolId": 70,
+          "players": []
+        },
+        "Lake Stevens": {
+          "real": true,
+          "schoolId": 28,
+          "players": []
+        }
+      }
+    },
+    "jv": {
+      "label": "Junior Varsity",
+      "levelId": 11,
+      "difficulty": "standard",
+      "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=1&schoolyear=2026-27&levelid=11",
+      "rosterSeason": "2026\u201327",
+      "players": [],
+      "games": [
+        {
+          "date": "9/12/2026",
+          "opponent": "Wenatchee",
+          "points": 12,
+          "against": 26,
+          "venue": "Triangle Park Comple",
+          "time": "4:00 PM",
+          "type": "Non-Conference",
+          "home": false
+        },
+        {
+          "date": "9/21/2026",
+          "opponent": "Lindbergh",
+          "points": 30,
+          "against": 0,
+          "venue": "Lake Washington HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "9/28/2026",
+          "opponent": "Juanita",
+          "points": 8,
+          "against": 27,
+          "venue": "Lake Washington HS",
+          "time": "6:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "10/5/2026",
+          "opponent": "North Creek",
+          "points": 8,
+          "against": 16,
+          "venue": "North Creek HS",
+          "time": "6:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "10/12/2026",
+          "opponent": "Woodinville",
+          "points": 8,
+          "against": 32,
+          "venue": "Lake Washington HS",
+          "time": "6:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "10/26/2026",
+          "opponent": "Bothell",
+          "points": 24,
+          "against": 50,
+          "venue": "Bothell HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": false
+        }
+      ],
+      "refPointsPerGame": 15.0,
+      "refPointsNote": "2026\u201327 team average points per game over 6 completed games.",
+      "opponents": {
+        "Wenatchee": {
+          "real": true,
+          "schoolId": null,
+          "players": []
+        },
+        "Lindbergh": {
+          "real": true,
+          "schoolId": 155,
+          "players": []
+        },
+        "Juanita": {
+          "real": true,
+          "schoolId": 88,
+          "players": []
+        },
+        "North Creek": {
+          "real": true,
+          "schoolId": 2616,
+          "players": []
+        },
+        "Woodinville": {
+          "real": true,
+          "schoolId": 71,
+          "players": []
+        },
+        "Bothell": {
+          "real": true,
+          "schoolId": 61,
+          "players": []
+        }
+      }
+    },
+    "c": {
+      "label": "C-Team",
+      "levelId": 10,
+      "difficulty": "rookie",
+      "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=1&schoolyear=2026-27&levelid=10",
+      "rosterSeason": "2026\u201327",
+      "players": [],
+      "games": [
+        {
+          "date": "9/7/2026",
+          "opponent": "Redmond",
+          "points": 42,
+          "against": 0,
+          "venue": "Lake Washington HS",
+          "time": "6:00 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "9/11/2026",
+          "opponent": "Wenatchee",
+          "points": 6,
+          "against": 0,
+          "venue": "Lake Washington HS",
+          "time": "4:00 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "9/16/2026",
+          "opponent": "Wenatchee",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "5:00 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "9/17/2026",
+          "opponent": "Juanita",
+          "points": 0,
+          "against": 32,
+          "venue": "Lake Washington HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "9/30/2026",
+          "opponent": "Juanita",
+          "points": 0,
+          "against": 41,
+          "venue": "Juanita HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "10/7/2026",
+          "opponent": "North Creek",
+          "points": 26,
+          "against": 42,
+          "venue": "Lake Washington HS",
+          "time": "6:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "10/14/2026",
+          "opponent": "Woodinville",
+          "points": 30,
+          "against": 41,
+          "venue": "Woodinville HS",
+          "time": "6:30 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "10/19/2026",
+          "opponent": "Inglemoor",
+          "points": 18,
+          "against": 30,
+          "venue": "Pop Keeney",
+          "time": "7:00 PM",
+          "type": "Non-Conference",
+          "home": false
+        },
+        {
+          "date": "10/28/2026",
+          "opponent": "Bothell",
+          "points": 0,
+          "against": 49,
+          "venue": "Lake Washington HS",
+          "time": "6:30 PM",
+          "type": "Conference",
+          "home": true
+        }
+      ],
+      "refPointsPerGame": 15.2,
+      "refPointsNote": "2026\u201327 team average points per game over 8 completed games.",
+      "opponents": {
+        "Redmond": {
+          "real": true,
+          "schoolId": 68,
+          "players": []
+        },
+        "Wenatchee": {
+          "real": true,
+          "schoolId": null,
+          "players": []
+        },
+        "Juanita": {
+          "real": true,
+          "schoolId": 88,
+          "players": []
+        },
+        "North Creek": {
+          "real": true,
+          "schoolId": 2616,
+          "players": []
+        },
+        "Woodinville": {
+          "real": true,
+          "schoolId": 71,
+          "players": []
+        },
+        "Inglemoor": {
+          "real": true,
+          "schoolId": 64,
+          "players": []
+        },
+        "Bothell": {
+          "real": true,
+          "schoolId": 61,
+          "players": []
+        }
+      }
+    }
+  },
+  "notes": "Dated public snapshot of the Lake Washington football Varsity, Junior Varsity and C-Team 2026\u201327 schedules from KingCo Athletics (WPA Network, sport_id=1). Games without a published final score keep points/against as null. No real player names: rosters are empty and the game generates fictional players. An opponent with schoolId null has no KingCo team page. refPointsPerGame is this team's own average points per game over the played games. All simulated statistics are fictional."
+}
