@@ -1,0 +1,133 @@
+// The football strings: every line the engine can say exists in seven languages with the same placeholders, in
+// the format scripts/i18n-set.mjs reads (the foundation applies the file to the locale files).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import * as F from '../src/sports/football/engine.js';
+import { PHRASES } from '../src/sports/football/text.js';
+
+const LOCALES = ['en', 'es', 'zh', 'fr', 'ja', 'it', 'hi'];
+const strings = JSON.parse(
+  fs.readFileSync(new URL('../src/sports/football/strings.json', import.meta.url), 'utf8'),
+);
+const placeholders = text => [...text.matchAll(/\{\{(\w+)\}\}/g)].map(m => m[1]).sort();
+const keys = Object.keys(strings.en);
+
+test('strings.json: seven locales, the same keys under football., the same placeholders, no markup', () => {
+  assert.deepEqual(Object.keys(strings), LOCALES);
+  for (const locale of LOCALES) {
+    assert.deepEqual(Object.keys(strings[locale]), keys, `${locale} has the English keys in the same order`);
+    for (const key of keys) {
+      const text = strings[locale][key];
+      assert.match(key, /^football\.(pbp|why|tactic|pos)\./);
+      assert.ok(typeof text === 'string' && text.trim().length > 0, `${locale} ${key} is empty`);
+      assert.ok(!/[<>]/.test(text), `${locale} ${key} contains markup`);
+      assert.deepEqual(placeholders(text), placeholders(strings.en[key]), `${locale} ${key} placeholders`);
+    }
+  }
+});
+
+test('translations are real: nearly every line differs from the English', () => {
+  for (const locale of LOCALES.slice(1)) {
+    const same = keys.filter(key => strings[locale][key] === strings.en[key]);
+    assert.ok(
+      same.length < keys.length * 0.12,
+      `${locale}: ${same.length} of ${keys.length} lines are the English (${same.join(', ')})`,
+    );
+  }
+});
+
+test('every phrasing of every kind of line exists (2–4 each), and nothing is left over', () => {
+  const expected = [];
+  for (const [stem, count] of Object.entries(PHRASES)) {
+    assert.ok(count >= 2 && count <= 4, `${stem} has ${count} phrasings`);
+    for (let n = 1; n <= count; n++) expected.push(`football.pbp.${stem}.${n}`);
+  }
+  assert.deepEqual(keys.filter(key => key.startsWith('football.pbp.')).sort(), expected.sort());
+});
+
+test('every text key and every factor an engine event carries is in strings.json, with the params it needs', () => {
+  const said = new Set(),
+    why = new Set();
+  for (let seed = 1; seed <= 250; seed++) {
+    const m = F.createMatch({
+      home: F.makeOpponent('Lake Washington', 60 + (seed % 25), seed * 2 + 1),
+      away: F.makeOpponent('Juanita', 60 + ((seed * 7) % 25), seed * 2 + 2),
+      seed,
+      tactics:
+        seed % 3
+          ? undefined
+          : { home: { defense: 'blitz', fourth: 'aggressive', try: seed % 2 ? 'two' : 'auto' } },
+    });
+    if (seed % 7 === 0) {
+      const players = m.teams.away.players; // a lineman at quarterback: the fit factor
+      F.substitute(m, 'away', players[m.lineup.away.off[0]].id, players[m.lineup.away.off[6]].id);
+    }
+    if (seed % 10 === 0) {
+      F.simTo(m, x => x.clock.period === 4);
+      m.score = { home: 20, away: 20 }; // a close finish: timeouts, onside kicks and overtime
+    }
+    for (const e of F.simToEnd(m)) {
+      const text = strings.en[e.text.key];
+      assert.ok(text, `no string for ${e.text.key}`);
+      for (const name of placeholders(text))
+        assert.ok(
+          e.text.params[name] !== undefined && e.text.params[name] !== '',
+          `${e.text.key} needs {{${name}}}`,
+        );
+      said.add(e.text.key);
+      for (const f of e.chance?.factors ?? []) {
+        assert.ok(strings.en[f.key], `no string for ${f.key}`);
+        why.add(f.key);
+      }
+    }
+  }
+  const stems = new Set([...said].map(key => key.replace(/^football\.pbp\.|\.\d$/g, ''))),
+    unused = Object.keys(PHRASES).filter(stem => !stems.has(stem));
+  assert.deepEqual(unused, [], 'every kind of play-by-play line is reachable');
+  const idle = keys.filter(
+    key => key.startsWith('football.why.') && !why.has(key) && key !== 'football.why.limit',
+  );
+  assert.deepEqual(idle, [], 'every factor shows up');
+});
+
+test('every tactic, play family and position has a name (and each tactic a one-line hint)', () => {
+  for (const [group, table] of Object.entries(F.TACTICS))
+    for (const key of Object.keys(table))
+      for (const part of ['name', 'hint'])
+        assert.ok(strings.en[`football.tactic.${group}.${key}.${part}`], `${group}.${key}.${part}`);
+  for (const pos of F.RULES.positions) assert.ok(strings.en[`football.pos.${pos}`], pos);
+});
+
+test('the file is in the format scripts/i18n-set.mjs applies: run on empty locale files, it writes every string', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kangs-football-strings-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'scripts'));
+    fs.mkdirSync(path.join(dir, 'src', 'i18n', 'locales'), { recursive: true });
+    fs.copyFileSync(
+      new URL('../scripts/i18n-set.mjs', import.meta.url),
+      path.join(dir, 'scripts', 'i18n-set.mjs'),
+    );
+    for (const locale of LOCALES)
+      fs.writeFileSync(path.join(dir, 'src', 'i18n', 'locales', `${locale}.js`), 'export default {\n};\n');
+    const changes = path.join(dir, 'strings.json');
+    fs.copyFileSync(new URL('../src/sports/football/strings.json', import.meta.url), changes);
+    execFileSync(process.execPath, [path.join(dir, 'scripts', 'i18n-set.mjs'), changes], { stdio: 'pipe' });
+    const flatten = (node, prefix = '', out = {}) => {
+      for (const [key, value] of Object.entries(node))
+        typeof value === 'string' ? (out[prefix + key] = value) : flatten(value, `${prefix}${key}.`, out);
+      return out;
+    };
+    for (const locale of LOCALES) {
+      const file = path.join(dir, 'src', 'i18n', 'locales', `${locale}.js`),
+        pack = (await import(pathToFileURL(file).href)).default;
+      assert.deepEqual(flatten(pack), strings[locale], `${locale} after i18n-set`);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
