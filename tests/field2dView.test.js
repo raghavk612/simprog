@@ -163,3 +163,43 @@ test('an event with no place on the field may have no side (the end of a quarter
   assert.throws(() => view.play(null), TypeError);
   view.destroy();
 });
+
+test('onPresentation is called as a play starts, resolves and is done, as the gym does: not every frame, nor by reset, clear or pause', () => {
+  const page = fakePage(),
+    seen = [],
+    view = makeView(page, { onPresentation: p => seen.push(`${p.event.n}|${p.resolved}|${p.done}`) }),
+    take = () => seen.splice(0);
+  view.reset(events.slice(0, 1));
+  view.paused = true;
+  view.paused = false;
+  assert.deepEqual(take(), [], 'reset and pause tell the page nothing');
+  view.play(events[1]);
+  page.run();
+  assert.deepEqual(take(), ['1|false|false', '1|true|false', '1|true|true']);
+  // two asked for at once: the first is not done while the second waits
+  view.play(events[2]);
+  view.play(events[3]);
+  page.run();
+  assert.deepEqual(take(), ['2|false|false', '2|true|false', '3|false|false', '3|true|false', '3|true|true']);
+  assert.equal(view.run, 3, 'run counts the plays begun, so the page can tell one from the next');
+  // at the dev 64x a play can resolve and end within one frame: the page still hears both
+  view.speed = 64;
+  view.play(events[4]);
+  page.run();
+  assert.deepEqual(take(), ['4|false|false', '4|true|false', '4|true|true']);
+  view.speed = 1;
+  // clear() cuts a play to its end without a word, to the page or in the live region; pausing says nothing either
+  view.play(events[5]);
+  page.run(0.2);
+  assert.deepEqual(take(), ['5|false|false']);
+  view.paused = true;
+  view.clear();
+  view.paused = false;
+  assert.deepEqual(take(), []);
+  assert.equal(view.live.textContent, '', 'the cut play is not announced');
+  assert.equal(view.isPlaying(), false);
+  view.reset(events.slice(0, 9));
+  assert.deepEqual(take(), []);
+  assert.equal(view.live.textContent, '', 'nor is the last play of a simmed stretch');
+  view.destroy();
+});

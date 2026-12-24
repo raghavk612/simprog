@@ -12,9 +12,12 @@
 //   view.paused             set true to hold the play where it is
 //   view.speed              1, 2 or 4 (any positive number is taken)
 //   view.motion             false: the game's reduced-motion setting (shell.js sets arena.motion the same way)
-//   view.onPresentation     called with presentation() on every frame of a play and when its state changes
+//   view.onPresentation     called with presentation() as a play starts, as it resolves and as it is done (when
+//                           { run, resolved, done } changes, as the gym does); never by reset, clear or pausing
+//   view.run                the number of plays begun: tells one play's presentation from the next's (the gym's run)
 //   view.reset(events)      the match so far without drawing it (a loaded save, a simmed stretch); view.clear() cuts
-//                           the play being drawn to its end and drops the ones waiting
+//                           the play being drawn to its end and drops the ones waiting. Neither tells the page or the
+//                           live region anything: the page knows what it did
 //   view.situation          the real down, distance and spot at rest ({ phase, side, down, toGo, yardLine }), when the
 //                           page knows better than the event; forgotten when the next play starts
 //   view.destroy()
@@ -144,6 +147,8 @@ export function createFieldView(host, renderer, opts = {}) {
     queue = [],
     current = null, // the play being drawn: { event, tl, elapsed, resolved, before }
     shown = null, // the last play drawn to its end: { event, before }
+    run = 0, // plays begun
+    presented = '', // the last { run, resolved, done } the page was told of
     situation = null,
     paused = false,
     speed = 1,
@@ -166,7 +171,14 @@ export function createFieldView(host, renderer, opts = {}) {
       score = (resolved ? play.event.score : play.before) ?? play.before;
     return { index: 0, done: !isPlaying(), home: score.home, away: score.away, resolved, event: play.event };
   }
-  const emit = () => view.onPresentation?.(presentation());
+  // The page hears of a play as it starts, as it resolves and as it is done, as the gym tells it: once per change.
+  function emit() {
+    const p = presentation(),
+      key = p ? `${run}|${p.resolved}|${p.done}` : '';
+    if (key === presented) return;
+    presented = key;
+    view.onPresentation?.(p);
+  }
 
   // What the renderer reads: the play and its moment, and the words' context (paint adds the page's colours and type).
   function frame() {
@@ -201,12 +213,13 @@ export function createFieldView(host, renderer, opts = {}) {
       drawFailed = true;
     }
   }
-  function writeWords() {
+  // announce: false leaves the live region as it is (a play cut short, a simmed stretch: the page says those itself)
+  function writeWords(announce = true) {
     const f = frame(),
       said = f.event && f.resolved ? describe(f.event) : '';
     writeCells(doc, dom.info, renderer.cells(f));
     canvas.setAttribute('aria-label', [renderer.summary(f), said].filter(Boolean).join(' '));
-    if (opts.announce !== false) setText(dom.live, said);
+    if (announce && opts.announce !== false) setText(dom.live, said);
   }
 
   function resize() {
@@ -234,28 +247,28 @@ export function createFieldView(host, renderer, opts = {}) {
     }
     const dt = lastTick ? Math.min(MAX_STEP_S, Math.max(0, (now - lastTick) / 1000)) : 0;
     lastTick = current && !paused ? now : 0;
-    if (current && !paused) advance(dt * speed);
+    if (current && !paused) settle(dt * speed);
     paint();
     if (current && !paused) schedule();
   }
 
   // The play's state after `seconds` more: resolved once its outcome is decided, then done, then the next one waiting.
-  function settle(seconds) {
+  // Each change is told to the page as it happens, so none is missed when one frame covers two (the dev 64x);
+  // loud: false (clear) tells nobody.
+  function settle(seconds, loud = true) {
     current = { ...current, elapsed: current.elapsed + seconds };
     const at = frameAt(current.tl, current.elapsed);
     if (at.resolved && !current.resolved) {
       current = { ...current, resolved: true };
-      writeWords();
+      writeWords(loud);
+      if (loud) emit();
     }
     if (!at.done) return;
     shown = { event: current.event, before: current.before };
     current = null;
-    writeWords();
+    writeWords(loud);
+    if (loud) emit();
     if (queue.length) begin();
-  }
-  function advance(seconds) {
-    settle(seconds);
-    emit();
   }
   function begin() {
     const [event, ...rest] = queue;
@@ -271,9 +284,11 @@ export function createFieldView(host, renderer, opts = {}) {
       resolved: false,
       before: scoreBefore(),
     };
+    run += 1;
     lastTick = 0;
     writeWords();
     settle(0); // reduced motion is resolved from its first frame
+    emit();
   }
 
   const onVisibility = () => {
@@ -299,11 +314,13 @@ export function createFieldView(host, renderer, opts = {}) {
       if (destroyed) return;
       queue = [...queue, event];
       if (!current) begin();
-      emit();
       schedule();
     },
     isPlaying,
     presentation,
+    get run() {
+      return run;
+    },
     get event() {
       return (current ?? shown)?.event ?? null;
     },
@@ -314,7 +331,6 @@ export function createFieldView(host, renderer, opts = {}) {
       if (paused === !!value) return;
       paused = !!value;
       lastTick = 0;
-      emit();
       schedule();
     },
     get speed() {
@@ -349,14 +365,12 @@ export function createFieldView(host, renderer, opts = {}) {
       current = null;
       situation = null;
       shown = history.length ? { event: history.at(-1), before: scoreBefore() } : null;
-      writeWords();
-      emit();
+      writeWords(false);
       schedule();
     },
     clear() {
       queue = [];
-      if (current) settle(current.tl.total);
-      emit();
+      if (current) settle(current.tl.total, false);
       schedule();
     },
     /** What is drawn now, in field units (for tests and for checking a play by hand). */

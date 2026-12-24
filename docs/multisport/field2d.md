@@ -36,7 +36,7 @@ const view = createFieldView(host, football, {
   playerOf: id => roster[id], // { number, name }: the number goes on the dot, the name under whoever has the ball
 });
 view.onPresentation = p => {
-  if (p.resolved) reportPlay(p); // as src/main.js does for the gym
+  if (p.resolved) reportPlay(p); // as src/main.js does for the gym; view.run stands in for arena.run
   syncPresentation(p);
 };
 view.play(event); // an event from the sport engine's step(m)
@@ -63,10 +63,11 @@ purple `--sec-week`, away blue `--sec-season`). Only token names are accepted.
 | `paused`          | `paused`                    | settable; holds the play where it is                                                                                                                                                                                                           |
 | `speed`           | `speed`                     | 1, 2 or 4 (`SPEEDS`); any positive number is taken, so the dev 64× works                                                                                                                                                                       |
 | `motion`          | `motion`                    | `false` is the game's reduced-motion setting (`shell.js` sets `arena.motion = !a.reducedMotion`)                                                                                                                                               |
-| `onPresentation`  | `onPresentation`            | called every frame of a play and whenever the state changes                                                                                                                                                                                    |
-| `clear()`         | `clear()`                   | cuts the play being drawn to its end and drops the ones waiting                                                                                                                                                                                |
+| `onPresentation`  | `onPresentation`            | called as a play starts, as it resolves and as it is done: once each time `{ run, resolved, done }` changes, as the gym calls it when its key changes. Never by `reset()`, `clear()` or `paused`                                               |
+| `clear()`         | `clear()`                   | cuts the play being drawn to its end and drops the ones waiting, telling neither `onPresentation` nor the live region                                                                                                                          |
 | `failed`          | `failed`                    | the canvas could not be drawn. Time still runs and plays still resolve, so the game never stalls                                                                                                                                               |
-|                   | `reset(events, startScore)` | the match so far without drawing it: a loaded save, a simmed stretch (`landFast`)                                                                                                                                                              |
+| `run`             | `run`                       | plays begun so far: `reportPlay` dedupes on it as it does on `arena.run` (`p.event.n` tells plays apart too)                                                                                                                                   |
+|                   | `reset(events, startScore)` | the match so far without drawing it: a loaded save, a simmed stretch (`landFast`). Like `clear()` it tells nobody                                                                                                                              |
 |                   | `situation`                 | the real `{ phase, side, down, toGo, yardLine, goal }` at rest, when the page knows better (see below)                                                                                                                                         |
 |                   | `snapshot()`                | what is drawn now, in field units (tests, checking a play by hand)                                                                                                                                                                             |
 |                   | `destroy()`                 | removes the element, the observers and the listeners                                                                                                                                                                                           |
