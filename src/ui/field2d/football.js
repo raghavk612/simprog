@@ -38,12 +38,17 @@ function snapOf(event) {
   };
 }
 
+// Whether an event happened somewhere on the field: it has a line of scrimmage or a path. One that has neither (a
+// timeout, the end of a quarter) is still played by the view, and resolves, but changes nothing that is drawn.
+const onField = event => !!event && (typeof event.yardLine === 'number' || cleanPath(event.path).length > 0);
+
 /** Everything read from the events so far, worked out once per play: the drives, and what the last play leaves. */
 function model(events, start = NO_SCORE) {
-  const last = events.at(-1) ?? null,
-    before = events.at(-2)?.score ?? start;
+  const played = events.filter(onField),
+    last = played.at(-1) ?? null,
+    before = played.at(-2)?.score ?? start;
   return Object.freeze({
-    drives: segmentDrives(events, start),
+    drives: segmentDrives(played, start),
     last,
     before,
     next: last ? nextSituation(last, before) : null,
@@ -54,8 +59,12 @@ function model(events, start = NO_SCORE) {
  * What a frame shows, in yards from the left goal line: the situation and its two lines, the ball, the stretch of
  * path covered, the players, the result once resolved and the drive's bars. Pure, so tests and snapshot() read it.
  */
-export function footballScene(frame) {
-  const { event, model: m } = frame,
+export function footballScene(shown) {
+  // an event with no place on the field: the last play stays as it ended
+  const frame = onField(shown.event)
+      ? shown
+      : { ...shown, event: shown.model.last, pathTime: Infinity, resolved: true, atRest: true },
+    { event, model: m } = frame,
     drive = m.drives.at(-1) ?? null;
   if (!event)
     return {

@@ -193,7 +193,19 @@ function paintLines(k, lines) {
       c.fill();
     }
   };
-  if (lines.gain !== null) draw(lines.gain, colors.first);
+  if (lines.gain !== null) {
+    // the yards still to make, tinted: it also shows which way the offence is going
+    c.fillStyle = colors.first;
+    withAlpha(c, 0.1, () =>
+      c.fillRect(
+        Math.min(s.x(lines.scrimmage), s.x(lines.gain)),
+        r.y,
+        Math.abs(s.len(lines.gain - lines.scrimmage)),
+        r.h,
+      ),
+    );
+    draw(lines.gain, colors.first);
+  }
   draw(lines.scrimmage, colors.los);
 }
 

@@ -7,9 +7,10 @@
 // therefore lands where the next drive starts, and each end zone keeps its team's name all game.
 // Across the field (y, 0 to 53.3) is not turned: 0 is the sideline at the top of the drawing for both sides.
 
-/* A high-school football field in yards. hash: NFHS 1-2-3d, the hash marks cut the field into thirds, 53 ft 4 in from
-   each sideline. tryLine: the try is snapped at the 3 (NFHS 8-3-1). kickoffLine: the kicking side's own 40 (NFHS
-   6-1-1). touchback: the ball comes out to the 20 (NFHS 8-5-4). posts: 23 ft 4 in apart, on the end line (1-5-1). */
+/* A high-school football field in yards (NFHS rule book; rule numbers as best known, the measurements are the rules').
+   hash: the hash marks cut the field into thirds, 53 ft 4 in from each sideline (Rule 1-2). tryLine: the try is snapped
+   at the 3 (8-3-1). kickoffLine: the kicking side's own 40 (6-1-1). touchback: the ball comes out to the 20 (8-5).
+   posts: 23 ft 4 in apart, on the end line (Rule 1-5). */
 export const FOOTBALL_FIELD = Object.freeze({
   length: 100,
   endZone: 10,

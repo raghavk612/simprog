@@ -701,3 +701,34 @@ test('the stylesheet takes every colour from a theme token, and names each colou
   for (const m of css.matchAll(/var\((--(?!f2d-|ts\b|ls\b|display\b|body\b)[a-z0-9-]+)/g))
     assert.ok(theme.includes(`${m[1]}:`), `${m[1]} is a theme token`);
 });
+test('an event with nowhere on the field (a timeout) leaves the field, the lines and the chart as the last play left them', () => {
+  const timeout = {
+      n: 3,
+      side: 'home',
+      kind: 'timeout',
+      score: events[2].score,
+      clock: { period: 1, sec: 652 },
+    },
+    so = [...events.slice(0, 3), timeout],
+    frame = {
+      ...frameOf(3),
+      model: football.model(so),
+      event: timeout,
+      pathTime: 0,
+      resolved: false,
+      atRest: false,
+    },
+    scene = footballScene(frame),
+    rest = footballScene(frameOf(3));
+  assert.deepEqual(football.plan(timeout), { duration: 0, decidedAt: 0 });
+  assert.deepEqual(scene.lines, rest.lines);
+  assert.deepEqual(scene.ball, rest.ball);
+  assert.equal(scene.bars.length, rest.bars.length, 'no bar for it');
+  assert.deepEqual([scene.drive.plays, scene.drive.yards], [rest.drive.plays, rest.drive.yards]);
+  assert.deepEqual(football.cells(frame), football.cells(frameOf(3)));
+  assert.equal(football.snapshot(frame).bars, 3);
+  // and as the very first event it draws an empty field
+  const first = { ...frame, model: football.model([timeout]) };
+  assert.equal(footballScene(first).idle, true);
+  assert.deepEqual(football.model([timeout]).drives, []);
+});
