@@ -7,7 +7,7 @@
 //   resultsReport(m, side)   everything the results dialog shows, as plain data
 import { RULES, result, momentum } from '../engine.js';
 import { shotsOf, xgTimeline } from '../report.js';
-import { kicksModel } from './model.js';
+import { kicksModel, possessionShares } from './model.js';
 
 const SIDES = ['home', 'away'];
 const REGULATION_MIN = (RULES.periods * RULES.periodSec) / 60;
@@ -27,8 +27,8 @@ export const TEAM_ROWS = Object.freeze([
   'cards',
 ]);
 
-/* A team's figures for the comparison rows. `possession` is a share of 100: the engine's result gives it so, and
-   the match's running stats (seconds) are turned into it. */
+/* A team's figures for the comparison rows. `possession` is its share in whole percent (boxScore: the two sum to
+   100). */
 function teamRow(line, share) {
   return {
     goals: num(line.goals),
@@ -64,13 +64,16 @@ function ratingsOf(players, side) {
     .sort((a, b) => b.rating - a.rating || b.goals - a.goals || String(a.name).localeCompare(String(b.name)));
 }
 
-/** The box score from the engine's result(m).stats ({ team, players }): { home, away }, each { team, players }. */
+/** The box score from the engine's result(m).stats ({ team, players }): { home, away }, each { team, players }.
+    Possession is in whole percent: the home share (one decimal in the result) rounded once and the away share the
+    rest, so a 42.5–57.5 match reads 43–57, as the bug does, not 43–58. */
 export function boxScore(stats) {
+  const shares = possessionShares(stats.team.home.possession);
   return Object.fromEntries(
     SIDES.map(side => [
       side,
       {
-        team: teamRow(stats.team[side], stats.team[side].possession),
+        team: teamRow(stats.team[side], shares[side]),
         players: ratingsOf(stats.players, side),
       },
     ]),

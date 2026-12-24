@@ -247,6 +247,13 @@ test('while a goal is drawn nothing shows it before the pitch does: the momentum
   assert.deepEqual(bug.possession, possessionShares(before.stats.team.home.possession));
 });
 
+test('the box score’s possession is whole percent, the home share rounded once: 42.5 and 57.5 are 43 and 57', () => {
+  const line = { shots: 0, onTarget: 0, xg: 0, passes: 0, passesMade: 0, corners: 0, fouls: 0, offsides: 0 },
+    stats = side => ({ ...line, yellow: 0, red: 0, saves: 0, goals: 0, possession: side }),
+    box = boxScore({ team: { home: stats(42.5), away: stats(57.5) }, players: {} });
+  assert.deepEqual([box.home.team.possession, box.away.team.possession], [43, 57]);
+});
+
 test('possession is the home share rounded once and the away share the rest: never 101%', () => {
   assert.deepEqual(possessionShares(42.5), { home: 43, away: 57 });
   assert.deepEqual(possessionShares(57.5), { home: 58, away: 42 });
@@ -372,9 +379,10 @@ test('the box score and the report: the engine’s own figures, the players by t
       { team, players } = box[side];
     for (const row of TEAM_ROWS) assert.notEqual(team[row], undefined, row);
     assert.deepEqual(
-      [team.shots, team.onTarget, team.xg, team.possession, team.corners, team.fouls],
-      [line.shots, line.onTarget, line.xg, line.possession, line.corners, line.fouls],
+      [team.shots, team.onTarget, team.xg, team.corners, team.fouls],
+      [line.shots, line.onTarget, line.xg, line.corners, line.fouls],
     );
+    assert.equal(team.possession, possessionShares(r.stats.team.home.possession)[side]);
     assert.deepEqual(team.passing, { made: line.passesMade, att: line.passes });
     assert.deepEqual(team.cards, { yellow: line.yellow, red: line.red });
     assert.ok(players.length >= 11 && players.every(p => p.minutes > 0));
