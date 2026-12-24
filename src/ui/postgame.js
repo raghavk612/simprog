@@ -1,6 +1,6 @@
 // After a game: the result dialog closes, then the press room (up to PRESS_MAX questions), then maybe an inbox event.
 // Each answer or choice shows its effects as chips. The engine side is in press.js and events.js.
-import { t, tu, translateError } from '../i18n/index.js';
+import { t, tu, translateError, localeTag } from '../i18n/index.js';
 import * as V from '../events.js';
 import { announce } from '../a11y.js';
 import { play } from '../audio.js';
@@ -20,6 +20,22 @@ let pressOpen = false; // the press room dialog is showing a question
 // Locale text whose string parameters are names from the save, so they are escaped.
 const escParams = params =>
   Object.fromEntries(Object.entries(params || {}).map(([k, v]) => [k, typeof v === 'string' ? esc(v) : v]));
+// A press question's words: basketball's under `press`, another sport's under its own (press.js pressWords). Its
+// parameters are escaped, and a fraction (soccer's expected goals) is written the language's way.
+const pressText = (key, params) =>
+  t(
+    `${P.pressWords(state)}.${key}`,
+    escParams(
+      Object.fromEntries(
+        Object.entries(params || {}).map(([k, v]) => [
+          k,
+          typeof v === 'number' && !Number.isInteger(v)
+            ? v.toLocaleString(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+            : v,
+        ]),
+      ),
+    ),
+  );
 const chips = list => list.map(chipHtml).join('') || `<span class="chip">${t('press.none')}</span>`;
 // A plate's consequence line: its effects as chips, or the words for none.
 const consequence = list => list.map(chipHtml).join('') || esc(t('press.none'));
@@ -108,7 +124,7 @@ export function showPress() {
   if (i < 0) return false;
   const q = pr.questions[i],
     pv = prev[i];
-  const qText = t(`press.${q.id}.q`, escParams(q.params));
+  const qText = pressText(`${q.id}.q`, q.params);
   show(
     html`
       <div class="inbox-card press">
@@ -120,7 +136,7 @@ export function showPress() {
         </div>
         <p class="inbox-text"><b>${t('press.reporter')}:</b> ${qText}</p>
         <div class="inbox-options">
-          ${pv.answers.map((a, k) => optionPlate(k + 1, t(`press.${q.id}.a.${a.id}`), a.chips, `data-action="pick-press" data-q="${i}" data-a="${esc(a.id)}"`)).join('')}
+          ${pv.answers.map((a, k) => optionPlate(k + 1, pressText(`${q.id}.a.${a.id}`), a.chips, `data-action="pick-press" data-q="${i}" data-a="${esc(a.id)}"`)).join('')}
         </div>
         <p class="muted key-hint">${t('inbox.hint')}</p>
         <div class="modal-actions">${btn(t('press.skip'), 'press-skip', 'text-button')}</div>
@@ -148,7 +164,7 @@ export function choosePress(qi, ans) {
             <div class="inbox-options">
               ${state.press.questions
                 .filter(x => x.answer)
-                .map(x => chosenPlate(t(`press.${x.id}.a.${x.answer}`)))
+                .map(x => chosenPlate(pressText(`${x.id}.a.${x.answer}`)))
                 .join('')}
             </div>
             <h2>${t('press.effects')}</h2>
