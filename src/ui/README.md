@@ -65,6 +65,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `screens/landing.js`   | title screen: the plates over the gym, the start form's sheet, start/continue      |
 | `titleReel.js`         | the title's reel overlays: the wipe and punch on a cut, the lower third            |
 | `titlePad.js`          | the title menu's arrow keys and controller (Gamepad API)                           |
+| `sport.js`             | the sport picker: opening it, its arrow keys, picking, loading a sport's data      |
 | `lessons.js`           | the assistant coach's lessons as data (`LESSONS`), progress, levels; no DOM        |
 | `tutorial.js`          | shows the lessons: cards, ring, Got it / Hide tips / Show me, holding play         |
 | `demo.js`              | the judge demo's guide; its chapters, topic links and talk clock are `demoPlan.js` |
@@ -91,6 +92,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/profile.js`     | the player profile: the ratings hexagon, the figures, `profileHtml`; no DOM        |
 | `views/hub.js`         | Home: its four panels' lines (`homePanels`), the strip, `homeHtml`; no DOM         |
 | `views/title.js`       | the title: its plates (`titlePlates`), focus and controller maths; no DOM          |
+| `views/sportPicker.js` | the title footer's sport switch and the sport dialog's cards; no DOM               |
 | `views/nextGame.js`    | the next game as a matchup: its model, the bar's tile, Home's item; no DOM         |
 | `views/playFeed.js`    | what the call and the play-by-play tell as a possession is drawn; no DOM           |
 | `views/ticker.js`      | the ticker's headlines from the save (`tickerModel`), `tickerHtml`; no DOM         |
@@ -206,6 +208,13 @@ write templates over as many lines as you like. Put text from the save or the da
   (by the rows the window stands the plates in) and with a controller (d-pad or left stick, A presses, B closes the
   start form or a dialog), polled only while the title shows and a controller is connected.
   `scripts/e2e/title.mjs` checks all of it.
+- **The sport switch** (`views/sportPicker.js`, `sport.js`, `css/sport.css` with `sport.full.css` and
+  `sport.compact.css`; the sports themselves are `src/sports/index.js`): "Sport · Basketball" leads the title's footer,
+  outside the menu, so the plates and their arrow keys are untouched. It opens a dialog of three cards, real buttons
+  (the arrow keys, Home and End move between them, 1 to 3 press one, Escape closes and focus goes back to the switch).
+  A sport not ready yet stays focusable with "Coming in this build" beside it and says why when pressed. Picking a
+  ready sport saves the open season under its own key, remembers the sport (`kangs-sport`), loads its data and save
+  (`store.js switchSport`) and redraws the title, whose sport tag names it. `scripts/e2e/sportPicker.mjs` checks it.
 - **Home** (`screens/hub.js`, `css/shell-hubs.css`): the four panels stand over the gym (`stage('hub-arena')`), which is
   hidden behind them (`render()` hides its host, so it draws nothing); it shows only while Home arrives. That
   arrival plays once, after the title screen's fly-in (`arriveHome()`, the class `hm-arrive` through `playOnce`), within

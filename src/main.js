@@ -32,6 +32,9 @@ import './ui/css/lockers.compact.css';
 import './ui/css/title.css';
 import './ui/css/title.full.css';
 import './ui/css/title.compact.css';
+import './ui/css/sport.css';
+import './ui/css/sport.full.css';
+import './ui/css/sport.compact.css';
 import './ui/css/picker.css';
 import './ui/css/picker.full.css';
 import './ui/css/picker.compact.css';
@@ -92,6 +95,8 @@ import { pressClosed, postGame } from './ui/postgame.js';
 import { endPracticeRun, onPrepKey, dropCard } from './ui/screens/prep.js';
 import { onPanelKey } from './ui/screens/hub.js';
 import { onTitleKey } from './ui/titlePad.js';
+import { loadSportData, onSportKey } from './ui/sport.js';
+import { currentSport } from './sports/index.js';
 import { startSeason, syncTitlePause, clearPreviews } from './ui/screens/landing.js';
 import {
   renamePlayer,
@@ -149,6 +154,7 @@ modal.addEventListener('close', () => {
   endPracticeRun();
 });
 modal.addEventListener('keydown', pickWithNumberKeys);
+modal.addEventListener('keydown', onSportKey); // the sport dialog's arrow keys (ui/sport.js)
 modal.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'rename-form') renamePlayer(e.target);
@@ -219,14 +225,9 @@ window.addEventListener('kangs-language-changed', () => {
   if (data) sheetWanted ? showSheet() : render();
 });
 
-// Load the team data and any saved season, then show the title screen.
+// Load the sport's team data (basketball's is data/kangs.json) and any saved season, then show the title screen.
 try {
-  setData(
-    await fetch(`${import.meta.env.BASE_URL}data/kangs.json`).then(r => {
-      if (!r.ok) throw Error('Data unavailable');
-      return r.json();
-    }),
-  );
+  setData(await loadSportData(currentSport()));
   restoreSave();
   if (sheetWanted) await showSheet();
   else {
@@ -242,8 +243,10 @@ try {
       <button onclick="location.reload()">${t('error.reload')}</button>
     </div>`;
 }
-// Check the same-origin published snapshot periodically; no third-party browser scraping.
+// Check the same-origin published snapshot periodically; no third-party browser scraping. Basketball's only: the
+// other sports load their file once.
 setInterval(async () => {
+  if (currentSport() !== 'basketball') return;
   try {
     const d = await fetch(`${import.meta.env.BASE_URL}data/kangs.json`, { cache: 'no-store' }).then(r =>
       r.json(),

@@ -26,6 +26,7 @@ import { startReel } from '../titleReel.js';
 import { startPad } from '../titlePad.js';
 // Multi-sport hook (another session owns this title screen): the sport tag and the footer's sport switch only.
 import { currentSport, sportById } from '../../sports/index.js';
+import { sportSwitchHtml } from '../views/sportPicker.js';
 
 const DEFAULT_DIFFICULTY = 'standard';
 let titlePause = null; // { paused, rm } once the coach has pressed pause; rm is the reduced-motion setting at the time
@@ -243,7 +244,7 @@ export function landing() {
       </nav>
       ${ended ? endSheet() : startSheet(startQuestionDefault())}
       <div class="tt-third" aria-hidden="true" hidden><span class="tt-third-who"></span><b class="tt-third-move"></b><i class="tt-third-slash"></i></div>
-      <footer class="tt-foot"><span>${tu('landing.footerNote')}</span></footer>
+      <footer class="tt-foot">${sportSwitchHtml(currentSport())}<span>${tu('landing.footerNote')}</span></footer>
     </main>`;
 }
 // After each draw of the title (shell.js render): the gym's pause, the reel's overlays and the controller start (each

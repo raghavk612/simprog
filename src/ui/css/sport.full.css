@@ -1,0 +1,8 @@
+/* The sport switch and the sport dialog on a laptop (sport.css holds what both layouts share). The switch leads the
+   disclaimer's row under the tools' bar. */
+:root[data-mode='full'] .tt-foot > .tt-sportsw {
+  min-height: 24px;
+}
+:root[data-mode='full'] #modal .sp-pick {
+  min-width: min(640px, 80vw);
+}

@@ -1,0 +1,85 @@
+// The sport picker (the title footer's switch opens it; views/sportPicker.js is its markup, css/sport.css its look) and
+// loading a sport's data file. Picking a ready sport saves the open season under its own sport's key, makes the new
+// sport the current one (`kangs-sport`), loads its data and its saved season (store.js switchSport) and redraws the
+// title, whose tag then names the sport. A sport not ready yet does nothing but say why in the dialog's status line.
+// The arrow keys move between the cards (Home and End to the ends); Escape closes the dialog and focus goes back to
+// the switch (dialogs.js).
+import { t } from '../i18n/index.js';
+import { play } from '../audio.js';
+import { currentSport, allSports, sportById } from '../sports/index.js';
+import { setData, switchSport } from './store.js';
+import { show } from './dialogs.js';
+import { modal, $ } from './page.js';
+import { render } from './shell.js';
+import { notify } from './toast.js';
+import { clearPreviews } from './screens/landing.js';
+import { sportPickerHtml } from './views/sportPicker.js';
+
+const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+const sportName = id => t(sportById(id).labelKey);
+
+/** The sport's published data (public/<dataUrl>); a missing or broken file rejects, as basketball's always has. */
+export function loadSportData(id) {
+  return fetch(`${import.meta.env.BASE_URL}${sportById(id).dataUrl}`).then(r => {
+    if (!r.ok) throw Error('Data unavailable');
+    return r.json();
+  });
+}
+/** Opens the dialog with the sport being played focused. */
+export function openSportPicker() {
+  show(sportPickerHtml({ current: currentSport(), sports: allSports() }));
+  modal.querySelector('.sp-card[aria-current="true"]')?.focus();
+}
+const say = text => {
+  const note = modal.querySelector('.sp-note');
+  if (note) note.textContent = text;
+};
+/** A card was pressed (a click, Enter, Space or its number key). */
+export async function pickSport(el) {
+  const id = el.dataset.sport,
+    now = currentSport();
+  if (!sportById(id)?.ready) {
+    play('error');
+    say(t('sport.soonNote', { sport: sportName(id), current: sportName(now) }));
+    return;
+  }
+  if (id === now) {
+    modal.close();
+    return;
+  }
+  let fresh;
+  try {
+    fresh = await loadSportData(id);
+  } catch {
+    play('error');
+    say(t('sport.dataFailed', { sport: sportName(id), current: sportName(now) }));
+    return;
+  }
+  play('confirm');
+  switchSport(id);
+  setData(fresh);
+  clearPreviews();
+  modal.close();
+  render();
+  $('#sport-switch')?.focus({ preventScroll: true });
+  notify(t('sport.switched', { sport: sportName(id) }), { type: 'success', title: t('sport.title') });
+}
+/** The dialog's keys (a keydown on #modal): the arrows move between the cards in the order they are laid out and stop
+ *  at the ends; Home and End go to the first and the last. */
+export function onSportKey(e) {
+  const at = e.target.closest?.('.sp-card');
+  if (!at || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const cards = [...modal.querySelectorAll('.sp-card')],
+    i = cards.indexOf(at),
+    to =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? cards.length - 1
+          : STEP[e.key]
+            ? Math.min(cards.length - 1, Math.max(0, i + STEP[e.key]))
+            : null;
+  if (to === null) return;
+  e.preventDefault();
+  cards[to].focus();
+}

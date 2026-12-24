@@ -1,0 +1,146 @@
+/* The sport switch in the title's footer, the sport dialog's cards (src/ui/views/sportPicker.js) and the plain field
+   backdrop another sport's pages stand on in the gym's place (shell.js stage). The laptop's and the phone's own
+   placements are in sport.full.css and sport.compact.css. */
+
+/* ---- The switch: a small slab before the disclaimer, its sport in gold. ---- */
+.tt-sportsw {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: baseline;
+  gap: 0.6em;
+  order: -1;
+  padding: 0.3em 0.9em;
+  border: 1px solid color-mix(in srgb, var(--score) 70%, transparent);
+  background: var(--tt-slab);
+  color: var(--ink-2);
+  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+.tt-sportsw-v {
+  color: var(--score);
+  font-weight: 700;
+}
+.tt-sportsw:hover:not(:disabled) {
+  filter: none;
+  background: var(--tt-slab-lit);
+}
+/* focus: the outline, a contrasting fill and heavier type */
+.tt-sportsw:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  background: var(--score);
+  color: var(--on-score);
+  font-weight: 800;
+}
+.tt-sportsw:focus-visible .tt-sportsw-v {
+  color: var(--on-score);
+  font-weight: 900;
+}
+
+/* ---- The dialog: three large cards, the reason or the state under each. ---- */
+.sp-line {
+  margin: 0 0 4px;
+  color: var(--ink-2);
+}
+.sp-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.sp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 176px;
+  padding: 18px 10px;
+  border: 2px solid var(--line-2);
+  border-radius: 4px;
+  background: var(--panel-2);
+  color: var(--ink);
+  font: 600 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1.15 var(--body);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.sp-card:hover:not(:disabled) {
+  filter: none;
+  border-color: var(--score);
+}
+.sp-card-now {
+  border-color: var(--selected-line);
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+}
+/* not ready: a dashed edge, its icon quiet; it still takes focus (aria-disabled) to say why */
+.sp-card-off {
+  border-style: dashed;
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+.sp-card-off .sp-icon {
+  opacity: 0.55;
+}
+/* focus: the outline, a contrasting fill and heavier type, whatever the card's state */
+.sp-card:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-color: var(--score);
+  background: var(--score);
+  color: var(--on-score);
+  font-weight: 800;
+}
+.sp-card:focus-visible .sp-icon {
+  opacity: 1;
+  stroke-width: 3.2;
+}
+.sp-icon {
+  width: 64px;
+  height: 64px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sp-name {
+  min-width: 0;
+}
+.sp-state {
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  font-weight: 600;
+  text-align: center;
+}
+.sp-now {
+  color: var(--ink);
+}
+.sp-note {
+  min-height: 1.4em;
+  margin: 14px 0 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---- Another sport's pages: a plain field where the gym would be (no 3D). ---- */
+.sport-field {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--good-solid) 38%, var(--stage-floor));
+}
+.sport-field::after {
+  content: '';
+  position: absolute;
+  inset: 12% 8%;
+  border: 2px solid color-mix(in srgb, var(--on-accent) 45%, transparent);
+}

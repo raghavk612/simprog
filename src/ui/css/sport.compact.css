@@ -1,0 +1,38 @@
+/* The sport switch and the sport dialog on a phone (sport.css holds what both layouts share). The switch is a whole
+   thumb's height: upright, a row of its own over the disclaimer; on its side, where the strip has no row to spare, in
+   the window's top right corner over the gym. The cards stack when the phone stands upright. */
+:root[data-mode='compact'] .tt-foot:has(> .tt-sportsw) {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+:root[data-mode='compact'] .tt-foot > .tt-sportsw {
+  flex: 1 0 100%;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'][data-facing='sideways'] .tt-foot > .tt-sportsw {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  right: var(--tt-r);
+  flex: 0 0 auto;
+  padding-inline: 1.2em;
+}
+:root[data-mode='compact'][data-facing='upright'] .sp-cards {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+:root[data-mode='compact'][data-facing='upright'] .sp-card {
+  flex-direction: row;
+  justify-content: flex-start;
+  min-height: 72px;
+  padding: 12px 16px;
+}
+:root[data-mode='compact'][data-facing='upright'] .sp-icon {
+  width: 44px;
+  height: 44px;
+}
+:root[data-mode='compact'] .sp-card {
+  min-height: 72px;
+}

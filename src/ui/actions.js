@@ -23,6 +23,7 @@ import { confirmDialog, openSettings, credits } from './dialogs.js';
 import { pickOption, togglePicker, pickItem } from './picker.js';
 import { rules } from './handbook.js';
 import { exportSeason, importSeason } from './files.js';
+import { openSportPicker, pickSport } from './sport.js';
 import { lessonOk, hideLessons, showMe, replayLesson } from './tutorial.js';
 import {
   enterDemo,
@@ -163,6 +164,9 @@ const ACTIONS = {
   'start-close': click(() => closeStartForm()),
   quit: click(() => quitTitle()),
   'quit-back': click(() => leaveEnd()),
+  // Multi-sport hook (another session owns the title): the footer's sport switch and the sport dialog's cards.
+  'sport-picker': click(() => openSportPicker()),
+  'sport-pick': el => pickSport(el),
   continue: () => enterSeason(true),
   home: () => enterSeason(false),
   game: click(() => go('game')),
