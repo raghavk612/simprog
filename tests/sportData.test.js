@@ -5,6 +5,21 @@ import fs from 'node:fs';
 
 const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), 'utf8'));
 const SPORTS = { football: 'football.json', soccer: 'soccer.json' };
+const sorted = o => Object.keys(o).sort();
+const LEVEL_KEYS = [
+  'difficulty',
+  'games',
+  'label',
+  'levelId',
+  'opponents',
+  'players',
+  'refPointsNote',
+  'refPointsPerGame',
+  'rosterSeason',
+  'source',
+];
+const GAME_KEYS = ['against', 'date', 'home', 'opponent', 'points', 'time', 'type', 'venue'];
+const OPPONENT_KEYS = ['players', 'real', 'schoolId'];
 const toTime = date => {
   const [m, d, y] = date.split('/').map(Number);
   return Date.UTC(y, m - 1, d);
@@ -43,6 +58,9 @@ for (const [sport, file] of Object.entries(SPORTS)) {
     test(`${sport} (${where}) names every opponent and keeps rosters empty`, () => {
       for (const level of Object.values(data.levels)) {
         assert.deepEqual(level.players, []);
+        assert.deepEqual(sorted(level), LEVEL_KEYS);
+        for (const g of level.games) assert.deepEqual(sorted(g), GAME_KEYS);
+        for (const o of Object.values(level.opponents)) assert.deepEqual(sorted(o), OPPONENT_KEYS);
         for (const g of level.games)
           assert.ok(level.opponents[g.opponent], `${g.opponent} missing from opponents`);
         for (const [name, o] of Object.entries(level.opponents)) {
