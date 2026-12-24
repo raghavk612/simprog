@@ -3,12 +3,11 @@ import { getA11y } from '../settings.js';
 import { t } from '../i18n/index.js';
 import { logText } from '../narrative.js';
 import * as E from '../engine.js';
-import { otherSport } from '../sports/screens.js';
 import { achievements, newlyEarned } from '../achievements.js';
 import { kitName } from '../locker.js';
 import { announce } from '../a11y.js';
 import { $ } from './page.js';
-import { html, TOAST_ICONS, esc, signed, cap1 } from './markup.js';
+import { html, TOAST_ICONS, toastIcon, esc, signed, cap1 } from './markup.js';
 import { state } from './store.js';
 import { ToastHold } from './toastHold.js';
 import { MOTION_MS } from './uiMotion.js';
@@ -54,7 +53,7 @@ export function notify(msg, opt = {}) {
   card.setAttribute('role', type === 'error' ? 'alert' : 'status');
   card.style.setProperty('--life', ms + 'ms');
   card.innerHTML = html`
-    <span class="toast-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${TOAST_ICONS[opt.icon] || TOAST_ICONS[type]}</svg></span>
+    <span class="toast-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${toastIcon(opt.icon) || TOAST_ICONS[type]}</svg></span>
     <div class="toast-body">
       <b>${esc(opt.title || t(`toast.${type}`))}</b>
       <p>${esc(msg)}</p>
@@ -167,7 +166,7 @@ export function announceAch() {
     state.seenAch.push(id);
     notify(t(`ach.items.${id}.desc`), {
       type: 'success',
-      icon: otherSport(state)?.art?.toast ?? 'ball',
+      icon: 'ball',
       title: t('ach.unlocked', { name: t(`ach.items.${id}.name`) }),
     });
   }

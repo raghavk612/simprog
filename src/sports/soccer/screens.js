@@ -282,6 +282,8 @@ export const screens = {
   awards,
   /* The panels' and Prep's pictures: soccer's own, and the shared drawings that fit it (./art.js). */
   art,
+  /* The inbox's words soccer says its own way (<names>.ev.<event>.<part>): the shared ones run a basketball play. */
+  events: ['shots.title', 'shots.text', 'shots.o.plays'],
   /* The pieces of gear soccer has its own names (<names>.gear.<piece>) and pictures (art.own.gear) for: the shared ones
      are basketball's shoes and a shooter's sleeve. What each gives is the shared piece's. */
   gear: ['courtshoes', 'speedshoes', 'shootingsleeve'],

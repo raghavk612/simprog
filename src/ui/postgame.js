@@ -5,9 +5,10 @@ import * as V from '../events.js';
 import { announce } from '../a11y.js';
 import { play } from '../audio.js';
 import * as P from '../press.js';
-import { esc, html, svg, TOAST_ICONS, chipHtml, btn, optionPlateHtml } from './markup.js';
+import { esc, html, svg, TOAST_ICONS, toastIcon, chipHtml, btn, optionPlateHtml } from './markup.js';
 import { toneOf } from './views/optionPlate.js';
 import { state, view, save, ui } from './store.js';
+import { eventKey } from '../sports/screens.js';
 import { render, go } from './shell.js';
 import { show } from './dialogs.js';
 import { modal } from './page.js';
@@ -50,12 +51,13 @@ const optionPlate = (n, name, effects, attrs, available = true) =>
 // The choice that was made, as its plate.
 const chosenPlate = (name, effects = null) =>
   optionPlateHtml({ name, state: 'chosen', line: effects ? consequence(effects) : '' });
-const eventText = (id, key, params) => t(`ev.${id}.${key}`, escParams(params));
+// An event's words, in the sport's own where it has them (src/sports/screens.js).
+const eventText = (id, part, params = {}) => t(eventKey(state, id, part), escParams(params));
 function eventShell(icon, title, body) {
   return html`
     <div class="inbox-card">
       <div class="inbox-icon" aria-hidden="true">
-        ${svg(TOAST_ICONS[icon === 'recruit' ? 'staff' : icon] || TOAST_ICONS.info)}
+        ${svg(toastIcon(icon === 'recruit' ? 'staff' : icon) || TOAST_ICONS.info)}
       </div>
       <span class="eyebrow">${tu('inbox.kicker')}</span>
       <h1>${title}</h1>
@@ -76,11 +78,11 @@ export function showEvent() {
   show(
     eventShell(
       d.icon,
-      t(`ev.${d.id}.title`),
+      eventText(d.id, 'title'),
       html`
         <p class="inbox-text">${eventText(d.id, 'text', pe.params)}</p>
         <div class="inbox-options">
-          ${opts.map((o, i) => optionPlate(i + 1, t(`ev.${d.id}.o.${o.id}`), o.chips, `data-action="pick-event" data-i="${i}"`, o.available)).join('')}
+          ${opts.map((o, i) => optionPlate(i + 1, eventText(d.id, `o.${o.id}`), o.chips, `data-action="pick-event" data-i="${i}"`, o.available)).join('')}
         </div>
         <p class="muted key-hint">${t('inbox.hint')}</p>`,
     ),
@@ -99,9 +101,9 @@ export function chooseEvent(i) {
       return;
     }
     const body = html`
-      <div class="inbox-options">${chosenPlate(t(`ev.${r.id}.o.${r.choice}`), r.chips)}</div>
+      <div class="inbox-options">${chosenPlate(eventText(r.id, `o.${r.choice}`), r.chips)}</div>
       <div class="modal-actions">${btn(t('inbox.continue'), 'inbox-done', 'primary')}</div>`;
-    show(eventShell('success', t(`ev.${r.id}.title`), body));
+    show(eventShell('success', eventText(r.id, 'title'), body));
     modal.querySelector('[data-action="inbox-done"]')?.focus();
     render();
   } catch (err) {

@@ -485,6 +485,7 @@ test('soccer’s strings: seven languages with the same keys and placeholders, a
       'chart',
       'col',
       'data',
+      'ev',
       'gear',
       'group',
       'help',

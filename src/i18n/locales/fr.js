@@ -4991,5 +4991,14 @@ export default {
       noRoster:
         'KingCo Athletics n’a pas publié l’effectif de cette équipe : tous les joueurs de ta saison sont donc inventés.',
     },
+    ev: {
+      shots: {
+        title: 'Frustré de ne pas tirer',
+        text: '{{name}} trouve que le ballon ne lui arrive jamais là où il peut tirer.',
+        o: {
+          plays: 'Construire les attaques autour de lui',
+        },
+      },
+    },
   },
 };

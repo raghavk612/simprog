@@ -173,3 +173,7 @@ export const TOAST_ICONS = {
   ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8"/>',
   film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5l5 2.5-5 2.5z"/>',
 };
+/** A notification's or an inbox event's icon by name, its ball the one the season is played with (a sport's entry can
+    bring its own as `art.ball`: soccer's). */
+export const toastIcon = name =>
+  (name === 'ball' && sportById(currentSport()).art?.ball) || TOAST_ICONS[name];

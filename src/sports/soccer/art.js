@@ -23,7 +23,10 @@ const board = body =>
   `<svg viewBox="14 8 172 104" preserveAspectRatio="xMidYMid slice" focusable="false">${PITCH}${body}</svg>`;
 
 export const art = {
-  toast: 'success', // an achievement's mark, a basketball elsewhere (src/ui/toast.js)
+  staff: true, // the Staff cards show soccer's own sessions, as Prep's do (src/ui/views/staff.js)
+  office: false, // the coaches' office stands over a basketball court (src/ui/screens/breaks.js)
+  // the ball on an achievement's and an inbox event's icon, a line drawing in 24 x 24 (src/ui/markup.js toastIcon)
+  ball: '<circle cx="12" cy="12" r="9"/><path d="M12 8.4l3.4 2.5-1.3 4H9.9l-1.3-4zM12 8.4V3M15.4 10.9l5.1-1.7M14.1 14.9l3.2 4.4M9.9 14.9l-3.2 4.4M8.6 10.9L3.5 9.2"/>',
   coin: 'plain', // the bar's token as the Shop's gold coin: its render is a basketball (src/ui/markup.js tokenCoin)
   field, // the ground behind the title, Home and Overview (src/ui/shell.js stage())
   own: {

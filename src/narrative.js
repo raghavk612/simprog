@@ -3,7 +3,7 @@
 import { t, up, has, section } from './i18n/index.js';
 import { renderCommentary, fieldGoal } from './basketball.js';
 import { MIN_PLAYERS, forfeitRoster } from './engine.js';
-import { gearNameKey, sessionWords } from './sports/screens.js';
+import { eventKey, gearNameKey, sessionWords } from './sports/screens.js';
 // Words from the roster and schedule data (positions, grades, game types, prospects) and the translation each one has.
 export const VALUES = {
   Guard: 'pos.guard',
@@ -56,8 +56,8 @@ export function logText(entry, s = null) {
     p.plan = own ? t(own.name) : has(`plan.${p.plan}.name`) ? t(`plan.${p.plan}.name`) : p.plan;
     p.who = p.whole ? t('log.wholeTeam') : p.who;
   } else if (entry.k === 'event') {
-    p.title = has(`ev.${p.id}.title`) ? t(`ev.${p.id}.title`) : p.id;
-    p.choice = has(`ev.${p.id}.o.${p.choice}`) ? t(`ev.${p.id}.o.${p.choice}`) : p.choice;
+    p.title = has(`ev.${p.id}.title`) ? t(eventKey(s, p.id, 'title')) : p.id;
+    p.choice = has(`ev.${p.id}.o.${p.choice}`) ? t(eventKey(s, p.id, `o.${p.choice}`)) : p.choice;
   } else if (['gearBuy', 'gearEquip', 'gearRemove'].includes(entry.k))
     p.item = has(`gear.items.${p.item}`) ? t(gearNameKey(s, p.item)) : p.item;
   else if (entry.k === 'skillUnlock') p.move = has(`shot.${p.move}`) ? t(`shot.${p.move}`) : p.move;

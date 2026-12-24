@@ -4702,5 +4702,14 @@ export default {
       noRoster:
         'KingCo Athletics has published no roster for this team, so every player in your season is made up.',
     },
+    ev: {
+      shots: {
+        title: 'Frustrated about shots',
+        text: '{{name}} feels the ball never reaches him where he can shoot.',
+        o: {
+          plays: 'Build attacks around him',
+        },
+      },
+    },
   },
 };

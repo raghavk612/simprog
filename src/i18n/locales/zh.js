@@ -4681,5 +4681,14 @@ export default {
     data: {
       noRoster: 'KingCo Athletics 没有公布这支球队的名单，所以你赛季里的球员都是虚构的。',
     },
+    ev: {
+      shots: {
+        title: '对射门机会不满',
+        text: '{{name}} 觉得球总是传不到他能射门的位置。',
+        o: {
+          plays: '围绕他组织进攻',
+        },
+      },
+    },
   },
 };
