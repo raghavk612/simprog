@@ -2,11 +2,27 @@
 // only through random(m). One call to step(m) is one event (a snap, a kick, a timeout or the end of a period),
 // and the play-by-play line, the ball's path, the box score and the "Why" all come from that one record.
 // docs/multisport/engine-contract.md is the contract; rules.js has the rules of the game with their sources.
+//
+// Besides the contract's n, clock, side, kind, text, players, score, chance and path, an event carries:
+//   down, toGo, yardLine    the situation at the snap (yardLine: 0–100 from the acting side's own goal)
+//   call { off, def }       the play family (or 'punt', 'fieldGoal', 'kneel') and the defensive call
+//   gain, endLine           the yards gained and where the ball was dead (100 is the opponent's goal line)
+//   via                     on a 'td', 'safety' or 'fumble': the play it came from ('run', 'pass' or 'sack')
+//   next { side, yardLine } the next snap. The path's last point is there: where the rules place the ball (after
+//                           a score, a touchback or an incompletion) the path ends with an `a: 'spot'` point
+//   possChange              the other team snaps next
+//   turnover                'int', 'fumble' or 'downs'
+//   scored { side, pts }    the points this event put on the board
+//   firstDown, touchback, onside   flags
+//   drive                   the number of the possession (a kickoff carries the number of the drive it starts)
+//   wp                      the home team's win probability after the event
+// A 'period' event has period: 'quarter' | 'half' | 'final' | 'overtime', and newBall when what follows is a
+// fresh start (the second-half kickoff, an overtime series) rather than the next snap of the same drive.
 import { random } from '../../engine.js';
 import { SPORT, RULES, other } from './rules.js';
 import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
 import { makeOpponent } from './opponent.js';
-import { buildLineup, rotate, rated, FATIGUE, OFFENSE, DEFENSE, SLOT } from './players.js';
+import { ATTRS, buildLineup, rotate, rated, FATIGUE, OFFENSE, DEFENSE, SLOT } from './players.js';
 import { cast, runPlay, passPlay, kneel, twoPoint, point } from './plays.js';
 import { kickoff, punt, placeKick } from './kicks.js';
 import * as calls from './calls.js';
@@ -25,6 +41,8 @@ function copyTeam(team, side) {
   if (!team || !Array.isArray(team.players) || team.players.length < RULES.onField)
     throw new Error(`football: the ${side} team needs at least ${RULES.onField} players`);
   const players = team.players.map(p => {
+    if (!p.attrs || ATTRS.some(key => !Number.isFinite(p.attrs[key])))
+      throw new Error(`football: ${p.name ?? p.id} needs a number for every attribute (${ATTRS.join(', ')})`);
     if (!RULES.positions.includes(p.pos))
       throw new Error(`football: ${p.name ?? p.id} has no valid position (${p.pos})`);
     return { ...p, attrs: { ...p.attrs }, energy: p.energy ?? 100, morale: p.morale ?? 60 };
@@ -33,6 +51,8 @@ function copyTeam(team, side) {
 }
 function validTactics(given = {}, base) {
   const tactics = { ...base, ...given, call: null };
+  for (const group of Object.keys(given))
+    if (!(group in DEFAULT_TACTICS)) throw new Error(`football: unknown tactic group "${group}"`);
   for (const group of Object.keys(DEFAULT_TACTICS)) {
     if (group === 'call') continue;
     if (!TACTICS[group][tactics[group]])
@@ -56,7 +76,8 @@ function strengthOf(players, lineup) {
 /**
  * A new match. `tactics.home` / `tactics.away` are the coach's choices (any of offense, defense, fourth, tempo,
  * try, timeouts); a side left out is run by the AI: its defence reads the situation and its plan suits its roster.
- * The teams passed in are copied, never changed.
+ * The teams passed in are copied, never changed. `playoff` is kept for the season layer: a football game is
+ * never left tied, so overtime is played either way.
  */
 export function createMatch({ home, away, seed, tactics = {}, playoff = false }) {
   if (!Number.isInteger(seed)) throw new Error('football: createMatch needs an integer seed');
@@ -295,7 +316,7 @@ function play(m, side, start, resolve) {
   if (o.touchback) e.touchback = true;
   if (o.onside) e.onside = true;
   spend(m, o.sec, side);
-  e.drive = m.drive;
+  e.drive = o.kind === 'kickoff' ? m.drive + 1 : m.drive; // a kickoff belongs to the drive it starts
   const next = settle(m, e, o);
   e.path = o.path;
   if (next) {

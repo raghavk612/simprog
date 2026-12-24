@@ -24,10 +24,12 @@ export function creditTeam(m, side, changes) {
 }
 
 /* Win probability (Hal Stern, 1994): the lead against how much it can still move, lead / (sigma x sqrt(share of the
-   game left)), through the normal curve. `sigma` is the spread of this engine's own final margins between equal
-   teams and `perPoint` the points a rating point is worth over a whole game (both measured in
-   tests/football.realism.test.js); the better team's edge counts for the share of the game still to play. */
-export const WP = { sigma: 13.5, perPoint: 0.9, overtimeLeft: 0.04, minLeft: 0.002 };
+   game left)), through the normal curve. `sigma` is fitted to this engine's own games so that the number is
+   honest (of the moments it says 75%, the team wins three in four); it is wider than the spread of final margins
+   between equal teams (13.4) because a team behind hurries and throws while a team ahead runs the clock.
+   `perPoint` is the points a rating point is worth over a whole game; the better team's edge counts for the share
+   of the game still to play. Both are checked in tests/football.realism.test.js. */
+export const WP = { sigma: 17, perPoint: 0.9, overtimeLeft: 0.04, minLeft: 0.002 };
 function phi(z) {
   // the normal distribution (Abramowitz and Stegun 26.2.17)
   const t = 1 / (1 + 0.2316419 * Math.abs(z)),

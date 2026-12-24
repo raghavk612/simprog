@@ -21,10 +21,10 @@ export function buildChance(base, parts, lo = LIMIT.lo, hi = LIMIT.hi) {
   return { base: start, factors, p: total(), made: false };
 }
 
-/* A mismatch grows faster than the gap: a difference of d rating points counts as d x (1 + (d / 20) squared), so
-   two school teams ten points apart are still a contest (12.5), while a player far out of his depth (40 points:
-   200) is beaten nearly every time. Differences past 60 points count as 60. */
-export const MISMATCH = { scale: 20, most: 60 };
+/* A mismatch grows faster than the gap: a difference of d rating points counts as d x (1 + (d / 25) squared), so
+   two school teams ten points apart are still a contest (11.6), while a player far out of his depth (40 points:
+   142) is beaten most of the time. Differences past 60 points count as 60. */
+export const MISMATCH = { scale: 25, most: 60 };
 function swing(points) {
   const d = Math.max(-MISMATCH.most, Math.min(MISMATCH.most, points));
   return d * (1 + (d / MISMATCH.scale) ** 2);

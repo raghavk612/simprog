@@ -98,10 +98,10 @@ export const TACTICS = {
     },
     deepPass: {
       type: 'pass',
-      base: 0.37,
+      base: 0.35,
       air: [16, 34],
       yac: 6,
-      big: 0.15,
+      big: 0.12,
       sack: 0.085,
       int: 0.12,
       fumble: 0.005,
@@ -150,25 +150,25 @@ export const TACTICS = {
     blitz: {
       sack: 0.045,
       runBreak: -0.04,
-      comp: { shortPass: -0.03, deepPass: -0.02, playAction: -0.03, screen: 0.06 },
+      comp: { shortPass: -0.04, deepPass: -0.03, playAction: -0.04, screen: 0.07 },
       bigPlay: 1.8,
       yac: 1.15,
-      int: 0.9,
+      int: 1,
     },
     zone: {
-      sack: -0.01,
-      runBreak: 0.02,
-      comp: { shortPass: 0.04, deepPass: -0.06, playAction: -0.03, screen: -0.03 },
-      bigPlay: 0.7,
-      yac: 0.85,
-      int: 1.25,
+      sack: -0.015,
+      runBreak: 0.035,
+      comp: { shortPass: 0.06, deepPass: -0.06, playAction: -0.02, screen: -0.02 },
+      bigPlay: 0.75,
+      yac: 0.92,
+      int: 1.15,
     },
     prevent: {
       sack: -0.03,
-      runBreak: 0.08,
-      comp: { shortPass: 0.09, deepPass: -0.15, playAction: -0.06, screen: 0.04 },
+      runBreak: 0.1,
+      comp: { shortPass: 0.12, deepPass: -0.15, playAction: -0.04, screen: 0.06 },
       bigPlay: 0.35,
-      yac: 1.1,
+      yac: 1.2,
       int: 1.1,
     },
   },
@@ -198,7 +198,7 @@ export const TACTICS = {
 
 /* What the situation does to the plan: each family's share is multiplied by every row that applies. */
 export const SITUATION = {
-  long: { runInside: 0.35, runOutside: 0.35, shortPass: 1.3, deepPass: 1.4, playAction: 0.6, screen: 1.3 }, // 3rd or 4th and 7+
+  long: { runInside: 0.25, runOutside: 0.25, shortPass: 1.3, deepPass: 1.4, playAction: 0.6, screen: 1.3 }, // 3rd or 4th and 7+
   short: { runInside: 2.2, runOutside: 1.2, shortPass: 0.8, deepPass: 0.4, playAction: 1.2, screen: 0.5 }, // 3rd or 4th and 1–2
   secondLong: { runInside: 0.8, runOutside: 0.8, shortPass: 1.2, deepPass: 1.2, playAction: 1, screen: 1.2 }, // 2nd and 8+
   goal: { runInside: 1.8, runOutside: 1, shortPass: 1, deepPass: 0, playAction: 1.2, screen: 0.5 }, // 5 yards or fewer to score

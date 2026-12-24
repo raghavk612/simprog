@@ -12,15 +12,15 @@ import { credit, creditTeam } from './stats.js';
    of a matchup is better than the other, after the mismatch curve of chance.js, and what it does to the yards.
    Set so that a team ten points better wins about seven games in ten (tests/football.realism.test.js). */
 export const EDGE = {
-  runBlock: 0.001, // blockers against the defensive front, on a run
-  runner: 0.00055, // the back against the linebackers
-  protect: 0.0005, // the line against the pass rush, on the chance of a sack
-  passing: 0.0007, // the quarterback against the secondary
-  hands: 0.0007, // the receiver against the man covering him
-  pocket: 0.00035, // the line against the rush, on the throw itself
-  yards: 0.0035, // the share of extra yards per point
-  speed: 0.005, // the share of extra long gains per point
-  int: 0.005, // the share of extra interceptions per point the coverage is better than the quarterback
+  runBlock: 0.0009, // blockers against the defensive front, on a run
+  runner: 0.0005, // the back against the linebackers
+  protect: 0.00045, // the line against the pass rush, on the chance of a sack
+  passing: 0.00065, // the quarterback against the secondary
+  hands: 0.00065, // the receiver against the man covering him
+  pocket: 0.0003, // the line against the rush, on the throw itself
+  yards: 0.0032, // the share of extra yards per point
+  speed: 0.0045, // the share of extra long gains per point
+  int: 0.0045, // the share of extra interceptions per point the coverage is better than the quarterback
 };
 const STUFFED = [-2, -1, -1, 0, 0, 1, 1, 1, 2, 2, 2, 2]; // where a run that does not break the line ends
 const BROKEN = 3; // a run that breaks the line gains at least this
@@ -70,13 +70,13 @@ function finish(m, c, o, carrier, tacklers, yEnd, t) {
   const tackler = pickDefender(m, c, tacklers);
   let end = c.yl + o.gain;
   if (end <= 0 && random(m) >= SAFETY) [end, o.gain] = [1, 1 - c.yl];
-  o.players.push(tackler.id);
   o.def = tackler;
   if (end >= 100) {
     Object.assign(o, { gain: 100 - c.yl, endLine: 100, td: c.off, stop: true });
     o.path.push(point(100, yEnd, t, 'td'));
     return o;
   }
+  o.players.push(tackler.id);
   credit(m, c.def, tackler, { tackles: 1 });
   if (end <= 0) {
     Object.assign(o, { gain: -c.yl, endLine: 0, safety: true, stop: true });
@@ -189,8 +189,9 @@ function playActionEdge(m, side) {
 }
 
 function interception(m, c, o, qb, defender, at) {
-  const y = o.path.at(-1).y;
-  o.path.at(-1).a = 'int';
+  const caught = o.path.at(-1),
+    y = caught.y;
+  Object.assign(caught, { x: Math.min(at, 100), a: 'int' });
   Object.assign(o, { kind: 'int', turnover: 'int', stop: true, players: [qb.id, defender.id, o.players[1]] });
   o.text = ['int', { name: defender.name, qb: qb.name }];
   credit(m, c.off, qb, { int: 1 });
@@ -208,9 +209,39 @@ function interception(m, c, o, qb, defender, at) {
   return Object.assign(o, { endLine: spot });
 }
 
+/* A throw that is not caught: intercepted (more often by good coverage against a weak passer), or incomplete. */
+function incompletion(m, c, o, t, passing, air) {
+  o.stop = true;
+  if (random(m) < c.P.int * c.fx.int * clamp(1 - EDGE.int * passing, 0.4, 2.2))
+    return interception(m, c, o, t.qb, t.defender, c.yl + Math.max(air, 1));
+  o.path.at(-1).a = 'incomplete';
+  const defended = random(m) < DEFENDED,
+    params = { qb: t.qb.name, name: t.target.name, def: t.defender.name };
+  if (defended) o.players.push(t.defender.id);
+  o.text = [defended ? 'incomplete.defended' : 'incomplete.miss', params];
+  return o;
+}
+
+/* A catch: the yards in the air, then what the receiver adds against the man on him. */
+function completion(m, c, o, t, edge, air, yCatch) {
+  const { P, fx } = c;
+  let yac = Math.floor(expo(m, P.yac * fx.yac * clamp(1 + EDGE.yards * edge, 0.6, 1.5)));
+  if (random(m) < P.big * fx.bigPlay * clamp(1 + EDGE.speed * edge, 0.4, 2))
+    yac += LONG.min + Math.floor(expo(m, LONG.mean));
+  Object.assign(o, { kind: 'pass', gain: air + yac, air });
+  o.sec += Math.floor(Math.max(0, o.gain) / 12);
+  finish(m, c, o, t.target, TACKLERS.pass, yCatch + (random(m) - 0.5) * 10, o.sec);
+  credit(m, c.off, t.qb, { cmp: 1, passYds: o.gain, ...(o.td && { passTd: 1 }) });
+  credit(m, c.off, t.target, { rec: 1, recYds: o.gain, ...(o.td && { recTd: 1 }) });
+  creditTeam(m, c.off, { passCmp: 1, passYds: o.gain });
+  const gained = c.family === 'screen' ? 'pass.screen' : air >= DEEP_AIR ? 'pass.deep' : 'pass.short';
+  return describeCarry(o, t.target, gained, 'pass', { qb: t.qb.name });
+}
+
+/* A pass: first the protection (a sack ends it there), then the throw: the quarterback against the secondary,
+   the receiver against his man, the pocket, the defensive call and the room there is. */
 export function passPlay(m, c) {
   const { P, fx } = c,
-    qb = c.O[SLOT.QB],
     block = line(c),
     rushers = rush(c),
     hold = factors();
@@ -220,8 +251,7 @@ export function passPlay(m, c) {
   if (random(m) >= protection.p) return sack(m, c, protection);
 
   const [slot, , coverSlot] = pickTarget(m, P.targets),
-    target = c.O[slot],
-    defender = c.D[coverSlot],
+    t = { qb: c.O[SLOT.QB], target: c.O[slot], defender: c.D[coverSlot] },
     f = factors(),
     passing = f.match('passing', EDGE.passing, one(c.O, SLOT.QB, OFFENSE), secondary(c)),
     edge = f.match('hands', EDGE.hands, one(c.O, slot, OFFENSE), one(c.D, coverSlot, DEFENSE));
@@ -234,46 +264,17 @@ export function passPlay(m, c) {
 
   const air = Math.min(whole(m, ...P.air), 100 - c.yl),
     yCatch = whole(m, 6, 47),
-    o = {
-      kind: 'incomplete',
-      gain: 0,
-      endLine: c.yl,
-      players: [qb.id, target.id],
-      chance,
-      sec: 5 + whole(m, 0, 2),
-    };
+    o = { kind: 'incomplete', gain: 0, endLine: c.yl, players: [t.qb.id, t.target.id], chance };
+  o.sec = 5 + whole(m, 0, 2);
   o.path = [
     point(c.yl, c.y, 0, 'snap'),
     point(c.yl - 5, c.y, 2, 'throw'),
     point(c.yl + air, yCatch, 3.5, 'catch'),
   ];
-  credit(m, c.off, qb, { att: 1 });
-  credit(m, c.off, target, { tgt: 1 });
+  credit(m, c.off, t.qb, { att: 1 });
+  credit(m, c.off, t.target, { tgt: 1 });
   creditTeam(m, c.off, { plays: 1, passAtt: 1 });
-  if (!chance.made) {
-    o.stop = true;
-    if (random(m) < P.int * fx.int * clamp(1 - EDGE.int * passing, 0.4, 2.2))
-      return interception(m, c, o, qb, defender, c.yl + Math.max(air, 1));
-    o.path.at(-1).a = 'incomplete';
-    const defended = random(m) < DEFENDED;
-    if (defended) o.players.push(defender.id);
-    o.text = [
-      defended ? 'incomplete.defended' : 'incomplete.miss',
-      { qb: qb.name, name: target.name, def: defender.name },
-    ];
-    return o;
-  }
-  let yac = Math.floor(expo(m, P.yac * fx.yac * clamp(1 + EDGE.yards * edge, 0.6, 1.5)));
-  if (random(m) < P.big * fx.bigPlay * clamp(1 + EDGE.speed * edge, 0.4, 2))
-    yac += LONG.min + Math.floor(expo(m, LONG.mean));
-  Object.assign(o, { kind: 'pass', gain: air + yac, air });
-  o.sec += Math.floor(Math.max(0, o.gain) / 12);
-  finish(m, c, o, target, TACKLERS.pass, yCatch + (random(m) - 0.5) * 10, o.sec);
-  credit(m, c.off, qb, { cmp: 1, passYds: o.gain, ...(o.td && { passTd: 1 }) });
-  credit(m, c.off, target, { rec: 1, recYds: o.gain, ...(o.td && { recTd: 1 }) });
-  creditTeam(m, c.off, { passCmp: 1, passYds: o.gain });
-  const gained = c.family === 'screen' ? 'pass.screen' : air >= DEEP_AIR ? 'pass.deep' : 'pass.short';
-  return describeCarry(o, target, gained, 'pass', { qb: qb.name });
+  return chance.made ? completion(m, c, o, t, edge, air, yCatch) : incompletion(m, c, o, t, passing, air);
 }
 
 /* Taking a knee to run the clock out: a yard lost, and the clock keeps running. */

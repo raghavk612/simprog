@@ -11,11 +11,12 @@ import { point } from './plays.js';
    a touchback, also for a field goal that misses). */
 export const KICK = {
   par: 70,
-  kickoff: { dist: 42, perPoint: 0.45, spread: 7, min: 22, max: 62, retMin: 4, ret: 9 },
+  kickoff: { dist: 42, perPoint: 0.7, spread: 9, min: 22, max: 65, retMin: 4, ret: 9 },
   onside: { recover: 0.15, travel: [10, 14] },
   punt: { dist: 33, perPoint: 0.4, spread: 7, min: 12, max: 58, returned: 0.45, ret: 6, pin: 0.6 },
   fg: { perPoint: 0.005, lo: 0.01, hi: 0.97 },
   returner: 0.004, // the share of extra return yards per point the returner is better than the kicking team
+  broken: { chance: 0.025, min: 20, mean: 25 }, // now and then a returner breaks clear
 };
 const MIDDLE = RULES.fieldWidth / 2;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -31,7 +32,9 @@ function kickYards(m, kicker, role, k) {
 }
 function returnYards(m, returner, kicking, mean) {
   const edge = rated(returner, 'RB') - m.strength[kicking];
-  return Math.floor(expo(m, mean * clamp(1 + KICK.returner * edge, 0.6, 1.5)));
+  const yards = Math.floor(expo(m, mean * clamp(1 + KICK.returner * edge, 0.6, 1.5)));
+  if (random(m) >= KICK.broken.chance) return yards;
+  return yards + KICK.broken.min + Math.floor(expo(m, KICK.broken.mean));
 }
 
 /** The chance (not yet rolled) that `side` makes a field goal snapped at `yardLine`. */
