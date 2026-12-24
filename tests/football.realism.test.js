@@ -18,7 +18,7 @@ const pct = (x, digits = 1) => `${(100 * x).toFixed(digits)}%`;
 const within = (value, lo, hi, what) =>
   assert.ok(value >= lo && value <= hi, `${what}: ${value.toFixed(2)} (wanted ${lo}–${hi})`);
 
-test('2,000 games between equal teams: 22.4 points a team and 132 snaps a game (wanted 17–30 and 110–150)', t => {
+test('2,000 games between equal teams: 22.5 points a team and 132 snaps a game (wanted 17–30 and 110–150)', t => {
   const N = 2000,
     sum = { points: 0, snaps: 0, margin: 0, margin2: 0, home: 0, overtime: 0, top: 0 },
     team = { rushAtt: 0, rushYds: 0, passAtt: 0, passCmp: 0, passYds: 0, interceptions: 0, sacked: 0 },
@@ -92,7 +92,7 @@ test('2,000 games between equal teams: 22.4 points a team and 132 snaps a game (
   }
 });
 
-test('a team rated 10 better wins 73% of 2,000 games (wanted at least 65%)', t => {
+test('a team rated 10 better wins 74% of 2,000 games (wanted at least 65%)', t => {
   const N = 1000;
   let wins = 0,
     margin = 0;
@@ -114,7 +114,7 @@ test('a team rated 10 better wins 73% of 2,000 games (wanted at least 65%)', t =
   );
 });
 
-test('upsets stay believable: a team rated 15 below wins 15% of 1,000 meetings (wanted 10–25%)', t => {
+test('upsets stay believable: a team rated 15 below wins 16% of 1,000 meetings (wanted 10–25%)', t => {
   const N = 500;
   let upsets = 0;
   for (let seed = 1; seed <= N; seed++)

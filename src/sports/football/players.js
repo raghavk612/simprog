@@ -154,8 +154,9 @@ export function buildLineup(players) {
   };
 }
 
-/* Fatigue: every snap costs the 22 on the field; everyone else gets a little back each snap. A starter who plays
-   one way loses about 15 energy over a game, one who plays both ways about 40. */
+/* Fatigue: every snap costs the 22 on the field; everyone gets a little back each snap, and 10 at half-time. Over
+   a game a starter who plays one way loses about 18 energy before the half-time rest, one who never leaves the
+   field about 55. */
 export const FATIGUE = { snap: 0.42, rest: 0.14, hurry: 1.3, halftime: 10, tired: 55, fresher: 1.04 };
 
 /* Between series a tired starter (energy under FATIGUE.tired) gives his slot to a bench player who would now play

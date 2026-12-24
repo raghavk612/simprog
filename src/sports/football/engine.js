@@ -247,24 +247,31 @@ function tryMatters(m, side) {
 }
 function touchdown(m, e, side) {
   addPoints(m, e, side, RULES.points.td);
-  if (!tryMatters(m, side)) return m.ot ? endSeries(m) : startKickoff(m, side);
+  if (!tryMatters(m, side)) return m.ot ? endSeries(m) : null; // in regulation only the final whistle is left
   m.phase = 'try';
   m.ball = { side, yardLine: RULES.tryLine, down: 0, toGo: 100 - RULES.tryLine, y: MIDDLE };
   m.clock.running = false;
   return { side, yardLine: RULES.tryLine };
 }
 
+/* The box score of a down: a first down is the line to gain reached, or a touchdown, with the ball kept; third
+   and fourth downs count as tried whenever the offence ran a play (not a kick or a kneel-down). */
+function creditDown(m, e, o) {
+  const off = e.side,
+    made = !o.turnover && !o.safety && (o.td === off || o.gain >= e.toGo);
+  if (e.down === 3) creditTeam(m, off, { thirdAtt: 1, thirdConv: made ? 1 : 0 });
+  if (e.down === RULES.downs) creditTeam(m, off, { fourthAtt: 1, fourthConv: made ? 1 : 0 });
+  if (!made) return;
+  e.firstDown = true;
+  creditTeam(m, off, { firstDowns: 1 });
+}
+
 /* A scrimmage down that ended with the offence still holding the ball: a first down, the next down, or the ball
    goes over on downs. */
 function advance(m, e, o) {
   const b = m.ball,
-    off = e.side,
-    made = o.gain >= b.toGo;
-  if (b.down === 3) creditTeam(m, off, { thirdAtt: 1, thirdConv: made ? 1 : 0 });
-  if (b.down === 4) creditTeam(m, off, { fourthAtt: 1, fourthConv: made ? 1 : 0 });
-  if (made) {
-    e.firstDown = true;
-    creditTeam(m, off, { firstDowns: 1 });
+    off = e.side;
+  if (e.firstDown) {
     Object.assign(b, { yardLine: o.endLine, down: 1, toGo: Math.min(RULES.toGain, 100 - o.endLine) });
   } else if (b.down === RULES.downs) {
     e.turnover = 'downs';
@@ -279,6 +286,7 @@ function advance(m, e, o) {
 function settle(m, e, o) {
   const off = e.side,
     def = other(off);
+  if (e.down && !['punt', 'fg', 'kneel'].includes(o.kind)) creditDown(m, e, o);
   if (o.td) return touchdown(m, e, o.td);
   if (o.safety) {
     addPoints(m, e, def, RULES.points.safety);
@@ -354,8 +362,8 @@ function snap(m) {
   let family = null,
     resolve;
   if (calls.wantsKneel(m)) [family, resolve] = ['kneel', () => kneel(m, c)];
-  else if (b.down === RULES.downs) {
-    const choice = calls.fourthCall(m);
+  else if (b.down === RULES.downs || calls.wantsLastKick(m)) {
+    const choice = b.down === RULES.downs ? calls.fourthCall(m) : 'fg';
     if (choice === 'punt') [family, resolve] = ['punt', () => punt(m, c)];
     if (choice === 'fg') [family, resolve] = ['fieldGoal', () => placeKick(m, c, false)];
   }

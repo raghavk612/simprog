@@ -173,7 +173,8 @@ export const TACTICS = {
     },
   },
   /* Fourth down. `go` scales the chance of going for it (GO_BY_TO_GO in calls.js), `from` is the yard line (from
-     the team's own goal) past which it is considered at all, `fg` the make chance a field goal needs to be tried,
+     the team's own goal) past which it is considered at all, `fg` the make chance a field goal needs to be tried
+     (professional coaches want about 0.70; a school team that waited for that would hardly ever kick),
      and `noPunt` scales how readily the team goes for it where a punt gains little and a kick is too long. */
   fourth: {
     conservative: { go: 0.4, from: 45, fg: 0.42, noPunt: 0.6 },

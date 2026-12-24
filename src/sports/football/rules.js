@@ -5,7 +5,7 @@ export const SPORT = 'football';
 export const RULES = {
   periods: 4,
   periodSec: 12 * 60, // NFHS 3-1-1: four 12-minute periods
-  onField: 11, // NFHS 1-1-1: two teams of 11
+  onField: 11, // NFHS Rule 1-1: two teams of 11
   rosterMin: 22, // an offence and a defence; smaller squads play both ways
   rosterMax: 40,
   positions: ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K', 'P'],
@@ -14,22 +14,24 @@ export const RULES = {
   timeouts: 3, // NFHS 3-5-1: three charged time-outs per half
   kickoffLine: 40, // NFHS 6-1-1: the kickoff is from the kicking team's 40
   safetyKickLine: 20, // NFHS 6-1-1: the free kick after a safety is from the 20
-  touchback: 20, // NFHS 8-5-4: after a touchback the ball is snapped at the 20
+  touchback: 20, // NFHS 8-5: after a touchback the ball is snapped at the 20
   tryLine: 97, // NFHS 8-3-1: the try is snapped at the 3-yard line (97 yards from the scoring team's own goal)
-  points: { td: 6, fg: 3, safety: 2, pat: 1, two: 2 }, // NFHS 8-1: the table of scoring values
+  points: { td: 6, fg: 3, safety: 2, pat: 1, two: 2 }, // NFHS Rule 8: the scoring values
   playClock: 40, // NFHS 3-6-1: 40 seconds from the end of the last play (25 after a stoppage)
-  fieldWidth: 53.3, // yards across; the hash marks are 53 ft 4 in from each sideline (NFHS 1-2-3)
-  hash: [17.8, 35.5],
+  fieldWidth: 53.3, // yards across (160 ft)
+  hash: [17.8, 35.5], // the hash marks, 53 ft 4 in from each sideline: the ball is snapped between them
   fgSnapDepth: 7, // the holder kneels 7 yards behind the snap...
   endZone: 10, // ...and the posts stand on the end line, so a kick travels the yards to goal + 17
-  /* A tie after four periods (NFHS "Resolving tied games", adopted under 3-1-1): each team has a series from the
-     same yard line, untimed, with one time-out per overtime period; a series ends on a score, a failed fourth down
-     or the moment the defence gains the ball (it cannot return it). The NFHS procedure starts at the 10; the WIAA
-     Handbook's football rules use a variation: the first two overtime periods start at the 25 (a first down can
-     be earned), and from the third on each series starts at the 10. */
+  /* A tie after four periods (NFHS "Resolving tied games", which 3-1-1 lets a state adopt): each team has a series
+     from the same yard line, untimed, with one time-out per overtime period; a series ends on a score, a failed
+     fourth down or the moment the defence gains the ball (it cannot return it). The NFHS procedure starts every
+     series at the 10. The WIAA Handbook's football rules use "a variation of the Kansas Tie-Breaker": both teams
+     start at the 25 (a first down can be earned); still tied, a second series each from the 25; after that each
+     series starts at the 10. (Wording as published in the 2021-22 handbook; check it against the current one.) */
   overtime: { lines: [25, 25, 10], timeouts: 1 },
-  /* NFHS 3-1-2 lets a state adopt a running clock by point differential; the WIAA runs it at 40 points or more in
-     the second half: the clock then stops only for a score, a time-out or the end of a period. */
+  /* NFHS 3-1-2 lets a state adopt a running clock by point differential. In Washington it runs at 40 points or
+     more in the second half: the clock then stops only for a score, a time-out or the end of a period. (From
+     memory of the WIAA football rules, not read in the current handbook: check before relying on the number.) */
   mercy: { margin: 40, fromPeriod: 3 },
 };
 

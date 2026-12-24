@@ -24,7 +24,8 @@ export const CLOCK = {
   lastKick: 40, // tied or three behind: take the field goal while there is time
   protect: 150, // ahead on defence: give up the short gain, take away the long one
   protectHalf: 30,
-  onside: 180,
+  onside: 180, // two scores behind: kick it short from here on
+  lastSnap: 8, // time for one more snap
   kneel: 2, // a kneel-down takes two seconds, then the play clock runs
 };
 /* Going for it on fourth down, by yards to go (after the fourth-down models built on NFL play-by-play, nflfastR
@@ -183,8 +184,20 @@ export function wantsKneel(m) {
   return s.sec <= kneels * CLOCK.kneel + runoffs * (RULES.playClock - CLOCK.kneel);
 }
 
-/** Behind late in the fourth quarter: kick it short and try to get it back. */
+/** Behind late in the fourth quarter: kick it short and try to get it back, when a deep kick would let the
+    other team run the clock out, or when two scores are needed. */
 export function wantsOnside(m, side) {
-  const lead = m.score[side] - m.score[other(side)];
-  return m.clock.period === 4 && lead < 0 && lead >= -16 && m.clock.sec <= CLOCK.onside;
+  const lead = m.score[side] - m.score[other(side)],
+    { period, sec } = m.clock;
+  if (period !== 4 || lead >= 0 || lead < -16) return false;
+  const canBurn = (RULES.downs - 1 - m.timeouts[side]) * RULES.playClock + 3 * CLOCK.kneel;
+  return sec <= canBurn || (lead <= -CLOCK.twoScores && sec <= CLOCK.onside);
+}
+
+/** The last seconds of a half with a field goal in reach: kick it now, whatever the down. */
+export function wantsLastKick(m) {
+  const s = situation(m);
+  if (s.ot || s.sec > CLOCK.lastSnap) return false;
+  const matters = s.period === 2 || (s.period === 4 && s.lead <= 0 && s.lead >= -RULES.points.fg);
+  return matters && fgChance(m, s.off, s.yardLine).p >= 0.2;
 }

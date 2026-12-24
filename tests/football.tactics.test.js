@@ -97,7 +97,7 @@ test('blitz: sacks on 10.7% of dropbacks (base 5.8%), 5.3 gains of 20+ allowed a
   assert.ok(broke(blitz) < broke(base) - 0.02);
 });
 
-test('zone: deep passes caught 29% (base 35%), short ones 73% (base 67%), 3.8 gains of 20+ a game (base 4.5)', t => {
+test('zone: deep passes caught 28% (base 36%), short ones 73% (base 67%), 3.8 gains of 20+ a game (base 4.5)', t => {
   const zone = measure({ defense: 'zone' }),
     deep = c => rate(c.deepCaught, c.deep),
     short = c => rate(c.shortCaught, c.short);
@@ -109,7 +109,7 @@ test('zone: deep passes caught 29% (base 35%), short ones 73% (base 67%), 3.8 ga
   assert.ok(zone.big / zone.games < base.big / base.games - 0.3);
 });
 
-test('prevent: deep passes caught 20% (base 35%), 3.7 gains of 20+ a game (base 4.5), but 25.0 points allowed (base 23.3)', t => {
+test('prevent: deep passes caught 20% (base 36%), 3.6 gains of 20+ a game (base 4.5), but 24.9 points allowed (base 23.5)', t => {
   const prevent = measure({ defense: 'prevent' }),
     deep = c => rate(c.deepCaught, c.deep),
     short = c => rate(c.shortCaught, c.short),
@@ -133,12 +133,17 @@ test('fourth down: conservative goes for it 13%, balanced 21%, aggressive 33% of
   assert.ok(low < mid - 0.05 && mid < high - 0.05);
 });
 
-test('fourth down from midfield: a drive scores 2.5 points conservative, 2.8 aggressive (6,000 drives each)', t => {
+test('fourth down from midfield: a drive scores 2.55 points conservative, 2.83 aggressive (6,000 drives each)', t => {
   const N = 6000,
+    pairs = Array.from({ length: 50 }, (_, i) => teams(i + 1)),
     drive = policy => {
       let points = 0;
       for (let seed = 1; seed <= N; seed++) {
-        const m = F.createMatch({ ...teams(seed), seed, tactics: { home: { fourth: policy } } });
+        const m = F.createMatch({
+          ...pairs[seed % pairs.length],
+          seed,
+          tactics: { home: { fourth: policy } },
+        });
         F.placeBall(m, { side: 'home', yardLine: 50, period: 2, sec: 700 });
         const d = m.drive;
         F.simTo(m, x => x.drive !== d || x.phase === 'kickoff');
@@ -243,7 +248,7 @@ test('the AI reads the game: it throws on third and long, runs on third and shor
     rate(c.earlyPrevent, c.early) < 0.05,
     `first quarter: ${pct(rate(c.earlyPrevent, c.early))} prevent`,
   );
-  assert.ok(c.kneels > 100 && c.onside > 20, `${c.kneels} kneel-downs, ${c.onside} onside kicks`);
+  assert.ok(c.kneels > 100 && c.onside > 5, `${c.kneels} kneel-downs, ${c.onside} onside kicks`);
 });
 
 test('clock management: the two-minute drill, slowing down with a lead, and no punts when time is nearly gone', () => {
@@ -271,6 +276,23 @@ test('clock management: the two-minute drill, slowing down with a lead, and no p
     early.seed = seed;
     assert.equal(calls.fourthCall(early), 'punt', 'fourth and 8 at the own 30 in the first quarter: punt');
   }
+  // the onside kick: only when a deep kick would let the other team run the clock out, or two scores are needed
+  const kick = (score, sec, timeouts) => {
+    const m = at(score, { period: 4, sec });
+    m.timeouts.home = timeouts;
+    return calls.wantsOnside(m, 'home');
+  };
+  assert.equal(
+    kick({ home: 17, away: 20 }, 170, 3),
+    false,
+    'three behind, 2:50 and three timeouts: kick deep',
+  );
+  assert.equal(kick({ home: 17, away: 20 }, 40, 0), true, 'three behind, 0:40 and no timeouts: onside');
+  assert.equal(kick({ home: 10, away: 20 }, 150, 3), true, 'ten behind with 2:30 left: onside');
+  assert.equal(kick({ home: 20, away: 17 }, 40, 0), false, 'ahead: never');
+  // a field goal in reach with the half running out is kicked on any down
+  const last = at({ home: 0, away: 0 }, { period: 2, sec: 5 }, { yardLine: 85, down: 2 });
+  assert.equal(F.step(last).kind, 'fg');
   // two scores behind with three minutes left: almost every snap is a pass
   let passes = 0;
   for (let seed = 1; seed <= 300; seed++) {
