@@ -14,7 +14,7 @@ import { RULES, SIDES, other } from './rules.js';
 import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
 import { ATTRS, ROLE_WEIGHTS, buildLineup, rated, roleRating } from './players.js';
 import { shotsOf, xgTimeline } from './report.js';
-import { validMatch, validLast, attrsOk, planOk, obj, int, num } from './saveCheck.js';
+import { validMatch, validLast, attrsOk, planOk, teamLineOk, momentOk, obj, int, num } from './saveCheck.js';
 
 /* The squad a level starts with, as its starters' rating. The schools it plays are rated about 72 (engine.js
    opponentRating), and practice lifts a squad to about 92 by the playoffs, the way basketball's does: the C Team
@@ -289,6 +289,7 @@ function start(s) {
     s.lastGame = { week: go.forfeit.week, opp: go.forfeit.opponent, forfeit: go.forfeit.forfeit, won: false };
     return go.forfeit;
   }
+  refresh(s); // and again: the one-game edges just applied can have tired a player under the line
   const kangs = kangsTeam(s, go.kangs),
     made = SC.makeOpponent(go.opp, go.rating, s.seed0),
     opponent = { ...made, short: shortName(go.opp), side: other(go.kangs) },
@@ -345,9 +346,20 @@ const depthOk = depth =>
     Array.isArray(depth.bench) &&
     depth.bench.length <= RULES.rosterMax &&
     depth.bench.every(playerId));
-const validExtras = s => planOk(s.tactics) && depthOk(s.depth);
-const teamLineOk = line =>
-  obj(line) && Object.keys(line).length <= 40 && Object.values(line).every(n => num(n, 0, 100000));
+/* The league table has a row of its own, under its own name, for the Kangs and for every school on the schedule: a
+   result is written into both schools' rows (../season.js recordStandings). A name every object inherits
+   ('__proto__', 'constructor') is no school's: the row found under it would be Object.prototype's. */
+const tableOk = s =>
+  !s.schedule.some(g => g.opponent === YOU) &&
+  [YOU, ...s.schedule.map(g => g.opponent)].every(
+    school => !(school in {}) && Object.hasOwn(s.standings, school) && s.standings[school].name === school,
+  );
+/* A season still being played has a match left to play (../season.js nextOpponent reads its row). */
+const hasNext = s => s.finished || s.week < s.schedule.length;
+const validExtras = s => planOk(s.tactics) && depthOk(s.depth) && tableOk(s) && hasNext(s);
+/* The player of the match keeps his line of it (playerOfGame), read on his card in the Journal. */
+const pogOk = pog =>
+  pog === undefined || (obj(pog.stats) && Object.values(pog.stats).every(n => num(n, 0, 100000)));
 const validResult = r =>
   SIDES.includes(r.kangs) &&
   int(r.overtime, 0, RULES.overtime.periods) &&
@@ -355,7 +367,8 @@ const validResult = r =>
   SIDES.every(side => teamLineOk(r.stats[side])) &&
   Array.isArray(r.keyMoments) &&
   r.keyMoments.length <= KEY_MOMENTS &&
-  r.keyMoments.every(obj);
+  r.keyMoments.every(momentOk) &&
+  pogOk(r.pog);
 
 /* ---- what the shared layer and the registry take ---- */
 
