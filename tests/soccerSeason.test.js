@@ -298,6 +298,26 @@ test('a playoff match level after 80 minutes goes to golden-goal overtime, then 
   );
 });
 
+test('a clean sheet is the keeper’s who played half the match or more of one the opponent never scored in', () => {
+  const kept = [],
+    let_in = [];
+  for (let seed = 1; seed <= 40 && !(kept.length && let_in.length); seed++) {
+    const s = season('rookie', seed);
+    K.match.start(s);
+    SC.simToEnd(s.match.m);
+    const last = K.match.finish(s),
+      keepers = s.players.filter(p => p.pos === 'GK' && (p.stats.minutes || 0) >= RULES.periodSec / 60);
+    assert.ok(keepers.length >= 1, 'a keeper played');
+    for (const p of s.players) {
+      const clean = p.stats.cleanSheets ?? 0;
+      assert.equal(clean, last.score.them === 0 && keepers.includes(p) ? 1 : 0, `seed ${seed} ${p.name}`);
+    }
+    (last.score.them === 0 ? kept : let_in).push(seed);
+    assert.equal(K.validSave(roundTrip(s)), true);
+  }
+  assert.ok(kept.length && let_in.length, 'a match of each kind was played');
+});
+
 test('a game’s box score goes into the players’ season: games, goals and totals', () => {
   const s = season('standard', 3);
   K.match.start(s);
@@ -311,7 +331,9 @@ test('a game’s box score goes into the players’ season: games, goals and tot
   for (const [id, line] of lines) {
     const p = s.players.find(x => x.id === +id);
     assert.equal(p.games, 1, `${p.name} played`);
-    for (const key of K.STAT_KEYS) assert.equal(p.stats[key] ?? 0, line[key] ?? 0, `${p.name} ${key}`);
+    // (a clean sheet is the season's own count, not a line of the box score: the next test)
+    for (const key of K.STAT_KEYS.filter(k => k !== 'cleanSheets'))
+      assert.equal(p.stats[key] ?? 0, line[key] ?? 0, `${p.name} ${key}`);
     assert.equal(p.points, line.goals);
     goals += p.points;
   }

@@ -55,8 +55,9 @@ soccer does differently:
   engine sides. A result in `s.results` is told from the Kangs' side, with `kangs`, `overtime`,
   `stats: { home: <the Kangs' team line>, away }` and up to 24 `keyMoments`.
 - **Player totals** (`STAT_KEYS` on `p.stats`): minutes, goals, assists, shots, on target, xG, key passes, tackles,
-  interceptions, clearances, blocks, saves, conceded, fouls, cards, and `rating`, the sum of his marks (divide by
-  `p.games`; `stats.averaged` names such keys). `p.points` is his goals.
+  interceptions, clearances, blocks, saves, conceded, fouls, cards, `rating`, the sum of his marks (divide by
+  `p.games`; `stats.averaged` names such keys), and `cleanSheets`, which the season counts itself (a goalkeeper who
+  played half the match or more of one the opponent never scored in). `p.points` is his goals.
 
 ## The page
 

@@ -38,13 +38,17 @@ const HEIGHT = { GK: 74, CB: 73, FB: 70, DM: 71, CM: 70, AM: 69, W: 68, ST: 71 }
 /* The coach's standing game plan: what every match starts on (the live page changes it during a match with
    setTactic). Sideline tweaks are shouted during a match: a plan starts with none. */
 export const STANDING_PLAN = Object.freeze({ ...DEFAULT_TACTICS, tweaks: Object.freeze([]) });
-/* A player's season totals: what the engine credits in a box score (stats.js), his minutes, and `rating`, the sum of
-   his marks out of ten (divide by his games for the season's average). */
+/* A player's season totals: what the engine credits in a box score (stats.js), his minutes, `rating`, the sum of
+   his marks out of ten (divide by his games for the season's average), and `cleanSheets`, which the season counts
+   itself (CLEAN_SHEET): no box score has a line for it. */
 export const STAT_KEYS = [
   ...['minutes', 'goals', 'assists', 'shots', 'onTarget', 'xg', 'keyPasses'],
   ...['tackles', 'interceptions', 'clearances', 'blocks', 'saves', 'conceded'],
-  ...['fouls', 'yellow', 'red', 'rating'],
+  ...['fouls', 'yellow', 'red', 'rating', 'cleanSheets'],
 ];
+/* A clean sheet is a goalkeeper's who played half the match or more of one the opponent never scored in (the rule
+   the engine marks a keeper by: stats.js RATING.cleanSheet). Kicks from the mark are no goals of the match. */
+const CLEAN_SHEET = { pos: 'GK', minutes: RULES.periodSec / 60 };
 const FULL_MATCH = RULES.periods * RULES.periodSec;
 const LEAST_LOAD = 0.25; // anyone who got on the pitch counts for a quarter of a match at least
 /* Team chemistry on the pitch: it moves the morale a player takes into the match, a fifth of a point for each point
@@ -207,15 +211,17 @@ const statsOf = line => Object.fromEntries(STAT_KEYS.filter(key => line[key]).ma
 /* Who got on the pitch, and for how much of the match: by the seconds he played. */
 function playedBy(match, final) {
   const { m, kangs } = match,
+    shutOut = final[other(kangs)] === 0,
     played = {};
   m.teams[kangs].players.forEach((p, i) => {
     const secs = m.secs[kangs][i],
       line = final.stats.players[p.id];
     if (!secs || !line) return;
+    const kept = shutOut && line.pos === CLEAN_SHEET.pos && line.minutes >= CLEAN_SHEET.minutes;
     played[p.id] = {
       load: clamp(secs / FULL_MATCH, LEAST_LOAD, 1),
       points: pointsOf(line),
-      stats: statsOf(line),
+      stats: { ...statsOf(line), ...(kept && { cleanSheets: 1 }) },
       rating: line.rating,
     };
   });
