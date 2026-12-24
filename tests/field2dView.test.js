@@ -224,3 +224,23 @@ test('the situation the page set is kept through an event with no place on the f
   assert.equal(view.situation, null, 'a play on the field starts from its own snap');
   view.destroy();
 });
+
+test('a change of language reaches the legend with the cells: on the next play, or at once with relabel()', () => {
+  let lang = 'en';
+  const t = key => (lang === 'fr' && key.startsWith('field2d.') ? `fr:${key}` : key),
+    page = fakePage(),
+    view = makeView(page, { t }),
+    legend = () => view.el.childNodes[2].children.map(li => li.textContent),
+    cellLabels = () => view.el.childNodes[1].children.map(c => c.firstChild.textContent);
+  view.reset(events.slice(0, 2));
+  assert.equal(legend()[0], 'Run or pass');
+  lang = 'fr';
+  view.relabel();
+  assert.equal(legend()[0], 'fr:field2d.legend.play');
+  assert.equal(cellLabels()[0], 'FR:FIELD2D.CELL.DOWN');
+  assert.equal(view.live.textContent, '', 'and nothing is announced again');
+  lang = 'en';
+  view.play(events[2]);
+  assert.equal(legend()[0], 'Run or pass', 'the next play writes it too');
+  view.destroy();
+});

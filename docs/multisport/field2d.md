@@ -48,7 +48,9 @@ fills the host's height instead and fits the field inside. It adds one `.f2d` el
 
 `shell.js` `render()` rebuilds the page, and a view created inside `#app` would be lost with it. Create the view once
 per match, keep it in module scope, and after each render put `view.el` back into the page's slot
-(`slot.append(view.el)`): moving the element keeps the canvas and its state, and the view resizes itself.
+(`slot.append(view.el)`): moving the element keeps the canvas and its state, and the view resizes itself. After a
+change of language (Settings), call `view.relabel()` so the cells, the legend and the canvas take the new words at
+once rather than at the next play.
 
 `teams.home.color` and `.ink` may name theme tokens (`'--sec-shop'`, `'--sec-shop-ink'`) to replace the defaults (home
 purple `--sec-week`, away blue `--sec-season`). Only token names are accepted.
@@ -69,6 +71,7 @@ purple `--sec-week`, away blue `--sec-season`). Only token names are accepted.
 | `run`             | `run`                       | plays begun so far: `reportPlay` dedupes on it as it does on `arena.run` (`p.event.n` tells plays apart too)                                                                                                                                   |
 |                   | `reset(events, startScore)` | the match so far without drawing it: a loaded save, a simmed stretch (`landFast`). Like `clear()` it tells nobody                                                                                                                              |
 |                   | `situation`                 | the real `{ phase, side, down, toGo, yardLine, goal }` at rest, when the page knows better (see below)                                                                                                                                         |
+|                   | `relabel()`                 | writes the cells, the legend and the canvas's label again and repaints (a change of language); each play does it anyway                                                                                                                        |
 |                   | `snapshot()`                | what is drawn now, in field units (tests, checking a play by hand)                                                                                                                                                                             |
 |                   | `destroy()`                 | removes the element, the observers and the listeners                                                                                                                                                                                           |
 

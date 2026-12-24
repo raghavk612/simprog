@@ -21,6 +21,7 @@
 //   view.situation          the real down, distance and spot at rest ({ phase, side, down, toGo, yardLine }), when the
 //                           page knows better than the event; forgotten when the next play on the field starts (an
 //                           event with no place on it, a timeout, keeps it)
+//   view.relabel()          writes the words again now (after a change of language); each play writes them anyway
 //   view.destroy()
 //
 // The view owns time, the DOM and accessibility; the renderer (football.js, soccer.js) owns the drawing. The canvas
@@ -100,7 +101,11 @@ function writeCells(doc, info, cells) {
   }
   for (const stale of have.values()) stale.remove();
 }
+// The legend's keys, rewritten only when their words change (a change of language).
 function writeLegend(doc, legend, items) {
+  const words = items.map(item => `${item.id}:${item.label}`).join('|');
+  if (legend.dataset.words === words) return;
+  legend.dataset.words = words;
   legend.replaceChildren(
     ...items.map(item => {
       const li = el(doc, 'li', `f2d-key f2d-key-${item.id}`),
@@ -220,6 +225,7 @@ export function createFieldView(host, renderer, opts = {}) {
     const f = frame(),
       said = f.event && f.resolved ? describe(f.event) : '';
     writeCells(doc, dom.info, renderer.cells(f));
+    writeLegend(doc, dom.legend, renderer.legend(env));
     canvas.setAttribute('aria-label', [renderer.summary(f), said].filter(Boolean).join(' '));
     if (announce && opts.announce !== false) setText(dom.live, said);
   }
@@ -386,6 +392,10 @@ export function createFieldView(host, renderer, opts = {}) {
       };
     },
     resize,
+    relabel() {
+      writeWords(false);
+      schedule();
+    },
     destroy() {
       if (destroyed) return;
       destroyed = true;
@@ -401,7 +411,6 @@ export function createFieldView(host, renderer, opts = {}) {
       current = null;
     },
   };
-  writeLegend(doc, dom.legend, renderer.legend(env));
   writeWords();
   resize();
   return view;
