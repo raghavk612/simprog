@@ -294,15 +294,21 @@ function recordStandings(s, opponent, won, tied) {
  * Settles a finished game, as engine.js finish does. `game` is the sport's reading of it:
  *   us, them    the final score, the Kangs' first
  *   tied        true when nobody won (never in a playoff)
+ *   won         optional: whether the Kangs won, when the score does not say (a level playoff game decided on penalty
+ *               kicks); without it the higher score wins. Never with `tied`.
+ *   shootout    optional: the penalty kicks that decided it, { us, them }, kept on the result
  *   played      { [player id]: { load: 0–1 share of a whole game, points, stats: { key: n } } } for who got on the field
  *   pog         the player of the game ({ id, ... }), if the sport names one
  *   extra       the sport's own fields of the result (its team stats, key moments...)
  * Returns the result (already in s.results); the week is closed and the next one's preparation open.
  */
 export function settleGame(s, spec, game) {
+  if (game.won !== undefined && typeof game.won !== 'boolean')
+    throw Error(`${spec.id}: won is true or false`);
+  if (game.tied && game.won !== undefined) throw Error(`${spec.id}: a game is either tied or won`);
   const { us, them, played } = game,
     tied = !!game.tied,
-    won = !tied && us > them,
+    won = game.won ?? (!tied && us > them),
     opp = nextOpponent(s),
     why = {
       chem: Math.round(s.chemistry),
@@ -315,6 +321,7 @@ export function settleGame(s, spec, game) {
       away: them,
       won,
       ...(tied && { tied }),
+      ...(game.shootout && { shootout: { us: game.shootout.us, them: game.shootout.them } }),
       box: Object.fromEntries(Object.entries(played).map(([id, line]) => [id, line.points || 0])),
       line: {},
       events: [],
@@ -530,6 +537,7 @@ const resultOk = (r, spec) =>
   num(r.away, 0, 300) &&
   typeof r.won === 'boolean' &&
   opt(r.tied, v => typeof v === 'boolean') &&
+  opt(r.shootout, k => obj(k) && int(k.us, 0, 100) && int(k.them, 0, 100)) &&
   int(r.week, 0, 40) &&
   text(r.reason, 500) &&
   list(r.events, 0, () => false) &&

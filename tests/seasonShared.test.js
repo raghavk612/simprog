@@ -343,6 +343,35 @@ test('the run ends on a playoff loss, and the regular season on a gate missed', 
   );
 });
 
+test('a level playoff game the sport says was won (on penalties) is a win, and the run goes on', () => {
+  const s = season('standard', 5),
+    { cut } = E.seasonPlan(s),
+    play = (us, them, extra) => {
+      s.press = { week: s.week, questions: [], done: true };
+      S.beginGame(s, SPEC);
+      return S.settleGame(s, SPEC, game(s, us, them, 22, extra));
+    };
+  while (s.week < cut) play(3, 0);
+  const wins = s.wins,
+    first = play(2, 2, { won: true, shootout: { us: 4, them: 3 } });
+  assert.deepEqual([first.won, first.tied, first.shootout], [true, undefined, { us: 4, them: 3 }]);
+  assert.deepEqual([s.wins, s.losses, s.ties, s.finished], [wins + 1, 0, 0, false]);
+  assert.equal(S.bracket(s).rounds[0].status, 'won');
+  assert.ok(validSave(s), 'a result with a shootout is a valid save');
+  const second = play(1, 1, { won: false, shootout: { us: 2, them: 4 } });
+  assert.deepEqual([second.won, s.losses, s.finished, s.champion], [false, 1, true, false]);
+  assert.deepEqual(
+    S.bracket(s).rounds.map(r => r.status),
+    ['won', 'lost', 'out', 'out'],
+  );
+  assert.ok(validSave(s));
+  assert.throws(
+    () => S.settleGame(season(), SPEC, game(season(), 1, 1, 22, { tied: true, won: true })),
+    /tied/,
+    'a game is either tied or won',
+  );
+});
+
 test('the shared coaching rules work on the new sport’s save: practice, staff, upgrades, film study', () => {
   const s = season('standard', 5),
     skill = E.mean(s.players, 'skill');
