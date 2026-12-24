@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../src/engine.js';
 import { SKILL_TREE } from '../src/skills.js';
-import { buildSaves, firstSeed } from '../scripts/fixtures.mjs';
+import { buildSaves, buildSportSaves, firstSeed, SPORT_SAVES } from '../scripts/fixtures.mjs';
+import { sportById } from '../src/sports/index.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const saves = buildSaves(root);
@@ -106,4 +107,27 @@ test('grades warns of a forfeit weeks ahead, short can only forfeit, and forfeit
   assert.equal(E.shortRoster(short).eligible, 4);
   assert.equal(forfeit.results.at(-1).forfeit.eligible, 4);
   assert.deepEqual([forfeit.wins, forfeit.losses], [short.wins, short.losses + 1]);
+});
+
+test('football gets four saves its own validator accepts: new, mid-season, finished and a live game', () => {
+  assert.deepEqual(SPORT_SAVES, ['football']);
+  const football = buildSportSaves(root, 'football'),
+    { validSave } = sportById('football');
+  assert.deepEqual(Object.keys(football), ['new', 'mid', 'finished', 'live']);
+  for (const [name, s] of Object.entries(football)) {
+    assert.equal(validSave(JSON.parse(JSON.stringify(s))), true, `${name} is a valid football save`);
+    assert.equal(E.validSave(s), false, `${name} is no basketball save`);
+  }
+  assert.deepEqual([football.new.week, football.new.results.length], [0, 0]);
+  assert.equal(football.mid.results.length, 4);
+  assert.ok(
+    football.mid.players.some(p => p.games > 0 && Object.keys(p.stats).length),
+    'mid has season totals to show',
+  );
+  assert.equal(football.finished.finished, true);
+  assert.equal(football.finished.match, null);
+  assert.equal(football.live.week, football.mid.week);
+  assert.ok(football.live.match.m.events.length >= 60, 'live is well into its game');
+  assert.deepEqual(buildSportSaves(root, 'football'), football, 'the same four, every time');
+  assert.throws(() => buildSportSaves(root, 'soccer'), /no saves for the sport soccer/);
 });

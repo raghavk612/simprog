@@ -12,10 +12,21 @@
 //   grades    mid with the whole team a few games from the 2.0 GPA line: the grade watch warns of a forfeit
 //   short     mid with only four who may play and no prep day left: Game day offers the forfeit
 //   forfeit   short, forfeited: a 0–2 loss in the journal, the table and the trail
+//
+// Another sport's saves (buildSportSaves: football) are four, built through the registry (src/sports) the same way:
+//
+//   new       a new season, before its first game
+//   mid       SPORT_MID_GAMES games in, with a practised week before each, so the totals, the table and the trends
+//             have something to show
+//   finished  a season played until it ended (the title, or the game that ended it)
+//   live      mid, kicked off, SPORT_LIVE_EVENTS events into its next game
 import fs from 'node:fs';
 import path from 'node:path';
 import * as E from '../src/engine.js';
 import { SKILL_TREE } from '../src/skills.js';
+import { sportById } from '../src/sports/index.js';
+import '../src/sports/register.js';
+import * as football from '../src/sports/football/engine.js';
 
 const COACH = 'Taylor',
   SEED = 7,
@@ -24,7 +35,13 @@ const COACH = 'Taylor',
   RICH_TOKENS = 5000,
   GRADES_ROOM = [0.2, 0.3, 0.4], // how far over the grade line the `grades` roster sits, player by player
   GRADES_PACE = 0.16, // and what each lost last week (three shooting drills and a game)
-  SHORT_ELIGIBLE = 4; // the players who may still play in `short`
+  SHORT_ELIGIBLE = 4, // the players who may still play in `short`
+  SPORT_MID_GAMES = 4,
+  SPORT_LIVE_EVENTS = 60,
+  SPORT_MOST_WEEKS = 60;
+// The match engines the other sports' saves are played with (docs/multisport/engine-contract.md: step, simToEnd).
+const SPORT_ENGINES = { football };
+export const SPORT_SAVES = Object.keys(SPORT_ENGINES);
 
 // What `build(seed)` returns for the first of `tries` seeds from `from` where it returns something; it throws, naming
 // `what`, when none does (so a retune that leaves no such seed fails here, not in a check that reads the save).
@@ -94,4 +111,41 @@ export function buildSaves(root) {
   E.startMatch(forfeit);
 
   return { pre, mid, live, finished, full, hurt, rich, grades, short, forfeit };
+}
+
+// A coach who practises sensibly, on the shared coaching rules (as tests/footballSeason.test.js `prepare`): rest when
+// tired, study when grades slip, otherwise build chemistry and then skill.
+function practise(s) {
+  if (E.mean(s.players, 'energy') < 70 && s.actions > 0) E.train(s, 'recovery');
+  if (E.mean(s.players, 'gpa') < 2.7 && s.actions > 0) E.train(s, 'study');
+  while (s.actions > 0) E.train(s, s.chemistry < 85 ? 'bond' : 'shooting');
+}
+
+// Another sport's saves (the list at the top). `root` is the repo's folder, `sport` one of SPORT_SAVES.
+export function buildSportSaves(root, sport) {
+  const entry = sportById(sport),
+    engine = SPORT_ENGINES[sport];
+  if (!entry?.ready || !engine) throw new Error(`fixtures: no saves for the sport ${sport}`);
+  const data = JSON.parse(fs.readFileSync(path.join(root, 'public', entry.dataUrl), 'utf8')),
+    week = s => {
+      practise(s);
+      entry.match.start(s);
+      if (!s.match) return; // forfeited at kickoff: already settled
+      engine.simToEnd(s.match.m);
+      entry.match.finish(s);
+    };
+  const fresh = entry.createGame(data, COACH, 'standard', SEED);
+
+  const mid = structuredClone(fresh);
+  for (let n = 0; n < SPORT_MID_GAMES; n++) week(mid);
+
+  const finished = structuredClone(fresh);
+  for (let n = 0; !finished.finished && n < SPORT_MOST_WEEKS; n++) week(finished);
+
+  const live = structuredClone(mid);
+  practise(live);
+  entry.match.start(live);
+  for (let n = 0; n < SPORT_LIVE_EVENTS && !engine.isOver(live.match.m); n++) engine.step(live.match.m);
+
+  return { new: fresh, mid, finished, live };
 }
