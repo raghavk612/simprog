@@ -7,5 +7,8 @@
 // actions.js leaves alone), so it registers no actions.
 import { register } from './index.js';
 import { game } from './football/ui/game.js';
+import { game as soccerGame } from './soccer/ui/game.js';
 
 register('football', { pages: { game } });
+// Soccer's page listens for its own buttons (data-sc: src/sports/soccer/ui/live.js), so it registers no actions.
+register('soccer', { pages: { game: soccerGame } });

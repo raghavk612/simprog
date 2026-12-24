@@ -3554,4 +3554,567 @@ export default {
     totalsAria: '已计划 {{n}} / {{cap}} 天。首发体能从 {{from}} 到 {{to}}。{{changes}}',
     openResult: '结果',
   },
+  soccer: {
+    pbp: {
+      kickoff: {
+        1: '{{team}}开球。',
+        2: '比赛开始，{{team}}控球。',
+      },
+      goal: {
+        shot: {
+          1: '进球！{{name}}完成破门。',
+          2: '{{name}}破门得分！',
+          3: '球进了！{{name}}攻破门将。',
+        },
+        assist: {
+          1: '进球！{{name}}接{{from}}的传球破门。',
+          2: '{{from}}找到{{name}}，球进了！',
+          3: '{{name}}一蹴而就，{{from}}送出助攻。',
+        },
+        header: {
+          1: '进球！{{name}}头球顶进{{from}}的传中。',
+          2: '{{from}}传中，{{name}}头球破门！',
+        },
+        far: {
+          1: '世界波！{{name}}远射破门。',
+          2: '{{name}}远距离起脚，球应声入网！',
+        },
+        counter: {
+          1: '前场抢断，一击致命：{{name}}破门！',
+          2: '反击得手！{{name}}完成反击破门。',
+        },
+        freekick: {
+          1: '进球！{{name}}任意球直接破门。',
+          2: '{{name}}直接任意球得分！',
+        },
+        penalty: {
+          1: '进球！{{name}}罚进点球。',
+          2: '{{name}}点球骗过门将，稳稳命中。',
+        },
+      },
+      save: {
+        hold: {
+          1: '{{keeper}}扑住了{{name}}的射门。',
+          2: '{{name}}起脚，被{{keeper}}化解。',
+          3: '{{keeper}}一次精彩扑救，拒绝了{{name}}。',
+        },
+        corner: {
+          1: '{{keeper}}将{{name}}的射门托出底线，角球。',
+          2: '{{name}}逼得{{keeper}}做出扑救，球出底线，角球。',
+          3: '{{keeper}}将球挡出门柱外，{{name}}无功而返。角球。',
+        },
+        penalty: {
+          1: '扑出去了！{{keeper}}扑出{{name}}的点球。',
+          2: '{{keeper}}判断对方向，挡出{{name}}的点球。',
+        },
+      },
+      miss: {
+        shot: {
+          1: '{{name}}射门偏出。',
+          2: '{{name}}的射门没有打正。',
+          3: '{{name}}的机会，可惜球擦柱而出。',
+        },
+        header: {
+          1: '{{name}}头球偏出。',
+          2: '{{name}}抢到头球，但没能顶在门框范围内。',
+        },
+        far: {
+          1: '{{name}}远射尝试，偏出。',
+          2: '{{name}}的远射偏出立柱。',
+        },
+        freekick: {
+          1: '{{name}}的任意球偏出。',
+          2: '{{name}}主罚任意球，擦柱偏出。',
+        },
+        penalty: {
+          1: '{{name}}罚失点球！',
+          2: '点球偏出！{{name}}难以置信。',
+        },
+      },
+      block: {
+        loose: {
+          1: '{{def}}封堵了{{name}}的射门。',
+          2: '{{name}}起脚，被{{def}}用身体挡下。',
+        },
+        corner: {
+          1: '{{def}}将{{name}}的射门挡出底线，角球。',
+          2: '{{name}}的射门被{{def}}挡了一下出了底线。角球。',
+        },
+      },
+      tackle: {
+        1: '{{name}}从{{on}}脚下断球。',
+        2: '{{name}}干净利落地铲断{{on}}。',
+        3: '{{on}}被{{name}}抢断。',
+      },
+      intercept: {
+        1: '{{name}}拦截了{{on}}的传球。',
+        2: '{{on}}的传球被{{name}}预判到。',
+        3: '{{name}}上前一步，截下{{on}}的传球。',
+      },
+      out: {
+        1: '{{name}}的球出了界。',
+        2: '{{name}}把球踢出了界外。',
+      },
+      offside: {
+        1: '{{name}}越位了。',
+        2: '边裁举旗：{{name}}启动早了。',
+      },
+      clear: {
+        away: {
+          1: '{{name}}解围。',
+          2: '{{name}}抢先一步，化解险情。',
+          3: '球被{{name}}解围。',
+        },
+        behind: {
+          1: '{{name}}将球解围出底线。角球。',
+          2: '{{name}}把球碰出底线，送出角球。',
+        },
+      },
+      claim: {
+        1: '{{name}}出击将球没收。',
+        2: '{{name}}将球收入怀中。',
+      },
+      foul: {
+        freekick: {
+          1: '{{name}}对{{on}}犯规。任意球。',
+          2: '{{on}}被{{name}}放倒，任意球。',
+          3: '裁判鸣哨，{{name}}对{{on}}犯规。',
+        },
+        penalty: {
+          1: '点球！{{name}}在禁区内对{{on}}犯规。',
+          2: '{{on}}在禁区内被{{name}}放倒，判罚点球。',
+        },
+        attacker: {
+          1: '{{name}}拼抢中对{{on}}犯规，对方任意球。',
+          2: '{{name}}对{{on}}犯规，进攻到此为止。',
+        },
+      },
+      card: {
+        yellow: {
+          1: '{{name}}吃到黄牌。',
+          2: '{{name}}被警告。',
+        },
+        second: {
+          1: '{{name}}两黄变一红，被罚下场！',
+          2: '{{name}}再吃一张黄牌被罚下，{{team}}少一人作战。',
+        },
+        red: {
+          1: '红牌！{{name}}被罚下。',
+          2: '{{name}}直接被红牌罚下，{{team}}少一人。',
+        },
+      },
+      sub: {
+        1: '{{team}}换人：{{name}}上场，{{off}}下场。',
+        2: '{{name}}替换{{off}}上场。',
+        back: {
+          1: '{{name}}重新上场，回到{{team}}阵中。',
+          2: '{{team}}的{{name}}返回场上。',
+        },
+      },
+      tactic: {
+        attack: {
+          1: '{{team}}压上进攻，高位逼抢。',
+          2: '{{team}}全线压上。',
+        },
+        defend: {
+          1: '{{team}}回收防守，力保领先。',
+          2: '{{team}}退守并放慢节奏。',
+        },
+        settle: {
+          1: '{{team}}恢复了原来的打法。',
+          2: '{{team}}重新站回原来的阵型。',
+        },
+      },
+      period: {
+        half: {
+          1: '半场结束：{{home}}–{{away}}。',
+          2: '裁判吹响半场哨声，{{home}}–{{away}}。',
+        },
+        full: {
+          1: '全场结束：{{home}}–{{away}}。',
+          2: '比赛结束，最终比分{{home}}–{{away}}。',
+        },
+        overtime: {
+          1: '80分钟战成{{home}}–{{away}}平，进入金球制加时赛。',
+          2: '双方{{home}}–{{away}}难分高下。加时赛：先进球者胜。',
+        },
+        overtimeBreak: {
+          1: '加时赛上半场结束，仍是{{home}}–{{away}}。',
+          2: '金球尚未出现，再战十分钟。',
+        },
+        shootout: {
+          1: '加时赛后仍是平局，进入点球大战。',
+          2: '加时赛未分胜负，点球决战。',
+        },
+        final: {
+          1: '{{team}}以{{won}}–{{lost}}赢得点球大战。',
+          2: '比赛结束：{{team}}点球{{won}}–{{lost}}晋级。',
+        },
+      },
+      pk: {
+        goal: {
+          1: '{{name}}罚进。',
+          2: '{{name}}站上点球点，稳稳命中。',
+          3: '球进了！{{name}}主罚命中。',
+        },
+        save: {
+          1: '扑出！{{keeper}}拒绝了{{name}}。',
+          2: '{{keeper}}判断正确，扑出{{name}}的点球。',
+        },
+        miss: {
+          1: '{{name}}罚丢了！',
+          2: '{{name}}将球罚偏。',
+        },
+      },
+    },
+    why: {
+      finishing: '射门者对门将',
+      pressure: '该路进攻对防守',
+      tactics: '战术与留出的空间',
+      fit: '位置不合',
+      fatigue: '疲劳',
+      morale: '士气',
+      limit: '没有十拿九稳的事',
+    },
+    group: {
+      formation: '阵型',
+      pressing: '逼抢',
+      line: '防线',
+      tempo: '节奏',
+      width: '宽度',
+      tweaks: '场边调整',
+      subs: '换人',
+    },
+    tactic: {
+      formation: {
+        f442: {
+          name: '4-4-2',
+          hint: '双前锋加两条四人防线：锋线强，中场略薄。',
+        },
+        f433: {
+          name: '4-3-3',
+          hint: '三中场加两边锋：控球更多，中路只有一名前锋。',
+        },
+        f352: {
+          name: '3-5-2',
+          hint: '五中场，边锋兼任翼卫：掌控中路，两翼身后空虚。',
+        },
+        f4231: {
+          name: '4-2-3-1',
+          hint: '双后腰保护四后卫，前面是一名前腰和单前锋。',
+        },
+        f532: {
+          name: '5-3-2',
+          hint: '三中卫加两边后卫：防守稳固，边路进攻乏力。',
+        },
+      },
+      pressing: {
+        low: {
+          name: '低位',
+          hint: '放对方在其半场控球：省体力，但抢回球更少。',
+        },
+        mid: {
+          name: '中位',
+          hint: '从中线开始逼抢。',
+        },
+        high: {
+          name: '高位',
+          hint: '在对方门前抢断；消耗体能，身后留出空当。',
+        },
+      },
+      line: {
+        low: {
+          name: '回收',
+          hint: '密集禁区：对手射门质量下降，但让出中场。',
+        },
+        mid: {
+          name: '正常',
+          hint: '攻守平衡的防线。',
+        },
+        high: {
+          name: '压上',
+          hint: '压缩场地并造越位；一旦被打身后就是绝佳机会。',
+        },
+      },
+      tempo: {
+        slow: {
+          name: '耐心控球',
+          hint: '控住球：传球成功率更高，双方进攻次数都减少。',
+        },
+        normal: {
+          name: '正常',
+          hint: '平稳的节奏。',
+        },
+        fast: {
+          name: '快速直接',
+          hint: '快速向前：进攻更多，传球失误更多，也更耗体能。',
+        },
+      },
+      width: {
+        narrow: {
+          name: '收窄',
+          hint: '主攻中路并保护中路；两翼留空。',
+        },
+        balanced: {
+          name: '均衡',
+          hint: '利用整个球场。',
+        },
+        wide: {
+          name: '拉开',
+          hint: '走边路传中；后防中路变薄。',
+        },
+      },
+      tweaks: {
+        pushForward: {
+          name: '压上进攻',
+          hint: '进攻更强，后防更弱。',
+        },
+        sitDeeper: {
+          name: '回收防守',
+          hint: '后防更稳，进攻减少。',
+        },
+        wings: {
+          name: '主打边路',
+          hint: '大多数进攻走边路并以传中结束。',
+        },
+        shootOnSight: {
+          name: '见机就射',
+          hint: '禁区外射门更多，但每脚的威胁更小。',
+        },
+        timeWasting: {
+          name: '拖慢节奏',
+          hint: '每次进攻耗时更长，双方的进攻次数都减少。',
+        },
+        hardTackling: {
+          name: '凶狠逼抢',
+          hint: '抢断更多，但犯规和吃牌也更多。',
+        },
+      },
+      subs: {
+        auto: {
+          name: '由教练组决定',
+          hint: '教练组在死球时用体能充沛的球员换下疲劳者。',
+        },
+        manual: {
+          name: '由我决定',
+          hint: '只有你来换人。',
+        },
+      },
+    },
+    pos: {
+      GK: '门将',
+      CB: '中后卫',
+      FB: '边后卫',
+      DM: '后腰',
+      CM: '中前卫',
+      AM: '前腰',
+      W: '边锋',
+      ST: '前锋',
+    },
+    ui: {
+      period: {
+        h1: '上半场',
+        h2: '下半场',
+        ot1: '加时上半场',
+        ot2: '加时下半场',
+        kicks: '点球',
+      },
+      minute: '{{min}}’',
+      bug: {
+        final: '终场',
+        golden: '金球制',
+        possession: '控球率',
+        shots: '射门',
+        xg: 'xG',
+        win: '胜',
+        draw: '平',
+        loss: '负',
+        cards: '{{y}}张黄牌，{{r}}张红牌',
+        oddsAria: '{{team}}：胜{{win}}%，平{{draw}}%，负{{loss}}%',
+        oddsAriaKo: '{{team}}：胜{{win}}%，负{{loss}}%',
+      },
+      live: {
+        title: '{{home}} 对 {{away}}',
+        lastNone: '接下来是开球。',
+        keys: '空格：观看或暂停 · N 或 →：下一次进攻 · C：下一次机会 · K：关键时刻 · F：直接到终场',
+        panels: '比赛详情',
+        momentum: '场上势头',
+        momentumAria: '每分钟的势头：{{mine}}占优{{a}}分钟，{{theirs}}占优{{b}}分钟。',
+        momentumNone: '每分钟的势头：比赛尚未开始。',
+      },
+      watch: '▶ 观看',
+      watchKey: '▶ 观看关键时刻',
+      pause: '暂停',
+      resume: '继续',
+      next: '下一次进攻',
+      nextChance: '下一次机会',
+      keyMoments: '关键时刻',
+      keyHint: '平淡的阶段会被跳过。比赛越胶着，展示得越多。',
+      toFinal: '直接到终场',
+      finalAsk: '模拟到终场哨响？从现在起所有调整都交给教练组。',
+      finalYes: '模拟到终场',
+      side: {
+        title: '场边指挥',
+        tweaksHint: '想喊几条就喊几条：每一条都叠加在计划之上。',
+        takes: '调整从下一次进攻开始生效。',
+      },
+      tab: {
+        feed: '比赛进程',
+        stats: '数据',
+        squad: '替补席',
+        why: '为什么？',
+      },
+      why: {
+        title: '这脚射门为什么这样？',
+        head: {
+          shot: '这脚射门的进球概率。',
+          header: '这记头球的进球概率。',
+          freekick: '这记任意球的进球概率。',
+          penalty: '这记点球的进球概率。',
+        },
+        from: '距离球门{{m}}米。',
+        yes: '进球',
+        no: '未进',
+        base: '仅凭位置（xG）',
+        total: '实际使用的概率',
+        none: '还没有射门。每一脚射门都会显示决定它的概率。',
+      },
+      team: {
+        shots: '射门',
+        onTarget: '射正',
+        xg: '预期进球（xG）',
+        possession: '控球率',
+        passing: '传球成功',
+        corners: '角球',
+        fouls: '犯规',
+        offsides: '越位',
+        cards: '红黄牌',
+        ofAtt: '{{att}}次中{{made}}次',
+        cardsLine: '黄牌{{y}} · 红牌{{r}}',
+        share: '{{pct}}%',
+      },
+      box: {
+        ratings: '球员评分',
+        top: '最高评分',
+        none: '还没有人上场。',
+        col: {
+          player: '球员',
+          pos: '位置',
+          min: '分钟',
+          goals: '进球',
+          assists: '助攻',
+          rating: '评分',
+        },
+      },
+      squad: {
+        mode: '由谁换人',
+        on: '场上球员',
+        bench: '替补席',
+        empty: '替补席上没有人。',
+        pickHint: '先选要换下的球员，再选替补。换人会在下一次死球时进行。',
+        bringHint: '谁来换下{{name}}？他现在打{{pos}}的表现是{{n}}；每名替补都显示他打这个位置的表现。',
+        energy: '体能{{n}}',
+        leaving: '即将下场',
+        coming: '即将上场',
+        waits: '被警告：下一次死球时才能回到场上',
+        off: '被罚下',
+        booked: '被警告',
+        outOfPosition: '不在自己的位置',
+        rating: '打{{pos}}：{{n}}',
+        queued: '下一次死球时，{{on}}将换下{{off}}。',
+        kicks: '点球大战期间不能换人。',
+      },
+      pre: {
+        plan: '比赛计划',
+        eleven: '首发十一人',
+        elevenLine: '{{formation}} · 替补{{n}}人',
+        note: '这些在比赛中都可以调整。联赛打平就记为平局。',
+        notePlayoff: '这些在比赛中都可以调整。淘汰赛80分钟战平，将进入金球制加时赛，再不行就是点球大战。',
+        kickoff: '开球',
+        versus: '对',
+        none: '没有安排比赛。',
+        outOf: '{{name}}（{{pos}}）首发打{{role}}：不在自己的位置，表现会明显变差。',
+        short: '能上场的球员不足七人：现在开球将被判弃权告负。',
+        skips: '现在开球会跳过{{list}}。',
+        kickAnyway: '仍然开球',
+      },
+      res: {
+        title: '{{home}} {{hs}}，{{away}} {{as}}',
+        full: '全场结束',
+        overtime: '加时赛后',
+        kicks: '点球大战 {{home}}–{{away}}',
+        draw: '平局',
+        xg: '预期进球',
+        xgAria: '全场预期进球：{{home}} {{hx}}，{{away}} {{ax}}。',
+        xgValue: 'xG {{xg}}',
+        shots: '射门分布图',
+        shotsAria: '射门分布图：{{home}}射门{{hs}}次、进{{hg}}球，{{away}}射门{{as}}次、进{{ag}}球。',
+        shotKey: '每个标记是一脚射门，大小代表它的xG；实心的是进球。',
+        defends: '防守这一侧',
+        shot: {
+          goal: '进球',
+          save: '被扑出',
+          miss: '偏出',
+          block: '被封堵',
+        },
+        how: {
+          penalty: '点球',
+          freekick: '任意球',
+          header: '头球',
+        },
+        continue: '继续',
+      },
+      say: {
+        score: '{{home}} {{hs}}，{{away}} {{as}}。',
+        simmed: '已跳过{{n}}个回合。',
+        simmedOne: '已跳过1个回合。',
+        tactic: '{{group}}：{{name}}。',
+        tweakOn: '{{name}}：开启。',
+        tweakOff: '{{name}}：关闭。',
+      },
+      kicks: {
+        title: '点球大战',
+        rowAria: '{{team}}：罚{{taken}}次，进{{made}}球',
+        goal: '罚进',
+        save: '被扑出',
+        miss: '罚失',
+      },
+      field: {
+        goal: '进球',
+        saved: '扑救',
+        wide: '偏出',
+        blocked: '被封堵',
+        offside: '越位',
+        foul: '犯规',
+        penalty: '点球',
+        tackle: '抢断',
+        intercept: '拦截',
+        clear: '解围',
+        claim: '门将没收',
+        throwIn: '界外球',
+        goalKick: '球门球',
+        corner: '角球',
+        pkGoal: '罚进',
+        pkSave: '被扑出',
+        pkMiss: '罚失',
+        yellow: '黄牌',
+        red: '红牌',
+        sub: '换人',
+        subBack: '回到场上',
+        tactic: '调整战术',
+        half: '中场休息',
+        full: '全场结束',
+        overtime: '加时赛',
+        overtimeBreak: '加时赛下半场',
+        shootout: '点球大战',
+        final: '全场结束',
+        xg: 'xG {{xg}}',
+        minute: '比赛时间',
+        minuteValue: '{{min}}’',
+        shots: '射门',
+        onTarget: '射正',
+        pair: '{{home}}–{{away}}',
+      },
+    },
+  },
 };

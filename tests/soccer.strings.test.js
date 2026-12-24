@@ -1,0 +1,242 @@
+// The soccer strings: every line the engine can say exists in seven languages with the same placeholders, in the
+// format scripts/i18n-set.mjs reads, and the words agree with what happened.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import * as S from '../src/sports/soccer/engine.js';
+import { PHRASES } from '../src/sports/soccer/text.js';
+
+const LOCALES = ['en', 'es', 'zh', 'fr', 'ja', 'it', 'hi'];
+const strings = JSON.parse(
+  fs.readFileSync(new URL('../src/sports/soccer/strings.json', import.meta.url), 'utf8'),
+);
+const placeholders = text => [...text.matchAll(/\{\{(\w+)\}\}/g)].map(m => m[1]).sort();
+const keys = Object.keys(strings.en);
+const stemOf = key => key.replace(/^soccer\.pbp\.|\.\d$/g, '');
+const SHOTS = ['goal', 'save', 'miss', 'block'];
+
+test('strings.json: seven locales, the same keys under soccer., the same placeholders, no markup', () => {
+  assert.deepEqual(Object.keys(strings), LOCALES);
+  for (const locale of LOCALES) {
+    assert.deepEqual(Object.keys(strings[locale]), keys, `${locale} has the English keys in the same order`);
+    for (const key of keys) {
+      const text = strings[locale][key];
+      assert.match(key, /^soccer\.(pbp|why|tactic|group|pos)\./);
+      assert.ok(typeof text === 'string' && text.trim().length > 0, `${locale} ${key} is empty`);
+      assert.ok(!/[<>]/.test(text), `${locale} ${key} contains markup`);
+      assert.deepEqual(placeholders(text), placeholders(strings.en[key]), `${locale} ${key} placeholders`);
+    }
+  }
+});
+
+test('translations are real: nearly every line differs from the English', () => {
+  for (const locale of LOCALES.slice(1)) {
+    const same = keys.filter(key => strings[locale][key] === strings.en[key]);
+    assert.ok(
+      same.length < keys.length * 0.06,
+      `${locale}: ${same.length} of ${keys.length} lines are the English (${same.join(', ')})`,
+    );
+    for (const key of same) assert.ok(strings.en[key].length < 8, `${locale} ${key}: "${strings.en[key]}"`);
+  }
+  for (const locale of ['zh', 'ja', 'hi'])
+    for (const key of keys.filter(k => !/formation\.\w+\.name$/.test(k)))
+      assert.ok(
+        /[^\x00-\x7f]/.test(strings[locale][key].replace(/\{\{\w+\}\}/g, '')),
+        `${locale} ${key} is in its own script`,
+      );
+});
+
+test('every phrasing of every kind of line exists (2–4 each), and nothing is left over', () => {
+  const expected = [];
+  for (const [stem, count] of Object.entries(PHRASES)) {
+    assert.ok(count >= 2 && count <= 4, `${stem} has ${count} phrasings`);
+    for (let n = 1; n <= count; n++) expected.push(`soccer.pbp.${stem}.${n}`);
+  }
+  assert.deepEqual(keys.filter(key => key.startsWith('soccer.pbp.')).sort(), expected.sort());
+});
+
+test('every text key and every factor an engine event carries is in strings.json, with the params it needs', () => {
+  const said = new Set(),
+    why = new Set(),
+    hard = { tweaks: ['hardTackling', 'shootOnSight'] };
+  for (let seed = 1; seed <= 260; seed++) {
+    const squad = S.makeOpponent('Lake Washington', 60 + (seed % 25), seed * 2 + 1),
+      m = S.createMatch({
+        // now and then eleven and no bench: a cautioned player leaves the team short until he comes back
+        home: seed % 5 ? squad : { ...squad, players: squad.players.slice(0, 11) },
+        away: S.makeOpponent('Juanita', 60 + ((seed * 7) % 25), seed * 2 + 2),
+        seed,
+        playoff: seed % 2 === 0,
+        tactics: seed % 3 ? undefined : { home: hard, away: seed % 6 ? undefined : hard },
+      });
+    if (seed % 7 === 0) {
+      const { players } = m.teams.away; // a keeper up front: the fit factor
+      S.substitute(m, 'away', players[m.lineup.away.slots[0]].id, players[m.lineup.away.slots[10]].id);
+    }
+    for (const e of S.simToEnd(m)) {
+      const text = strings.en[e.text.key];
+      assert.ok(text, `no string for ${e.text.key}`);
+      for (const name of placeholders(text))
+        assert.ok(
+          e.text.params[name] !== undefined && e.text.params[name] !== '',
+          `${e.text.key} needs {{${name}}}`,
+        );
+      said.add(e.text.key);
+      for (const f of e.chance?.factors ?? []) {
+        assert.ok(strings.en[f.key], `no string for ${f.key}`);
+        why.add(f.key);
+      }
+    }
+  }
+  const stems = new Set([...said].map(stemOf)),
+    unused = Object.keys(PHRASES).filter(stem => !stems.has(stem));
+  assert.deepEqual(unused, [], 'every kind of play-by-play line is reachable');
+  const idle = keys.filter(key => key.startsWith('soccer.why.') && !why.has(key));
+  assert.deepEqual(idle, [], 'every factor shows up');
+});
+
+test('the line agrees with what happened: the kind, where it came from, the header, the distance, the corner, the names', () => {
+  const seen = {};
+  for (let seed = 1; seed <= 150; seed++) {
+    const m = S.createMatch({
+      home: S.makeOpponent('Lake Washington', 70, seed * 2 + 1),
+      away: S.makeOpponent('Juanita', 70, seed * 2 + 2),
+      seed,
+      playoff: true,
+    });
+    const nameOf = Object.fromEntries(
+        [...m.teams.home.players, ...m.teams.away.players].map(p => [p.id, p.name]),
+      ),
+      sideOf = Object.fromEntries([
+        ...m.teams.home.players.map(p => [p.id, 'home']),
+        ...m.teams.away.players.map(p => [p.id, 'away']),
+      ]),
+      events = S.simToEnd(m);
+    events.forEach((e, n) => {
+      const stem = stemOf(e.text.key),
+        where = `seed ${seed} event ${n}: ${stem}`,
+        params = e.text.params,
+        other = e.side === 'home' ? 'away' : 'home';
+      seen[stem] = (seen[stem] ?? 0) + 1;
+      if (SHOTS.includes(e.kind)) {
+        const [kind, how] = stem.split('.');
+        assert.equal(kind, e.kind, where);
+        assert.equal(params.name, nameOf[e.players[0]], where);
+        assert.equal(sideOf[e.players[0]], e.side, `${where}: the shooter plays for the team shooting`);
+        // a free kick struck at goal is its own line; one swung into the area is worded as the shot it became
+        const struck = e.from === 'penalty' || (e.from === 'freekick' && e.path.length === 2);
+        if (how === 'penalty' || how === 'freekick') assert.ok(e.from === how && struck, where);
+        else assert.ok(!struck || ['hold', 'corner', 'loose'].includes(how), where);
+        if (how === 'header') assert.equal(e.header, true, where);
+        if (how === 'far') assert.ok(e.distance >= 20 && !e.header, where);
+        if (['shot', 'assist'].includes(how) && e.kind === 'goal')
+          assert.ok(e.distance <= 20 && !e.header, where);
+        if (how === 'counter') assert.equal(e.from, 'counter', where);
+        if (how === 'assist' || (kind === 'goal' && how === 'header')) {
+          assert.equal(params.from, nameOf[e.players[1]], where);
+          assert.equal(sideOf[e.players[1]], e.side, where);
+        }
+        if (kind === 'save') {
+          assert.equal(params.keeper, nameOf[e.players[1]], where);
+          assert.equal(sideOf[e.players[1]], other, where);
+          assert.equal(m.teams[other].players.find(p => p.id === e.players[1]).pos, 'GK', where);
+        }
+        if (kind === 'block')
+          assert.deepEqual([params.def, sideOf[e.players[1]]], [nameOf[e.players[1]], other], where);
+        // a corner is said exactly when a corner follows
+        const next = events.slice(n + 1).find(x => x.zone !== undefined || x.kind === 'period');
+        if (next && next.kind !== 'period') assert.equal(how === 'corner', next.from === 'corner', where);
+      }
+      if (['tackle', 'intercept'].includes(e.kind)) {
+        assert.deepEqual([params.name, params.on], [nameOf[e.players[0]], nameOf[e.players[1]]], where);
+        assert.deepEqual(
+          [sideOf[e.players[0]], sideOf[e.players[1]]],
+          [other, e.side],
+          `${where}: a defender wins it from an attacker`,
+        );
+        assert.equal(e.path.at(-1).a, e.kind, where);
+      }
+      if (e.kind === 'foul') {
+        assert.equal(sideOf[e.players[0]], e.foulBy, `${where}: the first name is the player who fouled`);
+        assert.notEqual(sideOf[e.players[1]], e.foulBy, where);
+        assert.equal(
+          stem,
+          e.penalty ? 'foul.penalty' : e.foulBy === e.side ? 'foul.attacker' : 'foul.freekick',
+          where,
+        );
+        if (e.penalty)
+          assert.ok(e.side === 'home' ? e.path.at(-1).x > 84 : e.path.at(-1).x < 16, `${where}: in the area`);
+      }
+      if (e.kind === 'clear' || e.kind === 'claim') assert.equal(sideOf[e.players[0]], other, where);
+      if (e.kind === 'claim')
+        assert.equal(m.teams[other].players.find(p => p.id === e.players[0]).pos, 'GK', where);
+      if (e.kind === 'out')
+        assert.ok(
+          [0, 100].includes(e.path.at(-1).x) || [0, 100].includes(e.path.at(-1).y),
+          `${where}: over a line`,
+        );
+      if (e.kind === 'card') assert.equal(stem, `card.${e.card}`, where);
+      if (e.kind === 'period') assert.equal(stem, `period.${e.period}`, where);
+      if (e.kind === 'pk') {
+        assert.equal(stem, `pk.${e.chance.made ? 'goal' : stem.split('.')[1]}`, where);
+        assert.equal(e.chance.made, stem === 'pk.goal', where);
+      }
+      if (e.kind === 'sub')
+        assert.deepEqual([params.name, params.off], [nameOf[e.players[0]], nameOf[e.players[1]]], where);
+    });
+  }
+  assert.ok(
+    seen['goal.header'] > 10 &&
+      seen['goal.far'] > 5 &&
+      seen['save.corner'] > 50 &&
+      seen['foul.attacker'] > 50,
+    JSON.stringify(seen),
+  );
+});
+
+test('every tactic, group and position has a name (and each tactic a one-line hint)', () => {
+  for (const [group, table] of Object.entries(S.TACTICS)) {
+    assert.ok(strings.en[`soccer.group.${group}`], group);
+    for (const key of Object.keys(table))
+      for (const part of ['name', 'hint'])
+        assert.ok(strings.en[`soccer.tactic.${group}.${key}.${part}`], `${group}.${key}.${part}`);
+  }
+  for (const [key, { label }] of Object.entries(S.TACTICS.formation))
+    for (const locale of LOCALES) assert.equal(strings[locale][`soccer.tactic.formation.${key}.name`], label);
+  for (const pos of S.RULES.positions) assert.ok(strings.en[`soccer.pos.${pos}`], pos);
+  const named = keys.filter(key => /^soccer\.(tactic|group|pos)\./.test(key)).length;
+  assert.equal(named, 25 * 2 + 7 + 8, 'and nothing else');
+});
+
+test('the file is in the format scripts/i18n-set.mjs applies: run on empty locale files, it writes every string', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kangs-soccer-strings-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'scripts'));
+    fs.mkdirSync(path.join(dir, 'src', 'i18n', 'locales'), { recursive: true });
+    fs.copyFileSync(
+      new URL('../scripts/i18n-set.mjs', import.meta.url),
+      path.join(dir, 'scripts', 'i18n-set.mjs'),
+    );
+    for (const locale of LOCALES)
+      fs.writeFileSync(path.join(dir, 'src', 'i18n', 'locales', `${locale}.js`), 'export default {\n};\n');
+    const changes = path.join(dir, 'strings.json');
+    fs.copyFileSync(new URL('../src/sports/soccer/strings.json', import.meta.url), changes);
+    execFileSync(process.execPath, [path.join(dir, 'scripts', 'i18n-set.mjs'), changes], { stdio: 'pipe' });
+    const flatten = (node, prefix = '', out = {}) => {
+      for (const [key, value] of Object.entries(node))
+        typeof value === 'string' ? (out[prefix + key] = value) : flatten(value, `${prefix}${key}.`, out);
+      return out;
+    };
+    for (const locale of LOCALES) {
+      const file = path.join(dir, 'src', 'i18n', 'locales', `${locale}.js`),
+        pack = (await import(pathToFileURL(file).href)).default;
+      assert.deepEqual(flatten(pack), strings[locale], `${locale} after i18n-set`);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

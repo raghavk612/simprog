@@ -574,7 +574,7 @@ test('registered: football is a ready sport with its season layer, its own key a
   assert.deepEqual(entry.positions, RULES.positions);
   assert.deepEqual(entry.stats.player, F.STAT_KEYS);
   assert.equal(sportById('basketball').createGame, E.createGame, 'basketball is as it was');
-  assert.equal(sportById('soccer').ready, false);
+  assert.equal(sportById('soccer').ready, true, 'soccer is registered beside it');
   const st = memory();
   assert.equal(currentSport(st), 'basketball', 'nothing remembered: basketball');
   setCurrentSport('football', st);

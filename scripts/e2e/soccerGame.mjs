@@ -1,0 +1,705 @@
+// Scenarios for soccer's game day (src/sports/soccer/ui) on its dev page, soccer-preview.html: the real page on a
+// real soccer season. A coach sets the plan, kicks off, shouts two tweaks, changes a tactic, makes a substitution and
+// sees it made at a stoppage, opens Why on a shot, watches at 4x, sims to the final and reads the results dialog,
+// with nothing in the console; the pitch survives a redraw of the page; key moments pass over quiet play; a playoff
+// level after overtime goes to kicks from the mark, shown kick by kick; and on a phone nothing overflows and every
+// control is a finger wide.
+// The harness opens the title screen first; each scenario then goes to the preview page.
+
+const LAPTOP = [1366, 768],
+  TABLET = [768, 1024],
+  PHONE = [390, 844];
+// Windows where the bug was narrow, and a language whose period or names are long there: an iPad upright, a small
+// laptop in two columns, and the narrowest laptop in three.
+const NARROW = [
+  [768, 'en'],
+  [900, 'en'],
+  [1000, 'ja'],
+  [1044, 'ja'],
+  [1180, 'fr'],
+  [1180, 'zh'],
+  [1280, 'fr'],
+];
+const NAMED_FROM = 1280; // from here on the bug has room for the names, and shows them
+const STRONG = '?seed=3&boost=10'; // a Kangs squad a few weeks into its practice
+const SHOOTOUT = '?playoff=1&boost=6&seed=57'; // a first-round playoff match that stays level through overtime
+const WATCH_MS = 20_000;
+const MAX_HOPS = 60;
+
+async function openPreview(page, query = '') {
+  const errors = [];
+  page.on('console', m => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('requestfailed', r => errors.push(`request failed: ${r.url()}`));
+  await page.goto(new URL(`soccer-preview.html${query}`, page.url()).href);
+  await page.waitForFunction(() => window.__soccer);
+  await page.evaluate(() => document.fonts.ready.then(() => null));
+  return errors;
+}
+const atRest = page =>
+  page.waitForFunction(() => {
+    const l = window.__soccer.game.live;
+    return !l || !l.view || !l.view.isPlaying();
+  });
+async function kickOff(page) {
+  await page.click('[data-sc="kickoff"]');
+  await page.waitForSelector('#scg-field .f2d-canvas');
+  await page.click('[data-sc="speed"][data-speed="4"]');
+}
+// The match as the page has it: the engine's own record, read where the page reads it.
+const read = (page, pick) => page.evaluate(`(${pick})(window.__soccer.game.live, window.__soccer)`);
+const blur = page => page.evaluate(() => document.activeElement?.blur());
+
+export const scenarios = [
+  {
+    name: 'soccerGame: the plan, kick off, two tweaks, a tactic, a substitution, Why, a watch at 4x, the final and the results dialog',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, STRONG);
+      // before the kick-off: one way forward, the plan and the eleven it starts
+      h.check((await page.locator('#app .primary').count()) === 1, 'one purple button before the kick-off');
+      h.check((await page.locator('#app .scp-spot').count()) === 11, 'the eleven is drawn in its shape');
+      await page.click('[data-sc="plan"][data-group="formation"][data-key="f433"]');
+      await page.click('[data-sc="plan"][data-group="pressing"][data-key="high"]');
+      const plan = await page.evaluate(() => ({
+        on: [...document.querySelectorAll('[data-sc="plan"][aria-pressed="true"]')].map(b => b.dataset.key),
+        line: document.querySelector('.scp-eleven .fbg-hint').textContent,
+        focus: document.activeElement?.dataset.key,
+      }));
+      h.check(
+        plan.on.includes('f433') && plan.on.includes('high'),
+        `the plan takes the choices (${plan.on})`,
+      );
+      h.check(/^4-3-3 · \d+ on the bench$/.test(plan.line), `the eleven is redrawn in it: "${plan.line}"`);
+      h.check(plan.focus === 'high', 'the focus stays on the chip pressed');
+      await kickOff(page);
+      const start = await read(page, l => ({
+        formation: l.m.tactics[l.side].formation,
+        pressing: l.m.tactics[l.side].pressing,
+        scores: document.querySelectorAll('.fbg-pts').length,
+        odds: document.querySelectorAll('.scg-odd').length,
+        dots: l.view.snapshot().dots,
+      }));
+      h.check(
+        start.formation === 'f433' && start.pressing === 'high',
+        `the match starts on the standing plan (${start.formation}, ${start.pressing})`,
+      );
+      h.check(start.scores === 2 && start.odds === 3, 'the bug has both scores and the three chances');
+      h.check((await page.locator('#app .primary').count()) === 1, 'one purple button in the live match');
+
+      // N plays exactly one event, with both elevens on the pitch; the pitch outlives a redraw of the page
+      await page.keyboard.press('n');
+      await atRest(page);
+      const one = await read(page, l => ({ events: l.m.events.length, dots: l.view.snapshot().dots }));
+      h.check(
+        one.events === 1 && one.dots === 22,
+        `N plays one event (${one.events}), 22 players drawn (${one.dots})`,
+      );
+      const kept = await page.evaluate(async () => {
+        const before = document.querySelector('.f2d-canvas'),
+          run = window.__soccer.game.live.view.run;
+        window.__soccer.render();
+        await new Promise(r => setTimeout(r, 50));
+        return {
+          same: before === document.querySelector('#scg-field .f2d-canvas'),
+          run: window.__soccer.game.live.view.run === run,
+        };
+      });
+      h.check(kept.same && kept.run, 'the same canvas is back in its slot after the page is redrawn');
+
+      // next chance: quiet play is passed over and a shot is drawn, with its ring; Why shows the chance it used
+      await page.keyboard.press('c');
+      await atRest(page);
+      const shot = await read(page, l => {
+        const e = l.m.events.at(-1);
+        return {
+          chance: e.chance?.p ?? null,
+          xg: e.xg,
+          ring: l.view.snapshot().shot,
+          said: l.said,
+          n: e.n,
+          why: !!document.querySelector('#scg-last [data-sc="why"]'),
+          lines: document.querySelectorAll('.fbg-line').length,
+        };
+      });
+      h.check(shot.chance !== null && shot.n >= 1, `C stops at the next shot (event ${shot.n})`);
+      h.check(shot.ring && shot.ring.xg === shot.xg, `its ring is drawn, sized by its xG (${shot.ring?.xg})`);
+      h.check(shot.said === shot.n && shot.lines === shot.n + 1, 'the play-by-play has every event up to it');
+      h.check(shot.why, 'the last line offers Why');
+      await page.click('#scg-last [data-sc="why"]');
+      const why = await page.evaluate(() => ({
+        head: document.querySelector('.fbg-why-head b')?.textContent,
+        rows: [...document.querySelectorAll('.fbg-why-row b')].map(b => b.textContent),
+        open: document.querySelector('.fbg-tab[aria-pressed="true"]')?.dataset.tab,
+      }));
+      h.check(why.open === 'why', 'Why opens its panel');
+      h.check(
+        why.head === `${(shot.chance * 100).toFixed(1)}%`,
+        `it shows the chance the engine used: ${why.head}`,
+      );
+      const parts = why.rows.map(r => parseFloat(r.replace('−', '-'))),
+        sum = parts.slice(0, -1).reduce((a, b) => a + b, 0);
+      h.check(
+        Math.abs(parts[0] - shot.xg * 100) < 0.051 && Math.abs(sum - parts.at(-1)) < 0.11,
+        `the place’s xG and the factors sum to it: ${why.rows.join(' ')}`,
+      );
+
+      // the sideline: tweaks stack and switch off, a tactic changes at once, and each says what it does
+      await page.click('[data-sc="tweak"][data-key="pushForward"]');
+      await page.click('[data-sc="tweak"][data-key="wings"]');
+      const two = await read(page, l => ({
+        tweaks: l.m.tactics[l.side].tweaks,
+        pressed: [...document.querySelectorAll('.scg-tweak[aria-pressed="true"]')].map(b => b.dataset.key),
+        hint: document.querySelector('.scg-tweaks .fbg-hint').textContent,
+        focus: document.activeElement?.dataset.key,
+      }));
+      h.check(two.tweaks.join() === 'pushForward,wings', `two tweaks are on at once (${two.tweaks})`);
+      h.check(two.pressed.join() === two.tweaks.join(), 'and both chips say so');
+      h.check(/wide|cross/i.test(two.hint), `the last one says what it does: "${two.hint}"`);
+      h.check(two.focus === 'wings', 'the focus stays on the tweak pressed');
+      await page.click('[data-sc="tweak"][data-key="pushForward"]');
+      await page.click('[data-sc="tactic"][data-group="tempo"][data-key="fast"]');
+      const changed = await read(page, l => ({
+        tweaks: l.m.tactics[l.side].tweaks,
+        tempo: l.m.tactics[l.side].tempo,
+        ai: l.m.ai[l.side],
+        hint: document.querySelector('.scg-tactic-hint').textContent,
+      }));
+      h.check(changed.tweaks.join() === 'wings', `a tweak switches off again (${changed.tweaks})`);
+      h.check(
+        changed.tempo === 'fast' && changed.ai === false,
+        `the tempo changes at once (${changed.tempo})`,
+      );
+      h.check(changed.hint.startsWith('Tempo: '), `and says what it does: "${changed.hint}"`);
+
+      // a substitution: pick who comes off, then who comes on; the engine makes it at the next stoppage
+      await page.click('[data-sc="tab"][data-tab="squad"]');
+      const bench = await page.evaluate(() => ({
+        on: document.querySelectorAll('[data-sc="pick"]').length,
+        off: [...document.querySelectorAll('[data-sc="bring"]')].every(b => b.disabled),
+        energy: [...document.querySelectorAll('.scg-energy')].every(e => /^Energy \d+$/.test(e.ariaLabel)),
+      }));
+      h.check(bench.on === 11 && bench.off, 'the eleven can be picked; nobody comes on before a pick');
+      h.check(bench.energy, 'every player shows the energy he has left');
+      const off = await read(page, l => {
+        const i = l.m.lineup[l.side].slots.at(-1);
+        return String(l.m.teams[l.side].players[i].id);
+      });
+      await page.click(`[data-sc="pick"][data-id="${off}"]`);
+      const picked = await page.evaluate(() => ({
+        hint: document.getElementById('scg-squad-hint').textContent,
+        focus: document.activeElement?.id,
+        first: document.querySelector('[data-sc="bring"]')?.dataset.id,
+        notes: [...document.querySelectorAll('.scg-player.bench .scg-note')].map(n => n.textContent),
+        order: document.querySelector('.scg-squad .scg-sub').textContent,
+      }));
+      h.check(/^Who comes on for .+\?/.test(picked.hint), `the page asks who comes on: "${picked.hint}"`);
+      h.check(picked.focus === 'scg-squad-hint', 'the focus goes to the question');
+      h.check(picked.order === 'Bench', 'the bench comes first once a player is picked');
+      h.check(
+        picked.notes.length >= 5 && picked.notes.every(n => /^\d+ at [A-Z]+$/.test(n)),
+        `each substitute shows how he would play the slot (${picked.notes[0]})`,
+      );
+      await page.click(`[data-sc="bring"][data-id="${picked.first}"]`);
+      await page.waitForFunction(() => document.querySelector('[role="status"].sr-only')?.textContent);
+      const queued = await read(page, l => ({
+        pending: l.m.pending[l.side].length,
+        leaving: document.querySelectorAll('.scg-note').length,
+        said: document.querySelector('[role="status"].sr-only')?.textContent ?? '',
+      }));
+      h.check(queued.pending === 1, 'the change waits for a stoppage');
+      h.check(/comes on for .+ at the next stoppage/.test(queued.said), `and is said: "${queued.said}"`);
+      let made = null;
+      for (let i = 0; i < MAX_HOPS && !made; i++) {
+        await page.keyboard.press('c');
+        await atRest(page);
+        made = await read(
+          page,
+          (l, s) =>
+            l.m.events.find(
+              e => e.kind === 'sub' && e.side === l.side && !e.forced && e.players.length === 2,
+            ) ?? null,
+        );
+        if (await read(page, l => l.m.over)) break;
+      }
+      h.check(
+        !!made && String(made.players[0]) === picked.first && String(made.players[1]) === off,
+        `the engine made the change at a stoppage (event ${made?.n})`,
+      );
+      const after = await page.evaluate(
+        ([on, gone]) => ({
+          on: !!document.querySelector(`[data-sc="pick"][data-id="${on}"]`),
+          gone: !!document.querySelector(`[data-sc="bring"][data-id="${gone}"]`),
+        }),
+        [picked.first, off],
+      );
+      h.check(after.on && after.gone, 'the Bench panel shows him on the pitch and the other on the bench');
+
+      // watch at 4x: events are drawn one after another and told, the momentum chart grows with the minutes
+      await blur(page);
+      const before = await read(page, l => ({ run: l.view.run, events: l.m.events.length }));
+      await page.keyboard.press('Space');
+      h.check((await page.textContent('[data-sc="watch"]')).trim() === 'Pause', 'Watch becomes Pause');
+      await page.waitForFunction(
+        n => window.__soccer.game.live.view.run >= n + 4 || window.__soccer.game.live.m.over,
+        before.run,
+        { timeout: WATCH_MS },
+      );
+      await page.keyboard.press('Space');
+      await page.waitForFunction(() => {
+        const l = window.__soccer.game.live;
+        return !l.view.isPlaying() || l.view.paused;
+      });
+      const watched = await read(page, l => ({
+        watching: l.watching,
+        drawn: l.view.run,
+        events: l.m.events.length,
+        columns: document.querySelectorAll('.scg-mom-col').length,
+        minute: l.m.events[l.said].minute,
+        said: document.querySelector('[role="status"].sr-only')?.textContent ?? '',
+      }));
+      h.check(!watched.watching, 'Space pauses the watch');
+      h.check(
+        watched.drawn - before.run >= 4 && watched.events - before.events === watched.drawn - before.run,
+        `every event was drawn (${watched.drawn - before.run} of ${watched.events - before.events})`,
+      );
+      h.check(
+        watched.columns === watched.minute,
+        `the momentum chart has a column a minute (${watched.columns})`,
+      );
+      h.check(watched.said.length > 8, `a screen reader is told: "${watched.said}"`);
+
+      // to the final: the staff play it out, the game is settled and the results open
+      await page.keyboard.press('f');
+      await page.click('.confirm-dlg [data-yes]');
+      await page.waitForSelector('#modal[open] .scr');
+      const result = await page.evaluate(() => {
+        const s = window.__soccer.state(),
+          r = s.results.at(-1),
+          last = s.lastGame,
+          d = document.querySelector('#modal');
+        return {
+          settled: s.match === null && !!r && s.week === 1,
+          score: [...d.querySelectorAll('.fbr-team strong')].map(x => +x.textContent),
+          real: last ? [last.final.home, last.final.away] : [],
+          goals: d.querySelectorAll('.scr-goals li').length,
+          lines: d.querySelectorAll('.scr-xg-line').length,
+          shots: d.querySelectorAll('.scr-shot').length,
+          mapped: last?.shots.length,
+          filled: d.querySelectorAll('.scr-shot.scored').length,
+          momentum: d.querySelectorAll('.scg-mom-col').length,
+          rows: d.querySelectorAll('.fbg-compare tbody tr').length,
+          marks: d.querySelectorAll('.scg-ratings tbody tr').length,
+          title: d.querySelector('h1')?.textContent ?? '',
+          eyebrow: d.querySelector('.eyebrow')?.textContent ?? '',
+          primary: d.querySelectorAll('.primary').length,
+          record: [s.wins, s.losses, s.ties].join('-'),
+        };
+      });
+      h.check(result.settled, `the season layer settled the game (${result.record})`);
+      h.check(
+        result.score.join() === result.real.join(),
+        `the final score is the engine’s: ${result.score.join('–')}`,
+      );
+      h.check(
+        result.goals === result.real[0] + result.real[1] && result.filled === result.goals,
+        `every goal is listed and filled on the shot map (${result.goals})`,
+      );
+      h.check(result.lines === 2, 'the xG timeline has a line a team');
+      h.check(
+        result.shots === result.mapped && result.shots >= 8,
+        `the shot map has every shot (${result.shots})`,
+      );
+      h.check(result.momentum === 80, 'the momentum chart runs the whole match');
+      h.check(
+        result.rows === 9 && result.marks >= 22,
+        `the box score and every mark (${result.rows}, ${result.marks})`,
+      );
+      h.check(/Lake Washington \d+, .+ \d+|.+ \d+, Lake Washington \d+/.test(result.title), result.title);
+      h.check(
+        /^FULL TIME · (WIN|DRAW|LOSS)$/.test(result.eyebrow),
+        `the eyebrow says how it ended: ${result.eyebrow}`,
+      );
+      h.check(result.primary === 1, 'one purple button in the dialog');
+      await page.click('[data-sc="results-close"]');
+      await page.waitForSelector('[data-scg="pregame"]');
+      h.check(
+        (await read(page, l => l)) === null,
+        'after the result the page is back before the next kick-off',
+      );
+      h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  },
+  {
+    name: 'soccerGame: while Next chance draws a shot, the Stats panel and the momentum chart show nothing of it',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, STRONG);
+      await kickOff(page);
+      await page.click('[data-sc="speed"][data-speed="1"]');
+      await page.click('[data-sc="tab"][data-tab="stats"]');
+      // the page against the events it has told: shots in the Stats panel, goals marked on the chart, the bug's xG
+      const look = () =>
+        read(page, l => {
+          const told = l.m.events.slice(0, l.said + 1),
+            shot = e => e.chance && e.kind !== 'pk',
+            row = [...document.querySelectorAll('.scg-compare tbody tr')].find(
+              r => r.querySelector('th').textContent === 'Shots',
+            ),
+            p = l.view.presentation();
+          return {
+            drawing: !!p && !p.resolved,
+            statsShots: row ? +row.cells[0].textContent + +row.cells[2].textContent : null,
+            toldShots: told.filter(shot).length,
+            marks: document.querySelectorAll('#scg-momentum em').length,
+            toldGoals: new Set(
+              told.filter(e => e.kind === 'goal').map(e => `${e.minute}${e.side === l.side}`),
+            ).size,
+          };
+        });
+      let seen = 0,
+        goals = 0;
+      for (let i = 0; i < 8; i++) {
+        await page.keyboard.press('c');
+        const now = await look();
+        if (!now.drawing) continue; // resolved before it could be read: nothing to compare
+        seen++;
+        h.check(
+          now.statsShots === now.toldShots,
+          `the Stats panel counts the shots told, not the one being drawn (${now.statsShots} against ${now.toldShots})`,
+        );
+        h.check(
+          now.marks === now.toldGoals,
+          `the momentum chart marks the goals told only (${now.marks} against ${now.toldGoals})`,
+        );
+        await atRest(page);
+        const after = await look();
+        h.check(
+          after.statsShots === after.toldShots,
+          `told, the shot is counted (${after.statsShots} against ${after.toldShots})`,
+        );
+        goals = after.toldGoals;
+      }
+      h.check(seen >= 5, `${seen} shots were read while they were drawn`);
+      h.log(`${seen} shots read while drawn, ${goals} goals marked by the end`);
+      h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
+    },
+  },
+  {
+    name: 'soccerGame: away from home the pitch draws the coach’s team round and the opponent diamond-shaped, as the charts do',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, `${STRONG}&week=1`); // at Bellevue
+      await kickOff(page);
+      await page.keyboard.press('n');
+      await atRest(page);
+      const looks = await read(page, l => {
+        const key = side => {
+          const cs = getComputedStyle(document.querySelector(`.scg-mom-key .${side} i`));
+          return cs.borderRadius === '50%' ? 'round' : 'diamond';
+        };
+        return {
+          side: l.side,
+          pitch: l.view.snapshot().shapes,
+          key: { mine: key('mine'), opp: key('opp') },
+        };
+      });
+      h.check(looks.side === 'away', `the Kangs are away (${looks.side})`);
+      h.check(
+        looks.pitch?.away === 'round' && looks.pitch?.home === 'diamond',
+        `the pitch draws them round and the home side diamond-shaped (${JSON.stringify(looks.pitch)})`,
+      );
+      h.check(
+        looks.key.mine === 'round' && looks.key.opp === 'diamond',
+        `as the momentum key does (${JSON.stringify(looks.key)})`,
+      );
+      h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
+    },
+  },
+  {
+    name: 'soccerGame: on a tablet and a small laptop the bug’s names are never cut and never run over the score',
+    viewport: TABLET,
+    run: async (page, h) => {
+      for (const [width, lang] of NARROW) {
+        await page.setViewportSize({ width, height: TABLET[1] });
+        const errors = await openPreview(page, `${STRONG}&lang=${lang}`);
+        await kickOff(page);
+        await page.keyboard.press('n');
+        await atRest(page);
+        const bug = await page.evaluate(() => {
+          const box = el => el.getBoundingClientRect(),
+            meets = (a, b) => a.width > 0 && a.right > b.left + 1 && a.left < b.right - 1;
+          return [...document.querySelectorAll('.scg-bug .fbg-team')].map(team => {
+            const name = team.querySelector('.fbg-tname b'),
+              small = team.querySelector('.fbg-tname small'),
+              score = box(team.querySelector('.fbg-pts')),
+              shown = getComputedStyle(name).display !== 'none';
+            return {
+              text: name.textContent,
+              shown,
+              cut:
+                shown &&
+                (name.scrollHeight > name.clientHeight + 1 || name.scrollWidth > name.clientWidth + 1),
+              over: (shown && meets(box(name), score)) || meets(box(small), score),
+              width: Math.round(box(team.querySelector('.fbg-tname')).width),
+            };
+          });
+        });
+        const where = `${width} px, ${lang}`;
+        h.check(
+          bug.every(t => !t.cut),
+          `${where}: no name is cut (${JSON.stringify(bug.map(t => [t.text, t.width, t.shown]))})`,
+        );
+        if (width >= NAMED_FROM)
+          h.check(
+            bug.every(t => t.shown),
+            `${where}: the names are shown where there is room (${JSON.stringify(bug)})`,
+          );
+        h.check(
+          bug.every(t => !t.over),
+          `${where}: nothing of a team's runs over its score (${JSON.stringify(bug)})`,
+        );
+        h.check(errors.length === 0, `${where}: no script errors (${errors.join(' | ')})`);
+      }
+    },
+  },
+  {
+    name: 'soccerGame: key moments pass over quiet play, and the play-by-play keeps its place while the match plays on',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, '?seed=11&boost=24');
+      await kickOff(page);
+      await page.keyboard.press('k');
+      h.check(
+        (await page.getAttribute('[data-sc="key"]', 'aria-pressed')) === 'true',
+        'K turns key moments on',
+      );
+      await blur(page);
+      await page.keyboard.press('Space');
+      h.check(
+        (await page.textContent('[data-sc="watch"]')).trim() === 'Pause',
+        'Space starts the watch on key moments',
+      );
+      await page.waitForFunction(() => window.__soccer.game.live.m.clock.period > 1, null, {
+        timeout: 60_000,
+      });
+      await page.keyboard.press('Space');
+      await page.waitForFunction(() => {
+        const l = window.__soccer.game.live;
+        return !l.view.isPlaying() || l.view.paused;
+      });
+      const seen = await read(page, l => ({ drawn: l.view.run, events: l.m.events.length }));
+      h.log(`key moments drew ${seen.drawn} of ${seen.events} events of a one-sided first half`);
+      h.check(seen.events > 50, `a half was played (${seen.events} events)`);
+      h.check(seen.drawn < seen.events * 0.6, `quiet play was passed over (${seen.drawn} of ${seen.events})`);
+      h.check(seen.drawn >= 3, 'and the whistles and the chances were drawn');
+      // older lines can be read while the match plays on: the panel keeps its scroll and the focus on it
+      const before = await page.evaluate(() => {
+        const panel = document.querySelector('#scg-panel');
+        panel.scrollTop = 90;
+        panel.focus();
+        return { scroll: panel.scrollTop, room: panel.scrollHeight - panel.clientHeight };
+      });
+      h.check(before.room >= 90 && before.scroll === 90, `the play-by-play scrolls (${before.room} px more)`);
+      const n = await read(page, l => l.m.events.length);
+      await page.keyboard.press('n');
+      await atRest(page);
+      const after = await page.evaluate(() => ({
+        played: window.__soccer.game.live.m.events.length,
+        scroll: document.querySelector('#scg-panel').scrollTop,
+        focus: document.activeElement?.id,
+      }));
+      h.check(after.played === n + 1, `N played one event (${n} to ${after.played})`);
+      h.check(
+        after.scroll === 90 && after.focus === 'scg-panel',
+        `the panel kept its place (${after.scroll})`,
+      );
+      h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  },
+  {
+    name: 'soccerGame: a playoff level after overtime goes to kicks from the mark, shown kick by kick, and the kicks decide it',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, SHOOTOUT);
+      const note = await page.textContent('.fbp-plan > .fbg-hint');
+      h.check(
+        /golden-goal overtime, then to kicks from the mark/.test(note),
+        `the plan says what a level playoff goes to`,
+      );
+      await kickOff(page);
+      h.check(
+        (await page.locator('.scg-odd').count()) === 2,
+        'a playoff has no draw: a win and a defeat are the two chances',
+      );
+      // the staff play it to the last minutes of the second overtime period, and the save is opened again there
+      const reopened = await page.evaluate(async () => {
+        const { SC, state, render } = window.__soccer,
+          m = state().match.m;
+        SC.simTo(m, x => x.clock.period === 4 && x.clock.sec >= 480);
+        state().match = JSON.parse(JSON.stringify(state().match));
+        render();
+        await new Promise(r => setTimeout(r, 50));
+        const l = window.__soccer.game.live;
+        return {
+          level: l.m.score.home === l.m.score.away,
+          period: l.m.clock.period,
+          golden: document.querySelector('.scg-golden')?.textContent ?? '',
+          columns: getComputedStyle(document.querySelector('.scg-mom-plot')).getPropertyValue(
+            '--scg-minutes',
+          ),
+          canvas: !!document.querySelector('#scg-field .f2d-canvas'),
+          speed: l.speed,
+        };
+      });
+      h.check(reopened.level && reopened.period === 4, 'still level late in the second overtime period');
+      h.check(reopened.golden === 'GOLDEN GOAL', `the bug says overtime is golden: ${reopened.golden}`);
+      h.check(
+        reopened.columns.trim() === '100',
+        `the momentum chart runs to 100 minutes (${reopened.columns})`,
+      );
+      h.check(reopened.canvas, 'a save opened mid-match has its pitch');
+      h.check(reopened.speed === 4, `and plays on at the speed chosen (${reopened.speed}x)`);
+      // on to the kicks: each is drawn and marked on the board
+      let board = null;
+      for (let i = 0; i < MAX_HOPS; i++) {
+        await page.keyboard.press('n');
+        await atRest(page);
+        board = await read(page, l => ({
+          taken: l.m.shootout ? l.m.shootout.taken.home + l.m.shootout.taken.away : 0,
+          over: l.m.over || l.closing,
+          marks: document.querySelectorAll('.scg-bug .scg-kick:not(.scg-kick-todo)').length,
+          rows: document.querySelectorAll('.scg-bug .scg-kickrow').length,
+          period: document.querySelector('.fbg-period')?.textContent,
+          dots: l.view.snapshot().dots,
+          result: l.view.snapshot().result,
+        }));
+        if (board.taken >= 3 || board.over) break;
+      }
+      h.check(board.taken === 3 && !board.over, `three kicks in (${board.taken})`);
+      h.check(
+        board.rows === 2 && board.marks === 3,
+        `the board has a row a team and a mark a kick (${board.marks})`,
+      );
+      h.check(board.period === 'KICKS', `the bug says so: ${board.period}`);
+      h.check(board.dots === 2, `the pitch shows the kicker and the keeper alone (${board.dots})`);
+      h.check(
+        /pk(Goal|Save|Miss)$/.test(board.result ?? ''),
+        `the kick’s result is a word (${board.result})`,
+      );
+      // no change can be made during the kicks: the Bench panel says so, with every player off
+      await page.click('[data-sc="tab"][data-tab="squad"]');
+      const bench = await page.evaluate(() => ({
+        hint: document.getElementById('scg-squad-hint')?.textContent ?? '',
+        on: [...document.querySelectorAll('[data-sc="pick"], [data-sc="bring"]')].filter(b => !b.disabled)
+          .length,
+      }));
+      h.check(
+        /No change can be made during kicks from the mark/.test(bench.hint) && bench.on === 0,
+        `no player can be picked or brought on (${bench.on} on: "${bench.hint}")`,
+      );
+      await page.keyboard.press('f');
+      await page.click('.confirm-dlg [data-yes]');
+      await page.waitForSelector('#modal[open] .scr');
+      const result = await page.evaluate(() => {
+        const s = window.__soccer.state(),
+          last = s.lastGame,
+          d = document.querySelector('#modal');
+        return {
+          eyebrow: d.querySelector('.eyebrow').textContent,
+          kicks: last.shootout,
+          won: last.won,
+          tied: last.tied,
+          level: last.score.us === last.score.them,
+          overtime: last.overtime,
+          rows: d.querySelectorAll('.scr-kicks .scg-kickrow').length,
+          marks: d.querySelectorAll('.scr-kicks .scg-kick:not(.scg-kick-todo)').length,
+          taken: last.final.keyMoments.filter(e => e.kind === 'pk').length,
+          result: s.results.at(-1),
+          finished: s.finished,
+        };
+      });
+      h.check(
+        result.level && result.overtime === 2 && !result.tied,
+        'level after both overtime periods, and no draw',
+      );
+      h.check(
+        result.kicks.us !== result.kicks.them,
+        `the kicks decide it: ${result.kicks.us}–${result.kicks.them}`,
+      );
+      h.check(result.won === result.kicks.us > result.kicks.them, 'the winner of the kicks wins the match');
+      h.check(
+        new RegExp(`^KICKS FROM THE MARK \\d+–\\d+ · ${result.won ? 'WIN' : 'LOSS'}$`).test(result.eyebrow),
+        `the dialog says so: ${result.eyebrow}`,
+      );
+      h.check(
+        result.rows === 2 && result.marks === result.taken,
+        `and shows them kick by kick (${result.marks})`,
+      );
+      h.check(
+        result.result.won === result.won && result.result.shootout.us === result.kicks.us,
+        'the season’s result keeps the kicks',
+      );
+      h.check(result.finished === !result.won, 'a defeat ends the playoff run; a win plays on');
+      h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  },
+  {
+    name: 'soccerGame: on a phone nothing overflows and every control is a finger wide, before, during and after',
+    viewport: PHONE,
+    touch: true,
+    run: async (page, h) => {
+      const errors = await openPreview(page, STRONG);
+      const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+      h.check(
+        (await h.targets('.scp')).length === 0,
+        `before the kick-off: ${(await h.targets('.scp')).join(', ')}`,
+      );
+      h.check(await wide(), 'the page before the kick-off is no wider than the phone');
+      await page.tap('[data-sc="kickoff"]');
+      await page.waitForSelector('#scg-field .f2d-canvas');
+      await page.tap('[data-sc="speed"][data-speed="4"]');
+      await page.tap('[data-sc="chance"]');
+      await atRest(page);
+      h.check(
+        (await h.targets('.scg')).length === 0,
+        `the live match: ${(await h.targets('.scg')).join(', ')}`,
+      );
+      h.check(await wide(), 'the live match is no wider than the phone');
+      const pitch = await page.evaluate(() => {
+        const c = document.querySelector('.f2d-canvas').getBoundingClientRect();
+        return { width: c.width, height: c.height, top: c.top };
+      });
+      h.check(
+        pitch.width > 330 && pitch.width <= 390 && pitch.top < 260,
+        `the pitch fills the phone’s width near the top (${Math.round(pitch.width)} px at ${Math.round(pitch.top)})`,
+      );
+      await page.tap('[data-sc="tab"][data-tab="squad"]');
+      await page.tap('[data-sc="pick"]');
+      h.check((await h.targets('.scg')).length === 0, `the bench: ${(await h.targets('.scg')).join(', ')}`);
+      await page.tap('[data-sc="bring"]:not([disabled])');
+      h.check((await read(page, l => l.m.pending[l.side].length)) === 1, 'a finger makes a substitution');
+      await page.tap('[data-sc="tweak"][data-key="sitDeeper"]');
+      h.check(
+        (await read(page, l => l.m.tactics[l.side].tweaks.join())) === 'sitDeeper',
+        'and shouts a tweak',
+      );
+      await page.tap('[data-sc="final"]');
+      await page.tap('.confirm-dlg [data-yes]');
+      await page.waitForSelector('#modal[open] .scr');
+      h.check((await h.targets()).length === 0, `the results dialog: ${(await h.targets()).join(', ')}`);
+      const dialog = await page.evaluate(() => {
+        const d = document.querySelector('#modal');
+        return {
+          fits: d.scrollWidth <= d.clientWidth + 1,
+          map: d.querySelector('.scr-pitch').getBoundingClientRect().width,
+        };
+      });
+      h.check(dialog.fits, 'the dialog does not scroll sideways');
+      h.check(dialog.map > 250, `the shot map is wide enough to read (${Math.round(dialog.map)} px)`);
+      h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  },
+];

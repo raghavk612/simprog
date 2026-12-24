@@ -33,6 +33,8 @@ import { TIERS } from '../src/tiers.js';
 import { STAKES_TAGS } from '../src/stakes.js';
 import * as FB from '../src/sports/football/engine.js';
 import { PHRASES } from '../src/sports/football/text.js';
+import * as SC from '../src/sports/soccer/engine.js';
+import { PHRASES as SOCCER_PHRASES } from '../src/sports/soccer/text.js';
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 // The interface: main.js and everything in src/ui/.
 const UI = [
@@ -368,6 +370,39 @@ test('every key the football engine emits exists in English: play-by-play, facto
     for (const m of fs
       .readFileSync(new URL(`../src/sports/football/${file}`, import.meta.url), 'utf8')
       .matchAll(/'(football\.[a-zA-Z0-9_.]+)'/g))
+      assert.ok(
+        Object.keys(flat).some(k => k.startsWith(m[1])),
+        m[1],
+      );
+});
+test('every key the soccer engine emits exists in English: play-by-play, factors, tactics, groups, positions', () => {
+  const need = new Set();
+  for (const [stem, count] of Object.entries(SOCCER_PHRASES))
+    for (let n = 1; n <= count; n++) need.add(`soccer.pbp.${stem}.${n}`);
+  for (const [group, table] of Object.entries(SC.TACTICS)) {
+    need.add(`soccer.group.${group}`);
+    for (const key of Object.keys(table))
+      need.add(`soccer.tactic.${group}.${key}.name`).add(`soccer.tactic.${group}.${key}.hint`);
+  }
+  for (const pos of SC.RULES.positions) need.add(`soccer.pos.${pos}`);
+  for (let seed = 1; seed <= 40; seed++) {
+    const m = SC.createMatch({
+      home: SC.makeOpponent('Lake Washington', 60 + (seed % 25), seed * 2 + 1),
+      away: SC.makeOpponent('Juanita', 60 + ((seed * 7) % 25), seed * 2 + 2),
+      seed,
+      playoff: seed % 2 === 0,
+    });
+    for (const e of SC.simToEnd(m)) {
+      need.add(e.text.key);
+      for (const f of e.chance?.factors ?? []) need.add(f.key);
+    }
+  }
+  assert.ok(need.size > 150);
+  for (const k of need) assert.equal(typeof flat[k], 'string', k);
+  for (const file of ['chance.js', 'text.js', 'engine.js'])
+    for (const m of fs
+      .readFileSync(new URL(`../src/sports/soccer/${file}`, import.meta.url), 'utf8')
+      .matchAll(/'(soccer\.[a-zA-Z0-9_.]+)'/g))
       assert.ok(
         Object.keys(flat).some(k => k.startsWith(m[1])),
         m[1],

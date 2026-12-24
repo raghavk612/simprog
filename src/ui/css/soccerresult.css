@@ -1,0 +1,149 @@
+/* The soccer results dialog (src/sports/soccer/ui/views/results.js): the final score with the goals under each
+   team, the kicks from the mark when they decided it, the expected-goals timeline, the shot map, the momentum chart
+   and the players' marks. The dialog's frame, the score's cells, the graph's box and the comparison are football's
+   (footballresult.css, footballgame.css: .fbr-*, .fbg-compare), which also give .fbr the two teams' colours; the
+   momentum chart and the marks' table are soccergame.css's. Theme tokens only; a phone's layout is in
+   soccergame.compact.css. */
+.scr-side {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+.scr-goals {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0 4px;
+  list-style: none;
+  color: var(--ink);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+}
+.scr-goals li {
+  margin: 0;
+  padding: 0;
+  line-height: 1.35;
+}
+.scr-side.away .scr-goals {
+  text-align: right;
+}
+.scr-goals span {
+  color: var(--fb-gold);
+  font-variant-numeric: tabular-nums;
+}
+.scr-goals small {
+  color: var(--ink-2);
+  font: 500 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+.scr.drawn .fbr-team {
+  border-color: var(--line-2);
+}
+.scr-kicks {
+  padding: 10px 14px;
+  border: 1px solid var(--fb-gold);
+  background: var(--panel);
+}
+
+/* The expected-goals timeline: the coach's team's line solid, the opponent's dashed. */
+.scr-xg-line {
+  fill: none;
+  stroke: var(--fb-opp-text);
+  stroke-width: 2.5;
+  stroke-dasharray: 7 4;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.scr-xg-line.mine {
+  stroke: var(--fb-mine-text);
+  stroke-dasharray: none;
+}
+.scr-x span {
+  padding-left: 0;
+  text-align: right;
+}
+.scr-cols {
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+}
+
+/* The shot map: the pitch from above, a mark a shot. */
+.scr-map {
+  display: grid;
+  gap: 6px;
+}
+.scr-pitch {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.scr-turf {
+  fill: var(--good-soft);
+}
+.scr-lines {
+  fill: none;
+  stroke: var(--ink);
+  stroke-opacity: 0.55;
+  stroke-width: 1.25;
+}
+.scr-lines * {
+  vector-effect: non-scaling-stroke;
+}
+/* a shot is open, a goal filled gold: the coach's team's a circle, the opponent's a diamond */
+.scr-shot {
+  fill: var(--fb-opp);
+  fill-opacity: 0.25;
+  stroke: var(--fb-opp-text);
+  stroke-width: 1.75;
+  vector-effect: non-scaling-stroke;
+}
+.scr-shot.mine {
+  fill: var(--fb-mine);
+  stroke: var(--fb-mine-text);
+}
+.scr-shot.scored {
+  fill: var(--score);
+  fill-opacity: 1;
+  stroke: var(--ink);
+}
+.scr-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  color: var(--ink-2);
+  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+}
+.scr-ends span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.scr-ends > span:last-child {
+  flex-direction: row-reverse;
+}
+.scr-ends .fbg-crest {
+  width: auto;
+  min-width: 34px;
+  padding-inline: 5px;
+  height: 22px;
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+.scr-ratings {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+}
+/* the timeline's key: a solid line for the coach's team, a dashed one for the opponent */
+.scr-key i {
+  width: 18px;
+  height: 0;
+  border: 0;
+  border-top: 3px dashed var(--fb-opp-text);
+  border-radius: 0;
+  background: none;
+  transform: none;
+}
+.scr-key .mine i {
+  border-top-style: solid;
+  border-top-color: var(--fb-mine-text);
+  border-radius: 0;
+  background: none;
+}

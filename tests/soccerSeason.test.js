@@ -1,0 +1,623 @@
+// Soccer's season (src/sports/soccer/season.js on src/sports/season.js): the fictional squad, the starting eleven by
+// formation, the Kangs as an engine team, the match adapters of the seam (docs/multisport/season-api.md) with a draw
+// that stands in the league and a playoff decided in overtime or on kicks, whole seeded seasons at every level, a
+// save resumed in the middle of a game, and the validators that keep the sports' saves apart.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as E from '../src/engine.js';
+import { YOU } from '../src/league.js';
+import * as SC from '../src/sports/soccer/engine.js';
+import { ATTRS } from '../src/sports/soccer/players.js';
+import { TACTICS, DEFAULT_TACTICS } from '../src/sports/soccer/tactics.js';
+import { shotsOf, xgTimeline } from '../src/sports/soccer/report.js';
+import * as K from '../src/sports/soccer/season.js';
+import * as F from '../src/sports/football/season.js';
+import { sportById, currentSport, setCurrentSport, readSave, importRefusal } from '../src/sports/index.js';
+import '../src/sports/register.js';
+import * as P from '../src/press.js';
+import * as V from '../src/events.js';
+
+const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), 'utf8'));
+const data = read('./fixtures/soccer.json'),
+  kangs = read('../public/data/kangs.json');
+const DIFFICULTIES = ['rookie', 'standard', 'elite'];
+const { RULES } = SC;
+const season = (difficulty = 'standard', seed = 7) => K.createGame(data, 'Soccer test', difficulty, seed);
+const roundTrip = s => JSON.parse(JSON.stringify(s));
+const memory = (init = {}) => {
+  const m = new Map(Object.entries(init));
+  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
+};
+// A coach who practises sensibly (as tests/footballSeason.test.js): recover when tired, study when grades slip,
+// otherwise build chemistry and then skill.
+function prepare(s) {
+  if (E.mean(s.players, 'energy') < 70 && s.actions > 0) E.train(s, 'recovery');
+  if (E.mean(s.players, 'gpa') < 2.7 && s.actions > 0) E.train(s, 'study');
+  while (s.actions > 0) E.train(s, s.chemistry < 85 ? 'bond' : 'shooting');
+}
+function playGame(s) {
+  K.match.start(s);
+  if (!s.match) return null;
+  SC.simToEnd(s.match.m);
+  return K.match.finish(s);
+}
+function playSeason(s, each) {
+  for (let guard = 0; !s.finished && guard < 60; guard++) {
+    prepare(s);
+    playGame(s);
+    each?.(s);
+  }
+  return s;
+}
+// The first week of `difficulty`'s seeded seasons whose game ends as `want` says: the save just before its kickoff.
+function seasonWhere(difficulty, want, playoff = false) {
+  for (let seed = 1; seed <= 400; seed++) {
+    const s = season(difficulty, seed);
+    for (let guard = 0; !s.finished && guard < 60; guard++) {
+      prepare(s);
+      const before = roundTrip(s),
+        last = playGame(s);
+      if (last && !last.forfeit && before.week >= E.seasonPlan(before).cut === playoff && want(last))
+        return before;
+    }
+  }
+  throw Error('no such game in 400 seasons');
+}
+
+test('the squad is fictional, deterministic and 18 to 24 strong, with every position covered', () => {
+  for (const difficulty of DIFFICULTIES) {
+    const s = season(difficulty, 21),
+      level = K.LEVEL[s.level];
+    assert.ok(s.players.length >= 18 && s.players.length <= RULES.rosterMax, `${s.players.length} players`);
+    assert.deepEqual(season(difficulty, 21).players, s.players, 'the same seed, the same squad');
+    assert.notDeepEqual(
+      season(difficulty, 22).players.map(p => p.name),
+      s.players.map(p => p.name),
+    );
+    for (const key of ['id', 'number', 'name'])
+      assert.equal(
+        new Set(s.players.map(p => p[key])).size,
+        s.players.length,
+        `every ${key} is one player's`,
+      );
+    const real = new Set(kangs.levels[s.level].players.map(p => p.name));
+    assert.ok(!s.players.some(p => real.has(p.name)), 'nobody shares a name with the real basketball roster');
+    const count = pos => s.players.filter(p => p.pos === pos).length;
+    assert.ok(count('GK') >= 2, 'two keepers');
+    for (const pos of RULES.positions) assert.ok(count(pos) >= 1, `a ${pos}`);
+    for (const p of s.players) {
+      assert.ok(RULES.positions.includes(p.pos) && p.position === p.pos);
+      assert.ok(ATTRS.every(key => p.attrs[key] >= 1 && p.attrs[key] <= 99));
+      assert.ok(level.years.includes(p.year), p.year);
+      assert.match(p.height, /^\d' \d{1,2}"$/);
+      assert.ok(Number.isInteger(p.id) && p.skill === p.skill0);
+      assert.equal(p.ovr, undefined, 'a saved player has no ovr: his rating is skill');
+    }
+    const mean = E.mean(
+      s.players.filter(p => p.starter),
+      'skill',
+    );
+    assert.ok(
+      Math.abs(mean - level.rating) < 4,
+      `${s.level} starters are rated about ${level.rating} (${mean.toFixed(1)})`,
+    );
+  }
+});
+
+test('the starting eleven: one player a slot of the standing formation, and `starter` says who is in it', () => {
+  const s = season('elite', 4),
+    { depth } = s,
+    byId = id => s.players.find(p => p.id === id),
+    shape = TACTICS.formation[depth.formation].slots;
+  assert.equal(depth.formation, s.tactics.formation);
+  assert.equal(depth.slots.length, RULES.onField);
+  assert.equal(new Set(depth.slots).size, RULES.onField);
+  assert.equal(byId(depth.slots[0]).pos, 'GK', 'a keeper is in goal');
+  assert.ok(
+    depth.slots.filter((id, slot) => byId(id).pos === shape[slot].role).length >= 9,
+    'nearly everyone plays his own position',
+  );
+  const first = new Set(depth.slots);
+  for (const p of s.players) assert.equal(p.starter, first.has(p.id), p.name);
+  assert.deepEqual(
+    [...depth.slots, ...depth.bench].sort((a, b) => a - b),
+    s.players.map(p => p.id),
+    'everyone who may play starts or sits on the bench',
+  );
+  // an injured starter is out of the eleven the next time it is drawn, and a new formation redraws it
+  const striker = byId(depth.slots.at(-1));
+  striker.injury = 2;
+  const next = K.depthChart(s);
+  assert.ok(!next.slots.includes(striker.id) && !next.bench.includes(striker.id));
+  s.tactics = { ...s.tactics, formation: 'f532' };
+  assert.equal(K.depthChart(s).formation, 'f532');
+  assert.equal(
+    K.depthChart(s)
+      .slots.map(byId)
+      .filter(p => p.pos === 'CB').length,
+    3,
+    'three centre-backs in a 5-3-2',
+  );
+});
+
+test('the tryout pool: six fictional prospects at six positions, cheapest first, clear of the squad', () => {
+  const s = season('standard', 12);
+  assert.equal(s.pool.length, 6);
+  assert.equal(new Set(s.pool.map(p => p.pos)).size, 6);
+  const names = new Set(s.players.map(p => p.name)),
+    numbers = new Set(s.players.map(p => p.number));
+  for (const p of s.pool) assert.ok(!names.has(p.name) && !numbers.has(p.number), p.name);
+  assert.deepEqual(
+    s.pool.map(p => p.id),
+    [100, 101, 102, 103, 104, 105],
+  );
+  assert.deepEqual(
+    s.pool.map(p => p.skill),
+    [...s.pool.map(p => p.skill)].sort((a, b) => a - b),
+    'the dearer prospect is the better one',
+  );
+  assert.ok(E.mean(s.pool, 'skill') > E.mean(s.players, 'skill'));
+});
+
+test('match.team: the Kangs as the engine plays them, from the save as it stands', () => {
+  const s = season('standard', 8),
+    before = K.match.team(s);
+  assert.deepEqual([before.name, before.short], [YOU, 'LW']);
+  assert.equal(before.players.length, s.players.length);
+  assert.doesNotThrow(() =>
+    SC.createMatch({ home: before, away: SC.makeOpponent('Juanita', 70, 1), seed: 1 }),
+  );
+  s.players.forEach((p, i) => assert.equal(before.players[i].ovr, p.skill, `${p.name} starts at his rating`));
+  assert.ok(Math.abs(before.rating - K.LEVEL.jv.rating) < 4, `the eleven's rating (${before.rating})`);
+  // the week's energy is the tank he kicks off with: a rested player full, a tired one not empty
+  assert.deepEqual([100, 88, 50, 15, 0].map(K.matchFitness), [100, 95.2, 80, 66, 60]);
+  s.players.forEach((p, i) => assert.equal(before.players[i].energy, K.matchFitness(p.energy), p.name));
+  // practice shows on the field
+  E.train(s, 'shooting');
+  const after = K.match.team(s);
+  assert.ok(after.rating > before.rating, `${before.rating} to ${after.rating}`);
+  // chemistry moves the morale a player takes into the game; an injured player is not in the team
+  const morale = after.players[0].morale;
+  s.chemistry += 20;
+  assert.ok(K.match.team(s).players[0].morale > morale);
+  s.players[0].injury = 2;
+  assert.ok(!K.match.team(s).players.some(p => p.id === s.players[0].id));
+  // fewer than seven who may play: no rating
+  for (const p of s.players.slice(6)) p.injury = 2;
+  s.players[0].injury = 0;
+  assert.equal(K.match.team(s).rating, null);
+});
+
+test('match.start and match.finish: the seam’s s.match and s.lastGame', () => {
+  const s = season('elite', 6),
+    g = s.schedule[0];
+  s.tactics = { ...s.tactics, formation: 'f433', pressing: 'high' };
+  assert.equal(K.match.start(s), undefined);
+  const { m } = s.match,
+    us = g.home === false ? 'away' : 'home',
+    them = us === 'home' ? 'away' : 'home';
+  assert.deepEqual(Object.keys(s.match).sort(), ['game', 'home', 'kangs', 'm', 'opp', 'rating']);
+  assert.deepEqual([s.match.game, s.match.opp, s.match.kangs], [0, g.opponent, us]);
+  assert.equal(m.teams[us].name, YOU);
+  assert.equal(m.teams[them].name, g.opponent);
+  assert.equal(m.teams[them].rating, s.match.rating);
+  assert.match(m.teams[them].short, /^[A-Z]{2,4}$/, 'the opponent has letters for its crest');
+  assert.deepEqual(m.tactics[us], { ...DEFAULT_TACTICS, formation: 'f433', pressing: 'high' });
+  assert.equal(m.ai[us], false, 'the coach runs the Kangs');
+  assert.equal(m.ai[them], true, 'and the AI the opponent');
+  assert.equal(m.playoff, false);
+  assert.equal(m.seedStart, s.seed);
+  assert.deepEqual(
+    m.lineup[us].slots.map(i => m.teams[us].players[i].id),
+    s.depth.slots,
+    'the eleven that starts is the save’s',
+  );
+  assert.throws(() => K.match.start(s), /Finish the current game first/);
+  assert.throws(() => K.match.finish(s), /not over/);
+  assert.ok(K.validSave(s), 'a save with a game on is valid');
+  const events = SC.simToEnd(m),
+    momentum = SC.momentum(m),
+    last = K.match.finish(s),
+    final = SC.result(m);
+  assert.equal(s.lastGame, last);
+  assert.equal(s.match, null);
+  assert.deepEqual(last.score, { us: final[us], them: final[them] });
+  assert.deepEqual([last.kangs, last.opp, last.week], [us, g.opponent, 0]);
+  assert.equal(last.won, final.winner === us);
+  assert.equal(last.tied, final.winner === null);
+  assert.deepEqual(last.final, final, 'the engine’s result: team and player stats, ratings, key moments');
+  assert.deepEqual(last.shots, shotsOf(events), 'the shot map');
+  assert.deepEqual(last.xg, xgTimeline(events), 'the xG timeline');
+  assert.deepEqual(last.momentum, momentum, 'the momentum of every minute');
+  assert.ok(last.shots.length >= 8 && last.shots.every(shot => shot.xg > 0 && shot.xg < 1));
+  for (const side of ['home', 'away']) {
+    assert.ok(
+      Math.abs((last.xg.at(-1)?.[side] ?? 0) - final.stats.team[side].xg) < 0.02,
+      `${side}: the timeline ends on the box score’s xG`,
+    );
+    assert.equal(last.shots.filter(shot => shot.side === side).length, final.stats.team[side].shots);
+    assert.equal(last.momentum[side].length, 80, 'a minute each');
+  }
+  // the result is told from the Kangs' side, as basketball's is
+  const r = s.results[0];
+  assert.deepEqual([r.home, r.away, r.won, r.kangs], [final[us], final[them], last.won, us]);
+  assert.equal(!!r.tied, last.tied);
+  assert.deepEqual(r.stats.home, final.stats.team[us]);
+  assert.deepEqual([s.wins + s.losses + s.ties, s.week], [1, 1]);
+  assert.ok(r.keyMoments.every(e => e.text.key.startsWith('soccer.')));
+  assert.ok(K.validSave(s) && K.validSave(roundTrip(s)));
+});
+
+test('a league match that ends level is a draw: it stands, in the record, the standings and the log', () => {
+  const s = seasonWhere('standard', last => last.tied);
+  const before = { wins: s.wins, losses: s.losses, ties: s.ties },
+    last = playGame(s),
+    r = s.results.at(-1);
+  assert.equal(last.score.us, last.score.them);
+  assert.deepEqual([last.won, last.tied, last.overtime, last.shootout], [false, true, 0, undefined]);
+  assert.deepEqual([r.won, r.tied], [false, true]);
+  assert.deepEqual(
+    [s.wins, s.losses, s.ties],
+    [before.wins, before.losses, before.ties + 1],
+    'neither a win nor a loss',
+  );
+  assert.equal(s.standings[YOU].t, s.ties);
+  assert.equal(s.standings[r.opponent].t >= 1, true);
+  assert.ok(s.log.some(l => l.k === 'resultTie'));
+  assert.ok(K.validSave(s));
+});
+
+test('a playoff match level after 80 minutes goes to golden-goal overtime, then to kicks from the mark', () => {
+  const kicks = seasonWhere('rookie', last => !!last.shootout, true),
+    last = playGame(kicks),
+    r = kicks.results.at(-1);
+  assert.equal(last.score.us, last.score.them, 'level after overtime');
+  assert.equal(last.overtime, 2);
+  assert.notEqual(last.shootout.us, last.shootout.them);
+  assert.equal(last.won, last.shootout.us > last.shootout.them, 'the kicks decide it');
+  assert.equal(last.tied, false);
+  assert.deepEqual(r.shootout, last.shootout);
+  assert.deepEqual([r.won, r.tied], [last.won, undefined]);
+  assert.ok(last.final.keyMoments.some(e => e.kind === 'pk'));
+  assert.ok(
+    last.shots.every(shot => shot.from !== 'shootout'),
+    'a kick from the mark is no shot of the match',
+  );
+  assert.equal(kicks.finished && !kicks.champion, !last.won || kicks.week === kicks.schedule.length);
+  assert.ok(K.validSave(kicks) && K.validSave(roundTrip(kicks)));
+
+  const golden = seasonWhere('rookie', g => g.overtime > 0 && !g.shootout, true),
+    won = playGame(golden);
+  assert.equal(Math.abs(won.score.us - won.score.them), 1, 'the golden goal ends it');
+  assert.equal(won.won, won.score.us > won.score.them);
+  assert.equal(golden.ties, golden.results.filter(x => x.tied).length);
+  assert.ok(
+    golden.results.slice(E.seasonPlan(golden).cut).every(x => !x.tied),
+    'no playoff match is ever left drawn',
+  );
+});
+
+test('a game’s box score goes into the players’ season: games, goals and totals', () => {
+  const s = season('standard', 3);
+  K.match.start(s);
+  const { m, kangs: us } = s.match;
+  SC.simToEnd(m);
+  const final = SC.result(m),
+    lines = Object.entries(final.stats.players).filter(([, line]) => line.side === us && line.minutes > 0);
+  K.match.finish(s);
+  assert.ok(lines.length >= RULES.onField);
+  let goals = 0;
+  for (const [id, line] of lines) {
+    const p = s.players.find(x => x.id === +id);
+    assert.equal(p.games, 1, `${p.name} played`);
+    for (const key of K.STAT_KEYS) assert.equal(p.stats[key] ?? 0, line[key] ?? 0, `${p.name} ${key}`);
+    assert.equal(p.points, line.goals);
+    goals += p.points;
+  }
+  const r = s.results[0];
+  assert.equal(goals, r.home, 'the scorers’ goals are the team’s');
+  assert.ok(
+    s.players.some(p => p.games === 0),
+    'someone stayed on the bench',
+  );
+  const best = Math.max(...lines.map(([, line]) => line.rating));
+  assert.equal(final.stats.players[r.pog.id].rating, best, 'the player of the game has the best mark');
+  assert.equal(r.pog.rating, best);
+  assert.equal(E.seasonReport(s).awards.find(a => a.key === 'pog').id, r.pog.id);
+  // a full match tires a starter more than a late substitute
+  const started = s.players.find(p => p.id === +lines.find(([, line]) => line.minutes === 80)[0]),
+    late = lines.find(([, line]) => line.minutes < 30);
+  if (late) assert.ok(s.players.find(p => p.id === +late[0]).energy > started.energy);
+});
+
+for (const difficulty of DIFFICULTIES)
+  test(`whole seeded seasons at ${difficulty}: the same every time, valid at every step, to the title and out before it`, () => {
+    let champion = null,
+      beaten = null;
+    for (let seed = 1; seed <= 200 && !(champion && beaten); seed++) {
+      const s = playSeason(season(difficulty, seed));
+      if (s.champion) champion ??= seed;
+      else if (s.results.length > E.seasonPlan(s).cut) beaten ??= seed;
+    }
+    assert.ok(champion && beaten, `a title (${champion}) and a playoff defeat (${beaten}) within 200 seeds`);
+    for (const [seed, title] of [
+      [champion, true],
+      [beaten, false],
+    ]) {
+      const trail = [],
+        s = playSeason(season(difficulty, seed), now => {
+          assert.ok(K.validSave(now), `week ${now.week}: the save is valid`);
+          assert.ok(K.validSave(roundTrip(now)), `week ${now.week}: and still valid from storage`);
+          trail.push(`${now.wins}-${now.losses}-${now.ties}`);
+        });
+      assert.deepEqual(playSeason(season(difficulty, seed)), s, 'the same seed plays the same season');
+      const P = E.seasonPlan(s);
+      assert.ok(s.finished);
+      assert.equal(s.wins + s.losses + s.ties, s.results.length);
+      assert.equal(s.ties, s.results.filter(r => r.tied).length);
+      assert.equal(s.champion, title, trail.join(' '));
+      const bracket = K.bracket(s),
+        card = K.reportCard(s),
+        statuses = bracket.rounds.map(r => r.status);
+      assert.equal(bracket.gate, 'qualified');
+      if (title) {
+        assert.deepEqual(statuses, ['won', 'won', 'won', 'won']);
+        assert.equal(s.results.length, s.schedule.length);
+      } else {
+        const lost = statuses.indexOf('lost');
+        assert.equal(lost, s.results.length - P.cut - 1, 'the last game played is the one lost');
+      }
+      assert.deepEqual(card.record, [s.wins, s.losses]);
+      assert.equal(card.ties, s.ties);
+      assert.ok(card.ppg > 0.4 && card.ppg < 5 && card.oppg < 5, `${card.ppg}–${card.oppg} goals a game`);
+      assert.ok(/^[A-F][+-]?$/.test(card.grade.letter));
+      const you = s.standings[YOU];
+      assert.deepEqual(
+        [you.w, you.l, you.t ?? 0],
+        [s.wins, s.losses, s.ties],
+        'the standings hold the record',
+      );
+      assert.ok(E.mean(s.players, 'skill') > E.mean(s.players, 'skill0') + 5, 'practice built the squad');
+      assert.throws(() => K.match.start(s), /season is complete/);
+      const size = JSON.stringify(s).length;
+      assert.ok(size < 400_000, `the finished save is ${Math.round(size / 1024)} KB`);
+    }
+  });
+
+test('every level can win the title and can miss the playoffs: 40 seeded seasons each', () => {
+  for (const difficulty of DIFFICULTIES) {
+    let champions = 0,
+      qualified = 0;
+    const N = 40;
+    for (let seed = 1; seed <= N; seed++) {
+      const s = playSeason(season(difficulty, seed));
+      assert.ok(K.validSave(s), `${difficulty} seed ${seed}`);
+      champions += s.champion;
+      qualified += s.results.length > E.seasonPlan(s).cut;
+    }
+    assert.ok(champions >= 1 && champions <= N - 2, `${difficulty}: ${champions} titles in ${N}`);
+    assert.ok(qualified >= N / 4 && qualified < N, `${difficulty}: ${qualified} playoff seasons in ${N}`);
+  }
+});
+
+test('a save written in the middle of a game resumes exactly', () => {
+  const s = season('standard', 11);
+  K.match.start(s);
+  SC.simTo(s.match.m, m => m.events.length >= 70);
+  SC.setTactic(s.match.m, s.match.kangs, 'tweaks.pushForward.on');
+  const bench = s.depth.bench[0];
+  SC.substitute(s.match.m, s.match.kangs, s.depth.slots.at(-1), bench);
+  const stored = roundTrip(s);
+  assert.ok(K.validSave(stored), 'a save with a game half played, a tweak on and a change waiting is valid');
+  assert.deepEqual(stored, s);
+  SC.simToEnd(s.match.m);
+  SC.simToEnd(stored.match.m);
+  assert.deepEqual(stored.match.m.events, s.match.m.events);
+  assert.deepEqual(K.match.finish(stored), K.match.finish(s));
+  assert.deepEqual(stored, s);
+});
+
+test('a season file exported in the middle of a game keeps the live match whole, and plays on the same', () => {
+  const s = season('standard', 5);
+  K.match.start(s);
+  SC.simTo(s.match.m, m => m.events.length >= 60);
+  const file = JSON.parse(E.exportJson(s));
+  assert.equal(file.match.m.events.length, s.match.m.events.length);
+  assert.ok(K.validSave(file));
+  SC.simToEnd(s.match.m);
+  SC.simToEnd(file.match.m);
+  assert.deepEqual(K.match.finish(file).final, K.match.finish(s).final);
+});
+
+test('the press room and the inbox work on a soccer season, and leave it a valid save', () => {
+  const s = season('standard', 14);
+  let asked = 0,
+    events = 0;
+  for (let guard = 0; !s.finished && guard < 60; guard++) {
+    prepare(s);
+    playGame(s);
+    const press = P.startPress(s);
+    if (press) {
+      assert.equal(E.nextStep(s).id, 'press');
+      P.previewPress(s).forEach((q, i) => P.answerPress(s, i, q.answers[0].id));
+      assert.ok(s.press.done);
+      asked += press.questions.length;
+    }
+    if (V.rollEvent(s)) {
+      assert.throws(() => K.match.start(s), /inbox/);
+      const option = V.previewOptions(s).findIndex(o => o.available !== false);
+      V.resolveEvent(s, Math.max(0, option));
+      events++;
+    }
+    assert.ok(K.validSave(roundTrip(s)), `week ${s.week}`);
+  }
+  assert.ok(asked >= 3, `${asked} press questions answered`);
+  assert.ok(events >= 1 && s.eventLog.length === events, `${events} inbox events`);
+});
+
+test('a walk-on the shared layer adds gets a position and attributes at the next kickoff', () => {
+  const s = season('standard', 5);
+  while (s.players.length > 13) E.release(s, s.players[0].id); // starters too: the eleven is redrawn at kickoff
+  assert.ok(K.validSave(roundTrip(s)), 'releasing a starter leaves a valid save');
+  const walkOn = E.addWalkOn(s, 'Riley Example', 66);
+  assert.ok(K.validSave(roundTrip(s)), 'the save is valid with him as he was added');
+  assert.equal(K.match.team(s).players.length, 13, 'he does not dress before he has a position');
+  K.match.start(s);
+  assert.ok(RULES.positions.includes(walkOn.pos) && walkOn.position === walkOn.pos);
+  assert.notEqual(walkOn.pos, 'GK', 'nobody walks on as a keeper');
+  assert.ok(ATTRS.every(key => walkOn.attrs[key] >= 1 && walkOn.attrs[key] <= 66));
+  assert.ok(
+    s.match.m.teams[s.match.kangs].players.some(p => p.id === walkOn.id),
+    'and is in the squad',
+  );
+  SC.simToEnd(s.match.m);
+  K.match.finish(s);
+  assert.ok(K.validSave(roundTrip(s)));
+});
+
+test('the roster actions keep soccer’s limits: signings up to 24, releases down to eleven', () => {
+  const s = season('standard', 5),
+    b = E.createGame(kangs, 'Coach', 'standard', 5);
+  assert.deepEqual([E.rosterMax(s), E.rosterMin(s)], [RULES.rosterMax, RULES.onField]);
+  assert.deepEqual(
+    [E.rosterMax(b), E.rosterMin(b)],
+    [E.ROSTER_MAX, E.MIN_PLAYERS],
+    'basketball’s are its own',
+  );
+  const full = season('standard', 6);
+  while (full.players.length < RULES.rosterMax) E.addWalkOn(full, `Walk On ${full.players.length}`, 60);
+  assert.throws(() => E.addWalkOn(full, 'One More', 60), /Roster full/);
+  full.tokens = 10000;
+  assert.throws(() => E.recruit(full, full.pool[0].id), /Roster full/);
+  assert.ok(K.validSave(roundTrip(full)), 'a squad of 24 is a valid save');
+  const few = season('standard', 7);
+  while (few.players.length > RULES.onField) E.release(few, few.players.at(-1).id);
+  assert.throws(() => E.release(few, few.players[0].id), { message: 'Keep at least eleven players.' });
+  const signed = few.pool[0];
+  E.recruit(few, signed.id);
+  K.match.start(few);
+  assert.ok(
+    few.match.m.teams[few.match.kangs].players.some(p => p.id === signed.id),
+    'a tryout prospect signs and plays',
+  );
+});
+
+test('a team may start with seven (NFHS 3-1-1); fewer forfeits at kickoff: 0–1, no match', () => {
+  const s = season('standard', 4);
+  for (const p of s.players.slice(7)) p.injury = 3;
+  assert.equal(K.match.start(s), undefined, 'seven may play');
+  const { m, kangs: us } = s.match;
+  assert.equal(m.lineup[us].slots.filter(i => i !== null).length, 7);
+  SC.simToEnd(m);
+  assert.doesNotThrow(() => K.match.finish(s));
+  assert.ok(K.validSave(roundTrip(s)));
+
+  const short = season('standard', 4);
+  for (const p of short.players.slice(6)) p.injury = 3;
+  const result = K.match.start(short);
+  assert.equal(short.match, null);
+  assert.deepEqual([result.home, result.away, result.won], [0, 1, false]);
+  assert.equal(result.forfeit.need, RULES.minPlayers);
+  assert.deepEqual(short.lastGame, {
+    week: 0,
+    opp: short.schedule[0].opponent,
+    forfeit: result.forfeit,
+    won: false,
+  });
+  assert.equal(short.losses, 1);
+  assert.ok(K.validSave(short) && K.validSave(roundTrip(short)));
+});
+
+test('the sports’ saves never load as each other', () => {
+  const s = season(),
+    football = F.createGame(read('./fixtures/football.json'), 'Football', 'standard', 7),
+    basketball = E.createGame(kangs, 'Basketball', 'standard', 7);
+  assert.ok(K.validSave(s));
+  assert.ok(!K.validSave(football) && !K.validSave(basketball));
+  assert.ok(!F.validSave(s) && !E.validSave(s));
+  assert.deepEqual(importRefusal(s, 'basketball'), { sport: 'soccer' });
+  assert.deepEqual(importRefusal(football, 'soccer'), { sport: 'football' });
+  assert.equal(importRefusal(s, 'soccer'), null);
+});
+
+test('a damaged soccer save is refused, never thrown on', () => {
+  const s = season('standard', 5);
+  K.match.start(s);
+  SC.simTo(s.match.m, m => m.events.length >= 40);
+  const good = roundTrip(s);
+  assert.ok(K.validSave(good));
+  const broken = [
+    x => (x.sport = 'football'),
+    x => (x.tactics.formation = 'f999'),
+    x => (x.tactics.tweaks = ['toString']),
+    x => (x.tactics.tweaks = 'pushForward'),
+    x => (x.depth.slots = [1, 2]),
+    x => (x.depth.formation = 'constructor'),
+    x => (x.players[0].pos = 'QB'),
+    x => (x.players[0].attrs.pace = 'fast'),
+    x => (x.players[0].stats = { touchdowns: 2 }),
+    x => (x.match.m.sport = 'football'),
+    x => (x.match.m.phase = 'scrimmage'),
+    x => (x.match.m.clock.period = 9),
+    x => (x.match.m.lineup.home.slots = [0, 1]),
+    x => (x.match.m.lineup.away.slots[3] = 99),
+    x => (x.match.m.tactics.home.pressing = 'ultra'),
+    x => (x.match.m.tactics.away.tweaks = ['__proto__']),
+    x => (x.match.m.teams.home.players[2].attrs = null),
+    x => (x.match.m.teams.away.players = x.match.m.teams.away.players.slice(0, 5)),
+    x => (x.match.m.secs.home = []),
+    x => (x.match.m.pending.home = [[0]]),
+    x => (x.match.m.events[3].text = 'hello'),
+    x => (x.match.m.events = 'none'),
+    x => (x.match.m.stats.team.home = null),
+    x => (x.match.m.next = { side: 'north', kind: 'restart' }),
+    x => (x.match.m.shootout = { first: 'home' }),
+    x => delete x.match.m.threat,
+    x => (x.match.m.teams[x.match.kangs].players[0].id = 999),
+    x => (x.lastGame = { week: 0, opp: 'X', won: true }),
+  ];
+  for (const [i, damage] of broken.entries()) {
+    const copy = roundTrip(good);
+    damage(copy);
+    assert.doesNotThrow(() => K.validSave(copy), `damage ${i}`);
+    assert.equal(K.validSave(copy), false, `damage ${i} is refused`);
+  }
+  for (const junk of [null, undefined, 7, 'soccer', [], {}]) assert.equal(K.validSave(junk), false);
+});
+
+test('registered: soccer is a ready sport with its season layer, its own key and data file', () => {
+  const sport = sportById('soccer');
+  assert.equal(sport.ready, true);
+  assert.deepEqual([sport.saveKey, sport.dataUrl], ['kangs-soccer-season-v1', 'data/soccer.json']);
+  assert.equal(sport.createGame, K.createGame);
+  assert.equal(sport.validSave, K.validSave);
+  assert.equal(sport.match, K.match);
+  assert.deepEqual(sport.positions, RULES.positions);
+  assert.deepEqual(sport.stats.player, K.STAT_KEYS);
+  assert.equal(sport.stats.pointsOf({ goals: 2 }), 2);
+  const storage = memory();
+  setCurrentSport('soccer', storage);
+  assert.equal(currentSport(storage), 'soccer');
+  const s = sport.createGame(data, 'Registered', 'standard', 3);
+  storage.setItem(sport.saveKey, JSON.stringify(s));
+  assert.deepEqual(readSave(storage, 'soccer'), s);
+  assert.equal(readSave(storage, 'football'), null);
+  assert.equal(sportById('football').ready, true, 'football stays registered beside it');
+});
+
+test('the real published data file makes a season at every level too', () => {
+  const published = read('../public/data/soccer.json');
+  for (const difficulty of DIFFICULTIES) {
+    const s = K.createGame(published, 'Published', difficulty, 31);
+    assert.ok(K.validSave(s), difficulty);
+    assert.equal(
+      s.schedule.length,
+      published.levels[s.level].games.length + 4,
+      'the real games and a bracket',
+    );
+    assert.ok(s.schedule.slice(-4).every(g => g.generated && g.type === 'Postseason'));
+    playGame(s);
+    assert.ok(K.validSave(roundTrip(s)));
+  }
+});

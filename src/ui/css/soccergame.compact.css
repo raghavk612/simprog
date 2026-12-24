@@ -1,0 +1,52 @@
+/* Soccer game day on a phone (soccergame.css has what both layouts share): one column, the pitch first, then the
+   transport, the sideline and the panels; everything a finger presses is 44px or more. */
+:root[data-mode='compact'] .scg-grid,
+:root[data-mode='compact'] .scp-cols {
+  grid-template-columns: minmax(0, 1fr);
+}
+:root[data-mode='compact'] .scg-sit {
+  gap: 6px 14px;
+}
+:root[data-mode='compact'] .scg-stat b {
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .scg-odds {
+  flex-basis: 100%;
+  justify-content: space-between;
+  margin-left: 0;
+}
+:root[data-mode='compact'] .scg-mom {
+  padding: 6px 8px;
+}
+:root[data-mode='compact'] .scg-mom-plot {
+  height: 40px;
+}
+:root[data-mode='compact'] :is(.scg-tweak, .scg-player) {
+  min-height: 44px;
+}
+:root[data-mode='compact'] .scg-speeds .fbg-chip {
+  min-height: 44px;
+}
+:root[data-mode='compact'] .scg-tactic .fbg-chip {
+  min-height: 44px;
+}
+:root[data-mode='compact'] .scg-panel {
+  max-height: 460px;
+}
+:root[data-mode='compact'] .scp-num {
+  width: 24px;
+  height: 24px;
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .scp-spot {
+  transform: translateY(-12px);
+}
+:root[data-mode='compact'] .scr-cols {
+  grid-template-columns: minmax(0, 1fr);
+}
+:root[data-mode='compact'] .scr-ratings {
+  grid-template-columns: minmax(0, 1fr);
+}
+:root[data-mode='compact'] .scr-goals {
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}

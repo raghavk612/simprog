@@ -2,7 +2,7 @@
 
 The new sports never mount the 3D gym. Their live game is drawn by one shared canvas view, `src/ui/field2d/`, which
 has the gym's contract, so `src/ui/playback.js` can drive it the way it drives `arena`. Each sport supplies a
-**renderer**: football's is finished, soccer's is a working stub for the soccer session to extend.
+**renderer**: football's and soccer's.
 
 Look at it: `npm run dev`, then <http://127.0.0.1:5173/field-preview.html> (`?sport=soccer`, `?theme=light`,
 `?contrast=high`, `?motion=reduced`, `?speed=4`, `?watch=1`). The page plays `tests/fixtures/footballEvents.json`, a
@@ -14,7 +14,7 @@ hand-made quarter in the engine contract's shape. It is a dev page only: the bui
 | `football.js`, `footballDraw.js`        | the football renderer: its scene (pure) and the painting                                             |
 | `driveChart.js`                         | drives, bars, the situation a play leaves (pure; a results page can list drives from it)             |
 | `footballPlay.js`                       | one play: how the ball travels, when it is decided, the players' places, its result (pure)           |
-| `soccer.js`                             | the soccer stub renderer and three sample events                                                     |
+| `soccer.js`, `soccerPlay.js`, `soccerDraw.js`, `soccerLabels.js` | the soccer renderer: its scene, one event's cast and result (pure), the painting, its words' fallback |
 | `geometry.js`, `path.js`, `timeline.js` | yards to pixels, the ball along a path, one play's time on screen (pure)                             |
 | `palette.js`, `../css/field2d.css`      | the canvas's colours, read from theme tokens at draw time; the view's own styles                     |
 | `labels.js`, `strings.json`             | the view's words: English fallback, and all seven languages in `scripts/i18n-set.mjs` format         |
@@ -211,13 +211,18 @@ and for `draw` also `colors`, `display`, `body` (font families), `scale` (the te
 `path.js` does the ball for both sports: give `ballAt(path, time, travel)` and `trailTo(...)` a `travel(from, to, dist)`
 that returns `{ mode: 'ground' | 'air' | 'jump', peak }`. Soccer's is `soccerTravel`.
 
-The stub draws the pitch (0 to 100 both ways, home attacking left to right all match, in the proportions of 105 by
-68 m) and the ball's path, lofted for `cross`, `long`, `clear`, `corner`, `goalkick` and `lob`, and resolves at `goal`,
-`save`, `miss`, `block`, `out`, `offside` or `foul`. Left for the soccer session, all inside `soccer.js`: the players
-(`footballPlay.js` `actorsAt` is the pattern), the shot's result on a plate (`footballDraw.js` `paintResult`), cells
-such as possession and shots, a momentum strip or an xG shot map under the pitch (`model` is where it is worked out,
-`heightFor` where it gets its room), and its labels in `labels.js` and `strings.json`. Tests go in
-`tests/field2d*.test.js` or `tests/soccer*.test.js`; `SOCCER_SAMPLE` and the preview's `?sport=soccer` are there to look at.
+Soccer's renderer (`soccer.js`; `docs/multisport/soccer-game.md` has its page) draws the pitch (0 to 100 both ways,
+home attacking left to right all match, in the proportions of 105 by 68 m), each team's letters in the half it defends,
+the two elevens when the event carries `shape` (`{ home, away }`: `[{ id, x, y, keeper }]` in pitch units; each
+team's players in its `teams[side].shape`, `'round'` or `'diamond'`, home round and away diamond-shaped when none is
+given; the live page gives the coach's team round, as its charts draw it), the ball's path (lofted for `cross`, `long`, `clear`, `corner`, `goalkick` and
+`lob`), the players the event names (`soccerPlay.js` `castOf`: who is who by the event's kind), a ring where a shot was
+struck whose area is its `xg`, the match's earlier shots as faint rings (`model`), and the result as a word on a plate.
+A play resolves at `goal`, `save`, `miss`, `block`, `out`, `offside`, `foul`, `tackle`, `intercept`, `clear` or
+`claim`. An event with no path (a card, a change, a whistle) says its word across the pitch. Its cells are the minute
+and both teams' shots; its words are `soccer.ui.field.*` with an English fallback in `soccerLabels.js`, so it adds
+nothing to `labels.js`, `strings.json`, the palette or `field2d.css`. Tests: `tests/soccerField.test.js`;
+`SOCCER_SAMPLE` and the preview's `?sport=soccer` are there to look at.
 
 ## In the live page
 
