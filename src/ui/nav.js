@@ -3,6 +3,7 @@
 // Every screen is its own route, so the tutorial and the judge demo can jump straight to one.
 import * as E from '../engine.js';
 import { t } from '../i18n/index.js';
+import { shownPages } from '../sports/screens.js';
 
 // The pages' route names, grouped by section, all open at any time. The Shop holds everything that spends tokens; the
 // three breaks (preseason, midseason, playoffs) walk through it in this order, but it never closes. `home` is the
@@ -65,9 +66,10 @@ export function tabNumber(v) {
 // The foot of a Shop page during a break: the next Shop page, or (on the last one) ending the break. Nothing otherwise,
 // and nothing on the Shop hub, where the next page to visit carries a badge instead.
 export function breakFoot(s, v) {
-  const pause = E.breakDue(s);
-  if (!pause || !NAV.shop.includes(v)) return null;
-  return { pause, next: NAV.shop[NAV.shop.indexOf(v) + 1] || null };
+  const pause = E.breakDue(s),
+    shop = shownPages(s, NAV.shop); // without the pages the save's sport does not have (src/sports/screens.js)
+  if (!pause || !shop.includes(v)) return null;
+  return { pause, next: shop[shop.indexOf(v) + 1] || null };
 }
 // The docked way forward (the end of the header on a laptop, the bottom of a phone), on every screen that has none of
 // its own: ending the break ('break') on a Shop page and the Shop hub during a break; elsewhere the week's next step

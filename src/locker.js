@@ -1,6 +1,8 @@
 // The Jerseys page and the Locker room: kits (with the special jerseys earned in the season), the name and number on
 // the 3D jerseys, the captain's corner, and for the Locker room the team's mood as a broadcast strip and one locker per
 // player. Everything here builds HTML from the save; src/ui owns the events, the 3D showcase and the confirmation dialog.
+import { otherSport } from './sports/screens.js';
+import { positionName } from './ui/views/sportProfile.js';
 import { t, tu, formatNumber } from './i18n/index.js';
 import * as E from './engine.js';
 import { tv } from './narrative.js';
@@ -259,7 +261,8 @@ function locker(p, s, avatar) {
     mood = moodFace(p.morale),
     r = E.ratings(p),
     pos = tv(E.bio(p).position),
-    arch = tv(r.archetype),
+    // another sport's locker says his position in full where basketball's has an archetype
+    arch = otherSport(s) ? positionName(otherSport(s), p) : tv(r.archetype),
     last = lastName(p.name),
     first = String(p.name).trim().split(/\s+/).slice(0, -1).join(' '),
     captain = s.captain === p.id,

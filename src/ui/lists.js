@@ -44,17 +44,29 @@ export const pctText = v =>
         .replace(/^0(?=\D)/, '');
 
 // The standings table: by winning percentage (then more wins), level records share a place, games behind the leader.
+// A table with ties (only another sport's has them: a school's `t`) counts a tie as half a win and half a loss, as a
+// W-L-T record does, and its rows carry `t`; a table without any is exactly basketball's.
 export function standingsRows(standings, you = 'Lake Washington') {
-  const pct = t => (t.w + t.l ? t.w / (t.w + t.l) : null);
+  const ties = Object.values(standings).some(t => t.t > 0),
+    drawn = t => t.t || 0,
+    games = t => t.w + t.l + drawn(t);
+  const pct = t => (games(t) ? (t.w + drawn(t) / 2) / games(t) : null);
   const rows = Object.values(standings)
-    .map(t => ({ name: t.name, w: t.w, l: t.l, pct: pct(t), you: t.name === you }))
+    .map(t => ({
+      name: t.name,
+      w: t.w,
+      l: t.l,
+      ...(ties && { t: drawn(t) }),
+      pct: pct(t),
+      you: t.name === you,
+    }))
     .map((r, i) => ({ r, i }))
     .sort((a, b) => (b.r.pct ?? 0) - (a.r.pct ?? 0) || b.r.w - a.r.w || a.i - b.i)
     .map(x => x.r);
   const lead = rows[0];
   rows.forEach((r, i) => {
     const prev = rows[i - 1];
-    r.rank = prev && prev.w === r.w && prev.l === r.l ? prev.rank : i + 1;
+    r.rank = prev && prev.w === r.w && prev.l === r.l && (prev.t || 0) === (r.t || 0) ? prev.rank : i + 1;
     r.gb = lead ? (lead.w - r.w + (r.l - lead.l)) / 2 : 0;
   });
   return rows;

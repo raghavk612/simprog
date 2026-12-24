@@ -81,6 +81,10 @@
   font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
   font-variant-numeric: tabular-nums;
 }
+/* another sport's table, with the ties' column (views/standings.js leagueModel `ties`) */
+.lg-table.lg-ties {
+  grid-template-columns: auto minmax(0, 1fr) repeat(5, auto) auto;
+}
 .lg-table :is(thead, tbody) {
   display: contents;
 }
@@ -268,6 +272,9 @@
     grid-template-columns: auto minmax(0, 1fr) repeat(4, auto);
     column-gap: 9px;
   }
+  .lg-table.lg-ties {
+    grid-template-columns: auto minmax(0, 1fr) repeat(5, auto);
+  }
   .lg-table .lg-head .lg-form {
     position: absolute;
     width: 1px;
@@ -337,6 +344,9 @@
   }
   .lg-row .lg-num:nth-child(6) {
     grid-column: 6;
+  }
+  .lg-ties .lg-row .lg-num:nth-child(7) {
+    grid-column: 7;
   }
   .lg-row .lg-form {
     grid-row: 3;

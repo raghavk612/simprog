@@ -173,15 +173,19 @@ function startSheet(ask) {
           Object.keys(E.DIFFICULTIES).map(k => [k, t(`difficulty.${k}`), t(`tier.${k}`)]),
           difficulty,
         )}
-        ${choices(
-          'tips',
-          t('landing.ask'),
-          [
-            ['lessons', t('landing.askNo')],
-            ['tips', t('landing.askYes')],
-          ],
-          ask,
-        )}
+        ${
+          sportById(currentSport()).lessons === false
+            ? '' // multi-sport hook: the lessons are basketball's, so another sport's form does not ask about them
+            : choices(
+                'tips',
+                t('landing.ask'),
+                [
+                  ['lessons', t('landing.askNo')],
+                  ['tips', t('landing.askYes')],
+                ],
+                ask,
+              )
+        }
         <details class="code-toggle">
           <summary>${t('code.toggle')}</summary>
           <label class="tt-field" for="code">${t('code.field')}</label>
@@ -385,13 +389,14 @@ export async function startSeason(form) {
       ),
     );
     E.autoLineup(state);
-    const tips = f.get('tips') === 'tips' ? 'tips' : 'lessons';
+    const tips = f.get('tips') === 'tips' ? 'tips' : 'lessons',
+      asked = f.get('tips') !== null; // multi-sport hook: a sport without the lessons has no such question, and changes none
     // "No, show me as I go": the preseason break waits until after game 1, and every chapter shows again.
-    if (tips === 'lessons') {
+    if (asked && tips === 'lessons') {
       state.deferPre = true;
       forgetLessonChapters();
     }
-    setPrefs({ tips });
+    if (asked) setPrefs({ tips });
     stopLessons();
     clearPlan();
     save();

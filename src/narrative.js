@@ -3,6 +3,7 @@
 import { t, up, has, section } from './i18n/index.js';
 import { renderCommentary, fieldGoal } from './basketball.js';
 import { MIN_PLAYERS, forfeitRoster } from './engine.js';
+import { sessionWords } from './sports/screens.js';
 // Words from the roster and schedule data (positions, grades, game types, prospects) and the translation each one has.
 export const VALUES = {
   Guard: 'pos.guard',
@@ -45,12 +46,14 @@ export function commentaryText(clip) {
 export const explanationText = event =>
   event.plays?.[0] ? commentaryText(event.plays[0]) : event.explanation;
 // Decision-trail entries and "ripples" (which call their text "detail").
-export function logText(entry) {
+// `s` is the save where the caller has it: another sport names some practice sessions in its own words.
+export function logText(entry, s = null) {
   const stored = entry.text ?? entry.detail;
   if (!entry.k || !has(`log.${entry.k}`)) return stored;
   const p = { ...entry.p };
   if (entry.k === 'train') {
-    p.plan = has(`plan.${p.plan}.name`) ? t(`plan.${p.plan}.name`) : p.plan;
+    const own = sessionWords(s, p.plan);
+    p.plan = own ? t(own.name) : has(`plan.${p.plan}.name`) ? t(`plan.${p.plan}.name`) : p.plan;
     p.who = p.whole ? t('log.wholeTeam') : p.who;
   } else if (entry.k === 'event') {
     p.title = has(`ev.${p.id}.title`) ? t(`ev.${p.id}.title`) : p.id;

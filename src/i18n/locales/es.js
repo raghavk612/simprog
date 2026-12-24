@@ -3604,12 +3604,13 @@ export default {
     prep: {
       shooting: {
         name: 'Instalación ofensiva',
-        desc: 'Repasa el libro de jugadas hasta que cada ruta y cada bloqueo salgan limpios. Sube la habilidad, pero cuesta energía.',
+        desc: 'Repite cada ruta y cada bloqueo. Sube la habilidad, pero cuesta energía.',
       },
       defense: {
         name: 'Ajustes defensivos',
-        desc: 'Cerrad todos los huecos juntos. Afina el tacleo y la cobertura y mejora la química del equipo.',
+        desc: 'Cerrad todos los huecos juntos. Sube la habilidad y la química del equipo.',
       },
+      note: 'Los ejercicios de fútbol americano no están en esta versión: una sesión planificada se realiza tal cual, con los efectos que se muestran.',
     },
     award: {
       mvp: 'MVP del equipo',
@@ -3746,8 +3747,6 @@ export default {
     noJerseys:
       'El muro de camisetas es de baloncesto, así que el fútbol americano no tiene tienda de equipaciones en esta versión. El capitán se nombra desde el perfil de un jugador.',
     notHere: 'No disponible en este deporte',
-    prepNote:
-      'Los ejercicios de fútbol americano no están en esta versión: una sesión planificada se realiza tal cual, con los efectos que se muestran.',
     prepKeys: 'Teclas 1–{{n}}',
     prepHintPlay: 'Coloca una sesión en el Día {{day}}: haz clic, arrástrala o pulsa 1–{{n}}.',
     sessionDone: '{{name}}: hecho. {{log}}',
@@ -3767,5 +3766,6 @@ export default {
     helpNote:
       'Esta guía describe el juego de baloncesto. En fútbol americano, el Día de partido explica sus propias decisiones a medida que las tomas.',
     railRating: 'Valoración',
+    gameEnergy: 'Energía en el saque inicial',
   },
 };

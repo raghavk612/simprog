@@ -36,6 +36,7 @@ import { app, modal } from '../page.js';
 import { show } from '../dialogs.js';
 import { noteWeek } from './results.js';
 import { gradeWatchHtml } from '../views/gradeWatch.js';
+import { practiceOf } from '../../sports/screens.js';
 
 // Prep: the card board (views/prepBoard.js draws it). The week is three days and a session is a card: a click, a drop
 // on a day or its number key plays it into a day, and pressing a filled day (or the card again) takes it back.
@@ -84,7 +85,8 @@ const runNow = () =>
 const model = () => boardModel(state, slots, { run: runNow(), last: lastRun });
 // The days as this week can hold them: an unknown key goes, and cards left on days that are used move to the open ones.
 const seated = (list, cap) => {
-  const known = list.map(k => (PREP.includes(k) ? k : null));
+  const sessions = practiceOf(state).sessions, // the save's sport's (basketball's are PREP)
+    known = list.map(k => (sessions.includes(k) ? k : null));
   return known.some((k, i) => k && i < known.length - cap) ? reseat(known, cap) : known;
 };
 export function practice() {
@@ -202,7 +204,7 @@ export function onPrepKey(e) {
   if (e.isComposing || document.querySelector('dialog[open]')) return;
   if (e.target.closest?.('input, select, textarea, [contenteditable]')) return;
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1],
-    key = PREP[n - 1];
+    key = practiceOf(state).sessions[n - 1];
   if (!key || !cardEl(key)) return;
   e.preventDefault();
   playCard(key, null, cardEl(key).getBoundingClientRect());
@@ -350,8 +352,9 @@ export function nextDrill() {
   run.now = key ?? null;
   if (!key) return weekDone(run);
   render(); // under the dialog: the day whose session this is lights
-  const name = sessionName(key),
-    left = run.queue.length;
+  const name = sessionName(key, state),
+    left = run.queue.length,
+    drills = practiceOf(state).drills; // a sport without drills runs a planned session as it is
   show(
     html`
       <div class="drill-shell">
@@ -360,14 +363,17 @@ export function nextDrill() {
       </div>`,
   );
   modal.setAttribute('aria-labelledby', 'drill-title');
-  if (!E.plans[key]) {
+  if (!E.plans[key] || !drills) {
     let ok = true,
       msg;
     try {
       if (key === 'film') E.scout(state);
+      else if (E.plans[key]) E.train(state, key);
       else E.talk(state, key);
       save();
-      msg = logText(state.log[0]);
+      msg = E.plans[key]
+        ? t('sportScreens.sessionDone', { name, log: logText(state.log[0], state) })
+        : logText(state.log[0]);
     } catch (err) {
       ok = false;
       msg = translateError(err.message);

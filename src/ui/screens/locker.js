@@ -10,6 +10,8 @@ import { header, html, svg, esc, btn } from '../markup.js';
 import { state, save } from '../store.js';
 import { avatar } from '../avatar.js';
 import { arena, $, modal } from '../page.js';
+import { hiddenPages } from '../../sports/screens.js';
+import { hiddenPage } from './breaks.js';
 import { render } from '../shell.js';
 import { show, confirmDialog } from '../dialogs.js';
 import { notify } from '../toast.js';
@@ -25,6 +27,8 @@ let jerseyId = null; // whose name and number the jerseys show
 let justWorn = null; // the kit just put on: it keeps its front to the coach until the pointer leaves it
 let captainPick = null; // the player picked in the captain list, before confirming
 export function locker() {
+  const hidden = hiddenPages(state).locker; // a sport without jerseys (src/sports/screens.js) says why instead
+  if (hidden) return hiddenPage('locker', hidden);
   const room = kitSceneHtml(import.meta.env.BASE_URL),
     art = `<img src="${import.meta.env.BASE_URL}images/kangs-logo-white.png" alt="" width="581" height="433">`;
   return `${room}${header(t('nav.locker'), t('lk.tagline'))}${lockerBody({ state, avatar, jerseyId, captainPick, art })}`;

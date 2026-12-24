@@ -3668,12 +3668,13 @@ export default {
     prep: {
       shooting: {
         name: 'Mise en place offensive',
-        desc: 'Répétez le cahier de jeu jusqu’à ce que chaque tracé et chaque bloc soient nets. Fait progresser le niveau mais coûte de l’énergie.',
+        desc: 'Répétez chaque tracé et chaque bloc. Fait progresser le niveau mais coûte de l’énergie.',
       },
       defense: {
         name: 'Placements défensifs',
-        desc: 'Fermez chaque brèche ensemble. Affine le plaquage et la couverture et soude l’équipe.',
+        desc: 'Fermez chaque brèche ensemble. Fait progresser le niveau et la cohésion.',
       },
+      note: 'Les exercices de football américain ne sont pas dans cette version : une séance prévue se déroule telle quelle, avec les effets affichés.',
     },
     award: {
       mvp: 'MVP de l’équipe',
@@ -3810,8 +3811,6 @@ export default {
     noJerseys:
       'Le mur des maillots est celui du basket : le football américain n’a pas de boutique de tenues dans cette version. Le capitaine se nomme depuis le profil d’un joueur.',
     notHere: 'Absent de ce sport',
-    prepNote:
-      'Les exercices de football américain ne sont pas dans cette version : une séance prévue se déroule telle quelle, avec les effets affichés.',
     prepKeys: 'Touches 1–{{n}}',
     prepHintPlay: 'Place une séance au Jour {{day}} : clique, fais-la glisser ou appuie sur 1–{{n}}.',
     sessionDone: '{{name}} : fait. {{log}}',
@@ -3831,5 +3830,6 @@ export default {
     helpNote:
       'Ce guide décrit le jeu de basket. En football américain, le Jour de match explique ses propres choix au moment où tu les fais.',
     railRating: 'Note',
+    gameEnergy: 'Énergie au coup d’envoi',
   },
 };

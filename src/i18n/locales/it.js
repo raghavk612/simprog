@@ -3623,12 +3623,13 @@ export default {
     prep: {
       shooting: {
         name: 'Installazione offensiva',
-        desc: 'Ripassate il playbook finché ogni traccia e ogni blocco sono precisi. Fa crescere l’abilità ma costa energia.',
+        desc: 'Ripetete ogni traccia e ogni blocco. Fa crescere l’abilità ma costa energia.',
       },
       defense: {
         name: 'Assetti difensivi',
-        desc: 'Chiudete ogni varco insieme. Affina placcaggio e copertura e rafforza l’intesa di squadra.',
+        desc: 'Chiudete ogni varco insieme. Fa crescere l’abilità e l’intesa di squadra.',
       },
+      note: 'Gli esercizi di football non sono in questa versione: una sessione pianificata si svolge così com’è, con gli effetti indicati.',
     },
     award: {
       mvp: 'MVP della squadra',
@@ -3765,8 +3766,6 @@ export default {
     noJerseys:
       'La parete delle maglie è del basket, quindi in questa versione il football non ha un negozio di divise. Il capitano si nomina dal profilo di un giocatore.',
     notHere: 'Non presente in questo sport',
-    prepNote:
-      'Gli esercizi di football non sono in questa versione: una sessione pianificata si svolge così com’è, con gli effetti indicati.',
     prepKeys: 'Tasti 1–{{n}}',
     prepHintPlay: 'Metti una sessione nel Giorno {{day}}: clicca, trascinala o premi 1–{{n}}.',
     sessionDone: '{{name}}: fatto. {{log}}',
@@ -3786,5 +3785,6 @@ export default {
     helpNote:
       'Questa guida descrive il gioco del basket. Nel football, il Giorno partita spiega le sue chiamate mentre le fai.',
     railRating: 'Valutazione',
+    gameEnergy: 'Energia al calcio d’inizio',
   },
 };

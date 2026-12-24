@@ -18,6 +18,8 @@ import {
   reorderFrom,
   perGame,
 } from '../views/standings.js';
+import { otherSport } from '../../sports/screens.js';
+import { sportLeadersModel, sportLeadersHtml } from '../views/sportStats.js';
 
 const PORTRAIT_PX = 64; // a leader's portrait, as drawn (the stylesheet sizes its frame)
 const SEEN_KEY = 'kangs-standings-seen'; // localStorage: the table shown last (leagueModel's key)
@@ -33,6 +35,7 @@ export function standingsView() {
     estSrc: estSrc(),
   };
   table = leagueModel(state);
+  const sport = otherSport(state); // another sport's leaders are its own stat columns (views/sportStats.js)
   return withRail(
     'standings',
     header(t('nav.standings')),
@@ -40,7 +43,7 @@ export function standingsView() {
       <div class="lg-box">
         <div class="lg-page">
           ${leagueTableHtml(table, ctx)}
-          ${leadersHtml(leadersModel(state), ctx)}
+          ${sport ? sportLeadersHtml(sportLeadersModel(state, sport), ctx) : leadersHtml(leadersModel(state), ctx)}
           ${trophyCaseHtml(trophyModel(state))}
         </div>
       </div>`,

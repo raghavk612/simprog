@@ -15,6 +15,10 @@ const gpaText = v =>
     maximumFractionDigits: GPA_PLACES,
   });
 const count = (key, n, more) => counted(key, n, { n: formatNumber(n), ...more });
+// Basketball's lines say "five"; another sport's say its own minimum (E.rosterMin: football's eleven).
+const ownMin = s => E.rosterMin(s) !== E.MIN_PLAYERS;
+const shortWhy = s =>
+  ownMin(s) ? t('sportScreens.shortWhy', { need: formatNumber(E.rosterMin(s)) }) : t('grades.shortWhy');
 
 // Who is out and why, as one phrase: "8 under 2.0 GPA · 1 injured". `out` has gpa, injured and tired counts.
 export function outList(out) {
@@ -57,7 +61,7 @@ export function gradeWatchModel(s) {
     return {
       tone: 'short',
       title: count('grades.short', short.eligible),
-      why: `${t('grades.shortWhy')} ${t('grades.outNow', { list: outList(short) })}`,
+      why: `${shortWhy(s)} ${t('grades.outNow', { list: outList(short) })}`,
       advice: canPrep ? `${remedy(short)} ${count('game.forfeitPrep', s.actions)}` : t('grades.noDays'),
       players: short.gpa ? players : [],
       canPrep,
@@ -68,7 +72,12 @@ export function gradeWatchModel(s) {
     return {
       tone: 'danger',
       title: count('grades.nearForfeit', w.near.length + w.out.length),
-      why: count('grades.pace', w.forfeitIn, { able: formatNumber(w.able) }),
+      why: ownMin(s)
+        ? count('sportScreens.pace', w.forfeitIn, {
+            able: formatNumber(w.able),
+            need: formatNumber(E.rosterMin(s)),
+          })
+        : count('grades.pace', w.forfeitIn, { able: formatNumber(w.able) }),
       advice: study,
       players,
       canPrep,
@@ -129,7 +138,7 @@ export function forfeitRecapHtml(r) {
   const why = t('result.forfeitWhy', {
     n: formatNumber(f.eligible),
     of: formatNumber(E.forfeitRoster(f)),
-    need: formatNumber(E.MIN_PLAYERS),
+    need: formatNumber(f.need ?? E.MIN_PLAYERS), // another sport's forfeit carries its own minimum
     opp: r.opponent,
   });
   return html`

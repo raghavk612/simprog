@@ -17,6 +17,7 @@ import { tierOf } from '../../tiers.js';
 import { esc, html } from '../html.js';
 import { plateHtml, whyHtml } from './buyPlate.js';
 import { tierName, rateClass } from './tier.js';
+import { otherSport, nameKey } from '../../sports/screens.js';
 
 const WORK_MAX = 5; // work ethic, in stars (E.prospectTraits)
 const PORTRAIT_PX = 104; // the portrait's drawn size; card.css fits it to the card
@@ -25,8 +26,16 @@ const PORTRAIT_PX = 104; // the portrait's drawn size; card.css fits it to the c
 // A plate that cannot be pressed has a reason: Sign's is always shown; Scout's only where it says something Sign's
 // does not (when Sign's line already counts the tokens, Scout's says only how many it is short of).
 export function tryoutCards(s, blocked = '') {
+  // another sport's tryout shows the attributes his position is played with, where basketball's shows his skill and
+  // the rating the five are lowest in (its own ratings are not his: src/sports/screens.js)
+  const sport = otherSport(s),
+    ownFacts = p =>
+      sport.player
+        .keyAttrs(p)
+        .slice(0, 2)
+        .map(k => ({ label: t(nameKey(sport, 'attr', k)), value: sport.player.attr(p, k), rated: true }));
   const full = s.players.length >= E.rosterMax(s),
-    weak = teamNeeds(s)?.rating.key;
+    weak = sport ? null : teamNeeds(s)?.rating.key;
   return s.pool.map(p => {
     const r = E.ratings(p),
       scouted = !!s.scoutedProspects?.[p.id],
@@ -52,7 +61,7 @@ export function tryoutCards(s, blocked = '') {
       fit: fitWords(s, p),
       // `rated`: a single rating out of 100, coloured by its band (rateClass); the GPA is on another scale
       facts: [
-        { label: t('roster.skill'), value: p.skill, rated: true },
+        ...(sport ? ownFacts(p) : [{ label: t('roster.skill'), value: p.skill, rated: true }]),
         { label: t('roster.energy'), value: p.energy, rated: true },
         { label: t('roster.gpa'), value: p.gpa },
         ...(weak ? [{ label: t(`rv.${weak}`), value: r[weak], title: t(`rv.${weak}T`), rated: true }] : []),
@@ -174,6 +183,17 @@ export const tryoutTileHtml = (c, ctx) => html`
 export function needsHtml(s) {
   const n = teamNeeds(s);
   if (!n) return '';
+  // another sport's second need is the side of the ball its chart rates lower (basketball's is a rating of its five)
+  const sport = otherSport(s),
+    side = sport?.roster
+      .rating(s)
+      .units.filter(u => u.value !== null)
+      .sort((a, b) => a.value - b.value)[0],
+    low = !sport
+      ? { label: t('recruit.needLow'), name: t(`rv.${n.rating.key}T`), value: n.rating.value }
+      : side
+        ? { label: t('sportScreens.needUnit'), name: t(nameKey(sport, 'group', side.id)), value: side.value }
+        : null;
   return html`
     <div class="ty-needs" role="note">
       <b class="ty-needs-h">${t('recruit.needsH')}</b>
@@ -182,10 +202,15 @@ export function needsHtml(s) {
           <dt>${t('recruit.needWeak')}</dt>
           <dd><b>${esc(n.weakest.name)}</b> <span>${esc(tv(n.weakest.pos))} · ${t('rv.ovr')} ${formatNumber(n.weakest.ovr)}</span></dd>
         </div>
+        ${
+          low
+            ? html`
         <div>
-          <dt>${t('recruit.needLow')}</dt>
-          <dd><b>${t(`rv.${n.rating.key}T`)}</b> <span>${formatNumber(n.rating.value)}</span></dd>
-        </div>
+          <dt>${low.label}</dt>
+          <dd><b>${low.name}</b> <span>${formatNumber(low.value)}</span></dd>
+        </div>`
+            : ''
+        }
       </dl>
     </div>`;
 }

@@ -266,4 +266,7 @@ export const screens = {
   /* Pages basketball has and football does not, each with the reason it gives (a locale key under sportScreens). */
   hidden: { skills: 'noSkills', locker: 'noJerseys' },
   lessons: false,
+  /* Basketball's trophies football cannot earn: there is no drill to play perfectly, and no five to start at full
+     energy. */
+  noTrophies: ['perfectDrill', 'fullStrength'],
 };

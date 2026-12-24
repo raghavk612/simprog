@@ -5,6 +5,7 @@
 import * as E from '../engine.js';
 import { standingsRows } from './lists.js';
 import { standingsRank } from '../recap.js';
+import { otherSport, opponentRating, sessionWords } from '../sports/screens.js';
 import { seasonTrack } from './scorebug.js';
 import { PREP } from '../prepPlan.js';
 
@@ -153,18 +154,24 @@ export function trailRows(s) {
       score: tile.score,
       forfeit: tile.forfeit,
       result: r ?? null,
-      sessions: countSessions(sessions),
+      // a session another sport names in its own words carries that name's key (src/sports/screens.js sessionWords)
+      sessions: countSessions(sessions).map(x => {
+        const words = sessionWords(s, x.key);
+        return words ? { ...x, words: words.name } : x;
+      }),
       // the result's own (the plan the game ended on); an older save's is the last one its log still says was called
-      plan: !played
-        ? null
-        : r.plan
-          ? { tactic: r.plan.tactic, pace: r.plan.pace }
-          : kept
-            ? {
-                tactic: last(TACTIC_KEYS)?.p?.tactic ?? E.MATCH_START.tactic,
-                pace: last(PACE_KEYS)?.p?.pace ?? E.MATCH_START.pace,
-              }
-            : null,
+      // (the plan is basketball's system and tempo: another sport's game has none to show here)
+      plan:
+        !played || otherSport(s)
+          ? null
+          : r.plan
+            ? { tactic: r.plan.tactic, pace: r.plan.pace }
+            : kept
+              ? {
+                  tactic: last(TACTIC_KEYS)?.p?.tactic ?? E.MATCH_START.tactic,
+                  pace: last(PACE_KEYS)?.p?.pace ?? E.MATCH_START.pace,
+                }
+              : null,
       budget: played && Number.isFinite(budget?.p?.net) ? { net: budget.p.net, entry: budget } : null,
       more: entries.filter(l => !SAID.includes(l.k) && !sessionOf(l)),
     };
@@ -207,6 +214,8 @@ export function railModel(s, v) {
       time: g.time || '',
       record: rec ? { w: rec.w, l: rec.l } : null,
       style: s.scouted ? E.opponent(s).style : null,
+      // another sport has no playing styles: its card says the rating the opponent plays at instead
+      ...(otherSport(s) && { rating: opponentRating(s) }),
       // the way to scout while a slot is left, else the game's own page
       link: usable(scout ? 'practice' : null) || usable('game'),
     };

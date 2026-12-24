@@ -39,7 +39,11 @@ function nextCard(n) {
       </div>
       <dl class="rail-facts">
         <div><dt>${t('rail.theirRecord')}</dt><dd>${n.record ? `${n.record.w}–${n.record.l}` : '—'}</dd></div>
-        <div><dt>${t('game.style')}</dt><dd>${n.style ? t(`style.${n.style}`) : t('game.unscouted')}</dd></div>
+        ${
+          n.rating != null
+            ? `<div><dt>${t('sportScreens.railRating')}</dt><dd>${formatNumber(n.rating)}</dd></div>`
+            : `<div><dt>${t('game.style')}</dt><dd>${n.style ? t(`style.${n.style}`) : t('game.unscouted')}</dd></div>`
+        }
       </dl>
       <p class="rail-when">${esc(formatDate(n.date))}${n.time ? ` · ${esc(n.time)}` : ''}</p>
       ${n.link ? go(n.link, n.link === 'practice' ? t('nudge.btn.scout') : t('rail.toGame')) : ''}`,

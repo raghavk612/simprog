@@ -3,6 +3,7 @@
 // sessions, awards, the pages it does not have), and the pages read it through here. Basketball's pages are the
 // shell's own: `otherSport(s)` is how a shared page asks whether another sport's drawing takes its place. No DOM.
 import { DEFAULT_SPORT, sportById } from './index.js';
+import { matchRating } from './season.js';
 
 /** The registry entry of the save's sport; a save with no `sport` (every basketball save) or an unknown one is
     basketball's. */
@@ -23,5 +24,18 @@ export const shownPages = (s, pages) => pages.filter(v => !Object.hasOwn(hiddenP
 export const hasLessons = s => sportEntry(s).lessons !== false;
 /** The practice sessions the sport's Prep lists, in order, and whether each is earned in a drill. */
 export const practiceOf = s => sportEntry(s).practice;
+/** A practice session's locale keys where the sport has its own words for it (football's two skill sessions), else
+    null: { name, desc }. The session and its effects are the shared one's (engine.js plans). */
+export function sessionWords(s, key) {
+  const entry = otherSport(s);
+  return entry?.practice.named?.includes(key)
+    ? { name: nameKey(entry, 'prep', `${key}.name`), desc: nameKey(entry, 'prep', `${key}.desc`) }
+    : null;
+}
+/** The rating another sport's next opponent plays at this week, film study and the one-game edges taken off (the
+    shared season layer's matchRating), rounded as the pages show a rating; null for basketball, whose pages show its
+    own model's, and once the season is over. */
+export const opponentRating = s =>
+  otherSport(s) && !s.finished && s.schedule[s.week] ? Math.round(matchRating(s)) : null;
 /** The season's awards as the sport names them: [{ key, id, value }]. */
 export const awardsOf = s => sportEntry(s).awards(s);

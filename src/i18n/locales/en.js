@@ -3383,12 +3383,13 @@ export default {
     prep: {
       shooting: {
         name: 'Offense install',
-        desc: 'Walk through the playbook until every route and block is sharp. Builds skill but costs energy.',
+        desc: 'Rep every route and block. Builds skill but costs energy.',
       },
       defense: {
         name: 'Defensive fits',
-        desc: 'Fill every gap together. Sharpens tackling and coverage and builds team chemistry.',
+        desc: 'Fill every gap together. Builds skill and team chemistry.',
       },
+      note: 'Football drills are not in this build: a planned session is run as it is, with the effects shown.',
     },
     award: {
       mvp: 'Team MVP',
@@ -3524,8 +3525,6 @@ export default {
     noJerseys:
       'The jersey wall is basketball’s, so football has no kit shop in this build. The captain is named from a player’s profile.',
     notHere: 'Not in this sport',
-    prepNote:
-      'Football drills are not in this build: a planned session is run as it is, with the effects shown.',
     prepKeys: 'Keys 1–{{n}}',
     prepHintPlay: 'Play a session into Day {{day}}: click it, drag it or press 1–{{n}}.',
     sessionDone: '{{name}} done. {{log}}',
@@ -3545,5 +3544,6 @@ export default {
     helpNote:
       'This guide describes the basketball game. In football, Game day explains its own calls as you make them.',
     railRating: 'Rating',
+    gameEnergy: 'Energy at kickoff',
   },
 };

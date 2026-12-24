@@ -3,6 +3,7 @@
 // Nothing on the page is locked: a step closes when the coach does the real thing, wherever they do it, and a step
 // already done never shows. Every card has Got it (Escape too) and Hide tips; a card on the live game holds play while
 // it is up. coachTick() runs every 100 ms (main.js, inside a try/catch).
+import { hasLessons } from '../sports/screens.js';
 import * as L from './lessons.js';
 import { t } from '../i18n/index.js';
 import { announce } from '../a11y.js';
@@ -479,7 +480,8 @@ function keepUp(r, c) {
   glow(r);
 }
 export function coachTick() {
-  if (!state || view === 'landing' || demo) {
+  // the lessons are basketball's: another sport's season shows none (src/sports/screens.js hasLessons)
+  if (!state || view === 'landing' || demo || !hasLessons(state)) {
     if (runs.length) stopLessons();
     return;
   }
