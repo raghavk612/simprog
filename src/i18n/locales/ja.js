@@ -3716,5 +3716,9 @@ export default {
     gameEnergy: 'キックオフ時の体力',
     keyMoments: '勝負を分けた場面',
     nowShort: '出場できる選手を{{need}}人そろえましょう。',
+    watchWhy:
+      '試合に出るたびにGPAが少し下がり、きつい練習メニューではさらに下がります。2.0未満の選手は出場できません。',
+    startersEnergy: '先発のエネルギー',
+    totalsAria: '{{cap}}日中{{n}}日を計画済み。先発のエネルギーは{{from}}から{{to}}。{{changes}}',
   },
 };

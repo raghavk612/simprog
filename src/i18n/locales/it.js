@@ -3801,5 +3801,10 @@ export default {
     gameEnergy: 'Energia al calcio d’inizio',
     keyMoments: 'Momenti chiave',
     nowShort: 'Rimetti {{need}} giocatori in grado di giocare.',
+    watchWhy:
+      'Ogni partita costa un po’ di GPA a chi gioca, e le sedute di allenamento dure costano di più. Sotto 2.0 un giocatore non può giocare.',
+    startersEnergy: 'Energia dei titolari',
+    totalsAria:
+      '{{n}} giorni pianificati su {{cap}}. Energia dei titolari: da {{from}} a {{to}}. {{changes}}',
   },
 };

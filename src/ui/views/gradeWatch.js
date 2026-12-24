@@ -6,6 +6,7 @@
 import * as E from '../../engine.js';
 import { t, counted, formatNumber, localeTag } from '../../i18n/index.js';
 import { esc, html } from '../html.js';
+import { otherSport } from '../../sports/screens.js';
 
 const NAMES_SHOWN = 4; // the players listed on the plate, nearest the line first
 const GPA_PLACES = 2;
@@ -85,7 +86,8 @@ export function gradeWatchModel(s) {
   return {
     tone: 'watch',
     title: w.near.length ? count('grades.near', w.near.length) : count('grades.under', w.out.length),
-    why: t('grades.watchWhy'),
+    // basketball's line names its drills; another sport's sessions are run without one (src/sports/screens.js)
+    why: t(otherSport(s) ? 'sportScreens.watchWhy' : 'grades.watchWhy'),
     advice: study,
     players,
     canPrep,

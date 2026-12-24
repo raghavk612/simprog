@@ -306,6 +306,23 @@ test('the rail, the trail and the grade watch speak football: a rating, no game 
   assert.match(gradeWatchModel(hoops.short).why, /^Five must start/);
 });
 
+test('football’s grade watch and Prep’s meter speak of its starters and sessions, never drills or a rotation', () => {
+  const s = structuredClone(football.mid);
+  s.press = { week: s.week, questions: [], done: true };
+  s.players.find(p => p.starter).gpa = 2.01; // a starter a game from the line
+  const watch = gradeWatchModel(s);
+  assert.equal(watch.tone, 'watch');
+  assert.doesNotMatch(watch.why, /drill/i);
+  assert.match(watch.why, /practice sessions cost more/);
+  const b = structuredClone(hoops.mid);
+  b.players.find(p => p.minutes > 0).gpa = 2.01;
+  assert.equal(gradeWatchModel(b).why, t('grades.watchWhy'));
+  const board = boardHtml(s, [null, null, null], { opp: 'Woodinville' });
+  assert.ok(!board.includes(t('tipoff.energy')), 'basketball’s rotation');
+  assert.match(board, /Starters’ energy/);
+  assert.ok(boardHtml(hoops.mid, [null, null, null], { opp: 'X' }).includes(t('tipoff.energy')));
+});
+
 test('the week’s next step counts to football’s eleven when too few can play; basketball’s says five', () => {
   const s = structuredClone(football.mid);
   s.press = { week: s.week, questions: [], done: true };

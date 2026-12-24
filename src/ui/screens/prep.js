@@ -36,7 +36,7 @@ import { app, modal } from '../page.js';
 import { show } from '../dialogs.js';
 import { noteWeek } from './results.js';
 import { gradeWatchHtml } from '../views/gradeWatch.js';
-import { practiceOf } from '../../sports/screens.js';
+import { otherSport, practiceOf } from '../../sports/screens.js';
 
 // Prep: the card board (views/prepBoard.js draws it). The week is three days and a session is a card: a click, a drop
 // on a day or its number key plays it into a day, and pressing a filled day (or the card again) takes it back.
@@ -276,7 +276,8 @@ function totalsText(m) {
     .filter(([, v]) => v)
     .map(([k, v]) => changeText({ k, v }))
     .join(', ');
-  return t('prep.totalsAria', {
+  // basketball counts its rotation's energy; another sport's, its starters' (as the meter says: views/prepBoard.js)
+  return t(otherSport(state) ? 'sportScreens.totalsAria' : 'prep.totalsAria', {
     n: m.days.filter(d => d.state === 'filled').length,
     cap: m.cap,
     from: formatNumber(m.energy.now),

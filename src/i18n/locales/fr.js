@@ -3846,5 +3846,9 @@ export default {
     gameEnergy: 'Énergie au coup d’envoi',
     keyMoments: 'Moments clés',
     nowShort: 'Remettez {{need}} joueurs en état de jouer.',
+    watchWhy:
+      'Chaque match coûte un peu de GPA à ceux qui jouent, et les séances d’entraînement dures en coûtent davantage. Sous 2.0, un joueur ne peut pas jouer.',
+    startersEnergy: 'Énergie des titulaires',
+    totalsAria: '{{n}} jours prévus sur {{cap}}. Énergie des titulaires : de {{from}} à {{to}}. {{changes}}',
   },
 };

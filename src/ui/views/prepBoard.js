@@ -231,7 +231,7 @@ function cardHtml(x, { opp, locked, energyAfter, s }) {
     </li>`;
 }
 
-function metersHtml(m) {
+function metersHtml(m, s) {
   const { now, after } = m.energy,
     bar = barParts(now, after),
     dir = after > now ? ' up' : after < now ? ' down' : '';
@@ -252,7 +252,7 @@ function metersHtml(m) {
   return html`
     <div class="pb-meters">
       <div class="pb-meter">
-        <span class="pb-meter-l">${t('tipoff.energy')}</span>
+        <span class="pb-meter-l">${t(otherSport(s) ? 'sportScreens.startersEnergy' : 'tipoff.energy')}</span>
         <span class="pb-meter-v">
           <span class="pb-from">${formatNumber(now)}</span><span class="pb-arrow">→</span>
           <b class="pb-to${dir}" data-count="energy">${formatNumber(after)}</b>
@@ -367,7 +367,7 @@ export function boardHtml(
         <div class="pb-days" role="group" aria-label="${esc(t('prep.weekPlan'))}">
           ${m.days.map(d => dayHtml(d, s)).join('')}${gameHtml(s, m)}
         </div>
-        ${metersHtml(m)}
+        ${metersHtml(m, s)}
         <div class="pb-foot">
           <div class="page-action pb-hero">
             ${plate}

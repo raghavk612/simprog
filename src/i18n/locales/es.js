@@ -3782,5 +3782,10 @@ export default {
     gameEnergy: 'Energía en el saque inicial',
     keyMoments: 'Momentos clave',
     nowShort: 'Consigue {{need}} jugadores listos para jugar.',
+    watchWhy:
+      'Cada partido les cuesta un poco de GPA a quienes juegan, y las sesiones de entrenamiento duras cuestan más. Por debajo de 2.0, un jugador no puede jugar.',
+    startersEnergy: 'Energía de los titulares',
+    totalsAria:
+      '{{n}} de {{cap}} días planificados. Energía de los titulares: de {{from}} a {{to}}. {{changes}}',
   },
 };
