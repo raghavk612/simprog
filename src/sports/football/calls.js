@@ -33,7 +33,15 @@ export const CLOCK = {
    and nfl4th, MIT licence): the share of the time a balanced coach goes past his own 40. School teams go more
    often where a punt gains little and the kick is out of range (NO_PUNT). */
 export const GO_BY_TO_GO = { 1: 0.75, 2: 0.5, 3: 0.35, 4: 0.2, 5: 0.05, 6: 0.01, 7: 0.01 };
-export const NO_PUNT = { from: 63, short: [3, 0.8], medium: [6, 0.5], long: [10, 0.25], any: 0.08 };
+export const NO_PUNT = {
+  from: 63,
+  short: [3, 0.8],
+  medium: [6, 0.5],
+  long: [10, 0.25],
+  any: 0.08,
+  never: { from: 65, toGo: 2 }, // 4th and 2 or less inside the opponent's 35: a punt gains next to nothing
+};
+const MUST_SCORE_KICK = 0.35; // behind late: a field goal this likely is taken when it helps, else they go for it
 const TWO_POINT_LEADS = [-2, -5, -10, 1, 5, 12]; // the lead after a touchdown that asks for two, late in the game
 const TWO_POINT_FROM = { period: 4, weakKick: 0.5, overtimeWin: 3 }; // from the third overtime, go for the win
 const GOAL = 5,
@@ -136,8 +144,10 @@ export function fourthCall(m) {
     fgHelps = s.lead >= -RULES.points.fg;
   if (s.ot) return overtimeFourth(m, s, kick);
   if (s.period === 4 && s.lead < 0) {
-    if (s.sec <= CLOCK.mustGo || (s.sec <= CLOCK.hurryTrailing && s.lead <= -CLOCK.twoScores))
-      return fgHelps && kick >= 0.35 ? 'fg' : 'go';
+    // behind with the clock running down: no more punts once time is short, two scores are needed, or the ball is
+    // past midfield in the last five minutes (a punt from there gives the ball back for almost nothing)
+    const late = s.sec <= CLOCK.hurryTrailing && (s.lead <= -CLOCK.twoScores || s.yardLine > 50);
+    if (s.sec <= CLOCK.mustGo || late) return fgHelps && kick >= MUST_SCORE_KICK ? 'fg' : 'go';
   }
   if (s.period === 4 && s.lead <= 0 && fgHelps && s.sec <= CLOCK.lastKick && kick >= 0.12) return 'fg';
   if (s.period === 2 && s.sec <= CLOCK.lastPlay) return kick >= 0.2 ? 'fg' : s.yardLine >= 45 ? 'go' : 'punt';
@@ -150,7 +160,8 @@ export function fourthCall(m) {
     go = Math.max(go, share * policy.noPunt);
   }
   if (random(m) < Math.min(go, 0.97)) return 'go';
-  return kick >= policy.fg ? 'fg' : 'punt';
+  if (kick >= policy.fg) return 'fg';
+  return s.yardLine >= NO_PUNT.never.from && s.toGo <= NO_PUNT.never.toGo ? 'go' : 'punt';
 }
 
 /** After a touchdown by `side`: 'kick' or 'two'. */

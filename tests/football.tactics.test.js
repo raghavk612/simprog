@@ -362,6 +362,25 @@ test('a first down stops the clock until the ready signal: milk burns 25 s after
   );
 });
 
+test('fourth down past midfield: behind in the last five minutes, or 4th and short inside the 35, it never punts', () => {
+  const fourth = (seed, { score, period = 4, sec, yardLine, toGo }) => {
+    const m = F.createMatch({ ...teams(seed), seed });
+    F.placeBall(m, { side: 'home', yardLine, down: 4, toGo, period, sec });
+    m.score = score;
+    return calls.fourthCall(m);
+  };
+  const count = (situation, choice) =>
+    Array.from({ length: 200 }, (_, i) => fourth(i + 1, situation)).filter(c => c === choice).length;
+  const behind3 = { score: { home: 14, away: 17 }, sec: 178, yardLine: 77, toGo: 1 },
+    behind8 = { score: { home: 13, away: 21 }, sec: 211, yardLine: 65, toGo: 10 },
+    short = { score: { home: 7, away: 7 }, period: 1, sec: 500, yardLine: 70, toGo: 2 };
+  assert.equal(count(behind3, 'punt'), 0, '3 behind, 2:58 left, 4th and 1 at their 23');
+  assert.equal(count(behind8, 'punt'), 0, '8 behind, 3:31 left, 4th and 10 at their 35');
+  assert.equal(count(short, 'punt'), 0, 'first quarter, 4th and 2 at their 30');
+  const own = { ...behind3, yardLine: 30, toGo: 10, sec: 270 };
+  assert.ok(count(own, 'punt') > 100, '3 behind, 4:30 left, 4th and 10 at the own 30: still a punt');
+});
+
 test('timeouts: behind late, the defence stops the clock and the offence saves it', () => {
   const m = F.createMatch({ ...teams(9), seed: 9 });
   F.placeBall(m, { side: 'home', yardLine: 40, period: 4, sec: 120 });
