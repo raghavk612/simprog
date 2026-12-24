@@ -2950,4 +2950,415 @@ export default {
     switched: 'Ahora entrenas {{sport}}.',
     dataFailed: 'No se pudo cargar {{sport}}. Sigues entrenando {{current}}.',
   },
+  football: {
+    pbp: {
+      run: {
+        inside: {
+          1: '{{name}} corre por el centro: gana {{yards}}.',
+          2: '{{name}} recibe el balón y avanza {{yards}} por dentro.',
+          3: '{{name}} se abre paso en la línea: {{yards}} yardas.',
+        },
+        outside: {
+          1: '{{name}} corre por fuera: gana {{yards}}.',
+          2: '{{name}} dobla la esquina y avanza {{yards}}.',
+          3: '{{name}} corre abierto: {{yards}} yardas.',
+        },
+        none: {
+          1: '{{def}} frena a {{name}} en la línea.',
+          2: 'Sin ganancia: {{def}} espera a {{name}} en la línea.',
+        },
+        loss: {
+          1: '{{def}} derriba a {{name}} detrás de la línea: pierde {{yards}}.',
+          2: '{{def}} se cuela y detiene a {{name}}: {{yards}} yardas perdidas.',
+        },
+      },
+      pass: {
+        short: {
+          1: '{{qb}} encuentra a {{name}}: gana {{yards}}.',
+          2: '{{qb}} para {{name}}: avance de {{yards}}.',
+          3: '{{name}} atrapa el pase de {{qb}}: {{yards}} yardas.',
+        },
+        deep: {
+          1: '¡{{qb}} lanza largo para {{name}}: {{yards}} yardas!',
+          2: '¡Pase profundo! {{name}} lo atrapa de {{qb}}: {{yards}} yardas.',
+          3: '{{qb}} busca en profundidad y {{name}} la tiene: gana {{yards}}.',
+        },
+        screen: {
+          1: 'Pase pantalla para {{name}}: gana {{yards}}.',
+          2: '{{qb}} descarga con {{name}}: {{yards}} yardas.',
+        },
+        none: {
+          1: '{{qb}} encuentra a {{name}}, pero {{def}} corta la jugada de inmediato.',
+          2: '{{name}} la atrapa y no avanza: ahí está {{def}}.',
+        },
+        loss: {
+          1: '{{qb}} se la pasa a {{name}}, pero {{def}} lo derriba: pierde {{yards}}.',
+          2: '{{name}} atrapa detrás de la línea y {{def}} lo detiene ahí: {{yards}} yardas perdidas.',
+        },
+      },
+      incomplete: {
+        miss: {
+          1: '{{qb}} lanza para {{name}}: incompleto.',
+          2: 'Incompleto. {{qb}} no conecta con {{name}}.',
+          3: 'El pase de {{qb}} para {{name}} cae al césped.',
+        },
+        defended: {
+          1: '{{def}} desvía el pase para {{name}}.',
+          2: '{{qb}} busca a {{name}}, pero {{def}} la despeja.',
+        },
+      },
+      sack: {
+        1: '¡Captura! {{name}} derriba a {{qb}}: pierde {{yards}}.',
+        2: '{{name}} alcanza a {{qb}}: {{yards}} yardas perdidas.',
+        3: '{{name}} captura a {{qb}}: pierde {{yards}}.',
+      },
+      int: {
+        1: '¡Interceptado! {{name}} le roba el pase a {{qb}}.',
+        2: '{{name}} se cruza en el pase: intercepción.',
+        3: '{{name}} intercepta a {{qb}}.',
+        td: {
+          1: '¡Intercepta {{name}} y se va hasta el fondo! ¡Touchdown!',
+          2: '¡{{name}} intercepta a {{qb}} y lo devuelve para touchdown!',
+        },
+      },
+      fumble: {
+        1: '¡Balón suelto! {{name}} lo pierde y {{def}} lo recupera.',
+        2: '{{def}} se queda con el balón: lo soltó {{name}}.',
+      },
+      punt: {
+        away: {
+          1: '{{name}} despeja {{yards}} yardas.',
+          2: 'El despeje de {{name}} viaja {{yards}} yardas.',
+        },
+        return: {
+          1: '{{name}} despeja {{yards}} yardas; {{returner}} devuelve {{ret}}.',
+          2: '{{returner}} devuelve {{ret}} el despeje de {{yards}} yardas de {{name}}.',
+        },
+        downed: {
+          1: '{{name}} despeja {{yards}} yardas y la deja dentro de las 10: sin devolución.',
+          2: 'El despeje de {{name}} de {{yards}} yardas sale por la banda muy cerca de su zona de anotación.',
+        },
+        touchback: {
+          1: 'El despeje de {{name}} entra en la zona de anotación: touchback.',
+          2: 'Touchback. {{name}} manda el despeje a la zona de anotación.',
+        },
+        td: {
+          1: '¡{{name}} devuelve el despeje {{yards}} yardas para touchdown!',
+          2: '¡Touchdown! {{name}} devuelve el despeje hasta el fondo.',
+        },
+      },
+      kickoff: {
+        return: {
+          1: '{{name}} devuelve la patada de salida {{yards}} yardas.',
+          2: '{{kicker}} patea de salida; {{name}} devuelve {{yards}}.',
+          3: '{{name}} recibe la patada y avanza {{yards}}.',
+        },
+        touchback: {
+          1: '{{name}} patea hasta la zona de anotación: touchback.',
+          2: 'Touchback en la patada de salida de {{name}}.',
+        },
+        onside: {
+          1: '¡Patada corta! La recupera {{team}}.',
+          2: '{{name}} intenta la patada corta, pero {{team}} se queda con el balón.',
+        },
+        recovered: {
+          1: '¡Patada corta y {{team}} la recupera!',
+          2: '¡{{team}} recupera su propia patada corta!',
+        },
+        td: {
+          1: '¡{{name}} devuelve la patada de salida {{yards}} yardas para touchdown!',
+          2: '¡Touchdown! {{name}} lleva la patada de salida hasta el fondo.',
+        },
+      },
+      fg: {
+        good: {
+          1: 'El gol de campo de {{yards}} yardas de {{name}} es bueno.',
+          2: '¡Bueno! {{name}} acierta desde {{yards}} yardas.',
+          3: '{{name}} convierte un gol de campo de {{yards}} yardas.',
+        },
+        miss: {
+          1: '{{name}} falla desde {{yards}} yardas.',
+          2: 'No es bueno. El intento de {{yards}} yardas de {{name}} se va desviado.',
+          3: 'El gol de campo de {{yards}} yardas de {{name}} no entra.',
+        },
+      },
+      pat: {
+        good: {
+          1: '{{name}} suma el punto extra.',
+          2: 'El punto extra de {{name}} es bueno.',
+        },
+        miss: {
+          1: '{{name}} falla el punto extra.',
+          2: 'No es bueno: el punto extra de {{name}} se va desviado.',
+        },
+      },
+      two: {
+        good: {
+          1: 'Conversión de dos puntos: ¡{{name}} entra!',
+          2: '{{name}} anota la conversión de dos puntos.',
+        },
+        fail: {
+          1: 'Conversión de dos puntos: {{name}} se queda corto.',
+          2: 'La conversión de dos puntos falla: {{name}} no entra.',
+        },
+      },
+      td: {
+        run: {
+          1: '¡Touchdown! {{name}} anota por tierra desde {{yards}} yardas.',
+          2: '¡{{name}} anota en una carrera de {{yards}} yardas!',
+          3: '{{name}} rompe la defensa: touchdown de {{yards}} yardas.',
+        },
+        pass: {
+          1: '¡Touchdown! {{qb}} para {{name}}, {{yards}} yardas.',
+          2: '¡{{name}} atrapa un pase de touchdown de {{yards}} yardas de {{qb}}!',
+          3: '{{qb}} encuentra a {{name}} en la zona de anotación: touchdown de {{yards}} yardas.',
+        },
+      },
+      safety: {
+        1: '¡Safety! {{def}} derriba a {{name}} en la zona de anotación.',
+        2: '{{def}} detiene a {{name}} dentro de la zona de anotación: safety.',
+      },
+      kneel: {
+        1: '{{name}} pone la rodilla en el suelo.',
+        2: '{{name}} se arrodilla para gastar el reloj.',
+      },
+      timeout: {
+        1: 'Tiempo muerto, {{team}}. Le quedan {{left}}.',
+        2: '{{team}} pide tiempo muerto (le quedan {{left}}).',
+      },
+      period: {
+        quarter: {
+          1: 'Fin del cuarto {{n}}.',
+          2: 'Termina el cuarto {{n}}.',
+        },
+        half: {
+          1: 'Descanso.',
+          2: 'Termina la primera mitad.',
+        },
+        final: {
+          1: 'Marcador final: {{home}}–{{away}}.',
+          2: 'Se acabó el partido: {{home}}–{{away}}.',
+        },
+        overtime: {
+          1: 'Empate al final del tiempo reglamentario: prórroga {{n}}.',
+          2: 'Sigue el empate. Prórroga número {{n}}.',
+        },
+        overtimeAgain: {
+          1: 'Sigue el empate tras otra prórroga: llega la prórroga {{n}}.',
+          2: 'Nadie rompe el empate. Empieza la prórroga número {{n}}.',
+        },
+      },
+    },
+    why: {
+      blocking: 'Bloqueo contra el frente defensivo',
+      runner: 'Corredor contra los apoyadores',
+      protection: 'Línea contra la presión',
+      passing: 'Quarterback contra la cobertura',
+      hands: 'Receptor contra su marcador',
+      kicker: 'La pierna del pateador',
+      blitz: 'Defensa: carga',
+      zone: 'Defensa: zona',
+      prevent: 'Defensa: preventiva',
+      goalLine: 'Poco espacio cerca de la línea de gol',
+      runGame: 'Play-action y el juego terrestre',
+      fit: 'Fuera de posición',
+      energy: 'Energía',
+      morale: 'Moral',
+      limit: 'Nada es seguro del todo',
+    },
+    tactic: {
+      offense: {
+        balanced: {
+          name: 'Equilibrado',
+          hint: 'Carreras y pases a partes iguales.',
+        },
+        ground: {
+          name: 'Juego terrestre',
+          hint: 'Carrera en casi todos los downs, y play-action a partir de ella.',
+        },
+        air: {
+          name: 'Ataque aéreo',
+          hint: 'Pases cortos y pantallas en casi todos los downs.',
+        },
+        vertical: {
+          name: 'Vertical',
+          hint: 'Pases profundos y play-action: más yardas, más riesgo.',
+        },
+      },
+      defense: {
+        auto: {
+          name: 'Decide el coordinador',
+          hint: 'El cuerpo técnico lee el down, la distancia y el reloj.',
+        },
+        base: {
+          name: 'Base',
+          hint: 'Sólida contra la carrera y el pase.',
+        },
+        blitz: {
+          name: 'Carga',
+          hint: 'Más capturas y carreras frenadas; se conceden más jugadas largas.',
+        },
+        zone: {
+          name: 'Zona',
+          hint: 'Quita los pases profundos y las jugadas largas; concede los cortos.',
+        },
+        prevent: {
+          name: 'Preventiva',
+          hint: 'Frena el pase largo; los avances cortos y las carreras salen fáciles.',
+        },
+      },
+      fourth: {
+        conservative: {
+          name: 'Conservador',
+          hint: 'Despeja y patea; se la juega solo si falta poco y está cerca.',
+        },
+        balanced: {
+          name: 'Equilibrado',
+          hint: 'Se la juega en yardas cortas pasada su yarda 40.',
+        },
+        aggressive: {
+          name: 'Agresivo',
+          hint: 'Se la juega a menudo, desde su yarda 30.',
+        },
+      },
+      tempo: {
+        auto: {
+          name: 'Decide el cuerpo técnico',
+          hint: 'Acelera si va perdiendo al final; frena con ventaja.',
+        },
+        hurry: {
+          name: 'Sin reunión',
+          hint: 'Saca rápido y lanza más; cansa a los jugadores.',
+        },
+        normal: {
+          name: 'Normal',
+          hint: 'Un ritmo constante.',
+        },
+        milk: {
+          name: 'Gastar el reloj',
+          hint: 'Agota el reloj de jugada y mantiene el balón por tierra.',
+        },
+      },
+      try: {
+        auto: {
+          name: 'Decide el cuerpo técnico',
+          hint: 'Patea, salvo que el marcador pida ir por dos.',
+        },
+        kick: {
+          name: 'Patear',
+          hint: 'Un punto del pateador.',
+        },
+        two: {
+          name: 'Ir por dos',
+          hint: 'Dos puntos en una jugada desde la yarda 3.',
+        },
+      },
+      timeouts: {
+        auto: {
+          name: 'Decide el cuerpo técnico',
+          hint: 'El cuerpo técnico para el reloj al final si va perdiendo.',
+        },
+        manual: {
+          name: 'Los pido yo',
+          hint: 'Solo tú pides los tiempos muertos.',
+        },
+      },
+      plays: {
+        runInside: {
+          name: 'Carrera por dentro',
+          hint: 'Yardas seguras por el centro.',
+        },
+        runOutside: {
+          name: 'Carrera por fuera',
+          hint: 'Más carreras largas, más pérdidas.',
+        },
+        shortPass: {
+          name: 'Pase corto',
+          hint: 'El pase más seguro.',
+        },
+        deepPass: {
+          name: 'Pase profundo',
+          hint: 'Una jugada larga o nada; la más arriesgada.',
+        },
+        playAction: {
+          name: 'Play-action',
+          hint: 'Finta de carrera y pase; mejor cuando la carrera funciona.',
+        },
+        screen: {
+          name: 'Pantalla',
+          hint: 'Pase corto tras los bloqueadores; ideal contra la carga.',
+        },
+      },
+    },
+    pos: {
+      QB: 'Quarterback',
+      RB: 'Corredor',
+      WR: 'Receptor abierto',
+      TE: 'Ala cerrada',
+      OL: 'Línea ofensiva',
+      DL: 'Línea defensiva',
+      LB: 'Apoyador',
+      CB: 'Esquinero',
+      S: 'Profundo',
+      K: 'Pateador',
+      P: 'Despejador',
+    },
+  },
+  field2d: {
+    aria: {
+      football: 'Campo de fútbol americano, visto desde arriba.',
+      soccer: 'Campo de fútbol, visto desde arriba.',
+      waiting: 'Aún no hay jugada.',
+    },
+    cell: {
+      down: 'Down',
+      ballOn: 'Balón en',
+      drive: 'Serie',
+    },
+    down1: '1.º',
+    down2: '2.º',
+    down3: '3.º',
+    down4: '4.º',
+    downDistance: '{{down}} y {{toGo}}',
+    downGoal: '{{down}} y gol',
+    kickoff: 'Patada de salida',
+    try: 'Punto extra',
+    possession: 'Balón de {{team}}',
+    ballOn: '{{team}} {{yard}}',
+    midfield: 'Medio campo',
+    drive: '{{plays}} jugadas, {{yards}} yd',
+    driveOne: '1 jugada, {{yards}} yd',
+    none: 'Ninguna aún',
+    chart: {
+      earlier: '+{{n}} jugadas antes',
+    },
+    legend: {
+      play: 'Carrera o pase',
+      loss: 'Pérdida de yardas',
+      kick: 'Patada',
+      turnover: 'Pérdida de balón',
+      score: 'Anotación',
+      penalty: 'Castigo',
+    },
+    result: {
+      gain: '+{{n}} yd',
+      loss: '−{{n}} yd',
+      noGain: 'Sin ganancia',
+      incomplete: 'Incompleto',
+      sack: 'Captura, −{{n}} yd',
+      interception: 'Intercepción',
+      fumble: 'Balón suelto',
+      turnover: 'Pérdida de balón',
+      downs: 'Pérdida en downs',
+      touchdown: 'Touchdown',
+      fieldGoal: 'Gol de campo',
+      good: 'Bueno',
+      noGood: 'Fallado',
+      safety: 'Safety',
+      touchback: 'Touchback',
+      punt: 'Despeje de {{n}} yd',
+      kick: 'Patada de {{n}} yd',
+      flag: 'Pañuelo',
+    },
+  },
 };

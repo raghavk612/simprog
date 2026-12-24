@@ -172,7 +172,7 @@
     "field2d.result.loss": "−{{n}} yd",
     "field2d.result.noGain": "Aucun gain",
     "field2d.result.incomplete": "Passe incomplète",
-    "field2d.result.sack": "Sack, −{{n}} yd",
+    "field2d.result.sack": "Sack du QB, −{{n}} yd",
     "field2d.result.interception": "Interception",
     "field2d.result.fumble": "Ballon échappé",
     "field2d.result.turnover": "Perte de balle",

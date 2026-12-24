@@ -2731,4 +2731,415 @@ export default {
     switched: '你现在执教{{sport}}。',
     dataFailed: '无法加载{{sport}}。你仍在执教{{current}}。',
   },
+  football: {
+    pbp: {
+      run: {
+        inside: {
+          1: '{{name}}中路冲球，推进{{yards}}码。',
+          2: '{{name}}接球后从内线推进{{yards}}码。',
+          3: '{{name}}硬闯防线，前进{{yards}}码。',
+        },
+        outside: {
+          1: '{{name}}外侧绕跑，推进{{yards}}码。',
+          2: '{{name}}绕过边路防守，拿下{{yards}}码。',
+          3: '{{name}}拉开到边路，前进{{yards}}码。',
+        },
+        none: {
+          1: '{{name}}在起球线被{{def}}拦下。',
+          2: '没有推进：{{def}}在起球线迎上{{name}}。',
+        },
+        loss: {
+          1: '{{name}}在线后被{{def}}放倒，损失{{yards}}码。',
+          2: '{{def}}突破防线拦住{{name}}，损失{{yards}}码。',
+        },
+      },
+      pass: {
+        short: {
+          1: '{{qb}}传给{{name}}，推进{{yards}}码。',
+          2: '{{qb}}短传{{name}}，前进{{yards}}码。',
+          3: '{{name}}接到{{qb}}的传球，拿下{{yards}}码。',
+        },
+        deep: {
+          1: '{{qb}}长传找到{{name}}，{{yards}}码！',
+          2: '长传！{{name}}接住{{qb}}的球，推进{{yards}}码。',
+          3: '{{qb}}选择长传，{{name}}稳稳接住，推进{{yards}}码。',
+        },
+        screen: {
+          1: '屏风短传给{{name}}，推进{{yards}}码。',
+          2: '{{qb}}把球轻送给{{name}}，前进{{yards}}码。',
+        },
+        none: {
+          1: '{{qb}}传给{{name}}，但{{def}}马上完成擒抱。',
+          2: '{{name}}接到球却寸步难行：{{def}}早已到位。',
+        },
+        loss: {
+          1: '{{qb}}传给{{name}}，但{{def}}将他放倒，损失{{yards}}码。',
+          2: '{{name}}在线后接球，被{{def}}当场拦下，损失{{yards}}码。',
+        },
+      },
+      incomplete: {
+        miss: {
+          1: '{{qb}}传向{{name}}，传球不到位。',
+          2: '传球失败。{{qb}}没能找到{{name}}。',
+          3: '{{qb}}传给{{name}}的球落在了草皮上。',
+        },
+        defended: {
+          1: '{{def}}破坏了传给{{name}}的球。',
+          2: '{{qb}}想找{{name}}，但球被{{def}}拍掉。',
+        },
+      },
+      sack: {
+        1: '擒杀！{{name}}放倒{{qb}}，损失{{yards}}码。',
+        2: '{{name}}追上{{qb}}，损失{{yards}}码。',
+        3: '{{qb}}被{{name}}擒杀，退后{{yards}}码。',
+      },
+      int: {
+        1: '抄截！{{name}}截下{{qb}}的传球。',
+        2: '{{name}}抢在接球手之前拿到球：抄截。',
+        3: '{{qb}}的传球被{{name}}抄截。',
+        td: {
+          1: '{{name}}抄截后一路回攻到底！达阵！',
+          2: '{{name}}抄截{{qb}}并回攻达阵！',
+        },
+      },
+      fumble: {
+        1: '掉球！{{name}}丢球，{{def}}抢到。',
+        2: '{{def}}拿到了球：{{name}}掉球了。',
+      },
+      punt: {
+        away: {
+          1: '{{name}}弃踢{{yards}}码。',
+          2: '{{name}}的弃踢飞出{{yards}}码。',
+        },
+        return: {
+          1: '{{name}}弃踢{{yards}}码，{{returner}}回攻{{ret}}码。',
+          2: '{{returner}}接下{{name}}的{{yards}}码弃踢，回攻{{ret}}码。',
+        },
+        downed: {
+          1: '{{name}}弃踢{{yards}}码，把球压在10码线内：无法回攻。',
+          2: '{{name}}的{{yards}}码弃踢在对方端区附近出界。',
+        },
+        touchback: {
+          1: '{{name}}的弃踢滚进端区：回阵。',
+          2: '回阵。{{name}}把球踢进了端区。',
+        },
+        td: {
+          1: '{{name}}接弃踢回攻{{yards}}码达阵！',
+          2: '达阵！{{name}}接弃踢一路冲到底。',
+        },
+      },
+      kickoff: {
+        return: {
+          1: '{{name}}接开球回攻{{yards}}码。',
+          2: '{{kicker}}开球，{{name}}回攻{{yards}}码。',
+          3: '{{name}}接到开球，推进{{yards}}码。',
+        },
+        touchback: {
+          1: '{{name}}把球踢进端区：回阵。',
+          2: '{{name}}的开球形成回阵。',
+        },
+        onside: {
+          1: '赌博踢！球被{{team}}拿到。',
+          2: '{{name}}尝试赌博踢，但{{team}}压住了球。',
+        },
+        recovered: {
+          1: '赌博踢成功，{{team}}夺回球权！',
+          2: '{{team}}抢回了自己的赌博踢！',
+        },
+        td: {
+          1: '{{name}}接开球回攻{{yards}}码达阵！',
+          2: '达阵！{{name}}接开球一路冲到底。',
+        },
+      },
+      fg: {
+        good: {
+          1: '{{name}}的{{yards}}码射门命中。',
+          2: '踢进了！{{name}}在{{yards}}码外命中。',
+          3: '{{name}}踢进一记{{yards}}码射门。',
+        },
+        miss: {
+          1: '{{name}}在{{yards}}码外射失。',
+          2: '没进。{{name}}的{{yards}}码射门偏出。',
+          3: '{{name}}的{{yards}}码射门没有命中。',
+        },
+      },
+      pat: {
+        good: {
+          1: '{{name}}踢进附加分。',
+          2: '{{name}}的附加分有效。',
+        },
+        miss: {
+          1: '{{name}}附加分射失。',
+          2: '没进：{{name}}的附加分踢偏了。',
+        },
+      },
+      two: {
+        good: {
+          1: '两分转换：{{name}}冲进去了！',
+          2: '{{name}}完成两分转换。',
+        },
+        fail: {
+          1: '两分转换：{{name}}在线前被拦下。',
+          2: '两分转换失败：{{name}}没能进入端区。',
+        },
+      },
+      td: {
+        run: {
+          1: '达阵！{{name}}从{{yards}}码外冲进端区。',
+          2: '{{name}}一记{{yards}}码冲球达阵！',
+          3: '{{name}}突破防线，{{yards}}码达阵。',
+        },
+        pass: {
+          1: '达阵！{{qb}}传给{{name}}，{{yards}}码。',
+          2: '{{name}}接到{{qb}}的{{yards}}码达阵传球！',
+          3: '{{qb}}在端区找到{{name}}：{{yards}}码达阵。',
+        },
+      },
+      safety: {
+        1: '安全分！{{def}}在端区内放倒{{name}}。',
+        2: '{{name}}在己方端区被{{def}}擒倒：安全分。',
+      },
+      kneel: {
+        1: '{{name}}单膝跪地。',
+        2: '{{name}}跪地耗时间。',
+      },
+      timeout: {
+        1: '{{team}}叫暂停，还剩{{left}}次。',
+        2: '{{team}}请求暂停（剩余{{left}}次）。',
+      },
+      period: {
+        quarter: {
+          1: '第{{n}}节结束。',
+          2: '第{{n}}节比赛到此结束。',
+        },
+        half: {
+          1: '中场休息。',
+          2: '上半场结束。',
+        },
+        final: {
+          1: '终场：{{home}}–{{away}}。',
+          2: '比赛结束：{{home}}–{{away}}。',
+        },
+        overtime: {
+          1: '常规时间战平：进入第{{n}}个加时。',
+          2: '比分仍然持平。第{{n}}个加时开始。',
+        },
+        overtimeAgain: {
+          1: '又一个加时后仍然战平：进入第{{n}}个加时。',
+          2: '依然无人打破僵局。第{{n}}个加时开始。',
+        },
+      },
+    },
+    why: {
+      blocking: '阻挡对防守前线',
+      runner: '跑卫对线卫',
+      protection: '进攻线对冲传',
+      passing: '四分卫对防传',
+      hands: '接球手对盯防者',
+      kicker: '踢球手的脚力',
+      blitz: '防守：突袭',
+      zone: '防守：区域',
+      prevent: '防守：防长传',
+      goalLine: '临近端区，空间狭小',
+      runGame: '假跑真传与跑球表现',
+      fit: '位置不合',
+      energy: '体能',
+      morale: '士气',
+      limit: '没有十拿九稳的事',
+    },
+    tactic: {
+      offense: {
+        balanced: {
+          name: '均衡',
+          hint: '跑球与传球各占一半。',
+        },
+        ground: {
+          name: '地面进攻',
+          hint: '多数档次跑球，并借此打假跑真传。',
+        },
+        air: {
+          name: '空中进攻',
+          hint: '多数档次打短传和屏风传球。',
+        },
+        vertical: {
+          name: '纵深进攻',
+          hint: '长传加假跑真传：推进更大，风险更高。',
+        },
+      },
+      defense: {
+        auto: {
+          name: '由协调员决定',
+          hint: '教练组根据档次、码数和时间来叫战术。',
+        },
+        base: {
+          name: '基本防守',
+          hint: '防跑防传都稳妥。',
+        },
+        blitz: {
+          name: '突袭',
+          hint: '擒杀更多、堵住跑球，但更容易被打出长码数。',
+        },
+        zone: {
+          name: '区域防守',
+          hint: '封住长传和长码数，放掉短传。',
+        },
+        prevent: {
+          name: '防长传',
+          hint: '专防长传，短码数和跑球则很容易得手。',
+        },
+      },
+      fourth: {
+        conservative: {
+          name: '保守',
+          hint: '以弃踢和射门为主，只有码数短且靠近端区才拼第四档。',
+        },
+        balanced: {
+          name: '均衡',
+          hint: '过了本方40码线后，短码数就拼第四档。',
+        },
+        aggressive: {
+          name: '激进',
+          hint: '从本方30码线起就经常拼第四档。',
+        },
+      },
+      tempo: {
+        auto: {
+          name: '由教练组决定',
+          hint: '末段落后就加快，领先就放慢。',
+        },
+        hurry: {
+          name: '快节奏',
+          hint: '快速开球、多传球，球员更累。',
+        },
+        normal: {
+          name: '正常节奏',
+          hint: '平稳的节奏。',
+        },
+        milk: {
+          name: '消耗时间',
+          hint: '用尽进攻计时，并以跑球为主。',
+        },
+      },
+      try: {
+        auto: {
+          name: '由教练组决定',
+          hint: '踢附加分，除非比分需要拼两分。',
+        },
+        kick: {
+          name: '踢附加分',
+          hint: '由踢球手拿1分。',
+        },
+        two: {
+          name: '拼两分',
+          hint: '在3码线打一档，争取2分。',
+        },
+      },
+      timeouts: {
+        auto: {
+          name: '由教练组决定',
+          hint: '末段落后时由教练组叫暂停停表。',
+        },
+        manual: {
+          name: '由我来叫',
+          hint: '只有你来叫暂停。',
+        },
+      },
+      plays: {
+        runInside: {
+          name: '中路跑球',
+          hint: '中路稳扎稳打。',
+        },
+        runOutside: {
+          name: '外侧跑球',
+          hint: '长跑更多，掉码也更多。',
+        },
+        shortPass: {
+          name: '短传',
+          hint: '最稳妥的传球。',
+        },
+        deepPass: {
+          name: '长传',
+          hint: '要么大幅推进，要么一无所获；风险最高。',
+        },
+        playAction: {
+          name: '假跑真传',
+          hint: '假装跑球再传球；跑球打得好时更有效。',
+        },
+        screen: {
+          name: '屏风传球',
+          hint: '在阻挡手身后的短传，对付突袭最有效。',
+        },
+      },
+    },
+    pos: {
+      QB: '四分卫',
+      RB: '跑卫',
+      WR: '外接手',
+      TE: '近端锋',
+      OL: '进攻线锋',
+      DL: '防守线锋',
+      LB: '线卫',
+      CB: '角卫',
+      S: '安全卫',
+      K: '踢球手',
+      P: '弃踢手',
+    },
+  },
+  field2d: {
+    aria: {
+      football: '橄榄球场俯视图。',
+      soccer: '足球场俯视图。',
+      waiting: '尚无进攻。',
+    },
+    cell: {
+      down: '档数',
+      ballOn: '球在',
+      drive: '本次进攻',
+    },
+    down1: '第1档',
+    down2: '第2档',
+    down3: '第3档',
+    down4: '第4档',
+    downDistance: '{{down}}，还需{{toGo}}码',
+    downGoal: '{{down}}，攻至达阵线',
+    kickoff: '开球',
+    try: '附加分',
+    possession: '{{team}}球权',
+    ballOn: '{{team}} {{yard}}码线',
+    midfield: '中场',
+    drive: '{{plays}}档进攻，{{yards}}码',
+    driveOne: '1档进攻，{{yards}}码',
+    none: '暂无',
+    chart: {
+      earlier: '之前+{{n}}档',
+    },
+    legend: {
+      play: '跑球或传球',
+      loss: '失码',
+      kick: '踢球',
+      turnover: '球权转换',
+      score: '得分',
+      penalty: '犯规',
+    },
+    result: {
+      gain: '+{{n}}码',
+      loss: '−{{n}}码',
+      noGain: '无推进',
+      incomplete: '传球未完成',
+      sack: '擒杀，−{{n}}码',
+      interception: '抄截',
+      fumble: '掉球',
+      turnover: '球权转换',
+      downs: '四档进攻未果',
+      touchdown: '达阵',
+      fieldGoal: '射门得分',
+      good: '踢进',
+      noGood: '未踢进',
+      safety: '安防',
+      touchback: '回阵',
+      punt: '弃踢{{n}}码',
+      kick: '踢出{{n}}码',
+      flag: '黄旗',
+    },
+  },
 };

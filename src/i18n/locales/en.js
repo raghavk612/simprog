@@ -2730,4 +2730,415 @@ export default {
     switched: 'You are coaching {{sport}} now.',
     dataFailed: '{{sport}} could not be loaded. You are still coaching {{current}}.',
   },
+  football: {
+    pbp: {
+      run: {
+        inside: {
+          1: '{{name}} runs up the middle: a gain of {{yards}}.',
+          2: '{{name}} takes the handoff inside for {{yards}}.',
+          3: '{{name}} pushes through the line, {{yards}}-yard gain.',
+        },
+        outside: {
+          1: '{{name}} sweeps outside: a gain of {{yards}}.',
+          2: '{{name}} turns the corner for {{yards}}.',
+          3: '{{name}} runs wide, {{yards}}-yard gain.',
+        },
+        none: {
+          1: '{{name}} is stopped at the line by {{def}}.',
+          2: 'No gain: {{def}} meets {{name}} at the line.',
+        },
+        loss: {
+          1: '{{name}} is dropped behind the line by {{def}}: a loss of {{yards}}.',
+          2: '{{def}} gets through and stops {{name}}, {{yards}}-yard loss.',
+        },
+      },
+      pass: {
+        short: {
+          1: '{{qb}} finds {{name}} for {{yards}}.',
+          2: '{{qb}} to {{name}}: a gain of {{yards}}.',
+          3: '{{name}} catches it from {{qb}}, {{yards}}-yard gain.',
+        },
+        deep: {
+          1: '{{qb}} throws deep to {{name}}: {{yards}} yards!',
+          2: 'Deep ball! {{name}} catches it from {{qb}}, {{yards}}-yard gain.',
+          3: '{{qb}} goes long and {{name}} has it: a gain of {{yards}}.',
+        },
+        screen: {
+          1: 'Screen to {{name}}: a gain of {{yards}}.',
+          2: '{{qb}} dumps it off to {{name}}, {{yards}}-yard gain.',
+        },
+        none: {
+          1: '{{qb}} finds {{name}}, but {{def}} makes the stop at once.',
+          2: '{{name}} catches it and goes nowhere: {{def}} is there.',
+        },
+        loss: {
+          1: '{{qb}} gets it to {{name}}, but {{def}} drops him for a loss of {{yards}}.',
+          2: '{{name}} catches it behind the line and {{def}} stops him there, {{yards}}-yard loss.',
+        },
+      },
+      incomplete: {
+        miss: {
+          1: '{{qb}} throws for {{name}}: incomplete.',
+          2: 'Incomplete. {{qb}} misses {{name}}.',
+          3: '{{qb}}’s pass to {{name}} falls to the turf.',
+        },
+        defended: {
+          1: '{{def}} breaks up the pass for {{name}}.',
+          2: '{{qb}} looks for {{name}}, but {{def}} knocks it away.',
+        },
+      },
+      sack: {
+        1: 'Sack! {{name}} brings down {{qb}}: a loss of {{yards}}.',
+        2: '{{name}} gets to {{qb}}, {{yards}}-yard loss.',
+        3: '{{qb}} is sacked by {{name}} for a loss of {{yards}}.',
+      },
+      int: {
+        1: 'Intercepted! {{name}} picks off {{qb}}.',
+        2: '{{name}} steps in front of the pass: interception.',
+        3: '{{qb}} is intercepted by {{name}}.',
+        td: {
+          1: 'Intercepted by {{name}}, and it goes all the way back! Touchdown!',
+          2: '{{name}} picks off {{qb}} and returns it for a touchdown!',
+        },
+      },
+      fumble: {
+        1: 'Fumble! {{name}} loses the ball and {{def}} recovers.',
+        2: '{{def}} comes up with the ball: {{name}} fumbled.',
+      },
+      punt: {
+        away: {
+          1: '{{name}} punts {{yards}} yards.',
+          2: '{{name}}’s punt goes {{yards}} yards.',
+        },
+        return: {
+          1: '{{name}} punts {{yards}} yards; {{returner}} brings it back {{ret}}.',
+          2: '{{returner}} returns {{name}}’s {{yards}}-yard punt for {{ret}}.',
+        },
+        downed: {
+          1: '{{name}} punts {{yards}} yards and pins it inside the 10: no return.',
+          2: '{{name}}’s {{yards}}-yard punt goes out of bounds deep in their end.',
+        },
+        touchback: {
+          1: '{{name}}’s punt rolls into the end zone: touchback.',
+          2: 'Touchback. {{name}} punts it into the end zone.',
+        },
+        td: {
+          1: '{{name}} returns the punt {{yards}} yards for a touchdown!',
+          2: 'Touchdown! {{name}} takes the punt all the way back.',
+        },
+      },
+      kickoff: {
+        return: {
+          1: '{{name}} returns the kickoff {{yards}} yards.',
+          2: '{{kicker}} kicks off; {{name}} brings it back {{yards}}.',
+          3: '{{name}} takes the kickoff and gains {{yards}}.',
+        },
+        touchback: {
+          1: '{{name}} kicks it into the end zone: touchback.',
+          2: 'Touchback on the kickoff by {{name}}.',
+        },
+        onside: {
+          1: 'Onside kick! {{team}} recover it.',
+          2: '{{name}} tries an onside kick, but {{team}} fall on it.',
+        },
+        recovered: {
+          1: 'Onside kick, and {{team}} get it back!',
+          2: '{{team}} recover their own onside kick!',
+        },
+        td: {
+          1: '{{name}} returns the kickoff {{yards}} yards for a touchdown!',
+          2: 'Touchdown! {{name}} takes the kickoff all the way.',
+        },
+      },
+      fg: {
+        good: {
+          1: '{{name}}’s {{yards}}-yard field goal is good.',
+          2: 'Good! {{name}} makes it from {{yards}} yards.',
+          3: '{{name}} kicks a {{yards}}-yard field goal.',
+        },
+        miss: {
+          1: '{{name}} misses from {{yards}} yards.',
+          2: 'No good. {{name}}’s {{yards}}-yard try goes wide.',
+          3: '{{name}}’s {{yards}}-yard field goal is no good.',
+        },
+      },
+      pat: {
+        good: {
+          1: '{{name}} adds the extra point.',
+          2: 'The extra point by {{name}} is good.',
+        },
+        miss: {
+          1: '{{name}} misses the extra point.',
+          2: 'No good: {{name}}’s extra point goes wide.',
+        },
+      },
+      two: {
+        good: {
+          1: 'Two-point try: {{name}} gets in!',
+          2: '{{name}} scores the two-point conversion.',
+        },
+        fail: {
+          1: 'Two-point try: {{name}} is stopped short.',
+          2: 'The two-point conversion fails: {{name}} is kept out.',
+        },
+      },
+      td: {
+        run: {
+          1: 'Touchdown! {{name}} runs it in from {{yards}} yards.',
+          2: '{{name}} scores on a {{yards}}-yard run!',
+          3: '{{name}} breaks through for a {{yards}}-yard touchdown.',
+        },
+        pass: {
+          1: 'Touchdown! {{qb}} to {{name}} for {{yards}} yards.',
+          2: '{{name}} catches a {{yards}}-yard touchdown pass from {{qb}}!',
+          3: '{{qb}} finds {{name}} in the end zone: a {{yards}}-yard touchdown.',
+        },
+      },
+      safety: {
+        1: 'Safety! {{def}} tackles {{name}} in the end zone.',
+        2: '{{name}} is brought down in the end zone by {{def}}: safety.',
+      },
+      kneel: {
+        1: '{{name}} takes a knee.',
+        2: '{{name}} kneels to run the clock.',
+      },
+      timeout: {
+        1: 'Timeout, {{team}}. {{left}} left.',
+        2: '{{team}} call a timeout ({{left}} left).',
+      },
+      period: {
+        quarter: {
+          1: 'End of quarter {{n}}.',
+          2: 'That is the end of quarter {{n}}.',
+        },
+        half: {
+          1: 'Halftime.',
+          2: 'The first half is over.',
+        },
+        final: {
+          1: 'Final: {{home}}–{{away}}.',
+          2: 'The game is over: {{home}}–{{away}}.',
+        },
+        overtime: {
+          1: 'Tied after regulation: overtime {{n}}.',
+          2: 'Still level. Overtime period {{n}}.',
+        },
+        overtimeAgain: {
+          1: 'Still tied after another overtime: on to overtime {{n}}.',
+          2: 'Nobody breaks the tie. Overtime period {{n}} begins.',
+        },
+      },
+    },
+    why: {
+      blocking: 'Blockers v. the defensive front',
+      runner: 'Runner v. the linebackers',
+      protection: 'Line v. the pass rush',
+      passing: 'Quarterback v. the coverage',
+      hands: 'Receiver v. the defender',
+      kicker: 'The kicker’s leg',
+      blitz: 'Defense: blitz',
+      zone: 'Defense: zone',
+      prevent: 'Defense: prevent',
+      goalLine: 'Little room near the goal line',
+      runGame: 'Play-action and the run game',
+      fit: 'Out of position',
+      energy: 'Energy',
+      morale: 'Morale',
+      limit: 'Nothing is ever certain',
+    },
+    tactic: {
+      offense: {
+        balanced: {
+          name: 'Balanced',
+          hint: 'Runs and passes in even measure.',
+        },
+        ground: {
+          name: 'Ground game',
+          hint: 'Runs on most downs, with play-action off them.',
+        },
+        air: {
+          name: 'Air attack',
+          hint: 'Short passes and screens on most downs.',
+        },
+        vertical: {
+          name: 'Vertical',
+          hint: 'Deep passes and play-action: bigger gains, more risk.',
+        },
+      },
+      defense: {
+        auto: {
+          name: 'Coordinator’s call',
+          hint: 'The staff read the down, the distance and the clock.',
+        },
+        base: {
+          name: 'Base',
+          hint: 'Sound against both the run and the pass.',
+        },
+        blitz: {
+          name: 'Blitz',
+          hint: 'More sacks and stuffed runs; more long gains allowed.',
+        },
+        zone: {
+          name: 'Zone',
+          hint: 'Takes away deep passes and long gains; gives up short ones.',
+        },
+        prevent: {
+          name: 'Prevent',
+          hint: 'Stops the long pass; short gains and runs come easily.',
+        },
+      },
+      fourth: {
+        conservative: {
+          name: 'Conservative',
+          hint: 'Punts and kicks; goes for it only when it is short and close.',
+        },
+        balanced: {
+          name: 'Balanced',
+          hint: 'Goes for it on short yardage past its own 40.',
+        },
+        aggressive: {
+          name: 'Aggressive',
+          hint: 'Goes for it often, from its own 30 on.',
+        },
+      },
+      tempo: {
+        auto: {
+          name: 'Staff’s call',
+          hint: 'Hurries when behind late; slows down with a lead.',
+        },
+        hurry: {
+          name: 'Hurry-up',
+          hint: 'Snaps quickly and throws more; tires the players.',
+        },
+        normal: {
+          name: 'Normal',
+          hint: 'A steady pace.',
+        },
+        milk: {
+          name: 'Run the clock',
+          hint: 'Uses the whole play clock and keeps the ball on the ground.',
+        },
+      },
+      try: {
+        auto: {
+          name: 'Staff’s call',
+          hint: 'Kicks, unless the score asks for two.',
+        },
+        kick: {
+          name: 'Kick',
+          hint: 'One point from the kicker.',
+        },
+        two: {
+          name: 'Go for two',
+          hint: 'Two points from one play at the 3.',
+        },
+      },
+      timeouts: {
+        auto: {
+          name: 'Staff’s call',
+          hint: 'The staff stop the clock late when behind.',
+        },
+        manual: {
+          name: 'Mine to call',
+          hint: 'Only you call timeouts.',
+        },
+      },
+      plays: {
+        runInside: {
+          name: 'Run inside',
+          hint: 'Steady yards up the middle.',
+        },
+        runOutside: {
+          name: 'Run outside',
+          hint: 'More long runs, more losses.',
+        },
+        shortPass: {
+          name: 'Short pass',
+          hint: 'The safest throw.',
+        },
+        deepPass: {
+          name: 'Deep pass',
+          hint: 'A long gain or nothing; the riskiest call.',
+        },
+        playAction: {
+          name: 'Play-action',
+          hint: 'Fake the run, throw behind it; better when the run works.',
+        },
+        screen: {
+          name: 'Screen',
+          hint: 'A short throw behind blockers; best against the blitz.',
+        },
+      },
+    },
+    pos: {
+      QB: 'Quarterback',
+      RB: 'Running back',
+      WR: 'Wide receiver',
+      TE: 'Tight end',
+      OL: 'Offensive line',
+      DL: 'Defensive line',
+      LB: 'Linebacker',
+      CB: 'Cornerback',
+      S: 'Safety',
+      K: 'Kicker',
+      P: 'Punter',
+    },
+  },
+  field2d: {
+    aria: {
+      football: 'Football field, seen from above.',
+      soccer: 'Soccer pitch, seen from above.',
+      waiting: 'No play yet.',
+    },
+    cell: {
+      down: 'Down',
+      ballOn: 'Ball on',
+      drive: 'Drive',
+    },
+    down1: '1st',
+    down2: '2nd',
+    down3: '3rd',
+    down4: '4th',
+    downDistance: '{{down}} & {{toGo}}',
+    downGoal: '{{down}} & goal',
+    kickoff: 'Kickoff',
+    try: 'Extra point',
+    possession: '{{team}} ball',
+    ballOn: '{{team}} {{yard}}',
+    midfield: 'Midfield',
+    drive: '{{plays}} plays, {{yards}} yd',
+    driveOne: '1 play, {{yards}} yd',
+    none: 'None yet',
+    chart: {
+      earlier: '+{{n}} earlier',
+    },
+    legend: {
+      play: 'Run or pass',
+      loss: 'Loss',
+      kick: 'Kick',
+      turnover: 'Turnover',
+      score: 'Score',
+      penalty: 'Penalty',
+    },
+    result: {
+      gain: '+{{n}} yd',
+      loss: '−{{n}} yd',
+      noGain: 'No gain',
+      incomplete: 'Incomplete',
+      sack: 'Sack, −{{n}} yd',
+      interception: 'Interception',
+      fumble: 'Fumble',
+      turnover: 'Turnover',
+      downs: 'Turnover on downs',
+      touchdown: 'Touchdown',
+      fieldGoal: 'Field goal',
+      good: 'Good',
+      noGood: 'No good',
+      safety: 'Safety',
+      touchback: 'Touchback',
+      punt: '{{n}}-yd punt',
+      kick: '{{n}}-yd kick',
+      flag: 'Flag',
+    },
+  },
 };
