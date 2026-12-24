@@ -351,6 +351,12 @@
   text-align: end;
   white-space: nowrap;
 }
+/* A figure column's label ends where its figures end: the header's button is a flex row, which text-align does not
+   move, so it is packed to the end, and its sort arrow stands before the label rather than after it. */
+.ss-table th.ss-num .sort-btn {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+}
 .ss-table .ss-zero {
   color: var(--ink-3);
 }

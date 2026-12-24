@@ -329,6 +329,38 @@ export const scenarios = [
     { viewport: PHONE, touch: true },
   ),
   football(
+    'sport screens: Full stats’ column labels end where the figures under them end',
+    async (page, h) => {
+      await enter(page);
+      await h.open('roster');
+      await page.click('#app [data-action="roster-full"]');
+      const off = await page.evaluate(() => {
+        const right = node => {
+          const r = document.createRange();
+          r.selectNodeContents(node);
+          return r.getBoundingClientRect().right;
+        };
+        const heads = [...document.querySelectorAll('#app .ss-table thead tr:not(.ss-groups) th')],
+          row = document.querySelector('#app .ss-table tbody tr');
+        return heads
+          .map((th, i) => ({ th, td: row.children[i] }))
+          .filter(x => x.th.classList.contains('ss-num'))
+          .map(x => ({
+            key: x.th.querySelector('.sort-btn').dataset.key,
+            gap: right(x.td) - right(x.th.querySelector('.sort-btn').firstChild),
+          }));
+      });
+      const worst = off.reduce((a, b) => (Math.abs(b.gap) > Math.abs(a.gap) ? b : a));
+      h.log(
+        `${off.length} figure columns; the widest gap between a label's end and its figures': ${worst.key} ${worst.gap.toFixed(1)}px`,
+      );
+      h.check(
+        off.length > 10 && off.every(x => Math.abs(x.gap) <= 2),
+        `labels and figures do not end together: ${JSON.stringify(off.filter(x => Math.abs(x.gap) > 2))}`,
+      );
+    },
+  ),
+  football(
     'sport screens: a phone shows the chart, the stat sheet and Prep without widening the page',
     async (page, h) => {
       await enter(page);
