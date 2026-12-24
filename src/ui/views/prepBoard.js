@@ -15,10 +15,9 @@ import {
 import { readyFigures } from '../pageHead.js';
 import { energyLevel } from '../../teamLabels.js';
 import { packPreview, ghostClip } from '../preview.js';
-import { drawing } from '../drawings/index.js';
 import { esc, html } from '../html.js';
 import { otherSport, practiceOf, sessionWords, nameKey } from '../../sports/screens.js';
-import { sessionArt } from './sportArt.js';
+import { artFor } from './sportArt.js';
 
 const TOTALS = ['skill', 'morale', 'chem', 'gpa', 'tokens', 'fans']; // the meters beside the energy, in this order
 const FIGURES = ['energy', ...TOTALS]; // and Week complete's chips
@@ -177,7 +176,7 @@ function dayHtml(d, s) {
         : '';
   const body = d.key
     ? html`
-        ${sessionArt(s, d.key) || drawing('sessions', d.key)}<span class="ka-scrim" aria-hidden="true"></span>
+        ${artFor(s, 'sessions', d.key)}<span class="ka-scrim" aria-hidden="true"></span>
         ${label}<b class="pb-day-t">${name}</b>
         ${d.state === 'ran' ? `<span class="pb-day-s">${TICK}${t('flow.doneBadge')}</span>` : ''}
         ${take ? `<span class="pb-x" aria-hidden="true">${CROSS}</span>` : ''}`
@@ -218,7 +217,7 @@ function cardHtml(x, { opp, locked, energyAfter, s }) {
       <button class="pb-card" data-action="plan-toggle" data-plan="${x.key}" aria-pressed="${on}"
         ${locked || no ? ' aria-disabled="true"' : ''} aria-keyshortcuts="${x.n}" style="--ses:var(--ses-${x.key})"
         ${preview ? ` data-pv-src="${esc(preview)}"` : ''}>
-        <span class="pb-art">${sessionArt(s, x.key) || drawing('sessions', x.key)}<span class="pb-key" aria-hidden="true">${x.n}</span></span>
+        <span class="pb-art">${artFor(s, 'sessions', x.key)}<span class="pb-key" aria-hidden="true">${x.n}</span></span>
         <span class="pb-body">
           <span class="pb-text">
             <b class="pb-name">${sessionName(x.key, s)}</b>

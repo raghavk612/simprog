@@ -10,6 +10,7 @@ import { NAV, HUBS } from '../nav.js';
 import { esc, html } from '../html.js';
 import { panelHtml } from './panel.js';
 import { shownPages } from '../../sports/screens.js';
+import { sportArt } from './sportArt.js';
 
 const HOME = 'hub';
 const MOVES = BASIC_MOVES.length + Object.values(SKILL_TREE).flat().length; // every move there is to know
@@ -80,6 +81,7 @@ export function sectionHubHtml(s, group, ctx = {}) {
     panelHtml({
       group,
       art: ['pages', pageArt(p.view)],
+      picture: sportArt(s, 'pages', pageArt(p.view)), // another sport's: none where the drawing is basketball's
       title: t(`nav.${p.view}`),
       line: p.line,
       icon: ctx.icons?.[group] ?? '',

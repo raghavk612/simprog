@@ -5,6 +5,7 @@
 import { RULES } from './rules.js';
 import { ATTRS, ROLE_WEIGHTS, OFFENSE, DEFENSE, rated } from './players.js';
 import { SPEC, depthChart, kangsTeam } from './season.js';
+import { art } from './art.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const round1 = n => Math.round(n * 10) / 10;
@@ -263,7 +264,9 @@ export const screens = {
   stats: { first: ['gp', 'pts'], groups: TABLE, lower: ['int'], stat: statOf, leaders },
   practice: { sessions: SESSIONS, drills: false, named: ['shooting', 'defense'] },
   awards,
-  /* Pages basketball has and football does not, each with the reason it gives (a locale key under sportScreens). */
+  /* The panels' and Prep's pictures: football's own, and the shared drawings that fit it (./art.js). */
+  art,
+  /* Pages basketball has and football does not, each with the reason it gives (<names>.hidden.<reason>). */
   hidden: { skills: 'noSkills', locker: 'noJerseys' },
   lessons: false,
   /* A past game's dialog (the Journal's): the two teams' lines head to head, read from a result's `stats`. */

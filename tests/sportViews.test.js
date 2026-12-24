@@ -22,7 +22,9 @@ import { stripHtml, trailHtml } from '../src/ui/views/journal.js';
 import { headModel, headChips } from '../src/ui/pageHead.js';
 import { standingsRows } from '../src/ui/lists.js';
 import { breakFoot, nowText, nextStepKey } from '../src/ui/nav.js';
-import { homePanels } from '../src/ui/views/hub.js';
+import { homePanels, homeHtml } from '../src/ui/views/hub.js';
+import { sectionHubHtml } from '../src/ui/views/sectionHub.js';
+import { sportArt } from '../src/ui/views/sportArt.js';
 import { tickerModel } from '../src/ui/views/ticker.js';
 import { scoreValues } from '../src/ui/navMotion.js';
 import { recordText, recordParams } from '../src/ui/record.js';
@@ -299,6 +301,45 @@ test('Tryouts: a position’s own attributes and the lower-rated side, never bas
   assert.match(needs, /Lower-rated side/);
   assert.match(needs, /Offense|Defense/);
   assert.match(needsHtml(hoops.mid), /Lowest rating of your five/);
+});
+
+test('Home, the hubs and Prep draw no basketball picture for football: its own, a shared one that fits, or none', () => {
+  const drawn = html => [...html.matchAll(/ka-key-(\w+)-(\w+)/g)].map(m => `${m[1]}.${m[2]}`);
+  // Home: only the Season panel's trophy fits every sport; the court, the jerseys and the ball rack are basketball's
+  assert.deepEqual(drawn(homeHtml(football.mid)), ['sections.season']);
+  assert.deepEqual(drawn(homeHtml(hoops.mid)), [
+    'sections.week',
+    'sections.team',
+    'sections.season',
+    'sections.shop',
+  ]);
+  assert.equal(count(homeHtml(football.mid), 'class="gp-panel'), 4, 'the four panels stay, with their scrim');
+  // the hubs: the Locker room and Gear are basketball's pictures
+  assert.deepEqual(drawn(sectionHubHtml(football.mid, 'team')), ['pages.roster']);
+  assert.deepEqual(drawn(sectionHubHtml(football.mid, 'season')), [
+    'pages.journal',
+    'pages.bracket',
+    'pages.standings',
+    'pages.data',
+  ]);
+  assert.deepEqual(drawn(sectionHubHtml(football.mid, 'shop')), ['pages.tryouts', 'pages.staff']);
+  assert.deepEqual(drawn(sectionHubHtml(hoops.mid, 'team')), ['pages.roster', 'pages.locker']);
+  // Prep: football's own chalkboards for its two named sessions, the shared recovery and dinner, nothing for the
+  // clinic's hoop, the film's court or the study hall's ball
+  const s = structuredClone(football.mid);
+  s.press = { week: s.week, questions: [], done: true };
+  const board = boardHtml(s, ['fundraise', 'recovery', 'shooting'], { opp: 'Woodinville' });
+  assert.deepEqual([...new Set(drawn(board))].sort(), ['sessions.bond', 'sessions.recovery']);
+  assert.equal(count(board, 'class="ka-art sa-art"'), 3, 'the two cards and the day football draws itself');
+  assert.equal(new Set(drawn(boardHtml(hoops.mid, [null, null, null], { opp: 'X' }))).size, 8);
+  for (const [kind, key] of [
+    ['sections', 'week'],
+    ['pages', 'locker'],
+    ['sessions', 'film'],
+  ])
+    assert.equal(sportArt(s, kind, key), '', `${kind}.${key} has no picture`);
+  assert.equal(sportArt(s, 'sections', 'season'), null, 'the shared trophy');
+  assert.equal(sportArt(hoops.mid, 'sections', 'week'), null, 'basketball’s own drawings');
 });
 
 test('the hubs, the break and the page header leave out what football does not have', () => {

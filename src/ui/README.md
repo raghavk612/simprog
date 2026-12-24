@@ -124,7 +124,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/sportStats.js`  | another sport's Full stats table and season leaders; no DOM                        |
 | `views/sportProfile.js` | another sport's position, Attributes card, figures and card stats; no DOM          |
 | `views/sportResult.js` | another sport's past game in the result dialog; no DOM                             |
-| `views/sportArt.js`    | a sport's own picture for a practice session it names; no DOM                      |
+| `views/sportArt.js`    | a panel's or Prep card's picture for the save's sport (`sportArt`, `artFor`); no DOM |
 | `record.js`            | the coached team's record as every line writes it, W–L or W–L–T (`recordText`)      |
 | `field2d/`             | the 2D field view of the new sports (`docs/multisport/field2d.md`)                 |
 

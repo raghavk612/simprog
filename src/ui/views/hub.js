@@ -12,6 +12,7 @@ import { esc, html } from '../html.js';
 import { nextGameModel, nextGameStripHtml } from './nextGame.js';
 import { panelHtml, sentence } from './panel.js';
 import { recordText } from '../record.js';
+import { sportArt } from './sportArt.js';
 
 const GROUPS = Object.keys(NAV);
 const PREP_STEPS = ['practice', 'scout']; // scouting is one of the week's prep days
@@ -106,6 +107,7 @@ export function homeHtml(s, ctx = {}) {
     panelHtml({
       group: p.group,
       art: ['sections', p.group],
+      picture: sportArt(s, 'sections', p.group), // another sport's: none where the drawing is basketball's
       title: t(`nav.groups.${p.group}`),
       line: p.line,
       icon: ctx.icons?.[p.group] ?? '',

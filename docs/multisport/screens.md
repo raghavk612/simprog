@@ -30,6 +30,7 @@ register('football', { ...season, ...screens, stats: { ...season.stats, ...scree
 | `stats.leaders(s)` | the Standings' leaders: `[{ stat, id, value }]`, `id` null while nobody has any | six totals |
 | `practice.sessions`, `.drills`, `.named` | Prep's sessions in order (keys of `prepPlan.js PREP`), whether one is earned in a drill, and the ones named in the sport's own words | no 1v1; `false`; the two skill sessions |
 | `awards(s)` | the report card's awards: `[{ key, id, value }]` | MVP, defensive player, most improved, players of the game |
+| `art.own`, `art.shared` | the drawn panels' and Prep's pictures: the sport's own (`{ [kind]: { [key]: svg } }`, drawings' kinds and keys) and which shared drawings fit it (`{ [kind]: [key] }`); any other shows no picture, only its plate's scrim and gradient | the two named sessions' chalkboards; the trophy, player cards, playbook, bracket, chart, data desk, tryouts, staff, a stretch, a team dinner (`src/sports/football/art.js`) |
 | `hidden` | pages the sport has not: `{ [route]: reason }`, the reason a key under `<names>.hidden` | the skill tree, the jerseys |
 | `lessons` | `false`: no assistant coach's lessons, no Lessons tab in Help, no question about them on the start form | `false` |
 | `noTrophies` | basketball's trophies the sport cannot earn | perfect drill, full strength |
@@ -54,7 +55,7 @@ Basketball's entry carries the few facts its pages share with the others, as the
 | Tryouts | `ui/views/tryouts.js` `tryoutCards`, `needsHtml`; `ui/screens/breaks.js` `recruit` | the position's two key attributes; the lower-rated side; the roster's own most |
 | Standings | `ui/lists.js` `standingsRows` (a table with ties), `ui/views/standings.js` (the T column, a tie's dot, `trophyModel`), `ui/screens/standings.js` | `sportStats.js` `sportLeadersHtml` |
 | Prep | `ui/views/prepBoard.js` (the sessions, their names and art, the key hints, the note), `ui/screens/prep.js` `nextDrill` (a session without a drill is run as it is), `narrative.js` `logText(entry, s)` | `ui/views/sportArt.js` |
-| Hubs, breaks, hidden pages | `ui/nav.js` `breakFoot`, `ui/views/sectionHub.js`, `ui/screens/breaks.js` `skillsView`, `ui/screens/locker.js` `locker` | `breaks.js` `hiddenPage`: the header (way back, way forward) and the reason |
+| Home, hubs, breaks, hidden pages | `ui/nav.js` `breakFoot`, `ui/views/hub.js` and `ui/views/sectionHub.js` (a panel's `picture`: `ui/views/sportArt.js` `sportArt`), `ui/screens/breaks.js` `skillsView`, `ui/screens/locker.js` `locker` | `breaks.js` `hiddenPage`: the header (way back, way forward) and the reason |
 | Lessons | `ui/tutorial.js` `coachTick`, `ui/handbook.js` (no Lessons tab; a line that the guide is basketball's), `ui/screens/landing.js` (the start form's question, flagged as the title's hook) | |
 | Journal | `ui/screens/season.js` `reportOf` (the sport's report, awards and words), `ui/seasonModel.js` (no game plan plate; sessions in the sport's words; `replay: false` on a past game's tile, row and the rail's last result, whose buttons say "Result": `ui/views/gameTile.js` `openWord`), `ui/screens/results.js` `result` | `ui/views/sportResult.js`: the score, the player of the game's own line, the keys panel with the sport's rows, the key moments |
 | Overview, Prep's plate | `ui/views/gradeWatch.js` (the sport's minimum), `ui/pageHead.js` (the rating the opponent plays at; no basketball render) | |
@@ -89,7 +90,9 @@ chart, hidden, help) is football's, and a sport that plugs in brings the same bl
 
 ## What is left
 
-- The hubs' and Home's drawn panels, the Locker room's and Staff's rooms and Gear's items are basketball's art.
+- Home's and the hubs' panels and Prep's cards show football's own picture, a shared one with nothing of basketball
+  in it, or none (`art`); football has no art of its own for the panels yet. The Locker room's and Staff's rooms,
+  Staff's cards and Gear's items are still basketball's art.
 - Help's guide is basketball's (it says so for another sport); the title's Judge demo plate stays and says the demo
   is a basketball season.
 - The depth chart is drawn by the sport (the best who may play); a coach cannot pin a player to a slot yet. The
