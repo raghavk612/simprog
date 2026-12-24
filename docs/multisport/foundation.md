@@ -1,0 +1,156 @@
+# How a new sport plugs in (football is the worked example)
+
+Basketball is untouched: its save has no `sport` field and its code is called, never changed. A new sport is five
+things: a registry entry, a season built by the shared season layer, the sport's own adapters over its match engine,
+its pages, and its strings. Soccer adds the same five under `src/sports/soccer/`.
+
+| What | Where | Football's |
+| --- | --- | --- |
+| The registry: id, label, save key, data file (fixed), and what a sport registers | `src/sports/index.js` | `kangs-football-season-v1`, `data/football.json` |
+| The season layer the new sports share (no DOM) | `src/sports/season.js` | |
+| The sport's season: roster, engine team, match adapters, its part of the validator (no DOM) | `src/sports/<sport>/season.js` | `src/sports/football/season.js` |
+| Registering the season layer (no DOM; node's tests import it) | `src/sports/register.js` | `register('football', { ready: true, ... })` |
+| Registering pages and their buttons (needs the page) | `src/sports/pages.js` | `pages: { game }`, `actions` |
+| Strings, in `scripts/i18n-set.mjs` format | `src/sports/season.strings.json`, `src/sports/<sport>/…/strings.json` | |
+| Tests | `tests/seasonShared.test.js`, `tests/<sport>Season.test.js` | `tests/footballSeason.test.js` |
+
+## 1. The registry
+
+`register(id, impl)` (`src/sports/index.js`) fills in a placeholder; `saveKey`, `dataUrl`, `id`, `labelKey` and `icon`
+cannot be changed. Calling it again merges (`register.js` gives the season layer, `pages.js` adds the pages). What
+football registers:
+
+```js
+// src/sports/register.js (no DOM)
+register('football', { ready: true, createGame, validSave, match, positions, stats, bracket, reportCard });
+// src/sports/pages.js (the page's modules)
+register('football', { pages: { game }, actions: { 'sport-play-game': () => playGame() } });
+```
+
+- `ready: true` makes the picker offer the sport. `register.js` must have run before `currentSport()` is first read:
+  `src/main.js` imports it first of all, and `src/ui/store.js` imports it too (its `saveKey` is read as it loads).
+- `createGame(data, name, difficulty, seed)` and `validSave(save)`: the title's start form and the store call them
+  through the registry (`src/ui/screens/landing.js`, `src/sports/saves.js`).
+- `match: { start(s), finish(s), team(s) }`: the seam with the live game page (`docs/multisport/season-api.md`).
+- `pages: { <route>: () => html }` is drawn in place of the shared page of that route (`src/ui/shell.js`).
+- `actions: { <data-action>: el => … }` are run as season actions (`src/ui/actions.js` `runAction`: the save, the redraw
+  and the click sound come with it; return `false` to skip them). The shared `ACTIONS` and `SEASON_ACTIONS` win a name.
+- `positions`, `stats: { player: [keys], pointsOf(line) }`, `bracket(s)`, `reportCard(s)`: for the sport-aware pages.
+
+## 2. The shared season layer (`src/sports/season.js`)
+
+The sport hands it a **spec** (football's is `SPEC` in `src/sports/football/season.js`):
+
+```js
+{ id, minPlayers, rosterMax, forfeitScore: { us, them }, blowout, gameEnergy, injury: { base, tired, weeks }, statKeys,
+  roster(level, seed), prospects(level, seed, roster), extras(s), refresh(s),
+  validPlayer(p), validExtras(s), validMatch(match, s), validResult(r), validLast(lastGame) }
+```
+
+| Function | What it does |
+| --- | --- |
+| `createSeason(spec, data, name, difficulty, seed)` | the save: basketball's fields with basketball's starting values, the level's real games from the data file, four generated playoff rounds, the spec's roster and six prospects, the spec's `extras`, the goals |
+| `beginGame(s, spec)` | the week's kickoff, as `engine.js` `startMatch`: refusals, the break ends, the press room's cost, `nextMods`; returns `{ game, opp, home, kangs, rating, seed, playoff }` or `{ forfeit }` |
+| `settleGame(s, spec, game)` | a finished game: the result, W/L/T, the league's week, income, fans, players' games, points, totals, energy, GPA, injuries, morale, the captain, the log; then `engine.js` `closeWeek` |
+| `forfeitGame(s, spec, short)` | fewer than `minPlayers` may play: a loss by `forfeitScore`, no dice |
+| `shortRoster`, `nextOpponent`, `matchRating` | who may play; the next game's row and rating; the rating used on the field |
+| `bracket(s)`, `reportCard(s)` | `engine.js` `runBracket` with round ids and name keys; `seasonReport` with the ties |
+| `validSeason(s, spec)` | the validator: `sport === spec.id`, every shared field in range, then the spec's parts |
+
+Rules that hold for every sport on it:
+
+- **The save** has `sport`, `version: 1`, `ties`, `lastGame` and the spec's extras on top of basketball's fields
+  (`coach, difficulty, seed, seed0, week, tokens, fans, chemistry, actions, wins, losses, assistant, kit, trim, finished,
+  champion, scouted, conversation, results, level, standings, log, ripples, match, players, pool, schedule, opponents,
+  sourceChecked, refPpg, goals`). A player has basketball's shared fields (`id` an integer, `name, originalName, number,
+  position, year, height, skill, skill0, energy, morale, gpa, injury, starter, minutes: 0, points, games`), `stats` (season
+  totals by `statKeys`) and whatever the sport's roster gives (`pos`, `attrs`).
+- **A result is told from the Kangs' side**, as basketball's is: `home` is the Kangs' score, `away` the opponent's,
+  `won`, `tied`, `week`, plus `box` (points by player id), `budget`, `pog`, and the sport's `extra`.
+- **The shared coaching rules are basketball's functions**, called on the same fields: `train`, `talk`, `scout`, `hire`,
+  `buyUpgrade`, `buyGear`, `setCaptain`, `endBreak`, the press room and the inbox. Film study (`s.scouted`) takes 1 rating
+  point off the opponent; the one-game `nextMods` `offense` and `defense` take half a point a step.
+- **The playoffs are the schedule's last four games**, because `engine.js` `seasonPlan` makes the last four the
+  elimination run and sets the qualifying gate (46 % of the games before it). They are generated rows
+  (`generated: true`, `round: 'round16' | 'quarter' | 'semi' | 'final'`, `type: 'Postseason'`), a week apart after the
+  real schedule, against schools already on it. Football: C Team 9 + 4, JV 6 + 4, Varsity 10 + 4 (its real week-10
+  game is the last before the bracket).
+- **Randomness** is `engine.js` `random(s)` on the save's seed: once per kickoff (the match's seed is the state after
+  it) and once per player who played (injuries, in roster order). Nothing else draws.
+
+`engine.js` changed in two ways only: `closeWeek`, `updateStandings`, `weekMarks`, `WIN_MORALE`, `LOSS_MORALE` and
+`BENCH_REST` are exported, and three functions return at once for a save whose `sport` is set and not basketball (below).
+
+## 3. The sport's own season (`src/sports/<sport>/season.js`)
+
+- `roster(level, seed)` and `prospects(level, seed, roster)`: fictional, deterministic, positions from the engine's
+  `RULES`. Football's come from the engine's `makeOpponent`, at a starting rating per level (`LEVEL`: C Team 72, JV 62,
+  Varsity 50).
+- The Kangs as an engine team (`kangsTeam(s, side)`): everyone `engine.js` `eligible` allows, each attribute moved by
+  what the player's `skill` (with gear) has gained since `skill0`, energy with gear, morale carrying team chemistry.
+- `refresh(s)`: the derived fields, redrawn at kickoff and after every result. Football keeps
+  `s.depth = { off, def, k, p, kr }` (player ids by slot; `null` under eleven) and sets `starter` from it; between two
+  refreshes it can name a player released since, and `depthChart(s)` draws it fresh. It also gives a player the shared
+  layer added (an inbox walk-on, `engine.js` `addWalkOn`) a position and attributes. `s.tactics` is the standing plan
+  (`STANDING_PLAN`).
+- `match.start(s)`: `refresh`, `beginGame`, the opponent from `makeOpponent(name, rating, s.seed0)`, `createMatch`, then
+  `s.match = { m, game, opp, home, kangs, rating }`. Returns nothing; on a forfeit it returns the forfeit's result, leaves
+  `s.match` null and sets `s.lastGame = { week, opp, forfeit, won: false }`.
+- `match.finish(s)`: needs `isOver(s.match.m)`; `settleGame`, then
+  `s.lastGame = { week, opp, home, kangs, won, score: { us, them }, overtime, final, drives, wp, pog, budget }`, where
+  `final` is the engine's `result(m)` (engine sides), `drives` is `[{ n, side, from, plays, yards, pts, end }]` and `wp`
+  is `[{ n, period, sec, wp }]`, the Kangs' win probability after every event. Returns it.
+- `match.team(s)`: `kangsTeam(s)`, with `rating` (null under eleven).
+- The validator's parts check everything `step(m)` reads, so a damaged save is refused on load, never mid-game.
+
+## 4. Pages
+
+A page is a function returning HTML from `state` (`src/ui/README.md`). Football's only page so far is the placeholder
+game day, `src/sports/football/ui/placeholder.js`: the opponent, one purple button (`sport-play-game`: `match.start`,
+`simToEnd`, `match.finish`) and the last final score. The live game page (`src/sports/football/ui/game.js`) replaces it:
+change the import in `src/sports/pages.js`, register its actions there, and delete the placeholder and its strings
+(`sportSeason.game.*`; `tests/seasonShared.test.js` checks that none is left unused).
+
+## 5. Strings
+
+Write new keys to a JSON file in `scripts/i18n-set.mjs` format with all seven languages, apply it with
+`node scripts/i18n-set.mjs <file>`, then `npm run format`. The layer's are in `src/sports/season.strings.json`:
+`log.kickoff`, `log.resultTie`, `sportSeason.round.*`, `sportSeason.game.*`. The log lines a sport writes reuse
+basketball's keys (`result`, `budget`, `forfeit`, `injury`, `pressSkip`). Errors a coach can meet reuse basketball's
+messages, which `en.errors` already translates.
+
+## Guards in shared basketball code (for T5, which makes these pages sport-aware)
+
+Every shared page was opened in Chrome with four football saves (new, mid-season, finished, a game in progress) at
+1366 × 768 and 390 × 844: Home, the three hubs, Overview, Prep, Game day, Roster, Locker room, Journal, Bracket,
+Standings, Data, Tryouts, Staff, Skill tree, Gear, Jerseys, Settings, the press room and the inbox (an event answered).
+None threw, so no page has a guard. A whole season was also played from the title's start form through the placeholder
+page to the Journal's report card, and reloaded. The guards and hooks that exist:
+
+| Where | What | Why |
+| --- | --- | --- |
+| `engine.js` `validateLineup` | returns `true` for another sport | the week's next step (`nextStep`) reaches game day instead of "pick your five starters" |
+| `engine.js` `lineupIssues` | returns `[]` for another sport | a football starter who cannot play is replaced when the depth chart is drawn, not by the coach on the Roster |
+| `engine.js` `autoLineup` | returns for another sport | the start form and "Pick my best five" would set five `starter` flags |
+| `ui/shell.js` `gymSeason` | the title's gym gets another sport's season without its live match | `s.match.home` is a boolean there, not a score |
+| `ui/screens/landing.js` | the start form and the title preview call the current sport's `createGame` | (basketball's is `engine.js` `createGame`, as before) |
+| `ui/actions.js` `runAction` | falls back to the current sport's `actions` | a sport's page needs buttons |
+
+What the shared pages still get wrong with a football save (they draw, with basketball's meaning):
+
+- **Roster**: the court of five, "Starting five rating", "24 / 15 roster spots", "Pick my best five" (does nothing).
+  The depth chart is `s.depth`; starters are `p.starter`; positions `p.pos`; ratings `p.attrs` and `p.skill`.
+- **Standings' leaders, Full stats, the profile**: basketball's estimated lines (`engine.js` `estimateLines`) are `NaN`
+  for a football position before the first game, and the columns are points, rebounds, assists. Football's totals are
+  `p.stats` (`STAT_KEYS`), `p.points`, `p.games`.
+- **Tryouts**: the pool shows, but `engine.js` `recruit` refuses at `ROSTER_MAX` (15); football's cap is
+  `SPEC.rosterMax` (40). `release` keeps five, not eleven.
+- **Prep**: basketball's drills and session names; the effects (skill, energy, morale, GPA) are the same fields.
+- **Game day's shared parts, Home, the bar's next game**: `engine.js` `opponent(s).rating` is the base rating; the
+  rating used is `matchRating(s)` (`src/sports/season.js`). `shortRoster` and the grade watch count to five, football
+  forfeits under eleven (`shortRoster(s, spec)`).
+- **Skill tree, Gear, Jerseys, lessons, the judge demo**: basketball's. Gear's skill, energy and morale bonuses do
+  reach the football field (`kangsTeam`); the skill tree's moves do nothing. `closeWeek` still unlocks jerseys.
+- **The results dialog, the press room, the inbox** after a football game are not opened by the placeholder page; the
+  press room left pending costs 10 fans at the next kickoff, as in basketball.
+- **Journal's report card**: works (`seasonReport`), with basketball's award names.
