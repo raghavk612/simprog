@@ -14,6 +14,8 @@ import { pitchBoardHtml } from '../src/ui/views/pitchBoard.js';
 import { tryoutCards } from '../src/ui/views/tryouts.js';
 import { lockerBody } from '../src/locker.js';
 import { dataHtml } from '../src/ui/views/data.js';
+import { tickerModel } from '../src/ui/views/ticker.js';
+import { seasonOverHtml } from '../src/sports/soccer/seasonOver.js';
 import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
 import fs from 'node:fs';
 
@@ -132,4 +134,55 @@ test('Real Kangs data claims no roster soccer does not have: a sentence, no empt
   assert.doesNotMatch(html, /<table role="table" aria-labelledby="dk-roster-h"|dk-opps|dk-real/);
   assert.match(html, /<a href="https:\/\/www\.kingcoathletics\.com/);
   assert.match(page(load('football'), sportById('football')), /dk-opps/, 'football’s page is as it was');
+});
+
+test('Game day after the season: the record, the last match and its result, and the way to the Journal', () => {
+  const s = soccer.finished,
+    html = seasonOverHtml(s),
+    last = s.results.at(-1);
+  assert.match(text(html), /The season is over\./);
+  assert.ok(text(html).includes(`Record ${s.wins}–${s.ties}–${s.losses} (W–D–L)`));
+  assert.ok(text(html).includes(`${last.home}–${last.away}`));
+  assert.match(html, new RegExp(`data-action="result" data-index="${s.results.length - 1}"`));
+  assert.equal(html.split('class="primary').length - 1, 1, 'one purple button');
+  assert.match(html, /class="primary wide" data-view="season">Open the season journal</);
+  const none = { ...structuredClone(s), results: [] };
+  assert.doesNotMatch(seasonOverHtml(none), /fbp-last/, 'a season that ended before a match has no last one');
+});
+
+test('the headlines call a draw a draw, never a loss, and count the top scorer’s goals', () => {
+  const s = structuredClone(soccer.mid),
+    say = results => {
+      const c = { ...s, results: results.map((r, i) => ({ ...s.results[i], ...r })) };
+      return tickerModel(c).items.map(x => x.text);
+    },
+    W = { home: 2, away: 1, won: true, tied: undefined },
+    D = { home: 3, away: 3, won: false, tied: true },
+    L = { home: 0, away: 2, won: false, tied: undefined };
+  const drawn = say([D, L, D]);
+  assert.ok(
+    drawn.some(x => x.startsWith('Drew 3–3 ')),
+    drawn.join(' | '),
+  );
+  assert.ok(!drawn.some(x => /^Lost/.test(x)), 'no loss, and no run of losses with draws in it');
+  assert.ok(say([D, L, L]).includes('Lost 2 in a row'));
+  assert.ok(!say([L, W, D]).some(x => /in a row/.test(x)));
+  assert.ok(say([L, W, W]).includes('Won 2 in a row'));
+  const kicks = say([L, W, { ...D, tied: undefined, won: true, shootout: { us: 4, them: 2 } }]);
+  assert.ok(
+    kicks.some(x => /^Won 3–3 PK 4–2 /.test(x)),
+    kicks.join(' | '),
+  );
+  const best = Math.max(...s.players.map(p => p.stats?.goals ?? 0)),
+    scorer = drawn.find(x => x.startsWith('Top scorer'));
+  assert.match(scorer, new RegExp(` \\(${best}\\)$`));
+  assert.ok(!drawn.some(x => /PPG/.test(x)));
+});
+
+test('basketball’s and football’s headlines are as they were', () => {
+  const ppg = tickerModel(hoops.finished).items.find(x => x.id === 'scorer').text;
+  assert.match(ppg, /PPG$/);
+  const tied = structuredClone(football.mid);
+  Object.assign(tied.results.at(-1), { home: 14, away: 14, won: false, tied: true });
+  assert.match(tickerModel(tied).items.find(x => x.id === 'result').text, /^Lost 14–14/);
 });

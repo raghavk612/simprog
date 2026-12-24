@@ -5010,6 +5010,7 @@ export default {
         'En football, aucun vrai joueur n’est nommé : ceux de ta saison et des équipes adverses sont tous inventés.',
       intro:
         'Calendriers et résultats {{season}} publiés des équipes Varsity, Junior Varsity et C, séparés de ta simulation.',
+      footer: 'Sauvegarde locale automatique · Joueurs et simulation fictifs / calendrier public sourcé',
     },
     ev: {
       shots: {
@@ -5022,6 +5023,10 @@ export default {
     },
     log: {
       scout: 'Vidéo étudiée : la force de l’adversaire baisse au prochain match.',
+    },
+    ticker: {
+      drew: 'Nul {{h}}–{{a}}',
+      scorer: 'Meilleur buteur : {{name}} ({{v}})',
     },
   },
 };

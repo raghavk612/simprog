@@ -4721,6 +4721,7 @@ export default {
         'No real player is named in soccer: everyone in your season, and on the teams you meet, is made up.',
       intro:
         'Published {{season}} Varsity, Junior Varsity and C-Team schedules and results, kept separate from your simulation.',
+      footer: 'Auto-saved locally · Fictional players and simulation / sourced public schedule',
     },
     ev: {
       shots: {
@@ -4733,6 +4734,10 @@ export default {
     },
     log: {
       scout: 'Film studied: the opponent’s strength is lower in the next match.',
+    },
+    ticker: {
+      drew: 'Drew {{h}}–{{a}}',
+      scorer: 'Top scorer: {{name}} ({{v}})',
     },
   },
 };

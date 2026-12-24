@@ -4699,6 +4699,7 @@ export default {
     data: {
       noRoster: '足球模式不使用任何真实球员的名字：你赛季里的球员和对手球员都是虚构的。',
       intro: '已发布的 {{season}} 赛季 Varsity、Junior Varsity 和 C 队赛程与赛果，与你的模拟分开显示。',
+      footer: '本地自动保存 · 虚构的球员与模拟 / 有来源的公开赛程',
     },
     ev: {
       shots: {
@@ -4711,6 +4712,10 @@ export default {
     },
     log: {
       scout: '录像已研究：下一场比赛中对手的强度降低。',
+    },
+    ticker: {
+      drew: '平 {{h}}–{{a}}',
+      scorer: '最佳射手：{{name}}（{{v}} 球）',
     },
   },
 };

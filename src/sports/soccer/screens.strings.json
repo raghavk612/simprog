@@ -149,7 +149,10 @@
     "soccer.data.intro": "Published {{season}} Varsity, Junior Varsity and C-Team schedules and results, kept separate from your simulation.",
     "soccer.prep.filmDesc": "Takes {{n}} off {{opp}}’s strength in the next match.",
     "soccer.prep.next": "Next session",
-    "soccer.log.scout": "Film studied: the opponent’s strength is lower in the next match."
+    "soccer.log.scout": "Film studied: the opponent’s strength is lower in the next match.",
+    "soccer.ticker.drew": "Drew {{h}}–{{a}}",
+    "soccer.ticker.scorer": "Top scorer: {{name}} ({{v}})",
+    "soccer.data.footer": "Auto-saved locally · Fictional players and simulation / sourced public schedule"
   },
   "es": {
     "soccer.chart.best": "Elegir mi mejor once",
@@ -301,7 +304,10 @@
     "soccer.data.intro": "Calendarios y resultados publicados de {{season}} de Varsity, Junior Varsity y Equipo C, separados de tu simulación.",
     "soccer.prep.filmDesc": "Resta {{n}} a la fuerza de {{opp}} en el próximo partido.",
     "soccer.prep.next": "Siguiente sesión",
-    "soccer.log.scout": "Vídeo estudiado: la fuerza del rival baja en el próximo partido."
+    "soccer.log.scout": "Vídeo estudiado: la fuerza del rival baja en el próximo partido.",
+    "soccer.ticker.drew": "Empatado {{h}}–{{a}}",
+    "soccer.ticker.scorer": "Máximo goleador: {{name}} ({{v}})",
+    "soccer.data.footer": "Guardado automático local · Jugadores y simulación ficticios / calendario público con fuentes"
   },
   "zh": {
     "soccer.chart.best": "排出最佳十一人",
@@ -453,7 +459,10 @@
     "soccer.data.intro": "已发布的 {{season}} 赛季 Varsity、Junior Varsity 和 C 队赛程与赛果，与你的模拟分开显示。",
     "soccer.prep.filmDesc": "下一场比赛中 {{opp}} 的强度降低 {{n}}。",
     "soccer.prep.next": "下一项训练",
-    "soccer.log.scout": "录像已研究：下一场比赛中对手的强度降低。"
+    "soccer.log.scout": "录像已研究：下一场比赛中对手的强度降低。",
+    "soccer.ticker.drew": "平 {{h}}–{{a}}",
+    "soccer.ticker.scorer": "最佳射手：{{name}}（{{v}} 球）",
+    "soccer.data.footer": "本地自动保存 · 虚构的球员与模拟 / 有来源的公开赛程"
   },
   "fr": {
     "soccer.chart.best": "Choisir mon meilleur onze",
@@ -605,7 +614,10 @@
     "soccer.data.intro": "Calendriers et résultats {{season}} publiés des équipes Varsity, Junior Varsity et C, séparés de ta simulation.",
     "soccer.prep.filmDesc": "Enlève {{n}} à la force de {{opp}} au prochain match.",
     "soccer.prep.next": "Séance suivante",
-    "soccer.log.scout": "Vidéo étudiée : la force de l’adversaire baisse au prochain match."
+    "soccer.log.scout": "Vidéo étudiée : la force de l’adversaire baisse au prochain match.",
+    "soccer.ticker.drew": "Nul {{h}}–{{a}}",
+    "soccer.ticker.scorer": "Meilleur buteur : {{name}} ({{v}})",
+    "soccer.data.footer": "Sauvegarde locale automatique · Joueurs et simulation fictifs / calendrier public sourcé"
   },
   "ja": {
     "soccer.chart.best": "ベストイレブンを選ぶ",
@@ -757,7 +769,10 @@
     "soccer.data.intro": "公開されている{{season}}シーズンのバーシティ、ジュニアバーシティ、Cチームの日程と結果です。シミュレーションとは別に管理されます。",
     "soccer.prep.filmDesc": "次の試合で {{opp}} の強さが {{n}} 下がります。",
     "soccer.prep.next": "次の練習",
-    "soccer.log.scout": "映像を分析しました。次の試合で相手の強さが下がります。"
+    "soccer.log.scout": "映像を分析しました。次の試合で相手の強さが下がります。",
+    "soccer.ticker.drew": "引き分け {{h}}–{{a}}",
+    "soccer.ticker.scorer": "得点王：{{name}}（{{v}} 得点）",
+    "soccer.data.footer": "ローカルに自動保存 · 架空の選手とシミュレーション / 出典付きの公開日程"
   },
   "it": {
     "soccer.chart.best": "Scegli il mio undici migliore",
@@ -909,7 +924,10 @@
     "soccer.data.intro": "Calendari e risultati {{season}} pubblicati di Varsity, Junior Varsity e Squadra C, separati dalla tua simulazione.",
     "soccer.prep.filmDesc": "Toglie {{n}} alla forza di {{opp}} nella prossima partita.",
     "soccer.prep.next": "Prossima sessione",
-    "soccer.log.scout": "Video studiato: la forza dell’avversario cala nella prossima partita."
+    "soccer.log.scout": "Video studiato: la forza dell’avversario cala nella prossima partita.",
+    "soccer.ticker.drew": "Pari {{h}}–{{a}}",
+    "soccer.ticker.scorer": "Capocannoniere: {{name}} ({{v}})",
+    "soccer.data.footer": "Salvataggio automatico locale · Giocatori e simulazione fittizi / calendario pubblico con fonti"
   },
   "hi": {
     "soccer.chart.best": "मेरा सर्वश्रेष्ठ एकादश चुनें",
@@ -1061,6 +1079,9 @@
     "soccer.data.intro": "{{season}} के प्रकाशित वार्सिटी, जूनियर वार्सिटी और सी-टीम के कार्यक्रम और नतीजे, आपके सिमुलेशन से अलग रखे गए हैं।",
     "soccer.prep.filmDesc": "अगले मैच में {{opp}} की ताक़त {{n}} घटती है।",
     "soccer.prep.next": "अगला सत्र",
-    "soccer.log.scout": "फ़िल्म देख ली गई: अगले मैच में प्रतिद्वंद्वी की ताक़त घट जाती है।"
+    "soccer.log.scout": "फ़िल्म देख ली गई: अगले मैच में प्रतिद्वंद्वी की ताक़त घट जाती है।",
+    "soccer.ticker.drew": "बराबरी {{h}}–{{a}}",
+    "soccer.ticker.scorer": "सबसे ज़्यादा गोल: {{name}} ({{v}})",
+    "soccer.data.footer": "स्थानीय रूप से अपने-आप सहेजा गया · काल्पनिक खिलाड़ी और सिमुलेशन / स्रोत-सहित सार्वजनिक कार्यक्रम"
   }
 }

@@ -4946,6 +4946,7 @@ export default {
         'En fútbol no aparece ningún jugador real: todos los de tu temporada, y los de los equipos rivales, son inventados.',
       intro:
         'Calendarios y resultados publicados de {{season}} de Varsity, Junior Varsity y Equipo C, separados de tu simulación.',
+      footer: 'Guardado automático local · Jugadores y simulación ficticios / calendario público con fuentes',
     },
     ev: {
       shots: {
@@ -4958,6 +4959,10 @@ export default {
     },
     log: {
       scout: 'Vídeo estudiado: la fuerza del rival baja en el próximo partido.',
+    },
+    ticker: {
+      drew: 'Empatado {{h}}–{{a}}',
+      scorer: 'Máximo goleador: {{name}} ({{v}})',
     },
   },
 };

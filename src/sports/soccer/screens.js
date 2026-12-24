@@ -294,7 +294,11 @@ export const screens = {
   /* The panels' and Prep's pictures: soccer's own, and the shared drawings that fit it (./art.js). */
   art,
   /* Real Kangs data has soccer's schedules and scores, and no real player's name (scripts/refresh-sport-data.py). */
-  realData: { intro: 'soccer.data.intro', noRoster: 'soccer.data.noRoster' },
+  realData: {
+    intro: 'soccer.data.intro',
+    noRoster: 'soccer.data.noRoster',
+    footer: 'soccer.data.footer', // under Settings and on the saved report card
+  },
   /* The inbox's words soccer says its own way (<names>.ev.<event>.<part>): the shared ones run a basketball play. */
   events: ['shots.title', 'shots.text', 'shots.o.plays'],
   /* The pieces of gear soccer has its own names (<names>.gear.<piece>) and pictures (art.own.gear) for: the shared ones
@@ -329,6 +333,16 @@ export const screens = {
       { key: 'corners', of: line => line.corners },
       { key: 'fouls', lower: true, of: line => line.fouls },
     ],
+  },
+  /* The bar's headlines (ui/views/ticker.js): a drawn match, and the leader in goals (null while nobody has any). */
+  ticker: {
+    drew: 'soccer.ticker.drew',
+    scorer: s => {
+      const top = leaders(s).find(l => l.stat === 'goals');
+      return top.id === null
+        ? null
+        : ['soccer.ticker.scorer', { name: s.players.find(p => p.id === top.id).name, v: top.value }];
+    },
   },
   /* Basketball's trophies soccer cannot earn: there is no drill to play perfectly, and no five to start at full
      energy. */
