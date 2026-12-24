@@ -17,18 +17,19 @@ import { shotsOf, xgTimeline } from './report.js';
 import { validMatch, validLast, attrsOk, planOk, teamLineOk, momentOk, obj, int, num } from './saveCheck.js';
 
 /* The squad a level starts with, as its starters' rating. The schools it plays are rated about 72 (engine.js
-   opponentRating), and practice lifts a squad to about 92 by the playoffs, the way basketball's does: the C Team
-   starts a little over its opponents, the Varsity well under, so the level sets how hard the league is. A place in
-   the playoffs takes wins in 46 % of the league matches (engine.js seasonPlan) and a draw is no win, while about a
-   match in four between equals is drawn: so each level starts nearer its opponents than football's does. Over 150
-   seeded seasons a coach who practises sensibly (tests/soccerSeason.test.js `prepare`) reaches the playoffs in
-   70 / 66 / 55 % of them (C Team / JV / Varsity), with about ten wins, four or five defeats and four draws in the
-   league, and wins the title in 26 / 27 / 26 %; one playoff match in five goes to overtime and one in ten to
-   kicks. */
+   opponentRating), and practice lifts any squad to 92 to 95 by the playoffs, the way basketball's does. So by then the
+   levels are alike, and a level is hard by its league: how many weeks it plays under its opponents before practice
+   tells. A place in the playoffs takes wins in 46 % of the league matches (engine.js seasonPlan) and a draw is no win,
+   while about a match in five is drawn. The C Team starts well over its opponents, the JV under them, the Varsity far
+   under. Over 300 seeded seasons a level, a coach who practises sensibly (tests/soccerSeason.test.js `prepare`) reaches
+   the playoffs in 90 / 65 / 37 % of them (C Team / JV / Varsity) and wins the title in 35 / 28 / 18 %, basketball's
+   ladder (36 / 29 / 16); one who also hires, buys and uses the press room and the inbox wins it in 54 / 41 / 26 %, and
+   one who does nothing in 2 / 0 / 0 %. A title rate over 300 seasons is good to about 3 points either way. One playoff
+   match in five goes to overtime. */
 export const LEVEL = {
-  c: { rating: 76, years: ['Freshman', 'Sophomore'] },
+  c: { rating: 84, years: ['Freshman', 'Sophomore'] },
   jv: { rating: 67, years: ['Sophomore', 'Junior'] },
-  varsity: { rating: 59, years: ['Junior', 'Senior'] },
+  varsity: { rating: 55, years: ['Junior', 'Senior'] },
 };
 const TRYOUT_EDGE = 5; // tryout prospects are rated this far over the squad: worth their price
 const TRYOUT_POSITIONS = ['GK', 'CB', 'FB', 'CM', 'W', 'ST'];
