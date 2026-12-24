@@ -123,14 +123,18 @@ the live game page (`src/sports/football/ui/game.js`, `docs/multisport/football-
   forfeit's recap opens as basketball's does (`ui/screens/results.js` `result`, with `ui.flowPending`, so the post-game
   flow follows). When kicking off would skip something for good (`engine.js` `tipoffSkips`: prep days, the press room
   and its 10 fans, a break) it asks first (`football.ui.pre.skips`; "Back to prep" while a prep day is left).
+- **The next game's heading**: its date, time and venue, and a playoff row's round (`sportSeason.round.*`) in place of
+  the schedule's generic "Postseason" (`adapters.js` `nextGameOf`).
 - **The last game**: `sportSeason.game.last` with its final score (`.final`) or its forfeit (`.forfeited`), and "See the
   result", which opens the results dialog again from `s.lastGame.report` (`resultsReport`, kept by `adapters.js`
   `finishWithReport` at the final whistle and checked by the season validator's `validLast`).
 - **The season's end**: `sportSeason.game.over`, the record and the way to the Journal (the report card).
 - **After the results dialog**: basketball's post-game flow (`ui/postgame.js` `postGame`: the press room, then maybe an
-  inbox event, over Home), from the page's `resultClosed`. The last game of a season has none, as in basketball. A
-  results dialog left by a reload starts no press room; Home's next step then offers it, and Kick off asks before
-  skipping it.
+  inbox event, over Home), from the page's `resultClosed`. The last game of a season has none, as in basketball, and
+  a forfeit has no press room (`press.js`). The result opens on Game day only: a final whistle still being drawn when
+  the coach leaves the page waits for Game day, and the flow runs only for the save still open and away from the
+  title. A results dialog left by a reload starts no press room; Home's next step then offers it, and Kick off asks
+  before skipping it.
 
 `tests/seasonShared.test.js` checks that no `sportSeason.*` string is left unused: it reads the page modules from
 `src/sports/pages.js`'s imports (`game.js` names the `sportSeason.game` lines). `tests/footballPages.test.js` covers

@@ -33,7 +33,8 @@ register('football', { ready: true, pages: { game }, match: { start, finish, tea
 ```
 
 - `match.start(s)` is called by Kick off; a thrown error is shown as a notice and nothing else happens. If it leaves
-  `s.match` unset (a forfeit), the page simply redraws.
+  `s.match` unset (a forfeit), the page redraws and calls the host's `forfeited(s)`: `game.js` opens basketball's
+  forfeit recap (`ui/screens/results.js`), and closing it runs the post-game flow (`ui/postgame.js`).
 - While `s.match` is set the page is the live game. It reads `s.match.m` (the engine's match) and `s.match.kangs`
   (`'home' | 'away'`), changes `m` only through the engine (`step`, `setTactic`, `callTimeout`, `decideFourth`) and
   calls `save()` after every play, choice and call. Besides `m` it writes one field of its own, `s.match.answered`: the
@@ -41,9 +42,13 @@ register('football', { ready: true, pages: { game }, match: { start, finish, tea
   (a defensive call stands until the opponent's first snap). The season layer's check leaves it alone.
 - At the final whistle (also when a save is opened on a match that is already over) it calls `match.finish(s)`, then
   shows the results dialog. The dialog is drawn from `resultsReport(m, side)`, which is read from the match **before**
-  `finish` clears it: plain JSON (score, teams, drives, the WP line, the box score), small enough to keep in
-  `s.lastGame` if the Journal should open a past result again with `resultsHtml({ t, up, n }, report)`.
-- Before kickoff it reads the next game as `s.schedule[s.week]` (`opponent, date, time, venue, type, home`), the
+  `finish` clears it: plain JSON (score, teams, drives, the WP line, the box score). The result opens on Game day only:
+  a whistle still being drawn when the coach leaves the page settles the game once Game day is open again. In the app
+  `game.js` settles it through `adapters.js` `finishWithReport`, which keeps the report on `s.lastGame.report`; the
+  season layer's `validLast` checks it as far as the dialog reads it, and Game day's "See the result" opens it again
+  with `resultsHtml({ t, up, n }, report)` until the next kickoff.
+- Before kickoff it reads the next game as `s.schedule[s.week]` (`opponent, date, time, venue, type, home`, and a
+  playoff row's `round`, named in place of its type), the
   record as `s.wins`/`s.losses`, the opponent's from `s.standings[opponent]` (`w`, `l`), the Kangs' name from
   `match.team(s)` (`name`, `short`), and the standing plan from `s.tactics` (`offense`, `defense`, `fourth`; the
   engine's defaults for whatever is missing). Picking a plan chip writes a new `s.tactics`. `adapters.js` holds all
@@ -52,7 +57,7 @@ register('football', { ready: true, pages: { game }, match: { start, finish, tea
   with that line beside it), `notice(s)` (a warning that leaves Kick off on: a short roster forfeits), `last(s)` (the
   last game's line, and "See the result" when its report was kept), `over(s)` (the season's end), `confirmKickoff(s)`
   (asks first; resolves false to stay), `forfeited(s)` (Kick off settled a forfeit) and `resultClosed(s)` (after the
-  dialog is closed: the post-game flow). What the app's host does with each is in `docs/multisport/foundation.md` §4.
+  dialog is closed, with the save it settled: the post-game flow, for the save still open and away from the title). What the app's host does with each is in `docs/multisport/foundation.md` §4.
 
 ## The decisions, and how each is weighed
 
