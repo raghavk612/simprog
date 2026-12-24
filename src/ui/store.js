@@ -19,7 +19,8 @@ export let state = null;
 export let view = 'home';
 export let keys = loadKeys(); // keyboard shortcuts, rebindable in Settings
 export const KEY = 'kangs-three-season-v2'; // basketball's (src/sports: each sport has its own)
-export let saveKey = saveKeyOf(currentSport()); // the sport's (restoreSave sets it); the judge demo and the sheet save under their own
+// the sport's (restoreSave sets it); the judge demo and the sheet save under their own
+export let saveKey = saveKeyOf(currentSport());
 let lateKits = {}; // special jerseys a loaded save had earned, per sport, announced on that sport's Continue
 
 // The real team being coached and the names of the season's stages depend on the level (varsity, JV or C-team).

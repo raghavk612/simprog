@@ -58,7 +58,8 @@ const noteSaid = page =>
     .waitForFunction(() => document.querySelector('#modal .sp-note')?.textContent, null, { timeout: 4000 })
     .then(r => r.jsonValue())
     .catch(() => '');
-// A controller in the standard mapping, held by the test (as scripts/e2e/title.mjs plugs one): window.__pad.press(name).
+// A controller in the standard mapping, held by the test (as scripts/e2e/title.mjs plugs one):
+// window.__pad.press(name).
 function plugPad() {
   const pad = {
     buttons: Array.from({ length: 17 }, () => ({ pressed: false })),

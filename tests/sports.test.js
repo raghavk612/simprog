@@ -147,7 +147,8 @@ test('an older basketball save, mid-season, is read under the key it has always 
   const back = readSave(st, 'basketball');
   assert.equal(JSON.stringify(back), raw, 'byte for byte');
   assert.deepEqual(st.dump(), { [BASKETBALL_KEY]: raw }, 'reading writes nothing');
-  // the store's whole path (sports/saves.js loadSeason, store.js restoreSave) and a switch away and back: sportSaves.test.js
+  // the store's whole path (sports/saves.js loadSeason, store.js restoreSave) and a switch away and back:
+  // tests/sportSaves.test.js
 });
 
 test('readSave: nothing, junk, a broken store and another sport’s save give null', () => {

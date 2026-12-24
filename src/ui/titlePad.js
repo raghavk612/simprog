@@ -1,10 +1,11 @@
 // The title menu by keyboard and by controller. The arrow keys move focus between the plates the way the window
 // stands them (up and down between rows, left and right along one); Enter and Space press the plate, as on any
 // button, and Tab is untouched. A controller (the Gamepad API's standard mapping) does the same: the d-pad or the left
-// stick moves focus, A presses, B closes the start form or the dialog on top, View opens the sport dialog. Escape closes the start form (or the end
-// screen), and on the menu with nothing over it asks to quit (Quit is a plate too, so the d-pad reaches it). Inside the
-// start form and the dialogs the d-pad walks the controls in order, and left and right change a row of choices. The
-// controller is polled each frame only while the title shows and one is connected. views/title.js holds the maths.
+// stick moves focus, A presses, B closes the start form or the dialog on top, View opens the sport dialog. Escape
+// closes the start form (or the end screen), and on the menu with nothing over it asks to quit (Quit is a plate too,
+// so the d-pad reaches it). Inside the start form and the dialogs the d-pad walks the controls in order, and left and
+// right change a row of choices. The controller is polled each frame only while the title shows and one is
+// connected. views/title.js holds the maths.
 import { $ } from './page.js';
 import { finishAll } from './uiMotion.js';
 import { plateRows, nextPlate, nextStop, padHeld, padStep, escapeQuits } from './views/title.js';
