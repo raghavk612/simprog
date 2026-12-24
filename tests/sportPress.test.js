@@ -88,6 +88,12 @@ test('football: the player of the game is read by what he did, with his own line
     'nobody on the roster',
   );
   assert.equal(P.context(football({})).star, null, 'no player of the game');
+  for (const stats of [{ retTd: 2 }, { puntYds: 210 }, { rushYds: -4 }, {}])
+    assert.equal(
+      P.context(football({ pog: { id: 2, pts: 12, stats } })).star,
+      null,
+      `no line to ask about: ${JSON.stringify(stats)}`,
+    );
 });
 
 test('football: turnovers, the fourth-down call, the defence and the shape of the game', () => {

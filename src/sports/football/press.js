@@ -32,14 +32,16 @@ const LINES = {
   defender: l => ({ tackles: n(l.tackles), sacks: n(l.sacks), takeaways: n(l.defInt) + n(l.fumRec) }),
   kicker: l => ({ fg: n(l.fgm), xp: n(l.patm) }),
 };
-/* The player of the game, as the kind of player he was today and his line in that role. */
+/* The player of the game, as the kind of player he was today and his line in that role; null when he has no such line
+   to ask about (a returner's touchdowns, a punter's yards). */
 function starOf(s, pog) {
   const who = pog && playerOf(s, pog.id);
   if (!who) return null;
   const line = pog.stats || {};
-  let kind = 'passer';
-  for (const k of Object.keys(KINDS)) if (KINDS[k](line) > KINDS[kind](line)) kind = k;
-  return { kind, ...who, ...LINES[kind](line) };
+  let kind = null,
+    best = 0;
+  for (const k of Object.keys(KINDS)) if (KINDS[k](line) > best) [kind, best] = [k, KINDS[k](line)];
+  return kind && { kind, ...who, ...LINES[kind](line) };
 }
 
 function facts(s, r) {
