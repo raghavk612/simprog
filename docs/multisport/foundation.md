@@ -24,7 +24,7 @@ football registers:
 // src/sports/register.js (no DOM)
 register('football', { ready: true, createGame, validSave, match, positions, stats, bracket, reportCard });
 // src/sports/pages.js (the page's modules)
-register('football', { pages: { game }, actions: { 'sport-play-game': () => playGame() } });
+register('football', { pages: { game } }); // the live game page handles its own data-fb buttons: no actions
 ```
 
 - `ready: true` makes the picker offer the sport. `register.js` must have run before `currentSport()` is first read:
@@ -114,18 +114,34 @@ sport's limits (below).
 
 ## 4. Pages
 
-A page is a function returning HTML from `state` (`src/ui/README.md`). Football's only page so far is the placeholder
-game day, `src/sports/football/ui/placeholder.js`: the opponent, one purple button (`sport-play-game`: `match.start`,
-`simToEnd`, `match.finish`) and the last final score. The live game page (`src/sports/football/ui/game.js`) replaces it:
-change the import in `src/sports/pages.js`, register its actions there, and delete the placeholder and its strings
-(`sportSeason.game.*`). `tests/seasonShared.test.js` checks that none is left unused: it reads the page modules from
-`src/sports/pages.js`'s imports, so the test itself needs no change.
+A page is a function returning HTML from `state` (`src/ui/README.md`). Football's only page so far is its Game day,
+the live game page (`src/sports/football/ui/game.js`, `docs/multisport/football-game.md`), registered in
+`src/sports/pages.js`. Around the game it does what basketball's game day does, through the host `game.js` builds:
+
+- **Before kickoff**: Kick off is the one purple button. It is off while the inbox waits (`game.blocked.inbox`). With
+  fewer than eleven who may play it stays on with the warning `sportSeason.game.short`: kicking off forfeits, and the
+  forfeit's recap opens as basketball's does (`ui/screens/results.js` `result`, with `ui.flowPending`, so the post-game
+  flow follows). When kicking off would skip something for good (`engine.js` `tipoffSkips`: prep days, the press room
+  and its 10 fans, a break) it asks first (`football.ui.pre.skips`; "Back to prep" while a prep day is left).
+- **The last game**: `sportSeason.game.last` with its final score (`.final`) or its forfeit (`.forfeited`), and "See the
+  result", which opens the results dialog again from `s.lastGame.report` (`resultsReport`, kept by `adapters.js`
+  `finishWithReport` at the final whistle and checked by the season validator's `validLast`).
+- **The season's end**: `sportSeason.game.over`, the record and the way to the Journal (the report card).
+- **After the results dialog**: basketball's post-game flow (`ui/postgame.js` `postGame`: the press room, then maybe an
+  inbox event, over Home), from the page's `resultClosed`. The last game of a season has none, as in basketball. A
+  results dialog left by a reload starts no press room; Home's next step then offers it, and Kick off asks before
+  skipping it.
+
+`tests/seasonShared.test.js` checks that no `sportSeason.*` string is left unused: it reads the page modules from
+`src/sports/pages.js`'s imports (`game.js` names the `sportSeason.game` lines). `tests/footballPages.test.js` covers
+the report, its validation and the page before kickoff; `scripts/e2e/footballSeason.mjs` plays a season in the real
+app.
 
 ## 5. Strings
 
 Write new keys to a JSON file in `scripts/i18n-set.mjs` format with all seven languages, apply it with
 `node scripts/i18n-set.mjs <file>`, then `npm run format`. The layer's are in `src/sports/season.strings.json`:
-`log.kickoff`, `log.resultTie`, `sportSeason.round.*`, `sportSeason.game.*`, `demo.basketballOnly`. The log lines a sport writes reuse
+`log.kickoff`, `log.resultTie`, `sportSeason.round.*`, `sportSeason.game.*` (game day's warning, last game and season's end), `demo.basketballOnly`. The log lines a sport writes reuse
 basketball's keys (`result`, `budget`, `forfeit`, `injury`, `pressSkip`). Errors a coach can meet reuse basketball's
 messages, which `en.errors` already translates.
 
@@ -134,8 +150,8 @@ messages, which `en.errors` already translates.
 Every shared page was opened in Chrome with four football saves (new, mid-season, finished, a game in progress) at
 1366 × 768 and 390 × 844: Home, the three hubs, Overview, Prep, Game day, Roster, Locker room, Journal, Bracket,
 Standings, Data, Tryouts, Staff, Skill tree, Gear, Jerseys, Settings, the press room and the inbox (an event answered).
-None threw, so no page has a guard. A whole season was also played from the title's start form through the placeholder
-page to the Journal's report card, and reloaded. The guards and hooks that exist:
+None threw, so no page has a guard. A whole season is also played from the title's start form through football's Game
+day to the Journal's report card, and reloaded mid-game (`scripts/e2e/footballSeason.mjs`). The guards and hooks that exist:
 
 | Where | What | Why |
 | --- | --- | --- |
@@ -147,6 +163,7 @@ page to the Journal's report card, and reloaded. The guards and hooks that exist
 | `ui/screens/landing.js` | the start form and the title preview call the current sport's `createGame` | (basketball's is `engine.js` `createGame`, as before) |
 | `ui/actions.js` `runAction` | falls back to the current sport's `actions` | a sport's page needs buttons |
 | `ui/demo.js` `enterDemo` | refuses (a toast, `demo.basketballOnly`) when the current sport is not basketball, before anything changes; a demo season that fails to build is left again (`leaveDemo`) | the demo season is basketball's: with football's data `demoSeason` threw after the save key had become the demo's, so the football season was saved under `kangs-demo-season-v1` |
+| `ui/views/gradeWatch.js` `forfeitRecapHtml` | a forfeit's `need` is the record's own when it has one | the forfeit's recap said a football team needs 5 to start |
 | `narrative.js` `reasonText` | a forfeit's `need` is the record's own when it has one (basketball's has none: `MIN_PLAYERS`) | the results dialog and the Journal said a football team needs 5 to start |
 | `league.js` `leagueHistory` | a `tied` result (only another sport's) is a game in `t` for both schools and `null` in their games | the Standings' last-five strip and place arrows replay a season with draws; the strip still draws `null` as a loss until T5 |
 
@@ -167,6 +184,10 @@ What the shared pages still get wrong with a football save (they draw, with bask
   reach the football field (`kangsTeam`); the skill tree's moves do nothing. `closeWeek` still unlocks jerseys.
 - **The judge demo**: basketball's only. The title's Judge demo plate still shows for football (hiding it needs the
   frozen `.tt-menu`, T5); pressing it says the demo is a basketball season and changes nothing.
-- **The results dialog, the press room, the inbox** after a football game are not opened by the placeholder page; the
-  press room left pending costs 10 fans at the next kickoff, as in basketball.
+- **The press room** after a football game asks basketball's questions: `press.js` `context` reads basketball's box
+  (`r.line`), so after every football game "Players looked tired late" is asked (no player has `minutes`, so the mean
+  energy is 0) and no scorer question is; a win always gets "You held them to N" (under 50).
+- **The assistant coach's game-day chapters** (`lessons.js` tipoff, timeout, quarter, speed) are basketball's: with
+  "show me as I go" on, the tipoff chapter's first card ("These are your five ... tip it off") can open on football's
+  Game day before game 1.
 - **Journal's report card**: works (`seasonReport`), with basketball's award names.

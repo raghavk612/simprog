@@ -49,7 +49,10 @@ register('football', { ready: true, pages: { game }, match: { start, finish, tea
   engine's defaults for whatever is missing). Picking a plan chip writes a new `s.tactics`. `adapters.js` holds all
   of this, so a different save shape is a change there only.
 - Optional on the host (`game.js`): `blocked(s)` (a line saying why the game cannot start yet: the button is then off
-  with that line beside it) and `resultClosed(s)` (after the dialog is closed: a post-game flow).
+  with that line beside it), `notice(s)` (a warning that leaves Kick off on: a short roster forfeits), `last(s)` (the
+  last game's line, and "See the result" when its report was kept), `over(s)` (the season's end), `confirmKickoff(s)`
+  (asks first; resolves false to stay), `forfeited(s)` (Kick off settled a forfeit) and `resultClosed(s)` (after the
+  dialog is closed: the post-game flow). What the app's host does with each is in `docs/multisport/foundation.md` §4.
 
 ## The decisions, and how each is weighed
 

@@ -69,8 +69,12 @@ The controller re-applies on merge if the locale files conflict.
   `s.match.m.teams[kangs].players`), worked out from his `attrs` moved by what `skill` (with gear) has gained.
 - Pages and their buttons are registered in `src/sports/pages.js`: `register('football', { pages: { game }, actions })`.
   An action is run as a season action by `ui/actions.js` `runAction` (the save, the redraw and the sound follow; return
-  `false` to skip them). The placeholder page there (`src/sports/football/ui/placeholder.js`) is replaced by the live
-  page: change the import, register the page's actions, delete the placeholder and its `sportSeason.game.*` strings
-  (`tests/seasonShared.test.js` reads the pages from `pages.js`'s imports and fails on a string left unused).
+  `false` to skip them). Football's is the live game page (`src/sports/football/ui/game.js`), which handles its own
+  buttons and registers no actions (`tests/seasonShared.test.js` reads the pages from `pages.js`'s imports and fails
+  on a `sportSeason.*` string left unused).
+- At the final whistle the page settles the game with `adapters.js` `finishWithReport(s, match.finish)`:
+  `s.lastGame = { ...match.finish(s), report }`, where `report` is the results dialog's `resultsReport(m, kangs)` read
+  before `finish` clears the match. The validator's `validLast` checks the report as far as the dialog reads it; a save
+  from before it was kept (no `report`) still loads.
 - The save is written by the store's `save()`; nothing in the season layer writes storage. A save with a game in
   progress is valid (`validSave`) and resumes exactly from its JSON (`tests/footballSeason.test.js`).
