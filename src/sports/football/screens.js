@@ -259,7 +259,8 @@ export const screens = {
     rating: chartRating,
   },
   player: { attrs: ATTRS, attr: attrNow, keyAttrs, figures, cardFigures: CARD_FIGURES },
-  stats: { first: ['gp', 'pts'], groups: TABLE, stat: statOf, leaders },
+  /* `lower`: the columns where less is better (interceptions thrown), never bold in Full stats for being the most */
+  stats: { first: ['gp', 'pts'], groups: TABLE, lower: ['int'], stat: statOf, leaders },
   practice: { sessions: SESSIONS, drills: false, named: ['shooting', 'defense'] },
   awards,
   /* Pages basketball has and football does not, each with the reason it gives (a locale key under sportScreens). */

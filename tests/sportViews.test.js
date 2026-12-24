@@ -145,6 +145,19 @@ test('Full stats: football’s columns under their groups, a new season all dash
   );
 });
 
+test('Full stats bolds a column’s best, and a figure where less is better is never bold for being the most', () => {
+  const s = structuredClone(football.mid),
+    qb = s.players.find(p => p.id === s.depth.off[0]),
+    ctx = { avatar, captain: () => '', sort: null, team: 'JV', record: '' };
+  qb.stats.int = 997; // more interceptions thrown than anybody
+  qb.stats.passYds = 9876; // and more passing yards
+  const html = statsTableHtml(s, entry, ctx);
+  assert.deepEqual(entry.stats.lower, ['int']);
+  assert.match(html, /<b>9,876<\/b>/, 'the most passing yards are bold');
+  assert.ok(html.includes('>997<'), 'the interceptions are shown');
+  assert.ok(!html.includes('<b>997</b>'), 'the most interceptions thrown are not the team’s best');
+});
+
 test('the profile and the card: football’s position, attributes and counted figures; basketball’s keep their own', () => {
   const s = football.mid,
     qb = s.players.find(p => p.id === s.depth.off[0]),

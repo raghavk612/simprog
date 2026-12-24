@@ -26,7 +26,7 @@ register('football', { ...season, ...screens, stats: { ...season.stats, ...scree
 | `roster.stands(s)`, `.setBest(s)`, `.rating(s)` | whether the saved chart is the best one now; "Set my best depth chart" (false when it stands, throws during a game); `{ team, units: [{ id, value }] }` | `SPEC.refresh`, the engine's team rating |
 | `player.attrs`, `.attr(p, key)`, `.keyAttrs(p)` | the attributes, one's value now, the ones a position is played with (heaviest first) | 10 attributes, moved by `skill − skill0` |
 | `player.figures(p)`, `.cardFigures` | a player's season figures by position, `[{ key, value, text }]` (up to six; the card shows the first `cardFigures`) | QB: yards, TD, INT, C/A… |
-| `stats.first`, `.groups`, `.stat(p, col)` | Full stats' columns: the ones every row starts with, then groups of columns; a figure is `{ value, text }` | GP, PTS; passing, rushing, receiving, defense, kicking |
+| `stats.first`, `.groups`, `.lower`, `.stat(p, col)` | Full stats' columns: the ones every row starts with, then groups of columns, and the ones where less is better (never bold as the best); a figure is `{ value, text }` | GP, PTS; passing, rushing, receiving, defense, kicking; INT thrown |
 | `stats.leaders(s)` | the Standings' leaders: `[{ stat, id, value }]`, `id` null while nobody has any | six totals |
 | `practice.sessions`, `.drills`, `.named` | Prep's sessions in order (keys of `prepPlan.js PREP`), whether one is earned in a drill, and the ones named in the sport's own words | no 1v1; `false`; the two skill sessions |
 | `awards(s)` | the report card's awards: `[{ key, id, value }]` | MVP, defensive player, most improved, players of the game |

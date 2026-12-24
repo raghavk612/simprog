@@ -41,14 +41,19 @@ const whyOut = p =>
   t(p.injury ? 'status.injured' : p.gpa < E.GPA_LINE ? 'status.ineligible' : 'status.exhausted');
 
 /**
- * Full stats: one row a player, his name a button that opens his profile. A column's best figure is bold, a figure
- * of nothing is a dash. ctx: `avatar` (a portrait), `captain` (the captain's badge for an id, as markup), `sort` (the
+ * Full stats: one row a player, his name a button that opens his profile. A column's best figure is bold (not where
+ * less is better), a figure of nothing is a dash. ctx: `avatar` (a portrait), `captain` (the captain's badge for an id, as markup), `sort` (the
  * store's), `team` (the team's name). The header is two rows: the groups over their columns.
  */
 export function statsTableHtml(s, entry, ctx) {
   const columns = statColumns(entry),
     rows = statRows(s, entry, ctx.sort),
-    lead = columnLeaders(rows, columns, (p, k) => statValue(entry, p, k)),
+    // a column where less is better (the sport's `lower`: interceptions thrown) has no best to bold
+    lead = columnLeaders(
+      rows,
+      columns.filter(k => !entry.stats.lower?.includes(k)),
+      (p, k) => statValue(entry, p, k),
+    ),
     head = (k, label, o) => sortHead('stats', ctx.sort, k, label, o),
     statHead = k =>
       head(k, t(nameKey(entry, 'col', k)), { title: esc(t(nameKey(entry, 'statFull', k))), cls: 'ss-num' }),
