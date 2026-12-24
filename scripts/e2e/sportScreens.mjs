@@ -361,6 +361,39 @@ export const scenarios = [
     },
   ),
   football(
+    'sport screens: on a phone, Full stats keeps the players’ names in view as the figures scroll',
+    async (page, h) => {
+      await enter(page);
+      await h.open('roster');
+      await page.click('#app [data-action="roster-full"]');
+      const at = await page.evaluate(() => {
+        const wrap = document.querySelector('#app .ss-table');
+        wrap.scrollLeft = 600;
+        const box = wrap.getBoundingClientRect(),
+          name = wrap.querySelector('tbody tr .player-cell').getBoundingClientRect(),
+          head = wrap.querySelector('thead tr:not(.ss-groups) th').getBoundingClientRect(),
+          team = wrap.querySelector('.rv-team').getBoundingClientRect(),
+          // what is drawn where the name stands: the name's own cell, not a figure scrolled under it
+          over = document.elementFromPoint(name.left + 10, name.top + name.height / 2);
+        return {
+          scrolled: wrap.scrollLeft,
+          wide: wrap.scrollWidth - wrap.clientWidth,
+          name: name.left - box.left,
+          head: head.left - box.left,
+          team: team.left - box.left,
+          own: !!over?.closest('.player-cell'),
+        };
+      });
+      h.log(JSON.stringify(at));
+      h.check(at.wide > 0 && at.scrolled > 0, 'the stat sheet does not scroll sideways on a phone');
+      h.check(at.name >= 0 && at.name < 20, `the names scroll away with the figures: ${at.name}px`);
+      h.check(at.head >= 0 && at.head < 20, `the names' column head scrolls away: ${at.head}px`);
+      h.check(at.own, 'a figure is drawn over the player’s name');
+      h.check(at.team >= 0 && at.team < 20, `the team's line over the sheet scrolls away: ${at.team}px`);
+    },
+    { viewport: PHONE, touch: true },
+  ),
+  football(
     'sport screens: a phone shows the chart, the stat sheet and Prep without widening the page',
     async (page, h) => {
       await enter(page);

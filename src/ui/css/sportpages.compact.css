@@ -70,3 +70,27 @@
     grid-column: 1 / -1;
   }
 }
+/* Full stats on a phone: the sheet scrolls sideways under its players' names, which stay at its start (the names'
+   cells and their column's head stick, and so does the team's line over the sheet; the groups' band scrolls). Each
+   sticky cell has the sheet's own plate, so no figure shows through it; a player who cannot play is dimmed inside
+   his cell, never the cell's plate. */
+:root[data-mode='compact'] .ss-table .rv-team {
+  position: sticky;
+  inset-inline-start: 0;
+}
+:root[data-mode='compact'] .ss-table tbody td:first-child,
+:root[data-mode='compact'] .ss-table thead tr:not(.ss-groups) th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  box-shadow: 1px 0 0 var(--line);
+}
+:root[data-mode='compact'] .ss-table tbody td:first-child {
+  background: var(--plate);
+}
+:root[data-mode='compact'] .ss-table tbody tr.out td:first-child {
+  opacity: 1;
+}
+:root[data-mode='compact'] .ss-table tbody tr.out td:first-child > * {
+  opacity: 0.8;
+}
