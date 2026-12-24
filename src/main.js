@@ -97,6 +97,7 @@ import { onPanelKey } from './ui/screens/hub.js';
 import { onTitleKey } from './ui/titlePad.js';
 import { loadSportData, onSportKey } from './ui/sport.js';
 import { currentSport } from './sports/index.js';
+import { pollSnapshot } from './sports/poll.js';
 import { startSeason, syncTitlePause, clearPreviews } from './ui/screens/landing.js';
 import {
   renamePlayer,
@@ -243,20 +244,19 @@ try {
       <button onclick="location.reload()">${t('error.reload')}</button>
     </div>`;
 }
-// Check the same-origin published snapshot periodically; no third-party browser scraping. Basketball's only: the
-// other sports load their file once.
-setInterval(async () => {
-  if (currentSport() !== 'basketball') return;
-  try {
-    const d = await fetch(`${import.meta.env.BASE_URL}data/kangs.json`, { cache: 'no-store' }).then(r =>
-      r.json(),
-    );
-    if (d.levels?.varsity?.players?.length) {
-      setData(d);
-      clearPreviews();
-    }
-  } catch {}
-}, 300000);
+// Check the same-origin published snapshot periodically; no third-party browser scraping. Basketball's only, checked
+// again when the file arrives (sports/poll.js): the other sports load their file once.
+setInterval(
+  () =>
+    pollSnapshot(
+      () => fetch(`${import.meta.env.BASE_URL}data/kangs.json`, { cache: 'no-store' }).then(r => r.json()),
+      d => {
+        setData(d);
+        clearPreviews();
+      },
+    ).catch(() => {}),
+  300000,
+);
 if (import.meta.env.PROD && 'serviceWorker' in navigator)
   navigator.serviceWorker
     .register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' })
