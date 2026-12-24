@@ -76,14 +76,16 @@ export function substitute(m, side, outId, inId) {
   m.pending[side] = [...m.pending[side].filter(([o, i]) => o !== out && i !== into), [out, into]];
 }
 
-/* An outfield player stands in goal (the keeper was sent off) and there is a keeper on the bench: he comes on at
-   once, whatever the minute, for the outfield player the team loses least in (makeSub puts him in goal). */
+/* The keeper's own change, whatever the minute. An outfield player stands in goal (the keeper was sent off) and
+   there is a keeper on the bench: he comes on for the outfield player the team loses least in (makeSub puts him in
+   goal). Or the better keeper is on the bench (he was cautioned and had to leave, NFHS 3-3-1): he goes back in for
+   the one who stood in. Never for tired legs: a keeper's are not. */
 function keeperOn(m, side) {
   const lineup = m.lineup[side],
     { players } = m.teams[side],
     shape = TACTICS.formation[m.tactics[side].formation].slots,
     inGoal = lineup.slots[0];
-  if (inGoal === null || players[inGoal].pos === 'GK') return null;
+  if (inGoal === null) return null;
   let into = -1,
     out = -1;
   players.forEach((p, i) => {
@@ -91,6 +93,12 @@ function keeperOn(m, side) {
     if (into < 0 || ratedNow(p, 'GK') > ratedNow(players[into], 'GK')) into = i;
   });
   if (into < 0) return null;
+  if (players[inGoal].pos === 'GK') {
+    const better =
+      rated(players[into], 'GK') > rated(players[inGoal], 'GK') &&
+      ratedNow(players[into], 'GK') > ratedNow(players[inGoal], 'GK') * FATIGUE.fresher;
+    return better && !lineup.pinned.includes(inGoal) ? { side, out: inGoal, into, auto: true } : null;
+  }
   for (let s = 1; s < lineup.slots.length; s++) {
     const i = lineup.slots[s];
     if (i === null || lineup.pinned.includes(i)) continue;

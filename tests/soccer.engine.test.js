@@ -1025,6 +1025,35 @@ test('the keeper sent off: the staff send the reserve keeper on for an outfield 
   );
 });
 
+test('a cautioned keeper is back in goal at one of his team’s next stoppages: the staff do not leave the better keeper on the bench', () => {
+  let late = 0;
+  const N = 40;
+  for (let seed = 1; seed <= N; seed++) {
+    const m = stoppedAt(seed, 15),
+      P = m.teams.home.players,
+      first = m.lineup.home.slots[0];
+    m.booking = { side: 'home', index: first, red: false };
+    const card = S.step(m),
+      forced = S.step(m);
+    assert.deepEqual([card.card, forced.forced, forced.players[1]], ['yellow', true, P[first].id]);
+    const reserve = P.find(p => p.id === forced.players[0]);
+    assert.equal(reserve.pos, 'GK', `seed ${seed}: the reserve keeper comes on for him`);
+    assert.equal(m.lineup.home.slots[0], P.indexOf(reserve));
+    const after = S.simToEnd(m),
+      back = after.find(e => e.kind === 'sub' && e.players[0] === P[first].id);
+    assert.ok(back, `seed ${seed}: the first keeper never came back`);
+    assert.equal(
+      back.players[1],
+      reserve.id,
+      `seed ${seed}: he comes on for the reserve keeper, not in the outfield`,
+    );
+    assert.ok(!back.forced && back.n > forced.n + 1, 'not at the stoppage he left at');
+    late += back.minute - card.minute > 10;
+    assert.equal(m.lineup.home.slots[0], first, `seed ${seed}: and keeps goal to the end`);
+  }
+  assert.ok(late <= N / 10, `${late} of ${N} waited more than ten minutes for a stoppage`);
+});
+
 test('the keeper sent off and the coach makes his own changes: a keeper he sends on goes in goal', () => {
   const m = stoppedAt(4, 20, { tactics: { home: { subs: 'manual' } } }),
     P = m.teams.home.players;
