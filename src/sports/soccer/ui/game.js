@@ -6,20 +6,21 @@
 // same page without the shell.
 //
 // Around the match it is basketball's game day: Kick off waits for the inbox, and asks first when it would skip prep
-// days, the press room or an open break; after the results dialog it is basketball's post-game flow
-// (ui/postgame.js): the press room, then maybe the inbox, over Home.
+// days, the press room or an open break; a forfeit's recap opens as basketball's does; after the results dialog it is
+// basketball's post-game flow (ui/postgame.js): the press room, then maybe the inbox, over Home.
 import * as E from '../../../engine.js';
 import { t, up, localeTag, formatDate, translateError } from '../../../i18n/index.js';
 import { getA11y } from '../../../settings.js';
 import { announce } from '../../../a11y.js';
 import { tv } from '../../../narrative.js';
 import { sportById } from '../../index.js';
-import { state, keys, save, view } from '../../../ui/store.js';
+import { state, keys, save, view, ui } from '../../../ui/store.js';
 import { app, modal } from '../../../ui/page.js';
 import { render, goByHand } from '../../../ui/shell.js';
 import { show, confirmDialog } from '../../../ui/dialogs.js';
 import { notify } from '../../../ui/toast.js';
 import { skipWords } from '../../../ui/views/tipoff.js';
+import { result } from '../../../ui/screens/results.js';
 import { postGame } from '../../../ui/postgame.js';
 import { createSoccerGame } from './live.js';
 import { nextGameOf, planOf, setPlanOf, elevenOf } from './adapters.js';
@@ -47,6 +48,12 @@ async function confirmKickoff(s) {
     });
   if (answer === 'no' && prepLeft) goByHand('practice');
   return answer === 'yes';
+}
+// Kick off forfeited the match (fewer than seven may play): its recap opens as basketball's does (screens/results.js:
+// the score, why, and what to do), and closing it runs the post-game flow.
+function forfeited(s) {
+  ui.flowPending = !s.finished;
+  result(s.results.length - 1);
 }
 // The results dialog closed: basketball's post-game flow, for the save still open and away from the title (a sport
 // switched or the title opened meanwhile leaves it to the hub's next step).
@@ -76,6 +83,7 @@ const host = {
   eleven: elevenOf,
   blocked,
   confirmKickoff,
+  forfeited,
   resultClosed,
 };
 // The page's controller is made when Game day is first drawn in a soccer season, so a session of another sport

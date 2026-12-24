@@ -129,7 +129,7 @@ export function forfeitRecapHtml(r) {
   const why = t('result.forfeitWhy', {
     n: formatNumber(f.eligible),
     of: formatNumber(E.forfeitRoster(f)),
-    need: formatNumber(E.MIN_PLAYERS),
+    need: formatNumber(f.need ?? E.MIN_PLAYERS), // another sport's record carries its own minimum
     opp: r.opponent,
   });
   return html`

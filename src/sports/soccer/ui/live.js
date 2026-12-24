@@ -21,6 +21,7 @@
 //   game(s), plan(s), setPlan(s, group, key), eleven(s)   what the page shows before kick-off (adapters.js)
 //   blocked(s)                   optional: why the match cannot start yet, or ''
 //   confirmKickoff(s)            optional: resolves false to stay before kick-off (it asked first, and was told no)
+//   forfeited(s)                 optional: called when Kick off settled the match as a forfeit (no match was made)
 //   resultClosed(s)              optional: called once the results dialog has been closed and the page redrawn, with
 //                                the save whose match it settled
 //
@@ -507,7 +508,10 @@ export function createSoccerGame(host) {
     }
     host.save();
     host.render();
-    if (!current()) return; // the season layer settled it without a match (a forfeit)
+    if (!current()) {
+      host.forfeited?.(s); // the season layer settled it without a match (a forfeit)
+      return;
+    }
     const { home, away } = live.m.teams;
     host.announce(ui(context(), 'live.title', { home: home.name, away: away.name }));
     queueMicrotask(() => $('[data-sc="watch"]')?.focus({ preventScroll: true }));

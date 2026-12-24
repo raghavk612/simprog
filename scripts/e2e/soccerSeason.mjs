@@ -3,7 +3,8 @@
 // clock (live.js tick) runs only while a match is on, so a session of another sport carries none. A final whistle
 // still being drawn when the coach leaves Game day opens its result on Game day, not over the page he went to. Kick off
 // asks first when it would skip prep days, the press room or a break, and waits for the inbox; closing the results
-// dialog runs basketball's post-game flow (the press room, maybe the inbox), so the next kick-off costs no fans.
+// dialog runs basketball's post-game flow (the press room, maybe the inbox), so the next kick-off costs no fans. A
+// squad with fewer than seven who may play is warned before Kick off, forfeits, and its recap leads to the post-game flow.
 // No save is seeded (the harness's saves are basketball's): each scenario starts on the title screen.
 
 const LAPTOP = [1366, 768];
@@ -151,6 +152,40 @@ async function toFinal(page) {
 }
 
 export const scenarios = [
+  {
+    name: 'soccerSeason: a short squad is warned, Kick off forfeits, and the forfeit’s recap opens and leads to the post-game flow',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      await startFromTitle(page);
+      h.check(await h.open('game'), 'Game day opens');
+      await alter(page, s => {
+        s.players.forEach((p, i) => {
+          if (i >= 6) p.injury = 3;
+        });
+      });
+      const warned = await page.evaluate(
+        () => document.querySelector('#app .scp-eleven [role="status"]')?.textContent ?? '',
+      );
+      h.check(/forfeits/i.test(warned), `the page warns that kicking off forfeits (${warned})`);
+      await kickOff(page);
+      const recap = await page
+        .waitForSelector('#modal[open]', { timeout: 4000 })
+        .then(() => page.evaluate(() => document.querySelector('#modal').textContent.replace(/\s+/g, ' ')))
+        .catch(() => '');
+      h.check(
+        /forfeit/i.test(recap) && /needs 7 to start/.test(recap),
+        `the forfeit's recap opens, with soccer's seven (${recap.slice(0, 200)})`,
+      );
+      const settled = await saveNow(page);
+      h.check(
+        !settled.match && settled.forfeit,
+        `the match is settled as a forfeit (${JSON.stringify(settled)})`,
+      );
+      const flow = await postGame(page);
+      h.check(flow[0] === 'close', `closing the recap runs the post-game flow (${flow})`);
+      h.check((await viewNow(page)) === 'home', `which ends on Home (${await viewNow(page)})`);
+    },
+  },
   {
     name: 'soccerSeason: Kick off asks before skipping prep and waits for the inbox; the results lead to the press room, and the next kick-off costs no fans',
     viewport: LAPTOP,
