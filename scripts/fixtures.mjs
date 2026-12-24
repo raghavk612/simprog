@@ -13,7 +13,7 @@
 //   short     mid with only four who may play and no prep day left: Game day offers the forfeit
 //   forfeit   short, forfeited: a 0–2 loss in the journal, the table and the trail
 //
-// Another sport's saves (buildSportSaves: football) are four, built through the registry (src/sports) the same way:
+// Another sport's saves (buildSportSaves: football, soccer) are four, built through the registry (src/sports) the same way:
 //
 //   new       a new season, before its first game
 //   mid       SPORT_MID_GAMES games in, with a practised week before each, so the totals, the table and the trends
@@ -27,6 +27,7 @@ import { SKILL_TREE } from '../src/skills.js';
 import { sportById } from '../src/sports/index.js';
 import '../src/sports/register.js';
 import * as football from '../src/sports/football/engine.js';
+import * as soccer from '../src/sports/soccer/engine.js';
 
 const COACH = 'Taylor',
   SEED = 7,
@@ -40,7 +41,7 @@ const COACH = 'Taylor',
   SPORT_LIVE_EVENTS = 60,
   SPORT_MOST_WEEKS = 60;
 // The match engines the other sports' saves are played with (docs/multisport/engine-contract.md: step, simToEnd).
-const SPORT_ENGINES = { football };
+const SPORT_ENGINES = { football, soccer };
 export const SPORT_SAVES = Object.keys(SPORT_ENGINES);
 
 // What `build(seed)` returns for the first of `tries` seeds from `from` where it returns something; it throws, naming
