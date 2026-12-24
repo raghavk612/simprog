@@ -1,7 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPORT, RULES, fgBase } from '../src/sports/football/rules.js';
-import { ATTRS, OFFENSE, DEFENSE, fit, roleRating, buildLineup } from '../src/sports/football/players.js';
+import {
+  ATTRS,
+  OFFENSE,
+  DEFENSE,
+  fit,
+  roleRating,
+  buildLineup,
+  rated,
+  unit,
+} from '../src/sports/football/players.js';
 import { makeOpponent } from '../src/sports/football/opponent.js';
 import { FIRST_NAMES, LAST_NAMES } from '../src/sports/football/names.js';
 
@@ -108,4 +117,17 @@ test('buildLineup: eleven a side from the depth chart; a thin roster plays both 
     both.def.every(i => i < thin.length),
     'offensive players fill the defence',
   );
+});
+
+test('ratings follow the attributes: a player changed in place (training on a save) is rated anew', () => {
+  const team = makeOpponent('X', 70, 1),
+    starter = buildLineup(team.players).off[0],
+    qb = team.players[starter],
+    before = rated(qb, 'QB');
+  assert.equal(unit([[qb, 'QB']])[1], before);
+  qb.attrs.passing = 10;
+  assert.ok(Math.abs(rated(qb, 'QB') - roleRating(qb, 'QB')) < 1e-9, `${rated(qb, 'QB')} after the change`);
+  assert.ok(rated(qb, 'QB') < before - 20);
+  assert.equal(unit([[qb, 'QB']])[0], roleRating(qb, 'QB'));
+  assert.notEqual(buildLineup(team.players).off[0], starter, 'the depth chart starts someone else');
 });

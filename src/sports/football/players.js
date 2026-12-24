@@ -79,15 +79,11 @@ export const CONDITION = { energyFloor: 0.84, moraleSwing: 0.06 };
 const energyMult = energy => CONDITION.energyFloor + ((1 - CONDITION.energyFloor) * energy) / 100;
 const moraleMult = morale => 1 + CONDITION.moraleSwing * (morale / 100 - 0.5);
 
-const fitted = new WeakMap(); // player -> { role: [raw, withFit] }; attributes do not change during a match
+/* Worked out from the attributes as they are now (a few multiplications), never cached: a player on the save is
+   trained in place, and a stale number would order the depth chart wrongly. */
 function ratingsOf(player, role) {
-  let byRole = fitted.get(player);
-  if (!byRole) fitted.set(player, (byRole = {}));
-  if (!byRole[role]) {
-    const raw = roleRating(player, role);
-    byRole[role] = [raw, raw * fit(player.pos, role)];
-  }
-  return byRole[role];
+  const raw = roleRating(player, role);
+  return [raw, raw * fit(player.pos, role)];
 }
 /** A player's rating in a role with his fit applied: what the depth chart is ordered by. */
 export const rated = (player, role) => ratingsOf(player, role)[1];
