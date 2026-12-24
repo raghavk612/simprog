@@ -3432,6 +3432,184 @@ export default {
     help: {
       note: '本指南讲的是篮球玩法。橄榄球的比赛日会在你做决定时解释各项指令。',
     },
+    press: {
+      winwhy: {
+        q: '今天赢了。关键差别是什么？',
+        a: {
+          team: '把功劳归于全队',
+          trenches: '比赛赢在锋线上',
+          deflect: '无可奉告',
+        },
+      },
+      losswhy: {
+        q: '今天输了。哪里出了问题？',
+        a: {
+          own: '承担责任',
+          execution: '是我们自己输掉的',
+          deflect: '无可奉告',
+        },
+      },
+      tiewhy: {
+        q: '打平了。是保住了比赛，还是放走了比赛？',
+        a: {
+          fight: '他们拼到了最后',
+          finish: '我们必须把进攻推进打完',
+          deflect: '无可奉告',
+        },
+      },
+      comeback: {
+        q: '你们曾落后 {{n}} 分，最终逆转取胜。改变了什么？',
+        a: {
+          belief: '他们从未放弃信念',
+          halftime: '中场休息时的调整',
+          fans: '观众把我们托了起来',
+        },
+      },
+      rout: {
+        q: '净胜 {{n}} 分。担心球队会松懈吗？',
+        a: {
+          hungry: '我们保持饥饿感',
+          backups: '替补们赢得了上场机会',
+          confident: '我们是这个联盟最强的队',
+        },
+      },
+      routed: {
+        q: '输了 {{n}} 分。如何反弹？',
+        a: {
+          flush: '忘掉它，继续前进',
+          film: '回到录像室',
+          deflect: '无可奉告',
+        },
+      },
+      wire: {
+        q: '一场分差在一次达阵以内、打到最后的比赛。球队表现如何？',
+        a: {
+          composure: '称赞他们的冷静',
+          details: '强调细节',
+          deflect: '无可奉告',
+        },
+      },
+      passer: {
+        q: '{{name}} 用传球带领进攻（传球码数 {{yds}}，达阵 {{td}}）。他是你们的关键人物吗？',
+        a: {
+          praise: '表扬他',
+          line: '归功于锋线的保护',
+          deflect: '无可奉告',
+        },
+      },
+      runner: {
+        q: '{{name}} 用跑攻扛起进攻（冲球码数 {{yds}}，达阵 {{td}}）。他是你们的关键人物吗？',
+        a: {
+          praise: '表扬他',
+          line: '归功于锋线的阻挡',
+          deflect: '无可奉告',
+        },
+      },
+      catcher: {
+        q: '{{name}} 是首选目标（接球码数 {{yds}}，达阵 {{td}}）。他是你们的关键人物吗？',
+        a: {
+          praise: '表扬他',
+          team: '归功于整个传球体系',
+          deflect: '无可奉告',
+        },
+      },
+      defender: {
+        q: '{{name}} 领衔防守（擒抱 {{tackles}}，擒杀 {{sacks}}，抢断 {{takeaways}}）。他是防守的核心吗？',
+        a: {
+          praise: '表扬他',
+          team: '防守靠的是全部十一人',
+          deflect: '无可奉告',
+        },
+      },
+      kicker: {
+        q: '{{name}} 今天脚法出色（射门得分 {{fg}}，附加分 {{xp}}）。这有多关键？',
+        a: {
+          praise: '表扬他',
+          team: '特勤组是团队的功劳',
+          deflect: '无可奉告',
+        },
+      },
+      giveaways: {
+        q: '今天失误 {{n}} 次。护球出了什么问题？',
+        a: {
+          security: '整周练习护球',
+          trust: '我信任我的持球人',
+          deflect: '无可奉告',
+        },
+      },
+      fourthmade: {
+        q: '你们在第四档选择强攻并成功了。为什么冒这个险？',
+        a: {
+          trust: '我信任这套进攻',
+          numbers: '数据说该上',
+          bold: '幸运眷顾勇者',
+        },
+      },
+      fourthfailed: {
+        q: '第四档的冒险没有成功。还会再这样选吗？',
+        a: {
+          own: '我的决定，我的错',
+          again: '我们还会再赌一次',
+          deflect: '无可奉告',
+        },
+      },
+      sacks: {
+        q: '你们的防守擒杀对方四分卫 {{n}} 次。锋线上什么奏效了？',
+        a: {
+          front: '归功于前七人',
+          blitz: '我们会继续施压',
+          deflect: '无可奉告',
+        },
+      },
+      takeaways: {
+        q: '今天抢断 {{n}} 次。这从何而来？',
+        a: {
+          hustle: '每一档都拼抢球',
+          team: '每个人都尽了本分',
+          deflect: '无可奉告',
+        },
+      },
+      next: {
+        q: '下一场对阵 {{opp}}。你有什么预期？',
+        a: {
+          confident: '我们会赢他们',
+          respect: '他们是支强队',
+          step: '一周一周来',
+        },
+      },
+      streakw: {
+        q: '已经 {{n}} 连胜。怎样保持下去？',
+        a: {
+          routine: '坚持日常节奏',
+          confident: '我们势头正盛',
+          fans: '感谢球迷',
+        },
+      },
+      streakl: {
+        q: '已经 {{n}} 连败。更衣室还好吗？',
+        a: {
+          rally: '凝聚球队',
+          honest: '坦诚面对问题',
+          deflect: '无可奉告',
+        },
+      },
+      finalrun: {
+        q: '现在输了就回家。你们怎么备战？',
+        a: {
+          focus: '专注防守',
+          loose: '让他们放松',
+          confident: '我们准备好了',
+        },
+      },
+      crowd: {
+        q: '今天看台很热烈。这重要吗？',
+        a: {
+          fans: '它给我们能量',
+          earn: '我们靠自己赢得',
+          deflect: '无可奉告',
+        },
+      },
+    },
   },
   field2d: {
     aria: {
@@ -4114,6 +4292,200 @@ export default {
         shots: '射门',
         onTarget: '射正',
         pair: '{{home}}–{{away}}',
+      },
+    },
+    press: {
+      winwhy: {
+        q: '今天赢了。关键差别是什么？',
+        a: {
+          team: '把功劳归于全队',
+          shape: '我们无球时的阵型',
+          deflect: '无可奉告',
+        },
+      },
+      losswhy: {
+        q: '今天输了。哪里出了问题？',
+        a: {
+          own: '承担责任',
+          finishing: '我们没有把握住机会',
+          deflect: '无可奉告',
+        },
+      },
+      drawwhy: {
+        q: '打平了。是拿到一分还是丢了两分？',
+        a: {
+          point: '拿到了一分',
+          finishing: '丢了两分：我们必须把握机会',
+          deflect: '无可奉告',
+        },
+      },
+      hattrick: {
+        q: '{{name}} 上演帽子戏法：{{n}} 球！他是比赛的决定者吗？',
+        a: {
+          praise: '表扬他',
+          service: '归功于他得到的传球',
+          fans: '这是献给球迷的',
+        },
+      },
+      brace: {
+        q: '{{name}} 梅开二度。他是比赛的决定者吗？',
+        a: {
+          praise: '表扬他',
+          service: '归功于他得到的传球',
+          deflect: '无可奉告',
+        },
+      },
+      scorer: {
+        q: '{{name}} 打进了这粒进球。他是比赛的决定者吗？',
+        a: {
+          praise: '表扬他',
+          team: '这是全队的努力',
+          deflect: '无可奉告',
+        },
+      },
+      scorers: {
+        q: '{{n}} 名不同球员进球。这是计划吗？',
+        a: {
+          spread: '进球可以来自任何人',
+          attack: '我们会继续压上',
+          deflect: '无可奉告',
+        },
+      },
+      provider: {
+        q: '{{name}} 今天为进球做嫁衣（助攻：{{n}}）。他的视野有多重要？',
+        a: {
+          praise: '表扬他',
+          vision: '这就是我们整周练习的传球',
+          deflect: '无可奉告',
+        },
+      },
+      deserved: {
+        q: '预期进球 {{us}} 比 {{them}}。这场胜利像看起来那么轻松吗？',
+        a: {
+          process: '我们相信自己的打法',
+          more: '我们本该进更多球',
+          confident: '我们明显更强',
+        },
+      },
+      lucky: {
+        q: '对手创造了更多机会（预期进球 {{us}} 比 {{them}}），你们却赢了。是运气吗？',
+        a: {
+          honest: '我们确实有运气',
+          earned: '每一分都是我们挣来的',
+          deflect: '无可奉告',
+        },
+      },
+      unlucky: {
+        q: '你们创造了更多机会（预期进球 {{us}} 比 {{them}}）却没能赢。运气不好？',
+        a: {
+          keepgoing: '继续这样踢，进球会来的',
+          finishing: '我们必须把握机会',
+          deflect: '无可奉告',
+        },
+      },
+      cleansheet: {
+        q: '{{name}} 零封对手。防守有多好？',
+        a: {
+          praise: '表扬门将',
+          backline: '归功于后防线',
+          deflect: '无可奉告',
+        },
+      },
+      red: {
+        q: '{{name}} 被罚下场。你想对他说什么？',
+        a: {
+          support: '我支持我的球员',
+          discipline: '纪律必须加强',
+          deflect: '无可奉告',
+        },
+      },
+      latewinner: {
+        q: '{{name}} 在第 {{min}} 分钟锁定胜局。你们一直相信到最后吗？',
+        a: {
+          belief: '我们从未放弃信念',
+          fitness: '我们的体能比他们撑得更久',
+          fans: '是观众把这球喊进去的',
+        },
+      },
+      shootoutwon: {
+        q: '点球大战 {{us}} 比 {{them}} 晋级。主罚球员如何保持冷静？',
+        a: {
+          nerve: '归功于他们的心理素质',
+          practice: '我们每周都练点球',
+          fans: '这是献给球迷的',
+        },
+      },
+      shootoutlost: {
+        q: '点球大战 {{us}} 比 {{them}} 出局。你怎么看？',
+        a: {
+          lottery: '点球就是抽签',
+          practice: '我们会多练点球',
+          deflect: '无可奉告',
+        },
+      },
+      rout: {
+        q: '净胜 {{n}} 球。担心球队会松懈吗？',
+        a: {
+          hungry: '我们保持饥饿感',
+          bench: '表扬替补席',
+          confident: '我们是这里最强的队',
+        },
+      },
+      routed: {
+        q: '输了 {{n}} 球。如何反弹？',
+        a: {
+          reset: '重新出发',
+          shape: '我们必须整体防守',
+          deflect: '无可奉告',
+        },
+      },
+      tight: {
+        q: '一场一球定胜负、打到最后的比赛。球队表现如何？',
+        a: {
+          composure: '称赞他们的冷静',
+          details: '强调细节',
+          deflect: '无可奉告',
+        },
+      },
+      next: {
+        q: '下一场对阵 {{opp}}。你有什么预期？',
+        a: {
+          confident: '我们会赢他们',
+          respect: '他们是支强队',
+          step: '一场一场来',
+        },
+      },
+      streakw: {
+        q: '已经 {{n}} 连胜。怎样保持下去？',
+        a: {
+          routine: '坚持日常节奏',
+          confident: '我们势头正盛',
+          fans: '感谢球迷',
+        },
+      },
+      streakl: {
+        q: '已经 {{n}} 连败。更衣室还好吗？',
+        a: {
+          rally: '凝聚球队',
+          honest: '坦诚面对问题',
+          deflect: '无可奉告',
+        },
+      },
+      finalrun: {
+        q: '现在输了就回家。你们怎么备战？',
+        a: {
+          focus: '专注防守',
+          loose: '让他们放松',
+          confident: '我们准备好了',
+        },
+      },
+      crowd: {
+        q: '今天观众很热烈。这重要吗？',
+        a: {
+          fans: '它给我们能量',
+          earn: '我们靠自己赢得',
+          deflect: '无可奉告',
+        },
       },
     },
   },

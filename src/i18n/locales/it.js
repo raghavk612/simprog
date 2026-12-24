@@ -3678,6 +3678,184 @@ export default {
     help: {
       note: 'Questa guida descrive il gioco del basket. Nel football, il Giorno partita spiega le sue chiamate mentre le fai.',
     },
+    press: {
+      winwhy: {
+        q: 'Vittoria oggi. Cosa ha fatto la differenza?',
+        a: {
+          team: 'Merito di tutta la squadra',
+          trenches: 'L’abbiamo vinta sulla linea',
+          deflect: 'Nessun commento',
+        },
+      },
+      losswhy: {
+        q: 'Sconfitta oggi. Cosa è andato storto?',
+        a: {
+          own: 'Prendersi la colpa',
+          execution: 'Ci siamo battuti da soli',
+          deflect: 'Nessun commento',
+        },
+      },
+      tiewhy: {
+        q: 'Un pareggio. Partita salvata o partita sfuggita?',
+        a: {
+          fight: 'Hanno lottato fino alla fine',
+          finish: 'Dobbiamo concludere i nostri drive',
+          deflect: 'Nessun commento',
+        },
+      },
+      comeback: {
+        q: 'Eravate sotto di {{n}} e l’avete ribaltata. Cosa è cambiato?',
+        a: {
+          belief: 'Non hanno mai smesso di crederci',
+          halftime: 'Le correzioni all’intervallo',
+          fans: 'Il pubblico ci ha trascinato',
+        },
+      },
+      rout: {
+        q: 'Una vittoria di {{n}} punti. Paura di adagiarsi?',
+        a: {
+          hungry: 'Restiamo affamati',
+          backups: 'Le riserve si sono guadagnate i loro snap',
+          confident: 'Siamo la squadra migliore di questa lega',
+        },
+      },
+      routed: {
+        q: 'Una sconfitta di {{n}} punti. Come vi rialzate?',
+        a: {
+          flush: 'Voltare pagina',
+          film: 'Di nuovo in sala video',
+          deflect: 'Nessun commento',
+        },
+      },
+      wire: {
+        q: 'Una partita in bilico fino alla fine. Come ha retto la squadra?',
+        a: {
+          composure: 'Lodare la loro calma',
+          details: 'Puntare sui dettagli',
+          deflect: 'Nessun commento',
+        },
+      },
+      passer: {
+        q: '{{name}} ha guidato l’attacco con i passaggi (yard su passaggio {{yds}}, touchdown {{td}}). È il vostro uomo chiave?',
+        a: {
+          praise: 'Lodarlo',
+          line: 'Merito della protezione della linea',
+          deflect: 'Nessun commento',
+        },
+      },
+      runner: {
+        q: '{{name}} ha trascinato l’attacco su corsa (yard su corsa {{yds}}, touchdown {{td}}). È il vostro uomo chiave?',
+        a: {
+          praise: 'Lodarlo',
+          line: 'Merito dei blocchi della linea',
+          deflect: 'Nessun commento',
+        },
+      },
+      catcher: {
+        q: '{{name}} è stato il bersaglio preferito (yard su ricezione {{yds}}, touchdown {{td}}). È il vostro uomo chiave?',
+        a: {
+          praise: 'Lodarlo',
+          team: 'Merito di tutto il gioco aereo',
+          deflect: 'Nessun commento',
+        },
+      },
+      defender: {
+        q: '{{name}} ha guidato la difesa (placcaggi {{tackles}}, sack {{sacks}}, palloni recuperati {{takeaways}}). Ne è il cuore?',
+        a: {
+          praise: 'Lodarlo',
+          team: 'In difesa servono tutti e undici',
+          deflect: 'Nessun commento',
+        },
+      },
+      kicker: {
+        q: '{{name}} ha calciato bene oggi (field goal {{fg}}, extra point {{xp}}). Quanto ha pesato?',
+        a: {
+          praise: 'Lodarlo',
+          team: 'Gli special team sono un lavoro di squadra',
+          deflect: 'Nessun commento',
+        },
+      },
+      giveaways: {
+        q: '{{n}} palle perse oggi. Cosa è successo alla protezione del pallone?',
+        a: {
+          security: 'Esercizi sulla protezione del pallone tutta la settimana',
+          trust: 'Ho fiducia nei miei portatori',
+          deflect: 'Nessun commento',
+        },
+      },
+      fourthmade: {
+        q: 'Avete tentato il quarto down e ci siete riusciti. Perché rischiare?',
+        a: {
+          trust: 'Ho fiducia in questo attacco',
+          numbers: 'I numeri dicevano di andare',
+          bold: 'La fortuna aiuta gli audaci',
+        },
+      },
+      fourthfailed: {
+        q: 'La vostra scommessa sul quarto down non è riuscita. La ritentereste?',
+        a: {
+          own: 'Mia la scelta, mia la colpa',
+          again: 'La ritenteremmo',
+          deflect: 'Nessun commento',
+        },
+      },
+      sacks: {
+        q: 'La vostra difesa ha placcato il loro quarterback {{n}} volte. Cosa funziona davanti?',
+        a: {
+          front: 'Merito dei sette davanti',
+          blitz: 'Continueremo a mettere pressione',
+          deflect: 'Nessun commento',
+        },
+      },
+      takeaways: {
+        q: '{{n}} palloni recuperati oggi. Da dove viene?',
+        a: {
+          hustle: 'Correre sul pallone a ogni azione',
+          team: 'Ognuno ha fatto il suo lavoro',
+          deflect: 'Nessun commento',
+        },
+      },
+      next: {
+        q: 'Prossimo avversario: {{opp}}. Cosa si aspetta?',
+        a: {
+          confident: 'Li batteremo',
+          respect: 'Sono una squadra tosta',
+          step: 'Una settimana alla volta',
+        },
+      },
+      streakw: {
+        q: '{{n}} vittorie di fila. Come si continua?',
+        a: {
+          routine: 'Mantenere la routine',
+          confident: 'Siamo lanciati',
+          fans: 'Ringraziare i tifosi',
+        },
+      },
+      streakl: {
+        q: '{{n}} sconfitte di fila. Lo spogliatoio regge?',
+        a: {
+          rally: 'Ricompattare il gruppo',
+          honest: 'Essere onesti sui problemi',
+          deflect: 'Nessun commento',
+        },
+      },
+      finalrun: {
+        q: 'Ora è vincere o tornare a casa. Come vi preparate?',
+        a: {
+          focus: 'Concentrarsi sulla difesa',
+          loose: 'Tenerli rilassati',
+          confident: 'Siamo pronti',
+        },
+      },
+      crowd: {
+        q: 'Le tribune erano rumorose oggi. Conta?',
+        a: {
+          fans: 'Ci dà energia',
+          earn: 'Ce lo guadagniamo da soli',
+          deflect: 'Nessun commento',
+        },
+      },
+    },
   },
   field2d: {
     aria: {
@@ -4367,6 +4545,200 @@ export default {
         shots: 'Tiri',
         onTarget: 'In porta',
         pair: '{{home}}–{{away}}',
+      },
+    },
+    press: {
+      winwhy: {
+        q: 'Vittoria oggi. Cosa ha fatto la differenza?',
+        a: {
+          team: 'Merito di tutta la squadra',
+          shape: 'La nostra organizzazione senza palla',
+          deflect: 'Nessun commento',
+        },
+      },
+      losswhy: {
+        q: 'Sconfitta oggi. Cosa è andato storto?',
+        a: {
+          own: 'Prendersi la colpa',
+          finishing: 'Non abbiamo sfruttato le occasioni',
+          deflect: 'Nessun commento',
+        },
+      },
+      drawwhy: {
+        q: 'Un pareggio. Un punto guadagnato o due persi?',
+        a: {
+          point: 'Un punto guadagnato',
+          finishing: 'Due persi: dobbiamo finalizzare',
+          deflect: 'Nessun commento',
+        },
+      },
+      hattrick: {
+        q: 'Tripletta per {{name}}: {{n}} gol! È lui l’uomo partita?',
+        a: {
+          praise: 'Lodarlo',
+          service: 'Merito dei palloni che ha ricevuto',
+          fans: 'Questa è per i tifosi',
+        },
+      },
+      brace: {
+        q: '{{name}} ha segnato due volte. È lui l’uomo partita?',
+        a: {
+          praise: 'Lodarlo',
+          service: 'Merito dei palloni che ha ricevuto',
+          deflect: 'Nessun commento',
+        },
+      },
+      scorer: {
+        q: '{{name}} ha segnato il gol. È lui l’uomo partita?',
+        a: {
+          praise: 'Lodarlo',
+          team: 'È uno sforzo di squadra',
+          deflect: 'Nessun commento',
+        },
+      },
+      scorers: {
+        q: 'Gol da {{n}} giocatori diversi. È questo il piano?',
+        a: {
+          spread: 'Il gol può arrivare da chiunque',
+          attack: 'Continueremo a spingere in avanti',
+          deflect: 'Nessun commento',
+        },
+      },
+      provider: {
+        q: '{{name}} ha servito i gol oggi (assist: {{n}}). Quanto conta la sua visione di gioco?',
+        a: {
+          praise: 'Lodarlo',
+          vision: 'È il passaggio che proviamo tutta la settimana',
+          deflect: 'Nessun commento',
+        },
+      },
+      deserved: {
+        q: 'Gol attesi {{us}} a {{them}}. La vittoria è stata facile come sembrava?',
+        a: {
+          process: 'Crediamo nel nostro lavoro',
+          more: 'Dovevamo segnare di più',
+          confident: 'Siamo stati nettamente superiori',
+        },
+      },
+      lucky: {
+        q: 'Loro hanno creato di più (gol attesi {{us}} a {{them}}) e avete vinto lo stesso. Fortuna?',
+        a: {
+          honest: 'La fortuna ci ha aiutato',
+          earned: 'Ce la siamo guadagnata',
+          deflect: 'Nessun commento',
+        },
+      },
+      unlucky: {
+        q: 'Avete creato di più (gol attesi {{us}} a {{them}}) e non avete vinto. Sfortuna?',
+        a: {
+          keepgoing: 'Se giochiamo così, i gol arriveranno',
+          finishing: 'Dobbiamo sfruttare le occasioni',
+          deflect: 'Nessun commento',
+        },
+      },
+      cleansheet: {
+        q: 'Porta inviolata per {{name}}. Quanto è stata buona la difesa?',
+        a: {
+          praise: 'Lodare il portiere',
+          backline: 'Merito della linea difensiva',
+          deflect: 'Nessun commento',
+        },
+      },
+      red: {
+        q: '{{name}} è stato espulso. Cosa gli dice?',
+        a: {
+          support: 'Sto con il mio giocatore',
+          discipline: 'La disciplina deve migliorare',
+          deflect: 'Nessun commento',
+        },
+      },
+      latewinner: {
+        q: '{{name}} l’ha decisa al minuto {{min}}. Ci avete creduto fino alla fine?',
+        a: {
+          belief: 'Non abbiamo mai smesso di crederci',
+          fitness: 'Le nostre gambe hanno retto più delle loro',
+          fans: 'Il pubblico ha spinto quel gol',
+        },
+      },
+      shootoutwon: {
+        q: 'Passati ai rigori, {{us}} a {{them}}. Come hanno fatto i rigoristi a mantenere i nervi saldi?',
+        a: {
+          nerve: 'Merito dei loro nervi saldi',
+          practice: 'Li proviamo ogni settimana',
+          fans: 'È per i tifosi',
+        },
+      },
+      shootoutlost: {
+        q: 'Fuori ai rigori, {{us}} a {{them}}. Come la prende?',
+        a: {
+          lottery: 'I rigori sono una lotteria',
+          practice: 'Li proveremo di più',
+          deflect: 'Nessun commento',
+        },
+      },
+      rout: {
+        q: 'Una vittoria con {{n}} gol di scarto. Paura di adagiarsi?',
+        a: {
+          hungry: 'Restiamo affamati',
+          bench: 'Lodare la panchina',
+          confident: 'Siamo la squadra migliore qui',
+        },
+      },
+      routed: {
+        q: 'Una sconfitta con {{n}} gol di scarto. Come vi rialzate?',
+        a: {
+          reset: 'Ripartire da zero',
+          shape: 'Dobbiamo difendere come un blocco',
+          deflect: 'Nessun commento',
+        },
+      },
+      tight: {
+        q: 'Una partita decisa da un gol fino alla fine. Come ha retto la squadra?',
+        a: {
+          composure: 'Lodare la loro calma',
+          details: 'Puntare sui dettagli',
+          deflect: 'Nessun commento',
+        },
+      },
+      next: {
+        q: 'Prossimo avversario: {{opp}}. Cosa si aspetta?',
+        a: {
+          confident: 'Li batteremo',
+          respect: 'Sono una squadra tosta',
+          step: 'Una partita alla volta',
+        },
+      },
+      streakw: {
+        q: '{{n}} vittorie di fila. Come si continua?',
+        a: {
+          routine: 'Mantenere la routine',
+          confident: 'Siamo lanciati',
+          fans: 'Ringraziare i tifosi',
+        },
+      },
+      streakl: {
+        q: '{{n}} sconfitte di fila. Lo spogliatoio regge?',
+        a: {
+          rally: 'Ricompattare il gruppo',
+          honest: 'Essere onesti sui problemi',
+          deflect: 'Nessun commento',
+        },
+      },
+      finalrun: {
+        q: 'Ora è vincere o tornare a casa. Come vi preparate?',
+        a: {
+          focus: 'Concentrarsi sulla difesa',
+          loose: 'Tenerli rilassati',
+          confident: 'Siamo pronti',
+        },
+      },
+      crowd: {
+        q: 'Il pubblico era rumoroso oggi. Conta?',
+        a: {
+          fans: 'Ci dà energia',
+          earn: 'Ce lo guadagniamo da soli',
+          deflect: 'Nessun commento',
+        },
       },
     },
   },
