@@ -2,7 +2,7 @@
 // corner, a free kick and a penalty all end here, so "Why that shot?" reads the same everywhere.
 import { random } from '../../engine.js';
 import { RULES } from './rules.js';
-import { LANES, laneOf } from './grid.js';
+import { LANES, laneOf, zoneAt, mirror } from './grid.js';
 import { xg, shotGeometry, XG } from './xg.js';
 import { factors } from './chance.js';
 import { levels } from './players.js';
@@ -34,6 +34,7 @@ export const SHOT = {
   saveCorner: 0.4,
   blockCorner: 0.4,
   far: 20,
+  rebound: 22, // how far back out a shot blocked in open play drops, loose (pitch units)
   penaltyPerPoint: 0.004,
   penaltySave: 0.6,
 };
@@ -156,6 +157,17 @@ export function shoot(m, c, a) {
     t = a.t + 0.5 + distance / 28;
   a.path.at(-1).a = 'shot';
   a.path.push(finish(m, how, a.spot.x, a.spot.y, t));
+  // a shot blocked in open play comes back off the defender: loose, out past where it was struck
+  if (how === 'block' && !corner)
+    a.path.push(
+      point(
+        Math.max(0, a.spot.x - SHOT.rebound),
+        Math.min(100, Math.max(0, a.spot.y + (a.spot.y < 50 ? 10 : -10))),
+        t + 1.2,
+        'loose',
+      ),
+    );
+  const end = a.path.at(-1);
   creditTeam(m, att.side, { shots: 1, onTarget: onTarget ? 1 : 0, xg: chance.base, corners: corner ? 1 : 0 });
   credit(m, att.side, shooter, { shots: 1, onTarget: onTarget ? 1 : 0, xg: chance.base });
   if (how === 'goal') {
@@ -200,6 +212,8 @@ export function shoot(m, c, a) {
           ? { side: att.side, kind: 'corner' }
           : how === 'miss'
             ? { side: def.side, kind: 'restart', zone: 1 * 8 + 4 }
-            : null,
+            : how === 'save'
+              ? { side: def.side, kind: 'restart', zone: mirror(zoneAt(end.x, end.y)) } // the keeper holds it
+              : { kind: 'loose', by: att.side, zone: zoneAt(end.x, end.y) }, // off a defender: anybody's
   };
 }

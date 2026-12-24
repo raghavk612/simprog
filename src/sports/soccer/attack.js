@@ -17,8 +17,11 @@ import { shoot } from './shot.js';
 export const PLAY = {
   maxMoves: 8,
   /* Sectors against each other (sectors.js `edge`: between −1 and 1, 0.2 for 80 against 70): what a whole edge
-     adds to the chance a move arrives, before and inside the last third. */
-  edge: { mid: 0.08, final: 0.125 },
+     adds to the chance a move arrives, before and inside the last third. `final` was 0.125 while a ball won low
+     was anybody's at a random place: now the winner plays on from where he won it, the weaker team from deep in
+     its own half, so a better team's edge is felt phase after phase; at 0.06 ten points better wins 58.7% of
+     2,000 matches (57.8% before) and fifteen worse 11.4% (11.6%). */
+  edge: { mid: 0.08, final: 0.06 },
   finalFrom: 8, // the first column of the last third
   /* Where an attack starts when the ball was won in midfield: a column of the team's own half. */
   start: [2, 4],
@@ -31,11 +34,12 @@ export const PLAY = {
   dribble: 0.3, // the share of short moves that are carried, not passed
   /* Seconds of a move on the screen: a base and more per zone travelled. */
   pace: { base: 1.1, perZone: 0.55 },
-  /* A foul on the player with the ball, per move; rarer in the penalty area (`box`), where it is a penalty. The
+  /* A foul on the player with the ball, per move (0.045 before spells grew longer, engine.js MATCH.hold: 9.7 fouls
+     a team now, 10.2 then); rarer in the penalty area (`box`), where it is a penalty. The
      share of fouls that bring a caution, and a straight red (three times that for a foul in the area). `attacker`
      is the share of lost duels in which the foul is the attacker's. */
   foul: {
-    perMove: 0.045,
+    perMove: 0.052,
     box: 0.9,
     attacker: 0.08,
     yellow: 0.13,
@@ -53,6 +57,9 @@ export const PLAY = {
     cross: { clear: 0.55, claim: 0.2, out: 0.25 },
   },
   clearBehind: 0.36,
+  /* How far up the pitch a clearance that stays in play drops (pitch units): the ball is loose there, and the next
+     phase starts there for whoever gets to it (shot.js SHOT.rebound is the same for a blocked shot). */
+  clearance: 38,
   /* A ball won at or before this column of the attack (so in the winner's attacking half) is a counter at once. */
   counterUpTo: 5,
   counterForward: 0.5,
@@ -176,6 +183,9 @@ export function arrive({ att, def }, from, to) {
 }
 
 const ids = (...players) => players.filter(Boolean).map(p => p.id);
+/** A ball that is anybody's where it dropped, (x, y) in the frame of `by`: the midfields decide who gets to it
+    (engine.js), and the next phase starts there. */
+export const looseAt = (by, x, y) => ({ kind: 'loose', by, zone: zoneAt(x, y) });
 
 /* The defender fouls the player with the ball: a free kick where it happened, or a penalty in the area. */
 function fouled(m, c, a) {
@@ -260,6 +270,7 @@ function lost(m, c, a, type, to, dest) {
       stem: 'claim',
       params: { name: keeper.name },
       players: ids(keeper, passer),
+      next: { side: def.side, kind: 'restart', zone: mirror(zoneAt(dest.x, dest.y)) }, // the keeper has it
     };
   }
   if (how === 'clear') {
@@ -267,7 +278,8 @@ function lost(m, c, a, type, to, dest) {
       behind = random(m) < PLAY.clearBehind;
     end(dest.x, dest.y, 'clear');
     if (behind) end(100, dest.y < 50 ? 12 : 88, 'out');
-    else end(dest.x - 22, dest.y + (dest.y < 50 ? 14 : -14), 'loose');
+    else end(dest.x - PLAY.clearance, dest.y + (dest.y < 50 ? 14 : -14), 'loose');
+    const drop = a.path.at(-1);
     credit(m, def.side, who, { clearances: 1 });
     if (behind) creditTeam(m, att.side, { corners: 1 });
     return {
@@ -278,7 +290,7 @@ function lost(m, c, a, type, to, dest) {
       players: ids(who, passer),
       dead: behind,
       ...(behind && { stop: 'corner' }),
-      next: behind ? { side: att.side, kind: 'corner' } : null,
+      next: behind ? { side: att.side, kind: 'corner' } : looseAt(att.side, drop.x, drop.y),
     };
   }
   // a tackle (on the carrier, or on the man the pass was for) or an interception on the way
@@ -321,7 +333,7 @@ function lost(m, c, a, type, to, dest) {
     params: { name: who.name, on: loser.name },
     players: ids(who, loser),
     wonHigh: counter,
-    next: counter ? { side: def.side, kind: 'counter', zone: mirror(won) } : null,
+    next: { side: def.side, kind: counter ? 'counter' : 'won', zone: mirror(won) },
   };
 }
 

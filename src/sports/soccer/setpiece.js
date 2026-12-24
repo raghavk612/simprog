@@ -2,14 +2,14 @@
 // clearance, or the attack going on.
 import { random } from '../../engine.js';
 import { RULES } from './rules.js';
-import { zoneAt } from './grid.js';
+import { zoneAt, mirror } from './grid.js';
 import { xg, shotGeometry } from './xg.js';
 import { edge } from './sectors.js';
 import { levels } from './players.js';
 import { WEIGHTS, pickSlot, pickRole, playerAt, keeperOf, point } from './cast.js';
 import { credit, creditTeam } from './stats.js';
 import { shoot } from './shot.js';
-import { openPlay } from './attack.js';
+import { PLAY, openPlay, looseAt } from './attack.js';
 
 /* `win`: how often the attacking team gets to a ball swung into the area first, and what a whole edge of its
    central attack over the central defence adds; `header`: the share of those met with the head, and by whom (`target`). What becomes of
@@ -77,6 +77,7 @@ function delivery(m, c, from, x, y, action) {
       stem: 'claim',
       params: { name: keeper.name },
       players: ids(keeper, kicker),
+      next: { side: def.side, kind: 'restart', zone: mirror(a.zone) }, // the keeper has it
     };
   }
   const who = playerAt(def, pickSlot(m, def, dest.x, dest.y, WEIGHTS.head, true)),
@@ -85,7 +86,7 @@ function delivery(m, c, from, x, y, action) {
   path.push(
     behind
       ? point(100, dest.y < 50 ? 12 : 88, SET.flight + 1.2, 'out')
-      : point(dest.x - 24, dest.y + (dest.y < 50 ? 12 : -12), SET.flight + 1.8, 'loose'),
+      : point(dest.x - PLAY.clearance, dest.y + (dest.y < 50 ? 12 : -12), SET.flight + 1.8, 'loose'),
   );
   credit(m, def.side, who, { clearances: 1 });
   if (behind) creditTeam(m, att.side, { corners: 1 });
@@ -97,7 +98,7 @@ function delivery(m, c, from, x, y, action) {
     players: ids(who, kicker),
     dead: behind,
     ...(behind && { stop: 'corner' }),
-    next: behind ? { side: att.side, kind: 'corner' } : null,
+    next: behind ? { side: att.side, kind: 'corner' } : looseAt(att.side, path.at(-1).x, path.at(-1).y),
   };
 }
 

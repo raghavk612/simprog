@@ -31,7 +31,7 @@ import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
 import { makeOpponent } from './opponent.js';
 import { scramble } from './seed.js';
 import { ATTRS, FATIGUE, assign, buildLineup, drainOf } from './players.js';
-import { GRID, zoneOf } from './grid.js';
+import { GRID, zoneOf, mirror } from './grid.js';
 import { edge } from './sectors.js';
 import { teamsOf, castOf } from './cast.js';
 import { PLAY, openPlay } from './attack.js';
@@ -65,8 +65,14 @@ export const MATCH = {
   setPiece: [16, 30],
   penalty: [4, 8],
   counter: 0.6,
-  hold: { base: 0.45, perMove: 0.24 },
+  /* 0.45 and 0.24 while a ball won low was anybody's: a team that keeps what it wins gets more out of each phase,
+     so spells are a sixth longer and there are fewer of them (132 phases a match for 146), for the same 11 to 12
+     shots a team. */
+  hold: { base: 0.53, perMove: 0.28 },
   control: 1,
+  /* A ball won in the winner's own half stays his team's this often (`base`), more or less by a whole edge of its
+     midfield over the other's (`edge`); otherwise it is lost straight back where it stands. */
+  keep: { base: 0.85, edge: 0.1 },
 };
 const CENTRE = zoneOf(GRID.cols / 2 - 1, GRID.rows / 2);
 const LAST = RULES.periods + RULES.overtime.periods;
@@ -421,13 +427,33 @@ function shootoutStep(m) {
   });
 }
 
+/* Who has the ball for the next phase, and where. The last phase may have left it with a team (`next.side`): at a
+   restart, a set piece, a counter or in the keeper's hands that team has it. A ball won in the winner's own half
+   (`won`) it keeps `MATCH.keep` of the time, more for the better midfield, and otherwise loses straight back where
+   it stands. A loose ball (`loose`, a clearance upfield or a blocked shot) and the first ball of all are a
+   contest the midfields decide (`home`: the home team's chance). `zone` is in the frame of the team that has it. */
+function holder(m, teams, next, home) {
+  const contest = () => (random(m) < home ? 'home' : 'away');
+  if (!next) return { side: contest() };
+  if (next.kind === 'loose') {
+    const side = contest();
+    return { side, zone: side === next.by ? next.zone : mirror(next.zone) };
+  }
+  if (next.kind === 'won') {
+    const rival = other(next.side),
+      keep = MATCH.keep.base + MATCH.keep.edge * edge(teams[next.side].sectors.mid, teams[rival].sectors.mid);
+    return random(m) < keep ? { side: next.side, zone: next.zone } : { side: rival, zone: mirror(next.zone) };
+  }
+  return { side: next.side, zone: next.zone };
+}
+
 /* One phase of play: who has it (the midfields decide, unless the last phase left the ball with someone), what
    they do with it, and the record of it. */
 function phase(m) {
   const teams = teamsOf(m),
     next = m.next,
     home = 0.5 + 0.5 * edge(teams.home.sectors.mid, teams.away.sectors.mid, MATCH.possession),
-    side = next?.side ?? (random(m) < home ? 'home' : 'away'),
+    { side, zone: from } = holder(m, teams, next, home),
     set = ['corner', 'freekick', 'penalty'].includes(next?.kind),
     c = castOf(teams, side, !set),
     [lo, hi] = next?.kind === 'penalty' ? MATCH.penalty : set ? MATCH.setPiece : c.att.fx.tempo.seconds,
@@ -442,7 +468,7 @@ function phase(m) {
   else if (next?.kind === 'freekick') o = freeKick(m, c, next);
   else {
     const zone =
-      next?.zone ??
+      from ??
       zoneOf(
         PLAY.start[0] + Math.floor(random(m) * (PLAY.start[1] - PLAY.start[0] + 1)),
         Math.floor(random(m) * GRID.rows),
@@ -471,7 +497,7 @@ function phase(m) {
     path: turn(side, o.path),
     zone: o.zone,
   };
-  if (extra.from === 'restart') extra.from = 'open';
+  if (['restart', 'won', 'loose'].includes(extra.from)) extra.from = 'open';
   if (o.chance) Object.assign(extra, { chance: o.chance, xg: o.xg, header: o.header, distance: o.distance });
   extra.threat = Math.round((o.threat ?? 0) * 10000) / 10000 || 0; // never -0: a saved match must resume exactly
   if (o.lane) extra.lane = o.lane;
