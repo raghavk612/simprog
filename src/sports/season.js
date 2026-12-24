@@ -66,19 +66,10 @@ function teamOf(sportId, data, level) {
     throw Error(`${sportId}: the data file has no schedule`);
   return team;
 }
-/* How strong a school is before the season, as engine.js opponentRating reads it: the published result against it, or
-   a standing fixed by its name. */
-function standing(games, name) {
-  let best = -Infinity;
-  for (const g of games.filter(x => x.opponent === name)) {
-    const real = Number.isInteger(g.points) && Number.isInteger(g.against);
-    best = Math.max(
-      best,
-      real ? cap((g.against - g.points) * 0.3, -6, 6) : ((E.hashStr(name) % 11) - 5) * 0.9,
-    );
-  }
-  return best;
-}
+/* How strong a school is before the season: engine.js opponentRating of its best game on the real schedule (the
+   published result against it, or a standing fixed by its name), at week 0, so never with the run's edge. */
+const standing = (games, name) =>
+  Math.max(...games.filter(g => g.opponent === name).map(g => E.opponentRating({ schedule: games }, g, 0)));
 function addDays(date, days) {
   const [month, day, year] = date.split('/').map(Number),
     d = new Date(Date.UTC(year, month - 1, day + days));

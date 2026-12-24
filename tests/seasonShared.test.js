@@ -125,6 +125,31 @@ test('the schedule is the level’s real games, then four generated playoff roun
   assert.ok(draws.size > 2, `seeds draw different brackets (${draws.size} of 8)`);
 });
 
+test('the playoffs draw from the schools engine.js opponentRating rates strongest, easiest first', () => {
+  for (const [difficulty, level] of Object.entries(LEVELS))
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const real = data.levels[level].games,
+        rated = name =>
+          Math.max(
+            ...real.filter(g => g.opponent === name).map(g => E.opponentRating({ schedule: real }, g, 0)),
+          ),
+        names = [...new Set(real.map(g => g.opponent))],
+        sixth = names.map(rated).sort((a, b) => b - a)[5],
+        drawn = season(difficulty, seed)
+          .schedule.slice(-4)
+          .map(g => rated(g.opponent));
+      assert.ok(
+        drawn.every(r => r >= sixth),
+        `${level} seed ${seed}: ${drawn} are among the six strongest`,
+      );
+      assert.deepEqual(
+        drawn,
+        [...drawn].sort((a, b) => a - b),
+        `${level} seed ${seed}: easiest first`,
+      );
+    }
+});
+
 test('a level the data file does not have gets the top one; a file with no schedule is refused', () => {
   const noC = { ...data, levels: { varsity: data.levels.varsity, jv: data.levels.jv } },
     s = createGame(noC, 'x', 'rookie', 3);
