@@ -109,9 +109,12 @@ and under the field, on the same yards, the **drive chart**: one bar per play of
 | penalty                | a flag at its start                                                                                                                                 |
 | a change of possession | the bar splits: the kick or turnover, then the return the other way as a thinner strip in the other side's colour. The next play starts a new drive |
 
-A kickoff opens the receiving side's drive; a PAT stays with its touchdown. Drive `plays` and `yards` count scrimmage
-plays only (a penalty moves the yards, not the plays). `segmentDrives(events)` also gives each drive's `result`
-(`'td'`, `'fg'`, `'missed-fg'`, `'punt'`, `'turnover'`, `'downs'`, `'safety'`), for the results dialog's drive summary.
+A kickoff opens the receiving side's drive; a PAT stays with its side's touchdown drive. A touchdown on a punt return
+or a turnover (a pick-six) is the other side's: the drive that lost the ball ends `'punt'` or `'turnover'`, and the
+scoring side's try is a closed drive of its own with result `'return-td'` (a kickoff returned all the way is already
+the receiving side's drive, so it ends `'td'`). Drive `plays` and `yards` count scrimmage plays only (a penalty moves
+the yards, not the plays). `segmentDrives(events)` also gives each drive's `result` (`'td'`, `'fg'`, `'missed-fg'`,
+`'punt'`, `'turnover'`, `'downs'`, `'safety'`, `'return-td'`), for the results dialog's drive summary.
 
 ### What the engine's field adapter should provide
 

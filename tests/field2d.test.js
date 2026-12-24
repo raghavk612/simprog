@@ -378,6 +378,82 @@ test('a penalty on fourth down replays the down: no turnover on downs, the drive
     [['home', 3, 'punt']],
   );
 });
+test('a touchdown on a return ends the drive that lost the ball, and the try belongs to the side that scored', () => {
+  const at = (x, t, a) => ({ x, y: 26, t, a }),
+    run = {
+      n: 0,
+      side: 'home',
+      kind: 'run',
+      down: 3,
+      toGo: 4,
+      yardLine: 38,
+      gain: 2,
+      score: { home: 0, away: 0 },
+    },
+    punt = {
+      n: 1,
+      side: 'home',
+      kind: 'punt',
+      down: 4,
+      toGo: 2,
+      yardLine: 40,
+      gain: 0,
+      score: { home: 0, away: 6 },
+      path: [at(40, 0, 'snap'), at(28, 1, 'punt'), at(85, 5, 'field'), at(0, 11, 'score')],
+    },
+    pat = {
+      n: 2,
+      side: 'away',
+      kind: 'pat',
+      down: 0,
+      toGo: 0,
+      yardLine: 97,
+      gain: 0,
+      score: { home: 0, away: 7 },
+    },
+    kickoff = { n: 3, side: 'away', kind: 'kickoff', yardLine: 40, gain: 0, score: { home: 0, away: 7 } },
+    summary = list => segmentDrives(list).map(d => [d.side, d.bars.map(b => b.n), d.plays, d.result, d.open]);
+  // the punt return: home punted, away scored
+  assert.deepEqual(summary([run, punt, pat, kickoff]), [
+    ['home', [0, 1], 1, 'punt', false],
+    ['away', [2], 0, 'return-td', false],
+    ['home', [3], 0, null, true],
+  ]);
+  assert.deepEqual(summary([run, punt]), [['home', [0, 1], 1, 'punt', false]]);
+  // a pick-six
+  const pick = {
+    ...run,
+    n: 1,
+    kind: 'pass',
+    down: 4,
+    score: { home: 0, away: 6 },
+    path: [at(38, 0, 'snap'), at(32, 1.5, 'throw'), at(50, 2.5, 'intercept'), at(0, 7, 'score')],
+  };
+  assert.deepEqual(summary([run, pick, pat, kickoff]), [
+    ['home', [0, 1], 2, 'turnover', false],
+    ['away', [2], 0, 'return-td', false],
+    ['home', [3], 0, null, true],
+  ]);
+  // a kickoff returned all the way: the receiving side's drive is the touchdown, and its try stays with it
+  const returned = {
+      n: 0,
+      side: 'away',
+      kind: 'kickoff',
+      yardLine: 40,
+      gain: 0,
+      score: { home: 6, away: 0 },
+      path: [at(40, 0, 'kick'), at(95, 4, 'field'), at(0, 10, 'score')],
+    },
+    homePat = { ...pat, n: 1, side: 'home', score: { home: 7, away: 0 } };
+  assert.deepEqual(summary([returned, homePat]), [['home', [0, 1], 0, 'td', false]]);
+  // and a touchdown of the side's own still keeps its try
+  assert.equal(
+    segmentDrives(events)
+      .find(d => d.result === 'td')
+      .bars.at(-1).kind,
+    'pat',
+  );
+});
 test('a same-side run of plays is split where a drive ended: a punt the kicking side recovers starts a new drive', () => {
   const punt = byKind('punt'),
     muffed = {

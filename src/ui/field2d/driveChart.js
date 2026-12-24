@@ -42,9 +42,11 @@ export function endSpot(event) {
 }
 
 /**
- * What a play is, for its bar and for the drive it belongs to.
+ * What a play is, for its bar and for the drive it belongs to. returnTd: the touchdown was scored by the side that
+ * took the ball (a kick or a turnover returned all the way), not by the acting side.
  * @returns {{ tone: 'play'|'kick'|'turnover'|'score', penalty: boolean, points: number, touchdown: boolean,
- *   safety: boolean, made: boolean, flips: boolean, downs: boolean, isTry: boolean, isKick: boolean }}
+ *   returnTd: boolean, safety: boolean, made: boolean, flips: boolean, downs: boolean, isTry: boolean,
+ *   isKick: boolean }}
  */
 export function classify(event, before) {
   const acts = actionsOf(event),
@@ -78,6 +80,7 @@ export function classify(event, before) {
     penalty,
     points,
     touchdown,
+    returnTd: touchdown && taken,
     safety,
     made,
     downs,
@@ -140,10 +143,13 @@ export function revealBar(bar, ball) {
   return { ...bar, parts: ball.flipped ? [first, cutPart(second, ball.x)] : [cutPart(first, ball.x)] };
 }
 
-// How a drive ended, from its last play.
+// How a drive ended, from its last play. A touchdown on a return is the other side's: the drive that kicked or lost
+// the ball ended in its punt or its turnover (a kickoff's drive is the receiving side's, so its return is that drive's).
 function driveResult(event, c) {
   if (c.safety) return 'safety';
   if (c.tone === 'turnover') return c.downs ? 'downs' : 'turnover';
+  if (c.returnTd && event.kind !== 'kickoff')
+    return event.kind === 'punt' || actionsOf(event).has('punt') ? 'punt' : 'turnover';
   if (c.touchdown) return 'td';
   if (event.kind === 'fg') return c.made ? 'fg' : 'missed-fg';
   if (event.kind === 'punt') return 'punt';
@@ -166,17 +172,21 @@ export function playCounts(event, before) {
 /**
  * The drives of these events, in order. A drive: { side, bars, plays, yards, result, open }. bars has one bar per
  * event (kicks and the try included); plays and yards count scrimmage plays only (a penalty moves the yards, not the
- * plays). A kickoff opens the receiving side's drive; a try stays with its touchdown; anything else that follows a
- * punt, a turnover, a score or a change of `side` starts a new drive. result: 'td', 'fg', 'missed-fg', 'punt',
- * 'turnover', 'downs', 'safety', or null while the drive is open or when the half ended it.
+ * plays). A kickoff opens the receiving side's drive; a try stays with its side's touchdown drive; anything else that
+ * follows a punt, a turnover, a score or a change of `side` starts a new drive. A touchdown on a punt return or a
+ * turnover ends the drive that lost the ball ('punt', 'turnover'), and the scoring side's try is a drive of its own,
+ * closed, with result 'return-td'. result: 'td', 'fg', 'missed-fg', 'punt', 'turnover', 'downs', 'safety',
+ * 'return-td', or null while the drive is open or when the half ended it.
  */
 export function segmentDrives(events, start = NO_SCORE) {
   const drives = [];
-  let before = start;
+  let before = start,
+    returnScorer = null; // the side that has just scored on a return, whose try is a drive of its own
   for (const event of events) {
     const c = classify(event, before),
       last = drives.at(-1),
-      joinsTry = c.isTry && last?.result === 'td',
+      joinsTry = c.isTry && last?.result === 'td' && last.side === event.side,
+      returnTry = c.isTry && !joinsTry && event.side === returnScorer,
       opens = !last || event.kind === 'kickoff' || (!joinsTry && (!last.open || event.side !== last.side)),
       drive = opens
         ? {
@@ -188,7 +198,7 @@ export function segmentDrives(events, start = NO_SCORE) {
             open: true,
           }
         : last,
-      result = joinsTry ? drive.result : driveResult(event, c),
+      result = joinsTry ? drive.result : returnTry ? 'return-td' : driveResult(event, c),
       counts = playCounts(event, before),
       next = {
         ...drive,
@@ -201,6 +211,7 @@ export function segmentDrives(events, start = NO_SCORE) {
     if (opens) drives.push(next);
     else drives[drives.length - 1] = next;
     if (event.score) before = event.score;
+    returnScorer = c.returnTd ? otherSide(event.side) : null;
   }
   return drives;
 }
