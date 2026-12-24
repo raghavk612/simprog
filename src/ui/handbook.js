@@ -46,10 +46,12 @@ const RULE_TABS = [
   'data',
   'lessons',
 ];
-export const RULE_TAB_COUNT = RULE_TABS.length;
 // Help's tabs for the sport being played: the Lessons tab is basketball's (the registry's `lessons`).
 const ruleTabs = () =>
   sportById(currentSport()).lessons === false ? RULE_TABS.filter(x => x !== 'lessons') : RULE_TABS;
+/** How many tabs Help shows for the sport being played (the arrow, Home and End keys step through these:
+    keyboard.js); basketball's are all of RULE_TABS. */
+export const ruleTabCount = () => ruleTabs().length;
 const RULE_BODY = [
   'controls',
   'goal',

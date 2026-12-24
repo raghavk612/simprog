@@ -245,6 +245,36 @@ export const scenarios = [
     { tips: 'lessons' },
   ),
   football(
+    'sport screens: Help’s arrow, Home and End keys walk football’s tabs, the Lessons tab left out',
+    async (page, h) => {
+      await enter(page);
+      const selected = () =>
+        page.evaluate(() => {
+          const tabs = [...document.querySelectorAll('#modal [role="tab"]')];
+          return { at: tabs.findIndex(x => x.getAttribute('aria-selected') === 'true'), of: tabs.length };
+        });
+      await page.click('#app [data-action="rules"]');
+      await page.waitForSelector('#modal[open] [role="tab"]');
+      const first = await selected();
+      h.check(
+        first.at === 0 && first.of === 8,
+        `Help opens on the first of eight tabs: ${JSON.stringify(first)}`,
+      );
+      const press = async key => {
+        await page.focus('#modal [role="tab"][aria-selected="true"]');
+        await page.keyboard.press(key);
+        await page.waitForFunction(() => !!document.querySelector('#modal[open] [role="tab"]'));
+        return (await selected()).at;
+      };
+      h.check((await press('ArrowLeft')) === 7, 'ArrowLeft on the first tab does not wrap to the last');
+      h.check((await press('ArrowRight')) === 0, 'ArrowRight on the last tab does not wrap to the first');
+      h.check((await press('End')) === 7, 'End does not go to the last tab');
+      h.check((await press('ArrowLeft')) === 6, 'ArrowLeft does not step back one tab');
+      h.check((await press('Home')) === 0, 'Home does not go to the first tab');
+      await closeDialog(page);
+    },
+  ),
+  football(
     'sport screens: a phone shows the chart, the stat sheet and Prep without widening the page',
     async (page, h) => {
       await enter(page);
