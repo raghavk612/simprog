@@ -138,7 +138,7 @@ test('every tactic in the table can be set, alone and stacked, and the match pla
   ]);
 });
 
-test('pressing: high wins the ball 17.3 times a match in the other half (mid 13.8, low 12.3), tires the legs to 51 (65, 72) and leaves room behind', t => {
+test('pressing: high wins the ball 17.6 times a match in the other half (mid 13.6, low 11.4), tires the legs to 53 (66, 72) and leaves room behind', t => {
   const [low, mid, high] = [measure({ pressing: 'low' }), base(), measure({ pressing: 'high' })];
   t.diagnostic(
     `won high ${[low, mid, high].map(x => x.wonHigh.toFixed(1))}, energy left ${[low, mid, high].map(x => x.energy.toFixed(0))}, ` +
@@ -163,7 +163,7 @@ test('pressing: high wins the ball 17.3 times a match in the other half (mid 13.
   }
 });
 
-test('the line: high catches 3.4 offside a match (mid 2.4, low 1.5) and holds more of the ball; low gives up less a shot', t => {
+test('the line: high catches 3.3 offside a match (mid 2.2, low 1.3) and holds more of the ball; low gives up less a shot', t => {
   const [low, mid, high] = [measure({ line: 'low' }), base(), measure({ line: 'high' })];
   t.diagnostic(
     `offside ${[low, mid, high].map(x => x.offsides.toFixed(2))}, possession ${[low, mid, high].map(x => x.possession.toFixed(1))}, ` +
@@ -213,7 +213,7 @@ test('a low block is a trade-off: it concedes less but scores less, and stacking
   );
 });
 
-test('tempo: an attack takes 39 s slow, 32 s normal, 26 s fast; slow completes 80% of its passes, fast 71%, and fast tires', t => {
+test('tempo: an attack takes 40 s slow, 30 s normal, 22 s fast; slow completes 80% of its passes, fast 71%, and fast tires', t => {
   const [slow, normal, fast] = [measure({ tempo: 'slow' }), base(), measure({ tempo: 'fast' })];
   t.diagnostic(
     `seconds an attack ${[slow, normal, fast].map(x => x.secondsPerPhase.toFixed(1))}, attacks ${[slow, normal, fast].map(x => x.phases.toFixed(0))}, ` +
@@ -234,7 +234,7 @@ test('tempo: an attack takes 39 s slow, 32 s normal, 26 s fast; slow completes 8
     near(arrive(castWith({ tempo: key }), 20, 28) - arrive(castWith(), 20, 28), TACTICS.tempo[key].pass, key);
 });
 
-test('width: 38% of attacks go down a wing narrow, 50% balanced, 62% wide, and wide crosses more', t => {
+test('width: 41% of attacks go down a wing narrow, 51% balanced, 61% wide, and wide crosses more', t => {
   const [narrow, balanced, wide] = [measure({ width: 'narrow' }), base(), measure({ width: 'wide' })];
   t.diagnostic(
     `down a wing ${[narrow, balanced, wide].map(x => pct(x.wingShare))}, crosses ${[narrow, balanced, wide].map(x => x.crosses.toFixed(1))}, ` +
@@ -397,7 +397,7 @@ test('sideline tweaks: each moves its own numbers', t => {
   assert.equal(castWith({ tweaks: ['shootOnSight'] }).att.fx.shoot, TACTICS.tweaks.shootOnSight.shoot);
 });
 
-test('stamina: two teams press high at a fast tempo; the one that makes no changes ends on 26 energy (the other 46) and loses the last 25 minutes', t => {
+test('stamina: two teams press high at a fast tempo; the one that makes no changes ends on 30 energy (the other 47) and loses the last 25 minutes', t => {
   const hard = { pressing: 'high', tempo: 'fast' },
     sum = { fresh: 0, spent: 0, lateFresh: 0, lateSpent: 0 },
     games = 1000,
