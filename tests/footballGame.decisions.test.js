@@ -161,6 +161,17 @@ test('overtime has no punt', () => {
   const punt = byId(fourthOptions(m, side).options, 'punt');
   assert.deepEqual([punt.available, punt.reason], [false, 'overtime']);
 });
+test('a fourth down at the end of the first or third quarter is weighed by its snap, played after the break', () => {
+  for (const period of [1, 3]) {
+    const m = fourth({ yardLine: 65, toGo: 2 });
+    Object.assign(m.clock, { period, sec: 0 });
+    const w = fourthOptions(m, 'home'),
+      go = byId(w.options, 'go'),
+      wps = new Set(w.options.filter(o => o.available).map(o => o.wp));
+    assert.ok(go.rate > 0.3, `fourth and 2 converts after the break (${go.rate}) in period ${period}`);
+    assert.equal(wps.size, w.options.filter(o => o.available).length, 'each choice is worth its own');
+  }
+});
 
 test('the try: kick and two are weighed by what each score is worth, with the engine’s own chances', () => {
   const m = match(6);

@@ -24,7 +24,9 @@ export const TRY_SAMPLES = 48; // two-point plays looked at for their chance (a 
 export const STAFF = 'staff'; // "let the staff decide": the team's own policy
 export const FG_RANGE = 0.05; // a field goal made less often than this is not offered
 export const TOSS_UP = 0.01; // choices within a point of win probability of each other are a toss-up
-const MAX_LOOKAHEAD = 4; // a timeout or the end of a quarter may come before the snap
+// Events stepped to reach the snap: before it may come one timeout (it stops the clock, so no second one follows) or
+// the end of a quarter (a new quarter starts with the clock stopped), never both; the rest is a margin.
+const MAX_LOOKAHEAD = 4;
 const SEED_STEP = 0x9e3779b9;
 const TRY_CALLS = ['kick', 'two'];
 const DEFENSE_EFFECTS = [
@@ -63,6 +65,10 @@ export function decisionAt(m, side) {
 
 // A copy of the match to play ahead in: without its events (a snap reads none of them), with a seed of its own.
 const withoutEvents = m => ({ ...m, events: [], lastKey: '' });
+// The end of a quarter is a break, and the same drive snaps after it; the end of the half, of regulation or of the
+// game means the snap never comes.
+const ends = event => event.kind === 'period' && event.period !== 'quarter';
+const snapped = event => event.down > 0 || event.kind === 'pat' || event.kind === 'two';
 function playAhead(base, seed, prepare) {
   const c = structuredClone(base);
   c.seed = seed;
@@ -70,7 +76,7 @@ function playAhead(base, seed, prepare) {
   let event = null;
   for (let i = 0; i < MAX_LOOKAHEAD && !c.over; i++) {
     event = step(c);
-    if (event.down > 0 || event.kind === 'period' || event.kind === 'pat' || event.kind === 'two') break;
+    if (snapped(event) || ends(event)) break;
   }
   return { after: c, event };
 }
