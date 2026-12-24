@@ -64,9 +64,9 @@ export const TACTICS = {
      to its moves once it is past halfway (the space a press leaves), `shot` to its shots, and `drain` multiplies
      how fast the pressing team tires. */
   pressing: {
-    low: { ownHalf: 0.03, behind: -0.02, shot: -0.04, drain: 0.92 },
+    low: { ownHalf: 0.03, behind: -0.03, shot: -0.05, drain: 0.9 },
     mid: { ownHalf: 0, behind: 0, shot: 0, drain: 1 },
-    high: { ownHalf: -0.06, behind: 0.03, shot: 0.07, drain: 1.14 },
+    high: { ownHalf: -0.06, behind: 0.05, shot: 0.12, drain: 1.2 },
   },
   /* The defensive line. `mid` multiplies the team's own midfield (a high line squeezes the pitch), `box` is added
      to the opponent's moves into the last sixth of the pitch, `offside` multiplies the share of its failed balls
@@ -80,7 +80,7 @@ export const TACTICS = {
   /* Tempo: the seconds one of the team's attacks takes (so how many attacks a match has), how far forward each
      pass looks (`forward`, in zones), what the hurry does to a pass (`pass`) and to the legs (`drain`). */
   tempo: {
-    slow: { seconds: [38, 58], forward: -0.3, pass: 0.02, drain: 0.94 },
+    slow: { seconds: [38, 58], forward: -0.15, pass: 0.03, drain: 0.94 },
     normal: { seconds: [29, 47], forward: 0, pass: 0, drain: 1 },
     fast: { seconds: [22, 38], forward: 0.4, pass: -0.025, drain: 1.1 },
   },
@@ -101,7 +101,7 @@ export const TACTICS = {
     sitDeeper: { att: 0.9, mid: 0.97, def: 1.1 },
     wings: { lanes: { left: 1.7, center: 0.4, right: 1.7 } },
     shootOnSight: { shoot: 0.12 },
-    timeWasting: { seconds: 1.3, forward: -0.3 },
+    timeWasting: { seconds: 1.3 },
     hardTackling: { win: -0.025, foul: 1.7, card: 1.4 },
   },
   /* Who makes the substitutions: `auto` lets the staff bring on fresh legs for tired ones at stoppages. */

@@ -84,13 +84,15 @@ function pick(m, shares) {
   return last;
 }
 
-/** The lane an attack goes down: the shares, the team's width and tweaks, and where it is strongest. */
-export function pickLane(m, { att }) {
-  const mean = (att.sectors.att[0] + att.sectors.att[1] + att.sectors.att[2]) / 3,
-    shares = {};
+/** The lane an attack goes down: the shares, the team's width and tweaks, and where its attack has most over the
+    defence in front of it (a team goes where it is strong and the opponent thin). */
+export function pickLane(m, { att, def }) {
+  const shares = {};
   LANES.forEach((lane, i) => {
     shares[lane] =
-      PLAY.lanes.share[lane] * att.fx.lanes[lane] * (att.sectors.att[i] / mean) ** PLAY.lanes.power;
+      PLAY.lanes.share[lane] *
+      att.fx.lanes[lane] *
+      (att.sectors.att[i] / def.sectors.def[2 - i]) ** PLAY.lanes.power;
   });
   return pick(m, shares);
 }

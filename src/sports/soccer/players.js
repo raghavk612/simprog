@@ -80,9 +80,9 @@ const FIT_TABLE = Object.fromEntries(
 );
 export const fit = (pos, role) => FIT_TABLE[pos][role];
 
-/* What energy and morale do to a rating: a spent player (energy 0) plays at 72% of himself, a rested one at 100%;
+/* What energy and morale do to a rating: a spent player (energy 0) plays at 60% of himself, a rested one at 100%;
    morale moves it 3% either way of the middle. */
-export const CONDITION = { energyFloor: 0.72, moraleSwing: 0.06 };
+export const CONDITION = { energyFloor: 0.6, moraleSwing: 0.06 };
 export const energyMult = energy => CONDITION.energyFloor + ((1 - CONDITION.energyFloor) * energy) / 100;
 export const moraleMult = morale => 1 + CONDITION.moraleSwing * (morale / 100 - 0.5);
 
@@ -143,10 +143,10 @@ export const buildLineup = (players, formation) =>
 
 /* Fatigue: a second on the pitch costs `perSec`, scaled by the player's stamina (99: `stamina[1]`, 1: `stamina[0]`)
    and by how his team plays (pressing, tempo, pushing forward). A keeper hardly runs. Half-time gives some back, and
-   so does the bench. Over 80 minutes an outfield player of stamina 70 loses about 50 before the half-time rest.
+   so does the bench. Over 80 minutes an outfield player of stamina 70 loses about 60, less the half-time rest.
    Under `tired` a player is replaced by one who would now play the slot `fresher` times better (subs.js). */
 export const FATIGUE = {
-  perSec: 0.0108,
+  perSec: 0.0135,
   stamina: [1.6, 0.7],
   keeper: 0.2,
   halftime: 8,
