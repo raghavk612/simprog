@@ -18,6 +18,7 @@ import {
   practiceOf,
   awardsOf,
   recordOf,
+  pickBestChart,
   CHART_WORDS,
 } from '../src/sports/screens.js';
 import * as S from '../src/sports/season.js';
@@ -168,6 +169,25 @@ test('“Pick my best eleven” redraws a stale eleven, says when it stands, and
   assert.throws(() => setBestChart(structuredClone(soccer.live)), /Finish the current game first/);
   assert.throws(() => setBestChart(structuredClone(soccer.finished)), /season is complete/);
   assert.equal(chartStands(soccer.live), true, 'an eleven that cannot be picked is never called stale');
+});
+
+test('“Pick my best eleven” with fewer than seven able to play says why, never that an eleven was picked', () => {
+  const s = structuredClone(soccer.mid),
+    hurt = s.players.slice(RULES.minPlayers - 1);
+  for (const p of hurt) p.injury = 2; // six can play: a stale eleven is saved
+  assert.equal(chartStands(s), false);
+  assert.deepEqual(pickBestChart(s), { outcome: 'short', changed: true }, 'the stale eleven is cleared');
+  assert.equal(s.depth, null);
+  assert.equal(s.players.filter(p => p.starter).length, 0);
+  assert.deepEqual(pickBestChart(s), { outcome: 'short', changed: false }, 'pressed again: still short');
+  const ok = structuredClone(soccer.mid);
+  assert.deepEqual(pickBestChart(ok), { outcome: 'stands', changed: false });
+  ok.players.find(p => p.id === ok.depth.slots[0]).injury = 2;
+  assert.deepEqual(pickBestChart(ok), { outcome: 'set', changed: true });
+  assert.throws(() => pickBestChart(structuredClone(soccer.live)), /Finish the current game first/);
+  const fb = structuredClone(football.mid);
+  for (const p of fb.players.slice(10)) p.injury = 2; // football's eleven cannot be fielded by ten
+  assert.equal(pickBestChart(fb).outcome, 'short');
 });
 
 test('the rating is the engine’s for the eleven, with each line’s own; none when seven cannot dress', () => {

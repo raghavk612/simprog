@@ -26,7 +26,7 @@ import { lastName } from '../views/playerCard.js';
 import { profileHtml, arcWords, NAME_MAX } from '../views/profile.js';
 import { tierChipHtml, trendHtml, rateClass } from '../views/tier.js';
 import { weekTrend } from '../../tiers.js';
-import { otherSport, nameKey, tableKey } from '../../sports/screens.js';
+import { otherSport, nameKey, tableKey, pickBestChart } from '../../sports/screens.js';
 import { depthChartHtml, chartOrder } from '../views/depthChart.js';
 import { pitchBoardHtml } from '../views/pitchBoard.js';
 import { statsTableHtml } from '../views/sportStats.js';
@@ -198,14 +198,17 @@ function sportRoster(sport) {
     <p class="footnote">${t('captain.note')}</p>`;
 }
 // "Set my best depth chart" (actions.js runs it as a season action): the sport draws the chart again from who may play
-// now; when that changes nothing it says so and the chart shakes.
+// now; when that changes nothing it says so and the chart shakes. With fewer than the sport's minimum able to play no
+// chart can be picked, and it says why (a stale chart it has cleared is saved and drawn again, its places empty).
 export function setBestChart(sport) {
-  if (!sport.roster.setBest(state)) {
-    notify(t(nameKey(sport, 'chart', 'stands')));
-    playOnce(app.querySelector('.dc-units-grid, .pt-board'), 'shake');
-    return false;
-  }
-  notify(t(nameKey(sport, 'chart', 'set')), { type: 'success' });
+  const { outcome, changed } = pickBestChart(state);
+  if (outcome === 'set') return void notify(t(nameKey(sport, 'chart', 'set')), { type: 'success' });
+  if (outcome === 'short')
+    notify(t('sportScreens.shortWhy', { need: formatNumber(E.startMin(state)) }), { type: 'error' });
+  else notify(t(nameKey(sport, 'chart', 'stands')));
+  if (changed) return;
+  playOnce(app.querySelector('.dc-units-grid, .pt-board'), 'shake');
+  return false;
 }
 export function roster() {
   const sport = otherSport(state);

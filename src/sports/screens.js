@@ -2,6 +2,7 @@
 // entry (index.js) carries its part as data and pure functions (its positions, roster shape, stat columns, practice
 // sessions, awards, the pages it does not have), and the pages read it through here. Basketball's pages are the
 // shell's own: `otherSport(s)` is how a shared page asks whether another sport's drawing takes its place. No DOM.
+import { shortRoster } from '../engine.js';
 import { DEFAULT_SPORT, sportById } from './index.js';
 import { matchRating } from './season.js';
 
@@ -28,6 +29,16 @@ export const CHART_WORDS = Object.freeze([
   'weakUnit',
   'offChart',
 ]);
+
+/** "Set my best depth chart" as the Roster runs it (the sport's roster.setBest), with what to tell the coach:
+    { outcome, changed }. `outcome` is 'set' (picked again), 'stands' (already the best) or 'short' (fewer than the
+    sport's minimum may play, so no chart can be picked: a stale one is cleared); `changed` whether the save changed.
+    Throws during a game and once the season is over. */
+export function pickBestChart(s) {
+  const changed = otherSport(s).roster.setBest(s);
+  if (shortRoster(s)) return { outcome: 'short', changed };
+  return { outcome: changed ? 'set' : 'stands', changed };
+}
 
 /** The pages the sport has no use for: { [route]: reason } (the reason is the sport's own: <names>.hidden.<reason>). */
 export const hiddenPages = s => sportEntry(s).hidden ?? {};
