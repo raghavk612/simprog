@@ -84,3 +84,9 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start;
 }
+/* a tablet upright: half its width is too narrow a pitch for eleven names, so the eleven goes under the plan */
+@media (max-width: 899px) {
+  :root[data-mode='full'] .scp-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

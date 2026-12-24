@@ -554,15 +554,21 @@
   gap: 14px;
   min-width: 0;
 }
+/* one column no wider than the plate: the pitch's minimum height would otherwise widen it through its ratio */
 .scp-eleven {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 8px;
 }
 .scp-pitch {
   position: relative;
   container: scp-pitch / inline-size;
+  /* its column's width, said outright: a box with a ratio is not stretched, and would take its width from the
+     minimum height below */
+  width: 100%;
   aspect-ratio: 105 / 68;
+  overflow: hidden; /* the list of spots is longer than the pitch (below) */
   /* a narrow pitch (a phone, a tablet's half) is drawn deeper than a real one, so two rows of names have room */
   min-height: 300px;
   border-radius: 3px;
@@ -630,6 +636,14 @@
   font: 600 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1.25 var(--body);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* a phone's pitch: smaller names, so most are written whole */
+@container scp-pitch (max-width: 420px) {
+  .scp-name {
+    max-width: 13.6cqw;
+    padding-inline: 3px;
+    font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
+  }
 }
 .scp-out {
   color: var(--bad);

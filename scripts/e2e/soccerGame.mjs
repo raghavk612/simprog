@@ -828,6 +828,19 @@ export const scenarios = [
             all.map(b => b.dataset.key),
           );
           h.check(formations.length === 5, `${width} px ${query}: five formations to choose from`);
+          const fit = await page.evaluate(() => {
+            const pitch = document.querySelector('.scp-pitch').getBoundingClientRect(),
+              plate = document.querySelector('.scp-eleven').getBoundingClientRect();
+            return (
+              document.documentElement.scrollWidth <= innerWidth &&
+              pitch.right <= plate.right + 1 &&
+              pitch.height >= 280
+            );
+          });
+          h.check(
+            fit,
+            `${width} px ${query}: the pitch is inside its plate and the window, and deep enough for two rows of names`,
+          );
           for (const key of formations) {
             await page.evaluate(
               k =>
