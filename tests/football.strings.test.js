@@ -95,6 +95,30 @@ test('every text key and every factor an engine event carries is in strings.json
   assert.deepEqual(idle, [], 'every factor shows up');
 });
 
+test('the line agrees with the yards: a catch or a run behind the line is a loss, one at the line no gain', () => {
+  const seen = { loss: 0, none: 0 };
+  for (let seed = 1; seed <= 200; seed++) {
+    const m = F.createMatch({
+      home: F.makeOpponent('Lake Washington', 70, seed * 2 + 1),
+      away: F.makeOpponent('Juanita', 70, seed * 2 + 2),
+      seed,
+    });
+    for (const e of F.simToEnd(m)) {
+      if (e.kind !== 'pass' && e.kind !== 'run') continue;
+      const stem = e.text.key.replace(/^football\.pbp\.|\.\d$/g, '');
+      if (e.gain < 0) {
+        assert.equal(stem, `${e.kind}.loss`, `seed ${seed} event ${e.n}: gain ${e.gain}`);
+        assert.equal(e.text.params.yards, -e.gain);
+        seen.loss += e.kind === 'pass';
+      } else if (e.gain === 0) {
+        assert.equal(stem, `${e.kind}.none`, `seed ${seed} event ${e.n}`);
+        seen.none += e.kind === 'pass';
+      } else assert.ok(!/\.(loss|none)$/.test(stem), `seed ${seed} event ${e.n}: ${stem} for ${e.gain}`);
+    }
+  }
+  assert.ok(seen.loss > 20 && seen.none > 5, `${seen.loss} catches for a loss, ${seen.none} for no gain`);
+});
+
 test('every tactic, play family and position has a name (and each tactic a one-line hint)', () => {
   for (const [group, table] of Object.entries(F.TACTICS))
     for (const key of Object.keys(table))

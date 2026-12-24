@@ -12,6 +12,7 @@ export const PHRASES = {
   'pass.deep': 3,
   'pass.screen': 2,
   'pass.none': 2,
+  'pass.loss': 2,
   'incomplete.miss': 3,
   'incomplete.defended': 2,
   sack: 3,

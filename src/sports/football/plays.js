@@ -135,7 +135,7 @@ function describeCarry(o, carrier, gained, kind, params) {
   if (o.td) return Object.assign(o, { kind: 'td', via: kind, text: [`td.${kind}`, all] });
   if (o.safety) return Object.assign(o, { kind: 'safety', via: kind, text: ['safety', all] });
   if (o.turnover) return Object.assign(o, { kind: 'fumble', via: kind, text: ['fumble', all] });
-  o.text = [o.gain > 0 ? gained : o.gain < 0 && kind === 'run' ? 'run.loss' : `${kind}.none`, all];
+  o.text = [o.gain > 0 ? gained : o.gain < 0 ? `${kind}.loss` : `${kind}.none`, all];
   return o;
 }
 
