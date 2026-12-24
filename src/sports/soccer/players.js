@@ -105,40 +105,45 @@ export function levels(player, role, skill) {
   return [raw, fitted, tired, tired * moraleMult(player.morale)];
 }
 
+/** Every player's rating in every role (with fit): what picking an eleven compares. */
+export const ratingTable = players =>
+  players.map(p => Object.fromEntries(POSITIONS.map(role => [role, rated(p, role)])));
+
 /**
  * Puts the players `pool` (indexes into `players`) into the formation's slots: the best pairing of a player and a
  * slot first (rating × fit), then the next among those left. With fewer than eleven the last slots (the forwards)
- * stay empty (`null`). Returns the eleven slots as indexes into `players`.
+ * stay empty (`null`). Returns the eleven slots as indexes into `players`. `table` is `ratingTable(players)` when
+ * the caller already has it (the AI compares five formations).
  */
-export function assign(players, formation, pool) {
+export function assign(players, formation, pool, table = ratingTable(players)) {
   const { slots } = TACTICS.formation[formation],
     used = Math.min(slots.length, pool.length),
     out = slots.map(() => null),
-    scores = [];
-  for (let s = 0; s < used; s++) for (const i of pool) scores.push(rated(players[i], slots[s].role));
-  const taken = pool.map(() => false);
+    taken = pool.map(() => false);
   for (let round = 0; round < used; round++) {
     let best = -1,
-      at = -1;
+      slot = -1,
+      pick = -1;
     for (let s = 0; s < used; s++) {
       if (out[s] !== null) continue;
+      const { role } = slots[s];
       for (let k = 0; k < pool.length; k++) {
-        const score = scores[s * pool.length + k];
-        if (!taken[k] && score > best) [best, at] = [score, s * pool.length + k];
+        const score = table[pool[k]][role];
+        if (!taken[k] && score > best) [best, slot, pick] = [score, s, k];
       }
     }
-    const k = at % pool.length;
-    out[(at - k) / pool.length] = pool[k];
-    taken[k] = true;
+    out[slot] = pool[pick];
+    taken[pick] = true;
   }
   return out;
 }
 /** The best eleven a squad has for a formation. */
-export const buildLineup = (players, formation) =>
+export const buildLineup = (players, formation, table) =>
   assign(
     players,
     formation,
     players.map((_, i) => i),
+    table,
   );
 
 /* Fatigue: a second on the pitch costs `perSec`, scaled by the player's stamina (99: `stamina[1]`, 1: `stamina[0]`)

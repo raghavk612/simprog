@@ -155,8 +155,9 @@ test('a saved match resumes exactly: m is plain data', () => {
 
 test('every event: one record with the clock, the side, the score, the text, the players and the path', () => {
   const seen = new Set();
-  for (let seed = 1; seed <= GAMES; seed++) {
-    const m = played(seed, { playoff: seed % 2 === 0 }),
+  // 40 matches, league and playoff in turn; then playoffs until every kind of event has been seen (a shootout)
+  for (let seed = 1; seed <= GAMES || (seen.size < KINDS.length && seed < 400); seed++) {
+    const m = played(seed, { playoff: seed % 2 === 0 || seed > GAMES }),
       ids = { home: new Set(idsOf(m, 'home')), away: new Set(idsOf(m, 'away')) };
     let score = { home: 0, away: 0 },
       lastKey = '';
@@ -206,7 +207,7 @@ test('every event: one record with the clock, the side, the score, the text, the
     });
     assert.deepEqual(m.score, score);
   }
-  for (const kind of KINDS) assert.ok(seen.has(kind), `no ${kind} event in ${GAMES} matches`);
+  for (const kind of KINDS) assert.ok(seen.has(kind), `no ${kind} event in 400 matches`);
 });
 
 test('every chance adds up: p = base + the factors, and it is the number the shot was decided by', () => {

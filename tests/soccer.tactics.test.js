@@ -390,29 +390,34 @@ test('the AI sets up to suit its squad, and changes with the score and the clock
     Object.assign(m.score, score);
     return m;
   };
-  const m = at(72, { home: 1, away: 0 }),
-    plan = { home: { ...m.plan.home }, away: { ...m.plan.away } },
-    events = S.simTo(
-      m,
-      (x, e) =>
-        x.events.filter(y => y.kind === 'tactic' && y.n >= e.n - 1).length >= 2 || e.kind !== 'tactic',
-    ).filter(e => e.kind === 'tactic'),
-    changed = Object.fromEntries(events.map(e => [e.side, e]));
-  assert.ok(changed.home && changed.away, 'both benches react to 1–0 after 70 minutes');
-  assert.match(changed.away.text.key, /^soccer\.pbp\.tactic\.attack\.\d$/);
-  assert.match(changed.home.text.key, /^soccer\.pbp\.tactic\.defend\.\d$/);
-  assert.deepEqual(changed.away.tactic, { pressing: 'high', tempo: 'fast', tweaks: ['pushForward'] });
+  // 1–0 after 70 minutes: the team behind chases, the team ahead sees it out, and each says so once
+  const untilPlay = x => S.simTo(x, (y, e) => e.zone !== undefined || y.over),
+    last = (x, side) => x.events.findLast(e => e.kind === 'tactic' && e.side === side),
+    m = at(72, { home: 1, away: 0 }),
+    plan = { home: { ...m.plan.home }, away: { ...m.plan.away } };
+  untilPlay(m);
+  assert.match(last(m, 'away').text.key, /^soccer\.pbp\.tactic\.attack\.\d$/);
+  assert.match(last(m, 'home').text.key, /^soccer\.pbp\.tactic\.defend\.\d$/);
+  assert.deepEqual(last(m, 'away').tactic, { pressing: 'high', tempo: 'fast', tweaks: ['pushForward'] });
+  assert.deepEqual(last(m, 'away').text.params, { team: m.teams.away.short, min: last(m, 'away').minute });
   assert.deepEqual(m.tactics.away.tweaks, ['pushForward']);
   assert.deepEqual(m.tactics.home.tweaks, ['sitDeeper', 'timeWasting']);
   assert.equal(m.tactics.home.tempo, 'slow');
+  const count = m.events.filter(e => e.kind === 'tactic').length;
+  untilPlay(m);
+  if (m.score.home === 1 && m.score.away === 0)
+    assert.equal(
+      m.events.filter(e => e.kind === 'tactic').length,
+      count,
+      'nothing more to say until the score moves',
+    );
   // level again: both go back to their plan
-  if (m.score.home === 1 && m.score.away === 0) {
-    m.score.away = 1;
-    const back = S.simTo(m, (x, e) => e.kind !== 'tactic').filter(e => e.kind === 'tactic');
-    assert.equal(back.length, 2);
-    for (const e of back) assert.match(e.text.key, /tactic\.settle/);
+  Object.assign(m.score, { home: 1, away: 1 });
+  untilPlay(m);
+  if (m.score.home === m.score.away && !m.over) {
     for (const side of ['home', 'away']) {
       const { pressing, tempo, tweaks } = m.tactics[side];
+      assert.match(last(m, side).text.key, /tactic\.settle/);
       assert.deepEqual({ pressing, tempo, tweaks }, plan[side]);
     }
   }

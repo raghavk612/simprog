@@ -47,8 +47,8 @@ export function minuteOf(clock) {
    so that the number is honest (tests/soccer.realism.test.js: of the moments it says 70%, about 70% are won). */
 export const WP = {
   goals: 1.45,
-  perPoint: 0.055,
-  red: 0.45,
+  perPoint: 0.062,
+  red: 0.47,
   extra: 0.008,
   extraMost: 0.15,
   kick: 0.2,

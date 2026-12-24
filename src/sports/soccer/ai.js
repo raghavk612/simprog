@@ -1,7 +1,7 @@
 // The team without a coach: the shape and width that suit its squad, and what it changes as the score and the
 // clock ask (tactics.js AI_PLAN).
 import { TACTICS, AI_PLAN, DEFAULT_TACTICS } from './tactics.js';
-import { buildLineup, rated } from './players.js';
+import { buildLineup, ratingTable } from './players.js';
 import { sectorsOf } from './sectors.js';
 import { RULES } from './rules.js';
 import { minuteOf } from './stats.js';
@@ -11,13 +11,14 @@ const WIDTH_GAP = 3; // rating points between the wings and the middle before th
 /** The plan a squad is set up with: the formation its best eleven rates highest in, and the width of its attack.
     Returns { tactics, slots }: the plan and that eleven. */
 export function aiPlan(players) {
+  const table = ratingTable(players);
   let formation = DEFAULT_TACTICS.formation,
     slots = null,
     best = -1;
   for (const key of Object.keys(TACTICS.formation)) {
     const shape = TACTICS.formation[key].slots,
-      eleven = buildLineup(players, key),
-      total = eleven.reduce((sum, i, s) => sum + (i === null ? 0 : rated(players[i], shape[s].role)), 0);
+      eleven = buildLineup(players, key, table),
+      total = eleven.reduce((sum, i, s) => sum + (i === null ? 0 : table[i][shape[s].role]), 0);
     if (total > best + 1e-9) [formation, slots, best] = [key, eleven, total];
   }
   const tactics = { ...DEFAULT_TACTICS, formation },

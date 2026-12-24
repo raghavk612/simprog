@@ -27,6 +27,7 @@ export const PLAY = {
   lanes: { share: { left: 0.3, center: 0.4, right: 0.3 }, power: 2, from: 5, spread: 1.5, box: 2.2 },
   laneRow: { left: 0.7, center: 3.5, right: 6.3 },
   cross: 2.6, // how much likelier a ball from the wing goes into the middle of the area
+  crossHeader: 0.6, // the share of shots straight from a cross that are headers
   dribble: 0.3, // the share of short moves that are carried, not passed
   /* Seconds of a move on the screen: a base and more per zone travelled. */
   pace: { base: 1.1, perZone: 0.55 },
@@ -333,8 +334,10 @@ export function openPlay(m, c, { zone, counter = false }) {
     const chance = xg(a.spot.x, a.spot.y),
       box = inBox(a.spot.x, a.spot.y),
       sight = !box && chance >= 0.015 ? att.fx.shoot : 0;
-    if (random(m) < shootShare(chance) + sight)
-      return shoot(m, c, { ...a, from: counter ? 'counter' : 'open' });
+    if (random(m) < shootShare(chance) + sight) {
+      const header = a.via === 'cross' && random(m) < PLAY.crossHeader;
+      return shoot(m, c, { ...a, header, from: counter ? 'counter' : 'open' });
+    }
     if (random(m) < PLAY.foul.perMove * def.fx.foul * (box ? PLAY.foul.box : 1)) return fouled(m, c, a);
     const to = pickTarget(m, a.zone, lane, forward),
       type = classify(m, a.zone, to),
