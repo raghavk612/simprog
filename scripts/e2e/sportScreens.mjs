@@ -1,31 +1,36 @@
-// Scenarios for another sport's coaching pages (football: docs/multisport/screens.md): the Roster's depth chart and
+// Scenarios for another sport's coaching pages (docs/multisport/screens.md). Football: the Roster's depth chart and
 // "Set my best depth chart", Full stats, the profile's attributes and counted figures, the Standings' W-L-T table and
 // leaders, Prep's sessions run without a drill, the pages football does not have (no hub panel, no dead end), and no
-// assistant coach's card. Each starts on the title screen, puts a football save in the page's storage and continues.
+// assistant coach's card. Soccer (the scenarios named "soccer:"): the Roster's eleven on a pitch by formation and
+// "Pick my best eleven", its stat sheet, the Standings' points table with a draw drawn as a draw, the Journal's and
+// the rail's draws, Prep and the pages it hides. Each starts on the title screen, puts the sport's save in the page's
+// storage and continues.
 import { buildSportSaves } from '../fixtures.mjs';
 import { sportById } from '../../src/sports/index.js';
 
 const DESKTOP = [1366, 768],
   PHONE = [390, 844];
 const root = new URL('../..', import.meta.url).pathname;
-const SAVE_KEY = sportById('football').saveKey;
+const FOOTBALL = 'football',
+  SOCCER = 'soccer';
 
-// Opens the season `build(saves)` gives (football's saves: new, mid, finished, live) and continues into it.
-async function enter(page, build = saves => saves.mid) {
-  const save = build(buildSportSaves(root, 'football'));
+// Opens the season `build(saves)` gives (the sport's saves: new, mid, finished, live) and continues into it.
+async function enter(page, build = saves => saves.mid, sport = FOOTBALL) {
+  const save = build(buildSportSaves(root, sport));
   await page.evaluate(
-    ([key, s]) => {
+    ([key, s, id]) => {
       localStorage.setItem(key, s);
-      localStorage.setItem('kangs-sport', 'football');
+      localStorage.setItem('kangs-sport', id);
     },
-    [SAVE_KEY, JSON.stringify(save)],
+    [sportById(sport).saveKey, JSON.stringify(save), sport],
   );
   await page.reload();
   await page.click('[data-action="continue"]');
   await page.waitForFunction(() => document.body.dataset.view && document.body.dataset.view !== 'landing');
   return save;
 }
-const saved = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), SAVE_KEY);
+const saved = (page, sport = FOOTBALL) =>
+  page.evaluate(key => JSON.parse(localStorage.getItem(key)), sportById(sport).saveKey);
 const text = (page, selector) =>
   page.evaluate(s => document.querySelector(s)?.textContent.replace(/\s+/g, ' ').trim() ?? null, selector);
 const count = (page, selector) => page.locator(selector).count();
@@ -34,6 +39,55 @@ const closeDialog = async page => {
   await page.waitForFunction(() => !document.querySelector('#modal[open]'));
 };
 const football = (name, run, extra = {}) => ({ name, viewport: DESKTOP, at: 'title', run, ...extra });
+// A soccer scenario: `h.enter(build)` opens a soccer save and `h.saved()` reads it back from the page's storage.
+const soccer = (name, run, extra = {}) =>
+  football(
+    `sport screens: soccer: ${name}`,
+    (page, h) =>
+      run(page, {
+        ...h,
+        enter: build => enter(page, build, SOCCER),
+        saved: () => saved(page, SOCCER),
+      }),
+    extra,
+  );
+// The pitch board's players as the page lays them out: whose surname is cut or broken over two lines, which pairs of
+// plates on the pitch lie over one another, and how many there are.
+const boardFit = page =>
+  page.evaluate(() => {
+    const names = [...document.querySelectorAll('#app .pt-name')],
+      broken = names.filter(n => {
+        const lines = n.getBoundingClientRect().height / parseFloat(getComputedStyle(n).lineHeight);
+        return n.scrollWidth > n.clientWidth + 1 || lines > 1.5;
+      }),
+      plates = [...document.querySelectorAll('#app .pt-pitch .pt-p')].map(b => ({
+        name: b.querySelector('.pt-name').textContent,
+        box: b.getBoundingClientRect(),
+      })),
+      over = plates.flatMap((a, i) =>
+        plates
+          .slice(i + 1)
+          .filter(
+            b =>
+              a.box.left < b.box.right - 1 &&
+              b.box.left < a.box.right - 1 &&
+              a.box.top < b.box.bottom - 1 &&
+              b.box.top < a.box.bottom - 1,
+          )
+          .map(b => `${a.name}/${b.name}`),
+      ),
+      pitch = document.querySelector('#app .pt-pitch').getBoundingClientRect(),
+      outside = plates
+        .filter(
+          p =>
+            p.box.left < pitch.left - 1 ||
+            p.box.right > pitch.right + 1 ||
+            p.box.top < pitch.top - 1 ||
+            p.box.bottom > pitch.bottom + 1,
+        )
+        .map(p => p.name);
+    return { broken: broken.map(n => n.textContent), over, outside, of: names.length };
+  });
 // The chart's players whose surname is cut (its box runs past the name's, or it is cut itself), and how many players
 // there are: the given name is the part that gives way.
 const cutSurnames = (page, names = '#app .dc-name') =>
@@ -411,3 +465,358 @@ export const scenarios = [
     { viewport: PHONE, touch: true },
   ),
 ];
+
+// ---- Soccer ----
+
+scenarios.push(
+  soccer(
+    'the Roster is the eleven on a pitch by its formation, with the bench, and a player opens his profile',
+    async (page, h) => {
+      const s = await h.enter();
+      await h.open('roster');
+      h.check((await count(page, '#app .ct-court')) === 0, 'the basketball court is drawn for soccer');
+      h.check((await count(page, '#app .dc-unit')) === 0, 'football’s depth chart is drawn for soccer');
+      h.check((await count(page, '#app .pt-pitch .pt-slot')) === 11, 'the pitch has eleven places');
+      h.check((await count(page, '#app .pt-pitch .pt-p')) === 11, 'eleven start');
+      h.check((await count(page, '#app .pt-defense .pt-slot')) === 4, 'a 4-4-2 defends with four');
+      h.check((await count(page, '#app .pt-attack .pt-slot')) === 2, 'a 4-4-2 has two up front');
+      h.check((await text(page, '#app .pt-shape')) === '4-4-2', 'the formation is not named');
+      h.check(
+        (await count(page, '#app .pt-list:first-child .pt-p')) === s.depth.bench.length,
+        'the bench is not the save’s',
+      );
+      h.check(
+        (await count(page, '#app .pt .pt-p')) === s.players.length,
+        'somebody on the roster is not on the board',
+      );
+      const spots = await text(page, '#app .ct-count');
+      h.check(spots.includes(`${s.players.length} / 24`), `the count names the roster's 24: "${spots}"`);
+      h.check(!/NaN|undefined/.test(await text(page, '#app')), 'the board shows NaN or undefined');
+      // on a laptop the pitch lies on its side: the keeper nearest his goal line, the lines in order, nobody
+      // drawn over anybody
+      const xs = await page.evaluate(() =>
+        Object.fromEntries(
+          ['keeper', 'defense', 'midfield', 'attack'].map(line => [
+            line,
+            [...document.querySelectorAll(`#app .pt-${line} .pt-slot`)].map(el => {
+              const box = el.getBoundingClientRect();
+              return box.left + box.width / 2;
+            }),
+          ]),
+        ),
+      );
+      h.check(
+        Math.max(...xs.keeper) < Math.min(...xs.defense) &&
+          Math.max(...xs.defense) < Math.min(...xs.midfield) &&
+          Math.max(...xs.midfield) < Math.min(...xs.attack),
+        `the lines do not stand from the goal forward: ${JSON.stringify(xs)}`,
+      );
+      const fit = await boardFit(page);
+      h.check(!fit.over.length, `players are drawn over one another: ${fit.over.join('; ')}`);
+      h.check(!fit.outside.length, `players stand off the pitch: ${fit.outside.join('; ')}`);
+      const keeper = page.locator('#app .pt-keeper .pt-p');
+      h.check(
+        /Goalkeeper, starting eleven/.test(await keeper.getAttribute('aria-label')),
+        'the keeper’s button does not say where he plays',
+      );
+      await keeper.click();
+      await page.waitForSelector('#modal[open] .pf');
+      const profile = await text(page, '#modal .pf');
+      h.check(
+        /Goalkeeper/.test(profile) && /Goalkeeping/.test(profile),
+        'the profile has his position and attributes',
+      );
+      h.check((await count(page, '#modal .pa-row')) === 10, 'ten attributes are listed');
+      h.check((await count(page, '#modal .pa-key')) === 4, 'the four a keeper is played with are marked');
+      h.check((await count(page, '#modal .pf-hex')) === 0, 'basketball’s hexagon is drawn for soccer');
+      h.check(
+        !/NaN|undefined|PPG|RPG/.test(profile),
+        `the profile shows basketball's figures or NaN: ${profile}`,
+      );
+      await page.keyboard.press('ArrowRight');
+      await h.idle();
+      h.check(
+        new RegExp(`2 / ${s.players.length}`).test(await text(page, '#modal .pf-count')),
+        'the arrow key flips to the next player of the eleven',
+      );
+      await closeDialog(page);
+    },
+  ),
+  soccer(
+    'a hurt starter or a new formation makes the eleven stale, and “Pick my best eleven” picks it again',
+    async (page, h) => {
+      const s = await h.enter(saves => {
+        const mid = saves.mid;
+        mid.players.find(p => p.id === mid.depth.slots[0]).injury = 2;
+        mid.tactics = { ...mid.tactics, formation: 'f433' }; // as Game day's plan sets it
+        return mid;
+      });
+      await h.open('roster');
+      h.check(
+        (await count(page, '#app .dc-stale')) === 1,
+        'the board does not say the eleven is out of date',
+      );
+      h.check((await count(page, '#app .pt-keeper .pt-p.pt-out')) === 1, 'the hurt keeper is not marked');
+      h.check(
+        (await text(page, '#app .pt-shape')) === '4-4-2',
+        'the saved eleven is not shown as it was picked',
+      );
+      h.check(
+        (await page.evaluate(
+          () => [...document.querySelectorAll('#app .primary')].filter(b => b.checkVisibility()).length,
+        )) === 1,
+        'the Roster has one purple button',
+      );
+      await page.click('#app [data-action="auto-lineup"]');
+      await page.waitForFunction(() => !document.querySelector('#app .dc-stale'));
+      const now = await h.saved();
+      h.check(!now.depth.slots.includes(s.depth.slots[0]), 'the hurt keeper still starts');
+      h.check(now.depth.formation === 'f433', 'the eleven is not in the standing formation');
+      h.check((await text(page, '#app .pt-shape')) === '4-3-3', 'the board does not name the new formation');
+      h.check((await count(page, '#app .pt-attack .pt-slot')) === 3, 'a 4-3-3 has three up front');
+      h.check(
+        (await count(page, '#app .pt-pitch .pt-p.pt-out')) === 0,
+        'a starter who cannot play is on the pitch',
+      );
+      h.check(
+        /not in the matchday squad[^"]*Injured/.test(
+          (await page.locator('#app .pt-list .pt-p.pt-out').first().getAttribute('aria-label')) ?? '',
+        ),
+        'the hurt keeper is not listed with why he is out',
+      );
+      await page.click('#app [data-action="auto-lineup"]');
+      await page.waitForSelector('.toast, [role="status"]');
+      h.check(
+        (await h.saved()).depth.slots.join() === now.depth.slots.join(),
+        'an eleven that stands was changed',
+      );
+    },
+  ),
+  soccer('Full stats is soccer’s stat sheet, sortable, with no estimated lines', async (page, h) => {
+    await h.enter(saves => saves.new);
+    await h.open('roster');
+    await page.click('#app [data-action="roster-full"]');
+    const head = await text(page, '#app .ss-table thead');
+    for (const word of ['Attacking', 'Defending', 'Goalkeeping', 'Cards', 'MIN', 'RTG', 'xG', 'TKL', 'CS'])
+      h.check(head.includes(word), `the table has no ${word} column`);
+    h.check(!/PPG|RPG|APG|YDS/.test(head), 'the table has another sport’s columns');
+    const body = await text(page, '#app .ss-table tbody');
+    h.check(!/NaN|\d\.\d/.test(body.replace(/\d' \d+"/g, '')), 'a new season shows an estimate or NaN');
+    const s = await h.enter(saves => saves.finished);
+    await h.open('roster');
+    await page.click('#app [data-action="roster-full"]');
+    h.check(
+      /W–D–L \d+–\d+–\d+/.test(await text(page, '#app .rv-team')),
+      `the record over the sheet is not W–D–L: ${await text(page, '#app .rv-team')}`,
+    );
+    await page.click('#app .sort-btn[data-key="goals"]');
+    const top = await text(page, '#app .ss-table tbody tr:first-child'),
+      scorer = s.players.reduce((a, p) => ((p.stats.goals || 0) > (a.stats.goals || 0) ? p : a));
+    h.check(top.includes(scorer.name), `sorted by goals, ${scorer.name} leads: ${top}`);
+    h.check(/\d\.\d/.test(top), `his average rating has no decimal: ${top}`);
+    await page.click('#app [data-action="roster-full"]');
+    h.check((await count(page, '#app .pt-pitch')) === 1, 'the button does not go back to the eleven');
+  }),
+  soccer('Standings is W, D, L and points, a draw drawn as a draw, and soccer’s leaders', async (page, h) => {
+    const s = await h.enter();
+    h.check(s.ties > 0, 'the mid-season save has no drawn match to show');
+    await h.open('standings');
+    const head = await text(page, '#app .lg-head');
+    h.check(/W.*D.*L.*Pts/i.test(head) && !/Pct|GB/i.test(head), `the table's columns are: ${head}`);
+    const table = await page.evaluate(() =>
+      [...document.querySelectorAll('#app .lg-row')].map(row => ({
+        you: row.classList.contains('you'),
+        figures: [...row.querySelectorAll('.lg-num')].map(td => +td.textContent),
+        dots: [...row.querySelectorAll('.lg-dot')].map(d => d.className.replace('lg-dot', '').trim()),
+      })),
+    );
+    h.check(
+      table.every(r => r.figures.length === 4 && r.figures[3] === 3 * r.figures[0] + r.figures[1]),
+      'a row’s points are not three a win and one a draw',
+    );
+    h.check(
+      table.every((r, i) => !i || table[i - 1].figures[3] >= r.figures[3]),
+      'the table is not ranked by points',
+    );
+    const you = table.find(r => r.you);
+    h.check(
+      you.figures.join() === [s.wins, s.ties, s.losses, 3 * s.wins + s.ties].join(),
+      `the Kangs' row is ${you.figures.join()}`,
+    );
+    const want = s.results.slice(-5).map(r => (r.tied ? 't' : r.won ? 'w' : 'l'));
+    h.check(
+      you.dots.filter(Boolean).join() === want.join(),
+      `the Kangs' last five are ${you.dots.join()} for ${want.join()}`,
+    );
+    h.check(
+      /^D\s*Draw$/.test(await text(page, '#app .lg-row.you .lg-dot.t')),
+      `a draw's dot says: ${await text(page, '#app .lg-row.you .lg-dot.t')}`,
+    );
+    const leaders = await text(page, '#app .ld');
+    for (const word of ['Goals', 'Assists', 'Average rating', 'Tackles', 'Saves', 'Clean sheets'])
+      h.check(leaders.includes(word), `no ${word} leader`);
+    h.check(!/Per Game|NaN|Estimates/.test(leaders), `the leaders are basketball's or estimated: ${leaders}`);
+    h.check(
+      !/Perfect drill/.test(await text(page, '#app .tc')),
+      'a trophy soccer cannot earn is on the shelf',
+    );
+    // the Journal's tiles and trail and the rail's table tell the same season: a draw is a D, the top four have points
+    await h.open('season');
+    h.check(
+      (await count(page, '#app .gt.gt-level')) === s.ties,
+      'a drawn match is not a draw on the Journal’s strip',
+    );
+    h.check(
+      /^D\s*Draw/.test(await text(page, '#app .gt.gt-level .gt-res')),
+      `a drawn match's tile says: ${await text(page, '#app .gt.gt-level .gt-res')}`,
+    );
+    h.check((await count(page, '#app .tr-row.tr-level')) === s.ties, 'a drawn match is a loss in the trail');
+    h.check(/Pts/.test(await text(page, '#app .rail-table')), 'the rail’s top four do not show points');
+    h.check(
+      /^\d+–\d+–\d+$/.test(await text(page, '#app .rail-next .rail-facts dd')),
+      `their record does not count draws: ${await text(page, '#app .rail-next .rail-facts dd')}`,
+    );
+  }),
+  soccer('Prep runs soccer’s sessions without a drill, and says so', async (page, h) => {
+    const s = await h.enter(saves => {
+      const mid = saves.mid;
+      mid.press = { week: mid.week, questions: [], done: true }; // past the press room: planning the week is next
+      return mid;
+    });
+    await h.open('practice');
+    const board = await text(page, '#app .pb');
+    h.check((await count(page, '#app .pb-card')) === 7, 'soccer lists seven sessions (no 1v1)');
+    h.check(
+      /Attacking patterns/.test(board) && /Defensive shape/.test(board),
+      'the sessions are not named in soccer’s words',
+    );
+    h.check(!/Shooting lab|1v1|Offense install/.test(board), 'a session keeps another sport’s name');
+    h.check(/Soccer drills are not in this build/.test(board), 'the page does not say there are no drills');
+    h.check(/Keys 1–7/.test(board), 'the keys’ tag still says eight');
+    await page.keyboard.press('1');
+    await h.idle();
+    await page.click('#app [data-action="practice-start"]');
+    await page.waitForSelector('#modal[open] .drill-result');
+    h.check((await count(page, '#modal canvas')) === 0, 'a basketball drill opened');
+    h.check(
+      /Attacking patterns/.test(await text(page, '#modal .drill-shell')),
+      'the session is not named in soccer’s words',
+    );
+    await page.click('#modal [data-action="practice-next"]');
+    await page.waitForSelector('#modal[open] .week-done');
+    const now = await h.saved();
+    h.check(now.actions === s.actions - 1, 'the session did not use a prep day');
+    h.check(now.players[0].skill > s.players[0].skill, 'the session did not train the team');
+    await closeDialog(page);
+  }),
+  soccer(
+    'the skill tree and the jerseys are off the hub, their routes say why, and no lesson opens',
+    async (page, h) => {
+      await h.enter(saves => saves.new);
+      await h.open('hubShop');
+      const pages = await page.evaluate(() =>
+        [...document.querySelectorAll('#app .sh-pages [data-view]')].map(b => b.dataset.view),
+      );
+      h.check(pages.join() === 'recruit,staff,gear', `the Shop's panels are ${pages.join()}`);
+      for (const [route, words] of [
+        ['skills', /soccer has no skill tree in this build/],
+        ['locker', /soccer has no kit shop in this build/],
+      ]) {
+        await h.open(route);
+        h.check(words.test(await text(page, '#app .sp-none')), `${route} does not say why it is not here`);
+        h.check((await count(page, '#app .ph-back, #app .g-back')) > 0, `${route} has no way back`);
+        h.check((await count(page, '#app .primary')) >= 1, `${route} has no way forward`);
+      }
+      await h.open('recruit');
+      const tryouts = await text(page, '#app .tryouts');
+      h.check(/Lower-rated line/.test(tryouts), 'Tryouts does not name the lower-rated line');
+      h.check(
+        /Goalkeeping|Finishing|Tackling/.test(tryouts),
+        'a prospect does not show his position’s attributes',
+      );
+      h.check((await count(page, '.coach-card')) === 0, 'the assistant coach’s card opened in soccer');
+    },
+    { tips: 'lessons' },
+  ),
+  soccer(
+    'at every text size the board keeps each surname whole on one line and draws nobody over anybody',
+    async (page, h) => {
+      await h.enter();
+      for (const textScale of TEXT_SIZES) {
+        await h.settings({ textScale });
+        await h.open('roster');
+        const fit = await boardFit(page),
+          wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        h.log(
+          `text ${textScale}: ${fit.of} players, ${fit.broken.length} names broken, ${fit.over.length} overlaps`,
+        );
+        h.check(
+          fit.of > 0 && !fit.broken.length,
+          `at text size ${textScale} names are cut: ${fit.broken.join('; ')}`,
+        );
+        h.check(!fit.over.length, `at text size ${textScale} players overlap: ${fit.over.join('; ')}`);
+        h.check(!fit.outside.length, `at text size ${textScale} off the pitch: ${fit.outside.join('; ')}`);
+        h.check(wide <= 1, `at text size ${textScale} the page is ${wide}px wider than the window`);
+      }
+      // every formation, on a laptop at the default size and on a smaller one
+      for (const width of [1366, 1280, 1100])
+        for (const formation of ['f433', 'f352', 'f4231', 'f532']) {
+          await page.setViewportSize({ width, height: 768 });
+          await h.enter(saves => {
+            const mid = saves.mid;
+            mid.tactics = { ...mid.tactics, formation };
+            return mid;
+          });
+          await h.settings({ textScale: 1 });
+          await h.open('roster');
+          await page.click('#app [data-action="auto-lineup"]');
+          await page.waitForFunction(() => !document.querySelector('#app .dc-stale'));
+          const fit = await boardFit(page);
+          h.check(
+            !fit.over.length && !fit.outside.length && !fit.broken.length,
+            `${formation} at ${width}px: overlaps ${fit.over.join('; ')}, off the pitch ${fit.outside.join('; ')}, cut ${fit.broken.join('; ')}`,
+          );
+        }
+    },
+  ),
+  soccer(
+    'on a phone the pitch stands up, the forwards over the keeper, at every text size, and nothing widens the page',
+    async (page, h) => {
+      await h.enter();
+      for (const textScale of TEXT_SIZES) {
+        await h.settings({ textScale });
+        await h.open('roster');
+        const fit = await boardFit(page);
+        h.log(
+          `text ${textScale}: ${fit.of} players, ${fit.broken.length} names broken, ${fit.over.length} overlaps`,
+        );
+        h.check(
+          fit.of > 0 && !fit.broken.length,
+          `at text size ${textScale} names are cut: ${fit.broken.join('; ')}`,
+        );
+        h.check(!fit.over.length, `at text size ${textScale} players overlap: ${fit.over.join('; ')}`);
+      }
+      await h.settings({ textScale: 1 });
+      await h.open('roster');
+      const tops = await page.evaluate(() =>
+        ['attack', 'midfield', 'defense', 'keeper'].map(
+          line => document.querySelector(`#app .pt-${line}`).getBoundingClientRect().top,
+        ),
+      );
+      h.check(
+        tops.every((y, i) => !i || tops[i - 1] < y),
+        `the lines do not stand from the forwards down to the keeper: ${tops.join()}`,
+      );
+      h.check(
+        (await h.targets('#app .pt')).length === 0,
+        `small targets on the board: ${(await h.targets('#app .pt')).join('; ')}`,
+      );
+      for (const view of ['roster', 'standings', 'practice', 'recruit', 'hub', 'season']) {
+        await h.open(view);
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        h.check(wide <= 1, `${view} is ${wide}px wider than the phone`);
+      }
+    },
+    { viewport: PHONE, touch: true },
+  ),
+);
