@@ -1,10 +1,12 @@
 // Scenarios for a soccer season in the real app (src/sports/pages.js registers soccer's game-day page,
 // src/sports/soccer/ui/game.js): from the title, the sport switch picks Soccer and a new season starts. Soccer's match
-// clock (live.js tick) runs only while a match is on, so a session of another sport carries none.
+// clock (live.js tick) runs only while a match is on, so a session of another sport carries none. A final whistle
+// still being drawn when the coach leaves Game day opens its result on Game day, not over the page he went to.
 // No save is seeded (the harness's saves are basketball's): each scenario starts on the title screen.
 
 const LAPTOP = [1366, 768];
 const SETTLE_MS = 600; // a screen change or a dialog's opening
+const WHISTLE_MS = 4000; // well past the final whistle's drawing at 1x
 
 // ---- reading the game ----
 
@@ -29,6 +31,9 @@ const hook = page =>
   page.evaluate(async () => {
     window.__scPage = (await import('/src/sports/soccer/ui/game.js')).soccerGame;
   });
+
+const viewNow = page => page.evaluate(() => document.body.dataset.view);
+const modalOpen = page => page.evaluate(() => !!document.querySelector('#modal[open]'));
 
 // ---- doing ----
 
@@ -72,6 +77,23 @@ async function kickOff(page) {
   await page.waitForTimeout(SETTLE_MS);
   return !!(await saveNow(page)).match;
 }
+// The match in the save played on, unseen, to its last event: the next one is the final whistle. Game day is drawn
+// again, so the page takes the match up where it now stands.
+const toLastEvent = page =>
+  page.evaluate(async () => {
+    const SC = await import('/src/sports/soccer/engine.js');
+    const { state, save } = await import('/src/ui/store.js');
+    const { render } = await import('/src/ui/shell.js');
+    const m = state.match.m,
+      endsNext = () => {
+        const ahead = JSON.parse(JSON.stringify(m));
+        SC.step(ahead);
+        return ahead.over;
+      };
+    while (!endsNext()) SC.step(m);
+    save();
+    render();
+  });
 // To the final (it asks first), then the results dialog.
 async function toFinal(page) {
   await page.click('#app [data-sc="final"]');
@@ -82,6 +104,39 @@ async function toFinal(page) {
 }
 
 export const scenarios = [
+  {
+    name: 'soccerSeason: a final whistle drawn after the coach left Game day opens its result there, not over the Team page',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      await startFromTitle(page);
+      h.check(await h.open('game'), 'Game day opens');
+      h.check(await kickOff(page), 'the match is on');
+      await toLastEvent(page);
+      await page.waitForTimeout(SETTLE_MS);
+      await page.keyboard.press('n'); // the final whistle, drawn at 1x
+      h.check(await h.open('hubTeam'), 'the Team page opens while it is drawn');
+      await page.waitForTimeout(WHISTLE_MS);
+      h.check(
+        (await viewNow(page)) === 'hubTeam',
+        `the coach is still on the Team page (${await viewNow(page)})`,
+      );
+      h.check(!(await modalOpen(page)), 'no results dialog opens over it');
+      const waiting = await saveNow(page);
+      h.check(
+        waiting.match && waiting.results === 0,
+        `the match waits, unsettled (${JSON.stringify(waiting)})`,
+      );
+      h.check(await h.open('game'), 'Game day opens again');
+      h.check(
+        !!(await page
+          .waitForSelector('#modal[open] [data-sc="results-close"]', { timeout: 4000 })
+          .catch(() => null)),
+        'and its results dialog opens there',
+      );
+      const settled = await saveNow(page);
+      h.check(!settled.match && settled.results === 1, `the match is settled (${JSON.stringify(settled)})`);
+    },
+  },
   {
     name: 'soccerSeason: soccer’s match clock runs only while a match is on: none in a basketball session',
     viewport: LAPTOP,

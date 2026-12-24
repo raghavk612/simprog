@@ -20,7 +20,8 @@
 //   keys()                       { playPause, nextPlay, speed }: the coach's shortcut keys (KeyboardEvent.code)
 //   game(s), plan(s), setPlan(s, group, key), eleven(s)   what the page shows before kick-off (adapters.js)
 //   blocked(s)                   optional: why the match cannot start yet, or ''
-//   resultClosed(s)              optional: called once the results dialog has been closed and the page redrawn
+//   resultClosed(s)              optional: called once the results dialog has been closed and the page redrawn, with
+//                                the save whose match it settled
 //
 // shell.js render() rebuilds the page, so the field view is made once per match and kept here: after every redraw
 // it is put back into the page's slot (a MutationObserver on root() sees the redraw; docs/multisport/field2d.md).
@@ -287,10 +288,14 @@ export function createSoccerGame(host) {
     }
     if (p.done) rest();
   }
-  // The pitch is at rest on the match as it stands: the result when it is over, else the controls as they now are.
+  // The pitch is at rest on the match as it stands: the result when it is over, else the controls as they now are. The
+  // result opens on the match's page only: a whistle drawn after the coach left it waits for the page (mount).
   function rest() {
     live.gap = 0;
-    if (live.m.over) return finish();
+    if (live.m.over) {
+      if (onScreen()) finish();
+      return;
+    }
     paintBug();
     paintTransport();
   }
@@ -523,15 +528,16 @@ export function createSoccerGame(host) {
     }
     host.save();
     paintAll();
-    host.dialog.el.addEventListener('close', leave, { once: true });
+    host.dialog.el.addEventListener('close', () => leave(s), { once: true });
     host.dialog.show(resultsHtml({ t: host.t, up: host.up, n: host.number }, report));
     host.announce(scoreLine(report.score));
   }
-  function leave() {
+  // The results dialog closed: `s` is the save whose match it settled.
+  function leave(s) {
     close();
     host.render();
     $('[data-scg] h1')?.focus({ preventScroll: true });
-    host.resultClosed?.(host.state());
+    host.resultClosed?.(s);
   }
 
   /* ---- the page ---- */
