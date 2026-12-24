@@ -4853,6 +4853,8 @@ export default {
         name: 'Bloque defensivo',
         desc: 'Mantened la línea y presionad juntos. Mejora la habilidad y la química del equipo.',
       },
+      filmDesc: 'Resta {{n}} a la fuerza de {{opp}} en el próximo partido.',
+      next: 'Siguiente sesión',
     },
     award: {
       mvp: 'Jugador de la temporada',
@@ -4953,6 +4955,9 @@ export default {
           plays: 'Montar los ataques en torno a él',
         },
       },
+    },
+    log: {
+      scout: 'Vídeo estudiado: la fuerza del rival baja en el próximo partido.',
     },
   },
 };

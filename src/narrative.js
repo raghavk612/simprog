@@ -3,7 +3,7 @@
 import { t, up, has, section } from './i18n/index.js';
 import { renderCommentary, fieldGoal } from './basketball.js';
 import { MIN_PLAYERS, forfeitRoster } from './engine.js';
-import { eventKey, gearNameKey, sessionWords } from './sports/screens.js';
+import { eventKey, gearNameKey, otherSport, sessionWords } from './sports/screens.js';
 // Words from the roster and schedule data (positions, grades, game types, prospects) and the translation each one has.
 export const VALUES = {
   Guard: 'pos.guard',
@@ -50,7 +50,9 @@ export const explanationText = event =>
 export function logText(entry, s = null) {
   const stored = entry.text ?? entry.detail;
   if (!entry.k || !has(`log.${entry.k}`)) return stored;
-  const p = { ...entry.p };
+  const p = { ...entry.p },
+    said = otherSport(s)?.log?.[entry.k]; // a line the sport says its own way (soccer's film study)
+  if (said) return t(said, p);
   if (entry.k === 'train') {
     const own = sessionWords(s, p.plan);
     p.plan = own ? t(own.name) : has(`plan.${p.plan}.name`) ? t(`plan.${p.plan}.name`) : p.plan;

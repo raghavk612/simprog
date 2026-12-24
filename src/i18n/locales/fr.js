@@ -4917,6 +4917,8 @@ export default {
         name: 'Bloc défensif',
         desc: 'Tenez la ligne et pressez ensemble. Développe la compétence et la cohésion de l’équipe.',
       },
+      filmDesc: 'Enlève {{n}} à la force de {{opp}} au prochain match.',
+      next: 'Séance suivante',
     },
     award: {
       mvp: 'Joueur de la saison',
@@ -5017,6 +5019,9 @@ export default {
           plays: 'Construire les attaques autour de lui',
         },
       },
+    },
+    log: {
+      scout: 'Vidéo étudiée : la force de l’adversaire baisse au prochain match.',
     },
   },
 };

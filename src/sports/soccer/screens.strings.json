@@ -146,7 +146,10 @@
     "soccer.ev.shots.title": "Frustrated about shots",
     "soccer.ev.shots.text": "{{name}} feels the ball never reaches him where he can shoot.",
     "soccer.ev.shots.o.plays": "Build attacks around him",
-    "soccer.data.intro": "Published {{season}} Varsity, Junior Varsity and C-Team schedules and results, kept separate from your simulation."
+    "soccer.data.intro": "Published {{season}} Varsity, Junior Varsity and C-Team schedules and results, kept separate from your simulation.",
+    "soccer.prep.filmDesc": "Takes {{n}} off {{opp}}’s strength in the next match.",
+    "soccer.prep.next": "Next session",
+    "soccer.log.scout": "Film studied: the opponent’s strength is lower in the next match."
   },
   "es": {
     "soccer.chart.best": "Elegir mi mejor once",
@@ -295,7 +298,10 @@
     "soccer.ev.shots.title": "Frustrado por los tiros",
     "soccer.ev.shots.text": "{{name}} siente que el balón nunca le llega donde puede tirar.",
     "soccer.ev.shots.o.plays": "Montar los ataques en torno a él",
-    "soccer.data.intro": "Calendarios y resultados publicados de {{season}} de Varsity, Junior Varsity y Equipo C, separados de tu simulación."
+    "soccer.data.intro": "Calendarios y resultados publicados de {{season}} de Varsity, Junior Varsity y Equipo C, separados de tu simulación.",
+    "soccer.prep.filmDesc": "Resta {{n}} a la fuerza de {{opp}} en el próximo partido.",
+    "soccer.prep.next": "Siguiente sesión",
+    "soccer.log.scout": "Vídeo estudiado: la fuerza del rival baja en el próximo partido."
   },
   "zh": {
     "soccer.chart.best": "排出最佳十一人",
@@ -444,7 +450,10 @@
     "soccer.ev.shots.title": "对射门机会不满",
     "soccer.ev.shots.text": "{{name}} 觉得球总是传不到他能射门的位置。",
     "soccer.ev.shots.o.plays": "围绕他组织进攻",
-    "soccer.data.intro": "已发布的 {{season}} 赛季 Varsity、Junior Varsity 和 C 队赛程与赛果，与你的模拟分开显示。"
+    "soccer.data.intro": "已发布的 {{season}} 赛季 Varsity、Junior Varsity 和 C 队赛程与赛果，与你的模拟分开显示。",
+    "soccer.prep.filmDesc": "下一场比赛中 {{opp}} 的强度降低 {{n}}。",
+    "soccer.prep.next": "下一项训练",
+    "soccer.log.scout": "录像已研究：下一场比赛中对手的强度降低。"
   },
   "fr": {
     "soccer.chart.best": "Choisir mon meilleur onze",
@@ -593,7 +602,10 @@
     "soccer.ev.shots.title": "Frustré de ne pas tirer",
     "soccer.ev.shots.text": "{{name}} trouve que le ballon ne lui arrive jamais là où il peut tirer.",
     "soccer.ev.shots.o.plays": "Construire les attaques autour de lui",
-    "soccer.data.intro": "Calendriers et résultats {{season}} publiés des équipes Varsity, Junior Varsity et C, séparés de ta simulation."
+    "soccer.data.intro": "Calendriers et résultats {{season}} publiés des équipes Varsity, Junior Varsity et C, séparés de ta simulation.",
+    "soccer.prep.filmDesc": "Enlève {{n}} à la force de {{opp}} au prochain match.",
+    "soccer.prep.next": "Séance suivante",
+    "soccer.log.scout": "Vidéo étudiée : la force de l’adversaire baisse au prochain match."
   },
   "ja": {
     "soccer.chart.best": "ベストイレブンを選ぶ",
@@ -742,7 +754,10 @@
     "soccer.ev.shots.title": "シュート機会への不満",
     "soccer.ev.shots.text": "{{name}} は、シュートを打てる位置にボールが来ないと感じています。",
     "soccer.ev.shots.o.plays": "彼を中心に攻撃を組み立てる",
-    "soccer.data.intro": "公開されている{{season}}シーズンのバーシティ、ジュニアバーシティ、Cチームの日程と結果です。シミュレーションとは別に管理されます。"
+    "soccer.data.intro": "公開されている{{season}}シーズンのバーシティ、ジュニアバーシティ、Cチームの日程と結果です。シミュレーションとは別に管理されます。",
+    "soccer.prep.filmDesc": "次の試合で {{opp}} の強さが {{n}} 下がります。",
+    "soccer.prep.next": "次の練習",
+    "soccer.log.scout": "映像を分析しました。次の試合で相手の強さが下がります。"
   },
   "it": {
     "soccer.chart.best": "Scegli il mio undici migliore",
@@ -891,7 +906,10 @@
     "soccer.ev.shots.title": "Frustrato per i tiri",
     "soccer.ev.shots.text": "{{name}} sente che il pallone non gli arriva mai dove può tirare.",
     "soccer.ev.shots.o.plays": "Costruire gli attacchi intorno a lui",
-    "soccer.data.intro": "Calendari e risultati {{season}} pubblicati di Varsity, Junior Varsity e Squadra C, separati dalla tua simulazione."
+    "soccer.data.intro": "Calendari e risultati {{season}} pubblicati di Varsity, Junior Varsity e Squadra C, separati dalla tua simulazione.",
+    "soccer.prep.filmDesc": "Toglie {{n}} alla forza di {{opp}} nella prossima partita.",
+    "soccer.prep.next": "Prossima sessione",
+    "soccer.log.scout": "Video studiato: la forza dell’avversario cala nella prossima partita."
   },
   "hi": {
     "soccer.chart.best": "मेरा सर्वश्रेष्ठ एकादश चुनें",
@@ -1040,6 +1058,9 @@
     "soccer.ev.shots.title": "शॉट न मिलने की नाराज़गी",
     "soccer.ev.shots.text": "{{name}} को लगता है कि गेंद उन तक वहाँ नहीं पहुँचती जहाँ से वे शॉट ले सकें।",
     "soccer.ev.shots.o.plays": "हमले उसी के इर्द-गिर्द बनाएँ",
-    "soccer.data.intro": "{{season}} के प्रकाशित वार्सिटी, जूनियर वार्सिटी और सी-टीम के कार्यक्रम और नतीजे, आपके सिमुलेशन से अलग रखे गए हैं।"
+    "soccer.data.intro": "{{season}} के प्रकाशित वार्सिटी, जूनियर वार्सिटी और सी-टीम के कार्यक्रम और नतीजे, आपके सिमुलेशन से अलग रखे गए हैं।",
+    "soccer.prep.filmDesc": "अगले मैच में {{opp}} की ताक़त {{n}} घटती है।",
+    "soccer.prep.next": "अगला सत्र",
+    "soccer.log.scout": "फ़िल्म देख ली गई: अगले मैच में प्रतिद्वंद्वी की ताक़त घट जाती है।"
   }
 }

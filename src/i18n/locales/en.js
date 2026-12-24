@@ -4628,6 +4628,8 @@ export default {
         name: 'Defensive shape',
         desc: 'Hold the line and press together. Builds skill and team chemistry.',
       },
+      filmDesc: 'Takes {{n}} off {{opp}}’s strength in the next match.',
+      next: 'Next session',
     },
     award: {
       mvp: 'Player of the season',
@@ -4728,6 +4730,9 @@ export default {
           plays: 'Build attacks around him',
         },
       },
+    },
+    log: {
+      scout: 'Film studied: the opponent’s strength is lower in the next match.',
     },
   },
 };

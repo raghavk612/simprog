@@ -4870,6 +4870,8 @@ export default {
         name: 'Fase difensiva',
         desc: 'Tenete la linea e pressate insieme. Fa crescere l’abilità e l’intesa della squadra.',
       },
+      filmDesc: 'Toglie {{n}} alla forza di {{opp}} nella prossima partita.',
+      next: 'Prossima sessione',
     },
     award: {
       mvp: 'Giocatore della stagione',
@@ -4970,6 +4972,9 @@ export default {
           plays: 'Costruire gli attacchi intorno a lui',
         },
       },
+    },
+    log: {
+      scout: 'Video studiato: la forza dell’avversario cala nella prossima partita.',
     },
   },
 };
