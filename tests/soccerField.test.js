@@ -379,6 +379,23 @@ test('the adapter: an event with its shape as it stood, in pitch units, and neve
   // a red card leaves ten: the shape has no dot for a slot nobody stands in
   m.lineup.home.slots[10] = null;
   assert.equal(shapeOf(m).home.length, 10);
+  // before the first event: one record with no words and no place on the pitch, the two elevens lined up
+  const fresh = match(9),
+    [lineUp, ...none] = toFieldEvents(fresh);
+  assert.deepEqual([none.length, lineUp.kind, lineUp.side, lineUp.text], [0, 'lineup', null, undefined]);
+  assert.deepEqual(lineUp.shape, shapeOf(fresh));
+  const waiting = soccerScene({
+    event: lineUp,
+    model: soccer.model([lineUp]),
+    pathTime: 0,
+    resolved: true,
+    env: envOf(fresh),
+  });
+  assert.deepEqual(
+    [waiting.dots.length, waiting.ball, waiting.banner, waiting.result],
+    [22, null, null, null],
+  );
+  assert.equal(fresh.events.length, 0, 'and nothing is added to the match');
   // a list for view.reset: only the last event carries the shape (the pitch at rest shows nothing older)
   SC.simTo(m, x => x.events.length >= 30);
   const list = toFieldEvents(m);

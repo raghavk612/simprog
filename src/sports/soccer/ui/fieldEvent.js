@@ -5,12 +5,15 @@
 //
 //   shapeOf(m)             { home, away }: [{ id, x, y, keeper }] in pitch units, or null once the kicks have begun
 //   toFieldEvent(m, event) the event for view.play(), with the shape as it stands
-//   toFieldEvents(m)       the match so far for view.reset(): the last event carries the shape
+//   toFieldEvents(m)       the match so far for view.reset(): the last event carries the shape; before the first,
+//                          the two elevens lined up
 //   rosterOf(m)            id -> { number, name, side, pos }, for the dots and the names
 import { TACTICS } from '../tactics.js';
 import { SIDES } from '../rules.js';
 
 const KEEPER_SLOT = 0;
+/** The kind of the record that stands for a match not yet kicked off (toFieldEvents): it is no event of the engine's. */
+export const LINED_UP = 'lineup';
 
 /** Where both elevens stand: each slot of the formation that has a player, turned to the pitch (home attacks left to
     right, so away's own frame is turned round). Null during kicks from the mark: only the kicker and the keeper are
@@ -43,8 +46,10 @@ export function toFieldEvent(m, event) {
   return shape ? { ...event, shape } : event;
 }
 
-/** The match so far, for view.reset(): the events as they are, the last one with the shape. */
+/** The match so far, for view.reset(): the events as they are, the last one with the shape. Before the first event
+    it is one record with no place on the pitch and no words, only the shape: the two elevens lined up to kick off. */
 export function toFieldEvents(m) {
+  if (!m.events.length) return [{ kind: LINED_UP, side: null, players: [], shape: shapeOf(m) }];
   const last = m.events.length - 1;
   return m.events.map((event, i) => (i === last ? toFieldEvent(m, event) : event));
 }

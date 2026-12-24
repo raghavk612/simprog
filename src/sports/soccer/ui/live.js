@@ -113,7 +113,8 @@ export function createSoccerGame(host) {
   });
   const drawing = () => !!live.view?.isPlaying();
   const shownEvents = () => live.m.events.slice(0, live.said + 1);
-  const describe = event => host.t(event.text.key, event.text.params);
+  // an event in words; the pitch's picture of the line-up before kick-off has none
+  const describe = event => (event.text ? host.t(event.text.key, event.text.params) : '');
   const over = () => live.m.over || live.closing;
 
   /* ---- markup of each part, from the match as the pitch has drawn it ---- */
