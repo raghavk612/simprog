@@ -564,18 +564,16 @@ test('a new formation in the match: the same eleven, each where he fits best', (
   assert.ok(m.over);
 });
 
-test('fit in a match: with the keeper up front and a striker in goal, a team hardly scores and lets in plenty', t => {
+test('fit in a match: with the keeper up front and a striker in goal, a team scores 1.06 for 1.45 and lets in 3.72 for 1.64', t => {
   const N = 150,
     sum = { normal: [0, 0], swapped: [0, 0], shots: 0, low: 0 };
   for (let seed = 1; seed <= N; seed++)
     for (const swap of [false, true]) {
-      const m = match(seed, { tactics: { home: { subs: 'manual' } } });
-      if (swap) {
-        const { players } = m.teams.home,
-          striker = m.lineup.home.slots.findLast((i, s) => S.TACTICS.formation.f442.slots[s].role === 'ST');
-        S.substitute(m, 'home', players[m.lineup.home.slots[0]].id, players[striker].id);
-        var keeper = players[m.lineup.home.slots.at(-1)].id;
-      }
+      const m = match(seed, { tactics: { home: { subs: 'manual' } } }),
+        { players } = m.teams.home,
+        keeper = players[m.lineup.home.slots[0]].id,
+        striker = m.lineup.home.slots.findLast((i, s) => S.TACTICS.formation.f442.slots[s].role === 'ST');
+      if (swap) S.substitute(m, 'home', keeper, players[striker].id);
       S.simToEnd(m);
       const into = sum[swap ? 'swapped' : 'normal'];
       into[0] += m.score.home;
