@@ -1,6 +1,7 @@
 // The sport registry (src/sports/index.js): the sports the title's picker offers, each one's save key and data file,
 // the remembered choice (`kangs-sport`), and the saves kept apart per sport (store.js restoreSave reads through
-// readSave; files.js refuses a season file of another sport). Basketball's save is the one it has always been.
+// sports/saves.js, which reads through readSave: tests/sportSaves.test.js; files.js refuses a season file of another
+// sport). Basketball's save is the one it has always been.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -134,17 +135,17 @@ test('sportOf: a save without a sport is basketball', () => {
   assert.equal(sportOf(null), 'basketball');
 });
 
-test('a basketball save written as store.js writes it reads back byte-identical, under the same key as ever', () => {
-  const s = season();
-  const st = memory();
-  st.setItem(sportById('basketball').saveKey, JSON.stringify(s)); // store.js save(): saveKey is the sport's key
-  assert.deepEqual(Object.keys(st.dump()), [BASKETBALL_KEY]);
+test('an older basketball save, mid-season, is read under the key it has always used with nothing changed', () => {
+  // saved by a build before the sports: without the fields added since (the season seed, the breaks, the upgrades)
+  const s = season(9);
+  E.playTo(s, 3);
+  for (const k of ['seed0', 'breaksDone', 'upgrades', 'deferPre']) delete s[k];
+  const raw = JSON.stringify(s);
+  const st = memory({ [BASKETBALL_KEY]: raw });
   const back = readSave(st, 'basketball');
-  // today's path: JSON.parse(localStorage.getItem(KEY)), then E.validSave
-  const today = JSON.parse(st.getItem(BASKETBALL_KEY));
-  assert.equal(E.validSave(today), true);
-  assert.deepEqual(back, today);
-  assert.equal(JSON.stringify(back), JSON.stringify(s), 'byte for byte');
+  assert.equal(JSON.stringify(back), raw, 'byte for byte');
+  assert.deepEqual(st.dump(), { [BASKETBALL_KEY]: raw }, 'reading writes nothing');
+  // the store's whole path (sports/saves.js loadSeason, store.js restoreSave) and a switch away and back: sportSaves.test.js
 });
 
 test('readSave: nothing, junk, a broken store and another sport’s save give null', () => {

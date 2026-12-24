@@ -182,3 +182,90 @@ test('store.js keeps the waiting jerseys per sport: a switch does not drop them,
   );
   assert.match(body(store, 'export function takeLateKits('), /takeKits\(lateKits, currentSport\(\)\)/);
 });
+
+// store.js's season slot, step for step as store.js takes them (the next test pins that they match): save() writes the
+// open season under saveKey; restoreSave(sport) takes the sport's key, then its saved season; switchSport saves the
+// open season, remembers the sport and restores the other one's.
+function pageStore(storage) {
+  const at = { state: null, saveKey: saveKeyOf(currentSport(storage)), lateKits: {} };
+  const save = () => storage.setItem(at.saveKey, JSON.stringify(at.state));
+  const restoreSave = (sport = currentSport(storage)) => {
+    at.saveKey = saveKeyOf(sport);
+    const opened = loadSeason(storage, sport);
+    if (!opened.state) return;
+    at.state = opened.state;
+    at.lateKits = keepKits(at.lateKits, sport, opened.kits);
+  };
+  const switchSport = id => {
+    if (at.state) save();
+    setCurrentSport(id, storage);
+    at.state = null;
+    restoreSave(id);
+  };
+  return { at, save, restoreSave, switchSport };
+}
+// A basketball season saved mid-season by an older build: without the fields added since (the season seed, the
+// breaks taken, the upgrades), as a player's browser may still hold it.
+function olderSave() {
+  const s = season(9);
+  E.playTo(s, 3);
+  for (const k of ['seed0', 'breaksDone', 'upgrades', 'deferPre']) delete s[k];
+  assert.equal(E.validSave(s), true);
+  return JSON.stringify(s);
+}
+
+test('store.js switches in the steps the stand-in takes: save, remember the sport, restore the other', () => {
+  const sw = body(read('../src/ui/store.js'), 'export function switchSport(');
+  const steps = ['if (state) save();', 'setCurrentSport(id);', 'state = null;', 'restoreSave(id);'].map(
+    step => sw.indexOf(step),
+  );
+  assert.ok(
+    steps.every((at, i) => at >= 0 && (i === 0 || at > steps[i - 1])),
+    `in that order (${steps})`,
+  );
+});
+
+test('an older basketball save opens byte-identical through the store’s path, under the key it has always used', () => {
+  const raw = olderSave();
+  const st = memory({ [BASKETBALL_KEY]: raw });
+  const page = pageStore(st);
+  page.restoreSave();
+  assert.equal(page.at.saveKey, BASKETBALL_KEY);
+  assert.equal(JSON.stringify(page.at.state), raw, 'byte for byte');
+  assert.deepEqual(page.at.lateKits, {}, 'nothing to announce');
+  assert.deepEqual(st.dump(), { [BASKETBALL_KEY]: raw }, 'nothing written');
+});
+
+test('switching to a ready sport and back: basketball’s save keeps its bytes, and it loads what it wrote', () => {
+  const st = memory({ [BASKETBALL_KEY]: olderSave() });
+  withFootball(() => {
+    const page = pageStore(st);
+    page.restoreSave();
+    E.playTo(page.at.state, page.at.state.week + 1); // a game played, then saved
+    page.save();
+    const played = st.getItem(BASKETBALL_KEY);
+
+    page.switchSport('football');
+    assert.equal(st.getItem(SPORT_KEY), 'football');
+    assert.equal(page.at.saveKey, FOOTBALL_KEY);
+    assert.equal(page.at.state, null, 'no football season yet');
+    page.at.state = footballSeason(0); // a new football season, then a week of it
+    page.save();
+    page.at.state = { ...page.at.state, week: 1 };
+    page.save();
+    assert.equal(st.getItem(BASKETBALL_KEY), played, 'football’s saves never touch basketball’s');
+
+    page.switchSport('basketball');
+    assert.equal(st.getItem(SPORT_KEY), 'basketball');
+    assert.equal(page.at.saveKey, BASKETBALL_KEY);
+    assert.deepEqual(
+      readSave(st, 'football'),
+      footballSeason(1),
+      'football’s season was saved on the way out',
+    );
+    assert.equal(JSON.stringify(page.at.state), played, 'basketball loads the season it wrote');
+    page.save();
+    assert.equal(st.getItem(BASKETBALL_KEY), played, 'and writes it back the same');
+    assert.deepEqual(Object.keys(st.dump()).sort(), [SPORT_KEY, FOOTBALL_KEY, BASKETBALL_KEY].sort());
+  });
+});
