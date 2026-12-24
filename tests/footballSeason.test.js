@@ -360,6 +360,21 @@ test('a save written in the middle of a game resumes exactly', () => {
   }
 });
 
+test('a season file exported in the middle of a game keeps the live match whole, and plays on the same', () => {
+  const live = season('elite', 31);
+  F.match.start(live);
+  for (let i = 0; i < 60 && !FB.isOver(live.match.m); i++) FB.step(live.match.m);
+  assert.ok(live.match.m.events.length > E.EXPORT_EVENTS);
+  const exported = JSON.parse(E.exportJson(live));
+  assert.ok(F.validSave(exported));
+  assert.deepEqual(exported.match.m.events, live.match.m.events, 'every event of the game on');
+  FB.simToEnd(exported.match.m);
+  FB.simToEnd(live.match.m);
+  assert.deepEqual(F.match.finish(exported), F.match.finish(live), 'the same drives and win probability');
+  const done = JSON.parse(E.exportJson(live));
+  assert.ok(F.validSave(done), 'and a finished season exports as before');
+});
+
 test('the press room and the inbox work on a football season, and leave it a valid save', () => {
   for (const difficulty of DIFFICULTIES) {
     const s = season(difficulty, 14);

@@ -82,8 +82,9 @@ Rules that hold for every sport on it:
 - **Randomness** is `engine.js` `random(s)` on the save's seed: once per kickoff (the match's seed is the state after
   it) and once per player who played (injuries, in roster order). Nothing else draws.
 
-`engine.js` changed in two ways only: `closeWeek`, `updateStandings`, `weekMarks`, `WIN_MORALE`, `LOSS_MORALE` and
-`BENCH_REST` are exported, and three functions return at once for a save whose `sport` is set and not basketball (below).
+`engine.js` changed in three ways only: `closeWeek`, `updateStandings`, `weekMarks`, `WIN_MORALE`, `LOSS_MORALE` and
+`BENCH_REST` are exported, three functions return at once for a save whose `sport` is set and not basketball, and
+`exportJson` keeps the live match's events whole wherever the match keeps them (below).
 
 ## 3. The sport's own season (`src/sports/<sport>/season.js`)
 
@@ -136,6 +137,7 @@ page to the Journal's report card, and reloaded. The guards and hooks that exist
 | `engine.js` `validateLineup` | returns `true` for another sport | the week's next step (`nextStep`) reaches game day instead of "pick your five starters" |
 | `engine.js` `lineupIssues` | returns `[]` for another sport | a football starter who cannot play is replaced when the depth chart is drawn, not by the coach on the Roster |
 | `engine.js` `autoLineup` | returns for another sport | the start form and "Pick my best five" would set five `starter` flags |
+| `engine.js` `exportJson` | the live match's events are kept whole in `s.match.m.events` too (another sport's match engine), not only basketball's `s.match.events` | a season file exported mid-game cut the football match to its last 5 events, so it finished with fewer drives and a broken win-probability series |
 | `ui/screens/landing.js` | the start form and the title preview call the current sport's `createGame` | (basketball's is `engine.js` `createGame`, as before) |
 | `ui/actions.js` `runAction` | falls back to the current sport's `actions` | a sport's page needs buttons |
 | `ui/demo.js` `enterDemo` | refuses (a toast, `demo.basketballOnly`) when the current sport is not basketball, before anything changes; a demo season that fails to build is left again (`leaveDemo`) | the demo season is basketball's: with football's data `demoSeason` threw after the save key had become the demo's, so the football season was saved under `kangs-demo-season-v1` |

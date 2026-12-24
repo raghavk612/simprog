@@ -2636,11 +2636,12 @@ export function validSave(s) {
   );
 }
 
-/* Season export (B14): no indentation, and each finished game keeps only the 5 defining plays the result card can show (play-by-play events dominate the size). The save is not modified; the output still passes validSave. */
+/* Season export (B14): no indentation, and each finished game keeps only the 5 defining plays the result card can show (play-by-play events dominate the size). The save is not modified; the output still passes validSave. The game being played keeps all of its events: basketball's in s.match.events, another sport's in its engine's match, s.match.m.events (src/sports). */
 export const EXPORT_EVENTS = 5;
 export function exportJson(s) {
+  const live = s.match ? [s.match.events, s.match.m?.events] : [];
   return JSON.stringify(s, (k, v) =>
-    k === 'events' && Array.isArray(v) && v.length > EXPORT_EVENTS && !(s.match && v === s.match.events)
+    k === 'events' && Array.isArray(v) && v.length > EXPORT_EVENTS && !live.includes(v)
       ? v.slice(-EXPORT_EVENTS)
       : v,
   );
