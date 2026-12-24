@@ -21,11 +21,12 @@ import { validMatch, validLast, attrsOk, planOk, teamLineOk, momentOk, obj, int,
    levels are alike, and a level is hard by its league: how many weeks it plays under its opponents before practice
    tells. A place in the playoffs takes wins in 46 % of the league matches (engine.js seasonPlan) and a draw is no win,
    while about a match in five is drawn. The C Team starts well over its opponents, the JV under them, the Varsity far
-   under. Over 300 seeded seasons a level, a coach who practises sensibly (tests/soccerSeason.test.js `prepare`) reaches
-   the playoffs in 90 / 65 / 37 % of them (C Team / JV / Varsity) and wins the title in 35 / 28 / 18 %, basketball's
-   ladder (36 / 29 / 16); one who also hires, buys and uses the press room and the inbox wins it in 54 / 41 / 26 %, and
-   one who does nothing in 2 / 0 / 0 %. A title rate over 300 seasons is good to about 3 points either way. One playoff
-   match in five goes to overtime. */
+   under. Over 300 seeded seasons a level (measured on the match engine as of f71be0d; a change to it moves them), a
+   coach who practises sensibly (tests/soccerSeason.test.js `prepare`) reaches the playoffs in 90 / 65 / 37 % of them
+   (C Team / JV / Varsity) and wins the title in 36 / 31 / 18 %, near basketball's ladder (36 / 29 / 16); one who also
+   hires, buys, scouts and uses the press room and the inbox wins it in 55 / 49 / 24 %, and one who does nothing in
+   3 / 0 / 0 %. A title rate over 300 seasons is good to about 3 points either way. One playoff match in five goes to
+   overtime. */
 export const LEVEL = {
   c: { rating: 84, years: ['Freshman', 'Sophomore'] },
   jv: { rating: 67, years: ['Sophomore', 'Junior'] },
