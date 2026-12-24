@@ -70,6 +70,21 @@ test('a damaged report on s.lastGame is refused on load, never thrown on when th
     r => (r.wp.points[1].wp = 2),
     r => (r.drives = {}),
     r => delete r.box.away,
+    // what the dialog's team comparison, leaders and drive rows read (views/panels.js, views/results.js driveRow)
+    r => (r.box.home.leaders = {}),
+    r => (r.box.away.leaders.passing = [null]),
+    r => (r.box.home.leaders.defense = [{ name: 'Ana Ruiz' }]),
+    r => (r.box.home.team = {}),
+    r => (r.box.away.team.passing = 12),
+    r => (r.box.home.team.thirdDown = { made: 'two', att: 5 }),
+    r => (r.box.away.team.possession = '12:00'),
+    r => delete r.drives[0].time,
+    r => delete r.drives[0].sec,
+    r => (r.drives[0].period = 0),
+    r => (r.drives[0].from = 'own 20'),
+    r => (r.drives[0].plays = -1),
+    r => (r.drives[0].yards = null),
+    r => (r.drives[0].result = 4),
   ];
   for (const [i, damage] of broken.entries()) {
     const copy = roundTrip(s);

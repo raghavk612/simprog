@@ -341,8 +341,8 @@ const depthOk = depth =>
     ) &&
     ['k', 'p', 'kr'].every(k => playerId(depth[k])));
 const validExtras = s => planOk(s.tactics, PLAN_GROUPS) && depthOk(s.depth);
-const teamLineOk = line =>
-  obj(line) && Object.keys(line).length <= 40 && Object.values(line).every(n => num(n, -1000, 100000));
+const figure = n => num(n, -1000, 100000); // a count or a yardage in a box score (yards can be lost)
+const teamLineOk = line => obj(line) && Object.keys(line).length <= 40 && Object.values(line).every(figure);
 const validResult = r =>
   SIDES.includes(r.kangs) &&
   int(r.overtime, 0, 50) &&
@@ -456,10 +456,59 @@ function validMatch(match, s) {
   );
 }
 /* The results dialog's report kept with the last game (ui/views/results.js resultsReport), checked as far as the
-   dialog reads it, so opening it again never throws on a damaged save. */
+   dialog reads it, so opening it again never throws on a damaged save, nor draws "undefined". */
 const MOST_SECONDS = 100_000;
+const MOST_OVERTIMES = 20;
+const MOST_LEADERS = 5; // a group's leaders in the box score (ui/summary.js LEADERS: three at most)
+/* A side's team row (ui/summary.js teamRow) as views/panels.js teamStatsHtml reads it: a number, or an object of
+   these numbers. */
+const REPORT_TEAM = {
+  firstDowns: [],
+  totalYards: [],
+  rushing: ['att', 'yds'],
+  passing: ['cmp', 'att', 'yds'],
+  turnovers: [],
+  thirdDown: ['made', 'att'],
+  fourthDown: ['made', 'att'],
+  sacked: [],
+  punts: [],
+  possession: [],
+};
+/* A leader's line (ui/summary.js leadersOf) as views/panels.js leadersHtml reads it: a name and these numbers. */
+const REPORT_LEADERS = {
+  passing: ['cmp', 'att', 'yds', 'td', 'int'],
+  rushing: ['att', 'yds', 'td'],
+  receiving: ['rec', 'yds', 'td'],
+  defense: ['tackles', 'sacks', 'takeaways'],
+};
 const scoreOk = o => obj(o) && SIDES.every(side => num(o[side], 0, 300));
 const pointOk = p => obj(p) && num(p.x, 0, MOST_SECONDS) && num(p.wp, 0, 1);
+const teamRowOk = (value, keys) =>
+  keys.length ? obj(value) && keys.every(k => figure(value[k])) : figure(value);
+const leaderOk = keys => p => obj(p) && text(p.name, 80) && keys.every(k => figure(p[k]));
+const boxSideOk = b =>
+  obj(b) &&
+  obj(b.team) &&
+  Object.entries(REPORT_TEAM).every(([row, keys]) => teamRowOk(b.team[row], keys)) &&
+  obj(b.leaders) &&
+  Object.entries(REPORT_LEADERS).every(
+    ([group, keys]) =>
+      Array.isArray(b.leaders[group]) &&
+      b.leaders[group].length <= MOST_LEADERS &&
+      b.leaders[group].every(leaderOk(keys)),
+  );
+/* A drive's row (ui/summary.js driveSummary) as views/results.js driveRow reads it. */
+const driveOk = d =>
+  obj(d) &&
+  SIDES.includes(d.side) &&
+  int(d.period, 1, RULES.periods + MOST_OVERTIMES) &&
+  num(d.sec, 0, MOST_SECONDS) &&
+  (d.from === null || num(d.from, 0, 100)) &&
+  int(d.plays, 0, MOST_EVENTS) &&
+  figure(d.yards) &&
+  num(d.time, 0, MOST_SECONDS) &&
+  text(d.result, 20) &&
+  scoreOk(d.score);
 const reportOk = r =>
   obj(r) &&
   SIDES.includes(r.side) &&
@@ -467,12 +516,12 @@ const reportOk = r =>
   SIDES.every(side => obj(r.teams[side]) && text(r.teams[side].name, 100) && text(r.teams[side].short, 8)) &&
   scoreOk(r.score) &&
   (r.winner === null || SIDES.includes(r.winner)) &&
-  int(r.overtime, 0, 20) &&
+  int(r.overtime, 0, MOST_OVERTIMES) &&
   obj(r.box) &&
-  SIDES.every(side => obj(r.box[side]) && obj(r.box[side].team) && obj(r.box[side].leaders)) &&
+  SIDES.every(side => boxSideOk(r.box[side])) &&
   Array.isArray(r.drives) &&
   r.drives.length <= MOST_EVENTS &&
-  r.drives.every(d => obj(d) && SIDES.includes(d.side) && scoreOk(d.score)) &&
+  r.drives.every(driveOk) &&
   obj(r.wp) &&
   Array.isArray(r.wp.points) &&
   r.wp.points.length <= MOST_EVENTS + 1 &&
