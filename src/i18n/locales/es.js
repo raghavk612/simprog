@@ -3489,6 +3489,7 @@ export default {
         feed: 'Jugadas',
         box: 'Estadísticas',
       },
+      timeoutDecision: 'Primero toma tu decisión.',
     },
   },
   field2d: {

@@ -3269,6 +3269,7 @@ export default {
         feed: 'Play-by-play',
         box: 'Box score',
       },
+      timeoutDecision: 'Make your call first.',
     },
   },
   field2d: {

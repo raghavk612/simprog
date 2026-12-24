@@ -324,6 +324,60 @@ export const scenarios = [
     },
   },
   {
+    name: 'footballGame: Pause mid-play then Timeout calls one, with the clock running; the button says why when it cannot',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, STRONG);
+      await page.click('[data-fb="kickoff"]');
+      await page.waitForSelector('#fbg-field .f2d-canvas');
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.keyboard.press('Space');
+      // watch at 1x until a play is being drawn with the clock running after it
+      let mid = false;
+      for (let i = 0; i < 400 && !mid; i++) {
+        if (await kindAsked(page)) await page.click('.fbg-opt-staff, .fbg-opt.current');
+        mid = await page.evaluate(() => {
+          const l = window.__football.game.live;
+          return !l.decision && l.view.isPlaying() && l.m.clock.running && l.m.timeouts[l.side] > 0;
+        });
+        if (!mid) await page.waitForTimeout(40);
+      }
+      h.check(mid, 'a play is drawn with the clock running');
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.keyboard.press('Space');
+      const paused = await page.evaluate(() => {
+        const l = window.__football.game.live,
+          b = document.querySelector('[data-fb="timeout"]');
+        return { held: l.view.paused && l.view.isPlaying(), off: b.disabled, left: l.m.timeouts[l.side] };
+      });
+      h.check(paused.held, 'Pause holds the play where it is');
+      h.check(!paused.off, 'the timeout can be called on a paused play');
+      await page.keyboard.press('t');
+      await atRest(page);
+      const called = await page.evaluate(() => {
+        const l = window.__football.game.live,
+          b = document.querySelector('[data-fb="timeout"]');
+        return {
+          left: l.m.timeouts[l.side],
+          last: l.m.events.at(-1).kind,
+          running: l.m.clock.running,
+          off: b.disabled,
+          why: b.getAttribute('aria-describedby') ? document.getElementById('fbg-to-why')?.textContent : '',
+        };
+      });
+      h.check(
+        called.left === paused.left - 1 && called.last === 'timeout',
+        `T called it (${paused.left} to ${called.left})`,
+      );
+      h.check(!called.running, 'the clock is stopped');
+      h.check(
+        called.off && called.why === 'The clock is stopped.',
+        `the button says why it is off: "${called.why}"`,
+      );
+      h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  },
+  {
     name: 'footballGame: a call answered stays answered when the save is opened again',
     viewport: LAPTOP,
     run: async (page, h) => {

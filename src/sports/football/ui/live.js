@@ -469,9 +469,12 @@ export function createFootballGame(host) {
     host.save();
     repaint('fbg-calls', callsPart());
   }
+  // A timeout called while a play is drawn (or held by Pause) cuts it to its end first, as Next play does: the engine is
+  // already past that play, so the clock it stops is the real one.
   function timeout() {
     const { m, side } = live;
-    if (!mayPlay() || drawing() || !m.clock.running || !(m.timeouts[side] > 0)) return;
+    if (!mayPlay() || !m.clock.running || !(m.timeouts[side] > 0)) return;
+    cutShort();
     F.callTimeout(m, side);
     host.save();
     draw(m.events.at(-1));

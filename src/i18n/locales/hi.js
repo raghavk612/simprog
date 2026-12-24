@@ -3436,6 +3436,7 @@ export default {
         feed: 'प्ले-दर-प्ले',
         box: 'आँकड़े',
       },
+      timeoutDecision: 'पहले अपना फ़ैसला करें।',
     },
   },
   field2d: {

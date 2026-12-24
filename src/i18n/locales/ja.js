@@ -3423,6 +3423,7 @@ export default {
         feed: 'プレー経過',
         box: 'スタッツ',
       },
+      timeoutDecision: '先に判断を決めてください。',
     },
   },
   field2d: {

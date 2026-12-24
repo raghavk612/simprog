@@ -91,5 +91,6 @@ events are drawn, in blowouts 14%.
 Space (when the focus is not on another control) and the coach's own play/pause key: watch or pause. N, → and the
 coach's next-play key: the next snap (pressed during a play, it cuts that play short first). D: sim to the next
 decision. K: key moments on or off. F: sim to the final (asks first). The timeout and speed keys as bound in
-Settings. 1 to 5: the choices of a decision, in the order shown. Each play is said in a polite live region, with the
-score after a score; a decision moves the focus to its recommended choice.
+Settings (a timeout called while a play is drawn, or held by Pause, cuts it to its end first, as N does). 1 to 5: the
+choices of a decision, in the order shown. Each play is said in a polite live region, with the score after a score; a
+decision moves the focus to its recommended choice.

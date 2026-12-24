@@ -6,6 +6,15 @@ import { ui } from './words.js';
 
 export const SPEEDS = [1, 2, 4];
 
+// Why the timeout cannot be called now, or '' when it can (also while a play is drawn: the call cuts it short). Over,
+// the whole transport rests under the result.
+function timeoutWhy(c, s) {
+  if (s.over) return '';
+  if (!s.timeouts) return ui(c, 'timeoutNone');
+  if (!s.clockRunning) return ui(c, 'timeoutStopped');
+  return s.decision ? ui(c, 'timeoutDecision') : '';
+}
+
 /**
  * The transport. `s`: { watching, paused, keyMoments, speed, busy (a play is being drawn), decision (one is asked:
  * Watch and the two Next buttons are away until it is answered), over, timeouts, clockRunning }.
@@ -13,7 +22,7 @@ export const SPEEDS = [1, 2, 4];
 export function transportHtml(c, s) {
   const held = s.decision || s.over,
     watch = s.watching ? 'pause' : s.paused ? 'resume' : s.keyMoments ? 'watchKey' : 'watch',
-    timeoutWhy = !s.timeouts ? ui(c, 'timeoutNone') : !s.clockRunning ? ui(c, 'timeoutStopped') : '',
+    why = timeoutWhy(c, s),
     off = on => (on ? ' disabled' : '');
   return html`
     <section class="fbg-transport" id="fbg-transport" aria-label="${esc(c.t('game.controls'))}">
@@ -35,9 +44,9 @@ export function transportHtml(c, s) {
         <div class="fbg-seg" role="group" aria-label="${esc(c.t('game.speed'))}">
           ${SPEEDS.map(n => `<button type="button" class="fbg-chip" data-fb="speed" data-speed="${n}" aria-pressed="${s.speed === n}">${n}×</button>`).join('')}
         </div>
-        <button type="button" class="secondary" data-fb="timeout" aria-keyshortcuts="T"${off(!!timeoutWhy || held || s.busy)}${timeoutWhy ? ' aria-describedby="fbg-to-why"' : ''}>${esc(ui(c, 'timeout', { n: s.timeouts }))}</button>
+        <button type="button" class="secondary" data-fb="timeout" aria-keyshortcuts="T"${off(!!why || held)}${why ? ' aria-describedby="fbg-to-why"' : ''}>${esc(ui(c, 'timeout', { n: s.timeouts }))}</button>
       </div>
-      ${timeoutWhy && !held ? `<p class="fbg-hint fbg-to-why" id="fbg-to-why">${esc(timeoutWhy)}</p>` : ''}
+      ${why ? `<p class="fbg-hint fbg-to-why" id="fbg-to-why">${esc(why)}</p>` : ''}
     </section>`;
 }
 

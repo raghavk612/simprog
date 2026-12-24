@@ -3509,6 +3509,7 @@ export default {
         feed: 'Azioni',
         box: 'Statistiche',
       },
+      timeoutDecision: 'Prima fai la tua scelta.',
     },
   },
   field2d: {

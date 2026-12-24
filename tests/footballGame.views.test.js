@@ -202,6 +202,12 @@ test('the transport: Watch is the one purple button, and a decision takes it and
   const stopped = transportHtml(c, { ...state, clockRunning: false });
   assert.match(stopped, /data-fb="timeout"[^>]*disabled[^>]*aria-describedby="fbg-to-why"/);
   assert.match(stopped, /id="fbg-to-why">The clock is stopped\./, 'a button that is off says why beside it');
+  const drawn = transportHtml(c, { ...state, busy: true });
+  assert.ok(!/data-fb="timeout"[^>]*disabled/.test(drawn), 'a timeout can be called while a play is drawn');
+  const asked = transportHtml(c, { ...state, decision: true });
+  assert.match(asked, /data-fb="timeout"[^>]*disabled[^>]*aria-describedby="fbg-to-why"/);
+  assert.match(asked, /id="fbg-to-why">Make your call first\./, 'during a decision it says why too');
+  assert.match(transportHtml(c, { ...state, timeouts: 0 }), /id="fbg-to-why">No timeouts left\./);
   assert.match(transportHtml(c, { ...state, watching: true }), />Pause</);
   assert.match(transportHtml(c, { ...state, paused: true }), />Resume</);
   assert.match(transportHtml(c, { ...state, keyMoments: true }), /Watch key moments/);

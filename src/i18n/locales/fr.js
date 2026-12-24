@@ -3553,6 +3553,7 @@ export default {
         feed: 'Actions',
         box: 'Statistiques',
       },
+      timeoutDecision: 'Faites d’abord votre choix.',
     },
   },
   field2d: {

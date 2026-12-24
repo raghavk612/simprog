@@ -3266,6 +3266,7 @@ export default {
         feed: '比赛进程',
         box: '数据统计',
       },
+      timeoutDecision: '请先做出决定。',
     },
   },
   field2d: {
