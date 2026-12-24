@@ -412,6 +412,31 @@ test('kicks from the mark end only when decided: in the first five when one side
   assert.ok(count.shootouts >= 80 && count.sudden >= 25, JSON.stringify(count));
 });
 
+test('kicks from the mark are taken by the players on the pitch when overtime ends, as many for each team', () => {
+  const hard = { tweaks: ['hardTackling'] },
+    count = { shootouts: 0, short: 0 };
+  for (let seed = 1; seed <= 4000 && (count.shootouts < 40 || count.short < 3); seed++) {
+    const m = played(seed, { playoff: true, tactics: { home: hard, away: hard } });
+    if (!m.shootout) continue;
+    count.shootouts++;
+    const on = side => onPitch(m, side),
+      { order } = m.shootout,
+      most = Math.min(on('home').length, on('away').length),
+      where = `seed ${seed}`;
+    count.short += on('home').length !== on('away').length;
+    for (const side of ['home', 'away']) {
+      assert.equal(order[side].length, most, `${where}: ${side} kicks with as many as the other team`);
+      assert.equal(new Set(order[side]).size, most, where);
+      for (const i of order[side]) assert.ok(on(side).includes(i), `${where}: a ${side} kicker was not on`);
+      assert.ok(order[side].includes(m.lineup[side].slots[0]), `${where}: the keeper is never left out`);
+      const ids = new Set(on(side).map(i => m.teams[side].players[i].id));
+      for (const e of m.events)
+        if (e.kind === 'pk' && e.side === side) assert.ok(ids.has(e.players[0]), `${where}: kick ${e.n}`);
+    }
+  }
+  assert.ok(count.shootouts >= 40 && count.short >= 3, JSON.stringify(count));
+});
+
 test('set pieces follow from what gave them: the corner, the free kick, the penalty and the card', () => {
   const seen = { corner: 0, freekick: 0, penalty: 0, card: 0, second: 0, direct: 0, counter: 0 };
   for (let seed = 1; seed <= 120; seed++) {

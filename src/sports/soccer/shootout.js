@@ -2,30 +2,37 @@
 // (rules.js). Each kick is a spot kick like any penalty (shot.js), with its chance.
 import { random } from '../../engine.js';
 import { RULES, other } from './rules.js';
+import { TACTICS } from './tactics.js';
 import { levels } from './players.js';
 import { spotKick, finish } from './shot.js';
 import { point } from './cast.js';
 
 const SPOT_X = 100 - (RULES.pitch.spot / RULES.pitch.length) * 100;
 
-/* The order a team kicks in: its best from the mark first, from everyone who has not been sent off (kickers need
-   not have been on the pitch at the end). */
-function orderOf(m, side) {
+/* The order a team kicks in: only the players on the pitch when overtime ends (rules.js), its best from the mark
+   first (in the slot he plays, as for a penalty in the match). A team with more of them than the other leaves out
+   its weakest kickers, never its keeper, until both have `most`. */
+function orderOf(m, side, most) {
   const { players } = m.teams[side],
-    off = m.lineup[side].off;
-  return players
-    .map((p, i) => [levels(p, p.pos, 'penalty')[3], i])
-    .filter(([, i]) => !off.includes(i))
-    .sort((a, b) => b[0] - a[0] || a[1] - b[1])
-    .map(([, i]) => i);
+    shape = TACTICS.formation[m.tactics[side].formation].slots,
+    ranked = m.lineup[side].slots
+      .flatMap((i, s) =>
+        i === null ? [] : [{ i, keeper: s === 0, skill: levels(players[i], shape[s].role, 'penalty')[3] }],
+      )
+      .sort((a, b) => b.skill - a.skill || a.i - b.i),
+    outfield = ranked.filter(k => !k.keeper),
+    left = new Set(outfield.slice(outfield.length - Math.max(0, ranked.length - most)));
+  return ranked.filter(k => !left.has(k)).map(k => k.i);
 }
+const onPitch = (m, side) => m.lineup[side].slots.filter(i => i !== null).length;
 export function startShootout(m) {
-  const first = random(m) < 0.5 ? 'home' : 'away'; // the toss
+  const first = random(m) < 0.5 ? 'home' : 'away', // the toss
+    most = Math.min(onPitch(m, 'home'), onPitch(m, 'away'));
   m.shootout = {
     first,
     goals: { home: 0, away: 0 },
     taken: { home: 0, away: 0 },
-    order: { home: orderOf(m, 'home'), away: orderOf(m, 'away') },
+    order: { home: orderOf(m, 'home', most), away: orderOf(m, 'away', most) },
     done: false,
   };
 }

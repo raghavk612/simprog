@@ -25,7 +25,9 @@ export const RULES = {
      the match, then kicks from the mark. (The WIAA handbook's own lengths may differ: check the current one.) */
   overtime: { periods: 2, periodSec: 10 * 60, golden: true },
   /* Kicks from the penalty mark: five each, taken in turn; still level, one each until one scores and the other
-     does not. A disqualified player may not kick. */
+     does not. Only the players on the field at the end of the second overtime may kick, and a team with more of
+     them than its opponent leaves out as many as it must to have the same number (the tie-breaker procedure,
+     NFHS 7-3, as IFAB Law 10): no substitute comes on for the kicks, and nobody sent off kicks. */
   shootout: { kicks: 5 },
   /* The pitch, in metres (NFHS 1-1 allows 100–120 yards by 55–80; this one is 115 by 74 yards, 105 by 68 m, the
      size the 2D view draws). The goal is 8 yards wide and 8 feet high (NFHS 1-4), the penalty area 18 yards deep
