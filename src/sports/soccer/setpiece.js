@@ -118,6 +118,7 @@ export function freeKick(m, c, { zone, x, y }) {
       prev: -1,
       holder,
       from: 'freekick',
+      direct: true, // struck at goal: a ball swung in (below) is a cross like a corner's
     });
   }
   if (x >= SET.deliverFrom) return delivery(m, c, 'freekick', x, y, 'cross');

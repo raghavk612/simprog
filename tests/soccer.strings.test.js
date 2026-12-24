@@ -127,12 +127,10 @@ test('the line agrees with what happened: the kind, where it came from, the head
         assert.equal(kind, e.kind, where);
         assert.equal(params.name, nameOf[e.players[0]], where);
         assert.equal(sideOf[e.players[0]], e.side, `${where}: the shooter plays for the team shooting`);
-        if (how === 'penalty' || how === 'freekick') assert.equal(e.from, how, where);
-        else
-          assert.ok(
-            !['penalty', 'freekick'].includes(e.from) || ['hold', 'corner', 'loose'].includes(how),
-            where,
-          );
+        // a free kick struck at goal is its own line; one swung into the area is worded as the shot it became
+        const struck = e.from === 'penalty' || (e.from === 'freekick' && e.path.length === 2);
+        if (how === 'penalty' || how === 'freekick') assert.ok(e.from === how && struck, where);
+        else assert.ok(!struck || ['hold', 'corner', 'loose'].includes(how), where);
         if (how === 'header') assert.equal(e.header, true, where);
         if (how === 'far') assert.ok(e.distance >= 20 && !e.header, where);
         if (['shot', 'assist'].includes(how) && e.kind === 'goal')

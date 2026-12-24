@@ -33,7 +33,8 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
 - **An event**: the header of `engine.js` lists every field. `side` is the team with the ball; `path` is in pitch
   units with home attacking left to right, and its actions are the ones `src/ui/field2d/soccer.js` draws.
 - **"Why that shot?"**: `event.chance` is `{ base, factors: [{ key, pp }], p, made }`; `base` is the xG of the place
-  (also `event.xg`), the factors are `soccer.why.finishing | pressure | tactics | fit | fatigue | morale | limit`, and
+  (also `event.xg`; a free kick struck at goal is worth `SHOT.direct` times it, one swung in is a cross like a
+  corner's), the factors are `soccer.why.finishing | pressure | tactics | fit | fatigue | morale | limit`, and
   they sum to `p` exactly.
 - **`winProb(m)`** is the home team's chance: of winning, plus half the chance of a draw in a league match (a playoff
   has no draw). `outcome(m)` gives the three chances apart. Every event carries `wp`.

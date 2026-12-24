@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import * as S from '../src/sports/soccer/engine.js';
 import { PHRASES } from '../src/sports/soccer/text.js';
 import { MOMENTUM } from '../src/sports/soccer/stats.js';
+import { xg } from '../src/sports/soccer/xg.js';
+import { SHOT } from '../src/sports/soccer/shot.js';
 
 const { RULES } = S;
 const teams = (seed = 1, home = 70, away = 70) => ({
@@ -490,6 +492,47 @@ test('set pieces follow from what gave them: the corner, the free kick, the pena
     assert.ok(plays.length > 80 && plays.length < 220, `${plays.length} phases of play`);
   }
   for (const key in seen) assert.ok(seen[key] > (key === 'second' ? 0 : 5), `${key}: ${seen[key]}`);
+});
+
+test('a free kick swung into the area is a cross: its header or shot is worth what one from a corner is, and is worded so', () => {
+  const count = { direct: 0, crossed: 0, corner: 0, crossedHeaders: 0, pressure: 0 },
+    // the shot's place in the attacking team's frame (paths are in the pitch's, home attacking left to right)
+    spotOf = e => {
+      const { x, y } = e.path.at(-2);
+      return e.side === 'home' ? [x, y] : [100 - x, 100 - y];
+    },
+    round = p => Math.round(p * 1000) / 1000;
+  for (let seed = 1; seed <= 150; seed++)
+    for (const e of played(seed).events) {
+      if (!SHOTS.includes(e.kind) || !['freekick', 'corner'].includes(e.from)) continue;
+      const where = `seed ${seed} event ${e.n}`,
+        [x, y] = spotOf(e),
+        direct = e.from === 'freekick' && e.path.length === 2,
+        worded = /\.freekick\.\d$/.test(e.text.key);
+      if (direct) {
+        count.direct++;
+        assert.ok(Math.abs(e.xg - round(xg(x, y) * SHOT.direct)) < 0.0015, `${where}: struck at goal`);
+        assert.equal(worded, e.kind === 'goal' || e.kind === 'miss', where);
+        continue;
+      }
+      count[e.from === 'corner' ? 'corner' : 'crossed']++;
+      count.crossedHeaders += e.from === 'freekick' && e.header;
+      assert.ok(
+        Math.abs(e.xg - round(xg(x, y, e.header))) < 0.0015,
+        `${where}: ${e.xg} from a ${e.from} delivery, ${round(xg(x, y, e.header))} for the place`,
+      );
+      assert.ok(!worded, `${where}: ${e.text.key} for a ball swung in`);
+      if (e.from === 'freekick')
+        count.pressure += e.chance.factors.some(f => f.key === 'soccer.why.pressure');
+    }
+  assert.ok(
+    count.direct > 10 &&
+      count.crossed > 30 &&
+      count.crossedHeaders > 10 &&
+      count.pressure > 10 &&
+      count.corner > 100,
+    JSON.stringify(count),
+  );
 });
 
 test('the card goes to the player who fouled, even when the coach reshapes or swaps players before it is shown', () => {

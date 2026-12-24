@@ -13,8 +13,9 @@ import { credit, creditTeam } from './stats.js';
    midfielders and defenders as well as strikers, and the base chance already counts that), so that is the gap at
    which the finishing factor is nothing. `perPoint`: the share of the base chance a point of the shooter's edge
    over the keeper beyond it is worth (chance.js bends big gaps). `pressure`: the share a whole edge of the lane's attack over its defence
-   adds. `counter`: the share added when the ball was just won high. `direct`: a free kick is struck at leisure,
-   so it is worth this many times an open shot from the same place. Of the shots that do not go in, `save` are
+   adds. `counter`: the share added when the ball was just won high. `direct`: a free kick struck at goal is taken
+   at leisure, so it is worth this many times an open shot from the same place (one swung into the area is not: the
+   header or shot from it is worth what one from a corner is). Of the shots that do not go in, `save` are
    saved, `block` blocked (a header is rarely blocked: `headerBlock`) and the rest miss; a save or a block goes
    behind for a corner that often. `far` (metres) is where the words call it a shot from distance. */
 export const SHOT = {
@@ -39,7 +40,7 @@ const spread = (m, lo, hi) => (random(m) < 0.5 ? -1 : 1) * (lo + random(m) * (hi
 /* The chance of a shot from open play or a set piece. */
 function chanceOf(c, a, shooter, keeper, header) {
   const { att, def } = c,
-    base = xg(a.spot.x, a.spot.y, header) * (a.from === 'freekick' ? SHOT.direct : 1),
+    base = xg(a.spot.x, a.spot.y, header) * (a.direct ? SHOT.direct : 1),
     lane = LANES.indexOf(laneOf(a.spot.y)),
     role = att.shape[a.holder].role,
     f = factors(),
@@ -50,7 +51,7 @@ function chanceOf(c, a, shooter, keeper, header) {
     levels(shooter, role, header ? 'header' : 'shot'),
     keeper ? levels(keeper, 'GK', 'save').map(level => level - SHOT.par) : [0, 0, 0, 0],
   );
-  if (a.from !== 'freekick')
+  if (!a.direct)
     f.add('pressure', base * SHOT.pressure * edge(att.sectors.att[lane], def.sectors.def[2 - lane]));
   if (a.from === 'open' || a.from === 'counter')
     f.add(
@@ -89,8 +90,9 @@ export function finish(m, how, x, y, t) {
 }
 
 function stemOf(a, how, header, distance, corner, maker) {
+  const struck = a.from === 'penalty' || a.direct; // a free kick swung in is worded as the shot it became
   if (how === 'goal') {
-    if (a.from === 'penalty' || a.from === 'freekick') return `goal.${a.from}`;
+    if (struck) return `goal.${a.from}`;
     if (header) return 'goal.header';
     if (a.from === 'counter') return 'goal.counter';
     if (distance > SHOT.far) return 'goal.far';
@@ -99,13 +101,14 @@ function stemOf(a, how, header, distance, corner, maker) {
   }
   if (how === 'save') return a.from === 'penalty' ? 'save.penalty' : corner ? 'save.corner' : 'save.hold';
   if (how === 'block') return corner ? 'block.corner' : 'block.loose';
-  if (a.from === 'penalty' || a.from === 'freekick') return `miss.${a.from}`;
+  if (struck) return `miss.${a.from}`;
   return header ? 'miss.header' : distance > SHOT.far ? 'miss.far' : 'miss.shot';
 }
 
 /**
  * The player in slot `a.holder` shoots from `a.spot`. `a.from` is 'open', 'counter', 'corner', 'freekick' or
- * 'penalty'; `a.header` a header; `a.prev` the slot of the player who set it up (-1: nobody). Returns the outcome.
+ * 'penalty'; `a.direct` a free kick struck at goal; `a.header` a header; `a.prev` the slot of the player who set it
+ * up (-1: nobody). Returns the outcome.
  */
 export function shoot(m, c, a) {
   const { att, def } = c,
