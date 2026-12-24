@@ -142,7 +142,7 @@ const locker = scene(
 );
 
 /* Gear: what a player wears, laid out: boots, the goalkeeper's gloves, the captain's armband, and a ball. */
-const gear = scene('gear', GR, (id, url) => [
+const gearPanel = scene('gear', GR, (id, url) => [
   across(id('bn'), '#17493a', '#0a1914'),
   `<path d="M58 120H356L332 320H34Z" fill="${url('bn')}" stroke="${GR}" stroke-opacity=".6" stroke-width="2.5"/><path d="M50 188H348M42 254H340" stroke="${GR}" stroke-opacity=".18" stroke-width="2"/><ellipse cx="190" cy="302" rx="120" ry="9" fill="#000" opacity=".35"/><g class="ka-sc-flt" style="animation-duration:4.2s"><g transform="translate(104 118) rotate(-10)">${glove(G, PD)}</g></g><g class="ka-sc-flt" style="animation-duration:4.2s;animation-delay:-.5s"><g transform="translate(236 107) rotate(12) scale(-1 1)">${glove(G, PD)}</g></g>${ball(282, 168, 34)}<g class="ka-sc-flt" style="animation-delay:-1.2s;animation-duration:4.4s"><g transform="translate(92 204) rotate(-6) scale(1.25)">${boot(P, G)}</g></g><g class="ka-sc-flt" style="animation-delay:-1.9s;animation-duration:4s"><g transform="translate(160 232) scale(1.45)">${boot(WHITE, GR)}</g></g><path d="M226 214Q260 202 294 214V240Q260 228 226 240Z" fill="${PD}"/><path d="M226 218Q260 206 294 218M226 236Q260 224 294 236" fill="none" stroke="${G}" stroke-width="3"/>${text(260, 230, 20, G, 'C')}${sparkle(76, 150, 7, '#8dffc9', 0.5)}${sparkle(336, 104, 7, '#fff', 1.3)}`,
 ]);
@@ -187,8 +187,14 @@ const film = card(
     .join('')}<path d="M0 304H400V400H0Z" fill="#0b0b10" opacity=".85"/>`,
 );
 
+/* The Shop's own pieces, each in a 100 x 100 box, by the shared piece it stands for (src/gear.js). */
+export const gear = {
+  courtshoes: `<g transform="translate(8 24) scale(.84)">${boot(P, G)}</g>`,
+  speedshoes: `<g transform="translate(8 24) scale(.84)">${boot(WHITE, GR)}</g>`,
+  shootingsleeve: `<g transform="translate(24 10) scale(.94)">${glove(P, G)}</g>`,
+};
 export const sections = { week, team, shop };
-export const pages = { locker, gear };
+export const pages = { locker, gear: gearPanel };
 export const sessions = { study, fundraise: clinic, film };
 
 /* ---- The ground behind the title, Home as it arrives and Overview ---- */

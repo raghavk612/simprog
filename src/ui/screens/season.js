@@ -83,7 +83,7 @@ export function journal() {
         <h2 id="trail-h">${t('journal.trail')}</h2>
         ${
           rows.length
-            ? trailHtml(rows)
+            ? trailHtml(rows, state)
             : html`
               ${emptyPicture(emptyArt('season', state), 'empty-art journal-art')}
               <p>${t('journal.noGames')}</p>

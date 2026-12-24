@@ -3,7 +3,7 @@
 // shared ones fit soccer too. The scenes are in ./scenes.js; the two sessions named in soccer's words are still
 // tactics boards, below. Every panel and card a soccer save can show has a picture (tests/soccerViews.test.js).
 // Markup only, no DOM.
-import { field, pages, sections, sessions } from './scenes.js';
+import { field, gear, pages, sections, sessions } from './scenes.js';
 
 // Drawn on a 200 x 120 board whose middle band (y 20 to 100) holds every piece: Prep's cards and days are wide and
 // short, and the drawing is sliced to fill them. The goal line is the board's top edge, with the penalty area and the
@@ -23,11 +23,13 @@ const board = body =>
   `<svg viewBox="14 8 172 104" preserveAspectRatio="xMidYMid slice" focusable="false">${PITCH}${body}</svg>`;
 
 export const art = {
+  toast: 'success', // an achievement's mark, a basketball elsewhere (src/ui/toast.js)
   coin: 'plain', // the bar's token as the Shop's gold coin: its render is a basketball (src/ui/markup.js tokenCoin)
   field, // the ground behind the title, Home and Overview (src/ui/shell.js stage())
   own: {
     sections,
     pages,
+    gear, // the Shop's cleats and gloves (src/gearView.js)
     sessions: {
       ...sessions,
       // a move down the right: the ball played wide, the winger's run, the cross, and the striker's run to meet it

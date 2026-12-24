@@ -3,7 +3,7 @@
 import { t, up, has, section } from './i18n/index.js';
 import { renderCommentary, fieldGoal } from './basketball.js';
 import { MIN_PLAYERS, forfeitRoster } from './engine.js';
-import { sessionWords } from './sports/screens.js';
+import { gearNameKey, sessionWords } from './sports/screens.js';
 // Words from the roster and schedule data (positions, grades, game types, prospects) and the translation each one has.
 export const VALUES = {
   Guard: 'pos.guard',
@@ -59,7 +59,7 @@ export function logText(entry, s = null) {
     p.title = has(`ev.${p.id}.title`) ? t(`ev.${p.id}.title`) : p.id;
     p.choice = has(`ev.${p.id}.o.${p.choice}`) ? t(`ev.${p.id}.o.${p.choice}`) : p.choice;
   } else if (['gearBuy', 'gearEquip', 'gearRemove'].includes(entry.k))
-    p.item = has(`gear.items.${p.item}`) ? t(`gear.items.${p.item}`) : p.item;
+    p.item = has(`gear.items.${p.item}`) ? t(gearNameKey(s, p.item)) : p.item;
   else if (entry.k === 'skillUnlock') p.move = has(`shot.${p.move}`) ? t(`shot.${p.move}`) : p.move;
   else if (entry.k === 'upgrade') p.item = has(`upg.${p.item}.name`) ? t(`upg.${p.item}.name`) : p.item;
   else if (entry.k === 'hire') p.staff = has(`staff.${p.staff}.name`) ? t(`staff.${p.staff}.name`) : p.staff;

@@ -3,6 +3,7 @@ import { getA11y } from '../settings.js';
 import { t } from '../i18n/index.js';
 import { logText } from '../narrative.js';
 import * as E from '../engine.js';
+import { otherSport } from '../sports/screens.js';
 import { achievements, newlyEarned } from '../achievements.js';
 import { kitName } from '../locker.js';
 import { announce } from '../a11y.js';
@@ -124,7 +125,7 @@ export function notify(msg, opt = {}) {
 // After a coaching action: the decision-trail line plus what it cost or gained.
 export function actionToast(a, was) {
   if (!state) return;
-  const msg = state.log[0] ? logText(state.log[0]) : t('notify.saved'),
+  const msg = state.log[0] ? logText(state.log[0], state) : t('notify.saved'),
     chips = [];
   if (was) {
     const dt = state.tokens - was.tokens,
@@ -166,7 +167,7 @@ export function announceAch() {
     state.seenAch.push(id);
     notify(t(`ach.items.${id}.desc`), {
       type: 'success',
-      icon: 'ball',
+      icon: otherSport(state)?.art?.toast ?? 'ball',
       title: t('ach.unlocked', { name: t(`ach.items.${id}.name`) }),
     });
   }

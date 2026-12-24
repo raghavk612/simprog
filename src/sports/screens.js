@@ -57,6 +57,10 @@ export function sessionWords(s, key) {
     ? { name: nameKey(entry, 'prep', `${key}.name`), desc: nameKey(entry, 'prep', `${key}.desc`) }
     : null;
 }
+/** The name of a piece of gear as a locale key: the sport's own for the pieces it calls its own way (its entry's `gear`:
+    soccer's cleats and gloves, <names>.gear.<piece>), else the shared one. */
+export const gearNameKey = (s, key) =>
+  otherSport(s)?.gear?.includes(key) ? nameKey(otherSport(s), 'gear', key) : `gear.items.${key}`;
 /** The rating another sport's next opponent plays at this week, film study and the one-game edges taken off (the
     shared season layer's matchRating), rounded as the pages show a rating; null for basketball, whose pages show its
     own model's, and once the season is over. */
