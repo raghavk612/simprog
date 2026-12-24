@@ -11,6 +11,7 @@ import { scorebugData } from '../scorebug.js';
 import { esc, html } from '../html.js';
 import { nextGameModel, nextGameStripHtml } from './nextGame.js';
 import { panelHtml, sentence } from './panel.js';
+import { recordText } from '../record.js';
 
 const GROUPS = Object.keys(NAV);
 const PREP_STEPS = ['practice', 'scout']; // scouting is one of the week's prep days
@@ -50,7 +51,7 @@ function teamLine(s) {
 }
 // Season: the record, then the game ("Game 7 of 17"), the final run's stage once it starts, or that it is over.
 function seasonLine(s) {
-  const record = `${formatNumber(s.wins)}–${formatNumber(s.losses)}`,
+  const record = recordText(s),
     total = s.schedule.length;
   if (s.finished) return `${record} · ${t('scorebug.over')}`;
   if (s.week >= E.seasonPlan(s).cut)

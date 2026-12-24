@@ -2,6 +2,7 @@
 // 2026-11-26-game-nav-design.md, "Tab change" and "Value change"; the game screens' design, "Motion"). No DOM here, so
 // tests import it; shell.js plays them and css/shell.css draws them.
 import { parentOf } from './nav.js';
+import { recordOf } from '../sports/screens.js';
 
 // The buttons whose click morphs the open tab: the bar's section tabs and This week's three big tabs.
 export const NAV_BUTTONS = '.gbar .gb-tab, .wk-tabs .wk-tab';
@@ -29,7 +30,7 @@ export function screenMoves({ from, to, way = false, supported = false, reduced 
 
 // What the flash compares: the record and the tokens, the two numbers that change by the coach's doing. The bar's
 // Tokens tile (and Home's strip on a phone) flashes; the record is on Home's Season line, which does not.
-export const scoreValues = s => (s ? { rec: `${s.wins}-${s.losses}`, tokens: s.tokens } : null);
+export const scoreValues = s => (s ? { rec: recordOf(s).join('-'), tokens: s.tokens } : null);
 
 // Which of the values changed on this render ('rec', 'tokens'), and the values to remember for the next one (`memo`;
 // shell.js keeps it, since render() rebuilds the page). `s` is null on the title screen, which forgets them, so a new

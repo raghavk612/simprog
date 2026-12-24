@@ -21,6 +21,10 @@ import { headModel, headChips } from '../src/ui/pageHead.js';
 import { standingsRows } from '../src/ui/lists.js';
 import { breakFoot, nowText, nextStepKey } from '../src/ui/nav.js';
 import { homePanels } from '../src/ui/views/hub.js';
+import { tickerModel } from '../src/ui/views/ticker.js';
+import { scoreValues } from '../src/ui/navMotion.js';
+import { recordText, recordParams } from '../src/ui/record.js';
+import { recordOf } from '../src/sports/screens.js';
 import { t } from '../src/i18n/index.js';
 import { logText } from '../src/narrative.js';
 import { matchRating } from '../src/sports/season.js';
@@ -218,6 +222,37 @@ test('Standings: W-L-T for another sport, a tie as a tie’s dot, and football�
   );
   assert.ok(!trophyModel(football.mid).trophies.some(a => ['perfectDrill', 'fullStrength'].includes(a.id)));
   assert.equal(trophyModel(hoops.mid).trophies.length, 7);
+});
+
+test('every record line counts the ties where the sport’s table does; basketball’s is W–L as it was', () => {
+  const s = tie(football.mid),
+    w = s.wins,
+    l = s.losses;
+  assert.deepEqual(recordOf(s), [w, l, 1]);
+  assert.equal(recordText(s), `${w}–${l}–1`);
+  assert.deepEqual(recordParams(s), { w, l: `${l}–1` });
+  assert.ok(
+    homePanels(s)
+      .find(p => p.group === 'season')
+      .line.startsWith(`${w}–${l}–1 · `),
+  );
+  assert.ok(tickerModel(s).items.some(x => x.id === 'record' && x.text.startsWith(`${w}–${l}–1 · `)));
+  assert.equal(scoreValues(s).rec, `${w}-${l}-1`, 'a tie changes the record that flashes');
+  assert.equal(
+    recordText(football.mid),
+    `${football.mid.wins}–${football.mid.losses}–0`,
+    'football’s table is W-L-T',
+  );
+  const b = hoops.mid;
+  assert.deepEqual(recordOf(b), [b.wins, b.losses]);
+  assert.equal(recordText(b), `${b.wins}–${b.losses}`);
+  assert.deepEqual(recordParams(b), { w: b.wins, l: b.losses });
+  assert.ok(
+    homePanels(b)
+      .find(p => p.group === 'season')
+      .line.startsWith(`${b.wins}–${b.losses} · `),
+  );
+  assert.equal(scoreValues(b).rec, `${b.wins}-${b.losses}`);
 });
 
 test('Prep: football’s seven sessions in its words, the note about drills, and its own key hints', () => {

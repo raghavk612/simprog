@@ -20,6 +20,7 @@ import { reportImageOps, REPORT_IMAGE } from '../views/reportImage.js';
 import { seasonGoals } from '../../goals.js';
 import { otherSport, awardsOf, nameKey } from '../../sports/screens.js';
 import { currentSport, sportById } from '../../sports/index.js';
+import { recordParams } from '../record.js';
 
 // The season code, a footnote under the Bracket, and copying it.
 function codeNote() {
@@ -66,7 +67,7 @@ export function journal() {
               <span class="eyebrow">${state.champion ? tu('journal.bannerYours') : tu('journal.teaches')}</span>
               <h2>${state.champion ? t('home.champions') : t('journal.whistle')}</h2>
               <p>
-                ${t('journal.summary', { coach: esc(state.coach), w: state.wins, l: state.losses, fans: formatNumber(state.fans), chem: Math.round(state.chemistry) })}
+                ${t('journal.summary', { coach: esc(state.coach), ...recordParams(state), fans: formatNumber(state.fans), chem: Math.round(state.chemistry) })}
               </p>
               ${btn(t('journal.newSeason'), 'new-season', 'primary')}
               ${btn(t('journal.export'), 'export', 'secondary')}
@@ -279,7 +280,7 @@ export function endscreen() {
     <section class="card ending">
       <h2>${state.champion ? t('ending.bannerTitle') : t('ending.lossTitle')}</h2>
       <p>
-        ${t('ending.record', { w: state.wins, l: state.losses })} ${state.champion ? t('ending.championBody') : t('ending.lossBody')}
+        ${t('ending.record', recordParams(state))} ${state.champion ? t('ending.championBody') : t('ending.lossBody')}
       </p>
       ${btn(t('ending.story'), 'journal', 'primary')}
       ${btn(t('journal.newSeason'), 'new-season', 'secondary')}

@@ -13,6 +13,7 @@ import { periodName } from './scoreBug.js';
 import { scorebugData } from '../scorebug.js';
 import { esc, html } from '../html.js';
 import { ordinalKey } from './sectionHub.js';
+import { recordText } from '../record.js';
 
 // The most headlines one rotation holds.
 export const TICKER_MAX_ITEMS = 12;
@@ -111,10 +112,10 @@ function streakItem(s) {
 function recordItem(s) {
   if (!Number.isFinite(s.wins) || !Number.isFinite(s.losses)) return null;
   const total = rows(s.schedule).length;
-  if (s.finished) return item('record', `${score(s.wins, s.losses)} · ${t('scorebug.over')}`);
+  if (s.finished) return item('record', `${recordText(s)} · ${t('scorebug.over')}`);
   if (!Number.isFinite(s.week) || s.week >= total) return null;
   const game = t('landing.nextGame', { n: formatNumber(s.week + 1), total: formatNumber(total) });
-  return item('record', `${score(s.wins, s.losses)} · ${game}`);
+  return item('record', `${recordText(s)} · ${game}`);
 }
 // "1st in the League table", as the Season hub says it; not before the first game, when every team is level.
 function tableItem(s) {
