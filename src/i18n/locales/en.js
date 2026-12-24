@@ -3263,6 +3263,9 @@ export default {
         kickoff: 'Kick off',
         note: 'Every call can be changed during the game.',
         none: 'No game is scheduled.',
+        results: 'See the result',
+        skips: 'Kicking off now skips {{list}}.',
+        kickAnyway: 'Kick off anyway',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
@@ -3342,13 +3345,6 @@ export default {
       final: 'Championship game',
     },
     game: {
-      matchup: '{{team}} vs {{opp}}',
-      home: 'Home game',
-      away: 'Away game',
-      neutral: 'Neutral field',
-      ratings: 'Team rating {{own}} · opponent rating {{opp}}',
-      play: 'Play the game',
-      note: 'This plays the whole game at once. The live game view is still being built.',
       short: 'Only {{n}} players may play and a team needs {{need}}: playing now forfeits the game.',
       last: 'Last game',
       final: 'Final: {{team}} {{us}}, {{opp}} {{them}}',

@@ -32,12 +32,40 @@ const teamHtml = (c, team, cls) => html`
     <small>${team.record ? esc(team.record) : ''}${team.record && team.where ? ' · ' : ''}${esc(team.where ?? '')}</small>
   </div>`;
 
+// The last game, in a line: its final score or its forfeit, and (when its report was kept) a way to open its results
+// dialog again.
+const lastHtml = (c, last) =>
+  last
+    ? html`
+      <p class="fbp-last"><span class="fbg-eyebrow">${esc(last.label)}</span> ${esc(last.text)}${
+        last.results
+          ? ` <button type="button" class="text-button small" data-fb="results-open">${esc(ui(c, 'pre.results'))}</button>`
+          : ''
+      }</p>`
+    : '';
+// The season is over: its record and the one way on, the Journal (the report card).
+const overHtml = (c, over, last) => html`
+  <section class="fbg fbp" data-fbg="pregame">
+    <header class="fbp-head">
+      <span class="fbg-eyebrow">${esc(c.up(c.t('nav.game')))}</span>
+      <h1 tabindex="-1">${esc(over.title)}</h1>
+      <p class="fbp-meta">${esc(over.record)}</p>
+    </header>
+    ${lastHtml(c, last)}
+    <div class="fbp-go page-action">
+      <button type="button" class="primary wide" data-view="season">${esc(over.next)}</button>
+    </div>
+  </section>`;
+
 /**
  * `game`: { kangs: { name, short, record }, opp: { name, short, record }, home (the Kangs are at home), when, venue,
  * type }, or null when no game is scheduled. `plan`: the standing tactics ({ offense, defense, fourth }).
- * `blocked`: a line saying why the game cannot start yet, or ''.
+ * `blocked`: a line saying why the game cannot start yet, or ''. `notice`: a warning that leaves Kick off on (a short
+ * roster: kicking off forfeits), or ''. `last`: { label, text, results } the last game, or null. `over`: { title,
+ * record, next } once the season is over (with no game), or null.
  */
-export function pregameHtml(c, { game, plan, blocked = '' }) {
+export function pregameHtml(c, { game, plan, blocked = '', notice = '', last = null, over = null }) {
+  if (!game && over) return overHtml(c, over, last);
   if (!game)
     return html`
       <section class="fbg fbp" data-fbg="pregame">
@@ -65,9 +93,11 @@ export function pregameHtml(c, { game, plan, blocked = '' }) {
           .join('')}
         <p class="fbg-hint">${esc(ui(c, 'pre.note'))}</p>
       </section>
+      ${notice ? `<p class="fbg-hint fbp-notice" role="status">${esc(notice)}</p>` : ''}
       <div class="fbp-go page-action">
         <button type="button" class="primary wide" data-fb="kickoff"${blocked ? ' disabled aria-describedby="fbp-why"' : ''}>${esc(ui(c, 'pre.kickoff'))}</button>
         ${blocked ? `<p class="fbg-hint" id="fbp-why">${esc(blocked)}</p>` : ''}
       </div>
+      ${lastHtml(c, last)}
     </section>`;
 }

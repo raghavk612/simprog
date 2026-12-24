@@ -3418,6 +3418,9 @@ export default {
         kickoff: 'キックオフ',
         note: 'どの指示も試合中に変更できます。',
         none: '予定されている試合はありません。',
+        results: '結果を見る',
+        skips: '今キックオフすると{{list}}を飛ばします。',
+        kickAnyway: 'それでもキックオフ',
       },
       say: {
         score: '{{home}} {{hs}}、{{away}} {{as}}。',
@@ -3497,13 +3500,6 @@ export default {
       final: '決勝戦',
     },
     game: {
-      matchup: '{{team}} 対 {{opp}}',
-      home: 'ホームゲーム',
-      away: 'アウェーゲーム',
-      neutral: '中立地',
-      ratings: 'チーム評価 {{own}} · 相手の評価 {{opp}}',
-      play: '試合を行う',
-      note: '試合全体を一度に行います。ライブ試合画面は現在制作中です。',
       short:
         '出場できる選手は{{n}}人だけで、チームには{{need}}人必要です。今試合を行うと没収試合になります。',
       last: '前の試合',

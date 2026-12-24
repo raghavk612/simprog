@@ -1,0 +1,140 @@
+// Football's game day in the real app (src/sports/pages.js, src/sports/football/ui/game.js): the results dialog's
+// report kept on s.lastGame so it can be opened again, the season validator that accepts it and refuses a damaged
+// one, the page before kickoff (a short roster's warning, the last game, the season's end) and the forfeit's recap,
+// which says the sport's own minimum.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import en from '../src/i18n/locales/en.js';
+import * as FB from '../src/sports/football/engine.js';
+import * as F from '../src/sports/football/season.js';
+import '../src/sports/register.js';
+import { finishWithReport, planOf } from '../src/sports/football/ui/adapters.js';
+import { pregameHtml } from '../src/sports/football/ui/views/pregame.js';
+import { resultsHtml, resultsReport } from '../src/sports/football/ui/views/results.js';
+import { forfeitRecapHtml } from '../src/ui/views/gradeWatch.js';
+
+const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), 'utf8'));
+const data = read('./fixtures/football.json');
+const season = (seed = 7) => F.createGame(data, 'Football test', 'standard', seed);
+const roundTrip = s => JSON.parse(JSON.stringify(s));
+const REPORT_MAX_BYTES = 60_000; // the report rides in every save written until the next game
+
+function flatten(value, prefix = '', out = {}) {
+  if (typeof value === 'string') out[prefix] = value;
+  else for (const [k, v] of Object.entries(value)) flatten(v, prefix ? `${prefix}.${k}` : k, out);
+  return out;
+}
+const flat = flatten(en);
+const t = (key, params = {}) => {
+  assert.equal(typeof flat[key], 'string', `no string for ${key}`);
+  return flat[key].replace(/\{\{(\w+)\}\}/g, (all, name) => String(params[name]));
+};
+const base = { t, up: s => String(s).toUpperCase(), n: (v, d = 0) => Number(v).toFixed(d) };
+const played = (seed = 7) => {
+  const s = season(seed);
+  F.match.start(s);
+  FB.simToEnd(s.match.m);
+  return s;
+};
+
+test('finishWithReport settles the game and keeps the results report, read before the match was cleared', () => {
+  const s = played(),
+    expected = resultsReport(s.match.m, s.match.kangs),
+    last = finishWithReport(s, F.match.finish);
+  assert.equal(s.match, null, 'the season layer settled it');
+  assert.equal(s.lastGame, last);
+  assert.deepEqual(last.report, expected);
+  assert.equal(last.won, s.results.at(-1).won, 'the season layer’s own s.lastGame is kept around it');
+  assert.ok(JSON.stringify(last.report).length < REPORT_MAX_BYTES, 'small enough for the save');
+  const again = roundTrip(s);
+  assert.ok(F.validSave(again), 'the validator accepts a save that keeps it');
+  const dialog = resultsHtml(base, again.lastGame.report);
+  assert.match(dialog, /class="fbr-graph"/, 'the dialog opens again from the save, with its WP graph');
+  assert.doesNotMatch(dialog, /undefined|NaN/);
+});
+
+test('finishWithReport refuses as the season layer does when no game is on', () => {
+  const s = season();
+  assert.throws(() => finishWithReport(s, F.match.finish), /no game is being played/);
+});
+
+test('a damaged report on s.lastGame is refused on load, never thrown on when the dialog opens again', () => {
+  const s = played(11);
+  finishWithReport(s, F.match.finish);
+  const broken = [
+    r => (r.side = 'left'),
+    r => delete r.teams,
+    r => (r.score.home = -1),
+    r => (r.wp.points = 'x'),
+    r => (r.wp.points[1].wp = 2),
+    r => (r.drives = {}),
+    r => delete r.box.away,
+  ];
+  for (const [i, damage] of broken.entries()) {
+    const copy = roundTrip(s);
+    damage(copy.lastGame.report);
+    assert.equal(F.validSave(copy), false, `damage ${i} is refused`);
+  }
+  const copy = roundTrip(s);
+  copy.lastGame.report = 'report';
+  assert.equal(F.validSave(copy), false, 'a report that is not an object');
+  delete copy.lastGame.report;
+  assert.ok(F.validSave(copy), 'a save from before the report was kept still loads');
+});
+
+test('before kickoff: a short roster’s warning leaves Kick off on (it forfeits), and the last game can open again', () => {
+  const s = season(),
+    game = {
+      kangs: { name: 'Kangs', short: 'K', record: '0–1' },
+      opp: { name: 'Mount Si', short: 'MS', record: '1–0' },
+      home: true,
+      when: 'Sep 5',
+      venue: '',
+      type: '',
+    },
+    notice = 'Only 9 players may play and a team needs 11: playing now forfeits the game.',
+    last = { label: 'Last game', text: 'Final: Kangs 21, Bothell 14', results: true };
+  const page = pregameHtml(base, { game, plan: planOf(s), notice, last });
+  assert.equal(page.match(/class="primary/g).length, 1, 'Kick off stays the one purple button');
+  assert.match(page, /data-fb="kickoff">Kick off</, 'and it is on');
+  assert.match(page, /role="status"[^>]*>Only 9 players may play/);
+  assert.match(page, /Last game<\/span> Final: Kangs 21, Bothell 14/);
+  assert.match(page, /<button type="button" class="text-button[^"]*" data-fb="results-open">See the result</);
+  const forfeit = pregameHtml(base, {
+    game,
+    plan: planOf(s),
+    last: {
+      label: 'Last game',
+      text: 'Forfeit against Bothell: too few players could play.',
+      results: false,
+    },
+  });
+  assert.match(forfeit, /Forfeit against Bothell/);
+  assert.doesNotMatch(forfeit, /results-open/, 'a forfeit has no results dialog to open again');
+  assert.doesNotMatch(pregameHtml(base, { game, plan: planOf(s) }), /fbp-last|role="status"/);
+});
+
+test('the season’s end: the record, the last game and one purple way to the Journal', () => {
+  const page = pregameHtml(base, {
+    game: null,
+    plan: planOf(season()),
+    over: { title: 'The season is over.', record: 'Record 8–6', next: 'Open the season journal' },
+    last: { label: 'Last game', text: 'Final: Kangs 7, Bothell 10', results: true },
+  });
+  assert.equal(page.match(/class="primary/g).length, 1);
+  assert.match(page, /<h1 tabindex="-1">The season is over\.<\/h1>/);
+  assert.match(page, /Record 8–6/);
+  assert.match(page, /class="primary wide" data-view="season">Open the season journal</);
+  assert.match(page, /data-fb="results-open"/);
+  assert.doesNotMatch(page, /No game is scheduled/);
+});
+
+test('the forfeit’s recap says the sport’s minimum when the record carries one, basketball’s five otherwise', () => {
+  const r = { opponent: 'Bothell', forfeit: { eligible: 9, gpa: 1, injured: 2, tired: 0 } };
+  assert.match(forfeitRecapHtml(r), /A team needs 5 to start/, 'basketball’s record, as before');
+  assert.match(
+    forfeitRecapHtml({ ...r, forfeit: { ...r.forfeit, need: 11 } }),
+    /Only 9 of 12 players could play\. A team needs 11 to start/,
+  );
+});

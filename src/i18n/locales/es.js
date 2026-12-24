@@ -3484,6 +3484,9 @@ export default {
         kickoff: 'Patada de salida',
         note: 'Todas las decisiones se pueden cambiar durante el partido.',
         none: 'No hay ningún partido programado.',
+        results: 'Ver el resultado',
+        skips: 'Si sacas ahora te saltas {{list}}.',
+        kickAnyway: 'Sacar de todos modos',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
@@ -3563,13 +3566,6 @@ export default {
       final: 'Final del campeonato',
     },
     game: {
-      matchup: '{{team}} contra {{opp}}',
-      home: 'Partido en casa',
-      away: 'Partido fuera de casa',
-      neutral: 'Campo neutral',
-      ratings: 'Valoración del equipo {{own}} · valoración del rival {{opp}}',
-      play: 'Jugar el partido',
-      note: 'Esto juega el partido entero de una vez. La vista del partido en directo aún se está construyendo.',
       short:
         'Solo {{n}} jugadores pueden jugar y un equipo necesita {{need}}: jugar ahora da el partido por perdido.',
       last: 'Último partido',

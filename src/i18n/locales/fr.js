@@ -3548,6 +3548,9 @@ export default {
         kickoff: 'Coup d’envoi',
         note: 'Chaque choix peut être modifié pendant le match.',
         none: 'Aucun match n’est prévu.',
+        results: 'Voir le résultat',
+        skips: 'Donner le coup d’envoi maintenant saute {{list}}.',
+        kickAnyway: 'Donner le coup d’envoi quand même',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
@@ -3627,13 +3630,6 @@ export default {
       final: 'Finale du championnat',
     },
     game: {
-      matchup: '{{team}} contre {{opp}}',
-      home: 'Match à domicile',
-      away: 'Match à l’extérieur',
-      neutral: 'Terrain neutre',
-      ratings: 'Note de l’équipe {{own}} · note de l’adversaire {{opp}}',
-      play: 'Jouer le match',
-      note: 'Le match entier est joué d’un seul coup. La vue du match en direct est encore en construction.',
       short:
         'Seuls {{n}} joueurs peuvent jouer et une équipe en a besoin de {{need}} : jouer maintenant, c’est déclarer forfait.',
       last: 'Dernier match',

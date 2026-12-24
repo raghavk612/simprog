@@ -3,6 +3,7 @@
 // (the app) and football-preview.html (the dev page) both hand these to the page as its host.
 import { TACTICS, DEFAULT_TACTICS } from '../tactics.js';
 import { PLAN_GROUPS } from './views/pregame.js';
+import { resultsReport } from './views/results.js';
 
 const SHORT_MAX = 4;
 /** A team's short name as the engine makes one (opponent.js): initials, or the first three letters. */
@@ -51,4 +52,16 @@ export function setPlanOf(s, group, key) {
   if (!Object.hasOwn(PLAN_GROUPS, group) || !PLAN_GROUPS[group].includes(key))
     throw new Error(`football: unknown plan choice "${group}.${key}"`);
   s.tactics = { ...s.tactics, [group]: key };
+}
+
+/**
+ * Settles the finished game through the season layer's `finish(s)` and keeps the results dialog's report on
+ * s.lastGame, read from the match before `finish` clears it, so the dialog can be opened again later (game day before
+ * the next kickoff). Returns s.lastGame. With no game on, `finish` refuses in its own words.
+ */
+export function finishWithReport(s, finish) {
+  const report = s?.match?.m ? resultsReport(s.match.m, s.match.kangs) : null,
+    last = finish(s);
+  s.lastGame = report ? { ...last, report } : last;
+  return s.lastGame;
 }

@@ -3260,6 +3260,9 @@ export default {
         kickoff: '开球',
         note: '每项布置都可以在比赛中调整。',
         none: '没有安排比赛。',
+        results: '查看结果',
+        skips: '现在开球会跳过{{list}}。',
+        kickAnyway: '仍然开球',
       },
       say: {
         score: '{{home}} {{hs}}，{{away}} {{as}}。',
@@ -3339,13 +3342,6 @@ export default {
       final: '冠军赛',
     },
     game: {
-      matchup: '{{team}} 对阵 {{opp}}',
-      home: '主场比赛',
-      away: '客场比赛',
-      neutral: '中立场地',
-      ratings: '球队评分 {{own}} · 对手评分 {{opp}}',
-      play: '进行比赛',
-      note: '这会一次打完整场比赛。实时比赛画面仍在制作中。',
       short: '只有 {{n}} 名球员可以上场，而一支球队需要 {{need}} 名：现在比赛将被判弃权。',
       last: '上一场比赛',
       final: '终场：{{team}} {{us}}，{{opp}} {{them}}',

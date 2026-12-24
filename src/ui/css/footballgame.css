@@ -821,6 +821,21 @@
   justify-items: start;
   gap: 6px;
 }
+/* A short roster's warning over Kick off, and the last game under it. */
+.fbp-notice {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+.fbp-last {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  color: var(--ink-2);
+  font: 500 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+}
 
 /* During a live game the shell's content has no padding of its own (style.css): the page brings it. */
 .fbg-live {

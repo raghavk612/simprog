@@ -455,7 +455,35 @@ function validMatch(match, s) {
     SIDES.includes(m.firstKick)
   );
 }
+/* The results dialog's report kept with the last game (ui/views/results.js resultsReport), checked as far as the
+   dialog reads it, so opening it again never throws on a damaged save. */
+const MOST_SECONDS = 100_000;
+const scoreOk = o => obj(o) && SIDES.every(side => num(o[side], 0, 300));
+const pointOk = p => obj(p) && num(p.x, 0, MOST_SECONDS) && num(p.wp, 0, 1);
+const reportOk = r =>
+  obj(r) &&
+  SIDES.includes(r.side) &&
+  obj(r.teams) &&
+  SIDES.every(side => obj(r.teams[side]) && text(r.teams[side].name, 100) && text(r.teams[side].short, 8)) &&
+  scoreOk(r.score) &&
+  (r.winner === null || SIDES.includes(r.winner)) &&
+  int(r.overtime, 0, 20) &&
+  obj(r.box) &&
+  SIDES.every(side => obj(r.box[side]) && obj(r.box[side].team) && obj(r.box[side].leaders)) &&
+  Array.isArray(r.drives) &&
+  r.drives.length <= MOST_EVENTS &&
+  r.drives.every(d => obj(d) && SIDES.includes(d.side) && scoreOk(d.score)) &&
+  obj(r.wp) &&
+  Array.isArray(r.wp.points) &&
+  r.wp.points.length <= MOST_EVENTS + 1 &&
+  r.wp.points.every(pointOk) &&
+  Array.isArray(r.wp.marks) &&
+  r.wp.marks.length <= MOST_EVENTS &&
+  r.wp.marks.every(k => pointOk(k) && SIDES.includes(k.side)) &&
+  num(r.wp.total, 1, MOST_SECONDS) &&
+  typeof r.wp.overtime === 'boolean';
 const validLast = g =>
+  (g.report === undefined || reportOk(g.report)) &&
   int(g.week, 0, 40) &&
   text(g.opp, 100) &&
   typeof g.won === 'boolean' &&

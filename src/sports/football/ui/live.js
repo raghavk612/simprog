@@ -21,6 +21,12 @@
 //   game(s)                      the next game for the page before kickoff (views/pregame.js), or null
 //   plan(s), setPlan(s, g, key)  the standing game plan in the save
 //   blocked(s)                   optional: why the game cannot start yet, or ''
+//   notice(s)                    optional: a warning before kickoff that leaves Kick off on (a short roster forfeits)
+//   last(s)                      optional: the last game as { label, text, results }: results when s.lastGame.report
+//                                was kept, so its dialog can be opened again
+//   over(s)                      optional: { title, record, next } once the season is over
+//   confirmKickoff(s)            optional: resolves false to stay before kickoff (it asked first, and was told no)
+//   forfeited(s)                 optional: called when Kick off settled the game as a forfeit (no match was made)
 //   resultClosed(s)              optional: called once the results dialog has been closed and the page redrawn
 //
 // shell.js render() rebuilds the page, so the field view is made once per match and kept here: after every redraw
@@ -513,8 +519,13 @@ export function createFootballGame(host) {
 
   /* ---- before and after ---- */
 
-  function kickOff() {
+  let kicking = false; // Kick off is asking first: a second press waits for that answer
+  async function kickOff() {
+    if (kicking) return;
     const s = host.state();
+    kicking = true;
+    const go = await Promise.resolve(host.confirmKickoff?.(s) ?? true).finally(() => (kicking = false));
+    if (!go || host.state() !== s || s.match) return;
     try {
       host.match.start(s);
     } catch (error) {
@@ -523,7 +534,10 @@ export function createFootballGame(host) {
     }
     host.save();
     host.render();
-    if (!current()) return; // the season layer settled it without a game (a forfeit)
+    if (!current()) {
+      host.forfeited?.(s); // the season layer settled it without a game (a forfeit)
+      return;
+    }
     host.announce(describeStart());
     queueMicrotask(() => $('[data-fb="watch"]')?.focus({ preventScroll: true }));
   }
@@ -555,6 +569,12 @@ export function createFootballGame(host) {
     host.dialog.show(resultsHtml({ t: host.t, up: host.up, n: host.number }, report));
     host.announce(scoreLine(report.score));
   }
+  // The last game's results dialog again, from the report kept with it (before the next kickoff).
+  function reopen() {
+    const report = host.state()?.lastGame?.report;
+    if (!report || live) return;
+    host.dialog.show(resultsHtml({ t: host.t, up: host.up, n: host.number }, report));
+  }
   function leave() {
     close();
     host.render();
@@ -568,7 +588,14 @@ export function createFootballGame(host) {
     const s = host.state();
     if (!current()) {
       const c = { t: host.t, up: host.up, n: host.number };
-      return pregameHtml(c, { game: host.game(s), plan: host.plan(s), blocked: host.blocked?.(s) ?? '' });
+      return pregameHtml(c, {
+        game: host.game(s),
+        plan: host.plan(s),
+        blocked: host.blocked?.(s) ?? '',
+        notice: host.notice?.(s) ?? '',
+        last: host.last?.(s) ?? null,
+        over: host.over?.(s) ?? null,
+      });
     }
     const c = context(),
       { m } = live;
@@ -607,8 +634,9 @@ export function createFootballGame(host) {
     tab: b => openTab(b.dataset.tab),
     why: b => openTab('why', +b.dataset.n),
     'results-close': () => host.dialog.close(),
+    'results-open': reopen,
   };
-  const LIVE_ONLY = k => !['kickoff', 'plan', 'results-close'].includes(k);
+  const LIVE_ONLY = k => !['kickoff', 'plan', 'results-close', 'results-open'].includes(k);
   function onClick(e) {
     const b = e.target.closest?.('[data-fb]');
     if (!b || b.disabled) return;
