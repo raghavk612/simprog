@@ -113,14 +113,23 @@ function toneOf(event) {
   if (event.penalty) return 'turnover';
   return INFO_KINDS.includes(event.kind) ? 'info' : 'play';
 }
-/** The latest `count` events, newest first: [{ n, side, period, minute, text, tone, why }] (why: it has a chance). */
+// The team an event belongs to: that of the player it names first, the one the pitch rings (soccerPlay.js castOf).
+// An event's own `side` is the team with the ball, so for the kinds a defender is named first in it is the other one.
+const WON_BY_DEFENCE = ['tackle', 'intercept', 'clear', 'claim'];
+function actingSide(event) {
+  if (event.side !== 'home' && event.side !== 'away') return event.side;
+  if (event.kind === 'foul') return event.foulBy ?? other(event.side);
+  return WON_BY_DEFENCE.includes(event.kind) ? other(event.side) : event.side;
+}
+/** The latest `count` events, newest first: [{ n, side, period, minute, text, tone, why }] (why: it has a chance;
+    side: the team the line belongs to, that of the player it is about). */
 export function feedLines(events, count = events.length) {
   return events
     .slice(-count)
     .reverse()
     .map(event => ({
       n: event.n,
-      side: event.side,
+      side: actingSide(event),
       period: event.clock.period,
       minute: event.clock.period >= KICKS_PERIOD ? null : event.minute,
       text: event.text,
