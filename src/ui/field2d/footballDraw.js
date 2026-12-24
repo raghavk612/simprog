@@ -13,6 +13,13 @@ const NUMBER_ROWS = [9, F.width - 9]; // the yard numbers sit 9 yards in from ea
 // both themes); high contrast draws them solid, as it does all its text.
 const NUMBER_PX = { min: 12, max: 30 };
 const NUMBER_ALPHA = { normal: 0.7, highContrast: 1 };
+// The text-size setting (frame.scale: the game's --ts times the language's --ls) scales every word drawn, each within
+// its room: a yard number within six yards, a name's or a result's type within a share of the field's height, an end
+// zone's name within the end zone. The dots grow with it up to DOT_SCALE_MAX, so their numbers do too.
+const NUMBER_ROOM_YD = 6;
+const PLATE_ROOM = 0.12; // a plate's type, as a share of the field's height
+const END_ZONE_NAME = { share: 0.62, room: 0.8 }; // its type, as a share of the end zone's depth
+const DOT_SCALE_MAX = 1.4;
 const HASH_ROWS = [F.hash, F.width - F.hash];
 const POP_S = 0.16; // the result plate's arrival
 const MIN_ROWS = 5; // the chart always has room for this many plays, so a new drive's first bar is not huge
@@ -54,6 +61,7 @@ const font = (k, weight, px, family = k.display) => `${weight} ${Math.round(px *
 /** Paints one frame. `scene` is footballScene(frame); `layout` is footballLayout(frame.width, frame.height). */
 export function paintFootball(c, frame, scene, layout) {
   const u = layout.scale.len(1),
+    textScale = frame.scale > 0 ? frame.scale : 1,
     k = {
       c,
       s: layout.scale,
@@ -66,7 +74,8 @@ export function paintFootball(c, frame, scene, layout) {
       highContrast: !!frame.highContrast,
       thin: clamp(u * 0.14, 1, 1.5),
       radius: clamp(u * 0.6, 3, 6),
-      textScale: clamp(frame.scale, 0.8, 1.4),
+      textScale,
+      dot: clamp(u * 1.3, 5, 11) * clamp(textScale, 1, DOT_SCALE_MAX),
     };
   c.lineCap = 'butt';
   c.lineJoin = 'round';
@@ -120,7 +129,7 @@ function paintEndZone(k, side, x, turn) {
   const { c, s, field: r, colors, env } = k,
     w = s.len(F.endZone),
     name = env.up(env.teams[side].short),
-    size = w * 0.62;
+    size = Math.min(w * END_ZONE_NAME.share * k.textScale, w * END_ZONE_NAME.room);
   c.fillStyle = colors[side];
   withAlpha(c, 0.92, () => c.fillRect(s.x(x), r.y, w, r.h));
   c.save();
@@ -155,7 +164,8 @@ function paintYardLines(k) {
 
 function paintNumbers(k) {
   const { c, s, colors, u } = k;
-  c.font = font(k, 700, clamp(u * 3.6, NUMBER_PX.min, NUMBER_PX.max));
+  const size = clamp(u * 3.6, NUMBER_PX.min, NUMBER_PX.max) * k.textScale;
+  c.font = font(k, 700, Math.min(Math.max(size, NUMBER_PX.min), u * NUMBER_ROOM_YD));
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.fillStyle = colors.line;
@@ -261,7 +271,7 @@ function paintTrail(k, trail) {
 // The players' dots, and the ball holder's name; returns the name's plate ({ x, y, w, h }), or null for none.
 function paintActors(k, actors) {
   const { c, s, colors, u, env } = k,
-    r = clamp(u * 1.3, 5, 11);
+    r = k.dot;
   let tag = null;
   // whoever holds the ball is drawn last, on top
   for (const a of [...actors].sort((p, q) => Number(p.ball) - Number(q.ball))) {
@@ -299,7 +309,7 @@ function paintActors(k, actors) {
 // Whoever has the ball is named, on a small plate under his dot (over it at the foot of the field).
 function paintNameTag(k, name, x, y, r) {
   const { c, field, colors } = k,
-    size = 11 * k.textScale,
+    size = Math.min(11 * k.textScale, field.h * PLATE_ROOM),
     h = size * 1.5;
   c.font = font(k, 700, size);
   const w = c.measureText(name).width + size,
@@ -325,7 +335,7 @@ const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
 function paintBall(k, ball, stretch, held) {
   if (!ball) return;
   const { c, s, colors, u } = k,
-    tuck = held ? clamp(u * 1.3, 5, 11) * 0.78 : 0,
+    tuck = held ? k.dot * 0.78 : 0,
     spot = s.px(ball),
     ground = { x: spot.x + tuck, y: spot.y - tuck },
     lift = s.len(ball.h * LIFT),
@@ -365,7 +375,7 @@ function paintResult(k, result, arrived, avoid) {
   if (!result) return;
   const { c, s, field: r, colors, env, u } = k,
     text = env.up(env.label(result.key, result.params)),
-    size = clamp(u * 1.9, 12, 17) * k.textScale,
+    size = Math.min(clamp(u * 1.9, 12, 17) * k.textScale, r.h * PLATE_ROOM),
     h = size * 1.75,
     lean = h * SLANT,
     stripe = clamp(size * 0.35, 4, 6),
@@ -373,7 +383,7 @@ function paintResult(k, result, arrived, avoid) {
   c.font = font(k, 800, size);
   const w = c.measureText(text).width + size * 1.4 + stripe + lean,
     anchor = s.px(result),
-    clear = clamp(u * 1.3, 5, 11) + 8,
+    clear = k.dot + 8,
     above = anchor.y - clear - h >= r.y + 2,
     x = clamp(anchor.x - w / 2, r.x + 4, r.x + r.w - w - 4),
     rest = placeClear({ x, y: above ? anchor.y - clear - h : anchor.y + clear, w, h }, avoid, r),

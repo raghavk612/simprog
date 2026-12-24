@@ -283,3 +283,35 @@ test('whoever has the ball is named on every canvas; the jersey numbers need dot
     );
   }
 });
+
+test('the text-size setting reaches every word on the canvas, each kept within its room on the field', () => {
+  const sizes = (width, scale) => {
+    const { calls, layout } = paint(fixture.events.slice(0, 3), { width, scale }),
+      words = calls.filter(c => c.op === 'fillText'),
+      px = test => words.find(c => test(c.text))?.px ?? 0;
+    return {
+      name: px(t => t === 'K. NAKAMURA'),
+      result: px(t => t === '+18 YD'),
+      number: px(t => t === '30'),
+      endZone: px(t => t === 'LW'),
+      jersey: px(t => t === '81'),
+      u: layout.scale.len(1),
+      field: layout.field,
+    };
+  };
+  // (a font's size is drawn to a tenth of a pixel)
+  for (const width of [PHONE_PX, LAPTOP_PX]) {
+    const plain = sizes(width, 1),
+      large = sizes(width, 1.8 * 1.14); // the largest text size, in Hindi
+    for (const key of ['name', 'result', 'number', 'endZone'])
+      assert.ok(
+        large[key] > plain[key] * 1.2,
+        `${width}: the ${key} grows (${plain[key]} to ${large[key]} px)`,
+      );
+    assert.ok(large.number <= large.u * 6 + 0.05, `${width}: a yard number stays within six yards`);
+    assert.ok(large.name * 1.5 <= large.field.h * 0.2, `${width}: the name's plate keeps to its room`);
+    assert.ok(large.endZone <= large.u * 10 * 0.8 + 0.05, `${width}: an end zone's name stays inside it`);
+  }
+  const laptop = [sizes(LAPTOP_PX, 1), sizes(LAPTOP_PX, 1.8)];
+  assert.ok(laptop[1].jersey > laptop[0].jersey, 'the dots, and the numbers on them, grow a little too');
+});
