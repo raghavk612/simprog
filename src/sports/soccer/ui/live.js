@@ -57,6 +57,7 @@ const PRE_GAME = ['kickoff', 'plan', 'results-close']; // the buttons that work 
 /** A soccer game-day page on `host`. */
 export function createSoccerGame(host) {
   let live = null; // the match being played: see open()
+  let speed = SPEEDS[0]; // the speed last chosen: kept from one match to the next, and when a save is opened again
   const doc = typeof document === 'undefined' ? null : document;
   const $ = selector => host.root().querySelector(selector);
   const onScreen = () => !!live && !!$('[data-scg="live"]');
@@ -81,7 +82,7 @@ export function createSoccerGame(host) {
       odds: { before: odds, now: odds }, // the chances before and after the event being drawn
       watching: false,
       keyMoments: false,
-      speed: SPEEDS[0],
+      speed,
       gap: 0,
       said: m.events.length - 1, // the last event the page has told of
       tab: TABS[0],
@@ -157,7 +158,11 @@ export function createSoccerGame(host) {
       return whyHtml(c, whyModel(event), event ? describe(event) : '');
     }
     if (live.tab === 'stats') return statsHtml(c, boxScore(SC.result(live.m).stats));
-    if (live.tab === 'squad') return squadHtml(c, squadModel(live.m, live.side, live.pick));
+    if (live.tab === 'squad') {
+      const squad = squadModel(live.m, live.side, live.pick);
+      if (!squad.picked) live.pick = null; // the player picked has since left the pitch (the staff's change, a card)
+      return squadHtml(c, squad);
+    }
     return feedHtml(c, feedLines(shownEvents(), FEED_LINES));
   }
   const panelsPart = () => panelsHtml(context(), { tab: live.tab, body: panelBody() });
@@ -442,7 +447,7 @@ export function createSoccerGame(host) {
   // The change is the engine's from here: made at the next stoppage (NFHS 3-3), and told then as a 'sub' event.
   function bring(text) {
     const on = playerOf(text),
-      off = live.m.teams[live.side].players.find(p => p.id === live.pick);
+      off = squadModel(live.m, live.side, live.pick).picked;
     if (!on || !off || over()) return;
     try {
       SC.substitute(live.m, live.side, off.id, on.id);
@@ -456,9 +461,10 @@ export function createSoccerGame(host) {
     paintPanels();
     $(`[data-sc="pick"][data-id="${off.id}"]`)?.focus({ preventScroll: true });
   }
-  function setSpeed(speed) {
-    if (!SPEEDS.includes(speed)) return;
-    live.speed = speed;
+  function setSpeed(chosen) {
+    if (!SPEEDS.includes(chosen)) return;
+    speed = chosen;
+    live.speed = chosen;
     tuneView();
     paintTransport();
   }

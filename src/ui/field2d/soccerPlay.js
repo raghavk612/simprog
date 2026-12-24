@@ -26,7 +26,7 @@ const DECIDING = new Set([
 ]);
 const LOFTED = new Set(['cross', 'long', 'clear', 'corner', 'goalkick', 'lob']);
 const LOFT_SHARE = 0.16; // how high a lofted ball goes, as a share of how far it flies
-const BESIDE = 1.6; // two players at one spot stand this far apart, in pitch units
+const BESIDE = 2.4; // two players at one spot stand this far apart, in pitch units
 const GOAL_MOUTH = { near: 1.5, far: 98.5 };
 const other = side => (side === 'home' ? 'away' : 'home');
 
