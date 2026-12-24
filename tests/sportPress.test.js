@@ -106,30 +106,47 @@ test('football: turnovers, the fourth-down call, the defence and the shape of th
   );
   assert.equal(P.context(football({})).fourth, null, 'never went for it');
 
-  // a comeback: down 17–3 (the Kangs are the away side here), won 24–20
-  const moments = [
-    { kind: 'td', side: 'home', score: { home: 7, away: 0 } },
-    { kind: 'fg', side: 'away', score: { home: 7, away: 3 } },
-    { kind: 'td', side: 'home', score: { home: 17, away: 3 } },
-    { kind: 'td', side: 'away', score: { home: 17, away: 24 } },
-  ];
-  const back = P.context(football({ home: 24, away: 20, kangs: 'away', keyMoments: moments }));
+  // a comeback: the most the Kangs trailed by, kept on the result (season.js finish reads every event, the tries too)
+  const back = P.context(football({ home: 24, away: 20, deficit: 14 }));
   assert.equal(back.comeback, 14);
   assert.equal(back.close, true, 'a one-score game');
-  const fromReport = P.context(
-    football({ home: 24, away: 20, kangs: 'away', keyMoments: [] }, { final: { keyMoments: moments } }),
-  );
-  assert.equal(fromReport.comeback, 14, 'the report keeps every moment, so it is read first');
+  const tdOnly = [{ kind: 'td', side: 'away', score: { home: 0, away: 13 } }]; // a touchdown's score is before its try
   assert.equal(
-    P.context(football({ home: 24, away: 20, won: true, keyMoments: moments })).comeback,
-    0,
-    'led throughout',
+    P.context(football({ home: 24, away: 20, deficit: 14, keyMoments: tdOnly })).comeback,
+    14,
+    'the key moments leave the tries out, so they are not read',
   );
+  assert.equal(P.context(football({ home: 24, away: 20, deficit: 9 })).comeback, 0, 'one score down');
+  assert.equal(P.context(football({ home: 20, away: 24, won: false, deficit: 14 })).comeback, 0, 'not won');
+  assert.equal(P.context(football({ home: 24, away: 20 })).comeback, 0, 'led throughout');
 
   const rout = P.context(football({ home: 42, away: 7 }));
   assert.deepEqual([rout.rout, rout.routed, rout.close], [true, false, false]);
   const routed = P.context(football({ home: 0, away: 35, won: false }));
   assert.deepEqual([routed.rout, routed.routed], [false, true]);
+});
+
+test('football: a real comeback is asked with the most the Kangs trailed by, the tries counted', () => {
+  const data = read('./fixtures/football.json');
+  let comebacks = 0;
+  for (let seed = 1; seed <= 60 && comebacks < 3; seed++) {
+    const s = F.createGame(data, 'Press test', 'standard', seed);
+    for (let week = 0; week < 4 && !s.finished; week++) {
+      while (s.actions > 0) E.train(s, 'recovery');
+      F.match.start(s);
+      if (!s.match) continue;
+      FB.simToEnd(s.match.m);
+      const us = s.match.kangs,
+        them = us === 'home' ? 'away' : 'home',
+        trailed = Math.max(0, ...s.match.m.events.map(e => e.score[them] - e.score[us]));
+      F.match.finish(s);
+      if (s.finished) break;
+      const want = s.results.at(-1).won && trailed >= 10 ? trailed : 0;
+      assert.equal(P.context(s).comeback, want, `seed ${seed} week ${week}: trailed by ${trailed}`);
+      if (want) comebacks++;
+    }
+  }
+  assert.equal(comebacks, 3, 'three comebacks in the seeded seasons');
 });
 
 test('football: the questions are football’s, never basketball’s tired legs or points allowed', () => {

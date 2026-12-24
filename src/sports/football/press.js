@@ -4,7 +4,6 @@
 // defence's sacks and takeaways; then the season's questions basketball's reporters ask too. The answers' effects have
 // the shape of basketball's (engine.js addMods: chem, morale, fans, energy, offense, defense, oppRating; `player`: the
 // named player's morale). Words: `football.press.*` (src/sports/press.strings.json).
-import { other } from './rules.js';
 
 const ONE_SCORE = 8; // a touchdown and a two-point try
 const ROUT = 21; // three scores
@@ -42,20 +41,14 @@ function starOf(s, pog) {
   for (const k of Object.keys(KINDS)) if (KINDS[k](line) > KINDS[kind](line)) kind = k;
   return { kind, ...who, ...LINES[kind](line) };
 }
-/* The most the Kangs trailed by, from the scores of the game's moments (engine sides). */
-function deficitOf(moments, us) {
-  let most = 0;
-  for (const e of moments) if (e.score) most = Math.max(most, e.score[other(us)] - e.score[us]);
-  return most;
-}
 
-function facts(s, r, last) {
+function facts(s, r) {
   const ours = r.stats?.home ?? {},
     theirs = r.stats?.away ?? {},
     margin = r.home - r.away,
     won = !!r.won,
     lost = !won && !r.tied,
-    deficit = deficitOf(last?.final?.keyMoments ?? r.keyMoments ?? [], r.kangs ?? 'home');
+    deficit = n(r.deficit); // the most the Kangs trailed by, the tries counted (season.js finish)
   return {
     close: !r.tied && Math.abs(margin) <= ONE_SCORE,
     rout: won && margin >= ROUT,
