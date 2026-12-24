@@ -571,13 +571,17 @@ test('every string the season layer and its game-day page name is in the locales
   const flat = (o, at = '') =>
       Object.entries(o).flatMap(([k, v]) => (typeof v === 'string' ? [`${at}${k}`] : flat(v, `${at}${k}.`))),
     keys = new Set(flat(en)),
-    need = new Set(S.ROUND_IDS.map(id => `sportSeason.round.${id}`));
-  for (const file of ['../src/sports/season.js', '../src/sports/football/ui/placeholder.js'])
-    for (const m of fs
-      .readFileSync(new URL(file, import.meta.url), 'utf8')
-      .matchAll(/'(sportSeason\.[a-zA-Z0-9.]+)'/g))
-      need.add(m[1]);
-  assert.ok(need.size >= 14, `${need.size} keys`);
+    need = new Set(S.ROUND_IDS.map(id => `sportSeason.round.${id}`)),
+    // the layer, and the modules src/sports/pages.js imports (the registry and each sport's pages: the placeholder game
+    // day until the live page replaces it), so a page replaced there needs no change here
+    pages = new URL('../src/sports/pages.js', import.meta.url),
+    files = [
+      new URL('../src/sports/season.js', import.meta.url),
+      ...[...fs.readFileSync(pages, 'utf8').matchAll(/from '(\.[^']+)'/g)].map(m => new URL(m[1], pages)),
+    ];
+  assert.ok(files.length > 2, `the layer, the registry and a page at least (${files.length} files)`);
+  for (const file of files)
+    for (const m of fs.readFileSync(file, 'utf8').matchAll(/'(sportSeason\.[a-zA-Z0-9.]+)'/g)) need.add(m[1]);
   for (const key of need) assert.ok(keys.has(key), key);
   const used = [...keys].filter(k => k.startsWith('sportSeason.'));
   assert.deepEqual(

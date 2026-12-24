@@ -114,7 +114,8 @@ A page is a function returning HTML from `state` (`src/ui/README.md`). Football'
 game day, `src/sports/football/ui/placeholder.js`: the opponent, one purple button (`sport-play-game`: `match.start`,
 `simToEnd`, `match.finish`) and the last final score. The live game page (`src/sports/football/ui/game.js`) replaces it:
 change the import in `src/sports/pages.js`, register its actions there, and delete the placeholder and its strings
-(`sportSeason.game.*`; `tests/seasonShared.test.js` checks that none is left unused).
+(`sportSeason.game.*`). `tests/seasonShared.test.js` checks that none is left unused: it reads the page modules from
+`src/sports/pages.js`'s imports, so the test itself needs no change.
 
 ## 5. Strings
 
