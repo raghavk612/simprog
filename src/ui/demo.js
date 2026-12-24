@@ -1,6 +1,6 @@
 import * as E from '../engine.js';
 import { t } from '../i18n/index.js';
-import { state, data, save, KEY, view, plan, setSaveKey, setState, ui } from './store.js';
+import { state, data, save, view, plan, setSaveKey, setState, ui } from './store.js';
 import { stopLessons } from './tutorial.js';
 import { clearPlan } from './screens/prep.js';
 import { go, render } from './shell.js';
@@ -10,6 +10,8 @@ import { btn, html, esc, hintJ } from './markup.js';
 import { noteWeek } from './screens/results.js';
 import { resetFast, simFast } from './playback.js';
 import { showEvent } from './postgame.js';
+import { currentSport } from '../sports/index.js';
+import { saveKeyOf } from '../sports/saves.js';
 import { getA11y, setA11y, reloadA11y } from '../settings.js';
 import { demoClose as closeGame, clockText, liveClock } from './fastsim.js';
 import {
@@ -90,7 +92,7 @@ export function leaveDemo() {
   clearInterval(ticker);
   ticker = 0;
   resetFast();
-  setSaveKey(KEY);
+  setSaveKey(saveKeyOf(currentSport())); // the season put back is the current sport's
   setState(realState);
   realState = null;
 }

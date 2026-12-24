@@ -11,14 +11,15 @@ import { ensureGoals } from '../goals.js';
 import { announceAch, notify } from './toast.js';
 import { nextSort, hasScore } from './lists.js';
 import { resetPerSeason } from './screenState.js';
-import { currentSport, setCurrentSport, sportById, readSave } from '../sports/index.js';
+import { currentSport, setCurrentSport } from '../sports/index.js';
+import { loadSeason, saveKeyOf } from '../sports/saves.js';
 
 export let data;
 export let state = null;
 export let view = 'home';
 export let keys = loadKeys(); // keyboard shortcuts, rebindable in Settings
 export const KEY = 'kangs-three-season-v2'; // basketball's (src/sports: each sport has its own)
-export let saveKey = sportById(currentSport()).saveKey; // the sport's; the judge demo saves under its own key
+export let saveKey = saveKeyOf(currentSport()); // the sport's (restoreSave sets it); the judge demo and the sheet save under their own
 let lateKits = []; // special jerseys a loaded save had earned, announced on Continue
 
 // The real team being coached and the names of the season's stages depend on the level (varsity, JV or C-team).
@@ -41,28 +42,23 @@ export function save() {
     notify(t('notify.storage'), { type: 'warn', title: t('toast.storageTitle') });
   }
 }
-// On start: the sport's saved season, if there is a valid one (its sport's validator, src/sports readSave). Jerseys a
-// basketball season has earned since it was saved are kept for Continue. Another sport's season is taken as it is.
+// On start: the sport's saved season, if there is a valid one, opened by src/sports/saves.js loadSeason (a basketball
+// season's goals, and the jerseys it has earned since it was saved, kept for Continue). From then on save() writes
+// under that sport's key, whenever the sport registered.
 export function restoreSave(sport = currentSport()) {
+  saveKey = saveKeyOf(sport);
   try {
-    const s = readSave(localStorage, sport);
-    if (s && sport !== 'basketball') state = s;
-    else if (s) {
-      state = ensureGoals(s); // a save from before the goals gets its three; stored targets are brought up to date
-      lateKits = E.updateKits(state);
-      if (lateKits.length)
-        try {
-          localStorage.setItem(saveKey, JSON.stringify(state));
-        } catch {}
-    }
+    const opened = loadSeason(localStorage, sport);
+    if (!opened.state) return;
+    state = opened.state;
+    lateKits = opened.kits;
   } catch {}
 }
 // Another sport (the title's picker, sport.js): the open season is saved under its own key first, then the sport's
-// key and its saved season (or none) take over. The caller loads the sport's data.
+// key and its saved season (or none) take over (restoreSave). The caller loads the sport's data.
 export function switchSport(id) {
   if (state) save();
   setCurrentSport(id);
-  saveKey = sportById(id).saveKey;
   state = null;
   lateKits = [];
   resetPerSeason();

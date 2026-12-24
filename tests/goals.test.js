@@ -276,9 +276,12 @@ test('a save from before the goals loads, gets its three, and nothing else chang
     ensureGoals(kept).goals.map(g => g.id),
     ['gpa', 'rival', 'chem'],
   );
-  // the page's two ways in (store.js) both give an old save its goals
+  // the page's two ways in (store.js) both give an old save its goals: a saved season through sports/saves.js
+  // loadSeason, a season that replaces the open one through setState
   const store = fs.readFileSync(new URL('../src/ui/store.js', import.meta.url), 'utf8');
-  assert.match(store, /state = ensureGoals\(s\)/);
+  const saves = fs.readFileSync(new URL('../src/sports/saves.js', import.meta.url), 'utf8');
+  assert.match(saves, /state = ensureGoals\(s\)/);
+  assert.match(store, /loadSeason\(localStorage, sport\)/);
   assert.match(store, /export function setState\(value\) \{\s*state = ensureGoals\(value\);/);
 });
 
