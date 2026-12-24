@@ -3264,6 +3264,7 @@ export default {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
         simmed: 'Simmed {{n}} plays.',
         chose: 'Your call: {{choice}}.',
+        simmedOne: 'Simmed 1 play.',
       },
       tab: {
         feed: 'Play-by-play',

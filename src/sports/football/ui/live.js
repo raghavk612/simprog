@@ -378,7 +378,11 @@ export function createFootballGame(host) {
     view.reset(toFieldEvents(m.events));
     live.said = m.events.length - 1;
     host.save();
-    if (tell && simmed) host.announce(`${ui(context(), 'say.simmed', { n: simmed })} ${scoreLine(m.score)}`);
+    if (tell && simmed) {
+      const c = context(),
+        said = simmed === 1 ? ui(c, 'say.simmedOne') : ui(c, 'say.simmed', { n: simmed });
+      host.announce(`${said} ${scoreLine(m.score)}`);
+    }
     paintPanels();
     paintLast();
     rest();

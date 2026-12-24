@@ -3484,6 +3484,7 @@ export default {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
         simmed: 'Se simularon {{n}} jugadas.',
         chose: 'Tu decisión: {{choice}}.',
+        simmedOne: 'Se simuló 1 jugada.',
       },
       tab: {
         feed: 'Jugadas',

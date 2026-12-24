@@ -3418,6 +3418,7 @@ export default {
         score: '{{home}} {{hs}}、{{away}} {{as}}。',
         simmed: '{{n}}プレーをシミュレートしました。',
         chose: 'あなたの判断：{{choice}}。',
+        simmedOne: '1プレーをシミュレートしました。',
       },
       tab: {
         feed: 'プレー経過',

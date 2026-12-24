@@ -3548,6 +3548,7 @@ export default {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
         simmed: '{{n}} actions simulées.',
         chose: 'Votre choix : {{choice}}.',
+        simmedOne: '1 action simulée.',
       },
       tab: {
         feed: 'Actions',

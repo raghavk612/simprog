@@ -3261,6 +3261,7 @@ export default {
         score: '{{home}} {{hs}}，{{away}} {{as}}。',
         simmed: '已模拟{{n}}档。',
         chose: '你的决定：{{choice}}。',
+        simmedOne: '已模拟1档。',
       },
       tab: {
         feed: '比赛进程',

@@ -3431,6 +3431,7 @@ export default {
         score: '{{home}} {{hs}}, {{away}} {{as}}।',
         simmed: '{{n}} प्ले सिमुलेट किए गए।',
         chose: 'आपका फ़ैसला: {{choice}}।',
+        simmedOne: '1 प्ले सिमुलेट किया गया।',
       },
       tab: {
         feed: 'प्ले-दर-प्ले',
