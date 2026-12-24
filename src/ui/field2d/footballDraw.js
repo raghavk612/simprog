@@ -23,6 +23,7 @@ const MIN_ROW_PX = 6;
 const MARK_MIN_PX = 5; // a bar this tall has room for its flag, cross or diamond
 const NOTE_PX = { min: 8, max: 10 }; // the note's type, within its row and the chart's top margin
 const ARC_STEPS = 20;
+const LETTERED_R = 8; // a dot this big holds its jersey number (from about a 756 px canvas); a phone's dots go bare
 const TONE_COLOR = { kick: 'kick', turnover: 'turnover', score: 'score' };
 
 const mid = F.width / 2;
@@ -75,14 +76,14 @@ export function paintFootball(c, frame, scene, layout) {
   if (scene.idle) return;
   withAlpha(c, frame.fade, () => {
     paintTrail(k, scene.trail);
-    paintActors(k, scene.actors);
+    const tag = paintActors(k, scene.actors);
     paintBall(
       k,
       scene.ball,
       scene.trail.at(-1),
       scene.actors.some(a => a.ball),
     );
-    paintResult(k, scene.result, frame.reduced ? 1 : clamp(frame.sinceResolved / POP_S, 0, 1));
+    paintResult(k, scene.result, frame.reduced ? 1 : clamp(frame.sinceResolved / POP_S, 0, 1), tag);
   });
 }
 
@@ -257,9 +258,11 @@ function paintTrail(k, trail) {
   c.lineCap = 'butt';
 }
 
+// The players' dots, and the ball holder's name; returns the name's plate ({ x, y, w, h }), or null for none.
 function paintActors(k, actors) {
   const { c, s, colors, u, env } = k,
     r = clamp(u * 1.3, 5, 11);
+  let tag = null;
   // whoever holds the ball is drawn last, on top
   for (const a of [...actors].sort((p, q) => Number(p.ball) - Number(q.ball))) {
     const { x, y } = s.px(a);
@@ -279,16 +282,18 @@ function paintActors(k, actors) {
     c.lineWidth = clamp(u * 0.18, 1, 1.75);
     withAlpha(c, 0.85, () => c.stroke());
     const player = env.playerOf(a.id);
-    if (r < 8 || !player) continue; // a phone's dots are too small to letter
-    if (player.number != null) {
+    if (!player) continue;
+    if (r >= LETTERED_R && player.number != null) {
       c.font = font(k, 700, r * 1.05);
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.fillStyle = colors[`${a.team}-ink`];
       c.fillText(String(player.number), x, y + r * 0.06);
     }
-    if (a.ball && player.name) paintNameTag(k, env.up(player.name), x, y, r);
+    // the name sits on its own plate, so it is shown whatever the dot's size
+    if (a.ball && player.name) tag = paintNameTag(k, env.up(player.name), x, y, r);
   }
+  return tag;
 }
 
 // Whoever has the ball is named, on a small plate under his dot (over it at the foot of the field).
@@ -310,7 +315,10 @@ function paintNameTag(k, name, x, y, r) {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.fillText(name, left + w / 2, top + h / 2 + size * 0.06);
+  return { x: left, y: top, w, h };
 }
+
+const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 // The ball: on the grass, or lifted off its shadow by its height. It points the way it is going. In a player's hands
 // it is drawn smaller and tucked at his shoulder, so his number stays readable.
@@ -350,8 +358,10 @@ function paintBall(k, ball, stretch, held) {
 
 const toneColor = (k, tone, side) => k.colors[TONE_COLOR[tone] ?? side];
 
-// The play's result on a slanted plate over the spot where it was decided, kept inside the field.
-function paintResult(k, result, arrived) {
+// The play's result on a slanted plate over the spot where it was decided, kept inside the field and clear of the
+// ball holder's name (`avoid`): when both would sit under the spot (a tackle by the sideline), the result goes under
+// the name.
+function paintResult(k, result, arrived, avoid) {
   if (!result) return;
   const { c, s, field: r, colors, env, u } = k,
     text = env.up(env.label(result.key, result.params)),
@@ -366,7 +376,8 @@ function paintResult(k, result, arrived) {
     clear = clamp(u * 1.3, 5, 11) + 8,
     above = anchor.y - clear - h >= r.y + 2,
     x = clamp(anchor.x - w / 2, r.x + 4, r.x + r.w - w - 4),
-    y = (above ? anchor.y - clear - h : anchor.y + clear) + (1 - ease) * (above ? 6 : -6),
+    rest = placeClear({ x, y: above ? anchor.y - clear - h : anchor.y + clear, w, h }, avoid, r),
+    y = rest + (1 - ease) * (above ? 6 : -6),
     plate = (x0, x1) => {
       c.beginPath();
       c.moveTo(x0 + lean, y);
@@ -391,6 +402,14 @@ function paintResult(k, result, arrived) {
     c.textBaseline = 'middle';
     c.fillText(text, x + stripe + lean / 2 + size * 0.7, y + h / 2 + size * 0.05);
   });
+}
+
+// The plate's top: where it was put, or past the name's plate when it would cover it (under it if the field has
+// room, else over it).
+function placeClear(plate, avoid, field) {
+  if (!avoid || !overlaps(plate, avoid)) return plate.y;
+  const under = avoid.y + avoid.h + 3;
+  return under + plate.h <= field.y + field.h - 2 ? under : avoid.y - 3 - plate.h;
 }
 
 // ---- The drive chart ----

@@ -33,7 +33,7 @@ const view = createFieldView(host, football, {
   t, // the game's translator (src/i18n); labels.js fills in English for any key it lacks
   up, // the game's capitals (src/i18n `up`)
   describe: event => t(event.text.key, event.text.params), // the play-by-play line, for the label and the live region
-  playerOf: id => roster[id], // { number, name }: the number goes on the dot, the name under whoever has the ball
+  playerOf: id => roster[id], // { number, name }: the number on the dot (from ~760 px wide), the name under the ball's holder
 });
 view.onPresentation = p => {
   if (p.resolved) reportPlay(p); // as src/main.js does for the gym; view.run stands in for arena.run

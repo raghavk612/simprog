@@ -262,3 +262,24 @@ test('the yard numbers stand out from the turf: at least 12 px on a phone, 70% s
     'high contrast draws them at full strength',
   );
 });
+
+test('whoever has the ball is named on every canvas; the jersey numbers need dots big enough to hold them', () => {
+  const words = width => paint(fixture.events.slice(0, 3), { width }).calls.filter(c => c.op === 'fillText'),
+    phone = words(PHONE_PX).map(c => c.text),
+    laptop = words(LAPTOP_PX).map(c => c.text);
+  assert.ok(phone.includes('K. NAKAMURA'), 'the receiver is named on a phone');
+  assert.ok(!phone.includes('81'), 'a phone’s dots are too small for his number');
+  assert.ok(laptop.includes('K. NAKAMURA') && laptop.includes('81'), 'a laptop has both');
+  // the name's plate and the result's do not cover each other (on a phone the tackle near the sideline puts both under it)
+  for (const width of [PHONE_PX, LAPTOP_PX]) {
+    const [tag, plate] = paint(fixture.events.slice(0, 3), { width })
+        .calls.filter(c => c.op === 'fill' && c.fillStyle === 'chip')
+        .map(c => c.box),
+      apart = (a, b) => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+    assert.ok(tag && plate, `${width}: both plates are drawn`);
+    assert.ok(
+      apart(tag, plate),
+      `${width}: the name (${JSON.stringify(tag)}) is clear of the result (${JSON.stringify(plate)})`,
+    );
+  }
+});
