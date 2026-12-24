@@ -569,6 +569,34 @@ test('substitute: made at the next stoppage; two on the pitch swap at once; the 
   assert.ok(r.stats.players[into.id].minutes > 40 && r.stats.players[out.id].minutes < 40);
 });
 
+test('substitutions between periods are made in the break, before the kick-off (NFHS 3-3)', () => {
+  for (const seed of [1, 2, 3]) {
+    // before the first kick-off: the coach's own starting eleven
+    const m = match(seed, { tactics: { home: { subs: 'manual' } } }),
+      { players } = m.teams.home,
+      onBench = (i, { slots, off } = m.lineup.home) => !slots.includes(i) && !off.includes(i),
+      bench = skip => players.findIndex((p, i) => onBench(i) && p !== skip),
+      first = [players[m.lineup.home.slots[6]], players[bench()]];
+    S.substitute(m, 'home', first[0].id, first[1].id);
+    const [sub, kick] = [S.step(m), S.step(m)];
+    assert.deepEqual([sub.kind, sub.players], ['sub', [first[1].id, first[0].id]], `seed ${seed}`);
+    assert.deepEqual(sub.clock, { period: 1, sec: 0 });
+    assert.equal(kick.kind, 'kickoff');
+    // at half-time
+    S.simTo(m, (x, e) => e.kind === 'period');
+    const second = [players[m.lineup.home.slots[3]], players[bench(first[0])]],
+      played = m.secs.home[players.indexOf(second[0])];
+    S.substitute(m, 'home', second[0].id, second[1].id);
+    const next = S.step(m);
+    assert.deepEqual([next.kind, next.players], ['sub', [second[1].id, second[0].id]], `seed ${seed}`);
+    assert.deepEqual(next.clock, { period: 2, sec: 0 }, 'made in the break');
+    assert.equal(S.step(m).kind, 'kickoff');
+    S.simToEnd(m);
+    assert.equal(m.secs.home[players.indexOf(first[0])], 0, 'the player left out never plays');
+    assert.equal(m.secs.home[players.indexOf(second[0])], played, 'nor plays after the break');
+  }
+});
+
 test('tactics are looked up as own names only: Object.prototype names and sides are refused', () => {
   const m = match(2, { tactics: { home: {} } });
   for (const key of [

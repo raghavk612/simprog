@@ -401,7 +401,7 @@ export function step(m) {
   if (m.booking) return showCard(m);
   // time is up: only a penalty already given is still taken (NFHS 7-1-3 extends a period for one)
   if (m.golden || (m.clock.sec >= periodLength(m) && m.next?.kind !== 'penalty')) return endPeriod(m);
-  if (m.phase === 'kickoff') return kickoff(m);
+  // the ball is dead before every kick-off too: changes between periods are made in the break (NFHS 3-3)
   if (m.dead) {
     const sub = nextSub(m);
     if (sub) {
@@ -418,6 +418,7 @@ export function step(m) {
       );
     }
   }
+  if (m.phase === 'kickoff') return kickoff(m);
   const change = aiChange(m);
   if (change) {
     const { pressing, tempo, tweaks } = m.tactics[change.side];
