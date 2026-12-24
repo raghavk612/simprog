@@ -1,6 +1,7 @@
 /* The sport switch and the sport dialog on a phone (sport.css holds what both layouts share). The switch is a whole
    thumb's height: upright, a row of its own over the disclaimer; on its side, where the strip has no row to spare, in
-   the window's top right corner over the gym. The cards stack when the phone stands upright. */
+   the window's top right corner over the gym (and it stays there while the title leaves). The cards stack when the
+   phone stands upright. */
 :root[data-mode='compact'] .tt-foot:has(> .tt-sportsw) {
   flex-wrap: wrap;
   row-gap: 6px;
@@ -18,6 +19,20 @@
   right: var(--tt-r);
   flex: 0 0 auto;
   padding-inline: 1.2em;
+}
+/* While the title leaves (title.css tt-out), a transform on the footer would make it the box the fixed switch is placed
+   against, and the switch would jump into the strip: on its side the footer's note and rules slide out themselves, and
+   the switch only fades where it stands. */
+:root[data-mode='compact'][data-facing='sideways'] .landing.leaving .tt-foot:has(> .tt-sportsw) {
+  animation: none;
+}
+:root[data-mode='compact'][data-facing='sideways'] .landing.leaving .tt-foot:has(> .tt-sportsw) > span,
+:root[data-mode='compact'][data-facing='sideways'] .landing.leaving .tt-foot:has(> .tt-sportsw)::before,
+:root[data-mode='compact'][data-facing='sideways'] .landing.leaving .tt-foot:has(> .tt-sportsw)::after {
+  animation: tt-out calc(var(--t-screen) * 1.6) var(--ease-game) forwards;
+}
+:root[data-mode='compact'][data-facing='sideways'] .landing.leaving .tt-foot > .tt-sportsw {
+  animation: tt-fade calc(var(--t-screen) * 1.6) var(--ease-game) forwards;
 }
 :root[data-mode='compact'][data-facing='upright'] .sp-cards {
   grid-template-columns: minmax(0, 1fr);

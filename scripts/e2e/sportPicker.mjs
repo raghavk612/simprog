@@ -5,7 +5,8 @@
 // focus goes back to the switch. A sport not ready yet does nothing but say why. On a phone the switch and the cards
 // are a thumb's size, the cards stack, and a tap works.
 const DESKTOP = [1366, 768],
-  PHONE = [390, 844];
+  PHONE = [390, 844],
+  SIDEWAYS = [844, 390];
 const SAVE_KEY = 'kangs-three-season-v2';
 const SPORT_KEY = 'kangs-sport';
 
@@ -201,6 +202,45 @@ export const scenarios = [
       await pressCard(page, 'football', true);
       const note = await page.evaluate(() => document.querySelector('#modal .sp-note')?.textContent ?? '');
       h.check(/coming in this build/i.test(note), `a tap on football says why (${note})`);
+    },
+  },
+  {
+    name: 'sportPicker: on a phone on its side the switch holds its corner while the title leaves, and fades with it',
+    viewport: SIDEWAYS,
+    at: 'title',
+    save: 'pre',
+    touch: true,
+    settings: { graphics: 'medium' }, // motion on: Continue plays the leaving slide
+    run: async (page, h) => {
+      const lay = await h.layout();
+      h.check(
+        lay.mode === 'compact' && lay.facing === 'sideways',
+        `a phone on its side (${JSON.stringify(lay)})`,
+      );
+      const at = () =>
+        page.evaluate(() => {
+          const sw = document.querySelector('#app #sport-switch'),
+            note = document.querySelector('#app .tt-foot > span');
+          let seen = 1;
+          for (let el = sw; el; el = el.parentElement) seen *= +getComputedStyle(el).opacity;
+          return { box: sw.getBoundingClientRect().toJSON(), note: note.getBoundingClientRect().left, seen };
+        });
+      const rest = await at();
+      // the leaving slide, held at its middle (Continue adds the class, landing.js leaveTitle)
+      await page.evaluate(() => {
+        document.querySelector('#app .landing').classList.add('leaving');
+        for (const a of document.getAnimations()) {
+          a.pause();
+          a.currentTime = a.effect.getComputedTiming().duration / 2;
+        }
+      });
+      const mid = await at();
+      h.check(
+        Math.abs(mid.box.top - rest.box.top) < 2 && Math.abs(mid.box.right - rest.box.right) < 2,
+        `the switch stays in the window’s top right corner (${JSON.stringify(rest.box)} → ${JSON.stringify(mid.box)})`,
+      );
+      h.check(mid.seen < 0.95, `and fades with the title (${mid.seen.toFixed(2)})`);
+      h.check(mid.note < rest.note - 4, `the footer’s note still slides out (${rest.note} → ${mid.note})`);
     },
   },
 ];
