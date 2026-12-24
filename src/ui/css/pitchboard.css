@@ -1,0 +1,388 @@
+/* Another sport's Roster as a formation board (src/ui/views/pitchBoard.js; soccer asks for it with
+   `roster.view: 'pitch'`): the starting eleven on a pitch, the bench, and whoever the eleven was picked without. The
+   row above it (the count, the rating meter, the tools) is the depth chart's own (sportpages.css .dc, roster.css
+   .ct-head). Every colour is a theme token; the pitch is the good tone's soft plate with the page's ink for its
+   lines, so it follows the light theme and high contrast as the 2D match view does (field2d.css).
+
+   One layout, chosen by the board's own width in its own ems (which grow with the text size), never by the window:
+   wide, the pitch lies on its side with every place at its formation's own spot and the bench beside it; narrower
+   (a phone, or a laptop at a large text size), the pitch stands up as four rows, the forwards at the top and the
+   keeper at the foot, each row wrapping if it must, so a name is never cut or drawn over another.
+
+   A player is one button, .pt-p: his portrait with his number and the captain's C on it, his surname, the place's
+   role and his overall in its tier's colour (theme.css [data-tier]: --tier-c), and his energy or why he cannot play.
+   Nothing here moves on its own. */
+.pt {
+  --pt-turf: var(--good-soft);
+  --pt-mark: color-mix(in srgb, var(--ink) 38%, transparent);
+  --pt-chip: 5em;
+  container: pt / inline-size;
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+.pt .pt-short {
+  margin: 0;
+}
+.pt-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+/* ---- The eleven: its heading, the formation's name, the pitch ---- */
+.pt-eleven {
+  min-width: 0;
+  padding: 10px 8px 8px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--sec-team-text);
+  background: var(--panel);
+}
+.pt-eleven-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 0 6px 8px;
+}
+.pt .pt-eleven-h > h2 {
+  margin: 0;
+  color: var(--ink);
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.pt-form {
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.pt-form > .pt-shape {
+  margin-inline-start: 4px;
+  color: var(--sec-team-text);
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+/* The pitch standing up: the lines from the forwards down to the keeper, with the penalty area round the keeper and
+   half of the centre circle at the top edge. */
+.pt-pitch {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 16px;
+  padding: 18px 6px 14px;
+  overflow: hidden;
+  border: 2px solid var(--pt-mark);
+  background: var(--pt-turf);
+}
+.pt-pitch::before,
+.pt-pitch::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  border: 2px solid var(--pt-mark);
+  transform: translateX(-50%);
+}
+.pt-pitch::before {
+  bottom: -2px;
+  width: min(72%, 22em);
+  height: 7.5em;
+}
+.pt-pitch::after {
+  top: -3.6em;
+  width: 7.2em;
+  height: 7.2em;
+  border-radius: 50%;
+}
+.pt-marks {
+  display: none;
+}
+.pt-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  gap: 10px 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pt-slot {
+  order: var(--y);
+  display: grid;
+  min-width: 0;
+}
+
+/* ---- A player on the board ---- */
+.pt-p {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: var(--pt-chip);
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 5px 5px 6px;
+  border: 1px solid var(--line-2);
+  border-top: 3px solid var(--tier-c);
+  border-radius: 0;
+  background: var(--pc-plate);
+  color: var(--ink);
+  text-align: center;
+}
+@media (hover: hover) {
+  .pt-p:hover:not(:disabled) {
+    background: var(--panel-3);
+    filter: none;
+  }
+}
+.pt-face {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+.pt-port {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--pc-face-2);
+}
+.pt-port > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pt-num,
+.pt-cap {
+  position: absolute;
+  min-width: 1.5em;
+  padding: 1px 3px;
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.15 var(--display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.pt-num {
+  bottom: -3px;
+  inset-inline-start: -9px;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+  color: var(--ink);
+}
+.pt-cap {
+  top: -3px;
+  inset-inline-end: -9px;
+  background: var(--sec-team);
+  color: var(--sec-team-ink);
+}
+.pt-who {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+}
+.pt-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.pt-line2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 5px;
+}
+.pt-role {
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.06em;
+}
+/* a starter filling in away from his own position: that position, in a dashed box */
+.pt-away {
+  padding: 0 4px;
+  border: 1px dashed var(--ink-2);
+  color: var(--ink);
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--display);
+  letter-spacing: 0.04em;
+}
+.pt-ovr {
+  color: var(--tier-c);
+  font: italic 800 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.pt-trend {
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-style: normal;
+}
+.pt-trend.up {
+  color: var(--art-up);
+}
+.pt-trend.down {
+  color: var(--art-down);
+}
+.pt-energy {
+  display: block;
+  width: 44px;
+  height: 4px;
+  overflow: hidden;
+  background: var(--panel-3);
+}
+.pt-energy > s {
+  display: block;
+  height: 100%;
+  background: var(--pc-energy);
+  transform: scaleX(var(--v));
+  transform-origin: 0 50%;
+}
+.pt-warn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--bad);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.pt-warn > svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+/* a player who cannot play: a dashed edge and his reason in words, never the colour alone */
+.pt-p.pt-out {
+  border-style: dashed;
+  border-top-style: solid;
+}
+.pt-out .pt-name,
+.pt-out .pt-ovr {
+  color: var(--ink-2);
+}
+/* a place nobody stands in: its role in a dashed box */
+.pt-none {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: var(--pt-chip);
+  min-height: 72px;
+  border: 2px dashed var(--line-2);
+  background: var(--panel);
+  color: var(--ink-2);
+  font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.06em;
+}
+
+/* ---- Beside the pitch: the bench, then everyone the eleven was picked without ---- */
+.pt-side {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.pt-side:empty {
+  display: none;
+}
+.pt-list {
+  padding: 10px 10px 12px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--sec-season-text);
+  background: var(--panel);
+}
+.pt-list + .pt-list {
+  border-top-color: var(--line-2);
+}
+.pt .pt-list > h2 {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.pt-n {
+  margin-inline-start: 4px;
+  color: var(--ink-3);
+}
+.pt-list > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--pt-chip)), 1fr));
+  gap: 10px 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pt-list > ul > li {
+  display: grid;
+  min-width: 0;
+}
+.pt-list .pt-p {
+  width: auto;
+  min-width: 0;
+}
+
+/* ---- Wide: the pitch on its side, every place at its formation's own spot, the bench beside it ---- */
+@container pt (min-width: 64em) {
+  .pt {
+    --pt-chip: 6.2em;
+  }
+  .pt-board {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 21em);
+  }
+  .pt-eleven {
+    padding: 10px 14px 14px;
+  }
+  .pt-eleven-h {
+    padding-inline: 2px;
+  }
+  .pt-pitch {
+    display: block;
+    aspect-ratio: 105 / 68;
+    padding: 0;
+    border: 0;
+  }
+  .pt-pitch::before,
+  .pt-pitch::after {
+    content: none;
+  }
+  .pt-marks {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--pt-mark);
+    stroke-width: 2;
+  }
+  .pt-marks > * {
+    vector-effect: non-scaling-stroke;
+  }
+  .pt-marks > .pt-spot {
+    fill: var(--pt-mark);
+    stroke: none;
+  }
+  /* the formation's own frame (x from the own goal line, y from the left touchline) across the pitch's length and
+     width, kept clear of its edges by half a player's plate */
+  .pt-slot {
+    position: absolute;
+    top: calc(6% + var(--y) * 0.88%);
+    left: calc(6% + var(--x) * 1.13%);
+    transform: translate(-50%, -50%);
+  }
+  .pt-list > ul {
+    grid-template-columns: repeat(auto-fill, minmax(5.6em, 1fr));
+  }
+}

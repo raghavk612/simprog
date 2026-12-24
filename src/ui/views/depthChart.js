@@ -93,7 +93,7 @@ export function chartTools(s, entry) {
     bestOff: s.finished ? t('prep.seasonOver') : s.match ? t('notify.finishFirst') : '',
   };
 }
-function headHtml(s, entry, tools) {
+export function headHtml(s, entry, tools) {
   const count = t('sportScreens.spots', {
     n: formatNumber(s.players.length),
     max: formatNumber(E.rosterMax(s)),

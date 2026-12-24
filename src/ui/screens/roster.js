@@ -26,8 +26,9 @@ import { lastName } from '../views/playerCard.js';
 import { profileHtml, arcWords, NAME_MAX } from '../views/profile.js';
 import { tierChipHtml, trendHtml, rateClass } from '../views/tier.js';
 import { weekTrend } from '../../tiers.js';
-import { otherSport, nameKey } from '../../sports/screens.js';
+import { otherSport, nameKey, tableKey } from '../../sports/screens.js';
 import { depthChartHtml, chartOrder } from '../views/depthChart.js';
+import { pitchBoardHtml } from '../views/pitchBoard.js';
 import { statsTableHtml } from '../views/sportStats.js';
 import {
   MOTION_MS,
@@ -163,14 +164,15 @@ function statsTools() {
     </div>
     ${issuesNotice()}`;
 }
-// Another sport's Roster (src/sports/screens.js): its depth chart (views/depthChart.js), or with Full stats its own
-// stat sheet (views/sportStats.js). Nothing is dragged: a player's button opens his profile, and "Set my best depth
-// chart" asks the sport to draw the chart again.
+// Another sport's Roster (src/sports/screens.js): its depth chart (views/depthChart.js) or, where the sport asks for
+// it (`roster.view: 'pitch'`), its eleven on a pitch (views/pitchBoard.js); or with Full stats its own stat sheet
+// (views/sportStats.js). Nothing is dragged: a player's button opens his profile, and "Set my best depth chart" asks
+// the sport to draw the chart again.
 function sportRoster(sport) {
   if (!rosterFull)
     return html`
       ${header(t('nav.roster'), t('sportScreens.rosterLead'))}
-      ${depthChartHtml(state, sport, { avatar })}`;
+      ${sport.roster.view === 'pitch' ? pitchBoardHtml(state, sport, { avatar }) : depthChartHtml(state, sport, { avatar })}`;
   const spots = t('sportScreens.spots', {
     n: formatNumber(state.players.length),
     max: formatNumber(E.rosterMax(state)),
@@ -185,7 +187,7 @@ function sportRoster(sport) {
       captain: capBadge,
       sort: sorts.stats,
       team: tu('rv.team', { team: esc(teamLabel()) }),
-      record: tu('sportScreens.record', {
+      record: tu(tableKey(sport, 'record', 'sportScreens.record'), {
         w: formatNumber(state.wins),
         l: formatNumber(state.losses),
         t: formatNumber(state.ties || 0),
@@ -200,7 +202,7 @@ function sportRoster(sport) {
 export function setBestChart(sport) {
   if (!sport.roster.setBest(state)) {
     notify(t(nameKey(sport, 'chart', 'stands')));
-    playOnce(app.querySelector('.dc-units-grid'), 'shake');
+    playOnce(app.querySelector('.dc-units-grid, .pt-board'), 'shake');
     return false;
   }
   notify(t(nameKey(sport, 'chart', 'set')), { type: 'success' });

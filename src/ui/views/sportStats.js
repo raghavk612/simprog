@@ -100,14 +100,16 @@ export function statsTableHtml(s, entry, ctx) {
 
 // ---- The season leaders (the Standings page) ----
 
-/** The leaders as the Standings page's cards: { cards: [{ stat, label, value, player }] }, `player` null while nobody
-    has that figure. */
+/** The leaders as the Standings page's cards: { cards: [{ stat, label, value, text, player }] }, `player` null while
+    nobody has that figure; `text` is the figure as the sport writes it where it is not simply the number (soccer's
+    average rating, to one decimal), else null. */
 export function sportLeadersModel(s, entry) {
   return {
     cards: entry.stats.leaders(s).map(l => ({
       stat: l.stat,
       label: t(nameKey(entry, 'leader', l.stat)),
       value: l.value,
+      text: l.text ?? null,
       player: l.id === null ? null : (s.players.find(p => p.id === l.id) ?? null),
     })),
   };
@@ -121,7 +123,7 @@ function leaderHtml(card, ctx) {
           <b class="ld-val" aria-hidden="true">${NONE}</b>
         </div>
       </li>`;
-  const value = formatNumber(card.value);
+  const value = esc(card.text ?? formatNumber(card.value));
   return html`
     <li>
       <button class="ld-card" data-action="player" data-id="${esc(card.player.id)}" data-stat="${esc(card.stat)}">

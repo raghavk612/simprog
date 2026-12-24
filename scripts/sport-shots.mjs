@@ -1,9 +1,10 @@
-// Screenshots of another sport's coaching pages, to look at (docs/multisport/screens.md): the Roster's depth chart,
-// Full stats, Standings, Prep, Home, Overview, Tryouts and a player's profile, in the dark and the light theme at a
-// laptop's size and on a phone.
+// Screenshots of another sport's coaching pages, to look at (docs/multisport/screens.md): the Roster's depth chart
+// (soccer's pitch board), Full stats, Standings, Prep, Home, Overview, Tryouts and a player's profile, in the dark and
+// the light theme at a laptop's size and on a phone.
 //
 //   node scripts/sport-shots.mjs --out=ui-shots/sport            # football's mid-season save
 //   node scripts/sport-shots.mjs --out=… --save=new --only=roster # one save (new, mid, finished, live), one page
+//   node scripts/sport-shots.mjs --sport=soccer --out=…           # soccer's: files named soccer-screens-<page>-…
 //
 // It starts its own Vite server and builds its saves from the season layer (scripts/fixtures.mjs), as ui-check does,
 // and drives the installed Google Chrome through playwright-core.
@@ -19,7 +20,9 @@ const root = new URL('..', import.meta.url).pathname,
   sport = flag('sport', SPORT_SAVES[0]),
   saveName = flag('save', 'mid'),
   only = flag('only', ''),
-  out = flag('out', `${root}ui-shots/sport`);
+  out = flag('out', `${root}ui-shots/sport`),
+  // football's files are screens-<page>-<run>.png, as they were; any other sport's carry its name first
+  prefix = sport === SPORT_SAVES[0] ? 'screens' : `${sport}-screens`;
 const RUNS = [
   { name: '1366-dark', size: [1366, 768], settings: {} },
   { name: '1366-light', size: [1366, 768], settings: { lightTheme: true } },
@@ -29,7 +32,7 @@ const RUNS = [
 const SHOTS = [
   { name: 'roster', view: 'roster' },
   { name: 'stats', view: 'roster', click: '[data-action="roster-full"]' },
-  { name: 'player', view: 'roster', click: '.dc-p', modal: true },
+  { name: 'player', view: 'roster', click: ':is(.dc-p, .pt-p)', modal: true },
   { name: 'standings', view: 'standings' },
   { name: 'prep', view: 'practice' },
   { name: 'hub', view: 'hub' },
@@ -81,7 +84,7 @@ for (const run of RUNS) {
       await page.click(`#app ${shot.click}`);
       await page.waitForTimeout(350);
     }
-    await page.screenshot({ path: `${out}/screens-${shot.name}-${run.name}.png`, fullPage: !shot.modal });
+    await page.screenshot({ path: `${out}/${prefix}-${shot.name}-${run.name}.png`, fullPage: !shot.modal });
     if (shot.modal) {
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => !document.querySelector('#modal[open]'));

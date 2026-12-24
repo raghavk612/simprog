@@ -40,6 +40,7 @@ import './ui/css/sport.compact.css';
 import './ui/css/sportpages.css';
 import './ui/css/sportpages.full.css';
 import './ui/css/sportpages.compact.css';
+import './ui/css/pitchboard.css';
 import './ui/css/picker.css';
 import './ui/css/picker.full.css';
 import './ui/css/picker.compact.css';
