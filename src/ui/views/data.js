@@ -8,7 +8,8 @@
 //   the team tabs      one segmented row (views/picker.js), each team with its record, the coached one marked.
 //   the season         every game of the open team once: Upcoming in schedule order with the next game first, then
 //                      the past games whose score is not published yet, then Final from the latest back. W, L and T
-//                      are letters with their word; the winner's score is bold.
+//                      are letters with their word (D, a draw, where the sport's table counts points: soccer's); the
+//                      winner's score is bold.
 //   the roster         the published roster; a jersey number the game assigned wears a dashed badge and an asterisk,
 //                      which the note under the table explains. Opponents' rosters say real or fictional, each one.
 //
@@ -17,7 +18,9 @@
 // game of the schedule has a final; otherwise it was played, or should have been, and the page says "Score not
 // published yet" in the dashed outline that marks what KingCo has not published. Nothing is ever shown as next or
 // upcoming that the calendar or the snapshot itself says is past. `today` is a parameter (a Date), so the model is
-// pure: the screen passes the local date, the tests their own.
+// pure: the screen passes the local date, the tests their own. `sport` is the save's sport where it is not basketball
+// (src/sports/screens.js otherSport): a sport whose table counts points writes a record W–D–L and a level game as a
+// draw, as its other pages do; every other sport's page is basketball's.
 import { t, formatDate, formatDay, formatDateTime, formatNumber } from '../../i18n/index.js';
 import { tv } from '../../narrative.js';
 import { crestText, opponentLogo } from '../../logos.js';
@@ -26,6 +29,7 @@ import { esc, html } from '../html.js';
 import { crestHtml } from './crest.js';
 import { segmentedHtml } from './picker.js';
 import { CHECK } from './buyPlate.js';
+import { levelWords } from '../../sports/screens.js';
 
 export const TEAM_PICKER = 'data-team'; // the tabs' picker id: its `change` opens a team (actions.js onChange)
 const SEPARATOR = ' · ';
@@ -70,9 +74,11 @@ export function teamRecord(games = []) {
     ties = finals.filter(tied).length;
   return { wins, losses: finals.length - wins - ties, ties };
 }
-// "6–3", or "6–3–1" once the team has a tie.
-export const recordText = r =>
-  [r.wins, r.losses, ...(r.ties ? [r.ties] : [])].map(n => formatNumber(n)).join('–');
+// "6–3", or "6–3–1" once the team has a tie; "6–1–3" (wins, draws, losses) for a sport whose table counts points.
+export function recordText(r, sport = null) {
+  const parts = sport?.table ? [r.wins, r.ties, r.losses] : [r.wins, r.losses, ...(r.ties ? [r.ties] : [])];
+  return parts.map(n => formatNumber(n)).join('–');
+}
 // The season as the list shows it: what is to come in schedule order (so the next game leads), then the past games
 // without a published score and the finals, each from the latest back. Every game is in exactly one group.
 export function seasonGroups(games = [], today) {
@@ -86,14 +92,20 @@ export function seasonGroups(games = [], today) {
 const joined = parts => parts.filter(Boolean).map(esc).join(SEPARATOR);
 const opponentCrest = name => crestHtml('dk', { logo: opponentLogo(name), letters: crestText(name) });
 // W, L or T on a chip, with the word for a screen reader: the letter and the word carry it, never the colour alone.
+// A level game is a draw (D) where the sport's table counts points.
 const OUTCOMES = {
   w: ['journal.col.w', 'result.win'],
   l: ['journal.col.l', 'result.loss'],
   t: ['data.tieShort', 'data.tie'],
 };
 const outcome = g => (tied(g) ? 't' : won(g) ? 'w' : 'l');
-const chipHtml = g => {
-  const [letter, word] = OUTCOMES[outcome(g)];
+function outcomeWords(g, sport) {
+  if (!sport?.table || !tied(g)) return OUTCOMES[outcome(g)];
+  const level = levelWords(sport);
+  return [level.letter, level.word];
+}
+const chipHtml = (g, sport) => {
+  const [letter, word] = outcomeWords(g, sport);
   return `<span class="dk-chip dk-${outcome(g)} sn-i"><span aria-hidden="true">${t(letter)}</span><span class="sr-only">${t(word)}</span></span>`;
 };
 // "61–50", the Kangs' score first and the winner's bold (neither in a tie).
@@ -111,17 +123,17 @@ const place = g => t(g.home ? 'game.homeGame' : 'game.awayGame');
 
 const HERO_TITLES = { next: 'bracket.status.next', last: 'rail.last', unpublished: 'data.latest' };
 // The plate's right side: the next game's date and time, a result's letter and score, or the "not published" tag.
-function heroWhen({ kind, game: g }) {
+function heroWhen({ kind, game: g }, sport) {
   const date = esc(formatDate(g.date));
   if (kind === 'next')
     return `<b class="dk-hero-date sn-i">${date}</b>${g.time ? ` <span>${esc(g.time)}</span>` : ''}`;
   const result =
     kind === 'last'
-      ? `<span class="dk-hero-res">${chipHtml(g)} <span class="dk-hero-score sn-i">${scoreHtml(g)}</span></span>`
+      ? `<span class="dk-hero-res">${chipHtml(g, sport)} <span class="dk-hero-score sn-i">${scoreHtml(g)}</span></span>`
       : unpublishedHtml();
   return `${result} <span>${date}</span>`;
 }
-function heroBody(choice, kangsLogo) {
+function heroBody(choice, kangsLogo, sport) {
   const g = choice.game;
   return html`
     <div class="dk-match">
@@ -131,16 +143,16 @@ function heroBody(choice, kangsLogo) {
       <p class="dk-hero-who">
         <b class="dk-hero-opp sn-i">${esc(g.opponent)}</b> <span>${joined([g.venue, place(g), tv(g.type)])}</span>
       </p>
-      <p class="dk-hero-when">${heroWhen(choice)}</p>
+      <p class="dk-hero-when">${heroWhen(choice, sport)}</p>
     </div>`;
 }
-function heroHtml({ games, team, kangsLogo, today }) {
+function heroHtml({ games, team, kangsLogo, today, sport }) {
   const choice = heroChoice(games, today);
   return html`
     <section class="card dk-hero${choice ? ` dk-hero-${choice.kind}` : ''}" aria-labelledby="dk-hero-h">
       <p class="eyebrow">${esc(team)}${SEPARATOR}${t('data.yours')}</p>
       <h2 id="dk-hero-h">${t(HERO_TITLES[choice?.kind ?? 'next'])}</h2>
-      ${choice ? heroBody(choice, kangsLogo) : `<p class="dk-none">${t('data.noGames')}</p>`}
+      ${choice ? heroBody(choice, kangsLogo, sport) : `<p class="dk-none">${t('data.noGames')}</p>`}
     </section>`;
 }
 
@@ -180,7 +192,7 @@ const sourceHtml = data => html`
 
 // ---- The team tabs ----
 
-const tabsHtml = ({ data, pick, coached, teamName }) =>
+const tabsHtml = ({ data, pick, coached, teamName, sport }) =>
   segmentedHtml({
     id: TEAM_PICKER,
     label: t('nav.groups.team'),
@@ -188,7 +200,7 @@ const tabsHtml = ({ data, pick, coached, teamName }) =>
     cls: 'dk-tabs',
     options: Object.entries(data.levels).map(([key, lv]) => ({
       value: key,
-      label: `${teamName(key)} ${recordText(teamRecord(lv.games))}`,
+      label: `${teamName(key)} ${recordText(teamRecord(lv.games), sport)}`,
     })),
     // the mark is drawn from the attribute (css/data.css), so it is part of the plate's name and of no other's
     optionAttrs: o => (o.value === coached ? `data-yours="${esc(t('data.yours'))}"` : ''),
@@ -197,12 +209,12 @@ const tabsHtml = ({ data, pick, coached, teamName }) =>
 // ---- The season ----
 
 // A row's right side by its state: the letter and the score, the "not published" tag, or the next game's flag.
-function resultHtml(g, state, next) {
-  if (state === 'final') return `${chipHtml(g)} <span class="dk-score">${scoreHtml(g)}</span>`;
+function resultHtml(g, state, next, sport) {
+  if (state === 'final') return `${chipHtml(g, sport)} <span class="dk-score">${scoreHtml(g)}</span>`;
   if (state === 'unpublished') return unpublishedHtml();
   return next ? `<span class="dk-flag sn-l">${t('bracket.status.next')}</span>` : '';
 }
-function gameHtml(g, state, next) {
+function gameHtml(g, state, next, sport) {
   return html`
     <li class="dk-game dk-${state}${next ? ' dk-next' : ''}" data-state="${state}">
       <span class="dk-date"><b class="sn-i">${esc(formatDay(g.date))}</b>${state === 'upcoming' && g.time ? ` <small>${esc(g.time)}</small>` : ''}</span>
@@ -210,26 +222,26 @@ function gameHtml(g, state, next) {
       <span class="dk-who">
         <span class="dk-opp"><span class="dk-va">${versus(g)}</span> <b>${esc(g.opponent)}</b></span> <small>${joined([g.venue, tv(g.type)])}</small>
       </span>
-      <span class="dk-res">${resultHtml(g, state, next)}</span>
+      <span class="dk-res">${resultHtml(g, state, next, sport)}</span>
     </li>`;
 }
 // A group: its name and how many, then its rows, or a line that says it is empty.
-const groupHtml = (state, title, games, none) => html`
+const groupHtml = (state, title, games, none, sport) => html`
   <h3 class="dk-group sn-l">${title} <span class="dk-count">${formatNumber(games.length)}</span></h3>
   ${
     games.length
-      ? `<ol class="dk-games">${games.map((g, i) => gameHtml(g, state, state === 'upcoming' && i === 0)).join('')}</ol>`
+      ? `<ol class="dk-games">${games.map((g, i) => gameHtml(g, state, state === 'upcoming' && i === 0, sport)).join('')}</ol>`
       : `<p class="dk-none">${none}</p>`
   }`;
-function seasonHtml({ lv, team, season, today }) {
+function seasonHtml({ lv, team, season, today, sport }) {
   const groups = seasonGroups(lv.games, today);
   return html`
     <section class="card dk-season" aria-labelledby="dk-season-h">
       <p class="eyebrow">${esc(season)}${SEPARATOR}${esc(team)}</p>
       <h2 id="dk-season-h">${t('nav.groups.season')}</h2>
-      ${groupHtml('upcoming', t('data.upcoming'), groups.upcoming, t('data.noUpcoming'))}
-      ${groups.unpublished.length ? groupHtml('unpublished', t('data.unpublished'), groups.unpublished, '') : ''}
-      ${groupHtml('final', t('data.final'), groups.final, t('data.noFinal'))}
+      ${groupHtml('upcoming', t('data.upcoming'), groups.upcoming, t('data.noUpcoming'), sport)}
+      ${groups.unpublished.length ? groupHtml('unpublished', t('data.unpublished'), groups.unpublished, '', sport) : ''}
+      ${groupHtml('final', t('data.final'), groups.final, t('data.noFinal'), sport)}
     </section>`;
 }
 
@@ -310,7 +322,8 @@ function opponentsHtml({ lv, team }) {
 
 // `data` is the snapshot, `today` the local date (a Date: what is past is decided against it), `pick` the team whose tab is open, `coached` the team this difficulty coaches, `kangsLogo`
 // the Kangs' mark, `sort` the roster's sort (store.js sorts.data), `teamName(key)` a team's name, and `ownId(name)` the
-// id of the coached roster's player with that published name (or null), whose name then opens his profile.
+// id of the coached roster's player with that published name (or null), whose name then opens his profile, and `sport`
+// the save's sport where it is not basketball (otherSport), else null.
 export function dataHtml({
   data,
   today,
@@ -320,6 +333,7 @@ export function dataHtml({
   sort = null,
   teamName = key => t(`team.${key}`),
   ownId = () => null,
+  sport = null,
 }) {
   const lv = data.levels[pick],
     team = teamName(pick),
@@ -327,12 +341,12 @@ export function dataHtml({
   return html`
     <div class="dk">
       <div class="dk-top">
-        ${heroHtml({ games: data.levels[coached]?.games, team: teamName(coached), kangsLogo, today })}
+        ${heroHtml({ games: data.levels[coached]?.games, team: teamName(coached), kangsLogo, today, sport })}
         ${sourceHtml(data)}
       </div>
-      ${tabsHtml({ data, pick, coached, teamName })}
+      ${tabsHtml({ data, pick, coached, teamName, sport })}
       <div class="dk-cols">
-        ${seasonHtml({ lv, team, season: data.season, today })}
+        ${seasonHtml({ lv, team, season: data.season, today, sport })}
         <div class="dk-side">
           ${rosterHtml({ lv, team, season: data.season, sort, ownId: ours })}
           ${opponentsHtml({ lv, team })}

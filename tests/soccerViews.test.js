@@ -4,6 +4,7 @@
 // football's pages are tests/sportViews.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { sportById } from '../src/sports/index.js';
 import '../src/sports/register.js';
@@ -29,6 +30,11 @@ import { sportArt } from '../src/ui/views/sportArt.js';
 import { tickerModel } from '../src/ui/views/ticker.js';
 import { scoreValues } from '../src/ui/navMotion.js';
 import { recordText, recordParams } from '../src/ui/record.js';
+import {
+  dataHtml,
+  teamRecord as dataTeamRecord,
+  recordText as dataRecordText,
+} from '../src/ui/views/data.js';
 import { tableKey } from '../src/sports/screens.js';
 import { t } from '../src/i18n/index.js';
 import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
@@ -427,4 +433,34 @@ test('a past match’s dialog: a draw is called a draw, with soccer’s rows hea
     }).includes('Draw'),
     'football’s level game is still a tie',
   );
+});
+
+test('the Data page writes soccer’s real records W–D–L and a level game as a draw; football’s and basketball’s keep W–L–T', () => {
+  const snap = JSON.parse(fs.readFileSync(new URL('../public/data/soccer.json', import.meta.url), 'utf8')),
+    jv = dataTeamRecord(snap.levels.jv.games),
+    drawn = snap.levels.c.games.find(g => g.points !== null && g.points === g.against),
+    page = sport =>
+      dataHtml({
+        data: snap,
+        today: new Date(2027, 5, 1),
+        pick: 'c',
+        coached: 'c',
+        kangsLogo: '/k.png',
+        sport,
+      });
+  assert.ok(jv.ties > 0 && drawn, 'the snapshot has a drawn game to show');
+  assert.equal(dataRecordText(jv, entry), `${jv.wins}–${jv.ties}–${jv.losses}`);
+  assert.equal(dataRecordText({ ...jv, ties: 0 }, entry), `${jv.wins}–0–${jv.losses}`, 'W–D–L has its three');
+  const html = page(entry);
+  clean(html);
+  assert.ok(html.includes(`${dataRecordText(jv, entry)}`));
+  assert.match(
+    html,
+    /<span class="dk-chip dk-t sn-i"><span aria-hidden="true">D<\/span><span class="sr-only">Draw<\/span>/,
+  );
+  assert.ok(!/aria-hidden="true">T<\/span>|sr-only">Tie</.test(html), 'no T or Tie on soccer’s page');
+  // football and basketball: unchanged
+  assert.equal(dataRecordText(jv, sportById('football')), `${jv.wins}–${jv.losses}–${jv.ties}`);
+  assert.equal(page(sportById('football')), page(null));
+  assert.match(page(null), /aria-hidden="true">T<\/span><span class="sr-only">Tie<\/span>/);
 });

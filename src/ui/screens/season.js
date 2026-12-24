@@ -307,6 +307,7 @@ export function dataView() {
       teamName,
       // a name still on the coached roster opens that player's profile
       ownId: name => state.players.find(p => p.originalName === name)?.id ?? null,
+      sport: otherSport(state), // soccer's records read W–D–L and a level game is a draw
     })}`;
 }
 export function pickDataLevel(key) {
