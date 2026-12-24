@@ -2,9 +2,10 @@
 // so the interface can show exactly what a choice does. Chances are probabilities (0.04 = 4 percentage points);
 // multipliers are plain factors.
 //
-// The shape of the numbers follows the 2024 NFL season (57% of plays are dropbacks, 4.6 yards a carry, 65%
-// completions, 2.2% of passes intercepted, 6.9% of dropbacks sacked), moved to the high-school game: fewer and
-// shorter completions, more interceptions and fumbles, and much weaker kicking.
+// The shape of the numbers starts from the 2024 NFL season (57% of plays are dropbacks, 4.6 yards a carry, 65%
+// completions, 2.2% of passes intercepted, 6.9% of dropbacks sacked) and is moved to the high-school game: about
+// three runs in five, more rushing than passing touchdowns, half the passes complete at 6.3-6.8 yards an attempt,
+// more interceptions and fumbles, and much weaker kicking. tests/football.realism.test.js holds it there.
 
 /* A target of a pass: [offensive slot, share of the throws, the defensive slot that covers him]. Slots are the
    positions in players.js OFFENSE (1 RB, 2–4 WR, 5 TE) and DEFENSE (4–6 LB, 7–8 CB, 9–10 S). */
@@ -38,41 +39,41 @@ export const TACTICS = {
   offense: {
     balanced: {
       mix: {
-        runInside: 0.34,
-        runOutside: 0.21,
-        shortPass: 0.21,
-        deepPass: 0.07,
-        playAction: 0.11,
-        screen: 0.06,
+        runInside: 0.41,
+        runOutside: 0.27,
+        shortPass: 0.14,
+        deepPass: 0.05,
+        playAction: 0.08,
+        screen: 0.05,
       },
     },
     ground: {
       mix: {
-        runInside: 0.4,
-        runOutside: 0.24,
-        shortPass: 0.14,
-        deepPass: 0.05,
-        playAction: 0.12,
-        screen: 0.05,
+        runInside: 0.47,
+        runOutside: 0.29,
+        shortPass: 0.09,
+        deepPass: 0.04,
+        playAction: 0.08,
+        screen: 0.03,
       },
     },
     air: {
       mix: {
-        runInside: 0.15,
-        runOutside: 0.1,
-        shortPass: 0.38,
-        deepPass: 0.14,
-        playAction: 0.1,
-        screen: 0.13,
+        runInside: 0.25,
+        runOutside: 0.15,
+        shortPass: 0.29,
+        deepPass: 0.12,
+        playAction: 0.09,
+        screen: 0.1,
       },
     },
     vertical: {
       mix: {
-        runInside: 0.24,
-        runOutside: 0.14,
-        shortPass: 0.18,
-        deepPass: 0.22,
-        playAction: 0.17,
+        runInside: 0.31,
+        runOutside: 0.19,
+        shortPass: 0.13,
+        deepPass: 0.18,
+        playAction: 0.14,
         screen: 0.05,
       },
     },
@@ -82,47 +83,47 @@ export const TACTICS = {
      completion chance, `air` the yards the ball travels, `yac` the average after the catch, `sack` and `int` the
      chance of each (int: of an incompletion). `oob` is the chance the play ends out of bounds (the clock stops). */
   plays: {
-    runInside: { type: 'run', base: 0.59, mean: 4, big: 0.07, stuff: 0, fumble: 0.011, oob: 0.03 },
-    runOutside: { type: 'run', base: 0.53, mean: 4.8, big: 0.12, stuff: -1, fumble: 0.012, oob: 0.2 },
+    runInside: { type: 'run', base: 0.61, mean: 4.4, big: 0.08, stuff: 0, fumble: 0.011, oob: 0.03 },
+    runOutside: { type: 'run', base: 0.55, mean: 5.2, big: 0.135, stuff: -1, fumble: 0.012, oob: 0.2 },
     shortPass: {
       type: 'pass',
-      base: 0.68,
+      base: 0.6,
       air: [2, 8],
       yac: 4.5,
       big: 0.06,
       sack: 0.055,
-      int: 0.075,
+      int: 0.07,
       fumble: 0.007,
       oob: 0.16,
       targets: SHORT,
     },
     deepPass: {
       type: 'pass',
-      base: 0.35,
+      base: 0.3,
       air: [16, 34],
       yac: 6,
       big: 0.12,
       sack: 0.085,
-      int: 0.12,
+      int: 0.11,
       fumble: 0.005,
       oob: 0.14,
       targets: DEEP,
     },
     playAction: {
       type: 'pass',
-      base: 0.55,
+      base: 0.48,
       air: [8, 18],
       yac: 5,
       big: 0.09,
       sack: 0.075,
-      int: 0.09,
+      int: 0.085,
       fumble: 0.006,
       oob: 0.12,
       targets: PLAY_ACTION,
     },
     screen: {
       type: 'pass',
-      base: 0.76,
+      base: 0.7,
       air: [-4, 1],
       yac: 7,
       big: 0.09,
@@ -201,7 +202,7 @@ export const TACTICS = {
 
 /* What the situation does to the plan: each family's share is multiplied by every row that applies. */
 export const SITUATION = {
-  long: { runInside: 0.25, runOutside: 0.25, shortPass: 1.3, deepPass: 1.4, playAction: 0.6, screen: 1.3 }, // 3rd or 4th and 7+
+  long: { runInside: 0.15, runOutside: 0.15, shortPass: 1.3, deepPass: 1.4, playAction: 0.6, screen: 1.3 }, // 3rd or 4th and 7+
   short: { runInside: 2.2, runOutside: 1.2, shortPass: 0.8, deepPass: 0.4, playAction: 1.2, screen: 0.5 }, // 3rd or 4th and 1–2
   secondLong: { runInside: 0.8, runOutside: 0.8, shortPass: 1.2, deepPass: 1.2, playAction: 1, screen: 1.2 }, // 2nd and 8+
   goal: { runInside: 1.8, runOutside: 1, shortPass: 1, deepPass: 0, playAction: 1.2, screen: 0.5 }, // 5 yards or fewer to score

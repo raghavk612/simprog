@@ -24,13 +24,16 @@ test('2,000 games between equal teams: 22.5 points a team and 132 snaps a game (
     team = { rushAtt: 0, rushYds: 0, passAtt: 0, passCmp: 0, passYds: 0, interceptions: 0, sacked: 0 },
     more = { turnovers: 0, punts: 0, thirdAtt: 0, thirdConv: 0, firstDowns: 0, fga: 0, fgm: 0 },
     buckets = new Map(),
-    picks = { all: 0, six: 0 };
+    picks = { all: 0, six: 0 },
+    tds = { rush: 0, pass: 0 };
   for (let seed = 1; seed <= N; seed++) {
     const m = game(seed),
       r = F.result(m),
       margin = r.home - r.away;
     for (const e of m.events)
       if (e.kind === 'int') [picks.all, picks.six] = [picks.all + 1, picks.six + !!e.scored];
+    for (const p of Object.values(r.stats.players))
+      [tds.rush, tds.pass] = [tds.rush + (p.rushTd ?? 0), tds.pass + (p.passTd ?? 0)];
     sum.points += r.home + r.away;
     sum.snaps += m.events.filter(e => e.down).length;
     sum.margin += margin;
@@ -55,6 +58,8 @@ test('2,000 games between equal teams: 22.5 points a team and 132 snaps a game (
   t.diagnostic(
     `points/team ${points.toFixed(1)}, snaps ${snaps.toFixed(1)}, margin sd ${sd.toFixed(1)}, overtime ${pct(sum.overtime / N)}, ` +
       `${(team.rushYds / team.rushAtt).toFixed(2)} yd/carry, ${pct(team.passCmp / team.passAtt)} completions, ` +
+      `${(team.passYds / team.passAtt).toFixed(2)} yd/attempt, ${pct((team.passAtt + team.sacked) / plays)} dropbacks, ` +
+      `touchdowns ${tds.rush} rushing v ${tds.pass} passing, ` +
       `${per(more.turnovers).toFixed(2)} turnovers/team, 3rd down ${pct(more.thirdConv / more.thirdAtt)}, ` +
       `pick-six ${pct(picks.six / picks.all)} of ${picks.all} interceptions`,
   );
@@ -63,11 +68,14 @@ test('2,000 games between equal teams: 22.5 points a team and 132 snaps a game (
   within(sum.home / N, 0.46, 0.54, 'home wins (no side is favoured)');
   within(sum.overtime / N, 0.01, 0.09, 'games that go to overtime');
   within(team.rushYds / team.rushAtt, 3.8, 5.4, 'yards per carry');
-  within(team.passCmp / team.passAtt, 0.5, 0.66, 'completion rate');
-  within(team.passYds / team.passAtt, 6, 8.6, 'yards per pass attempt');
+  // the high-school shape, not the NFL's (65% completions, 6.9 yards an attempt, 57% dropbacks): schools run about
+  // three plays in five, complete about half their passes and score more touchdowns on the ground than in the air
+  within(team.passCmp / team.passAtt, 0.5, 0.58, 'completion rate');
+  within(team.passYds / team.passAtt, 5.8, 7, 'yards per pass attempt');
   within(team.interceptions / team.passAtt, 0.02, 0.05, 'interceptions per attempt');
   within(team.sacked / (team.passAtt + team.sacked), 0.04, 0.09, 'sacks per dropback');
-  within((team.passAtt + team.sacked) / plays, 0.4, 0.6, 'share of plays that are dropbacks');
+  within((team.passAtt + team.sacked) / plays, 0.35, 0.47, 'share of plays that are dropbacks');
+  assert.ok(tds.rush >= tds.pass, `${tds.rush} rushing touchdowns, ${tds.pass} passing`);
   within(per(more.turnovers), 1, 2.4, 'turnovers per team');
   within(picks.six / picks.all, 0.04, 0.1, 'interceptions returned for a touchdown');
   within(per(more.punts), 3, 6, 'punts per team');
