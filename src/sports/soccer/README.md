@@ -39,7 +39,8 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
   (also `event.xg`; a free kick struck at goal is worth `SHOT.direct` times it, one swung in is a cross like a
   corner's), the factors are `soccer.why.finishing | pressure | tactics | fit | fatigue | morale | limit`, and
   they sum to `p` exactly.
-- **Whose ball next.** A phase leaves `m.next`: a restart or a set piece for a team; the keeper's team after a
+- **Whose ball next.** A phase leaves `m.next`: a restart or a set piece for a team (`put` says how a dead ball is put
+  into play: nobody fouls its taker, and nobody is offside from a throw-in or a goal kick); the keeper's team after a
   save he holds or a claim; `counter` for a ball won high; `won` for one won in the winner's own half (his team
   keeps it `MATCH.keep` of the time, else it is lost straight back there); `loose` for a clearance upfield or a
   blocked shot (the path's last point, `loose`), which the midfields contest where it dropped. An event's `from`
@@ -80,10 +81,13 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
 
 ## Measured (tests/soccer.realism.test.js, 2,000 seeded matches each)
 
-Equal teams: 1.46 goals and 11.9 shots a team (4.9 on target, 0.125 xG a shot), 25.4% drawn, 4.0 corners, 9.7 fouls,
-1.2 cautions and 0.05 players sent off a team, 0.36 penalties a match (78% scored), possession 5.0 points from 50%
-on average. Ten rating points better wins 59.0% and has 61% of the ball; fifteen below wins 12.2%. About 157 events
-a match. A kick from the mark is worth 55% to 88%: level teams score 74% of them, and the better of two teams
-twenty points apart wins the kicks two times in three. Against the AI neither a low line, nor every defensive
-choice at once, nor any width is a free win
-(tests/soccer.tactics.test.js).
+Equal teams: 1.39 goals and 11.6 shots a team (4.7 on target, 0.125 xG a shot), 25.5% drawn, 4.0 corners, 9.6 fouls,
+1.1 cautions and 0.05 players sent off a team, 0.40 penalties a match (76% scored), possession 4.4 points from 50%
+on average. Ten rating points better wins 56.5% and has 61% of the ball; fifteen below wins 12.2%. About 157 events
+a match. A kick from the mark is worth 55% to 88%: 73% of them go in, and the better of two teams twenty points apart
+wins the kicks two times in three. Level after 80 minutes of a playoff, the better team goes through 54%, 59% and 66%
+of the time at 4, 8 and 14 points better.
+
+Tactics (tests/soccer.tactics.test.js): against the AI every single setting is within about 3 points of win rate of
+the default, 3-5-2 excepted (+4.9 ± 1.7), and the best stacks a search of all 25,920 found gain about 2. A high press
+is a gamble: worth it for a team that is behind, free for a fit squad, dear for an unfit one over a whole match.

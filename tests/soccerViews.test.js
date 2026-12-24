@@ -480,7 +480,10 @@ test('the result’s “What changed” keeps the standings move after a season 
 });
 
 test('a leader nobody has yet says “nobody yet” once games are played, and waits for the first game before', () => {
-  const mid = sportLeadersHtml(sportLeadersModel(soccer.mid, entry), { avatar, team: 'JV' }),
+  // the season so far, with no clean sheet kept in it
+  const played = structuredClone(soccer.mid);
+  for (const p of played.players) delete p.stats.cleanSheets;
+  const mid = sportLeadersHtml(sportLeadersModel(played, entry), { avatar, team: 'JV' }),
     fresh = sportLeadersHtml(sportLeadersModel(soccer.new, entry), { avatar, team: 'JV' });
   assert.ok(soccer.mid.results.length > 0);
   assert.match(mid, /<span class="ld-stat">Clean sheets<\/span><span class="ld-wait">nobody yet<\/span>/);

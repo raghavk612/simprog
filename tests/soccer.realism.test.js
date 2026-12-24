@@ -19,7 +19,7 @@ const pct = (x, digits = 1) => `${(100 * x).toFixed(digits)}%`;
 const within = (value, lo, hi, what) =>
   assert.ok(value >= lo && value <= hi, `${what}: ${value.toFixed(3)} (wanted ${lo}–${hi})`);
 
-test('2,000 matches between equal teams: 1.46 goals and 11.9 shots a team, 25.4% drawn (wanted 1.1–1.9, 8–16 and 18–32%)', t => {
+test('2,000 matches between equal teams: 1.39 goals and 11.6 shots a team, 25.5% drawn (wanted 1.1–1.9, 8–16 and 18–32%)', t => {
   const N = 2000,
     sum = {
       goals: 0,
@@ -140,7 +140,7 @@ test('2,000 matches between equal teams: 1.46 goals and 11.9 shots a team, 25.4%
   }
 });
 
-test('a team rated 10 better wins 59.0% of 2,000 matches (wanted at least 55%)', t => {
+test('a team rated 10 better wins 56.5% of 2,000 matches (wanted at least 55%)', t => {
   const N = 1000;
   let wins = 0,
     draws = 0,
