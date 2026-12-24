@@ -11,6 +11,7 @@ import { ensureGoals } from '../goals.js';
 import { announceAch, notify } from './toast.js';
 import { nextSort, hasScore } from './lists.js';
 import { resetPerSeason } from './screenState.js';
+import '../sports/register.js'; // before `saveKey` below reads the current sport: a registered sport is a ready one
 import { currentSport, setCurrentSport } from '../sports/index.js';
 import { loadSeason, saveKeyOf, keepKits, takeKits } from '../sports/saves.js';
 

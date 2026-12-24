@@ -57,6 +57,9 @@ import { breakHint } from './views/goals.js';
 
 // A sport's own pages (src/sports register) come before the shared PAGES; basketball has none of its own.
 const sportPages = () => sportById(currentSport()).pages;
+// The season the title's gym is dressed from. Another sport's live match is not a basketball game (its `home` is not a
+// score), so the gym's board is given that season without it.
+const gymSeason = s => (s?.match && s.sport && s.sport !== 'basketball' ? { ...s, match: null } : s);
 
 const HOME = 'hub';
 const GROUPS = Object.keys(TAB_ICONS);
@@ -355,7 +358,7 @@ export function render() {
   const target = $('#arena');
   if (target) {
     arena.mount(target);
-    arena.update(view === 'landing' ? state || titlePreview() : state);
+    arena.update(view === 'landing' ? gymSeason(state) || titlePreview() : state);
   }
   // Home's panels and plate cover the gym, so it draws nothing there (arena.frame skips a hidden host); only Home's
   // arrival shows it, and arriveHome() (screens/hub.js) uncovers it for that.

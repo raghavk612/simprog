@@ -380,3 +380,26 @@ test('basketball’s lineup rules step aside for another sport, and only for ano
   E.autoLineup(b);
   assert.equal(b.players.filter(p => p.starter).length, 5);
 });
+
+test('every string the season layer and its game-day page name is in the locales', () => {
+  const flat = (o, at = '') =>
+      Object.entries(o).flatMap(([k, v]) => (typeof v === 'string' ? [`${at}${k}`] : flat(v, `${at}${k}.`))),
+    keys = new Set(flat(en)),
+    need = new Set(S.ROUND_IDS.map(id => `sportSeason.round.${id}`));
+  for (const file of ['../src/sports/season.js', '../src/sports/football/ui/placeholder.js'])
+    for (const m of fs
+      .readFileSync(new URL(file, import.meta.url), 'utf8')
+      .matchAll(/'(sportSeason\.[a-zA-Z0-9.]+)'/g))
+      need.add(m[1]);
+  assert.ok(need.size >= 14, `${need.size} keys`);
+  for (const key of need) assert.ok(keys.has(key), key);
+  const used = [...keys].filter(k => k.startsWith('sportSeason.'));
+  assert.deepEqual(
+    used.filter(k => !need.has(k)),
+    [],
+    'no string of the layer is left unused',
+  );
+  // the log lines a new sport writes are told in the reader's language (narrative.js logText reads log.<k>)
+  for (const k of ['kickoff', 'resultTie', 'result', 'budget', 'forfeit', 'injury', 'pressSkip'])
+    assert.equal(typeof en.log[k], 'string', `log.${k}`);
+});

@@ -377,7 +377,7 @@ export async function startSeason(form) {
     formOpen = false;
     difficulty = DEFAULT_DIFFICULTY;
     setState(
-      E.createGame(
+      sportById(currentSport()).createGame(
         data,
         f.get('coach'),
         code ? code.difficulty : f.get('difficulty'),
@@ -434,7 +434,9 @@ export async function enterSeason(fromTitle) {
   if (state?.pendingEvent) showEvent();
 }
 export function titlePreview(level = difficulty) {
-  return data && E.DIFFICULTIES[level] ? (previews[level] ??= E.createGame(data, 'Coach', level, 1)) : null;
+  return data && E.DIFFICULTIES[level]
+    ? (previews[level] ??= sportById(currentSport()).createGame(data, 'Coach', level, 1))
+    : null;
 }
 // New season data arrived: the previews are rebuilt from it when next needed.
 export function clearPreviews() {
