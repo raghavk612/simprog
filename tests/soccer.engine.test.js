@@ -82,6 +82,11 @@ test('createMatch: the match object, and clear errors for bad input', () => {
     'the defaults, the choices, and the tweaks in the table’s order',
   );
   assert.deepEqual([m.ai.home, m.ai.away], [false, true], 'a side without tactics is run by the AI');
+  // ids are keys of the box score: 7 and '7' are the same key, so they are the same id
+  const clash = teams(3);
+  clash.home.players[0].id = 7;
+  clash.away.players[0].id = '7';
+  assert.throws(() => S.createMatch({ ...clash, seed: 9 }), /unique/);
   assert.ok(S.TACTICS.formation[m.tactics.away.formation]);
   for (const side of ['home', 'away']) {
     assert.equal(onPitch(m, side).length, 11);
@@ -439,6 +444,30 @@ test('kicks from the mark are taken by the players on the pitch when overtime en
   assert.ok(count.shootouts >= 40 && count.short >= 3, JSON.stringify(count));
 });
 
+test('a weak squad is still a squad: at any rating the eleven plays in its own positions with a keeper in goal', () => {
+  for (const rating of [5, 20, 35, 50, 70, 95]) {
+    let slots = 0,
+      away = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const m = S.createMatch({
+          home: S.makeOpponent('Lake Washington', rating, seed),
+          away: S.makeOpponent('Juanita', rating, seed + 1000),
+          seed,
+        }),
+        shape = S.TACTICS.formation[m.tactics.home.formation].slots,
+        eleven = m.lineup.home.slots.map(i => m.teams.home.players[i]);
+      assert.equal(eleven[0].pos, 'GK', `rated ${rating}, seed ${seed}: ${eleven[0].pos} in goal`);
+      eleven.forEach((p, s) => {
+        slots++;
+        away += p.pos !== shape[s].role;
+      });
+    }
+    // measured over 200 squads: 10% at 5 (three points of noise are most of such a player), 4% at 20, under 2% from 35
+    const most = rating < 10 ? 0.15 : rating < 35 ? 0.07 : 0.03;
+    assert.ok(away / slots < most, `rated ${rating}: ${away} of ${slots} starters are out of position`);
+  }
+});
+
 /* ---- who takes a kick from the mark ---- */
 
 const posOf = (m, side, id) => m.teams[side].players.find(p => p.id === id).pos;
@@ -756,6 +785,168 @@ test('a second caution or a straight red: off, not replaced, and the ten close u
     assert.equal(r.stats.players[e.players[0]].red, 1);
   }
   assert.ok(offs >= 6, `${offs} players sent off`);
+});
+
+/* A match stopped in open play after `minute`, to send somebody off by hand (m.booking is the card to show). */
+const stoppedAt = (seed, minute, extra) => {
+  const m = match(seed, extra);
+  S.simTo(m, (x, e) => e.minute >= minute && !x.dead && !x.booking && !x.forced);
+  return m;
+};
+const sendOff = (m, side, index) => {
+  m.booking = { side, index, red: true };
+  const e = S.step(m);
+  assert.equal(e.card, 'red');
+  S.simTo(m, (_, x) => x.zone !== undefined); // the next phase of play: the changes of the stoppage are made
+  return e;
+};
+const gkRating = p =>
+  0.6 * p.attrs.goalkeeping + 0.15 * p.attrs.positioning + 0.15 * p.attrs.composure + 0.1 * p.attrs.aerial;
+
+test('the keeper sent off: the staff send the reserve keeper on for an outfield player; with none, the best hands go in goal', () => {
+  const conceded = { reserve: 0, standIn: 0 },
+    N = 60;
+  for (let seed = 1; seed <= N; seed++) {
+    // a bench with a keeper on it: he comes on, the team is ten, and the keeper sent off is not replaced in number
+    const m = stoppedAt(seed, 20),
+      keeper = m.lineup.home.slots[0],
+      card = sendOff(m, 'home', keeper),
+      P = m.teams.home.players,
+      now = P[m.lineup.home.slots[0]],
+      where = `seed ${seed}`;
+    assert.equal(now.pos, 'GK', `${where}: ${now.pos} ${now.name} stands in goal with a keeper on the bench`);
+    assert.equal(onPitch(m, 'home').length, 10, where);
+    const change = m.events.find(e => e.n > card.n && e.kind === 'sub' && e.side === 'home');
+    assert.deepEqual(change.players[0], now.id, `${where}: the change after the card brings the keeper on`);
+    assert.notEqual(P.find(p => p.id === change.players[1]).pos, 'GK', where);
+    const before = m.score.away;
+    S.simToEnd(m);
+    conceded.reserve += m.score.away - before;
+
+    // the same match with no keeper on the bench: the outfield player with the best hands stands in
+    const squads = teams(seed),
+      spare = squads.home.players.filter(p => p.pos === 'GK').slice(1);
+    squads.home.players = squads.home.players.filter(p => !spare.includes(p));
+    const m2 = S.createMatch({ ...squads, seed });
+    S.simTo(m2, (x, e) => e.minute >= 20 && !x.dead && !x.booking && !x.forced);
+    sendOff(m2, 'home', m2.lineup.home.slots[0]);
+    const P2 = m2.teams.home.players,
+      on = onPitch(m2, 'home').map(i => P2[i]),
+      standIn = P2[m2.lineup.home.slots[0]],
+      best = Math.max(...on.map(gkRating));
+    assert.notEqual(m2.lineup.home.slots[0], null, where);
+    assert.equal(on.length, 10, where);
+    assert.ok(
+      gkRating(standIn) > best - 1e-9,
+      `${where}: ${standIn.name} (${gkRating(standIn).toFixed(1)}) stands in, not the best hands (${best.toFixed(1)})`,
+    );
+    const before2 = m2.score.away;
+    S.simToEnd(m2);
+    conceded.standIn += m2.score.away - before2;
+  }
+  // an outfield player in goal lets in far more: measured 0.9 a match with the reserve on, 2.6 with a stand-in
+  assert.ok(
+    conceded.standIn > 1.8 * conceded.reserve,
+    `goals let in after the card over ${N} matches: ${JSON.stringify(conceded)}`,
+  );
+});
+
+test('the keeper sent off and the coach makes his own changes: a keeper he sends on goes in goal', () => {
+  const m = stoppedAt(4, 20, { tactics: { home: { subs: 'manual' } } }),
+    P = m.teams.home.players;
+  sendOff(m, 'home', m.lineup.home.slots[0]);
+  const standIn = P[m.lineup.home.slots[0]];
+  assert.notEqual(standIn.pos, 'GK', 'nobody changes a manual side for the coach');
+  const reserve = P.find((p, i) => p.pos === 'GK' && !m.lineup.home.off.includes(i)),
+    out = P[m.lineup.home.slots[9]];
+  S.substitute(m, 'home', out.id, reserve.id);
+  S.simTo(m, (_, e) => e.kind === 'sub' && e.players[0] === reserve.id);
+  assert.equal(P[m.lineup.home.slots[0]].id, reserve.id, 'the keeper who comes on plays in goal');
+  assert.ok(m.lineup.home.slots.includes(P.indexOf(standIn)), 'and the stand-in goes back out');
+  assert.ok(!m.lineup.home.slots.includes(P.indexOf(out)));
+  assert.equal(onPitch(m, 'home').length, 10);
+});
+
+test('kicks from the mark: no change of players or of shape once they begin, and none after the match', () => {
+  for (let seed = 1; seed <= 400; seed++) {
+    const m = match(seed, { playoff: true });
+    S.simTo(m, x => x.phase === 'shootout');
+    if (m.over) continue;
+    const P = m.teams.home.players,
+      L = m.lineup.home,
+      bench = P.find((_, i) => !L.slots.includes(i) && !L.off.includes(i)),
+      before = JSON.stringify({
+        lineup: m.lineup,
+        pending: m.pending,
+        tactics: m.tactics,
+        shootout: m.shootout,
+      });
+    assert.throws(() => S.substitute(m, 'home', P[L.slots[3]].id, bench.id), /kicks from the mark/);
+    assert.throws(() => S.substitute(m, 'home', P[L.slots[0]].id, P[L.slots[9]].id), /kicks from the mark/);
+    assert.throws(() => S.setTactic(m, 'home', 'formation.f352'), /kicks from the mark/);
+    assert.equal(
+      JSON.stringify({ lineup: m.lineup, pending: m.pending, tactics: m.tactics, shootout: m.shootout }),
+      before,
+      'a refused change changes nothing',
+    );
+    S.simToEnd(m);
+    assert.throws(() => S.substitute(m, 'home', P[L.slots[3]].id, bench.id), /over/);
+    return;
+  }
+  assert.fail('no shootout found');
+});
+
+test('a team short for a caution when overtime ends has its player back for the kicks from the mark', () => {
+  // eleven and no bench: a cautioned player leaves and nobody comes on, until his team's next stoppage
+  let found = 0;
+  for (let seed = 1; seed <= 3000 && found < 3; seed++) {
+    const squads = teams(seed);
+    squads.home.players = squads.home.players.slice(0, 11);
+    const m = S.createMatch({ ...squads, seed, playoff: true });
+    S.simTo(m, x => x.clock.period === 4 && x.clock.sec > 300);
+    if (m.over || m.booking || m.forced || m.dead || m.reds.home || onPitch(m, 'home').length < 11) continue;
+    // a caution now: he is off the field as the last period runs out
+    const index = m.lineup.home.slots[6],
+      player = m.teams.home.players[index];
+    if (m.yellow.home.includes(index)) continue;
+    m.booking = { side: 'home', index, red: false };
+    assert.equal(S.step(m).card, 'yellow');
+    assert.equal(onPitch(m, 'home').length, 10);
+    m.clock.sec = RULES.overtime.periodSec; // time is up before the ball goes dead again
+    const events = S.simToEnd(m);
+    if (!m.shootout) continue;
+    found++;
+    const back = events.find(e => e.kind === 'sub' && e.side === 'home'),
+      whistle = events.find(e => e.period === 'shootout');
+    assert.ok(back && back.players[0] === player.id, `seed ${seed}: he comes back on before the kicks`);
+    assert.ok(back.n < whistle.n, 'before the whistle that sends the match to kicks');
+    assert.equal(m.shootout.order.home.length, 11 - m.reds.away > 11 ? 11 : m.shootout.order.away.length);
+    assert.ok(m.shootout.order.home.includes(index), `seed ${seed}: and he may kick`);
+    assert.equal(onPitch(m, 'home').length, 11);
+  }
+  assert.ok(found >= 3, `${found} shootouts found`);
+});
+
+test('a stand-in keeper takes a kick from the mark as the outfield player he is', () => {
+  for (let seed = 1; seed <= 2000; seed++) {
+    const squads = teams(seed),
+      spare = squads.home.players.filter(p => p.pos === 'GK').slice(1);
+    squads.home.players = squads.home.players.filter(p => !spare.includes(p));
+    const m = S.createMatch({ ...squads, seed, playoff: true });
+    S.simTo(m, (x, e) => e.minute >= 60 && !x.dead && !x.booking && !x.forced);
+    sendOff(m, 'home', m.lineup.home.slots[0]);
+    S.simToEnd(m);
+    if (!m.shootout) continue;
+    const standIn = m.teams.home.players[m.lineup.home.slots[0]],
+      kick = m.events.find(e => e.kind === 'pk' && e.players[0] === standIn.id);
+    if (!kick) continue;
+    assert.ok(
+      !kick.chance.factors.some(f => f.key === 'soccer.why.fit'),
+      `seed ${seed}: ${standIn.pos} ${standIn.name} in goal kicks "out of position": ${JSON.stringify(kick.chance)}`,
+    );
+    return;
+  }
+  assert.fail('no shootout with a stand-in keeper kicking');
 });
 
 test('substitute: made at the next stoppage; two on the pitch swap at once; the staff rest tired legs', () => {

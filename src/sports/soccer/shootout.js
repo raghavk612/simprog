@@ -5,7 +5,7 @@ import { random } from '../../engine.js';
 import { RULES, other } from './rules.js';
 import { TACTICS } from './tactics.js';
 import { levels } from './players.js';
-import { spotKick, kickChance, finish } from './shot.js';
+import { spotKick, kickChance, kickRole, finish } from './shot.js';
 import { point } from './cast.js';
 import { decided, kicker } from './kicks.js';
 
@@ -22,7 +22,7 @@ function orderOf(m, side, most) {
     ranked = m.lineup[side].slots
       .flatMap((i, s) => {
         if (i === null) return [];
-        const [raw, , , skill] = levels(players[i], shape[s].role, 'penalty');
+        const [raw, , , skill] = levels(players[i], kickRole(shape, s, players[i]), 'penalty');
         return [{ i, keeper: s === 0, raw, skill }];
       })
       .sort((a, b) => b.skill - a.skill || a.i - b.i),

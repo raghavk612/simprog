@@ -53,6 +53,10 @@ export const strengthNow = (m, side) => strengthOf(m, side, ratedNow);
 export function substitute(m, side, outId, inId) {
   // a side is one of the two, never a name inherited from Object.prototype ('toString', '__proto__')
   if (!SIDES.includes(side)) throw new Error(`soccer: no side "${side}" (use home or away)`);
+  if (m.over) throw new Error('soccer: the match is over');
+  // rules.js shootout: only the players on the field when overtime ends kick, and the kickers' chances are already
+  // worked out against the keeper they face (shootout.js): nobody comes on and nobody changes places
+  if (m.phase === 'shootout') throw new Error('soccer: no change is made during kicks from the mark');
   const out = indexOf(m, side, outId),
     into = indexOf(m, side, inId),
     lineup = m.lineup[side];
@@ -72,12 +76,42 @@ export function substitute(m, side, outId, inId) {
   m.pending[side] = [...m.pending[side].filter(([o, i]) => o !== out && i !== into), [out, into]];
 }
 
+/* An outfield player stands in goal (the keeper was sent off) and there is a keeper on the bench: he comes on at
+   once, whatever the minute, for the outfield player the team loses least in (makeSub puts him in goal). */
+function keeperOn(m, side) {
+  const lineup = m.lineup[side],
+    { players } = m.teams[side],
+    shape = TACTICS.formation[m.tactics[side].formation].slots,
+    inGoal = lineup.slots[0];
+  if (inGoal === null || players[inGoal].pos === 'GK') return null;
+  let into = -1,
+    out = -1;
+  players.forEach((p, i) => {
+    if (p.pos !== 'GK' || !onBench(m, side, i) || lineup.pinned.includes(i)) return;
+    if (into < 0 || ratedNow(p, 'GK') > ratedNow(players[into], 'GK')) into = i;
+  });
+  if (into < 0) return null;
+  for (let s = 1; s < lineup.slots.length; s++) {
+    const i = lineup.slots[s];
+    if (i === null || lineup.pinned.includes(i)) continue;
+    if (
+      out < 0 ||
+      ratedNow(players[i], shape[s].role) < ratedNow(players[out], shape[lineup.slots.indexOf(out)].role)
+    )
+      out = i;
+  }
+  return out < 0 ? null : { side, out, into, auto: true, reshape: true };
+}
+
 /* The staff's best change now: the tired player whose slot a rested one would play best, by how much better. */
 function autoSub(m, side) {
   const lineup = m.lineup[side],
     { players } = m.teams[side],
     shape = TACTICS.formation[m.tactics[side].formation].slots;
-  if (m.tactics[side].subs !== 'auto' || lineup.auto >= SUBS.most) return null;
+  if (m.tactics[side].subs !== 'auto') return null;
+  const keeper = keeperOn(m, side);
+  if (keeper) return keeper;
+  if (lineup.auto >= SUBS.most) return null;
   if (m.clock.period === 1 && m.clock.sec < SUBS.from) return null;
   let best = null,
     gain = 0;
@@ -117,6 +151,18 @@ function backOn(m, side) {
   if (empty < 0 || on >= RULES.onField - m.reds[side]) return null;
   const into = bestFor(m, side, empty);
   return into < 0 ? null : { side, out: null, into, auto: false, back: true };
+}
+
+/** The end of overtime with the match level is a stoppage like the end of any period: a team short for a caution
+    has its player back on before the kicks from the mark (only those on the field then may kick, rules.js).
+    Returns the change, or null. */
+export function backForKicks(m) {
+  for (const side of SIDES) m.lineup[side].wait = [];
+  for (const side of SIDES) {
+    const back = backOn(m, side);
+    if (back) return back;
+  }
+  return null;
 }
 
 /* Who may change at this stoppage (NFHS 3-3-1): at a throw-in or a corner kick only the team with the ball, and
@@ -163,8 +209,13 @@ export function nextSub(m) {
     two players, [on, off] (off: null for nobody). */
 export function makeSub(m, { side, out, into, auto }) {
   const lineup = m.lineup[side],
-    { players } = m.teams[side];
-  lineup.slots[lineup.slots.indexOf(out)] = into;
+    { players } = m.teams[side],
+    slot = lineup.slots.indexOf(out),
+    inGoal = lineup.slots[0];
+  lineup.slots[slot] = into;
+  // a keeper who comes on while an outfield player stands in goal takes the goal: the stand-in plays where he came on
+  if (slot > 0 && players[into].pos === 'GK' && inGoal !== null && players[inGoal].pos !== 'GK')
+    [lineup.slots[0], lineup.slots[slot]] = [into, inGoal];
   if (auto) lineup.auto++;
   m.subsNow[side]++;
   m.strength[side] = strengthOf(m, side);

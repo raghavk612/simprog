@@ -63,12 +63,15 @@ function chanceOf(c, a, shooter, keeper, header) {
     );
   return f.chance(base);
 }
+/** The role a kick from the mark is taken in: the slot the player stands in, except in goal (and off the pitch):
+    a keeper is no worse from the mark for being the keeper, nor an outfield player who stands in for one. */
+export const kickRole = (shape, slot, player) => (slot > 0 ? shape[slot].role : player.pos);
 function penaltyChance(c, slot, shooter, keeper) {
   const f = factors();
   f.duel(
     'finishing',
     SHOT.penaltyPerPoint,
-    levels(shooter, c.att.shape[slot]?.role ?? shooter.pos, 'penalty'),
+    levels(shooter, kickRole(c.att.shape, slot, shooter), 'penalty'),
     keeper ? levels(keeper, 'GK', 'save') : [0, 0, 0, 0],
   );
   return f.chance(XG.penalty);
