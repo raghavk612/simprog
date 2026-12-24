@@ -78,7 +78,7 @@ events are drawn, in blowouts 14%.
 
 ## Shared files this page touches
 
-- `src/main.js`: four stylesheet imports (`field2d.css`, moved from `src/ui/field2d/`, and the page's own). Nothing else.
+- `src/main.js`: five stylesheet imports (`field2d.css`, moved from `src/ui/field2d/`, and the page's four). Nothing else.
 - `src/sports/football/engine.js`, `calls.js`: `decideFourth`, `decidedFourth` and the lines in `fourthCall` that play the
   call (above).
 - No change to `shell.js`, `playback.js`, `keyboard.js` or `actions.js`. The page listens for its own clicks
