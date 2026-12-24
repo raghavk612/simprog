@@ -29,12 +29,22 @@
   align-content: start;
 }
 /* a window too narrow for three columns: the panels go under the sideline's rail, at their own height */
-@media (max-width: 1179px) {
+@media (min-width: 1000px) and (max-width: 1179px) {
   :root[data-mode='full'] .scg-grid {
     grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
   }
   :root[data-mode='full'] .scg-info {
     grid-column: 1 / -1;
+  }
+  :root[data-mode='full'] .scg-panel {
+    position: static;
+    max-height: 420px;
+  }
+}
+/* a tablet upright, or a window under 1000px: one column, as a phone's, so the bug keeps the pitch's whole width */
+@media (max-width: 999px) {
+  :root[data-mode='full'] .scg-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
   :root[data-mode='full'] .scg-panel {
     position: static;

@@ -68,7 +68,8 @@ fewer than seven who may play is warned beside the eleven, and Kick off then for
 forfeit's recap as basketball's does (`screens/results.js`); closing the results dialog or the recap runs basketball's
 post-game flow (`ui/postgame.js`: the press room, then maybe the inbox, over Home). Live, on a laptop,
 three columns: the score bug, the pitch, the momentum chart and the last event's line; the transport and the sideline;
-the panels. On a phone, one column in that order. Soccer never stops to ask: the coach acts while it plays.
+the panels (under 1180 px the panels go under them; under 1000 px, a tablet upright, one column). On a phone, one
+column in that order. A bug too narrow for the teams' names (under 620 px) shows the crests' letters alone. Soccer never stops to ask: the coach acts while it plays.
 
 - **The bug** stays with the event being drawn: its minute, and the score, the cards, shots and xG told so far
   (`model.js tallyOf` reads the events, never the match's running stats, so nothing runs ahead of the pitch). The

@@ -7,7 +7,20 @@
 // The harness opens the title screen first; each scenario then goes to the preview page.
 
 const LAPTOP = [1366, 768],
+  TABLET = [768, 1024],
   PHONE = [390, 844];
+// Windows where the bug was narrow, and a language whose period or names are long there: an iPad upright, a small
+// laptop in two columns, and the narrowest laptop in three.
+const NARROW = [
+  [768, 'en'],
+  [900, 'en'],
+  [1000, 'ja'],
+  [1044, 'ja'],
+  [1180, 'fr'],
+  [1180, 'zh'],
+  [1280, 'fr'],
+];
+const NAMED_FROM = 1280; // from here on the bug has room for the names, and shows them
 const STRONG = '?seed=3&boost=10'; // a Kangs squad a few weeks into its practice
 const SHOOTOUT = '?playoff=1&boost=6&seed=57'; // a first-round playoff match that stays level through overtime
 const WATCH_MS = 20_000;
@@ -403,6 +416,53 @@ export const scenarios = [
         `as the momentum key does (${JSON.stringify(looks.key)})`,
       );
       h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
+    },
+  },
+  {
+    name: 'soccerGame: on a tablet and a small laptop the bug’s names are never cut and never run over the score',
+    viewport: TABLET,
+    run: async (page, h) => {
+      for (const [width, lang] of NARROW) {
+        await page.setViewportSize({ width, height: TABLET[1] });
+        const errors = await openPreview(page, `${STRONG}&lang=${lang}`);
+        await kickOff(page);
+        await page.keyboard.press('n');
+        await atRest(page);
+        const bug = await page.evaluate(() => {
+          const box = el => el.getBoundingClientRect(),
+            meets = (a, b) => a.width > 0 && a.right > b.left + 1 && a.left < b.right - 1;
+          return [...document.querySelectorAll('.scg-bug .fbg-team')].map(team => {
+            const name = team.querySelector('.fbg-tname b'),
+              small = team.querySelector('.fbg-tname small'),
+              score = box(team.querySelector('.fbg-pts')),
+              shown = getComputedStyle(name).display !== 'none';
+            return {
+              text: name.textContent,
+              shown,
+              cut:
+                shown &&
+                (name.scrollHeight > name.clientHeight + 1 || name.scrollWidth > name.clientWidth + 1),
+              over: (shown && meets(box(name), score)) || meets(box(small), score),
+              width: Math.round(box(team.querySelector('.fbg-tname')).width),
+            };
+          });
+        });
+        const where = `${width} px, ${lang}`;
+        h.check(
+          bug.every(t => !t.cut),
+          `${where}: no name is cut (${JSON.stringify(bug.map(t => [t.text, t.width, t.shown]))})`,
+        );
+        if (width >= NAMED_FROM)
+          h.check(
+            bug.every(t => t.shown),
+            `${where}: the names are shown where there is room (${JSON.stringify(bug)})`,
+          );
+        h.check(
+          bug.every(t => !t.over),
+          `${where}: nothing of a team's runs over its score (${JSON.stringify(bug)})`,
+        );
+        h.check(errors.length === 0, `${where}: no script errors (${errors.join(' | ')})`);
+      }
     },
   },
   {
