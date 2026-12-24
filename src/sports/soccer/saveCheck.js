@@ -15,6 +15,7 @@ const list = (a, max, each) => Array.isArray(a) && a.length <= max && a.every(ea
 const UINT32 = 4294967295;
 const PHASES = ['kickoff', 'play', 'shootout', 'over'];
 const NEXT_KINDS = ['restart', 'counter', 'corner', 'freekick', 'penalty', 'won'];
+const PUT = [undefined, 'throwIn', 'goalKick', 'freeKick']; // how a dead ball is put into play (attack.js openPlay)
 const STOPPAGES = ['period', 'card', 'throwIn', 'goalKick', 'corner', 'goal'];
 const SHOT_KINDS = ['goal', 'save', 'miss', 'block'];
 const LAST_PERIOD = RULES.periods + RULES.overtime.periods + 1; // the kicks from the mark have a period of their own
@@ -106,6 +107,7 @@ const nextOk = next =>
   (obj(next) &&
     side(next.side) &&
     NEXT_KINDS.includes(next.kind) &&
+    PUT.includes(next.put) &&
     (zoneOk(next.zone) || (next.zone === undefined && next.kind !== 'won')) &&
     (next.kind !== 'freekick' || (num(next.x, 0, 100) && num(next.y, 0, 100) && next.zone !== undefined)));
 const stoppageOk = stop =>

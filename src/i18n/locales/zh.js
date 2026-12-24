@@ -3741,9 +3741,9 @@ export default {
       },
       goal: {
         shot: {
-          1: '进球！{{name}}完成破门。',
+          1: '进球！{{name}}把球送入网窝。',
           2: '{{name}}破门得分！',
-          3: '球进了！{{name}}攻破门将。',
+          3: '球进了！{{name}}战胜门将。',
         },
         assist: {
           1: '进球！{{name}}接{{from}}的传球破门。',
@@ -3751,7 +3751,7 @@ export default {
           3: '{{name}}一蹴而就，{{from}}送出助攻。',
         },
         header: {
-          1: '进球！{{name}}头球顶进{{from}}的传中。',
+          1: '进球！{{name}}将{{from}}送来的球顶入网窝。',
           2: '{{from}}传中，{{name}}头球破门！',
         },
         far: {
@@ -3760,10 +3760,10 @@ export default {
         },
         counter: {
           1: '前场抢断，一击致命：{{name}}破门！',
-          2: '反击得手！{{name}}完成反击破门。',
+          2: '对方半场断球，{{name}}把握住了机会！',
         },
         freekick: {
-          1: '进球！{{name}}任意球直接破门。',
+          1: '进球！{{name}}的任意球划出弧线入网。',
           2: '{{name}}直接任意球得分！',
         },
         penalty: {
@@ -3774,7 +3774,7 @@ export default {
       save: {
         hold: {
           1: '{{keeper}}扑住了{{name}}的射门。',
-          2: '{{name}}起脚，被{{keeper}}化解。',
+          2: '{{name}}射门，被{{keeper}}化解。',
           3: '{{keeper}}一次精彩扑救，拒绝了{{name}}。',
         },
         corner: {
@@ -3784,7 +3784,7 @@ export default {
         },
         penalty: {
           1: '扑出去了！{{keeper}}扑出{{name}}的点球。',
-          2: '{{keeper}}判断对方向，挡出{{name}}的点球。',
+          2: '{{keeper}}猜对了方向，挡出{{name}}的点球。',
         },
         head: {
           1: '{{keeper}}扑住了{{name}}的头球。',
@@ -3798,8 +3798,8 @@ export default {
       miss: {
         shot: {
           1: '{{name}}射门偏出。',
-          2: '{{name}}的射门没有打正。',
-          3: '{{name}}的机会，可惜球擦柱而出。',
+          2: '{{name}}这脚没有射正。',
+          3: '{{name}}的机会，可惜球从门柱旁偏出。',
         },
         header: {
           1: '{{name}}头球偏出。',
@@ -3811,7 +3811,7 @@ export default {
         },
         freekick: {
           1: '{{name}}的任意球偏出。',
-          2: '{{name}}主罚任意球，擦柱偏出。',
+          2: '{{name}}主罚任意球，球从门柱旁偏出。',
         },
         penalty: {
           1: '{{name}}罚失点球！',
@@ -3821,11 +3821,11 @@ export default {
       block: {
         loose: {
           1: '{{def}}封堵了{{name}}的射门。',
-          2: '{{name}}起脚，被{{def}}用身体挡下。',
+          2: '{{name}}射门，被{{def}}用身体挡下。',
         },
         corner: {
           1: '{{def}}将{{name}}的射门挡出底线，角球。',
-          2: '{{name}}的射门被{{def}}挡了一下出了底线。角球。',
+          2: '{{name}}的射门经{{def}}折射出了底线。角球。',
         },
         head: {
           1: '{{def}}封堵了{{name}}的头球。',
@@ -3833,7 +3833,7 @@ export default {
         },
         cornerHead: {
           1: '{{def}}将{{name}}的头球挡出底线，角球。',
-          2: '{{name}}的头球被{{def}}挡了一下出了底线。角球。',
+          2: '{{name}}的头球经{{def}}折射出了底线。角球。',
         },
       },
       tackle: {
@@ -3848,7 +3848,7 @@ export default {
       },
       out: {
         1: '{{name}}的球出了界。',
-        2: '{{name}}把球踢出了界外。',
+        2: '{{name}}把球踢出了界。',
       },
       offside: {
         1: '{{name}}越位了。',
@@ -3943,7 +3943,7 @@ export default {
         },
         final: {
           1: '{{team}}以{{won}}–{{lost}}赢得点球大战。',
-          2: '比赛结束：{{team}}点球{{won}}–{{lost}}晋级。',
+          2: '比赛结束：{{team}}点球大战{{won}}–{{lost}}晋级。',
         },
       },
       pk: {
@@ -3966,7 +3966,7 @@ export default {
       finishing: '射门者对门将',
       pressure: '该路进攻对防守',
       tactics: '战术与留出的空间',
-      fit: '位置不合',
+      fit: '不在自己的位置',
       fatigue: '疲劳',
       morale: '士气',
       limit: '没有十拿九稳的事',
@@ -4010,7 +4010,7 @@ export default {
       pressing: {
         low: {
           name: '低位',
-          hint: '放对方在其半场控球：省体力，但抢回球更少。',
+          hint: '任由对方在其半场控球：节省体能，但抢回球权的次数更少。',
         },
         mid: {
           name: '中位',
@@ -4024,7 +4024,7 @@ export default {
       line: {
         low: {
           name: '回收',
-          hint: '密集禁区：对手射门质量下降，但让出中场。',
+          hint: '在禁区内密集防守：对手射门质量下降，但让出中场。',
         },
         mid: {
           name: '正常',
@@ -4032,7 +4032,7 @@ export default {
         },
         high: {
           name: '压上',
-          hint: '压缩场地并造越位；一旦被打身后就是绝佳机会。',
+          hint: '压缩场地并造越位；一旦被打身后，就是对手的绝佳机会。',
         },
       },
       tempo: {
@@ -4078,14 +4078,14 @@ export default {
         },
         shootOnSight: {
           name: '见机就射',
-          hint: '禁区外射门更多，但每脚的威胁更小。',
+          hint: '禁区外射门更多，但每脚打进的可能性更低。',
         },
         timeWasting: {
           name: '拖慢节奏',
           hint: '每次进攻耗时更长，双方的进攻次数都减少。',
         },
         hardTackling: {
-          name: '凶狠逼抢',
+          name: '凶狠拼抢',
           hint: '抢断更多，但犯规和吃牌也更多。',
         },
       },
@@ -4116,7 +4116,7 @@ export default {
         h2: '下半场',
         ot1: '加时上半场',
         ot2: '加时下半场',
-        kicks: '点球',
+        kicks: '点球大战',
       },
       minute: '{{min}}’',
       bug: {
@@ -4135,7 +4135,7 @@ export default {
       live: {
         title: '{{home}} 对 {{away}}',
         lastNone: '接下来是开球。',
-        keys: '空格：观看或暂停 · N 或 →：下一次进攻 · C：下一次机会 · K：关键时刻 · F：直接到终场',
+        keys: '空格：观看或暂停 · N 或 →：下一回合 · C：下一次机会 · K：关键时刻 · F：直接到终场',
         panels: '比赛详情',
         momentum: '场上势头',
         momentumAria: '每分钟的势头：{{mine}}占优{{a}}分钟，{{theirs}}占优{{b}}分钟。',
@@ -4145,7 +4145,7 @@ export default {
       watchKey: '▶ 观看关键时刻',
       pause: '暂停',
       resume: '继续',
-      next: '下一次进攻',
+      next: '下一回合',
       nextChance: '下一次机会',
       keyMoments: '关键时刻',
       keyHint: '平淡的阶段会被跳过。比赛越胶着，展示得越多。',
@@ -4155,7 +4155,8 @@ export default {
       side: {
         title: '场边指挥',
         tweaksHint: '想喊几条就喊几条：每一条都叠加在计划之上。',
-        takes: '调整从下一次进攻开始生效。',
+        takes: '新战术从下一回合开始生效。',
+        kicks: '点球大战期间不能调整战术。',
       },
       tab: {
         feed: '比赛进程',
@@ -4164,7 +4165,7 @@ export default {
         why: '为什么？',
       },
       why: {
-        title: '这脚射门为什么这样？',
+        title: '这次射门为什么这样？',
         head: {
           shot: '这脚射门的进球概率。',
           header: '这记头球的进球概率。',
@@ -4174,9 +4175,9 @@ export default {
         from: '距离球门{{m}}米。',
         yes: '进球',
         no: '未进',
-        base: '仅凭位置（xG）',
+        base: '仅看射门位置（xG）',
         total: '实际使用的概率',
-        none: '还没有射门。每一脚射门都会显示决定它的概率。',
+        none: '还没有射门。每次射门都会显示决定其结果的概率。',
       },
       team: {
         shots: '射门',
@@ -4211,7 +4212,7 @@ export default {
         bench: '替补席',
         empty: '替补席上没有人。',
         pickHint: '先选要换下的球员，再选替补。换人会在下一次死球时进行。',
-        bringHint: '谁来换下{{name}}？他现在打{{pos}}的表现是{{n}}；每名替补都显示他打这个位置的表现。',
+        bringHint: '谁来换下{{name}}？他现在打{{pos}}的能力值是{{n}}；每名替补旁都显示他打这个位置的能力值。',
         energy: '体能{{n}}',
         leaving: '即将下场',
         coming: '即将上场',
@@ -4228,7 +4229,8 @@ export default {
         eleven: '首发十一人',
         elevenLine: '{{formation}} · 替补{{n}}人',
         note: '这些在比赛中都可以调整。联赛打平就记为平局。',
-        notePlayoff: '这些在比赛中都可以调整。淘汰赛80分钟战平，将进入金球制加时赛，再不行就是点球大战。',
+        notePlayoff:
+          '这些在比赛中都可以调整。季后赛若80分钟战平，将进入金球制加时赛，仍分不出胜负就进行点球大战。',
         kickoff: '开球',
         versus: '对',
         none: '没有安排比赛。',
@@ -4248,7 +4250,7 @@ export default {
         xgValue: 'xG {{xg}}',
         shots: '射门分布图',
         shotsAria: '射门分布图：{{home}}射门{{hs}}次、进{{hg}}球，{{away}}射门{{as}}次、进{{ag}}球。',
-        shotKey: '每个标记是一脚射门，大小代表它的xG；实心的是进球。',
+        shotKey: '每个标记代表一次射门，大小代表它的xG；实心的是进球。',
         defends: '防守这一侧',
         shot: {
           goal: '进球',
@@ -4262,7 +4264,7 @@ export default {
           header: '头球',
         },
         continue: '继续',
-        xgNote: 'xG 把每队机会的好坏加在一起：四次能进一次的射门计 {{xg}}。',
+        xgNote: 'xG 把每队各次机会的质量加在一起：四次能进一次的射门计 {{xg}}。',
       },
       say: {
         score: '{{home}} {{hs}}，{{away}} {{as}}。',
@@ -4539,7 +4541,7 @@ export default {
       finishing: '射术',
       tackling: '抢断',
       positioning: '站位',
-      stamina: '体能',
+      stamina: '耐力',
       aerial: '高空球',
       goalkeeping: '守门',
       composure: '冷静',
@@ -4613,7 +4615,7 @@ export default {
         desc: '演练以射门收尾的配合。提升技能，但会消耗体能。',
       },
       defense: {
-        name: '防守阵形',
+        name: '防守阵型',
         desc: '保持防线，一起逼抢。提升技能和球队默契。',
       },
       filmDesc: '下一场比赛中 {{opp}} 的强度降低 {{n}}。',
@@ -4630,7 +4632,7 @@ export default {
       mvp: '场均评分 {{v}}',
       boot: '{{v}} 个进球',
       glove: '{{v}} 场零封',
-      improved: '自第一天起技术 +{{v}}',
+      improved: '自第一天起技能 +{{v}}',
       pog: '{{v}} 场',
     },
     result: {
@@ -4647,10 +4649,10 @@ export default {
       noJerseys: '球衣墙属于篮球，所以本版本的足球没有球衣商店。队长可在球员档案中任命。',
     },
     help: {
-      figures: '数据',
+      figures: '数字说明',
       goalDraw: '联赛打平就是平局：积分榜上得一分，但不算进晋级所需的胜场。',
       weekNote:
-        '给一周里的每一天安排一项训练，然后开始这一周。卡片上写明训练的效果，每项训练每周只能用一次。训练能提升技术但消耗体能，恢复训练能补回体能，自习室能保住成绩。',
+        '给一周里的每一天安排一项训练，然后开始本周。卡片上写明训练的效果，每项训练每周只能用一次。训练能提升技能但消耗体能，恢复训练能补回体能，自习室能保住成绩。',
       weekCosts:
         '比赛也要花代币：助理维护费{{upkeep}}，每次客场{{travel}}。试训、教练组、升级和装备随时都在商店里。',
       squadLead: '阵型的每个位置都由能上场的最佳球员首发。',
@@ -4659,15 +4661,16 @@ export default {
       squadForfeit:
         '可上场球员不足 {{need}} 人时，比赛判弃权：记为 0–{{goals}} 负。概览和备战中的成绩预警会提前数周提醒；自习室和恢复训练能让球员回归。',
       matchLead: '定好计划，开球，然后在场边指挥。',
-      matchMinutes: '分钟一场比赛',
-      matchGolden: '分钟金球制加时（淘汰赛打平时）',
+      matchMinutes: '分钟（每场比赛）',
+      matchGolden: '分钟金球制加时赛（季后赛打平时）',
       matchSubs: '换人时打开“替补席”，先点场上的球员，再点要上场的球员。下一次死球时完成换人。',
-      matchCards: '黄牌是警告。第二张黄牌或一张红牌会把球员罚下，球队少一人继续比赛。',
+      matchCards:
+        '黄牌是警告：球员须立即离场，可由队友替补上场，之后死球时可以再回来。第二张黄牌或一张红牌会把他罚下，球队少一人继续比赛。',
       figuresLead: '数字和缩写的含义。',
       figuresScale: 'OVR、球队评分和每项属性都在 1 到 99 之间。',
       dataLead: '赛程是真实的。球员是虚构的，你的赛季是模拟的。',
-      matchPlan: '阵型、逼抢、防线、节奏和宽度在比赛中随时可以调整。',
-      matchLevel: '联赛打平就是平局。淘汰赛打平则继续：金球制加时赛，再不行就是点球大战。',
+      matchPlan: '在终场哨响或点球大战开始之前，阵型、逼抢、防线、节奏和宽度随时可以调整。',
+      matchLevel: '联赛打平就是平局。季后赛打平则继续：先进行金球制加时赛，仍分不出胜负就进行点球大战。',
     },
     table: {
       draw: '平局',
@@ -4692,7 +4695,7 @@ export default {
       ST: '前锋',
     },
     gear: {
-      courtshoes: '硬地足球鞋',
+      courtshoes: '硬草地足球鞋',
       speedshoes: '轻量足球鞋',
       shootingsleeve: '防滑手套',
     },

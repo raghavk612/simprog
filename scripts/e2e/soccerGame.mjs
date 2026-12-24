@@ -22,7 +22,7 @@ const NARROW = [
 ];
 const NAMED_FROM = 1280; // from here on the bug has room for the names, and shows them
 const STRONG = '?seed=3&boost=10'; // a Kangs squad a few weeks into its practice
-const SHOOTOUT = '?playoff=1&boost=6&seed=57'; // a first-round playoff match that stays level through overtime
+const SHOOTOUT = '?kicks=1&boost=6'; // a first-round playoff match that stays level through overtime
 const WATCH_MS = 20_000;
 const MAX_HOPS = 60;
 
@@ -588,6 +588,17 @@ export const scenarios = [
       h.check(
         /pk(Goal|Save|Miss)$/.test(board.result ?? ''),
         `the kick’s result is a word (${board.result})`,
+      );
+      // nor any tactic changed: every chip on the sideline is off, with one line that says why
+      const side = await page.evaluate(() => ({
+        why: document.getElementById('scg-side-why')?.textContent ?? '',
+        on: [...document.querySelectorAll('[data-sc="tweak"], [data-sc="tactic"]')].filter(
+          b => !b.disabled && b.closest('#scg-sideline'),
+        ).length,
+      }));
+      h.check(
+        /No tactic can be changed during kicks from the mark/.test(side.why) && side.on === 0,
+        `no tactic can be changed (${side.on} on: "${side.why}")`,
       );
       // no change can be made during the kicks: the Bench panel says so, with every player off
       await page.click('[data-sc="tab"][data-tab="squad"]');

@@ -4,11 +4,17 @@
 // between the lanes by where the slot stands. Each sector is then divided by what an eleven of the same players
 // would have in a 4-4-2, so a team of 70s in a 4-4-2 is 70 everywhere and any other shape moves strength about.
 // A team is more than its shape, though: everyone attacks and everyone defends. So a sector is part shape
-// (`SHAPE`) and part the whole team (the outfield players' average, a tenth of it missing for every man short).
+// (`SHAPE`, a share for each kind of sector) and part the whole team (the outfield players' average, a tenth of it
+// missing for every man short).
 import { TACTICS } from './tactics.js';
 import { ratedNow } from './players.js';
 
-export const SHAPE = 0.5;
+/* How much of each sector is the shape's (the rest is the whole team's). All three were 0.5: since a team keeps the
+   ball it wins, the midfield decides less of who attacks than of how each move goes, and a 4-4-2 (the fewest in
+   midfield, the most in attack) lost to every other shape, 1.20 points a match against the AI for 1.29 to 1.38
+   (3,000 matches a shape). With the midfield less the shape's and the attack more, the five are within 0.10:
+   see tests/soccer.tactics.test.js. tests/soccer.model.test.js holds the least the midfield may be. */
+export const SHAPE = { mid: 0.35, att: 0.8, def: 0.5 };
 const OUTFIELD = 10;
 
 /* What a role gives to each part of the team (each outfield row sums to 1; the keeper is felt at the shot). */
@@ -85,12 +91,13 @@ export function sectorsOf(players, slots, tactics) {
     now = roles.map((slot, s) => (slots[s] === null ? 0 : ratedNow(players[slots[s]], slot.role))),
     raw = sums(shape, now),
     outfield = now.reduce((sum, rating, s) => sum + (shape[s].keeper ? 0 : rating), 0),
-    team = (outfield / OUTFIELD) * (1 - SHAPE),
+    team = outfield / OUTFIELD,
+    blend = (shaped, share) => team * (1 - share) + shaped * share,
     fx = sectorFx(tactics);
   return {
-    mid: (team + (raw.mid / PAR.mid) * SHAPE) * fx.mid,
-    att: raw.att.map((value, lane) => (team + (value / PAR.att[lane]) * SHAPE) * fx.att),
-    def: raw.def.map((value, lane) => (team + (value / PAR.def[lane]) * SHAPE) * fx.def[lane]),
+    mid: blend(raw.mid / PAR.mid, SHAPE.mid) * fx.mid,
+    att: raw.att.map((value, lane) => blend(value / PAR.att[lane], SHAPE.att) * fx.att),
+    def: raw.def.map((value, lane) => blend(value / PAR.def[lane], SHAPE.def) * fx.def[lane]),
   };
 }
 

@@ -78,7 +78,7 @@ test('the pitch board: eleven places in four lines, each player one button that 
   const side = html.slice(html.indexOf('class="pt-side'));
   assert.equal(count(side, ', on the bench,'), s.depth.bench.length);
   assert.match(side, new RegExp(`Bench <span class="pt-n">${s.depth.bench.length}</span>`));
-  assert.match(html, /11 start\. The eleven is the best who may play/);
+  assert.match(html, /11 start\. The eleven is the best available player at each position/);
 });
 
 test('the board’s model: the bench and those left out apart, and profiles flip from the keeper forward', () => {

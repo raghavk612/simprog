@@ -280,7 +280,7 @@ test('the momentum chart: a column a minute, the coach’s bar up and the oppone
   );
   assert.match(
     markup,
-    /aria-label="Momentum by minute: Lake Washington had the better of \d+ minutes, O’Dea &lt;b&gt; of \d+\."/,
+    /aria-label="Momentum by minute\. Minutes on top: Lake Washington \d+, O’Dea &lt;b&gt; \d+\."/,
   );
   for (const [, h] of markup.matchAll(/height:([\d.]+)%/g))
     assert.ok(+h >= 0 && +h <= 50, `a bar is ${h}% of the plot`);
@@ -323,7 +323,19 @@ test('the transport and the sideline: one purple Watch, the fast controls, six s
   );
   assert.ok(shouted.includes(flat['soccer.tactic.tweaks.wings.hint']));
   assert.match(clean(sidelineHtml(c, { tactics: m.tactics.home })), /Shout as many as you like/);
-  assert.match(clean(lastHtml(c, null)), /The kick-off is next/);
+  // during kicks from the mark nothing on the sideline is played any more: every chip is off, and one line says why
+  const kicks = clean(
+    sidelineHtml(c, {
+      tactics: m.tactics.home,
+      last: { group: 'pressing', key: 'high' },
+      locked: 'No change can be made during kicks from the mark.',
+    }),
+  );
+  assert.equal(count(kicks, ' disabled'), TWEAKS.length + Object.values(PLAN_GROUPS).flat().length);
+  assert.equal(count(kicks, 'No change can be made during kicks from the mark.'), 1);
+  assert.equal(count(kicks, 'class="fbg-hint'), 1, 'and no hint beside it promises that a change counts');
+  assert.equal(count(sideline, ' disabled'), 0);
+  assert.match(clean(lastHtml(c, null)), /The kickoff is next/);
   assert.match(
     clean(lastHtml(c, { text: 'A <b> shot', why: true, n: 12 })),
     /A &lt;b&gt; shot.*data-sc="why" data-n="12"/,
@@ -348,7 +360,7 @@ test('the panels: play-by-play with a Why on every shot, the chance’s parts, t
     count(feed, 'class="scg-who opp"><i></i>O&lt;D<'),
     sided.filter(side => side === 'away').length,
   );
-  assert.match(clean(feedHtml(c, [])), /The kick-off is next/);
+  assert.match(clean(feedHtml(c, [])), /The kickoff is next/);
   const shot = m.events.findLast(e => e.chance && e.chance.factors.length >= 3),
     why = clean(whyHtml(c, whyModel(shot), 'The line')),
     shownPct = [...why.matchAll(/<b>([+−]?[\d.]+)(?:%| pp)<\/b>/g)].map(x =>
@@ -389,7 +401,7 @@ test('the panels: play-by-play with a Why on every shot, the chance’s parts, t
   assert.ok(plain.indexOf('On the pitch') < plain.indexOf('>Bench<'));
   const picked = clean(squadHtml(c, squadModel(live, 'home', squad.on[10].id)));
   assert.match(picked, /aria-pressed="true"/);
-  assert.match(picked, /Who comes on for .+\? He plays ST at \d+ now/);
+  assert.match(picked, /Who comes on for .+\? He rates \d+ at ST now/);
   assert.match(picked, /class="scg-note">\d+ at ST</);
   assert.ok(
     picked.indexOf('>Bench<') < picked.indexOf('On the pitch'),

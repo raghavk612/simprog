@@ -4009,11 +4009,11 @@ export default {
           2: '{{name}} ci prova da fuori, ed entra!',
         },
         counter: {
-          1: 'Palla recuperata alta e punizione immediata: segna {{name}}!',
-          2: 'Gol in contropiede! {{name}} finalizza la ripartenza.',
+          1: 'Recuperano palla alti e puniscono: segna {{name}}!',
+          2: 'Palla recuperata nella metà campo avversaria, e {{name}} finalizza!',
         },
         freekick: {
-          1: 'Gol! {{name}} segna su punizione.',
+          1: 'Gol! {{name}} la mette a giro su punizione.',
           2: '{{name}} segna direttamente su calcio di punizione!',
         },
         penalty: {
@@ -4030,7 +4030,7 @@ export default {
         corner: {
           1: '{{keeper}} devia in angolo il tiro di {{name}}.',
           2: '{{name}} costringe {{keeper}} alla parata: calcio d’angolo.',
-          3: '{{keeper}} la manda oltre il palo su {{name}}. Angolo.',
+          3: '{{keeper}} dice no a {{name}} e la manda oltre il palo. Angolo.',
         },
         penalty: {
           1: 'Parato! {{keeper}} neutralizza il rigore di {{name}}.',
@@ -4071,18 +4071,18 @@ export default {
       block: {
         loose: {
           1: '{{def}} respinge il tiro di {{name}}.',
-          2: 'Tira {{name}}, ma {{def}} si oppone.',
+          2: 'Tira {{name}}, ma {{def}} fa muro.',
         },
         corner: {
-          1: '{{def}} devia in angolo il tiro di {{name}}.',
+          1: '{{def}} respinge in angolo il tiro di {{name}}.',
           2: 'Il tiro di {{name}} è deviato fuori da {{def}}. Angolo.',
         },
         head: {
           1: '{{def}} respinge il colpo di testa di {{name}}.',
-          2: '{{name}} colpisce di testa, ma {{def}} si oppone.',
+          2: '{{name}} colpisce di testa, ma {{def}} fa muro.',
         },
         cornerHead: {
-          1: '{{def}} devia in angolo il colpo di testa di {{name}}.',
+          1: '{{def}} respinge in angolo il colpo di testa di {{name}}.',
           2: 'Il colpo di testa di {{name}} è deviato fuori da {{def}}. Angolo.',
         },
       },
@@ -4094,11 +4094,11 @@ export default {
       intercept: {
         1: '{{name}} intercetta il passaggio di {{on}}.',
         2: '{{name}} legge il passaggio di {{on}}.',
-        3: '{{name}} anticipa e chiude sul pallone di {{on}}.',
+        3: '{{name}} entra sulla linea di passaggio e ferma il pallone di {{on}}.',
       },
       out: {
-        1: 'Il pallone di {{name}} termina fuori.',
-        2: '{{name}} manda la palla fuori.',
+        1: 'Il pallone di {{name}} esce dal terreno di gioco.',
+        2: '{{name}} manda la palla fuori campo.',
       },
       offside: {
         1: '{{name}} è in fuorigioco.',
@@ -4173,7 +4173,7 @@ export default {
       period: {
         half: {
           1: 'Intervallo: {{home}}–{{away}}.',
-          2: 'L’arbitro manda tutti negli spogliatoi. {{home}}–{{away}}.',
+          2: 'L’arbitro fischia la fine del primo tempo. {{home}}–{{away}}.',
         },
         full: {
           1: 'Fischio finale: {{home}}–{{away}}.',
@@ -4223,7 +4223,7 @@ export default {
     },
     group: {
       formation: 'Modulo',
-      pressing: 'Intensità del pressing',
+      pressing: 'Livello di pressing',
       line: 'Linea difensiva',
       tempo: 'Ritmo di gioco',
       width: 'Ampiezza',
@@ -4260,7 +4260,7 @@ export default {
       pressing: {
         low: {
           name: 'Basso',
-          hint: 'Lascia loro il pallone nella loro metà: risparmia gambe, recupera meno palloni.',
+          hint: 'Lascia loro il pallone nella loro metà campo: risparmia gambe, recupera meno palloni.',
         },
         mid: {
           name: 'Medio',
@@ -4282,7 +4282,7 @@ export default {
         },
         high: {
           name: 'Alta',
-          hint: 'Accorcia il campo e li manda in fuorigioco; una palla alle spalle è una grande occasione.',
+          hint: 'Accorcia il campo e li manda in fuorigioco; una palla alle spalle concede loro una grande occasione.',
         },
       },
       tempo: {
@@ -4301,15 +4301,15 @@ export default {
       },
       width: {
         narrow: {
-          name: 'Stretto',
+          name: 'Stretta',
           hint: 'Attacca per vie centrali e le protegge; le fasce restano scoperte.',
         },
         balanced: {
-          name: 'Equilibrato',
+          name: 'Equilibrata',
           hint: 'Usa tutto il campo.',
         },
         wide: {
-          name: 'Largo',
+          name: 'Larga',
           hint: 'Attacca sulle fasce e crossa; il centro della difesa è più scoperto.',
         },
       },
@@ -4378,7 +4378,7 @@ export default {
         win: 'Vittoria',
         draw: 'Pareggio',
         loss: 'Sconfitta',
-        cards: '{{y}} ammoniti, {{r}} espulsi',
+        cards: 'Ammoniti: {{y}}, espulsi: {{r}}',
         oddsAria: '{{team}}: vittoria {{win}}%, pareggio {{draw}}%, sconfitta {{loss}}%',
         oddsAriaKo: '{{team}}: vittoria {{win}}%, sconfitta {{loss}}%',
       },
@@ -4388,7 +4388,7 @@ export default {
         keys: 'Spazio: guarda o metti in pausa · N o →: azione successiva · C: prossima occasione · K: momenti chiave · F: fino alla fine',
         panels: 'Dettagli della partita',
         momentum: 'Inerzia',
-        momentumAria: 'Inerzia minuto per minuto: {{mine}} meglio per {{a}} minuti, {{theirs}} per {{b}}.',
+        momentumAria: 'Inerzia minuto per minuto. Minuti di dominio: {{mine}} {{a}}, {{theirs}} {{b}}.',
         momentumNone: 'Inerzia minuto per minuto: non si è ancora giocato.',
       },
       watch: '▶ Guarda',
@@ -4405,7 +4405,8 @@ export default {
       side: {
         title: 'Dalla panchina',
         tweaksHint: 'Gridane quante vuoi: ognuna si somma al piano.',
-        takes: 'Un cambio vale dalla prossima azione.',
+        takes: 'Una nuova tattica vale dalla prossima azione.',
+        kicks: 'Durante i calci di rigore non si può cambiare tattica.',
       },
       tab: {
         feed: 'Azioni',
@@ -4424,7 +4425,7 @@ export default {
         from: 'Da {{m}} m.',
         yes: 'Gol',
         no: 'Niente gol',
-        base: 'La sola posizione (xG)',
+        base: 'Solo il punto del tiro (xG)',
         total: 'Probabilità usata',
         none: 'Ancora nessun tiro. Ogni tiro mostra la probabilità con cui è stato deciso.',
       },
@@ -4439,7 +4440,7 @@ export default {
         offsides: 'Fuorigioco',
         cards: 'Cartellini',
         ofAtt: '{{made}} su {{att}}',
-        cardsLine: '{{y}} gialli · {{r}} rossi',
+        cardsLine: 'Gialli {{y}} · Rossi {{r}}',
         share: '{{pct}}%',
       },
       box: {
@@ -4478,7 +4479,7 @@ export default {
         plan: 'Piano partita',
         eleven: 'Undici titolare',
         elevenLine: '{{formation}} · {{n}} in panchina',
-        note: 'Tutto questo si può cambiare durante la partita. Una gara di campionato che finisce pari è un pareggio.',
+        note: 'Tutto questo si può cambiare durante la partita. Una partita di lega che finisce pari è un pareggio.',
         notePlayoff:
           'Tutto questo si può cambiare durante la partita. Una gara a eliminazione in parità dopo 80 minuti va ai supplementari con golden goal, poi ai calci di rigore.',
         kickoff: 'Calcio d’inizio',
@@ -4488,7 +4489,7 @@ export default {
         short:
           'Possono giocare meno di sette giocatori: dare il calcio d’inizio significa perdere a tavolino.',
         skips: 'Dare ora il calcio d’inizio salta {{list}}.',
-        kickAnyway: 'Calcio d’inizio comunque',
+        kickAnyway: 'Inizia comunque',
       },
       res: {
         title: '{{home}} {{hs}}, {{away}} {{as}}',
@@ -4500,7 +4501,7 @@ export default {
         xgAria: 'Gol attesi nel corso della partita: {{home}} {{hx}}, {{away}} {{ax}}.',
         xgValue: '{{xg}} xG',
         shots: 'Mappa dei tiri',
-        shotsAria: 'Mappa dei tiri: {{home}} {{hs}} tiri e {{hg}} gol, {{away}} {{as}} tiri e {{ag}} gol.',
+        shotsAria: 'Mappa dei tiri: {{home}}, tiri {{hs}}, gol {{hg}}; {{away}}, tiri {{as}}, gol {{ag}}.',
         shotKey: 'Ogni segno è un tiro, grande quanto il suo xG; quello pieno è un gol.',
         defends: 'difende questo lato',
         shot: {
@@ -4528,7 +4529,7 @@ export default {
       },
       kicks: {
         title: 'Calci di rigore',
-        rowAria: '{{team}}: {{made}} segnati su {{taken}} calciati',
+        rowAria: '{{team}}: segnati {{made}} su {{taken}}',
         goal: 'Segnato',
         save: 'Parato',
         miss: 'Sbagliato',
@@ -4543,7 +4544,7 @@ export default {
         penalty: 'Rigore',
         tackle: 'Contrasto',
         intercept: 'Intercettato',
-        clear: 'Liberato',
+        clear: 'Palla allontanata',
         claim: 'Palla al portiere',
         throwIn: 'Rimessa laterale',
         goalKick: 'Rimessa dal fondo',
@@ -4765,12 +4766,12 @@ export default {
       },
     },
     chart: {
-      best: 'Scegli il mio undici migliore',
-      set: 'Undici migliore scelto',
-      stands: 'È già il tuo undici migliore',
+      best: 'Scegli il mio miglior undici',
+      set: 'Miglior undici scelto',
+      stands: 'È già il tuo miglior undici',
       stale:
         'L’undici non è aggiornato: un titolare non può giocare, c’è un giocatore migliore in attesa o il modulo è cambiato. Sceglilo ora, oppure verrà scelto di nuovo al calcio d’inizio.',
-      note: 'Partono in {{n}}. L’undici sono i migliori che possono giocare in ogni posto del tuo modulo; viene scelto di nuovo al calcio d’inizio e dopo ogni partita. Cambia il modulo nel Giorno della partita.',
+      note: 'Partono in {{n}}. L’undici sono i migliori che possono giocare in ogni posizione del tuo modulo; viene scelto di nuovo al calcio d’inizio e dopo ogni partita. Cambia il modulo nel Giorno della partita.',
       back: 'Torna all’undici',
       weakUnit: 'Reparto con valutazione più bassa',
       offChart: 'fuori dai convocati',
@@ -4861,7 +4862,7 @@ export default {
       cleanSheets: 'Porta inviolata',
     },
     prep: {
-      note: 'Nel calcio una sessione non ha un minigioco: si svolge come previsto, con gli effetti sulla sua carta.',
+      note: 'Nel calcio una sessione non ha un minigioco: si svolge come previsto, con gli effetti indicati sulla sua carta.',
       shooting: {
         name: 'Schemi d’attacco',
         desc: 'Prova le azioni che finiscono con un tiro. Fa crescere l’abilità ma costa energia.',
@@ -4878,7 +4879,7 @@ export default {
       boot: 'Scarpa d’oro',
       glove: 'Guanto d’oro',
       improved: 'Più migliorato',
-      pog: 'Più premi di Migliore in campo',
+      pog: 'Più premi di Giocatore della partita',
     },
     awardValue: {
       mvp: '{{v}} di voto medio',
@@ -4905,31 +4906,31 @@ export default {
     help: {
       figures: 'Numeri',
       goalDraw:
-        'Una gara di campionato che finisce pari è un pareggio: un punto in classifica, ma non una delle vittorie che qualificano.',
+        'Una partita di lega che finisce pari è un pareggio: un punto in classifica, ma non una delle vittorie che qualificano.',
       weekNote:
         'Metti una sessione in ogni giorno della settimana, poi avvia la settimana. Ogni carta mostra che cosa fa la sua sessione, usabile una volta a settimana. L’allenamento aumenta l’abilità ma costa energia, Recupero la restituisce e Sala studio protegge i voti.',
       weekCosts:
         'Anche le partite costano gettoni: {{upkeep}} per il vice e {{travel}} per ogni trasferta. Provini, staff, potenziamenti ed equipaggiamento sono nel Negozio in ogni momento.',
-      squadLead: 'Partono i migliori che possono giocare in ogni posto del tuo modulo.',
+      squadLead: 'Partono i migliori che possono giocare in ogni posizione del tuo modulo.',
       squadNeed: 'devono poter giocare',
       squadPick:
         '«{{button}}», nella Rosa, sceglie di nuovo l’undici dopo un infortunio o una settimana di allenamento. Il modulo lo scegli tu, nel Giorno della partita.',
       squadForfeit:
         'Se possono giocare meno di {{need}} giocatori, la partita è persa a tavolino: una sconfitta, registrata 0–{{goals}}. Il controllo voti in Panoramica e Preparazione ti avvisa con settimane di anticipo; Sala studio e Recupero riportano i giocatori.',
-      matchLead: 'Prepara il piano, dai il calcio d’inizio, poi guida dalla linea laterale.',
+      matchLead: 'Prepara il piano partita, dai il calcio d’inizio, poi guida la squadra dalla panchina.',
       matchMinutes: 'minuti a partita',
       matchGolden: 'minuti di golden goal se una gara a eliminazione è in parità',
       matchSubs:
         'Per un cambio, apri Panchina, premi un giocatore in campo e poi quello che entra. Si fa alla prossima interruzione.',
       matchCards:
-        'Il cartellino giallo è un’ammonizione. Un secondo giallo, o un rosso, espelle il giocatore, e la sua squadra continua senza di lui.',
+        'Il cartellino giallo è un’ammonizione: il giocatore esce subito, un altro può entrare al suo posto e lui può rientrare a una successiva interruzione. Un secondo giallo, o un rosso, lo espelle, e la sua squadra continua senza di lui.',
       figuresLead: 'Che cosa significano i numeri e le sigle.',
       figuresScale: 'L’OVR, la valutazione della squadra e ogni attributo vanno da 1 a 99.',
       dataLead: 'Il calendario è reale. I giocatori sono inventati e la tua stagione è una simulazione.',
       matchPlan:
-        'Modulo, pressing, linea difensiva, ritmo di gioco e ampiezza si possono cambiare in ogni momento della partita.',
+        'Modulo, pressing, linea difensiva, ritmo di gioco e ampiezza si possono cambiare in ogni momento, fino al fischio finale o ai calci di rigore.',
       matchLevel:
-        'Una gara di campionato che finisce pari è un pareggio. Una gara a eliminazione continua: supplementari con golden goal, poi calci di rigore.',
+        'Una partita di lega che finisce pari è un pareggio. Una gara a eliminazione continua: supplementari con golden goal, poi calci di rigore.',
     },
     table: {
       draw: 'Pareggio',
@@ -4971,7 +4972,7 @@ export default {
         title: 'Frustrato per i tiri',
         text: '{{name}} sente che il pallone non gli arriva mai dove può tirare.',
         o: {
-          plays: 'Costruire gli attacchi intorno a lui',
+          plays: 'Costruisci gli attacchi intorno a lui',
         },
       },
     },

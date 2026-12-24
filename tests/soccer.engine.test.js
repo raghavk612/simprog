@@ -6,7 +6,7 @@ import { PHRASES } from '../src/sports/soccer/text.js';
 import { MOMENTUM, RATING } from '../src/sports/soccer/stats.js';
 import { xg } from '../src/sports/soccer/xg.js';
 import { SHOT } from '../src/sports/soccer/shot.js';
-import { levels, FATIGUE } from '../src/sports/soccer/players.js';
+import { levels, energyMult, FATIGUE } from '../src/sports/soccer/players.js';
 import { FIRST_NAMES, LAST_NAMES, REAL_NAMES } from '../src/sports/soccer/names.js';
 
 const { RULES } = S;
@@ -404,9 +404,10 @@ test('"Shooter v. the keeper" has the sign of the two players: the better finish
         assert.ok(Math.abs(pp('finishing')) <= 0.3, `${where}: level, and ${pp('finishing')}`);
       // tiredness is its own line and counts the two of them only: both fresh, there is none
       if (energy[shooter.id] > 99.5 && energy[keeper.id] > 99.5) assert.equal(pp('fatigue'), 0, where);
-      // a shooter more tired than the keeper never gains from "tiredness", whoever is the better player
-      // (when the keeper is the more tired one the sign depends on who is the better: a share of a bigger number)
-      if (energy[shooter.id] < energy[keeper.id] - 10 && gap < 0) {
+      // a shooter whose legs cost him more than the keeper's cost the keeper never gains from "tiredness" (in points,
+      // not in legs: a weak finisher has little to lose, and a good keeper a little tired can lose more than he does)
+      const cost = (p, level) => level * (1 - energyMult(energy[p.id]));
+      if (cost(shooter, skill(shooter, e.header)) > cost(keeper, saving(keeper)) + 0.5 && gap < 0) {
         count.tired++;
         assert.ok(pp('fatigue') <= 0, `${where}: a tired shooter and "tiredness" ${pp('fatigue')}`);
       }
@@ -562,8 +563,9 @@ test('a penalty given as time runs out is still taken, and then the whistle goes
     S.simTo(m, x => x.clock.period === period && x.clock.sec > 1200 && !x.dead && !x.booking && !x.forced);
     m.clock.sec = RULES.periodSec;
     m.next = { side: 'away', kind: 'penalty' };
-    const kick = S.step(m),
-      whistle = S.step(m);
+    let kick = S.step(m);
+    while (kick.kind === 'tactic' || kick.kind === 'sub') kick = S.step(m); // a coach may speak before it is taken
+    const whistle = S.step(m);
     assert.deepEqual([kick.from, kick.side, !!kick.chance], ['penalty', 'away', true]);
     assert.deepEqual(kick.clock, { period, sec: RULES.periodSec }, 'no time is added for it');
     assert.equal(whistle.kind, 'period');
@@ -1621,8 +1623,8 @@ test('a new formation in the match: the same eleven, each where he fits best', (
   assert.ok(m.over);
 });
 
-test('fit in a match: with the keeper up front and a striker in goal, a team scores 0.97 for 1.38 and lets in 3.63 for 1.53', t => {
-  const N = 150,
+test('fit in a match: with the keeper up front and a striker in goal, a team scores 0.9 for 1.4 and lets in 3.7 for 1.7', t => {
+  const N = 300,
     sum = { normal: [0, 0], swapped: [0, 0], shots: 0, low: 0 };
   for (let seed = 1; seed <= N; seed++)
     for (const swap of [false, true]) {
@@ -2264,6 +2266,28 @@ test('momentum: one number a minute for each team, 0–1, highest around its cha
   const part = S.momentum(early);
   assert.equal(part.home.length, Math.ceil(early.clock.sec / 60));
   assert.deepEqual(part.home.slice(0, 9), mo.home.slice(0, 9), 'what is drawn does not change afterwards');
+});
+
+test('a ball put back into play: its taker is not fouled before he plays it, nor is anybody offside from a throw-in or a goal kick', () => {
+  const count = { freekick: 0, throwIn: 0, goalKick: 0 };
+  for (let seed = 1; seed <= 300; seed++) {
+    const phases = played(seed).events.filter(e => PLAY.includes(e.kind));
+    phases.forEach((e, i) => {
+      const last = phases[i - 1];
+      if (!last || last.clock.period !== e.clock.period) return;
+      const where = `seed ${seed} event ${e.n}: ${e.kind} after ${last.kind}`;
+      // a phase of one point ended where it began: the player fouled had not played the ball
+      if (e.from === 'freekick' && e.kind === 'foul') assert.ok(e.path.length > 1, where);
+      if (e.from === 'freekick') count.freekick++;
+      const put = last.stoppage?.kind;
+      if (put !== 'throwIn' && put !== 'goalKick') return;
+      count[put]++;
+      if (e.kind === 'foul') assert.ok(e.path.length > 1, where);
+      // two points: the first ball of the phase, straight from the throw or the kick
+      if (e.kind === 'offside') assert.ok(e.path.length > 2, where);
+    });
+  }
+  assert.ok(count.freekick > 2000 && count.throwIn > 2000 && count.goalKick > 2000, JSON.stringify(count));
 });
 
 test('simTo stops when asked', () => {
