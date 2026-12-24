@@ -65,7 +65,7 @@ export const forfeitRoster = f => f.eligible + f.gpa + f.injured + f.tired;
 /* What a result does off the floor, for a played game and a forfeit alike: the crowd (never under FANS.floor), the
    locker room's morale, and the energy a player gets back in a game he sits out. */
 export const FANS = { floor: 40, win: 80, loss: -15 };
-const WIN_MORALE = 4,
+export const WIN_MORALE = 4,
   LOSS_MORALE = -3,
   BENCH_REST = 12;
 /* Display names for the three difficulty keys. Keys stay the same so existing saves still load. */
@@ -549,6 +549,7 @@ export function unequipGear(s, id, slot) {
   log(s, `Returned ${key} to team inventory.`, 'gearRemove', { item: key });
 }
 export function autoLineup(s) {
+  if (s.sport && s.sport !== 'basketball') return; // another sport's depth chart is its season layer's (src/sports)
   open(s);
   const list = s.players
     .filter(eligible)
@@ -698,6 +699,7 @@ export function setStarter(s, id, on) {
 }
 /* Who in the rotation cannot play, and why: the reason is 'injured', 'gpa' or 'tired' (the first that applies). */
 export function lineupIssues(s) {
+  if (s.sport && s.sport !== 'basketball') return []; // another sport fills its own lineup at kickoff (src/sports)
   return s.players
     .filter(p => (p.starter || p.minutes > 0) && !eligible(p))
     .map(p => ({ id: p.id, name: p.name, reason: p.injury > 0 ? 'injured' : p.gpa < 2 ? 'gpa' : 'tired' }));
@@ -748,6 +750,7 @@ export function demoSeason(data) {
   return start(1);
 }
 export function validateLineup(s) {
+  if (s.sport && s.sport !== 'basketball') return true; // another sport's lineup rules are its own (src/sports)
   const active = s.players.filter(p => p.minutes > 0);
   if (s.players.filter(p => p.starter).length !== 5) throw Error('Select exactly five starters.');
   if (s.players.some(p => p.starter && p.minutes === 0)) throw Error('Each starter needs playing time.');
@@ -1926,7 +1929,7 @@ function finish(s) {
 }
 /* A player's end-of-week marks, a week a point: skill, form and GPA (the grade watch reads the last two GPAs). */
 const WEEK_MARKS = 40;
-function weekMarks(p) {
+export function weekMarks(p) {
   p.hist = [...(p.hist || []), Math.round(p.skill * 10) / 10].slice(-WEEK_MARKS);
   p.form = [...(p.form || []), Math.round((p.energy + p.morale) / 2)].slice(-WEEK_MARKS);
   p.grades = [...(p.grades || []), Math.round(p.gpa * 1000) / 1000].slice(-WEEK_MARKS);
@@ -1975,7 +1978,7 @@ function forfeit(s, short) {
 }
 /* The week ends on a result: the run ends on an elimination loss or a qualifying target missed, the season on its last
    game; then the next week's preparation opens. */
-function closeWeek(s, result, won) {
+export function closeWeek(s, result, won) {
   const plan = seasonPlan(s);
   if ((s.week >= plan.cut && !won) || (s.week === plan.cut - 1 && s.wins < plan.need)) {
     s.finished = true;
@@ -2001,7 +2004,7 @@ function closeWeek(s, result, won) {
     if (fresh.length) result.kits = fresh;
   }
 }
-function updateStandings(s, opponent, won) {
+export function updateStandings(s, opponent, won) {
   s.standings ??= Object.fromEntries(
     ['Lake Washington', ...new Set(s.schedule.map(g => g.opponent))].map(name => [
       name,
