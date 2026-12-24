@@ -101,7 +101,7 @@ in the language's form.
 ## Shared files this work touches
 
 - `src/sports/register.js`: soccer registered as a ready sport. `tests/footballSeason.test.js`: its one line that
-  said soccer was not ready.
+  said soccer was not ready. `scripts/e2e/sportPicker.mjs`: its not-ready card is soccer held back (below).
 - `src/sports/pages.js`: soccer's page registered (football's placeholder is as it was).
 - `src/main.js`: four stylesheet imports. `src/i18n/locales/*.js`: the `soccer.ui.*` strings, by `i18n-set`.
 - `src/ui/field2d/soccer.js` (the stub, extended) and three new files beside it. Nothing of football's renderer, the
@@ -115,8 +115,8 @@ kept across redraws, repainting parts by id, the watch loop, the results dialog)
 sport's decisions and panels handed in. The plates, chips, bug and panels both pages use could move from
 `footballgame.css` to a stylesheet named for neither.
 
-Not done yet: `scripts/e2e/sportPicker.mjs` still expects soccer to be the sport that is "coming in this build" (six
-of its scenarios); with every sport ready it needs another way to show a sport that is not.
+With every sport ready, `scripts/e2e/sportPicker.mjs` holds soccer back in the page (`holdBack`: the registry's own
+module, `register('soccer', { ready: false })`) for its scenarios of a sport that is not ready.
 
 ## Keys
 
