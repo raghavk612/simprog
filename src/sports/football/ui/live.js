@@ -324,9 +324,13 @@ export function createFootballGame(host) {
     clearStaleCall(m, side);
     return event;
   }
+  // The whistle that ends the half, regulation or the game takes the last play's next snap and the spot placed for it
+  // off the engine's event (engine.js noSnapAfter): the field's copy of that play is read again before it is drawn.
+  const endsPlay = event => event.kind === 'period' && event.period !== 'quarter';
   function draw(event) {
     tuneView();
     live.view.paused = false;
+    if (endsPlay(event)) live.view.reset(toFieldEvents(live.m.events.slice(0, -1)));
     live.view.play(toFieldEvent(event));
     paintSide();
   }

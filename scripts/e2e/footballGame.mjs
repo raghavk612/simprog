@@ -272,6 +272,58 @@ export const scenarios = [
     },
   },
   {
+    name: 'footballGame: at the half-time whistle the field shows the last play as the engine ends it, with no next snap',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, '?seed=7');
+      await page.click('[data-fb="kickoff"]');
+      await page.waitForSelector('#fbg-field .f2d-canvas');
+      // the match is played on (as the staff would) to two events before the half-time whistle, and the save opened
+      // again there, so the last play of the half and the whistle are both drawn on the page
+      const whistle = await page.evaluate(async () => {
+        const { F, state, render } = window.__football,
+          m = state().match.m,
+          ahead = JSON.parse(JSON.stringify(m));
+        const half = F.simTo(ahead, (_, e) => e.kind === 'period' && e.period === 'half').at(-1);
+        while (m.events.length < half.n - 1) F.step(m);
+        state().match = JSON.parse(JSON.stringify(state().match));
+        render();
+        await new Promise(r => setTimeout(r, 50));
+        return half.n;
+      });
+      for (let i = 0; i < 12; i++) {
+        await atRest(page);
+        const shown = await page.evaluate(() => window.__football.game.live.m.events.length);
+        if (shown > whistle) break;
+        if (await kindAsked(page)) await page.click('.fbg-opt-staff, .fbg-opt.current');
+        else await page.keyboard.press('n');
+      }
+      await atRest(page);
+      const ball = await page.evaluate(async () => {
+        const { toFieldEvents } = await import('/src/sports/football/ui/fieldEvent.js'),
+          l = window.__football.game.live,
+          drawn = l.view.snapshot(),
+          last = l.m.events.findLast(e => e.path);
+        l.view.reset(toFieldEvents(l.m.events));
+        const fresh = l.view.snapshot();
+        return {
+          drawn: drawn.ball,
+          fresh: fresh.ball,
+          n: drawn.n,
+          next: !!last.next,
+          period: l.m.events.at(-1).period,
+        };
+      });
+      h.check(ball.period === 'half', `the half-time whistle was drawn (${ball.period})`);
+      h.check(!ball.next, 'the engine names no next snap after the last play of the half');
+      h.check(
+        ball.drawn?.x === ball.fresh?.x && ball.drawn?.y === ball.fresh?.y,
+        `the ball is where the play ended, as a reload shows it (${ball.drawn?.x} and ${ball.fresh?.x})`,
+      );
+      h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  },
+  {
     name: 'footballGame: a call answered stays answered when the save is opened again',
     viewport: LAPTOP,
     run: async (page, h) => {
