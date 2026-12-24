@@ -1,6 +1,17 @@
 // High-school soccer as the Kangs play it: NFHS rules, with the adaptations of the WIAA (Washington Interscholastic
-// Activities Association). Every number here comes from a rule; the rule is named beside it. The rule numbers are
-// quoted from memory of the NFHS Soccer Rules Book, not read in the current edition: check before relying on one.
+// Activities Association). Two sources were read for these numbers:
+//   - the NFHS "Soccer Rules Comparison" guide, 2024-25
+//     (https://assets.nfhs.org/umbraco/media/7213076/2024-25-soccer-guide-final.pdf): two 40-minute halves; fewer
+//     than seven players is a forfeit; the clock stops for a goal, a penalty kick and a yellow or red card; a
+//     cautioned player must leave and may be replaced, and a second caution ejects him; substitutions at the end of
+//     a period, after a goal, at a goal kick and after a caution;
+//   - the WIAA 2026 spring soccer postseason procedures: two 40-minute halves; two golden-goal overtime periods
+//     (of five minutes: see `overtime`); five kickers from the mark, and only players on the field when overtime ends.
+// Everything else is from memory of the NFHS Soccer Rules Book, not re-read in the current edition, and so is every
+// rule NUMBER beside a line (3-1-1, 7-4, 12-8, 1-1 ...) and the dimensions of the field and the goal: check before
+// relying on one. The WIAA's postseason procedures name FIFA's Laws of the Game, with NFHS uniform rules and WIAA
+// modifications, as the official rules, and say time is kept on the field: this engine follows the NFHS book, as
+// its contract asks (docs/multisport/engine-contract.md), not Washington's own practice.
 export const SPORT = 'soccer';
 
 export const RULES = {
@@ -10,27 +21,35 @@ export const RULES = {
      injury, so the clock on the board is the official time and no stoppage time is added: a half ends at 40:00. */
   stoppageTime: false,
   onField: 11, // NFHS 3-1-1: eleven a side, one of them the goalkeeper
-  minPlayers: 7, // NFHS 3-1-1: a team may start and go on with fewer than eleven, but not fewer than seven
+  /* NFHS 3-1-1: a team may start and go on with fewer than eleven, but not fewer than seven (with fewer the match
+     is forfeited: confirmed in the NFHS comparison guide). The engine refuses to start a team of fewer; it does not
+     end a match in which red cards bring a team under seven (five for one team: it plays on, short). */
+  minPlayers: 7,
   rosterMin: 14,
   rosterMax: 24,
   positions: ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'],
   /* NFHS 3-3: substitution is unlimited and a player may come back on, but only at a stoppage: a goal kick, a
      throw-in, a corner kick, after a goal, between periods, for an injury or when a player is cautioned; at a
-     throw-in or a corner kick only the team in possession, and its opponent only if it does. NFHS 3-3-1:
+     throw-in or a corner kick only the team in possession, and its opponent only if it does (the throw-in and
+     the corner kick are from memory, not re-read). NFHS 3-3-1:
      a cautioned player must leave the field; he may be replaced (or his team plays short), and he may come back at
      his team's next substitution opportunity. */
   substitutions: { unlimited: true, reentry: true, cautionedLeaves: true },
   /* NFHS 12-8: a caution is a yellow card; a second caution in the match, or serious foul play, is a
-     disqualification (red). A disqualified player may not be replaced: his team plays short. */
+     disqualification (red). A disqualified player may not be replaced: his team plays short (playing short
+     after a second caution is from memory, not re-read: the guide's table could not be read there). */
   cards: { yellowsForRed: 2 },
   /* A level playoff match (NFHS 7-3 leaves the procedure to the state association): the contract this engine is
      built to (docs/multisport/engine-contract.md) plays two 10-minute golden-goal periods, the first goal ending
-     the match, then kicks from the mark. (The WIAA handbook's own lengths may differ: check the current one.) */
+     the match, then kicks from the mark. (WIAA's 2026 spring postseason procedures give two five-minute
+     golden-goal periods; the contract's ten is one number, periodSec.) */
   overtime: { periods: 2, periodSec: 10 * 60, golden: true },
   /* Kicks from the penalty mark: five each, taken in turn; still level, one each until one scores and the other
      does not. Only the players on the field at the end of the second overtime may kick, and a team with more of
      them than its opponent leaves out as many as it must to have the same number (the tie-breaker procedure,
-     NFHS 7-3, as IFAB Law 10): no substitute comes on for the kicks, and nobody sent off kicks. */
+     NFHS 7-3, as IFAB Law 10): no substitute comes on for the kicks, and nobody sent off kicks. The WIAA has each
+     coach name five kickers and, still level, five different ones; this engine goes through a team's whole order
+     (shootout.js), one pair of kicks at a time after the first five. */
   shootout: { kicks: 5 },
   /* The pitch, in metres (NFHS 1-1 allows 100–120 yards by 55–80; this one is 115 by 74 yards, 105 by 68 m, the
      size the 2D view draws). The goal is 8 yards wide and 8 feet high (NFHS 1-4), the penalty area 18 yards deep

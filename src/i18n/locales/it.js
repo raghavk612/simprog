@@ -4036,6 +4036,14 @@ export default {
           1: 'Parato! {{keeper}} neutralizza il rigore di {{name}}.',
           2: '{{keeper}} intuisce e respinge il rigore di {{name}}.',
         },
+        head: {
+          1: '{{keeper}} para il colpo di testa di {{name}}.',
+          2: '{{name}} colpisce di testa, {{keeper}} dice di no.',
+        },
+        cornerHead: {
+          1: '{{keeper}} devia in angolo il colpo di testa di {{name}}.',
+          2: '{{name}} colpisce di testa e {{keeper}} manda in angolo.',
+        },
       },
       miss: {
         shot: {
@@ -4068,6 +4076,14 @@ export default {
         corner: {
           1: '{{def}} devia in angolo il tiro di {{name}}.',
           2: 'Il tiro di {{name}} è deviato fuori da {{def}}. Angolo.',
+        },
+        head: {
+          1: '{{def}} respinge il colpo di testa di {{name}}.',
+          2: '{{name}} colpisce di testa, ma {{def}} si oppone.',
+        },
+        cornerHead: {
+          1: '{{def}} devia in angolo il colpo di testa di {{name}}.',
+          2: 'Il colpo di testa di {{name}} è deviato fuori da {{def}}. Angolo.',
         },
       },
       tackle: {

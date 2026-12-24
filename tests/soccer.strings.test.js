@@ -131,7 +131,7 @@ test('the line agrees with what happened: the kind, where it came from, the head
         const struck = e.from === 'penalty' || (e.from === 'freekick' && e.path.length === 2);
         if (how === 'penalty' || how === 'freekick') assert.ok(e.from === how && struck, where);
         else assert.ok(!struck || ['hold', 'corner', 'loose'].includes(how), where);
-        if (how === 'header') assert.equal(e.header, true, where);
+        assert.equal(/^(header|head|cornerHead)$/.test(how), e.header === true, where);
         if (how === 'far') assert.ok(e.distance >= 20 && !e.header, where);
         if (['shot', 'assist'].includes(how) && e.kind === 'goal')
           assert.ok(e.distance <= 20 && !e.header, where);
@@ -149,7 +149,8 @@ test('the line agrees with what happened: the kind, where it came from, the head
           assert.deepEqual([params.def, sideOf[e.players[1]]], [nameOf[e.players[1]], other], where);
         // a corner is said exactly when a corner follows
         const next = events.slice(n + 1).find(x => x.zone !== undefined || x.kind === 'period');
-        if (next && next.kind !== 'period') assert.equal(how === 'corner', next.from === 'corner', where);
+        if (next && next.kind !== 'period')
+          assert.equal(/^corner(Head)?$/.test(how), next.from === 'corner', where);
       }
       if (['tackle', 'intercept'].includes(e.kind)) {
         assert.deepEqual([params.name, params.on], [nameOf[e.players[0]], nameOf[e.players[1]]], where);
@@ -196,6 +197,58 @@ test('the line agrees with what happened: the kind, where it came from, the head
       seen['foul.attacker'] > 50,
     JSON.stringify(seen),
   );
+});
+
+test('a header is never called a shot, nor a shot a header: 400 matches, every line of every shot', () => {
+  const HEAD = /\.(header|head|cornerHead)$/,
+    headWords = /\bhead(s|er|ed)?\b/i,
+    footWords = /\b(shoots?|shot|strikes?|curls|lets fly|finish(es)?|long-range)\b/i,
+    count = { headers: 0, feet: 0 },
+    stems = {};
+  for (let seed = 1; seed <= 400; seed++) {
+    const m = S.createMatch({
+      home: S.makeOpponent('Lake Washington', 62 + (seed % 17), seed * 2 + 1),
+      away: S.makeOpponent('Juanita', 62 + ((seed * 5) % 17), seed * 2 + 2),
+      seed,
+      playoff: seed % 2 === 0,
+    });
+    for (const e of S.simToEnd(m)) {
+      if (!SHOTS.includes(e.kind)) continue;
+      const stem = stemOf(e.text.key),
+        english = strings.en[e.text.key],
+        where = `seed ${seed} event ${e.n}: ${e.text.key} "${english}"`;
+      count[e.header ? 'headers' : 'feet']++;
+      if (e.header) stems[stem] = (stems[stem] ?? 0) + 1;
+      assert.equal(HEAD.test(stem), e.header === true, `${where} for a ${e.header ? 'header' : 'shot'}`);
+      if (e.header) assert.ok(!footWords.test(english), `${where}: a header in the words of a shot`);
+      else assert.ok(!headWords.test(english), `${where}: a shot in the words of a header`);
+      // the header lines that do not score say so in every language's own word for it
+      if (e.header) assert.match(english, headWords, where);
+    }
+  }
+  assert.ok(count.headers > 800 && count.feet > 5000, JSON.stringify(count));
+  for (const stem of [
+    'goal.header',
+    'miss.header',
+    'save.head',
+    'save.cornerHead',
+    'block.head',
+    'block.cornerHead',
+  ])
+    assert.ok(stems[stem] > 5, `${stem}: ${stems[stem]} (${JSON.stringify(stems)})`);
+  // each language names the head in its header lines (cabeza/cabezazo/cabecea, tête, testa, 头球, ヘディング/頭, हेडर/सिर)
+  const word = {
+    en: /head/i,
+    es: /cabe[cz]/i,
+    fr: /tête/i,
+    it: /testa/i,
+    zh: /头球/,
+    ja: /ヘディング|頭/,
+    hi: /हेडर|सिर/,
+  };
+  for (const locale of LOCALES)
+    for (const key of keys.filter(k => k.startsWith('soccer.pbp.') && HEAD.test(stemOf(k))))
+      assert.match(strings[locale][key], word[locale], `${locale} ${key}`);
 });
 
 test('every tactic, group and position has a name (and each tactic a one-line hint)', () => {

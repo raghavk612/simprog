@@ -111,7 +111,7 @@ export const ratingTable = players =>
 
 /**
  * Puts the players `pool` (indexes into `players`) into the formation's slots: the best pairing of a player and a
- * slot first (rating × fit), then the next among those left. With fewer than eleven the last slots (the forwards)
+ * slot first (rating × fit), then the next among those left; the goal before any. With fewer than eleven the last slots (the forwards)
  * stay empty (`null`). Returns the eleven slots as indexes into `players`. `table` is `ratingTable(players)` when
  * the caller already has it (the AI compares five formations).
  */
@@ -120,7 +120,15 @@ export function assign(players, formation, pool, table = ratingTable(players)) {
     used = Math.min(slots.length, pool.length),
     out = slots.map(() => null),
     taken = pool.map(() => false);
-  for (let round = 0; round < used; round++) {
+  // the goal first: whoever of them keeps goal best. With a keeper among them that is what the pairing below
+  // comes to anyway; without one (he was sent off) it is the best pair of hands, not whoever is left over
+  if (used > 0 && slots[0].role === 'GK') {
+    let pick = 0;
+    for (let k = 1; k < pool.length; k++) if (table[pool[k]].GK > table[pool[pick]].GK) pick = k;
+    out[0] = pool[pick];
+    taken[pick] = true;
+  }
+  for (let round = out[0] === null ? 0 : 1; round < used; round++) {
     let best = -1,
       slot = -1,
       pick = -1;

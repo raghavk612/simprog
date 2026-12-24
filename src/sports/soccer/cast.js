@@ -99,6 +99,16 @@ export function pickSlot(m, team, x, y, weights, defending = false, skip = -1) {
   for (let s = 0; s < odds.length; s++) if (odds[s] > 0 && (roll -= odds[s]) < 0) return s;
   return odds.findLastIndex(weight => weight > 0);
 }
+/** The slot of the `team` player a ball swung into the area falls to: by role alone, not by where his slot stands in
+    open play (at a corner the centre-backs come up and the full-backs stay). -1 when nobody can be picked. */
+export function pickRole(m, team, weights, skip = -1) {
+  const odds = team.shape.map((slot, s) => (team.slots[s] !== null && s !== skip ? weights[slot.role] : 0)),
+    total = odds.reduce((sum, weight) => sum + weight, 0);
+  if (!(total > 0)) return -1;
+  let roll = random(m) * total;
+  for (let s = 0; s < odds.length; s++) if (odds[s] > 0 && (roll -= odds[s]) < 0) return s;
+  return odds.findLastIndex(weight => weight > 0);
+}
 export const playerAt = (team, s) => (s < 0 ? null : team.players[team.slots[s]]);
 export const keeperOf = team => playerAt(team, team.slots[0] === null ? -1 : 0);
 
