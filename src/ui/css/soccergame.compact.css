@@ -27,10 +27,8 @@
 :root[data-mode='compact'] .scg-speeds .fbg-chip {
   min-height: 44px;
 }
-/* a tactic's choices go under its name: three or five of them need the whole row */
-:root[data-mode='compact'] .scg-tactic {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
+:root[data-mode='compact'] .scg-tactic .fbg-chip {
+  min-height: 44px;
 }
 :root[data-mode='compact'] .scg-panel {
   max-height: 460px;

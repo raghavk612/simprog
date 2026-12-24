@@ -2,11 +2,11 @@
    chart on the left, the transport and the sideline in the middle, the panels on the right. The two rails are as tall
    as the pitch's column and the open panel scrolls inside its own, so the page does not grow with the play-by-play. */
 /* The pitch's column is as wide as lets the bug, the pitch (0.66 as tall as it is wide), the momentum chart and the
-   last event's line fit the window's height under the bar (the rest takes about 350px), and never narrower than
+   last event's line fit the window's height under the bar (the rest takes about 360px), and never narrower than
    480px; the two rails share the room that leaves. */
 :root[data-mode='full'] .scg-grid {
   grid-template-columns:
-    minmax(0, max(480px, calc((100dvh - 350px) / 0.66)))
+    minmax(0, max(480px, calc((100dvh - 360px) / 0.66)))
     minmax(300px, 1fr)
     minmax(300px, 1fr);
   align-items: stretch;

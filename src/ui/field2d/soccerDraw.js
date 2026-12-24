@@ -91,10 +91,11 @@ export function paintSoccer(c, frame, scene, layout) {
       scene.dots.filter(d => d.named),
     );
     paintBall(k, scene.ball);
-    const taken = [];
+    // the words keep clear of the players the event names and of each other
+    const taken = scene.dots.filter(d => d.named).map(d => dotBox(k, d));
     for (const tag of scene.tags) taken.push(paintNameTag(k, tag, taken));
     if (scene.shot) taken.push(paintXg(k, scene.shot, taken));
-    paintResult(k, scene.result, popped, taken.filter(Boolean));
+    paintResult(k, scene.result, popped, taken);
     paintBanner(k, scene.banner, popped);
   });
 }
@@ -267,9 +268,10 @@ function paintXg(k, shot, avoid) {
     x = clamp(cx - w / 2, r.x + 2, r.x + r.w - w - 2),
     over = { x, y: cy - radius - 4 - h, w, h },
     under = { x, y: cy + radius + 4, w, h },
-    fits = box =>
-      box.y >= r.y + 2 && box.y + box.h <= r.y + r.h - 2 && !avoid.some(a => a && overlaps(a, box)),
-    box = fits(over) ? over : fits(under) ? under : over.y >= r.y + 2 ? over : under;
+    fits = box => box.y >= r.y + 2 && box.y + box.h <= r.y + r.h - 2 && !avoid.some(a => overlaps(a, box)),
+    lift = { ...over, y: over.y - h - 3 },
+    drop = { ...under, y: under.y + h + 3 },
+    box = [over, under, lift, drop].find(fits) ?? (over.y >= r.y + 2 ? over : under);
   c.fillStyle = colors.chip;
   withAlpha(c, 0.9, () => {
     roundedPath(c, box.x, box.y, box.w, box.h, 2);
@@ -296,6 +298,12 @@ function dotPath(c, team, x, y, r) {
   c.lineTo(x, y + d);
   c.lineTo(x - d, y);
   c.closePath();
+}
+// The square a named player's dot takes up, for the words to keep clear of.
+function dotBox(k, d) {
+  const { x, y } = k.s.px(d),
+    r = k.dot * 1.3;
+  return { x: x - r, y: y - r, w: 2 * r, h: 2 * r };
 }
 // Home's players are round and away's diamond-shaped. A player the event names is larger, and the one the play
 // belongs to has a ring round him.

@@ -7,7 +7,6 @@ import { PLAN_GROUPS } from '../adapters.js';
 import { ui, tacticName, tacticHint, groupName } from './words.js';
 
 export const TWEAKS = Object.freeze(Object.keys(TACTICS.tweaks));
-const WIDE_FROM = 3; // a group with more choices than this takes the row under its name
 
 function tweaks(c, on, hint) {
   return html`
@@ -25,7 +24,7 @@ function tweaks(c, on, hint) {
 function group(c, name, value) {
   const id = `scg-l-${name}`;
   return html`
-    <div class="scg-tactic${PLAN_GROUPS[name].length > WIDE_FROM ? ' wide' : ''}">
+    <div class="scg-tactic">
       <span class="fbg-lab" id="${id}">${esc(c.up(groupName(c, name)))}</span>
       <div class="fbg-seg" role="group" aria-labelledby="${id}">
         ${PLAN_GROUPS[name]
@@ -47,7 +46,7 @@ export function sidelineHtml(c, { tactics, last = null, over = false }) {
     shown = last && last.group !== 'tweaks' ? last.group : null;
   return html`
     <section class="fbg-calls scg-sideline${over ? ' over' : ''}" id="scg-sideline" aria-labelledby="scg-side-h">
-      <h2 id="scg-side-h">${esc(ui(c, 'side.title'))}</h2>
+      <h2 class="fbg-sr" id="scg-side-h">${esc(ui(c, 'side.title'))}</h2>
       ${tweaks(c, tactics.tweaks, tweakHint)}
       ${Object.keys(PLAN_GROUPS)
         .map(name => group(c, name, tactics[name]))
