@@ -5,6 +5,7 @@
 // focus goes back to the switch. A sport not ready yet does nothing but say why. On a phone the switch and the cards
 // are a thumb's size, the cards stack, and a tap works; on its side the switch keeps its corner while the title leaves.
 // A controller's View button opens the dialog (its d-pad keeps to the menu, as the arrow keys do).
+// Every sport is ready in this build, so the scenarios of a sport not ready hold one back first (holdBack).
 const DESKTOP = [1366, 768],
   PHONE = [390, 844],
   SIDEWAYS = [844, 390];
@@ -52,6 +53,14 @@ const pressCard = async (page, sport, finger = false) => {
   else await page.mouse.click(x, y);
 };
 const tag = page => page.evaluate(() => document.querySelector('#app .tt-sport')?.textContent.trim());
+// Makes a sport not ready yet in the page, as a sport whose season layer has not registered is: the registry's own
+// module (src/sports/index.js) from the Vite server is the app's (the same URL), and register() replaces its entry.
+// Done before the dialog opens, which reads the registry as it draws the cards.
+const holdBack = (page, sport) =>
+  page.evaluate(async id => {
+    const { register } = await import('/src/sports/index.js');
+    register(id, { ready: false });
+  }, sport);
 // The dialog's status line once it says something (it is emptied first and filled on the next frame, sport.js say).
 const noteSaid = page =>
   page
@@ -132,10 +141,7 @@ export const scenarios = [
       );
       h.check(cards[0].now && !cards[0].off, 'basketball is marked as the sport being played');
       h.check(!cards[1].off && !cards[1].now, 'football is ready to play (its season layer has registered)');
-      h.check(
-        cards[2].off && /coming in this build/i.test(cards[2].why),
-        'soccer is off, with "Coming in this build" beside it',
-      );
+      h.check(!cards[2].off && !cards[2].now, 'soccer is ready to play (its season layer has registered)');
       h.check((await focusNow(page)) === 'basketball', 'the sport being played has focus');
 
       const steps = [
@@ -178,7 +184,19 @@ export const scenarios = [
     save: 'mid',
     run: async (page, h) => {
       const before = await stored(page);
+      await holdBack(page, 'soccer');
       h.check(await openPicker(page), 'the dialog opens');
+      const why = await page.evaluate(() => {
+        const card = document.querySelector('#modal .sp-card[data-sport="soccer"]');
+        return {
+          off: card.getAttribute('aria-disabled') === 'true',
+          why: document.getElementById(card.getAttribute('aria-describedby') ?? '')?.textContent ?? '',
+        };
+      });
+      h.check(
+        why.off && /coming in this build/i.test(why.why),
+        `soccer held back is off, with "Coming in this build" beside it (${JSON.stringify(why)})`,
+      );
       await page.keyboard.press('End');
       await page.keyboard.press('Enter');
       const note = await noteSaid(page);
@@ -299,6 +317,7 @@ export const scenarios = [
     save: 'pre',
     touch: true,
     run: async (page, h) => {
+      await holdBack(page, 'soccer');
       const small = await h.targets('#app .tt-foot');
       h.check(small.length === 0, `the switch is big enough to tap (${small.join('; ')})`);
       await page.tap('#sport-switch');
@@ -370,6 +389,7 @@ export const scenarios = [
     save: 'pre',
     settings: { graphics: 'medium' },
     run: async (page, h) => {
+      await holdBack(page, 'soccer');
       await page.evaluate(plugPad);
       const pad = (name, ms) => page.evaluate(([n, t]) => window.__pad.press(n, t), [name, ms]);
       const markShown = () =>
@@ -428,6 +448,7 @@ export const scenarios = [
       const score = await page.evaluate(() =>
         getComputedStyle(document.documentElement).getPropertyValue('--score'),
       );
+      await holdBack(page, 'soccer');
       h.check(await openPicker(page), 'the dialog opens');
       const rest = await edge('soccer');
       const r = await page.evaluate(() =>
@@ -462,6 +483,7 @@ export const scenarios = [
     at: 'title',
     save: 'pre',
     run: async (page, h) => {
+      await holdBack(page, 'soccer');
       h.check(await openPicker(page), 'the dialog opens');
       // what a screen reader hears from the live region: its text at each change
       await page.evaluate(() => {
