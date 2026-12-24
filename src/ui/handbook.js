@@ -14,6 +14,7 @@ import { LESSONS } from './lessons.js';
 import { tabsHtml } from './views/picker.js';
 import { lessonStatus } from './tutorial.js';
 import { currentSport, sportById } from '../sports/index.js';
+import { nameKey } from '../sports/screens.js';
 
 // The tiers as the rotation's chapter lists them, lowest first, from the table itself: "Bronze <65 · Silver 65–71 ·
 // … · Legend 84+". Signs and digits only between the names, so the list reads the same in every language.
@@ -203,7 +204,7 @@ export function rules(tab = 0) {
       <div class="handbook">
         <span class="eyebrow">${tu('rules.kicker')}</span>
         <h1>${t('landing.howTo')}</h1>
-        ${currentSport() === 'basketball' ? '' : `<p class="rule-sport">${t('sportScreens.helpNote')}</p>`}
+        ${currentSport() === 'basketball' ? '' : `<p class="rule-sport">${t(nameKey(sportById(currentSport()), 'help', 'note'))}</p>`}
         <div class="rule-tabs">
           ${tabsHtml({
             label: t('hb.tabsAria'),

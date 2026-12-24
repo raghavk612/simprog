@@ -3695,6 +3695,30 @@ export default {
       passing: 'Yards à la passe',
       turnovers: 'Pertes de balle',
     },
+    chart: {
+      best: 'Établir ma meilleure hiérarchie',
+      set: 'Hiérarchie mise à jour',
+      stands: 'C’est déjà ta meilleure hiérarchie',
+      stale:
+        'La hiérarchie n’est plus à jour : un titulaire ne peut pas jouer, ou un meilleur joueur attend. Refais-la maintenant, sinon elle sera refaite au coup d’envoi.',
+      note: '{{n}} titulaires de chaque côté du ballon. La hiérarchie retient les meilleurs joueurs disponibles à chaque poste ; elle est refaite au coup d’envoi et après chaque match.',
+      back: 'Retour à la hiérarchie',
+      string: {
+        0: 'Titulaires',
+        1: 'Remplaçants',
+        2: 'Troisième rang',
+      },
+      weakUnit: 'Côté le moins bien noté',
+    },
+    hidden: {
+      noSkills:
+        'Les gestes de l’arbre de compétences sont ceux du basket : le football américain n’a pas d’arbre de compétences dans cette version. L’entraînement fait progresser tous les attributs d’un poste.',
+      noJerseys:
+        'Le mur des maillots est celui du basket : le football américain n’a pas de boutique de tenues dans cette version. Le capitaine se nomme depuis le profil d’un joueur.',
+    },
+    help: {
+      note: 'Ce guide décrit le jeu de basket. En football américain, le Jour de match explique ses propres choix au moment où tu les fais.',
+    },
   },
   field2d: {
     aria: {
@@ -3780,23 +3804,11 @@ export default {
   sportScreens: {
     spots: '{{n}} / {{max}} places dans l’effectif',
     teamRating: 'Note de l’équipe',
-    bestChart: 'Établir ma meilleure hiérarchie',
-    chartSet: 'Hiérarchie mise à jour',
-    chartStands: 'C’est déjà ta meilleure hiérarchie',
-    chartStale:
-      'La hiérarchie n’est plus à jour : un titulaire ne peut pas jouer, ou un meilleur joueur attend. Refais-la maintenant, sinon elle sera refaite au coup d’envoi.',
-    chartNote:
-      '{{n}} titulaires de chaque côté du ballon. La hiérarchie retient les meilleurs joueurs disponibles à chaque poste ; elle est refaite au coup d’envoi et après chaque match.',
     rosterLead: 'Qui est titulaire, et qui le double.',
     statsLead: 'Totaux de la saison pour chaque joueur.',
-    toChart: 'Retour à la hiérarchie',
     statsNote: 'Totaux de tes matchs simulés. Un tiret signifie que rien n’a encore été compté.',
     record: 'V–D–N {{w}}–{{l}}–{{t}} · Cohésion de l’équipe {{c}} %',
-    string: {
-      0: 'Titulaires',
-      1: 'Remplaçants',
-      2: 'Troisième rang',
-    },
+    string: {},
     playerAria:
       '{{name}}, {{slot}}, {{string}}, {{ovr}} de note générale{{trend}}, {{tier}}{{cap}}{{away}}{{out}}. Ouvre le profil',
     awayAria: ', hors de son poste ({{pos}})',
@@ -3813,15 +3825,10 @@ export default {
       t: 'N',
       tFull: 'Matchs nuls',
     },
-    noSkills:
-      'Les gestes de l’arbre de compétences sont ceux du basket : le football américain n’a pas d’arbre de compétences dans cette version. L’entraînement fait progresser tous les attributs d’un poste.',
-    noJerseys:
-      'Le mur des maillots est celui du basket : le football américain n’a pas de boutique de tenues dans cette version. Le capitaine se nomme depuis le profil d’un joueur.',
     notHere: 'Absent de ce sport',
     prepKeys: 'Touches 1–{{n}}',
     prepHintPlay: 'Place une séance au Jour {{day}} : clique, fais-la glisser ou appuie sur 1–{{n}}.',
     sessionDone: '{{name}} : fait. {{log}}',
-    needUnit: 'Côté le moins bien noté',
     shortWhy: 'Il faut {{need}} joueurs disponibles, sinon ce match est perdu par forfait.',
     pace: {
       one: 'À ce rythme, seuls {{able}} pourront jouer après {{n}} match de plus. Il en faut {{need}}, sinon le match est perdu par forfait.',
@@ -3834,8 +3841,6 @@ export default {
     },
     reportRecord: 'Bilan {{w}}–{{l}}–{{t}}',
     reportPractice: '{{n}} séances d’entraînement effectuées',
-    helpNote:
-      'Ce guide décrit le jeu de basket. En football américain, le Jour de match explique ses propres choix au moment où tu les fais.',
     railRating: 'Note',
     gameEnergy: 'Énergie au coup d’envoi',
     keyMoments: 'Moments clés',

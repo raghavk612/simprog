@@ -15,7 +15,7 @@ import {
   shownPages,
   hasLessons,
 } from '../src/sports/screens.js';
-import { practiceOf, awardsOf } from '../src/sports/screens.js';
+import { practiceOf, awardsOf, CHART_WORDS } from '../src/sports/screens.js';
 import * as S from '../src/sports/season.js';
 import * as F from '../src/sports/football/season.js';
 import { RULES } from '../src/sports/football/rules.js';
@@ -64,8 +64,9 @@ test('basketball’s part says what its pages do: five start, every session and 
 test('football hides the skill tree and the jerseys, has no lessons, and runs its sessions without a drill', () => {
   assert.deepEqual(shownPages(football.mid, NAV.shop), ['recruit', 'staff', 'gear']);
   assert.deepEqual(shownPages(football.mid, NAV.team), NAV.team);
+  // a hidden page's reason is in the sport's own words (<names>.hidden.<reason>)
   for (const reason of Object.values(hiddenPages(football.mid)))
-    assert.equal(typeof at(`sportScreens.${reason}`), 'string', reason);
+    assert.equal(typeof at(nameKey(entry, 'hidden', reason)), 'string', reason);
   assert.equal(hasLessons(football.mid), false);
   const practice = practiceOf(football.mid);
   assert.equal(practice.drills, false);
@@ -327,24 +328,32 @@ test('the screens’ strings: seven languages with the same keys and placeholder
       .filter(f => /\.js$/.test(f) && !f.startsWith('i18n'))
       .map(f => fs.readFileSync(new URL(f, dir), 'utf8'))
       .join('\n');
-  const BUILT = ['sportScreens.string.', 'sportScreens.pace.', 'sportScreens.reportForfeits.'];
+  const BUILT = ['sportScreens.pace.', 'sportScreens.reportForfeits.'];
   for (const key of keys.filter(k => k.startsWith('sportScreens.'))) {
-    const stem = BUILT.find(b => key.startsWith(b)),
-      // a hidden page's reason is named by the sport's entry (`hidden`), and read as sportScreens.<reason>
-      reason = Object.values(entry.hidden).includes(key.split('.')[1]);
+    const stem = BUILT.find(b => key.startsWith(b));
     assert.ok(
-      reason || files.includes(`'${key}'`) || (stem && files.includes(stem.slice(0, -1))),
+      files.includes(`'${key}'`) || (stem && files.includes(stem.slice(0, -1))),
       `${key} is not used`,
     );
   }
+  // the shared words are every other sport's, so none of them is football's: soccer registers its own block
+  for (const key of keys.filter(k => k.startsWith('sportScreens.')))
+    assert.doesNotMatch(
+      strings.en[key].replace(/\{\{\w+\}\}/g, ''), // its words, not its placeholders
+      /football|depth chart|side of the ball|\bstring\b|kick returner|quarterback/i,
+      `${key} is football's: "${strings.en[key]}"`,
+    );
   // and football's own are the ones its entry's names resolve to
   const kinds = new Set(keys.filter(k => k.startsWith('football.')).map(k => k.split('.')[1]));
   assert.deepEqual([...kinds].sort(), [
     'attr',
     'award',
     'awardValue',
+    'chart',
     'col',
     'group',
+    'help',
+    'hidden',
     'leader',
     'prep',
     'result',
@@ -354,6 +363,13 @@ test('the screens’ strings: seven languages with the same keys and placeholder
     'statFull',
     'statGroup',
   ]);
+  // the chart's words, a string's name for each string it shows, Help's note and each hidden page's reason
+  for (const word of CHART_WORDS) assert.ok(keys.includes(nameKey(entry, 'chart', word)), word);
+  for (let i = 0; i < entry.roster.strings; i++)
+    assert.ok(keys.includes(nameKey(entry, 'chart', `string.${i}`)), `string ${i}`);
+  assert.ok(keys.includes(nameKey(entry, 'help', 'note')));
+  for (const reason of Object.values(entry.hidden))
+    assert.ok(keys.includes(nameKey(entry, 'hidden', reason)), reason);
   for (const attr of ATTRS) assert.ok(keys.includes(`football.attr.${attr}`), attr);
   for (const col of [...entry.stats.first, ...entry.stats.groups.flatMap(g => g.columns)])
     for (const kind of ['stat', 'col', 'statFull']) assert.ok(keys.includes(`football.${kind}.${col}`), col);

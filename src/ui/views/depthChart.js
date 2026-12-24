@@ -105,7 +105,7 @@ function headHtml(s, entry, tools) {
       <div class="ct-tools">
         ${tools.capFor ? toolHtml({ action: 'roster-captain', glyph: 'captain', label: captainWords(tools.cap), attrs: `data-id="${esc(tools.capFor.id)}"` }) : ''}
         ${toolHtml({ action: 'roster-full', glyph: 'stats', label: t('roster.fullStats') })}
-        ${toolHtml({ action: 'auto-lineup', glyph: 'chart', label: t('sportScreens.bestChart'), attrs: tools.bestOff ? 'disabled aria-describedby="dc-best-why"' : '' })}
+        ${toolHtml({ action: 'auto-lineup', glyph: 'chart', label: t(nameKey(entry, 'chart', 'best')), attrs: tools.bestOff ? 'disabled aria-describedby="dc-best-why"' : '' })}
       </div>
       ${tools.bestOff ? `<p class="dc-why" id="dc-best-why">${esc(tools.bestOff)}</p>` : ''}
     </div>`;
@@ -128,7 +128,7 @@ function playerHtml(p, { s, entry, avatar, slot, string, away }) {
     name = t('sportScreens.playerAria', {
       name: p.name,
       slot: slot.full,
-      string: t(`sportScreens.string.${string}`),
+      string: t(nameKey(entry, 'chart', `string.${string}`)),
       ovr: formatNumber(ovr),
       tier: t('cardTier.aria', { tier: tierName(tier) }),
       trend: trend ? t('pc.trend', { trend: trendWords(trend) }) : '',
@@ -193,7 +193,7 @@ function groupHtml(group, ctx, rating) {
         <thead>
           <tr>
             <th scope="col" class="dc-slot">${t('rv.pos')}</th>
-            ${Array.from({ length: strings }, (_, i) => `<th scope="col">${t(`sportScreens.string.${i}`)}</th>`).join('')}
+            ${Array.from({ length: strings }, (_, i) => `<th scope="col">${t(nameKey(entry, 'chart', `string.${i}`))}</th>`).join('')}
           </tr>
         </thead>
         <tbody>${group.rows.map(row).join('')}</tbody>
@@ -235,11 +235,11 @@ export function depthChartHtml(s, entry, ctx) {
   return html`
     <div class="dc${tools.locked ? ' dc-locked' : ''}">
       ${headHtml(s, entry, tools)}
-      ${tools.stale ? `<p class="notice dc-stale" role="status">${t('sportScreens.chartStale')}</p>` : ''}
+      ${tools.stale ? `<p class="notice dc-stale" role="status">${t(nameKey(entry, 'chart', 'stale'))}</p>` : ''}
       <div class="dc-units-grid">
         ${model.groups.map(g => groupHtml(g, each, rating)).join('')}
         ${restHtml(model.rest, each)}
       </div>
-      <p class="footnote dc-note">${t('sportScreens.chartNote', { n: formatNumber(entry.roster.starters) })}</p>
+      <p class="footnote dc-note">${t(nameKey(entry, 'chart', 'note'), { n: formatNumber(entry.roster.starters) })}</p>
     </div>`;
 }

@@ -3650,6 +3650,30 @@ export default {
       passing: 'Yard su passaggio',
       turnovers: 'Palle perse',
     },
+    chart: {
+      best: 'Imposta la mia formazione migliore',
+      set: 'Formazione aggiornata',
+      stands: 'È già la tua formazione migliore',
+      stale:
+        'La formazione non è aggiornata: un titolare non può giocare, o c’è un giocatore migliore in attesa. Aggiornala ora, oppure sarà rifatta al calcio d’inizio.',
+      note: '{{n}} titolari per ogni lato del pallone. La formazione riunisce i migliori disponibili in ogni ruolo; viene rifatta al calcio d’inizio e dopo ogni partita.',
+      back: 'Torna alla formazione',
+      string: {
+        0: 'Titolari',
+        1: 'Riserve',
+        2: 'Terza scelta',
+      },
+      weakUnit: 'Lato con valutazione più bassa',
+    },
+    hidden: {
+      noSkills:
+        'Le mosse dell’albero delle abilità sono del basket, quindi in questa versione il football non ha un albero delle abilità. L’allenamento fa crescere tutti gli attributi di un ruolo.',
+      noJerseys:
+        'La parete delle maglie è del basket, quindi in questa versione il football non ha un negozio di divise. Il capitano si nomina dal profilo di un giocatore.',
+    },
+    help: {
+      note: 'Questa guida descrive il gioco del basket. Nel football, il Giorno partita spiega le sue chiamate mentre le fai.',
+    },
   },
   field2d: {
     aria: {
@@ -3735,23 +3759,11 @@ export default {
   sportScreens: {
     spots: '{{n}} / {{max}} posti in rosa',
     teamRating: 'Valutazione della squadra',
-    bestChart: 'Imposta la mia formazione migliore',
-    chartSet: 'Formazione aggiornata',
-    chartStands: 'È già la tua formazione migliore',
-    chartStale:
-      'La formazione non è aggiornata: un titolare non può giocare, o c’è un giocatore migliore in attesa. Aggiornala ora, oppure sarà rifatta al calcio d’inizio.',
-    chartNote:
-      '{{n}} titolari per ogni lato del pallone. La formazione riunisce i migliori disponibili in ogni ruolo; viene rifatta al calcio d’inizio e dopo ogni partita.',
     rosterLead: 'Chi parte titolare e chi lo sostituisce.',
     statsLead: 'Totali stagionali di ogni giocatore.',
-    toChart: 'Torna alla formazione',
     statsNote: 'Totali delle tue partite simulate. Un trattino indica che non c’è ancora nulla di contato.',
     record: 'V–S–P {{w}}–{{l}}–{{t}} · Intesa di squadra {{c}}%',
-    string: {
-      0: 'Titolari',
-      1: 'Riserve',
-      2: 'Terza scelta',
-    },
+    string: {},
     playerAria:
       '{{name}}, {{slot}}, {{string}}, {{ovr}} di valutazione{{trend}}, {{tier}}{{cap}}{{away}}{{out}}. Apre il profilo',
     awayAria: ', fuori ruolo ({{pos}})',
@@ -3768,15 +3780,10 @@ export default {
       t: 'P',
       tFull: 'Pareggi',
     },
-    noSkills:
-      'Le mosse dell’albero delle abilità sono del basket, quindi in questa versione il football non ha un albero delle abilità. L’allenamento fa crescere tutti gli attributi di un ruolo.',
-    noJerseys:
-      'La parete delle maglie è del basket, quindi in questa versione il football non ha un negozio di divise. Il capitano si nomina dal profilo di un giocatore.',
     notHere: 'Non presente in questo sport',
     prepKeys: 'Tasti 1–{{n}}',
     prepHintPlay: 'Metti una sessione nel Giorno {{day}}: clicca, trascinala o premi 1–{{n}}.',
     sessionDone: '{{name}}: fatto. {{log}}',
-    needUnit: 'Lato con valutazione più bassa',
     shortWhy: 'Devono poter giocare in {{need}}, altrimenti questa partita è persa a tavolino.',
     pace: {
       one: 'Di questo passo solo {{able}} potranno giocare dopo {{n}} altra partita. Devono poter giocare in {{need}}, altrimenti la partita è persa a tavolino.',
@@ -3789,8 +3796,6 @@ export default {
     },
     reportRecord: 'Bilancio {{w}}–{{l}}–{{t}}',
     reportPractice: '{{n}} sessioni di allenamento svolte',
-    helpNote:
-      'Questa guida descrive il gioco del basket. Nel football, il Giorno partita spiega le sue chiamate mentre le fai.',
     railRating: 'Valutazione',
     gameEnergy: 'Energia al calcio d’inizio',
     keyMoments: 'Momenti chiave',

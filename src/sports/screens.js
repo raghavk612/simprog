@@ -15,8 +15,11 @@ export function otherSport(s) {
 }
 /** A locale key in the sport's own block: nameKey(entry, 'pos', 'QB') is 'football.pos.QB'. */
 export const nameKey = (entry, kind, id) => `${entry.names}.${kind}.${id}`;
+/** The Roster's words a sport says its own way (<names>.chart.<word>, with <names>.chart.string.<i> for each string
+    its chart shows): what its chart is called, and so its button, its notices, its note and the way back to it. */
+export const CHART_WORDS = Object.freeze(['best', 'set', 'stands', 'stale', 'note', 'back', 'weakUnit']);
 
-/** The pages the sport has no use for: { [route]: reason } (the reason is a key under sportScreens). */
+/** The pages the sport has no use for: { [route]: reason } (the reason is the sport's own: <names>.hidden.<reason>). */
 export const hiddenPages = s => sportEntry(s).hidden ?? {};
 /** A section's pages (nav.js NAV rows) without the ones the save's sport hides. */
 export const shownPages = (s, pages) => pages.filter(v => !Object.hasOwn(hiddenPages(s), v));

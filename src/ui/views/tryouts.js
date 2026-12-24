@@ -192,7 +192,11 @@ export function needsHtml(s) {
     low = !sport
       ? { label: t('recruit.needLow'), name: t(`rv.${n.rating.key}T`), value: n.rating.value }
       : side
-        ? { label: t('sportScreens.needUnit'), name: t(nameKey(sport, 'group', side.id)), value: side.value }
+        ? {
+            label: t(nameKey(sport, 'chart', 'weakUnit')),
+            name: t(nameKey(sport, 'group', side.id)),
+            value: side.value,
+          }
         : null;
   return html`
     <div class="ty-needs" role="note">

@@ -19,7 +19,7 @@ register('football', { ...season, ...screens, stats: { ...season.stats, ...scree
 
 | Key | What | Football's |
 | --- | --- | --- |
-| `names` | the sport's locale block: `<names>.pos.<position>`, `.attr.<attribute>`, `.stat.<figure>` (where it stands alone), `.col.<figure>` (a column under its group), `.statFull.<figure>`, `.statGroup.<group>`, `.leader.<figure>`, `.group.<chart group>`, `.slot.<role>` / `.slotFull.<role>` (a slot that is no position), `.prep.<session>.name` / `.desc`, `.prep.note`, `.award.<key>`, `.awardValue.<key>`, `.result.<row>` | `'football'` |
+| `names` | the sport's locale block: `<names>.pos.<position>`, `.attr.<attribute>`, `.stat.<figure>` (where it stands alone), `.col.<figure>` (a column under its group), `.statFull.<figure>`, `.statGroup.<group>`, `.leader.<figure>`, `.group.<chart group>`, `.slot.<role>` / `.slotFull.<role>` (a slot that is no position), `.prep.<session>.name` / `.desc`, `.prep.note`, `.award.<key>`, `.awardValue.<key>`, `.result.<row>`, `.chart.<word>` (`CHART_WORDS`: what the Roster's chart is called, on its button, notices, note and the way back to it, and the lower-rated unit on Tryouts) with `.chart.string.<i>` for each string, `.hidden.<reason>`, `.help.note` (Help's line that its guide is basketball's) | `'football'` |
 | `positions` | the position codes, shown as they are in every language | `QB … P` |
 | `roster.starters`, `.strings`, `.groups` | who starts a side, how many strings the chart shows, the chart's groups | 11, 3, offense / defense / special |
 | `roster.chart(s)` | the depth chart: `{ groups: [{ id, rows: [{ pos, n, of, ids, away }] }], rest }` (`ids` by string, `null` where nobody stands; `away`: the starter's own position when he fills in; `rest`: everyone with no place) | from `s.depth` |
@@ -30,7 +30,7 @@ register('football', { ...season, ...screens, stats: { ...season.stats, ...scree
 | `stats.leaders(s)` | the Standings' leaders: `[{ stat, id, value }]`, `id` null while nobody has any | six totals |
 | `practice.sessions`, `.drills`, `.named` | Prep's sessions in order (keys of `prepPlan.js PREP`), whether one is earned in a drill, and the ones named in the sport's own words | no 1v1; `false`; the two skill sessions |
 | `awards(s)` | the report card's awards: `[{ key, id, value }]` | MVP, defensive player, most improved, players of the game |
-| `hidden` | pages the sport has not: `{ [route]: reason }`, the reason a key under `sportScreens` | the skill tree, the jerseys |
+| `hidden` | pages the sport has not: `{ [route]: reason }`, the reason a key under `<names>.hidden` | the skill tree, the jerseys |
 | `lessons` | `false`: no assistant coach's lessons, no Lessons tab in Help, no question about them on the start form | `false` |
 | `noTrophies` | basketball's trophies the sport cannot earn | perfect drill, full strength |
 | `result.rows` | a past game's head-to-head rows: `[{ key, of(line), lower? }]`, read from a result's `stats` | yards, first downs, turnovers |
@@ -41,7 +41,7 @@ Basketball's entry carries the few facts its pages share with the others, as the
 `tests/sportScreens.test.js` holds them to the pages' own constants.
 
 `src/sports/screens.js` is how a page asks: `otherSport(s)` (the entry, or null for basketball: **the guard**),
-`sportEntry(s)`, `nameKey(entry, kind, id)`, `hiddenPages(s)`, `shownPages(s, pages)`, `hasLessons(s)`,
+`sportEntry(s)`, `nameKey(entry, kind, id)`, `CHART_WORDS`, `hiddenPages(s)`, `shownPages(s, pages)`, `hasLessons(s)`,
 `practiceOf(s)`, `sessionWords(s, key)`, `opponentRating(s)`, `awardsOf(s)`.
 
 ## Where each page reads it
@@ -75,8 +75,9 @@ the Standings' leader cards are reused as they are. `src/a11y.css` lists its ita
 upright languages.
 
 Strings: `src/sports/screens.strings.json` (`node scripts/i18n-set.mjs` format, seven languages): `sportScreens.*` is
-shared by every sport that is not basketball, `football.*` (group, slot, attr, stat, col, statFull, statGroup, leader,
-prep, award, awardValue, result) is football's.
+shared by every sport that is not basketball, so it names no sport and none of a sport's own words (a test holds it
+to that); `football.*` (group, slot, attr, stat, col, statFull, statGroup, leader, prep, award, awardValue, result,
+chart, hidden, help) is football's, and a sport that plugs in brings the same block under its own `names`.
 
 ## Checks
 

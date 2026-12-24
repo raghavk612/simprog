@@ -3631,6 +3631,30 @@ export default {
       passing: 'Yardas por pase',
       turnovers: 'Pérdidas de balón',
     },
+    chart: {
+      best: 'Poner mi mejor alineación',
+      set: 'Alineación actualizada',
+      stands: 'Ya es tu mejor alineación',
+      stale:
+        'La alineación está desactualizada: un titular no puede jugar o hay un jugador mejor esperando. Actualízala ahora, o se rehará en el saque inicial.',
+      note: '{{n}} son titulares a cada lado del balón. La alineación reúne a los mejores disponibles en cada posición; se rehace en el saque inicial y después de cada partido.',
+      back: 'Volver a la alineación',
+      string: {
+        0: 'Titulares',
+        1: 'Suplentes',
+        2: 'Tercera línea',
+      },
+      weakUnit: 'Lado con peor valoración',
+    },
+    hidden: {
+      noSkills:
+        'Los movimientos del árbol de habilidades son de baloncesto, así que el fútbol americano no tiene árbol de habilidades en esta versión. El entrenamiento sube todos los atributos con los que se juega una posición.',
+      noJerseys:
+        'El muro de camisetas es de baloncesto, así que el fútbol americano no tiene tienda de equipaciones en esta versión. El capitán se nombra desde el perfil de un jugador.',
+    },
+    help: {
+      note: 'Esta guía describe el juego de baloncesto. En fútbol americano, el Día de partido explica sus propias decisiones a medida que las tomas.',
+    },
   },
   field2d: {
     aria: {
@@ -3716,23 +3740,11 @@ export default {
   sportScreens: {
     spots: '{{n}} / {{max}} plazas en la plantilla',
     teamRating: 'Valoración del equipo',
-    bestChart: 'Poner mi mejor alineación',
-    chartSet: 'Alineación actualizada',
-    chartStands: 'Ya es tu mejor alineación',
-    chartStale:
-      'La alineación está desactualizada: un titular no puede jugar o hay un jugador mejor esperando. Actualízala ahora, o se rehará en el saque inicial.',
-    chartNote:
-      '{{n}} son titulares a cada lado del balón. La alineación reúne a los mejores disponibles en cada posición; se rehace en el saque inicial y después de cada partido.',
     rosterLead: 'Quién es titular y quién lo respalda.',
     statsLead: 'Totales de la temporada de cada jugador.',
-    toChart: 'Volver a la alineación',
     statsNote: 'Totales de tus partidos simulados. Una raya significa que aún no hay nada contado.',
     record: 'G–P–E {{w}}–{{l}}–{{t}} · Química del equipo {{c}}%',
-    string: {
-      0: 'Titulares',
-      1: 'Suplentes',
-      2: 'Tercera línea',
-    },
+    string: {},
     playerAria:
       '{{name}}, {{slot}}, {{string}}, {{ovr}} de media{{trend}}, {{tier}}{{cap}}{{away}}{{out}}. Abre el perfil',
     awayAria: ', fuera de su posición ({{pos}})',
@@ -3749,15 +3761,10 @@ export default {
       t: 'E',
       tFull: 'Empates',
     },
-    noSkills:
-      'Los movimientos del árbol de habilidades son de baloncesto, así que el fútbol americano no tiene árbol de habilidades en esta versión. El entrenamiento sube todos los atributos con los que se juega una posición.',
-    noJerseys:
-      'El muro de camisetas es de baloncesto, así que el fútbol americano no tiene tienda de equipaciones en esta versión. El capitán se nombra desde el perfil de un jugador.',
     notHere: 'No disponible en este deporte',
     prepKeys: 'Teclas 1–{{n}}',
     prepHintPlay: 'Coloca una sesión en el Día {{day}}: haz clic, arrástrala o pulsa 1–{{n}}.',
     sessionDone: '{{name}}: hecho. {{log}}',
-    needUnit: 'Lado con peor valoración',
     shortWhy: 'Deben poder jugar {{need}}, o este partido se pierde por incomparecencia.',
     pace: {
       one: 'A este ritmo solo {{able}} podrán jugar tras {{n}} partido más. Deben poder jugar {{need}}, o el partido se pierde por incomparecencia.',
@@ -3770,8 +3777,6 @@ export default {
     },
     reportRecord: 'Balance {{w}}–{{l}}–{{t}}',
     reportPractice: '{{n}} sesiones de entrenamiento realizadas',
-    helpNote:
-      'Esta guía describe el juego de baloncesto. En fútbol americano, el Día de partido explica sus propias decisiones a medida que las tomas.',
     railRating: 'Valoración',
     gameEnergy: 'Energía en el saque inicial',
     keyMoments: 'Momentos clave',

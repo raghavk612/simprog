@@ -26,7 +26,7 @@ import { lastName } from '../views/playerCard.js';
 import { profileHtml, arcWords, NAME_MAX } from '../views/profile.js';
 import { tierChipHtml, trendHtml, rateClass } from '../views/tier.js';
 import { weekTrend } from '../../tiers.js';
-import { otherSport } from '../../sports/screens.js';
+import { otherSport, nameKey } from '../../sports/screens.js';
 import { depthChartHtml, chartOrder } from '../views/depthChart.js';
 import { statsTableHtml } from '../views/sportStats.js';
 import {
@@ -178,7 +178,7 @@ function sportRoster(sport) {
   return html`
     ${header(t('nav.roster'), t('sportScreens.statsLead'))}
     <div class="toolbar">
-      <span>${pill(spots)}</span><span class="toolbar-go">${btn(t('sportScreens.toChart'), 'roster-full', 'secondary')}</span>
+      <span>${pill(spots)}</span><span class="toolbar-go">${btn(t(nameKey(sport, 'chart', 'back')), 'roster-full', 'secondary')}</span>
     </div>
     ${statsTableHtml(state, sport, {
       avatar,
@@ -199,11 +199,11 @@ function sportRoster(sport) {
 // now; when that changes nothing it says so and the chart shakes.
 export function setBestChart(sport) {
   if (!sport.roster.setBest(state)) {
-    notify(t('sportScreens.chartStands'));
+    notify(t(nameKey(sport, 'chart', 'stands')));
     playOnce(app.querySelector('.dc-units-grid'), 'shake');
     return false;
   }
-  notify(t('sportScreens.chartSet'), { type: 'success' });
+  notify(t(nameKey(sport, 'chart', 'set')), { type: 'success' });
 }
 export function roster() {
   const sport = otherSport(state);

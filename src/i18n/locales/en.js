@@ -3410,6 +3410,30 @@ export default {
       passing: 'Passing yards',
       turnovers: 'Turnovers',
     },
+    chart: {
+      best: 'Set my best depth chart',
+      set: 'Depth chart set',
+      stands: 'Already your best depth chart',
+      stale:
+        'The depth chart is out of date: a starter cannot play, or a better player is waiting. Set it now, or it is set again at kickoff.',
+      note: '{{n}} start on each side of the ball. The chart is the best who may play at each position; it is drawn again at kickoff and after every game.',
+      back: 'Back to depth chart',
+      string: {
+        0: '1st string',
+        1: '2nd string',
+        2: '3rd string',
+      },
+      weakUnit: 'Lower-rated side',
+    },
+    hidden: {
+      noSkills:
+        'The skill tree’s moves are basketball’s, so football has no skill tree in this build. Practice raises every attribute a position is played with.',
+      noJerseys:
+        'The jersey wall is basketball’s, so football has no kit shop in this build. The captain is named from a player’s profile.',
+    },
+    help: {
+      note: 'This guide describes the basketball game. In football, Game day explains its own calls as you make them.',
+    },
   },
   field2d: {
     aria: {
@@ -3494,23 +3518,11 @@ export default {
   sportScreens: {
     spots: '{{n}} / {{max}} roster spots',
     teamRating: 'Team rating',
-    bestChart: 'Set my best depth chart',
-    chartSet: 'Depth chart set',
-    chartStands: 'Already your best depth chart',
-    chartStale:
-      'The depth chart is out of date: a starter cannot play, or a better player is waiting. Set it now, or it is set again at kickoff.',
-    chartNote:
-      '{{n}} start on each side of the ball. The chart is the best who may play at each position; it is drawn again at kickoff and after every game.',
     rosterLead: 'Who starts, and who backs them up.',
     statsLead: 'Season totals for every player.',
-    toChart: 'Back to depth chart',
     statsNote: 'Totals from your simulated games. A dash means nothing counted yet.',
     record: 'W–L–T {{w}}–{{l}}–{{t}} · Team chemistry {{c}}%',
-    string: {
-      0: '1st string',
-      1: '2nd string',
-      2: '3rd string',
-    },
+    string: {},
     playerAria:
       '{{name}}, {{slot}}, {{string}}, {{ovr}} overall{{trend}}, {{tier}}{{cap}}{{away}}{{out}}. Opens profile',
     awayAria: ', filling in out of position ({{pos}})',
@@ -3527,15 +3539,10 @@ export default {
       t: 'T',
       tFull: 'Ties',
     },
-    noSkills:
-      'The skill tree’s moves are basketball’s, so football has no skill tree in this build. Practice raises every attribute a position is played with.',
-    noJerseys:
-      'The jersey wall is basketball’s, so football has no kit shop in this build. The captain is named from a player’s profile.',
     notHere: 'Not in this sport',
     prepKeys: 'Keys 1–{{n}}',
     prepHintPlay: 'Play a session into Day {{day}}: click it, drag it or press 1–{{n}}.',
     sessionDone: '{{name}} done. {{log}}',
-    needUnit: 'Lower-rated side',
     shortWhy: '{{need}} must be able to play, or this game is a forfeit loss.',
     pace: {
       one: 'At this pace only {{able}} can play after {{n}} more game. {{need}} must be able to play, or the game is a forfeit loss.',
@@ -3548,8 +3555,6 @@ export default {
     },
     reportRecord: 'Record {{w}}–{{l}}–{{t}}',
     reportPractice: '{{n}} practice sessions run',
-    helpNote:
-      'This guide describes the basketball game. In football, Game day explains its own calls as you make them.',
     railRating: 'Rating',
     gameEnergy: 'Energy at kickoff',
     keyMoments: 'Key moments',

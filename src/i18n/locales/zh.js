@@ -3407,6 +3407,27 @@ export default {
       passing: '传球码数',
       turnovers: '失误',
     },
+    chart: {
+      best: '排出最佳阵容深度表',
+      set: '阵容深度表已排好',
+      stands: '已经是最佳阵容深度表',
+      stale: '阵容深度表已过时：有首发无法上场，或有更强的球员在等待。现在重排，否则开球时会自动重排。',
+      note: '攻防两端各有 {{n}} 人首发。深度表列出每个位置上可出场的最佳球员；开球时和每场比赛后都会重排。',
+      back: '返回阵容深度表',
+      string: {
+        0: '首发',
+        1: '二阵',
+        2: '三阵',
+      },
+      weakUnit: '评分较低的一侧',
+    },
+    hidden: {
+      noSkills: '技能树里的动作属于篮球，所以本版本的橄榄球没有技能树。训练会提升一个位置所需的全部属性。',
+      noJerseys: '球衣墙属于篮球，所以本版本的橄榄球没有球衣商店。队长可在球员档案中任命。',
+    },
+    help: {
+      note: '本指南讲的是篮球玩法。橄榄球的比赛日会在你做决定时解释各项指令。',
+    },
   },
   field2d: {
     aria: {
@@ -3491,22 +3512,11 @@ export default {
   sportScreens: {
     spots: '{{n}} / {{max}} 个名额',
     teamRating: '球队评分',
-    bestChart: '排出最佳阵容深度表',
-    chartSet: '阵容深度表已排好',
-    chartStands: '已经是最佳阵容深度表',
-    chartStale: '阵容深度表已过时：有首发无法上场，或有更强的球员在等待。现在重排，否则开球时会自动重排。',
-    chartNote:
-      '攻防两端各有 {{n}} 人首发。深度表列出每个位置上可出场的最佳球员；开球时和每场比赛后都会重排。',
     rosterLead: '谁首发，谁替补。',
     statsLead: '每位球员的赛季累计数据。',
-    toChart: '返回阵容深度表',
     statsNote: '数据来自你的模拟比赛。短横线表示尚无记录。',
     record: '胜–负–平 {{w}}–{{l}}–{{t}} · 球队默契 {{c}}%',
-    string: {
-      0: '首发',
-      1: '二阵',
-      2: '三阵',
-    },
+    string: {},
     playerAria:
       '{{name}}，{{slot}}，{{string}}，总评 {{ovr}}{{trend}}，{{tier}}{{cap}}{{away}}{{out}}。打开档案',
     awayAria: '，客串出场（本职 {{pos}}）',
@@ -3523,13 +3533,10 @@ export default {
       t: '平',
       tFull: '平局',
     },
-    noSkills: '技能树里的动作属于篮球，所以本版本的橄榄球没有技能树。训练会提升一个位置所需的全部属性。',
-    noJerseys: '球衣墙属于篮球，所以本版本的橄榄球没有球衣商店。队长可在球员档案中任命。',
     notHere: '这项运动中没有',
     prepKeys: '按键 1–{{n}}',
     prepHintPlay: '把一项训练放进第 {{day}} 天：点击、拖动或按 1–{{n}}。',
     sessionDone: '{{name}} 已完成。{{log}}',
-    needUnit: '评分较低的一侧',
     shortWhy: '必须有 {{need}} 人可以上场，否则本场判负。',
     pace: {
       one: '照这个节奏，再打 {{n}} 场后只有 {{able}} 人能上场。必须有 {{need}} 人可以上场，否则判负。',
@@ -3541,7 +3548,6 @@ export default {
     },
     reportRecord: '战绩 {{w}}–{{l}}–{{t}}',
     reportPractice: '完成了 {{n}} 次训练',
-    helpNote: '本指南讲的是篮球玩法。橄榄球的比赛日会在你做决定时解释各项指令。',
     railRating: '评分',
     gameEnergy: '开球时体力',
     keyMoments: '关键时刻',

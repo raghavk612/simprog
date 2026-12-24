@@ -19,7 +19,7 @@ import { MOTION_MS, afterMotion, countTo, playOnce, reducedMotion, tween } from 
 import { staffHtml } from '../views/staff.js';
 import { staffSceneHtml } from '../views/staffScene.js';
 import { tryoutsHtml, tryoutCards, tryoutCardHtml } from '../views/tryouts.js';
-import { hiddenPages } from '../../sports/screens.js';
+import { hiddenPages, nameKey, sportEntry } from '../../sports/screens.js';
 
 // Tryouts: the scouting board (views/tryouts.js). Scout and Sign are secondary plates: the page's one primary action is
 // top right (leaving the break, or the week's next step). The plate at the top says what the team needs; each tile
@@ -27,10 +27,11 @@ import { hiddenPages } from '../../sports/screens.js';
 // beat (shopFit.js), so "would he start?" is answered here.
 const CREST = `<img src="${LOGO_WHITE}" alt="" decoding="async">`;
 // A page the sport being played does not have (src/sports/screens.js hiddenPages: football has no skill tree and no
-// jerseys): its header, which has the way back and the docked way forward, and the reason. No hub or break leads here.
+// jerseys): its header, which has the way back and the docked way forward, and the reason in the sport's own words
+// (<names>.hidden.<reason>). No hub or break leads here.
 export const hiddenPage = (route, reason) => html`
   ${header(t(`nav.${route}`))}
-  <section class="sp-none"><h2>${t('sportScreens.notHere')}</h2><p>${t(`sportScreens.${reason}`)}</p></section>`;
+  <section class="sp-none"><h2>${t('sportScreens.notHere')}</h2><p>${t(nameKey(sportEntry(state), 'hidden', reason))}</p></section>`;
 export function recruit() {
   const full = state.players.length >= E.rosterMax(state),
     max = E.rosterMax(state),
