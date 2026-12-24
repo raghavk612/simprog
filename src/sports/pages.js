@@ -4,8 +4,11 @@
 // page, registers the season layers.
 import { register } from './index.js';
 import { game, playGame, PLAY_ACTION } from './football/ui/placeholder.js';
+import { game as soccerGame } from './soccer/ui/game.js';
 
 register('football', {
   pages: { game },
   actions: { [PLAY_ACTION]: () => playGame() },
 });
+// Soccer's page listens for its own buttons (data-sc: src/sports/soccer/ui/live.js), so it registers no actions.
+register('soccer', { pages: { game: soccerGame } });

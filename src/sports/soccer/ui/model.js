@@ -1,0 +1,248 @@
+// What the live soccer page shows, read from the match and the one event record: the score bug, the play-by-play
+// lines, "Why that shot?", the momentum of every minute, the eleven and the bench with their legs, and the kicks of a
+// shootout. Pure: the views (views/*.js) turn these into words and markup.
+//
+//   bugModel({ m, side, shown, told, odds })   the score bug, as far as the pitch has drawn the match
+//   oddsOf(m, side)                the chances of a win, a draw and a defeat from here, as the coach's side sees them
+//   feedLines(events, count)       the latest events, newest first, each with its minute and its tone
+//   whyModel(event)                the chance a shot was decided by: the base and the named factors that sum to it
+//   momentumModel(m, side, upTo)   one pair of bars a minute, and the goals
+//   squadModel(m, side, outId)     the eleven on the pitch and the bench, with energy; for a player picked to come
+//                                  off, how each substitute would play his slot now
+//   kicksModel(events)             the kicks from the mark so far, in order, with the running count
+import { RULES, outcome, momentum } from '../engine.js';
+import { TACTICS } from '../tactics.js';
+import { FATIGUE, ratedNow } from '../players.js';
+import { onBench } from '../subs.js';
+import { isShot } from '../report.js';
+
+const OVERTIME_FROM = RULES.periods + 1;
+const KICKS_PERIOD = RULES.periods + RULES.overtime.periods + 1;
+const REGULATION_MIN = (RULES.periods * RULES.periodSec) / 60;
+const OVERTIME_MIN = (RULES.overtime.periods * RULES.overtime.periodSec) / 60;
+const HALF_MIN = RULES.periodSec / 60;
+const other = side => (side === 'home' ? 'away' : 'home');
+const round = (value, places) => Math.round(value * 10 ** places) / 10 ** places;
+
+/** A period's name as a key: the two halves, the two overtime periods, the kicks from the mark. */
+export function periodName(period) {
+  if (period >= KICKS_PERIOD) return 'soccer.ui.period.kicks';
+  if (period >= OVERTIME_FROM) return `soccer.ui.period.ot${period - RULES.periods}`;
+  return `soccer.ui.period.h${Math.max(1, period)}`;
+}
+
+/** The three chances from here as `side` sees them: { win, draw, loss }, summing to 1 (a playoff has no draw). */
+export function oddsOf(m, side) {
+  const o = outcome(m);
+  return { win: o[side], draw: o.draw, loss: o[other(side)] };
+}
+
+const noLine = () => ({ shots: 0, onTarget: 0, xg: 0, yellow: 0, red: 0 });
+/** What the events told so far add up to, a side: shots, shots on target, expected goals, cautions and players sent
+    off. Read from the events, not from the match's running stats, so the bug never runs ahead of the pitch. */
+export function tallyOf(events) {
+  const tally = { home: noLine(), away: noLine() };
+  for (const e of events) {
+    if (isShot(e)) {
+      const line = tally[e.side];
+      line.shots += 1;
+      line.onTarget += e.kind === 'goal' || e.kind === 'save' ? 1 : 0;
+      line.xg = round(line.xg + e.xg, 3);
+    } else if (e.kind === 'card') tally[e.side][e.card === 'yellow' ? 'yellow' : 'red'] += 1;
+  }
+  return tally;
+}
+function possessionOf(m) {
+  const home = m.stats.team.home.possession,
+    total = home + m.stats.team.away.possession,
+    share = total ? Math.round((home / total) * 100) : 50;
+  return { home: share, away: 100 - share };
+}
+
+/**
+ * The score bug. `shown` is the field view's presentation() while an event is being drawn ({ event, resolved, done,
+ * home, away }), or null at rest; `told` is the index of the last event the page has told of; `odds` is
+ * { before, now } (oddsOf before and after the event being drawn). Until that event is done the bug stays with it:
+ * its minute, and the score and the chances from before it until it resolves.
+ */
+export function bugModel({ m, side, shown = null, told = m.events.length - 1, odds }) {
+  const drawing = shown && !shown.done ? shown : null,
+    events = m.events.slice(0, told + 1),
+    at = drawing?.event ?? events.at(-1) ?? null,
+    period = at?.clock.period ?? m.clock.period,
+    kicks = events.findLast(e => e.kind === 'pk')?.shootout ?? null;
+  return {
+    period,
+    periodName: periodName(period),
+    minute: period >= KICKS_PERIOD ? null : (at?.minute ?? 1),
+    score: drawing ? { home: drawing.home, away: drawing.away } : { ...m.score },
+    tally: tallyOf(events),
+    possession: possessionOf(m),
+    odds: drawing && !drawing.resolved ? odds.before : odds.now,
+    playoff: m.playoff,
+    golden: period >= OVERTIME_FROM && period < KICKS_PERIOD,
+    kicks: period >= KICKS_PERIOD || kicks ? (kicks ?? { home: 0, away: 0 }) : null,
+    over: m.over && !drawing,
+  };
+}
+
+const INFO_KINDS = ['period', 'tactic', 'sub', 'kickoff'];
+function toneOf(event) {
+  if (event.kind === 'goal' || (event.kind === 'pk' && event.chance?.made)) return 'score';
+  if (event.kind === 'card') return event.card === 'yellow' ? 'caution' : 'turnover';
+  if (event.penalty) return 'turnover';
+  return INFO_KINDS.includes(event.kind) ? 'info' : 'play';
+}
+/** The latest `count` events, newest first: [{ n, side, period, minute, text, tone, why }] (why: it has a chance). */
+export function feedLines(events, count = events.length) {
+  return events
+    .slice(-count)
+    .reverse()
+    .map(event => ({
+      n: event.n,
+      side: event.side,
+      period: event.clock.period,
+      minute: event.clock.period >= KICKS_PERIOD ? null : event.minute,
+      text: event.text,
+      tone: toneOf(event),
+      why: !!event.chance,
+    }));
+}
+
+// What the chance of a shot was the chance of.
+function aboutOf(event) {
+  if (event.kind === 'pk' || event.from === 'penalty') return 'penalty';
+  if (event.header) return 'header';
+  return /\.freekick\.\d+$/.test(event.text.key) ? 'freekick' : 'shot';
+}
+/**
+ * "Why that shot?": { n, about, made, p, base, factors: [{ key, pp }], sum, distance } or null for an event with no
+ * chance. `about` says what the chance was of: 'shot', 'header', 'freekick' (struck at goal) or 'penalty'. base and
+ * p are 0–1 (base is the xG of the place alone); each factor is in percentage points, and base x 100 plus the
+ * factors is p x 100 (`sum` is that total, for the page's last row). `distance` is in metres, when the engine gave it.
+ */
+export function whyModel(event) {
+  const c = event?.chance;
+  if (!c) return null;
+  const factors = c.factors.map(f => ({ key: f.key, pp: f.pp }));
+  return {
+    n: event.n,
+    about: aboutOf(event),
+    made: c.made,
+    p: c.p,
+    base: c.base,
+    factors,
+    sum: factors.reduce((total, f) => total + f.pp, c.base * 100),
+    distance: event.kind === 'pk' ? null : (event.distance ?? null),
+  };
+}
+
+/**
+ * The momentum of the match for its chart: { bars: [{ minute, mine, theirs }], goals: [{ minute, mine }], minutes,
+ * half, regulation }. One pair of bars a minute played (0–1 each: engine.js momentum, the most dangerous thing each
+ * team did in the minute and the three before it), up to minute `upTo` (the last the page has told of), so the chart
+ * never runs ahead of the pitch. `minutes` is the chart's whole width: 80, or 100 once the match is in overtime.
+ */
+export function momentumModel(m, side, upTo = Infinity) {
+  const series = momentum(m),
+    them = other(side),
+    played = Math.min(series[side].length, upTo),
+    overtime = m.clock.period >= OVERTIME_FROM;
+  return {
+    bars: Array.from({ length: played }, (_, i) => ({
+      minute: i + 1,
+      mine: series[side][i] ?? 0,
+      theirs: series[them][i] ?? 0,
+    })),
+    goals: m.events
+      .filter(e => e.kind === 'goal' && e.minute <= upTo)
+      .map(e => ({ minute: e.minute, mine: e.side === side })),
+    minutes: REGULATION_MIN + (overtime ? OVERTIME_MIN : 0),
+    half: HALF_MIN,
+    regulation: REGULATION_MIN,
+  };
+}
+
+const person = p => ({
+  id: p.id,
+  name: p.name,
+  number: p.number,
+  pos: p.pos,
+  energy: Math.round(p.energy),
+  tired: p.energy < FATIGUE.tired,
+});
+/**
+ * The coach's squad in the match: { formation, on, bench, pending, mode }.
+ *   on       the players on the pitch in the formation's slot order: { id, name, number, pos, role (the slot's), slot,
+ *            energy, tired (under the engine's FATIGUE.tired), booked, leaving (a change for him waits for a stoppage), fit (he plays his own position) }
+ *   bench    everyone else: { ..., state: 'ready' | 'coming' (his change waits) | 'waits' (cautioned at this
+ *            stoppage: he may come back at the next) | 'off' (sent off), booked, rating }
+ *   pending  the coach's changes waiting for a stoppage: [{ out, into }] by id
+ *   mode     'auto' (the staff also change tired legs) or 'manual'
+ * With `outId` (a player on the pitch picked to come off) each substitute who may come on carries `rating`: how he
+ * would play that slot now, legs and spirits included (players.js ratedNow), and `now` is the same for the player
+ * picked; the bench is then sorted best first.
+ */
+export function squadModel(m, side, outId = null) {
+  const { players } = m.teams[side],
+    lineup = m.lineup[side],
+    { formation, subs } = m.tactics[side],
+    shape = TACTICS.formation[formation].slots,
+    waiting = m.pending[side],
+    booked = i => m.yellow[side].includes(i),
+    on = lineup.slots.flatMap((i, slot) =>
+      i === null
+        ? []
+        : [
+            {
+              ...person(players[i]),
+              role: shape[slot].role,
+              slot,
+              booked: booked(i),
+              leaving: waiting.some(([out]) => out === i),
+              fit: players[i].pos === shape[slot].role,
+            },
+          ],
+    ),
+    picked = outId == null ? null : (on.find(p => p.id === outId) ?? null),
+    rate = p => (picked ? Math.round(ratedNow(p, picked.role)) : null),
+    bench = players
+      .flatMap((p, i) => {
+        if (lineup.slots.includes(i)) return [];
+        const state = lineup.off.includes(i)
+          ? 'off'
+          : waiting.some(([, into]) => into === i)
+            ? 'coming'
+            : onBench(m, side, i)
+              ? 'ready'
+              : 'waits';
+        return [{ ...person(p), state, booked: booked(i), rating: state === 'off' ? null : rate(p) }];
+      })
+      .sort((a, b) => (picked ? (b.rating ?? -1) - (a.rating ?? -1) : 0));
+  return {
+    formation,
+    on,
+    bench,
+    pending: waiting.map(([out, into]) => ({ out: players[out].id, into: players[into].id })),
+    mode: subs,
+    picked: picked && { ...picked, now: rate(players.find(p => p.id === picked.id)) },
+  };
+}
+
+const howOf = event => (event.chance.made ? 'goal' : event.path?.at(-1)?.a === 'save' ? 'save' : 'miss');
+/** The kicks from the mark so far: { kicks: [{ n, side, id, how, made, home, away }], home, away }, `home` and
+    `away` the count after each kick and at the end. */
+export function kicksModel(events) {
+  const kicks = events
+    .filter(e => e.kind === 'pk')
+    .map(e => ({
+      n: e.n,
+      side: e.side,
+      id: e.players[0],
+      how: howOf(e),
+      made: !!e.chance.made,
+      home: e.shootout.home,
+      away: e.shootout.away,
+    }));
+  return { kicks, home: kicks.at(-1)?.home ?? 0, away: kicks.at(-1)?.away ?? 0 };
+}
