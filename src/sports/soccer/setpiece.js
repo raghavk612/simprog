@@ -65,7 +65,7 @@ function delivery(m, c, from, x, y, action) {
       players: ids(kicker),
       dead: true,
       stop: 'goalKick',
-      next: { side: def.side, kind: 'restart', zone: 1 * 8 + 4 },
+      next: { side: def.side, kind: 'restart', put: 'goalKick', zone: 1 * 8 + 4 },
     };
   }
   if (how === 'claim') {
@@ -131,7 +131,7 @@ export function freeKick(m, c, { zone, x, y }) {
     });
   }
   if (x >= SET.deliverFrom) return delivery(m, c, 'freekick', x, y, 'cross');
-  return openPlay(m, c, { zone });
+  return openPlay(m, c, { zone, put: 'freeKick' });
 }
 
 /** The penalty kick: the team's best outfield player from the mark against the keeper. Its own keeper takes it

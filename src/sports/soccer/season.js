@@ -14,21 +14,23 @@ import { RULES, SIDES, other } from './rules.js';
 import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
 import { ATTRS, ROLE_WEIGHTS, buildLineup, rated, roleRating } from './players.js';
 import { shotsOf, xgTimeline } from './report.js';
-import { validMatch, validLast, attrsOk, planOk, obj, int, num } from './saveCheck.js';
+import { validMatch, validLast, attrsOk, planOk, teamLineOk, momentOk, obj, int, num } from './saveCheck.js';
 
 /* The squad a level starts with, as its starters' rating. The schools it plays are rated about 72 (engine.js
-   opponentRating), and practice lifts a squad to about 92 by the playoffs, the way basketball's does: the C Team
-   starts a little over its opponents, the Varsity well under, so the level sets how hard the league is. A place in
-   the playoffs takes wins in 46 % of the league matches (engine.js seasonPlan) and a draw is no win, while about a
-   match in four between equals is drawn: so each level starts nearer its opponents than football's does. Over 150
-   seeded seasons a coach who practises sensibly (tests/soccerSeason.test.js `prepare`) reaches the playoffs in
-   70 / 66 / 55 % of them (C Team / JV / Varsity), with about ten wins, four or five defeats and four draws in the
-   league, and wins the title in 26 / 27 / 26 %; one playoff match in five goes to overtime and one in ten to
-   kicks. */
+   opponentRating), and practice lifts any squad to 92 to 95 by the playoffs, the way basketball's does. So by then the
+   levels are alike, and a level is hard by its league: how many weeks it plays under its opponents before practice
+   tells. A place in the playoffs takes wins in 46 % of the league matches (engine.js seasonPlan) and a draw is no win,
+   while about a match in five is drawn. The C Team starts well over its opponents, the JV under them, the Varsity far
+   under. Over 300 seeded seasons a level (measured on the match engine as of f71be0d; a change to it moves them), a
+   coach who practises sensibly (tests/soccerSeason.test.js `prepare`) reaches the playoffs in 90 / 65 / 37 % of them
+   (C Team / JV / Varsity) and wins the title in 36 / 31 / 18 %, near basketball's ladder (36 / 29 / 16); one who also
+   hires, buys, scouts and uses the press room and the inbox wins it in 55 / 49 / 24 %, and one who does nothing in
+   3 / 0 / 0 %. A title rate over 300 seasons is good to about 3 points either way. One playoff match in five goes to
+   overtime. */
 export const LEVEL = {
-  c: { rating: 76, years: ['Freshman', 'Sophomore'] },
+  c: { rating: 84, years: ['Freshman', 'Sophomore'] },
   jv: { rating: 67, years: ['Sophomore', 'Junior'] },
-  varsity: { rating: 59, years: ['Junior', 'Senior'] },
+  varsity: { rating: 55, years: ['Junior', 'Senior'] },
 };
 const TRYOUT_EDGE = 5; // tryout prospects are rated this far over the squad: worth their price
 const TRYOUT_POSITIONS = ['GK', 'CB', 'FB', 'CM', 'W', 'ST'];
@@ -289,6 +291,7 @@ function start(s) {
     s.lastGame = { week: go.forfeit.week, opp: go.forfeit.opponent, forfeit: go.forfeit.forfeit, won: false };
     return go.forfeit;
   }
+  refresh(s); // and again: the one-game edges just applied can have tired a player under the line
   const kangs = kangsTeam(s, go.kangs),
     made = SC.makeOpponent(go.opp, go.rating, s.seed0),
     opponent = { ...made, short: shortName(go.opp), side: other(go.kangs) },
@@ -329,9 +332,12 @@ function finish(s) {
 
 /* ---- the save's validator: soccer's part (the live match and the last game: saveCheck.js) ---- */
 
-/* A walk-on the inbox has just added has neither yet (adopt gives him both at the next kickoff). */
+/* A walk-on the inbox has just added has no position and no attributes yet (adopt gives him both at the next kickoff):
+   the shared layer's word for one is on him, never a name every object inherits. Everyone else's position is `pos`. */
 const validPlayer = p =>
-  (p.pos === undefined && p.attrs === undefined) || (RULES.positions.includes(p.pos) && attrsOk(p.attrs));
+  p.pos === undefined && p.attrs === undefined
+    ? !(p.position in {})
+    : RULES.positions.includes(p.pos) && p.position === p.pos && attrsOk(p.attrs);
 /* The eleven is derived (refresh: at kickoff and after every result), so between the two it may name a player the
    coach has since released: only its shape is checked. depthChart(s) draws it fresh. */
 const playerId = id => int(id, 0, 999);
@@ -345,9 +351,20 @@ const depthOk = depth =>
     Array.isArray(depth.bench) &&
     depth.bench.length <= RULES.rosterMax &&
     depth.bench.every(playerId));
-const validExtras = s => planOk(s.tactics) && depthOk(s.depth);
-const teamLineOk = line =>
-  obj(line) && Object.keys(line).length <= 40 && Object.values(line).every(n => num(n, 0, 100000));
+/* The league table has a row of its own, under its own name, for the Kangs and for every school on the schedule: a
+   result is written into both schools' rows (../season.js recordStandings). A name every object inherits
+   ('__proto__', 'constructor') is no school's: the row found under it would be Object.prototype's. */
+const tableOk = s =>
+  !s.schedule.some(g => g.opponent === YOU) &&
+  [YOU, ...s.schedule.map(g => g.opponent)].every(
+    school => !(school in {}) && Object.hasOwn(s.standings, school) && s.standings[school].name === school,
+  );
+/* A season still being played has a match left to play (../season.js nextOpponent reads its row). */
+const hasNext = s => s.finished || s.week < s.schedule.length;
+const validExtras = s => planOk(s.tactics) && depthOk(s.depth) && tableOk(s) && hasNext(s);
+/* The player of the match keeps his line of it (playerOfGame), read on his card in the Journal. */
+const pogOk = pog =>
+  pog === undefined || (obj(pog.stats) && Object.values(pog.stats).every(n => num(n, 0, 100000)));
 const validResult = r =>
   SIDES.includes(r.kangs) &&
   int(r.overtime, 0, RULES.overtime.periods) &&
@@ -355,7 +372,8 @@ const validResult = r =>
   SIDES.every(side => teamLineOk(r.stats[side])) &&
   Array.isArray(r.keyMoments) &&
   r.keyMoments.length <= KEY_MOMENTS &&
-  r.keyMoments.every(obj);
+  r.keyMoments.every(momentOk) &&
+  pogOk(r.pog);
 
 /* ---- what the shared layer and the registry take ---- */
 
@@ -368,8 +386,10 @@ export const SPEC = {
   forfeitScore: { us: 0, them: 1 },
   blowout: 4, // four goals
   gameEnergy: 8, // what a whole match costs, as basketball's does
-  /* About one player in four matches is hurt and misses the next: some fifteen play, so the chance each carries is
-     under basketball's (0.025, engine.js finish) for a like share of the squad. */
+  /* Some fifteen play, so the chance each carries is under basketball's (0.025, engine.js finish) for a like share of
+     the squad. With rested legs about one match in four hurts a player, who misses the next. The eleven is picked on
+     ability, so week after week its legs go under 45 and the chance is `tired`: over a season a coach who rests the
+     squad by its average alone has one hurt every other match. */
   injury: { base: 0.015, tired: 0.05, weeks: 2 },
   statKeys: STAT_KEYS,
   roster,

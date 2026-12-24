@@ -3768,7 +3768,7 @@ export default {
         },
         counter: {
           1: 'They win it high and punish it: {{name}} scores!',
-          2: 'Goal on the break! {{name}} finishes the counter.',
+          2: 'They steal it high up the pitch, and {{name}} finishes!',
         },
         freekick: {
           1: 'Goal! {{name}} curls the free kick in.',
@@ -4040,7 +4040,7 @@ export default {
         },
         high: {
           name: 'High',
-          hint: 'Squeezes the pitch and catches them offside; a ball over the top is a big chance.',
+          hint: 'Squeezes the pitch and catches them offside; a ball over the top gives them a big chance.',
         },
       },
       tempo: {
@@ -4142,11 +4142,11 @@ export default {
       },
       live: {
         title: '{{home}} v. {{away}}',
-        lastNone: 'The kick-off is next.',
+        lastNone: 'The kickoff is next.',
         keys: 'Space: watch or pause · N or →: next play · C: next chance · K: key moments · F: to the final',
         panels: 'Match details',
         momentum: 'Momentum',
-        momentumAria: 'Momentum by minute: {{mine}} had the better of {{a}} minutes, {{theirs}} of {{b}}.',
+        momentumAria: 'Momentum by minute. Minutes on top: {{mine}} {{a}}, {{theirs}} {{b}}.',
         momentumNone: 'Momentum by minute: nothing has been played yet.',
       },
       watch: '▶ Watch',
@@ -4163,7 +4163,8 @@ export default {
       side: {
         title: 'Sideline',
         tweaksHint: 'Shout as many as you like: each one stacks on the plan.',
-        takes: 'A change counts from the next phase of play.',
+        takes: 'A new tactic counts from the next phase of play.',
+        kicks: 'No tactic can be changed during kicks from the mark.',
       },
       tab: {
         feed: 'Play-by-play',
@@ -4182,9 +4183,9 @@ export default {
         from: 'From {{m}} m.',
         yes: 'Goal',
         no: 'No goal',
-        base: 'The place alone (xG)',
+        base: 'Where the shot was taken (xG)',
         total: 'Chance used',
-        none: 'No shot yet. Every shot shows the chance it was decided by.',
+        none: 'No shot yet. Each shot shows the chance that decided it.',
       },
       team: {
         shots: 'Shots',
@@ -4220,7 +4221,7 @@ export default {
         empty: 'Nobody is on the bench.',
         pickHint: 'Pick a player to take off, then his replacement. The change is made at the next stoppage.',
         bringHint:
-          'Who comes on for {{name}}? He plays {{pos}} at {{n}} now; each substitute shows what he would play it at.',
+          'Who comes on for {{name}}? He rates {{n}} at {{pos}} now; each substitute shows what he would rate there.',
         energy: 'Energy {{n}}',
         leaving: 'Coming off',
         coming: 'Coming on',
@@ -4257,8 +4258,7 @@ export default {
         xgAria: 'Expected goals through the match: {{home}} {{hx}}, {{away}} {{ax}}.',
         xgValue: '{{xg}} xG',
         shots: 'Shot map',
-        shotsAria:
-          'Shot map: {{home}} {{hs}} shots and {{hg}} goals, {{away}} {{as}} shots and {{ag}} goals.',
+        shotsAria: 'Shot map: {{home}}, shots {{hs}}, goals {{hg}}; {{away}}, shots {{as}}, goals {{ag}}.',
         shotKey: 'A mark is a shot, sized by its xG; a filled one is a goal.',
         defends: 'defend this end',
         shot: {
@@ -4273,6 +4273,8 @@ export default {
           header: 'header',
         },
         continue: 'Continue',
+        xgNote:
+          'xG adds up how good each team’s chances were: a shot that is scored one time in four adds {{xg}}.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
@@ -4525,8 +4527,8 @@ export default {
       set: 'Best eleven picked',
       stands: 'Already your best eleven',
       stale:
-        'The eleven is out of date: a starter cannot play, a better player is waiting, or the formation has changed. Pick it now, or it is picked again at kick-off.',
-      note: '{{n}} start. The eleven is the best who may play in each place of your formation; it is picked again at kick-off and after every match. Change the formation on Game day.',
+        'The eleven is out of date: a starter cannot play, a better player is waiting, or the formation has changed. Pick it now, or it is picked again at kickoff.',
+      note: '{{n}} start. The eleven is the best available player at each position in your formation; it is picked again at kickoff and after every match. Change the formation on Game day.',
       back: 'Back to the eleven',
       weakUnit: 'Lower-rated line',
       offChart: 'not in the matchday squad',
@@ -4617,7 +4619,7 @@ export default {
       cleanSheets: 'Clean sheets',
     },
     prep: {
-      note: 'Soccer drills are not in this build: a planned session is run as it is, with the effects shown.',
+      note: 'In soccer a session has no mini-game: it runs as planned, with the effects on its card.',
       shooting: {
         name: 'Attacking patterns',
         desc: 'Rehearse the moves that end in a shot. Builds skill but costs energy.',
@@ -4626,13 +4628,15 @@ export default {
         name: 'Defensive shape',
         desc: 'Hold the line and press together. Builds skill and team chemistry.',
       },
+      filmDesc: 'Takes {{n}} off {{opp}}’s strength in the next match.',
+      next: 'Next session',
     },
     award: {
       mvp: 'Player of the season',
       boot: 'Golden Boot',
       glove: 'Golden Glove',
       improved: 'Most improved',
-      pog: 'Most Player of the Match awards',
+      pog: 'Most Player of the Game awards',
     },
     awardValue: {
       mvp: '{{v}} average rating',
@@ -4648,6 +4652,7 @@ export default {
       xg: 'Expected goals',
       corners: 'Corners',
       fouls: 'Fouls',
+      kicks: 'PK {{us}}–{{them}}',
     },
     hidden: {
       noSkills:
@@ -4656,7 +4661,33 @@ export default {
         'The jersey wall is basketball’s, so soccer has no kit shop in this build. The captain is named from a player’s profile.',
     },
     help: {
-      note: 'This guide describes the basketball game. In soccer, Game day explains its own choices as you make them.',
+      figures: 'Figures',
+      goalDraw:
+        'A league match that ends level is a draw: a point in the table, but not one of the wins that qualify you.',
+      weekNote:
+        'Give each of the week’s days a session, then run the week. A card shows what its session does, and each can be used once a week. Practice builds skill but costs energy, Recovery gives energy back and Study hall protects grades.',
+      weekCosts:
+        'Matches cost tokens too: {{upkeep}} for assistant upkeep and {{travel}} for each away trip. Tryouts, staff, upgrades and gear are in the Shop at any time.',
+      squadLead: 'The best who can play in each place of your formation start.',
+      squadNeed: 'must be able to play',
+      squadPick:
+        '“{{button}}”, on the Roster, picks the eleven again after an injury or a week’s practice. The formation is yours to choose, on Game day.',
+      squadForfeit:
+        'If fewer than {{need}} players can play, the match is a forfeit: a loss, recorded 0–{{goals}}. The grade watch on Overview and Prep warns you weeks ahead; Study hall and Recovery bring players back.',
+      matchLead: 'Set the plan, kick off, then coach from the sideline.',
+      matchMinutes: 'minutes a match',
+      matchGolden: 'minutes of golden goal in a level playoff',
+      matchSubs:
+        'To make a change, open Bench, press a player on the pitch, then the one who comes on. It is made at the next stoppage.',
+      matchCards:
+        'A yellow card is a caution: the player goes off at once, another may come on for him, and he can return at a later stoppage. A second yellow, or a red, sends him off for good, and his team plays on without him.',
+      figuresLead: 'What the numbers and the short names mean.',
+      figuresScale: 'OVR, the team rating and every attribute run from 1 to 99.',
+      dataLead: 'The schedule is real. The players are made up, and your season is a simulation.',
+      matchPlan:
+        'Formation, pressing, the defensive line, tempo and width can change at any time until the final whistle or kicks from the mark.',
+      matchLevel:
+        'A league match that ends level is a draw. A playoff plays on: golden-goal overtime, then kicks from the mark.',
     },
     table: {
       draw: 'Draw',
@@ -4679,6 +4710,34 @@ export default {
       AM: 'Playmaker',
       W: 'Winger',
       ST: 'Striker',
+    },
+    gear: {
+      courtshoes: 'Firm-ground cleats',
+      speedshoes: 'Lightweight cleats',
+      shootingsleeve: 'Grip gloves',
+    },
+    data: {
+      noRoster:
+        'No real player is named in soccer: everyone in your season, and on the teams you meet, is made up.',
+      intro:
+        'Published {{season}} Varsity, Junior Varsity and C-Team schedules and results, kept separate from your simulation.',
+      footer: 'Auto-saved locally · Fictional players and simulation / sourced public schedule',
+    },
+    ev: {
+      shots: {
+        title: 'Frustrated about shots',
+        text: '{{name}} feels the ball never reaches him where he can shoot.',
+        o: {
+          plays: 'Build attacks around him',
+        },
+      },
+    },
+    log: {
+      scout: 'Film studied: the opponent’s strength is lower in the next match.',
+    },
+    ticker: {
+      drew: 'Drew {{h}}–{{a}}',
+      scorer: 'Top scorer: {{name}} ({{v}})',
     },
   },
 };

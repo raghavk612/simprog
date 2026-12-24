@@ -36,6 +36,7 @@
       //   ?seed=7                             the season's seed (the squad, the bracket, every match)
       //   ?week=3                             the schedule's row to play next (0 is the opener)
       //   ?playoff=1                          the first playoff round: level after 80 minutes goes to overtime and kicks
+      //   ?kicks=1                            the first season from `seed` on whose first playoff goes to kicks from the mark
       //   ?boost=12                           the squad's practice so far, in rating points
       //   ?theme=light  ?contrast=high  ?motion=reduced  ?lang=es     overrides, for a look or a screenshot
       //
@@ -68,11 +69,24 @@
       const app = document.getElementById('app'),
         modal = document.getElementById('modal');
       // A real soccer save, moved to the week asked for (its earlier results are simply not there: a dev page).
-      const state = K.createGame(data, 'Preview', query.get('level') ?? 'standard', num('seed', 7)),
-        plan = E.seasonPlan(state);
-      state.week = query.get('playoff') === '1' ? plan.cut : Math.min(num('week', 0), plan.cut - 1);
-      if (state.week >= plan.cut) state.wins = plan.need;
-      for (const p of state.players) p.skill = Math.min(99, p.skill + num('boost', 0));
+      const kicks = query.get('kicks') === '1';
+      function seasonOf(seed) {
+        const s = K.createGame(data, 'Preview', query.get('level') ?? 'standard', seed),
+          plan = E.seasonPlan(s);
+        s.week = kicks || query.get('playoff') === '1' ? plan.cut : Math.min(num('week', 0), plan.cut - 1);
+        if (s.week >= plan.cut) s.wins = plan.need;
+        for (const p of s.players) p.skill = Math.min(99, p.skill + num('boost', 0));
+        return s;
+      }
+      // the match is played ahead on a copy: a save's match is its seed's, so the one on the page goes the same way
+      function goesToKicks(s) {
+        const copy = JSON.parse(JSON.stringify(s));
+        K.match.start(copy);
+        SC.simToEnd(copy.match.m);
+        return !!SC.result(copy.match.m).shootout;
+      }
+      let state = seasonOf(num('seed', 7));
+      for (let seed = num('seed', 7) + 1; kicks && !goesToKicks(state); seed++) state = seasonOf(seed);
 
       const number = (value, digits = 0) =>
         Number(value).toLocaleString(localeTag(), {

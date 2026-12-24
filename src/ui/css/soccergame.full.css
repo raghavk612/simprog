@@ -15,14 +15,17 @@
   min-height: 0;
 }
 :root[data-mode='full'] .scg-panels {
-  position: relative;
   flex: 1 1 auto;
   min-height: 220px;
 }
-/* out of the flow, so a long play-by-play never makes the rail taller than the pitch's column */
+/* The open panel takes what its tabs leave of the rail and scrolls there. Its own height counts for nothing
+   (contain), so a long play-by-play never makes the rail taller than the pitch's column, however tall the tabs are
+   (their words take two lines in some languages and at larger text; football's panel is placed 41px under them). */
 :root[data-mode='full'] .scg-panel {
-  position: absolute;
-  inset: 41px 0 0;
+  position: static;
+  flex: 1 1 0;
+  min-height: 0;
+  contain: size;
 }
 :root[data-mode='full'] .scg-sideline {
   flex: 1 1 auto;
@@ -37,7 +40,8 @@
     grid-column: 1 / -1;
   }
   :root[data-mode='full'] .scg-panel {
-    position: static;
+    flex: none;
+    contain: none;
     max-height: 420px;
   }
 }
@@ -47,11 +51,42 @@
     grid-template-columns: minmax(0, 1fr);
   }
   :root[data-mode='full'] .scg-panel {
-    position: static;
+    flex: none;
+    contain: none;
     max-height: 420px;
+  }
+}
+/* Larger text (Settings; live.js writes data-text on the page): a third of a laptop is too narrow for the rails'
+   words, so the panels go under the pitch and the sideline, which share the window; at the largest sizes a window
+   under 1200px is one column, as a tablet's. */
+:root[data-mode='full'] .scg[data-text] .scg-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 38%);
+}
+:root[data-mode='full'] .scg[data-text] .scg-info {
+  grid-column: 1 / -1;
+}
+:root[data-mode='full'] .scg[data-text] .scg-panel {
+  flex: none;
+  contain: none;
+  max-height: 70vh;
+}
+@media (max-width: 1199px) {
+  :root[data-mode='full'] .scg[data-text='xl'] .scg-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 999px) {
+  :root[data-mode='full'] .scg[data-text] .scg-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 :root[data-mode='full'] .scp-cols {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start;
+}
+/* a tablet upright: half its width is too narrow a pitch for eleven names, so the eleven goes under the plan */
+@media (max-width: 899px) {
+  :root[data-mode='full'] .scp-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

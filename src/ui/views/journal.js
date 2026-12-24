@@ -29,7 +29,7 @@ const plate = (cls, label, body) =>
 const sessionPlate = x =>
   `<span class="tr-plate tr-ses" style="--tr-pc:var(--ses-${esc(x.key)})">${esc(x.words ? t(x.words) : sessionName(x.key))}${x.n > 1 ? ` <b>×${formatNumber(x.n)}</b>` : ''}</span>`;
 
-function rowHtml(row) {
+function rowHtml(row, s) {
   const played = row.state !== 'next',
     more = row.more.length;
   return html`
@@ -58,7 +58,7 @@ function rowHtml(row) {
           ? html`
             <details class="tr-more">
               <summary>${counted('journal.more', more, { n: formatNumber(more) })}</summary>
-              <ul>${row.more.map(l => `<li>${esc(logText(l))}</li>`).join('')}</ul>
+              <ul>${row.more.map(l => `<li>${esc(logText(l, s))}</li>`).join('')}</ul>
             </details>`
           : ''
       }
@@ -66,5 +66,7 @@ function rowHtml(row) {
     </li>`;
 }
 
-// The trail. `rows` is seasonModel's trailRows, newest first. No rows, no list: the page says what an empty trail is.
-export const trailHtml = rows => (rows.length ? `<ol class="tr">${rows.map(rowHtml).join('')}</ol>` : '');
+// The trail. `rows` is seasonModel's trailRows, newest first, and `s` the save, whose sport may name some things its own
+// way (narrative.js logText). No rows, no list: the page says what an empty trail is.
+export const trailHtml = (rows, s = null) =>
+  rows.length ? `<ol class="tr">${rows.map(row => rowHtml(row, s)).join('')}</ol>` : '';

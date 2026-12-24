@@ -479,7 +479,7 @@ function phase(m) {
         PLAY.start[0] + Math.floor(random(m) * (PLAY.start[1] - PLAY.start[0] + 1)),
         Math.floor(random(m) * GRID.rows),
       );
-    o = openPlay(m, c, { zone, counter: next?.kind === 'counter' });
+    o = openPlay(m, c, { zone, counter: next?.kind === 'counter', put: next?.put });
   }
   // a spell of open play lasts as long as the team keeps the ball: by the moves of it that arrived
   const hold =

@@ -34,12 +34,12 @@ export const PLAY = {
   dribble: 0.3, // the share of short moves that are carried, not passed
   /* Seconds of a move on the screen: a base and more per zone travelled. */
   pace: { base: 1.1, perZone: 0.55 },
-  /* A foul on the player with the ball, per move (0.045 before spells grew longer, engine.js MATCH.hold: 9.7 fouls
-     a team now, 10.2 then); rarer in the penalty area (`box`), where it is a penalty. The
+  /* A foul on the player with the ball, per move (about ten fouls a team; the first move of a ball put into play has
+     none: openPlay); rarer in the penalty area (`box`), where it is a penalty. The
      share of fouls that bring a caution, and a straight red (three times that for a foul in the area). `attacker`
      is the share of lost duels in which the foul is the attacker's. */
   foul: {
-    perMove: 0.052,
+    perMove: 0.058,
     box: 0.9,
     attacker: 0.08,
     yellow: 0.13,
@@ -220,11 +220,11 @@ function fouled(m, c, a) {
   };
 }
 
-/* A move that did not arrive: who has it now, and where. */
-function lost(m, c, a, type, to, dest) {
+/* A move that did not arrive: who has it now, and where. `onside`: nobody can be offside from this ball. */
+function lost(m, c, a, type, to, dest, onside = false) {
   const { att, def } = c,
     shares = { ...PLAY.lost[type] };
-  if (shares.offside) shares.offside *= def.fx.line.offside;
+  if (shares.offside) shares.offside *= onside ? 0 : def.fx.line.offside;
   const how = pick(m, shares),
     passer = playerAt(att, a.holder),
     t = a.t + PLAY.pace.base + PLAY.pace.perZone * moveLength(a.zone, to),
@@ -245,7 +245,12 @@ function lost(m, c, a, type, to, dest) {
       players: ids(passer),
       dead: true,
       stop: over ? 'goalKick' : 'throwIn',
-      next: { side: def.side, kind: 'restart', zone: over ? zoneOf(1, 4) : mirror(zoneAt(x, y)) },
+      next: {
+        side: def.side,
+        kind: 'restart',
+        put: over ? 'goalKick' : 'throwIn',
+        zone: over ? zoneOf(1, 4) : mirror(zoneAt(x, y)),
+      },
     };
   }
   if (how === 'offside') {
@@ -258,7 +263,7 @@ function lost(m, c, a, type, to, dest) {
       stem: 'offside',
       params: { name: runner.name },
       players: ids(runner, passer),
-      next: { side: def.side, kind: 'restart', zone: mirror(to) },
+      next: { side: def.side, kind: 'restart', put: 'freeKick', zone: mirror(to) },
     };
   }
   if (how === 'claim') {
@@ -340,9 +345,11 @@ function lost(m, c, a, type, to, dest) {
 /**
  * Plays an attack from `zone` to its end and returns the outcome, with `moves`: how many of its moves arrived (the
  * longer a team keeps the ball, the longer the phase lasts: engine.js). `counter` says the ball was just won high
- * up the pitch (the attack is more direct, and a shot at its end finds the defence out of shape).
+ * up the pitch (the attack is more direct, and a shot at its end finds the defence out of shape). `put` says the ball
+ * was dead and how it is put into play ('throwIn', 'goalKick' or 'freeKick'): nobody can foul its taker before he has
+ * played it, and nobody is offside from a throw-in or a goal kick (Law 11).
  */
-export function openPlay(m, c, { zone, counter = false }) {
+export function openPlay(m, c, { zone, counter = false, put = null }) {
   const { att, def } = c,
     lane = colOf(zone) >= PLAY.lanes.from ? laneOf(centerOf(zone).y) : pickLane(m, c),
     forward = att.fx.forward + (counter ? PLAY.counterForward : 0),
@@ -359,13 +366,15 @@ export function openPlay(m, c, { zone, counter = false }) {
       const header = a.via === 'cross' && random(m) < PLAY.crossHeader;
       return { ...shoot(m, c, { ...a, header, from: counter ? 'counter' : 'open' }), moves: move };
     }
-    if (random(m) < PLAY.foul.perMove * def.fx.foul * (box ? PLAY.foul.box : 1))
+    const taking = put && move === 0;
+    if (random(m) < PLAY.foul.perMove * def.fx.foul * (box ? PLAY.foul.box : 1) && !taking)
       return { ...fouled(m, c, a), moves: move };
     const to = pickTarget(m, a.zone, lane, forward),
       type = classify(m, a.zone, to),
       dest = within(m, to);
     creditTeam(m, att.side, { passes: 1 });
-    if (random(m) >= arrive(c, a.zone, to)) return { ...lost(m, c, a, type, to, dest), moves: move };
+    if (random(m) >= arrive(c, a.zone, to))
+      return { ...lost(m, c, a, type, to, dest, taking && put !== 'freeKick'), moves: move };
     const gain = XT[to] - XT[a.zone],
       mover = playerAt(att, a.holder);
     creditTeam(m, att.side, { passesMade: 1 });

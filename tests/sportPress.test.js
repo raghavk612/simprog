@@ -299,11 +299,16 @@ test('soccer: a real late winner is asked about, its scorer named from the goal 
           { name: scorer.name, min: last.minute },
           `seed ${seed} week ${week}`,
         );
+        const asked = P.startPress(s, 5).questions.map(q => q.id),
+          stories = pressRoomOf(s)
+            .questions.filter(q => q.story)
+            .map(q => q.id);
+        // only a room already full of the match's other stories (a red card, a comeback) leaves it out
         assert.ok(
-          P.startPress(s, 5).questions.some(q => q.id === 'latewinner'),
+          asked.includes('latewinner') || asked.slice(1).every(id => stories.includes(id)),
           `seed ${seed} week ${week}: the late winner is asked about`,
         );
-        found.push(seed);
+        if (asked.includes('latewinner')) found.push(seed);
       }
       s.press = null;
     }

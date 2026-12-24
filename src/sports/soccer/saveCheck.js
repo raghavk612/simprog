@@ -14,7 +14,8 @@ const text = (v, max) => typeof v === 'string' && v.length <= max;
 const list = (a, max, each) => Array.isArray(a) && a.length <= max && a.every(each);
 const UINT32 = 4294967295;
 const PHASES = ['kickoff', 'play', 'shootout', 'over'];
-const NEXT_KINDS = ['restart', 'counter', 'corner', 'freekick', 'penalty'];
+const NEXT_KINDS = ['restart', 'counter', 'corner', 'freekick', 'penalty', 'won'];
+const PUT = [undefined, 'throwIn', 'goalKick', 'freeKick']; // how a dead ball is put into play (attack.js openPlay)
 const STOPPAGES = ['period', 'card', 'throwIn', 'goalKick', 'corner', 'goal'];
 const SHOT_KINDS = ['goal', 'save', 'miss', 'block'];
 const LAST_PERIOD = RULES.periods + RULES.overtime.periods + 1; // the kicks from the mark have a period of their own
@@ -40,7 +41,7 @@ const side = v => SIDES.includes(v);
 const both = ok => SIDES.every(ok);
 const enginePlayerOk = p =>
   obj(p) &&
-  (int(p.id, 0, 999) || text(p.id, 40)) &&
+  (int(p.id, 0, 999) || (text(p.id, 40) && !(p.id in {}))) && // his line of the box score is kept under it
   text(p.name, 80) &&
   num(p.number, 0, 99) &&
   RULES.positions.includes(p.pos) &&
@@ -55,7 +56,9 @@ const teamOk = team =>
   team.players.length >= RULES.minPlayers &&
   team.players.length <= RULES.rosterMax &&
   team.players.every(enginePlayerOk);
-/* The eleven: indexes into the team's players (null: nobody), nobody twice; and who is off, pinned or waiting. */
+/* The eleven: indexes into the team's players (null: nobody), nobody twice, somebody at least; and who is off, pinned
+   or waiting. How many is not asked: a side can be short by the players sent off and, until its next stoppage, by those
+   cautioned with nobody to come on for them (subs.js). */
 function lineupOk(lineup, size) {
   const index = i => int(i, 0, size - 1),
     indexes = a => list(a, size, index);
@@ -63,6 +66,7 @@ function lineupOk(lineup, size) {
   const on = lineup.slots.filter(i => i !== null);
   return (
     on.every(index) &&
+    on.length > 0 &&
     new Set(on).size === on.length &&
     indexes(lineup.off) &&
     indexes(lineup.pinned) &&
@@ -70,18 +74,41 @@ function lineupOk(lineup, size) {
     int(lineup.auto, 0, MOST_EVENTS)
   );
 }
-const teamLineOk = line =>
-  obj(line) && Object.keys(line).length <= 40 && Object.values(line).every(n => num(n, 0, 100000));
+/* A team's line of the box score: every figure the season's result, the press room and the pages read, and any other a
+   number too. */
+const TEAM_LINE = [
+  ...['shots', 'onTarget', 'xg', 'corners', 'fouls', 'yellow', 'red', 'offsides'],
+  ...['passes', 'passesMade', 'tackles', 'interceptions', 'saves', 'possession'],
+];
+export const teamLineOk = line =>
+  obj(line) &&
+  Object.keys(line).length <= 40 &&
+  TEAM_LINE.every(key => Object.hasOwn(line, key)) &&
+  Object.values(line).every(n => num(n, 0, 100000));
+/* A player's: who he is, and counts. They are added to his season's totals, so a count is a number of nothing or
+   more; only the threat of his moves can come out under nothing. */
+const LINE_WORDS = ['side', 'name', 'pos'];
+const LINE_SIGNED = ['threat'];
 const playerLineOk = line =>
   obj(line) &&
   Object.keys(line).length <= 40 &&
-  Object.values(line).every(v => text(v, 80) || num(v, -1000, 100000));
+  SIDES.includes(line.side) &&
+  text(line.name, 80) &&
+  RULES.positions.includes(line.pos) &&
+  Object.entries(line).every(
+    ([key, v]) => LINE_WORDS.includes(key) || num(v, LINE_SIGNED.includes(key) ? -1000 : 0, 100000),
+  );
+const zoneOk = z => int(z, 0, GRID.cols * GRID.rows - 1);
+/* What the next phase begins with. A loose ball is nobody's yet: it says whose frame its place is in (`by`), not whose
+   ball it is; every other kind is a team's (`side`), and a ball just won (`won`) is where it was won. */
 const nextOk = next =>
   next === null ||
+  (obj(next) && next.kind === 'loose' && side(next.by) && zoneOk(next.zone)) ||
   (obj(next) &&
     side(next.side) &&
     NEXT_KINDS.includes(next.kind) &&
-    (next.zone === undefined || int(next.zone, 0, GRID.cols * GRID.rows - 1)) &&
+    PUT.includes(next.put) &&
+    (zoneOk(next.zone) || (next.zone === undefined && next.kind !== 'won')) &&
     (next.kind !== 'freekick' || (num(next.x, 0, 100) && num(next.y, 0, 100) && next.zone !== undefined)));
 const stoppageOk = stop =>
   stop === null || (obj(stop) && STOPPAGES.includes(stop.kind) && (stop.side === null || side(stop.side)));
@@ -96,10 +123,12 @@ function shootoutOk(s, m) {
     obj(s.taken) &&
     obj(s.order) &&
     obj(s.chance) &&
+    Math.abs(s.taken.home - s.taken.away) <= 1 && // the teams kick in turn
+    !(s.done && s.goals.home === s.goals.away) &&
     both(
       name =>
-        int(s.goals[name], 0, MOST_KICKS) &&
         int(s.taken[name], 0, MOST_KICKS) &&
+        int(s.goals[name], 0, s.taken[name]) &&
         Array.isArray(s.order[name]) &&
         s.order[name].length >= 1 &&
         s.order[name].length <= RULES.onField &&
@@ -110,22 +139,64 @@ function shootoutOk(s, m) {
     )
   );
 }
+/* A count a side: a score, or the kicks from the mark. */
+const countOk = (score, most) => obj(score) && both(name => int(score[name], 0, most));
+/* A line of the play-by-play: its key, and names and numbers for its words. */
+const lineOk = line =>
+  obj(line) &&
+  typeof line.key === 'string' &&
+  obj(line.params) &&
+  Object.values(line.params).every(v => text(v, 100) || Number.isFinite(v));
+/* A point of the ball's path. A ball over the line ends on it, and a clearance may be drawn a little past it. */
+const OFF_PITCH = 50;
+const pointOk = p =>
+  obj(p) &&
+  num(p.x, -OFF_PITCH, 100 + OFF_PITCH) &&
+  num(p.y, -OFF_PITCH, 100 + OFF_PITCH) &&
+  num(p.t, 0, 1000);
+/* A shot's chance: its parts are read apart, so each is a number (chance.js). A part alone can be past 100 points
+   either way (a centre-back's shot at a fine keeper): only what they sum to is a probability. */
+const chanceOk = c =>
+  obj(c) &&
+  num(c.base, 0, 1) &&
+  num(c.p, 0, 1) &&
+  typeof c.made === 'boolean' &&
+  list(c.factors, 20, f => obj(f) && typeof f.key === 'string' && Number.isFinite(f.pp));
+/* An event is read again after a reload: the pitch draws its path, the shot map and the xG timeline add its shots up
+   and the kicks from the mark are counted from it. Only a whistle belongs to neither side. */
 const eventOk = e =>
   obj(e) &&
   int(e.n, 0, MOST_EVENTS) &&
   obj(e.clock) &&
   int(e.clock.period, 1, LAST_PERIOD) &&
   int(e.minute, 1, MOST_MINUTES) &&
+  (side(e.side) || (e.side === null && e.kind === 'period')) &&
+  typeof e.kind === 'string' &&
+  lineOk(e.text) &&
+  Array.isArray(e.players) &&
+  countOk(e.score, MOST_GOALS) &&
+  num(e.wp, 0, 1) &&
+  (e.path === undefined || (Array.isArray(e.path) && e.path.every(pointOk))) &&
+  (e.chance === undefined || (chanceOk(e.chance) && num(e.xg, 0, 1))) &&
+  (e.shootout === undefined || countOk(e.shootout, MOST_KICKS)) &&
+  (e.kind !== 'pk' || (e.chance !== undefined && e.shootout !== undefined));
+/** A key moment as a result keeps it (season.js finish): the event's minute, side, kind, words and score. */
+export const momentOk = e =>
+  obj(e) &&
+  int(e.n, 0, MOST_EVENTS) &&
+  int(e.minute, 1, MOST_MINUTES) &&
   (e.side === null || side(e.side)) &&
   typeof e.kind === 'string' &&
-  obj(e.text) &&
-  typeof e.text.key === 'string' &&
-  obj(e.text.params) &&
-  Array.isArray(e.players) &&
-  obj(e.score) &&
-  num(e.wp, 0, 1) &&
-  (e.path === undefined || Array.isArray(e.path)) &&
-  (e.chance === undefined || (obj(e.chance) && num(e.chance.p, 0, 1) && Array.isArray(e.chance.factors)));
+  lineOk(e.text) &&
+  countOk(e.score, MOST_GOALS);
+
+/* Where the match is, told in one voice: over in its last phase only, at the kicks only with a record of them, and a
+   playoff never over without a winner (season.js finish settles it as won or lost). */
+const level = m => m.score.home === m.score.away && m.shootout?.goals.home === m.shootout?.goals.away;
+const stageOk = m =>
+  m.over === (m.phase === 'over') &&
+  (m.phase !== 'shootout' || m.shootout !== null) &&
+  !(m.over && m.playoff && level(m));
 
 /** The live match (s.match = { m, kangs, ... }): the engine's object, whole and in range, and the Kangs' side of it
     made of players the save has. */
@@ -189,6 +260,7 @@ export function validMatch(match, s) {
         index(m.forced.side)(m.forced.out) &&
         index(m.forced.side)(m.forced.into))) &&
     shootoutOk(m.shootout, m) &&
+    stageOk(m) &&
     list(m.events, MOST_EVENTS, eventOk)
   );
 }

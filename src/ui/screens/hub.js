@@ -2,8 +2,7 @@
 // is hidden and draws nothing here; it shows and runs only while they arrive, once, after the title screen's fly-in. The arrow keys
 // move between the panels here and on the section hubs, the way the window stands them.
 import { state } from '../store.js';
-import { html, logoPair, sectionIcons, NAV_GLYPHS } from '../markup.js';
-import { glyphImage } from '../art.js';
+import { html, logoPair, sectionIcons, tokenCoin } from '../markup.js';
 import { app, modal, host } from '../page.js';
 import { stage } from '../shell.js';
 import { playOnce } from '../uiMotion.js';
@@ -27,7 +26,7 @@ export function hub() {
         planned: plannedDays(),
         icons: sectionIcons(),
         brand: `${logoPair('hm-logo')}<b>KANGS</b>`,
-        coin: glyphImage('coin', NAV_GLYPHS.coin, 'hm-coin'),
+        coin: tokenCoin('hm-coin'),
       })}
     </div>`;
 }

@@ -78,7 +78,7 @@ test('the pitch board: eleven places in four lines, each player one button that 
   const side = html.slice(html.indexOf('class="pt-side'));
   assert.equal(count(side, ', on the bench,'), s.depth.bench.length);
   assert.match(side, new RegExp(`Bench <span class="pt-n">${s.depth.bench.length}</span>`));
-  assert.match(html, /11 start\. The eleven is the best who may play/);
+  assert.match(html, /11 start\. The eleven is the best available player at each position/);
 });
 
 test('the board’s model: the bench and those left out apart, and profiles flip from the keeper forward', () => {
@@ -359,7 +359,7 @@ test('a school’s record on the rail counts its draws, in the sport’s order',
   assert.deepEqual(Object.keys(b), ['w', 'l']);
 });
 
-test('Prep: soccer’s seven sessions in its words, and the note that its drills are not in this build', () => {
+test('Prep: soccer’s seven sessions in its words, and the note that a session has no mini-game', () => {
   const s = structuredClone(soccer.mid);
   s.press = { week: s.week, questions: [], done: true };
   const model = boardModel(s, [null, null, null]),
@@ -370,10 +370,14 @@ test('Prep: soccer’s seven sessions in its words, and the note that its drills
   assert.equal(sessionName('defense', s), 'Defensive shape');
   assert.equal(sessionName('recovery', s), sessionName('recovery', hoops.mid));
   assert.match(html, /Attacking patterns/);
-  assert.match(html, /Soccer drills are not in this build/);
+  assert.match(html, /In soccer a session has no mini-game/);
   assert.ok(!/Shooting lab|1v1|Offense install/.test(html));
   assert.match(sportArt(s, 'sessions', 'shooting'), /class="ka-art sa-art"/);
-  assert.equal(sportArt(s, 'sessions', 'study'), '', 'a basketball picture is left out');
+  assert.match(
+    sportArt(s, 'sessions', 'study'),
+    /sa-art/,
+    'soccer has its own where the shared one is basketball’s',
+  );
   assert.equal(sportArt(s, 'sessions', 'recovery'), null, 'a shared one that fits is kept');
 });
 

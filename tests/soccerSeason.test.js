@@ -284,7 +284,9 @@ test('a playoff match level after 80 minutes goes to golden-goal overtime, then 
     last.shots.every(shot => shot.from !== 'shootout'),
     'a kick from the mark is no shot of the match',
   );
-  assert.equal(kicks.finished && !kicks.champion, !last.won || kicks.week === kicks.schedule.length);
+  // beaten on kicks, the run is over; won, it goes on, unless it was the final and that is the title
+  const final = kicks.week === kicks.schedule.length;
+  assert.deepEqual([kicks.finished, kicks.champion], [!last.won || final, last.won && final]);
   assert.ok(K.validSave(kicks) && K.validSave(roundTrip(kicks)));
 
   const golden = seasonWhere('rookie', g => g.overtime > 0 && !g.shootout, true),
@@ -316,6 +318,33 @@ test('a clean sheet is the keeper’s who played half the match or more of one t
     assert.equal(K.validSave(roundTrip(s)), true);
   }
   assert.ok(kept.length && let_in.length, 'a match of each kind was played');
+});
+
+test('a keeper who came on for the last twenty minutes of a match without a goal against has no clean sheet; the one he relieved has', () => {
+  let found = 0;
+  for (let seed = 1; seed <= 60 && !found; seed++) {
+    const s = season('rookie', seed);
+    K.match.start(s);
+    const { m, kangs: us } = s.match,
+      minutes = p => p.stats.minutes || 0;
+    SC.simTo(m, x => x.clock.period === 2 && x.clock.sec >= 20 * 60);
+    const { players } = m.teams[us],
+      starter = players[m.lineup[us].slots[0]],
+      reserve = players.find((p, i) => p.pos === 'GK' && !m.lineup[us].slots.includes(i));
+    if (!reserve || starter.pos !== 'GK') continue;
+    SC.substitute(m, us, starter.id, reserve.id);
+    SC.simToEnd(m);
+    const last = K.match.finish(s),
+      [first, second] = [starter, reserve].map(p => s.players.find(x => x.id === p.id));
+    if (last.score.them !== 0 || !minutes(second)) continue;
+    assert.ok(
+      minutes(first) >= 40 && minutes(second) < 40,
+      `seed ${seed}: ${minutes(first)}, ${minutes(second)}`,
+    );
+    assert.deepEqual([first.stats.cleanSheets ?? 0, second.stats.cleanSheets ?? 0], [1, 0], `seed ${seed}`);
+    found++;
+  }
+  assert.equal(found, 1, 'such a match was played');
 });
 
 test('a game’s box score goes into the players’ season: games, goals and totals', () => {
@@ -407,19 +436,39 @@ for (const difficulty of DIFFICULTIES)
     }
   });
 
-test('every level can win the title and can miss the playoffs: 40 seeded seasons each', () => {
-  for (const difficulty of DIFFICULTIES) {
-    let champions = 0,
-      qualified = 0;
-    const N = 40;
-    for (let seed = 1; seed <= N; seed++) {
-      const s = playSeason(season(difficulty, seed));
+test('the levels are a ladder: each is harder than the one below it, and coaching pays at every one', () => {
+  // Shares of `n` seeded seasons in percent. Over 50 a share swings by about 7 points and the difference of two by
+  // about 9, so the order is asked of neighbours (measured some 25 apart in playoffs) and a span of 30 of the whole
+  // ladder (measured over 50; three levels as hard as each other would show next to none)
+  const rates = (difficulty, n, before) => {
+    let titles = 0,
+      playoffs = 0;
+    for (let seed = 1; seed <= n; seed++) {
+      const s = season(difficulty, seed);
+      while (!s.finished) {
+        before(s);
+        playGame(s);
+      }
       assert.ok(K.validSave(s), `${difficulty} seed ${seed}`);
-      champions += s.champion;
-      qualified += s.results.length > E.seasonPlan(s).cut;
+      titles += s.champion;
+      playoffs += s.results.length > E.seasonPlan(s).cut;
     }
-    assert.ok(champions >= 1 && champions <= N - 2, `${difficulty}: ${champions} titles in ${N}`);
-    assert.ok(qualified >= N / 4 && qualified < N, `${difficulty}: ${qualified} playoff seasons in ${N}`);
+    return { titles: (100 * titles) / n, playoffs: (100 * playoffs) / n };
+  };
+  const [c, jv, varsity] = DIFFICULTIES.map(difficulty => rates(difficulty, 50, prepare)),
+    told = `playoffs ${c.playoffs} / ${jv.playoffs} / ${varsity.playoffs}, titles ${c.titles} / ${jv.titles} / ${varsity.titles}`;
+  assert.ok(c.playoffs > jv.playoffs && jv.playoffs > varsity.playoffs, told);
+  assert.ok(c.playoffs >= varsity.playoffs + 30, told);
+  assert.ok(c.titles > varsity.titles, told);
+  for (const level of [c, jv, varsity]) assert.ok(level.titles > 0 && level.titles < 60, told);
+  assert.ok(varsity.playoffs >= 15, told);
+  for (const [i, level] of [c, jv, varsity].entries()) {
+    const idle = rates(DIFFICULTIES[i], 12, () => {});
+    assert.ok(
+      idle.titles <= level.titles - 5,
+      `${DIFFICULTIES[i]}: ${idle.titles} % titles for doing nothing`,
+    );
+    assert.ok(idle.playoffs <= level.playoffs - 15, `${DIFFICULTIES[i]}: ${idle.playoffs} % playoffs`);
   }
 });
 

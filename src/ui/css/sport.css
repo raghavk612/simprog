@@ -164,3 +164,103 @@
   inset: 12% 8%;
   border: 2px solid color-mix(in srgb, var(--on-accent) 45%, transparent);
 }
+/* A sport with a ground of its own (its registry entry's `art.field`; soccer's: src/sports/soccer/scenes.js) stands on
+   that in place of the plain field's one rectangle: the pitch with its markings, the stand and the lights. A still. */
+.sport-field:has(> .fs) {
+  overflow: hidden;
+  background: color-mix(in srgb, var(--accent) 12%, var(--art-dark));
+}
+.sport-field:has(> .fs)::after {
+  content: none;
+}
+.fs {
+  --fs-turf: color-mix(in srgb, var(--good-solid) 38%, var(--stage-floor));
+  --fs-white: color-mix(in srgb, var(--on-accent) 62%, transparent);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fs-turf {
+  fill: var(--fs-turf);
+}
+.fs-mown {
+  fill: color-mix(in srgb, var(--good-solid) 14%, transparent);
+}
+.fs-line,
+.fs-post,
+.fs-net {
+  fill: none;
+  stroke: var(--fs-white);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.fs-post {
+  stroke: var(--on-accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.fs-net {
+  fill: color-mix(in srgb, var(--on-accent) 14%, transparent);
+  stroke-width: 1.2;
+}
+.fs-stand {
+  fill: color-mix(in srgb, var(--accent) 16%, var(--art-dark));
+}
+.fs-fan-0 {
+  fill: color-mix(in srgb, var(--accent) 72%, var(--art-dark));
+}
+.fs-fan-1 {
+  fill: color-mix(in srgb, var(--score) 52%, var(--art-dark));
+}
+.fs-fan-2 {
+  fill: color-mix(in srgb, var(--on-accent) 34%, var(--art-dark));
+}
+.fs-board {
+  fill: color-mix(in srgb, var(--accent) 62%, var(--art-dark));
+}
+.fs-rail,
+.fs-roof,
+.fs-mast {
+  fill: none;
+  stroke: var(--score);
+  stroke-width: 3;
+}
+.fs-roof,
+.fs-mast {
+  stroke: color-mix(in srgb, var(--on-accent) 26%, var(--art-dark));
+  stroke-width: 6;
+}
+.fs-lit {
+  stop-color: var(--on-accent);
+}
+.fs-bank {
+  fill: color-mix(in srgb, var(--on-accent) 22%, var(--art-dark));
+}
+.fs-lamp {
+  fill: var(--on-accent);
+}
+/* The token's plain coin in the bar and Home's strip (markup.js tokenCoin), at the size of the render it stands for. */
+.art-glyph > .sf-coin {
+  width: 18px;
+  height: 18px;
+}
+/* The Staff page of a sport without the coaches' office behind it (its entry's `art.office: false`): the way forward
+   needs no plate over a picture (css/staff.css), and a session drawn in its own colour takes the card's. */
+.sf-art > .sa-art {
+  color: var(--sf-c);
+}
+@media (min-width: 621px) {
+  :root:not(.a11y-high-contrast) body[data-view='staff']:not(:has(.so-scene)) .page-head > .g-way {
+    margin-block: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+}
+/* An empty Journal's picture drawn by the sport (its entry's `art.emptyJournal`), at the size of the shared one. */
+.empty-art > svg {
+  display: block;
+  width: 200px;
+  height: 150px;
+}

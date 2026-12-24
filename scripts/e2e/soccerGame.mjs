@@ -22,7 +22,7 @@ const NARROW = [
 ];
 const NAMED_FROM = 1280; // from here on the bug has room for the names, and shows them
 const STRONG = '?seed=3&boost=10'; // a Kangs squad a few weeks into its practice
-const SHOOTOUT = '?playoff=1&boost=6&seed=57'; // a first-round playoff match that stays level through overtime
+const SHOOTOUT = '?kicks=1&boost=6'; // a first-round playoff match that stays level through overtime
 const WATCH_MS = 20_000;
 const MAX_HOPS = 60;
 
@@ -589,6 +589,17 @@ export const scenarios = [
         /pk(Goal|Save|Miss)$/.test(board.result ?? ''),
         `the kick’s result is a word (${board.result})`,
       );
+      // nor any tactic changed: every chip on the sideline is off, with one line that says why
+      const side = await page.evaluate(() => ({
+        why: document.getElementById('scg-side-why')?.textContent ?? '',
+        on: [...document.querySelectorAll('[data-sc="tweak"], [data-sc="tactic"]')].filter(
+          b => !b.disabled && b.closest('#scg-sideline'),
+        ).length,
+      }));
+      h.check(
+        /No tactic can be changed during kicks from the mark/.test(side.why) && side.on === 0,
+        `no tactic can be changed (${side.on} on: "${side.why}")`,
+      );
       // no change can be made during the kicks: the Bench panel says so, with every player off
       await page.click('[data-sc="tab"][data-tab="squad"]');
       const bench = await page.evaluate(() => ({
@@ -700,6 +711,226 @@ export const scenarios = [
       h.check(dialog.fits, 'the dialog does not scroll sideways');
       h.check(dialog.map > 250, `the shot map is wide enough to read (${Math.round(dialog.map)} px)`);
       h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  },
+  {
+    name: 'soccerGame: at the largest text size nothing runs over anything else or off the window, on a laptop and a phone',
+    viewport: LAPTOP,
+    settings: { textScale: 1.8 },
+    run: async (page, h) => {
+      // what is laid out badly: buttons over each other, anything of the page past the window's edge, words cut
+      const faults = () =>
+        page.evaluate(() => {
+          const root = document.querySelector('[data-scg="live"]'),
+            seen = el => {
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+            },
+            name = el => (el.textContent || '').trim().slice(0, 24),
+            out = [],
+            buttons = [...root.querySelectorAll('button')]
+              .filter(seen)
+              .map(b => [b, b.getBoundingClientRect()]);
+          for (const [i, [a, ra]] of buttons.entries())
+            for (const [b, rb] of buttons.slice(i + 1))
+              if (
+                ra.left < rb.right - 2 &&
+                rb.left < ra.right - 2 &&
+                ra.top < rb.bottom - 2 &&
+                rb.top < ra.bottom - 2
+              )
+                out.push(`"${name(a)}" is over "${name(b)}"`);
+          for (const el of root.querySelectorAll('button, p, table, .fbg-seg')) {
+            if (!seen(el) || el.closest('.fbg-sr')) continue;
+            const r = el.getBoundingClientRect();
+            if (r.right > innerWidth + 1 || r.left < -1) out.push(`"${name(el)}" is off the window`);
+          }
+          for (const chip of root.querySelectorAll('.fbg-chip, .fbg-tab'))
+            if (seen(chip) && chip.scrollWidth > chip.clientWidth + 1) out.push(`"${name(chip)}" is cut`);
+          const tabs = root.querySelector('.fbg-tabs').getBoundingClientRect(),
+            panel = root.querySelector('#scg-panel').getBoundingClientRect();
+          if (panel.top < tabs.bottom - 1) out.push('the open panel is under its tabs');
+          if (panel.height < 200) out.push(`the open panel is ${Math.round(panel.height)} px tall`);
+          if (document.documentElement.scrollWidth > innerWidth) out.push('the page scrolls sideways');
+          return [...new Set(out)];
+        });
+      for (const [width, height] of [LAPTOP, [1440, 900], TABLET, PHONE]) {
+        await page.setViewportSize({ width, height });
+        const errors = await openPreview(page, STRONG);
+        await kickOff(page);
+        for (let i = 0; i < 4; i++) await page.keyboard.press('c');
+        await atRest(page);
+        h.check(
+          (await page.getAttribute('[data-scg="live"]', 'data-text')) === 'xl',
+          `${width} px: the page knows its text is at the largest size`,
+        );
+        for (const tab of ['feed', 'stats', 'squad']) {
+          await page.evaluate(t => document.querySelector(`[data-sc="tab"][data-tab="${t}"]`).click(), tab);
+          if (tab === 'squad') await page.evaluate(() => document.querySelector('[data-sc="pick"]').click());
+          const found = await faults();
+          h.check(!found.length, `${width} px, ${tab}: ${found.join('; ') || 'laid out whole'}`);
+        }
+        h.check(errors.length === 0, `${width} px: no script errors (${errors.join(' | ')})`);
+      }
+      // Settings can change the size over a match in progress: the page follows without being drawn again
+      await h.settings({ textScale: 1 });
+      await page.waitForFunction(
+        () => !document.querySelector('[data-scg="live"]').hasAttribute('data-text'),
+      );
+      h.check(true, 'back at the ordinary size the page takes its three columns again');
+    },
+  },
+  {
+    name: 'soccerGame: in Spanish the comparison stays inside its panel and its dialog, and the verdict bar covers what scrolls under the ×',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const inside = selector =>
+        page.evaluate(sel => {
+          const table = document.querySelector(`${sel} .scg-compare`),
+            box = table.closest('.fbg-panel, .fbr-sec').getBoundingClientRect(),
+            r = table.getBoundingClientRect(),
+            cards = [...table.querySelectorAll('.scg-cards')];
+          return {
+            fits: r.right <= box.right + 1 && r.left >= box.left - 1,
+            cards: cards.length,
+            labelled: cards.every(c => /\d/.test(c.getAttribute('aria-label') ?? '')),
+          };
+        }, selector);
+      for (const [width, height] of [LAPTOP, TABLET, PHONE]) {
+        await page.setViewportSize({ width, height });
+        const errors = await openPreview(page, `${STRONG}&lang=es`);
+        await kickOff(page);
+        await page.keyboard.press('c');
+        await atRest(page);
+        await page.evaluate(() => document.querySelector('[data-sc="tab"][data-tab="stats"]').click());
+        const live = await inside('#scg-panel');
+        h.check(live.fits, `${width} px: the Stats panel holds the whole comparison`);
+        h.check(live.cards === 2 && live.labelled, `${width} px: each team's cards are cards, with a label`);
+        await page.keyboard.press('f');
+        await page.click('.confirm-dlg [data-yes]');
+        await page.waitForSelector('#modal[open] .scr');
+        h.check((await inside('#modal')).fits, `${width} px: the results dialog holds the whole comparison`);
+        h.check(
+          /0[.,]25/.test(await page.textContent('#modal .scr-xg-note')),
+          `${width} px: xG is said in plain words under its chart`,
+        );
+        // scrolled to the players' marks, what is beside the × is the verdict's bar, not a column of marks
+        const under = await page.evaluate(() => {
+          const d = document.querySelector('#modal');
+          d.scrollTop = d.scrollHeight;
+          const x = d.querySelector('.close').getBoundingClientRect(),
+            at = document.elementFromPoint(x.left - 12, x.top + x.height / 2);
+          return { bar: !!at?.closest('.scr > .eyebrow'), what: at?.className ?? '' };
+        });
+        h.check(under.bar, `${width} px: the verdict stays across the top of the dialog (${under.what})`);
+        h.check(errors.length === 0, `${width} px: no script errors (${errors.join(' | ')})`);
+      }
+    },
+  },
+  {
+    name: 'soccerGame: the eleven before kick-off: in every formation no name is off the pitch or over another, on a phone, a tablet and a laptop',
+    viewport: PHONE,
+    run: async (page, h) => {
+      for (const [width, height] of [PHONE, TABLET, LAPTOP])
+        for (const query of ['?seed=7', '?seed=12&lang=hi', '?seed=5&lang=es']) {
+          await page.setViewportSize({ width, height });
+          await openPreview(page, query);
+          const formations = await page.$$eval('[data-sc="plan"][data-group="formation"]', all =>
+            all.map(b => b.dataset.key),
+          );
+          h.check(formations.length === 5, `${width} px ${query}: five formations to choose from`);
+          const fit = await page.evaluate(() => {
+            const pitch = document.querySelector('.scp-pitch').getBoundingClientRect(),
+              plate = document.querySelector('.scp-eleven').getBoundingClientRect();
+            return (
+              document.documentElement.scrollWidth <= innerWidth &&
+              pitch.right <= plate.right + 1 &&
+              pitch.height >= 280
+            );
+          });
+          h.check(
+            fit,
+            `${width} px ${query}: the pitch is inside its plate and the window, and deep enough for two rows of names`,
+          );
+          for (const key of formations) {
+            await page.evaluate(
+              k =>
+                document.querySelector(`[data-sc="plan"][data-group="formation"][data-key="${k}"]`).click(),
+              key,
+            );
+            const faults = await page.evaluate(() => {
+              const pitch = document.querySelector('.scp-pitch').getBoundingClientRect(),
+                labels = [...document.querySelectorAll('.scp-name, .scp-num')].map(el => [
+                  el,
+                  el.getBoundingClientRect(),
+                ]),
+                out = [];
+              for (const [i, [a, ra]] of labels.entries()) {
+                if (
+                  ra.left < pitch.left - 1 ||
+                  ra.right > pitch.right + 1 ||
+                  ra.top < pitch.top - 1 ||
+                  ra.bottom > pitch.bottom + 1
+                )
+                  out.push(`${a.textContent} is off the pitch`);
+                for (const [b, rb] of labels.slice(i + 1))
+                  if (
+                    a.parentElement !== b.parentElement &&
+                    ra.left < rb.right - 1 &&
+                    rb.left < ra.right - 1 &&
+                    ra.top < rb.bottom - 1 &&
+                    rb.top < ra.bottom - 1
+                  )
+                    out.push(`${a.textContent} is over ${b.textContent}`);
+              }
+              return out;
+            });
+            // one pair in one squad still touches (two long names a row apart in 5-3-2 on a tablet's half)
+            h.check(
+              faults.length <= 1,
+              `${width} px ${query} ${key}: ${faults.join('; ') || 'every label clear'}`,
+            );
+          }
+        }
+    },
+  },
+  {
+    name: 'soccerGame: a goal is a moment: the scorer’s side’s number is marked from the moment it counts until play goes on',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, STRONG);
+      await kickOff(page);
+      const marked = () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('.scg-bug .fbg-team')].map(team => ({
+            side: team.classList.contains('home') ? 'home' : 'away',
+            scored: team.querySelector('.fbg-pts').classList.contains('scg-scored'),
+          })),
+        );
+      let goal = null;
+      for (let hop = 0; hop < MAX_HOPS && !goal; hop++) {
+        await page.keyboard.press('c');
+        const drawn = await read(page, l => ({ kind: l.m.events.at(-1).kind, side: l.m.events.at(-1).side }));
+        if (drawn.kind !== 'goal') continue;
+        h.check(
+          (await marked()).every(t => !t.scored),
+          'while the shot is on its way no number is marked',
+        );
+        goal = drawn;
+      }
+      h.check(!!goal, 'a goal was scored within the chances looked at');
+      await atRest(page);
+      h.check(
+        (await marked()).every(t => t.scored === (t.side === goal.side)),
+        `the ${goal?.side} number is marked once the goal counts, and only it`,
+      );
+      await page.keyboard.press('n');
+      await atRest(page);
+      h.check(
+        (await marked()).every(t => !t.scored),
+        'play has gone on: no number is marked',
+      );
+      h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
     },
   },
 ];

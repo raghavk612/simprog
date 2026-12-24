@@ -19,6 +19,16 @@ const WALKON_NAMES = [
 ];
 const byHash = (list, h) => list[h % list.length];
 const starters = s => s.players.filter(p => p.starter);
+/* Soccer keeps no minutes plan (`minutes` is basketball's, 0 for all its players), so there the one who has not played
+   is a substitute who could and never has; and the one who wants more shots is one whose place is to take them, not a
+   goalkeeper. Every other sport's events are picked as they always were. */
+const isSoccer = s => s.sport === 'soccer';
+const SHOOTERS = ['ST', 'W', 'AM'];
+const idle = s =>
+  s.players.filter(
+    p => (isSoccer(s) ? !p.starter && !p.games && eligible(p) : p.minutes === 0) && p.morale < 70,
+  );
+const shooters = s => (isSoccer(s) ? starters(s).filter(p => SHOOTERS.includes(p.pos)) : starters(s));
 const lowest = (list, key) =>
   list.reduce((b, p) => (!b || p[key] < b[key] || (p[key] === b[key] && p.id < b.id) ? p : b), null);
 const open = s => s.players.length < rosterMax(s);
@@ -77,10 +87,9 @@ export const EVENTS = [
     id: 'bench',
     weight: 3,
     icon: 'staff',
-    when: s => s.players.some(p => p.minutes === 0 && p.morale < 70),
+    when: s => idle(s).length > 0,
     params: (s, h) => {
-      const c = s.players.filter(p => p.minutes === 0 && p.morale < 70);
-      const p = byHash(c, h);
+      const p = byHash(idle(s), h);
       return { pid: p.id, name: p.name };
     },
     options: [
@@ -93,9 +102,9 @@ export const EVENTS = [
     id: 'shots',
     weight: 2,
     icon: 'ball',
-    when: s => starters(s).length > 0,
+    when: s => shooters(s).length > 0,
     params: (s, h) => {
-      const p = byHash(starters(s), h);
+      const p = byHash(shooters(s), h);
       return { pid: p.id, name: p.name };
     },
     options: [

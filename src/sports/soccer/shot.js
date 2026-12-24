@@ -225,7 +225,7 @@ export function shoot(m, c, a) {
         : corner
           ? { side: att.side, kind: 'corner' }
           : how === 'miss'
-            ? { side: def.side, kind: 'restart', zone: 1 * 8 + 4 }
+            ? { side: def.side, kind: 'restart', put: 'goalKick', zone: 1 * 8 + 4 }
             : how === 'save'
               ? { side: def.side, kind: 'restart', zone: mirror(zoneAt(end.x, end.y)) } // the keeper holds it
               : { kind: 'loose', by: att.side, zone: zoneAt(end.x, end.y) }, // off a defender: anybody's

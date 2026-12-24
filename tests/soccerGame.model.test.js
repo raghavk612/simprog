@@ -24,6 +24,7 @@ import {
   figuresOf,
   possessionShares,
 } from '../src/sports/soccer/ui/model.js';
+import { rosterOf } from '../src/sports/soccer/ui/fieldEvent.js';
 import {
   tensionOf,
   levelOf,
@@ -81,6 +82,22 @@ test('the bug stays with the event being drawn: its minute, and the score and th
   });
   assert.deepEqual(resolved.score, goal.score);
   assert.equal(resolved.odds, odds.now);
+  // a goal is a moment: the board marks the side that scored from the moment it counts until play goes on
+  assert.equal(drawing.scored, null, 'not before the ball is in');
+  assert.equal(resolved.scored, goal.side);
+  assert.equal(
+    bugModel({ m, side, odds }).scored,
+    goal.side,
+    'still marked with the pitch at rest on the goal',
+  );
+  const on = JSON.parse(JSON.stringify(m));
+  SC.step(on);
+  assert.equal(bugModel({ m: on, side, odds }).scored, null, 'play has gone on');
+  assert.equal(
+    bugModel({ m: on, side, told: goal.n, odds }).scored,
+    goal.side,
+    'the next event is not told yet',
+  );
   assert.equal(resolved.tally[goal.side].shots, drawing.tally[goal.side].shots + 1);
   const rest = bugModel({ m, side, odds });
   assert.deepEqual([rest.score, rest.over, rest.kicks, rest.golden], [m.score, false, null, false]);
@@ -151,6 +168,28 @@ test('the play-by-play: newest first, every line a key with its minute, a goal a
     if (['sub', 'tactic', 'period', 'kickoff'].includes(e.kind)) assert.equal(line.tone, 'info');
   }
   assert.equal(feedLines(shootout().events)[1].minute, null, 'a kick from the mark has no minute');
+});
+
+test('a play-by-play line carries the team of the player it belongs to, the one the pitch rings', () => {
+  // an event's side is the team with the ball, so "Rahman wins the ball from Haddad" carried Haddad's team's
+  // letters: a tackle, an interception, a clearance and a keeper's claim belong to the side that won it, a foul to
+  // the side that committed it
+  const seen = new Set();
+  for (const seed of [3, 7, 11]) {
+    const m = played(seed),
+      roster = rosterOf(m);
+    for (const line of feedLines(m.events)) {
+      const e = m.events[line.n],
+        first = e.players?.[0];
+      if (first == null || !roster.has(first)) {
+        assert.equal(line.side, e.side, `${e.kind} ${e.n}`);
+        continue;
+      }
+      assert.equal(line.side, roster.get(first).side, `${e.kind} ${e.n}: ${e.text.key}`);
+      if (line.side !== e.side) seen.add(e.kind);
+    }
+  }
+  assert.deepEqual([...seen].sort(), ['claim', 'clear', 'foul', 'intercept', 'tackle']);
 });
 
 test('Why that shot: the base is the xG of the place, and the base and the factors sum to the chance used', () => {
@@ -267,9 +306,14 @@ test('possession is the home share rounded once and the away share the rest: nev
 });
 
 test('the squad: the eleven in its slots and the bench, with the legs each has left; a pick rates the bench for his slot', () => {
-  const m = match(5);
-  SC.setTactic(m, 'home', 'subs.manual');
-  SC.simTo(m, x => x.clock.period === 2 && x.clock.sec > 900);
+  // an hour of a match in which no home player was shown a card (he would have had to go off, and sit there tired)
+  const hourOf = seed => {
+      const x = match(seed);
+      SC.setTactic(x, 'home', 'subs.manual');
+      SC.simTo(x, y => y.clock.period === 2 && y.clock.sec > 900);
+      return x.events.some(e => e.kind === 'card' && e.side === 'home') ? hourOf(seed + 1) : x;
+    },
+    m = hourOf(5);
   const squad = squadModel(m, 'home'),
     { players } = m.teams.home,
     shape = TACTICS.formation[m.tactics.home.formation].slots;

@@ -9,6 +9,7 @@ import { TACTICS } from './tactics.js';
 import { ATTRS, ROLE_WEIGHTS, rated } from './players.js';
 import { SPEC, depthChart, kangsTeam, planOf } from './season.js';
 import { art } from './art.js';
+import { controls, help } from './help.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const round1 = n => Math.round(n * 10) / 10;
@@ -254,6 +255,9 @@ const TABLE = [
    planned (`drills: false`), and the two skill sessions are named in soccer's words (`named`). */
 const SESSIONS = ['shooting', 'defense', 'recovery', 'study', 'bond', 'fundraise', 'film'];
 
+/* The kicks from the mark in words, the Kangs' first, as every page writes a score. */
+const saidKicks = ({ us, them }) => ['soccer.ui.res.kicks', { home: us, away: them }];
+
 export const screens = {
   names: 'soccer', // the locale block: <names>.pos.<position>, .attr.<attribute>, .stat.<column>, .group.<line>...
   roster: {
@@ -277,26 +281,68 @@ export const screens = {
     stat: statOf,
     leaders,
   },
-  practice: { sessions: SESSIONS, drills: false, named: ['shooting', 'defense'] },
+  practice: {
+    sessions: SESSIONS,
+    drills: false,
+    named: ['shooting', 'defense'],
+    film: 'soccer.prep.filmDesc', // soccer has no styles to learn: film takes a point off the opponent's rating
+    next: 'soccer.prep.next', // the run's button between two sessions, which are no drills
+  },
+  /* The log's lines soccer says its own way, by the entry's kind (src/narrative.js logText). */
+  log: { scout: 'soccer.log.scout' },
   awards,
   /* The panels' and Prep's pictures: soccer's own, and the shared drawings that fit it (./art.js). */
   art,
+  /* Real Kangs data has soccer's schedules and scores, and no real player's name (scripts/refresh-sport-data.py). */
+  realData: {
+    intro: 'soccer.data.intro',
+    noRoster: 'soccer.data.noRoster',
+    footer: 'soccer.data.footer', // under Settings and on the saved report card
+  },
+  /* The inbox's words soccer says its own way (<names>.ev.<event>.<part>): the shared ones run a basketball play. */
+  events: ['shots.title', 'shots.text', 'shots.o.plays'],
+  /* The pieces of gear soccer has its own names (<names>.gear.<piece>) and pictures (art.own.gear) for: the shared ones
+     are basketball's shoes and a shooter's sleeve. What each gives is the shared piece's. */
+  gear: ['courtshoes', 'speedshoes', 'shootingsleeve'],
   /* Pages basketball has and soccer does not, each with the reason it gives (<names>.hidden.<reason>). */
   hidden: { skills: 'noSkills', locker: 'noJerseys' },
   lessons: false,
+  /* Help in soccer's words (./help.js) in place of the handbook's basketball topics, and the keys Settings lists. */
+  help,
+  controls,
   /* The league table counts points, three for a win and one for a draw, and so a record reads W–D–L (the table's
      and the record's words are <names>.table.<word>). */
   table: { points: { win: 3, draw: 1 } },
-  /* A past match's dialog (the Journal's): the two teams' lines head to head, read from a result's `stats`. */
+  /* A past match's dialog (the Journal's): the two teams' lines head to head, read from a result's `stats`; how a
+     level playoff went on, under the score; the key moments, each with its minute and never without a goal. `kicks` is
+     the mark beside the score wherever a match is one line (a tile, the trail, the rail). */
   result: {
+    always: ['goal'],
+    never: ['pk'],
+    minute: 'soccer.ui.minute',
+    after: r => (r.shootout ? saidKicks(r.shootout) : r.overtime ? ['soccer.ui.res.overtime'] : null),
+    kicks: ({ us, them }) => ({
+      short: ['soccer.result.kicks', { us, them }],
+      said: saidKicks({ us, them }),
+    }),
     rows: [
       { key: 'possession', of: line => line.possession },
       { key: 'shots', of: line => line.shots },
       { key: 'onTarget', of: line => line.onTarget },
-      { key: 'xg', of: line => round1(line.xg) },
+      { key: 'xg', of: line => round1(line.xg), text: decimal },
       { key: 'corners', of: line => line.corners },
       { key: 'fouls', lower: true, of: line => line.fouls },
     ],
+  },
+  /* The bar's headlines (ui/views/ticker.js): a drawn match, and the leader in goals (null while nobody has any). */
+  ticker: {
+    drew: 'soccer.ticker.drew',
+    scorer: s => {
+      const top = leaders(s).find(l => l.stat === 'goals');
+      return top.id === null
+        ? null
+        : ['soccer.ticker.scorer', { name: s.players.find(p => p.id === top.id).name, v: top.value }];
+    },
   },
   /* Basketball's trophies soccer cannot earn: there is no drill to play perfectly, and no five to start at full
      energy. */

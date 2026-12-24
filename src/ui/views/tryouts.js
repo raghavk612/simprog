@@ -18,6 +18,7 @@ import { esc, html } from '../html.js';
 import { plateHtml, whyHtml } from './buyPlate.js';
 import { tierName, rateClass } from './tier.js';
 import { otherSport, nameKey } from '../../sports/screens.js';
+import { positionName } from './sportProfile.js';
 
 const WORK_MAX = 5; // work ethic, in stars (E.prospectTraits)
 const PORTRAIT_PX = 104; // the portrait's drawn size; card.css fits it to the card
@@ -53,7 +54,8 @@ export function tryoutCards(s, blocked = '') {
       player: p,
       name: p.name,
       number: p.number,
-      pos: tv(E.bio(p).position),
+      // a sport with short codes and names for its positions (soccer's `cardNames`) spells his out: "CM" is no word
+      pos: sport?.player.cardNames ? positionName(sport, p) : tv(E.bio(p).position),
       ovr: r.ovr,
       tier: tierOf(r.ovr),
       scouted,
