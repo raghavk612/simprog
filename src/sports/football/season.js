@@ -7,7 +7,7 @@ import { YOU } from '../../league.js';
 import * as S from '../season.js';
 import * as FB from './engine.js';
 import { RULES, other } from './rules.js';
-import { ATTRS, OFFENSE, DEFENSE, buildLineup, rated, roleRating } from './players.js';
+import { ATTRS, ROLE_WEIGHTS, OFFENSE, DEFENSE, buildLineup, rated, roleRating } from './players.js';
 import { TACTICS } from './tactics.js';
 
 /* The roster a level starts with, as its starters' rating. The schools it plays are rated about 72 (engine.js
@@ -120,7 +120,7 @@ function strength(players, lineup) {
 /** The Kangs as the engine plays them: everyone who may play this week (engine.js eligible), with the team's rating
     (null when fewer than eleven can dress). */
 export function kangsTeam(s, side = 'home') {
-  const players = s.players.filter(E.eligible).map(p => enginePlayer(s, p));
+  const players = s.players.filter(p => p.attrs && E.eligible(p)).map(p => enginePlayer(s, p));
   return {
     name: YOU,
     short: 'LW',
@@ -144,9 +144,28 @@ export function depthChart(s) {
     kr: id(lineup.kr),
   };
 }
+/* A player the shared coaching layer added (an inbox walk-on: engine.js addWalkOn) has no football position: he gets
+   one by his name, with the attributes it is played with at his skill and the rest well under, like any other. */
+const WALK_ON_OTHER = 45;
+function adopt(s) {
+  for (const p of s.players) {
+    if (p.pos && p.attrs) continue;
+    const pos = TRYOUT_POSITIONS[E.hashStr(p.name) % TRYOUT_POSITIONS.length],
+      at = clamp(Math.round(p.skill), 1, 99);
+    Object.assign(p, {
+      pos,
+      position: pos,
+      attrs: Object.fromEntries(
+        ATTRS.map(key => [key, ROLE_WEIGHTS[pos][key] ? at : Math.min(at, WALK_ON_OTHER)]),
+      ),
+      stats: p.stats ?? {},
+    });
+  }
+}
 /* The save's derived fields: the depth chart and each player's `starter` (in one of the elevens, or the kicker or
    punter). */
 function refresh(s) {
+  adopt(s);
   s.depth = depthChart(s);
   const first = new Set(s.depth ? [...s.depth.off, ...s.depth.def, s.depth.k, s.depth.p] : []);
   for (const p of s.players) p.starter = first.has(p.id);
@@ -252,6 +271,7 @@ function lastGameOf(match, final, result) {
  * game is forfeited instead: the forfeit's result is returned, s.match stays null and s.lastGame says so.
  */
 function start(s) {
+  refresh(s); // the depth chart as the roster stands at kickoff
   const go = S.beginGame(s, SPEC);
   if (go.forfeit) {
     s.lastGame = { week: go.forfeit.week, opp: go.forfeit.opponent, forfeit: go.forfeit.forfeit, won: false };
@@ -301,21 +321,25 @@ const PHASES = ['kickoff', 'scrimmage', 'try', 'over'];
 const MOST_EVENTS = 1000;
 
 const attrsOk = attrs => obj(attrs) && ATTRS.every(key => num(attrs[key], 1, 99));
-const validPlayer = p => RULES.positions.includes(p.pos) && attrsOk(p.attrs);
+/* A walk-on the inbox has just added has neither yet (adopt gives him both at the next kickoff). */
+const validPlayer = p =>
+  (p.pos === undefined && p.attrs === undefined) || (RULES.positions.includes(p.pos) && attrsOk(p.attrs));
 const planOk = (plan, groups) =>
   obj(plan) &&
   groups.every(g => Object.hasOwn(TACTICS[g], plan[g])) &&
   Object.keys(plan).every(k => groups.includes(k) || k === 'call');
 const PLAN_GROUPS = Object.keys(STANDING_PLAN);
-const depthOk = (depth, ids) =>
+/* The depth chart is derived (refresh: at kickoff and after every result), so between the two it may name a player the
+   coach has since released: only its shape is checked. depthChart(s) draws it fresh. */
+const playerId = id => int(id, 0, 999);
+const depthOk = depth =>
   depth === null ||
   (obj(depth) &&
     ['off', 'def'].every(
-      k => Array.isArray(depth[k]) && depth[k].length === RULES.onField && depth[k].every(id => ids.has(id)),
+      k => Array.isArray(depth[k]) && depth[k].length === RULES.onField && depth[k].every(playerId),
     ) &&
-    ['k', 'p', 'kr'].every(k => ids.has(depth[k])));
-const validExtras = s =>
-  planOk(s.tactics, PLAN_GROUPS) && depthOk(s.depth, new Set(s.players.map(p => p.id)));
+    ['k', 'p', 'kr'].every(k => playerId(depth[k])));
+const validExtras = s => planOk(s.tactics, PLAN_GROUPS) && depthOk(s.depth);
 const teamLineOk = line =>
   obj(line) && Object.keys(line).length <= 40 && Object.values(line).every(n => num(n, -1000, 100000));
 const validResult = r =>

@@ -11,6 +11,8 @@ import { buildLineup, OFFENSE, DEFENSE, ATTRS } from '../src/sports/football/pla
 import * as F from '../src/sports/football/season.js';
 import { sportById, currentSport, setCurrentSport, readSave, importRefusal } from '../src/sports/index.js';
 import '../src/sports/register.js';
+import * as P from '../src/press.js';
+import * as V from '../src/events.js';
 
 const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), 'utf8'));
 const data = read('./fixtures/football.json'),
@@ -356,6 +358,53 @@ test('a save written in the middle of a game resumes exactly', () => {
     assert.deepEqual(stored, live, 'and the same season after it');
     assert.equal(JSON.stringify(playSeason(stored)), JSON.stringify(playSeason(live)), 'to the season’s end');
   }
+});
+
+test('the press room and the inbox work on a football season, and leave it a valid save', () => {
+  for (const difficulty of DIFFICULTIES) {
+    const s = season(difficulty, 14);
+    let asked = 0,
+      events = 0;
+    for (let guard = 0; !s.finished && guard < 60; guard++) {
+      prepare(s);
+      playGame(s);
+      const press = P.startPress(s);
+      if (press) {
+        assert.equal(E.nextStep(s).id, 'press');
+        P.previewPress(s).forEach((q, i) => P.answerPress(s, i, q.answers[0].id));
+        assert.ok(s.press.done);
+        asked += press.questions.length;
+      }
+      if (V.rollEvent(s)) {
+        assert.throws(() => F.match.start(s), /inbox/);
+        const option = V.previewOptions(s).findIndex(o => o.available !== false);
+        V.resolveEvent(s, Math.max(0, option));
+        events++;
+      }
+      assert.ok(F.validSave(roundTrip(s)), `${difficulty} week ${s.week}`);
+    }
+    assert.ok(asked >= 3, `${difficulty}: ${asked} press questions answered`);
+    assert.ok(events >= 1 && s.eventLog.length === events, `${difficulty}: ${events} inbox events`);
+  }
+});
+
+test('a walk-on the shared layer adds gets a position and attributes at the next kickoff', () => {
+  const s = season('standard', 5);
+  while (s.players.length > 13) E.release(s, s.players[0].id); // starters too: the depth chart is redrawn at kickoff
+  assert.ok(F.validSave(roundTrip(s)), 'releasing a starter leaves a valid save');
+  const walkOn = E.addWalkOn(s, 'Riley Example', 66);
+  assert.ok(F.validSave(roundTrip(s)), 'the save is valid with him as he was added');
+  assert.equal(F.match.team(s).players.length, 13, 'he does not dress before he has a position');
+  F.match.start(s);
+  assert.ok(RULES.positions.includes(walkOn.pos) && walkOn.position === walkOn.pos);
+  assert.ok(ATTRS.every(key => walkOn.attrs[key] >= 1 && walkOn.attrs[key] <= 66));
+  assert.ok(
+    s.match.m.teams[s.match.kangs].players.some(p => p.id === walkOn.id),
+    'and plays',
+  );
+  FB.simToEnd(s.match.m);
+  F.match.finish(s);
+  assert.ok(F.validSave(roundTrip(s)));
 });
 
 test('a short roster forfeits at kickoff: 0–1, no match, and the results dialog is told', () => {

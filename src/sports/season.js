@@ -331,6 +331,7 @@ export function settleGame(s, spec, game) {
     if (line) {
       p.games++;
       p.points += line.points || 0;
+      p.stats ??= {};
       for (const [key, n] of Object.entries(line.stats ?? {})) p.stats[key] = (p.stats[key] || 0) + n;
       p.energy = cap(p.energy - spec.gameEnergy * cap(line.load ?? 1, 0, 1));
       p.gpa = cap(p.gpa - E.gameGpaCost(s), 0, 4);
@@ -501,8 +502,11 @@ const playerOk = (p, spec) =>
   int(p.minutes, 0, 200) &&
   num(p.points, 0, 100000) &&
   int(p.games, 0, 40) &&
-  obj(p.stats) &&
-  Object.keys(p.stats).every(k => spec.statKeys.includes(k) && num(p.stats[k], -100000, 100000)) &&
+  opt(
+    p.stats, // a player the shared layer added (engine.js addWalkOn) has none until his first game
+    line =>
+      obj(line) && Object.keys(line).every(k => spec.statKeys.includes(k) && num(line[k], -100000, 100000)),
+  ) &&
   series(p.hist, 0, 100) &&
   series(p.form, 0, 100) &&
   series(p.grades, 0, 4) &&
