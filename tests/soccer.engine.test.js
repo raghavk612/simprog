@@ -1414,6 +1414,7 @@ test('fit in a match: with the keeper up front and a striker in goal, a team sco
 
 test('result: the score, the winner, team and player stats that agree, ratings and the key moments', () => {
   const marks = { matches: 0, above: 0, gap: 0 };
+  let penalties = 0;
   for (let seed = 1; seed <= GAMES; seed++) {
     const m = played(seed, { playoff: seed % 3 === 0 }),
       r = S.result(m),
@@ -1479,13 +1480,53 @@ test('result: the score, the winner, team and player stats that agree, ratings a
       moments,
       [...moments].sort((a, b) => a - b),
     );
-    for (const e of m.events) if (e.kind === 'goal' || e.kind === 'pk') assert.ok(moments.includes(e.n));
+    for (const e of m.events) {
+      if (e.kind === 'goal' || e.kind === 'pk') assert.ok(moments.includes(e.n));
+      // a penalty is a key moment whatever came of it: the foul that gave it and the kick, scored or not
+      if (e.penalty || e.from === 'penalty') {
+        penalties += e.from === 'penalty' && e.kind !== 'goal';
+        assert.ok(moments.includes(e.n), `seed ${seed} event ${e.n}: a penalty ${e.kind} is no key moment`);
+      }
+      if (e.card === 'red' || e.card === 'second') assert.ok(moments.includes(e.n), 'a sending-off');
+    }
     assert.ok(moments.length >= 3 && moments.length < 40);
   }
   assert.ok(
     marks.above >= 0.9 * marks.matches && marks.gap / marks.matches > 0.8,
     `scorers are rated above the rest: in ${marks.above} of ${marks.matches} matches, by ${(marks.gap / marks.matches).toFixed(2)} on average`,
   );
+  assert.ok(penalties >= 2, `${penalties} penalties not scored among the key moments`);
+});
+
+test('an attack down the left meets the right of the defence: a weak right-back is found out from that side only', () => {
+  const lanes = { left: { n: 0, pp: 0 }, right: { n: 0, pp: 0 } };
+  for (let seed = 1; seed <= 500; seed++) {
+    const squads = teams(seed),
+      m0 = S.createMatch({ ...squads, seed, tactics: { home: {}, away: {} } }),
+      shape = S.TACTICS.formation[m0.tactics.home.formation].slots;
+    // the home team's right side (its own right: y over 70 in its frame) cannot defend
+    m0.lineup.home.slots.forEach((i, s) => {
+      if (shape[s].y > 70 && shape[s].role !== 'GK')
+        for (const key of Object.keys(squads.home.players[i].attrs)) squads.home.players[i].attrs[key] = 25;
+    });
+    const m = S.createMatch({ ...squads, seed, tactics: { home: { subs: 'manual' }, away: {} } });
+    for (const e of S.simToEnd(m)) {
+      if (!e.chance || e.side !== 'away' || e.from === 'penalty') continue;
+      // where the shot was struck, in the attacking team's own frame (the away team's is the pitch's, turned)
+      const spot = e.path.findLast(p => p.a === 'shot'),
+        y = 100 - spot.y,
+        lane = y < 25 ? 'left' : y > 75 ? 'right' : null,
+        pressure = e.chance.factors.find(f => f.key === 'soccer.why.pressure')?.pp ?? 0;
+      if (!lane) continue;
+      lanes[lane].n++;
+      lanes[lane].pp += pressure / (100 * e.chance.base); // as a share of the chance of the place
+    }
+  }
+  const mean = lane => lanes[lane].pp / lanes[lane].n,
+    said = `"attack v. the defense in that lane", as a share of the base: left ${mean('left').toFixed(3)} over ${lanes.left.n} shots, right ${mean('right').toFixed(3)} over ${lanes.right.n}`;
+  // measured: see the message; few shots are struck from the wings, so 500 matches
+  assert.ok(lanes.left.n > 100 && lanes.right.n > 100, said);
+  assert.ok(mean('left') > mean('right') + 0.008, said);
 });
 
 test('legs and spirits count: the same two squads, one of them tired or downhearted before kick-off, and it wins less', () => {
