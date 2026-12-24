@@ -54,12 +54,14 @@ async function pickSoccer(page) {
       !document.querySelector('#modal[open]'),
   );
 }
-// A new season from the start form, with "Walk me through the first game" left off (a coach who has coached before),
-// then Hide tips on the assistant coach's first card, so no card stands over what the scenario presses.
+// A new season from the start form. Soccer has no assistant coach's lessons (src/sports/soccer/screens.js
+// `lessons: false`), so the form asks nothing about them; were it to ask, "Walk me through the first game" is left
+// off and the first card's Hide tips pressed, so no card stands over what the scenario presses.
 async function newSeason(page) {
   await page.click('#app [data-action="new-season-form"]');
   await page.fill('#coach', 'Tester');
-  await page.check('#start-form input[name="tips"][value="tips"]', { force: true });
+  const tips = page.locator('#start-form input[name="tips"][value="tips"]');
+  if (await tips.count()) await tips.check({ force: true });
   await page.click('#start-form button[type="submit"]');
   await page.waitForFunction(() => document.body.dataset.view === 'hub');
   const hide = await page
