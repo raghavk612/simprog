@@ -408,8 +408,8 @@ function startOvertime(m, n) {
 /* The whistle at the end of a period: the next quarter, half-time, overtime or the end of the game. */
 function endPeriod(m) {
   const { period } = m.clock,
-    whistle = (kind, params, extra) =>
-      push(m, { side: null, kind: 'period', period: kind, text: say(m, `period.${kind}`, params), ...extra }),
+    whistle = (kind, params, extra, stem = kind) =>
+      push(m, { side: null, kind: 'period', period: kind, text: say(m, `period.${stem}`, params), ...extra }),
     level = m.score.home === m.score.away;
   m.clock.running = false;
   if (period >= RULES.periods && !level) {
@@ -418,8 +418,9 @@ function endPeriod(m) {
     return whistle('final', { home: m.score.home, away: m.score.away });
   }
   if (period >= RULES.periods) {
-    const e = whistle('overtime', { n: period - RULES.periods + 1 }, { newBall: true });
-    startOvertime(m, period - RULES.periods + 1);
+    const n = period - RULES.periods + 1,
+      e = whistle('overtime', { n }, { newBall: true }, n === 1 ? 'overtime' : 'overtimeAgain');
+    startOvertime(m, n);
     return e;
   }
   const e = whistle(period === 2 ? 'half' : 'quarter', { n: period }, period === 2 ? { newBall: true } : {});

@@ -42,7 +42,8 @@ export const PHRASES = {
   'period.quarter': 2,
   'period.half': 2,
   'period.final': 2,
-  'period.overtime': 2,
+  'period.overtime': 2, // the first overtime, after regulation
+  'period.overtimeAgain': 2, // the second and later
 };
 
 export function say(m, stem, params = {}) {

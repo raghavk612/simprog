@@ -284,6 +284,11 @@ test('overtime resolves every tie: series from the 25, the 25, then the 10, with
     assert.ok(ot.every(e => !['kickoff', 'punt'].includes(e.kind)));
     const periods = Math.max(...ot.map(e => e.clock.period)) - 4;
     deepest = Math.max(deepest, periods);
+    ot.filter(e => e.period === 'overtime').forEach((e, i) => {
+      const stem = i === 0 ? 'period.overtime' : 'period.overtimeAgain'; // only the first follows regulation
+      assert.match(e.text.key, new RegExp(`^football\\.pbp\\.${stem}\\.\\d$`), `overtime ${i + 1}`);
+      assert.equal(e.text.params.n, i + 1);
+    });
     for (let n = 1; n <= periods; n++) {
       const downs = ot.filter(e => e.clock.period === 4 + n && e.down),
         line = 100 - RULES.overtime.lines[Math.min(n, RULES.overtime.lines.length) - 1],
