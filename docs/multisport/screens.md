@@ -102,3 +102,27 @@ chart, hidden, help) is football's, and a sport that plugs in brings the same bl
   engine's lineup has `pinned` for the day that is built.
 - Soccer: register the keys above (its `roster.chart` can be its formation's lines) and add `soccer.*` strings; its
   engine joins `scripts/fixtures.mjs SPORT_ENGINES` for its saves.
+
+## The press room
+
+After a game the shared post-game flow (`ui/postgame.js`: the results dialog closes, the press room, maybe the inbox,
+then Home) runs for every sport; football's and soccer's results dialogs call it from their `resultClosed` hook only
+for the save still open and away from the title. What the reporters ask is the sport's: `src/press.js` hands a save
+whose `sport` is set to the press room registered for it (`setSportPress`, early returns in `context`, `startPress`,
+`previewPress`, `answerPress`), and `src/sports/press.js` runs a sport's bank the way basketball's runs its own
+(the same `s.press`, answers through `addMods` plus a morale change for the player a question names, the same log
+line and ripple). A bank (`src/sports/football/press.js`, `src/sports/soccer/press.js`) is `{ words, questions,
+opening(c), facts(s, r, last) }`: `facts` reads the result and the results dialog's report of the same game
+(`s.lastGame`, when its week matches); a question with `story: true` is about this game and is asked before the
+season's (the next opponent, a run, the final stretch), so the dialog's two questions are how the game went and its
+story; its `fractions` are the params its words write with one decimal, a whole number too (soccer's xG: "2.0 to
+0.4"), passed to the dialog in `previewPress`. Words: `<words>.<question>.q` and `.a.<answer>` (`football.press`,
+`soccer.press`; basketball's stay `press`), in `src/sports/press.strings.json`. `tests/sportPress.test.js` holds the facts each sport reads.
+
+- Football: the player of the game as passer, runner, receiver, defender or kicker with his line; three or more
+  turnovers; a fourth-down try that worked or failed; a comeback from ten down; a rout either way (21); a one-score
+  game; three or more sacks; two or more takeaways.
+- Soccer: the scorer (one goal, a brace, a hat trick) or the number of scorers; the one who set them up; xG for and
+  against (a deserved win, a lucky one, a match created and not won; not after a shootout); a clean sheet (the keeper
+  named); a red card; a late winner (from the 70th minute, breaking a level score); a shootout won or lost; a rout (3)
+  and a one-goal match. A draw opens with its own question and ends a run.

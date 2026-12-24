@@ -11,6 +11,8 @@
 // runs only while a match is on, so a basketball session carries none. The page is looked at on a phone.
 // No save is seeded (the harness's saves are basketball's): each scenario starts on the title screen.
 
+import { answerPress, checkPress } from '../e2e-press.mjs';
+
 const LAPTOP = [1366, 768],
   PHONE = [390, 844];
 const SHOTS = '.references/2026-12-23-multi-sport/screenshots';
@@ -96,7 +98,8 @@ async function pickFootball(page) {
 async function newSeason(page) {
   await page.click('#app [data-action="new-season-form"]');
   await page.fill('#coach', 'Tester');
-  await page.check('#start-form input[name="tips"][value="tips"]', { force: true });
+  const tips = await page.$('#start-form input[name="tips"][value="tips"]');
+  await tips?.check({ force: true }); // a sport without the assistant coach's lessons does not ask
   await page.click('#start-form button[type="submit"]');
   await page.waitForFunction(() => document.body.dataset.view === 'hub');
   const hide = await page
@@ -361,8 +364,16 @@ export const scenarios = [
 
       // closing it: the press room, then maybe the inbox, then Home
       await page.click('#modal [data-fb="results-close"]');
+      await page
+        .waitForSelector('#modal[open] [data-action="pick-press"]', { timeout: 3000 })
+        .catch(() => null);
+      await shot(page, 'press-1366');
+      checkPress(h, await answerPress(page, 'football'), 'football');
       const flow = await postGame(page);
-      h.check(flow[0] === 'press', `the press room opens after the result (${flow.join(', ')})`);
+      h.check(
+        ['press', 'pressDone'].includes(flow[0]),
+        `the press room goes on after the result (${flow.join(', ')})`,
+      );
       const after = await saveNow(page);
       h.check(after.press?.week === 1 && after.press.done, 'its questions are answered');
       h.check(

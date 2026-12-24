@@ -3438,6 +3438,184 @@ export default {
     help: {
       note: 'This guide describes the basketball game. In football, Game day explains its own calls as you make them.',
     },
+    press: {
+      winwhy: {
+        q: 'A win today. What made the difference?',
+        a: {
+          team: 'Credit the whole team',
+          trenches: 'It was won up front, on the line',
+          deflect: 'No comment',
+        },
+      },
+      losswhy: {
+        q: 'A loss today. What went wrong?',
+        a: {
+          own: 'Take the blame',
+          execution: 'We beat ourselves',
+          deflect: 'No comment',
+        },
+      },
+      tiewhy: {
+        q: 'A tie. A game saved or a game let go?',
+        a: {
+          fight: 'They fought to the end',
+          finish: 'We have to finish our drives',
+          deflect: 'No comment',
+        },
+      },
+      comeback: {
+        q: 'You were down {{n}} and came back to win. What changed?',
+        a: {
+          belief: 'They never stopped believing',
+          halftime: 'Our adjustments at the half',
+          fans: 'The crowd carried us',
+        },
+      },
+      rout: {
+        q: 'A win by {{n}}. Any worry about getting comfortable?',
+        a: {
+          hungry: 'We stay hungry',
+          backups: 'The backups earned their snaps',
+          confident: 'We’re the best team in this league',
+        },
+      },
+      routed: {
+        q: 'A loss by {{n}}. How do you bounce back?',
+        a: {
+          flush: 'Flush it and move on',
+          film: 'Back to the film room',
+          deflect: 'No comment',
+        },
+      },
+      wire: {
+        q: 'A one-score game to the end. How did the team hold up?',
+        a: {
+          composure: 'Praise their composure',
+          details: 'Point to the details',
+          deflect: 'No comment',
+        },
+      },
+      passer: {
+        q: '{{name}} led the offense through the air (passing yards {{yds}}, touchdowns {{td}}). Is he your key man?',
+        a: {
+          praise: 'Praise him',
+          line: 'Credit the protection up front',
+          deflect: 'No comment',
+        },
+      },
+      runner: {
+        q: '{{name}} carried the offense on the ground (rushing yards {{yds}}, touchdowns {{td}}). Is he your key man?',
+        a: {
+          praise: 'Praise him',
+          line: 'Credit the blocking up front',
+          deflect: 'No comment',
+        },
+      },
+      catcher: {
+        q: '{{name}} was the go-to target (receiving yards {{yds}}, touchdowns {{td}}). Is he your key man?',
+        a: {
+          praise: 'Praise him',
+          team: 'Credit the whole passing game',
+          deflect: 'No comment',
+        },
+      },
+      defender: {
+        q: '{{name}} led the defense (tackles {{tackles}}, sacks {{sacks}}, takeaways {{takeaways}}). Is he its heart?',
+        a: {
+          praise: 'Praise him',
+          team: 'It takes all eleven on defense',
+          deflect: 'No comment',
+        },
+      },
+      kicker: {
+        q: '{{name}} kicked well today (field goals {{fg}}, extra points {{xp}}). How big was that?',
+        a: {
+          praise: 'Praise him',
+          team: 'Special teams are a team effort',
+          deflect: 'No comment',
+        },
+      },
+      giveaways: {
+        q: '{{n}} turnovers today. What happened to ball security?',
+        a: {
+          security: 'Ball-security drills all week',
+          trust: 'I trust my ball carriers',
+          deflect: 'No comment',
+        },
+      },
+      fourthmade: {
+        q: 'You went for it on fourth down and made it. Why take the gamble?',
+        a: {
+          trust: 'I trust this offense',
+          numbers: 'The numbers said go',
+          bold: 'Fortune favors the bold',
+        },
+      },
+      fourthfailed: {
+        q: 'Your fourth-down gamble came up short. Would you go for it again?',
+        a: {
+          own: 'My call, my fault',
+          again: 'We’d go for it again',
+          deflect: 'No comment',
+        },
+      },
+      sacks: {
+        q: 'Your defense sacked their quarterback {{n}} times. What’s working up front?',
+        a: {
+          front: 'Credit the front seven',
+          blitz: 'We’ll keep sending pressure',
+          deflect: 'No comment',
+        },
+      },
+      takeaways: {
+        q: '{{n}} takeaways today. Where does that come from?',
+        a: {
+          hustle: 'Hustle to the ball on every snap',
+          team: 'Everyone did their job',
+          deflect: 'No comment',
+        },
+      },
+      next: {
+        q: 'Next up: {{opp}}. What do you expect?',
+        a: {
+          confident: 'We’ll beat them',
+          respect: 'They’re a tough team',
+          step: 'One week at a time',
+        },
+      },
+      streakw: {
+        q: '{{n}} wins in a row. How do you keep it going?',
+        a: {
+          routine: 'Stick to the routine',
+          confident: 'We’re rolling',
+          fans: 'Thank the fans',
+        },
+      },
+      streakl: {
+        q: '{{n}} losses in a row. Is the locker room okay?',
+        a: {
+          rally: 'Rally the group',
+          honest: 'Be honest about the problems',
+          deflect: 'No comment',
+        },
+      },
+      finalrun: {
+        q: 'It’s win or go home now. How do you prepare?',
+        a: {
+          focus: 'Lock in on defense',
+          loose: 'Keep them loose',
+          confident: 'We’re ready',
+        },
+      },
+      crowd: {
+        q: 'The stands were loud today. Does it matter?',
+        a: {
+          fans: 'It gives us energy',
+          earn: 'We earn it ourselves',
+          deflect: 'No comment',
+        },
+      },
+    },
   },
   field2d: {
     aria: {
@@ -4125,6 +4303,200 @@ export default {
         shots: 'Shots',
         onTarget: 'On target',
         pair: '{{home}}–{{away}}',
+      },
+    },
+    press: {
+      winwhy: {
+        q: 'A win today. What made the difference?',
+        a: {
+          team: 'Credit the whole team',
+          shape: 'Our shape without the ball',
+          deflect: 'No comment',
+        },
+      },
+      losswhy: {
+        q: 'A loss today. What went wrong?',
+        a: {
+          own: 'Take the blame',
+          finishing: 'We didn’t take our chances',
+          deflect: 'No comment',
+        },
+      },
+      drawwhy: {
+        q: 'A draw. A point gained or two dropped?',
+        a: {
+          point: 'A point gained',
+          finishing: 'Two dropped: we have to finish',
+          deflect: 'No comment',
+        },
+      },
+      hattrick: {
+        q: 'A hat trick for {{name}}: {{n}} goals! Is he your match-winner?',
+        a: {
+          praise: 'Praise him',
+          service: 'Credit the service he got',
+          fans: 'That one’s for the fans',
+        },
+      },
+      brace: {
+        q: '{{name}} scored twice. Is he your match-winner?',
+        a: {
+          praise: 'Praise him',
+          service: 'Credit the service he got',
+          deflect: 'No comment',
+        },
+      },
+      scorer: {
+        q: '{{name}} got the goal. Is he your match-winner?',
+        a: {
+          praise: 'Praise him',
+          team: 'It’s a team effort',
+          deflect: 'No comment',
+        },
+      },
+      scorers: {
+        q: 'Goals from {{n}} different players. Is that the plan?',
+        a: {
+          spread: 'Goals can come from anywhere',
+          attack: 'We’ll keep pushing forward',
+          deflect: 'No comment',
+        },
+      },
+      provider: {
+        q: '{{name}} turned provider today (assists: {{n}}). How important is his vision?',
+        a: {
+          praise: 'Praise him',
+          vision: 'That’s the pass we drill all week',
+          deflect: 'No comment',
+        },
+      },
+      deserved: {
+        q: 'Expected goals {{us}} to {{them}}. Was the win as comfortable as it looked?',
+        a: {
+          process: 'We trust the process',
+          more: 'We should have scored more',
+          confident: 'We were the better team by far',
+        },
+      },
+      lucky: {
+        q: 'They created more (expected goals {{us}} to {{them}}) and you still won. Were you lucky?',
+        a: {
+          honest: 'We rode our luck',
+          earned: 'We earned every bit of it',
+          deflect: 'No comment',
+        },
+      },
+      unlucky: {
+        q: 'You created more (expected goals {{us}} to {{them}}) and still didn’t win. Unlucky?',
+        a: {
+          keepgoing: 'Keep playing like this and the goals will come',
+          finishing: 'We have to finish our chances',
+          deflect: 'No comment',
+        },
+      },
+      cleansheet: {
+        q: 'A clean sheet for {{name}}. How good was the defending?',
+        a: {
+          praise: 'Praise the keeper',
+          backline: 'Credit the back line',
+          deflect: 'No comment',
+        },
+      },
+      red: {
+        q: '{{name}} was sent off. What do you say to him?',
+        a: {
+          support: 'I back my player',
+          discipline: 'Discipline has to be better',
+          deflect: 'No comment',
+        },
+      },
+      latewinner: {
+        q: '{{name}} won it in minute {{min}}. Did you believe until the end?',
+        a: {
+          belief: 'We never stopped believing',
+          fitness: 'Our legs lasted longer than theirs',
+          fans: 'The crowd pulled it in',
+        },
+      },
+      shootoutwon: {
+        q: 'Through on penalties, {{us}} to {{them}}. How did the kickers keep their nerve?',
+        a: {
+          nerve: 'Credit their nerve',
+          practice: 'We practice them every week',
+          fans: 'That’s for the fans',
+        },
+      },
+      shootoutlost: {
+        q: 'Out on penalties, {{us}} to {{them}}. How do you take that?',
+        a: {
+          lottery: 'Penalties are a lottery',
+          practice: 'We’ll practice them more',
+          deflect: 'No comment',
+        },
+      },
+      rout: {
+        q: 'A win by {{n}} goals. Any worry about getting comfortable?',
+        a: {
+          hungry: 'We stay hungry',
+          bench: 'Praise the bench',
+          confident: 'We’re the best team here',
+        },
+      },
+      routed: {
+        q: 'A loss by {{n}} goals. How do you bounce back?',
+        a: {
+          reset: 'Reset and move on',
+          shape: 'We have to defend as a unit',
+          deflect: 'No comment',
+        },
+      },
+      tight: {
+        q: 'A one-goal match to the end. How did the team hold up?',
+        a: {
+          composure: 'Praise their composure',
+          details: 'Point to the details',
+          deflect: 'No comment',
+        },
+      },
+      next: {
+        q: 'Next up: {{opp}}. What do you expect?',
+        a: {
+          confident: 'We’ll beat them',
+          respect: 'They’re a tough team',
+          step: 'One match at a time',
+        },
+      },
+      streakw: {
+        q: '{{n}} wins in a row. How do you keep it going?',
+        a: {
+          routine: 'Stick to the routine',
+          confident: 'We’re rolling',
+          fans: 'Thank the fans',
+        },
+      },
+      streakl: {
+        q: '{{n}} losses in a row. Is the dressing room okay?',
+        a: {
+          rally: 'Rally the group',
+          honest: 'Be honest about the problems',
+          deflect: 'No comment',
+        },
+      },
+      finalrun: {
+        q: 'It’s win or go home now. How do you prepare?',
+        a: {
+          focus: 'Lock in on defending',
+          loose: 'Keep them loose',
+          confident: 'We’re ready',
+        },
+      },
+      crowd: {
+        q: 'The crowd was loud today. Does it matter?',
+        a: {
+          fans: 'It gives us energy',
+          earn: 'We earn it ourselves',
+          deflect: 'No comment',
+        },
       },
     },
   },

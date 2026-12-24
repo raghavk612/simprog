@@ -126,8 +126,20 @@ export const QUESTIONS = [
 const q = id => QUESTIONS.find(x => x.id === id);
 export const ANSWER_IDS = Object.fromEntries(QUESTIONS.map(x => [x.id, x.answers.map(a => a.id)]));
 
+/* Another sport's press room, by its id: { words, context, start, preview, answer } (src/sports/press.js sets them as
+   it loads). A basketball save (no `sport`) never reaches one: every function below is basketball's for it. */
+const SPORT_PRESS = new Map();
+export function setSportPress(sport, room) {
+  SPORT_PRESS.set(sport, room);
+}
+const sportPress = s => (!!s?.sport && s.sport !== 'basketball' ? SPORT_PRESS.get(s.sport) : undefined);
+/** Where a save's press words are: `<words>.<question>.q` and `.a.<answer>` (basketball's are `press`). */
+export const pressWords = s => sportPress(s)?.words ?? 'press';
+
 /* What happened in the game that just ended, in the terms the questions ask about. */
 export function context(s) {
+  const room = sportPress(s);
+  if (room) return room.context(s);
   const r = s.results.at(-1);
   if (!r) return null;
   const margin = r.home - r.away;
@@ -164,6 +176,8 @@ const params = (id, c) => ({
 
 /* Starts the press conference for the game that just finished: 3 questions, 4 after a close game or a streak of 3, 5 in the final run. Nothing happens once the season is over. */
 export function startPress(s, max = 5) {
+  const room = sportPress(s);
+  if (room) return room.start(s, max);
   if (s.finished || !s.results.length || s.match || s.results.at(-1).forfeit) return null;
   const c = context(s);
   if (!c) return null;
@@ -190,6 +204,8 @@ export function answerChips(question, answer) {
   return out;
 }
 export function previewPress(s) {
+  const room = sportPress(s);
+  if (room) return room.preview(s);
   return (s.press?.questions || []).map(x => {
     const d = q(x.id);
     return d
@@ -203,6 +219,8 @@ export function previewPress(s) {
 }
 
 export function answerPress(s, index, answerId) {
+  const room = sportPress(s);
+  if (room) return room.answer(s, index, answerId);
   const p = s.press;
   if (!p || p.done) throw Error('Nothing is waiting in the inbox.');
   const x = p.questions[index];
@@ -219,7 +237,7 @@ export function answerPress(s, index, answerId) {
   if (p.questions.every(v => v.answer)) finishPress(s);
   return x;
 }
-function finishPress(s) {
+export function finishPress(s) {
   const p = s.press;
   p.done = true;
   const n = p.questions.length,

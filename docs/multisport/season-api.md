@@ -60,8 +60,9 @@ The controller re-applies on merge if the locale files conflict.
   `missedFg`, `punt`, `int`, `fumble`, `downs`, `safety`, `time`; `wp` is `[{ n, period, sec, wp }]`, the Kangs' win
   probability after every event; `pog` is `{ id, pts, stats }`; `budget` is `{ income, upkeep, travel, net }`.
 - The result in `s.results` is told from the Kangs' side (`home` their score, `away` the opponent's), with `kangs`,
-  `overtime`, `stats: { home: <the Kangs' team line>, away }` and up to 24 `keyMoments` (`n, clock, side, kind, text,
-  score`).
+  `overtime`, `stats: { home: <the Kangs' team line>, away }`, up to 24 `keyMoments` (`n, clock, side, kind, text,
+  score`; scores and turnovers, no PAT or two-point try, so a touchdown's score is before its try) and `deficit`, the
+  most the Kangs trailed by, read from every event, the tries too (the press room's comeback).
 - `s.tactics` is the standing plan passed to `createMatch` as the Kangs' tactics (`offense, defense, fourth, tempo, try,
   timeouts`); `s.depth` is the depth chart by player id.
 - A saved player's rating is `skill` (the generated `ovr` when he joined, then moved by practice; `skill0` is where it

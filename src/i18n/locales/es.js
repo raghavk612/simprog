@@ -3659,6 +3659,184 @@ export default {
     help: {
       note: 'Esta guía describe el juego de baloncesto. En fútbol americano, el Día de partido explica sus propias decisiones a medida que las tomas.',
     },
+    press: {
+      winwhy: {
+        q: 'Victoria hoy. ¿Qué marcó la diferencia?',
+        a: {
+          team: 'Mérito de todo el equipo',
+          trenches: 'Se ganó en la línea, en las trincheras',
+          deflect: 'Sin comentarios',
+        },
+      },
+      losswhy: {
+        q: 'Derrota hoy. ¿Qué salió mal?',
+        a: {
+          own: 'Asumir la culpa',
+          execution: 'Nos ganamos solos',
+          deflect: 'Sin comentarios',
+        },
+      },
+      tiewhy: {
+        q: 'Un empate. ¿Partido salvado o partido que se escapó?',
+        a: {
+          fight: 'Lucharon hasta el final',
+          finish: 'Tenemos que cerrar los avances',
+          deflect: 'Sin comentarios',
+        },
+      },
+      comeback: {
+        q: 'Iban perdiendo por {{n}} y remontaron. ¿Qué cambió?',
+        a: {
+          belief: 'Nunca dejaron de creer',
+          halftime: 'Los ajustes del descanso',
+          fans: 'La afición nos llevó',
+        },
+      },
+      rout: {
+        q: 'Victoria por {{n}}. ¿Le preocupa que se relajen?',
+        a: {
+          hungry: 'Seguimos con hambre',
+          backups: 'Los suplentes se ganaron sus jugadas',
+          confident: 'Somos el mejor equipo de esta liga',
+        },
+      },
+      routed: {
+        q: 'Derrota por {{n}}. ¿Cómo se levantan?',
+        a: {
+          flush: 'Olvidarlo y seguir',
+          film: 'A la sala de vídeo',
+          deflect: 'Sin comentarios',
+        },
+      },
+      wire: {
+        q: 'Un partido de una anotación hasta el final. ¿Cómo respondió el equipo?',
+        a: {
+          composure: 'Elogiar su temple',
+          details: 'Señalar los detalles',
+          deflect: 'Sin comentarios',
+        },
+      },
+      passer: {
+        q: '{{name}} lideró el ataque por aire (yardas de pase {{yds}}, touchdowns {{td}}). ¿Es su hombre clave?',
+        a: {
+          praise: 'Elogiarlo',
+          line: 'Mérito de la protección de la línea',
+          deflect: 'Sin comentarios',
+        },
+      },
+      runner: {
+        q: '{{name}} cargó con el ataque por tierra (yardas de carrera {{yds}}, touchdowns {{td}}). ¿Es su hombre clave?',
+        a: {
+          praise: 'Elogiarlo',
+          line: 'Mérito de los bloqueos de la línea',
+          deflect: 'Sin comentarios',
+        },
+      },
+      catcher: {
+        q: '{{name}} fue el receptor de confianza (yardas de recepción {{yds}}, touchdowns {{td}}). ¿Es su hombre clave?',
+        a: {
+          praise: 'Elogiarlo',
+          team: 'Mérito de todo el juego aéreo',
+          deflect: 'Sin comentarios',
+        },
+      },
+      defender: {
+        q: '{{name}} lideró la defensa (placajes {{tackles}}, capturas {{sacks}}, recuperaciones {{takeaways}}). ¿Es su corazón?',
+        a: {
+          praise: 'Elogiarlo',
+          team: 'La defensa es cosa de los once',
+          deflect: 'Sin comentarios',
+        },
+      },
+      kicker: {
+        q: '{{name}} pateó bien hoy (goles de campo {{fg}}, puntos extra {{xp}}). ¿Cuánto pesó eso?',
+        a: {
+          praise: 'Elogiarlo',
+          team: 'Los equipos especiales son trabajo de todos',
+          deflect: 'Sin comentarios',
+        },
+      },
+      giveaways: {
+        q: '{{n}} pérdidas de balón hoy. ¿Qué pasó con el cuidado del balón?',
+        a: {
+          security: 'Ejercicios de cuidado del balón toda la semana',
+          trust: 'Confío en mis corredores',
+          deflect: 'Sin comentarios',
+        },
+      },
+      fourthmade: {
+        q: 'Fueron a por el cuarto down y lo lograron. ¿Por qué arriesgar?',
+        a: {
+          trust: 'Confío en este ataque',
+          numbers: 'Los números decían que sí',
+          bold: 'La fortuna favorece a los audaces',
+        },
+      },
+      fourthfailed: {
+        q: 'Su apuesta en cuarto down se quedó corta. ¿Lo volvería a intentar?',
+        a: {
+          own: 'Mi decisión, mi culpa',
+          again: 'Lo volveríamos a intentar',
+          deflect: 'Sin comentarios',
+        },
+      },
+      sacks: {
+        q: 'Su defensa capturó a su quarterback {{n}} veces. ¿Qué funciona en la línea?',
+        a: {
+          front: 'Mérito de los siete de delante',
+          blitz: 'Seguiremos presionando',
+          deflect: 'Sin comentarios',
+        },
+      },
+      takeaways: {
+        q: '{{n}} recuperaciones hoy. ¿De dónde sale eso?',
+        a: {
+          hustle: 'Ir a por el balón en cada jugada',
+          team: 'Todos hicieron su trabajo',
+          deflect: 'Sin comentarios',
+        },
+      },
+      next: {
+        q: 'Próximo rival: {{opp}}. ¿Qué espera?',
+        a: {
+          confident: 'Les vamos a ganar',
+          respect: 'Son un equipo duro',
+          step: 'Semana a semana',
+        },
+      },
+      streakw: {
+        q: '{{n}} victorias seguidas. ¿Cómo mantienen la racha?',
+        a: {
+          routine: 'Seguir con la rutina',
+          confident: 'Estamos en racha',
+          fans: 'Agradecer a la afición',
+        },
+      },
+      streakl: {
+        q: '{{n}} derrotas seguidas. ¿Está bien el vestuario?',
+        a: {
+          rally: 'Unir al grupo',
+          honest: 'Ser sincero con los problemas',
+          deflect: 'Sin comentarios',
+        },
+      },
+      finalrun: {
+        q: 'Ahora es ganar o irse a casa. ¿Cómo se preparan?',
+        a: {
+          focus: 'Concentrarse en la defensa',
+          loose: 'Mantenerlos relajados',
+          confident: 'Estamos listos',
+        },
+      },
+      crowd: {
+        q: 'Las gradas sonaron fuerte hoy. ¿Importa?',
+        a: {
+          fans: 'Nos da energía',
+          earn: 'Nos lo ganamos nosotros',
+          deflect: 'Sin comentarios',
+        },
+      },
+    },
   },
   field2d: {
     aria: {
@@ -4350,6 +4528,200 @@ export default {
         shots: 'Tiros',
         onTarget: 'A puerta',
         pair: '{{home}}–{{away}}',
+      },
+    },
+    press: {
+      winwhy: {
+        q: 'Victoria hoy. ¿Qué marcó la diferencia?',
+        a: {
+          team: 'Mérito de todo el equipo',
+          shape: 'Nuestro orden sin balón',
+          deflect: 'Sin comentarios',
+        },
+      },
+      losswhy: {
+        q: 'Derrota hoy. ¿Qué salió mal?',
+        a: {
+          own: 'Asumir la culpa',
+          finishing: 'No aprovechamos nuestras ocasiones',
+          deflect: 'Sin comentarios',
+        },
+      },
+      drawwhy: {
+        q: 'Un empate. ¿Un punto ganado o dos perdidos?',
+        a: {
+          point: 'Un punto ganado',
+          finishing: 'Dos perdidos: hay que definir',
+          deflect: 'Sin comentarios',
+        },
+      },
+      hattrick: {
+        q: '¡Triplete de {{name}}: {{n}} goles! ¿Es el hombre del partido?',
+        a: {
+          praise: 'Elogiarlo',
+          service: 'Mérito de los pases que recibió',
+          fans: 'Ese es para la afición',
+        },
+      },
+      brace: {
+        q: '{{name}} marcó dos goles. ¿Es el hombre del partido?',
+        a: {
+          praise: 'Elogiarlo',
+          service: 'Mérito de los pases que recibió',
+          deflect: 'Sin comentarios',
+        },
+      },
+      scorer: {
+        q: '{{name}} marcó el gol. ¿Es el hombre del partido?',
+        a: {
+          praise: 'Elogiarlo',
+          team: 'Es un esfuerzo de equipo',
+          deflect: 'Sin comentarios',
+        },
+      },
+      scorers: {
+        q: 'Goles de {{n}} jugadores distintos. ¿Es el plan?',
+        a: {
+          spread: 'El gol puede llegar de cualquiera',
+          attack: 'Seguiremos yendo hacia arriba',
+          deflect: 'Sin comentarios',
+        },
+      },
+      provider: {
+        q: '{{name}} fue el asistidor del partido (asistencias: {{n}}). ¿Qué tan importante es su visión?',
+        a: {
+          praise: 'Elogiarlo',
+          vision: 'Es el pase que entrenamos toda la semana',
+          deflect: 'Sin comentarios',
+        },
+      },
+      deserved: {
+        q: 'Goles esperados {{us}} a {{them}}. ¿Fue tan cómoda la victoria como pareció?',
+        a: {
+          process: 'Confiamos en el proceso',
+          more: 'Debimos marcar más',
+          confident: 'Fuimos claramente mejores',
+        },
+      },
+      lucky: {
+        q: 'Ellos generaron más (goles esperados {{us}} a {{them}}) y aun así ganaron. ¿Tuvieron suerte?',
+        a: {
+          honest: 'Tuvimos suerte',
+          earned: 'Nos lo ganamos a pulso',
+          deflect: 'Sin comentarios',
+        },
+      },
+      unlucky: {
+        q: 'Generaron más (goles esperados {{us}} a {{them}}) y aun así no ganaron. ¿Mala suerte?',
+        a: {
+          keepgoing: 'Si seguimos así, los goles llegarán',
+          finishing: 'Tenemos que definir nuestras ocasiones',
+          deflect: 'Sin comentarios',
+        },
+      },
+      cleansheet: {
+        q: 'Portería a cero para {{name}}. ¿Qué tal fue la defensa?',
+        a: {
+          praise: 'Elogiar al portero',
+          backline: 'Mérito de la línea defensiva',
+          deflect: 'Sin comentarios',
+        },
+      },
+      red: {
+        q: '{{name}} fue expulsado. ¿Qué le dice?',
+        a: {
+          support: 'Respaldo a mi jugador',
+          discipline: 'La disciplina tiene que mejorar',
+          deflect: 'Sin comentarios',
+        },
+      },
+      latewinner: {
+        q: '{{name}} lo ganó en el minuto {{min}}. ¿Creyeron hasta el final?',
+        a: {
+          belief: 'Nunca dejamos de creer',
+          fitness: 'Nuestras piernas aguantaron más que las suyas',
+          fans: 'La afición empujó ese gol',
+        },
+      },
+      shootoutwon: {
+        q: 'Pasan en los penaltis, {{us}} a {{them}}. ¿Cómo mantuvieron los nervios los lanzadores?',
+        a: {
+          nerve: 'Mérito de su temple',
+          practice: 'Los practicamos cada semana',
+          fans: 'Es para la afición',
+        },
+      },
+      shootoutlost: {
+        q: 'Eliminados en los penaltis, {{us}} a {{them}}. ¿Cómo lo lleva?',
+        a: {
+          lottery: 'Los penaltis son una lotería',
+          practice: 'Los practicaremos más',
+          deflect: 'Sin comentarios',
+        },
+      },
+      rout: {
+        q: 'Victoria por {{n}} goles. ¿Le preocupa que se relajen?',
+        a: {
+          hungry: 'Seguimos con hambre',
+          bench: 'Elogiar al banquillo',
+          confident: 'Somos el mejor equipo aquí',
+        },
+      },
+      routed: {
+        q: 'Derrota por {{n}} goles. ¿Cómo se levantan?',
+        a: {
+          reset: 'Reiniciar y seguir',
+          shape: 'Tenemos que defender como bloque',
+          deflect: 'Sin comentarios',
+        },
+      },
+      tight: {
+        q: 'Un partido de un gol hasta el final. ¿Cómo respondió el equipo?',
+        a: {
+          composure: 'Elogiar su temple',
+          details: 'Señalar los detalles',
+          deflect: 'Sin comentarios',
+        },
+      },
+      next: {
+        q: 'Próximo rival: {{opp}}. ¿Qué espera?',
+        a: {
+          confident: 'Les vamos a ganar',
+          respect: 'Son un equipo duro',
+          step: 'Partido a partido',
+        },
+      },
+      streakw: {
+        q: '{{n}} victorias seguidas. ¿Cómo mantienen la racha?',
+        a: {
+          routine: 'Seguir con la rutina',
+          confident: 'Estamos en racha',
+          fans: 'Agradecer a la afición',
+        },
+      },
+      streakl: {
+        q: '{{n}} derrotas seguidas. ¿Está bien el vestuario?',
+        a: {
+          rally: 'Unir al grupo',
+          honest: 'Ser sincero con los problemas',
+          deflect: 'Sin comentarios',
+        },
+      },
+      finalrun: {
+        q: 'Ahora es ganar o irse a casa. ¿Cómo se preparan?',
+        a: {
+          focus: 'Concentrarse en defender',
+          loose: 'Mantenerlos relajados',
+          confident: 'Estamos listos',
+        },
+      },
+      crowd: {
+        q: 'La afición sonó fuerte hoy. ¿Importa?',
+        a: {
+          fans: 'Nos da energía',
+          earn: 'Nos lo ganamos nosotros',
+          deflect: 'Sin comentarios',
+        },
       },
     },
   },

@@ -219,6 +219,10 @@ function playerOfGame(played) {
   }
   return best && { id: best.id, pts: best.line.points, stats: best.line.stats };
 }
+/* The most the Kangs trailed by: every event's score, the tries' too (the key moments leave the tries out, and a
+   touchdown's score is before its try). The press room's comeback (press.js) reads it. */
+const deficitOf = (events, us) =>
+  events.reduce((most, e) => Math.max(most, e.score[other(us)] - e.score[us]), 0);
 /* The game's drives from its events: who had the ball, from where, for how many plays and yards, and how it ended
    ('td', 'fg', 'missedFg', 'punt', 'int', 'fumble', 'downs', 'safety', or 'time' when a half ran out). */
 function drivesOf(events) {
@@ -305,6 +309,7 @@ function finish(s) {
         keyMoments: final.keyMoments
           .slice(0, KEY_MOMENTS)
           .map(e => ({ n: e.n, clock: e.clock, side: e.side, kind: e.kind, text: e.text, score: e.score })),
+        deficit: deficitOf(match.m.events, us),
       },
     });
   s.lastGame = lastGameOf(match, final, result);
@@ -350,7 +355,8 @@ const validResult = r =>
   SIDES.every(side => teamLineOk(r.stats[side])) &&
   Array.isArray(r.keyMoments) &&
   r.keyMoments.length <= KEY_MOMENTS &&
-  r.keyMoments.every(obj);
+  r.keyMoments.every(obj) &&
+  (r.deficit === undefined || int(r.deficit, 0, 300));
 
 const enginePlayerOk = p =>
   obj(p) &&
