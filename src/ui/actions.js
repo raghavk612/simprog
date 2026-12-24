@@ -85,7 +85,9 @@ import {
   rosterCardClick,
   startPicked,
   cancelPick,
+  setBestChart,
 } from './screens/roster.js';
+import { otherSport } from '../sports/screens.js';
 import { bestFiveStands } from './views/court.js';
 import { TEAM_PICKER } from './views/data.js';
 import { finishAll, playOnce } from './uiMotion.js';
@@ -321,6 +323,8 @@ const SEASON_ACTIONS = {
   },
   // "Pick my best five" (and Game day's "Fix lineup"). When those five already start, it says so and the court shakes.
   'auto-lineup': () => {
+    const sport = otherSport(state); // another sport's "Set my best depth chart" (screens/roster.js)
+    if (sport) return setBestChart(sport);
     if (bestFiveStands(state)) {
       notify(t('roster.alreadyBest'));
       playOnce(app.querySelector('.ct-court'), 'shake');

@@ -34,6 +34,15 @@
    theme.css belongs here (tests/theme.test.js checks). */
 :is(:lang(ja), :lang(zh), :lang(hi), .a11y-font-modern, .a11y-font-readable)
   :is(
+    .dc-meter .dc-units,
+    .dc .dc-unit-h > h2,
+    .dc-unit-r > b,
+    .dc-table thead th,
+    .dc-name > b,
+    .dc-warn,
+    .dc-ovr,
+    .dc .dc-rest > h2,
+    .ss-table .ss-groups > th,
     .tt-brand .gb-word,
     .tt-school,
     .tt-sport,

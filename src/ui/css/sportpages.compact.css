@@ -1,0 +1,56 @@
+/* Another sport's coaching pages on a phone (compact mode): the layout only. sportpages.css holds what both layouts
+   share. Every selector here starts with :root[data-mode='compact'] (tests/theme.test.js checks).
+
+   The depth chart: a slot's row is its name over its players, the first string across the row and the others side by
+   side under it, so a name is never cut to fit three columns. The table keeps its roles (it is laid out as a grid),
+   and its column heads are for a screen reader only: each player's button says his string. */
+:root[data-mode='compact'] .dc-table {
+  display: block;
+  padding: 0 8px 8px;
+}
+:root[data-mode='compact'] .dc-table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+:root[data-mode='compact'] .dc-table tbody {
+  display: grid;
+  gap: 8px;
+}
+:root[data-mode='compact'] .dc-table tbody tr {
+  display: grid;
+  grid-template-columns: calc(52px * var(--ts, 1) * var(--ls, 1)) repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+:root[data-mode='compact'] .dc-table tbody .dc-slot {
+  grid-row: 1 / span 2;
+  display: grid;
+  width: auto;
+  align-content: center;
+}
+/* the code is the slot's name here: the full name has no room, and each player's button says it */
+:root[data-mode='compact'] .dc-table tbody .dc-slot > span {
+  display: none;
+}
+:root[data-mode='compact'] .dc-table .dc-cell-none:not(.dc-cell-first) {
+  display: none;
+}
+:root[data-mode='compact'] .dc-table .dc-cell-first {
+  grid-column: 2 / -1;
+}
+:root[data-mode='compact'] .dc-table td {
+  display: block;
+  min-width: 0;
+}
+:root[data-mode='compact'] .dc-p {
+  gap: 6px;
+  padding-inline: 5px 6px;
+}
+:root[data-mode='compact'] .dc-p:not(.dc-first) .dc-name > i {
+  display: none;
+}
+:root[data-mode='compact'] .dc-meter {
+  flex: 1 1 100%;
+}

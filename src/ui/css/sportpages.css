@@ -1,0 +1,426 @@
+/* Another sport's coaching pages (football first; docs/multisport/screens.md): the Roster's depth chart
+   (src/ui/views/depthChart.js), Full stats (views/sportStats.js), the profile's Attributes card
+   (views/sportProfile.js), a hidden page's reason and a sport session's art on Prep. What the laptop and phone layouts
+   share, laid out here as one plain column that works at any width; sportpages.full.css and sportpages.compact.css
+   arrange it. A game page is dark in both themes, so every colour is a token of that scope.
+
+   The depth chart is a table a group (offence, defence, special teams): a row a slot, a column a string. A player on
+   it is one button, .dc-p, with his number, name, marks and overall; its left edge is his overall's tier colour
+   (theme.css [data-tier]: --tier-c), which his overall's number repeats. Nothing here moves on its own. */
+.dc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+/* The team's rating meter (the court's .ct-meter): each eleven's own rating stands where the court says "Best". */
+.dc-meter .dc-units {
+  display: grid;
+  grid-area: 1 / 3 / 3 / 4;
+  gap: 3px;
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.dc-units b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.dc .dc-why {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  text-align: end;
+}
+.dc .dc-stale {
+  margin: 0;
+}
+.dc-units-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+/* ---- A group: its name on a slanted bar in the group's colour, its rating, then its table ---- */
+.dc-unit {
+  --dc-c: var(--sec-team-text);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--dc-c);
+  background: var(--panel);
+}
+.dc-defense {
+  --dc-c: var(--sec-season-text);
+}
+.dc-special {
+  --dc-c: var(--sec-shop-text);
+}
+.dc-unit-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 4px;
+}
+.dc .dc-unit-h > h2 {
+  margin: 0;
+  color: var(--ink);
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.dc-unit-r > b {
+  color: var(--dc-c);
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.dc-table {
+  width: 100%;
+  padding: 0 10px 8px;
+  border-collapse: separate;
+  border-spacing: 4px;
+  table-layout: fixed;
+}
+.dc-table th,
+.dc-table td {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  vertical-align: middle;
+}
+.dc-table thead th {
+  padding: 2px 6px;
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.dc-table .dc-slot {
+  width: calc(108px * var(--ts, 1) * var(--ls, 1));
+}
+/* A slot's name: its code large, the position's full name small under it. */
+.dc-table tbody .dc-slot {
+  padding: 4px 6px;
+  border-left: 3px solid var(--dc-c);
+  background: var(--panel-2);
+}
+.dc-table tbody .dc-slot > b {
+  display: block;
+  color: var(--ink);
+  font: 800 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.dc-table tbody .dc-slot > span {
+  display: block;
+  color: var(--ink-2);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.2;
+}
+
+/* ---- A player on the chart ---- */
+.dc-p {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 3px 8px 3px 6px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--tier-c);
+  border-radius: 0;
+  background: var(--panel-2);
+  color: var(--ink);
+  text-align: start;
+}
+.dc-p.dc-first {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  min-height: 52px;
+  border-color: var(--line-2);
+  border-left-color: var(--tier-c);
+  background: var(--pc-plate);
+}
+@media (hover: hover) {
+  .dc-p:hover:not(:disabled) {
+    background: var(--panel-3);
+    filter: none;
+  }
+}
+.dc-port {
+  display: block;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  background: var(--pc-face-2);
+}
+.dc-port > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.dc-num {
+  min-width: 2ch;
+  color: var(--ink-2);
+  font: 800 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.dc-who {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.dc-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-name > i {
+  color: var(--ink-2);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  font-style: normal;
+}
+.dc-name > b {
+  font: 800 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.dc-first .dc-name > b {
+  font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+}
+.dc-marks {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 12px;
+}
+.dc-cap,
+.dc-away {
+  padding: 0 5px;
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--display);
+  letter-spacing: 0.04em;
+}
+.dc-cap {
+  background: var(--sec-team);
+  color: var(--sec-team-ink);
+}
+/* a starter filling in away from his own position: that position, in a dashed box */
+.dc-away {
+  border: 1px dashed var(--ink-2);
+  color: var(--ink);
+}
+.dc-energy {
+  display: block;
+  flex: 0 1 56px;
+  height: 5px;
+  overflow: hidden;
+  background: var(--panel-3);
+}
+.dc-energy > s {
+  display: block;
+  height: 100%;
+  background: var(--pc-energy);
+  transform: scaleX(var(--v));
+  transform-origin: 0 50%;
+}
+.dc-warn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--bad);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.dc-warn > svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.dc-rate {
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+}
+.dc-ovr {
+  color: var(--tier-c);
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.dc-first .dc-ovr {
+  font-size: calc(26px * var(--ts, 1) * var(--ls, 1));
+}
+.dc-trend {
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-style: normal;
+}
+.dc-trend.up {
+  color: var(--art-up);
+}
+.dc-trend.down {
+  color: var(--art-down);
+}
+/* a player who cannot play: a dashed edge and his reason in words, never the colour alone */
+.dc-p.dc-out {
+  border-style: dashed;
+  border-left-style: solid;
+}
+.dc-out .dc-name > b,
+.dc-out .dc-ovr {
+  color: var(--ink-2);
+}
+/* a string nobody stands in: a faint dash, and no box */
+.dc-none {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  color: var(--ink-3);
+}
+
+/* ---- Everyone the chart has no place for ---- */
+.dc-rest {
+  padding: 10px 14px 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.dc .dc-rest > h2 {
+  margin: 0 0 8px;
+  color: var(--ink-2);
+  font: 800 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.dc-rest-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dc-rest-list > li {
+  display: grid;
+  grid-template-columns: calc(40px * var(--ts, 1) * var(--ls, 1)) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+.dc-rest-pos {
+  color: var(--ink);
+  font: 800 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  text-align: center;
+}
+.dc .dc-note {
+  margin: 0;
+}
+
+/* ---- Full stats: the groups over their columns, figures in tabular numbers, nothing counted as a faint dash ---- */
+.ss-table .ss-groups > th {
+  padding: 6px 8px 2px;
+  border-bottom: 2px solid var(--line-2);
+  color: var(--sec-team-text);
+  font: 800 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.ss-table .ss-groups > td {
+  border: 0;
+  background: none;
+}
+.ss-table .ss-num {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.ss-table .ss-zero {
+  color: var(--ink-3);
+}
+
+/* ---- The profile's Attributes card: two columns of bars, the ones a position is played with marked in gold ---- */
+.pa-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(150px * var(--ts, 1) * var(--ls, 1))), 1fr));
+  gap: 7px 20px;
+  margin-bottom: 10px;
+}
+.pa .pa-list {
+  gap: 7px 10px;
+}
+.pa .pa-row .pf-meter > i {
+  background: var(--accent-ink);
+}
+.pa .pa-key .pf-meter > i {
+  background: var(--score);
+}
+.pa .pa-key > dt {
+  color: var(--ink);
+}
+.pa .pa-key > dt::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  background: var(--score);
+  transform: rotate(45deg);
+}
+.pa .pa-legend > i {
+  width: 7px;
+  height: 7px;
+  border: 0;
+  background: var(--score);
+  transform: rotate(45deg);
+}
+.pa .pa-row b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- A page this sport does not have: why, in a plain card ---- */
+.sp-none {
+  display: grid;
+  gap: 8px;
+  max-width: 68ch;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--sec-shop-text);
+  background: var(--panel);
+}
+.sp-none > h2 {
+  margin: 0;
+  color: var(--ink);
+  font: 800 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+}
+.sp-none > p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* ---- A sport's own session on Prep: a play drawn in the session's colour (views/sportArt.js) ---- */
+.sa-art {
+  position: absolute;
+  inset: 0;
+  background: var(--art-dark);
+  color: var(--ses);
+}
+.sa-art > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pb .pb-sport {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+
+/* ---- The League table with ties (another sport's): a drawn game's dot ---- */
+.lg-dot.t {
+  border-color: var(--ink-2);
+  color: var(--ink);
+}
