@@ -3768,7 +3768,7 @@ export default {
         },
         counter: {
           1: 'They win it high and punish it: {{name}} scores!',
-          2: 'They win it in the other half, and {{name}} finishes!',
+          2: 'They steal it high up the pitch, and {{name}} finishes!',
         },
         freekick: {
           1: 'Goal! {{name}} curls the free kick in.',
@@ -4164,6 +4164,7 @@ export default {
         title: 'Sideline',
         tweaksHint: 'Shout as many as you like: each one stacks on the plan.',
         takes: 'A new tactic counts from the next phase of play.',
+        kicks: 'No tactic can be changed during kicks from the mark.',
       },
       tab: {
         feed: 'Play-by-play',
@@ -4679,12 +4680,12 @@ export default {
       matchSubs:
         'To make a change, open Bench, press a player on the pitch, then the one who comes on. It is made at the next stoppage.',
       matchCards:
-        'A yellow card is a caution. A second yellow, or a red, sends the player off, and his team plays on without him.',
+        'A yellow card is a caution: the player goes off at once, another may come on for him, and he can return at a later stoppage. A second yellow, or a red, sends him off for good, and his team plays on without him.',
       figuresLead: 'What the numbers and the short names mean.',
       figuresScale: 'OVR, the team rating and every attribute run from 1 to 99.',
       dataLead: 'The schedule is real. The players are made up, and your season is a simulation.',
       matchPlan:
-        'Formation, pressing, the defensive line, tempo and width can change at any time during the match.',
+        'Formation, pressing, the defensive line, tempo and width can change at any time until the final whistle or kicks from the mark.',
       matchLevel:
         'A league match that ends level is a draw. A playoff plays on: golden-goal overtime, then kicks from the mark.',
     },

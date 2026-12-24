@@ -323,6 +323,18 @@ test('the transport and the sideline: one purple Watch, the fast controls, six s
   );
   assert.ok(shouted.includes(flat['soccer.tactic.tweaks.wings.hint']));
   assert.match(clean(sidelineHtml(c, { tactics: m.tactics.home })), /Shout as many as you like/);
+  // during kicks from the mark nothing on the sideline is played any more: every chip is off, and one line says why
+  const kicks = clean(
+    sidelineHtml(c, {
+      tactics: m.tactics.home,
+      last: { group: 'pressing', key: 'high' },
+      locked: 'No change can be made during kicks from the mark.',
+    }),
+  );
+  assert.equal(count(kicks, ' disabled'), TWEAKS.length + Object.values(PLAN_GROUPS).flat().length);
+  assert.equal(count(kicks, 'No change can be made during kicks from the mark.'), 1);
+  assert.equal(count(kicks, 'class="fbg-hint'), 1, 'and no hint beside it promises that a change counts');
+  assert.equal(count(sideline, ' disabled'), 0);
   assert.match(clean(lastHtml(c, null)), /The kickoff is next/);
   assert.match(
     clean(lastHtml(c, { text: 'A <b> shot', why: true, n: 12 })),

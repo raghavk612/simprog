@@ -4450,6 +4450,7 @@ export default {
         title: 'Depuis le banc',
         tweaksHint: 'Criez-en autant que vous voulez : chacune s’ajoute au plan.',
         takes: 'Une nouvelle tactique compte dès la prochaine action.',
+        kicks: 'Aucune tactique ne peut être changée pendant les tirs au but.',
       },
       tab: {
         feed: 'Actions',
@@ -4968,12 +4969,12 @@ export default {
       matchSubs:
         'Pour un remplacement, ouvrez Banc, choisissez un joueur sur le terrain, puis celui qui entre. Il se fait au prochain arrêt de jeu.',
       matchCards:
-        'Un carton jaune est un avertissement. Un deuxième jaune, ou un rouge, entraîne l’expulsion du joueur, et son équipe continue sans lui.',
+        'Un carton jaune est un avertissement : le joueur sort aussitôt, un autre peut le remplacer, et il pourra revenir à un arrêt de jeu ultérieur. Un deuxième jaune, ou un rouge, entraîne son expulsion, et son équipe continue sans lui.',
       figuresLead: 'Ce que veulent dire les chiffres et les abréviations.',
       figuresScale: 'L’OVR, la note de l’équipe et chaque attribut vont de 1 à 99.',
       dataLead: 'Le calendrier est réel. Les joueurs sont inventés et votre saison est une simulation.',
       matchPlan:
-        'Le système de jeu, le pressing, la ligne défensive, le rythme et la largeur peuvent changer à tout moment du match.',
+        'Le système de jeu, le pressing, la ligne défensive, le rythme et la largeur peuvent changer à tout moment, jusqu’au coup de sifflet final ou aux tirs au but.',
       matchLevel:
         'Un match de ligue qui se termine à égalité est un nul. Un match éliminatoire continue : prolongation au but en or, puis tirs au but.',
     },

@@ -179,7 +179,12 @@ export function createSoccerGame(host) {
       over: over(),
     });
   const sidelinePart = () =>
-    sidelineHtml(context(), { tactics: live.m.tactics[live.side], last: live.lastTactic, over: over() });
+    sidelineHtml(context(), {
+      tactics: live.m.tactics[live.side],
+      last: live.lastTactic,
+      over: over(),
+      locked: shootout() && !over() ? ui(context(), 'side.kicks') : '',
+    });
   function whyEvent() {
     const events = shownEvents();
     return live.whyN === null ? events.findLast(e => e.chance) : events.find(e => e.n === live.whyN);
@@ -242,6 +247,7 @@ export function createSoccerGame(host) {
     paintMomentum();
     paintLast();
     paintPanels();
+    if (!!$('#scg-side-why') !== (shootout() && !over())) paintSideline(); // the kicks have begun: every chip is off
   }
   function paintAll() {
     paintTold();
@@ -463,7 +469,7 @@ export function createSoccerGame(host) {
     paintPanels();
   }
   function setTactic(group, key) {
-    if (over()) return;
+    if (over() || shootout()) return;
     const c = context();
     try {
       SC.setTactic(live.m, live.side, `${group}.${key}`);
@@ -474,7 +480,7 @@ export function createSoccerGame(host) {
     changed(group, key, ui(c, 'say.tactic', { group: groupName(c, group), name: tacticName(c, group, key) }));
   }
   function toggleTweak(key) {
-    if (over() || !TWEAKS.includes(key)) return;
+    if (over() || shootout() || !TWEAKS.includes(key)) return;
     const c = context(),
       on = !live.m.tactics[live.side].tweaks.includes(key);
     SC.setTactic(live.m, live.side, `tweaks.${key}.${on ? 'on' : 'off'}`);
@@ -486,7 +492,8 @@ export function createSoccerGame(host) {
   }
   // A button's player: ids come back from the page as text, and the save's are numbers.
   const playerOf = text => live.m.teams[live.side].players.find(p => String(p.id) === text) ?? null;
-  // During kicks from the mark the engine makes no change (it never reaches a stoppage): none is taken then.
+  // During kicks from the mark the engine makes no change of players (it never reaches a stoppage) and no tactic is
+  // played: none is taken then.
   const shootout = () => live.m.phase === 'shootout';
   function pick(text) {
     const p = playerOf(text);

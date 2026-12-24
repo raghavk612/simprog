@@ -589,6 +589,17 @@ export const scenarios = [
         /pk(Goal|Save|Miss)$/.test(board.result ?? ''),
         `the kick’s result is a word (${board.result})`,
       );
+      // nor any tactic changed: every chip on the sideline is off, with one line that says why
+      const side = await page.evaluate(() => ({
+        why: document.getElementById('scg-side-why')?.textContent ?? '',
+        on: [...document.querySelectorAll('[data-sc="tweak"], [data-sc="tactic"]')].filter(
+          b => !b.disabled && b.closest('#scg-sideline'),
+        ).length,
+      }));
+      h.check(
+        /No tactic can be changed during kicks from the mark/.test(side.why) && side.on === 0,
+        `no tactic can be changed (${side.on} on: "${side.why}")`,
+      );
       // no change can be made during the kicks: the Bench panel says so, with every player off
       await page.click('[data-sc="tab"][data-tab="squad"]');
       const bench = await page.evaluate(() => ({

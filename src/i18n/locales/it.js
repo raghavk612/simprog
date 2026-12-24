@@ -4406,6 +4406,7 @@ export default {
         title: 'Dalla panchina',
         tweaksHint: 'Gridane quante vuoi: ognuna si somma al piano.',
         takes: 'Una nuova tattica vale dalla prossima azione.',
+        kicks: 'Durante i calci di rigore non si può cambiare tattica.',
       },
       tab: {
         feed: 'Azioni',
@@ -4922,12 +4923,12 @@ export default {
       matchSubs:
         'Per un cambio, apri Panchina, premi un giocatore in campo e poi quello che entra. Si fa alla prossima interruzione.',
       matchCards:
-        'Il cartellino giallo è un’ammonizione. Un secondo giallo, o un rosso, espelle il giocatore, e la sua squadra continua senza di lui.',
+        'Il cartellino giallo è un’ammonizione: il giocatore esce subito, un altro può entrare al suo posto e lui può rientrare a una successiva interruzione. Un secondo giallo, o un rosso, lo espelle, e la sua squadra continua senza di lui.',
       figuresLead: 'Che cosa significano i numeri e le sigle.',
       figuresScale: 'L’OVR, la valutazione della squadra e ogni attributo vanno da 1 a 99.',
       dataLead: 'Il calendario è reale. I giocatori sono inventati e la tua stagione è una simulazione.',
       matchPlan:
-        'Modulo, pressing, linea difensiva, ritmo di gioco e ampiezza si possono cambiare in ogni momento della partita.',
+        'Modulo, pressing, linea difensiva, ritmo di gioco e ampiezza si possono cambiare in ogni momento, fino al fischio finale o ai calci di rigore.',
       matchLevel:
         'Una partita di lega che finisce pari è un pareggio. Una gara a eliminazione continua: supplementari con golden goal, poi calci di rigore.',
     },

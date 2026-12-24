@@ -4387,6 +4387,7 @@ export default {
         title: 'Desde la banda',
         tweaksHint: 'Grita todos los que quieras: cada uno se suma al plan.',
         takes: 'Una táctica nueva cuenta desde la siguiente jugada.',
+        kicks: 'No se puede cambiar la táctica durante la tanda de penaltis.',
       },
       tab: {
         feed: 'Jugadas',
@@ -4905,12 +4906,12 @@ export default {
       matchSubs:
         'Para hacer un cambio, abre Banquillo, pulsa el jugador del campo que sale y después el que entra. Se hace en la siguiente interrupción.',
       matchCards:
-        'La tarjeta amarilla es una amonestación. Una segunda amarilla, o una roja, expulsa al jugador, y su equipo sigue sin él.',
+        'La tarjeta amarilla es una amonestación: el jugador sale enseguida, otro puede entrar por él y podrá volver en una interrupción posterior. Una segunda amarilla, o una roja, lo expulsa del todo, y su equipo sigue sin él.',
       figuresLead: 'Qué significan los números y las abreviaturas.',
       figuresScale: 'El OVR, la valoración del equipo y cada atributo van de 1 a 99.',
       dataLead: 'El calendario es real. Los jugadores son inventados y tu temporada es una simulación.',
       matchPlan:
-        'La formación, la presión, la línea defensiva, el ritmo y la amplitud se pueden cambiar en cualquier momento del partido.',
+        'La formación, la presión, la línea defensiva, el ritmo y la amplitud se pueden cambiar en cualquier momento, hasta el pitido final o la tanda de penaltis.',
       matchLevel:
         'Un partido de liga que acaba igualado es un empate. Una eliminatoria sigue: prórroga con gol de oro y después tanda de penaltis.',
     },

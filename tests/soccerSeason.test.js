@@ -320,6 +320,33 @@ test('a clean sheet is the keeper’s who played half the match or more of one t
   assert.ok(kept.length && let_in.length, 'a match of each kind was played');
 });
 
+test('a keeper who came on for the last twenty minutes of a match without a goal against has no clean sheet; the one he relieved has', () => {
+  let found = 0;
+  for (let seed = 1; seed <= 60 && !found; seed++) {
+    const s = season('rookie', seed);
+    K.match.start(s);
+    const { m, kangs: us } = s.match,
+      minutes = p => p.stats.minutes || 0;
+    SC.simTo(m, x => x.clock.period === 2 && x.clock.sec >= 20 * 60);
+    const { players } = m.teams[us],
+      starter = players[m.lineup[us].slots[0]],
+      reserve = players.find((p, i) => p.pos === 'GK' && !m.lineup[us].slots.includes(i));
+    if (!reserve || starter.pos !== 'GK') continue;
+    SC.substitute(m, us, starter.id, reserve.id);
+    SC.simToEnd(m);
+    const last = K.match.finish(s),
+      [first, second] = [starter, reserve].map(p => s.players.find(x => x.id === p.id));
+    if (last.score.them !== 0 || !minutes(second)) continue;
+    assert.ok(
+      minutes(first) >= 40 && minutes(second) < 40,
+      `seed ${seed}: ${minutes(first)}, ${minutes(second)}`,
+    );
+    assert.deepEqual([first.stats.cleanSheets ?? 0, second.stats.cleanSheets ?? 0], [1, 0], `seed ${seed}`);
+    found++;
+  }
+  assert.equal(found, 1, 'such a match was played');
+});
+
 test('a game’s box score goes into the players’ season: games, goals and totals', () => {
   const s = season('standard', 3);
   K.match.start(s);

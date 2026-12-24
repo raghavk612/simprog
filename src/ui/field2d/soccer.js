@@ -48,8 +48,9 @@ const SIDES = ['home', 'away'];
    towards the other (`up`), and it leans a little to the ball's side (`across`). A keeper stays by his goal. */
 const FOLLOW = { share: 0.5, back: 55, up: 70, across: 0.12, keeper: 0.08, own: 3, far: 97, edge: 2 };
 const RUN_S = 1.2;
-/* The engine tells a match as phases, with play between them that is not told: the next one starts 12 m from where
-   the last ended on average, and after an interception nearer 40. So an event opens with everybody where the last
+/* The engine tells a match as phases, and the next one need not start where the last ended: 4 m from it as a rule,
+   but over 10 m one time in six (a goal kick, a throw-in taken upfield), and the elevens' shapes turn round with the
+   ball. So an event opens with everybody where the last
    one left him, and the elevens walk to their places over its first `walk` seconds (a short event: over `share` of
    it, so everybody has arrived before it ends; one with no path at all: over `still` seconds from its whistle,
    inside the time the view holds a result). Nothing travels in reduced motion, so nobody walks then. */
