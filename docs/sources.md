@@ -1,6 +1,6 @@
 # Sources and asset ledger
 
-Research checked October 20–22, 2026. Exact data check time is in `public/data/kangs.json`.
+Research checked October 20–22, 2026; football and boys soccer data fetched December 24, 2026 (UTC). Exact data check times are in `public/data/kangs.json`, `football.json` and `soccer.json`.
 
 | Source | Use | License / treatment |
 | --- | --- | --- |
