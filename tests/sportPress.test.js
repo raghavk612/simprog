@@ -269,6 +269,13 @@ test('soccer: xG for and against, the clean sheet, the red card, the late winner
   const kicks = P.context(soccer({ home: 1, away: 1, won: true, shootout: { us: 4, them: 3 } }));
   assert.deepEqual(kicks.shootout, { us: 4, them: 3 });
   assert.equal(kicks.close, false, 'a shootout is its own question');
+  const level = { home: 0, away: 0, shootout: { us: 4, them: 3 } },
+    xgs = { home: scTeam({ xg: 1.9 }), away: scTeam({ xg: 0.6 }) };
+  const onKicks = soccer({ ...level, won: true, stats: xgs });
+  assert.equal(P.context(onKicks).luck, null, 'a level match won on kicks was not comfortable');
+  const ids = P.startPress(onKicks, 3).questions.map(q => q.id);
+  assert.ok(ids.includes('shootoutwon') && !ids.includes('deserved'), ids.join());
+  assert.equal(P.context(soccer({ ...level, won: false, stats: xgs })).luck, null, 'lost on kicks');
 });
 
 test('soccer: a real late winner is asked about, its scorer named from the goal the engine recorded', () => {

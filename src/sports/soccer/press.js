@@ -76,7 +76,7 @@ function facts(s, r, last) {
     scorers: lines.filter(([, l]) => n(l.goals) > 0).length,
     provider: topOf(s, lines, 'assists'),
     xg,
-    luck: luckOf(won, xg),
+    luck: r.shootout ? null : luckOf(won, xg), // a match settled on kicks has the shootout's questions
     cleanSheet: r.away === 0,
     keeper,
     red: n(r.stats?.home?.red) > 0 ? sentOff(s, lines) : null,

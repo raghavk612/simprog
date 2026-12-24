@@ -122,6 +122,6 @@ story. Words: `<words>.<question>.q` and `.a.<answer>` (`football.press`, `socce
   turnovers; a fourth-down try that worked or failed; a comeback from ten down; a rout either way (21); a one-score
   game; three or more sacks; two or more takeaways.
 - Soccer: the scorer (one goal, a brace, a hat trick) or the number of scorers; the one who set them up; xG for and
-  against (a deserved win, a lucky one, a match created and not won); a clean sheet (the keeper named); a red card;
-  a late winner (from the 70th minute, breaking a level score); a shootout won or lost; a rout (3) and a one-goal
-  match. A draw opens with its own question and ends a run.
+  against (a deserved win, a lucky one, a match created and not won; not after a shootout); a clean sheet (the keeper
+  named); a red card; a late winner (from the 70th minute, breaking a level score); a shootout won or lost; a rout (3)
+  and a one-goal match. A draw opens with its own question and ends a run.
