@@ -80,9 +80,9 @@ export const TACTICS = {
   /* Tempo: the seconds one of the team's attacks takes (so how many attacks a match has), how far forward each
      pass looks (`forward`, in zones), what the hurry does to a pass (`pass`) and to the legs (`drain`). */
   tempo: {
-    slow: { seconds: [40, 60], forward: -0.3, pass: 0.02, drain: 0.94 },
-    normal: { seconds: [31, 49], forward: 0, pass: 0, drain: 1 },
-    fast: { seconds: [24, 40], forward: 0.4, pass: -0.025, drain: 1.1 },
+    slow: { seconds: [38, 58], forward: -0.3, pass: 0.02, drain: 0.94 },
+    normal: { seconds: [29, 47], forward: 0, pass: 0, drain: 1 },
+    fast: { seconds: [22, 38], forward: 0.4, pass: -0.025, drain: 1.1 },
   },
   /* Width: which lane the attacks go down (`lanes` multiplies each lane's share) and what the shape gives up at the
      back when the ball is lost (`defWing`, `defCenter` multiply those sectors). */

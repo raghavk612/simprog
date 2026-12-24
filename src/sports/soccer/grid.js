@@ -37,8 +37,8 @@ export const MOVE = {
   rows: 1.8,
   back: 1,
   ahead: 4,
-  success: { base: 0.94, perZone: 0.05, crowd: 0.35, power: 3, least: 0.12, most: 0.97 },
-  shoot: { perXg: 5, from: 0.08, most: 0.9 },
+  success: { base: 0.96, perZone: 0.05, crowd: 0.35, power: 3, least: 0.12, most: 0.97 },
+  shoot: { perXg: 10, from: 0.045, most: 0.9 },
 };
 
 /** The relative likelihood of a move from one zone to another; `forward` shifts how far up the pitch it looks. */

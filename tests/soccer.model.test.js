@@ -60,7 +60,7 @@ test('the grid: 12 by 8 zones over the pitch, three lanes, and a move model for 
   );
   assert.equal(moveWeight(mid, mid), 0, 'a move goes somewhere');
   assert.equal(moveWeight(mid, zoneAt(5, 50)), 0, `no further back than ${MOVE.back} zone`);
-  assert.equal(shootShare(0.01), 0);
+  assert.equal(shootShare(0.004), 0, 'nobody shoots from his own half');
   assert.ok(shootShare(0.3) > 0.8 && shootShare(0.9) <= MOVE.shoot.most);
 });
 

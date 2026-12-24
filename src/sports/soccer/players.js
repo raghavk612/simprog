@@ -68,11 +68,17 @@ const NEAR = {
   'CM|ST': 0.72,
 };
 export const FIT = { near: NEAR, far: 0.62, keeper: 0.34 };
-export function fit(pos, role) {
+const POSITIONS = Object.keys(ROLE_WEIGHTS);
+function fitOf(pos, role) {
   if (pos === role) return 1;
   if (pos === 'GK' || role === 'GK') return FIT.keeper;
   return NEAR[pos < role ? `${pos}|${role}` : `${role}|${pos}`] ?? FIT.far;
 }
+/* The same numbers as a table by position and role (looked up thousands of times a match). */
+const FIT_TABLE = Object.fromEntries(
+  POSITIONS.map(pos => [pos, Object.fromEntries(POSITIONS.map(role => [role, fitOf(pos, role)]))]),
+);
+export const fit = (pos, role) => FIT_TABLE[pos][role];
 
 /* What energy and morale do to a rating: a spent player (energy 0) plays at 72% of himself, a rested one at 100%;
    morale moves it 3% either way of the middle. */
@@ -108,14 +114,22 @@ export function assign(players, formation, pool) {
   const { slots } = TACTICS.formation[formation],
     used = Math.min(slots.length, pool.length),
     out = slots.map(() => null),
-    options = [];
-  for (let s = 0; s < used; s++) for (const i of pool) options.push([rated(players[i], slots[s].role), s, i]);
-  options.sort((a, b) => b[0] - a[0] || a[1] - b[1] || a[2] - b[2]);
-  const taken = new Set();
-  for (const [, s, i] of options) {
-    if (out[s] !== null || taken.has(i)) continue;
-    out[s] = i;
-    taken.add(i);
+    scores = [];
+  for (let s = 0; s < used; s++) for (const i of pool) scores.push(rated(players[i], slots[s].role));
+  const taken = pool.map(() => false);
+  for (let round = 0; round < used; round++) {
+    let best = -1,
+      at = -1;
+    for (let s = 0; s < used; s++) {
+      if (out[s] !== null) continue;
+      for (let k = 0; k < pool.length; k++) {
+        const score = scores[s * pool.length + k];
+        if (!taken[k] && score > best) [best, at] = [score, s * pool.length + k];
+      }
+    }
+    const k = at % pool.length;
+    out[(at - k) / pool.length] = pool[k];
+    taken[k] = true;
   }
   return out;
 }

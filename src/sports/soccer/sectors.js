@@ -31,23 +31,34 @@ export function laneShares(y) {
   return raw.map(value => value / total);
 }
 
-function sums(slots, ratingAt) {
+/* Every formation's slots with what each gives: worked out once from the two tables above. */
+const SHAPES = Object.fromEntries(
+  Object.entries(TACTICS.formation).map(([key, { slots }]) => [
+    key,
+    slots.map(slot => ({ ...SECTOR[slot.role], lanes: laneShares(slot.y), keeper: slot.role === 'GK' })),
+  ]),
+);
+function sums(shape, ratings) {
   const out = { mid: 0, att: [0, 0, 0], def: [0, 0, 0] };
-  slots.forEach((slot, s) => {
-    const rating = ratingAt(s);
-    if (!rating) return;
-    const part = SECTOR[slot.role],
-      lanes = laneShares(slot.y);
+  for (let s = 0; s < shape.length; s++) {
+    const rating = ratings[s];
+    if (!rating) continue;
+    const part = shape[s];
     out.mid += rating * part.mid;
     for (let lane = 0; lane < 3; lane++) {
-      out.att[lane] += rating * part.att * lanes[lane];
-      out.def[lane] += rating * part.def * lanes[lane];
+      out.att[lane] += rating * part.att * part.lanes[lane];
+      out.def[lane] += rating * part.def * part.lanes[lane];
     }
-  });
+  }
   return out;
 }
 /** What eleven players rated 1 make in a 4-4-2: the measure every sector is read against. */
-export const PAR = Object.freeze(sums(TACTICS.formation.f442.slots, () => 1));
+export const PAR = Object.freeze(
+  sums(
+    SHAPES.f442,
+    SHAPES.f442.map(() => 1),
+  ),
+);
 
 /** The tactics' multipliers on a team's own sectors: { att, mid, def: [left, centre, right] }. */
 export function sectorFx(tactics) {
@@ -69,16 +80,25 @@ export function sectorFx(tactics) {
  * right being the team's own. `slots` are the eleven as indexes into `players` (null: nobody there).
  */
 export function sectorsOf(players, slots, tactics) {
-  const shape = TACTICS.formation[tactics.formation].slots,
-    now = shape.map((slot, s) => (slots[s] === null ? 0 : ratedNow(players[slots[s]], slot.role))),
-    raw = sums(shape, s => now[s]),
-    team =
-      (now.reduce((sum, rating, s) => sum + (shape[s].role === 'GK' ? 0 : rating), 0) / OUTFIELD) *
-      (1 - SHAPE),
+  const roles = TACTICS.formation[tactics.formation].slots,
+    shape = SHAPES[tactics.formation],
+    now = roles.map((slot, s) => (slots[s] === null ? 0 : ratedNow(players[slots[s]], slot.role))),
+    raw = sums(shape, now),
+    outfield = now.reduce((sum, rating, s) => sum + (shape[s].keeper ? 0 : rating), 0),
+    team = (outfield / OUTFIELD) * (1 - SHAPE),
     fx = sectorFx(tactics);
   return {
     mid: (team + (raw.mid / PAR.mid) * SHAPE) * fx.mid,
     att: raw.att.map((value, lane) => (team + (value / PAR.att[lane]) * SHAPE) * fx.att),
     def: raw.def.map((value, lane) => (team + (value / PAR.def[lane]) * SHAPE) * fx.def[lane]),
   };
+}
+
+/* One sector against another: (a^power − d^power) / (a^power + d^power), between −1 (nothing against something)
+   and 1; 80 against 70 is 0.2. The power is Hattrick's for its own ratings. */
+export const EDGE_POWER = 3;
+export function edge(a, d, power = EDGE_POWER) {
+  const x = a ** power,
+    y = d ** power;
+  return x + y > 0 ? (x - y) / (x + y) : 0;
 }
