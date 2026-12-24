@@ -63,7 +63,7 @@ export const PAR = Object.freeze(
 /** The tactics' multipliers on a team's own sectors: { att, mid, def: [left, centre, right] }. */
 export function sectorFx(tactics) {
   const width = TACTICS.width[tactics.width];
-  let att = 1,
+  let att = TACTICS.line[tactics.line].att,
     mid = TACTICS.line[tactics.line].mid,
     def = 1;
   for (const key of tactics.tweaks) {

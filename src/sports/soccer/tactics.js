@@ -68,14 +68,15 @@ export const TACTICS = {
     mid: { ownHalf: 0, behind: 0, shot: 0, drain: 1 },
     high: { ownHalf: -0.06, behind: 0.05, shot: 0.12, drain: 1.2 },
   },
-  /* The defensive line. `mid` multiplies the team's own midfield (a high line squeezes the pitch), `box` is added
-     to the opponent's moves into the last sixth of the pitch, `offside` multiplies the share of its failed balls
-     over the top that are flagged, `behind` is the shot bonus when one gets through, and `shot` goes on every
-     other shot the opponent takes (a deep line puts bodies in the way). */
+  /* The defensive line. `mid` multiplies the team's own midfield (a high line squeezes the pitch), `att` its attack
+     (a deep block has fewer men forward when it wins the ball, so sitting in costs goals as well as saving them),
+     `box` is added to the opponent's moves into the last sixth of the pitch, `offside` multiplies the share of its
+     failed balls over the top that are flagged, `behind` is the shot bonus when one gets through, and `shot` goes
+     on every other shot the opponent takes (a deep line puts bodies in the way). */
   line: {
-    low: { mid: 0.95, box: -0.04, offside: 0.5, behind: 0.04, shot: -0.08 },
-    mid: { mid: 1, box: 0, offside: 1, behind: 0.1, shot: 0 },
-    high: { mid: 1.05, box: 0.015, offside: 1.8, behind: 0.24, shot: 0 },
+    low: { mid: 0.95, att: 0.92, box: -0.04, offside: 0.5, behind: 0.04, shot: -0.08 },
+    mid: { mid: 1, att: 1, box: 0, offside: 1, behind: 0.1, shot: 0 },
+    high: { mid: 1.05, att: 1, box: 0.015, offside: 1.8, behind: 0.24, shot: 0 },
   },
   /* Tempo: the seconds one of the team's attacks takes (so how many attacks a match has), how far forward each
      pass looks (`forward`, in zones), what the hurry does to a pass (`pass`) and to the legs (`drain`). */
@@ -102,7 +103,7 @@ export const TACTICS = {
     wings: { lanes: { left: 1.7, center: 0.4, right: 1.7 } },
     shootOnSight: { shoot: 0.12 },
     timeWasting: { seconds: 1.3 },
-    hardTackling: { win: -0.025, foul: 1.7, card: 1.4 },
+    hardTackling: { win: -0.015, foul: 2, card: 1.4 },
   },
   /* Who makes the substitutions: `auto` lets the staff bring on fresh legs for tired ones at stoppages. */
   subs: { auto: {}, manual: {} },

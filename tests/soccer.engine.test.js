@@ -593,8 +593,9 @@ test('a cautioned player leaves the field (NFHS 3-3-1): replaced at once, back n
   }
   assert.ok(count.cautions >= 40 && count.manual >= 15, JSON.stringify(count));
   // with nobody on the bench, the team plays short until its next stoppage, and he comes back then
-  let short = 0;
-  for (let seed = 1; seed <= 200 && short < 3; seed++) {
+  let short = 0,
+    backs = 0;
+  for (let seed = 1; seed <= 200 && (short < 3 || backs < 2); seed++) {
     const t = teams(seed),
       m = S.createMatch({
         home: { ...t.home, players: t.home.players.slice(0, 11) },
@@ -612,19 +613,25 @@ test('a cautioned player leaves the field (NFHS 3-3-1): replaced at once, back n
     const events = S.simTo(m, (x, e) => e.kind === 'sub' || x.lineup.home.slots.includes(index));
     const back = events.at(-1);
     if (m.over && back.kind !== 'sub') continue;
+    // back at the next stoppage: into the empty place, or, when that stoppage is a team-mate's caution, into his
     assert.deepEqual(
-      [back.kind, back.side, back.players],
-      ['sub', 'home', [card.players[0]]],
+      [back.kind, back.side, back.players[0]],
+      ['sub', 'home', card.players[0]],
       `seed ${seed}`,
     );
-    assert.match(back.text.key, /^soccer\.pbp\.sub\.back\.\d$/);
+    if (back.forced) assert.equal(events.at(-2).kind, 'card', `seed ${seed}: a team-mate's caution`);
+    else {
+      assert.equal(back.players.length, 1, `seed ${seed}: nobody goes off`);
+      assert.match(back.text.key, /^soccer\.pbp\.sub\.back\.\d$/);
+      backs++;
+    }
     assert.ok(
       events.slice(0, -1).some(e => PLAY.includes(e.kind) || e.kind === 'kickoff'),
       'not before the ball has been in play',
     );
-    assert.equal(onPitch(m, 'home').length, 11 - m.reds.home);
+    assert.equal(onPitch(m, 'home').length, (back.forced ? 10 : 11) - m.reds.home);
   }
-  assert.ok(short >= 3, `${short} teams played short`);
+  assert.ok(short >= 3 && backs >= 2, `${short} teams played short, ${backs} filled the place`);
 });
 
 test('a second caution or a straight red: off, not replaced, and the ten close up', () => {

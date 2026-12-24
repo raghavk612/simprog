@@ -183,7 +183,34 @@ test('the line: high catches 3.4 offside a match (mid 2.4, low 1.5) and holds mo
     const c = castWith(null, { line: key });
     near(arrive(c, ...box) - arrive(plain, ...box), TACTICS.line[key].box, `${key}: into the area`);
     near(c.def.sectors.mid / plain.def.sectors.mid, TACTICS.line[key].mid, `${key}: the midfield`);
+    near(c.def.sectors.att[1] / plain.def.sectors.att[1], TACTICS.line[key].att, `${key}: the attack`);
   }
+});
+
+test('a low block is a trade-off: it concedes less but scores less, and stacking every defensive choice wins little', t => {
+  const games = 1000,
+    plain = measure({}, games),
+    low = measure({ line: 'low' }, games),
+    stack = measure({ line: 'low', pressing: 'low', width: 'narrow', tweaks: ['hardTackling'] }, games),
+    gd = x => x.goalsFor - x.goalsAgainst,
+    line = x => `${x.goalsFor.toFixed(2)}–${x.goalsAgainst.toFixed(2)}`;
+  t.diagnostic(
+    `goals against the AI: plain ${line(plain)}, low line ${line(low)}, every defensive choice ${line(stack)}`,
+  );
+  assert.ok(low.goalsAgainst < plain.goalsAgainst - 0.1, 'a low line concedes less');
+  assert.ok(
+    low.goalsFor < plain.goalsFor - 0.05,
+    'and scores less: fewer men are forward when it wins the ball',
+  );
+  // over 1,000 matches a goal difference varies by about 0.06 by chance alone
+  assert.ok(
+    gd(low) < gd(plain) + 0.2,
+    `a low line is no free win: ${gd(low).toFixed(2)} against ${gd(plain).toFixed(2)}`,
+  );
+  assert.ok(
+    gd(stack) < gd(plain) + 0.3,
+    `nor is every defensive choice at once: ${gd(stack).toFixed(2)} against ${gd(plain).toFixed(2)}`,
+  );
 });
 
 test('tempo: an attack takes 39 s slow, 32 s normal, 26 s fast; slow completes 80% of its passes, fast 71%, and fast tires', t => {
