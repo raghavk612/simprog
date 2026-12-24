@@ -51,7 +51,8 @@ register('football', { ready: true, pages: { game }, match: { start, finish, tea
 
 ## The decisions, and how each is weighed
 
-The game stops for the coach three times (`decisions.js` `decisionAt`):
+The game stops for the coach three times (`decisions.js` `decisionAt`). A fourth down or a defensive call is not asked
+at 0:00 of the second or fourth quarter: the whistle comes there before any snap, so the call would never be played.
 
 | When                                  | Choices                                              | How a choice is weighed                                                                                                                                                                                                                                                                                                                                  |
 | ------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

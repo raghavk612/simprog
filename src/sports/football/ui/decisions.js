@@ -39,13 +39,18 @@ const tenth = n => Math.round(n * 10) / 10;
 /** The home team's win probability as `side` sees it. */
 export const forSide = (wpHome, side) => (side === 'home' ? wpHome : 1 - wpHome);
 const scrimmagePlays = (m, drive) => m.events.some(e => e.drive === drive && e.down > 0);
+const HALF = RULES.periods / 2;
+// The clock has run out at the end of the half or of regulation: the whistle comes before any snap (engine.js step),
+// so a call made now would never be played. (At 0:00 of the first or third quarter the snap comes after the break.)
+const noSnapLeft = m =>
+  !m.ot && m.clock.sec <= 0 && (m.clock.period === HALF || m.clock.period >= RULES.periods);
 
 /** The decision `side`'s coach has before the next snap, or null. */
 export function decisionAt(m, side) {
   if (m.over || !m.ball) return null;
   if (m.phase === 'try')
     return m.ball.side === side ? { kind: 'try', key: `try:${m.drive}:${m.events.length}` } : null;
-  if (m.phase !== 'scrimmage') return null;
+  if (m.phase !== 'scrimmage' || noSnapLeft(m)) return null;
   if (m.ball.side === side)
     return m.ball.down === RULES.downs
       ? { kind: 'fourth', key: `fourth:${m.drive}:${m.stats.team[side].plays}` }

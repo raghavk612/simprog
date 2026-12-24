@@ -65,6 +65,29 @@ test('a decision is asked for on the Kangs’ fourth down, their try and the fir
   if (m.phase === 'scrimmage' && m.ball.side === 'away' && m.drive === d.drive)
     assert.equal(decisionAt(m, 'home'), null, 'once per drive: not again on second down');
 });
+test('no fourth-down or defensive call is asked at 0:00 of the half or of regulation: the whistle comes before any snap', () => {
+  for (const period of [2, F.RULES.periods]) {
+    const m = fourth({ yardLine: 65, toGo: 2 });
+    m.clock.sec = 0;
+    m.clock.period = period;
+    assert.equal(decisionAt(m, 'home'), null, `fourth down at 0:00 of period ${period}`);
+    F.placeBall(m, { side: 'away', yardLine: 30, period, sec: 0 });
+    assert.equal(decisionAt(m, 'home'), null, `the opponent's drive at 0:00 of period ${period}`);
+  }
+  const q1 = fourth({ yardLine: 65, toGo: 2 });
+  Object.assign(q1.clock, { period: 1, sec: 0 });
+  assert.equal(
+    decisionAt(q1, 'home')?.kind,
+    'fourth',
+    'at 0:00 of the first quarter the snap comes after the break',
+  );
+  const ot = match(4);
+  ot.clock = { period: 4, sec: 0, running: false };
+  F.simTo(ot, (_, e) => e.kind === 'period');
+  assert.ok(ot.ot && ot.clock.sec === 0, 'overtime is untimed');
+  F.placeBall(ot, { side: ot.ot.order[0], yardLine: 80, down: 4, toGo: 5 });
+  assert.equal(decisionAt(ot, ot.ot.order[0])?.kind, 'fourth', 'overtime asks with the clock at 0');
+});
 test('each decision has a key of its own, so one answered is not asked again and the next one is', () => {
   const m = match(8),
     keys = new Set();
