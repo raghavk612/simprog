@@ -4,6 +4,7 @@
 // added by pages.js, which needs the page. docs/multisport/foundation.md says how a sport plugs in.
 import { register } from './index.js';
 import * as football from './football/season.js';
+import { screens as footballScreens } from './football/screens.js';
 
 register('football', {
   ready: true,
@@ -11,7 +12,9 @@ register('football', {
   validSave: football.validSave,
   match: football.match,
   positions: football.positions,
-  stats: football.stats,
   bracket: football.bracket,
   reportCard: football.reportCard,
+  // what the shared coaching screens read (docs/multisport/screens.md)
+  ...footballScreens,
+  stats: { ...football.stats, ...footballScreens.stats },
 });

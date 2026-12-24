@@ -16,6 +16,8 @@ import { tv } from '../../narrative.js';
 import { tierOf, weekTrend } from '../../tiers.js';
 import { esc, html } from '../html.js';
 import { tierName, trendMark, trendWords } from './tier.js';
+import { otherSport } from '../../sports/screens.js';
+import { positionName, sportCardStatsHtml } from './sportProfile.js';
 
 const PORTRAIT_PX = { big: 144, small: 104, mini: 64 }; // the portrait's drawn size; card.css fits it to the card
 const STATS = ['ppg', 'rpg', 'apg'];
@@ -62,17 +64,20 @@ export function playerCardHtml(
     lit = false,
   },
 ) {
-  const r = E.ratings(p),
+  // another sport's card says his position in full where basketball's has an archetype, and its figures are the
+  // sport's own counted totals (views/sportProfile.js)
+  const sport = otherSport(state),
+    r = E.ratings(p),
     id = esc(p.id),
     pos = tv(E.bio(p).position),
-    arch = tv(r.archetype),
+    arch = sport ? positionName(sport, p) : tv(r.archetype),
     last = lastName(p.name),
     first = nameWords(p.name).slice(0, -1).join(' '),
     captain = state?.captain === p.id,
     out = !E.eligible(p),
     warnId = out ? `pc-warn-${++warnings}` : '',
     described = [warnId, describedBy].filter(Boolean).join(' '),
-    line = stats ? E.statLine(state, p) : null,
+    line = stats && !sport ? E.statLine(state, p) : null,
     tier = tierOf(r.ovr),
     trend = weekTrend(p),
     moved = trendWords(trend),
@@ -106,7 +111,9 @@ export function playerCardHtml(
             ${
               line
                 ? `<span class="pc-stats">${STATS.map(k => `<span><b>${stat(line[k])}</b><i>${t(`stat.${k}`)}</i></span>`).join('')}</span>`
-                : ''
+                : stats && sport
+                  ? sportCardStatsHtml(sport, p)
+                  : ''
             }
             ${out ? `<span class="pc-warn" id="${warnId}">${WARN_ICON}<span>${esc(outWord(p))}</span></span>` : ''}
             <span class="pc-who"><span class="pc-first">${esc(first)}</span><b class="pc-tier">${esc(tierName(tier))}</b>${arrow}</span><b class="pc-last">${esc(last)}</b>

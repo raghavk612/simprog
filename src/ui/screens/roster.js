@@ -26,6 +26,9 @@ import { lastName } from '../views/playerCard.js';
 import { profileHtml, arcWords, NAME_MAX } from '../views/profile.js';
 import { tierChipHtml, trendHtml, rateClass } from '../views/tier.js';
 import { weekTrend } from '../../tiers.js';
+import { otherSport, nameKey } from '../../sports/screens.js';
+import { depthChartHtml, chartOrder } from '../views/depthChart.js';
+import { statsTableHtml } from '../views/sportStats.js';
 import {
   MOTION_MS,
   afterMotion,
@@ -160,7 +163,51 @@ function statsTools() {
     </div>
     ${issuesNotice()}`;
 }
+// Another sport's Roster (src/sports/screens.js): its depth chart (views/depthChart.js), or with Full stats its own
+// stat sheet (views/sportStats.js). Nothing is dragged: a player's button opens his profile, and "Set my best depth
+// chart" asks the sport to draw the chart again.
+function sportRoster(sport) {
+  if (!rosterFull)
+    return html`
+      ${header(t('nav.roster'), t('sportScreens.rosterLead'))}
+      ${depthChartHtml(state, sport, { avatar })}`;
+  const spots = t('sportScreens.spots', {
+    n: formatNumber(state.players.length),
+    max: formatNumber(E.rosterMax(state)),
+  });
+  return html`
+    ${header(t('nav.roster'), t('sportScreens.statsLead'))}
+    <div class="toolbar">
+      <span>${pill(spots)}</span><span class="toolbar-go">${btn(t(nameKey(sport, 'chart', 'back')), 'roster-full', 'secondary')}</span>
+    </div>
+    ${statsTableHtml(state, sport, {
+      avatar,
+      captain: capBadge,
+      sort: sorts.stats,
+      team: tu('rv.team', { team: esc(teamLabel()) }),
+      record: tu('sportScreens.record', {
+        w: formatNumber(state.wins),
+        l: formatNumber(state.losses),
+        t: formatNumber(state.ties || 0),
+        c: Math.round(state.chemistry),
+      }),
+    })}
+    <p class="footnote">${t('sportScreens.statsNote')}</p>
+    <p class="footnote">${t('captain.note')}</p>`;
+}
+// "Set my best depth chart" (actions.js runs it as a season action): the sport draws the chart again from who may play
+// now; when that changes nothing it says so and the chart shakes.
+export function setBestChart(sport) {
+  if (!sport.roster.setBest(state)) {
+    notify(t(nameKey(sport, 'chart', 'stands')));
+    playOnce(app.querySelector('.dc-units-grid'), 'shake');
+    return false;
+  }
+  notify(t(nameKey(sport, 'chart', 'set')), { type: 'success' });
+}
 export function roster() {
+  const sport = otherSport(state);
+  if (sport) return sportRoster(sport);
   if (!rosterFull)
     return html`
       ${header(t('nav.roster'), t('hb.r.lead'))}
@@ -238,6 +285,7 @@ export function toggleFullRoster() {
 }
 // The captain button in the toolbar: Full stats on that player's card, with the focus on Name captain.
 export function showCaptain(id) {
+  if (otherSport(state)) return profile(id); // another sport's captain is named from his profile
   rosterFull = true;
   ui.rosterPick = null;
   rosterSel = id;
@@ -265,6 +313,7 @@ export function cycleRoster(step) {
 export function onRosterKey(e) {
   if (document.body.dataset.view !== 'roster' || modal.open || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest?.('input,select,textarea')) return;
+  if (otherSport(state)) return; // another sport's chart has no pick to drop and no card to step through
   if (!rosterFull) {
     if (e.key === 'Escape' && !e.defaultPrevented && cancelPick()) e.preventDefault();
     return;
@@ -423,7 +472,7 @@ function sweep({ ids, laps }) {
 // shell.js render() calls this after every draw, with whether the Roster is the page. A swap's own sweep waits for its
 // flights (seat holds it); every other change to the five sweeps at once.
 export function courtShine(onRoster) {
-  if (!onRoster) {
+  if (!onRoster || otherSport(state)) {
     shine = null;
     return;
   }
@@ -470,9 +519,14 @@ let turn = null; // the flip that is turning now (its tween)
 let swipeFrom = null; // where a press on the hero began
 
 const profileEl = () => (modal.open ? modal.querySelector('.pf') : null);
+// The order profiles flip in: the court's (its five, then the bench), or another sport's own (down its depth chart).
+function profileOrder() {
+  const sport = otherSport(state);
+  return sport ? chartOrder(state, sport) : flipOrder(state);
+}
 function profileMarkup() {
   const p = state?.players.find(x => x.id === profileId),
-    order = p ? flipOrder(state) : [];
+    order = p ? profileOrder() : [];
   return p ? profileHtml(p, { state, avatar }, { index: order.indexOf(p.id), total: order.length }) : '';
 }
 export function profile(id) {
@@ -540,7 +594,7 @@ function landTurn() {
 // waits for the one before, which lands at once. Under reduced motion the new profile simply shows.
 export function profileStep(step) {
   const pf = profileEl(),
-    order = pf ? flipOrder(state) : [];
+    order = pf ? profileOrder() : [];
   if (order.length < 2) return;
   landTurn();
   const dir = step < 0 ? -1 : 1,

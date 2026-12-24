@@ -67,7 +67,8 @@ const SPORT_ROSTERS = new Map();
 export function setSportRoster(sport, { rosterMax, minPlayers }) {
   SPORT_ROSTERS.set(sport, Object.freeze({ rosterMax, minPlayers }));
 }
-const sportRoster = s => (s?.sport && s.sport !== 'basketball' ? SPORT_ROSTERS.get(s.sport) : undefined);
+const otherSport = s => !!s?.sport && s.sport !== 'basketball';
+const sportRoster = s => (otherSport(s) ? SPORT_ROSTERS.get(s.sport) : undefined);
 export const rosterMax = s => sportRoster(s)?.rosterMax ?? ROSTER_MAX;
 export const rosterMin = s => sportRoster(s)?.minPlayers ?? MIN_PLAYERS;
 /* What release says at the team's minimum, in words en.errors translates. */
@@ -139,27 +140,32 @@ export const planGpa = (s, type) => {
   return gpa < 0 ? gpa * seasonScale(s) : gpa;
 };
 /* Fewer than five players who may play: { eligible, need, gpa, injured, tired } (how many are out, by the first reason
-   that applies), or null when a five can start. */
+   that applies), or null when a five can start. Another sport's save counts to its own minimum (rosterMin: football's
+   eleven), as its season layer does at kickoff (src/sports/season.js shortRoster). */
 export function shortRoster(s) {
   const out = s.players.filter(p => !eligible(p)),
-    n = s.players.length - out.length;
-  if (n >= MIN_PLAYERS) return null;
+    n = s.players.length - out.length,
+    need = rosterMin(s);
+  if (n >= need) return null;
   const gpa = out.filter(p => p.gpa < GPA_LINE).length,
     injured = out.filter(p => p.gpa >= GPA_LINE && p.injury > 0).length;
-  return { eligible: n, need: MIN_PLAYERS, gpa, injured, tired: out.length - gpa - injured };
+  return { eligible: n, need, gpa, injured, tired: out.length - gpa - injured };
 }
 /* The grade watch: each player's GPA projected over the games left, at the faster of the game's cost (for the rotation)
    and what he lost last week (drills included). `near` are the players still eligible who would miss a game within
    GRADES.watch games, `out` those under the line now, and `forfeitIn` is how many games from now fewer than five
    would be academically eligible (0: this week's game; null: not this season at this pace). `level` is 'forfeit'
-   (this week), 'danger' (a forfeit within the watch), 'watch' (someone near or under the line) or null. */
+   (this week), 'danger' (a forfeit within the watch), 'watch' (someone near or under the line) or null. Another sport's
+   save counts to its own minimum (rosterMin), and its rotation is its starters (it keeps no minutes). */
 export function gradeWatch(s) {
   const left = s.finished ? 0 : Math.max(0, s.schedule.length - s.week),
-    base = gameGpaCost(s);
+    base = gameGpaCost(s),
+    need = rosterMin(s),
+    plays = p => p.minutes > 0 || (otherSport(s) && p.starter);
   const rows = s.players.map(p => {
     const g = p.grades,
       lastWeek = g?.length >= 2 ? g.at(-2) - g.at(-1) : 0,
-      rate = Math.max(p.minutes > 0 ? base : 0, lastWeek),
+      rate = Math.max(plays(p) ? base : 0, lastWeek),
       room = p.gpa - GPA_LINE,
       // the first game ahead (0: this week's) he would be under the line for
       misses = room < 0 ? 0 : rate > 0 ? Math.floor(room / rate + 1e-9) + 1 : Infinity;
@@ -171,10 +177,10 @@ export function gradeWatch(s) {
     able = rows.length;
   for (let j = 0; j < left && forfeitIn === null; j++) {
     able = rows.filter(r => r.misses > j).length;
-    if (able < MIN_PLAYERS) forfeitIn = j;
+    if (able < need) forfeitIn = j;
   }
   const level =
-    !left || rows.length < MIN_PLAYERS
+    !left || rows.length < need
       ? null
       : forfeitIn === 0
         ? 'forfeit'
@@ -221,6 +227,8 @@ export function perGame(p) {
 }
 export function leaders(s, min = 1) {
   const pool = s.players.filter(p => (p.games || 0) >= min);
+  // another sport has no estimated lines (they are built from basketball's ratings): nobody leads before a game
+  if (!pool.length && otherSport(s)) return { ppg: null, apg: null, rpg: null, bpg: null, spg: null };
   if (!pool.length && s.players.length) {
     const L = estimateLines(s);
     const top = k => {
@@ -782,6 +790,10 @@ export function oppRoster(s, name) {
 }
 /* How strong an opponent plays: a school keeps the same standing from season to season (a fixed spread of about ±4.5 around 72), unless Lake Washington's real result against it is already published, in which case that result sets it (a 10-point real loss makes the opponent about 3 points stronger, capped at ±6). The last four games, the elimination run, are TUNING.runEdge (2) points tougher. */
 export function opponentRating(s, g = s.schedule[s.week], week = s.week) {
+  // another sport's generated playoff row has no real result: it plays at the standing it was drawn by, with the run's
+  // edge (src/sports/season.js playoffGames, ratingOf)
+  if (otherSport(s) && Number.isFinite(g.standing))
+    return Math.round((g.standing + (week >= seasonPlan(s).cut ? TUNING.runEdge : 0)) * 10) / 10;
   const real = Number.isInteger(g.points) && Number.isInteger(g.against),
     spread = real ? cap((g.against - g.points) * 0.3, -6, 6) : ((hashStr(g.opponent) % 11) - 5) * 0.9;
   return Math.round((72 + spread + (week >= seasonPlan(s).cut ? TUNING.runEdge : 0)) * 10) / 10;
@@ -2679,7 +2691,15 @@ export function bio(p) {
     assigned: !listed || !hasHeight,
   };
 }
+/* Another sport's player (he carries the `pos` and `attrs` his season layer gave him: src/sports) is rated by that
+   sport: his overall is his saved rating, every one of basketball's five ratings reads as it, and his archetype is his
+   position. The sport's own attributes are its pages' to show (src/sports/screens.js). */
+const sportRatings = p => {
+  const ovr = Math.round(p.skill);
+  return { ovr, ins: ovr, mid: ovr, tpt: ovr, perd: ovr, insd: ovr, archetype: p.pos, attrs: [] };
+};
 export function ratings(p) {
+  if (p.pos && p.attrs) return sportRatings(p);
   const h = hashStr((p.originalName || p.name) + '#' + p.number),
     pos = bio(p).position,
     sk = p.skill;
@@ -2713,6 +2733,15 @@ export function ratings(p) {
 }
 // Estimated per-game line built from the team's points per game split by role and ratings: this season's final scores when any exist, else the previous season's average (refPpg), else 55.
 export function estimateLines(s) {
+  // another sport has no such estimate (it is split by basketball's positions and ratings): its lines are empty until
+  // games are played, never a number that was not counted
+  if (otherSport(s))
+    return Object.fromEntries(
+      s.players.map(p => [
+        p.id,
+        { gp: 0, ppg: 0, rpg: 0, apg: 0, spg: 0, bpg: 0, fgp: null, tpp: null, est: true },
+      ]),
+    );
   const games = s.schedule || [],
     real = games.filter(g => Number.isInteger(g.points));
   const teamPpg = real.length

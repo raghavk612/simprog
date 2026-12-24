@@ -14,6 +14,8 @@ import { tierOf, weekTrend } from '../../tiers.js';
 import { esc, html } from '../html.js';
 import { tierChipHtml, trendHtml, rateClass } from './tier.js';
 import { LOW_ENERGY } from '../lessons.js'; // under this, a player's injury risk is elevated
+import { otherSport } from '../../sports/screens.js';
+import { sportChipsHtml, sportRatingsHtml, sportFiguresHtml } from './sportProfile.js';
 
 export const HEX_AXES = ['ins', 'mid', 'tpt', 'perd', 'insd', 'energy'];
 export const NAME_MAX = 36; // a player's name, in characters (the engine's limit for a walk-on's too)
@@ -261,7 +263,9 @@ export function profileHtml(p, { state, avatar }, { index, total }) {
   const r = E.ratings(p),
     figures = profileFigures(state, p),
     captain = state.captain === p.id,
-    locked = !!state.match;
+    locked = !!state.match,
+    // another sport's position, attributes and figures are its own (views/sportProfile.js); the rest is shared
+    sport = otherSport(state);
   return html`
     <article class="pf">
       <header class="pf-bar">${titleHtml(p)}${countHtml(p, index, total)}</header>
@@ -270,8 +274,8 @@ export function profileHtml(p, { state, avatar }, { index, total }) {
         <div class="pf-flip">
           ${heroHtml(p, r.ovr, avatar)}
           <div class="pf-body">
-            <div class="pf-id">${nameHtml(p, locked)}${chipsHtml(p, r, captain)}</div>
-            ${ratingsHtml(state, p)}${figuresHtml(figures)}${arcHtml(p)}${vitalsHtml(p, figures.risk)}
+            <div class="pf-id">${nameHtml(p, locked)}${sport ? sportChipsHtml(sport, p, captain) : chipsHtml(p, r, captain)}</div>
+            ${sport ? sportRatingsHtml(sport, p) + sportFiguresHtml(sport, p) : ratingsHtml(state, p) + figuresHtml(figures)}${arcHtml(p)}${vitalsHtml(p, figures.risk)}
             ${actionsHtml(p, captain, locked)}
           </div>
         </div>

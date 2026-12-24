@@ -19,18 +19,31 @@ import { MOTION_MS, afterMotion, countTo, playOnce, reducedMotion, tween } from 
 import { staffHtml } from '../views/staff.js';
 import { staffSceneHtml } from '../views/staffScene.js';
 import { tryoutsHtml, tryoutCards, tryoutCardHtml } from '../views/tryouts.js';
+import { hiddenPages, nameKey, sportEntry } from '../../sports/screens.js';
 
 // Tryouts: the scouting board (views/tryouts.js). Scout and Sign are secondary plates: the page's one primary action is
 // top right (leaving the break, or the week's next step). The plate at the top says what the team needs; each tile
 // shows the tryout's card with his OVR on the roster's scale and how he compares with the starter he would have to
 // beat (shopFit.js), so "would he start?" is answered here.
 const CREST = `<img src="${LOGO_WHITE}" alt="" decoding="async">`;
+// A page the sport being played does not have (src/sports/screens.js hiddenPages: football has no skill tree and no
+// jerseys): its header, which has the way back and the docked way forward, and the reason in the sport's own words
+// (<names>.hidden.<reason>). No hub or break leads here.
+export const hiddenPage = (route, reason) => html`
+  ${header(t(`nav.${route}`))}
+  <section class="sp-none"><h2>${t('sportScreens.notHere')}</h2><p>${t(nameKey(sportEntry(state), 'hidden', reason))}</p></section>`;
 export function recruit() {
-  const full = state.players.length >= E.rosterMax(state);
+  const full = state.players.length >= E.rosterMax(state),
+    max = E.rosterMax(state),
+    // basketball's line names its fifteen; another sport's roster has its own most
+    spots =
+      max === E.ROSTER_MAX
+        ? t('roster.spots', { n: state.players.length })
+        : t('sportScreens.spots', { n: formatNumber(state.players.length), max: formatNumber(max) });
   return html`
     ${header(t('nav.recruit'), t('recruit.intro'))}
     <div class="toolbar">
-      ${pill(t('roster.spots', { n: state.players.length }))}${full ? `<span class="toolbar-note">${t('recruit.full')}</span>` : ''}
+      ${pill(spots)}${full ? `<span class="toolbar-note">${t('recruit.full')}</span>` : ''}
     </div>
     ${tryoutsHtml(state, { blocked: shopBlocked(), avatar, crest: CREST })}`;
 }
@@ -124,6 +137,8 @@ export function setGearFilter(f) {
 }
 // The skill tree: unlock new moves with tokens (the tree itself is drawn by skillsView.js, and laid out by skills.css).
 export function skillsView() {
+  const hidden = hiddenPages(state).skills;
+  if (hidden) return hiddenPage('skills', hidden);
   return `${header(t('nav.skills'))}${skillTreeCard(state)}`;
 }
 // A phone held upright has no room for the detail panel, so a move's detail opens as a bottom sheet; a phone on its

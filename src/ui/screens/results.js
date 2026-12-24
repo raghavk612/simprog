@@ -17,6 +17,8 @@ import { boxTable } from './game.js';
 import { readChart } from '../../charts.js';
 import { marginHtml, shotChartHtml } from '../views/charts.js';
 import { forfeitRecapHtml } from '../views/gradeWatch.js';
+import { otherSport } from '../../sports/screens.js';
+import { sportResultHtml } from '../views/sportResult.js';
 
 // The result's broadcast board: the player of the game (views/pog.js) beside "Keys to the game" (views/keys.js), the
 // two teams' totals for the whole game head to head. Either may be missing in an old result; `post-two` is both.
@@ -134,6 +136,21 @@ export function result(index) {
       ${forfeitRecapHtml(r)}
       ${recapList(recapFor(r, index))}
       <div class="modal-actions sticky">${btn(next, 'close', 'primary')}</div>`);
+    return;
+  }
+  // Another sport's game has no possessions, shot chart or basketball box score: its result is the score, its player
+  // of the game, the two teams' lines in its own stats and its key moments (views/sportResult.js).
+  const sport = otherSport(state);
+  if (sport) {
+    show(
+      sportResultHtml(r, sport, {
+        state,
+        avatar,
+        reason: reasonText(r),
+        recap: recapList(recapFor(r, index)),
+        next: btn(next, 'close', 'primary'),
+      }),
+    );
     return;
   }
   show(

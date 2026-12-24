@@ -9,6 +9,8 @@ import { standingsRank } from '../../recap.js';
 import { NAV, HUBS } from '../nav.js';
 import { esc, html } from '../html.js';
 import { panelHtml } from './panel.js';
+import { shownPages } from '../../sports/screens.js';
+import { sportArt } from './sportArt.js';
 
 const HOME = 'hub';
 const MOVES = BASIC_MOVES.length + Object.values(SKILL_TREE).flat().length; // every move there is to know
@@ -47,7 +49,9 @@ const LIVE = { roster: players, skills: moves, standings: place };
 
 // The first Shop page the break has not shown yet, in the break's order; null outside a break or once all were opened.
 const breakNext = (s, group, visited) =>
-  group === 'shop' && E.breakDue(s) ? (NAV.shop.find(v => !visited.includes(v)) ?? null) : null;
+  group === 'shop' && E.breakDue(s)
+    ? (shownPages(s, NAV.shop).find(v => !visited.includes(v)) ?? null)
+    : null;
 
 // A hub's pages, in the section's order: { view, line, next }. `visited` is the Shop pages opened during this break,
 // which only the screen knows. A group with no hub (This week, or an unknown one) has none. The lines are text, not
@@ -55,7 +59,8 @@ const breakNext = (s, group, visited) =>
 export function hubPages(s, group, { visited = [] } = {}) {
   if (!Object.hasOwn(HUBS, group)) return [];
   const next = breakNext(s, group, visited);
-  return NAV[group].map(view => ({
+  // the section's pages, without the ones the save's sport does not have (src/sports/screens.js: basketball has all)
+  return shownPages(s, NAV[group]).map(view => ({
     view,
     line: LIVE[view] ? LIVE[view](s) : t(`hub.line.${view}`),
     next: view === next,
@@ -76,6 +81,7 @@ export function sectionHubHtml(s, group, ctx = {}) {
     panelHtml({
       group,
       art: ['pages', pageArt(p.view)],
+      picture: sportArt(s, 'pages', pageArt(p.view)), // another sport's: none where the drawing is basketball's
       title: t(`nav.${p.view}`),
       line: p.line,
       icon: ctx.icons?.[group] ?? '',

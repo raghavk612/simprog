@@ -48,9 +48,11 @@ export const titleEm = title => {
 // above the title ("Next step"), and `way` the purple plate along its foot that says where it leads (its words are the
 // plate's own text, so the plate can end them in an ellipsis); only the screen's way forward has one, and its panel
 // carries gp-has-way. `icon` is the disc's SVG, `attrs` more attributes for the button and `cls` more classes.
+// `picture` is markup drawn in place of the drawing ('' for none: views/sportArt.js), where the save's sport has one.
 export function panelHtml({
   group,
   art,
+  picture = null,
   title,
   line,
   icon = '',
@@ -67,7 +69,7 @@ export function panelHtml({
     [tw, ww] = titleEm(title);
   return html`
     <button class="${classes}" ${go} data-group="${group}" aria-label="${esc(name)}"${attrs ? ` ${attrs}` : ''}>
-      ${drawing(...art)}<span class="ka-scrim" aria-hidden="true"></span><i class="gp-bar" aria-hidden="true"></i>
+      ${picture ?? drawing(...art)}<span class="ka-scrim" aria-hidden="true"></span><i class="gp-bar" aria-hidden="true"></i>
       <span class="gp-disc" aria-hidden="true">${icon}</span>
       <span class="gp-text" aria-hidden="true">
         ${badge ? `<span class="gp-badge">${esc(badge)}</span>` : ''}<b class="gp-title" style="--gp-tw:${tw};--gp-ww:${ww}">${esc(title)}</b><span class="gp-line" style="--gp-ww:${ww}">${esc(line)}</span>

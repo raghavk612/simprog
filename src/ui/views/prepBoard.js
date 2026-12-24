@@ -15,8 +15,9 @@ import {
 import { readyFigures } from '../pageHead.js';
 import { energyLevel } from '../../teamLabels.js';
 import { packPreview, ghostClip } from '../preview.js';
-import { drawing } from '../drawings/index.js';
 import { esc, html } from '../html.js';
+import { otherSport, practiceOf, sessionWords, nameKey } from '../../sports/screens.js';
+import { artFor } from './sportArt.js';
 
 const TOTALS = ['skill', 'morale', 'chem', 'gpa', 'tokens', 'fans']; // the meters beside the energy, in this order
 const FIGURES = ['energy', ...TOTALS]; // and Week complete's chips
@@ -33,14 +34,23 @@ const r2 = n => Math.round(n * 100) / 100;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const why = reason => (reason ? t(reason.key, { n: reason.n }) : '');
 
-export const sessionName = key =>
-  E.plans[key] ? t(`plan.${key}.name`) : key === 'film' ? t('prep.film') : t('office.fundraise');
-const sessionLine = (key, opp) =>
-  E.plans[key]
-    ? t(`plan.${key}.desc`)
-    : key === 'film'
-      ? t('prep.filmFx', { opp: esc(opp) })
-      : t('prep.clinicDesc');
+// `s` is the save where the caller has it: another sport names some sessions in its own words (sessionWords).
+export const sessionName = (key, s = null) =>
+  sessionWords(s, key)
+    ? t(sessionWords(s, key).name)
+    : E.plans[key]
+      ? t(`plan.${key}.name`)
+      : key === 'film'
+        ? t('prep.film')
+        : t('office.fundraise');
+const sessionLine = (key, opp, s) =>
+  sessionWords(s, key)
+    ? t(sessionWords(s, key).desc)
+    : E.plans[key]
+      ? t(`plan.${key}.desc`)
+      : key === 'film'
+        ? t('prep.filmFx', { opp: esc(opp) })
+        : t('prep.clinicDesc');
 
 // The page header's sub-line: at or vs the opponent, and the game's date. `game` is the week's game (E.opponent).
 export const gameLine = game =>
@@ -91,7 +101,8 @@ export function boardModel(s, slots, { run = null, last = null } = {}) {
     cap,
     used,
     days,
-    sessions: PREP.map((key, j) => ({
+    // the sessions the save's sport lists (src/sports/screens.js: basketball's are PREP, in PREP's order)
+    sessions: practiceOf(s).sessions.map((key, j) => ({
       key,
       n: j + 1,
       played: placed.includes(key) ? placed.indexOf(key) + 1 : null,
@@ -154,8 +165,8 @@ export function barParts(now, after) {
   };
 }
 
-function dayHtml(d) {
-  const name = d.key ? sessionName(d.key) : '',
+function dayHtml(d, s) {
+  const name = d.key ? sessionName(d.key, s) : '',
     label = `<span class="pb-day-n">${t('prep.day', { n: d.n })}</span>`,
     take = d.state === 'filled',
     aria = take
@@ -165,7 +176,7 @@ function dayHtml(d) {
         : '';
   const body = d.key
     ? html`
-        ${drawing('sessions', d.key)}<span class="ka-scrim" aria-hidden="true"></span>
+        ${artFor(s, 'sessions', d.key)}<span class="ka-scrim" aria-hidden="true"></span>
         ${label}<b class="pb-day-t">${name}</b>
         ${d.state === 'ran' ? `<span class="pb-day-s">${TICK}${t('flow.doneBadge')}</span>` : ''}
         ${take ? `<span class="pb-x" aria-hidden="true">${CROSS}</span>` : ''}`
@@ -192,7 +203,7 @@ export function cardPreview(x, energyAfter) {
   return packPreview(slots);
 }
 
-function cardHtml(x, { opp, locked, energyAfter }) {
+function cardHtml(x, { opp, locked, energyAfter, s }) {
   const on = x.played !== null,
     no = why(x.block),
     preview = on || no || locked ? '' : cardPreview(x, energyAfter),
@@ -206,11 +217,11 @@ function cardHtml(x, { opp, locked, energyAfter }) {
       <button class="pb-card" data-action="plan-toggle" data-plan="${x.key}" aria-pressed="${on}"
         ${locked || no ? ' aria-disabled="true"' : ''} aria-keyshortcuts="${x.n}" style="--ses:var(--ses-${x.key})"
         ${preview ? ` data-pv-src="${esc(preview)}"` : ''}>
-        <span class="pb-art">${drawing('sessions', x.key)}<span class="pb-key" aria-hidden="true">${x.n}</span></span>
+        <span class="pb-art">${artFor(s, 'sessions', x.key)}<span class="pb-key" aria-hidden="true">${x.n}</span></span>
         <span class="pb-body">
           <span class="pb-text">
-            <b class="pb-name">${sessionName(x.key)}</b>
-            ${no ? `<span class="pb-line pb-why">${no}</span>` : `<span class="pb-line">${sessionLine(x.key, opp)}</span>`}
+            <b class="pb-name">${sessionName(x.key, s)}</b>
+            ${no ? `<span class="pb-line pb-why">${no}</span>` : `<span class="pb-line">${sessionLine(x.key, opp, s)}</span>`}
           </span>
           <span class="pb-fx chips">${fx}</span>
         </span>
@@ -219,7 +230,7 @@ function cardHtml(x, { opp, locked, energyAfter }) {
     </li>`;
 }
 
-function metersHtml(m) {
+function metersHtml(m, s) {
   const { now, after } = m.energy,
     bar = barParts(now, after),
     dir = after > now ? ' up' : after < now ? ' down' : '';
@@ -240,7 +251,7 @@ function metersHtml(m) {
   return html`
     <div class="pb-meters">
       <div class="pb-meter">
-        <span class="pb-meter-l">${t('tipoff.energy')}</span>
+        <span class="pb-meter-l">${t(otherSport(s) ? 'sportScreens.startersEnergy' : 'tipoff.energy')}</span>
         <span class="pb-meter-v">
           <span class="pb-from">${formatNumber(now)}</span><span class="pb-arrow">→</span>
           <b class="pb-to${dir}" data-count="energy">${formatNumber(after)}</b>
@@ -261,7 +272,7 @@ function metersHtml(m) {
 // layout mode.
 // When another step is the hero (`stepFirst`), the line is that step's: it comes first. How to play a card would tell
 // the coach to do something other than the plate above it.
-function hintHtml(m, stepFirst = false) {
+function hintHtml(m, stepFirst = false, keys = PREP.length) {
   const stop = m.days.find(d => d.state === 'locked');
   if (stop) return why(stop.reason);
   if (m.days.some(d => d.state === 'running')) return '';
@@ -271,8 +282,13 @@ function hintHtml(m, stepFirst = false) {
     next = m.days.find(d => d.state === 'next');
   if (planned) return t('prep.hintPlanned', { n: planned, cap: m.cap });
   if (!next) return '';
+  // basketball's line names its eight keys; a sport with fewer sessions says how many it has
+  const play =
+    keys === PREP.length
+      ? t('prep.hintPlay', { n: next.n })
+      : t('sportScreens.prepHintPlay', { day: next.n, n: keys });
   return html`
-    <span class="pb-hint-pointer">${t('prep.hintPlay', { n: next.n })}</span>
+    <span class="pb-hint-pointer">${play}</span>
     <span class="pb-hint-touch">${t('prep.hintTouch')}</span>`;
 }
 
@@ -302,7 +318,7 @@ function gameHtml(s, m) {
       <span class="pb-day-n">${t('prep.game')}</span>
       <b class="pb-day-t">${t(game.home ? 'data.vs' : 'data.at')} ${esc(game.opponent)}</b>
       <span class="pb-game-e">
-        ${t('prep.gameEnergy')} <b>${formatNumber(m.energy.after)}</b>${low ? ` <em>${t(`rv.energy.${level}`)}</em>` : ''}
+        ${t(otherSport(s) ? 'sportScreens.gameEnergy' : 'prep.gameEnergy')} <b>${formatNumber(m.energy.after)}</b>${low ? ` <em>${t(`rv.energy.${level}`)}</em>` : ''}
       </span>
     </div>`;
 }
@@ -324,24 +340,33 @@ export function boardHtml(
   { opp = '', run = null, last = null, hero = '', more = '', stepFirst = false } = {},
 ) {
   const m = boardModel(s, slots, { run, last }),
-    hint = hintHtml(m, stepFirst),
+    sport = otherSport(s),
+    hint = hintHtml(m, stepFirst, m.sessions.length),
     plate = typeof hero === 'function' ? hero(hint ? HINT_ID : '') : hero,
     fills = fillsHtml(s, slots, m),
-    keys = m.locked ? '' : ` <span class="pb-keys" aria-hidden="true">${t('prep.keys')}</span>`,
+    keysText =
+      m.sessions.length === PREP.length
+        ? t('prep.keys')
+        : t('sportScreens.prepKeys', { n: m.sessions.length }),
+    keys = m.locked ? '' : ` <span class="pb-keys" aria-hidden="true">${keysText}</span>`,
+    // a sport whose sessions are run without a drill says so, once, under the sessions
+    plain =
+      sport && !sport.practice.drills ? `<p class="pb-sport">${t(nameKey(sport, 'prep', 'note'))}</p>` : '',
     cls = ['pb', m.locked && 'pb-locked', m.full && 'pb-full', m.empty && 'pb-empty']
       .filter(Boolean)
       .join(' '),
-    card = { opp, locked: m.locked, energyAfter: m.energy.after };
+    card = { opp, locked: m.locked, energyAfter: m.energy.after, s };
   return html`
     <div class="${cls}" data-pv-scope>
       <section class="prep-list" aria-label="${esc(t('prep.sessions'))}">
         <ul class="pb-cards" data-keep-scroll>${m.sessions.map(x => cardHtml(x, card)).join('')}</ul>
+        ${plain}
       </section>
       <section class="prep-side">
         <div class="pb-days" role="group" aria-label="${esc(t('prep.weekPlan'))}">
-          ${m.days.map(dayHtml).join('')}${gameHtml(s, m)}
+          ${m.days.map(d => dayHtml(d, s)).join('')}${gameHtml(s, m)}
         </div>
-        ${metersHtml(m)}
+        ${metersHtml(m, s)}
         <div class="pb-foot">
           <div class="page-action pb-hero">
             ${plate}

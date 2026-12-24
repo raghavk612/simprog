@@ -120,7 +120,18 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/crest.js`       | a team's crest on its disc, for the League table and the matchup cards; no DOM     |
 | `views/data.js`        | Real Kangs data: the hero's choice, a team's record, `dataHtml`; no DOM            |
 | `sheet.js`             | dev only: every shared component on one page at `/?sheet` (`npm run dev`)          |
+| `views/depthChart.js`  | another sport's Roster: the depth chart, its head and tools (`depthChartHtml`)     |
+| `views/sportStats.js`  | another sport's Full stats table and season leaders; no DOM                        |
+| `views/sportProfile.js` | another sport's position, Attributes card, figures and card stats; no DOM          |
+| `views/sportResult.js` | another sport's past game in the result dialog; no DOM                             |
+| `views/sportArt.js`    | a panel's or Prep card's picture for the save's sport (`sportArt`, `artFor`); no DOM |
+| `record.js`            | the coached team's record as every line writes it, W–L or W–L–T (`recordText`)      |
 | `field2d/`             | the 2D field view of the new sports (`docs/multisport/field2d.md`)                 |
+
+The shared coaching pages (Roster, Tryouts, the profile, Standings, Prep, the hubs, the Journal) read what differs from
+sport to sport out of the registry (`src/sports/screens.js`; `docs/multisport/screens.md` lists every key and every
+page's guard): in a shared file, `otherSport(state)` is the early return to another sport's drawing, and basketball's
+code below it is unchanged.
 
 A sport other than basketball brings pages of its own through the sport registry (`src/sports/index.js` `pages`,
 which `shell.js` looks in before `PAGES`). Football's Game day is `src/sports/football/ui/`

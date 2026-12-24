@@ -9,7 +9,7 @@ import { setSpeed } from './playback.js';
 import { modal, $ } from './page.js';
 import { setCamera } from './shell.js';
 import { openSettings, toggleSound } from './dialogs.js';
-import { rules, RULE_TAB_COUNT } from './handbook.js';
+import { rules, ruleTabCount } from './handbook.js';
 import { tabStep } from './views/picker.js';
 import { demo, demoJump, demoClose } from './demo.js';
 import { demoKey } from './fastsim.js';
@@ -42,7 +42,7 @@ export function onShortcut(e) {
   if (rulesTab) {
     const onTab = !!tg?.closest?.('[role="tab"]'),
       arrow = e.key === 'ArrowRight' || e.key === 'ArrowLeft',
-      next = onTab || arrow ? tabStep(e.key, +rulesTab.dataset.rulesTab, RULE_TAB_COUNT) : undefined;
+      next = onTab || arrow ? tabStep(e.key, +rulesTab.dataset.rulesTab, ruleTabCount()) : undefined;
     if (next !== undefined) {
       e.preventDefault();
       rules(next);

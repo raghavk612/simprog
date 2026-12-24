@@ -27,7 +27,7 @@ const plate = (cls, label, body) =>
   `<span class="tr-plate ${cls}">${label ? `<span class="tr-k sn-l">${label}</span> ` : ''}${body}</span>`;
 // A prep session's plate, with its session's colour as its edge and how many times it was played.
 const sessionPlate = x =>
-  `<span class="tr-plate tr-ses" style="--tr-pc:var(--ses-${esc(x.key)})">${esc(sessionName(x.key))}${x.n > 1 ? ` <b>×${formatNumber(x.n)}</b>` : ''}</span>`;
+  `<span class="tr-plate tr-ses" style="--tr-pc:var(--ses-${esc(x.key)})">${esc(x.words ? t(x.words) : sessionName(x.key))}${x.n > 1 ? ` <b>×${formatNumber(x.n)}</b>` : ''}</span>`;
 
 function rowHtml(row) {
   const played = row.state !== 'next',

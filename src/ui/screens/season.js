@@ -18,6 +18,9 @@ import { climbHtml, phasesHtml } from '../views/climb.js';
 import { dataHtml } from '../views/data.js';
 import { reportImageOps, REPORT_IMAGE } from '../views/reportImage.js';
 import { seasonGoals } from '../../goals.js';
+import { otherSport, awardsOf, nameKey } from '../../sports/screens.js';
+import { currentSport, sportById } from '../../sports/index.js';
+import { recordParams } from '../record.js';
 
 // The season code, a footnote under the Bracket, and copying it.
 function codeNote() {
@@ -64,7 +67,7 @@ export function journal() {
               <span class="eyebrow">${state.champion ? tu('journal.bannerYours') : tu('journal.teaches')}</span>
               <h2>${state.champion ? t('home.champions') : t('journal.whistle')}</h2>
               <p>
-                ${t('journal.summary', { coach: esc(state.coach), w: state.wins, l: state.losses, fans: formatNumber(state.fans), chem: Math.round(state.chemistry) })}
+                ${t('journal.summary', { coach: esc(state.coach), ...recordParams(state), fans: formatNumber(state.fans), chem: Math.round(state.chemistry) })}
               </p>
               ${btn(t('journal.newSeason'), 'new-season', 'primary')}
               ${btn(t('journal.export'), 'export', 'secondary')}
@@ -105,13 +108,38 @@ export function bracketView() {
       ${codeNote()}`,
   );
 }
+// The report card's figures and words for the season's sport. Basketball's are the engine's (E.seasonReport) and its
+// own lines; another sport's report is its season layer's (ties counted), its awards and their names are its own
+// (src/sports/screens.js), and its lines say its own minimum and that its sessions had no drills.
+function reportOf(s) {
+  const sport = otherSport(s),
+    R = sport?.reportCard ? sport.reportCard(s) : E.seasonReport(s),
+    need = E.rosterMin(s);
+  return {
+    R: { ...R, awards: awardsOf(s) },
+    record: sport
+      ? t('sportScreens.reportRecord', { w: R.record[0], l: R.record[1], t: R.ties ?? 0 })
+      : t('report.record', { w: R.record[0], l: R.record[1] }),
+    practice: sport
+      ? t('sportScreens.reportPractice', { n: R.sessions })
+      : t('report.practice', { n: R.sessions, p: R.perfect }),
+    forfeits:
+      R.forfeits &&
+      (sport
+        ? counted('sportScreens.reportForfeits', R.forfeits, { n: R.forfeits, need })
+        : counted('report.forfeits', R.forfeits, { n: R.forfeits })),
+    award: key => t(sport ? nameKey(sport, 'award', key) : `report.award.${key}`),
+    awardValue: (key, v) => t(sport ? nameKey(sport, 'awardValue', key) : `report.value.${key}`, { v }),
+  };
+}
 // The season report card, with the working behind the grade shown so it can be questioned.
 function reportCard() {
-  const R = E.seasonReport(state),
+  const words = reportOf(state),
+    R = words.R,
     G = R.grade,
     who = id => esc(state.players.find(p => p.id === id)?.name || '—');
   const facts = [
-    t('report.record', { w: R.record[0], l: R.record[1] }),
+    words.record,
     t('report.scoring', { f: R.ppg, a: R.oppg }),
     R.bestWin && t('report.bestWin', { opp: esc(R.bestWin.opponent), h: R.bestWin.home, a: R.bestWin.away }),
     R.toughestLoss &&
@@ -120,9 +148,9 @@ function reportCard() {
         h: R.toughestLoss.home,
         a: R.toughestLoss.away,
       }),
-    t('report.practice', { n: R.sessions, p: R.perfect }),
+    words.practice,
     R.eliminated && t('report.eliminated', { n: R.games }),
-    R.forfeits && counted('report.forfeits', R.forfeits, { n: R.forfeits }),
+    words.forfeits,
   ].filter(Boolean);
   return html`
     <section class="card report" aria-labelledby="report-h">
@@ -153,7 +181,7 @@ function reportCard() {
                 .map(
                   a => html`
                     <li>
-                      <span>${t(`report.award.${a.key}`)}</span><strong>${who(a.id)}</strong><small>${t(`report.value.${a.key}`, { v: a.value })}</small>
+                      <span>${words.award(a.key)}</span><strong>${who(a.id)}</strong><small>${words.awardValue(a.key, a.value)}</small>
                     </li>`,
                 )
                 .join('')
@@ -168,7 +196,8 @@ function reportCard() {
 }
 export async function saveReportCard() {
   try {
-    const R = E.seasonReport(state),
+    const words = reportOf(state),
+      R = words.R,
       G = R.grade,
       font = getComputedStyle(document.body).fontFamily,
       cv = document.createElement('canvas');
@@ -199,7 +228,7 @@ export async function saveReportCard() {
       total: `${G.total} / 100`,
       goals: goalsCount(state),
       lines: [
-        t('report.record', { w: R.record[0], l: R.record[1] }),
+        words.record,
         t('report.scoring', { f: R.ppg, a: R.oppg }),
         ...(R.bestWin
           ? [t('report.bestWin', { opp: R.bestWin.opponent, h: R.bestWin.home, a: R.bestWin.away })]
@@ -217,7 +246,7 @@ export async function saveReportCard() {
       awardsHead: t('report.awards'),
       awards: R.awards.map(
         a =>
-          `${t(`report.award.${a.key}`)}: ${state.players.find(p => p.id === a.id)?.name || ''} · ${t(`report.value.${a.key}`, { v: a.value })}`,
+          `${words.award(a.key)}: ${state.players.find(p => p.id === a.id)?.name || ''} · ${words.awardValue(a.key, a.value)}`,
       ),
       footer: t('side.footerNote'),
     });
@@ -251,7 +280,7 @@ export function endscreen() {
     <section class="card ending">
       <h2>${state.champion ? t('ending.bannerTitle') : t('ending.lossTitle')}</h2>
       <p>
-        ${t('ending.record', { w: state.wins, l: state.losses })} ${state.champion ? t('ending.championBody') : t('ending.lossBody')}
+        ${t('ending.record', recordParams(state))} ${state.champion ? t('ending.championBody') : t('ending.lossBody')}
       </p>
       ${btn(t('ending.story'), 'journal', 'primary')}
       ${btn(t('journal.newSeason'), 'new-season', 'secondary')}
@@ -283,13 +312,20 @@ export function pickDataLevel(key) {
 // "Check for updates": loads the published data again, bypassing the cache.
 export async function refresh() {
   try {
-    const next = await fetch(`${import.meta.env.BASE_URL}data/kangs.json?t=${Date.now()}`, {
-      cache: 'no-store',
-    }).then(r => {
-      if (!r.ok) throw Error();
-      return r.json();
-    });
-    if (!next.levels?.varsity?.players?.length) throw Error();
+    // the file of the sport being played (basketball's is data/kangs.json, as it has always been)
+    const sport = sportById(currentSport()),
+      next = await fetch(`${import.meta.env.BASE_URL}${sport.dataUrl}?t=${Date.now()}`, {
+        cache: 'no-store',
+      }).then(r => {
+        if (!r.ok) throw Error();
+        return r.json();
+      });
+    // basketball's snapshot has its varsity roster; another sport's has a schedule (its players are generated)
+    const whole =
+      sport.id === 'basketball'
+        ? next.levels?.varsity?.players?.length
+        : Object.values(next.levels ?? {}).some(team => team?.games?.length);
+    if (!whole) throw Error();
     setData(next);
     clearPreviews();
     render();

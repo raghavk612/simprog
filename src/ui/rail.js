@@ -10,6 +10,7 @@ import { state } from './store.js';
 import { html, esc, btn, LOGO_WHITE } from './markup.js';
 import { railModel } from './seasonModel.js';
 import { crestHtml } from './views/crest.js';
+import { openWord } from './views/gameTile.js';
 
 // A side's crest (views/crest.js): the Kangs' own mark, a school's logo, or its letters where it has none.
 const crest = (name, own = false) =>
@@ -39,7 +40,11 @@ function nextCard(n) {
       </div>
       <dl class="rail-facts">
         <div><dt>${t('rail.theirRecord')}</dt><dd>${n.record ? `${n.record.w}–${n.record.l}` : '—'}</dd></div>
-        <div><dt>${t('game.style')}</dt><dd>${n.style ? t(`style.${n.style}`) : t('game.unscouted')}</dd></div>
+        ${
+          n.rating != null
+            ? `<div><dt>${t('sportScreens.railRating')}</dt><dd>${formatNumber(n.rating)}</dd></div>`
+            : `<div><dt>${t('game.style')}</dt><dd>${n.style ? t(`style.${n.style}`) : t('game.unscouted')}</dd></div>`
+        }
       </dl>
       <p class="rail-when">${esc(formatDate(n.date))}${n.time ? ` · ${esc(n.time)}` : ''}</p>
       ${n.link ? go(n.link, n.link === 'practice' ? t('nudge.btn.scout') : t('rail.toGame')) : ''}`,
@@ -62,7 +67,7 @@ function lastCard(r) {
       </p>
       </div>
       <p class="rail-when">${esc(r.opponent)} · ${esc(formatDate(r.date))}${r.forfeit ? ` · ${t('journal.forfeit')}` : ''}</p>
-      ${btn(t(r.forfeit ? 'journal.why' : 'journal.replay'), 'result', 'secondary small', `data-index="${r.index}"`)}`,
+      ${btn(openWord(r), 'result', 'secondary small', `data-index="${r.index}"`)}`,
   );
 }
 function topCard(top) {

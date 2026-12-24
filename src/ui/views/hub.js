@@ -5,12 +5,14 @@
 import * as E from '../../engine.js';
 import { t, counted, formatNumber } from '../../i18n/index.js';
 import { planCap } from '../../prepPlan.js';
-import { NAV, nextPanel, nextStepKey, nextStepLabel, tabTarget } from '../nav.js';
+import { NAV, nextPanel, nextStepLabel, nowText, tabTarget } from '../nav.js';
 import { issueText } from '../lists.js';
 import { scorebugData } from '../scorebug.js';
 import { esc, html } from '../html.js';
 import { nextGameModel, nextGameStripHtml } from './nextGame.js';
 import { panelHtml, sentence } from './panel.js';
+import { recordText } from '../record.js';
+import { sportArt } from './sportArt.js';
 
 const GROUPS = Object.keys(NAV);
 const PREP_STEPS = ['practice', 'scout']; // scouting is one of the week's prep days
@@ -32,7 +34,7 @@ function weekLine(s, planned) {
   const n = E.nextStep(s);
   if (n.break) return t(`flow.step.${n.break}`);
   const opp = s.finished ? '' : E.opponent(s).opponent,
-    step = sentence(t(`flow.now.${nextStepKey(n)}`, { opp }));
+    step = sentence(nowText(s, n, { opp }));
   if (PREP_STEPS.includes(n.id)) {
     const cap = planCap(s);
     return `${step} · ${counted('home.line.planned', cap, { n: formatNumber(planned), cap: formatNumber(cap) })}`;
@@ -50,7 +52,7 @@ function teamLine(s) {
 }
 // Season: the record, then the game ("Game 7 of 17"), the final run's stage once it starts, or that it is over.
 function seasonLine(s) {
-  const record = `${formatNumber(s.wins)}–${formatNumber(s.losses)}`,
+  const record = recordText(s),
     total = s.schedule.length;
   if (s.finished) return `${record} · ${t('scorebug.over')}`;
   if (s.week >= E.seasonPlan(s).cut)
@@ -105,6 +107,7 @@ export function homeHtml(s, ctx = {}) {
     panelHtml({
       group: p.group,
       art: ['sections', p.group],
+      picture: sportArt(s, 'sections', p.group), // another sport's: none where the drawing is basketball's
       title: t(`nav.groups.${p.group}`),
       line: p.line,
       icon: ctx.icons?.[p.group] ?? '',

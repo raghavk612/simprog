@@ -19,6 +19,9 @@
 //   --saves=pre,full         # which saves (scripts/fixtures.mjs): pre, mid, live, finished, full, hurt, rich,
 //                            # grades, short, forfeit
 //   --views=home,roster      # only these pages; the title screen's form and the dialogs are then left out
+//   --sports=football        # basketball, football, or both (the default). Another sport's runs are named
+//                            # <sport>-<viewport>-<theme>-<save>, and its saves are new, mid, finished and live
+//                            # (--saves takes either list: a sport runs the ones asked for that it has)
 //
 // It starts its own Vite server and builds its saves from the engine, so nothing needs to be running. It drives
 // the installed Google Chrome through playwright-core (no browser download).
@@ -26,7 +29,8 @@ import fs from 'node:fs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
 import { LANGUAGES } from '../src/i18n/index.js';
-import { buildSaves } from './fixtures.mjs';
+import { buildSaves, buildSportSaves, SPORT_SAVES } from './fixtures.mjs';
+import { sportById } from '../src/sports/index.js';
 
 const root = new URL('..', import.meta.url).pathname,
   out = `${root}ui-shots`;
@@ -73,6 +77,9 @@ const DEFAULTS = {
   langs: ['en'],
   saves: ['pre', 'mid'],
 };
+const BASKETBALL = 'basketball',
+  SPORTS = [BASKETBALL, ...SPORT_SAVES],
+  SPORT_DEFAULT_SAVES = ['new', 'mid']; // another sport's default saves, as basketball's are pre and mid
 
 const args = process.argv.slice(2),
   shots = args.includes('--shots'),
@@ -82,7 +89,7 @@ function usage(message) {
   console.error(`ui-check: ${message}`);
   process.exit(2);
 }
-const OPTIONS = ['only', 'viewports', 'themes', 'langs', 'ts', 'saves', 'views'],
+const OPTIONS = ['only', 'viewports', 'themes', 'langs', 'ts', 'saves', 'views', 'sports'],
   unknown = args.filter(a => a !== '--shots' && !OPTIONS.some(o => a.startsWith(`--${o}=`)));
 if (unknown.length)
   usage(`unknown option ${unknown.join(' ')} (it takes --shots and --${OPTIONS.join('=, --')}=)`);
@@ -104,7 +111,12 @@ function textSize() {
     usage(`--ts=${value}: ${TEXT_SIZE.min} to ${TEXT_SIZE.max}`);
   return ts;
 }
-const saves = buildSaves(root);
+const sports = chosen('sports', SPORTS, SPORTS),
+  // each sport's saves by name, as its own season layer builds them (scripts/fixtures.mjs)
+  savesOf = Object.fromEntries(
+    sports.map(sport => [sport, sport === BASKETBALL ? buildSaves(root) : buildSportSaves(root, sport)]),
+  ),
+  saveKnown = [...new Set(Object.values(savesOf).flatMap(Object.keys))];
 const viewports = chosen('viewports', Object.keys(VIEWPORTS), DEFAULTS.viewports),
   themes = chosen('themes', Object.keys(THEMES), DEFAULTS.themes),
   // a language is saved for the page only when one is asked for; otherwise the page picks its own, as before
@@ -113,7 +125,14 @@ const viewports = chosen('viewports', Object.keys(VIEWPORTS), DEFAULTS.viewports
     LANGUAGES.map(l => l.code),
     DEFAULTS.langs,
   ),
-  saveNames = chosen('saves', Object.keys(saves), DEFAULTS.saves),
+  savesAsked = chosen('saves', saveKnown, null),
+  // the saves a sport runs: those asked for that it has; with none asked for, its defaults
+  saveNames = sport =>
+    savesAsked
+      ? savesAsked.filter(name => name in savesOf[sport])
+      : sport === BASKETBALL
+        ? DEFAULTS.saves
+        : SPORT_DEFAULT_SAVES,
   views = chosen('views', VIEWS, VIEWS),
   wholeApp = flag('views') === undefined, // with --views, only those pages: no title form, no dialogs
   ts = textSize();
@@ -247,11 +266,15 @@ try {
 }
 if (shots) fs.mkdirSync(out, { recursive: true });
 const problems = [];
-const runs = viewports.flatMap(device =>
-  themes.flatMap(theme => langs.flatMap(lang => saveNames.map(name => ({ device, theme, lang, name })))),
+const runs = sports.flatMap(sport =>
+  viewports.flatMap(device =>
+    themes.flatMap(theme =>
+      langs.flatMap(lang => saveNames(sport).map(name => ({ sport, device, theme, lang, name }))),
+    ),
+  ),
 );
-for (const { device, theme, lang, name } of runs) {
-  const run = `${device}-${theme}-${name}${lang === 'en' ? '' : `-${lang}`}${ts === 1 ? '' : `-ts${ts}`}`;
+for (const { sport, device, theme, lang, name } of runs) {
+  const run = `${sport === BASKETBALL ? '' : `${sport}-`}${device}-${theme}-${name}${lang === 'en' ? '' : `-${lang}`}${ts === 1 ? '' : `-ts${ts}`}`;
   if (only && !run.includes(only)) continue;
   const [w, h] = VIEWPORTS[device],
     min = theme === 'hc' ? MIN_CONTRAST_HC : MIN_CONTRAST,
@@ -264,12 +287,19 @@ for (const { device, theme, lang, name } of runs) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: 'reduce' });
   page.on('pageerror', e => problems.push(`${run}: script error: ${e.message}`));
   await page.addInitScript(
-    ([s, settings, lang]) => {
-      localStorage.setItem('kangs-three-season-v2', s);
+    ([key, s, sport, settings, lang]) => {
+      localStorage.setItem(key, s);
+      if (sport) localStorage.setItem('kangs-sport', sport); // basketball is the game with none remembered
       localStorage.setItem('kangs_accessibility', JSON.stringify(settings));
       if (lang) localStorage.setItem('kangs-language', lang);
     },
-    [JSON.stringify(saves[name]), settings, flag('langs') === undefined ? null : lang],
+    [
+      sportById(sport).saveKey,
+      JSON.stringify(savesOf[sport][name]),
+      sport === BASKETBALL ? null : sport,
+      settings,
+      flag('langs') === undefined ? null : lang,
+    ],
   );
   await page.goto(url);
   await page.waitForSelector('[data-action="continue"]');
@@ -309,7 +339,11 @@ for (const { device, theme, lang, name } of runs) {
   if (wholeApp) {
     // The Jerseys player list while it is open: a panel of plates under its trigger, or on a phone the dialog's bottom
     // sheet (the last page opened above is Jerseys).
-    if ((await page.evaluate(() => document.body.dataset.view)) === 'locker') {
+    // (a sport without jerseys says so on that route, and has no list to open)
+    if (
+      (await page.evaluate(() => document.body.dataset.view)) === 'locker' &&
+      (await page.locator('#app #jersey-player').count())
+    ) {
       await page.click('#app #jersey-player');
       await check(page, run, 'jerseys-list', min);
       await page.keyboard.press('Escape');

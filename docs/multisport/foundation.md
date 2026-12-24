@@ -4,15 +4,15 @@ Basketball is untouched: its save has no `sport` field and its code is called, n
 things: a registry entry, a season built by the shared season layer, the sport's own adapters over its match engine,
 its pages, and its strings. Soccer adds the same five under `src/sports/soccer/`.
 
-| What | Where | Football's |
-| --- | --- | --- |
-| The registry: id, label, save key, data file (fixed), and what a sport registers | `src/sports/index.js` | `kangs-football-season-v1`, `data/football.json` |
-| The season layer the new sports share (no DOM) | `src/sports/season.js` | |
-| The sport's season: roster, engine team, match adapters, its part of the validator (no DOM) | `src/sports/<sport>/season.js` | `src/sports/football/season.js` |
-| Registering the season layer (no DOM; node's tests import it) | `src/sports/register.js` | `register('football', { ready: true, ... })` |
-| Registering pages and their buttons (needs the page) | `src/sports/pages.js` | `pages: { game }`, `actions` |
-| Strings, in `scripts/i18n-set.mjs` format | `src/sports/season.strings.json`, `src/sports/<sport>/…/strings.json` | |
-| Tests | `tests/seasonShared.test.js`, `tests/<sport>Season.test.js` | `tests/footballSeason.test.js` |
+| What                                                                                        | Where                                                                 | Football's                                       |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
+| The registry: id, label, save key, data file (fixed), and what a sport registers            | `src/sports/index.js`                                                 | `kangs-football-season-v1`, `data/football.json` |
+| The season layer the new sports share (no DOM)                                              | `src/sports/season.js`                                                |                                                  |
+| The sport's season: roster, engine team, match adapters, its part of the validator (no DOM) | `src/sports/<sport>/season.js`                                        | `src/sports/football/season.js`                  |
+| Registering the season layer (no DOM; node's tests import it)                               | `src/sports/register.js`                                              | `register('football', { ready: true, ... })`     |
+| Registering pages and their buttons (needs the page)                                        | `src/sports/pages.js`                                                 | `pages: { game }`, `actions`                     |
+| Strings, in `scripts/i18n-set.mjs` format                                                   | `src/sports/season.strings.json`, `src/sports/<sport>/…/strings.json` |                                                  |
+| Tests                                                                                       | `tests/seasonShared.test.js`, `tests/<sport>Season.test.js`           | `tests/footballSeason.test.js`                   |
 
 ## 1. The registry
 
@@ -47,23 +47,23 @@ The sport hands it a **spec** (football's is `SPEC` in `src/sports/football/seas
   validPlayer(p), validExtras(s), validMatch(match, s), validResult(r), validLast(lastGame) }
 ```
 
-| Function | What it does |
-| --- | --- |
-| `createSeason(spec, data, name, difficulty, seed)` | the save: basketball's fields with basketball's starting values, the level's real games from the data file, four generated playoff rounds, the spec's roster and six prospects, the spec's `extras`, the goals |
-| `beginGame(s, spec)` | the week's kickoff, as `engine.js` `startMatch`: refusals, the break ends, the press room's cost, `nextMods`; returns `{ game, opp, home, kangs, rating, seed, playoff }` or `{ forfeit }` |
-| `settleGame(s, spec, game)` | a finished game (`game`: `{ us, them, tied?, won?, shootout?, played, pog?, extra }`): the result, W/L/T, the league's week, income, fans, players' games, points, totals, energy, GPA, injuries, morale, the captain, the log; then `engine.js` `closeWeek`. The higher score wins unless the sport says `won` (a level playoff game decided on penalty kicks: `won` with `shootout: { us, them }`, kept on the result); `tied` and `won` never come together |
-| `forfeitGame(s, spec, short)` | fewer than `minPlayers` may play: a loss by `forfeitScore`, no dice; the result's `forfeit` record carries `need` (`minPlayers`) for its reason |
-| `shortRoster`, `nextOpponent`, `matchRating` | who may play; the next game's row and rating (a playoff row's by its `standing`); the rating used on the field |
-| `bracket(s)`, `reportCard(s)` | `engine.js` `runBracket` with round ids and name keys; `seasonReport` with the ties (a draw is never the toughest loss, and the coach grade counts it as half a win) |
-| `validSeason(s, spec)` | the validator: `sport === spec.id`, every shared field in range, then the spec's parts |
+| Function                                           | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createSeason(spec, data, name, difficulty, seed)` | the save: basketball's fields with basketball's starting values, the level's real games from the data file, four generated playoff rounds, the spec's roster and six prospects, the spec's `extras`, the goals                                                                                                                                                                                                                                                 |
+| `beginGame(s, spec)`                               | the week's kickoff, as `engine.js` `startMatch`: refusals, the break ends, the press room's cost, `nextMods`; returns `{ game, opp, home, kangs, rating, seed, playoff }` or `{ forfeit }`                                                                                                                                                                                                                                                                     |
+| `settleGame(s, spec, game)`                        | a finished game (`game`: `{ us, them, tied?, won?, shootout?, played, pog?, extra }`): the result, W/L/T, the league's week, income, fans, players' games, points, totals, energy, GPA, injuries, morale, the captain, the log; then `engine.js` `closeWeek`. The higher score wins unless the sport says `won` (a level playoff game decided on penalty kicks: `won` with `shootout: { us, them }`, kept on the result); `tied` and `won` never come together |
+| `forfeitGame(s, spec, short)`                      | fewer than `minPlayers` may play: a loss by `forfeitScore`, no dice; the result's `forfeit` record carries `need` (`minPlayers`) for its reason                                                                                                                                                                                                                                                                                                                |
+| `shortRoster`, `nextOpponent`, `matchRating`       | who may play; the next game's row and rating (a playoff row's by its `standing`); the rating used on the field                                                                                                                                                                                                                                                                                                                                                 |
+| `bracket(s)`, `reportCard(s)`                      | `engine.js` `runBracket` with round ids and name keys; `seasonReport` with the ties (a draw is never the toughest loss, and the coach grade counts it as half a win)                                                                                                                                                                                                                                                                                           |
+| `validSeason(s, spec)`                             | the validator: `sport === spec.id`, every shared field in range, then the spec's parts                                                                                                                                                                                                                                                                                                                                                                         |
 
 Rules that hold for every sport on it:
 
 - **The save** has `sport`, `version: 1`, `ties`, `lastGame` and the spec's extras on top of basketball's fields
   (`coach, difficulty, seed, seed0, week, tokens, fans, chemistry, actions, wins, losses, assistant, kit, trim, finished,
-  champion, scouted, conversation, results, level, standings, log, ripples, match, players, pool, schedule, opponents,
-  sourceChecked, refPpg, goals`). A player has basketball's shared fields (`id` an integer, `name, originalName, number,
-  position, year, height, skill, skill0, energy, morale, gpa, injury, starter, minutes: 0, points, games`), `stats` (season
+champion, scouted, conversation, results, level, standings, log, ripples, match, players, pool, schedule, opponents,
+sourceChecked, refPpg, goals`). A player has basketball's shared fields (`id` an integer, `name, originalName, number,
+position, year, height, skill, skill0, energy, morale, gpa, injury, starter, minutes: 0, points, games`), `stats` (season
   totals by `statKeys`) and whatever the sport's roster gives (`pos`, `attrs`). `skill` is the saved rating; a saved
   player has no `ovr` (football's `ovr` is on the engine team only, `match.team(s)`).
 - **A result is told from the Kangs' side**, as basketball's is: `home` is the Kangs' score, `away` the opponent's,
@@ -157,41 +157,41 @@ Standings, Data, Tryouts, Staff, Skill tree, Gear, Jerseys, Settings, the press 
 None threw, so no page has a guard. A whole season is also played from the title's start form through football's Game
 day to the Journal's report card, and reloaded mid-game (`scripts/e2e/footballSeason.mjs`). The guards and hooks that exist:
 
-| Where | What | Why |
-| --- | --- | --- |
-| `engine.js` `validateLineup` | returns `true` for another sport | the week's next step (`nextStep`) reaches game day instead of "pick your five starters" |
-| `engine.js` `lineupIssues` | returns `[]` for another sport | a football starter who cannot play is replaced when the depth chart is drawn, not by the coach on the Roster |
-| `engine.js` `autoLineup` | returns for another sport | the start form and "Pick my best five" would set five `starter` flags |
-| `engine.js` `exportJson` | the live match's events are kept whole in `s.match.m.events` too (another sport's match engine), not only basketball's `s.match.events` | a season file exported mid-game cut the football match to its last 5 events, so it finished with fewer drives and a broken win-probability series |
-| `engine.js` `recruit`, `addWalkOn`, `release`; `events.js` (walk-on and transfer); `ui/views/tryouts.js`, `ui/screens/breaks.js`, `ui/views/hub.js`, `ui/views/sectionHub.js` | `ROSTER_MAX` and release's five are `rosterMax(s)` and `rosterMin(s)`: the sport's limits (`setSportRoster`) for its save, `ROSTER_MAX` and `MIN_PLAYERS` for basketball's. Release's refusal is `Keep at least eleven players.` for eleven (in `en.errors` and every locale) | a 30-player football roster was over basketball's 15: no tryout prospect could sign, no walk-on was offered, and release kept only five |
-| `ui/screens/landing.js` | the start form and the title preview call the current sport's `createGame` | (basketball's is `engine.js` `createGame`, as before) |
-| `ui/actions.js` `runAction` | falls back to the current sport's `actions` | a sport's page needs buttons |
-| `ui/demo.js` `enterDemo` | refuses (a toast, `demo.basketballOnly`) when the current sport is not basketball, before anything changes; a demo season that fails to build is left again (`leaveDemo`) | the demo season is basketball's: with football's data `demoSeason` threw after the save key had become the demo's, so the football season was saved under `kangs-demo-season-v1` |
-| `ui/views/gradeWatch.js` `forfeitRecapHtml` | a forfeit's `need` is the record's own when it has one | the forfeit's recap said a football team needs 5 to start |
-| `narrative.js` `reasonText` | a forfeit's `need` is the record's own when it has one (basketball's has none: `MIN_PLAYERS`) | the results dialog and the Journal said a football team needs 5 to start |
-| `league.js` `leagueHistory` | a `tied` result (only another sport's) is a game in `t` for both schools and `null` in their games | the Standings' last-five strip and place arrows replay a season with draws; the strip still draws `null` as a loss until T5 |
+| Where                                                                                                                                                                         | What                                                                                                                                                                                                                                                                          | Why                                                                                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `engine.js` `validateLineup`                                                                                                                                                  | returns `true` for another sport                                                                                                                                                                                                                                              | the week's next step (`nextStep`) reaches game day instead of "pick your five starters"                                                                                          |
+| `engine.js` `lineupIssues`                                                                                                                                                    | returns `[]` for another sport                                                                                                                                                                                                                                                | a football starter who cannot play is replaced when the depth chart is drawn, not by the coach on the Roster                                                                     |
+| `engine.js` `autoLineup`                                                                                                                                                      | returns for another sport                                                                                                                                                                                                                                                     | the start form and "Pick my best five" would set five `starter` flags                                                                                                            |
+| `engine.js` `exportJson`                                                                                                                                                      | the live match's events are kept whole in `s.match.m.events` too (another sport's match engine), not only basketball's `s.match.events`                                                                                                                                       | a season file exported mid-game cut the football match to its last 5 events, so it finished with fewer drives and a broken win-probability series                                |
+| `engine.js` `recruit`, `addWalkOn`, `release`; `events.js` (walk-on and transfer); `ui/views/tryouts.js`, `ui/screens/breaks.js`, `ui/views/hub.js`, `ui/views/sectionHub.js` | `ROSTER_MAX` and release's five are `rosterMax(s)` and `rosterMin(s)`: the sport's limits (`setSportRoster`) for its save, `ROSTER_MAX` and `MIN_PLAYERS` for basketball's. Release's refusal is `Keep at least eleven players.` for eleven (in `en.errors` and every locale) | a 30-player football roster was over basketball's 15: no tryout prospect could sign, no walk-on was offered, and release kept only five                                          |
+| `ui/screens/landing.js`                                                                                                                                                       | the start form and the title preview call the current sport's `createGame`                                                                                                                                                                                                    | (basketball's is `engine.js` `createGame`, as before)                                                                                                                            |
+| `ui/actions.js` `runAction`                                                                                                                                                   | falls back to the current sport's `actions`                                                                                                                                                                                                                                   | a sport's page needs buttons                                                                                                                                                     |
+| `ui/demo.js` `enterDemo`                                                                                                                                                      | refuses (a toast, `demo.basketballOnly`) when the current sport is not basketball, before anything changes; a demo season that fails to build is left again (`leaveDemo`)                                                                                                     | the demo season is basketball's: with football's data `demoSeason` threw after the save key had become the demo's, so the football season was saved under `kangs-demo-season-v1` |
+| `ui/views/gradeWatch.js` `forfeitRecapHtml`                                                                                                                                   | a forfeit's `need` is the record's own when it has one                                                                                                                                                                                                                        | the forfeit's recap said a football team needs 5 to start                                                                                                                        |
+| `narrative.js` `reasonText`                                                                                                                                                   | a forfeit's `need` is the record's own when it has one (basketball's has none: `MIN_PLAYERS`)                                                                                                                                                                                 | the results dialog and the Journal said a football team needs 5 to start                                                                                                         |
+| `league.js` `leagueHistory`                                                                                                                                                   | a `tied` result (only another sport's) is a game in `t` for both schools and `null` in their games                                                                                                                                                                            | the Standings' last-five strip and place arrows replay a season with draws; the strip still draws `null` as a loss until T5                                                      |
 
-What the shared pages still get wrong with a football save (they draw, with basketball's meaning):
+The shared pages are sport-aware since T5 (`docs/multisport/screens.md`): each sport's registry entry carries its
+positions, roster shape, stats, practice sessions, awards and the pages it has not, and the pages read it through
+`src/sports/screens.js`. What was wrong with a football save, and where it went:
 
-- **Roster, Tryouts**: the court of five, "Starting five rating", "24 / 15 roster spots" (`roster.spots` says 15),
-  "Pick my best five" (does nothing).
-  The depth chart is `s.depth`; starters are `p.starter`; positions `p.pos`; ratings `p.attrs` and `p.skill`.
-- **Standings' leaders, Full stats, the profile**: basketball's estimated lines (`engine.js` `estimateLines`) are `NaN`
-  for a football position before the first game, and the columns are points, rebounds, assists. Football's totals are
-  `p.stats` (`STAT_KEYS`), `p.points`, `p.games`.
-- **Prep**: basketball's drills and session names; the effects (skill, energy, morale, GPA) are the same fields.
-- **Game day's shared parts, Home, the bar's next game**: `engine.js` `opponent(s).rating` is the base rating (for a
-  playoff row, its name's standing); the rating used is `matchRating(s)` (`src/sports/season.js`), which rates a
-  playoff row by its `standing`. `shortRoster` and the grade watch count to five, football
-  forfeits under eleven (`shortRoster(s, spec)`).
-- **Skill tree, Gear, Jerseys, lessons**: basketball's. Gear's skill, energy and morale bonuses do
-  reach the football field (`kangsTeam`); the skill tree's moves do nothing. `closeWeek` still unlocks jerseys.
-- **The judge demo**: basketball's only. The title's Judge demo plate still shows for football (hiding it needs the
-  frozen `.tt-menu`, T5); pressing it says the demo is a basketball season and changes nothing.
-- **The press room** after a football game asks basketball's questions: `press.js` `context` reads basketball's box
-  (`r.line`), so after every football game "Players looked tired late" is asked (no player has `minutes`, so the mean
-  energy is 0) and no scorer question is; a win always gets "You held them to N" (under 50).
-- **The assistant coach's game-day chapters** (`lessons.js` tipoff, timeout, quarter, speed) are basketball's: with
-  "show me as I go" on, the tipoff chapter's first card ("These are your five ... tip it off") can open on football's
-  Game day before game 1.
-- **Journal's report card**: works (`seasonReport`), with basketball's award names.
+- **Roster, Tryouts**: the Roster is football's depth chart (`ui/views/depthChart.js`) with "Set my best depth chart";
+  the count reads the sport's most (`E.rosterMax`); a tryout shows his position's attributes.
+- **Standings' leaders, Full stats, the profile**: counted totals from `p.stats` in football's columns; nothing is
+  estimated (`engine.js` `estimateLines` and `leaders` hand another sport none).
+- **Prep**: the shared sessions without 1v1, the two skill sessions in football's words, run without a drill (the
+  page says football's drills are not in this build).
+- **Home, Prep's header, the rail**: the opponent's rating is `matchRating(s)`; `engine.js` `opponentRating` rates a
+  playoff row by its `standing`; `shortRoster` and the grade watch count to eleven.
+- **Skill tree, Jerseys, lessons**: off the hubs and the break's walk for football, each route saying why (the skill
+  tree is hidden rather than mapped to football's attributes as plan.md T5 asks: the deviation and what building it
+  takes are recorded under T5 there); no
+  assistant coach's card, no Lessons tab, no question about them on the start form. Gear stays (its bonuses reach the
+  field). `closeWeek` still unlocks jerseys in the save, which nothing shows.
+- **The judge demo**: unchanged (the plate stays; pressing it says the demo is a basketball season).
+- **A past game**: the Journal opens football's own result (`ui/views/sportResult.js`). The press room and the inbox
+  after a game are the live game page's to open.
+- **Journal's report card**: the season layer's report (ties counted) with football's awards.
+- **The press room** after a football game still asks basketball's questions: `press.js` `context` reads
+  basketball's box (`r.line`), so "Players looked tired late" is asked after every football game (no player has
+  `minutes`), no scorer question is, and a win always gets "You held them to N" (under 50).

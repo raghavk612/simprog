@@ -13,6 +13,7 @@ import { t, counted, formatNumber, localeTag } from '../../i18n/index.js';
 import { standingsRows, pctText } from '../lists.js';
 import { esc, html } from '../html.js';
 import { crestHtml } from './crest.js';
+import { otherSport } from '../../sports/screens.js';
 
 export const FORM_GAMES = 5; // the form strip: a school's last five games
 export const LEADER_STATS = ['ppg', 'rpg', 'apg', 'bpg', 'spg']; // one card each, in this order
@@ -44,9 +45,12 @@ export function leagueModel(s) {
     rows = standingsRows(recordsOf(s)),
     lastWeek = history?.before && results.length > 1 ? standingsRows(history.before) : null,
     placeWas = new Map((lastWeek ?? []).map(r => [r.name, r.rank])),
-    own = results.map(r => !!r.won);
+    // a drawn game (only another sport's result is ever `tied`) is null in the strip: a tie's own dot, never a loss's
+    own = results.map(r => (r.tied ? null : !!r.won));
   return {
     key: `${s.seed0 ?? ''}:${s.level ?? ''}:${results.length}`,
+    ties: !!otherSport(s), // another sport's table is W-L-T: it has the ties' column, drawn games or none
+
     before: lastWeek ? lastWeek.map(r => r.name) : null,
     forfeits: results.filter(r => r.forfeit).length,
     rows: rows.map(r => {
@@ -86,7 +90,9 @@ export function leadersModel(s) {
 
 // The trophy case: { earned, of, trophies }, each trophy an achievement ({ id, earned, progress? }).
 export function trophyModel(s) {
-  const trophies = achievements(s);
+  // without the trophies another sport cannot earn (its entry's `noTrophies`: football has no drill to play perfectly)
+  const off = otherSport(s)?.noTrophies ?? [],
+    trophies = achievements(s).filter(a => !off.includes(a.id));
   return { earned: trophies.filter(a => a.earned).length, of: trophies.length, trophies };
 }
 
@@ -118,10 +124,17 @@ function formHtml(form) {
   if (!form?.length)
     return `<span aria-hidden="true">${NO_VALUE}</span><span class="sr-only">${t('standings.noForm')}</span>`;
   const empty = '<span class="lg-dot" aria-hidden="true"></span>'.repeat(FORM_GAMES - form.length),
+    tie = `<span class="lg-dot t"><span aria-hidden="true">${t('sportScreens.col.t')}</span><span class="sr-only">${t('sportScreens.tie')}</span></span>`,
     dot = won =>
-      `<span class="lg-dot ${won ? 'w' : 'l'}"><span aria-hidden="true">${t(won ? 'journal.col.w' : 'journal.col.l')}</span><span class="sr-only">${t(won ? 'result.win' : 'result.loss')}</span></span>`;
+      won === null
+        ? tie
+        : `<span class="lg-dot ${won ? 'w' : 'l'}"><span aria-hidden="true">${t(won ? 'journal.col.w' : 'journal.col.l')}</span><span class="sr-only">${t(won ? 'result.win' : 'result.loss')}</span></span>`;
   return `<span class="lg-dots">${empty}${form.map(dot).join('')}</span>`;
 }
+// The ties' cell and its header, in a table that has the column (leagueModel's `ties`).
+const tiesCell = r => `<td role="cell" class="lg-num">${formatNumber(r.t ?? 0)}</td>`;
+const tiesHead = () =>
+  `<th role="columnheader" scope="col" class="lg-num" title="${esc(t('sportScreens.col.tFull'))}"><span aria-hidden="true">${t('sportScreens.col.t')}</span><span class="sr-only">${t('sportScreens.col.tFull')}</span></th>`;
 const rowHtml = (r, ctx) => html`
   <tr role="row" class="lg-row${r.you ? ' you' : ''}" data-team="${esc(r.name)}">
     <td role="cell" class="lg-rank"><b>${formatNumber(r.rank)}</b>${moveHtml(r.move)}</td>
@@ -130,6 +143,7 @@ const rowHtml = (r, ctx) => html`
     </th>
     <td role="cell" class="lg-num">${formatNumber(r.w)}</td>
     <td role="cell" class="lg-num">${formatNumber(r.l)}</td>
+    ${ctx.ties ? tiesCell(r) : ''}
     <td role="cell" class="lg-num">${pctText(r.pct)}</td>
     <td role="cell" class="lg-num">${r.gb ? formatNumber(r.gb) : NO_VALUE}</td>
     <td role="cell" class="lg-form">${formHtml(r.form)}</td>
@@ -143,17 +157,17 @@ export function leagueTableHtml(model, ctx) {
     <section class="lg" aria-labelledby="lg-h">
       <h2 id="lg-h" class="lg-h">${t('journal.table')}</h2>
       <p class="lg-note">${t('journal.tableNote')}</p>
-      <table role="table" class="lg-table" aria-labelledby="lg-h">
+      <table role="table" class="lg-table${model.ties ? ' lg-ties' : ''}" aria-labelledby="lg-h">
         <thead role="rowgroup">
           <tr role="row" class="lg-head">
             ${colHead('rank', 'lg-rank')}
             <th role="columnheader" scope="col" class="lg-team">${t('journal.col.team')}</th>
-            ${['w', 'l', 'pct', 'gb'].map(k => colHead(k, 'lg-num')).join('')}
+            ${['w', 'l'].map(k => colHead(k, 'lg-num')).join('')}${model.ties ? tiesHead() : ''}${['pct', 'gb'].map(k => colHead(k, 'lg-num')).join('')}
             ${colHead('form', 'lg-form')}
           </tr>
         </thead>
         <tbody role="rowgroup">
-          ${model.rows.map(r => rowHtml(r, ctx)).join('')}
+          ${model.rows.map(r => rowHtml(r, { ...ctx, ties: model.ties })).join('')}
         </tbody>
       </table>
       ${model.forfeits ? `<p class="lg-note">${counted('standings.forfeits', model.forfeits, { n: formatNumber(model.forfeits) })}</p>` : ''}

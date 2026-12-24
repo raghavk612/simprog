@@ -13,6 +13,8 @@ import { modal } from './page.js';
 import { LESSONS } from './lessons.js';
 import { tabsHtml } from './views/picker.js';
 import { lessonStatus } from './tutorial.js';
+import { currentSport, sportById } from '../sports/index.js';
+import { nameKey } from '../sports/screens.js';
 
 // The tiers as the rotation's chapter lists them, lowest first, from the table itself: "Bronze <65 · Silver 65–71 ·
 // … · Legend 84+". Signs and digits only between the names, so the list reads the same in every language.
@@ -44,7 +46,12 @@ const RULE_TABS = [
   'data',
   'lessons',
 ];
-export const RULE_TAB_COUNT = RULE_TABS.length;
+// Help's tabs for the sport being played: the Lessons tab is basketball's (the registry's `lessons`).
+const ruleTabs = () =>
+  sportById(currentSport()).lessons === false ? RULE_TABS.filter(x => x !== 'lessons') : RULE_TABS;
+/** How many tabs Help shows for the sport being played (the arrow, Home and End keys step through these:
+    keyboard.js); basketball's are all of RULE_TABS. */
+export const ruleTabCount = () => ruleTabs().length;
 const RULE_BODY = [
   'controls',
   'goal',
@@ -75,7 +82,8 @@ function lessonRows(kind) {
     .join('');
 }
 export function rules(tab = 0) {
-  tab = (tab + RULE_TABS.length) % RULE_TABS.length;
+  const TABS = ruleTabs();
+  tab = (tab + TABS.length) % TABS.length;
   const P = state ? plan() : null;
   const row = (keyHtml, text) =>
     `<div class="ctl-row"><div class="ctl-keys">${keyHtml}</div><span>${text}</span></div>`;
@@ -191,18 +199,19 @@ export function rules(tab = 0) {
         <ul class="lesson-list">${lessonRows('chapter')}</ul>
         <h3>${t('hb.l.tips')}</h3>
         <ul class="lesson-list">${lessonRows('tip')}</ul>`,
-  ][RULE_BODY.indexOf(RULE_TABS[tab])];
-  const name = i => t(`hb.tabs.${RULE_TABS[i]}`);
+  ][RULE_BODY.indexOf(TABS[tab])];
+  const name = i => t(`hb.tabs.${TABS[i]}`);
   show(
     html`
       <div class="handbook">
         <span class="eyebrow">${tu('rules.kicker')}</span>
         <h1>${t('landing.howTo')}</h1>
+        ${currentSport() === 'basketball' ? '' : `<p class="rule-sport">${t(nameKey(sportById(currentSport()), 'help', 'note'))}</p>`}
         <div class="rule-tabs">
           ${tabsHtml({
             label: t('hb.tabsAria'),
             selected: `rtab-${tab}`,
-            tabs: RULE_TABS.map((_, i) => ({
+            tabs: TABS.map((_, i) => ({
               id: `rtab-${i}`,
               label: name(i),
               controls: 'rpanel',
@@ -217,9 +226,9 @@ export function rules(tab = 0) {
         <div class="rule-nav">
           ${btn(t('hb.prev'), 'rules', 'secondary small', `data-tab="${tab - 1}" ${tab === 0 ? 'disabled' : ''}`)}
           <div class="rule-dots" aria-hidden="true">
-            ${RULE_TABS.map((_, i) => `<i class="${i === tab ? 'on' : ''}"></i>`).join('')}
+            ${TABS.map((_, i) => `<i class="${i === tab ? 'on' : ''}"></i>`).join('')}
           </div>
-          ${btn(tab === RULE_TABS.length - 1 ? t('hb.done') : t('hb.next'), tab === RULE_TABS.length - 1 ? 'close' : 'rules', 'primary small', `data-tab="${tab + 1}"`)}
+          ${btn(tab === TABS.length - 1 ? t('hb.done') : t('hb.next'), tab === TABS.length - 1 ? 'close' : 'rules', 'primary small', `data-tab="${tab + 1}"`)}
         </div>
       </div>`,
   );

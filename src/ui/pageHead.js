@@ -2,6 +2,7 @@
 // markup.js header() draws it and shell.js render() decides the entrance.
 import * as E from '../engine.js';
 import { navGroup } from './nav.js';
+import { otherSport, opponentRating } from '../sports/screens.js';
 
 // The groups with a header render (public/images/ui/hero-<group>.avif/.webp, 480 × 270 and @2x).
 export const HERO_GROUPS = ['week', 'team', 'season', 'shop'];
@@ -15,6 +16,8 @@ const NO_HEAD = ['home', 'landing'];
 // after the planned days (views/prepBoard.js), so the header does not say it again.
 export function headChips(v, s) {
   if (v !== 'practice' || s.finished) return [];
+  // another sport's opponent is rated by its season layer: the number its game is played at
+  if (otherSport(s)) return [{ id: 'opp', label: 'head.opp', value: opponentRating(s) }];
   return [{ id: 'opp', label: 'head.opp', value: Math.round(E.modelSnapshot(s).rating) }];
 }
 // The rotation's energy and morale for the next game as the game model counts them (E.modelSnapshot: buffs and pending
@@ -34,7 +37,8 @@ export const HERO_PAGES = { practice: 'week', roster: 'team', standings: 'season
 // the page has no header.
 export function headModel(v, s) {
   if (NO_HEAD.includes(v)) return null;
-  const group = HERO_PAGES[v];
+  // the renders are basketball's (a ball rack, a jersey): another sport's header has none
+  const group = otherSport(s) ? null : HERO_PAGES[v];
   return { hero: group && group === navGroup(v) ? `hero-${group}` : '', chips: headChips(v, s) };
 }
 

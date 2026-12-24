@@ -5,6 +5,7 @@
 import * as E from '../engine.js';
 import { standingsRows } from './lists.js';
 import { standingsRank } from '../recap.js';
+import { otherSport, opponentRating, sessionWords } from '../sports/screens.js';
 import { seasonTrack } from './scorebug.js';
 import { PREP } from '../prepPlan.js';
 
@@ -27,11 +28,13 @@ export function tileState({ result = null, isNext = false, over = false, runStat
 
 // The season as tiles, and where the run starts: { runAt, tiles }. A tile is { index, n ("01"), state, run, round
 // (its place in the run, else null), opponent, home, date, time, score ({ for, against }, the Kangs' first, or null),
-// forfeit }. `runAt` is the engine's cut (E.seasonPlan), so the divider moves with the schedule's length.
+// forfeit }, and `replay: false` where the game's result has no replay (another sport's). `runAt` is the engine's cut
+// (E.seasonPlan), so the divider moves with the schedule's length.
 export function gameTiles(s) {
   const { cut } = E.seasonPlan(s),
     rounds = E.runBracket(s).rounds,
-    track = seasonTrack(s);
+    track = seasonTrack(s),
+    sport = otherSport(s);
   const tiles = s.schedule.map((g, i) => {
     const r = track[i] === 'played' ? (s.results[i] ?? null) : null,
       run = i >= cut;
@@ -52,6 +55,8 @@ export function gameTiles(s) {
       time: g.time || '',
       score: r ? { for: r.home, against: r.away } : null,
       forfeit: !!r?.forfeit,
+      // another sport's past game opens as its result, which has no replay (views/sportResult.js)
+      ...(sport && { replay: false }),
     };
   });
   return { runAt: cut, tiles };
@@ -152,19 +157,26 @@ export function trailRows(s) {
       date: tile.date,
       score: tile.score,
       forfeit: tile.forfeit,
+      ...(tile.replay === false && { replay: false }),
       result: r ?? null,
-      sessions: countSessions(sessions),
+      // a session another sport names in its own words carries that name's key (src/sports/screens.js sessionWords)
+      sessions: countSessions(sessions).map(x => {
+        const words = sessionWords(s, x.key);
+        return words ? { ...x, words: words.name } : x;
+      }),
       // the result's own (the plan the game ended on); an older save's is the last one its log still says was called
-      plan: !played
-        ? null
-        : r.plan
-          ? { tactic: r.plan.tactic, pace: r.plan.pace }
-          : kept
-            ? {
-                tactic: last(TACTIC_KEYS)?.p?.tactic ?? E.MATCH_START.tactic,
-                pace: last(PACE_KEYS)?.p?.pace ?? E.MATCH_START.pace,
-              }
-            : null,
+      // (the plan is basketball's system and tempo: another sport's game has none to show here)
+      plan:
+        !played || otherSport(s)
+          ? null
+          : r.plan
+            ? { tactic: r.plan.tactic, pace: r.plan.pace }
+            : kept
+              ? {
+                  tactic: last(TACTIC_KEYS)?.p?.tactic ?? E.MATCH_START.tactic,
+                  pace: last(PACE_KEYS)?.p?.pace ?? E.MATCH_START.pace,
+                }
+              : null,
       budget: played && Number.isFinite(budget?.p?.net) ? { net: budget.p.net, entry: budget } : null,
       more: entries.filter(l => !SAID.includes(l.k) && !sessionOf(l)),
     };
@@ -207,6 +219,8 @@ export function railModel(s, v) {
       time: g.time || '',
       record: rec ? { w: rec.w, l: rec.l } : null,
       style: s.scouted ? E.opponent(s).style : null,
+      // another sport has no playing styles: its card says the rating the opponent plays at instead
+      ...(otherSport(s) && { rating: opponentRating(s) }),
       // the way to scout while a slot is left, else the game's own page
       link: usable(scout ? 'practice' : null) || usable('game'),
     };
@@ -221,6 +235,7 @@ export function railModel(s, v) {
           against: r.away,
           date: r.date,
           ...(r.forfeit ? { forfeit: true } : {}),
+          ...(otherSport(s) && { replay: false }),
         }
       : null;
   let top = null;

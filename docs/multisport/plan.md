@@ -95,6 +95,15 @@ directly until sport drills exist; say so), skill tree per sport (map to attrs),
 Home/Hub/Season without the 3D gym, lessons/tutorial/judge demo/locker jerseys hidden for new sports with no dead
 ends. check:ui fixtures and a sport option so `npm run check:ui` covers football pages.
 
+**T5's outcome differs on one point (recorded here for the controller to accept or send back):** the skill tree is
+hidden for football, not mapped to its attributes. The tree's moves, drawings and effect are basketball's shot bag
+(`src/skills.js` `skillBag`, `drawings/moves.js`); a football tree would also need the season layer to add a learned
+move's boost where it builds the engine's player (`src/sports/season.js`, `src/sports/football/season.js`), which are
+not T5's files. Football's Skill tree route says why (`football.hidden.noSkills`), and the hubs and the break's walk
+leave it out. To build it: a `skills` key in the sport's screens descriptor (moves with a cost in tokens, a
+prerequisite and a boost to one of the sport's `ATTRS`), read by `skillsView` through `src/sports/screens.js`, and
+the season layer adding the learned boosts; then drop `skills` from the sport's `hidden`.
+
 ### T6. Strings integration (Haiku for translation checks, controller applies)
 Apply `src/sports/*/strings.json` with `scripts/i18n-set.mjs`; extend tests/i18n.test.js's key scan and engine-error
 scan to `src/sports/**`.
