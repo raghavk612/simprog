@@ -441,6 +441,33 @@ test('set pieces follow from what gave them: the corner, the free kick, the pena
   for (const key in seen) assert.ok(seen[key] > (key === 'second' ? 0 : 5), `${key}: ${seen[key]}`);
 });
 
+test('the card goes to the player who fouled, even when the coach reshapes or swaps players before it is shown', () => {
+  let checked = 0;
+  for (let seed = 1; seed <= 60 && checked < 20; seed++) {
+    const hard = { tweaks: ['hardTackling'] },
+      m = match(seed, { tactics: { home: hard, away: hard } });
+    S.simTo(m, x => !!x.booking);
+    if (m.over) continue;
+    const foul = m.events.at(-1),
+      side = m.booking.side,
+      { slots } = m.lineup[side];
+    // the formation changes, and two players in the fouler's part of the team swap places
+    S.setTactic(m, side, `formation.${m.tactics[side].formation === 'f532' ? 'f433' : 'f532'}`);
+    const fouler = m.teams[side].players.findIndex(p => p.id === foul.players[0]),
+      at = slots.indexOf(fouler),
+      mate = slots[at === slots.length - 1 ? at - 1 : at + 1];
+    S.substitute(m, side, foul.players[0], m.teams[side].players[mate].id);
+    const card = S.step(m);
+    assert.equal(card.kind, 'card', `seed ${seed}`);
+    assert.equal(card.side, side);
+    assert.equal(card.players[0], foul.players[0], `seed ${seed}: the player who fouled is the one booked`);
+    assert.equal(card.text.params.name, m.teams[side].players[fouler].name);
+    if (card.card !== 'yellow') assert.ok(m.lineup[side].off.includes(fouler), 'he is the one sent off');
+    checked++;
+  }
+  assert.ok(checked >= 20, `${checked} bookings checked`);
+});
+
 test('a second caution or a straight red: off, not replaced, and the ten close up', () => {
   let offs = 0;
   for (let seed = 1; seed <= 200 && offs < 6; seed++) {

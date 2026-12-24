@@ -203,7 +203,7 @@ function fouled(m, c, a) {
     peak: a.peak,
     lane: a.lane,
     penalty: box,
-    booking: booking && { side: def.side, slot, red: booking === 'red' },
+    booking: booking && { side: def.side, index: def.slots[slot], red: booking === 'red' },
     next: box
       ? { side: att.side, kind: 'penalty' }
       : { side: att.side, kind: 'freekick', zone: a.zone, x: a.spot.x, y: a.spot.y },
@@ -305,7 +305,7 @@ function lost(m, c, a, type, to, dest) {
       stem: 'foul.attacker',
       params: { name: loser.name, on: who.name },
       players: ids(loser, who),
-      booking: booking && { side: att.side, slot, red: false },
+      booking: booking && { side: att.side, index: att.slots[slot], red: false },
       next: { side: def.side, kind: 'restart', zone: mirror(won) },
     };
   }

@@ -246,11 +246,12 @@ function kickoff(m) {
 }
 
 /* The card for the foul just given: a caution, or off (a second caution, or a straight red). A team a man short
-   closes up: the ten take the formation's first ten slots. */
+   closes up: the ten take the formation's first ten slots. The booking names the player, not his slot: between the
+   foul and the card the coach may reshape the team or swap two players. */
 function showCard(m) {
-  const { side, slot, red } = m.booking,
+  const { side, index, red } = m.booking,
     lineup = m.lineup[side],
-    index = lineup.slots[slot],
+    slot = lineup.slots.indexOf(index),
     player = m.teams[side].players[index],
     second = !red && m.yellow[side].includes(index),
     card = red ? 'red' : second ? 'second' : 'yellow';
@@ -258,7 +259,7 @@ function showCard(m) {
   m.dead = true; // NFHS 3-3: a caution is a stoppage at which either team may substitute
   if (card === 'yellow') m.yellow[side] = [...m.yellow[side], index];
   else {
-    lineup.slots[slot] = null;
+    if (slot >= 0) lineup.slots[slot] = null;
     lineup.off = [...lineup.off, index];
     m.reds[side]++;
     m.pending[side] = m.pending[side].filter(([out, into]) => out !== index && into !== index);
