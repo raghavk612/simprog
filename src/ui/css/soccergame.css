@@ -110,7 +110,6 @@
   flex: 1 1 0;
   min-width: 2px;
   background: var(--ink-3);
-  transition: flex-grow var(--t-screen) var(--ease-game);
 }
 .scg-odds-bar i.mine {
   background: var(--fb-mine);

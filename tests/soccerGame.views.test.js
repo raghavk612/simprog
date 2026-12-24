@@ -510,6 +510,19 @@ test('the results dialog: the score and the goals, the xG timeline, the shot map
   assert.fail('no draw in 60 league matches');
 });
 
+test('the page’s stylesheets animate only transform and opacity (src/ui/README.md)', () => {
+  const sheets = ['soccergame.css', 'soccergame.full.css', 'soccergame.compact.css', 'soccerresult.css'];
+  for (const sheet of sheets) {
+    const css = read(`../src/ui/css/${sheet}`);
+    for (const [, value] of css.matchAll(/(?:^|[;{\s])transition(?:-property)?\s*:\s*([^;}]+)/g))
+      for (const part of value.split(','))
+        assert.ok(
+          ['transform', 'opacity', 'none'].includes(part.trim().split(/\s+/)[0]),
+          `${sheet}: "${part.trim()}" animates a property that lays the page out`,
+        );
+  }
+});
+
 test('every string of the page is used by some view, or by the controller', () => {
   const controller = SOURCES.map(read).join('\n'),
     named = key =>
