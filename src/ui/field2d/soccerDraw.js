@@ -1,8 +1,9 @@
 // Paints the soccer renderer's scene (soccer.js soccerScene) on a canvas 2D context: the pitch, the two elevens, the
 // play and the shots of the match. Every colour is one of the frame's palette colours (palette.js, from the theme's
 // tokens) and every size comes from the pitch's scale, so the same code draws a 390 px phone and a wide laptop.
-// Colour is never the only cue: home's players are round and away's diamond-shaped, a goal's ring is filled and a
-// shot's is open, a card is a card's shape, and every result is a word.
+// Colour is never the only cue: each team's players have a shape of their own (env.teams[side].shape, 'round' or
+// 'diamond'; home round and away diamond-shaped when it is not given), a goal's ring is filled and a shot's is open, a
+// card is a card's shape, and every result is a word.
 import { SOCCER_PITCH as P, clamp } from './geometry.js';
 import { soccerLabel } from './soccerLabels.js';
 
@@ -286,9 +287,12 @@ function paintXg(k, shot, avoid) {
 
 // ---- The players and the ball ----
 
-function dotPath(c, team, x, y, r) {
+// A team's dot shape: its own (the live page gives the coach's team 'round', as its charts draw it), else home round and
+// away diamond-shaped.
+export const shapeOf = (env, team) => env?.teams?.[team]?.shape ?? (team === 'home' ? 'round' : 'diamond');
+function dotPath(c, shape, x, y, r) {
   c.beginPath();
-  if (team === 'home') {
+  if (shape === 'round') {
     c.arc(x, y, r, 0, Math.PI * 2);
     return;
   }
@@ -305,21 +309,22 @@ function dotBox(k, d) {
     r = k.dot * 1.3;
   return { x: x - r, y: y - r, w: 2 * r, h: 2 * r };
 }
-// Home's players are round and away's diamond-shaped. A player the event names is larger, and the one the play
-// belongs to has a ring round him.
+// Each team's players in its shape (shapeOf). A player the event names is larger, and the one the play belongs to
+// has a ring round him.
 function paintDots(k, dots) {
   const { c, s, colors, env } = k;
   for (const d of [...dots].sort((a, b) => Number(a.key) - Number(b.key))) {
     const { x, y } = s.px(d),
-      r = k.dot * (d.named ? 1.08 : 0.8);
+      r = k.dot * (d.named ? 1.08 : 0.8),
+      shape = shapeOf(env, d.team);
     withAlpha(c, d.alpha * (d.named ? 1 : 0.9), () => {
       if (d.key) {
-        dotPath(c, d.team, x, y, r + 3.5);
+        dotPath(c, shape, x, y, r + 3.5);
         c.strokeStyle = colors.ball;
         c.lineWidth = 2;
         c.stroke();
       }
-      dotPath(c, d.team, x, y, r);
+      dotPath(c, shape, x, y, r);
       c.fillStyle = colors[d.team];
       c.fill();
       c.strokeStyle = colors['ball-edge'];

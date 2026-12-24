@@ -35,7 +35,7 @@ import {
   shotPoint,
   soccerTravel,
 } from './soccerPlay.js';
-import { paintSoccer } from './soccerDraw.js';
+import { paintSoccer, shapeOf } from './soccerDraw.js';
 import { soccerLabel } from './soccerLabels.js';
 
 export { soccerTravel } from './soccerPlay.js';
@@ -331,6 +331,7 @@ export const soccer = Object.freeze({
       resolved: frame.resolved,
       ball: scene.ball ? { x: scene.ball.x, y: scene.ball.y, h: scene.ball.h } : null,
       dots: scene.dots.length,
+      shapes: { home: shapeOf(frame.env, 'home'), away: shapeOf(frame.env, 'away') },
       named: scene.dots
         .filter(d => d.named)
         .map(d => ({ id: d.id, role: d.role, team: d.team, x: d.x, y: d.y })),

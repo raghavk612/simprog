@@ -60,8 +60,10 @@ const BETWEEN_MS = 350; // the pause between two watched events at 1x, on top of
 const ASSIST_MS = 2500; // with timing assist on, as the basketball game waits
 const FEED_LINES = 80;
 const XG_DIGITS = 2;
-const KANGS_TOKENS = { color: '--sec-week', ink: '--sec-week-ink' };
-const OPP_TOKENS = { color: '--sec-season', ink: '--sec-season-ink' };
+// Each team's colours on the pitch, and its players' shape: the coach's team round and the opponent diamond-shaped,
+// home or away, as the momentum key, the xG chart, the shot map and the pre-game eleven draw them.
+const KANGS_LOOK = { color: '--sec-week', ink: '--sec-week-ink', shape: 'round' };
+const OPP_LOOK = { color: '--sec-season', ink: '--sec-season-ink', shape: 'diamond' };
 const FOCUS_ATTRS = ['id', 'group', 'key', 'speed', 'tab', 'n'];
 const TYPING = ['INPUT', 'SELECT', 'TEXTAREA'];
 const PRE_GAME = ['kickoff', 'plan', 'results-close']; // the buttons that work with no match on the page
@@ -257,7 +259,7 @@ export function createSoccerGame(host) {
     );
   function makeView(slot) {
     const { m, side } = live,
-      dress = s => ({ ...m.teams[s], ...(s === side ? KANGS_TOKENS : OPP_TOKENS) }),
+      dress = s => ({ ...m.teams[s], ...(s === side ? KANGS_LOOK : OPP_LOOK) }),
       view = createFieldView(slot, soccer, {
         teams: { home: dress('home'), away: dress('away') },
         t: fieldWords,

@@ -375,6 +375,37 @@ export const scenarios = [
     },
   },
   {
+    name: 'soccerGame: away from home the pitch draws the coach’s team round and the opponent diamond-shaped, as the charts do',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, `${STRONG}&week=1`); // at Bellevue
+      await kickOff(page);
+      await page.keyboard.press('n');
+      await atRest(page);
+      const looks = await read(page, l => {
+        const key = side => {
+          const cs = getComputedStyle(document.querySelector(`.scg-mom-key .${side} i`));
+          return cs.borderRadius === '50%' ? 'round' : 'diamond';
+        };
+        return {
+          side: l.side,
+          pitch: l.view.snapshot().shapes,
+          key: { mine: key('mine'), opp: key('opp') },
+        };
+      });
+      h.check(looks.side === 'away', `the Kangs are away (${looks.side})`);
+      h.check(
+        looks.pitch?.away === 'round' && looks.pitch?.home === 'diamond',
+        `the pitch draws them round and the home side diamond-shaped (${JSON.stringify(looks.pitch)})`,
+      );
+      h.check(
+        looks.key.mine === 'round' && looks.key.opp === 'diamond',
+        `as the momentum key does (${JSON.stringify(looks.key)})`,
+      );
+      h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
+    },
+  },
+  {
     name: 'soccerGame: key moments pass over quiet play, and the play-by-play keeps its place while the match plays on',
     viewport: LAPTOP,
     run: async (page, h) => {

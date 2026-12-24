@@ -333,9 +333,19 @@ test('painting: the pitch, both shapes of dot, a gold ring and the word for a go
         `${width}: ${side}’s eleven is drawn`,
       );
     // home's dots are circles (an arc) and away's diamonds (four corners): never colour alone
-    const shapeOfDot = side =>
-      calls.find(call => call.op === 'fill' && call.fillStyle === side && call.path.length).path.length;
-    assert.deepEqual([shapeOfDot('home'), shapeOfDot('away')], [1, 4]);
+    const shapeOfDot = (drawn, side) =>
+      drawn.find(call => call.op === 'fill' && call.fillStyle === side && call.path.length).path.length;
+    assert.deepEqual([shapeOfDot(calls, 'home'), shapeOfDot(calls, 'away')], [1, 4]);
+    // a team's own shape wins: the coach's team away from home is round, as the page's charts draw it
+    const away = {
+        ...env,
+        teams: {
+          home: { ...env.teams.home, shape: 'diamond' },
+          away: { ...env.teams.away, shape: 'round' },
+        },
+      },
+      swapped = paint(frameOf(away, events, i, { width, height: soccer.heightFor(width) }));
+    assert.deepEqual([shapeOfDot(swapped, 'home'), shapeOfDot(swapped, 'away')], [4, 1]);
     for (const call of calls.filter(x => x.op === 'text')) {
       const px = Number(/([\d.]+)px/.exec(call.font)[1]);
       assert.ok(px >= 9, `${width}: "${call.text}" is ${px}px`);

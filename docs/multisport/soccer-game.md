@@ -108,7 +108,8 @@ event, `event.shape`: `{ home, away }`, each `[{ id, x, y, keeper }]` in pitch u
 stand (`ui/fieldEvent.js shapeOf(m)`, from the formation's slots; none during kicks from the mark). The page adds it
 to the event it hands to `view.play()`; the engine's record is never changed. `env.playerOf(id)` should give
 `{ number, name, side }`. A chance's xG reaches the view's translator as a number (`params.xg`); the page's `t` puts it
-in the language's form.
+in the language's form. The page dresses the coach's team round and the opponent diamond-shaped (`teams[side].shape`),
+home or away, so the pitch, the momentum key, the xG chart, the shot map and the pre-game eleven share one rule.
 
 ## Shared files this work touches
 

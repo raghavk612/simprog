@@ -213,8 +213,9 @@ that returns `{ mode: 'ground' | 'air' | 'jump', peak }`. Soccer's is `soccerTra
 
 Soccer's renderer (`soccer.js`; `docs/multisport/soccer-game.md` has its page) draws the pitch (0 to 100 both ways,
 home attacking left to right all match, in the proportions of 105 by 68 m), each team's letters in the half it defends,
-the two elevens when the event carries `shape` (`{ home, away }`: `[{ id, x, y, keeper }]` in pitch units; home's
-players round, away's diamond-shaped), the ball's path (lofted for `cross`, `long`, `clear`, `corner`, `goalkick` and
+the two elevens when the event carries `shape` (`{ home, away }`: `[{ id, x, y, keeper }]` in pitch units; each
+team's players in its `teams[side].shape`, `'round'` or `'diamond'`, home round and away diamond-shaped when none is
+given; the live page gives the coach's team round, as its charts draw it), the ball's path (lofted for `cross`, `long`, `clear`, `corner`, `goalkick` and
 `lob`), the players the event names (`soccerPlay.js` `castOf`: who is who by the event's kind), a ring where a shot was
 struck whose area is its `xg`, the match's earlier shots as faint rings (`model`), and the result as a word on a plate.
 A play resolves at `goal`, `save`, `miss`, `block`, `out`, `offside`, `foul`, `tackle`, `intercept`, `clear` or
