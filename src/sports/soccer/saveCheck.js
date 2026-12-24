@@ -14,7 +14,7 @@ const text = (v, max) => typeof v === 'string' && v.length <= max;
 const list = (a, max, each) => Array.isArray(a) && a.length <= max && a.every(each);
 const UINT32 = 4294967295;
 const PHASES = ['kickoff', 'play', 'shootout', 'over'];
-const NEXT_KINDS = ['restart', 'counter', 'corner', 'freekick', 'penalty'];
+const NEXT_KINDS = ['restart', 'counter', 'corner', 'freekick', 'penalty', 'won'];
 const STOPPAGES = ['period', 'card', 'throwIn', 'goalKick', 'corner', 'goal'];
 const SHOT_KINDS = ['goal', 'save', 'miss', 'block'];
 const LAST_PERIOD = RULES.periods + RULES.overtime.periods + 1; // the kicks from the mark have a period of their own
@@ -97,12 +97,16 @@ const playerLineOk = line =>
   Object.entries(line).every(
     ([key, v]) => LINE_WORDS.includes(key) || num(v, LINE_SIGNED.includes(key) ? -1000 : 0, 100000),
   );
+const zoneOk = z => int(z, 0, GRID.cols * GRID.rows - 1);
+/* What the next phase begins with. A loose ball is nobody's yet: it says whose frame its place is in (`by`), not whose
+   ball it is; every other kind is a team's (`side`), and a ball just won (`won`) is where it was won. */
 const nextOk = next =>
   next === null ||
+  (obj(next) && next.kind === 'loose' && side(next.by) && zoneOk(next.zone)) ||
   (obj(next) &&
     side(next.side) &&
     NEXT_KINDS.includes(next.kind) &&
-    (next.zone === undefined || int(next.zone, 0, GRID.cols * GRID.rows - 1)) &&
+    (zoneOk(next.zone) || (next.zone === undefined && next.kind !== 'won')) &&
     (next.kind !== 'freekick' || (num(next.x, 0, 100) && num(next.y, 0, 100) && next.zone !== undefined)));
 const stoppageOk = stop =>
   stop === null || (obj(stop) && STOPPAGES.includes(stop.kind) && (stop.side === null || side(stop.side)));
