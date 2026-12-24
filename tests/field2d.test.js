@@ -568,24 +568,39 @@ test('every fixture event has the contract’s shape', () => {
   });
   assert.deepEqual(score, { home: 7, away: 3 });
 });
-test('the end of each play’s path is the next play’s line of scrimmage', () => {
+test('the end of each play’s path is the next play’s line of scrimmage, a score’s included', () => {
   for (let i = 0; i + 1 < events.length; i++) {
     const e = events[i],
       next = events[i + 1],
       at = `after event ${i} (${e.kind})`;
+    assert.equal(
+      toFieldX(e.side, endSpot(e)),
+      toFieldX(next.side, next.yardLine),
+      `${at}: the ball is snapped where it was left`,
+    );
     if (next.kind === 'pat') {
       assert.equal(next.yardLine, FOOTBALL_FIELD.tryLine, `${at}: the try is snapped at the 3 (NFHS 8-3-1)`);
       assert.equal(next.side, e.side);
-    } else if (TRIES.includes(e.kind) || e.kind === 'fg') {
+    }
+    if (TRIES.includes(e.kind) || e.kind === 'fg') {
       assert.equal(next.kind, 'kickoff', `${at}: the scoring side kicks off`);
       assert.equal(next.yardLine, FOOTBALL_FIELD.kickoffLine, `${at}: from its own 40 (NFHS 6-1-1)`);
       assert.equal(next.side, e.side);
-    } else
-      assert.equal(
-        toFieldX(e.side, endSpot(e)),
-        toFieldX(next.side, next.yardLine),
-        `${at}: the ball is snapped where it was left`,
-      );
+    }
+  }
+});
+test('after a score the ball is set down at the next snap, not carried there', () => {
+  for (const e of events.filter(x => x.kind === 'td' || TRIES.includes(x.kind) || x.kind === 'fg')) {
+    const path = cleanPath(e.path),
+      [goal, spot] = path.slice(-2),
+      held = ballAt(path, (goal.t + spot.t) / 2, travel);
+    assert.equal(spot.a, 'spot', `${e.n} ${e.kind}: it ends with the spot`);
+    assert.equal(travel(goal, spot, 50).mode, 'jump', `${e.n}`);
+    assert.deepEqual([held.x, held.y, held.h], [goal.x, goal.y, 0], `${e.n}: it waits where the play ended`);
+    assert.ok(decided(e) <= goal.t, `${e.n}: decided before it is spotted`);
+    const scene = footballScene({ ...frameOf(e.n + 1), pathTime: spot.t });
+    assert.equal(scene.ball.x, toFieldX(e.side, spot.x), `${e.n}: drawn at the spot at the end`);
+    assert.equal(scene.trail.at(-1).mode, 'jump', `${e.n}: no stretch is drawn to it`);
   }
 });
 test('the situation after each play is the next play’s down, distance, spot and side', () => {
