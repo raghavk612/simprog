@@ -81,6 +81,22 @@ test('the bug stays with the event being drawn: its minute, and the score and th
   });
   assert.deepEqual(resolved.score, goal.score);
   assert.equal(resolved.odds, odds.now);
+  // a goal is a moment: the board marks the side that scored from the moment it counts until play goes on
+  assert.equal(drawing.scored, null, 'not before the ball is in');
+  assert.equal(resolved.scored, goal.side);
+  assert.equal(
+    bugModel({ m, side, odds }).scored,
+    goal.side,
+    'still marked with the pitch at rest on the goal',
+  );
+  const on = JSON.parse(JSON.stringify(m));
+  SC.step(on);
+  assert.equal(bugModel({ m: on, side, odds }).scored, null, 'play has gone on');
+  assert.equal(
+    bugModel({ m: on, side, told: goal.n, odds }).scored,
+    goal.side,
+    'the next event is not told yet',
+  );
   assert.equal(resolved.tally[goal.side].shots, drawing.tally[goal.side].shots + 1);
   const rest = bugModel({ m, side, odds });
   assert.deepEqual([rest.score, rest.over, rest.kicks, rest.golden], [m.score, false, null, false]);

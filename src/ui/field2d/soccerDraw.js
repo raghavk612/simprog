@@ -19,6 +19,8 @@ const TEXT_MIN_PX = 11;
 /* A shot's ring: its area is the chance (the radius goes with the square root of xG), over a floor so a half-chance
    can still be seen. In pitch units; an earlier shot of the match is drawn at `past` of that. */
 const RING = { floor: 0.7, perRootXg: 3.6, past: 0.62, minPx: 4 };
+const GOAL_SCALE = 1.7; // a goal's word, against any other result's: the largest thing written on the pitch
+const GOAL_MIN_PX = 16; // and on a phone's pitch too
 const NET_M = 2; // a goal's depth, in metres, as far as the canvas's margin has room for
 const TONE_COLOR = { score: 'score', whistle: 'flag', dead: 'kick', 'card-yellow': 'flag' };
 const CARD_RED = ['card-red', 'card-second'];
@@ -482,7 +484,7 @@ function paintResult(k, result, arrived, avoid) {
   plate(
     k,
     env.up(k.label(result.word)),
-    typeSize(k, k.u * 1.9),
+    typeSize(k, result.tone === 'score' ? Math.max(GOAL_MIN_PX, k.u * 1.9 * GOAL_SCALE) : k.u * 1.9),
     toneColor(k, result.tone, result.side),
     (w, h) => {
       const x = clamp(anchor.x - w / 2, r.x + 4, r.x + r.w - w - 4),

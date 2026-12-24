@@ -211,6 +211,10 @@ test('the bug: both scores, the minute, cards as cards, possession, shots and xG
   const bug = bugModel({ m, side: 'home', odds: odds(m) }),
     markup = clean(bugHtml(c, bug, { home: '2–1–1', away: '0–3' }));
   assert.equal(count(markup, 'class="fbg-pts"'), 2);
+  // a goal just scored: that side's number is marked, the other's is not
+  const marked = clean(bugHtml(c, { ...bug, scored: 'away' }));
+  assert.equal(count(marked, 'class="fbg-pts"'), 1);
+  assert.match(marked, /fbg-team away[^>]*>(?:(?!fbg-team home)[\s\S])*<strong class="fbg-pts scg-scored">/);
   assert.match(markup, />2ND HALF</);
   assert.match(markup, /class="fbg-clock">\d+’</);
   assert.match(markup, /class="scg-card yellow"><i><\/i>\d/);

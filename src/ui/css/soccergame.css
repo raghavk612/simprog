@@ -35,6 +35,11 @@
     gap: 3px 6px;
   }
 }
+/* a goal just scored: its side's number is gold until play goes on (a state, not an animation: the bug is drawn
+   again several times while the goal is on the pitch) */
+.scg-scored {
+  color: var(--fb-gold);
+}
 .scg-cards {
   display: inline-flex;
   align-items: center;

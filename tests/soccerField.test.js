@@ -265,6 +265,75 @@ test('the two elevens follow the ball, and a named player leaves his place for i
   );
 });
 
+test('between two events nobody jumps: an event opens with both elevens where the last one left them, and they walk to their places', () => {
+  // The engine's events are phases with play between them that is not told: the next one starts 12 m from where the
+  // last ended on average, and after an interception about 37 m. Drawn as given, 20 players jumped at every event.
+  const SETTLED_S = 1.2,
+    NEAR = 0.6,
+    byId = dots => new Map(dots.map(d => [d.id, d])),
+    reach = (a, b) => Math.hypot((a.x - b.x) * 1.05, (a.y - b.y) * 0.68);
+  let pairs = 0,
+    worst = 0,
+    moved = 0;
+  for (const seed of [3, 5, 8]) {
+    const { m, events } = played(seed),
+      env = envOf(m);
+    let last = -1;
+    for (const [i, event] of events.entries()) {
+      if (!onField(event)) continue;
+      const before = last;
+      last = i;
+      if (before < 0 || !event.shape) continue;
+      if (JSON.stringify(events[before].shape) !== JSON.stringify(event.shape)) continue; // a change was made between
+      const left = byId(soccerScene(frameOf(env, events, before)).dots),
+        open = soccerScene(frameOf(env, events, i, { pathTime: 0, resolved: false, sinceResolved: 0 })).dots,
+        duration = pathDuration(cleanPath(event.path)),
+        own = byId(soccerScene({ ...frameOf(env, events, i), model: soccer.model([event]) }).dots),
+        end = byId(soccerScene(frameOf(env, events, i)).dots),
+        still = byId(
+          soccerScene(frameOf(env, events, i, { pathTime: 0, resolved: true, reduced: true })).dots,
+        );
+      for (const dot of open) {
+        const was = left.get(dot.id);
+        if (!was) continue;
+        pairs++;
+        worst = Math.max(worst, reach(was, dot));
+        assert.ok(
+          reach(was, dot) <= NEAR,
+          `seed ${seed} event ${event.n}: ${dot.id} jumps ${reach(was, dot).toFixed(1)} m`,
+        );
+        moved += reach(was, end.get(dot.id)) > 3 ? 1 : 0;
+      }
+      // by the end of the event (and by SETTLED_S of a long one) everybody is where the event itself puts him
+      for (const [id, dot] of end)
+        assert.ok(reach(dot, own.get(id)) < 0.01, `event ${event.n}: ${id} never arrives`);
+      if (duration >= SETTLED_S + 0.1) {
+        const mid = byId(soccerScene(frameOf(env, events, i, { pathTime: SETTLED_S, resolved: false })).dots),
+          alone = byId(
+            soccerScene({
+              ...frameOf(env, events, i, { pathTime: SETTLED_S, resolved: false }),
+              model: soccer.model([event]),
+            }).dots,
+          );
+        for (const [id, dot] of mid)
+          assert.ok(reach(dot, alone.get(id)) < 0.01, `event ${event.n}: ${id} still walking`);
+      }
+      // reduced motion: nothing travels, so nobody walks either
+      const stillAlone = byId(
+        soccerScene({
+          ...frameOf(env, events, i, { pathTime: 0, resolved: true, reduced: true }),
+          model: soccer.model([event]),
+        }).dots,
+      );
+      for (const [id, dot] of still)
+        assert.ok(reach(dot, stillAlone.get(id)) < 0.01, `event ${event.n}: ${id} walks in reduced motion`);
+    }
+  }
+  assert.ok(pairs > 5000, `${pairs} players compared`);
+  assert.ok(moved > pairs / 4, 'the comparison is of events that do move the elevens');
+  assert.ok(worst <= NEAR);
+});
+
 test('an event with no place on the pitch leaves the ball where it stopped and says its word across the middle', () => {
   const { m, events } = played(7),
     env = envOf(m),
@@ -353,6 +422,14 @@ test('painting: the pitch, both shapes of dot, a gold ring and the word for a go
     const numbered = said.filter(w => /^\d{1,2}$/.test(w)).length;
     assert.equal(numbered > 0, width > 700, `${width}: shirt numbers only where a dot has room`);
   }
+  // a goal is a moment: its word is written half as large again as any other result's
+  const sizeOf = (drawn, word) => Number(/([\d.]+)px/.exec(drawn.find(call => call.text === word).font)[1]),
+    saved = find(events, e => e.kind === 'save');
+  assert.ok(
+    sizeOf(paint(frameOf(env, events, i)), 'GOAL') >=
+      1.5 * sizeOf(paint(frameOf(env, events, saved)), 'SAVED'),
+    'GOAL is the largest word on the pitch',
+  );
   // reduced motion: the play fades in, the pitch does not
   const faded = paint(frameOf(env, events, i, { fade: 0.25, reduced: true }));
   assert.ok(faded.some(call => call.fillStyle === 'turf' && call.globalAlpha === 1));
