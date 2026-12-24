@@ -1,12 +1,15 @@
 // Scenarios for a soccer season in the real app (src/sports/pages.js registers soccer's game-day page,
 // src/sports/soccer/ui/game.js): from the title, the sport switch picks Soccer and a new season starts. Soccer's match
 // clock (live.js tick) runs only while a match is on, so a session of another sport carries none. A final whistle
-// still being drawn when the coach leaves Game day opens its result on Game day, not over the page he went to.
+// still being drawn when the coach leaves Game day opens its result on Game day, not over the page he went to. Kick off
+// asks first when it would skip prep days, the press room or a break, and waits for the inbox; closing the results
+// dialog runs basketball's post-game flow (the press room, maybe the inbox), so the next kick-off costs no fans.
 // No save is seeded (the harness's saves are basketball's): each scenario starts on the title screen.
 
 const LAPTOP = [1366, 768];
 const SETTLE_MS = 600; // a screen change or a dialog's opening
 const WHISTLE_MS = 4000; // well past the final whistle's drawing at 1x
+const FLOW_STEPS = 16; // dialogs in one post-game flow (press questions, the summary, an inbox event and its answer)
 
 // ---- reading the game ----
 
@@ -23,6 +26,8 @@ const saveNow = page =>
           forfeit: !!state.results.at(-1)?.forfeit,
           press: state.press ? { week: state.press.week, done: state.press.done } : null,
           fans: state.fans,
+          fansNext: state.nextMods?.fans ?? 0, // the press answers' crowd, added at the next kick-off
+          pressSkips: state.log.filter(l => l.k === 'pressSkip').length,
         }
       : null;
   });
@@ -94,6 +99,48 @@ const toLastEvent = page =>
     save();
     render();
   });
+// Changes the save as the season would have, then saves it and redraws the page. `change(state)` runs in the page (its
+// source is sent there, so it reads nothing from the scenario).
+const alter = (page, change) =>
+  page.evaluate(`(async () => {
+    const { state, save } = await import('/src/ui/store.js');
+    const { render } = await import('/src/ui/shell.js');
+    (${change})(state);
+    save();
+    render();
+  })()`);
+// After the results dialog: each dialog of the post-game flow is answered with its first choice (the press room's
+// questions and its summary, an inbox event and its answer, a forfeit's recap) until none is open. Returns what opened.
+async function postGame(page) {
+  const seen = [];
+  for (let i = 0; i < FLOW_STEPS; i++) {
+    await page.waitForTimeout(SETTLE_MS);
+    const kind = await page.evaluate(() => {
+      const m = document.querySelector('#modal[open]');
+      if (!m) return null;
+      if (m.querySelector('[data-action="pick-press"]')) return 'press';
+      if (m.querySelector('[data-action="press-after"]')) return 'pressDone';
+      if (m.querySelector('[data-action="pick-event"]')) return 'inbox';
+      if (m.querySelector('[data-action="inbox-done"]')) return 'inboxDone';
+      if (m.querySelector('[data-sc="results-close"]')) return 'results';
+      if (m.querySelector('[data-action="close"]')) return 'close';
+      return 'other';
+    });
+    if (!kind) return seen;
+    seen.push(kind);
+    const press = {
+      press: '#modal [data-action="pick-press"]:not([disabled])',
+      pressDone: '#modal [data-action="press-after"]',
+      inbox: '#modal [data-action="pick-event"]:not([disabled])',
+      inboxDone: '#modal [data-action="inbox-done"]',
+      results: '#modal [data-sc="results-close"]',
+      close: '#modal [data-action="close"]',
+    }[kind];
+    if (press) await page.click(`${press} >> nth=0`);
+    else await page.keyboard.press('Escape');
+  }
+  return seen;
+}
 // To the final (it asks first), then the results dialog.
 async function toFinal(page) {
   await page.click('#app [data-sc="final"]');
@@ -104,6 +151,63 @@ async function toFinal(page) {
 }
 
 export const scenarios = [
+  {
+    name: 'soccerSeason: Kick off asks before skipping prep and waits for the inbox; the results lead to the press room, and the next kick-off costs no fans',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      await startFromTitle(page);
+      h.check(await h.open('game'), 'Game day opens');
+      await page.click('#app [data-sc="kickoff"]');
+      const asked = await page
+        .waitForSelector('dialog.confirm-dlg[open] #confirm-msg', { timeout: 1500 })
+        .then(el => el.textContent())
+        .catch(() => '');
+      h.check(/prep/i.test(asked), `kicking off with prep days left asks first (${asked})`);
+      await page.click('dialog.confirm-dlg[open] [data-no]');
+      await page.waitForTimeout(SETTLE_MS);
+      const stayed = await saveNow(page);
+      h.check(!stayed.match, 'told no, it does not kick off');
+      h.check((await viewNow(page)) === 'practice', `and Back to prep opens Prep (${await viewNow(page)})`);
+      h.check(await h.open('game'), 'Game day opens again');
+      h.check(await kickOff(page), 'kick off anyway: the match is on');
+      h.check(await toFinal(page), 'the results dialog opens');
+      const flow = await postGame(page);
+      h.check(flow.includes('press'), `closing it opens the press room (${flow})`);
+      const after = await saveNow(page);
+      h.check(
+        after.press?.done && after.press.week === after.week,
+        `the press room is done for the week (${JSON.stringify(after.press)})`,
+      );
+      h.check((await viewNow(page)) === 'home', `the flow ends on Home (${await viewNow(page)})`);
+
+      // the inbox waits: Kick off is off, and says why next to it (set on Game day: Home drops an event it cannot use)
+      h.check(await h.open('game'), 'Game day opens');
+      await alter(page, s => {
+        s.pendingEvent = { id: 'test', params: {} };
+      });
+      const waits = await page.evaluate(() => {
+        const b = document.querySelector('#app [data-sc="kickoff"]');
+        return {
+          off: !!b?.disabled,
+          why: document.getElementById(b?.getAttribute('aria-describedby') ?? '')?.textContent ?? '',
+        };
+      });
+      h.check(
+        waits.off && /inbox/i.test(waits.why),
+        `Kick off waits for the inbox (${JSON.stringify(waits)})`,
+      );
+      await alter(page, s => {
+        s.pendingEvent = null;
+      });
+      const before = await saveNow(page);
+      h.check(await kickOff(page), 'the next match is on');
+      const next = await saveNow(page);
+      h.check(
+        next.fans === before.fans + before.fansNext && next.pressSkips === 0,
+        `the next kick-off costs no fans: only the press answers' ${before.fansNext} are added (${before.fans} → ${next.fans}, ${next.pressSkips} press rooms skipped)`,
+      );
+    },
+  },
   {
     name: 'soccerSeason: a final whistle drawn after the coach left Game day opens its result there, not over the Team page',
     viewport: LAPTOP,

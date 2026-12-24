@@ -61,7 +61,10 @@ soccer does differently:
 ## The page
 
 Before kick-off: the matchup, the plan (formation, pressing, the defensive line, tempo, width), the eleven that plan
-starts drawn in its shape (a player out of his position is marked and said), one purple Kick off. Live, on a laptop,
+starts drawn in its shape (a player out of his position is marked and said), one purple Kick off. Around the match it
+is basketball's game day (`ui/game.js`, as football's is): Kick off is off while the inbox waits, and asks first when
+it would skip prep days, the press room or an open break (`E.tipoffSkips`; "Back to prep" opens Prep); closing the
+results dialog runs basketball's post-game flow (`ui/postgame.js`: the press room, then maybe the inbox, over Home). Live, on a laptop,
 three columns: the score bug, the pitch, the momentum chart and the last event's line; the transport and the sideline;
 the panels. On a phone, one column in that order. Soccer never stops to ask: the coach acts while it plays.
 

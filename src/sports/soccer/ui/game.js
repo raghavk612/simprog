@@ -4,16 +4,23 @@
 // settles the game through the season layer and opens the results dialog. live.js is the page itself and takes
 // everything it needs from the app through the host built here, so the dev preview (soccer-preview.html) runs the
 // same page without the shell.
+//
+// Around the match it is basketball's game day: Kick off waits for the inbox, and asks first when it would skip prep
+// days, the press room or an open break; after the results dialog it is basketball's post-game flow
+// (ui/postgame.js): the press room, then maybe the inbox, over Home.
+import * as E from '../../../engine.js';
 import { t, up, localeTag, formatDate, translateError } from '../../../i18n/index.js';
 import { getA11y } from '../../../settings.js';
 import { announce } from '../../../a11y.js';
 import { tv } from '../../../narrative.js';
 import { sportById } from '../../index.js';
-import { state, keys, save } from '../../../ui/store.js';
+import { state, keys, save, view } from '../../../ui/store.js';
 import { app, modal } from '../../../ui/page.js';
-import { render } from '../../../ui/shell.js';
+import { render, goByHand } from '../../../ui/shell.js';
 import { show, confirmDialog } from '../../../ui/dialogs.js';
 import { notify } from '../../../ui/toast.js';
+import { skipWords } from '../../../ui/views/tipoff.js';
+import { postGame } from '../../../ui/postgame.js';
 import { createSoccerGame } from './live.js';
 import { nextGameOf, planOf, setPlanOf, elevenOf } from './adapters.js';
 
@@ -24,6 +31,28 @@ const number = (value, digits = 0) =>
   Number(value).toLocaleString(localeTag(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const season = () => sportById('soccer').match;
 const kangs = s => season().team?.(s) ?? { name: t('game.kangs') };
+
+// Why Kick off is off: the inbox waits (the season layer refuses a kick-off then, as basketball's does).
+const blocked = s => (s.pendingEvent ? t('game.blocked.inbox') : '');
+// Kicking off would leave something undone for good (unused prep days, the press room and its fans, an open break):
+// ask first, as basketball's Tip off does. "Back to prep" opens Prep while a prep day is left.
+async function confirmKickoff(s) {
+  const { skips } = E.tipoffSkips(s);
+  if (!skips.length) return true;
+  const prepLeft = skips.some(x => x.id === 'slots'),
+    answer = await confirmDialog(t('soccer.ui.pre.skips', { list: skipWords(skips) }), {
+      yes: t('soccer.ui.pre.kickAnyway'),
+      no: prepLeft ? t('game.backToPrep') : t('confirm.no'),
+      detail: true,
+    });
+  if (answer === 'no' && prepLeft) goByHand('practice');
+  return answer === 'yes';
+}
+// The results dialog closed: basketball's post-game flow, for the save still open and away from the title (a sport
+// switched or the title opened meanwhile leaves it to the hub's next step).
+function resultClosed(s) {
+  if (s === state && view !== 'landing') postGame();
+}
 
 const host = {
   state: () => state,
@@ -45,6 +74,9 @@ const host = {
   plan: planOf,
   setPlan: setPlanOf,
   eleven: elevenOf,
+  blocked,
+  confirmKickoff,
+  resultClosed,
 };
 // The page's controller is made when Game day is first drawn in a soccer season, so a session of another sport
 // carries none of its listeners. Made inside the shell's render, its watch on #app sees the page it is about to draw.

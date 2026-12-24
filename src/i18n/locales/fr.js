@@ -4128,6 +4128,8 @@ export default {
           '{{name}} ({{pos}}) débute au poste de {{role}} : hors de son poste, il joue nettement moins bien.',
         short:
           'Moins de sept joueurs peuvent jouer : donner le coup d’envoi, c’est perdre le match par forfait.',
+        skips: 'Donner le coup d’envoi maintenant saute {{list}}.',
+        kickAnyway: 'Donner le coup d’envoi quand même',
       },
       res: {
         title: '{{home}} {{hs}}, {{away}} {{as}}',

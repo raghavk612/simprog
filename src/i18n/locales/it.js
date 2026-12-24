@@ -4081,6 +4081,8 @@ export default {
         outOf: '{{name}} ({{pos}}) parte da {{role}}: fuori ruolo rende nettamente meno.',
         short:
           'Possono giocare meno di sette giocatori: dare il calcio d’inizio significa perdere a tavolino.',
+        skips: 'Dare ora il calcio d’inizio salta {{list}}.',
+        kickAnyway: 'Calcio d’inizio comunque',
       },
       res: {
         title: '{{home}} {{hs}}, {{away}} {{as}}',

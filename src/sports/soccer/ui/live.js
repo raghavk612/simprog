@@ -20,6 +20,7 @@
 //   keys()                       { playPause, nextPlay, speed }: the coach's shortcut keys (KeyboardEvent.code)
 //   game(s), plan(s), setPlan(s, group, key), eleven(s)   what the page shows before kick-off (adapters.js)
 //   blocked(s)                   optional: why the match cannot start yet, or ''
+//   confirmKickoff(s)            optional: resolves false to stay before kick-off (it asked first, and was told no)
 //   resultClosed(s)              optional: called once the results dialog has been closed and the page redrawn, with
 //                                the save whose match it settled
 //
@@ -59,6 +60,7 @@ const PRE_GAME = ['kickoff', 'plan', 'results-close']; // the buttons that work 
 export function createSoccerGame(host) {
   let live = null; // the match being played: see open()
   let timer = 0; // the watched match's clock (tick), running only while a match is on the page
+  let kicking = false; // Kick off is waiting on its question
   let speed = SPEEDS[0]; // the speed last chosen: kept from one match to the next, and when a save is opened again
   const doc = typeof document === 'undefined' ? null : document;
   const $ = selector => host.root().querySelector(selector);
@@ -491,8 +493,12 @@ export function createSoccerGame(host) {
 
   /* ---- before and after ---- */
 
-  function kickOff() {
+  async function kickOff() {
+    if (kicking) return;
     const s = host.state();
+    kicking = true;
+    const go = await Promise.resolve(host.confirmKickoff?.(s) ?? true).finally(() => (kicking = false));
+    if (!go || host.state() !== s || s.match) return;
     try {
       host.match.start(s);
     } catch (error) {

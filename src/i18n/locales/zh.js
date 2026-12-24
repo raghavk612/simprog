@@ -3834,6 +3834,8 @@ export default {
         none: '没有安排比赛。',
         outOf: '{{name}}（{{pos}}）首发打{{role}}：不在自己的位置，表现会明显变差。',
         short: '能上场的球员不足七人：现在开球将被判弃权告负。',
+        skips: '现在开球会跳过{{list}}。',
+        kickAnyway: '仍然开球',
       },
       res: {
         title: '{{home}} {{hs}}，{{away}} {{as}}',

@@ -4063,6 +4063,8 @@ export default {
         outOf: '{{name}} ({{pos}}) sale de {{role}}: fuera de su posición rinde claramente peor.',
         short:
           'Pueden jugar menos de siete jugadores: sacar ahora supone perder el partido por incomparecencia.',
+        skips: 'Si haces el saque inicial ahora, te saltas {{list}}.',
+        kickAnyway: 'Sacar de todos modos',
       },
       res: {
         title: '{{home}} {{hs}}, {{away}} {{as}}',

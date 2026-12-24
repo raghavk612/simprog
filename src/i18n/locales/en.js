@@ -3839,6 +3839,8 @@ export default {
         none: 'No match is scheduled.',
         outOf: '{{name}} ({{pos}}) starts at {{role}}: out of position, he plays clearly worse.',
         short: 'Fewer than seven players can play: kicking off forfeits the match.',
+        skips: 'Kicking off now skips {{list}}.',
+        kickAnyway: 'Kick off anyway',
       },
       res: {
         title: '{{home}} {{hs}}, {{away}} {{as}}',
