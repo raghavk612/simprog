@@ -13,7 +13,7 @@ import { trailRows } from '../src/ui/seasonModel.js';
 import { trailHtml } from '../src/ui/views/journal.js';
 import { staffHtml } from '../src/ui/views/staff.js';
 import { boardHtml } from '../src/ui/views/prepBoard.js';
-import { SCOUT_EDGE } from '../src/sports/season.js';
+import { scoutEdge } from '../src/sports/season.js';
 import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
 
 const root = new URL('..', import.meta.url).pathname,
@@ -82,7 +82,10 @@ test('Prep says what film does in soccer, which has no styles to learn, and its 
     Object.assign(c, { press: { week: c.week, questions: [], done: true }, scouted: false });
     return boardHtml(c, [null, null, null], { opp: 'Hazen' }).replace(/<[^>]+>/g, ' ');
   };
-  assert.match(line(soccer.mid), new RegExp(`Takes ${SCOUT_EDGE} off Hazen’s strength in the next match\\.`));
+  assert.match(
+    line(soccer.mid),
+    new RegExp(`Takes ${scoutEdge(soccer.mid)} off Hazen’s strength in the next match\\.`),
+  );
   assert.match(line(football.mid), /Learn how Hazen plays\./);
   assert.match(line(hoops.pre), /Learn how Hazen plays\./);
   const film = { k: 'scout', week: 1, text: 'as stored' };

@@ -26,11 +26,17 @@ import { validMatch, validLast, attrsOk, planOk, teamLineOk, momentOk, obj, int,
    (C Team / JV / Varsity) and wins the title in 36 / 31 / 18 %, near basketball's ladder (36 / 29 / 16); one who also
    hires, buys, scouts and uses the press room and the inbox wins it in 55 / 49 / 24 %, and one who does nothing in
    3 / 0 / 0 %. A title rate over 300 seasons is good to about 3 points either way. One playoff match in five goes to
-   overtime. */
+   overtime.
+   `film` is what a week's film study takes off the opponent (SPEC.scoutEdge), in rating points. It is paid for with a
+   day of practice, which is worth more the further a squad has to go. At one point a match, as in football, a Varsity
+   coach who studied film every week gave up most of his titles (18 % to 5), so each level has the number at which
+   film every week comes out about even with practice and film for the stronger opponents and the playoffs pays: over
+   300 seasons, titles without film, with it every week and with it when it counts are 25 / 38 / 41 % (C Team,
+   whose squad has little left to learn), 24 / 23 / 34 % (JV) and 15 / 14 / 23 % (Varsity). */
 export const LEVEL = {
-  c: { rating: 84, years: ['Freshman', 'Sophomore'] },
-  jv: { rating: 67, years: ['Sophomore', 'Junior'] },
-  varsity: { rating: 55, years: ['Junior', 'Senior'] },
+  c: { rating: 84, film: 1, years: ['Freshman', 'Sophomore'] },
+  jv: { rating: 67, film: 4, years: ['Sophomore', 'Junior'] },
+  varsity: { rating: 55, film: 6, years: ['Junior', 'Senior'] },
 };
 /* The most players a season starts with: two under the roster's limit, so the first thing a coach is asked to do, sign
    players at the tryouts, can be done. */
@@ -396,6 +402,7 @@ export const SPEC = {
      ability, so week after week its legs go under 45 and the chance is `tired`: over a season a coach who rests the
      squad by its average alone has one hurt every other match. */
   injury: { base: 0.015, tired: 0.05, weeks: 2 },
+  scoutEdge: s => (LEVEL[s.level] ?? LEVEL.varsity).film,
   statKeys: STAT_KEYS,
   roster,
   prospects,
@@ -407,6 +414,7 @@ export const SPEC = {
   validResult,
   validLast,
 };
+S.setScoutEdge(SPEC.id, SPEC.scoutEdge);
 /* The shared roster actions (engine.js recruit, addWalkOn, release, the inbox's walk-ons) keep soccer's limits: 24
    at most, and a coach keeps a full eleven, though seven may start a match. */
 E.setSportRoster(SPEC.id, {

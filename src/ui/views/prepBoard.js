@@ -17,7 +17,7 @@ import { energyLevel } from '../../teamLabels.js';
 import { packPreview, ghostClip } from '../preview.js';
 import { esc, html } from '../html.js';
 import { otherSport, practiceOf, sessionWords, nameKey } from '../../sports/screens.js';
-import { SCOUT_EDGE } from '../../sports/season.js';
+import { scoutEdge } from '../../sports/season.js';
 import { artFor } from './sportArt.js';
 
 const TOTALS = ['skill', 'morale', 'chem', 'gpa', 'tokens', 'fans']; // the meters beside the energy, in this order
@@ -51,7 +51,7 @@ const sessionLine = (key, opp, s) =>
       ? t(`plan.${key}.desc`)
       : key === 'film'
         ? // a sport without playing styles to learn says what film does there (its entry's `practice.film`: soccer)
-          t(practiceOf(s).film ?? 'prep.filmFx', { opp: esc(opp), n: formatNumber(SCOUT_EDGE) })
+          t(practiceOf(s).film ?? 'prep.filmFx', { opp: esc(opp), n: formatNumber(scoutEdge(s)) })
         : t('prep.clinicDesc');
 
 // The page header's sub-line: at or vs the opponent, and the game's date. `game` is the week's game (E.opponent).

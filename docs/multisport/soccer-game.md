@@ -45,6 +45,10 @@ soccer does differently:
   match on (80 minutes empty about 60 of it). `matchFitness` turns one into the other: a player kicks off with a full
   tank less 40% of what the week has taken out of him (88 is 95 on the pitch, 50 is 80). Without it a tired week was a
   lost match before kick-off.
+- **Film study** takes 1, 4 or 6 rating points off the week's opponent (C Team, JV, Varsity: `LEVEL.film`), and Prep's
+  card says so. A day of practice is worth more the further a squad has to go, so film is too: it pays for a stronger
+  opponent and the playoffs, and every week it comes out about even with practising instead (a little ahead at the
+  C Team, whose squad has little left to learn).
 - **A draw stands**: a league match that ends level is settled `tied` (the save keeps `wins`, `losses` and `ties`;
   every page writes the record wins–draws–losses, as the points table does: `src/sports/screens.js` `recordOf`). A level playoff match goes to two golden-goal overtime periods and then kicks from the mark, so it is settled
   with `won` and `shootout: { us, them }`; the score stays level.
