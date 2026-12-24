@@ -3196,10 +3196,10 @@ export default {
         defense: 'Defense',
         none: 'None yet',
         line: {
-          passing: '{{cmp}}/{{att}}, {{yds}} yd, {{td}} TD, {{int}} INT',
-          rushing: '{{att}} carries, {{yds}} yd, {{td}} TD',
-          receiving: '{{rec}} catches, {{yds}} yd, {{td}} TD',
-          defense: '{{tackles}} tackles, {{sacks}} sacks, {{takeaways}} takeaways',
+          passing: '{{cmp}}/{{att}} · {{yds}} yd · {{td}} TD · {{int}} INT',
+          rushing: 'Carries {{att}} · {{yds}} yd · {{td}} TD',
+          receiving: 'Catches {{rec}} · {{yds}} yd · {{td}} TD',
+          defense: 'Tackles {{tackles}} · Sacks {{sacks}} · Takeaways {{takeaways}}',
         },
       },
       team: {

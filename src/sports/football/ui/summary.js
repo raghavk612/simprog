@@ -114,17 +114,20 @@ function leadersOf(lines) {
       td: num(p.passTd),
       int: num(p.int),
     })),
+    // the leading rusher whatever he gained, and others only for yards made (not a quarterback's kneel-downs)
     rushing: top(
       lines,
       p => num(p.rushAtt),
       p => num(p.rushYds),
       LEADERS.rushing,
-    ).map(p => ({
-      ...who(p),
-      att: num(p.rushAtt),
-      yds: num(p.rushYds),
-      td: num(p.rushTd),
-    })),
+    )
+      .filter((p, i) => i === 0 || num(p.rushYds) > 0)
+      .map(p => ({
+        ...who(p),
+        att: num(p.rushAtt),
+        yds: num(p.rushYds),
+        td: num(p.rushTd),
+      })),
     receiving: top(
       lines,
       p => num(p.rec),

@@ -3363,10 +3363,10 @@ export default {
         defense: 'डिफ़ेंस',
         none: 'अभी कुछ नहीं',
         line: {
-          passing: '{{cmp}}/{{att}}, {{yds}} गज़, {{td}} टचडाउन, {{int}} इंटरसेप्शन',
-          rushing: '{{att}} कैरी, {{yds}} गज़, {{td}} टचडाउन',
-          receiving: '{{rec}} कैच, {{yds}} गज़, {{td}} टचडाउन',
-          defense: '{{tackles}} टैकल, {{sacks}} सैक, {{takeaways}} गेंद छीनी',
+          passing: '{{cmp}}/{{att}} · {{yds}} गज़ · टचडाउन {{td}} · इंटरसेप्शन {{int}}',
+          rushing: 'कैरी {{att}} · {{yds}} गज़ · टचडाउन {{td}}',
+          receiving: 'कैच {{rec}} · {{yds}} गज़ · टचडाउन {{td}}',
+          defense: 'टैकल {{tackles}} · सैक {{sacks}} · गेंद छीनी {{takeaways}}',
         },
       },
       team: {

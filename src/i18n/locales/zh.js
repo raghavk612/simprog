@@ -3194,10 +3194,10 @@ export default {
         defense: '防守',
         none: '暂无',
         line: {
-          passing: '{{cmp}}/{{att}}，{{yds}}码，{{td}}次达阵，{{int}}次被抄截',
-          rushing: '{{att}}次持球，{{yds}}码，{{td}}次达阵',
-          receiving: '{{rec}}次接球，{{yds}}码，{{td}}次达阵',
-          defense: '{{tackles}}次擒抱，{{sacks}}次擒杀，{{takeaways}}次夺回球权',
+          passing: '{{cmp}}/{{att}} · {{yds}}码 · 达阵{{td}} · 被抄截{{int}}',
+          rushing: '持球{{att}}次 · {{yds}}码 · 达阵{{td}}',
+          receiving: '接球{{rec}}次 · {{yds}}码 · 达阵{{td}}',
+          defense: '擒抱{{tackles}} · 擒杀{{sacks}} · 夺球{{takeaways}}',
         },
       },
       team: {

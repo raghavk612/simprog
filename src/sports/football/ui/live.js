@@ -102,10 +102,10 @@ export function createFootballGame(host) {
     live?.view?.destroy();
     live = null;
   }
-  // The match the page is on: the save's, or the one just finished while its result is still shown.
+  // The match the page is on: the save's, or the one just finished for as long as its result is on screen.
   function current() {
     const match = host.state()?.match;
-    if (live && (live.closing || live.m === match?.m)) return live;
+    if (live && ((live.closing && host.dialog.el.open) || live.m === match?.m)) return live;
     close();
     if (match?.m) live = open(match);
     return live;

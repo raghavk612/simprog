@@ -3480,10 +3480,10 @@ export default {
         defense: 'Défense',
         none: 'Rien pour l’instant',
         line: {
-          passing: '{{cmp}}/{{att}}, {{yds}} yd, {{td}} TD, {{int}} INT',
-          rushing: '{{att}} courses, {{yds}} yd, {{td}} TD',
-          receiving: '{{rec}} réceptions, {{yds}} yd, {{td}} TD',
-          defense: '{{tackles}} plaquages, {{sacks}} sacks, {{takeaways}} ballons récupérés',
+          passing: '{{cmp}}/{{att}} · {{yds}} yd · {{td}} TD · {{int}} INT',
+          rushing: 'Courses {{att}} · {{yds}} yd · {{td}} TD',
+          receiving: 'Réceptions {{rec}} · {{yds}} yd · {{td}} TD',
+          defense: 'Plaquages {{tackles}} · Sacks {{sacks}} · Ballons récupérés {{takeaways}}',
         },
       },
       team: {

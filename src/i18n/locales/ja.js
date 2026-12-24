@@ -3351,10 +3351,10 @@ export default {
         defense: 'ディフェンス',
         none: 'まだありません',
         line: {
-          passing: '{{cmp}}/{{att}}、{{yds}}ヤード、TD {{td}}、INT {{int}}',
-          rushing: '{{att}}キャリー、{{yds}}ヤード、TD {{td}}',
-          receiving: '{{rec}}キャッチ、{{yds}}ヤード、TD {{td}}',
-          defense: 'タックル {{tackles}}、サック {{sacks}}、ターンオーバー奪取 {{takeaways}}',
+          passing: '{{cmp}}/{{att}} · {{yds}}ヤード · TD {{td}} · INT {{int}}',
+          rushing: 'キャリー{{att}} · {{yds}}ヤード · TD {{td}}',
+          receiving: 'キャッチ{{rec}} · {{yds}}ヤード · TD {{td}}',
+          defense: 'タックル{{tackles}} · サック{{sacks}} · ボール奪取{{takeaways}}',
         },
       },
       team: {
