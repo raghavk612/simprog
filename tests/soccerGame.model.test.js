@@ -306,9 +306,14 @@ test('possession is the home share rounded once and the away share the rest: nev
 });
 
 test('the squad: the eleven in its slots and the bench, with the legs each has left; a pick rates the bench for his slot', () => {
-  const m = match(5);
-  SC.setTactic(m, 'home', 'subs.manual');
-  SC.simTo(m, x => x.clock.period === 2 && x.clock.sec > 900);
+  // an hour of a match in which no home player was shown a card (he would have had to go off, and sit there tired)
+  const hourOf = seed => {
+      const x = match(seed);
+      SC.setTactic(x, 'home', 'subs.manual');
+      SC.simTo(x, y => y.clock.period === 2 && y.clock.sec > 900);
+      return x.events.some(e => e.kind === 'card' && e.side === 'home') ? hourOf(seed + 1) : x;
+    },
+    m = hourOf(5);
   const squad = squadModel(m, 'home'),
     { players } = m.teams.home,
     shape = TACTICS.formation[m.tactics.home.formation].slots;
