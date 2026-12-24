@@ -1,7 +1,7 @@
 // The season being played and the shared screen state.
 //
 // state  the save (see engine.js createGame); change it, then call save() and render()
-// data   the published team data (public/data/kangs.json)
+// data   the published team data of the sport being played (public/data/kangs.json for basketball)
 // view   the route name of the open page
 // Other modules read these directly but replace them only through the setters at the bottom.
 import { loadKeys } from '../keys.js';
@@ -11,13 +11,14 @@ import { ensureGoals } from '../goals.js';
 import { announceAch, notify } from './toast.js';
 import { nextSort, hasScore } from './lists.js';
 import { resetPerSeason } from './screenState.js';
+import { currentSport, setCurrentSport, sportById, readSave } from '../sports/index.js';
 
 export let data;
 export let state = null;
 export let view = 'home';
 export let keys = loadKeys(); // keyboard shortcuts, rebindable in Settings
-export const KEY = 'kangs-three-season-v2';
-export let saveKey = KEY; // the judge demo saves under its own key
+export const KEY = 'kangs-three-season-v2'; // basketball's (src/sports: each sport has its own)
+export let saveKey = sportById(currentSport()).saveKey; // the sport's; the judge demo saves under its own key
 let lateKits = []; // special jerseys a loaded save had earned, announced on Continue
 
 // The real team being coached and the names of the season's stages depend on the level (varsity, JV or C-team).
@@ -40,11 +41,13 @@ export function save() {
     notify(t('notify.storage'), { type: 'warn', title: t('toast.storageTitle') });
   }
 }
-// On start: the saved season, if there is a valid one. Jerseys it has earned since it was saved are kept for Continue.
-export function restoreSave() {
+// On start: the sport's saved season, if there is a valid one (its sport's validator, src/sports readSave). Jerseys a
+// basketball season has earned since it was saved are kept for Continue. Another sport's season is taken as it is.
+export function restoreSave(sport = currentSport()) {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY));
-    if (E.validSave(s)) {
+    const s = readSave(localStorage, sport);
+    if (s && sport !== 'basketball') state = s;
+    else if (s) {
       state = ensureGoals(s); // a save from before the goals gets its three; stored targets are brought up to date
       lateKits = E.updateKits(state);
       if (lateKits.length)
@@ -53,6 +56,17 @@ export function restoreSave() {
         } catch {}
     }
   } catch {}
+}
+// Another sport (the title's picker, sport.js): the open season is saved under its own key first, then the sport's
+// key and its saved season (or none) take over. The caller loads the sport's data.
+export function switchSport(id) {
+  if (state) save();
+  setCurrentSport(id);
+  saveKey = sportById(id).saveKey;
+  state = null;
+  lateKits = [];
+  resetPerSeason();
+  restoreSave(id);
 }
 export function takeLateKits() {
   const kits = lateKits;

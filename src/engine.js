@@ -2243,6 +2243,8 @@ function progressOk(s) {
   );
 }
 export function validSave(s) {
+  // A save of another sport (football, soccer: src/sports) is never a basketball season. Basketball saves have no field.
+  if (s && typeof s === 'object' && 'sport' in s && s.sport !== 'basketball') return false;
   if (s && typeof s === 'object' && (!progressOk(s) || !validGear(s) || !validSkills(s))) return false;
   const extras = x => {
     const id = v => typeof v === 'string' && /^[a-z0-9]{1,24}$/.test(v),

@@ -24,6 +24,8 @@ import { titlePlates, matchupLine, titleWords, quitGame } from '../views/title.j
 import { announce } from '../../a11y.js';
 import { startReel } from '../titleReel.js';
 import { startPad } from '../titlePad.js';
+// Multi-sport hook (another session owns this title screen): the sport tag and the footer's sport switch only.
+import { currentSport, sportById } from '../../sports/index.js';
 
 const DEFAULT_DIFFICULTY = 'standard';
 let titlePause = null; // { paused, rm } once the coach has pressed pause; rm is the reduced-motion setting at the time
@@ -214,7 +216,7 @@ export function landing() {
         <div class="tt-brand-words">
           <b class="gb-word">KANGS</b>
           <span class="tt-school">${tu('landing.school')}</span>
-          <span class="tt-sport"><span>${tu('landing.sport')}</span></span>
+          <span class="tt-sport"><span>${tu(sportById(currentSport()).labelKey)}</span></span>
         </div>
       </div>
       <h1 class="tt-title" tabindex="-1">

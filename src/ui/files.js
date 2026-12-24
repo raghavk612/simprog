@@ -6,6 +6,9 @@ import { state, save, setState } from './store.js';
 import { go } from './shell.js';
 import { confirmDialog } from './dialogs.js';
 import { notify, announceKits } from './toast.js';
+import { currentSport, importClash, sportById } from '../sports/index.js';
+
+const sportName = id => t(sportById(id).labelKey);
 
 export function exportSeason() {
   play('confirm');
@@ -18,7 +21,7 @@ export function exportSeason() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   notify(t('notify.exported'), { type: 'success', title: t('toast.exportedTitle') });
 }
-// The file is checked (size, then E.validSave) before it replaces the open season, which asks first.
+// The file is checked (size, its sport, then E.validSave) before it replaces the open season, which asks first.
 export function importSeason() {
   const input = document.createElement('input');
   input.type = 'file';
@@ -30,6 +33,9 @@ export function importSeason() {
     try {
       if (input.files[0].size > 2e6) throw Error(t('notify.tooLarge'));
       const s = JSON.parse(await input.files[0].text());
+      const clash = importClash(s, currentSport());
+      if (clash)
+        throw Error(t('notify.wrongSport', { file: sportName(clash), current: sportName(currentSport()) }));
       if (!E.validSave(s)) throw Error(t('notify.badSave'));
       if (state && !(await confirmDialog(t('confirm.import'), { yes: t('confirm.importYes'), danger: true })))
         return;

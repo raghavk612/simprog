@@ -219,7 +219,6 @@ export default {
       stepbackJumper: 'Tiro in step-back',
     },
     quit: 'Esci',
-    sport: 'Basket',
   },
   home: {
     leaders: 'Migliori della stagione',
@@ -1001,6 +1000,8 @@ export default {
     tooLarge: 'File di salvataggio troppo grande',
     badSave: 'Questo non è un file di stagione dei Kangs compatibile.',
     saved: 'Salvato.',
+    wrongSport:
+      'Questo file contiene una stagione di {{file}} e stai allenando a {{current}}. Scegli {{file}} in Sport nella schermata del titolo, poi importalo.',
   },
   confirm: {
     replace: 'Sostituire la stagione salvata in questo browser? Esportala prima se vuoi conservarla.',
@@ -2953,5 +2954,20 @@ export default {
       mixed: 'Compromesso',
       down: 'Costa',
     },
+  },
+  sport: {
+    name: {
+      basketball: 'Basket',
+      football: 'Football americano',
+      soccer: 'Calcio',
+    },
+    title: 'Sport',
+    pick: 'Scegli uno sport',
+    pickLine: 'Ogni sport ha la sua stagione: cambiare non tocca mai le altre.',
+    current: 'In corso',
+    soon: 'In arrivo in questa versione',
+    soonNote: '{{sport}} è in arrivo in questa versione. Stai ancora allenando a {{current}}.',
+    switched: 'Ora alleni a {{sport}}.',
+    dataFailed: 'Impossibile caricare {{sport}}. Stai ancora allenando a {{current}}.',
   },
 };

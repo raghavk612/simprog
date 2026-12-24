@@ -220,7 +220,6 @@ export default {
       stepbackJumper: 'Tir en step-back',
     },
     quit: 'Quitter',
-    sport: 'Basket-ball',
   },
   home: {
     leaders: 'Meilleurs joueurs de la saison',
@@ -1004,6 +1003,8 @@ export default {
     tooLarge: 'Fichier de sauvegarde trop volumineux',
     badSave: 'Ce n’est pas un fichier de saison Kangs compatible.',
     saved: 'Enregistré.',
+    wrongSport:
+      'Ce fichier contient une saison de {{file}} et tu entraînes en {{current}}. Choisis {{file}} sous Sport sur l’écran titre, puis importe-le.',
   },
   confirm: {
     replace:
@@ -2997,5 +2998,20 @@ export default {
       mixed: 'Compromis',
       down: 'Coûte',
     },
+  },
+  sport: {
+    name: {
+      basketball: 'Basket-ball',
+      football: 'Football américain',
+      soccer: 'Football',
+    },
+    title: 'Sport',
+    pick: 'Choisis un sport',
+    pickLine: 'Chaque sport garde sa propre saison : changer ne touche jamais aux autres.',
+    current: 'En cours',
+    soon: 'Arrive dans cette version',
+    soonNote: '{{sport}} arrive dans cette version. Tu entraînes toujours en {{current}}.',
+    switched: 'Tu entraînes maintenant en {{sport}}.',
+    dataFailed: 'Impossible de charger {{sport}}. Tu entraînes toujours en {{current}}.',
   },
 };

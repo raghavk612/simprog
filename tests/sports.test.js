@@ -1,0 +1,205 @@
+// The sport registry (src/sports/index.js): the sports the title's picker offers, each one's save key and data file,
+// the remembered choice (`kangs-sport`), and the saves kept apart per sport (store.js restoreSave reads through
+// readSave; files.js refuses a season file of another sport). Basketball's save is the one it has always been.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as E from '../src/engine.js';
+import {
+  SPORT_IDS,
+  SPORT_KEY,
+  DEFAULT_SPORT,
+  allSports,
+  sportById,
+  register,
+  currentSport,
+  setCurrentSport,
+  sportOf,
+  readSave,
+  importClash,
+} from '../src/sports/index.js';
+import { LANGUAGES } from '../src/i18n/index.js';
+
+const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
+const BASKETBALL_KEY = 'kangs-three-season-v2';
+// A localStorage stand-in: what was written, as strings, as the browser keeps it.
+const memory = (init = {}) => {
+  const m = new Map(Object.entries(init));
+  return {
+    getItem: k => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => m.set(k, String(v)),
+    removeItem: k => m.delete(k),
+    dump: () => Object.fromEntries(m),
+  };
+};
+const broken = {
+  getItem() {
+    throw Error('denied');
+  },
+  setItem() {
+    throw Error('denied');
+  },
+};
+const season = (seed = 5) => E.createGame(data, 'Sport test', 'standard', seed);
+
+test('the registry holds basketball, football and soccer, in that order, each with its own key and data file', () => {
+  assert.deepEqual(SPORT_IDS, ['basketball', 'football', 'soccer']);
+  assert.deepEqual(
+    allSports().map(s => s.id),
+    SPORT_IDS,
+  );
+  const want = {
+    basketball: { saveKey: BASKETBALL_KEY, dataUrl: 'data/kangs.json', ready: true },
+    football: { saveKey: 'kangs-football-season-v1', dataUrl: 'data/football.json', ready: false },
+    soccer: { saveKey: 'kangs-soccer-season-v1', dataUrl: 'data/soccer.json', ready: false },
+  };
+  for (const id of SPORT_IDS) {
+    const s = sportById(id);
+    assert.equal(s.id, id);
+    assert.equal(s.saveKey, want[id].saveKey, `${id} save key`);
+    assert.equal(s.dataUrl, want[id].dataUrl, `${id} data file`);
+    assert.equal(s.ready, want[id].ready, `${id} ready`);
+    assert.equal(s.labelKey, `sport.name.${id}`);
+    assert.equal(s.icon, id);
+    assert.deepEqual(s.pages, {}, `${id} has no pages of its own yet`);
+  }
+  assert.equal(new Set(allSports().map(s => s.saveKey)).size, 3, 'no two sports share a save');
+  assert.equal(sportById('hockey'), null);
+  assert.equal(sportById(undefined), null);
+});
+
+test('basketball is a thin adapter over the engine: the same functions, nothing moved', () => {
+  const b = sportById('basketball');
+  assert.equal(b.createGame, E.createGame);
+  assert.equal(b.validSave, E.validSave);
+  assert.equal(DEFAULT_SPORT, 'basketball');
+});
+
+test('every sport has its name in all 7 locales', async () => {
+  for (const l of LANGUAGES) {
+    const { default: loc } = await import(`../src/i18n/locales/${l.code}.js`);
+    for (const s of allSports()) {
+      const name = s.labelKey.split('.').reduce((o, k) => o?.[k], loc);
+      assert.equal(typeof name, 'string', `${l.code}: ${s.labelKey}`);
+      assert.ok(name.length > 0);
+    }
+  }
+});
+
+test('the chosen sport: missing, unknown or not ready is basketball; a ready one is remembered', () => {
+  assert.equal(currentSport(memory()), 'basketball');
+  assert.equal(currentSport(memory({ [SPORT_KEY]: 'hockey' })), 'basketball');
+  assert.equal(currentSport(memory({ [SPORT_KEY]: 'football' })), 'basketball', 'football is not ready yet');
+  assert.equal(currentSport(broken), 'basketball');
+  const st = memory();
+  setCurrentSport('basketball', st);
+  assert.equal(st.getItem(SPORT_KEY), 'basketball');
+  assert.equal(currentSport(st), 'basketball');
+  assert.throws(() => setCurrentSport('football', st), /not ready/);
+  assert.throws(() => setCurrentSport('hockey', st), /unknown/);
+  assert.equal(st.getItem(SPORT_KEY), 'basketball', 'a refused choice leaves the stored one');
+  assert.equal(SPORT_KEY, 'kangs-sport');
+});
+
+test('register fills in a sport and makes it ready, without changing its key or data file', () => {
+  const before = sportById('soccer');
+  assert.throws(() => register('basketball', { ready: true }), /basketball/);
+  assert.throws(() => register('hockey', { ready: true }), /unknown/);
+  assert.throws(() => register('soccer', { saveKey: 'other' }), /saveKey/);
+  const validSave = s => s?.sport === 'soccer';
+  try {
+    const after = register('soccer', { ready: true, validSave, pages: { game: () => 'x' } });
+    assert.equal(after.ready, true);
+    assert.equal(after.saveKey, 'kangs-soccer-season-v1');
+    assert.equal(after.validSave, validSave);
+    assert.equal(sportById('soccer'), after);
+    const st = memory({ [SPORT_KEY]: 'soccer' });
+    assert.equal(currentSport(st), 'soccer', 'a ready sport is the current one once chosen');
+    assert.equal(
+      before.ready,
+      false,
+      'the entry before stays as it was (entries are replaced, never changed)',
+    );
+  } finally {
+    register('soccer', { ready: false, validSave: before.validSave, pages: before.pages });
+  }
+  assert.equal(sportById('soccer').ready, false);
+});
+
+test('sportOf: a save without a sport is basketball', () => {
+  assert.equal(sportOf({}), 'basketball');
+  assert.equal(sportOf(season()), 'basketball', 'a new basketball season carries no sport field');
+  assert.equal('sport' in season(), false);
+  assert.equal(sportOf({ sport: 'football' }), 'football');
+  assert.equal(sportOf(null), 'basketball');
+});
+
+test('a basketball save written as store.js writes it reads back byte-identical, under the same key as ever', () => {
+  const s = season();
+  const st = memory();
+  st.setItem(sportById('basketball').saveKey, JSON.stringify(s)); // store.js save(): saveKey is the sport's key
+  assert.deepEqual(Object.keys(st.dump()), [BASKETBALL_KEY]);
+  const back = readSave(st, 'basketball');
+  // today's path: JSON.parse(localStorage.getItem(KEY)), then E.validSave
+  const today = JSON.parse(st.getItem(BASKETBALL_KEY));
+  assert.equal(E.validSave(today), true);
+  assert.deepEqual(back, today);
+  assert.equal(JSON.stringify(back), JSON.stringify(s), 'byte for byte');
+});
+
+test('readSave: nothing, junk, a broken store and another sport’s save give null', () => {
+  assert.equal(readSave(memory(), 'basketball'), null);
+  assert.equal(readSave(memory({ [BASKETBALL_KEY]: '{oops' }), 'basketball'), null);
+  assert.equal(readSave(broken, 'basketball'), null);
+  const tagged = { ...season(), sport: 'football' };
+  assert.equal(readSave(memory({ [BASKETBALL_KEY]: JSON.stringify(tagged) }), 'basketball'), null);
+  // a sport that is not ready has no validator yet: its save is never loaded
+  const fb = memory({ 'kangs-football-season-v1': JSON.stringify(tagged) });
+  assert.equal(readSave(fb, 'football'), null);
+  assert.equal(readSave(memory(), 'hockey'), null);
+});
+
+test('switching sport reads and writes only that sport’s key; the other sport’s save is never touched', () => {
+  const s = season(11);
+  const bball = JSON.stringify(s);
+  const st = memory({ [BASKETBALL_KEY]: bball });
+  // a football season written under football's key, then read back
+  const fbKey = sportById('football').saveKey;
+  st.setItem(fbKey, JSON.stringify({ sport: 'football', week: 3 }));
+  assert.equal(st.getItem(BASKETBALL_KEY), bball, 'basketball untouched by a football write');
+  assert.equal(readSave(st, 'football'), null, 'not ready: no validator, never loaded');
+  assert.deepEqual(readSave(st, 'basketball'), s);
+  assert.equal(
+    st.getItem(fbKey),
+    JSON.stringify({ sport: 'football', week: 3 }),
+    'football untouched by a read',
+  );
+});
+
+test('validSave refuses a save tagged with another sport and keeps a basketball one', () => {
+  const s = season();
+  assert.equal(E.validSave(s), true);
+  assert.equal(E.validSave({ ...s, sport: 'basketball' }), true);
+  for (const sport of ['football', 'soccer', 'hockey', '', 0, null, {}])
+    assert.equal(E.validSave({ ...s, sport }), false, JSON.stringify(sport));
+});
+
+test('a season file of another sport is refused on import with the file’s sport named', () => {
+  const s = season();
+  assert.equal(importClash(s, 'basketball'), null);
+  assert.equal(importClash({ ...s, sport: 'basketball' }, 'basketball'), null);
+  assert.equal(importClash({ sport: 'football' }, 'basketball'), 'football');
+  assert.equal(importClash({ sport: 'soccer' }, 'basketball'), 'soccer');
+  assert.equal(importClash(s, 'football'), 'basketball', 'a basketball file while football is played');
+  assert.equal(importClash({ sport: 'football' }, 'football'), null);
+  assert.equal(importClash({ sport: 'hockey' }, 'basketball'), null, 'an unknown sport is just a bad file');
+  assert.equal(importClash(null, 'basketball'), null);
+});
+
+test('files.js checks the sport before the season replaces the open one', () => {
+  const src = fs.readFileSync(new URL('../src/ui/files.js', import.meta.url), 'utf8');
+  const clash = src.indexOf('importClash('),
+    valid = src.indexOf('validSave(');
+  assert.ok(clash > 0 && clash < valid, 'the sport is checked first, so the message names it');
+  assert.match(src, /t\('notify\.wrongSport'/);
+});

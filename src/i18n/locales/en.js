@@ -142,7 +142,6 @@ export default {
       stepbackJumper: 'Step-back jumper',
     },
     quit: 'Quit',
-    sport: 'Basketball',
   },
   home: {
     leaders: 'Season leaders',
@@ -985,6 +984,8 @@ export default {
     tooLarge: 'Save file too large',
     badSave: 'This is not a compatible Kangs season file.',
     saved: 'Saved.',
+    wrongSport:
+      'This file holds a {{file}} season and you are coaching {{current}}. Choose {{file}} under Sport on the title screen, then import it.',
   },
   confirm: {
     replace: 'Replace this browser’s saved season? Export it first if you want to keep it.',
@@ -2713,5 +2714,20 @@ export default {
       mixed: 'Trade-off',
       down: 'Costs',
     },
+  },
+  sport: {
+    name: {
+      basketball: 'Basketball',
+      football: 'Football',
+      soccer: 'Soccer',
+    },
+    title: 'Sport',
+    pick: 'Choose a sport',
+    pickLine: 'Each sport keeps its own season: switching never touches the others.',
+    current: 'Playing now',
+    soon: 'Coming in this build',
+    soonNote: '{{sport}} is coming in this build. You are still coaching {{current}}.',
+    switched: 'You are coaching {{sport}} now.',
+    dataFailed: '{{sport}} could not be loaded. You are still coaching {{current}}.',
   },
 };

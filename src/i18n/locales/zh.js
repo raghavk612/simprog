@@ -210,7 +210,6 @@ export default {
       stepbackJumper: '后撤步跳投',
     },
     quit: '退出',
-    sport: '篮球',
   },
   home: {
     leaders: '赛季数据榜',
@@ -936,6 +935,8 @@ export default {
     tooLarge: '存档文件太大',
     badSave: '这不是兼容的 Kangs 赛季文件。',
     saved: '已保存。',
+    wrongSport:
+      '此文件是{{file}}赛季，而你正在执教{{current}}。请先在标题画面的“运动”中选择{{file}}，再导入。',
   },
   confirm: {
     replace: '要替换此浏览器中已保存的赛季吗？如果想保留它，请先导出。',
@@ -2714,5 +2715,20 @@ export default {
       mixed: '有得有失',
       down: '有代价',
     },
+  },
+  sport: {
+    name: {
+      basketball: '篮球',
+      football: '美式橄榄球',
+      soccer: '足球',
+    },
+    title: '运动',
+    pick: '选择运动',
+    pickLine: '每项运动都有自己的赛季：切换不会影响其他运动。',
+    current: '正在进行',
+    soon: '即将在本版本推出',
+    soonNote: '{{sport}}即将在本版本推出。你仍在执教{{current}}。',
+    switched: '你现在执教{{sport}}。',
+    dataFailed: '无法加载{{sport}}。你仍在执教{{current}}。',
   },
 };

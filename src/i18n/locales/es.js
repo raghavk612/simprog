@@ -220,7 +220,6 @@ export default {
       stepbackJumper: 'Tiro con paso atrás',
     },
     quit: 'Salir',
-    sport: 'Baloncesto',
   },
   home: {
     leaders: 'Líderes de la temporada',
@@ -997,6 +996,8 @@ export default {
     tooLarge: 'El archivo de guardado es demasiado grande',
     badSave: 'Este no es un archivo de temporada de Kangs compatible.',
     saved: 'Guardado.',
+    wrongSport:
+      'Este archivo contiene una temporada de {{file}} y entrenas {{current}}. Elige {{file}} en Deporte en la pantalla de título y luego impórtalo.',
   },
   confirm: {
     replace: '¿Reemplazar la temporada guardada en este navegador? Expórtala primero si quieres conservarla.',
@@ -2933,5 +2934,20 @@ export default {
       mixed: 'A cambio',
       down: 'Cuesta',
     },
+  },
+  sport: {
+    name: {
+      basketball: 'Baloncesto',
+      football: 'Fútbol americano',
+      soccer: 'Fútbol',
+    },
+    title: 'Deporte',
+    pick: 'Elige un deporte',
+    pickLine: 'Cada deporte guarda su propia temporada: cambiar nunca toca las demás.',
+    current: 'Jugando ahora',
+    soon: 'Llega en esta versión',
+    soonNote: '{{sport}} llega en esta versión. Sigues entrenando {{current}}.',
+    switched: 'Ahora entrenas {{sport}}.',
+    dataFailed: 'No se pudo cargar {{sport}}. Sigues entrenando {{current}}.',
   },
 };

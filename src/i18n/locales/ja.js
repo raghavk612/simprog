@@ -219,7 +219,6 @@ export default {
       stepbackJumper: 'ステップバックジャンパー',
     },
     quit: '終了',
-    sport: 'バスケットボール',
   },
   home: {
     leaders: 'シーズンリーダー',
@@ -977,6 +976,8 @@ export default {
     tooLarge: 'セーブファイルが大きすぎます',
     badSave: '互換性のある Kangs のシーズンファイルではありません。',
     saved: '保存しました。',
+    wrongSport:
+      'このファイルは{{file}}のシーズンですが、現在は{{current}}を指導中です。タイトル画面の「競技」で{{file}}を選んでから読み込んでください。',
   },
   confirm: {
     replace:
@@ -2870,5 +2871,20 @@ export default {
       mixed: '一長一短',
       down: 'マイナス',
     },
+  },
+  sport: {
+    name: {
+      basketball: 'バスケットボール',
+      football: 'アメリカンフットボール',
+      soccer: 'サッカー',
+    },
+    title: '競技',
+    pick: '競技を選ぶ',
+    pickLine: '競技ごとにシーズンが保存されます。切り替えても他の競技には影響しません。',
+    current: 'プレイ中',
+    soon: 'このバージョンで登場予定',
+    soonNote: '{{sport}}はこのバージョンで登場予定です。引き続き{{current}}を指導中です。',
+    switched: '{{sport}}の指導を始めました。',
+    dataFailed: '{{sport}}を読み込めませんでした。引き続き{{current}}を指導中です。',
   },
 };
