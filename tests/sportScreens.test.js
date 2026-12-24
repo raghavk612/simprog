@@ -1,0 +1,295 @@
+// What the shared coaching screens read of a sport (src/sports/screens.js, docs/multisport/screens.md): basketball's
+// part says what its pages have always done, football's is its depth chart, attributes, figures, leaders and awards,
+// and the engine's guards for another sport's save leave a basketball save exactly as it was.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as E from '../src/engine.js';
+import { PREP } from '../src/prepPlan.js';
+import { sportById } from '../src/sports/index.js';
+import '../src/sports/register.js';
+import {
+  sportEntry,
+  otherSport,
+  nameKey,
+  hiddenPages,
+  shownPages,
+  hasLessons,
+} from '../src/sports/screens.js';
+import { practiceOf, awardsOf } from '../src/sports/screens.js';
+import * as S from '../src/sports/season.js';
+import * as F from '../src/sports/football/season.js';
+import { RULES } from '../src/sports/football/rules.js';
+import { ATTRS, OFFENSE, DEFENSE } from '../src/sports/football/players.js';
+import {
+  attrNow,
+  chart,
+  chartStands,
+  setBestChart,
+  figures,
+  statOf,
+} from '../src/sports/football/screens.js';
+import { NAV } from '../src/ui/nav.js';
+import { LEADER_STATS } from '../src/ui/views/standings.js';
+import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
+import en from '../src/i18n/locales/en.js';
+
+const root = new URL('..', import.meta.url).pathname;
+const hoops = buildSaves(root),
+  football = buildSportSaves(root, 'football');
+const entry = sportById('football');
+const at = key => key.split('.').reduce((o, k) => o?.[k], en);
+
+test('a save’s sport: none is basketball, football’s is football, an unknown one falls back to basketball', () => {
+  assert.equal(sportEntry(hoops.mid).id, 'basketball');
+  assert.equal(sportEntry(football.mid).id, 'football');
+  assert.equal(sportEntry({ sport: 'curling' }).id, 'basketball');
+  assert.equal(sportEntry(null).id, 'basketball');
+  assert.equal(otherSport(hoops.mid), null);
+  assert.equal(otherSport(football.mid), entry);
+});
+
+test('basketball’s part says what its pages do: five start, every session and page, the engine’s awards', () => {
+  const b = sportById('basketball');
+  assert.equal(b.roster.starters, E.MIN_PLAYERS);
+  assert.deepEqual(b.stats.leaders, LEADER_STATS);
+  assert.deepEqual(b.practice.sessions, PREP);
+  assert.equal(b.practice.drills, true);
+  assert.deepEqual(hiddenPages(hoops.mid), {});
+  for (const pages of Object.values(NAV)) assert.deepEqual(shownPages(hoops.mid, pages), pages);
+  assert.equal(hasLessons(hoops.mid), true);
+  assert.deepEqual(awardsOf(hoops.finished), E.awards(hoops.finished));
+  assert.deepEqual(awardsOf(hoops.finished), E.seasonReport(hoops.finished).awards);
+});
+
+test('football hides the skill tree and the jerseys, has no lessons, and runs its sessions without a drill', () => {
+  assert.deepEqual(shownPages(football.mid, NAV.shop), ['recruit', 'staff', 'gear']);
+  assert.deepEqual(shownPages(football.mid, NAV.team), NAV.team);
+  for (const reason of Object.values(hiddenPages(football.mid)))
+    assert.equal(typeof at(`sportScreens.${reason}`), 'string', reason);
+  assert.equal(hasLessons(football.mid), false);
+  const practice = practiceOf(football.mid);
+  assert.equal(practice.drills, false);
+  assert.deepEqual(
+    practice.sessions,
+    PREP.filter(k => k !== 'duel'),
+    'the shared sessions without basketball’s 1v1',
+  );
+  for (const key of practice.named) {
+    assert.ok(E.plans[key], key);
+    for (const part of ['name', 'desc'])
+      assert.equal(typeof at(nameKey(entry, 'prep', `${key}.${part}`)), 'string', `${key}.${part}`);
+  }
+});
+
+test('the depth chart: eleven and eleven by slot, the specialists, and every player has a place or is listed', () => {
+  const s = football.mid,
+    c = chart(s),
+    [off, def, special] = c.groups;
+  assert.deepEqual(
+    c.groups.map(g => g.id),
+    entry.roster.groups,
+  );
+  assert.deepEqual(
+    off.rows.map(r => r.pos),
+    OFFENSE,
+  );
+  assert.deepEqual(
+    def.rows.map(r => r.pos),
+    DEFENSE,
+  );
+  assert.deepEqual(
+    special.rows.map(r => r.pos),
+    ['K', 'P', 'KR'],
+  );
+  assert.deepEqual(
+    off.rows.map(r => r.ids[0]),
+    s.depth.off,
+  );
+  assert.deepEqual(
+    def.rows.map(r => r.ids[0]),
+    s.depth.def,
+  );
+  assert.deepEqual(
+    special.rows.map(r => r.ids[0]),
+    [s.depth.k, s.depth.p, s.depth.kr],
+  );
+  assert.equal(entry.roster.starters, RULES.onField);
+  for (const g of c.groups)
+    for (const r of g.rows) {
+      assert.equal(r.ids.length, entry.roster.strings);
+      assert.ok(r.n >= 1 && r.n <= r.of);
+    }
+  // within a group nobody stands in two slots, and a reserve plays the slot's own position, the better one first
+  const byId = id => s.players.find(p => p.id === id);
+  for (const g of [off, def]) {
+    const ids = g.rows.flatMap(r => r.ids).filter(x => x !== null);
+    assert.equal(new Set(ids).size, ids.length, g.id);
+    for (const r of g.rows) {
+      const [, second, third] = r.ids.map(id => (id === null ? null : byId(id)));
+      if (second) assert.equal(second.pos, r.pos);
+      if (second && third) assert.ok(second.skill >= third.skill);
+    }
+  }
+  const placed = new Set(c.groups.flatMap(g => g.rows.flatMap(r => r.ids)));
+  for (const p of s.players) assert.ok(placed.has(p.id) || c.rest.includes(p.id), p.name);
+});
+
+test('a starter who is released leaves his slot empty; one out of position is marked with his own', () => {
+  const s = structuredClone(football.mid),
+    qb = s.depth.off[0];
+  s.players = s.players.filter(p => p.id !== qb);
+  const row = chart(s).groups[0].rows[0];
+  assert.equal(row.ids[0], null);
+  assert.equal(row.away, null);
+  const t = structuredClone(football.mid);
+  t.depth.off[5] = t.depth.off[2]; // a wide receiver at tight end
+  assert.equal(chart(t).groups[0].rows[5].away, 'WR');
+  assert.equal(chart(football.new).groups[0].rows[0].away, null);
+});
+
+test('“Set my best depth chart” redraws a stale chart, says when it already stands, and never during a game', () => {
+  const s = structuredClone(football.mid);
+  assert.equal(chartStands(s), true);
+  assert.equal(setBestChart(s), false, 'already the best');
+  const qb = s.players.find(p => p.id === s.depth.off[0]);
+  qb.injury = 2;
+  assert.equal(chartStands(s), false, 'the starting quarterback is hurt');
+  assert.equal(setBestChart(s), true);
+  assert.ok(!s.depth.off.includes(qb.id) && !qb.starter);
+  assert.equal(chartStands(s), true);
+  assert.equal(entry.validSave(JSON.parse(JSON.stringify(s))), true);
+  assert.throws(() => setBestChart(structuredClone(football.live)), /Finish the current game first/);
+  assert.throws(() => setBestChart(structuredClone(football.finished)), /season is complete/);
+  assert.equal(chartStands(football.live), true, 'a chart that cannot be set is never called stale');
+});
+
+test('the chart’s rating is the engine’s team rating, with each eleven’s own', () => {
+  const r = entry.roster.rating(football.mid);
+  assert.equal(r.team, F.match.team(football.mid).rating);
+  assert.deepEqual(
+    r.units.map(u => u.id),
+    ['offense', 'defense'],
+  );
+  for (const u of r.units) assert.ok(Math.abs(u.value - r.team) < 6, `${u.id} ${u.value}`);
+  const few = structuredClone(football.mid);
+  few.players.forEach((p, i) => {
+    if (i >= 8) p.injury = 2;
+  });
+  assert.deepEqual(entry.roster.rating(few), {
+    team: null,
+    units: [
+      { id: 'offense', value: null },
+      { id: 'defense', value: null },
+    ],
+  });
+});
+
+test('a player’s rating is his saved skill, and his attributes move with what practice has added', () => {
+  const s = structuredClone(football.new),
+    p = s.players[0];
+  assert.equal(E.ratings(p).ovr, Math.round(p.skill));
+  for (const key of ATTRS) assert.equal(attrNow(p, key), p.attrs[key]);
+  p.skill += 6;
+  assert.equal(E.ratings(p).ovr, Math.round(p.skill0 + 6));
+  for (const key of ATTRS) assert.equal(attrNow(p, key), Math.min(99, p.attrs[key] + 6));
+  assert.deepEqual(entry.player.keyAttrs({ pos: 'QB' }), ['passing', 'awareness', 'agility']);
+  // a walk-on the shared layer added has no position yet: basketball's ratings stand in, with no NaN
+  const walkOn = E.addWalkOn(s, 'New Kid');
+  assert.ok(Number.isFinite(E.ratings(walkOn).ovr));
+  assert.ok(Number.isFinite(attrNow(walkOn, 'speed')));
+  assert.deepEqual(
+    figures(walkOn).map(f => f.key),
+    ['gp'],
+  );
+});
+
+test('season figures by position are counted totals, never estimates: nothing before a game, no NaN after', () => {
+  for (const p of football.new.players)
+    for (const f of figures(p)) assert.equal(f.value, 0, `${p.pos} ${f.key}`);
+  const qb = football.mid.players.find(p => p.id === football.mid.depth.off[0]),
+    line = Object.fromEntries(figures(qb).map(f => [f.key, f]));
+  assert.equal(line.passYds.value, qb.stats.passYds);
+  assert.equal(line.cmp.text, `${qb.stats.cmp}/${qb.stats.att}`);
+  assert.equal(statOf(qb, 'fg').text, null, 'no attempts: no made-of line');
+  for (const s of Object.values(football))
+    for (const p of s.players)
+      for (const g of entry.stats.groups)
+        for (const col of [...entry.stats.first, ...g.columns])
+          assert.ok(Number.isFinite(statOf(p, col).value), `${p.name} ${col}`);
+  for (const p of football.mid.players) {
+    assert.ok(figures(p).length >= 1 && figures(p).length <= 6);
+    for (const f of figures(p)) assert.equal(typeof at(nameKey(entry, 'stat', f.key)), 'string', f.key);
+  }
+});
+
+test('the leaders are the roster’s own totals: nobody before a game, then the top of each column', () => {
+  assert.ok(entry.stats.leaders(football.new).every(l => l.id === null && l.value === 0));
+  const top = entry.stats.leaders(football.mid);
+  assert.equal(top.length, 6);
+  for (const l of top) {
+    assert.equal(typeof at(nameKey(entry, 'leader', l.stat)), 'string', l.stat);
+    if (l.id === null) continue;
+    const best = Math.max(...football.mid.players.map(p => statOf(p, l.stat).value));
+    assert.equal(l.value, best, l.stat);
+    assert.equal(
+      statOf(
+        football.mid.players.find(p => p.id === l.id),
+        l.stat,
+      ).value,
+      best,
+    );
+  }
+  // the shared engine's own leaders and lines never hand another sport an estimate
+  assert.deepEqual(E.leaders(football.new), { ppg: null, apg: null, rpg: null, bpg: null, spg: null });
+  for (const line of Object.values(E.estimateLines(football.new)))
+    for (const v of Object.values(line)) assert.ok(v === null || v === true || v === 0);
+});
+
+test('football’s awards name players of the roster, each with a title and a value line in the locales', () => {
+  const awards = awardsOf(football.finished);
+  assert.deepEqual(
+    awards.map(a => a.key),
+    ['mvp', 'defense', 'improved', 'pog'],
+  );
+  for (const a of awards) {
+    assert.ok(football.finished.players.some(p => p.id === a.id));
+    assert.ok(a.value > 0);
+    assert.equal(typeof at(nameKey(entry, 'award', a.key)), 'string');
+    assert.match(at(nameKey(entry, 'awardValue', a.key)), /\{\{v\}\}/);
+  }
+  assert.deepEqual(awardsOf(football.new), []);
+});
+
+test('fewer than eleven may play: the shared pages count to football’s minimum, basketball’s to five', () => {
+  const s = structuredClone(football.mid);
+  assert.equal(E.shortRoster(s), null);
+  s.players.forEach((p, i) => {
+    if (i >= 10) p.gpa = 1.5;
+  });
+  assert.deepEqual(E.shortRoster(s), S.shortRoster(s, F.SPEC));
+  assert.equal(E.shortRoster(s).need, 11);
+  s.press = { week: s.week, questions: [], done: true }; // the press room is behind it
+  assert.equal(E.nextStep(s).id, 'short');
+  assert.equal(E.gradeWatch(s).level, 'forfeit');
+  const b = structuredClone(hoops.short);
+  assert.equal(E.shortRoster(b).need, 5);
+});
+
+test('a playoff opponent is rated the same by the shared engine and the season layer', () => {
+  const s = structuredClone(football.finished);
+  s.finished = false;
+  for (let week = 0; week < s.schedule.length; week++) {
+    s.week = week;
+    assert.equal(E.opponent(s).rating, S.nextOpponent(s).rating, `week ${week}`);
+  }
+});
+
+test('the guards are for another sport only: a basketball save’s ratings, lines and leaders are untouched', () => {
+  const s = hoops.pre,
+    p = s.players[0];
+  assert.equal(p.pos, undefined);
+  assert.equal(p.attrs, undefined);
+  assert.equal(E.ratings(p).attrs.length, 3);
+  assert.equal(E.leaders(s).est, true);
+  assert.ok(Object.values(E.estimateLines(s)).every(l => l.ppg > 0));
+});

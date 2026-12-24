@@ -1,0 +1,27 @@
+// What the shared coaching screens ask of the sport being played (docs/multisport/screens.md): each sport's registry
+// entry (index.js) carries its part as data and pure functions (its positions, roster shape, stat columns, practice
+// sessions, awards, the pages it does not have), and the pages read it through here. Basketball's pages are the
+// shell's own: `otherSport(s)` is how a shared page asks whether another sport's drawing takes its place. No DOM.
+import { DEFAULT_SPORT, sportById } from './index.js';
+
+/** The registry entry of the save's sport; a save with no `sport` (every basketball save) or an unknown one is
+    basketball's. */
+export const sportEntry = s => sportById(s?.sport ?? DEFAULT_SPORT) ?? sportById(DEFAULT_SPORT);
+/** The entry of a save that is another sport's than basketball, else null: the shared pages' guard. */
+export function otherSport(s) {
+  const entry = sportEntry(s);
+  return entry.id === DEFAULT_SPORT ? null : entry;
+}
+/** A locale key in the sport's own block: nameKey(entry, 'pos', 'QB') is 'football.pos.QB'. */
+export const nameKey = (entry, kind, id) => `${entry.names}.${kind}.${id}`;
+
+/** The pages the sport has no use for: { [route]: reason } (the reason is a key under sportScreens). */
+export const hiddenPages = s => sportEntry(s).hidden ?? {};
+/** A section's pages (nav.js NAV rows) without the ones the save's sport hides. */
+export const shownPages = (s, pages) => pages.filter(v => !Object.hasOwn(hiddenPages(s), v));
+/** Whether the assistant coach's lessons (and the first-game walkthrough) are this sport's: they are basketball's. */
+export const hasLessons = s => sportEntry(s).lessons !== false;
+/** The practice sessions the sport's Prep lists, in order, and whether each is earned in a drill. */
+export const practiceOf = s => sportEntry(s).practice;
+/** The season's awards as the sport names them: [{ key, id, value }]. */
+export const awardsOf = s => sportEntry(s).awards(s);

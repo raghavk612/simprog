@@ -9,6 +9,7 @@
 // file. The chosen sport is remembered under `kangs-sport` (missing, unknown or not ready = basketball). No DOM here;
 // the store is passed in (localStorage by default), so node's tests run it.
 import * as E from '../engine.js';
+import { PREP } from '../prepPlan.js';
 
 export const SPORT_KEY = 'kangs-sport';
 export const DEFAULT_SPORT = 'basketball';
@@ -37,6 +38,16 @@ const entries = new Map([
       createGame: E.createGame,
       validSave: E.validSave,
       pages: {}, // the shell's own PAGES are basketball's
+      // What the shared coaching screens read of a sport (docs/multisport/screens.md). Basketball's pages are the
+      // shell's own, so its part is the few facts they share with the other sports' pages, as they have always been:
+      // five start, every page and lesson is there, every session is earned in a drill, the awards are the engine's.
+      positions: Object.freeze(['Guard', 'Forward', 'Center']),
+      roster: Object.freeze({ starters: E.MIN_PLAYERS }),
+      stats: Object.freeze({ leaders: Object.freeze(['ppg', 'rpg', 'apg', 'bpg', 'spg']) }),
+      practice: Object.freeze({ sessions: Object.freeze([...PREP]), drills: true }),
+      awards: E.awards,
+      hidden: Object.freeze({}),
+      lessons: true,
     }),
   ],
   ['football', Object.freeze(placeholder('football', 'kangs-football-season-v1'))],
