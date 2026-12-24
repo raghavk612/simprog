@@ -106,9 +106,9 @@ function measure(home, games = N) {
 let baseline;
 const base = () => (baseline ??= measure({}));
 /* The cast of a phase with the home team attacking, for checking a chance exactly. */
-function castWith(home, away) {
+function castWith(home, away, open = true) {
   const m = S.createMatch({ ...teams(1), seed: 1, tactics: { home: home ?? {}, away: away ?? {} } });
-  return castOf(teamsOf(m), 'home');
+  return castOf(teamsOf(m), 'home', open);
 }
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} against ${b}`);
 
@@ -249,6 +249,50 @@ test('width: 38% of attacks go down a wing narrow, 50% balanced, 62% wide, and w
     near(def.sectors.def[0] / plain.def.sectors.def[0], fx.defWing, `${key}: the wings at the back`);
     near(def.sectors.def[1] / plain.def.sectors.def[1], fx.defCenter, `${key}: the middle at the back`);
   }
+});
+
+test('width is a trade-off, not a trap: wide pulls the middle of their defence apart, narrow lets them pack it, and the AI picks no worse than balanced', t => {
+  const games = 800,
+    widths = ['narrow', 'balanced', 'wide'],
+    sum = { narrow: 0, balanced: 0, wide: 0, picked: 0 };
+  for (let seed = 1; seed <= games; seed++) {
+    const both = teams(seed),
+      plan = aiPlan(both.home.players).tactics;
+    for (const width of widths) {
+      const m = S.createMatch({ ...both, seed, tactics: { home: { ...plan, width } } });
+      S.simToEnd(m);
+      const { home, away } = S.result(m).stats.team;
+      sum[width] += home.xg - away.xg;
+      if (width === plan.width) sum.picked += home.xg - away.xg;
+    }
+  }
+  const xgd = Object.fromEntries(Object.entries(sum).map(([key, value]) => [key, value / games])),
+    show = key => `${xgd[key] >= 0 ? '+' : ''}${xgd[key].toFixed(3)}`;
+  t.diagnostic(
+    `xG difference against the AI with the AI's own setup: narrow ${show('narrow')}, balanced ${show('balanced')}, ` +
+      `wide ${show('wide')}; the width the AI picks ${show('picked')}`,
+  );
+  // over 800 matches an xG difference varies by about 0.04 by chance alone
+  for (const key of ['narrow', 'wide'])
+    assert.ok(Math.abs(xgd[key] - xgd.balanced) < 0.1, `${key} is neither a cheat nor a trap`);
+  assert.ok(
+    xgd.picked > xgd.balanced - 0.05 && xgd.picked > Math.max(xgd.narrow, xgd.wide) - 0.1,
+    'the AI picks a width that serves it',
+  );
+  // exactly: in open play the attack's stretch multiplies the middle of the defence it meets, not the wings
+  const plain = castWith().def.sectors.def;
+  for (const [key, tactics] of [
+    ['narrow', { width: 'narrow' }],
+    ['wide', { width: 'wide' }],
+    ['wings', { tweaks: ['wings'] }],
+  ]) {
+    const { def } = castWith(tactics).def.sectors,
+      stretch = key === 'wings' ? TACTICS.tweaks.wings.stretch : TACTICS.width[key].stretch;
+    near(def[1] / plain[1], stretch, `${key}: the middle of their defence`);
+    near(def[0] / plain[0], 1, `${key}: their wings`);
+    near(castWith(tactics, null, false).def.sectors.def[1] / plain[1], 1, `${key}: not at a set piece`);
+  }
+  assert.ok(TACTICS.width.wide.stretch < 1 && TACTICS.width.narrow.stretch > 1);
 });
 
 test('formations: 4-3-3 and 3-5-2 hold the ball, 3-5-2 is attacked down its wings, 5-3-2 goes through the middle', t => {

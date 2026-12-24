@@ -85,22 +85,25 @@ export const TACTICS = {
     normal: { seconds: [29, 47], forward: 0, pass: 0, drain: 1 },
     fast: { seconds: [22, 38], forward: 0.4, pass: -0.025, drain: 1.1 },
   },
-  /* Width: which lane the attacks go down (`lanes` multiplies each lane's share) and what the shape gives up at the
-     back when the ball is lost (`defWing`, `defCenter` multiply those sectors). */
+  /* Width: which lane the attacks go down (`lanes` multiplies each lane's share), what it does to the defence it
+     attacks in open play (`stretch` multiplies the middle of that defence: spread wide, the attack pulls it apart;
+     narrow, it lets the defence pack the middle, cast.js castOf), and what the shape gives up at the back when the
+     ball is lost (`defWing`, `defCenter` multiply those sectors). A wing attack makes fewer shots than one through
+     the middle, so without the stretch wide would only lose and narrow only win. */
   width: {
-    narrow: { lanes: { left: 0.65, center: 1.5, right: 0.65 }, defWing: 0.95, defCenter: 1.04 },
-    balanced: { lanes: { left: 1, center: 1, right: 1 }, defWing: 1, defCenter: 1 },
-    wide: { lanes: { left: 1.4, center: 0.55, right: 1.4 }, defWing: 1.03, defCenter: 0.96 },
+    narrow: { lanes: { left: 0.65, center: 1.5, right: 0.65 }, defWing: 0.94, defCenter: 1.01, stretch: 1.1 },
+    balanced: { lanes: { left: 1, center: 1, right: 1 }, defWing: 1, defCenter: 1, stretch: 1 },
+    wide: { lanes: { left: 1.4, center: 0.55, right: 1.4 }, defWing: 1.03, defCenter: 0.99, stretch: 0.9 },
   },
   /* Sideline tweaks: shouted from the touchline, any number at once, on top of everything above. `att`, `mid` and
-     `def` multiply the team's sectors; `lanes`, `forward`, `drain` as above; `shoot` is added to the chance of
-     shooting from outside the box; `seconds` multiplies the time the team's attacks take; `win` is added to the
-     opponent's moves (negative: more tackles won), `foul` and `card` multiply the fouls the team gives away and the
-     cards they bring. */
+     `def` multiply the team's sectors; `lanes`, `forward`, `drain` and `stretch` as above; `shoot` is added to the
+     chance of shooting from outside the box; `seconds` multiplies the time the team's attacks take; `win` is added
+     to the opponent's moves (negative: more tackles won), `foul` and `card` multiply the fouls the team gives away
+     and the cards they bring. */
   tweaks: {
     pushForward: { att: 1.1, def: 0.9, drain: 1.04 },
     sitDeeper: { att: 0.9, mid: 0.97, def: 1.1 },
-    wings: { lanes: { left: 1.7, center: 0.4, right: 1.7 } },
+    wings: { lanes: { left: 1.7, center: 0.4, right: 1.7 }, stretch: 0.9 },
     shootOnSight: { shoot: 0.12 },
     timeWasting: { seconds: 1.3 },
     hardTackling: { win: -0.015, foul: 2, card: 1.4 },

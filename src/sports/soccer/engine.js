@@ -420,8 +420,8 @@ function phase(m) {
     next = m.next,
     home = 0.5 + 0.5 * edge(teams.home.sectors.mid, teams.away.sectors.mid, MATCH.possession),
     side = next?.side ?? (random(m) < home ? 'home' : 'away'),
-    c = castOf(teams, side),
     set = ['corner', 'freekick', 'penalty'].includes(next?.kind),
+    c = castOf(teams, side, !set),
     [lo, hi] = next?.kind === 'penalty' ? MATCH.penalty : set ? MATCH.setPiece : c.att.fx.tempo.seconds,
     span =
       (lo + random(m) * (hi - lo)) *

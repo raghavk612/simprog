@@ -33,6 +33,7 @@ const fxOf = tactics => {
       card: 1,
       drain: tempo.drain * TACTICS.pressing[tactics.pressing].drain,
       lanes: { ...width.lanes },
+      stretch: width.stretch,
     };
   for (const key of tactics.tweaks) {
     const tweak = TACTICS.tweaks[key];
@@ -43,6 +44,7 @@ const fxOf = tactics => {
     fx.foul *= tweak.foul ?? 1;
     fx.card *= tweak.card ?? 1;
     fx.drain *= tweak.drain ?? 1;
+    fx.stretch *= tweak.stretch ?? 1;
     if (tweak.lanes) for (const lane of LANES) fx.lanes[lane] *= tweak.lanes[lane];
   }
   return fx;
@@ -60,8 +62,16 @@ const teamOf = (m, side) => ({
 });
 /** Both elevens as they stand now: players, slots, shape, sectors and what their tactics come to. */
 export const teamsOf = m => ({ home: teamOf(m, 'home'), away: teamOf(m, 'away') });
-/** A phase's cast from them: `att` has the ball, `def` has not. */
-export const castOf = (teams, side) => ({ att: teams[side], def: teams[other(side)] });
+/** A phase's cast from them: `att` has the ball, `def` has not. In open play an attack spread wide pulls the
+    middle of the defence apart, and one played narrow lets it pack the middle: the centre of `def`'s defence is
+    multiplied by the attack's `stretch` (tactics.js width). A set piece is not stretched. */
+export function castOf(teams, side, open = true) {
+  const att = teams[side],
+    def = teams[other(side)];
+  if (!open || att.fx.stretch === 1) return { att, def };
+  const [left, centre, right] = def.sectors.def;
+  return { att, def: { ...def, sectors: { ...def.sectors, def: [left, centre * att.fx.stretch, right] } } };
+}
 
 /**
  * The slot of the `team` player a moment at (x, y) belongs to: the nearer the likelier, weighted by role. (x, y)
