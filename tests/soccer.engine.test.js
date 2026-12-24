@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as S from '../src/sports/soccer/engine.js';
 import { PHRASES } from '../src/sports/soccer/text.js';
-import { MOMENTUM } from '../src/sports/soccer/stats.js';
+import { MOMENTUM, RATING } from '../src/sports/soccer/stats.js';
 import { xg } from '../src/sports/soccer/xg.js';
 import { SHOT } from '../src/sports/soccer/shot.js';
-import { levels } from '../src/sports/soccer/players.js';
+import { levels, FATIGUE } from '../src/sports/soccer/players.js';
 
 const { RULES } = S;
 const teams = (seed = 1, home = 70, away = 70) => ({
@@ -530,11 +530,13 @@ test('a level playoff: golden-goal overtime, then kicks from the mark; every one
 
 test('kicks from the mark end only when decided: in the first five when one side cannot be caught, then in pairs', () => {
   const n = RULES.shootout.kicks,
+    first = { home: 0, away: 0 },
     count = { shootouts: 0, sudden: 0 };
   for (let seed = 1; seed <= 3000 && (count.shootouts < 80 || count.sudden < 25); seed++) {
     const m = played(seed, { playoff: true });
     if (!m.shootout) continue;
     count.shootouts++;
+    first[m.shootout.first]++;
     const kicks = m.events.filter(e => e.kind === 'pk'),
       { goals, taken } = m.shootout,
       winner = goals.home > goals.away ? 'home' : 'away',
@@ -554,6 +556,11 @@ test('kicks from the mark end only when decided: in the first five when one side
     }
   }
   assert.ok(count.shootouts >= 80 && count.sudden >= 25, JSON.stringify(count));
+  // the toss: either team may kick first
+  assert.ok(
+    first.home >= 0.3 * count.shootouts && first.away >= 0.3 * count.shootouts,
+    JSON.stringify(first),
+  );
 });
 
 test('kicks from the mark are taken by the players on the pitch when overtime ends, as many for each team', () => {
@@ -1558,6 +1565,65 @@ test('legs and spirits count: the same two squads, one of them tired or downhear
     high > low + 0.08 && high > level,
     `morale 5 / 60 / 100: ${[low, level, high].map(v => v.toFixed(2))}`,
   );
+});
+
+test('a mark is the sum the table says: what he did, the result, a clean sheet at the back, less his position’s par', () => {
+  const seen = { clean: 0, won: 0, lost: 0, capped: 0 };
+  for (let seed = 1; seed <= 60; seed++) {
+    const m = played(seed, { playoff: seed % 2 === 0 }),
+      r = S.result(m);
+    for (const p of Object.values(r.stats.players)) {
+      const shutOut = r[p.side === 'home' ? 'away' : 'home'] === 0,
+        clean = shutOut && ['GK', 'CB', 'FB'].includes(p.pos) && p.minutes >= 40;
+      let mark = RATING.base + (r.winner === null ? 0 : r.winner === p.side ? RATING.won : RATING.lost);
+      for (const key of [
+        ...['goals', 'assists', 'keyPasses', 'threat', 'tackles', 'interceptions', 'clearances'],
+        ...['blocks', 'saves', 'conceded', 'fouls', 'yellow', 'red'],
+      ])
+        mark += RATING[key] * (p[key] ?? 0);
+      mark += RATING.onTarget * ((p.onTarget ?? 0) - p.goals);
+      mark -= RATING.par[p.pos] * Math.min(1, p.minutes / 80);
+      if (clean) mark += RATING.cleanSheet;
+      seen.clean += clean;
+      seen.won += r.winner === p.side;
+      seen.lost += r.winner !== null && r.winner !== p.side;
+      seen.capped += mark > 10 || mark < 1;
+      assert.equal(
+        p.rating,
+        Math.round(Math.max(1, Math.min(10, mark)) * 10) / 10,
+        `seed ${seed}: ${p.pos} ${p.name} ${JSON.stringify(p)}`,
+      );
+    }
+  }
+  assert.ok(seen.clean > 100 && seen.won > 300 && seen.lost > 300, JSON.stringify(seen));
+});
+
+test('the staff’s own changes take off tired legs for fresher ones, never the other way', () => {
+  let changes = 0;
+  for (let seed = 1; seed <= 25; seed++) {
+    const m = match(seed);
+    while (!m.over) {
+      const e = S.step(m);
+      if (e.kind !== 'sub' || e.forced || e.players.length < 2) continue;
+      const [on, off] = e.players.map(id => m.teams[e.side].players.find(p => p.id === id));
+      if (off.pos === 'GK') continue; // the keeper's own change is not for his legs
+      changes++;
+      assert.ok(
+        off.energy < FATIGUE.tired,
+        `seed ${seed} event ${e.n}: ${off.name} goes off with ${off.energy}`,
+      );
+      // fresher for the slot: he plays it better now than the man he replaces (by FATIGUE.fresher at least)
+      const { players } = m.teams[e.side],
+        at = m.lineup[e.side].slots.indexOf(players.indexOf(on)),
+        role = S.TACTICS.formation[m.tactics[e.side].formation].slots[at].role,
+        [now, was] = [on, off].map(p => levels(p, role)[3]);
+      assert.ok(
+        now > was * FATIGUE.fresher,
+        `seed ${seed} event ${e.n}: ${now.toFixed(1)} at ${role} for ${was.toFixed(1)}`,
+      );
+    }
+  }
+  assert.ok(changes > 200, `${changes} changes`);
 });
 
 /* The box score again, from the events alone: what a viewer who wrote down every line would have. `m0` is the
