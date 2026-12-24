@@ -87,7 +87,7 @@ test('2,000 matches between equal teams: 1.42 goals and 11.3 shots a team, 25.4%
       `${(team.xg / team.shots).toFixed(3)} a shot), draws ${pct(sum.draws / N)}, home wins ${pct(sum.home / N)}, corners ${per(team.corners).toFixed(1)}, ` +
       `fouls ${per(team.fouls).toFixed(1)}, yellow ${per(team.yellow).toFixed(2)}, red ${per(team.red).toFixed(2)}, offside ${per(team.offsides).toFixed(1)}, ` +
       `saves ${per(team.saves).toFixed(1)}, passing ${pct(more.passesMade / more.passes)}, penalties ${(penalties / N).toFixed(2)} a match (${pct(penaltyGoals / penalties)} scored), ` +
-      `events ${(sum.events / N).toFixed(0)} (${(sum.phases / N).toFixed(0)} phases), changes ${(subs / N).toFixed(1)}, ` +
+      `possession ${(possessionSpread / N).toFixed(1)} points from 50 on average, events ${(sum.events / N).toFixed(0)} (${(sum.phases / N).toFixed(0)} phases), changes ${(subs / N).toFixed(1)}, ` +
       `shots from ${Object.entries(from)
         .map(([key, n]) => `${key} ${pct(n / team.shots, 0)}`)
         .join(', ')}`,
@@ -115,7 +115,8 @@ test('2,000 matches between equal teams: 1.42 goals and 11.3 shots a team, 25.4%
   within(more.passesMade / more.passes, 0.68, 0.84, 'passes and carries that arrive');
   within(penalties / N, 0.1, 0.5, 'penalties a match');
   within(penaltyGoals / penalties, 0.68, 0.84, 'penalties scored');
-  within(possessionSpread / N, 2, 8, 'how far possession is from 50% in a match');
+  // the midfield that controls the ball keeps it longer: even equal teams split it 45–55 or wider half the time
+  within(possessionSpread / N, 4, 12, 'how far possession is from 50% in a match');
   within(sum.late / sum.goals, 0.45, 0.58, 'goals after half-time');
   within(sum.events / N, 120, 200, 'events a match');
   t.diagnostic(
@@ -144,7 +145,8 @@ test('a team rated 10 better wins 58.7% of 2,000 matches (wanted at least 55%)',
   let wins = 0,
     draws = 0,
     goals = [0, 0],
-    said = 0;
+    said = 0,
+    possession = 0;
   const buckets = new Map();
   for (let seed = 1; seed <= N; seed++) {
     const a = game(seed, 80, 70),
@@ -168,14 +170,16 @@ test('a team rated 10 better wins 58.7% of 2,000 matches (wanted at least 55%)',
     wins += (ra.winner === 'home') + (rb.winner === 'away');
     draws += (ra.winner === null) + (rb.winner === null);
     goals = [goals[0] + ra.home + rb.away, goals[1] + ra.away + rb.home];
+    possession += ra.stats.team.home.possession + rb.stats.team.away.possession;
     said += S.outcome(S.createMatch({ home: a.teams.home, away: a.teams.away, seed })).home;
   }
   const rate = wins / (2 * N);
   t.diagnostic(
     `+10 wins ${pct(rate)}, draws ${pct(draws / (2 * N))}, goals ${(goals[0] / 2 / N).toFixed(2)}–${(goals[1] / 2 / N).toFixed(2)}; ` +
-      `the win probability at kick-off said ${pct(said / N)}`,
+      `the win probability at kick-off said ${pct(said / N)}; the better team had ${(possession / 2 / N).toFixed(1)}% of the ball`,
   );
   within(rate, 0.55, 0.72, 'the better team wins');
+  within(possession / 2 / N, 54, 66, 'the better team’s share of the ball');
   within(said / N, rate - 0.07, rate + 0.07, 'what the win probability says before kick-off');
   t.diagnostic(
     'win probability said:won ' +

@@ -171,7 +171,10 @@ test('the line: high catches 3.4 offside a match (mid 2.4, low 1.5) and holds mo
       `goals against ${[low, mid, high].map(x => x.goalsAgainst.toFixed(2))}`,
   );
   assert.ok(high.offsides > mid.offsides * 1.3 && low.offsides < mid.offsides * 0.75);
-  assert.ok(high.possession > low.possession + 1);
+  assert.ok(
+    high.possession > mid.possession + 2 && low.possession < mid.possession - 2,
+    'a box score shows it',
+  );
   assert.ok(low.tacticsShare < mid.tacticsShare - 0.03 && high.tacticsShare > mid.tacticsShare + 0.02);
   assert.ok(low.goalsAgainst < high.goalsAgainst);
   const box = [zoneOf(9, 3), zoneOf(10, 3)],
@@ -234,7 +237,10 @@ test('formations: 4-3-3 and 3-5-2 hold the ball, 3-5-2 is attacked down its wing
       )
       .join('; '),
   );
-  assert.ok(by.f433.possession > by.f442.possession + 0.6 && by.f352.possession > by.f442.possession + 0.5);
+  assert.ok(
+    by.f433.possession > by.f442.possession + 3 && by.f352.possession > by.f442.possession + 2,
+    'more midfielders, more of the ball: enough for a box score to show',
+  );
   assert.ok(by.f352.oppWingShare > by.f442.oppWingShare + 0.03, 'the wing-backs leave room');
   assert.ok(
     by.f532.wingShare < by.f442.wingShare - 0.03 && by.f532.shotsAgainst < by.f442.shotsAgainst - 0.3,
@@ -269,7 +275,8 @@ test('sideline tweaks: each moves its own numbers', t => {
     'push forward: more made, more given up (expected goals: less luck in them than in goals)',
   );
   assert.ok(
-    by.sitDeeper.xgFor < mid.xgFor - 0.08 && by.sitDeeper.xgAgainst < mid.xgAgainst - 0.02,
+    // over 1,500 matches sitting deeper makes 0.13 less xG; 300 matches vary by about 0.05
+    by.sitDeeper.xgFor < mid.xgFor - 0.04 && by.sitDeeper.xgAgainst < mid.xgAgainst - 0.02,
     'sit deeper: less made, less given up',
   );
   assert.ok(by.wings.wingShare > mid.wingShare + 0.12 && by.wings.crosses > mid.crosses + 0.25);
@@ -322,7 +329,7 @@ test('sideline tweaks: each moves its own numbers', t => {
 test('stamina: two teams press high at a fast tempo; the one that makes no changes ends on 26 energy (the other 46) and loses the last 25 minutes', t => {
   const hard = { pressing: 'high', tempo: 'fast' },
     sum = { fresh: 0, spent: 0, lateFresh: 0, lateSpent: 0 },
-    games = 500,
+    games = 1000,
     energy = (m, side) =>
       m.lineup[side].slots.reduce(
         (total, i) => total + (i === null ? 0 : m.teams[side].players[i].energy),
@@ -348,7 +355,8 @@ test('stamina: two teams press high at a fast tempo; the one that makes no chang
       `${(sum.lateFresh / games).toFixed(2)} for the team with changes, ${(sum.lateSpent / games).toFixed(2)} for the team without`,
   );
   assert.ok(sum.spent / games < 35 && sum.fresh > sum.spent + 12 * games);
-  assert.ok(sum.lateFresh > sum.lateSpent * 1.12, `${sum.lateFresh} goals against ${sum.lateSpent}`);
+  // 1.19 over 2,000 matches; 1,000 vary by about 0.05
+  assert.ok(sum.lateFresh > sum.lateSpent * 1.08, `${sum.lateFresh} goals against ${sum.lateSpent}`);
   // one match, by hand: stamina decides who fades, the keeper hardly runs, half-time and the bench give some back
   const m = S.createMatch({
       ...teams(5),

@@ -326,8 +326,9 @@ function lost(m, c, a, type, to, dest) {
 }
 
 /**
- * Plays an attack from `zone` to its end and returns the outcome. `counter` says the ball was just won high up
- * the pitch (the attack is more direct, and a shot at its end finds the defence out of shape).
+ * Plays an attack from `zone` to its end and returns the outcome, with `moves`: how many of its moves arrived (the
+ * longer a team keeps the ball, the longer the phase lasts: engine.js). `counter` says the ball was just won high
+ * up the pitch (the attack is more direct, and a shot at its end finds the defence out of shape).
  */
 export function openPlay(m, c, { zone, counter = false }) {
   const { att, def } = c,
@@ -344,14 +345,15 @@ export function openPlay(m, c, { zone, counter = false }) {
       sight = !box && chance >= 0.015 ? att.fx.shoot : 0;
     if (random(m) < shootShare(chance) + sight) {
       const header = a.via === 'cross' && random(m) < PLAY.crossHeader;
-      return shoot(m, c, { ...a, header, from: counter ? 'counter' : 'open' });
+      return { ...shoot(m, c, { ...a, header, from: counter ? 'counter' : 'open' }), moves: move };
     }
-    if (random(m) < PLAY.foul.perMove * def.fx.foul * (box ? PLAY.foul.box : 1)) return fouled(m, c, a);
+    if (random(m) < PLAY.foul.perMove * def.fx.foul * (box ? PLAY.foul.box : 1))
+      return { ...fouled(m, c, a), moves: move };
     const to = pickTarget(m, a.zone, lane, forward),
       type = classify(m, a.zone, to),
       dest = within(m, to);
     creditTeam(m, att.side, { passes: 1 });
-    if (random(m) >= arrive(c, a.zone, to)) return lost(m, c, a, type, to, dest);
+    if (random(m) >= arrive(c, a.zone, to)) return { ...lost(m, c, a, type, to, dest), moves: move };
     const gain = XT[to] - XT[a.zone],
       mover = playerAt(att, a.holder);
     creditTeam(m, att.side, { passesMade: 1 });
@@ -369,5 +371,5 @@ export function openPlay(m, c, { zone, counter = false }) {
     });
   }
   // nothing came of it: the move breaks down where it stands
-  return lost(m, c, a, 'carry', a.zone, a.spot);
+  return { ...lost(m, c, a, 'carry', a.zone, a.spot), moves: PLAY.maxMoves };
 }

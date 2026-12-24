@@ -57,8 +57,17 @@ export { SPORT, RULES, TACTICS, makeOpponent, result, winProb, outcome, momentum
 
 /* The numbers of the match that belong to no tactic and no single kind of play: the power of the two midfields'
    contest for the next attack (sectors.js `edge`), the seconds a set piece takes off the clock, how much quicker
-   a counter is, and the centre spot's zone. */
-export const MATCH = { possession: 1.3, setPiece: [16, 30], penalty: [4, 8], counter: 0.6 };
+   a counter is, and how long a team keeps the ball in open play: a spell lasts the tempo's seconds times `hold`
+   (`base` and `perMove` for each of its moves that arrived: 1 for an average spell), times 1 + `control` × the
+   edge of its midfield over the other's, so the side that controls the middle has more of the ball. */
+export const MATCH = {
+  possession: 1.3,
+  setPiece: [16, 30],
+  penalty: [4, 8],
+  counter: 0.6,
+  hold: { base: 0.45, perMove: 0.24 },
+  control: 1,
+};
 const CENTRE = zoneOf(GRID.cols / 2 - 1, GRID.rows / 2);
 const LAST = RULES.periods + RULES.overtime.periods;
 const periodLength = m => (m.clock.period <= RULES.periods ? RULES.periodSec : RULES.overtime.periodSec);
@@ -414,10 +423,9 @@ function phase(m) {
     c = castOf(teams, side),
     set = ['corner', 'freekick', 'penalty'].includes(next?.kind),
     [lo, hi] = next?.kind === 'penalty' ? MATCH.penalty : set ? MATCH.setPiece : c.att.fx.tempo.seconds,
-    seconds = Math.round(
+    span =
       (lo + random(m) * (hi - lo)) *
-        (set ? 1 : c.att.fx.seconds * (next?.kind === 'counter' ? MATCH.counter : 1)),
-    );
+      (set ? 1 : c.att.fx.seconds * (next?.kind === 'counter' ? MATCH.counter : 1));
   m.next = null;
   inPlay(m);
   let o;
@@ -433,7 +441,13 @@ function phase(m) {
       );
     o = openPlay(m, c, { zone, counter: next?.kind === 'counter' });
   }
-  spend(m, teams, seconds, side);
+  // a spell of open play lasts as long as the team keeps the ball: by the moves of it that arrived
+  const hold =
+    set || o.moves === undefined
+      ? 1
+      : (MATCH.hold.base + MATCH.hold.perMove * o.moves) *
+        (1 + MATCH.control * edge(c.att.sectors.mid, c.def.sectors.mid));
+  spend(m, teams, Math.round(span * hold), side);
   if (o.goal) {
     m.score[side]++;
     if (m.clock.period > RULES.periods) m.golden = RULES.overtime.golden;
