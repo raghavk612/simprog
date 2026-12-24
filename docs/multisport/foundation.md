@@ -53,7 +53,7 @@ The sport hands it a **spec** (football's is `SPEC` in `src/sports/football/seas
 | `beginGame(s, spec)` | the week's kickoff, as `engine.js` `startMatch`: refusals, the break ends, the press room's cost, `nextMods`; returns `{ game, opp, home, kangs, rating, seed, playoff }` or `{ forfeit }` |
 | `settleGame(s, spec, game)` | a finished game (`game`: `{ us, them, tied?, won?, shootout?, played, pog?, extra }`): the result, W/L/T, the league's week, income, fans, players' games, points, totals, energy, GPA, injuries, morale, the captain, the log; then `engine.js` `closeWeek`. The higher score wins unless the sport says `won` (a level playoff game decided on penalty kicks: `won` with `shootout: { us, them }`, kept on the result); `tied` and `won` never come together |
 | `forfeitGame(s, spec, short)` | fewer than `minPlayers` may play: a loss by `forfeitScore`, no dice; the result's `forfeit` record carries `need` (`minPlayers`) for its reason |
-| `shortRoster`, `nextOpponent`, `matchRating` | who may play; the next game's row and rating; the rating used on the field |
+| `shortRoster`, `nextOpponent`, `matchRating` | who may play; the next game's row and rating (a playoff row's by its `standing`); the rating used on the field |
 | `bracket(s)`, `reportCard(s)` | `engine.js` `runBracket` with round ids and name keys; `seasonReport` with the ties (a draw is never the toughest loss, and the coach grade counts it as half a win) |
 | `validSeason(s, spec)` | the validator: `sport === spec.id`, every shared field in range, then the spec's parts |
 
@@ -74,7 +74,9 @@ Rules that hold for every sport on it:
 - **The playoffs are the schedule's last four games**, because `engine.js` `seasonPlan` makes the last four the
   elimination run and sets the qualifying gate (46 % of the games before it). They are generated rows
   (`generated: true`, `round: 'round16' | 'quarter' | 'semi' | 'final'`, `type: 'Postseason'`), a week apart after the
-  real schedule, against schools already on it. Football: C Team 9 + 4, JV 6 + 4, Varsity 10 + 4 (its real week-10
+  real schedule, against schools already on it: drawn by the seed from the six `engine.js` `opponentRating` rates
+  strongest (their best real game), easiest first. Each row keeps that rating as `standing`, and `nextOpponent` and
+  `matchRating` rate the game by it plus the run's edge (`TUNING.runEdge`), since it has no real result. Football: C Team 9 + 4, JV 6 + 4, Varsity 10 + 4 (its real week-10
   game is the last before the bracket).
 - **Randomness** is `engine.js` `random(s)` on the save's seed: once per kickoff (the match's seed is the state after
   it) and once per player who played (injuries, in roster order). Nothing else draws.
@@ -149,8 +151,9 @@ What the shared pages still get wrong with a football save (they draw, with bask
 - **Tryouts**: the pool shows, but `engine.js` `recruit` refuses at `ROSTER_MAX` (15); football's cap is
   `SPEC.rosterMax` (40). `release` keeps five, not eleven.
 - **Prep**: basketball's drills and session names; the effects (skill, energy, morale, GPA) are the same fields.
-- **Game day's shared parts, Home, the bar's next game**: `engine.js` `opponent(s).rating` is the base rating; the
-  rating used is `matchRating(s)` (`src/sports/season.js`). `shortRoster` and the grade watch count to five, football
+- **Game day's shared parts, Home, the bar's next game**: `engine.js` `opponent(s).rating` is the base rating (for a
+  playoff row, its name's standing); the rating used is `matchRating(s)` (`src/sports/season.js`), which rates a
+  playoff row by its `standing`. `shortRoster` and the grade watch count to five, football
   forfeits under eleven (`shortRoster(s, spec)`).
 - **Skill tree, Gear, Jerseys, lessons, the judge demo**: basketball's. Gear's skill, energy and morale bonuses do
   reach the football field (`kangsTeam`); the skill tree's moves do nothing. `closeWeek` still unlocks jerseys.

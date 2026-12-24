@@ -14,8 +14,9 @@ import { TACTICS } from './tactics.js';
    opponentRating), and practice lifts a roster to about 90 by the playoffs, the way basketball's does: the C Team
    starts level with its opponents, the Varsity well under, so the level sets how hard the regular season is. Over 300
    seeded seasons a coach who practises sensibly (tests/footballSeason.test.js `prepare`) reaches the playoffs in
-   72 / 69 / 54 % of them (C Team / JV / Varsity) and wins the title in 26 / 23 / 23 %: four playoff games in a row
-   are hard to win in football at any level. */
+   72 / 69 / 54 % of them (C Team / JV / Varsity) and wins the title in 15 / 20 / 14 %: four playoff games in a row
+   against the schedule's strongest schools, each rated by its real result (../season.js playoffGames), are hard to
+   win in football at any level. */
 export const LEVEL = {
   c: { rating: 72, years: ['Freshman', 'Sophomore'] },
   jv: { rating: 62, years: ['Sophomore', 'Junior'] },

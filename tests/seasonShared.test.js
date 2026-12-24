@@ -150,6 +150,39 @@ test('the playoffs draw from the schools engine.js opponentRating rates stronges
     }
 });
 
+test('a playoff opponent plays at the standing it was drawn by, with the run’s edge: easiest first', () => {
+  const round1 = n => Math.round(n * 10) / 10;
+  for (const [difficulty, level] of Object.entries(LEVELS))
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const s = season(difficulty, seed),
+        real = data.levels[level].games,
+        { cut } = E.seasonPlan(s),
+        ratings = [];
+      for (let week = cut; week < s.schedule.length; week++) {
+        const g = s.schedule[week],
+          drawnBy = Math.max(
+            ...real
+              .filter(x => x.opponent === g.opponent)
+              .map(x => E.opponentRating({ schedule: real }, x, 0)),
+          ),
+          at = { ...s, week };
+        assert.equal(g.standing, drawnBy, `${level} seed ${seed}: ${g.opponent}'s standing is on its row`);
+        assert.equal(S.nextOpponent(at).rating, round1(drawnBy + E.TUNING.runEdge));
+        assert.equal(S.matchRating(at, null), S.nextOpponent(at).rating, 'and is what the field plays at');
+        ratings.push(S.nextOpponent(at).rating);
+      }
+      assert.deepEqual(
+        ratings,
+        [...ratings].sort((a, b) => a - b),
+        `${level} seed ${seed}: ${ratings}`,
+      );
+    }
+  const s = season('standard', 1);
+  assert.equal(S.nextOpponent(s).rating, E.opponentRating(s), 'a real game is rated as basketball rates it');
+  assert.ok(validSave(s));
+  assert.equal(validSave({ ...s, schedule: s.schedule.map(g => ({ ...g, standing: 'x' })) }), false);
+});
+
 test('a level the data file does not have gets the top one; a file with no schedule is refused', () => {
   const noC = { ...data, levels: { varsity: data.levels.varsity, jv: data.levels.jv } },
     s = createGame(noC, 'x', 'rookie', 3);

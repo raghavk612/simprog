@@ -243,7 +243,7 @@ test('a game’s box score goes into the players’ season: games, points and to
 });
 
 // On the fixture's schedules the first seed of each pair wins the title and the second loses in the playoffs.
-const SEASONS = { rookie: [4, 5], standard: [5, 4], elite: [9, 8] };
+const SEASONS = { rookie: [7, 5], standard: [6, 4], elite: [8, 9] };
 for (const difficulty of DIFFICULTIES)
   for (const [seed, champion] of [
     [SEASONS[difficulty][0], true],
@@ -328,7 +328,7 @@ test('every level can win the title and can miss the playoffs: 40 seeded seasons
     assert.ok(champions >= 2 && champions <= N - 2, `${difficulty}: ${champions} titles in ${N}`);
     assert.ok(qualified >= N / 4 && qualified < N, `${difficulty}: ${qualified} playoff seasons in ${N}`);
   }
-  // measured here: rookie 12 titles and 27 playoff seasons of 40, standard 12 and 28, elite 9 and 24
+  // measured here: rookie 4 titles and 27 playoff seasons of 40, standard 9 and 28, elite 8 and 24
   assert.ok(
     rates.rookie.qualified >= rates.elite.qualified,
     'the C Team reaches the playoffs at least as often as the Varsity',

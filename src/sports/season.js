@@ -75,7 +75,8 @@ function addDays(date, days) {
     d = new Date(Date.UTC(year, month - 1, day + days));
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}`;
 }
-/** The four playoff games that follow the real schedule: drawn by the seed from its strongest schools, easiest first. */
+/** The four playoff games that follow the real schedule: drawn by the seed from its strongest schools, easiest first.
+    Each row keeps the `standing` it was drawn by: the rating it plays at (ratingOf), since it has no real result. */
 export function playoffGames(games, seed) {
   const names = [...new Set(games.map(g => g.opponent))].sort(
       (a, b) => standing(games, b) - standing(games, a) || (a < b ? -1 : 1),
@@ -104,6 +105,7 @@ export function playoffGames(games, seed) {
       home,
       generated: true,
       round,
+      standing: standing(games, opponent),
     };
   });
 }
@@ -203,10 +205,17 @@ export function shortRoster(s, spec) {
     injured = out.filter(p => p.gpa >= E.GPA_LINE && p.injury > 0).length;
   return { eligible: n, need: spec.minPlayers, gpa, injured, tired: out.length - gpa - injured };
 }
-/** The next game's opponent: the schedule's row with the rating the shared pages show (engine.js opponentRating). */
+/* The rating a schedule row plays at: engine.js opponentRating, but a generated playoff row is rated by the standing
+   it was drawn by (playoffGames), with the run's edge on top as opponentRating adds it. */
+function ratingOf(s, g, week) {
+  if (!Number.isFinite(g.standing)) return E.opponentRating(s, g, week);
+  return round1(g.standing + (week >= E.seasonPlan(s).cut ? E.TUNING.runEdge : 0));
+}
+/** The next game's opponent: the schedule's row with its rating (as the shared pages show it, engine.js
+    opponentRating, for a real game; by its standing for a playoff game). */
 export function nextOpponent(s) {
   const g = s.schedule[s.week];
-  return g ? { ...g, rating: E.opponentRating(s, g) } : null;
+  return g ? { ...g, rating: ratingOf(s, g, s.week) } : null;
 }
 /** The rating the opponent plays at this week: film study and the one-game edges (nextMods) come off it. */
 export function matchRating(s, mods = s.nextMods) {
@@ -510,6 +519,7 @@ const gameOk = g =>
   opt(g.neutral, v => typeof v === 'boolean') &&
   opt(g.generated, v => typeof v === 'boolean') &&
   opt(g.round, v => ROUND_IDS.includes(v)) &&
+  opt(g.standing, v => num(v, 0, 100)) &&
   ((g.points === null && g.against === null) || (int(g.points, 0, 300) && int(g.against, 0, 300)));
 const playerOk = (p, spec) =>
   obj(p) &&
