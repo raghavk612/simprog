@@ -72,6 +72,22 @@ test('determinism: the same seed gives the same game event for event; another se
   );
 });
 
+test('neighbouring seeds are unrelated games: the toss over seeds 1–2,000 is a fair coin', () => {
+  let home = 0,
+    run = 0,
+    longest = 0,
+    prev = null;
+  for (let seed = 1; seed <= 2000; seed++) {
+    const { firstKick } = match(seed);
+    home += firstKick === 'home';
+    run = firstKick === prev ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    prev = firstKick;
+  }
+  assert.ok(home > 930 && home < 1070, `home kicked first in ${home} of 2,000`);
+  assert.ok(longest < 16, `${longest} tosses in a row went the same way`);
+});
+
 test('a saved match resumes exactly: m is plain data', () => {
   const whole = played(21),
     m = match(21);

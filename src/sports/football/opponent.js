@@ -3,6 +3,7 @@ import { random } from '../../engine.js';
 import { RULES } from './rules.js';
 import { ATTRS, ROLE_WEIGHTS, roleRating } from './players.js';
 import { FIRST_NAMES, LAST_NAMES } from './names.js';
+import { scramble } from './seed.js';
 
 /* The first 24 are the two starting elevens, a kicker and a second running back; a bigger school adds depth in
    this order. A roster is 24–38 players (RULES.rosterMin–rosterMax allows 22–40). */
@@ -76,7 +77,7 @@ function attrsFor(s, pos, target) {
 }
 
 export function makeOpponent(name, rating, seed) {
-  const s = { seed: ((seed >>> 0) ^ hash(name)) >>> 0 },
+  const s = { seed: scramble((seed >>> 0) ^ hash(name)) },
     tag = s.seed.toString(36),
     size = clamp(CORE.length + Math.floor(random(s) * (DEPTH.length + 1)), RULES.rosterMin, RULES.rosterMax),
     positions = [...CORE, ...DEPTH].slice(0, size),

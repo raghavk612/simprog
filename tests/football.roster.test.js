@@ -131,3 +131,18 @@ test('ratings follow the attributes: a player changed in place (training on a sa
   assert.equal(unit([[qb, 'QB']])[0], roleRating(qb, 'QB'));
   assert.notEqual(buildLineup(team.players).off[0], starter, 'the depth chart starts someone else');
 });
+
+test('neighbouring seeds give unrelated rosters: every size from 24 to 38 about as often', () => {
+  const sizes = new Map();
+  for (let seed = 1; seed <= 3000; seed++) {
+    const n = makeOpponent('Lake Washington', 70, seed).players.length;
+    sizes.set(n, (sizes.get(n) ?? 0) + 1);
+  }
+  for (let n = 24; n <= 38; n++)
+    assert.ok(sizes.get(n) > 150 && sizes.get(n) < 250, `${sizes.get(n)} rosters of ${n} (200 expected)`);
+  const odd = Array.from(
+    { length: 23 },
+    (_, i) => makeOpponent('Lake Washington', 70, 3 + 2 * i).players.length,
+  );
+  assert.ok(new Set(odd).size > 5, `seeds 3, 5, ..., 47 give rosters of ${odd.join(', ')}`);
+});

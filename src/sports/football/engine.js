@@ -23,6 +23,7 @@ import { random } from '../../engine.js';
 import { SPORT, RULES, other } from './rules.js';
 import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
 import { makeOpponent } from './opponent.js';
+import { scramble } from './seed.js';
 import { ATTRS, buildLineup, rotate, rated, FATIGUE, OFFENSE, DEFENSE, SLOT } from './players.js';
 import { cast, runPlay, passPlay, kneel, twoPoint, point } from './plays.js';
 import { kickoff, punt, placeKick } from './kicks.js';
@@ -90,7 +91,7 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
     throw new Error('football: every player id must be unique across both teams');
   const m = {
     sport: SPORT,
-    seed: seed >>> 0,
+    seed: scramble(seed), // the random state: neighbouring seeds start far apart (seed.js)
     seedStart: seed >>> 0,
     playoff,
     teams,
