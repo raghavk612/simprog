@@ -262,22 +262,31 @@ export const scenarios = [
         `quiet plays were passed over (${seen.drawn} of ${seen.events} drawn)`,
       );
       h.check(seen.drawn >= 4, 'and the scores and turnovers were drawn');
-      // Space pauses; N plays exactly one snap
+      // Space pauses (a play being drawn is held where it is); N plays exactly one snap
       if (await kindAsked(page)) await page.click('.fbg-opt-staff, .fbg-opt.current');
       await page.evaluate(() => document.activeElement?.blur());
       const watching = await page.evaluate(() => window.__football.game.live.watching);
       if (watching) await page.keyboard.press('Space');
-      await atRest(page);
+      await page.waitForFunction(() => {
+        const l = window.__football.game.live;
+        return !l.view.isPlaying() || l.view.paused;
+      });
       h.check(!(await page.evaluate(() => window.__football.game.live.watching)), 'Space pauses the watch');
-      if (await kindAsked(page)) await page.click('.fbg-opt-staff, .fbg-opt.current');
-      await atRest(page);
-      if (!(await kindAsked(page))) {
+      // a decision that falls due (asked at rest, or by the press itself) is left to the staff first
+      let snap = null;
+      for (let i = 0; i < 4 && !snap; i++) {
+        if (await kindAsked(page)) {
+          await page.click('.fbg-opt-staff, .fbg-opt.current');
+          await atRest(page);
+          continue;
+        }
         const before = await page.evaluate(() => window.__football.game.live.m.events.length);
         await page.keyboard.press('n');
         await atRest(page);
-        const after = await page.evaluate(() => window.__football.game.live.m.events.length);
-        h.check(after === before + 1, `N plays one snap (${before} to ${after})`);
+        if (await kindAsked(page)) continue;
+        snap = [before, await page.evaluate(() => window.__football.game.live.m.events.length)];
       }
+      h.check(!!snap && snap[1] === snap[0] + 1, `N plays one snap (${snap?.join(' to ')})`);
       h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
     },
   },
