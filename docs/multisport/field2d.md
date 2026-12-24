@@ -155,7 +155,8 @@ truthy `event.penalty`, or a `flag` action. A made
 kick is a `good` action, else the score moving, else `chance.made`.
 
 **An event with no place on the field** (no `yardLine` and no `path`: a timeout, the end of a quarter) is played and
-resolves like any other, and changes nothing that is drawn.
+resolves like any other, and changes nothing that is drawn. It may have `side: null` (the engine's period whistles
+do); an event on the field must have `side` `'home'` or `'away'`, or `play()` throws a `TypeError`.
 
 **The situation at rest.** Between plays the lines and the cells show what the last play leaves, worked out from that
 event by the plain rules (`driveChart.js` `nextSituation`: a first down is ten yards or the goal line; a touchback and

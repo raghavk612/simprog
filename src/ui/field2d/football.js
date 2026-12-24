@@ -13,7 +13,7 @@
 //   the drive chart one bar per play of the drive the last play belongs to, each under the yards it covered
 // Under the canvas the view writes cells(): down and distance, ball on, the drive's plays and yards.
 import { FOOTBALL_FIELD, footballHeight, footballLayout, otherSide, toFieldX } from './geometry.js';
-import { ballAt, cleanPath, firstPoint, pathDuration, trailTo } from './path.js';
+import { ballAt, cleanPath, firstPoint, onField, pathDuration, trailTo } from './path.js';
 import { TRY_KINDS, nextSituation, playBar, playCounts, revealBar, segmentDrives } from './driveChart.js';
 import { actorsAt, decided, playResult, travel } from './footballPlay.js';
 import { paintFootball } from './footballDraw.js';
@@ -37,10 +37,6 @@ function snapOf(event) {
     goal: phase === 'scrimmage' && toGo >= FOOTBALL_FIELD.length - yardLine,
   };
 }
-
-// Whether an event happened somewhere on the field: it has a line of scrimmage or a path. One that has neither (a
-// timeout, the end of a quarter) is still played by the view, and resolves, but changes nothing that is drawn.
-const onField = event => !!event && (typeof event.yardLine === 'number' || cleanPath(event.path).length > 0);
 
 /** Everything read from the events so far, worked out once per play: the drives, and what the last play leaves. */
 function model(events, start = NO_SCORE) {

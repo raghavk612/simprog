@@ -81,3 +81,10 @@ export function decidedAt(path, deciding) {
 
 /** The first point with one of these actions, or null. */
 export const firstPoint = (path, actions) => path.find(p => actions.includes(p.a)) ?? null;
+
+/**
+ * Whether an event happened somewhere on the field: it has a path, or (football) a line of scrimmage. One that has
+ * neither (a timeout, the end of a quarter) is still played by the view, and resolves, but changes nothing drawn.
+ */
+export const onField = event =>
+  !!event && (typeof event.yardLine === 'number' || cleanPath(event.path).length > 0);

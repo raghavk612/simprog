@@ -4,6 +4,8 @@
 //
 //   const view = createFieldView(host, football, { teams, t, describe, playerOf });
 //   view.play(event)        draws the event's path over its duration. A play asked for while one is drawn waits its turn.
+//                           side is 'home' or 'away'; an event with no place on the field (no path, no yardLine: the end
+//                           of a quarter) may have none, and resolves without changing what is drawn
 //   view.isPlaying()        a play is being drawn, or one is waiting
 //   view.presentation()     { index, done, home, away, resolved, event } or null before the first play; home and away
 //                           are the score as drawn, which moves when `resolved` turns true (the tackle, the catch)
@@ -24,6 +26,7 @@
 import { reducedMotion } from '../uiMotion.js';
 import { makeLabel } from './labels.js';
 import { applyTeamTokens, createPalette } from './palette.js';
+import { onField } from './path.js';
 import { frameAt, makeTimeline } from './timeline.js';
 
 export const SPEEDS = Object.freeze([1, 2, 4]);
@@ -41,6 +44,15 @@ const setText = (node, text) => {
   if (node.textContent !== text) node.textContent = text;
 };
 const teamOf = (teams, side) => ({ name: side, short: side.toUpperCase(), ...teams?.[side] });
+
+// An event the view can play: a side of the two, or none at all for one with no place on the field.
+function checkEvent(event) {
+  if (!event || typeof event !== 'object') throw new TypeError('field2d: play(event) needs an event');
+  if (SIDES.includes(event.side) || (event.side == null && !onField(event))) return;
+  throw new TypeError(
+    'field2d: play(event) needs side "home" or "away" (or none, for an event with no place on the field)',
+  );
+}
 
 function checkArguments(host, renderer) {
   if (!host || host.nodeType !== 1)
@@ -144,7 +156,8 @@ export function createFieldView(host, renderer, opts = {}) {
 
   const isReduced = () => (opts.reduced ? !!opts.reduced() : !motion || reducedMotion(doc));
   const isPlaying = () => !!current || queue.length > 0;
-  const scoreBefore = () => history.at(-2)?.score ?? startScore;
+  // the score before the last event: the latest one an earlier event carries (a timeout may carry none)
+  const scoreBefore = () => history.slice(0, -1).findLast(e => e.score)?.score ?? startScore;
 
   function presentation() {
     const play = current ?? shown;
@@ -282,8 +295,7 @@ export function createFieldView(host, renderer, opts = {}) {
     live: dom.live,
     onPresentation: opts.onPresentation ?? null,
     play(event) {
-      if (!event || typeof event !== 'object' || !SIDES.includes(event.side))
-        throw new TypeError('field2d: play(event) needs an event with side "home" or "away"');
+      checkEvent(event);
       if (destroyed) return;
       queue = [...queue, event];
       if (!current) begin();

@@ -1,0 +1,165 @@
+// The 2D field view's own logic (src/ui/field2d/view.js) on a stand-in page: which events it takes, when it tells the
+// page about a play (onPresentation), what it keeps between plays and what it leaves in the page. The drawing itself
+// is not checked here (the canvas has no 2D context in node, so the view draws nothing); scripts/e2e/field2d.mjs
+// plays the view in Chrome.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createFieldView } from '../src/ui/field2d/view.js';
+import { football } from '../src/ui/field2d/football.js';
+
+const fixture = JSON.parse(
+  fs.readFileSync(new URL('./fixtures/footballEvents.json', import.meta.url), 'utf8'),
+);
+const { events } = fixture;
+const FRAME_S = 0.05;
+
+// Just enough of a page for the view: elements that hold children, text and attributes, a stage with a width, and
+// frames that run when the test says (page.run).
+function fakePage({ width = 900 } = {}) {
+  let frames = [],
+    nextId = 1,
+    now = 1000;
+  const doc = { hidden: false, addEventListener() {}, removeEventListener() {} };
+  const element = tag => {
+    const el = {
+      nodeType: 1,
+      tagName: tag.toUpperCase(),
+      ownerDocument: doc,
+      parentNode: null,
+      childNodes: [],
+      className: '',
+      dataset: {},
+      attributes: {},
+      hidden: false,
+      width: 0,
+      height: 0,
+      style: {
+        cssText: '',
+        props: {},
+        setProperty(name, value) {
+          this.props[name] = value;
+        },
+      },
+      get clientWidth() {
+        return width;
+      },
+      get clientHeight() {
+        return 0;
+      },
+      get children() {
+        return el.childNodes.filter(n => n.nodeType === 1);
+      },
+      get firstChild() {
+        return el.childNodes[0] ?? null;
+      },
+      get lastChild() {
+        return el.childNodes.at(-1) ?? null;
+      },
+      append(...nodes) {
+        for (const n of nodes) {
+          n.parentNode?.removeChild(n);
+          n.parentNode = el;
+          el.childNodes.push(n);
+        }
+      },
+      removeChild(n) {
+        el.childNodes = el.childNodes.filter(c => c !== n);
+        n.parentNode = null;
+      },
+      remove() {
+        el.parentNode?.removeChild(el);
+      },
+      replaceChildren(...nodes) {
+        for (const c of el.childNodes) c.parentNode = null;
+        el.childNodes = [];
+        el.append(...nodes);
+      },
+      setAttribute(name, value) {
+        el.attributes[name] = String(value);
+      },
+      getAttribute: name => el.attributes[name] ?? null,
+      get textContent() {
+        return el.childNodes.map(n => n.textContent).join('');
+      },
+      set textContent(text) {
+        el.replaceChildren(doc.createTextNode(String(text)));
+      },
+      getContext: () => null,
+    };
+    return el;
+  };
+  const observer = class {
+    observe() {}
+    disconnect() {}
+  };
+  doc.defaultView = {
+    devicePixelRatio: 1,
+    requestAnimationFrame(fn) {
+      frames.push({ id: nextId, fn });
+      return nextId++;
+    },
+    cancelAnimationFrame(id) {
+      frames = frames.filter(f => f.id !== id);
+    },
+    ResizeObserver: observer,
+    MutationObserver: observer,
+    getComputedStyle: () => ({ color: 'rgb(1, 2, 3)', fontFamily: 'serif', width: '100px' }),
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  doc.createElement = element;
+  doc.createTextNode = text => ({ nodeType: 3, textContent: String(text), parentNode: null });
+  doc.documentElement = element('html');
+  doc.body = element('body');
+  const host = element('section');
+  doc.body.append(host);
+  return {
+    doc,
+    host,
+    /** Runs the frames asked for, FRAME_S apart, for up to `seconds` (or until none is asked for). */
+    run(seconds = 60) {
+      for (let spent = 0; spent < seconds && frames.length; spent += FRAME_S) {
+        const due = frames;
+        frames = [];
+        for (const f of due) f.fn(now);
+        now += FRAME_S * 1000;
+      }
+    },
+  };
+}
+
+const makeView = (page, opts = {}) =>
+  createFieldView(page.host, football, {
+    teams: fixture.teams,
+    describe: event => `play ${event.n}`,
+    reduced: () => false,
+    ...opts,
+  });
+const whistle = (n, score) => ({ n, side: null, kind: 'period', clock: { period: 1, sec: 0 }, score });
+
+test('an event with no place on the field may have no side (the end of a quarter), and plays like any other', () => {
+  const page = fakePage(),
+    view = makeView(page);
+  view.reset(events.slice(0, 3));
+  assert.doesNotThrow(() => view.play(whistle(3, events[2].score)));
+  assert.equal(view.isPlaying(), true);
+  page.run();
+  assert.equal(view.isPlaying(), false);
+  assert.deepEqual(
+    [view.presentation().event.n, view.presentation().resolved, view.presentation().done],
+    [3, true, true],
+  );
+  assert.equal(view.presentation().home, events[2].score.home);
+  // the next play goes on from the score before the whistle, even when the whistle carries none
+  view.play({ ...whistle(4), side: undefined });
+  page.run();
+  view.play({ ...events[3], n: 5 });
+  assert.deepEqual([view.presentation().home, view.presentation().away], [0, 0]);
+  page.run();
+  // an event on the field still needs its side, and a side must be one of the two
+  assert.throws(() => view.play({ ...events[3], side: null }), TypeError);
+  assert.throws(() => view.play({ ...whistle(6), side: 'visitors' }), TypeError);
+  assert.throws(() => view.play(null), TypeError);
+  view.destroy();
+});
