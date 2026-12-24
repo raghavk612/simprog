@@ -130,6 +130,19 @@ export function defenseCall(m) {
   return pick(m, shares);
 }
 
+/* The coach's own fourth-down calls (engine.js decideFourth), kept by side in m.decided until played. */
+export const FOURTH_CALLS = Object.freeze(['go', 'punt', 'fg']);
+export function withoutCall(decided, side) {
+  const rest = { ...decided };
+  delete rest[side];
+  return rest;
+}
+/* A call the save holds that is not one of the three (a damaged save) is no call. */
+export function decidedFourth(m, side) {
+  const call = m.decided?.[side];
+  return FOURTH_CALLS.includes(call) ? call : null;
+}
+
 function overtimeFourth(m, s, kick) {
   const second = m.ot.turn === 1;
   if (second && s.lead < -RULES.points.fg) return 'go'; // a field goal is not enough
@@ -139,9 +152,15 @@ function overtimeFourth(m, s, kick) {
 /** Fourth down: 'go', 'punt' or 'fg', by the coach's policy and the state of the game. */
 export function fourthCall(m) {
   const s = situation(m),
+    decided = decidedFourth(m, s.off),
     policy = TACTICS.fourth[m.tactics[s.off].fourth],
     kick = fgChance(m, s.off, s.yardLine).p,
     fgHelps = s.lead >= -RULES.points.fg;
+  // the coach's own call for this fourth down (engine.js decideFourth) is played as called, and no dice are rolled
+  if (decided) {
+    m.decided = withoutCall(m.decided, s.off);
+    return decided;
+  }
   if (s.ot) return overtimeFourth(m, s, kick);
   if (s.period === 4 && s.lead < 0) {
     // behind with the clock running down: no more punts once time is short, two scores are needed, or the ball is

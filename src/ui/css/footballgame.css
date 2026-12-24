@@ -1,0 +1,828 @@
+/* Football game day (src/sports/football/ui): the page before the kickoff (.fbp), the live game (.fbg-live: the score
+   bug, the field's slot, the coach's calls or the decision the game has stopped for, the transport, the panels) and
+   the results dialog (.fbr). What both layouts share is here; footballgame.full.css lays the live game out for a
+   laptop and footballgame.compact.css for a phone.
+
+   Theme tokens only, so the light theme and high contrast reach it. The coach's team is the purple of This week and
+   the opponent the blue of Season, as on the field (field2d.css), and neither is ever told apart by colour alone: the
+   crest carries the team's letters. No capitals or italics are set here: the words come in capitals from the game's
+   `up`, which knows the languages that have none. The way forward is the shared purple plate (plates.css); every
+   other choice is one of this page's own chips, whose pressed state uses the selected tokens. */
+.fbg,
+.fbr {
+  --fb-mine: var(--sec-week);
+  --fb-mine-ink: var(--sec-week-ink);
+  --fb-mine-text: var(--sec-week-text);
+  --fb-opp: var(--sec-season);
+  --fb-opp-ink: var(--sec-season-ink);
+  --fb-opp-text: var(--sec-season-text);
+  --fb-gold: var(--sec-team-text);
+}
+.fbg {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ink);
+}
+.fbg-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.fbg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+.fbg-head h1 {
+  margin: 0;
+  color: var(--ink);
+  font: 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+}
+.fbg-head p {
+  margin: 0;
+  color: var(--ink-3);
+  font: 500 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+.fbg-grid {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.fbg-main,
+.fbg-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.fbg-lab,
+.fbg-eyebrow {
+  color: var(--ink-3);
+  font: 600 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+  letter-spacing: 0.06em;
+}
+.fbg-eyebrow {
+  color: var(--fb-gold);
+}
+.fbg-hint,
+.fbg-empty,
+.fbg-keys {
+  margin: 0;
+  color: var(--ink-3);
+  font: 500 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.4 var(--body);
+}
+.fbg-empty {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+}
+
+/* ---- A team's crest: its letters on its colour ---- */
+.fbg-crest {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  background: var(--fb-opp);
+  color: var(--fb-opp-ink);
+  font: 800 calc(17px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+.mine > .fbg-crest,
+.mine > th > .fbg-crest,
+.mine > h3 > .fbg-crest {
+  background: var(--fb-mine);
+  color: var(--fb-mine-ink);
+}
+
+/* ---- The score bug ---- */
+.fbg-bug {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--plate);
+}
+.fbg-team {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 14px;
+}
+.fbg-team.away {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+/* whose ball it is: a gold edge under the team (the row under the bug says it in words) */
+.fbg-team.has-ball::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--fb-gold);
+}
+.fbg-tname {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.fbg-tname b {
+  overflow: hidden;
+  color: var(--ink);
+  font: 700 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fbg-tname small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-3);
+  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.fbg-team.away .fbg-tname small {
+  flex-direction: row-reverse;
+}
+.fbg-to {
+  display: inline-flex;
+  gap: 3px;
+}
+.fbg-to i {
+  width: 13px;
+  height: 5px;
+  border: 1px solid var(--line-2);
+}
+.fbg-to i.on {
+  border-color: var(--fb-gold);
+  background: var(--fb-gold);
+}
+.fbg-pts {
+  min-width: 1.5ch;
+  color: var(--ink);
+  font: 900 calc(46px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.fbg-mid {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  min-width: 104px;
+  padding: 6px 18px;
+  border-inline: 1px solid var(--line);
+  background: var(--panel-2);
+}
+.fbg-period {
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  letter-spacing: 0.06em;
+}
+.fbg-clock {
+  color: var(--fb-gold);
+  font: 800 calc(28px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.fbg-clock:empty {
+  display: none;
+}
+.fbg-sit {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.fbg-dd {
+  color: var(--ink);
+  font: 800 calc(19px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+}
+.fbg-on,
+.fbg-poss {
+  color: var(--ink-2);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+}
+.fbg-poss {
+  color: var(--fb-gold);
+}
+.fbg-dd:empty,
+.fbg-on:empty,
+.fbg-poss:empty {
+  display: none;
+}
+.fbg-wp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--ink-3);
+  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+}
+/* the coach's share from the left in purple, the opponent's the rest in blue, with a tick at even */
+.fbg-wp-bar {
+  position: relative;
+  width: 132px;
+  height: 8px;
+  background: var(--fb-opp);
+}
+.fbg-wp-bar i {
+  display: block;
+  height: 100%;
+  background: var(--fb-mine);
+  transition: width var(--t-screen) var(--ease-game);
+}
+.fbg-wp-bar::after {
+  content: '';
+  position: absolute;
+  inset: -3px auto -3px 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+.fbg-wp b {
+  min-width: 3.4ch;
+  color: var(--ink);
+  font: 800 calc(17px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---- The field's slot and the last play under it ---- */
+.fbg-field {
+  min-width: 0;
+}
+/* the bug carries the down, the spot and the drive's side: the view's own cells would say them twice */
+.fbg-field .f2d-info {
+  display: none;
+}
+.fbg-last {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--plate);
+}
+.fbg-last p {
+  flex: 1;
+  margin: 0;
+  color: var(--ink);
+  font: 600 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+
+/* ---- The rail's plates ---- */
+.fbg-calls,
+.fbg-decision,
+.fbg-transport,
+.fbg-panels,
+.fbp-plan,
+.fbp-matchup {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--plate);
+}
+.fbg-calls,
+.fbg-decision,
+.fbg-transport {
+  padding: 10px 12px 12px;
+}
+.fbg-calls h2,
+.fbp-plan h2,
+.fbr-sec h2 {
+  margin: 0;
+  color: var(--ink);
+  font: 800 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+}
+.fbg-call,
+.fbp-row {
+  display: grid;
+  gap: 5px;
+  margin-top: 9px;
+}
+.fbg-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+/* A chip: one choice of a few, or a switch. Pressed is the selected tokens with a gold foot, never the purple fill. */
+.fbg-chip {
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  background: var(--plate-btn);
+  color: var(--ink);
+  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.15 var(--body);
+  cursor: pointer;
+}
+.fbg-chip:hover:not(:disabled) {
+  background: var(--plate-btn-lit);
+}
+.fbg-chip[aria-pressed='true'] {
+  border-color: var(--selected-line);
+  background: var(--selected-bg);
+  box-shadow: inset 0 -3px 0 var(--fb-gold);
+  color: var(--selected-ink);
+}
+.fbg-chip:disabled {
+  border-style: dashed;
+  color: var(--ink-3);
+  cursor: default;
+}
+
+/* ---- A decision: the game has stopped for the coach ---- */
+.fbg-decision {
+  border-color: var(--fb-gold);
+  box-shadow: inset 4px 0 0 var(--fb-gold);
+  padding-left: 16px;
+}
+.fbg-decision h2 {
+  margin: 2px 0 0;
+  color: var(--ink);
+  font: 800 calc(21px * var(--ts, 1) * var(--ls, 1)) / 1.15 var(--display);
+}
+.fbg-opts {
+  display: grid;
+  gap: 6px;
+  margin-top: 9px;
+}
+.fbg-opt {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: 2px;
+  text-align: left;
+  cursor: pointer;
+}
+/* Every choice but the way forward is a plate of this page's own. */
+.fbg-opt:where(:not(.primary):not(.secondary)) {
+  border: 1px solid var(--line-2);
+  background: var(--plate-btn);
+  color: var(--ink);
+}
+.fbg-opt:where(:not(.primary):not(.secondary)):hover:not(:disabled) {
+  border-color: var(--ink-2);
+  background: var(--plate-btn-lit);
+}
+/* The way forward while the game waits (the recommended call, or the standing one on defence): the page's one purple
+   plate, the shared slab of plates.css alone, with the option's own layout and words on it. */
+.fbg-opt.primary {
+  padding: 6px calc(var(--c) + 0.5em) 6px calc(var(--s) + 0.5em);
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.fbg-opt.primary small {
+  color: inherit;
+}
+/* the key cap keeps its own words: the slab's colour is for the words on it (theme.css lets a primary's children
+   inherit it) */
+.fbg-opt.primary .fbg-key {
+  color: var(--ink);
+}
+.a11y-high-contrast .fbg-opt.primary :is(b, small) {
+  color: var(--page) !important;
+}
+.fbg-opt:disabled {
+  border-style: dashed;
+  background: none;
+  cursor: default;
+}
+.fbg-opt:disabled b {
+  color: var(--ink-3);
+}
+.fbg-opt-staff {
+  min-height: 40px;
+}
+.fbg-key {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line-2);
+  border-radius: 3px;
+  background: var(--panel-3);
+  color: var(--ink);
+  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1 var(--body);
+}
+.fbg-opt-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+  min-width: 0;
+}
+.fbg-opt-text b {
+  font: 800 calc(17px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+}
+.fbg-opt-text small {
+  flex-basis: 100%;
+  color: var(--ink-2);
+  font: 500 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+.fbg-opt-text .fbg-figures {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.fbg-tag {
+  padding: 2px 6px;
+  background: var(--score);
+  color: var(--on-score);
+  font: 700 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+}
+.fbg-opt-wp {
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+}
+.fbg-opt-wp b {
+  font: 900 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.fbg-opt-wp small {
+  color: var(--ink-3);
+  font: 600 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+}
+.fbg-boost {
+  margin: 9px 0 0;
+  color: var(--ink);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.4 var(--body);
+}
+.fbg-boost:empty {
+  display: none;
+}
+.fbg-method {
+  margin: 4px 0 0;
+  color: var(--ink-3);
+  font: 500 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.4 var(--body);
+}
+
+/* ---- The transport ---- */
+.fbg-transport {
+  display: grid;
+  gap: 8px;
+}
+.fbg-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.fbg-row > button {
+  min-width: 0;
+}
+.fbg-toggle {
+  min-height: 44px;
+}
+.fbg-lastrow .fbg-seg {
+  flex-wrap: nowrap;
+}
+.fbg-lastrow .fbg-chip {
+  flex: 1;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+.fbg-to-why {
+  text-align: right;
+}
+
+/* ---- The panels: play-by-play, Why, the box score ---- */
+.fbg-panels {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.fbg-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+.fbg-tab {
+  flex: 1;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--ink-2);
+  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.15 var(--body);
+  cursor: pointer;
+}
+.fbg-tab:hover {
+  color: var(--ink);
+}
+.fbg-tab[aria-pressed='true'] {
+  border-bottom-color: var(--tab-edge);
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+}
+.fbg-panel {
+  padding: 10px 12px 12px;
+  overflow: auto;
+}
+.fbg-feed,
+.fbg-why-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fbg-feed {
+  gap: 7px;
+}
+.fbg-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding-left: 8px;
+  border-left: 3px solid var(--line);
+  color: var(--ink-2);
+  font: 500 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+}
+.fbg-line:first-child,
+.fbg-line.score,
+.fbg-line.turnover {
+  color: var(--ink);
+}
+.fbg-line.home {
+  border-left-color: var(--fb-opp);
+}
+.fbg-line.away {
+  border-left-color: var(--fb-opp);
+}
+.fbg-live[data-side='home'] .fbg-line.home,
+.fbg-live[data-side='away'] .fbg-line.away {
+  border-left-color: var(--fb-mine);
+}
+.fbg-line.score .fbg-what {
+  color: var(--fb-gold);
+  font-weight: 700;
+}
+.fbg-line.turnover .fbg-what {
+  color: var(--bad);
+  font-weight: 700;
+}
+.fbg-when {
+  min-width: 68px;
+  color: var(--ink-3);
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  font-variant-numeric: tabular-nums;
+}
+.fbg-whybtn {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  background: var(--plate-btn);
+  color: var(--ink-2);
+  font: 700 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1 var(--body);
+  cursor: pointer;
+}
+.fbg-whybtn:hover {
+  background: var(--plate-btn-lit);
+  color: var(--ink);
+}
+
+/* Why that play: the base, each named factor in percentage points with a bar under it, and the chance they sum to. */
+.fbg-why-play {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font: 600 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+}
+.fbg-why-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0 0 8px;
+  color: var(--ink-2);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+.fbg-why-head span {
+  flex-basis: 100%;
+}
+.fbg-why-head b {
+  color: var(--ink);
+  font: 900 calc(26px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.fbg-why-head em {
+  font-style: normal;
+  font-weight: 700;
+}
+.fbg-why-head em.yes {
+  color: var(--good);
+}
+.fbg-why-head em.no {
+  color: var(--bad);
+}
+.fbg-why-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 5px 0 8px;
+  color: var(--ink-2);
+  font: 500 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+.fbg-why-row b {
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fbg-why-row i {
+  position: absolute;
+  left: 0;
+  bottom: 3px;
+  height: 3px;
+  background: var(--good);
+}
+.fbg-why-row.down i {
+  background: var(--bad);
+}
+.fbg-why-row.base,
+.fbg-why-row.total {
+  color: var(--ink);
+  font-weight: 700;
+}
+.fbg-why-row.total {
+  border-top: 1px solid var(--line-2);
+}
+
+/* The two teams head to head, and each team's leaders. */
+.fbg-compare,
+.fbr-drives {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--ink-2);
+  font: 500 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+.fbg-compare thead th {
+  padding: 0 6px 5px;
+  color: var(--ink);
+  font: 800 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+}
+.fbg-compare tbody tr {
+  border-top: 1px solid var(--line);
+}
+.fbg-compare th[scope='row'] {
+  padding: 5px 6px;
+  font-weight: 600;
+  text-align: center;
+}
+.fbg-compare td {
+  width: 31%;
+  padding: 5px 6px;
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fbg-compare :is(td, thead th):first-child {
+  text-align: left;
+}
+.fbg-compare :is(td, thead th):last-child {
+  text-align: right;
+}
+.fbg-leaders {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.fbg-panel .fbg-leaders {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 14px;
+}
+.fbg-leadcol h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 2px;
+  color: var(--ink);
+  font: 800 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.15 var(--display);
+}
+.fbg-leadcol .fbg-crest,
+.fbr-drives .fbg-crest {
+  width: 34px;
+  height: 22px;
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+.fbg-lead h4 {
+  margin: 8px 0 2px;
+  color: var(--ink-3);
+  font: 600 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+  letter-spacing: 0.06em;
+}
+.fbg-lead p {
+  display: grid;
+  margin: 0 0 4px;
+  color: var(--ink-2);
+  font: 500 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+}
+.fbg-lead p b {
+  color: var(--ink);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  font-weight: 700;
+}
+
+/* ---- Before the kickoff ---- */
+.fbp {
+  gap: 14px;
+  width: 100%;
+  max-width: 940px;
+  margin-inline: auto;
+}
+.fbp-head h1 {
+  margin: 2px 0;
+  color: var(--ink);
+  font: 800 calc(30px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+}
+.fbp-meta {
+  margin: 0;
+  color: var(--ink-2);
+  font: 500 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+}
+.fbp-matchup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+}
+.fbp-rowhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin: 0;
+}
+.fbp-team {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 14px;
+}
+.fbp-team .fbg-crest {
+  grid-row: span 2;
+  width: 56px;
+  height: 56px;
+  font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
+}
+.fbp-team b {
+  align-self: end;
+  color: var(--ink);
+  font: 800 calc(26px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  overflow-wrap: anywhere;
+}
+.fbp-team small {
+  align-self: start;
+  color: var(--ink-2);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.fbp-team.opp {
+  grid-template-columns: minmax(0, 1fr) auto;
+  text-align: right;
+}
+.fbp-team.opp .fbg-crest {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.fbp-vs {
+  color: var(--ink-3);
+  font: 800 calc(18px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+}
+.fbp-plan {
+  padding: 14px 16px 16px;
+}
+.fbp-plan > .fbg-hint {
+  margin-top: 12px;
+}
+.fbp-go {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+/* During a live game the shell's content has no padding of its own (style.css): the page brings it. */
+.fbg-live {
+  padding: 12px 16px 14px;
+}

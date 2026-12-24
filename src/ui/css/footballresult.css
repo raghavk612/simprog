@@ -1,0 +1,185 @@
+/* The football results dialog (src/sports/football/ui/views/results.js): the final score, the win-probability graph,
+   the team comparison and the leaders (drawn by footballgame.css, which also gives .fbr the two teams' colours and
+   the crest) and the drive summary. Theme tokens only; a phone's layout is in footballgame.compact.css. */
+.fbr {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+dialog:has(.fbr) {
+  width: min(900px, calc(100vw - 30px));
+}
+.fbr-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.fbr-team {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.fbr-team.away {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.fbr-team.won {
+  border-color: var(--fb-gold);
+  box-shadow: inset 0 -3px 0 var(--fb-gold);
+}
+.fbr-team b {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  font: 700 calc(21px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  overflow-wrap: anywhere;
+}
+.fbr-team strong {
+  color: var(--ink-2);
+  font: 900 calc(46px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.fbr-team.won strong {
+  color: var(--ink);
+}
+.fbr-sec {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+.fbr-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 18px;
+}
+/* The graph: the plot is drawn, the percentages beside it and the quarters under it are text. */
+.fbr-graphbox {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 8px;
+}
+.fbr-y {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+}
+.fbr-x {
+  grid-column: 2;
+  display: flex;
+}
+.fbr-x span {
+  flex: 1 1 0;
+  padding-left: 4px;
+}
+.fbr-y,
+.fbr-x,
+.fbr-key {
+  color: var(--ink-3);
+  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.fbr-graph {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.fbr-plot {
+  fill: var(--panel);
+  stroke: var(--line-2);
+}
+.fbr-rule {
+  stroke: var(--line-2);
+  stroke-width: 1;
+}
+.fbr-even {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+}
+.fbr-area {
+  fill: var(--fb-mine);
+  fill-opacity: 0.22;
+}
+.fbr-line {
+  fill: none;
+  stroke: var(--fb-mine-text);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.fbr-mark {
+  fill: var(--fb-opp);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.fbr-mark.mine {
+  fill: var(--fb-mine);
+}
+.fbr-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  color: var(--ink-2);
+}
+.fbr-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.fbr-key i {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--ink);
+  background: var(--fb-opp);
+  transform: rotate(45deg);
+}
+.fbr-key .mine i {
+  border-radius: 50%;
+  background: var(--fb-mine);
+  transform: none;
+}
+/* every drive is in the dialog's own scroll; only a narrow window scrolls the table sideways */
+.fbr-drives-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+}
+.fbr-drives th,
+.fbr-drives td {
+  padding: 5px 9px;
+  text-align: left;
+  white-space: nowrap;
+}
+.fbr-drives thead th {
+  background: var(--panel-2);
+  color: var(--ink-2);
+  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+.fbr-drives tbody tr {
+  border-top: 1px solid var(--line);
+}
+.fbr-drives .num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.fbr-drives td {
+  color: var(--ink);
+}
+.fbr-drives .scored .fbr-res {
+  color: var(--fb-gold);
+  font-weight: 700;
+}
+.fbr-res:is(.turnover, .downs, .missedFg, .safety) {
+  color: var(--bad);
+}
+.fbr-foot {
+  display: flex;
+  justify-content: flex-end;
+}

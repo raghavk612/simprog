@@ -510,12 +510,19 @@ test('simTo stops when asked', () => {
   assert.equal(m.events.length, events.length);
 });
 
-test('no Math.random and no Date anywhere in the football engine', () => {
+// The game-day page lives beside the engine (ui/): everything in it is as pure as the engine but the page's
+// controller, which draws it, and the file that wires it to the app.
+const TOUCHES_THE_PAGE = ['ui/live.js', 'ui/game.js'];
+test('no Math.random and no Date anywhere in the football engine, and no page outside the page’s controller', () => {
   const dir = new URL('../src/sports/football/', import.meta.url);
+  let checked = 0;
   for (const file of fs.readdirSync(dir, { recursive: true })) {
     if (!String(file).endsWith('.js')) continue;
     const code = fs.readFileSync(new URL(String(file), dir), 'utf8');
     assert.doesNotMatch(code, /Math\.random|\bDate\b|performance\.now/, String(file));
+    if (TOUCHES_THE_PAGE.includes(String(file).replaceAll('\\', '/'))) continue;
     assert.doesNotMatch(code, /\bdocument\b|\bwindow\b|from 'three'/, `${file} is pure`);
+    checked++;
   }
+  assert.ok(checked >= 13, `the engine's own files were read (${checked})`);
 });

@@ -849,7 +849,7 @@ test('the soccer stub plans a play from its path and says where the ball is', ()
 });
 test('the stylesheet takes every colour from a theme token, and names each colour the canvas asks for', () => {
   const css = fs
-      .readFileSync(new URL('../src/ui/field2d/field2d.css', import.meta.url), 'utf8')
+      .readFileSync(new URL('../src/ui/css/field2d.css', import.meta.url), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, ''),
     theme = fs.readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, 'no hex colour');
@@ -903,7 +903,7 @@ test('an event with nowhere on the field (a timeout) leaves the field, the lines
 });
 test('the legend draws each key as the chart does: a cross for a turnover, a diamond for a score, both sides for a play', () => {
   const css = fs
-      .readFileSync(new URL('../src/ui/field2d/field2d.css', import.meta.url), 'utf8')
+      .readFileSync(new URL('../src/ui/css/field2d.css', import.meta.url), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, ''),
     // every declaration made for `selector`, alone or in a list
     rule = selector =>

@@ -5,8 +5,8 @@
    have none).
 
    It keeps to what tests/theme.test.js asks of every stylesheet in src/ui/css (tokens only, no gradient, no looping
-   animation, nothing keyed on the light theme), so it can move there in one step: it lives beside the view only until
-   src/main.js imports it, since that test wants every file in src/ui/css imported there. */
+   animation, nothing keyed on the light theme); tests/field2d.test.js checks that every colour the canvas asks for is
+   declared here. */
 .f2d {
   --f2d-turf: var(--good-soft);
   --f2d-line: var(--ink);

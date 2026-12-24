@@ -120,6 +120,12 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/crest.js`       | a team's crest on its disc, for the League table and the matchup cards; no DOM     |
 | `views/data.js`        | Real Kangs data: the hero's choice, a team's record, `dataHtml`; no DOM            |
 | `sheet.js`             | dev only: every shared component on one page at `/?sheet` (`npm run dev`)          |
+| `field2d/`             | the 2D field view of the new sports (`docs/multisport/field2d.md`)                 |
+
+A sport other than basketball brings pages of its own through the sport registry (`src/sports/index.js` `pages`,
+which `shell.js` looks in before `PAGES`). Football's Game day is `src/sports/football/ui/`
+(`docs/multisport/football-game.md`): its markup, its events and its field view are its own, so nothing here changes
+for it.
 
 ## Adding things
 

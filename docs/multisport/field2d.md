@@ -16,7 +16,7 @@ hand-made quarter in the engine contract's shape. It is a dev page only: the bui
 | `footballPlay.js`                       | one play: how the ball travels, when it is decided, the players' places, its result (pure)           |
 | `soccer.js`                             | the soccer stub renderer and three sample events                                                     |
 | `geometry.js`, `path.js`, `timeline.js` | yards to pixels, the ball along a path, one play's time on screen (pure)                             |
-| `palette.js`, `field2d.css`             | the canvas's colours, read from theme tokens at draw time; the view's own styles                     |
+| `palette.js`, `../css/field2d.css`      | the canvas's colours, read from theme tokens at draw time; the view's own styles                     |
 | `labels.js`, `strings.json`             | the view's words: English fallback, and all seven languages in `scripts/i18n-set.mjs` format         |
 
 Tests: `node --test tests/field2d*.test.js` (the pure parts and the fixture) and
@@ -219,23 +219,20 @@ such as possession and shots, a momentum strip or an xG shot map under the pitch
 `heightFor` where it gets its room), and its labels in `labels.js` and `strings.json`. Tests go in
 `tests/field2d*.test.js` or `tests/soccer*.test.js`; `SOCCER_SAMPLE` and the preview's `?sport=soccer` are there to look at.
 
-## Putting it into the live page
+## In the live page
 
-1. **The stylesheet.** Move `src/ui/field2d/field2d.css` to `src/ui/css/field2d.css` and import it in `src/main.js`
-   between `theme.css` and `a11y.css`. It is beside the view for now because `tests/theme.test.js` wants every file in
-   `src/ui/css` imported by `main.js`, which this task could not edit. It already keeps that test's rules (tokens
-   only, no gradient, no looping animation, no capitals or italics, nothing keyed on the light theme), and
-   `tests/field2d.test.js` checks it. Update the path in `field-preview.html` and in that test.
-2. **The strings.** `node scripts/i18n-set.mjs src/ui/field2d/strings.json` adds every `field2d.*` key to the seven
-   locales; then pass the game's `t` and `up`. Three groups of keys are built at run time (`field2d.down1` to `4`,
-   `field2d.result.*`, `field2d.legend.*`): list them in `tests/i18n.test.js`'s run-time keys if that scan is widened to
-   `src/ui/field2d/`. Until then the English in `labels.js` shows.
-3. **The page.** Create the view for a match, keep it across renders (see Mounting), and where `playback.js` uses
-   `arena` for a new sport use the view: `step()` → `view.play(engine.step(m))`, `watchTick()`'s
-   `!arena.isPlaying()`, `toggleWatch()`'s `paused`, `landFast()` → `view.reset(m.events)`, and
-   `view.onPresentation` as `main.js` wires the gym's. Set `view.motion` and `view.speed` where `applyArena()` sets the
-   gym's. Call `view.destroy()` when the match is left.
-4. **A loaded save**: `view.reset(m.events)` shows the match as it stands.
-5. **The score bug** reads `presentation().home` and `.away` (they move at `resolved`), and takes down, distance, ball
-   on and possession from the match; the cells under the field repeat the first three for the drive chart's sake.
-   If the bug carries them, hide the row with `.f2d-info { display: none }` on that page.
+Football's game-day page (`src/sports/football/ui/live.js`, `docs/multisport/football-game.md`) is the worked example:
+
+1. **The stylesheet** is `src/ui/css/field2d.css`, imported by `src/main.js` between `theme.css` and `a11y.css`
+   (`tests/theme.test.js` wants every file in `src/ui/css` imported there; `tests/field2d.test.js` checks that it
+   declares every colour the canvas asks for).
+2. **The strings** (`strings.json` here) are in the seven locales; the page passes the game's `t` and `up`.
+3. **The adapter.** The engine names what happened in its own words; `src/sports/football/ui/fieldEvent.js`
+   (`toFieldEvent`) gives each event to the view in the actions and kinds listed above, and `situationOf(m)` is the
+   real next snap for `view.situation`.
+4. **The page** creates the view once per match in its slot, keeps it across `render()` (a `MutationObserver` on
+   `#app` puts `view.el` back and calls `view.relabel()`), plays `view.play(toFieldEvent(step(m)))`, lands a simmed
+   stretch or a loaded save with `view.reset(...)`, sets `view.motion` and `view.speed` from Settings before each
+   play, announces plays itself (`announce: false`), and calls `view.destroy()` when the match is left.
+5. **The score bug** reads `presentation().home` and `.away` (they move at `resolved`) and stays with the play being
+   drawn until it is `done`; the cells under the field are hidden there (`.fbg-field .f2d-info`).
