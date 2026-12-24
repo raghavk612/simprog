@@ -15,8 +15,8 @@ const TWO_UP = [slot('ST', 72, 38), slot('ST', 72, 62)];
 export const TACTICS = {
   /* The shape. What a formation is strong at follows from its slots alone (sectors.js: every slot adds its
      player to the midfield, to the attack and to the defence of its own lane), so no formation has numbers of its
-     own: 4-4-2 puts two forwards against the centre-backs, 4-3-3 and 3-5-2 win the midfield, 5-3-2 packs the
-     defence, and 4-2-3-1 screens it with two holders. */
+     own: 4-4-2 puts two forwards against the centre-backs, 4-3-3 and 3-5-2 win the midfield (3-5-2 with wingers
+     for wing-backs, so it is thin behind them), 5-3-2 packs the defence, and 4-2-3-1 screens it with two holders. */
   formation: {
     f442: {
       label: '4-4-2',
@@ -40,8 +40,8 @@ export const TACTICS = {
     f352: {
       label: '3-5-2',
       slots: [
-        ...[GK, ...BACK_THREE, slot('FB', 42, 8), slot('FB', 42, 92)],
-        ...[slot('DM', 36, 50), slot('CM', 48, 34), slot('CM', 48, 66), ...TWO_UP],
+        ...[GK, ...BACK_THREE, slot('DM', 36, 50), slot('CM', 48, 34), slot('CM', 48, 66)],
+        ...[slot('W', 46, 8), slot('W', 46, 92), ...TWO_UP],
       ],
     },
     f4231: {
