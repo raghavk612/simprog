@@ -10,7 +10,7 @@ import { tierOf, weekTrend } from '../../tiers.js';
 import { captainPick } from '../lists.js';
 import { esc, html } from '../html.js';
 import { lastName } from './playerCard.js';
-import { tierName, trendMark, trendWords, rateClass } from './tier.js';
+import { tierName, trendMark, trendWords } from './tier.js';
 
 const BARS = 10; // the meter's bars: one lit per BAR_STEP of the team's rating from BAR_FROM up (the court's own scale)
 const BAR_FROM = 60;

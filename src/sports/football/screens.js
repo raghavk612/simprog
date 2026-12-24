@@ -2,7 +2,6 @@
 // player's attributes and season figures, the stat columns and the leaders, the practice sessions, the awards, and
 // the pages football does not have. Data and pure functions of the save: no DOM, no words (every name is a locale
 // key). The shared pages read it through the registry (src/sports/screens.js), never from here.
-import * as E from '../../engine.js';
 import { RULES } from './rules.js';
 import { ATTRS, ROLE_WEIGHTS, OFFENSE, DEFENSE, rated } from './players.js';
 import { SPEC, depthChart, kangsTeam } from './season.js';
