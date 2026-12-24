@@ -2,15 +2,17 @@
 // lines, "Why that shot?", the momentum of every minute, the eleven and the bench with their legs, and the kicks of a
 // shootout. Pure: the views (views/*.js) turn these into words and markup.
 //
-//   bugModel({ m, side, shown, told, odds })   the score bug, as far as the pitch has drawn the match
+//   bugModel({ m, side, shown, told, odds, homeShare })   the score bug, as far as the pitch has drawn the match
+//   figuresOf(m)                   the engine's running figures now (the box score's stats, the momentum series)
+//   possessionShares(homeShare)    the two shares of possession in whole percent, summing to 100
 //   oddsOf(m, side)                the chances of a win, a draw and a defeat from here, as the coach's side sees them
 //   feedLines(events, count)       the latest events, newest first, each with its minute and its tone
 //   whyModel(event)                the chance a shot was decided by: the base and the named factors that sum to it
-//   momentumModel(m, side, upTo)   one pair of bars a minute, and the goals
+//   momentumModel(m, side, { told, series })   one pair of bars a minute, and the goals
 //   squadModel(m, side, outId)     the eleven on the pitch and the bench, with energy; for a player picked to come
 //                                  off, how each substitute would play his slot now
 //   kicksModel(events)             the kicks from the mark so far, in order, with the running count
-import { RULES, outcome, momentum } from '../engine.js';
+import { RULES, outcome, momentum, result } from '../engine.js';
 import { TACTICS } from '../tactics.js';
 import { FATIGUE, ratedNow } from '../players.js';
 import { onBench } from '../subs.js';
@@ -52,20 +54,35 @@ export function tallyOf(events) {
   }
   return tally;
 }
-function possessionOf(m) {
-  const home = m.stats.team.home.possession,
-    total = home + m.stats.team.away.possession,
-    share = total ? Math.round((home / total) * 100) : 50;
-  return { home: share, away: 100 - share };
+/**
+ * The engine's running figures as they stand: `stats` (result(m).stats: the box score's team and player lines, the
+ * possession shares) and `series` (momentum(m): a 0–1 a minute, each side). The engine plays an event before the pitch
+ * draws it, so the live page takes these before each step and shows them until the event is told: nothing they feed
+ * (the Stats panel, the bug's possession, the momentum chart) runs ahead of the pitch.
+ */
+export const figuresOf = m => ({ stats: result(m).stats, series: momentum(m) });
+/** The home share of possession (percent, to one decimal, as result(m) gives it) rounded once, and the away share
+    the rest: { home, away } in whole percent, so the two never add up to 101. */
+export function possessionShares(homeShare) {
+  const home = Math.round(homeShare);
+  return { home, away: 100 - home };
 }
 
 /**
  * The score bug. `shown` is the field view's presentation() while an event is being drawn ({ event, resolved, done,
  * home, away }), or null at rest; `told` is the index of the last event the page has told of; `odds` is
- * { before, now } (oddsOf before and after the event being drawn). Until that event is done the bug stays with it:
- * its minute, and the score and the chances from before it until it resolves.
+ * { before, now } (oddsOf before and after the event being drawn); `homeShare` is the home side's possession as the
+ * page holds it (figuresOf(...).stats.team.home.possession; the match's own by default). Until that event is done the
+ * bug stays with it: its minute, and the score and the chances from before it until it resolves.
  */
-export function bugModel({ m, side, shown = null, told = m.events.length - 1, odds }) {
+export function bugModel({
+  m,
+  side,
+  shown = null,
+  told = m.events.length - 1,
+  odds,
+  homeShare = result(m).stats.team.home.possession,
+}) {
   const drawing = shown && !shown.done ? shown : null,
     events = m.events.slice(0, told + 1),
     at = drawing?.event ?? events.at(-1) ?? null,
@@ -77,7 +94,7 @@ export function bugModel({ m, side, shown = null, told = m.events.length - 1, od
     minute: period >= KICKS_PERIOD ? null : (at?.minute ?? 1),
     score: drawing ? { home: drawing.home, away: drawing.away } : { ...m.score },
     tally: tallyOf(events),
-    possession: possessionOf(m),
+    possession: possessionShares(homeShare),
     odds: drawing && !drawing.resolved ? odds.before : odds.now,
     playoff: m.playoff,
     golden: period >= OVERTIME_FROM && period < KICKS_PERIOD,
@@ -140,23 +157,23 @@ export function whyModel(event) {
 /**
  * The momentum of the match for its chart: { bars: [{ minute, mine, theirs }], goals: [{ minute, mine }], minutes,
  * half, regulation }. One pair of bars a minute played (0–1 each: engine.js momentum, the most dangerous thing each
- * team did in the minute and the three before it), up to minute `upTo` (the last the page has told of), so the chart
- * never runs ahead of the pitch. `minutes` is the chart's whole width: 80, or 100 once the match is in overtime.
+ * team did in the minute and the three before it), as far as the events told: `told` is the index of the last event
+ * the page has told of, and `series` the momentum as it stood then (figuresOf; the match's own by default), so the
+ * chart never runs ahead of the pitch. `minutes` is the chart's whole width: 80, or 100 once the match is in overtime.
  */
-export function momentumModel(m, side, upTo = Infinity) {
-  const series = momentum(m),
+export function momentumModel(m, side, { told = m.events.length - 1, series = momentum(m) } = {}) {
+  const events = m.events.slice(0, told + 1),
+    last = events.at(-1),
     them = other(side),
-    played = Math.min(series[side].length, upTo),
-    overtime = m.clock.period >= OVERTIME_FROM;
+    played = Math.min(series[side].length, last?.minute ?? 0),
+    overtime = (last?.clock.period ?? m.clock.period) >= OVERTIME_FROM;
   return {
     bars: Array.from({ length: played }, (_, i) => ({
       minute: i + 1,
       mine: series[side][i] ?? 0,
       theirs: series[them][i] ?? 0,
     })),
-    goals: m.events
-      .filter(e => e.kind === 'goal' && e.minute <= upTo)
-      .map(e => ({ minute: e.minute, mine: e.side === side })),
+    goals: events.filter(e => e.kind === 'goal').map(e => ({ minute: e.minute, mine: e.side === side })),
     minutes: REGULATION_MIN + (overtime ? OVERTIME_MIN : 0),
     half: HALF_MIN,
     regulation: REGULATION_MIN,

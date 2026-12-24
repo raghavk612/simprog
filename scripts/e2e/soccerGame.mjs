@@ -320,6 +320,61 @@ export const scenarios = [
     },
   },
   {
+    name: 'soccerGame: while Next chance draws a shot, the Stats panel and the momentum chart show nothing of it',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, STRONG);
+      await kickOff(page);
+      await page.click('[data-sc="speed"][data-speed="1"]');
+      await page.click('[data-sc="tab"][data-tab="stats"]');
+      // the page against the events it has told: shots in the Stats panel, goals marked on the chart, the bug's xG
+      const look = () =>
+        read(page, l => {
+          const told = l.m.events.slice(0, l.said + 1),
+            shot = e => e.chance && e.kind !== 'pk',
+            row = [...document.querySelectorAll('.scg-compare tbody tr')].find(
+              r => r.querySelector('th').textContent === 'Shots',
+            ),
+            p = l.view.presentation();
+          return {
+            drawing: !!p && !p.resolved,
+            statsShots: row ? +row.cells[0].textContent + +row.cells[2].textContent : null,
+            toldShots: told.filter(shot).length,
+            marks: document.querySelectorAll('#scg-momentum em').length,
+            toldGoals: new Set(
+              told.filter(e => e.kind === 'goal').map(e => `${e.minute}${e.side === l.side}`),
+            ).size,
+          };
+        });
+      let seen = 0,
+        goals = 0;
+      for (let i = 0; i < 8; i++) {
+        await page.keyboard.press('c');
+        const now = await look();
+        if (!now.drawing) continue; // resolved before it could be read: nothing to compare
+        seen++;
+        h.check(
+          now.statsShots === now.toldShots,
+          `the Stats panel counts the shots told, not the one being drawn (${now.statsShots} against ${now.toldShots})`,
+        );
+        h.check(
+          now.marks === now.toldGoals,
+          `the momentum chart marks the goals told only (${now.marks} against ${now.toldGoals})`,
+        );
+        await atRest(page);
+        const after = await look();
+        h.check(
+          after.statsShots === after.toldShots,
+          `told, the shot is counted (${after.statsShots} against ${after.toldShots})`,
+        );
+        goals = after.toldGoals;
+      }
+      h.check(seen >= 5, `${seen} shots were read while they were drawn`);
+      h.log(`${seen} shots read while drawn, ${goals} goals marked by the end`);
+      h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
+    },
+  },
+  {
     name: 'soccerGame: key moments pass over quiet play, and the play-by-play keeps its place while the match plays on',
     viewport: LAPTOP,
     run: async (page, h) => {

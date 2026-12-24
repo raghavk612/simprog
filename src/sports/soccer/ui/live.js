@@ -34,7 +34,16 @@ import { other } from '../rules.js';
 import { createFieldView } from '../../../ui/field2d/view.js';
 import { soccer } from '../../../ui/field2d/soccer.js';
 import { highlightReason, isChance } from './highlights.js';
-import { bugModel, oddsOf, feedLines, whyModel, momentumModel, squadModel, kicksModel } from './model.js';
+import {
+  bugModel,
+  figuresOf,
+  oddsOf,
+  feedLines,
+  whyModel,
+  momentumModel,
+  squadModel,
+  kicksModel,
+} from './model.js';
 import { boxScore, resultsReport } from './summary.js';
 import { toFieldEvent, toFieldEvents, rosterOf } from './fieldEvent.js';
 import { bugHtml } from './views/bug.js';
@@ -90,6 +99,7 @@ export function createSoccerGame(host) {
       speed,
       gap: 0,
       said: m.events.length - 1, // the last event the page has told of
+      held: null, // the engine's figures as they stood at that event, while the engine has played on (tellTo)
       tab: TABS[0],
       whyN: null, // the shot "Why" is open on; null follows the latest one
       pick: null, // the player picked to come off (his id), on the Bench panel
@@ -124,6 +134,14 @@ export function createSoccerGame(host) {
   });
   const drawing = () => !!live.view?.isPlaying();
   const shownEvents = () => live.m.events.slice(0, live.said + 1);
+  // The page has told the match up to event `n`. The engine plays an event before the pitch draws it, and a skip plays
+  // the quiet events before it too: until the page has told all the engine has played, the box score, possession and
+  // momentum are the ones held from before the event being drawn (stepOnce), so none of them runs ahead of the pitch.
+  function tellTo(n) {
+    live.said = n;
+    if (n >= live.m.events.length - 1) live.held = null;
+  }
+  const figures = () => live.held ?? figuresOf(live.m);
   // an event in words; the pitch's picture of the line-up before kick-off has none
   const describe = event => (event.text ? host.t(event.text.key, event.text.params) : '');
   const over = () => live.m.over || live.closing;
@@ -138,11 +156,12 @@ export function createSoccerGame(host) {
         shown: drawing() ? live.view.presentation() : null,
         told: live.said,
         odds: live.odds,
+        homeShare: figures().stats.team.home.possession,
       });
     return bugHtml(context(), bug, live.records, bug.kicks ? kicksModel(shownEvents()) : null);
   }
   const momentumPart = () =>
-    momentumHtml(context(), momentumModel(live.m, live.side, shownEvents().at(-1)?.minute ?? 0), {
+    momentumHtml(context(), momentumModel(live.m, live.side, { told: live.said, series: figures().series }), {
       id: 'scg-momentum',
     });
   function lastPart() {
@@ -169,7 +188,7 @@ export function createSoccerGame(host) {
       const event = whyEvent();
       return whyHtml(c, whyModel(event), event ? describe(event) : '');
     }
-    if (live.tab === 'stats') return statsHtml(c, boxScore(SC.result(live.m).stats));
+    if (live.tab === 'stats') return statsHtml(c, boxScore(figures().stats));
     if (live.tab === 'squad') {
       const squad = squadModel(live.m, live.side, live.pick);
       if (!squad.picked) live.pick = null; // the player picked has since left the pitch (the staff's change, a card)
@@ -284,7 +303,7 @@ export function createSoccerGame(host) {
     if (!live || !p) return;
     paintBug();
     if (p.resolved && p.event.n > live.said) {
-      live.said = p.event.n;
+      tellTo(p.event.n);
       const raw = live.m.events[p.event.n];
       host.announce(raw.kind === 'goal' ? `${describe(raw)} ${scoreLine(raw.score)}` : describe(raw));
       paintTold();
@@ -305,11 +324,12 @@ export function createSoccerGame(host) {
 
   /* ---- playing ---- */
 
-  // One event of the engine, with the chances from before it kept for the bug while it is drawn.
+  // One event of the engine, with the chances and the figures from before it kept while it is drawn.
   function stepOnce() {
     const { m, side } = live,
-      before = oddsOf(m, side),
-      event = SC.step(m);
+      before = oddsOf(m, side);
+    live.held = figuresOf(m);
+    const event = SC.step(m);
     live.odds = { before, now: oddsOf(m, side) };
     return event;
   }
@@ -325,7 +345,7 @@ export function createSoccerGame(host) {
     live.view.paused = false;
     if (!drawing()) return;
     live.view.clear();
-    live.said = live.m.events.length - 1;
+    tellTo(live.m.events.length - 1);
     paintTold();
   }
   function playNext() {
@@ -340,7 +360,7 @@ export function createSoccerGame(host) {
   function land(simmed, tell = true) {
     const { m, view } = live;
     view.reset(toFieldEvents(m));
-    live.said = m.events.length - 1;
+    tellTo(m.events.length - 1);
     host.save();
     if (tell && simmed) {
       const c = context(),
@@ -371,7 +391,7 @@ export function createSoccerGame(host) {
     const { event, passed } = simUntil(stop);
     if (!event) return land(passed, false);
     live.view.reset(live.m.events.slice(0, -1));
-    live.said = event.n - 1;
+    tellTo(event.n - 1);
     host.save();
     paintTold();
     draw(event);

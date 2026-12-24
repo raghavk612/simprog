@@ -280,7 +280,7 @@ test('the momentum chart: a column a minute, the coach’s bar up and the oppone
   for (const [, h] of markup.matchAll(/height:([\d.]+)%/g))
     assert.ok(+h >= 0 && +h <= 50, `a bar is ${h}% of the plot`);
   assert.match(markup, /40’<\/span>.*80’<\/span>/);
-  const empty = clean(momentumHtml(c, momentumModel(match(3).m, 'home', 0)));
+  const empty = clean(momentumHtml(c, momentumModel(match(3).m, 'home')));
   assert.match(empty, /nothing has been played yet/);
   assert.ok(!empty.includes(' id='));
 });

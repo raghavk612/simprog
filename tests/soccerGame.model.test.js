@@ -21,6 +21,8 @@ import {
   squadModel,
   kicksModel,
   periodName,
+  figuresOf,
+  possessionShares,
 } from '../src/sports/soccer/ui/model.js';
 import {
   tensionOf,
@@ -193,10 +195,68 @@ test('the momentum chart: a pair of bars a minute told, the goals on their minut
     all.goals,
     goals.map(e => ({ minute: e.minute, mine: e.side === 'home' })),
   );
-  const early = momentumModel(m, 'home', 30);
-  assert.equal(early.bars.length, 30);
+  const told = m.events.findLastIndex(e => e.minute <= 30),
+    early = momentumModel(m, 'home', { told });
+  assert.equal(early.bars.length, m.events[told].minute);
   assert.ok(early.goals.every(g => g.minute <= 30));
-  assert.equal(momentumModel(match(3), 'home', 0).bars.length, 0);
+  assert.equal(momentumModel(match(3), 'home').bars.length, 0);
+});
+
+// A seeded match stepped to a goal in the same minute as the event before it, with the engine's figures from before
+// that goal: what the page holds while the goal is drawn (Next chance and Key moments stop at it).
+function goalInItsMinute() {
+  for (let seed = 1; seed < 80; seed++) {
+    const m = match(seed);
+    while (!m.over) {
+      const before = figuresOf(m),
+        e = SC.step(m);
+      if (e?.kind === 'goal' && m.events[e.n - 1]?.minute === e.minute) return { m, goal: e, before };
+    }
+  }
+  throw Error('no goal shares its minute with the event before it in 80 matches');
+}
+
+test('while a goal is drawn nothing shows it before the pitch does: the momentum chart, the stats, possession', () => {
+  const { m, goal, before } = goalInItsMinute(),
+    side = goal.side,
+    told = goal.n - 1;
+  // the chart from the figures held: no mark for the goal and no bar for its minute yet
+  const held = momentumModel(m, side, { told, series: before.series });
+  assert.ok(!held.goals.some(g => g.minute === goal.minute && g.mine), 'no mark for the goal yet');
+  assert.deepEqual(
+    held.bars.map(b => b.mine),
+    before.series[side].slice(0, held.bars.length),
+  );
+  // even from the match as it now stands, a goal not yet told has no mark
+  assert.equal(
+    momentumModel(m, side, { told }).goals.length,
+    m.events.slice(0, told + 1).filter(e => e.kind === 'goal').length,
+  );
+  // once it is told, its mark and its minute's bar are there
+  const after = momentumModel(m, side);
+  assert.ok(after.goals.some(g => g.minute === goal.minute && g.mine));
+  assert.equal(after.bars.at(-1).mine, 1, 'a goal fills its minute');
+  // the stats held are the ones from before the shot: one shot fewer and no goal for the scorer's side
+  const box = boxScore(before.stats),
+    now = boxScore(SC.result(m).stats);
+  assert.equal(box[side].team.shots, now[side].team.shots - 1);
+  assert.equal(box[side].team.goals, now[side].team.goals - 1);
+  // the bug's possession from the held figures
+  const odds = { before: oddsOf(m, side), now: oddsOf(m, side) },
+    bug = bugModel({ m, side, told, odds, homeShare: before.stats.team.home.possession });
+  assert.deepEqual(bug.possession, possessionShares(before.stats.team.home.possession));
+});
+
+test('possession is the home share rounded once and the away share the rest: never 101%', () => {
+  assert.deepEqual(possessionShares(42.5), { home: 43, away: 57 });
+  assert.deepEqual(possessionShares(57.5), { home: 58, away: 42 });
+  assert.deepEqual(possessionShares(50), { home: 50, away: 50 });
+  for (let seed = 1; seed <= 6; seed++) {
+    const m = played(seed),
+      share = SC.result(m).stats.team.home.possession,
+      bug = bugModel({ m, side: 'home', odds: { before: oddsOf(m, 'home'), now: oddsOf(m, 'home') } });
+    assert.deepEqual(bug.possession, possessionShares(share), 'the bug agrees with the engine’s result');
+  }
 });
 
 test('the squad: the eleven in its slots and the bench, with the legs each has left; a pick rates the bench for his slot', () => {

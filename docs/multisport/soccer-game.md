@@ -72,6 +72,10 @@ the panels. On a phone, one column in that order. Soccer never stops to ask: the
 
 - **The bug** stays with the event being drawn: its minute, and the score, the cards, shots and xG told so far
   (`model.js tallyOf` reads the events, never the match's running stats, so nothing runs ahead of the pitch). The
+  engine plays an event before the pitch draws it (and Next chance and Key moments play the quiet events before it
+  too), so the page takes the engine's running figures before each step (`model.js figuresOf`: the box score's stats
+  and the momentum series) and shows those until the event is told: the bug's possession, the Stats panel and the
+  momentum chart (its goal marks too, read from the events told) never show a shot or a goal before the pitch does. The
   chances are the engine's `outcome(m)` as the coach's side sees it: a win, a draw and a defeat (no draw in a playoff),
   from before the event until it resolves. Overtime is marked golden; during a shootout the row under the scores is
   the kicks so far, a mark a kick.
