@@ -12,7 +12,7 @@ is still `index.html`. In the app: the title's Sport switch, Soccer, a new seaso
 | File | What |
 | --- | --- |
 | `season.js`, `saveCheck.js`, `report.js` | the season's adapters and spec; the validator's look inside a match; the shot map and xG timeline (pure) |
-| `ui/game.js` | the app's wiring: `game` is the registry's `pages.game`; also exports `resultsReport`, `resultsHtml` |
+| `ui/game.js` | the app's wiring: `game` is the registry's `pages.game` (its controller is made on the first soccer Game day); also exports `resultsReport`, `resultsHtml` |
 | `ui/live.js` | the page: `createSoccerGame(host)` plays `s.match.m` through the field view (the only DOM here) |
 | `ui/model.js` | the score bug, the play-by-play, "Why that shot?", momentum, the squad with its legs, the kicks (pure) |
 | `ui/highlights.js` | key moments by tension, and what "Next chance" stops at (pure) |
@@ -25,7 +25,9 @@ is still `index.html`. In the app: the title's Sport switch, Soccer, a new seaso
 | `src/ui/css/soccergame*.css`, `soccerresult.css` | what soccer adds to football's plates, chips, bug and panels (laptop in `.full.css`, phone in `.compact.css`) |
 
 Tests: `node --test tests/soccerSeason.test.js tests/soccerField.test.js tests/soccerGame.*.test.js` and
-`npm run e2e:screens -- "--only=soccerGame"` (the page in Chrome on the preview: `scripts/e2e/soccerGame.mjs`).
+`npm run e2e:screens -- "--only=soccerGame|soccerSeason"` (the page in Chrome on the preview:
+`scripts/e2e/soccerGame.mjs`; a soccer season in the real app: `scripts/e2e/soccerSeason.mjs`). The page opens only a
+soccer match (`m.sport`), and its match clock (`live.js` tick) runs only while one is on the page.
 
 ## The season (`season.js`)
 

@@ -25,7 +25,7 @@ const number = (value, digits = 0) =>
 const season = () => sportById('soccer').match;
 const kangs = s => season().team?.(s) ?? { name: t('game.kangs') };
 
-const page = createSoccerGame({
+const host = {
   state: () => state,
   save,
   render,
@@ -45,7 +45,18 @@ const page = createSoccerGame({
   plan: planOf,
   setPlan: setPlanOf,
   eleven: elevenOf,
-});
+};
+// The page's controller is made when Game day is first drawn in a soccer season, so a session of another sport
+// carries none of its listeners. Made inside the shell's render, its watch on #app sees the page it is about to draw.
+let controller = null;
+const page = () => (controller ??= createSoccerGame(host));
 
 /** Soccer's Game day page (the registry's `pages.game`). */
-export const game = () => page.page();
+export const game = () => page().page();
+/** The match on the page and its field view (null before Game day is first drawn), for the browser checks
+ *  (scripts/e2e/soccerSeason.mjs). */
+export const soccerGame = {
+  get live() {
+    return controller?.live ?? null;
+  },
+};

@@ -57,6 +57,7 @@ const PRE_GAME = ['kickoff', 'plan', 'results-close']; // the buttons that work 
 /** A soccer game-day page on `host`. */
 export function createSoccerGame(host) {
   let live = null; // the match being played: see open()
+  let timer = 0; // the watched match's clock (tick), running only while a match is on the page
   let speed = SPEEDS[0]; // the speed last chosen: kept from one match to the next, and when a save is opened again
   const doc = typeof document === 'undefined' ? null : document;
   const $ = selector => host.root().querySelector(selector);
@@ -95,13 +96,19 @@ export function createSoccerGame(host) {
   function close() {
     live?.view?.destroy();
     live = null;
+    clearInterval(timer);
+    timer = 0;
   }
-  // The match the page is on: the save's, or the one just finished for as long as its result is on screen.
+  // The match the page is on: the save's, or the one just finished for as long as its result is on screen. A save of
+  // another sport (a football game in progress, after a switch of sport in the same session) has none for this page.
   function current() {
     const match = host.state()?.match;
     if (live && ((live.closing && host.dialog.el.open) || live.m === match?.m)) return live;
     close();
-    if (match?.m) live = open(match);
+    if (match?.m?.sport === SC.SPORT) {
+      live = open(match);
+      if (doc) timer = setInterval(tick, TICK_MS);
+    }
     return live;
   }
   const context = () => ({
@@ -610,12 +617,10 @@ export function createSoccerGame(host) {
     run();
   }
 
-  let timer = 0,
-    watcher = null;
+  let watcher = null;
   if (doc) {
     doc.addEventListener('click', onClick);
     doc.addEventListener('keydown', onKey);
-    timer = setInterval(tick, TICK_MS);
     watcher = new MutationObserver(mount);
     watcher.observe(host.root(), { childList: true });
   }
@@ -631,7 +636,6 @@ export function createSoccerGame(host) {
         doc.removeEventListener('click', onClick);
         doc.removeEventListener('keydown', onKey);
       }
-      clearInterval(timer);
       watcher?.disconnect();
       close();
     },
