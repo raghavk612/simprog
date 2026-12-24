@@ -4019,7 +4019,7 @@ export default {
         },
         head: {
           1: '{{keeper}} detiene el cabezazo de {{name}}.',
-          2: '{{name}} remata de cabeza, pero {{keeper}} lo evita.',
+          2: '{{name}} remata de cabeza, pero {{keeper}} evita el gol.',
         },
         cornerHead: {
           1: '{{keeper}} desvía a córner el cabezazo de {{name}}.',
@@ -4499,7 +4499,7 @@ export default {
         },
         continue: 'Continuar',
         xgNote:
-          'El xG suma lo buenas que fueron las ocasiones de cada equipo: un tiro que entra una de cada cuatro veces suma {{xg}}.',
+          'El xG suma la calidad de las ocasiones de cada equipo: un tiro que entra una de cada cuatro veces suma {{xg}}.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
@@ -4844,7 +4844,7 @@ export default {
       cleanSheets: 'Porterías a cero',
     },
     prep: {
-      note: 'En fútbol una sesión no tiene minijuego: se realiza según lo previsto, con los efectos de su tarjeta.',
+      note: 'En fútbol una sesión no tiene minijuego: se realiza según lo previsto, con los efectos de su carta.',
       shooting: {
         name: 'Jugadas de ataque',
         desc: 'Ensaya las jugadas que acaban en tiro. Mejora la habilidad pero cuesta energía.',
@@ -4890,7 +4890,7 @@ export default {
       goalDraw:
         'Un partido de liga que acaba igualado es un empate: da un punto en la tabla, pero no cuenta entre las victorias que te clasifican.',
       weekNote:
-        'Pon una sesión en cada día de la semana y luego empieza la semana. Cada tarjeta muestra lo que hace su sesión, y cada una se usa una vez por semana. Entrenar mejora la habilidad pero gasta energía, Recuperación la devuelve y Sala de estudio protege las notas.',
+        'Pon una sesión en cada día de la semana y luego empieza la semana. Cada carta muestra lo que hace su sesión, y cada una se usa una vez por semana. Entrenar mejora la habilidad pero gasta energía, Recuperación la devuelve y Sala de estudio protege las notas.',
       weekCosts:
         'Los partidos también cuestan fichas: {{upkeep}} por el asistente y {{travel}} por cada viaje. Pruebas, cuerpo técnico, mejoras y equipamiento están en la Tienda en todo momento.',
       squadLead: 'Salen de inicio los mejores que pueden jugar en cada puesto de tu formación.',
@@ -4899,11 +4899,11 @@ export default {
         '«{{button}}», en la Plantilla, vuelve a elegir el once tras una lesión o una semana de entrenamiento. La formación la eliges tú, en el Día de partido.',
       squadForfeit:
         'Si pueden jugar menos de {{need}} jugadores, el partido se pierde por incomparecencia: una derrota, registrada 0–{{goals}}. El control de notas en Resumen y Preparación te avisa con semanas de antelación; Sala de estudio y Recuperación devuelven jugadores.',
-      matchLead: 'Prepara el plan, saca de centro y dirige desde la banda.',
+      matchLead: 'Prepara el plan, haz el saque inicial y dirige desde la banda.',
       matchMinutes: 'minutos por partido',
       matchGolden: 'minutos de gol de oro en una eliminatoria igualada',
       matchSubs:
-        'Para hacer un cambio, abre Banquillo, pulsa a un jugador del campo y después al que entra. Se hace en la siguiente interrupción.',
+        'Para hacer un cambio, abre Banquillo, pulsa el jugador del campo que sale y después el que entra. Se hace en la siguiente interrupción.',
       matchCards:
         'La tarjeta amarilla es una amonestación. Una segunda amarilla, o una roja, expulsa al jugador, y su equipo sigue sin él.',
       figuresLead: 'Qué significan los números y las abreviaturas.',
@@ -4937,7 +4937,7 @@ export default {
       ST: 'Delantero',
     },
     gear: {
-      courtshoes: 'Botas para césped firme',
+      courtshoes: 'Botas para terreno firme',
       speedshoes: 'Botas ligeras',
       shootingsleeve: 'Guantes con agarre',
     },
@@ -4958,7 +4958,7 @@ export default {
       },
     },
     log: {
-      scout: 'Vídeo estudiado: la fuerza del rival baja en el próximo partido.',
+      scout: 'Video estudiado: la fuerza del rival baja en el próximo partido.',
     },
     ticker: {
       drew: 'Empatado {{h}}–{{a}}',

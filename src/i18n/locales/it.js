@@ -4079,10 +4079,10 @@ export default {
         },
         head: {
           1: '{{def}} respinge il colpo di testa di {{name}}.',
-          2: '{{name}} colpisce di testa, ma {{def}} si oppone.',
+          2: '{{name}} colpisce di testa, ma {{def}} fa muro.',
         },
         cornerHead: {
-          1: '{{def}} devia in angolo il colpo di testa di {{name}}.',
+          1: '{{def}} respinge in angolo il colpo di testa di {{name}}.',
           2: 'Il colpo di testa di {{name}} è deviato fuori da {{def}}. Angolo.',
         },
       },
@@ -4861,7 +4861,7 @@ export default {
       cleanSheets: 'Porta inviolata',
     },
     prep: {
-      note: 'Nel calcio una sessione non ha un minigioco: si svolge come previsto, con gli effetti sulla sua carta.',
+      note: 'Nel calcio una sessione non ha un minigioco: si svolge come previsto, con gli effetti indicati sulla sua carta.',
       shooting: {
         name: 'Schemi d’attacco',
         desc: 'Prova le azioni che finiscono con un tiro. Fa crescere l’abilità ma costa energia.',
@@ -4905,18 +4905,18 @@ export default {
     help: {
       figures: 'Numeri',
       goalDraw:
-        'Una gara di campionato che finisce pari è un pareggio: un punto in classifica, ma non una delle vittorie che qualificano.',
+        'Una partita di lega che finisce pari è un pareggio: un punto in classifica, ma non una delle vittorie che qualificano.',
       weekNote:
         'Metti una sessione in ogni giorno della settimana, poi avvia la settimana. Ogni carta mostra che cosa fa la sua sessione, usabile una volta a settimana. L’allenamento aumenta l’abilità ma costa energia, Recupero la restituisce e Sala studio protegge i voti.',
       weekCosts:
         'Anche le partite costano gettoni: {{upkeep}} per il vice e {{travel}} per ogni trasferta. Provini, staff, potenziamenti ed equipaggiamento sono nel Negozio in ogni momento.',
-      squadLead: 'Partono i migliori che possono giocare in ogni posto del tuo modulo.',
+      squadLead: 'Partono i migliori che possono giocare in ogni posizione del tuo modulo.',
       squadNeed: 'devono poter giocare',
       squadPick:
         '«{{button}}», nella Rosa, sceglie di nuovo l’undici dopo un infortunio o una settimana di allenamento. Il modulo lo scegli tu, nel Giorno della partita.',
       squadForfeit:
         'Se possono giocare meno di {{need}} giocatori, la partita è persa a tavolino: una sconfitta, registrata 0–{{goals}}. Il controllo voti in Panoramica e Preparazione ti avvisa con settimane di anticipo; Sala studio e Recupero riportano i giocatori.',
-      matchLead: 'Prepara il piano, dai il calcio d’inizio, poi guida dalla linea laterale.',
+      matchLead: 'Prepara il piano partita, dai il calcio d’inizio, poi guida la squadra dalla panchina.',
       matchMinutes: 'minuti a partita',
       matchGolden: 'minuti di golden goal se una gara a eliminazione è in parità',
       matchSubs:
@@ -4929,7 +4929,7 @@ export default {
       matchPlan:
         'Modulo, pressing, linea difensiva, ritmo di gioco e ampiezza si possono cambiare in ogni momento della partita.',
       matchLevel:
-        'Una gara di campionato che finisce pari è un pareggio. Una gara a eliminazione continua: supplementari con golden goal, poi calci di rigore.',
+        'Una partita di lega che finisce pari è un pareggio. Una gara a eliminazione continua: supplementari con golden goal, poi calci di rigore.',
     },
     table: {
       draw: 'Pareggio',
@@ -4971,7 +4971,7 @@ export default {
         title: 'Frustrato per i tiri',
         text: '{{name}} sente che il pallone non gli arriva mai dove può tirare.',
         o: {
-          plays: 'Costruire gli attacchi intorno a lui',
+          plays: 'Costruisci gli attacchi intorno a lui',
         },
       },
     },
