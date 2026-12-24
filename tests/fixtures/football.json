@@ -1,6 +1,6 @@
 {
   "season": "2026\u201327",
-  "checkedAt": "2026-12-24T06:12:43.967802+00:00",
+  "checkedAt": "2026-12-24T06:17:08.135047+00:00",
   "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=1",
   "levels": {
     "varsity": {
@@ -411,5 +411,5 @@
       }
     }
   },
-  "notes": "Dated public snapshot of the Lake Washington football Varsity, Junior Varsity and C-Team 2026\u201327 schedules from KingCo Athletics (WPA Network, sport_id=1). Games without a published final score keep points/against as null. No real player names: rosters are empty and the game generates fictional players. An opponent with schoolId null has no KingCo team page. refPointsPerGame is this team's own average points per game over the played games. All simulated statistics are fictional."
+  "notes": "Dated public snapshot of the Lake Washington football Varsity, Junior Varsity and C-Team 2026\u201327 schedules from KingCo Athletics (WPA Network, sport_id=1). Games without a published final score keep points/against as null. Published without a score: C-Team: 9/16/2026 Wenatchee. No real player names: rosters are empty and the game generates fictional players. An opponent with schoolId null has no KingCo team page. refPointsPerGame is this team's own average points per game over the played games. All simulated statistics are fictional."
 }

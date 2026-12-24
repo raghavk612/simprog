@@ -10,7 +10,7 @@ the game generates fictional players. Opponents are keyed by school name with re
 * soccer: season 2025-26 (spring 2026, the most recent complete season; spring 2027 is not posted yet).
 * refPointsPerGame is the mean of this team's own scores over the played games (points / goals).
 * A duplicated date+opponent row where one copy has no score is dropped in favour of the played copy.
-* On any network failure the existing files are kept and the script exits with status 1.
+* On any network failure nothing is written (both datasets are built before either file is saved) and the script exits with status 1.
 
 Usage:
   python3 scripts/refresh-sport-data.py                   # both sports
@@ -66,9 +66,12 @@ def level_for(key, sport):
 def build(sport):
     levels = {k: level_for(k, sport) for k in rd.LEVELS}
     season = f"{sport['year'][:4]}–{sport['year'][-2:]}"
+    unscored = '; '.join(f"{v['label']}: " + ', '.join(f"{g['date']} {g['opponent']}" for g in v['games'] if g['points'] is None)
+                         for v in levels.values() if any(g['points'] is None for g in v['games']))
+    unscored_note = f' Published without a score: {unscored}.' if unscored else ''
     return dict(season=season, checkedAt=datetime.datetime.now(datetime.timezone.utc).isoformat(),
                 source=f"https://www.kingcoathletics.com/team/?schoolid={rd.SCHOOL_ID}&sportid={sport['sport_id']}", levels=levels,
-                notes=f"Dated public snapshot of the Lake Washington {sport['name']} Varsity, Junior Varsity and C-Team {season} schedules from KingCo Athletics (WPA Network, sport_id={sport['sport_id']}). Games without a published final score keep points/against as null. No real player names: rosters are empty and the game generates fictional players. An opponent with schoolId null has no KingCo team page. refPointsPerGame is this team's own average {sport['unit']} per game over the played games. All simulated statistics are fictional.")
+                notes=f"Dated public snapshot of the Lake Washington {sport['name']} Varsity, Junior Varsity and C-Team {season} schedules from KingCo Athletics (WPA Network, sport_id={sport['sport_id']}). Games without a published final score keep points/against as null.{unscored_note} No real player names: rosters are empty and the game generates fictional players. An opponent with schoolId null has no KingCo team page. refPointsPerGame is this team's own average {sport['unit']} per game over the played games. All simulated statistics are fictional.")
 
 
 if __name__ == '__main__':
@@ -76,10 +79,11 @@ if __name__ == '__main__':
     ap.add_argument('--sport', choices=sorted(SPORTS), help='refresh one sport (default: both)')
     args = ap.parse_args()
     root = HERE.parent
-    for name in ([args.sport] if args.sport else sorted(SPORTS)):
-        try:
-            data = build(SPORTS[name])
-        except rd.RefreshSkipped as e:
-            sys.exit(f"refresh skipped: {e}. {SPORTS[name]['out']} is unchanged.")
+    names = [args.sport] if args.sport else sorted(SPORTS)
+    try:
+        built = {name: build(SPORTS[name]) for name in names}  # build everything first, write only if all succeed
+    except rd.RefreshSkipped as e:
+        sys.exit(f"refresh skipped: {e}. No file was changed.")
+    for name, data in built.items():
         (root / SPORTS[name]['out']).write_text(json.dumps(data, indent=2) + '\n')
         print(f"Saved {name} {data['season']}: " + ', '.join(f"{v['label']} {len(v['games'])} games" for v in data['levels'].values()))

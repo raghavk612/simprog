@@ -1,6 +1,6 @@
 {
   "season": "2025\u201326",
-  "checkedAt": "2026-12-24T06:12:46.086853+00:00",
+  "checkedAt": "2026-12-24T06:17:10.373730+00:00",
   "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=9",
   "levels": {
     "varsity": {
@@ -766,5 +766,5 @@
       }
     }
   },
-  "notes": "Dated public snapshot of the Lake Washington boys soccer Varsity, Junior Varsity and C-Team 2025\u201326 schedules from KingCo Athletics (WPA Network, sport_id=9). Games without a published final score keep points/against as null. No real player names: rosters are empty and the game generates fictional players. An opponent with schoolId null has no KingCo team page. refPointsPerGame is this team's own average goals per game over the played games. All simulated statistics are fictional."
+  "notes": "Dated public snapshot of the Lake Washington boys soccer Varsity, Junior Varsity and C-Team 2025\u201326 schedules from KingCo Athletics (WPA Network, sport_id=9). Games without a published final score keep points/against as null. Published without a score: Varsity: 3/14/2026 Interlake; Junior Varsity: 3/14/2026 Interlake, 4/14/2026 Woodinville. No real player names: rosters are empty and the game generates fictional players. An opponent with schoolId null has no KingCo team page. refPointsPerGame is this team's own average goals per game over the played games. All simulated statistics are fictional."
 }
