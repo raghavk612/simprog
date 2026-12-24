@@ -119,7 +119,7 @@ change the import in `src/sports/pages.js`, register its actions there, and dele
 
 Write new keys to a JSON file in `scripts/i18n-set.mjs` format with all seven languages, apply it with
 `node scripts/i18n-set.mjs <file>`, then `npm run format`. The layer's are in `src/sports/season.strings.json`:
-`log.kickoff`, `log.resultTie`, `sportSeason.round.*`, `sportSeason.game.*`. The log lines a sport writes reuse
+`log.kickoff`, `log.resultTie`, `sportSeason.round.*`, `sportSeason.game.*`, `demo.basketballOnly`. The log lines a sport writes reuse
 basketball's keys (`result`, `budget`, `forfeit`, `injury`, `pressSkip`). Errors a coach can meet reuse basketball's
 messages, which `en.errors` already translates.
 
@@ -138,6 +138,7 @@ page to the Journal's report card, and reloaded. The guards and hooks that exist
 | `engine.js` `autoLineup` | returns for another sport | the start form and "Pick my best five" would set five `starter` flags |
 | `ui/screens/landing.js` | the start form and the title preview call the current sport's `createGame` | (basketball's is `engine.js` `createGame`, as before) |
 | `ui/actions.js` `runAction` | falls back to the current sport's `actions` | a sport's page needs buttons |
+| `ui/demo.js` `enterDemo` | refuses (a toast, `demo.basketballOnly`) when the current sport is not basketball, before anything changes; a demo season that fails to build is left again (`leaveDemo`) | the demo season is basketball's: with football's data `demoSeason` threw after the save key had become the demo's, so the football season was saved under `kangs-demo-season-v1` |
 | `narrative.js` `reasonText` | a forfeit's `need` is the record's own when it has one (basketball's has none: `MIN_PLAYERS`) | the results dialog and the Journal said a football team needs 5 to start |
 | `league.js` `leagueHistory` | a `tied` result (only another sport's) is a game in `t` for both schools and `null` in their games | the Standings' last-five strip and place arrows replay a season with draws; the strip still draws `null` as a loss until T5 |
 
@@ -155,8 +156,10 @@ What the shared pages still get wrong with a football save (they draw, with bask
   playoff row, its name's standing); the rating used is `matchRating(s)` (`src/sports/season.js`), which rates a
   playoff row by its `standing`. `shortRoster` and the grade watch count to five, football
   forfeits under eleven (`shortRoster(s, spec)`).
-- **Skill tree, Gear, Jerseys, lessons, the judge demo**: basketball's. Gear's skill, energy and morale bonuses do
+- **Skill tree, Gear, Jerseys, lessons**: basketball's. Gear's skill, energy and morale bonuses do
   reach the football field (`kangsTeam`); the skill tree's moves do nothing. `closeWeek` still unlocks jerseys.
+- **The judge demo**: basketball's only. The title's Judge demo plate still shows for football (hiding it needs the
+  frozen `.tt-menu`, T5); pressing it says the demo is a basketball season and changes nothing.
 - **The results dialog, the press room, the inbox** after a football game are not opened by the placeholder page; the
   press room left pending costs 10 fans at the next kickoff, as in basketball.
 - **Journal's report card**: works (`seasonReport`), with basketball's award names.

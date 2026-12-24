@@ -68,6 +68,11 @@ function freshSeason() {
 }
 export function enterDemo() {
   if (demo) return;
+  // the demo season is basketball's (engine.js demoSeason): another sport's title says so and changes nothing
+  if (currentSport() !== 'basketball') {
+    notify(t('demo.basketballOnly'), { type: 'info', title: t('demo.jumpedTitle') });
+    return;
+  }
   realState = state;
   setSaveKey(DEMOKEY);
   const a = getA11y();
@@ -78,7 +83,12 @@ export function enterDemo() {
     a11yBefore: { highContrast: a.highContrast, textScale: a.textScale },
   };
   stopLessons();
-  freshSeason();
+  try {
+    freshSeason();
+  } catch (err) {
+    leaveDemo(); // no demo season: the save key and the season are the player's again
+    throw err;
+  }
   startTicker();
   go(CHAPTERS[0].view);
   notify(t('demo.entered', { w: state.wins, l: state.losses }), {

@@ -2003,6 +2003,7 @@ export default {
     contrast: 'Contrasto elevato',
     bigText: 'Testo più grande',
     clockIdle: 'premi per iniziare',
+    basketballOnly: 'La demo per i giudici è una stagione di basket: passa al basket per aprirla.',
   },
   report: {
     kicker: 'Pagella della stagione',

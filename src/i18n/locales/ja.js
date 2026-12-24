@@ -1955,6 +1955,8 @@ export default {
     contrast: 'ハイコントラスト',
     bigText: '大きな文字',
     clockIdle: '押して開始',
+    basketballOnly:
+      '審査員向けデモはバスケットボールのシーズンです。開くには競技をバスケットボールに切り替えてください。',
   },
   report: {
     kicker: 'シーズン通知表',

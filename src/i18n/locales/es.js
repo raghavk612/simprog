@@ -1990,6 +1990,8 @@ export default {
     contrast: 'Alto contraste',
     bigText: 'Texto más grande',
     clockIdle: 'pulsa para empezar',
+    basketballOnly:
+      'La demo para jueces es una temporada de baloncesto: cambia el deporte a baloncesto para abrirla.',
   },
   report: {
     kicker: 'Boletín de la temporada',

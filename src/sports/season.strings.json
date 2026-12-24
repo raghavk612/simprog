@@ -18,7 +18,8 @@
     "sportSeason.game.final": "Final: {{team}} {{us}}, {{opp}} {{them}}",
     "sportSeason.game.forfeited": "Forfeit against {{opp}}: too few players could play.",
     "sportSeason.game.over": "The season is over.",
-    "sportSeason.game.record": "Record {{wins}}–{{losses}}"
+    "sportSeason.game.record": "Record {{wins}}–{{losses}}",
+    "demo.basketballOnly": "The judge demo is a basketball season: switch the sport to basketball to open it."
   },
   "es": {
     "log.kickoff": "Saque inicial contra {{opp}}.",
@@ -39,7 +40,8 @@
     "sportSeason.game.final": "Final: {{team}} {{us}}, {{opp}} {{them}}",
     "sportSeason.game.forfeited": "Incomparecencia contra {{opp}}: no había suficientes jugadores disponibles.",
     "sportSeason.game.over": "La temporada ha terminado.",
-    "sportSeason.game.record": "Balance {{wins}}–{{losses}}"
+    "sportSeason.game.record": "Balance {{wins}}–{{losses}}",
+    "demo.basketballOnly": "La demo para jueces es una temporada de baloncesto: cambia el deporte a baloncesto para abrirla."
   },
   "zh": {
     "log.kickoff": "与 {{opp}} 的比赛开球。",
@@ -60,7 +62,8 @@
     "sportSeason.game.final": "终场：{{team}} {{us}}，{{opp}} {{them}}",
     "sportSeason.game.forfeited": "对阵 {{opp}} 弃权：可上场的球员不足。",
     "sportSeason.game.over": "赛季已结束。",
-    "sportSeason.game.record": "战绩 {{wins}}–{{losses}}"
+    "sportSeason.game.record": "战绩 {{wins}}–{{losses}}",
+    "demo.basketballOnly": "评委演示是一个篮球赛季：请把运动切换为篮球后再打开。"
   },
   "fr": {
     "log.kickoff": "Coup d’envoi contre {{opp}}.",
@@ -81,7 +84,8 @@
     "sportSeason.game.final": "Score final : {{team}} {{us}}, {{opp}} {{them}}",
     "sportSeason.game.forfeited": "Forfait contre {{opp}} : trop peu de joueurs pouvaient jouer.",
     "sportSeason.game.over": "La saison est terminée.",
-    "sportSeason.game.record": "Bilan {{wins}}–{{losses}}"
+    "sportSeason.game.record": "Bilan {{wins}}–{{losses}}",
+    "demo.basketballOnly": "La démo pour les juges est une saison de basket-ball : passez au basket-ball pour l’ouvrir."
   },
   "ja": {
     "log.kickoff": "{{opp}} 戦のキックオフ。",
@@ -102,7 +106,8 @@
     "sportSeason.game.final": "最終スコア：{{team}} {{us}}、{{opp}} {{them}}",
     "sportSeason.game.forfeited": "{{opp}} 戦は没収試合：出場できる選手が足りませんでした。",
     "sportSeason.game.over": "シーズンは終了しました。",
-    "sportSeason.game.record": "戦績 {{wins}}–{{losses}}"
+    "sportSeason.game.record": "戦績 {{wins}}–{{losses}}",
+    "demo.basketballOnly": "審査員向けデモはバスケットボールのシーズンです。開くには競技をバスケットボールに切り替えてください。"
   },
   "it": {
     "log.kickoff": "Calcio d’inizio contro {{opp}}.",
@@ -123,7 +128,8 @@
     "sportSeason.game.final": "Finale: {{team}} {{us}}, {{opp}} {{them}}",
     "sportSeason.game.forfeited": "Forfait contro {{opp}}: troppo pochi giocatori potevano giocare.",
     "sportSeason.game.over": "La stagione è finita.",
-    "sportSeason.game.record": "Bilancio {{wins}}–{{losses}}"
+    "sportSeason.game.record": "Bilancio {{wins}}–{{losses}}",
+    "demo.basketballOnly": "La demo per i giudici è una stagione di basket: passa al basket per aprirla."
   },
   "hi": {
     "log.kickoff": "{{opp}} के विरुद्ध किकऑफ़।",
@@ -144,6 +150,7 @@
     "sportSeason.game.final": "अंतिम स्कोर: {{team}} {{us}}, {{opp}} {{them}}",
     "sportSeason.game.forfeited": "{{opp}} के विरुद्ध मैच छोड़ा: खेलने योग्य खिलाड़ी बहुत कम थे।",
     "sportSeason.game.over": "सीज़न समाप्त हो गया है।",
-    "sportSeason.game.record": "रिकॉर्ड {{wins}}–{{losses}}"
+    "sportSeason.game.record": "रिकॉर्ड {{wins}}–{{losses}}",
+    "demo.basketballOnly": "निर्णायक डेमो बास्केटबॉल का सीज़न है: इसे खोलने के लिए खेल को बास्केटबॉल पर बदलें।"
   }
 }

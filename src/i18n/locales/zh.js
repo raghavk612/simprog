@@ -1827,6 +1827,7 @@ export default {
     contrast: '高对比度',
     bigText: '大号文字',
     clockIdle: '按下开始',
+    basketballOnly: '评委演示是一个篮球赛季：请把运动切换为篮球后再打开。',
   },
   report: {
     kicker: '赛季成绩单',

@@ -2025,6 +2025,8 @@ export default {
     contrast: 'Contraste élevé',
     bigText: 'Texte plus grand',
     clockIdle: 'appuyez pour lancer',
+    basketballOnly:
+      'La démo pour les juges est une saison de basket-ball : passez au basket-ball pour l’ouvrir.',
   },
   report: {
     kicker: 'Bulletin de la saison',

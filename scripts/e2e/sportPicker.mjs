@@ -246,6 +246,53 @@ export const scenarios = [
     },
   },
   {
+    name: 'sportPicker: the judge demo on the football title says it is basketball’s and changes nothing',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: async (page, h) => {
+      h.check(await openPicker(page), 'the dialog opens');
+      await pressCard(page, 'football');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 8000 });
+      h.check(/football/i.test(await tag(page)), `the title names football (${await tag(page)})`);
+      const keys = () => page.evaluate(() => Object.keys(localStorage).sort().join());
+      const before = await keys();
+      await page.click('#app [data-action="demo-start"]');
+      const said = await page
+        .waitForFunction(() => document.querySelector('#toast .toast-card')?.textContent, null, {
+          timeout: 4000,
+        })
+        .then(r => r.jsonValue())
+        .catch(() => '');
+      h.check(
+        /basketball/i.test(said),
+        `a toast says the demo is basketball’s (${said.replace(/\s+/g, ' ')})`,
+      );
+      h.check(!/can.t do that/i.test(said), 'and it is no error');
+      h.check(
+        await page.evaluate(
+          () => document.body.dataset.view === 'landing' && !document.querySelector('.demo-guide'),
+        ),
+        'the title stays, with no demo guide',
+      );
+      h.check((await keys()) === before, `nothing is written (${await keys()})`);
+      h.check(/football/i.test(await tag(page)), 'and football is still the sport');
+      // a football season started now is saved under its own key, not the demo's
+      await page.click('#app .tt-menu [data-action="new-season-form"]');
+      await page.fill('#app #coach', 'After the demo');
+      await page.click('#app #start-form button[type="submit"]');
+      await page.waitForFunction(() => document.body.dataset.view !== 'landing', null, { timeout: 8000 });
+      const saved = await page.evaluate(() => ({
+        football: JSON.parse(localStorage.getItem('kangs-football-season-v1') ?? 'null')?.coach ?? null,
+        demo: localStorage.getItem('kangs-demo-season-v1') !== null,
+      }));
+      h.check(
+        saved.football === 'After the demo' && !saved.demo,
+        `the new season is saved as football’s (${JSON.stringify(saved)})`,
+      );
+    },
+  },
+  {
     name: 'sportPicker: on a phone the switch and the cards are a thumb’s size, the cards stack and a tap works',
     viewport: PHONE,
     at: 'title',
