@@ -378,6 +378,43 @@ export const scenarios = [
     },
   },
   {
+    name: 'footballGame: a play keeps the open panel where it was read: its scroll and the focus on it',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, STRONG);
+      await page.click('[data-fb="kickoff"]');
+      await page.waitForSelector('#fbg-field .f2d-canvas');
+      await page.click('[data-fb="speed"][data-speed="4"]');
+      for (let i = 0; i < 6; i++) {
+        if (await kindAsked(page)) await page.click('.fbg-opt-staff, .fbg-opt.current');
+        else await page.keyboard.press('n');
+        await atRest(page);
+      }
+      await page.click('[data-fb="tab"][data-tab="box"]');
+      const before = await page.evaluate(() => {
+        const panel = document.querySelector('#fbg-panel');
+        panel.scrollTop = 120;
+        panel.focus();
+        return { scroll: panel.scrollTop, room: panel.scrollHeight - panel.clientHeight };
+      });
+      h.check(before.room > 120 && before.scroll === 120, `the box score scrolls (${before.room} px more)`);
+      if (await kindAsked(page)) await page.click('.fbg-opt-staff, .fbg-opt.current');
+      await page.focus('#fbg-panel');
+      const n = await page.evaluate(() => window.__football.game.live.m.events.length);
+      await page.keyboard.press('n');
+      await atRest(page);
+      const after = await page.evaluate(() => ({
+        played: window.__football.game.live.m.events.length,
+        scroll: document.querySelector('#fbg-panel').scrollTop,
+        focus: document.activeElement?.id ?? document.activeElement?.tagName,
+      }));
+      h.check(after.played > n, `a play was played (${n} to ${after.played})`);
+      h.check(after.scroll === 120, `the panel kept its place (${after.scroll})`);
+      h.check(after.focus === 'fbg-panel', `the focus stayed on the panel (${after.focus})`);
+      h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  },
+  {
     name: 'footballGame: a call answered stays answered when the save is opened again',
     viewport: LAPTOP,
     run: async (page, h) => {

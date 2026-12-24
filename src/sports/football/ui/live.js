@@ -207,7 +207,22 @@ export function createFootballGame(host) {
   }
   const paintBug = () => repaint('fbg-bug', bugPart());
   const paintLast = () => repaint('fbg-last', lastPart());
-  const paintPanels = () => repaint('fbg-panels', panelsPart());
+  // The open panel's body is replaced inside it, and only when it changed: the panel keeps its scroll and the focus on
+  // it, so the box score or older plays can be read while the game plays on. Its tabs are repainted by openTab.
+  const paintedBody = new WeakMap();
+  function paintPanels() {
+    const panel = $('#fbg-panel');
+    if (!panel) return;
+    const body = panelBody();
+    if (paintedBody.get(panel) === body) return;
+    const active = doc.activeElement,
+      held = active !== panel && panel.contains(active) ? focusKey(active) : null,
+      top = panel.scrollTop;
+    panel.innerHTML = body;
+    paintedBody.set(panel, body);
+    panel.scrollTop = top;
+    if (held) $(held)?.focus({ preventScroll: true });
+  }
   // The rail starts with what the coach does next: the decision while one is asked, else the transport.
   function orderRail() {
     const first = $(live.decision ? '#fbg-calls' : '#fbg-transport');
@@ -489,7 +504,7 @@ export function createFootballGame(host) {
     if (!TABS.includes(tab)) return;
     live.tab = tab;
     live.whyN = n;
-    paintPanels();
+    repaint('fbg-panels', panelsPart());
   }
 
   /* ---- before and after ---- */
