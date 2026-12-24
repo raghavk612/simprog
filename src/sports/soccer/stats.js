@@ -148,7 +148,11 @@ function winnerOf(m) {
   return home === away ? null : home > away ? 'home' : 'away';
 }
 
-/* A player's mark out of ten: six for an ordinary match, moved by what he did. */
+/* A player's mark out of ten: six for an ordinary match, moved by what he did. What is ordinary depends on where
+   he plays (a central midfielder moves the ball up the pitch all match, a centre-back hardly ever), so `par` is
+   what a player of each position adds up to over a full match between equal teams (measured over 3,000 matches
+   at ratings 62, 70 and 78: without it midfielders averaged 7.8, defenders 6.7 and the best mark of a match was a
+   centre-back's once in 150). It is taken off in proportion to the minutes he played. */
 export const RATING = {
   base: 6,
   goals: 1.1,
@@ -168,6 +172,7 @@ export const RATING = {
   won: 0.3,
   lost: -0.3,
   cleanSheet: 0.5, // a keeper or defender who played half the match or more without conceding
+  par: { GK: 0.45, CB: 0.65, FB: 0.55, DM: 1.7, CM: 2, AM: 2, W: 1.4, ST: 1.9 },
 };
 const BACK = new Set(['GK', 'CB', 'FB']);
 function ratingOf(line, won, cleanSheet) {
@@ -177,6 +182,8 @@ function ratingOf(line, won, cleanSheet) {
   for (const key of ['blocks', 'saves', 'conceded', 'fouls', 'yellow', 'red'])
     rating += RATING[key] * (line[key] ?? 0);
   rating += RATING.onTarget * ((line.onTarget ?? 0) - (line.goals ?? 0));
+  rating -=
+    (RATING.par[line.pos] ?? 0) * Math.min(1, line.minutes / (RULES.periods * (RULES.periodSec / 60)));
   if (cleanSheet && BACK.has(line.pos) && line.minutes >= 40) rating += RATING.cleanSheet;
   return Math.round(clamp(rating, 1, 10) * 10) / 10;
 }

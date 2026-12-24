@@ -4017,6 +4017,14 @@ export default {
           1: '¡Parado! {{keeper}} detiene el penalti de {{name}}.',
           2: '{{keeper}} adivina el lado y le para el penalti a {{name}}.',
         },
+        head: {
+          1: '{{keeper}} detiene el cabezazo de {{name}}.',
+          2: '{{name}} remata de cabeza, pero {{keeper}} lo evita.',
+        },
+        cornerHead: {
+          1: '{{keeper}} desvía a córner el cabezazo de {{name}}.',
+          2: '{{name}} cabecea a puerta y {{keeper}} la manda a córner.',
+        },
       },
       miss: {
         shot: {
@@ -4049,6 +4057,14 @@ export default {
         corner: {
           1: '{{def}} bloquea el disparo de {{name}} y lo manda a córner.',
           2: 'El disparo de {{name}} sale desviado por {{def}}. Córner.',
+        },
+        head: {
+          1: '{{def}} bloquea el cabezazo de {{name}}.',
+          2: '{{name}} cabecea a puerta, pero {{def}} se interpone.',
+        },
+        cornerHead: {
+          1: '{{def}} bloquea el cabezazo de {{name}} y lo manda a córner.',
+          2: 'El cabezazo de {{name}} sale desviado por {{def}}. Córner.',
         },
       },
       tackle: {

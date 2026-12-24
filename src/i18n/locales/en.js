@@ -3794,6 +3794,14 @@ export default {
           1: 'Saved! {{keeper}} stops {{name}}’s penalty.',
           2: '{{keeper}} guesses right and keeps out {{name}}’s penalty.',
         },
+        head: {
+          1: '{{keeper}} saves {{name}}’s header.',
+          2: '{{name}} gets his head to it, but {{keeper}} keeps it out.',
+        },
+        cornerHead: {
+          1: '{{keeper}} tips {{name}}’s header behind. Corner.',
+          2: '{{name}} heads at goal and {{keeper}} turns it behind for a corner.',
+        },
       },
       miss: {
         shot: {
@@ -3826,6 +3834,14 @@ export default {
         corner: {
           1: '{{def}} blocks {{name}}’s shot behind for a corner.',
           2: '{{name}}’s shot is deflected out by {{def}}. Corner.',
+        },
+        head: {
+          1: '{{def}} blocks {{name}}’s header.',
+          2: '{{name}} heads at goal, but {{def}} gets in the way.',
+        },
+        cornerHead: {
+          1: '{{def}} blocks {{name}}’s header behind for a corner.',
+          2: '{{name}}’s header is deflected out by {{def}}. Corner.',
         },
       },
       tackle: {

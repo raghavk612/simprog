@@ -37,7 +37,7 @@ import { teamsOf, castOf } from './cast.js';
 import { PLAY, openPlay } from './attack.js';
 import { corner, freeKick, penalty } from './setpiece.js';
 import { startShootout, shootoutKick } from './shootout.js';
-import { substitute as coachSub, nextSub, makeSub, cautionChange, strengthOf } from './subs.js';
+import { substitute as coachSub, nextSub, makeSub, cautionChange, backForKicks, strengthOf } from './subs.js';
 import { aiPlan, aiChange } from './ai.js';
 import { say } from './text.js';
 import {
@@ -124,7 +124,8 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
   if (!Number.isInteger(seed)) throw new Error('soccer: createMatch needs an integer seed');
   const teams = { home: copyTeam(home, 'home'), away: copyTeam(away, 'away') },
     ids = [...teams.home.players, ...teams.away.players].map(p => p.id);
-  if (new Set(ids).size !== ids.length)
+  // an id is a key of the box score, where 7 and '7' are one key: unique as text
+  if (new Set(ids.map(String)).size !== ids.length)
     throw new Error('soccer: every player id must be unique across both teams');
   const m = {
     sport: SPORT,
@@ -202,7 +203,11 @@ export function setTactic(m, side, key) {
     tactics.tweaks = tweakList(
       state === 'on' ? [...tactics.tweaks, name] : tactics.tweaks.filter(k => k !== name),
     );
-  else tactics[group] = name;
+  else {
+    if (group === 'formation' && m.phase === 'shootout')
+      throw new Error('soccer: the shape cannot change during kicks from the mark');
+    tactics[group] = name;
+  }
   m.ai[side] = false;
   if (group === 'formation') reshape(m, side);
 }
@@ -336,6 +341,7 @@ function leave(m, side, index, slot) {
 function subEvent(m, sub) {
   const [on, off] = makeSub(m, sub),
     team = m.teams[sub.side].short;
+  if (sub.reshape) reshape(m, sub.side); // the reserve keeper is on: the ten outfield places are shared out again
   if (sub.back) {
     reshape(m, sub.side);
     return push(m, sub.side, 'sub', 'sub.back', { name: on.name, team }, { players: [on.id] });
@@ -380,6 +386,8 @@ function endPeriod(m) {
     restart();
     return e;
   }
+  const back = backForKicks(m);
+  if (back) return subEvent(m, back);
   startShootout(m, teamsOf(m)); // before the whistle: its win probability is the kicks' own
   const e = whistle('shootout');
   Object.assign(m.clock, { period: LAST + 1, sec: 0 });

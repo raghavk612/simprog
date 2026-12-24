@@ -6,13 +6,13 @@ import { zoneAt } from './grid.js';
 import { xg, shotGeometry } from './xg.js';
 import { edge } from './sectors.js';
 import { levels } from './players.js';
-import { WEIGHTS, pickSlot, playerAt, keeperOf, point } from './cast.js';
+import { WEIGHTS, pickSlot, pickRole, playerAt, keeperOf, point } from './cast.js';
 import { credit, creditTeam } from './stats.js';
 import { shoot } from './shot.js';
 import { openPlay } from './attack.js';
 
 /* `win`: how often the attacking team gets to a ball swung into the area first, and what a whole edge of its
-   central attack over the central defence adds; `header`: the share of those met with the head. What becomes of
+   central attack over the central defence adds; `header`: the share of those met with the head, and by whom (`target`). What becomes of
    the others (`else`), and how often a clearance goes behind for another corner. A free kick within `range`
    metres and worth a shot (`worth`) is struck at goal; one from past `deliverFrom` is swung in like a corner; any
    other is played short and the attack goes on. */
@@ -26,6 +26,13 @@ export const SET = {
   worth: 0.022,
   deliverFrom: 62,
   flight: 1.9,
+  /* Who a ball swung in falls to, by role: for a set piece the centre-backs come up with the strikers to head it
+     (in the professional game defenders score most of their goals so), a full-back stays back, and what drops in
+     the area falls to a forward or a midfielder more often than to a defender. */
+  target: {
+    head: { GK: 0, CB: 1, FB: 0.12, DM: 0.35, CM: 0.4, AM: 0.4, W: 0.3, ST: 1 },
+    foot: { GK: 0, CB: 0.35, FB: 0.1, DM: 0.3, CM: 0.5, AM: 0.6, W: 0.5, ST: 1 },
+  },
 };
 const TAKER = { GK: 0, CB: 0.05, FB: 0.6, DM: 0.4, CM: 0.8, AM: 1, W: 1, ST: 0.2 };
 const SPOT_X = 100 - (RULES.pitch.spot / RULES.pitch.length) * 100;
@@ -41,7 +48,7 @@ function delivery(m, c, from, x, y, action) {
     a = { spot: dest, zone: zoneAt(dest.x, dest.y), t: SET.flight, path, prev: taker, from };
   if (won) {
     const header = random(m) < SET.header;
-    a.holder = pickSlot(m, att, dest.x, dest.y, header ? WEIGHTS.head : WEIGHTS.shoot, false, taker);
+    a.holder = pickRole(m, att, header ? SET.target.head : SET.target.foot, taker);
     if (a.holder >= 0) return shoot(m, c, { ...a, header });
   }
   const roll = random(m),
@@ -125,16 +132,19 @@ export function freeKick(m, c, { zone, x, y }) {
   return openPlay(m, c, { zone });
 }
 
-/** The penalty kick: the team's best from the mark against the keeper. */
+/** The penalty kick: the team's best outfield player from the mark against the keeper. Its own keeper takes it
+    only when nobody else is on the pitch: he stays in his goal (and, hardly running, he would otherwise be the
+    freshest legs of a tired team late in a match and be sent up for it). */
 export function penalty(m, c) {
   const { att } = c;
   let holder = -1,
     best = -Infinity;
   att.slots.forEach((i, s) => {
-    if (i === null) return;
+    if (i === null || s === 0) return;
     const skill = levels(att.players[i], att.shape[s].role, 'penalty')[3];
     if (skill > best) [holder, best] = [s, skill];
   });
+  if (holder < 0) holder = 0;
   return shoot(m, c, {
     spot: { x: SPOT_X, y: 50 },
     zone: zoneAt(SPOT_X, 50),
