@@ -508,3 +508,28 @@ test('the player card’s plate names a soccer position in its short card words;
     'football’s card keeps its full names',
   );
 });
+
+test('the pitch’s markup is in the order it is seen: each line’s places from the left touchline', () => {
+  for (const formation of ['f442', 'f433', 'f352', 'f4231', 'f532']) {
+    const s = structuredClone(soccer.mid);
+    s.tactics = { ...s.tactics, formation };
+    entry.roster.setBest(s);
+    const model = pitchModel(s, entry),
+      html = pitchBoardHtml(s, entry, { avatar }),
+      pitch = html.slice(html.indexOf('class="pt-pitch'), html.indexOf('class="pt-side')),
+      ys = [...pitch.matchAll(/class="pt-slot[^"]*" style="--x:[\d.]+;--y:([\d.]+)/g)].map(m => +m[1]);
+    assert.deepEqual(
+      ys,
+      model.slots.map(slot => slot.y),
+      formation,
+    );
+    for (const line of model.lines)
+      assert.deepEqual(
+        line.slots.map(slot => slot.y),
+        line.slots.map(slot => slot.y).sort((a, b) => a - b),
+        `${formation} ${line.id}: Tab reads the line from the left`,
+      );
+  }
+  const css = fs.readFileSync(new URL('../src/ui/css/pitchboard.css', import.meta.url), 'utf8');
+  assert.ok(!/order:\s*var\(--y\)/.test(css), 'no CSS puts the places in another order than the markup’s');
+});

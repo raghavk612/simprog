@@ -33,7 +33,8 @@ const outWord = p =>
 /**
  * The board, from the sport's chart: { formation, label, lines: [{ id, slots }], slots, filled, bench, out }.
  * A slot is { pos, n, of, id, away, x, y } (`id` null where nobody stands); `lines` are the chart's groups from the
- * own goal forward and `slots` all eleven in that order; `filled` counts the places taken; `bench` are the
+ * own goal forward, each line's places from the left touchline (the order they are seen, so Tab reads them so), and
+ * `slots` all eleven in that order; `filled` counts the places taken; `bench` are the
  * substitutes' ids and `out` everyone else on the roster (who cannot play, or who joined since the eleven was picked).
  */
 export function boardModel(s, entry) {
@@ -41,7 +42,7 @@ export function boardModel(s, entry) {
     onBench = new Set(chart.bench),
     lines = chart.groups.map(g => ({
       id: g.id,
-      slots: g.rows.map(({ ids, ...row }) => ({ ...row, id: ids[0] })),
+      slots: g.rows.map(({ ids, ...row }) => ({ ...row, id: ids[0] })).sort((a, b) => a.y - b.y),
     })),
     slots = lines.flatMap(line => line.slots);
   return {

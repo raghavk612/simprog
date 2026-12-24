@@ -122,7 +122,6 @@
   list-style: none;
 }
 .pt-slot {
-  order: var(--y);
   display: grid;
   min-width: 0;
 }
