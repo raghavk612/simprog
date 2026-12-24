@@ -114,7 +114,7 @@ export function bracketView() {
 function reportOf(s) {
   const sport = otherSport(s),
     R = sport?.reportCard ? sport.reportCard(s) : E.seasonReport(s),
-    need = E.rosterMin(s);
+    need = E.startMin(s);
   return {
     R: { ...R, awards: awardsOf(s) },
     record: sport

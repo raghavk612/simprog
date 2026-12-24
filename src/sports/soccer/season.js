@@ -384,7 +384,11 @@ export const SPEC = {
 };
 /* The shared roster actions (engine.js recruit, addWalkOn, release, the inbox's walk-ons) keep soccer's limits: 24
    at most, and a coach keeps a full eleven, though seven may start a match. */
-E.setSportRoster(SPEC.id, { rosterMax: RULES.rosterMax, minPlayers: RULES.onField });
+E.setSportRoster(SPEC.id, {
+  rosterMax: RULES.rosterMax,
+  minPlayers: RULES.onField,
+  startMin: RULES.minPlayers,
+});
 
 export const createGame = (data, name, difficulty, seed) =>
   S.createSeason(SPEC, data, name, difficulty, seed);

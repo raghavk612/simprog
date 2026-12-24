@@ -50,9 +50,15 @@ export function sessionWords(s, key) {
     own model's, and once the season is over. */
 export const opponentRating = s =>
   otherSport(s) && !s.finished && s.schedule[s.week] ? Math.round(matchRating(s)) : null;
+/** How the sport's league table counts, where it counts points: { points: { win, draw } } (soccer: three for a win,
+    one for a draw); null for a table ranked by winning percentage (basketball's, football's). */
+export const pointsTable = s => otherSport(s)?.table ?? null;
 /** The coached team's record as its pages count it: [wins, losses], and the ties after them where the sport's table
-    has a ties' column (another sport's, drawn games or none; a basketball save has no ties). */
-export const recordOf = s =>
-  otherSport(s) || s.ties > 0 ? [s.wins, s.losses, s.ties ?? 0] : [s.wins, s.losses];
+    has a ties' column (another sport's, drawn games or none; a basketball save has no ties). A points table's record
+    reads wins, draws, losses. */
+export function recordOf(s) {
+  if (pointsTable(s)) return [s.wins, s.ties ?? 0, s.losses];
+  return otherSport(s) || s.ties > 0 ? [s.wins, s.losses, s.ties ?? 0] : [s.wins, s.losses];
+}
 /** The season's awards as the sport names them: [{ key, id, value }]. */
 export const awardsOf = s => sportEntry(s).awards(s);

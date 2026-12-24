@@ -6,6 +6,7 @@ import { register } from './index.js';
 import * as football from './football/season.js';
 import { screens as footballScreens } from './football/screens.js';
 import * as soccer from './soccer/season.js';
+import { screens as soccerScreens } from './soccer/screens.js';
 
 register('football', {
   ready: true,
@@ -25,7 +26,9 @@ register('soccer', {
   validSave: soccer.validSave,
   match: soccer.match,
   positions: soccer.positions,
-  stats: soccer.stats,
   bracket: soccer.bracket,
   reportCard: soccer.reportCard,
+  // what the shared coaching screens read (docs/multisport/screens.md)
+  ...soccerScreens,
+  stats: { ...soccer.stats, ...soccerScreens.stats },
 });

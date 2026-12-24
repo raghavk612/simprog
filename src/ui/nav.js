@@ -46,11 +46,11 @@ export function nextPanel(s) {
 // practice. `n` is the engine's nextStep.
 export const nextStepKey = n => n.break || (n.id === 'scout' ? 'practice' : n.id);
 // The next step in words ("Get five players ready to play."), Home's and Overview's line. `params` are the line's own
-// ({ opp }). Basketball's are flow.now.<key>; another sport's short roster names its own minimum (E.rosterMin:
-// football's eleven), as its grade watch does.
+// ({ opp }). Basketball's are flow.now.<key>; another sport's short roster names its own minimum (E.startMin:
+// football's eleven, soccer's seven), as its grade watch does.
 export const nowText = (s, n, params = {}) =>
   nextStepKey(n) === 'short' && otherSport(s)
-    ? t('sportScreens.nowShort', { need: formatNumber(E.rosterMin(s)) })
+    ? t('sportScreens.nowShort', { need: formatNumber(E.startMin(s)) })
     : t(`flow.now.${nextStepKey(n)}`, params);
 // Where the way forward's words are in the locales: the week's next step, opening a break, and ending one. Every label
 // the docked button can carry is under one of these (nextStepLabel, dockedWay), so a check of the longest label reads
