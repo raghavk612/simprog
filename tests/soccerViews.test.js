@@ -23,7 +23,7 @@ import { railModel, gameTiles, trailRows } from '../src/ui/seasonModel.js';
 import { resultHtml, tileHtml } from '../src/ui/views/gameTile.js';
 import { trailHtml } from '../src/ui/views/journal.js';
 import { standingsRows } from '../src/ui/lists.js';
-import { standingsRank } from '../src/recap.js';
+import { standingsRank, weekSnapshot, whatChanged } from '../src/recap.js';
 import { nowText } from '../src/ui/nav.js';
 import { homePanels } from '../src/ui/views/hub.js';
 import { sportArt } from '../src/ui/views/sportArt.js';
@@ -463,4 +463,14 @@ test('the Data page writes soccer’s real records W–D–L and a level game as
   assert.equal(dataRecordText(jv, sportById('football')), `${jv.wins}–${jv.losses}–${jv.ties}`);
   assert.equal(page(sportById('football')), page(null));
   assert.match(page(null), /aria-hidden="true">T<\/span><span class="sr-only">Tie<\/span>/);
+});
+
+test('the result’s “What changed” keeps the standings move after a season that opened with draws only', () => {
+  const s = { ...structuredClone(soccer.mid), wins: 0, losses: 0, ties: 1 },
+    before = weekSnapshot(s);
+  assert.equal(before.games, 1, 'a draw is a game played');
+  const rank = whatChanged(before, weekSnapshot(s)).at(-1);
+  assert.equal(rank.k, 'rank');
+  assert.equal(rank.from, standingsRank(s).rank, 'the move is shown from the place the draw left');
+  assert.equal(weekSnapshot({ ...structuredClone(hoops.mid), wins: 2, losses: 1 }).games, 3);
 });
