@@ -249,3 +249,16 @@
   width: 18px;
   height: 18px;
 }
+/* The Staff page of a sport without the coaches' office behind it (its entry's `art.office: false`): the way forward
+   needs no plate over a picture (css/staff.css), and a session drawn in its own colour takes the card's. */
+.sf-art > .sa-art {
+  color: var(--sf-c);
+}
+@media (min-width: 621px) {
+  :root:not(.a11y-high-contrast) body[data-view='staff']:not(:has(.so-scene)) .page-head > .g-way {
+    margin-block: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+}

@@ -259,9 +259,13 @@ function celebrate(key, tokensBefore, { inSheet, held }) {
 }
 // Staff: the office behind the page, with the props of the upgrades the save owns lit (views/staffScene.js), then the
 // coaches' cards and the upgrades' tiles (views/staff.js). Hire and Buy are secondary plates; the page's one purple
-// button is the docked way forward.
+// button is the docked way forward. The office looks out on a basketball court, so a sport whose entry says
+// `art.office: false` (soccer) has the plain page every other Shop page of its is.
 export function staffView() {
-  const room = staffSceneHtml(state.upgrades ?? [], import.meta.env.BASE_URL);
+  const room =
+    sportEntry(state).art?.office === false
+      ? ''
+      : staffSceneHtml(state.upgrades ?? [], import.meta.env.BASE_URL);
   return `${room}${header(t('nav.staff'))}${staffHtml(state, { blocked: shopBlocked() })}`;
 }
 // A hire or a purchase lands: the card render() has just drawn in its new state pops once and its gold stamp bursts

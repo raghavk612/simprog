@@ -11,6 +11,7 @@ import { gearBody, gearPreview } from '../src/gearView.js';
 import { GEAR, gearItem } from '../src/gear.js';
 import { trailRows } from '../src/ui/seasonModel.js';
 import { trailHtml } from '../src/ui/views/journal.js';
+import { staffHtml } from '../src/ui/views/staff.js';
 import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
 
 const root = new URL('..', import.meta.url).pathname,
@@ -46,6 +47,21 @@ test('what a purchase says, now and in the Journal, is the piece’s soccer name
   assert.match(logText(bought, s), /Lightweight cleats/);
   assert.doesNotMatch(trailHtml(trailRows(s), s), /Fastbreak/);
   assert.match(trailHtml(trailRows(s), s), /Lightweight cleats/);
+});
+
+test('the Staff cards show soccer’s sessions, never a hoop or a court; the other sports’ cards are the shared ones', () => {
+  const pictures = s => (staffHtml(s).match(/class="ka-art[^"]*"/g) ?? []).map(c => c.slice(7, -1)),
+    own = pictures(soccer.mid);
+  assert.equal(own.length, 7, 'three coaches and four upgrades');
+  assert.equal(own.filter(c => c === 'ka-art sa-art').length, 4, own.join(' | '));
+  assert.ok(!/ka-key-sessions-(shooting|defense|film|study)/.test(staffHtml(soccer.mid)));
+  assert.equal(entry.art.office, false, 'the office looks out on a basketball court');
+  for (const s of [hoops.mid, football.mid]) {
+    assert.ok(!pictures(s).includes('ka-art sa-art'));
+    for (const key of ['shooting', 'defense', 'film', 'study'])
+      assert.ok(staffHtml(s).includes(`ka-key-sessions-${key}`), key);
+    assert.notEqual(sportById(s.sport ?? 'basketball').art?.office, false);
+  }
 });
 
 test('basketball’s and football’s gear is as it was', () => {
