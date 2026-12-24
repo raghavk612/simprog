@@ -12,6 +12,7 @@ is still `index.html`. In the app: the title's Sport switch, Soccer, a new seaso
 | File | What |
 | --- | --- |
 | `season.js`, `saveCheck.js`, `report.js` | the season's adapters and spec; the validator's look inside a match; the shot map and xG timeline (pure) |
+| `screens.js`, `art.js`, `scenes.js`, `help.js`, `seasonOver.js` | the shared pages' soccer: the registry's facts (`screens.md`), the pictures, Help's topics and Settings' keys, Game day after the last match |
 | `ui/game.js` | the app's wiring: `game` is the registry's `pages.game` (its controller is made on the first soccer Game day); also exports `resultsReport`, `resultsHtml` |
 | `ui/live.js` | the page: `createSoccerGame(host)` plays `s.match.m` through the field view (the only DOM here) |
 | `ui/model.js` | the score bug, the play-by-play, "Why that shot?", momentum, the squad with its legs, the kicks (pure) |
