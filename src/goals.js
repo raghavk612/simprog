@@ -110,6 +110,7 @@ export const validGoals = g =>
    (goalTarget), so a stale target from before a retune, or one lowered by hand, is corrected. The ids are kept. */
 export function ensureGoals(s) {
   if (!s || typeof s !== 'object') return s;
+  if ('sport' in s && s.sport !== 'basketball') return s; // another sport's season (src/sports): not these goals
   if (s.goals === undefined) s.goals = pickGoals(s);
   else if (validGoals(s.goals))
     for (const g of s.goals) {

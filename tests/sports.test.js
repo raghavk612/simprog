@@ -18,7 +18,9 @@ import {
   sportOf,
   readSave,
   importClash,
+  importRefusal,
 } from '../src/sports/index.js';
+import { ensureGoals } from '../src/goals.js';
 import { LANGUAGES } from '../src/i18n/index.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
@@ -197,10 +199,54 @@ test('a season file of another sport is refused on import with the file’s spor
   assert.equal(importClash(null, 'basketball'), null);
 });
 
-test('files.js checks the sport before the season replaces the open one', () => {
+test('a season file is checked with the validator of the sport being played, not basketball’s', () => {
+  const s = season();
+  assert.equal(importRefusal(s, 'basketball'), null, 'a basketball file while basketball is played');
+  assert.deepEqual(importRefusal({ ...s, chemistry: 'x' }, 'basketball'), { bad: true });
+  assert.deepEqual(importRefusal({ sport: 'football' }, 'basketball'), { sport: 'football' }, 'named');
+  assert.deepEqual(importRefusal({ sport: 'hockey' }, 'basketball'), { bad: true });
+  assert.deepEqual(importRefusal(null, 'basketball'), { bad: true });
+  const before = sportById('football'),
+    seen = [];
+  const validSave = f => (seen.push(f), f?.sport === 'football' && Number.isInteger(f.week));
+  register('football', { ready: true, validSave });
+  try {
+    const file = { sport: 'football', week: 2 };
+    assert.equal(E.validSave(file), false, 'basketball’s validator refuses it');
+    assert.equal(importRefusal(file, 'football'), null, 'football takes its own file');
+    assert.deepEqual(seen, [file], 'through football’s own validator');
+    assert.deepEqual(importRefusal({ sport: 'football', week: 'x' }, 'football'), { bad: true });
+    assert.deepEqual(importRefusal(s, 'football'), { sport: 'basketball' }, 'a basketball file is named');
+  } finally {
+    register('football', { ready: false, validSave: before.validSave });
+  }
+});
+
+test('another sport’s season is never given basketball’s goals', () => {
+  const other = Object.freeze({ sport: 'football', week: 2 });
+  assert.equal(ensureGoals(other), other, 'returned as it is');
+  assert.equal('goals' in other, false);
+  const b = season();
+  delete b.goals;
+  assert.equal(
+    ensureGoals({ ...b, sport: 'basketball' }).goals.length,
+    3,
+    'a basketball one still gets its three',
+  );
+});
+
+test('files.js checks a file with the sport being played, and gives jerseys only to basketball', () => {
   const src = fs.readFileSync(new URL('../src/ui/files.js', import.meta.url), 'utf8');
-  const clash = src.indexOf('importClash('),
-    valid = src.indexOf('validSave(');
-  assert.ok(clash > 0 && clash < valid, 'the sport is checked first, so the message names it');
+  assert.match(
+    src,
+    /importRefusal\(s, sport\)/,
+    'the sport’s own check (its sport named first, then its validator)',
+  );
+  assert.doesNotMatch(src, /E\.validSave\(/, 'not basketball’s validator whatever the sport');
   assert.match(src, /t\('notify\.wrongSport'/);
+  assert.ok(
+    src.indexOf('importRefusal(') < src.indexOf('setState('),
+    'before the season replaces the open one',
+  );
+  assert.match(src, /sport === DEFAULT_SPORT \? E\.updateKits\(state\) : \[\]/, 'jerseys are basketball’s');
 });

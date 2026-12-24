@@ -109,3 +109,11 @@ export function importClash(save, current) {
   const file = sportOf(save);
   return file !== current && sportById(file) ? file : null;
 }
+/** Why a season file cannot replace the open season while `current` is played, or null when it can: { sport }, a file
+ *  of another known sport (importClash; the import names it), else { bad: true }, a file the current sport's own
+ *  validator refuses. */
+export function importRefusal(save, current) {
+  const sport = importClash(save, current);
+  if (sport) return { sport };
+  return sportById(current)?.validSave?.(save) ? null : { bad: true };
+}
