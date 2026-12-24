@@ -150,23 +150,23 @@ page to the Journal's report card, and reloaded. The guards and hooks that exist
 | `narrative.js` `reasonText` | a forfeit's `need` is the record's own when it has one (basketball's has none: `MIN_PLAYERS`) | the results dialog and the Journal said a football team needs 5 to start |
 | `league.js` `leagueHistory` | a `tied` result (only another sport's) is a game in `t` for both schools and `null` in their games | the Standings' last-five strip and place arrows replay a season with draws; the strip still draws `null` as a loss until T5 |
 
-What the shared pages still get wrong with a football save (they draw, with basketball's meaning):
 
-- **Roster, Tryouts**: the court of five, "Starting five rating", "24 / 15 roster spots" (`roster.spots` says 15),
-  "Pick my best five" (does nothing).
-  The depth chart is `s.depth`; starters are `p.starter`; positions `p.pos`; ratings `p.attrs` and `p.skill`.
-- **Standings' leaders, Full stats, the profile**: basketball's estimated lines (`engine.js` `estimateLines`) are `NaN`
-  for a football position before the first game, and the columns are points, rebounds, assists. Football's totals are
-  `p.stats` (`STAT_KEYS`), `p.points`, `p.games`.
-- **Prep**: basketball's drills and session names; the effects (skill, energy, morale, GPA) are the same fields.
-- **Game day's shared parts, Home, the bar's next game**: `engine.js` `opponent(s).rating` is the base rating (for a
-  playoff row, its name's standing); the rating used is `matchRating(s)` (`src/sports/season.js`), which rates a
-  playoff row by its `standing`. `shortRoster` and the grade watch count to five, football
-  forfeits under eleven (`shortRoster(s, spec)`).
-- **Skill tree, Gear, Jerseys, lessons**: basketball's. Gear's skill, energy and morale bonuses do
-  reach the football field (`kangsTeam`); the skill tree's moves do nothing. `closeWeek` still unlocks jerseys.
-- **The judge demo**: basketball's only. The title's Judge demo plate still shows for football (hiding it needs the
-  frozen `.tt-menu`, T5); pressing it says the demo is a basketball season and changes nothing.
-- **The results dialog, the press room, the inbox** after a football game are not opened by the placeholder page; the
-  press room left pending costs 10 fans at the next kickoff, as in basketball.
-- **Journal's report card**: works (`seasonReport`), with basketball's award names.
+The shared pages are sport-aware since T5 (`docs/multisport/screens.md`): each sport's registry entry carries its
+positions, roster shape, stats, practice sessions, awards and the pages it has not, and the pages read it through
+`src/sports/screens.js`. What was wrong with a football save, and where it went:
+
+- **Roster, Tryouts**: the Roster is football's depth chart (`ui/views/depthChart.js`) with "Set my best depth chart";
+  the count reads the sport's most (`E.rosterMax`); a tryout shows his position's attributes.
+- **Standings' leaders, Full stats, the profile**: counted totals from `p.stats` in football's columns; nothing is
+  estimated (`engine.js` `estimateLines` and `leaders` hand another sport none).
+- **Prep**: the shared sessions without 1v1, the two skill sessions in football's words, run without a drill (the
+  page says football's drills are not in this build).
+- **Home, Prep's header, the rail**: the opponent's rating is `matchRating(s)`; `engine.js` `opponentRating` rates a
+  playoff row by its `standing`; `shortRoster` and the grade watch count to eleven.
+- **Skill tree, Jerseys, lessons**: off the hubs and the break's walk for football, each route saying why; no
+  assistant coach's card, no Lessons tab, no question about them on the start form. Gear stays (its bonuses reach the
+  field). `closeWeek` still unlocks jerseys in the save, which nothing shows.
+- **The judge demo**: unchanged (the plate stays; pressing it says the demo is a basketball season).
+- **A past game**: the Journal opens football's own result (`ui/views/sportResult.js`). The press room and the inbox
+  after a game are the live game page's to open.
+- **Journal's report card**: the season layer's report (ties counted) with football's awards.

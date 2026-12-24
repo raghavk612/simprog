@@ -293,3 +293,69 @@ test('the guards are for another sport only: a basketball save’s ratings, line
   assert.equal(E.leaders(s).est, true);
   assert.ok(Object.values(E.estimateLines(s)).every(l => l.ppg > 0));
 });
+
+test('the screens’ strings: seven languages with the same keys and placeholders, applied, and every one used', async () => {
+  const fs = await import('node:fs'),
+    read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8'),
+    strings = JSON.parse(read('../src/sports/screens.strings.json')),
+    locales = ['en', 'es', 'zh', 'fr', 'ja', 'it', 'hi'],
+    keys = Object.keys(strings.en),
+    holes = text => [...text.matchAll(/\{\{(\w+)\}\}/g)].map(m => m[1]).sort();
+  assert.deepEqual(Object.keys(strings), locales);
+  for (const locale of locales) {
+    const pack = (await import(`../src/i18n/locales/${locale}.js`)).default;
+    assert.deepEqual(Object.keys(strings[locale]), keys, `${locale} has the English keys`);
+    for (const key of keys) {
+      assert.match(key, /^(sportScreens|football)\./);
+      assert.deepEqual(holes(strings[locale][key]), holes(strings.en[key]), `${locale} ${key}`);
+      assert.equal(
+        key.split('.').reduce((o, k) => o?.[k], pack),
+        strings[locale][key],
+        `${locale} ${key} is applied`,
+      );
+    }
+    if (locale === 'en') continue;
+    // (a stat's abbreviation is the same in every language: only what is written out is compared)
+    const words = keys.filter(k => !/^football\.(stat|col|slot)\./.test(k)),
+      same = words.filter(k => strings[locale][k] === strings.en[k]);
+    assert.ok(same.length < words.length * 0.05, `${locale} leaves in English: ${same.join(', ')}`);
+  }
+  // every shared key is named by a page, whole or as the stem of a key built at run time
+  const dir = new URL('../src/', import.meta.url),
+    files = fs
+      .readdirSync(dir, { recursive: true })
+      .filter(f => /\.js$/.test(f) && !f.startsWith('i18n'))
+      .map(f => fs.readFileSync(new URL(f, dir), 'utf8'))
+      .join('\n');
+  const BUILT = ['sportScreens.string.', 'sportScreens.pace.', 'sportScreens.reportForfeits.'];
+  for (const key of keys.filter(k => k.startsWith('sportScreens.'))) {
+    const stem = BUILT.find(b => key.startsWith(b)),
+      // a hidden page's reason is named by the sport's entry (`hidden`), and read as sportScreens.<reason>
+      reason = Object.values(entry.hidden).includes(key.split('.')[1]);
+    assert.ok(
+      reason || files.includes(`'${key}'`) || (stem && files.includes(stem.slice(0, -1))),
+      `${key} is not used`,
+    );
+  }
+  // and football's own are the ones its entry's names resolve to
+  const kinds = new Set(keys.filter(k => k.startsWith('football.')).map(k => k.split('.')[1]));
+  assert.deepEqual([...kinds].sort(), [
+    'attr',
+    'award',
+    'awardValue',
+    'col',
+    'group',
+    'leader',
+    'prep',
+    'result',
+    'slot',
+    'slotFull',
+    'stat',
+    'statFull',
+    'statGroup',
+  ]);
+  for (const attr of ATTRS) assert.ok(keys.includes(`football.attr.${attr}`), attr);
+  for (const col of [...entry.stats.first, ...entry.stats.groups.flatMap(g => g.columns)])
+    for (const kind of ['stat', 'col', 'statFull']) assert.ok(keys.includes(`football.${kind}.${col}`), col);
+  for (const row of entry.result.rows) assert.ok(keys.includes(`football.result.${row.key}`), row.key);
+});
