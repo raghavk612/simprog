@@ -498,6 +498,17 @@ export const scenarios = [
         /pk(Goal|Save|Miss)$/.test(board.result ?? ''),
         `the kick’s result is a word (${board.result})`,
       );
+      // no change can be made during the kicks: the Bench panel says so, with every player off
+      await page.click('[data-sc="tab"][data-tab="squad"]');
+      const bench = await page.evaluate(() => ({
+        hint: document.getElementById('scg-squad-hint')?.textContent ?? '',
+        on: [...document.querySelectorAll('[data-sc="pick"], [data-sc="bring"]')].filter(b => !b.disabled)
+          .length,
+      }));
+      h.check(
+        /No change can be made during kicks from the mark/.test(bench.hint) && bench.on === 0,
+        `no player can be picked or brought on (${bench.on} on: "${bench.hint}")`,
+      );
       await page.keyboard.press('f');
       await page.click('.confirm-dlg [data-yes]');
       await page.waitForSelector('#modal[open] .scr');

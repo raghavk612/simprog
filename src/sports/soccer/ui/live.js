@@ -473,9 +473,11 @@ export function createSoccerGame(host) {
   }
   // A button's player: ids come back from the page as text, and the save's are numbers.
   const playerOf = text => live.m.teams[live.side].players.find(p => String(p.id) === text) ?? null;
+  // During kicks from the mark the engine makes no change (it never reaches a stoppage): none is taken then.
+  const shootout = () => live.m.phase === 'shootout';
   function pick(text) {
     const p = playerOf(text);
-    if (!p || over()) return;
+    if (!p || over() || shootout()) return;
     live.pick = live.pick === p.id ? null : p.id;
     paintPanels();
     if (live.pick !== null) $('#scg-squad-hint')?.focus({ preventScroll: true });
@@ -484,7 +486,7 @@ export function createSoccerGame(host) {
   function bring(text) {
     const on = playerOf(text),
       off = squadModel(live.m, live.side, live.pick).picked;
-    if (!on || !off || over()) return;
+    if (!on || !off || over() || shootout()) return;
     try {
       SC.substitute(live.m, live.side, off.id, on.id);
     } catch (error) {

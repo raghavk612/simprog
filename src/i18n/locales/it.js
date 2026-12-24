@@ -4067,6 +4067,7 @@ export default {
         outOfPosition: 'Fuori ruolo',
         rating: '{{n}} da {{pos}}',
         queued: '{{on}} entrerà al posto di {{off}} alla prossima interruzione.',
+        kicks: 'Durante i calci di rigore non si possono fare cambi.',
       },
       pre: {
         plan: 'Piano partita',

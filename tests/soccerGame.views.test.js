@@ -383,6 +383,14 @@ test('the panels: play-by-play with a Why on every shot, the chance’s parts, t
   const queued = clean(squadHtml(c, squadModel(live, 'home')));
   assert.match(queued, />Coming off</);
   assert.match(queued, />Coming on</);
+  // during kicks from the mark: every button is off, and the panel says why
+  const kicks = clean(squadHtml(c, { ...squadModel(live, 'home'), locked: true, picked: null }));
+  assert.equal(
+    count(kicks, 'data-sc="pick"') + count(kicks, 'data-sc="bring"'),
+    count(kicks, ' disabled'),
+    'no player can be picked or brought on',
+  );
+  assert.match(kicks, /No change can be made during kicks from the mark/);
   const panels = clean(panelsHtml(c, { tab: 'squad', body: queued }));
   assert.equal(count(panels, 'data-sc="tab"'), 4);
   assert.match(panels, /aria-pressed="true" aria-controls="scg-panel" data-sc="tab" data-tab="squad"/);

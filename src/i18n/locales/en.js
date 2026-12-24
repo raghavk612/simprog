@@ -3826,6 +3826,7 @@ export default {
         outOfPosition: 'Out of position',
         rating: '{{n}} at {{pos}}',
         queued: '{{on}} comes on for {{off}} at the next stoppage.',
+        kicks: 'No change can be made during kicks from the mark.',
       },
       pre: {
         plan: 'Game plan',

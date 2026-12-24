@@ -4113,6 +4113,7 @@ export default {
         outOfPosition: 'Hors de son poste',
         rating: '{{n}} au poste {{pos}}',
         queued: '{{on}} remplacera {{off}} au prochain arrêt de jeu.',
+        kicks: 'Aucun changement n’est possible pendant les tirs au but.',
       },
       pre: {
         plan: 'Plan de jeu',

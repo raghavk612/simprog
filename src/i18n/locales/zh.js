@@ -3822,6 +3822,7 @@ export default {
         outOfPosition: '不在自己的位置',
         rating: '打{{pos}}：{{n}}',
         queued: '下一次死球时，{{on}}将换下{{off}}。',
+        kicks: '点球大战期间不能换人。',
       },
       pre: {
         plan: '比赛计划',

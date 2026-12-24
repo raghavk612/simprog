@@ -189,13 +189,15 @@ const person = p => ({
   tired: p.energy < FATIGUE.tired,
 });
 /**
- * The coach's squad in the match: { formation, on, bench, pending, mode }.
+ * The coach's squad in the match: { formation, on, bench, pending, mode, locked }.
  *   on       the players on the pitch in the formation's slot order: { id, name, number, pos, role (the slot's), slot,
  *            energy, tired (under the engine's FATIGUE.tired), booked, leaving (a change for him waits for a stoppage), fit (he plays his own position) }
  *   bench    everyone else: { ..., state: 'ready' | 'coming' (his change waits) | 'waits' (cautioned at this
  *            stoppage: he may come back at the next) | 'off' (sent off), booked, rating }
  *   pending  the coach's changes waiting for a stoppage: [{ out, into }] by id
  *   mode     'auto' (the staff also change tired legs) or 'manual'
+ *   locked   kicks from the mark are being taken: no change can be made (the engine makes none in a shootout), so
+ *            nobody is picked and a change queued before it is not shown as coming
  * With `outId` (a player on the pitch picked to come off) each substitute who may come on carries `rating`: how he
  * would play that slot now, legs and spirits included (players.js ratedNow), and `now` is the same for the player
  * picked; the bench is then sorted best first.
@@ -205,7 +207,8 @@ export function squadModel(m, side, outId = null) {
     lineup = m.lineup[side],
     { formation, subs } = m.tactics[side],
     shape = TACTICS.formation[formation].slots,
-    waiting = m.pending[side],
+    locked = m.phase === 'shootout',
+    waiting = locked ? [] : m.pending[side],
     booked = i => m.yellow[side].includes(i),
     on = lineup.slots.flatMap((i, slot) =>
       i === null
@@ -221,7 +224,7 @@ export function squadModel(m, side, outId = null) {
             },
           ],
     ),
-    picked = outId == null ? null : (on.find(p => p.id === outId) ?? null),
+    picked = outId == null || locked ? null : (on.find(p => p.id === outId) ?? null),
     rate = p => (picked ? Math.round(ratedNow(p, picked.role)) : null),
     bench = players
       .flatMap((p, i) => {
@@ -242,6 +245,7 @@ export function squadModel(m, side, outId = null) {
     bench,
     pending: waiting.map(([out, into]) => ({ out: players[out].id, into: players[into].id })),
     mode: subs,
+    locked,
     picked: picked && { ...picked, now: rate(players.find(p => p.id === picked.id)) },
   };
 }

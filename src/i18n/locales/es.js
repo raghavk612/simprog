@@ -4049,6 +4049,7 @@ export default {
         outOfPosition: 'Fuera de su posición',
         rating: '{{n}} como {{pos}}',
         queued: '{{on}} entrará por {{off}} en la siguiente interrupción.',
+        kicks: 'No se pueden hacer cambios durante la tanda de penaltis.',
       },
       pre: {
         plan: 'Plan de juego',

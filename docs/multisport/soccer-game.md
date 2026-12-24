@@ -84,7 +84,8 @@ the panels. On a phone, one column in that order. Soccer never stops to ask: the
 - **Substitutions** (the Bench panel): every player with the energy he has left. Pressing a player on the pitch picks
   him; each substitute then shows how he would play that slot now (`players.js ratedNow`); pressing one calls the
   engine's `substitute`, which makes the change at the next stoppage (a `sub` event). "Staff's call" lets the staff
-  also change tired legs; "My call" leaves every change to the coach.
+  also change tired legs; "My call" leaves every change to the coach. During kicks from the mark the engine makes no
+  change, so the panel takes none: every player is off and it says why (`squadModel`'s `locked`).
 - **Why that shot?** from `event.chance`: the place's xG as the base, the named factors in percentage points, and the
   chance they sum to.
 - **Fast controls**: Next play (one event), Next chance (to the next shot), Key moments (a toggle: watching then

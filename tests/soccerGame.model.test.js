@@ -321,6 +321,30 @@ test('the squad: the eleven in its slots and the bench, with the legs each has l
   );
 });
 
+// A seeded playoff match stepped to its first kick from the mark: the shootout is on.
+function inKicks() {
+  for (let seed = 1; seed < 200; seed++) {
+    const m = match(seed, { playoff: true });
+    SC.simTo(m, (_, e) => e.kind === 'pk');
+    if (!m.over && m.phase === 'shootout') return m;
+  }
+  throw Error('no shootout in 200 playoff matches');
+}
+
+test('during kicks from the mark no change can be made: nobody is picked, and a change queued before waits no more', () => {
+  const m = inKicks(),
+    on = squadModel(m, 'home').on;
+  const squad = squadModel(m, 'home', on[3].id);
+  assert.equal(squad.locked, true);
+  assert.equal(squad.picked, null, 'a pick is refused');
+  // a change queued in overtime is never made: it is not shown as coming
+  SC.substitute(m, 'home', on[3].id, squadModel(m, 'home').bench.find(p => p.state === 'ready').id);
+  const queued = squadModel(m, 'home');
+  assert.deepEqual(queued.pending, []);
+  assert.ok(queued.on.every(p => !p.leaving) && queued.bench.every(p => p.state !== 'coming'));
+  assert.equal(squadModel(match(5), 'home').locked, false);
+});
+
 test('key moments: every goal, whistle, penalty and kick; more of a tense match than of a decided one', () => {
   let level = 0,
     lopsided = 0,

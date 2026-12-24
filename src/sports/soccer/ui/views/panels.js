@@ -139,13 +139,19 @@ const who = (c, p) => html`
 const BENCH_NOTE = { coming: 'squad.coming', waits: 'squad.waits', off: 'squad.off' };
 /**
  * The bench: model.js squadModel. Pressing a player on the pitch picks him to come off (`picked`); pressing a
- * substitute then makes the change, at the next stoppage. Each row shows the legs a player has left.
+ * substitute then makes the change, at the next stoppage. Each row shows the legs a player has left. During kicks from
+ * the mark (`locked`) no change can be made: every row is off, and the hint says so.
  */
 export function squadHtml(c, squad) {
-  const { picked } = squad,
+  const { picked, locked } = squad,
+    hint = locked
+      ? ui(c, 'squad.kicks')
+      : picked
+        ? ui(c, 'squad.bringHint', { name: picked.name, pos: picked.role, n: picked.now })
+        : ui(c, 'squad.pickHint'),
     onRow = p => html`
       <li>
-        <button type="button" class="scg-player" data-sc="pick" data-id="${esc(p.id)}" aria-pressed="${picked?.id === p.id}">
+        <button type="button" class="scg-player" data-sc="pick" data-id="${esc(p.id)}" aria-pressed="${picked?.id === p.id}"${locked ? ' disabled' : ''}>
           ${who(c, p)}
           <abbr class="scg-role${p.fit ? '' : ' out'}" title="${esc(p.fit ? posName(c, p.role) : ui(c, 'squad.outOfPosition'))}">${esc(p.role)}</abbr>
           ${energy(c, p)}
@@ -153,7 +159,7 @@ export function squadHtml(c, squad) {
         </button>
       </li>`,
     benchRow = p => {
-      const off = !picked || p.state === 'off' || p.state === 'coming',
+      const off = locked || !picked || p.state === 'off' || p.state === 'coming',
         note = BENCH_NOTE[p.state]
           ? ui(c, BENCH_NOTE[p.state])
           : picked && p.rating != null
@@ -184,7 +190,7 @@ export function squadHtml(c, squad) {
           ${SUB_MODES.map(key => `<button type="button" class="fbg-chip" aria-pressed="${squad.mode === key}" data-sc="tactic" data-group="subs" data-key="${key}" title="${esc(c.t(`soccer.tactic.subs.${key}.hint`))}">${esc(tacticName(c, 'subs', key))}</button>`).join('')}
         </div>
       </div>
-      <p class="fbg-hint scg-squad-hint" id="scg-squad-hint" tabindex="-1">${esc(picked ? ui(c, 'squad.bringHint', { name: picked.name, pos: picked.role, n: picked.now }) : ui(c, 'squad.pickHint'))}</p>
+      <p class="fbg-hint scg-squad-hint" id="scg-squad-hint" tabindex="-1">${esc(hint)}</p>
       ${picked ? bench + pitch : pitch + bench}
     </div>`;
 }

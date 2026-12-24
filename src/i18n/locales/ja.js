@@ -3983,6 +3983,7 @@ export default {
         outOfPosition: '本来の位置ではない',
         rating: '{{pos}}で{{n}}',
         queued: '次にプレーが止まったら、{{off}}に代わって{{on}}が入ります。',
+        kicks: 'PK戦の間は選手交代できません。',
       },
       pre: {
         plan: 'ゲームプラン',
