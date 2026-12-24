@@ -303,13 +303,17 @@ function showCard(m) {
     slot = lineup.slots.indexOf(index),
     player = m.teams[side].players[index],
     second = !red && m.yellow[side].includes(index),
-    card = red ? 'red' : second ? 'second' : 'yellow';
+    // the last player of a team is never sent off: there would be nobody to play (the rules forfeit the match
+    // long before, at six: rules.js minPlayers; this engine plays on, and so must always have someone)
+    last = lineup.slots.filter(i => i !== null).length <= 1,
+    card = last ? 'yellow' : red ? 'red' : second ? 'second' : 'yellow';
   m.booking = null;
   m.dead = true; // NFHS 3-3: a caution is a stoppage at which either team may substitute
   m.stoppage = { kind: 'card', side };
   if (card === 'yellow') {
-    m.yellow[side] = [...m.yellow[side], index];
-    if (slot >= 0) leave(m, side, index, slot);
+    if (!m.yellow[side].includes(index)) m.yellow[side] = [...m.yellow[side], index];
+    // (the last player of a team with nobody to come on for him stays: leave() takes him off only for a change)
+    if (slot >= 0) leave(m, side, index, slot, last);
   } else {
     if (slot >= 0) lineup.slots[slot] = null;
     lineup.off = [...lineup.off, index];
@@ -334,10 +338,12 @@ function showCard(m) {
 
 /* NFHS 3-3-1: a cautioned player leaves the field. Whoever comes on for him is the next event (m.forced); with
    nobody to come on, the team plays a man short until its next stoppage. He may not come back at this one. */
-function leave(m, side, index, slot) {
-  const lineup = m.lineup[side];
+function leave(m, side, index, slot, last = false) {
+  const lineup = m.lineup[side],
+    change = cautionChange(m, side, index);
+  if (!change && last) return;
   lineup.wait = [...lineup.wait, index];
-  m.forced = cautionChange(m, side, index);
+  m.forced = change;
   if (m.forced) return;
   lineup.slots[slot] = null;
   reshape(m, side);

@@ -66,6 +66,9 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
   (`subs: 'auto'`) send the reserve keeper on for an outfield player at that stoppage; a keeper the coach sends on
   goes in goal himself. A cautioned keeper is back in goal at a later stoppage. At a corner or a free kick swung in
   the centre-backs come up (`setpiece.js` `SET.target`).
+- **Under seven.** The rules forfeit a match when a team falls under seven (`rules.js` `minPlayers`); the engine
+  plays on and nothing throws: a moment that needs a defender, a taker or a blocker falls to whoever is left
+  (`cast.js` `pickSomeone`), and a team's last player is never sent off.
 - **`substitute` and `setTactic` throw** for a change that cannot be made: an unknown player or tactic, a player
   sent off, a new formation during kicks from the mark. Once the kicks begin, and after the final whistle,
   `substitute` changes nothing (nothing is queued, nobody swaps): the kickers' chances are already worked out.

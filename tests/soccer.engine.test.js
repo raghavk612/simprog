@@ -2112,6 +2112,61 @@ test('a coach who changes players and shape at random: the eleven stays lawful a
   );
 });
 
+test('a team cut down by red cards plays on and nothing throws: seven at kick-off, then six, two, one', () => {
+  const hard = { tweaks: ['hardTackling'] },
+    count = { matches: 0, underSeven: 0, one: 0 };
+  for (let seed = 1; seed <= 120; seed++) {
+    const squads = teams(seed);
+    squads.home.players = squads.home.players.slice(0, 7);
+    const m = S.createMatch({
+        ...squads,
+        seed,
+        playoff: seed % 2 === 0,
+        tactics: { home: hard, away: hard },
+      }),
+      // every third match the referee sends them off by hand, down to the last man
+      target = seed % 3 ? 7 : 1 + (seed % 2);
+    while (!m.over) {
+      if (
+        onPitch(m, 'home').length > target &&
+        !m.booking &&
+        !m.forced &&
+        m.phase === 'play' &&
+        m.events.length > 20
+      )
+        m.booking = { side: 'home', index: onPitch(m, 'home').at(-1), red: true };
+      const e = S.step(m),
+        on = onPitch(m, 'home').length;
+      assert.ok(on >= 1, `seed ${seed} event ${e.n}: nobody left on the pitch`);
+      assert.notEqual(m.lineup.home.slots[0], null, `seed ${seed} event ${e.n}: nobody in goal`);
+      for (const id of e.players)
+        assert.ok(id !== undefined && id !== null, `seed ${seed} event ${e.n} (${e.kind})`);
+      for (const [key, value] of Object.entries(e.text.params))
+        assert.ok(
+          value !== undefined && value !== null,
+          `seed ${seed} event ${e.n}: ${e.text.key} has no ${key}`,
+        );
+    }
+    count.matches++;
+    count.underSeven += onPitch(m, 'home').length < RULES.minPlayers;
+    count.one += onPitch(m, 'home').length === 1;
+    const r = S.result(m);
+    assert.ok(Number.isFinite(r.home) && Number.isFinite(r.away));
+    if (m.playoff) assert.ok(r.winner, `seed ${seed}: a playoff has a winner`);
+    assert.deepEqual(JSON.parse(JSON.stringify(m)), m);
+  }
+  assert.ok(count.underSeven >= 40 && count.one >= 15, JSON.stringify(count));
+  // the last player of a team is never sent off: there would be nobody to play
+  const m = stoppedAt(5, 10);
+  m.lineup.home.slots = m.lineup.home.slots.map((i, s) => (s === 0 ? i : null));
+  m.booking = { side: 'home', index: m.lineup.home.slots[0], red: true };
+  const card = S.step(m);
+  assert.equal(card.kind, 'card');
+  assert.notEqual(m.lineup.home.slots[0], null, 'he stays on');
+  assert.equal(m.reds.home, 0);
+  S.simToEnd(m);
+});
+
 test('marks out of ten: six is an ordinary match at every position, for a starter and for a substitute', () => {
   const by = {},
     best = {},

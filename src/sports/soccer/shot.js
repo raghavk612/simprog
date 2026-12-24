@@ -7,7 +7,7 @@ import { xg, shotGeometry, XG } from './xg.js';
 import { factors, buildChance } from './chance.js';
 import { levels } from './players.js';
 import { edge } from './sectors.js';
-import { WEIGHTS, pickSlot, playerAt, keeperOf, point } from './cast.js';
+import { WEIGHTS, pickSomeone, playerAt, keeperOf, point } from './cast.js';
 import { credit, creditTeam } from './stats.js';
 
 /* The numbers of a shot. `par`: the points an average shooter is behind the keeper he faces (shots come from
@@ -166,7 +166,7 @@ export function shoot(m, c, a) {
       !penalty &&
       ((how === 'save' && random(m) < SHOT.saveCorner) || (how === 'block' && random(m) < SHOT.blockCorner)),
     blocker =
-      how === 'block' ? playerAt(def, pickSlot(m, def, a.spot.x, a.spot.y, WEIGHTS.defend, true)) : null,
+      how === 'block' ? playerAt(def, pickSomeone(m, def, a.spot.x, a.spot.y, WEIGHTS.defend, true)) : null,
     onTarget = how === 'goal' || how === 'save',
     t = a.t + 0.5 + distance / 28;
   a.path.at(-1).a = 'shot';

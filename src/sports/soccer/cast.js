@@ -99,6 +99,16 @@ export function pickSlot(m, team, x, y, weights, defending = false, skip = -1) {
   for (let s = 0; s < odds.length; s++) if (odds[s] > 0 && (roll -= odds[s]) < 0) return s;
   return odds.findLastIndex(weight => weight > 0);
 }
+/** The same, for a moment that must belong to somebody: when the weights leave nobody (a team cut down by red
+    cards to a keeper and a forward has no defender), anyone on the pitch but `skip`, the last slot first; `skip`
+    himself when he is alone. A team always has one player on the pitch (engine.js showCard). */
+export function pickSomeone(m, team, x, y, weights, defending = false, skip = -1) {
+  const slot = pickSlot(m, team, x, y, weights, defending, skip);
+  if (slot >= 0) return slot;
+  const other = team.slots.findLastIndex((i, s) => i !== null && s !== skip);
+  return other >= 0 ? other : team.slots.findLastIndex(i => i !== null);
+}
+
 /** The slot of the `team` player a ball swung into the area falls to: by role alone, not by where his slot stands in
     open play (at a corner the centre-backs come up and the full-backs stay). -1 when nobody can be picked. */
 export function pickRole(m, team, weights, skip = -1) {

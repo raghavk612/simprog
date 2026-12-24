@@ -8,7 +8,7 @@ import { GRID, LANES, colOf, rowOf, zoneOf, zoneAt, centerOf, laneOf, mirror } f
 import { MOVE, moveSuccess, moveLength, shootShare } from './grid.js';
 import { XT } from './xt.js';
 import { xg } from './xg.js';
-import { WEIGHTS, pickSlot, playerAt, point } from './cast.js';
+import { WEIGHTS, pickSlot, pickSomeone, playerAt, point } from './cast.js';
 import { credit, creditTeam } from './stats.js';
 import { edge } from './sectors.js';
 import { shoot } from './shot.js';
@@ -191,7 +191,7 @@ export const looseAt = (by, x, y) => ({ kind: 'loose', by, zone: zoneAt(x, y) })
 function fouled(m, c, a) {
   const { att, def } = c,
     box = inBox(a.spot.x, a.spot.y),
-    slot = pickSlot(m, def, a.spot.x, a.spot.y, WEIGHTS.defend, true),
+    slot = pickSomeone(m, def, a.spot.x, a.spot.y, WEIGHTS.defend, true),
     fouler = playerAt(def, slot),
     victim = playerAt(att, a.holder),
     red = PLAY.foul.red * def.fx.card * (box ? PLAY.foul.redInBox : 1),
@@ -230,7 +230,7 @@ function lost(m, c, a, type, to, dest) {
     t = a.t + PLAY.pace.base + PLAY.pace.perZone * moveLength(a.zone, to),
     o = { side: att.side, path: a.path, zone: a.zone, threat: a.gained, peak: a.peak, lane: a.lane },
     end = (x, y, action) => a.path.push(point(clamp(x, 0, 100), clamp(y, 0, 100), t, action)),
-    defender = (x, y) => playerAt(def, pickSlot(m, def, x, y, WEIGHTS.defend, true));
+    defender = (x, y) => playerAt(def, pickSomeone(m, def, x, y, WEIGHTS.defend, true));
   a.path.at(-1).a = type;
   if (how === 'out') {
     const over = type === 'cross' || (type !== 'carry' && colOf(to) >= GRID.cols - 2 && random(m) < 0.5),
@@ -348,7 +348,7 @@ export function openPlay(m, c, { zone, counter = false }) {
     forward = att.fx.forward + (counter ? PLAY.counterForward : 0),
     spot = within(m, zone),
     a = { zone, spot, lane, t: 0, gained: 0, peak: XT[zone], prev: -1, via: null, counter },
-    touch = (x, y, skip) => pickSlot(m, att, x, y, WEIGHTS.touch, false, skip);
+    touch = (x, y, skip) => pickSomeone(m, att, x, y, WEIGHTS.touch, false, skip);
   a.holder = touch(spot.x, spot.y, -1);
   a.path = [point(spot.x, spot.y, 0, 'pass')];
   for (let move = 0; move < PLAY.maxMoves; move++) {

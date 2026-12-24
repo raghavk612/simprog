@@ -6,7 +6,7 @@ import { zoneAt, mirror } from './grid.js';
 import { xg, shotGeometry } from './xg.js';
 import { edge } from './sectors.js';
 import { levels } from './players.js';
-import { WEIGHTS, pickSlot, pickRole, playerAt, keeperOf, point } from './cast.js';
+import { WEIGHTS, pickSomeone, pickRole, playerAt, keeperOf, point } from './cast.js';
 import { credit, creditTeam } from './stats.js';
 import { shoot } from './shot.js';
 import { PLAY, openPlay, looseAt } from './attack.js';
@@ -41,7 +41,7 @@ const ids = (...players) => players.filter(Boolean).map(p => p.id);
 /* A ball swung into the area from (x, y): a header or a shot for the attacking team, or the defence deals with it. */
 function delivery(m, c, from, x, y, action) {
   const { att, def } = c,
-    taker = pickSlot(m, att, 72, y, TAKER),
+    taker = pickSomeone(m, att, 72, y, TAKER),
     dest = { x: Math.round((88 + 8 * random(m)) * 10) / 10, y: Math.round((38 + 24 * random(m)) * 10) / 10 },
     path = [point(x, y, 0, action), point(dest.x, dest.y, SET.flight, 'pass')],
     won = random(m) < SET.win + SET.edge * edge(att.sectors.att[1], def.sectors.def[1]),
@@ -80,7 +80,7 @@ function delivery(m, c, from, x, y, action) {
       next: { side: def.side, kind: 'restart', zone: mirror(a.zone) }, // the keeper has it
     };
   }
-  const who = playerAt(def, pickSlot(m, def, dest.x, dest.y, WEIGHTS.head, true)),
+  const who = playerAt(def, pickSomeone(m, def, dest.x, dest.y, WEIGHTS.head, true)),
     behind = random(m) < SET.clearBehind;
   path[1].a = 'clear';
   path.push(
@@ -118,6 +118,7 @@ export function freeKick(m, c, { zone, x, y }) {
       const skill = levels(att.players[i], att.shape[s].role, 'shot')[3];
       if (skill > best) [holder, best] = [s, skill];
     });
+    if (holder < 0) holder = 0; // nobody but the keeper is left
     return shoot(m, c, {
       spot: { x, y },
       zone,
