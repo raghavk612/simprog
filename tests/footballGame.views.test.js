@@ -1,0 +1,284 @@
+// The football game-day page's markup and words (src/sports/football/ui/views, adapters.js): every string it uses is
+// in all seven languages, what is built at run time resolves, and every view draws from real matches without a
+// missing word, an unescaped name or a number the model did not give.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import en from '../src/i18n/locales/en.js';
+import { LANGUAGES } from '../src/i18n/index.js';
+import * as F from '../src/sports/football/engine.js';
+import {
+  decisionAt,
+  fourthOptions,
+  tryOptions,
+  defenseOptions,
+} from '../src/sports/football/ui/decisions.js';
+import { bugModel, feedLines, whyModel } from '../src/sports/football/ui/model.js';
+import { boxScore, TEAM_ROWS } from '../src/sports/football/ui/summary.js';
+import { situationOf } from '../src/sports/football/ui/fieldEvent.js';
+import { nextGameOf, planOf, setPlanOf, shortName } from '../src/sports/football/ui/adapters.js';
+import { bugHtml } from '../src/sports/football/ui/views/bug.js';
+import { callsHtml, decisionHtml } from '../src/sports/football/ui/views/calls.js';
+import { panelsHtml, feedHtml, whyHtml, boxHtml, TABS } from '../src/sports/football/ui/views/panels.js';
+import { liveHtml, transportHtml, lastHtml } from '../src/sports/football/ui/views/live.js';
+import { pregameHtml, PLAN_GROUPS } from '../src/sports/football/ui/views/pregame.js';
+import { resultsHtml, resultsReport, wpGraphHtml } from '../src/sports/football/ui/views/results.js';
+
+const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+function flatten(value, prefix = '', out = {}) {
+  if (typeof value === 'string') out[prefix] = value;
+  else for (const [k, v] of Object.entries(value)) flatten(v, prefix ? `${prefix}.${k}` : k, out);
+  return out;
+}
+const flat = flatten(en);
+const placeholders = s => [...s.matchAll(/\{\{(\w+)\}\}/g)].map(m => m[1]).sort();
+const strings = JSON.parse(read('../src/sports/football/ui/strings.json'));
+const UI_DIR = '../src/sports/football/ui/';
+const SOURCES = [
+  ...fs
+    .readdirSync(new URL(UI_DIR, import.meta.url))
+    .filter(n => n.endsWith('.js'))
+    .map(n => UI_DIR + n),
+  ...fs.readdirSync(new URL(`${UI_DIR}views/`, import.meta.url)).map(n => `${UI_DIR}views/${n}`),
+];
+
+// A translator that refuses a key English lacks or a placeholder left unfilled: a view that draws with it has every
+// word it needs.
+const used = new Set();
+function t(key, params = {}) {
+  assert.equal(typeof flat[key], 'string', `no string for ${key}`);
+  used.add(key);
+  const text = flat[key].replace(/\{\{(\w+)\}\}/g, (all, name) => {
+    assert.ok(name in params, `${key}: {{${name}}} was not given`);
+    return String(params[name]);
+  });
+  return text;
+}
+const base = { t, up: s => String(s).toUpperCase(), n: (v, d = 0) => Number(v).toFixed(d) };
+const match = (seed, kangs = 'home') => {
+  const m = F.createMatch({
+    home: F.makeOpponent('Lake Washington', 72, seed * 2 + 1),
+    away: F.makeOpponent('O’Dea <b>', 70, seed * 2 + 2),
+    seed,
+  });
+  return { m, c: { ...base, side: kangs, teams: { home: m.teams.home, away: m.teams.away } } };
+};
+const clean = markup => {
+  assert.ok(
+    !/undefined|NaN|\[object|football\.ui\.|field2d\./.test(markup),
+    markup.match(/.{0,40}(undefined|NaN|\[object|football\.ui\.|field2d\.).{0,40}/)?.[0],
+  );
+  assert.ok(!/O’Dea <b>/.test(markup), 'a team name is escaped');
+  return markup;
+};
+
+test('the page’s strings are in all seven languages with the same placeholders, and applied to the locale files', async () => {
+  const codes = LANGUAGES.map(l => l.code),
+    keys = Object.keys(strings.en);
+  assert.deepEqual(Object.keys(strings).sort(), [...codes].sort());
+  assert.ok(keys.length > 120 && keys.every(k => k.startsWith('football.ui.')));
+  for (const code of codes) {
+    const pack = flatten((await import(`../src/i18n/locales/${code}.js`)).default);
+    assert.deepEqual(Object.keys(strings[code]).sort(), [...keys].sort(), `${code} has the English keys`);
+    for (const key of keys) {
+      assert.equal(pack[key], strings[code][key], `${code}.${key} is applied`);
+      assert.deepEqual(placeholders(strings[code][key]), placeholders(strings.en[key]), `${code}.${key}`);
+    }
+    if (code !== 'en') {
+      const same = keys.filter(k => strings[code][k] === strings.en[k] && /[a-z]{4}/i.test(strings.en[k]));
+      assert.ok(same.length < keys.length * 0.15, `${code}: ${same.length} strings are still English`);
+    }
+  }
+  const locale = Object.keys(flat).filter(k => k.startsWith('football.ui.'));
+  assert.deepEqual(
+    locale.sort(),
+    [...keys].sort(),
+    'no football.ui key in the locales is missing from strings.json',
+  );
+});
+test('every key the page’s source names exists in English', () => {
+  const missing = [];
+  for (const file of SOURCES) {
+    const source = read(file);
+    for (const m of source.matchAll(/\bui\(c, '([a-zA-Z0-9_.]+)'/g))
+      if (typeof flat[`football.ui.${m[1]}`] !== 'string') missing.push(`${file}: football.ui.${m[1]}`);
+    for (const m of source.matchAll(/(?:\bt|\.t)\('([a-zA-Z0-9_.]+)'/g))
+      if (typeof flat[m[1]] !== 'string') missing.push(`${file}: ${m[1]}`);
+    for (const m of source.matchAll(/'(football\.ui\.[a-zA-Z0-9_.]+)'/g))
+      if (!Object.keys(flat).some(k => k === m[1] || k.startsWith(m[1]))) missing.push(`${file}: ${m[1]}`);
+  }
+  assert.deepEqual(missing, []);
+});
+test('every key built at run time resolves', () => {
+  const need = [];
+  for (const k of ['watch', 'watchKey', 'pause', 'resume', 'why.yes', 'why.no', 'res.final', 'res.finalOt'])
+    need.push(`football.ui.${k}`);
+  for (const k of ['go', 'punt', 'fg', 'kick', 'two', 'staff']) need.push(`football.ui.opt.${k}`);
+  for (const k of ['go', 'punt', 'fg', 'kick', 'two']) need.push(`football.ui.note.${k}`);
+  for (const k of ['range', 'overtime']) need.push(`football.ui.reason.${k}`);
+  for (const k of ['sack', 'runBreak', 'shortPass', 'deepPass', 'bigPlay']) need.push(`football.ui.fx.${k}`);
+  for (const k of ['run', 'pass', 'protect', 'kick', 'two']) need.push(`football.ui.why.head.${k}`);
+  for (const k of ['passing', 'rushing', 'receiving', 'defense'])
+    need.push(`football.ui.box.${k}`, `football.ui.box.line.${k}`);
+  for (const k of TEAM_ROWS) need.push(`football.ui.team.${k}`);
+  for (const k of ['team', 'start', 'from', 'plays', 'yards', 'time', 'result', 'score'])
+    need.push(`football.ui.drv.${k}`);
+  for (const k of ['td', 'fg', 'missedFg', 'punt', 'turnover', 'downs', 'safety', 'returnTd', 'half', 'end'])
+    need.push(`football.ui.drv.r.${k}`);
+  for (const k of Object.keys(PLAN_GROUPS)) need.push(`football.ui.pre.${k}`);
+  for (const k of [1, 2, 3, 4]) need.push(`football.ui.period.q${k}`);
+  need.push('football.ui.period.ot', 'football.ui.period.otN');
+  for (const k of need) assert.equal(typeof flat[k], 'string', k);
+});
+
+test('a whole game draws: the bug, the calls, each decision, the panels and the page, with every word found', () => {
+  const kinds = new Set();
+  for (const [seed, side] of [
+    [3, 'home'],
+    [8, 'away'],
+    [21, 'home'],
+  ]) {
+    const { m, c } = match(seed, side);
+    while (!F.isOver(m)) {
+      const d = decisionAt(m, side);
+      if (d && !kinds.has(`${d.kind}${m.ot ? '-ot' : ''}`)) {
+        kinds.add(`${d.kind}${m.ot ? '-ot' : ''}`);
+        const weighed = { fourth: fourthOptions, try: tryOptions, defense: defenseOptions }[d.kind](m, side),
+          markup = clean(decisionHtml(c, { decision: d, weighed, situation: situationOf(m) }));
+        assert.equal(
+          markup.match(/data-fb="choose"/g).length,
+          weighed.options.length + (d.kind === 'defense' ? 0 : 1),
+        );
+        if (d.kind !== 'defense') assert.match(markup, /class="fbg-tag"/, 'one choice is recommended');
+      }
+      const e = F.step(m);
+      if (e.n % 9) continue;
+      clean(bugHtml(c, bugModel({ m, side }), { home: '2–1', away: '' }));
+      clean(bugHtml(c, bugModel({ m, side, shown: { event: e, resolved: false, done: false, ...e.score } })));
+      const phase = m.phase !== 'scrimmage' ? 'none' : m.ball.side === side ? 'offense' : 'defense';
+      clean(callsHtml(c, { tactics: m.tactics[side], phase }));
+      clean(feedHtml(c, feedLines(m.events, 12)));
+      clean(whyHtml(c, whyModel(m.events.findLast(x => x.chance)), 'A play.'));
+      clean(boxHtml(c, boxScore(m.stats)));
+    }
+    clean(bugHtml(c, bugModel({ m, side })));
+    const report = resultsReport(m, side);
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(report)),
+      report,
+      'the report is plain data, safe in the save',
+    );
+    const dialog = clean(resultsHtml(base, report));
+    assert.equal(dialog.match(/<tr class=/g).length, report.drives.length, 'a row per drive');
+    assert.match(dialog, /data-fb="results-close"/);
+    assert.match(dialog, new RegExp(`<strong>${report.score.home}</strong>`));
+    const graph = wpGraphHtml({ ...c, teams: report.teams, side: report.side }, report);
+    assert.equal(graph.match(/class="fbr-mark/g).length, report.wp.marks.length, 'a mark per score');
+    assert.ok(!/<text/.test(graph), 'the graph’s labels are text beside it, not drawn in it');
+  }
+  assert.ok(kinds.has('fourth') && kinds.has('try') && kinds.has('defense'), [...kinds].join());
+});
+test('the transport: Watch is the one purple button, and a decision takes it and the Next buttons away', () => {
+  const { c } = match(2),
+    state = {
+      watching: false,
+      paused: false,
+      keyMoments: false,
+      speed: 2,
+      busy: false,
+      decision: false,
+      over: false,
+      timeouts: 2,
+      clockRunning: true,
+    },
+    open = clean(transportHtml(c, state));
+  assert.equal(open.match(/class="primary/g).length, 1);
+  for (const fb of ['watch', 'next', 'decision', 'key', 'final', 'speed', 'timeout'])
+    assert.match(open, new RegExp(`data-fb="${fb}"`));
+  assert.match(open, /data-speed="2" aria-pressed="true"/);
+  assert.ok(!/disabled/.test(open), 'nothing is off while the game can be played');
+  const held = transportHtml(c, { ...state, decision: true });
+  assert.ok(!/data-fb="(watch|next|decision)"/.test(held));
+  const stopped = transportHtml(c, { ...state, clockRunning: false });
+  assert.match(stopped, /data-fb="timeout"[^>]*disabled[^>]*aria-describedby="fbg-to-why"/);
+  assert.match(stopped, /id="fbg-to-why">The clock is stopped\./, 'a button that is off says why beside it');
+  assert.match(transportHtml(c, { ...state, watching: true }), />Pause</);
+  assert.match(transportHtml(c, { ...state, paused: true }), />Resume</);
+  assert.match(transportHtml(c, { ...state, keyMoments: true }), /Watch key moments/);
+});
+test('the page composes its parts in the rail’s order: the decision first while one is asked, else the transport', () => {
+  const { c } = match(2),
+    parts = {
+      title: 'A v. B',
+      meta: '',
+      bug: '<i id="b"></i>',
+      last: lastHtml(c, null),
+      calls: '<i id="c"></i>',
+      transport: '<i id="t"></i>',
+      panels: panelsHtml(c, { tab: TABS[0], body: '' }),
+    };
+  const page = clean(liveHtml(c, parts));
+  assert.ok(page.indexOf('id="t"') < page.indexOf('id="c"'));
+  const deciding = liveHtml(c, { ...parts, deciding: true });
+  assert.ok(deciding.indexOf('id="c"') < deciding.indexOf('id="t"'));
+  assert.match(page, /<h1 tabindex="-1">A v\. B<\/h1>/);
+  assert.match(page, /id="fbg-field"/);
+  assert.equal(page.match(/aria-pressed="true"/g).length, 1, 'one panel is open');
+});
+
+test('before the kickoff: the matchup from the save, the standing plan from the engine’s tactics, one way forward', () => {
+  const s = {
+    week: 1,
+    wins: 3,
+    losses: 1,
+    schedule: [
+      {},
+      {
+        date: '9/25/2026',
+        time: '7:00 PM',
+        opponent: 'Mount Si',
+        venue: 'Mount Si HS',
+        type: 'Conference',
+        home: false,
+      },
+    ],
+    standings: { 'Mount Si': { name: 'Mount Si', w: 2, l: 2 } },
+  };
+  const game = nextGameOf(s, { name: 'Lake Washington' }, { date: d => `on ${d}` });
+  assert.deepEqual(game, {
+    kangs: { name: 'Lake Washington', short: 'LW', record: '3–1' },
+    opp: { name: 'Mount Si', short: 'MS', record: '2–2' },
+    home: false,
+    when: 'on 9/25/2026, 7:00 PM',
+    venue: 'Mount Si HS',
+    type: 'Conference',
+  });
+  assert.equal(nextGameOf({ ...s, finished: true }, { name: 'K' }), null);
+  assert.equal(nextGameOf({ ...s, week: 5 }, { name: 'K' }), null);
+  assert.deepEqual(
+    [shortName('Juanita'), shortName('North Creek'), shortName('  lake   washington ')],
+    ['JUA', 'NC', 'LW'],
+  );
+  assert.deepEqual(planOf(s), { offense: 'balanced', defense: 'base', fourth: 'balanced' });
+  assert.deepEqual(planOf({ tactics: { offense: 'air', defense: 'toString', fourth: 'aggressive' } }), {
+    offense: 'air',
+    defense: 'base',
+    fourth: 'aggressive',
+  });
+  setPlanOf(s, 'defense', 'zone');
+  assert.equal(planOf(s).defense, 'zone');
+  assert.throws(() => setPlanOf(s, 'defense', 'constructor'), /unknown plan choice/);
+  assert.throws(() => setPlanOf(s, 'tempo', 'hurry'), /unknown plan choice/);
+  const page = clean(pregameHtml(base, { game, plan: planOf(s) }));
+  assert.equal(page.match(/class="primary/g).length, 1);
+  assert.match(page, /data-fb="kickoff">Kick off</);
+  assert.match(
+    page,
+    /data-group="defense" data-key="zone"[^>]*>|aria-pressed="true" data-fb="plan" data-group="defense" data-key="zone"/,
+  );
+  assert.match(page, /3–1 · Away/);
+  const blocked = pregameHtml(base, { game, plan: planOf(s), blocked: 'Answer the inbox first.' });
+  assert.match(blocked, /data-fb="kickoff" disabled aria-describedby="fbp-why"/);
+  assert.match(blocked, /id="fbp-why">Answer the inbox first\./);
+  assert.match(clean(pregameHtml(base, { game: null, plan: planOf(s) })), /No game is scheduled\./);
+});

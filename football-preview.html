@@ -33,7 +33,7 @@
       //
       // The stub stands in for the season layer (docs/multisport/season-api.md): match.start(s) makes both teams
       // with the engine's makeOpponent and sets s.match = { m, game, opp, home, kangs }; match.finish(s) records
-      // the result and clears it. window.__football = { game, state(), F } is for scripts/e2e/footballGame.mjs.
+      // the result and clears it. window.__football = { game, state(), render(), F } is for scripts/e2e/footballGame.mjs.
       import { initLanguage, setLanguage, t, up, localeTag, formatDate } from '/src/i18n/index.js';
       import { applyA11y, getA11y } from '/src/settings.js';
       import { announce } from '/src/a11y.js';
@@ -159,7 +159,7 @@
         if (e.target.closest('[data-close]')) modal.close();
       });
       render();
-      window.__football = { game, state: () => state, F };
+      window.__football = { game, state: () => state, render, F };
     </script>
   </body>
 </html>

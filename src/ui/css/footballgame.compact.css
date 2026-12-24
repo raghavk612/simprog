@@ -65,6 +65,7 @@
   height: 44px;
 }
 :root[data-mode='compact'] .fbg-panel {
+  min-height: 72px;
   max-height: 380px;
 }
 /* no keyboard on a phone */
