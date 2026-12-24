@@ -36,7 +36,9 @@ register('football', { ready: true, pages: { game }, match: { start, finish, tea
   `s.match` unset (a forfeit), the page simply redraws.
 - While `s.match` is set the page is the live game. It reads `s.match.m` (the engine's match) and `s.match.kangs`
   (`'home' | 'away'`), changes `m` only through the engine (`step`, `setTactic`, `callTimeout`, `decideFourth`) and
-  calls `save()` after every play, choice and call.
+  calls `save()` after every play, choice and call. Besides `m` it writes one field of its own, `s.match.answered`: the
+  keys of the decisions the coach has answered (strings), so that a save opened again does not ask one a second time
+  (a defensive call stands until the opponent's first snap). The season layer's check leaves it alone.
 - At the final whistle (also when a save is opened on a match that is already over) it calls `match.finish(s)`, then
   shows the results dialog. The dialog is drawn from `resultsReport(m, side)`, which is read from the match **before**
   `finish` clears it: plain JSON (score, teams, drives, the WP line, the box score), small enough to keep in

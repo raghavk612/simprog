@@ -272,6 +272,35 @@ export const scenarios = [
     },
   },
   {
+    name: 'footballGame: a call answered stays answered when the save is opened again',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, STRONG);
+      await page.click('[data-fb="kickoff"]');
+      await page.waitForSelector('#fbg-field .f2d-canvas');
+      h.check(await reach(page, 'defense'), 'a defensive call is asked for');
+      await page.click('.fbg-opt[data-id="blitz"]');
+      await atRest(page);
+      h.check((await kindAsked(page)) === null, 'the call is made: nothing is asked');
+      // the save as it is written, opened again: a fresh copy of the match on the page
+      const reopened = await page.evaluate(async () => {
+        const s = window.__football.state(),
+          before = window.__football.game.live;
+        s.match = JSON.parse(JSON.stringify(s.match));
+        window.__football.render();
+        await new Promise(r => setTimeout(r, 50));
+        const l = window.__football.game.live;
+        return { fresh: l !== before, asked: l.decision?.kind ?? null, defense: l.m.tactics[l.side].defense };
+      });
+      h.check(reopened.fresh, 'the page plays the match it opened');
+      h.check(
+        reopened.asked === null && reopened.defense === 'blitz',
+        `the defensive call is not asked again (${reopened.asked}, ${reopened.defense})`,
+      );
+      h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  },
+  {
     name: 'footballGame: on a phone a decision is in view, nothing overflows and every control is a finger wide',
     viewport: PHONE,
     touch: true,

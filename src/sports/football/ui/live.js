@@ -73,18 +73,23 @@ export function createFootballGame(host) {
 
   /* ---- the match on the page ---- */
 
+  // The keys of the decisions already answered in this match, kept in the save (s.match.answered: the season layer
+  // leaves it alone) so that opening the save again does not ask one a second time.
+  const answeredIn = match =>
+    Array.isArray(match.answered) ? match.answered.filter(key => typeof key === 'string') : [];
   function open(match) {
     const m = match.m,
       side = match.kangs,
       game = host.game(host.state());
     return {
+      match,
       m,
       side,
       view: null,
       roster: rosterOf(m),
       meta: game ? [game.when, game.venue, game.type].filter(Boolean).join(' · ') : '',
       records: game ? { [side]: game.kangs.record, [other(side)]: game.opp.record } : {},
-      answered: new Set(),
+      answered: new Set(answeredIn(match)),
       weighed: new Map(),
       decision: null,
       undo: NOTHING,
@@ -438,6 +443,7 @@ export function createFootballGame(host) {
     if (id !== STAFF && (!option || option.available === false)) return;
     live.undo = applyChoice(m, side, decision, id);
     live.answered.add(decision.key);
+    live.match.answered = [...live.answered];
     live.decision = null;
     const name =
       id === STAFF
