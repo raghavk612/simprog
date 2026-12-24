@@ -1,6 +1,7 @@
 // A shot: the chance it goes in, with every part of it named, and what happens when it does not. Open play, a
 // corner, a free kick and a penalty all end here, so "Why that shot?" reads the same everywhere.
 import { random } from '../../engine.js';
+import { RULES } from './rules.js';
 import { LANES, laneOf } from './grid.js';
 import { xg, shotGeometry, XG } from './xg.js';
 import { factors } from './chance.js';
@@ -11,7 +12,10 @@ import { credit, creditTeam } from './stats.js';
 
 /* The numbers of a shot. `par`: the points an average shooter is behind the keeper he faces (shots come from
    midfielders and defenders as well as strikers, and the base chance already counts that), so that is the gap at
-   which the finishing factor is nothing. `perPoint`: the share of the base chance a point of the shooter's edge
+   which the finishing factor is nothing. (Measured over 400 matches of generated squads: the average shooter is 7
+   behind at a rating of 60, 11 at 70 and 14 at 80, because a squad's untrained attributes do not grow with its
+   rating (opponent.js): so the average shot shows −0.1, −0.5 and −1.2 points here, and better squads score a
+   little less, 1.5 goals a team at 45 and 1.2 at 95.) `perPoint`: the share of the base chance a point of the shooter's edge
    over the keeper beyond it is worth (chance.js bends big gaps). `pressure`: the share a whole edge of the lane's attack over its defence
    adds. `counter`: the share added when the ball was just won high. `direct`: a free kick struck at goal is taken
    at leisure, so it is worth this many times an open shot from the same place (one swung into the area is not: the
@@ -33,7 +37,12 @@ export const SHOT = {
   penaltyPerPoint: 0.004,
   penaltySave: 0.6,
 };
-const GOAL_Y = 3.2; // half the goal's width in pitch units, less a ball
+/* Across the pitch a post stands (goal / width) × 50 = 5.4 units from the middle of the goal. A goal or a save ends
+   within `GOAL_Y` of the middle, well between the posts; a miss at least `WIDE[0]` from it (a unit and a half
+   outside a post) and at most `WIDE[1]`. */
+const GOAL_Y = 3.2,
+  POST = (RULES.pitch.goal / RULES.pitch.width) * 50,
+  WIDE = [POST + 1.5, 14.2];
 const ids = (...players) => players.filter(Boolean).map(p => p.id);
 const spread = (m, lo, hi) => (random(m) < 0.5 ? -1 : 1) * (lo + random(m) * (hi - lo));
 
@@ -63,12 +72,15 @@ function chanceOf(c, a, shooter, keeper, header) {
     );
   return f.chance(base);
 }
+/** The role a kick from the mark is taken in: the slot the player stands in, except in goal (and off the pitch):
+    a keeper is no worse from the mark for being the keeper, nor an outfield player who stands in for one. */
+export const kickRole = (shape, slot, player) => (slot > 0 ? shape[slot].role : player.pos);
 function penaltyChance(c, slot, shooter, keeper) {
   const f = factors();
   f.duel(
     'finishing',
     SHOT.penaltyPerPoint,
-    levels(shooter, c.att.shape[slot]?.role ?? shooter.pos, 'penalty'),
+    levels(shooter, kickRole(c.att.shape, slot, shooter), 'penalty'),
     keeper ? levels(keeper, 'GK', 'save') : [0, 0, 0, 0],
   );
   return f.chance(XG.penalty);
@@ -89,7 +101,7 @@ export function finish(m, how, x, y, t) {
   if (how === 'goal') return point(100, 50 + spread(m, 0, GOAL_Y), t, 'goal');
   if (how === 'save') return point(99, 50 + spread(m, 0, GOAL_Y), t, 'save');
   if (how === 'block') return point(x + (100 - x) * 0.3, y + (50 - y) * 0.3, t, 'block');
-  return point(100, 50 + spread(m, GOAL_Y + 1.2, GOAL_Y + 11), t, 'miss');
+  return point(100, 50 + spread(m, WIDE[0], WIDE[1]), t, 'miss');
 }
 
 function stemOf(a, how, header, distance, corner, maker) {
@@ -102,8 +114,12 @@ function stemOf(a, how, header, distance, corner, maker) {
     // set up by a team-mate's pass, or his own work: he carried it there, or won it himself
     return maker && a.via !== 'carry' ? 'goal.assist' : 'goal.shot';
   }
-  if (how === 'save') return a.from === 'penalty' ? 'save.penalty' : corner ? 'save.corner' : 'save.hold';
-  if (how === 'block') return corner ? 'block.corner' : 'block.loose';
+  // a header has its own lines: "shoots", "his shot" are a foot's
+  if (how === 'save' && a.from === 'penalty') return 'save.penalty';
+  if (how === 'save')
+    return header ? (corner ? 'save.cornerHead' : 'save.head') : corner ? 'save.corner' : 'save.hold';
+  if (how === 'block')
+    return header ? (corner ? 'block.cornerHead' : 'block.head') : corner ? 'block.corner' : 'block.loose';
   if (struck) return `miss.${a.from}`;
   return header ? 'miss.header' : distance > SHOT.far ? 'miss.far' : 'miss.shot';
 }

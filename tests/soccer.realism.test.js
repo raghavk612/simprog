@@ -19,7 +19,7 @@ const pct = (x, digits = 1) => `${(100 * x).toFixed(digits)}%`;
 const within = (value, lo, hi, what) =>
   assert.ok(value >= lo && value <= hi, `${what}: ${value.toFixed(3)} (wanted ${lo}–${hi})`);
 
-test('2,000 matches between equal teams: 1.44 goals and 11.4 shots a team, 26.2% drawn (wanted 1.1–1.9, 8–16 and 18–32%)', t => {
+test('2,000 matches between equal teams: 1.42 goals and 11.4 shots a team, 26.4% drawn (wanted 1.1–1.9, 8–16 and 18–32%)', t => {
   const N = 2000,
     sum = {
       goals: 0,
@@ -140,7 +140,7 @@ test('2,000 matches between equal teams: 1.44 goals and 11.4 shots a team, 26.2%
   }
 });
 
-test('a team rated 10 better wins 57.9% of 2,000 matches (wanted at least 55%)', t => {
+test('a team rated 10 better wins 57.8% of 2,000 matches (wanted at least 55%)', t => {
   const N = 1000;
   let wins = 0,
     draws = 0,
@@ -198,7 +198,7 @@ test('a team rated 10 better wins 57.9% of 2,000 matches (wanted at least 55%)',
   }
 });
 
-test('upsets stay believable: a team rated 15 below wins 11.3% of 2,000 meetings (wanted 10–25%)', t => {
+test('upsets stay believable: a team rated 15 below wins 11.6% of 2,000 meetings (wanted 10–25%)', t => {
   const N = 1000;
   let wins = 0,
     draws = 0;
@@ -225,7 +225,7 @@ test('ratings anywhere on the scale give the same game: 45 v 45 and 90 v 90 both
   }
 });
 
-test('playoffs between teams 8 points apart: 24% go to overtime and 13% to kicks; the better team wins the kicks more often than not', t => {
+test('playoffs between teams 8 points apart: 24% go to overtime and 12% to kicks; the better team wins the kicks more often than not', t => {
   const N = 600;
   let overtime = 0,
     shootouts = 0,
