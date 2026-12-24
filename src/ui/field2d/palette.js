@@ -66,20 +66,32 @@ export function createPalette(root) {
   };
 }
 
+const TEAM_KEYS = Object.freeze([
+  ['color', ''],
+  ['ink', '-ink'],
+]);
+// A team's token for `key`, or null for none; anything that is not a token name is refused.
+function tokenOf(team, side, key) {
+  const token = team?.[key];
+  if (token == null) return null;
+  if (typeof token !== 'string' || !TOKEN_NAME.test(token))
+    throw new TypeError(`field2d: teams.${side}.${key} must be a theme token name like "--sec-week"`);
+  return token;
+}
+
+/** Throws a TypeError unless every colour `teams` names is a theme token name (before anything is built). */
+export function checkTeamTokens(teams) {
+  for (const side of ['home', 'away']) for (const [key] of TEAM_KEYS) tokenOf(teams?.[side], side, key);
+}
+
 /**
  * A team's colours as theme tokens: sets --f2d-<side> and --f2d-<side>-ink on the view from `team.color` and
  * `team.ink` (token names such as '--sec-shop'). Anything that is not a token name is refused, so a team's data can
  * never put a colour value, or anything else, into the page's style.
  */
 export function applyTeamTokens(root, side, team) {
-  for (const [key, prop] of [
-    ['color', `--f2d-${side}`],
-    ['ink', `--f2d-${side}-ink`],
-  ]) {
-    const token = team?.[key];
-    if (token == null) continue;
-    if (typeof token !== 'string' || !TOKEN_NAME.test(token))
-      throw new TypeError(`field2d: teams.${side}.${key} must be a theme token name like "--sec-week"`);
-    root.style.setProperty(prop, `var(${token})`);
+  for (const [key, suffix] of TEAM_KEYS) {
+    const token = tokenOf(team, side, key);
+    if (token) root.style.setProperty(`--f2d-${side}${suffix}`, `var(${token})`);
   }
 }

@@ -30,7 +30,7 @@
 // state with a short fade. Nothing is drawn while the tab is hidden, and time stands still then.
 import { reducedMotion } from '../uiMotion.js';
 import { makeLabel } from './labels.js';
-import { applyTeamTokens, createPalette } from './palette.js';
+import { applyTeamTokens, checkTeamTokens, createPalette } from './palette.js';
 import { onField } from './path.js';
 import { frameAt, makeTimeline } from './timeline.js';
 
@@ -39,6 +39,8 @@ const SIDES = ['home', 'away'];
 const NO_SCORE = Object.freeze({ home: 0, away: 0 });
 const MAX_STEP_S = 0.1; // one frame never moves a play on by more than this (a tab that was held, a slow frame)
 const RENDERER_METHODS = ['heightFor', 'plan', 'model', 'draw', 'cells', 'legend', 'summary', 'snapshot'];
+const FUNCTION_OPTS = ['t', 'describe', 'playerOf', 'up', 'onPresentation', 'reduced'];
+const FITS = ['width', 'box'];
 
 const el = (doc, tag, className) => {
   const node = doc.createElement(tag);
@@ -59,11 +61,18 @@ function checkEvent(event) {
   );
 }
 
-function checkArguments(host, renderer) {
+// Everything createFieldView is given is checked before it adds anything to the page, so a refusal leaves no trace.
+function checkArguments(host, renderer, opts) {
   if (!host || host.nodeType !== 1)
     throw new TypeError('field2d: createFieldView needs an element to draw in');
   const missing = RENDERER_METHODS.filter(m => typeof renderer?.[m] !== 'function');
   if (missing.length) throw new TypeError(`field2d: the renderer lacks ${missing.join(', ')}`);
+  const notFunctions = FUNCTION_OPTS.filter(k => opts[k] != null && typeof opts[k] !== 'function');
+  if (notFunctions.length)
+    throw new TypeError(`field2d: opts.${notFunctions.join(', opts.')} must be functions`);
+  if (opts.fit != null && !FITS.includes(opts.fit))
+    throw new TypeError(`field2d: opts.fit must be ${FITS.join(' or ')}`);
+  checkTeamTokens(opts.teams);
 }
 
 // The view's elements: the canvas on its stage, the cells under it, the legend and the live region.
@@ -130,9 +139,10 @@ function writeLegend(doc, legend, items) {
  * @param {'width'|'box'} [opts.fit]  'width': as tall as the field needs; 'box': fitted inside the host's height
  * @param {boolean} [opts.announce]  false: the page announces plays itself, so the live region stays empty
  * @param {() => boolean} [opts.reduced]  replaces the reduced-motion check (tests)
+ * @throws {TypeError} for a host, a renderer or an option it cannot use, having added nothing to the page
  */
 export function createFieldView(host, renderer, opts = {}) {
-  checkArguments(host, renderer);
+  checkArguments(host, renderer, opts);
   const dom = buildDom(host, renderer, opts.fit),
     { doc, root, stage, canvas } = dom,
     win = doc.defaultView,

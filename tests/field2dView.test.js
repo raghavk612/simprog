@@ -244,3 +244,22 @@ test('a change of language reaches the legend with the cells: on the next play, 
   assert.equal(legend()[0], 'Run or pass', 'the next play writes it too');
   view.destroy();
 });
+
+test('options that are refused leave nothing in the host, so a second try adds one view', () => {
+  const page = fakePage();
+  for (const opts of [
+    { teams: { home: { name: 'LW', short: 'LW', color: '#ff0000' } } },
+    { teams: { away: { name: 'JUA', short: 'JUA', ink: 'var(--ink)' } } },
+    { fit: 'tall' },
+    { describe: 'play' },
+    { t: {} },
+  ]) {
+    assert.throws(() => makeView(page, opts), TypeError, JSON.stringify(opts));
+    assert.equal(page.host.childNodes.length, 0, `${JSON.stringify(opts)}: the host is left as it was`);
+  }
+  const view = makeView(page, { teams: { home: { name: 'LW', short: 'LW', color: '--sec-shop' } } });
+  assert.equal(page.host.childNodes.length, 1);
+  assert.equal(view.el.style.props['--f2d-home'], 'var(--sec-shop)');
+  view.destroy();
+  assert.equal(page.host.childNodes.length, 0);
+});
