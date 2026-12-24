@@ -161,7 +161,8 @@ function reshape(m, side) {
   m.strength[side] = strengthOf(m, side);
 }
 /** Sets one tactic at once: 'group.key', e.g. 'pressing.high', 'formation.f433', 'tempo.fast', 'subs.manual'. A
-    sideline tweak is switched with 'tweaks.<key>.on' or 'tweaks.<key>.off' ('tweaks.<key>' switches it on). */
+    sideline tweak is switched with 'tweaks.<key>.on' or 'tweaks.<key>.off' ('tweaks.<key>' switches it on). A side
+    the AI was running is the coach's from then on: the AI no longer changes it back. */
 export function setTactic(m, side, key) {
   if (!SIDES.includes(side)) throw new Error(`soccer: no side "${side}" (use home or away)`);
   const [group, name, state = 'on'] = String(key).split('.'),
@@ -173,6 +174,7 @@ export function setTactic(m, side, key) {
       state === 'on' ? [...tactics.tweaks, name] : tactics.tweaks.filter(k => k !== name),
     );
   else tactics[group] = name;
+  m.ai[side] = false;
   if (group === 'formation') reshape(m, side);
 }
 /** The coach's substitution (subs.js): made at the next stoppage; two players on the pitch swap places at once. */

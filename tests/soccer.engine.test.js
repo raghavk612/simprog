@@ -605,6 +605,33 @@ test('tactics are looked up as own names only: Object.prototype names and sides 
   );
 });
 
+test('a coach who sets a tactic for a side the AI was running takes it over: the change stays', () => {
+  for (const seed of [1, 2, 3]) {
+    const m = match(seed);
+    assert.equal(m.ai.home, true);
+    S.step(m);
+    S.setTactic(m, 'home', 'pressing.high');
+    S.setTactic(m, 'home', 'tweaks.wings');
+    S.setTactic(m, 'home', 'tempo.slow');
+    assert.equal(m.ai.home, false, 'the side is the coach’s now');
+    const mark = m.events.length;
+    S.simTo(m, x => x.clock.period === 2 && x.clock.sec > 1800);
+    m.score.away = m.score.home + 2; // two down late on: the AI would chase the game
+    S.simToEnd(m);
+    assert.deepEqual(
+      m.events.slice(mark).filter(e => e.kind === 'tactic' && e.side === 'home'),
+      [],
+      `seed ${seed}: the AI says nothing for the coach’s side`,
+    );
+    const { pressing, tempo, tweaks } = m.tactics.home;
+    assert.deepEqual({ pressing, tempo, tweaks }, { pressing: 'high', tempo: 'slow', tweaks: ['wings'] });
+    assert.ok(
+      m.events.slice(mark).some(e => e.kind === 'tactic' && e.side === 'away'),
+      'the other side is still the AI’s',
+    );
+  }
+});
+
 test('a new formation in the match: the same eleven, each where he fits best', () => {
   const m = match(4, { tactics: { home: { formation: 'f442' } } });
   S.simTo(m, x => x.events.length > 20);

@@ -13,7 +13,8 @@ S.result(m); S.winProb(m); S.outcome(m); S.momentum(m);
 ```
 
 A side with no `tactics` is run by the AI: it picks the formation and width that suit its squad, and changes pressing,
-tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each change is a `tactic` event).
+tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each change is a `tactic` event). The first
+`setTactic` for that side hands it to the coach (`m.ai[side]` becomes false): the AI changes nothing back.
 
 | File                                                  | What                                                                                                                                                             |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
