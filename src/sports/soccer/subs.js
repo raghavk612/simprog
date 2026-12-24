@@ -1,6 +1,7 @@
 // Substitutions: the coach's (made at the next stoppage, NFHS 3-3) and the staff's own, fresh legs for tired ones.
 import { TACTICS } from './tactics.js';
 import { FATIGUE, ratedNow, rated } from './players.js';
+import { SIDES } from './rules.js';
 
 /* The staff's own changes: not before `from` seconds of the first half, no more than `perStoppage` by a team at
    one stoppage and `most` in a match, and never the keeper. */
@@ -29,7 +30,8 @@ export function strengthOf(m, side) {
  * players on the pitch: they swap places at once. Either way the staff's own changes leave both alone afterwards.
  */
 export function substitute(m, side, outId, inId) {
-  if (!m.teams[side]) throw new Error(`soccer: no side "${side}" (use home or away)`);
+  // a side is one of the two, never a name inherited from Object.prototype ('toString', '__proto__')
+  if (!SIDES.includes(side)) throw new Error(`soccer: no side "${side}" (use home or away)`);
   const out = indexOf(m, side, outId),
     into = indexOf(m, side, inId),
     lineup = m.lineup[side];

@@ -623,6 +623,9 @@ test('tactics are looked up as own names only: Object.prototype names and sides 
   ])
     assert.throws(() => S.setTactic(m, 'home', key), /unknown tactic/, key);
   assert.throws(() => S.setTactic(m, 'toString', 'pressing.high'), /side/);
+  const [a, b] = m.lineup.home.slots.map(i => m.teams.home.players[i].id);
+  for (const side of ['toString', '__proto__', 'constructor', 'hasOwnProperty'])
+    assert.throws(() => S.substitute(m, side, a, b), /no side/, side);
   assert.throws(
     () => S.createMatch({ ...teams(1), seed: 1, tactics: { home: { pressing: 'constructor' } } }),
     /pressing/,
