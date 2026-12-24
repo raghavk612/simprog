@@ -14,7 +14,7 @@ import {
   setCurrentSport,
   readSave,
 } from '../src/sports/index.js';
-import { loadSeason, saveKeyOf } from '../src/sports/saves.js';
+import { loadSeason, saveKeyOf, keepKits, takeKits } from '../src/sports/saves.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 const read = file => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -135,4 +135,50 @@ test('loadSeason: no save, a broken one, another sport’s or a sport not ready 
     null,
     'football is not ready yet: no validator, never loaded',
   );
+});
+
+test('jerseys waiting for Continue are kept per sport: a trip to another sport and back keeps them', () => {
+  const s = season(8);
+  E.playTo(s, E.lastHomeGame(s));
+  delete s.unlockedKits;
+  const st = memory({
+    [BASKETBALL_KEY]: JSON.stringify(s),
+    [FOOTBALL_KEY]: JSON.stringify(footballSeason()),
+  });
+  withFootball(() => {
+    // on start: basketball's season earns the senior night's jersey, kept for Continue
+    let pending = {};
+    const boot = loadSeason(st, 'basketball');
+    pending = keepKits(pending, 'basketball', boot.kits);
+    assert.deepEqual(pending, { basketball: ['seniornight'] });
+    // to football and back without Continue: the save already has the jersey, so the second load earns none
+    pending = keepKits(pending, 'football', loadSeason(st, 'football').kits);
+    assert.deepEqual(takeKits(pending, 'football').kits, [], 'football never announces basketball’s jerseys');
+    const back = loadSeason(st, 'basketball');
+    assert.deepEqual(back.kits, []);
+    pending = keepKits(pending, 'basketball', back.kits);
+    const { kits, rest } = takeKits(pending, 'basketball');
+    assert.deepEqual(kits, ['seniornight'], 'Continue still announces it');
+    assert.deepEqual(takeKits(rest, 'basketball').kits, [], 'once');
+  });
+});
+
+test('keepKits and takeKits leave the record they were given as it was', () => {
+  const pending = Object.freeze({ basketball: Object.freeze(['throwback']) });
+  assert.equal(keepKits(pending, 'basketball', []), pending, 'nothing new: the same record');
+  assert.deepEqual(keepKits(pending, 'basketball', ['blackout']), { basketball: ['throwback', 'blackout'] });
+  assert.deepEqual(keepKits({}, 'soccer', ['x']), { soccer: ['x'] });
+  assert.deepEqual(takeKits(pending, 'basketball'), { kits: ['throwback'], rest: {} });
+  assert.deepEqual(takeKits(pending, 'soccer'), { kits: [], rest: pending });
+  assert.deepEqual(pending, { basketball: ['throwback'] });
+});
+
+test('store.js keeps the waiting jerseys per sport: a switch does not drop them, Continue takes the current sport’s', () => {
+  const store = read('../src/ui/store.js');
+  assert.doesNotMatch(body(store, 'export function switchSport('), /lateKits/, 'switching keeps them');
+  assert.match(
+    body(store, 'export function restoreSave('),
+    /lateKits = keepKits\(lateKits, sport, opened\.kits\)/,
+  );
+  assert.match(body(store, 'export function takeLateKits('), /takeKits\(lateKits, currentSport\(\)\)/);
 });

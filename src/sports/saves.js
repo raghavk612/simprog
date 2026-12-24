@@ -24,3 +24,15 @@ export function loadSeason(storage, id) {
     } catch {}
   return { state, kits };
 }
+
+/** The jerseys waiting for Continue, per sport (`pending`: { [sport]: kits }), with those `id`'s season has just
+ *  earned as it loaded added. A new record; a load that earned none gives back the one it was given (a season loaded
+ *  again after a trip to another sport has its jerseys already, and they still wait). */
+export const keepKits = (pending, id, kits) =>
+  kits.length ? { ...pending, [id]: [...(pending[id] ?? []), ...kits] } : pending;
+/** What `id`'s Continue announces (kits), and what then still waits (rest: a new record, or the one given when nothing
+ *  of `id`'s waited). */
+export function takeKits(pending, id) {
+  const { [id]: kits = [], ...rest } = pending;
+  return { kits, rest: id in pending ? rest : pending };
+}

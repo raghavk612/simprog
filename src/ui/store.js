@@ -12,7 +12,7 @@ import { announceAch, notify } from './toast.js';
 import { nextSort, hasScore } from './lists.js';
 import { resetPerSeason } from './screenState.js';
 import { currentSport, setCurrentSport } from '../sports/index.js';
-import { loadSeason, saveKeyOf } from '../sports/saves.js';
+import { loadSeason, saveKeyOf, keepKits, takeKits } from '../sports/saves.js';
 
 export let data;
 export let state = null;
@@ -20,7 +20,7 @@ export let view = 'home';
 export let keys = loadKeys(); // keyboard shortcuts, rebindable in Settings
 export const KEY = 'kangs-three-season-v2'; // basketball's (src/sports: each sport has its own)
 export let saveKey = saveKeyOf(currentSport()); // the sport's (restoreSave sets it); the judge demo and the sheet save under their own
-let lateKits = []; // special jerseys a loaded save had earned, announced on Continue
+let lateKits = {}; // special jerseys a loaded save had earned, per sport, announced on that sport's Continue
 
 // The real team being coached and the names of the season's stages depend on the level (varsity, JV or C-team).
 export const lvl = () => state?.level ?? 'varsity';
@@ -51,22 +51,22 @@ export function restoreSave(sport = currentSport()) {
     const opened = loadSeason(localStorage, sport);
     if (!opened.state) return;
     state = opened.state;
-    lateKits = opened.kits;
+    lateKits = keepKits(lateKits, sport, opened.kits);
   } catch {}
 }
 // Another sport (the title's picker, sport.js): the open season is saved under its own key first, then the sport's
-// key and its saved season (or none) take over (restoreSave). The caller loads the sport's data.
+// key and its saved season (or none) take over (restoreSave). Jerseys still waiting for Continue keep waiting, each for
+// its own sport. The caller loads the sport's data.
 export function switchSport(id) {
   if (state) save();
   setCurrentSport(id);
   state = null;
-  lateKits = [];
   resetPerSeason();
   restoreSave(id);
 }
 export function takeLateKits() {
-  const kits = lateKits;
-  lateKits = [];
+  const { kits, rest } = takeKits(lateKits, currentSport());
+  lateKits = rest;
   return kits;
 }
 
