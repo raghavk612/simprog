@@ -20,7 +20,7 @@ import { paintFootball } from './footballDraw.js';
 
 const NO_SCORE = Object.freeze({ home: 0, away: 0 });
 const TAKEN = ['field', 'intercept', 'recover', 'touchback', 'faircatch'];
-const LEGEND = ['play', 'kick', 'turnover', 'score', 'penalty'];
+const LEGEND = ['play', 'loss', 'kick', 'turnover', 'score', 'penalty'];
 const EMPTY_CELL = '–';
 
 // The situation a play was snapped in, in nextSituation's shape.

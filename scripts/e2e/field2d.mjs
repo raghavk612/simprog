@@ -138,7 +138,7 @@ export const scenarios = [
         page2.cells.join('|') === '2nd & 7|LW 32|LW · 1 play, 3 yd',
         `the cells at rest: ${page2.cells.join('|')}`,
       );
-      h.check(page2.legend === 5, 'the legend names the five kinds of bar');
+      h.check(page2.legend === 6, 'the legend names the six kinds of bar');
       h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
     },
   },

@@ -106,11 +106,12 @@ and under the field, on the same yards, the **drive chart**: one bar per play of
 
 | Bar                    | Looks like                                                                                                                                          |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| run or pass            | solid, in the side's colour; a loss is faded with an outline; no gain is a ring on the line                                                         |
+| run or pass            | solid, in the side's colour; no gain is a ring on the line                                                                                          |
+| loss                   | yards lost on a play (a sack): faded, with an outline                                                                                               |
 | kick                   | grey, hollow and dashed                                                                                                                             |
 | turnover               | red, ending in a cross                                                                                                                              |
 | score                  | gold, ending in a diamond                                                                                                                           |
-| penalty                | a flag at its start                                                                                                                                 |
+| penalty                | solid, whichever way it went, with a flag at its start                                                                                              |
 | a change of possession | the bar splits: the kick or turnover, then the return the other way as a thinner strip in the other side's colour. The next play starts a new drive |
 
 No row is thinner than 6 px, so every bar keeps room for its flag, cross or diamond (colour is never the only cue). The

@@ -215,3 +215,33 @@ test('a drive longer than the chart has rows for shows its latest plays, and say
   const short = paint(drive(6));
   assert.equal(short.calls.filter(c => c.op === 'fillText' && inside(short.layout.chart, c)).length, 0);
 });
+
+test('a loss of yards is faded with an outline, a penalty is solid with its flag, and the legend names both', () => {
+  const { events } = fixture,
+    look = count => {
+      const { calls, layout } = paint(events.slice(0, count), { width: LAPTOP_PX }),
+        last = barsIn(calls, layout.chart).at(-1);
+      return {
+        alpha: last.globalAlpha,
+        outlined: calls.some(
+          c => c.op === 'strokeRect' && c.strokeStyle === 'home' && Math.abs(c.box.y - last.box.y) < 1,
+        ),
+        flagged: calls.some(c => c.op === 'fill' && c.fillStyle === 'flag' && inside(layout.chart, c)),
+      };
+    };
+  assert.equal(events[4].kind, 'sack');
+  assert.deepEqual(look(5), { alpha: 0.5, outlined: true, flagged: false }, 'the sack: a loss');
+  assert.equal(events[10].kind, 'penalty');
+  assert.deepEqual(look(11), { alpha: 1, outlined: false, flagged: true }, 'the false start: a penalty');
+  assert.deepEqual(
+    football.legend(env).map(k => [k.id, k.label]),
+    [
+      ['play', 'Run or pass'],
+      ['loss', 'Loss'],
+      ['kick', 'Kick'],
+      ['turnover', 'Turnover'],
+      ['score', 'Score'],
+      ['penalty', 'Penalty'],
+    ],
+  );
+});

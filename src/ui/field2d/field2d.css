@@ -133,10 +133,12 @@
 .f2d-key-score .f2d-swatch {
   background: var(--f2d-score);
 }
-.f2d-key-penalty .f2d-swatch {
+.f2d-key-loss .f2d-swatch {
   border: 1px solid var(--f2d-home);
-  border-left: 3px solid var(--f2d-flag);
   background: color-mix(in srgb, var(--f2d-home) 50%, transparent);
+}
+.f2d-key-penalty .f2d-swatch {
+  border-left: 3px solid var(--f2d-flag);
 }
 
 /* Read by a screen reader, not seen: each play as it resolves. */

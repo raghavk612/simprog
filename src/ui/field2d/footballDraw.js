@@ -2,7 +2,8 @@
 // two lines, the play and the drive chart. Every colour is one of the frame's palette colours (palette.js, from the
 // theme's tokens) and every size comes from the field's scale, so the same code draws a 390 px phone and a wide laptop.
 // Colour is never the only cue: the acting side's players are round and the other side's diamond-shaped, a kick's bar
-// is hollow and dashed, a turnover's ends in a cross, a score's in a diamond, a penalty's starts with a flag.
+// is hollow and dashed, a loss of yards is faded with an outline, a turnover's ends in a cross, a score's in a
+// diamond, a penalty's is solid and starts with a flag.
 import { FOOTBALL_FIELD as F, clamp } from './geometry.js';
 
 const SLANT = 0.2126; // the game's one slant (theme.css --slant: tan 12°), for the result plate
@@ -463,9 +464,11 @@ function paintBar(k, bar, top, rowH) {
     } else if (part.tone === 'return') {
       c.fillRect(left, y + h * 0.25, w, h * 0.5);
     } else {
-      const lost = part.tone === 'play' && (part.to - part.from) * way < 0;
-      withAlpha(c, lost || bar.penalty ? 0.5 : 1, () => c.fillRect(left, y, Math.max(w, 2), h));
-      if (lost || bar.penalty) {
+      // yards lost on a play (a sack, a run stopped behind the line): faded and outlined. A penalty is solid, whichever
+      // way it went: its flag says what it is
+      const lost = !bar.penalty && part.tone === 'play' && (part.to - part.from) * way < 0;
+      withAlpha(c, lost ? 0.5 : 1, () => c.fillRect(left, y, Math.max(w, 2), h));
+      if (lost) {
         c.lineWidth = 1;
         c.strokeRect(left + 0.5, y + 0.5, Math.max(1, w - 1), Math.max(0, h - 1));
       }
