@@ -120,7 +120,8 @@ export const scenarios = [
         })),
         tags: document.querySelectorAll('.fbg-opt .fbg-tag').length,
         boost: document.querySelector('.fbg-boost').textContent,
-        focus: document.activeElement?.classList.contains('fbg-opt'),
+        focus: document.activeElement?.id,
+        events: window.__football.game.live.m.events.length,
       }));
       h.check(
         fourth.options.map(o => o.id).join() === 'go,punt,fg,staff',
@@ -132,7 +133,16 @@ export const scenarios = [
       );
       h.check(fourth.tags === 1, 'one choice is recommended');
       h.check(/Go boost: [+−]\d+\.\d points/.test(fourth.boost), `the go boost is said: ${fourth.boost}`);
-      h.check(fourth.focus, 'the focus is on a choice');
+      h.check(fourth.focus === 'fbg-dq', `the focus is on the question, not on a choice (${fourth.focus})`);
+      await page.keyboard.press('Space');
+      const spaced = await page.evaluate(() => ({
+        asked: window.__football.game.live.decision?.kind ?? null,
+        events: window.__football.game.live.m.events.length,
+      }));
+      h.check(
+        spaced.asked === 'fourth' && spaced.events === fourth.events,
+        'Space, the watch key, makes no call',
+      );
       await page.keyboard.press('1');
       await atRest(page);
       const went = await page.evaluate(() => {

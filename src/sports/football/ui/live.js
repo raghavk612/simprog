@@ -318,11 +318,11 @@ export function createFootballGame(host) {
     live.decision = due ? d : null;
     if (!due) return false;
     const c = context();
-    // once the caller has painted it: the focus goes to the recommended call (which scrolls the decision into view on
-    // a phone), and a screen reader hears the question
+    // once the caller has painted it: the focus goes to the question (which scrolls the decision into view on a phone),
+    // not to a choice, so Space (watch or pause until now) cannot make the call; a screen reader hears the question
     queueMicrotask(() => {
       if (!live?.decision) return;
-      ($('.fbg-opt.rec:not(:disabled)') ?? $('.fbg-opt:not(:disabled)'))?.focus();
+      $('#fbg-dq')?.focus();
       host.announce(`${ui(c, 'decision.eyebrow')}: ${$('#fbg-dq')?.textContent ?? ''}`);
     });
     return true;

@@ -93,4 +93,4 @@ coach's next-play key: the next snap (pressed during a play, it cuts that play s
 decision. K: key moments on or off. F: sim to the final (asks first). The timeout and speed keys as bound in
 Settings (a timeout called while a play is drawn, or held by Pause, cuts it to its end first, as N does). 1 to 5: the
 choices of a decision, in the order shown. Each play is said in a polite live region, with the score after a score; a
-decision moves the focus to its recommended choice.
+decision moves the focus to its question, not to a choice, so a Space pressed to watch or pause never makes the call.
