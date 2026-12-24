@@ -1,0 +1,770 @@
+{
+  "season": "2025\u201326",
+  "checkedAt": "2026-12-24T06:17:10.373730+00:00",
+  "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=9",
+  "levels": {
+    "varsity": {
+      "label": "Varsity",
+      "levelId": 12,
+      "difficulty": "elite",
+      "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=9&schoolyear=2025-26&levelid=12",
+      "rosterSeason": "2025\u201326",
+      "players": [],
+      "games": [
+        {
+          "date": "3/14/2026",
+          "opponent": "Interlake",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "7:00 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "3/21/2026",
+          "opponent": "Bellevue",
+          "points": 0,
+          "against": 1,
+          "venue": "Bellevue HS",
+          "time": "4:00 PM",
+          "type": "Non-Conference",
+          "home": false
+        },
+        {
+          "date": "3/24/2026",
+          "opponent": "Newport",
+          "points": 0,
+          "against": 3,
+          "venue": "Lake Washington HS",
+          "time": "7:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "3/26/2026",
+          "opponent": "Bothell",
+          "points": 0,
+          "against": 3,
+          "venue": "Pop Keeney",
+          "time": "5:30 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "3/31/2026",
+          "opponent": "Hazen",
+          "points": 3,
+          "against": 1,
+          "venue": "Renton Memorial Stad",
+          "time": "7:30 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "4/2/2026",
+          "opponent": "North Creek",
+          "points": 3,
+          "against": 0,
+          "venue": "Pop Keeney",
+          "time": "7:30 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "4/4/2026",
+          "opponent": "Lincoln (Seattle)",
+          "points": 0,
+          "against": 1,
+          "venue": "Lake Washington HS",
+          "time": "1:00 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "4/7/2026",
+          "opponent": "Issaquah",
+          "points": 2,
+          "against": 4,
+          "venue": "Lake Washington HS",
+          "time": "7:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "4/9/2026",
+          "opponent": "Redmond",
+          "points": 4,
+          "against": 2,
+          "venue": "Lake Washington HS",
+          "time": "7:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "4/14/2026",
+          "opponent": "Woodinville",
+          "points": 0,
+          "against": 5,
+          "venue": "Pop Keeney",
+          "time": "7:30 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "4/16/2026",
+          "opponent": "Skyline",
+          "points": 0,
+          "against": 8,
+          "venue": "Skyline HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "4/21/2026",
+          "opponent": "Eastlake",
+          "points": 2,
+          "against": 5,
+          "venue": "Lake Washington HS",
+          "time": "7:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "4/23/2026",
+          "opponent": "Mercer Island",
+          "points": 1,
+          "against": 4,
+          "venue": "Mercer Island HS",
+          "time": "7:30 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "4/25/2026",
+          "opponent": "Juanita",
+          "points": 3,
+          "against": 2,
+          "venue": "Lake Washington HS",
+          "time": "7:00 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "4/28/2026",
+          "opponent": "Mount Si",
+          "points": 1,
+          "against": 0,
+          "venue": "Lake Washington HS",
+          "time": "7:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "4/30/2026",
+          "opponent": "Interlake",
+          "points": 1,
+          "against": 0,
+          "venue": "Lake Washington HS",
+          "time": "8:00 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "5/2/2026",
+          "opponent": "Juanita",
+          "points": 3,
+          "against": 0,
+          "venue": "Lake Washington HS",
+          "time": "7:00 PM",
+          "type": "Postseason",
+          "home": true
+        },
+        {
+          "date": "5/5/2026",
+          "opponent": "Lincoln (Seattle)",
+          "points": 1,
+          "against": 3,
+          "venue": "NWAC",
+          "time": "7:30 PM",
+          "type": "Postseason",
+          "home": false
+        }
+      ],
+      "refPointsPerGame": 1.4,
+      "refPointsNote": "2025\u201326 team average goals per game over 17 completed games.",
+      "opponents": {
+        "Interlake": {
+          "real": true,
+          "schoolId": 87,
+          "players": []
+        },
+        "Bellevue": {
+          "real": true,
+          "schoolId": 86,
+          "players": []
+        },
+        "Newport": {
+          "real": true,
+          "schoolId": 67,
+          "players": []
+        },
+        "Bothell": {
+          "real": true,
+          "schoolId": 61,
+          "players": []
+        },
+        "Hazen": {
+          "real": true,
+          "schoolId": 152,
+          "players": []
+        },
+        "North Creek": {
+          "real": true,
+          "schoolId": 2616,
+          "players": []
+        },
+        "Lincoln (Seattle)": {
+          "real": true,
+          "schoolId": 1961,
+          "players": []
+        },
+        "Issaquah": {
+          "real": true,
+          "schoolId": 65,
+          "players": []
+        },
+        "Redmond": {
+          "real": true,
+          "schoolId": 68,
+          "players": []
+        },
+        "Woodinville": {
+          "real": true,
+          "schoolId": 71,
+          "players": []
+        },
+        "Skyline": {
+          "real": true,
+          "schoolId": 70,
+          "players": []
+        },
+        "Eastlake": {
+          "real": true,
+          "schoolId": 62,
+          "players": []
+        },
+        "Mercer Island": {
+          "real": true,
+          "schoolId": 90,
+          "players": []
+        },
+        "Juanita": {
+          "real": true,
+          "schoolId": 88,
+          "players": []
+        },
+        "Mount Si": {
+          "real": true,
+          "schoolId": 91,
+          "players": []
+        }
+      }
+    },
+    "jv": {
+      "label": "Junior Varsity",
+      "levelId": 11,
+      "difficulty": "standard",
+      "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=9&schoolyear=2025-26&levelid=11",
+      "rosterSeason": "2025\u201326",
+      "players": [],
+      "games": [
+        {
+          "date": "3/14/2026",
+          "opponent": "Interlake",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "5:00 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "3/21/2026",
+          "opponent": "Bellevue",
+          "points": 2,
+          "against": 0,
+          "venue": "Bellevue HS",
+          "time": "2:00 PM",
+          "type": "Non-Conference",
+          "home": false
+        },
+        {
+          "date": "3/24/2026",
+          "opponent": "Newport",
+          "points": 0,
+          "against": 0,
+          "venue": "Lake Washington HS",
+          "time": "5:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "3/26/2026",
+          "opponent": "Bothell",
+          "points": 7,
+          "against": 2,
+          "venue": "Bothell HS",
+          "time": "6:15 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "3/31/2026",
+          "opponent": "Hazen",
+          "points": 5,
+          "against": 3,
+          "venue": "Hazen HS",
+          "time": "5:30 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "4/4/2026",
+          "opponent": "Lincoln (Seattle)",
+          "points": 2,
+          "against": 1,
+          "venue": "Lake Washington HS",
+          "time": "11:00 AM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "4/7/2026",
+          "opponent": "Issaquah",
+          "points": 2,
+          "against": 4,
+          "venue": "Lake Washington HS",
+          "time": "5:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "4/9/2026",
+          "opponent": "Redmond",
+          "points": 0,
+          "against": 3,
+          "venue": "Lake Washington HS",
+          "time": "5:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "4/14/2026",
+          "opponent": "Woodinville",
+          "points": null,
+          "against": null,
+          "venue": "Woodinville HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "4/16/2026",
+          "opponent": "Skyline",
+          "points": 0,
+          "against": 4,
+          "venue": "Skyline HS",
+          "time": "5:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "4/21/2026",
+          "opponent": "Eastlake",
+          "points": 2,
+          "against": 1,
+          "venue": "Lake Washington HS",
+          "time": "5:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "4/23/2026",
+          "opponent": "Mercer Island",
+          "points": 2,
+          "against": 1,
+          "venue": "Mercer Island HS",
+          "time": "5:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "4/25/2026",
+          "opponent": "Juanita",
+          "points": 2,
+          "against": 1,
+          "venue": "Lake Washington HS",
+          "time": "5:00 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "4/28/2026",
+          "opponent": "Mount Si",
+          "points": 1,
+          "against": 4,
+          "venue": "Lake Washington HS",
+          "time": "5:00 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "4/29/2026",
+          "opponent": "Interlake",
+          "points": 1,
+          "against": 3,
+          "venue": "Lake Washington HS",
+          "time": "6:00 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "5/2/2026",
+          "opponent": "North Creek",
+          "points": 2,
+          "against": 0,
+          "venue": "Pop Keeney",
+          "time": "3:00 PM",
+          "type": "Conference",
+          "home": false
+        }
+      ],
+      "refPointsPerGame": 2.0,
+      "refPointsNote": "2025\u201326 team average goals per game over 14 completed games.",
+      "opponents": {
+        "Interlake": {
+          "real": true,
+          "schoolId": 87,
+          "players": []
+        },
+        "Bellevue": {
+          "real": true,
+          "schoolId": 86,
+          "players": []
+        },
+        "Newport": {
+          "real": true,
+          "schoolId": 67,
+          "players": []
+        },
+        "Bothell": {
+          "real": true,
+          "schoolId": 61,
+          "players": []
+        },
+        "Hazen": {
+          "real": true,
+          "schoolId": 152,
+          "players": []
+        },
+        "Lincoln (Seattle)": {
+          "real": true,
+          "schoolId": 1961,
+          "players": []
+        },
+        "Issaquah": {
+          "real": true,
+          "schoolId": 65,
+          "players": []
+        },
+        "Redmond": {
+          "real": true,
+          "schoolId": 68,
+          "players": []
+        },
+        "Woodinville": {
+          "real": true,
+          "schoolId": 71,
+          "players": []
+        },
+        "Skyline": {
+          "real": true,
+          "schoolId": 70,
+          "players": []
+        },
+        "Eastlake": {
+          "real": true,
+          "schoolId": 62,
+          "players": []
+        },
+        "Mercer Island": {
+          "real": true,
+          "schoolId": 90,
+          "players": []
+        },
+        "Juanita": {
+          "real": true,
+          "schoolId": 88,
+          "players": []
+        },
+        "Mount Si": {
+          "real": true,
+          "schoolId": 91,
+          "players": []
+        },
+        "North Creek": {
+          "real": true,
+          "schoolId": 2616,
+          "players": []
+        }
+      }
+    },
+    "c": {
+      "label": "C-Team",
+      "levelId": 10,
+      "difficulty": "rookie",
+      "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=9&schoolyear=2025-26&levelid=10",
+      "rosterSeason": "2025\u201326",
+      "players": [],
+      "games": [
+        {
+          "date": "3/18/2026",
+          "opponent": "North Creek",
+          "points": 1,
+          "against": 2,
+          "venue": "North Creek HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "3/21/2026",
+          "opponent": "Bellevue",
+          "points": 2,
+          "against": 2,
+          "venue": "Bellevue HS",
+          "time": "12:00 PM",
+          "type": "Non-Conference",
+          "home": false
+        },
+        {
+          "date": "3/23/2026",
+          "opponent": "Bothell",
+          "points": 2,
+          "against": 1,
+          "venue": "Bothell HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "3/25/2026",
+          "opponent": "Skyline",
+          "points": 2,
+          "against": 1,
+          "venue": "Skyline HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "3/30/2026",
+          "opponent": "Woodinville",
+          "points": 3,
+          "against": 1,
+          "venue": "Lake Washington HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "4/1/2026",
+          "opponent": "Mercer Island",
+          "points": 2,
+          "against": 0,
+          "venue": "Mercer Island HS",
+          "time": "4:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "4/4/2026",
+          "opponent": "Lincoln (Seattle)",
+          "points": 1,
+          "against": 1,
+          "venue": "Lake Washington HS",
+          "time": "9:00 AM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "4/6/2026",
+          "opponent": "Hazen",
+          "points": 1,
+          "against": 1,
+          "venue": "Lake Washington HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "4/8/2026",
+          "opponent": "Mount Si",
+          "points": 1,
+          "against": 2,
+          "venue": "Lake Washington HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "4/13/2026",
+          "opponent": "Issaquah",
+          "points": 3,
+          "against": 2,
+          "venue": "Issaquah HS",
+          "time": "7:30 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "4/15/2026",
+          "opponent": "Eastlake",
+          "points": 2,
+          "against": 2,
+          "venue": "Lake Washington HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "4/20/2026",
+          "opponent": "Newport",
+          "points": 0,
+          "against": 3,
+          "venue": "Newport HS",
+          "time": "4:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "4/22/2026",
+          "opponent": "Mercer Island",
+          "points": 1,
+          "against": 2,
+          "venue": "Lake Washington HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "4/25/2026",
+          "opponent": "Juanita",
+          "points": 7,
+          "against": 1,
+          "venue": "Lake Washington HS",
+          "time": "3:00 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "4/29/2026",
+          "opponent": "Redmond",
+          "points": 0,
+          "against": 4,
+          "venue": "Redmond HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "5/4/2026",
+          "opponent": "Redmond",
+          "points": 1,
+          "against": 4,
+          "venue": "Lake Washington HS",
+          "time": "7:00 PM",
+          "type": "Conference",
+          "home": true
+        }
+      ],
+      "refPointsPerGame": 1.8,
+      "refPointsNote": "2025\u201326 team average goals per game over 16 completed games.",
+      "opponents": {
+        "North Creek": {
+          "real": true,
+          "schoolId": 2616,
+          "players": []
+        },
+        "Bellevue": {
+          "real": true,
+          "schoolId": 86,
+          "players": []
+        },
+        "Bothell": {
+          "real": true,
+          "schoolId": 61,
+          "players": []
+        },
+        "Skyline": {
+          "real": true,
+          "schoolId": 70,
+          "players": []
+        },
+        "Woodinville": {
+          "real": true,
+          "schoolId": 71,
+          "players": []
+        },
+        "Mercer Island": {
+          "real": true,
+          "schoolId": 90,
+          "players": []
+        },
+        "Lincoln (Seattle)": {
+          "real": true,
+          "schoolId": 1961,
+          "players": []
+        },
+        "Hazen": {
+          "real": true,
+          "schoolId": 152,
+          "players": []
+        },
+        "Mount Si": {
+          "real": true,
+          "schoolId": 91,
+          "players": []
+        },
+        "Issaquah": {
+          "real": true,
+          "schoolId": 65,
+          "players": []
+        },
+        "Eastlake": {
+          "real": true,
+          "schoolId": 62,
+          "players": []
+        },
+        "Newport": {
+          "real": true,
+          "schoolId": 67,
+          "players": []
+        },
+        "Juanita": {
+          "real": true,
+          "schoolId": 88,
+          "players": []
+        },
+        "Redmond": {
+          "real": true,
+          "schoolId": 68,
+          "players": []
+        }
+      }
+    }
+  },
+  "notes": "Dated public snapshot of the Lake Washington boys soccer Varsity, Junior Varsity and C-Team 2025\u201326 schedules from KingCo Athletics (WPA Network, sport_id=9). Games without a published final score keep points/against as null. Published without a score: Varsity: 3/14/2026 Interlake; Junior Varsity: 3/14/2026 Interlake, 4/14/2026 Woodinville. No real player names: rosters are empty and the game generates fictional players. An opponent with schoolId null has no KingCo team page. refPointsPerGame is this team's own average goals per game over the played games. All simulated statistics are fictional."
+}
