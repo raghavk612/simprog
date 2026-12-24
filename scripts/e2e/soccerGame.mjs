@@ -22,7 +22,7 @@ const NARROW = [
 ];
 const NAMED_FROM = 1280; // from here on the bug has room for the names, and shows them
 const STRONG = '?seed=3&boost=10'; // a Kangs squad a few weeks into its practice
-const SHOOTOUT = '?playoff=1&boost=6&seed=57'; // a first-round playoff match that stays level through overtime
+const SHOOTOUT = '?kicks=1&boost=6'; // a first-round playoff match that stays level through overtime
 const WATCH_MS = 20_000;
 const MAX_HOPS = 60;
 
