@@ -2,8 +2,8 @@
 // forward is docked. No DOM here, so tests import it.
 // Every screen is its own route, so the tutorial and the judge demo can jump straight to one.
 import * as E from '../engine.js';
-import { t } from '../i18n/index.js';
-import { shownPages } from '../sports/screens.js';
+import { t, formatNumber } from '../i18n/index.js';
+import { otherSport, shownPages } from '../sports/screens.js';
 
 // The pages' route names, grouped by section, all open at any time. The Shop holds everything that spends tokens; the
 // three breaks (preseason, midseason, playoffs) walk through it in this order, but it never closes. `home` is the
@@ -45,6 +45,13 @@ export function nextPanel(s) {
 // The next step's name in the locales (flow.now.<key>): a break goes by its own id, and scouting is part of planning
 // practice. `n` is the engine's nextStep.
 export const nextStepKey = n => n.break || (n.id === 'scout' ? 'practice' : n.id);
+// The next step in words ("Get five players ready to play."), Home's and Overview's line. `params` are the line's own
+// ({ opp }). Basketball's are flow.now.<key>; another sport's short roster names its own minimum (E.rosterMin:
+// football's eleven), as its grade watch does.
+export const nowText = (s, n, params = {}) =>
+  nextStepKey(n) === 'short' && otherSport(s)
+    ? t('sportScreens.nowShort', { need: formatNumber(E.rosterMin(s)) })
+    : t(`flow.now.${nextStepKey(n)}`, params);
 // Where the way forward's words are in the locales: the week's next step, opening a break, and ending one. Every label
 // the docked button can carry is under one of these (nextStepLabel, dockedWay), so a check of the longest label reads
 // them from here (scripts/e2e/staff.mjs).

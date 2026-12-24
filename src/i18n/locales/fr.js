@@ -3839,5 +3839,6 @@ export default {
     railRating: 'Note',
     gameEnergy: 'Énergie au coup d’envoi',
     keyMoments: 'Moments clés',
+    nowShort: 'Remettez {{need}} joueurs en état de jouer.',
   },
 };

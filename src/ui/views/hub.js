@@ -5,7 +5,7 @@
 import * as E from '../../engine.js';
 import { t, counted, formatNumber } from '../../i18n/index.js';
 import { planCap } from '../../prepPlan.js';
-import { NAV, nextPanel, nextStepKey, nextStepLabel, tabTarget } from '../nav.js';
+import { NAV, nextPanel, nextStepLabel, nowText, tabTarget } from '../nav.js';
 import { issueText } from '../lists.js';
 import { scorebugData } from '../scorebug.js';
 import { esc, html } from '../html.js';
@@ -32,7 +32,7 @@ function weekLine(s, planned) {
   const n = E.nextStep(s);
   if (n.break) return t(`flow.step.${n.break}`);
   const opp = s.finished ? '' : E.opponent(s).opponent,
-    step = sentence(t(`flow.now.${nextStepKey(n)}`, { opp }));
+    step = sentence(nowText(s, n, { opp }));
   if (PREP_STEPS.includes(n.id)) {
     const cap = planCap(s);
     return `${step} · ${counted('home.line.planned', cap, { n: formatNumber(planned), cap: formatNumber(cap) })}`;

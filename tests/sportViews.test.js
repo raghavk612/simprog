@@ -19,7 +19,9 @@ import { gradeWatchModel } from '../src/ui/views/gradeWatch.js';
 import { trailRows, railModel } from '../src/ui/seasonModel.js';
 import { headModel, headChips } from '../src/ui/pageHead.js';
 import { standingsRows } from '../src/ui/lists.js';
-import { breakFoot } from '../src/ui/nav.js';
+import { breakFoot, nowText, nextStepKey } from '../src/ui/nav.js';
+import { homePanels } from '../src/ui/views/hub.js';
+import { t } from '../src/i18n/index.js';
 import { logText } from '../src/narrative.js';
 import { matchRating } from '../src/sports/season.js';
 import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
@@ -267,6 +269,25 @@ test('the rail, the trail and the grade watch speak football: a rating, no game 
   assert.equal(watch.tone, 'short');
   assert.match(watch.why, /^11 must be able to play/);
   assert.match(gradeWatchModel(hoops.short).why, /^Five must start/);
+});
+
+test('the week’s next step counts to football’s eleven when too few can play; basketball’s says five', () => {
+  const s = structuredClone(football.mid);
+  s.press = { week: s.week, questions: [], done: true };
+  s.players.forEach((p, i) => {
+    if (i >= 10) p.gpa = 1.5;
+  });
+  assert.equal(E.nextStep(s).id, 'short');
+  assert.equal(nowText(s, E.nextStep(s)), 'Get 11 players ready to play.');
+  assert.equal(homePanels(s).find(p => p.group === 'week').line, 'Get 11 players ready to play');
+  const b = structuredClone(hoops.short);
+  b.actions = 2; // a prep day left, so the step is to get them ready rather than the forfeit
+  assert.equal(E.nextStep(b).id, 'short');
+  assert.equal(nowText(b, E.nextStep(b)), 'Get five players ready to play.');
+  assert.equal(homePanels(b).find(p => p.group === 'week').line, 'Get five players ready to play');
+  // every other step is basketball's words, the opponent named where the step names him
+  const live = E.nextStep(hoops.mid);
+  assert.equal(nowText(hoops.mid, live, { opp: 'X' }), t(`flow.now.${nextStepKey(live)}`, { opp: 'X' }));
 });
 
 test('a past game’s dialog: the score, the player of the game’s own line, football’s keys and its moments', () => {

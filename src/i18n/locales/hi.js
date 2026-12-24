@@ -3721,5 +3721,6 @@ export default {
     railRating: 'रेटिंग',
     gameEnergy: 'किकऑफ़ पर ऊर्जा',
     keyMoments: 'अहम पल',
+    nowShort: '{{need}} खिलाड़ियों को खेलने लायक बनाएँ।',
   },
 };

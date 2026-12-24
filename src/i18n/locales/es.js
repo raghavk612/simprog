@@ -3775,5 +3775,6 @@ export default {
     railRating: 'Valoración',
     gameEnergy: 'Energía en el saque inicial',
     keyMoments: 'Momentos clave',
+    nowShort: 'Consigue {{need}} jugadores listos para jugar.',
   },
 };

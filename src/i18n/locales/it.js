@@ -3794,5 +3794,6 @@ export default {
     railRating: 'Valutazione',
     gameEnergy: 'Energia al calcio d’inizio',
     keyMoments: 'Momenti chiave',
+    nowShort: 'Rimetti {{need}} giocatori in grado di giocare.',
   },
 };

@@ -3545,5 +3545,6 @@ export default {
     railRating: '评分',
     gameEnergy: '开球时体力',
     keyMoments: '关键时刻',
+    nowShort: '让 {{need}} 名球员达到上场条件。',
   },
 };

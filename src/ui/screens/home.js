@@ -4,7 +4,7 @@ import { t } from '../../i18n/index.js';
 import { state, save } from '../store.js';
 import { esc, html, btn } from '../markup.js';
 import { stage } from '../shell.js';
-import { nextStepKey, nextStepLabel } from '../nav.js';
+import { nextStepKey, nextStepLabel, nowText } from '../nav.js';
 import { noteWeek } from './results.js';
 import { gradeWatchHtml } from '../views/gradeWatch.js';
 
@@ -32,7 +32,6 @@ export function home() {
   }
   noteWeek(state);
   const next = nextStepButton('primary hb-go'),
-    key = next.key,
     opp = state.finished ? '' : esc(E.opponent(state).opponent),
     ahead = E.roadmap(state);
   return html`
@@ -40,7 +39,7 @@ export function home() {
       <div class="home-stage">${stage('home-arena', { controls: false })}</div>
       <section class="home-bar" aria-label="${esc(t('home.barAria'))}">
         <div class="home-next">
-          <h1 tabindex="-1"><b>${t('flow.next')}</b> ${t(`flow.now.${key}`, { opp })}</h1>
+          <h1 tabindex="-1"><b>${t('flow.next')}</b> ${nowText(state, next.n, { opp })}</h1>
           ${next.html}
         </div>
         ${gradeWatchHtml(state, { to: next.n.view === 'practice' ? null : 'practice' })}

@@ -3709,5 +3709,6 @@ export default {
     railRating: '評価',
     gameEnergy: 'キックオフ時の体力',
     keyMoments: '勝負を分けた場面',
+    nowShort: '出場できる選手を{{need}}人そろえましょう。',
   },
 };

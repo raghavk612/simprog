@@ -3553,5 +3553,6 @@ export default {
     railRating: 'Rating',
     gameEnergy: 'Energy at kickoff',
     keyMoments: 'Key moments',
+    nowShort: 'Get {{need}} players ready to play.',
   },
 };
