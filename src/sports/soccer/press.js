@@ -43,14 +43,17 @@ const sentOff = (s, lines) => {
   const red = lines.find(([, l]) => n(l.red) > 0);
   return red ? playerOf(s, red[0]) : null;
 };
-/* The winner, when the Kangs' last goal came late and broke a level score. */
-function lateWinner(r, moments) {
+/* The winner, when the Kangs' last goal came late and broke a level score. Its scorer is the first of the goal's players
+   (the report's moments are the engine's events); the result's own moments keep only the words, which name him. */
+function lateWinner(s, r, moments) {
   const us = r.kangs ?? 'home',
     goals = moments.filter(e => e.kind === 'goal' && e.score),
     e = goals.at(-1);
   if (!r.won || r.shootout || !e || e.side !== us || e.minute < LATE) return null;
   if (e.score[us] - e.score[other(us)] !== 1 || r.home - r.away !== 1) return null;
-  return e.params?.name ? { name: e.params.name, min: e.minute } : null;
+  const words = e.text?.params?.name,
+    name = playerOf(s, e.players?.[0])?.name ?? (typeof words === 'string' ? words : null);
+  return name ? { name, min: e.minute } : null;
 }
 function luckOf(won, xg) {
   if (won && xg.us - xg.them >= DESERVED) return 'deserved';
@@ -77,7 +80,7 @@ function facts(s, r, last) {
     cleanSheet: r.away === 0,
     keeper,
     red: n(r.stats?.home?.red) > 0 ? sentOff(s, lines) : null,
-    late: lateWinner(r, last?.final?.keyMoments ?? r.keyMoments ?? []),
+    late: lateWinner(s, r, last?.final?.keyMoments ?? r.keyMoments ?? []),
     shootout: r.shootout ? { us: r.shootout.us, them: r.shootout.them } : null,
   };
 }

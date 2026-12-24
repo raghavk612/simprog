@@ -210,12 +210,29 @@ test('soccer: xG for and against, the clean sheet, the red card, the late winner
   assert.deepEqual(clean.keeper, { id: 1, name: 'Ada Stone' });
   assert.deepEqual(clean.red, { id: 2, name: 'Bo Reyes' });
 
+  // goals as the engine records them (soccer/engine.js push): the scorer is the first of the goal's players, and its
+  // words name him; the result keeps only the words (season.js finish), the report every field
+  const goal = (side, minute, score, id, name) => ({
+    n: minute,
+    kind: 'goal',
+    side,
+    minute,
+    score,
+    players: [id],
+    text: { key: 'soccer.pbp.goal.shot.1', params: { name, min: minute } },
+  });
   const late = [
-    { kind: 'goal', side: 'away', minute: 20, score: { home: 0, away: 1 }, params: { name: 'Rival' } },
-    { kind: 'goal', side: 'home', minute: 51, score: { home: 1, away: 1 }, params: { name: 'Ada Stone' } },
-    { kind: 'goal', side: 'home', minute: 78, score: { home: 2, away: 1 }, params: { name: 'Bo Reyes' } },
+    goal('away', 20, { home: 0, away: 1 }, 'o1', 'Rival'),
+    goal('home', 51, { home: 1, away: 1 }, 1, 'Ada Stone'),
+    goal('home', 78, { home: 2, away: 1 }, 2, 'Bo Reyes'),
   ];
   assert.deepEqual(P.context(soccer({}, report({}, late))).late, { name: 'Bo Reyes', min: 78 });
+  const kept = late.map(({ n, minute, side, kind, text, score }) => ({ n, minute, side, kind, text, score }));
+  assert.deepEqual(
+    P.context(soccer({ keyMoments: kept })).late,
+    { name: 'Bo Reyes', min: 78 },
+    'no report: the result’s moments name him in their words',
+  );
   assert.equal(
     P.context(soccer({}, report({}, late.slice(0, 2).concat({ ...late[2], minute: 40 })))).late,
     null,
@@ -229,6 +246,39 @@ test('soccer: xG for and against, the clean sheet, the red card, the late winner
   const kicks = P.context(soccer({ home: 1, away: 1, won: true, shootout: { us: 4, them: 3 } }));
   assert.deepEqual(kicks.shootout, { us: 4, them: 3 });
   assert.equal(kicks.close, false, 'a shootout is its own question');
+});
+
+test('soccer: a real late winner is asked about, its scorer named from the goal the engine recorded', () => {
+  const data = read('./fixtures/soccer.json'),
+    found = [];
+  for (let seed = 1; seed <= 40 && found.length < 2; seed++) {
+    const s = K.createGame(data, 'Press test', 'standard', seed);
+    for (let week = 0; week < 4 && !s.finished; week++) {
+      while (s.actions > 0) E.train(s, 'recovery');
+      K.match.start(s);
+      if (!s.match) continue;
+      SC.simToEnd(s.match.m);
+      K.match.finish(s);
+      if (s.finished) break;
+      const r = s.results.at(-1),
+        last = s.lastGame.final.keyMoments.filter(e => e.kind === 'goal').at(-1);
+      if (r.won && !r.shootout && r.home - r.away === 1 && last?.side === r.kangs && last.minute >= 70) {
+        const scorer = s.players.find(p => p.id === last.players[0]);
+        assert.deepEqual(
+          P.context(s).late,
+          { name: scorer.name, min: last.minute },
+          `seed ${seed} week ${week}`,
+        );
+        assert.ok(
+          P.startPress(s, 5).questions.some(q => q.id === 'latewinner'),
+          `seed ${seed} week ${week}: the late winner is asked about`,
+        );
+        found.push(seed);
+      }
+      s.press = null;
+    }
+  }
+  assert.equal(found.length, 2, 'two late winners in the seeded seasons');
 });
 
 test('soccer: a draw opens with a draw’s question, and its questions are soccer’s', () => {
