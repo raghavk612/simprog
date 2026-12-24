@@ -32,6 +32,7 @@ const GEN = {
   deeper: -2,
   noise: 3,
   offRole: [30, 58],
+  untrained: [8, 30],
   energy: [92, 100],
   morale: [55, 75],
 };
@@ -69,10 +70,17 @@ function attrsFor(s, pos, target) {
   const weights = ROLE_WEIGHTS[pos],
     attrs = {};
   for (const key of ATTRS) {
-    const low = key === 'stamina' && pos !== 'GK' ? [target - 14, target - 2] : GEN.offRole;
+    // a keeper has not trained shooting any more than the others have trained in goal (drawn in the same place of
+    // the stream as before, so every other number of the squad is what it was)
+    const untrained = pos === 'GK' && key === 'finishing',
+      low = untrained
+        ? GEN.untrained
+        : key === 'stamina' && pos !== 'GK'
+          ? [target - 14, target - 2]
+          : GEN.offRole;
     attrs[key] = weights[key] ? target + between(s, -GEN.noise, GEN.noise) : between(s, ...low);
   }
-  if (pos !== 'GK') attrs.goalkeeping = between(s, 8, 30); // nobody but a keeper has trained in goal
+  if (pos !== 'GK') attrs.goalkeeping = between(s, ...GEN.untrained); // nobody but a keeper has trained in goal
   const shift = target - roleRating({ attrs }, pos);
   for (const key of ATTRS) attrs[key] = Math.round(clamp(attrs[key] + (weights[key] ? shift : 0), 1, 99));
   return attrs;

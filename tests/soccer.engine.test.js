@@ -439,6 +439,91 @@ test('kicks from the mark are taken by the players on the pitch when overtime en
   assert.ok(count.shootouts >= 40 && count.short >= 3, JSON.stringify(count));
 });
 
+/* ---- who takes a kick from the mark ---- */
+
+const posOf = (m, side, id) => m.teams[side].players.find(p => p.id === id).pos;
+const penaltySkill = p => 0.5 * p.attrs.finishing + 0.5 * p.attrs.composure;
+
+test('a penalty in the match is taken by an outfield player: the keeper only when nobody else is left', () => {
+  // three matches in which the keeper took one (he hardly tires, so late in a match his level beat every tired leg)
+  const known = [12007955, 12016685, 12023669],
+    count = { penalties: 0, keeper: 0 };
+  for (const seed of [...known, ...Array.from({ length: 500 }, (_, k) => 1 + k)]) {
+    const m = S.createMatch({
+      home: S.makeOpponent('A', 65, seed),
+      away: S.makeOpponent('B', 65, seed + 7),
+      seed,
+    });
+    for (const e of S.simToEnd(m)) {
+      if (e.from !== 'penalty' || !e.chance) continue;
+      count.penalties++;
+      count.keeper += posOf(m, e.side, e.players[0]) === 'GK';
+    }
+  }
+  assert.ok(count.penalties > 100, JSON.stringify(count));
+  assert.equal(count.keeper, 0, `the keeper took ${count.keeper} of ${count.penalties} penalties`);
+  // nobody else left: then it is his
+  const m = match(3);
+  S.simTo(m, (_, e) => e.kind === 'kickoff');
+  const keeper = m.teams.home.players[m.lineup.home.slots[0]];
+  m.lineup.home.slots = m.lineup.home.slots.map((i, s) => (s === 0 ? i : null));
+  m.next = { side: 'home', kind: 'penalty' };
+  const e = S.step(m);
+  assert.equal(e.from, 'penalty');
+  assert.equal(e.players[0], keeper.id, 'with no outfield player on, the keeper takes it');
+});
+
+test('kicks from the mark: the keeper kicks after every outfield player at least as good from the mark, so rarely among the first five', () => {
+  const count = { shootouts: 0, teams: 0, firstFive: 0 };
+  for (let seed = 1; seed <= 3000 && count.shootouts < 120; seed++) {
+    const m = played(seed, { playoff: true });
+    if (!m.shootout) continue;
+    count.shootouts++;
+    for (const side of ['home', 'away']) {
+      const { players } = m.teams[side],
+        order = m.shootout.order[side],
+        keeper = m.lineup[side].slots[0],
+        at = order.indexOf(keeper),
+        better = order.filter(
+          i =>
+            i !== keeper &&
+            players[i].pos !== 'GK' &&
+            penaltySkill(players[i]) >= penaltySkill(players[keeper]),
+        );
+      count.teams++;
+      count.firstFive += at < RULES.shootout.kicks;
+      assert.ok(at >= 0, `seed ${seed}: the ${side} keeper is in the order`);
+      for (const i of better)
+        assert.ok(
+          order.indexOf(i) < at,
+          `seed ${seed} ${side}: the keeper (${penaltySkill(players[keeper])}) kicks ${at + 1}th, ahead of ` +
+            `${players[i].pos} ${players[i].name} (${penaltySkill(players[i])})`,
+        );
+    }
+  }
+  assert.ok(count.shootouts >= 120, JSON.stringify(count));
+  assert.ok(
+    count.firstFive / count.teams < 0.03,
+    `the keeper is among the first five kickers of ${count.firstFive} of ${count.teams} teams`,
+  );
+});
+
+test('kicks from the mark: a keeper who really is the best from the mark kicks first', () => {
+  for (let seed = 1; seed <= 3000; seed++) {
+    const squads = teams(seed),
+      star = squads.home.players.find(p => p.pos === 'GK');
+    Object.assign(star.attrs, { finishing: 97, composure: 97 });
+    const m = S.createMatch({ ...squads, seed, playoff: true });
+    S.simToEnd(m);
+    if (!m.shootout) continue;
+    const first = m.teams.home.players[m.shootout.order.home[0]];
+    if (first.pos !== 'GK') assert.equal(m.lineup.home.slots[0] === null || first.id === star.id, true);
+    assert.equal(first.id, star.id, `seed ${seed}: the best kicker goes first, keeper or not`);
+    return;
+  }
+  assert.fail('no shootout found');
+});
+
 test('set pieces follow from what gave them: the corner, the free kick, the penalty and the card', () => {
   const seen = { corner: 0, freekick: 0, penalty: 0, card: 0, second: 0, direct: 0, counter: 0 };
   for (let seed = 1; seed <= 120; seed++) {

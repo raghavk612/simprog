@@ -125,16 +125,19 @@ export function freeKick(m, c, { zone, x, y }) {
   return openPlay(m, c, { zone });
 }
 
-/** The penalty kick: the team's best from the mark against the keeper. */
+/** The penalty kick: the team's best outfield player from the mark against the keeper. Its own keeper takes it
+    only when nobody else is on the pitch: he stays in his goal (and, hardly running, he would otherwise be the
+    freshest legs of a tired team late in a match and be sent up for it). */
 export function penalty(m, c) {
   const { att } = c;
   let holder = -1,
     best = -Infinity;
   att.slots.forEach((i, s) => {
-    if (i === null) return;
+    if (i === null || s === 0) return;
     const skill = levels(att.players[i], att.shape[s].role, 'penalty')[3];
     if (skill > best) [holder, best] = [s, skill];
   });
+  if (holder < 0) holder = 0;
   return shoot(m, c, {
     spot: { x: SPOT_X, y: 50 },
     zone: zoneAt(SPOT_X, 50),
