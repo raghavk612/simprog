@@ -54,7 +54,7 @@ The sport hands it a **spec** (football's is `SPEC` in `src/sports/football/seas
 | `settleGame(s, spec, game)` | a finished game (`game`: `{ us, them, tied?, won?, shootout?, played, pog?, extra }`): the result, W/L/T, the league's week, income, fans, players' games, points, totals, energy, GPA, injuries, morale, the captain, the log; then `engine.js` `closeWeek`. The higher score wins unless the sport says `won` (a level playoff game decided on penalty kicks: `won` with `shootout: { us, them }`, kept on the result); `tied` and `won` never come together |
 | `forfeitGame(s, spec, short)` | fewer than `minPlayers` may play: a loss by `forfeitScore`, no dice |
 | `shortRoster`, `nextOpponent`, `matchRating` | who may play; the next game's row and rating; the rating used on the field |
-| `bracket(s)`, `reportCard(s)` | `engine.js` `runBracket` with round ids and name keys; `seasonReport` with the ties |
+| `bracket(s)`, `reportCard(s)` | `engine.js` `runBracket` with round ids and name keys; `seasonReport` with the ties (a draw is never the toughest loss, and the coach grade counts it as half a win) |
 | `validSeason(s, spec)` | the validator: `sport === spec.id`, every shared field in range, then the spec's parts |
 
 Rules that hold for every sport on it:

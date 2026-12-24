@@ -319,6 +319,33 @@ test('the bracket is basketball’s, with each round’s id and name; the report
   assert.ok(validSave(s));
 });
 
+test('the report card: a draw is never the toughest loss, and counts as half a win in the coach grade', () => {
+  const s = season('standard', 5),
+    play = (us, them, extra) => {
+      s.press = { week: s.week, questions: [], done: true };
+      S.beginGame(s, SPEC);
+      S.settleGame(s, SPEC, game(s, us, them, 22, extra));
+    };
+  play(3, 0);
+  play(1, 1, { tied: true });
+  play(2, 0);
+  const card = S.reportCard(s);
+  assert.deepEqual([card.record, card.ties, card.games], [[2, 0], 1, 3]);
+  assert.equal(card.toughestLoss, null, 'no game was lost');
+  assert.deepEqual([card.bestWin.home, card.bestWin.away], [3, 0]);
+  assert.equal(card.grade.parts.wins, Math.round((45 * 2.5) / 3), 'two wins and a draw: 2.5 of 3');
+  assert.deepEqual(card.grade, E.coachGrade({ ...s, wins: 2.5 }));
+  play(0, 2);
+  play(0, 0, { tied: true });
+  const later = S.reportCard(s);
+  assert.deepEqual(
+    [later.toughestLoss.home, later.toughestLoss.away, later.toughestLoss.week],
+    [0, 2, 3],
+    'the loss, not a draw',
+  );
+  assert.deepEqual([later.record, later.ties], [[2, 1], 2]);
+});
+
 test('the run ends on a playoff loss, and the regular season on a gate missed', () => {
   const lose = season('standard', 5),
     { cut, need } = E.seasonPlan(lose);

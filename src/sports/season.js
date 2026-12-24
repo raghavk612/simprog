@@ -458,8 +458,21 @@ export function bracket(s) {
     }),
   };
 }
-/** The season's report card (engine.js seasonReport: record, coach grade, best win...), with the ties and the bracket. */
-export const reportCard = s => ({ ...E.seasonReport(s), ties: s.ties || 0, bracket: bracket(s) });
+/* A draw in the coach grade's win rate (engine.js coachGrade): half a win, as a tie counts in a winning percentage. */
+const DRAW_WIN_SHARE = 0.5;
+/** The season's report card (engine.js seasonReport: record, coach grade, best win...), with the ties and the bracket.
+    A draw is no loss: the toughest loss is basketball's rule on the games not drawn, and the grade counts it as half a
+    win. */
+export function reportCard(s) {
+  const ties = s.ties || 0;
+  return {
+    ...E.seasonReport(s),
+    ties,
+    toughestLoss: E.seasonReport({ ...s, results: s.results.filter(r => !r.tied) }).toughestLoss,
+    grade: E.coachGrade({ ...s, wins: s.wins + ties * DRAW_WIN_SHARE }),
+    bracket: bracket(s),
+  };
+}
 
 /* ---- the save's validator ---- */
 
