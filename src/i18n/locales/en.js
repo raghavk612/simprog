@@ -3768,7 +3768,7 @@ export default {
         },
         counter: {
           1: 'They win it high and punish it: {{name}} scores!',
-          2: 'Goal on the break! {{name}} finishes the counter.',
+          2: 'They win it in the other half, and {{name}} finishes!',
         },
         freekick: {
           1: 'Goal! {{name}} curls the free kick in.',
@@ -4040,7 +4040,7 @@ export default {
         },
         high: {
           name: 'High',
-          hint: 'Squeezes the pitch and catches them offside; a ball over the top is a big chance.',
+          hint: 'Squeezes the pitch and catches them offside; a ball over the top gives them a big chance.',
         },
       },
       tempo: {
@@ -4142,11 +4142,11 @@ export default {
       },
       live: {
         title: '{{home}} v. {{away}}',
-        lastNone: 'The kick-off is next.',
+        lastNone: 'The kickoff is next.',
         keys: 'Space: watch or pause · N or →: next play · C: next chance · K: key moments · F: to the final',
         panels: 'Match details',
         momentum: 'Momentum',
-        momentumAria: 'Momentum by minute: {{mine}} had the better of {{a}} minutes, {{theirs}} of {{b}}.',
+        momentumAria: 'Momentum by minute. Minutes on top: {{mine}} {{a}}, {{theirs}} {{b}}.',
         momentumNone: 'Momentum by minute: nothing has been played yet.',
       },
       watch: '▶ Watch',
@@ -4163,7 +4163,7 @@ export default {
       side: {
         title: 'Sideline',
         tweaksHint: 'Shout as many as you like: each one stacks on the plan.',
-        takes: 'A change counts from the next phase of play.',
+        takes: 'A new tactic counts from the next phase of play.',
       },
       tab: {
         feed: 'Play-by-play',
@@ -4182,9 +4182,9 @@ export default {
         from: 'From {{m}} m.',
         yes: 'Goal',
         no: 'No goal',
-        base: 'The place alone (xG)',
+        base: 'Where the shot was taken (xG)',
         total: 'Chance used',
-        none: 'No shot yet. Every shot shows the chance it was decided by.',
+        none: 'No shot yet. Each shot shows the chance that decided it.',
       },
       team: {
         shots: 'Shots',
@@ -4220,7 +4220,7 @@ export default {
         empty: 'Nobody is on the bench.',
         pickHint: 'Pick a player to take off, then his replacement. The change is made at the next stoppage.',
         bringHint:
-          'Who comes on for {{name}}? He plays {{pos}} at {{n}} now; each substitute shows what he would play it at.',
+          'Who comes on for {{name}}? He rates {{n}} at {{pos}} now; each substitute shows what he would rate there.',
         energy: 'Energy {{n}}',
         leaving: 'Coming off',
         coming: 'Coming on',
@@ -4257,8 +4257,7 @@ export default {
         xgAria: 'Expected goals through the match: {{home}} {{hx}}, {{away}} {{ax}}.',
         xgValue: '{{xg}} xG',
         shots: 'Shot map',
-        shotsAria:
-          'Shot map: {{home}} {{hs}} shots and {{hg}} goals, {{away}} {{as}} shots and {{ag}} goals.',
+        shotsAria: 'Shot map: {{home}}, shots {{hs}}, goals {{hg}}; {{away}}, shots {{as}}, goals {{ag}}.',
         shotKey: 'A mark is a shot, sized by its xG; a filled one is a goal.',
         defends: 'defend this end',
         shot: {
@@ -4527,8 +4526,8 @@ export default {
       set: 'Best eleven picked',
       stands: 'Already your best eleven',
       stale:
-        'The eleven is out of date: a starter cannot play, a better player is waiting, or the formation has changed. Pick it now, or it is picked again at kick-off.',
-      note: '{{n}} start. The eleven is the best who may play in each place of your formation; it is picked again at kick-off and after every match. Change the formation on Game day.',
+        'The eleven is out of date: a starter cannot play, a better player is waiting, or the formation has changed. Pick it now, or it is picked again at kickoff.',
+      note: '{{n}} start. The eleven is the best available player at each position in your formation; it is picked again at kickoff and after every match. Change the formation on Game day.',
       back: 'Back to the eleven',
       weakUnit: 'Lower-rated line',
       offChart: 'not in the matchday squad',
@@ -4636,7 +4635,7 @@ export default {
       boot: 'Golden Boot',
       glove: 'Golden Glove',
       improved: 'Most improved',
-      pog: 'Most Player of the Match awards',
+      pog: 'Most Player of the Game awards',
     },
     awardValue: {
       mvp: '{{v}} average rating',

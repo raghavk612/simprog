@@ -236,13 +236,13 @@ test('a header is never called a shot, nor a shot a header: 400 matches, every l
     'block.cornerHead',
   ])
     assert.ok(stems[stem] > 5, `${stem}: ${stems[stem]} (${JSON.stringify(stems)})`);
-  // each language names the head in its header lines (cabeza/cabezazo/cabecea, tête, testa, 头球, ヘディング/頭, हेडर/सिर)
+  // each language names the head in its header lines (cabeza/cabezazo/cabecea, tête, testa, 头球 or 顶, ヘディング/頭, हेडर/सिर)
   const word = {
     en: /head/i,
     es: /cabe[cz]/i,
     fr: /tête/i,
     it: /testa/i,
-    zh: /头球/,
+    zh: /头球|顶/,
     ja: /ヘディング|頭/,
     hi: /हेडर|सिर/,
   };

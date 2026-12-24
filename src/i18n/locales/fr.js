@@ -4054,7 +4054,7 @@ export default {
         },
         counter: {
           1: 'Ballon récupéré haut et sanction immédiate : {{name}} marque !',
-          2: 'But en contre ! {{name}} conclut la contre-attaque.',
+          2: 'Récupération dans le camp adverse, et {{name}} conclut !',
         },
         freekick: {
           1: 'But ! {{name}} enroule le coup franc au fond.',
@@ -4068,7 +4068,7 @@ export default {
       save: {
         hold: {
           1: '{{keeper}} arrête la frappe de {{name}}.',
-          2: '{{name}} frappe, {{keeper}} s’interpose.',
+          2: '{{name}} frappe, mais {{keeper}} est à la parade.',
           3: 'Bel arrêt de {{keeper}} devant {{name}}.',
         },
         corner: {
@@ -4189,7 +4189,7 @@ export default {
         },
         red: {
           1: 'Carton rouge ! {{name}} est expulsé.',
-          2: 'Rouge direct pour {{name}}. {{team}} est réduit à un joueur de moins.',
+          2: 'Rouge direct pour {{name}}. {{team}} se retrouve avec un joueur de moins.',
         },
       },
       sub: {
@@ -4267,7 +4267,7 @@ export default {
     },
     group: {
       formation: 'Système de jeu',
-      pressing: 'Intensité du pressing',
+      pressing: 'Niveau de pressing',
       line: 'Ligne défensive',
       tempo: 'Rythme',
       width: 'Largeur',
@@ -4318,7 +4318,7 @@ export default {
       line: {
         low: {
           name: 'Basse',
-          hint: 'Densifie la surface : des tirs adverses moins dangereux, mais le milieu est cédé.',
+          hint: 'Densifie la surface : des tirs adverses moins dangereux, mais laisse le milieu à l’adversaire.',
         },
         mid: {
           name: 'Normale',
@@ -4326,7 +4326,7 @@ export default {
         },
         high: {
           name: 'Haute',
-          hint: 'Resserre le terrain et les met hors-jeu ; un ballon dans le dos devient une grosse occasion.',
+          hint: 'Resserre le terrain et les met hors-jeu ; un ballon dans le dos leur offre une grosse occasion.',
         },
       },
       tempo: {
@@ -4345,11 +4345,11 @@ export default {
       },
       width: {
         narrow: {
-          name: 'Resserré',
+          name: 'Resserrée',
           hint: 'Attaque dans l’axe et le protège ; les ailes restent ouvertes.',
         },
         balanced: {
-          name: 'Équilibré',
+          name: 'Équilibrée',
           hint: 'Utilise toute la largeur du terrain.',
         },
         wide: {
@@ -4375,7 +4375,7 @@ export default {
           hint: 'Plus de tirs de l’extérieur de la surface, chacun moins dangereux.',
         },
         timeWasting: {
-          name: 'Gagner du temps',
+          name: 'Ralentir le jeu',
           hint: 'Chaque attaque dure plus longtemps : les deux équipes en ont moins.',
         },
         hardTackling: {
@@ -4412,7 +4412,7 @@ export default {
         ot2: 'Prolongation 2',
         kicks: 'Tirs au but',
       },
-      minute: '{{min}}ᵉ',
+      minute: '{{min}}’',
       bug: {
         final: 'Terminé',
         golden: 'But en or',
@@ -4422,7 +4422,7 @@ export default {
         win: 'Victoire',
         draw: 'Nul',
         loss: 'Défaite',
-        cards: '{{y}} avertis, {{r}} exclus',
+        cards: 'Avertis : {{y}}, expulsés : {{r}}',
         oddsAria: '{{team}} : victoire {{win}} %, nul {{draw}} %, défaite {{loss}} %',
         oddsAriaKo: '{{team}} : victoire {{win}} %, défaite {{loss}} %',
       },
@@ -4432,7 +4432,7 @@ export default {
         keys: 'Espace : regarder ou mettre en pause · N ou → : action suivante · C : occasion suivante · K : moments clés · F : jusqu’à la fin',
         panels: 'Détails du match',
         momentum: 'Dynamique',
-        momentumAria: 'Dynamique par minute : {{mine}} a dominé {{a}} minutes, {{theirs}} {{b}}.',
+        momentumAria: 'Dynamique par minute. Minutes de domination : {{mine}} {{a}}, {{theirs}} {{b}}.',
         momentumNone: 'Dynamique par minute : rien n’a encore été joué.',
       },
       watch: '▶ Regarder',
@@ -4449,7 +4449,7 @@ export default {
       side: {
         title: 'Depuis le banc',
         tweaksHint: 'Criez-en autant que vous voulez : chacune s’ajoute au plan.',
-        takes: 'Un changement compte dès la prochaine action.',
+        takes: 'Une nouvelle tactique compte dès la prochaine action.',
       },
       tab: {
         feed: 'Actions',
@@ -4468,7 +4468,7 @@ export default {
         from: 'À {{m}} m.',
         yes: 'But',
         no: 'Pas de but',
-        base: 'La position seule (xG)',
+        base: 'Le lieu du tir seul (xG)',
         total: 'Probabilité utilisée',
         none: 'Pas encore de tir. Chaque tir affiche la probabilité qui l’a décidé.',
       },
@@ -4483,7 +4483,7 @@ export default {
         offsides: 'Hors-jeu',
         cards: 'Cartons',
         ofAtt: '{{made}} sur {{att}}',
-        cardsLine: '{{y}} jaunes · {{r}} rouges',
+        cardsLine: 'Jaunes {{y}} · Rouges {{r}}',
         share: '{{pct}} %',
       },
       box: {
@@ -4507,12 +4507,12 @@ export default {
         pickHint:
           'Choisissez le joueur à sortir, puis son remplaçant. Le changement se fait au prochain arrêt de jeu.',
         bringHint:
-          'Qui entre à la place de {{name}} ? Il joue {{pos}} à {{n}} en ce moment ; chaque remplaçant indique à combien il y jouerait.',
+          'Qui entre à la place de {{name}} ? Il vaut {{n}} au poste {{pos}} en ce moment ; chaque remplaçant indique ce qu’il y vaudrait.',
         energy: 'Énergie {{n}}',
         leaving: 'Va sortir',
         coming: 'Va entrer',
         waits: 'Averti : peut revenir au prochain arrêt de jeu',
-        off: 'Exclu',
+        off: 'Expulsé',
         booked: 'Averti',
         outOfPosition: 'Hors de son poste',
         rating: '{{n}} au poste {{pos}}',
@@ -4523,14 +4523,13 @@ export default {
         plan: 'Plan de jeu',
         eleven: 'Onze de départ',
         elevenLine: '{{formation}} · {{n}} sur le banc',
-        note: 'Tout cela peut être changé pendant le match. Un match de championnat à égalité est un nul.',
+        note: 'Tout cela peut être changé pendant le match. Un match de ligue qui se termine à égalité est un nul.',
         notePlayoff:
           'Tout cela peut être changé pendant le match. Un match éliminatoire à égalité après 80 minutes passe par une prolongation au but en or, puis par les tirs au but.',
         kickoff: 'Coup d’envoi',
         versus: 'contre',
         none: 'Aucun match n’est prévu.',
-        outOf:
-          '{{name}} ({{pos}}) débute au poste de {{role}} : hors de son poste, il joue nettement moins bien.',
+        outOf: '{{name}} ({{pos}}) débute comme {{role}} : hors de son poste, il joue nettement moins bien.',
         short:
           'Moins de sept joueurs peuvent jouer : donner le coup d’envoi, c’est perdre le match par forfait.',
         skips: 'Donner le coup d’envoi maintenant saute {{list}}.',
@@ -4547,7 +4546,7 @@ export default {
         xgValue: '{{xg}} xG',
         shots: 'Carte des tirs',
         shotsAria:
-          'Carte des tirs : {{home}}, {{hs}} tirs et {{hg}} buts ; {{away}}, {{as}} tirs et {{ag}} buts.',
+          'Carte des tirs : {{home}}, tirs {{hs}}, buts {{hg}} ; {{away}}, tirs {{as}}, buts {{ag}}.',
         shotKey: 'Chaque marque est un tir, à la taille de son xG ; pleine, c’est un but.',
         defends: 'défend ce côté',
         shot: {
@@ -4575,7 +4574,7 @@ export default {
       },
       kicks: {
         title: 'Tirs au but',
-        rowAria: '{{team}} : {{made}} réussis sur {{taken}} tirés',
+        rowAria: '{{team}} : réussis {{made}} sur {{taken}}',
         goal: 'Réussi',
         save: 'Arrêté',
         miss: 'Manqué',
@@ -4611,7 +4610,7 @@ export default {
         final: 'Fin du match',
         xg: '{{xg}} xG',
         minute: 'Minute',
-        minuteValue: '{{min}}ᵉ',
+        minuteValue: '{{min}}’',
         shots: 'Tirs',
         onTarget: 'Cadrés',
         pair: '{{home}}–{{away}}',
@@ -4814,10 +4813,10 @@ export default {
     chart: {
       best: 'Choisir mon meilleur onze',
       set: 'Meilleur onze choisi',
-      stands: 'C’est déjà ton meilleur onze',
+      stands: 'C’est déjà votre meilleur onze',
       stale:
-        'Le onze n’est plus à jour : un titulaire ne peut pas jouer, un meilleur joueur attend ou le système de jeu a changé. Choisis-le maintenant, sinon il sera choisi de nouveau au coup d’envoi.',
-      note: '{{n}} joueurs débutent. Le onze réunit les meilleurs joueurs disponibles à chaque place de ton système de jeu ; il est choisi de nouveau au coup d’envoi et après chaque match. Change de système le Jour de match.',
+        'Le onze n’est plus à jour : un titulaire ne peut pas jouer, un meilleur joueur attend ou le système de jeu a changé. Choisissez-le maintenant, sinon il sera choisi de nouveau au coup d’envoi.',
+      note: '{{n}} joueurs débutent. Le onze réunit les meilleurs joueurs disponibles à chaque place de votre système de jeu ; il est choisi de nouveau au coup d’envoi et après chaque match. Changez de système dans Jour de match.',
       back: 'Retour au onze',
       weakUnit: 'Ligne la moins bien notée',
       offChart: 'hors du groupe',
@@ -4888,7 +4887,7 @@ export default {
       tackles: 'Tacles réussis',
       interceptions: 'Ballons interceptés',
       saves: 'Arrêts',
-      cleanSheets: 'Matchs sans but encaissé',
+      cleanSheets: 'Cages inviolées',
       conceded: 'Buts encaissés',
       yellow: 'Cartons jaunes',
       red: 'Cartons rouges',
@@ -4905,13 +4904,13 @@ export default {
       avg: 'Note moyenne',
       tackles: 'Tacles',
       saves: 'Arrêts',
-      cleanSheets: 'Matchs sans but encaissé',
+      cleanSheets: 'Cages inviolées',
     },
     prep: {
       note: 'En football, une séance n’a pas de mini-jeu : elle se déroule comme prévu, avec les effets de sa carte.',
       shooting: {
         name: 'Circuits offensifs',
-        desc: 'Répète les mouvements qui finissent par un tir. Développe la compétence mais coûte de l’énergie.',
+        desc: 'Répétez les mouvements qui finissent par un tir. Développe la compétence mais coûte de l’énergie.',
       },
       defense: {
         name: 'Bloc défensif',
@@ -4925,12 +4924,12 @@ export default {
       boot: 'Soulier d’or',
       glove: 'Gant d’or',
       improved: 'Meilleure progression',
-      pog: 'Le plus souvent Homme du match',
+      pog: 'Le plus souvent Joueur du match',
     },
     awardValue: {
       mvp: '{{v}} de note moyenne',
       boot: '{{v}} buts',
-      glove: '{{v}} matchs sans but encaissé',
+      glove: '{{v}} cages inviolées',
       improved: '+{{v}} de niveau depuis le premier jour',
       pog: '{{v}} matchs',
     },

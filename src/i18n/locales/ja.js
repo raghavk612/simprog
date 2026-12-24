@@ -3915,7 +3915,7 @@ export default {
           3: '{{name}}が流し込む。お膳立ては{{from}}。',
         },
         header: {
-          1: 'ゴール！{{from}}のクロスを{{name}}が頭で決めた。',
+          1: 'ゴール！{{from}}からのボールを{{name}}が頭で決めた。',
           2: '{{from}}が上げて、{{name}}がヘディングで叩き込む！',
         },
         far: {
@@ -3924,11 +3924,11 @@ export default {
         },
         counter: {
           1: '高い位置で奪って仕留める。{{name}}のゴール！',
-          2: 'カウンターからゴール！{{name}}が仕上げた。',
+          2: '敵陣で奪い、{{name}}が仕上げた。',
         },
         freekick: {
-          1: 'ゴール！{{name}}がフリーキックを直接決めた。',
-          2: '{{name}}が直接フリーキックで得点！',
+          1: 'ゴール！{{name}}がカーブをかけたフリーキックを沈めた。',
+          2: '{{name}}がフリーキックを直接決めた！',
         },
         penalty: {
           1: 'ゴール！{{name}}がPKを決めた。',
@@ -3962,7 +3962,7 @@ export default {
       miss: {
         shot: {
           1: '{{name}}のシュートは枠の外。',
-          2: '{{name}}のシュートは枠を捉えない。',
+          2: '{{name}}のシュートは枠を捉えられず。',
           3: '{{name}}にチャンス、しかしポストの横へ。',
         },
         header: {
@@ -4031,7 +4031,7 @@ export default {
       },
       claim: {
         1: '{{name}}が飛び出してキャッチ。',
-        2: '{{name}}がボールを収めた。',
+        2: '{{name}}がボールを押さえた。',
       },
       foul: {
         freekick: {
@@ -4040,7 +4040,7 @@ export default {
           3: '主審の笛、{{name}}の{{on}}へのファウル。',
         },
         penalty: {
-          1: 'PK！{{name}}がエリア内で{{on}}を倒した。',
+          1: 'PK！{{name}}がエリア内で{{on}}にファウル。',
           2: '{{on}}がエリア内で{{name}}に倒され、PKの判定。',
         },
         attacker: {
@@ -4066,7 +4066,7 @@ export default {
         1: '{{team}}の選手交代：{{name}}が入り、{{off}}が下がる。',
         2: '{{off}}に代わって{{name}}が入る。',
         back: {
-          1: '{{name}}が{{team}}のピッチに戻る。',
+          1: '{{team}}は{{name}}がピッチに復帰。',
           2: '{{team}}、{{name}}が再び出場。',
         },
       },
@@ -4140,7 +4140,7 @@ export default {
       pressing: 'プレス',
       line: '最終ライン',
       tempo: 'テンポ',
-      width: '攻撃の幅',
+      width: '横幅',
       tweaks: 'ベンチからの指示',
       subs: '選手交代',
       keeper: 'ゴールキーパー',
@@ -4209,7 +4209,7 @@ export default {
           hint: '一定のペース。',
         },
         fast: {
-          name: 'ダイレクト',
+          name: '縦に速く',
           hint: '素早く前へ。攻撃回数は増えるがパスミスも増え、消耗も激しい。',
         },
       },
@@ -4286,7 +4286,7 @@ export default {
       bug: {
         final: '試合終了',
         golden: 'ゴールデンゴール',
-        possession: 'ボール支配率',
+        possession: '支配率',
         shots: 'シュート',
         xg: 'xG',
         win: '勝ち',
@@ -4302,7 +4302,7 @@ export default {
         keys: 'スペース：観戦または一時停止 · N または →：次のプレー · C：次のチャンス · K：キーモーメント · F：試合終了まで',
         panels: '試合の詳細',
         momentum: '試合の流れ',
-        momentumAria: '1分ごとの流れ：{{mine}}が優勢だったのは{{a}}分、{{theirs}}は{{b}}分。',
+        momentumAria: '1分ごとの流れ：{{mine}}が優勢だったのは{{a}}分間、{{theirs}}は{{b}}分間。',
         momentumNone: '1分ごとの流れ：まだ試合は始まっていません。',
       },
       watch: '▶ 観戦',
@@ -4319,7 +4319,7 @@ export default {
       side: {
         title: 'ベンチワーク',
         tweaksHint: 'いくつでも重ねて出せます。それぞれがプランに上乗せされます。',
-        takes: '変更は次のプレーから反映されます。',
+        takes: '新しい戦術は次のプレーから反映されます。',
       },
       tab: {
         feed: 'プレー経過',
@@ -4338,7 +4338,7 @@ export default {
         from: 'ゴールまで{{m}}m。',
         yes: 'ゴール',
         no: 'ノーゴール',
-        base: '位置だけの確率（xG）',
+        base: 'シュート位置だけの確率（xG）',
         total: '使用された確率',
         none: 'まだシュートはありません。シュートごとに、結果を決めた確率を表示します。',
       },
@@ -4358,12 +4358,12 @@ export default {
       },
       box: {
         ratings: '選手の採点',
-        top: '高評価の選手',
+        top: '採点上位の選手',
         none: 'まだ誰も出場していません。',
         col: {
           player: '選手',
           pos: '位置',
-          min: '出場分',
+          min: '出場時間',
           goals: '得点',
           assists: 'アシスト',
           rating: '採点',
@@ -4378,13 +4378,13 @@ export default {
           '下げる選手を選び、続けて代わりに入る選手を選びます。交代は次にプレーが止まったときに行われます。',
         bringHint:
           '{{name}}に代えて誰を入れますか？いま{{pos}}での評価は{{n}}。控えの各選手に、その位置での評価を表示します。',
-        energy: 'スタミナ{{n}}',
+        energy: '体力{{n}}',
         leaving: '交代で下がる',
         coming: '交代で入る',
-        waits: '警告を受けた：次にプレーが止まれば戻れる',
+        waits: '警告：次にプレーが止まったら戻れます',
         off: '退場',
         booked: '警告',
-        outOfPosition: '本来の位置ではない',
+        outOfPosition: '本来のポジション外',
         rating: '{{pos}}で{{n}}',
         queued: '次にプレーが止まったら、{{off}}に代わって{{on}}が入ります。',
         kicks: 'PK戦の間は選手交代できません。',
@@ -4399,7 +4399,8 @@ export default {
         kickoff: 'キックオフ',
         versus: '対',
         none: '予定されている試合はありません。',
-        outOf: '{{name}}（{{pos}}）は{{role}}で先発：本来の位置ではないため、明らかに力を出せません。',
+        outOf:
+          '{{name}}（{{pos}}）は{{role}}で先発：本来のポジションではないため、プレーの質が明らかに落ちます。',
         short: '出場できる選手が7人に足りません。キックオフすると没収試合で負けになります。',
         skips: '今キックオフすると{{list}}を飛ばします。',
         kickAnyway: 'それでもキックオフ',
@@ -4715,7 +4716,7 @@ export default {
     },
     stat: {
       gp: '試合',
-      min: '出場分',
+      min: '出場時間',
       avg: '採点',
       goals: '得点',
       assists: 'アシスト',
@@ -4724,7 +4725,7 @@ export default {
       tackles: 'タックル',
       interceptions: 'カット',
       saves: 'セーブ',
-      cleanSheets: '完封',
+      cleanSheets: '無失点',
       conceded: '失点',
       yellow: '警告',
       red: '退場',
@@ -4740,7 +4741,7 @@ export default {
       tackles: 'タックル',
       interceptions: 'カット',
       saves: 'セーブ',
-      cleanSheets: '完封',
+      cleanSheets: '無失点',
       conceded: '失点',
       yellow: '警告',
       red: '退場',
@@ -4853,7 +4854,7 @@ export default {
         ptsFull: '勝ち点',
       },
       note: '勝利で勝ち点 3、引き分けで勝ち点 1。',
-      record: '勝–分–敗 {{w}}–{{t}}–{{l}} · チームケミストリー {{c}}%',
+      record: '勝–分–敗 {{w}}–{{t}}–{{l}} · チームワーク {{c}}%',
       reportRecord: '成績 {{w}}–{{t}}–{{l}}（勝–分–敗）',
     },
     posCard: {

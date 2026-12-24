@@ -3967,8 +3967,8 @@ export default {
   soccer: {
     pbp: {
       kickoff: {
-        1: 'Saca {{team}}.',
-        2: 'Rueda el balón: la tiene {{team}}.',
+        1: 'Saca de centro {{team}}.',
+        2: 'Rueda el balón: lo tiene {{team}}.',
       },
       goal: {
         shot: {
@@ -3991,7 +3991,7 @@ export default {
         },
         counter: {
           1: 'Roban arriba y castigan: ¡gol de {{name}}!',
-          2: '¡Gol a la contra! {{name}} culmina el contragolpe.',
+          2: 'Recuperan en campo contrario y {{name}} no perdona.',
         },
         freekick: {
           1: '¡Gol! {{name}} clava la falta.',
@@ -4005,7 +4005,7 @@ export default {
       save: {
         hold: {
           1: '{{keeper}} detiene el disparo de {{name}}.',
-          2: 'Dispara {{name}} y {{keeper}} lo evita.',
+          2: 'Dispara {{name}}, pero {{keeper}} evita el gol.',
           3: 'Buena parada de {{keeper}} ante {{name}}.',
         },
         corner: {
@@ -4042,7 +4042,7 @@ export default {
         },
         freekick: {
           1: 'La falta de {{name}} se va fuera.',
-          2: '{{name}} lanza la falta junto al palo, fuera.',
+          2: '{{name}} tira la falta y el balón sale junto al palo.',
         },
         penalty: {
           1: '¡{{name}} falla el penalti!',
@@ -4079,7 +4079,7 @@ export default {
       },
       out: {
         1: 'El envío de {{name}} se pierde fuera.',
-        2: '{{name}} la manda fuera.',
+        2: '{{name}} manda el balón fuera del campo.',
       },
       offside: {
         1: '{{name}} cae en fuera de juego.',
@@ -4111,7 +4111,7 @@ export default {
           2: '{{on}} cae en el área tras la entrada de {{name}}: penalti.',
         },
         attacker: {
-          1: '{{name}} hace falta a {{on}} en la disputa. Tiro libre en contra.',
+          1: '{{name}} comete falta sobre {{on}} en la disputa. Tiro libre para el rival.',
           2: 'Falta de {{name}} sobre {{on}}: ahí muere el ataque.',
         },
       },
@@ -4180,7 +4180,7 @@ export default {
       pk: {
         goal: {
           1: '{{name}} marca.',
-          2: '{{name}} no falla desde el punto.',
+          2: '{{name}} no falla desde el punto de penalti.',
           3: '¡Adentro! {{name}} convierte.',
         },
         save: {
@@ -4197,7 +4197,7 @@ export default {
       finishing: 'Rematador contra el portero',
       pressure: 'Ataque contra la defensa de ese carril',
       tactics: 'Tácticas y el espacio que dejan',
-      fit: 'Fuera de posición',
+      fit: 'Fuera de su posición',
       fatigue: 'Cansancio',
       morale: 'Moral',
       limit: 'Nada es seguro del todo',
@@ -4255,7 +4255,7 @@ export default {
       line: {
         low: {
           name: 'Retrasada',
-          hint: 'Puebla el área: peores tiros en contra, pero cede el medio campo.',
+          hint: 'Puebla el área: tiros rivales menos peligrosos, pero cede el centro del campo.',
         },
         mid: {
           name: 'Media',
@@ -4263,7 +4263,7 @@ export default {
         },
         high: {
           name: 'Adelantada',
-          hint: 'Achica el campo y los deja en fuera de juego; un balón a la espalda es ocasión clara.',
+          hint: 'Achica el campo y los deja en fuera de juego; un balón a la espalda les da una ocasión clara.',
         },
       },
       tempo: {
@@ -4282,15 +4282,15 @@ export default {
       },
       width: {
         narrow: {
-          name: 'Estrecho',
+          name: 'Estrecha',
           hint: 'Ataca por dentro y lo protege; las bandas quedan libres.',
         },
         balanced: {
-          name: 'Equilibrado',
+          name: 'Equilibrada',
           hint: 'Usa todo el campo.',
         },
         wide: {
-          name: 'Abierto',
+          name: 'Abierta',
           hint: 'Ataca por las bandas y centra; el centro de la defensa queda más débil.',
         },
       },
@@ -4323,7 +4323,7 @@ export default {
       subs: {
         auto: {
           name: 'Decide el cuerpo técnico',
-          hint: 'El cuerpo técnico refresca al equipo en las pausas.',
+          hint: 'En las interrupciones, el cuerpo técnico cambia a los cansados por jugadores frescos.',
         },
         manual: {
           name: 'Decido yo',
@@ -4359,7 +4359,7 @@ export default {
         win: 'Victoria',
         draw: 'Empate',
         loss: 'Derrota',
-        cards: '{{y}} amonestados, {{r}} expulsados',
+        cards: 'Amonestados: {{y}}, expulsados: {{r}}',
         oddsAria: '{{team}}: victoria {{win}} %, empate {{draw}} %, derrota {{loss}} %',
         oddsAriaKo: '{{team}}: victoria {{win}} %, derrota {{loss}} %',
       },
@@ -4369,7 +4369,7 @@ export default {
         keys: 'Espacio: ver o pausar · N o →: siguiente jugada · C: siguiente ocasión · K: momentos clave · F: al final',
         panels: 'Detalles del partido',
         momentum: 'Dominio',
-        momentumAria: 'Dominio por minuto: {{mine}} fue mejor en {{a}} minutos y {{theirs}} en {{b}}.',
+        momentumAria: 'Dominio por minuto. Minutos de dominio: {{mine}} {{a}}, {{theirs}} {{b}}.',
         momentumNone: 'Dominio por minuto: aún no se ha jugado nada.',
       },
       watch: '▶ Ver',
@@ -4386,7 +4386,7 @@ export default {
       side: {
         title: 'Desde la banda',
         tweaksHint: 'Grita todos los que quieras: cada uno se suma al plan.',
-        takes: 'Un cambio cuenta desde la siguiente jugada.',
+        takes: 'Una táctica nueva cuenta desde la siguiente jugada.',
       },
       tab: {
         feed: 'Jugadas',
@@ -4405,7 +4405,7 @@ export default {
         from: 'Desde {{m}} m.',
         yes: 'Gol',
         no: 'Sin gol',
-        base: 'Solo la posición (xG)',
+        base: 'Solo el lugar del tiro (xG)',
         total: 'Probabilidad aplicada',
         none: 'Aún no hay tiros. Cada tiro muestra la probabilidad con la que se decidió.',
       },
@@ -4420,7 +4420,7 @@ export default {
         offsides: 'Fueras de juego',
         cards: 'Tarjetas',
         ofAtt: '{{made}} de {{att}}',
-        cardsLine: '{{y}} amarillas · {{r}} rojas',
+        cardsLine: 'Amarillas {{y}} · Rojas {{r}}',
         share: '{{pct}} %',
       },
       box: {
@@ -4483,7 +4483,7 @@ export default {
         xgValue: '{{xg}} xG',
         shots: 'Mapa de tiros',
         shotsAria:
-          'Mapa de tiros: {{home}}, {{hs}} tiros y {{hg}} goles; {{away}}, {{as}} tiros y {{ag}} goles.',
+          'Mapa de tiros: {{home}}, tiros {{hs}}, goles {{hg}}; {{away}}, tiros {{as}}, goles {{ag}}.',
         shotKey: 'Cada marca es un tiro, con el tamaño de su xG; una rellena es un gol.',
         defends: 'defiende este lado',
         shot: {
@@ -4511,7 +4511,7 @@ export default {
       },
       kicks: {
         title: 'Tanda de penaltis',
-        rowAria: '{{team}}: {{made}} marcados de {{taken}} lanzados',
+        rowAria: '{{team}}: marcados {{made}} de {{taken}}',
         goal: 'Marcado',
         save: 'Parado',
         miss: 'Fallado',
@@ -4752,7 +4752,7 @@ export default {
       set: 'Mejor once elegido',
       stands: 'Ya es tu mejor once',
       stale:
-        'El once está desactualizado: un titular no puede jugar, espera un jugador mejor o ha cambiado la formación. Elígelo ahora, o se elegirá de nuevo en el saque inicial.',
+        'El once está desactualizado: un titular no puede jugar, hay un jugador mejor esperando o ha cambiado la formación. Elígelo ahora, o se elegirá de nuevo en el saque inicial.',
       note: 'Salen {{n}} de inicio. El once son los mejores que pueden jugar en cada puesto de tu formación; se elige de nuevo en el saque inicial y después de cada partido. Cambia la formación en el Día de partido.',
       back: 'Volver al once',
       weakUnit: 'Línea con peor valoración',
@@ -4851,7 +4851,7 @@ export default {
       },
       defense: {
         name: 'Bloque defensivo',
-        desc: 'Mantened la línea y presionad juntos. Mejora la habilidad y la química del equipo.',
+        desc: 'Mantengan la línea y presionen juntos. Mejora la habilidad y la química del equipo.',
       },
       filmDesc: 'Resta {{n}} a la fuerza de {{opp}} en el próximo partido.',
       next: 'Siguiente sesión',
@@ -4875,7 +4875,7 @@ export default {
       shots: 'Tiros',
       onTarget: 'Tiros a puerta',
       xg: 'Goles esperados',
-      corners: 'Saques de esquina',
+      corners: 'Córners',
       fouls: 'Faltas',
       kicks: 'Pen. {{us}}–{{them}}',
     },
