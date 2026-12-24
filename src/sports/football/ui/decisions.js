@@ -11,9 +11,10 @@
 // Win probability is the engine's own (stats.js winProb: the lead, the time left and the ball's place through the
 // normal curve), never a second model. A fourth-down choice is weighed the way nfl4th weighs one: the snap is played
 // SAMPLES times from a copy of the match with seeds of its own, and the choice is worth the average win probability
-// those snaps leave. The "go boost" is going for it minus the better kick, in percentage points. A try takes no time
-// and has two outcomes, so it is weighed exactly: p x WP(made) + (1 - p) x WP(missed), with the kicker's own chance
-// (kicks.js fgChance) and the two-point play's (the average chance the engine rolls against).
+// those snaps leave (once settled: see settle). The "go boost" is going for it minus the better kick, in percentage
+// points. A try takes no time and has two outcomes, so it is weighed exactly: p x WP(made) + (1 - p) x WP(missed),
+// with the kicker's own chance (kicks.js fgChance) and the two-point play's (the average chance the engine rolls
+// against); a try that is the game's last play is worth its result (afterTry).
 import { step, winProb, setTactic, decideFourth, FOURTH_CALLS, RULES, TACTICS } from '../engine.js';
 import { fgChance } from '../kicks.js';
 import { fgDistance, other } from '../rules.js';
@@ -81,6 +82,19 @@ function playAhead(base, seed, prepare) {
   return { after: c, event };
 }
 const seedOf = (m, i) => scramble((m.seed + (i + 1) * SEED_STEP) >>> 0);
+// After the snap, the match is brought to a state its win probability can be read at. The whistles that follow with no
+// snap between are blown (the end of the half or of regulation: the ball's place is then worth nothing, and a game
+// decided is 1 or 0). An overtime period is played out to its end: there the engine's win probability does not read
+// the ball's place (stats.js fieldValue), and the second series ends the game.
+const MAX_SETTLE = 200; // an overtime period is two series of a few dozen events at most
+function settle(c) {
+  const period = c.clock.period;
+  for (let i = 0; i < MAX_SETTLE && !c.over; i++) {
+    const more = c.ot ? c.clock.period === period : noSnapLeft(c) && c.phase !== 'try';
+    if (!more) return;
+    step(c);
+  }
+}
 
 // One fourth-down choice played SAMPLES times: the average win probability it leaves, and how often it worked.
 function weighFourth(m, side, id) {
@@ -89,6 +103,7 @@ function weighFourth(m, side, id) {
     worked = 0;
   for (let i = 0; i < SAMPLES; i++) {
     const { after, event } = playAhead(base, seedOf(m, i), c => decideFourth(c, side, id));
+    if (event && snapped(event)) settle(after);
     wp += forSide(winProb(after), side);
     if (event?.down === RULES.downs && event.firstDown) worked++; // the line to gain, or the goal line
   }
@@ -143,11 +158,21 @@ function twoPointChance(m, side) {
   return n ? total / n : 0;
 }
 
+// The win probability after a try worth `pts`. No snap follows the try in the second overtime series or at the end of
+// regulation, so there it decides the game: won, lost, or level and on to another overtime period.
+function afterTry(m, side, pts) {
+  const score = { ...m.score, [side]: m.score[side] + pts },
+    lead = score[side] - score[other(side)],
+    last = m.ot ? m.ot.turn === 1 : m.clock.period >= RULES.periods && m.clock.sec <= 0;
+  if (last && lead !== 0) return lead > 0 ? 1 : 0;
+  const next = last ? { ot: { ...m.ot, turn: 0, done: false } } : {}; // a new overtime period, from its first series
+  return forSide(winProb({ ...m, phase: 'kickoff', score, ...next }), side);
+}
+
 /** The try after `side`'s touchdown: { now, options: [{ id, available, wp, p, points }], goBoost, recommend, tossUp }.
  *  `goBoost` is going for two minus the kick, in percentage points of win probability. */
 export function tryOptions(m, side) {
-  const after = pts =>
-      forSide(winProb({ ...m, phase: 'kickoff', score: { ...m.score, [side]: m.score[side] + pts } }), side),
+  const after = pts => afterTry(m, side, pts),
     chance = { kick: fgChance(m, side, RULES.tryLine).p, two: twoPointChance(m, side) },
     points = { kick: RULES.points.pat, two: RULES.points.two },
     missed = after(0),

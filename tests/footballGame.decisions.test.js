@@ -11,6 +11,7 @@ import {
   defenseOptions,
   applyChoice,
   clearStaleCall,
+  forSide,
   STAFF,
 } from '../src/sports/football/ui/decisions.js';
 
@@ -171,6 +172,72 @@ test('a fourth down at the end of the first or third quarter is weighed by its s
     assert.ok(go.rate > 0.3, `fourth and 2 converts after the break (${go.rate}) in period ${period}`);
     assert.equal(wps.size, w.options.filter(o => o.available).length, 'each choice is worth its own');
   }
+});
+
+// The second series of overtime, `side` (the team that has it) behind by `down`, with the ball at `spot`.
+function secondSeries(seed, down, spot = {}) {
+  const m = match(seed);
+  m.clock = { period: F.RULES.periods, sec: 0, running: false };
+  F.simTo(m, (_, e) => e.kind === 'period');
+  assert.ok(m.ot, 'tied after four quarters');
+  m.ot.turn = 1;
+  const side = m.ot.order[1],
+    them = side === 'home' ? 'away' : 'home';
+  F.placeBall(m, { side, yardLine: 84, down: 4, toGo: 1, ...spot });
+  m.score = { [side]: 14 - down, [them]: 14 };
+  return { m, side };
+}
+test('overtime, second series: a field goal that leaves the team behind ends the game, so it is never recommended', () => {
+  for (const [seed, down, spot] of [
+    [4, 7, { yardLine: 84, toGo: 1 }],
+    [9, 4, { yardLine: 80, toGo: 6 }],
+    [13, 8, { yardLine: 90, toGo: 4 }],
+  ]) {
+    const { m, side } = secondSeries(seed, down, spot),
+      w = fourthOptions(m, side);
+    assert.equal(byId(w.options, 'fg').wp, 0, `a made kick still loses by ${down - 3}`);
+    assert.notEqual(w.recommend, 'fg', `behind by ${down}`);
+    assert.ok(
+      byId(w.options, 'go').wp > 0.05,
+      `going for it keeps the game alive (${byId(w.options, 'go').wp})`,
+    );
+  }
+});
+test('the try that decides the game is weighed by the result: a win, a loss or another overtime', () => {
+  const tryFor = (m, side) => {
+    F.placeBall(m, { side, yardLine: 99 });
+    m.phase = 'try';
+    m.ball = { side, yardLine: F.RULES.tryLine, down: 0, toGo: 3, y: 26 };
+  };
+  const nextOvertime = (m, side) =>
+    forSide(F.winProb({ ...m, phase: 'kickoff', score: { home: 0, away: 0 }, ot: { turn: 0 } }), side);
+  // the second overtime series, one behind after the touchdown: two wins it, a kick goes to another overtime
+  let { m, side } = secondSeries(4, 1);
+  tryFor(m, side);
+  let t = tryOptions(m, side),
+    kick = byId(t.options, 'kick'),
+    two = byId(t.options, 'two');
+  assert.ok(Math.abs(two.wp - two.p) < 1e-9, `two: made wins, missed loses (${two.wp} for ${two.p})`);
+  assert.ok(Math.abs(kick.wp - kick.p * nextOvertime(m, side)) < 1e-9, `kick ${kick.wp}`);
+  // two behind: a made kick still loses
+  ({ m, side } = secondSeries(4, 2));
+  tryFor(m, side);
+  t = tryOptions(m, side);
+  assert.equal(byId(t.options, 'kick').wp, 0, 'a kick one short loses');
+  assert.equal(t.recommend, 'two');
+  // the end of regulation: the try is the last play
+  const r = match(6);
+  tryFor(r, 'home');
+  Object.assign(r.clock, { period: F.RULES.periods, sec: 0 });
+  r.score = { home: 20, away: 21 };
+  t = tryOptions(r, 'home');
+  two = byId(t.options, 'two');
+  kick = byId(t.options, 'kick');
+  assert.ok(Math.abs(two.wp - two.p) < 1e-9, `two at the final whistle (${two.wp})`);
+  assert.ok(
+    Math.abs(kick.wp - kick.p * nextOvertime(r, 'home')) < 1e-9,
+    `kick at the final whistle (${kick.wp})`,
+  );
 });
 
 test('the try: kick and two are weighed by what each score is worth, with the engine’s own chances', () => {
