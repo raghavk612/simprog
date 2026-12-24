@@ -382,6 +382,30 @@ test('timeouts: behind late, the defence stops the clock and the offence saves i
   assert.equal(end.at(-1).period, 'final');
 });
 
+test('the end of the half: level or ahead deep in its own end, with no way back for the other team, it kneels', () => {
+  const half = ({ score = { home: 7, away: 7 }, yardLine = 25, sec = 20, timeouts = 0, seed = 3 }) => {
+    const m = F.createMatch({ ...teams(seed), seed });
+    F.placeBall(m, { side: 'home', yardLine, period: 2, sec });
+    m.score = score;
+    m.timeouts.away = timeouts;
+    return m;
+  };
+  for (let seed = 1; seed <= 20; seed++) {
+    const m = half({ seed }),
+      kneel = F.step(m);
+    assert.equal(kneel.kind, 'kneel', `seed ${seed}: level at the own 25 with 0:20 left`);
+    assert.equal(F.step(m).period, 'half', 'the clock runs out on it');
+    assert.equal(F.step(half({ seed, score: { home: 14, away: 7 } })).kind, 'kneel', 'ahead: the same');
+    assert.notEqual(F.step(half({ seed, score: { home: 7, away: 14 } })).kind, 'kneel', 'behind: play on');
+    assert.notEqual(F.step(half({ seed, yardLine: 55 })).kind, 'kneel', 'in the other half: play on');
+    assert.notEqual(
+      F.step(half({ seed, timeouts: 3 })).kind,
+      'kneel',
+      'three timeouts could win the ball back',
+    );
+  }
+});
+
 test('the mercy rule: 40 points ahead in the second half, the clock runs through incompletions', () => {
   let stopped = 0,
     plays = 0;

@@ -27,6 +27,7 @@ export const CLOCK = {
   onside: 180, // two scores behind: kick it short from here on
   lastSnap: 8, // time for one more snap
   kneel: 2, // a kneel-down takes two seconds, then the play clock runs
+  kneelHalf: 35, // at the end of the first half, level or ahead, a team in its own 35 or deeper takes a knee
 };
 /* Going for it on fourth down, by yards to go (after the fourth-down models built on NFL play-by-play, nflfastR
    and nfl4th, MIT licence): the share of the time a balanced coach goes past his own 40. School teams go more
@@ -50,6 +51,7 @@ export function situation(m) {
 export function tempoOf(m) {
   const s = situation(m),
     set = m.tactics[s.off].tempo;
+  if (wantsKneel(m)) return 'milk'; // taking a knee: the point is to let the clock run
   if (set !== 'auto') return set;
   if (s.ot) return 'normal';
   if (s.period === 4) {
@@ -175,11 +177,14 @@ export function wantsTimeout(m) {
   return null;
 }
 
-/** Ahead late, with fewer seconds left than kneel-downs can burn: take a knee. */
+/** Ahead late in the game, or level or ahead deep in the own end as the first half ends, with fewer seconds left
+    than kneel-downs can burn (the other team cannot get the ball back): take a knee. */
 export function wantsKneel(m) {
   const s = situation(m),
-    kneels = RULES.downs - s.down;
-  if (s.ot || s.period !== 4 || s.lead <= 0 || kneels <= 0) return false;
+    kneels = RULES.downs - s.down,
+    game = s.period === 4 && s.lead > 0,
+    half = s.period === 2 && s.lead >= 0 && s.yardLine <= CLOCK.kneelHalf;
+  if (s.ot || !(game || half) || kneels <= 0) return false;
   const runoffs = Math.max(0, kneels - m.timeouts[s.def]);
   return s.sec <= kneels * CLOCK.kneel + runoffs * (RULES.playClock - CLOCK.kneel);
 }
