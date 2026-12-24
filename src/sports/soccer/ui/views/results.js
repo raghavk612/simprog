@@ -94,7 +94,7 @@ export function shotMapHtml(c, report) {
     mark = shot => {
       const [cx, cy] = place(shot),
         r = dotRadius(shot.xg),
-        cls = `scr-shot${shot.side === report.side ? ' mine' : ''}${shot.kind === 'goal' ? ' goal' : ''}`,
+        cls = `scr-shot${shot.side === report.side ? ' mine' : ''}${shot.kind === 'goal' ? ' scored' : ''}`,
         shape =
           shot.side === report.side
             ? `<circle class="${cls}" cx="${cx}" cy="${cy}" r="${r}">`

@@ -239,8 +239,8 @@ test('the bug: both scores, the minute, cards as cards, possession, shots and xG
   assert.match(board, />KICKS FROM THE MARK</);
   assert.match(board, />KICKS<\/span><strong class="fbg-clock"><\/strong>/);
   assert.equal(count(board, 'class="scg-kickrow'), 2);
-  assert.equal(count(board, 'scg-kick goal'), again.m.shootout.goals.home + again.m.shootout.goals.away);
-  assert.equal(count(board, 'scg-kick todo'), 10 - 3);
+  assert.equal(count(board, 'scg-kick-goal'), again.m.shootout.goals.home + again.m.shootout.goals.away);
+  assert.equal(count(board, 'scg-kick-todo'), 10 - 3);
   assert.ok(!board.includes('POSSESSION'));
   assert.equal(count(board, 'class="scg-odd '), 2);
   const final = clean(
@@ -256,10 +256,10 @@ test('the kicks, kick by kick: a mark a kick in order, scored or not by shape, a
     markup = clean(kicksHtml(c, { ...kicks, kicks: kicks.kicks.map(k => ({ ...k, name: 'Kai <i>' })) })),
     most = Math.max(5, m.shootout.taken.home, m.shootout.taken.away);
   assert.equal(count(markup, '<i class="scg-kick '), 2 * most);
-  assert.equal(count(markup, 'scg-kick todo'), 2 * most - kicks.kicks.length);
+  assert.equal(count(markup, 'scg-kick-todo'), 2 * most - kicks.kicks.length);
   assert.match(markup, /aria-label="Lake Washington: \d+ scored of \d+ taken"/);
   assert.ok(markup.includes('Kai &lt;i&gt;: ') && !markup.includes('Kai <i>'));
-  assert.equal(count(clean(kicksHtml(c, { kicks: [], home: 0, away: 0 })), 'scg-kick todo'), 10);
+  assert.equal(count(clean(kicksHtml(c, { kicks: [], home: 0, away: 0 })), 'scg-kick-todo'), 10);
 });
 
 test('the momentum chart: a column a minute, the coach’s bar up and the opponent’s down, a mark on each goal', () => {
@@ -445,7 +445,8 @@ test('the results dialog: the score and the goals, the xG timeline, the shot map
     assert.equal(count(markup, 'class="scr-xg-line'), 2);
     assert.equal(count(markup, 'class="scr-xg-line mine"'), 1);
     assert.equal(count(markup, 'class="scr-shot'), report.shots.length);
-    assert.equal(count(markup, ' goal"'), report.goals.length, 'a filled mark a goal');
+    assert.equal(count(markup, ' scored"'), report.goals.length, 'a filled mark a goal');
+    assert.ok(!/class="[^"]*\bgoal\b/.test(markup), 'nothing borrows the game’s .goal');
     assert.equal(count(markup, '<circle class="scr-shot'), report.shots.filter(s => s.side === side).length);
     assert.equal(count(markup, 'class="scg-mom-col'), 80);
     assert.equal(count(markup, 'class="scg-marks'), 2);

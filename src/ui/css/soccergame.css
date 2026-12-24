@@ -137,23 +137,23 @@
   border: 2px solid var(--line-2);
   border-radius: 50%;
 }
-.scg-kick.goal {
+.scg-kick-goal {
   border-color: var(--good);
   background: var(--good);
 }
 /* saved or missed: a cross, not a colour */
-.scg-kick:is(.save, .miss) {
+.scg-kick:is(.scg-kick-save, .scg-kick-miss) {
   border-color: var(--bad);
 }
-.scg-kick:is(.save, .miss)::before,
-.scg-kick:is(.save, .miss)::after {
+.scg-kick:is(.scg-kick-save, .scg-kick-miss)::before,
+.scg-kick:is(.scg-kick-save, .scg-kick-miss)::after {
   content: '';
   position: absolute;
   inset: 5px -1px;
   background: var(--bad);
   transform: rotate(45deg);
 }
-.scg-kick:is(.save, .miss)::after {
+.scg-kick:is(.scg-kick-save, .scg-kick-miss)::after {
   transform: rotate(-45deg);
 }
 .scg-kickrow b {

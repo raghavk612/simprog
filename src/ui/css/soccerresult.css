@@ -99,7 +99,7 @@
   fill: var(--fb-mine);
   stroke: var(--fb-mine-text);
 }
-.scr-shot.goal {
+.scr-shot.scored {
   fill: var(--score);
   fill-opacity: 1;
   stroke: var(--ink);

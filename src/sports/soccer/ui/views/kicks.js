@@ -1,6 +1,7 @@
 // Kicks from the penalty mark, kick by kick: a row a team, a mark a kick in the order they were taken (a filled disc:
 // scored; a cross: saved or missed), and the running count. The live bug shows it during a shootout and the results
-// dialog after one. No DOM.
+// dialog after one. A mark's class is scg-kick-<how> (never a bare .goal: the game's own goals list has that name).
+// No DOM.
 import { html, esc } from '../../../../ui/html.js';
 import { ui } from './words.js';
 
@@ -21,7 +22,7 @@ export function kicksHtml(c, kicks) {
           <span class="scg-kickmarks" aria-hidden="true">
             ${Array.from({ length: most }, (_, i) => {
               const k = mine[i];
-              return `<i class="scg-kick ${k ? k.how : 'todo'}"${k?.name ? ` title="${esc(`${k.name}: ${ui(c, `kicks.${k.how}`)}`)}"` : ''}></i>`;
+              return `<i class="scg-kick scg-kick-${k ? k.how : 'todo'}"${k?.name ? ` title="${esc(`${k.name}: ${ui(c, `kicks.${k.how}`)}`)}"` : ''}></i>`;
             }).join('')}
           </span>
           <b aria-hidden="true">${made}</b>
