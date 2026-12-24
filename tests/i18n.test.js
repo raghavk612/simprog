@@ -31,6 +31,8 @@ import { HEX_AXES } from '../src/ui/views/profile.js';
 import { ADVICE_KEYS, ADVICE_REASONS } from '../src/advice.js';
 import { TIERS } from '../src/tiers.js';
 import { STAKES_TAGS } from '../src/stakes.js';
+import * as FB from '../src/sports/football/engine.js';
+import { PHRASES } from '../src/sports/football/text.js';
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 // The interface: main.js and everything in src/ui/.
 const UI = [
@@ -328,6 +330,49 @@ test('every key built at run time resolves to a string for each value it can tak
   );
   assert.equal(en.hb.cr.list.length, 5);
 });
+// Football and the field view (src/sports/**, src/ui/field2d/**): the engine and the renderer say keys as data.
+const FIELD2D = fs
+  .readdirSync(new URL('../src/ui/field2d/', import.meta.url))
+  .filter(n => n.endsWith('.js'))
+  .map(n => `../src/ui/field2d/${n}`);
+test('every field view key used in its source exists in English, and each one built at run time resolves', () => {
+  const need = [];
+  for (const file of FIELD2D)
+    for (const m of read(file).matchAll(/'(field2d\.[a-zA-Z0-9_.]+)'/g)) need.push(m[1]);
+  for (const v of [1, 2, 3, 4]) need.push(`field2d.down${v}`);
+  for (const v of ['play', 'loss', 'kick', 'turnover', 'score', 'penalty']) need.push(`field2d.legend.${v}`);
+  assert.ok(need.length > 30);
+  for (const k of need) assert.equal(typeof flat[k], 'string', k);
+});
+test('every key the football engine emits exists in English: play-by-play, factors, tactics, positions', () => {
+  const need = new Set();
+  for (const [stem, count] of Object.entries(PHRASES))
+    for (let n = 1; n <= count; n++) need.add(`football.pbp.${stem}.${n}`);
+  for (const [group, table] of Object.entries(FB.TACTICS))
+    for (const key of Object.keys(table))
+      need.add(`football.tactic.${group}.${key}.name`).add(`football.tactic.${group}.${key}.hint`);
+  for (const pos of FB.RULES.positions) need.add(`football.pos.${pos}`);
+  for (let seed = 1; seed <= 40; seed++) {
+    const m = FB.createMatch({
+      home: FB.makeOpponent('Lake Washington', 60 + (seed % 25), seed * 2 + 1),
+      away: FB.makeOpponent('Juanita', 60 + ((seed * 7) % 25), seed * 2 + 2),
+      seed,
+    });
+    for (const e of FB.simToEnd(m)) {
+      need.add(e.text.key);
+      for (const f of e.chance?.factors ?? []) need.add(f.key);
+    }
+  }
+  for (const k of need) assert.equal(typeof flat[k], 'string', k);
+  for (const file of ['chance.js', 'text.js', 'engine.js'])
+    for (const m of fs
+      .readFileSync(new URL(`../src/sports/football/${file}`, import.meta.url), 'utf8')
+      .matchAll(/'(football\.[a-zA-Z0-9_.]+)'/g))
+      assert.ok(
+        Object.keys(flat).some(k => k.startsWith(m[1])),
+        m[1],
+      );
+});
 test('every message thrown by the interface has a translation entry', () => {
   const thrown = UI.flatMap(f => [...read(f).matchAll(/throw Error\('([^']+)'/g)].map(m => m[1])).filter(
     m => /\s/.test(m) && !m.includes('${') && m !== 'Data unavailable',
@@ -365,6 +410,7 @@ test('translations are real: most strings differ from English in every other lan
         pack[k] === flat[k] &&
         !k.startsWith('errors.') &&
         flat[k].length > 12 &&
+        /[^\s{}\w]*[A-Za-z]{3}/.test(flat[k].replace(/\{\{\w+\}\}/g, '')) && // a bare template like '{{team}} {{yard}}' is the same everywhere
         !brand.has(flat[k].toLowerCase()),
     );
     assert.ok(
