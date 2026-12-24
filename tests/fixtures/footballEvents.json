@@ -1,0 +1,1374 @@
+{
+  "about": "A hand-made first quarter in the shape of docs/multisport/engine-contract.md: a kickoff, runs, completed passes, incompletions, a sack, a punt, an interception, a penalty, a touchdown pass, the PAT, a touchback, a field goal. Lake Washington (home) v Juanita; every player is fictional. strings holds the English for the keys the events use (the preview page and the tests read it; the game takes its text from the locale files).",
+  "teams": {
+    "home": {
+      "name": "Lake Washington",
+      "short": "LW"
+    },
+    "away": {
+      "name": "Juanita",
+      "short": "JUA"
+    }
+  },
+  "players": {
+    "1": {
+      "side": "home",
+      "number": 12,
+      "name": "M. Alvarez",
+      "pos": "QB"
+    },
+    "2": {
+      "side": "home",
+      "number": 22,
+      "name": "D. Okafor",
+      "pos": "RB"
+    },
+    "3": {
+      "side": "home",
+      "number": 81,
+      "name": "K. Nakamura",
+      "pos": "WR"
+    },
+    "4": {
+      "side": "home",
+      "number": 7,
+      "name": "E. Brooks",
+      "pos": "WR"
+    },
+    "5": {
+      "side": "home",
+      "number": 39,
+      "name": "T. Lindqvist",
+      "pos": "K"
+    },
+    "6": {
+      "side": "home",
+      "number": 54,
+      "name": "S. Haddad",
+      "pos": "LB"
+    },
+    "7": {
+      "side": "home",
+      "number": 24,
+      "name": "J. Whitfield",
+      "pos": "CB"
+    },
+    "8": {
+      "side": "home",
+      "number": 5,
+      "name": "N. Tran",
+      "pos": "KR"
+    },
+    "9": {
+      "side": "home",
+      "number": 91,
+      "name": "L. Moretti",
+      "pos": "DE"
+    },
+    "101": {
+      "side": "away",
+      "number": 10,
+      "name": "O. Castillo",
+      "pos": "QB"
+    },
+    "102": {
+      "side": "away",
+      "number": 28,
+      "name": "A. Baptiste",
+      "pos": "RB"
+    },
+    "103": {
+      "side": "away",
+      "number": 88,
+      "name": "M. Pham",
+      "pos": "WR"
+    },
+    "104": {
+      "side": "away",
+      "number": 47,
+      "name": "F. Sorensen",
+      "pos": "K"
+    },
+    "105": {
+      "side": "away",
+      "number": 52,
+      "name": "I. Greer",
+      "pos": "LB"
+    },
+    "106": {
+      "side": "away",
+      "number": 21,
+      "name": "R. Mehta",
+      "pos": "S"
+    },
+    "107": {
+      "side": "away",
+      "number": 3,
+      "name": "T. Coleman",
+      "pos": "KR"
+    },
+    "108": {
+      "side": "away",
+      "number": 94,
+      "name": "V. Petrov",
+      "pos": "DE"
+    },
+    "109": {
+      "side": "away",
+      "number": 26,
+      "name": "D. Fuentes",
+      "pos": "CB"
+    }
+  },
+  "strings": {
+    "football.pbp.kickoff.1": "{{kicker}} kicks off. {{returner}} brings it back to the {{spot}}.",
+    "football.pbp.kickoff.touchback": "{{kicker}} kicks it through the end zone. Touchback.",
+    "football.pbp.run.1": "{{name}} runs for {{yards}}.",
+    "football.pbp.run.2": "{{name}} finds a crease for {{yards}}.",
+    "football.pbp.run.loss": "{{name}} is dropped for a loss of {{yards}}.",
+    "football.pbp.pass.1": "{{passer}} hits {{receiver}} for {{yards}}.",
+    "football.pbp.pass.2": "{{passer}} finds {{receiver}} down the sideline for {{yards}}.",
+    "football.pbp.pass.short": "{{passer}} dumps it off to {{receiver}} for {{yards}}.",
+    "football.pbp.incomplete.1": "{{passer}} throws for {{receiver}}. Incomplete.",
+    "football.pbp.incomplete.2": "{{passer}} overthrows {{receiver}}.",
+    "football.pbp.sack.1": "{{defender}} sacks {{passer}} for a loss of {{yards}}.",
+    "football.pbp.punt.1": "{{kicker}} punts {{yards}} yards. {{returner}} returns it to the {{spot}}.",
+    "football.pbp.int.1": "{{passer}} is intercepted by {{defender}} at the {{spot}}!",
+    "football.pbp.penalty.falseStart": "False start, {{team}}. Five yards.",
+    "football.pbp.td.pass": "Touchdown! {{passer}} to {{receiver}} from {{yards}} yards out.",
+    "football.pbp.pat.good": "{{kicker}} kicks the extra point. Good.",
+    "football.pbp.fg.good": "{{kicker}} is good from {{yards}} yards.",
+    "football.why.armStrength": "Arm strength",
+    "football.why.accuracy": "Accuracy",
+    "football.why.coverage": "Coverage",
+    "football.why.passRush": "Pass rush",
+    "football.why.protection": "Pass protection",
+    "football.why.kickPower": "Kick power",
+    "football.why.distance": "Distance",
+    "football.why.zone": "Zone defence"
+  },
+  "events": [
+    {
+      "n": 0,
+      "clock": {
+        "period": 1,
+        "sec": 720
+      },
+      "side": "away",
+      "kind": "kickoff",
+      "text": {
+        "key": "football.pbp.kickoff.1",
+        "params": {
+          "kicker": "F. Sorensen",
+          "returner": "N. Tran",
+          "spot": "LW 27"
+        }
+      },
+      "players": [104, 8, 105],
+      "score": {
+        "home": 0,
+        "away": 0
+      },
+      "path": [
+        {
+          "x": 40,
+          "y": 26.65,
+          "t": 0,
+          "a": "kick"
+        },
+        {
+          "x": 92,
+          "y": 19,
+          "t": 3.8,
+          "a": "field"
+        },
+        {
+          "x": 73,
+          "y": 23.5,
+          "t": 6.6,
+          "a": "tackle"
+        }
+      ],
+      "down": 0,
+      "toGo": 0,
+      "yardLine": 40,
+      "gain": 33
+    },
+    {
+      "n": 1,
+      "clock": {
+        "period": 1,
+        "sec": 713
+      },
+      "side": "home",
+      "kind": "run",
+      "text": {
+        "key": "football.pbp.run.1",
+        "params": {
+          "name": "D. Okafor",
+          "yards": 6
+        }
+      },
+      "players": [2, 105],
+      "score": {
+        "home": 0,
+        "away": 0
+      },
+      "path": [
+        {
+          "x": 27,
+          "y": 23.5,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 22.5,
+          "y": 24.5,
+          "t": 0.9,
+          "a": "handoff"
+        },
+        {
+          "x": 33,
+          "y": 29,
+          "t": 3.3,
+          "a": "tackle"
+        }
+      ],
+      "down": 1,
+      "toGo": 10,
+      "yardLine": 27,
+      "gain": 6
+    },
+    {
+      "n": 2,
+      "clock": {
+        "period": 1,
+        "sec": 681
+      },
+      "side": "home",
+      "kind": "pass",
+      "text": {
+        "key": "football.pbp.pass.1",
+        "params": {
+          "passer": "M. Alvarez",
+          "receiver": "K. Nakamura",
+          "yards": 18
+        }
+      },
+      "players": [1, 3, 109],
+      "score": {
+        "home": 0,
+        "away": 0
+      },
+      "chance": {
+        "base": 0.58,
+        "factors": [
+          {
+            "key": "football.why.accuracy",
+            "pp": 4.5
+          },
+          {
+            "key": "football.why.coverage",
+            "pp": -3
+          },
+          {
+            "key": "football.why.protection",
+            "pp": 2
+          }
+        ],
+        "p": 0.615,
+        "made": true
+      },
+      "path": [
+        {
+          "x": 33,
+          "y": 29,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 26.5,
+          "y": 28,
+          "t": 1.9,
+          "a": "throw"
+        },
+        {
+          "x": 46,
+          "y": 13,
+          "t": 3.1,
+          "a": "catch"
+        },
+        {
+          "x": 51,
+          "y": 11,
+          "t": 4.3,
+          "a": "tackle"
+        }
+      ],
+      "down": 2,
+      "toGo": 4,
+      "yardLine": 33,
+      "gain": 18
+    },
+    {
+      "n": 3,
+      "clock": {
+        "period": 1,
+        "sec": 652
+      },
+      "side": "home",
+      "kind": "pass",
+      "text": {
+        "key": "football.pbp.incomplete.1",
+        "params": {
+          "passer": "M. Alvarez",
+          "receiver": "E. Brooks"
+        }
+      },
+      "players": [1, 4, 106],
+      "score": {
+        "home": 0,
+        "away": 0
+      },
+      "chance": {
+        "base": 0.44,
+        "factors": [
+          {
+            "key": "football.why.armStrength",
+            "pp": 3
+          },
+          {
+            "key": "football.why.coverage",
+            "pp": -6.5
+          }
+        ],
+        "p": 0.405,
+        "made": false
+      },
+      "path": [
+        {
+          "x": 51,
+          "y": 17.78,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 44.5,
+          "y": 19,
+          "t": 2,
+          "a": "throw"
+        },
+        {
+          "x": 67,
+          "y": 41,
+          "t": 3.5,
+          "a": "incomplete"
+        },
+        {
+          "x": 51,
+          "y": 17.78,
+          "t": 4.4,
+          "a": "spot"
+        }
+      ],
+      "down": 1,
+      "toGo": 10,
+      "yardLine": 51,
+      "gain": 0
+    },
+    {
+      "n": 4,
+      "clock": {
+        "period": 1,
+        "sec": 646
+      },
+      "side": "home",
+      "kind": "sack",
+      "text": {
+        "key": "football.pbp.sack.1",
+        "params": {
+          "defender": "V. Petrov",
+          "passer": "M. Alvarez",
+          "yards": 7
+        }
+      },
+      "players": [1, 108],
+      "score": {
+        "home": 0,
+        "away": 0
+      },
+      "chance": {
+        "base": 0.07,
+        "factors": [
+          {
+            "key": "football.why.passRush",
+            "pp": 5.5
+          },
+          {
+            "key": "football.why.protection",
+            "pp": -1.5
+          }
+        ],
+        "p": 0.11,
+        "made": true
+      },
+      "path": [
+        {
+          "x": 51,
+          "y": 17.78,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 45.5,
+          "y": 18.5,
+          "t": 1.7,
+          "a": "scramble"
+        },
+        {
+          "x": 44,
+          "y": 20.5,
+          "t": 2.7,
+          "a": "sack"
+        }
+      ],
+      "down": 2,
+      "toGo": 10,
+      "yardLine": 51,
+      "gain": -7
+    },
+    {
+      "n": 5,
+      "clock": {
+        "period": 1,
+        "sec": 612
+      },
+      "side": "home",
+      "kind": "pass",
+      "text": {
+        "key": "football.pbp.pass.short",
+        "params": {
+          "passer": "M. Alvarez",
+          "receiver": "K. Nakamura",
+          "yards": 9
+        }
+      },
+      "players": [1, 3, 105],
+      "score": {
+        "home": 0,
+        "away": 0
+      },
+      "chance": {
+        "base": 0.66,
+        "factors": [
+          {
+            "key": "football.why.accuracy",
+            "pp": 4.5
+          },
+          {
+            "key": "football.why.zone",
+            "pp": 6
+          }
+        ],
+        "p": 0.765,
+        "made": true
+      },
+      "path": [
+        {
+          "x": 44,
+          "y": 20.5,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 38,
+          "y": 21,
+          "t": 1.7,
+          "a": "throw"
+        },
+        {
+          "x": 50,
+          "y": 30,
+          "t": 2.6,
+          "a": "catch"
+        },
+        {
+          "x": 53,
+          "y": 32,
+          "t": 3.4,
+          "a": "tackle"
+        }
+      ],
+      "down": 3,
+      "toGo": 17,
+      "yardLine": 44,
+      "gain": 9
+    },
+    {
+      "n": 6,
+      "clock": {
+        "period": 1,
+        "sec": 581
+      },
+      "side": "home",
+      "kind": "punt",
+      "text": {
+        "key": "football.pbp.punt.1",
+        "params": {
+          "kicker": "T. Lindqvist",
+          "yards": 35,
+          "returner": "T. Coleman",
+          "spot": "JUA 19"
+        }
+      },
+      "players": [5, 107, 6],
+      "score": {
+        "home": 0,
+        "away": 0
+      },
+      "path": [
+        {
+          "x": 53,
+          "y": 32,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 40,
+          "y": 31,
+          "t": 1.1,
+          "a": "punt"
+        },
+        {
+          "x": 88,
+          "y": 30,
+          "t": 5.4,
+          "a": "field"
+        },
+        {
+          "x": 81,
+          "y": 27,
+          "t": 7.2,
+          "a": "tackle"
+        }
+      ],
+      "down": 4,
+      "toGo": 8,
+      "yardLine": 53,
+      "gain": 28
+    },
+    {
+      "n": 7,
+      "clock": {
+        "period": 1,
+        "sec": 570
+      },
+      "side": "away",
+      "kind": "run",
+      "text": {
+        "key": "football.pbp.run.2",
+        "params": {
+          "name": "A. Baptiste",
+          "yards": 4
+        }
+      },
+      "players": [102, 6],
+      "score": {
+        "home": 0,
+        "away": 0
+      },
+      "path": [
+        {
+          "x": 19,
+          "y": 27,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 14.5,
+          "y": 26,
+          "t": 0.9,
+          "a": "handoff"
+        },
+        {
+          "x": 23,
+          "y": 22,
+          "t": 3,
+          "a": "tackle"
+        }
+      ],
+      "down": 1,
+      "toGo": 10,
+      "yardLine": 19,
+      "gain": 4
+    },
+    {
+      "n": 8,
+      "clock": {
+        "period": 1,
+        "sec": 537
+      },
+      "side": "away",
+      "kind": "turnover",
+      "text": {
+        "key": "football.pbp.int.1",
+        "params": {
+          "passer": "O. Castillo",
+          "defender": "J. Whitfield",
+          "spot": "JUA 36"
+        }
+      },
+      "players": [101, 7, 102],
+      "score": {
+        "home": 0,
+        "away": 0
+      },
+      "chance": {
+        "base": 0.03,
+        "factors": [
+          {
+            "key": "football.why.coverage",
+            "pp": 2.5
+          },
+          {
+            "key": "football.why.passRush",
+            "pp": 1
+          }
+        ],
+        "p": 0.065,
+        "made": true
+      },
+      "path": [
+        {
+          "x": 23,
+          "y": 22,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 17,
+          "y": 23,
+          "t": 1.8,
+          "a": "throw"
+        },
+        {
+          "x": 36,
+          "y": 34,
+          "t": 3,
+          "a": "intercept"
+        },
+        {
+          "x": 30,
+          "y": 31,
+          "t": 4.5,
+          "a": "tackle"
+        }
+      ],
+      "down": 2,
+      "toGo": 6,
+      "yardLine": 23,
+      "gain": 0
+    },
+    {
+      "n": 9,
+      "clock": {
+        "period": 1,
+        "sec": 528
+      },
+      "side": "home",
+      "kind": "run",
+      "text": {
+        "key": "football.pbp.run.2",
+        "params": {
+          "name": "D. Okafor",
+          "yards": 12
+        }
+      },
+      "players": [2, 106],
+      "score": {
+        "home": 0,
+        "away": 0
+      },
+      "path": [
+        {
+          "x": 70,
+          "y": 31,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 65.5,
+          "y": 30,
+          "t": 0.9,
+          "a": "handoff"
+        },
+        {
+          "x": 82,
+          "y": 39,
+          "t": 3.9,
+          "a": "tackle"
+        }
+      ],
+      "down": 1,
+      "toGo": 10,
+      "yardLine": 70,
+      "gain": 12
+    },
+    {
+      "n": 10,
+      "clock": {
+        "period": 1,
+        "sec": 498
+      },
+      "side": "home",
+      "kind": "penalty",
+      "text": {
+        "key": "football.pbp.penalty.falseStart",
+        "params": {
+          "team": "Lake Washington"
+        }
+      },
+      "players": [],
+      "score": {
+        "home": 0,
+        "away": 0
+      },
+      "path": [
+        {
+          "x": 82,
+          "y": 35.52,
+          "t": 0,
+          "a": "flag"
+        },
+        {
+          "x": 77,
+          "y": 35.52,
+          "t": 1.4,
+          "a": "spot"
+        }
+      ],
+      "down": 1,
+      "toGo": 10,
+      "yardLine": 82,
+      "gain": -5,
+      "penalty": {
+        "key": "football.pen.falseStart",
+        "yards": 5,
+        "on": "home"
+      }
+    },
+    {
+      "n": 11,
+      "clock": {
+        "period": 1,
+        "sec": 498
+      },
+      "side": "home",
+      "kind": "td",
+      "text": {
+        "key": "football.pbp.td.pass",
+        "params": {
+          "passer": "M. Alvarez",
+          "receiver": "E. Brooks",
+          "yards": 23
+        }
+      },
+      "players": [1, 4, 109],
+      "score": {
+        "home": 6,
+        "away": 0
+      },
+      "chance": {
+        "base": 0.31,
+        "factors": [
+          {
+            "key": "football.why.accuracy",
+            "pp": 4.5
+          },
+          {
+            "key": "football.why.armStrength",
+            "pp": 3
+          },
+          {
+            "key": "football.why.coverage",
+            "pp": -2
+          }
+        ],
+        "p": 0.365,
+        "made": true
+      },
+      "path": [
+        {
+          "x": 77,
+          "y": 35.52,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 70.5,
+          "y": 34,
+          "t": 2,
+          "a": "throw"
+        },
+        {
+          "x": 95,
+          "y": 45,
+          "t": 3.4,
+          "a": "catch"
+        },
+        {
+          "x": 100,
+          "y": 46.5,
+          "t": 3.9,
+          "a": "score"
+        },
+        {
+          "x": 105,
+          "y": 47.5,
+          "t": 4.5,
+          "a": "down"
+        }
+      ],
+      "down": 1,
+      "toGo": 15,
+      "yardLine": 77,
+      "gain": 23
+    },
+    {
+      "n": 12,
+      "clock": {
+        "period": 1,
+        "sec": 490
+      },
+      "side": "home",
+      "kind": "pat",
+      "text": {
+        "key": "football.pbp.pat.good",
+        "params": {
+          "kicker": "T. Lindqvist"
+        }
+      },
+      "players": [5],
+      "score": {
+        "home": 7,
+        "away": 0
+      },
+      "chance": {
+        "base": 0.9,
+        "factors": [
+          {
+            "key": "football.why.kickPower",
+            "pp": 4
+          }
+        ],
+        "p": 0.94,
+        "made": true
+      },
+      "path": [
+        {
+          "x": 97,
+          "y": 26.65,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 90,
+          "y": 26.65,
+          "t": 1.2,
+          "a": "kick"
+        },
+        {
+          "x": 110,
+          "y": 26.65,
+          "t": 2.5,
+          "a": "good"
+        }
+      ],
+      "down": 0,
+      "toGo": 0,
+      "yardLine": 97,
+      "gain": 0
+    },
+    {
+      "n": 13,
+      "clock": {
+        "period": 1,
+        "sec": 490
+      },
+      "side": "home",
+      "kind": "kickoff",
+      "text": {
+        "key": "football.pbp.kickoff.touchback",
+        "params": {
+          "kicker": "T. Lindqvist"
+        }
+      },
+      "players": [5],
+      "score": {
+        "home": 7,
+        "away": 0
+      },
+      "path": [
+        {
+          "x": 40,
+          "y": 26.65,
+          "t": 0,
+          "a": "kick"
+        },
+        {
+          "x": 103,
+          "y": 30,
+          "t": 3.9,
+          "a": "touchback"
+        },
+        {
+          "x": 80,
+          "y": 26.65,
+          "t": 4.8,
+          "a": "spot"
+        }
+      ],
+      "down": 0,
+      "toGo": 0,
+      "yardLine": 40,
+      "gain": 40
+    },
+    {
+      "n": 14,
+      "clock": {
+        "period": 1,
+        "sec": 490
+      },
+      "side": "away",
+      "kind": "pass",
+      "text": {
+        "key": "football.pbp.pass.2",
+        "params": {
+          "passer": "O. Castillo",
+          "receiver": "M. Pham",
+          "yards": 41
+        }
+      },
+      "players": [101, 103, 7],
+      "score": {
+        "home": 7,
+        "away": 0
+      },
+      "chance": {
+        "base": 0.36,
+        "factors": [
+          {
+            "key": "football.why.armStrength",
+            "pp": 5
+          },
+          {
+            "key": "football.why.coverage",
+            "pp": -1.5
+          }
+        ],
+        "p": 0.395,
+        "made": true
+      },
+      "path": [
+        {
+          "x": 20,
+          "y": 26.65,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 13.5,
+          "y": 26,
+          "t": 2.1,
+          "a": "throw"
+        },
+        {
+          "x": 48,
+          "y": 10,
+          "t": 3.8,
+          "a": "catch"
+        },
+        {
+          "x": 61,
+          "y": 8,
+          "t": 5.6,
+          "a": "tackle"
+        }
+      ],
+      "down": 1,
+      "toGo": 10,
+      "yardLine": 20,
+      "gain": 41
+    },
+    {
+      "n": 15,
+      "clock": {
+        "period": 1,
+        "sec": 476
+      },
+      "side": "away",
+      "kind": "run",
+      "text": {
+        "key": "football.pbp.run.1",
+        "params": {
+          "name": "A. Baptiste",
+          "yards": 14
+        }
+      },
+      "players": [102, 6],
+      "score": {
+        "home": 7,
+        "away": 0
+      },
+      "path": [
+        {
+          "x": 61,
+          "y": 17.78,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 56.5,
+          "y": 18.5,
+          "t": 0.9,
+          "a": "handoff"
+        },
+        {
+          "x": 75,
+          "y": 25,
+          "t": 4.2,
+          "a": "tackle"
+        }
+      ],
+      "down": 1,
+      "toGo": 10,
+      "yardLine": 61,
+      "gain": 14
+    },
+    {
+      "n": 16,
+      "clock": {
+        "period": 1,
+        "sec": 441
+      },
+      "side": "away",
+      "kind": "run",
+      "text": {
+        "key": "football.pbp.run.loss",
+        "params": {
+          "name": "A. Baptiste",
+          "yards": 2
+        }
+      },
+      "players": [102, 9],
+      "score": {
+        "home": 7,
+        "away": 0
+      },
+      "path": [
+        {
+          "x": 75,
+          "y": 25,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 70.5,
+          "y": 25.5,
+          "t": 0.9,
+          "a": "handoff"
+        },
+        {
+          "x": 73,
+          "y": 27,
+          "t": 2.4,
+          "a": "tackle"
+        }
+      ],
+      "down": 1,
+      "toGo": 10,
+      "yardLine": 75,
+      "gain": -2
+    },
+    {
+      "n": 17,
+      "clock": {
+        "period": 1,
+        "sec": 405
+      },
+      "side": "away",
+      "kind": "pass",
+      "text": {
+        "key": "football.pbp.incomplete.2",
+        "params": {
+          "passer": "O. Castillo",
+          "receiver": "M. Pham"
+        }
+      },
+      "players": [101, 103, 7],
+      "score": {
+        "home": 7,
+        "away": 0
+      },
+      "chance": {
+        "base": 0.4,
+        "factors": [
+          {
+            "key": "football.why.coverage",
+            "pp": -8
+          }
+        ],
+        "p": 0.32,
+        "made": false
+      },
+      "path": [
+        {
+          "x": 73,
+          "y": 27,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 66.5,
+          "y": 27.5,
+          "t": 2,
+          "a": "throw"
+        },
+        {
+          "x": 88,
+          "y": 44,
+          "t": 3.4,
+          "a": "incomplete"
+        },
+        {
+          "x": 73,
+          "y": 27,
+          "t": 4.3,
+          "a": "spot"
+        }
+      ],
+      "down": 2,
+      "toGo": 12,
+      "yardLine": 73,
+      "gain": 0
+    },
+    {
+      "n": 18,
+      "clock": {
+        "period": 1,
+        "sec": 400
+      },
+      "side": "away",
+      "kind": "pass",
+      "text": {
+        "key": "football.pbp.pass.short",
+        "params": {
+          "passer": "O. Castillo",
+          "receiver": "A. Baptiste",
+          "yards": 6
+        }
+      },
+      "players": [101, 102, 6],
+      "score": {
+        "home": 7,
+        "away": 0
+      },
+      "chance": {
+        "base": 0.7,
+        "factors": [
+          {
+            "key": "football.why.zone",
+            "pp": 4
+          },
+          {
+            "key": "football.why.accuracy",
+            "pp": 1.5
+          }
+        ],
+        "p": 0.755,
+        "made": true
+      },
+      "path": [
+        {
+          "x": 73,
+          "y": 27,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 67,
+          "y": 26,
+          "t": 1.6,
+          "a": "throw"
+        },
+        {
+          "x": 74,
+          "y": 20,
+          "t": 2.3,
+          "a": "catch"
+        },
+        {
+          "x": 79,
+          "y": 19,
+          "t": 3.4,
+          "a": "tackle"
+        }
+      ],
+      "down": 3,
+      "toGo": 12,
+      "yardLine": 73,
+      "gain": 6
+    },
+    {
+      "n": 19,
+      "clock": {
+        "period": 1,
+        "sec": 362
+      },
+      "side": "away",
+      "kind": "fg",
+      "text": {
+        "key": "football.pbp.fg.good",
+        "params": {
+          "kicker": "F. Sorensen",
+          "yards": 38
+        }
+      },
+      "players": [104],
+      "score": {
+        "home": 7,
+        "away": 3
+      },
+      "chance": {
+        "base": 0.62,
+        "factors": [
+          {
+            "key": "football.why.kickPower",
+            "pp": 6
+          },
+          {
+            "key": "football.why.distance",
+            "pp": -4.5
+          }
+        ],
+        "p": 0.635,
+        "made": true
+      },
+      "path": [
+        {
+          "x": 79,
+          "y": 19,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 72,
+          "y": 19.6,
+          "t": 1.3,
+          "a": "kick"
+        },
+        {
+          "x": 110,
+          "y": 26.2,
+          "t": 3.2,
+          "a": "good"
+        }
+      ],
+      "down": 4,
+      "toGo": 6,
+      "yardLine": 79,
+      "gain": 0
+    },
+    {
+      "n": 20,
+      "clock": {
+        "period": 1,
+        "sec": 357
+      },
+      "side": "away",
+      "kind": "kickoff",
+      "text": {
+        "key": "football.pbp.kickoff.1",
+        "params": {
+          "kicker": "F. Sorensen",
+          "returner": "N. Tran",
+          "spot": "LW 29"
+        }
+      },
+      "players": [104, 8, 105],
+      "score": {
+        "home": 7,
+        "away": 3
+      },
+      "path": [
+        {
+          "x": 40,
+          "y": 26.65,
+          "t": 0,
+          "a": "kick"
+        },
+        {
+          "x": 90,
+          "y": 33,
+          "t": 3.7,
+          "a": "field"
+        },
+        {
+          "x": 71,
+          "y": 29,
+          "t": 6.5,
+          "a": "tackle"
+        }
+      ],
+      "down": 0,
+      "toGo": 0,
+      "yardLine": 40,
+      "gain": 31
+    },
+    {
+      "n": 21,
+      "clock": {
+        "period": 1,
+        "sec": 350
+      },
+      "side": "home",
+      "kind": "run",
+      "text": {
+        "key": "football.pbp.run.1",
+        "params": {
+          "name": "D. Okafor",
+          "yards": 3
+        }
+      },
+      "players": [2, 108],
+      "score": {
+        "home": 7,
+        "away": 3
+      },
+      "path": [
+        {
+          "x": 29,
+          "y": 29,
+          "t": 0,
+          "a": "snap"
+        },
+        {
+          "x": 24.5,
+          "y": 28,
+          "t": 0.9,
+          "a": "handoff"
+        },
+        {
+          "x": 32,
+          "y": 26,
+          "t": 2.8,
+          "a": "tackle"
+        }
+      ],
+      "down": 1,
+      "toGo": 10,
+      "yardLine": 29,
+      "gain": 3
+    }
+  ]
+}
