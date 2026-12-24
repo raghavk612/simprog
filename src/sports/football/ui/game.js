@@ -104,7 +104,8 @@ const page = createFootballGame({
   notify: message => notify(translateError(message), { type: 'error', now: true }),
   settings: getA11y,
   keys: () => keys,
-  game: s => nextGameOf(s, kangs(s), { date: formatDate, type: tv }),
+  game: s =>
+    nextGameOf(s, kangs(s), { date: formatDate, type: tv, round: id => t(`sportSeason.round.${id}`) }),
   plan: planOf,
   setPlan: setPlanOf,
   blocked,

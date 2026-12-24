@@ -16,6 +16,12 @@ const SETTLE_MS = 600; // a screen change or a dialog's opening
 const FLOW_STEPS = 16; // dialogs in one post-game flow (press questions, the summary, an inbox event and its answer)
 const SEASON_GAMES = 20; // more than any level's schedule (10 + 4 at varsity)
 const REGULAR_GAMES = 6; // the default level's (JV) games before its playoffs: a season plays them at least
+const ROUND_NAMES = {
+  round16: 'Round of 16',
+  quarter: 'Quarterfinal',
+  semi: 'Semifinal',
+  final: 'Championship game',
+};
 
 // ---- reading the game ----
 
@@ -162,14 +168,44 @@ async function postGame(page) {
   }
   return seen;
 }
-// One whole game from Game day at once: kick off, to the final, the results, the post-game flow.
-async function quickGame(page, h) {
+// The playoff round the next game is in (its schedule row's), or null in the regular season.
+const roundNow = page =>
+  page.evaluate(async () => {
+    const { state } = await import('/src/ui/store.js');
+    return state.finished ? null : (state.schedule[state.week]?.round ?? null);
+  });
+const metaOf = (page, selector) =>
+  page.evaluate(sel => document.querySelector(sel)?.textContent ?? '', selector);
+// Every player at the top of every attribute, so the season reaches the playoffs and their game days are seen.
+const strengthen = page =>
+  page.evaluate(async () => {
+    const { state, save } = await import('/src/ui/store.js');
+    const best = attrs => Object.fromEntries(Object.keys(attrs).map(key => [key, 99]));
+    state.players = state.players.map(p => (p.attrs ? { ...p, attrs: best(p.attrs) } : p));
+    save();
+  });
+// One whole game from Game day at once: kick off, to the final, the results, the post-game flow. A playoff game's
+// pregame and live headers name its round, not the schedule's generic "Postseason" (each round seen is added to
+// `rounds`).
+async function quickGame(page, h, rounds = []) {
   if (!(await h.open('game'))) return 'no game day';
   if (await page.$('#app [data-fbg="pregame"] [data-view="season"]')) return 'over';
+  const round = await roundNow(page),
+    named = round ? ROUND_NAMES[round] : null;
+  if (named) {
+    const meta = await metaOf(page, '#app .fbp-meta');
+    rounds.push(round);
+    h.check(meta.includes(named), `the ${round} game day names its round (${meta})`);
+  }
   if (!(await kickOff(page))) {
     await postGame(page); // a forfeit: its recap, then the flow
     return 'forfeit';
   }
+  if (named)
+    h.check(
+      (await metaOf(page, '#app [data-fbg="live"] .fbg-head p')).includes(named),
+      `the ${round} live header names its round`,
+    );
   if (!(await toFinal(page))) return 'no results';
   await postGame(page);
   return 'played';
@@ -314,15 +350,18 @@ export const scenarios = [
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
       await startFromTitle(page);
-      const outcomes = [];
+      await strengthen(page);
+      const outcomes = [],
+        rounds = [];
       for (let i = 0; i < SEASON_GAMES; i++) {
-        const out = await quickGame(page, h);
+        const out = await quickGame(page, h, rounds);
         if (out === 'over') break;
         outcomes.push(out);
         if (!['played', 'forfeit'].includes(out)) break;
       }
       const end = await saveNow(page);
-      h.log(`${outcomes.length} games: ${outcomes.join(' ')}`);
+      h.log(`${outcomes.length} games: ${outcomes.join(' ')}; playoff rounds: ${rounds.join(' ')}`);
+      h.check(rounds.length > 0, 'the season reached the playoffs, whose game days name their round');
       h.check(
         outcomes.length >= REGULAR_GAMES && outcomes.every(o => o === 'played' || o === 'forfeit'),
         `every week played (${outcomes.join(' ')})`,

@@ -267,6 +267,16 @@ test('before the kickoff: the matchup from the save, the standing plan from the 
     venue: 'Mount Si HS',
     type: 'Conference',
   });
+  // a playoff row names its round in place of the generic type (the schedule's 'Postseason')
+  const playoff = { ...s, schedule: [{}, { ...s.schedule[1], type: 'Postseason', round: 'semi' }] },
+    words = { type: x => `type ${x}`, round: id => `round ${id}` };
+  assert.equal(nextGameOf(playoff, { name: 'K' }, words).type, 'round semi');
+  assert.equal(
+    nextGameOf(s, { name: 'K' }, words).type,
+    'type Conference',
+    'a regular-season row keeps its type',
+  );
+  assert.equal(nextGameOf(playoff, { name: 'K' }, { type: x => `type ${x}` }).type, 'type Postseason');
   assert.equal(nextGameOf({ ...s, finished: true }, { name: 'K' }), null);
   assert.equal(nextGameOf({ ...s, week: 5 }, { name: 'K' }), null);
   assert.deepEqual(

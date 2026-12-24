@@ -17,8 +17,9 @@ const record = line => (line ? `${line.w}–${line.l}` : '');
 
 /**
  * The next game for the page before kickoff, or null when none is left. `kangs` is the coach's team ({ name, short },
- * from the season layer's match.team(s)); `words` turns the schedule's date and game type into the language's
- * ({ date(text), type(text) }).
+ * from the season layer's match.team(s)); `words` turns the schedule's date, game type and playoff round into the
+ * language's ({ date(text), type(text), round(id) }). A playoff row's round (../../season.js ROUND_IDS) is named in
+ * place of its type, the schedule's generic 'Postseason'.
  */
 export function nextGameOf(s, kangs, words = {}) {
   const g = s?.finished ? null : s?.schedule?.[s.week];
@@ -34,7 +35,7 @@ export function nextGameOf(s, kangs, words = {}) {
     home: g.home !== false,
     when: [say(words.date, g.date), g.time].filter(Boolean).join(', '),
     venue: g.venue ?? '',
-    type: say(words.type, g.type),
+    type: g.round && words.round ? words.round(g.round) : say(words.type, g.type),
   };
 }
 
