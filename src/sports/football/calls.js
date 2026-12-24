@@ -139,9 +139,15 @@ function overtimeFourth(m, s, kick) {
 /** Fourth down: 'go', 'punt' or 'fg', by the coach's policy and the state of the game. */
 export function fourthCall(m) {
   const s = situation(m),
+    decided = m.tactics[s.off].decide,
     policy = TACTICS.fourth[m.tactics[s.off].fourth],
     kick = fgChance(m, s.off, s.yardLine).p,
     fgHelps = s.lead >= -RULES.points.fg;
+  // the coach's own call for this fourth down (engine.js decideFourth) is played as called, and no dice are rolled
+  if (decided) {
+    m.tactics[s.off].decide = null;
+    return decided;
+  }
   if (s.ot) return overtimeFourth(m, s, kick);
   if (s.period === 4 && s.lead < 0) {
     // behind with the clock running down: no more punts once time is short, two scores are needed, or the ball is

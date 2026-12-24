@@ -1,0 +1,199 @@
+// The coach's decisions during a live football game: when one is asked for, what each choice is worth, and making it.
+// Pure: no DOM, no clock of the machine, and asking changes nothing in the match.
+//
+//   decisionAt(m, side)            the decision the coach of `side` has before the next snap, or null:
+//                                  { kind: 'fourth' | 'try' | 'defense', key } (key tells one asking from the next)
+//   fourthOptions(m, side)         Go / Punt / Field goal: each one's win probability, the go boost, the recommendation
+//   tryOptions(m, side)            Kick / Go for two after a touchdown, the same way
+//   defenseOptions(m, side)        the defensive calls, each with the numbers it changes (the engine's TACTICS)
+//   applyChoice(m, side, d, id)    makes the choice in the match; returns what to call after the next snap
+//
+// Win probability is the engine's own (stats.js winProb: the lead, the time left and the ball's place through the
+// normal curve), never a second model. A fourth-down choice is weighed the way nfl4th weighs one: the snap is played
+// SAMPLES times from a copy of the match with seeds of its own, and the choice is worth the average win probability
+// those snaps leave. The "go boost" is going for it minus the better kick, in percentage points. A try takes no time
+// and has two outcomes, so it is weighed exactly: p x WP(made) + (1 - p) x WP(missed), with the kicker's own chance
+// (kicks.js fgChance) and the two-point play's (the average chance the engine rolls against).
+import { step, winProb, setTactic, decideFourth, FOURTH_CALLS, RULES, TACTICS } from '../engine.js';
+import { fgChance } from '../kicks.js';
+import { fgDistance, other } from '../rules.js';
+import { scramble } from '../seed.js';
+
+export const SAMPLES = 200; // snaps played per fourth-down choice
+export const TRY_SAMPLES = 48; // two-point plays looked at for their chance (a run or a pass, to one of five men)
+export const STAFF = 'staff'; // "let the staff decide": the team's own policy
+export const FG_RANGE = 0.05; // a field goal made less often than this is not offered
+export const TOSS_UP = 0.01; // choices within a point of win probability of each other are a toss-up
+const MAX_LOOKAHEAD = 4; // a timeout or the end of a quarter may come before the snap
+const SEED_STEP = 0x9e3779b9;
+const TRY_CALLS = ['kick', 'two'];
+const DEFENSE_EFFECTS = [
+  ['sack', fx => ({ pp: fx.sack * 100 })],
+  ['runBreak', fx => ({ pp: fx.runBreak * 100 })],
+  ['shortPass', fx => ({ pp: fx.comp.shortPass * 100 })],
+  ['deepPass', fx => ({ pp: fx.comp.deepPass * 100 })],
+  ['bigPlay', fx => ({ times: fx.bigPlay })],
+];
+
+const tenth = n => Math.round(n * 10) / 10;
+/** The home team's win probability as `side` sees it. */
+export const forSide = (wpHome, side) => (side === 'home' ? wpHome : 1 - wpHome);
+const scrimmagePlays = (m, drive) => m.events.some(e => e.drive === drive && e.down > 0);
+
+/** The decision `side`'s coach has before the next snap, or null. */
+export function decisionAt(m, side) {
+  if (m.over || !m.ball) return null;
+  if (m.phase === 'try')
+    return m.ball.side === side ? { kind: 'try', key: `try:${m.drive}:${m.events.length}` } : null;
+  if (m.phase !== 'scrimmage') return null;
+  if (m.ball.side === side)
+    return m.ball.down === RULES.downs
+      ? { kind: 'fourth', key: `fourth:${m.drive}:${m.stats.team[side].plays}` }
+      : null;
+  // the opponent's ball: a call for the drive, asked before its first snap
+  return m.ball.down > 1 || scrimmagePlays(m, m.drive)
+    ? null
+    : { kind: 'defense', key: `defense:${m.drive}`, drive: m.drive };
+}
+
+// A copy of the match to play ahead in: without its events (a snap reads none of them), with a seed of its own.
+const withoutEvents = m => ({ ...m, events: [], lastKey: '' });
+function playAhead(base, seed, prepare) {
+  const c = structuredClone(base);
+  c.seed = seed;
+  prepare(c);
+  let event = null;
+  for (let i = 0; i < MAX_LOOKAHEAD && !c.over; i++) {
+    event = step(c);
+    if (event.down > 0 || event.kind === 'period' || event.kind === 'pat' || event.kind === 'two') break;
+  }
+  return { after: c, event };
+}
+const seedOf = (m, i) => scramble((m.seed + (i + 1) * SEED_STEP) >>> 0);
+
+// One fourth-down choice played SAMPLES times: the average win probability it leaves, and how often it worked.
+function weighFourth(m, side, id) {
+  const base = withoutEvents(m);
+  let wp = 0,
+    worked = 0;
+  for (let i = 0; i < SAMPLES; i++) {
+    const { after, event } = playAhead(base, seedOf(m, i), c => decideFourth(c, side, id));
+    wp += forSide(winProb(after), side);
+    if (event?.down === RULES.downs && event.firstDown) worked++; // the line to gain, or the goal line
+  }
+  return { wp: wp / SAMPLES, rate: worked / SAMPLES };
+}
+
+/**
+ * Fourth down for `side`: { now, options: [{ id, available, reason?, wp?, rate?, p?, yards? }], goBoost, recommend,
+ * tossUp, samples }. `now` is the win probability before the snap; `rate` (go) is how often the sampled snaps made
+ * the line; `p` and `yards` (fg) are the kicker's chance and the kick's length; `reason` says why a choice is not
+ * offered ('range', 'overtime'). `goBoost` is in percentage points of win probability, null with no kick to compare.
+ */
+export function fourthOptions(m, side) {
+  const { yardLine } = m.ball,
+    kick = fgChance(m, side, yardLine).p,
+    refused = { punt: m.ot ? 'overtime' : null, fg: kick < FG_RANGE ? 'range' : null },
+    options = FOURTH_CALLS.map(id => {
+      const extra = id === 'fg' ? { p: kick, yards: fgDistance(yardLine) } : {};
+      if (refused[id]) return { id, available: false, reason: refused[id], ...extra };
+      const { wp, rate } = weighFourth(m, side, id);
+      return { id, available: true, wp, ...(id === 'go' ? { rate } : {}), ...extra };
+    });
+  return { now: forSide(winProb(m), side), ...rank(options, 'go'), samples: SAMPLES };
+}
+
+// The recommendation among the choices on offer, and what the first one (`lead`) adds over the best of the others.
+function rank(options, lead) {
+  const open = options.filter(o => o.available),
+    best = open.reduce((a, o) => (o.wp > a.wp ? o : a)),
+    first = open.find(o => o.id === lead),
+    rest = open.filter(o => o.id !== lead),
+    second = open.filter(o => o !== best).reduce((a, o) => (!a || o.wp > a.wp ? o : a), null);
+  return {
+    options,
+    goBoost: first && rest.length ? (first.wp - Math.max(...rest.map(o => o.wp))) * 100 : null,
+    recommend: best.id,
+    tossUp: !!second && best.wp - second.wp < TOSS_UP,
+  };
+}
+
+// The two-point play's chance: the average of what the engine rolls against over TRY_SAMPLES plays of it.
+function twoPointChance(m, side) {
+  const base = withoutEvents(m);
+  let total = 0,
+    n = 0;
+  for (let i = 0; i < TRY_SAMPLES; i++) {
+    const { event } = playAhead(base, seedOf(m, i), c => setTactic(c, side, 'try.two'));
+    if (event?.kind !== 'two') continue;
+    total += event.chance.p;
+    n++;
+  }
+  return n ? total / n : 0;
+}
+
+/** The try after `side`'s touchdown: { now, options: [{ id, available, wp, p, points }], goBoost, recommend, tossUp }.
+ *  `goBoost` is going for two minus the kick, in percentage points of win probability. */
+export function tryOptions(m, side) {
+  const after = pts =>
+      forSide(winProb({ ...m, phase: 'kickoff', score: { ...m.score, [side]: m.score[side] + pts } }), side),
+    chance = { kick: fgChance(m, side, RULES.tryLine).p, two: twoPointChance(m, side) },
+    points = { kick: RULES.points.pat, two: RULES.points.two },
+    missed = after(0),
+    options = TRY_CALLS.map(id => ({
+      id,
+      available: true,
+      p: chance[id],
+      points: points[id],
+      wp: chance[id] * after(points[id]) + (1 - chance[id]) * missed,
+    }));
+  return { now: forSide(winProb(m), side), ...rank(options, 'two') };
+}
+
+/** The defensive calls for the opponent's drive: { current, options: [{ id, effects: [{ id, pp } | { id, times }] }] }.
+ *  An effect is what the engine's table says the call changes; a call that changes nothing has none. */
+export function defenseOptions(m, side) {
+  const ids = [...Object.keys(TACTICS.defense).filter(id => id !== 'auto'), 'auto'];
+  return {
+    current: m.tactics[side].defense,
+    options: ids.map(id => ({ id, effects: id === 'auto' ? [] : defenseEffects(TACTICS.defense[id]) })),
+  };
+}
+function defenseEffects(fx) {
+  return DEFENSE_EFFECTS.map(([id, read]) => ({ id, ...read(fx) }))
+    .map(e => ('pp' in e ? { ...e, pp: tenth(e.pp) } : e))
+    .filter(e => ('pp' in e ? e.pp !== 0 : e.times !== 1));
+}
+
+const NOTHING = () => {};
+/**
+ * Makes the coach's choice in the match. Returns a function to call once the next snap has been played: it puts back
+ * what the choice set for that snap only (the standing try). STAFF leaves the decision to the team's own policy.
+ */
+export function applyChoice(m, side, decision, choice) {
+  if (decision.kind === 'fourth') {
+    if (choice !== STAFF && !FOURTH_CALLS.includes(choice))
+      throw new Error(`football: unknown call "${choice}"`);
+    decideFourth(m, side, choice === STAFF ? null : choice);
+    return NOTHING;
+  }
+  if (decision.kind === 'try') {
+    if (choice === STAFF) return NOTHING;
+    if (!TRY_CALLS.includes(choice)) throw new Error(`football: unknown call "${choice}"`);
+    const standing = m.tactics[side].try;
+    setTactic(m, side, `try.${choice}`);
+    return () => setTactic(m, side, `try.${standing}`);
+  }
+  if (decision.kind === 'defense') {
+    if (choice !== STAFF) setTactic(m, side, `defense.${choice}`); // throws for a call the engine does not have
+    return NOTHING;
+  }
+  throw new Error(`football: unknown decision "${decision.kind}"`);
+}
+
+/** A fourth-down call that was never played (the half ended first) must not wait for the next fourth down. */
+export function clearStaleCall(m, side) {
+  const waiting = m.phase === 'scrimmage' && m.ball?.side === side && m.ball.down === RULES.downs;
+  if (!waiting && m.tactics[side].decide) decideFourth(m, side, null);
+}
+export { other };

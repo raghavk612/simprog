@@ -1,0 +1,208 @@
+// The coach's decisions on the live football page (src/sports/football/ui/decisions.js): when one is asked for, what
+// each choice is worth in win probability (the engine's own, over seeded snaps), the go boost and the recommendation,
+// and that a choice made is the play the engine runs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as F from '../src/sports/football/engine.js';
+import {
+  decisionAt,
+  fourthOptions,
+  tryOptions,
+  defenseOptions,
+  applyChoice,
+  clearStaleCall,
+  STAFF,
+} from '../src/sports/football/ui/decisions.js';
+
+const teams = (home = 70, away = 70) => ({
+  home: F.makeOpponent('Lake Washington', home, 11),
+  away: F.makeOpponent('Juanita', away, 12),
+});
+const match = (seed = 5, ratings = []) => F.createMatch({ ...teams(...ratings), seed });
+const fourth = (spot, extra = {}) => {
+  const m = match(extra.seed);
+  F.placeBall(m, { side: 'home', down: 4, period: 2, sec: 500, ...spot });
+  if (extra.score) m.score = extra.score;
+  return m;
+};
+const byId = (options, id) => options.find(o => o.id === id);
+
+test('the engine plays the coach’s fourth-down call as called, once, and plays on by its policy afterwards', () => {
+  for (const [choice, family] of [
+    ['punt', 'punt'],
+    ['fg', 'fieldGoal'],
+  ]) {
+    const m = fourth({ yardLine: 70, toGo: 1 });
+    F.decideFourth(m, 'home', choice);
+    const e = F.simTo(m, (_, x) => x.down === 4).at(-1);
+    assert.equal(e.call.off, family, choice);
+    assert.equal(m.tactics.home.decide, null, 'the call is used up');
+  }
+  const m = fourth({ yardLine: 12, toGo: 9 });
+  F.decideFourth(m, 'home', 'go');
+  const e = F.simTo(m, (_, x) => x.down === 4).at(-1);
+  assert.ok(F.TACTICS.plays[e.call.off], `going for it runs a play (${e.call.off})`);
+  assert.throws(() => F.decideFourth(m, 'home', 'kneel'), /unknown fourth-down call/);
+  assert.throws(() => F.decideFourth(m, 'toString', 'go'), /no side/);
+});
+test('a match in which no call is ever made plays exactly as it did before the hook', () => {
+  const a = F.simToEnd(match(31)),
+    b = F.simToEnd(match(31));
+  assert.deepEqual(a, b);
+  assert.ok(a.every(e => e.kind !== 'period' || e.side === null));
+});
+
+test('a decision is asked for on the Kangs’ fourth down, their try and the first snap of each opponent drive', () => {
+  const m = fourth({ yardLine: 55, toGo: 3 });
+  assert.equal(decisionAt(m, 'home').kind, 'fourth');
+  assert.equal(decisionAt(m, 'away'), null, 'the defence has no fourth-down call');
+  F.placeBall(m, { side: 'home', yardLine: 55, down: 3, toGo: 3 });
+  assert.equal(decisionAt(m, 'home'), null, 'third down is the plan’s');
+  F.placeBall(m, { side: 'away', yardLine: 30 });
+  const d = decisionAt(m, 'home');
+  assert.equal(d.kind, 'defense');
+  F.simTo(m, (_, e) => e.down > 0);
+  if (m.phase === 'scrimmage' && m.ball.side === 'away' && m.drive === d.drive)
+    assert.equal(decisionAt(m, 'home'), null, 'once per drive: not again on second down');
+});
+test('each decision has a key of its own, so one answered is not asked again and the next one is', () => {
+  const m = match(8),
+    keys = new Set();
+  let asked = 0;
+  while (!F.isOver(m)) {
+    const d = decisionAt(m, 'home');
+    if (d) {
+      asked++;
+      keys.add(d.key);
+      assert.equal(decisionAt(m, 'home').key, d.key, 'the same question while nothing is played');
+    }
+    F.step(m);
+  }
+  assert.ok(asked > 8, `a game asks often (${asked})`);
+  assert.ok(keys.size >= asked - 6, `${keys.size} keys for ${asked} askings (a timeout repeats one)`);
+});
+test('fourth down: every choice has the engine’s win probability, between 0 and 1, the same each time it is asked', () => {
+  const m = fourth({ yardLine: 66, toGo: 2 }),
+    before = JSON.stringify(m),
+    a = fourthOptions(m, 'home'),
+    b = fourthOptions(m, 'home');
+  assert.deepEqual(a, b);
+  assert.equal(JSON.stringify(m), before, 'asking changes nothing in the match');
+  assert.deepEqual(
+    a.options.map(o => o.id),
+    ['go', 'punt', 'fg'],
+  );
+  for (const o of a.options) assert.ok(o.wp > 0 && o.wp < 1, `${o.id} ${o.wp}`);
+  const go = byId(a.options, 'go'),
+    best = Math.max(...a.options.filter(o => o.id !== 'go' && o.available).map(o => o.wp));
+  assert.ok(
+    Math.abs(a.goBoost - (go.wp - best) * 100) < 1e-9,
+    'the go boost is go minus the best kick, in points',
+  );
+  const top = a.options.filter(o => o.available).reduce((x, o) => (o.wp > x.wp ? o : x));
+  assert.equal(a.recommend, top.id);
+  assert.ok(go.rate > 0.3 && go.rate < 0.95, `fourth and 2 converts ${go.rate}`);
+  const fg = byId(a.options, 'fg');
+  assert.equal(fg.yards, 51);
+  assert.ok(fg.p > 0.05 && fg.p < 0.3, `a 51-yard kick is made ${fg.p}`);
+});
+test('fourth and inches at the goal line says go; fourth and 15 at the own 10 says punt, with a negative go boost', () => {
+  const short = fourthOptions(fourth({ yardLine: 98, toGo: 1 }, { score: { home: 0, away: 4 } }), 'home');
+  assert.equal(short.recommend, 'go');
+  assert.ok(short.goBoost > 0, `go boost ${short.goBoost}`);
+  const long = fourthOptions(fourth({ yardLine: 10, toGo: 15 }), 'home');
+  assert.equal(long.recommend, 'punt');
+  assert.ok(long.goBoost < -1, `go boost ${long.goBoost}`);
+  const kick = byId(long.options, 'fg');
+  assert.equal(kick.available, false, 'a 107-yard field goal is not offered');
+  assert.equal(kick.reason, 'range');
+});
+test('fourth down: the win probability is the Kangs’ whichever side they are', () => {
+  const m = fourth({ yardLine: 60, toGo: 4 }, { score: { home: 20, away: 3 } });
+  const home = fourthOptions(m, 'home');
+  assert.ok(home.options[0].wp > 0.7, `well ahead (${home.options[0].wp})`);
+  const n = match();
+  F.placeBall(n, { side: 'away', yardLine: 60, down: 4, toGo: 4, period: 2, sec: 500 });
+  n.score = { home: 20, away: 3 };
+  const away = fourthOptions(n, 'away');
+  assert.ok(away.options[0].wp < 0.3, `well behind (${away.options[0].wp})`);
+  assert.ok(Math.abs(home.now - F.winProb(m)) < 1e-9 && Math.abs(away.now - (1 - F.winProb(n))) < 1e-9);
+});
+test('overtime has no punt', () => {
+  const m = match(4);
+  m.clock = { period: 4, sec: 0, running: false };
+  F.simTo(m, (_, e) => e.kind === 'period');
+  assert.ok(m.ot, 'tied after four quarters');
+  const side = m.ball.side;
+  F.placeBall(m, { side, yardLine: 80, down: 4, toGo: 5 });
+  const punt = byId(fourthOptions(m, side).options, 'punt');
+  assert.deepEqual([punt.available, punt.reason], [false, 'overtime']);
+});
+
+test('the try: kick and two are weighed by what each score is worth, with the engine’s own chances', () => {
+  const m = match(6);
+  F.placeBall(m, { side: 'home', yardLine: 99, down: 1, period: 4, sec: 300 });
+  m.score = { home: 6, away: 14 };
+  F.simTo(m, x => x.phase === 'try' || x.ball?.side !== 'home');
+  if (m.phase !== 'try') return; // this seed's drive did not score: nothing to ask
+  assert.equal(decisionAt(m, 'home').kind, 'try');
+  const t = tryOptions(m, 'home'),
+    kick = byId(t.options, 'kick'),
+    two = byId(t.options, 'two'),
+    wpAt = pts => F.winProb({ ...m, phase: 'kickoff', score: { ...m.score, home: m.score.home + pts } });
+  assert.ok(kick.p > 0.5 && two.p > 0.2 && two.p < 0.7, `kick ${kick.p}, two ${two.p}`);
+  assert.ok(Math.abs(kick.wp - (kick.p * wpAt(1) + (1 - kick.p) * wpAt(0))) < 1e-9);
+  assert.ok(Math.abs(two.wp - (two.p * wpAt(2) + (1 - two.p) * wpAt(0))) < 1e-9);
+  assert.equal(t.recommend, kick.wp >= two.wp ? 'kick' : 'two');
+  assert.deepEqual(tryOptions(m, 'home'), t);
+});
+test('a choice made is the play the engine runs: the try, the fourth down, the defensive call, or the staff’s own', () => {
+  const m = match(6);
+  F.placeBall(m, { side: 'home', yardLine: 99, down: 1 });
+  m.phase = 'try';
+  m.ball = { side: 'home', yardLine: F.RULES.tryLine, down: 0, toGo: 3, y: 26 };
+  const after = applyChoice(m, 'home', { kind: 'try' }, 'two');
+  assert.equal(F.step(m).kind, 'two');
+  after();
+  assert.equal(m.tactics.home.try, 'auto', 'the standing choice comes back after the try');
+
+  const n = fourth({ yardLine: 70, toGo: 1 });
+  applyChoice(n, 'home', { kind: 'fourth' }, 'punt');
+  assert.equal(F.simTo(n, (_, e) => e.down === 4).at(-1).kind, 'punt');
+  const s = fourth({ yardLine: 70, toGo: 1 });
+  applyChoice(s, 'home', { kind: 'fourth' }, STAFF);
+  assert.equal(s.tactics.home.decide ?? null, null, 'the staff’s call leaves the policy alone');
+  const stale = fourth({ yardLine: 70, toGo: 1 });
+  applyChoice(stale, 'home', { kind: 'fourth' }, 'go');
+  F.placeBall(stale, { side: 'away', yardLine: 30 }); // the half ended before the snap: the other team's ball
+  clearStaleCall(stale, 'home');
+  assert.equal(stale.tactics.home.decide, null, 'a call never played does not wait for the next fourth down');
+
+  const d = match(7);
+  F.placeBall(d, { side: 'away', yardLine: 30 });
+  applyChoice(d, 'home', { kind: 'defense' }, 'blitz');
+  assert.equal(F.simTo(d, (_, e) => e.down > 0).at(-1).call.def, 'blitz');
+  assert.throws(() => applyChoice(d, 'home', { kind: 'defense' }, 'toString'), /unknown/);
+});
+test('the defensive calls come from the engine’s table, each with the numbers it changes', () => {
+  const m = match(7);
+  F.placeBall(m, { side: 'away', yardLine: 30 });
+  const d = defenseOptions(m, 'home');
+  assert.deepEqual(
+    d.options.map(o => o.id),
+    Object.keys(F.TACTICS.defense)
+      .filter(k => k !== 'auto')
+      .concat('auto'),
+  );
+  assert.equal(d.current, m.tactics.home.defense);
+  const blitz = byId(d.options, 'blitz');
+  assert.deepEqual(
+    blitz.effects.find(x => x.id === 'sack'),
+    { id: 'sack', pp: 4.5 },
+  );
+  assert.deepEqual(
+    blitz.effects.find(x => x.id === 'bigPlay'),
+    { id: 'bigPlay', times: 1.8 },
+  );
+  assert.deepEqual(byId(d.options, 'base').effects, [], 'base changes nothing');
+});
