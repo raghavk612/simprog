@@ -1230,6 +1230,7 @@ export default {
     'Prospect unavailable': 'उम्मीदवार उपलब्ध नहीं है',
     'Roster full: release a player before signing.': 'रोस्टर भरा है: अनुबंध से पहले किसी खिलाड़ी को हटाएँ।',
     'Keep at least five players.': 'कम-से-कम पाँच खिलाड़ी रखें।',
+    'Keep at least eleven players.': 'कम-से-कम ग्यारह खिलाड़ी रखें।',
     'Player unavailable': 'खिलाड़ी उपलब्ध नहीं है',
     'One assistant allowed. Dismiss your assistant first.':
       'सिर्फ़ एक सहायक की अनुमति है। पहले अपने सहायक को हटाएँ।',

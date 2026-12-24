@@ -1156,6 +1156,7 @@ export default {
     'Prospect unavailable': '该候选人不可用',
     'Roster full: release a player before signing.': '名单已满：请先解约一名球员再签约。',
     'Keep at least five players.': '至少保留五名球员。',
+    'Keep at least eleven players.': '至少保留十一名球员。',
     'Player unavailable': '该球员不可用',
     'One assistant allowed. Dismiss your assistant first.': '只能有一名助理教练。请先解雇现有的助理教练。',
     'Coach unavailable': '该教练不可用',

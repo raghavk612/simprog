@@ -32,7 +32,7 @@ export const ordinalKey = n => new Intl.PluralRules(localeTag(), { type: 'ordina
 // ---- The lines ----
 
 const players = s =>
-  t('hub.line.roster', { n: formatNumber(s.players.length), max: formatNumber(E.ROSTER_MAX) });
+  t('hub.line.roster', { n: formatNumber(s.players.length), max: formatNumber(E.rosterMax(s)) });
 const moves = s =>
   t('skills.progressN', { n: formatNumber(unlockedMoves(s).length), total: formatNumber(MOVES) });
 // The Kangs' place in the table, by the table's own name and as the Standings page ranks it; a save with no table gets

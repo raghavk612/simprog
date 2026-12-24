@@ -1231,6 +1231,7 @@ export default {
     'Roster full: release a player before signing.':
       'ロスターが満員です。契約する前に選手を1人外してください。',
     'Keep at least five players.': '選手は最低5人残してください。',
+    'Keep at least eleven players.': '選手は最低11人残してください。',
     'Player unavailable': 'この選手は選べません',
     'One assistant allowed. Dismiss your assistant first.':
       'アシスタントは1人までです。先に現在のアシスタントを解任してください。',

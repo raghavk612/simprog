@@ -1251,6 +1251,7 @@ export default {
     'Roster full: release a player before signing.':
       'Plantilla completa: da de baja a un jugador antes de fichar.',
     'Keep at least five players.': 'Mantén al menos cinco jugadores.',
+    'Keep at least eleven players.': 'Mantén al menos once jugadores.',
     'Player unavailable': 'Jugador no disponible',
     'One assistant allowed. Dismiss your assistant first.':
       'Solo se permite un asistente. Despide primero a tu asistente.',

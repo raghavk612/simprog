@@ -1255,6 +1255,7 @@ export default {
     'Roster full: release a player before signing.':
       'Rosa al completo: svincola un giocatore prima di ingaggiare.',
     'Keep at least five players.': 'Mantieni almeno cinque giocatori.',
+    'Keep at least eleven players.': 'Mantieni almeno undici giocatori.',
     'Player unavailable': 'Giocatore non disponibile',
     'One assistant allowed. Dismiss your assistant first.':
       'È consentito un solo assistente. Licenzia prima il tuo assistente.',

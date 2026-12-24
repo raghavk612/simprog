@@ -82,12 +82,16 @@ Rules that hold for every sport on it:
 - **Randomness** is `engine.js` `random(s)` on the save's seed: once per kickoff (the match's seed is the state after
   it) and once per player who played (injuries, in roster order). Nothing else draws.
 
-`engine.js` changed in three ways only: `closeWeek`, `updateStandings`, `weekMarks`, `WIN_MORALE`, `LOSS_MORALE` and
-`BENCH_REST` are exported, three functions return at once for a save whose `sport` is set and not basketball, and
-`exportJson` keeps the live match's events whole wherever the match keeps them (below).
+`engine.js` changed in four ways only: `closeWeek`, `updateStandings`, `weekMarks`, `WIN_MORALE`, `LOSS_MORALE` and
+`BENCH_REST` are exported, three functions return at once for a save whose `sport` is set and not basketball,
+`exportJson` keeps the live match's events whole wherever the match keeps them, and the roster actions read the save's
+sport's limits (below).
 
 ## 3. The sport's own season (`src/sports/<sport>/season.js`)
 
+- The roster limits: the module calls `E.setSportRoster(SPEC.id, SPEC)` as it loads, so `engine.js` `recruit`,
+  `addWalkOn` and `release` (and the inbox's walk-ons, the Tryouts page) keep `SPEC.rosterMax` and `SPEC.minPlayers`
+  for its saves (`E.rosterMax(s)`, `E.rosterMin(s)`; basketball's stay `ROSTER_MAX` and `MIN_PLAYERS`).
 - `roster(level, seed)` and `prospects(level, seed, roster)`: fictional, deterministic, positions from the engine's
   `RULES`. Football's come from the engine's `makeOpponent`, at a starting rating per level (`LEVEL`: C Team 72, JV 62,
   Varsity 50).
@@ -139,6 +143,7 @@ page to the Journal's report card, and reloaded. The guards and hooks that exist
 | `engine.js` `lineupIssues` | returns `[]` for another sport | a football starter who cannot play is replaced when the depth chart is drawn, not by the coach on the Roster |
 | `engine.js` `autoLineup` | returns for another sport | the start form and "Pick my best five" would set five `starter` flags |
 | `engine.js` `exportJson` | the live match's events are kept whole in `s.match.m.events` too (another sport's match engine), not only basketball's `s.match.events` | a season file exported mid-game cut the football match to its last 5 events, so it finished with fewer drives and a broken win-probability series |
+| `engine.js` `recruit`, `addWalkOn`, `release`; `events.js` (walk-on and transfer); `ui/views/tryouts.js`, `ui/screens/breaks.js`, `ui/views/hub.js`, `ui/views/sectionHub.js` | `ROSTER_MAX` and release's five are `rosterMax(s)` and `rosterMin(s)`: the sport's limits (`setSportRoster`) for its save, `ROSTER_MAX` and `MIN_PLAYERS` for basketball's. Release's refusal is `Keep at least eleven players.` for eleven (in `en.errors` and every locale) | a 30-player football roster was over basketball's 15: no tryout prospect could sign, no walk-on was offered, and release kept only five |
 | `ui/screens/landing.js` | the start form and the title preview call the current sport's `createGame` | (basketball's is `engine.js` `createGame`, as before) |
 | `ui/actions.js` `runAction` | falls back to the current sport's `actions` | a sport's page needs buttons |
 | `ui/demo.js` `enterDemo` | refuses (a toast, `demo.basketballOnly`) when the current sport is not basketball, before anything changes; a demo season that fails to build is left again (`leaveDemo`) | the demo season is basketball's: with football's data `demoSeason` threw after the save key had become the demo's, so the football season was saved under `kangs-demo-season-v1` |
@@ -147,13 +152,12 @@ page to the Journal's report card, and reloaded. The guards and hooks that exist
 
 What the shared pages still get wrong with a football save (they draw, with basketball's meaning):
 
-- **Roster**: the court of five, "Starting five rating", "24 / 15 roster spots", "Pick my best five" (does nothing).
+- **Roster, Tryouts**: the court of five, "Starting five rating", "24 / 15 roster spots" (`roster.spots` says 15),
+  "Pick my best five" (does nothing).
   The depth chart is `s.depth`; starters are `p.starter`; positions `p.pos`; ratings `p.attrs` and `p.skill`.
 - **Standings' leaders, Full stats, the profile**: basketball's estimated lines (`engine.js` `estimateLines`) are `NaN`
   for a football position before the first game, and the columns are points, rebounds, assists. Football's totals are
   `p.stats` (`STAT_KEYS`), `p.points`, `p.games`.
-- **Tryouts**: the pool shows, but `engine.js` `recruit` refuses at `ROSTER_MAX` (15); football's cap is
-  `SPEC.rosterMax` (40). `release` keeps five, not eleven.
 - **Prep**: basketball's drills and session names; the effects (skill, energy, morale, GPA) are the same fields.
 - **Game day's shared parts, Home, the bar's next game**: `engine.js` `opponent(s).rating` is the base rating (for a
   playoff row, its name's standing); the rating used is `matchRating(s)` (`src/sports/season.js`), which rates a

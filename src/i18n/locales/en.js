@@ -1077,6 +1077,7 @@ export default {
     'Prospect unavailable': 'Prospect unavailable',
     'Roster full: release a player before signing.': 'Roster full: release a player before signing.',
     'Keep at least five players.': 'Keep at least five players.',
+    'Keep at least eleven players.': 'Keep at least eleven players.',
     'Player unavailable': 'Player unavailable',
     'One assistant allowed. Dismiss your assistant first.':
       'One assistant allowed. Dismiss your assistant first.',

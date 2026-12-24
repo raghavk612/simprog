@@ -13,6 +13,7 @@ import { sportById, currentSport, setCurrentSport, readSave, importRefusal } fro
 import '../src/sports/register.js';
 import * as P from '../src/press.js';
 import * as V from '../src/events.js';
+import en from '../src/i18n/locales/en.js';
 
 const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), 'utf8'));
 const data = read('./fixtures/football.json'),
@@ -420,6 +421,47 @@ test('a walk-on the shared layer adds gets a position and attributes at the next
   FB.simToEnd(s.match.m);
   F.match.finish(s);
   assert.ok(F.validSave(roundTrip(s)));
+});
+
+test('the roster actions keep football’s limits: tryouts and walk-ons up to 40, releases down to eleven', () => {
+  const s = season('standard', 5),
+    b = E.createGame(kangs, 'Coach', 'standard', 5);
+  assert.deepEqual([E.rosterMax(s), E.rosterMin(s)], [RULES.rosterMax, RULES.onField]);
+  assert.deepEqual(
+    [E.rosterMax(b), E.rosterMin(b)],
+    [E.ROSTER_MAX, E.MIN_PLAYERS],
+    'basketball’s are its own',
+  );
+  const size = s.players.length,
+    signed = s.pool[0];
+  assert.ok(size > E.ROSTER_MAX, `a football roster (${size}) is over basketball’s cap`);
+  E.recruit(s, signed.id);
+  assert.equal(s.players.length, size + 1, 'a tryout prospect signs');
+  E.addWalkOn(s, 'Riley Example', 66);
+  assert.equal(s.players.length, size + 2, 'and a walk-on joins');
+  assert.ok(F.validSave(roundTrip(s)));
+  F.match.start(s);
+  assert.ok(
+    s.match.m.teams[s.match.kangs].players.some(p => p.id === signed.id),
+    'the prospect plays',
+  );
+  const full = season('standard', 6);
+  while (full.players.length < RULES.rosterMax) E.addWalkOn(full, `Walk On ${full.players.length}`, 60);
+  assert.throws(() => E.addWalkOn(full, 'One More', 60), /Roster full/);
+  full.tokens = 10000;
+  assert.throws(() => E.recruit(full, full.pool[0].id), /Roster full/);
+  assert.ok(F.validSave(roundTrip(full)), 'a roster of 40 is a valid save');
+  const few = season('standard', 7);
+  while (few.players.length > RULES.onField) E.release(few, few.players.at(-1).id);
+  assert.throws(() => E.release(few, few.players[0].id), { message: 'Keep at least eleven players.' });
+  assert.equal(typeof en.errors['Keep at least eleven players.'], 'string');
+  assert.throws(() => E.release({ ...b, players: b.players.slice(0, 5) }, b.players[0].id), {
+    message: 'Keep at least five players.',
+  });
+  // the inbox offers a walk-on again: the roster is under football's cap
+  const roll = season('standard', 8);
+  roll.tokens = 1000;
+  assert.ok(V.EVENTS.find(e => e.id === 'walkon').when(roll), 'a walk-on can be offered');
 });
 
 test('a short roster forfeits at kickoff: 0–1, no match, and the results dialog is told', () => {

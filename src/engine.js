@@ -60,6 +60,18 @@ export const GPA_LINE = 2;
 export const MIN_PLAYERS = 5;
 export const FORFEIT_SCORE = { home: 0, away: 2 };
 export const eligible = p => p.gpa >= GPA_LINE && p.injury === 0 && p.energy >= 15;
+/* Another sport's roster limits, by its id: the most its roster carries and the fewest a coach may keep. Its season
+   layer sets them as it loads (src/sports/football/season.js); a basketball save (no `sport`) keeps ROSTER_MAX and
+   MIN_PLAYERS. recruit, addWalkOn and release read them, and so do the inbox's walk-ons and the Tryouts page. */
+const SPORT_ROSTERS = new Map();
+export function setSportRoster(sport, { rosterMax, minPlayers }) {
+  SPORT_ROSTERS.set(sport, Object.freeze({ rosterMax, minPlayers }));
+}
+const sportRoster = s => (s?.sport && s.sport !== 'basketball' ? SPORT_ROSTERS.get(s.sport) : undefined);
+export const rosterMax = s => sportRoster(s)?.rosterMax ?? ROSTER_MAX;
+export const rosterMin = s => sportRoster(s)?.minPlayers ?? MIN_PLAYERS;
+/* What release says at the team's minimum, in words en.errors translates. */
+const KEEP_AT_LEAST = { 5: 'Keep at least five players.', 11: 'Keep at least eleven players.' };
 /* How many players the team had when a game was forfeited: `f` is the result's `forfeit` record. */
 export const forfeitRoster = f => f.eligible + f.gpa + f.injured + f.tired;
 /* What a result does off the floor, for a played game and a forfeit alike: the crowd (never under FANS.floor), the
@@ -408,7 +420,7 @@ export function train(s, type, id = 'all', opts = {}) {
 export function recruit(s, id) {
   const p = s.pool.find(p => p.id === +id);
   if (!p) throw Error('Prospect unavailable');
-  if (s.players.length >= ROSTER_MAX) throw Error('Roster full: release a player before signing.');
+  if (s.players.length >= rosterMax(s)) throw Error('Roster full: release a player before signing.');
   spend(s, p.cost, false);
   s.players.push({ ...p, ...prospectTraits(s.seed, p.id) });
   s.pool = s.pool.filter(x => x.id !== p.id);
@@ -427,7 +439,8 @@ export function scoutProspect(s, id) {
 }
 export function release(s, id) {
   open(s);
-  if (s.players.length <= 5) throw Error('Keep at least five players.');
+  const keep = rosterMin(s);
+  if (s.players.length <= keep) throw Error(KEEP_AT_LEAST[keep] ?? `Keep at least ${keep} players.`);
   const p = s.players.find(p => p.id === +id);
   if (!p) throw Error('Player unavailable');
   s.players = s.players.filter(x => x.id !== p.id);
@@ -566,7 +579,7 @@ export function autoLineup(s) {
 /* A fictional walk-on or transfer joins the roster (up to 15). Ids 110 and up never clash with the tryout pool (100–105). */
 export function addWalkOn(s, name, skill = 62) {
   if (typeof name !== 'string' || !name.trim() || name.length > 36) throw Error('Choose a player');
-  if (s.players.length >= ROSTER_MAX) throw Error('Roster full: release a player before signing.');
+  if (s.players.length >= rosterMax(s)) throw Error('Roster full: release a player before signing.');
   let id = 110;
   while (s.players.some(p => p.id === id) || s.pool.some(p => p.id === id)) id++;
   const used = new Set(s.players.map(p => p.number));

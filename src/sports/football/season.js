@@ -499,6 +499,8 @@ export const SPEC = {
   validResult,
   validLast,
 };
+/* The shared roster actions (engine.js recruit, addWalkOn, release, the inbox's walk-ons) keep football's limits. */
+E.setSportRoster(SPEC.id, SPEC);
 
 export const createGame = (data, name, difficulty, seed) =>
   S.createSeason(SPEC, data, name, difficulty, seed);

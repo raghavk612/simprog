@@ -1264,6 +1264,7 @@ export default {
     'Roster full: release a player before signing.':
       'Effectif complet : libérez un joueur avant de recruter.',
     'Keep at least five players.': 'Gardez au moins cinq joueurs.',
+    'Keep at least eleven players.': 'Gardez au moins onze joueurs.',
     'Player unavailable': 'Joueur indisponible',
     'One assistant allowed. Dismiss your assistant first.':
       'Un seul adjoint est autorisé. Renvoyez d’abord votre adjoint.',
