@@ -608,6 +608,44 @@ test('set pieces follow from what gave them: the corner, the free kick, the pena
   for (const key in seen) assert.ok(seen[key] > (key === 'second' ? 0 : 5), `${key}: ${seen[key]}`);
 });
 
+test('at a corner the centre-backs come up: they score a fair share of the goals from corners, mostly with the head', () => {
+  // Defenders score roughly a goal in ten in the professional game (0.03 a match each against 0.35 for a forward
+  // in the 2014-15 Premier League: blog-objective-football.blogspot.com, "2014/15 player numbers by field
+  // position"), most of them from set pieces. Measured here over 1,500 matches: see the message.
+  const by = { corner: {}, all: {} },
+    headed = { CB: 0, cornerCB: 0 };
+  let corners = 0,
+    goals = 0;
+  for (let seed = 1; seed <= 1500; seed++) {
+    const m = played(seed);
+    for (const e of m.events) {
+      if (e.kind !== 'goal') continue;
+      const pos = posOf(m, e.side, e.players[0]);
+      goals++;
+      by.all[pos] = (by.all[pos] ?? 0) + 1;
+      if (e.from !== 'corner') continue;
+      corners++;
+      by.corner[pos] = (by.corner[pos] ?? 0) + 1;
+      if (pos === 'CB') headed.cornerCB += e.header;
+    }
+  }
+  const share = (count, total) => (count ?? 0) / total,
+    said = `${corners} goals from corners of ${goals}: ${JSON.stringify(by)}`;
+  assert.ok(corners / goals > 0.05 && corners / goals < 0.15, said);
+  assert.ok(share(by.corner.CB, corners) > 0.2 && share(by.corner.CB, corners) < 0.5, said);
+  assert.ok(share(by.corner.ST, corners) > 0.25, `the strikers are still the first target: ${said}`);
+  assert.ok(headed.cornerCB / by.corner.CB > 0.6, `${headed.cornerCB} of the centre-backs’ were headers`);
+  assert.equal(by.corner.GK ?? 0, 0, 'the keeper stays in his goal');
+  // all goals: the forwards most, the midfield a good third, the defenders a few in a hundred, the keeper none
+  const front = share(by.all.ST, goals),
+    middle = share((by.all.CM ?? 0) + (by.all.W ?? 0) + (by.all.AM ?? 0) + (by.all.DM ?? 0), goals),
+    back = share((by.all.CB ?? 0) + (by.all.FB ?? 0), goals);
+  assert.ok(front > 0.42 && front < 0.6, `strikers ${front.toFixed(3)}: ${said}`);
+  assert.ok(middle > 0.3 && middle < 0.5, `midfielders and wingers ${middle.toFixed(3)}: ${said}`);
+  assert.ok(back > 0.03 && back < 0.12, `defenders ${back.toFixed(3)}: ${said}`);
+  assert.equal(by.all.GK ?? 0, 0);
+});
+
 test('a free kick swung into the area is a cross: its header or shot is worth what one from a corner is, and is worded so', () => {
   const count = { direct: 0, crossed: 0, corner: 0, crossedHeaders: 0, pressure: 0 },
     // the shot's place in the attacking team's frame (paths are in the pitch's, home attacking left to right)
