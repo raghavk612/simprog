@@ -64,7 +64,8 @@ Rules that hold for every sport on it:
   champion, scouted, conversation, results, level, standings, log, ripples, match, players, pool, schedule, opponents,
   sourceChecked, refPpg, goals`). A player has basketball's shared fields (`id` an integer, `name, originalName, number,
   position, year, height, skill, skill0, energy, morale, gpa, injury, starter, minutes: 0, points, games`), `stats` (season
-  totals by `statKeys`) and whatever the sport's roster gives (`pos`, `attrs`).
+  totals by `statKeys`) and whatever the sport's roster gives (`pos`, `attrs`). `skill` is the saved rating; a saved
+  player has no `ovr` (football's `ovr` is on the engine team only, `match.team(s)`).
 - **A result is told from the Kangs' side**, as basketball's is: `home` is the Kangs' score, `away` the opponent's,
   `won`, `tied`, `shootout` (`{ us, them }`, when penalty kicks decided it), `week`, plus `box` (points by player id),
   `budget`, `pog`, and the sport's `extra`.

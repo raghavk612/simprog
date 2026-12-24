@@ -10,8 +10,9 @@ Both tasks build against this; neither waits for the other. Basketball is untouc
 level, standings, log[], ripples[], match: null, players[], pool[], schedule[], opponents{}, sourceChecked, refPpg (here:
 refPointsPerGame of football.json), seed, ...` plus football's own fields (e.g. `depth` chart / starters by position,
 `tactics` the coach's standing game plan). Players: fictional (src/sports/football/names.js / players.js already make
-deterministic fictional rosters), with `pos` from the engine's RULES, `ovr`, `attrs`, energy, morale, gpa, injury, and the
-shared fields (id, name, number, position label, skill = ovr, starter, games, points...).
+deterministic fictional rosters), with `pos` from the engine's RULES, `attrs`, energy, morale, gpa, injury, and the
+shared fields (id, name, number, position label, skill = the generated `ovr`, starter, games, points...). As built, the
+saved player has no `ovr` (see below).
 
 ## The live match: `s.match` (T3 creates it, T4 drives it)
 
@@ -63,6 +64,9 @@ The controller re-applies on merge if the locale files conflict.
   score`).
 - `s.tactics` is the standing plan passed to `createMatch` as the Kangs' tactics (`offense, defense, fourth, tempo, try,
   timeouts`); `s.depth` is the depth chart by player id.
+- A saved player's rating is `skill` (the generated `ovr` when he joined, then moved by practice; `skill0` is where it
+  started). He has no `ovr` field: `ovr` exists only on the engine team (`match.team(s).players`, and
+  `s.match.m.teams[kangs].players`), worked out from his `attrs` moved by what `skill` (with gear) has gained.
 - Pages and their buttons are registered in `src/sports/pages.js`: `register('football', { pages: { game }, actions })`.
   An action is run as a season action by `ui/actions.js` `runAction` (the save, the redraw and the sound follow; return
   `false` to skip them). The placeholder page there (`src/sports/football/ui/placeholder.js`) is replaced by the live
