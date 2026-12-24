@@ -331,6 +331,13 @@ test('the panels: play-by-play with a Why on every shot, the chance’s parts, t
   assert.equal(count(feed, 'class="fbg-line'), 60);
   assert.equal(count(feed, 'data-sc="why"'), m.events.slice(-60).filter(e => e.chance).length);
   assert.ok(!/class="fbg-line card/.test(feed), 'no line borrows the game’s .card');
+  // whose line it is is never the bar's colour alone: the team's letters with its shape, the coach's a disc
+  const sided = m.events.slice(-60).filter(e => e.side === 'home' || e.side === 'away');
+  assert.equal(count(feed, 'class="scg-who mine"><i></i>LW<'), sided.filter(e => e.side === 'home').length);
+  assert.equal(
+    count(feed, 'class="scg-who opp"><i></i>O&lt;D<'),
+    sided.filter(e => e.side === 'away').length,
+  );
   assert.match(clean(feedHtml(c, [])), /The kick-off is next/);
   const shot = m.events.findLast(e => e.chance && e.chance.factors.length >= 3),
     why = clean(whyHtml(c, whyModel(shot), 'The line')),

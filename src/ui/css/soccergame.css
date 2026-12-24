@@ -7,7 +7,8 @@
    give it the two teams' colours (--fb-mine, --fb-opp, --fb-gold); only what soccer adds is drawn here. Theme tokens
    only, so the light theme and high contrast reach it, and no capitals or italics: the words come in capitals from
    the game's `up`. Neither team is ever told apart by colour alone: the crest carries its letters, a card is a
-   card's shape, the coach's bars rise and the opponent's fall. */
+   card's shape, the coach's bars rise and the opponent's fall, and a play-by-play line carries its team's letters
+   and shape. */
 
 /* ---- The score bug: cards, the stats row, the three chances ---- */
 /* the pitch's column is narrower than football's field: a long name takes two lines instead of being cut, and a bug
@@ -337,6 +338,27 @@
 }
 
 /* ---- The panels: marks out of ten, and the bench ---- */
+/* the play-by-play: whose line it is beside its minute, the team's letters behind its shape (panels.js feedHtml), so
+   the purple and blue bars are never the only cue */
+.scg-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  color: var(--ink-2);
+  font-weight: 700;
+}
+.scg-who i {
+  width: 7px;
+  height: 7px;
+  background: var(--fb-opp);
+  transform: rotate(45deg);
+}
+.scg-who.mine i {
+  border-radius: 50%;
+  background: var(--fb-mine);
+  transform: none;
+}
 /* four tabs share a rail narrower than football's three do */
 .scg-panels .fbg-tab {
   padding-inline: 4px;

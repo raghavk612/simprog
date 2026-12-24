@@ -16,6 +16,12 @@ const BAR_FLOOR_PP = 8; // the widest bar stands for at least this many points, 
 const TOP_MARKS = 3;
 const SUB_MODES = ['auto', 'manual'];
 
+// Whose line it is, never by the bar's colour alone: the team's letters behind its shape, the coach's a disc and the
+// opponent's a diamond, as the momentum key and the pitch draw them.
+const whoHtml = (c, side) =>
+  SIDES.includes(side)
+    ? `<span class="scg-who ${side === c.side ? 'mine' : 'opp'}"><i></i>${esc(c.teams[side].short)}</span>`
+    : '';
 /** The play-by-play: model.js feedLines, newest first. A line with a chance opens its Why. */
 export function feedHtml(c, lines) {
   if (!lines.length) return `<p class="fbg-empty">${esc(ui(c, 'live.lastNone'))}</p>`;
@@ -25,7 +31,7 @@ export function feedHtml(c, lines) {
         .map(
           line => html`
             <li class="fbg-line ${line.tone}${line.side ? ` ${line.side}` : ''}">
-              <span class="fbg-when">${esc(line.minute == null ? c.t('soccer.ui.period.kicks') : minuteText(c, line.minute))}</span>
+              <span class="fbg-when">${esc(line.minute == null ? c.t('soccer.ui.period.kicks') : minuteText(c, line.minute))}${whoHtml(c, line.side)}</span>
               <span class="fbg-what">${esc(c.t(line.text.key, line.text.params))}</span>
               ${line.why ? `<button type="button" class="fbg-whybtn" data-sc="why" data-n="${line.n}" aria-label="${esc(ui(c, 'why.title'))}">?</button>` : ''}
             </li>`,
