@@ -23,5 +23,5 @@ const ART = {
 /** The sport's picture for session `key` of save `s`, or '' where the shared drawing is the right one. */
 export function sessionArt(s, key) {
   if (!sessionWords(s, key) || !ART[key]) return '';
-  return `<span class="ka-art sa-art" aria-hidden="true"><svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" focusable="false">${ART[key]}</svg></span>`;
+  return `<span class="ka-art sa-art" aria-hidden="true"><svg viewBox="14 8 172 104" preserveAspectRatio="xMidYMid slice" focusable="false">${ART[key]}</svg></span>`;
 }

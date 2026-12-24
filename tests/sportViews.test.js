@@ -1,0 +1,300 @@
+// Another sport's coaching pages as markup (football: docs/multisport/screens.md): the depth chart, Full stats, the
+// profile's pieces, the Standings' W-L-T table and leaders, Prep's board, the hubs without the pages football does not
+// have, and a past game's dialog. The season's own figures are tests/sportScreens.test.js.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as E from '../src/engine.js';
+import { sportById } from '../src/sports/index.js';
+import '../src/sports/register.js';
+import { depthChartHtml, chartOrder, chartTools } from '../src/ui/views/depthChart.js';
+import { statsTableHtml, statRows, sportLeadersModel, sportLeadersHtml } from '../src/ui/views/sportStats.js';
+import { sportResultHtml } from '../src/ui/views/sportResult.js';
+import { profileHtml } from '../src/ui/views/profile.js';
+import { playerCardHtml } from '../src/ui/views/playerCard.js';
+import { leagueModel, leagueTableHtml, trophyModel } from '../src/ui/views/standings.js';
+import { boardModel, boardHtml, sessionName } from '../src/ui/views/prepBoard.js';
+import { tryoutCards, needsHtml } from '../src/ui/views/tryouts.js';
+import { hubPages } from '../src/ui/views/sectionHub.js';
+import { gradeWatchModel } from '../src/ui/views/gradeWatch.js';
+import { trailRows, railModel } from '../src/ui/seasonModel.js';
+import { headModel, headChips } from '../src/ui/pageHead.js';
+import { standingsRows } from '../src/ui/lists.js';
+import { breakFoot } from '../src/ui/nav.js';
+import { logText } from '../src/narrative.js';
+import { matchRating } from '../src/sports/season.js';
+import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
+
+const root = new URL('..', import.meta.url).pathname;
+const football = buildSportSaves(root, 'football'),
+  hoops = buildSaves(root),
+  entry = sportById('football');
+const avatar = (p, px = 0) => `<i data-avatar="${p.id}" data-px="${px}"></i>`;
+const count = (html, piece) => html.split(piece).length - 1;
+const clean = html =>
+  assert.ok(!/NaN|undefined|\[object/.test(html), 'no NaN, undefined or object in the markup');
+const tie = save => {
+  // the last game told again as a tie: the result, the record and both schools' rows
+  const s = structuredClone(save),
+    last = s.results.at(-1),
+    you = s.standings['Lake Washington'],
+    them = s.standings[last.opponent];
+  if (last.won) (s.wins--, you.w--, them.l--);
+  else (s.losses--, you.l--, them.w--);
+  Object.assign(last, { won: false, tied: true, away: last.home });
+  s.ties = 1;
+  you.t = them.t = 1;
+  return s;
+};
+
+test('the depth chart: three groups, a row a slot, each player one button that opens his profile', () => {
+  const html = depthChartHtml(football.mid, entry, { avatar });
+  clean(html);
+  assert.equal(count(html, 'class="dc-unit '), 3);
+  assert.equal(count(html, '<th scope="row"'), 25, 'eleven, eleven and three slots');
+  assert.equal(count(html, 'dc-p dc-first'), 25);
+  assert.match(html, /30 \/ 40 roster spots/);
+  assert.match(html, /data-action="auto-lineup"/);
+  assert.ok(!html.includes('data-action="rv-card"'), 'nothing of basketball’s court');
+  for (const m of html.matchAll(/<button class="dc-p[^>]*>/g)) {
+    assert.match(m[0], /data-action="player" data-id="\d+"/);
+    assert.match(m[0], /aria-label="[^"]+ overall[^"]*Opens profile"/);
+  }
+  assert.match(html, /Quarterback/);
+  assert.match(html, /Kick returner/);
+});
+
+test('the chart says when it is out of date, marks who cannot play, and locks during a game', () => {
+  const s = structuredClone(football.mid),
+    qb = s.players.find(p => p.id === s.depth.off[0]);
+  assert.equal(chartTools(s, entry).stale, false);
+  qb.injury = 2;
+  s.captain = qb.id;
+  const html = depthChartHtml(s, entry, { avatar });
+  assert.equal(chartTools(s, entry).stale, true);
+  assert.match(html, /class="notice dc-stale"/);
+  assert.equal(count(html, 'dc-first dc-out'), 1, 'the hurt quarterback, in his slot and nowhere else');
+  assert.match(html, new RegExp(`aria-label="${qb.name}[^"]*, captain[^"]*, Injured`));
+  const live = depthChartHtml(football.live, entry, { avatar });
+  assert.match(live, /class="dc dc-locked"/);
+  assert.match(live, /data-action="auto-lineup" disabled aria-describedby="dc-best-why"/);
+  assert.ok(!live.includes('dc-stale'));
+  assert.match(depthChartHtml(football.finished, entry, { avatar }), /id="dc-best-why">The season is over/);
+});
+
+test('profiles flip down the chart: every player once, the starting quarterback first', () => {
+  const order = chartOrder(football.mid, entry);
+  assert.equal(order[0], football.mid.depth.off[0]);
+  assert.equal(new Set(order).size, order.length);
+  assert.deepEqual(
+    [...order].sort((a, b) => a - b),
+    football.mid.players.map(p => p.id).sort((a, b) => a - b),
+  );
+});
+
+test('Full stats: football’s columns under their groups, a new season all dashes, a header sorts', () => {
+  const ctx = { avatar, captain: () => '', sort: null, team: 'JV', record: '1–3–0' },
+    fresh = statsTableHtml(football.new, entry, ctx),
+    mid = statsTableHtml(football.mid, entry, ctx);
+  clean(fresh);
+  clean(mid);
+  for (const group of ['Passing', 'Rushing', 'Receiving', 'Defense', 'Kicking'])
+    assert.match(mid, new RegExp(`<th scope="colgroup" colspan="\\d">${group}</th>`));
+  assert.ok(!/PPG|RPG|APG|class="est"/.test(mid), 'no basketball column and no estimate');
+  assert.equal(
+    count(fresh, '<tr class='),
+    football.new.players.length + 1,
+    'a row a player, under the groups’',
+  );
+  assert.equal(
+    count(fresh, 'ss-zero'),
+    football.new.players.length * 17,
+    'every figure of a new season is a dash',
+  );
+  const qb = football.mid.players.find(p => p.id === football.mid.depth.off[0]);
+  assert.match(mid, new RegExp(`${qb.stats.cmp}/${qb.stats.att}`));
+  const byRush = statRows(football.mid, entry, { key: 'rushYds', dir: 'desc' });
+  assert.equal(byRush[0].pos, 'RB');
+  assert.deepEqual(
+    statRows(football.mid, entry, { key: 'ppg', dir: 'desc' }),
+    football.mid.players,
+    'a basketball column left in the store sorts nothing',
+  );
+});
+
+test('the profile and the card: football’s position, attributes and counted figures; basketball’s keep their own', () => {
+  const s = football.mid,
+    qb = s.players.find(p => p.id === s.depth.off[0]),
+    html = profileHtml(qb, { state: s, avatar }, { index: 0, total: 30 });
+  clean(html);
+  assert.match(html, /Quarterback/);
+  assert.equal(count(html, 'class="pf-vital pa-row'), 10);
+  assert.equal(count(html, 'pa-row pa-key'), 3);
+  assert.ok(!html.includes('pf-hex'), 'no ratings hexagon');
+  assert.match(html, new RegExp(`data-count="${qb.stats.passYds}"`));
+  assert.ok(!/PPG|FG%/.test(html));
+  assert.match(
+    profileHtml(football.new.players[0], { state: football.new, avatar }, { index: 0, total: 30 }),
+    /No games played yet/,
+  );
+  const card = playerCardHtml(qb, { state: s, avatar }, { size: 'big', role: 'starter' });
+  clean(card);
+  assert.match(card, /PASS YDS/);
+  assert.match(card, /<span class="pc-arch">Quarterback<\/span>/);
+  const guard = hoops.mid.players[0],
+    theirs = profileHtml(guard, { state: hoops.mid, avatar }, { index: 0, total: 12 });
+  assert.match(theirs, /pf-hex/);
+  assert.ok(!theirs.includes('pa-row'));
+});
+
+test('Standings: W-L-T for another sport, a tie as a tie’s dot, and football’s leaders', () => {
+  const s = tie(football.mid),
+    model = leagueModel(s),
+    html = leagueTableHtml(model, { kangsLogo: 'logo' }),
+    you = model.rows.find(r => r.you);
+  assert.equal(model.ties, true);
+  assert.equal(you.t, 1);
+  assert.equal(you.form.at(-1), null);
+  assert.match(html, /class="lg-table lg-ties"/);
+  assert.match(
+    html,
+    /<span class="lg-dot t"><span aria-hidden="true">T<\/span><span class="sr-only">Tie<\/span>/,
+  );
+  assert.equal(
+    count(html, '<td role="cell" class="lg-num">'),
+    model.rows.length * 5,
+    'W, L, T, Pct and GB a row',
+  );
+  assert.equal(you.pct, (you.w + 0.5) / (you.w + you.l + 1), 'a tie counts as half a win');
+  // a football table with no tie yet still has the column; basketball's never does
+  assert.match(leagueTableHtml(leagueModel(football.new), { kangsLogo: 'logo' }), /lg-ties/);
+  const theirs = leagueModel(hoops.mid);
+  assert.equal(theirs.ties, false);
+  assert.ok(!leagueTableHtml(theirs, { kangsLogo: 'logo' }).includes('lg-ties'));
+  assert.ok(!('t' in standingsRows(hoops.mid.standings)[0]));
+  const leaders = sportLeadersHtml(sportLeadersModel(football.mid, entry), { avatar, team: 'JV' });
+  clean(leaders);
+  assert.match(leaders, /Passing yards/);
+  assert.ok(!/Per Game|data-count/.test(leaders));
+  assert.equal(
+    count(sportLeadersHtml(sportLeadersModel(football.new, entry), { avatar, team: 'JV' }), 'ld-none'),
+    6,
+  );
+  assert.ok(!trophyModel(football.mid).trophies.some(a => ['perfectDrill', 'fullStrength'].includes(a.id)));
+  assert.equal(trophyModel(hoops.mid).trophies.length, 7);
+});
+
+test('Prep: football’s seven sessions in its words, the note about drills, and its own key hints', () => {
+  const s = structuredClone(football.mid);
+  s.press = { week: s.week, questions: [], done: true };
+  const model = boardModel(s, [null, null, null]),
+    html = boardHtml(s, [null, null, null], { opp: 'Woodinville' });
+  clean(html);
+  assert.deepEqual(
+    model.sessions.map(x => x.key),
+    ['shooting', 'defense', 'recovery', 'study', 'bond', 'fundraise', 'film'],
+  );
+  assert.equal(sessionName('shooting', s), 'Offense install');
+  assert.equal(sessionName('recovery', s), sessionName('recovery'));
+  assert.equal(sessionName('shooting', hoops.mid), 'Shooting lab');
+  assert.match(html, /Football drills are not in this build/);
+  assert.match(html, /Keys 1–7/);
+  assert.match(html, /press 1–7/);
+  assert.match(html, /Energy at kickoff/);
+  assert.equal(count(html, 'class="ka-art sa-art"'), 2, 'the two sessions football names have its own art');
+  assert.ok(!/Shooting lab|1v1|tip-off/.test(html));
+  assert.equal(boardModel(hoops.mid, [null, null, null]).sessions.length, 8);
+  E.train(s, 'shooting');
+  assert.match(logText(s.log[0], s), /^Offense install/);
+  assert.match(logText(s.log[0]), /^Shooting lab/);
+});
+
+test('Tryouts: a position’s own attributes and the lower-rated side, never basketball’s ratings', () => {
+  const cards = tryoutCards(football.new);
+  assert.equal(cards.length, 6);
+  for (const c of cards) {
+    assert.equal(c.ovr, Math.round(c.player.skill));
+    assert.equal(c.facts.length, 4);
+    assert.ok(!c.facts.some(f => /Skill|Mid-range|Inside/.test(f.label)), c.facts.map(f => f.label).join());
+  }
+  const qb = cards.find(c => c.pos === 'QB');
+  assert.deepEqual(
+    qb.facts.slice(0, 2).map(f => f.label),
+    ['Passing', 'Awareness'],
+  );
+  const needs = needsHtml(football.mid);
+  assert.match(needs, /Lower-rated side/);
+  assert.match(needs, /Offense|Defense/);
+  assert.match(needsHtml(hoops.mid), /Lowest rating of your five/);
+});
+
+test('the hubs, the break and the page header leave out what football does not have', () => {
+  assert.deepEqual(
+    hubPages(football.new, 'shop').map(p => p.view),
+    ['recruit', 'staff', 'gear'],
+  );
+  assert.equal(hubPages(hoops.pre, 'shop').length, 5);
+  assert.equal(E.breakDue(football.new), 'pre');
+  assert.equal(breakFoot(football.new, 'staff').next, 'gear');
+  assert.equal(breakFoot(football.new, 'gear').next, null, 'Gear is the break’s last page');
+  assert.equal(breakFoot(football.new, 'skills'), null);
+  assert.equal(breakFoot(hoops.pre, 'gear').next, 'locker');
+  for (const view of ['practice', 'roster', 'standings', 'recruit'])
+    assert.equal(headModel(view, football.mid).hero, '', `${view} has no basketball render`);
+  assert.equal(headModel('roster', hoops.mid).hero, 'hero-team');
+  assert.deepEqual(headChips('practice', football.mid), [
+    { id: 'opp', label: 'head.opp', value: Math.round(matchRating(football.mid)) },
+  ]);
+});
+
+test('the rail, the trail and the grade watch speak football: a rating, no game plan, eleven', () => {
+  const rail = railModel(football.mid, 'standings');
+  assert.equal(rail.next.rating, Math.round(matchRating(football.mid)));
+  assert.ok(!('rating' in railModel(hoops.mid, 'standings').next));
+  const rows = trailRows(football.mid);
+  assert.ok(rows.length >= 4);
+  assert.ok(
+    rows.every(r => r.plan === null),
+    'no basketball system and tempo',
+  );
+  assert.ok(rows.some(r => r.sessions.some(x => x.words === 'football.prep.shooting.name')));
+  assert.ok(trailRows(hoops.mid).some(r => r.plan));
+  const short = structuredClone(football.mid);
+  short.press = { week: short.week, questions: [], done: true };
+  short.players.forEach((p, i) => {
+    if (i >= 10) p.gpa = 1.5;
+  });
+  const watch = gradeWatchModel(short);
+  assert.equal(watch.tone, 'short');
+  assert.match(watch.why, /^11 must be able to play/);
+  assert.match(gradeWatchModel(hoops.short).why, /^Five must start/);
+});
+
+test('a past game’s dialog: the score, the player of the game’s own line, football’s keys and its moments', () => {
+  const s = football.mid,
+    r = s.results.at(-1),
+    html = sportResultHtml(r, entry, {
+      state: s,
+      avatar,
+      reason: 'Why.',
+      recap: '',
+      next: '<button>Continue</button>',
+    });
+  clean(html);
+  assert.match(html, new RegExp(`<h1>${r.home}–${r.away}</h1>`));
+  for (const row of ['Total yards', 'First downs', 'Rushing yards', 'Passing yards', 'Turnovers'])
+    assert.match(html, new RegExp(row));
+  assert.ok(!/Rebounds|Assists|Steals/.test(html), 'none of basketball’s keys');
+  assert.match(html, /Player of the game/i);
+  assert.match(html, /Key moments/);
+  assert.equal(count(html, '<li>'), Math.min(8, r.keyMoments.length));
+  assert.match(
+    sportResultHtml({ ...r, tied: true, won: false }, entry, {
+      state: s,
+      avatar,
+      reason: '',
+      recap: '',
+      next: '',
+    }),
+    /Final · Tie/i,
+  );
+});

@@ -3643,6 +3643,13 @@ export default {
       improved: '+{{v}} di abilità dal primo giorno',
       pog: '{{v}} partite',
     },
+    result: {
+      totalYards: 'Yard totali',
+      firstDowns: 'Primi down',
+      rushing: 'Yard su corsa',
+      passing: 'Yard su passaggio',
+      turnovers: 'Palle perse',
+    },
   },
   field2d: {
     aria: {
@@ -3786,5 +3793,6 @@ export default {
       'Questa guida descrive il gioco del basket. Nel football, il Giorno partita spiega le sue chiamate mentre le fai.',
     railRating: 'Valutazione',
     gameEnergy: 'Energia al calcio d’inizio',
+    keyMoments: 'Momenti chiave',
   },
 };

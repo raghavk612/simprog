@@ -3624,6 +3624,13 @@ export default {
       improved: '+{{v}} de habilidad desde el primer día',
       pog: '{{v}} partidos',
     },
+    result: {
+      totalYards: 'Yardas totales',
+      firstDowns: 'Primeros downs',
+      rushing: 'Yardas por carrera',
+      passing: 'Yardas por pase',
+      turnovers: 'Pérdidas de balón',
+    },
   },
   field2d: {
     aria: {
@@ -3767,5 +3774,6 @@ export default {
       'Esta guía describe el juego de baloncesto. En fútbol americano, el Día de partido explica sus propias decisiones a medida que las tomas.',
     railRating: 'Valoración',
     gameEnergy: 'Energía en el saque inicial',
+    keyMoments: 'Momentos clave',
   },
 };

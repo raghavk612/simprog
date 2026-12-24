@@ -3403,6 +3403,13 @@ export default {
       improved: '+{{v}} skill since day one',
       pog: '{{v}} games',
     },
+    result: {
+      totalYards: 'Total yards',
+      firstDowns: 'First downs',
+      rushing: 'Rushing yards',
+      passing: 'Passing yards',
+      turnovers: 'Turnovers',
+    },
   },
   field2d: {
     aria: {
@@ -3545,5 +3552,6 @@ export default {
       'This guide describes the basketball game. In football, Game day explains its own calls as you make them.',
     railRating: 'Rating',
     gameEnergy: 'Energy at kickoff',
+    keyMoments: 'Key moments',
   },
 };

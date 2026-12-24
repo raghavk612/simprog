@@ -266,6 +266,16 @@ export const screens = {
   /* Pages basketball has and football does not, each with the reason it gives (a locale key under sportScreens). */
   hidden: { skills: 'noSkills', locker: 'noJerseys' },
   lessons: false,
+  /* A past game's dialog (the Journal's): the two teams' lines head to head, read from a result's `stats`. */
+  result: {
+    rows: [
+      { key: 'totalYards', of: line => (line.rushYds || 0) + (line.passYds || 0) },
+      { key: 'firstDowns', of: line => line.firstDowns },
+      { key: 'rushing', of: line => line.rushYds },
+      { key: 'passing', of: line => line.passYds },
+      { key: 'turnovers', lower: true, of: line => line.turnovers },
+    ],
+  },
   /* Basketball's trophies football cannot earn: there is no drill to play perfectly, and no five to start at full
      energy. */
   noTrophies: ['perfectDrill', 'fullStrength'],

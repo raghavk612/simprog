@@ -39,16 +39,18 @@ function barLengths(home, away, lower) {
 }
 const leader = (home, away, lower) => (home === away ? null : home > away !== !!lower ? 'home' : 'away');
 
-// The rows for `totals` ({ home, away } from E.teamTotals), [] without them.
-export function keysRows(totals) {
+// The rows for `totals` ({ home, away } from E.teamTotals), [] without them. `stats` is the stats compared: basketball's
+// (ROWS) unless another sport gives its own, in the same shape (views/sportResult.js).
+export function keysRows(totals, stats = ROWS) {
   if (!totals?.home || !totals?.away) return [];
-  return ROWS.map(({ key, label, lower = false, of }) => ({
-    key,
-    label,
-    lower,
-    home: of(totals.home),
-    away: of(totals.away),
-  }))
+  return stats
+    .map(({ key, label, lower = false, of }) => ({
+      key,
+      label,
+      lower,
+      home: of(totals.home),
+      away: of(totals.away),
+    }))
     .filter(r => r.home && r.away)
     .slice(0, KEYS_MAX)
     .map(r => ({
@@ -75,8 +77,8 @@ function rowHtml(r, i) {
 }
 // The panel: a table to a screen reader (the stat is each row's header, the teams the columns'), bars to the eye.
 // `names` are the two teams, { us, them }. '' when there is nothing to compare.
-export function keysHtml(totals, { us, them }) {
-  const rows = keysRows(totals);
+export function keysHtml(totals, { us, them }, stats = ROWS) {
+  const rows = keysRows(totals, stats);
   if (!rows.length) return '';
   return html`
     <section class="keys">

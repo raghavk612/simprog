@@ -3570,6 +3570,13 @@ export default {
       improved: 'पहले दिन से +{{v}} कौशल',
       pog: '{{v}} मैच',
     },
+    result: {
+      totalYards: 'कुल गज़',
+      firstDowns: 'फ़र्स्ट डाउन',
+      rushing: 'रशिंग गज़',
+      passing: 'पासिंग गज़',
+      turnovers: 'टर्नओवर',
+    },
   },
   field2d: {
     aria: {
@@ -3713,5 +3720,6 @@ export default {
       'यह गाइड बास्केटबॉल खेल के बारे में है। फ़ुटबॉल में मैच का दिन आपके हर फ़ैसले को वहीं समझाता है।',
     railRating: 'रेटिंग',
     gameEnergy: 'किकऑफ़ पर ऊर्जा',
+    keyMoments: 'अहम पल',
   },
 };

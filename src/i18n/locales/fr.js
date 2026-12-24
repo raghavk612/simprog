@@ -3688,6 +3688,13 @@ export default {
       improved: '+{{v}} de niveau depuis le premier jour',
       pog: '{{v}} matchs',
     },
+    result: {
+      totalYards: 'Yards au total',
+      firstDowns: 'Premières tentatives',
+      rushing: 'Yards à la course',
+      passing: 'Yards à la passe',
+      turnovers: 'Pertes de balle',
+    },
   },
   field2d: {
     aria: {
@@ -3831,5 +3838,6 @@ export default {
       'Ce guide décrit le jeu de basket. En football américain, le Jour de match explique ses propres choix au moment où tu les fais.',
     railRating: 'Note',
     gameEnergy: 'Énergie au coup d’envoi',
+    keyMoments: 'Moments clés',
   },
 };

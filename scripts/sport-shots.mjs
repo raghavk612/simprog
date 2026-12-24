@@ -36,6 +36,7 @@ const SHOTS = [
   { name: 'overview', view: 'home' },
   { name: 'tryouts', view: 'recruit' },
   { name: 'journal', view: 'season' },
+  { name: 'result', view: 'season', click: '.tr-open', modal: true },
   { name: 'shop', view: 'hubShop' },
   { name: 'skills', view: 'skills' },
 ];

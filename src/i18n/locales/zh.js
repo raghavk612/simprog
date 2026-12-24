@@ -3400,6 +3400,13 @@ export default {
       improved: '自第一天起技术 +{{v}}',
       pog: '{{v}} 场',
     },
+    result: {
+      totalYards: '总码数',
+      firstDowns: '首攻',
+      rushing: '跑球码数',
+      passing: '传球码数',
+      turnovers: '失误',
+    },
   },
   field2d: {
     aria: {
@@ -3537,5 +3544,6 @@ export default {
     helpNote: '本指南讲的是篮球玩法。橄榄球的比赛日会在你做决定时解释各项指令。',
     railRating: '评分',
     gameEnergy: '开球时体力',
+    keyMoments: '关键时刻',
   },
 };

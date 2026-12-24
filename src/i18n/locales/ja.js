@@ -3558,6 +3558,13 @@ export default {
       improved: '初日からスキル +{{v}}',
       pog: '{{v}} 試合',
     },
+    result: {
+      totalYards: '総獲得ヤード',
+      firstDowns: 'ファーストダウン',
+      rushing: 'ラン獲得ヤード',
+      passing: 'パス獲得ヤード',
+      turnovers: 'ターンオーバー',
+    },
   },
   field2d: {
     aria: {
@@ -3701,5 +3708,6 @@ export default {
       'このガイドはバスケットボールの遊び方です。フットボールでは、試合日の画面が指示を出すたびにその内容を説明します。',
     railRating: '評価',
     gameEnergy: 'キックオフ時の体力',
+    keyMoments: '勝負を分けた場面',
   },
 };

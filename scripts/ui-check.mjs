@@ -339,7 +339,11 @@ for (const { sport, device, theme, lang, name } of runs) {
   if (wholeApp) {
     // The Jerseys player list while it is open: a panel of plates under its trigger, or on a phone the dialog's bottom
     // sheet (the last page opened above is Jerseys).
-    if ((await page.evaluate(() => document.body.dataset.view)) === 'locker') {
+    // (a sport without jerseys says so on that route, and has no list to open)
+    if (
+      (await page.evaluate(() => document.body.dataset.view)) === 'locker' &&
+      (await page.locator('#app #jersey-player').count())
+    ) {
       await page.click('#app #jersey-player');
       await check(page, run, 'jerseys-list', min);
       await page.keyboard.press('Escape');
