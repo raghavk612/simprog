@@ -30,19 +30,21 @@ function bestFor(m, side, slot) {
 }
 
 /** The average rating of the eleven as it stands (an empty slot counts for nothing less: the men short are
-    counted apart, stats.js). */
-export function strengthOf(m, side) {
+    counted apart, stats.js), from attributes and fit; `rate` = players.js ratedNow counts tired legs and spirits. */
+export function strengthOf(m, side, rate = rated) {
   const { players } = m.teams[side],
     shape = TACTICS.formation[m.tactics[side].formation].slots;
   let sum = 0,
     count = 0;
   m.lineup[side].slots.forEach((i, s) => {
     if (i === null) return;
-    sum += rated(players[i], shape[s].role);
+    sum += rate(players[i], shape[s].role);
     count++;
   });
   return count ? sum / count : 0;
 }
+/** The same as the eleven plays now: with its energy and its morale (what win probability reads). */
+export const strengthNow = (m, side) => strengthOf(m, side, ratedNow);
 
 /**
  * The coach's change. A player on the pitch for one on the bench: made at the next stoppage (a 'sub' event). Two

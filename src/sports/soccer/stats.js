@@ -2,6 +2,7 @@
 // moments, the win probability and the momentum of each minute.
 import { RULES, SIDES, other } from './rules.js';
 import { kicksOdds } from './kicks.js';
+import { strengthNow } from './subs.js';
 
 const teamLine = () => ({
   ...{ shots: 0, onTarget: 0, xg: 0, corners: 0, fouls: 0, yellow: 0, red: 0, offsides: 0 },
@@ -41,12 +42,13 @@ export function minuteOf(clock) {
 
 /* Win probability: each team's goals in the time left are Poisson (the usual model of a football score), at
    `goals` a team over 80 minutes between equals. The better eleven scores more and concedes less (`perPoint`: the
-   log of the ratio of the two rates per point of difference in the elevens' ratings), and so does a team with
-   more men (`red`: the same per player sent off). A level playoff match goes to golden-goal overtime and kicks
-   from the mark: the better team wins most of those, a logistic in the difference of the elevens (`extra` per
-   point: about 70% for ten points, 80% for fifteen); once the kicks begin, their chance is worked out from each kicker against the keeper he faces
-   (kicks.js). The numbers are fitted to this engine's own matches
-   so that the number is honest (tests/soccer.realism.test.js: of the moments it says 70%, about 70% are won). */
+   log of the ratio of the two rates per point of difference in the elevens' ratings as they play now, tired legs
+   and spirits included, so fresh legs off the bench count), and so does a team with more men (`red`: the same per
+   player sent off). A level playoff match goes to golden-goal overtime and kicks from the mark: the better team
+   wins most of those, a logistic in the difference of the elevens (`extra` per point: about 70% for ten points,
+   80% for fifteen); once the kicks begin, their chance is worked out from each kicker against the keeper he faces
+   (kicks.js). The numbers are fitted to this engine's own matches so that the number is honest
+   (tests/soccer.realism.test.js: of the moments it says 70%, about 70% are won). */
 export const WP = {
   goals: 1.45,
   perPoint: 0.062,
@@ -60,7 +62,7 @@ function poisson(mean) {
   return out;
 }
 const advantage = m =>
-  WP.perPoint * (m.strength.home - m.strength.away) + WP.red * (m.reds.away - m.reds.home);
+  WP.perPoint * (strengthNow(m, 'home') - strengthNow(m, 'away')) + WP.red * (m.reds.away - m.reds.home);
 function rates(m) {
   const { periods, periodSec, overtime } = RULES,
     total = periods * periodSec,

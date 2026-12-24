@@ -129,6 +129,8 @@ test('2,000 matches between equal teams: 1.42 goals and 11.3 shots a team, 25.4%
         .join(' '),
   );
   for (const [count, wins, said] of buckets.values()) {
+    // between equals a 30–40% or 60–70% moment is rare (a red card early on), a handful of matches: the test of
+    // unequal teams below checks every tenth of the scale
     if (count < 400) continue;
     assert.ok(
       Math.abs(wins / count - said / count) < 0.06,
@@ -143,10 +145,26 @@ test('a team rated 10 better wins 58.7% of 2,000 matches (wanted at least 55%)',
     draws = 0,
     goals = [0, 0],
     said = 0;
+  const buckets = new Map();
   for (let seed = 1; seed <= N; seed++) {
     const a = game(seed, 80, 70),
       b = game(seed + N, 70, 80),
       [ra, rb] = [S.result(a), S.result(b)];
+    // between unequal teams the number spans the whole scale: every 8th event's against the result
+    for (const [m, r] of [
+      [a, ra],
+      [b, rb],
+    ])
+      for (let i = 0; i < m.events.length; i += 8) {
+        const { wp } = m.events[i],
+          bucket = Math.min(9, Math.floor(wp * 10)),
+          [count, won, told] = buckets.get(bucket) ?? [0, 0, 0];
+        buckets.set(bucket, [
+          count + 1,
+          won + (r.winner === 'home' ? 1 : r.winner === null ? 0.5 : 0),
+          told + wp,
+        ]);
+      }
     wins += (ra.winner === 'home') + (rb.winner === 'away');
     draws += (ra.winner === null) + (rb.winner === null);
     goals = [goals[0] + ra.home + rb.away, goals[1] + ra.away + rb.home];
@@ -159,6 +177,21 @@ test('a team rated 10 better wins 58.7% of 2,000 matches (wanted at least 55%)',
   );
   within(rate, 0.55, 0.72, 'the better team wins');
   within(said / N, rate - 0.07, rate + 0.07, 'what the win probability says before kick-off');
+  t.diagnostic(
+    'win probability said:won ' +
+      [...buckets.entries()]
+        .sort((x, y) => x[0] - y[0])
+        .map(
+          ([, [count, won, told]]) =>
+            `${((100 * told) / count).toFixed(0)}:${((100 * won) / count).toFixed(0)}`,
+        )
+        .join(' '),
+  );
+  assert.equal(buckets.size, 10, 'every tenth of the scale is said');
+  for (const [bucket, [count, won, told]] of buckets) {
+    assert.ok(count >= 1000, `${count} moments at ${bucket * 10}–${bucket * 10 + 10}%`);
+    within(won / count - told / count, -0.05, 0.05, `won minus said at ${bucket * 10}–${bucket * 10 + 10}%`);
+  }
 });
 
 test('upsets stay believable: a team rated 15 below wins 12.5% of 2,000 meetings (wanted 10–25%)', t => {
@@ -269,4 +302,33 @@ test('win probability in overtime and a shootout counts the elevens, the kickers
   );
   within(sum.said / sum.shootouts - sum.won / sum.shootouts, -0.05, 0.05, 'said minus won, at the whistle');
   within(sum.kickSaid / sum.kicks - sum.kickWon / sum.kicks, -0.05, 0.05, 'said minus won, kick by kick');
+});
+
+test('win probability counts tired legs: level at the hour, a side that changes and one that does not', t => {
+  const N = 3000;
+  let level = 0,
+    said = 0,
+    won = 0;
+  for (let seed = 1; seed <= N; seed++) {
+    // the side with the staff's changes is at home in odd matches, away in even ones
+    const fresh = seed % 2 ? 'home' : 'away',
+      m = S.createMatch({
+        home: S.makeOpponent('Lake Washington', 70, seed * 2 + 1),
+        away: S.makeOpponent('Juanita', 70, seed * 2 + 2),
+        seed,
+        tactics: { [fresh]: { subs: 'auto' }, [fresh === 'home' ? 'away' : 'home']: { subs: 'manual' } },
+      });
+    S.simTo(m, x => x.clock.period === 2 && x.clock.sec >= 20 * 60);
+    if (m.score.home !== m.score.away) continue;
+    const wp = S.winProb(m);
+    S.simToEnd(m);
+    const r = S.result(m);
+    level++;
+    said += fresh === 'home' ? wp : 1 - wp;
+    won += r.winner === fresh ? 1 : r.winner === null ? 0.5 : 0;
+  }
+  t.diagnostic(
+    `${level} matches level at the hour: the side that changes was given ${pct(said / level)} and took ${pct(won / level)}`,
+  );
+  within(said / level - won / level, -0.035, 0.035, 'said minus taken');
 });
