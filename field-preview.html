@@ -277,8 +277,18 @@
 
       const isSoccer = query.get('sport') === 'soccer';
       const events = isSoccer ? SOCCER_SAMPLE : fixture.events;
+      // the page's own English: the play-by-play lines its events use, and its words for each sport
+      const SOCCER_STRINGS = {
+        'soccer.pbp.save.1': "{{min}}' {{name}}'s shot is saved.",
+        'soccer.pbp.goal.1': "{{min}}' Goal! {{name}} scores.",
+        'soccer.pbp.miss.1': "{{min}}' {{name}} shoots wide.",
+      };
+      const WORDS = isSoccer
+        ? { watch: 'Watch the chances', first: 'The first chance is next.' }
+        : { watch: 'Watch the drive', first: 'The kickoff is next.' };
+      const strings = isSoccer ? SOCCER_STRINGS : fixture.strings;
       const fill = (text, params = {}) => String(text).replace(/\{\{(\w+)\}\}/g, (all, k) => params[k] ?? all);
-      const describe = event => fill(fixture.strings[event.text.key] ?? event.text.key, event.text.params);
+      const describe = event => fill(strings[event.text.key] ?? event.text.key, event.text.params);
       const clockText = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
       const view = createFieldView($('fp-field'), isSoccer ? soccer : football, {
@@ -290,6 +300,7 @@
         watching = false,
         said = -1;
 
+      $('fp-empty').textContent = WORDS.first;
       for (const side of ['home', 'away']) {
         $(`fp-${side}-short`).textContent = fixture.teams[side].short;
         $(`fp-${side}-name`).textContent = fixture.teams[side].name;
@@ -318,7 +329,7 @@
       }
       function drawCalls() {
         const over = next >= events.length && !view.isPlaying();
-        $('fp-watch').textContent = watching ? 'Pause' : over ? 'Final play shown' : 'Watch the drive';
+        $('fp-watch').textContent = watching ? 'Pause' : over ? 'Final play shown' : WORDS.watch;
         $('fp-watch').disabled = over;
         $('fp-next').disabled = over || view.isPlaying();
         for (const b of $('fp-speeds').children) b.setAttribute('aria-pressed', String(+b.dataset.speed === view.speed));

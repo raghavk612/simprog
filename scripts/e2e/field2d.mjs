@@ -337,6 +337,21 @@ export const scenarios = [
         );
       }
       h.check(seen[1].home === 1, 'the goal counts when it resolves');
+      const words = await page.evaluate(() => ({
+        feed: [...document.querySelectorAll('#fp-lines li span')].map(s => s.textContent),
+        label: document.querySelector('.f2d-canvas').getAttribute('aria-label'),
+        said: document.querySelector('.f2d-live').textContent,
+        calls: document.querySelector('.fp-calls').textContent,
+        empty: document.getElementById('fp-empty').textContent,
+      }));
+      h.check(
+        words.feed.length === 3 && !/soccer\.|\{\{/.test([...words.feed, words.label, words.said].join(' ')),
+        `the play-by-play, the label and the live region are in words: ${words.feed.join(' / ')}`,
+      );
+      h.check(
+        !/drive|kickoff/i.test(words.calls + words.empty),
+        `no football words on the soccer page: ${words.calls} / ${words.empty}`,
+      );
       h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
     },
   },
