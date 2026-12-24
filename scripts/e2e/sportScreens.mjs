@@ -528,6 +528,16 @@ scenarios.push(
       );
       h.check((await count(page, '#modal .pa-row')) === 10, 'ten attributes are listed');
       h.check((await count(page, '#modal .pa-key')) === 4, 'the four a keeper is played with are marked');
+      // every bar's track is as long as any other, so a bar's length is its value whatever the attribute's name
+      const tracks = await page.evaluate(() =>
+        [...document.querySelectorAll('#modal .pa-row .pf-meter')].map(m =>
+          Math.round(m.getBoundingClientRect().width),
+        ),
+      );
+      h.check(
+        Math.min(...tracks) >= 60 && Math.max(...tracks) - Math.min(...tracks) <= 1,
+        `the attributes' bars are not one length: ${tracks.join()}`,
+      );
       h.check((await count(page, '#modal .pf-hex')) === 0, 'basketball’s hexagon is drawn for soccer');
       h.check(
         !/NaN|undefined|PPG|RPG/.test(profile),
