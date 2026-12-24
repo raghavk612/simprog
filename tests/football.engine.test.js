@@ -266,6 +266,30 @@ test('a kickoff follows every score, from the 40 (from the 20 after a safety)', 
   assert.ok(scores > GAMES * 4);
 });
 
+test('a punt angled out or downed inside the 10 is dead there: never returned', () => {
+  let punts = 0,
+    downed = 0,
+    returned = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    const m = match(seed, { tactics: { home: { fourth: 'conservative' } } });
+    F.placeBall(m, { side: 'home', yardLine: 75, down: 4, toGo: 20, period: 1, sec: 600 });
+    const e = F.step(m);
+    if (e.kind !== 'punt') continue;
+    punts++;
+    returned += e.players.length > 1;
+    if (!e.text.key.startsWith('football.pbp.punt.downed.')) continue;
+    downed++;
+    assert.deepEqual(e.players, [e.players[0]], `seed ${seed}: nobody returns it`);
+    assert.ok(
+      e.endLine >= 90 && e.endLine <= 98 && e.gain === e.endLine - e.yardLine,
+      `downed at ${e.endLine}`,
+    );
+    assert.equal(e.path.at(-1).a === 'spot' ? e.path.at(-2).a : e.path.at(-1).a, 'downed');
+  }
+  assert.ok(punts > 250 && downed > punts * 0.4, `${downed} of ${punts} punts downed inside the 10`);
+  assert.ok(returned < punts * 0.08, `${returned} of ${punts} punts from the 25 returned`);
+});
+
 test('overtime resolves every tie: series from the 25, the 25, then the 10, with no kicks-off or punts', () => {
   let deepest = 0;
   for (let seed = 1; seed <= 150; seed++) {

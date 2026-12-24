@@ -102,13 +102,20 @@ export function punt(m, c) {
     o = { kind: 'punt', players: [punter.id], sec: 8 + whole(m, 0, 3), stop: true, ball: c.def };
   o.path = [point(c.yl, c.y, 0, 'snap'), point(c.yl - 12, c.y, 1.5, 'kick')];
   creditTeam(m, c.off, { punts: 1 });
-  let land = c.yl + yards;
-  if (land >= 100 && random(m) < KICK.punt.pin) land = whole(m, 90, 98); // angled out or downed inside the 10
+  // a punt headed for the end zone is often angled out of bounds or downed by the kicking team inside the 10: the
+  // ball is dead where it went out or was downed, so it cannot be returned
+  const pinned = c.yl + yards >= 100 && random(m) < KICK.punt.pin,
+    land = pinned ? whole(m, 90, 98) : c.yl + yards;
   credit(m, c.off, punter, { punts: 1, puntYds: Math.min(land, 100) - c.yl });
   if (land >= 100) {
     o.path.push(point(100, y, 5, 'touchback'));
     o.text = ['punt.touchback', { name: punter.name }];
     return Object.assign(o, { gain: 100 - c.yl, endLine: 100, touchback: true });
+  }
+  if (pinned) {
+    o.path.push(point(land, y, 5, 'downed'));
+    o.text = ['punt.downed', { name: punter.name, yards: land - c.yl }];
+    return Object.assign(o, { gain: land - c.yl, endLine: land });
   }
   o.path.push(point(land, y, 5, 'land'));
   const ret = random(m) < KICK.punt.returned ? returnYards(m, returner, c.off, KICK.punt.ret) : 0,

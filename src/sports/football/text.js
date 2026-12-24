@@ -21,6 +21,7 @@ export const PHRASES = {
   fumble: 2,
   'punt.away': 2,
   'punt.return': 2,
+  'punt.downed': 2, // angled out or downed inside the 10: no return
   'punt.touchback': 2,
   'punt.td': 2,
   'kickoff.return': 3,
