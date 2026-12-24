@@ -458,7 +458,7 @@ test('a same-side run of plays is split where a drive ended: a punt the kicking 
   const punt = byKind('punt'),
     muffed = {
       ...punt,
-      path: punt.path.filter(p => p.a !== 'field').map(p => (p.a === 'tackle' ? { ...p, a: 'down' } : p)),
+      path: punt.path.filter(p => p.a !== 'field').map(p => (p.a === 'tackle' ? { ...p, a: 'kept' } : p)),
     },
     after = { ...events[1], n: 2, side: 'home', yardLine: 81 },
     drives = segmentDrives([{ ...events[5], n: 0 }, { ...muffed, n: 1 }, after]);
@@ -469,6 +469,57 @@ test('a same-side run of plays is split where a drive ended: a punt the kicking 
       ['home', 1],
     ],
   );
+  assert.deepEqual(
+    [nextSituation(muffed).side, nextSituation(muffed).yardLine, nextSituation(muffed).down],
+    ['home', 81, 1],
+    'the kicking side keeps it where it recovered',
+  );
+});
+test('a kick nobody returns (out of bounds, downed, left to land) is the receiving side’s ball where it stopped', () => {
+  const at = (x, t, a) => ({ x, y: 20, t, a }),
+    punt = end => ({
+      n: 6,
+      side: 'home',
+      kind: 'punt',
+      down: 4,
+      toGo: 8,
+      yardLine: 40,
+      gain: 0,
+      path: [at(40, 0, 'snap'), at(28, 1.1, 'punt'), at(85, 5, end)],
+    });
+  for (const end of ['oob', 'down', 'land'])
+    assert.deepEqual(
+      nextSituation(punt(end)),
+      { phase: 'scrimmage', side: 'away', down: 1, toGo: 10, yardLine: 15, goal: false },
+      `a punt that ends ${end} at the 15`,
+    );
+  const kickoff = {
+    n: 0,
+    side: 'away',
+    kind: 'kickoff',
+    yardLine: 40,
+    gain: 0,
+    path: [at(40, 0, 'kick'), at(70, 3, 'oob'), at(65, 4, 'spot')],
+  };
+  assert.deepEqual(
+    [nextSituation(kickoff).side, nextSituation(kickoff).yardLine],
+    ['home', 35],
+    'a kickoff out of bounds: the receiving side’s ball at the spot',
+  );
+  const onside = { ...kickoff, path: [at(40, 0, 'kick'), at(52, 2, 'kept')] };
+  assert.deepEqual(
+    [nextSituation(onside).side, nextSituation(onside).yardLine],
+    ['away', 52],
+    'an onside kick the kickers recover is theirs',
+  );
+  // the scene at rest after the punt out of bounds: away's ball, its line to gain towards the left goal
+  const scene = footballScene({
+    ...frameOf(0),
+    model: football.model([punt('oob')]),
+    event: punt('oob'),
+    pathTime: 5,
+  });
+  assert.deepEqual(scene.lines, { scrimmage: 85, gain: 75 });
 });
 
 // ---- The fixture keeps the contract ----

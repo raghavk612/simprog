@@ -134,11 +134,15 @@ action not listed is a carry along the ground, so new ones are safe.
 | `kick`, `punt`                  | kicked from here; it flies higher than a pass                                                                              |
 | `field`                         | the receiving side catches the kick and returns it                                                                         |
 | `touchback`, `faircatch`        | the kick is dead here: **decided**                                                                                         |
+| `kept`                          | the kicking side recovers its own kickoff or punt (an onside kick, a muffed punt) and keeps the ball                       |
 | `good`, `miss`                  | a kick at the posts: **decided**                                                                                           |
 | `tackle`, `sack`, `oob`, `down` | the carrier is stopped: **decided**                                                                                        |
 | `score`, `safety`               | the goal line: **decided**                                                                                                 |
 | `flag`                          | a penalty is marked                                                                                                        |
 | `spot`                          | where the ball is put for the next snap: it is set down there, not carried (after an incompletion, a touchback, a penalty) |
+
+A kickoff or a punt is the receiving side's ball wherever it ends (returned, dead, out of bounds, downed by the
+coverage, or an engine's own `land`) unless the path has a `kept` point: only then does the kicking side keep it.
 
 **Players**: `event.players` in the contract's order: passer, receiver, defender; carrier, tackler (a sack: the
 quarterback, the sacker); kicker, returner, tackler. Or name them: `event.roles = [{ id, role, team }]` with roles

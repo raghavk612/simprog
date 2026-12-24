@@ -16,6 +16,9 @@
 // chance.made and the actions along `path`. The path actions that matter here:
 //   field, intercept, recover   the other side takes the ball there and may return it
 //   touchback, faircatch        the other side takes the ball there, with no return
+//   kept                        the kicking side recovers its own kickoff or punt (an onside kick, a muffed punt) and
+//                               keeps it; a kick that ends any other way (dead, out of bounds, downed) is the
+//                               receiving side's ball where it stopped
 //   good, miss                  a kick at the posts
 //   score, safety               the goal line was crossed
 //   flag                        a penalty (as do kind 'penalty' and a truthy event.penalty)
@@ -52,6 +55,7 @@ export function classify(event, before) {
   const acts = actionsOf(event),
     isKick = KICK_KINDS.includes(event.kind),
     isTry = TRY_KINDS.includes(event.kind),
+    kicksAway = event.kind === 'kickoff' || event.kind === 'punt',
     points = before && event.score ? Math.max(0, total(event.score) - total(before)) : 0,
     atPosts = event.kind === 'fg' || isTry,
     // a kick at the posts: the path says, else the score, else the chance that was rolled
@@ -86,7 +90,8 @@ export function classify(event, before) {
     downs,
     isTry,
     isKick,
-    flips: !isTry && (taken || turnover || (event.kind === 'fg' && !made)),
+    flips:
+      !isTry && (taken || turnover || (event.kind === 'fg' && !made) || (kicksAway && !acts.has('kept'))),
   };
 }
 
@@ -254,6 +259,7 @@ export function nextSituation(event, before) {
   if (c.isTry || (event.kind === 'fg' && c.made)) return kickoff(side);
   if (event.kind === 'fg') return scrimmage(other, FOOTBALL_FIELD.touchback);
   if (c.flips) return scrimmage(other, FOOTBALL_FIELD.length - endSpot(event));
+  // what is left of a kickoff or a punt is one its own side kept
   if (event.kind === 'kickoff' || event.kind === 'punt') return scrimmage(side, endSpot(event));
   const gain = isNumber(event.gain) ? event.gain : 0,
     yardLine = lineOf(event) + gain,

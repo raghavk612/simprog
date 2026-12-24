@@ -13,6 +13,7 @@
 //   kick, punt                it is kicked from here and flies, higher than a pass
 //   field                     the receiving side catches the kick and returns it
 //   touchback, faircatch      the kick is dead here: decided
+//   kept                      the kicking side recovers its own kick and keeps the ball (driveChart.js)
 //   good, miss                a kick at the posts: decided
 //   tackle, sack, oob, down   the ball carrier is stopped: decided
 //   score, safety             the goal line: decided
