@@ -8,7 +8,7 @@ export const DEFAULT_LABELS = Object.freeze({
   'field2d.aria.football': 'Football field, seen from above.',
   'field2d.aria.soccer': 'Soccer pitch, seen from above.',
   'field2d.aria.waiting': 'No play yet.',
-  'field2d.cell.down': 'Down & distance',
+  'field2d.cell.down': 'Down',
   'field2d.cell.ballOn': 'Ball on',
   'field2d.cell.drive': 'Drive',
   'field2d.down1': '1st',

@@ -146,8 +146,19 @@ function driveResult(event, c) {
   if (event.kind === 'punt') return 'punt';
   return null;
 }
-const countsAsPlay = (event, c) => !c.isKick && !c.isTry && event.kind !== 'penalty';
-const countsForYards = c => !c.isKick && !c.isTry;
+
+/**
+ * What a play adds to its drive's count: { plays, yards }. Scrimmage plays only: a kick and the try add nothing, and
+ * a penalty moves the yards but is not a play.
+ */
+export function playCounts(event, before) {
+  const c = classify(event, before),
+    scrimmage = !c.isKick && !c.isTry;
+  return {
+    plays: scrimmage && event.kind !== 'penalty' ? 1 : 0,
+    yards: scrimmage && isNumber(event.gain) ? event.gain : 0,
+  };
+}
 
 /**
  * The drives of these events, in order. A drive: { side, bars, plays, yards, result, open }. bars has one bar per
@@ -175,11 +186,12 @@ export function segmentDrives(events, start = NO_SCORE) {
           }
         : last,
       result = joinsTry ? drive.result : driveResult(event, c),
+      counts = playCounts(event, before),
       next = {
         ...drive,
         bars: [...drive.bars, playBar(event, before)],
-        plays: drive.plays + (countsAsPlay(event, c) ? 1 : 0),
-        yards: drive.yards + (countsForYards(c) && isNumber(event.gain) ? event.gain : 0),
+        plays: drive.plays + counts.plays,
+        yards: drive.yards + counts.yards,
         result,
         open: !result,
       };

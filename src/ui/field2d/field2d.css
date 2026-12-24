@@ -1,0 +1,187 @@
+/* The 2D field view (src/ui/field2d/view.js): its plate, the canvas, the cells under it, the legend and the hidden
+   live region. Every colour the canvas draws with is declared here as --f2d-<name> from a theme token (theme.css), so
+   the light theme and high contrast reach the canvas: palette.js reads these at draw time. No hex values, and no
+   capitals or italics set here (the words are put in capitals by the game's `up`, which knows the languages that
+   have none).
+
+   It keeps to what tests/theme.test.js asks of every stylesheet in src/ui/css (tokens only, no gradient, no looping
+   animation, nothing keyed on the light theme), so it can move there in one step: it lives beside the view only until
+   src/main.js imports it, since that test wants every file in src/ui/css imported there. */
+.f2d {
+  --f2d-turf: var(--good-soft);
+  --f2d-line: var(--ink);
+  --f2d-los: var(--ink);
+  --f2d-first: var(--sec-team-text);
+  --f2d-home: var(--sec-week);
+  --f2d-home-ink: var(--sec-week-ink);
+  --f2d-away: var(--sec-season);
+  --f2d-away-ink: var(--sec-season-ink);
+  --f2d-kick: var(--ink-3);
+  --f2d-turnover: var(--bad);
+  --f2d-score: var(--sec-team-text);
+  --f2d-flag: var(--sec-team-text);
+  --f2d-ball: var(--art-ink);
+  --f2d-ball-edge: var(--art-dark);
+  --f2d-chip: var(--plate);
+  --f2d-chip-ink: var(--ink);
+  --f2d-chart: var(--panel-2);
+  --f2d-ink: var(--ink);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--plate);
+  color: var(--ink);
+}
+/* High contrast: a black field with white lines; the teams' colours are already 7:1 on black (a11y.css). */
+.a11y-high-contrast .f2d {
+  --f2d-turf: var(--page);
+  --f2d-chart: var(--page);
+  --f2d-kick: var(--ink);
+  border-color: var(--ink);
+}
+.f2d-stage {
+  min-width: 0;
+}
+.f2d-canvas {
+  display: block;
+  width: 100%;
+}
+/* fit: 'box': the view fills its host and the field is fitted inside the stage. */
+.f2d-box {
+  height: 100%;
+}
+.f2d-box .f2d-stage {
+  flex: 1;
+  min-height: 0;
+}
+.f2d-box .f2d-canvas {
+  height: 100%;
+}
+
+/* The cells under the field: down and distance, ball on, the drive. */
+.f2d-info {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.f2d-info:empty {
+  display: none;
+}
+.f2d-cell {
+  min-width: 0;
+  padding: 8px 14px 9px;
+}
+.f2d-cell + .f2d-cell {
+  border-left: 1px solid var(--line);
+}
+/* The drive's words are the longest: it gets two shares of the row. */
+.f2d-cell[data-cell='drive'] {
+  grid-column: span 2;
+}
+.f2d-cell dt {
+  color: var(--ink-3);
+  font: 600 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+  letter-spacing: 0.06em;
+}
+.f2d-cell dd {
+  margin: 2px 0 0;
+  color: var(--ink);
+  font: 700 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* The legend: each kind of bar by its shape as well as its colour, as the chart draws it. */
+.f2d-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 7px 14px 8px;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  color: var(--ink-2);
+  font: 500 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+}
+.f2d-legend[hidden] {
+  display: none;
+}
+.f2d-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.f2d-swatch {
+  flex: none;
+  box-sizing: border-box;
+  width: 22px;
+  height: 10px;
+  background: var(--f2d-home);
+}
+.f2d-key-kick .f2d-swatch {
+  border: 1px dashed var(--f2d-kick);
+  background: color-mix(in srgb, var(--f2d-kick) 28%, transparent);
+}
+.f2d-key-turnover .f2d-swatch {
+  background: var(--f2d-turnover);
+}
+.f2d-key-score .f2d-swatch {
+  background: var(--f2d-score);
+}
+.f2d-key-penalty .f2d-swatch {
+  border: 1px solid var(--f2d-home);
+  border-left: 3px solid var(--f2d-flag);
+  background: color-mix(in srgb, var(--f2d-home) 50%, transparent);
+}
+
+/* Read by a screen reader, not seen: each play as it resolves. */
+.f2d-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+/* The colour and type probes palette.js reads: in the page, so they take the theme, but never seen or read out. */
+.f2d-probes {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.f2d-probe {
+  position: absolute;
+}
+.f2d-probe-display {
+  font-family: var(--display);
+}
+.f2d-probe-body {
+  font-family: var(--body);
+}
+.f2d-probe-scale {
+  width: calc(100px * var(--ts, 1) * var(--ls, 1));
+}
+
+/* A phone: tighter cells. */
+@media (max-width: 620px) {
+  .f2d-cell {
+    padding: 6px 10px 7px;
+  }
+  .f2d-cell dd {
+    font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  }
+  .f2d-legend {
+    gap: 3px 12px;
+    padding: 6px 10px 7px;
+  }
+}

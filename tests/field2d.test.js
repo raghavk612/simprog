@@ -14,6 +14,7 @@ import {
   fieldScale,
   footballLayout,
   footballHeight,
+  soccerLayout,
 } from '../src/ui/field2d/geometry.js';
 import { cleanPath, pathDuration, ballAt, trailTo, decidedAt } from '../src/ui/field2d/path.js';
 import { TIMING, makeTimeline, frameAt } from '../src/ui/field2d/timeline.js';
@@ -27,6 +28,9 @@ import {
 } from '../src/ui/field2d/driveChart.js';
 import { travel, decided, playRoles, actorsAt, playResult } from '../src/ui/field2d/footballPlay.js';
 import { makeLabel, DEFAULT_LABELS } from '../src/ui/field2d/labels.js';
+import { football, footballScene } from '../src/ui/field2d/football.js';
+import { soccer, soccerTravel, SOCCER_SAMPLE } from '../src/ui/field2d/soccer.js';
+import { PALETTE_NAMES } from '../src/ui/field2d/palette.js';
 
 const fixture = JSON.parse(
   fs.readFileSync(new URL('./fixtures/footballEvents.json', import.meta.url), 'utf8'),
@@ -542,4 +546,158 @@ test('the strings file gives every label in all seven languages with the same pl
     for (const [k, v] of Object.entries(table))
       assert.equal(holes(v), holes(DEFAULT_LABELS[k]), `${lang} ${k}`);
   }
+});
+
+// ---- The football renderer's scene ----
+
+const env = {
+  teams: fixture.teams,
+  label: makeLabel(),
+  up: s => s.toUpperCase(),
+  playerOf: id => fixture.players[id] ?? null,
+};
+// The frame view.js hands the renderer: the events so far, the last of them `pathTime` seconds along its path.
+const frameOf = (count, { pathTime = null, resolved = true, atRest = true, situation = null } = {}) => {
+  const event = events[count - 1] ?? null;
+  return {
+    width: 900,
+    height: football.heightFor(900),
+    model: football.model(events.slice(0, count)),
+    env,
+    event,
+    pathTime: pathTime ?? (event ? football.plan(event).duration : 0),
+    resolved: event ? resolved : false,
+    atRest,
+    fade: 1,
+    sinceResolved: 1,
+    reduced: false,
+    situation,
+  };
+};
+
+test('while a play is drawn the field shows the situation it was snapped in, and nothing the play has not yet done', () => {
+  // the 18-yard pass on 2nd & 4 from the LW 33, with the ball in the air
+  const live = frameOf(3, { pathTime: 2.5, resolved: false, atRest: false }),
+    scene = footballScene(live);
+  assert.deepEqual(scene.lines, { scrimmage: 33, gain: 37 });
+  assert.ok(scene.ball.h > 0, 'the ball is in the air');
+  assert.equal(scene.result, null, 'no result before it resolves');
+  assert.equal(scene.bars.length, 3, 'the kickoff, the run and this play');
+  assert.equal(scene.bars.at(-1).parts[0].to, scene.ball.x, 'its bar has grown as far as the ball has come');
+  assert.deepEqual([scene.drive.plays, scene.drive.yards], [1, 6], 'the drive does not count it yet');
+  const cells = Object.fromEntries(football.cells(live).map(c => [c.id, c.value]));
+  assert.deepEqual(cells, { down: '2nd & 4', ballOn: 'LW 33', drive: 'LW · 1 play, 6 yd' });
+  assert.match(
+    football.summary(live),
+    /^Football field, seen from above\. Lake Washington ball\. 2nd & 4, Ball on LW 33\./,
+  );
+});
+test('once a play resolves its result shows and the drive counts it; at rest the lines are the next snap’s', () => {
+  const tail = frameOf(3, { atRest: false }),
+    resolved = footballScene(tail);
+  assert.equal(resolved.result.key, 'field2d.result.gain');
+  assert.deepEqual([resolved.result.x, resolved.result.y], [51, 11], 'over the tackle');
+  assert.deepEqual([resolved.drive.plays, resolved.drive.yards], [2, 24]);
+  assert.deepEqual(
+    resolved.lines,
+    { scrimmage: 33, gain: 37 },
+    'the snap’s lines stay until the play is done',
+  );
+  const rest = footballScene(frameOf(3));
+  assert.deepEqual(rest.lines, { scrimmage: 51, gain: 61 });
+  assert.deepEqual(Object.fromEntries(football.cells(frameOf(3)).map(c => [c.id, c.value])), {
+    down: '1st & 10',
+    ballOn: 'JUA 49',
+    drive: 'LW · 2 plays, 24 yd',
+  });
+  // the page knows the real situation (a penalty the event did not carry): it replaces the one worked out
+  const told = footballScene(
+    frameOf(3, {
+      situation: { phase: 'scrimmage', side: 'home', down: 1, toGo: 20, yardLine: 41, goal: false },
+    }),
+  );
+  assert.deepEqual(told.lines, { scrimmage: 41, gain: 61 });
+});
+test('away’s plays are drawn right to left, and a kick or a try has no line to gain', () => {
+  const away = footballScene(frameOf(8, { pathTime: 0, resolved: false, atRest: false }));
+  assert.deepEqual(away.lines, { scrimmage: 81, gain: 71 }, 'away’s 19, ten yards towards the left goal');
+  assert.equal(away.ball.x, 81);
+  assert.ok(
+    away.actors.every(a => a.x >= 70 && a.x <= 100),
+    'the players are on away’s side of the field',
+  );
+  assert.equal(
+    footballScene(frameOf(1, { pathTime: 0, resolved: false, atRest: false })).lines,
+    null,
+    'a kickoff',
+  );
+  assert.deepEqual(footballScene(frameOf(13, { pathTime: 0, resolved: false, atRest: false })).lines, {
+    scrimmage: 97,
+    gain: null,
+  });
+  assert.deepEqual(Object.fromEntries(football.cells(frameOf(12)).map(c => [c.id, c.value])), {
+    down: 'Extra point',
+    ballOn: 'JUA 3',
+    drive: 'LW · 2 plays, 30 yd',
+  });
+  assert.equal(football.cells(frameOf(13))[0].value, 'Kickoff');
+});
+test('the drive chart shows one bar per play of the drive the last play belongs to', () => {
+  const drives = segmentDrives(events);
+  let shown = 0;
+  for (let count = 1; count <= events.length; count++) {
+    const scene = footballScene(frameOf(count)),
+      drive = drives.find(d => d.bars.some(b => b.n === count - 1));
+    assert.equal(
+      scene.bars.length,
+      drive.bars.findIndex(b => b.n === count - 1) + 1,
+      `after play ${count - 1}`,
+    );
+    assert.equal(scene.drive.side, drive.side);
+    shown += 1;
+  }
+  assert.equal(shown, events.length);
+  const idle = footballScene(frameOf(0));
+  assert.deepEqual([idle.idle, idle.bars.length, idle.lines], [true, 0, null]);
+  assert.deepEqual(
+    football.cells(frameOf(0)).map(c => c.value),
+    ['–', '–', 'None yet'],
+  );
+  assert.match(football.summary(frameOf(0)), /No play yet\.$/);
+});
+test('the soccer stub plans a play from its path and says where the ball is', () => {
+  const [save, goal] = SOCCER_SAMPLE;
+  assert.deepEqual(soccer.plan(save), { duration: 4.8, decidedAt: 4.8 });
+  assert.deepEqual(soccer.plan(goal), { duration: 2.3, decidedAt: 2.3 });
+  const frame = { event: save, pathTime: 2.1, resolved: false, env };
+  assert.ok(soccer.snapshot(frame).ball.x > 55 && soccer.snapshot(frame).ball.x < 74);
+  assert.equal(soccer.snapshot({ ...frame, pathTime: 3.5 }).ball.h > 0, true, 'a cross is lofted');
+  assert.equal(soccerTravel({ a: 'pass' }, { a: 'shot' }, 20).mode, 'ground');
+  for (const method of ['heightFor', 'plan', 'model', 'draw', 'cells', 'legend', 'summary', 'snapshot'])
+    for (const renderer of [football, soccer])
+      assert.equal(typeof renderer[method], 'function', `${renderer.id}.${method}`);
+  assert.ok(soccerLayout(800, soccer.heightFor(800)).pitch.w > 700);
+});
+test('the stylesheet takes every colour from a theme token, and names each colour the canvas asks for', () => {
+  const css = fs
+      .readFileSync(new URL('../src/ui/field2d/field2d.css', import.meta.url), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, ''),
+    theme = fs.readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, 'no hex colour');
+  assert.doesNotMatch(css, /\brgba?\(|\bhsla?\(/, 'no literal colour');
+  assert.doesNotMatch(
+    css,
+    /gradient\(|theme-light|\binfinite\b|text-transform|italic/,
+    'what tests/theme.test.js forbids in src/ui/css',
+  );
+  for (const [decl] of css.matchAll(/font(?:-size)?:[^;]*;/g))
+    assert.doesNotMatch(
+      decl.replace(/calc\(\d+px \* var\(--ts, 1\) \* var\(--ls, 1\)\)/g, ''),
+      /\dpx/,
+      `${decl} a font size follows the text-size setting`,
+    );
+  for (const name of PALETTE_NAMES)
+    assert.match(css, new RegExp(`--f2d-${name}:\\s*var\\(--[a-z0-9-]+\\)`), name);
+  for (const m of css.matchAll(/var\((--(?!f2d-|ts\b|ls\b|display\b|body\b)[a-z0-9-]+)/g))
+    assert.ok(theme.includes(`${m[1]}:`), `${m[1]} is a theme token`);
 });

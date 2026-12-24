@@ -50,7 +50,7 @@ const RECEIVER_SPLIT = 5; // how much wider than his catch a receiver lines up
 const PURSUIT = { x: 7, y: 4 }; // where a tackler comes from, relative to the tackle
 const RUSH = { x: 1.5, y: 5 }; // where a pass rusher starts, relative to the line and the sack
 const COVERAGE = { x: 12, y: 6 }; // where the kicking side's tackler starts, relative to the kick
-const BESIDE = 1.2; // a defender beaten to the ball stands this close to it
+const BESIDE = 1; // a tackler ends this close to the ball, along and across the field
 
 /** How the ball gets from one path point to the next (path.js `travel`). */
 export function travel(from, to, dist) {
@@ -149,10 +149,10 @@ const PLACE = {
   tackler(path, ball, time, shape) {
     const missed = firstPoint(path, ['incomplete']),
       stop = missed ?? stoppedAt(path),
-      // where he ends: on the ball carrier, or a step from a ball he could not reach
-      meet = missed ? { x: stop.x + BESIDE, y: stop.y - outward(stop.y) * BESIDE, t: stop.t } : stop,
       // the way he faces the play: upfield of a run or a pass, behind a return
       from = firstPoint(path, ['intercept', 'recover', 'field']) ? -1 : 1,
+      // where he ends: a step from the ball, on the side he came from, so the two dots stand shoulder to shoulder
+      meet = { x: stop.x + from * BESIDE, y: stop.y - outward(stop.y) * BESIDE, t: stop.t },
       kicked = firstPoint(path, ['kick', 'punt']),
       start =
         stop.a === 'sack'
