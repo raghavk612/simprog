@@ -390,9 +390,15 @@ function tryAfterTouchdown(m) {
   return play(m, side, { yardLine: RULES.tryLine }, () => (two ? twoPoint(m, c) : placeKick(m, c, true)));
 }
 
+/* The seconds that run off a running clock before the snap. A hurrying offence that would see the clock run out
+   hustles to get the snap off with a second or two to spare, if it has the time to line up. */
 function runoff(m) {
-  const [lo, hi] = TACTICS.tempo[calls.tempoOf(m)].runoff,
-    seconds = lo + Math.floor(random(m) * (hi - lo + 1));
+  const {
+    runoff: [lo, hi],
+    hustle,
+  } = TACTICS.tempo[calls.tempoOf(m)];
+  let seconds = lo + Math.floor(random(m) * (hi - lo + 1));
+  if (hustle) seconds = Math.min(seconds, Math.max(hustle.least, m.clock.sec - hustle.spare));
   m.clock.running = false;
   return spend(m, seconds, m.ball.side);
 }

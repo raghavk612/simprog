@@ -316,6 +316,28 @@ test('clock management: the two-minute drill, slowing down with a lead, and no p
   );
 });
 
+test('the last snap: a trailing hurry-up offence with 6–14 s on a running clock gets it off; a lead lets it run', () => {
+  const late = (seed, score, sec) => {
+    const m = F.createMatch({ ...teams(seed), seed });
+    F.placeBall(m, { side: 'home', yardLine: 70, period: 4, sec });
+    m.score = score;
+    m.timeouts = { home: 0, away: 0 }; // no timeout to stop the clock
+    m.clock.running = true;
+    return m;
+  };
+  for (let seed = 1; seed <= 40; seed++)
+    for (let sec = 6; sec <= 14; sec++) {
+      const e = F.step(late(seed, { home: 21, away: 24 }, sec));
+      assert.ok(e.down && e.clock.sec > 0, `seed ${seed}, ${sec} s left: ${e.kind} ${e.period ?? ''}`);
+      assert.equal(
+        F.step(late(seed, { home: 21, away: 24 }, 4)).period,
+        'final',
+        'too little time to line up',
+      );
+      assert.equal(F.step(late(seed, { home: 24, away: 21 }, sec + 20)).period, 'final', 'ahead: let it run');
+    }
+});
+
 test('timeouts: behind late, the defence stops the clock and the offence saves it', () => {
   const m = F.createMatch({ ...teams(9), seed: 9 });
   F.placeBall(m, { side: 'home', yardLine: 40, period: 4, sec: 120 });

@@ -183,10 +183,12 @@ export const TACTICS = {
   },
   /* Tempo: the seconds that run off between plays while the clock runs (the play clock allows 40, NFHS 3-6-1),
      and what the hurry costs in energy. `auto` hurries when trailing late or before the half and slows down to
-     protect a late lead. */
+     protect a late lead. A hurrying offence also `hustle`s when the clock is about to run out: it needs `least`
+     seconds to line up and snaps with `spare` seconds left, so a team that wants one more play gets it whenever
+     there is the time to line up for it. */
   tempo: {
     auto: {},
-    hurry: { runoff: [9, 14], drain: 1.3, oob: 2 },
+    hurry: { runoff: [9, 14], hustle: { least: 5, spare: 2 }, drain: 1.3, oob: 2 },
     normal: { runoff: [24, 34], drain: 1, oob: 1 },
     milk: { runoff: [34, 38], drain: 1, oob: 0.4 },
   },
