@@ -35,7 +35,7 @@ soccer match (`m.sport`), and its match clock (`live.js` tick) runs only while o
 The seam is football's (`docs/multisport/season-api.md`): `match.start(s)`, `match.finish(s)`, `match.team(s)`. What
 soccer does differently:
 
-- **The squad**: 18 to 24 fictional players from the engine's `makeOpponent`, at a starting rating per level (`LEVEL`:
+- **The squad**: 18 to 22 fictional players (`SQUAD_MOST`: room for two signings at least) from the engine's `makeOpponent`, at a starting rating per level (`LEVEL`:
   C Team 84, JV 67, Varsity 55, a ladder: a coach who practises sensibly reaches the playoffs in 90 / 65 / 37 % of the
   seasons and wins the title in 36 / 31 / 18 %; how that was measured is in its comment, and
   `tests/soccerSeason.test.js` holds the order). `s.depth = { formation, slots, bench }` is the eleven the standing formation picks
@@ -45,6 +45,10 @@ soccer does differently:
   match on (80 minutes empty about 60 of it). `matchFitness` turns one into the other: a player kicks off with a full
   tank less 40% of what the week has taken out of him (88 is 95 on the pitch, 50 is 80). Without it a tired week was a
   lost match before kick-off.
+- **Film study** takes 2, 3 or 4 rating points off the week's opponent (C Team, JV, Varsity: `LEVEL.film`), and Prep's
+  card says so. A day of practice is worth more the further a squad has to go, so film is too: it pays for a stronger
+  opponent and the playoffs, and every week it comes out near what practising instead does (ahead at the C Team, whose
+  squad has little left to learn).
 - **A draw stands**: a league match that ends level is settled `tied` (the save keeps `wins`, `losses` and `ties`;
   every page writes the record wins–draws–losses, as the points table does: `src/sports/screens.js` `recordOf`). A level playoff match goes to two golden-goal overtime periods and then kicks from the mark, so it is settled
   with `won` and `shootout: { us, them }`; the score stays level.

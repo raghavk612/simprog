@@ -41,8 +41,14 @@ export const ROUND_IDS = ['round16', 'quarter', 'semi', 'final'];
 const PLAYOFF_FIELD = 6; // the bracket's opponents are drawn from this many of the schedule's strongest schools
 const WEEK_DAYS = 7;
 /* What the week's off-field choices are worth on the field, in rating points on the opponent: film study (s.scouted),
-   and the press room's and the inbox's one-game edges (nextMods offense and defense, each worth half a point a step). */
+   and the press room's and the inbox's one-game edges (nextMods offense and defense, each worth half a point a step).
+   A sport where film study is worth something else says how much for a save as its season loads (setScoutEdge:
+   soccer's SPEC.scoutEdge, a number a level); every reader asks scoutEdge(s). */
 export const SCOUT_EDGE = 1;
+const SCOUT_EDGES = new Map();
+export const setScoutEdge = (sport, edgeOf) => void SCOUT_EDGES.set(sport, edgeOf);
+/** The rating points a week's film study takes off the opponent, for a save of any sport on this layer. */
+export const scoutEdge = s => SCOUT_EDGES.get(s?.sport)?.(s) ?? SCOUT_EDGE;
 export const MOD_EDGE = 0.5;
 const TIE_FANS = 20;
 const BENCH_MORALE = -2; // a player who did not get on the field minds (basketball's bench does too)
@@ -225,7 +231,7 @@ export function matchRating(s, mods = s.nextMods) {
     nextOpponent(s).rating +
       (m.oppRating || 0) -
       ((m.offense || 0) + (m.defense || 0)) * MOD_EDGE -
-      (s.scouted ? SCOUT_EDGE : 0),
+      (s.scouted ? scoutEdge(s) : 0),
   );
 }
 const moraleMark = s => {

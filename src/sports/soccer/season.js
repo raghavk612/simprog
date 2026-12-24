@@ -26,12 +26,22 @@ import { validMatch, validLast, attrsOk, planOk, teamLineOk, momentOk, obj, int,
    (C Team / JV / Varsity) and wins the title in 36 / 31 / 18 %, near basketball's ladder (36 / 29 / 16); one who also
    hires, buys, scouts and uses the press room and the inbox wins it in 55 / 49 / 24 %, and one who does nothing in
    3 / 0 / 0 %. A title rate over 300 seasons is good to about 3 points either way. One playoff match in five goes to
-   overtime. */
+   overtime.
+   `film` is what a week's film study takes off the opponent (SPEC.scoutEdge), in rating points. It is paid for with a
+   day of practice, which is worth more the further a squad has to go: at one point a match, as in football, a Varsity
+   coach who studied film every week gave up most of his titles (18 % to 5). Titles over 300 seasons without film, with
+   it every week, and with it for the stronger opponents and the playoffs only: 25 / 48 / 42 % (C Team, whose squad has
+   little left to learn), 23 / 19 / 29 % (JV) and 15 / 11 / 23 % (Varsity). Bigger steps between the levels
+   break the ladder: at 1, 4 and 6 points the coach who does everything won more titles at the Varsity than at the C
+   Team. */
 export const LEVEL = {
-  c: { rating: 84, years: ['Freshman', 'Sophomore'] },
-  jv: { rating: 67, years: ['Sophomore', 'Junior'] },
-  varsity: { rating: 55, years: ['Junior', 'Senior'] },
+  c: { rating: 84, film: 2, years: ['Freshman', 'Sophomore'] },
+  jv: { rating: 67, film: 3, years: ['Sophomore', 'Junior'] },
+  varsity: { rating: 55, film: 4, years: ['Junior', 'Senior'] },
 };
+/* The most players a season starts with: two under the roster's limit, so the first thing a coach is asked to do, sign
+   players at the tryouts, can be done. */
+export const SQUAD_MOST = RULES.rosterMax - 2;
 const TRYOUT_EDGE = 5; // tryout prospects are rated this far over the squad: worth their price
 const TRYOUT_POSITIONS = ['GK', 'CB', 'FB', 'CM', 'W', 'ST'];
 const WALK_ON_POSITIONS = ['CB', 'FB', 'DM', 'CM', 'W', 'ST']; // nobody walks on as a keeper
@@ -84,11 +94,13 @@ const generated = (p, years) => ({
   attrs: { ...p.attrs },
   skill: p.ovr,
 });
-/** The level's fictional squad: an eleven, a second keeper and cover for every line (opponent.js), 18 to 24 players,
-    the same for the same seed. */
+/** The level's fictional squad: an eleven, a second keeper and cover for every line (opponent.js), 18 to 22 players,
+    the same for the same seed. The generator lists the deepest cover last, so a bigger squad loses only that. */
 export function roster(level, seed) {
   const { rating, years } = LEVEL[level] ?? LEVEL.varsity;
-  return SC.makeOpponent(YOU, rating, seed).players.map(p => generated(p, years));
+  return SC.makeOpponent(YOU, rating, seed)
+    .players.slice(0, SQUAD_MOST)
+    .map(p => generated(p, years));
 }
 /** Six tryout prospects, one at each of six positions, the cheapest first: nobody shares a name or a number with the
     squad. */
@@ -391,6 +403,7 @@ export const SPEC = {
      ability, so week after week its legs go under 45 and the chance is `tired`: over a season a coach who rests the
      squad by its average alone has one hurt every other match. */
   injury: { base: 0.015, tired: 0.05, weeks: 2 },
+  scoutEdge: s => (LEVEL[s.level] ?? LEVEL.varsity).film,
   statKeys: STAT_KEYS,
   roster,
   prospects,
@@ -402,6 +415,7 @@ export const SPEC = {
   validResult,
   validLast,
 };
+S.setScoutEdge(SPEC.id, SPEC.scoutEdge);
 /* The shared roster actions (engine.js recruit, addWalkOn, release, the inbox's walk-ons) keep soccer's limits: 24
    at most, and a coach keeps a full eleven, though seven may start a match. */
 E.setSportRoster(SPEC.id, {

@@ -285,7 +285,7 @@ export const screens = {
     sessions: SESSIONS,
     drills: false,
     named: ['shooting', 'defense'],
-    film: 'soccer.prep.filmDesc', // soccer has no styles to learn: film takes a point off the opponent's rating
+    film: 'soccer.prep.filmDesc', // soccer has no styles to learn: film takes its level's points off the opponent
     next: 'soccer.prep.next', // the run's button between two sessions, which are no drills
   },
   /* The log's lines soccer says its own way, by the entry's kind (src/narrative.js logText). */
