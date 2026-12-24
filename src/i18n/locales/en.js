@@ -4282,5 +4282,15 @@ export default {
       record: 'W–D–L {{w}}–{{t}}–{{l}} · Team chemistry {{c}}%',
       reportRecord: 'Record {{w}}–{{t}}–{{l}} (W–D–L)',
     },
+    posCard: {
+      GK: 'Keeper',
+      CB: 'Defender',
+      FB: 'Full-back',
+      DM: 'Anchor',
+      CM: 'Midfielder',
+      AM: 'Playmaker',
+      W: 'Winger',
+      ST: 'Striker',
+    },
   },
 };

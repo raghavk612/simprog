@@ -457,6 +457,7 @@ test('soccer’s strings: seven languages with the same keys and placeholders, a
     nameKey(entry, 'prep', 'note'),
     ...Object.values(entry.hidden).map(reason => nameKey(entry, 'hidden', reason)),
     ...ATTRS.map(attr => nameKey(entry, 'attr', attr)),
+    ...entry.positions.map(pos => nameKey(entry, 'posCard', pos)),
     ...entry.roster.groups.map(id => nameKey(entry, 'group', id)),
     ...entry.stats.groups.map(g => nameKey(entry, 'statGroup', g.id)),
     ...[...entry.stats.first, ...entry.stats.groups.flatMap(g => g.columns)].flatMap(col =>
@@ -483,6 +484,7 @@ test('soccer’s strings: seven languages with the same keys and placeholders, a
       'help',
       'hidden',
       'leader',
+      'posCard',
       'prep',
       'result',
       'stat',

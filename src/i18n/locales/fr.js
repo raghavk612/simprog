@@ -4571,5 +4571,15 @@ export default {
       record: 'V–N–D {{w}}–{{t}}–{{l}} · Cohésion de l’équipe {{c}} %',
       reportRecord: 'Bilan {{w}}–{{t}}–{{l}} (V–N–D)',
     },
+    posCard: {
+      GK: 'Gardien',
+      CB: 'Défenseur',
+      FB: 'Latéral',
+      DM: 'Sentinelle',
+      CM: 'Milieu',
+      AM: 'Meneur',
+      W: 'Ailier',
+      ST: 'Attaquant',
+    },
   },
 };

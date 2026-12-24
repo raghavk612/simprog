@@ -713,6 +713,34 @@ scenarios.push(
     },
     { settings: { highContrast: true } },
   ),
+  soccer(
+    'on a phone the player card’s plate holds every position’s card name whole, in every language',
+    async (page, h) => {
+      await h.enter();
+      await h.open('season');
+      await page.click('#app [data-action="result"]');
+      await page.waitForSelector('#modal[open] .pc-arch');
+      const cut = await page.evaluate(async positions => {
+        const i18n = await import('/src/i18n/index.js'),
+          arch = document.querySelector('#modal .pc-arch'),
+          out = [];
+        for (const { code } of i18n.LANGUAGES) {
+          await i18n.setLanguage(code, { persist: false });
+          for (const pos of positions) {
+            const probe = arch.cloneNode(false);
+            probe.textContent = i18n.t(`soccer.posCard.${pos}`);
+            arch.after(probe);
+            if (probe.scrollWidth > probe.clientWidth + 1) out.push(`${code} ${pos} ${probe.textContent}`);
+            probe.remove();
+          }
+        }
+        await i18n.setLanguage('en', { persist: false });
+        return out;
+      }, sportById(SOCCER).positions);
+      h.check(!cut.length, `cut on the card: ${cut.join('; ')}`);
+    },
+    { viewport: PHONE },
+  ),
   soccer('Prep runs soccer’s sessions without a drill, and says so', async (page, h) => {
     const s = await h.enter(saves => {
       const mid = saves.mid;

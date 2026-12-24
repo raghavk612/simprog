@@ -484,3 +484,27 @@ test('a leader nobody has yet says “nobody yet” once games are played, and w
   assert.equal(count(fresh, t('leaders.none')), 6);
   assert.ok(!fresh.includes('nobody yet'));
 });
+
+test('the player card’s plate names a soccer position in its short card words; its label says it in full', () => {
+  const s = soccer.mid,
+    byPos = pos => s.players.find(p => p.pos === pos),
+    cm = byPos('CM'),
+    card = playerCardHtml(cm, { state: s, avatar }, { size: 'small', role: 'starter' });
+  assert.match(card, /<span class="pc-arch">Midfielder<\/span>/);
+  assert.match(card, /aria-label="[^"]*Central midfielder/);
+  for (const pos of entry.positions) {
+    const p = byPos(pos);
+    if (!p) continue;
+    const plate = playerCardHtml(p, { state: s, avatar }, { size: 'small', role: 'starter' }).match(
+      /<span class="pc-arch">([^<]*)<\/span>/,
+    )[1];
+    assert.equal(plate, t(`soccer.posCard.${pos}`), pos);
+    assert.ok(plate.length <= 10, `${pos}: ${plate}`);
+  }
+  const fb = football.mid.players[0];
+  assert.match(
+    playerCardHtml(fb, { state: football.mid, avatar }, { size: 'small', role: 'starter' }),
+    new RegExp(`<span class="pc-arch">${t(`football.pos.${fb.pos}`)}</span>`),
+    'football’s card keeps its full names',
+  );
+});

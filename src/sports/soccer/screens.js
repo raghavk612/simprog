@@ -266,7 +266,9 @@ export const screens = {
     setBest: setBestChart,
     rating: chartRating,
   },
-  player: { attrs: ATTRS, attr: attrNow, keyAttrs, figures, cardFigures: CARD_FIGURES },
+  /* `cardNames`: a player card's plate names his position in short words (<names>.posCard.<position>): "Central
+     midfielder" and its like do not fit the small card */
+  player: { attrs: ATTRS, attr: attrNow, keyAttrs, figures, cardFigures: CARD_FIGURES, cardNames: true },
   /* `lower`: the columns where less is better (goals let in, cards), never bold in Full stats for being the most */
   stats: {
     first: ['gp', 'min', 'avg'],

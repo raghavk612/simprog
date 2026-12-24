@@ -4507,5 +4507,15 @@ export default {
       record: 'G–E–P {{w}}–{{t}}–{{l}} · Química del equipo {{c}}%',
       reportRecord: 'Balance {{w}}–{{t}}–{{l}} (G–E–P)',
     },
+    posCard: {
+      GK: 'Portero',
+      CB: 'Central',
+      FB: 'Lateral',
+      DM: 'Pivote',
+      CM: 'Medio',
+      AM: 'Enganche',
+      W: 'Extremo',
+      ST: 'Delantero',
+    },
   },
 };

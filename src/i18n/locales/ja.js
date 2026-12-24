@@ -4439,5 +4439,15 @@ export default {
       record: '勝–分–敗 {{w}}–{{t}}–{{l}} · チームケミストリー {{c}}%',
       reportRecord: '成績 {{w}}–{{t}}–{{l}}（勝–分–敗）',
     },
+    posCard: {
+      GK: 'キーパー',
+      CB: 'DF',
+      FB: 'SB',
+      DM: 'ボランチ',
+      CM: 'MF',
+      AM: 'トップ下',
+      W: 'ウイング',
+      ST: 'FW',
+    },
   },
 };

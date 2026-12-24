@@ -17,7 +17,7 @@ import { tierOf, weekTrend } from '../../tiers.js';
 import { esc, html } from '../html.js';
 import { tierName, trendMark, trendWords } from './tier.js';
 import { otherSport } from '../../sports/screens.js';
-import { positionName, sportCardStatsHtml } from './sportProfile.js';
+import { positionName, cardPositionName, sportCardStatsHtml } from './sportProfile.js';
 
 const PORTRAIT_PX = { big: 144, small: 104, mini: 64 }; // the portrait's drawn size; card.css fits it to the card
 const STATS = ['ppg', 'rpg', 'apg'];
@@ -64,13 +64,14 @@ export function playerCardHtml(
     lit = false,
   },
 ) {
-  // another sport's card says his position in full where basketball's has an archetype, and its figures are the
-  // sport's own counted totals (views/sportProfile.js)
+  // another sport's card says his position where basketball's has an archetype (on the plate in the sport's card
+  // words, in full to a screen reader), and its figures are the sport's own counted totals (views/sportProfile.js)
   const sport = otherSport(state),
     r = E.ratings(p),
     id = esc(p.id),
     pos = tv(E.bio(p).position),
     arch = sport ? positionName(sport, p) : tv(r.archetype),
+    plate = sport ? cardPositionName(sport, p) : arch,
     last = lastName(p.name),
     first = nameWords(p.name).slice(0, -1).join(' '),
     captain = state?.captain === p.id,
@@ -117,7 +118,7 @@ export function playerCardHtml(
             }
             ${out ? `<span class="pc-warn" id="${warnId}">${WARN_ICON}<span>${esc(outWord(p))}</span></span>` : ''}
             <span class="pc-who"><span class="pc-first">${esc(first)}</span><b class="pc-tier">${esc(tierName(tier))}</b>${arrow}</span><b class="pc-last">${esc(last)}</b>
-            <span class="pc-arch">${esc(arch)}</span>
+            <span class="pc-arch">${esc(plate)}</span>
             <span class="pc-bars">
               <span class="pc-bar pc-energy"><i>${t('roster.energy')}</i><s style="--v:${share(p.energy)}"></s></span>
               <span class="pc-bar pc-morale"><i>${t('roster.morale')}</i><s style="--v:${share(p.morale)}"></s></span>

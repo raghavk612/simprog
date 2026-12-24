@@ -4524,5 +4524,15 @@ export default {
       record: 'V–N–P {{w}}–{{t}}–{{l}} · Intesa di squadra {{c}}%',
       reportRecord: 'Bilancio {{w}}–{{t}}–{{l}} (V–N–P)',
     },
+    posCard: {
+      GK: 'Portiere',
+      CB: 'Centrale',
+      FB: 'Terzino',
+      DM: 'Mediano',
+      CM: 'Mezzala',
+      AM: 'Rifinitore',
+      W: 'Ala',
+      ST: 'Punta',
+    },
   },
 };
