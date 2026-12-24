@@ -23,10 +23,15 @@ export const SPORT_ICONS = Object.freeze({
 });
 const name = s => t(s.labelKey);
 
-/** The footer's switch: "Sport · Basketball", opening the dialog. */
+// A controller's View button (two overlapping windows), shown on the switch while a controller is in use (.tt-pad).
+const VIEW_MARK =
+  '<svg viewBox="0 0 16 16" focusable="false"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5"/><path d="M13.5 5.5v7a1.5 1.5 0 0 1-1.5 1.5H5.5"/></svg>';
+
+/** The footer's switch: "Sport · Basketball", opening the dialog (a controller's View button opens it too). */
 export function sportSwitchHtml(current) {
   return html`
     <button type="button" id="sport-switch" class="tt-sportsw" data-action="sport-picker" aria-haspopup="dialog">
+      <span class="tt-sportsw-pad" aria-hidden="true">${VIEW_MARK}</span>
       <span class="tt-sportsw-k">${esc(t('sport.title'))}</span>
       <b class="tt-sportsw-v">${esc(t(`sport.name.${current}`))}</b>
     </button>`;

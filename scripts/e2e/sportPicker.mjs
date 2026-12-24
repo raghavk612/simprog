@@ -3,7 +3,8 @@
 // opens three cards, real buttons, the sport being played focused; the arrow keys walk them in the order they are laid
 // out and stop at the ends; focus is an outline, a contrasting fill and heavier type; Escape closes the dialog and
 // focus goes back to the switch. A sport not ready yet does nothing but say why. On a phone the switch and the cards
-// are a thumb's size, the cards stack, and a tap works.
+// are a thumb's size, the cards stack, and a tap works; on its side the switch keeps its corner while the title leaves.
+// A controller's View button opens the dialog (its d-pad keeps to the menu, as the arrow keys do).
 const DESKTOP = [1366, 768],
   PHONE = [390, 844],
   SIDEWAYS = [844, 390];
@@ -51,6 +52,27 @@ const pressCard = async (page, sport, finger = false) => {
   else await page.mouse.click(x, y);
 };
 const tag = page => page.evaluate(() => document.querySelector('#app .tt-sport')?.textContent.trim());
+// A controller in the standard mapping, held by the test (as scripts/e2e/title.mjs plugs one): window.__pad.press(name).
+function plugPad() {
+  const pad = {
+    buttons: Array.from({ length: 17 }, () => ({ pressed: false })),
+    axes: [0, 0, 0, 0],
+    mapping: 'standard',
+  };
+  const at = { a: 0, b: 1, view: 8, up: 12, down: 13, left: 14, right: 15 };
+  navigator.getGamepads = () => [pad];
+  window.__pad = {
+    press: (name, ms = 160) =>
+      new Promise(done => {
+        pad.buttons[at[name]].pressed = true;
+        setTimeout(() => {
+          pad.buttons[at[name]].pressed = false;
+          setTimeout(done, 120);
+        }, ms);
+      }),
+  };
+  window.dispatchEvent(new Event('gamepadconnected'));
+}
 
 export const scenarios = [
   {
@@ -241,6 +263,57 @@ export const scenarios = [
       );
       h.check(mid.seen < 0.95, `and fades with the title (${mid.seen.toFixed(2)})`);
       h.check(mid.note < rest.note - 4, `the footer’s note still slides out (${rest.note} → ${mid.note})`);
+    },
+  },
+  {
+    name: 'sportPicker: a controller’s View opens the dialog, the d-pad walks the cards, A presses and B closes',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'pre',
+    settings: { graphics: 'medium' },
+    run: async (page, h) => {
+      await page.evaluate(plugPad);
+      const pad = (name, ms) => page.evaluate(([n, t]) => window.__pad.press(n, t), [name, ms]);
+      const markShown = () =>
+        page.evaluate(
+          () => getComputedStyle(document.querySelector('#app .tt-sportsw-pad')).display !== 'none',
+        );
+      h.check(!(await markShown()), 'no View mark before the controller is used');
+      await pad('down');
+      h.check((await focusNow(page)) === 'new-season-form', 'the d-pad walks the menu as before');
+      h.check(await markShown(), 'the switch now shows the View button’s mark');
+      await pad('view');
+      h.check(
+        !!(await page.waitForSelector('#modal[open] .sp-card', { timeout: 4000 }).catch(() => null)),
+        'View opens the sport dialog',
+      );
+      h.check((await focusNow(page)) === 'basketball', 'with the sport being played focused');
+      await pad('down');
+      h.check((await focusNow(page)) === 'football', 'the d-pad walks the cards');
+      await pad('a');
+      const note = await page
+        .waitForFunction(() => document.querySelector('#modal .sp-note')?.textContent, null, {
+          timeout: 4000,
+        })
+        .then(r => r.jsonValue())
+        .catch(() => '');
+      h.check(
+        /football is coming in this build/i.test(note),
+        `A presses it and the dialog says why (${note})`,
+      );
+      await pad('view');
+      h.check(await dialogOpen(page), 'View over the open dialog does nothing');
+      await pad('b');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 4000 });
+      h.check(!(await dialogOpen(page)), 'B closes it');
+      h.check(
+        (await focusNow(page)) === 'new-season-form',
+        'and focus is back on the plate the controller was on',
+      );
+      await pad('a');
+      await page.waitForSelector('#app .tt-sheet:not([hidden])');
+      await pad('view');
+      h.check(!(await dialogOpen(page)), 'with the start form open View does nothing');
     },
   },
 ];

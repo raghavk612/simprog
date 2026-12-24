@@ -212,6 +212,8 @@ write templates over as many lines as you like. Put text from the save or the da
   `sport.compact.css`; the sports themselves are `src/sports/index.js`): "Sport · Basketball" leads the title's footer,
   outside the menu, so the plates and their arrow keys are untouched. It opens a dialog of three cards, real buttons
   (the arrow keys, Home and End move between them, 1 to 3 press one, Escape closes and focus goes back to the switch).
+  A controller's View button opens it too (`titlePad.js`; the d-pad keeps to the plates), and while a controller is in
+  use the switch shows that button's mark.
   A sport not ready yet stays focusable with "Coming in this build" beside it and says why when pressed. Picking a
   ready sport saves the open season under its own key, remembers the sport (`kangs-sport`), loads its data and save
   (`store.js switchSport`) and redraws the title, whose sport tag names it. `scripts/e2e/sportPicker.mjs` checks it.

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { allSports } from '../src/sports/index.js';
 import { sportSwitchHtml, sportPickerHtml, SPORT_ICONS } from '../src/ui/views/sportPicker.js';
+import { PAD, padHeld, padStep } from '../src/ui/views/title.js';
 
 const cards = markup => [...markup.matchAll(/<button[^>]*class="sp-card[^"]*"[^>]*>/g)].map(m => m[0]);
 const attr = (tag, name) => tag.match(new RegExp(`${name}="([^"]*)"`))?.[1] ?? null;
@@ -76,4 +77,41 @@ test('the title hooks the switch into its footer, outside the menu, and its tag 
   assert.doesNotMatch(menu, /sportSwitchHtml/, 'not inside .tt-menu');
   assert.match(landing, /<footer class="tt-foot">\$\{sportSwitchHtml\(/);
   assert.match(landing, /class="tt-sport"><span>\$\{tu\(sportById\(currentSport\(\)\)\.labelKey\)\}/);
+});
+
+// A controller reaches the switch by View (the standard mapping's button 8, Select or Back on older pads): its d-pad
+// keeps to the menu's plates, as the arrow keys do (scripts/e2e/title.mjs pins both).
+const pad = (pressed = []) => ({
+  buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: pressed.includes(i) })),
+});
+test('a controller’s View button is read from the standard mapping and presses once per press', () => {
+  assert.equal(PAD.view, 8);
+  assert.deepEqual(padHeld(pad([8])), ['view']);
+  assert.deepEqual(padHeld(pad([PAD.down, 8])), ['down', 'view']);
+  const first = padStep({}, ['view'], 0);
+  assert.deepEqual(first.fired, ['view']);
+  assert.deepEqual(padStep(first.state, ['view'], 5000).fired, [], 'held, it does not repeat');
+});
+
+test('View opens the sport dialog from the title with nothing over it; the d-pad and arrows keep to the menu', () => {
+  const src = fs.readFileSync(new URL('../src/ui/titlePad.js', import.meta.url), 'utf8');
+  const press = src.slice(src.indexOf('function press('), src.indexOf('\nfunction poll('));
+  assert.match(
+    press,
+    /if \(key === 'view'\) \{\s*if \(!box\) page\.querySelector\('#sport-switch'\)\?\.click\(\);\s*return;\s*\}/,
+    'View presses the switch when no dialog or start form is open',
+  );
+  assert.match(
+    src,
+    /querySelectorAll\('\.tt-menu button'\)/,
+    'the plates the d-pad walks are the menu’s only',
+  );
+});
+
+test('the switch shows the View button’s mark for a controller, hidden from screen readers', () => {
+  const m = sportSwitchHtml('basketball');
+  const mark = m.match(/<span class="tt-sportsw-pad"[^>]*>/)?.[0];
+  assert.ok(mark, 'the mark is there');
+  assert.equal(attr(mark, 'aria-hidden'), 'true');
+  assert.match(m, /<span class="tt-sportsw-pad"[^>]*><svg/, 'drawn, no words to translate');
 });

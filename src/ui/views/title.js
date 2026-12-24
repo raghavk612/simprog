@@ -116,7 +116,8 @@ export function nextStop(count, at, back) {
 
 /* ---- A controller (the Gamepad API's standard mapping) ---- */
 
-export const PAD = { a: 0, b: 1, up: 12, down: 13, left: 14, right: 15 };
+// Multi-sport hook: View (Select, Back) opens the sport dialog (titlePad.js), as the d-pad keeps to the menu's plates.
+export const PAD = { a: 0, b: 1, up: 12, down: 13, left: 14, right: 15, view: 8 };
 export const PAD_REPEAT = { delay: 420, every: 150 }; // ms: a held direction repeats after the delay
 const STICK = 0.55; // how far the left stick leans before it counts as a direction
 const DIRS = ['up', 'down', 'left', 'right'];

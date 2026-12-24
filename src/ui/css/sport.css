@@ -21,6 +21,22 @@
   color: var(--score);
   font-weight: 700;
 }
+/* the View button's mark: only while a controller is in use (titlePad.js puts .tt-pad on the title) */
+.tt-sportsw-pad {
+  display: none;
+  align-self: center;
+}
+.tt-pad .tt-sportsw-pad {
+  display: inline-flex;
+}
+.tt-sportsw-pad svg {
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
 .tt-sportsw:hover:not(:disabled) {
   filter: none;
   background: var(--tt-slab-lit);
