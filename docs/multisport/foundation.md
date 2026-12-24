@@ -52,7 +52,7 @@ The sport hands it a **spec** (football's is `SPEC` in `src/sports/football/seas
 | `createSeason(spec, data, name, difficulty, seed)` | the save: basketball's fields with basketball's starting values, the level's real games from the data file, four generated playoff rounds, the spec's roster and six prospects, the spec's `extras`, the goals |
 | `beginGame(s, spec)` | the week's kickoff, as `engine.js` `startMatch`: refusals, the break ends, the press room's cost, `nextMods`; returns `{ game, opp, home, kangs, rating, seed, playoff }` or `{ forfeit }` |
 | `settleGame(s, spec, game)` | a finished game (`game`: `{ us, them, tied?, won?, shootout?, played, pog?, extra }`): the result, W/L/T, the league's week, income, fans, players' games, points, totals, energy, GPA, injuries, morale, the captain, the log; then `engine.js` `closeWeek`. The higher score wins unless the sport says `won` (a level playoff game decided on penalty kicks: `won` with `shootout: { us, them }`, kept on the result); `tied` and `won` never come together |
-| `forfeitGame(s, spec, short)` | fewer than `minPlayers` may play: a loss by `forfeitScore`, no dice |
+| `forfeitGame(s, spec, short)` | fewer than `minPlayers` may play: a loss by `forfeitScore`, no dice; the result's `forfeit` record carries `need` (`minPlayers`) for its reason |
 | `shortRoster`, `nextOpponent`, `matchRating` | who may play; the next game's row and rating; the rating used on the field |
 | `bracket(s)`, `reportCard(s)` | `engine.js` `runBracket` with round ids and name keys; `seasonReport` with the ties (a draw is never the toughest loss, and the coach grade counts it as half a win) |
 | `validSeason(s, spec)` | the validator: `sport === spec.id`, every shared field in range, then the spec's parts |
@@ -136,6 +136,7 @@ page to the Journal's report card, and reloaded. The guards and hooks that exist
 | `ui/shell.js` `gymSeason` | the title's gym gets another sport's season without its live match | `s.match.home` is a boolean there, not a score |
 | `ui/screens/landing.js` | the start form and the title preview call the current sport's `createGame` | (basketball's is `engine.js` `createGame`, as before) |
 | `ui/actions.js` `runAction` | falls back to the current sport's `actions` | a sport's page needs buttons |
+| `narrative.js` `reasonText` | a forfeit's `need` is the record's own when it has one (basketball's has none: `MIN_PLAYERS`) | the results dialog and the Journal said a football team needs 5 to start |
 | `league.js` `leagueHistory` | a `tied` result (only another sport's) is a game in `t` for both schools and `null` in their games | the Standings' last-five strip and place arrows replay a season with draws; the strip still draws `null` as a loss until T5 |
 
 What the shared pages still get wrong with a football save (they draw, with basketball's meaning):

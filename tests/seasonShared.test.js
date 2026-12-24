@@ -8,6 +8,7 @@ import * as E from '../src/engine.js';
 import { YOU, leagueHistory } from '../src/league.js';
 import { seasonGoals } from '../src/goals.js';
 import en from '../src/i18n/locales/en.js';
+import { reasonText } from '../src/narrative.js';
 import * as S from '../src/sports/season.js';
 import { SPEC, createGame, validSave } from '../src/sports/football/season.js';
 
@@ -282,6 +283,19 @@ test('too few who may play: the game is forfeited without dice, a rest week that
   assert.equal(s.log[0].k, 'forfeit');
   assert.ok(validSave(s), 'a forfeit is a valid season');
   assert.equal(S.shortRoster(season(), SPEC), null);
+});
+
+test('a forfeit tells the sport’s minimum: the result carries it, and its reason reads it', () => {
+  const s = season('standard', 5);
+  for (const p of s.players.slice(SPEC.minPlayers - 3)) p.injury = 2;
+  const { forfeit } = S.beginGame(s, SPEC);
+  assert.equal(forfeit.forfeit.need, SPEC.minPlayers);
+  assert.equal(E.forfeitRoster(forfeit.forfeit), s.players.length, 'the roster count leaves `need` out');
+  assert.match(reasonText(forfeit), new RegExp(`Only ${SPEC.minPlayers - 3} of ${s.players.length} players`));
+  assert.match(reasonText(forfeit), new RegExp(`needs ${SPEC.minPlayers} to start`));
+  assert.ok(validSave(s));
+  const { need, ...older } = forfeit.forfeit; // a record without it: basketball's five, as before
+  assert.match(reasonText({ ...forfeit, forfeit: older }), new RegExp(`needs ${E.MIN_PLAYERS} to start`));
 });
 
 test('the bracket is basketball’s, with each round’s id and name; the report card adds the ties', () => {

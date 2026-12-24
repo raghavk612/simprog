@@ -49,7 +49,8 @@ The controller re-applies on merge if the locale files conflict.
   rating less film study and the one-game edges). `home` is true only in the Kangs' own stadium; `kangs` is their engine
   side. The Kangs' players keep their save ids (integers) in `m.teams[kangs].players`; the opponent's are strings.
 - `match.start(s)` returns nothing. On a forfeit (fewer than eleven may play) it returns the forfeit's result, leaves
-  `s.match` null and sets `s.lastGame = { week, opp, forfeit: { eligible, gpa, injured, tired }, won: false }`.
+  `s.match` null and sets `s.lastGame = { week, opp, forfeit: { eligible, gpa, injured, tired, need }, won: false }`
+  (`need`: the sport's minimum, eleven).
   It throws basketball's own messages (`en.errors` translates them): the season is over, a game is on, the inbox waits.
 - `match.finish(s)` throws unless `isOver(s.match.m)`. It returns
   `s.lastGame = { week, opp, home, kangs, won, score: { us, them }, overtime, final, drives, wp, pog, budget }`:

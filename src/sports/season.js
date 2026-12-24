@@ -412,7 +412,13 @@ export function forfeitGame(s, spec, short) {
       home: us,
       away: them,
       won: false,
-      forfeit: { eligible: short.eligible, gpa: short.gpa, injured: short.injured, tired: short.tired },
+      forfeit: {
+        eligible: short.eligible,
+        gpa: short.gpa,
+        injured: short.injured,
+        tired: short.tired,
+        need: short.need, // the sport's minimum, for the reason's words (narrative.js reasonText)
+      },
       box: {},
       line: {},
       events: [],
@@ -566,8 +572,9 @@ const resultOk = (r, spec) =>
     r.forfeit,
     f =>
       obj(f) &&
-      Object.keys(f).every(k => ['eligible', 'gpa', 'injured', 'tired'].includes(k)) &&
-      ['eligible', 'gpa', 'injured', 'tired'].every(k => int(f[k], 0, spec.rosterMax)),
+      Object.keys(f).every(k => ['eligible', 'gpa', 'injured', 'tired', 'need'].includes(k)) &&
+      ['eligible', 'gpa', 'injured', 'tired'].every(k => int(f[k], 0, spec.rosterMax)) &&
+      opt(f.need, n => int(n, 1, spec.rosterMax)),
   ) &&
   (r.forfeit !== undefined || spec.validResult(r));
 /* The coaching fields the shared pages write (engine.js, events.js, press.js), each optional. */
