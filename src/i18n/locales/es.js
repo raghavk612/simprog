@@ -4828,7 +4828,7 @@ export default {
       cleanSheets: 'Porterías a cero',
     },
     prep: {
-      note: 'Los ejercicios de fútbol no están en esta versión: una sesión planificada se realiza tal cual, con los efectos que se muestran.',
+      note: 'En fútbol una sesión no tiene minijuego: se realiza según lo previsto, con los efectos de su tarjeta.',
       shooting: {
         name: 'Jugadas de ataque',
         desc: 'Ensaya las jugadas que acaban en tiro. Mejora la habilidad pero cuesta energía.',
@@ -4859,6 +4859,7 @@ export default {
       xg: 'Goles esperados',
       corners: 'Saques de esquina',
       fouls: 'Faltas',
+      kicks: 'Pen. {{us}}–{{them}}',
     },
     hidden: {
       noSkills:
@@ -4867,7 +4868,33 @@ export default {
         'El muro de camisetas es de baloncesto, así que el fútbol no tiene tienda de equipaciones en esta versión. El capitán se nombra desde el perfil de un jugador.',
     },
     help: {
-      note: 'Esta guía describe el juego de baloncesto. En fútbol, el Día de partido explica sus propias decisiones a medida que las tomas.',
+      figures: 'Cifras',
+      goalDraw:
+        'Un partido de liga que acaba igualado es un empate: da un punto en la tabla, pero no cuenta entre las victorias que te clasifican.',
+      weekNote:
+        'Pon una sesión en cada día de la semana y luego empieza la semana. Cada tarjeta muestra lo que hace su sesión, y cada una se usa una vez por semana. Entrenar mejora la habilidad pero gasta energía, Recuperación la devuelve y Sala de estudio protege las notas.',
+      weekCosts:
+        'Los partidos también cuestan fichas: {{upkeep}} por el asistente y {{travel}} por cada viaje. Pruebas, cuerpo técnico, mejoras y equipamiento están en la Tienda en todo momento.',
+      squadLead: 'Salen de inicio los mejores que pueden jugar en cada puesto de tu formación.',
+      squadNeed: 'deben poder jugar',
+      squadPick:
+        '«{{button}}», en la Plantilla, vuelve a elegir el once tras una lesión o una semana de entrenamiento. La formación la eliges tú, en el Día de partido.',
+      squadForfeit:
+        'Si pueden jugar menos de {{need}} jugadores, el partido se pierde por incomparecencia: una derrota, registrada 0–{{goals}}. El control de notas en Resumen y Preparación te avisa con semanas de antelación; Sala de estudio y Recuperación devuelven jugadores.',
+      matchLead: 'Prepara el plan, saca de centro y dirige desde la banda.',
+      matchMinutes: 'minutos por partido',
+      matchGolden: 'minutos de gol de oro en una eliminatoria igualada',
+      matchSubs:
+        'Para hacer un cambio, abre Banquillo, pulsa a un jugador del campo y después al que entra. Se hace en la siguiente interrupción.',
+      matchCards:
+        'La tarjeta amarilla es una amonestación. Una segunda amarilla, o una roja, expulsa al jugador, y su equipo sigue sin él.',
+      figuresLead: 'Qué significan los números y las abreviaturas.',
+      figuresScale: 'El OVR, la valoración del equipo y cada atributo van de 1 a 99.',
+      dataLead: 'El calendario es real. Los jugadores son inventados y tu temporada es una simulación.',
+      matchPlan:
+        'La formación, la presión, la línea defensiva, el ritmo y la amplitud se pueden cambiar en cualquier momento del partido.',
+      matchLevel:
+        'Un partido de liga que acaba igualado es un empate. Una eliminatoria sigue: prórroga con gol de oro y después tanda de penaltis.',
     },
     table: {
       draw: 'Empate',
@@ -4890,6 +4917,15 @@ export default {
       AM: 'Enganche',
       W: 'Extremo',
       ST: 'Delantero',
+    },
+    gear: {
+      courtshoes: 'Botas para césped firme',
+      speedshoes: 'Botas ligeras',
+      shootingsleeve: 'Guantes con agarre',
+    },
+    data: {
+      noRoster:
+        'KingCo Athletics no ha publicado la plantilla de este equipo, así que todos los jugadores de tu temporada son inventados.',
     },
   },
 };

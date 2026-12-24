@@ -9,6 +9,7 @@ import { TACTICS } from './tactics.js';
 import { ATTRS, ROLE_WEIGHTS, rated } from './players.js';
 import { SPEC, depthChart, kangsTeam, planOf } from './season.js';
 import { art } from './art.js';
+import { controls, help } from './help.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const round1 = n => Math.round(n * 10) / 10;
@@ -284,6 +285,9 @@ export const screens = {
   /* Pages basketball has and soccer does not, each with the reason it gives (<names>.hidden.<reason>). */
   hidden: { skills: 'noSkills', locker: 'noJerseys' },
   lessons: false,
+  /* Help in soccer's words (./help.js) in place of the handbook's basketball topics, and the keys Settings lists. */
+  help,
+  controls,
   /* The league table counts points, three for a win and one for a draw, and so a record reads W–D–L (the table's
      and the record's words are <names>.table.<word>). */
   table: { points: { win: 3, draw: 1 } },

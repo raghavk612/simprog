@@ -4892,7 +4892,7 @@ export default {
       cleanSheets: 'Matchs sans but encaissé',
     },
     prep: {
-      note: 'Les exercices de football ne sont pas dans cette version : une séance prévue se déroule telle quelle, avec les effets affichés.',
+      note: 'En football, une séance n’a pas de mini-jeu : elle se déroule comme prévu, avec les effets de sa carte.',
       shooting: {
         name: 'Circuits offensifs',
         desc: 'Répète les mouvements qui finissent par un tir. Développe la compétence mais coûte de l’énergie.',
@@ -4923,6 +4923,7 @@ export default {
       xg: 'Buts attendus',
       corners: 'Corners',
       fouls: 'Fautes',
+      kicks: 'TAB {{us}}–{{them}}',
     },
     hidden: {
       noSkills:
@@ -4931,7 +4932,33 @@ export default {
         'Le mur des maillots est celui du basket : le football n’a pas de boutique de tenues dans cette version. Le capitaine se nomme depuis le profil d’un joueur.',
     },
     help: {
-      note: 'Ce guide décrit le jeu de basket. En football, le Jour de match explique ses propres choix au moment où tu les fais.',
+      figures: 'Chiffres',
+      goalDraw:
+        'Un match de championnat à égalité est un nul : un point au classement, mais pas une des victoires qui qualifient.',
+      weekNote:
+        'Place une séance chaque jour de la semaine, puis lance la semaine. Chaque carte montre l’effet de sa séance, utilisable une fois par semaine. L’entraînement développe le talent mais coûte de l’énergie, Récupération en rend et Salle d’étude protège les notes.',
+      weekCosts:
+        'Les matchs coûtent aussi des jetons : {{upkeep}} pour l’adjoint et {{travel}} par déplacement. Essais, staff, améliorations et équipement sont à la Boutique à tout moment.',
+      squadLead: 'Les meilleurs joueurs disponibles à chaque place de ton système de jeu débutent.',
+      squadNeed: 'doivent pouvoir jouer',
+      squadPick:
+        '« {{button}} », dans l’Effectif, refait le onze après une blessure ou une semaine d’entraînement. Le système de jeu, c’est toi qui le choisis, le Jour de match.',
+      squadForfeit:
+        'Si moins de {{need}} joueurs peuvent jouer, le match est perdu par forfait : une défaite, enregistrée 0–{{goals}}. Le suivi des notes, dans Aperçu et Préparation, prévient des semaines à l’avance ; Salle d’étude et Récupération ramènent des joueurs.',
+      matchLead: 'Fais ton plan, donne le coup d’envoi, puis dirige depuis la touche.',
+      matchMinutes: 'minutes par match',
+      matchGolden: 'minutes de but en or si un match éliminatoire est à égalité',
+      matchSubs:
+        'Pour un remplacement, ouvre Banc, choisis un joueur sur le terrain, puis celui qui entre. Il se fait au prochain arrêt de jeu.',
+      matchCards:
+        'Un carton jaune est un avertissement. Un deuxième jaune, ou un rouge, exclut le joueur, et son équipe continue sans lui.',
+      figuresLead: 'Ce que veulent dire les chiffres et les abréviations.',
+      figuresScale: 'L’OVR, la note de l’équipe et chaque attribut vont de 1 à 99.',
+      dataLead: 'Le calendrier est réel. Les joueurs sont inventés et ta saison est une simulation.',
+      matchPlan:
+        'Le système de jeu, le pressing, la ligne défensive, le rythme et la largeur peuvent changer à tout moment du match.',
+      matchLevel:
+        'Un match de championnat à égalité est un nul. Un match éliminatoire continue : prolongation au but en or, puis tirs au but.',
     },
     table: {
       draw: 'Match nul',
@@ -4954,6 +4981,15 @@ export default {
       AM: 'Meneur',
       W: 'Ailier',
       ST: 'Attaquant',
+    },
+    gear: {
+      courtshoes: 'Crampons terrain sec',
+      speedshoes: 'Crampons légers',
+      shootingsleeve: 'Gants antidérapants',
+    },
+    data: {
+      noRoster:
+        'KingCo Athletics n’a pas publié l’effectif de cette équipe : tous les joueurs de ta saison sont donc inventés.',
     },
   },
 };

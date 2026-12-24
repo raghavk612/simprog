@@ -23,6 +23,7 @@ import {
 import { SOUND_KEYS, preview } from './audio.js';
 import { ACTIONS, DEFAULT_KEYS, loadKeys, saveKeys, keyLabel, findConflict } from './keys.js';
 import { announce } from './a11y.js';
+import { currentSport, sportById } from './sports/index.js';
 import { segmentedHtml, tabsHtml, tabStep } from './ui/views/picker.js';
 const esc = s =>
   String(s ?? '').replace(
@@ -67,11 +68,14 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
   const tabs = () => [...(isTouchOnly() ? [] : ['controls']), 'sound', 'accessibility', 'language', 'game'];
 
   function controlsPanel() {
-    const rows = ACTIONS.map(a => {
-      const name = t(`settings.controls.actions.${a}`),
-        on = listening === a;
-      return `<div class="srow"><div class="stext"><span class="slabel">${esc(name)}</span></div><button type="button" class="keycap${on ? ' listening' : ''}" data-s-bind="${a}" data-fk="bind:${a}" aria-label="${esc(t('settings.controls.rebind', { action: name, key: keyLabel(keys[a]) }))}">${on ? esc(t('settings.controls.pressKey')) : esc(keyLabel(keys[a]))}</button></div>`;
-    }).join('');
+    const own = sportById(currentSport()).controls, // the actions another sport's match answers; basketball's are all
+      rows = (own ? ACTIONS.filter(a => own.includes(a)) : ACTIONS)
+        .map(a => {
+          const name = t(`settings.controls.actions.${a}`),
+            on = listening === a;
+          return `<div class="srow"><div class="stext"><span class="slabel">${esc(name)}</span></div><button type="button" class="keycap${on ? ' listening' : ''}" data-s-bind="${a}" data-fk="bind:${a}" aria-label="${esc(t('settings.controls.rebind', { action: name, key: keyLabel(keys[a]) }))}">${on ? esc(t('settings.controls.pressKey')) : esc(keyLabel(keys[a]))}</button></div>`;
+        })
+        .join('');
     return (
       section(
         t('settings.tabs.controls'),
