@@ -3355,7 +3355,7 @@ export default {
       toFinal: 'Fino alla fine',
       finalAsk: 'Simulare fino al fischio finale? Da qui decide tutto lo staff.',
       finalYes: 'Simula fino alla fine',
-      timeout: 'Timeout · {{n}} rimasti',
+      timeout: 'Timeout · {{n}}',
       timeoutNone: 'Nessun timeout rimasto.',
       timeoutStopped: 'Il cronometro è fermo.',
       calls: {
@@ -3504,6 +3504,10 @@ export default {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
         simmed: '{{n}} azioni simulate.',
         chose: 'La tua scelta: {{choice}}.',
+      },
+      tab: {
+        feed: 'Azioni',
+        box: 'Statistiche',
       },
     },
   },

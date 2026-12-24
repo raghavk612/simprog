@@ -3432,6 +3432,10 @@ export default {
         simmed: '{{n}} प्ले सिमुलेट किए गए।',
         chose: 'आपका फ़ैसला: {{choice}}।',
       },
+      tab: {
+        feed: 'प्ले-दर-प्ले',
+        box: 'आँकड़े',
+      },
     },
   },
   field2d: {

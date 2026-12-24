@@ -3265,6 +3265,10 @@ export default {
         simmed: 'Simmed {{n}} plays.',
         chose: 'Your call: {{choice}}.',
       },
+      tab: {
+        feed: 'Play-by-play',
+        box: 'Box score',
+      },
     },
   },
   field2d: {

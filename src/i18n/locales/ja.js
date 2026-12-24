@@ -3272,7 +3272,7 @@ export default {
       toFinal: '試合終了まで',
       finalAsk: '試合終了まで一気に進めますか？ここからはスタッフがすべて判断します。',
       finalYes: '終了まで進める',
-      timeout: 'タイムアウト · 残り{{n}}回',
+      timeout: 'タイムアウト · 残り{{n}}',
       timeoutNone: 'タイムアウトは残っていません。',
       timeoutStopped: '時計は止まっています。',
       calls: {
@@ -3418,6 +3418,10 @@ export default {
         score: '{{home}} {{hs}}、{{away}} {{as}}。',
         simmed: '{{n}}プレーをシミュレートしました。',
         chose: 'あなたの判断：{{choice}}。',
+      },
+      tab: {
+        feed: 'プレー経過',
+        box: 'スタッツ',
       },
     },
   },

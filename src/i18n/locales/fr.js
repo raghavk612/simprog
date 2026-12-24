@@ -3399,7 +3399,7 @@ export default {
       toFinal: 'Jusqu’à la fin',
       finalAsk: 'Simuler jusqu’au coup de sifflet final ? Le staff décide de tout à partir d’ici.',
       finalYes: 'Simuler jusqu’à la fin',
-      timeout: 'Temps mort · {{n}} restants',
+      timeout: 'Temps mort · {{n}}',
       timeoutNone: 'Plus de temps mort.',
       timeoutStopped: 'Le chrono est arrêté.',
       calls: {
@@ -3548,6 +3548,10 @@ export default {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
         simmed: '{{n}} actions simulées.',
         chose: 'Votre choix : {{choice}}.',
+      },
+      tab: {
+        feed: 'Actions',
+        box: 'Statistiques',
       },
     },
   },

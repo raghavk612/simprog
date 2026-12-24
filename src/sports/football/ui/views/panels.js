@@ -7,9 +7,9 @@ import { periodName } from '../model.js';
 
 export const TABS = ['feed', 'why', 'box'];
 const TAB_LABEL = {
-  feed: c => c.t('game.playByPlay'),
+  feed: c => ui(c, 'tab.feed'),
   why: c => ui(c, 'why.title'),
-  box: c => c.t('game.boxScore'),
+  box: c => ui(c, 'tab.box'),
 };
 const SIDES = ['home', 'away'];
 const LEADER_GROUPS = ['passing', 'rushing', 'receiving', 'defense'];

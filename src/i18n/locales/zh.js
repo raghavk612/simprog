@@ -3262,6 +3262,10 @@ export default {
         simmed: '已模拟{{n}}档。',
         chose: '你的决定：{{choice}}。',
       },
+      tab: {
+        feed: '比赛进程',
+        box: '数据统计',
+      },
     },
   },
   field2d: {

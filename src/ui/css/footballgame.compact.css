@@ -93,12 +93,14 @@
 :root[data-mode='compact'] .fbp-plan {
   padding: 12px;
 }
+/* the crest carries the team's letters, as on the bug: the score's row has no room for its full name too */
 :root[data-mode='compact'] .fbr-team {
+  justify-content: space-between;
   gap: 8px;
-  padding: 8px 9px;
+  padding: 8px 12px;
 }
 :root[data-mode='compact'] .fbr-team b {
-  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+  display: none;
 }
 :root[data-mode='compact'] .fbr-team strong {
   font-size: calc(32px * var(--ts, 1) * var(--ls, 1));
