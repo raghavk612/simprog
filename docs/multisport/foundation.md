@@ -193,6 +193,6 @@ positions, roster shape, stats, practice sessions, awards and the pages it has n
 - **A past game**: the Journal opens football's own result (`ui/views/sportResult.js`). The press room and the inbox
   after a game are the live game page's to open.
 - **Journal's report card**: the season layer's report (ties counted) with football's awards.
-- **The press room** after a football game still asks basketball's questions: `press.js` `context` reads
-  basketball's box (`r.line`), so "Players looked tired late" is asked after every football game (no player has
-  `minutes`), no scorer question is, and a win always gets "You held them to N" (under 50).
+- **The press room**: football's own questions about its own game (`src/sports/football/press.js`, run by
+  `src/sports/press.js`; `src/press.js` hands it a football save), never basketball's tired legs or points allowed.
+  What it asks is in `docs/multisport/screens.md`, "The press room".
