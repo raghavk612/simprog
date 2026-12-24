@@ -100,28 +100,32 @@ export function statsTableHtml(s, entry, ctx) {
 
 // ---- The season leaders (the Standings page) ----
 
-/** The leaders as the Standings page's cards: { cards: [{ stat, label, value, player }] }, `player` null while nobody
-    has that figure. */
+/** The leaders as the Standings page's cards: { cards: [{ stat, label, value, text, player }], played }, `player`
+    null while nobody has that figure; `text` is the figure as the sport writes it where it is not simply the number
+    (soccer's average rating, to one decimal), else null. `played`: a game has been played, so a figure nobody has is
+    one nobody has earned yet (soccer's clean sheets), not one still to come. */
 export function sportLeadersModel(s, entry) {
   return {
+    played: s.results.length > 0,
     cards: entry.stats.leaders(s).map(l => ({
       stat: l.stat,
       label: t(nameKey(entry, 'leader', l.stat)),
       value: l.value,
+      text: l.text ?? null,
       player: l.id === null ? null : (s.players.find(p => p.id === l.id) ?? null),
     })),
   };
 }
-function leaderHtml(card, ctx) {
+function leaderHtml(card, ctx, played) {
   if (!card.player)
     return html`
       <li>
         <div class="ld-card ld-none">
-          <span class="ld-id"><span class="ld-stat">${esc(card.label)}</span><span class="ld-wait">${t('leaders.none')}</span></span>
+          <span class="ld-id"><span class="ld-stat">${esc(card.label)}</span><span class="ld-wait">${t(played ? 'sportScreens.leaderNoneYet' : 'leaders.none')}</span></span>
           <b class="ld-val" aria-hidden="true">${NONE}</b>
         </div>
       </li>`;
-  const value = formatNumber(card.value);
+  const value = esc(card.text ?? formatNumber(card.value));
   return html`
     <li>
       <button class="ld-card" data-action="player" data-id="${esc(card.player.id)}" data-stat="${esc(card.stat)}">
@@ -139,7 +143,7 @@ export function sportLeadersHtml(model, ctx) {
     <section class="ld" aria-labelledby="ld-h">
       <h2 id="ld-h" class="lg-h">${t('leaders.title', { team: esc(ctx.team) })}</h2>
       <ul class="ld-list">
-        ${model.cards.map(c => leaderHtml(c, ctx)).join('')}
+        ${model.cards.map(c => leaderHtml(c, ctx, model.played)).join('')}
       </ul>
       <p class="lg-note">${t('sportScreens.leadersNote')}</p>
     </section>`;

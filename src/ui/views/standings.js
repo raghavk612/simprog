@@ -13,7 +13,7 @@ import { t, counted, formatNumber, localeTag } from '../../i18n/index.js';
 import { standingsRows, pctText } from '../lists.js';
 import { esc, html } from '../html.js';
 import { crestHtml } from './crest.js';
-import { otherSport } from '../../sports/screens.js';
+import { otherSport, pointsTable, tableKey } from '../../sports/screens.js';
 
 export const FORM_GAMES = 5; // the form strip: a school's last five games
 export const LEADER_STATS = ['ppg', 'rpg', 'apg', 'bpg', 'spg']; // one card each, in this order
@@ -39,17 +39,31 @@ function recordsOf(s) {
 //   before  the schools in last week's order, or null: before the second game there is no table to have moved from.
 //   forfeits  how many of the Kangs' losses were forfeits (the table's note says so)
 //   key     changes when the table does (the season and the games played), for what plays once per change.
+//   points  for another sport's table that counts points (src/sports/screens.js pointsTable: soccer's W, D, L and
+//           Pts in place of W, L, Pct and GB), the locale keys of its own words: { d, dFull, pts, ptsFull, draw,
+//           note }; else null. Its rows are ranked by points and carry `t` and `pts`.
 export function leagueModel(s) {
   const history = leagueHistory(s),
     results = s.results ?? [],
-    rows = standingsRows(recordsOf(s)),
-    lastWeek = history?.before && results.length > 1 ? standingsRows(history.before) : null,
+    table = pointsTable(s),
+    entry = otherSport(s),
+    ranked = records => standingsRows(records, undefined, table?.points),
+    rows = ranked(recordsOf(s)),
+    lastWeek = history?.before && results.length > 1 ? ranked(history.before) : null,
     placeWas = new Map((lastWeek ?? []).map(r => [r.name, r.rank])),
     // a drawn game (only another sport's result is ever `tied`) is null in the strip: a tie's own dot, never a loss's
     own = results.map(r => (r.tied ? null : !!r.won));
   return {
     key: `${s.seed0 ?? ''}:${s.level ?? ''}:${results.length}`,
-    ties: !!otherSport(s), // another sport's table is W-L-T: it has the ties' column, drawn games or none
+    ties: !!entry && !table, // another sport's table is W-L-T: it has the ties' column, drawn games or none
+    points: table
+      ? Object.fromEntries(
+          ['col.d', 'col.dFull', 'col.pts', 'col.ptsFull', 'draw', 'note'].map(word => [
+            word.replace('col.', ''),
+            tableKey(entry, word),
+          ]),
+        )
+      : null,
 
     before: lastWeek ? lastWeek.map(r => r.name) : null,
     forfeits: results.filter(r => r.forfeit).length,
@@ -120,11 +134,12 @@ function moveHtml(move) {
 }
 // The last five games as dots, oldest first: the column's letter in each (W or L), the word for a screen reader. A
 // strip short of five starts with empty places, so every strip ends at the same edge; no dots where no game is known.
-function formHtml(form) {
+function formHtml(form, points) {
   if (!form?.length)
     return `<span aria-hidden="true">${NO_VALUE}</span><span class="sr-only">${t('standings.noForm')}</span>`;
   const empty = '<span class="lg-dot" aria-hidden="true"></span>'.repeat(FORM_GAMES - form.length),
-    tie = `<span class="lg-dot t"><span aria-hidden="true">${t('sportScreens.col.t')}</span><span class="sr-only">${t('sportScreens.tie')}</span></span>`,
+    // a level game in the table's own words: a points table's draw ("D", "Draw"), else a tie
+    tie = `<span class="lg-dot t"><span aria-hidden="true">${t(points?.d ?? 'sportScreens.col.t')}</span><span class="sr-only">${t(points?.draw ?? 'sportScreens.tie')}</span></span>`,
     dot = won =>
       won === null
         ? tie
@@ -135,18 +150,27 @@ function formHtml(form) {
 const tiesCell = r => `<td role="cell" class="lg-num">${formatNumber(r.t ?? 0)}</td>`;
 const tiesHead = () =>
   `<th role="columnheader" scope="col" class="lg-num" title="${esc(t('sportScreens.col.tFull'))}"><span aria-hidden="true">${t('sportScreens.col.t')}</span><span class="sr-only">${t('sportScreens.col.tFull')}</span></th>`;
+// A points table's figures and their headers: won, drawn, lost and the points (leagueModel's `points`).
+const num = n => `<td role="cell" class="lg-num">${formatNumber(n)}</td>`;
+const pointsCells = r => `${num(r.w)}${num(r.t)}${num(r.l)}${num(r.pts)}`;
+const ownHead = (points, k) =>
+  `<th role="columnheader" scope="col" class="lg-num" title="${esc(t(points[`${k}Full`]))}"><span aria-hidden="true">${t(points[k])}</span><span class="sr-only">${t(points[`${k}Full`])}</span></th>`;
+const pointsHeads = points =>
+  `${colHead('w', 'lg-num')}${ownHead(points, 'd')}${colHead('l', 'lg-num')}${ownHead(points, 'pts')}`;
+const recordCells = (r, ctx) => html`
+    <td role="cell" class="lg-num">${formatNumber(r.w)}</td>
+    <td role="cell" class="lg-num">${formatNumber(r.l)}</td>
+    ${ctx.ties ? tiesCell(r) : ''}
+    <td role="cell" class="lg-num">${pctText(r.pct)}</td>
+    <td role="cell" class="lg-num">${r.gb ? formatNumber(r.gb) : NO_VALUE}</td>`;
 const rowHtml = (r, ctx) => html`
   <tr role="row" class="lg-row${r.you ? ' you' : ''}" data-team="${esc(r.name)}">
     <td role="cell" class="lg-rank"><b>${formatNumber(r.rank)}</b>${moveHtml(r.move)}</td>
     <th role="rowheader" scope="row" class="lg-team">
       ${rowCrest(r, ctx)}<span class="lg-name">${r.you ? t('journal.you', { team: esc(t('game.kangs')) }) : esc(r.name)}</span>
     </th>
-    <td role="cell" class="lg-num">${formatNumber(r.w)}</td>
-    <td role="cell" class="lg-num">${formatNumber(r.l)}</td>
-    ${ctx.ties ? tiesCell(r) : ''}
-    <td role="cell" class="lg-num">${pctText(r.pct)}</td>
-    <td role="cell" class="lg-num">${r.gb ? formatNumber(r.gb) : NO_VALUE}</td>
-    <td role="cell" class="lg-form">${formHtml(r.form)}</td>
+    ${ctx.points ? pointsCells(r) : recordCells(r, ctx)}
+    <td role="cell" class="lg-form">${formHtml(r.form, ctx.points)}</td>
   </tr>`;
 
 // The League table. `model` is leagueModel's; ctx.kangsLogo is the Kangs' mark. A real table, laid out as a grid
@@ -156,18 +180,18 @@ export function leagueTableHtml(model, ctx) {
   return html`
     <section class="lg" aria-labelledby="lg-h">
       <h2 id="lg-h" class="lg-h">${t('journal.table')}</h2>
-      <p class="lg-note">${t('journal.tableNote')}</p>
+      <p class="lg-note">${t('journal.tableNote')}${model.points ? ` ${t(model.points.note)}` : ''}</p>
       <table role="table" class="lg-table${model.ties ? ' lg-ties' : ''}" aria-labelledby="lg-h">
         <thead role="rowgroup">
           <tr role="row" class="lg-head">
             ${colHead('rank', 'lg-rank')}
             <th role="columnheader" scope="col" class="lg-team">${t('journal.col.team')}</th>
-            ${['w', 'l'].map(k => colHead(k, 'lg-num')).join('')}${model.ties ? tiesHead() : ''}${['pct', 'gb'].map(k => colHead(k, 'lg-num')).join('')}
+            ${model.points ? pointsHeads(model.points) : `${['w', 'l'].map(k => colHead(k, 'lg-num')).join('')}${model.ties ? tiesHead() : ''}${['pct', 'gb'].map(k => colHead(k, 'lg-num')).join('')}`}
             ${colHead('form', 'lg-form')}
           </tr>
         </thead>
         <tbody role="rowgroup">
-          ${model.rows.map(r => rowHtml(r, { ...ctx, ties: model.ties })).join('')}
+          ${model.rows.map(r => rowHtml(r, { ...ctx, ties: model.ties, points: model.points })).join('')}
         </tbody>
       </table>
       ${model.forfeits ? `<p class="lg-note">${counted('standings.forfeits', model.forfeits, { n: formatNumber(model.forfeits) })}</p>` : ''}

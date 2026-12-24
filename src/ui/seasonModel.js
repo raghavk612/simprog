@@ -5,7 +5,15 @@
 import * as E from '../engine.js';
 import { standingsRows } from './lists.js';
 import { standingsRank } from '../recap.js';
-import { otherSport, opponentRating, sessionWords } from '../sports/screens.js';
+import {
+  otherSport,
+  opponentRating,
+  sessionWords,
+  pointsTable,
+  tableKey,
+  levelWords,
+  rowRecord,
+} from '../sports/screens.js';
 import { seasonTrack } from './scorebug.js';
 import { PREP } from '../prepPlan.js';
 
@@ -28,7 +36,8 @@ export function tileState({ result = null, isNext = false, over = false, runStat
 
 // The season as tiles, and where the run starts: { runAt, tiles }. A tile is { index, n ("01"), state, run, round
 // (its place in the run, else null), opponent, home, date, time, score ({ for, against }, the Kangs' first, or null),
-// forfeit }, and `replay: false` where the game's result has no replay (another sport's). `runAt` is the engine's cut
+// forfeit }, `replay: false` where the game's result has no replay (another sport's) and `level` on a drawn game.
+// `runAt` is the engine's cut
 // (E.seasonPlan), so the divider moves with the schedule's length.
 export function gameTiles(s) {
   const { cut } = E.seasonPlan(s),
@@ -57,6 +66,9 @@ export function gameTiles(s) {
       forfeit: !!r?.forfeit,
       // another sport's past game opens as its result, which has no replay (views/sportResult.js)
       ...(sport && { replay: false }),
+      // a level game (only another sport's result is ever `tied`) is no loss: its letter and word, as locale keys
+      // (the tile's state stays 'lost' for its shape; views/gameTile.js writes the draw)
+      ...(r?.tied && { level: levelWords(sport) }),
     };
   });
   return { runAt: cut, tiles };
@@ -158,6 +170,7 @@ export function trailRows(s) {
       score: tile.score,
       forfeit: tile.forfeit,
       ...(tile.replay === false && { replay: false }),
+      ...(r && tile.level && { level: tile.level }),
       result: r ?? null,
       // a session another sport names in its own words carries that name's key (src/sports/screens.js sessionWords)
       sessions: countSessions(sessions).map(x => {
@@ -217,7 +230,8 @@ export function railModel(s, v) {
       home: !!g.home,
       date: g.date,
       time: g.time || '',
-      record: rec ? { w: rec.w, l: rec.l } : null,
+      // (another sport's counts its ties: `all` is the record in the order that sport writes one)
+      record: rec ? { w: rec.w, l: rec.l, ...(otherSport(s) && { all: rowRecord(s, rec) }) } : null,
       style: s.scouted ? E.opponent(s).style : null,
       // another sport has no playing styles: its card says the rating the opponent plays at instead
       ...(otherSport(s) && { rating: opponentRating(s) }),
@@ -236,14 +250,29 @@ export function railModel(s, v) {
           date: r.date,
           ...(r.forfeit ? { forfeit: true } : {}),
           ...(otherSport(s) && { replay: false }),
+          // a level game (only another sport's result is ever `tied`): its letter and word, as a tile's
+          ...(r.tied && { level: levelWords(otherSport(s)) }),
         }
       : null;
   let top = null;
   if (v !== 'standings' && s.standings) {
-    const rows = standingsRows(s.standings).slice(0, TOP);
+    // another sport's table that counts points is ranked by them, and its rows show them (`pts`, named by `ptsLabel`
+    // for a screen reader and `ptsUnit` on screen)
+    const table = pointsTable(s),
+      rows = standingsRows(s.standings, undefined, table?.points).slice(0, TOP);
     top = {
       // the place, the name and the winning percentage: never the Kangs' record, which Home's Season line shows
-      rows: rows.map(x => ({ rank: x.rank, name: x.name, you: x.you, pct: x.pct })),
+      rows: rows.map(x => ({
+        rank: x.rank,
+        name: x.name,
+        you: x.you,
+        pct: x.pct,
+        ...(table && { pts: x.pts }),
+      })),
+      ...(table && {
+        ptsLabel: tableKey(otherSport(s), 'col.ptsFull'),
+        ptsUnit: tableKey(otherSport(s), 'col.pts'),
+      }),
       place: rows.some(x => x.you) ? null : standingsRank(s),
       link: usable('standings'),
     };

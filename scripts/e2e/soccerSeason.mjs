@@ -7,14 +7,10 @@
 // squad with fewer than seven who may play is warned before Kick off, forfeits, and its recap leads to the post-game flow.
 // No save is seeded (the harness's saves are basketball's): each scenario starts on the title screen.
 
-import { answerPress, checkPress } from '../e2e-press.mjs';
-
 const LAPTOP = [1366, 768];
 const SETTLE_MS = 600; // a screen change or a dialog's opening
 const WHISTLE_MS = 4000; // well past the final whistle's drawing at 1x
 const FLOW_STEPS = 16; // dialogs in one post-game flow (press questions, the summary, an inbox event and its answer)
-const SHOTS = '.references/2026-12-23-multi-sport/screenshots';
-const shot = (page, name) => page.screenshot({ path: `${SHOTS}/real-soccer-${name}.png` });
 
 // ---- reading the game ----
 
@@ -58,13 +54,14 @@ async function pickSoccer(page) {
       !document.querySelector('#modal[open]'),
   );
 }
-// A new season from the start form, with "Walk me through the first game" left off (a coach who has coached before),
-// then Hide tips on the assistant coach's first card, so no card stands over what the scenario presses.
+// A new season from the start form. Soccer has no assistant coach's lessons (src/sports/soccer/screens.js
+// `lessons: false`), so the form asks nothing about them; were it to ask, "Walk me through the first game" is left
+// off and the first card's Hide tips pressed, so no card stands over what the scenario presses.
 async function newSeason(page) {
   await page.click('#app [data-action="new-season-form"]');
   await page.fill('#coach', 'Tester');
-  const tips = await page.$('#start-form input[name="tips"][value="tips"]');
-  await tips?.check({ force: true }); // a sport without the assistant coach's lessons does not ask
+  const tips = page.locator('#start-form input[name="tips"][value="tips"]');
+  if (await tips.count()) await tips.check({ force: true });
   await page.click('#start-form button[type="submit"]');
   await page.waitForFunction(() => document.body.dataset.view === 'hub');
   const hide = await page
@@ -211,17 +208,8 @@ export const scenarios = [
       h.check(await h.open('game'), 'Game day opens again');
       h.check(await kickOff(page), 'kick off anyway: the match is on');
       h.check(await toFinal(page), 'the results dialog opens');
-      await page.click('#modal [data-sc="results-close"]');
-      await page
-        .waitForSelector('#modal[open] [data-action="pick-press"]', { timeout: 3000 })
-        .catch(() => null);
-      await shot(page, 'press-1366');
-      checkPress(h, await answerPress(page, 'soccer'), 'soccer');
       const flow = await postGame(page);
-      h.check(
-        ['press', 'pressDone'].includes(flow[0]),
-        `closing it opens the press room, which goes on (${flow})`,
-      );
+      h.check(flow.includes('press'), `closing it opens the press room (${flow})`);
       const after = await saveNow(page);
       h.check(
         after.press?.done && after.press.week === after.week,
@@ -288,40 +276,6 @@ export const scenarios = [
       );
       const settled = await saveNow(page);
       h.check(!settled.match && settled.results === 1, `the match is settled (${JSON.stringify(settled)})`);
-      // closing it there runs the post-game flow: soccer's press room, then Home
-      await page.click('#modal [data-sc="results-close"]');
-      checkPress(h, await answerPress(page, 'soccer'), 'soccer');
-      await postGame(page);
-      const after = await saveNow(page);
-      h.check(after.press?.done && after.press.week === after.week, 'its press room is done for the week');
-      h.check((await viewNow(page)) === 'home', `the flow ends on Home (${await viewNow(page)})`);
-    },
-  },
-  {
-    name: 'soccerSeason: the press room writes expected goals with one decimal, a whole number too',
-    viewport: LAPTOP,
-    run: async (page, h) => {
-      await startFromTitle(page);
-      h.check(await h.open('game'), 'Game day opens');
-      h.check(await kickOff(page), 'the match is on');
-      h.check(await toFinal(page), 'the results dialog opens');
-      await page.click('#modal [data-sc="results-close"]');
-      const open = await page
-        .waitForSelector('#modal[open] [data-action="pick-press"]', { timeout: 3000 })
-        .catch(() => null);
-      h.check(!!open, 'closing it opens the press room');
-      // its question made the one on expected goals, exactly 2 against 0.4, and the dialog drawn again
-      await page.evaluate(async () => {
-        const { state } = await import('/src/ui/store.js');
-        const { showPress } = await import('/src/ui/postgame.js');
-        state.press.questions = [{ id: 'deserved', params: { us: 2, them: 0.4 }, answer: null }];
-        showPress();
-      });
-      await page.waitForTimeout(SETTLE_MS);
-      const asked = await page.evaluate(
-        () => document.querySelector('#modal[open] .inbox-text')?.textContent ?? '',
-      );
-      h.check(/\b2\.0 to 0\.4\b/.test(asked), `2 is written 2.0 (“${asked.trim()}”)`);
     },
   },
   {

@@ -361,7 +361,9 @@
   color: var(--ink-3);
 }
 
-/* ---- The profile's Attributes card: two columns of bars, the ones a position is played with marked in gold ---- */
+/* ---- The profile's Attributes card: two columns of bars, the ones a position is played with marked in gold. Each
+   attribute's name stands over its bar, so every bar in both columns is as long as any other whatever its name (a name
+   on the bar's line, as long as soccer's "Aerial ability", leaves the bar a stub) and its length is its value ---- */
 .pa-cols {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(150px * var(--ts, 1) * var(--ls, 1))), 1fr));
@@ -369,7 +371,15 @@
   margin-bottom: 10px;
 }
 .pa .pa-list {
-  gap: 7px 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 10px;
+  align-content: start;
+}
+.pa .pa-row > dt {
+  grid-column: 1 / -1;
+}
+.pa .pa-row + .pa-row > dt {
+  margin-top: 5px;
 }
 .pa .pa-row .pf-meter > i {
   background: var(--accent-ink);
@@ -460,8 +470,31 @@
   white-space: nowrap;
 }
 
-/* ---- The League table with ties (another sport's): a drawn game's dot ---- */
+/* ---- The League table with ties (another sport's): a drawn game's dot, a played game's solid ring in neither the
+   win's nor the loss's tone; on the Kangs' gold plate, in the plate's own dark ---- */
 .lg-dot.t {
-  border-color: var(--ink-2);
+  border: 1.5px solid var(--ink-2);
+  background: var(--panel-3);
   color: var(--ink);
+}
+.lg-table .lg-row.you .lg-dot.t {
+  border-color: var(--art-dark);
+  background: none;
+  color: var(--art-dark);
+}
+
+/* ---- A level game (another sport's draw or tie) wherever a result is a tile, a row or the rail's plate
+   (views/gameTile.js, views/journal.js, rail.js): the lost game's shape, without its red ---- */
+.gt.gt-level,
+.tr-plate.tr-res.gt-level {
+  --gt-c: var(--ink-2);
+  --tr-pc: var(--ink-2);
+}
+.gt.gt-level .gt-wl,
+.gt.gt-level .gt-opp,
+.tr-res.gt-level .gt-wl {
+  color: var(--ink);
+}
+.tr-row.tr-level {
+  --tr-c: var(--ink-2);
 }

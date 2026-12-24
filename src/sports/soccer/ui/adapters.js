@@ -12,7 +12,8 @@ export const PLAN_GROUPS = Object.freeze({
   tempo: ['slow', 'normal', 'fast'],
   width: ['narrow', 'balanced', 'wide'],
 });
-const record = (w, l, t) => (t ? `${w}–${l}–${t}` : `${w}–${l}`);
+/* A record as every soccer page writes one: wins, draws, losses (src/sports/screens.js recordOf, the league table). */
+const record = (w, l, t) => `${w}–${t}–${l}`;
 
 /**
  * The next match for the page before kick-off, or null when none is left. `kangs` is the coach's team ({ name,

@@ -62,15 +62,19 @@ export const FORFEIT_SCORE = { home: 0, away: 2 };
 export const eligible = p => p.gpa >= GPA_LINE && p.injury === 0 && p.energy >= 15;
 /* Another sport's roster limits, by its id: the most its roster carries and the fewest a coach may keep. Its season
    layer sets them as it loads (src/sports/football/season.js); a basketball save (no `sport`) keeps ROSTER_MAX and
-   MIN_PLAYERS. recruit, addWalkOn and release read them, and so do the inbox's walk-ons and the Tryouts page. */
+   MIN_PLAYERS. recruit, addWalkOn and release read them, and so do the inbox's walk-ons and the Tryouts page.
+   `startMin` is the fewest who must be able to play for a game not to be forfeited, where that is fewer than a coach
+   keeps (soccer keeps eleven and may start with seven); without it the two are the same number. */
 const SPORT_ROSTERS = new Map();
-export function setSportRoster(sport, { rosterMax, minPlayers }) {
-  SPORT_ROSTERS.set(sport, Object.freeze({ rosterMax, minPlayers }));
+export function setSportRoster(sport, { rosterMax, minPlayers, startMin = minPlayers }) {
+  SPORT_ROSTERS.set(sport, Object.freeze({ rosterMax, minPlayers, startMin }));
 }
 const otherSport = s => !!s?.sport && s.sport !== 'basketball';
 const sportRoster = s => (otherSport(s) ? SPORT_ROSTERS.get(s.sport) : undefined);
 export const rosterMax = s => sportRoster(s)?.rosterMax ?? ROSTER_MAX;
 export const rosterMin = s => sportRoster(s)?.minPlayers ?? MIN_PLAYERS;
+/* The fewest who must be able to play, or the game is a forfeit: basketball's five, another sport's own. */
+export const startMin = s => sportRoster(s)?.startMin ?? MIN_PLAYERS;
 /* What release says at the team's minimum, in words en.errors translates. */
 const KEEP_AT_LEAST = { 5: 'Keep at least five players.', 11: 'Keep at least eleven players.' };
 /* How many players the team had when a game was forfeited: `f` is the result's `forfeit` record. */
@@ -140,12 +144,12 @@ export const planGpa = (s, type) => {
   return gpa < 0 ? gpa * seasonScale(s) : gpa;
 };
 /* Fewer than five players who may play: { eligible, need, gpa, injured, tired } (how many are out, by the first reason
-   that applies), or null when a five can start. Another sport's save counts to its own minimum (rosterMin: football's
-   eleven), as its season layer does at kickoff (src/sports/season.js shortRoster). */
+   that applies), or null when a five can start. Another sport's save counts to its own minimum (startMin: football's
+   eleven, soccer's seven), as its season layer does at kickoff (src/sports/season.js shortRoster). */
 export function shortRoster(s) {
   const out = s.players.filter(p => !eligible(p)),
     n = s.players.length - out.length,
-    need = rosterMin(s);
+    need = startMin(s);
   if (n >= need) return null;
   const gpa = out.filter(p => p.gpa < GPA_LINE).length,
     injured = out.filter(p => p.gpa >= GPA_LINE && p.injury > 0).length;
@@ -156,11 +160,11 @@ export function shortRoster(s) {
    GRADES.watch games, `out` those under the line now, and `forfeitIn` is how many games from now fewer than five
    would be academically eligible (0: this week's game; null: not this season at this pace). `level` is 'forfeit'
    (this week), 'danger' (a forfeit within the watch), 'watch' (someone near or under the line) or null. Another sport's
-   save counts to its own minimum (rosterMin), and its rotation is its starters (it keeps no minutes). */
+   save counts to its own minimum (startMin), and its rotation is its starters (it keeps no minutes). */
 export function gradeWatch(s) {
   const left = s.finished ? 0 : Math.max(0, s.schedule.length - s.week),
     base = gameGpaCost(s),
-    need = rosterMin(s),
+    need = startMin(s),
     plays = p => p.minutes > 0 || (otherSport(s) && p.starter);
   const rows = s.players.map(p => {
     const g = p.grades,

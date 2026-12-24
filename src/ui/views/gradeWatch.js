@@ -16,10 +16,10 @@ const gpaText = v =>
     maximumFractionDigits: GPA_PLACES,
   });
 const count = (key, n, more) => counted(key, n, { n: formatNumber(n), ...more });
-// Basketball's lines say "five"; another sport's say its own minimum (E.rosterMin: football's eleven).
-const ownMin = s => E.rosterMin(s) !== E.MIN_PLAYERS;
+// Basketball's lines say "five"; another sport's say its own minimum (E.startMin: football's eleven, soccer's seven).
+const ownMin = s => E.startMin(s) !== E.MIN_PLAYERS;
 const shortWhy = s =>
-  ownMin(s) ? t('sportScreens.shortWhy', { need: formatNumber(E.rosterMin(s)) }) : t('grades.shortWhy');
+  ownMin(s) ? t('sportScreens.shortWhy', { need: formatNumber(E.startMin(s)) }) : t('grades.shortWhy');
 
 // Who is out and why, as one phrase: "8 under 2.0 GPA · 1 injured". `out` has gpa, injured and tired counts.
 export function outList(out) {
@@ -76,7 +76,7 @@ export function gradeWatchModel(s) {
       why: ownMin(s)
         ? count('sportScreens.pace', w.forfeitIn, {
             able: formatNumber(w.able),
-            need: formatNumber(E.rosterMin(s)),
+            need: formatNumber(E.startMin(s)),
           })
         : count('grades.pace', w.forfeitIn, { able: formatNumber(w.able) }),
       advice: study,

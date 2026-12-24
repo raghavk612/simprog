@@ -43,6 +43,13 @@
     .dc-ovr,
     .dc .dc-rest > h2,
     .ss-table .ss-groups > th,
+    .pt .pt-eleven-h > h2,
+    .pt-form,
+    .pt-form > .pt-shape,
+    .pt-name,
+    .pt-ovr,
+    .pt-warn,
+    .pt .pt-list > h2,
     .tt-brand .gb-word,
     .tt-school,
     .tt-sport,
@@ -2577,6 +2584,10 @@ button.small,
 }
 .a11y-high-contrast .lg-row.you .lg-dot:not(.w, .l) {
   border-color: var(--ink);
+}
+/* a level game's letter (soccer's D, football's T) on the Kangs' plate, which high contrast draws black */
+.a11y-high-contrast .lg-row.you .lg-dot.t {
+  color: var(--ink);
 }
 .a11y-high-contrast .ld-card::after {
   background: var(--ink);

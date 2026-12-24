@@ -2,6 +2,8 @@
 // entry (index.js) carries its part as data and pure functions (its positions, roster shape, stat columns, practice
 // sessions, awards, the pages it does not have), and the pages read it through here. Basketball's pages are the
 // shell's own: `otherSport(s)` is how a shared page asks whether another sport's drawing takes its place. No DOM.
+import { shortRoster } from '../engine.js';
+import { formatNumber, localeTag } from '../i18n/index.js';
 import { DEFAULT_SPORT, sportById } from './index.js';
 import { matchRating } from './season.js';
 
@@ -29,6 +31,16 @@ export const CHART_WORDS = Object.freeze([
   'offChart',
 ]);
 
+/** "Set my best depth chart" as the Roster runs it (the sport's roster.setBest), with what to tell the coach:
+    { outcome, changed }. `outcome` is 'set' (picked again), 'stands' (already the best) or 'short' (fewer than the
+    sport's minimum may play, so no chart can be picked: a stale one is cleared); `changed` whether the save changed.
+    Throws during a game and once the season is over. */
+export function pickBestChart(s) {
+  const changed = otherSport(s).roster.setBest(s);
+  if (shortRoster(s)) return { outcome: 'short', changed };
+  return { outcome: changed ? 'set' : 'stands', changed };
+}
+
 /** The pages the sport has no use for: { [route]: reason } (the reason is the sport's own: <names>.hidden.<reason>). */
 export const hiddenPages = s => sportEntry(s).hidden ?? {};
 /** A section's pages (nav.js NAV rows) without the ones the save's sport hides. */
@@ -50,9 +62,36 @@ export function sessionWords(s, key) {
     own model's, and once the season is over. */
 export const opponentRating = s =>
   otherSport(s) && !s.finished && s.schedule[s.week] ? Math.round(matchRating(s)) : null;
+/** How the sport's league table counts, where it counts points: { points: { win, draw } } (soccer: three for a win,
+    one for a draw); null for a table ranked by winning percentage (basketball's, football's). */
+export const pointsTable = s => otherSport(s)?.table ?? null;
+/** A word of the league table or the record in the sport's own block where its table counts points
+    (<names>.table.<word>: soccer's "Draw", "W–D–L"), else the shared key every other sport's pages use. */
+export const tableKey = (entry, word, shared) => (entry?.table ? nameKey(entry, 'table', word) : shared);
+/** A level game's letter and word, as locale keys, in the sport's own words: a points table's draw ("D", "Draw"),
+    else a tie ("T", "Tie"). */
+export const levelWords = entry => ({
+  letter: tableKey(entry, 'col.d', 'sportScreens.col.t'),
+  word: tableKey(entry, 'draw', 'sportScreens.tie'),
+});
+/** A school's record from its row of the standings ({ w, l, t? }), in the order the save's sport writes a record:
+    wins and losses, with another sport's ties after them, or wins, draws, losses where its table counts points. */
+export function rowRecord(s, row) {
+  if (pointsTable(s)) return [row.w, row.t ?? 0, row.l];
+  return otherSport(s) ? [row.w, row.l, row.t ?? 0] : [row.w, row.l];
+}
 /** The coached team's record as its pages count it: [wins, losses], and the ties after them where the sport's table
-    has a ties' column (another sport's, drawn games or none; a basketball save has no ties). */
-export const recordOf = s =>
-  otherSport(s) || s.ties > 0 ? [s.wins, s.losses, s.ties ?? 0] : [s.wins, s.losses];
+    has a ties' column (another sport's, drawn games or none; a basketball save has no ties). A points table's record
+    reads wins, draws, losses. */
+export function recordOf(s) {
+  if (pointsTable(s)) return [s.wins, s.ties ?? 0, s.losses];
+  return otherSport(s) || s.ties > 0 ? [s.wins, s.losses, s.ties ?? 0] : [s.wins, s.losses];
+}
 /** The season's awards as the sport names them: [{ key, id, value }]. */
 export const awardsOf = s => sportEntry(s).awards(s);
+/** An award's figure as another sport's report card writes it (the {{v}} of <names>.awardValue.<key>): in the
+    reader's number format, to one decimal where it has one ("8.1", "8,1"), as the leaders write it. */
+export const awardFigure = v =>
+  Number.isInteger(v)
+    ? formatNumber(v)
+    : Number(v).toLocaleString(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });

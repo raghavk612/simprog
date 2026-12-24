@@ -3,7 +3,7 @@
 // to the game" panel, views/keys.js, with the sport's rows) and the key moments in the sport's own words. Everything
 // is read from the stored result and the sport's registry entry (src/sports/screens.js): nothing is basketball's.
 import { t, tu, formatNumber } from '../../i18n/index.js';
-import { nameKey } from '../../sports/screens.js';
+import { nameKey, tableKey } from '../../sports/screens.js';
 import { esc, html } from '../html.js';
 import { keysHtml } from './keys.js';
 import { playerCardHtml } from './playerCard.js';
@@ -64,7 +64,9 @@ function momentsHtml(r) {
 /** The dialog's content for result `r`. ctx: `state`, `avatar`, `reason` (why it went that way, as text), `recap`
     ("What changed", as markup) and `next` (the dialog's one purple button, as markup). */
 export function sportResultHtml(r, entry, ctx) {
-  const outcome = r.tied ? t('sportScreens.tie') : t(r.won ? 'result.win' : 'result.loss');
+  const outcome = r.tied
+    ? t(tableKey(entry, 'draw', 'sportScreens.tie'))
+    : t(r.won ? 'result.win' : 'result.loss');
   return html`
     <span class="eyebrow">${tu('result.kicker', { outcome })}</span>
     <h1>${formatNumber(r.home)}–${formatNumber(r.away)}</h1>

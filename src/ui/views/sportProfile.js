@@ -18,6 +18,13 @@ const share = v => Math.min(1, Math.max(0, (Number(v) || 0) / FULL)).toFixed(2);
     yet (a walk-on before the chart is next drawn) that it is not set. */
 export const positionName = (entry, p) =>
   entry.positions.includes(p.pos) ? t(nameKey(entry, 'pos', p.pos)) : t('sportScreens.noPosition');
+/** His position as a player card's plate names it: in the sport's short card words where it has them
+    (`player.cardNames`: <names>.posCard.<position>, soccer's "Midfielder" for a central midfielder, as a full name
+    does not fit the small card), else its full name. */
+export const cardPositionName = (entry, p) =>
+  entry.player.cardNames && entry.positions.includes(p.pos)
+    ? t(nameKey(entry, 'posCard', p.pos))
+    : positionName(entry, p);
 /** His position's code ("QB"), the same in every language; a dash for none. */
 export const positionCode = (entry, p) => (entry.positions.includes(p.pos) ? p.pos : NONE);
 

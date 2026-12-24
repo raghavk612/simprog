@@ -39,7 +39,7 @@ function nextCard(n) {
       </p>
       </div>
       <dl class="rail-facts">
-        <div><dt>${t('rail.theirRecord')}</dt><dd>${n.record ? `${n.record.w}–${n.record.l}` : '—'}</dd></div>
+        <div><dt>${t('rail.theirRecord')}</dt><dd>${n.record ? (n.record.all?.join('–') ?? `${n.record.w}–${n.record.l}`) : '—'}</dd></div>
         ${
           n.rating != null
             ? `<div><dt>${t('sportScreens.railRating')}</dt><dd>${formatNumber(n.rating)}</dd></div>`
@@ -52,7 +52,10 @@ function nextCard(n) {
 }
 function lastCard(r) {
   const kangs = t('game.kangs'),
-    score = (n, top) => `<b class="mu-score${top ? ' top' : ''}">${formatNumber(n)}</b>`;
+    score = (n, top) => `<b class="mu-score${top ? ' top' : ''}">${formatNumber(n)}</b>`,
+    // a level game (another sport's draw or tie) is neither side's: its own letter and word, on the plain plate
+    letter = r.level?.letter ?? (r.won ? 'journal.col.w' : 'journal.col.l'),
+    word = r.level?.word ?? (r.won ? 'result.win' : 'result.loss');
   return card(
     'rail-last',
     t('rail.last'),
@@ -61,9 +64,9 @@ function lastCard(r) {
       <p class="mu mu-final">
         <span class="mu-side">${crest(kangs, true)}<span class="sr-only">${esc(kangs)}</span>${score(r.for, r.won)}</span>
         <span class="mu-mid">
-          <b class="mu-plate ${r.won ? 'mu-win' : 'mu-loss'}"><span aria-hidden="true">${t(r.won ? 'journal.col.w' : 'journal.col.l')}</span><span class="sr-only">${t(r.won ? 'result.win' : 'result.loss')}</span></b>
+          <b class="mu-plate ${r.won ? 'mu-win' : 'mu-loss'}${r.level ? ' mu-level' : ''}"><span aria-hidden="true">${t(letter)}</span><span class="sr-only">${t(word)}</span></b>
         </span>
-        <span class="mu-side">${score(r.against, !r.won)}<span class="sr-only">${esc(r.opponent)}</span>${crest(r.opponent)}</span>
+        <span class="mu-side">${score(r.against, !r.won && !r.level)}<span class="sr-only">${esc(r.opponent)}</span>${crest(r.opponent)}</span>
       </p>
       </div>
       <p class="rail-when">${esc(r.opponent)} · ${esc(formatDate(r.date))}${r.forfeit ? ` · ${t('journal.forfeit')}` : ''}</p>
@@ -79,7 +82,7 @@ function topCard(top) {
         ${top.rows
           .map(
             x =>
-              `<li class="${x.you ? 'you' : ''}"><span class="rt-rank">${x.rank}</span><span class="rt-name">${x.you ? t('journal.you', { team: esc(t('game.kangs')) }) : esc(x.name)}</span><span class="rt-pct"><span class="sr-only">${t('journal.col.pctFull')} </span>${pctText(x.pct)}</span></li>`,
+              `<li class="${x.you ? 'you' : ''}"><span class="rt-rank">${x.rank}</span><span class="rt-name">${x.you ? t('journal.you', { team: esc(t('game.kangs')) }) : esc(x.name)}</span><span class="rt-pct"><span class="sr-only">${t(top.ptsLabel ?? 'journal.col.pctFull')} </span>${top.ptsLabel ? `${formatNumber(x.pts)}<span aria-hidden="true"> ${t(top.ptsUnit)}</span>` : pctText(x.pct)}</span></li>`,
           )
           .join('')}
       </ol>

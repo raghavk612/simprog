@@ -19,9 +19,9 @@
 //   --saves=pre,full         # which saves (scripts/fixtures.mjs): pre, mid, live, finished, full, hurt, rich,
 //                            # grades, short, forfeit
 //   --views=home,roster      # only these pages; the title screen's form and the dialogs are then left out
-//   --sports=football        # basketball, football, or both (the default). Another sport's runs are named
-//                            # <sport>-<viewport>-<theme>-<save>, and its saves are new, mid, finished and live
-//                            # (--saves takes either list: a sport runs the ones asked for that it has)
+//   --sports=football,soccer # basketball, football, soccer, or all three (the default). Another sport's runs are
+//                            # named <sport>-<viewport>-<theme>-<save>, and its saves are new, mid, finished and
+//                            # live (--saves takes either list: a sport runs the ones asked for that it has)
 //
 // It starts its own Vite server and builds its saves from the engine, so nothing needs to be running. It drives
 // the installed Google Chrome through playwright-core (no browser download).

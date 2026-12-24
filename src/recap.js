@@ -4,12 +4,14 @@
 import * as E from './engine.js';
 
 import { standingsRows } from './ui/lists.js';
+import { pointsTable } from './sports/screens.js';
 
 const RATINGS_SHOWN = 3;
 
-// The Kangs' place in the standings (1 = first): the Standings page's own ranking (standingsRows), so the two agree.
+// The Kangs' place in the standings (1 = first): the Standings page's own ranking (standingsRows; by points where the
+// save's sport counts them), so the two agree.
 export function standingsRank(s) {
-  const rows = standingsRows(s.standings || {});
+  const rows = standingsRows(s.standings || {}, undefined, pointsTable(s)?.points);
   return { rank: rows.find(r => r.you)?.rank ?? null, of: rows.length };
 }
 
@@ -23,7 +25,7 @@ export function weekSnapshot(s) {
     tokens: s.tokens,
     rank,
     teams: of,
-    games: s.wins + s.losses,
+    games: s.wins + s.losses + (s.ties || 0), // a draw is a game played: soccer's season can open with draws only
     earned: Number.isFinite(budget?.p?.net) ? budget.p.net : null,
     players: s.players.map(p => ({ id: p.id, name: p.name, ovr: E.ratings(p).ovr, injury: p.injury })),
   };

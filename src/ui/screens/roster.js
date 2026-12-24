@@ -26,8 +26,9 @@ import { lastName } from '../views/playerCard.js';
 import { profileHtml, arcWords, NAME_MAX } from '../views/profile.js';
 import { tierChipHtml, trendHtml, rateClass } from '../views/tier.js';
 import { weekTrend } from '../../tiers.js';
-import { otherSport, nameKey } from '../../sports/screens.js';
+import { otherSport, nameKey, tableKey, pickBestChart } from '../../sports/screens.js';
 import { depthChartHtml, chartOrder } from '../views/depthChart.js';
+import { pitchBoardHtml } from '../views/pitchBoard.js';
 import { statsTableHtml } from '../views/sportStats.js';
 import {
   MOTION_MS,
@@ -163,14 +164,15 @@ function statsTools() {
     </div>
     ${issuesNotice()}`;
 }
-// Another sport's Roster (src/sports/screens.js): its depth chart (views/depthChart.js), or with Full stats its own
-// stat sheet (views/sportStats.js). Nothing is dragged: a player's button opens his profile, and "Set my best depth
-// chart" asks the sport to draw the chart again.
+// Another sport's Roster (src/sports/screens.js): its depth chart (views/depthChart.js) or, where the sport asks for
+// it (`roster.view: 'pitch'`), its eleven on a pitch (views/pitchBoard.js); or with Full stats its own stat sheet
+// (views/sportStats.js). Nothing is dragged: a player's button opens his profile, and "Set my best depth chart" asks
+// the sport to draw the chart again.
 function sportRoster(sport) {
   if (!rosterFull)
     return html`
       ${header(t('nav.roster'), t('sportScreens.rosterLead'))}
-      ${depthChartHtml(state, sport, { avatar })}`;
+      ${sport.roster.view === 'pitch' ? pitchBoardHtml(state, sport, { avatar }) : depthChartHtml(state, sport, { avatar })}`;
   const spots = t('sportScreens.spots', {
     n: formatNumber(state.players.length),
     max: formatNumber(E.rosterMax(state)),
@@ -185,7 +187,7 @@ function sportRoster(sport) {
       captain: capBadge,
       sort: sorts.stats,
       team: tu('rv.team', { team: esc(teamLabel()) }),
-      record: tu('sportScreens.record', {
+      record: tu(tableKey(sport, 'record', 'sportScreens.record'), {
         w: formatNumber(state.wins),
         l: formatNumber(state.losses),
         t: formatNumber(state.ties || 0),
@@ -196,14 +198,17 @@ function sportRoster(sport) {
     <p class="footnote">${t('captain.note')}</p>`;
 }
 // "Set my best depth chart" (actions.js runs it as a season action): the sport draws the chart again from who may play
-// now; when that changes nothing it says so and the chart shakes.
+// now; when that changes nothing it says so and the chart shakes. With fewer than the sport's minimum able to play no
+// chart can be picked, and it says why (a stale chart it has cleared is saved and drawn again, its places empty).
 export function setBestChart(sport) {
-  if (!sport.roster.setBest(state)) {
-    notify(t(nameKey(sport, 'chart', 'stands')));
-    playOnce(app.querySelector('.dc-units-grid'), 'shake');
-    return false;
-  }
-  notify(t(nameKey(sport, 'chart', 'set')), { type: 'success' });
+  const { outcome, changed } = pickBestChart(state);
+  if (outcome === 'set') return void notify(t(nameKey(sport, 'chart', 'set')), { type: 'success' });
+  if (outcome === 'short')
+    notify(t('sportScreens.shortWhy', { need: formatNumber(E.startMin(state)) }), { type: 'error' });
+  else notify(t(nameKey(sport, 'chart', 'stands')));
+  if (changed) return;
+  playOnce(app.querySelector('.dc-units-grid, .pt-board'), 'shake');
+  return false;
 }
 export function roster() {
   const sport = otherSport(state);
