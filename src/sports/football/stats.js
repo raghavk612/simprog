@@ -24,12 +24,28 @@ export function creditTeam(m, side, changes) {
 }
 
 /* Win probability (Hal Stern, 1994): the lead against how much it can still move, lead / (sigma x sqrt(share of the
-   game left)), through the normal curve. `sigma` is fitted to this engine's own games so that the number is
-   honest (of the moments it says 75%, the team wins three in four); it is wider than the spread of final margins
-   between equal teams (13.4) because a team behind hurries and throws while a team ahead runs the clock.
-   `perPoint` is the points a rating point is worth over a whole game; the better team's edge counts for the share
-   of the game still to play. Both are checked in tests/football.realism.test.js. */
-export const WP = { sigma: 17, perPoint: 0.9, overtimeLeft: 0.04, minLeft: 0.002 };
+   game left)), through the normal curve. Three things are added to the lead: the better team's edge for the share
+   of the game still to play (`perPoint`: the points a rating point is worth over a whole game), and what the ball
+   is worth where it lies (`field`: a drive from yard line y scores about base + perYard x y points; `par` is an
+   average possession, so the ball at the own 30 is worth nothing extra and at the opponent's 10 about three
+   points; a try is worth `try`). `sigma` is fitted to this engine's own games so that the number is honest (of
+   the moments it says 75%, the team wins three in four); it is wider than the spread of final margins between
+   equal teams (13.5) because a team behind hurries and throws while a team ahead runs the clock. All of it is
+   checked in tests/football.realism.test.js. */
+export const WP = {
+  sigma: 16,
+  perPoint: 0.9,
+  overtimeLeft: 0.04,
+  minLeft: 0.002,
+  field: { base: 0.2, perYard: 0.052, par: 1.9, try: 0.95 },
+};
+/* What holding the ball here is worth to the home team, in points above an average possession. */
+function fieldValue(m) {
+  if (m.ot || !m.ball || (m.phase !== 'scrimmage' && m.phase !== 'try')) return 0;
+  const { base, perYard, par } = WP.field,
+    value = m.phase === 'try' ? WP.field.try : base + perYard * m.ball.yardLine - par;
+  return m.ball.side === 'home' ? value : -value;
+}
 function phi(z) {
   // the normal distribution (Abramowitz and Stegun 26.2.17)
   const t = 1 / (1 + 0.2316419 * Math.abs(z)),
@@ -47,7 +63,7 @@ export function winProb(m) {
       ? WP.overtimeLeft
       : Math.max(WP.minLeft, 1 - (played * RULES.periodSec + (RULES.periodSec - m.clock.sec)) / total),
     edge = (m.strength.home - m.strength.away) * WP.perPoint * left;
-  return phi((lead + edge) / (WP.sigma * Math.sqrt(left)));
+  return phi((lead + edge + fieldValue(m)) / (WP.sigma * Math.sqrt(left)));
 }
 
 const KEY_SWINGS = 3;
@@ -55,7 +71,7 @@ const KEY_SWINGS = 3;
 function keyMoments(m) {
   const picked = new Set(),
     swings = [];
-  let before = 0.5;
+  let before = m.events[0]?.wp;
   for (const e of m.events) {
     const swing = Math.abs(e.wp - before);
     before = e.wp;

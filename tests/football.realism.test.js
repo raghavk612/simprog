@@ -124,6 +124,29 @@ test('upsets stay believable: a team rated 15 below wins 16% of 1,000 meetings (
   within(upsets / (2 * N), 0.1, 0.25, 'the weaker team wins');
 });
 
+test('what the ball is worth: a drive from the own 25 scores 1.6 points, from midfield 2.6, from the 10 5.3', t => {
+  const pairs = Array.from({ length: 40 }, (_, i) => ({
+      home: F.makeOpponent('Lake Washington', 70, i * 2 + 1),
+      away: F.makeOpponent('Juanita', 70, i * 2 + 2),
+    })),
+    N = 1500,
+    measured = [];
+  for (const yardLine of [25, 50, 90]) {
+    let points = 0;
+    for (let seed = 1; seed <= N; seed++) {
+      const m = F.createMatch({ ...pairs[seed % pairs.length], seed });
+      F.placeBall(m, { side: 'home', yardLine, period: 2, sec: 700 });
+      const drive = m.drive;
+      F.simTo(m, x => x.drive !== drive || x.phase === 'kickoff');
+      points += m.score.home;
+    }
+    const said = WP.field.base + WP.field.perYard * yardLine;
+    measured.push(`${yardLine}: ${(points / N).toFixed(2)} (the win probability counts ${said.toFixed(2)})`);
+    assert.ok(Math.abs(points / N - said) < 0.5, measured.at(-1));
+  }
+  t.diagnostic(measured.join('; '));
+});
+
 test('ratings anywhere on the scale give the same game: 45 v 45 and 90 v 90 both score 17–30', () => {
   for (const rating of [45, 90]) {
     let points = 0;
