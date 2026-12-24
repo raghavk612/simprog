@@ -120,19 +120,28 @@ async function kickOff(page) {
   return !!(await saveNow(page)).match;
 }
 // Next decision until the one of `kind` is asked, the staff taking every other. False when the game ends first.
+const STAFF_CALL = '#app [data-fb="choose"][data-id="staff"], #app [data-kind="defense"] .fbg-opt.primary';
 async function reach(page, kind) {
   for (let i = 0; i < DECISION_STEPS; i++) {
     await atRest(page);
     const l = await liveNow(page);
     if (!l || l.over) return false;
     if (l.asked === kind) return true;
-    if (l.asked)
-      await page.click(
-        '#app [data-fb="choose"][data-id="staff"], #app [data-kind="defense"] .fbg-opt.primary',
-      );
+    if (l.asked) await page.click(STAFF_CALL);
     else await page.click('#app [data-fb="decision"]');
   }
   return false;
+}
+// The next snap: Next play, which is away while the game waits for a decision; then the staff takes the call first (a
+// fourth down or a try is snapped at once on it; a defensive call stands, and Next play snaps).
+async function nextSnap(page) {
+  await atRest(page);
+  const asked = (await liveNow(page))?.asked;
+  if (asked) {
+    await page.click(STAFF_CALL);
+    if (asked !== 'defense') return;
+  }
+  await page.click('#app [data-fb="next"]');
 }
 // Changes the save as the season would have, then saves it and redraws the page. `change(state)` runs in the page (its
 // source is sent there, so it reads nothing from the scenario) and may be async.
@@ -288,10 +297,7 @@ export const scenarios = [
       h.check((await saveNow(page)).match, 'the match is on');
 
       // a few snaps, each told
-      for (let i = 0; i < 4; i++) {
-        await atRest(page);
-        await page.click('#app [data-fb="next"]');
-      }
+      for (let i = 0; i < 4; i++) await nextSnap(page);
       await atRest(page);
       const snaps = await liveNow(page);
       h.check(
@@ -507,10 +513,11 @@ export const scenarios = [
       await page.waitForSelector('#fbg-field .f2d-canvas');
       await atRest(page);
       const before = await liveNow(page);
-      h.check(before && !before.over && !before.asked, `one play from the end (${JSON.stringify(before)})`);
+      h.check(before && !before.over, `one play from the end (${JSON.stringify(before)})`);
 
-      // Next play draws the final whistle; the coach leaves for the title before it has been drawn
-      await page.click('#app [data-fb="next"]');
+      // the last snap (Next play, or the staff's call when one is asked) draws the final whistle; the coach leaves for
+      // the title before it has been drawn
+      await nextSnap(page);
       await page.evaluate(async () => (await import('/src/ui/shell.js')).go('landing'));
       const leaving = await liveNow(page);
       h.check(
