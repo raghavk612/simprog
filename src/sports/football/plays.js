@@ -26,7 +26,10 @@ const STUFFED = [-2, -1, -1, 0, 0, 1, 1, 1, 2, 2, 2, 2]; // where a run that doe
 const BROKEN = 3; // a run that breaks the line gains at least this
 const LONG = { min: 8, mean: 16 }; // the extra yards of a long gain
 const SACK = { loss: [3, 9], fumble: 0.03, blitzLinebacker: 0.45, linebacker: 0.2 };
-const INT_RETURN = 9;
+/* An interception return: `mean` yards on average, and now and then (`broken`) the defender breaks clear for at
+   least `min` more (a further `long` on average), the way a kick returner does (kicks.js KICK.broken). School
+   tacklers miss more than professionals, so a pick is returned for a touchdown more often than the NFL's 1 in 15. */
+const INT_RETURN = { mean: 12, broken: 0.12, min: 20, long: 25 };
 const DEFENDED = 0.35; // the share of incompletions a defender breaks up
 const PLAY_ACTION = { minRuns: 6, par: 4, perYard: 0.012, lo: -0.04, hi: 0.05 }; // it works when the run does
 const TWO_POINT = { base: 0.42, run: 0.5 }; // schools convert about two tries in five
@@ -190,6 +193,11 @@ function playActionEdge(m, side) {
   );
 }
 
+function returnYards(m) {
+  const yards = Math.floor(expo(m, INT_RETURN.mean));
+  if (random(m) >= INT_RETURN.broken) return yards;
+  return yards + INT_RETURN.min + Math.floor(expo(m, INT_RETURN.long));
+}
 function interception(m, c, o, qb, defender, at) {
   const caught = o.path.at(-1),
     y = caught.y;
@@ -200,7 +208,7 @@ function interception(m, c, o, qb, defender, at) {
   credit(m, c.def, defender, { defInt: 1 });
   creditTeam(m, c.off, { interceptions: 1, turnovers: 1 });
   if (at >= 100) return Object.assign(o, { endLine: 100, touchback: true }); // caught in the end zone and downed
-  const spot = at - (m.ot ? 0 : Math.floor(expo(m, INT_RETURN))); // in overtime the ball is dead when the defence has it
+  const spot = at - (m.ot ? 0 : returnYards(m)); // in overtime the ball is dead when the defence has it
   if (spot <= 0) {
     o.path.push(point(0, y, o.sec, 'td'));
     o.text = ['int.td', { name: defender.name, qb: qb.name }];
