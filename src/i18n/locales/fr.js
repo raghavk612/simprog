@@ -4080,6 +4080,14 @@ export default {
           1: 'Arrêté ! {{keeper}} stoppe le penalty de {{name}}.',
           2: '{{keeper}} part du bon côté et repousse le penalty de {{name}}.',
         },
+        head: {
+          1: '{{keeper}} arrête la tête de {{name}}.',
+          2: '{{name}} place sa tête, {{keeper}} s’interpose.',
+        },
+        cornerHead: {
+          1: '{{keeper}} détourne en corner la tête de {{name}}.',
+          2: '{{name}} reprend de la tête et {{keeper}} détourne en corner.',
+        },
       },
       miss: {
         shot: {
@@ -4112,6 +4120,14 @@ export default {
         corner: {
           1: '{{def}} contre la frappe de {{name}} en corner.',
           2: 'La frappe de {{name}} est déviée par {{def}}. Corner.',
+        },
+        head: {
+          1: '{{def}} contre la tête de {{name}}.',
+          2: '{{name}} reprend de la tête, mais {{def}} s’interpose.',
+        },
+        cornerHead: {
+          1: '{{def}} contre la tête de {{name}} en corner.',
+          2: 'La tête de {{name}} est déviée par {{def}}. Corner.',
         },
       },
       tackle: {

@@ -3786,6 +3786,14 @@ export default {
           1: '扑出去了！{{keeper}}扑出{{name}}的点球。',
           2: '{{keeper}}判断对方向，挡出{{name}}的点球。',
         },
+        head: {
+          1: '{{keeper}}扑住了{{name}}的头球。',
+          2: '{{name}}头球攻门，被{{keeper}}化解。',
+        },
+        cornerHead: {
+          1: '{{keeper}}将{{name}}的头球托出底线，角球。',
+          2: '{{name}}头球攻门，{{keeper}}将球扑出底线。角球。',
+        },
       },
       miss: {
         shot: {
@@ -3818,6 +3826,14 @@ export default {
         corner: {
           1: '{{def}}将{{name}}的射门挡出底线，角球。',
           2: '{{name}}的射门被{{def}}挡了一下出了底线。角球。',
+        },
+        head: {
+          1: '{{def}}封堵了{{name}}的头球。',
+          2: '{{name}}头球攻门，被{{def}}挡下。',
+        },
+        cornerHead: {
+          1: '{{def}}将{{name}}的头球挡出底线，角球。',
+          2: '{{name}}的头球被{{def}}挡了一下出了底线。角球。',
         },
       },
       tackle: {

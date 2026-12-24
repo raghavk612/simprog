@@ -102,8 +102,12 @@ function stemOf(a, how, header, distance, corner, maker) {
     // set up by a team-mate's pass, or his own work: he carried it there, or won it himself
     return maker && a.via !== 'carry' ? 'goal.assist' : 'goal.shot';
   }
-  if (how === 'save') return a.from === 'penalty' ? 'save.penalty' : corner ? 'save.corner' : 'save.hold';
-  if (how === 'block') return corner ? 'block.corner' : 'block.loose';
+  // a header has its own lines: "shoots", "his shot" are a foot's
+  if (how === 'save' && a.from === 'penalty') return 'save.penalty';
+  if (how === 'save')
+    return header ? (corner ? 'save.cornerHead' : 'save.head') : corner ? 'save.corner' : 'save.hold';
+  if (how === 'block')
+    return header ? (corner ? 'block.cornerHead' : 'block.head') : corner ? 'block.corner' : 'block.loose';
   if (struck) return `miss.${a.from}`;
   return header ? 'miss.header' : distance > SHOT.far ? 'miss.far' : 'miss.shot';
 }
