@@ -4499,6 +4499,8 @@ export default {
           header: 'colpo di testa',
         },
         continue: 'Continua',
+        xgNote:
+          'Gli xG sommano la qualità delle occasioni di ogni squadra: un tiro che entra una volta su quattro aggiunge {{xg}}.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',

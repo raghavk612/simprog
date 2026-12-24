@@ -4246,6 +4246,7 @@ export default {
           header: '头球',
         },
         continue: '继续',
+        xgNote: 'xG 把每队机会的好坏加在一起：四次能进一次的射门计 {{xg}}。',
       },
       say: {
         score: '{{home}} {{hs}}，{{away}} {{as}}。',

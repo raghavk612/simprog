@@ -516,6 +516,11 @@ test('the results dialog: the score and the goals, the xG timeline, the shot map
     assert.ok(markup.includes(`FULL TIME · ${outcome}`), outcome);
     assert.equal(count(markup, '<li><span>'), report.goals.length, 'every goal is listed under its team');
     assert.equal(count(markup, 'class="scr-xg-line'), 2);
+    // xG is said in plain words under its chart, for a reader who has never met it
+    assert.match(
+      markup,
+      /<p class="fbg-hint scr-xg-note">xG adds up how good each team’s chances were: a shot that is scored one time in four adds 0\.25\.<\/p>/,
+    );
     assert.equal(count(markup, 'class="scr-xg-line mine"'), 1);
     assert.equal(count(markup, 'class="scr-shot'), report.shots.length);
     assert.equal(count(markup, ' scored"'), report.goals.length, 'a filled mark a goal');

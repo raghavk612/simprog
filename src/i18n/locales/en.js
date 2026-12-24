@@ -4257,6 +4257,8 @@ export default {
           header: 'header',
         },
         continue: 'Continue',
+        xgNote:
+          'xG adds up how good each team’s chances were: a shot that is scored one time in four adds {{xg}}.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',

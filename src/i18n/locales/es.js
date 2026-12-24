@@ -4482,6 +4482,8 @@ export default {
           header: 'cabezazo',
         },
         continue: 'Continuar',
+        xgNote:
+          'El xG suma lo buenas que fueron las ocasiones de cada equipo: un tiro que entra una de cada cuatro veces suma {{xg}}.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',

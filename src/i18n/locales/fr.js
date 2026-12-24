@@ -4546,6 +4546,8 @@ export default {
           header: 'tête',
         },
         continue: 'Continuer',
+        xgNote:
+          'Les xG additionnent la qualité des occasions de chaque équipe : un tir qui rentre une fois sur quatre ajoute {{xg}}.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',

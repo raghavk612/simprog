@@ -4414,6 +4414,8 @@ export default {
           header: 'ヘディング',
         },
         continue: '続ける',
+        xgNote:
+          'xG は各チームのチャンスの質を足し合わせた数字です。4 回に 1 回決まるシュートなら {{xg}} が加わります。',
       },
       say: {
         score: '{{home}} {{hs}}、{{away}} {{as}}。',
