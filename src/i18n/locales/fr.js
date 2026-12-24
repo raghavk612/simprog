@@ -3643,4 +3643,358 @@ export default {
       record: 'Bilan {{wins}}–{{losses}}',
     },
   },
+  soccer: {
+    pbp: {
+      kickoff: {
+        1: '{{team}} donne le coup d’envoi.',
+        2: 'C’est parti : ballon pour {{team}}.',
+      },
+      goal: {
+        shot: {
+          1: 'But ! {{name}} conclut.',
+          2: '{{name}} marque !',
+          3: 'C’est au fond ! {{name}} trompe le gardien.',
+        },
+        assist: {
+          1: 'But ! {{name}} marque sur une passe de {{from}}.',
+          2: '{{from}} trouve {{name}}, et c’est le but !',
+          3: '{{name}} la met au fond. {{from}} a tout préparé.',
+        },
+        header: {
+          1: 'But ! {{name}} reprend de la tête le centre de {{from}}.',
+          2: '{{from}} centre et {{name}} marque de la tête !',
+        },
+        far: {
+          1: 'Quelle frappe ! {{name}} marque de loin.',
+          2: '{{name}} tente sa chance de loin, et ça rentre !',
+        },
+        counter: {
+          1: 'Ballon récupéré haut et sanction immédiate : {{name}} marque !',
+          2: 'But en contre ! {{name}} conclut la contre-attaque.',
+        },
+        freekick: {
+          1: 'But ! {{name}} enroule le coup franc au fond.',
+          2: '{{name}} marque sur coup franc direct !',
+        },
+        penalty: {
+          1: 'But ! {{name}} transforme le penalty.',
+          2: '{{name}} prend le gardien à contre-pied sur penalty.',
+        },
+      },
+      save: {
+        hold: {
+          1: '{{keeper}} arrête la frappe de {{name}}.',
+          2: '{{name}} frappe, {{keeper}} s’interpose.',
+          3: 'Bel arrêt de {{keeper}} devant {{name}}.',
+        },
+        corner: {
+          1: '{{keeper}} détourne en corner la frappe de {{name}}.',
+          2: '{{name}} oblige {{keeper}} à la parade : corner.',
+          3: '{{keeper}} repousse au ras du poteau devant {{name}}. Corner.',
+        },
+        penalty: {
+          1: 'Arrêté ! {{keeper}} stoppe le penalty de {{name}}.',
+          2: '{{keeper}} part du bon côté et repousse le penalty de {{name}}.',
+        },
+      },
+      miss: {
+        shot: {
+          1: '{{name}} frappe à côté.',
+          2: '{{name}} ne cadre pas.',
+          3: 'Occasion pour {{name}}, mais ça passe à côté du poteau.',
+        },
+        header: {
+          1: '{{name}} place sa tête à côté.',
+          2: '{{name}} reprend de la tête mais ne cadre pas.',
+        },
+        far: {
+          1: '{{name}} tente sa chance de loin : à côté.',
+          2: 'La frappe lointaine de {{name}} passe à côté.',
+        },
+        freekick: {
+          1: 'Le coup franc de {{name}} passe à côté.',
+          2: '{{name}} tire le coup franc à côté du poteau.',
+        },
+        penalty: {
+          1: '{{name}} manque le penalty !',
+          2: 'À côté sur penalty ! {{name}} n’en revient pas.',
+        },
+      },
+      block: {
+        loose: {
+          1: '{{def}} contre la frappe de {{name}}.',
+          2: '{{name}} frappe, mais {{def}} s’interpose.',
+        },
+        corner: {
+          1: '{{def}} contre la frappe de {{name}} en corner.',
+          2: 'La frappe de {{name}} est déviée par {{def}}. Corner.',
+        },
+      },
+      tackle: {
+        1: '{{name}} prend le ballon à {{on}}.',
+        2: 'Tacle propre de {{name}} sur {{on}}.',
+        3: '{{on}} est dépossédé du ballon par {{name}}.',
+      },
+      intercept: {
+        1: '{{name}} intercepte la passe de {{on}}.',
+        2: '{{name}} a bien lu la passe de {{on}}.',
+        3: '{{name}} jaillit et coupe la passe de {{on}}.',
+      },
+      out: {
+        1: 'Le ballon de {{name}} sort des limites.',
+        2: '{{name}} envoie le ballon en dehors du terrain.',
+      },
+      offside: {
+        1: '{{name}} est signalé hors-jeu.',
+        2: 'Le drapeau se lève : {{name}} est parti trop tôt.',
+      },
+      clear: {
+        away: {
+          1: '{{name}} dégage.',
+          2: '{{name}} est le premier sur le ballon et écarte le danger.',
+          3: 'Dégagement de {{name}}.',
+        },
+        behind: {
+          1: '{{name}} dégage en corner.',
+          2: '{{name}} concède le corner.',
+        },
+      },
+      claim: {
+        1: '{{name}} sort et capte le ballon.',
+        2: '{{name}} s’empare du ballon.',
+      },
+      foul: {
+        freekick: {
+          1: 'Faute de {{name}} sur {{on}}. Coup franc.',
+          2: '{{on}} est fauché par {{name}} : coup franc.',
+          3: 'L’arbitre siffle une faute de {{name}} sur {{on}}.',
+        },
+        penalty: {
+          1: 'Penalty ! {{name}} commet une faute sur {{on}} dans la surface.',
+          2: '{{on}} tombe dans la surface sur l’intervention de {{name}} : penalty.',
+        },
+        attacker: {
+          1: '{{name}} commet une faute sur {{on}} dans le duel. Coup franc pour l’adversaire.',
+          2: 'Faute de {{name}} sur {{on}} : l’attaque s’arrête là.',
+        },
+      },
+      card: {
+        yellow: {
+          1: 'Carton jaune pour {{name}}.',
+          2: '{{name}} est averti.',
+        },
+        second: {
+          1: 'Deuxième jaune pour {{name}} : il est expulsé !',
+          2: '{{name}} reçoit un second avertissement et est expulsé. {{team}} joue à un de moins.',
+        },
+        red: {
+          1: 'Carton rouge ! {{name}} est expulsé.',
+          2: 'Rouge direct pour {{name}}. {{team}} est réduit à un joueur de moins.',
+        },
+      },
+      sub: {
+        1: 'Changement pour {{team}} : {{name}} entre, {{off}} sort.',
+        2: '{{name}} remplace {{off}}.',
+      },
+      tactic: {
+        attack: {
+          1: '{{team}} pousse et presse haut.',
+          2: '{{team}} se rue à l’attaque.',
+        },
+        defend: {
+          1: '{{team}} recule pour protéger son avance.',
+          2: '{{team}} se replie et ralentit le jeu.',
+        },
+        settle: {
+          1: '{{team}} revient à son jeu habituel.',
+          2: '{{team}} retrouve son organisation.',
+        },
+      },
+      period: {
+        half: {
+          1: 'Mi-temps : {{home}}–{{away}}.',
+          2: 'L’arbitre siffle la mi-temps. {{home}}–{{away}}.',
+        },
+        full: {
+          1: 'Fin du match : {{home}}–{{away}}.',
+          2: 'C’est terminé. Score final : {{home}}–{{away}}.',
+        },
+        overtime: {
+          1: '{{home}}–{{away}} après 80 minutes : prolongation au but en or.',
+          2: 'Rien ne les sépare : {{home}}–{{away}}. Prolongation : le prochain but gagne.',
+        },
+        overtimeBreak: {
+          1: 'Fin de la première période de la prolongation. Toujours {{home}}–{{away}}.',
+          2: 'Pas encore de but en or. Encore dix minutes.',
+        },
+        shootout: {
+          1: 'Toujours à égalité après la prolongation : place aux tirs au but.',
+          2: 'La prolongation n’a rien donné. Les tirs au but décideront.',
+        },
+        final: {
+          1: '{{team}} remporte la séance de tirs au but {{won}}–{{lost}}.',
+          2: 'C’est fini : {{team}} se qualifie, {{won}}–{{lost}} aux tirs au but.',
+        },
+      },
+      pk: {
+        goal: {
+          1: '{{name}} marque.',
+          2: '{{name}} ne tremble pas au point de penalty.',
+          3: 'C’est dedans ! {{name}} transforme.',
+        },
+        save: {
+          1: 'Arrêté ! {{keeper}} stoppe {{name}}.',
+          2: '{{keeper}} plonge du bon côté et arrête le tir de {{name}}.',
+        },
+        miss: {
+          1: '{{name}} manque son tir !',
+          2: '{{name}} tire à côté.',
+        },
+      },
+    },
+    why: {
+      finishing: 'Tireur contre le gardien',
+      pressure: 'Attaque contre la défense dans ce couloir',
+      tactics: 'Tactiques et espaces laissés',
+      fit: 'Hors de son poste',
+      fatigue: 'Fatigue',
+      morale: 'Moral',
+      limit: 'Rien n’est jamais sûr',
+    },
+    group: {
+      formation: 'Système de jeu',
+      pressing: 'Intensité du pressing',
+      line: 'Ligne défensive',
+      tempo: 'Rythme',
+      width: 'Largeur',
+      tweaks: 'Consignes depuis le banc',
+      subs: 'Remplacements',
+    },
+    tactic: {
+      formation: {
+        f442: {
+          name: '4-4-2',
+          hint: 'Deux attaquants et deux lignes de quatre : fort devant, plus léger au milieu.',
+        },
+        f433: {
+          name: '4-3-3',
+          hint: 'Trois milieux et deux ailiers : plus de ballon, un seul avant-centre.',
+        },
+        f352: {
+          name: '3-5-2',
+          hint: 'Cinq au milieu avec des ailiers en pistons : maître de l’axe, fragile sur les côtés.',
+        },
+        f4231: {
+          name: '4-2-3-1',
+          hint: 'Deux milieux défensifs protègent la défense derrière un meneur et un attaquant.',
+        },
+        f532: {
+          name: '5-3-2',
+          hint: 'Trois défenseurs centraux et deux latéraux : difficile à percer, peu de jeu offensif sur les ailes.',
+        },
+      },
+      pressing: {
+        low: {
+          name: 'Bas',
+          hint: 'Leur laisse le ballon dans leur camp : économise les jambes, récupère moins souvent.',
+        },
+        mid: {
+          name: 'Médian',
+          hint: 'Presse à partir de la ligne médiane.',
+        },
+        high: {
+          name: 'Haut',
+          hint: 'Récupère près de leur but ; fatigue les jambes et laisse des espaces dans le dos.',
+        },
+      },
+      line: {
+        low: {
+          name: 'Basse',
+          hint: 'Densifie la surface : des tirs adverses moins dangereux, mais le milieu est cédé.',
+        },
+        mid: {
+          name: 'Normale',
+          hint: 'Une ligne défensive équilibrée.',
+        },
+        high: {
+          name: 'Haute',
+          hint: 'Resserre le terrain et les met hors-jeu ; un ballon dans le dos devient une grosse occasion.',
+        },
+      },
+      tempo: {
+        slow: {
+          name: 'Posé',
+          hint: 'Conserve le ballon : plus de passes réussies, moins d’attaques pour les deux équipes.',
+        },
+        normal: {
+          name: 'Habituel',
+          hint: 'Un rythme régulier.',
+        },
+        fast: {
+          name: 'Vertical',
+          hint: 'Va vite vers l’avant : plus d’attaques, plus de passes ratées, et les jambes fatiguent.',
+        },
+      },
+      width: {
+        narrow: {
+          name: 'Resserré',
+          hint: 'Attaque dans l’axe et le protège ; les ailes restent ouvertes.',
+        },
+        balanced: {
+          name: 'Équilibré',
+          hint: 'Utilise toute la largeur du terrain.',
+        },
+        wide: {
+          name: 'Large',
+          hint: 'Attaque par les ailes et centre ; l’axe est plus fragile derrière.',
+        },
+      },
+      tweaks: {
+        pushForward: {
+          name: 'Pousser vers l’avant',
+          hint: 'Plus de monde devant, moins derrière.',
+        },
+        sitDeeper: {
+          name: 'Reculer',
+          hint: 'Plus de monde derrière, moins devant.',
+        },
+        wings: {
+          name: 'Passer par les ailes',
+          hint: 'La plupart des attaques passent par les côtés et finissent par un centre.',
+        },
+        shootOnSight: {
+          name: 'Tirer dès que possible',
+          hint: 'Plus de tirs de l’extérieur de la surface, chacun moins dangereux.',
+        },
+        timeWasting: {
+          name: 'Gagner du temps',
+          hint: 'Chaque attaque dure plus longtemps : les deux équipes en ont moins.',
+        },
+        hardTackling: {
+          name: 'Mettre le pied',
+          hint: 'Gagne plus de duels ; concède plus de fautes et prend plus de cartons.',
+        },
+      },
+      subs: {
+        auto: {
+          name: 'Au choix du staff',
+          hint: 'Le staff fait entrer du sang frais lors des arrêts de jeu.',
+        },
+        manual: {
+          name: 'À moi de décider',
+          hint: 'Vous seul faites les changements.',
+        },
+      },
+    },
+    pos: {
+      GK: 'Gardien de but',
+      CB: 'Défenseur central',
+      FB: 'Arrière latéral',
+      DM: 'Milieu défensif',
+      CM: 'Milieu central',
+      AM: 'Milieu offensif',
+      W: 'Ailier',
+      ST: 'Attaquant',
+    },
+  },
 };

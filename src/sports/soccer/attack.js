@@ -285,21 +285,27 @@ function lost(m, c, a, type, to, dest) {
     y = a.spot.y + (dest.y - a.spot.y) * share,
     who = defender(x, y),
     won = zoneAt(x, y),
-    counter = colOf(won) <= PLAY.counterUpTo;
+    counter = colOf(won) <= PLAY.counterUpTo,
+    receiver =
+      how === 'tackle' && type !== 'carry'
+        ? pickSlot(m, att, dest.x, dest.y, WEIGHTS.touch, false, a.holder)
+        : -1,
+    slot = receiver >= 0 ? receiver : a.holder, // the man who lost it: the one the pass was for, or the passer
+    loser = playerAt(att, slot);
   if (how === 'tackle' && random(m) < PLAY.foul.attacker) {
     // the attacker fouls in the challenge: a free kick the other way
     const booking = random(m) < PLAY.foul.yellow * PLAY.foul.attackerCard ? 'yellow' : null;
     end(x, y, 'foul');
     creditTeam(m, att.side, { fouls: 1 });
-    credit(m, att.side, passer, { fouls: 1 });
+    credit(m, att.side, loser, { fouls: 1 });
     return {
       ...o,
       kind: 'foul',
       foulBy: att.side,
       stem: 'foul.attacker',
-      params: { name: passer.name, on: who.name },
-      players: ids(passer, who),
-      booking: booking && { side: att.side, slot: a.holder, red: false },
+      params: { name: loser.name, on: who.name },
+      players: ids(loser, who),
+      booking: booking && { side: att.side, slot, red: false },
       next: { side: def.side, kind: 'restart', zone: mirror(won) },
     };
   }
@@ -310,8 +316,8 @@ function lost(m, c, a, type, to, dest) {
     ...o,
     kind: how,
     stem: how,
-    params: { name: who.name, on: passer.name },
-    players: ids(who, passer),
+    params: { name: who.name, on: loser.name },
+    players: ids(who, loser),
     wonHigh: counter,
     next: counter ? { side: def.side, kind: 'counter', zone: mirror(won) } : null,
   };

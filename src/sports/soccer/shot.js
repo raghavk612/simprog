@@ -88,13 +88,14 @@ export function finish(m, how, x, y, t) {
   return point(100, 50 + spread(m, GOAL_Y + 1.2, GOAL_Y + 11), t, 'miss');
 }
 
-function stemOf(a, how, header, distance, corner) {
+function stemOf(a, how, header, distance, corner, maker) {
   if (how === 'goal') {
     if (a.from === 'penalty' || a.from === 'freekick') return `goal.${a.from}`;
     if (header) return 'goal.header';
     if (a.from === 'counter') return 'goal.counter';
     if (distance > SHOT.far) return 'goal.far';
-    return a.prev >= 0 ? 'goal.assist' : 'goal.shot';
+    // set up by a team-mate's pass, or his own work: he carried it there, or won it himself
+    return maker && a.via !== 'carry' ? 'goal.assist' : 'goal.shot';
   }
   if (how === 'save') return a.from === 'penalty' ? 'save.penalty' : corner ? 'save.corner' : 'save.hold';
   if (how === 'block') return corner ? 'block.corner' : 'block.loose';
@@ -151,7 +152,7 @@ export function shoot(m, c, a) {
     side: att.side,
     from: a.from,
     header,
-    stem: stemOf(a, how, header, distance, corner),
+    stem: stemOf(a, how, header, distance, corner, maker),
     params: {
       name: shooter.name,
       ...(maker && { from: maker.name }),
