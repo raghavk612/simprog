@@ -3784,6 +3784,7 @@ export default {
     totalsAria:
       '{{n}} de {{cap}} días planificados. Energía de los titulares: de {{from}} a {{to}}. {{changes}}',
     openResult: 'Resultado',
+    leaderNoneYet: 'nadie todavía',
   },
   soccer: {
     pbp: {

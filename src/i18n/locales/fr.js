@@ -3847,6 +3847,7 @@ export default {
     startersEnergy: 'Énergie des titulaires',
     totalsAria: '{{n}} jours prévus sur {{cap}}. Énergie des titulaires : de {{from}} à {{to}}. {{changes}}',
     openResult: 'Résultat',
+    leaderNoneYet: 'personne pour l’instant',
   },
   soccer: {
     pbp: {

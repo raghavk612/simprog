@@ -3803,6 +3803,7 @@ export default {
     totalsAria:
       '{{n}} giorni pianificati su {{cap}}. Energia dei titolari: da {{from}} a {{to}}. {{changes}}',
     openResult: 'Risultato',
+    leaderNoneYet: 'ancora nessuno',
   },
   soccer: {
     pbp: {

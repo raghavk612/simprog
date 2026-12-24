@@ -3717,6 +3717,7 @@ export default {
     startersEnergy: '先発のエネルギー',
     totalsAria: '{{cap}}日中{{n}}日を計画済み。先発のエネルギーは{{from}}から{{to}}。{{changes}}',
     openResult: '結果',
+    leaderNoneYet: 'まだいません',
   },
   soccer: {
     pbp: {
