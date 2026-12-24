@@ -136,6 +136,7 @@ page to the Journal's report card, and reloaded. The guards and hooks that exist
 | `ui/shell.js` `gymSeason` | the title's gym gets another sport's season without its live match | `s.match.home` is a boolean there, not a score |
 | `ui/screens/landing.js` | the start form and the title preview call the current sport's `createGame` | (basketball's is `engine.js` `createGame`, as before) |
 | `ui/actions.js` `runAction` | falls back to the current sport's `actions` | a sport's page needs buttons |
+| `league.js` `leagueHistory` | a `tied` result (only another sport's) is a game in `t` for both schools and `null` in their games | the Standings' last-five strip and place arrows replay a season with draws; the strip still draws `null` as a loss until T5 |
 
 What the shared pages still get wrong with a football save (they draw, with basketball's meaning):
 

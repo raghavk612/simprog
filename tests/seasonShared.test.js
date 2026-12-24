@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
-import { YOU } from '../src/league.js';
+import { YOU, leagueHistory } from '../src/league.js';
 import { seasonGoals } from '../src/goals.js';
 import en from '../src/i18n/locales/en.js';
 import * as S from '../src/sports/season.js';
@@ -344,6 +344,37 @@ test('the report card: a draw is never the toughest loss, and counts as half a w
     'the loss, not a draw',
   );
   assert.deepEqual([later.record, later.ties], [[2, 1], 2]);
+});
+
+test('the league replays a season with draws: every school’s games, and the table a week ago', () => {
+  const s = season('standard', 5),
+    play = (us, them, extra) => {
+      s.press = { week: s.week, questions: [], done: true };
+      S.beginGame(s, SPEC);
+      S.settleGame(s, SPEC, game(s, us, them, 22, extra));
+    };
+  play(3, 0);
+  play(10, 10, { tied: true });
+  const drawn = s.results[1].opponent,
+    before = structuredClone(s.standings);
+  play(2, 0);
+  const history = leagueHistory(s);
+  assert.deepEqual(Object.keys(history.games).sort(), Object.keys(s.standings).sort(), 'every school');
+  assert.deepEqual(history.before, before, 'the table before the last round');
+  assert.deepEqual(history.games[YOU], [true, null, true], 'a draw is neither a win nor a loss');
+  assert.equal(history.games[drawn].filter(g => g === null).length, 1, `${drawn} drew once`);
+  for (const [name, row] of Object.entries(s.standings)) {
+    const games = history.games[name];
+    assert.deepEqual(
+      [
+        games.filter(g => g === true).length,
+        games.filter(g => g === false).length,
+        games.filter(g => g === null).length,
+      ],
+      [row.w, row.l, row.t || 0],
+      name,
+    );
+  }
 });
 
 test('the run ends on a playoff loss, and the regular season on a gate missed', () => {
