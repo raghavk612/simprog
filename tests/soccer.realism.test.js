@@ -217,3 +217,56 @@ test('playoffs between teams 8 points apart: 26% go to overtime and 14% to kicks
   // about 80 shootouts: 62% over 682 of them (6,000 seeds), so the bounds allow for the small sample
   within(better / shootouts, 0.45, 0.8, 'the better team in a shootout');
 });
+
+test('win probability in overtime and a shootout counts the elevens, the kickers and the keepers: honest for teams 8 points apart', t => {
+  const N = 3000,
+    sum = {
+      shootouts: 0,
+      said: 0,
+      won: 0,
+      kicks: 0,
+      kickSaid: 0,
+      kickWon: 0,
+      overtime: 0,
+      otSaid: 0,
+      otWon: 0,
+    };
+  for (let seed = 1; seed <= N; seed++) {
+    const better = seed % 2 ? 'home' : 'away',
+      m = game(seed, seed % 2 ? 74 : 66, seed % 2 ? 66 : 74, { playoff: true }),
+      r = S.result(m),
+      forBetter = wp => (better === 'home' ? wp : 1 - wp),
+      won = r.winner === better ? 1 : 0,
+      level = m.events.find(e => e.period === 'overtime');
+    if (level) {
+      sum.overtime++;
+      sum.otSaid += forBetter(level.wp);
+      sum.otWon += won;
+    }
+    if (!r.shootout) continue;
+    const whistle = m.events.find(e => e.period === 'shootout');
+    sum.shootouts++;
+    sum.said += forBetter(whistle.wp);
+    sum.won += won;
+    for (const e of m.events)
+      if (e.kind === 'pk' && !m.events[e.n + 1]?.period) {
+        sum.kicks++;
+        sum.kickSaid += forBetter(e.wp);
+        sum.kickWon += won;
+      }
+  }
+  t.diagnostic(
+    `${sum.overtime} overtimes: at the whistle the better team was given ${pct(sum.otSaid / sum.overtime)} and won ${pct(sum.otWon / sum.overtime)}; ` +
+      `${sum.shootouts} shootouts: at the whistle the better team was given ${pct(sum.said / sum.shootouts)} and won ${pct(sum.won / sum.shootouts)}; ` +
+      `over ${sum.kicks} kicks before the last it was given ${pct(sum.kickSaid / sum.kicks)} and won ${pct(sum.kickWon / sum.kicks)}`,
+  );
+  assert.ok(sum.said / sum.shootouts > 0.55, 'the better team is the favourite at the spot');
+  within(
+    sum.otSaid / sum.overtime - sum.otWon / sum.overtime,
+    -0.05,
+    0.05,
+    'said minus won, level after 80 minutes',
+  );
+  within(sum.said / sum.shootouts - sum.won / sum.shootouts, -0.05, 0.05, 'said minus won, at the whistle');
+  within(sum.kickSaid / sum.kicks - sum.kickWon / sum.kicks, -0.05, 0.05, 'said minus won, kick by kick');
+});

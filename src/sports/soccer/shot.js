@@ -74,6 +74,9 @@ function penaltyChance(c, slot, shooter, keeper) {
   return f.chance(XG.penalty);
 }
 
+/** The chance a kick from the mark by `shooter` (in slot `slot`) goes in against the keeper, before it is taken. */
+export const kickChance = (c, slot, shooter) => penaltyChance(c, slot, shooter, keeperOf(c.def)).p;
+
 /** A kick from the penalty mark by `shooter` (in slot `slot`, or off the bench in a shootout) against the keeper:
     the chance, rolled. Returns { chance, how: 'goal' | 'save' | 'miss' }. */
 export function spotKick(m, c, slot, shooter) {

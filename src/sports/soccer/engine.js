@@ -371,10 +371,10 @@ function endPeriod(m) {
     restart();
     return e;
   }
+  startShootout(m, teamsOf(m)); // before the whistle: its win probability is the kicks' own
   const e = whistle('shootout');
   Object.assign(m.clock, { period: LAST + 1, sec: 0 });
   Object.assign(m, { phase: 'shootout', next: null, dead: true });
-  startShootout(m);
   return e;
 }
 

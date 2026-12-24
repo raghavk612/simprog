@@ -1,11 +1,13 @@
 // Kicks from the penalty mark: five each in turn, then one each until one scores and the other does not
-// (rules.js). Each kick is a spot kick like any penalty (shot.js), with its chance.
+// (rules.js). Each kick is a spot kick like any penalty (shot.js), with its chance; kicks.js says when they are
+// decided and what each team's chance is from where they stand.
 import { random } from '../../engine.js';
 import { RULES, other } from './rules.js';
 import { TACTICS } from './tactics.js';
 import { levels } from './players.js';
-import { spotKick, finish } from './shot.js';
+import { spotKick, kickChance, finish } from './shot.js';
 import { point } from './cast.js';
+import { decided, kicker } from './kicks.js';
 
 const SPOT_X = 100 - (RULES.pitch.spot / RULES.pitch.length) * 100;
 
@@ -25,33 +27,33 @@ function orderOf(m, side, most) {
   return ranked.filter(k => !left.has(k)).map(k => k.i);
 }
 const onPitch = (m, side) => m.lineup[side].slots.filter(i => i !== null).length;
-export function startShootout(m) {
+/* The chance of each kicker in a team's order against the other team's keeper, as the kick itself will have it. */
+const chancesOf = (m, teams, side, order) =>
+  order.map(index =>
+    kickChance(
+      { att: teams[side], def: teams[other(side)] },
+      m.lineup[side].slots.indexOf(index),
+      m.teams[side].players[index],
+    ),
+  );
+/** The toss, the two orders, and each kicker's chance (win probability reads them: kicks.js kicksOdds). */
+export function startShootout(m, teams) {
   const first = random(m) < 0.5 ? 'home' : 'away', // the toss
-    most = Math.min(onPitch(m, 'home'), onPitch(m, 'away'));
+    most = Math.min(onPitch(m, 'home'), onPitch(m, 'away')),
+    order = { home: orderOf(m, 'home', most), away: orderOf(m, 'away', most) };
   m.shootout = {
     first,
     goals: { home: 0, away: 0 },
     taken: { home: 0, away: 0 },
-    order: { home: orderOf(m, 'home', most), away: orderOf(m, 'away', most) },
+    order,
+    chance: { home: chancesOf(m, teams, 'home', order.home), away: chancesOf(m, teams, 'away', order.away) },
     done: false,
   };
 }
-/* Decided: in the first five, one team cannot be caught with the kicks the other has left; beyond them (sudden
-   death), only after equal kicks, with one team ahead. */
-function decided({ goals, taken }) {
-  const n = RULES.shootout.kicks;
-  if (taken.home <= n && taken.away <= n)
-    for (const side of ['home', 'away']) {
-      const rival = other(side);
-      if (goals[side] > goals[rival] + (n - taken[rival])) return true;
-    }
-  return taken.home === taken.away && taken.home >= n && goals.home !== goals.away;
-}
-
 /** The next kick: returns the outcome for the event. */
 export function shootoutKick(m, teams) {
   const s = m.shootout,
-    side = s.taken[s.first] <= s.taken[other(s.first)] ? s.first : other(s.first),
+    side = kicker(s),
     c = { att: teams[side], def: teams[other(side)] },
     index = s.order[side][s.taken[side] % s.order[side].length],
     shooter = m.teams[side].players[index],

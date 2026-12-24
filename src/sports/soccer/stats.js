@@ -1,6 +1,7 @@
 // The box score, kept as the match is played, and what is read from it: the result, the players' ratings, the key
 // moments, the win probability and the momentum of each minute.
 import { RULES, SIDES, other } from './rules.js';
+import { kicksOdds } from './kicks.js';
 
 const teamLine = () => ({
   ...{ shots: 0, onTarget: 0, xg: 0, corners: 0, fouls: 0, yellow: 0, red: 0, offsides: 0 },
@@ -42,17 +43,15 @@ export function minuteOf(clock) {
    `goals` a team over 80 minutes between equals. The better eleven scores more and concedes less (`perPoint`: the
    log of the ratio of the two rates per point of difference in the elevens' ratings), and so does a team with
    more men (`red`: the same per player sent off). A level playoff match goes to golden-goal overtime and kicks
-   from the mark: the better team wins a little more than half of those (`extra` per point, at most `extraMost`
-   from even); in the shootout a goal in hand is worth `kick`. The numbers are fitted to this engine's own matches
+   from the mark: the better team wins most of those, a logistic in the difference of the elevens (`extra` per
+   point: about 70% for ten points, 80% for fifteen); once the kicks begin, their chance is worked out from each kicker against the keeper he faces
+   (kicks.js). The numbers are fitted to this engine's own matches
    so that the number is honest (tests/soccer.realism.test.js: of the moments it says 70%, about 70% are won). */
 export const WP = {
   goals: 1.45,
   perPoint: 0.062,
   red: 0.47,
-  extra: 0.008,
-  extraMost: 0.15,
-  kick: 0.2,
-  penalty: 0.75,
+  extra: 0.09,
   most: 12,
 };
 function poisson(mean) {
@@ -75,8 +74,8 @@ function rates(m) {
   return [WP.goals * share * Math.exp(adv / 2), WP.goals * share * Math.exp(-adv / 2)];
 }
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-/* Who wins a match that goes to kicks (or to overtime and then kicks): a little more than half for the better. */
-const decider = m => 0.5 + clamp(WP.extra * (m.strength.home - m.strength.away), -WP.extraMost, WP.extraMost);
+/* Who wins a match that goes to kicks (or to overtime and then kicks): most often the better eleven. */
+const decider = m => 1 / (1 + Math.exp(-WP.extra * (m.strength.home - m.strength.away)));
 
 /** The chances of the three results from here: { home, draw, away }, summing to 1. A playoff has no draw. */
 export function outcome(m) {
@@ -86,11 +85,7 @@ export function outcome(m) {
     const winner = winnerOf(m);
     return sure(winner === 'home' ? 1 : 0, winner ? 0 : 1);
   }
-  if (m.shootout) {
-    const s = m.shootout,
-      ahead = s.goals.home - s.goals.away - WP.penalty * (s.taken.home - s.taken.away);
-    return sure(clamp(0.5 + WP.kick * ahead, 0.03, 0.97));
-  }
+  if (m.shootout) return sure(kicksOdds(m.shootout));
   if (lead !== 0 && (m.golden || m.clock.period > RULES.periods)) return sure(lead > 0 ? 1 : 0);
   const [forHome, forAway] = rates(m);
   if (m.clock.period > RULES.periods) {

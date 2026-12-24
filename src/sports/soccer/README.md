@@ -24,6 +24,7 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
 | `sectors.js`                                          | a team as midfield, three attacks and three defences (Hattrick's idea), from its slots                                                                           |
 | `grid.js`, `xt.js`, `xg.js`                           | the 12 × 8 grid and move model, its expected-threat values (Karun Singh's method, this engine's own numbers), and a logistic xG on distance, angle and body part |
 | `attack.js`, `shot.js`, `setpiece.js`, `shootout.js`  | a phase of open play, the shot and its chance, corners, free kicks, penalties, kicks from the mark                                                               |
+| `kicks.js`                                            | when kicks from the mark are decided, and each team's chance of winning them from where they stand (pure)                                                        |
 | `subs.js`, `ai.js`, `cast.js`, `chance.js`, `text.js` | substitutions, the AI, who is where, the chance that adds up, lines as keys                                                                                      |
 | `stats.js`                                            | the box score, ratings, key moments, win probability, per-minute momentum                                                                                        |
 | `strings.json`                                        | every key in seven languages (`node scripts/i18n-set.mjs src/sports/soccer/strings.json`)                                                                        |
@@ -37,7 +38,8 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
   corner's), the factors are `soccer.why.finishing | pressure | tactics | fit | fatigue | morale | limit`, and
   they sum to `p` exactly.
 - **`winProb(m)`** is the home team's chance: of winning, plus half the chance of a draw in a league match (a playoff
-  has no draw). `outcome(m)` gives the three chances apart. Every event carries `wp`.
+  has no draw). `outcome(m)` gives the three chances apart. Every event carries `wp`. In a shootout it is worked out
+  exactly from each kicker's chance against the keeper he faces (`m.shootout.chance`, `kicks.js`).
 - **`momentum(m)`**: `{ home: [...], away: [...] }`, one number from 0 to 1 for each minute played.
 - **`result(m)`**: `{ home, away, winner, overtime, shootout?, stats: { team, players }, keyMoments }`. A league match
   can end with `winner: null`; a level playoff goes to two 10-minute golden-goal periods and then kicks, and
