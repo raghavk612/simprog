@@ -46,7 +46,12 @@ export const MOD_EDGE = 0.5;
 const TIE_FANS = 20;
 const BENCH_MORALE = -2; // a player who did not get on the field minds (basketball's bench does too)
 const TIRED = 45; // under this energy a player is hurt far more easily (engine.js finish)
+/* A week's ripples (a result's): practice, the press room and the inbox keep the last 12. The season's: the team
+   conversation (engine.js talk) adds one without trimming, so a season can hold one more a week on top (basketball's
+   validator sets no cap). */
 const RIPPLES = 12;
+const MOST_WEEKS = 41;
+const SEASON_RIPPLES = RIPPLES + MOST_WEEKS;
 
 const cap = E.cap;
 const round1 = n => Math.round(n * 10) / 10;
@@ -626,7 +631,7 @@ export function validSeason(s, spec) {
       list(s.log, E.LOG_MAX, l => obj(l) && text(l.text, 500) && int(l.week, 0, 41) && meta(l)) &&
       list(
         s.ripples,
-        RIPPLES,
+        SEASON_RIPPLES,
         r => obj(r) && text(r.label, 100) && text(r.detail, 500) && int(r.week, 0, 40) && meta(r),
       ) &&
       sharedOk(s) &&

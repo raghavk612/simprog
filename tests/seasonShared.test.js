@@ -359,6 +359,33 @@ test('the shared coaching rules work on the new sport’s save: practice, staff,
   assert.deepEqual(E.nextStep(s), { id: 'tipoff', view: 'game' }, 'the week’s next step reaches game day');
 });
 
+test('a team conversation after twelve ripples (engine.js talk does not trim them) leaves a valid save', () => {
+  const s = season('standard', 5),
+    play = () => {
+      s.press = { week: s.week, questions: [], done: true };
+      S.beginGame(s, SPEC);
+      S.settleGame(s, SPEC, game(s, 21, 7));
+    };
+  while (s.ripples.length < 12) {
+    E.train(s, 'recovery');
+    if (!s.actions) play();
+  }
+  E.talk(s, 'fundraise'); // Prep's Community clinic as the week's last session
+  assert.equal(s.ripples.length, 13);
+  assert.ok(validSave(s), 'the save written after the clinic loads');
+  play();
+  assert.ok(validSave(s), 'and the one written after the next game');
+  // a season of conversations alone, never trimmed: one more ripple a week, still a valid save
+  const talks = season('standard', 6);
+  while (!talks.finished) {
+    talks.press = { week: talks.week, questions: [], done: true };
+    E.talk(talks, 'listen');
+    S.beginGame(talks, SPEC);
+    S.settleGame(talks, SPEC, game(talks, 21, 7));
+    assert.ok(validSave(talks), `week ${talks.week}: ${talks.ripples.length} ripples`);
+  }
+});
+
 test('basketball’s lineup rules step aside for another sport, and only for another sport', () => {
   const s = season(),
     b = E.createGame(kangs, 'x', 'standard', 7);
