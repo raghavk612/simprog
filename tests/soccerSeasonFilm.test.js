@@ -11,6 +11,7 @@ import * as F from '../src/sports/football/season.js';
 import '../src/sports/register.js';
 import { opponentRating } from '../src/sports/screens.js';
 import { boardHtml } from '../src/ui/views/prepBoard.js';
+import { fillPlan, suggestedPlan } from '../src/prepPlan.js';
 
 const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), 'utf8'));
 const FOOTBALL = read('./fixtures/football.json'),
@@ -50,7 +51,7 @@ test('football’s film study takes one point off the opponent, in every week of
 test('soccer’s film study takes its own number off, and the match is played against what is left', () => {
   // a week of practice is worth more the further a squad has to go, so film has to be worth more there too
   const { c, jv, varsity } = K.LEVEL;
-  assert.ok(S.SCOUT_EDGE <= c.film && c.film < jv.film && jv.film < varsity.film);
+  assert.ok(S.SCOUT_EDGE < c.film && c.film < jv.film && jv.film < varsity.film);
   for (const difficulty of DIFFICULTIES)
     for (const { base, plain, filmed } of ratings([difficulty], d => K.createGame(SOCCER, 'Film', d, 7))) {
       assert.equal(plain, round1(base));
@@ -78,34 +79,45 @@ test('Prep promises exactly what film study takes off in soccer', () => {
   }
 });
 
-test('film every week costs a Varsity coach no more than a few of his league wins', () => {
-  // The level where a day of practice is worth most. At one point a match, as film was, it took 9 wins in a hundred
-  // off him (300 seasons); over 40 the difference swings by about 3.
-  const wins = film => {
+test('Prep’s suggested plan, which has film in it every week, costs a Varsity coach no wins', () => {
+  // The level where a day of practice is worth most. With film at one point a match, as it was, the suggested plan won
+  // 37 % of the league matches there and a coach who only practises 44 %; now 45 % (300 seasons). Over 40 the
+  // difference swings by about 3.
+  const run = {
+    suggested(s) {
+      for (const key of fillPlan(s, [], suggestedPlan(s))) key === 'film' ? E.scout(s) : E.train(s, key);
+    },
+    practice(s) {
+      if (E.mean(s.players, 'energy') < 70 && s.actions > 0) E.train(s, 'recovery');
+      if (E.mean(s.players, 'gpa') < 2.7 && s.actions > 0) E.train(s, 'study');
+      while (s.actions > 0) E.train(s, s.chemistry < 85 ? 'bond' : 'shooting');
+    },
+  };
+  const wins = prepare => {
     let won = 0,
-      played = 0;
+      played = 0,
+      films = 0;
     for (let seed = 1; seed <= 40; seed++) {
       const s = K.createGame(SOCCER, 'Film', 'elite', seed),
         { cut } = E.seasonPlan(s);
       while (!s.finished && s.week < cut) {
-        if (film && s.tokens >= E.filmCost(s)) E.scout(s);
-        if (E.mean(s.players, 'energy') < 70 && s.actions > 0) E.train(s, 'recovery');
-        if (E.mean(s.players, 'gpa') < 2.7 && s.actions > 0) E.train(s, 'study');
-        while (s.actions > 0) E.train(s, s.chemistry < 85 ? 'bond' : 'shooting');
+        prepare(s);
+        films += s.scouted;
         K.match.start(s);
         if (!s.match) continue;
         SC.simToEnd(s.match.m);
         K.match.finish(s);
       }
       won += s.wins;
-      played += Math.min(s.results.length, cut);
+      played += s.results.length;
     }
-    return (100 * won) / played;
+    return { won: (100 * won) / played, films: films / played };
   };
-  const every = wins(true),
-    never = wins(false);
+  const suggested = wins(run.suggested),
+    practice = wins(run.practice);
+  assert.ok(suggested.films > 0.9 && practice.films === 0, 'film nearly every week');
   assert.ok(
-    every >= never - 5,
-    `${every.toFixed(1)} % won with film every week, ${never.toFixed(1)} % without`,
+    suggested.won >= practice.won - 3,
+    `${suggested.won.toFixed(1)} % won on the suggested plan, ${practice.won.toFixed(1)} % on practice alone`,
   );
 });

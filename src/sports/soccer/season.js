@@ -28,15 +28,16 @@ import { validMatch, validLast, attrsOk, planOk, teamLineOk, momentOk, obj, int,
    3 / 0 / 0 %. A title rate over 300 seasons is good to about 3 points either way. One playoff match in five goes to
    overtime.
    `film` is what a week's film study takes off the opponent (SPEC.scoutEdge), in rating points. It is paid for with a
-   day of practice, which is worth more the further a squad has to go. At one point a match, as in football, a Varsity
-   coach who studied film every week gave up most of his titles (18 % to 5), so each level has the number at which
-   film every week comes out about even with practice and film for the stronger opponents and the playoffs pays: over
-   300 seasons, titles without film, with it every week and with it when it counts are 25 / 38 / 41 % (C Team,
-   whose squad has little left to learn), 24 / 23 / 34 % (JV) and 15 / 14 / 23 % (Varsity). */
+   day of practice, which is worth more the further a squad has to go: at one point a match, as in football, a Varsity
+   coach who studied film every week gave up most of his titles (18 % to 5). Titles over 300 seasons without film, with
+   it every week, and with it for the stronger opponents and the playoffs only: 25 / 48 / 42 % (C Team, whose squad has
+   little left to learn), 23 / 19 / 29 % (JV) and 15 / 11 / 23 % (Varsity). Bigger steps between the levels
+   break the ladder: at 1, 4 and 6 points the coach who does everything won more titles at the Varsity than at the C
+   Team. */
 export const LEVEL = {
-  c: { rating: 84, film: 1, years: ['Freshman', 'Sophomore'] },
-  jv: { rating: 67, film: 4, years: ['Sophomore', 'Junior'] },
-  varsity: { rating: 55, film: 6, years: ['Junior', 'Senior'] },
+  c: { rating: 84, film: 2, years: ['Freshman', 'Sophomore'] },
+  jv: { rating: 67, film: 3, years: ['Sophomore', 'Junior'] },
+  varsity: { rating: 55, film: 4, years: ['Junior', 'Senior'] },
 };
 /* The most players a season starts with: two under the roster's limit, so the first thing a coach is asked to do, sign
    players at the tryouts, can be done. */
