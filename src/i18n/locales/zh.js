@@ -3556,5 +3556,6 @@ export default {
     watchWhy: '每场比赛都会让上场球员的 GPA 略降，高强度训练课降得更多。低于 2.0 的球员不能上场。',
     startersEnergy: '首发体能',
     totalsAria: '已计划 {{n}} / {{cap}} 天。首发体能从 {{from}} 到 {{to}}。{{changes}}',
+    openResult: '结果',
   },
 };

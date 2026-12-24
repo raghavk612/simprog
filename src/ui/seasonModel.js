@@ -28,11 +28,13 @@ export function tileState({ result = null, isNext = false, over = false, runStat
 
 // The season as tiles, and where the run starts: { runAt, tiles }. A tile is { index, n ("01"), state, run, round
 // (its place in the run, else null), opponent, home, date, time, score ({ for, against }, the Kangs' first, or null),
-// forfeit }. `runAt` is the engine's cut (E.seasonPlan), so the divider moves with the schedule's length.
+// forfeit }, and `replay: false` where the game's result has no replay (another sport's). `runAt` is the engine's cut
+// (E.seasonPlan), so the divider moves with the schedule's length.
 export function gameTiles(s) {
   const { cut } = E.seasonPlan(s),
     rounds = E.runBracket(s).rounds,
-    track = seasonTrack(s);
+    track = seasonTrack(s),
+    sport = otherSport(s);
   const tiles = s.schedule.map((g, i) => {
     const r = track[i] === 'played' ? (s.results[i] ?? null) : null,
       run = i >= cut;
@@ -53,6 +55,8 @@ export function gameTiles(s) {
       time: g.time || '',
       score: r ? { for: r.home, against: r.away } : null,
       forfeit: !!r?.forfeit,
+      // another sport's past game opens as its result, which has no replay (views/sportResult.js)
+      ...(sport && { replay: false }),
     };
   });
   return { runAt: cut, tiles };
@@ -153,6 +157,7 @@ export function trailRows(s) {
       date: tile.date,
       score: tile.score,
       forfeit: tile.forfeit,
+      ...(tile.replay === false && { replay: false }),
       result: r ?? null,
       // a session another sport names in its own words carries that name's key (src/sports/screens.js sessionWords)
       sessions: countSessions(sessions).map(x => {
@@ -230,6 +235,7 @@ export function railModel(s, v) {
           against: r.away,
           date: r.date,
           ...(r.forfeit ? { forfeit: true } : {}),
+          ...(otherSport(s) && { replay: false }),
         }
       : null;
   let top = null;

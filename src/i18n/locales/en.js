@@ -3564,5 +3564,6 @@ export default {
       'Every game costs the players who play a little GPA, and the hard practice sessions cost more. Under 2.0, a player cannot play.',
     startersEnergy: 'Starters’ energy',
     totalsAria: '{{n}} of {{cap}} days planned. Starters’ energy {{from}} to {{to}}. {{changes}}',
+    openResult: 'Result',
   },
 };

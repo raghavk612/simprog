@@ -56,7 +56,7 @@ Basketball's entry carries the few facts its pages share with the others, as the
 | Prep | `ui/views/prepBoard.js` (the sessions, their names and art, the key hints, the note), `ui/screens/prep.js` `nextDrill` (a session without a drill is run as it is), `narrative.js` `logText(entry, s)` | `ui/views/sportArt.js` |
 | Hubs, breaks, hidden pages | `ui/nav.js` `breakFoot`, `ui/views/sectionHub.js`, `ui/screens/breaks.js` `skillsView`, `ui/screens/locker.js` `locker` | `breaks.js` `hiddenPage`: the header (way back, way forward) and the reason |
 | Lessons | `ui/tutorial.js` `coachTick`, `ui/handbook.js` (no Lessons tab; a line that the guide is basketball's), `ui/screens/landing.js` (the start form's question, flagged as the title's hook) | |
-| Journal | `ui/screens/season.js` `reportOf` (the sport's report, awards and words), `ui/seasonModel.js` (no game plan plate; sessions in the sport's words), `ui/screens/results.js` `result` | `ui/views/sportResult.js`: the score, the player of the game's own line, the keys panel with the sport's rows, the key moments |
+| Journal | `ui/screens/season.js` `reportOf` (the sport's report, awards and words), `ui/seasonModel.js` (no game plan plate; sessions in the sport's words; `replay: false` on a past game's tile, row and the rail's last result, whose buttons say "Result": `ui/views/gameTile.js` `openWord`), `ui/screens/results.js` `result` | `ui/views/sportResult.js`: the score, the player of the game's own line, the keys panel with the sport's rows, the key moments |
 | Overview, Prep's plate | `ui/views/gradeWatch.js` (the sport's minimum), `ui/pageHead.js` (the rating the opponent plays at; no basketball render) | |
 | Rail | `ui/seasonModel.js` `railModel`, `ui/rail.js` | the opponent's rating where basketball has a style |
 | Data | `ui/screens/season.js` `refresh` | the sport's own file |
@@ -92,7 +92,6 @@ chart, hidden, help) is football's, and a sport that plugs in brings the same bl
 - The hubs' and Home's drawn panels, the Locker room's and Staff's rooms and Gear's items are basketball's art.
 - Help's guide is basketball's (it says so for another sport); the title's Judge demo plate stays and says the demo
   is a basketball season.
-- The Journal's button to a past game still reads "Replay".
 - The depth chart is drawn by the sport (the best who may play); a coach cannot pin a player to a slot yet. The
   engine's lineup has `pinned` for the day that is built.
 - Soccer: register the keys above (its `roster.chart` can be its formation's lines) and add `soccer.*` strings; its

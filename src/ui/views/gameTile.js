@@ -3,7 +3,8 @@
 // game shows W or L, the score and the crest; the next one is gold and wide, with its date and time; one still to
 // come shows its date and home or away only; one the season never reached says so in grey ('out') or as an outline
 // ('missed'). A forfeit is a loss that says it is one. A played tile is a button that opens the game's result, as
-// its row in the decision trail does ("Replay", or "See why" for a forfeit); the others are not controls.
+// its row in the decision trail does ("Replay", "See why" for a forfeit, or "Result" for another sport's game, which
+// has no replay); the others are not controls.
 // Every tile carries data-game (the game's index), by which seasonLink.js lights its row in the trail.
 import { t, formatDay, formatNumber } from '../../i18n/index.js';
 import { crestText, opponentLogo } from '../../logos.js';
@@ -15,8 +16,10 @@ const PLAYED = ['won', 'lost'];
 export const isPlayed = tile => PLAYED.includes(tile.state);
 // "61–50", the Kangs' score first.
 export const scoreText = score => `${formatNumber(score.for)}–${formatNumber(score.against)}`;
-// What a played game's control says: a forfeit has nothing to replay.
-export const openWord = tile => t(tile.forfeit ? 'journal.why' : 'journal.replay');
+// What a played game's control says: a forfeit has nothing to replay, and nor has a game whose result is a card with
+// no replay (`replay: false`: another sport's), which opens as its result.
+export const openWord = tile =>
+  t(tile.forfeit ? 'journal.why' : tile.replay === false ? 'sportScreens.openResult' : 'journal.replay');
 
 // The W or L, with the word for a screen reader, then the score.
 export const resultHtml = tile => {

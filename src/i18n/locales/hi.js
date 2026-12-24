@@ -3733,5 +3733,6 @@ export default {
     startersEnergy: 'शुरुआती खिलाड़ियों की ऊर्जा',
     totalsAria:
       '{{cap}} में से {{n}} दिन नियोजित। शुरुआती खिलाड़ियों की ऊर्जा {{from}} से {{to}}। {{changes}}',
+    openResult: 'नतीजा',
   },
 };

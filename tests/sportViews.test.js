@@ -16,7 +16,9 @@ import { boardModel, boardHtml, sessionName } from '../src/ui/views/prepBoard.js
 import { tryoutCards, needsHtml } from '../src/ui/views/tryouts.js';
 import { hubPages } from '../src/ui/views/sectionHub.js';
 import { gradeWatchModel } from '../src/ui/views/gradeWatch.js';
-import { trailRows, railModel } from '../src/ui/seasonModel.js';
+import { trailRows, railModel, gameTiles } from '../src/ui/seasonModel.js';
+import { openWord } from '../src/ui/views/gameTile.js';
+import { stripHtml, trailHtml } from '../src/ui/views/journal.js';
 import { headModel, headChips } from '../src/ui/pageHead.js';
 import { standingsRows } from '../src/ui/lists.js';
 import { breakFoot, nowText, nextStepKey } from '../src/ui/nav.js';
@@ -375,6 +377,23 @@ test('the week’s next step counts to football’s eleven when too few can play
   // every other step is basketball's words, the opponent named where the step names him
   const live = E.nextStep(hoops.mid);
   assert.equal(nowText(hoops.mid, live, { opp: 'X' }), t(`flow.now.${nextStepKey(live)}`, { opp: 'X' }));
+});
+
+test('a past football game opens as its result: no button promises a replay it does not have', () => {
+  const played = gameTiles(football.mid).tiles.filter(x => x.state === 'won' || x.state === 'lost');
+  assert.ok(played.length);
+  for (const tile of played) assert.equal(openWord(tile), 'Result');
+  const rows = trailRows(football.mid).filter(r => r.state !== 'next');
+  assert.ok(rows.length);
+  for (const row of rows) assert.equal(openWord(row), 'Result');
+  assert.equal(openWord(railModel(football.mid, 'standings').last), 'Result');
+  assert.ok(!stripHtml(gameTiles(football.mid), { runName: 'Run' }).includes('Replay'));
+  assert.ok(!trailHtml(trailRows(football.mid)).includes('Replay'));
+  // basketball's replay as it was, and a forfeit says why in both
+  const hoopsTile = gameTiles(hoops.mid).tiles.find(x => x.state === 'won' || x.state === 'lost');
+  assert.equal(openWord(hoopsTile), 'Replay');
+  assert.ok(!('replay' in hoopsTile));
+  assert.equal(openWord({ ...played[0], forfeit: true }), t('journal.why'));
 });
 
 test('a past game’s dialog: the score, the player of the game’s own line, football’s keys and its moments', () => {

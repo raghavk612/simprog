@@ -3787,5 +3787,6 @@ export default {
     startersEnergy: 'Energía de los titulares',
     totalsAria:
       '{{n}} de {{cap}} días planificados. Energía de los titulares: de {{from}} a {{to}}. {{changes}}',
+    openResult: 'Resultado',
   },
 };

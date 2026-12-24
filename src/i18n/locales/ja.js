@@ -3720,5 +3720,6 @@ export default {
       '試合に出るたびにGPAが少し下がり、きつい練習メニューではさらに下がります。2.0未満の選手は出場できません。',
     startersEnergy: '先発のエネルギー',
     totalsAria: '{{cap}}日中{{n}}日を計画済み。先発のエネルギーは{{from}}から{{to}}。{{changes}}',
+    openResult: '結果',
   },
 };
