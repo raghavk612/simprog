@@ -1,0 +1,206 @@
+// Scenarios for the title's sport switch and the sport dialog (src/ui/sport.js, views/sportPicker.js, css/sport*.css):
+// Tab from the last tool reaches the switch in the footer (outside the menu, so the menu's arrow keys never do); it
+// opens three cards, real buttons, the sport being played focused; the arrow keys walk them in the order they are laid
+// out and stop at the ends; focus is an outline, a contrasting fill and heavier type; Escape closes the dialog and
+// focus goes back to the switch. A sport not ready yet does nothing but say why. On a phone the switch and the cards
+// are a thumb's size, the cards stack, and a tap works.
+const DESKTOP = [1366, 768],
+  PHONE = [390, 844];
+const SAVE_KEY = 'kangs-three-season-v2';
+const SPORT_KEY = 'kangs-sport';
+
+// What has focus, as a name: a card's sport, the switch, a title plate's action.
+const focusNow = page =>
+  page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el || el === document.body) return 'body';
+    if (el.id === 'sport-switch') return 'switch';
+    return el.dataset.sport ?? el.dataset.action ?? el.id ?? el.tagName;
+  });
+const dialogOpen = page => page.evaluate(() => !!document.querySelector('#modal[open] .sp-pick'));
+const openPicker = async page => {
+  await page.focus('#sport-switch');
+  await page.keyboard.press('Enter');
+  return !!(await page.waitForSelector('#modal[open] .sp-card', { timeout: 4000 }).catch(() => null));
+};
+// A card's look: its outline, fill and weight.
+const look = (page, sport) =>
+  page.evaluate(id => {
+    const cs = getComputedStyle(document.querySelector(`#modal .sp-card[data-sport="${id}"]`));
+    return {
+      outline: parseFloat(cs.outlineWidth) * (cs.outlineStyle === 'none' ? 0 : 1),
+      fill: cs.backgroundColor,
+      weight: +cs.fontWeight,
+    };
+  }, sport);
+const stored = page =>
+  page.evaluate(
+    ([s, k]) => ({ save: localStorage.getItem(s), sport: localStorage.getItem(k) }),
+    [SAVE_KEY, SPORT_KEY],
+  );
+// A press at a card's middle, as a pointer or a finger does it. Playwright's own click and tap wait for a control that
+// is aria-disabled to be enabled, but a person can press one, and a card that is off answers with its reason.
+const pressCard = async (page, sport, finger = false) => {
+  const r = await page.evaluate(
+    id => document.querySelector(`#modal .sp-card[data-sport="${id}"]`).getBoundingClientRect().toJSON(),
+    sport,
+  );
+  const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+  if (finger) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+};
+const tag = page => page.evaluate(() => document.querySelector('#app .tt-sport')?.textContent.trim());
+
+export const scenarios = [
+  {
+    name: 'sportPicker: Tab reaches the footer switch, its dialog’s cards take the arrow keys, Escape gives focus back',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'pre',
+    run: async (page, h) => {
+      const where = await page.evaluate(() => {
+        const el = document.querySelector('#sport-switch');
+        return {
+          inMenu: !!el?.closest('.tt-menu'),
+          inFoot: !!el?.closest('.tt-foot'),
+          text: el?.textContent.replace(/\s+/g, ' ').trim(),
+        };
+      });
+      h.check(
+        where.inFoot && !where.inMenu,
+        `the switch is in the footer, outside the menu (${JSON.stringify(where)})`,
+      );
+      h.check(/Sport\s*Basketball/.test(where.text), `it names the sport (${where.text})`);
+      h.check(/basketball/i.test(await tag(page)), 'the brand’s sport tag reads basketball');
+
+      await page.focus('#app [data-action="quit"]');
+      await page.keyboard.press('ArrowDown');
+      h.check(
+        (await focusNow(page)) === 'quit',
+        'the menu’s arrow keys stay on the menu (down from Quit holds)',
+      );
+      await page.keyboard.press('Tab');
+      h.check((await focusNow(page)) === 'switch', 'Tab from Quit reaches the switch');
+      await page.keyboard.press('Shift+Tab');
+      h.check((await focusNow(page)) === 'quit', 'and Shift+Tab goes back to Quit');
+
+      h.check(await openPicker(page), 'Enter on the switch opens the sport dialog');
+      const cards = await page.evaluate(() =>
+        [...document.querySelectorAll('#modal .sp-card')].map(b => ({
+          id: b.dataset.sport,
+          tag: b.tagName,
+          off: b.getAttribute('aria-disabled') === 'true',
+          now: b.getAttribute('aria-current') === 'true',
+          why: document.getElementById(b.getAttribute('aria-describedby') ?? '')?.textContent ?? '',
+          icon: !!b.querySelector('svg'),
+        })),
+      );
+      h.check(
+        cards.map(c => c.id).join() === 'basketball,football,soccer' &&
+          cards.every(c => c.tag === 'BUTTON' && c.icon),
+        `three cards, real buttons with icons (${JSON.stringify(cards)})`,
+      );
+      h.check(cards[0].now && !cards[0].off, 'basketball is marked as the sport being played');
+      h.check(
+        cards.slice(1).every(c => c.off && /coming in this build/i.test(c.why)),
+        'football and soccer are off, with "Coming in this build" beside them',
+      );
+      h.check((await focusNow(page)) === 'basketball', 'the sport being played has focus');
+
+      const steps = [
+        ['ArrowRight', 'football'],
+        ['ArrowRight', 'soccer'],
+        ['ArrowRight', 'soccer'],
+        ['ArrowLeft', 'football'],
+        ['ArrowDown', 'soccer'],
+        ['ArrowUp', 'football'],
+        ['Home', 'basketball'],
+        ['End', 'soccer'],
+        ['ArrowLeft', 'football'],
+      ];
+      for (const [key, want] of steps) {
+        await page.keyboard.press(key);
+        const got = await focusNow(page);
+        h.check(got === want, `${key} → ${want} (${got})`);
+      }
+      await h.idle(); // the fill's hover fade has ended
+      const lit = await look(page, 'football'),
+        rest = await look(page, 'soccer');
+      h.check(lit.outline >= 2, `the focused card has an outline (${lit.outline}px)`);
+      h.check(lit.fill !== rest.fill, `and a fill of its own (${lit.fill} against ${rest.fill})`);
+      h.check(lit.weight > rest.weight, `and heavier type (${lit.weight} against ${rest.weight})`);
+
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 4000 });
+      h.check(!(await dialogOpen(page)), 'Escape closes the dialog');
+      h.check((await focusNow(page)) === 'switch', 'and focus is back on the switch');
+      h.check(
+        await page.evaluate(() => document.body.dataset.view === 'landing'),
+        'Escape over the dialog does not ask to quit',
+      );
+    },
+  },
+  {
+    name: 'sportPicker: a sport not ready says why and changes nothing; the sport being played just closes',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: async (page, h) => {
+      const before = await stored(page);
+      h.check(await openPicker(page), 'the dialog opens');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Enter');
+      const note = await page.evaluate(() => document.querySelector('#modal .sp-note')?.textContent ?? '');
+      h.check(/football is coming in this build/i.test(note), `Enter on football says why (${note})`);
+      h.check(await dialogOpen(page), 'and the dialog stays open');
+      await pressCard(page, 'soccer');
+      const note2 = await page.evaluate(() => document.querySelector('#modal .sp-note')?.textContent ?? '');
+      h.check(/soccer is coming in this build/i.test(note2), `a click on soccer says why (${note2})`);
+      const after = await stored(page);
+      h.check(after.save === before.save, 'the basketball save is untouched');
+      h.check(after.sport === before.sport, `the sport is not changed (${after.sport})`);
+      h.check(/basketball/i.test(await tag(page)), 'the title still names basketball');
+
+      await pressCard(page, 'basketball');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 4000 });
+      h.check(!(await dialogOpen(page)), 'picking the sport being played closes the dialog');
+      h.check((await stored(page)).save === before.save, 'and keeps the season as it was');
+      h.check(
+        !!(await page.$('#app .tt-menu [data-action="continue"]')),
+        'Continue is still there for the same season',
+      );
+    },
+  },
+  {
+    name: 'sportPicker: on a phone the switch and the cards are a thumb’s size, the cards stack and a tap works',
+    viewport: PHONE,
+    at: 'title',
+    save: 'pre',
+    touch: true,
+    run: async (page, h) => {
+      const small = await h.targets('#app .tt-foot');
+      h.check(small.length === 0, `the switch is big enough to tap (${small.join('; ')})`);
+      await page.tap('#sport-switch');
+      h.check(
+        !!(await page.waitForSelector('#modal[open] .sp-card', { timeout: 4000 }).catch(() => null)),
+        'a tap opens the dialog',
+      );
+      const boxes = await page.evaluate(() =>
+        [...document.querySelectorAll('#modal .sp-card')].map(b => b.getBoundingClientRect().toJSON()),
+      );
+      h.check(
+        boxes.every((b, i) => i === 0 || b.top >= boxes[i - 1].bottom),
+        'the cards stack, in order, as the keys walk them',
+      );
+      h.check(
+        boxes.every(b => b.left >= 0 && b.right <= page.viewportSize().width),
+        'and stay inside the window',
+      );
+      const tiny = await h.targets('#modal');
+      h.check(tiny.length === 0, `every control in the dialog is big enough (${tiny.join('; ')})`);
+      await pressCard(page, 'football', true);
+      const note = await page.evaluate(() => document.querySelector('#modal .sp-note')?.textContent ?? '');
+      h.check(/coming in this build/i.test(note), `a tap on football says why (${note})`);
+    },
+  },
+];
