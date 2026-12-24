@@ -1488,6 +1488,37 @@ test('result: the score, the winner, team and player stats that agree, ratings a
   );
 });
 
+test('legs and spirits count: the same two squads, one of them tired or downhearted before kick-off, and it wins less', () => {
+  const N = 300,
+    points = r => (r.winner === 'home' ? [3, 0] : r.winner === 'away' ? [0, 3] : [1, 1]),
+    run = change => {
+      const sum = [0, 0];
+      for (let seed = 1; seed <= N; seed++) {
+        const squads = teams(seed);
+        for (const p of squads.home.players) Object.assign(p, { energy: 100, morale: 60 });
+        for (const p of squads.away.players) Object.assign(p, { energy: 100, morale: 60, ...change });
+        const m = S.createMatch({ ...squads, seed });
+        S.simToEnd(m);
+        points(S.result(m)).forEach((value, i) => (sum[i] += value));
+      }
+      return sum[1] / N; // the away team's points a match
+    },
+    level = run({}),
+    tired = run({ energy: 45 }),
+    low = run({ morale: 5 }),
+    high = run({ morale: 100 });
+  // measured: 1.27 points a match level, 0.43 tired at kick-off (energy 45), 1.23 downhearted, 1.41 in the best of
+  // spirits (morale moves a rating 3% either way: the two ends are told apart, the middle hardly)
+  assert.ok(
+    tired < level - 0.3,
+    `tired at kick-off: ${tired.toFixed(2)} points a match for ${level.toFixed(2)}`,
+  );
+  assert.ok(
+    high > low + 0.08 && high > level,
+    `morale 5 / 60 / 100: ${[low, level, high].map(v => v.toFixed(2))}`,
+  );
+});
+
 /* The box score again, from the events alone: what a viewer who wrote down every line would have. `m0` is the
    match before a ball was kicked (the elevens). Returns { team, players, secs, on }. */
 function fromEvents(m0, events) {
@@ -1652,6 +1683,86 @@ test('the box score can be rebuilt from the events: every team and player number
   assert.ok(
     seen.overtime > 20 && seen.shootout > 10 && seen.red > 10 && seen.short >= 3,
     JSON.stringify(seen),
+  );
+});
+
+test('a coach who changes players and shape at random: the eleven stays lawful and the box score still agrees', () => {
+  let state = 99;
+  const roll = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32,
+    pick = list => list[Math.floor(roll() * list.length)],
+    shapes = Object.keys(S.TACTICS.formation),
+    count = { asked: 0, refused: 0, made: 0, cards: 0 };
+  for (let seed = 1; seed <= 150; seed++) {
+    const squad = S.makeOpponent('Lake Washington', 68, seed * 2 + 1),
+      setup = {
+        home: {
+          ...squad,
+          players: squad.players.slice(0, seed % 4 ? squad.players.length : 11 + (seed % 5)),
+        },
+        away: S.makeOpponent('Juanita', 70, seed * 2 + 2),
+        seed,
+        playoff: seed % 2 === 0,
+        tactics: { home: { subs: seed % 3 ? 'manual' : 'auto', tweaks: seed % 5 ? [] : ['hardTackling'] } },
+      },
+      m0 = S.createMatch(setup),
+      m = S.createMatch(setup),
+      P = m.teams.home.players;
+    while (!m.over) {
+      if (roll() < 0.12) {
+        // any two of the squad: on the pitch, on the bench, sent off, the same player twice
+        count.asked++;
+        try {
+          S.substitute(m, 'home', pick(P).id, pick(P).id);
+        } catch (error) {
+          count.refused++;
+          assert.match(error.message, /^soccer: /);
+        }
+      }
+      if (roll() < 0.02 && m.phase !== 'shootout') S.setTactic(m, 'home', `formation.${pick(shapes)}`);
+      // now and then a card out of the blue, for anyone on the pitch (never between a caution and its change)
+      if (roll() < 0.004 && !m.booking && !m.forced && m.phase === 'play' && onPitch(m, 'home').length > 7) {
+        m.booking = { side: 'home', index: pick(onPitch(m, 'home')), red: roll() < 0.5 };
+        count.cards++;
+      }
+      const e = S.step(m);
+      count.made += e.kind === 'sub';
+      for (const side of ['home', 'away']) {
+        const lineup = m.lineup[side],
+          on = onPitch(m, side),
+          where = `seed ${seed} event ${e.n} (${e.kind}) ${side}`;
+        assert.equal(new Set(on).size, on.length, `${where}: a player in two slots`);
+        assert.ok(!on.some(i => lineup.off.includes(i)), `${where}: a player sent off is on the pitch`);
+        assert.ok(on.length <= RULES.onField - m.reds[side], `${where}: ${on.length} on the pitch`);
+        assert.notEqual(lineup.slots[0], null, `${where}: nobody in goal`);
+        assert.equal(lineup.slots.length, RULES.onField, where);
+        assert.ok(
+          !m.pending[side].some(change => change.some(i => lineup.off.includes(i))),
+          `${where}: a change is waiting for a player sent off`,
+        );
+      }
+    }
+    // every change and every card is in the events: the box score rebuilt from them is result(m)'s
+    const r = S.result(m),
+      b = fromEvents(m0, m.events);
+    for (const side of ['home', 'away']) {
+      assert.deepEqual(
+        [...b.on[side]].sort(),
+        onPitch(m, side)
+          .map(i => m.teams[side].players[i].id)
+          .sort(),
+      );
+      for (const p of m.teams[side].players)
+        if (r.stats.players[p.id])
+          assert.equal(
+            r.stats.players[p.id].minutes,
+            Math.round(b.secs[p.id] / 60),
+            `seed ${seed} ${p.name}`,
+          );
+    }
+  }
+  assert.ok(
+    count.asked > 2000 && count.refused > 500 && count.made > 1500 && count.cards > 30,
+    JSON.stringify(count),
   );
 });
 
