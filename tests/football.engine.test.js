@@ -319,6 +319,21 @@ test('callTimeout stops the clock and uses one of three; setTactic and substitut
   assert.throws(() => F.substitute(m, 'home', qb.id, 'nobody'), /nobody/);
 });
 
+test('tactics are looked up as own names only: Object.prototype names and sides are refused', () => {
+  const m = match(5, { tactics: { home: {} } });
+  for (const key of ['defense.toString', 'offense.constructor', 'call.toString', 'constructor.name'])
+    assert.throws(() => F.setTactic(m, 'home', key), /unknown tactic/, key);
+  assert.throws(() => F.setTactic(m, '__proto__', 'defense.blitz'), /side/);
+  assert.equal({}.defense, undefined, 'nothing reached Object.prototype');
+  assert.equal(m.tactics.home.defense, 'base');
+  const t = teams(5);
+  assert.throws(
+    () => F.createMatch({ ...t, seed: 1, tactics: { home: { offense: 'constructor' } } }),
+    /offense/,
+  );
+  assert.throws(() => F.createMatch({ ...t, seed: 1, tactics: { home: { constructor: 'x' } } }), /group/);
+});
+
 test('a called play is run on the next snap only', () => {
   const m = match(8, { tactics: { home: {} } });
   F.placeBall(m, { side: 'home', yardLine: 40 });

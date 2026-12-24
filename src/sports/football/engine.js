@@ -49,13 +49,15 @@ function copyTeam(team, side) {
   });
   return { ...team, side, players };
 }
+/* A tactic is one of the table's own names: never one inherited from Object.prototype ('toString', 'constructor'). */
+const isTactic = (group, name) => Object.hasOwn(TACTICS, group) && Object.hasOwn(TACTICS[group], name);
 function validTactics(given = {}, base) {
   const tactics = { ...base, ...given, call: null };
   for (const group of Object.keys(given))
-    if (!(group in DEFAULT_TACTICS)) throw new Error(`football: unknown tactic group "${group}"`);
+    if (!Object.hasOwn(DEFAULT_TACTICS, group)) throw new Error(`football: unknown tactic group "${group}"`);
   for (const group of Object.keys(DEFAULT_TACTICS)) {
     if (group === 'call') continue;
-    if (!TACTICS[group][tactics[group]])
+    if (!isTactic(group, tactics[group]))
       throw new Error(`football: unknown ${group} tactic "${tactics[group]}"`);
   }
   return tactics;
@@ -127,10 +129,10 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
 /** Sets one tactic at once: 'group.key', e.g. 'defense.blitz', 'fourth.aggressive', 'offense.air',
     'tempo.hurry', 'try.two', 'timeouts.manual'; 'call.deepPass' calls a play family for the next snap only. */
 export function setTactic(m, side, key) {
+  if (!SIDES.includes(side)) throw new Error(`football: no side "${side}" (use home or away)`);
   const [group, name] = String(key).split('.'),
-    known = group === 'call' ? TACTICS.plays[name] : group !== 'plays' && TACTICS[group]?.[name];
-  if (!known || !m.tactics[side])
-    throw new Error(`football: unknown tactic "${key}" (use group.key, e.g. defense.blitz)`);
+    known = group === 'call' ? isTactic('plays', name) : group !== 'plays' && isTactic(group, name);
+  if (!known) throw new Error(`football: unknown tactic "${key}" (use group.key, e.g. defense.blitz)`);
   m.tactics[side][group] = name;
 }
 
