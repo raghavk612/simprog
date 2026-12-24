@@ -197,6 +197,10 @@ export const sections = { week, team, shop };
 export const pages = { locker, gear: gearPanel };
 export const sessions = { study, fundraise: clinic, film };
 
+/** The Journal before the first match (css/theme.css .empty-art gives it its size): the team's bench with the scorebook
+    open on it, a pencil and a ball. */
+export const emptyJournal = `<span class="empty-art journal-art" aria-hidden="true"><svg viewBox="0 0 400 300" focusable="false"><ellipse cx="200" cy="262" rx="150" ry="14" fill="#000" opacity=".3"/><path d="M92 182V258M308 182V258" stroke="#4a4d5c" stroke-width="14" stroke-linecap="round"/><path d="M52 164H348V184H52Z" fill="#d9a45c"/><path d="M52 164H348V170H52Z" fill="#f0c98c"/><g transform="translate(222 158)"><path d="M0 0Q-34 -20 -78 -6V-58Q-34 -72 0 -52Q34 -72 78 -58V-6Q34 -20 0 0Z" fill="#f4efe2"/><path d="M0 0V-52" stroke="#cfc6ae" stroke-width="3"/><path d="M-66 -44Q-36 -54 -12 -40M-66 -30Q-36 -40 -12 -26M-66 -16Q-40 -24 -24 -18" fill="none" stroke="#b6acd8" stroke-width="4" stroke-linecap="round"/><path d="M18 -24Q34 -44 56 -34" fill="none" stroke="${P}" stroke-width="3.5" stroke-dasharray="5 6" stroke-linecap="round"/><circle cx="18" cy="-22" r="5" fill="none" stroke="${PD}" stroke-width="3"/><path d="M54 -24l8 8m0-8l-8 8M40 -52l8 8m0-8l-8 8" stroke="#c23b4a" stroke-width="3" stroke-linecap="round"/></g><g transform="translate(304 156) rotate(-24)"><path d="M-22 -4H22V4H-22Z" fill="${G}"/><path d="M22 -4L34 0L22 4Z" fill="#e8c9a0"/></g>${ball(100, 134, 30)}</svg></span>`;
+
 /* ---- The ground behind the title, Home as it arrives and Overview ---- */
 
 /* The pitch as a camera high in the near stand sees it, in the scene's 1600 x 900 (shell.js stage() lays it in the

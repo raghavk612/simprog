@@ -9,15 +9,27 @@ import { keysHtml } from './keys.js';
 import { playerCardHtml } from './playerCard.js';
 
 const MOMENTS = 8; // the key moments listed, from the first
-const count = n => (Number.isFinite(n) ? { v: n, text: formatNumber(n), sub: '' } : null);
+/* The moments listed: the first MOMENTS, but where the sport names kinds that are never left out (its entry's
+   `result.always`: soccer's goals) those first, and the others in what room they leave, all in the order they came.
+   A kind it leaves out (`result.never`: a shootout's kicks, which the line under the score sums up) is not listed. */
+function listed(all, { always = [], never = [] } = {}) {
+  const moments = all.filter(e => !never.includes(e.kind));
+  if (!always.length) return moments.slice(0, MOMENTS);
+  const kept = moments.filter(e => always.includes(e.kind)),
+    room = Math.max(0, MOMENTS - kept.length),
+    others = moments.filter(e => !always.includes(e.kind)).slice(0, room);
+  return moments.filter(e => kept.includes(e) || others.includes(e));
+}
+const count = (n, text = formatNumber) => (Number.isFinite(n) ? { v: n, text: text(n), sub: '' } : null);
 
-/* The sport's head-to-head rows in the shape views/keys.js compares. */
+/* The sport's head-to-head rows in the shape views/keys.js compares; a row with a `text` writes its own figure
+   (soccer's expected goals, "2.0"). */
 const keyRows = entry =>
   (entry.result?.rows ?? []).map(row => ({
     key: row.key,
     label: () => t(nameKey(entry, 'result', row.key)),
     lower: !!row.lower,
-    of: line => count(row.of(line)),
+    of: line => count(row.of(line), row.text),
   }));
 
 // The player of the game: his card beside his line of the game (the award's own stats, never the season's).
@@ -49,14 +61,21 @@ function boardHtml(r, entry, ctx) {
     : '';
 }
 // The key moments, each in the engine's own line and the score after it.
-function momentsHtml(r) {
-  const list = (r.keyMoments ?? []).filter(e => e?.text?.key).slice(0, MOMENTS);
+function momentsHtml(r, entry) {
+  const list = listed(
+      (r.keyMoments ?? []).filter(e => e?.text?.key),
+      entry.result,
+    ),
+    minute = e =>
+      entry.result?.minute && Number.isFinite(e.minute)
+        ? `<small class="sr-min">${t(entry.result.minute, { min: formatNumber(e.minute) })}</small> `
+        : '';
   if (!list.length) return '';
   return html`
     <section class="sr-moments" aria-labelledby="sr-moments-h">
       <h3 id="sr-moments-h">${t('sportScreens.keyMoments')}</h3>
       <ol>
-        ${list.map(e => `<li><span>${esc(t(e.text.key, e.text.params))}</span>${e.score ? ` <b>${formatNumber(e.score[r.kangs ?? 'home'])}–${formatNumber(e.score[r.kangs === 'away' ? 'home' : 'away'])}</b>` : ''}</li>`).join('')}
+        ${list.map(e => `<li>${minute(e)}<span>${esc(t(e.text.key, e.text.params))}</span>${e.score ? ` <b>${formatNumber(e.score[r.kangs ?? 'home'])}–${formatNumber(e.score[r.kangs === 'away' ? 'home' : 'away'])}</b>` : ''}</li>`).join('')}
       </ol>
     </section>`;
 }
@@ -65,15 +84,18 @@ function momentsHtml(r) {
     ("What changed", as markup) and `next` (the dialog's one purple button, as markup). */
 export function sportResultHtml(r, entry, ctx) {
   const outcome = r.tied
-    ? t(tableKey(entry, 'draw', 'sportScreens.tie'))
-    : t(r.won ? 'result.win' : 'result.loss');
+      ? t(tableKey(entry, 'draw', 'sportScreens.tie'))
+      : t(r.won ? 'result.win' : 'result.loss'),
+    // how a level game went on (its entry's `result.after`: soccer's overtime and kicks from the mark), under the score
+    after = entry.result?.after?.(r);
   return html`
     <span class="eyebrow">${tu('result.kicker', { outcome })}</span>
     <h1>${formatNumber(r.home)}–${formatNumber(r.away)}</h1>
+    ${after ? `<p class="sr-after">${t(...after)}</p>` : ''}
     <h2>${t('game.vs', { opp: esc(r.opponent) })}</h2>
     <p>${esc(ctx.reason)}</p>
     ${boardHtml(r, entry, ctx)}
-    ${momentsHtml(r)}
+    ${momentsHtml(r, entry)}
     ${ctx.recap}
     <div class="modal-actions sticky">${ctx.next}</div>`;
 }

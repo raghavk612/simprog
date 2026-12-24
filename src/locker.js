@@ -2,7 +2,7 @@
 // the 3D jerseys, the captain's corner, and for the Locker room the team's mood as a broadcast strip and one locker per
 // player. Everything here builds HTML from the save; src/ui owns the events, the 3D showcase and the confirmation dialog.
 import { otherSport } from './sports/screens.js';
-import { positionName } from './ui/views/sportProfile.js';
+import { cardPositionName, positionName } from './ui/views/sportProfile.js';
 import { t, tu, formatNumber } from './i18n/index.js';
 import * as E from './engine.js';
 import { tv } from './narrative.js';
@@ -263,6 +263,7 @@ function locker(p, s, avatar) {
     pos = tv(E.bio(p).position),
     // another sport's locker says his position in full where basketball's has an archetype
     arch = otherSport(s) ? positionName(otherSport(s), p) : tv(r.archetype),
+    plate = otherSport(s) ? cardPositionName(otherSport(s), p) : arch, // in the sport's card words, if it has them
     last = lastName(p.name),
     first = String(p.name).trim().split(/\s+/).slice(0, -1).join(' '),
     captain = s.captain === p.id,
@@ -295,7 +296,7 @@ function locker(p, s, avatar) {
   return `<li class="lr-locker${st.glow ? ` lr-${st.glow}` : ''}" data-tier="${tier}">${aura}<div class="lc${out ? ' lc-out' : ''}" data-id="${id}" data-role="${p.starter ? 'starter' : 'bench'}">
     <button class="pc-main" data-action="player" data-id="${id}" aria-label="${esc(name)}" aria-describedby="${statusId}"></button>
     <span class="lc-top" aria-hidden="true"><span class="lc-id"><b class="lc-ovr">${formatNumber(r.ovr)}</b><span class="lc-pos">${esc(pos)}</span><span class="lc-sub"><i class="lc-no">#${esc(p.number)}</i>${arrow}</span></span>${captain ? `<b class="lc-cap">${t('captain.c')}</b>` : ''}<span class="lc-port">${avatar(p, PORTRAIT_PX)}</span></span>
-    <span class="lc-info" aria-hidden="true">${tierChipHtml(r.ovr, { cls: 'lc-tier' })}<span class="lc-first">${esc(first)}</span><b class="lc-last">${esc(last)}</b><span class="lc-arch">${esc(arch)}</span><span class="lc-bars"><span class="lc-bar lc-energy"><i>${t('roster.energy')}</i><s style="--v:${share(p.energy)}"></s></span><span class="lc-bar lc-morale"><i>${t('roster.morale')}</i><s style="--v:${share(p.morale)}"></s></span></span></span>
+    <span class="lc-info" aria-hidden="true">${tierChipHtml(r.ovr, { cls: 'lc-tier' })}<span class="lc-first">${esc(first)}</span><b class="lc-last">${esc(last)}</b><span class="lc-arch">${esc(plate)}</span><span class="lc-bars"><span class="lc-bar lc-energy"><i>${t('roster.energy')}</i><s style="--v:${share(p.energy)}"></s></span><span class="lc-bar lc-morale"><i>${t('roster.morale')}</i><s style="--v:${share(p.morale)}"></s></span></span></span>
   </div>
   <p class="lr-status" id="${statusId}">${face(lockerFace(p))}<span class="sr-only">${esc(felt)}</span> <span class="lr-tag ${st.tone}">${tag}${st.tag === 'gpa' ? ` ${p.gpa.toFixed(1)}` : ''}</span></p></li>`;
 }

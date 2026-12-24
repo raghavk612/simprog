@@ -3,7 +3,7 @@
 // shared ones fit soccer too. The scenes are in ./scenes.js; the two sessions named in soccer's words are still
 // tactics boards, below. Every panel and card a soccer save can show has a picture (tests/soccerViews.test.js).
 // Markup only, no DOM.
-import { field, gear, pages, sections, sessions } from './scenes.js';
+import { emptyJournal, field, gear, pages, sections, sessions } from './scenes.js';
 
 // Drawn on a 200 x 120 board whose middle band (y 20 to 100) holds every piece: Prep's cards and days are wide and
 // short, and the drawing is sliced to fill them. The goal line is the board's top edge, with the penalty area and the
@@ -27,6 +27,7 @@ export const art = {
   office: false, // the coaches' office stands over a basketball court (src/ui/screens/breaks.js)
   // the ball on an achievement's and an inbox event's icon, a line drawing in 24 x 24 (src/ui/markup.js toastIcon)
   ball: '<circle cx="12" cy="12" r="9"/><path d="M12 8.4l3.4 2.5-1.3 4H9.9l-1.3-4zM12 8.4V3M15.4 10.9l5.1-1.7M14.1 14.9l3.2 4.4M9.9 14.9l-3.2 4.4M8.6 10.9L3.5 9.2"/>',
+  emptyJournal, // the Journal before the first match, where the shared picture has a basketball on the bench
   coin: 'plain', // the bar's token as the Shop's gold coin: its render is a basketball (src/ui/markup.js tokenCoin)
   field, // the ground behind the title, Home and Overview (src/ui/shell.js stage())
   own: {

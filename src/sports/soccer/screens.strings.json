@@ -139,13 +139,14 @@
     "soccer.gear.courtshoes": "Firm-ground cleats",
     "soccer.gear.speedshoes": "Lightweight cleats",
     "soccer.gear.shootingsleeve": "Grip gloves",
-    "soccer.data.noRoster": "KingCo Athletics has published no roster for this team, so every player in your season is made up.",
+    "soccer.data.noRoster": "No real player is named in soccer: everyone in your season, and on the teams you meet, is made up.",
     "soccer.result.kicks": "PK {{us}}–{{them}}",
     "soccer.help.matchPlan": "Formation, pressing, the defensive line, tempo and width can change at any time during the match.",
     "soccer.help.matchLevel": "A league match that ends level is a draw. A playoff plays on: golden-goal overtime, then kicks from the mark.",
     "soccer.ev.shots.title": "Frustrated about shots",
     "soccer.ev.shots.text": "{{name}} feels the ball never reaches him where he can shoot.",
-    "soccer.ev.shots.o.plays": "Build attacks around him"
+    "soccer.ev.shots.o.plays": "Build attacks around him",
+    "soccer.data.intro": "Published {{season}} Varsity, Junior Varsity and C-Team schedules and results, kept separate from your simulation."
   },
   "es": {
     "soccer.chart.best": "Elegir mi mejor once",
@@ -287,13 +288,14 @@
     "soccer.gear.courtshoes": "Botas para césped firme",
     "soccer.gear.speedshoes": "Botas ligeras",
     "soccer.gear.shootingsleeve": "Guantes con agarre",
-    "soccer.data.noRoster": "KingCo Athletics no ha publicado la plantilla de este equipo, así que todos los jugadores de tu temporada son inventados.",
+    "soccer.data.noRoster": "En fútbol no aparece ningún jugador real: todos los de tu temporada, y los de los equipos rivales, son inventados.",
     "soccer.result.kicks": "Pen. {{us}}–{{them}}",
     "soccer.help.matchPlan": "La formación, la presión, la línea defensiva, el ritmo y la amplitud se pueden cambiar en cualquier momento del partido.",
     "soccer.help.matchLevel": "Un partido de liga que acaba igualado es un empate. Una eliminatoria sigue: prórroga con gol de oro y después tanda de penaltis.",
     "soccer.ev.shots.title": "Frustrado por los tiros",
     "soccer.ev.shots.text": "{{name}} siente que el balón nunca le llega donde puede tirar.",
-    "soccer.ev.shots.o.plays": "Montar los ataques en torno a él"
+    "soccer.ev.shots.o.plays": "Montar los ataques en torno a él",
+    "soccer.data.intro": "Calendarios y resultados publicados de {{season}} de Varsity, Junior Varsity y Equipo C, separados de tu simulación."
   },
   "zh": {
     "soccer.chart.best": "排出最佳十一人",
@@ -435,13 +437,14 @@
     "soccer.gear.courtshoes": "硬地足球鞋",
     "soccer.gear.speedshoes": "轻量足球鞋",
     "soccer.gear.shootingsleeve": "防滑手套",
-    "soccer.data.noRoster": "KingCo Athletics 没有公布这支球队的名单，所以你赛季里的球员都是虚构的。",
+    "soccer.data.noRoster": "足球模式不使用任何真实球员的名字：你赛季里的球员和对手球员都是虚构的。",
     "soccer.result.kicks": "点球 {{us}}–{{them}}",
     "soccer.help.matchPlan": "阵型、逼抢、防线、节奏和宽度在比赛中随时可以调整。",
     "soccer.help.matchLevel": "联赛打平就是平局。淘汰赛打平则继续：金球制加时赛，再不行就是点球大战。",
     "soccer.ev.shots.title": "对射门机会不满",
     "soccer.ev.shots.text": "{{name}} 觉得球总是传不到他能射门的位置。",
-    "soccer.ev.shots.o.plays": "围绕他组织进攻"
+    "soccer.ev.shots.o.plays": "围绕他组织进攻",
+    "soccer.data.intro": "已发布的 {{season}} 赛季 Varsity、Junior Varsity 和 C 队赛程与赛果，与你的模拟分开显示。"
   },
   "fr": {
     "soccer.chart.best": "Choisir mon meilleur onze",
@@ -583,13 +586,14 @@
     "soccer.gear.courtshoes": "Crampons terrain sec",
     "soccer.gear.speedshoes": "Crampons légers",
     "soccer.gear.shootingsleeve": "Gants antidérapants",
-    "soccer.data.noRoster": "KingCo Athletics n’a pas publié l’effectif de cette équipe : tous les joueurs de ta saison sont donc inventés.",
+    "soccer.data.noRoster": "En football, aucun vrai joueur n’est nommé : ceux de ta saison et des équipes adverses sont tous inventés.",
     "soccer.result.kicks": "TAB {{us}}–{{them}}",
     "soccer.help.matchPlan": "Le système de jeu, le pressing, la ligne défensive, le rythme et la largeur peuvent changer à tout moment du match.",
     "soccer.help.matchLevel": "Un match de championnat à égalité est un nul. Un match éliminatoire continue : prolongation au but en or, puis tirs au but.",
     "soccer.ev.shots.title": "Frustré de ne pas tirer",
     "soccer.ev.shots.text": "{{name}} trouve que le ballon ne lui arrive jamais là où il peut tirer.",
-    "soccer.ev.shots.o.plays": "Construire les attaques autour de lui"
+    "soccer.ev.shots.o.plays": "Construire les attaques autour de lui",
+    "soccer.data.intro": "Calendriers et résultats {{season}} publiés des équipes Varsity, Junior Varsity et C, séparés de ta simulation."
   },
   "ja": {
     "soccer.chart.best": "ベストイレブンを選ぶ",
@@ -731,13 +735,14 @@
     "soccer.gear.courtshoes": "固い芝用スパイク",
     "soccer.gear.speedshoes": "軽量スパイク",
     "soccer.gear.shootingsleeve": "グリップグローブ",
-    "soccer.data.noRoster": "KingCo Athletics はこのチームのロスターを公開していません。そのため、シーズンの選手はすべて架空です。",
+    "soccer.data.noRoster": "サッカーでは実在の選手名を使いません。シーズンの選手も対戦相手の選手もすべて架空です。",
     "soccer.result.kicks": "PK {{us}}–{{them}}",
     "soccer.help.matchPlan": "フォーメーション、プレス、最終ライン、テンポ、攻撃の幅は試合中いつでも変更できます。",
     "soccer.help.matchLevel": "リーグ戦は同点なら引き分けです。プレーオフは続きます。ゴールデンゴール方式の延長戦、それでも決まらなければPK戦です。",
     "soccer.ev.shots.title": "シュート機会への不満",
     "soccer.ev.shots.text": "{{name}} は、シュートを打てる位置にボールが来ないと感じています。",
-    "soccer.ev.shots.o.plays": "彼を中心に攻撃を組み立てる"
+    "soccer.ev.shots.o.plays": "彼を中心に攻撃を組み立てる",
+    "soccer.data.intro": "公開されている{{season}}シーズンのバーシティ、ジュニアバーシティ、Cチームの日程と結果です。シミュレーションとは別に管理されます。"
   },
   "it": {
     "soccer.chart.best": "Scegli il mio undici migliore",
@@ -879,13 +884,14 @@
     "soccer.gear.courtshoes": "Scarpini per terreni duri",
     "soccer.gear.speedshoes": "Scarpini leggeri",
     "soccer.gear.shootingsleeve": "Guanti con grip",
-    "soccer.data.noRoster": "KingCo Athletics non ha pubblicato la rosa di questa squadra, quindi tutti i giocatori della tua stagione sono inventati.",
+    "soccer.data.noRoster": "Nel calcio non compare nessun giocatore reale: quelli della tua stagione e delle squadre avversarie sono tutti inventati.",
     "soccer.result.kicks": "Rig. {{us}}–{{them}}",
     "soccer.help.matchPlan": "Modulo, pressing, linea difensiva, ritmo di gioco e ampiezza si possono cambiare in ogni momento della partita.",
     "soccer.help.matchLevel": "Una gara di campionato che finisce pari è un pareggio. Una gara a eliminazione continua: supplementari con golden goal, poi calci di rigore.",
     "soccer.ev.shots.title": "Frustrato per i tiri",
     "soccer.ev.shots.text": "{{name}} sente che il pallone non gli arriva mai dove può tirare.",
-    "soccer.ev.shots.o.plays": "Costruire gli attacchi intorno a lui"
+    "soccer.ev.shots.o.plays": "Costruire gli attacchi intorno a lui",
+    "soccer.data.intro": "Calendari e risultati {{season}} pubblicati di Varsity, Junior Varsity e Squadra C, separati dalla tua simulazione."
   },
   "hi": {
     "soccer.chart.best": "मेरा सर्वश्रेष्ठ एकादश चुनें",
@@ -1027,12 +1033,13 @@
     "soccer.gear.courtshoes": "सख़्त मैदान के बूट",
     "soccer.gear.speedshoes": "हल्के बूट",
     "soccer.gear.shootingsleeve": "ग्रिप दस्ताने",
-    "soccer.data.noRoster": "KingCo Athletics ने इस टीम का रोस्टर प्रकाशित नहीं किया है, इसलिए आपके सीज़न के सभी खिलाड़ी काल्पनिक हैं।",
+    "soccer.data.noRoster": "फ़ुटबॉल में किसी असली खिलाड़ी का नाम नहीं है: आपके सीज़न और विरोधी टीमों के सभी खिलाड़ी काल्पनिक हैं।",
     "soccer.result.kicks": "पेनल्टी {{us}}–{{them}}",
     "soccer.help.matchPlan": "फ़ॉर्मेशन, प्रेसिंग, डिफ़ेंसिव लाइन, रफ़्तार और चौड़ाई मैच के दौरान कभी भी बदले जा सकते हैं।",
     "soccer.help.matchLevel": "लीग मैच बराबरी पर ख़त्म हो तो ड्रॉ रहता है। प्लेऑफ़ आगे चलता है: गोल्डन गोल वाला अतिरिक्त समय, फिर पेनल्टी शूटआउट।",
     "soccer.ev.shots.title": "शॉट न मिलने की नाराज़गी",
     "soccer.ev.shots.text": "{{name}} को लगता है कि गेंद उन तक वहाँ नहीं पहुँचती जहाँ से वे शॉट ले सकें।",
-    "soccer.ev.shots.o.plays": "हमले उसी के इर्द-गिर्द बनाएँ"
+    "soccer.ev.shots.o.plays": "हमले उसी के इर्द-गिर्द बनाएँ",
+    "soccer.data.intro": "{{season}} के प्रकाशित वार्सिटी, जूनियर वार्सिटी और सी-टीम के कार्यक्रम और नतीजे, आपके सिमुलेशन से अलग रखे गए हैं।"
   }
 }

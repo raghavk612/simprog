@@ -255,6 +255,9 @@ const TABLE = [
    planned (`drills: false`), and the two skill sessions are named in soccer's words (`named`). */
 const SESSIONS = ['shooting', 'defense', 'recovery', 'study', 'bond', 'fundraise', 'film'];
 
+/* The kicks from the mark in words, the Kangs' first, as every page writes a score. */
+const saidKicks = ({ us, them }) => ['soccer.ui.res.kicks', { home: us, away: them }];
+
 export const screens = {
   names: 'soccer', // the locale block: <names>.pos.<position>, .attr.<attribute>, .stat.<column>, .group.<line>...
   roster: {
@@ -282,6 +285,8 @@ export const screens = {
   awards,
   /* The panels' and Prep's pictures: soccer's own, and the shared drawings that fit it (./art.js). */
   art,
+  /* Real Kangs data has soccer's schedules and scores, and no real player's name (scripts/refresh-sport-data.py). */
+  realData: { intro: 'soccer.data.intro', noRoster: 'soccer.data.noRoster' },
   /* The inbox's words soccer says its own way (<names>.ev.<event>.<part>): the shared ones run a basketball play. */
   events: ['shots.title', 'shots.text', 'shots.o.plays'],
   /* The pieces of gear soccer has its own names (<names>.gear.<piece>) and pictures (art.own.gear) for: the shared ones
@@ -296,13 +301,23 @@ export const screens = {
   /* The league table counts points, three for a win and one for a draw, and so a record reads W–D–L (the table's
      and the record's words are <names>.table.<word>). */
   table: { points: { win: 3, draw: 1 } },
-  /* A past match's dialog (the Journal's): the two teams' lines head to head, read from a result's `stats`. */
+  /* A past match's dialog (the Journal's): the two teams' lines head to head, read from a result's `stats`; how a
+     level playoff went on, under the score; the key moments, each with its minute and never without a goal. `kicks` is
+     the mark beside the score wherever a match is one line (a tile, the trail, the rail). */
   result: {
+    always: ['goal'],
+    never: ['pk'],
+    minute: 'soccer.ui.minute',
+    after: r => (r.shootout ? saidKicks(r.shootout) : r.overtime ? ['soccer.ui.res.overtime'] : null),
+    kicks: ({ us, them }) => ({
+      short: ['soccer.result.kicks', { us, them }],
+      said: saidKicks({ us, them }),
+    }),
     rows: [
       { key: 'possession', of: line => line.possession },
       { key: 'shots', of: line => line.shots },
       { key: 'onTarget', of: line => line.onTarget },
-      { key: 'xg', of: line => round1(line.xg) },
+      { key: 'xg', of: line => round1(line.xg), text: decimal },
       { key: 'corners', of: line => line.corners },
       { key: 'fouls', lower: true, of: line => line.fouls },
     ],

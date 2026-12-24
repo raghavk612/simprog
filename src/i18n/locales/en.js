@@ -4716,7 +4716,9 @@ export default {
     },
     data: {
       noRoster:
-        'KingCo Athletics has published no roster for this team, so every player in your season is made up.',
+        'No real player is named in soccer: everyone in your season, and on the teams you meet, is made up.',
+      intro:
+        'Published {{season}} Varsity, Junior Varsity and C-Team schedules and results, kept separate from your simulation.',
     },
     ev: {
       shots: {

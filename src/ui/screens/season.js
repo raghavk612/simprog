@@ -85,7 +85,7 @@ export function journal() {
           rows.length
             ? trailHtml(rows, state)
             : html`
-              ${emptyPicture(emptyArt('season', state), 'empty-art journal-art')}
+              ${otherSport(state)?.art?.emptyJournal ?? emptyPicture(emptyArt('season', state), 'empty-art journal-art')}
               <p>${t('journal.noGames')}</p>
               <p class="muted">${t('journal.trailEmpty')}</p>`
         }
@@ -298,7 +298,7 @@ export function dataView() {
   // the team last picked this season (screenState.js), else the one being coached
   const pick = perSeason.dataLevel && data.levels[perSeason.dataLevel] ? perSeason.dataLevel : lvl();
   return html`
-    ${header(t('data.title'), t('data.intro', { season: esc(data.season) }))}
+    ${header(t('data.title'), t(otherSport(state)?.realData?.intro ?? 'data.intro', { season: esc(data.season) }))}
     ${dataHtml({
       data,
       today: new Date(), // the local date: a game dated before it is past, whatever the snapshot has published

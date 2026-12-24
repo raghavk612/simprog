@@ -4695,7 +4695,8 @@ export default {
       shootingsleeve: '防滑手套',
     },
     data: {
-      noRoster: 'KingCo Athletics 没有公布这支球队的名单，所以你赛季里的球员都是虚构的。',
+      noRoster: '足球模式不使用任何真实球员的名字：你赛季里的球员和对手球员都是虚构的。',
+      intro: '已发布的 {{season}} 赛季 Varsity、Junior Varsity 和 C 队赛程与赛果，与你的模拟分开显示。',
     },
     ev: {
       shots: {

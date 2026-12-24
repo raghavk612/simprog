@@ -34,6 +34,10 @@ export function tileState({ result = null, isNext = false, over = false, runStat
   return isNext ? 'next' : 'upcoming';
 }
 
+// A level game that kicks from the mark decided (only soccer's results have a `shootout`): the kicks as the mark beside
+// the score, "PK 4–2", and as they are said: without them a win reads "W 1–1". { short, said }, words with values.
+const kicksOf = (sport, r) =>
+  sport?.result?.kicks && r?.shootout ? { kicks: sport.result.kicks(r.shootout) } : {};
 // The season as tiles, and where the run starts: { runAt, tiles }. A tile is { index, n ("01"), state, run, round
 // (its place in the run, else null), opponent, home, date, time, score ({ for, against }, the Kangs' first, or null),
 // forfeit }, `replay: false` where the game's result has no replay (another sport's) and `level` on a drawn game.
@@ -69,6 +73,7 @@ export function gameTiles(s) {
       // a level game (only another sport's result is ever `tied`) is no loss: its letter and word, as locale keys
       // (the tile's state stays 'lost' for its shape; views/gameTile.js writes the draw)
       ...(r?.tied && { level: levelWords(sport) }),
+      ...kicksOf(sport, r),
     };
   });
   return { runAt: cut, tiles };
@@ -171,6 +176,7 @@ export function trailRows(s) {
       forfeit: tile.forfeit,
       ...(tile.replay === false && { replay: false }),
       ...(r && tile.level && { level: tile.level }),
+      ...(tile.kicks && { kicks: tile.kicks }),
       result: r ?? null,
       // a session another sport names in its own words carries that name's key (src/sports/screens.js sessionWords)
       sessions: countSessions(sessions).map(x => {
@@ -252,6 +258,7 @@ export function railModel(s, v) {
           ...(otherSport(s) && { replay: false }),
           // a level game (only another sport's result is ever `tied`): its letter and word, as a tile's
           ...(r.tied && { level: levelWords(otherSport(s)) }),
+          ...kicksOf(otherSport(s), r),
         }
       : null;
   let top = null;

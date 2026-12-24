@@ -262,3 +262,9 @@
     background: none;
   }
 }
+/* An empty Journal's picture drawn by the sport (its entry's `art.emptyJournal`), at the size of the shared one. */
+.empty-art > svg {
+  display: block;
+  width: 200px;
+  height: 150px;
+}

@@ -260,7 +260,19 @@ const numberHtml = p =>
   p.numberAssigned
     ? `<span class="dk-num dk-num-set" title="${esc(t('data.assignedTitle'))}">${esc(p.number)}<span aria-hidden="true">*</span><span class="sr-only"> ${esc(t('data.assignedTitle'))}</span></span>`
     : `<span class="dk-num">${esc(p.number)}</span>`;
-function rosterHtml({ lv, team, season, sort, ownId }) {
+function rosterHtml({ lv, team, season, sort, ownId, sport }) {
+  const page = html`
+    <p class="dk-note">
+      <a href="${esc(lv.source)}" target="_blank" rel="noreferrer">${t('data.openPage', { team: esc(team) })}<span class="sr-only"> (${t('a11y.newTab')})</span></a>
+    </p>`;
+  // a sport that names no real player (its entry's `realData.noRoster`: soccer) says so where the table would be empty
+  if (sport?.realData && !lv.players.length)
+    return html`
+      <section class="card dk-roster" aria-labelledby="dk-roster-h">
+        <h2 id="dk-roster-h">${t('nav.roster')}</h2>
+        <p>${t(sport.realData.noRoster)}</p>
+        ${page}
+      </section>`;
   // the roles are written out, so the table stays one where a narrow card lays its rows out as a grid (css/data.css)
   const head = (key, label, first) =>
       sortHead('data', sort, key, label, { first }).replace('<th ', '<th role="columnheader" '),
@@ -288,17 +300,16 @@ function rosterHtml({ lv, team, season, sort, ownId }) {
         </table>
       </div>
       ${lv.players.some(p => p.numberAssigned) ? `<p class="dk-note dk-note-set">${t('data.assignedNote')}</p>` : ''}
-      <p class="dk-note">
-        <a href="${esc(lv.source)}" target="_blank" rel="noreferrer">${t('data.openPage', { team: esc(team) })}<span class="sr-only"> (${t('a11y.newTab')})</span></a>
-      </p>
+      ${page}
     </section>`;
 }
 
 // ---- The opponents' rosters ----
 
-function opponentsHtml({ lv, team }) {
+function opponentsHtml({ lv, team, sport }) {
   const teams = Object.entries(lv.opponents || {});
-  if (!teams.length) return '';
+  // (nobody is on them in a sport that names no real player: the roster's card has said so)
+  if (!teams.length || (sport?.realData && !teams.some(([, v]) => v.players.length))) return '';
   const real = teams.filter(([, v]) => v.real).length,
     block = ([name, v]) => html`
       <li class="dk-opp-team">
@@ -348,8 +359,8 @@ export function dataHtml({
       <div class="dk-cols">
         ${seasonHtml({ lv, team, season: data.season, today, sport })}
         <div class="dk-side">
-          ${rosterHtml({ lv, team, season: data.season, sort, ownId: ours })}
-          ${opponentsHtml({ lv, team })}
+          ${rosterHtml({ lv, team, season: data.season, sort, ownId: ours, sport })}
+          ${opponentsHtml({ lv, team, sport })}
         </div>
       </div>
     </div>`;

@@ -5005,7 +5005,9 @@ export default {
     },
     data: {
       noRoster:
-        'KingCo Athletics n’a pas publié l’effectif de cette équipe : tous les joueurs de ta saison sont donc inventés.',
+        'En football, aucun vrai joueur n’est nommé : ceux de ta saison et des équipes adverses sont tous inventés.',
+      intro:
+        'Calendriers et résultats {{season}} publiés des équipes Varsity, Junior Varsity et C, séparés de ta simulation.',
     },
     ev: {
       shots: {
