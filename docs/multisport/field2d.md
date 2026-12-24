@@ -197,7 +197,8 @@ export const soccer = {
 ```
 
 `frame`: `{ width, height, model, env, event, pathTime, resolved, atRest, fade, sinceResolved, reduced, situation }`,
-and for `draw` also `colors`, `display`, `body` (font families) and `scale` (the text-size setting).
+and for `draw` also `colors`, `display`, `body` (font families), `scale` (the text-size setting) and `highContrast`
+(the game's high-contrast setting, for what a colour cannot say alone: the yard numbers are drawn solid then).
 
 - `event` is the play being drawn, or the last one drawn when `atRest`; `null` before the first.
 - `pathTime` is seconds along its path (the path's end at rest and under reduced motion).

@@ -245,3 +245,20 @@ test('a loss of yards is faded with an outline, a penalty is solid with its flag
     ],
   );
 });
+
+test('the yard numbers stand out from the turf: at least 12 px on a phone, 70% strong, and solid in high contrast', () => {
+  const numbers = calls => calls.filter(c => c.op === 'fillText' && /^[1-5]0$/.test(c.text));
+  for (const width of [PHONE_PX, LAPTOP_PX]) {
+    const drawn = numbers(paint(fixture.events.slice(0, 3), { width }).calls);
+    assert.equal(drawn.length, 18, `${width}: 10 to 50 and back, on both sides`);
+    for (const n of drawn) {
+      assert.ok(n.px >= 12, `${width}: ${n.text} is ${n.px} px`);
+      assert.ok(n.globalAlpha >= 0.7, `${width}: ${n.text} at ${n.globalAlpha}`);
+    }
+  }
+  const contrast = numbers(paint(fixture.events.slice(0, 3), { highContrast: true }).calls);
+  assert.ok(
+    contrast.every(n => n.globalAlpha === 1),
+    'high contrast draws them at full strength',
+  );
+});

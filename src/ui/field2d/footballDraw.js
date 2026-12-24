@@ -9,6 +9,10 @@ import { FOOTBALL_FIELD as F, clamp } from './geometry.js';
 const SLANT = 0.2126; // the game's one slant (theme.css --slant: tan 12°), for the result plate
 const LIFT = 0.5; // how far a yard of height lifts the ball up the screen, in yards of field
 const NUMBER_ROWS = [9, F.width - 9]; // the yard numbers sit 9 yards in from each sideline
+// The yard numbers: never smaller than NUMBER_PX.min (a phone), and strong enough to read on the turf (about 6:1 in
+// both themes); high contrast draws them solid, as it does all its text.
+const NUMBER_PX = { min: 12, max: 30 };
+const NUMBER_ALPHA = { normal: 0.7, highContrast: 1 };
 const HASH_ROWS = [F.hash, F.width - F.hash];
 const POP_S = 0.16; // the result plate's arrival
 const MIN_ROWS = 5; // the chart always has room for this many plays, so a new drive's first bar is not huge
@@ -58,6 +62,7 @@ export function paintFootball(c, frame, scene, layout) {
       display: frame.display,
       body: frame.body,
       env: frame.env,
+      highContrast: !!frame.highContrast,
       thin: clamp(u * 0.14, 1, 1.5),
       radius: clamp(u * 0.6, 3, 6),
       textScale: clamp(frame.scale, 0.8, 1.4),
@@ -149,11 +154,11 @@ function paintYardLines(k) {
 
 function paintNumbers(k) {
   const { c, s, colors, u } = k;
-  c.font = font(k, 700, clamp(u * 3.6, 8, 30));
+  c.font = font(k, 700, clamp(u * 3.6, NUMBER_PX.min, NUMBER_PX.max));
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.fillStyle = colors.line;
-  withAlpha(c, 0.45, () => {
+  withAlpha(c, k.highContrast ? NUMBER_ALPHA.highContrast : NUMBER_ALPHA.normal, () => {
     for (let x = 10; x < F.length; x += 10)
       for (const y of NUMBER_ROWS) c.fillText(String(Math.min(x, F.length - x)), s.x(x), s.y(y));
   });

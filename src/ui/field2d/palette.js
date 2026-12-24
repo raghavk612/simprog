@@ -27,6 +27,7 @@ export const PALETTE_NAMES = Object.freeze([
 ]);
 const TOKEN_NAME = /^--[a-z0-9-]+$/i;
 const SCALE_PROBE_PX = 100;
+const HIGH_CONTRAST = '.a11y-high-contrast';
 
 const probe = (doc, className, style = '') => {
   const el = doc.createElement('i');
@@ -38,7 +39,7 @@ const probe = (doc, className, style = '') => {
 /**
  * The probes, added to `root` (the view's .f2d element). read() returns what the page says now:
  * { colors: { turf: 'rgb(...)', ... }, display, body (font families), scale (the text-size setting times the
- * language's factor) }.
+ * language's factor), highContrast (the game's high-contrast setting, a11y.css's class) }.
  */
 export function createPalette(root) {
   const doc = root.ownerDocument,
@@ -60,6 +61,7 @@ export function createPalette(root) {
         display: style(display).fontFamily,
         body: style(body).fontFamily,
         scale: (parseFloat(style(scale).width) || SCALE_PROBE_PX) / SCALE_PROBE_PX,
+        highContrast: !!root.closest(HIGH_CONTRAST),
       };
     },
     remove: () => holder.remove(),
