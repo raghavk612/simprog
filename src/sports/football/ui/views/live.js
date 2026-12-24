@@ -1,0 +1,75 @@
+// The live football page, composed: the score bug, the field's slot and the last play's line on the left; the
+// coach's calls (or the decision the game has stopped for), the transport and the panels on the right. live.js fills
+// the slot with the field view and repaints each part by its id as the game moves. No DOM.
+import { html, esc } from '../../../../ui/html.js';
+import { ui } from './words.js';
+
+export const SPEEDS = [1, 2, 4];
+
+/**
+ * The transport. `s`: { watching, paused, keyMoments, speed, busy (a play is being drawn), decision (one is asked:
+ * Watch and the two Next buttons are away until it is answered), over, timeouts, clockRunning }.
+ */
+export function transportHtml(c, s) {
+  const held = s.decision || s.over,
+    watch = s.watching ? 'pause' : s.paused ? 'resume' : s.keyMoments ? 'watchKey' : 'watch',
+    timeoutWhy = !s.timeouts ? ui(c, 'timeoutNone') : !s.clockRunning ? ui(c, 'timeoutStopped') : '',
+    off = on => (on ? ' disabled' : '');
+  return html`
+    <section class="fbg-transport" id="fbg-transport" aria-label="${esc(c.t('game.controls'))}">
+      ${
+        s.decision
+          ? '' // the game waits for the coach's call: nothing plays on until it is made
+          : html`
+            <button type="button" class="primary wide" data-fb="watch" aria-keyshortcuts="Space"${off(held)}>${esc(ui(c, watch))}</button>
+            <div class="fbg-row">
+              <button type="button" class="secondary" data-fb="next" aria-keyshortcuts="N ArrowRight"${off(held)}>${esc(ui(c, 'next'))}</button>
+              <button type="button" class="secondary" data-fb="decision" aria-keyshortcuts="D"${off(held)}>${esc(ui(c, 'nextDecision'))}</button>
+            </div>`
+      }
+      <div class="fbg-row">
+        <button type="button" class="fbg-chip fbg-toggle" data-fb="key" aria-pressed="${!!s.keyMoments}" aria-keyshortcuts="K" title="${esc(ui(c, 'keyHint'))}"${off(s.over)}>${esc(ui(c, 'keyMoments'))}</button>
+        <button type="button" class="secondary" data-fb="final" aria-keyshortcuts="F"${off(s.over)}>${esc(ui(c, 'toFinal'))}</button>
+      </div>
+      <div class="fbg-row fbg-lastrow">
+        <div class="fbg-seg" role="group" aria-label="${esc(c.t('game.speed'))}">
+          ${SPEEDS.map(n => `<button type="button" class="fbg-chip" data-fb="speed" data-speed="${n}" aria-pressed="${s.speed === n}">${n}×</button>`).join('')}
+        </div>
+        <button type="button" class="secondary" data-fb="timeout" aria-keyshortcuts="T"${off(!!timeoutWhy || held || s.busy)}${timeoutWhy ? ' aria-describedby="fbg-to-why"' : ''}>${esc(ui(c, 'timeout', { n: s.timeouts }))}</button>
+      </div>
+      ${timeoutWhy && !held ? `<p class="fbg-hint fbg-to-why" id="fbg-to-why">${esc(timeoutWhy)}</p>` : ''}
+    </section>`;
+}
+
+/** The last play's line under the field. `line`: { text, why (it has a chance), n } or null before the kickoff. */
+export function lastHtml(c, line) {
+  return html`
+    <div class="fbg-last" id="fbg-last">
+      <p>${esc(line ? line.text : ui(c, 'live.lastNone'))}</p>
+      ${line?.why ? `<button type="button" class="secondary small" data-fb="why" data-n="${line.n}">${esc(ui(c, 'why.title'))}</button>` : ''}
+    </div>`;
+}
+
+/** The whole page: each part is markup from its own view (bug.js, calls.js, panels.js). The rail starts with what
+ *  the coach does next: the decision when the game has stopped for one (`deciding`), else the transport. */
+export function liveHtml(c, { title, meta, bug, last, calls, transport, panels, deciding = false }) {
+  return html`
+    <section class="fbg fbg-live" data-fbg="live" data-side="${c.side}">
+      <header class="fbg-head fbg-sr">
+        <h1 tabindex="-1">${esc(title)}</h1>
+        <p>${esc(meta)}</p>
+      </header>
+      <div class="fbg-grid">
+        <div class="fbg-main">
+          ${bug}
+          <div class="fbg-field" id="fbg-field"></div>
+          ${last}
+        </div>
+        <aside class="fbg-rail" aria-label="${esc(c.t('game.sideline'))}">
+          ${deciding ? calls + transport : transport + calls}
+          ${panels}
+        </aside>
+      </div>
+      <p class="fbg-keys">${esc(ui(c, 'live.keys'))}</p>
+    </section>`;
+}

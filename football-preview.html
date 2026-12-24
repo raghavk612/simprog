@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Football game day preview</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/theme.css" />
+    <link rel="stylesheet" href="/src/ui/css/game.css" />
+    <link rel="stylesheet" href="/src/ui/css/plates.css" />
+    <link rel="stylesheet" href="/src/ui/css/dialogs.css" />
+    <link rel="stylesheet" href="/src/ui/css/choices.css" />
+    <link rel="stylesheet" href="/src/ui/css/field2d.css" />
+    <link rel="stylesheet" href="/src/ui/css/footballgame.css" />
+    <link rel="stylesheet" href="/src/ui/css/footballgame.full.css" />
+    <link rel="stylesheet" href="/src/ui/css/footballgame.compact.css" />
+    <link rel="stylesheet" href="/src/ui/css/footballresult.css" />
+    <link rel="stylesheet" href="/src/a11y.css" />
+  </head>
+  <body data-stage="game" data-view="game">
+    <div id="app"></div>
+    <dialog id="modal"></dialog>
+    <script type="module">
+      // Dev page for football's game day (src/sports/football/ui): the real page (live.js) on a stub season, without
+      // the shell or the 3D gym. Vite serves it in `npm run dev` only (the build's one entry is index.html).
+      //
+      //   /football-preview.html              before the kickoff, the Kangs at home to Juanita
+      //   ?away=1                             the Kangs are the away team (the right side of the field)
+      //   ?seed=7  ?kangs=74  ?opp=70         the match's seed and the two teams' ratings
+      //   ?theme=light  ?contrast=high  ?motion=reduced  ?lang=es     overrides, for a look or a screenshot
+      //
+      // The stub stands in for the season layer (docs/multisport/season-api.md): match.start(s) makes both teams
+      // with the engine's makeOpponent and sets s.match = { m, game, opp, home, kangs }; match.finish(s) records
+      // the result and clears it. window.__football = { game, state(), F } is for scripts/e2e/footballGame.mjs.
+      import { initLanguage, setLanguage, t, up, localeTag, formatDate } from '/src/i18n/index.js';
+      import { applyA11y, getA11y } from '/src/settings.js';
+      import { announce } from '/src/a11y.js';
+      import { confirmDialog } from '/src/ui/confirm.js';
+      import { watchLayoutMode } from '/src/ui/layoutMode.js';
+      import { loadKeys } from '/src/keys.js';
+      import * as F from '/src/sports/football/engine.js';
+      import { createFootballGame } from '/src/sports/football/ui/live.js';
+      import { nextGameOf, planOf, setPlanOf } from '/src/sports/football/ui/adapters.js';
+
+      const query = new URLSearchParams(location.search);
+      const num = (name, fallback) => (query.has(name) ? Number(query.get(name)) : fallback);
+      const KANGS = { name: 'Lake Washington', short: 'LW' };
+      const OPPONENT = 'Juanita';
+
+      await initLanguage();
+      if (query.get('lang')) await setLanguage(query.get('lang'), { persist: false });
+      applyA11y(getA11y());
+      watchLayoutMode();
+      const root = document.documentElement.classList;
+      if (query.get('theme')) root.toggle('theme-light', query.get('theme') === 'light');
+      if (query.get('contrast')) root.toggle('a11y-high-contrast', query.get('contrast') === 'high');
+      if (query.get('motion')) root.toggle('a11y-reduced-motion', query.get('motion') === 'reduced');
+
+      const app = document.getElementById('app'),
+        modal = document.getElementById('modal'),
+        kangsAway = query.get('away') === '1',
+        seed = num('seed', 7);
+      // A football save, as far as the page reads one (docs/multisport/season-api.md).
+      const state = {
+        sport: 'football',
+        week: 3,
+        wins: 2,
+        losses: 1,
+        finished: false,
+        results: [],
+        tactics: { offense: 'balanced', defense: 'base', fourth: 'balanced' },
+        standings: { [OPPONENT]: { name: OPPONENT, w: 1, l: 2 } },
+        schedule: [
+          {},
+          {},
+          {},
+          {
+            date: '9/25/2026',
+            time: '7:00 PM',
+            opponent: OPPONENT,
+            venue: kangsAway ? 'Juanita HS' : 'Lake Washington HS',
+            type: 'Conference',
+            home: !kangsAway,
+          },
+        ],
+        match: null,
+      };
+      const match = {
+        team: () => KANGS,
+        start(s) {
+          const g = s.schedule[s.week],
+            kangs = g.home ? 'home' : 'away',
+            mine = { ...F.makeOpponent(KANGS.name, num('kangs', 72), seed * 2 + 1), short: KANGS.short },
+            theirs = F.makeOpponent(g.opponent, num('opp', 70), seed * 2 + 2);
+          s.match = {
+            m: F.createMatch({
+              home: g.home ? mine : theirs,
+              away: g.home ? theirs : mine,
+              seed,
+              tactics: { [kangs]: planOf(s) },
+            }),
+            game: s.week,
+            opp: g.opponent,
+            home: g.home,
+            kangs,
+          };
+        },
+        finish(s) {
+          const { m, kangs, opp } = s.match,
+            r = F.result(m),
+            won = r.winner === kangs;
+          s.results = [...s.results, { opponent: opp, home: r.home, away: r.away, won }];
+          s.wins += won ? 1 : 0;
+          s.losses += won ? 0 : 1;
+          s.week += 1;
+          s.match = null;
+        },
+      };
+      const number = (value, digits = 0) =>
+        Number(value).toLocaleString(localeTag(), {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+        });
+      function render() {
+        document.body.classList.toggle('live-match', !!state.match);
+        app.innerHTML = `<div class="shell"><div class="workspace"><main class="content" id="main" tabindex="-1">${game.page()}</main></div></div>`;
+      }
+      const game = createFootballGame({
+        state: () => state,
+        save: () => {},
+        render,
+        root: () => app,
+        match,
+        t,
+        up,
+        number,
+        dialog: {
+          el: modal,
+          show(content) {
+            modal.innerHTML = `<button class="close" type="button" data-close aria-label="${t('a11y.closeDialog')}">×</button><div class="modal-content">${content}</div>`;
+            modal.querySelector('h1')?.setAttribute('id', 'modal-title');
+            modal.setAttribute('aria-labelledby', 'modal-title');
+            if (!modal.open) modal.showModal();
+          },
+          close: () => modal.close(),
+        },
+        confirm: confirmDialog,
+        announce,
+        notify: message => announce(message),
+        settings: getA11y,
+        keys: loadKeys,
+        game: s => nextGameOf(s, KANGS, { date: formatDate }),
+        plan: planOf,
+        setPlan: setPlanOf,
+      });
+      modal.addEventListener('click', e => {
+        if (e.target.closest('[data-close]')) modal.close();
+      });
+      render();
+      window.__football = { game, state: () => state, F };
+    </script>
+  </body>
+</html>

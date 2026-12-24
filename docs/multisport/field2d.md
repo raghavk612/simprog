@@ -16,7 +16,7 @@ hand-made quarter in the engine contract's shape. It is a dev page only: the bui
 | `footballPlay.js`                       | one play: how the ball travels, when it is decided, the players' places, its result (pure)           |
 | `soccer.js`                             | the soccer stub renderer and three sample events                                                     |
 | `geometry.js`, `path.js`, `timeline.js` | yards to pixels, the ball along a path, one play's time on screen (pure)                             |
-| `palette.js`, `field2d.css`             | the canvas's colours, read from theme tokens at draw time; the view's own styles                     |
+| `palette.js`, `../css/field2d.css`      | the canvas's colours, read from theme tokens at draw time; the view's own styles                     |
 | `labels.js`, `strings.json`             | the view's words: English fallback, and all seven languages in `scripts/i18n-set.mjs` format         |
 
 Tests: `node --test tests/field2d*.test.js` (the pure parts and the fixture) and

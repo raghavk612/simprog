@@ -21,8 +21,8 @@ export function periodName(period) {
     : { key: 'football.ui.period.otN', params: { n } };
 }
 
-// The situation a play was snapped in, in situationOf's shape.
-function snapOf(event) {
+/** The situation a play was snapped in, in situationOf's shape. */
+export function snapOf(event) {
   if (event.kind === 'kickoff')
     return { phase: 'kickoff', side: event.side, down: 0, toGo: 0, yardLine: event.yardLine, goal: false };
   if (!(event.down > 0))

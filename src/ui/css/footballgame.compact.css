@@ -1,0 +1,118 @@
+/* Football game day on a phone (footballgame.css has what both layouts share): one column, the field first, then the
+   decision or the coach's calls, the transport and the panels; everything a finger presses is 44px or more. */
+:root[data-mode='compact'] .fbg-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+:root[data-mode='compact'] .fbg-head h1 {
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .fbg-team {
+  gap: 8px;
+  padding: 7px 8px;
+}
+:root[data-mode='compact'] .fbg-bug .fbg-crest {
+  width: 34px;
+  height: 34px;
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+/* the crest carries the team's letters: the bug has no room for its full name too */
+:root[data-mode='compact'] .fbg-tname b {
+  display: none;
+}
+:root[data-mode='compact'] .fbg-tname small {
+  flex-wrap: wrap;
+  gap: 3px 6px;
+}
+:root[data-mode='compact'] .fbg-pts {
+  font-size: calc(32px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .fbg-mid {
+  min-width: 78px;
+  padding: 6px 8px;
+}
+:root[data-mode='compact'] .fbg-clock {
+  font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .fbg-sit {
+  gap: 4px 12px;
+  padding: 6px 10px;
+}
+:root[data-mode='compact'] .fbg-wp {
+  flex-basis: 100%;
+  margin-left: 0;
+}
+:root[data-mode='compact'] .fbg-wp-bar {
+  flex: 1;
+  width: auto;
+}
+:root[data-mode='compact'] .fbg-last p {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] :is(.fbg-chip, .fbg-tab) {
+  min-height: 44px;
+}
+:root[data-mode='compact'] .fbg-chip {
+  min-width: 44px;
+}
+:root[data-mode='compact'] .fbg-opt {
+  min-height: 58px;
+}
+:root[data-mode='compact'] .fbg-opt-staff {
+  min-height: 48px;
+}
+:root[data-mode='compact'] .fbg-whybtn {
+  width: 44px;
+  height: 44px;
+}
+:root[data-mode='compact'] .fbg-panel {
+  max-height: 380px;
+}
+/* no keyboard on a phone */
+:root[data-mode='compact'] .fbg-keys {
+  display: none;
+}
+:root[data-mode='compact'] .fbp-head h1 {
+  font-size: calc(23px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .fbp-matchup {
+  gap: 8px;
+  padding: 12px 10px;
+}
+:root[data-mode='compact'] .fbp-team {
+  gap: 2px 9px;
+}
+:root[data-mode='compact'] .fbp-team .fbg-crest {
+  width: 44px;
+  height: 44px;
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .fbp-team b {
+  font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .fbp-plan {
+  padding: 12px;
+}
+:root[data-mode='compact'] .fbr-team {
+  gap: 8px;
+  padding: 8px 9px;
+}
+:root[data-mode='compact'] .fbr-team b {
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .fbr-team strong {
+  font-size: calc(32px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .fbr-team .fbg-crest {
+  width: 34px;
+  height: 34px;
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] :is(.fbr-cols, .fbr-leaders, .fbr .fbg-leaders) {
+  grid-template-columns: minmax(0, 1fr);
+}
+:root[data-mode='compact'] .fbr-foot .primary {
+  width: 100%;
+}
+:root[data-mode='compact'] .fbg-live {
+  padding: 8px 10px 18px;
+}
