@@ -294,7 +294,7 @@ export function createFootballGame(host) {
   function askNow() {
     const { m, side } = live,
       d = decisionAt(m, side),
-      due = d && !live.answered.has(d.key) && !(d.kind === 'fourth' && m.tactics[side].decide);
+      due = d && !live.answered.has(d.key) && !(d.kind === 'fourth' && F.decidedFourth(m, side));
     live.decision = due ? d : null;
     if (!due) return false;
     const c = context();
@@ -367,7 +367,7 @@ export function createFootballGame(host) {
       passed = 0;
     while (!m.over) {
       const d = ask ? decisionAt(m, side) : null;
-      if (d && !live.answered.has(d.key) && !(d.kind === 'fourth' && m.tactics[side].decide)) break;
+      if (d && !live.answered.has(d.key) && !(d.kind === 'fourth' && F.decidedFourth(m, side))) break;
       const event = stepOnce();
       if (stop(event, before)) return { event, passed };
       before = event;

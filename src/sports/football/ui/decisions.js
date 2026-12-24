@@ -15,7 +15,16 @@
 // points. A try takes no time and has two outcomes, so it is weighed exactly: p x WP(made) + (1 - p) x WP(missed),
 // with the kicker's own chance (kicks.js fgChance) and the two-point play's (the average chance the engine rolls
 // against); a try that is the game's last play is worth its result (afterTry).
-import { step, winProb, setTactic, decideFourth, FOURTH_CALLS, RULES, TACTICS } from '../engine.js';
+import {
+  step,
+  winProb,
+  setTactic,
+  decideFourth,
+  decidedFourth,
+  FOURTH_CALLS,
+  RULES,
+  TACTICS,
+} from '../engine.js';
 import { fgChance } from '../kicks.js';
 import { fgBase, fgDistance, other } from '../rules.js';
 import { scramble } from '../seed.js';
@@ -234,6 +243,6 @@ export function applyChoice(m, side, decision, choice) {
 /** A fourth-down call that was never played (the half ended first) must not wait for the next fourth down. */
 export function clearStaleCall(m, side) {
   const waiting = m.phase === 'scrimmage' && m.ball?.side === side && m.ball.down === RULES.downs;
-  if (!waiting && m.tactics[side].decide) decideFourth(m, side, null);
+  if (!waiting && decidedFourth(m, side)) decideFourth(m, side, null);
 }
 export { other };

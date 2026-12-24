@@ -39,7 +39,7 @@ test('the engine plays the coach’s fourth-down call as called, once, and plays
     F.decideFourth(m, 'home', choice);
     const e = F.simTo(m, (_, x) => x.down === 4).at(-1);
     assert.equal(e.call.off, family, choice);
-    assert.equal(m.tactics.home.decide, null, 'the call is used up');
+    assert.equal(F.decidedFourth(m, 'home'), null, 'the call is used up');
   }
   const m = fourth({ yardLine: 12, toGo: 9 });
   F.decideFourth(m, 'home', 'go');
@@ -294,18 +294,41 @@ test('a choice made is the play the engine runs: the try, the fourth down, the d
   assert.equal(F.simTo(n, (_, e) => e.down === 4).at(-1).kind, 'punt');
   const s = fourth({ yardLine: 70, toGo: 1 });
   applyChoice(s, 'home', { kind: 'fourth' }, STAFF);
-  assert.equal(s.tactics.home.decide ?? null, null, 'the staff’s call leaves the policy alone');
+  assert.equal(F.decidedFourth(s, 'home'), null, 'the staff’s call leaves the policy alone');
   const stale = fourth({ yardLine: 70, toGo: 1 });
   applyChoice(stale, 'home', { kind: 'fourth' }, 'go');
   F.placeBall(stale, { side: 'away', yardLine: 30 }); // the half ended before the snap: the other team's ball
   clearStaleCall(stale, 'home');
-  assert.equal(stale.tactics.home.decide, null, 'a call never played does not wait for the next fourth down');
+  assert.equal(
+    F.decidedFourth(stale, 'home'),
+    null,
+    'a call never played does not wait for the next fourth down',
+  );
 
   const d = match(7);
   F.placeBall(d, { side: 'away', yardLine: 30 });
   applyChoice(d, 'home', { kind: 'defense' }, 'blitz');
   assert.equal(F.simTo(d, (_, e) => e.down > 0).at(-1).call.def, 'blitz');
   assert.throws(() => applyChoice(d, 'home', { kind: 'defense' }, 'toString'), /unknown/);
+});
+test('a fourth-down call never adds a key to the match’s tactics (the season layer’s save check reads them)', () => {
+  const m = fourth({ yardLine: 70, toGo: 1 }),
+    keys = Object.keys(m.tactics.home).sort();
+  for (const choice of [STAFF, 'go', 'fg', STAFF, 'punt']) {
+    applyChoice(m, 'home', { kind: 'fourth' }, choice);
+    const saved = JSON.parse(JSON.stringify(m));
+    assert.deepEqual(Object.keys(saved.tactics.home).sort(), keys, choice);
+  }
+  // the call waits in the save, and is played once after a reload
+  const reloaded = JSON.parse(JSON.stringify(m));
+  assert.equal(F.decidedFourth(reloaded, 'home'), 'punt');
+  assert.equal(F.simTo(reloaded, (_, e) => e.down === 4).at(-1).kind, 'punt');
+  assert.equal(F.decidedFourth(reloaded, 'home'), null);
+  assert.deepEqual(Object.keys(reloaded.tactics.home).sort(), keys);
+  // a damaged save's call is no call: the policy plays
+  const odd = fourth({ yardLine: 70, toGo: 1 });
+  odd.decided = { home: 'toString' };
+  assert.ok(F.simTo(odd, (_, e) => e.down === 4).at(-1).call, 'played by the policy');
 });
 test('the defensive calls come from the engine’s table, each with the numbers it changes', () => {
   const m = match(7);

@@ -140,14 +140,18 @@ export function setTactic(m, side, key) {
 
 /** The coach's own call for the next fourth down of `side`: 'go', 'punt' or 'fg'. It is played as called, once
     (calls.js fourthCall), in place of the team's fourth-down policy; `null` takes a call back. A team that never
-    calls one plays exactly as before. */
-export const FOURTH_CALLS = Object.freeze(['go', 'punt', 'fg']);
+    calls one plays exactly as before. The call waits in `m.decided`, not in `m.tactics`: the season layer's save
+    check allows only the plan's own keys there. */
+export const { FOURTH_CALLS } = calls;
 export function decideFourth(m, side, choice) {
   if (!SIDES.includes(side)) throw new Error(`football: no side "${side}" (use home or away)`);
   if (choice !== null && !FOURTH_CALLS.includes(choice))
     throw new Error(`football: unknown fourth-down call "${choice}" (use go, punt or fg)`);
-  m.tactics[side].decide = choice;
+  const rest = calls.withoutCall(m.decided, side);
+  m.decided = choice === null ? rest : { ...rest, [side]: choice };
 }
+/** The fourth-down call `side`'s coach has made and the engine has not played yet, or null. */
+export const decidedFourth = (m, side) => calls.decidedFourth(m, side);
 
 /** Swaps two players in the depth chart: `inId` takes every slot `outId` holds (and the reverse if he starts
     elsewhere). They stay where the coach put them: the automatic rotation leaves both alone. */

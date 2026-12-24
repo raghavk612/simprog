@@ -62,9 +62,11 @@ at 0:00 of the second or fourth quarter: the whistle comes there before any snap
 
 A fourth-down call is made with `decideFourth(m, side, 'go' | 'punt' | 'fg')`, the one hook this page added to the
 engine: `calls.js fourthCall` plays it once in place of the policy and rolls no dice for it; a match in which it is
-never called plays exactly as before. A try is `setTactic(m, side, 'try.two')` for one snap, then the standing choice
-is put back. Between decisions the coach can change the offence's plan, call one play family for the next snap, set
-the tempo, change the defence and call a timeout.
+never called plays exactly as before. The call waits in `m.decided[side]` (read it with `decidedFourth`), never in
+`m.tactics`, whose keys the season layer's save check limits to the plan's own. A try is
+`setTactic(m, side, 'try.two')` for one snap, then the standing choice is put back. Between decisions the coach can
+change the offence's plan, call one play family for the next snap, set the tempo, change the defence and call a
+timeout.
 
 **Key moments** (`highlights.js`): tension after an event is `(1 − |2·wp − 1|) × (0.35 + 0.65 × share of the game
 played)`. A score, a turnover, a fourth-down try and the end of a half are always drawn; a calm game (tension under
@@ -75,7 +77,8 @@ events are drawn, in blowouts 14%.
 ## Shared files this page touches
 
 - `src/main.js`: four stylesheet imports (`field2d.css`, moved from `src/ui/field2d/`, and the page's own). Nothing else.
-- `src/sports/football/engine.js`, `calls.js`: `decideFourth` and its two lines in `fourthCall` (above).
+- `src/sports/football/engine.js`, `calls.js`: `decideFourth`, `decidedFourth` and the lines in `fourthCall` that play the
+  call (above).
 - No change to `shell.js`, `playback.js`, `keyboard.js` or `actions.js`. The page listens for its own clicks
   (`data-fb` buttons, which `actions.js` ignores) and keys on `document`, only while its live page is on screen and no
   dialog is open; it handles a key by `preventDefault()`, which `keyboard.js onShortcut` already respects. After each
