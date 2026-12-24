@@ -572,8 +572,8 @@ test('every string the season layer and its game-day page name is in the locales
       Object.entries(o).flatMap(([k, v]) => (typeof v === 'string' ? [`${at}${k}`] : flat(v, `${at}${k}.`))),
     keys = new Set(flat(en)),
     need = new Set(S.ROUND_IDS.map(id => `sportSeason.round.${id}`)),
-    // the layer, and the modules src/sports/pages.js imports (the registry and each sport's pages: the placeholder game
-    // day until the live page replaces it), so a page replaced there needs no change here
+    // the layer, and the modules src/sports/pages.js imports (the registry and each sport's pages: football's game day,
+    // football/ui/game.js, which names the layer's sportSeason.game lines), so a page replaced there needs no change here
     pages = new URL('../src/sports/pages.js', import.meta.url),
     files = [
       new URL('../src/sports/season.js', import.meta.url),
