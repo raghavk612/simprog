@@ -561,7 +561,10 @@
 }
 .scp-pitch {
   position: relative;
+  container: scp-pitch / inline-size;
   aspect-ratio: 105 / 68;
+  /* a narrow pitch (a phone, a tablet's half) is drawn deeper than a real one, so two rows of names have room */
+  min-height: 300px;
   border-radius: 3px;
   background: var(--good-soft);
 }
@@ -578,9 +581,14 @@
 .scp-lines * {
   vector-effect: non-scaling-stroke;
 }
+/* The eleven's picture is a diagram of the shape, not a moment of play: a formation's slots reach only three quarters
+   of the way up the pitch, so they are drawn across a list a seventh longer than the pitch (the striker near the far
+   box), which also sets the keeper and his centre-backs further apart; and it keeps room over the top row's numbers
+   and under the bottom row's names, so no label hangs off the grass. */
 .scp-spots {
   position: absolute;
-  inset: 0;
+  inset: 18px auto 28px 0.5%;
+  width: 114%;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -608,12 +616,19 @@
 .scp-spot.out .scp-num {
   border: 2px dashed var(--bad);
 }
+/* a name is no wider than the nearest two slots are apart (12 units of the formation's 100, drawn 1.14 times): a
+   longer one is cut with an ellipsis on a phone's pitch rather than written over its neighbour (the line read to a
+   screen reader, and a player out of position, give it whole) */
 .scp-name {
+  box-sizing: border-box;
+  max-width: 13.2cqw;
   padding: 1px 5px;
+  overflow: hidden;
   border-radius: 2px;
   background: var(--plate);
   color: var(--ink);
   font: 600 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1.25 var(--body);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .scp-out {
