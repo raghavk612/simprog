@@ -18,7 +18,7 @@ import { climbHtml, phasesHtml } from '../views/climb.js';
 import { dataHtml } from '../views/data.js';
 import { reportImageOps, REPORT_IMAGE } from '../views/reportImage.js';
 import { seasonGoals } from '../../goals.js';
-import { otherSport, awardsOf, nameKey, tableKey } from '../../sports/screens.js';
+import { otherSport, awardsOf, awardFigure, nameKey, tableKey } from '../../sports/screens.js';
 import { currentSport, sportById } from '../../sports/index.js';
 import { recordParams } from '../record.js';
 
@@ -133,7 +133,9 @@ function reportOf(s) {
         ? counted('sportScreens.reportForfeits', R.forfeits, { n: R.forfeits, need })
         : counted('report.forfeits', R.forfeits, { n: R.forfeits })),
     award: key => t(sport ? nameKey(sport, 'award', key) : `report.award.${key}`),
-    awardValue: (key, v) => t(sport ? nameKey(sport, 'awardValue', key) : `report.value.${key}`, { v }),
+    // another sport's figure in the reader's number format ("8,1"); basketball's lines are as they were
+    awardValue: (key, v) =>
+      t(sport ? nameKey(sport, 'awardValue', key) : `report.value.${key}`, { v: sport ? awardFigure(v) : v }),
   };
 }
 // The season report card, with the working behind the grade shown so it can be questioned.

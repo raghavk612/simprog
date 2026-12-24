@@ -19,6 +19,7 @@ import {
   awardsOf,
   recordOf,
   pickBestChart,
+  awardFigure,
   CHART_WORDS,
 } from '../src/sports/screens.js';
 import * as S from '../src/sports/season.js';
@@ -39,6 +40,8 @@ import { setPlanOf } from '../src/sports/soccer/ui/adapters.js';
 import { NAV } from '../src/ui/nav.js';
 import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
 import en from '../src/i18n/locales/en.js';
+import { setLanguage } from '../src/i18n/index.js';
+import fs from 'node:fs';
 
 const root = new URL('..', import.meta.url).pathname;
 const hoops = buildSaves(root),
@@ -487,5 +490,24 @@ test('soccer’s strings: seven languages with the same keys and placeholders, a
       'statGroup',
       'table',
     ].sort(),
+  );
+});
+
+test('an award’s figure on the report card is in the reader’s number format, as the leaders’ are', async () => {
+  try {
+    assert.equal(awardFigure(8.1), '8.1');
+    assert.equal(awardFigure(1234), '1,234');
+    await setLanguage('fr', { persist: false });
+    assert.equal(awardFigure(8.1), '8,1');
+    assert.equal(awardFigure(34.6), '34,6');
+    assert.equal(awardFigure(12), '12');
+  } finally {
+    await setLanguage('en', { persist: false });
+  }
+  const screen = fs.readFileSync(new URL('../src/ui/screens/season.js', import.meta.url), 'utf8');
+  assert.match(
+    screen,
+    /\{ v: sport \? awardFigure\(v\) : v \}/,
+    'another sport’s figure is formatted; basketball’s is not',
   );
 });

@@ -3,6 +3,7 @@
 // sessions, awards, the pages it does not have), and the pages read it through here. Basketball's pages are the
 // shell's own: `otherSport(s)` is how a shared page asks whether another sport's drawing takes its place. No DOM.
 import { shortRoster } from '../engine.js';
+import { formatNumber, localeTag } from '../i18n/index.js';
 import { DEFAULT_SPORT, sportById } from './index.js';
 import { matchRating } from './season.js';
 
@@ -88,3 +89,9 @@ export function recordOf(s) {
 }
 /** The season's awards as the sport names them: [{ key, id, value }]. */
 export const awardsOf = s => sportEntry(s).awards(s);
+/** An award's figure as another sport's report card writes it (the {{v}} of <names>.awardValue.<key>): in the
+    reader's number format, to one decimal where it has one ("8.1", "8,1"), as the leaders write it. */
+export const awardFigure = v =>
+  Number.isInteger(v)
+    ? formatNumber(v)
+    : Number(v).toLocaleString(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
