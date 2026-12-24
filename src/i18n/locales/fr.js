@@ -3709,6 +3709,7 @@ export default {
         2: 'Troisième rang',
       },
       weakUnit: 'Côté le moins bien noté',
+      offChart: 'hors de la hiérarchie',
     },
     hidden: {
       noSkills:

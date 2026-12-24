@@ -115,7 +115,8 @@ function headHtml(s, entry, tools) {
 
 /* One player in a slot: his number, name, overall in its tier's colour, the week's trend, his energy, and what a
    coach must know at a glance: the captain's C, a position he is filling in at, and why he cannot play. `first` is the
-   first string's larger plate, with his portrait. The button's name says all of it. */
+   first string's larger plate, with his portrait; `string` is null for a player the chart has no place for, whose
+   name says he is off it. The button's name says all of it. */
 function playerHtml(p, { s, entry, avatar, slot, string, away }) {
   const ovr = ovrOf(p),
     tier = tierOf(ovr),
@@ -128,7 +129,7 @@ function playerHtml(p, { s, entry, avatar, slot, string, away }) {
     name = t('sportScreens.playerAria', {
       name: p.name,
       slot: slot.full,
-      string: t(nameKey(entry, 'chart', `string.${string}`)),
+      string: t(nameKey(entry, 'chart', string === null ? 'offChart' : `string.${string}`)),
       ovr: formatNumber(ovr),
       tier: t('cardTier.aria', { tier: tierName(tier) }),
       trend: trend ? t('pc.trend', { trend: trendWords(trend) }) : '',
@@ -216,7 +217,7 @@ function restHtml(ids, ctx) {
               slot = known
                 ? { code: p.pos, full: posName(ctx.entry, p.pos) }
                 : { code: NONE, full: t('sportScreens.noPosition') };
-            return `<li><span class="dc-rest-pos">${esc(slot.code)}</span>${playerHtml(p, { ...ctx, slot, string: 2, away: null })}</li>`;
+            return `<li><span class="dc-rest-pos">${esc(slot.code)}</span>${playerHtml(p, { ...ctx, slot, string: null, away: null })}</li>`;
           })
           .join('')}
       </ul>

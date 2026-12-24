@@ -3664,6 +3664,7 @@ export default {
         2: 'Terza scelta',
       },
       weakUnit: 'Lato con valutazione più bassa',
+      offChart: 'fuori dalla formazione',
     },
     hidden: {
       noSkills:

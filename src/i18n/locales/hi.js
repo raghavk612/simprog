@@ -3591,6 +3591,7 @@ export default {
         2: 'तीसरी पंक्ति',
       },
       weakUnit: 'कम रेटिंग वाला पक्ष',
+      offChart: 'डेप्थ चार्ट में नहीं',
     },
     hidden: {
       noSkills:

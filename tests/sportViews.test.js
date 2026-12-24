@@ -83,6 +83,28 @@ test('the chart says when it is out of date, marks who cannot play, and locks du
   assert.match(depthChartHtml(football.finished, entry, { avatar }), /id="dc-best-why">The season is over/);
 });
 
+test('a player the chart has no place for is said to be off it, never a string he is not on', () => {
+  const s = structuredClone(football.mid),
+    qb = s.players.find(p => p.id === s.depth.off[0]),
+    top = Math.max(...s.players.map(p => p.id));
+  for (let i = 1; i <= 3; i++) s.players.push({ ...structuredClone(qb), id: top + i, name: `Extra Qb${i}` });
+  const html = depthChartHtml(s, entry, { avatar }),
+    rest = html.slice(html.indexOf('class="dc-rest"'));
+  const off = entry.roster.chart(s).rest;
+  assert.ok(off.length >= 1, 'three more quarterbacks than the chart has room for');
+  const labels = [...rest.matchAll(/<button class="dc-p[^>]*aria-label="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(labels.length, off.length);
+  for (const label of labels) {
+    assert.match(label, /, not on the depth chart,/);
+    assert.doesNotMatch(label, /string/);
+  }
+  assert.match(
+    html.slice(0, html.indexOf('class="dc-rest"')),
+    /, 3rd string,/,
+    'the chart’s own still say theirs',
+  );
+});
+
 test('profiles flip down the chart: every player once, the starting quarterback first', () => {
   const order = chartOrder(football.mid, entry);
   assert.equal(order[0], football.mid.depth.off[0]);

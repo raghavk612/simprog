@@ -3645,6 +3645,7 @@ export default {
         2: 'Tercera línea',
       },
       weakUnit: 'Lado con peor valoración',
+      offChart: 'fuera de la alineación',
     },
     hidden: {
       noSkills:

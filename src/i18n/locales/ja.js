@@ -3579,6 +3579,7 @@ export default {
         2: '三軍',
       },
       weakUnit: '評価が低い側',
+      offChart: 'デプスチャート外',
     },
     hidden: {
       noSkills:

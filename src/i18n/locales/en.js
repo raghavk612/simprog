@@ -3424,6 +3424,7 @@ export default {
         2: '3rd string',
       },
       weakUnit: 'Lower-rated side',
+      offChart: 'not on the depth chart',
     },
     hidden: {
       noSkills:
