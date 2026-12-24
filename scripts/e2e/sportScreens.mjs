@@ -677,6 +677,32 @@ scenarios.push(
       `their record does not count draws: ${await text(page, '#app .rail-next .rail-facts dd')}`,
     );
   }),
+  soccer(
+    'high contrast: a draw’s D on the Kangs’ plate in the League table is drawn in ink the plate does not hide',
+    async (page, h) => {
+      await h.enter();
+      await h.open('standings');
+      const d = await page.evaluate(() => {
+        const dot = document.querySelector('#app .lg-row.you .lg-dot.t'),
+          channels = c =>
+            c
+              .match(/[\d.]+/g)
+              .slice(0, 3)
+              .map(Number),
+          light = c =>
+            channels(c)
+              .map(v => v / 255)
+              .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+              .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0),
+          ink = getComputedStyle(dot).color,
+          plate = getComputedStyle(dot.closest('.lg-row'), '::before').backgroundColor,
+          [hi, lo] = [light(ink), light(plate)].sort((a, b) => b - a);
+        return { ink, plate, ratio: Math.round(((hi + 0.05) / (lo + 0.05)) * 10) / 10 };
+      });
+      h.check(d.ratio >= 4.5, `the draw's letter is ${d.ink} on ${d.plate} (${d.ratio}:1)`);
+    },
+    { settings: { highContrast: true } },
+  ),
   soccer('Prep runs soccer’s sessions without a drill, and says so', async (page, h) => {
     const s = await h.enter(saves => {
       const mid = saves.mid;
