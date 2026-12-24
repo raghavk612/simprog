@@ -136,7 +136,6 @@ page to the Journal's report card, and reloaded. The guards and hooks that exist
 | `engine.js` `validateLineup` | returns `true` for another sport | the week's next step (`nextStep`) reaches game day instead of "pick your five starters" |
 | `engine.js` `lineupIssues` | returns `[]` for another sport | a football starter who cannot play is replaced when the depth chart is drawn, not by the coach on the Roster |
 | `engine.js` `autoLineup` | returns for another sport | the start form and "Pick my best five" would set five `starter` flags |
-| `ui/shell.js` `gymSeason` | the title's gym gets another sport's season without its live match | `s.match.home` is a boolean there, not a score |
 | `ui/screens/landing.js` | the start form and the title preview call the current sport's `createGame` | (basketball's is `engine.js` `createGame`, as before) |
 | `ui/actions.js` `runAction` | falls back to the current sport's `actions` | a sport's page needs buttons |
 | `narrative.js` `reasonText` | a forfeit's `need` is the record's own when it has one (basketball's has none: `MIN_PLAYERS`) | the results dialog and the Journal said a football team needs 5 to start |
