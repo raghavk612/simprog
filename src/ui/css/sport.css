@@ -168,11 +168,7 @@
    that in place of the plain field's one rectangle: the pitch with its markings, the stand and the lights. A still. */
 .sport-field:has(> .fs) {
   overflow: hidden;
-  background: linear-gradient(
-    var(--art-dark),
-    color-mix(in srgb, var(--accent) 24%, var(--art-dark)) 30%,
-    var(--stage-floor)
-  );
+  background: color-mix(in srgb, var(--accent) 12%, var(--art-dark));
 }
 .sport-field:has(> .fs)::after {
   content: none;
