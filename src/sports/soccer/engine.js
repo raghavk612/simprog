@@ -61,6 +61,15 @@ const periodLength = m => (m.clock.period <= RULES.periods ? RULES.periodSec : R
 
 /* ---- setting up ---- */
 
+/* Energy and morale (0–100): left out (or null, as a save writes them), a fresh player in ordinary spirits; given,
+   a number, held to the scale. */
+const CONDITION_START = { energy: 100, morale: 60 };
+function condition(p, key) {
+  const value = p[key] ?? CONDITION_START[key];
+  if (!Number.isFinite(value))
+    throw new Error(`soccer: ${p.name ?? p.id} needs a number for ${key} (${value})`);
+  return Math.max(0, Math.min(100, value));
+}
 function copyTeam(team, side) {
   if (!team || !Array.isArray(team.players) || team.players.length < RULES.minPlayers)
     throw new Error(`soccer: the ${side} team needs at least ${RULES.minPlayers} players`);
@@ -69,7 +78,7 @@ function copyTeam(team, side) {
       throw new Error(`soccer: ${p.name ?? p.id} needs a number for every attribute (${ATTRS.join(', ')})`);
     if (!RULES.positions.includes(p.pos))
       throw new Error(`soccer: ${p.name ?? p.id} has no valid position (${p.pos})`);
-    return { ...p, attrs: { ...p.attrs }, energy: p.energy ?? 100, morale: p.morale ?? 60 };
+    return { ...p, attrs: { ...p.attrs }, energy: condition(p, 'energy'), morale: condition(p, 'morale') };
   });
   return { ...team, side, players };
 }

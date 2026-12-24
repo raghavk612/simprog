@@ -102,7 +102,7 @@ export function freeKick(m, c, { zone, x, y }) {
   if (shotGeometry(x, y).distance <= SET.range && xg(x, y) >= SET.worth) {
     // struck at goal by the team's best striker of a ball
     let holder = -1,
-      best = -1;
+      best = -Infinity;
     att.slots.forEach((i, s) => {
       if (i === null || s === 0) return;
       const skill = levels(att.players[i], att.shape[s].role, 'shot')[3];
@@ -126,7 +126,7 @@ export function freeKick(m, c, { zone, x, y }) {
 export function penalty(m, c) {
   const { att } = c;
   let holder = -1,
-    best = -1;
+    best = -Infinity;
   att.slots.forEach((i, s) => {
     if (i === null) return;
     const skill = levels(att.players[i], att.shape[s].role, 'penalty')[3];

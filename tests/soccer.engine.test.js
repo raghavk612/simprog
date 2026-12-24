@@ -102,6 +102,32 @@ test('createMatch: the match object, and clear errors for bad input', () => {
   assert.throws(() => S.createMatch({ ...t }), /seed/);
   const bad = { ...t.away, players: t.away.players.map((p, i) => (i ? p : { ...p, pos: 'QB' })) };
   assert.throws(() => S.createMatch({ home: t.home, away: bad, seed: 1 }), /position/);
+  // energy and morale: a number if given (a save's null is the default), held to 0–100
+  const every = (team, extra) => ({ ...team, players: team.players.map(p => ({ ...p, ...extra })) });
+  for (const [key, value] of [
+    ['energy', NaN],
+    ['energy', Infinity],
+    ['morale', NaN],
+    ['morale', '60'],
+  ])
+    assert.throws(
+      () => S.createMatch({ home: every(t.home, { [key]: value }), away: t.away, seed: 1 }),
+      new RegExp(key),
+      `${key} ${value}`,
+    );
+  const odd = S.createMatch({
+    home: every(t.home, { energy: -500, morale: 400 }),
+    away: every(t.away, { energy: null, morale: undefined }),
+    seed: 1,
+  });
+  assert.deepEqual(
+    [odd.teams.home.players[0].energy, odd.teams.home.players[0].morale],
+    [0, 100],
+    'held to 0–100',
+  );
+  assert.deepEqual([odd.teams.away.players[0].energy, odd.teams.away.players[0].morale], [100, 60]);
+  S.simToEnd(odd);
+  assert.ok(odd.over, 'a spent team still plays the match out');
   const seven = S.createMatch({
     home: t.home,
     away: { ...t.away, players: t.away.players.slice(0, 7) },
