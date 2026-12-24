@@ -358,6 +358,34 @@ test('a level playoff: golden-goal overtime, then kicks from the mark; every one
   );
 });
 
+test('kicks from the mark end only when decided: in the first five when one side cannot be caught, then in pairs', () => {
+  const n = RULES.shootout.kicks,
+    count = { shootouts: 0, sudden: 0 };
+  for (let seed = 1; seed <= 3000 && (count.shootouts < 80 || count.sudden < 25); seed++) {
+    const m = played(seed, { playoff: true });
+    if (!m.shootout) continue;
+    count.shootouts++;
+    const kicks = m.events.filter(e => e.kind === 'pk'),
+      { goals, taken } = m.shootout,
+      winner = goals.home > goals.away ? 'home' : 'away',
+      loser = winner === 'home' ? 'away' : 'home',
+      where = `seed ${seed}: ${kicks.length} kicks, ${goals.home}–${goals.away}`;
+    assert.equal(taken.home + taken.away, kicks.length, where);
+    if (kicks.length <= 2 * n)
+      assert.ok(
+        goals[winner] > goals[loser] + (n - taken[loser]),
+        `${where}: the loser could still draw level`,
+      );
+    else {
+      count.sudden++;
+      assert.equal(kicks.length % 2, 0, `${where}: sudden death is played in pairs`);
+      assert.equal(taken.home, taken.away, where);
+      assert.equal(goals[winner], goals[loser] + 1, where);
+    }
+  }
+  assert.ok(count.shootouts >= 80 && count.sudden >= 25, JSON.stringify(count));
+});
+
 test('set pieces follow from what gave them: the corner, the free kick, the penalty and the card', () => {
   const seen = { corner: 0, freekick: 0, penalty: 0, card: 0, second: 0, direct: 0, counter: 0 };
   for (let seed = 1; seed <= 120; seed++) {

@@ -29,13 +29,15 @@ export function startShootout(m) {
     done: false,
   };
 }
-/* Decided: one team cannot be caught in the first five, or after equal kicks beyond them one is ahead. */
+/* Decided: in the first five, one team cannot be caught with the kicks the other has left; beyond them (sudden
+   death), only after equal kicks, with one team ahead. */
 function decided({ goals, taken }) {
   const n = RULES.shootout.kicks;
-  for (const side of ['home', 'away']) {
-    const rival = other(side);
-    if (goals[side] > goals[rival] + Math.max(0, n - taken[rival])) return true;
-  }
+  if (taken.home <= n && taken.away <= n)
+    for (const side of ['home', 'away']) {
+      const rival = other(side);
+      if (goals[side] > goals[rival] + (n - taken[rival])) return true;
+    }
   return taken.home === taken.away && taken.home >= n && goals.home !== goals.away;
 }
 
