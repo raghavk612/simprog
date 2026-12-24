@@ -2,8 +2,8 @@
 import { TACTICS } from './tactics.js';
 import { FATIGUE, ratedNow, rated } from './players.js';
 
-/* The staff's own changes: not before `from` seconds of the first half, no more than `perStoppage` at once and
-   `most` in a match, and never the keeper. */
+/* The staff's own changes: not before `from` seconds of the first half, no more than `perStoppage` by a team at
+   one stoppage and `most` in a match, and never the keeper. */
 export const SUBS = { from: 30 * 60, perStoppage: 2, most: 7 };
 
 const indexOf = (m, side, id) => m.teams[side].players.findIndex(p => p.id === id);
@@ -82,8 +82,13 @@ export function nextSub(m) {
         return { side, out, into, auto: false };
     }
   }
-  if (m.subsNow >= SUBS.perStoppage) return null;
-  return autoSub(m, 'home') ?? autoSub(m, 'away');
+  // each bench has its own turn at a stoppage: the one that has changed least so far goes first
+  const order = m.subsNow.away < m.subsNow.home ? ['away', 'home'] : ['home', 'away'];
+  for (const side of order) {
+    const sub = m.subsNow[side] < SUBS.perStoppage ? autoSub(m, side) : null;
+    if (sub) return sub;
+  }
+  return null;
 }
 
 /** Makes the change: the new player takes the slot. Returns the two players, [on, off]. */
@@ -92,7 +97,7 @@ export function makeSub(m, { side, out, into, auto }) {
     { players } = m.teams[side];
   lineup.slots[lineup.slots.indexOf(out)] = into;
   if (auto) lineup.auto++;
-  m.subsNow++;
+  m.subsNow[side]++;
   m.strength[side] = strengthOf(m, side);
   return [players[into], players[out]];
 }

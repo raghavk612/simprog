@@ -5,7 +5,8 @@
 // rules of the game with their sources.
 //
 // Besides the contract's n, clock (seconds played in the period), side (the team with the ball, or the team a
-// card, a change or a kick belongs to), kind, text, players, score, chance and path, an event carries:
+// card, a change or a kick belongs to; null for a whistle, except the last one of a shootout: its winner), kind,
+// text, players, score, chance and path, an event carries:
 //   from       how the phase began: 'open', 'counter', 'corner', 'freekick', 'penalty' or 'shootout'
 //   xg, zone   a shot's chance by place alone (the chance's base), and the zone of the threat grid the phase ended
 //              in (0–95: column × 8 + row, in the acting team's frame: column 11 is the opponent's goal line)
@@ -127,7 +128,7 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
     next: null,
     booking: null,
     dead: true,
-    subsNow: 0,
+    subsNow: { home: 0, away: 0 },
     golden: false,
     shootout: null,
     lastKey: '',
@@ -227,7 +228,7 @@ function kickoff(m) {
   const side = m.clock.period % 2 ? m.firstKick : other(m.firstKick);
   m.phase = 'play';
   m.dead = false;
-  m.subsNow = 0;
+  m.subsNow = { home: 0, away: 0 };
   m.next = { side, kind: 'restart', zone: CENTRE };
   return push(
     m,
@@ -285,7 +286,7 @@ function endPeriod(m) {
       push(m, null, 'period', `period.${kind}`, { home: m.score.home, away: m.score.away }, { period: kind }),
     restart = () => {
       Object.assign(m.clock, { period: period + 1, sec: 0 });
-      Object.assign(m, { phase: 'kickoff', next: null, dead: true, subsNow: 0 });
+      Object.assign(m, { phase: 'kickoff', next: null, dead: true, subsNow: { home: 0, away: 0 } });
     };
   if (period < RULES.periods) {
     const e = whistle('half');
@@ -353,7 +354,7 @@ function phase(m) {
     );
   m.next = null;
   m.dead = false;
-  m.subsNow = 0;
+  m.subsNow = { home: 0, away: 0 };
   let o;
   if (next?.kind === 'penalty') o = penalty(m, c);
   else if (next?.kind === 'corner') o = corner(m, c);

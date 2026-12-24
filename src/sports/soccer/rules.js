@@ -29,8 +29,8 @@ export const RULES = {
   shootout: { kicks: 5 },
   /* The pitch, in metres (NFHS 1-1 allows 100–120 yards by 55–80; this one is 115 by 74 yards, 105 by 68 m, the
      size the 2D view draws). The goal is 8 yards wide and 8 feet high (NFHS 1-4), the penalty area 18 yards deep
-     and 44 wide (1-5), the penalty mark 12 yards out (1-5) and the opponents stand 10 yards from a free kick (13-3). */
-  pitch: { length: 105, width: 68, goal: 7.32, box: 16.5, boxWidth: 40.3, spot: 11, wall: 9.15 },
+     and 44 wide (1-5) and the penalty mark 12 yards out (1-5). */
+  pitch: { length: 105, width: 68, goal: 7.32, box: 16.5, boxWidth: 40.3, spot: 11 },
 };
 
 export const other = side => (side === 'home' ? 'away' : 'home');
