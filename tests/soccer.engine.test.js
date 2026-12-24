@@ -459,6 +459,21 @@ test('the clock: two 40-minute halves, a kick-off each, and a league match can e
   assert.ok(draws >= 4, `${draws} draws in ${GAMES}`);
 });
 
+test('a penalty given as time runs out is still taken, and then the whistle goes (NFHS 7-1-3)', () => {
+  for (const period of [1, 2]) {
+    const m = match(11);
+    S.simTo(m, x => x.clock.period === period && x.clock.sec > 1200 && !x.dead && !x.booking && !x.forced);
+    m.clock.sec = RULES.periodSec;
+    m.next = { side: 'away', kind: 'penalty' };
+    const kick = S.step(m),
+      whistle = S.step(m);
+    assert.deepEqual([kick.from, kick.side, !!kick.chance], ['penalty', 'away', true]);
+    assert.deepEqual(kick.clock, { period, sec: RULES.periodSec }, 'no time is added for it');
+    assert.equal(whistle.kind, 'period');
+    assert.equal(whistle.score.away, kick.score.away, 'and the whistle has the kick’s score');
+  }
+});
+
 test('a level playoff: golden-goal overtime, then kicks from the mark; every one has a winner', () => {
   const N = 300,
     count = { overtime: 0, golden: 0, shootout: 0, sudden: 0 };
