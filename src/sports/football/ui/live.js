@@ -27,7 +27,8 @@
 //   over(s)                      optional: { title, record, next } once the season is over
 //   confirmKickoff(s)            optional: resolves false to stay before kickoff (it asked first, and was told no)
 //   forfeited(s)                 optional: called when Kick off settled the game as a forfeit (no match was made)
-//   resultClosed(s)              optional: called once the results dialog has been closed and the page redrawn
+//   resultClosed(s)              optional: called once the results dialog has been closed and the page redrawn, with
+//                                the save whose game it settled
 //
 // shell.js render() rebuilds the page, so the field view is made once per match and kept here: after every redraw
 // it is put back into the page's slot (a MutationObserver on root() sees the redraw; docs/multisport/field2d.md).
@@ -306,12 +307,16 @@ export function createFootballGame(host) {
     }
     if (p.done) rest();
   }
-  // The field is at rest on the match as it stands: the real next snap, then the result or the coach's decision.
+  // The field is at rest on the match as it stands: the real next snap, then the result or the coach's decision. The
+  // result opens on the game's page only: a whistle drawn after the coach left it waits for the page (mount).
   function rest() {
     const { m, view } = live;
     view.situation = situationOf(m);
     live.gap = 0;
-    if (m.over) return finish();
+    if (m.over) {
+      if (onScreen()) finish();
+      return;
+    }
     askNow();
     paintBug();
     paintSide();
@@ -565,7 +570,7 @@ export function createFootballGame(host) {
     }
     host.save();
     paintAll();
-    host.dialog.el.addEventListener('close', leave, { once: true });
+    host.dialog.el.addEventListener('close', () => leave(s), { once: true });
     host.dialog.show(resultsHtml({ t: host.t, up: host.up, n: host.number }, report));
     host.announce(scoreLine(report.score));
   }
@@ -575,11 +580,12 @@ export function createFootballGame(host) {
     if (!report || live) return;
     host.dialog.show(resultsHtml({ t: host.t, up: host.up, n: host.number }, report));
   }
-  function leave() {
+  // The results dialog closed: `s` is the save whose game it settled.
+  function leave(s) {
     close();
     host.render();
     $('[data-fbg] h1')?.focus({ preventScroll: true });
-    host.resultClosed?.(host.state());
+    host.resultClosed?.(s);
   }
 
   /* ---- the page ---- */

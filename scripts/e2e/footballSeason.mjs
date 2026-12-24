@@ -13,6 +13,7 @@ const LAPTOP = [1366, 768],
 const SHOTS = '.references/2026-12-23-multi-sport/screenshots';
 const DECISION_STEPS = 400; // presses of Next decision before the wanted decision is given up on
 const SETTLE_MS = 600; // a screen change or a dialog's opening
+const WHISTLE_MS = 3000; // well past the final whistle's drawing at 1x (about 1.2 s)
 const FLOW_STEPS = 16; // dialogs in one post-game flow (press questions, the summary, an inbox event and its answer)
 const SEASON_GAMES = 20; // more than any level's schedule (10 + 4 at varsity)
 const REGULAR_GAMES = 6; // the default level's (JV) games before its playoffs: a season plays them at least
@@ -129,6 +130,28 @@ async function reach(page, kind) {
     else await page.click('#app [data-fb="decision"]');
   }
   return false;
+}
+// The match in the save played on, unseen, to its last event: the next one is the final whistle.
+const toLastPlay = page =>
+  page.evaluate(async () => {
+    const F = await import('/src/sports/football/engine.js');
+    const { state, save } = await import('/src/ui/store.js');
+    const m = state.match.m,
+      endsNext = () => {
+        const ahead = JSON.parse(JSON.stringify(m));
+        F.step(ahead);
+        return ahead.over;
+      };
+    while (!endsNext()) F.step(m);
+    save();
+  });
+// A reload in the middle of a game: the title, Continue, then Game day, which takes the match up where it stands.
+async function resume(page) {
+  await page.reload();
+  await page.waitForSelector('#app [data-action="continue"]');
+  await page.click('#app [data-action="continue"]');
+  await page.waitForFunction(() => document.body.dataset.view === 'hub');
+  await hook(page);
 }
 // To the final (it asks first), then the results dialog.
 async function toFinal(page) {
@@ -377,6 +400,56 @@ export const scenarios = [
         'the Journal shows the report card',
       );
       await shot(page, 'report-1366');
+      h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
+    },
+  },
+  {
+    name: 'footballSeason: the coach leaves for the title while the final whistle is drawn: the result waits for Game day',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = [];
+      page.on('pageerror', e => errors.push(e.message));
+      await startFromTitle(page);
+      h.check(await h.open('game'), 'Game day opens');
+      h.check(await kickOff(page), 'the match is on');
+      await toLastPlay(page);
+      await resume(page);
+      h.check(await h.open('game'), 'Game day takes the game up again');
+      await page.waitForSelector('#fbg-field .f2d-canvas');
+      await atRest(page);
+      const before = await liveNow(page);
+      h.check(before && !before.over && !before.asked, `one play from the end (${JSON.stringify(before)})`);
+
+      // Next play draws the final whistle; the coach leaves for the title before it has been drawn
+      await page.click('#app [data-fb="next"]');
+      await page.evaluate(async () => (await import('/src/ui/shell.js')).go('landing'));
+      const leaving = await liveNow(page);
+      h.check(
+        leaving?.playing,
+        `the whistle was still being drawn as the coach left (${JSON.stringify(leaving)})`,
+      );
+      await page.waitForTimeout(WHISTLE_MS);
+      h.check(!(await modalText(page)), `no result opens over the title (${await modalText(page)})`);
+      h.check((await viewNow(page)) === 'landing', 'the coach stays on the title');
+      const held = await saveNow(page);
+      h.check(held.match && held.results === 0, `the game waits, unsettled (${JSON.stringify(held)})`);
+
+      // back to Game day: the result opens there, then the post-game flow as after any game
+      await page.click('#app [data-action="continue"]');
+      await page.waitForFunction(() => document.body.dataset.view === 'hub');
+      h.check(await h.open('game'), 'Game day again');
+      h.check(
+        !!(await page.waitForSelector('#modal[open] .fbr', { timeout: 4000 }).catch(() => null)),
+        'the result opens on Game day',
+      );
+      const settled = await saveNow(page);
+      h.check(
+        !settled.match && settled.results === 1 && settled.report,
+        `and the game is settled (${JSON.stringify(settled)})`,
+      );
+      await page.click('#modal [data-fb="results-close"]');
+      const flow = await postGame(page);
+      h.check(flow[0] === 'press', `the press room follows (${flow.join(', ')})`);
       h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
     },
   },

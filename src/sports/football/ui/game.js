@@ -20,7 +20,7 @@ import { tv } from '../../../narrative.js';
 import { sportById } from '../../index.js';
 import { shortRoster } from '../../season.js';
 import { SPEC } from '../season.js';
-import { state, keys, save, ui } from '../../../ui/store.js';
+import { state, keys, save, ui, view } from '../../../ui/store.js';
 import { app, modal } from '../../../ui/page.js';
 import { render, goByHand } from '../../../ui/shell.js';
 import { show, confirmDialog } from '../../../ui/dialogs.js';
@@ -82,6 +82,11 @@ function forfeited(s) {
   ui.flowPending = !s.finished;
   result(s.results.length - 1);
 }
+// The results dialog closed: basketball's post-game flow, for the save still open and away from the title (a sport
+// switched or the title opened meanwhile leaves it to the hub's next step).
+function resultClosed(s) {
+  if (s === state && view !== 'landing') postGame();
+}
 // The final whistle: the season layer settles the game, the report is kept for the dialog to open again.
 function finish(s) {
   const last = finishWithReport(s, season().finish);
@@ -114,7 +119,7 @@ const page = createFootballGame({
   over,
   confirmKickoff,
   forfeited,
-  resultClosed: () => postGame(),
+  resultClosed,
 });
 
 /** Football's Game day page (the registry's `pages.game`). */
