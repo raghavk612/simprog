@@ -96,7 +96,8 @@
   overflow-wrap: anywhere;
 }
 
-/* The legend: each kind of bar by its shape as well as its colour, as the chart draws it. */
+/* The legend: each kind of bar by its shape as well as its colour, as the chart draws it, so no two keys differ by
+   colour alone (a turnover's red and a score's gold can look alike to a deuteranope). */
 .f2d-legend {
   display: flex;
   flex-wrap: wrap;
@@ -117,28 +118,96 @@
   gap: 6px;
 }
 .f2d-swatch {
+  position: relative;
   flex: none;
   box-sizing: border-box;
   width: 22px;
   height: 10px;
   background: var(--f2d-home);
 }
-.f2d-key-kick .f2d-swatch {
-  border: 1px dashed var(--f2d-kick);
-  background: color-mix(in srgb, var(--f2d-kick) 28%, transparent);
+.f2d-swatch::before,
+.f2d-swatch::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
 }
-.f2d-key-turnover .f2d-swatch {
-  background: var(--f2d-turnover);
+/* A play's bar is in its side's colour: half the key is home's, half away's. */
+.f2d-key-play .f2d-swatch::before,
+.f2d-key-loss .f2d-swatch::before,
+.f2d-key-penalty .f2d-swatch::before {
+  inset: 0 0 0 50%;
+  background: var(--f2d-away);
 }
-.f2d-key-score .f2d-swatch {
-  background: var(--f2d-score);
-}
+/* Yards lost: faded, with an outline. */
 .f2d-key-loss .f2d-swatch {
   border: 1px solid var(--f2d-home);
   background: color-mix(in srgb, var(--f2d-home) 50%, transparent);
 }
+.f2d-key-loss .f2d-swatch::before {
+  inset: -1px -1px -1px 50%;
+  border: 1px solid var(--f2d-away);
+  border-left: 0;
+  background: color-mix(in srgb, var(--f2d-away) 50%, transparent);
+}
+.f2d-key-kick .f2d-swatch {
+  border: 1px dashed var(--f2d-kick);
+  background: color-mix(in srgb, var(--f2d-kick) 28%, transparent);
+}
+/* A turnover's bar ends in a cross and a score's in a diamond: the bar, then its mark. */
+.f2d-key-turnover .f2d-swatch,
+.f2d-key-score .f2d-swatch {
+  width: 26px;
+  background: none;
+}
+.f2d-key-turnover .f2d-swatch::before,
+.f2d-key-score .f2d-swatch::before {
+  inset: 0 12px 0 0;
+}
+.f2d-key-turnover .f2d-swatch::after,
+.f2d-key-score .f2d-swatch::after {
+  top: 0;
+  right: 0;
+  width: 10px;
+  height: 10px;
+}
+.f2d-key-turnover .f2d-swatch::before,
+.f2d-key-turnover .f2d-swatch::after {
+  background: var(--f2d-turnover);
+}
+.f2d-key-turnover .f2d-swatch::after {
+  clip-path: polygon(
+    20% 0,
+    50% 30%,
+    80% 0,
+    100% 20%,
+    70% 50%,
+    100% 80%,
+    80% 100%,
+    50% 70%,
+    20% 100%,
+    0 80%,
+    30% 50%,
+    0 20%
+  );
+}
+.f2d-key-score .f2d-swatch::before,
+.f2d-key-score .f2d-swatch::after {
+  background: var(--f2d-score);
+}
+.f2d-key-score .f2d-swatch::after {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+/* A penalty: solid, with its flag on a pole at the start. */
 .f2d-key-penalty .f2d-swatch {
-  border-left: 3px solid var(--f2d-flag);
+  border-left: 2px solid var(--f2d-flag);
+}
+.f2d-key-penalty .f2d-swatch::after {
+  top: 0;
+  left: 0;
+  width: 9px;
+  height: 7px;
+  background: var(--f2d-flag);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
 /* Read by a screen reader, not seen: each play as it resolves. */

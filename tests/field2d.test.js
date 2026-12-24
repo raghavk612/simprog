@@ -901,3 +901,35 @@ test('an event with nowhere on the field (a timeout) leaves the field, the lines
   assert.equal(footballScene(first).idle, true);
   assert.deepEqual(football.model([timeout]).drives, []);
 });
+test('the legend draws each key as the chart does: a cross for a turnover, a diamond for a score, both sides for a play', () => {
+  const css = fs
+      .readFileSync(new URL('../src/ui/field2d/field2d.css', import.meta.url), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, ''),
+    // every declaration made for `selector`, alone or in a list
+    rule = selector =>
+      [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter(m => m[1].split(',').some(s => s.trim() === selector))
+        .map(m => m[2])
+        .join(';'),
+    points = body =>
+      (/clip-path:\s*polygon\(([^)]*)\)/.exec(body)?.[1] ?? '').split(',').filter(Boolean).length;
+  const cross = rule('.f2d-key-turnover .f2d-swatch::after'),
+    diamond = rule('.f2d-key-score .f2d-swatch::after');
+  assert.match(cross, /var\(--f2d-turnover\)/);
+  assert.equal(points(cross), 12, 'a turnover’s key ends in a cross');
+  assert.match(diamond, /var\(--f2d-score\)/);
+  assert.equal(points(diamond), 4, 'a score’s key ends in a diamond');
+  assert.match(rule('.f2d-key-turnover .f2d-swatch::before'), /var\(--f2d-turnover\)/, 'after its bar');
+  assert.match(rule('.f2d-key-score .f2d-swatch::before'), /var\(--f2d-score\)/);
+  const flag = rule('.f2d-key-penalty .f2d-swatch::after');
+  assert.match(flag, /var\(--f2d-flag\)/);
+  assert.equal(points(flag), 3, 'a penalty’s key has its flag');
+  for (const key of ['play', 'loss', 'penalty']) {
+    assert.match(rule('.f2d-swatch'), /var\(--f2d-home\)/);
+    assert.match(
+      rule(`.f2d-key-${key} .f2d-swatch::before`),
+      /var\(--f2d-away\)/,
+      `${key}: either side’s colour`,
+    );
+  }
+});
