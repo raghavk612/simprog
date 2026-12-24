@@ -19,8 +19,8 @@ export const PLAY = {
   /* Sectors against each other (sectors.js `edge`: between −1 and 1, 0.2 for 80 against 70): what a whole edge
      adds to the chance a move arrives, before and inside the last third. `final` was 0.125 while a ball won low
      was anybody's at a random place: now the winner plays on from where he won it, the weaker team from deep in
-     its own half, so a better team's edge is felt phase after phase; at 0.06 ten points better wins 58.7% of
-     2,000 matches (57.8% before) and fifteen worse 11.4% (11.6%). */
+     its own half, so a better team's edge is felt phase after phase; at 0.06 ten points better wins 59.0% of
+     2,000 matches (57.8% before) and fifteen worse 12.2% (11.6%); left at 0.125 fifteen worse won 9.5%. */
   edge: { mid: 0.08, final: 0.06 },
   finalFrom: 8, // the first column of the last third
   /* Where an attack starts when the ball was won in midfield: a column of the team's own half. */

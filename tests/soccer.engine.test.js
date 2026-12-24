@@ -846,6 +846,103 @@ test('kicks from the mark: a keeper who really is the best from the mark kicks f
   assert.fail('no shootout found');
 });
 
+/* Kicks from the mark between two squads as they would stand after 100 minutes: the match is taken to the end of
+   the second overtime, level, with tired outfield legs and a keeper who has hardly run. */
+function kicksBetween(seed, home, away) {
+  const m = S.createMatch({ ...teams(seed, home, away), seed, playoff: true });
+  S.step(m);
+  for (const side of ['home', 'away'])
+    m.teams[side].players.forEach((p, i) => {
+      if (m.lineup[side].slots.includes(i))
+        p.energy = i === m.lineup[side].slots[0] ? 88 : 35 + ((i * 7 + seed) % 25);
+    });
+  Object.assign(m.clock, { period: 4, sec: RULES.overtime.periodSec });
+  Object.assign(m, { next: null, dead: false, stoppage: null });
+  S.simToEnd(m);
+  return m;
+}
+
+test('a kick from the mark goes in about three times in four for anyone: 55% to 88%, moved by the kicker, the keeper and a little by tired legs', () => {
+  const N = 150,
+    by = {};
+  for (const gap of [0, 10, 20]) {
+    const row = (by[gap] = { won: 0, better: [0, 0], worse: [0, 0], lo: 1, hi: 0 });
+    for (let seed = 1; seed <= N; seed++) {
+      // the better team at home in even seeds, away in odd ones
+      const better = seed % 2 ? 'away' : 'home',
+        m = kicksBetween(seed, better === 'home' ? 65 + gap : 65, better === 'home' ? 65 : 65 + gap);
+      assert.ok(m.shootout && m.over, `seed ${seed}: the match went to kicks`);
+      row.won += S.result(m).winner === better;
+      for (const e of m.events) {
+        if (e.kind !== 'pk') continue;
+        const { p, base, factors } = e.chance,
+          tally = row[e.side === better ? 'better' : 'worse'];
+        tally[0] += e.chance.made;
+        tally[1]++;
+        row.lo = Math.min(row.lo, p);
+        row.hi = Math.max(row.hi, p);
+        assert.ok(p >= 0.55 - 1e-9 && p <= 0.88 + 1e-9, `seed ${seed} gap ${gap}: a kick worth ${p}`);
+        assert.ok(Math.abs(p - factors.reduce((sum, f) => sum + f.pp / 100, base)) < 1e-9);
+      }
+    }
+  }
+  const rate = ([made, taken]) => made / taken,
+    said = Object.entries(by)
+      .map(
+        ([gap, r]) =>
+          `${gap} apart: the better team wins ${((100 * r.won) / N).toFixed(0)}%, scores ${(100 * rate(r.better)).toFixed(0)}% for ${(100 * rate(r.worse)).toFixed(0)}%, kicks worth ${r.lo.toFixed(2)}–${r.hi.toFixed(2)}`,
+      )
+      .join('; ');
+  // level teams: a coin, and the kicks go in as penalties do everywhere (70–78%)
+  const level = rate([by[0].better[0] + by[0].worse[0], by[0].better[1] + by[0].worse[1]]);
+  assert.ok(level > 0.68 && level < 0.8, said);
+  assert.ok(by[0].won > 0.38 * N && by[0].won < 0.62 * N, said);
+  // twenty points better is an edge, not a certainty
+  assert.ok(by[20].won > 0.52 * N && by[20].won < 0.75 * N, said);
+  assert.ok(rate(by[20].better) > rate(by[20].worse) + 0.04 && rate(by[20].worse) > 0.55, said);
+  assert.ok(by[10].won >= 0.45 * N && by[10].won < 0.7 * N, said);
+});
+
+test('a penalty’s chance is the kicker against the keeper, bounded: the better kicker has the better chance, tired legs take a point or two', () => {
+  const m = match(2);
+  S.step(m);
+  const P = m.teams.home.players,
+    slot = 9,
+    kicker = P[m.lineup.home.slots[slot]],
+    keeper = m.teams.away.players[m.lineup.away.slots[0]],
+    chance = () => {
+      const copy = JSON.parse(JSON.stringify(m));
+      copy.next = { side: 'home', kind: 'penalty' };
+      // only the man in `slot` is left with the keeper, so he takes it
+      copy.lineup.home.slots = copy.lineup.home.slots.map((i, s) => (s === 0 || s === slot ? i : null));
+      return S.step(copy).chance;
+    },
+    set = (player, attrs, energy = 100) => {
+      Object.assign(player.attrs, attrs);
+      player.energy = energy;
+    };
+  set(keeper, { goalkeeping: 70, positioning: 70, composure: 70 });
+  set(kicker, { finishing: 70, composure: 70 });
+  const level = chance().p;
+  assert.ok(Math.abs(level - 0.76) < 0.02, `an equal kicker and keeper: ${level}`);
+  set(kicker, { finishing: 95, composure: 95 });
+  const best = chance().p;
+  set(kicker, { finishing: 30, composure: 30 });
+  const worst = chance();
+  assert.ok(best > level + 0.04 && best <= 0.88 + 1e-9, `the best kicker: ${best}`);
+  assert.ok(worst.p < level - 0.04 && worst.p >= 0.55 - 1e-9, `the worst: ${worst.p}`);
+  set(kicker, { finishing: 70, composure: 70 }, 30);
+  const tired = chance();
+  assert.ok(tired.p < level && tired.p > level - 0.04, `on tired legs: ${tired.p} for ${level}`);
+  assert.ok(
+    tired.factors.some(f => f.key === 'soccer.why.fatigue' && f.pp < 0),
+    JSON.stringify(tired),
+  );
+  set(kicker, { finishing: 70, composure: 70 });
+  set(keeper, { goalkeeping: 95, positioning: 95, composure: 95 });
+  assert.ok(chance().p < level - 0.04, 'a better keeper saves more');
+});
+
 test('set pieces follow from what gave them: the corner, the free kick, the penalty and the card', () => {
   const seen = { corner: 0, freekick: 0, penalty: 0, card: 0, second: 0, direct: 0, counter: 0 };
   for (let seed = 1; seed <= 120; seed++) {

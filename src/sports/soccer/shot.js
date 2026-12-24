@@ -4,7 +4,7 @@ import { random } from '../../engine.js';
 import { RULES } from './rules.js';
 import { LANES, laneOf, zoneAt, mirror } from './grid.js';
 import { xg, shotGeometry, XG } from './xg.js';
-import { factors } from './chance.js';
+import { factors, buildChance } from './chance.js';
 import { levels } from './players.js';
 import { edge } from './sectors.js';
 import { WEIGHTS, pickSlot, playerAt, keeperOf, point } from './cast.js';
@@ -35,7 +35,6 @@ export const SHOT = {
   blockCorner: 0.4,
   far: 20,
   rebound: 22, // how far back out a shot blocked in open play drops, loose (pitch units)
-  penaltyPerPoint: 0.004,
   penaltySave: 0.6,
 };
 /* Across the pitch a post stands (goal / width) × 50 = 5.4 units from the middle of the goal. A goal or a save ends
@@ -76,15 +75,30 @@ function chanceOf(c, a, shooter, keeper, header) {
 /** The role a kick from the mark is taken in: the slot the player stands in, except in goal (and off the pitch):
     a keeper is no worse from the mark for being the keeper, nor an outfield player who stands in for one. */
 export const kickRole = (shape, slot, player) => (slot > 0 ? shape[slot].role : player.pos);
+/* A kick from the mark. Penalties go in about three times in four at every level of the game, whoever takes them:
+   so the chance is the base (xg.js XG.penalty) moved by `perPoint` for every point the kicker (finishing and
+   composure) is over or under the keeper he faces (his saving), in a straight line and no more than `most`
+   points either way, and held between `lo` and `hi`. Tired legs count for `tired` of what they do to a rating (a
+   kick is one stride, not a run), and so does a place in the team that is not the kicker's own (`fit`). Without
+   these the open-play curve for a mismatch made a tired midfielder's kick against a fresh keeper worth 20%, and
+   the better team won 43 shootouts of 46 over the seasons measured. Now, over 150 shootouts on tired legs each:
+   level teams score 73% and the better of two twenty points apart wins 67% (76% of its kicks for 67%). */
+export const SPOT = { perPoint: 0.0025, most: 40, lo: 0.55, hi: 0.88, tired: 0.25, fit: 0.25 };
 function penaltyChance(c, slot, shooter, keeper) {
-  const f = factors();
-  f.duel(
-    'finishing',
-    SHOT.penaltyPerPoint,
-    levels(shooter, kickRole(c.att.shape, slot, shooter), 'penalty'),
-    keeper ? levels(keeper, 'GK', 'save') : [0, 0, 0, 0],
+  const mine = levels(shooter, kickRole(c.att.shape, slot, shooter), 'penalty'),
+    theirs = keeper ? levels(keeper, 'GK', 'save') : mine.map(level => level - SPOT.most),
+    gap = level => Math.max(-SPOT.most, Math.min(SPOT.most, mine[level] - theirs[level])) * SPOT.perPoint;
+  return buildChance(
+    XG.penalty,
+    [
+      ['finishing', gap(0)],
+      ['fit', (gap(1) - gap(0)) * SPOT.fit],
+      ['fatigue', (gap(2) - gap(1)) * SPOT.tired],
+      ['morale', gap(3) - gap(2)],
+    ],
+    SPOT.lo,
+    SPOT.hi,
   );
-  return f.chance(XG.penalty);
 }
 
 /** The chance a kick from the mark by `shooter` (in slot `slot`) goes in against the keeper, before it is taken. */
