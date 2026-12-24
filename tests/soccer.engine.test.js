@@ -1233,6 +1233,7 @@ test('fit in a match: with the keeper up front and a striker in goal, a team sco
 });
 
 test('result: the score, the winner, team and player stats that agree, ratings and the key moments', () => {
+  const marks = { matches: 0, above: 0, gap: 0 };
   for (let seed = 1; seed <= GAMES; seed++) {
     const m = played(seed, { playoff: seed % 3 === 0 }),
       r = S.result(m),
@@ -1285,9 +1286,13 @@ test('result: the score, the winner, team and player stats that agree, ratings a
       quiet = Object.values(r.stats.players).filter(
         p => !p.goals && !p.assists && p.minutes > 60 && p.pos !== 'GK',
       );
+    // a mark is against what is ordinary for the position (stats.js RATING.par), so a scorer who did little else
+    // and lost can be under a defender's quiet match: over the matches, scorers are well above the rest
     if (scorers.length && quiet.length) {
       const avg = list => list.reduce((sum, p) => sum + p.rating, 0) / list.length;
-      assert.ok(avg(scorers) > avg(quiet), 'scorers are rated above the rest');
+      marks.matches++;
+      marks.above += avg(scorers) > avg(quiet);
+      marks.gap += avg(scorers) - avg(quiet);
     }
     const moments = r.keyMoments.map(e => e.n);
     assert.deepEqual(
@@ -1297,6 +1302,55 @@ test('result: the score, the winner, team and player stats that agree, ratings a
     for (const e of m.events) if (e.kind === 'goal' || e.kind === 'pk') assert.ok(moments.includes(e.n));
     assert.ok(moments.length >= 3 && moments.length < 40);
   }
+  assert.ok(
+    marks.above >= 0.9 * marks.matches && marks.gap / marks.matches > 0.8,
+    `scorers are rated above the rest: in ${marks.above} of ${marks.matches} matches, by ${(marks.gap / marks.matches).toFixed(2)} on average`,
+  );
+});
+
+test('marks out of ten: six is an ordinary match at every position, for a starter and for a substitute', () => {
+  const by = {},
+    best = {},
+    N = 400;
+  let subs = 0,
+    subSum = 0;
+  for (let seed = 1; seed <= N; seed++) {
+    const r = S.result(played(seed)),
+      lines = Object.values(r.stats.players);
+    for (const p of lines) {
+      if (p.minutes > 0 && p.minutes <= 30) {
+        subs++;
+        subSum += p.rating;
+      }
+      if (p.minutes < 60) continue;
+      const b = (by[p.pos] ??= { n: 0, sum: 0, squares: 0 });
+      b.n++;
+      b.sum += p.rating;
+      b.squares += p.rating ** 2;
+    }
+    const top = lines.reduce((a, b) => (b.rating > a.rating ? b : a));
+    best[top.pos] = (best[top.pos] ?? 0) + 1;
+  }
+  const said = Object.entries(by)
+    .map(([pos, b]) => `${pos} ${(b.sum / b.n).toFixed(2)}`)
+    .join(', ');
+  for (const [pos, b] of Object.entries(by)) {
+    if (b.n < 100) continue; // an attacking midfielder starts too rarely to measure
+    const mean = b.sum / b.n,
+      sd = Math.sqrt(b.squares / b.n - mean * mean);
+    assert.ok(mean > 5.7 && mean < 6.5, `${pos} averages ${mean.toFixed(2)} (${said})`);
+    assert.ok(sd > 0.45 && sd < 1.5, `${pos} marks spread by ${sd.toFixed(2)}`);
+  }
+  assert.ok(
+    subSum / subs > 5.6 && subSum / subs < 6.4,
+    `a substitute averages ${(subSum / subs).toFixed(2)}`,
+  );
+  for (const [pos, count] of Object.entries(best))
+    assert.ok(
+      count / N < 0.4,
+      `the best mark of the match is a ${pos}’s in ${count} of ${N}: ${JSON.stringify(best)}`,
+    );
+  assert.ok(best.GK > 0.03 * N && best.CB + best.FB > 0.05 * N, JSON.stringify(best));
 });
 
 test('winProb: even at kick-off between equals, decided at the end, and it follows the score, the clock and the cards', () => {
