@@ -369,23 +369,38 @@
   gap: 10px;
   min-height: 52px;
   padding: 6px 10px;
-  border: 1px solid var(--line-2);
   border-radius: 2px;
-  background: var(--plate-btn);
-  color: var(--ink);
   text-align: left;
   cursor: pointer;
 }
-.fbg-opt:hover:not(:disabled) {
+/* Every choice but the way forward is a plate of this page's own. */
+.fbg-opt:where(:not(.primary):not(.secondary)) {
+  border: 1px solid var(--line-2);
+  background: var(--plate-btn);
+  color: var(--ink);
+}
+.fbg-opt:where(:not(.primary):not(.secondary)):hover:not(:disabled) {
   border-color: var(--ink-2);
   background: var(--plate-btn-lit);
 }
-.fbg-opt.rec {
-  border-color: var(--fb-gold);
+/* The way forward while the game waits (the recommended call, or the standing one on defence): the page's one purple
+   plate, the shared slab of plates.css alone, with the option's own layout and words on it. */
+.fbg-opt.primary {
+  padding: 6px calc(var(--c) + 0.5em) 6px calc(var(--s) + 0.5em);
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
 }
-.fbg-opt.current {
-  border-color: var(--selected-line);
-  background: var(--selected-bg);
+.fbg-opt.primary small {
+  color: inherit;
+}
+/* the key cap keeps its own words: the slab's colour is for the words on it (theme.css lets a primary's children
+   inherit it) */
+.fbg-opt.primary .fbg-key {
+  color: var(--ink);
+}
+.a11y-high-contrast .fbg-opt.primary :is(b, small) {
+  color: var(--page) !important;
 }
 .fbg-opt:disabled {
   border-style: dashed;
@@ -433,10 +448,6 @@
   background: var(--score);
   color: var(--on-score);
   font: 700 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
-}
-.fbg-opt.current .fbg-tag {
-  background: var(--panel-3);
-  color: var(--ink);
 }
 .fbg-opt-wp {
   display: grid;

@@ -9,6 +9,8 @@ const LAPTOP = [1366, 768],
   PHONE = [390, 844];
 const STRONG = '?seed=7&kangs=84&opp=60'; // a Kangs team that scores touchdowns, so a try is asked for
 const DECISION_MS = 20_000;
+// the staff's call, or on defence the standing one (the purple choice there)
+const STAFF_CALL = '.fbg-opt-staff, [data-kind="defense"] .fbg-opt.primary';
 const MAX_DECISIONS = 80;
 
 async function openPreview(page, query = '') {
@@ -40,7 +42,7 @@ async function reach(page, kind) {
     });
     if (state.over) return false;
     if (state.asked === kind) return true;
-    if (state.asked) await page.click('.fbg-opt-staff, .fbg-opt.current');
+    if (state.asked) await page.click(STAFF_CALL);
     else await page.keyboard.press('d');
   }
   return false;
@@ -109,6 +111,13 @@ export const scenarios = [
       h.check(watched.feed === watched.events, `the play-by-play has them all (${watched.feed})`);
       h.check(watched.said.length > 8, `a screen reader is told: "${watched.said}"`);
       h.check(!watched.watch, 'while a decision is asked there is no Watch to press');
+      const way = await page.evaluate(() =>
+        [...document.querySelectorAll('#app .primary')].map(b => b.dataset.fb),
+      );
+      h.check(
+        way.length === 1 && way[0] === 'choose',
+        `one purple button while the game waits: a choice (${way.join()})`,
+      );
 
       // a fourth down: each choice has its win probability; going for it is played as called
       h.check(await reach(page, 'fourth'), 'a fourth down is asked for');
@@ -122,6 +131,8 @@ export const scenarios = [
         boost: document.querySelector('.fbg-boost').textContent,
         focus: document.activeElement?.id,
         events: window.__football.game.live.m.events.length,
+        primary: [...document.querySelectorAll('#app .primary')].map(b => b.dataset.id),
+        rec: document.querySelector('.fbg-tag')?.closest('.fbg-opt')?.dataset.id,
       }));
       h.check(
         fourth.options.map(o => o.id).join() === 'go,punt,fg,staff',
@@ -132,6 +143,10 @@ export const scenarios = [
         `each choice on offer shows its win probability: ${fourth.options.map(o => o.wp).join(' ')}`,
       );
       h.check(fourth.tags === 1, 'one choice is recommended');
+      h.check(
+        fourth.primary.length === 1 && fourth.primary[0] === fourth.rec,
+        `the recommended one is purple (${fourth.primary})`,
+      );
       h.check(/Go boost: [+−]\d+\.\d points/.test(fourth.boost), `the go boost is said: ${fourth.boost}`);
       h.check(fourth.focus === 'fbg-dq', `the focus is on the question, not on a choice (${fourth.focus})`);
       await page.keyboard.press('Space');
@@ -248,7 +263,7 @@ export const scenarios = [
           return { asked: !!l.decision, period: l.m.clock.period };
         });
         if (state.period > 2) break;
-        if (state.asked) await page.click('.fbg-opt-staff, .fbg-opt.current');
+        if (state.asked) await page.click(STAFF_CALL);
         else await page.waitForTimeout(150);
       }
       const seen = await page.evaluate(() => {
@@ -263,7 +278,7 @@ export const scenarios = [
       );
       h.check(seen.drawn >= 4, 'and the scores and turnovers were drawn');
       // Space pauses (a play being drawn is held where it is); N plays exactly one snap
-      if (await kindAsked(page)) await page.click('.fbg-opt-staff, .fbg-opt.current');
+      if (await kindAsked(page)) await page.click(STAFF_CALL);
       await page.evaluate(() => document.activeElement?.blur());
       const watching = await page.evaluate(() => window.__football.game.live.watching);
       if (watching) await page.keyboard.press('Space');
@@ -276,7 +291,7 @@ export const scenarios = [
       let snap = null;
       for (let i = 0; i < 4 && !snap; i++) {
         if (await kindAsked(page)) {
-          await page.click('.fbg-opt-staff, .fbg-opt.current');
+          await page.click(STAFF_CALL);
           await atRest(page);
           continue;
         }
@@ -314,7 +329,7 @@ export const scenarios = [
         await atRest(page);
         const shown = await page.evaluate(() => window.__football.game.live.m.events.length);
         if (shown > whistle) break;
-        if (await kindAsked(page)) await page.click('.fbg-opt-staff, .fbg-opt.current');
+        if (await kindAsked(page)) await page.click(STAFF_CALL);
         else await page.keyboard.press('n');
       }
       await atRest(page);
@@ -354,7 +369,7 @@ export const scenarios = [
       // watch at 1x until a play is being drawn with the clock running after it
       let mid = false;
       for (let i = 0; i < 400 && !mid; i++) {
-        if (await kindAsked(page)) await page.click('.fbg-opt-staff, .fbg-opt.current');
+        if (await kindAsked(page)) await page.click(STAFF_CALL);
         mid = await page.evaluate(() => {
           const l = window.__football.game.live;
           return !l.decision && l.view.isPlaying() && l.m.clock.running && l.m.timeouts[l.side] > 0;
@@ -405,7 +420,7 @@ export const scenarios = [
       await page.waitForSelector('#fbg-field .f2d-canvas');
       await page.click('[data-fb="speed"][data-speed="4"]');
       for (let i = 0; i < 6; i++) {
-        if (await kindAsked(page)) await page.click('.fbg-opt-staff, .fbg-opt.current');
+        if (await kindAsked(page)) await page.click(STAFF_CALL);
         else await page.keyboard.press('n');
         await atRest(page);
       }
@@ -417,7 +432,7 @@ export const scenarios = [
         return { scroll: panel.scrollTop, room: panel.scrollHeight - panel.clientHeight };
       });
       h.check(before.room > 120 && before.scroll === 120, `the box score scrolls (${before.room} px more)`);
-      if (await kindAsked(page)) await page.click('.fbg-opt-staff, .fbg-opt.current');
+      if (await kindAsked(page)) await page.click(STAFF_CALL);
       await page.focus('#fbg-panel');
       const n = await page.evaluate(() => window.__football.game.live.m.events.length);
       await page.keyboard.press('n');

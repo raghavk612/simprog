@@ -150,6 +150,14 @@ test('a whole game draws: the bug, the calls, each decision, the panels and the 
           weighed.options.length + (d.kind === 'defense' ? 0 : 1),
         );
         if (d.kind !== 'defense') assert.match(markup, /class="fbg-tag"/, 'one choice is recommended');
+        const way = markup.match(/<button[^>]*class="[^"]*\bprimary\b[^"]*"[^>]*>/g) ?? [];
+        assert.equal(way.length, 1, `one purple choice: the way forward (${d.kind})`);
+        const id = d.kind === 'defense' ? weighed.current : weighed.recommend;
+        assert.match(
+          way[0],
+          new RegExp(`data-id="${id}"`),
+          'the recommended call, or the standing one on defence',
+        );
       }
       const e = F.step(m);
       if (e.n % 9) continue;

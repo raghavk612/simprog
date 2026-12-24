@@ -77,13 +77,12 @@ export function callsHtml(c, { tactics, phase }) {
     </section>`;
 }
 
-// One choice of a decision: its number key, its name, a line about it, and what it is worth.
-function optionHtml(
-  c,
-  { n, id, name, note = '', figures = '', wp = null, tag = '', off = '', current = false },
-) {
+// One choice of a decision: its number key, its name, a line about it, and what it is worth. `way`: it is the way
+// forward, the page's one purple plate while the game waits (the recommended call, or the standing one on defence);
+// its tag says which.
+function optionHtml(c, { n, id, name, note = '', figures = '', wp = null, tag = '', off = '', way = false }) {
   return html`
-    <button type="button" class="fbg-opt${tag ? ' rec' : ''}${current ? ' current' : ''}" data-fb="choose" data-id="${id}" aria-keyshortcuts="${n}"${off ? ' disabled' : ''}>
+    <button type="button" class="fbg-opt${way ? ' primary' : ''}" data-fb="choose" data-id="${id}" aria-keyshortcuts="${n}"${off ? ' disabled' : ''}>
       <kbd class="fbg-key" aria-hidden="true">${n}</kbd>
       <span class="fbg-opt-text">
         <b>${esc(name)}</b>
@@ -124,6 +123,7 @@ function fourthBody(c, weighed) {
             off: o.available ? '' : REFUSED[o.reason](c, o),
             wp: o.available ? o.wp : null,
             tag: recTag(c, weighed, o.id),
+            way: weighed.recommend === o.id,
           }),
         )
         .join('')}
@@ -144,6 +144,7 @@ function tryBody(c, weighed) {
             note: ui(c, `note.${o.id}`, { pct: pct(c, o.p) }),
             wp: o.wp,
             tag: recTag(c, weighed, o.id),
+            way: weighed.recommend === o.id,
           }),
         )
         .join('')}
@@ -169,7 +170,7 @@ function defenseBody(c, weighed) {
             note: tacticHint(c, 'defense', o.id),
             figures: o.effects.map(e => effect(c, e)).join(' · '),
             tag: weighed.current === o.id ? ui(c, 'decision.current') : '',
-            current: weighed.current === o.id,
+            way: weighed.current === o.id,
           }),
         )
         .join('')}
