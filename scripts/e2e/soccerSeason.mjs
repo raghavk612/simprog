@@ -7,6 +7,8 @@
 // squad with fewer than seven who may play is warned before Kick off, forfeits, and its recap leads to the post-game flow.
 // No save is seeded (the harness's saves are basketball's): each scenario starts on the title screen.
 
+import { answerPress, checkPress } from '../e2e-press.mjs';
+
 const LAPTOP = [1366, 768];
 const SETTLE_MS = 600; // a screen change or a dialog's opening
 const WHISTLE_MS = 4000; // well past the final whistle's drawing at 1x
@@ -113,53 +115,6 @@ const alter = (page, change) =>
     save();
     render();
   })()`);
-// The press room's first question, answered by its first plate: which question it is (its sport's own, in its sport's
-// words, its placeholders filled), and whether the answer is kept. Null when no question opens.
-async function answerOnePress(page, sport) {
-  const open = await page
-    .waitForSelector('#modal[open] [data-action="pick-press"]', { timeout: 3000 })
-    .catch(() => null);
-  if (!open) return null;
-  const asked = await page.evaluate(async sport => {
-    const { state } = await import('/src/ui/store.js');
-    const { QUESTIONS } = await import(`/src/sports/${sport}/press.js`);
-    const { pressWords } = await import('/src/press.js');
-    const i = state.press.questions.findIndex(q => !q.answer),
-      q = state.press.questions[i],
-      plate = document.querySelector('#modal[open] [data-action="pick-press"]:not([disabled])');
-    return {
-      i,
-      id: q.id,
-      name: q.params?.name ?? null,
-      ours: QUESTIONS.some(x => x.id === q.id),
-      words: pressWords(state),
-      text: document.querySelector('#modal[open] .inbox-text')?.textContent.trim() ?? '',
-      answer: plate?.dataset.a ?? null,
-    };
-  }, sport);
-  await page.click('#modal [data-action="pick-press"]:not([disabled]) >> nth=0');
-  await page.waitForTimeout(SETTLE_MS);
-  asked.kept = await page.evaluate(
-    async i => (await import('/src/ui/store.js')).state.press.questions[i]?.answer ?? null,
-    asked.i,
-  );
-  return asked;
-}
-// What answerOnePress saw, checked: a question of the sport's own bank, in its words, about its game.
-function checkPress(h, asked, sport) {
-  h.check(!!asked, 'the press room asks a question');
-  if (!asked) return;
-  h.check(
-    asked.ours && asked.words === `${sport}.press`,
-    `it is ${sport}’s question (${asked.id}, ${asked.words})`,
-  );
-  h.check(
-    asked.text.length > 10 && !/\{\{|tired late|held them to/i.test(asked.text),
-    `in ${sport}’s words, its placeholders filled (“${asked.text}”)`,
-  );
-  h.check(!asked.name || asked.text.includes(asked.name), `it names ${asked.name ?? 'nobody'}`);
-  h.check(asked.kept === asked.answer, `the answer is kept (${asked.answer} → ${asked.kept})`);
-}
 // After the results dialog: each dialog of the post-game flow is answered with its first choice (the press room's
 // questions and its summary, an inbox event and its answer, a forfeit's recap) until none is open. Returns what opened.
 async function postGame(page) {
@@ -261,7 +216,7 @@ export const scenarios = [
         .waitForSelector('#modal[open] [data-action="pick-press"]', { timeout: 3000 })
         .catch(() => null);
       await shot(page, 'press-1366');
-      checkPress(h, await answerOnePress(page, 'soccer'), 'soccer');
+      checkPress(h, await answerPress(page, 'soccer'), 'soccer');
       const flow = await postGame(page);
       h.check(
         ['press', 'pressDone'].includes(flow[0]),
@@ -335,7 +290,7 @@ export const scenarios = [
       h.check(!settled.match && settled.results === 1, `the match is settled (${JSON.stringify(settled)})`);
       // closing it there runs the post-game flow: soccer's press room, then Home
       await page.click('#modal [data-sc="results-close"]');
-      checkPress(h, await answerOnePress(page, 'soccer'), 'soccer');
+      checkPress(h, await answerPress(page, 'soccer'), 'soccer');
       await postGame(page);
       const after = await saveNow(page);
       h.check(after.press?.done && after.press.week === after.week, 'its press room is done for the week');
