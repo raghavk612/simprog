@@ -15,7 +15,8 @@ export const RULES = {
   rosterMax: 24,
   positions: ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'],
   /* NFHS 3-3: substitution is unlimited and a player may come back on, but only at a stoppage: a goal kick, a
-     throw-in, a corner kick, after a goal, between periods, for an injury or when a player is cautioned. NFHS 3-3-1:
+     throw-in, a corner kick, after a goal, between periods, for an injury or when a player is cautioned; at a
+     throw-in or a corner kick only the team in possession, and its opponent only if it does. NFHS 3-3-1:
      a cautioned player must leave the field; he may be replaced (or his team plays short), and he may come back at
      his team's next substitution opportunity. */
   substitutions: { unlimited: true, reentry: true, cautionedLeaves: true },

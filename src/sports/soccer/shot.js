@@ -170,6 +170,7 @@ export function shoot(m, c, a) {
     distance: Math.round(distance * 10) / 10,
     goal: how === 'goal',
     dead: how === 'goal' || how === 'miss' || corner,
+    stop: how === 'goal' ? 'goal' : corner ? 'corner' : how === 'miss' ? 'goalKick' : undefined,
     next:
       how === 'goal'
         ? { side: def.side, kind: 'restart', zone: 5 * 8 + 4 }

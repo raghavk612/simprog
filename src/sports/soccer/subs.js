@@ -2,7 +2,7 @@
 // fresh legs for tired ones.
 import { TACTICS } from './tactics.js';
 import { FATIGUE, ratedNow, rated } from './players.js';
-import { RULES, SIDES } from './rules.js';
+import { RULES, SIDES, other } from './rules.js';
 
 /* The staff's own changes: not before `from` seconds of the first half, no more than `perStoppage` by a team at
    one stoppage and `most` in a match, and never the keeper. */
@@ -117,14 +117,28 @@ function backOn(m, side) {
   return into < 0 ? null : { side, out: null, into, auto: false, back: true };
 }
 
+/* Who may change at this stoppage (NFHS 3-3-1): at a throw-in or a corner kick only the team with the ball, and
+   its opponent once it has; at a goal kick, after a goal, at a caution and between periods either team. */
+const RESTRICTED = ['throwIn', 'corner'];
+function mayChange(m, side) {
+  const stop = m.stoppage;
+  return !stop || !RESTRICTED.includes(stop.kind) || side === stop.side || m.subsNow[stop.side] > 0;
+}
+/* The order the two benches are asked in: the team with the ball first at a throw-in or a corner, else `order`. */
+function turns(m, order) {
+  const stop = m.stoppage,
+    first = stop && RESTRICTED.includes(stop.kind) ? stop.side : null;
+  return (first ? [first, other(first)] : order).filter(side => mayChange(m, side));
+}
+
 /** The next change to make at this stoppage, or null: a team short for a caution back to its number first, then
-    the coach's, then the staff's. */
+    the coach's, then the staff's, each by the sides that may change now. */
 export function nextSub(m) {
-  for (const side of SIDES) {
+  for (const side of turns(m, SIDES)) {
     const back = backOn(m, side);
     if (back) return back;
   }
-  for (const side of SIDES) {
+  for (const side of turns(m, SIDES)) {
     const { slots, off } = m.lineup[side],
       // a change overtaken by events (the player was sent off, has already come off or is already on) is dropped;
       // one that brings on a cautioned player waits for the next stoppage
@@ -136,8 +150,7 @@ export function nextSub(m) {
     if (ready >= 0) return { side, out: live[ready][0], into: live[ready][1], auto: false };
   }
   // each bench has its own turn at a stoppage: the one that has changed least so far goes first
-  const order = m.subsNow.away < m.subsNow.home ? ['away', 'home'] : ['home', 'away'];
-  for (const side of order) {
+  for (const side of turns(m, m.subsNow.away < m.subsNow.home ? ['away', 'home'] : ['home', 'away'])) {
     const sub = m.subsNow[side] < SUBS.perStoppage ? autoSub(m, side) : null;
     if (sub) return sub;
   }

@@ -15,6 +15,8 @@
 //   'second' or 'red'), period ('half', 'full', 'overtime', 'overtimeBreak', 'shootout', 'final'), shootout
 //   ({ home, away } after a kick from the mark), tactic (what the other bench changed), wonHigh (the ball was won
 //   in the winner's attacking half: a counter follows)
+//   stoppage   on a phase that ends with the ball dead: { kind: 'throwIn' | 'goalKick' | 'corner' | 'goal', side }
+//              (side: the team that restarts play). Who may change at it depends on the kind (subs.js)
 //   forced     on a 'sub': the change a caution forced (NFHS 3-3-1: the cautioned player leaves the field). A 'sub'
 //              with one player and the line 'sub.back' is a player back on for a team that was a man short for one
 //   minute     the minute of the match, from 1
@@ -140,6 +142,7 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
     booking: null,
     forced: null,
     dead: true,
+    stoppage: { kind: 'period', side: null },
     subsNow: { home: 0, away: 0 },
     golden: false,
     shootout: null,
@@ -246,6 +249,7 @@ function spend(m, teams, seconds, side) {
 /* The ball is in play again: the stoppage is over, and a player cautioned at it may come back at the next. */
 function inPlay(m) {
   m.dead = false;
+  m.stoppage = null;
   m.subsNow = { home: 0, away: 0 };
   for (const side of SIDES) m.lineup[side].wait = [];
 }
@@ -282,6 +286,7 @@ function showCard(m) {
     card = red ? 'red' : second ? 'second' : 'yellow';
   m.booking = null;
   m.dead = true; // NFHS 3-3: a caution is a stoppage at which either team may substitute
+  m.stoppage = { kind: 'card', side };
   if (card === 'yellow') {
     m.yellow[side] = [...m.yellow[side], index];
     if (slot >= 0) leave(m, side, index, slot);
@@ -343,7 +348,10 @@ function endPeriod(m) {
       push(m, null, 'period', `period.${kind}`, { home: m.score.home, away: m.score.away }, { period: kind }),
     restart = () => {
       Object.assign(m.clock, { period: period + 1, sec: 0 });
-      Object.assign(m, { phase: 'kickoff', next: null, dead: true, subsNow: { home: 0, away: 0 } });
+      Object.assign(m, {
+        ...{ phase: 'kickoff', next: null, dead: true, subsNow: { home: 0, away: 0 } },
+        stoppage: { kind: 'period', side: null },
+      });
       for (const side of SIDES) m.lineup[side].wait = []; // the break is the next chance to come back
     };
   if (period < RULES.periods) {
@@ -433,6 +441,7 @@ function phase(m) {
   noteThreat(m, side, o.goal ? MOMENTUM.cap : (o.peak ?? 0));
   m.next = o.next ?? null;
   m.dead = !!o.dead;
+  m.stoppage = o.dead ? { kind: o.stop, side: m.next?.side ?? null } : null;
   m.booking = o.booking ?? null;
   const extra = {
     players: o.players,
@@ -444,6 +453,7 @@ function phase(m) {
   if (o.chance) Object.assign(extra, { chance: o.chance, xg: o.xg, header: o.header, distance: o.distance });
   extra.threat = Math.round((o.threat ?? 0) * 10000) / 10000 || 0; // never -0: a saved match must resume exactly
   if (o.lane) extra.lane = o.lane;
+  if (m.stoppage) extra.stoppage = { ...m.stoppage };
   for (const key of ['penalty', 'foulBy', 'wonHigh']) if (o[key]) extra[key] = o[key];
   return push(m, side, o.kind, o.stem, o.params, extra);
 }

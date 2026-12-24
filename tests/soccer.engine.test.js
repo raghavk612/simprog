@@ -685,6 +685,44 @@ test('substitute: made at the next stoppage; two on the pitch swap at once; the 
   assert.ok(r.stats.players[into.id].minutes > 40 && r.stats.players[out.id].minutes < 40);
 });
 
+test('at a throw-in or a corner only the team with the ball changes, and the other only once it has (NFHS 3-3-1)', () => {
+  const RESTARTS = { out: ['throwIn', 'goalKick'], miss: ['goalKick'], goal: ['goal'] },
+    count = { restricted: 0, either: 0, after: 0 };
+  for (let seed = 1; seed <= 60; seed++) {
+    const m = played(seed, { playoff: seed % 2 === 0 });
+    let stop = null,
+      changed = new Set(); // the sides that have changed at this stoppage
+    for (const e of m.events) {
+      const where = `seed ${seed} event ${e.n} (${e.kind})`;
+      if (PLAY.includes(e.kind)) {
+        // every dead ball says what restarts play and who takes it
+        const corner = /(save|block)\.corner|clear\.behind/.test(e.text.key);
+        if (corner) assert.deepEqual(e.stoppage, { kind: 'corner', side: e.side }, where);
+        else if (RESTARTS[e.kind] && e.stoppage) {
+          assert.ok(RESTARTS[e.kind].includes(e.stoppage.kind), where);
+          assert.notEqual(e.stoppage.side, e.side, `${where}: the other team restarts`);
+        } else assert.equal(e.stoppage, undefined, where);
+      }
+      if (e.kind === 'out' || e.kind === 'goal' || e.kind === 'miss') assert.ok(e.stoppage, where);
+      if (e.kind !== 'sub') {
+        stop = e.stoppage ?? null;
+        changed = new Set();
+        continue;
+      }
+      if (stop && ['throwIn', 'corner'].includes(stop.kind)) {
+        count.restricted++;
+        count.after += e.side !== stop.side;
+        assert.ok(
+          e.side === stop.side || changed.has(stop.side),
+          `${where}: ${e.side} changed at a ${stop.kind}`,
+        );
+      } else count.either++;
+      changed.add(e.side);
+    }
+  }
+  assert.ok(count.restricted > 50 && count.either > 50, JSON.stringify(count));
+});
+
 test('substitutions between periods are made in the break, before the kick-off (NFHS 3-3)', () => {
   for (const seed of [1, 2, 3]) {
     // before the first kick-off: the coach's own starting eleven

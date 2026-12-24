@@ -57,6 +57,7 @@ function delivery(m, c, from, x, y, action) {
       params: { name: kicker.name },
       players: ids(kicker),
       dead: true,
+      stop: 'goalKick',
       next: { side: def.side, kind: 'restart', zone: 1 * 8 + 4 },
     };
   }
@@ -88,6 +89,7 @@ function delivery(m, c, from, x, y, action) {
     params: { name: who.name },
     players: ids(who, kicker),
     dead: behind,
+    ...(behind && { stop: 'corner' }),
     next: behind ? { side: att.side, kind: 'corner' } : null,
   };
 }

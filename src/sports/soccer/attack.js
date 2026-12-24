@@ -234,6 +234,7 @@ function lost(m, c, a, type, to, dest) {
       params: { name: passer.name },
       players: ids(passer),
       dead: true,
+      stop: over ? 'goalKick' : 'throwIn',
       next: { side: def.side, kind: 'restart', zone: over ? zoneOf(1, 4) : mirror(zoneAt(x, y)) },
     };
   }
@@ -276,6 +277,7 @@ function lost(m, c, a, type, to, dest) {
       params: { name: who.name },
       players: ids(who, passer),
       dead: behind,
+      ...(behind && { stop: 'corner' }),
       next: behind ? { side: att.side, kind: 'corner' } : null,
     };
   }
