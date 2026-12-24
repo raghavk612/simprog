@@ -73,7 +73,7 @@ test('the pitch board: eleven places in four lines, each player one button that 
   assert.equal(count(eleven, ', starting eleven,'), 11);
   assert.match(eleven, /aria-label="[^"]+, Goalkeeper, starting eleven, \d+ overall/);
   // each place stands where the formation puts it
-  const first = /class="pt-slot[^"]*" style="--x:([\d.]+);--y:([\d.]+)"/.exec(eleven);
+  const first = /class="pt-slot[^"]*" style="--x:([\d.]+);--y:([\d.]+);/.exec(eleven);
   assert.deepEqual([+first[1], +first[2]], [4, 50], 'the keeper, on his line');
   const side = html.slice(html.indexOf('class="pt-side'));
   assert.equal(count(side, ', on the bench,'), s.depth.bench.length);
@@ -509,27 +509,86 @@ test('the player card’s plate names a soccer position in its short card words;
   );
 });
 
-test('the pitch’s markup is in the order it is seen: each line’s places from the left touchline', () => {
-  for (const formation of ['f442', 'f433', 'f352', 'f4231', 'f532']) {
-    const s = structuredClone(soccer.mid);
-    s.tactics = { ...s.tactics, formation };
-    entry.roster.setBest(s);
-    const model = pitchModel(s, entry),
+// The rows the stand-up pitch draws, from the forwards down to the keeper: each row's roles from the left touchline.
+const STANDING = {
+  f442: [['ST', 'ST'], ['W', 'CM', 'CM', 'W'], ['FB', 'CB', 'CB', 'FB'], ['GK']],
+  f433: [['W', 'ST', 'W'], ['CM', 'CM'], ['DM'], ['FB', 'CB', 'CB', 'FB'], ['GK']],
+  f352: [['ST', 'ST'], ['W', 'CM', 'CM', 'W'], ['DM'], ['CB', 'CB', 'CB'], ['GK']],
+  f4231: [['ST'], ['W', 'AM', 'W'], ['DM', 'DM'], ['FB', 'CB', 'CB', 'FB'], ['GK']],
+  f532: [['ST', 'ST'], ['CM', 'CM', 'CM'], ['FB', 'CB', 'CB', 'CB', 'FB'], ['GK']],
+};
+const withFormation = formation => {
+  const s = structuredClone(soccer.mid);
+  s.tactics = { ...s.tactics, formation };
+  entry.roster.setBest(s);
+  return s;
+};
+
+test('the stand-up pitch keeps each formation’s rows whole: their counts, left to right, each place in its own columns', () => {
+  for (const [formation, want] of Object.entries(STANDING)) {
+    const model = pitchModel(withFormation(formation), entry),
+      rows = [...model.lines]
+        .reverse()
+        .flatMap(line =>
+          [...new Set(line.slots.map(slot => slot.row))]
+            .sort((a, b) => a - b)
+            .map(r => line.slots.filter(slot => slot.row === r)),
+        );
+    assert.deepEqual(
+      rows.map(row => row.map(slot => slot.pos)),
+      want,
+      formation,
+    );
+    for (const row of rows) {
+      assert.deepEqual(
+        row.map(slot => slot.y),
+        row.map(slot => slot.y).sort((a, b) => a - b),
+        `${formation}: a row is in its places’ order from the left touchline`,
+      );
+      row.forEach((slot, i) => {
+        assert.ok(slot.c0 >= 1 && slot.c1 <= 101 && slot.c0 < slot.c1, `${formation} ${slot.pos} columns`);
+        assert.ok(slot.c1 - slot.c0 >= 16, `${formation} ${slot.pos}: a sixth of the row at least`);
+        assert.ok(
+          slot.c0 - 1 <= slot.y && slot.y <= slot.c1 - 1,
+          `${formation} ${slot.pos} stands over its y`,
+        );
+        if (i) assert.ok(row[i - 1].c1 <= slot.c0, `${formation}: ${row[i - 1].pos} and ${slot.pos} overlap`);
+      });
+    }
+  }
+});
+
+test('the pitch’s markup is in the order it is seen: the lines from the keeper, each row from the back, left to right', () => {
+  for (const formation of Object.keys(STANDING)) {
+    const s = withFormation(formation),
       html = pitchBoardHtml(s, entry, { avatar }),
       pitch = html.slice(html.indexOf('class="pt-pitch'), html.indexOf('class="pt-side')),
-      ys = [...pitch.matchAll(/class="pt-slot[^"]*" style="--x:[\d.]+;--y:([\d.]+)/g)].map(m => +m[1]);
+      places = [
+        ...pitch.matchAll(
+          /class="pt-slot[^"]*" style="--x:([\d.]+);--y:([\d.]+);--r:(\d+);--c0:(\d+);--c1:(\d+)"/g,
+        ),
+      ].map(m => ({ x: +m[1], y: +m[2], r: +m[3] })),
+      model = pitchModel(s, entry);
+    assert.equal(places.length, 11, formation);
     assert.deepEqual(
-      ys,
+      places.map(p => p.y),
       model.slots.map(slot => slot.y),
       formation,
     );
     for (const line of model.lines)
-      assert.deepEqual(
-        line.slots.map(slot => slot.y),
-        line.slots.map(slot => slot.y).sort((a, b) => a - b),
-        `${formation} ${line.id}: Tab reads the line from the left`,
-      );
+      line.slots.forEach((slot, i) => {
+        const before = line.slots[i - 1];
+        if (before)
+          assert.ok(
+            before.row > slot.row || (before.row === slot.row && before.y < slot.y),
+            `${formation}: ${before.pos} is read before ${slot.pos}`,
+          );
+      });
   }
-  const css = fs.readFileSync(new URL('../src/ui/css/pitchboard.css', import.meta.url), 'utf8');
-  assert.ok(!/order:\s*var\(--y\)/.test(css), 'no CSS puts the places in another order than the markup’s');
+  assert.ok(
+    !/order:\s*var\(--y\)/.test(
+      fs.readFileSync(new URL('../src/ui/css/pitchboard.css', import.meta.url), 'utf8'),
+    ),
+    'no CSS reorders the places',
+  );
 });

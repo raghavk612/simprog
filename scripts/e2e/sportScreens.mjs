@@ -52,14 +52,23 @@ const soccer = (name, run, extra = {}) =>
     extra,
   );
 // The pitch board's players as the page lays them out: whose surname is cut or broken over two lines, which pairs of
-// plates on the pitch lie over one another, and how many there are.
-const boardFit = page =>
-  page.evaluate(() => {
+// plates on the pitch lie over one another, and how many there are. With `ellipsis`, a surname on the stand-up pitch
+// may end in an ellipsis where its place is narrower than it (a phone): those are counted apart, in `ended`.
+const boardFit = (page, { ellipsis = false } = {}) =>
+  page.evaluate(ellipsis => {
     const names = [...document.querySelectorAll('#app .pt-name')],
-      broken = names.filter(n => {
+      standing = getComputedStyle(document.querySelector('#app .pt-pitch')).display !== 'block',
+      cut = names.filter(n => {
         const lines = n.getBoundingClientRect().height / parseFloat(getComputedStyle(n).lineHeight);
         return n.scrollWidth > n.clientWidth + 1 || lines > 1.5;
       }),
+      ends = n =>
+        ellipsis &&
+        standing &&
+        n.closest('.pt-pitch') &&
+        getComputedStyle(n).textOverflow === 'ellipsis' &&
+        getComputedStyle(n).whiteSpace === 'nowrap',
+      broken = cut.filter(n => !ends(n)),
       plates = [...document.querySelectorAll('#app .pt-pitch .pt-p')].map(b => ({
         name: b.querySelector('.pt-name').textContent,
         box: b.getBoundingClientRect(),
@@ -86,8 +95,94 @@ const boardFit = page =>
             p.box.bottom > pitch.bottom + 1,
         )
         .map(p => p.name);
-    return { broken: broken.map(n => n.textContent), over, outside, of: names.length };
+    return {
+      broken: broken.map(n => n.textContent),
+      pitchBroken: broken.filter(n => n.closest('.pt-pitch')).map(n => n.textContent),
+      ended: cut.length - broken.length,
+      over,
+      outside,
+      of: names.length,
+    };
+  }, ellipsis);
+// The stand-up pitch's rows as the page draws them, from the top: each row's roles from the left touchline.
+const standingRows = page =>
+  page.evaluate(() => {
+    const slots = [...document.querySelectorAll('#app .pt-pitch .pt-slot')].map(li => ({
+        role: li.querySelector('.pt-role, .pt-none > b').textContent.trim(),
+        box: li.getBoundingClientRect(),
+      })),
+      tops = [...new Set(slots.map(x => Math.round(x.box.top)))].sort((a, b) => a - b);
+    return tops.map(top =>
+      slots
+        .filter(x => Math.round(x.box.top) === top)
+        .sort((a, b) => a.box.left - b.box.left)
+        .map(x => x.role),
+    );
   });
+// Where Tab takes the eleven, plate by plate from the keeper's: each as its row's top and its left on the pitch.
+async function tabWalk(page) {
+  await page.focus('#app .pt-keeper .pt-p');
+  const at = () =>
+    page.evaluate(() => {
+      const pitch = document.querySelector('#app .pt-pitch').getBoundingClientRect(),
+        b = document.activeElement.closest('.pt-slot')?.getBoundingClientRect();
+      return b ? { top: Math.round(b.top - pitch.top), left: Math.round(b.left - pitch.left) } : null;
+    });
+  const walk = [await at()];
+  for (let i = 1; i < 11; i++) {
+    await page.keyboard.press('Tab');
+    walk.push(await at());
+  }
+  return walk;
+}
+// The rows the stand-up pitch draws, from the forwards down to the keeper: each row's roles from the left touchline.
+const STANDING = {
+  f442: [['ST', 'ST'], ['W', 'CM', 'CM', 'W'], ['FB', 'CB', 'CB', 'FB'], ['GK']],
+  f433: [['W', 'ST', 'W'], ['CM', 'CM'], ['DM'], ['FB', 'CB', 'CB', 'FB'], ['GK']],
+  f352: [['ST', 'ST'], ['W', 'CM', 'CM', 'W'], ['DM'], ['CB', 'CB', 'CB'], ['GK']],
+  f4231: [['ST'], ['W', 'AM', 'W'], ['DM', 'DM'], ['FB', 'CB', 'CB', 'FB'], ['GK']],
+  f532: [['ST', 'ST'], ['CM', 'CM', 'CM'], ['FB', 'CB', 'CB', 'CB', 'FB'], ['GK']],
+};
+// Opens the Roster on the mid-season save in `formation`, its eleven picked in it; `surname` renames every player.
+async function standUp(page, h, formation, surname = null) {
+  await h.enter(saves => {
+    const mid = saves.mid;
+    mid.tactics = { ...mid.tactics, formation };
+    if (surname) for (const p of mid.players) p.name = `${p.name.split(' ')[0]} ${surname}`;
+    return mid;
+  });
+  await h.open('roster');
+  await page.click('#app [data-action="auto-lineup"]');
+  await page.waitForFunction(() => !document.querySelector('#app .dc-stale'));
+}
+// Every check of a stand-up pitch in `formations`: no side-on pitch, each row whole and in its order, nobody over or
+// off it, and Tab reading the eleven as they are seen (the rows from the keeper up, each from the left).
+async function standingChecks(page, h, formations, { surname = null, where = '' } = {}) {
+  for (const formation of formations) {
+    await standUp(page, h, formation, surname);
+    const rows = await standingRows(page),
+      fit = await boardFit(page, { ellipsis: true }),
+      walk = await tabWalk(page);
+    h.log(
+      `${where}${formation}: ${rows.map(r => r.join(' ')).join(' / ')}; ${fit.ended} surnames end in an ellipsis`,
+    );
+    h.check(
+      JSON.stringify(rows) === JSON.stringify(STANDING[formation]),
+      `${where}${formation} is drawn as ${JSON.stringify(rows)}`,
+    );
+    h.check(
+      !fit.over.length && !fit.outside.length && !fit.pitchBroken.length,
+      `${where}${formation}: overlaps ${fit.over.join('; ')}, off the pitch ${fit.outside.join('; ')}, cut ${fit.pitchBroken.join('; ')}`,
+    );
+    h.check(
+      walk.every(Boolean) &&
+        walk.every(
+          (p, i) => !i || p.top < walk[i - 1].top || (p.top === walk[i - 1].top && p.left > walk[i - 1].left),
+        ),
+      `${where}${formation}: Tab goes ${JSON.stringify(walk)}`,
+    );
+  }
+}
 // The chart's players whose surname is cut (its box runs past the name's, or it is cut itself), and how many players
 // there are: the given name is the part that gives way.
 const cutSurnames = (page, names = '#app .dc-name') =>
@@ -741,6 +836,40 @@ scenarios.push(
     },
     { viewport: PHONE },
   ),
+  soccer(
+    'on a phone the stand-up pitch keeps each formation’s rows whole and in order, and Tab reads them as seen',
+    async (page, h) => {
+      await standingChecks(page, h, Object.keys(STANDING));
+      // a renamed squad's longest surnames end in an ellipsis on the pitch rather than widen a row past it
+      await standingChecks(page, h, ['f442', 'f532'], {
+        surname: 'Abernathy-Kowalczyk',
+        where: 'renamed ',
+      });
+    },
+    { viewport: PHONE },
+  ),
+  soccer(
+    'in Japanese on a phone the stand-up pitch keeps its rows whole',
+    async (page, h) => standingChecks(page, h, ['f442', 'f532', 'f4231'], { where: 'ja ' }),
+    { viewport: PHONE, lang: 'ja' },
+  ),
+  soccer(
+    'a laptop at a larger text size, or in Hindi, stands the pitch up with its formation’s rows, never one flat row',
+    async (page, h) => {
+      await standingChecks(page, h, ['f4231', 'f352'], { where: '110% ' });
+      h.check(
+        (await page.evaluate(() => getComputedStyle(document.querySelector('#app .pt-pitch')).display)) !==
+          'block',
+        'at 110% the laptop’s pitch lies on its side',
+      );
+    },
+    { settings: { textScale: 1.1 } },
+  ),
+  soccer(
+    'in Hindi a laptop’s stand-up pitch keeps 4-2-3-1’s rows',
+    async (page, h) => standingChecks(page, h, ['f4231'], { where: 'hi ' }),
+    { lang: 'hi' },
+  ),
   soccer('Prep runs soccer’s sessions without a drill, and says so', async (page, h) => {
     const s = await h.enter(saves => {
       const mid = saves.mid;
@@ -850,15 +979,20 @@ scenarios.push(
       for (const textScale of TEXT_SIZES) {
         await h.settings({ textScale });
         await h.open('roster');
-        const fit = await boardFit(page);
+        const fit = await boardFit(page, { ellipsis: true });
         h.log(
-          `text ${textScale}: ${fit.of} players, ${fit.broken.length} names broken, ${fit.over.length} overlaps`,
+          `text ${textScale}: ${fit.of} players, ${fit.broken.length} names broken, ${fit.ended} end in an ellipsis, ${fit.over.length} overlaps`,
         );
         h.check(
           fit.of > 0 && !fit.broken.length,
           `at text size ${textScale} names are cut: ${fit.broken.join('; ')}`,
         );
         h.check(!fit.over.length, `at text size ${textScale} players overlap: ${fit.over.join('; ')}`);
+        h.check(!fit.outside.length, `at text size ${textScale} off the pitch: ${fit.outside.join('; ')}`);
+        h.check(
+          JSON.stringify(await standingRows(page)) === JSON.stringify(STANDING.f442),
+          `at text size ${textScale} the 4-4-2 is drawn as ${JSON.stringify(await standingRows(page))}`,
+        );
       }
       await h.settings({ textScale: 1 });
       await h.open('roster');

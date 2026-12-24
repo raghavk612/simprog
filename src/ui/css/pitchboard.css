@@ -5,9 +5,14 @@
    lines, so it follows the light theme and high contrast as the 2D match view does (field2d.css).
 
    The layout is chosen by the board's own width in its own ems (which grow with the text size), never by the
-   window. Narrow (a phone, or a laptop at a large text size), the pitch stands up as four rows, the forwards at the
-   top and the keeper at the foot, each row wrapping if it must, with the bench under it; from 48 ems the bench
-   stands beside it; from 76 ems the pitch lies on its side with every place at its formation's own spot. There a
+   window. Narrow (a phone, or a laptop at a large text size), the pitch stands up, the forwards at the top and the
+   keeper at the foot, with the bench under it: each line is a row, or two where its places stand apart along the
+   pitch (4-2-3-1's holding pair behind the three), and a row never wraps. A place stands in its own columns of the
+   row's 100 (pitchBoard.js placed: its share across, centred on its spot), so every row keeps its formation's count
+   and order from the left touchline; the pitch is never narrower than its narrowest place holds a plate, and past
+   that its card scrolls sideways (a large text size on a phone) rather than draw one plate over another. From 48
+   ems the bench stands beside it; from 76 ems the pitch lies on its side with every place at its formation's own
+   spot. There a
    player's plate lies flat (his portrait beside his name), so two places close across the pitch never touch, and
    the pitch is long enough for the two closest along it (a holding midfielder in front of a centre-back, 16 of its
    100 units apart) to stand a plate's width apart: a name is never cut or drawn over another.
@@ -19,6 +24,8 @@
   --pt-turf: var(--good-soft);
   --pt-mark: color-mix(in srgb, var(--ink) 38%, transparent);
   --pt-chip: 5em;
+  /* the narrowest a place may be on the stand-up pitch: a plate's portrait, its padding and edges */
+  --pt-lane: calc(2.75em + 12px);
   container: pt / inline-size;
   font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
 }
@@ -43,6 +50,7 @@
 /* ---- The eleven: its heading, the formation's name, the pitch ---- */
 .pt-eleven {
   min-width: 0;
+  overflow-x: auto;
   padding: 10px 8px 8px;
   border: 1px solid var(--line);
   border-top: 3px solid var(--sec-team-text);
@@ -84,6 +92,7 @@
   display: flex;
   flex-direction: column-reverse;
   gap: 16px;
+  min-width: calc(var(--pt-fit, 5) * var(--pt-lane) + 16px);
   padding: 18px 6px 14px;
   overflow: hidden;
   border: 2px solid var(--pt-mark);
@@ -113,17 +122,36 @@
   display: none;
 }
 .pt-line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-evenly;
-  gap: 10px 4px;
+  display: grid;
+  grid-template-columns: repeat(100, minmax(0, 1fr));
+  row-gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .pt-slot {
-  display: grid;
+  grid-row: var(--r);
+  grid-column: var(--c0) / var(--c1);
+  display: flex;
+  justify-content: center;
   min-width: 0;
+  padding-inline: 2px;
+}
+/* standing up, a plate is no wider than its place; a surname longer than that ends in an ellipsis (the button's name
+   and the profile say it whole) */
+.pt-pitch .pt-p {
+  min-width: min(100%, var(--pt-chip));
+  padding-inline: 3px;
+}
+.pt-pitch .pt-name {
+  overflow: hidden;
+  overflow-wrap: normal;
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pt-pitch .pt-none {
+  min-width: min(100%, var(--pt-chip));
 }
 
 /* ---- A player on the board ---- */
@@ -369,9 +397,13 @@
   }
   /* (never shorter than 30 ems: the two places closest across the pitch that do not also stand apart along it, 16
      of its 100 units, are then a flat plate's height apart) */
+  .pt-eleven {
+    overflow-x: visible;
+  }
   .pt-pitch {
     display: block;
     aspect-ratio: 105 / 68;
+    min-width: 0;
     min-height: 30em;
     padding: 0;
     border: 0;
@@ -404,6 +436,7 @@
   .pt-slot {
     position: absolute;
     top: calc(5% + var(--y) * 0.9%);
+    padding-inline: 0;
     left: calc(8.3% + var(--x) * 1.093%);
     transform: translate(-50%, -50%);
   }

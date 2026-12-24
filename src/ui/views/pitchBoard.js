@@ -25,24 +25,72 @@ const WARN =
 const MARKINGS =
   '<svg class="pt-marks" viewBox="0 0 105 68" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M.5.5h104v67H.5zM52.5.5v67M.5 13.85h16.5v40.3H.5M.5 24.85h5.5v18.3H.5M104.5 13.85H88v40.3h16.5M104.5 24.85H99v18.3h5.5"/><circle cx="52.5" cy="34" r="9.15"/><circle class="pt-spot" cx="11" cy="34" r=".6"/><circle class="pt-spot" cx="94" cy="34" r=".6"/><circle class="pt-spot" cx="52.5" cy="34" r=".6"/></svg>';
 const share = v => Math.min(1, Math.max(0, (Number(v) || 0) / 100)).toFixed(2);
+/* The stand-up pitch: places of a line further apart along the pitch than ROW_GAP of its 100 units stand in rows of
+   their own (4-2-3-1's two holding midfielders behind the three in front of them, 4-3-3's anchor behind his two),
+   while 4-4-2's wingers, a little ahead of the centre midfielders, stand in their row. Across a row, a place is never
+   given less than MIN_SPAN of the width where its share leaves it that much (four across). */
+const ROW_GAP = 10,
+  MIN_SPAN = 24;
 const ovrOf = p => E.ratings(p).ovr;
 // Why a player cannot play, as the roster's cards say it.
 const outWord = p =>
   t(p.injury > 0 ? 'status.injured' : p.gpa < E.GPA_LINE ? 'status.ineligible' : 'status.exhausted');
 
+/* A line's places in the rows the stand-up pitch draws them in, from the back: a place within ROW_GAP of the one
+   behind it stands in its row. Each row is in order from the left touchline. */
+function rowsOf(slots) {
+  const rows = [];
+  for (const slot of [...slots].sort((a, b) => a.x - b.x)) {
+    const row = rows.at(-1);
+    if (row && slot.x - row.at(-1).x < ROW_GAP) row.push(slot);
+    else rows.push([slot]);
+  }
+  return rows.map(row => [...row].sort((a, b) => a.y - b.y));
+}
+/* Where each place of a row stands across the stand-up pitch, as [from, to] in its 100 units (y: 0 the left
+   touchline): within its share of the row (from halfway to the place on its left to halfway to the one on its right,
+   or to the touchline), centred on its own y, so a lone keeper has the width and two strikers stand where they play;
+   where centring would leave it narrower than MIN_SPAN it takes up to that much of its share. */
+function spansOf(row) {
+  return row.map((slot, i) => {
+    const left = i ? (row[i - 1].y + slot.y) / 2 : 0,
+      right = i < row.length - 1 ? (slot.y + row[i + 1].y) / 2 : 100,
+      centred = 2 * Math.min(slot.y - left, right - slot.y),
+      width = Math.max(centred, Math.min(MIN_SPAN, right - left)),
+      from = Math.min(Math.max(slot.y - width / 2, left), right - width);
+    return [from, from + width];
+  });
+}
+/* A line's places in the order they are seen and read (the rows from the back, each from the left touchline), each
+   with the row it stands in on the stand-up pitch (`row`: 1 the line's front row, drawn on top) and its columns there
+   (`c0`, `c1`: grid lines of the row's 100 columns). */
+function placed(slots) {
+  const rows = rowsOf(slots);
+  return rows.flatMap((row, i) =>
+    spansOf(row).map(([from, to], j) => ({
+      ...row[j],
+      row: rows.length - i,
+      c0: Math.round(from) + 1,
+      c1: Math.round(to) + 1,
+    })),
+  );
+}
+
 /**
- * The board, from the sport's chart: { formation, label, lines: [{ id, slots }], slots, filled, bench, out }.
- * A slot is { pos, n, of, id, away, x, y } (`id` null where nobody stands); `lines` are the chart's groups from the
- * own goal forward, each line's places from the left touchline (the order they are seen, so Tab reads them so), and
- * `slots` all eleven in that order; `filled` counts the places taken; `bench` are the
- * substitutes' ids and `out` everyone else on the roster (who cannot play, or who joined since the eleven was picked).
+ * The board, from the sport's chart: { formation, label, lines: [{ id, slots }], slots, filled, fit, bench, out }.
+ * A slot is { pos, n, of, id, away, x, y, row, c0, c1 } (`id` null where nobody stands; `row`, `c0`, `c1` where it
+ * stands on the stand-up pitch: placed above); `lines` are the chart's groups from the own goal forward, each line's
+ * places in the order they are seen, and `slots` all eleven in that order; `filled` counts the places taken; `fit` is
+ * how many of its narrowest place the stand-up pitch is across (never narrower than that many plates); `bench`
+ * are the substitutes' ids and `out` everyone else on the roster (who cannot play, or who joined since the eleven was
+ * picked).
  */
 export function boardModel(s, entry) {
   const chart = entry.roster.chart(s),
     onBench = new Set(chart.bench),
     lines = chart.groups.map(g => ({
       id: g.id,
-      slots: g.rows.map(({ ids, ...row }) => ({ ...row, id: ids[0] })).sort((a, b) => a.y - b.y),
+      slots: placed(g.rows.map(({ ids, ...row }) => ({ ...row, id: ids[0] }))),
     })),
     slots = lines.flatMap(line => line.slots);
   return {
@@ -51,6 +99,7 @@ export function boardModel(s, entry) {
     lines,
     slots,
     filled: slots.filter(slot => slot.id !== null).length,
+    fit: Math.round((100 / Math.min(...slots.map(slot => slot.c1 - slot.c0))) * 100) / 100,
     bench: chart.bench,
     out: chart.rest.filter(id => !onBench.has(id)),
   };
@@ -101,18 +150,19 @@ function playerHtml(p, { s, entry, avatar }, { role, where, away = null }) {
 const emptyHtml = role =>
   `<span class="pt-none"><b aria-hidden="true">${esc(role)}</b><span class="sr-only">${t('sportScreens.noPlayer')}</span></span>`;
 
-/* The pitch: a list a line, from the goalkeeper forward, each place at its own --x and --y. */
+/* The pitch: a list a line, from the goalkeeper forward, each place at its own --x and --y (the pitch on its side) and
+   in its row and columns (--r, --c0, --c1: the pitch standing up). */
 function pitchHtml(model, ctx) {
   const byId = new Map(ctx.s.players.map(p => [p.id, p])),
     slotHtml = slot => {
       const p = slot.id === null ? null : byId.get(slot.id);
       return html`
-        <li class="pt-slot${p ? '' : ' pt-slot-none'}" style="--x:${slot.x};--y:${slot.y}">
+        <li class="pt-slot${p ? '' : ' pt-slot-none'}" style="--x:${slot.x};--y:${slot.y};--r:${slot.row};--c0:${slot.c0};--c1:${slot.c1}">
           ${p ? playerHtml(p, ctx, { role: slot.pos, where: 'string.0', away: slot.away }) : emptyHtml(slot.pos)}
         </li>`;
     };
   return html`
-    <div class="pt-pitch" role="group" aria-label="${esc(t(nameKey(ctx.entry, 'board', 'pitch'), { formation: model.label }))}">
+    <div class="pt-pitch" style="--pt-fit:${model.fit}" role="group" aria-label="${esc(t(nameKey(ctx.entry, 'board', 'pitch'), { formation: model.label }))}">
       ${MARKINGS}
       ${model.lines
         .map(

@@ -107,7 +107,12 @@ is `src/sports/soccer/screens.strings.json` (`soccer.*`: the same kinds without 
   attack, counted from the formation's own name by `linesOf`), each row a slot with its place (`x`, `y`: the
   formation's frame in `tactics.js`), one string, `bench` (the substitutes) and `rest` (the bench, then whoever the
   eleven was picked without). From 76 of its own ems the pitch lies on its side with every place at its spot and the
-  bench beside it; narrower it stands up as four rows, the forwards over the keeper. The formation is set on Game day
+  bench beside it; narrower it stands up, the forwards over the keeper, each line a row (two where its places stand
+  apart along the pitch, as 4-2-3-1's holding pair behind the three) that never wraps: a place stands in its own
+  columns across the row, centred on its `y` (`boardModel`'s `row`, `c0`, `c1`), so every row keeps its formation's
+  count and order, the markup is in the order it is seen (Tab reads the rows from the keeper up, each from the left),
+  a surname too long for its place ends in an ellipsis, and past its narrowest plate the pitch's card scrolls
+  sideways rather than draw one plate over another. The formation is set on Game day
   (the standing plan): changing it there leaves the saved eleven stale until "Pick my best eleven" or kick-off. The
   rating's units are the lines (the keeper with the defense); Tryouts names the lower-rated one.
 - **The league table counts points** (`table.points`: 3 and 1), above. A drawn match is a draw in the last-five strip,
