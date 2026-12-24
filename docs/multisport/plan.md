@@ -39,7 +39,7 @@ accesbible by like in the title screen have the user choose which game to play".
 | --- | --- | --- |
 | `references/multi-sport` (integration) | /Users/raghav/coding/simprog-sports | controller; T1, T3, T4, T6–T9 |
 | `references/multi-sport-football` | /Users/raghav/coding/simprog-football | football engine (in progress) |
-| `references/multi-sport-data` | /Users/raghav/coding/simprog-data | T2 data |
+| `references/multi-sport-data` | /Users/raghav/coding/simprog-msdata | T2 data |
 | `references/multi-sport-soccer` | /Users/raghav/coding/simprog-soccer | second Claude session (desktop) |
 
 ## Tasks
