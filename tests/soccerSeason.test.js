@@ -65,11 +65,11 @@ function seasonWhere(difficulty, want, playoff = false) {
   throw Error('no such game in 400 seasons');
 }
 
-test('the squad is fictional, deterministic and 18 to 24 strong, with every position covered', () => {
+test('the squad is fictional, deterministic and 18 to 22 strong, with every position covered', () => {
   for (const difficulty of DIFFICULTIES) {
     const s = season(difficulty, 21),
       level = K.LEVEL[s.level];
-    assert.ok(s.players.length >= 18 && s.players.length <= RULES.rosterMax, `${s.players.length} players`);
+    assert.ok(s.players.length >= 18 && s.players.length <= K.SQUAD_MOST, `${s.players.length} players`);
     assert.deepEqual(season(difficulty, 21).players, s.players, 'the same seed, the same squad');
     assert.notDeepEqual(
       season(difficulty, 22).players.map(p => p.name),
@@ -103,6 +103,28 @@ test('the squad is fictional, deterministic and 18 to 24 strong, with every posi
       `${s.level} starters are rated about ${level.rating} (${mean.toFixed(1)})`,
     );
   }
+});
+
+test('every new season has room to sign players, and is otherwise the squad its seed has always drawn', () => {
+  const sizes = new Set();
+  for (const difficulty of DIFFICULTIES)
+    for (let seed = 1; seed <= 100; seed++) {
+      const s = season(difficulty, seed),
+        full = SC.makeOpponent(YOU, K.LEVEL[s.level].rating, seed).players;
+      sizes.add(s.players.length);
+      assert.ok(
+        RULES.rosterMax - s.players.length >= 2,
+        `${difficulty} ${seed}: ${s.players.length} players`,
+      );
+      // only the deepest cover of the biggest squads is left out
+      assert.equal(s.players.length, Math.min(full.length, K.SQUAD_MOST));
+      assert.deepEqual(
+        s.players.map(p => [p.name, p.number, p.pos, p.skill]),
+        full.slice(0, s.players.length).map(p => [p.name, p.number, p.pos, p.ovr]),
+      );
+      assert.doesNotThrow(() => E.recruit(s, s.pool[0].id), 'the first signing goes through');
+    }
+  assert.deepEqual([...sizes].sort(), [18, 19, 20, 21, 22]);
 });
 
 test('the starting eleven: one player a slot of the standing formation, and `starter` says who is in it', () => {

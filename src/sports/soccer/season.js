@@ -32,6 +32,9 @@ export const LEVEL = {
   jv: { rating: 67, years: ['Sophomore', 'Junior'] },
   varsity: { rating: 55, years: ['Junior', 'Senior'] },
 };
+/* The most players a season starts with: two under the roster's limit, so the first thing a coach is asked to do, sign
+   players at the tryouts, can be done. */
+export const SQUAD_MOST = RULES.rosterMax - 2;
 const TRYOUT_EDGE = 5; // tryout prospects are rated this far over the squad: worth their price
 const TRYOUT_POSITIONS = ['GK', 'CB', 'FB', 'CM', 'W', 'ST'];
 const WALK_ON_POSITIONS = ['CB', 'FB', 'DM', 'CM', 'W', 'ST']; // nobody walks on as a keeper
@@ -84,11 +87,13 @@ const generated = (p, years) => ({
   attrs: { ...p.attrs },
   skill: p.ovr,
 });
-/** The level's fictional squad: an eleven, a second keeper and cover for every line (opponent.js), 18 to 24 players,
-    the same for the same seed. */
+/** The level's fictional squad: an eleven, a second keeper and cover for every line (opponent.js), 18 to 22 players,
+    the same for the same seed. The generator lists the deepest cover last, so a bigger squad loses only that. */
 export function roster(level, seed) {
   const { rating, years } = LEVEL[level] ?? LEVEL.varsity;
-  return SC.makeOpponent(YOU, rating, seed).players.map(p => generated(p, years));
+  return SC.makeOpponent(YOU, rating, seed)
+    .players.slice(0, SQUAD_MOST)
+    .map(p => generated(p, years));
 }
 /** Six tryout prospects, one at each of six positions, the cheapest first: nobody shares a name or a number with the
     squad. */

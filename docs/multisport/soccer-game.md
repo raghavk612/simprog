@@ -35,7 +35,7 @@ soccer match (`m.sport`), and its match clock (`live.js` tick) runs only while o
 The seam is football's (`docs/multisport/season-api.md`): `match.start(s)`, `match.finish(s)`, `match.team(s)`. What
 soccer does differently:
 
-- **The squad**: 18 to 24 fictional players from the engine's `makeOpponent`, at a starting rating per level (`LEVEL`:
+- **The squad**: 18 to 22 fictional players (`SQUAD_MOST`: room for two signings at least) from the engine's `makeOpponent`, at a starting rating per level (`LEVEL`:
   C Team 84, JV 67, Varsity 55, a ladder: a coach who practises sensibly reaches the playoffs in 90 / 65 / 37 % of the
   seasons and wins the title in 36 / 31 / 18 %; how that was measured is in its comment, and
   `tests/soccerSeason.test.js` holds the order). `s.depth = { formation, slots, bench }` is the eleven the standing formation picks
