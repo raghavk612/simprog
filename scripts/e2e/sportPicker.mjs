@@ -316,4 +316,52 @@ export const scenarios = [
       h.check(!(await dialogOpen(page)), 'with the start form open View does nothing');
     },
   },
+  {
+    name: 'sportPicker: a sport not ready still looks off when hovered or focused',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'pre',
+    run: async (page, h) => {
+      const edge = sport =>
+        page.evaluate(id => {
+          const card = document.querySelector(`#modal .sp-card[data-sport="${id}"]`),
+            cs = getComputedStyle(card);
+          return {
+            line: cs.borderTopColor,
+            style: cs.borderTopStyle,
+            fill: cs.backgroundColor,
+            icon: +getComputedStyle(card.querySelector('.sp-icon')).opacity,
+          };
+        }, sport);
+      const score = await page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue('--score'),
+      );
+      h.check(await openPicker(page), 'the dialog opens');
+      const rest = await edge('soccer');
+      const r = await page.evaluate(() =>
+        document.querySelector('#modal .sp-card[data-sport="soccer"]').getBoundingClientRect().toJSON(),
+      );
+      await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+      await h.idle();
+      const hovered = await edge('soccer');
+      h.check(
+        hovered.line === rest.line,
+        `hovering soccer leaves its edge as it was, not lit like a playable card (${rest.line} → ${hovered.line}, gold ${score.trim()})`,
+      );
+      await page.mouse.move(2, 2);
+      await page.keyboard.press('ArrowRight'); // football, off, focused by the keys
+      await h.idle();
+      const off = await edge('football');
+      h.check(off.style === 'dashed', `the focused card that is off keeps its dashed edge (${off.style})`);
+      h.check(off.line !== off.fill, `drawn in a colour of its own on the fill (${off.line} on ${off.fill})`);
+      h.check(off.icon < 1, `and its icon stays quiet (${off.icon})`);
+      await page.keyboard.press('ArrowLeft'); // basketball, ready
+      await h.idle();
+      const on = await edge('basketball');
+      h.check(
+        on.style === 'solid' && on.icon === 1,
+        `a focused ready card is solid with its icon full (${JSON.stringify(on)})`,
+      );
+    },
+  },
 ];
