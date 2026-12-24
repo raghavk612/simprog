@@ -1135,6 +1135,8 @@ export default {
     skipQuarter: '花 {{cost}} 代币跳过了第 {{n}} 节剩余时间。',
     skipOvertime: '花 {{cost}} 代币跳过了加时剩余时间。',
     forfeit: '弃权 {{home}}–{{away}}，对阵 {{opp}}。只有 {{n}} 名球员可以上场；开赛需要 {{need}} 人。',
+    kickoff: '与 {{opp}} 的比赛开球。',
+    resultTie: '平局 {{home}}–{{away}}，对阵 {{opp}}。',
   },
   error: { title: '无法加载球队项目。', body: '网络恢复后请重新加载。', reload: '重新加载' },
   // Messages thrown by the simulation engine. The English text is the lookup key.
@@ -3140,6 +3142,29 @@ export default {
       punt: '弃踢{{n}}码',
       kick: '踢出{{n}}码',
       flag: '黄旗',
+    },
+  },
+  sportSeason: {
+    round: {
+      round16: '十六强赛',
+      quarter: '四分之一决赛',
+      semi: '半决赛',
+      final: '冠军赛',
+    },
+    game: {
+      matchup: '{{team}} 对阵 {{opp}}',
+      home: '主场比赛',
+      away: '客场比赛',
+      neutral: '中立场地',
+      ratings: '球队评分 {{own}} · 对手评分 {{opp}}',
+      play: '进行比赛',
+      note: '这会一次打完整场比赛。实时比赛画面仍在制作中。',
+      short: '只有 {{n}} 名球员可以上场，而一支球队需要 {{need}} 名：现在比赛将被判弃权。',
+      last: '上一场比赛',
+      final: '终场：{{team}} {{us}}，{{opp}} {{them}}',
+      forfeited: '对阵 {{opp}} 弃权：可上场的球员不足。',
+      over: '赛季已结束。',
+      record: '战绩 {{wins}}–{{losses}}',
     },
   },
 };

@@ -1237,6 +1237,8 @@ export default {
     skipOvertime: 'Fin de la prolongation passée pour {{cost}} jetons.',
     forfeit:
       'FORFAIT {{home}}–{{away}} contre {{opp}}. Seuls {{n}} joueurs pouvaient jouer ; il en faut {{need}} pour commencer.',
+    kickoff: 'Coup d’envoi contre {{opp}}.',
+    resultTie: 'MATCH NUL {{home}}–{{away}} contre {{opp}}.',
   },
   error: {
     title: 'Le programme n’a pas pu se charger.',
@@ -3423,6 +3425,30 @@ export default {
       punt: 'Punt de {{n}} yd',
       kick: 'Coup de pied de {{n}} yd',
       flag: 'Mouchoir',
+    },
+  },
+  sportSeason: {
+    round: {
+      round16: 'Huitième de finale',
+      quarter: 'Quart de finale',
+      semi: 'Demi-finale',
+      final: 'Finale du championnat',
+    },
+    game: {
+      matchup: '{{team}} contre {{opp}}',
+      home: 'Match à domicile',
+      away: 'Match à l’extérieur',
+      neutral: 'Terrain neutre',
+      ratings: 'Note de l’équipe {{own}} · note de l’adversaire {{opp}}',
+      play: 'Jouer le match',
+      note: 'Le match entier est joué d’un seul coup. La vue du match en direct est encore en construction.',
+      short:
+        'Seuls {{n}} joueurs peuvent jouer et une équipe en a besoin de {{need}} : jouer maintenant, c’est déclarer forfait.',
+      last: 'Dernier match',
+      final: 'Score final : {{team}} {{us}}, {{opp}} {{them}}',
+      forfeited: 'Forfait contre {{opp}} : trop peu de joueurs pouvaient jouer.',
+      over: 'La saison est terminée.',
+      record: 'Bilan {{wins}}–{{losses}}',
     },
   },
 };

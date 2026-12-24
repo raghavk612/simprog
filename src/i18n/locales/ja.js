@@ -1204,6 +1204,8 @@ export default {
     skipOvertime: '延長の残りを{{cost}}トークンでスキップ。',
     forfeit:
       '没収試合 {{home}}–{{away}} 対 {{opp}}。出場できたのは{{n}}人だけでした。試合開始には{{need}}人必要です。',
+    kickoff: '{{opp}} 戦のキックオフ。',
+    resultTie: '引き分け {{home}}–{{away}}、{{opp}} 戦。',
   },
   error: {
     title: 'プログラムを読み込めませんでした。',
@@ -3296,6 +3298,30 @@ export default {
       punt: '{{n}}ヤードのパント',
       kick: '{{n}}ヤードのキック',
       flag: 'フラッグ',
+    },
+  },
+  sportSeason: {
+    round: {
+      round16: 'ベスト16',
+      quarter: '準々決勝',
+      semi: '準決勝',
+      final: '決勝戦',
+    },
+    game: {
+      matchup: '{{team}} 対 {{opp}}',
+      home: 'ホームゲーム',
+      away: 'アウェーゲーム',
+      neutral: '中立地',
+      ratings: 'チーム評価 {{own}} · 相手の評価 {{opp}}',
+      play: '試合を行う',
+      note: '試合全体を一度に行います。ライブ試合画面は現在制作中です。',
+      short:
+        '出場できる選手は{{n}}人だけで、チームには{{need}}人必要です。今試合を行うと没収試合になります。',
+      last: '前の試合',
+      final: '最終スコア：{{team}} {{us}}、{{opp}} {{them}}',
+      forfeited: '{{opp}} 戦は没収試合：出場できる選手が足りませんでした。',
+      over: 'シーズンは終了しました。',
+      record: '戦績 {{wins}}–{{losses}}',
     },
   },
 };

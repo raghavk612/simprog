@@ -1228,6 +1228,8 @@ export default {
     skipOvertime: 'Saltato il resto del supplementare per {{cost}} gettoni.',
     forfeit:
       'FORFAIT {{home}}–{{away}} contro {{opp}}. Solo {{n}} giocatori potevano giocare; ne servono {{need}} per iniziare.',
+    kickoff: 'Calcio d’inizio contro {{opp}}.',
+    resultTie: 'PAREGGIO {{home}}–{{away}} contro {{opp}}.',
   },
   error: {
     title: 'Non è stato possibile caricare il programma.',
@@ -3379,6 +3381,30 @@ export default {
       punt: 'Punt di {{n}} yd',
       kick: 'Calcio di {{n}} yd',
       flag: 'Fazzoletto',
+    },
+  },
+  sportSeason: {
+    round: {
+      round16: 'Ottavi di finale',
+      quarter: 'Quarti di finale',
+      semi: 'Semifinale',
+      final: 'Finale del campionato',
+    },
+    game: {
+      matchup: '{{team}} contro {{opp}}',
+      home: 'Partita in casa',
+      away: 'Partita in trasferta',
+      neutral: 'Campo neutro',
+      ratings: 'Valutazione della squadra {{own}} · valutazione dell’avversario {{opp}}',
+      play: 'Gioca la partita',
+      note: 'Così si gioca l’intera partita in una volta. La vista della partita in diretta è ancora in costruzione.',
+      short:
+        'Solo {{n}} giocatori possono giocare e a una squadra ne servono {{need}}: giocare ora significa perdere a tavolino.',
+      last: 'Ultima partita',
+      final: 'Finale: {{team}} {{us}}, {{opp}} {{them}}',
+      forfeited: 'Forfait contro {{opp}}: troppo pochi giocatori potevano giocare.',
+      over: 'La stagione è finita.',
+      record: 'Bilancio {{wins}}–{{losses}}',
     },
   },
 };
