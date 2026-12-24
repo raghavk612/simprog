@@ -6,6 +6,14 @@ import { html, esc } from '../../../../ui/html.js';
 import { ui } from './words.js';
 
 export const SPEEDS = [1, 2, 4];
+/* The text size (Settings: 0.7 to 1.8 times) from which the page takes fewer columns: at `l` the panels go under the
+   pitch and the sideline, at `xl` a window under 1200px is one column (soccergame.full.css). */
+const TEXT_LEVELS = [
+  ['xl', 1.5],
+  ['l', 1.2],
+];
+/** How large the page's text is, for its layout: '' (as designed), 'l' or 'xl'. `scale` is settings().textScale. */
+export const textLevel = scale => TEXT_LEVELS.find(([, from]) => scale >= from)?.[0] ?? '';
 
 /**
  * The transport. `s`: { watching, paused, keyMoments, speed, over }. Watch is the page's one purple button; the
@@ -40,10 +48,11 @@ export function lastHtml(c, line) {
     </div>`;
 }
 
-/** The whole page: each part is markup from its own view (bug.js, momentum.js, sideline.js, panels.js). */
-export function liveHtml(c, { title, meta, bug, momentum, last, transport, sideline, panels }) {
+/** The whole page: each part is markup from its own view (bug.js, momentum.js, sideline.js, panels.js). `text` is
+    textLevel() of the text size now. */
+export function liveHtml(c, { title, meta, bug, momentum, last, transport, sideline, panels, text = '' }) {
   return html`
-    <section class="fbg fbg-live scg" data-scg="live" data-side="${c.side}">
+    <section class="fbg fbg-live scg" data-scg="live" data-side="${c.side}"${text ? ` data-text="${esc(text)}"` : ''}>
       <header class="fbg-head fbg-sr">
         <h1 tabindex="-1">${esc(title)}</h1>
         <p>${esc(meta)}</p>

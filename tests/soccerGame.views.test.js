@@ -25,7 +25,7 @@ import { bugHtml } from '../src/sports/soccer/ui/views/bug.js';
 import { kicksHtml } from '../src/sports/soccer/ui/views/kicks.js';
 import { momentumHtml } from '../src/sports/soccer/ui/views/momentum.js';
 import { sidelineHtml, TWEAKS } from '../src/sports/soccer/ui/views/sideline.js';
-import { liveHtml, transportHtml, lastHtml, SPEEDS } from '../src/sports/soccer/ui/views/live.js';
+import { liveHtml, transportHtml, lastHtml, textLevel, SPEEDS } from '../src/sports/soccer/ui/views/live.js';
 import {
   panelsHtml,
   feedHtml,
@@ -33,6 +33,7 @@ import {
   statsHtml,
   squadHtml,
   ratingsHtml,
+  teamStatsHtml,
   TABS,
 } from '../src/sports/soccer/ui/views/panels.js';
 import { resultsHtml, xgChartHtml, shotMapHtml } from '../src/sports/soccer/ui/views/results.js';
@@ -401,6 +402,59 @@ test('the panels: play-by-play with a Why on every shot, the chance’s parts, t
   const panels = clean(panelsHtml(c, { tab: 'squad', body: queued }));
   assert.equal(count(panels, 'data-sc="tab"'), 4);
   assert.match(panels, /aria-pressed="true" aria-controls="scg-panel" data-sc="tab" data-tab="squad"/);
+});
+
+test('the comparison counts the cards as cards, so its row is as narrow in every language as in English', () => {
+  // "2 amarillas · 0 rojas" was wider than the Stats panel's column and pushed the opponent's figures out of it
+  for (let seed = 1; seed < 40; seed++) {
+    const { m, c } = finished(seed),
+      { team } = SC.result(m).stats;
+    if (!team.home.yellow) continue;
+    const table = clean(teamStatsHtml(c, boxScore(SC.result(m).stats))),
+      row = table.match(/<tr>(?:(?!<\/tr>)[\s\S])*>Cards<[\s\S]*?<\/tr>/)[0],
+      cell = side =>
+        `<span class="scg-cards" role="img" aria-label="${team[side].yellow} yellow · ${team[side].red} red"><span class="scg-card yellow"><i></i>${team[side].yellow}</span><span class="scg-card red"><i></i>${team[side].red}</span></span>`;
+    assert.ok(row.includes(`<td>${cell('home')}</td>`), row);
+    assert.ok(row.includes(`<td>${cell('away')}</td>`), row);
+    assert.ok(
+      !/yellow|red/.test(row.replace(/<[^>]*>/g, '')),
+      'the sentence is the cards’ label, not their text',
+    );
+    return;
+  }
+  assert.fail('no match of 40 with a caution');
+});
+
+test('the live page says how large its text is, so the stylesheet gives larger words fewer columns', () => {
+  // three columns at the largest text size ran the rails into each other on a laptop
+  assert.deepEqual([0.7, 1, 1.15, 1.2, 1.45, 1.5, 1.8, undefined, NaN].map(textLevel), [
+    '',
+    '',
+    '',
+    'l',
+    'l',
+    'xl',
+    'xl',
+    '',
+    '',
+  ]);
+  const { m, c } = match(2),
+    parts = {
+      title: 'A v. B',
+      meta: '',
+      bug: '',
+      momentum: '',
+      last: '',
+      transport: '',
+      sideline: '',
+      panels: '',
+    },
+    section = text => liveHtml(c, { ...parts, text }).match(/<section[^>]*data-scg="live"[^>]*>/)[0];
+  assert.ok(m);
+  assert.ok(!section('').includes('data-text'), 'ordinary text: the page as it is');
+  assert.ok(!section(undefined).includes('data-text'));
+  assert.match(section('l'), / data-text="l"/);
+  assert.match(section('xl'), / data-text="xl"/);
 });
 
 test('the live page: every part in its place, the pitch’s slot empty for the view, one purple button', () => {

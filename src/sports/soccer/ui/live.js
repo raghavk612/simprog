@@ -50,7 +50,7 @@ import { bugHtml } from './views/bug.js';
 import { momentumHtml } from './views/momentum.js';
 import { sidelineHtml, TWEAKS } from './views/sideline.js';
 import { panelsHtml, feedHtml, whyHtml, statsHtml, squadHtml, TABS } from './views/panels.js';
-import { liveHtml, transportHtml, lastHtml, SPEEDS } from './views/live.js';
+import { liveHtml, transportHtml, lastHtml, textLevel, SPEEDS } from './views/live.js';
 import { pregameHtml } from './views/pregame.js';
 import { resultsHtml } from './views/results.js';
 import { ui, tacticName, groupName } from './views/words.js';
@@ -426,7 +426,18 @@ export function createSoccerGame(host) {
     setWatching(on);
     if (on && !drawing()) live.keyMoments ? playKeyMoment() : playNext();
   }
+  // The text size now, as the page's layout reads it (data-text): Settings can change it over a match in progress
+  // without the page being drawn again, so the clock keeps it true.
+  const textNow = () => textLevel(host.settings().textScale);
+  function fitText() {
+    const page = $('[data-scg="live"]'),
+      level = textNow();
+    if (!page || (page.dataset.text ?? '') === level) return;
+    if (level) page.dataset.text = level;
+    else delete page.dataset.text;
+  }
   function tick() {
+    fitText();
     if (!live?.watching || live.closing || !live.view || live.view.paused) return;
     if (!onScreen() || dialogOpen() || drawing()) return;
     live.gap += TICK_MS;
@@ -598,6 +609,7 @@ export function createSoccerGame(host) {
       transport: transportPart(),
       sideline: sidelinePart(),
       panels: panelsPart(),
+      text: textNow(),
     });
   }
 
