@@ -81,6 +81,23 @@ test('a saved match resumes exactly: m is plain data', () => {
   assert.deepEqual(resumed.events, whole.events);
 });
 
+test('a sack at the own 1 is a safety: never a loss of 0 (a gain of -0 that a saved match would not resume)', () => {
+  let sacks = 0;
+  for (let seed = 1; seed <= 600 && sacks < 20; seed++) {
+    const m = match(seed, { tactics: { away: { defense: 'blitz' } } });
+    F.placeBall(m, { side: 'home', yardLine: 1, period: 1, sec: 600 });
+    F.setTactic(m, 'home', 'call.deepPass');
+    const e = F.step(m);
+    if (e.kind !== 'sack' && e.via !== 'sack') continue;
+    sacks++;
+    assert.equal(e.kind, 'safety', `seed ${seed}: ${e.text.key} ${JSON.stringify(e.text.params)}`);
+    assert.ok(!Object.is(e.gain, -0) && e.gain < 0, `gain ${e.gain}`);
+    const saved = JSON.parse(JSON.stringify(m.events));
+    assert.deepEqual(saved, m.events, 'the event survives a save');
+  }
+  assert.ok(sacks >= 5, `${sacks} sacks at the 1`);
+});
+
 test('every event: one record with the clock, the side, the score, the text and the players', () => {
   for (let seed = 1; seed <= GAMES; seed++) {
     const m = played(seed),
@@ -114,6 +131,7 @@ test('every event: one record with the clock, the side, the score, the text and 
         if (e.kind !== 'incomplete')
           assert.equal(e.path.findLast(pt => pt.a !== 'spot').x, e.endLine, 'the play ends at endLine');
         if (['run', 'pass', 'sack', 'kneel'].includes(e.kind)) assert.equal(e.endLine, e.yardLine + e.gain);
+        assert.ok(!Object.is(e.gain, -0), 'never a gain of -0 (JSON would save it as 0)');
         if (e.kind === 'incomplete') assert.deepEqual([e.gain, e.endLine], [0, e.yardLine]);
       }
       prev = e;

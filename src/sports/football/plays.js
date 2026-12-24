@@ -145,7 +145,9 @@ function sack(m, c, chance) {
     group = random(m) < share ? DSLOT.LB : DSLOT.DL,
     sacker = c.D[group[Math.floor(random(m) * group.length)]],
     deep = whole(m, ...SACK.loss),
-    loss = deep >= c.yl && random(m) >= SAFETY ? c.yl - 1 : deep,
+    // stopped short of the goal line he keeps the ball out at the 1; a sack always loses a yard, so at the 1 the
+    // quarterback is down in his own end zone (a safety), never "a loss of 0"
+    loss = deep >= c.yl && random(m) >= SAFETY ? Math.max(1, c.yl - 1) : deep,
     end = c.yl - loss,
     o = {
       kind: 'sack',
